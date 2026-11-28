@@ -8,7 +8,9 @@ import {
 	useRef,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { LeagueLogo } from "../../assets/league-logo";
 import { TeamCrest } from "../../draft/team-crest";
+import { competitionLogoId } from "../names";
 import type { ScheduleSlot } from "../schedule-view";
 import { resultStyle } from "../series-result";
 import {
@@ -24,11 +26,15 @@ import {
 	yearLength,
 } from "./calendar-dates";
 import {
+	formatText,
 	isPlayed,
-	middleText,
+	orderText,
+	roundText,
 	type SeriesNames,
+	scoreText,
 	seriesLabel,
 	sideName,
+	whereText,
 } from "./series-text";
 
 // The week and month views of the calendar (#593): a grid of days with one tab
@@ -36,8 +42,11 @@ import {
 // and Page Down change the period and Enter opens the day. The series inside a
 // day open with the mouse; from the keyboard, through the day view.
 
-/** Series lines a month cell shows before «N more». */
-const MONTH_LINES = 3;
+/**
+ * Series a month cell shows; the rest are «N more», next to the day number.
+ * Each one takes three lines (#679), so one is what fits a 1280×720 month.
+ */
+const MONTH_SERIES = 1;
 
 export interface GridProps {
 	mode: Exclude<CalendarMode, "day">;
@@ -187,10 +196,7 @@ function DayCell({
 		mode === "week" ||
 		(cell >= periodOf("month", year, day).first &&
 			cell <= periodOf("month", year, day).last);
-	const shown =
-		mode === "month" && series.length > MONTH_LINES
-			? series.slice(0, MONTH_LINES - 1)
-			: series;
+	const shown = mode === "month" ? series.slice(0, MONTH_SERIES) : series;
 	const hidden = series.length - shown.length;
 	const stop = (event: MouseEvent) => event.stopPropagation();
 	return (
@@ -243,6 +249,19 @@ function DayCell({
 								{t("competition.schedule.today")}
 							</span>
 						)}
+						{hidden > 0 && (
+							<button
+								type="button"
+								tabIndex={-1}
+								onClick={(event) => {
+									stop(event);
+									onDay(cell, "day");
+								}}
+								className="press ml-auto cursor-pointer px-0.5 text-muted hover:bg-line hover:text-text"
+							>
+								{t("competition.calendar.more", { count: hidden })}
+							</button>
+						)}
 					</div>
 				)}
 				{shown.map((slot) =>
@@ -255,26 +274,14 @@ function DayCell({
 							onOpen={onOpen}
 						/>
 					) : (
-						<MonthLine
+						<MonthBlock
 							key={slot.id}
 							slot={slot}
 							names={names}
+							showCompetition={showCompetition}
 							onOpen={onOpen}
 						/>
 					),
-				)}
-				{hidden > 0 && (
-					<button
-						type="button"
-						tabIndex={-1}
-						onClick={(event) => {
-							stop(event);
-							onDay(cell, "day");
-						}}
-						className="press cursor-pointer self-start px-0.5 text-[12px] text-muted hover:bg-line hover:text-text"
-					>
-						{t("competition.calendar.more", { count: hidden })}
-					</button>
 				)}
 			</div>
 		</td>
@@ -284,6 +291,7 @@ function DayCell({
 interface SeriesProps {
 	slot: ScheduleSlot;
 	names: SeriesNames;
+	showCompetition: boolean;
 	onOpen: (slot: ScheduleSlot) => void;
 }
 
@@ -294,15 +302,14 @@ function Openable({
 	className,
 	children,
 	onOpen,
-}: SeriesProps & { className: string; children: ReactNode }) {
+}: Omit<SeriesProps, "showCompetition"> & {
+	className: string;
+	children: ReactNode;
+}) {
 	const { t } = useTranslation();
 	const label = seriesLabel(t, names, slot);
-	const where = t("competition.calendar.where", {
-		competition: names.competition(slot.competition),
-		stage: names.stage(slot),
-	});
 	return (
-		<Tooltip heading={where} content={label}>
+		<Tooltip heading={whereText(t, names, slot)} content={label}>
 			{isPlayed(slot) ? (
 				<button
 					type="button"
@@ -329,14 +336,76 @@ function Openable({
 	);
 }
 
-function WeekBlock({
+/** One small muted line: text on the left and a detail on the right. */
+function ContextLine({
+	children,
+	end,
+}: {
+	children: ReactNode;
+	end?: ReactNode;
+}) {
+	return (
+		<span className="flex min-w-0 items-center justify-between gap-1.5 text-[11px] text-muted leading-[1.3]">
+			<span className="flex min-w-0 items-center gap-1">{children}</span>
+			{end && <span className="shrink-0 whitespace-nowrap">{end}</span>}
+		</span>
+	);
+}
+
+/**
+ * Where a series is played, in two or three small lines (#679): the
+ * competition with its logo (only when several are shown) and its place in
+ * the day, then the stage, then the round with the format.
+ */
+function SeriesContext({
 	slot,
 	names,
 	showCompetition,
-	onOpen,
-}: SeriesProps & { showCompetition: boolean }) {
+	compact = false,
+}: Omit<SeriesProps, "onOpen"> & {
+	/** The month: the stage shares the first line with the place in the day. */
+	compact?: boolean;
+}) {
 	const { t } = useTranslation();
-	const played = isPlayed(slot);
+	const competition = names.competition(slot.competition);
+	const stage = <span className="truncate">{names.stage(slot).stage}</span>;
+	const order = orderText(t, slot, compact);
+	const round = (
+		<ContextLine end={formatText(t, slot)}>
+			<span className="truncate text-text">{roundText(t, slot)}</span>
+		</ContextLine>
+	);
+	const head = showCompetition && (
+		<>
+			<LeagueLogo
+				id={competitionLogoId(slot.competition)}
+				name={competition}
+				className="size-3.5"
+			/>
+			<span className="shrink-0 font-semibold text-text">{competition}</span>
+		</>
+	);
+	if (compact)
+		return (
+			<>
+				<ContextLine end={order}>
+					{head}
+					{stage}
+				</ContextLine>
+				{round}
+			</>
+		);
+	return (
+		<>
+			<ContextLine end={order}>{head || stage}</ContextLine>
+			{head && <ContextLine>{stage}</ContextLine>}
+			{round}
+		</>
+	);
+}
+
+function WeekBlock(props: SeriesProps) {
+	const { slot, names, onOpen } = props;
 	return (
 		<Openable
 			slot={slot}
@@ -344,14 +413,7 @@ function WeekBlock({
 			onOpen={onOpen}
 			className="grid gap-0.5 border border-line bg-panel px-1.5 py-1 text-[13px]"
 		>
-			{(showCompetition || !played) && (
-				<span className="flex min-w-0 justify-between gap-2 text-[11px] text-muted">
-					<span className="truncate">
-						{showCompetition ? names.competition(slot.competition) : ""}
-					</span>
-					{!played && <span>{middleText(t, slot)}</span>}
-				</span>
-			)}
+			<SeriesContext {...props} />
 			<TeamLine slot={slot} names={names} index={0} />
 			<TeamLine slot={slot} names={names} index={1} />
 		</Openable>
@@ -394,7 +456,9 @@ function TeamLine({
 	);
 }
 
-function MonthLine({ slot, names, onOpen }: SeriesProps) {
+/** The month: the context in two lines, then both teams on one line. */
+function MonthBlock(props: SeriesProps) {
+	const { slot, names, onOpen } = props;
 	const { t } = useTranslation();
 	const side = (index: 0 | 1) => {
 		const id = slot.teams[index];
@@ -428,11 +492,16 @@ function MonthLine({ slot, names, onOpen }: SeriesProps) {
 			slot={slot}
 			names={names}
 			onOpen={onOpen}
-			className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 px-0.5 text-[12px] leading-[1.35]"
+			className="grid gap-px px-0.5 text-[12px] leading-[1.35]"
 		>
-			{side(0)}
-			<span className="text-muted tabular-nums">{middleText(t, slot)}</span>
-			{side(1)}
+			<SeriesContext {...props} compact />
+			<span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1">
+				{side(0)}
+				<span className="text-muted tabular-nums">
+					{scoreText(slot) || t("competition.calendar.versus")}
+				</span>
+				{side(1)}
+			</span>
 		</Openable>
 	);
 }

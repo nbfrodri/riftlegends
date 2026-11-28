@@ -3,7 +3,9 @@ import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-cont
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type KeyboardEvent, type ReactNode, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { LeagueLogo } from "../../assets/league-logo";
 import { TeamCrest } from "../../draft/team-crest";
+import { competitionLogoId } from "../names";
 import type { ScheduleSlot } from "../schedule-view";
 import {
 	type CalendarMode,
@@ -14,11 +16,15 @@ import {
 } from "./calendar-dates";
 import { CalendarGrid } from "./calendar-grid";
 import {
+	formatText,
 	isPlayed,
-	middleText,
+	orderText,
+	roundText,
 	type SeriesNames,
+	scoreText,
 	seriesLabel,
 	sideName,
+	stageText,
 } from "./series-text";
 
 export type { CalendarMode } from "./calendar-dates";
@@ -189,8 +195,8 @@ function DayList({
 	}
 
 	const columns = showCompetition
-		? "grid-cols-[minmax(0,9rem)_minmax(0,8rem)_minmax(0,1fr)_4.5rem_minmax(0,1fr)]"
-		: "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_4.5rem_minmax(0,1fr)]";
+		? "grid-cols-[minmax(0,8rem)_minmax(0,11rem)_minmax(0,1fr)_4.5rem_minmax(0,1fr)_7rem]"
+		: "grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem_minmax(0,1fr)_7rem]";
 	return (
 		<ol
 			ref={list}
@@ -200,19 +206,45 @@ function DayList({
 		>
 			{series.map((slot, index) => {
 				const label = seriesLabel(t, names, slot);
+				const competition = names.competition(slot.competition);
 				const cells = (
 					<>
 						{showCompetition && (
-							<span className="truncate text-muted">
-								{names.competition(slot.competition)}
+							<span className="flex min-w-0 items-center gap-2">
+								<LeagueLogo
+									id={competitionLogoId(slot.competition)}
+									name={competition}
+									className="size-5"
+								/>
+								<span className="truncate">{competition}</span>
 							</span>
 						)}
-						<span className="truncate text-muted">{names.stage(slot)}</span>
+						<span className="grid min-w-0 leading-tight">
+							<span className="truncate text-[12px] text-muted">
+								{stageText(names.stage(slot))}
+							</span>
+							<span className="truncate">{roundText(t, slot)}</span>
+						</span>
 						<Side slot={slot} names={names} index={0} />
-						<span className="text-center font-display tabular-nums">
-							{middleText(t, slot)}
+						<span
+							className={cn(
+								"text-center",
+								isPlayed(slot)
+									? "font-display tabular-nums"
+									: "text-[12px] text-muted",
+							)}
+						>
+							{scoreText(slot) || t("competition.calendar.versus")}
 						</span>
 						<Side slot={slot} names={names} index={1} />
+						<span className="grid min-w-0 text-right leading-tight">
+							<span className="font-semibold tabular-nums">
+								{formatText(t, slot)}
+							</span>
+							<span className="truncate text-[12px] text-muted">
+								{orderText(t, slot)}
+							</span>
+						</span>
 					</>
 				);
 				const row = cn(

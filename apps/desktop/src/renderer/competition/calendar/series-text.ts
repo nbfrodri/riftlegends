@@ -3,8 +3,9 @@ import type { ScheduleSlot } from "../schedule-view";
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 
-// What the calendar says about a series (#593): names, format and the label a
-// screen reader hears, shared by the three views.
+// What the calendar says about a series (#593, #679): names, where it is
+// played, its format, its place in the day and the label a screen reader
+// hears, shared by the three views.
 
 interface CalendarTeam {
 	readonly name: string;
@@ -12,11 +13,16 @@ interface CalendarTeam {
 	readonly short?: string | undefined;
 }
 
+/** The stage of a series, and its split when it has one. */
+export interface StageName {
+	readonly split?: string | undefined;
+	readonly stage: string;
+}
+
 export interface SeriesNames {
 	team: (id: string) => CalendarTeam;
 	competition: (id: string) => string;
-	/** The stage of a series, with its split when it has one. */
-	stage: (slot: ScheduleSlot) => string;
+	stage: (slot: ScheduleSlot) => StageName;
 	/** Where a team not known yet comes from; empty when nothing says it. */
 	origin: (slot: ScheduleSlot, index: 0 | 1, short: boolean) => string;
 }
@@ -42,36 +48,85 @@ export function sideName(
 	);
 }
 
-/** «2–1» once played, else «Bo3» (or nothing without a format). */
-export const middleText = (t: TFunction, slot: ScheduleSlot) =>
-	slot.score
-		? `${slot.score[0]}–${slot.score[1]}`
-		: slot.bestOf
-			? t("competition.bracket.bestOf", { n: slot.bestOf })
-			: "";
+/** «Winter Split, Playoffs», or the stage alone. */
+export const stageText = ({ split, stage }: StageName) =>
+	split ? `${split}, ${stage}` : stage;
 
-/** The series in words: «Open series: T1 1–2 Gen.G» or «T1 vs Gen.G, Bo3». */
+/** The round, as the bracket and Swiss views name it: «Semifinal 1», «Matchday 4». */
+export function roundText(t: TFunction, slot: ScheduleSlot) {
+	const round = slot.round;
+	if (!round) return "";
+	const { kind, n, index } = round;
+	const name =
+		kind === "matchday"
+			? t("competition.calendar.matchday", { n })
+			: kind === "tiebreaker"
+				? t("competition.calendar.tiebreaker")
+				: t(`competition.bracket.round.${kind === "swiss" ? "round" : kind}`, {
+						n,
+					});
+	return index === undefined
+		? name
+		: t("competition.bracket.numbered", { round: name, n: index });
+}
+
+/** «Bo3», or nothing without a format. */
+export const formatText = (t: TFunction, slot: ScheduleSlot) =>
+	slot.bestOf ? t("competition.bracket.bestOf", { n: slot.bestOf }) : "";
+
+/** «Series 2 of 4» among the series of its competition that day; «2 of 4» short. */
+export const orderText = (t: TFunction, slot: ScheduleSlot, short = false) =>
+	t(
+		short ? "competition.calendar.orderShort" : "competition.calendar.order",
+		slot.order,
+	);
+
+/** «2–1» once played, else nothing. */
+export const scoreText = (slot: ScheduleSlot) =>
+	slot.score ? `${slot.score[0]}–${slot.score[1]}` : "";
+
+/** A word that starts a sentence, inside one: «Semifinal 1» reads «semifinal 1». */
+const inSentence = (text: string) =>
+	text.charAt(0).toLocaleLowerCase() + text.slice(1);
+
+/** Competition, stage and round in words: «MSI, Playoffs, semifinal 1». */
+export function whereText(
+	t: TFunction,
+	names: SeriesNames,
+	slot: ScheduleSlot,
+) {
+	const round = roundText(t, slot);
+	return [
+		names.competition(slot.competition),
+		stageText(names.stage(slot)),
+		...(round ? [inSentence(round)] : []),
+	].join(", ");
+}
+
+/**
+ * The series in words: «MSI, Playoffs, semifinal 1, Bo5, series 2 of 4: T1 vs
+ * Gen.G», and once played «Open series, …: T1 1–2 Gen.G».
+ */
 export function seriesLabel(
 	t: TFunction,
 	names: SeriesNames,
 	slot: ScheduleSlot,
 ) {
-	const [a, b] = [
-		sideName(t, names, slot, 0, false),
-		sideName(t, names, slot, 1, false),
-	];
-	if (slot.score)
-		return t("competition.schedule.open", {
-			a,
-			b,
-			scoreA: slot.score[0],
-			scoreB: slot.score[1],
-		});
-	const title = t("competition.series.title", { a, b });
-	return slot.bestOf
-		? t("competition.calendar.upcoming", {
-				series: title,
-				format: middleText(t, slot),
+	const format = formatText(t, slot);
+	const context = [
+		whereText(t, names, slot),
+		...(format ? [format] : []),
+		inSentence(orderText(t, slot)),
+	].join(", ");
+	const a = sideName(t, names, slot, 0, false);
+	const b = sideName(t, names, slot, 1, false);
+	return slot.score
+		? t("competition.calendar.played", {
+				context,
+				a,
+				b,
+				scoreA: slot.score[0],
+				scoreB: slot.score[1],
 			})
-		: title;
+		: t("competition.calendar.series", { context, a, b });
 }
