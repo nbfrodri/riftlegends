@@ -1,53 +1,72 @@
-import { globSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Node } from "typescript/unstable/ast";
-import { isJsxAttribute, isJsxAttributes } from "typescript/unstable/ast/is";
-import { API } from "typescript/unstable/sync";
-import { expect, test } from "vitest";
+import { afterAll, expect, test } from "vitest";
 
-// Native `title` attributes show the system tooltip; components whose own
-// `title` prop is a heading (they start with a capital letter) are fine.
-function isNativeTitle(node: Node) {
-	if (!isJsxAttribute(node) || node.name.getText() !== "title") return false;
-	const attributes = node.parent;
-	if (!isJsxAttributes(attributes)) return false;
-	const element = attributes.parent as unknown as { tagName: Node };
-	return /^[a-z]/.test(element.tagName.getText());
+// The guard itself is the Biome plugin `biome-plugins/no-native-title.grit`,
+// run by `biome ci` in `pnpm verify`. These tests check that the plugin entry
+// of `biome.json` still catches a native `title` where it applies, linting
+// sample files in a temporary copy of those folders.
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const biome = createRequire(import.meta.url).resolve(
+	"@biomejs/biome/bin/biome",
+);
+const message = "Use the Caja Tooltip, not a native title attribute.";
+const config: { plugins?: { path: string; includes: string[] }[] } = JSON.parse(
+	readFileSync(join(root, "biome.json"), "utf8"),
+);
+const plugin = (config.plugins ?? []).find((entry) =>
+	entry.path.endsWith("no-native-title.grit"),
+);
+const sandbox = mkdtempSync(join(tmpdir(), "rift-native-title-"));
+writeFileSync(
+	join(sandbox, "biome.json"),
+	JSON.stringify({
+		vcs: { enabled: false },
+		plugins: plugin && [{ ...plugin, path: join(root, plugin.path) }],
+	}),
+);
+afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
+
+function lint(path: string, source: string) {
+	mkdirSync(dirname(join(sandbox, path)), { recursive: true });
+	writeFileSync(join(sandbox, path), source);
+	const run = spawnSync(process.execPath, [biome, "lint", path], {
+		cwd: sandbox,
+		encoding: "utf8",
+	});
+	return `${run.stdout}${run.stderr}`;
 }
 
-test("desktop and ui-kit elements use the Caja tooltip, not native titles", () => {
-	const root = fileURLToPath(new URL("../../../", import.meta.url));
-	const config = join(root, "tsconfig.json");
-	const api = new API({ cwd: root });
-	const violations: string[] = [];
-	try {
-		using snapshot = api.updateSnapshot({ openProjects: [config] });
-		const program = snapshot.getProject(config)?.program;
-		const files = globSync(
-			["apps/desktop/src/**/*.{jsx,tsx}", "packages/ui-kit/**/*.{jsx,tsx}"],
-			{
-				cwd: root,
-				exclude: ["**/node_modules/**", "**/dist/**"],
-			},
-		);
-		expect(files.length).toBeGreaterThan(0);
-		for (const path of files) {
-			const file = program?.getSourceFile(join(root, path));
-			if (!file) throw new Error(`Could not parse ${path}`);
-			function visit(node: Node) {
-				if (isNativeTitle(node)) {
-					const { line } = node
-						.getSourceFile()
-						.getLineAndCharacterOfPosition(node.getStart());
-					violations.push(`${path}:${line + 1}`);
-				}
-				node.forEachChild(visit);
-			}
-			visit(file);
-		}
-	} finally {
-		api.close();
-	}
-	expect(violations).toEqual([]);
+test.each([
+	"apps/desktop/src/renderer/sample.tsx",
+	"packages/ui-kit/components/sample.tsx",
+])("a native title in %s fails the lint", (path) => {
+	const output = lint(
+		path,
+		'export const Sample = () => <span title="Gold">1</span>;\n',
+	);
+	expect(output).toContain(message);
+});
+
+test("a component's own title prop is allowed", () => {
+	const output = lint(
+		"apps/desktop/src/renderer/heading.tsx",
+		[
+			"const Card = (props: { title: string }) => <h2>{props.title}</h2>;",
+			'export const Sample = () => <Card title="Gold" />;',
+			"",
+		].join("\n"),
+	);
+	expect(output).toContain("Checked 1 file");
+	expect(output).not.toContain(message);
 });
