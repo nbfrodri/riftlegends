@@ -30,7 +30,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | P3 | `/ajustes/creditos` lleva a `/ajustes?tab=credits` | El enlace de Créditos de otras pantallas sigue funcionando |
 | P4 | Teclado WAI-ARIA: `tablist`, `tab` con `aria-selected` y `aria-controls`, `tabpanel` con `aria-labelledby`. Flechas izquierda y derecha entre pestañas, Inicio y Fin a la primera y la última, una sola parada de tabulación en la lista | La flecha en la última pestaña vuelve a la primera (`loopFocus`) |
 | P5 | La pestaña elegida se marca con relleno y borde completo, nunca con una línea inferior (#376) ni insignias | Lo vigila la guarda de #376 |
-| P6 | E2E: recorre las 8 pestañas a 1280×720 y ninguna tiene scroll de página | En inglés (textos más largos) tampoco |
+| P6 | E2E: recorre las pestañas visibles a 1280×720 y ninguna tiene scroll de página. Solo se ven las que ya tienen ajustes (decisión del usuario, 29-11): cada pieza añade la suya con su primer ajuste, y un `?tab=` de una pestaña oculta abre General | En inglés (textos más largos) tampoco |
 
 ### General
 
@@ -171,7 +171,7 @@ Diseño en la app:
 
 | # | Issue | Área | Milestone | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- | --- |
-| E1 (#691) | `ui: settings as browser-style tabs` (componente `Tabs`, 8 pestañas con los ajustes actuales, `tab` en la ruta, redirección de Créditos) | `area:ui` | Fase 4 | P1 a P6, G1, G2, S1, C1 y R1 | — |
+| E1 (#691) | `ui: settings as browser-style tabs` (componente `Tabs`, las pestañas con ajustes actuales (General, Sonido, Datos y Créditos), `tab` en la ruta, redirección de Créditos) | `area:ui` | Fase 4 | P1 a P6, G1, G2, S1, C1 y R1 | — |
 | E2 (#692) | `draft: default turn timer and its duration in settings` (incluye el ayudante `storedSetting`) | `area:draft` | Fase 4 | J1 y J2 | #691 |
 | E3 (#693) | `match: default playback speed in settings` | `area:match` | Fase 4 | J3 | #692 |
 | E4 (#694) | `draft: default fearless mode in settings` | `area:draft` | Fase 4 | J4 | #692 |
