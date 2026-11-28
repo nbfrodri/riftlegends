@@ -28,12 +28,14 @@ for (const [width, height] of [
 		).toBeVisible();
 		await expect(grid).toBeVisible({ timeout: 30_000 });
 		await expect(grid.locator('[aria-current="date"]')).toBeVisible();
-		// #679: each series says its competition, round, format and place in the day.
-		const block = grid.locator("[data-series]").first();
+		// #679: each group of series says its competition, stage, round and
+		// format once; the place in the day is left to the day view.
+		const block = grid.locator("[data-group]").first();
 		await expect(block.getByText("Rift League")).toBeVisible();
 		await expect(block.getByText(/^Matchday \d+$/)).toBeVisible();
 		await expect(block.getByText(/^Bo\d$/)).toBeVisible();
-		await expect(block.getByText(/^Series \d+ of \d+$/)).toBeVisible();
+		await expect(block.locator("[data-series]").first()).toBeVisible();
+		await expect(grid.getByText(/^Series \d+ of \d+$/)).toHaveCount(0);
 		expect(await fits()).toBe(true);
 
 		await appWindow

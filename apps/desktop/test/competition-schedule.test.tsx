@@ -54,7 +54,7 @@ describe("schedule (U4, #593)", () => {
 		).toBe(true);
 		// Not played yet: the format instead of a score, and nothing to open.
 		expect(within(today).getAllByText("Bo1").length).toBe(
-			today.querySelectorAll("[data-series]").length,
+			today.querySelectorAll("[data-group]").length,
 		);
 		expect(within(today).queryByRole("button")).toBeNull();
 	});

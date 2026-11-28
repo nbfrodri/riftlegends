@@ -8,7 +8,6 @@ import {
 } from "../src/renderer/competition/calendar/calendar";
 import type { ScheduleSlot } from "../src/renderer/competition/schedule-view";
 import { renderInLocale } from "./render-in-locale";
-import { expectWinnerMarker } from "./result-marker";
 
 // #593: the calendar of the season in three views, day, week and month. Day 0
 // is the 1st of January 2026 (a Thursday); day 40 is Tuesday 10 February.
@@ -167,9 +166,9 @@ describe("week view", () => {
 		const played = within(cell(39) as HTMLElement).getByRole("button", {
 			name: "Open series, LCK, Winter Split, Rounds 1-2, matchday 4, Bo3, series 1 of 1: T1 1–2 Gen.G",
 		});
+		// One line per series, mirrored: the winner in bold, the loser dimmed.
 		expect(within(played).getByText("GEN").tagName).toBe("STRONG");
-		expect(within(played).getByText("T1").tagName).not.toBe("STRONG");
-		expectWinnerMarker(played);
+		expect(within(played).getByText("T1").className).toContain("text-muted");
 		await user.click(played);
 		expect(open).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "played" }),
@@ -289,60 +288,74 @@ describe("day view", () => {
 });
 
 // #679: every series says where it is played (competition, stage and round),
-// its format and its place in the day of its competition, in the three views.
+// its format and its place in the day of its competition. The week and the
+// month group the series of a day by competition and stage: the group says it
+// once and its series are only the teams.
 describe("series detail", () => {
 	const msiLabel =
 		"MSI, Playoffs, semifinal 1, Bo5, series 2 of 4: T1 vs Gen.G";
+	const group = (series: Element | null) =>
+		series?.closest<HTMLElement>("[data-group]") as HTMLElement;
+	const seriesIn = (day: number, id: string) =>
+		(cell(day) as HTMLElement).querySelector(`[data-series="${id}"]`);
 
-	it("in the week, each block shows competition, stage, round, Bo and order", async () => {
+	it("in the week, each group says competition, stage, round and Bo once", async () => {
 		await show({ mode: "week" });
-		const today = cell(40) as HTMLElement;
-		const msi = today.querySelector('[data-series="msi"]') as HTMLElement;
+		const msi = group(seriesIn(40, "msi"));
 		expect(within(msi).getByRole("img", { name: "MSI" })).toBeTruthy();
 		expect(within(msi).getByText("MSI")).toBeTruthy();
 		expect(within(msi).getByText("Playoffs")).toBeTruthy();
 		expect(within(msi).getByText("Semifinal 1")).toBeTruthy();
 		expect(within(msi).getByText("Bo5")).toBeTruthy();
-		expect(within(msi).getByText("Series 2 of 4")).toBeTruthy();
-		// A played series keeps its format next to its result.
-		const played = (cell(39) as HTMLElement).querySelector(
-			'[data-series="played"]',
-		) as HTMLElement;
-		expect(within(played).getByText("Bo3")).toBeTruthy();
-		expect(within(played).getByText("Matchday 4")).toBeTruthy();
-		expect(within(played).getByText("Rounds 1-2")).toBeTruthy();
+		// The series itself: crests, short names and «vs».
+		const series = seriesIn(40, "msi") as HTMLElement;
+		expect(within(series).getByText("T1")).toBeTruthy();
+		expect(within(series).getByText("vs")).toBeTruthy();
+		expect(within(series).getByText("GEN")).toBeTruthy();
+		expect(series.textContent).not.toMatch(/Bo5|Semifinal|Playoffs/);
+		// The place in the day stays out of the week.
+		expect(grid().textContent).not.toMatch(/Series \d+ of \d+/);
+		// A played series shows its result; its group keeps the format.
+		const played = seriesIn(39, "played") as HTMLElement;
+		expect(within(played).getByText("1–2")).toBeTruthy();
+		expect(within(group(played)).getByText("Bo3")).toBeTruthy();
+		expect(within(group(played)).getByText("Rounds 1-2")).toBeTruthy();
+		cleanup();
+		// Four series of one group: the header once, then four lines.
+		await show({ mode: "week", day: 50 });
+		const busy = cell(50) as HTMLElement;
+		expect(busy.querySelectorAll("[data-group]").length).toBe(1);
+		expect(within(busy).getAllByText("Matchday 4").length).toBe(1);
+		expect(within(busy).getAllByText("Bo3").length).toBe(1);
+		expect(busy.querySelectorAll("[data-series]").length).toBe(4);
 	});
 
-	it("inside one competition the blocks do not repeat its name", async () => {
+	it("inside one competition the groups do not repeat its name", async () => {
 		await show({ mode: "week", showCompetition: false });
-		const msi = (cell(40) as HTMLElement).querySelector(
-			'[data-series="msi"]',
-		) as HTMLElement;
+		const msi = group(seriesIn(40, "msi"));
 		expect(within(msi).queryByText("MSI")).toBeNull();
+		expect(within(msi).queryByRole("img", { name: "MSI" })).toBeNull();
+		expect(within(msi).getByText("Playoffs")).toBeTruthy();
 		expect(within(msi).getByText("Semifinal 1")).toBeTruthy();
-		expect(within(msi).getByText("Series 2 of 4")).toBeTruthy();
 	});
 
-	it("in the month, the series shown has the same four pieces", async () => {
+	it("in the month, the first group of the day with its first series", async () => {
 		await show({ mode: "month" });
-		const shown = (cell(39) as HTMLElement).querySelector(
-			'[data-series="played"]',
-		) as HTMLElement;
+		const shown = group(seriesIn(39, "played"));
 		expect(within(shown).getByRole("img", { name: "LCK" })).toBeTruthy();
 		expect(within(shown).getByText("LCK")).toBeTruthy();
 		expect(within(shown).getByText("Rounds 1-2")).toBeTruthy();
 		expect(within(shown).getByText("Matchday 4")).toBeTruthy();
 		expect(within(shown).getByText("Bo3")).toBeTruthy();
-		// The month is the densest view: the place in the day without «Series».
-		expect(within(shown).getByText("1 of 1")).toBeTruthy();
+		expect(grid().textContent).not.toMatch(/\d+ of \d+/);
 	});
 
-	it("in the day, each row shows them and the screen reader hears the whole sentence", async () => {
+	it("in the day, a group says where once and each row keeps its order", async () => {
 		await show({ mode: "day", day: 40 });
-		const row = screen
+		const rows = screen
 			.getAllByRole("listitem")
-			.map((item) => item.firstElementChild as HTMLElement)
-			.find((item) => item.getAttribute("data-series") === "msi");
+			.map((item) => item.firstElementChild as HTMLElement);
+		const row = rows.find((item) => item.getAttribute("data-series") === "msi");
 		expect(row?.getAttribute("aria-label")).toBe(msiLabel);
 		const inRow = within(row as HTMLElement);
 		expect(inRow.getByRole("img", { name: "MSI" })).toBeTruthy();
@@ -351,6 +364,19 @@ describe("series detail", () => {
 		expect(inRow.getByText("Semifinal 1")).toBeTruthy();
 		expect(inRow.getByText("Bo5")).toBeTruthy();
 		expect(inRow.getByText("Series 2 of 4")).toBeTruthy();
+		cleanup();
+		// Four series of one group: only the first names it.
+		await show({ mode: "day", day: 50 });
+		const [first, second] = screen
+			.getAllByRole("listitem")
+			.map((item) => item.firstElementChild as HTMLElement);
+		expect(within(first as HTMLElement).getByText("Matchday 4")).toBeTruthy();
+		expect(within(second as HTMLElement).queryByText("Matchday 4")).toBeNull();
+		expect(within(second as HTMLElement).queryByText("LCK")).toBeNull();
+		expect(within(second as HTMLElement).queryByText("Bo3")).toBeNull();
+		expect(
+			within(second as HTMLElement).getByText("Series 2 of 4"),
+		).toBeTruthy();
 	});
 
 	it("says it in Spanish, without codes or separators", async () => {
