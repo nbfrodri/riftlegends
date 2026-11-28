@@ -22,7 +22,7 @@ Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/
 
 ## Avisos
 
-- **Registro de decisiones:** casi todos los PR añaden una fila en el mismo sitio y chocan. Ver [scripts/README.md](../../scripts/README.md#conflictos-en-el-registro-de-decisiones).
+- **Registro de decisiones:** un índice y un fichero por área, fusionados con `merge=union` (#658). Ver [scripts/README.md](../../scripts/README.md#conflictos-en-el-registro-de-decisiones).
 - **`/tmp` con cuota:** se llena con `/tmp/playwright-artifacts-*`. Para runs largos, `TMPDIR` en `~/.cache/rift-tmp/`.
 - **CI (#668):** jobs `unit`, `slow-tests`, `e2e` y `visual` en paralelo; `verify` depende de los cuatro. Comandos `test:fast`, `test:slow` y `verify:fast`.
 - **Animaciones:** se enseñan en vídeo o GIF grabado con Playwright `_electron` (`recordVideo`) y contenido real, nunca con capturas fijas.
