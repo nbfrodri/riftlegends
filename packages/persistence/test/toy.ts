@@ -51,19 +51,7 @@ export const toy = createDispatcher<Toy>({
 	queries: {},
 });
 
-export const start = (): Session<Toy> => openSession(1, { total: 0, day: 0 });
-
-export const add = (
-	session: Session<Toy>,
-	n: number,
-	at = session.position,
-) => ({
-	v: CONTRACT_VERSION,
-	kind: "toy.add",
-	sessionId: session.id,
-	expectedPosition: at,
-	payload: { n },
-});
+const start = (): Session<Toy> => openSession(1, { total: 0, day: 0 });
 
 const command = (session: Session<Toy>, kind: string, payload: object) => ({
 	v: CONTRACT_VERSION,
@@ -71,6 +59,15 @@ const command = (session: Session<Toy>, kind: string, payload: object) => ({
 	sessionId: session.id,
 	expectedPosition: session.position,
 	payload,
+});
+
+export const add = (
+	session: Session<Toy>,
+	n: number,
+	at = session.position,
+) => ({
+	...command(session, "toy.add", { n }),
+	expectedPosition: at,
 });
 
 export const emit = (session: Session<Toy>, facts: readonly object[]) =>
@@ -92,7 +89,7 @@ export const meta: CareerMeta = {
 
 export const content = { teams: [{ id: "t1", name: "Forge" }], season: 2026 };
 
-type Command = ReturnType<typeof add>;
+type Command = ReturnType<typeof command>;
 
 /** Creates a career from its first command, as `career.create` will. */
 export const created = (
