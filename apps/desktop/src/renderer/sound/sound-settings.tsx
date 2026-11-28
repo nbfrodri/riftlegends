@@ -36,7 +36,6 @@ export function SoundSettings() {
 			>
 				{t("settings.sound.title")}
 			</h2>
-			<p className="mt-1 text-muted">{t("settings.sound.description")}</p>
 			<div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_3.5rem_auto] items-center gap-x-3 gap-y-2">
 				{volumes.map(({ level, muted, mute }) => {
 					const label = t(`settings.sound.${level}`);
