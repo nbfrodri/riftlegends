@@ -39,6 +39,13 @@ const seasonOverview = z.strictObject({
 					endDay: count,
 				}),
 			),
+			/**
+			 * Draws `competition.draw` shows, by the stage that owns each one:
+			 * `waiting` until its teams are known, `ready` once drawn (plan 33).
+			 */
+			draws: z.array(
+				z.strictObject({ stage: id, status: z.enum(["waiting", "ready"]) }),
+			),
 		}),
 	),
 });
