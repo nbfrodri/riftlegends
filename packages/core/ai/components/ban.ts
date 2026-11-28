@@ -1,9 +1,7 @@
-import type { Role } from "@rift-legends/contracts";
-import { max } from "../../math";
-import { indexContent, selectedChampions } from "../content-index";
+import { indexContent, type Roster, selectedChampions } from "../content-index";
 import { type AiContext, type Component, nonzeroComponents } from "../context";
+import { type OpenLanes, openLanesFor, roleMask } from "../lanes";
 import { canAssign } from "../positions";
-import { meta } from "./meta";
 import { synergyWith } from "./synergy";
 import { targetBan } from "./target-ban";
 import { threatBan } from "./threat-ban";
@@ -19,32 +17,34 @@ export function banScores(ctx: AiContext) {
 	const allies = selectedChampions(ctx.picks[ctx.team] ?? [], index.champions);
 	const roster = index.rosters.get(ctx.rival);
 	const synergyOf = synergyWith(index, enemy, ctx.bans);
-	const open = new Map<Role, boolean>();
-	const canTake = (role: Role) => {
-		let ok = open.get(role);
-		if (ok === undefined) {
-			ok = canAssign(rivals, role);
-			open.set(role, ok);
-		}
-		return ok;
-	};
+	const openLanes = openLanesFor(
+		index,
+		ctx.rival,
+		roleMask((role) => canAssign(rivals, role)),
+	);
 	return (champion: string): Record<string, number> | undefined => {
 		const candidate = index.champions.get(champion);
 		if (!candidate) return undefined;
-		const positions = candidate.positions.filter((p) => canTake(p.role));
-		if (positions.length === 0) return undefined;
+		const open = openLanes(champion);
+		if (open.lanes.length === 0) return undefined;
 		return {
-			meta: positions.reduce((best, p) => max(best, meta(p.tier)), 0),
+			meta: open.metaTop,
 			synergy: synergyOf(champion),
-			targetBan: targetBan(
-				ctx.knowsRivalPools,
-				roster,
-				positions.map((p) => p.role),
-				champion,
-			),
+			targetBan: ctx.knowsRivalPools ? targetOf(open, roster, champion) : 0,
 			threatBan: threatBan(candidate, allies, ctx.step),
 		};
 	};
+}
+
+const targets = new WeakMap<OpenLanes, number>();
+/** `targetBan` of the rival's open lanes of a champion, read once per lanes. */
+function targetOf(open: OpenLanes, roster: Roster | undefined, id: string) {
+	let points = targets.get(open);
+	if (points === undefined) {
+		points = targetBan(true, roster, open.roles, id);
+		targets.set(open, points);
+	}
+	return points;
 }
 
 /** `banScores` as the breakdown of each champion. */
