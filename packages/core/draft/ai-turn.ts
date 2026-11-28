@@ -86,18 +86,25 @@ const bestRoles = (
 			)
 		);
 	};
+	// Each pick's fit in each role, read once for the 120 orders.
+	const fits = new Map(
+		picks.map((champion) => [
+			champion,
+			ROLES.map((role) => fit(champion, role)),
+		]),
+	);
 	let best: { score: number; order: string[] } | null = null;
 	const permute = (left: readonly string[], order: string[], score: number) => {
 		if (left.length === 0) {
 			if (!best || score > best.score) best = { score, order };
 			return;
 		}
-		const role = ROLES[order.length] as Role;
+		const role = order.length;
 		for (const champion of left) {
 			permute(
 				left.filter((c) => c !== champion),
 				[...order, champion],
-				score + fit(champion, role),
+				score + ((fits.get(champion) as number[])[role] as number),
 			);
 		}
 	};

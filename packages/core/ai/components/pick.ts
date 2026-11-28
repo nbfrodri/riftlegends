@@ -8,7 +8,7 @@ import { type AiContext, type Component, nonzeroComponents } from "../context";
 import { openLanesFor, roleMask } from "../lanes";
 import { canAssign } from "../positions";
 import { compositionFor } from "./composition";
-import { fearlessReserve } from "./fearless-reserve";
+import { fearlessReserveFor } from "./fearless-reserve";
 import { flex } from "./flex";
 import { identityFor } from "./identity";
 import { rivalsInRole, worstMatchup } from "./matchup";
@@ -42,6 +42,7 @@ export function pickScorer(ctx: AiContext) {
 	const synergyOf = synergyWith(index, liveOwn, []);
 	const composition = compositionFor(allies);
 	const identity = identityFor(ctx.content.identities, allies);
+	const fearlessOf = fearlessReserveFor(ctx);
 	const takeable = roleMask((role) => canAssign(allies, role));
 	const openLanes = openLanesFor(index, ctx.team, takeable);
 	const sharing = new Map<Role, readonly Champion[]>();
@@ -101,7 +102,7 @@ export function pickScorer(ctx: AiContext) {
 		scores.synergy = synergyOf(champion);
 		scores.composition = composition(candidate);
 		scores.identity = identity(candidate);
-		scores.fearlessReserve = fearlessReserve(ctx, candidate);
+		scores.fearlessReserve = fearlessOf(candidate);
 		scores.firstPick =
 			plan === "secure" ? securePoints(scores.flex, scores.meta) : 0;
 		scores.lastPick =

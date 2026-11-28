@@ -1,7 +1,7 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import { SCALE } from "../math";
 import { compositionFor } from "./components/composition";
-import { fearlessReserve } from "./components/fearless-reserve";
+import { fearlessReserveFor } from "./components/fearless-reserve";
 import { flex } from "./components/flex";
 import { identityFor } from "./components/identity";
 import { rivalsInRole, worstMatchup } from "./components/matchup";
@@ -112,6 +112,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	const synergyOf = synergyWith(index, liveOwn, []);
 	const composition = compositionFor(allies);
 	const identity = identityFor(base.content.identities, allies);
+	const fearlessOf = fearlessReserveFor(base);
 	const takeable = roleMask((role) => canAssign(allies, role));
 	const openLanes = openLanesFor(index, base.team, takeable);
 	const plan = orderPlan(base);
@@ -145,7 +146,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 		const synergy = synergyOf(champion);
 		const compositionPoints = composition(candidate);
 		const identityPoints = identity(candidate);
-		const fearless = fearlessReserve(base, candidate);
+		const fearless = fearlessOf(candidate);
 		// Keeping a lane only costs points, so it adds nothing to the bound.
 		const sideBound =
 			plan === "secure"
