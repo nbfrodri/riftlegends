@@ -146,16 +146,31 @@ for (const [width, height] of SIZES) {
 		await shot(page, `champ-gsl-${width}x${height}.png`);
 
 		// #648: the opening round of the group carries each team's league; its
-		// pot is only in the tooltip and the reading, never on the card.
+		// pot is only in the reading and in the tooltip, never on the card.
 		const potted = group.getByRole("button", {
-			name: /: [^,]+, [A-Z]+, bombo [1-4], contra [^,]+, [A-Z]+, bombo [1-4], \d a \d$/,
+			name: /^[^,:]+, [A-Z]+, bombo [1-4], contra [^,]+, [A-Z]+, bombo [1-4], \d a \d$/,
 		});
 		await expect(potted).toHaveCount(2);
 		await expect(group.getByText(/^B[1-4]$/)).toHaveCount(0);
 		await expect(group.getByText(/bombo/i)).toHaveCount(0);
 		await expect(page.getByText(/Sorteo por bombos/)).toHaveCount(0);
+		// By lines, under the card: it never covers the stage selector.
 		await potted.first().hover();
-		await expect(page.getByRole("tooltip")).toContainText(/bombo [1-4]/);
+		const tooltip = page.getByRole("tooltip");
+		await expect(tooltip).toContainText(/^[^,]+ contra [^,]+/);
+		await expect(tooltip.getByRole("row")).toHaveCount(2);
+		await expect(tooltip.getByRole("row").first()).toContainText(/Bombo [1-4]/);
+		const [cardBox, tipBox, stageBox] = await Promise.all([
+			potted.first().boundingBox(),
+			tooltip.boundingBox(),
+			page.getByRole("combobox", { name: "Fase" }).boundingBox(),
+		]);
+		expect(tipBox?.y).toBeGreaterThan(
+			(cardBox?.y ?? 0) + (cardBox?.height ?? 0),
+		);
+		expect(tipBox?.y).toBeGreaterThan(
+			(stageBox?.y ?? 0) + (stageBox?.height ?? 0),
+		);
 		await shot(page, `gsl-pot-tooltip-${width}x${height}.png`);
 		await page.mouse.move(0, 0);
 

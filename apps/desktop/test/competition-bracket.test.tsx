@@ -169,8 +169,8 @@ const series = () => screen.getAllByRole("button");
 const card = (name: RegExp) => screen.getByRole("button", { name });
 
 test.each([
-	["en-US", /^Upper round 1 1: Alpha, LPL, against Delta, LEC$/],
-	["es-ES", /^Ronda superior 1 1: Alpha, LPL, contra Delta, LEC$/],
+	["en-US", /^Upper round 1, series 1: Alpha, LPL, against Delta, LEC$/],
+	["es-ES", /^Ronda superior 1, serie 1: Alpha, LPL, contra Delta, LEC$/],
 ])(
 	"%s shows each team's league in the drawn round, without its tier",
 	async (locale, label) => {
@@ -221,15 +221,19 @@ test.each([
 test.each([
 	[
 		"en-US",
-		/^Upper round 1 1: Alpha, LPL, pot 1, against Delta, LEC, pot 4, 2 to 0$/,
+		"Alpha, LPL, pot 1, against Delta, LEC, pot 4, 2 to 0",
+		"Alpha against Delta",
+		["Alpha", "LPL", "Pot 1", "Delta", "LEC", "Pot 4"],
 	],
 	[
 		"es-ES",
-		/^Ronda superior 1 1: Alpha, LPL, bombo 1, contra Delta, LEC, bombo 4, 2 a 0$/,
+		"Alpha, LPL, bombo 1, contra Delta, LEC, bombo 4, 2 a 0",
+		"Alpha contra Delta",
+		["Alpha", "LPL", "Bombo 1", "Delta", "LEC", "Bombo 4"],
 	],
 ])(
-	"%s: a group drawn by pots shows only the leagues; each pot is in the tooltip and the reading (#648)",
-	async (locale, label) => {
+	"%s: a group drawn by pots shows only the leagues; the pots are in the tooltip, by lines, and in the reading (#648)",
+	async (locale, label, heading, cells) => {
 		const { matches } = doubleElim("pending");
 		const gsl: BracketView = {
 			matches: matches.filter(
@@ -261,18 +265,58 @@ test.each([
 			locale,
 		);
 
-		const round = card(label);
-		expect(round.dataset.tooltip).toBe(round.getAttribute("aria-label"));
+		// The reading: clean sentences, without the round and its numbers.
+		const round = screen.getByRole("button", { name: label });
 		expect(
 			round.querySelector('img[src="rift-asset://logos/leagues/lec.png"]'),
 		).toBeTruthy();
 		// No pot on the cards: neither «B1» nor «P1», nor the word.
 		expect(container.textContent).not.toMatch(/\b[BP][1-4]\b/);
 		expect(container.textContent?.toLowerCase()).not.toMatch(/pot|bombo/);
+
+		// The tooltip opens under the card: a heading and one line per team,
+		// with name, league and pot in columns.
+		expect(round.dataset.tooltipSide).toBe("bottom");
+		expect(round.dataset.tooltipHeading).toBe(heading);
+		await userEvent.setup().hover(round);
+		const tooltip = await screen.findByRole("tooltip");
+		expect(within(tooltip).getByText(heading)).toBeTruthy();
+		const rows = within(tooltip).getAllByRole("row");
+		expect(
+			rows.map((row) =>
+				within(row)
+					.getAllByRole("cell")
+					.map((cell) => cell.textContent),
+			),
+		).toEqual([cells.slice(0, 3), cells.slice(3)]);
+		expect(
+			within(rows[1] as HTMLElement).getByRole("img", { name: "LEC" }),
+		).toBeTruthy();
+
 		// The pot is only for the drawn round.
-		expect(card(/^(Upper final|Final superior):/).dataset.tooltip).not.toMatch(
-			/pot|bombo/,
+		expect(
+			card(/^(Upper final|Final superior):/).getAttribute("aria-label"),
+		).not.toMatch(/pot|bombo/);
+	},
+);
+
+test.each([
+	["en-US", "Upper round 1, series 2", "Lower round 1"],
+	["es-ES", "Ronda superior 1, serie 2", "Ronda inferior 1"],
+])(
+	"%s names a series of a numbered round without two numbers in a row",
+	async (locale, numbered, single) => {
+		await renderInLocale(
+			<Bracket bracket={doubleElim("pending")} team={team} />,
+			locale,
 		);
+		expect(card(new RegExp(`^${numbered}: `))).toBeTruthy();
+		expect(card(new RegExp(`^${single}: `))).toBeTruthy();
+		expect(
+			screen
+				.getAllByRole("button")
+				.map((button) => button.getAttribute("aria-label")),
+		).not.toContainEqual(expect.stringMatching(/\d \d/));
 	},
 );
 
