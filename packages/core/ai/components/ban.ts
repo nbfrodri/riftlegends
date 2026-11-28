@@ -94,7 +94,7 @@ function targetOf(open: OpenLanes, roster: Roster | undefined, id: string) {
 }
 
 /** `banScores` as the breakdown of each champion. */
-export function banScorer(ctx: AiContext) {
+function banScorer(ctx: AiContext) {
 	const score = banScores(ctx);
 	return (champion: string): Component[] => {
 		const scores = score(champion);

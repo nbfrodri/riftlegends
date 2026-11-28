@@ -84,7 +84,7 @@ export function roleMask(open: (role: Role) => boolean) {
 
 const tops = new WeakMap<ReadonlyMap<string, number>, number>();
 /** The best value of a matchup row in points, and 0 at least: no worst matchup is above it. */
-export function topOf(row: ReadonlyMap<string, number>) {
+function topOf(row: ReadonlyMap<string, number>) {
 	let top = tops.get(row);
 	if (top === undefined) {
 		top = 0;
