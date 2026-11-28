@@ -4,12 +4,12 @@
 
 | Ruta | Contenido |
 | --- | --- |
-| [decisions/](decisions/README.md) | **Registro de decisiones vigentes** y ADR: decisiones de arquitectura y de stack ([0001 · stack](decisions/0001-stack-tecnologico.md), [0002 · estilo visual](decisions/0002-estilo-visual.md)) |
+| [decisions/](decisions/README.md) | **Registro de decisiones vigentes** (un índice y un fichero por área) y ADR: decisiones de arquitectura y de stack ([0001 · stack](decisions/0001-stack-tecnologico.md), [0002 · estilo visual](decisions/0002-estilo-visual.md)) |
 | [libraries.md](libraries.md) | Catálogo obligatorio de librerías y reglas de app de escritorio |
 | [glossary.md](glossary.md) | Términos de competición, draft, gestión y simulación con sus equivalentes en inglés |
 | [archive/](archive/) | Planes y handoffs **terminados** (por ejemplo, [plan 01 · cimientos](archive/plans/01-cimientos.md)); `plans/` y `handoffs/` solo muestran el trabajo abierto |
 | [plans/](plans/) | Plan general y planes específicos por sistema ([00 · plan general](plans/00-plan-general.md)) |
 | [research/](research/) | Investigación archivada ([stack, noviembre de 2026](research/stack-2026-11/README.md), [inventario de DraftSim](research/draftsim-inventario.md)) |
 | [handoffs/](handoffs/) | Traspaso del trabajo en curso entre sesiones o agentes; `scripts/session-context.sh` lo muestra al empezar. Se actualiza con un PR, como el resto de la documentación |
-| [../scripts/](../scripts/README.md) | Cola de fusión de PR y resolución de conflictos del registro de decisiones |
+| [../scripts/](../scripts/README.md) | Cola de fusión de PR y resolución de conflictos de respaldo del registro de decisiones |
 | [audits/](audits/) | Auditorías con sus hallazgos y el issue de cada uno ([mantenibilidad, 28-11-2026](audits/2026-11-28-improvement-proyecto.md)) |

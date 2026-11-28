@@ -1011,3 +1011,19 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | 2 | #339 Definitivas como recurso de pelea | `area:core` | U1–U5, C1, C2, C4, K12, K13 y regresión; `SIM_VERSION` 19 | #622 y #530 |
 | 3 | #374 Hechizos de invocador | `area:core` | H3–H5, C1, C2, C4, K28, K29 y regresión; `SIM_VERSION` 20 | 2 |
 | 4 | #358 (parte de recursos) Iconos y recargas en el cara a cara y causas en el desglose | `area:ui` | C3 | 2, 3 y #531 |
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Muertes y segundo de cada disputa (#528)
+
+2026-11-26. **Muertes y segundo de cada disputa** (#528, parte 2 del #523). `SideState.players` guarda `respawnAt` y `diedAt` por rol (sitio para la ulti de #339 y los hechizos de #374). Tiempo de muerte con la fórmula de la wiki en `rules.deathTimer` (BRW en décimas, TIF en milésimas de punto, medio hacia par) y el nivel de la curva de #527 en `rules.levelCurve` hasta #338. Víctimas, autores y asistentes están siempre vivos (un asistente que murió hace ≤ 10 s aún asiste); cada baja guarda `respawnAt` (opcional en el contrato) y el snapshot por minuto lo trae por jugador. Un muerto pierde su parte proporcional del oro pasivo (por minuto, sin cálculo por segundo). Cada disputa saca su segundo como **primera tirada** de su flujo y el minuto se resuelve en orden (segundo, ID) sobre el estado que dejan las anteriores. Las peleas ya no empiezan con menos de cinco vivos sin coste: la probabilidad crece con el cuadrado del lado con menos vivos (`FULL_TEAM_BOOST` 145 %), las bajas del perdedor van primero y los pesos de asistencias, `KILL_BASE`, `RAMPAGE_CHANCE` y el ancla de asistencias del apoyo se recalibran. Arista de K6 del jungla P10 ampliada a 7,5 (con muertos caben más bajas por partida). `SIM_VERSION` 16
+
+Fuente: [plan 08](08-simulacion-de-partida.md#estado-por-jugador), [#528](https://github.com/nbfrodri/riftlegends/issues/528).
+
+### Registro: `antiAp` y `antiAd` solo cuentan en la línea (#345)
+
+2026-11-24. **`antiAp` y `antiAd` solo cuentan en la línea** (#345): `resistVsDamage` aporta como máximo 2 puntos en los matchups de línea y se retira de los counters de equipo, de modo que nunca entra en la valoración de composición. Regenera `matchups.json` y `counters.json`; sin cambio de `SIM_VERSION`
+
+Fuente: [plan 08](08-simulacion-de-partida.md), [plan 11](11-datos-reales.md), [#345](https://github.com/nbfrodri/riftlegends/issues/345).
