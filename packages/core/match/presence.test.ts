@@ -5,6 +5,7 @@ import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
 import { LANE_CONTESTS } from "./contests/lane";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -13,7 +14,7 @@ import { MATCH_CONTESTS, playMatch } from "./loop";
 import { numbersPoints, presenceOf } from "./presence";
 import { createMatch, type MatchState } from "./state";
 
-const base = createMatch(matchSetup());
+const base = lazy(() => createMatch(matchSetup()));
 const { rules } = fictionalMatchContent;
 const MINUTE = 20;
 const AT = (MINUTE - 1) * 60;
@@ -39,7 +40,7 @@ const without = (
 	},
 });
 
-const at20 = { ...base, minute: MINUTE };
+const at20 = lazy(() => ({ ...base(), minute: MINUTE }));
 const numbers = (state: MatchState, contest: Parameters<typeof edge>[1]) =>
 	edge(state, contest, {}, "top", AT).causes.find((c) => c.key === "numbers")
 		?.points ?? 0;
@@ -82,7 +83,7 @@ describe("the presence weights are rules (#529)", () => {
 
 describe("the cause numbers (#529)", () => {
 	it("is absent with five against five", () => {
-		for (const contest of CONTESTS) expect(numbers(at20, contest)).toBe(0);
+		for (const contest of CONTESTS) expect(numbers(at20(), contest)).toBe(0);
 	});
 
 	it("follows the formula, in the points of the contest and against the side that lost a player", () => {
@@ -91,35 +92,35 @@ describe("the cause numbers (#529)", () => {
 				contest === "lane" ? rules.presence.lane.top : rules.presence[contest];
 			// The jungler is no part of a lane, so the top lane does not notice.
 			const lost = contest === "lane" ? 0 : weights.jungle;
-			const points = numbers(without(at20, "blue", ["jungle"]), contest);
+			const points = numbers(without(at20(), "blue", ["jungle"]), contest);
 			expect(points).toBe(numbersPoints(contest, 0, lost) + 0);
 			if (contest !== "lane") expect(points).toBeLessThan(0);
 		}
 	});
 
 	it("is mirrored when the other side is the short one", () => {
-		const blue = numbers(without(at20, "blue", ["mid"]), "fight");
-		const red = numbers(without(at20, "red", ["mid"]), "fight");
+		const blue = numbers(without(at20(), "blue", ["mid"]), "fight");
+		const red = numbers(without(at20(), "red", ["mid"]), "fight");
 		expect(blue).toBeLessThan(0);
 		expect(red).toBe(-blue);
 	});
 
 	it("weighs each role by contest: the jungle more at an objective than the top", () => {
-		const jungle = numbers(without(at20, "blue", ["jungle"]), "objective");
-		const top = numbers(without(at20, "blue", ["top"]), "objective");
+		const jungle = numbers(without(at20(), "blue", ["jungle"]), "objective");
+		const top = numbers(without(at20(), "blue", ["top"]), "objective");
 		expect(jungle).toBeLessThan(top);
 	});
 
 	it("weighs the ADC more than the support in a fight", () => {
-		const bot = numbers(without(at20, "blue", ["bot"]), "fight");
-		const support = numbers(without(at20, "blue", ["support"]), "fight");
+		const bot = numbers(without(at20(), "blue", ["bot"]), "fight");
+		const support = numbers(without(at20(), "blue", ["support"]), "fight");
 		expect(bot).toBeLessThan(support);
 	});
 
 	it("leaves the draft factors untouched", () => {
-		const full = edge(at20, "fight", {}, undefined, AT).causes;
+		const full = edge(at20(), "fight", {}, undefined, AT).causes;
 		const short = edge(
-			without(at20, "blue", ["jungle", "bot"]),
+			without(at20(), "blue", ["jungle", "bot"]),
 			"fight",
 			{},
 			undefined,
@@ -146,15 +147,15 @@ describe("the cause numbers (#529)", () => {
 			edge(state, "jungle", {}, undefined, AT).causes.find(
 				(c) => c.key === "jungler",
 			)?.points ?? 0;
-		expect(jungler(without(at20, "blue", ["jungle"]))).toBeLessThan(
-			jungler(at20),
+		expect(jungler(without(at20(), "blue", ["jungle"]))).toBeLessThan(
+			jungler(at20()),
 		);
 		const roaming = (state: MatchState) =>
 			edge(state, "jungle", {}, undefined, AT).causes.find(
 				(c) => c.key === "roaming",
 			)?.points ?? 0;
-		expect(roaming(without(at20, "blue", ["jungle"]))).toBeLessThan(
-			roaming(at20),
+		expect(roaming(without(at20(), "blue", ["jungle"]))).toBeLessThan(
+			roaming(at20()),
 		);
 	});
 });
@@ -171,14 +172,16 @@ describe("D5 · monotonicity (#529)", () => {
 		laneName: "top" | "mid" | "bot",
 	) => edge(state, name, {}, laneName, AT).blue;
 	/** Both sides alike, so that inverting the sides inverts the chance. */
-	const twins: MatchState = {
-		...at20,
-		red: { ...at20.blue },
-		context: {
-			...at20.context,
-			red: at20.context.blue,
-		},
-	};
+	const twins = lazy(
+		(): MatchState => ({
+			...at20(),
+			red: { ...at20().blue },
+			context: {
+				...at20().context,
+				red: at20().context.blue,
+			},
+		}),
+	);
 
 	it("one more player up on a side never lowers its chance", () => {
 		fc.assert(
@@ -191,7 +194,7 @@ describe("D5 · monotonicity (#529)", () => {
 				fc.boolean(),
 				(downBlue, downRed, extra, name, laneName, forBlue) => {
 					const state = without(
-						without(at20, "blue", downBlue),
+						without(at20(), "blue", downBlue),
 						"red",
 						downRed,
 					);
@@ -214,8 +217,8 @@ describe("D5 · monotonicity (#529)", () => {
 	it("inverting the sides inverts the chance", () => {
 		fc.assert(
 			fc.property(roles, contest, lane, (down, name, laneName) => {
-				const blue = chanceOf(without(twins, "blue", down), name, laneName);
-				const red = chanceOf(without(twins, "red", down), name, laneName);
+				const blue = chanceOf(without(twins(), "blue", down), name, laneName);
+				const red = chanceOf(without(twins(), "red", down), name, laneName);
 				expect(blue + red).toBe(10_000);
 			}),
 			{ numRuns: 200 },
@@ -224,11 +227,11 @@ describe("D5 · monotonicity (#529)", () => {
 
 	it("a side with nobody up loses without a roll, and 0 against 0 is even", () => {
 		for (const name of CONTESTS) {
-			const none = without(at20, "blue", ROLES);
+			const none = without(at20(), "blue", ROLES);
 			expect(chanceOf(none, name, "top")).toBe(0);
-			expect(chanceOf(without(at20, "red", ROLES), name, "top")).toBe(10_000);
+			expect(chanceOf(without(at20(), "red", ROLES), name, "top")).toBe(10_000);
 		}
-		const nobody = without(without(at20, "blue", ROLES), "red", ROLES);
+		const nobody = without(without(at20(), "blue", ROLES), "red", ROLES);
 		expect(chanceOf(nobody, "fight", "top")).toBe(5000);
 	});
 });
@@ -247,7 +250,7 @@ describe("D6 · each contest counts the living by role (#529)", () => {
 			[1, "top"],
 			[2, "mid"],
 		] as const) {
-			const { events } = play(without(at20, "blue", [laner]), id);
+			const { events } = play(without(at20(), "blue", [laner]), id);
 			expect(events).toHaveLength(1);
 			expect(events[0]).toMatchObject({ side: "red", chance: 10_000 });
 			expect(events[0]?.causes.some((c) => c.key === "numbers")).toBe(true);
@@ -256,28 +259,28 @@ describe("D6 · each contest counts the living by role (#529)", () => {
 	});
 
 	it("still draws the roll it does not need", () => {
-		const alive = play(at20, 1);
-		const dead = play(without(at20, "blue", ["top"]), 1);
+		const alive = play(at20(), 1);
+		const dead = play(without(at20(), "blue", ["top"]), 1);
 		expect(dead.next).toBe(alive.next);
 	});
 
 	it("has no contest when both laners are down", () => {
-		const state = without(without(at20, "blue", ["mid"]), "red", ["mid"]);
+		const state = without(without(at20(), "blue", ["mid"]), "red", ["mid"]);
 		expect(play(state, 2).events).toEqual([]);
 	});
 
 	it("the bot lane is a contest while one of its two is up, and the rival's when both are down", () => {
-		const one = play(without(at20, "blue", ["support"]), 3).events[0];
+		const one = play(without(at20(), "blue", ["support"]), 3).events[0];
 		expect(one?.causes.some((c) => c.key === "numbers")).toBe(true);
-		const both = play(without(at20, "blue", ["bot", "support"]), 3).events[0];
+		const both = play(without(at20(), "blue", ["bot", "support"]), 3).events[0];
 		expect(both).toMatchObject({ side: "red", chance: 10_000 });
 	});
 
 	it("does not count the roles outside the lane", () => {
-		const full = edge(at20, "lane", {}, "top", AT).blue;
+		const full = edge(at20(), "lane", {}, "top", AT).blue;
 		expect(
 			edge(
-				without(at20, "blue", ["jungle", "bot", "support", "mid"]),
+				without(at20(), "blue", ["jungle", "bot", "support", "mid"]),
 				"lane",
 				{},
 				"top",
@@ -294,8 +297,8 @@ describe("D6 · each contest counts the living by role (#529)", () => {
 			const events = gank?.resolve(state, rng, second) ?? [];
 			return { events, next: int(rng, 0, 9999) };
 		};
-		const alive = draw(at20);
-		const empty = draw(without(at20, "blue", ROLES));
+		const alive = draw(at20());
+		const empty = draw(without(at20(), "blue", ROLES));
 		expect(empty.events[0]).toMatchObject({ side: "red", chance: 10_000 });
 		expect(empty.next).toBe(alive.next);
 	});

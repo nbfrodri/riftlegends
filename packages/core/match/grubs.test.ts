@@ -1,6 +1,7 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { BUILDS_GAMES, lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
 import { OBJECTIVE_CONTESTS } from "./contests/objectives";
 import { takeChance } from "./contests/structures";
@@ -12,8 +13,10 @@ import { createMatch, GRUBS, type MatchState, other } from "./state";
 const { rules } = fictionalMatchContent;
 const minutes = (seconds: number) =>
 	(seconds + 59 - ((seconds + 59) % 60)) / 60;
-const games = Array.from({ length: 120 }, (_, seed) =>
-	playMatch(matchSetup({ seed }), MATCH_CONTESTS),
+const games = lazy(() =>
+	Array.from({ length: 120 }, (_, seed) =>
+		playMatch(matchSetup({ seed }), MATCH_CONTESTS),
+	),
 );
 const grubsOf = (events: readonly MatchEvent[]) =>
 	events.filter((e) => e.kind === "grub");
@@ -28,12 +31,12 @@ const withGrubs = (
 	red: { ...state.red, grubs: red },
 });
 
-describe("void grubs (#361)", () => {
+describe("void grubs (#361)", BUILDS_GAMES, () => {
 	it("are one group: a single contest at the pit, three grubs split 3-0 or 2-1", () => {
 		const first = minutes(rules.objectives.grub.first);
 		const gone = minutes(rules.objectives.grub.despawn);
 		let splits = 0;
-		for (const { events, state } of games) {
+		for (const { events, state } of games()) {
 			const grubs = grubsOf(events);
 			expect(grubs.length).toBeLessThanOrEqual(1);
 			expect(state.blue.grubs + state.red.grubs).toBe(grubs.length * GRUBS);
@@ -53,12 +56,12 @@ describe("void grubs (#361)", () => {
 				if (count[other(e.side)] > 0) splits++;
 			}
 		}
-		expect(games.every(({ events }) => grubsOf(events).length === 1)).toBe(
+		expect(games().every(({ events }) => grubsOf(events).length === 1)).toBe(
 			true,
 		);
 		// A small, documented chance: about 15 % of the groups.
 		expect(splits).toBeGreaterThan(0);
-		expect(splits).toBeLessThan(games.length / 3);
+		expect(splits).toBeLessThan(games().length / 3);
 	});
 
 	it("is contested only while the pit is up and the group is untaken", () => {

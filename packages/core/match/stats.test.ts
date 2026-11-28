@@ -10,9 +10,9 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
+import { lazy } from "../test/lazy";
 import { deadThrough } from "./dead-passive";
 import { farmed } from "./economy";
-
 import { decisive } from "./explain";
 import { fictionalMatchContent } from "./fixtures/content";
 import { type Contest, LANE_CONTESTS, playMatch } from "./loop";
@@ -262,9 +262,9 @@ describe("M5 · stats come from the facts", () => {
 			gold: { blue: 0, red: rules.economy.kill + rules.economy.assist },
 		}),
 	];
-	const stats = playerStats(events, teams, rules, 600);
+	const stats = lazy(() => playerStats(events, teams, rules, 600));
 	const of = (player: string) => {
-		const found = stats.find((p) => p.player === player);
+		const found = stats().find((p) => p.player === player);
 		if (!found) throw new Error(player);
 		return found;
 	};
@@ -322,7 +322,7 @@ describe("M5 · stats come from the facts", () => {
 	});
 
 	it("lists blue then red, in role order, with their champion", () => {
-		expect(stats.map((p) => p.player)).toEqual([
+		expect(stats().map((p) => p.player)).toEqual([
 			...ROLES.map((r) => `b-${r}`),
 			...ROLES.map((r) => `r-${r}`),
 		]);
@@ -353,24 +353,26 @@ describe("fights where both sides score", () => {
 		assists,
 	});
 	const { kill: k, assist: a } = rules.economy;
-	const stats = playerStats(
-		[
-			event({
-				position: 1,
-				kind: "fight",
-				side: "blue",
-				kills: [
-					kill("b-mid", "r-mid", ["b-jungle"]),
-					kill("r-bot", "b-top", ["r-support"]),
-				],
-				gold: { blue: k + a, red: k + a },
-			}),
-		],
-		teams,
-		rules,
-		600,
+	const stats = lazy(() =>
+		playerStats(
+			[
+				event({
+					position: 1,
+					kind: "fight",
+					side: "blue",
+					kills: [
+						kill("b-mid", "r-mid", ["b-jungle"]),
+						kill("r-bot", "b-top", ["r-support"]),
+					],
+					gold: { blue: k + a, red: k + a },
+				}),
+			],
+			teams,
+			rules,
+			600,
+		),
 	);
-	const of = (player: string) => stats.find((p) => p.player === player);
+	const of = (player: string) => stats().find((p) => p.player === player);
 
 	it("credits each kill to the killer's team for participation", () => {
 		expect(of("r-bot")?.participation).toBe(10000);

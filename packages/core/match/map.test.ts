@@ -1,13 +1,16 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
+import { BUILDS_GAMES, lazy } from "../test/lazy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 
 const SEEDS = 120;
-const games = Array.from({ length: SEEDS }, (_, seed) =>
-	playMatch(matchSetup({ seed }), MATCH_CONTESTS),
+const games = lazy(() =>
+	Array.from({ length: SEEDS }, (_, seed) =>
+		playMatch(matchSetup({ seed }), MATCH_CONTESTS),
+	),
 );
 const { rules } = fictionalMatchContent;
 const minutes = (seconds: number) =>
@@ -16,9 +19,9 @@ const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
 type Lane = "top" | "mid" | "bot";
 const laneOf = (event: MatchEvent) => event.zone.slice(5) as Lane;
 
-describe("M2 · a game ends when a nexus falls", () => {
+describe("M2 · a game ends when a nexus falls", BUILDS_GAMES, () => {
 	it("every game ends with one nexus, as its last event, well before minute 70", () => {
-		for (const { state, events } of games) {
+		for (const { state, events } of games()) {
 			const nexus = events.filter((e) => e.kind === "nexus");
 			expect(nexus).toHaveLength(1);
 			expect(events.at(-1)).toBe(nexus[0]);
@@ -29,13 +32,13 @@ describe("M2 · a game ends when a nexus falls", () => {
 	});
 
 	it("both sides win games", () => {
-		const blue = games.filter((g) => g.state.winner === "blue").length;
+		const blue = games().filter((g) => g.state.winner === "blue").length;
 		expect(blue).toBeGreaterThan(0);
 		expect(blue).toBeLessThan(SEEDS);
 	});
 });
 
-describe("M3 · map rules", () => {
+describe("M3 · map rules", BUILDS_GAMES, () => {
 	it("places each event in a zone that fits its kind", () => {
 		const zones: Record<string, (e: MatchEvent) => string[]> = {
 			grub: () => ["baron-pit"],
@@ -50,7 +53,7 @@ describe("M3 · map rules", () => {
 			inhibitor: () => ["lane-top", "lane-mid", "lane-bot"],
 			nexus: (e) => [`base-${other(e.side)}`],
 		};
-		for (const { events } of games) {
+		for (const { events } of games()) {
 			for (const event of events) {
 				const allowed = zones[event.kind];
 				if (allowed) expect(allowed(event)).toContain(event.zone);
@@ -59,7 +62,7 @@ describe("M3 · map rules", () => {
 	});
 
 	it("takes structures in order: towers, inhibitor, nexus towers, nexus", () => {
-		for (const { events } of games) {
+		for (const { events } of games()) {
 			// Lost structures, by the side that owned them.
 			const towers = {
 				blue: { top: 0, mid: 0, bot: 0 },
@@ -99,7 +102,7 @@ describe("M3 · map rules", () => {
 	});
 
 	it("respects when each objective spawns and respawns", () => {
-		for (const { events } of games) {
+		for (const { events } of games()) {
 			const last: Record<string, number> = {};
 			const dragons = { blue: 0, red: 0 };
 			for (const e of events) {
@@ -134,7 +137,7 @@ describe("M3 · map rules", () => {
 
 	it("pays each structure and objective to the side that takes it", () => {
 		const { economy } = rules;
-		for (const { events } of games) {
+		for (const { events } of games()) {
 			for (const e of events) {
 				const pay: Record<string, number> = {
 					tower: economy.tower,
@@ -153,7 +156,7 @@ describe("M3 · map rules", () => {
 	});
 });
 
-describe("kills go to the killer's side", () => {
+describe("kills go to the killer's side", BUILDS_GAMES, () => {
 	it("even in fights where both sides score", () => {
 		const roster = (team: string) =>
 			new Set(
@@ -163,7 +166,7 @@ describe("kills go to the killer's side", () => {
 			);
 		const blue = roster("forge");
 		let mutual = 0;
-		for (const { state, events } of games) {
+		for (const { state, events } of games()) {
 			const kills = events.flatMap((e) => e.kills);
 			if (
 				events.some((e) =>
