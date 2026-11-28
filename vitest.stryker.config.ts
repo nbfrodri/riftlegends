@@ -1,8 +1,19 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Used only by Stryker: runs the `core` tests alone. Instrumented code is slower, so
 // the heavy statistical tests need a longer per-test timeout than in `vitest.config.ts`.
 export default defineConfig({
+	// The desktop tests reach the core through the workspace symlink in apps/desktop/node_modules, which
+	// Stryker links back to the real repository and so bypasses the instrumented copy in its sandbox.
+	// Aliasing to this file's own directory keeps them on the instrumented sources.
+	resolve: {
+		alias: {
+			"@rift-legends/core": fileURLToPath(
+				new URL("./packages/core/index.ts", import.meta.url),
+			),
+		},
+	},
 	test: {
 		name: "core",
 		include: [
