@@ -19,7 +19,7 @@ import {
 	selectedChampions,
 } from "./content-index";
 import type { AiContext } from "./context";
-import { type Lane, lanesOf } from "./lanes";
+import { type Lane, openLanesOf, roleMask } from "./lanes";
 import { canAssign } from "./positions";
 
 /** What a free champion scores whatever the opponent picked last. */
@@ -37,19 +37,6 @@ interface Fixed {
 	/** No total above this: lets the search stop early. */
 	readonly bound: number;
 	baseFlex?: number;
-}
-
-const tops = new WeakMap<ReadonlyMap<string, number>, number>();
-/** The best value of a matchup row in points, and 0 at least: no worst matchup is above it. */
-function topOf(row: ReadonlyMap<string, number>) {
-	let top = tops.get(row);
-	if (top === undefined) {
-		top = 0;
-		for (const value of row.values())
-			if (value * SCALE > top) top = value * SCALE;
-		tops.set(row, top);
-	}
-	return top;
 }
 
 /**
@@ -74,15 +61,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	const liveOwn = own.filter((id) => !base.bans.includes(id));
 	const composition = compositionFor(allies);
 	const identity = identityFor(base.content.identities, allies);
-	const takeable = new Map<Role, boolean>();
-	const canTake = (role: Role) => {
-		let ok = takeable.get(role);
-		if (ok === undefined) {
-			ok = canAssign(allies, role);
-			takeable.set(role, ok);
-		}
-		return ok;
-	};
+	const takeable = roleMask((role) => canAssign(allies, role));
 	const plan = orderPlan(base);
 	const keepable = plan === "keep" ? keepableLanes(allies) : undefined;
 	const poolIds = new Set<string>();
@@ -105,28 +84,14 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 				bound: 0,
 			};
 		}
-		const lanes = lanesOf(index, base.team, champion).filter((lane) =>
-			canTake(lane.role),
-		);
-		const flexRoles =
-			trusted && lanes.length > 1 ? lanes.map((l) => l.role) : undefined;
-		const trustedRoles = flexRoles
-			? lanes.filter((l) => l.comfort > 0).length
-			: 0;
+		const open = openLanesOf(index, base.team, champion, takeable);
+		const { lanes } = open;
+		const flexRoles = trusted && lanes.length > 1 ? open.roles : undefined;
+		const trustedRoles = flexRoles ? open.trusted : 0;
 		const flexBound = trustedRoles > 1 ? (trustedRoles - 1) * 2 * SCALE : 0;
-		let laneBound = 0;
-		let matchupBound = 0;
-		let metaBound = 0;
-		if (lanes.length) {
-			laneBound = Number.NEGATIVE_INFINITY;
-			for (const lane of lanes) {
-				const top = lane.row ? topOf(lane.row) : 0;
-				if (top > matchupBound) matchupBound = top;
-				if (lane.meta > metaBound) metaBound = lane.meta;
-				const laneTop = lane.meta + lane.comfort + top;
-				if (laneTop > laneBound) laneBound = laneTop;
-			}
-		}
+		const laneBound = open.laneTop;
+		const matchupBound = open.matchupTop;
+		const metaBound = open.metaTop;
 		const rest = {
 			synergy: synergy(index.synergies.get(champion), liveOwn, []),
 			composition: composition(candidate),

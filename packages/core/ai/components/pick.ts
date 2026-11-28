@@ -5,7 +5,7 @@ import {
 	selectedChampions,
 } from "../content-index";
 import { type AiContext, type Component, nonzeroComponents } from "../context";
-import { lanesOf } from "../lanes";
+import { openLanesOf, roleMask } from "../lanes";
 import { canAssign } from "../positions";
 import { compositionFor } from "./composition";
 import { fearlessReserve } from "./fearless-reserve";
@@ -41,15 +41,7 @@ export function pickScorer(ctx: AiContext) {
 	const liveOwn = own.filter((id) => !ctx.bans.includes(id));
 	const composition = compositionFor(allies);
 	const identity = identityFor(ctx.content.identities, allies);
-	const assignable = new Map<Role, boolean>();
-	const canTake = (role: Role) => {
-		let ok = assignable.get(role);
-		if (ok === undefined) {
-			ok = canAssign(allies, role);
-			assignable.set(role, ok);
-		}
-		return ok;
-	};
+	const takeable = roleMask((role) => canAssign(allies, role));
 	const sharing = new Map<Role, readonly Champion[]>();
 	const rivalsIn = (role: Role) => {
 		let list = sharing.get(role);
@@ -82,13 +74,11 @@ export function pickScorer(ctx: AiContext) {
 		// Use one lane's breakdown. Combining the best tier in one lane with
 		// a main or a counter in another would explain an impossible pick.
 		let best = Number.MIN_SAFE_INTEGER;
-		let playable = 0;
 		let laneKeep = 0;
 		scores.meta = scores.comfort = scores.matchup = 0;
-		for (const lane of lanesOf(index, ctx.team, champion)) {
+		const open = openLanesOf(index, ctx.team, champion, takeable);
+		for (const lane of open.lanes) {
 			const { role } = lane;
-			if (!canTake(role)) continue;
-			playable++;
 			const laneMeta = lane.meta;
 			const laneComfort = lane.comfort;
 			const laneMatchup = worstMatchup(lane.row, rivalsIn(role));
@@ -103,14 +93,8 @@ export function pickScorer(ctx: AiContext) {
 			}
 		}
 		scores.flex =
-			trusted && playable > 1
-				? flex(
-						candidate,
-						candidate.positions.flatMap((p) => (canTake(p.role) ? p.role : [])),
-						allies,
-						roster,
-						unavailable,
-					)
+			trusted && open.lanes.length > 1
+				? flex(candidate, open.roles, allies, roster, unavailable)
 				: 0;
 		scores.synergy = synergy(index.synergies.get(champion), liveOwn, []);
 		scores.composition = composition(candidate);
