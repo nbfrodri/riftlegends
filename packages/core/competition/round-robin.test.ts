@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { lazy } from "../test/lazy";
 import { drawGame1Priority, roundRobin } from "./round-robin";
 
 const teamsOf = (n: number) => Array.from({ length: n }, (_, i) => `t${i + 1}`);
@@ -95,13 +96,13 @@ describe("roundRobin", () => {
 
 describe("drawGame1Priority", () => {
 	const ids = { competition: 0, season: 0, stage: 1, round: 3 };
-	const fixtures = roundRobin(teamsOf(10), 1)[0]?.fixtures ?? [];
+	const fixtures = lazy(() => roundRobin(teamsOf(10), 1)[0]?.fixtures ?? []);
 
 	test("RR4: same seed, same draw; the winner is one of the two teams", () => {
-		const first = drawGame1Priority(7, ids, fixtures);
-		expect(drawGame1Priority(7, ids, fixtures)).toEqual(first);
+		const first = drawGame1Priority(7, ids, fixtures());
+		expect(drawGame1Priority(7, ids, fixtures())).toEqual(first);
 		first.forEach((priority, index) => {
-			const { a, b } = fixtures[index] as (typeof fixtures)[number];
+			const { a, b } = fixtures()[index] as ReturnType<typeof fixtures>[number];
 			expect([a, b]).toContain(priority);
 		});
 	});
@@ -109,17 +110,17 @@ describe("drawGame1Priority", () => {
 	test("RR4: other seeds and other ids give other draws", () => {
 		const draws = new Set<string>();
 		for (let seed = 0; seed < 8; seed++) {
-			draws.add(drawGame1Priority(seed, ids, fixtures).join());
+			draws.add(drawGame1Priority(seed, ids, fixtures()).join());
 		}
 		expect(draws.size).toBeGreaterThan(1);
-		expect(drawGame1Priority(7, { ...ids, round: 4 }, fixtures)).not.toEqual(
-			drawGame1Priority(7, ids, fixtures),
+		expect(drawGame1Priority(7, { ...ids, round: 4 }, fixtures())).not.toEqual(
+			drawGame1Priority(7, ids, fixtures()),
 		);
 	});
 
 	test("RR4: a fixture's draw does not depend on the others", () => {
-		const all = drawGame1Priority(7, ids, fixtures);
-		const one = drawGame1Priority(7, ids, fixtures.slice(0, 1));
+		const all = drawGame1Priority(7, ids, fixtures());
+		const one = drawGame1Priority(7, ids, fixtures().slice(0, 1));
 		expect(one[0]).toBe(all[0]);
 	});
 
@@ -135,7 +136,7 @@ describe("drawGame1Priority", () => {
 	});
 
 	test("RR4: pinned draw for a seed", () => {
-		expect(drawGame1Priority(2, ids, fixtures)).toMatchInlineSnapshot(`
+		expect(drawGame1Priority(2, ids, fixtures())).toMatchInlineSnapshot(`
 			[
 			  "t1",
 			  "t9",

@@ -117,7 +117,7 @@ Los formatos están curados en [international-formats.ts](international-formats.
 mise exec -- pnpm data:timelines [--offline] [--through AAAA-MM-DD]
 ```
 
-Lee las timelines de Riot que Leaguepedia guarda por partida (`PostgameJsonMetadata.TimelinePage`, páginas `V5 data:<id>/Timeline`) de la temporada de los snapshots en LCK, LEC, LCS, LCP y CBLOL (LPL no tiene). Publica **solo agregados** en `packages/core/content/real/timelines.json` (validado con [real-timelines](../../packages/contracts/draft/real-timelines.ts)): las bandas K19 a K22 del [plan 08](../../docs/archive/plans/08-simulacion-de-partida.md) y la curva de nivel mediana por rol y minuto. No se guarda ninguna partida, equipo ni jugador.
+Lee las timelines de Riot que Leaguepedia guarda por partida (`PostgameJsonMetadata.TimelinePage`, páginas `V5 data:<id>/Timeline`) de la temporada de los snapshots en LCK, LEC, LCS, LCP y CBLOL (LPL no tiene). Publica **solo agregados** en `packages/core/content/real/timelines.json` (validado con [real-timelines](../../packages/contracts/draft/real-timelines.ts)): las bandas K19 a K22 del [plan 08](../../docs/plans/08-simulacion-de-partida.md) y la curva de nivel mediana por rol y minuto. No se guarda ninguna partida, equipo ni jugador.
 
 - **Caché:** `~/.cache/rift-legends/data-pipeline/timelines` (`RIFT_LEGENDS_TIMELINES_CACHE`), fuera del repo. Cada página (unos 700 KB) se reduce a unos kilobytes de segundos y se guarda con clave estable: una partida terminada no se vuelve a pedir. La lista de partidas lleva el día UTC (`--through`, hoy por defecto), así que cambia a diario.
 - **Cortesía:** una página cada 2 s, el mismo agente genérico y `maxlag`. La primera ejecución completa tarda cerca de una hora; las siguientes solo piden las partidas nuevas. No está en el workflow semanal.
@@ -129,7 +129,7 @@ Lee las timelines de Riot que Leaguepedia guarda por partida (`PostgameJsonMetad
 mise exec -- pnpm data:summoners [--offline] [--through AAAA-MM-DD]
 ```
 
-Publica en `packages/core/content/real/summoners.json` (validado con [real-summoners](../../packages/contracts/draft/real-summoners.ts)) lo que necesitan #339 y #374 del [plan 08](../../docs/archive/plans/08-simulacion-de-partida.md):
+Publica en `packages/core/content/real/summoners.json` (validado con [real-summoners](../../packages/contracts/draft/real-summoners.ts)) lo que necesitan #339 y #374 del [plan 08](../../docs/plans/08-simulacion-de-partida.md):
 
 - **Recargas:** los nueve hechizos de la Grieta (modo `CLASSIC`) de `summoner-spells.json` de CommunityDragon, del parche fijado en [champions.ts](champions.ts). Solo id y recarga en segundos; los iconos no se guardan (la caché guarda esos dos datos, no la respuesta entera). La recarga de Castigo (15 s) es la de su carga.
 - **Par habitual por campeón y rol:** de los marcadores de Leaguepedia (`ScoreboardPlayers.SummonerSpells`, CC BY-SA) de las seis ligas de la temporada. La consulta pide solo campeón, rol y hechizos: ninguna partida, equipo ni jugador llega a la caché ni al repo. Se publica el par más usado (`pairGames`) con las partidas del campeón en ese rol (`games`), mínimo 20; empate, el primero por orden alfabético. Se descartan las filas sin par válido y las que rompen la regla de Castigo (solo en jungla, y siempre en jungla). `roleDefaults` es el par más usado por rol, de respaldo para el resto.

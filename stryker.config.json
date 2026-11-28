@@ -21,6 +21,7 @@
 		"break": 70
 	},
 	"coverageAnalysis": "perTest",
+	"dryRunTimeoutMinutes": 30,
 	"tsconfigFile": "tsconfig.stryker-unused.json",
 	"tempDirName": ".stryker-tmp",
 	"ignorePatterns": [
