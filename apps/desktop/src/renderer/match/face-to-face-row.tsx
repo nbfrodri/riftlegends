@@ -50,11 +50,17 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 	const { t } = useTranslation();
 	const name = t(`draft.match.faceToFace.spell.${spell.id}`);
 	const cooling = spell.readyIn !== undefined;
+	const minutes = Math.floor((spell.readyIn ?? 0) / 60);
+	const seconds = (spell.readyIn ?? 0) % 60;
+	// «4 minutos 30 segundos»: only the parts that are not zero.
+	const time = [
+		minutes > 0 && t("draft.match.faceToFace.minutes", { count: minutes }),
+		seconds > 0 && t("draft.match.faceToFace.seconds", { count: seconds }),
+	]
+		.filter(Boolean)
+		.join(" ");
 	const label = cooling
-		? t("draft.match.faceToFace.spellCooldown", {
-				spell: name,
-				count: spell.readyIn,
-			})
+		? t("draft.match.faceToFace.spellCooldown", { spell: name, time })
 		: t("draft.match.faceToFace.spellReady", {
 				spell: name,
 				...(feminine.has(spell.id) && { context: "female" }),
@@ -77,9 +83,9 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 					<span
 						data-cooldown
 						aria-hidden="true"
-						className="absolute inset-0 grid place-items-center font-bold text-[10px] text-text tabular-nums"
+						className="absolute inset-0 z-20 grid place-items-center font-bold text-[9px] text-text leading-none tracking-tighter tabular-nums"
 					>
-						{spell.readyIn}
+						{minutes}:{String(seconds).padStart(2, "0")}
 					</span>
 				)}
 			</span>

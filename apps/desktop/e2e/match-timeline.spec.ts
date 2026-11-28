@@ -567,16 +567,18 @@ test("#374: each player's two spells in the face to face, dimmed with a countdow
 		const spell = faceToFace.locator("[data-spell]").nth(index);
 		await expect(spell).toHaveAttribute(
 			"aria-label",
-			/^.+ en recarga, \d+ segundos?$/,
+			/^.+ en recarga, (\d+ minutos?( \d+ segundos?)?|\d+ segundos?)$/,
 		);
-		const left = async () =>
-			Number(
-				/(\d+) segundos?$/.exec(
-					(await spell.getAttribute("aria-label")) ?? "",
-				)?.[1] ?? 0,
-			);
+		// The time left in m:ss over the icon; a ready spell has none.
+		const left = async () => {
+			const shown = await spell.locator("[data-cooldown]").allTextContents();
+			const [minutes = 0, seconds = 0] = (shown[0] ?? "0:00")
+				.split(":")
+				.map(Number);
+			return minutes * 60 + seconds;
+		};
+		await expect(spell.locator("[data-cooldown]")).toHaveText(/^\d+:[0-5]\d$/);
 		const before = await left();
-		await expect(spell.locator("[data-cooldown]")).toHaveText(String(before));
 		const paint = await spell.evaluate((el) => {
 			const style = (selector: string) => {
 				const found = el.querySelector(selector);
