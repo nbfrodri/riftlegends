@@ -173,7 +173,7 @@ Cada regla tiene un **id** que viaja en `reasons` para que la ficha explique el 
 | A5 · Hecho | E2E de una Bo5 con fearless hard en modo real (`quick-draft-real-bo5.spec.ts`) | Sin red, con caché local de imágenes de prueba |
 | A6 · Hecho (#412) | Créditos visibles en Ajustes: Leaguepedia (CC BY-SA), CommunityDragon, lolesports.com, aviso de Riot (de `NOTICE.md`) y librerías, con un test que las compara con los `package.json` | — |
 
-El pool `real` pasa las comprobaciones de K1–K7 y K16 del [plan 08](../archive/plans/08-simulacion-de-partida.md#invariantes-y-calibración) con 1.000 partidas (600 para K1). Los dragones de K11 también pasan. Se mantienen dos fallos esperados hasta la Fase 3.5.
+El pool `real` pasa las comprobaciones de K1–K7 y K16 del [plan 08](08-simulacion-de-partida.md#invariantes-y-calibración) con 1.000 partidas (600 para K1). Los dragones de K11 también pasan. Se mantienen dos fallos esperados hasta la Fase 3.5.
 
 - **K8 (#348).** Nota media de 75,72 en top, 89,16 en jungla, 81,38 en medio, 83,13 en bot y 85,26 en apoyo. La banda es 56–64 y la separación máxima es de 5 puntos frente a los 13,44 observados.
 - **K11 (#357).** Mediana de 17 torres frente a la banda 8–15.
