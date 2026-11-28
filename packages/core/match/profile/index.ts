@@ -162,9 +162,33 @@ function profile(
 	return { phases: pick(PHASES), contests: pick(CONTESTS), players };
 }
 
+const staticOf = new WeakMap<Scored, readonly MatchCause[]>();
+
 /** The causes of a profile part that do not depend on who is up. */
-export const staticCauses = (scored: Scored) =>
-	scored.causes.filter(({ key }) => !ATTRIBUTE_FACTORS.has(key));
+export function staticCauses(scored: Scored): readonly MatchCause[] {
+	let causes = staticOf.get(scored);
+	if (!causes) {
+		causes = scored.causes.filter(({ key }) => !ATTRIBUTE_FACTORS.has(key));
+		staticOf.set(scored, causes);
+	}
+	return causes;
+}
+
+/** The attribute factors of each part, in the order of `WEIGHTS`, with their share. */
+const LIVE_TERMS = Object.fromEntries(
+	Object.entries(WEIGHTS).map(([part, weights]) => [
+		part,
+		Object.entries(weights).flatMap(([factor, weight]) => {
+			const key = (factor.split(".")[0] ?? factor) as MatchCauseKey;
+			return ATTRIBUTE_FACTORS.has(key)
+				? [{ key, share: (weight * PERCENT) as Fixed }]
+				: [];
+		}),
+	]),
+) as unknown as Record<
+	Contest | Phase,
+	readonly { key: MatchCauseKey; share: Fixed }[]
+>;
 
 /**
  * The attribute causes of a contest or phase for the players that are up, with
@@ -179,9 +203,7 @@ export function liveCauses(
 	weights: Readonly<Record<Role, number>>,
 	up: readonly Role[],
 ): MatchCause[] {
-	return Object.entries(WEIGHTS[part]).flatMap(([factor, weight]) => {
-		const key = (factor.split(".")[0] ?? factor) as MatchCauseKey;
-		if (!ATTRIBUTE_FACTORS.has(key)) return [];
+	return LIVE_TERMS[part].map(({ key, share }) => {
 		let value: number;
 		if (key === "jungler") {
 			// A contest that does not count the jungler (a lane) keeps his factor.
@@ -198,12 +220,7 @@ export function liveCauses(
 			}
 			value = (value - (value % SCALE)) / SCALE;
 		}
-		return [
-			{
-				key,
-				points: mul((value - 50 * SCALE) as Fixed, (weight * PERCENT) as Fixed),
-			},
-		];
+		return { key, points: mul((value - 50 * SCALE) as Fixed, share) };
 	});
 }
 
