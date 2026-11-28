@@ -218,6 +218,64 @@ test.each([
 	},
 );
 
+test.each([
+	[
+		"en-US",
+		/^Upper round 1 1: Alpha, LPL, pot 1, against Delta, LEC, pot 4, 2 to 0$/,
+	],
+	[
+		"es-ES",
+		/^Ronda superior 1 1: Alpha, LPL, bombo 1, contra Delta, LEC, bombo 4, 2 a 0$/,
+	],
+])(
+	"%s: a group drawn by pots shows only the leagues; each pot is in the tooltip and the reading (#648)",
+	async (locale, label) => {
+		const { matches } = doubleElim("pending");
+		const gsl: BracketView = {
+			matches: matches.filter(
+				({ side }) => side !== "final" && side !== "reset",
+			),
+			champion: null,
+			losses: {},
+			draw: {
+				kind: "pots",
+				tiers: [
+					{ team: "a", tier: 1 },
+					{ team: "b", tier: 2 },
+					{ team: "c", tier: 3 },
+					{ team: "d", tier: 4 },
+				],
+				pairs: [
+					["a", "d"],
+					["b", "c"],
+				],
+				relaxed: [],
+			},
+		};
+		const drawTeam = (id: string) => ({
+			...team(id),
+			league: id === "d" ? "LEC" : "LPL",
+		});
+		const { container } = await renderInLocale(
+			<Bracket bracket={gsl} team={drawTeam} />,
+			locale,
+		);
+
+		const round = card(label);
+		expect(round.dataset.tooltip).toBe(round.getAttribute("aria-label"));
+		expect(
+			round.querySelector('img[src="rift-asset://logos/leagues/lec.png"]'),
+		).toBeTruthy();
+		// No pot on the cards: neither «B1» nor «P1», nor the word.
+		expect(container.textContent).not.toMatch(/\b[BP][1-4]\b/);
+		expect(container.textContent?.toLowerCase()).not.toMatch(/pot|bombo/);
+		// The pot is only for the drawn round.
+		expect(card(/^(Upper final|Final superior):/).dataset.tooltip).not.toMatch(
+			/pot|bombo/,
+		);
+	},
+);
+
 describe("U6: bracket", () => {
 	test("a card shows each team's logo and short name; the full names are in the tooltip and the reading", async () => {
 		const { container } = await renderInLocale(

@@ -3,7 +3,8 @@ import { expect, test } from "./fixtures";
 
 // SO15 (plan 12 §6, #628, #677): with the presets of Torneo, the hub shows the
 // bracket of each stage without page scroll. A drawn round carries each team's
-// league but no tier, and only the stage that decides the tournament crowns
+// league but no tier (a First Stand group keeps its pot for the tooltip and
+// the reading, #648), and only the stage that decides the tournament crowns
 // its champion, in a column of its own right of the final.
 
 test.use({
@@ -143,6 +144,20 @@ for (const [width, height] of SIZES) {
 		await expectNoOverlap(group);
 		await expectNoScroll(page.getByRole("main"), group);
 		await shot(page, `champ-gsl-${width}x${height}.png`);
+
+		// #648: the opening round of the group carries each team's league; its
+		// pot is only in the tooltip and the reading, never on the card.
+		const potted = group.getByRole("button", {
+			name: /: [^,]+, [A-Z]+, bombo [1-4], contra [^,]+, [A-Z]+, bombo [1-4], \d a \d$/,
+		});
+		await expect(potted).toHaveCount(2);
+		await expect(group.getByText(/^B[1-4]$/)).toHaveCount(0);
+		await expect(group.getByText(/bombo/i)).toHaveCount(0);
+		await expect(page.getByText(/Sorteo por bombos/)).toHaveCount(0);
+		await potted.first().hover();
+		await expect(page.getByRole("tooltip")).toContainText(/bombo [1-4]/);
+		await shot(page, `gsl-pot-tooltip-${width}x${height}.png`);
+		await page.mouse.move(0, 0);
 
 		// The last stage: the champion right of the final, level with it. A
 		// wide bracket may scroll inside its panel, never the page.
