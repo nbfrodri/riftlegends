@@ -2,6 +2,7 @@ import type { BracketDraw, Competition } from "@rift-legends/contracts";
 import { seedOrder } from "../../packages/core/competition/bracket.ts";
 import { brokenRules } from "../../packages/core/competition/bracket-draw.ts";
 import { sourcesOf } from "../../packages/core/competition/stage-model.ts";
+import { potOf } from "../../packages/core/competition/swiss.ts";
 
 // Plan 12 §6, SO13: R1 accepts the real first round of a drawn bracket when
 // some way of seating the real teams in the entry places keeps the tiers,
@@ -134,6 +135,52 @@ export function checkDraw(
 		context.met.has(metKey(a, b)),
 	);
 	return [...problems, ...broken.map((rule) => `draw breaks ${rule}`)];
+}
+
+/**
+ * Problems of the real round 1 of a Swiss drawn by pots (#427): some seating
+ * of the real teams in the entry places must pair pot 1 with pot 4 and pot 2
+ * with pot 3, and no pair may share a region when the stage avoids it.
+ */
+export function checkSwissDraw(
+	stage: Stage,
+	pairs: readonly (readonly [string, string])[],
+	context: DrawContext,
+	regions: ReadonlyMap<string, string>,
+): string[] {
+	const { play } = stage;
+	if (play.type !== "swiss" || play.round1 !== "pots") return [];
+	const filters = placeFilters(stage, context, regions);
+	if (typeof filters === "string") return [`draw: ${filters}`];
+	const taken = new Set<number>();
+	const places = (team: string) =>
+		filters.flatMap((accepts, index) =>
+			!taken.has(index) && accepts(team) ? [index] : [],
+		);
+	const seat = (k: number): boolean => {
+		const pair = pairs[k];
+		if (!pair) return true;
+		for (const a of places(pair[0])) {
+			taken.add(a);
+			for (const b of places(pair[1])) {
+				if (potOf(a, play.size) + potOf(b, play.size) !== 3) continue;
+				taken.add(b);
+				if (seat(k + 1)) return true;
+				taken.delete(b);
+			}
+			taken.delete(a);
+		}
+		return false;
+	};
+	const problems = seat(0)
+		? []
+		: ["draw: no seating of the real teams keeps the pots"];
+	if (
+		play.avoid.includes("region") &&
+		pairs.some(([a, b]) => regions.get(a) === regions.get(b))
+	)
+		problems.push("draw breaks region");
+	return problems;
 }
 
 /**
