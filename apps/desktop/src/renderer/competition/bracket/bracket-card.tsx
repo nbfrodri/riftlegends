@@ -108,6 +108,38 @@ export function TeamRow({
 	);
 }
 
+/** Tooltip lines of a series drawn by pots: name, league and pot in columns (#648). */
+export function PotLines({ slots }: { slots: [SlotText, SlotText] }) {
+	const { t } = useTranslation();
+	return (
+		<table className="mt-1 border-separate border-spacing-x-3 border-spacing-y-0.5 -mx-3 text-left">
+			<tbody>
+				{slots.map((slot) => (
+					<tr key={slot.name}>
+						<td className="whitespace-nowrap">{slot.name}</td>
+						<td className="whitespace-nowrap text-muted">
+							<span className="flex items-center gap-1.5">
+								{slot.league && (
+									<LeagueLogo
+										id={slot.league}
+										name={slot.league}
+										className="size-3.5"
+									/>
+								)}
+								{slot.league}
+							</span>
+						</td>
+						<td className="whitespace-nowrap text-muted tabular-nums">
+							{slot.pot !== undefined &&
+								t("competition.draw.pot", { pot: slot.pot })}
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	);
+}
+
 /** One series: a box with its two teams, the winner in bold. */
 export function BracketCard({
 	match,

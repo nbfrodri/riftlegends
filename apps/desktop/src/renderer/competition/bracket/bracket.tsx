@@ -14,6 +14,7 @@ import { pacing } from "../../draft/broadcast/pacing";
 import { TeamCrest } from "../../draft/team-crest";
 import {
 	BracketCard,
+	PotLines,
 	type SlotText,
 	slotTexts,
 	type TeamNames,
@@ -189,29 +190,52 @@ export function Bracket({
 						scoreA: match.score[0],
 						scoreB: match.score[1],
 					};
-					const label = slots.some((slot) => slot.league)
+					const potted = slots.every((slot) => slot.pot !== undefined);
+					const label = potted
 						? t(
 								score
-									? "competition.draw.playedMatch"
-									: "competition.draw.match",
+									? "competition.draw.potPlayedMatch"
+									: "competition.draw.potMatch",
 								{
-									round,
 									a: drawTeamName(slots[0]),
 									b: drawTeamName(slots[1]),
 									...score,
 								},
 							)
-						: score
-							? t("competition.bracket.result", {
-									round,
-									a,
-									b,
-									...score,
-								})
-							: t("competition.bracket.versus", { round, a, b });
+						: slots.some((slot) => slot.league)
+							? t(
+									score
+										? "competition.draw.playedMatch"
+										: "competition.draw.match",
+									{
+										round,
+										a: drawTeamName(slots[0]),
+										b: drawTeamName(slots[1]),
+										...score,
+									},
+								)
+							: score
+								? t("competition.bracket.result", {
+										round,
+										a,
+										b,
+										...score,
+									})
+								: t("competition.bracket.versus", { round, a, b });
 					const series = match.series;
 					return (
-						<Tooltip key={match.id} content={label}>
+						<Tooltip
+							key={match.id}
+							// A drawn group's series: a heading and one line per team,
+							// under the card so it never covers the stage selector (#648).
+							{...(potted
+								? {
+										heading: t("competition.draw.versus", { a, b }),
+										extra: <PotLines slots={slots} />,
+										side: "bottom" as const,
+									}
+								: { content: label })}
+						>
 							<BracketCard
 								match={match}
 								slots={slots}
