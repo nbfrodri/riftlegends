@@ -1,8 +1,8 @@
 # Plan 32 — Ajustes con pestañas
 
-- **Estado:** propuesta (28-11-2026), pendiente de aprobar. Issue #681.
+- **Estado:** aprobado (29-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-29-11-2026). Issue #681.
 - **Fase:** transversal. Las pestañas y los ajustes de juego entran ya; las actualizaciones necesitan además el empaquetado de la Fase 11 ([plan general](00-plan-general.md#fase-11--distribución)).
-- **Depende de:** nada para las pestañas. Las actualizaciones dependen del plan 25 (empaquetado y repo de releases), que aún no existe.
+- **Depende de:** nada para las pestañas. Las actualizaciones dependen del plan 25 (empaquetado y publicación de releases), que aún no existe.
 
 ## 1. Objetivo y alcance
 
@@ -40,14 +40,14 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | G2 | Cursor del juego: igual que hoy (#515) | Tests actuales, movidos |
 | G3 | Canal de actualización: estable por defecto; beta se guarda en main y sobrevive a un reinicio | Con una beta instalada y canal estable, no se ofrece bajar de versión |
 | G4 | «Buscar actualización» muestra en texto: buscando, al día, versión nueva con progreso de descarga, lista para instalar («Reiniciar para actualizar») o error | Sin red: «No se pudo comprobar», sin bloquear nada |
-| G5 | Sin versiones publicadas en el repo, dice «Aún no hay versiones publicadas», no un error | Ver la [pregunta 7](#5-preguntas-para-el-usuario) |
+| G5 | Sin versiones publicadas en el repo, dice «Aún no hay versiones publicadas», no un error | Texto atenuado, sin tono de error ([decisión 7](#5-decisiones-del-usuario-29-11-2026)) |
 | G6 | Fuera de la app instalada (desarrollo, tar.gz) el botón está desactivado y explica por qué | El tooltip Caja lo explica; nunca un `title` nativo |
 
 ### Pantalla
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| D1 | Escala de la interfaz: 100 % por defecto; 90, 110 y 125 % aplican `setZoomFactor` en main al momento y tras reiniciar | Ver la [pregunta 2](#5-preguntas-para-el-usuario): a 1280×720 con 125 % la vista sería de 1024×576 |
+| D1 | Escala de la interfaz: 100 % por defecto; 90, 110 y 125 % aplican `setZoomFactor` en main al momento y tras reiniciar | El tamaño mínimo de la ventana crece con la escala; una escala que no cabe en la pantalla se desactiva y su tooltip lo explica ([decisión 2](#5-decisiones-del-usuario-29-11-2026)) |
 | D2 | Modo ventana por defecto; «Pantalla completa» y F11 alternan, y el modo se recuerda al reiniciar | En pantalla completa la barra de título propia se oculta |
 | D3 | La ventana recuerda tamaño, posición y si estaba maximizada | Si el monitor guardado ya no existe, la ventana se abre centrada en el principal con el tamaño mínimo garantizado |
 | D4 | Un archivo de ajustes de main dañado o de otra versión no impide arrancar | Se ignora y se usan los valores por defecto |
@@ -63,10 +63,10 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | J1 | Temporizador del draft: apagado por defecto; el valor elegido es el inicial en el draft rápido y en la serie del usuario en Torneo y Competición | En la pantalla de cada serie se puede cambiar solo para esa serie, sin tocar el ajuste |
-| J2 | Duración por turno: 30 s por defecto; la barra, el texto del lector de pantalla y el `draft.timeout` usan la duración elegida | Los tics de los últimos 10 s (#505) siguen igual; con la duración más corta también caben |
+| J2 | Duración por turno: 20, 30, 45 o 60 s, 30 s por defecto; la barra, el texto del lector de pantalla y el `draft.timeout` usan la duración elegida | Los tics de los últimos 10 s (#505) siguen igual; con la duración más corta también caben |
 | J3 | Velocidad por defecto de la partida: ×1; cada serie empieza con ella | Cambiarla dentro de la partida vale para el resto de la serie, no cambia el ajuste |
 | J4 | Fearless por defecto: hard; es el valor inicial en el draft rápido y en Torneo | La serie y el torneo aún pueden elegir otro |
-| J5 | Al llegar tu serie: «Parar» por defecto (como hoy) | Con la otra opción, ver la [pregunta 4](#5-preguntas-para-el-usuario) |
+| J5 | Al llegar tu serie: «Parar» por defecto (como hoy) | Con «Simular», la juega la IA con el coach de tu equipo y el avance sigue ([decisión 4](#5-decisiones-del-usuario-29-11-2026)) |
 
 ### Accesibilidad
 
@@ -75,7 +75,8 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | A1 | «Reducir movimiento»: «Como el sistema» por defecto; «Siempre» reduce aunque el sistema no lo pida | Con el sistema en reducir y el ajuste en «Como el sistema», reduce |
 | A2 | Con «Siempre», `useReducedMotion`, las variantes `motion-safe` y `motion-reduce` de Tailwind y los bloques `@media (prefers-reduced-motion)` del CSS se comportan igual que con el sistema en reducir | Un test recorre los cuatro bloques `@media` actuales para que ninguno se quede fuera |
 | A3 | Colores para daltonismo: apagado por defecto; encendido cambia los dos colores de lado en toda la app (draft, partida, resultado, gráfico de oro, temporizador) | Ningún componente usa un color de lado fijo: todo pasa por `--color-side-blue` y `--color-side-red` |
-| A4 | La paleta para daltonismo cumple AA (≥ 4,5) sobre `canvas`, `panel` y `surface`, y la diferencia entre los dos lados, simulada para protanopía, deuteranopía y tritanopía, es ≥ 60 (ΔE CIELAB) | La paleta actual da 28 en protanopía: el test lo deja documentado |
+| A4 | La paleta para daltonismo (azul `#88d6ff` y naranja `#ffb35c`) cumple AA (≥ 4,5) sobre `canvas`, `panel` y `surface`, y la diferencia entre los dos lados, simulada para protanopía, deuteranopía y tritanopía, es ≥ 60 (ΔE CIELAB) | La paleta actual da 28 en protanopía: el test lo deja documentado |
+| A5 | Con reducir movimiento (del sistema o forzado), la partida se reproduce a la velocidad elegida; solo se quitan las animaciones | Hoy salta al final: el test de `usePlayback` que lo fija cambia |
 
 ### Datos
 
@@ -137,10 +138,10 @@ Regla: en el **renderer** (`localStorage`) lo que solo usa la interfaz; en **mai
 - **Temporizador.** `pacing.turnMs` deja de ser una constante y sale del ajuste. El núcleo no cambia: solo recibe `draft.timeout` cuando la interfaz lo manda. El ajuste da el valor inicial de los controles de la serie; el control de cada serie sigue ahí.
 - **Velocidad.** `usePlayback` recibe la velocidad inicial. La de la serie en curso vive en la sesión de draft, para que un Bo5 no vuelva a ×1 en cada mapa.
 - **Fearless.** Valor inicial del control en el draft rápido y en Torneo. El núcleo no cambia.
-- **Al llegar tu serie.** Hoy el núcleo siempre para (`competition.seriesPending`) y el avance se detiene. La opción contraria necesita un comando nuevo; ver la [pregunta 4](#5-preguntas-para-el-usuario).
-- **Reducir movimiento.** Con «Siempre», el renderer pone `data-motion="reduce"` en `<html>`. `useReducedMotion` mira el atributo y la consulta del sistema. En CSS se redefinen `motion-safe` y `motion-reduce` con `@custom-variant` (Tailwind v4 permite sustituir variantes, como hace con `dark`), y los cuatro bloques `@media (prefers-reduced-motion)` de `styles.css` y del ui-kit añaden el mismo selector. Afecta a 8 archivos con el hook y 9 con las variantes. Ver la [pregunta 5](#5-preguntas-para-el-usuario) sobre la reproducción de la partida.
+- **Al llegar tu serie.** Hoy el núcleo siempre para (`competition.seriesPending`) y el avance se detiene. Con «Simular», el avance manda un comando nuevo del núcleo que juega la serie pendiente con el coach de tu equipo en los dos lados y registra el mismo hecho `competition.seriesRecorded` que las series de la IA ([decisión 4](#5-decisiones-del-usuario-29-11-2026)).
+- **Reducir movimiento.** Con «Siempre», el renderer pone `data-motion="reduce"` en `<html>`. `useReducedMotion` mira el atributo y la consulta del sistema. En CSS se redefinen `motion-safe` y `motion-reduce` con `@custom-variant` (Tailwind v4 permite sustituir variantes, como hace con `dark`), y los cuatro bloques `@media (prefers-reduced-motion)` de `styles.css` y del ui-kit añaden el mismo selector. Afecta a 8 archivos con el hook y 9 con las variantes. La reproducción de la partida deja de depender de reducir movimiento: sigue a la velocidad elegida y solo se quitan las animaciones ([decisión 5](#5-decisiones-del-usuario-29-11-2026)).
 - **Daltonismo.** El tema es `@theme static`, así que las utilidades usan `var(--color-side-*)`. Basta redefinir las dos variables con `html[data-palette="cvd"]`. Ya no hay colores de lado fijos en el código (el barrido de PixiJS usa un azul de acción, no de lado).
-- **Escala.** Main aplica `setZoomFactor` al cargar y al cambiar. Como el diseño exige al menos 1280×720 de vista, el tamaño mínimo de la ventana pasa a ser 1280×720 por la escala. Ver la [pregunta 2](#5-preguntas-para-el-usuario).
+- **Escala.** Main aplica `setZoomFactor` al cargar y al cambiar. Como el diseño exige al menos 1280×720 de vista, el tamaño mínimo de la ventana pasa a ser 1280×720 por la escala (a 125 %, 1600×900). Las escalas que no caben en el área de trabajo de la pantalla se desactivan ([decisión 2](#5-decisiones-del-usuario-29-11-2026)).
 
 ### Actualizaciones
 
@@ -150,7 +151,7 @@ Qué hay hoy y qué falta:
 | --- | --- |
 | `electron-updater` en el catálogo | Sí (6.8) |
 | electron-builder y su `publish` (genera `latest.yml`, `beta.yml` y los blockmaps) | **No existe**: es del plan 25 |
-| Repo público de releases | **No existe** `riftlegends-releases`; ver la [pregunta 6](#5-preguntas-para-el-usuario) |
+| Dónde se publican | En el **repo principal**, que ya es público ([decisión 6](#5-decisiones-del-usuario-29-11-2026)); no hace falta crear `riftlegends-releases` |
 | Tags `vX.Y.Z-beta.N` y releases marcadas como *pre-release* | Decidido en AGENTS.md, sin ninguna publicada |
 
 Diseño en la app:
@@ -158,7 +159,7 @@ Diseño en la app:
 - `main/updater.ts` envuelve `autoUpdater` con un adaptador, para probarlo con uno falso. Solo se activa si `app.isPackaged` y el formato lo admite (NSIS y AppImage; tar.gz se actualiza a mano, ADR 0001).
 - Canal: con el proveedor de GitHub, beta es `allowPrerelease = true`. Pasar de beta a estable no baja de versión (`allowDowngrade = false`): se espera a la siguiente estable mayor.
 - Flujo: «Buscar actualización», descarga en segundo plano con progreso, «Reiniciar para actualizar» (`quitAndInstall`). Eventos de `autoUpdater` (`checking-for-update`, `update-available`, `update-not-available`, `download-progress`, `update-downloaded`, `error`) traducidos a un estado del contrato del preload.
-- Comprobación al arrancar: ver la [pregunta 8](#5-preguntas-para-el-usuario).
+- Comprobación al arrancar: encendida por defecto y en silencio (sin red no avisa), con su interruptor en General ([decisión 8](#5-decisiones-del-usuario-29-11-2026)).
 
 ### Datos
 
@@ -174,28 +175,30 @@ Diseño en la app:
 | E2 | `draft: default turn timer and its duration in settings` (incluye el ayudante `storedSetting`) | `area:draft` | Fase 4 | J1 y J2 | E1 |
 | E3 | `match: default playback speed in settings` | `area:match` | Fase 4 | J3 | E2 |
 | E4 | `draft: default fearless mode in settings` | `area:draft` | Fase 4 | J4 | E2 |
-| E5 | `competition: what to do when my series comes up` | `area:competition`, `area:core` | Fase 4 | J5 y un test del núcleo del comando nuevo | E2 y la pregunta 4 |
-| E6 | `ui: force reduced motion from settings` | `area:ui` | Fase 4 | A1 y A2 | E2 |
-| E7 | `ui: colour-blind side palette` | `area:ui` | Fase 4 | A3 y A4 | E2 y la pregunta 1 |
+| E5 | `competition: what to do when my series comes up` | `area:competition`, `area:core` | Fase 4 | J5 y un test del núcleo del comando nuevo | E2 |
+| E6 | `ui: force reduced motion from settings` | `area:ui` | Fase 4 | A1, A2 y A5 | E2 |
+| E7 | `ui: colour-blind side palette` | `area:ui` | Fase 4 | A3 y A4 | E2 |
 | E8 | `ui: remember window size and full screen` (incluye `main/settings.ts`) | `area:ui`, `area:infra` | Fase 4 | D2, D3 y D4 | E1 |
-| E9 | `ui: interface scale` | `area:ui` | Fase 4 | D1 | E8 y la pregunta 2 |
+| E9 | `ui: interface scale` | `area:ui` | Fase 4 | D1 | E8 |
 | E10 | `content: show and clear the asset cache` (incluye `AlertDialog`) | `area:content` | Fase 4 | C2 y C3 | E1 |
 | E11 | `ui: reset settings` | `area:ui` | Fase 4 | C4 | E8 y E10 |
 | E12 | `ui: keyboard shortcuts list` | `area:ui`, `area:i18n` | Fase 4 | K1 | E1 |
-| E13 | `infra: in-app updates and channel` (adaptador, IPC, UI de General) | `area:infra` | Fase 11 | G3 a G6, con un `autoUpdater` falso | E8 y el plan 25 para probarlo de verdad |
+| E13 | `infra: in-app updates and channel` (adaptador, IPC, UI de General; actualiza la fila de releases del registro y el ADR 0001) | `area:infra` | Fase 11 | G3 a G6, con un `autoUpdater` falso | E8 y el plan 25 para probarlo de verdad |
 
 Cada PR que cambie una decisión vigente (por ejemplo, el temporizador del Torneo, hoy apagado por #490) actualiza el registro de decisiones en el mismo PR. E1 añade la fila de las pestañas.
 
-## 5. Preguntas para el usuario
+## 5. Decisiones del usuario (29-11-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| 1 | Paleta para daltonismo | a) Azul actual y naranja `#ffb35c`. b) Azul `#7cc4ff` y naranja `#ffb04d`. c) Otra | **a**: cambia solo el rojo, cumple AA (≥ 7,9) y la diferencia simulada sube de 28 a 77 en protanopía. Los lados se siguen llamando azul y rojo, como en LoL |
-| 2 | Escala por encima del 100 % en ventanas pequeñas | a) El tamaño mínimo de la ventana crece con la escala y las escalas que no caben en la pantalla se desactivan con una explicación. b) Solo 90 % y 100 %. c) Dejar que la vista baje de 1280×720 | **a**: a 125 % hace falta una ventana de 1600×900; en un portátil de 1366×768 solo cabrían 90 % y 100 % |
-| 3 | Duraciones del temporizador | a) 20, 30, 45 y 60 s. b) 30 y 60 s. c) Libre con un deslizador | **a**, con 30 s por defecto, que es lo que dura hoy |
-| 4 | «Al llegar tu serie», qué hace la opción que no para | a) La juega la IA con el coach de tu equipo (comando nuevo en el núcleo, mismo hecho `competition.seriesRecorded`). b) Quitar el ajuste hasta el plan 29 (draft delegado en el head coach) | **a**: es pequeño y el plan 29 solo cambiará quién decide. Por defecto, «Parar» |
-| 5 | Reproducción de la partida con «Reducir movimiento» | a) La partida se sigue reproduciendo a la velocidad elegida; solo se quitan las animaciones. b) Como hoy: salta al final | **a**: hoy, con reducir movimiento, la partida salta al final. Con el ajuste forzado, el usuario perdería la partida sin saber por qué |
-| 6 | Dónde se publican las releases | a) En el repo principal, que ya es público. b) En un repo aparte `riftlegends-releases` (decisión del 19-11, pensada para un repo privado) | **a**: un repo y un token menos. Si se elige b, hay que crearlo en el plan 25 |
-| 7 | Sin releases publicadas | a) «Aún no hay versiones publicadas», en texto atenuado. b) Ocultar el bloque de actualizaciones hasta la primera release | **a**: el ajuste de canal ya se puede elegir y probar |
-| 8 | Buscar actualizaciones al arrancar (ADR 0001 la deja opcional) | a) Encendido por defecto y en silencio: sin red no avisa. b) Apagado por defecto | **a**, con el interruptor en General |
-| 9 | Milestone de E1 a E12 | a) Fase 4 (la de ahora). b) Fase 5 | **a**: son pequeños y no dependen de la carrera |
+El usuario aceptó las nueve recomendaciones.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 1 | Paleta para daltonismo | Azul actual (`#88d6ff`) y naranja `#ffb35c`. Cumple AA (≥ 7,9) y la diferencia simulada en protanopía sube de 28 a 77. Los lados se siguen llamando azul y rojo, como en LoL |
+| 2 | Escala por encima del 100 % | El tamaño mínimo de la ventana es 1280×720 por la escala; las escalas que no caben en la pantalla se desactivan con una explicación |
+| 3 | Duraciones del temporizador | 20, 30, 45 y 60 s; 30 s por defecto |
+| 4 | Al llegar tu serie | «Parar» (por defecto) o «Simular»: la juega la IA con el coach de tu equipo, con un comando nuevo y el mismo hecho `competition.seriesRecorded`. El plan 29 solo cambiará quién decide |
+| 5 | Partida con reducir movimiento | Se sigue reproduciendo a la velocidad elegida; solo se quitan las animaciones. Hoy salta al final |
+| 6 | Dónde se publican las releases | En el **repo principal**, que ya es público. **Cambia una decisión vigente** (repo público aparte, ADR 0001 y filas del 19-11 y 22-11 del registro): la fila se actualiza en el PR de E13, después de la reorganización del registro (#682) |
+| 7 | Sin releases publicadas | «Aún no hay versiones publicadas», en texto atenuado, no un error |
+| 8 | Buscar al arrancar | Encendido por defecto y en silencio, con su interruptor en General |
+| 9 | Milestone | E1 a E12 en la Fase 4; E13 en la Fase 11 |
