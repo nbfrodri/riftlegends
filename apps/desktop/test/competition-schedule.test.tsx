@@ -62,7 +62,7 @@ describe("schedule (U4, #593)", () => {
 	it("filters by team and by competition", async () => {
 		const { user } = await openSchedule();
 		await toSchedule(user);
-		await user.click(screen.getByRole("radio", { name: "Month" }));
+		// The week shows every series of its days (the month, one per day).
 		const all = blocks().length;
 		await user.click(screen.getByRole("combobox", { name: "Team" }));
 		await user.click(await screen.findByRole("option", { name: "Forge" }));
@@ -96,7 +96,7 @@ describe("schedule (U4, #593)", () => {
 		await toSchedule(user);
 		// The exhibition seed is random: either team of a Bo1 can win it.
 		const [open] = within(cell(7) as HTMLElement).getAllByRole("button", {
-			name: /^Open series: \w+ (1–0|0–1) \w+$/,
+			name: /^Open series, .*: \w+ (1–0|0–1) \w+$/,
 		});
 		if (!open) throw new Error("no played series");
 		const winner = within(open).getByText(/\w+/, { selector: "strong" });
@@ -137,14 +137,14 @@ describe("schedule (U4, #593)", () => {
 		await user.click(cell(7) as HTMLElement);
 		await user.click(screen.getByRole("radio", { name: "Day" }));
 		const open = await screen.findByRole("button", {
-			name: /^Open series: .*Forge/,
+			name: /^Open series, .*Forge/,
 		});
 		const day = screen.getByRole("heading", { level: 2 }).textContent;
 		await user.click(open);
 		await screen.findByRole("tab", { name: "Full series" });
 
 		await user.click(screen.getByRole("button", { name: "Back" }));
-		await screen.findByRole("button", { name: /^Open series: .*Forge/ });
+		await screen.findByRole("button", { name: /^Open series, .*Forge/ });
 		expect(
 			(screen.getByRole("radio", { name: "Day" }) as HTMLInputElement).checked,
 		).toBe(true);

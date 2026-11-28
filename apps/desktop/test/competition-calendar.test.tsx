@@ -23,6 +23,8 @@ const slot = (over: Partial<ScheduleSlot>): ScheduleSlot => ({
 	teams: ["t1", "geng"],
 	bestOf: 3,
 	status: "ready",
+	round: { kind: "matchday", n: 4 },
+	order: { index: 1, count: 1 },
 	...over,
 });
 
@@ -34,11 +36,31 @@ const slots: ScheduleSlot[] = [
 		winner: "geng",
 		score: [1, 2],
 	}),
-	slot({ id: "today", day: 40, teams: ["t1", "hle"] }),
+	slot({
+		id: "today",
+		day: 40,
+		teams: ["t1", "hle"],
+		order: { index: 1, count: 2 },
+	}),
+	slot({
+		id: "msi",
+		day: 40,
+		competition: "msi",
+		stage: "bracket",
+		teams: ["t1", "geng"],
+		bestOf: 5,
+		round: { kind: "semifinal", index: 1 },
+		order: { index: 2, count: 4 },
+	}),
 	slot({ id: "lec", day: 40, competition: "lec", teams: ["g2", "fnc"] }),
 	slot({ id: "later", day: 44, teams: ["hle", "geng"] }),
-	...["a", "b", "c", "d"].map((id) =>
-		slot({ id: `busy-${id}`, day: 50, teams: ["t1", "geng"] }),
+	...["a", "b", "c", "d"].map((id, index) =>
+		slot({
+			id: `busy-${id}`,
+			day: 50,
+			teams: ["t1", "geng"],
+			order: { index: index + 1, count: 4 },
+		}),
 	),
 	slot({ id: "pending", day: 52, teams: [null, "geng"], status: "pending" }),
 ];
@@ -74,7 +96,9 @@ function Harness({
 			team={(id) => teams[id] ?? { name: id }}
 			competition={(id) => id.toUpperCase()}
 			stage={(slot) =>
-				slot.stage === "rounds-1-2" ? "Winter Split, Rounds 1-2" : slot.stage
+				slot.stage === "rounds-1-2"
+					? { split: "Winter Split", stage: "Rounds 1-2" }
+					: { stage: slot.stage === "bracket" ? "Playoffs" : slot.stage }
 			}
 			origin={(_slot, index, short) =>
 				index === 0 ? (short ? "Ganador SF1" : "Ganador de Semifinal 1") : ""
@@ -119,7 +143,7 @@ describe("week view", () => {
 		expect(within(today).getAllByText("Bo3").length).toBe(2);
 		expect(within(today).getByText("LEC")).toBeTruthy();
 		expect(today.getAttribute("aria-label")).toBe(
-			"Tuesday, February 10, 2 series",
+			"Tuesday, February 10, 3 series",
 		);
 		expect(document.body.textContent).not.toContain("·");
 	});
@@ -141,7 +165,7 @@ describe("week view", () => {
 		const open = vi.fn();
 		const user = await show({ mode: "week", onOpen: open });
 		const played = within(cell(39) as HTMLElement).getByRole("button", {
-			name: "Open series: T1 1–2 Gen.G",
+			name: "Open series, LCK, Winter Split, Rounds 1-2, matchday 4, Bo3, series 1 of 1: T1 1–2 Gen.G",
 		});
 		expect(within(played).getByText("GEN").tagName).toBe("STRONG");
 		expect(within(played).getByText("T1").tagName).not.toBe("STRONG");
@@ -187,8 +211,8 @@ describe("month view", () => {
 			"Monday, January 26, no series",
 		);
 		const busy = cell(50) as HTMLElement;
-		expect(within(busy).getAllByText("GEN").length).toBe(2);
-		await user.click(within(busy).getByRole("button", { name: "2 more" }));
+		expect(within(busy).getAllByText("GEN").length).toBe(1);
+		await user.click(within(busy).getByRole("button", { name: "3 more" }));
 		expect(title().textContent).toBe("Friday, February 20, 2026");
 		expect(screen.getAllByRole("listitem").length).toBe(4);
 	});
@@ -218,14 +242,14 @@ describe("day view", () => {
 			within(played as HTMLElement).getByText("Winter Split, Rounds 1-2"),
 		).toBeTruthy();
 		await user.click(
-			screen.getByRole("button", { name: "Open series: T1 1–2 Gen.G" }),
+			screen.getByRole("button", { name: /^Open series, .*: T1 1–2 Gen.G$/ }),
 		);
 		expect(open).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "played" }),
 		);
 		await user.click(screen.getByRole("button", { name: "Next" }));
 		expect(title().textContent).toBe("Tuesday, February 10, 2026");
-		expect(screen.getAllByRole("listitem").length).toBe(2);
+		expect(screen.getAllByRole("listitem").length).toBe(3);
 		await user.click(screen.getByRole("button", { name: "Next" }));
 		expect(screen.getByText("No series this day.")).toBeTruthy();
 	});
@@ -241,7 +265,9 @@ describe("day view", () => {
 		rows[0]?.focus();
 		await user.keyboard("{ArrowDown}{ArrowDown}");
 		expect(document.activeElement).toBe(rows[2]);
-		expect(rows[2]?.getAttribute("aria-label")).toBe("T1 vs Gen.G, Bo3");
+		expect(rows[2]?.getAttribute("aria-label")).toBe(
+			"LCK, Winter Split, Rounds 1-2, matchday 4, Bo3, series 3 of 4: T1 vs Gen.G",
+		);
 		await user.keyboard("{End}");
 		expect(document.activeElement).toBe(rows[3]);
 	});
@@ -262,6 +288,84 @@ describe("day view", () => {
 	});
 });
 
+// #679: every series says where it is played (competition, stage and round),
+// its format and its place in the day of its competition, in the three views.
+describe("series detail", () => {
+	const msiLabel =
+		"MSI, Playoffs, semifinal 1, Bo5, series 2 of 4: T1 vs Gen.G";
+
+	it("in the week, each block shows competition, stage, round, Bo and order", async () => {
+		await show({ mode: "week" });
+		const today = cell(40) as HTMLElement;
+		const msi = today.querySelector('[data-series="msi"]') as HTMLElement;
+		expect(within(msi).getByRole("img", { name: "MSI" })).toBeTruthy();
+		expect(within(msi).getByText("MSI")).toBeTruthy();
+		expect(within(msi).getByText("Playoffs")).toBeTruthy();
+		expect(within(msi).getByText("Semifinal 1")).toBeTruthy();
+		expect(within(msi).getByText("Bo5")).toBeTruthy();
+		expect(within(msi).getByText("Series 2 of 4")).toBeTruthy();
+		// A played series keeps its format next to its result.
+		const played = (cell(39) as HTMLElement).querySelector(
+			'[data-series="played"]',
+		) as HTMLElement;
+		expect(within(played).getByText("Bo3")).toBeTruthy();
+		expect(within(played).getByText("Matchday 4")).toBeTruthy();
+		expect(within(played).getByText("Rounds 1-2")).toBeTruthy();
+	});
+
+	it("inside one competition the blocks do not repeat its name", async () => {
+		await show({ mode: "week", showCompetition: false });
+		const msi = (cell(40) as HTMLElement).querySelector(
+			'[data-series="msi"]',
+		) as HTMLElement;
+		expect(within(msi).queryByText("MSI")).toBeNull();
+		expect(within(msi).getByText("Semifinal 1")).toBeTruthy();
+		expect(within(msi).getByText("Series 2 of 4")).toBeTruthy();
+	});
+
+	it("in the month, the series shown has the same four pieces", async () => {
+		await show({ mode: "month" });
+		const shown = (cell(39) as HTMLElement).querySelector(
+			'[data-series="played"]',
+		) as HTMLElement;
+		expect(within(shown).getByRole("img", { name: "LCK" })).toBeTruthy();
+		expect(within(shown).getByText("LCK")).toBeTruthy();
+		expect(within(shown).getByText("Rounds 1-2")).toBeTruthy();
+		expect(within(shown).getByText("Matchday 4")).toBeTruthy();
+		expect(within(shown).getByText("Bo3")).toBeTruthy();
+		// The month is the densest view: the place in the day without «Series».
+		expect(within(shown).getByText("1 of 1")).toBeTruthy();
+	});
+
+	it("in the day, each row shows them and the screen reader hears the whole sentence", async () => {
+		await show({ mode: "day", day: 40 });
+		const row = screen
+			.getAllByRole("listitem")
+			.map((item) => item.firstElementChild as HTMLElement)
+			.find((item) => item.getAttribute("data-series") === "msi");
+		expect(row?.getAttribute("aria-label")).toBe(msiLabel);
+		const inRow = within(row as HTMLElement);
+		expect(inRow.getByRole("img", { name: "MSI" })).toBeTruthy();
+		expect(inRow.getByText("MSI")).toBeTruthy();
+		expect(inRow.getByText("Playoffs")).toBeTruthy();
+		expect(inRow.getByText("Semifinal 1")).toBeTruthy();
+		expect(inRow.getByText("Bo5")).toBeTruthy();
+		expect(inRow.getByText("Series 2 of 4")).toBeTruthy();
+	});
+
+	it("says it in Spanish, without codes or separators", async () => {
+		await show({ mode: "day", day: 40 }, "es-ES");
+		const row = document.querySelector('[data-series="msi"]');
+		expect(row?.getAttribute("aria-label")).toBe(
+			"MSI, Playoffs, semifinal 1, Bo5, serie 2 de 4: T1 contra Gen.G",
+		);
+		expect(screen.getByText("Serie 2 de 4")).toBeTruthy();
+		expect(screen.getAllByText("Jornada 4").length).toBe(2);
+		for (const mark of ["·", "|", "•", "/"])
+			expect(document.body.textContent).not.toContain(mark);
+	});
+});
+
 describe("views", () => {
 	it("switches between day, week and month keeping the day", async () => {
 		const user = await show({ mode: "week", day: 50 });
@@ -279,7 +383,7 @@ describe("views", () => {
 		expect(screen.getByRole("button", { name: "Siguiente" })).toBeTruthy();
 		expect(screen.getByRole("radio", { name: "Semana" })).toBeTruthy();
 		expect(cell(40)?.getAttribute("aria-label")).toBe(
-			"martes, 10 de febrero, 2 series",
+			"martes, 10 de febrero, 3 series",
 		);
 		expect(document.body.textContent).not.toContain("·");
 	});
