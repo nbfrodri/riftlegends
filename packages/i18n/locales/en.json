@@ -1129,7 +1129,6 @@
 	"competition.calendar.matchday": "Matchday {{n}}",
 	"competition.calendar.tiebreaker": "Tiebreaker",
 	"competition.calendar.order": "Series {{index}} of {{count}}",
-	"competition.calendar.orderShort": "{{index}} of {{count}}",
 	"competition.calendar.versus": "vs",
 	"competition.calendar.series": "{{context}}: {{a}} vs {{b}}",
 	"competition.calendar.played": "Open series, {{context}}: {{a}} {{scoreA}}–{{scoreB}} {{b}}",

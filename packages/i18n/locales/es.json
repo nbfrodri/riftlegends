@@ -1129,7 +1129,6 @@
 	"competition.calendar.matchday": "Jornada {{n}}",
 	"competition.calendar.tiebreaker": "Desempate",
 	"competition.calendar.order": "Serie {{index}} de {{count}}",
-	"competition.calendar.orderShort": "{{index}} de {{count}}",
 	"competition.calendar.versus": "contra",
 	"competition.calendar.series": "{{context}}: {{a}} contra {{b}}",
 	"competition.calendar.played": "Ver serie, {{context}}: {{a}} {{scoreA}}–{{scoreB}} {{b}}",

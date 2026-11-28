@@ -74,12 +74,9 @@ export function roundText(t: TFunction, slot: ScheduleSlot) {
 export const formatText = (t: TFunction, slot: ScheduleSlot) =>
 	slot.bestOf ? t("competition.bracket.bestOf", { n: slot.bestOf }) : "";
 
-/** «Series 2 of 4» among the series of its competition that day; «2 of 4» short. */
-export const orderText = (t: TFunction, slot: ScheduleSlot, short = false) =>
-	t(
-		short ? "competition.calendar.orderShort" : "competition.calendar.order",
-		slot.order,
-	);
+/** «Series 2 of 4» among the series of its competition that day. */
+export const orderText = (t: TFunction, slot: ScheduleSlot) =>
+	t("competition.calendar.order", slot.order);
 
 /** «2–1» once played, else nothing. */
 export const scoreText = (slot: ScheduleSlot) =>
