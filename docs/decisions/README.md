@@ -53,10 +53,10 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-11-20 | RNG: `xoroshiro128plus` de `pure-rand` 8.4.2, semillas por FNV-1a de 32 bits (vectores de S3) y **un flujo por ámbito** con registro de números fijos | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-20 | **Punto fijo con escala 10.000** y redondeo mitad hacia par en las rutas que deciden resultados | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-20 | Goldens con cabecera `sim_version`/`content_version`; cambiar bytes obliga a subir `sim_version` | [plan 05](../plans/05-rng-determinismo.md) |
-| 2026-11-29 | **Golden de la temporada real** (#656): los tests de la temporada viven en `packages/core/competition` y el digest de 3 días pasa a `season/9.golden` (una línea por hecho con día, tipo y hash corto). Una actualización de datos que solo cambia su `content_version` lo regenera sin subir `sim_version` | [plan 05](../plans/05-rng-determinismo.md#goldens), #656 |
 | 2026-11-20 | Job **`core-windows`** (tests del núcleo) en cada PR, obligatorio en `protect-main` | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-20 | **Stryker** sobre `packages/core` al cerrar cada fase: `break` 70 %, objetivo 80 % | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-22 | Los datos brutos de los spikes se consultan en el commit archivado (#296) | [Evidencias](https://github.com/nbfrodri/riftlegends/blob/b9cacab637026e481880578b6ccdb33941754fb7/docs/research/spikes-2026-11/) |
+| 2026-11-29 | **Golden de la temporada real** (#656): los tests de la temporada viven en el núcleo y sus 3 primeros días con semilla fija son un golden con una línea por hecho (día, tipo y hash corto). Una actualización de datos que solo cambia su `content_version` lo regenera sin subir `sim_version` | [plan 05](../plans/05-rng-determinismo.md#goldens), #656 |
 
 ## Repositorio y proceso
 
