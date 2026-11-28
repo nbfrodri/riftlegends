@@ -5,21 +5,23 @@ import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { edge } from "./contests/edge";
 import { kill } from "./contests/lane";
 import { paidByRole } from "./economy";
+import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { createMatch } from "./state";
 
 type Kill = MatchEvent["kills"][number];
 
-const base = createMatch(matchSetup());
-const rules = base.context.rules.economy;
+const base = lazy(() => createMatch(matchSetup()));
+const rules = fictionalMatchContent.rules.economy;
 const blueKill = (assists: readonly ["jungle", "support"] | [] = []) =>
-	kill(base, "blue", "top", "top", assists);
-const redKill = kill(base, "red", "top", "top", []);
+	kill(base(), "blue", "top", "top", assists);
+const redKill = lazy(() => kill(base(), "red", "top", "top", []));
 const event = (
 	kills: Kill[],
 	options: Partial<ContestEvent> = {},
@@ -57,7 +59,7 @@ test("first blood pays the killer and a single shared extra assist bag", () => {
 	const {
 		events: [first, second],
 		state,
-	} = playMinute(base, [
+	} = playMinute(base(), [
 		contest(event([blueKill()], { second: 30 }), late),
 		contest(event([blueKill(["jungle", "support"])], { second: 10 }), early),
 	]);
@@ -67,7 +69,7 @@ test("first blood pays the killer and a single shared extra assist bag", () => {
 	expect(second?.kills[0]).not.toHaveProperty("firstBlood");
 	expect(first?.gold.blue).toBe(rules.kill + rules.assist + 150);
 	if (!first) throw new Error("missing first contest");
-	expect(paidByRole(first, base.context.slots, rules).blue).toEqual([
+	expect(paidByRole(first, base().context.slots, rules).blue).toEqual([
 		rules.kill + 100,
 		(rules.assist + 50) / 2,
 		0,
@@ -82,7 +84,7 @@ test("first blood pays the killer and a single shared extra assist bag", () => {
 test("shutdown gold grows with a surviving spree and resets on death", () => {
 	fc.assert(
 		fc.property(fc.integer({ min: 1, max: 12 }), (length) => {
-			let state = base;
+			let state = base();
 			for (let count = 1; count <= length; count++) {
 				const step = playMinute(state, [contest(event([blueKill()]))]);
 				if (count >= 3 && count <= 8)
@@ -99,7 +101,7 @@ test("shutdown gold grows with a surviving spree and resets on death", () => {
 				).toBeLessThan(0);
 			}
 			const counter = contest(
-				event([redKill], {
+				event([redKill()], {
 					side: "red",
 					gold: { blue: 0, red: rules.kill },
 				}),
@@ -115,7 +117,7 @@ test("shutdown gold grows with a surviving spree and resets on death", () => {
 			if (bounty) expect(shutdown.kills[0]).toHaveProperty("shutdown", bounty);
 			else expect(shutdown.kills[0]).not.toHaveProperty("shutdown");
 			expect(shutdown.gold.red).toBe(rules.kill + bounty);
-			expect(paidByRole(shutdown, base.context.slots, rules).red).toEqual([
+			expect(paidByRole(shutdown, base().context.slots, rules).red).toEqual([
 				rules.kill + bounty,
 				0,
 				0,
@@ -136,16 +138,16 @@ test("an ace requires five distinct dead opponents in the same exchange and mark
 			fc.boolean(),
 			(victims, returns) => {
 				const deaths = victims.map((victim, i) => ({
-					...kill(base, "blue", "top", victim, []),
+					...kill(base(), "blue", "top", victim, []),
 					fightSecond: 2 * i,
 				}));
 				const opening = victims[0];
 				if (returns && opening && victims.length > 1)
 					deaths.splice(1, 0, {
-						...kill(base, "red", opening, "mid", []),
+						...kill(base(), "red", opening, "mid", []),
 						fightSecond: 1,
 					});
-				const [{ kills } = { kills: [] }] = playMinute(base, [
+				const [{ kills } = { kills: [] }] = playMinute(base(), [
 					contest(event(deaths.reverse())),
 				]).events;
 				const aces = kills.filter((casualty) => "ace" in casualty);
@@ -158,7 +160,7 @@ test("an ace requires five distinct dead opponents in the same exchange and mark
 
 test("solo kills pay extra lane gold and give experience pressure only in the winning lane", () => {
 	const duel = event([blueKill()], { kind: "lane", zone: "lane-top" });
-	const solo = playMinute(base, [
+	const solo = playMinute(base(), [
 		contest(duel),
 		contest(
 			event([blueKill()], { kind: "gank", zone: "lane-top", second: 10 }),
@@ -196,7 +198,7 @@ test("a steal can only award a pit objective and its actual buff to the opposing
 				expect(["dragon", "baron", "herald"]).toContain(e.kind);
 				expect(e.steal).toMatchObject({
 					controllingSide: e.side === "blue" ? "red" : "blue",
-					jungler: base.context[e.side].players.jungle,
+					jungler: base().context[e.side].players.jungle,
 				});
 				if (e.kind !== "baron") continue;
 				barons++;
