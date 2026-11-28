@@ -395,7 +395,7 @@ Los niveles usan puestos y no balances: con 16 equipos a 3-3 los balances de los
 | Goldens | Los de draft y partida no cambian. El golden del año (#429) se genera después de #626 o se regenera en su PR |
 | #428 | Sin cambios de reglas: el sorteo vive en la resolución de la fase, que ya usa el dispatcher |
 | Repetir una serie (#481) | Sin cambio: el registro guarda el cruce y la semilla de la serie |
-| Hub (#628) | El cuadro muestra el sorteo desde que se conocen los equipos. Véase la decisión «Sorteo en el hub» en el [registro](../decisions/README.md#fase-4--competición) |
+| Hub (#628) | ~~El cuadro muestra el sorteo desde que se conocen los equipos.~~ Desde #677 el cuadro solo muestra la liga de cada equipo en la primera ronda y las reglas relajadas. Véase la decisión «Sorteo en el hub» en el [registro](../decisions/README.md#fase-4--competición) |
 
 ### Decisiones del usuario (27-11-2026)
 
