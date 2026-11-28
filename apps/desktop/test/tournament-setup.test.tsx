@@ -163,7 +163,8 @@ describe("U9: tournament setup", () => {
 			fearless: "soft",
 			humanTeam: outsider.id,
 		});
-		expect((create?.payload as { teams: string[] } | undefined)?.teams[0]).toBe(
+		// LCK 2 is the second play-in slot, after LEC 2 (First Stand ranking).
+		expect((create?.payload as { teams: string[] } | undefined)?.teams[1]).toBe(
 			outsider.id,
 		);
 		expect(
@@ -174,12 +175,12 @@ describe("U9: tournament setup", () => {
 
 	test("a team twice is flagged at its slot and blocks the start", async () => {
 		const { user } = await renderSetup();
-		await screen.findByRole("combobox", { name: "LEC, place 2" });
+		await screen.findByRole("combobox", { name: "LCS, place 2" });
 		await waitFor(() => expect(start().hasAttribute("disabled")).toBe(false));
-		await pick(user, "LEC, place 2", nameOf(lck[1]?.id ?? ""));
+		await pick(user, "LCS, place 2", nameOf(lck[1]?.id ?? ""));
 		expect(
 			await screen.findByRole("combobox", {
-				name: "LEC, place 2",
+				name: "LCS, place 2",
 				description: "This team is already in the tournament.",
 			}),
 		).toBeTruthy();

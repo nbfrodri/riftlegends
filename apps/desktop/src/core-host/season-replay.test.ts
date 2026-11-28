@@ -25,17 +25,22 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // pick order and its weights were recalibrated, so the AI's picks and the
 // games after them change. With the AI files of main the digest is
 // 293639af... again, so nothing else changed.
+// #427 changed it with data only: MSI seeds its play-in by the First Stand
+// ranking, Worlds fills its Swiss pots as the real 2026 pools and ranks the
+// Swiss by series lost too, and `season.create` carries those formats. With
+// the MSI and Worlds formats of main the digest is 64cc5515... again, so no
+// fact of these days changed.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
 		played: 3,
-		digest: "64cc5515251d60931cc99184c8452434716dd0f2530f3179db727adbdd537ed1",
+		digest: "40daddb499d1ced67cb76f30d16a86c31a7ee070a4b153ab45606eb8804c1f63",
 	});
 }, 120_000);
 
 test("playing the days in batches of series keeps the same fact log", () => {
 	expect(replayDigest(realSeason(9), 3, undefined, { size: 2 })).toEqual({
 		played: 3,
-		digest: "64cc5515251d60931cc99184c8452434716dd0f2530f3179db727adbdd537ed1",
+		digest: "40daddb499d1ced67cb76f30d16a86c31a7ee070a4b153ab45606eb8804c1f63",
 	});
 }, 120_000);
