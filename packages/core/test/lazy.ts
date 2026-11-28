@@ -14,5 +14,6 @@ export const lazy = <T>(build: () => T): (() => T) => {
 /**
  * Suite options for tests that may be the first to build a fixture of many games. The build used to run while
  * the file loaded, outside any test time limit; this keeps it out of the default 5 s limit of a single test.
+ * It matches the limit of vitest.stryker.config.ts, which an explicit suite limit would otherwise override.
  */
-export const BUILDS_GAMES = { timeout: 30_000 } as const;
+export const BUILDS_GAMES = { timeout: 60_000 } as const;
