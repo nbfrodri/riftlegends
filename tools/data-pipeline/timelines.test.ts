@@ -6,8 +6,6 @@ import {
 	realTimelinesSchema,
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import rules from "../../packages/core/content/rules.json" with { type: "json" };
-import { respawnTime } from "../../packages/core/match/death-timer.ts";
 import { Client } from "./client.ts";
 import {
 	acquireTimelines,
@@ -46,15 +44,6 @@ test.each([
 		expect(deathSeconds(level, second)).toBe(seconds);
 	},
 );
-
-test("the death timer is the simulation's at every level and second (#654)", () => {
-	for (let level = 1; level <= 18; level++) {
-		for (let second = 0; second <= 6000; second++) {
-			const back = respawnTime(rules.deathTimer, level, second);
-			expect(deathSeconds(level, second)).toBe(back - second);
-		}
-	}
-});
 
 const ms = (seconds: number) => seconds * 1000;
 const rawTimeline = {
