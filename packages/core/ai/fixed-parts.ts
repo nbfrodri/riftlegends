@@ -13,6 +13,7 @@ import {
 import type { AiContext } from "./context";
 import { type Lane, openLanesFor, roleMask } from "./lanes";
 import { canAssign } from "./positions";
+import { recentValues } from "./recent";
 
 /** What a champion scores for a team whatever the rival picks. */
 export interface FixedPart {
@@ -45,8 +46,10 @@ const UNKNOWN: FixedPart = {
 };
 
 /** Recent decisions only: the next turns of a draft read the same parts. */
-const RECENT = 8;
-const recent = new WeakMap<Index, Map<string, Map<string, FixedPart>>>();
+const recent = new WeakMap<
+	Index,
+	(key: string, make: () => Map<string, FixedPart>) => Map<string, FixedPart>
+>();
 
 /**
  * The parts of each champion's pick total that only depend on the team's own
@@ -69,21 +72,12 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 		ctx.wins,
 		ctx.winsNeeded,
 	]);
-	let byKey = recent.get(index);
-	if (!byKey) {
-		byKey = new Map();
-		recent.set(index, byKey);
+	let parts = recent.get(index);
+	if (!parts) {
+		parts = recentValues(8);
+		recent.set(index, parts);
 	}
-	let parts = byKey.get(key);
-	if (parts) {
-		byKey.delete(key);
-	} else {
-		parts = new Map();
-		const oldest = byKey.size >= RECENT ? byKey.keys().next() : undefined;
-		if (oldest && !oldest.done) byKey.delete(oldest.value);
-	}
-	byKey.set(key, parts);
-	const known = parts;
+	const known = parts(key, () => new Map());
 
 	let read: ((champion: string) => FixedPart) | undefined;
 	const compute = () => {
