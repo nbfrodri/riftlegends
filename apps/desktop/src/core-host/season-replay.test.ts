@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { realSeason, replayDigest } from "./season-replay.fixtures";
 
 // Speed work on the season (#584) must not change a single fact: the log of a
-// fixed seed hashes the same before and after (it changes with SIM_VERSION, 20 since #339).
+// fixed seed hashes the same before and after (it changes with SIM_VERSION, 21 since #631).
 // #583 changed it once: the real formats now carry stage names and the format
 // travels in `season.create`. Without those names the digest is the one of main
 // (f85b2437...), so no simulated fact changed.
@@ -17,17 +17,21 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // #339 changed it on purpose (SIM_VERSION 20): ultimates count and are spent in
 // contests, events carry `spent` and `onCooldown`, and the rules gained
 // `ultHaste` and `cooldowns`, with `blueSide`, the tower gold and the top's assist weight recalibrated.
+// #631 changed it again: First Stand draws its groups by pots, and
+// `season.create` carries that format. With the First Stand format of main the
+// digest is 0d186ab1... again, so no simulated fact of these days changed;
+// SIM_VERSION 21 is for the drawn groups.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
 		played: 3,
-		digest: "0d186ab199af97991dbb8092ce0d94fa12e7dafc7a097c329c7d48e7ba4a85fe",
+		digest: "293639af5a3230ee41cf217f277b18598be2b95892599de53ae8ff0f78a89f01",
 	});
 }, 120_000);
 
 test("playing the days in batches of series keeps the same fact log", () => {
 	expect(replayDigest(realSeason(9), 3, undefined, { size: 2 })).toEqual({
 		played: 3,
-		digest: "0d186ab199af97991dbb8092ce0d94fa12e7dafc7a097c329c7d48e7ba4a85fe",
+		digest: "293639af5a3230ee41cf217f277b18598be2b95892599de53ae8ff0f78a89f01",
 	});
 }, 120_000);
