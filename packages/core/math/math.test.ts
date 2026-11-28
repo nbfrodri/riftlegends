@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { add, div, type Fixed, fromInt, mul, SCALE, sub, toInt } from "./fixed";
-import { abs, clamp, max, min } from "./int";
+import { abs, ceilDiv, clamp, idiv, max, min, roundHalfEven } from "./int";
 
 const MAX = Number.MAX_SAFE_INTEGER;
 const fx = (n: number) => n as Fixed;
@@ -201,5 +201,101 @@ describe("A2 integer helpers", () => {
 		expect(() => abs(1.5)).toThrow(RangeError);
 		expect(() => min(1, Number.NaN)).toThrow(RangeError);
 		expect(() => clamp(Number.POSITIVE_INFINITY, 0, 1)).toThrow(RangeError);
+	});
+});
+
+describe("A3 integer division", () => {
+	const big = (n: number) => BigInt(n);
+	// Independent references with BigInt, whose `/` truncates toward zero.
+	const truncated = (n: number, d: number) => Number(big(n) / big(d));
+	const ceiling = (n: number, d: number) => {
+		const q = big(n) / big(d);
+		const exact = q * big(d) === big(n);
+		return Number(!exact && n > 0 === d > 0 ? q + 1n : q);
+	};
+	const halfEven = (n: number, d: number) => {
+		const q = big(n) / big(d);
+		const twice = 2n * (big(n) % big(d));
+		const twiceAbs = twice < 0n ? -twice : twice;
+		const dAbs = d < 0 ? -big(d) : big(d);
+		if (twiceAbs < dAbs || (twiceAbs === dAbs && q % 2n === 0n))
+			return Number(q);
+		return Number(n < 0 !== d < 0 ? q - 1n : q + 1n);
+	};
+	const divisor = fc.oneof(
+		fc.integer({ min: 1, max: 1_000 }),
+		fc.integer({ min: -1_000, max: -1 }),
+		fc.integer({ min: 1, max: MAX }),
+		fc.integer({ min: -MAX, max: -1 }),
+	);
+	const same = (a: number, b: number) =>
+		expect(Object.is(a, b || 0)).toBe(true);
+
+	test("idiv truncates toward zero", () => {
+		expect(idiv(7, 2)).toBe(3);
+		expect(idiv(-7, 2)).toBe(-3);
+		expect(idiv(7, -2)).toBe(-3);
+		expect(idiv(-7, -2)).toBe(3);
+		expect(idiv(6, 3)).toBe(2);
+		expect(Object.is(idiv(0, -3), 0)).toBe(true);
+		expect(Object.is(idiv(-1, 3), 0)).toBe(true);
+	});
+
+	test("ceilDiv rounds up", () => {
+		expect(ceilDiv(7, 2)).toBe(4);
+		expect(ceilDiv(6, 2)).toBe(3);
+		expect(ceilDiv(-7, 2)).toBe(-3);
+		expect(ceilDiv(7, -2)).toBe(-3);
+		expect(ceilDiv(-7, -2)).toBe(4);
+		expect(Object.is(ceilDiv(0, 5), 0)).toBe(true);
+		expect(Object.is(ceilDiv(-1, 3), 0)).toBe(true);
+	});
+
+	test("roundHalfEven sends ties to the even neighbour", () => {
+		expect(roundHalfEven(5, 2)).toBe(2);
+		expect(roundHalfEven(7, 2)).toBe(4);
+		expect(roundHalfEven(-5, 2)).toBe(-2);
+		expect(roundHalfEven(-7, 2)).toBe(-4);
+		expect(roundHalfEven(7, -2)).toBe(-4);
+		expect(roundHalfEven(4, 3)).toBe(1);
+		expect(roundHalfEven(5, 3)).toBe(2);
+		expect(roundHalfEven(-5, 3)).toBe(-2);
+		expect(Object.is(roundHalfEven(-1, 4), 0)).toBe(true);
+	});
+
+	test("the limits of the safe integers are exact", () => {
+		expect(idiv(MAX, 1)).toBe(MAX);
+		expect(idiv(-MAX, 1)).toBe(-MAX);
+		expect(idiv(MAX, -1)).toBe(-MAX);
+		expect(idiv(MAX, MAX)).toBe(1);
+		expect(idiv(MAX - 1, MAX)).toBe(0);
+		expect(idiv(MAX, 2)).toBe(4_503_599_627_370_495);
+		expect(ceilDiv(MAX, 2)).toBe(4_503_599_627_370_496);
+		expect(ceilDiv(-MAX, 2)).toBe(-4_503_599_627_370_495);
+		expect(ceilDiv(MAX, MAX)).toBe(1);
+		expect(roundHalfEven(MAX, 2)).toBe(4_503_599_627_370_496);
+		expect(roundHalfEven(-MAX, 2)).toBe(-4_503_599_627_370_496);
+		expect(roundHalfEven(MAX - 1, MAX)).toBe(1);
+	});
+
+	test("match the BigInt references", () => {
+		fc.assert(
+			fc.property(safeInt, divisor, (n, d) => {
+				same(idiv(n, d), truncated(n, d));
+				same(ceilDiv(n, d), ceiling(n, d));
+				same(roundHalfEven(n, d), halfEven(n, d));
+			}),
+			{ numRuns: 5_000 },
+		);
+	});
+
+	test("reject division by zero and non-safe-integer inputs", () => {
+		for (const f of [idiv, ceilDiv, roundHalfEven]) {
+			expect(() => f(1, 0)).toThrow(RangeError);
+			expect(() => f(1.5, 2)).toThrow(RangeError);
+			expect(() => f(1, 2.5)).toThrow(RangeError);
+			expect(() => f(MAX + 1, 2)).toThrow(RangeError);
+			expect(() => f(1, Number.NaN)).toThrow(RangeError);
+		}
 	});
 });
