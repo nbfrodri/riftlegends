@@ -76,7 +76,7 @@ describe("Market with the real players", () => {
 		expect(status()).toBe(`${total} of ${total} players`);
 		expect(rowOf("Faker")).toBeTruthy();
 		// The placeholder players are gone.
-		for (const name of ["Nadir", "Cobalto", "Bruma"]) {
+		for (const name of ["Nadir", "Cobalto", "Orión"]) {
 			expect(screen.queryByText(name)).toBeNull();
 		}
 	});
