@@ -4,11 +4,13 @@ import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { ASSIST_WINDOW } from "./contests/fights";
 import { kill } from "./contests/lane";
 import { levelAt, respawnTime } from "./death-timer";
 import { farmed } from "./economy";
+import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { aliveRoles, gameSecond, isAlive } from "./player-state";
@@ -16,8 +18,8 @@ import { createMatch, type MatchState } from "./state";
 import { trackPlayerStats } from "./stats";
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
-const base = createMatch(matchSetup());
-const { rules } = base.context;
+const base = lazy(() => createMatch(matchSetup()));
+const { rules } = fictionalMatchContent;
 
 /** Who is who in a game: side and role of each player id. */
 const rolesOf = (state: MatchState) =>
@@ -54,13 +56,13 @@ describe("D2 · every kill sets when the victim comes back (#528)", () => {
 
 	it("is alive when the second arrives, and not a second before", () => {
 		const dead: MatchState = {
-			...base,
+			...base(),
 			blue: {
-				...base.blue,
+				...base().blue,
 				players: {
-					...base.blue.players,
+					...base().blue.players,
 					mid: {
-						...base.blue.players.mid,
+						...base().blue.players.mid,
 						respawnAt: 100,
 						diedAt: 40,
 						busyUntil: 40,
@@ -74,13 +76,13 @@ describe("D2 · every kill sets when the victim comes back (#528)", () => {
 		expect(aliveRoles(dead, "blue", 99)).toEqual(
 			ROLES.filter((role) => role !== "mid"),
 		);
-		expect(aliveRoles(base, "blue", 0)).toEqual([...ROLES]);
+		expect(aliveRoles(base(), "blue", 0)).toEqual([...ROLES]);
 	});
 
 	it("everyone is alive at the start of the game", () => {
 		for (const side of ["blue", "red"] as const) {
 			for (const role of ROLES) {
-				expect(base[side].players[role].respawnAt).toBe(0);
+				expect(base()[side].players[role].respawnAt).toBe(0);
 			}
 		}
 	});
@@ -211,7 +213,7 @@ describe("a dead player loses the passive gold of the time he is down (#528)", (
 				side: "blue",
 				zone: "lane-top",
 				second: 0,
-				kills: [kill(base, "blue", "jungle", "top", [])],
+				kills: [kill(base(), "blue", "jungle", "top", [])],
 				gold: { blue: 0, red: 0 },
 				chance: 5000,
 				causes: [],
@@ -220,7 +222,7 @@ describe("a dead player loses the passive gold of the time he is down (#528)", (
 	};
 
 	it("takes the proportional part from the victim and the team", () => {
-		const { state, events } = playMinute(base, [fight]);
+		const { state, events } = playMinute(base(), [fight]);
 		const respawn = events[0]?.kills[0]?.respawnAt as number;
 		// Minute 1, second 0, level 1: 10 s down.
 		expect(respawn).toBe(10);
@@ -235,8 +237,8 @@ describe("a dead player loses the passive gold of the time he is down (#528)", (
 	});
 
 	it("the stats rebuilt from the facts agree with the state", () => {
-		const { state, events } = playMinute(base, [fight]);
-		const stats = trackPlayerStats(base.context, rules);
+		const { state, events } = playMinute(base(), [fight]);
+		const stats = trackPlayerStats(base().context, rules);
 		for (const event of events) stats.record(event);
 		const gold = stats.at(1, ({ side, role }, _line, gold) => ({
 			side,

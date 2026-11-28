@@ -13,14 +13,16 @@ import type { ConversionWindow } from "./conversion-window";
 
 const { cost: COST, delay: WINDOW_DELAY } = content.conversion;
 
+import { lazy } from "../test/lazy";
 import { levelAt, respawnTime } from "./death-timer";
+import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
 import { gameSecond, startPlayers } from "./player-state";
 import { applyEvents, createMatch, type MatchState, other } from "./state";
 
-const base = createMatch(matchSetup());
-const { rules } = base.context;
+const base = lazy(() => createMatch(matchSetup()));
+const { rules } = fictionalMatchContent;
 const NEVER = { grub: 999, dragon: 999, herald: 999, baron: 999, elder: 999 };
 
 /** A fight won by `side`; each kill of the loser is `[role, fightSecond, respawnAt]`. */
@@ -77,12 +79,12 @@ const dead = (state: MatchState): MatchState => {
 
 /** The window a fight leaves, through the state that applies it. */
 const windowOf = (event: MatchEvent) =>
-	applyEvents({ ...base, minute: event.minute - 1 }, [event]).window;
+	applyEvents({ ...base(), minute: event.minute - 1 }, [event]).window;
 
 describe("D7 · the window after a fight won in numbers (#530)", () => {
 	it("opens 15 s after the last kill and lasts until the rival has as many up", () => {
 		const start = at(20, 20);
-		const event = fight(base, "blue", 20, 20, {
+		const event = fight(base(), "blue", 20, 20, {
 			blue: [],
 			red: [
 				["top", 0, start + 90],
@@ -101,12 +103,12 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 
 	it("does not open when the winner is not up more players than the loser", () => {
 		const start = at(20, 20);
-		const even = fight(base, "blue", 20, 20, {
+		const even = fight(base(), "blue", 20, 20, {
 			blue: [["top", 0, start + 60]],
 			red: [["mid", 3, start + 60]],
 		});
 		expect(windowOf(even)).toBeNull();
-		const behind = fight(base, "blue", 20, 20, {
+		const behind = fight(base(), "blue", 20, 20, {
 			blue: [
 				["top", 0, start + 60],
 				["mid", 1, start + 60],
@@ -118,7 +120,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 
 	it("counts the winner's own dead: the lead is what is left over", () => {
 		const start = at(30, 10);
-		const event = fight(base, "red", 30, 10, {
+		const event = fight(base(), "red", 30, 10, {
 			red: [["jungle", 0, start + 70]],
 			blue: [
 				["top", 2, start + 80],
@@ -130,7 +132,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 
 	it("ends when a rival comes back and the sides are level, even if a winner is still down", () => {
 		const start = at(30, 10);
-		const event = fight(base, "blue", 30, 10, {
+		const event = fight(base(), "blue", 30, 10, {
 			blue: [["top", 0, start + 200]],
 			red: [
 				["mid", 2, start + 40],
@@ -143,7 +145,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 
 	it("keeps the lead of a winner whose dead come back before the rival's", () => {
 		const start = at(30, 10);
-		const event = fight(base, "blue", 30, 10, {
+		const event = fight(base(), "blue", 30, 10, {
 			blue: [["top", 0, start + 30]],
 			red: [
 				["mid", 2, start + 80],
@@ -163,7 +165,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			started: false,
 		};
 		const state: MatchState = {
-			...base,
+			...base(),
 			minute: 30,
 			objectives: NEVER,
 			window: open,
@@ -188,7 +190,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			started: false,
 		};
 		const state: MatchState = {
-			...base,
+			...base(),
 			minute: 30,
 			objectives: { ...NEVER, baron: 20 },
 			window: open,
@@ -203,7 +205,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 
 	it("ends with no events when the game is over", () => {
 		const state: MatchState = {
-			...base,
+			...base(),
 			minute: 30,
 			winner: "blue",
 			window: {
@@ -229,7 +231,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			started: false,
 		};
 		const state: MatchState = {
-			...base,
+			...base(),
 			minute: 30,
 			objectives: NEVER,
 			window: open,
@@ -251,7 +253,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			started: false,
 		};
 		const state: MatchState = {
-			...base,
+			...base(),
 			minute: 30,
 			objectives: NEVER,
 			window: open,
@@ -322,11 +324,11 @@ describe("D8 · closing the game after an ace (#530)", () => {
 				number,
 			];
 		});
-		return fight(base, "blue", minute, second, { blue: [], red: lost });
+		return fight(base(), "blue", minute, second, { blue: [], red: lost });
 	};
 
 	it("takes the nexus towers and the nexus in the same window when the base is open", () => {
-		const state = openBase(base, 29);
+		const state = openBase(base(), 29);
 		const long: ConversionWindow = {
 			side: "blue",
 			at: at(30, 0),
@@ -341,9 +343,9 @@ describe("D8 · closing the game after an ace (#530)", () => {
 
 	it("cannot take the nexus while no inhibitor is down", () => {
 		const closed = {
-			...openBase(base, 29),
+			...openBase(base(), 29),
 			red: {
-				...openBase(base, 29).red,
+				...openBase(base(), 29).red,
 				inhibitors: { top: 0, mid: 0, bot: 0 },
 			},
 		};
@@ -366,7 +368,7 @@ describe("D8 · closing the game after an ace (#530)", () => {
 	});
 
 	it("needs time: a short window takes less than the whole chain", () => {
-		const open = openBase(base, 29);
+		const open = openBase(base(), 29);
 		const short: ConversionWindow = {
 			side: "blue",
 			at: at(30, 0),
@@ -383,7 +385,7 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		expect(early.lead).toBe(5);
 		expect(late.until - late.at).toBeGreaterThan(early.until - early.at);
 		const run = (minute: number, window: ConversionWindow) =>
-			chain({ ...openBase(base, minute - 1), window }).kinds;
+			chain({ ...openBase(base(), minute - 1), window }).kinds;
 		expect(run(15, early).length).toBeGreaterThan(0);
 		expect(run(40, late).length).toBeGreaterThan(run(15, early).length);
 		expect(run(40, late)).toContain("nexus");
@@ -392,8 +394,8 @@ describe("D8 · closing the game after an ace (#530)", () => {
 
 	it("the nexus falls only in a window: a won push never takes it", () => {
 		const state: MatchState = {
-			...openBase(base, 29),
-			red: { ...openBase(base, 29).red, nexusTowers: 2 },
+			...openBase(base(), 29),
+			red: { ...openBase(base(), 29).red, nexusTowers: 2 },
 		};
 		let took = 0;
 		for (let seed = 1; seed <= 60; seed++) {

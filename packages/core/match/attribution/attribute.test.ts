@@ -1,11 +1,12 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import { attribute, type Engagement } from "./attribute";
 
-const state = createMatch(matchSetup());
+const state = lazy(() => createMatch(matchSetup()));
 const at = (kill: number, contest = 30, event = 0) => ({
 	contest,
 	event,
@@ -29,18 +30,18 @@ const LOCAL: Record<string, readonly Role[]> = {
 
 describe("R1: who scores and who assists", () => {
 	it("is the same for the same seed, game, minute, contest, event and kill", () => {
-		const a = attribute(state, "blue", { kind: "teamfight" }, at(2));
-		expect(attribute(state, "blue", { kind: "teamfight" }, at(2))).toEqual(a);
+		const a = attribute(state(), "blue", { kind: "teamfight" }, at(2));
+		expect(attribute(state(), "blue", { kind: "teamfight" }, at(2))).toEqual(a);
 	});
 
 	it("gives a duel to its laner with no assists", () => {
 		for (const lane of ["top", "mid"] as const) {
-			expect(attribute(state, "red", { kind: "duel", lane }, at(0, 1))).toEqual(
-				{
-					killer: lane,
-					assists: [],
-				},
-			);
+			expect(
+				attribute(state(), "red", { kind: "duel", lane }, at(0, 1)),
+			).toEqual({
+				killer: lane,
+				assists: [],
+			});
 		}
 	});
 
@@ -131,7 +132,7 @@ describe("R1: who scores and who assists", () => {
 		});
 		for (const role of ROLES) {
 			expect(dull.context.blue.attribution[role].kill).toBeLessThan(
-				state.context.blue.attribution[role].kill,
+				state().context.blue.attribution[role].kill,
 			);
 		}
 	});

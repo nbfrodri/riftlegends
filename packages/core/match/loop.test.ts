@@ -1,6 +1,7 @@
 import type { MatchContent, MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
+import { lazy } from "../test/lazy";
 import { deadThrough } from "./dead-passive";
 import { farmed } from "./economy";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -100,28 +101,28 @@ describe("M2 · minute by minute", () => {
 });
 
 describe("lanes and jungle", () => {
-	const { state, events } = run(20);
+	const played = lazy(() => run(20));
 	const players = (team: string) =>
 		new Set(
 			fictionalContent.players.filter((p) => p.team === team).map((p) => p.id),
 		);
 
 	it("fights over the three lanes and ganks in the early game only", () => {
-		const kinds = new Set(events.map((e) => e.kind));
+		const kinds = new Set(played().events.map((e) => e.kind));
 		expect(kinds).toEqual(new Set(["lane", "gank"]));
-		expect(events.filter((e) => e.kind === "lane")).toHaveLength(12);
-		expect(events.every((e) => e.minute <= 14)).toBe(true);
+		expect(played().events.filter((e) => e.kind === "lane")).toHaveLength(12);
+		expect(played().events.every((e) => e.minute <= 14)).toBe(true);
 	});
 
 	it("places every event in a lane", () => {
-		for (const event of events) {
+		for (const event of played().events) {
 			expect(["lane-top", "lane-mid", "lane-bot"]).toContain(event.zone);
 		}
 	});
 
 	it("credits kills to the winning side and deaths to the other", () => {
-		expect(events.some((e) => e.kills.length > 0)).toBe(true);
-		for (const event of events) {
+		expect(played().events.some((e) => e.kills.length > 0)).toBe(true);
+		for (const event of played().events) {
 			const [winners, losers] =
 				event.side === "blue"
 					? [players("forge"), players("shoal")]
@@ -135,7 +136,7 @@ describe("lanes and jungle", () => {
 	});
 
 	it("explains each contest with its causes and chance", () => {
-		for (const event of events) {
+		for (const event of played().events) {
 			expect(event.causes.length).toBeGreaterThan(0);
 			expect(event.chance).toBeGreaterThan(0);
 			expect(event.chance).toBeLessThan(10000);
@@ -145,19 +146,24 @@ describe("lanes and jungle", () => {
 	it("keeps gold and kills equal to passive income plus the events", () => {
 		const { passive } = fictionalMatchContent.rules.economy;
 		for (const side of ["blue", "red"] as const) {
-			const fromEvents = events.reduce((sum, e) => sum + e.gold[side], 0);
+			const fromEvents = played().events.reduce(
+				(sum, e) => sum + e.gold[side],
+				0,
+			);
 			// A player down loses the passive income of those seconds (#528).
 			const down = deadThrough(
-				events,
-				state.context.slots,
+				played().events,
+				played().state.context.slots,
 				farmed(passive),
-				state.minute,
+				played().state.minute,
 			)[side].reduce((sum, gold) => sum + gold, 0);
-			expect(state[side].gold).toBe(passive * state.minute + fromEvents - down);
-			const kills = events
-				.filter((e) => e.side === side)
+			expect(played().state[side].gold).toBe(
+				passive * played().state.minute + fromEvents - down,
+			);
+			const kills = played()
+				.events.filter((e) => e.side === side)
 				.reduce((sum, e) => sum + e.kills.length, 0);
-			expect(state[side].kills).toBe(kills);
+			expect(played().state[side].kills).toBe(kills);
 		}
 	});
 });
