@@ -390,7 +390,7 @@ Los niveles usan puestos y no balances: con 16 equipos a 3-3 los balances de los
 | Tema | Efecto |
 | --- | --- |
 | RNG | Ámbito nuevo `stageDraw = 10` en `SCOPES`, con ids (competición, temporada, fase). Los demás flujos no cambian (SO2) |
-| `SIM_VERSION` | #631 la sube a 20: los grupos de First Stand cambian para la misma semilla. No sube en #626: ningún formato tiene aún sorteo de cuadro, así que los hechos no cambian. Sube en #627, al añadir el sorteo a MSI y Worlds: su cuadro cambia para la misma semilla y aparece `competition.drawn` |
+| `SIM_VERSION` | #631 la sube a 21: los grupos de First Stand cambian para la misma semilla. No sube en #626: ningún formato tiene aún sorteo de cuadro, así que los hechos no cambian. Sube en #627, al añadir el sorteo a MSI y Worlds: su cuadro cambia para la misma semilla y aparece `competition.drawn` |
 | Contenido | Los formatos reales cambian en #627. Una temporada empezada no cambia, porque copia sus formatos en el hecho que la crea (P4) |
 | Goldens | Los de draft y partida no cambian. El golden del año (#429) se genera después de #626 o se regenera en su PR |
 | #428 | Sin cambios de reglas: el sorteo vive en la resolución de la fase, que ya usa el dispatcher |
