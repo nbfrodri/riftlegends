@@ -8,8 +8,11 @@ import { synergy } from "./synergy";
 import { targetBan } from "./target-ban";
 import { threatBan } from "./threat-ban";
 
-/** Scores the bans of one decision: what does not depend on the champion is worked out once. */
-export function banScorer(ctx: AiContext) {
+/**
+ * Scores the bans of one decision: what does not depend on the champion is
+ * worked out once. Undefined for a champion without points to give.
+ */
+export function banScores(ctx: AiContext) {
 	const index = indexContent(ctx.content);
 	const enemy = ctx.picks[ctx.rival] ?? [];
 	const rivals = selectedChampions(enemy, index.champions);
@@ -24,12 +27,12 @@ export function banScorer(ctx: AiContext) {
 		}
 		return ok;
 	};
-	return (champion: string): Component[] => {
+	return (champion: string): Record<string, number> | undefined => {
 		const candidate = index.champions.get(champion);
-		if (!candidate) return [];
+		if (!candidate) return undefined;
 		const positions = candidate.positions.filter((p) => canTake(p.role));
-		if (positions.length === 0) return [];
-		return nonzeroComponents({
+		if (positions.length === 0) return undefined;
+		return {
 			meta: positions.reduce((best, p) => max(best, meta(p.tier)), 0),
 			synergy: synergy(index.synergies.get(champion), enemy, ctx.bans),
 			targetBan: targetBan(
@@ -39,7 +42,16 @@ export function banScorer(ctx: AiContext) {
 				champion,
 			),
 			threatBan: threatBan(candidate, allies, ctx.step),
-		});
+		};
+	};
+}
+
+/** `banScores` as the breakdown of each champion. */
+export function banScorer(ctx: AiContext) {
+	const score = banScores(ctx);
+	return (champion: string): Component[] => {
+		const scores = score(champion);
+		return scores ? nonzeroComponents(scores) : [];
 	};
 }
 
