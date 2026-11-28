@@ -74,7 +74,7 @@ Cada fila es un test o un grupo de tests. Las de persistencia usan SQLite real e
 | D2 | La serie del usuario se lee como la jugó, también tras cerrar y reabrir (regresión de #649) | Usuario que pierde 0-3 |
 | D3 | Según [P3](#p3-detalle-de-las-series): la repetición de una serie de la IA da el mismo timeline byte a byte, o se lee de los hechos | |
 | D4 | Si la repetición depende de versiones: con otro `sim_version` o `content_version`, `season.matchView` de una serie de la IA da `replay-unavailable` y el resumen sigue | Serie jugada antes y después de actualizar en la misma carrera |
-| D5 | Volumen: bytes por serie y por año real dentro del presupuesto que se fije con la medición (benchmark fuera del CI, como `season-year.bench`) | |
+| D5 | Volumen: bytes por serie y por año real y coste de guardar el estado dentro de los [presupuestos](#7-medidas-720) (benchmark fuera del CI, `season-size.bench`) | |
 
 ### Proyecciones
 
@@ -124,7 +124,7 @@ Datos de los goldens (contenido ficticio, `sim_version` 22):
 | Un game (`match/42.golden`) | 67,5 KB; `match.event` es el 96 % |
 | Una serie Bo5 de 4 games (`draft/2026.golden`) | 186 KB; sin `match.event`, unos 21 KB (unos 5 KB por game) |
 
-Con unas 1.000 a 1.500 series al año entre seis ligas e internacionales (estimación, se mide en #720), guardarlo todo serían del orden de 100 a 200 MB por año en JSON. Las instantáneas del mapa por minuto (`SeriesState.maps`) ni siquiera son hechos.
+Con contenido real, un año tiene 994 series y 2.706 games, y guardarlo todo son 200 MB de hechos y 254 MB de fichero ([medidas](#7-medidas-720)). Las instantáneas del mapa por minuto (`SeriesState.maps`) ni siquiera son hechos.
 
 Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**.
 
@@ -155,7 +155,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 | `projections_*` | Palmarés, estadísticas y head-to-head; se rehacen desde `facts` |
 
 - **Flujo de un comando:** dispatcher puro, después `BEGIN IMMEDIATE`, hechos, estado, `COMMIT` y por último la respuesta. Si la escritura falla, la sesión en memoria vuelve al estado anterior.
-- **Estado:** se guarda entero en cada comando (unos pocos MB al año de registros de series, estimado). Si el benchmark de D5 lo pone por encima de 50 ms por comando, se parte en tablas.
+- **Estado:** guardarlo entero en cada comando no cabe en 50 ms: al final del año son 5,9 MB y cuesta 96 ms en el p95 ([medidas](#7-medidas-720)). Así que se parte en tablas: los registros de las series, que son la mayor parte, van a una tabla con una fila por serie y se escriben solo al jugarse (#727).
 - **Ficheros:** `userData/careers/<id>.sqlite`. El id lo genera el host y el renderer solo lo nombra (P9).
 - **Migraciones:** SQL numerado por `schema_version` y funciones puras de estado por versión. Una base más nueva que la app no se abre.
 - **Reinicio del núcleo:** una sesión de carrera perdida se reabre con `career.load` (plan 04).
@@ -208,11 +208,11 @@ Resueltas el 29-11: ver la [sección 6](#6-decisiones-del-usuario-29-11-2026).
 
 | Opción | A favor | En contra |
 | --- | --- | --- |
-| A. Guardar todos los hechos de todas las series | Fiel al ADR; nada se vuelve a simular | Del orden de 100 a 200 MB por año en JSON (estimación); las instantáneas del mapa tendrían que pasar a hechos |
+| A. Guardar todos los hechos de todas las series | Fiel al ADR; nada se vuelve a simular | 254 MB de fichero por año (medido en #720); las instantáneas del mapa tendrían que pasar a hechos |
 | B. Volver a simular, atado al `sim_version` de la carrera | Casi nada en disco | Con cada subida de `SIM_VERSION` se pierde el detalle de todas las series anteriores, también el resumen y las estadísticas si salen de la repetición |
-| **C. Mixto**: hechos compactos de todas las series (unos 5 KB por game), timeline completo de las del usuario y timeline de la IA regenerable solo con las mismas versiones | Resumen, estadísticas y palmarés nunca se pierden; unos 12 a 25 MB por año | Tras actualizar, la repetición minuto a minuto de una serie de la IA antigua no está disponible |
+| **C. Mixto**: hechos compactos de todas las series (15 KB por game, medido), timeline completo de las del usuario y timeline de la IA regenerable solo con las mismas versiones | Resumen, estadísticas y palmarés nunca se pierden; 58 MB de fichero por año | Tras actualizar, la repetición minuto a minuto de una serie de la IA antigua no está disponible |
 
-**Recomendación: C**, con #720 como comprobación: si la medición da que A cabe en un presupuesto razonable (por ejemplo, 30 MB por año comprimido), se puede elegir A. La pregunta concreta: **¿aceptas que tras una actualización no se pueda ver minuto a minuto una serie antigua de la IA, si su resultado, draft y estadísticas siguen ahí?**
+**Recomendación: C**, con #720 como comprobación: A habría valido con unos 30 MB por año comprimido. La medición lo descarta: comprimido ocuparía 20 MB, pero P6 guarda los hechos sin comprimir y el fichero llega a 254 MB. La pregunta concreta: **¿aceptas que tras una actualización no se pueda ver minuto a minuto una serie antigua de la IA, si su resultado, draft y estadísticas siguen ahí?**
 
 ### P4. Tipos del dispatcher y de las vistas
 
@@ -248,3 +248,37 @@ El usuario acepta las seis recomendaciones.
 | P4 | Handlers y vistas tipados desde los catálogos, sin Zod en runtime para las vistas |
 | P5 | Torneo y exhibición siguen en memoria en la Fase 5 |
 | P6 | Hechos en JSON canónico en `TEXT` |
+
+## 7. Medidas (#720)
+
+Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1` (unos 65 s).
+
+| Medida | Con timeline (opción A) | Sin timeline (opción C) |
+| --- | --- | --- |
+| Hechos del año | 199,8 MB (283.320 filas) | 39,5 MB (138.408 filas) |
+| Fichero SQLite al final | 254,1 MB | 58,3 MB |
+| Comprimido con gzip (por comando) | 20,1 MB | 5,1 MB |
+| Por serie (media) | 205,8 KB | 40,5 KB (la peor, 76 KB) |
+| Por game (media) | 75,6 KB | 14,9 KB |
+| Guardar un comando (estado y hechos), mediana y p95 | 61 y 99 ms | 53 y 96 ms |
+
+Año: 163 días de partido, 164 comandos, 994 series y 2.706 games.
+
+| Estado | Medida |
+| --- | --- |
+| Estado al final del año, sin la copia del contenido | 5,9 MB; la mayor parte son los registros de las series |
+| Copia del contenido (tabla `content`, una vez) | 3,5 MB |
+| Serializar el estado, mediana, p95 y peor | 28, 54 y 102 ms |
+
+Qué cambia respecto a las estimaciones:
+
+- **Un game compacto ocupa 15 KB, no 5 KB.** Los goldens usan el contenido ficticio. Con el real, `ai.decided` pesa 22,3 MB, el 56 % de los hechos compactos; le siguen `match.ended` (5,2 MB) y `draft.picked` y `draft.banned` (2,8 MB cada uno).
+- **La opción C se confirma.** A ocupa 254 MB por año en el fichero.
+- **El estado no puede guardarse entero en cada comando.** La mitad de los comandos ya pasa de 50 ms. Se parte en tablas en #727.
+
+Presupuestos que comprueba `season-size.bench`:
+
+| Presupuesto | Límite | Hoy |
+| --- | --- | --- |
+| Fichero de un año real con hechos compactos | 64 MB | 58,3 MB, cumple |
+| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 96 ms, falla hasta #727 |
