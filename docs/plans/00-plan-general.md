@@ -204,6 +204,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 29 | Staff: contratación, roles y draft delegado | 6 |
 | 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
+| 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (propuesta) | 4 |
 
 ## Riesgos y dependencias clave
 

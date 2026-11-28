@@ -1,0 +1,195 @@
+# Plan 33: sorteo en vivo
+
+- **Estado:** propuesta (29-11-2026), pendiente de aprobar. Issue #705.
+- **Fase:** 4, Competición ([plan general](00-plan-general.md#fase-4--competición)).
+- **Depende de:** [plan 12 §6](12-formatos-de-competicion.md#6-sorteos-reales-de-los-internacionales-27-11-2026) (sorteos #626, #627, #628 y #631) y del hub del [plan 31](../archive/plans/31-competicion-y-torneo.md). Relacionado con #677 (el cuadro ya no muestra niveles) y #648 (bombos de First Stand en tooltip y lector).
+
+## 1. Objetivo y alcance
+
+El usuario **ve los sorteos de los internacionales como una ceremonia**, equipo a equipo. Desde #677 el cuadro no enseña niveles ni la línea del sorteo, así que la ceremonia es el sitio donde el sorteo sí se ve.
+
+Decisiones del usuario (29-11):
+
+| Tema | Decisión |
+| --- | --- |
+| Alcance | Todos los sorteos con un mismo componente: bombos a grupos (First Stand), niveles al cuadro (MSI) y cuartos de Worlds |
+| Momento | Al avanzar el calendario, el avance se para cuando se conocen los equipos y se abre la ceremonia |
+| Ritmo | Equipo a equipo (bola a bola), con «Siguiente» y «Saltar» |
+| Volver a verla | Desde el hub, cuando se quiera |
+| Movimiento reducido | Sin animación: cada paso coloca al equipo directamente |
+
+| Entra | Queda fuera |
+| --- | --- |
+| Ceremonia de First Stand, MSI y cuartos de Worlds | Sorteos de las ligas (no sortean, decisión 3 del plan 12) |
+| Parada del avance y reanudación | Cambiar cómo se sortea: el resultado sigue siendo el de #626 (plan 12 §6, «Procedimiento») |
+| «Ver sorteo» en el hub | Torneos personalizados (el editor no ofrece sorteo) |
+| Play-in y ronda 1 del Swiss de Worlds, si se aprueba [P6](#5-preguntas-para-el-usuario) | Guardar la ceremonia en disco (plan 13: sale de los hechos) |
+
+## 2. Lista de tests
+
+### Núcleo y contratos (`packages/core/competition`, `packages/contracts/competition`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| SV1 | `competition.draw` devuelve, para una fase con sorteo, los orígenes (bombos o niveles con sus equipos), los destinos (grupos o series de la primera ronda), los pasos y `relaxed` | Fase sin sorteo o con equipos aún sin conocer: el error `invalid-stage-ref` que ya existe |
+| SV2 | **El último paso deja el resultado guardado**: aplicar los pasos en orden da exactamente los grupos de la fase (First Stand) o los cruces de `competition.drawn` (MSI y Worlds) | Propiedad con fast-check sobre semillas, con y sin reglas relajadas |
+| SV3 | Cada equipo aparece en un solo paso y sale de su bombo o nivel; ningún destino recibe dos equipos en el mismo hueco | Cuadros de 2, 4 y 8; grupos de 4 |
+| SV4 | **Orden reproducible sin tiradas**: misma semilla, mismos pasos; consultar la ceremonia no consume RNG | El log de hechos de una temporada es idéntico byte a byte con y sin consultas. `SIM_VERSION` y el golden del año (#429) no cambian |
+| SV5 | Orden de los pasos: bombo a bombo (o nivel a nivel según `meet`), y dentro de cada uno, destino a destino (grupo A antes que B; serie 1 antes que 2) | MSI: los cruces 1 contra 4 antes que los 2 contra 3; Worlds: los 3-0 contra 3-2 antes que el resto |
+| SV6 | El orden en que se listan los equipos dentro de un bombo o nivel no depende del resultado (va por plaza de entrada) | Dos semillas con resultados distintos: mismos bombos en el mismo orden |
+| SV7 | First Stand: las dos fases de grupos dan la misma ceremonia (dueña: la primera fase) | Pedirla con `groupB` |
+| SV8 | Cuartos de Worlds: el nivel lleva el balance del Swiss («3-0») cuando todos sus equipos lo comparten; si no, solo el número | Torneo desde el preset con plazas editadas |
+| SV9 | `season.overview` lista por competición sus sorteos con su estado (`waiting` hasta conocer los equipos, `ready` después) | Temporada sin internacionales: lista vacía. Repetir la consulta no cambia nada |
+
+### Pantalla (tests de componentes)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| SV10 | Al abrir, todos los equipos están en sus bombos o niveles y todos los huecos vacíos («Por sortear») | ES y EN |
+| SV11 | «Siguiente» coloca **un** equipo en su hueco y marca el último colocado; el contador dice «Equipo 3 de 8» | Pulsar durante la animación: termina la actual al momento y empieza la siguiente |
+| SV12 | «Saltar» coloca todos los que faltan y deja el resultado final, igual al del hub | En el último paso, «Saltar» no se muestra |
+| SV13 | Al final se ve la regla relajada en palabras, si la hay ([P2](#5-preguntas-para-el-usuario)), y el botón «Continuar» (desde el avance) o «Cerrar» (desde el hub) | Sin reglas relajadas, ninguna línea |
+| SV14 | Volver a ver empieza de cero y da los mismos pasos | Abrirla dos veces seguidas |
+| SV15 | Movimiento reducido: ninguna llamada a `animate`; cada paso coloca al equipo sin moverlo | Cambiar la preferencia con la ceremonia abierta |
+| SV16 | Teclado: el foco empieza en «Siguiente» y pasa a «Continuar» o «Cerrar» al terminar; Intro y Espacio avanzan; Escape equivale a «Saltar» y, al final, a cerrar | Desde el avance, un clic fuera no cierra |
+| SV17 | Lector: una región `polite` anuncia cada paso («Bombo 1: T1, al grupo A»; «Nivel 1: Gen.G, cuartos 1»); al saltar, «Sorteo completo» y el resultado se lee por grupos o series | Nombres largos: enteros en la etiqueta y en el tooltip Caja |
+| SV18 | Cabe en 1280×720 y 1366×768 sin scroll de página ni dentro del diálogo | El caso más grande que entre (Swiss de Worlds si se aprueba P6: 16 equipos) |
+
+### Avance y hub
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| SV19 | El avance (día, fase o temporada) se para al cerrar el día en que un sorteo pasa a `ready` y abre su ceremonia | Dos sorteos el mismo día: una ceremonia tras otra |
+| SV20 | Al cerrar la ceremonia el avance sigue con el mismo modo y destino ([P4](#5-preguntas-para-el-usuario)) | En «Jugar día» no sigue: el día ya terminó. «Parar» durante la ceremonia no aplica |
+| SV21 | Si en el mismo día queda pendiente la serie del usuario, primero la ceremonia y después «Tu serie»; el avance no sigue hasta jugarla | Torneo con mi equipo en MSI |
+| SV22 | El hub muestra «Ver sorteo» junto al selector de fase cuando la fase elegida tiene un sorteo `ready` | Antes del sorteo no aparece; después de jugar la fase sigue |
+| SV23 | E2E con el preset MSI de Torneo: avanzar abre la ceremonia, «Siguiente» coloca un equipo, «Saltar» completa y el cuadro del hub coincide; «Ver sorteo» la repite. Otro con el preset First Stand | 1280×720 y 1366×768; captura visual del estado final |
+
+## 3. Diseño
+
+### De dónde sale el orden de cada bola
+
+El sorteo de #626 no extrae equipo a equipo: elige al azar un resultado válido (plan 12 §6, «Procedimiento»). La ceremonia **reconstruye** un orden de extracción a partir del resultado, con una regla fija y sin tiradas. Es lo que hacen las ceremonias reales: se saca una bola del bombo y va al siguiente hueco libre. Como el usuario no conoce el resultado, cada bola es una sorpresa, y el último paso siempre coincide con lo guardado (SV2).
+
+| Sorteo | Orígenes | Destinos | Orden de los pasos |
+| --- | --- | --- | --- |
+| First Stand | 4 bombos de 2 | 2 grupos de 4 | Bombo 1 a 4; en cada bombo, grupo A y después B |
+| MSI | 4 niveles de 2 | 4 series de cuartos | Por cada pareja de `meet` en su orden: en cada serie (orden del cuadro) que la cumple, el equipo del primer nivel y después su rival. Después, las series que quedan |
+| Cuartos de Worlds | 3 niveles (2, 3 y 3) | 4 series | Igual: primero los 3-0 contra 3-2; después el resto |
+| Play-in de Worlds (P6) | 1 nivel de 4 | 2 series | Serie 1 y después 2; en cada una, el mejor sembrado primero |
+| Ronda 1 del Swiss de Worlds (P6) | 4 bombos de 4 | 8 series | Bombo 1 contra 4 y después 2 contra 3, serie a serie |
+
+Alternativas descartadas (véase [P1](#5-preguntas-para-el-usuario)):
+
+| Opción | Por qué no |
+| --- | --- |
+| Guardar el orden en `competition.drawn` | Cambia los hechos para la misma semilla: sube `SIM_VERSION` y el golden del año, y los grupos necesitarían un hecho nuevo |
+| Flujo RNG cosmético propio para el orden | Un ámbito más que registrar, sin ganar nada que el usuario note |
+
+### Consulta nueva: `competition.draw`
+
+`competition.draw { competition, stage }` lee el estado de la temporada (los hechos y la semilla), no tira dados y no emite hechos. Funciona igual tras cargar una carrera (plan 13), porque la temporada se reconstruye desde sus hechos.
+
+| Campo | Contenido |
+| --- | --- |
+| `stage`, `stages` | Fase dueña del sorteo y fases que llena (First Stand: `groupA` y `groupB`) |
+| `kind` | `groups` o `pairs` |
+| `rule` | Lo que la cabecera explica: `pots` con `avoidSameLeague`, o `tiers` con `meet` y `avoid` |
+| `origins` | Bombos o niveles: número, balance opcional (SV8) y equipos por plaza de entrada (SV6) |
+| `destinations` | Grupos con su número de huecos, o series de la primera ronda con su id del cuadro |
+| `steps` | `{ team, origin, destination, slot }` en orden |
+| `relaxed` | Reglas que el resultado rompe, las mismas de `competition.drawn` |
+
+- **Brackets** (MSI, Worlds): el resultado sale de `draw` de la fase (el mismo dato que `competition.drawn` y `competition.bracket`).
+- **Grupos** (First Stand): los equipos de cada grupo ya están en el estado de sus fases; el bombo de cada equipo es su plaza de entrada (`split` de `stage-draw.ts`). No hace falta hecho nuevo.
+- La regla de orden vive en un módulo puro, `competition/draw-steps.ts` (unas 100 líneas), con sus tests de propiedades.
+
+`season.overview` suma `draws: [{ stage, status }]` por competición (SV9). Es lo que usa el avance para saber que un sorteo acaba de conocerse.
+
+### Avance
+
+`useSeasonAdvance` ya consulta `season.overview` tras cada tanda. Compara los sorteos `ready` con los de la consulta anterior:
+
+1. Si aparece uno nuevo, guarda la cola de ceremonias y para el bucle, como hace con `competition.seriesPending`.
+2. La pantalla que avanza (Competición o Torneo) abre la ceremonia.
+3. Al pulsar «Continuar», si no hay serie pendiente, el avance sigue con el mismo modo, destino y día final (SV20).
+
+No hace falta comando ni hecho nuevo: la parada es solo de la interfaz.
+
+### Ceremonia
+
+Un diálogo nativo (`<dialog>` modal, como la ficha de jugador, #544) que ocupa la mayor parte de la ventana. Lo abren el avance y el botón «Ver sorteo» del hub (pestañas Clasificación y Cuadro, junto al selector de fase).
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ [logo] Sorteo de los grupos                                      │
+│ Un equipo de cada bombo por grupo, nunca dos de la misma liga    │
+├───────────────────────────┬──────────────────────────────────────┤
+│ Bombo 1  [BLG] [ HLE ]    │ Grupo A            Grupo B           │
+│ Bombo 2  [ G2 ] [ FLY]    │ [BLG]              [HLE ]            │
+│ Bombo 3  [ CFO] [ VKS]    │ [ FLY]             [ G2 ]            │
+│ Bombo 4  [ GEN] [ AL ]    │ [Por sortear]      [Por sortear]     │
+│                           │ [Por sortear]      [Por sortear]     │
+├───────────────────────────┴──────────────────────────────────────┤
+│ Bombo 2: G2 Esports, al grupo B   Equipo 4 de 8   Saltar Siguiente│
+└──────────────────────────────────────────────────────────────────┘
+```
+
+| Parte | Cómo se ve |
+| --- | --- |
+| Cabecera | Logo de la competición, «Sorteo de los grupos» o «Sorteo del cuadro» y la regla en una línea atenuada |
+| Orígenes | Una fila por bombo o nivel con su título («Bombo 1», «Nivel 1» o «3-0», visibles solo aquí, #677) y sus equipos como casillas Caja: logo (o escudo propio) y nombre corto. Al salir, en su sitio queda un hueco discontinuo |
+| Destinos | Grupos: columnas con sus huecos. Cuadro: las series de la primera ronda como las casillas del cuadro (#486), con su ronda. Un hueco vacío dice «Por sortear» |
+| Último colocado | Borde del color de acción hasta el paso siguiente; sin brillos ni insignias |
+| Pie | El último paso en texto, el contador y los botones «Saltar» y «Siguiente» (al final, «Continuar» o «Cerrar»). Sin flechas ni signos separadores |
+
+**Animación.** La casilla viaja de su bombo a su hueco con FLIP: se pinta en el destino, se mide dónde estaba y `animate` de `motion/mini` la lleva con `transform` de esa distancia a cero, como el intercambio de Roles (#432). Solo `transform` y `opacity` (S1). No se usa `layoutId` de `motion/react`: la app solo usa `motion/mini` y no hace falta más (consultado en la documentación actual de Motion con Context7).
+
+**Ritmo** en `pacing.ts`, junto a `bracketDrawMs`:
+
+| Parámetro | Valor | Uso |
+| --- | --- | --- |
+| `drawBallMs` | 480 | Viaje de la casilla al hueco |
+| `ease` | El de siempre | Curva de salida suave |
+
+Con movimiento reducido (`useReducedMotion`) no hay viaje: la casilla aparece en su hueco.
+
+**Accesibilidad.** Foco, teclas, región `polite` y etiquetas de SV16 y SV17. Cada grupo es una lista con su título; cada serie lleva «Cuartos 1: Gen.G contra T1».
+
+**Textos.** En los catálogos ES y EN (`packages/i18n/locales`), con los nombres de fase y ronda que ya existen.
+
+### Efectos
+
+| Tema | Efecto |
+| --- | --- |
+| RNG y `SIM_VERSION` | Sin cambios: ninguna tirada nueva ni hecho nuevo (SV4) |
+| Goldens | Sin cambios |
+| Hub | Solo el botón «Ver sorteo». El cuadro sigue sin niveles (#677); #648 puede reutilizar los orígenes de la consulta para su tooltip |
+| Persistencia (plan 13) | Nada que guardar: la ceremonia se reconstruye |
+| Registro de decisiones | Se añade la fila al aprobar este plan (en su PR o en el primer issue), para no chocar con la reorganización de #682 |
+
+## 4. Troceado en issues
+
+Milestone «Fase 4 — Competición», label `area:competition`. Se crean al aprobar el plan.
+
+| # | Issue | Tests | Depende de |
+| --- | --- | --- | --- |
+| 1 | `core`: consulta `competition.draw` para cuadros (MSI y cuartos de Worlds) y grupos (First Stand), con `draw-steps.ts` | SV1 a SV8 | — |
+| 2 | `core`: `season.overview` con el estado de cada sorteo | SV9 | 1 |
+| 3 | `ui`: ceremonia sin animación (orígenes, destinos, pasos, botones, teclado, lector, textos) | SV10 a SV14, SV16 a SV18 | 1 |
+| 4 | `ui`: viaje FLIP, `drawBallMs` en `pacing.ts` y sonido si se aprueba P3 (con vídeo en el PR) | SV11, SV15 | 3 |
+| 5 | `ui`: el avance se para, abre la ceremonia y sigue al cerrarla, en Competición y Torneo | SV19 a SV21 | 2, 3 |
+| 6 | `ui`: «Ver sorteo» en el hub, E2E de MSI y First Stand y captura visual | SV22, SV23 | 3, 5 |
+| 7 | `core` y `ui`: play-in y ronda 1 del Swiss de Worlds, si se aprueba P6 | SV1 a SV3, SV18 | 1, 3 |
+
+## 5. Preguntas para el usuario
+
+| # | Pregunta | Recomendación |
+| --- | --- | --- |
+| P1 | ¿El orden de extracción se **reconstruye** del resultado o se **guarda** en el hecho? | Reconstruir. Sin tiradas, sin hechos nuevos y sin subir `SIM_VERSION`; el usuario no nota la diferencia porque no conoce el resultado |
+| P2 | ¿Se explican las reglas relajadas durante la ceremonia? | Solo la regla en la cabecera y, si se relajó alguna, una línea al final con el motivo en palabras (el texto del hub). Nada paso a paso |
+| P3 | ¿Sonido? | Reutilizar un sonido oficial ya en la caché (el `lock` del draft) al colocar cada equipo, con el volumen de efectos. Sin descargas nuevas |
+| P4 | Al cerrar la ceremonia, ¿el avance sigue solo? | Sí, con el mismo modo y destino: el usuario ya pidió «Toda la temporada» o «Hasta fin de fase» |
+| P5 | ¿Paran todos los sorteos, también en la temporada de exhibición y en «Solo ver»? | Sí, son cinco como mucho por temporada y «Saltar» es inmediato. Si molesta, una opción en Ajustes (plan 32) más adelante |
+| P6 | ¿Entran el play-in y la ronda 1 del Swiss de Worlds, que también se sortean? | Sí, en un issue aparte al final (7): usan el mismo componente y completan «todos los sorteos» |
+| P7 | ¿Paso a paso manual o automático? | Manual, como se pidió: «Siguiente» coloca un equipo. El automático, solo si se echa en falta |
