@@ -5,6 +5,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { Emitted } from "../server/dispatcher";
+import type { BracketDrawResult } from "./bracket-draw";
 import { resolveBracket } from "./bracket-state";
 import type { CalendarStage } from "./calendar";
 import { type FixtureSlot, stageFixtures } from "./calendar-fixtures";
@@ -22,6 +23,8 @@ export interface StageProgress extends StageOutcome {
 	readonly standings: NonNullable<StageOutcome["standings"]>;
 	readonly ties: readonly FixtureSlot[];
 	readonly done: boolean;
+	/** The bracket draw of the stage, kept for its view (SO15). */
+	readonly draw?: Omit<BracketDrawResult, "order">;
 }
 
 function swissFixtures(
@@ -85,10 +88,20 @@ export function advanceStage(
 	seed: number,
 	year: number,
 	tiebreakerBestOf: SeasonFixture["bestOf"],
-): { progress?: StageProgress; paired?: Emitted; error?: CoreError } {
+): {
+	progress?: StageProgress;
+	drawn?: Emitted;
+	paired?: Emitted;
+	error?: CoreError;
+} {
 	const resolved = resolveStage(graph, node.ref, outcomes, seed, year);
 	if (resolved.status === "pending") return {};
 	if (resolved.status === "error") return { error: resolved.error };
+	// Announced once, when the stage first knows its teams (SO14).
+	const drawn: Emitted | undefined =
+		!previous && resolved.draw
+			? { type: "competition.drawn", ...node.ref, ...resolved.draw }
+			: undefined;
 	const entrants = resolved.entrants.map(({ team: id, league, region }) => ({
 		id,
 		league,
@@ -232,7 +245,9 @@ export function advanceStage(
 			fixtures,
 			ties,
 			done: final && !tables.pending.length,
+			...(resolved.draw && { draw: resolved.draw }),
 		},
+		...(drawn && { drawn }),
 		...(paired && { paired }),
 	};
 }
