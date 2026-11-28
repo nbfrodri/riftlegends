@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math/int";
+import { lazy } from "../test/lazy";
 import {
 	assignGroups,
 	crossGroupSchedule,
@@ -142,16 +143,16 @@ const groupOf = (groups: string[][]) => (id: string) =>
 	groups.findIndex((group) => group.includes(id));
 
 describe("group schedules", () => {
-	const groups = assignGroups(seeds(10), { count: 2 });
+	const groups = lazy(() => assignGroups(seeds(10), { count: 2 }));
 
 	test("inner groups play a round robin among themselves", () => {
-		const days = groupSchedule(groups, 2);
+		const days = groupSchedule(groups(), 2);
 		const meetings = new Map<string, number>();
 		for (const day of days) {
 			const seen = day.fixtures.flatMap(({ a, b }) => [a, b]);
 			expect(new Set(seen).size).toBe(seen.length);
 			for (const { a, b } of day.fixtures) {
-				expect(groupOf(groups)(a)).toBe(groupOf(groups)(b));
+				expect(groupOf(groups())(a)).toBe(groupOf(groups())(b));
 				const k = [a, b].sort().join("|");
 				meetings.set(k, (meetings.get(k) ?? 0) + 1);
 			}
@@ -161,7 +162,7 @@ describe("group schedules", () => {
 	});
 
 	test("G3: a crossed group stage only plays the other group", () => {
-		const days = crossGroupSchedule(groups, 1);
+		const days = crossGroupSchedule(groups(), 1);
 		const played = new Map<string, Set<string>>();
 		let series = 0;
 		for (const day of days) {
@@ -169,7 +170,7 @@ describe("group schedules", () => {
 			expect(new Set(seen).size).toBe(seen.length);
 			for (const { a, b } of day.fixtures) {
 				series++;
-				expect(groupOf(groups)(a)).not.toBe(groupOf(groups)(b));
+				expect(groupOf(groups())(a)).not.toBe(groupOf(groups())(b));
 				played.set(a, (played.get(a) ?? new Set()).add(b));
 				played.set(b, (played.get(b) ?? new Set()).add(a));
 			}
@@ -178,7 +179,9 @@ describe("group schedules", () => {
 		for (const [team, rivals] of played) {
 			expect(rivals.size).toBe(5);
 			expect(
-				[...rivals].every((r) => groupOf(groups)(r) !== groupOf(groups)(team)),
+				[...rivals].every(
+					(r) => groupOf(groups())(r) !== groupOf(groups())(team),
+				),
 			).toBe(true);
 		}
 	});

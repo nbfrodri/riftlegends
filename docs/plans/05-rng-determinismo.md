@@ -80,6 +80,13 @@
   | --- | --- | --- |
   | 21-11-2026 (cierre del plan 07) | **85,17 %** (1.367 muertos, 194 supervivientes) | `server` 68,9 % (`debug.ts` sin tests), `ai/components/pick.ts` 67,7 %, `flex.ts` 71,0 % |
   | 22-11-2026 (cierre de la Fase 2) | **90,32 %** (2.854 muertos, 240 supervivientes, 67 sin cubrir) | `server/debug.ts` 0 % (sin tests, solo depuración), `calibration/scenarios.ts` 51,9 % (apoyo de los tests de calibración) |
+  | 28-11-2026 (cierre de la Fase 3) | **78,44 %** (8.563 muertos, 389 por tiempo, 1.304 supervivientes, 1.156 sin cubrir) | `competition` 71,8 % (`group-standings.ts` 38,3 %, `stage-draw.ts` 44,5 %, `calendar-windows.ts` 52,9 %, `calendar.ts` 54,3 %), `server` 73,3 %; el apoyo de la calibración (794 mutantes) cuenta como sin cubrir |
+
+- **Cómo se mide desde el 28-11 (#650):**
+  - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.
+  - Quedan fuera de la mutación los tests de calibración Monte Carlo, `risk.test.ts`, los `*.bench` y `season-replay.test.ts`. Su código de apoyo sigue en `mutate` y cuenta como sin cubrir.
+  - Los tests construyen sus partidas dentro de un test (`packages/core/test/lazy.ts`), no al cargar el fichero: los mutantes estáticos bajan de 2.844 a 502 y el run incremental de 3.325 mutantes tarda 4 h 41 min en vez de más de 30 h. `ignoreStatic` sigue apagado.
+  - La medida del 28-11 se hizo sobre `main` en #642; no incluye #641, #647 ni #646.
 
 ## Troceado en issues (Tarea de plan · milestone «Fase 2 — Draft rápido completo»)
 

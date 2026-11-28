@@ -3,6 +3,7 @@ import { buildStageGraph, resolveStage, stageKey } from "../index";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
 import { drawBracket } from "./bracket-draw";
 import { computeStandings } from "./standings";
 
@@ -54,21 +55,23 @@ const graphWith = (playoffs: object) => {
 	if (!built.ok) throw new Error(JSON.stringify(built.error));
 	return built.graph;
 };
-const standings = computeStandings({
-	teams: ids,
-	results: [],
-	cuts: [],
-	criteria: [],
-	rootSeed: 17,
-	scope: { competition: 0, season: 0, stage: 0 },
-});
-const ranked = standings.rows.map(({ team }) => team);
+const standings = lazy(() =>
+	computeStandings({
+		teams: ids,
+		results: [],
+		cuts: [],
+		criteria: [],
+		rootSeed: 17,
+		scope: { competition: 0, season: 0, stage: 0 },
+	}),
+);
+const ranked = lazy(() => standings().rows.map(({ team }) => team));
 const outcomes = (played: [string, string][] = []) =>
 	new Map([
 		[
 			stageKey({ competition: "LCK", stage: "league" }),
 			{
-				standings,
+				standings: standings(),
 				played: played.map((teams) => ({ fixture: { teams } })),
 			},
 		],
@@ -88,7 +91,9 @@ describe("bracket draw in resolveStage", () => {
 		const result = resolve({}, 42);
 		expect(result).toMatchObject({
 			status: "ready",
-			entrants: ranked.slice(0, 4).map((team, i) => ({ team, seed: i + 1 })),
+			entrants: ranked()
+				.slice(0, 4)
+				.map((team, i) => ({ team, seed: i + 1 })),
 		});
 		expect(result).not.toHaveProperty("draw");
 	});
@@ -104,11 +109,13 @@ describe("bracket draw in resolveStage", () => {
 					meet: [[1, 2]],
 					avoid: ["rematch"],
 				},
-				ranked.slice(0, 4).map((team, i) => ({
-					team,
-					region: "LCK",
-					initialSeed: i + 1,
-				})),
+				ranked()
+					.slice(0, 4)
+					.map((team, i) => ({
+						team,
+						region: "LCK",
+						initialSeed: i + 1,
+					})),
 				() => false,
 				createRng(deriveSeed(seed, SCOPES.stageDraw, 0, 2026, 1)),
 			);
@@ -123,7 +130,12 @@ describe("bracket draw in resolveStage", () => {
 	});
 
 	it("SO6: rivals from an earlier stage of the competition do not meet again", () => {
-		const [first, , third, fourth] = ranked as [string, string, string, string];
+		const [first, , third, fourth] = ranked() as [
+			string,
+			string,
+			string,
+			string,
+		];
 		for (const seed of SEEDS) {
 			const result = resolve({ draw }, seed, [[first, third]]);
 			if (result.status !== "ready") throw new Error("not ready");
