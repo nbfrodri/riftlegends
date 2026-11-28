@@ -81,7 +81,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- Decisión del usuario del 23-11-2026; diseño en el [plan 08](../archive/plans/08-simulacion-de-partida.md) (#326, #320).
+- Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
 - Nivel, objetos simplificados y ultis con enfriamientos reales (#338, #339); head2head en la partida (#337).
@@ -180,7 +180,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 05 | [RNG, determinismo y golden tests](05-rng-determinismo.md) | 2 |
 | 06 | [Reglas de draft y series (fearless)](../archive/plans/06-reglas-de-draft.md) (hecho) | 2 |
 | 07 | [IA de draft explicable y personalidades](../archive/plans/07-ia-de-draft.md) (hecho) | 2 |
-| 08 | [Simulación de partida v1 y timeline](../archive/plans/08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](../archive/plans/08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (propuesta) · [Tiempos de muerte y disponibilidad por jugador](../archive/plans/08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (propuesta) y [Definitivas y hechizos como recursos](../archive/plans/08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada) | 2–3 |
+| 08 | [Simulación de partida v1 y timeline](08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (propuesta) · [Tiempos de muerte y disponibilidad por jugador](08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (propuesta) y [Definitivas y hechizos como recursos](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada) | 2–3 |
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) | 3 |

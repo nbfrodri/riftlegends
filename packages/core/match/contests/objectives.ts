@@ -1,4 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
+import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
 import { gameSecond } from "../player-state";
 import { GRUBS, type MatchState, minuteOf, SOUL } from "../state";
@@ -106,10 +107,10 @@ const GRUB_SPLIT = 1500;
 /**
  * The one group of void grubs, a single contest from the first minute until
  * they despawn: the winner usually takes all three, sometimes two and the
- * other side one. It draws from its own stream (contest 14).
+ * other side one. It draws from its own stream (`CONTEST_IDS.grub`).
  */
 const grub: Contest = {
-	id: 14,
+	id: CONTEST_IDS.grub,
 	due: (state) =>
 		state.minute >= state.objectives.grub &&
 		state.minute < minuteOf(state.context.rules.objectives.grub.despawn) &&
@@ -151,8 +152,8 @@ const grub: Contest = {
 
 export const OBJECTIVE_CONTESTS: readonly Contest[] = [
 	grub,
-	objective("dragon", 10),
-	objective("herald", 11),
-	objective("baron", 12),
-	objective("elder", 13),
+	objective("dragon", CONTEST_IDS.dragon),
+	objective("herald", CONTEST_IDS.herald),
+	objective("baron", CONTEST_IDS.baron),
+	objective("elder", CONTEST_IDS.elder),
 ];

@@ -1,9 +1,6 @@
 import type { Role } from "@rift-legends/contracts";
 import { SCALE } from "../math";
-import { clamp } from "../math/int";
-
-/** Integer division of non-negative numbers, rounding down. */
-const div = (n: number, d: number) => (n - (n % d)) / d;
+import { clamp, idiv } from "../math/int";
 
 /**
  * Vision score per 30 minutes of a player with the reference attribute, by
@@ -42,9 +39,9 @@ export function visionScore(
 	const contest =
 		SCALE -
 		VISION_CONTEST / 2 +
-		div(VISION_CONTEST * (contested ?? SCALE / 2), SCALE);
-	return div(
-		div(VISION_PER_30[role] * seconds * attribute, 1800) * contest,
+		idiv(VISION_CONTEST * (contested ?? SCALE / 2), SCALE);
+	return idiv(
+		idiv(VISION_PER_30[role] * seconds * attribute, 1800) * contest,
 		SCALE * SCALE,
 	);
 }

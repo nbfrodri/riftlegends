@@ -173,7 +173,7 @@ Cada regla tiene un **id** que viaja en `reasons` para que la ficha explique el 
 | A5 · Hecho | E2E de una Bo5 con fearless hard en modo real (`quick-draft-real-bo5.spec.ts`) | Sin red, con caché local de imágenes de prueba |
 | A6 · Hecho (#412) | Créditos visibles en Ajustes: Leaguepedia (CC BY-SA), CommunityDragon, lolesports.com, aviso de Riot (de `NOTICE.md`) y librerías, con un test que las compara con los `package.json` | — |
 
-El pool `real` pasa las comprobaciones de K1–K7 y K16 del [plan 08](../archive/plans/08-simulacion-de-partida.md#invariantes-y-calibración) con 1.000 partidas (600 para K1). Los dragones de K11 también pasan. Se mantienen dos fallos esperados hasta la Fase 3.5.
+El pool `real` pasa las comprobaciones de K1–K7 y K16 del [plan 08](08-simulacion-de-partida.md#invariantes-y-calibración) con 1.000 partidas (600 para K1). Los dragones de K11 también pasan. Se mantienen dos fallos esperados hasta la Fase 3.5.
 
 - **K8 (#348).** Nota media de 75,72 en top, 89,16 en jungla, 81,38 en medio, 83,13 en bot y 85,26 en apoyo. La banda es 56–64 y la separación máxima es de 5 puntos frente a los 13,44 observados.
 - **K11 (#357).** Mediana de 17 torres frente a la banda 8–15.
@@ -278,3 +278,61 @@ Las pruebas reales de K9, K10 y K15 quedan como `todo` hasta #320, y K12 y K13 h
 - `pnpm data:leagues` toma de `getLeagues` los logos de LCK, LPL, LEC, LCP, LCS, CBLOL, First Stand, MSI y Worlds. Guarda la procedencia, URL, SHA-256, tamaño y tipo por id en `content/real/leagues.json`. La app descarga las imágenes en tiempo de ejecución.
 - El origen `leagues` usa los mismos límites y verificaciones que los logos de equipo. Admite `static.lolesports.com/leagues/` y `lolstatic-a.akamaihd.net/esports-assets/production/league/`. Sirve archivos listados en su propio manifiesto por `rift-asset://leagues/leagues/<slug>.<png|jpg|webp>`.
 - El renderer vuelve a leer el mapa de logos al recibir `assets:teamLogosChanged`. Las etiquetas de liga del selector de equipos y la ficha de cada equipo muestran un icono propio si falta el logo o falla la carga.
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Solo contenido real (#386)
+
+2026-11-23. La app usa solo contenido real. (la espera pasa a cubrir toda la caché, fila siguiente). Sin caché ni red explica la primera descarga y permite reintentar. Los tests y las capturas pueden activar el contenido ficticio.
+
+Fuente: [plan 11](11-datos-reales.md), [#386](https://github.com/nbfrodri/riftlegends/issues/386).
+
+### Registro: La pantalla de carga espera a la caché completa (#555)
+
+2026-11-25. **La pantalla de carga espera a la caché completa** (#555): datos de campeones, iconos, tiles, splashes y sonidos oficiales. Si falta algo (primera vez o una versión que añade recursos) muestra el progreso de lo que falta; con la caché completa entra al momento y busca parches en segundo plano. Una caché incompleta se completa aunque su parche ya no se ofrezca, o pasa a un parche nuevo completo. **Sin red** avisa («Faltan imágenes y sonidos oficiales…») y deja «Continuar» con las imágenes y sonidos de reserva; nunca bloquea. **Logos de equipos y ligas y fotos quedan fuera**: son best-effort por pantalla (dependen del snapshot y de lolesports.com, fallan por elemento y cada pantalla tiene su escudo o silueta)
+
+Fuente: [#555](https://github.com/nbfrodri/riftlegends/issues/555), [plan 11](11-datos-reales.md).
+
+### Registro: Ficha de jugador
+
+2026-11-23. **Ficha de jugador**: atributos con color por nivel (verde alto, rojo bajo) y el nivel también como texto; sin iconos por atributo; valores estimados en cursiva atenuada (la leyenda se sustituye por un tooltip, fila del 24-11); atributos poco relevantes para el rol atenuados con explicación (`LOW_RELEVANCE`, solo visual, no afecta a la simulación); pool de campeones (principales, secundarios y débiles) con maestría
+
+Fuente: [plan 11](11-datos-reales.md#fotos-de-jugadores-en-la-caché-360).
+
+### Registro: Campeones (#319, #400)
+
+2026-11-23. **Campeones** muestra solo el contenido real; (sustituido por la pantalla de carga, #386). El contenido ficticio no se ofrece en la UI (solo en tests, con `RIFT_E2E_CONTENT`). Tier list por rol de S+ a D, retratos sin nombre (nombre en la etiqueta accesible y el tooltip), sin la procedencia de los datos y **sin temporada** (el contenido vale para cualquier temporada; cada carrera tiene su meta, #400). Un clic o Intro abre el detalle: ficha, todas las sinergias, enfrentamientos por línea, counters de equipo y las composiciones a las que aporta (identidades del contenido según sus arquetipos). El detalle se cierra con Escape o con un clic fuera y devuelve el foco al campeón; sin borde superior de color de acción (#400)
+
+Fuente: [#319](https://github.com/nbfrodri/riftlegends/issues/319), [#400](https://github.com/nbfrodri/riftlegends/issues/400).
+
+### Registro: Créditos en Ajustes (#253)
+
+2026-11-24. **Créditos en Ajustes** (`/ajustes/creditos`): una tarjeta por fuente de datos (uso, licencia o tipo de acceso y botón al sitio), librerías agrupadas por área en chips con el nombre y la licencia atenuada (sin «·», #586) (lista comprobada con un test contra los `package.json`) y el aviso de Riot de `NOTICE.md` (única fuente) en una banda al pie. Los enlaces se abren en el navegador del sistema solo si su host está en la lista de `external-links.ts`
+
+Fuente: [plan 11](11-datos-reales.md), [#253](https://github.com/nbfrodri/riftlegends/issues/253).
+
+### Registro: Ficha de jugador sin leyenda fija (#398)
+
+2026-11-24. Ficha de jugador: **sin leyenda fija** de estimados; siguen en cursiva atenuada y su número lleva un tooltip «Estimado · No se puede medir con estadísticas». El lector de pantalla sigue anunciando «Estimado»
+
+Fuente: [#398](https://github.com/nbfrodri/riftlegends/issues/398).
+
+### Registro: Base de datos (#443)
+
+2026-11-24. Sección **«Base de datos»** en la barra lateral, tras Campeones, con tres vistas en un control segmentado: **Jugadores** (todos los del contenido, suplentes incluidos, en la `DataTable` con foto, nacionalidad con bandera, posición, equipo con logo, liga y nivel; panel de filtros del mercado con atajos Top nivel y Titulares, posición, nivel, estado, liga, equipo y nacionalidad), **Equipos** (tarjetas con logo, liga y sembrado, entrenador y plantilla) y **Entrenadores** (equipo, liga, estilo de draft y nivel). Una fila o un jugador abre su ficha en un diálogo; Escape o un clic fuera la cierran. Solo datos del contenido: sin edad ni nacionalidad del entrenador, que el contenido no trae. El núcleo responde con la consulta `content.database`
+
+Fuente: [#443](https://github.com/nbfrodri/riftlegends/issues/443).
+
+### Registro: Ficha de jugador grande en la Base de datos (#544)
+
+2026-11-25. **Ficha de jugador grande en la Base de datos**: el diálogo ocupa la mayor parte de la ventana (90 % del ancho y 84 % del alto, hasta 1360×820) y su tipografía, foto, nivel, atributos y retratos del pool crecen con ella. Mismos datos y estilo Caja; la bandera sigue sobre la línea base del nombre. Scroll interno solo si no cabe. El panel de la ficha en el draft no cambia (`size="dialog"` solo en la Base de datos)
+
+Fuente: [#544](https://github.com/nbfrodri/riftlegends/issues/544).
+
+### Registro: Ficha de jugador con barras (#558)
+
+2026-11-25. **Ficha de jugador con barras** (opción A de tres): cada área de atributos es una tarjeta sutil y cada atributo lleva, bajo su nombre y su número, una barra fina tan ancha como el valor sobre 100 y del color de su nivel (`levelFill`; gris atenuado si es estimado). El pool muestra cada grupo (principales, secundarios, débiles) con su título y, bajo cada retrato, una barra de maestría del color de su nivel y su número; nombre del campeón en el tooltip y débiles atenuados. Igual en la Base de datos y en el panel del draft; cabe sin scroll a 1280×720
+
+Fuente: [#558](https://github.com/nbfrodri/riftlegends/issues/558).
