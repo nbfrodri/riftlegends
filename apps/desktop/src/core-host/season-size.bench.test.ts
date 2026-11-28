@@ -11,11 +11,13 @@ import { measureSeason, type SizeReport } from "./season-size.fixtures";
 // what saving the whole state costs per command. The real year is skipped by
 // default: run it with
 //   RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1
-// The budgets are the ones plan 13 fixes after the measurement.
+// The budgets are plan 13's (section "Medidas"). Saving the whole state as one
+// row misses its budget today (p95 96 ms on 29-11): plan 13 splits the state
+// into tables (issue 8) until this bench passes.
 
 const MB = 1024 * 1024;
-/** Compact facts (decision P3, option C) of a real year in the career file. */
-const COMPACT_YEAR_BUDGET = 25 * MB;
+/** Career file of a real year with compact facts (decision P3, option C). */
+const COMPACT_YEAR_BUDGET = 64 * MB;
 /** Serializing and writing the state with the command's facts (plan 13). */
 const SAVE_P95_BUDGET_MS = 50;
 
