@@ -6,11 +6,9 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { SCALE } from "../math";
+import { idiv } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import type { MatchState } from "./state";
-
-/** Integer division of non-negative numbers, rounding down. */
-const div = (n: number, d: number) => (n - (n % d)) / d;
 
 /**
  * Splits `total` by `weights` into integers that add up to `total`: each part
@@ -20,7 +18,7 @@ const div = (n: number, d: number) => (n - (n % d)) / d;
 export function split(total: number, weights: readonly number[]): number[] {
 	const sum = weights.reduce((a, b) => a + b, 0);
 	if (sum === 0 || total === 0) return weights.map(() => 0);
-	const parts = weights.map((w) => div(total * w, sum));
+	const parts = weights.map((w) => idiv(total * w, sum));
 	const order = weights
 		.map((w, index) => ({ index, rest: (total * w) % sum }))
 		.sort((a, b) => b.rest - a.rest || a.index - b.index);
@@ -67,7 +65,7 @@ export function restOfEvent(
 	if (event.kind === "lane" && lane) return split(amount, lane);
 	// A tower pays half to the roles of its lane and half to the five.
 	if (event.kind === "tower" && event.tier !== 4 && lane) {
-		const own = amount - div(amount, 2);
+		const own = amount - idiv(amount, 2);
 		const byLane = split(own, lane);
 		const shared = split(amount - own, EQUAL);
 		return byLane.map((n, i) => n + (shared[i] as number));
@@ -111,7 +109,7 @@ export function paidByRole(
 			);
 		// One bag per kill, split among the assistants; the first takes the rest.
 		const bag = economy.assist + (k.firstBlood?.assistGold ?? 0);
-		const share = div(bag, k.assists.length || 1);
+		const share = idiv(bag, k.assists.length || 1);
 		for (const [index, id] of k.assists.entries()) {
 			const helper = slots.get(id);
 			if (helper)
