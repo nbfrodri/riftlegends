@@ -134,7 +134,7 @@ async function expectBigFaceToFace(page: Page) {
 				.filter((td) => /^\d+\/\d+\/\d+$/.test(td.textContent ?? ""))
 				.map((td) => getComputedStyle(td).color === text),
 			columns: ["blue", "red"].flatMap((side) =>
-				["photo", "champion", "name"].map((part) => {
+				["photo", "champion", "spells", "name"].map((part) => {
 					const xs = [
 						...table.querySelectorAll(
 							`[data-side=${side}] [data-part=${part}]`,
@@ -470,7 +470,7 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 			await expect(faceToFace).toBeInViewport({ ratio: 1 });
 			const spread = await faceToFace.evaluate((table) =>
 				["blue", "red"].flatMap((side) =>
-					["photo", "champion", "name"].map((part) => {
+					["photo", "champion", "spells", "name"].map((part) => {
 						const xs = [
 							...table.querySelectorAll(
 								`[data-side=${side}] [data-part=${part}]`,
@@ -520,6 +520,113 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 			timeout: 30_000,
 		});
 		await expect(same.locator("[data-respawn]")).toHaveCount(0);
+	} finally {
+		await app.close();
+	}
+});
+
+test("#374: each player's two spells in the face to face, dimmed with a countdown while on cooldown", async ({
+	playwright,
+}, testInfo) => {
+	// Waits up to 120 s for a spell to be spent.
+	test.setTimeout(180_000);
+	const app = await launchApp(
+		{ playwright },
+		{
+			profileDir: testInfo.outputPath("profile"),
+			systemLocale: "es-ES",
+			env: { RIFT_E2E_CORE: "1" },
+		},
+	);
+	try {
+		const page = await app.firstWindow();
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await app.evaluate(prepareDraft);
+		await page.getByRole("button", { name: "Empezar serie" }).click();
+		await page.getByRole("button", { name: "Jugar", exact: true }).click();
+		await expect(page.getByRole("timer")).toBeVisible();
+		await page
+			.getByRole("radio", { name: "Cara a cara" })
+			.check({ force: true });
+		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
+		// Two spells per player from the first second, all ready.
+		await expect(faceToFace.locator("[data-spell]")).toHaveCount(20);
+		await expect(
+			faceToFace.getByRole("img", { name: "Flash listo" }).first(),
+		).toBeAttached();
+		await page.getByRole("radio", { name: "×4" }).check({ force: true });
+		const cooling = faceToFace.locator("[data-spell]:has([data-cooldown])");
+		await expect(cooling.first()).toBeVisible({ timeout: 120_000 });
+		await page.getByRole("button", { name: "Pausar" }).click();
+		// The order of the spells never changes: one index follows one spell.
+		const index = await faceToFace
+			.locator("[data-spell]")
+			.evaluateAll((els) =>
+				els.findIndex((el) => el.querySelector("[data-cooldown]")),
+			);
+		const spell = faceToFace.locator("[data-spell]").nth(index);
+		await expect(spell).toHaveAttribute(
+			"aria-label",
+			/^.+ en recarga, \d+ segundos?$/,
+		);
+		const left = async () =>
+			Number(
+				/(\d+) segundos?$/.exec(
+					(await spell.getAttribute("aria-label")) ?? "",
+				)?.[1] ?? 0,
+			);
+		const before = await left();
+		await expect(spell.locator("[data-cooldown]")).toHaveText(String(before));
+		const paint = await spell.evaluate((el) => {
+			const style = (selector: string) => {
+				const found = el.querySelector(selector);
+				return found ? getComputedStyle(found) : undefined;
+			};
+			return {
+				filter: style("[data-dim]")?.filter,
+				opacity: Number(style("[data-dim]")?.opacity),
+				countdown: Number(style("[data-cooldown]")?.opacity),
+			};
+		});
+		expect(paint.filter).toContain("grayscale");
+		expect(paint.opacity).toBeLessThan(1);
+		expect(paint.countdown).toBe(1);
+		// The countdown follows the playback, second by second.
+		await page.getByRole("button", { name: "Reanudar" }).click();
+		await expect.poll(left, { timeout: 10_000 }).toBeLessThan(before);
+		await page.getByRole("button", { name: "Pausar" }).click();
+		// Nothing moves or overflows, at either size.
+		for (const size of [
+			{ width: 1280, height: 720 },
+			{ width: 1366, height: 768 },
+		]) {
+			await page.setViewportSize(size);
+			await expect(faceToFace).toBeInViewport({ ratio: 1 });
+			const layout = await faceToFace.evaluate((table) => ({
+				spread: ["blue", "red"].flatMap((side) =>
+					["photo", "champion", "spells", "name"].map((part) => {
+						const xs = [
+							...table.querySelectorAll(
+								`[data-side=${side}] [data-part=${part}]`,
+							),
+						].map((el) => el.getBoundingClientRect().left);
+						return Math.max(...xs) - Math.min(...xs);
+					}),
+				),
+				// Both icons inside their row, never past it.
+				overflow: [...table.querySelectorAll("tbody tr")].some((row) => {
+					const box = row.getBoundingClientRect();
+					return [...row.querySelectorAll("[data-spell]")].some((el) => {
+						const icon = el.getBoundingClientRect();
+						return icon.top < box.top || icon.bottom > box.bottom;
+					});
+				}),
+				scroll: document.documentElement.scrollHeight - innerHeight,
+			}));
+			for (const xs of layout.spread) expect(xs).toBeLessThanOrEqual(1);
+			expect(layout.overflow).toBe(false);
+			expect(layout.scroll).toBeLessThanOrEqual(0);
+		}
 	} finally {
 		await app.close();
 	}
