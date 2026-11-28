@@ -56,6 +56,7 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-11-20 | Job **`core-windows`** (tests del núcleo) en cada PR, obligatorio en `protect-main` | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-20 | **Stryker** sobre `packages/core` al cerrar cada fase: `break` 70 %, objetivo 80 % | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-22 | Los datos brutos de los spikes se consultan en el commit archivado (#296) | [Evidencias](https://github.com/nbfrodri/riftlegends/blob/b9cacab637026e481880578b6ccdb33941754fb7/docs/research/spikes-2026-11/) |
+| 2026-11-29 | **Persistencia de la carrera**, aprobada por el usuario: un módulo `career` con un estado y una posición; cada sesión nombra su módulo, sin prefijos ni `claims`; las series guardan hechos compactos y el timeline de la IA se regenera solo con las mismas versiones; tipos desde los catálogos; torneo y exhibición en memoria; hechos en JSON canónico | [plan 13](../plans/13-persistencia.md#6-decisiones-del-usuario-29-11-2026) |
 
 ## Repositorio y proceso
 

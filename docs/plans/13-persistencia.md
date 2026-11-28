@@ -1,6 +1,6 @@
 # Plan 13: persistencia, hechos, proyecciones y migraciones
 
-- **Estado:** propuesta (29-11-2026). Faltan las [respuestas del usuario](#5-preguntas-para-el-usuario) (#657).
+- **Estado:** aprobado (29-11-2026) con las [decisiones del usuario](#6-decisiones-del-usuario-29-11-2026) (#657).
 - **Fase:** 5, Carrera v1 ([plan general](00-plan-general.md#fase-5--carrera-v1)).
 - **Entradas:** [ADR 0001](../decisions/0001-stack-tecnologico.md), [ADR 0003](../decisions/0003-go-no-go-fase1.md#decisiones-que-salen-de-los-spikes), [plan 04](../archive/plans/04-contratos-ipc.md), [plan 05](05-rng-determinismo.md) y el [hallazgo 8 de la auditoría del 28-11](../audits/2026-11-28-improvement-proyecto.md#8-enrutado-del-host-y-carrera).
 
@@ -162,7 +162,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 ## 4. Entregables
 
-Un issue por fila, milestone «Fase 5 — Carrera v1». Se crean cuando el usuario apruebe el plan.
+Un issue por fila, milestone «Fase 5 — Carrera v1». El usuario aprobó el troceado el 29-11; los números se enlazan al crearlos.
 
 | # | Issue | Cierra | Depende de |
 | --- | --- | --- | --- |
@@ -182,6 +182,8 @@ Un issue por fila, milestone «Fase 5 — Carrera v1». Se crean cuando el usuar
 Los issues 1 a 6 sirven ya a la temporada de exhibición y al torneo; se pueden hacer antes del resto. Los 2 a 5 no cambian hechos ni `SIM_VERSION`; el 6 sí cambia los hechos que emite `season.playDay`.
 
 ## 5. Preguntas para el usuario
+
+Resueltas el 29-11: ver la [sección 6](#6-decisiones-del-usuario-29-11-2026).
 
 ### P1. Un módulo `career`
 
@@ -233,3 +235,16 @@ Los issues 1 a 6 sirven ya a la temporada de exhibición y al torneo; se pueden 
 | B. MessagePack o JSON comprimido | Menos disco | Otra librería y menos depuración |
 
 **Recomendación: A**, y revisarlo solo si la medición del issue 1 lo pide.
+
+## 6. Decisiones del usuario (29-11-2026)
+
+El usuario acepta las seis recomendaciones.
+
+| Pregunta | Decisión |
+| --- | --- |
+| P1 | Un módulo `career` con un estado y una posición que compone temporada, mercado, staff y finanzas |
+| P2 | Cada sesión nombra su módulo al abrirse, sin prefijos, `params` ni `claims`. `series.summary` y `match.view` con `series` pasan a `season.seriesSummary` y `season.matchView` |
+| P3 | Opción mixta: hechos compactos de todas las series, timeline completo de las del usuario y timeline de la IA regenerable solo con las mismas versiones. Se acepta perder el minuto a minuto de las series antiguas de la IA tras subir la simulación |
+| P4 | Handlers y vistas tipados desde los catálogos, sin Zod en runtime para las vistas |
+| P5 | Torneo y exhibición siguen en memoria en la Fase 5 |
+| P6 | Hechos en JSON canónico en `TEXT` |
