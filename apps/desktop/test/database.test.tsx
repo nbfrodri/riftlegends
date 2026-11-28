@@ -130,6 +130,8 @@ it("opens the player card from a row and returns focus on Escape", async () => {
 	expect(card.getByRole("heading", { name: "Lane" })).toBeTruthy();
 	expect(card.getByRole("region", { name: "Champion pool" })).toBeTruthy();
 	expect(card.getByText("T1")).toBeTruthy();
+	// #680: the scale out of 100 is evident.
+	expect(card.queryByText("Attributes out of 100")).toBeNull();
 	await user.keyboard("{Escape}");
 	expect(
 		screen.queryByRole("dialog", { name: "Player card: Faker" }),
