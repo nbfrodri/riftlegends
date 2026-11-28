@@ -426,7 +426,7 @@ function MatchLine({
 		return (
 			<span
 				className={cn(
-					"flex min-w-0 items-center gap-1",
+					"flex min-w-0 items-center gap-0.5",
 					index === 0 && "flex-row-reverse justify-start text-right",
 				)}
 			>
@@ -451,7 +451,7 @@ function MatchLine({
 			slot={slot}
 			names={names}
 			onOpen={onOpen}
-			className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 py-px leading-[1.35]"
+			className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-0.5 py-px leading-[1.35]"
 		>
 			{side(0)}
 			<span
