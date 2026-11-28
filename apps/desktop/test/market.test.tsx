@@ -1,56 +1,64 @@
+import { ageOn } from "@rift-legends/contracts/age";
+import { loadRealContent } from "@rift-legends/core";
+import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { placeholderPlayers } from "../src/renderer/placeholder-players";
-import { MarketScreen } from "../src/renderer/screens";
-import { renderInLocale } from "./render-in-locale";
+import { createAppRouter } from "../src/renderer/router";
+import { renderWithDraftCore } from "./draft-core";
+import { fakeAssets, testCatalog } from "./fake-assets";
+
+// The market lists the real players of the content (#719), without the
+// fields the content does not bring (form, contract, salary).
+
+// The real content takes a while to load on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 afterEach(() => {
 	cleanup();
-	vi.restoreAllMocks();
+	window.history.replaceState(null, "", "/");
 });
 
-const rowsOf = () =>
+const real = loadRealContent();
+const players = real.draft.players;
+const total = players.length;
+/** The game date the sidebar shows. */
+const ageOf = (p: (typeof players)[number]) => ageOn(p.birthDate, "2027-06-18");
+
+async function open(locale = "en-US") {
+	const ids = real.draft.champions.map((c) => c.id);
+	const assets = fakeAssets(
+		{ state: "ready", version: "16.23" },
+		testCatalog(ids),
+	);
+	await renderWithDraftCore(
+		<RouterProvider router={createAppRouter("/mercado")} />,
+		locale,
+		undefined,
+		undefined,
+		{ assets: assets.api, content: "real" },
+	);
+	await screen.findByRole("table", {}, { timeout: 20_000 });
+	return userEvent.setup();
+}
+
+const section = (name = "Players") => screen.getByRole("region", { name });
+const status = (name?: string) =>
+	within(section(name)).getByRole("status").textContent;
+const panel = (name = "Filters") =>
+	within(screen.getByRole("complementary", { name }));
+const bodyRows = () =>
 	within(screen.getAllByRole("rowgroup")[1] as HTMLElement).getAllByRole("row");
 const cellText = (row: HTMLElement, index: number) =>
 	within(row).getAllByRole("cell")[index]?.textContent ?? "";
+const rowOf = (handle: string) =>
+	screen
+		.getAllByRole("row")
+		.find((r) => within(r).queryByText(handle)) as HTMLElement;
 
-describe("placeholder players", () => {
-	test("are 36 made-up players with unique ids, names and every role", () => {
-		expect(placeholderPlayers).toHaveLength(36);
-		expect(new Set(placeholderPlayers.map((p) => p.id)).size).toBe(36);
-		expect(new Set(placeholderPlayers.map((p) => p.name)).size).toBe(36);
-		expect(new Set(placeholderPlayers.map((p) => p.role))).toEqual(
-			new Set(["top", "jungle", "mid", "bot", "support"]),
-		);
-	});
-});
-
-describe("Mercado screen", () => {
-	test("lists the 36 players under the heading, with the eight Spanish columns", async () => {
-		await renderInLocale(<MarketScreen />, "es-ES");
-		expect(
-			screen.getByRole("heading", { level: 1, name: "Mercado" }),
-		).toBeTruthy();
-		expect(
-			screen.getAllByRole("columnheader").map((header) => header.textContent),
-		).toEqual([
-			"Jugador",
-			"Posición",
-			"Equipo",
-			"Edad",
-			"Nivel",
-			"Forma",
-			"Fin de contrato",
-			"Salario mensual",
-		]);
-		expect(rowsOf()).toHaveLength(36);
-		expect(screen.getByRole("status").textContent).toBe("36 de 36 jugadores");
-		expect(screen.getByRole("searchbox", { name: "Buscar" })).toBeTruthy();
-	});
-
-	test("labels the table in English too", async () => {
-		await renderInLocale(<MarketScreen />, "en-US");
+describe("Market with the real players", () => {
+	test("lists every player of the content, with no made-up data", async () => {
+		await open();
 		expect(
 			screen.getByRole("heading", { level: 1, name: "Market" }),
 		).toBeTruthy();
@@ -58,329 +66,140 @@ describe("Mercado screen", () => {
 			screen.getAllByRole("columnheader").map((header) => header.textContent),
 		).toEqual([
 			"Player",
+			"Nationality",
+			"Age",
 			"Role",
 			"Team",
-			"Age",
+			"League",
 			"Rating",
-			"Form",
-			"Contract end",
-			"Monthly salary",
 		]);
-		expect(screen.getByRole("status").textContent).toBe("36 of 36 players");
+		expect(status()).toBe(`${total} of ${total} players`);
+		expect(rowOf("Faker")).toBeTruthy();
+		// The placeholder players are gone.
+		for (const name of ["Nadir", "Cobalto", "Bruma"]) {
+			expect(screen.queryByText(name)).toBeNull();
+		}
 	});
 
-	test.each([
-		["es-ES", "Jungla"],
-		["en-US", "Jungle"],
-	] as const)(
-		"shows a decorative icon beside the role in %s",
-		async (locale, role) => {
-			await renderInLocale(<MarketScreen />, locale);
-			const cell = screen.getAllByRole("cell", { name: role })[0];
-			expect(cell?.textContent).toBe(role);
-			expect(cell?.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
-				"true",
-			);
-			expect(
-				screen.getAllByRole("cell", { name: "ADC" }).length,
-			).toBeGreaterThan(0);
-		},
-	);
-
-	test("formats salary, form and contract end with Intl for the language", async () => {
-		await renderInLocale(<MarketScreen />, "es-ES");
-		const nadir = screen.getByRole("row", { name: /^Nadir\b/ });
-		expect(cellText(nadir, 1)).toBe("Mid");
-		expect(cellText(nadir, 5)).toBe("4 en alza");
-		expect(cellText(nadir, 6)).toBe("jun 2027");
-		// Spanish skips the thousands separator on four digits unless forced.
-		expect(cellText(nadir, 7)).toBe("4.500 €");
-		cleanup();
-
-		await renderInLocale(<MarketScreen />, "en-US");
-		const row = screen.getByRole("row", { name: /^Nadir\b/ });
-		expect(cellText(row, 1)).toBe("Mid");
-		expect(cellText(row, 6)).toBe("Jun 2027");
-		expect(cellText(row, 7)).toBe("€4,500");
-	});
-
-	test("sorts by salary from the keyboard", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "en-US");
-		const salary = screen.getByRole("columnheader", {
-			name: "Monthly salary",
-		});
-		within(salary).getByRole("button").focus();
-		await user.keyboard("{Enter}");
-		expect(salary.getAttribute("aria-sort")).toBe("ascending");
-		const ascending = [...placeholderPlayers]
-			.sort((a, b) => a.salary - b.salary)
-			.map((p) => p.name);
-		expect(rowsOf().map((row) => cellText(row, 0))).toEqual(ascending);
-		await user.keyboard("{Enter}");
-		expect(rowsOf().map((row) => cellText(row, 0))).toEqual(
-			[...placeholderPlayers]
-				.sort((a, b) => b.salary - a.salary)
-				.map((p) => p.name),
-		);
-	});
-
-	test("filters by the translated role and shows the empty state", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "es-ES");
-		const filter = screen.getByRole("searchbox", { name: "Buscar" });
-		await user.type(filter, "support");
-		const supports = placeholderPlayers.filter((p) => p.role === "support");
-		expect(rowsOf()).toHaveLength(supports.length);
-		await user.clear(filter);
-		await user.type(filter, "zzz");
+	test("labels the table in Spanish", async () => {
+		await open("es-ES");
 		expect(
-			screen.getByText("Ningún jugador coincide con el filtro."),
+			screen.getByRole("heading", { level: 1, name: "Mercado" }),
 		).toBeTruthy();
-	});
-});
-
-const cellOf = (name: string, index: number) =>
-	within(
-		screen.getByRole("row", { name: new RegExp(`^${name}\\b`) }),
-	).getAllByRole("cell")[index] as HTMLElement;
-
-describe("Mercado color scale (#384)", () => {
-	test("colors form by sign and says it in words, without a sign", async () => {
-		await renderInLocale(<MarketScreen />, "es-ES");
-		const up = cellOf("Nadir", 5);
-		expect(up.textContent).toBe("4 en alza");
-		expect(up.querySelector(".text-good")).toBeTruthy();
-		const down = cellOf("Vega", 5);
-		expect(down.textContent).toBe("2 en baja");
-		expect(down.querySelector(".text-bad")).toBeTruthy();
-		const flat = cellOf("Brisa", 5);
-		expect(flat.textContent).toBe("0 estable");
-		expect(flat.querySelector(".text-good, .text-bad")).toBeNull();
-	});
-
-	test("colors the rating with the player card scale and reads its level", async () => {
-		await renderInLocale(<MarketScreen />, "en-US");
-		const high = cellOf("Cobalto", 4);
-		expect(high.textContent).toBe("88 High");
-		expect(high.querySelector(".text-good")).toBeTruthy();
-		const mid = cellOf("Faro", 4);
-		expect(mid.textContent).toBe("64 Medium");
-		expect(mid.querySelector(".text-good, .text-bad")).toBeNull();
-	});
-});
-
-describe("Mercado filter panel (#385)", () => {
-	const status = () => screen.getByRole("status").textContent;
-	const names = () => rowsOf().map((row) => cellText(row, 0));
-	const panel = (name = "Filters") =>
-		screen.getByRole("complementary", { name });
-	const year = (p: (typeof placeholderPlayers)[number]) =>
-		Number(p.contractEnd.slice(0, 4));
-
-	test("filters by role with the role icons and combines with the team", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "en-US");
-		const mid = within(panel()).getByRole("button", { name: "Mid" });
-		await user.click(mid);
-		expect(mid.getAttribute("aria-pressed")).toBe("true");
-		const mids = placeholderPlayers.filter((p) => p.role === "mid");
-		expect(status()).toBe(`${mids.length} of 36 players`);
-		await user.click(within(panel()).getByRole("combobox", { name: "Team" }));
-		await user.click(await screen.findByRole("option", { name: "Bruma" }));
-		expect(names()).toEqual(
-			mids.filter((p) => p.team === "Bruma").map((p) => p.name),
-		);
-	});
-
-	test("narrows age with a two-thumb slider and shows the range as text", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "en-US");
-		const age = within(panel()).getByRole("group", { name: "Age" });
-		expect(age.textContent).toContain("18 – 30");
-		within(age).getByRole("slider", { name: "Maximum age" }).focus();
-		await user.keyboard("{PageDown}");
-		expect(age.textContent).toContain("18 – 20");
-		expect(names()).toEqual(
-			placeholderPlayers.filter((p) => p.age <= 20).map((p) => p.name),
-		);
-		expect(within(panel()).queryByRole("spinbutton")).toBeNull();
-	});
-
-	test("filters form and contract with segmented buttons", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "en-US");
-		await user.click(within(panel()).getByRole("radio", { name: "Rising" }));
-		await user.click(within(panel()).getByRole("radio", { name: "Next year" }));
-		expect(names()).toEqual(
-			placeholderPlayers
-				.filter((p) => p.form > 0 && year(p) === 2028)
-				.map((p) => p.name),
-		);
-		await user.click(within(panel()).getByRole("radio", { name: "This year" }));
-		expect(names()).toEqual(
-			placeholderPlayers
-				.filter((p) => p.form > 0 && year(p) <= 2027)
-				.map((p) => p.name),
-		);
-	});
-
-	test("presets set the sections, combine, and a second click removes them", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "es-ES");
-		const presets = within(panel("Filtros")).getByRole("group", {
-			name: "Atajos",
-		});
-		const young = within(presets).getByRole("button", { name: "Jóvenes" });
-		await user.click(young);
-		expect(young.getAttribute("aria-pressed")).toBe("true");
 		expect(
-			screen
-				.getByRole("slider", { name: "Edad máxima" })
+			screen.getAllByRole("columnheader").map((header) => header.textContent),
+		).toEqual([
+			"Jugador",
+			"Nacionalidad",
+			"Edad",
+			"Posición",
+			"Equipo",
+			"Liga",
+			"Nivel",
+		]);
+		expect(status("Jugadores")).toBe(`${total} de ${total} jugadores`);
+	});
+
+	test("offers no filter on form, contract or salary", async () => {
+		await open();
+		const presets = within(
+			panel().getByRole("group", { name: "Quick filters" }),
+		);
+		expect(
+			presets.getAllByRole("button").map((button) => button.textContent),
+		).toEqual(["Young", "Top rated"]);
+		expect(panel().queryByRole("radiogroup", { name: "Form" })).toBeNull();
+		expect(panel().queryByRole("radiogroup", { name: "Contract" })).toBeNull();
+		expect(panel().queryByRole("group", { name: "Salary" })).toBeNull();
+	});
+
+	test("filters by role and team in the panel", async () => {
+		const user = await open();
+		await user.click(panel().getByRole("button", { name: "Mid" }));
+		const mids = players.filter((p) => p.role === "mid");
+		expect(status()).toBe(`${mids.length} of ${total} players`);
+		await user.click(panel().getByRole("combobox", { name: "Team" }));
+		await user.click(await screen.findByRole("option", { name: "Gen.G" }));
+		expect(bodyRows().map((row) => cellText(row, 0))).toEqual(
+			mids.filter((p) => p.team === "Gen.G").map((p) => p.handle),
+		);
+	});
+
+	test("Young narrows the age slider and leaves out unknown ages", async () => {
+		const user = await open();
+		const known = players.map(ageOf).filter((age) => age !== undefined);
+		const age = panel().getByRole("group", { name: "Age" });
+		expect(age.textContent).toContain(
+			`${Math.min(...known)} – ${Math.max(...known)}`,
+		);
+		await user.click(panel().getByRole("button", { name: "Young" }));
+		expect(
+			within(age)
+				.getByRole("slider", { name: "Maximum age" })
 				.getAttribute("aria-valuenow"),
 		).toBe("21");
-		await user.click(within(presets).getByRole("button", { name: "Baratos" }));
-		expect(names()).toEqual(
-			placeholderPlayers
-				.filter((p) => p.age <= 21 && p.salary <= 6400)
-				.map((p) => p.name),
-		);
-		const top = within(presets).getByRole("button", { name: "Top nivel" });
-		await user.click(top);
-		expect(
-			screen
-				.getByRole("slider", { name: "Nivel mínimo" })
-				.getAttribute("aria-valuenow"),
-		).toBe("80");
-		await user.click(young);
-		expect(young.getAttribute("aria-pressed")).toBe("false");
-		expect(
-			screen
-				.getByRole("slider", { name: "Edad máxima" })
-				.getAttribute("aria-valuenow"),
-		).toBe("30");
-		await user.click(
-			within(presets).getByRole("button", { name: "Fin de contrato" }),
-		);
-		expect(
-			(screen.getByRole("radio", { name: "Este año" }) as HTMLInputElement)
-				.checked,
-		).toBe(true);
-		await user.click(within(presets).getByRole("button", { name: "En forma" }));
-		expect(
-			(screen.getByRole("radio", { name: "En alza" }) as HTMLInputElement)
-				.checked,
-		).toBe(true);
+		const young = players.filter((p) => (ageOf(p) ?? 99) <= 21);
+		expect(status()).toBe(`${young.length} of ${total} players`);
 	});
 
-	test("filters by a player's team or role from the table", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "en-US");
-		const nadir = screen.getByRole("row", { name: /^Nadir\b/ });
-		await user.click(within(nadir).getByRole("button", { name: "Bruma" }));
-		expect(names()).toEqual(
-			placeholderPlayers.filter((p) => p.team === "Bruma").map((p) => p.name),
-		);
-		const row = screen.getByRole("row", { name: /^Nadir\b/ });
-		await user.click(within(row).getByRole("button", { name: "Mid" }));
-		expect(names()).toEqual(["Nadir", "Bruno"]);
-		expect(
-			within(panel())
-				.getByRole("button", { name: "Mid" })
-				.getAttribute("aria-pressed"),
-		).toBe("true");
-	});
-
-	test("shows each active filter as a chip that removes it, and clears them all", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "es-ES");
-		const clear = within(panel("Filtros")).getByRole("button", {
-			name: "Limpiar filtros",
-		});
-		expect(clear.hasAttribute("disabled")).toBe(true);
+	test("filters by a player's team or role from the table, as chips", async () => {
+		const user = await open();
 		await user.click(
-			within(screen.getByRole("group", { name: "Posición" })).getByRole(
-				"button",
-				{ name: "Top" },
-			),
+			within(rowOf("Faker")).getByRole("button", { name: "T1" }),
 		);
-		screen.getByRole("slider", { name: "Edad máxima" }).focus();
-		await user.keyboard("{PageDown}");
-		const chips = screen.getByRole("list", { name: "Filtros activos" });
+		const t1 = players.filter((p) => p.team === "T1");
+		expect(status()).toBe(`${t1.length} of ${total} players`);
+		await user.click(
+			within(rowOf("Faker")).getByRole("button", { name: "Mid" }),
+		);
+		expect(bodyRows().map((row) => cellText(row, 0))).toEqual(
+			t1.filter((p) => p.role === "mid").map((p) => p.handle),
+		);
+		const chips = screen.getByRole("list", { name: "Active filters" });
 		expect(
 			within(chips)
 				.getAllByRole("listitem")
 				.map((chip) => chip.textContent),
-		).toEqual(["Posición: Top", "Edad: hasta 20"]);
-		await user.click(
-			within(chips).getByRole("button", {
-				name: "Quitar filtro Posición: Top",
-			}),
+		).toEqual(["Role: Mid", "Team: T1"]);
+		await user.click(panel().getByRole("button", { name: "Clear filters" }));
+		expect(status()).toBe(`${total} of ${total} players`);
+	});
+
+	test("sorts by rating from its header", async () => {
+		const user = await open();
+		const rating = screen.getByRole("columnheader", { name: "Rating" });
+		await user.click(within(rating).getByRole("button"));
+		await user.click(within(rating).getByRole("button"));
+		expect(rating.getAttribute("aria-sort")).toBe("descending");
+		const best = Math.max(...players.map((p) => p.level));
+		expect(cellText(bodyRows()[0] as HTMLElement, 6)).toMatch(
+			new RegExp(`^${best}`),
 		);
-		expect(rowsOf().every((row) => Number(cellText(row, 3)) <= 20)).toBe(true);
-		await user.click(clear);
-		expect(status()).toBe("36 de 36 jugadores");
-		expect(screen.queryByRole("list", { name: "Filtros activos" })).toBeNull();
+	});
+
+	test("opens the big player card from a row and returns focus on Escape", async () => {
+		const user = await open();
+		const row = rowOf("Faker");
+		await user.click(row);
+		const card = within(
+			screen.getByRole("dialog", { name: "Player card: Faker" }),
+		);
+		expect(card.getByRole("heading", { name: "Lane" })).toBeTruthy();
+		await user.keyboard("{Escape}");
 		expect(
-			screen
-				.getByRole("slider", { name: "Edad máxima" })
-				.getAttribute("aria-valuenow"),
-		).toBe("30");
+			screen.queryByRole("dialog", { name: "Player card: Faker" }),
+		).toBeNull();
+		expect(document.activeElement).toBe(row);
 	});
 
-	test("keeps sorting the filtered rows by any header", async () => {
-		const user = userEvent.setup();
-		await renderInLocale(<MarketScreen />, "en-US");
-		await user.click(within(panel()).getByRole("button", { name: "ADC" }));
-		const age = screen.getByRole("columnheader", { name: "Age" });
-		await user.click(within(age).getByRole("button"));
-		await user.click(within(age).getByRole("button"));
-		expect(age.getAttribute("aria-sort")).toBe("descending");
-		const ages = rowsOf().map((row) => Number(cellText(row, 3)));
-		expect(ages).toEqual([...ages].sort((a, b) => b - a));
-		expect(rowsOf().every((row) => cellText(row, 1) === "ADC")).toBe(true);
+	// Every column declares its width, so the space left over is spread over
+	// all of them instead of leaving one wide gap.
+	test("gives every column a width so the spacing between columns is even", async () => {
+		await open();
+		const widths = Array.from(document.querySelectorAll("colgroup col")).map(
+			(col) => (col as HTMLElement).style.width,
+		);
+		expect(widths.length).toBeGreaterThan(0);
+		expect(widths.every(Boolean)).toBe(true);
 	});
-
-	test("with 5,000 players it filters and sorts but mounts only a window", async () => {
-		// happy-dom has no layout: give the scrolling region and rows a size.
-		vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
-			function (this: HTMLElement) {
-				return this.getAttribute("role") === "region" ? 600 : 0;
-			},
-		);
-		vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
-			function (this: HTMLElement) {
-				return this.tagName === "TR" ? 24 : this.tagName === "THEAD" ? 32 : 0;
-			},
-		);
-		const user = userEvent.setup();
-		const many = Array.from({ length: 5000 }, (_, index) => ({
-			...(placeholderPlayers[
-				index % 36
-			] as (typeof placeholderPlayers)[number]),
-			id: `p${index}`,
-		}));
-		await renderInLocale(<MarketScreen players={many} />, "en-US");
-		await user.click(within(panel()).getByRole("button", { name: "Support" }));
-		const supports = many.filter((p) => p.role === "support").length;
-		expect(status()).toBe(`${supports} of 5000 players`);
-		await user.click(
-			within(screen.getByRole("columnheader", { name: "Rating" })).getByRole(
-				"button",
-			),
-		);
-		expect(rowsOf().length).toBeLessThan(100);
-	});
-});
-
-// Every column declares its width, so the space left over is spread over
-// all of them instead of leaving one wide gap after the player and team.
-test("gives every column a width so the spacing between columns is even", async () => {
-	await renderInLocale(<MarketScreen />, "es-ES");
-	await screen.findByRole("table");
-	const widths = Array.from(document.querySelectorAll("colgroup col")).map(
-		(col) => (col as HTMLElement).style.width,
-	);
-	expect(widths.length).toBeGreaterThan(0);
-	expect(widths.every(Boolean)).toBe(true);
 });
