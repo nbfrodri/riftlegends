@@ -24,7 +24,7 @@ afterEach(cleanup);
 async function renderSettings(locale = "en-US") {
 	await renderInLocale(
 		<AssetsProvider api={fakeAssets().api}>
-			<RouterProvider router={createAppRouter("/ajustes")} />
+			<RouterProvider router={createAppRouter("/ajustes?tab=sound")} />
 		</AssetsProvider>,
 		locale,
 	);
