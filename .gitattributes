@@ -2,3 +2,7 @@
 *.golden text eol=lf
 *.{png,jpg,jpeg,gif,webp,ico,icns,woff,woff2,ttf,otf,ogg,mp3,wav,riv,sqlite} binary
 *.{cmd,bat,ps1} text eol=crlf
+# Decision log tables: keep the rows both sides add, so parallel PRs do not conflict (#658).
+# The ADRs are prose and keep the normal merge.
+docs/decisions/*.md merge=union
+docs/decisions/[0-9]*.md !merge
