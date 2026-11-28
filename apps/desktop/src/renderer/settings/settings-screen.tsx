@@ -24,33 +24,6 @@ import { SoundSettings } from "../sound/sound-settings";
 // Plan 32, E1: Settings as browser-style tabs. The tab lives in the route
 // search, so «Volver» from another screen comes back to it.
 
-const SETTINGS_TABS = [
-	"general",
-	"display",
-	"sound",
-	"game",
-	"accessibility",
-	"data",
-	"shortcuts",
-	"credits",
-] as const;
-
-type SettingsTab = (typeof SETTINGS_TABS)[number];
-
-interface SettingsSearch {
-	tab?: SettingsTab | undefined;
-}
-
-const isTab = (value: unknown): value is SettingsTab =>
-	SETTINGS_TABS.includes(value as SettingsTab);
-
-export function parseSettingsSearch(
-	search: Record<string, unknown>,
-): SettingsSearch {
-	// An explicit key: the root route passes the raw search through.
-	return { tab: isTab(search.tab) ? search.tab : undefined };
-}
-
 const gutter = "px-[clamp(14px,1.35vw,28px)]";
 
 function LanguageSettings() {
@@ -95,24 +68,45 @@ function LanguageSettings() {
 const settingsPanel =
 	"flex flex-col gap-[clamp(18px,2.8vh,32px)] p-[clamp(12px,1.15vw,18px)]";
 
-const PANELS: Record<SettingsTab, { content?: ReactNode; className?: string }> =
+/**
+ * The tabs, in order. A tab appears only once it has a setting: each piece of
+ * plan 32 adds its own entry here (and its `settings.tab.<value>` labels).
+ */
+const SETTINGS_TABS = [
 	{
-		general: {
-			content: (
-				<>
-					<LanguageSettings />
-					<CursorSettings />
-				</>
-			),
-		},
-		display: {},
-		sound: { content: <SoundSettings /> },
-		game: {},
-		accessibility: {},
-		data: { content: <ContentSettings /> },
-		shortcuts: {},
-		credits: { content: <CreditsPanel />, className: "p-0" },
-	};
+		value: "general",
+		content: (
+			<>
+				<LanguageSettings />
+				<CursorSettings />
+			</>
+		),
+	},
+	{ value: "sound", content: <SoundSettings /> },
+	{ value: "data", content: <ContentSettings /> },
+	{ value: "credits", content: <CreditsPanel />, className: "p-0" },
+] as const satisfies readonly {
+	value: string;
+	content: ReactNode;
+	className?: string;
+}[];
+
+type SettingsTab = (typeof SETTINGS_TABS)[number]["value"];
+
+interface SettingsSearch {
+	tab?: SettingsTab | undefined;
+}
+
+const isTab = (value: unknown): value is SettingsTab =>
+	SETTINGS_TABS.some((tab) => tab.value === value);
+
+/** An unknown or hidden tab opens General. */
+export function parseSettingsSearch(
+	search: Record<string, unknown>,
+): SettingsSearch {
+	// An explicit key: the root route passes the raw search through.
+	return { tab: isTab(search.tab) ? search.tab : undefined };
+}
 
 export function SettingsScreen({
 	search,
@@ -138,23 +132,23 @@ export function SettingsScreen({
 				className={cn(gutter, "flex min-h-0 flex-1 flex-col")}
 			>
 				<TabsList label={t("settings.tabs")}>
-					{SETTINGS_TABS.map((value) => (
+					{SETTINGS_TABS.map(({ value }) => (
 						<Tab key={value} value={value}>
 							{t(`settings.tab.${value}`)}
 						</Tab>
 					))}
 				</TabsList>
-				{SETTINGS_TABS.map((value) => (
+				{SETTINGS_TABS.map(({ value, content, ...panel }) => (
 					<TabsPanel
 						key={value}
 						value={value}
 						className={cn(
 							"scroll-edge min-h-0 flex-1",
 							settingsPanel,
-							PANELS[value].className,
+							"className" in panel && panel.className,
 						)}
 					>
-						{PANELS[value].content}
+						{content}
 					</TabsPanel>
 				))}
 			</Tabs>
