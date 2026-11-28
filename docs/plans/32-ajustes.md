@@ -1,6 +1,6 @@
 # Plan 32 — Ajustes con pestañas
 
-- **Estado:** aprobado (29-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-29-11-2026). Issue #681.
+- **Estado:** aprobado (29-11-2026), troceado en #691 a #703 con las [decisiones del usuario](#5-decisiones-del-usuario-29-11-2026). Issue #681.
 - **Fase:** transversal. Las pestañas y los ajustes de juego entran ya; las actualizaciones necesitan además el empaquetado de la Fase 11 ([plan general](00-plan-general.md#fase-11--distribución)).
 - **Depende de:** nada para las pestañas. Las actualizaciones dependen del plan 25 (empaquetado y publicación de releases), que aún no existe.
 
@@ -171,19 +171,19 @@ Diseño en la app:
 
 | # | Issue | Área | Milestone | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- | --- |
-| E1 | `ui: settings as browser-style tabs` (componente `Tabs`, 8 pestañas con los ajustes actuales, `tab` en la ruta, redirección de Créditos) | `area:ui` | Fase 4 | P1 a P6, G1, G2, S1, C1 y R1 | — |
-| E2 | `draft: default turn timer and its duration in settings` (incluye el ayudante `storedSetting`) | `area:draft` | Fase 4 | J1 y J2 | E1 |
-| E3 | `match: default playback speed in settings` | `area:match` | Fase 4 | J3 | E2 |
-| E4 | `draft: default fearless mode in settings` | `area:draft` | Fase 4 | J4 | E2 |
-| E5 | `competition: what to do when my series comes up` | `area:competition`, `area:core` | Fase 4 | J5 y un test del núcleo del comando nuevo | E2 |
-| E6 | `ui: force reduced motion from settings` | `area:ui` | Fase 4 | A1, A2 y A5 | E2 |
-| E7 | `ui: colour-blind side palette` | `area:ui` | Fase 4 | A3 y A4 | E2 |
-| E8 | `ui: remember window size and full screen` (incluye `main/settings.ts`) | `area:ui`, `area:infra` | Fase 4 | D2, D3 y D4 | E1 |
-| E9 | `ui: interface scale` | `area:ui` | Fase 4 | D1 | E8 |
-| E10 | `content: show and clear the asset cache` (incluye `AlertDialog`) | `area:content` | Fase 4 | C2 y C3 | E1 |
-| E11 | `ui: reset settings` | `area:ui` | Fase 4 | C4 | E8 y E10 |
-| E12 | `ui: keyboard shortcuts list` | `area:ui`, `area:i18n` | Fase 4 | K1 | E1 |
-| E13 | `infra: in-app updates and channel` (adaptador, IPC, UI de General; actualiza la fila de releases del registro y el ADR 0001) | `area:infra` | Fase 11 | G3 a G6, con un `autoUpdater` falso | E8 y el plan 25 para probarlo de verdad |
+| E1 (#691) | `ui: settings as browser-style tabs` (componente `Tabs`, 8 pestañas con los ajustes actuales, `tab` en la ruta, redirección de Créditos) | `area:ui` | Fase 4 | P1 a P6, G1, G2, S1, C1 y R1 | — |
+| E2 (#692) | `draft: default turn timer and its duration in settings` (incluye el ayudante `storedSetting`) | `area:draft` | Fase 4 | J1 y J2 | #691 |
+| E3 (#693) | `match: default playback speed in settings` | `area:match` | Fase 4 | J3 | #692 |
+| E4 (#694) | `draft: default fearless mode in settings` | `area:draft` | Fase 4 | J4 | #692 |
+| E5 (#695) | `competition: what to do when my series comes up` | `area:competition`, `area:core` | Fase 4 | J5 y un test del núcleo del comando nuevo | #692 |
+| E6 (#696) | `ui: force reduced motion from settings` | `area:ui` | Fase 4 | A1, A2 y A5 | #692 |
+| E7 (#697) | `ui: colour-blind side palette` | `area:ui` | Fase 4 | A3 y A4 | #692 |
+| E8 (#698) | `ui: remember window size and full screen` (incluye `main/settings.ts`) | `area:ui`, `area:infra` | Fase 4 | D2, D3 y D4 | #691 |
+| E9 (#699) | `ui: interface scale` | `area:ui` | Fase 4 | D1 | #698 |
+| E10 (#700) | `content: show and clear the asset cache` (incluye `AlertDialog`) | `area:content` | Fase 4 | C2 y C3 | #691 |
+| E11 (#701) | `ui: reset settings` | `area:ui` | Fase 4 | C4 | #698 y #700 |
+| E12 (#702) | `ui: keyboard shortcuts list` | `area:ui`, `area:i18n` | Fase 4 | K1 | #691 |
+| E13 (#703) | `infra: in-app updates and channel` (adaptador, IPC, UI de General; actualiza la fila de releases del registro y el ADR 0001) | `area:infra` | Fase 11 | G3 a G6, con un `autoUpdater` falso | #698 y el plan 25 para probarlo de verdad |
 
 Cada PR que cambie una decisión vigente (por ejemplo, el temporizador del Torneo, hoy apagado por #490) actualiza el registro de decisiones en el mismo PR. E1 añade la fila de las pestañas.
 
