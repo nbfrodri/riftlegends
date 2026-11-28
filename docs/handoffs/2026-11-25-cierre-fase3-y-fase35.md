@@ -4,21 +4,38 @@ Estado: en curso. Sustituye a [2026-11-22-fase3-datos-reales.md](../archive/hand
 
 Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/README.md](../../scripts/README.md).
 
-## ▶ Estado para retomar (28-11, tarde) — leer esto primero
+## ▶ Estado para retomar (28-11, noche) — leer esto primero
 
-**Cola de fusión vacía y sin PR abiertos.** `main` en verde hasta #669 (`SIM_VERSION` 22). **Fase 3 cerrada:** Stryker 78,44 % (umbral 70 %), fusionado en #669 (cierra #650).
+`main` en verde hasta #673 (`SIM_VERSION` 22). **Fase 3 cerrada** (Stryker 78,44 %, #669). Fusionado además: #671 (scripts, handoff y plan 08 en `main`, cierra #659) y #673 (valores desfasados del registro, `Refs #658`).
 
-| Tarea | Dónde | Estado | Siguiente |
-| --- | --- | --- | --- |
-| #374 hechizos de invocador | `feat/374-summoner-spells`, `../riftlegends-374` | desbloqueado por #641 (definitivas) y #634 (datos); reutiliza `resource` de los hechos y `packages/core/match/ultimates.ts`; llevará `SIM_VERSION` 23 | en marcha |
-| #584 año ≤ 60 s | `perf/584-draft-ai-cache`, `../riftlegends-584b`; `perf/584-cheaper-edge` descartable (no acelera) | el 50 % del tiempo es la IA de draft; cachear `synergy`, `worstMatchup` y `lanesOf` por campeón y rol | en marcha |
-| Auditoría de mantenibilidad | [docs/audits/2026-11-28-improvement-proyecto.md](../audits/2026-11-28-improvement-proyecto.md) | hechos #649, #650, #651 y #664; abiertos #652 a #663 | #652 a #655 ya se pueden lanzar; #658 (registro de decisiones) con la cola vacía; #657 va en el plan 13 antes de la Fase 5 |
+**Subagentes en marcha** (cada uno abre su PR y NO encola; el usuario da el visto bueno con capturas antes de encolar):
 
-- **Decisiones del usuario del 28-11:** niveles del MSI en el orden real de 2026 y cuartos de Worlds sin restricción de revancha (#637); definitivas por cargas guardan la recarga de una carga (#634); sorteo visible como nivel y liga dentro de las casillas del cuadro (#638); Stryker completo e incremental, sin `ignoreStatic`; en `map` y `grubs`, un test constructor con su límite en vez de subir el de la suite.
-- **Esperan a otro issue:** #352 a #350 y #351; la parte 2 de #364 a #363; #648 (sorteo de grupos de First Stand en el hub) sin empezar.
-- **Fase 3.5 pendiente:** #374, #540 (K23 a K27 y bajas por partida), #356, #362, #363, #410, #320, #350, #351, #354, #355, #326, #338, #357 y #358. Plan vivo: [plan 08](../plans/08-simulacion-de-partida.md).
-- **Fase 4:** quedan #429 (golden del año, espera al final de la 3.5), #427 (MSI y Worlds sin verificar) y #648, más #656 y #661 de la auditoría.
-- **Windows:** #570 (pantalla de carga sin red a veces tarda más de 15 s) sigue abierto.
+| Tarea | Rama y worktree | Estado |
+| --- | --- | --- |
+| #374 hechizos de invocador (`SIM_VERSION` 23) | `feat/374-summoner-spells`, `../riftlegends-374` | en marcha |
+| #652 a #655, auditoría del núcleo (un PR por issue) | `chore/652-contest-ids` (PR #672), `chore/655-int-division` (PR #674), `test/653-expected-fail-bands`, y la de #654 | #672 y #674 abiertos; #653 y #654 en marcha. #654 y #655 tocan `death-timer.ts`: fusionar en el orden que diga cada PR |
+| #584 año ≤ 60 s (optimización exacta de la IA de draft) | `perf/584-draft-ai-cache`, `../riftlegends-584b` | en marcha; `Refs #584` y `#532`; digest y goldens idénticos |
+| #658 paso B: registro por áreas | `docs/658-decision-log-by-area`, `../riftlegends-658b` | en marcha. Decisión del usuario: regla de redacción, estructura B (índice más un fichero por área: `simulacion.md`, `draft.md`, `datos-reales.md`, `competicion.md`, `estilo-visual.md`), `merge=union` en `.gitattributes` y test de guarda (400 caracteres por fila, un enlace, sin constantes, sin repetidas) |
+| Cuadro: «Campeón» y sorteo | `fix/bracket-champion-box`, `../riftlegends-bracket-champ` | en marcha. Decisión del usuario: «Campeón» solo en la fase que decide la competición y en columna propia a la derecha de la final (hoy tapa series en los grupos GSL de First Stand); quitar «Sorteo por niveles» y las etiquetas N1…N4 de las casillas, dejando el logo de la liga |
+| Calendario más rico | `feat/calendar-series-detail`, `../riftlegends-calendar-series` | en marcha. Decisión del usuario: en cada serie, logo y nombre de la competición, fase y ronda, formato (Bo) y orden del día («Serie 2 de 4») |
+
+**PR abiertos pendientes del usuario:**
+- #676: «Rating» centrado sobre su número en la ficha de jugador. Captura en `~/.cache/rift-tmp/676-player-card.png`.
+- #672 y #674: auditoría del núcleo, sin cambio visual. Comprobar que los goldens no cambian.
+
+**Siguiente:**
+- #675: endurecer `scripts/queue.sh` y `ship.sh` (ShellCheck y Bats), con la cola vacía.
+- #670: subir la mutación de `stage-draw`, `group-standings` y el calendario.
+- #648: sorteo de grupos de First Stand en el hub.
+- #656, #657 (plan 13 antes de la Fase 5) y #660 a #663, de la auditoría.
+
+**Esperan a otro issue:** #352 a #350 y #351; la parte 2 de #364 a #363.
+
+**Fase 3.5 pendiente:** #540 (K23 a K27 y bajas por partida), #356, #362, #363, #410, #320, #350, #351, #354, #355, #326, #338, #357 y #358. Plan vivo: [plan 08](../plans/08-simulacion-de-partida.md).
+
+**Fase 4:** quedan #429 (golden del año, tras #584), #427 (MSI y Worlds sin verificar), #648 y #670.
+
+**Windows:** #570 (pantalla de carga sin red a veces tarda más de 15 s) sigue abierto.
 
 ## Avisos
 
