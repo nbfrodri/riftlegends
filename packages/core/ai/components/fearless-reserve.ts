@@ -1,4 +1,4 @@
-import { SCALE } from "../../math";
+import { SCALE } from "../../math/fixed";
 import type { Champion } from "../content-index";
 import type { AiContext } from "../context";
 

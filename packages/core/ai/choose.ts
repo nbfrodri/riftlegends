@@ -1,5 +1,6 @@
 import type { AiSettings } from "@rift-legends/contracts";
-import { abs, type Fixed, max, mul, SCALE } from "../math";
+import { type Fixed, mul, SCALE } from "../math/fixed";
+import { abs, max } from "../math/int";
 import { int, weighted } from "../rng/helpers";
 import type { Rng } from "../rng/streams";
 import type { Component } from "./context";

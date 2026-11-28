@@ -1,5 +1,5 @@
 import type { AiContent } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { SCALE } from "../../math/fixed";
 import type { Champion } from "../content-index";
 
 type Plans = AiContent["identities"];

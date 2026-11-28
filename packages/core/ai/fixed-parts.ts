@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import { SCALE } from "../math";
+import { SCALE } from "../math/fixed";
 import { compositionFor } from "./components/composition";
 import { fearlessReserveFor } from "./components/fearless-reserve";
 import { identityFor } from "./components/identity";

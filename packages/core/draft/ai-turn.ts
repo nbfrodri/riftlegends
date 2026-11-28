@@ -18,7 +18,7 @@ import { type AiContext, nonzeroComponents } from "../ai/context";
 import { lookahead } from "../ai/lookahead";
 import { PROFILES } from "../ai/profiles";
 import { decideSide } from "../ai/side-choice";
-import { type Fixed, mul, SCALE } from "../math";
+import { type Fixed, mul, SCALE } from "../math/fixed";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";

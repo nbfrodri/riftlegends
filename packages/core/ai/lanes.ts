@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import { SCALE } from "../math";
+import { SCALE } from "../math/fixed";
 import { comfort } from "./components/comfort";
 import { meta } from "./components/meta";
 import type { indexContent } from "./content-index";

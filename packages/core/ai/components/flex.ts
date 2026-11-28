@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { SCALE } from "../../math/fixed";
 import type { Champion, Roster } from "../content-index";
 import { canAssign } from "../positions";
 import { comfort } from "./comfort";
