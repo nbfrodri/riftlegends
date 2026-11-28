@@ -139,6 +139,7 @@ test("P6: the arrow keys walk the eight Settings tabs at 1280x720 without page s
 
 	for (const locale of ["en", "es"] as const) {
 		const tabs = TABS[locale];
+		const first = tabs[0] as string;
 		if (locale === "es") {
 			await appWindow.getByRole("tab", { name: "General" }).click();
 			await appWindow.getByRole("combobox", { name: "Language" }).click();
@@ -149,7 +150,7 @@ test("P6: the arrow keys walk the eight Settings tabs at 1280x720 without page s
 		}
 		const list = appWindow.getByRole("tablist");
 		await expect(list.getByRole("tab")).toHaveText(tabs);
-		await list.getByRole("tab", { name: tabs[0] }).focus();
+		await list.getByRole("tab", { name: first }).focus();
 		for (const [index, name] of tabs.entries()) {
 			if (index > 0) await appWindow.keyboard.press("ArrowRight");
 			const tab = list.getByRole("tab", { name });
@@ -165,6 +166,6 @@ test("P6: the arrow keys walk the eight Settings tabs at 1280x720 without page s
 		}
 		// The last tab loops back to the first.
 		await appWindow.keyboard.press("ArrowRight");
-		await expect(list.getByRole("tab", { name: tabs[0] })).toBeFocused();
+		await expect(list.getByRole("tab", { name: first })).toBeFocused();
 	}
 });
