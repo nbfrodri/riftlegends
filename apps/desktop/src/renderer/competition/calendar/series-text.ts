@@ -130,3 +130,38 @@ export function seriesLabel(
 			})
 		: t("competition.calendar.series", { context, a, b });
 }
+
+/** Series of one day that share competition, stage, round and format. */
+export interface SeriesGroup {
+	readonly key: string;
+	readonly series: readonly ScheduleSlot[];
+}
+
+/** What a series shares with the others of its group. */
+export const groupKey = (slot: ScheduleSlot) =>
+	[
+		slot.competition,
+		slot.stage,
+		slot.round?.kind,
+		slot.round?.n,
+		slot.bestOf,
+	].join("/");
+
+/** Groups the series of a day by competition and stage, in their order (#679). */
+export function groupSeries(series: readonly ScheduleSlot[]): SeriesGroup[] {
+	const groups = new Map<string, ScheduleSlot[]>();
+	for (const slot of series) {
+		const key = groupKey(slot);
+		groups.set(key, [...(groups.get(key) ?? []), slot]);
+	}
+	return [...groups].map(([key, list]) => ({ key, series: list }));
+}
+
+/** The round of a group: «Semifinal 1» alone, «Semifinal» for several. */
+export function groupRoundText(t: TFunction, { series }: SeriesGroup) {
+	const [first] = series;
+	if (!first?.round) return "";
+	if (series.length === 1) return roundText(t, first);
+	const { index: _index, ...round } = first.round;
+	return roundText(t, { ...first, round });
+}

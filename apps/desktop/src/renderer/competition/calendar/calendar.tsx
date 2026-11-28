@@ -17,6 +17,7 @@ import {
 import { CalendarGrid } from "./calendar-grid";
 import {
 	formatText,
+	groupKey,
 	isPlayed,
 	orderText,
 	roundText,
@@ -207,24 +208,36 @@ function DayList({
 			{series.map((slot, index) => {
 				const label = seriesLabel(t, names, slot);
 				const competition = names.competition(slot.competition);
+				// The first series of a group names where it is played and its
+				// format; the next ones of the group leave those cells empty (#679).
+				const starts =
+					index === 0 ||
+					groupKey(series[index - 1] as ScheduleSlot) !== groupKey(slot);
 				const cells = (
 					<>
-						{showCompetition && (
-							<span className="flex min-w-0 items-center gap-2">
-								<LeagueLogo
-									id={competitionLogoId(slot.competition)}
-									name={competition}
-									className="size-5"
-								/>
-								<span className="truncate">{competition}</span>
+						{showCompetition &&
+							(starts ? (
+								<span className="flex min-w-0 items-center gap-2">
+									<LeagueLogo
+										id={competitionLogoId(slot.competition)}
+										name={competition}
+										className="size-5"
+									/>
+									<span className="truncate">{competition}</span>
+								</span>
+							) : (
+								<span />
+							))}
+						{starts ? (
+							<span className="grid min-w-0 leading-tight">
+								<span className="truncate text-[12px] text-muted">
+									{stageText(names.stage(slot))}
+								</span>
+								<span className="truncate">{roundText(t, slot)}</span>
 							</span>
+						) : (
+							<span />
 						)}
-						<span className="grid min-w-0 leading-tight">
-							<span className="truncate text-[12px] text-muted">
-								{stageText(names.stage(slot))}
-							</span>
-							<span className="truncate">{roundText(t, slot)}</span>
-						</span>
 						<Side slot={slot} names={names} index={0} />
 						<span
 							className={cn(
@@ -238,9 +251,11 @@ function DayList({
 						</span>
 						<Side slot={slot} names={names} index={1} />
 						<span className="grid min-w-0 text-right leading-tight">
-							<span className="font-semibold tabular-nums">
-								{formatText(t, slot)}
-							</span>
+							{starts && (
+								<span className="font-semibold tabular-nums">
+									{formatText(t, slot)}
+								</span>
+							)}
 							<span className="truncate text-[12px] text-muted">
 								{orderText(t, slot)}
 							</span>
@@ -257,7 +272,7 @@ function DayList({
 					tabIndex: index === 0 ? 0 : -1,
 				};
 				return (
-					<li key={slot.id}>
+					<li key={slot.id} className={cn(starts && index > 0 && "mt-2")}>
 						{isPlayed(slot) ? (
 							<button
 								type="button"
