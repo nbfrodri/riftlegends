@@ -2,7 +2,7 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import { SCALE } from "../math";
 import { compositionFor } from "./components/composition";
 import { fearlessReserveFor } from "./components/fearless-reserve";
-import { flex } from "./components/flex";
+import { flexFor } from "./components/flex";
 import { identityFor } from "./components/identity";
 import { rivalsInRole, worstMatchup } from "./components/matchup";
 import {
@@ -180,6 +180,8 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	// since the winner is the best total with ties by id whatever the order.
 	const order = byBound(fixed);
 
+	let flexBase: ReturnType<typeof flexFor> | undefined;
+
 	/** The best reply when the rival's last pick is `last`; undefined without a free champion. */
 	return (last: string): string | undefined => {
 		const rivals = selectedChampions([...enemy, last], index.champions);
@@ -194,7 +196,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 		};
 		const keep = keepable ? keepCost(keepable, rivals) : undefined;
 		const lastInPools = poolIds.has(last);
-		let unavailable: Set<string> | undefined;
+		let lastFlex: ReturnType<typeof flexFor> | undefined;
 		let best: string | undefined;
 		let bestTotal = Number.MIN_SAFE_INTEGER;
 		for (let at = 0; ; at++) {
@@ -223,22 +225,15 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 			let flexPoints = 0;
 			if (item.flexRoles && item.candidate) {
 				if (lastInPools) {
-					unavailable ??= new Set([...baseUnavailable, last]);
-					flexPoints = flex(
-						item.candidate,
-						item.flexRoles,
+					lastFlex ??= flexFor(
 						allies,
 						roster,
-						unavailable,
+						new Set([...baseUnavailable, last]),
 					);
+					flexPoints = lastFlex(item.candidate, item.flexRoles);
 				} else {
-					item.baseFlex ??= flex(
-						item.candidate,
-						item.flexRoles,
-						allies,
-						roster,
-						baseUnavailable,
-					);
+					flexBase ??= flexFor(allies, roster, baseUnavailable);
+					item.baseFlex ??= flexBase(item.candidate, item.flexRoles);
 					flexPoints = item.baseFlex;
 				}
 			}

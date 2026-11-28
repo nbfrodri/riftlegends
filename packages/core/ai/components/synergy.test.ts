@@ -1,9 +1,24 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { loadRealContent } from "../../content/real";
+import { SCALE } from "../../math";
 import { indexContent } from "../content-index";
 import { fictionalContent } from "../fixtures/content";
-import { synergy, synergyWith } from "./synergy";
+import { synergyWith } from "./synergy";
+
+/** The direct reading of one champion, as before #584. */
+function synergy(
+	partners: ReadonlyMap<string, number> | undefined,
+	picks: readonly string[],
+	bans: readonly (string | null)[],
+): number {
+	if (!partners) return 0;
+	let sum = 0;
+	for (const id of picks) {
+		if (!bans.includes(id)) sum += (partners.get(id) ?? 0) * SCALE;
+	}
+	return sum;
+}
 
 // The read of each decision (#584) gives every champion the points of reading
 // its partners one by one.

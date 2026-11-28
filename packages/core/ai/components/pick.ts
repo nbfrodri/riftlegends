@@ -9,7 +9,7 @@ import { openLanesFor, roleMask } from "../lanes";
 import { canAssign } from "../positions";
 import { compositionFor } from "./composition";
 import { fearlessReserveFor } from "./fearless-reserve";
-import { flex } from "./flex";
+import { flexFor } from "./flex";
 import { identityFor } from "./identity";
 import { rivalsInRole, worstMatchup } from "./matchup";
 import {
@@ -38,6 +38,7 @@ export function pickScorer(ctx: AiContext) {
 		...enemy,
 		...ctx.bans.filter((b) => b !== null),
 	]);
+	const flexOf = flexFor(allies, roster, unavailable);
 	const liveOwn = own.filter((id) => !ctx.bans.includes(id));
 	const synergyOf = synergyWith(index, liveOwn, []);
 	const composition = compositionFor(allies);
@@ -96,9 +97,7 @@ export function pickScorer(ctx: AiContext) {
 			}
 		}
 		scores.flex =
-			trusted && open.lanes.length > 1
-				? flex(candidate, open.roles, allies, roster, unavailable)
-				: 0;
+			trusted && open.lanes.length > 1 ? flexOf(candidate, open.roles) : 0;
 		scores.synergy = synergyOf(champion);
 		scores.composition = composition(candidate);
 		scores.identity = identity(candidate);
