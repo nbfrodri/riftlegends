@@ -34,6 +34,9 @@ export default defineConfig({
 			"packages/core/match/risk.test.ts",
 			// Benchmark, not a behaviour test.
 			"**/*.bench.test.ts",
+			// Replays days of the real season: competition mutants timed out there (884 of 4,472). The
+			// season engine keeps its behavioural tests in the other season*.test.ts files.
+			"apps/desktop/src/core-host/season-replay.test.ts",
 		],
 		testTimeout: 60_000,
 	},
