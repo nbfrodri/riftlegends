@@ -4,7 +4,7 @@ import { indexContent, selectedChampions } from "../content-index";
 import { type AiContext, type Component, nonzeroComponents } from "../context";
 import { canAssign } from "../positions";
 import { meta } from "./meta";
-import { synergy } from "./synergy";
+import { synergyWith } from "./synergy";
 import { targetBan } from "./target-ban";
 import { threatBan } from "./threat-ban";
 
@@ -18,6 +18,7 @@ export function banScores(ctx: AiContext) {
 	const rivals = selectedChampions(enemy, index.champions);
 	const allies = selectedChampions(ctx.picks[ctx.team] ?? [], index.champions);
 	const roster = index.rosters.get(ctx.rival);
+	const synergyOf = synergyWith(index, enemy, ctx.bans);
 	const open = new Map<Role, boolean>();
 	const canTake = (role: Role) => {
 		let ok = open.get(role);
@@ -34,7 +35,7 @@ export function banScores(ctx: AiContext) {
 		if (positions.length === 0) return undefined;
 		return {
 			meta: positions.reduce((best, p) => max(best, meta(p.tier)), 0),
-			synergy: synergy(index.synergies.get(champion), enemy, ctx.bans),
+			synergy: synergyOf(champion),
 			targetBan: targetBan(
 				ctx.knowsRivalPools,
 				roster,

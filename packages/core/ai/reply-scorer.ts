@@ -12,7 +12,7 @@ import {
 	orderPlan,
 	securePoints,
 } from "./components/side";
-import { synergy } from "./components/synergy";
+import { synergyWith } from "./components/synergy";
 import {
 	type Champion,
 	indexContent,
@@ -59,6 +59,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 		...base.bans.filter((b) => b !== null),
 	]);
 	const liveOwn = own.filter((id) => !base.bans.includes(id));
+	const synergyOf = synergyWith(index, liveOwn, []);
 	const composition = compositionFor(allies);
 	const identity = identityFor(base.content.identities, allies);
 	const takeable = roleMask((role) => canAssign(allies, role));
@@ -93,7 +94,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 		const matchupBound = open.matchupTop;
 		const metaBound = open.metaTop;
 		const rest = {
-			synergy: synergy(index.synergies.get(champion), liveOwn, []),
+			synergy: synergyOf(champion),
 			composition: composition(candidate),
 			identity: identity(candidate),
 			fearless: fearlessReserve(base, candidate),

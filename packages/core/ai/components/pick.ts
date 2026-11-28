@@ -19,7 +19,7 @@ import {
 	orderPlan,
 	securePoints,
 } from "./side";
-import { synergy } from "./synergy";
+import { synergyWith } from "./synergy";
 
 /**
  * Scores the candidates of one decision. What does not depend on the
@@ -39,6 +39,7 @@ export function pickScorer(ctx: AiContext) {
 		...ctx.bans.filter((b) => b !== null),
 	]);
 	const liveOwn = own.filter((id) => !ctx.bans.includes(id));
+	const synergyOf = synergyWith(index, liveOwn, []);
 	const composition = compositionFor(allies);
 	const identity = identityFor(ctx.content.identities, allies);
 	const takeable = roleMask((role) => canAssign(allies, role));
@@ -96,7 +97,7 @@ export function pickScorer(ctx: AiContext) {
 			trusted && open.lanes.length > 1
 				? flex(candidate, open.roles, allies, roster, unavailable)
 				: 0;
-		scores.synergy = synergy(index.synergies.get(champion), liveOwn, []);
+		scores.synergy = synergyOf(champion);
 		scores.composition = composition(candidate);
 		scores.identity = identity(candidate);
 		scores.fearlessReserve = fearlessReserve(ctx, candidate);

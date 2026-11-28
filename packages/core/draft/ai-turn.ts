@@ -215,7 +215,9 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 				const points = scores[key] as number;
 				if (points === 0) continue;
 				sum += points;
-				weightedSum += mul(points as Fixed, weights[key] ?? (SCALE as Fixed));
+				const weight = weights[key] ?? (SCALE as Fixed);
+				// ×1 leaves the points as they are; `mul` would give the same.
+				weightedSum += weight === SCALE ? points : mul(points as Fixed, weight);
 			}
 		}
 		totals[i] = sum;
