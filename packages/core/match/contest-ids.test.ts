@@ -1,0 +1,40 @@
+import { describe, expect, test } from "vitest";
+import { CONTEST_IDS } from "../rng/scopes";
+import { CONVERSION_ID } from "./contests/conversion";
+import { MATCH_CONTESTS } from "./loop";
+
+const registered = Object.values(CONTEST_IDS);
+
+describe("CONTEST_IDS", () => {
+	test("numbers are unique and positive integers", () => {
+		expect(new Set(registered).size).toBe(registered.length);
+		for (const n of registered) {
+			expect(Number.isInteger(n) && n > 0 && n <= 0xffffffff).toBe(true);
+		}
+	});
+
+	test("existing numbers are stable", () => {
+		expect(CONTEST_IDS).toEqual({
+			laneTop: 1,
+			laneMid: 2,
+			laneBot: 3,
+			gank: 4,
+			dragon: 10,
+			herald: 11,
+			baron: 12,
+			elder: 13,
+			grub: 14,
+			push: 20,
+			fight: 30,
+			conversion: 46,
+		});
+	});
+
+	test("every contest of a game uses its own registered id", () => {
+		const used = [...MATCH_CONTESTS.map((c) => c.id), CONVERSION_ID];
+		expect(new Set(used).size).toBe(used.length);
+		expect([...used].sort((a, b) => a - b)).toEqual(
+			[...registered].sort((a, b) => a - b),
+		);
+	});
+});
