@@ -389,6 +389,12 @@ describe("series detail", () => {
 		expect(screen.getAllByText("Jornada 4").length).toBe(2);
 		for (const mark of ["·", "|", "•", "/"])
 			expect(document.body.textContent).not.toContain(mark);
+		cleanup();
+		// The week is narrow: «vs», as said in Spanish esports, not «contra».
+		await show({ mode: "week" }, "es-ES");
+		expect(
+			within(seriesIn(40, "msi") as HTMLElement).getByText("vs"),
+		).toBeTruthy();
 	});
 });
 
