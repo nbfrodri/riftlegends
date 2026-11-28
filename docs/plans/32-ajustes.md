@@ -1,0 +1,201 @@
+# Plan 32 — Ajustes con pestañas
+
+- **Estado:** propuesta (28-11-2026), pendiente de aprobar. Issue #681.
+- **Fase:** transversal. Las pestañas y los ajustes de juego entran ya; las actualizaciones necesitan además el empaquetado de la Fase 11 ([plan general](00-plan-general.md#fase-11--distribución)).
+- **Depende de:** nada para las pestañas. Las actualizaciones dependen del plan 25 (empaquetado y repo de releases), que aún no existe.
+
+## 1. Objetivo y alcance
+
+Ajustes pasa de una lista de tarjetas a **pestañas horizontales arriba**, como las de un navegador, con los ajustes nuevos que pidió el usuario el 28-11 (#681).
+
+| Entra | Queda fuera |
+| --- | --- |
+| 8 pestañas: General, Pantalla, Sonido, Partida, Accesibilidad, Datos, Atajos y Créditos | Editar atajos (la pestaña solo los lista) |
+| Ajustes nuevos de pantalla, partida, accesibilidad y datos | Ajustes de la carrera (dificultad, ironman): plan 28 |
+| Actualizaciones en la app: botón, canal estable o beta, estado | Publicar binarios y el workflow de releases: plan 25 |
+| La pestaña en la ruta, para que «Volver» la conserve | Sincronizar ajustes entre equipos |
+
+Sin librerías nuevas: `electron-updater` ya está en [libraries.md](../libraries.md), y `Tabs` y `AlertDialog` vienen de Base UI.
+
+## 2. Lista de tests
+
+Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambio** y la **persistencia** (en `localStorage` o en main, según la [tabla de la sección 3](#dónde-vive-cada-ajuste)). Un valor guardado que no es válido vuelve al valor por defecto sin romper la app.
+
+### Pestañas y ruta
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| P1 | `/ajustes` abre General; `/ajustes?tab=sound` abre Sonido | `tab` desconocido o vacío: General, sin error |
+| P2 | Cambiar de pestaña cambia `tab` en la ruta con `replace`; al ir a otra pantalla y pulsar «Volver», vuelve la misma pestaña | Ir y volver dos veces no apila entradas de historial |
+| P3 | `/ajustes/creditos` lleva a `/ajustes?tab=credits` | El enlace de Créditos de otras pantallas sigue funcionando |
+| P4 | Teclado WAI-ARIA: `tablist`, `tab` con `aria-selected` y `aria-controls`, `tabpanel` con `aria-labelledby`. Flechas izquierda y derecha entre pestañas, Inicio y Fin a la primera y la última, una sola parada de tabulación en la lista | La flecha en la última pestaña vuelve a la primera (`loopFocus`) |
+| P5 | La pestaña elegida se marca con relleno y borde completo, nunca con una línea inferior (#376) ni insignias | Lo vigila la guarda de #376 |
+| P6 | E2E: recorre las 8 pestañas a 1280×720 y ninguna tiene scroll de página | En inglés (textos más largos) tampoco |
+
+### General
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| G1 | Idioma: igual que hoy (selector, `riftlegends.language`, gana al idioma del sistema) | Tests actuales, movidos a la pestaña |
+| G2 | Cursor del juego: igual que hoy (#515) | Tests actuales, movidos |
+| G3 | Canal de actualización: estable por defecto; beta se guarda en main y sobrevive a un reinicio | Con una beta instalada y canal estable, no se ofrece bajar de versión |
+| G4 | «Buscar actualización» muestra en texto: buscando, al día, versión nueva con progreso de descarga, lista para instalar («Reiniciar para actualizar») o error | Sin red: «No se pudo comprobar», sin bloquear nada |
+| G5 | Sin versiones publicadas en el repo, dice «Aún no hay versiones publicadas», no un error | Ver la [pregunta 7](#5-preguntas-para-el-usuario) |
+| G6 | Fuera de la app instalada (desarrollo, tar.gz) el botón está desactivado y explica por qué | El tooltip Caja lo explica; nunca un `title` nativo |
+
+### Pantalla
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| D1 | Escala de la interfaz: 100 % por defecto; 90, 110 y 125 % aplican `setZoomFactor` en main al momento y tras reiniciar | Ver la [pregunta 2](#5-preguntas-para-el-usuario): a 1280×720 con 125 % la vista sería de 1024×576 |
+| D2 | Modo ventana por defecto; «Pantalla completa» y F11 alternan, y el modo se recuerda al reiniciar | En pantalla completa la barra de título propia se oculta |
+| D3 | La ventana recuerda tamaño, posición y si estaba maximizada | Si el monitor guardado ya no existe, la ventana se abre centrada en el principal con el tamaño mínimo garantizado |
+| D4 | Un archivo de ajustes de main dañado o de otra versión no impide arrancar | Se ignora y se usan los valores por defecto |
+
+### Sonido
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| S1 | Volumen general y de efectos con silencio: igual que hoy (#472) | Tests actuales, movidos |
+
+### Partida
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| J1 | Temporizador del draft: apagado por defecto; el valor elegido es el inicial en el draft rápido y en la serie del usuario en Torneo y Competición | En la pantalla de cada serie se puede cambiar solo para esa serie, sin tocar el ajuste |
+| J2 | Duración por turno: 30 s por defecto; la barra, el texto del lector de pantalla y el `draft.timeout` usan la duración elegida | Los tics de los últimos 10 s (#505) siguen igual; con la duración más corta también caben |
+| J3 | Velocidad por defecto de la partida: ×1; cada serie empieza con ella | Cambiarla dentro de la partida vale para el resto de la serie, no cambia el ajuste |
+| J4 | Fearless por defecto: hard; es el valor inicial en el draft rápido y en Torneo | La serie y el torneo aún pueden elegir otro |
+| J5 | Al llegar tu serie: «Parar» por defecto (como hoy) | Con la otra opción, ver la [pregunta 4](#5-preguntas-para-el-usuario) |
+
+### Accesibilidad
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| A1 | «Reducir movimiento»: «Como el sistema» por defecto; «Siempre» reduce aunque el sistema no lo pida | Con el sistema en reducir y el ajuste en «Como el sistema», reduce |
+| A2 | Con «Siempre», `useReducedMotion`, las variantes `motion-safe` y `motion-reduce` de Tailwind y los bloques `@media (prefers-reduced-motion)` del CSS se comportan igual que con el sistema en reducir | Un test recorre los cuatro bloques `@media` actuales para que ninguno se quede fuera |
+| A3 | Colores para daltonismo: apagado por defecto; encendido cambia los dos colores de lado en toda la app (draft, partida, resultado, gráfico de oro, temporizador) | Ningún componente usa un color de lado fijo: todo pasa por `--color-side-blue` y `--color-side-red` |
+| A4 | La paleta para daltonismo cumple AA (≥ 4,5) sobre `canvas`, `panel` y `surface`, y la diferencia entre los dos lados, simulada para protanopía, deuteranopía y tritanopía, es ≥ 60 (ΔE CIELAB) | La paleta actual da 28 en protanopía: el test lo deja documentado |
+
+### Datos
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| C1 | Contenido oficial: igual que hoy (plan 10) | Tests actuales, movidos |
+| C2 | Muestra cuánto ocupa la caché (`userData/assets`) en MB, con una cifra | Caché vacía: «0 MB»; carpeta sin permisos: «No se pudo medir» |
+| C3 | «Vaciar caché» pide confirmación; al confirmar borra la caché y vuelve a la pantalla de carga, que descarga de nuevo o deja continuar sin red con las imágenes de reserva (#555) | Desactivado mientras se descarga; cancelar no borra nada |
+| C4 | «Restablecer ajustes» pide confirmación y vuelve a los valores por defecto los de `localStorage` y los de main | No toca la caché ni las carreras; el idioma vuelve al del sistema |
+
+### Atajos y Créditos
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| K1 | Atajos lista cada atajo con su tecla (`Kbd`) y qué hace, en ES y EN: Alt+B, I, Escape, F11, clic derecho en el pool, flechas, Inicio, Fin, Re Pág y Av Pág del calendario, Intro y Espacio | Un test comprueba que cada atajo tiene texto en los dos catálogos |
+| R1 | Créditos: la pantalla actual dentro de su pestaña | Su test de librerías contra los `package.json` sigue igual |
+
+### Capturas
+
+Una captura por pestaña en `e2e:visual`, para el visto bueno del usuario.
+
+## 3. Diseño
+
+### Pestañas
+
+- Un componente `Tabs` nuevo en `packages/ui-kit` sobre `Tabs` de Base UI 1.9 (`Tabs.Root` controlado con `value` y `onValueChange`, `Tabs.List`, `Tabs.Tab` y `Tabs.Panel`). Base UI ya da los roles, las flechas y `loopFocus`.
+- **Activación al enfocar** (`activateOnFocus`): los paneles son ligeros y así una flecha basta para ver la pestaña, como recomienda WAI-ARIA cuando el panel se muestra al momento.
+- Aspecto de pestaña de navegador en estilo Caja: la elegida tiene el fondo `panel` y se une al panel de debajo con un borde completo; las demás, fondo `canvas` y texto atenuado; hover y pulsado con `press` (#376). Sin líneas inferiores ni insignias.
+- La pestaña va en la búsqueda de la ruta, como `view` en el hub: `validateSearch` con `parseSettingsSearch` y `navigate({ search, replace: true })`. Valores en inglés: `general`, `display`, `sound`, `game`, `accessibility`, `data`, `shortcuts` y `credits`. La ruta `/ajustes/creditos` redirige con `beforeLoad`.
+- Cada pestaña es un panel que cabe en 1280×720 sin scroll de página. Si una crece, scroll dentro del panel (`scroll-edge`).
+
+### Dónde vive cada ajuste
+
+Regla: en el **renderer** (`localStorage`) lo que solo usa la interfaz; en **main** (archivo `settings.json` en `userData`) lo que necesita Electron antes de que cargue la página o fuera de ella.
+
+| Ajuste | Dónde | Clave o campo | Quién lo usa |
+| --- | --- | --- | --- |
+| Idioma | Renderer | `riftlegends.language` (existe) | i18n |
+| Cursor del juego | Renderer | `riftlegends.gameCursor` (existe) | `styles.css` |
+| Sonido | Renderer | `riftlegends.sound` (existe) | `sound/` |
+| Temporizador y duración | Renderer | `riftlegends.draftTimer` | `setup-screen.tsx`, `turn-controls.tsx`, `tournament-screen.tsx` (hoy `timer: false` fijo) |
+| Velocidad por defecto | Renderer | `riftlegends.matchSpeed` | `match/playback.ts` |
+| Fearless por defecto | Renderer | `riftlegends.fearless` | `setup-screen.tsx`, `tournament-setup.tsx` |
+| Al llegar tu serie | Renderer | `riftlegends.mySeries` | `competition/advance.ts` |
+| Reducir movimiento | Renderer | `riftlegends.reduceMotion` | `useReducedMotion` (ui-kit), variantes de Tailwind y CSS |
+| Daltonismo | Renderer | `riftlegends.palette` | Tokens de lado en `tokens.css` |
+| Escala | Main | `zoom` | `webContents.setZoomFactor`, tamaño mínimo de la ventana |
+| Pantalla completa y ventana | Main | `window` (tamaño, posición, maximizada, pantalla completa) | `createMainWindowOptions`, `setFullScreen`, `getNormalBounds` |
+| Canal de actualización | Main | `updateChannel` | `autoUpdater.allowPrerelease` |
+
+**Renderer.** Hoy hay tres módulos casi iguales (leer, validar, guardar, avisar a quien escucha). Con seis ajustes más, el primero que se añada crea un ayudante `storedSetting(key, parse, fallback)` en `apps/desktop/src/renderer/settings/` y los tres actuales pasan a usarlo. Cada ajuste sigue en su archivo; cualquier lectura o escritura que falle no bloquea la app.
+
+**Main.** Un módulo `main/settings.ts` lee `settings.json` al arrancar (validado con Zod; si falla, valores por defecto), escribe con archivo temporal y renombrado, y expone `settings:get` y `settings:set` por IPC con la misma comprobación del marco emisor que el resto de canales. El renderer los usa a través de `window.riftlegends.settings` en el preload.
+
+**Restablecer.** Borra las claves `riftlegends.*` de `localStorage` y pide a main que vuelva a los valores por defecto; después recarga la página.
+
+### Cómo consume cada pantalla su ajuste
+
+- **Temporizador.** `pacing.turnMs` deja de ser una constante y sale del ajuste. El núcleo no cambia: solo recibe `draft.timeout` cuando la interfaz lo manda. El ajuste da el valor inicial de los controles de la serie; el control de cada serie sigue ahí.
+- **Velocidad.** `usePlayback` recibe la velocidad inicial. La de la serie en curso vive en la sesión de draft, para que un Bo5 no vuelva a ×1 en cada mapa.
+- **Fearless.** Valor inicial del control en el draft rápido y en Torneo. El núcleo no cambia.
+- **Al llegar tu serie.** Hoy el núcleo siempre para (`competition.seriesPending`) y el avance se detiene. La opción contraria necesita un comando nuevo; ver la [pregunta 4](#5-preguntas-para-el-usuario).
+- **Reducir movimiento.** Con «Siempre», el renderer pone `data-motion="reduce"` en `<html>`. `useReducedMotion` mira el atributo y la consulta del sistema. En CSS se redefinen `motion-safe` y `motion-reduce` con `@custom-variant` (Tailwind v4 permite sustituir variantes, como hace con `dark`), y los cuatro bloques `@media (prefers-reduced-motion)` de `styles.css` y del ui-kit añaden el mismo selector. Afecta a 8 archivos con el hook y 9 con las variantes. Ver la [pregunta 5](#5-preguntas-para-el-usuario) sobre la reproducción de la partida.
+- **Daltonismo.** El tema es `@theme static`, así que las utilidades usan `var(--color-side-*)`. Basta redefinir las dos variables con `html[data-palette="cvd"]`. Ya no hay colores de lado fijos en el código (el barrido de PixiJS usa un azul de acción, no de lado).
+- **Escala.** Main aplica `setZoomFactor` al cargar y al cambiar. Como el diseño exige al menos 1280×720 de vista, el tamaño mínimo de la ventana pasa a ser 1280×720 por la escala. Ver la [pregunta 2](#5-preguntas-para-el-usuario).
+
+### Actualizaciones
+
+Qué hay hoy y qué falta:
+
+| Pieza | Estado |
+| --- | --- |
+| `electron-updater` en el catálogo | Sí (6.8) |
+| electron-builder y su `publish` (genera `latest.yml`, `beta.yml` y los blockmaps) | **No existe**: es del plan 25 |
+| Repo público de releases | **No existe** `riftlegends-releases`; ver la [pregunta 6](#5-preguntas-para-el-usuario) |
+| Tags `vX.Y.Z-beta.N` y releases marcadas como *pre-release* | Decidido en AGENTS.md, sin ninguna publicada |
+
+Diseño en la app:
+
+- `main/updater.ts` envuelve `autoUpdater` con un adaptador, para probarlo con uno falso. Solo se activa si `app.isPackaged` y el formato lo admite (NSIS y AppImage; tar.gz se actualiza a mano, ADR 0001).
+- Canal: con el proveedor de GitHub, beta es `allowPrerelease = true`. Pasar de beta a estable no baja de versión (`allowDowngrade = false`): se espera a la siguiente estable mayor.
+- Flujo: «Buscar actualización», descarga en segundo plano con progreso, «Reiniciar para actualizar» (`quitAndInstall`). Eventos de `autoUpdater` (`checking-for-update`, `update-available`, `update-not-available`, `download-progress`, `update-downloaded`, `error`) traducidos a un estado del contrato del preload.
+- Comprobación al arrancar: ver la [pregunta 8](#5-preguntas-para-el-usuario).
+
+### Datos
+
+- **Tamaño de la caché:** main suma los archivos de `userData/assets` y lo devuelve por IPC (`assets:size`).
+- **Vaciar:** `assets:clear` espera al cerrojo de sincronización, borra la carpeta y deja el estado en `missing`; el renderer vuelve a la pantalla de carga (#555).
+- **Confirmación:** un `AlertDialog` del ui-kit sobre Base UI, compartido con «Restablecer ajustes».
+
+## 4. Entregables (un issue por fila)
+
+| # | Issue | Área | Milestone | Test que lo cierra | Depende de |
+| --- | --- | --- | --- | --- | --- |
+| E1 | `ui: settings as browser-style tabs` (componente `Tabs`, 8 pestañas con los ajustes actuales, `tab` en la ruta, redirección de Créditos) | `area:ui` | Fase 4 | P1 a P6, G1, G2, S1, C1 y R1 | — |
+| E2 | `draft: default turn timer and its duration in settings` (incluye el ayudante `storedSetting`) | `area:draft` | Fase 4 | J1 y J2 | E1 |
+| E3 | `match: default playback speed in settings` | `area:match` | Fase 4 | J3 | E2 |
+| E4 | `draft: default fearless mode in settings` | `area:draft` | Fase 4 | J4 | E2 |
+| E5 | `competition: what to do when my series comes up` | `area:competition`, `area:core` | Fase 4 | J5 y un test del núcleo del comando nuevo | E2 y la pregunta 4 |
+| E6 | `ui: force reduced motion from settings` | `area:ui` | Fase 4 | A1 y A2 | E2 |
+| E7 | `ui: colour-blind side palette` | `area:ui` | Fase 4 | A3 y A4 | E2 y la pregunta 1 |
+| E8 | `ui: remember window size and full screen` (incluye `main/settings.ts`) | `area:ui`, `area:infra` | Fase 4 | D2, D3 y D4 | E1 |
+| E9 | `ui: interface scale` | `area:ui` | Fase 4 | D1 | E8 y la pregunta 2 |
+| E10 | `content: show and clear the asset cache` (incluye `AlertDialog`) | `area:content` | Fase 4 | C2 y C3 | E1 |
+| E11 | `ui: reset settings` | `area:ui` | Fase 4 | C4 | E8 y E10 |
+| E12 | `ui: keyboard shortcuts list` | `area:ui`, `area:i18n` | Fase 4 | K1 | E1 |
+| E13 | `infra: in-app updates and channel` (adaptador, IPC, UI de General) | `area:infra` | Fase 11 | G3 a G6, con un `autoUpdater` falso | E8 y el plan 25 para probarlo de verdad |
+
+Cada PR que cambie una decisión vigente (por ejemplo, el temporizador del Torneo, hoy apagado por #490) actualiza el registro de decisiones en el mismo PR. E1 añade la fila de las pestañas.
+
+## 5. Preguntas para el usuario
+
+| # | Pregunta | Opciones | Recomendación |
+| --- | --- | --- | --- |
+| 1 | Paleta para daltonismo | a) Azul actual y naranja `#ffb35c`. b) Azul `#7cc4ff` y naranja `#ffb04d`. c) Otra | **a**: cambia solo el rojo, cumple AA (≥ 7,9) y la diferencia simulada sube de 28 a 77 en protanopía. Los lados se siguen llamando azul y rojo, como en LoL |
+| 2 | Escala por encima del 100 % en ventanas pequeñas | a) El tamaño mínimo de la ventana crece con la escala y las escalas que no caben en la pantalla se desactivan con una explicación. b) Solo 90 % y 100 %. c) Dejar que la vista baje de 1280×720 | **a**: a 125 % hace falta una ventana de 1600×900; en un portátil de 1366×768 solo cabrían 90 % y 100 % |
+| 3 | Duraciones del temporizador | a) 20, 30, 45 y 60 s. b) 30 y 60 s. c) Libre con un deslizador | **a**, con 30 s por defecto, que es lo que dura hoy |
+| 4 | «Al llegar tu serie», qué hace la opción que no para | a) La juega la IA con el coach de tu equipo (comando nuevo en el núcleo, mismo hecho `competition.seriesRecorded`). b) Quitar el ajuste hasta el plan 29 (draft delegado en el head coach) | **a**: es pequeño y el plan 29 solo cambiará quién decide. Por defecto, «Parar» |
+| 5 | Reproducción de la partida con «Reducir movimiento» | a) La partida se sigue reproduciendo a la velocidad elegida; solo se quitan las animaciones. b) Como hoy: salta al final | **a**: hoy, con reducir movimiento, la partida salta al final. Con el ajuste forzado, el usuario perdería la partida sin saber por qué |
+| 6 | Dónde se publican las releases | a) En el repo principal, que ya es público. b) En un repo aparte `riftlegends-releases` (decisión del 19-11, pensada para un repo privado) | **a**: un repo y un token menos. Si se elige b, hay que crearlo en el plan 25 |
+| 7 | Sin releases publicadas | a) «Aún no hay versiones publicadas», en texto atenuado. b) Ocultar el bloque de actualizaciones hasta la primera release | **a**: el ajuste de canal ya se puede elegir y probar |
+| 8 | Buscar actualizaciones al arrancar (ADR 0001 la deja opcional) | a) Encendido por defecto y en silencio: sin red no avisa. b) Apagado por defecto | **a**, con el interruptor en General |
+| 9 | Milestone de E1 a E12 | a) Fase 4 (la de ahora). b) Fase 5 | **a**: son pequeños y no dependen de la carrera |
