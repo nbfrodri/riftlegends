@@ -124,7 +124,7 @@ Datos de los goldens (contenido ficticio, `sim_version` 22):
 | Un game (`match/42.golden`) | 67,5 KB; `match.event` es el 96 % |
 | Una serie Bo5 de 4 games (`draft/2026.golden`) | 186 KB; sin `match.event`, unos 21 KB (unos 5 KB por game) |
 
-Con unas 1.000 a 1.500 series al año entre seis ligas e internacionales (estimación, se mide en el primer issue), guardarlo todo serían del orden de 100 a 200 MB por año en JSON. Las instantáneas del mapa por minuto (`SeriesState.maps`) ni siquiera son hechos.
+Con unas 1.000 a 1.500 series al año entre seis ligas e internacionales (estimación, se mide en #720), guardarlo todo serían del orden de 100 a 200 MB por año en JSON. Las instantáneas del mapa por minuto (`SeriesState.maps`) ni siquiera son hechos.
 
 Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**.
 
@@ -133,7 +133,7 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 | Hechos de draft, `match.started`, `match.ended` (líneas, oro, nota) y `competition.seriesRecorded` | Se guardan | Se guardan |
 | `match.event` e instantáneas del mapa | No se emiten ni se guardan; se regeneran si `sim_version` y `content_version` de la carrera coinciden con los de la app | Se guardan |
 
-`season.seriesSummary`, el resultado, las estadísticas y el palmarés leen solo hechos guardados. Solo `season.matchView` de una serie de la IA vuelve a simular, y si las versiones no coinciden contesta `replay-unavailable` y la pantalla lo dice en texto. `SeriesRecord.human` (un `SeriesState` entero, con referencias al contenido) desaparece: las instantáneas del mapa de la serie del usuario se derivan de sus `match.event` o se guardan en su registro (lo decide el issue 6). De paso, un día de temporada deja de mandar por IPC el timeline de todas sus series. Alternativas en [P3](#p3-detalle-de-las-series).
+`season.seriesSummary`, el resultado, las estadísticas y el palmarés leen solo hechos guardados. Solo `season.matchView` de una serie de la IA vuelve a simular, y si las versiones no coinciden contesta `replay-unavailable` y la pantalla lo dice en texto. `SeriesRecord.human` (un `SeriesState` entero, con referencias al contenido) desaparece: las instantáneas del mapa de la serie del usuario se derivan de sus `match.event` o se guardan en su registro (lo decide #726). De paso, un día de temporada deja de mandar por IPC el timeline de todas sus series. Alternativas en [P3](#p3-detalle-de-las-series).
 
 ### Decisión 4: dispatcher y `useCoreQuery` tipados por catálogo
 
@@ -162,24 +162,24 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 ## 4. Entregables
 
-Un issue por fila, milestone «Fase 5 — Carrera v1». El usuario aprobó el troceado el 29-11; los números se enlazan al crearlos.
+Un issue por fila, milestone «Fase 5 — Carrera v1». El usuario aprobó el troceado el 29-11.
 
-| # | Issue | Cierra | Depende de |
+| Issue | Entregable | Cierra | Depende de |
 | --- | --- | --- | --- |
-| 1 | `perf(career)`: medir hechos por serie y por año real, y el coste de guardar el estado | D5 | |
-| 2 | `refactor(contracts)`: dispatcher tipado por catálogo y mapa `QueryViews` | T1, T2, E3 | |
-| 3 | `refactor(desktop)`: `useCoreQuery` y `useCoreCommand` tipados por kind | T3, T4 | 2 |
-| 4 | `refactor(core-host)`: sesión con módulo y enrutado sin prefijos ni `claims` | E1, E2, E4, E6 | 2 |
-| 5 | `refactor(competition)`: `season.seriesSummary` y `season.matchView` en vez de `series` opcional | E5 | 4 |
-| 6 | `feat(competition)`: hechos compactos de las series de la IA y timeline regenerable | D1, D3, D4 | 1, 5 |
-| 7 | `feat(persistence)`: paquete, esquema v1 y transacción de un comando | P1, P3, P4 | |
-| 8 | `feat(career)`: serialización del estado de ida y vuelta | P5 | 6 |
-| 9 | `feat(career)`: módulo `career` con `career.create` y los comandos de temporada | C1 a C4 | 4, 6 |
-| 10 | `feat(core-host)`: guardar y reabrir la carrera (`career.load`) | P2, P6, P9, D2 | 7, 8, 9 |
-| 11 | `feat(persistence)`: migraciones y subida de versiones | P7, P8 | 10 |
-| 12 | `feat(career)`: proyecciones de palmarés, estadísticas y head-to-head | R1, R2 | 10 |
+| [#720](https://github.com/nbfrodri/riftlegends/issues/720) | `perf(career)`: medir hechos por serie y por año real, y el coste de guardar el estado | D5 | |
+| [#721](https://github.com/nbfrodri/riftlegends/issues/721) | `refactor(contracts)`: dispatcher tipado por catálogo y mapa `QueryViews` | T1, T2, E3 | |
+| [#722](https://github.com/nbfrodri/riftlegends/issues/722) | `refactor(desktop)`: `useCoreQuery` y `useCoreCommand` tipados por kind | T3, T4 | #721 |
+| [#723](https://github.com/nbfrodri/riftlegends/issues/723) | `refactor(core-host)`: sesión con módulo y enrutado sin prefijos ni `claims` | E1, E2, E4, E6 | #721 |
+| [#724](https://github.com/nbfrodri/riftlegends/issues/724) | `refactor(competition)`: `season.seriesSummary` y `season.matchView` en vez de `series` opcional | E5 | #723 |
+| [#726](https://github.com/nbfrodri/riftlegends/issues/726) | `feat(competition)`: hechos compactos de las series de la IA y timeline regenerable | D1, D3, D4 | #720, #724 |
+| [#725](https://github.com/nbfrodri/riftlegends/issues/725) | `feat(persistence)`: paquete, esquema v1 y transacción de un comando | P1, P3, P4 | |
+| [#727](https://github.com/nbfrodri/riftlegends/issues/727) | `feat(career)`: serialización del estado de ida y vuelta | P5 | #726 |
+| [#728](https://github.com/nbfrodri/riftlegends/issues/728) | `feat(career)`: módulo `career` con `career.create` y los comandos de temporada | C1 a C4 | #723, #726 |
+| [#729](https://github.com/nbfrodri/riftlegends/issues/729) | `feat(core-host)`: guardar y reabrir la carrera (`career.load`) | P2, P6, P9, D2 | #725, #727, #728 |
+| [#730](https://github.com/nbfrodri/riftlegends/issues/730) | `feat(persistence)`: migraciones y subida de versiones | P7, P8 | #729 |
+| [#731](https://github.com/nbfrodri/riftlegends/issues/731) | `feat(career)`: proyecciones de palmarés, estadísticas y head-to-head | R1, R2 | #729 |
 
-Los issues 1 a 6 sirven ya a la temporada de exhibición y al torneo; se pueden hacer antes del resto. Los 2 a 5 no cambian hechos ni `SIM_VERSION`; el 6 sí cambia los hechos que emite `season.playDay`.
+Los issues #720 a #724 y #726 sirven ya a la temporada de exhibición y al torneo; se pueden hacer antes del resto. #721 a #724 no cambian hechos ni la versión de la simulación; #726 sí cambia los hechos que emite `season.playDay`.
 
 ## 5. Preguntas para el usuario
 
@@ -212,7 +212,7 @@ Resueltas el 29-11: ver la [sección 6](#6-decisiones-del-usuario-29-11-2026).
 | B. Volver a simular, atado al `sim_version` de la carrera | Casi nada en disco | Con cada subida de `SIM_VERSION` se pierde el detalle de todas las series anteriores, también el resumen y las estadísticas si salen de la repetición |
 | **C. Mixto**: hechos compactos de todas las series (unos 5 KB por game), timeline completo de las del usuario y timeline de la IA regenerable solo con las mismas versiones | Resumen, estadísticas y palmarés nunca se pierden; unos 12 a 25 MB por año | Tras actualizar, la repetición minuto a minuto de una serie de la IA antigua no está disponible |
 
-**Recomendación: C**, con el issue 1 como comprobación: si la medición da que A cabe en un presupuesto razonable (por ejemplo, 30 MB por año comprimido), se puede elegir A. La pregunta concreta: **¿aceptas que tras una actualización no se pueda ver minuto a minuto una serie antigua de la IA, si su resultado, draft y estadísticas siguen ahí?**
+**Recomendación: C**, con #720 como comprobación: si la medición da que A cabe en un presupuesto razonable (por ejemplo, 30 MB por año comprimido), se puede elegir A. La pregunta concreta: **¿aceptas que tras una actualización no se pueda ver minuto a minuto una serie antigua de la IA, si su resultado, draft y estadísticas siguen ahí?**
 
 ### P4. Tipos del dispatcher y de las vistas
 
@@ -234,7 +234,7 @@ Resueltas el 29-11: ver la [sección 6](#6-decisiones-del-usuario-29-11-2026).
 | **A. JSON canónico en `TEXT`** | Mismos bytes que los goldens; se lee con cualquier visor de SQLite | Ocupa más |
 | B. MessagePack o JSON comprimido | Menos disco | Otra librería y menos depuración |
 
-**Recomendación: A**, y revisarlo solo si la medición del issue 1 lo pide.
+**Recomendación: A**, y revisarlo solo si la medición de #720 lo pide.
 
 ## 6. Decisiones del usuario (29-11-2026)
 
