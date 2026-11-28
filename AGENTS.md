@@ -95,12 +95,13 @@ Sigue el [inicio rápido del README](README.md#inicio-rápido) para instalar Nod
 ```sh
 mise exec -- pnpm verify
 mise exec -- pnpm test
+mise exec -- pnpm test:fast
 mise exec -- pnpm e2e
 ```
 
-`verify` comprueba lint, tipos, tests y código sin uso con Knip. Debe estar en verde antes de abrir un PR.
+`verify` comprueba lint, tipos, todos los tests y código sin uso con Knip. Debe estar en verde antes de abrir un PR.
 
-`test` ejecuta solo los tests de Vitest. `e2e` compila la app y la prueba con Playwright (`_electron`); en CI corre bajo Xvfb. `e2e:visual` ejecuta las capturas de regresión visual (solo Linux, referencias generadas en el CI; ver [`e2e/visual/README.md`](apps/desktop/e2e/visual/README.md)) y no forma parte de `e2e`. El CI exige `verify` en cada PR (check obligatorio en `protect-main`).
+`test` ejecuta todos los tests de Vitest en dos grupos: primero el **rápido** y después el **lento** (calibración Monte Carlo, pantallas con el núcleo real y repeticiones de temporada; proyectos `*-slow` de [`vitest.config.ts`](vitest.config.ts)). El lento usa 2 workers; `RIFT_SLOW_WORKERS` los cambia. `test:fast` y `verify:fast` saltan el grupo lento, para iterar; `test:slow` ejecuta solo ese. Un test lento nuevo va al grupo lento, sin subir su límite de tiempo. La guarda del `title` nativo es una regla de Biome ([`biome-plugins/no-native-title.grit`](biome-plugins/no-native-title.grit)), no un test. `e2e` compila la app y la prueba con Playwright (`_electron`); en CI corre bajo Xvfb. `e2e:visual` ejecuta las capturas de regresión visual (solo Linux, referencias generadas en el CI; ver [`e2e/visual/README.md`](apps/desktop/e2e/visual/README.md)) y no forma parte de `e2e`. El CI exige `verify` en cada PR (check obligatorio en `protect-main`). En el CI, `verify` reúne cuatro jobs en paralelo: `unit` (`verify:fast`), `slow-tests`, `e2e` y `visual`; solo sale en verde si pasan los cuatro.
 
 ## Legal
 

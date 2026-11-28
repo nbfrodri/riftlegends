@@ -1,0 +1,15 @@
+// A native `title` attribute opens the system tooltip; the app uses the Caja
+// Tooltip (decision #315). Components whose own `title` prop is a heading
+// start with a capital letter and are allowed.
+language js
+
+or {
+	JsxSelfClosingElement(name=$name, attributes=$attributes),
+	JsxOpeningElement(name=$name, attributes=$attributes)
+} where {
+	$name <: r"[a-z].*",
+	$attributes <: some JsxAttribute(name=$attribute) as $title where {
+		$attribute <: "title"
+	},
+	register_diagnostic(span=$title, message="Use the Caja Tooltip, not a native title attribute.")
+}

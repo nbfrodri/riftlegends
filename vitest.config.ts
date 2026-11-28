@@ -1,64 +1,114 @@
-import { defineConfig } from "vitest/config";
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+	defaultExclude,
+	defineConfig,
+	type TestProjectInlineConfiguration,
+} from "vitest/config";
 
-export default defineConfig({
-	test: {
-		projects: [
-			{
-				test: {
-					name: "data-pipeline",
-					include: ["tools/data-pipeline/**/*.test.ts"],
-				},
-			},
-			{
-				test: {
-					name: "ui-kit",
-					include: ["packages/ui-kit/**/*.test.ts"],
-				},
-			},
-			{
-				test: {
-					name: "ui-kit-dom",
-					include: ["packages/ui-kit/**/*.test.tsx"],
-					environment: "happy-dom",
-					setupFiles: ["packages/ui-kit/test/layout.ts"],
-				},
-			},
-			{
-				test: {
-					name: "desktop",
-					include: ["apps/desktop/**/*.test.ts"],
-					// The asset cache tests write real files; on Windows CI the
-					// split files run in parallel and pass 5 s (#441).
-					testTimeout: 20_000,
-				},
-			},
-			{
-				test: {
-					name: "desktop-dom",
-					include: ["apps/desktop/**/*.test.tsx"],
-					environment: "happy-dom",
-					setupFiles: ["packages/ui-kit/test/layout.ts"],
-				},
-			},
-			{
-				test: {
-					name: "i18n",
-					include: ["packages/i18n/**/*.test.{ts,tsx}"],
-					environment: "happy-dom",
-				},
-			},
-			{
-				test: {
-					name: "contracts",
-					include: ["packages/contracts/**/*.test.ts"],
-				},
-			},
-			{
-				test: {
-					name: "core",
-					include: ["packages/core/**/*.test.ts"],
-				},
-			},
-		],
+type Project = NonNullable<TestProjectInlineConfiguration["test"]> & {
+	name: string;
+};
+
+// Two groups of projects (#651). The fast group runs first with Vitest's
+// default workers; the slow one (Monte Carlo, real-core screens, season
+// replays) runs after it with few workers, so its long tests do not starve
+// the short ones. `RIFT_SLOW_WORKERS` sets how many.
+const slowWorkers = Number(process.env.RIFT_SLOW_WORKERS ?? 2);
+const root = import.meta.dirname;
+
+// DOM tests that mount the real core through the draft or season harness.
+const realCoreScreens = globSync("apps/desktop/test/**/*.test.tsx", {
+	cwd: root,
+})
+	.map((path) => path.replaceAll("\\", "/"))
+	.filter((path) =>
+		/from "\.\/(draft|season)-core"/.test(
+			readFileSync(join(root, path), "utf8"),
+		),
+	);
+
+const slow: Record<string, string[]> = {
+	core: [
+		"packages/core/match/calibration/**/*.test.ts",
+		"packages/core/calibration/**/*.test.ts",
+		"packages/core/match/risk.test.ts",
+		"packages/core/match/multikills.test.ts",
+		"packages/core/match/grubs.test.ts",
+		"packages/core/match/map.test.ts",
+		"packages/core/match/snapshot.test.ts",
+		"packages/core/match/attribution/played.test.ts",
+		"packages/core/draft/properties.test.ts",
+		"packages/core/draft/ai-turn.test.ts",
+	],
+	desktop: [
+		"apps/desktop/src/core-host/season-replay.test.ts",
+		"apps/desktop/src/core-host/season-standings.test.ts",
+		"apps/desktop/src/core-host/season-exhibition.test.ts",
+	],
+	"desktop-dom": realCoreScreens,
+};
+
+const packages: Project[] = [
+	{
+		name: "data-pipeline",
+		include: ["tools/data-pipeline/**/*.test.ts"],
 	},
+	{
+		name: "ui-kit",
+		include: ["packages/ui-kit/**/*.test.ts"],
+	},
+	{
+		name: "ui-kit-dom",
+		include: ["packages/ui-kit/**/*.test.tsx"],
+		environment: "happy-dom",
+		setupFiles: ["packages/ui-kit/test/layout.ts"],
+	},
+	{
+		name: "desktop",
+		include: ["apps/desktop/**/*.test.ts"],
+		// The asset cache tests write real files; on Windows CI the
+		// split files run in parallel and pass 5 s (#441).
+		testTimeout: 20_000,
+	},
+	{
+		name: "desktop-dom",
+		include: ["apps/desktop/**/*.test.tsx"],
+		environment: "happy-dom",
+		setupFiles: ["packages/ui-kit/test/layout.ts"],
+	},
+	{
+		name: "i18n",
+		include: ["packages/i18n/**/*.test.{ts,tsx}"],
+		environment: "happy-dom",
+	},
+	{
+		name: "contracts",
+		include: ["packages/contracts/**/*.test.ts"],
+	},
+	{
+		name: "core",
+		include: ["packages/core/**/*.test.ts"],
+	},
+];
+
+// A slow file only changes group: it keeps its package's environment, setup
+// and timeout. The `-slow` projects are the slow group.
+const projects = packages.flatMap((test): TestProjectInlineConfiguration[] => {
+	const files = slow[test.name];
+	if (!files) return [{ test }];
+	return [
+		{ test: { ...test, exclude: [...defaultExclude, ...files] } },
+		{
+			test: {
+				...test,
+				name: `${test.name}-slow`,
+				include: files,
+				maxWorkers: slowWorkers,
+				sequence: { groupOrder: 1 },
+			},
+		},
+	];
 });
+
+export default defineConfig({ test: { projects } });
