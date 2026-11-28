@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
 	copyFileSync,
+	cpSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -29,6 +30,12 @@ test("rejects nondeterminism and platform dependencies in core", () => {
 		copyFileSync(
 			new URL("../../../biome.json", import.meta.url),
 			join(workspace, "biome.json"),
+		);
+		// biome.json loads its plugins by relative path (#651).
+		cpSync(
+			new URL("../../../biome-plugins", import.meta.url),
+			join(workspace, "biome-plugins"),
+			{ recursive: true },
 		);
 		const fixture = new URL("fixtures/forbidden.ts", import.meta.url);
 		copyFileSync(fixture, join(core, "forbidden.ts"));
