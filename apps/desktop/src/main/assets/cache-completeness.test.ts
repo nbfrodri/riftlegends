@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import type { AssetProgress } from "@rift-legends/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAssetCache } from "./cache";
 import { networkError, response, useCacheFixture } from "./cache-test-kit";
 import type { SoundSource } from "./sounds";
+import type { AssetTransport } from "./transport";
 
 const oggBytes = Buffer.from("OggS-test-sound");
 const oggPath = "/16.23/plugins/rcp-fe-lol-champ-select/global/default/sounds";
@@ -124,6 +125,53 @@ describe("#555: startup waits until the cache has everything the app uses", () =
 			version: t.version,
 			incomplete: true,
 		});
+	});
+
+	it("#733: a network that never answers shows Continue after one timeout, without trying the sounds", async () => {
+		await installed("sounds");
+		// A hung DNS or socket: the request only ends when its signal aborts.
+		const hang: AssetTransport = (_url, _headers, signal) =>
+			new Promise((_, reject) =>
+				signal.addEventListener("abort", () => reject(signal.reason), {
+					once: true,
+				}),
+			);
+		t.override = hang;
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		// Node's AbortSignal.timeout ignores fake timers; drive it with setTimeout.
+		vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+			const controller = new AbortController();
+			setTimeout(() => controller.abort(new Error("timeout")), ms);
+			return controller.signal;
+		});
+		try {
+			let settled = false;
+			const result = withSounds()
+				.sync(true)
+				.finally(() => {
+					settled = true;
+				});
+			const idle = async (done: () => boolean) => {
+				for (let turn = 0; turn < 500 && !done(); turn++)
+					await new Promise((resolve) => setImmediate(resolve));
+			};
+			await idle(() => t.requests.length > 0);
+			expect(t.requests).toHaveLength(1);
+			await vi.advanceTimersByTimeAsync(15_000);
+			await idle(() => settled || t.requests.length > 1);
+			expect(t.requests.map(({ url }) => url.pathname)).toEqual([
+				"/api/versions.json",
+			]);
+			expect(settled).toBe(true);
+			expect(await result).toEqual({
+				state: "ready",
+				version: t.version,
+				incomplete: true,
+			});
+		} finally {
+			vi.useRealTimers();
+			vi.restoreAllMocks();
+		}
 	});
 
 	it("completes an incomplete cache whose patch is no longer offered", async () => {
