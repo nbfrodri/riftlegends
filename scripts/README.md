@@ -7,7 +7,7 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `session-context.sh` | Muestra el contexto de una sesión nueva: rama, worktrees, handoffs abiertos de `docs/handoffs/` e issues asignados. En Claude Code lo lanza el hook `SessionStart`. |
 | `queue.sh` | Cola de fusión: espera a que termine un proceso y fusiona varios PR en orden con `ship.sh`. Para en el primer fallo. |
 | `ship.sh` | Fusiona un PR: trae `origin/main` a la rama (merge, sin rebase), regenera las capturas visuales en el CI, espera el CI del PR, fusiona con squash, borra worktree y rama, y comprueba el CI de `main` en el commit fusionado. |
-| `resolve-decisions.py` | Resuelve los conflictos de `docs/decisions/README.md`: conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
+| `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
 
 Los archivos temporales van a `$RIFT_TMP` (por defecto `~/.cache/rift-tmp`).
 
@@ -54,12 +54,16 @@ Si el fallo es del CI (`CI FAIL` o `main CI failure`), diagnosticarlo antes de r
 
 ## Conflictos en el registro de decisiones
 
-Casi todos los PR añaden una fila al mismo sitio de `docs/decisions/README.md`. Tras un `git merge origin/main` que para en ese fichero, desde la raíz del worktree:
+Los PR añaden filas al final de las mismas tablas de `docs/decisions/`. `.gitattributes` fusiona esos ficheros con `merge=union`: el `git merge origin/main` de `ship.sh` conserva las filas de los dos lados y no para. Los ADR (`docs/decisions/0*.md`) siguen con la fusión normal.
+
+- Si dos PR cambian la **misma fila**, quedan las dos versiones. El test de guarda `packages/ui-kit/test/decision-log.test.ts` las detecta como fila repetida: borra la que sobra.
+- GitHub no usa `merge=union`: puede decir que el PR tiene conflictos aunque la cola lo fusione sin problema.
+- Si aun así para en esos ficheros (por ejemplo, con un git sin `.gitattributes`), desde la raíz del worktree:
 
 ```sh
 python3 scripts/resolve-decisions.py
-git diff docs/decisions/README.md   # revisar las filas ADDED y CHANGED que imprime
-git add docs/decisions/README.md
+git diff docs/decisions/   # revisar las filas ADDED y CHANGED que imprime
+git add docs/decisions/
 ```
 
 El script también corrige los enlaces a planes que se movieron desde que se abrió la rama.
