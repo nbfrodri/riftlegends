@@ -464,12 +464,16 @@ test("#531: without respawn data nobody is greyed", async () => {
 	expect(document.querySelector(".grayscale")).toBeNull();
 });
 
-/** #374: blue top's Flash is back in 120 s, red support's Barrier in 1 s. */
+/** #374: blue top's Flash is back in 4:30, blue mid's in 2:00, red support's Barrier in 0:01. */
 const spells = new Map<string, readonly SpellTimer[]>(
 	ids.map((id, i) => [
 		id,
 		[
-			{ id: "flash", ...(i === 0 && { readyIn: 120 }) },
+			{
+				id: "flash",
+				...(i === 0 && { readyIn: 270 }),
+				...(i === 2 && { readyIn: 120 }),
+			},
 			i === 9
 				? { id: "barrier", readyIn: 1 }
 				: { id: i % 5 === 1 ? "smite" : "teleport" },
@@ -511,7 +515,7 @@ test("#374: each player shows his two spells, stacked in a fixed track between t
 	);
 });
 
-test("#374: a spell on cooldown is dimmed with its seconds over it, in plain text", async () => {
+test("#374: a spell on cooldown is dimmed with the time left over it in m:ss, in plain text", async () => {
 	await renderSpells();
 	const [flash, teleport] = spellIcons(playerCells("blue")[0] as HTMLElement);
 	const picture = flash?.querySelector<HTMLElement>("[data-dim]");
@@ -519,7 +523,7 @@ test("#374: a spell on cooldown is dimmed with its seconds over it, in plain tex
 	expect(picture?.className).toMatch(/\bopacity-40\b/);
 	expect(picture?.className).toMatch(/\bmotion-reduce:transition-none\b/);
 	const countdown = flash?.querySelector<HTMLElement>("[data-cooldown]");
-	expect(countdown?.textContent).toBe("120");
+	expect(countdown?.textContent).toBe("4:30");
 	expect(countdown?.getAttribute("aria-hidden")).toBe("true");
 	expect(countdown?.closest("[data-dim]")).toBeNull();
 	expect(countdown?.className).toMatch(/\babsolute\b/);
@@ -530,7 +534,11 @@ test("#374: a spell on cooldown is dimmed with its seconds over it, in plain tex
 	);
 	expect(teleport?.querySelector("[data-cooldown]")).toBeNull();
 	const [, barrier] = spellIcons(playerCells("red")[4] as HTMLElement);
-	expect(barrier?.querySelector("[data-cooldown]")?.textContent).toBe("1");
+	expect(barrier?.querySelector("[data-cooldown]")?.textContent).toBe("0:01");
+	const [blueMidFlash] = spellIcons(playerCells("blue")[2] as HTMLElement);
+	expect(blueMidFlash?.querySelector("[data-cooldown]")?.textContent).toBe(
+		"2:00",
+	);
 });
 
 test("#374: a cooldown changes no track, so nothing moves", async () => {
@@ -549,19 +557,21 @@ test("#374: a cooldown changes no track, so nothing moves", async () => {
 test.each([
 	[
 		"en-US",
-		["Flash on cooldown, 120 seconds", "Teleport ready"],
+		["Flash on cooldown, 4 minutes 30 seconds", "Teleport ready"],
+		["Flash on cooldown, 2 minutes", "Teleport ready"],
 		["Flash ready", "Barrier on cooldown, 1 second"],
 		["Flash ready", "Smite ready"],
 	],
 	[
 		"es-ES",
-		["Flash en recarga, 120 segundos", "Teleport listo"],
+		["Flash en recarga, 4 minutos 30 segundos", "Teleport listo"],
+		["Flash en recarga, 2 minutos", "Teleport listo"],
 		["Flash listo", "Barrera en recarga, 1 segundo"],
 		["Flash listo", "Castigo listo"],
 	],
 ])(
 	"#374: the %s screen reader hears each spell and its state",
-	async (locale, blueTop, redSupport, blueJungle) => {
+	async (locale, blueTop, blueMid, redSupport, blueJungle) => {
 		await renderSpells(locale);
 		const names = (cell: HTMLElement) =>
 			spellIcons(cell).map((s) => s.getAttribute("aria-label"));
@@ -569,6 +579,7 @@ test.each([
 			"img",
 		);
 		expect(names(playerCells("blue")[0] as HTMLElement)).toEqual(blueTop);
+		expect(names(playerCells("blue")[2] as HTMLElement)).toEqual(blueMid);
 		expect(names(playerCells("red")[4] as HTMLElement)).toEqual(redSupport);
 		expect(names(playerCells("blue")[1] as HTMLElement)).toEqual(blueJungle);
 	},
