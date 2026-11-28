@@ -55,6 +55,7 @@ Resumen de las decisiones **vigentes**, para empezar cualquier sesión sin volve
 | 2026-11-20 | RNG: `xoroshiro128plus` de `pure-rand` 8.4.2, semillas por FNV-1a de 32 bits (vectores de S3) y **un flujo por ámbito** con registro de números fijos | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-20 | **Punto fijo con escala 10.000** y redondeo mitad hacia par en las rutas que deciden resultados | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-20 | Goldens con cabecera `sim_version`/`content_version`; cambiar bytes obliga a subir `sim_version` | [plan 05](../plans/05-rng-determinismo.md) |
+| 2026-11-29 | **Golden de la temporada real** (#656): los tests de la temporada viven en `packages/core/competition` y el digest de 3 días pasa a `season/9.golden` (una línea por hecho con día, tipo y hash corto). Una actualización de datos que solo cambia su `content_version` lo regenera sin subir `sim_version` | [plan 05](../plans/05-rng-determinismo.md#goldens), #656 |
 | 2026-11-20 | Job **`core-windows`** (tests del núcleo) en cada PR, obligatorio en `protect-main` | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-20 | **Stryker** sobre `packages/core` al cerrar cada fase: `break` 70 %, objetivo 80 % | [plan 05](../plans/05-rng-determinismo.md) |
 | 2026-11-21 | Draft: fearless **hard por defecto**, configurable (hard, soft o sin); el último game **no libera** campeones | [plan 06](../archive/plans/06-reglas-de-draft.md) |
