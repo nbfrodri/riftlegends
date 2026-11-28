@@ -1,5 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
 import { int } from "../../rng/helpers";
+import { CONTEST_IDS } from "../../rng/scopes";
 import { gameSecond } from "../player-state";
 import {
 	GRUBS,
@@ -140,7 +141,7 @@ function pushChance(state: MatchState, winner: Side, next: Target) {
  * the nexus, which can only fall while one of its inhibitors is down.
  */
 const push: Contest = {
-	id: 20,
+	id: CONTEST_IDS.push,
 	due: (state) => state.minute >= PUSH_FROM,
 	resolve(state, rng, first) {
 		const lost: Record<Side, Loss> = { blue: state.blue, red: state.red };
