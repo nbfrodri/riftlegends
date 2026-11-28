@@ -14,14 +14,15 @@ export interface Lane {
 }
 
 type Index = ReturnType<typeof indexContent>;
-const cache = new WeakMap<Index, Map<string, Map<string, readonly Lane[]>>>();
 
-/** The lanes of `champion` for `team`, in the order of the content; read once per content. */
-export function lanesOf(
-	index: Index,
-	team: string,
-	champion: string,
-): readonly Lane[] {
+interface Entry {
+	readonly lanes: readonly Lane[];
+	/** `OpenLanes` by role mask, read on demand. */
+	readonly open: (OpenLanes | undefined)[];
+}
+const cache = new WeakMap<Index, Map<string, Map<string, Entry>>>();
+
+function entriesOf(index: Index, team: string) {
 	let byTeam = cache.get(index);
 	if (!byTeam) {
 		byTeam = new Map();
@@ -32,24 +33,35 @@ export function lanesOf(
 		byChampion = new Map();
 		byTeam.set(team, byChampion);
 	}
-	let lanes = byChampion.get(champion);
-	if (!lanes) {
+	return byChampion;
+}
+
+/** The lanes of a champion for a team, in the order of the content; read once per content. */
+function entryOf(
+	entries: Map<string, Entry>,
+	index: Index,
+	team: string,
+	champion: string,
+): Entry {
+	let entry = entries.get(champion);
+	if (!entry) {
 		const roster = index.rosters.get(team);
-		lanes =
+		const lanes =
 			index.champions.get(champion)?.positions.map(({ role, tier }) => ({
 				role,
 				meta: meta(tier),
 				comfort: comfort(roster?.get(role), champion),
 				row: index.matchups.get(champion)?.get(role),
 			})) ?? [];
-		byChampion.set(champion, lanes);
+		entry = { lanes, open: [] };
+		entries.set(champion, entry);
 	}
-	return lanes;
+	return entry;
 }
 
 /** The lanes of a champion a team can still fill, with what bounds their totals. */
 export interface OpenLanes {
-	/** The lanes of `lanesOf` whose role is open, in the same order. */
+	/** The lanes of the champion whose role is open, in the order of the content. */
 	readonly lanes: readonly Lane[];
 	readonly roles: readonly Role[];
 	/** Lanes where the team's player is comfortable on the champion. */
@@ -110,25 +122,19 @@ function openLanes(lanes: readonly Lane[], mask: number): OpenLanes {
 	};
 }
 
-const opened = new WeakMap<readonly Lane[], (OpenLanes | undefined)[]>();
-
-/** `lanesOf` restricted to the roles in `mask` (see `roleMask`); read once per mask. */
-export function openLanesOf(
-	index: Index,
-	team: string,
-	champion: string,
-	mask: number,
-): OpenLanes {
-	const lanes = lanesOf(index, team, champion);
-	let byMask = opened.get(lanes);
-	if (!byMask) {
-		byMask = [];
-		opened.set(lanes, byMask);
-	}
-	let open = byMask[mask];
-	if (!open) {
-		open = openLanes(lanes, mask);
-		byMask[mask] = open;
-	}
-	return open;
+/**
+ * The lanes of each champion for `team` restricted to the roles in `mask`
+ * (see `roleMask`); each champion and mask is read once per content.
+ */
+export function openLanesFor(index: Index, team: string, mask: number) {
+	const entries = entriesOf(index, team);
+	return (champion: string): OpenLanes => {
+		const entry = entryOf(entries, index, team, champion);
+		let open = entry.open[mask];
+		if (!open) {
+			open = openLanes(entry.lanes, mask);
+			entry.open[mask] = open;
+		}
+		return open;
+	};
 }

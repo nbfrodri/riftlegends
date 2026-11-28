@@ -5,7 +5,7 @@ import {
 	selectedChampions,
 } from "../content-index";
 import { type AiContext, type Component, nonzeroComponents } from "../context";
-import { openLanesOf, roleMask } from "../lanes";
+import { openLanesFor, roleMask } from "../lanes";
 import { canAssign } from "../positions";
 import { compositionFor } from "./composition";
 import { fearlessReserve } from "./fearless-reserve";
@@ -43,6 +43,7 @@ export function pickScorer(ctx: AiContext) {
 	const composition = compositionFor(allies);
 	const identity = identityFor(ctx.content.identities, allies);
 	const takeable = roleMask((role) => canAssign(allies, role));
+	const openLanes = openLanesFor(index, ctx.team, takeable);
 	const sharing = new Map<Role, readonly Champion[]>();
 	const rivalsIn = (role: Role) => {
 		let list = sharing.get(role);
@@ -77,7 +78,7 @@ export function pickScorer(ctx: AiContext) {
 		let best = Number.MIN_SAFE_INTEGER;
 		let laneKeep = 0;
 		scores.meta = scores.comfort = scores.matchup = 0;
-		const open = openLanesOf(index, ctx.team, champion, takeable);
+		const open = openLanes(champion);
 		for (const lane of open.lanes) {
 			const { role } = lane;
 			const laneMeta = lane.meta;

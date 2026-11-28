@@ -16,10 +16,11 @@ import { synergyWith } from "./components/synergy";
 import {
 	type Champion,
 	indexContent,
+	type Roster,
 	selectedChampions,
 } from "./content-index";
 import type { AiContext } from "./context";
-import { type Lane, openLanesOf, roleMask } from "./lanes";
+import { type Lane, openLanesFor, roleMask } from "./lanes";
 import { canAssign } from "./positions";
 
 /** What a free champion scores whatever the opponent picked last. */
@@ -37,6 +38,55 @@ interface Fixed {
 	/** No total above this: lets the search stop early. */
 	readonly bound: number;
 	baseFlex?: number;
+}
+
+const pools = new WeakMap<Roster, ReadonlySet<string>>();
+/** The mains and secondaries of a roster. */
+function poolsOf(roster: Roster | undefined): ReadonlySet<string> {
+	if (!roster) return new Set();
+	let ids = pools.get(roster);
+	if (!ids) {
+		const all = new Set<string>();
+		for (const player of roster.values())
+			for (const id of [...player.mains, ...player.secondary]) all.add(id);
+		ids = all;
+		pools.set(roster, ids);
+	}
+	return ids;
+}
+
+/** The entries by bound, highest first, read on demand: `at` past the last is undefined. */
+function byBound(entries: readonly Fixed[]): (at: number) => Fixed | undefined {
+	const heap = entries.map((_, i) => i);
+	const above = (a: number, b: number) =>
+		(entries[a] as Fixed).bound > (entries[b] as Fixed).bound;
+	const sink = (from: number, size: number) => {
+		let i = from;
+		for (;;) {
+			const left = 2 * i + 1;
+			if (left >= size) return;
+			const right = left + 1;
+			const top =
+				right < size && above(heap[right] as number, heap[left] as number)
+					? right
+					: left;
+			if (!above(heap[top] as number, heap[i] as number)) return;
+			[heap[i], heap[top]] = [heap[top] as number, heap[i] as number];
+			i = top;
+		}
+	};
+	for (let i = (heap.length >> 1) - 1; i >= 0; i--) sink(i, heap.length);
+	let size = heap.length;
+	const sorted: Fixed[] = [];
+	return (at) => {
+		while (sorted.length <= at && size > 0) {
+			sorted.push(entries[heap[0] as number] as Fixed);
+			size--;
+			heap[0] = heap[size] as number;
+			sink(0, size);
+		}
+		return sorted[at];
+	};
 }
 
 /**
@@ -63,11 +113,10 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	const composition = compositionFor(allies);
 	const identity = identityFor(base.content.identities, allies);
 	const takeable = roleMask((role) => canAssign(allies, role));
+	const openLanes = openLanesFor(index, base.team, takeable);
 	const plan = orderPlan(base);
 	const keepable = plan === "keep" ? keepableLanes(allies) : undefined;
-	const poolIds = new Set<string>();
-	for (const player of roster?.values() ?? [])
-		for (const id of [...player.mains, ...player.secondary]) poolIds.add(id);
+	const poolIds = poolsOf(roster);
 
 	const fixed: Fixed[] = free.map((champion) => {
 		const candidate = index.champions.get(champion);
@@ -85,7 +134,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 				bound: 0,
 			};
 		}
-		const open = openLanesOf(index, base.team, champion, takeable);
+		const open = openLanes(champion);
 		const { lanes } = open;
 		const flexRoles = trusted && lanes.length > 1 ? open.roles : undefined;
 		const trustedRoles = flexRoles ? open.trusted : 0;
@@ -93,12 +142,10 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 		const laneBound = open.laneTop;
 		const matchupBound = open.matchupTop;
 		const metaBound = open.metaTop;
-		const rest = {
-			synergy: synergyOf(champion),
-			composition: composition(candidate),
-			identity: identity(candidate),
-			fearless: fearlessReserve(base, candidate),
-		};
+		const synergy = synergyOf(champion);
+		const compositionPoints = composition(candidate);
+		const identityPoints = identity(candidate);
+		const fearless = fearlessReserve(base, candidate);
 		// Keeping a lane only costs points, so it adds nothing to the bound.
 		const sideBound =
 			plan === "secure"
@@ -110,21 +157,27 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 			champion,
 			candidate,
 			lanes,
-			...rest,
+			synergy,
+			composition: compositionPoints,
+			identity: identityPoints,
+			fearless,
 			flexRoles,
 			flexBound,
 			bound:
 				laneBound +
 				flexBound +
 				sideBound +
-				rest.synergy +
-				rest.composition +
-				rest.identity +
-				rest.fearless,
+				synergy +
+				compositionPoints +
+				identityPoints +
+				fearless,
 		};
 	});
 	// Best bound first, so the search ends as soon as the next one cannot win.
-	const order = [...fixed].sort((a, b) => b.bound - a.bound);
+	// The search reads only the first few, so they are taken from a heap as
+	// it needs them; champions with the same bound may come in any order,
+	// since the winner is the best total with ties by id whatever the order.
+	const order = byBound(fixed);
 
 	/** The best reply when the rival's last pick is `last`; undefined without a free champion. */
 	return (last: string): string | undefined => {
@@ -143,7 +196,9 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 		let unavailable: Set<string> | undefined;
 		let best: string | undefined;
 		let bestTotal = Number.MIN_SAFE_INTEGER;
-		for (const item of order) {
+		for (let at = 0; ; at++) {
+			const item = order(at);
+			if (!item) break;
 			// One point of margin keeps rounding of the bound from ever pruning a winner.
 			if (best !== undefined && item.bound + 1 < bestTotal) break;
 			if (item.champion === last) continue;
