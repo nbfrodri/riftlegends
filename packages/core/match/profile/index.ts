@@ -202,6 +202,39 @@ export function liveCauses(
 	part: Contest | Phase,
 	weights: Readonly<Record<Role, number>>,
 	up: readonly Role[],
+): readonly MatchCause[] {
+	// A profile, its weights and who is up give the same causes every time.
+	let byWeights = liveOf.get(profile);
+	if (!byWeights) {
+		byWeights = new WeakMap();
+		liveOf.set(profile, byWeights);
+	}
+	let byPart = byWeights.get(weights);
+	if (!byPart) {
+		byPart = new Map();
+		byWeights.set(weights, byPart);
+	}
+	let mask = 0;
+	for (const role of up) mask |= 1 << ROLES.indexOf(role);
+	const key = `${part}:${mask}`;
+	let causes = byPart.get(key);
+	if (!causes) {
+		causes = live(profile, part, weights, up);
+		byPart.set(key, causes);
+	}
+	return causes;
+}
+
+const liveOf = new WeakMap<
+	Profile,
+	WeakMap<object, Map<string, readonly MatchCause[]>>
+>();
+
+function live(
+	profile: Profile,
+	part: Contest | Phase,
+	weights: Readonly<Record<Role, number>>,
+	up: readonly Role[],
 ): MatchCause[] {
 	return LIVE_TERMS[part].map(({ key, share }) => {
 		let value: number;
