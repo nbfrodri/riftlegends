@@ -1,7 +1,7 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { min } from "../../math";
 import { int, pick, shuffle, weighted } from "../../rng/helpers";
-import { SCOPES } from "../../rng/scopes";
+import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
@@ -88,7 +88,7 @@ function casualties(
 		});
 }
 
-const FIGHT_ID = 30;
+const FIGHT_ID = CONTEST_IDS.fight;
 
 /** Chance per 10,000 that a fight won 5–0 or 4–0 is one player's rampage (K18). */
 const RAMPAGE_CHANCE = { 4: 700, 5: 1800 } as const;

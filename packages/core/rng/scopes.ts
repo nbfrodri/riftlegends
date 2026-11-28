@@ -21,3 +21,26 @@ export const SCOPES = {
 	/** First-round draws of elimination brackets (plan 12 §6, #626). */
 	stageDraw: 10,
 } as const;
+
+/**
+ * Registry of match contest ids. Each one is the last word of its contest's
+ * stream, `deriveSeed(seed, SCOPES.match, game, minute, id)`, and also keys
+ * its kill attribution and steals, so the same rules apply: never reuse or
+ * renumber one, and add new contests here so two of them cannot share a stream.
+ */
+export const CONTEST_IDS = {
+	laneTop: 1,
+	laneMid: 2,
+	laneBot: 3,
+	gank: 4,
+	dragon: 10,
+	herald: 11,
+	baron: 12,
+	elder: 13,
+	/** Void grubs (issue #361). */
+	grub: 14,
+	push: 20,
+	fight: 30,
+	/** The conversion window after a won fight (issue #530). */
+	conversion: 46,
+} as const;

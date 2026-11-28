@@ -1,5 +1,6 @@
 import type { Role, Side } from "@rift-legends/contracts";
 import { pick } from "../../rng/helpers";
+import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
@@ -97,7 +98,7 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 
 /** A jungler ganks a lane; if it fails, the laners turn it around. */
 const gank: Contest = {
-	id: 4,
+	id: CONTEST_IDS.gank,
 	due: (state) => GANK_MINUTES.has(state.minute),
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
@@ -114,7 +115,7 @@ const gank: Contest = {
 							state,
 							winner,
 							{ kind: "gank", lane },
-							{ contest: 4, event: 0, kill: 0 },
+							{ contest: CONTEST_IDS.gank, event: 0, kill: 0 },
 							mine,
 						);
 						return [kill(state, winner, killer, lane, assists)];
@@ -135,8 +136,8 @@ const gank: Contest = {
 };
 
 export const LANE_CONTESTS: readonly Contest[] = [
-	laneContest("top", 1),
-	laneContest("mid", 2),
-	laneContest("bot", 3),
+	laneContest("top", CONTEST_IDS.laneTop),
+	laneContest("mid", CONTEST_IDS.laneMid),
+	laneContest("bot", CONTEST_IDS.laneBot),
 	gank,
 ];
