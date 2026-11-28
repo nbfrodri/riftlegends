@@ -67,3 +67,5 @@ git add docs/decisions/
 ```
 
 El script también corrige los enlaces a planes que se movieron desde que se abrió la rama.
+
+**Ramas abiertas antes de #658** (registro en un solo `README.md`): su `.gitattributes` no tiene `merge=union`, así que la fusión de `main` para en `docs/decisions/README.md`. No uses el script: devolvería las filas antiguas. Toma la versión de `main` (`git checkout --theirs docs/decisions/README.md`) y pasa a mano la fila nueva de la rama, ya con la forma del índice, al final de la tabla de su área.
