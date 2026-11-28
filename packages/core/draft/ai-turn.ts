@@ -23,7 +23,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { CommandHandler } from "../server/dispatcher";
-import { availability } from "./availability";
+import { type AvailabilityInput, availability } from "./availability";
 import { type GameDraft, turn } from "./game";
 import type { Order } from "./order";
 import {
@@ -116,6 +116,41 @@ const bestRoles = (
 	>;
 };
 
+const opened = new WeakMap<
+	readonly string[],
+	WeakMap<AvailabilityInput["previous"], Map<string, readonly string[]>>
+>();
+
+/**
+ * What is open to a team whatever the picks are; the picks only take from it.
+ * The same pool, games and bans give the same list, so each game reads it
+ * once per team and set of bans.
+ */
+function openTo(input: AvailabilityInput, team: string): readonly string[] {
+	let byGames = opened.get(input.pool);
+	if (!byGames) {
+		byGames = new WeakMap();
+		opened.set(input.pool, byGames);
+	}
+	let byKey = byGames.get(input.previous);
+	if (!byKey) {
+		byKey = new Map();
+		byGames.set(input.previous, byKey);
+	}
+	const key = JSON.stringify([team, input.fearless, input.bans]);
+	let open = byKey.get(key);
+	if (!open) {
+		const lock = new Set(
+			availability({ ...input, picks: {} }, team)
+				.filter((entry) => entry.status !== "free")
+				.map((entry) => entry.champion),
+		);
+		open = input.pool.filter((id) => !lock.has(id));
+		byKey.set(key, open);
+	}
+	return open;
+}
+
 /**
  * `draft.ai` (plan 07): the AI of the team whose turn it is acts. Bans and
  * picks emit `ai.decided` with the breakdown right before the action.
@@ -176,19 +211,8 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 		winsNeeded: WINS_NEEDED[config.format],
 		knowsRivalPools: rules.readsRival,
 	};
-	// What is open to a team whatever the picks are; the picks only take from it.
-	const opened = new Map<string, readonly string[]>();
 	const free = (team: string, picks: AiContext["picks"]) => {
-		let open = opened.get(team);
-		if (!open) {
-			const lock = new Set(
-				availability({ ...input, picks: {} }, team)
-					.filter((entry) => entry.status !== "free")
-					.map((entry) => entry.champion),
-			);
-			open = input.pool.filter((id) => !lock.has(id));
-			opened.set(team, open);
-		}
+		const open = openTo(input, team);
 		const taken = Object.values(picks).flat();
 		if (taken.length === 0) return [...open];
 		const left: string[] = [];
