@@ -6,6 +6,7 @@ import {
 	FaceToFace,
 	type LanePlayer,
 } from "../src/renderer/match/face-to-face";
+import type { SpellTimer } from "../src/renderer/match/spell-timers";
 import { renderInLocale } from "./render-in-locale";
 
 const photos: Record<string, string> = {
@@ -82,8 +83,9 @@ const render = (final?: ReadonlyMap<string, number>) =>
 		/>,
 	);
 
+// The only table: its name depends on the locale.
 const playerCells = (side: "blue" | "red") =>
-	within(screen.getByRole("table", { name: "Face to face" }))
+	within(screen.getByRole("table"))
 		.getAllByRole("row")
 		.slice(2)
 		.map((row) => {
@@ -105,9 +107,9 @@ test("each lane player sits in fixed tracks: photo and champion at the outer edg
 	const red = playerCells("red");
 	expect(blue).toHaveLength(5);
 	for (const cell of blue)
-		expect(parts(cell)).toEqual(["photo", "champion", "name"]);
+		expect(parts(cell)).toEqual(["photo", "champion", "spells", "name"]);
 	for (const cell of red)
-		expect(parts(cell)).toEqual(["name", "champion", "photo"]);
+		expect(parts(cell)).toEqual(["name", "spells", "champion", "photo"]);
 	// The same grid in every row: a long name cannot push the portraits.
 	const grids = [...blue, ...red].map(
 		(cell) => cell.querySelector("[data-lane-player]")?.className,
@@ -365,7 +367,8 @@ const pictures = (cell: HTMLElement) => {
 	).toEqual(
 		[...(cell.querySelector("[data-lane-player]")?.children ?? [])]
 			.map((part) => (part as HTMLElement).dataset.part)
-			.filter((part) => part !== "name"),
+			// #374: the spells keep their own state; death does not grey them.
+			.filter((part) => part !== "name" && part !== "spells"),
 	);
 	return dimmed.map((el) => el.className);
 };
@@ -419,7 +422,12 @@ test("#531: being dead changes no track, so nothing moves", async () => {
 	expect(new Set(grids.slice(0, 5)).size).toBe(1);
 	expect(new Set(grids.slice(5)).size).toBe(1);
 	const [redTop] = playerCells("red");
-	expect(parts(redTop as HTMLElement)).toEqual(["name", "champion", "photo"]);
+	expect(parts(redTop as HTMLElement)).toEqual([
+		"name",
+		"spells",
+		"champion",
+		"photo",
+	]);
 	// The countdown sits over the photo, out of the flow.
 	expect(redTop?.querySelector("[data-respawn]")?.className).toMatch(
 		/\babsolute\b/,
@@ -454,4 +462,159 @@ test("#531: without respawn data nobody is greyed", async () => {
 	expect(document.querySelector("[data-dead]")).toBeNull();
 	expect(document.querySelector("[data-respawn]")).toBeNull();
 	expect(document.querySelector(".grayscale")).toBeNull();
+});
+
+/** #374: blue top's Flash is back in 120 s, red support's Barrier in 1 s. */
+const spells = new Map<string, readonly SpellTimer[]>(
+	ids.map((id, i) => [
+		id,
+		[
+			{ id: "flash", ...(i === 0 && { readyIn: 120 }) },
+			i === 9
+				? { id: "barrier", readyIn: 1 }
+				: { id: i % 5 === 1 ? "smite" : "teleport" },
+		],
+	]),
+);
+const renderSpells = (locale = "en-US", timers = spells) =>
+	renderInLocale(
+		<FaceToFace
+			snapshot={snapshot}
+			lineup={lineup}
+			names={{ blue: "Forge", red: "Shoal" }}
+			spells={timers}
+		/>,
+		locale,
+	);
+const spellIcons = (cell: HTMLElement) => [
+	...cell.querySelectorAll<HTMLElement>("[data-part=spells] [data-spell]"),
+];
+
+test("#374: each player shows his two spells, stacked in a fixed track between the champion and the name", async () => {
+	await renderSpells();
+	const blue = playerCells("blue");
+	const red = playerCells("red");
+	for (const cell of [...blue, ...red])
+		expect(spellIcons(cell)).toHaveLength(2);
+	expect(
+		spellIcons(blue[0] as HTMLElement).map((s) => s.dataset.spell),
+	).toEqual(["flash", "teleport"]);
+	expect(spellIcons(red[4] as HTMLElement).map((s) => s.dataset.spell)).toEqual(
+		["flash", "barrier"],
+	);
+	for (const cell of blue)
+		expect(parts(cell)).toEqual(["photo", "champion", "spells", "name"]);
+	for (const cell of red)
+		expect(parts(cell)).toEqual(["name", "spells", "champion", "photo"]);
+	expect(blue[0]?.querySelector("[data-part=spells]")?.className).toMatch(
+		/\bflex-col\b/,
+	);
+});
+
+test("#374: a spell on cooldown is dimmed with its seconds over it, in plain text", async () => {
+	await renderSpells();
+	const [flash, teleport] = spellIcons(playerCells("blue")[0] as HTMLElement);
+	const picture = flash?.querySelector<HTMLElement>("[data-dim]");
+	expect(picture?.className).toMatch(/\bgrayscale\b/);
+	expect(picture?.className).toMatch(/\bopacity-40\b/);
+	expect(picture?.className).toMatch(/\bmotion-reduce:transition-none\b/);
+	const countdown = flash?.querySelector<HTMLElement>("[data-cooldown]");
+	expect(countdown?.textContent).toBe("120");
+	expect(countdown?.getAttribute("aria-hidden")).toBe("true");
+	expect(countdown?.closest("[data-dim]")).toBeNull();
+	expect(countdown?.className).toMatch(/\babsolute\b/);
+	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|shadow|ring)/);
+	// A ready spell keeps its colour and shows no number.
+	expect(teleport?.querySelector("[data-dim]")?.className).not.toMatch(
+		/\bgrayscale\b/,
+	);
+	expect(teleport?.querySelector("[data-cooldown]")).toBeNull();
+	const [, barrier] = spellIcons(playerCells("red")[4] as HTMLElement);
+	expect(barrier?.querySelector("[data-cooldown]")?.textContent).toBe("1");
+});
+
+test("#374: a cooldown changes no track, so nothing moves", async () => {
+	await renderSpells();
+	const withCooldown = playerCells("blue").map(
+		(cell) => cell.querySelector("[data-lane-player]")?.className,
+	);
+	cleanup();
+	await render();
+	const without = playerCells("blue").map(
+		(cell) => cell.querySelector("[data-lane-player]")?.className,
+	);
+	expect(withCooldown).toEqual(without);
+});
+
+test.each([
+	[
+		"en-US",
+		["Flash on cooldown, 120 seconds", "Teleport ready"],
+		["Flash ready", "Barrier on cooldown, 1 second"],
+		["Flash ready", "Smite ready"],
+	],
+	[
+		"es-ES",
+		["Flash en recarga, 120 segundos", "Teleport listo"],
+		["Flash listo", "Barrera en recarga, 1 segundo"],
+		["Flash listo", "Castigo listo"],
+	],
+])(
+	"#374: the %s screen reader hears each spell and its state",
+	async (locale, blueTop, redSupport, blueJungle) => {
+		await renderSpells(locale);
+		const names = (cell: HTMLElement) =>
+			spellIcons(cell).map((s) => s.getAttribute("aria-label"));
+		expect(spellIcons(playerCells("blue")[0] as HTMLElement)[0]?.role).toBe(
+			"img",
+		);
+		expect(names(playerCells("blue")[0] as HTMLElement)).toEqual(blueTop);
+		expect(names(playerCells("red")[4] as HTMLElement)).toEqual(redSupport);
+		expect(names(playerCells("blue")[1] as HTMLElement)).toEqual(blueJungle);
+	},
+);
+
+test("#374: Spanish names a ready Barrier in the feminine", async () => {
+	const ready = new Map(spells);
+	ready.set("r-support", [{ id: "flash" }, { id: "barrier" }]);
+	await renderSpells("es-ES", ready);
+	expect(
+		spellIcons(playerCells("red")[4] as HTMLElement)[1]?.getAttribute(
+			"aria-label",
+		),
+	).toBe("Barrera lista");
+});
+
+test("#374: each spell names itself in the Caja tooltip", async () => {
+	const user = userEvent.setup();
+	await renderSpells();
+	const [flash] = spellIcons(playerCells("blue")[0] as HTMLElement);
+	expect(flash?.dataset.tooltipHeading).toBe("Flash");
+	await user.hover(flash as HTMLElement);
+	expect((await screen.findByRole("tooltip")).textContent).toContain("Flash");
+	expect(document.querySelector("[title]")).toBeNull();
+});
+
+test("#374: the official spell icon when cached, an own drawing otherwise", async () => {
+	await renderSpells();
+	const [flash] = spellIcons(playerCells("blue")[0] as HTMLElement);
+	expect(flash?.querySelector("img")).toBeNull();
+	expect(flash?.querySelector("svg")).toBeTruthy();
+	cleanup();
+	cache.stats = true;
+	await renderSpells();
+	const [cached] = spellIcons(playerCells("blue")[0] as HTMLElement);
+	const img = cached?.querySelector("img");
+	expect(img?.getAttribute("src")).toBe(
+		"rift-asset://cdragon/spells/flash.png",
+	);
+	fireEvent.error(img as HTMLImageElement);
+	expect(cached?.querySelector("img")).toBeNull();
+	expect(cached?.querySelector("svg")).toBeTruthy();
+});
+
+test("#374: without spell data the track stays, empty", async () => {
+	await render();
+	for (const cell of playerCells("blue"))
+		expect(spellIcons(cell)).toHaveLength(0);
 });
