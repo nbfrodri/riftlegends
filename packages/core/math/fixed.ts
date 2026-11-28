@@ -56,7 +56,8 @@ export function mul(a: Fixed, b: Fixed): Fixed {
 	assertSafeInteger(b);
 	const product = a * b;
 	if (Number.isSafeInteger(product)) {
-		// Exact in doubles: the same rounding without BigInt (hot in the AI).
+		// Exact in doubles: the same rounding without BigInt (hot in the AI). It is
+		// `roundHalfEven(product, SCALE)` inlined: the call costs about 10 %.
 		const remainder = product % SCALE;
 		const quotient = (product - remainder) / SCALE;
 		const twice = 2 * (remainder < 0 ? -remainder : remainder);

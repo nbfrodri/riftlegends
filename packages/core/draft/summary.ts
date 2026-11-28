@@ -5,6 +5,7 @@ import {
 	type SeriesSummary,
 	type Side,
 } from "@rift-legends/contracts";
+import { idiv } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import type { SeriesState } from "./series";
 
@@ -19,9 +20,6 @@ interface Line {
 	participation: number;
 	rating: number;
 }
-
-/** Integer division, rounding down. */
-const div = (n: number, d: number) => (n - (n % d)) / d;
 
 /**
  * The lines of a game's `match.ended`: blue's five in role order, then red's
@@ -102,11 +100,11 @@ function mvpOf(
 		player: best.line.player,
 		team: best.line.team,
 		champions: best.champions,
-		rating: div(best.ratings * 10, best.games),
+		rating: idiv(best.ratings * 10, best.games),
 		kills: best.kills,
 		deaths: best.deaths,
 		assists: best.assists,
-		participation: div(best.participation, best.games),
+		participation: idiv(best.participation, best.games),
 		games: best.games,
 	};
 }

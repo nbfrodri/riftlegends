@@ -1,5 +1,5 @@
 import type { Role } from "@rift-legends/contracts";
-import { clamp } from "../math/int";
+import { clamp, roundHalfEven } from "../math/int";
 
 // Common rating of plan 08 (#348): 0–100 with 60 as the reference of the
 // role. Each metric is placed between three anchors (P10 → 0, reference → 60,
@@ -83,13 +83,6 @@ export interface RatingPart {
 
 const NEUTRAL = 6000;
 
-/** Integer division of non-negative numbers, rounding half to even. */
-function divRound(n: number, d: number): number {
-	const q = (n - (n % d)) / d;
-	const twice = 2 * (n % d);
-	return twice < d || (twice === d && q % 2 === 0) ? q : q + 1;
-}
-
 /** Score in hundredths of a point, from the anchors; clamped to 0–10,000. */
 function scoreOf(value: number, { low, mid, high }: Anchors): number {
 	// Reverse the axis when less is better so the anchors always ascend.
@@ -103,18 +96,18 @@ function scoreOf(value: number, { low, mid, high }: Anchors): number {
 	if (v <= lo) return 0;
 	if (v >= hi) return 10_000;
 	return v <= md
-		? divRound(NEUTRAL * (v - lo), md - lo)
-		: NEUTRAL + divRound((10_000 - NEUTRAL) * (v - md), hi - md);
+		? roundHalfEven(NEUTRAL * (v - lo), md - lo)
+		: NEUTRAL + roundHalfEven((10_000 - NEUTRAL) * (v - md), hi - md);
 }
 
 /** `won` of `total` chances per 10,000; null without chances. */
 export function share(won: number, total: number): number | null {
-	return total === 0 ? null : divRound(won * 10_000, total);
+	return total === 0 ? null : roundHalfEven(won * 10_000, total);
 }
 
 /** A count over `seconds` as hundredths per 30 minutes; null without time. */
 export function per30(count: number, seconds: number): number | null {
-	return seconds <= 0 ? null : divRound(count * 180_000, seconds);
+	return seconds <= 0 ? null : roundHalfEven(count * 180_000, seconds);
 }
 
 /**
@@ -136,5 +129,5 @@ export function rate(
 		};
 	});
 	const total = parts.reduce((sum, p) => sum + p.score * p.weight, 0);
-	return { rating: clamp(divRound(total, 10_000), 0, 100), parts };
+	return { rating: clamp(roundHalfEven(total, 10_000), 0, 100), parts };
 }
