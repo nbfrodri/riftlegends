@@ -1,7 +1,7 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
-import { BUILDS_GAMES, lazy } from "../test/lazy";
+import { lazy } from "../test/lazy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
@@ -19,7 +19,13 @@ const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
 type Lane = "top" | "mid" | "bot";
 const laneOf = (event: MatchEvent) => event.zone.slice(5) as Lane;
 
-describe("M2 · a game ends when a nexus falls", BUILDS_GAMES, () => {
+// Builds the shared games inside a test, so Stryker ties their coverage to it (#650); the
+// tests below reuse them within the default limit.
+it("plays the 120 sample games", () => {
+	expect(games()).toHaveLength(SEEDS);
+}, 60_000);
+
+describe("M2 · a game ends when a nexus falls", () => {
 	it("every game ends with one nexus, as its last event, well before minute 70", () => {
 		for (const { state, events } of games()) {
 			const nexus = events.filter((e) => e.kind === "nexus");
@@ -38,7 +44,7 @@ describe("M2 · a game ends when a nexus falls", BUILDS_GAMES, () => {
 	});
 });
 
-describe("M3 · map rules", BUILDS_GAMES, () => {
+describe("M3 · map rules", () => {
 	it("places each event in a zone that fits its kind", () => {
 		const zones: Record<string, (e: MatchEvent) => string[]> = {
 			grub: () => ["baron-pit"],
@@ -156,7 +162,7 @@ describe("M3 · map rules", BUILDS_GAMES, () => {
 	});
 });
 
-describe("kills go to the killer's side", BUILDS_GAMES, () => {
+describe("kills go to the killer's side", () => {
 	it("even in fights where both sides score", () => {
 		const roster = (team: string) =>
 			new Set(

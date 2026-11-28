@@ -1,7 +1,7 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BUILDS_GAMES, lazy } from "../test/lazy";
+import { lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
 import { OBJECTIVE_CONTESTS } from "./contests/objectives";
 import { takeChance } from "./contests/structures";
@@ -31,7 +31,13 @@ const withGrubs = (
 	red: { ...state.red, grubs: red },
 });
 
-describe("void grubs (#361)", BUILDS_GAMES, () => {
+// Builds the shared games inside a test, so Stryker ties their coverage to it (#650); the
+// tests below reuse them within the default limit.
+it("plays the 120 sample games", () => {
+	expect(games()).toHaveLength(120);
+}, 60_000);
+
+describe("void grubs (#361)", () => {
 	it("are one group: a single contest at the pit, three grubs split 3-0 or 2-1", () => {
 		const first = minutes(rules.objectives.grub.first);
 		const gone = minutes(rules.objectives.grub.despawn);
