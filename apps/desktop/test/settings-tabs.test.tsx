@@ -30,29 +30,11 @@ const selectedTab = () =>
 		.getAllByRole("tab")
 		.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent;
 
-const EN = [
-	"General",
-	"Display",
-	"Sound",
-	"Game",
-	"Accessibility",
-	"Data",
-	"Shortcuts",
-	"Credits",
-];
-const ES = [
-	"General",
-	"Pantalla",
-	"Sonido",
-	"Partida",
-	"Accesibilidad",
-	"Datos",
-	"Atajos",
-	"Créditos",
-];
+const EN = ["General", "Sound", "Data", "Credits"];
+const ES = ["General", "Sonido", "Datos", "Créditos"];
 
 describe("plan 32, E1: Settings as tabs", () => {
-	test("shows the eight tabs in order, in English and Spanish", async () => {
+	test("shows only the tabs with settings, in order, in English and Spanish", async () => {
 		await renderAt("/ajustes");
 		const list = screen.getByRole("tablist", { name: "Settings sections" });
 		expect(
@@ -152,20 +134,25 @@ describe("plan 32, E1: Settings as tabs", () => {
 	});
 
 	test.each(["display", "game", "accessibility", "shortcuts"])(
-		"the %s tab has no filler text yet",
+		"the %s tab stays hidden until it has a setting; its link opens General",
 		async (tab) => {
 			await renderAt(`/ajustes?tab=${tab}`);
-			expect(screen.getByRole("tabpanel").textContent).toBe("");
+			expect(selectedTab()).toBe("General");
+			expect(
+				within(screen.getByRole("tabpanel")).getByRole("combobox", {
+					name: "Language",
+				}),
+			).toBeTruthy();
 		},
 	);
 
 	test("P4: arrow keys move between tabs and show their panel", async () => {
 		const { user } = await renderAt("/ajustes");
 		screen.getByRole("tab", { name: "General" }).focus();
-		await user.keyboard("{ArrowRight}{ArrowRight}");
+		await user.keyboard("{ArrowRight}");
 		expect(document.activeElement?.textContent).toBe("Sound");
 		await waitFor(() => expect(selectedTab()).toBe("Sound"));
-		await user.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+		await user.keyboard("{ArrowLeft}{ArrowLeft}");
 		expect(document.activeElement?.textContent).toBe("Credits");
 		await waitFor(() => expect(selectedTab()).toBe("Credits"));
 	});

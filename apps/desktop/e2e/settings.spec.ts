@@ -97,29 +97,11 @@ test("U3: Settings shows the content cache as not downloaded when offline", asyn
 });
 
 const TABS = {
-	en: [
-		"General",
-		"Display",
-		"Sound",
-		"Game",
-		"Accessibility",
-		"Data",
-		"Shortcuts",
-		"Credits",
-	],
-	es: [
-		"General",
-		"Pantalla",
-		"Sonido",
-		"Partida",
-		"Accesibilidad",
-		"Datos",
-		"Atajos",
-		"Créditos",
-	],
+	en: ["General", "Sound", "Data", "Credits"],
+	es: ["General", "Sonido", "Datos", "Créditos"],
 };
 
-test("P6: the arrow keys walk the eight Settings tabs at 1280x720 without page scroll", async ({
+test("P6: the arrow keys walk the Settings tabs at 1280x720 without page scroll", async ({
 	appWindow,
 }) => {
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
