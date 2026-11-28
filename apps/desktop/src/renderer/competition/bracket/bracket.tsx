@@ -82,7 +82,15 @@ export function Bracket({
 		[bracket, decides],
 	);
 	const labels = useMemo(() => bracketLabels(bracket.matches), [bracket]);
-	const drawn = bracket.draw && new Set(bracket.draw.pairs.flat());
+	const draw = bracket.draw;
+	// A draw by pots keeps each team's pot for the reading (#648); tiers stay hidden (#677).
+	const pots = new Map(
+		draw?.kind === "pots"
+			? draw.tiers.map(({ team, tier }) => [team, tier])
+			: [],
+	);
+	const drawn =
+		draw && new Map(draw.pairs.flat().map((id) => [id, pots.get(id)]));
 	const done = useMemo(
 		() => layout.connectors.filter((c) => c.done).map((c) => c.id),
 		[layout],
@@ -99,8 +107,12 @@ export function Bracket({
 	const nameOf = (id: string) => matchName(t, labels, id);
 	const origin = (slot: Slot, short: boolean) =>
 		originText(t, labels, slot, short);
-	const drawTeamName = ({ name, league }: SlotText) =>
-		league ? t("competition.draw.teamLeague", { team: name, league }) : name;
+	const drawTeamName = ({ name, league, pot }: SlotText) =>
+		!league
+			? name
+			: pot === undefined
+				? t("competition.draw.teamLeague", { team: name, league })
+				: t("competition.draw.teamPot", { team: name, league, pot });
 
 	const move = (id: string) => (event: KeyboardEvent<HTMLButtonElement>) => {
 		const direction = KEYS[event.key as keyof typeof KEYS];

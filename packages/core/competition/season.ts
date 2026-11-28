@@ -1,6 +1,7 @@
 import type { CoreError } from "@rift-legends/contracts";
 import { max } from "../math/int";
 import { type BracketDrawResult, drawStage } from "./bracket-draw";
+import { resolveBracket } from "./bracket-state";
 import {
 	awardPlaces,
 	type Qualification,
@@ -65,9 +66,26 @@ type Resolution =
 			entrants: readonly StageSeed[];
 			groups: readonly (readonly string[])[] | undefined;
 			relaxed: readonly "league"[];
-			/** The bracket draw that ordered the seeds, if the stage has one. */
-			draw?: Omit<BracketDrawResult, "order">;
+			/** The draw that ordered the seeds, if the stage has one. */
+			draw?: StageDraw;
 	  };
+
+/** A bracket draw, or this stage's group of a draw by pots (#648). */
+export type StageDraw = Omit<BracketDrawResult, "order" | "relaxed"> & {
+	readonly kind?: "pots";
+	readonly relaxed: (BracketDrawResult["relaxed"][number] | "league")[];
+};
+
+/** The opening series of the stage's bracket, better seed first. */
+function openingPairs(node: StageNode, teams: readonly string[]) {
+	if (!node.bracket) return [];
+	return resolveBracket(node.bracket, teams, {}).matches.flatMap(
+		({ side, round, teamA, teamB }): [string, string][] =>
+			side === "upper" && round === 1 && teamA !== null && teamB !== null
+				? [[teamA, teamB]]
+				: [],
+	);
+}
 
 type StageSource = ReturnType<typeof sourcesOf>[number];
 
@@ -225,7 +243,21 @@ export function resolveStage(
 			rootSeed,
 			season,
 		);
-		return { status: "ready", entrants, groups: undefined, relaxed };
+		return {
+			status: "ready",
+			entrants,
+			groups: undefined,
+			relaxed,
+			draw: {
+				kind: "pots",
+				tiers: entrants.map(({ team, pot }) => ({ team, tier: pot })),
+				pairs: openingPairs(
+					node,
+					entrants.map(({ team }) => team),
+				),
+				relaxed: [...relaxed],
+			},
+		};
 	}
 	const drawn = drawStage(graph, node, ordered, outcomes, rootSeed, season);
 	const seeded = drawn?.entrants ?? seedStage(node, ordered, rootSeed, season);

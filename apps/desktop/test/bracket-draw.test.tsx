@@ -65,8 +65,14 @@ test.each([
 );
 
 test.each([
-	["en-US", "Two teams of the same league in a group: no other draw was possible"],
-	["es-ES", "Dos equipos de la misma liga en un grupo: no había otro sorteo posible"],
+	[
+		"en-US",
+		"Two teams of the same league in a group: no other draw was possible",
+	],
+	[
+		"es-ES",
+		"Dos equipos de la misma liga en un grupo: no había otro sorteo posible",
+	],
 ])(
 	"%s explains a group draw that had to put two teams of a league together (#648)",
 	async (locale, note) => {
@@ -74,8 +80,8 @@ test.each([
 			<BracketDraw draw={{ ...draw(["league"]), kind: "pots" }} />,
 			locale,
 		);
-		expect(
-			screen.getAllByRole("paragraph").map((p) => p.textContent),
-		).toEqual([note]);
+		expect(screen.getAllByRole("paragraph").map((p) => p.textContent)).toEqual([
+			note,
+		]);
 	},
 );
