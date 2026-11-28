@@ -146,11 +146,10 @@ describe("#555: startup waits until the cache has everything the app uses", () =
 		});
 		try {
 			let settled = false;
-			const result = withSounds()
-				.sync(true)
-				.finally(() => {
-					settled = true;
-				});
+			const cache = withSounds();
+			const result = cache.sync(true).finally(() => {
+				settled = true;
+			});
 			const idle = async (done: () => boolean) => {
 				for (let turn = 0; turn < 500 && !done(); turn++)
 					await new Promise((resolve) => setImmediate(resolve));
@@ -168,6 +167,16 @@ describe("#555: startup waits until the cache has everything the app uses", () =
 				version: t.version,
 				incomplete: true,
 			});
+			// The best-effort background retry ends on its own timeouts.
+			let drained = false;
+			const retry = cache.getSounds().finally(() => {
+				drained = true;
+			});
+			for (let seen = 1; !drained; seen++) {
+				await idle(() => drained || t.requests.length > seen);
+				await vi.advanceTimersByTimeAsync(15_000);
+			}
+			await retry;
 		} finally {
 			vi.useRealTimers();
 			vi.restoreAllMocks();
