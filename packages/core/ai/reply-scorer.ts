@@ -16,6 +16,7 @@ import {
 } from "./content-index";
 import type { AiContext } from "./context";
 import { type FixedPart, fixedParts } from "./fixed-parts";
+import { highestFirst } from "./heap";
 
 /** A free champion of the search, with its flex once the rival's last pick is not in the pools. */
 interface Fixed extends FixedPart {
@@ -40,33 +41,13 @@ function poolsOf(roster: Roster | undefined): ReadonlySet<string> {
 
 /** The entries by bound, highest first, read on demand: `at` past the last is undefined. */
 function byBound(entries: readonly Fixed[]): (at: number) => Fixed | undefined {
-	const heap = entries.map((_, i) => i);
-	const above = (a: number, b: number) =>
-		(entries[a] as Fixed).bound > (entries[b] as Fixed).bound;
-	const sink = (from: number, size: number) => {
-		let i = from;
-		for (;;) {
-			const left = 2 * i + 1;
-			if (left >= size) return;
-			const right = left + 1;
-			const top =
-				right < size && above(heap[right] as number, heap[left] as number)
-					? right
-					: left;
-			if (!above(heap[top] as number, heap[i] as number)) return;
-			[heap[i], heap[top]] = [heap[top] as number, heap[i] as number];
-			i = top;
-		}
-	};
-	for (let i = (heap.length >> 1) - 1; i >= 0; i--) sink(i, heap.length);
-	let size = heap.length;
+	const next = highestFirst(entries.map((entry) => entry.bound));
 	const sorted: Fixed[] = [];
 	return (at) => {
-		while (sorted.length <= at && size > 0) {
-			sorted.push(entries[heap[0] as number] as Fixed);
-			size--;
-			heap[0] = heap[size] as number;
-			sink(0, size);
+		for (let i = sorted.length; i <= at; i++) {
+			const index = next();
+			if (index === undefined) break;
+			sorted.push(entries[index] as Fixed);
 		}
 		return sorted[at];
 	};
