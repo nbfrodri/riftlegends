@@ -108,6 +108,8 @@ mise exec -- pnpm verify
 mise exec -- pnpm test
 ```
 
+Los tests van en dos grupos, rápido y lento. Para iterar sin el lento (calibración y pantallas con el núcleo real), usa `pnpm test:fast` o `pnpm verify:fast`; `verify` y `test` los ejecutan todos.
+
 La mutación de `packages/core` (Stryker, unos 3 minutos; se ejecuta al cerrar cada fase, no en cada PR) tiene su propio script y un workflow manual (`Mutation`):
 
 ```sh

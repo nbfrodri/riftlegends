@@ -21,6 +21,15 @@
 			"!.opencode"
 		]
 	},
+	"plugins": [
+		{
+			"path": "./biome-plugins/no-native-title.grit",
+			"includes": [
+				"apps/desktop/src/**/*.{jsx,tsx}",
+				"packages/ui-kit/**/*.{jsx,tsx}"
+			]
+		}
+	],
 	"vcs": {
 		"enabled": true,
 		"clientKind": "git",
