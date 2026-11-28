@@ -214,20 +214,20 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 	}
 	const totals: number[] = new Array(ids.length);
 	const weighted: number[] = new Array(ids.length);
-	// Every record of a scorer has the same keys: their weights are read once.
-	let keys: readonly string[] = [];
-	let keyWeights: readonly Fixed[] = [];
+	// Every record of a scorer has the same keys in the same order: their
+	// weights are read once and the points by position.
+	let keyWeights: readonly Fixed[] | undefined;
 	for (let i = 0; i < ids.length; i++) {
 		const scores = score(ids[i] as string);
 		let sum = 0;
 		let weightedSum = 0;
 		if (scores) {
-			if (keys.length === 0) {
-				keys = Object.keys(scores);
-				keyWeights = keys.map((key) => weights[key] ?? (SCALE as Fixed));
-			}
-			for (let k = 0; k < keys.length; k++) {
-				const points = scores[keys[k] as string] as number;
+			keyWeights ??= Object.keys(scores).map(
+				(key) => weights[key] ?? (SCALE as Fixed),
+			);
+			const values = Object.values(scores);
+			for (let k = 0; k < values.length; k++) {
+				const points = values[k] as number;
 				if (points === 0) continue;
 				const weight = keyWeights[k] as Fixed;
 				sum += points;

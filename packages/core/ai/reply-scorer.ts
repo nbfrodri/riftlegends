@@ -1,9 +1,5 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
-import { SCALE } from "../math";
-import { compositionFor } from "./components/composition";
-import { fearlessReserveFor } from "./components/fearless-reserve";
+import type { Role } from "@rift-legends/contracts";
 import { flexFor } from "./components/flex";
-import { identityFor } from "./components/identity";
 import { rivalsInRole, worstMatchup } from "./components/matchup";
 import {
 	counterPoints,
@@ -12,7 +8,6 @@ import {
 	orderPlan,
 	securePoints,
 } from "./components/side";
-import { synergyWith } from "./components/synergy";
 import {
 	type Champion,
 	indexContent,
@@ -20,23 +15,11 @@ import {
 	selectedChampions,
 } from "./content-index";
 import type { AiContext } from "./context";
-import { type Lane, openLanesFor, roleMask } from "./lanes";
-import { canAssign } from "./positions";
+import { type FixedPart, fixedParts } from "./fixed-parts";
 
-/** What a free champion scores whatever the opponent picked last. */
-interface Fixed {
+/** A free champion of the search, with its flex once the rival's last pick is not in the pools. */
+interface Fixed extends FixedPart {
 	readonly champion: string;
-	readonly candidate: Champion | undefined;
-	readonly lanes: readonly Lane[];
-	readonly synergy: number;
-	readonly composition: number;
-	readonly identity: number;
-	readonly fearless: number;
-	/** Roles worth a flex check, when the roster is trusted. */
-	readonly flexRoles: readonly Role[] | undefined;
-	readonly flexBound: number;
-	/** No total above this: lets the search stop early. */
-	readonly bound: number;
 	baseFlex?: number;
 }
 
@@ -102,78 +85,19 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	const enemy = base.picks[base.rival] ?? [];
 	const allies = selectedChampions(own, index.champions);
 	const roster = index.rosters.get(base.team);
-	const trusted = roster?.size === ROLES.length;
 	const baseUnavailable = new Set([
 		...own,
 		...enemy,
 		...base.bans.filter((b) => b !== null),
 	]);
-	const liveOwn = own.filter((id) => !base.bans.includes(id));
-	const synergyOf = synergyWith(index, liveOwn, []);
-	const composition = compositionFor(allies);
-	const identity = identityFor(base.content.identities, allies);
-	const fearlessOf = fearlessReserveFor(base);
-	const takeable = roleMask((role) => canAssign(allies, role));
-	const openLanes = openLanesFor(index, base.team, takeable);
 	const plan = orderPlan(base);
 	const keepable = plan === "keep" ? keepableLanes(allies) : undefined;
 	const poolIds = poolsOf(roster);
-
-	const fixed: Fixed[] = free.map((champion) => {
-		const candidate = index.champions.get(champion);
-		if (!candidate) {
-			return {
-				champion,
-				candidate,
-				lanes: [],
-				synergy: 0,
-				composition: 0,
-				identity: 0,
-				fearless: 0,
-				flexRoles: undefined,
-				flexBound: 0,
-				bound: 0,
-			};
-		}
-		const open = openLanes(champion);
-		const { lanes } = open;
-		const flexRoles = trusted && lanes.length > 1 ? open.roles : undefined;
-		const trustedRoles = flexRoles ? open.trusted : 0;
-		const flexBound = trustedRoles > 1 ? (trustedRoles - 1) * 2 * SCALE : 0;
-		const laneBound = open.laneTop;
-		const matchupBound = open.matchupTop;
-		const metaBound = open.metaTop;
-		const synergy = synergyOf(champion);
-		const compositionPoints = composition(candidate);
-		const identityPoints = identity(candidate);
-		const fearless = fearlessOf(candidate);
-		// Keeping a lane only costs points, so it adds nothing to the bound.
-		const sideBound =
-			plan === "secure"
-				? securePoints(flexBound, metaBound)
-				: plan === "counter"
-					? matchupBound
-					: 0;
-		return {
-			champion,
-			candidate,
-			lanes,
-			synergy,
-			composition: compositionPoints,
-			identity: identityPoints,
-			fearless,
-			flexRoles,
-			flexBound,
-			bound:
-				laneBound +
-				flexBound +
-				sideBound +
-				synergy +
-				compositionPoints +
-				identityPoints +
-				fearless,
-		};
-	});
+	const parts = fixedParts(base);
+	const fixed: Fixed[] = free.map((champion) => ({
+		...parts(champion),
+		champion,
+	}));
 	// Best bound first, so the search ends as soon as the next one cannot win.
 	// The search reads only the first few, so they are taken from a heap as
 	// it needs them; champions with the same bound may come in any order,
