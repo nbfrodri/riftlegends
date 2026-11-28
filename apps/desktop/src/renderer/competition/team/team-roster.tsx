@@ -99,7 +99,7 @@ export function TeamRoster({
 			},
 			{
 				id: "level",
-				header: t("competition.team.column.level"),
+				header: t("competition.team.column.rating"),
 				value: (row) => row.level,
 				cell: (row) => {
 					const level = levelOf(row.level);
