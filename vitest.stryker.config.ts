@@ -38,6 +38,8 @@ export default defineConfig({
 			// season engine keeps its behavioural tests in the other season*.test.ts files.
 			"apps/desktop/src/core-host/season-replay.test.ts",
 		],
-		testTimeout: 60_000,
+		// Under perTest coverage every statement is counted, so search-heavy tests (the bracket draw's SO8 takes 1 s
+		// plain) run 25 times slower or more. This limit only applies to Stryker's runs.
+		testTimeout: 180_000,
 	},
 });
