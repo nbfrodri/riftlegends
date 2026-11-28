@@ -10,6 +10,7 @@ import { edge, outcome } from "./edge";
 type Lane = "top" | "mid" | "bot";
 
 const LANE_MINUTES = new Set([3, 6, 9, 12]);
+const GANK_LANES = ["top", "mid", "bot"] as const;
 const GANK_MINUTES = new Set([4, 6, 8, 10, 12, 14]);
 /** Gold for winning a lane contest without a kill: plates, farm and pressure. */
 const LANE_GOLD = 150;
@@ -101,9 +102,14 @@ const gank: Contest = {
 	due: (state) => GANK_MINUTES.has(state.minute),
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
-		const result = edge(state, "jungle", {}, undefined, at);
+		// The spells of the lane it hits count (#374), so the edge needs the
+		// lane, the draw after the winner's: read ahead on a copy, every draw
+		// stays where it was (C1).
+		const ahead = rng.clone();
+		roll(ahead, 0);
+		const result = edge(state, "jungle", {}, pick(ahead, GANK_LANES), at);
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
-		const lane = pick(rng, ["top", "mid", "bot"] as const);
+		const lane = pick(rng, GANK_LANES);
 		const mine = aliveRoles(state, winner, at);
 		// A gank needs the winner's jungler and the loser's laner up.
 		const kills =

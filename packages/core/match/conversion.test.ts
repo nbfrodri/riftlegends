@@ -401,7 +401,10 @@ describe("D8 · closing the game after an ace (#530)", () => {
 			const open: MatchState = {
 				...state,
 				context: s.context,
-				blue: { ...state.blue, players: startPlayers() },
+				blue: {
+					...state.blue,
+					players: startPlayers(s.context.rules.summoners),
+				},
 			};
 			const { events } = playMinute(open, STRUCTURE_CONTESTS);
 			took += events.filter((e) => e.kind === "nexus").length;
