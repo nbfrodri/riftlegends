@@ -277,7 +277,7 @@ Se conservan los cupos del #424 en orden LCK, LPL, LEC, LCP, LCS y CBLOL. First 
 | Worlds | 19 equipos (3 de LCK, LCS, LCP, LEC y LPL; 2 de CBLOL; campeón de MSI y una plaza de la región subcampeona) y play-in Bo5 de 4 | [MSI y Worlds](https://lolesports.com/en-US/news/msi-and-worlds-updates) | Ya coincidía (4/4/3/3/3/2). Faltan los Bo del Swiss y de los cuartos, el sembrado y los desempates |
 | First Stand | Dos grupos de doble eliminación y Bo5 en todo | [Cobertura de Dot Esports](https://dotesports.com/league-of-legends/news/league-of-legends-esports-first-stand-2026-format-changes-first-selection) (secundaria) | Motivo más concreto |
 | LEC | Tras igualar en victorias, enfrentamiento directo, puestos de splits anteriores, fuerza de victoria, tiempo de victoria y sorteo | [Bo3.gg](https://bo3.gg/lol/news/riot-games-changed-the-rules-of-the-lec-summer-split-right-in-the-middle-of-the-season) (secundaria, 2025) | Implementado en #535. Se usan las tablas de fase regular, de la más reciente a la más antigua. La fuerza suma las series ganadas por los rivales vencidos. El tiempo suma los segundos de los mapas ganados en series ganadas y se omite si faltan duraciones. En un corte, si los criterios dejan un empate, se juega Bo3 antes del sorteo. |
-| First Stand | Dos grupos GSL de 4 (misma región nunca junta; grupo A: LPL1, LEC1, LCP1, LCK2; B: LCK1, LCS1, CBLOL1, LPL2), Bo5 en todo y semifinales cruzadas (A1–B2, B1–A2) y final. **Verificado** | [Wikipedia](https://en.wikipedia.org/wiki/2026_First_Stand_Tournament), [lolesports](https://lolesports.com/en-US/news/msi-and-worlds-updates) | `first-stand.json` pasa a `verified: true`. El reparto en grupos es un sorteo real y aquí va fijo por región. El GSL no tiene desempates |
+| First Stand | Dos grupos GSL de 4 (misma región nunca junta; grupo A: LPL1, LEC1, LCP1, LCK2; B: LCK1, LCS1, CBLOL1, LPL2), Bo5 en todo y semifinales cruzadas (A1–B2, B1–A2) y final. **Verificado** | [Wikipedia](https://en.wikipedia.org/wiki/2026_First_Stand_Tournament), [lolesports](https://lolesports.com/en-US/news/msi-and-worlds-updates) | `first-stand.json` pasa a `verified: true`. El reparto en grupos es un sorteo real, que el juego simula por bombos desde #631 (§6). El GSL no tiene desempates |
 | MSI (#427) | Play-in GSL de 4 en Bo5 (2º de LCK, LCS, LCP y LEC) y cuadro de 8 en doble eliminación Bo5 con gran final Bo5; entran directos los primeros de las seis regiones y el segundo de la región mejor clasificada en First Stand | [lolesports](https://lolesports.com/en-US/news/msi-and-worlds-updates), [Wikipedia](https://en.wikipedia.org/wiki/2026_Mid-Season_Invitational) | Estructura ya coincidía; sigue `verified: false`: la región que salta el play-in y el orden de los niveles están fijados con la clasificación de First Stand 2026 en vez de leerse de First Stand; no hay desempates ni reset publicados. El cuadro se sortea por cuatro niveles desde #627 |
 | Worlds (#427) | Play-in de 4 en doble eliminación Bo5 con sorteo libre (pasa 1); Swiss de 16, 5 rondas a 3 victorias o derrotas (Bo1; Bo3 si clasifica o elimina), ronda 1 por bombos (1–4 y 2–3) sin misma región, sin revanchas; eliminatoria Bo5 | [Primer de lolesports](https://lolesports.com/en-US/news/worlds-2026-primer) | Estructura ya coincidía; sigue `verified: false`: los desempates del Swiss no están publicados y no se describe el cuadro tras los cuartos. Los cuartos se sortean (3-0 contra 3-2, el resto al azar) desde #627 |
 | LPL, LCS, CBLOL | Reglamentos oficiales de 2026 pendientes | — | Se conservan los criterios provisionales. |
@@ -328,7 +328,7 @@ Volumen de un año real: unas **2.400 partidas** de liga en el snapshot, más un
 | MSI, cuadro de 8 | Cuatro niveles de 2 equipos; nivel 1 contra 4 y 2 contra 3 | Misma región en mitades opuestas del cuadro |
 | Worlds, play-in de 4 | Sorteo libre | Ninguna |
 | Worlds, cuartos | Los 3-0 contra los 3-2; el resto, al azar | Ninguna (#627: el sorteo real de 2026 cruzó a Gen.G y LYON, que ya se habían enfrentado en el Swiss) |
-| First Stand, grupos | Bombos con el sorteo de grupos actual | Misma región nunca en el mismo grupo |
+| First Stand, grupos | Cuatro bombos de dos (LPL1 y LCK1, LEC1 y LCS1, LCP1 y CBLOL1, LCK2 y LPL2); cada grupo toma un equipo de cada bombo | Misma liga nunca en el mismo grupo (`avoidSameLeague`) |
 
 Entregables: [#626](https://github.com/nbfrodri/riftlegends/issues/626) (núcleo), [#627](https://github.com/nbfrodri/riftlegends/issues/627) (formatos y pipeline) [#628](https://github.com/nbfrodri/riftlegends/issues/628) (hub) y [#631](https://github.com/nbfrodri/riftlegends/issues/631) (grupos de First Stand).
 
@@ -350,7 +350,7 @@ Entregables: [#626](https://github.com/nbfrodri/riftlegends/issues/626) (núcleo
 | SO12 | Un torneo creado desde el preset de MSI o Worlds hereda el sorteo, también con plazas editadas | `tournament.create` |
 | SO13 | R1 del pipeline acepta el cuadro real de 2026 si cumple niveles y restricciones, en vez de exigir el cruce por sembrado. Busca un reparto de los equipos reales en las plazas de entrada (por región, ganador de otra fase o balance del Swiss) que cumpla niveles y `meet` | Un cruce real que rompe las reglas hace fallar R1 |
 | SO14 | Hecho `competition.drawn` (fase, nivel de cada equipo, cruces y `relaxed`) el día en que termina la última fase de la que depende, antes de su primera serie | Consultar una serie ya jugada (`series.summary` con `series`) da el mismo detalle |
-| SO15 | El hub muestra el sorteo antes de la primera serie: cruces, nivel de cada equipo y, si se relajó algo, el motivo en palabras. El lector lo lee como frases («Cuartos: Gen.G, 3-0, contra Team Liquid, 3-2») | ES y EN, sin «·» |
+| SO15 | El hub resume el sorteo y los motivos de las reglas relajadas. En la primera ronda, cada fila muestra el nivel y el logo de liga, y el lector anuncia los nombres, niveles y ligas de ambos equipos | ES y EN. El cuadro MSI cabe a 1280×720 y 1366×768 |
 | SO16 | Play-in de Worlds: un solo nivel de 4 y sin `meet`, emparejamiento libre | |
 | SO17 | First Stand: los grupos salen del sorteo por bombos que ya existe (`pots`, `avoidSameLeague`); misma semilla, mismos grupos y sin dos equipos de la misma región en un grupo | R1 acepta los grupos reales de 2026 |
 
@@ -383,17 +383,19 @@ Los niveles usan puestos y no balances: con 16 equipos a 3-3 los balances de los
 5. En cada cruce, el mejor nivel toma el mejor sembrado del hueco. Dentro de cada subcuadro, la mitad con el mejor equipo va primero: los cruces y las mitades no cambian y el mejor nivel conserva la prioridad del game 1 en las rondas siguientes. La lista sembrada pasa al cuadro de siempre.
 6. Validación (SO11): solo `singleElim` o `doubleElim` sin `lowerSeeds`, de 2, 4, 8, 16 o 32 equipos; en `meet`, cada nivel una vez y el primero con como mucho tantos equipos como el segundo (o un número par si es el mismo nivel).
 
+**Grupos de First Stand (#631).** Las dos fases `groupA` y `groupB` declaran la misma fuente `qualified` con las ocho plazas en orden de bombo y `group: { index, count: 2 }`, más `draw: { pots: 4, avoidSameLeague: true }`. `resolveStage` sortea las ocho una sola vez (flujo `stageDraw`, compartido por las dos fases): baraja cada bombo, reparte en serpiente (un equipo de cada bombo por grupo) y separa las ligas con `separate`, la misma función que los grupos de liga. Cada fase toma su grupo. La primera fase es dueña de las plazas; `pots` debe ser igual al tamaño del grupo. R1 acepta unos grupos reales si cada uno llena los bombos una vez y no repite liga. El hecho `competition.drawn` y su vista del hub no cubren estos grupos por ahora.
+
 **Efectos.**
 
 | Tema | Efecto |
 | --- | --- |
 | RNG | Ámbito nuevo `stageDraw = 10` en `SCOPES`, con ids (competición, temporada, fase). Los demás flujos no cambian (SO2) |
-| `SIM_VERSION` | No sube en #626: ningún formato tiene aún sorteo de cuadro, así que los hechos no cambian. Sube en #627, al añadir el sorteo a MSI y Worlds: su cuadro cambia para la misma semilla y aparece `competition.drawn` |
+| `SIM_VERSION` | #631 la sube a 21: los grupos de First Stand cambian para la misma semilla. No sube en #626: ningún formato tiene aún sorteo de cuadro, así que los hechos no cambian. Sube en #627, al añadir el sorteo a MSI y Worlds: su cuadro cambia para la misma semilla y aparece `competition.drawn` |
 | Contenido | Los formatos reales cambian en #627. Una temporada empezada no cambia, porque copia sus formatos en el hecho que la crea (P4) |
 | Goldens | Los de draft y partida no cambian. El golden del año (#429) se genera después de #626 o se regenera en su PR |
 | #428 | Sin cambios de reglas: el sorteo vive en la resolución de la fase, que ya usa el dispatcher |
 | Repetir una serie (#481) | Sin cambio: el registro guarda el cruce y la semilla de la serie |
-| Hub (#628) | El sorteo se ve en el cuadro de la fase desde que se conocen sus equipos, con el nivel de cada uno, y en una línea por cruce para el lector |
+| Hub (#628) | El cuadro muestra el sorteo desde que se conocen los equipos. Véase la decisión «Sorteo en el hub» en el [registro](../decisions/README.md#fase-4--competición) |
 
 ### Decisiones del usuario (27-11-2026)
 
