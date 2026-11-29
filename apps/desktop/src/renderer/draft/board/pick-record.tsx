@@ -158,7 +158,8 @@ export function usePickRecordSentence() {
 
 /**
  * The visible line: short labels and the numbers, no names (the row already
- * shows them). It sits over the row's art, so the row never moves; the screen
+ * shows them). It sits over the row's art on a dark band, like the pool's tier
+ * badges, so it reads over light art and the row never moves; the screen
  * reader hears the column's sentence instead.
  */
 export function PickRecordLine({
@@ -189,7 +190,7 @@ export function PickRecordLine({
 			ref={line}
 			data-pick-record
 			aria-hidden="true"
-			className="pointer-events-none absolute right-2 bottom-1 flex items-baseline gap-3 text-[11px] leading-none tabular-nums [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]"
+			className="pointer-events-none absolute right-1 bottom-1 flex items-baseline gap-3 rounded-control bg-panel/85 px-1.5 py-1 text-[11px] text-text leading-none tabular-nums"
 		>
 			<span className="flex items-baseline gap-1">
 				<span className="text-muted">{t("draft.board.record.champion")}</span>
