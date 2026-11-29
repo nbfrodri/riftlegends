@@ -1,8 +1,13 @@
+import { draftTimer } from "../../settings/draft-timer";
+
 // Milliseconds. The Electron frame meter samples the same animation windows.
 export const pacing = {
 	aiPauseMs: 800,
-	// Only bans and picks can expire in the core. Each human turn gets 30 s.
-	turnMs: 30_000,
+	// Only bans and picks can expire in the core. Each human turn lasts what
+	// Settings > Match says (30 s by default, plan 32).
+	get turnMs() {
+		return draftTimer.get().seconds * 1000;
+	},
 	sweepMs: 320,
 	// One cycle of the pulse on what is still being chosen (#435, #436).
 	pendingPulseMs: 1200,

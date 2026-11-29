@@ -20,6 +20,7 @@ import { CreditsPanel } from "../credits/credits-panel";
 import { CursorSettings } from "../cursor/cursor-settings";
 import { isLocale, storeLanguage } from "../language";
 import { SoundSettings } from "../sound/sound-settings";
+import { DraftTimerSettings } from "./match-settings";
 
 // Plan 32, E1: Settings as browser-style tabs. The tab lives in the route
 // search, so «Volver» from another screen comes back to it.
@@ -83,6 +84,7 @@ const SETTINGS_TABS = [
 		),
 	},
 	{ value: "sound", content: <SoundSettings /> },
+	{ value: "match", content: <DraftTimerSettings /> },
 	{ value: "data", content: <ContentSettings /> },
 	{ value: "credits", content: <CreditsPanel />, className: "p-0" },
 ] as const satisfies readonly {

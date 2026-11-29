@@ -80,13 +80,16 @@ describe("plan 32, E2: draft timer settings", () => {
 		'{"enabled":true,"seconds":25}',
 		"[]",
 		"nonsense",
-	])("a stored value that is not valid (%s) falls back to the defaults", async (raw) => {
-		localStorage.setItem(DRAFT_TIMER_STORAGE_KEY, raw);
-		expect(draftTimer.get({ reload: true })).toEqual(defaultDraftTimer);
-		await renderMatchTab();
-		expect(checked("Draft timer")).toBe("Off");
-		expect(checked("Time per turn")).toBe("30 s");
-	});
+	])(
+		"a stored value that is not valid (%s) falls back to the defaults",
+		async (raw) => {
+			localStorage.setItem(DRAFT_TIMER_STORAGE_KEY, raw);
+			expect(draftTimer.get({ reload: true })).toEqual(defaultDraftTimer);
+			await renderMatchTab();
+			expect(checked("Draft timer")).toBe("Off");
+			expect(checked("Time per turn")).toBe("30 s");
+		},
+	);
 
 	test("is translated to Spanish", async () => {
 		await renderMatchTab("es-ES");
