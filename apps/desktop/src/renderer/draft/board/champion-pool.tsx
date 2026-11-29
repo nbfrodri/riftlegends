@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { ChampionPortrait } from "../champion-portrait";
 import { PortraitFrame } from "../portrait-frame";
-import { ChampionCardHelp, ChampionCardHint } from "./champion-card-hint";
+import { ChampionCardHint } from "./champion-card-hint";
 
 /** Why a champion cannot be chosen; `null` when it is free. */
 type Unavailable = "banned" | "picked" | "fearless" | null;
@@ -224,7 +224,6 @@ export const ChampionPool = memo(function ChampionPool(props: {
 				/>
 				<RoleFilterButtons value={role} onChange={chooseRole} />
 			</div>
-			<ChampionCardHelp />
 			<fieldset
 				ref={grid}
 				aria-label={t("draft.board.grid")}
