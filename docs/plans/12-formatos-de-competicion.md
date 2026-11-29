@@ -395,7 +395,7 @@ Los niveles usan puestos y no balances: con 16 equipos a 3-3 los balances de los
 | Goldens | Los de draft y partida no cambian. El golden del año (#429) se genera después de #626 o se regenera en su PR |
 | #428 | Sin cambios de reglas: el sorteo vive en la resolución de la fase, que ya usa el dispatcher |
 | Repetir una serie (#481) | Sin cambio: el registro guarda el cruce y la semilla de la serie |
-| Hub (#628) | ~~El cuadro muestra el sorteo desde que se conocen los equipos.~~ Desde #677 el cuadro solo muestra la liga de cada equipo en la primera ronda y las reglas relajadas. Véase la decisión «Sorteo en el hub» en el [registro](../decisions/README.md#fase-4--competición) |
+| Hub (#628) | El cuadro muestra la liga de cada equipo de la primera ronda y las reglas relajadas, sin niveles (#677). Véase la decisión «Sorteo y campeón en el cuadro» en el [registro](../decisions/competicion.md#pantallas) |
 
 ### Decisiones del usuario (27-11-2026)
 
@@ -408,3 +408,19 @@ Aprobadas por el usuario con el PR #629.
 | Torneos personalizados | Solo los presets heredan el sorteo; el editor no lo ofrece por ahora |
 | Cuartos de Worlds | Sin restricción de región. ~~Solo sin revancha del Swiss~~: #627 la quita, porque el primer no la nombra y el sorteo real de 2026 cruzó a Gen.G y LYON, rivales en el Swiss, aunque había otros cruces posibles. Mitades al azar |
 | Niveles del MSI | Siguen el orden de las plazas del formato. Desde #627 ese orden es el de los niveles reales de 2026 (Wikipedia, por la clasificación de regiones de First Stand): LPL1 y LEC1, LCK1 y LCS1, LCP1 y CBLOL1, LPL2 y el ganador del play-in. ~~LCK1 y LPL1 en el nivel 1~~ no encajaba con el cuadro real |
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Series por día en el calendario
+
+2026-11-25. Calendario (#425): día 0 el 1 de enero y fin el 31 de diciembre. Cada fase elige dentro de su ventana los días de partido que admite por semana. Hasta **4 series por día en cada competición** (decisión del usuario, 25-11); ningún equipo juega dos series el mismo día
+
+Fuente: [plan 12](12-formatos-de-competicion.md#calendario).
+
+### Registro: La restricción de misma región del Swiss solo existe si la fase mezcla regiones o ligas (#635)
+
+2026-11-28. **La restricción de misma región del Swiss solo existe si la fase mezcla regiones o ligas** (#635): con una sola, el núcleo no la marca en `relaxed` y la vista no muestra la nota «Cruce de la misma región». Los emparejamientos, resultados y el RNG no cambian, así que no sube `SIM_VERSION`; la nota de revancha no cambia
+
+Fuente: [plan 12](12-formatos-de-competicion.md), [#635](https://github.com/nbfrodri/riftlegends/issues/635).

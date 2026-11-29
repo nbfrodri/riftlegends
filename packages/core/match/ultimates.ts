@@ -1,6 +1,7 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { min } from "../math";
-import { levelAt, roundHalfEven } from "./death-timer";
+import { roundHalfEven } from "../math/int";
+import { levelAt } from "./death-timer";
 import { isAlive } from "./player-state";
 import { playerPoints, type Weights } from "./presence";
 import type { Contest } from "./profile";

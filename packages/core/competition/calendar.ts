@@ -1,5 +1,5 @@
 import type { CoreError } from "@rift-legends/contracts";
-import { max, min } from "../math/int";
+import { ceilDiv, max, min } from "../math/int";
 import { allocate, type CalendarSeries, type Job } from "./calendar-allocation";
 import { type FixtureSlot, stageFixtures } from "./calendar-fixtures";
 import {
@@ -31,9 +31,6 @@ interface CalendarOptions {
 type CalendarResult =
 	| { ok: true; stages: readonly CalendarStage[] }
 	| { ok: false; error: CoreError };
-
-const ceilDiv = (number: number, divisor: number) =>
-	(number + ((divisor - (number % divisor)) % divisor)) / divisor;
 
 function availableDays(stage: StageWindow): number {
 	let available = 0;

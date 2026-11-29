@@ -137,6 +137,21 @@ it("opens the player card from a row and returns focus on Escape", async () => {
 	expect(document.activeElement).toBe(row);
 });
 
+it("centres the Rating label over its number in the player card", async () => {
+	const user = await open();
+	const row = screen
+		.getAllByRole("row")
+		.find((r) => within(r).queryByText("Faker")) as HTMLElement;
+	await user.click(row);
+	const card = within(
+		screen.getByRole("dialog", { name: "Player card: Faker" }),
+	);
+	const label = card.getByText("Rating");
+	const block = label.parentElement as HTMLElement;
+	expect(block.className).toMatch(/\btext-center\b/);
+	expect(block.className).not.toMatch(/\btext-right\b/);
+});
+
 it("shows every team with league, seed, coach and roster", async () => {
 	const user = await open();
 	await user.click(tab("Teams"));
