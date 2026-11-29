@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { type KeyboardEvent, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { placeholderToday } from "./placeholder-players";
+import { gameDate } from "./game-date";
 
 type SectionPath =
 	| "/calendario"
@@ -198,7 +198,7 @@ export function Sidebar({
 						{t("placeholder.club.name")}
 					</strong>
 					<time
-						dateTime={placeholderToday}
+						dateTime={gameDate}
 						className="mt-[3px] block text-[12px] text-muted"
 					>
 						{t("placeholder.club.seasonDate")}

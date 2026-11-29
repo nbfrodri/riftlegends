@@ -1,18 +1,10 @@
 import type { ContentDatabase } from "@rift-legends/contracts";
 import {
-	CellText,
 	DataTable,
 	type DataTableColumn,
 } from "@rift-legends/ui-kit/components/data-table";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GameRoleIcon } from "../assets/game-role-icon";
-import { LeagueLogo } from "../assets/league-logo";
-import { PlayerPortrait } from "../draft/board/player-card";
-import { CountryFlag } from "../draft/country-flag";
-import { TeamCrest } from "../draft/team-crest";
-import { levelColor, levelOf } from "../level-scale";
-import { PlayerAge, playerAge } from "../player-age";
 import {
 	DatabaseFilterChips,
 	DatabaseFilterPanel,
@@ -23,29 +15,9 @@ import {
 	EMPTY_DATABASE_FILTERS,
 	filterDatabasePlayers,
 } from "./database-filters";
+import { LeagueCell, TeamCell, usePlayerColumns } from "./player-columns";
 
 type Team = ContentDatabase["teams"][number];
-
-function TeamCell({ id, name }: { id: string; name: string }) {
-	return (
-		<span className="inline-flex max-w-full items-center gap-2 align-middle">
-			<TeamCrest id={id} name={name} className="size-5 shrink-0" />
-			<CellText>{name}</CellText>
-		</span>
-	);
-}
-
-function LeagueCell({ league }: { league?: string | undefined }) {
-	if (!league) return null;
-	return (
-		<span className="inline-flex max-w-full items-center gap-2 align-middle">
-			<span aria-hidden="true" className="shrink-0">
-				<LeagueLogo id={league} name={league} />
-			</span>
-			<CellText>{league}</CellText>
-		</span>
-	);
-}
 
 const unique = (values: readonly string[]) => [...new Set(values)];
 
@@ -68,14 +40,7 @@ export function PlayerTable({
 		() => filterDatabasePlayers(players, filters),
 		[players, filters],
 	);
-	const countries = useMemo(
-		() => new Intl.DisplayNames(language, { type: "region", fallback: "code" }),
-		[language],
-	);
-	const country = useCallback(
-		(code?: string) => (code ? (countries.of(code) ?? code) : ""),
-		[countries],
-	);
+	const { columns, country } = usePlayerColumns();
 	const options = useMemo(() => {
 		const levels = players.map((p) => p.level);
 		return {
@@ -89,95 +54,6 @@ export function PlayerTable({
 			rating: [Math.min(...levels), Math.max(...levels)] as const,
 		};
 	}, [players, teams, filters.league, language, country]);
-
-	const columns = useMemo<DataTableColumn<DatabasePlayer>[]>(
-		() => [
-			{
-				id: "player",
-				header: t("market.column.player"),
-				value: (player) => player.handle,
-				cell: (player) => (
-					<span className="inline-flex max-w-full items-center gap-2 align-middle font-semibold">
-						<PlayerPortrait
-							id={player.id}
-							handle={player.handle}
-							size="h-[22px] w-[18px]"
-						/>
-						<CellText>{player.handle}</CellText>
-					</span>
-				),
-				width: "8rem",
-			},
-			{
-				id: "nationality",
-				header: t("database.column.nationality"),
-				value: (player) => country(player.nationality),
-				cell: (player) => (
-					<span className="inline-flex max-w-full items-center gap-2 align-middle">
-						<CountryFlag country={player.nationality} />
-						<CellText>{country(player.nationality)}</CellText>
-					</span>
-				),
-				width: "7.25rem",
-			},
-			{
-				id: "age",
-				header: t("database.column.age"),
-				// Unknown ages sort last when ascending.
-				value: (player) =>
-					playerAge(player.birthDate) ?? Number.MAX_SAFE_INTEGER,
-				cell: (player) => <PlayerAge birthDate={player.birthDate} />,
-				numeric: true,
-				width: "5.25rem",
-			},
-			{
-				id: "role",
-				header: t("market.column.role"),
-				value: (player) => t(`market.role.${player.role}`),
-				cell: (player) => (
-					<span className="inline-flex max-w-full items-center gap-2 align-middle">
-						<GameRoleIcon role={player.role} size={16} />
-						<CellText>{t(`market.role.${player.role}`)}</CellText>
-					</span>
-				),
-				width: "6rem",
-			},
-			{
-				id: "team",
-				header: t("market.column.team"),
-				value: (player) => player.teamName,
-				cell: (player) => <TeamCell id={player.team} name={player.teamName} />,
-				width: "9.5rem",
-			},
-			{
-				id: "league",
-				header: t("database.column.league"),
-				value: (player) => player.league ?? "",
-				cell: (player) => <LeagueCell league={player.league} />,
-				width: "5.5rem",
-			},
-			{
-				id: "rating",
-				header: t("market.column.rating"),
-				value: (player) => player.level,
-				cell: (player) => {
-					const level = levelOf(player.level);
-					return (
-						<span className={`font-semibold ${levelColor[level]}`}>
-							{player.level}
-							<span className="sr-only">
-								{" "}
-								{t(`draft.board.level.${level}`)}
-							</span>
-						</span>
-					);
-				},
-				numeric: true,
-				width: "4.75rem",
-			},
-		],
-		[t, country],
-	);
 
 	const teamName = (id: string) =>
 		teams.find((team) => team.id === id)?.name ?? id;
