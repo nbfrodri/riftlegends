@@ -103,57 +103,122 @@ describe("mentalEdge", () => {
 		}
 	});
 
-	describe("F7 composure", () => {
-		const decisive = { decisive: true } as const;
-		it("high composure helps and low hurts in a decisive game", () => {
-			expect(
-				edge(decisive, tuned("composure", 80)).general.total,
-			).toBeGreaterThan(0);
-			expect(edge(decisive, tuned("composure", 20)).general.total).toBeLessThan(
-				0,
-			);
-		});
-		it("does nothing in an ordinary regular game", () => {
-			expect(edge({}, tuned("composure", 90)).general.total).toBe(0);
-		});
-		it("counts in playoffs even if not decisive", () => {
-			expect(
-				edge({ stage: "playoffs" }, tuned("composure", 90)).general.total,
-			).toBeGreaterThan(0);
-		});
-	});
+	describe("per-player causes (#767)", () => {
+		const term = (e: ReturnType<typeof edge>, key: string) =>
+			e.players?.terms.find((t) => t.key === key);
+		const keys = (e: ReturnType<typeof edge>) =>
+			e.general.causes.map((c) => c.key);
 
-	describe("F8 momentum", () => {
-		it("a win in the previous game adds confidence", () => {
-			expect(edge({ game: 2, results: ["win"] }).general.total).toBeGreaterThan(
-				0,
-			);
+		it("has none in game 1 of a regular series", () => {
+			expect(edge({}, tuned("composure", 90)).players).toBeUndefined();
 		});
-		it("two losses in a row hurt", () => {
-			expect(
-				edge({ game: 3, results: ["loss", "loss"] }).general.total,
-			).toBeLessThan(0);
-		});
-		it("a single loss does not", () => {
-			expect(edge({ game: 2, results: ["loss"] }).general.total).toBe(0);
-		});
-		it("resilience softens the slump", () => {
-			const slump = { game: 3, results: ["loss", "loss"] } as const;
-			expect(
-				edge(slump, tuned("resilience", 90)).general.total,
-			).toBeGreaterThan(edge(slump, tuned("resilience", 20)).general.total);
-		});
-	});
 
-	describe("F9 experience", () => {
-		const big = { stage: "final" } as const;
-		it("veterans suffer less pressure in big stages", () => {
-			expect(edge(big, tuned("experience", 90)).general.total).toBeGreaterThan(
-				edge(big, tuned("experience", 20)).general.total,
+		it("leaves composure, experience, resilience and focus out of the team's general edge", () => {
+			const e = edge(
+				{
+					game: 5,
+					decisive: true,
+					stage: "final",
+					results: ["win", "loss", "loss"],
+				},
+				fictionalMatchContent,
 			);
+			for (const key of ["composure", "experience", "resilience", "focus"]) {
+				expect(keys(e)).not.toContain(key);
+				expect(term(e, key)).toBeDefined();
+			}
 		});
-		it("pressure is zero in the regular season", () => {
-			expect(edge({}, tuned("experience", 10)).general.total).toBe(0);
+
+		it("keeps each player's own value, by role", () => {
+			const e = edge(
+				{ decisive: true },
+				tuned("experience", 20, (p) => p.id === "forge-mid"),
+			);
+			expect(e.players?.values.mid.experience).toBe(20);
+			expect(e.players?.values.top.experience).toBe(50);
+		});
+
+		describe("F7 composure", () => {
+			it("counts 20 % per point above 50 in a decisive game", () => {
+				expect(term(edge({ decisive: true }), "composure")).toEqual({
+					key: "composure",
+					share: 2000,
+					centre: 50,
+				});
+			});
+			it("counts in playoffs even if not decisive", () => {
+				expect(term(edge({ stage: "playoffs" }), "composure")).toBeDefined();
+			});
+			it("does nothing in an ordinary regular game", () => {
+				expect(term(edge({ game: 2 }), "composure")).toBeUndefined();
+			});
+			it("weighs what is missing below 50 twice, never below 0 (weak link)", () => {
+				const value = (composure: number) =>
+					edge({ decisive: true }, tuned("composure", composure)).players
+						?.values.mid.composure;
+				expect(value(100)).toBe(100);
+				expect(value(50)).toBe(50);
+				expect(value(30)).toBe(10);
+				expect(value(20)).toBe(0);
+				expect(value(0)).toBe(0);
+			});
+		});
+
+		describe("F8 momentum and resilience", () => {
+			it("a win in the previous game adds the same confidence to the team", () => {
+				expect(
+					edge({ game: 2, results: ["win"] }).general.total,
+				).toBeGreaterThan(0);
+				expect(
+					term(edge({ game: 2, results: ["win"] }), "resilience"),
+				).toBeUndefined();
+			});
+			it("two losses in a row hurt through each player's resilience, not momentum", () => {
+				const e = edge({ game: 3, results: ["loss", "loss"] });
+				expect(e.general.total).toBe(0);
+				expect(term(e, "resilience")).toEqual({
+					key: "resilience",
+					share: 300,
+					centre: 100,
+				});
+				expect(e.players?.values.mid.resilience).toBe(50);
+			});
+			it("a single loss does not", () => {
+				expect(edge({ game: 2, results: ["loss"] }).players).toBeUndefined();
+			});
+		});
+
+		describe("F9 experience", () => {
+			it("pressure per point below 100 follows the stage", () => {
+				expect(term(edge({ stage: "final" }), "experience")?.share).toBe(400);
+				expect(
+					term(edge({ stage: "international" }), "experience")?.share,
+				).toBe(400);
+				expect(term(edge({ stage: "playoffs" }), "experience")).toEqual({
+					key: "experience",
+					share: 200,
+					centre: 100,
+				});
+			});
+			it("pressure is zero in the regular season, decisive or not", () => {
+				expect(
+					term(edge({ decisive: true }, tuned("experience", 10)), "experience"),
+				).toBeUndefined();
+			});
+		});
+
+		describe("focus", () => {
+			it("matters from game 4 on", () => {
+				expect(term(edge({ game: 4 }), "focus")).toEqual({
+					key: "focus",
+					share: 2000,
+					centre: 50,
+				});
+				expect(term(edge({ game: 5 }), "focus")).toBeDefined();
+			});
+			it("does nothing in the early games", () => {
+				expect(term(edge({ game: 3 }), "focus")).toBeUndefined();
+			});
 		});
 	});
 
@@ -203,6 +268,17 @@ describe("mentalEdge", () => {
 				tuned("shotcalling", 95, (p) => !p.leader),
 			);
 			expect(e.byContest.fight?.total ?? 0).toBe(0);
+		});
+		it("a team without a leader has no shotcalling (P8)", () => {
+			const leaderless: MatchContent = {
+				...tuned("shotcalling", 90),
+				players: tuned("shotcalling", 90).players.map((p) =>
+					p.id.startsWith("forge-") ? { ...p, leader: false } : p,
+				),
+			};
+			const e = edge({}, leaderless);
+			expect(e.byContest.fight).toBeUndefined();
+			expect(e.byContest.objective).toBeUndefined();
 		});
 	});
 
