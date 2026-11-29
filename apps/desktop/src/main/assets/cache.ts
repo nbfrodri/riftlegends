@@ -45,6 +45,7 @@ export function createAssetCache(
 			if (running) return running;
 			running = (async (): Promise<CacheStatus> => {
 				const soundsMissing = (await optional.missingSounds()) > 0;
+				let offline = false;
 				const result = await synchronizeCatalog({
 					userData,
 					transport,
@@ -54,6 +55,9 @@ export function createAssetCache(
 						champions = catalog;
 					},
 					reportProgress,
+					onOffline: () => {
+						offline = true;
+					},
 				}).catch(
 					(error): CacheStatus => ({
 						state: "error",
@@ -66,7 +70,8 @@ export function createAssetCache(
 				if (result.state !== "ready") return result;
 				// The official sounds are part of the cache (#555); the other
 				// optional assets (logos, photos) are best effort and never wait.
-				if (soundsMissing)
+				// Without network the sounds would only add another timeout (#733).
+				if (soundsMissing && !offline)
 					await optional
 						.syncSounds((completed, total) =>
 							reportProgress({ completed, total, incomplete: true }),

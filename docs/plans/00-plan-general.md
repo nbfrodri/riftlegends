@@ -185,7 +185,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) | 3 |
 | 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) | 4 |
-| 13 | Persistencia, hechos, proyecciones y migraciones | 5 |
+| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (aprobado) | 5 |
 | 14 | Carrera: calendario, bucle diario y directiva | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens | 6 |
@@ -205,6 +205,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (aprobado) | 4 y 11 |
+| 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (propuesta) | 4 |
 
 ## Riesgos y dependencias clave
 
