@@ -20,11 +20,11 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createCoreHost } from "../src/core-host/host";
 import { CoreProvider } from "../src/renderer/core";
-import { TournamentScreen } from "../src/renderer/tournament/tournament-screen";
 import {
 	defaultFearless,
 	fearlessDefault,
 } from "../src/renderer/settings/fearless";
+import { TournamentScreen } from "../src/renderer/tournament/tournament-screen";
 import type { CoreApi, CoreCommand } from "../src/shared/bridge";
 
 // U9 (plan 31): the tournament setup against the real core host.

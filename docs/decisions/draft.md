@@ -11,6 +11,7 @@ Reglas de draft y series, IA de draft y el tablero del draft rápido. Forma de l
 | 2026-11-22 | **Elección dividida**: quien tiene prioridad elige una sola cosa, el lado del mapa (azul o rojo) o el orden de draft (first o last pick), y el rival elige la otra. Prioridad: game 1 **a sorteo** en el draft rápido; después, el perdedor del game anterior | issue [#305](https://github.com/nbfrodri/riftlegends/issues/305) |
 | 2026-11-22 | Plan 09 cerrado: el E2E de la Bo5 se juega **sin fearless** hasta que el plan 10 traiga 70 campeones (#233 lo pasa a hard) | [plan 09](../archive/plans/09-draft-rapido-en-la-app.md) |
 | 2026-11-29 | **Temporizador del draft en Ajustes > Partida** (#692): apagado por defecto y de 20, 30, 45 o 60 s por turno (30 por defecto). Es el valor inicial del draft rápido y de la serie del usuario en Torneo y Competición; cada serie puede cambiarlo solo para ella. Sustituye al temporizador apagado fijo del Torneo (#490). Aprobado por el usuario | [plan 32](../plans/32-ajustes.md), [#692](https://github.com/nbfrodri/riftlegends/issues/692) |
+| 2026-11-29 | **Fearless por defecto en Ajustes > Partida** (#694): hard por defecto, soft o sin. Es el valor inicial del draft rápido y del Torneo; cada uno puede elegir otro solo para él. El núcleo no cambia | [plan 32](../plans/32-ajustes.md), [#694](https://github.com/nbfrodri/riftlegends/issues/694) |
 
 ## IA de draft
 

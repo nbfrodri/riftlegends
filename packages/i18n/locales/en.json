@@ -232,6 +232,8 @@
 	"settings.timer.on": "On",
 	"settings.timer.length": "Time per turn",
 	"settings.timer.seconds": "{{seconds}} s",
+	"settings.fearless.description": "How each quick draft and tournament starts. Each can change it for itself.",
+	"settings.fearless.start": "Each new series",
 	"startup.loading": "Preparing champions…",
 	"startup.offline": "Official images and sounds are missing. The game uses its own for now and will download them when you are online.",
 	"startup.continue": "Continue",

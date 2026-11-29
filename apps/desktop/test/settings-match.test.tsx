@@ -114,7 +114,9 @@ describe("plan 32, E4: default fearless mode", () => {
 	test("the Match tab offers hard, soft and none, with hard by default", async () => {
 		await renderMatchTab();
 		const panel = screen.getByRole("tabpanel");
-		expect(within(panel).getByRole("heading", { name: "Fearless" })).toBeTruthy();
+		expect(
+			within(panel).getByRole("heading", { name: "Fearless" }),
+		).toBeTruthy();
 		expect(checked("Fearless")).toBe("Hard");
 		expect(
 			within(screen.getByRole("radiogroup", { name: "Fearless" }))

@@ -10,6 +10,11 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { draftTimer } from "../settings/draft-timer";
+import {
+	FEARLESS_MODES,
+	type FearlessMode,
+	fearlessDefault,
+} from "../settings/fearless";
 import { useRealBlock } from "./real-content";
 import { useDraftSession } from "./session";
 import { TeamCrest } from "./team-crest";
@@ -21,11 +26,9 @@ export const LEAGUES = ["LCK", "LPL", "LEC", "LCP", "LCS", "CBLOL"];
 type Team = SeriesOptions["teams"][number];
 
 const FORMATS = ["bo1", "bo3", "bo5"] as const;
-const FEARLESS = ["hard", "soft", "off"] as const;
 const TIMER = ["off", "on"] as const;
 
 type Format = (typeof FORMATS)[number];
-type Fearless = (typeof FEARLESS)[number];
 type Timer = (typeof TIMER)[number];
 
 function Rule(props: {
@@ -144,8 +147,11 @@ export function SetupScreen() {
 	const [mineId, setMineId] = useState(first?.id);
 	const [rivalId, setRivalId] = useState(second?.id);
 	const [format, setFormat] = useState<Format>("bo3");
-	const [fearless, setFearless] = useState<Fearless>("hard");
-	// Starts as Settings > Match says; a change here is for this series only.
+	// Fearless and timer start as Settings > Match says; a change here is for
+	// this series only.
+	const [fearless, setFearless] = useState<FearlessMode>(() =>
+		fearlessDefault.get(),
+	);
 	const [timer, setTimer] = useState<Timer>(() =>
 		draftTimer.get().enabled ? "on" : "off",
 	);
@@ -235,7 +241,7 @@ export function SetupScreen() {
 					>
 						<SegmentedControl
 							label={t("draft.setup.fearless")}
-							options={FEARLESS.map((value) => ({
+							options={FEARLESS_MODES.map((value) => ({
 								value,
 								label: t(`draft.setup.fearless.${value}`),
 							}))}
