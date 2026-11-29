@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -91,10 +92,16 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 	return { api, playedDays };
 }
 
-function advance(api: CoreApi) {
-	const season = { sessionId: 1, position: { current: 0 } };
+/** `client` is the renderer's session: what it has seen outlives the screen. */
+function advance(
+	api: CoreApi,
+	client = new QueryClient(),
+	season = { sessionId: 1, position: { current: 0 } },
+) {
 	const wrapper = ({ children }: { children: ReactNode }) => (
-		<CoreProvider api={api}>{children}</CoreProvider>
+		<QueryClientProvider client={client}>
+			<CoreProvider api={api}>{children}</CoreProvider>
+		</QueryClientProvider>
 	);
 	/** Every run the hook has shown, to read the one after a ceremony. */
 	const runs: unknown[] = [];
@@ -134,14 +141,46 @@ describe("SV20: the advance stops on the day a draw becomes known", () => {
 		},
 	);
 
-	test("a draw known before the advance starts does not stop it", async () => {
+	test("a draw known but never seen opens before the first day, then the run goes on", async () => {
 		const { api, playedDays } = scriptedCore({
 			draws: { "msi/bracket": { day: 0, batch: 0 } },
 		});
 		const hook = advance(api);
 		await play(hook, "stage");
-		expect(hook.result.current.draw).toBeNull();
+		expect(hook.result.current.draw).toEqual({
+			competition: "msi",
+			stage: "bracket",
+		});
+		expect(playedDays()).toEqual([]);
+		const before = hook.runs.length;
+		act(() => hook.result.current.closeDraw());
+		await waitFor(() => expect(hook.result.current.busy).toBe(false));
+		expect(hook.runs[before]).toMatchObject({
+			mode: "stage",
+			fromDay: 0,
+			day: 0,
+			target: { competition: "msi", stage: "playIn", endDay: 3 },
+		});
 		expect(new Set(playedDays())).toEqual(new Set([0, 1, 2, 3]));
+	});
+
+	test("a draw already seen in this session does not open again", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: { "msi/bracket": { day: 0, batch: 0 } },
+		});
+		const client = new QueryClient();
+		const season = { sessionId: 1, position: { current: 0 } };
+		const first = advance(api, client, season);
+		await play(first, "day");
+		act(() => first.result.current.closeDraw());
+		await waitFor(() => expect(first.result.current.busy).toBe(false));
+		expect(playedDays()).toEqual([0, 0]);
+		// Leaving the screen and coming back keeps what was seen.
+		first.unmount();
+		const again = advance(api, client, season);
+		await play(again, "day");
+		expect(again.result.current.draw).toBeNull();
+		expect(playedDays()).toEqual([0, 0, 1, 1]);
 	});
 
 	test("two draws on the same day open one ceremony after the other", async () => {

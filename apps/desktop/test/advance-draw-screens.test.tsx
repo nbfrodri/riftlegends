@@ -155,4 +155,42 @@ describe("SV20 and SV21: the advance stops at a draw and goes on after it", () =
 		expect(Math.max(...playedDays(api))).toBeGreaterThan(stoppedAt);
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
+
+	test("«Torneo», First Stand: its groups, drawn at the start, open before the first day", async () => {
+		const api = hostCore();
+		await renderWithCore(
+			<RouterProvider router={tournamentRouter()} />,
+			api,
+			"en-US",
+			"real",
+		);
+		const user = userEvent.setup();
+		const format = await screen.findByRole(
+			"radiogroup",
+			{ name: "Format" },
+			{ timeout: 30_000 },
+		);
+		await user.click(
+			within(format).getByRole("radio", { name: "First Stand" }),
+		);
+		const start = screen.getByRole("button", { name: "Start tournament" });
+		await waitFor(() => expect(start.hasAttribute("disabled")).toBe(false));
+		await user.click(start);
+		await screen.findByRole("heading", { level: 1, name: "First Stand" });
+		// Nothing opens until the user advances.
+		expect(screen.queryByRole("dialog")).toBeNull();
+		await user.click(button("Whole tournament"));
+		const dialog = await screen.findByRole("dialog", {
+			name: "Draw first-stand groupA",
+		});
+		expect(playedDays(api)).toEqual([]);
+		await user.click(within(dialog).getByRole("button", { name: "Continue" }));
+		await screen.findByRole(
+			"button",
+			{ name: "New tournament" },
+			{ timeout: 90_000 },
+		);
+		expect(playedDays(api).length).toBeGreaterThan(0);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
 });
