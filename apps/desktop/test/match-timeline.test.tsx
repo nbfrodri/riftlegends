@@ -694,13 +694,13 @@ test("face to face shows each player's portrait and name, with the champion as s
 		expect(within(cell).getByText(player)).toBeTruthy();
 		expect(within(cell).getByText(champion)).toBeTruthy();
 	}
-	// The pictures sit on the outer edge, mirrored (#433).
+	// The pictures sit on the outer edge, mirrored (#433); the spells between (#374).
 	const order = (cell: Element | undefined) =>
 		[...(cell?.querySelector("[data-lane-player]")?.children ?? [])].map(
 			(part) => (part as HTMLElement).dataset.part,
 		);
-	expect(order(cells[0])).toEqual(["photo", "champion", "name"]);
-	expect(order(cells[8])).toEqual(["name", "champion", "photo"]);
+	expect(order(cells[0])).toEqual(["photo", "champion", "spells", "name"]);
+	expect(order(cells[8])).toEqual(["name", "spells", "champion", "photo"]);
 });
 
 test.each([

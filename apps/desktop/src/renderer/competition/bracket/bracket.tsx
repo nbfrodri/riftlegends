@@ -65,20 +65,24 @@ function useFreshConnectors(done: readonly string[]) {
 export function Bracket({
 	bracket,
 	team,
+	decides = false,
 	onOpenSeries,
 }: {
 	bracket: BracketView;
+	/** The stage decides its competition: only then its winner is crowned. */
+	decides?: boolean;
 	/** Names of a team; the card shows the short one and the tooltip the full one. */
 	team: (id: string) => TeamNames;
 	/** Opens a played series by its `competition.schedule` id. */
 	onOpenSeries?: (series: string) => void;
 }) {
 	const { t } = useTranslation();
-	const layout = useMemo(() => layoutBracket(bracket), [bracket]);
-	const labels = useMemo(() => bracketLabels(bracket.matches), [bracket]);
-	const tiers = new Map(
-		bracket.draw?.tiers.map(({ team, tier }) => [team, tier]),
+	const layout = useMemo(
+		() => layoutBracket(bracket, { decides }),
+		[bracket, decides],
 	);
+	const labels = useMemo(() => bracketLabels(bracket.matches), [bracket]);
+	const drawn = bracket.draw && new Set(bracket.draw.pairs.flat());
 	const done = useMemo(
 		() => layout.connectors.filter((c) => c.done).map((c) => c.id),
 		[layout],
@@ -95,13 +99,8 @@ export function Bracket({
 	const nameOf = (id: string) => matchName(t, labels, id);
 	const origin = (slot: Slot, short: boolean) =>
 		originText(t, labels, slot, short);
-	const drawTeamName = ({ name, draw }: SlotText) => {
-		if (!draw) return name;
-		const team = t("competition.draw.teamTier", { name, tier: draw.tier });
-		return draw.league
-			? t("competition.draw.teamLeague", { team, league: draw.league })
-			: team;
-	};
+	const drawTeamName = ({ name, league }: SlotText) =>
+		league ? t("competition.draw.teamLeague", { team: name, league }) : name;
 
 	const move = (id: string) => (event: KeyboardEvent<HTMLButtonElement>) => {
 		const direction = KEYS[event.key as keyof typeof KEYS];
@@ -114,7 +113,7 @@ export function Bracket({
 				?.focus();
 	};
 
-	const champion = bracket.champion;
+	const champion = layout.champion && bracket.champion;
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not a bracket.
 		<div
@@ -170,7 +169,7 @@ export function Bracket({
 						match,
 						team,
 						origin,
-						match.side === "upper" && match.round === 1 ? tiers : undefined,
+						match.side === "upper" && match.round === 1 ? drawn : undefined,
 					);
 					const [a, b] = slots.map((slot) => slot.name);
 					const round = nameOf(match.id);
@@ -178,7 +177,7 @@ export function Bracket({
 						scoreA: match.score[0],
 						scoreB: match.score[1],
 					};
-					const label = slots.some((slot) => slot.draw)
+					const label = slots.some((slot) => slot.league)
 						? t(
 								score
 									? "competition.draw.playedMatch"

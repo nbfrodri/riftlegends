@@ -1,16 +1,12 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import type { Role } from "@rift-legends/contracts";
 import {
 	type Champion,
 	indexContent,
 	selectedChampions,
 } from "../content-index";
 import { type AiContext, type Component, nonzeroComponents } from "../context";
-import { lanesOf } from "../lanes";
-import { canAssign } from "../positions";
-import { compositionFor } from "./composition";
-import { fearlessReserve } from "./fearless-reserve";
-import { flex } from "./flex";
-import { identityFor } from "./identity";
+import { fixedParts } from "../fixed-parts";
+import { flexFor } from "./flex";
 import { rivalsInRole, worstMatchup } from "./matchup";
 import {
 	counterPoints,
@@ -19,7 +15,6 @@ import {
 	orderPlan,
 	securePoints,
 } from "./side";
-import { synergy } from "./synergy";
 
 /**
  * Scores the candidates of one decision. What does not depend on the
@@ -38,18 +33,8 @@ export function pickScorer(ctx: AiContext) {
 		...enemy,
 		...ctx.bans.filter((b) => b !== null),
 	]);
-	const liveOwn = own.filter((id) => !ctx.bans.includes(id));
-	const composition = compositionFor(allies);
-	const identity = identityFor(ctx.content.identities, allies);
-	const assignable = new Map<Role, boolean>();
-	const canTake = (role: Role) => {
-		let ok = assignable.get(role);
-		if (ok === undefined) {
-			ok = canAssign(allies, role);
-			assignable.set(role, ok);
-		}
-		return ok;
-	};
+	const flexOf = flexFor(allies, roster, unavailable);
+	const parts = fixedParts(ctx);
 	const sharing = new Map<Role, readonly Champion[]>();
 	const rivalsIn = (role: Role) => {
 		let list = sharing.get(role);
@@ -71,24 +56,21 @@ export function pickScorer(ctx: AiContext) {
 		firstPick: 0,
 		lastPick: 0,
 	};
-	const trusted = roster?.size === ROLES.length;
 	const plan = orderPlan(ctx);
 	const keep =
 		plan === "keep" ? keepCost(keepableLanes(allies), rivals) : undefined;
 	/** Fills a shared record: read it before scoring the next champion. */
 	return (champion: string): typeof scores | undefined => {
-		const candidate = index.champions.get(champion);
+		const part = parts(champion);
+		const { candidate } = part;
 		if (!candidate) return undefined;
 		// Use one lane's breakdown. Combining the best tier in one lane with
 		// a main or a counter in another would explain an impossible pick.
 		let best = Number.MIN_SAFE_INTEGER;
-		let playable = 0;
 		let laneKeep = 0;
 		scores.meta = scores.comfort = scores.matchup = 0;
-		for (const lane of lanesOf(index, ctx.team, champion)) {
+		for (const lane of part.lanes) {
 			const { role } = lane;
-			if (!canTake(role)) continue;
-			playable++;
 			const laneMeta = lane.meta;
 			const laneComfort = lane.comfort;
 			const laneMatchup = worstMatchup(lane.row, rivalsIn(role));
@@ -102,20 +84,11 @@ export function pickScorer(ctx: AiContext) {
 				best = total;
 			}
 		}
-		scores.flex =
-			trusted && playable > 1
-				? flex(
-						candidate,
-						candidate.positions.flatMap((p) => (canTake(p.role) ? p.role : [])),
-						allies,
-						roster,
-						unavailable,
-					)
-				: 0;
-		scores.synergy = synergy(index.synergies.get(champion), liveOwn, []);
-		scores.composition = composition(candidate);
-		scores.identity = identity(candidate);
-		scores.fearlessReserve = fearlessReserve(ctx, candidate);
+		scores.flex = part.flexRoles ? flexOf(candidate, part.flexRoles) : 0;
+		scores.synergy = part.synergy;
+		scores.composition = part.composition;
+		scores.identity = part.identity;
+		scores.fearlessReserve = part.fearless;
 		scores.firstPick =
 			plan === "secure" ? securePoints(scores.flex, scores.meta) : 0;
 		scores.lastPick =
