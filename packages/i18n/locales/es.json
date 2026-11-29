@@ -1108,6 +1108,8 @@
 	"competition.ceremony.pot": "Bombo {{n}}",
 	"competition.ceremony.tier": "Nivel {{n}}",
 	"competition.ceremony.record": "{{wins}}-{{losses}}",
+	"competition.ceremony.summary": "Sorteo por niveles: {{rules}}",
+	"competition.ceremony.tierMatchup": "{{a}} contra {{b}}",
 	"competition.ceremony.series": "{{round}}, serie {{n}}",
 	"competition.ceremony.seriesTeams": "{{series}}: {{a}} contra {{b}}",
 	"competition.ceremony.empty": "Por sortear",
