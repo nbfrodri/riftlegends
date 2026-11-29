@@ -171,3 +171,13 @@ El orden de draft (no el lado del mapa, desde #305) cambia lo que busca cada pic
 | `lastPick` | Picks anteriores del equipo con last pick | −2 puntos si llena la última línea libre cuyo rival aún puede ocultarse, cuando otra línea la habría guardado |
 
 Una línea está oculta si el rival puede repartir sus picks sin usarla. El coste entra en la elección de línea de los campeones flex. Con el cambio se aplicó la búsqueda de `pnpm calibrate` a `matchup`, `fearlessReserve`, `lastPick` y la personalidad meta. Su propuesta para laterales (identidad ×1,19) no se aplica porque rompe D1. Validación: top 1 igual (7,00 %) y top 3 de 17,52 % a 17,99 %. La parte del **lado del mapa** (plan de objetivos y `decideSide`) espera a #363.
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Pesos de la IA de draft calibrados con drafts pro (#468)
+
+2026-11-25. **Pesos de la IA de draft calibrados con drafts pro** (#468): el snapshot ya trae picks, vetos, orden y lado de cada partida; `pnpm calibrate` los reproduce turno a turno (sin lookahead) y mide top 1 y top 3 por fase y liga. Búsqueda determinista con semilla, partición entrenamiento/validación por hash de la serie (70/30). Una base común (`BASE_WEIGHTS`, con meta fijo en ×1 y como máximo ×1,2 en componentes que las personalidades no nombran) que cada personalidad sobrescribe en las claves que nombra. Top 3 en validación: 6,94 % a 17,65 %. `SIM_VERSION` 10
+
+Fuente: [plan 07](07-ia-de-draft.md#calibración-con-drafts-pro-468), [#468](https://github.com/nbfrodri/riftlegends/issues/468).

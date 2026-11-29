@@ -71,6 +71,33 @@ const PRO_GOLD = {
 	lead: [5896, 10_557, 14_954],
 } as const;
 
+const POOLS = ["control", "packaged", "real-champions", "real"] as const;
+
+/** One limit of a band. */
+type Limit = { readonly min: number } | { readonly max: number };
+/** Whether the sim meets a limit; one it still misses is a `test.fails`. */
+type Status = "holds" | "misses";
+
+/**
+ * One limit of a band as its own test, with the measured value in the message.
+ * A limit the sim misses is a `test.fails`, so it warns once it starts to hold;
+ * a value that is not a number is caught by each band's finite test.
+ */
+function bandTest(
+	name: string,
+	value: () => number,
+	limit: Limit,
+	status: Status,
+) {
+	(status === "misses" ? test.fails : test)(name, () => {
+		const measured = value();
+		const message = `${name}: measured ${measured}`;
+		if ("min" in limit)
+			expect(measured, message).toBeGreaterThanOrEqual(limit.min);
+		else expect(measured, message).toBeLessThanOrEqual(limit.max);
+	});
+}
+
 it("A4 · uses real teams, players and champions", () => {
 	const { draft, match, blue, red } = scenario(0, 253, "real");
 	const real = loadRealContent();
@@ -95,7 +122,7 @@ it("A4 · uses real teams, players and champions", () => {
 	}
 });
 
-describe.each(["control", "packaged", "real-champions", "real"] as const)(
+describe.each(POOLS)(
 	"C6: calibration with the %s pool",
 	(pool) => {
 		const even = sample(1000, 0, pool);
@@ -151,54 +178,170 @@ describe.each(["control", "packaged", "real-champions", "real"] as const)(
 
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines, 317 games of
 		// LCK, LEC, LCS, LCP and CBLOL. Bands are the pro value ± sampling noise.
-		// The sim misses several of them; they stay `test.fails` until it is calibrated.
+		// The sim misses several of them; each missed limit stays `test.fails` until
+		// it is calibrated (https://github.com/nbfrodri/riftlegends/issues/508).
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
 				rate(plays, test);
 			const mean = (value: (p: (typeof plays)[number]) => number) =>
 				plays.reduce((sum, p) => sum + value(p), 0) / plays.length;
+			const firstBlood = () => plays.map((p) => p.firstBloodMinute ?? 99);
 
-			// https://github.com/nbfrodri/riftlegends/issues/508
-			test.fails("K23 · first blood: median minute 3.5–5.5, P90 at least 6.5 (pro 4.5 and 8.8)", () => {
-				const minutes = plays.map((p) => p.firstBloodMinute ?? 99);
-				expect(at(minutes, 0.5)).toBeGreaterThanOrEqual(3.5);
-				expect(at(minutes, 0.5)).toBeLessThanOrEqual(5.5);
-				expect(at(minutes, 0.9)).toBeGreaterThanOrEqual(6.5);
+			const metrics = {
+				"first blood median minute": () => at(firstBlood(), 0.5),
+				"first blood P90 minute": () => at(firstBlood(), 0.9),
+				"assisted first blood share": () => share((p) => p.firstBloodAssisted),
+				"unassisted top or mid kills per game": () => mean((p) => p.soloKills),
+				"shutdowns per game": () => mean((p) => p.shutdowns),
+				"games with a shutdown": () => share((p) => p.shutdowns > 0),
+				"aces per game": () => mean((p) => p.aces),
+				"games with an ace": () => share((p) => p.aces > 0),
+				"games with a streak of 5+": () => share((p) => p.topSpree >= 5),
+				"games with a streak of 7+": () => share((p) => p.topSpree >= 7),
+			} satisfies Record<string, () => number>;
+			type Metric = keyof typeof metrics;
+
+			it("K23–K27 · every play field exists and every metric is finite", () => {
+				for (const p of plays) {
+					expect(
+						p.firstBloodMinute === null || Number.isFinite(p.firstBloodMinute),
+						`firstBloodMinute is ${p.firstBloodMinute}`,
+					).toBe(true);
+					expect(typeof p.firstBloodAssisted, "firstBloodAssisted").toBe(
+						"boolean",
+					);
+					for (const field of [
+						"soloKills",
+						"shutdowns",
+						"aces",
+						"topSpree",
+					] as const) {
+						expect(Number.isFinite(p[field]), `${field} is ${p[field]}`).toBe(
+							true,
+						);
+					}
+				}
+				for (const [name, value] of Object.entries(metrics)) {
+					expect(Number.isFinite(value()), `${name} is ${value()}`).toBe(true);
+				}
 			});
 
-			test.fails("K23 · first blood has an assistant in 80–95 % of games (pro 89 %)", () => {
-				const assisted = share((p) => p.firstBloodAssisted);
-				expect(assisted).toBeGreaterThanOrEqual(0.8);
-				expect(assisted).toBeLessThanOrEqual(0.95);
-			});
+			const band = (
+				name: string,
+				metric: Metric,
+				limit: Limit,
+				status: Status,
+			) => bandTest(name, metrics[metric], limit, status);
 
-			test.fails("K24 · 0.9–1.5 unassisted top or mid kills per game (pro 1.19)", () => {
-				expect(mean((p) => p.soloKills)).toBeGreaterThanOrEqual(0.9);
-				expect(mean((p) => p.soloKills)).toBeLessThanOrEqual(1.5);
-			});
-
-			test.fails("K25 · 3.5–5.5 shutdowns per game, and at least one in 90 % of games (pro 4.6 and 97 %)", () => {
-				expect(mean((p) => p.shutdowns)).toBeGreaterThanOrEqual(3.5);
-				expect(mean((p) => p.shutdowns)).toBeLessThanOrEqual(5.5);
-				expect(share((p) => p.shutdowns > 0)).toBeGreaterThanOrEqual(0.9);
-			});
-
-			test.fails("K26 · 0.7–1.2 aces per game, in 55–80 % of games (pro 0.94 and 68 %)", () => {
-				expect(mean((p) => p.aces)).toBeGreaterThanOrEqual(0.7);
-				expect(mean((p) => p.aces)).toBeLessThanOrEqual(1.2);
-				expect(share((p) => p.aces > 0)).toBeGreaterThanOrEqual(0.55);
-				expect(share((p) => p.aces > 0)).toBeLessThanOrEqual(0.8);
-			});
-
-			test.fails("K27 · longest kill streak: 5 or more in 75–90 % of games, 7 or more in 33–50 % (pro 84 % and 43 %)", () => {
-				const five = share((p) => p.topSpree >= 5);
-				const seven = share((p) => p.topSpree >= 7);
-				expect(five).toBeGreaterThanOrEqual(0.75);
-				expect(five).toBeLessThanOrEqual(0.9);
-				expect(seven).toBeGreaterThanOrEqual(0.33);
-				expect(seven).toBeLessThanOrEqual(0.5);
-			});
+			band(
+				"K23 · first blood: median minute at least 3.5 (pro 4.5)",
+				"first blood median minute",
+				{ min: 3.5 },
+				"misses",
+			);
+			band(
+				"K23 · first blood: median minute at most 5.5 (pro 4.5)",
+				"first blood median minute",
+				{ max: 5.5 },
+				"holds",
+			);
+			band(
+				"K23 · first blood: P90 minute at least 6.5 (pro 8.8)",
+				"first blood P90 minute",
+				{ min: 6.5 },
+				"misses",
+			);
+			band(
+				"K23 · first blood has an assistant in at least 80 % of games (pro 89 %)",
+				"assisted first blood share",
+				{ min: 0.8 },
+				"misses",
+			);
+			band(
+				"K23 · first blood has an assistant in at most 95 % of games (pro 89 %)",
+				"assisted first blood share",
+				{ max: 0.95 },
+				"holds",
+			);
+			band(
+				"K24 · at least 0.9 unassisted top or mid kills per game (pro 1.19)",
+				"unassisted top or mid kills per game",
+				{ min: 0.9 },
+				"holds",
+			);
+			band(
+				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.19)",
+				"unassisted top or mid kills per game",
+				{ max: 1.5 },
+				"misses",
+			);
+			band(
+				"K25 · at least 3.5 shutdowns per game (pro 4.6)",
+				"shutdowns per game",
+				{ min: 3.5 },
+				"misses",
+			);
+			band(
+				"K25 · at most 5.5 shutdowns per game (pro 4.6)",
+				"shutdowns per game",
+				{ max: 5.5 },
+				"holds",
+			);
+			band(
+				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
+				"games with a shutdown",
+				{ min: 0.9 },
+				"misses",
+			);
+			band(
+				"K26 · at least 0.7 aces per game (pro 0.94)",
+				"aces per game",
+				{ min: 0.7 },
+				"misses",
+			);
+			band(
+				"K26 · at most 1.2 aces per game (pro 0.94)",
+				"aces per game",
+				{ max: 1.2 },
+				"holds",
+			);
+			band(
+				"K26 · an ace in at least 55 % of games (pro 68 %)",
+				"games with an ace",
+				{ min: 0.55 },
+				"misses",
+			);
+			band(
+				"K26 · an ace in at most 80 % of games (pro 68 %)",
+				"games with an ace",
+				{ max: 0.8 },
+				"holds",
+			);
+			band(
+				"K27 · a streak of 5 or more in at least 75 % of games (pro 84 %)",
+				"games with a streak of 5+",
+				{ min: 0.75 },
+				"misses",
+			);
+			band(
+				"K27 · a streak of 5 or more in at most 90 % of games (pro 84 %)",
+				"games with a streak of 5+",
+				{ max: 0.9 },
+				"holds",
+			);
+			band(
+				"K27 · a streak of 7 or more in at least 33 % of games (pro 43 %)",
+				"games with a streak of 7+",
+				{ min: 0.33 },
+				"misses",
+			);
+			band(
+				"K27 · a streak of 7 or more in at most 50 % of games (pro 43 %)",
+				"games with a streak of 7+",
+				{ max: 0.5 },
+				"holds",
+			);
 		});
 
 		it("K22 · death time: P50 within 5 s of the pros, P10 and P90 within 8 s (#528)", () => {
@@ -289,14 +432,30 @@ describe.each(["control", "packaged", "real-champions", "real"] as const)(
 
 		if (pool === "real") {
 			// https://github.com/nbfrodri/riftlegends/issues/357 — calibrate the play mix and game totals.
-			test.fails("K11 · a game has 8–15 towers at the median", () => {
-				const towers = at(
+			const towers = () =>
+				at(
 					even.map((g) => g.towers),
 					0.5,
 				);
-				expect(towers).toBeGreaterThanOrEqual(8);
-				expect(towers).toBeLessThanOrEqual(15);
+
+			it("K11 · every game counts its towers", () => {
+				for (const g of even) {
+					expect(Number.isFinite(g.towers), `towers is ${g.towers}`).toBe(true);
+				}
 			});
+
+			bandTest(
+				"K11 · a game has at least 8 towers at the median",
+				towers,
+				{ min: 8 },
+				"holds",
+			);
+			bandTest(
+				"K11 · a game has at most 15 towers at the median",
+				towers,
+				{ max: 15 },
+				"misses",
+			);
 
 			it("K11 · a game has 3–6 dragons at the median", () => {
 				const dragons = at(

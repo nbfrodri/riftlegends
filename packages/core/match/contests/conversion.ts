@@ -1,5 +1,6 @@
 import type { MatchContent, Side } from "@rift-legends/contracts";
 import { max } from "../../math";
+import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
 import { gameSecond } from "../player-state";
@@ -13,7 +14,7 @@ import { type Loss, structureEvent, type Target, target } from "./structures";
 type Conversion = MatchContent["rules"]["conversion"];
 
 /** The contest id of the conversion: its stream is `(…, minute, 46, second)`. */
-export const CONVERSION_ID = 46;
+export const CONVERSION_ID = CONTEST_IDS.conversion;
 
 /** The objectives a winner goes for, best first. */
 const OBJECTIVES: readonly Objective[] = ["baron", "elder", "dragon", "herald"];
