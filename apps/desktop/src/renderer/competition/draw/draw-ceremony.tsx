@@ -201,6 +201,7 @@ export function DrawCeremony({
 							<OriginPot
 								key={row.number}
 								title={originName(t, draw, row)}
+								size={row.teams.length}
 								teams={row.teams
 									.filter((id) => !drawn.has(id))
 									.map((id) => ({ id, team: names.team(id) }))}

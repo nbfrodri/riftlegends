@@ -6,6 +6,7 @@ import type { TeamNames } from "../bracket/bracket-card";
 
 // The pots, tiles and destinations of the draw ceremony (#713, #742).
 
+const TILE_H = "clamp(28px,4.6vh,38px)";
 const TILE = "h-[clamp(28px,4.6vh,38px)] text-[clamp(12px,1.9vh,14px)]";
 
 /** A team as a Caja tile: logo or own crest and short name; the full name in the label and tooltip. */
@@ -46,14 +47,20 @@ function TeamTile({
 const TITLE =
 	"truncate font-semibold text-[clamp(11px,1.7vh,13px)] text-muted uppercase";
 
-/** A pot or tier with the teams still in it; the one the next ball comes from is filled. */
+/**
+ * A pot or tier with the teams still in it; the one the next ball comes from
+ * is filled. It keeps the rows of its full size, so the dialog never moves.
+ */
 export function OriginPot({
 	title,
+	size,
 	teams,
 	active,
 	emptyText,
 }: {
 	title: string;
+	/** Teams the pot starts with. */
+	size: number;
 	teams: readonly { id: string; team: TeamNames }[];
 	active: boolean;
 	emptyText: string;
@@ -71,21 +78,22 @@ export function OriginPot({
 			<h3 id={heading} className={cn(TITLE, active && "text-text")}>
 				{title}
 			</h3>
-			<ul aria-labelledby={heading} className="grid grid-cols-2 gap-1.5">
+			<ul
+				aria-labelledby={heading}
+				className="grid grid-cols-2 gap-1.5"
+				style={{
+					gridTemplateRows: `repeat(${Math.ceil(size / 2)}, ${TILE_H})`,
+				}}
+			>
 				{teams.map(({ id, team }) => (
 					<TeamTile key={id} id={id} team={team} origin />
 				))}
+				{teams.length === 0 && (
+					<li className={cn("col-span-2 flex items-center text-muted", TILE)}>
+						{emptyText}
+					</li>
+				)}
 			</ul>
-			{teams.length === 0 && (
-				<p
-					className={cn(
-						"flex items-center text-[clamp(12px,1.9vh,14px)] text-muted",
-						TILE,
-					)}
-				>
-					{emptyText}
-				</p>
-			)}
 		</div>
 	);
 }

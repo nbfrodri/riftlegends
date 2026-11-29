@@ -541,3 +541,15 @@ describe("the central stage (#742)", () => {
 		expect(within(stage()).getByText("To Quarterfinal, series 1")).toBeTruthy();
 	});
 });
+
+test("an emptied pot keeps the rows of its full size, so the dialog does not move", async () => {
+	const { user } = await open();
+	const rows = () =>
+		(within(dialog()).getByRole("list", { name: "Pot 1" }) as HTMLElement).style
+			.gridTemplateRows;
+	const before = rows();
+	expect(before).toMatch(/^repeat\(1, /);
+	await user.click(button("Next") as HTMLElement);
+	await user.click(button("Next") as HTMLElement);
+	expect(rows()).toBe(before);
+});
