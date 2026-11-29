@@ -3,6 +3,7 @@ import type {
 	PlayerAttribute,
 	Role,
 } from "@rift-legends/contracts";
+import { clamp } from "../../math/int";
 
 type Archetype = (typeof ARCHETYPES)[number];
 
@@ -36,9 +37,6 @@ type Attributes = Pick<
 	Record<PlayerAttribute, number>,
 	"mechanics" | "positioning" | "communication" | "teamfight"
 >;
-
-const clamp = (value: number, low: number, high: number) =>
-	value < low ? low : value > high ? high : value;
 
 /** 1,000 ± `SWING`: up if the champion fits, down if it is the opposite. */
 function archetypeFactor(
