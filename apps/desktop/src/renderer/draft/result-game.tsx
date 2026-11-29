@@ -250,9 +250,6 @@ function Stats({
 					})}
 				</tbody>
 			</table>
-			<p className="mt-1.5 text-[12px] text-muted">
-				{t("draft.result.stats.footnote")}
-			</p>
 		</section>
 	);
 }
