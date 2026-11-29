@@ -133,7 +133,8 @@ Un **formato de competición** es una lista ordenada de **fases**. Cada fase dic
 Competition = { id, kind: "league" | "international", stages: Stage[],
                 tiebreak: Criterion[], slots?: Slot[], verified: boolean }
 Stage = { id, window: { startWeek, weeks, matchDays }, entrants: Source,
-          play: RoundRobin | Groups | Swiss | SingleElim | DoubleElim }
+          play: RoundRobin | Groups | Swiss | SingleElim | DoubleElim,
+          tiebreak?: Criterion[] }  // criterios propios de la fase (#734)
 Source = { fixed: TeamId[] } | { standing: StageRef, from, to }
        | { qualified: CompetitionId, slot } | { pots: PotRule }
 RoundRobin = { rounds: 1 | 2, bestOf }
@@ -272,7 +273,7 @@ Se conservan los cupos del #424 en orden LCK, LPL, LEC, LCP, LCS y CBLOL. First 
 | --- | --- | --- | --- |
 | LCK | Orden: victorias, diferencia de sets, enfrentamiento directo; si sigue el empate, el reglamento juega **un solo game** (Bo1). Reglamento de 2025, no el de 2026 | [Reglamento LCK 2025, §2.8](https://cdn.sanity.io/files/dsfx7636/news/9636bd54a1e986ee7f617fad68a680c5cee2d4d4.docx) | `lck.json`: se codifica el orden y se quita el sorteo final. **El usuario decidió (25-11) mantener el Bo3** en lugar del Bo1 del reglamento (`tiebreakerBestOf` 3) |
 | LCK Cup | Super Week en Bo5, con 2 puntos de grupo. El resto se juega en Bo3 y vale un punto. Directos a playoffs: 1.º y 2.º del grupo ganador y 1.º del perdedor | [Formato LCK 2026](https://lolesports.com/ko-KR/news/2026-lck-format-explainer) | Implementado en #535. R1 compara los cinco Bo5 con la Week 3 del snapshot. El juego siembra los cruces y usa un sorteo si los grupos igualan en puntos. El play-in sigue los cruces observados. |
-| LCP | Swiss de split 3: Bo3 y Bo5 en la tercera victoria o derrota; seeding Bo5; clasifican los 2 primeros de playoffs y el líder de puntos (desempate: playoffs, luego Swiss) | [LCP split 3](https://lolesports.com/en-SG/news/lcp-2026-split-3-everything-you-need-to-know) | Ya coincidía. Se anota que el tercer cupo de Worlds es por puntos y se aproxima con el tercero de playoffs |
+| LCP | Swiss de split 3: Bo3 y Bo5 en la tercera victoria o derrota; seeding Bo5; clasifican los 2 primeros de playoffs y el líder de puntos (desempate: playoffs, luego Swiss) | [LCP split 3](https://lolesports.com/en-SG/news/lcp-2026-split-3-everything-you-need-to-know) | Ya coincidía. Se anota que el tercer cupo de Worlds es por puntos y se aproxima con el tercero de playoffs. Los puntos premian el balance (3-1 da 40 y 3-2 da 30), así que el Swiss usa criterios propios con `seriesLosses` tras `seriesWins` (#734); el resto de la LCP sigue con los de la liga |
 | MSI | 11 equipos en el play-in (2 de LCK, LCS, LCP, LEC y LPL; 1 de CBLOL), play-in Bo5 de 4 en doble eliminación, cuadro de 8. Los byes dependen de First Stand | [MSI y Worlds](https://lolesports.com/en-US/news/msi-and-worlds-updates) | Ya coincidía. Lo pendiente se cerró el 29-11 (fila MSI #427) |
 | Worlds | 19 equipos (3 de LCK, LCS, LCP, LEC y LPL; 2 de CBLOL; campeón de MSI y una plaza de la región subcampeona) y play-in Bo5 de 4 | [MSI y Worlds](https://lolesports.com/en-US/news/msi-and-worlds-updates) | Ya coincidía (4/4/3/3/3/2). Lo pendiente se cerró el 29-11 (fila Worlds #427) |
 | First Stand | Dos grupos de doble eliminación y Bo5 en todo | [Cobertura de Dot Esports](https://dotesports.com/league-of-legends/news/league-of-legends-esports-first-stand-2026-format-changes-first-selection) (secundaria) | Motivo más concreto |
