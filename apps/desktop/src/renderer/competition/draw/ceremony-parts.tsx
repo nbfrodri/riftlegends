@@ -25,7 +25,7 @@ function TeamTile({
 }) {
 	return (
 		<li
-			{...(origin && { "data-team": id })}
+			{...(origin ? { "data-team": id } : { "data-placed": id })}
 			{...(last && { "data-last": "" })}
 			aria-label={team.name}
 			data-tooltip={team.name}
