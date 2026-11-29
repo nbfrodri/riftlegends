@@ -7,6 +7,10 @@ import {
 	MAIN_SETTINGS_VERSION,
 	type MainSettings,
 	mainSettingsSchema,
+	minimumWindowSize,
+	type Rectangle,
+	scalesThatFit,
+	type UiScale,
 } from "@rift-legends/contracts";
 import type { BrowserWindow, IpcMain } from "electron";
 import { settingsChannels } from "../shared/bridge";
@@ -48,25 +52,39 @@ type SettingsWindow = Pick<
 	| "isMaximized"
 	| "maximize"
 	| "getNormalBounds"
+	| "getSize"
+	| "setSize"
+	| "setMinimumSize"
 	| "on"
 	| "once"
 > & {
-	webContents: Pick<BrowserWindow["webContents"], "mainFrame" | "send" | "on">;
+	webContents: Pick<
+		BrowserWindow["webContents"],
+		"mainFrame" | "send" | "on" | "setZoomFactor"
+	>;
 };
 
 /**
  * `settings:get` and `settings:set` for the main frame, F11 to switch full
- * screen, and the window state saved on every full screen change and on close.
+ * screen, the interface scale, and the settings saved on every change and on
+ * close. `workArea` is the work area of the screen the window is on.
  */
 export function registerSettings(
 	window: SettingsWindow,
 	ipc: Pick<IpcMain, "handle" | "removeHandler">,
-	{ file, settings }: { file: string; settings: MainSettings },
+	{
+		file,
+		settings,
+		workArea,
+	}: { file: string; settings: MainSettings; workArea: () => Rectangle },
 ) {
 	if (settings.window.maximized) window.maximize();
+	let scale = settings.zoom;
 
 	const display = (): DisplaySettings => ({
 		fullScreen: window.isFullScreen(),
+		scale,
+		availableScales: scalesThatFit(workArea()),
 	});
 	const save = () => {
 		const { x, y, width, height } = window.getNormalBounds();
@@ -78,16 +96,50 @@ export function registerSettings(
 					maximized: window.isMaximized(),
 					fullScreen: window.isFullScreen(),
 				},
+				zoom: scale,
 			});
 		} catch (error) {
 			console.error("Could not save the window settings", error);
 		}
 	};
 
+	const changed = () => {
+		save();
+		window.webContents.send(settingsChannels.changed, display());
+	};
+	// D1: the layout needs 1280×720 CSS pixels, so the minimum grows with
+	// the scale and a smaller normal window grows to it.
+	const applyScale = (next: UiScale) => {
+		if (!scalesThatFit(workArea()).includes(next)) {
+			throw new Error(`The ${next} % scale does not fit this screen`);
+		}
+		scale = next;
+		window.webContents.setZoomFactor(scale / 100);
+		const minimum = minimumWindowSize(scale);
+		window.setMinimumSize(minimum.width, minimum.height);
+		const [width = 0, height = 0] = window.getSize();
+		if (
+			!window.isMaximized() &&
+			!window.isFullScreen() &&
+			(width < minimum.width || height < minimum.height)
+		) {
+			window.setSize(
+				Math.max(width, minimum.width),
+				Math.max(height, minimum.height),
+			);
+		}
+		changed();
+	};
+	window.webContents.on("did-finish-load", () =>
+		window.webContents.setZoomFactor(scale / 100),
+	);
+
 	const handlers = {
 		[settingsChannels.get]: () => display(),
 		[settingsChannels.set]: (patch: unknown) => {
-			const { fullScreen } = displaySettingsPatchSchema.parse(patch);
+			const { fullScreen, scale: next } =
+				displaySettingsPatchSchema.parse(patch);
+			if (next !== undefined) applyScale(next);
 			if (fullScreen !== undefined) window.setFullScreen(fullScreen);
 		},
 	};
@@ -115,10 +167,6 @@ export function registerSettings(
 		window.setFullScreen(!window.isFullScreen());
 	});
 
-	const changed = () => {
-		save();
-		window.webContents.send(settingsChannels.changed, display());
-	};
 	window.on("enter-full-screen", changed);
 	window.on("leave-full-screen", changed);
 	window.on("close", save);

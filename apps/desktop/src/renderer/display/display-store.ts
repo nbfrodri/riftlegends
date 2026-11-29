@@ -1,15 +1,26 @@
+import {
+	type DisplaySettings,
+	UI_SCALES,
+	type UiScale,
+} from "@rift-legends/contracts";
 import type { SettingsApi } from "../../shared/bridge";
 
-// Plan 32, D2: full screen lives in main (F11 and the window manager can
-// change it too); the page mirrors main's state.
+// Plan 32, D1 and D2: full screen and the interface scale live in main (F11
+// and the window manager can change full screen too); the page mirrors
+// main's state.
+
+const initial: DisplaySettings = {
+	fullScreen: false,
+	scale: 100,
+	availableScales: UI_SCALES,
+};
 
 let api: SettingsApi | undefined;
-let fullScreen = false;
+let display = initial;
 const listeners = new Set<() => void>();
 
-function update(next: boolean) {
-	if (next === fullScreen) return;
-	fullScreen = next;
+function update(next: DisplaySettings) {
+	display = next;
 	for (const listener of [...listeners]) listener();
 }
 
@@ -19,22 +30,31 @@ export function connectDisplaySettings(next: SettingsApi): () => void {
 	let changed = false;
 	const unsubscribe = next.subscribe((settings) => {
 		changed = true;
-		update(settings.fullScreen);
+		update(settings);
 	});
 	// A change that arrives first is newer than this answer.
 	void next.get().then((settings) => {
-		if (!changed && api === next) update(settings.fullScreen);
+		if (!changed && api === next) update(settings);
 	});
 	return () => {
 		unsubscribe();
 		if (api === next) api = undefined;
-		update(false);
+		update(initial);
 	};
 }
 
-export const getFullScreen = () => fullScreen;
+/** Asks main again: the window may be on another screen now (D1). */
+export function refreshDisplaySettings(): void {
+	const current = api;
+	void current?.get().then((settings) => {
+		if (api === current) update(settings);
+	});
+}
 
-export function subscribeFullScreen(listener: () => void): () => void {
+export const getDisplaySettings = () => display;
+export const getFullScreen = () => display.fullScreen;
+
+export function subscribeDisplaySettings(listener: () => void): () => void {
 	listeners.add(listener);
 	return () => listeners.delete(listener);
 }
@@ -42,4 +62,9 @@ export function subscribeFullScreen(listener: () => void): () => void {
 /** Main switches and then announces it, so the page follows its answer. */
 export function setFullScreen(value: boolean): void {
 	void api?.set({ fullScreen: value });
+}
+
+/** Main applies it and announces it; a scale that does not fit is refused. */
+export function setScale(scale: UiScale): void {
+	void api?.set({ scale }).catch(refreshDisplaySettings);
 }
