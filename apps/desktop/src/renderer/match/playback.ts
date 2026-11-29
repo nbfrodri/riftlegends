@@ -1,4 +1,3 @@
-import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { useEffect, useState } from "react";
 import type { MatchSpeed } from "../settings/match-speed";
 
@@ -7,7 +6,9 @@ export const clockTime = (seconds: number) =>
 		.map((n) => String(n).padStart(2, "0"))
 		.join(":");
 
-// One game minute in five real seconds, sampled four times per second at all speeds.
+// One game minute in five real seconds, sampled four times per second at all
+// speeds. Reduced motion does not skip it (plan 32, decision 5): it only drops
+// the animations.
 const GAME_SECONDS_PER_MS = 60 / 5000;
 const SAMPLE_MS = 250;
 /**
@@ -19,16 +20,11 @@ export function usePlayback(
 	initial: MatchSpeed,
 	onSpeed: (speed: MatchSpeed) => void,
 ) {
-	const reduceMotion = useReducedMotion();
-	const [second, seek] = useState(reduceMotion ? duration : 0);
+	const [second, seek] = useState(0);
 	const [paused, pause] = useState(false);
 	const [speed, setSpeed] = useState(initial);
 	const ended = second >= duration;
 	useEffect(() => {
-		if (reduceMotion) {
-			seek(duration);
-			return;
-		}
 		if (paused || ended) return;
 		const start = performance.now();
 		let advanced = 0;
@@ -41,7 +37,7 @@ export function usePlayback(
 			seek((current) => Math.min(duration, current + step));
 		}, SAMPLE_MS);
 		return () => window.clearInterval(interval);
-	}, [duration, paused, speed, ended, reduceMotion]);
+	}, [duration, paused, speed, ended]);
 	return {
 		second,
 		ended,
