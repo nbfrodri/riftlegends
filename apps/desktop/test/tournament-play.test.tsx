@@ -261,9 +261,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		expect(
 			within(mvp).getByRole("heading", { level: 2 }).textContent,
 		).toBeTruthy();
-		// The MVP plays for the champion.
-		expect(
-			within(mvp).getByText(new RegExp(`of ${name}'s kills`)),
-		).toBeTruthy();
+		// The MVP plays for the champion; its banner names the team (#680).
+		expect(name?.toLowerCase()).toContain(expected.team);
 	});
 });

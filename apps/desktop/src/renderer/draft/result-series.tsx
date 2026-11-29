@@ -86,18 +86,12 @@ export function Mvp(props: {
 	const { mvp } = props;
 	const player = playerProfile(options, mvp.player);
 	const role = props.games[0]?.lines.find((l) => l.player === mvp.player)?.role;
-	const name = teamName(options, mvp.team);
 	const champion = mostPlayed(props.games, mvp.player);
 	const stats = [
 		{
 			label: t("draft.result.mvp.rating"),
 			value: (
-				<>
-					{new Intl.NumberFormat(i18n.language).format(mvp.rating / 10)}{" "}
-					<small className="text-[15px] text-muted">
-						{t("draft.result.mvp.outOf")}
-					</small>
-				</>
+				<>{new Intl.NumberFormat(i18n.language).format(mvp.rating / 10)}</>
 			),
 		},
 		{
@@ -151,12 +145,6 @@ export function Mvp(props: {
 							}),
 						),
 					)}
-				</p>
-				<p className="mt-1 text-[14px] text-muted">
-					{t("draft.result.mvp.why", {
-						share: percent(mvp.participation),
-						team: name,
-					})}
 				</p>
 			</div>
 			<dl className="grid grid-cols-[repeat(3,auto)] gap-8 border-line border-l py-1 pl-8">
@@ -318,7 +306,6 @@ export function SeriesReport(props: {
 					options={options}
 					sideOf={sideOf}
 					name={t("draft.result.gaps.name")}
-					note={t("draft.result.gaps.average")}
 				/>
 			</div>
 		</div>
