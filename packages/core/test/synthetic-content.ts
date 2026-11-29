@@ -64,6 +64,7 @@ export function syntheticContent(
 				adaptation: 50,
 			})),
 			champions: pool.map((id) => ({ id, cc: 4, mobility: 4, frontline: 4 })),
+			spellCooldowns: fictionalMatchContent.spellCooldowns,
 			rules: fictionalMatchContent.rules,
 		},
 	};

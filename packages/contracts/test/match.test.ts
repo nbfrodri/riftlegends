@@ -234,6 +234,35 @@ describe("match.event", () => {
 		});
 	});
 
+	it("records summoner spells spent and on cooldown as resources too (#374)", () => {
+		const spells = ["flash", "teleport", "ignite", "heal"] as const;
+		roundTrips({
+			...fact,
+			spent: {
+				blue: [
+					{ role: "mid", resource: "ult", readyAt: 700 },
+					...spells.map((resource) => ({
+						role: "mid" as const,
+						resource,
+						readyAt: 900,
+					})),
+				],
+				red: [{ role: "top", resource: "flash", readyAt: 880 }],
+			},
+			onCooldown: { blue: [], red: [{ role: "jungle", resource: "flash" }] },
+		});
+		// Five players with an ultimate and two spells each.
+		const full = Array.from({ length: 15 }, () => ({
+			role: "mid" as const,
+			resource: "flash" as const,
+		}));
+		roundTrips({ ...fact, onCooldown: { blue: full, red: [] } });
+		rejects({
+			...fact,
+			onCooldown: { blue: [...full, full[0]], red: [] },
+		});
+	});
+
 	it("carries a structure tier for towers", () =>
 		roundTrips({
 			...fact,
@@ -353,7 +382,26 @@ describe("MatchContent", () => {
 				adaptation: 70,
 			},
 		],
-		champions: [{ id: "azir", cc: 4, mobility: 3, frontline: 1 }],
+		champions: [
+			{
+				id: "azir",
+				cc: 4,
+				mobility: 3,
+				frontline: 1,
+				spells: { mid: ["flash", "teleport"] },
+			},
+		],
+		spellCooldowns: {
+			barrier: 180,
+			cleanse: 240,
+			exhaust: 240,
+			flash: 300,
+			ghost: 240,
+			heal: 240,
+			ignite: 180,
+			smite: 15,
+			teleport: 300,
+		},
 		rules: {
 			objectives: {
 				grub: { first: 480, despawn: 885 },
@@ -378,6 +426,23 @@ describe("MatchContent", () => {
 					window: 15,
 					windowCap: 45,
 				},
+				spells: {
+					flash: 200,
+					teleport: 200,
+					ignite: 200,
+					exhaust: 200,
+					heal: 100,
+					barrier: 100,
+					cleanse: 100,
+					boost: 150,
+				},
+			},
+			summoners: {
+				top: ["flash", "teleport"],
+				jungle: ["flash", "smite"],
+				mid: ["flash", "teleport"],
+				bot: ["barrier", "flash"],
+				support: ["flash", "heal"],
 			},
 			economy: {
 				passive: 1200,
@@ -529,6 +594,74 @@ describe("MatchContent", () => {
 			},
 		],
 		[
+			"rules without the summoner spells of each role",
+			{
+				...content,
+				rules: (({ summoners: _, ...rest }) => rest)(content.rules),
+			},
+		],
+		[
+			"the same spell twice in a role (#374)",
+			{
+				...content,
+				rules: {
+					...content.rules,
+					summoners: {
+						...content.rules.summoners,
+						top: ["flash", "flash"],
+					},
+				},
+			},
+		],
+		[
+			"Smite out of the jungle",
+			{
+				...content,
+				rules: {
+					...content.rules,
+					summoners: {
+						...content.rules.summoners,
+						mid: ["flash", "smite"],
+					},
+				},
+			},
+		],
+		[
+			"a jungler without Smite",
+			{
+				...content,
+				rules: {
+					...content.rules,
+					summoners: {
+						...content.rules.summoners,
+						jungle: ["flash", "ignite"],
+					},
+				},
+			},
+		],
+		[
+			"a champion's pair with the same spell twice",
+			{
+				...content,
+				champions: [
+					{ ...content.champions[0], spells: { mid: ["ignite", "ignite"] } },
+				],
+			},
+		],
+		[
+			"a spell without its cooldown",
+			{
+				...content,
+				spellCooldowns: (({ flash: _, ...rest }) => rest)(
+					content.spellCooldowns,
+				),
+			},
+		],
+		[
+			"a spell without a cooldown of at least a second",
+			{ ...content, spellCooldowns: { ...content.spellCooldowns, flash: 0 } },
+		],
+		[
 			"a zero full build",
 			{ ...content, rules: { ...content.rules, fullBuildGold: 0 } },
 		],
@@ -577,7 +710,17 @@ const player = {
 const snapshot = { minute: 1, blue: side, red: side, players: [player] };
 const withRespawn = {
 	...snapshot,
-	players: [{ ...player, respawnAt: 95, ultReadyAt: 640 }],
+	players: [
+		{
+			...player,
+			respawnAt: 95,
+			ultReadyAt: 640,
+			spells: [
+				{ id: "flash", readyAt: 300 },
+				{ id: "teleport", readyAt: 0 },
+			],
+		},
+	],
 };
 
 describe("match.view", () => {
@@ -633,6 +776,25 @@ describe("match.view", () => {
 				snapshots: [{ ...snapshot, players: [{ ...player, respawnAt: -1 }] }],
 			}).success,
 		).toBe(false);
+	});
+
+	it("stores the two summoner spells of each player and rejects a third (#374)", () => {
+		const [withSpells] = withRespawn.players;
+		const spells = withSpells?.spells ?? [];
+		for (const bad of [
+			[spells[0]],
+			[...spells, { id: "heal", readyAt: 0 }],
+			[spells[0], { id: "dance", readyAt: 0 }],
+			[spells[0], { id: "heal", readyAt: -1 }],
+		]) {
+			expect(
+				matchView.safeParse({
+					game: 1,
+					facts: [],
+					snapshots: [{ ...snapshot, players: [{ ...player, spells: bad }] }],
+				}).success,
+			).toBe(false);
+		}
 	});
 
 	it("requires player stats with nonnegative integer counters in each snapshot", () => {

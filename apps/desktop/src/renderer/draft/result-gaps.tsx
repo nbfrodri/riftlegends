@@ -154,7 +154,6 @@ export function GapsTable(props: {
 	/** Colour of a team: a side in a game, the first or second team in a series. */
 	sideOf: (team: string) => Side;
 	name: string;
-	note?: string;
 }) {
 	const { t, i18n } = useTranslation();
 	const format = numbers(i18n.language);
@@ -215,7 +214,6 @@ export function GapsTable(props: {
 					{gapCall()}
 				</strong>
 			</div>
-			{props.note && <p className="text-[12px] text-muted">{props.note}</p>}
 			<table
 				aria-label={props.name}
 				className="mt-0.5 w-full table-fixed text-[13px] tabular-nums"

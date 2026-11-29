@@ -3,6 +3,7 @@ import {
 	ROLES,
 	type Role,
 	type Side,
+	type Spell,
 } from "@rift-legends/contracts";
 import { levelAt, respawnTime } from "./death-timer";
 import type { Slot } from "./economy";
@@ -25,17 +26,36 @@ export interface PlayerState {
 	readonly busyUntil: number;
 	/** Second of the game the ultimate is back; it runs while the player is dead (#339). */
 	readonly ultReadyAt: number;
+	/** The two summoner spells, in the order of the assignment, and when each is back (#374). */
+	readonly spells: readonly [SpellState, SpellState];
+}
+
+interface SpellState {
+	readonly id: Spell;
+	readonly readyAt: number;
 }
 
 export type SidePlayers = Readonly<Record<Role, PlayerState>>;
 
-export const startPlayers = (): SidePlayers =>
+/** Everyone up with every resource ready, carrying the spells of `pairs`. */
+export const startPlayers = (
+	pairs: Readonly<Record<Role, readonly [Spell, Spell]>>,
+): SidePlayers =>
 	Object.fromEntries(
 		ROLES.map((role) => [
 			role,
-			{ respawnAt: 0, diedAt: 0, busyUntil: 0, ultReadyAt: 0 },
+			{
+				respawnAt: 0,
+				diedAt: 0,
+				busyUntil: 0,
+				ultReadyAt: 0,
+				spells: [
+					{ id: pairs[role][0], readyAt: 0 },
+					{ id: pairs[role][1], readyAt: 0 },
+				],
+			},
 		]),
-	) as Record<Role, PlayerState>;
+	) as unknown as Record<Role, PlayerState>;
 
 /** Second of the game of `second` in `minute` (minutes count from 1). */
 export const gameSecond = (minute: number, second: number) =>
@@ -127,7 +147,7 @@ export function markDeaths(
 	return players;
 }
 
-/** Puts on cooldown, on both sides, the ultimates a contest counted (#339). */
+/** Puts on cooldown, on both sides, the ultimates and spells a contest counted (#339, #374). */
 export function markSpent(
 	players: Record<Side, SidePlayers>,
 	event: MatchEvent,
@@ -136,8 +156,17 @@ export function markSpent(
 	if (!spent) return players;
 	const next = { blue: { ...players.blue }, red: { ...players.red } };
 	for (const side of ["blue", "red"] as const) {
-		for (const { role, readyAt } of spent[side]) {
-			next[side][role] = { ...next[side][role], ultReadyAt: readyAt };
+		for (const { role, resource, readyAt } of spent[side]) {
+			const own = next[side][role];
+			const back = (spell: SpellState) =>
+				spell.id === resource ? { id: spell.id, readyAt } : spell;
+			next[side][role] =
+				resource === "ult"
+					? { ...own, ultReadyAt: readyAt }
+					: {
+							...own,
+							spells: own.spells.map(back) as [SpellState, SpellState],
+						};
 		}
 	}
 	return next;
