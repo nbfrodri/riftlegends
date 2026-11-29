@@ -27,10 +27,11 @@ function body(css: string, open: number) {
 	throw new Error("Unbalanced braces");
 }
 
-function withoutKeyframes(css: string) {
+/** `css` without the at-rules that `start` opens, braces included. */
+function without(css: string, start: RegExp) {
 	let rest = css;
 	for (;;) {
-		const at = rest.search(/@keyframes [\w-]+\s*\{/);
+		const at = rest.search(start);
 		if (at < 0) return rest;
 		const open = rest.indexOf("{", at);
 		rest = rest.slice(0, at) + rest.slice(open + body(rest, open).length + 2);
@@ -38,7 +39,8 @@ function withoutKeyframes(css: string) {
 }
 
 const blocks = Object.entries(sheets).flatMap(([sheet, url]) => {
-	const css = read(url);
+	// The motion-safe and motion-reduce variants have their own test in the ui-kit.
+	const css = without(read(url), /@custom-variant motion-[\w-]+\s*\{/);
 	return Array.from(
 		css.matchAll(
 			/@media \(prefers-reduced-motion: (no-preference|reduce)\)\s*\{/g,
@@ -65,7 +67,7 @@ describe("plan 32, A2: reduced motion forced from Settings", () => {
 	)("%s honours data-motion", (_, { css, query, body: inside }) => {
 		if (query === "no-preference") {
 			// Every rule sits under one wrapper that only matches without the mark.
-			const rules = flat(withoutKeyframes(inside));
+			const rules = flat(without(inside, /@keyframes [\w-]+\s*\{/));
 			expect(rules.startsWith(`${ALLOWED} {`)).toBe(true);
 			const open = rules.indexOf("{");
 			expect(open + body(rules, open).length + 2).toBe(rules.length);
