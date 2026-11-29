@@ -6,7 +6,7 @@ Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/
 
 ## ▶ Estado para retomar (28-11, noche) — leer esto primero
 
-`main` en verde hasta #673 (`SIM_VERSION` 22). **Fase 3 cerrada** (Stryker 78,44 %, #669). Fusionado además: #671 (scripts, handoff y plan 08 en `main`, cierra #659) y #673 (valores desfasados del registro, `Refs #658`).
+`main` en verde hasta #678 (`SIM_VERSION` 22). **Cola en curso** (`scripts/queue.sh`, log en `~/.cache/rift-tmp/queue-678.log`): #676, #672 y #674, en ese orden; si ya no corre, comprobar con `gh pr list` qué quedó sin fusionar. **Fase 3 cerrada** (Stryker 78,44 %, #669). Fusionado además: #671 (scripts, handoff y plan 08 en `main`, cierra #659) y #673 (valores desfasados del registro, `Refs #658`).
 
 **Subagentes en marcha** (cada uno abre su PR y NO encola; el usuario da el visto bueno con capturas antes de encolar):
 
@@ -19,9 +19,9 @@ Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/
 | Cuadro: «Campeón» y sorteo | `fix/bracket-champion-box`, `../riftlegends-bracket-champ` | en marcha. Decisión del usuario: «Campeón» solo en la fase que decide la competición y en columna propia a la derecha de la final (hoy tapa series en los grupos GSL de First Stand); quitar «Sorteo por niveles» y las etiquetas N1…N4 de las casillas, dejando el logo de la liga |
 | Calendario más rico | `feat/calendar-series-detail`, `../riftlegends-calendar-series` | en marcha. Decisión del usuario: en cada serie, logo y nombre de la competición, fase y ronda, formato (Bo) y orden del día («Serie 2 de 4») |
 
-**PR abiertos pendientes del usuario:**
-- #676: «Rating» centrado sobre su número en la ficha de jugador. Captura en `~/.cache/rift-tmp/676-player-card.png`.
-- #672 y #674: auditoría del núcleo, sin cambio visual. Comprobar que los goldens no cambian.
+**Por lanzar cuando haya plaza** (hoy hay 6 subagentes; máximo 4 o 5), ambos con Opus high:
+- #680: quitar el texto explicativo de relleno. Primero una lista de textos y el usuario elige.
+- #681: Ajustes con pestañas y opciones nuevas. Primero el plan.
 
 **Siguiente:**
 - #675: endurecer `scripts/queue.sh` y `ship.sh` (ShellCheck y Bats), con la cola vacía.
@@ -39,7 +39,7 @@ Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/
 
 ## Avisos
 
-- **Registro de decisiones:** casi todos los PR añaden una fila en el mismo sitio y chocan. Ver [scripts/README.md](../../scripts/README.md#conflictos-en-el-registro-de-decisiones).
+- **Registro de decisiones:** un índice y un fichero por área, fusionados con `merge=union` (#658). Ver [scripts/README.md](../../scripts/README.md#conflictos-en-el-registro-de-decisiones).
 - **`/tmp` con cuota:** se llena con `/tmp/playwright-artifacts-*`. Para runs largos, `TMPDIR` en `~/.cache/rift-tmp/`.
 - **CI (#668):** jobs `unit`, `slow-tests`, `e2e` y `visual` en paralelo; `verify` depende de los cuatro. Comandos `test:fast`, `test:slow` y `verify:fast`.
 - **Animaciones:** se enseñan en vídeo o GIF grabado con Playwright `_electron` (`recordVideo`) y contenido real, nunca con capturas fijas.

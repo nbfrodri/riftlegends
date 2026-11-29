@@ -7,7 +7,8 @@ cd "$root" || exit 0
 
 echo "# Contexto de la sesión (scripts/session-context.sh)"
 echo
-echo "Decisiones vigentes: docs/decisions/README.md (léelo antes de preguntar algo ya decidido)."
+echo "Decisiones vigentes: docs/decisions/README.md (índice) y, por área, docs/decisions/{draft,simulacion,datos-reales,competicion,estilo-visual}.md."
+echo "Lee el fichero del área de tu issue antes de preguntar algo ya decidido."
 echo
 echo "## Git"
 echo "Rama actual: $(git branch --show-current 2>/dev/null)"
