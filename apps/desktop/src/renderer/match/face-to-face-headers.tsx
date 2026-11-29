@@ -5,16 +5,17 @@ import type { TeamNames } from "./scoreboard";
 
 /**
  * The player column's tracks, shared by its header and every row: photo,
- * the visible part of the champion badge, then the name. Fixed widths, so
- * the name starts at the same place whatever the font (#548).
+ * the visible part of the champion badge, the two summoner spells (#374),
+ * then the name. Fixed widths, so the name starts at the same place whatever
+ * the font (#548).
  */
 export const playerTracks = {
-	blue: "grid grid-cols-[38px_16px_minmax(0,1fr)] items-center",
-	red: "grid grid-cols-[minmax(0,1fr)_16px_38px] items-center",
+	blue: "grid grid-cols-[38px_16px_20px_minmax(0,1fr)] items-center",
+	red: "grid grid-cols-[minmax(0,1fr)_20px_16px_38px] items-center",
 } as const;
 /** The name sits next to the pictures: start-aligned, mirrored on red (#548). */
 export const nameAlign = {
-	blue: "col-start-3 ml-1.5 text-left",
+	blue: "col-start-4 ml-1.5 text-left",
 	red: "col-start-1 row-start-1 mr-1.5 text-right",
 } as const;
 
