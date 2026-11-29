@@ -150,8 +150,11 @@ describe("#555: startup waits until the cache has everything the app uses", () =
 			const result = cache.sync(true).finally(() => {
 				settled = true;
 			});
+			// Wait on real time, not a turn count: a slow runner needs many turns
+			// for the file reads before the first request (#737 flaked in CI).
 			const idle = async (done: () => boolean) => {
-				for (let turn = 0; turn < 500 && !done(); turn++)
+				const until = Date.now() + 5_000;
+				while (!done() && Date.now() < until)
 					await new Promise((resolve) => setImmediate(resolve));
 			};
 			await idle(() => t.requests.length > 0);
