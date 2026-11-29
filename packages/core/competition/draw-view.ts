@@ -233,6 +233,9 @@ export function drawStatuses(season: RunningSeason, competition: string) {
 		.sort((a, b) => a.stageIndex - b.stageIndex)
 		.map((node) => ({
 			stage: node.ref.stage,
+			stages: drawnGroup(node)
+				? groupSiblings(season, node).map(({ ref }) => ref.stage)
+				: [node.ref.stage],
 			status: viewOf(season, node) ? ("ready" as const) : ("waiting" as const),
 		}));
 }

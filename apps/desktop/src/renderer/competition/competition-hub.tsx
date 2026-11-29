@@ -238,7 +238,7 @@ function Schedule({
 
 type Stage = CompetitionOverview["stages"][number];
 
-/** Whether the stage owns a draw already known (plan 33). */
+/** The stage that owns the known draw placing teams in this stage (plan 33). */
 const drawReady = (
 	overview: { competitions: readonly CompetitionOverview[] },
 	competition: string,
@@ -246,8 +246,9 @@ const drawReady = (
 ) =>
 	overview.competitions
 		.find(({ id }) => id === competition)
-		?.draws.some((draw) => draw.stage === stage && draw.status === "ready") ??
-	false;
+		?.draws.find(
+			(draw) => draw.stages.includes(stage) && draw.status === "ready",
+		)?.stage ?? null;
 
 /** Elimination brackets (U6) and Swiss rounds (U7) have the «Bracket» view. */
 const isBracket = ({ play }: Stage) =>
@@ -279,8 +280,8 @@ function StagePanel({
 	year: number;
 	stages: readonly Stage[];
 	selected: Stage;
-	/** The stage owns a known draw: «Ver sorteo» opens its ceremony. */
-	drawn: boolean;
+	/** The stage owning the known draw of this stage: «Ver sorteo» opens it. */
+	drawn: string | null;
 	view: "standings" | "bracket";
 	onStage: (stage: string) => void;
 }) {
@@ -329,17 +330,17 @@ function StagePanel({
 				<span className={cn("font-semibold", tone[selected.status])}>
 					{t(`competition.status.${selected.status}`)}
 				</span>
-				{drawn && (
+				{drawn !== null && (
 					<Button variant="secondary" onClick={() => setWatching(true)}>
 						{t("competition.hub.viewDraw")}
 					</Button>
 				)}
 			</div>
-			{drawn && watching && (
+			{drawn !== null && watching && (
 				<StageDrawCeremony
 					sessionId={sessionId}
 					competition={competition}
-					stage={selected.stage}
+					stage={drawn}
 					end="close"
 					onClose={() => setWatching(false)}
 				/>

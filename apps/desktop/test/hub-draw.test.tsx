@@ -38,7 +38,10 @@ afterEach(() => {
 });
 
 /** The fictional league with a draw of its playoffs in the given state. */
-function leagueWithDraw(status: "waiting" | "ready") {
+function leagueWithDraw(
+	status: "waiting" | "ready",
+	stages: readonly string[] = ["playoffs"],
+) {
 	const api = hostCore();
 	const query = api.query.getMockImplementation() as (
 		q: unknown,
@@ -47,10 +50,14 @@ function leagueWithDraw(status: "waiting" | "ready") {
 		const result = await query(q);
 		if (q.kind === "season.overview" && result.ok) {
 			const view = result.view as {
-				competitions: { draws: { stage: string; status: string }[] }[];
+				competitions: {
+					draws: { stage: string; stages: string[]; status: string }[];
+				}[];
 			};
 			for (const competition of view.competitions)
-				competition.draws = [{ stage: "playoffs", status }];
+				competition.draws = [
+					{ stage: "playoffs", stages: [...stages], status },
+				];
 		}
 		return result;
 	}) as never);
@@ -61,10 +68,11 @@ async function openHub(
 	status: "waiting" | "ready",
 	path = "/competicion/rift-league?stage=playoffs",
 	locale = "en-US",
+	stages: readonly string[] = ["playoffs"],
 ) {
 	await renderWithCore(
 		<RouterProvider router={createAppRouter(path)} />,
-		leagueWithDraw(status),
+		leagueWithDraw(status, stages),
 		locale,
 	);
 	await screen.findByRole(
@@ -105,6 +113,19 @@ describe("SV23: «Ver sorteo» in the hub", () => {
 	test("a stage without a draw has no button, even if another stage has one", async () => {
 		await openHub("ready", "/competicion/rift-league?stage=regular");
 		expect(viewDraw()).toBeNull();
+	});
+
+	test("a draw that places teams in several stages shows it in each one, with the same ceremony", async () => {
+		const user = await openHub(
+			"ready",
+			"/competicion/rift-league?stage=regular",
+			"en-US",
+			["regular", "playoffs"],
+		);
+		await user.click(viewDraw() as HTMLElement);
+		expect(
+			screen.getByRole("dialog", { name: "Draw rift-league playoffs close" }),
+		).toBeTruthy();
 	});
 
 	test("the Bracket tab shows it too", async () => {

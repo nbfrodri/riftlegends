@@ -471,13 +471,13 @@ describe("season.overview draws", () => {
 	it("SV10: each draw is waiting until its teams are known and ready after", () => {
 		const season = create(cup);
 		expect(drawsOf(overviewOf(season), "cup")).toEqual([
-			{ stage: "groupA", status: "ready" },
-			{ stage: "bracket", status: "waiting" },
+			{ stage: "groupA", stages: ["groupA", "groupB"], status: "ready" },
+			{ stage: "bracket", stages: ["bracket"], status: "waiting" },
 		]);
 		season.play((all) => all.some(({ type }) => type === "competition.drawn"));
 		expect(drawsOf(overviewOf(season), "cup")).toEqual([
-			{ stage: "groupA", status: "ready" },
-			{ stage: "bracket", status: "ready" },
+			{ stage: "groupA", stages: ["groupA", "groupB"], status: "ready" },
+			{ stage: "bracket", stages: ["bracket"], status: "ready" },
 		]);
 	});
 

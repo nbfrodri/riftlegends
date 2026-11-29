@@ -69,7 +69,7 @@ function leagueWithDraw() {
 			const view = result.view as {
 				competitions: {
 					stages: { stage: string; status: string }[];
-					draws: { stage: string; status: string }[];
+					draws: { stage: string; stages: string[]; status: string }[];
 				}[];
 			};
 			for (const competition of view.competitions) {
@@ -77,6 +77,7 @@ function leagueWithDraw() {
 				competition.draws = [
 					{
 						stage: "playoffs",
+						stages: ["playoffs"],
 						status: first?.status === "finished" ? "ready" : "waiting",
 					},
 				];
