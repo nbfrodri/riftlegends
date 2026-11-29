@@ -105,7 +105,7 @@ Una captura por pestaña en `e2e:visual`, para el visto bueno del usuario.
 - Un componente `Tabs` nuevo en `packages/ui-kit` sobre `Tabs` de Base UI 1.9 (`Tabs.Root` controlado con `value` y `onValueChange`, `Tabs.List`, `Tabs.Tab` y `Tabs.Panel`). Base UI ya da los roles, las flechas y `loopFocus`.
 - **Activación al enfocar** (`activateOnFocus`): los paneles son ligeros y así una flecha basta para ver la pestaña, como recomienda WAI-ARIA cuando el panel se muestra al momento.
 - Aspecto de pestaña de navegador en estilo Caja: la elegida tiene el fondo `panel` y se une al panel de debajo con un borde completo; las demás, fondo `canvas` y texto atenuado; hover y pulsado con `press` (#376). Sin líneas inferiores ni insignias.
-- La pestaña va en la búsqueda de la ruta, como `view` en el hub: `validateSearch` con `parseSettingsSearch` y `navigate({ search, replace: true })`. Valores en inglés: `general`, `display`, `sound`, `game`, `accessibility`, `data`, `shortcuts` y `credits`. La ruta `/ajustes/creditos` redirige con `beforeLoad`.
+- La pestaña va en la búsqueda de la ruta, como `view` en el hub: `validateSearch` con `parseSettingsSearch` y `navigate({ search, replace: true })`. Valores en inglés: `general`, `display`, `sound`, `match`, `accessibility`, `data`, `shortcuts` y `credits`. La ruta `/ajustes/creditos` redirige con `beforeLoad`.
 - Cada pestaña es un panel que cabe en 1280×720 sin scroll de página. Si una crece, scroll dentro del panel (`scroll-edge`).
 
 ### Dónde vive cada ajuste
