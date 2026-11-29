@@ -21,6 +21,9 @@ export function fakeSettings(initial: Partial<DisplaySettings> = {}) {
 		set: vi.fn(async (patch: Partial<DisplaySettings>) => {
 			emit(patch);
 		}),
+		reset: vi.fn(async () => {
+			emit({ fullScreen: false, scale: 100 });
+		}),
 		subscribe: vi.fn((listener: (settings: DisplaySettings) => void) => {
 			listeners.add(listener);
 			return () => {
