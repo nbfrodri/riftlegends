@@ -18,9 +18,11 @@ import { useTranslation } from "react-i18next";
 import { ContentSettings } from "../assets/content-settings";
 import { CreditsPanel } from "../credits/credits-panel";
 import { CursorSettings } from "../cursor/cursor-settings";
+import { DisplaySettings } from "../display/display-settings";
 import { isLocale, storeLanguage } from "../language";
 import { SoundSettings } from "../sound/sound-settings";
 import { DraftTimerSettings } from "./match-settings";
+import { ShortcutsPanel } from "./shortcuts-panel";
 
 // Plan 32, E1: Settings as browser-style tabs. The tab lives in the route
 // search, so «Volver» from another screen comes back to it.
@@ -83,9 +85,11 @@ const SETTINGS_TABS = [
 			</>
 		),
 	},
+	{ value: "display", content: <DisplaySettings /> },
 	{ value: "sound", content: <SoundSettings /> },
 	{ value: "match", content: <DraftTimerSettings /> },
 	{ value: "data", content: <ContentSettings /> },
+	{ value: "shortcuts", content: <ShortcutsPanel /> },
 	{ value: "credits", content: <CreditsPanel />, className: "p-0" },
 ] as const satisfies readonly {
 	value: string;
