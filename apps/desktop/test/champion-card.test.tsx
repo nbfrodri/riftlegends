@@ -149,11 +149,8 @@ it("a ban in the team column opens its card by right click, not on hover", async
 	).toBeTruthy();
 });
 
-it("keeps the shortcut discoverable after the first visit", async () => {
+it("the right click hint is the only shortcut help, from the first visit (#680)", async () => {
 	localStorage.clear();
-	const first = await board();
-	expect(screen.getByText(/Right click a champion or press I/)).toBeTruthy();
-	first.core.unmount();
 	await board();
 	expect(screen.queryByText(/Right click a champion or press I/)).toBeNull();
 	expect(screen.getByText("Right click: card")).toBeTruthy();

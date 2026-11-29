@@ -136,6 +136,15 @@ describe("game plan (U12)", () => {
 			expect(choice(lever).getAllByText("Suggested")).toHaveLength(1);
 		}
 		expect(screen.getByText("Why this plan")).toBeTruthy();
+		// #680: no second title, intro or lever hints; each option explains itself.
+		expect(screen.queryByRole("heading", { name: /: game plan$/ })).toBeNull();
+		for (const text of [
+			/^Choose how your team plays/,
+			/^How fast your team/,
+			/^Which objectives your team/,
+			/^How much your team gambles/,
+		])
+			expect(screen.queryByText(text)).toBeNull();
 		expect(screen.getAllByRole("listitem").length).toBe(plan.causes.length);
 		// Every reason is a sentence, not a raw key.
 		for (const item of screen.getAllByRole("listitem")) {

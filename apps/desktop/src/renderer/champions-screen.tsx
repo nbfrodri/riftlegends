@@ -138,7 +138,11 @@ function MissingContent() {
 	return (
 		<div className="grid flex-1 place-content-center justify-items-center gap-3 text-center">
 			<p className="max-w-md text-muted">{t("champions.missing")}</p>
-			<Button onClick={() => void navigate({ to: "/ajustes" })}>
+			<Button
+				onClick={() =>
+					void navigate({ to: "/ajustes", search: { tab: "data" } })
+				}
+			>
 				{t("champions.toSettings")}
 			</Button>
 		</div>

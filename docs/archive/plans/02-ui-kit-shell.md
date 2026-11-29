@@ -109,7 +109,7 @@ Fuente: [#515](https://github.com/nbfrodri/riftlegends/issues/515), [NOTICE.md](
 
 ### Registro: Sin el punto medio como separador (#586)
 
-2026-11-26. **Sin el punto medio «·» como separador** en ningún texto de la interfaz, tampoco en etiquetas para el lector de pantalla ni en tooltips. Las partes se unen con palabras («Veto 2 de Forge», «Ventaja de oro de Forge», «Mapa 1, 32:10, 14–9 bajas») o con jerarquía visual (tamaño, color, dos líneas): en el MVP de la serie, la etiqueta queda sola y el equipo se nombra en la frase de debajo; en los efectos activos, el tiempo con otro color; en Créditos, la licencia atenuada. Tampoco se sustituye por otro signo separador («\|», «/», «–», «•»). Lo vigila un test de guarda sobre los catálogos i18n, `apps/desktop/src` y `packages/ui-kit`
+2026-11-26. **Sin el punto medio «·» como separador** en ningún texto de la interfaz, tampoco en etiquetas para el lector de pantalla ni en tooltips. Las partes se unen con palabras («Veto 2 de Forge», «Ventaja de oro de Forge», «Mapa 1, 32:10, 14–9 bajas») o con jerarquía visual (tamaño, color, dos líneas): en el MVP de la serie, la etiqueta queda sola (desde #680 no hay frase debajo: el equipo ya lo nombra la cabecera del ganador); en los efectos activos, el tiempo con otro color; en Créditos, la licencia atenuada. Tampoco se sustituye por otro signo separador («\|», «/», «–», «•»). Lo vigila un test de guarda sobre los catálogos i18n, `apps/desktop/src` y `packages/ui-kit`
 
 Fuente: [#586](https://github.com/nbfrodri/riftlegends/issues/586).
 
@@ -136,3 +136,9 @@ Fuente: [#417](https://github.com/nbfrodri/riftlegends/issues/417).
 2026-11-24. **Filtros del mercado en un panel lateral** a la izquierda de la tabla: arriba, atajos que se combinan y se quitan con otro clic (Jóvenes, hasta 21 años; Top nivel, 80 o más; En forma; Fin de contrato, este año; Baratos, el tercio de salarios más bajos), que solo ajustan las secciones; después posición con iconos, edad y nivel con deslizadores de dos tiradores, forma y contrato (este año, el próximo, cualquiera) con botones segmentados, equipo con buscador y salario con deslizador; «Limpiar filtros» al final. Los filtros activos son chips sobre la tabla. Un clic en el equipo o la posición de una fila filtra por ese valor. Cabe en 1280×720 sin saltos de línea. Se ordena por cualquier cabecera. Liga y región, nacionalidad, agentes libres, buyout, pool de campeones y vistas guardadas esperan a que el mercado lea jugadores reales
 
 Fuente: [#385](https://github.com/nbfrodri/riftlegends/issues/385).
+
+### Registro: Sin texto explicativo de relleno (#680)
+
+2026-11-28. **Sin texto explicativo de relleno** (#680, lista elegida por el usuario): fuera las notas que explican lo evidente o repiten lo que ya se ve. Por ejemplo, «Atributos sobre 100», la nota al pie de la nota del mapa y el «/ 100» del MVP, las notas de formato y tiempo por turno, el aviso del sorteo, la base de cada lado, «Gana quien llegue a N mapas», la ayuda de primera visita del pool, el estado «El quinteto está listo», el título repetido, la intro y las pistas de cada palanca del plan, la frase del MVP, «Promedio de todos los mapas», la intro y dos notas del Torneo, y las descripciones de Sonido, Cursor, Créditos y librerías. Se quedan las que explican algo que no se ve: reglas de fearless, personalidad del coach, picks de cada orden, tecla I, estado vacío de la ficha, plazas del preset, semilla y contenido
+
+Fuente: [#680](https://github.com/nbfrodri/riftlegends/issues/680).
