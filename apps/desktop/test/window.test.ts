@@ -1,5 +1,9 @@
-import { expect, test, vi } from "vitest";
-import { createMainWindowOptions, secureNavigation } from "../src/main/window";
+import { describe, expect, test, vi } from "vitest";
+import {
+	createMainWindowOptions,
+	secureNavigation,
+	windowPlacement,
+} from "../src/main/window";
 
 test("creates a frameless window", () => {
 	expect(createMainWindowOptions().frame).toBe(false);
@@ -17,6 +21,82 @@ test("isolates and sandboxes the renderer without Node integration", () => {
 		contextIsolation: true,
 		sandbox: true,
 		nodeIntegration: false,
+	});
+});
+
+const primary = { x: 0, y: 0, width: 1920, height: 1040 };
+const second = { x: 1920, y: 0, width: 2560, height: 1400 };
+const normal = { maximized: false, fullScreen: false };
+
+describe("plan 32, D3: where the window opens", () => {
+	test("without a saved window, 1366×768 and centred by Electron", () => {
+		expect(windowPlacement(normal, [primary], primary)).toEqual({
+			width: 1366,
+			height: 768,
+			fullscreen: false,
+		});
+	});
+
+	test("reopens with the saved size and position on a monitor that exists", () => {
+		const bounds = { x: 2000, y: 80, width: 1500, height: 900 };
+		expect(
+			windowPlacement({ ...normal, bounds }, [primary, second], primary),
+		).toEqual({ ...bounds, fullscreen: false });
+	});
+
+	test("a monitor that no longer exists: centred on the primary one", () => {
+		const bounds = { x: 2000, y: 80, width: 1500, height: 900 };
+		expect(windowPlacement({ ...normal, bounds }, [primary], primary)).toEqual({
+			x: 210,
+			y: 70,
+			width: 1500,
+			height: 900,
+			fullscreen: false,
+		});
+	});
+
+	test("never smaller than 1280×720, even if the file says so", () => {
+		const bounds = { x: 100, y: 100, width: 800, height: 400 };
+		expect(
+			windowPlacement({ ...normal, bounds }, [primary], primary),
+		).toMatchObject({ x: 100, y: 100, width: 1280, height: 720 });
+	});
+
+	test("centred on the primary monitor, it fits inside its work area", () => {
+		const bounds = { x: 5000, y: 0, width: 2500, height: 1400 };
+		expect(windowPlacement({ ...normal, bounds }, [primary], primary)).toEqual({
+			x: 0,
+			y: 0,
+			width: 1920,
+			height: 1040,
+			fullscreen: false,
+		});
+	});
+
+	test("reopens in full screen if it was closed in full screen", () => {
+		expect(
+			windowPlacement({ ...normal, fullScreen: true }, [primary], primary),
+		).toMatchObject({ fullscreen: true });
+	});
+
+	test("the window options carry the placement", () => {
+		const options = createMainWindowOptions({
+			x: 10,
+			y: 20,
+			width: 1400,
+			height: 800,
+			fullscreen: true,
+		});
+		expect(options).toMatchObject({
+			x: 10,
+			y: 20,
+			width: 1400,
+			height: 800,
+			fullscreen: true,
+			minWidth: 1280,
+			minHeight: 720,
+			frame: false,
+		});
 	});
 });
 

@@ -1,0 +1,123 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { ElectronApplication, Page } from "@playwright/test";
+import { expect, launchApp, test } from "./fixtures";
+
+// Plan 32, D2 to D4. Every launch uses its own profile under test-results,
+// so the player's own window settings are never read or written.
+
+const readSettings = (profileDir: string) =>
+	JSON.parse(readFileSync(join(profileDir, "settings.json"), "utf8"));
+
+const normalBounds = (app: ElectronApplication) =>
+	app.evaluate(({ BrowserWindow }) =>
+		BrowserWindow.getAllWindows()[0]?.getNormalBounds(),
+	);
+
+const titleBar = (page: Page) =>
+	page.getByRole("banner").filter({ hasText: "Rift Legends" });
+
+async function openDisplayTab(page: Page) {
+	await page
+		.getByRole("navigation", { name: "Club sections" })
+		.getByRole("button", { name: "Settings" })
+		.click();
+	await page.getByRole("tab", { name: "Display" }).click();
+}
+
+test("D4: a damaged settings.json does not stop the app from starting", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const profileDir = testInfo.outputPath("profile");
+	mkdirSync(profileDir, { recursive: true });
+	writeFileSync(join(profileDir, "settings.json"), "{ damaged");
+	const app = await launchApp({ playwright }, { profileDir, systemLocale });
+	try {
+		const page = await app.firstWindow();
+		await expect(titleBar(page)).toBeVisible();
+		await openDisplayTab(page);
+		await expect(page.getByRole("radio", { name: "Window" })).toBeChecked();
+	} finally {
+		await app.close();
+	}
+});
+
+test("D3: the window reopens with the size and position it had", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const profileDir = testInfo.outputPath("profile");
+	const first = await launchApp({ playwright }, { profileDir, systemLocale });
+	let bounds: Awaited<ReturnType<typeof normalBounds>>;
+	try {
+		await first.firstWindow();
+		// A tiling window manager may ignore it: what counts is what it kept.
+		await first.evaluate(({ BrowserWindow }) =>
+			BrowserWindow.getAllWindows()[0]?.setBounds({
+				x: 30,
+				y: 40,
+				width: 1300,
+				height: 760,
+			}),
+		);
+		bounds = await normalBounds(first);
+	} finally {
+		await first.close();
+	}
+	expect(readSettings(profileDir).window).toMatchObject({
+		bounds,
+		maximized: false,
+		fullScreen: false,
+	});
+
+	const second = await launchApp({ playwright }, { profileDir, systemLocale });
+	try {
+		await second.firstWindow();
+		expect(await normalBounds(second)).toEqual(bounds);
+	} finally {
+		await second.close();
+	}
+});
+
+test("D2: F11 and the Display tab switch full screen, which hides the title bar and is remembered", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const profileDir = testInfo.outputPath("profile");
+	const app = await launchApp({ playwright }, { profileDir, systemLocale });
+	try {
+		const page = await app.firstWindow();
+		// Xvfb has no window manager to grant full screen: a double in main
+		// answers like one, so the test checks key, IPC, events and the page.
+		await app.evaluate(({ BrowserWindow }) => {
+			const window = BrowserWindow.getAllWindows()[0];
+			if (!window) throw new Error("No window");
+			let fullScreen = false;
+			window.isFullScreen = () => fullScreen;
+			window.setFullScreen = (flag: boolean) => {
+				fullScreen = flag;
+				window.emit(flag ? "enter-full-screen" : "leave-full-screen");
+			};
+		});
+		await openDisplayTab(page);
+		await expect(page.getByRole("radio", { name: "Window" })).toBeChecked();
+
+		await page.keyboard.press("F11");
+		await expect(titleBar(page)).toHaveCount(0);
+		await expect(
+			page.getByRole("radio", { name: "Full screen" }),
+		).toBeChecked();
+		expect(readSettings(profileDir).window.fullScreen).toBe(true);
+
+		await page.keyboard.press("F11");
+		await expect(titleBar(page)).toBeVisible();
+		await expect(page.getByRole("radio", { name: "Window" })).toBeChecked();
+
+		await page.getByText("Full screen", { exact: true }).click();
+		await expect(titleBar(page)).toHaveCount(0);
+	} finally {
+		await app.close();
+	}
+	expect(readSettings(profileDir).window.fullScreen).toBe(true);
+});
