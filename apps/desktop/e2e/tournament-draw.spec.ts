@@ -92,6 +92,20 @@ async function shot(page: Page, name: string) {
 		await page.screenshot({ path: `${process.env.RIFT_DRAW_SHOTS}/${name}` });
 }
 
+/** The advance stops at each draw (SV20); skip each ceremony until `done`. */
+async function skipCeremonies(page: Page, done: Locator) {
+	const ceremony = page.getByRole("dialog", { name: /^Sorteo / });
+	for (;;) {
+		await expect(done.or(ceremony)).toBeVisible({ timeout: 120_000 });
+		if (await done.isVisible()) return;
+		await ceremony.getByRole("button", { name: "Saltar", exact: true }).click();
+		await ceremony
+			.getByRole("button", { name: "Continuar", exact: true })
+			.click();
+		await expect(ceremony).toBeHidden();
+	}
+}
+
 for (const [width, height] of SIZES) {
 	test(`the MSI bracket shows the leagues of the draw, without tiers, at ${width}x${height}`, async ({
 		appWindow: page,
@@ -102,6 +116,17 @@ for (const [width, height] of SIZES) {
 		// The play-in is over when «Hasta fin de fase» is enabled again with the bracket next.
 		const advance = page.getByRole("group", { name: "Avance" });
 		await advance.getByRole("button", { name: "Hasta fin de fase" }).click();
+		// The advance stops at the bracket draw (SV20); its ceremony is not under test here.
+		const ceremony = page.getByRole("dialog", {
+			name: "Sorteo del cuadro, MSI",
+		});
+		await ceremony
+			.getByRole("button", { name: "Saltar", exact: true })
+			.click({ timeout: 120_000 });
+		await ceremony
+			.getByRole("button", { name: "Continuar", exact: true })
+			.click();
+		await expect(ceremony).toBeHidden();
 		const bracket = await showBracket(page, /Cuadro|Bracket/);
 		const drawn = bracket.getByRole("button", {
 			name: /: [^,]+, [A-Z]+, contra [^,]+, [A-Z]+$/,
@@ -130,9 +155,12 @@ for (const [width, height] of SIZES) {
 			.getByRole("group", { name: "Avance" })
 			.getByRole("button", { name: "Todo el torneo" })
 			.click();
-		await page
-			.getByRole("button", { name: "Ver el torneo", exact: true })
-			.click({ timeout: 120_000 });
+		const done = page.getByRole("button", {
+			name: "Ver el torneo",
+			exact: true,
+		});
+		await skipCeremonies(page, done);
+		await done.click();
 
 		// A GSL group, played out: no champion and nothing covered.
 		const group = await showBracket(page, /Grupo A/);

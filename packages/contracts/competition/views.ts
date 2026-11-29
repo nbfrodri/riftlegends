@@ -45,6 +45,13 @@ const seasonOverview = z.strictObject({
 					endDay: count,
 				}),
 			),
+			/**
+			 * Draws `competition.draw` shows, by the stage that owns each one:
+			 * `waiting` until its teams are known, `ready` once drawn (plan 33).
+			 */
+			draws: z.array(
+				z.strictObject({ stage: id, status: z.enum(["waiting", "ready"]) }),
+			),
 		}),
 	),
 });
@@ -159,6 +166,54 @@ const bracket = z.strictObject({
 
 export type BracketView = z.infer<typeof bracket>;
 
+const ceremonyRule = z.union([drawRule, z.literal("league")]);
+
+/**
+ * A draw as a ceremony (plan 33): the order of the steps is rebuilt from the
+ * saved result with a fixed rule (D1). Groups by pots, or first-round series
+ * by tiers.
+ */
+const draw = z.strictObject({
+	/** The stage that owns the draw, and every stage it fills, in order. */
+	stage: id,
+	stages: z.array(id).min(1),
+	kind: z.enum(["groups", "pairs"]),
+	rule: z.union([
+		z.strictObject({ avoidSameLeague: z.boolean() }),
+		z.strictObject({
+			meet: z.array(z.tuple([z.int().min(1), z.int().min(1)])),
+			avoid: z.array(drawRule),
+		}),
+	]),
+	/** Pots or tiers, with their teams by entry place (SV6). */
+	origins: z.array(
+		z.strictObject({
+			number: z.int().min(1),
+			/** The Swiss balance every team of the tier shares, if any (SV8). */
+			record: z.strictObject({ wins: count, losses: count }).optional(),
+			teams: z.array(id),
+		}),
+	),
+	/** Groups (their stage id) or first-round series (their bracket id). */
+	destinations: z.array(z.strictObject({ id, size: z.int().min(1) })),
+	steps: z.array(
+		z.strictObject({
+			team: id,
+			/** `number` of the pot or tier. */
+			origin: z.int().min(1),
+			destination: id,
+			/** 0-based place inside the destination. */
+			slot: count,
+			/** Rules this step breaks for the first time (D2). */
+			relaxed: z.array(ceremonyRule).optional(),
+		}),
+	),
+	/** Rules the result breaks. */
+	relaxed: z.array(ceremonyRule),
+});
+
+export type DrawView = z.infer<typeof draw>;
+
 const standingRow = z.strictObject({
 	team: id,
 	rank: z.int().min(1),
@@ -269,6 +324,34 @@ const scheduleSlot = z.object({
 	score: z.tuple([count, count]).optional(),
 	/** In a bracket stage, the id of its series in `competition.bracket`. */
 	match: id.optional(),
+	/**
+	 * Its round inside the stage, as the bracket and Swiss views name it (#679):
+	 * `n` numbers the round where its name has a number, `index` the series of
+	 * a bracket round that has several.
+	 */
+	round: z
+		.strictObject({
+			kind: z.enum([
+				"matchday",
+				"swiss",
+				"tiebreaker",
+				"final",
+				"semifinal",
+				"quarterfinal",
+				"round",
+				"upperFinal",
+				"upperRound",
+				"lowerFinal",
+				"lowerRound",
+				"grandFinal",
+				"reset",
+			]),
+			n: z.int().min(1).optional(),
+			index: z.int().min(1).optional(),
+		})
+		.optional(),
+	/** Its place among the series of its competition that day: 2 of 4. */
+	order: z.strictObject({ index: z.int().min(1), count: z.int().min(1) }),
 });
 
 export type ScheduleView = z.infer<typeof scheduleSlot>[];
@@ -277,6 +360,7 @@ export const competitionViews = {
 	overview: seasonOverview,
 	teamProfile,
 	bracket,
+	draw,
 	standings,
 	schedule: z.array(scheduleSlot),
 };
