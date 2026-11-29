@@ -35,6 +35,7 @@ const EN = [
 	"Display",
 	"Sound",
 	"Match",
+	"Accessibility",
 	"Data",
 	"Shortcuts",
 	"Credits",
@@ -44,6 +45,7 @@ const ES = [
 	"Pantalla",
 	"Sonido",
 	"Partida",
+	"Accesibilidad",
 	"Datos",
 	"Atajos",
 	"Créditos",
@@ -149,7 +151,7 @@ describe("plan 32, E1: Settings as tabs", () => {
 		).toBeTruthy();
 	});
 
-	test.each(["game", "accessibility"])(
+	test.each(["game"])(
 		"the %s tab stays hidden until it has a setting; its link opens General",
 		async (tab) => {
 			await renderAt(`/ajustes?tab=${tab}`);
