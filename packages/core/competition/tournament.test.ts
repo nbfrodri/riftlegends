@@ -83,7 +83,9 @@ describe("Q9: presets fill the slots by region with the best seeds", () => {
 		]);
 		for (const { league, place, team } of slots)
 			expect(team, `${league} ${place}`).toBe(bestOf(league)[place - 1]);
-		expect(slots[0]).toMatchObject({ league: "LCK", place: 2 });
+		// The play-in follows the 2026 First Stand ranking: LEC, LCK, LCS, LCP.
+		expect(slots[0]).toMatchObject({ league: "LEC", place: 2 });
+		expect(slots[1]).toMatchObject({ league: "LCK", place: 2 });
 	});
 
 	test("Worlds and First Stand give one distinct team per slot and start", () => {
@@ -130,7 +132,7 @@ describe("Q9: presets fill the slots by region with the best seeds", () => {
 			{ kind: "fixed", teams: slots.slice(4).map(({ team }) => team) },
 			{ kind: "bracket", stage: "playin", match: "GF", result: "winner" },
 		]);
-		const lck = fact.teams.find(({ id }) => id === slots[0]?.team);
+		const lck = fact.teams.find(({ id }) => id === slots[1]?.team);
 		expect(lck).toMatchObject({ competition: "LCK", region: "LCK" });
 	});
 

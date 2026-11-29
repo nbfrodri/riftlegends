@@ -18,19 +18,19 @@
 				"competition": "msi",
 				"places": [
 					{
-						"league": "LCK",
-						"place": 2
-					},
-					{
 						"league": "LEC",
 						"place": 2
 					},
 					{
-						"league": "LCP",
+						"league": "LCK",
 						"place": 2
 					},
 					{
 						"league": "LCS",
+						"place": 2
+					},
+					{
+						"league": "LCP",
 						"place": 2
 					}
 				]
@@ -184,5 +184,5 @@
 	"tiebreak": [],
 	"tiebreakerBestOf": 3,
 	"fearless": "hard",
-	"verified": false
+	"verified": true
 }

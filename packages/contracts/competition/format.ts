@@ -216,6 +216,8 @@ const stage = z.strictObject({
 
 const CRITERIA = [
 	"seriesWins",
+	/** Fewer series lost: ranks a Swiss by record (3-1 above 3-2). */
+	"seriesLosses",
 	"gameDiff",
 	"headToHead",
 	"gameWins",
