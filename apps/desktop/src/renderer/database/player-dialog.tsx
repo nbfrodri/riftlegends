@@ -125,7 +125,7 @@ export function PlayerDialog({
 							</span>
 						</p>
 					</div>
-					<p className="self-center text-right">
+					<p className="self-center text-center">
 						<span className="block text-[clamp(13px,2vh,17px)] text-muted">
 							{t("market.column.rating")}
 						</span>
