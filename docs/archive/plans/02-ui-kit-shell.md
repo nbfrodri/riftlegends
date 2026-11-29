@@ -78,3 +78,67 @@ Dependencias: 1 → 2 → 5 → 6, 7 → 8; 3 → 5; 4 → 5.
 - **Barra de título en Wayland y Windows:** el doble clic y el snap de Windows pueden comportarse distinto con botones dibujados; alternativa con `titleBarOverlay` en Windows.
 - **Capturas inestables:** fuentes y antialiasing distintos entre máquinas. Por eso solo se comparan en el CI de Linux, con un umbral de diferencia pequeño.
 - **shadcn en monorepo con Base UI:** si la CLI no encaja con `packages/ui-kit`, se copian los componentes a mano y se documenta.
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Barras de desplazamiento (#307)
+
+2026-11-22. **Barras de desplazamiento** Caja en toda la app, definidas una sola vez en el CSS global con `::-webkit-scrollbar` (8 px, pista transparente, pulgar `line` que pasa a `muted` al pasar el ratón, sin flechas). Ningún elemento usa `scrollbar-color` ni `scrollbar-width` (salvo `none`), porque en Chromium anulan esas reglas
+
+Fuente: [styles.css](../../../packages/ui-kit/styles.css) (#307).
+
+### Registro: Un solo tooltip Caja (#315)
+
+2026-11-23. **Un solo tooltip Caja** en toda la app (`Tooltip` del ui-kit sobre Base UI): panel oscuro con borde y flecha, título opcional en negrita, texto, atajo opcional con `Kbd` y sombra suave; entrada rápida con Motion y sin animación con movimiento reducido. Un único popup que el `TooltipProvider` abre escuchando en el documento; los disparadores no montan hooks, para no penalizar el pool del draft (S1). Prohibido el `title` nativo en los elementos de `apps/desktop/src` y `packages/ui-kit` (lo vigila una regla de Biome desde #651); cada disparador conserva su nombre accesible
+
+Fuente: [#315](https://github.com/nbfrodri/riftlegends/issues/315).
+
+### Registro: Listas con scroll: barra en el borde del panel (#471)
+
+2026-11-24. **Listas con scroll: barra en el borde del panel**, con un hueco como el de la rejilla y su sitio reservado (`scrollbar-gutter: stable`) para que el contenido no cambie de ancho. Una sola utilidad del ui-kit: `scroll-edge` si la lista es su propio panel y `scroll-edge-<relleno>` si está dentro de un panel con ese relleno derecho (entra en él hasta 16 px y el contenido sigue alineado). Se usa en el pool del draft, Campeones, fichas y paneles del tablero, filtros del mercado y eventos de la partida; la tabla del mercado deja 8 px entre las filas y su barra
+
+Fuente: [#471](https://github.com/nbfrodri/riftlegends/issues/471).
+
+### Registro: Cursor del juego (#515)
+
+2026-11-25. **Cursor del juego** (#515): Kenney Cursor Pack 1.1 (CC0), versión Outline: `tool_sword_b` como flecha (punto activo 4,3) y `gauntlet_point` como mano (2,2), en PNG 1× y 2× empaquetados en `public/cursors/`. Una sola regla global en `styles.css`: variables `--cursor-arrow` y `--cursor-pointer` con `image-set` y respaldo `default` / `pointer`; las utilidades `cursor-default` y `cursor-pointer` las usan, así que la guarda del 24-11 (#399) sigue valiendo. Texto, redimensionar y no permitido siguen siendo del sistema. Ajustes > «Cursor del juego» (sí por defecto, en `localStorage`) lo apaga. Kenney figura en Créditos
+
+Fuente: [#515](https://github.com/nbfrodri/riftlegends/issues/515), [NOTICE.md](../../../NOTICE.md).
+
+### Registro: Sin el punto medio como separador (#586)
+
+2026-11-26. **Sin el punto medio «·» como separador** en ningún texto de la interfaz, tampoco en etiquetas para el lector de pantalla ni en tooltips. Las partes se unen con palabras («Veto 2 de Forge», «Ventaja de oro de Forge», «Mapa 1, 32:10, 14–9 bajas») o con jerarquía visual (tamaño, color, dos líneas): en el MVP de la serie, la etiqueta queda sola (desde #680 no hay frase debajo: el equipo ya lo nombra la cabecera del ganador); en los efectos activos, el tiempo con otro color; en Créditos, la licencia atenuada. Tampoco se sustituye por otro signo separador («\|», «/», «–», «•»). Lo vigila un test de guarda sobre los catálogos i18n, `apps/desktop/src` y `packages/ui-kit`
+
+Fuente: [#586](https://github.com/nbfrodri/riftlegends/issues/586).
+
+### Registro: Anchos de columna fijos (#578, #609)
+
+2026-11-26. La `DataTable` tiene **anchos de columna fijos**: cada columna declara su ancho y las que no lo declaran (equipo, nombre) se reparten el resto. Así no cambian al hacer scroll, aunque la tabla esté virtualizada. Cabe en 1280×720 sin scroll horizontal; el texto que no cabe se corta con puntos suspensivos y se lee entero en el tooltip Caja. **En la Base de datos y el Mercado todas las columnas declaran ancho** (#609, petición del usuario del 27-11): el sobrante se reparte entre todas y la distancia entre columnas queda pareja; la Edad tiene ancho de sobra para quedar centrada entre sus vecinas. **Las columnas numéricas de todas las `DataTable` van centradas** bajo su cabecera centrada
+
+Fuente: [#578](https://github.com/nbfrodri/riftlegends/issues/578), [#609](https://github.com/nbfrodri/riftlegends/issues/609).
+
+### Registro: Logos en los selectores (#608)
+
+2026-11-27. **Logos en los selectores**: cada opción de equipo, liga o competición lleva su logo (escudo propio o trofeo de reserva), en la lista y en el botón, con un icono opcional por opción en `Select` y `SearchSelect` del ui-kit; el icono es decorativo y no cambia el nombre accesible. En el calendario, la cabecera de los días dibuja sus propios bordes (`border-separate`) y no deja hueco al hacer scroll. La semilla del Torneo es un campo de texto numérico, sin botones +/−
+
+Fuente: [#608](https://github.com/nbfrodri/riftlegends/issues/608).
+
+### Registro: Marco «Brillo» en los retratos (#417)
+
+2026-11-24. **Marco «Brillo» en los retratos** de campeón (tier list, lista completa y pool del draft) con un solo componente, `PortraitFrame`: borde de 2 px del color de línea y radio de 4 px; al pasar el ratón el borde pasa al color de acción con un brillo suave (150 ms, sin animación con movimiento reducido), que sustituye al aumento de brillo de la imagen. Sin esquinas ni sombra interior. El foco sigue siendo el contorno; en el pool, la seleccionada mantiene anillo y tinte del color de acción (#365) y las no disponibles no brillan
+
+Fuente: [#417](https://github.com/nbfrodri/riftlegends/issues/417).
+
+### Registro: Filtros del mercado en un panel lateral (#385)
+
+2026-11-24. **Filtros del mercado en un panel lateral** a la izquierda de la tabla: arriba, atajos que se combinan y se quitan con otro clic (Jóvenes, hasta 21 años; Top nivel, 80 o más; En forma; Fin de contrato, este año; Baratos, el tercio de salarios más bajos), que solo ajustan las secciones; después posición con iconos, edad y nivel con deslizadores de dos tiradores, forma y contrato (este año, el próximo, cualquiera) con botones segmentados, equipo con buscador y salario con deslizador; «Limpiar filtros» al final. Los filtros activos son chips sobre la tabla. Un clic en el equipo o la posición de una fila filtra por ese valor. Cabe en 1280×720 sin saltos de línea. Se ordena por cualquier cabecera. Liga y región, nacionalidad, agentes libres, buyout, pool de campeones y vistas guardadas esperan a que el mercado lea jugadores reales
+
+Fuente: [#385](https://github.com/nbfrodri/riftlegends/issues/385).
+
+### Registro: Sin texto explicativo de relleno (#680)
+
+2026-11-28. **Sin texto explicativo de relleno** (#680, lista elegida por el usuario): fuera las notas que explican lo evidente o repiten lo que ya se ve. Por ejemplo, «Atributos sobre 100», la nota al pie de la nota del mapa y el «/ 100» del MVP, las notas de formato y tiempo por turno, el aviso del sorteo, la base de cada lado, «Gana quien llegue a N mapas», la ayuda de primera visita del pool, el estado «El quinteto está listo», el título repetido, la intro y las pistas de cada palanca del plan, la frase del MVP, «Promedio de todos los mapas», la intro y dos notas del Torneo, y las descripciones de Sonido, Cursor, Créditos y librerías. Se quedan las que explican algo que no se ve: reglas de fearless, personalidad del coach, picks de cada orden, tecla I, estado vacío de la ficha, plazas del preset, semilla y contenido
+
+Fuente: [#680](https://github.com/nbfrodri/riftlegends/issues/680).

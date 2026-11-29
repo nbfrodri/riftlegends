@@ -176,9 +176,8 @@ test("Escape or a second click on A cancels the pending swap", async () => {
 	const { user, before } = await pendingOnFirst();
 	await user.keyboard("{Escape}");
 	expect(own().every((row) => row.dataset.swap === undefined)).toBe(true);
-	expect(screen.getByRole("status").textContent).toBe(
-		"The lineup is ready to play.",
-	);
+	// #680: with no swap under way the status says nothing.
+	expect(screen.getByRole("status").textContent).toBe("");
 	await user.click(swapButton(own()[0] as HTMLElement));
 	await user.click(own()[0] as HTMLElement);
 	expect(own().every((row) => row.dataset.swap === undefined)).toBe(true);

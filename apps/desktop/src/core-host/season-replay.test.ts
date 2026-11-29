@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { realSeason, replayDigest } from "./season-replay.fixtures";
 
 // Speed work on the season (#584) must not change a single fact: the log of a
-// fixed seed hashes the same before and after (it changes with SIM_VERSION, 22 since #364).
+// fixed seed hashes the same before and after (it changes with SIM_VERSION, 23 since #374).
 // #583 changed it once: the real formats now carry stage names and the format
 // travels in `season.create`. Without those names the digest is the one of main
 // (f85b2437...), so no simulated fact changed.
@@ -25,22 +25,26 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // pick order and its weights were recalibrated, so the AI's picks and the
 // games after them change. With the AI files of main the digest is
 // 293639af... again, so nothing else changed.
+// #374 changed it on purpose (SIM_VERSION 23): summoner spells count and are
+// spent in contests, events and snapshots carry them, the rules gained
+// `summoners` and `cooldowns.spells`, and the content gained the spell
+// cooldowns and each real champion's usual pair.
 // #427 changed it with data only: MSI seeds its play-in by the First Stand
 // ranking, Worlds fills its Swiss pots as the real 2026 pools and ranks the
 // Swiss by series lost too, and `season.create` carries those formats. With
-// the MSI and Worlds formats of main the digest is 64cc5515... again, so no
+// the MSI and Worlds formats of main the digest is 2ce0ce55... again, so no
 // fact of these days changed.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
 		played: 3,
-		digest: "40daddb499d1ced67cb76f30d16a86c31a7ee070a4b153ab45606eb8804c1f63",
+		digest: "5479f503ea7c6f9fc6b11a14404f09cebb39563b5f0cbd13e0b61f19f1574140",
 	});
 }, 120_000);
 
 test("playing the days in batches of series keeps the same fact log", () => {
 	expect(replayDigest(realSeason(9), 3, undefined, { size: 2 })).toEqual({
 		played: 3,
-		digest: "40daddb499d1ced67cb76f30d16a86c31a7ee070a4b153ab45606eb8804c1f63",
+		digest: "5479f503ea7c6f9fc6b11a14404f09cebb39563b5f0cbd13e0b61f19f1574140",
 	});
 }, 120_000);

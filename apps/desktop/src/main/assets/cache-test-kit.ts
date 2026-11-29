@@ -18,6 +18,20 @@ export const statIcons = {
 	damage: `${postgame}/scoreboard-sword-icon.svg`,
 	vision: `${postgame}/scoreboard-stat-switcher-eye.svg`,
 };
+/** The client's summoner spell icons (#374), from the game data's own paths. */
+const icons2d =
+	"plugins/rcp-be-lol-game-data/global/default/data/spells/icons2d";
+export const spellIcons = {
+	barrier: `${icons2d}/summonerbarrier.png`,
+	cleanse: `${icons2d}/summoner_boost.png`,
+	exhaust: `${icons2d}/summoner_exhaust.png`,
+	flash: `${icons2d}/summoner_flash.png`,
+	ghost: `${icons2d}/summoner_haste.png`,
+	heal: `${icons2d}/summoner_heal.png`,
+	ignite: `${icons2d}/summonerignite.png`,
+	smite: `${icons2d}/summoner_smite.png`,
+	teleport: `${icons2d}/summoner_teleport_new.png`,
+};
 export const svg = (label: string) =>
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>${label}</title></svg>`;
 export const champion = {

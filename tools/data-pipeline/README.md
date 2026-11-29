@@ -158,3 +158,37 @@ El tier es relativo a cada rol (#401): se ordena por la presencia con su prior y
 ## Edad de los jugadores
 
 `pnpm data:snapshot` pide `Players.Birthdate` en las mismas consultas de nacionalidad y escribe `packages/core/content/real/birthdates.json` (id y fecha, con procedencia). `data:content` la publica como `birthDate` en `players.json`: `AAAA-MM-DD` o solo `AAAA`. Leaguepedia guarda el año suelto como 1 de enero, así que esa fecha se publica como año. Fechas imposibles o fuera de 1960-2020 se descartan. La edad se calcula en el juego con la fecha del juego ([`ageOn`](../../packages/contracts/age.ts)), no con el reloj.
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../../docs/decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Timelines de Riot desde Leaguepedia, solo agregados (#527)
+
+2026-11-25. **Timelines de Riot desde Leaguepedia, solo agregados** (#527, plan 08 #523): `pnpm data:timelines` lee las páginas `V5 data:<id>/Timeline` de LCK, LEC, LCS, LCP y CBLOL (LPL no tiene) y publica en `timelines.json` las bandas K19 a K22 y la curva de nivel por rol y minuto; nunca datos por partida. Caché fuera del repo con clave estable, una página cada 2 s y agente genérico. Aparece en Ajustes > Créditos (tarjeta de Leaguepedia)
+
+Fuente: [pipeline](README.md#timelines-de-partida), [plan 08](../../docs/plans/08-simulacion-de-partida.md), [#527](https://github.com/nbfrodri/riftlegends/issues/527).
+
+### Registro: Nada de jugadores de relleno en los datos reales (#562)
+
+2026-11-25. **Nada de jugadores de relleno en los datos reales** (#562): si un equipo se queda sin nadie en un rol porque su titular fichó por otro tras el último split, el snapshot toma a un jugador real de su plantilla actual de Leaguepedia (marcado `noGames`); si no hay nadie, el pipeline falla. Los enlaces que la wiki redirige a otra página (`Van (Kim Seung-hoo)` a `Van1`) son la misma persona, y la nacionalidad se cruza también por esa página de destino. Un guard sobre los datos publicados exige cinco titulares reales por equipo y nacionalidad en todos
+
+Fuente: [pipeline](README.md#nacionalidad), [#562](https://github.com/nbfrodri/riftlegends/issues/562).
+
+### Registro: Enfriamiento de la definitiva y hechizos de invocador como datos (#622)
+
+2026-11-27. **Enfriamiento de la definitiva y hechizos de invocador como datos** (#622): `ultCooldownTenths` por rango en cada campeón, en décimas de segundo porque los hechos solo guardan enteros (CommunityDragon; 3 estimados y marcados en `traitSources`). **Con cargas** (Teemo, Corki) vale la recarga de una carga y no la espera entre usos: regla `chargeRecharge`, marcada `rule` en `traitSources` (decisión del usuario, 28-11) y `summoners.json` con los 9 hechizos y su enfriamiento (CommunityDragon 16.23), más los pares de hechizos por campeón y rol agregados de los marcadores de Leaguepedia (mínimo 20 partidas, sin datos por partida ni por jugador) y los pares por defecto de cada rol. Solo datos: la simulación aún no los usa, así que no cambia `SIM_VERSION` (los usará #339 y #374). `pnpm data:summoners`
+
+Fuente: [pipeline](README.md), [#622](https://github.com/nbfrodri/riftlegends/issues/622).
+
+### Registro: Trayectoria en los atributos reales
+
+2026-11-22. **Trayectoria en los atributos reales** (#287): `history.json` con 7 años previos (partidas, eventos internacionales, títulos) por consultas agregadas de Cargo, caché de años cerrados con clave estable; sube experiencia, temple, resistencia, constancia y el nivel cierra hasta la mitad de la distancia al techo 94 (atributos ≤ 95), con peso 0,85 por año de antigüedad. Faker pasa de 74 a 82; techo de nivel 94
+
+Fuente: [pipeline](README.md#trayectoria-de-los-jugadores), [plan 11](../../docs/plans/11-datos-reales.md).
+
+### Registro: Edad de los jugadores (#559)
+
+2026-11-25. **Edad de los jugadores** (#559): el pipeline lee `Players.Birthdate` de Leaguepedia junto a las nacionalidades y escribe `birthdates.json`; `players.json` lleva `birthDate` opcional (`AAAA-MM-DD`, o `AAAA` si solo hay año; el 1 de enero de Leaguepedia se trata como solo año). La edad sale de la **fecha del juego** (hoy la del lateral), nunca del reloj del sistema, con la función pura `ageOn` de `packages/contracts/age.ts`. Se ve en la ficha (Base de datos y draft) y en la columna «Edad» ordenable; sin fecha, «—» con tooltip «Edad desconocida». Cobertura real: 376 de 386 jugadores (97 %); el test exige ≥ 90 %
+
+Fuente: [pipeline](README.md#edad-de-los-jugadores), [#559](https://github.com/nbfrodri/riftlegends/issues/559).
