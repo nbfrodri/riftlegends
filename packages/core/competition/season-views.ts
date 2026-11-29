@@ -62,7 +62,7 @@ export function projectSchedule(
 						}),
 						...(played && {
 							winner: played.winner,
-							score: [played.result.winsA, played.result.winsB],
+							score: [played.result.winsA, played.result.winsB] as const,
 						}),
 						status: played
 							? ("played" as const)
@@ -106,11 +106,8 @@ export function recordQualifications(season: RunningSeason, facts: Emitted[]) {
 	return qualifications;
 }
 
-export function stageView(
-	state: SeasonSession,
-	ref: StageRef,
-	kind: "standings" | "bracket",
-) {
+/** The stage a view query names: rejected if unknown, `null` until it starts. */
+function stageOf(state: SeasonSession, ref: StageRef) {
 	const key = stageKey(ref);
 	if (!state.season?.graph.nodes.has(key))
 		return new QueryRejection({
@@ -118,39 +115,52 @@ export function stageView(
 			params: { ...ref },
 		});
 	const stage = state.season.stages.get(key);
-	if (!stage) return null;
-	if (kind === "bracket") {
-		const source = state.season.graph.nodes.get(key)?.bracket;
-		const records = new Map(
-			[...state.season.records.values()]
-				.filter(
-					(r) => r.competition === ref.competition && r.stage === ref.stage,
-				)
-				.map((r) => [localFixtureId(r.id), r]),
-		);
-		return stage.bracket && source
-			? {
-					...stage.bracket,
-					...(stage.draw && { draw: stage.draw }),
-					matches: stage.bracket.matches.map((match, index) => {
-						const record = records.get(match.id);
-						const [a, b] = record?.score ?? [0, 0];
-						return {
-							...match,
-							// Where each team comes from: a seed, or the winner or loser of a match.
-							from: [source.matches[index]?.a, source.matches[index]?.b],
-							...(record && {
-								series: record.id,
-								score: record.teams[0] === match.teamA ? [a, b] : [b, a],
-							}),
-						};
-					}),
-				}
-			: null;
-	}
+	return stage ? { season: state.season, key, stage } : null;
+}
+
+export function bracketView(state: SeasonSession, ref: StageRef) {
+	const found = stageOf(state, ref);
+	if (!found || found instanceof QueryRejection) return found;
+	const { season, key, stage } = found;
+	const source = season.graph.nodes.get(key)?.bracket;
+	const records = new Map(
+		[...season.records.values()]
+			.filter((r) => r.competition === ref.competition && r.stage === ref.stage)
+			.map((r) => [localFixtureId(r.id), r]),
+	);
+	return stage.bracket && source
+		? {
+				...stage.bracket,
+				...(stage.draw && { draw: stage.draw }),
+				matches: stage.bracket.matches.map((match, index) => {
+					const record = records.get(match.id);
+					const [a, b] = record?.score ?? [0, 0];
+					// The stage's bracket is built from `source`, match by match.
+					const origin = source.matches[index] as (typeof source.matches)[0];
+					return {
+						...match,
+						// Where each team comes from: a seed, or the winner or loser of a match.
+						from: [origin.a, origin.b] as const,
+						...(record && {
+							series: record.id,
+							score:
+								record.teams[0] === match.teamA
+									? ([a, b] as const)
+									: ([b, a] as const),
+						}),
+					};
+				}),
+			}
+		: null;
+}
+
+export function standingsView(state: SeasonSession, ref: StageRef) {
+	const found = stageOf(state, ref);
+	if (!found || found instanceof QueryRejection) return found;
+	const { season, key, stage } = found;
 	const swiss = swissView(
-		state.season,
-		state.season.graph.nodes.get(key) as StageNode,
+		season,
+		season.graph.nodes.get(key) as StageNode,
 		ref,
 		stage,
 	);
@@ -158,7 +168,7 @@ export function stageView(
 		...stage.standings,
 		...(stage.groups && { groups: stage.groups }),
 		...(swiss && { swiss }),
-		destinations: stageDestinations(state.season.graph, ref),
+		destinations: stageDestinations(season.graph, ref),
 	};
 }
 

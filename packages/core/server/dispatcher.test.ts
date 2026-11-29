@@ -65,19 +65,25 @@ const toy = lazy(() =>
 	}),
 );
 
+type ToyCommand = Parameters<ReturnType<typeof toy>["handle"]>[1];
+
 const start = (): Session<Toy> => openSession(7, { total: 0, history: [] });
 
-const add = (session: Session<Toy>, n: number, at = session.position) => ({
+const add = (
+	session: Session<Toy>,
+	n: number,
+	at = session.position,
+): ToyCommand => ({
 	v: CONTRACT_VERSION,
-	kind: "toy.add" as const,
+	kind: "toy.add",
 	sessionId: session.id,
 	expectedPosition: at,
 	payload: { n },
 });
 
-const double = (session: Session<Toy>) => ({
+const double = (session: Session<Toy>): ToyCommand => ({
 	v: CONTRACT_VERSION,
-	kind: "toy.double" as const,
+	kind: "toy.double",
 	sessionId: session.id,
 	expectedPosition: session.position,
 	payload: {},
@@ -314,8 +320,9 @@ describe("handler types (T1, T2, E3)", () => {
 	});
 
 	it("only take envelopes of the catalog", () => {
-		type Command = Parameters<ReturnType<typeof toy>["handle"]>[1];
-		expectTypeOf<Command["kind"]>().toEqualTypeOf<"toy.add" | "toy.double">();
+		expectTypeOf<ToyCommand["kind"]>().toEqualTypeOf<
+			"toy.add" | "toy.double"
+		>();
 		expect(toy().catalogs).toBe(catalogs);
 	});
 });

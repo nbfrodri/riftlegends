@@ -1,11 +1,11 @@
 import { describe, expectTypeOf, it } from "vitest";
-import {
+import type {
 	competitionQueries,
-	type DraftView,
+	DraftView,
 	debugQueries,
 	draftQueries,
-	type QueryViews,
-	type SeriesSummary,
+	QueryViews,
+	SeriesSummary,
 } from "../index";
 
 type Kinds<Q extends { kinds: object }> = keyof Q["kinds"];

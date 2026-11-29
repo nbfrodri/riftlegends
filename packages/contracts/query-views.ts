@@ -1,0 +1,59 @@
+import type { z } from "zod";
+import type {
+	BracketView,
+	competitionCommands,
+	competitionViews,
+	ScheduleView,
+	StandingsView,
+	TournamentPresetView,
+} from "./competition/index";
+import type { ContentDatabase } from "./draft/database";
+import type {
+	ChampionCardView,
+	DraftView,
+	MatchPlan,
+	MatchView,
+	SeriesOptions,
+	SeriesSummary,
+} from "./draft/index";
+import type { PayloadOf } from "./envelope";
+import type { CoreError } from "./errors";
+
+type SeasonCreate = PayloadOf<
+	(typeof competitionCommands)["kinds"],
+	"season.create"
+>;
+
+/**
+ * What each query answers (plan 13, decision 4). The core is trusted, so the
+ * views are only checked by the compiler, never with Zod at runtime. A kind
+ * that two catalogs share answers the same view in both.
+ */
+export interface QueryViews {
+	"debug.count": { count: number };
+
+	"draft.view": DraftView | null;
+	"draft.champion": ChampionCardView | null;
+	"match.plan": MatchPlan;
+	"match.view": MatchView;
+	"series.summary": SeriesSummary;
+	"series.options": SeriesOptions;
+	"content.database": ContentDatabase;
+
+	/** `null` until the stage knows its teams. */
+	"competition.standings": StandingsView | null;
+	"competition.bracket": BracketView | null;
+	"competition.schedule": ScheduleView;
+	/** The `competition.qualified` facts of the season, without position. */
+	"competition.qualified": readonly ({ readonly type: string } & Record<
+		string,
+		unknown
+	>)[];
+	"season.overview": z.infer<typeof competitionViews.overview>;
+	/** A `season.create` body without its seed. */
+	"season.exhibition": Omit<SeasonCreate, "seed">;
+	"team.profile": z.infer<typeof competitionViews.teamProfile>;
+	"tournament.preset": TournamentPresetView;
+	/** The error `tournament.create` would answer, or `null`. */
+	"tournament.check": { error: CoreError | null };
+}

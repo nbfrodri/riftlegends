@@ -54,7 +54,7 @@ function fictionalLeague(teams: readonly string[]): Competition {
 export function exhibitionSeason({
 	content = "real",
 }: {
-	content?: "fictional" | "real";
+	content?: "fictional" | "real" | undefined;
 }) {
 	if (content === "fictional") {
 		const teams = packagedMatchContent.teams;

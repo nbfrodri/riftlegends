@@ -34,11 +34,11 @@ export interface SeriesConfig {
 	readonly pool: readonly string[];
 	readonly seed: number;
 	/** The competition can set game-1 priority; quick draft draws its own. */
-	readonly priority?: string;
+	readonly priority?: string | undefined;
 	/** Which teams the AI plays, in `teams` order (plan 07). */
-	readonly ai?: readonly [AiOfTeam, AiOfTeam];
+	readonly ai?: readonly [AiOfTeam, AiOfTeam] | undefined;
 	/** Content the series is played with; the session's own when absent. */
-	readonly content?: ContentSet;
+	readonly content?: ContentSet | undefined;
 }
 
 /** A content set: what the draft AI and the match simulation read. */
@@ -131,8 +131,8 @@ const during =
 			config: SeriesConfig,
 			payload: P,
 		) => Outcome<SeriesState>,
-	): CommandHandler<SeriesState> =>
-	(state, payload: P) => {
+	): CommandHandler<SeriesState, P> =>
+	(state, payload) => {
 		if (state.phase === "over") return fail("series-over");
 		if (!state.config || state.phase !== phase) {
 			return fail("wrong-action", { expected });
@@ -276,9 +276,9 @@ export const seriesCommands = {
 	),
 
 	/** Plays the game from the draft (plan 08); its winner comes out of play. */
-	"match.play": during<{ strategy?: TeamStrategy }>(
+	"match.play": during<{ strategy?: TeamStrategy | undefined }>(
 		"result",
 		"result",
 		playResult,
 	),
-} satisfies Record<string, CommandHandler<SeriesState>>;
+} satisfies Record<string, CommandHandler<SeriesState, never>>;

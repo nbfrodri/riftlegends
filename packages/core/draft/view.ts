@@ -18,7 +18,7 @@ const nextTurn = (state: SeriesState): DraftView["turn"] => {
  */
 export const viewDraft = (
 	state: SeriesState,
-	params: { team?: string },
+	params: { team?: string | undefined },
 ): DraftView | null => {
 	const { config, draft } = state;
 	if (!config) return null;

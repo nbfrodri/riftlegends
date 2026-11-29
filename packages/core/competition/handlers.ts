@@ -1,5 +1,5 @@
-import type {
-	CoreError,
+import {
+	type CoreError,
 	competitionCommands,
 	competitionQueries,
 } from "@rift-legends/contracts";
@@ -31,8 +31,8 @@ import {
 } from "./season-records";
 import type { StageProgress } from "./season-stages";
 import { updateStages } from "./season-update";
-import { projectSchedule, stageView } from "./season-views";
-import type { StageGraph, StageRef } from "./stage-model";
+import { bracketView, projectSchedule, standingsView } from "./season-views";
+import type { StageGraph } from "./stage-model";
 import { teamProfile } from "./team-profile";
 import { presetSlots, tournamentSeason } from "./tournament";
 
@@ -173,46 +173,51 @@ function createTournament(
 	return built.ok ? createSeason({ loadContent }, built.season) : built;
 }
 
-export const seasonDispatcher = createDispatcher<SeasonSession>({
-	commands: {
-		"season.create": createSeason,
-		"season.playDay": playDay,
-		"season.playSeries": playSeries,
-		"tournament.create": createTournament,
-		...humanSeriesCommands,
-	},
-	queries: {
-		"competition.standings": (state, ref: StageRef) =>
-			stageView(state, ref, "standings"),
-		"competition.bracket": (state, ref: StageRef) =>
-			stageView(state, ref, "bracket"),
-		"competition.schedule": (state, params: ScheduleQuery) =>
-			state.season ? projectSchedule(state.season, params) : [],
-		"season.overview": (state) => seasonOverview(state.season),
-		"season.exhibition": (
-			_state,
-			params: Parameters<typeof exhibitionSeason>[0],
-		) => exhibitionSeason(params),
-		...humanSeriesQueries,
-		"team.profile": teamProfile,
-		"tournament.preset": (state, { preset }) => {
-			const slots = presetSlots(preset, state.loadContent);
-			return slots.ok ? slots.view : new QueryRejection(slots.error);
+export const seasonDispatcher = createDispatcher<SeasonSession>()(
+	{ commands: competitionCommands, queries: competitionQueries },
+	{
+		commands: {
+			"season.create": createSeason,
+			"season.playDay": playDay,
+			"season.playSeries": playSeries,
+			"tournament.create": createTournament,
+			...humanSeriesCommands,
 		},
-		"tournament.check": ({ loadContent }, payload) => {
-			const outcome = createTournament({ loadContent }, payload);
-			return { error: outcome.ok ? null : outcome.error };
+		queries: {
+			"competition.standings": standingsView,
+			"competition.bracket": bracketView,
+			"competition.schedule": (state, params: ScheduleQuery) =>
+				state.season ? projectSchedule(state.season, params) : [],
+			"season.overview": (state) => seasonOverview(state.season),
+			"season.exhibition": (
+				_state,
+				params: Parameters<typeof exhibitionSeason>[0],
+			) => exhibitionSeason(params),
+			...humanSeriesQueries,
+			"team.profile": teamProfile,
+			"tournament.preset": (state, { preset }) => {
+				const slots = presetSlots(preset, state.loadContent);
+				return slots.ok ? slots.view : new QueryRejection(slots.error);
+			},
+			"tournament.check": ({ loadContent }, payload) => {
+				const outcome = createTournament({ loadContent }, payload);
+				return { error: outcome.ok ? null : outcome.error };
+			},
+			"series.summary": (state, params) =>
+				params.series
+					? seriesSummary(state, { series: params.series })
+					: humanSummary(state),
+			"match.view": (state, params) =>
+				params.series
+					? seriesMatch(state, { series: params.series, game: params.game })
+					: humanMatch(state, params),
+			"competition.qualified": (
+				state,
+				{ competition }: { competition: string },
+			) =>
+				[...(state.season?.qualifications.values() ?? [])].filter(
+					({ to }) => to === competition,
+				),
 		},
-		"series.summary": (state, params) =>
-			params.series ? seriesSummary(state, params) : humanSummary(state),
-		"match.view": (state, params) =>
-			params.series ? seriesMatch(state, params) : humanMatch(state, params),
-		"competition.qualified": (
-			state,
-			{ competition }: { competition: string },
-		) =>
-			[...(state.season?.qualifications.values() ?? [])].filter(
-				({ to }) => to === competition,
-			),
 	},
-});
+);

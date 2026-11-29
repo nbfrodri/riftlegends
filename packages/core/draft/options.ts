@@ -61,7 +61,7 @@ function lineups({ content, match }: Partial<LoadedContent>) {
 /** The content set `params` names, or the session's current content. */
 export function namedContent(
 	state: SeriesState,
-	params: { content?: ContentSet },
+	params: { content?: ContentSet | undefined },
 ): Partial<LoadedContent> | QueryRejection {
 	if (!params.content)
 		return {
@@ -81,7 +81,7 @@ export function namedContent(
  */
 export const viewOptions = (
 	state: SeriesState,
-	params: { content?: ContentSet } = {},
+	params: { content?: ContentSet | undefined } = {},
 ): SeriesOptions | QueryRejection => {
 	const set = namedContent(state, params);
 	if (set instanceof QueryRejection) return set;

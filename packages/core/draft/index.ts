@@ -1,4 +1,9 @@
-import type { AiContent, MatchContent } from "@rift-legends/contracts";
+import {
+	type AiContent,
+	draftCommands,
+	draftQueries,
+	type MatchContent,
+} from "@rift-legends/contracts";
 import { createDispatcher } from "../server/dispatcher";
 import { aiTurn } from "./ai-turn";
 import { viewChampion } from "./champion-card";
@@ -18,18 +23,21 @@ import { viewDraft } from "./view";
 export type { ContentLibrary, SeriesState } from "./series";
 
 /** Dispatcher of the draft catalog (plan 06). */
-export const draftDispatcher = createDispatcher<SeriesState>({
-	commands: { ...seriesCommands, "draft.ai": aiTurn },
-	queries: {
-		"draft.view": viewDraft,
-		"draft.champion": viewChampion,
-		"match.plan": viewPlan,
-		"match.view": viewMatch,
-		"series.summary": viewSummary,
-		"series.options": viewOptions,
-		"content.database": viewDatabase,
+export const draftDispatcher = createDispatcher<SeriesState>()(
+	{ commands: draftCommands, queries: draftQueries },
+	{
+		commands: { ...seriesCommands, "draft.ai": aiTurn },
+		queries: {
+			"draft.view": viewDraft,
+			"draft.champion": viewChampion,
+			"match.plan": viewPlan,
+			"match.view": viewMatch,
+			"series.summary": viewSummary,
+			"series.options": viewOptions,
+			"content.database": viewDatabase,
+		},
 	},
-});
+);
 
 /**
  * A session whose AI teams read `content` (plan 07) and whose games are played

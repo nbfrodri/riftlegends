@@ -115,8 +115,16 @@ test("the playoff picks come from both group tables, even with a contradictory c
 			{
 				standings: { rows: table(teams), pending: [] },
 				groups: {
-					winner: { rows: table(["H", "E", "A", "D", "I"]), pending: [] },
-					loser: { rows: table(["J", "G", "F", "C", "B"]), pending: [] },
+					winner: {
+						rows: table(["H", "E", "A", "D", "I"]),
+						pending: [],
+						points: 0,
+					},
+					loser: {
+						rows: table(["J", "G", "F", "C", "B"]),
+						pending: [],
+						points: 0,
+					},
 				},
 			},
 		],

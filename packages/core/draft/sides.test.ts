@@ -8,6 +8,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { openSession, type Session } from "../server/dispatcher";
+import type { DraftCommand } from "../test/envelopes";
 import { turn } from "./game";
 import { draftDispatcher, draftStateWith } from "./index";
 import { DRAFT_ORDER } from "./order";
@@ -203,7 +204,7 @@ describe("AI side choice (issue #305)", () => {
 			sessionId: 1,
 			expectedPosition: s.position,
 			payload,
-		});
+		} as DraftCommand);
 
 	it("explains each choice and takes only what is left", () => {
 		let s = openSession<SeriesState>(

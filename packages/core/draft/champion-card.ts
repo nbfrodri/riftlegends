@@ -37,7 +37,13 @@ function opponents(rows: Opponent[], id: string): ChampionRelation[] {
 /** The board uses the session's content. The catalog can inspect a set before play. */
 export function viewChampion(
 	state: SeriesState,
-	{ champion: id, content: set }: { champion: string; content?: ContentSet },
+	{
+		champion: id,
+		content: set,
+	}: {
+		champion: string;
+		content?: ContentSet | undefined;
+	},
 ): ChampionCardView | null {
 	const source = set ? state.library[set]?.() : state;
 	if (!source) return null;
