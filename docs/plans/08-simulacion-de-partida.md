@@ -1049,7 +1049,7 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 
 | Banda | Comprobación |
 | --- | --- |
-| K30 · Presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular, la diferencia es 0. |
+| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular, la diferencia es 0. |
 
 ### Diseño
 
@@ -1094,7 +1094,7 @@ Orden de magnitud: un mid con temple 30 en un game decisivo resta en su duelo lo
 | `focus` | «Su ADC perdió la concentración.» | «Their ADC lost focus.» |
 | `communication` | «Su support coordinó mal la jugada.» | «Their support coordinated the play poorly.» |
 
-Varios roles con la misma causa se unen con palabras («Su mid y su ADC acusaron la presión»), sin «·» ni otros separadores. El lector de pantalla oye la misma frase.
+Varios roles con la misma causa se unen con palabras («Su mid y su ADC acusaron la presión»), sin signos separadores. El lector de pantalla oye la misma frase.
 
 #### Azar, versión y rendimiento
 
