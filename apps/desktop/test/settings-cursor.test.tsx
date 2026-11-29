@@ -59,6 +59,8 @@ describe("game cursor setting (#515)", () => {
 			(screen.getByRole("radio", { name: "On" }) as HTMLInputElement).checked,
 		).toBe(true);
 		expect(group).toBeTruthy();
+		// #680: the cursor shows itself; no description.
+		expect(screen.queryByText(/^Sword and gauntlet/)).toBeNull();
 		await user.click(screen.getByRole("radio", { name: "Off" }));
 		expect(getGameCursor()).toBe(false);
 		expect(document.documentElement.dataset.gameCursor).toBe("off");
