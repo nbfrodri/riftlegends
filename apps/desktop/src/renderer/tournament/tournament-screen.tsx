@@ -75,7 +75,6 @@ function Intro() {
 			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] leading-none tracking-heading">
 				{t("tournament.title")}
 			</h1>
-			<p className="mt-1.5 text-muted">{t("tournament.intro")}</p>
 		</header>
 	);
 }

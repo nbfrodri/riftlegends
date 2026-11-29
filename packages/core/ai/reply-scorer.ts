@@ -1,9 +1,5 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
-import { SCALE } from "../math";
-import { compositionFor } from "./components/composition";
-import { fearlessReserve } from "./components/fearless-reserve";
-import { flex } from "./components/flex";
-import { identityFor } from "./components/identity";
+import type { Role } from "@rift-legends/contracts";
+import { flexFor } from "./components/flex";
 import { rivalsInRole, worstMatchup } from "./components/matchup";
 import {
 	counterPoints,
@@ -12,44 +8,49 @@ import {
 	orderPlan,
 	securePoints,
 } from "./components/side";
-import { synergy } from "./components/synergy";
 import {
 	type Champion,
 	indexContent,
+	type Roster,
 	selectedChampions,
 } from "./content-index";
 import type { AiContext } from "./context";
-import { type Lane, lanesOf } from "./lanes";
-import { canAssign } from "./positions";
+import { type FixedPart, fixedParts } from "./fixed-parts";
+import { highestFirst } from "./heap";
 
-/** What a free champion scores whatever the opponent picked last. */
-interface Fixed {
+/** A free champion of the search, with its flex once the rival's last pick is not in the pools. */
+interface Fixed extends FixedPart {
 	readonly champion: string;
-	readonly candidate: Champion | undefined;
-	readonly lanes: readonly Lane[];
-	readonly synergy: number;
-	readonly composition: number;
-	readonly identity: number;
-	readonly fearless: number;
-	/** Roles worth a flex check, when the roster is trusted. */
-	readonly flexRoles: readonly Role[] | undefined;
-	readonly flexBound: number;
-	/** No total above this: lets the search stop early. */
-	readonly bound: number;
 	baseFlex?: number;
 }
 
-const tops = new WeakMap<ReadonlyMap<string, number>, number>();
-/** The best value of a matchup row in points, and 0 at least: no worst matchup is above it. */
-function topOf(row: ReadonlyMap<string, number>) {
-	let top = tops.get(row);
-	if (top === undefined) {
-		top = 0;
-		for (const value of row.values())
-			if (value * SCALE > top) top = value * SCALE;
-		tops.set(row, top);
+const pools = new WeakMap<Roster, ReadonlySet<string>>();
+/** The mains and secondaries of a roster. */
+function poolsOf(roster: Roster | undefined): ReadonlySet<string> {
+	if (!roster) return new Set();
+	let ids = pools.get(roster);
+	if (!ids) {
+		const all = new Set<string>();
+		for (const player of roster.values())
+			for (const id of [...player.mains, ...player.secondary]) all.add(id);
+		ids = all;
+		pools.set(roster, ids);
 	}
-	return top;
+	return ids;
+}
+
+/** The entries by bound, highest first, read on demand: `at` past the last is undefined. */
+function byBound(entries: readonly Fixed[]): (at: number) => Fixed | undefined {
+	const next = highestFirst(entries.map((entry) => entry.bound));
+	const sorted: Fixed[] = [];
+	return (at) => {
+		for (let i = sorted.length; i <= at; i++) {
+			const index = next();
+			if (index === undefined) break;
+			sorted.push(entries[index] as Fixed);
+		}
+		return sorted[at];
+	};
 }
 
 /**
@@ -65,100 +66,26 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	const enemy = base.picks[base.rival] ?? [];
 	const allies = selectedChampions(own, index.champions);
 	const roster = index.rosters.get(base.team);
-	const trusted = roster?.size === ROLES.length;
 	const baseUnavailable = new Set([
 		...own,
 		...enemy,
 		...base.bans.filter((b) => b !== null),
 	]);
-	const liveOwn = own.filter((id) => !base.bans.includes(id));
-	const composition = compositionFor(allies);
-	const identity = identityFor(base.content.identities, allies);
-	const takeable = new Map<Role, boolean>();
-	const canTake = (role: Role) => {
-		let ok = takeable.get(role);
-		if (ok === undefined) {
-			ok = canAssign(allies, role);
-			takeable.set(role, ok);
-		}
-		return ok;
-	};
 	const plan = orderPlan(base);
 	const keepable = plan === "keep" ? keepableLanes(allies) : undefined;
-	const poolIds = new Set<string>();
-	for (const player of roster?.values() ?? [])
-		for (const id of [...player.mains, ...player.secondary]) poolIds.add(id);
-
-	const fixed: Fixed[] = free.map((champion) => {
-		const candidate = index.champions.get(champion);
-		if (!candidate) {
-			return {
-				champion,
-				candidate,
-				lanes: [],
-				synergy: 0,
-				composition: 0,
-				identity: 0,
-				fearless: 0,
-				flexRoles: undefined,
-				flexBound: 0,
-				bound: 0,
-			};
-		}
-		const lanes = lanesOf(index, base.team, champion).filter((lane) =>
-			canTake(lane.role),
-		);
-		const flexRoles =
-			trusted && lanes.length > 1 ? lanes.map((l) => l.role) : undefined;
-		const trustedRoles = flexRoles
-			? lanes.filter((l) => l.comfort > 0).length
-			: 0;
-		const flexBound = trustedRoles > 1 ? (trustedRoles - 1) * 2 * SCALE : 0;
-		let laneBound = 0;
-		let matchupBound = 0;
-		let metaBound = 0;
-		if (lanes.length) {
-			laneBound = Number.NEGATIVE_INFINITY;
-			for (const lane of lanes) {
-				const top = lane.row ? topOf(lane.row) : 0;
-				if (top > matchupBound) matchupBound = top;
-				if (lane.meta > metaBound) metaBound = lane.meta;
-				const laneTop = lane.meta + lane.comfort + top;
-				if (laneTop > laneBound) laneBound = laneTop;
-			}
-		}
-		const rest = {
-			synergy: synergy(index.synergies.get(champion), liveOwn, []),
-			composition: composition(candidate),
-			identity: identity(candidate),
-			fearless: fearlessReserve(base, candidate),
-		};
-		// Keeping a lane only costs points, so it adds nothing to the bound.
-		const sideBound =
-			plan === "secure"
-				? securePoints(flexBound, metaBound)
-				: plan === "counter"
-					? matchupBound
-					: 0;
-		return {
-			champion,
-			candidate,
-			lanes,
-			...rest,
-			flexRoles,
-			flexBound,
-			bound:
-				laneBound +
-				flexBound +
-				sideBound +
-				rest.synergy +
-				rest.composition +
-				rest.identity +
-				rest.fearless,
-		};
-	});
+	const poolIds = poolsOf(roster);
+	const parts = fixedParts(base);
+	const fixed: Fixed[] = free.map((champion) => ({
+		...parts(champion),
+		champion,
+	}));
 	// Best bound first, so the search ends as soon as the next one cannot win.
-	const order = [...fixed].sort((a, b) => b.bound - a.bound);
+	// The search reads only the first few, so they are taken from a heap as
+	// it needs them; champions with the same bound may come in any order,
+	// since the winner is the best total with ties by id whatever the order.
+	const order = byBound(fixed);
+
+	let flexBase: ReturnType<typeof flexFor> | undefined;
 
 	/** The best reply when the rival's last pick is `last`; undefined without a free champion. */
 	return (last: string): string | undefined => {
@@ -174,10 +101,12 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 		};
 		const keep = keepable ? keepCost(keepable, rivals) : undefined;
 		const lastInPools = poolIds.has(last);
-		let unavailable: Set<string> | undefined;
+		let lastFlex: ReturnType<typeof flexFor> | undefined;
 		let best: string | undefined;
 		let bestTotal = Number.MIN_SAFE_INTEGER;
-		for (const item of order) {
+		for (let at = 0; ; at++) {
+			const item = order(at);
+			if (!item) break;
 			// One point of margin keeps rounding of the bound from ever pruning a winner.
 			if (best !== undefined && item.bound + 1 < bestTotal) break;
 			if (item.champion === last) continue;
@@ -201,22 +130,15 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 			let flexPoints = 0;
 			if (item.flexRoles && item.candidate) {
 				if (lastInPools) {
-					unavailable ??= new Set([...baseUnavailable, last]);
-					flexPoints = flex(
-						item.candidate,
-						item.flexRoles,
+					lastFlex ??= flexFor(
 						allies,
 						roster,
-						unavailable,
+						new Set([...baseUnavailable, last]),
 					);
+					flexPoints = lastFlex(item.candidate, item.flexRoles);
 				} else {
-					item.baseFlex ??= flex(
-						item.candidate,
-						item.flexRoles,
-						allies,
-						roster,
-						baseUnavailable,
-					);
+					flexBase ??= flexFor(allies, roster, baseUnavailable);
+					item.baseFlex ??= flexBase(item.candidate, item.flexRoles);
 					flexPoints = item.baseFlex;
 				}
 			}
