@@ -1,4 +1,5 @@
 import type { AiContent, Role } from "@rift-legends/contracts";
+import { SCALE } from "../math/fixed";
 
 export type Champion = AiContent["champions"][number];
 type Player = AiContent["players"][number];
@@ -41,7 +42,18 @@ function buildIndex(content: AiContent) {
 		link(a, b, value);
 		link(b, a, value);
 	}
-	return { champions, rosters, matchups, synergies };
+	// Every champion a synergy names has a slot, so a row reads its partners by slot.
+	const slots = new Map<string, number>();
+	for (const id of [...champions.keys(), ...synergies.keys()])
+		if (!slots.has(id)) slots.set(id, slots.size);
+	const synergyRows = new Map<string, Int32Array>();
+	for (const [id, partners] of synergies) {
+		const row = new Int32Array(slots.size);
+		for (const [partner, value] of partners)
+			row[slots.get(partner) as number] = value * SCALE;
+		synergyRows.set(id, row);
+	}
+	return { champions, rosters, matchups, synergies, slots, synergyRows };
 }
 
 const indexes = new WeakMap<AiContent, ReturnType<typeof buildIndex>>();
