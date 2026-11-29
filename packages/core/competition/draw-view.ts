@@ -10,6 +10,7 @@ import {
 } from "./draw-steps";
 import type { RunningSeason, SeasonSession } from "./handlers";
 import { stageEntries } from "./season";
+import { swissFixtureId } from "./season-stages";
 import { clashing, split } from "./stage-draw";
 import {
 	drawnGroup,
@@ -198,10 +199,67 @@ function bracketDraw(
 	};
 }
 
+/**
+ * Worlds Swiss: round 1 crosses pots 1 against 4 and 2 against 3 (top
+ * against bottom half with two pots). The pots are the entry places, as
+ * `seedStage` cuts them; the pairs, the saved round 1 (#717).
+ */
+function swissDraw(
+	season: RunningSeason,
+	node: StageNode,
+	count: number,
+): DrawView | undefined {
+	const play = node.stage.play;
+	const progress = season.stages.get(stageKey(node.ref));
+	const entries = progress && listed(season, node);
+	if (play.type !== "swiss" || !entries) return undefined;
+	const round = [
+		...progress.played.map(({ fixture }) => fixture),
+		...progress.fixtures,
+	].filter(({ round, tiebreaker }) => round === 1 && !tiebreaker);
+	const series = Array.from({ length: entries.length / 2 }, (_, index) =>
+		round.find(({ id }) => id === swissFixtureId(1, index + 1)),
+	);
+	if (!series.every((fixture) => fixture !== undefined)) return undefined;
+	const pots = split(
+		entries.map(({ team }) => team),
+		count,
+	);
+	const meet = Array.from(
+		{ length: count / 2 },
+		(_, index) => [index + 1, count - index] as [number, number],
+	);
+	const tierOf = new Map(
+		pots.flatMap((teams, index) => teams.map((team) => [team, index + 1])),
+	);
+	const destinations = series.map(({ id }) => ({ id, size: 2 }));
+	const relaxed = [...(series[0]?.relaxed ?? [])];
+	const byTeam = new Map(entries.map((entry) => [entry.team, entry]));
+	// Round 1 has no earlier round to replay, so only the region can break.
+	const sameRegion = groupBreaks(byTeam);
+	return {
+		stage: node.ref.stage,
+		stages: [node.ref.stage],
+		kind: "pairs",
+		rule: { meet, avoid: play.avoid },
+		origins: pots.map((teams, index) => ({ number: index + 1, teams })),
+		destinations,
+		steps: markRelaxed(
+			pairSteps(tierOf, meet, series),
+			destinations,
+			relaxed,
+			(rule, layout) => rule === "region" && sameRegion(rule, layout),
+		),
+		relaxed,
+	};
+}
+
 function viewOf(season: RunningSeason, node: StageNode) {
 	const rules = node.stage.draw;
 	if (!rules) return undefined;
 	if ("tiers" in rules) return bracketDraw(season, node, rules);
+	if (node.stage.play.type === "swiss")
+		return swissDraw(season, node, rules.pots);
 	return drawnGroup(node)
 		? groupDraw(season, node, rules.avoidSameLeague ?? false)
 		: undefined;
@@ -228,6 +286,7 @@ export function drawStatuses(season: RunningSeason, competition: string) {
 				node.ref.competition === competition &&
 				node.stage.draw &&
 				("tiers" in node.stage.draw ||
+					node.stage.play.type === "swiss" ||
 					(drawnGroup(node) && groupSiblings(season, node)[0] === node)),
 		)
 		.sort((a, b) => a.stageIndex - b.stageIndex)
