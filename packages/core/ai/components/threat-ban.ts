@@ -1,5 +1,5 @@
 import { phaseAt } from "../../draft/order";
-import { SCALE } from "../../math";
+import { SCALE } from "../../math/fixed";
 import type { Champion } from "../content-index";
 
 /** The archetypes of one decision's allies, read once for every champion scored. */

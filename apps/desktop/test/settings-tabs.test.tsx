@@ -2,10 +2,9 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
+import { renderWithDraftCore } from "./draft-core";
 import { fakeAssets } from "./fake-assets";
-import { renderInLocale } from "./render-in-locale";
 
 beforeEach(() => {
 	localStorage.clear();
@@ -15,11 +14,13 @@ afterEach(cleanup);
 
 async function renderAt(path: string, locale = "en-US") {
 	const router = createAppRouter(path);
-	await renderInLocale(
-		<AssetsProvider api={fakeAssets().api}>
-			<RouterProvider router={router} />
-		</AssetsProvider>,
+	// With the core, because P2 visits the Market, which reads the content (#719).
+	await renderWithDraftCore(
+		<RouterProvider router={router} />,
 		locale,
+		undefined,
+		undefined,
+		{ assets: fakeAssets().api },
 	);
 	await screen.findByRole("heading", { level: 1, name: /Settings|Ajustes/ });
 	return { router, user: userEvent.setup() };

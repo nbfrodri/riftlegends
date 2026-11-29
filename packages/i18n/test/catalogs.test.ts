@@ -17,6 +17,14 @@ describe("catalogs", () => {
 		}
 	});
 
+	it("never interpolate {{context}}: i18next reserves it, and its types blow up tsc", () => {
+		for (const catalog of [es, en]) {
+			for (const [key, value] of Object.entries(catalog)) {
+				expect(value, key).not.toMatch(/\{\{\s*context\b/);
+			}
+		}
+	});
+
 	it("name the positions with competitive jargon in both languages", () => {
 		const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 		const labels = (catalog: Record<string, string>) =>

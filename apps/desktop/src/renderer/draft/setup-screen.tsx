@@ -30,14 +30,16 @@ type Timer = (typeof TIMER)[number];
 
 function Rule(props: {
 	title: string;
-	note: string;
+	note?: string;
 	children: React.ReactNode;
 }) {
 	return (
 		<div className="flex items-center justify-between gap-4 border-line border-t py-[clamp(8px,1.2vh,19px)]">
 			<div>
 				<h3 className="font-semibold">{props.title}</h3>
-				<p className="mt-1 text-[13px] text-muted">{props.note}</p>
+				{props.note && (
+					<p className="mt-1 text-[13px] text-muted">{props.note}</p>
+				)}
 			</div>
 			{props.children}
 		</div>
@@ -215,10 +217,7 @@ export function SetupScreen() {
 					<h2 className="mb-[13px] font-bold font-display text-xl tracking-heading">
 						{t("draft.setup.rules")}
 					</h2>
-					<Rule
-						title={t("draft.setup.format")}
-						note={t("draft.setup.formatNote")}
-					>
+					<Rule title={t("draft.setup.format")}>
 						<SegmentedControl
 							label={t("draft.setup.format")}
 							options={FORMATS.map((value) => ({
@@ -243,10 +242,7 @@ export function SetupScreen() {
 							onChange={setFearless}
 						/>
 					</Rule>
-					<Rule
-						title={t("draft.setup.timer")}
-						note={t("draft.setup.timerNote")}
-					>
+					<Rule title={t("draft.setup.timer")}>
 						<SegmentedControl
 							label={t("draft.setup.timer")}
 							options={TIMER.map((value) => ({
@@ -288,8 +284,7 @@ export function SetupScreen() {
 					<p>{t(`draft.personality.${personality}.note`)}</p>
 				</aside>
 			</div>
-			<footer className="mt-auto flex items-center justify-between gap-4 border-line border-t pt-[14px] text-muted">
-				<span>{t("draft.setup.drawNote")}</span>
+			<footer className="mt-auto flex items-center justify-end gap-4 border-line border-t pt-[14px] text-muted">
 				<Button
 					disabled={starting || (content === "real" && block !== null)}
 					onClick={() => void start()}

@@ -42,6 +42,16 @@ describe("series setup (U1)", () => {
 		expect(checked("Bo3")).toBe(true);
 		expect(checked("Hard")).toBe(true);
 		expect(checked("Off")).toBe(true);
+		// #680: no filler that repeats the controls or the next screen.
+		for (const text of [
+			"Maximum number of games.",
+			"Limit to confirm a choice.",
+			"A draw decides who chooses first in game 1.",
+		])
+			expect(screen.queryByText(text)).toBeNull();
+		expect(
+			screen.getByText("A champion that was played is locked for both teams."),
+		).toBeTruthy();
 	});
 
 	test("J1: the timer starts as Settings says, and the series can change it for itself", async () => {

@@ -14,7 +14,8 @@ interface DrawTeam {
 
 const DRAW_ROUND = 0xfffffffd;
 
-function split<T>(items: readonly T[], count: number): T[][] {
+/** `items` cut in `count` runs in order, the first ones one longer if needed. */
+export function split<T>(items: readonly T[], count: number): T[][] {
 	const extra = items.length % count;
 	const base = (items.length - extra) / count;
 	return Array.from({ length: count }, (_, index) => {
@@ -54,6 +55,9 @@ export function seedStage<T extends DrawTeam>(
 
 const clashes = (a: DrawTeam, b: DrawTeam) =>
 	a.league === b.league || a.region === b.region;
+
+/** Whether two teams of a group share a league or a region. */
+export const clashing = (group: readonly DrawTeam[]) => collisions(group) > 0;
 
 function collisions(group: readonly DrawTeam[]): number {
 	return group.reduce(

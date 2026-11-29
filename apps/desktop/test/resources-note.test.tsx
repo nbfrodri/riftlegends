@@ -1,0 +1,199 @@
+import type { MatchEvent } from "@rift-legends/contracts";
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { ResourcesNote } from "../src/renderer/match/resources-note";
+import { renderInLocale } from "./render-in-locale";
+
+afterEach(cleanup);
+
+type Role = "top" | "jungle" | "mid" | "bot" | "support";
+const ult = (role: Role) => ({ role, resource: "ult" as const });
+const note = (
+	kind: MatchEvent["kind"],
+	blue: Role[],
+	red: Role[],
+	side: MatchEvent["side"] = "red",
+) => (
+	<ResourcesNote
+		event={{
+			kind,
+			side,
+			onCooldown:
+				blue.length + red.length > 0
+					? { blue: blue.map(ult), red: red.map(ult) }
+					: undefined,
+		}}
+	/>
+);
+
+test("says who fought without an ultimate, in Spanish (#339)", async () => {
+	await renderInLocale(note("fight", ["jungle"], []), "es-ES");
+	expect(screen.getByText("Pelearon sin la ulti de su jungla.")).toBeTruthy();
+});
+
+test("lists every ultimate on cooldown of the side that missed more", async () => {
+	await renderInLocale(note("fight", ["support"], ["jungle", "mid"]), "es-ES");
+	expect(
+		screen.getByText(
+			"Pelearon sin las ultis de su jungla y su mid. Los rivales no tenían la ulti de su support.",
+		),
+	).toBeTruthy();
+});
+
+test("reads in English", async () => {
+	await renderInLocale(note("fight", ["bot"], []));
+	expect(
+		screen.getByText("Fought without the ultimate of their ADC."),
+	).toBeTruthy();
+});
+
+test("an objective is contested, not fought", async () => {
+	await renderInLocale(note("baron", [], ["mid"]), "es-ES");
+	expect(screen.getByText("Disputaron sin la ulti de su mid.")).toBeTruthy();
+});
+
+test("shows nothing when every ultimate was ready, and never the middle dot", async () => {
+	const { container } = await renderInLocale(note("fight", [], []));
+	expect(container.textContent).toBe("");
+	cleanup();
+	const full = await renderInLocale(
+		note("fight", ["jungle"], ["support"]),
+		"es-ES",
+	);
+	expect(full.container.textContent).not.toContain("·");
+});
+
+test("leaves out a role both sides were missing, and says nothing if that was all", async () => {
+	const { container } = await renderInLocale(
+		note("baron", ["top"], ["top"]),
+		"es-ES",
+	);
+	expect(container.textContent).toBe("");
+	cleanup();
+	await renderInLocale(
+		note("fight", ["top", "mid"], ["top", "jungle"]),
+		"es-ES",
+	);
+	expect(
+		screen.getByText(
+			"Pelearon sin la ulti de su jungla. Los rivales no tenían la ulti de su mid.",
+		),
+	).toBeTruthy();
+});
+
+test("names the rivals' different missing ultimate in English too", async () => {
+	await renderInLocale(note("fight", ["bot"], ["jungle"], "blue"));
+	expect(
+		screen.getByText(
+			"Fought without the ultimate of their ADC. The other side was missing the ultimate of their jungle.",
+		),
+	).toBeTruthy();
+});
+
+type Item = { role: Role; resource: "ult" | "flash" | "teleport" | "barrier" };
+const withSpells = (
+	kind: MatchEvent["kind"],
+	blue: Item[],
+	red: Item[],
+	side: MatchEvent["side"] = "red",
+) => <ResourcesNote event={{ kind, side, onCooldown: { blue, red } }} />;
+
+test("names the spells missing next to the ultimates, in Spanish (#374)", async () => {
+	await renderInLocale(
+		withSpells(
+			"fight",
+			[
+				{ role: "jungle", resource: "ult" },
+				{ role: "mid", resource: "flash" },
+				{ role: "support", resource: "flash" },
+			],
+			[{ role: "bot", resource: "barrier" }],
+		),
+		"es-ES",
+	);
+	expect(
+		screen.getByText(
+			"Pelearon sin la ulti de su jungla y los flash de su mid y su support. Los rivales no tenían la barrera de su ADC.",
+		),
+	).toBeTruthy();
+});
+
+test("says a gank was played without Flash (#374)", async () => {
+	await renderInLocale(
+		withSpells("gank", [], [{ role: "mid", resource: "flash" }]),
+		"es-ES",
+	);
+	expect(
+		screen.getByText("Llegaron al gank sin el flash de su mid."),
+	).toBeTruthy();
+	cleanup();
+	await renderInLocale(
+		withSpells("gank", [], [{ role: "mid", resource: "flash" }]),
+	);
+	expect(
+		screen.getByText("Went into the gank without the Flash of their mid."),
+	).toBeTruthy();
+});
+
+test("leaves out a spell both sides were missing in the same role, not the same spell in another role (#374)", async () => {
+	const { container } = await renderInLocale(
+		withSpells(
+			"fight",
+			[{ role: "top", resource: "teleport" }],
+			[{ role: "top", resource: "teleport" }],
+		),
+		"es-ES",
+	);
+	expect(container.textContent).toBe("");
+	cleanup();
+	await renderInLocale(
+		withSpells(
+			"fight",
+			[
+				{ role: "top", resource: "teleport" },
+				{ role: "mid", resource: "flash" },
+			],
+			[
+				{ role: "top", resource: "teleport" },
+				{ role: "top", resource: "flash" },
+			],
+			"blue",
+		),
+		"es-ES",
+	);
+	expect(
+		screen.getByText(
+			"Pelearon sin el flash de su mid. Los rivales no tenían el flash de su top.",
+		),
+	).toBeTruthy();
+});
+
+test("never says the rivals were missing it too, nor uses the middle dot (#374)", async () => {
+	const { container } = await renderInLocale(
+		withSpells(
+			"fight",
+			[{ role: "mid", resource: "flash" }],
+			[{ role: "top", resource: "ult" }],
+			"blue",
+		),
+		"es-ES",
+	);
+	expect(container.textContent).toBe(
+		"Pelearon sin el flash de su mid. Los rivales no tenían la ulti de su top.",
+	);
+	expect(container.textContent).not.toMatch(/tampoco|·/);
+	cleanup();
+	const en = await renderInLocale(
+		withSpells(
+			"baron",
+			[
+				{ role: "top", resource: "teleport" },
+				{ role: "mid", resource: "teleport" },
+			],
+			[],
+		),
+	);
+	expect(en.container.textContent).toBe(
+		"Contested without the Teleports of their top and their mid.",
+	);
+});

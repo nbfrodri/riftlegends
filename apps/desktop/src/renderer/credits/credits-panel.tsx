@@ -179,9 +179,6 @@ export function CreditsPanel() {
 				</div>
 			</Section>
 			<Section title={t("credits.libraries.title")}>
-				<p className="mt-2 text-[14px] text-muted">
-					{t("credits.libraries.description")}
-				</p>
 				<LibraryGroups />
 			</Section>
 			<Section
