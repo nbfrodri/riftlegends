@@ -10,6 +10,9 @@ export const pacing = {
 	banStampMs: 520,
 	// A bracket connector that a new result completes is drawn in (#486).
 	bracketDrawMs: 400,
+	// The record of a champion in the competition, on its pick row (#763).
+	pickRecordMs: 2500,
+	pickRecordFadeMs: 200,
 	captionDelayMs: 480,
 	captionEnterMs: 120,
 	ease: [0.23, 1, 0.32, 1] as [number, number, number, number],

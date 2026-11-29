@@ -7,7 +7,14 @@ import {
 } from "@rift-legends/contracts";
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { memo, useId } from "react";
-import { teamName } from "../session";
+import { useTranslation } from "react-i18next";
+import { championLabel, teamName } from "../session";
+import {
+	type PickRecords,
+	recordOf,
+	useFreshPicks,
+	usePickRecordSentence,
+} from "./pick-record";
 import { DraftPickRow } from "./pick-row";
 import { TeamColumnBans } from "./team-column-bans";
 import { TeamColumnHeader } from "./team-column-header";
@@ -40,6 +47,8 @@ export const TeamColumn = memo(function TeamColumn(props: {
 	selected?: Role | null;
 	/** Whether this side bans now: its next ban slot is marked. */
 	banning?: boolean;
+	/** The records of the competition, in a season series; none in the quick draft (#763). */
+	records?: PickRecords | null;
 	onPlayer: (player: PlayerRef) => void;
 }) {
 	const { options, team } = props;
@@ -48,6 +57,27 @@ export const TeamColumn = memo(function TeamColumn(props: {
 	const id = useId();
 	const style = SIDE[props.side];
 	const reduced = useReducedMotion();
+	const { t } = useTranslation();
+	const records = props.records ?? null;
+	const fresh = useFreshPicks(team.picks, records !== null);
+	const sentence = usePickRecordSentence();
+	const playerOf = (row: number) =>
+		players?.find((player) => player.role === ROLES[row]);
+	const recordAt = (row: number) => {
+		const champion = team.picks[row];
+		return records && champion && fresh.includes(row)
+			? recordOf(records, champion, playerOf(row)?.id)
+			: null;
+	};
+	const latest = [...fresh].reverse().find((row) => recordAt(row) !== null);
+	const latestRecord = latest === undefined ? null : recordAt(latest);
+	const spoken =
+		latest !== undefined && latestRecord
+			? sentence(latestRecord, {
+					champion: championLabel(options, team.picks[latest] ?? ""),
+					player: playerOf(latest)?.handle,
+				})
+			: "";
 	return (
 		<section
 			data-card-side={props.side}
@@ -62,6 +92,16 @@ export const TeamColumn = memo(function TeamColumn(props: {
 				name={name}
 				sideText={style.text}
 			/>
+			{records && (
+				<span
+					role="status"
+					aria-label={t("draft.board.record.label")}
+					aria-atomic="true"
+					className="sr-only"
+				>
+					{spoken}
+				</span>
+			)}
 			<ol className="my-1 grid flex-1 auto-rows-fr gap-1">
 				{ROLES.map((role, row) => {
 					const current = row === props.current;
@@ -84,6 +124,7 @@ export const TeamColumn = memo(function TeamColumn(props: {
 							sideText={style.text}
 							reduced={reduced}
 							options={options}
+							record={recordAt(row)}
 							onSelect={() => props.onPlayer({ team: team.team, role })}
 						/>
 					);

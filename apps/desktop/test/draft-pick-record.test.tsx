@@ -114,14 +114,14 @@ describe("#763: record of the champion on lock", () => {
 		expect(spoken()).toBe("");
 	});
 
-	test("in Spanish, with the percent sign spaced", async () => {
+	test("in Spanish, with a non-breaking space before the percent sign", async () => {
 		await renderInLocale(<Harness records={records} />, "es-ES");
 		act(() => setPicks(["toppy"]));
-		expect(lines()[0]?.textContent).toBe("Campeón23-8, 74 %Jugador5-1");
+		expect(lines()[0]?.textContent).toBe("Campeón23-8, 74\u00a0%Jugador5-1");
 		expect(
 			screen.getByRole("status", { name: "Balance del campeón" }).textContent,
 		).toBe(
-			"Toppy en esta competición: 23 victorias y 8 derrotas, 74 % de victorias. Topa con Toppy: 5 victorias y 1 derrota.",
+			"Toppy en esta competición: 23 victorias y 8 derrotas, 74\u00a0% de victorias. Topa con Toppy: 5 victorias y 1 derrota.",
 		);
 	});
 

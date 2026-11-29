@@ -21,8 +21,8 @@ interface GameLine {
 }
 
 /**
- * What the season keeps of a played series: its result and the lines of each
- * game, for the team profiles, plus its fixture and seed to play it again
+ * What the season keeps of a played series: its result and the winner and
+ * lines of each game, for the team profiles and the pick records (#763), plus its fixture and seed to play it again
  * (the same inputs give the same games) when a view asks for its detail.
  * The coach AI cannot replay the user's decisions, so the user's series keeps
  * its final draft state instead (#649).
@@ -40,6 +40,7 @@ export interface SeriesRecord {
 	readonly fearless: Fearless;
 	readonly human?: SeriesState;
 	readonly games: readonly {
+		readonly winner: string;
 		readonly duration: number;
 		readonly lines: readonly GameLine[];
 	}[];
@@ -50,6 +51,7 @@ export function gamesOf(facts: readonly Emitted[]): SeriesRecord["games"] {
 		fact.type === "match.ended"
 			? [
 					{
+						winner: fact.winner as string,
 						duration: fact.duration as number,
 						lines: fact.players as readonly GameLine[],
 					},

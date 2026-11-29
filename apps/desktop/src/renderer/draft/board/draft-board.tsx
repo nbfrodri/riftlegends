@@ -22,6 +22,7 @@ import {
 } from "./ai-decision-panel";
 import { ChampionInspection } from "./champion-inspection";
 import { ChampionPool, type PoolChampion } from "./champion-pool";
+import { usePickRecords } from "./pick-record";
 import {
 	InspectionPanel,
 	PlayerAttributes,
@@ -131,7 +132,8 @@ function TurnBar(props: {
  * AI's turn the board shows the acting team until the core confirms its move.
  */
 export function DraftBoard() {
-	const { view, options, mine, send } = useDraftSession();
+	const { view, options, mine, send, sessionId, inSeason } = useDraftSession();
+	const records = usePickRecords(sessionId, inSeason?.series ?? null);
 	const [selected, setSelected] = useState<string | null>(null);
 	// `undefined` shows the user's mid until a click; `null` is a cleared card.
 	const [player, setPlayer] = useState<PlayerRef | null | undefined>();
@@ -202,6 +204,7 @@ export function DraftBoard() {
 				// The selection previews in the picking row or the active ban slot.
 				preview={myTurn && turn.side === side ? (choice?.id ?? null) : null}
 				selected={shown?.team === team.team ? shown.role : null}
+				records={records}
 				onPlayer={showPlayer}
 			/>
 		);

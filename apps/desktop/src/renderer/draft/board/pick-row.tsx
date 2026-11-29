@@ -5,6 +5,7 @@ import { GameRoleIcon } from "../../assets/game-role-icon";
 import { pacing } from "../broadcast/pacing";
 import { championLabel } from "../session";
 import { PickArt } from "./pick-art";
+import { type PickRecord, PickRecordLine } from "./pick-record";
 
 const PULSE = {
 	animationDuration: `${pacing.pendingPulseMs}ms`,
@@ -21,6 +22,7 @@ export function DraftPickRow({
 	sideText,
 	reduced,
 	options,
+	record,
 	onSelect,
 }: {
 	role: Role;
@@ -33,6 +35,8 @@ export function DraftPickRow({
 	sideText: string;
 	reduced: boolean;
 	options: SeriesOptions;
+	/** Shown for a moment when the pick is locked in a season series (#763). */
+	record?: PickRecord | null;
 	onSelect: () => void;
 }) {
 	const { t } = useTranslation();
@@ -77,6 +81,9 @@ export function DraftPickRow({
 							</small>
 						)}
 					</span>
+					{record && champion && (
+						<PickRecordLine key={champion} record={record} reduced={reduced} />
+					)}
 				</button>
 			</Tooltip>
 		</li>

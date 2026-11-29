@@ -107,6 +107,12 @@ export const competitionQueries = defineQueries({
 		toDay: z.int().min(0).optional(),
 	}),
 	"competition.qualified": competitionRef,
+	/**
+	 * Games won and lost by each champion, and by each player with each
+	 * champion, in the competition of `series` before it (#763): the same split
+	 * of a league, or the whole international.
+	 */
+	"competition.pickRecords": z.strictObject({ series: id }),
 	/** Every competition with its stages and state, and the day to play next. */
 	"season.overview": z.strictObject({}),
 	/**

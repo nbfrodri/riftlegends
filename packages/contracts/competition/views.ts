@@ -264,6 +264,15 @@ const scheduleSlot = z.object({
 	match: id.optional(),
 });
 
+const winLoss = { won: count, lost: count };
+/** Sorted by champion, then by player and champion. */
+const pickRecords = z.strictObject({
+	champions: z.array(z.strictObject({ champion: id, ...winLoss })),
+	players: z.array(z.strictObject({ player: id, champion: id, ...winLoss })),
+});
+
+export type PickRecordsView = z.infer<typeof pickRecords>;
+
 export type ScheduleView = z.infer<typeof scheduleSlot>[];
 
 export const competitionViews = {
@@ -272,4 +281,5 @@ export const competitionViews = {
 	bracket,
 	standings,
 	schedule: z.array(scheduleSlot),
+	pickRecords,
 };
