@@ -145,18 +145,18 @@ describe("P1 · composure per player", () => {
 		expect(contestOf(low(), "mid").blue).toBeLessThan(
 			contestOf(high(), "mid").blue,
 		);
-		// 30 counts as 10 (weak link): (10 − 50) × 20 % against (60 − 50) × 20 %.
+		// 30 counts as 10 (weak link): (10 − 50) × 60 % against (60 − 50) × 60 %.
 		expect(
 			points(contestOf(low(), "mid"), "composure") -
 				points(contestOf(high(), "mid"), "composure"),
-		).toBe(-100_000);
+		).toBe(-300_000);
 	});
 
 	it("changes a fight in proportion to the mid's weight (2,000 of 10,000)", () => {
 		expect(
 			points(contestOf(low(), "fight"), "composure") -
 				points(contestOf(high(), "fight"), "composure"),
-		).toBe(-20_000);
+		).toBe(-60_000);
 	});
 
 	it("changes nothing, byte for byte, in game 1 of a regular series", () => {
@@ -253,7 +253,10 @@ describe("P5 · equivalence with the team average", () => {
 		stage: "final",
 		results: ["win", "win", "loss", "loss"],
 	} as const;
-	const shoalSide = { ...forgeSide, results: ["loss", "loss", "win", "win"] };
+	const shoalSide = {
+		...forgeSide,
+		results: ["loss", "loss", "win", "win"],
+	} as const;
 
 	it("five equal values give the old team causes in every contest", () => {
 		for (const value of [0, 50, 100]) {
@@ -273,14 +276,10 @@ describe("P5 · equivalence with the team average", () => {
 			for (const name of NAMES) {
 				const result = contestOf(state, name);
 				const message = `${name} with ${value}`;
-				expect(points(result, "composure"), message).toBe((value - 50) * 2000);
+				expect(points(result, "composure"), message).toBe((value - 50) * 6000);
 				expect(points(result, "focus"), message).toBe((value - 50) * 2000);
-				expect(points(result, "experience"), message).toBe(
-					-(100 - value) * 400,
-				);
-				expect(points(result, "resilience"), message).toBe(
-					-(100 - value) * 300,
-				);
+				expect(points(result, "experience"), message).toBe((value - 100) * 400);
+				expect(points(result, "resilience"), message).toBe((value - 100) * 300);
 			}
 		}
 	});
@@ -295,7 +294,7 @@ describe("P6 · monotonicity with mental values (D5)", () => {
 		variance: 10_000,
 		players: {
 			terms: [
-				{ key: "composure", share: 2000, centre: 50 },
+				{ key: "composure", share: 6000, centre: 50 },
 				{ key: "experience", share: 400, centre: 100 },
 				{ key: "resilience", share: 300, centre: 100 },
 				{ key: "focus", share: 2000, centre: 50 },
@@ -408,12 +407,12 @@ describe("P9 · who struggled, in the event", () => {
 	const final = { decisive: true, stage: "final" } as const;
 
 	it("lists the living player whose own mental takes more than the threshold, by side", () => {
-		const state = stateOf(tuned({ composure: 30 }, forgeMid), decisive);
+		const state = stateOf(tuned({ composure: 45 }, forgeMid), decisive);
 		expect(contestOf(state, "mid").struggled).toEqual({
 			blue: [{ role: "mid", cause: "composure" }],
 			red: [],
 		});
-		// In a fight he weighs a fifth: (10 − 50) × 20 % × 2,000 is under the threshold.
+		// In a fight he weighs a fifth: (40 − 50) × 60 % × 2,000 is under the threshold.
 		expect(contestOf(state, "fight").struggled).toBeUndefined();
 	});
 
@@ -425,11 +424,11 @@ describe("P9 · who struggled, in the event", () => {
 	});
 
 	it("does not list a player exactly at the threshold", () => {
-		// (0 − 50) × 20 % with the mid's 2,000 of a fight is exactly 20,000.
-		const state = stateOf(tuned({ composure: 0 }, forgeMid), decisive);
+		// Focus (0 − 50) × 20 % with the mid's 2,000 of a fight is exactly 20,000.
+		const state = stateOf(tuned({ focus: 0 }, forgeMid), { game: 4 });
 		expect(contestOf(state, "fight").struggled).toBeUndefined();
 		expect(contestOf(state, "mid").struggled?.blue).toEqual([
-			{ role: "mid", cause: "composure" },
+			{ role: "mid", cause: "focus" },
 		]);
 	});
 
@@ -442,7 +441,7 @@ describe("P9 · who struggled, in the event", () => {
 			{ role: "mid", cause: "composure" },
 		]);
 		const experience = stateOf(
-			tuned({ composure: 45, experience: 0 }, forgeMid),
+			tuned({ composure: 48, experience: 0 }, forgeMid),
 			final,
 		);
 		expect(contestOf(experience, "mid").struggled?.blue).toEqual([

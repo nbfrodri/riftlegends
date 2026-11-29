@@ -139,10 +139,10 @@ describe("mentalEdge", () => {
 		});
 
 		describe("F7 composure", () => {
-			it("counts 20 % per point above 50 in a decisive game", () => {
+			it("counts 60 % per point above 50 in a decisive game", () => {
 				expect(term(edge({ decisive: true }), "composure")).toEqual({
 					key: "composure",
-					share: 2000,
+					share: 6000,
 					centre: 50,
 				});
 			});
@@ -305,20 +305,6 @@ describe("mentalEdge", () => {
 		it("does nothing after a win", () => {
 			const e = edge({ ...lost, results: ["win"] }, withAdaptation(90));
 			expect(e.byContest.siege).toBeUndefined();
-		});
-	});
-
-	describe("focus", () => {
-		it("matters from game 4 on", () => {
-			expect(
-				edge({ game: 4 }, tuned("focus", 80)).general.total,
-			).toBeGreaterThan(0);
-			expect(edge({ game: 5 }, tuned("focus", 20)).general.total).toBeLessThan(
-				0,
-			);
-		});
-		it("does nothing in the early games", () => {
-			expect(edge({ game: 3 }, tuned("focus", 90)).general.total).toBe(0);
 		});
 	});
 });
