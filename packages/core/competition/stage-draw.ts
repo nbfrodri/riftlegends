@@ -3,6 +3,7 @@ import { shuffle } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { resolveBracket } from "./bracket-state";
 import { assignGroups } from "./groups";
 import { drawPots, type StageNode } from "./stage-model";
 
@@ -250,4 +251,15 @@ export function drawStageGroup<T extends DrawTeam>(
 		// Only this group's clashes: each group explains its own draw (#648).
 		relaxed: avoid && collisions(mine) > 0 ? ["league" as const] : [],
 	};
+}
+
+/** The opening series of the stage's bracket, better seed first. */
+export function openingPairs(node: StageNode, teams: readonly string[]) {
+	if (!node.bracket) return [];
+	return resolveBracket(node.bracket, teams, {}).matches.flatMap(
+		({ side, round, teamA, teamB }): [string, string][] =>
+			side === "upper" && round === 1 && teamA !== null && teamB !== null
+				? [[teamA, teamB]]
+				: [],
+	);
 }
