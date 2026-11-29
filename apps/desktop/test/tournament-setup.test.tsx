@@ -130,6 +130,10 @@ describe("U9: tournament setup", () => {
 		expect(
 			(screen.getByRole("textbox", { name: "Seed" }) as HTMLInputElement).value,
 		).toBe("1234");
+		// #680: no intro nor a note that repeats My team and Watch only.
+		expect(screen.queryByText(/^Play a real tournament/)).toBeNull();
+		expect(screen.queryByText(/^You play its series/)).toBeNull();
+		expect(screen.getByText(/^Real format; each slot/)).toBeTruthy();
 	});
 
 	test("the seed takes only digits", async () => {
@@ -189,6 +193,8 @@ describe("U9: tournament setup", () => {
 	test("the custom editor explains an invalid stage next to it and blocks the start", async () => {
 		const { user } = await renderSetup();
 		await user.click(await screen.findByRole("radio", { name: "Custom" }));
+		// #680: Stage 1 and Stage 2 show themselves; no note repeats them.
+		expect(screen.queryByText(/^Up to two stages/)).toBeNull();
 		const first = screen.getByRole("group", { name: "Stage 1" });
 		await user.click(within(first).getByRole("combobox", { name: "Block" }));
 		await user.click(

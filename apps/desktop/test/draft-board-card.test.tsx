@@ -36,6 +36,8 @@ describe("player card (U5)", () => {
 			expect(within(card).getByRole("heading", { name: area })).toBeTruthy();
 		}
 		expect(within(card).getAllByRole("definition")).toHaveLength(20);
+		// #680: the scale out of 100 is evident.
+		expect(within(card).queryByText("Attributes out of 100")).toBeNull();
 		for (const label of ["Vision", "Farming"]) {
 			expect(within(card).getByText(label).querySelector("svg")).toBeNull();
 		}

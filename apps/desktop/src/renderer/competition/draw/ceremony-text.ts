@@ -31,10 +31,10 @@ export function ruleText(t: TFunction, draw: DrawView) {
 		return origin?.record ? t("competition.ceremony.record", origin.record) : n;
 	};
 	const summary = rule.meet.length
-		? t("competition.draw.summary", {
+		? t("competition.ceremony.summary", {
 				rules: rule.meet
 					.map(([a, b]) =>
-						t("competition.draw.tierMatchup", { a: tier(a), b: tier(b) }),
+						t("competition.ceremony.tierMatchup", { a: tier(a), b: tier(b) }),
 					)
 					.join(", "),
 			})

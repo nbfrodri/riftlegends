@@ -90,19 +90,28 @@ function placeSide(
 const columns = (matches: readonly Match[], side: Match["side"]) =>
 	new Set(matches.filter((m) => m.side === side).map((m) => m.round)).size;
 
-export function layoutBracket(bracket: BracketView): Layout {
+/**
+ * `decides`: the stage is the last of its competition, so its winner is the
+ * champion. Only then the champion gets a column right of the series that
+ * decided it; in groups and play-ins the standings already say who goes on.
+ */
+export function layoutBracket(
+	bracket: BracketView,
+	{ decides }: { decides: boolean },
+): Layout {
 	const matches = bracket.matches.filter(isVisible);
 	const at = new Map<string, Placed>();
 	const headers: Header[] = [];
 	const upper = matches.filter((m) => m.side === "upper");
 	const lower = matches.filter((m) => m.side === "lower");
-	// The draw summary shares the vertical budget of the bracket.
-	const rowGap = bracket.draw ? 8 : ROW_GAP;
-	const sectionGap = bracket.draw ? 20 : SECTION_GAP;
+	// The notes of a relaxed draw share the vertical budget of the bracket.
+	const notes = Boolean(bracket.draw?.relaxed.length);
+	const rowGap = notes ? 8 : ROW_GAP;
+	const sectionGap = notes ? 20 : SECTION_GAP;
 	let height = placeSide(upper, 0, rowGap, at, headers);
 	if (lower.length)
 		height = placeSide(lower, height + sectionGap, rowGap, at, headers);
-	// The grand final gets its own column; its reset and the champion stack under it.
+	// The grand final gets its own column; its reset stacks under it.
 	const col = Math.max(columns(matches, "upper"), columns(matches, "lower"));
 	let decider: Placed | undefined = [...at.values()]
 		.filter(({ match }) => match.side === "upper")
@@ -152,9 +161,12 @@ export function layoutBracket(bracket: BracketView): Layout {
 			];
 		});
 	});
-	// The champion box (header and card) sits under the series that decided it.
+	// The champion box (header and card) gets the next column, level with the
+	// series that decided it, so it never covers another series.
 	const champion =
-		bracket.champion && decider ? { x: decider.x, y: below(decider) } : null;
+		decides && bracket.champion && decider
+			? { x: decider.x + PITCH, y: decider.y }
+			: null;
 	const columnsUsed = Math.max(0, ...placed.map((p) => p.x / PITCH + 1));
 	return {
 		placed,
@@ -162,7 +174,10 @@ export function layoutBracket(bracket: BracketView): Layout {
 		headers,
 		champion,
 		// Room on the right for the hook that joins the grand final to its reset.
-		width: columnsUsed * PITCH - COL_GAP / 2,
+		width: Math.max(
+			columnsUsed * PITCH - COL_GAP / 2,
+			champion ? champion.x + CARD_W : 0,
+		),
 		height: Math.max(
 			height,
 			...placed.map((p) => p.y + CARD_H),

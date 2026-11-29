@@ -10,6 +10,7 @@ import {
 } from "./draw-steps";
 import type { RunningSeason, SeasonSession } from "./handlers";
 import { stageEntries } from "./season";
+import { swissFixtureId } from "./season-stages";
 import { clashing, split } from "./stage-draw";
 import {
 	drawnGroup,
@@ -43,14 +44,10 @@ const drawnSource = (node: StageNode) =>
 		sourcesOf(node.stage).map((source) => ({ ...source, group: undefined })),
 	);
 
-/** First Stand: the groups are already in their stages; the pot is the entry place. */
-function groupDraw(
-	season: RunningSeason,
-	node: StageNode,
-	avoidSameLeague: boolean,
-): DrawView | undefined {
+/** The group stages drawn together with `node`, in stage order. */
+function groupSiblings(season: RunningSeason, node: StageNode) {
 	const source = drawnSource(node);
-	const siblings = [...season.graph.nodes.values()]
+	return [...season.graph.nodes.values()]
 		.filter(
 			(other) =>
 				other.ref.competition === node.ref.competition &&
@@ -58,6 +55,15 @@ function groupDraw(
 				drawnSource(other) === source,
 		)
 		.sort((a, b) => a.stageIndex - b.stageIndex);
+}
+
+/** First Stand: the groups are already in their stages; the pot is the entry place. */
+function groupDraw(
+	season: RunningSeason,
+	node: StageNode,
+	avoidSameLeague: boolean,
+): DrawView | undefined {
+	const siblings = groupSiblings(season, node);
 	const [owner] = siblings;
 	const entries = owner && listed(season, owner);
 	if (!entries) return undefined;
@@ -193,19 +199,99 @@ function bracketDraw(
 	};
 }
 
+/**
+ * Worlds Swiss: round 1 crosses pots 1 against 4 and 2 against 3 (top
+ * against bottom half with two pots). The pots are the entry places, as
+ * `seedStage` cuts them; the pairs, the saved round 1 (#717).
+ */
+function swissDraw(
+	season: RunningSeason,
+	node: StageNode,
+	count: number,
+): DrawView | undefined {
+	const play = node.stage.play;
+	const progress = season.stages.get(stageKey(node.ref));
+	const entries = progress && listed(season, node);
+	if (play.type !== "swiss" || !entries) return undefined;
+	const round = [
+		...progress.played.map(({ fixture }) => fixture),
+		...progress.fixtures,
+	].filter(({ round, tiebreaker }) => round === 1 && !tiebreaker);
+	const series = Array.from({ length: entries.length / 2 }, (_, index) =>
+		round.find(({ id }) => id === swissFixtureId(1, index + 1)),
+	);
+	if (!series.every((fixture) => fixture !== undefined)) return undefined;
+	const pots = split(
+		entries.map(({ team }) => team),
+		count,
+	);
+	const meet = Array.from(
+		{ length: count / 2 },
+		(_, index) => [index + 1, count - index] as [number, number],
+	);
+	const tierOf = new Map(
+		pots.flatMap((teams, index) => teams.map((team) => [team, index + 1])),
+	);
+	const destinations = series.map(({ id }) => ({ id, size: 2 }));
+	const relaxed = [...(series[0]?.relaxed ?? [])];
+	const byTeam = new Map(entries.map((entry) => [entry.team, entry]));
+	// Round 1 has no earlier round to replay, so only the region can break.
+	const sameRegion = groupBreaks(byTeam);
+	return {
+		stage: node.ref.stage,
+		stages: [node.ref.stage],
+		kind: "pairs",
+		rule: { meet, avoid: play.avoid },
+		origins: pots.map((teams, index) => ({ number: index + 1, teams })),
+		destinations,
+		steps: markRelaxed(
+			pairSteps(tierOf, meet, series),
+			destinations,
+			relaxed,
+			(rule, layout) => rule === "region" && sameRegion(rule, layout),
+		),
+		relaxed,
+	};
+}
+
+function viewOf(season: RunningSeason, node: StageNode) {
+	const rules = node.stage.draw;
+	if (!rules) return undefined;
+	if ("tiers" in rules) return bracketDraw(season, node, rules);
+	if (node.stage.play.type === "swiss")
+		return swissDraw(season, node, rules.pots);
+	return drawnGroup(node)
+		? groupDraw(season, node, rules.avoidSameLeague ?? false)
+		: undefined;
+}
+
 export function drawView(state: SeasonSession, ref: StageRef) {
 	const season = state.season;
 	const node = season?.graph.nodes.get(stageKey(ref));
-	const rules = node?.stage.draw;
-	const view =
-		season && node && rules
-			? "tiers" in rules
-				? bracketDraw(season, node, rules)
-				: drawnGroup(node) &&
-					groupDraw(season, node, rules.avoidSameLeague ?? false)
-			: undefined;
 	return (
-		view ||
+		(season && node && viewOf(season, node)) ||
 		new QueryRejection({ code: "invalid-stage-ref", params: { ...ref } })
 	);
+}
+
+/**
+ * The draws `competition.draw` shows for a competition, in stage order (SV10):
+ * `waiting` until their teams are known, `ready` once drawn. A set of drawn
+ * groups is one draw, owned by its first stage.
+ */
+export function drawStatuses(season: RunningSeason, competition: string) {
+	return [...season.graph.nodes.values()]
+		.filter(
+			(node) =>
+				node.ref.competition === competition &&
+				node.stage.draw &&
+				("tiers" in node.stage.draw ||
+					node.stage.play.type === "swiss" ||
+					(drawnGroup(node) && groupSiblings(season, node)[0] === node)),
+		)
+		.sort((a, b) => a.stageIndex - b.stageIndex)
+		.map((node) => ({
+			stage: node.ref.stage,
+			status: viewOf(season, node) ? ("ready" as const) : ("waiting" as const),
+		}));
 }
