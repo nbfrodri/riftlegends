@@ -1,4 +1,5 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CoreRequestError, useCore } from "../core";
 import type { SeasonHandle, SeasonOverview } from "./season";
@@ -92,6 +93,13 @@ const readyDraws = (overview: SeasonOverview) =>
 		),
 	);
 
+/**
+ * The draws whose ceremony this session has opened, by `competition/stage`.
+ * They live in the query cache, like the tournament (U10): while the app is
+ * open, leaving the screen keeps them; no fact records them.
+ */
+const seenKey = (sessionId: number) => ["competition", "seenDraws", sessionId];
+
 /** Where the pending series is kept, when it must outlive the screen (U10). */
 export interface PendingStore {
 	readonly pending: PendingSeries | null;
@@ -100,6 +108,14 @@ export interface PendingStore {
 
 export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 	const core = useCore();
+	const client = useQueryClient();
+	// Observed so the cache keeps it for as long as the app runs.
+	useQuery<ReadonlySet<string>>({
+		queryKey: seenKey(season.sessionId),
+		queryFn: skipToken,
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
+	});
 	const [run, setRun] = useState<AdvanceRun | null>(null);
 	const [local, setLocal] = useState<PendingSeries | null>(null);
 	const pending = store ? store.pending : local;
@@ -159,10 +175,19 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					target,
 				};
 				setRun({ ...plan, day: fromDay });
-				let seen = readyDraws(current);
-				const known: DrawRef[] = [];
-				let reason: "draw" | "other" = "other";
-				while (current.day !== null) {
+				const seen =
+					client.getQueryData<ReadonlySet<string>>(seenKey(season.sessionId)) ??
+					new Set<string>();
+				const known = new Map<string, DrawRef>();
+				const unseen = () => {
+					for (const [key, draw] of readyDraws(current))
+						if (!seen.has(key)) known.set(key, draw);
+				};
+				// A draw known but never seen (First Stand's groups) opens before the first day.
+				unseen();
+				const opening = known.size > 0;
+				let reason: "draw" | "other" = opening ? "draw" : "other";
+				while (current.day !== null && !opening) {
 					const result = await core.send({
 						v: CONTRACT_VERSION,
 						kind: "season.playDay",
@@ -180,9 +205,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					if (!mounted.current) return;
 					const day = current.day ?? toDay;
 					setRun((shown) => shown && { ...shown, day });
-					const ready = readyDraws(current);
-					for (const [key, draw] of ready) if (!seen.has(key)) known.push(draw);
-					seen = ready;
+					unseen();
 					if (waiting) {
 						setPending({
 							series: waiting.series as string,
@@ -200,19 +223,23 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					)
 						break;
 					// A draw known today stops the run once the day is closed (SV20).
-					if (closed && known.length) {
+					if (closed && known.size) {
 						reason = "draw";
 						break;
 					}
 				}
-				if (known.length) {
+				if (known.size) {
 					// The run goes on after the ceremonies if only a draw stopped it.
 					resume.current =
 						reason === "draw" && current.day !== null
 							? { ...plan, day: current.day }
 							: null;
 					if (resume.current) handedOff = true;
-					setDraws((queued) => [...queued, ...known]);
+					client.setQueryData(
+						seenKey(season.sessionId),
+						new Set([...seen, ...known.keys()]),
+					);
+					setDraws((queued) => [...queued, ...known.values()]);
 				}
 			} catch (caught) {
 				if (!(caught instanceof CoreRequestError)) throw caught;
@@ -224,7 +251,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				}
 			}
 		},
-		[core, overview, season, setPending],
+		[client, core, overview, season, setPending],
 	);
 
 	const start = useCallback((mode: AdvanceMode) => play(mode), [play]);
