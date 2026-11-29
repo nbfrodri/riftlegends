@@ -32,6 +32,7 @@ import {
 	startPlayers,
 } from "./player-state";
 import { type Lineup, type Profile, profiles } from "./profile";
+import { type SpellThreat, spellPairs, spellThreats } from "./spells";
 import { type UltKit, ultKit } from "./ultimates";
 
 export { earnPassive } from "./economy";
@@ -74,6 +75,8 @@ interface SideContext {
 	>;
 	/** Each role's ultimate: its cooldown by rank and whether it is key (#339). */
 	readonly ultimates: Readonly<Record<Role, UltKit>>;
+	/** What each role's champion is for the rival's spells (#374). */
+	readonly threats: Readonly<Record<Role, SpellThreat>>;
 }
 
 /** What stays fixed during a game. */
@@ -81,6 +84,8 @@ interface MatchContext {
 	readonly seed: number;
 	readonly game: number;
 	readonly rules: MatchContent["rules"];
+	/** Seconds of cooldown of each summoner spell (#374). */
+	readonly spellCooldowns: MatchContent["spellCooldowns"];
 	readonly blue: SideContext;
 	readonly red: SideContext;
 	/** Side and role of each player, to pay the gold of an event. */
@@ -192,11 +197,12 @@ export function createMatch(setup: MatchSetup): MatchState {
 			ultimates: Object.fromEntries(
 				ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),
 			) as SideContext["ultimates"],
+			threats: spellThreats(champions, lineup.roles),
 			aggression: average("aggression"),
 			positioning: average("positioning"),
 		};
 	};
-	const start: SideState = {
+	const start: Omit<SideState, "players"> = {
 		gold: 0,
 		paid: ROLES.map(() => 0),
 		kills: 0,
@@ -209,8 +215,9 @@ export function createMatch(setup: MatchSetup): MatchState {
 		nexusTowers: 0,
 		inhibitors: { top: 0, mid: 0, bot: 0 },
 		buffs: { herald: 0, baron: 0, elder: 0 },
-		players: startPlayers(),
 	};
+	const carried = (lineup: Lineup) =>
+		startPlayers(spellPairs(setup.match, lineup.roles));
 	const { objectives } = setup.match.rules;
 	const blue = side(setup.blue, us, "blue");
 	const red = side(setup.red, them, "red");
@@ -228,14 +235,15 @@ export function createMatch(setup: MatchSetup): MatchState {
 			seed: setup.seed,
 			game: setup.game,
 			rules: setup.match.rules,
+			spellCooldowns: setup.match.spellCooldowns,
 			blue,
 			red,
 			slots,
 			farm: farmed(setup.match.rules.economy.passive),
 		},
 		minute: 0,
-		blue: start,
-		red: start,
+		blue: { ...start, players: carried(setup.blue) },
+		red: { ...start, players: carried(setup.red) },
 		objectives: startObjectives(objectives),
 		winner: null,
 		plays: startPlays(),

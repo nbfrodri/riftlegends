@@ -22,6 +22,7 @@ const seasonOverview = z.strictObject({
 				.optional(),
 			/** Winner of the last stage, once the competition is finished. */
 			champion: id.optional(),
+			/** In play order: the last stage gives the champion. */
 			stages: z.array(
 				z.strictObject({
 					stage: id,
@@ -38,6 +39,13 @@ const seasonOverview = z.strictObject({
 					startDay: count,
 					endDay: count,
 				}),
+			),
+			/**
+			 * Draws `competition.draw` shows, by the stage that owns each one:
+			 * `waiting` until its teams are known, `ready` once drawn (plan 33).
+			 */
+			draws: z.array(
+				z.strictObject({ stage: id, status: z.enum(["waiting", "ready"]) }),
 			),
 		}),
 	),
