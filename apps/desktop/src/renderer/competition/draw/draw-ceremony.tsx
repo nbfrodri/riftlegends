@@ -165,7 +165,7 @@ export function DrawCeremony({
 				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-[clamp(18px,2vw,40px)] px-[clamp(18px,2vw,36px)] py-[clamp(12px,2.2vh,24px)]">
 					<section
 						aria-label={t(`competition.ceremony.origins.${draw.kind}`)}
-						className="flex min-h-0 flex-col justify-between gap-[clamp(6px,1.2vh,14px)]"
+						className="flex min-h-0 flex-col gap-[clamp(12px,2.6vh,24px)]"
 					>
 						{draw.origins.map((row) => {
 							const heading = `${ids}-origin-${row.number}`;
@@ -226,7 +226,9 @@ export function DrawCeremony({
 										a: name(row[0] ?? null),
 										b: name(row[1] ?? null),
 									})}
-									lastTeam={last?.destination === id ? last.team : undefined}
+									lastTeam={
+										!skipped && last?.destination === id ? last.team : undefined
+									}
 									warned={warned}
 									reasons={
 										done ? (warned ?? []).map((r) => reasonText(t, r)) : []

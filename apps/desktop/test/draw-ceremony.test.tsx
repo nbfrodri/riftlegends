@@ -274,6 +274,8 @@ describe("SV13: «Skip»", () => {
 		expect(within(dialog()).getByText("Draw complete")).toBeTruthy();
 		expect(button("Skip")).toBeNull();
 		expect(button("Next")).toBeNull();
+		// Skipping places many teams at once: none is marked as the last one.
+		expect(dialog().querySelector("[data-last]")).toBeNull();
 	});
 
 	test("is not offered for the last ball", async () => {
