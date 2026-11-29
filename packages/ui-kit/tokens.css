@@ -25,3 +25,10 @@
 	--ease-lock: cubic-bezier(0.23, 1, 0.32, 1);
 	--duration-lock: 320ms;
 }
+
+/* Settings > Accessibility (plan 32, A3 and A4): the colour-blind palette.
+   Orange instead of red stays apart from blue with protanopia, deuteranopia
+   and tritanopia; the sides keep their names. */
+html[data-palette="cvd"] {
+	--color-side-red: #ffb35c;
+}

@@ -40,10 +40,11 @@ const BACKGROUNDS = ["canvas", "panel", "surface"] as const;
 
 test("T2: every Caja text/background pair meets AA for normal text", () => {
 	const tokens = readTokens();
-	const pairs = BACKGROUNDS.flatMap((background) =>
-		["text", "muted", "action", "side-blue", "side-red", "good", "bad"].map(
-			(foreground) => [foreground, background] as const,
-		),
+	const pairs: (readonly [string, string])[] = BACKGROUNDS.flatMap(
+		(background) =>
+			["text", "muted", "action", "side-blue", "side-red", "good", "bad"].map(
+				(foreground) => [foreground, background] as const,
+			),
 	);
 	pairs.push(["on-action", "action"]);
 	for (const [foreground, background] of pairs) {
