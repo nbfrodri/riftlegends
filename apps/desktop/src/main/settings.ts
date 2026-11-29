@@ -4,6 +4,7 @@ import {
 	type DisplaySettings,
 	defaultMainSettings,
 	displaySettingsPatchSchema,
+	fitScale,
 	MAIN_SETTINGS_VERSION,
 	type MainSettings,
 	mainSettingsSchema,
@@ -51,6 +52,7 @@ type SettingsWindow = Pick<
 	| "setFullScreen"
 	| "isMaximized"
 	| "maximize"
+	| "unmaximize"
 	| "getNormalBounds"
 	| "getSize"
 	| "setSize"
@@ -60,7 +62,7 @@ type SettingsWindow = Pick<
 > & {
 	webContents: Pick<
 		BrowserWindow["webContents"],
-		"mainFrame" | "send" | "on" | "setZoomFactor"
+		"mainFrame" | "send" | "on" | "setZoomFactor" | "reload"
 	>;
 };
 
@@ -141,6 +143,14 @@ export function registerSettings(
 				displaySettingsPatchSchema.parse(patch);
 			if (next !== undefined) applyScale(next);
 			if (fullScreen !== undefined) window.setFullScreen(fullScreen);
+		},
+		// C4: the window keeps its size and position, which are not settings.
+		// Main reloads the page: it blocks the page's own navigations.
+		[settingsChannels.reset]: () => {
+			if (window.isFullScreen()) window.setFullScreen(false);
+			if (window.isMaximized()) window.unmaximize();
+			applyScale(fitScale(defaultMainSettings.zoom, workArea()));
+			window.webContents.reload();
 		},
 	};
 	for (const [channel, handler] of Object.entries(handlers)) {

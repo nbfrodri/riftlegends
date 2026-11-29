@@ -130,6 +130,7 @@ function setup(
 			send: vi.fn(),
 			on: add(contentListeners),
 			setZoomFactor: vi.fn(),
+			reload: vi.fn(),
 		},
 		setMinimumSize: vi.fn(),
 		getSize: () => state.size,
@@ -420,6 +421,8 @@ describe("plan 32, C4: settings:reset", () => {
 			settingsChannels.changed,
 			{ fullScreen: false, scale: 100, availableScales: [90, 100, 110, 125] },
 		);
+		// Main reloads: it blocks the page's own navigations (window.ts).
+		expect(window.webContents.reload).toHaveBeenCalledOnce();
 	});
 
 	test("a window already at its defaults stays as it is", () => {
@@ -428,6 +431,7 @@ describe("plan 32, C4: settings:reset", () => {
 		expect(window.setFullScreen).not.toHaveBeenCalled();
 		expect(window.unmaximize).not.toHaveBeenCalled();
 		expect(window.setSize).not.toHaveBeenCalled();
+		expect(window.webContents.reload).toHaveBeenCalledOnce();
 	});
 
 	test("on a screen too small for 100 %, it takes the largest scale that fits", () => {
@@ -445,5 +449,6 @@ describe("plan 32, C4: settings:reset", () => {
 			/main frame/,
 		);
 		expect(window.setFullScreen).not.toHaveBeenCalled();
+		expect(window.webContents.reload).not.toHaveBeenCalled();
 	});
 });

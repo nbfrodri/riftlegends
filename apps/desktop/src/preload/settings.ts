@@ -7,6 +7,7 @@ export const createSettingsApi = (
 ): SettingsApi => ({
 	get: () => ipc.invoke(settingsChannels.get),
 	set: (patch) => ipc.invoke(settingsChannels.set, patch),
+	reset: () => ipc.invoke(settingsChannels.reset),
 	subscribe(listener) {
 		const notify = (_event: IpcRendererEvent, settings: DisplaySettings) =>
 			listener(settings);

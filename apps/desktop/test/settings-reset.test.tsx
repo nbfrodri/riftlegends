@@ -26,17 +26,27 @@ async function renderReset(locale = "en-US") {
 	const main = fakeSettings({ scale: 125, fullScreen: true });
 	disconnect = connectDisplaySettings(main.api);
 	const assets = fakeAssets({ state: "ready", version: "16.23" });
-	const reload = vi.fn();
+	// Main reloads the page once it is back to its defaults.
+	let keysWhenMainResets: string[] | undefined;
+	main.api.reset.mockImplementation(async () => {
+		keysWhenMainResets = ourKeys();
+	});
 	await renderInLocale(
 		<AssetsProvider api={assets.api}>
-			<ResetSettings reload={reload} />
+			<ResetSettings />
 		</AssetsProvider>,
 		locale,
 	);
 	const section = await screen.findByRole("region", {
 		name: /default settings|ajustes por defecto/i,
 	});
-	return { main, assets, reload, section, user: userEvent.setup() };
+	return {
+		main,
+		assets,
+		section,
+		keysWhenMainResets: () => keysWhenMainResets,
+		user: userEvent.setup(),
+	};
 }
 
 const ourKeys = () =>
@@ -44,7 +54,7 @@ const ourKeys = () =>
 
 describe("plan 32, C4: «Reset settings» asks first", () => {
 	test("cancel changes nothing", async () => {
-		const { main, reload, section, user } = await renderReset();
+		const { main, section, user } = await renderReset();
 		await user.click(
 			within(section).getByRole("button", { name: "Reset settings" }),
 		);
@@ -57,36 +67,34 @@ describe("plan 32, C4: «Reset settings» asks first", () => {
 		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 		expect(ourKeys()).toHaveLength(4);
 		expect(main.api.reset).not.toHaveBeenCalled();
-		expect(reload).not.toHaveBeenCalled();
 	});
 
-	test("confirming clears every riftlegends.* key, resets main and reloads; the cache stays", async () => {
-		const { main, assets, reload, section, user } = await renderReset();
+	test("confirming clears every riftlegends.* key, then main resets and reloads; the cache stays", async () => {
+		const { main, assets, keysWhenMainResets, section, user } =
+			await renderReset();
 		await user.click(
 			within(section).getByRole("button", { name: "Reset settings" }),
 		);
 		await user.click(await screen.findByRole("button", { name: "Reset" }));
-		await waitFor(() => expect(reload).toHaveBeenCalledOnce());
-		// No stored language: the next load follows the system locale.
-		expect(ourKeys()).toEqual([]);
+		await waitFor(() => expect(main.api.reset).toHaveBeenCalledOnce());
+		// Cleared before main reloads: the next load follows the system locale.
+		expect(keysWhenMainResets()).toEqual([]);
 		expect(localStorage.getItem("someone.else")).toBe("kept");
-		expect(main.api.reset).toHaveBeenCalledOnce();
-		expect(main.api.reset.mock.invocationCallOrder[0]).toBeLessThan(
-			reload.mock.invocationCallOrder[0] ?? 0,
-		);
 		expect(assets.api.clear).not.toHaveBeenCalled();
 		expect(assets.api.sync).not.toHaveBeenCalled();
 	});
 
-	test("if main fails, the page settings are still reset and the page reloads", async () => {
-		const { main, reload, section, user } = await renderReset();
+	test("if main fails, the page settings are still reset and nothing breaks", async () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		const { main, section, user } = await renderReset();
 		main.api.reset.mockRejectedValueOnce(new Error("ipc"));
 		await user.click(
 			within(section).getByRole("button", { name: "Reset settings" }),
 		);
 		await user.click(await screen.findByRole("button", { name: "Reset" }));
-		await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+		await waitFor(() => expect(error).toHaveBeenCalled());
 		expect(ourKeys()).toEqual([]);
+		error.mockRestore();
 	});
 
 	test("speaks Spanish", async () => {
