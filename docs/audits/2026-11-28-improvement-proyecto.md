@@ -19,7 +19,7 @@ Ordenados por impacto dividido por esfuerzo (S, M o L).
 | 6 | Media | Fórmulas duplicadas: tiempo de muerte y división entera | `tools/data-pipeline/timelines.ts:115`, `packages/core/match/economy.ts:13` | S | abierto, #654 y #655 |
 | 7 | Media | Los tests de la temporada viven en la app y su digest es un hash a mano | `apps/desktop/src/core-host/season-replay.test.ts:21` | S-M | abierto, #656 |
 | 8 | Alta | El enrutado del host y la relectura de series no aguantan la carrera | `apps/desktop/src/core-host/host.ts:118-194` | M | abierto, #657 (plan 13) |
-| 9 | Media | Conocimiento del proyecto fuera de `main` o desfasado | `docs/decisions/README.md:110` | M | abierto, #658 y #659 |
+| 9 | Media | Conocimiento del proyecto fuera de `main` o desfasado | `docs/decisions/` (registro antes de #658) | M | abierto, #658 y #659 |
 | 10 | Baja | Duplicación en la interfaz y en los arneses de test | `apps/desktop/src/renderer/competition/swiss/swiss-rounds.tsx:373` | S-M | abierto, #660 a #663 |
 
 ## Detalle
