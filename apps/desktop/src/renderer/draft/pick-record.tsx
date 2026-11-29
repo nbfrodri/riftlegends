@@ -5,9 +5,9 @@ import {
 import { animate } from "motion/mini";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CoreFact } from "../../../shared/bridge";
-import { useCoreQuery } from "../../core";
-import { pacing } from "../broadcast/pacing";
+import type { CoreFact } from "../../shared/bridge";
+import { useCoreQuery } from "../core";
+import { pacing } from "./broadcast/pacing";
 
 // The record of a champion in the current competition, shown for a moment on
 // the row of its pick when it is locked (#763), as a broadcast does.

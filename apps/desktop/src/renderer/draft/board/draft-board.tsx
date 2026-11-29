@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { PlayerAge } from "../../player-age";
 import { playSound } from "../../sound";
 import { CountryFlag } from "../country-flag";
+import { usePickRecords } from "../pick-record";
 import { teamName, useDraftSession } from "../session";
 import { TurnTimer } from "../turn-controls";
 import {
@@ -22,7 +23,6 @@ import {
 } from "./ai-decision-panel";
 import { ChampionInspection } from "./champion-inspection";
 import { ChampionPool, type PoolChampion } from "./champion-pool";
-import { usePickRecords } from "./pick-record";
 import {
 	InspectionPanel,
 	PlayerAttributes,

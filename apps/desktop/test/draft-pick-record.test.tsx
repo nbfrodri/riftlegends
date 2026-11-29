@@ -6,13 +6,13 @@ import { useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CoreProvider } from "../src/renderer/core";
+import { TeamColumn } from "../src/renderer/draft/board/team-column";
+import { pacing } from "../src/renderer/draft/broadcast/pacing";
 import {
 	type PickRecords,
 	pickRecordsFrom,
 	usePickRecords,
-} from "../src/renderer/draft/board/pick-record";
-import { TeamColumn } from "../src/renderer/draft/board/team-column";
-import { pacing } from "../src/renderer/draft/broadcast/pacing";
+} from "../src/renderer/draft/pick-record";
 import type { CoreApi } from "../src/shared/bridge";
 import { renderInLocale } from "./render-in-locale";
 

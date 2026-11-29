@@ -8,13 +8,13 @@ import {
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { memo, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { championLabel, teamName } from "../session";
 import {
 	type PickRecords,
 	recordOf,
 	useFreshPicks,
 	usePickRecordSentence,
-} from "./pick-record";
+} from "../pick-record";
+import { championLabel, teamName } from "../session";
 import { DraftPickRow } from "./pick-row";
 import { TeamColumnBans } from "./team-column-bans";
 import { TeamColumnHeader } from "./team-column-header";

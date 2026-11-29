@@ -3,9 +3,9 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { pacing } from "../broadcast/pacing";
+import { type PickRecord, PickRecordLine } from "../pick-record";
 import { championLabel } from "../session";
 import { PickArt } from "./pick-art";
-import { type PickRecord, PickRecordLine } from "./pick-record";
 
 const PULSE = {
 	animationDuration: `${pacing.pendingPulseMs}ms`,
