@@ -102,7 +102,7 @@ const filterMarket = async (page: Page) => {
 		.getByRole("group", { name: "Posición" })
 		.getByRole("button", { name: "Mid" })
 		.click();
-	await panel.getByRole("button", { name: "Jóvenes" }).click();
+	await panel.getByRole("button", { name: "Top nivel" }).click();
 	await expect(
 		page.getByRole("list", { name: "Filtros activos" }),
 	).toBeVisible();

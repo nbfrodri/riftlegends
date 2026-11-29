@@ -189,6 +189,58 @@ test("Q4: schedule filters by team and every series carries its id", () => {
 	expect(view(core, "competition.schedule", { team: "nobody" })).toEqual([]);
 });
 
+test("#679: each series names its round, its Bo and its place in the day of its competition", () => {
+	const core = client();
+	accepted(core.send("season.create", roundRobin));
+	const schedule = (params: object = {}) =>
+		competitionViews.schedule.parse(view(core, "competition.schedule", params));
+	const all = schedule();
+	for (const slot of all) {
+		expect(slot.bestOf).toBe(1);
+		expect(slot.round).toEqual({
+			kind: "matchday",
+			n: Number(slot.id.split('"round-')[1]?.split("-")[0]),
+		});
+		const day = all.filter(({ day }) => day === slot.day);
+		expect(slot.order).toEqual({
+			index: day.indexOf(slot) + 1,
+			count: day.length,
+		});
+	}
+	expect(all.some(({ order }) => order.count > 1)).toBe(true);
+	// The place counts every series of the day, also when filtered by team.
+	for (const slot of schedule({ team: "forge" }))
+		expect(slot.order).toEqual(all.find(({ id }) => id === slot.id)?.order);
+});
+
+test("#679: a bracket series not played yet has its round and its Bo", () => {
+	const core = client();
+	accepted(
+		core.send("season.create", {
+			...season,
+			competitions: [
+				{
+					...league,
+					stages: [
+						{
+							...league.stages[0],
+							play: { type: "singleElim", size: 4, bestOf: [1, 3] },
+						},
+					],
+				},
+			],
+		}),
+	);
+	const slots = competitionViews.schedule.parse(
+		view(core, "competition.schedule", {}),
+	);
+	expect(slots.map(({ round, bestOf }) => ({ round, bestOf }))).toEqual([
+		{ round: { kind: "semifinal", index: 1 }, bestOf: 1 },
+		{ round: { kind: "semifinal", index: 2 }, bestOf: 1 },
+		{ round: { kind: "final" }, bestOf: 3 },
+	]);
+});
+
 test("Q5: a team without series has empty statistics, not an error", () => {
 	const core = client();
 	accepted(core.send("season.create", roundRobin));
