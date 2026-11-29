@@ -79,8 +79,8 @@ describe("plan 32, K1: the Shortcuts tab", () => {
 			for (const key of keys) expect(shown, key).toContain(key);
 			// Each shortcut is a term (its keys) with its description.
 			const terms = panel.querySelectorAll("dt");
-			const items = SHORTCUT_GROUPS.flatMap((group) => group.items);
-			expect(terms).toHaveLength(items.length);
+			const count = SHORTCUT_GROUPS.map((g) => g.items.length);
+			expect(terms).toHaveLength(count.reduce<number>((a, b) => a + b, 0));
 			for (const term of terms) {
 				expect(term.querySelector("kbd")).not.toBeNull();
 				expect(term.nextElementSibling?.tagName).toBe("DD");
@@ -96,9 +96,9 @@ describe("plan 32, K1: the Shortcuts tab", () => {
 		const catalogs = { en, es } as Record<string, Record<string, string>>;
 		const keys = new Set<string>();
 		for (const group of SHORTCUT_GROUPS) {
-			keys.add(`settings.shortcuts.group.${group.id}`);
+			keys.add(group.title);
 			for (const item of group.items) {
-				keys.add(`settings.shortcuts.${group.id}.${item.id}`);
+				keys.add(item.text);
 				for (const key of item.keys) keys.add(`settings.shortcuts.key.${key}`);
 			}
 		}
