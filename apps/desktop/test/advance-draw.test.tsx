@@ -59,6 +59,8 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 		open: vi.fn(async () => ({ ok: true as const, sessionId: 1 })),
 		send: vi.fn(async (command: CoreCommand) => {
 			if (command.kind !== "season.playDay") throw new Error(command.kind);
+			// A batch takes a moment, as in the core's process: the screen renders between batches.
+			await new Promise((resolve) => setTimeout(resolve, 0));
 			batch += 1;
 			const facts =
 				pending && pending.day === day && pending.batch === batch
@@ -94,7 +96,17 @@ function advance(api: CoreApi) {
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<CoreProvider api={api}>{children}</CoreProvider>
 	);
-	return renderHook(() => useSeasonAdvance(season), { wrapper });
+	/** Every run the hook has shown, to read the one after a ceremony. */
+	const runs: unknown[] = [];
+	const hook = renderHook(
+		() => {
+			const shown = useSeasonAdvance(season);
+			if (shown.run && runs.at(-1) !== shown.run) runs.push(shown.run);
+			return shown;
+		},
+		{ wrapper },
+	);
+	return Object.assign(hook, { runs });
 }
 
 async function play(hook: ReturnType<typeof advance>, mode: AdvanceMode) {
@@ -163,14 +175,16 @@ describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", 
 		const hook = advance(api);
 		await play(hook, "season");
 		expect(Math.max(...playedDays())).toBe(3);
+		const before = hook.runs.length;
 		act(() => hook.result.current.closeDraw());
-		await waitFor(() => expect(hook.result.current.run).not.toBeNull());
-		expect(hook.result.current.run).toMatchObject({
+		await waitFor(() => expect(hook.result.current.busy).toBe(false));
+		// The bar goes on counting from the first day to the end of the season.
+		expect(hook.runs[before]).toMatchObject({
 			mode: "season",
 			fromDay: 0,
 			toDay: LAST_DAY,
+			day: 4,
 		});
-		await waitFor(() => expect(hook.result.current.busy).toBe(false));
 		expect(Math.max(...playedDays())).toBe(LAST_DAY);
 		expect(hook.result.current.draw).toBeNull();
 	});
@@ -183,11 +197,10 @@ describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", 
 		await play(hook, "stage");
 		const target = { competition: "msi", stage: "playIn", endDay: 3 };
 		expect(Math.max(...playedDays())).toBe(1);
+		const before = hook.runs.length;
 		act(() => hook.result.current.closeDraw());
-		await waitFor(() =>
-			expect(hook.result.current.run).toMatchObject({ mode: "stage", target }),
-		);
 		await waitFor(() => expect(hook.result.current.busy).toBe(false));
+		expect(hook.runs[before]).toMatchObject({ mode: "stage", target, day: 2 });
 		expect(Math.max(...playedDays())).toBe(3);
 	});
 

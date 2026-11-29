@@ -1,8 +1,14 @@
-import { RouterProvider } from "@tanstack/react-router";
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRouter,
+	RouterProvider,
+} from "@tanstack/react-router";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
+import { TournamentScreen } from "../src/renderer/tournament/tournament-screen";
 import { hostCore, renderWithCore } from "./season-core";
 
 // Plan 33, SV20 and SV21 (#715) on the screens that advance: «Competición»
@@ -35,6 +41,13 @@ afterEach(() => {
 	cleanup();
 	window.history.replaceState(null, "", "/");
 });
+
+/** The screen alone under a router, as in the setup tests: no asset provider. */
+const tournamentRouter = () =>
+	createRouter({
+		routeTree: createRootRoute({ component: () => <TournamentScreen /> }),
+		history: createMemoryHistory({ initialEntries: ["/"] }),
+	});
 
 const advance = () => screen.getByRole("group", { name: "Advance" });
 const button = (name: string) =>
@@ -74,18 +87,6 @@ function leagueWithDraw() {
 	return api;
 }
 
-async function stopRun(api: ReturnType<typeof hostCore>, after: number) {
-	await waitFor(() =>
-		expect(Math.max(...playedDays(api))).toBeGreaterThan(after),
-	);
-	await act(async () => {
-		within(advance()).getByRole("button", { name: "Stop" }).click();
-	});
-	await waitFor(() =>
-		expect(button("Play day").hasAttribute("disabled")).toBe(false),
-	);
-}
-
 describe("SV20 and SV21: the advance stops at a draw and goes on after it", () => {
 	test("«Competición»: the exhibition season opens the ceremony and goes on", async () => {
 		const api = leagueWithDraw();
@@ -110,18 +111,20 @@ describe("SV20 and SV21: the advance stops at a draw and goes on after it", () =
 		expect(Math.max(...playedDays(api))).toBe(stoppedAt);
 		await user.click(within(dialog).getByRole("button", { name: "Continue" }));
 		expect(screen.queryByRole("dialog")).toBeNull();
-		// The same run goes on: the bar still counts to the end of the season.
-		expect(
-			await screen.findByRole("progressbar", { name: "Season progress" }),
-		).toBeTruthy();
-		expect(screen.getByText("Until the end of the season")).toBeTruthy();
-		await stopRun(api, stoppedAt);
+		// The same run goes on alone to the end of the season.
+		await within(advance()).findByRole(
+			"button",
+			{ name: "New season" },
+			{ timeout: 60_000 },
+		);
+		expect(Math.max(...playedDays(api))).toBeGreaterThan(stoppedAt);
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	test("«Torneo», watching MSI: the bracket draw stops the run after the play-in", async () => {
 		const api = hostCore();
 		await renderWithCore(
-			<RouterProvider router={createAppRouter("/torneo")} />,
+			<RouterProvider router={tournamentRouter()} />,
 			api,
 			"en-US",
 			"real",
@@ -143,9 +146,13 @@ describe("SV20 and SV21: the advance stops at a draw and goes on after it", () =
 		);
 		const stoppedAt = Math.max(...playedDays(api));
 		await user.click(within(dialog).getByRole("button", { name: "Continue" }));
-		expect(
-			await screen.findByRole("progressbar", { name: "Tournament progress" }),
-		).toBeTruthy();
-		await stopRun(api, stoppedAt);
+		// The same run goes on alone to the end: the champion screen.
+		await screen.findByRole(
+			"button",
+			{ name: "New tournament" },
+			{ timeout: 90_000 },
+		);
+		expect(Math.max(...playedDays(api))).toBeGreaterThan(stoppedAt);
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 });

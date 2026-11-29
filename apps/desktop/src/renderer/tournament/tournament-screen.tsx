@@ -9,6 +9,7 @@ import { SeasonScopeProvider } from "../competition/active-season";
 import { useSeasonAdvance } from "../competition/advance";
 import { AdvanceControls, RunProgress } from "../competition/advance-controls";
 import { CompetitionHub, type HubSearch } from "../competition/competition-hub";
+import { StageDrawCeremony } from "../competition/draw/stage-draw-ceremony";
 import { competitionLogoId, competitionName } from "../competition/names";
 import { useSeasonOverview, useTeamNames } from "../competition/season";
 import { SeriesScreen } from "../competition/series-screen";
@@ -246,6 +247,16 @@ function TournamentHub({
 			)}
 			{advance.error && <CoreErrorMessage error={advance.error} />}
 			{failure && <CoreErrorMessage error={failure} />}
+			{advance.draw && (
+				<StageDrawCeremony
+					key={`${advance.draw.competition}/${advance.draw.stage}`}
+					sessionId={sessionId}
+					competition={advance.draw.competition}
+					stage={advance.draw.stage}
+					end="continue"
+					onClose={advance.closeDraw}
+				/>
+			)}
 		</div>
 	);
 	return (
