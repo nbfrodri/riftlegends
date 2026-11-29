@@ -194,7 +194,7 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 					a: nameAt(swapped[1]),
 					b: nameAt(swapped[0]),
 				})
-			: t("draft.roles.ready");
+			: "";
 
 	const confirm = async () => {
 		setSending(true);

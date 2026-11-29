@@ -7,11 +7,6 @@ import type { GameResult } from "./result-data";
 import { teamName, useDraftSession } from "./session";
 import type { SeriesRules } from "./session-facts";
 
-const WINS_NEEDED: Record<SeriesRules["format"], number> = {
-	bo1: 1,
-	bo3: 2,
-	bo5: 3,
-};
 const SIDES = ["blue", "red"] as const;
 const cell = "px-2 py-1";
 
@@ -85,12 +80,7 @@ export function SideSeriesPanel(props: {
 				<h2 id={id} className="font-bold font-display text-lg tracking-heading">
 					{t("draft.side.series")}
 				</h2>
-				<p className="flex items-baseline gap-2">
-					<b>{t(`draft.setup.format.${rules.format}`)}</b>
-					<span className="text-muted">
-						{t("draft.side.toWin", { count: WINS_NEEDED[rules.format] })}
-					</span>
-				</p>
+				<b>{t(`draft.setup.format.${rules.format}`)}</b>
 			</div>
 			<p className="flex gap-2">
 				<span className="text-muted">{t("draft.setup.fearless")}</span>
