@@ -69,7 +69,6 @@ const AREAS = [
 type CardSize = "panel" | "dialog";
 const CARD = {
 	panel: {
-		note: "mt-1 text-[13px]",
 		grid: "mt-2 gap-2",
 		card: "px-2.5 py-2",
 		heading: "mb-1 text-[12px]",
@@ -87,7 +86,6 @@ const CARD = {
 		mastery: "text-[11px]",
 	},
 	dialog: {
-		note: "text-[clamp(13px,1.9vh,16px)]",
 		grid: "mt-[clamp(6px,1.1vh,14px)] gap-[clamp(8px,1vw,16px)]",
 		card: "px-[clamp(10px,1vw,18px)] py-[clamp(6px,1.1vh,14px)]",
 		heading: "mb-[clamp(2px,0.5vh,8px)] text-[clamp(14px,2.2vh,19px)]",
@@ -199,9 +197,6 @@ export function PlayerAttributes({
 	const minor = new Set<PlayerAttribute>(LOW_RELEVANCE[role]);
 	return (
 		<>
-			<p className={`${style.note} text-muted`}>
-				{t("draft.board.attributeScale")}
-			</p>
 			<div
 				className={`${style.grid} grid grid-cols-[1fr_1.2fr_1.06fr_1.16fr_1.22fr]`}
 			>

@@ -1,5 +1,6 @@
 import type { Role } from "@rift-legends/contracts";
-import { min, SCALE } from "../../math";
+import { SCALE } from "../../math/fixed";
+import { min } from "../../math/int";
 import type { Champion } from "../content-index";
 import { canAssign } from "../positions";
 

@@ -19,6 +19,7 @@ const slot = (
 	day: 0,
 	teams,
 	status,
+	order: { index: 1, count: 1 },
 	...(match && { match }),
 });
 

@@ -358,6 +358,9 @@ function StagePanel({
 					sessionId={sessionId}
 					competition={competition}
 					stage={selected.stage}
+					// The stages come in play order; the last one crowns the champion,
+					// as in `season.overview`.
+					decides={selected.stage === stages.at(-1)?.stage}
 				/>
 			) : (
 				<StageStandings

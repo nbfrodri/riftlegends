@@ -98,7 +98,7 @@ export function trackSnapshots(initial: MatchState, content: MatchContent) {
 						(state.minute * rate + won * CS_PER_LANE_GOLD) * ROLE_SHARE[role];
 					const scale = SCALE * SCALE;
 					const cs = (scaled - (scaled % scale)) / scale;
-					const { respawnAt, ultReadyAt } = state[side].players[role];
+					const { respawnAt, ultReadyAt, spells } = state[side].players[role];
 					return {
 						player,
 						kills,
@@ -108,6 +108,7 @@ export function trackSnapshots(initial: MatchState, content: MatchContent) {
 						cs,
 						respawnAt,
 						ultReadyAt,
+						spells: [{ ...spells[0] }, { ...spells[1] }] as const,
 					};
 				},
 			),

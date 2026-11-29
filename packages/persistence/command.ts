@@ -1,0 +1,41 @@
+import type { Response } from "@rift-legends/contracts";
+import type { Fact, Session } from "@rift-legends/core";
+import type { CareerStore, CommandRecord } from "./store";
+
+/** How a module serializes its state, and the game date it has reached. */
+export type Snapshot<S> = (state: S) => { state: string; gameDate: string };
+
+type Handled<S> = { session: Session<S>; response: Response<Fact> };
+
+/** The record of the command a session has just applied. */
+export const recordOf = <S>(
+	session: Session<S>,
+	snapshot: Snapshot<S>,
+): CommandRecord => {
+	if (!session.last) throw new Error("The session has not applied a command");
+	return {
+		...snapshot(session.state),
+		position: session.position,
+		last: session.last,
+	};
+};
+
+/**
+ * Runs a command with the pure dispatcher and saves what it applied before
+ * answering. If the write fails it throws, and the caller keeps the session
+ * it passed in, which is the one on disk.
+ */
+export const persistCommand = <S, C>(
+	store: CareerStore,
+	handle: (session: Session<S>, command: C) => Handled<S>,
+	session: Session<S>,
+	command: C,
+	snapshot: Snapshot<S>,
+): Handled<S> => {
+	const handled = handle(session, command);
+	// A rejected command or a retry leaves the position as it was.
+	if (handled.session.position !== session.position) {
+		store.save(recordOf(handled.session, snapshot));
+	}
+	return handled;
+};

@@ -5,6 +5,7 @@ import {
 	parseCommand,
 	parseQuery,
 } from "@rift-legends/contracts";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { loadRealContent } from "../content/real";
@@ -78,7 +79,12 @@ const cup = {
 	],
 };
 // A Swiss of eight to 2 wins or 2 losses, then quarters drawn by balance.
-const swissCup = (tiers: number[][], meet: number[][]) => ({
+// `swiss` draws its round 1 by pots, like Worlds, and may avoid the region.
+const swissCup = (
+	tiers: number[][],
+	meet: number[][],
+	swiss: { pots?: number; avoid?: string[] } = {},
+) => ({
 	...base,
 	id: "swiss-cup",
 	stages: [
@@ -94,8 +100,9 @@ const swissCup = (tiers: number[][], meet: number[][]) => ({
 				bestOf: 1,
 				decisiveBestOf: 1,
 				round1: "pots",
-				avoid: [],
+				avoid: swiss.avoid ?? [],
 			},
+			...(swiss.pots && { draw: { pots: swiss.pots } }),
 		},
 		{
 			id: "knockout",
@@ -461,6 +468,241 @@ describe("competition.draw", () => {
 	});
 });
 
+// Plan 33, #717: the Worlds play-in and the round 1 of its Swiss by pots.
+const drawnSwiss = (avoid: string[] = []) =>
+	swissCup(
+		[
+			[1, 2],
+			[3, 4],
+		],
+		[[1, 2]],
+		{ pots: 4, avoid },
+	);
+
+type Paired = Fact & {
+	round: number;
+	pairs: [string, string][];
+	relaxed: string[];
+};
+const round1 = (facts: Fact[], stage = "swiss") =>
+	facts.find(
+		(fact) =>
+			fact.type === "competition.paired" &&
+			fact.stage === stage &&
+			fact.round === 1,
+	) as Paired | undefined;
+
+/** Every team placed once, from its own pot or tier (SV3). */
+function placedOnce(view: DrawView) {
+	const teams = view.steps.map(({ team }) => team);
+	expect(new Set(teams).size).toBe(teams.length);
+	expect([...teams].sort()).toEqual(
+		view.origins.flatMap((origin) => origin.teams).sort(),
+	);
+	for (const { team, origin } of view.steps)
+		expect(
+			view.origins.find(({ number }) => number === origin)?.teams,
+		).toContain(team);
+}
+
+describe("competition.draw of a Swiss by pots", () => {
+	it("SV1: a Swiss drawn by pots tells its pots, its round-1 series, steps and relaxed rules", () => {
+		const { draw } = create(drawnSwiss());
+		const view = draw("swiss-cup", "swiss");
+		expect(view).toMatchObject({
+			stage: "swiss",
+			stages: ["swiss"],
+			kind: "pairs",
+			rule: {
+				meet: [
+					[1, 4],
+					[2, 3],
+				],
+				avoid: [],
+			},
+			origins: [
+				{ number: 1, teams: ["forge", "shoal"] },
+				{ number: 2, teams: ["breakwater", "sunspoke"] },
+				{ number: 3, teams: ["nightjar", "switchyard"] },
+				{ number: 4, teams: ["longreach", "flintwake"] },
+			],
+			destinations: [1, 2, 3, 4].map((n) => ({ id: `swiss-1-${n}`, size: 2 })),
+			relaxed: [],
+		});
+		expect(view.steps).toHaveLength(8);
+	});
+
+	it("SV2: the last step leaves the round-1 pairs of competition.paired, before and after round 1 is played", () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: 0, max: 2 ** 32 - 1 }),
+				fc.boolean(),
+				(seed, tight) => {
+					const season = create(
+						drawnSwiss(["region"]),
+						tight ? crowded : distinct,
+						seed,
+					);
+					const paired = round1(season.facts);
+					expect(paired).toBeDefined();
+					const expected = (view: DrawView) => {
+						const layout = finalLayout(view);
+						expect(view.destinations.map(({ id }) => layout.get(id))).toEqual(
+							paired?.pairs,
+						);
+						expect(view.relaxed).toEqual(paired?.relaxed);
+					};
+					expected(season.draw("swiss-cup", "swiss"));
+					season.play((facts) =>
+						facts.some(
+							(fact) => fact.type === "competition.paired" && fact.round === 2,
+						),
+					);
+					expected(season.draw("swiss-cup", "swiss"));
+				},
+			),
+			{ numRuns: 12 },
+		);
+	});
+
+	it("SV3: each team leaves its own pot in one step, pot 1 against 4 before 2 against 3", () => {
+		const view = create(drawnSwiss(), distinct, 3).draw("swiss-cup", "swiss");
+		placedOnce(view);
+		expect(view.steps.map(({ origin }) => origin)).toEqual([
+			1, 4, 1, 4, 2, 3, 2, 3,
+		]);
+	});
+
+	it("SV4: asking does not change the facts of a season with a drawn Swiss", () => {
+		const quiet = create(drawnSwiss(["region"]), crowded, 5);
+		const asked = create(drawnSwiss(["region"]), crowded, 5);
+		const quietFacts = [...quiet.facts, ...quiet.play()];
+		const askedFacts = [...asked.facts];
+		for (;;) {
+			const { day } = competitionViews.overview.parse(
+				asked.view("season.overview"),
+			);
+			if (day === null) break;
+			const position = asked.position();
+			const first = asked.ask("competition.draw", {
+				competition: "swiss-cup",
+				stage: "swiss",
+			});
+			expect(
+				asked.ask("competition.draw", {
+					competition: "swiss-cup",
+					stage: "swiss",
+				}),
+			).toEqual(first);
+			expect(asked.position()).toBe(position);
+			askedFacts.push(...asked.send("season.playDay", { day }));
+		}
+		expect(JSON.stringify(askedFacts)).toBe(JSON.stringify(quietFacts));
+	});
+
+	it("SV9: a Swiss that pairs one region goes on the step that breaks it, and none without it", () => {
+		const calm = create(drawnSwiss(["region"]), distinct).draw(
+			"swiss-cup",
+			"swiss",
+		);
+		expect(calm.relaxed).toEqual([]);
+		expect(calm.steps.some((step) => "relaxed" in step)).toBe(false);
+		// Five of one region in eight: pot 2 against 3 cannot keep them apart.
+		const tight = create(drawnSwiss(["region"]), crowded);
+		const view = tight.draw("swiss-cup", "swiss");
+		expect(view.relaxed).toEqual(["region"]);
+		const marked = view.steps.flatMap((step, index) =>
+			step.relaxed ? [{ index, step }] : [],
+		);
+		expect(marked).toHaveLength(1);
+		expect(marked[0]?.step.relaxed).toEqual(["region"]);
+		// The step is the second team of a series of two teams of one region.
+		const { index = 0, step } = marked[0] ?? {};
+		const rival = view.steps.find(
+			(other, at) => at < index && other.destination === step?.destination,
+		);
+		const regionOf = new Map(crowded.map(({ id, region }) => [id, region]));
+		expect(regionOf.get(rival?.team ?? "")).toBe(
+			regionOf.get(step?.team ?? ""),
+		);
+	});
+});
+
+describe("competition.draw of Worlds", () => {
+	const worlds = (seed: number) => {
+		const c = core(loadRealContent());
+		const facts = c.send("tournament.create", {
+			year: 2026,
+			seed,
+			format: { kind: "preset", preset: "worlds" },
+		});
+		return { ...c, facts };
+	};
+
+	it("SV1 to SV3: the play-in is one tier of four into two series, the better seed first", () => {
+		const season = worlds(11);
+		const view = season.draw("worlds", "playin");
+		expect(view).toMatchObject({
+			stage: "playin",
+			stages: ["playin"],
+			kind: "pairs",
+			rule: { meet: [], avoid: [] },
+			relaxed: [],
+		});
+		expect(view.origins).toHaveLength(1);
+		expect(view.origins[0]?.teams).toHaveLength(4);
+		expect(view.destinations).toHaveLength(2);
+		placedOnce(view);
+		const series = firstRound(
+			competitionViews.bracket.parse(
+				season.view("competition.bracket", {
+					competition: "worlds",
+					stage: "playin",
+				}),
+			),
+		);
+		const layout = finalLayout(view);
+		for (const { id, teams } of series) expect(layout.get(id)).toEqual(teams);
+		expect(
+			view.steps.map(({ destination, slot }) => [destination, slot]),
+		).toEqual(
+			view.destinations.flatMap(({ id }) => [
+				[id, 0],
+				[id, 1],
+			]),
+		);
+	});
+
+	it("SV1 to SV3: once the play-in ends, the Swiss draws sixteen teams from four pots into eight series", () => {
+		const season = worlds(11);
+		expect(
+			season.ask("competition.draw", { competition: "worlds", stage: "swiss" }),
+		).toMatchObject({ ok: false, error: { code: "invalid-stage-ref" } });
+		const facts = season.play((all) => round1(all) !== undefined);
+		const paired = round1(facts);
+		const view = season.draw("worlds", "swiss");
+		const pots = view.origins.map(({ teams }) => teams.length);
+		expect(pots).toEqual([4, 4, 4, 4]);
+		expect(view).toMatchObject({
+			stage: "swiss",
+			kind: "pairs",
+			rule: {
+				meet: [
+					[1, 4],
+					[2, 3],
+				],
+			},
+			relaxed: paired?.relaxed,
+		});
+		expect(view.destinations).toHaveLength(8);
+		placedOnce(view);
+		const layout = finalLayout(view);
+		expect(view.destinations.map(({ id }) => layout.get(id))).toEqual(
+			paired?.pairs,
+		);
+	});
+});
+
 describe("season.overview draws", () => {
 	type Overview = ReturnType<typeof competitionViews.overview.parse>;
 	const drawsOf = (overview: Overview, competition: string) =>
@@ -481,16 +723,32 @@ describe("season.overview draws", () => {
 		]);
 	});
 
+	it("SV10: a Swiss drawn by pots is a draw too, ready once its round 1 is paired", () => {
+		expect(drawsOf(overviewOf(create(drawnSwiss())), "swiss-cup")).toEqual([
+			{ stage: "swiss", status: "ready" },
+			{ stage: "knockout", status: "waiting" },
+		]);
+		const real = core(loadRealContent());
+		real.send("tournament.create", {
+			year: 2026,
+			seed: 11,
+			format: { kind: "preset", preset: "worlds" },
+		});
+		expect(drawsOf(overviewOf(real), "worlds")).toEqual([
+			{ stage: "playin", status: "ready" },
+			{ stage: "swiss", status: "waiting" },
+			{ stage: "knockout", status: "waiting" },
+		]);
+		real.play((all) => round1(all) !== undefined);
+		expect(drawsOf(overviewOf(real), "worlds")).toEqual([
+			{ stage: "playin", status: "ready" },
+			{ stage: "swiss", status: "ready" },
+			{ stage: "knockout", status: "waiting" },
+		]);
+	});
+
 	it("SV10: a draw is ready exactly when competition.draw answers it", () => {
-		const season = create(
-			swissCup(
-				[
-					[1, 2],
-					[3, 4],
-				],
-				[[1, 2]],
-			),
-		);
+		const season = create(drawnSwiss());
 		const seen = new Set<string>();
 		for (;;) {
 			const overview = overviewOf(season);
