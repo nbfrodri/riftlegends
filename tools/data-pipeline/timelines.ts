@@ -1,6 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
+import rules from "../../packages/core/content/rules.json" with {
+	type: "json",
+};
+import { respawnTime } from "../../packages/core/match/death-timer.ts";
 import { type Client, type ClientOptions, wikiUrl } from "./client.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
@@ -112,32 +116,9 @@ export function digestTimeline(raw: unknown): GameDigest {
 	return digest;
 }
 
-/** Base respawn window by level (tenths of a second), LoL Wiki "Death". */
-const baseRespawn = [
-	100, 100, 120, 120, 140, 160, 200, 250, 280, 325, 350, 375, 400, 425, 450,
-	475, 500, 525,
-];
-
-/** Time increase factor in thousandths of a percentage point (cap 50 %). */
-function timeIncrease(second: number) {
-	const steps = (from: number) => Math.ceil((second - from) / 30);
-	if (second < 900) return 0;
-	if (second < 1800) return steps(900) * 425;
-	if (second < 2700) return 12_750 + steps(1800) * 300;
-	return Math.min(50_000, 21_750 + steps(2700) * 1_450);
-}
-
-/** Seconds a player stays dead at `level` when dying at game second `second`. */
+/** Seconds a player stays dead at `level` when dying at game second `second`: the simulation's own death timer (#654). */
 export function deathSeconds(level: number, second: number) {
-	const base = baseRespawn[Math.min(18, Math.max(1, level)) - 1] as number;
-	const scaled = base * (100_000 + timeIncrease(second));
-	const quotient = Math.floor(scaled / 100_000);
-	const rest = scaled % 100_000;
-	const tenths =
-		rest > 50_000 || (rest === 50_000 && quotient % 2)
-			? quotient + 1
-			: quotient;
-	return Math.ceil(tenths / 10);
+	return respawnTime(rules.deathTimer, level, second) - second;
 }
 
 const levelAt = (digest: GameDigest, pid: number, second: number) =>
