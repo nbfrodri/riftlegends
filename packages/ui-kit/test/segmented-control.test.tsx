@@ -101,3 +101,32 @@ test("#376: enabled options show a press; a disabled one does not", () => {
 	expect(label("Bo1")).toMatch(/(^|\s)press(\s|$)/);
 	expect(label("Bo5")).not.toMatch(/(^|\s)press(\s|$)/);
 });
+
+test("an option's description describes its radio and keeps its name", () => {
+	render(
+		<SegmentedControl
+			label="Scale"
+			options={[
+				{ value: "100", label: "100%" },
+				{
+					value: "125",
+					label: "125%",
+					disabled: true,
+					description: "Does not fit this screen",
+				},
+			]}
+			value="100"
+			onChange={() => {}}
+		/>,
+	);
+	const radio = screen.getByRole("radio", { name: "125%" });
+	const describedBy = radio.getAttribute("aria-describedby") ?? "";
+	expect(document.getElementById(describedBy)?.textContent).toBe(
+		"Does not fit this screen",
+	);
+	expect(
+		screen
+			.getByRole("radio", { name: "100%" })
+			.hasAttribute("aria-describedby"),
+	).toBe(false);
+});

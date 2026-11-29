@@ -7,6 +7,7 @@ const session = {
 	protocol: { handle: vi.fn() },
 };
 const mainFrame = {};
+const display = { x: 0, y: 0, width: 1920, height: 1040 };
 const loadRenderer = vi.fn();
 const assetSync = vi.fn(() => new Promise<never>(() => {}));
 const acquireInstance = vi.fn(() => true);
@@ -46,6 +47,10 @@ beforeEach(async () => {
 			loadURL = loadRenderer;
 		},
 		ipcMain: { handle: handlers.set.bind(handlers) },
+		screen: {
+			getAllDisplays: () => [{ workArea: display }],
+			getPrimaryDisplay: () => ({ workArea: display }),
+		},
 		shell: { openExternal: vi.fn() },
 		protocol: { registerSchemesAsPrivileged: vi.fn() },
 	}));

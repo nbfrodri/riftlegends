@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { LANGUAGE_STORAGE_KEY } from "../src/renderer/language";
+import { fakeSettings } from "./fake-settings";
 
 vi.mock("react-dom/client", () => ({
 	createRoot: vi.fn(() => ({ render: vi.fn() })),
@@ -22,7 +23,10 @@ test.each([
 	"mounts in $locale when system locale IPC is broken and preference is $stored",
 	async ({ stored, locale, calls }) => {
 		const systemLocale = vi.fn().mockRejectedValue(new Error("IPC failed"));
-		vi.stubGlobal("riftlegends", { systemLocale });
+		vi.stubGlobal("riftlegends", {
+			systemLocale,
+			settings: fakeSettings().api,
+		});
 		if (stored) localStorage.setItem(LANGUAGE_STORAGE_KEY, stored);
 		const root = document.createElement("div");
 		root.id = "root";
