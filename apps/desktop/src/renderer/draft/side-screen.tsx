@@ -46,6 +46,8 @@ function ChoiceCard({
 	const id = useId();
 	const { Icon, color, border } = styles[choice];
 	const Mark = checked ? CircleCheck : Circle;
+	// The map side needs no words; the pick order lists its picks.
+	const about = choice === "first" || choice === "last";
 	return (
 		<label
 			className={`press relative cursor-pointer ${panel} ${border} hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
@@ -57,7 +59,7 @@ function ChoiceCard({
 				onChange={select}
 				value={choice}
 				aria-labelledby={id}
-				aria-describedby={`${id}-about`}
+				aria-describedby={about ? `${id}-about` : undefined}
 				className="absolute size-px opacity-0"
 			/>
 			<span className="flex items-center gap-2">
@@ -70,9 +72,11 @@ function ChoiceCard({
 					className={`ml-auto size-5 ${checked ? "text-good" : "text-muted"}`}
 				/>
 			</span>
-			<span id={`${id}-about`} className="text-sm text-muted">
-				{t(`draft.side.${choice}.about`)}
-			</span>
+			{about && (
+				<span id={`${id}-about`} className="text-sm text-muted">
+					{t(`draft.side.${choice}.about`)}
+				</span>
+			)}
 		</label>
 	);
 }
