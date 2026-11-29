@@ -150,6 +150,16 @@ describe("#763: record of the champion on lock", () => {
 		).toBeNull();
 	});
 
+	test("sits on a dark band fitted to the text, so it reads over light art", async () => {
+		await renderInLocale(<Harness records={records} />);
+		act(() => setPicks(["toppy"]));
+		const line = lines()[0] as HTMLElement;
+		expect(line.classList.contains("bg-panel/85")).toBe(true);
+		// Over the art, out of the flow: the row keeps its height.
+		expect(line.classList.contains("absolute")).toBe(true);
+		expect(line.textContent).toBe("Champion23-8, 74%Player5-1");
+	});
+
 	test("picks already locked when the board mounts do not show it again", async () => {
 		await renderInLocale(<Harness records={records} picks={["toppy"]} />);
 		expect(lines()).toHaveLength(0);
