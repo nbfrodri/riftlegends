@@ -1,6 +1,6 @@
 # Rift Legends: guía para agentes
 
-Juego de gestión de esports de LoL para Windows y Linux. **Al empezar una sesión, ejecuta `scripts/session-context.sh`:** muestra los handoffs abiertos, los worktrees y los issues en curso. En Claude Code se ejecuta solo con un hook `SessionStart`, y `CLAUDE.md` importa el registro de decisiones. Antes de trabajar, lee el **[registro de decisiones](docs/decisions/README.md)** (las decisiones vigentes, con enlaces), [IDEA.md](IDEA.md) y el [plan general](docs/plans/00-plan-general.md). No vuelvas a preguntar lo que ya está decidido ahí. Cuando se tome o cambie una decisión, actualiza el registro en el mismo PR.
+Juego de gestión de esports de LoL para Windows y Linux. **Al empezar una sesión, ejecuta `scripts/session-context.sh`:** muestra los handoffs abiertos (`docs/handoffs/`, en `main`), los worktrees y los issues en curso. En Claude Code se ejecuta solo con un hook `SessionStart`, y `CLAUDE.md` importa el registro de decisiones. Antes de trabajar, lee el **[índice del registro de decisiones](docs/decisions/README.md)** (lo que vale para cualquier tarea), el fichero de decisiones del área de tu issue (la tabla del índice dice cuál), [IDEA.md](IDEA.md) y el [plan general](docs/plans/00-plan-general.md). No vuelvas a preguntar lo que ya está decidido ahí. Una decisión nueva o cambiada va, en el mismo PR, al final de la tabla de su área, con la forma que pide el índice.
 
 ## Delegación en Codex
 
@@ -17,8 +17,8 @@ Es una **app de escritorio instalable** (Electron) que funciona sin conexión, n
 
 ## Idioma
 
-- Código, identificadores, nombres de ramas y mensajes de commit: **inglés**.
-- Documentación, ADR, planes, issues y PR: **español**.
+- Código, identificadores, nombres de ramas, mensajes de commit y **títulos de PR** (Conventional Commit; al fusionar con squash son el commit de `main`): **inglés**.
+- Documentación, ADR, planes, issues y descripción de los PR: **español**.
 - Textos de la UI: siempre en los catálogos i18n (ES y EN).
 
 ## Estilo de escritura
@@ -63,6 +63,7 @@ Vale para **todo**: las fases del plan general, las funciones nuevas que se aña
    ```
 4. **Trabajar con TDD** (ver más abajo) y hacer commits Conventional en la rama.
 5. **PR.** Se abre contra `main` con la plantilla de PR y `Closes #NN` en la descripción. Al fusionar con squash, el issue se cierra y la tarjeta pasa sola a *Done*. Los PR de un mismo plan se pueden encadenar, pero cada uno cierra su issue.
+6. **Fusión.** Con el visto bueno del usuario, el PR entra por la cola de fusión (`scripts/queue.sh`), que trae `main`, regenera las capturas, espera el CI y comprueba el de `main` tras fusionar. Uso, log y conflictos: [scripts/README.md](scripts/README.md).
 
 ### Ramas y versiones
 

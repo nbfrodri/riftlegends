@@ -1,7 +1,7 @@
 # Plan 08 — Simulación de partida v1 y timeline
 
-- **Estado:** hecho (21-11-2026; PR #177, #178, #180–#184, #187 y el del #175). `match.play` sustituye a `game.finish`; `SIM_VERSION` 2. Redactado por Claude con las decisiones del usuario (al final) y el [estudio de DraftSim](../../research/draftsim-simulacion.md).
-- **Fase:** 2 · Draft rápido completo ([plan general](../../plans/00-plan-general.md)).
+- **Estado:** hecho (21-11-2026; PR #177, #178, #180–#184, #187 y el del #175). `match.play` sustituye a `game.finish`; `SIM_VERSION` 2. Redactado por Claude con las decisiones del usuario (al final) y el [estudio de DraftSim](../research/draftsim-simulacion.md).
+- **Fase:** 2 · Draft rápido completo ([plan general](00-plan-general.md)).
 - **Objetivo:** simular un game a partir del draft y de los jugadores. **El ganador sale de lo que pasa en la partida**: nadie decide el resultado de antemano para después contarlo. Todo es determinista y explicable, y sustituye al comando provisional `game.finish`.
 
 ## Contexto
@@ -363,7 +363,7 @@ Código en `packages/core/match/economy.ts`, usado por `stats.ts` (estadísticas
 
 ### Bandas observadas en competición
 
-Leaguepedia (CC BY-SA 3.0), [snapshot versionado](../../../packages/core/content/real/LICENSE) del commit `e0c27bd`. CBLOL, LCK, LCP, LCS, LEC y LPL aportan **2.378 partidas distintas** del 14 de enero al 10 de octubre de 2026 y **4.756 equipos-partida** con cinco roles completos. Cada equipo-partida pesa igual. Los cuatro campos de `ScoreboardPlayers` están completos (`Kills`, `Assists`, `DamageToChampions`, `Gold`). Se excluyen 13 equipos con cero bajas al calcular cuota de bajas y KP. KP es (bajas + asistencias) dividido por bajas del equipo.
+Leaguepedia (CC BY-SA 3.0), [snapshot versionado](../../packages/core/content/real/LICENSE) del commit `e0c27bd`. CBLOL, LCK, LCP, LCS, LEC y LPL aportan **2.378 partidas distintas** del 14 de enero al 10 de octubre de 2026 y **4.756 equipos-partida** con cinco roles completos. Cada equipo-partida pesa igual. Los cuatro campos de `ScoreboardPlayers` están completos (`Kills`, `Assists`, `DamageToChampions`, `Gold`). Se excluyen 13 equipos con cero bajas al calcular cuota de bajas y KP. KP es (bajas + asistencias) dividido por bajas del equipo.
 
 | Rol | Bajas % · media (P10–P90) | KP % · media (P10–P90) | Daño % · media (P10–P90) | Oro % · media (P10–P90) |
 | --- | ---: | ---: | ---: | ---: |
@@ -423,7 +423,7 @@ Ampliar el catálogo compartido `AiContent.identities` de `packages/core/content
 
 Ordenar planes activos por cuánto superan su umbral, después por número de campeones que aportan y, en empate, por ID ascendente. El primero es principal y el segundo, si existe, secundario. Con cero planes activos, el equipo queda sin identidad. En draft parcial, contar solo picks confirmados y usar una asignación legal estable para flex (orden `ROLES` e ID para desempatar). Las identidades detectadas son provisionales hasta completar la alineación. Un hueco o un rasgo de kit desconocido aporta cero.
 
-**Implementado (#349).** [`detectIdentities`](../../../packages/core/match/composition/identities.ts) lee `archetypes` y `power` del contenido y, si existen, `kit` y `ccKinds` (la señal `cc:targeted` es CC dirigido). Desde #448 el contenido publica `kit`, `ccKinds`, `split` y `traitSources` (opcionales; sin `kit` el kit es desconocido y con `kit: []` es conocido y sin rasgos), y con el contenido real las ocho identidades se activan en algún draft. Las reglas viven en el código, no en `identities.json`: ampliar el catálogo cambiaría las elecciones de la IA y sus goldens. Sin conectar aún a la IA ni a la partida. El desglose devuelve cada plan con su cuenta, aportantes, requisitos y `active`; los empates se resuelven por exceso, número de aportantes e ID.
+**Implementado (#349).** [`detectIdentities`](../../packages/core/match/composition/identities.ts) lee `archetypes` y `power` del contenido y, si existen, `kit` y `ccKinds` (la señal `cc:targeted` es CC dirigido). Desde #448 el contenido publica `kit`, `ccKinds`, `split` y `traitSources` (opcionales; sin `kit` el kit es desconocido y con `kit: []` es conocido y sin rasgos), y con el contenido real las ocho identidades se activan en algún draft. Las reglas viven en el código, no en `identities.json`: ampliar el catálogo cambiaría las elecciones de la IA y sus goldens. Sin conectar aún a la IA ni a la partida. El desglose devuelve cada plan con su cuenta, aportantes, requisitos y `active`; los empates se resuelven por exceso, número de aportantes e ID.
 
 #### Cruces de identidades
 
@@ -462,7 +462,7 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
 - **Contrato de #321.** Publicar en contenido real y ficticio `split`, `frontline`, los rasgos de `kit` usados en las tablas, `ccKinds` y su procedencia (los datos salen de #340, ver [Procedencia de los rasgos](#procedencia-de-los-rasgos-340)). Si faltan los datos de juego, `split` se estima como fallback con la categoría actual (tipo único, mitad física y mitad mágica para mixto, sin peso para utilidad). Si falta `frontline`, usar el mínimo de `tank` o cero. Mantener distinguible un kit desconocido de uno conocido sin un rasgo.
-- **IA de draft.** Puntuar la mejora tras un pick legal o la ventaja evitada al banear un posible pick rival. Fácil refuerza su plan con el detector y valora el perfil de daño frente a la primera línea visible. Normal usa todos los cruces y mira una réplica legal. Difícil comprueba además su respuesta. Atenuar el cruce, el perfil de daño y el control por el menor número de picks confirmados entre ambos equipos dividido por cinco. En la valoración de draft, contar cada cruce una vez y ponderar las ventanas temprana y tardía del cruce de tempo y escalado en proporción 2 a 1. Usar coherencia relativa al completar las dos alineaciones en lugar del refuerzo propio. Conservar azar y límites del [plan 07](07-ia-de-draft.md#dificultad).
+- **IA de draft.** Puntuar la mejora tras un pick legal o la ventaja evitada al banear un posible pick rival. Fácil refuerza su plan con el detector y valora el perfil de daño frente a la primera línea visible. Normal usa todos los cruces y mira una réplica legal. Difícil comprueba además su respuesta. Atenuar el cruce, el perfil de daño y el control por el menor número de picks confirmados entre ambos equipos dividido por cinco. En la valoración de draft, contar cada cruce una vez y ponderar las ventanas temprana y tardía del cruce de tempo y escalado en proporción 2 a 1. Usar coherencia relativa al completar las dos alineaciones en lugar del refuerzo propio. Conservar azar y límites del [plan 07](../archive/plans/07-ia-de-draft.md#dificultad).
 - **Presentación.** Publicar identidades en la vista del draft y en `match.started`, también si el cruce vale cero. Guardar en `match.event.causes` y `ai.decided` evidencia opcional de cada efecto (regla, fase, cuota de daño y valor de primera línea, según corresponda). Ejemplo de desglose «Tu equipo hace casi solo daño mágico y su línea frontal es fuerte». La ficha muestra la aportación a cada plan, el reparto de daño, la primera línea, el CC, la movilidad y la procedencia. Usar palabras e iconos accesibles, i18n ES/EN, tablas alineadas, selects Caja y campeones indisponibles en gris con raya diagonal. Los signos se reservan para el oro.
 
 #### Procedencia de los rasgos (#340)
@@ -524,7 +524,7 @@ Los arquetipos y requisitos de [detección](#detectar-identidades) activan el pl
 
 Los efectos temporales indican lado y zona y caducan al terminar el minuto siguiente. Cada jugada resuelta emite el lado iniciador, el ganador, `zone`, `second` entre 0 y 59 y una causa traducible. Conservar `side` como el ganador del hecho y añadir el iniciador como dato opcional para leer logs antiguos. Si la cazada provoca una baja, mostrar el rol de la víctima. Si faltaba visión, indicarlo en la causa. Las bajas se cuentan por lado autor y las capturas y estructuras se contabilizan con sus hechos canónicos. Ordenar por segundo y validar que el objetivo o la estructura aún esté disponible al aplicar cada hecho. El replay y el minimapa consumen esos hechos.
 
-**Determinismo.** Reservar el ID 45 para el sorteo de iniciativa. Usar un flujo por ID con `deriveSeed(seed, SCOPES.match, game, minute, id)`, en orden canónico de propuestas. Conservar los ID existentes y las posiciones de las tiradas de resultado si se traslada una puerta de frecuencia al selector. Cada disputa nueva resuelve con su propio flujo. Al introducir el primer cambio de hechos de jugadas, subir `SIM_VERSION` y regenerar goldens según el [plan 05](../../plans/05-rng-determinismo.md).
+**Determinismo.** Reservar el ID 45 para el sorteo de iniciativa. Usar un flujo por ID con `deriveSeed(seed, SCOPES.match, game, minute, id)`, en orden canónico de propuestas. Conservar los ID existentes y las posiciones de las tiradas de resultado si se traslada una puerta de frecuencia al selector. Cada disputa nueva resuelve con su propio flujo. Al introducir el primer cambio de hechos de jugadas, subir `SIM_VERSION` y regenerar goldens según el [plan 05](05-rng-determinismo.md).
 
 #### Disponibilidad de definitivas (#339)
 
@@ -572,11 +572,11 @@ Los valores son ejemplos del dato de juego, no constantes del código. **120 / 1
 
 La tabla modifica el peso de una propuesta válida en el selector de jugadas. Identificar los roles clave por los rasgos de cada plan y desempatar por orden de rol. Como estimación inicial, sumar o restar **600** según la condición, **1.200** para engage / wombo, y ponderar identidades principal y secundaria. Si coinciden condiciones, prevalece esperar. Tras un gasto, el rival puede aprovechar la ventana para forzar pelea o tomar un objetivo disponible según su plan.
 
-**Hechos y determinismo.** Guardar como datos opcionales del hecho los roles participantes que estaban en recarga, las definitivas gastadas y sus nuevos `readyAt`. La causa puede decir «Pelearon sin la ulti de su jungla» cuando participó y estaba en recarga. Publicar el estado por rol en el snapshot para el cara a cara de #337. En un log antiguo sin esos datos, el estado queda desconocido. Usar segundos enteros y punto fijo 10.000 según el [plan 05](../../plans/05-rng-determinismo.md). Los temporizadores y la selección de usos reutilizan el orden de la jugada. Mantener los flujos de azar existentes y subir `SIM_VERSION` con los primeros hechos o resultados modificados.
+**Hechos y determinismo.** Guardar como datos opcionales del hecho los roles participantes que estaban en recarga, las definitivas gastadas y sus nuevos `readyAt`. La causa puede decir «Pelearon sin la ulti de su jungla» cuando participó y estaba en recarga. Publicar el estado por rol en el snapshot para el cara a cara de #337. En un log antiguo sin esos datos, el estado queda desconocido. Usar segundos enteros y punto fijo 10.000 según el [plan 05](05-rng-determinismo.md). Los temporizadores y la selección de usos reutilizan el orden de la jugada. Mantener los flujos de azar existentes y subir `SIM_VERSION` con los primeros hechos o resultados modificados.
 
 ### Invariantes y calibración
 
-El ganador sigue siendo el equipo que derriba el nexo en el bucle por minuto. El nexo fija la duración. El límite de seguridad solo detecta un fallo de simulación. #326 actúa sobre atribución y estadísticas, y cambia el oro a por jugador (los totales por lado no cambian al repartir). La ventaja de oro relativa, #320 y #339 pueden cambiar qué disputas ocurren y sus probabilidades para un draft dado. En cada entrega que cambie los bytes, subir `SIM_VERSION` desde la versión vigente y regenerar los goldens afectados con `pnpm goldens:update`, según el [plan 05](../../plans/05-rng-determinismo.md). Leer los hechos previos y conservar sus estadísticas guardadas. Reutilizar punto fijo y RNG por ámbito en el núcleo puro.
+El ganador sigue siendo el equipo que derriba el nexo en el bucle por minuto. El nexo fija la duración. El límite de seguridad solo detecta un fallo de simulación. #326 actúa sobre atribución y estadísticas, y cambia el oro a por jugador (los totales por lado no cambian al repartir). La ventaja de oro relativa, #320 y #339 pueden cambiar qué disputas ocurren y sus probabilidades para un draft dado. En cada entrega que cambie los bytes, subir `SIM_VERSION` desde la versión vigente y regenerar los goldens afectados con `pnpm goldens:update`, según el [plan 05](05-rng-determinismo.md). Leer los hechos previos y conservar sus estadísticas guardadas. Reutilizar punto fijo y RNG por ámbito en el núcleo puro.
 
 Ampliar `packages/core/match/calibration` sobre las **1.000 semillas** actuales por pool (control y empaquetado, **600** para K1). Mantener K1–K5. Aplicar el mismo filtro y cálculo de percentiles que en la muestra real. Las tolerancias son provisionales y están en puntos porcentuales (pp). Informar por rol y pool del tamaño, media, percentiles y desvío.
 
@@ -825,7 +825,7 @@ La vieja ventaja de `fightPushAt` desaparece del perfil; su efecto lo dan las mu
 
 #### Determinismo y versión
 
-- Enteros y punto fijo 10.000 ([plan 05](../../plans/05-rng-determinismo.md)); los tiempos de muerte no usan azar.
+- Enteros y punto fijo 10.000 ([plan 05](05-rng-determinismo.md)); los tiempos de muerte no usan azar.
 - ID **46** para la conversión. Los ID existentes no cambian. Sin ámbitos RNG nuevos: las víctimas usan el flujo de su disputa y los autores, `matchAttribution`.
 - `SIM_VERSION` sube en la entrega que añade muertes y orden secuencial (14 si nada sube antes), y otra vez con la ventana. Goldens con `pnpm goldens:update`.
 
@@ -926,7 +926,7 @@ Sin bucle por segundo: las muertes son marcas de tiempo y se consultan al resolv
 
 #### Cómo los usa una disputa
 
-Todo en enteros y punto fijo 10.000 ([plan 05](../../plans/05-rng-determinismo.md)). La unidad es **un jugador vivo**: lo que vale en `numbers` un rol vivo en esa disputa (`NUMBERS_POINTS × peso del rol / 10.000`, #529). Así un recurso nunca vale más que una persona, y el desglose lo compara con algo que se entiende.
+Todo en enteros y punto fijo 10.000 ([plan 05](05-rng-determinismo.md)). La unidad es **un jugador vivo**: lo que vale en `numbers` un rol vivo en esa disputa (`NUMBERS_POINTS × peso del rol / 10.000`, #529). Así un recurso nunca vale más que una persona, y el desglose lo compara con algo que se entiende.
 
 1. **Participantes:** los vivos con peso en la disputa, como en #529.
 2. **Definitivas que cuentan:** las listas de los participantes, hasta 3 por lado en pelea u objetivo y 1 en una jugada local (gank, duelo, asedio). Primero los portadores con `engage` o `wombo`, después por `ROLES`.
@@ -1011,3 +1011,19 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | 2 | #339 Definitivas como recurso de pelea | `area:core` | U1–U5, C1, C2, C4, K12, K13 y regresión; `SIM_VERSION` 19 | #622 y #530 |
 | 3 | #374 Hechizos de invocador | `area:core` | H3–H5, C1, C2, C4, K28, K29 y regresión; `SIM_VERSION` 20 | 2 |
 | 4 | #358 (parte de recursos) Iconos y recargas en el cara a cara y causas en el desglose | `area:ui` | C3 | 2, 3 y #531 |
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Muertes y segundo de cada disputa (#528)
+
+2026-11-26. **Muertes y segundo de cada disputa** (#528, parte 2 del #523). `SideState.players` guarda `respawnAt` y `diedAt` por rol (sitio para la ulti de #339 y los hechizos de #374). Tiempo de muerte con la fórmula de la wiki en `rules.deathTimer` (BRW en décimas, TIF en milésimas de punto, medio hacia par) y el nivel de la curva de #527 en `rules.levelCurve` hasta #338. Víctimas, autores y asistentes están siempre vivos (un asistente que murió hace ≤ 10 s aún asiste); cada baja guarda `respawnAt` (opcional en el contrato) y el snapshot por minuto lo trae por jugador. Un muerto pierde su parte proporcional del oro pasivo (por minuto, sin cálculo por segundo). Cada disputa saca su segundo como **primera tirada** de su flujo y el minuto se resuelve en orden (segundo, ID) sobre el estado que dejan las anteriores. Las peleas ya no empiezan con menos de cinco vivos sin coste: la probabilidad crece con el cuadrado del lado con menos vivos (`FULL_TEAM_BOOST` 145 %), las bajas del perdedor van primero y los pesos de asistencias, `KILL_BASE`, `RAMPAGE_CHANCE` y el ancla de asistencias del apoyo se recalibran. Arista de K6 del jungla P10 ampliada a 7,5 (con muertos caben más bajas por partida). `SIM_VERSION` 16
+
+Fuente: [plan 08](08-simulacion-de-partida.md#estado-por-jugador), [#528](https://github.com/nbfrodri/riftlegends/issues/528).
+
+### Registro: `antiAp` y `antiAd` solo cuentan en la línea (#345)
+
+2026-11-24. **`antiAp` y `antiAd` solo cuentan en la línea** (#345): `resistVsDamage` aporta como máximo 2 puntos en los matchups de línea y se retira de los counters de equipo, de modo que nunca entra en la valoración de composición. Regenera `matchups.json` y `counters.json`; sin cambio de `SIM_VERSION`
+
+Fuente: [plan 08](08-simulacion-de-partida.md), [plan 11](11-datos-reales.md), [#345](https://github.com/nbfrodri/riftlegends/issues/345).

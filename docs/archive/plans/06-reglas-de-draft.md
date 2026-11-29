@@ -122,5 +122,15 @@
 
 1. Fearless **hard por defecto y configurable** por serie: hard, soft o sin fearless.
 2. En el último game posible **no se liberan** los campeones.
-3. La regla original de lados se sustituyó por la **elección dividida** del 22-11. Véase el [registro de decisiones](../../decisions/README.md#fase-2--draft-rápido).
+3. La regla original de lados se sustituyó por la **elección dividida** del 22-11. Véase el [registro de decisiones](../../decisions/draft.md#reglas-y-series).
 4. Temporizador **opcional, apagado por defecto**, de 30 s por acción.
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Elección previa al draft de la IA
+
+2026-11-23. En la elección previa al draft, la IA usa los pesos de su personalidad y la dificultad del coach. Las dos decisiones y el motivo de la IA quedan visibles hasta que el usuario entra al draft. Los hechos de este flujo usan `SIM_VERSION` 3.
+
+Fuente: [Plan 06](06-reglas-de-draft.md), [plan 05](../../plans/05-rng-determinismo.md).
