@@ -1,0 +1,192 @@
+import { existsSync, rmSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { encodeFact } from "@rift-legends/contracts";
+import type { Fact, Session } from "@rift-legends/core";
+import { SCHEMA_V1, SCHEMA_VERSION } from "./schema";
+
+/** The last applied command, kept to answer a retry after reopening. */
+type LastCommand = NonNullable<Session<unknown>["last"]>;
+
+export interface CareerMeta {
+	readonly gameVersion: string;
+	readonly contentVersion: number;
+	readonly simVersion: number;
+}
+
+/** What one accepted command leaves on disk. */
+export interface CommandRecord {
+	/** Position the next fact will take. */
+	readonly position: number;
+	/** The whole state, already serialized by its module. */
+	readonly state: string;
+	readonly gameDate: string;
+	readonly last: LastCommand;
+}
+
+interface LoadedCareer {
+	readonly meta: CareerMeta & {
+		readonly schemaVersion: number;
+		readonly gameDate: string;
+	};
+	readonly content: unknown;
+	readonly position: number;
+	readonly state: string;
+	readonly last: LastCommand;
+}
+
+export interface CareerStore {
+	load(): LoadedCareer;
+	/** Writes one command in one transaction; it is on disk when this returns. */
+	save(record: CommandRecord): void;
+	close(): void;
+}
+
+type Row = Record<string, unknown>;
+
+const connect = (path: string) => {
+	const db = new DatabaseSync(path);
+	db.exec("PRAGMA synchronous = FULL");
+	return db;
+};
+
+const transaction = (db: DatabaseSync, write: () => void) => {
+	db.exec("BEGIN IMMEDIATE");
+	try {
+		write();
+		db.exec("COMMIT");
+	} catch (error) {
+		if (db.isTransaction) db.exec("ROLLBACK");
+		throw error;
+	}
+};
+
+/** Encodes every fact first, so a fact that cannot be stored writes nothing. */
+const encode = (facts: readonly Fact[]) =>
+	facts.map((fact) => [fact.position, fact.type, encodeFact(fact)] as const);
+
+/** Encodes the record now and returns the writes for its transaction. */
+const writes = (record: CommandRecord) => {
+	const lines = encode(record.last.facts);
+	return (db: DatabaseSync) => {
+		const { position } = db.prepare("SELECT position FROM state").get() as Row;
+		if (position !== record.last.expectedPosition) {
+			throw new Error(
+				`The career is at position ${position}, not ${record.last.expectedPosition}`,
+			);
+		}
+		const insert = db.prepare(
+			"INSERT INTO facts (position, type, fact) VALUES (?, ?, ?)",
+		);
+		for (const line of lines) insert.run(...line);
+		db.prepare(
+			"UPDATE state SET position = ?, state = ?, last_expected = ?, last_key = ?",
+		).run(
+			record.position,
+			record.state,
+			record.last.expectedPosition,
+			record.last.key,
+		);
+		db.prepare("UPDATE meta SET game_date = ?").run(record.gameDate);
+	};
+};
+
+const load = (db: DatabaseSync): LoadedCareer => {
+	const meta = db.prepare("SELECT * FROM meta").get() as Row;
+	const content = db.prepare("SELECT json FROM content").get() as Row;
+	const state = db.prepare("SELECT * FROM state").get() as Row;
+	const facts = db
+		.prepare("SELECT fact FROM facts WHERE position >= ? ORDER BY position")
+		.all(state.last_expected as number)
+		.map((row) => JSON.parse(row.fact as string) as Fact);
+	return {
+		meta: {
+			schemaVersion: meta.schema_version as number,
+			gameVersion: meta.game_version as string,
+			contentVersion: meta.content_version as number,
+			simVersion: meta.sim_version as number,
+			gameDate: meta.game_date as string,
+		},
+		content: JSON.parse(content.json as string),
+		position: state.position as number,
+		state: state.state as string,
+		last: {
+			expectedPosition: state.last_expected as number,
+			key: state.last_key as string,
+			facts,
+		},
+	};
+};
+
+const storeOf = (db: DatabaseSync): CareerStore => ({
+	load: () => load(db),
+	save: (record) => {
+		const apply = writes(record);
+		transaction(db, () => apply(db));
+	},
+	close: () => db.close(),
+});
+
+/**
+ * Creates the file of a new career with its first command (`career.create`),
+ * all in one transaction. It never touches a file that already exists.
+ */
+export const createCareer = (
+	path: string,
+	career: {
+		readonly meta: CareerMeta;
+		readonly content: object;
+		readonly record: CommandRecord;
+	},
+): CareerStore => {
+	if (existsSync(path)) throw new Error(`A career already exists at ${path}`);
+	const json = encodeFact(career.content);
+	const first = writes(career.record);
+	const db = connect(path);
+	try {
+		transaction(db, () => {
+			db.exec(SCHEMA_V1);
+			const { meta, record } = career;
+			db.prepare("INSERT INTO meta VALUES (1, ?, ?, ?, ?, ?)").run(
+				SCHEMA_VERSION,
+				meta.gameVersion,
+				meta.contentVersion,
+				meta.simVersion,
+				record.gameDate,
+			);
+			db.prepare("INSERT INTO content VALUES (1, ?)").run(json);
+			db.prepare("INSERT INTO state VALUES (1, 0, '', 0, '')").run();
+			first(db);
+		});
+	} catch (error) {
+		db.close();
+		rmSync(path, { force: true });
+		throw error;
+	}
+	return storeOf(db);
+};
+
+/** Opens the file of a saved career; it never creates one. */
+export const openCareer = (path: string): CareerStore => {
+	if (!existsSync(path)) throw new Error(`Career not found: ${path}`);
+	const db = connect(path);
+	try {
+		const meta = db
+			.prepare(
+				"SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'meta'",
+			)
+			.get();
+		if (!meta) throw new Error(`${path} is not a career`);
+		const { schema_version: version } = db
+			.prepare("SELECT schema_version FROM meta")
+			.get() as Row;
+		if (version !== SCHEMA_VERSION) {
+			throw new Error(
+				`The career has schema version ${version}; this build reads ${SCHEMA_VERSION}`,
+			);
+		}
+	} catch (error) {
+		db.close();
+		throw error;
+	}
+	return storeOf(db);
+};

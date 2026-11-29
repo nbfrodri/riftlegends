@@ -169,6 +169,7 @@ describe("credits data", () => {
 		"packages/contracts",
 		"packages/core",
 		"packages/i18n",
+		"packages/persistence",
 		"packages/ui-kit",
 	];
 	// Bundled in the installer although it is a devDependency of the app.

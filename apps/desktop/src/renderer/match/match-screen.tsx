@@ -23,6 +23,7 @@ import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns } from "./respawns";
 import { sides, TeamTotals } from "./scoreboard";
 import { speedOptions } from "./speed-options";
+import { spellTimers } from "./spell-timers";
 import { teamMap } from "./team-map";
 import { TeamPanel } from "./team-panel";
 
@@ -146,6 +147,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 							lineup={lineup}
 							vision={player.ended ? vision : undefined}
 							down={respawnCountdowns(match.facts, player.second)}
+							spells={spellTimers(snapshot, match.facts, player.second)}
 						/>
 					</div>
 				</div>
