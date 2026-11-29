@@ -318,6 +318,34 @@ const scheduleSlot = z.object({
 	score: z.tuple([count, count]).optional(),
 	/** In a bracket stage, the id of its series in `competition.bracket`. */
 	match: id.optional(),
+	/**
+	 * Its round inside the stage, as the bracket and Swiss views name it (#679):
+	 * `n` numbers the round where its name has a number, `index` the series of
+	 * a bracket round that has several.
+	 */
+	round: z
+		.strictObject({
+			kind: z.enum([
+				"matchday",
+				"swiss",
+				"tiebreaker",
+				"final",
+				"semifinal",
+				"quarterfinal",
+				"round",
+				"upperFinal",
+				"upperRound",
+				"lowerFinal",
+				"lowerRound",
+				"grandFinal",
+				"reset",
+			]),
+			n: z.int().min(1).optional(),
+			index: z.int().min(1).optional(),
+		})
+		.optional(),
+	/** Its place among the series of its competition that day: 2 of 4. */
+	order: z.strictObject({ index: z.int().min(1), count: z.int().min(1) }),
 });
 
 export type ScheduleView = z.infer<typeof scheduleSlot>[];
