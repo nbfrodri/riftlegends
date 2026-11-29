@@ -13,16 +13,17 @@ import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
 
-const teams: Record<string, { name: string; short?: string }> = {
-	a: { name: "Alpha Esports", short: "ALP" },
-	b: { name: "Bravo Gaming", short: "BRV" },
-	c: { name: "Charlie", short: "CHA" },
-	d: { name: "Delta Dynasty International", short: "DEL" },
-	e: { name: "Echo", short: "ECH" },
-	f: { name: "Foxtrot", short: "FOX" },
-	g: { name: "Golf", short: "GLF" },
-	h: { name: "Hotel", short: "HTL" },
-};
+const teams: Record<string, { name: string; short?: string; league?: string }> =
+	{
+		a: { name: "Alpha Esports", short: "ALP", league: "LCK" },
+		b: { name: "Bravo Gaming", short: "BRV" },
+		c: { name: "Charlie", short: "CHA" },
+		d: { name: "Delta Dynasty International", short: "DEL" },
+		e: { name: "Echo", short: "ECH" },
+		f: { name: "Foxtrot", short: "FOX" },
+		g: { name: "Golf", short: "GLF" },
+		h: { name: "Hotel", short: "HTL" },
+	};
 const team = (id: string) => teams[id] ?? { name: id };
 
 const step = (
@@ -142,6 +143,9 @@ const origin = (name: string) =>
 		.getByRole("list", { name })
 		.querySelectorAll("[data-team]");
 const status = () => within(dialog()).getByRole("status").textContent;
+const stage = () => dialog().querySelector("[data-stage]") as HTMLElement;
+const pot = (name: string) =>
+	within(dialog()).getByRole("list", { name }).closest("[data-origin]");
 
 describe("SV11: on opening", () => {
 	test.each([
@@ -296,7 +300,10 @@ describe("SV14: a relaxed rule", () => {
 		expect(within(dialog()).queryByText(reason)).toBeNull();
 		expect(dialog().querySelector("[data-warn]")).toBeNull();
 		await user.click(button("Next") as HTMLElement);
-		expect(within(dialog()).getByText(reason)).toBeTruthy();
+		// In the footer, next to the step, and on the stage, which has the warning border.
+		expect(within(dialog()).getAllByText(reason)).toHaveLength(2);
+		expect(within(stage()).getByText(reason)).toBeTruthy();
+		expect(stage().className).toMatch(/\bborder-warn\b/);
 		const marked = dialog().querySelectorAll("[data-warn]");
 		expect(marked).toHaveLength(1);
 		expect(marked[0]?.contains(destination("Group B"))).toBe(true);
@@ -304,6 +311,7 @@ describe("SV14: a relaxed rule", () => {
 		await user.click(button("Next") as HTMLElement);
 		expect(within(dialog()).queryByText(reason)).toBeNull();
 		expect(dialog().querySelector("[data-warn]")).toBeNull();
+		expect(stage().className).not.toMatch(/\bborder-warn\b/);
 	});
 
 	test("stays in its group after «Skip»", async () => {
@@ -319,7 +327,7 @@ describe("SV14: a relaxed rule", () => {
 		const { user } = await open(pairs);
 		for (let i = 0; i < 6; i++) await user.click(button("Next") as HTMLElement);
 		expect(
-			within(dialog()).getByText(
+			within(stage()).getByText(
 				"Same region in one half of the bracket: no other draw was possible",
 			),
 		).toBeTruthy();
@@ -458,13 +466,78 @@ describe("SV18: screen reader", () => {
 	});
 });
 
-test("SV19: the dialog takes a fixed share of the window and never scrolls", async () => {
+test("SV19: the dialog fits its content within the window and never scrolls", async () => {
 	await open();
 	expect(dialog().className).toMatch(/\boverflow-hidden\b/);
-	expect(dialog().className).toMatch(/\bh-\[min\(/);
+	expect(dialog().className).toMatch(/\bmax-h-\[min\(/);
 	expect(
 		dialog().querySelector(
 			"[class*='overflow-y-auto'],[class*='overflow-auto']",
 		),
 	).toBeNull();
+});
+
+describe("the central stage (#742)", () => {
+	test("before the first ball it says which pot is next, and that pot is highlighted", async () => {
+		await open();
+		expect(within(stage()).getByText("Pot 1")).toBeTruthy();
+		expect(within(stage()).getByText("Next ball")).toBeTruthy();
+		expect(stage().getAttribute("aria-hidden")).toBe("true");
+		const active = dialog().querySelectorAll("[data-active]");
+		expect(active).toHaveLength(1);
+		expect(active[0]).toBe(pot("Pot 1"));
+		expect(active[0]?.className).toMatch(/\bborder-action\b/);
+		expect(active[0]?.className).toMatch(/\bbg-surface\b/);
+	});
+
+	test("shows the team just drawn in full, its league and where it goes", async () => {
+		const { user } = await open();
+		await user.click(button("Next") as HTMLElement);
+		const shown = within(stage());
+		expect(shown.getByText("Alpha Esports")).toBeTruthy();
+		expect(shown.getByText("LCK")).toBeTruthy();
+		expect(shown.getByText("To Group A")).toBeTruthy();
+		expect(shown.getByText("Pot 1")).toBeTruthy();
+		// The next ball still comes from pot 1.
+		expect(dialog().querySelector("[data-active]")).toBe(pot("Pot 1"));
+		await user.click(button("Next") as HTMLElement);
+		expect(dialog().querySelector("[data-active]")).toBe(pot("Pot 2"));
+	});
+
+	test("es-ES: the destination reads as a sentence", async () => {
+		const { user } = await open(groups(), { locale: "es-ES" });
+		await user.click(
+			within(dialog()).getByRole("button", { name: "Siguiente" }),
+		);
+		expect(within(stage()).getByText("Al grupo A")).toBeTruthy();
+	});
+
+	test("a pot keeps only the teams left and says when it is empty", async () => {
+		const { user } = await open();
+		await user.click(button("Next") as HTMLElement);
+		await user.click(button("Next") as HTMLElement);
+		expect(origin("Pot 1")).toHaveLength(0);
+		expect(
+			within(pot("Pot 1") as HTMLElement).getByText("All drawn"),
+		).toBeTruthy();
+		expect(
+			(pot("Pot 1") as HTMLElement).querySelectorAll(
+				"[aria-hidden='true'].border-dashed",
+			),
+		).toHaveLength(0);
+	});
+
+	test("after «Skip» the stage says the draw is complete and no pot is active", async () => {
+		const { user } = await open();
+		await user.click(button("Skip") as HTMLElement);
+		expect(within(stage()).getByText("Draw complete")).toBeTruthy();
+		expect(dialog().querySelector("[data-active]")).toBeNull();
+	});
+
+	test("a bracket goes to its series", async () => {
+		const { user } = await open(pairs);
+		expect(within(stage()).getByText("Tier 1")).toBeTruthy();
+		await user.click(button("Next") as HTMLElement);
+		expect(within(stage()).getByText("To Quarterfinal, series 1")).toBeTruthy();
+	});
 });
