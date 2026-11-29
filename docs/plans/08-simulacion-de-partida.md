@@ -867,7 +867,7 @@ Sin bucle por segundo: las muertes son marcas de tiempo y se consultan al resolv
 
 ## Ampliación 27-11: definitivas y hechizos como recursos con recarga (#339, #374)
 
-- **Estado:** aprobado por el usuario (27-11-2026; [decisiones](#decisiones-del-usuario-27-11-2026)). Issues [#339](https://github.com/nbfrodri/riftlegends/issues/339) y [#374](https://github.com/nbfrodri/riftlegends/issues/374); la UI va con #358 y #531. Definitivas implementadas en #339 ([qué quedó](#definitivas-implementadas-339-28-11-2026)).
+- **Estado:** aprobado por el usuario (27-11-2026; [decisiones](#decisiones-del-usuario-27-11-2026)). Issues [#339](https://github.com/nbfrodri/riftlegends/issues/339) y [#374](https://github.com/nbfrodri/riftlegends/issues/374); la UI va con #358 y #531. Definitivas implementadas en #339 ([qué quedó](#definitivas-implementadas-339-28-11-2026)) y hechizos en #374 ([qué quedó](#hechizos-implementados-374-28-11-2026)).
 - **Objetivo:** cada jugador lleva su definitiva y sus dos hechizos de invocador como recursos con recarga real. Un recurso listo ayuda a su lado en las disputas donde cuenta; al usarlo entra en recarga y el rival tiene una ventana.
 - **Qué cambia respecto al [diseño del 23-11](#disponibilidad-de-definitivas-339):** se apoya en el estado por jugador de #528, cuenta solo a los vivos (#529), mide la ventaja en fracciones de un jugador vivo en lugar de puntos sueltos, no añade tiradas y aplaza la tabla por identidad hasta que exista el selector de jugadas de #356. Donde las dos secciones difieran, manda esta.
 - **Base:** `SIM_VERSION` 18 (con #530, PR #612), `PlayerState` en `match/player-state.ts`, `rules.presence` y `rules.levelCurve`, y `ultCooldown` por rango ya en `content/real/champions/kits.json` (#340), aún sin publicar en el contrato de campeón.
@@ -999,9 +999,28 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | K6 | La participación del top ya era la cifra de K6 más lejos del pro (media +5,5 pp, P10 +8 pp sobre 27,3 %) y con las definitivas pasaba el límite. `ASSIST_BASE` del top baja de 12 a 8: media 57,1 % (pro 51,8 %). |
 | K16 | La mediana de la ventaja del ganador ya estaba arriba (12,5 k en 4.000 partidas, pro 10,6 k; banda hasta 13 k) y la muestra fija la pasaba. El oro de la torre baja de 1.600 a **1.500**: 12,0 k. |
 | C1 | Con los puntos y la ventana a 0, la partida de la semilla 42 es la de antes de #339 byte a byte, con el único otro cambio de código (el peso de asistencia del top) aplicado; el oro de la torre es regla y el test lo devuelve a 1.600 (`test/fixtures/neutral-42.golden`). |
-| Versión | `SIM_VERSION` **20**: el 19 lo tomó #627 (sorteos de MSI y Worlds) antes de fusionar esta entrega; #374 pasa a 21. |
+| Versión | `SIM_VERSION` **20**: el 19 lo tomó #627 (sorteos de MSI y Worlds) antes de fusionar esta entrega; #374 sube a 23 (#631 y #364 tomaron el 21 y el 22). |
 | C4 | Coste propio de las definitivas: ~3 % de CPU de `playMatch`; la ventana añade ~5 % de peleas. |
 | Pendiente | Iconos y recargas en el cara a cara (C3), con #358. |
+
+### Hechizos implementados (#374, 28-11-2026)
+
+| Tema | Qué quedó |
+| --- | --- |
+| Código | `match/spells.ts`: asignación, dónde ayuda cada hechizo, valor y gasto. `PlayerState.spells` guarda los dos hechizos con su `readyAt`; `MatchContext` guarda las recargas y, por rol, si el campeón es `dive` o `engage` y sus tipos de CC duro. |
+| Datos | `spellCooldowns` del contenido sale de `summoners.json` (CommunityDragon) en los dos contenidos. Cada campeón real lleva su par por rol (`spells`); sin par, la tabla por rol `rules.summoners`, que parte de los pares por defecto del pro (top y mid Flash + Teleport, jungla Flash + Castigo, ADC Barrera + Flash, apoyo Flash + Heal). El ficticio solo usa la tabla. |
+| Dónde | Como la tabla de efectos. El gank cuenta los hechizos de la línea que golpea (bot: ADC y apoyo); el carril sale de la segunda tirada del gank, leída antes sobre una copia del flujo, así que ninguna tirada se mueve. Castigo no cuenta ni se gasta (decisión 4). Ghost aún no tiene jugada. |
+| Valor | Flash, Teleport, Ignite y Exhaust **200** por 10.000 de un jugador vivo de su rol; Heal, Barrera y Cleanse **100**; ×1,5 (`boost`) con Exhaust contra `dive` o `engage` y con Cleanse contra dos tipos de CC duro o más entre los rivales de la disputa. El ⅛ y 1⁄16 del diseño valían la mitad y la cuarta parte de la ulti en ¼; #339 dejó la ulti en 400, así que los hechizos guardan esa proporción. Con ⅛ (1.250) K16 fallaba: el 5,2 % de los ganadores del pool real acababa por detrás en oro (main 4,3 %, banda ≤ 5 %). Con 200 / 100, 4,5 %. **Valores aprobados por el usuario (28-11).** |
+| Ignite | Sin el ×1,5 contra `sustain`: el contrato de campeón no publica la curación. Pendiente de publicar ese rasgo. |
+| Gasto | Lo que contó se gasta en los dos lados, gane quien gane, con `readyAt = segundo + recarga` (sin aceleración). |
+| Hechos | `spent` y `onCooldown` reutilizan `resource` con el id del hechizo (hasta 15 por lado); `spells` en el snapshot. Una causa por hechizo (`flash`, `teleport`…). La nota del registro junta ultis y hechizos: «Pelearon sin la ulti de su jungla y los flash de su mid y su support»; en un gank, «Llegaron al gank sin el flash de su mid». |
+| K28 | Gank contra un laner sin Flash frente al mismo con Flash (pool real, 200 partidas, 4.695 pares): **+0,47 pp**, nunca negativo. |
+| K29 | Banda estimada: Flash 1,5–5 y ulti 3–12 por jugador y 30 min en la mediana de cada rol. Medido: Flash 2,5 (jungla) a 3,7; ulti 8,1 a 10,3. La referencia de `V5 data` (decisión 5) queda pendiente. |
+| C1 | Con los puntos de los hechizos a 0, la partida de la semilla 42 es la de `SIM_VERSION` 22 byte a byte (`test/fixtures/neutral-374-42.golden`). |
+| Regresión | K1–K22 en verde en los cuatro pools sin tocar ninguna banda. |
+| Versión | `SIM_VERSION` **23**. |
+| Cara a cara (C3) | Los dos hechizos de cada jugador, apilados en una pista fija de 20 px (iconos de 18 px) entre el campeón y el nombre (como el marcador del cliente), en el orden del snapshot. Icono oficial de CommunityDragon (`spells/<id>.png`, 64×64, en la caché con host exacto, SHA-256, tamaño máximo y cabecera PNG; la pantalla de carga lo espera, #555) y, sin caché, un dibujo propio de Lucide. En recarga, el icono se atenúa en gris y lleva encima el tiempo que falta en minutos, con formato m:ss («4:30», «0:45»; decisión del usuario del 29-11), en texto normal sin fondo, por encima de la insignia del campeón. El tiempo sale del snapshot del minuto más los `spent` de los hechos hasta el segundo de la reproducción (`spell-timers.ts`). El lector oye «Flash listo», «Barrera lista» o «Flash en recarga, 4 minutos 30 segundos»; el tooltip Caja da el nombre. Sin ninguna columna nueva: cabe a 1280×720. Petición del usuario del 28-11, en #685. |
+| Pendiente | Ulti en el cara a cara y causas en el desglose, con #358; tabla por identidad y jugada que busca al laner sin Flash, con #356. |
 
 ### Troceado (milestone «Fase 3.5 — Simulación por composiciones»)
 
@@ -1011,3 +1030,19 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | 2 | #339 Definitivas como recurso de pelea | `area:core` | U1–U5, C1, C2, C4, K12, K13 y regresión; `SIM_VERSION` 19 | #622 y #530 |
 | 3 | #374 Hechizos de invocador | `area:core` | H3–H5, C1, C2, C4, K28, K29 y regresión; `SIM_VERSION` 20 | 2 |
 | 4 | #358 (parte de recursos) Iconos y recargas en el cara a cara y causas en el desglose | `area:ui` | C3 | 2, 3 y #531 |
+
+## Detalle movido del registro de decisiones
+
+Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
+
+### Registro: Muertes y segundo de cada disputa (#528)
+
+2026-11-26. **Muertes y segundo de cada disputa** (#528, parte 2 del #523). `SideState.players` guarda `respawnAt` y `diedAt` por rol (sitio para la ulti de #339 y los hechizos de #374). Tiempo de muerte con la fórmula de la wiki en `rules.deathTimer` (BRW en décimas, TIF en milésimas de punto, medio hacia par) y el nivel de la curva de #527 en `rules.levelCurve` hasta #338. Víctimas, autores y asistentes están siempre vivos (un asistente que murió hace ≤ 10 s aún asiste); cada baja guarda `respawnAt` (opcional en el contrato) y el snapshot por minuto lo trae por jugador. Un muerto pierde su parte proporcional del oro pasivo (por minuto, sin cálculo por segundo). Cada disputa saca su segundo como **primera tirada** de su flujo y el minuto se resuelve en orden (segundo, ID) sobre el estado que dejan las anteriores. Las peleas ya no empiezan con menos de cinco vivos sin coste: la probabilidad crece con el cuadrado del lado con menos vivos (`FULL_TEAM_BOOST` 145 %), las bajas del perdedor van primero y los pesos de asistencias, `KILL_BASE`, `RAMPAGE_CHANCE` y el ancla de asistencias del apoyo se recalibran. Arista de K6 del jungla P10 ampliada a 7,5 (con muertos caben más bajas por partida). `SIM_VERSION` 16
+
+Fuente: [plan 08](08-simulacion-de-partida.md#estado-por-jugador), [#528](https://github.com/nbfrodri/riftlegends/issues/528).
+
+### Registro: `antiAp` y `antiAd` solo cuentan en la línea (#345)
+
+2026-11-24. **`antiAp` y `antiAd` solo cuentan en la línea** (#345): `resistVsDamage` aporta como máximo 2 puntos en los matchups de línea y se retira de los counters de equipo, de modo que nunca entra en la valoración de composición. Regenera `matchups.json` y `counters.json`; sin cambio de `SIM_VERSION`
+
+Fuente: [plan 08](08-simulacion-de-partida.md), [plan 11](11-datos-reales.md), [#345](https://github.com/nbfrodri/riftlegends/issues/345).

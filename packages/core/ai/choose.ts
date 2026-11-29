@@ -1,5 +1,6 @@
 import type { AiSettings } from "@rift-legends/contracts";
-import { abs, type Fixed, max, mul, SCALE } from "../math";
+import { type Fixed, mul, SCALE } from "../math/fixed";
+import { abs, max } from "../math/int";
 import { int, weighted } from "../rng/helpers";
 import type { Rng } from "../rng/streams";
 import type { Component } from "./context";
@@ -68,7 +69,15 @@ export const difficultyOf = (settings: AiSettings): Difficulty => {
 	return coachRating < 40 ? "normal" : "hard";
 };
 
-const weigh = (scored: Scored, weights: Weights) => {
+/** A candidate with its weighted breakdown, as `choose` reads it. */
+export interface Weighed {
+	readonly champion: string;
+	readonly components: readonly Component[];
+	readonly total: number;
+}
+
+/** The weighted breakdown of a candidate: nonzero components, largest first. */
+export const weigh = (scored: Scored, weights: Weights): Weighed => {
 	const components = scored.components
 		.map(({ key, points }) => ({
 			key,
@@ -81,11 +90,36 @@ const weigh = (scored: Scored, weights: Weights) => {
 };
 
 /** The weighted total of a candidate, without building its breakdown. */
-const weightedTotal = ({ components }: Scored, weights: Weights) => {
+export const weightedTotal = ({ components }: Scored, weights: Weights) => {
 	let total = 0;
 	for (const { key, points } of components)
 		total += mul(points as Fixed, weights[key] ?? (SCALE as Fixed));
 	return total;
+};
+
+/**
+ * The indices of the first `count` entries by total, highest first, ties by
+ * champion id: the order of a full sort, without sorting everything.
+ */
+export const topIndices = (
+	totals: readonly number[],
+	champions: readonly string[],
+	count: number,
+): number[] => {
+	const top: number[] = [];
+	const before = (a: number, b: number) =>
+		(totals[a] as number) > (totals[b] as number) ||
+		(totals[a] === totals[b] &&
+			(champions[a] as string) < (champions[b] as string));
+	for (let index = 0; index < totals.length; index++) {
+		if (top.length === count && !before(index, top[count - 1] as number))
+			continue;
+		let at = top.length;
+		while (at > 0 && before(index, top[at - 1] as number)) at--;
+		top.splice(at, 0, index);
+		if (top.length > count) top.pop();
+	}
+	return top;
 };
 
 /**
@@ -96,30 +130,22 @@ export const topRanked = (
 	candidates: readonly Scored[],
 	weights: Weights,
 	count: number,
-) => {
-	const top: { index: number; total: number }[] = [];
-	const before = (a: { index: number; total: number }, b: typeof a) =>
-		a.total > b.total ||
-		(a.total === b.total &&
-			(candidates[a.index] as Scored).champion <
-				(candidates[b.index] as Scored).champion);
-	for (let index = 0; index < candidates.length; index++) {
-		const entry = {
-			index,
-			total: weightedTotal(candidates[index] as Scored, weights),
-		};
-		if (top.length === count && !before(entry, top[count - 1] as typeof entry))
-			continue;
-		let at = top.length;
-		while (at > 0 && before(entry, top[at - 1] as typeof entry)) at--;
-		top.splice(at, 0, entry);
-		if (top.length > count) top.pop();
-	}
-	return top.map(({ index }) => weigh(candidates[index] as Scored, weights));
-};
+) =>
+	topIndices(
+		candidates.map((c) => weightedTotal(c, weights)),
+		candidates.map((c) => c.champion),
+		count,
+	).map((index) => weigh(candidates[index] as Scored, weights));
 
 const share = (part: number, whole: number) =>
 	Number((BigInt(part) * 10_000n) / BigInt(whole));
+
+/**
+ * How many of the ranked candidates `choose` reads: its pool and the
+ * wildcards just outside it, up to `WILDCARD_REACH`.
+ */
+export const rankedCount = (profile: Profile, difficulty: Difficulty) =>
+	max(max(1, DIFFICULTY[difficulty].pool + profile.pool), WILDCARD_REACH);
 
 /**
  * Picks among the best candidates (plan 07, C2): integer weights that fall
@@ -133,19 +159,32 @@ export const choose = (
 ): Decision => {
 	if (candidates.length === 0)
 		throw new RangeError("No candidates to choose from");
-	const rules = DIFFICULTY[difficulty];
-	const poolSize = max(1, rules.pool + profile.pool);
 	// `ranked` is read only through `pool` (the first `poolSize`), `outside` (up to
 	// rank `WILDCARD_REACH`, so its length and the draw over it are the same as
 	// with the full list) and `alternatives` (the first three other than the
 	// chosen one, who is itself in the first `max(poolSize, WILDCARD_REACH)`:
 	// four entries are enough). Keeping that many leaves every read and every
 	// draw of the rng as it was with the whole list ranked.
-	const ranked = topRanked(
-		candidates,
-		profile.weights,
-		max(poolSize, WILDCARD_REACH),
+	return chooseRanked(
+		rng,
+		topRanked(candidates, profile.weights, rankedCount(profile, difficulty)),
+		profile,
+		difficulty,
 	);
+};
+
+/**
+ * `choose` with the candidates already ranked: the first `rankedCount` by
+ * weighted total (ties by id), as `topRanked` gives them. Not empty.
+ */
+export const chooseRanked = (
+	rng: Rng,
+	ranked: readonly Weighed[],
+	profile: Profile,
+	difficulty: Difficulty,
+): Decision => {
+	const rules = DIFFICULTY[difficulty];
+	const poolSize = max(1, rules.pool + profile.pool);
 	const temperature = mul(
 		rules.temperature as Fixed,
 		profile.temperature as Fixed,

@@ -72,6 +72,7 @@ test("Q1: before day 0 every competition and stage is pending, without a leader"
 						endDay: expect.any(Number),
 					},
 				],
+				draws: [],
 			},
 		],
 	});
