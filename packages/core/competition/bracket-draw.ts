@@ -115,11 +115,15 @@ function search(
 
 type Placed = Pick<DrawEntrant, "team" | "region">;
 
-function broken(rule: DrawRule, line: readonly Placed[], met: Met) {
+function broken(
+	rule: DrawRule,
+	line: readonly (Placed | undefined)[],
+	met: Met,
+) {
 	const n = line.length;
 	return line.some((a, i) =>
 		line.some((b, j) => {
-			if (j <= i) return false;
+			if (j <= i || !a || !b) return false;
 			if (rule === "regionHalf")
 				return n >= 4 && i < n / 2 === j < n / 2 && a.region === b.region;
 			if (j !== i + 1 || i % 2) return false;
@@ -131,10 +135,11 @@ function broken(rule: DrawRule, line: readonly Placed[], met: Met) {
 /**
  * Rules of `avoid` that a first round breaks. `line` holds the teams in
  * bracket order (1-8, 4-5, 2-7, 3-6): pairs side by side, halves split in two.
+ * An empty slot breaks nothing, so a half-drawn line can be checked too.
  */
 export function brokenRules(
 	avoid: readonly DrawRule[],
-	line: readonly Placed[],
+	line: readonly (Placed | undefined)[],
 	met: Met,
 ): DrawRule[] {
 	return avoid.filter((rule) => broken(rule, line, met));
@@ -212,7 +217,7 @@ export function drawBracket(
 }
 
 /** Teams that already met in another stage of the same competition. */
-function rivalsBefore(
+export function rivalsBefore(
 	graph: StageGraph,
 	node: StageNode,
 	outcomes: StageOutcomes,

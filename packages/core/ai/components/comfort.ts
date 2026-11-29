@@ -1,5 +1,5 @@
 import type { AiContent } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { SCALE } from "../../math/fixed";
 
 type Player = AiContent["players"][number];
 

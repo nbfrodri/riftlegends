@@ -1,6 +1,5 @@
 import { buttonStyle } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { Link } from "@tanstack/react-router";
 import {
 	BookOpenText,
 	ExternalLink,
@@ -167,22 +166,11 @@ function LibraryGroups() {
 	);
 }
 
-/** Settings, «Créditos»: data sources, libraries and legal notice (plan 11, A6). */
-export function CreditsScreen() {
+/** Settings, «Créditos» tab: data sources, libraries and legal notice (plan 11, A6). */
+export function CreditsPanel() {
 	const { t } = useTranslation();
 	return (
-		<div className="flex min-h-full flex-col gap-[clamp(16px,2.6vh,28px)] pt-[clamp(14px,2.1vh,24px)]">
-			<header className={cn(gutter, "flex items-center justify-between gap-4")}>
-				<div className="flex items-center gap-3">
-					<img src="./icon-small.svg" alt="" width="36" height="36" />
-					<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
-						{t("credits.title")}
-					</h1>
-				</div>
-				<Link to="/ajustes" className={buttonStyle("secondary")}>
-					{t("credits.back")}
-				</Link>
-			</header>
+		<div className="flex min-h-full flex-col gap-[clamp(16px,2.6vh,28px)] pt-[clamp(12px,1.8vh,20px)]">
 			<Section title={t("credits.sources.title")}>
 				<div className="mt-3 grid grid-cols-3 gap-[clamp(10px,1vw,16px)]">
 					{SOURCES.map((source) => (
@@ -191,9 +179,6 @@ export function CreditsScreen() {
 				</div>
 			</Section>
 			<Section title={t("credits.libraries.title")}>
-				<p className="mt-2 text-[14px] text-muted">
-					{t("credits.libraries.description")}
-				</p>
 				<LibraryGroups />
 			</Section>
 			<Section
