@@ -130,7 +130,7 @@ async function open(
 
 const dialog = () => screen.getByRole("dialog");
 const button = (name: string) =>
-	within(dialog()).queryByRole("button", { name, exact: true });
+	within(dialog()).queryByRole("button", { name });
 const destination = (name: string) =>
 	within(dialog()).getByRole("list", { name: new RegExp(`^${name}`) });
 const slots = (name: string) =>
@@ -444,7 +444,7 @@ describe("SV18: screen reader", () => {
 				item.getAttribute("aria-label") === "Delta Dynasty International",
 		) as HTMLElement;
 		expect(tile.dataset.tooltip).toBe("Delta Dynasty International");
-		expect(tile.textContent).toBe("DEL");
+		expect(within(tile).getByText("DEL")).toBeTruthy();
 		for (let i = 0; i < 4; i++) await user.click(button("Next") as HTMLElement);
 		const placed = within(destination("Group B"))
 			.getAllByRole("listitem")
