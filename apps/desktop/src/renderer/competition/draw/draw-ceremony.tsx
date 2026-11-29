@@ -1,7 +1,6 @@
 import type { DrawView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
-import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import type { TeamNames } from "../bracket/bracket-card";
@@ -12,8 +11,15 @@ import {
 	relaxedByDestination,
 	slotsAt,
 } from "./ceremony-model";
-import { Destination, TeamTile } from "./ceremony-parts";
-import { originName, reasonText, ruleText, stepText } from "./ceremony-text";
+import { Destination, OriginPot } from "./ceremony-parts";
+import {
+	originName,
+	reasonText,
+	ruleText,
+	stageTo,
+	stepText,
+} from "./ceremony-text";
+import { DrawStage, type StageShow } from "./draw-stage";
 
 // The draw ceremony (plan 33, #713): pots or tiers on the left, groups or
 // first-round series on the right, one ball per «Next». A step that breaks a
@@ -43,7 +49,6 @@ export function DrawCeremony({
 	onClose: () => void;
 }) {
 	const { t } = useTranslation();
-	const ids = useId();
 	const dialog = useRef<HTMLDialogElement>(null);
 	const nextButton = useRef<HTMLButtonElement>(null);
 	const endButton = useRef<HTMLButtonElement>(null);
@@ -110,6 +115,31 @@ export function DrawCeremony({
 	};
 	const title = t(`competition.ceremony.title.${draw.kind}`);
 	const competitionText = competitionName(t, competition);
+	const upcoming = draw.steps[placed];
+	const stageShow: StageShow =
+		skipped || !(last || upcoming)
+			? {
+					kind: "done",
+					logo: competitionLogoId(competition),
+					competition: competitionText,
+					text: t("competition.ceremony.done"),
+				}
+			: last
+				? {
+						kind: "team",
+						id: last.team,
+						team: names.team(last.team),
+						origin: origin(last.origin),
+						to: stageTo(t, draw, names.destination(last.destination)),
+					}
+				: {
+						kind: "next",
+						origin: origin(upcoming?.origin ?? 1),
+						caption: t("competition.ceremony.stage.next"),
+					};
+	const stageReasons = skipped
+		? []
+		: (last?.relaxed ?? []).map((rule) => reasonText(t, rule));
 
 	return (
 		<dialog
@@ -144,14 +174,14 @@ export function DrawCeremony({
 				)
 					onClose();
 			}}
-			className="m-auto h-[min(86dvh,820px)] max-h-none w-[min(92vw,1360px)] max-w-none overflow-hidden border border-line bg-panel p-0 text-text backdrop:bg-black/65"
+			className="m-auto max-h-[min(92dvh,820px)] w-[min(94vw,1360px)] max-w-none overflow-hidden border border-line bg-panel p-0 text-text backdrop:bg-black/65"
 		>
-			<div className="flex h-full flex-col">
-				<header className="flex items-center gap-[clamp(12px,1.4vw,20px)] border-line border-b px-[clamp(18px,2vw,36px)] py-[clamp(12px,2vh,22px)]">
+			<div className="flex flex-col">
+				<header className="flex items-center gap-[clamp(12px,1.4vw,20px)] border-line border-b px-[clamp(18px,2vw,36px)] py-[clamp(10px,1.8vh,20px)]">
 					<LeagueLogo
 						id={competitionLogoId(competition)}
 						name={competitionText}
-						className="size-[clamp(36px,6vh,56px)]"
+						className="size-[clamp(32px,5.6vh,52px)]"
 					/>
 					<div className="min-w-0">
 						<h2 className="font-bold font-display text-[clamp(20px,3.4vh,32px)] uppercase leading-none tracking-heading">
@@ -162,50 +192,25 @@ export function DrawCeremony({
 						</p>
 					</div>
 				</header>
-				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-[clamp(18px,2vw,40px)] px-[clamp(18px,2vw,36px)] py-[clamp(12px,2.2vh,24px)]">
+				<div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-[clamp(14px,1.6vw,28px)] px-[clamp(18px,2vw,36px)] py-[clamp(10px,2vh,22px)]">
 					<section
 						aria-label={t(`competition.ceremony.origins.${draw.kind}`)}
-						className="flex min-h-0 flex-col gap-[clamp(12px,2.6vh,24px)]"
+						className="flex min-w-0 flex-col gap-[clamp(6px,1.1vh,10px)]"
 					>
-						{draw.origins.map((row) => {
-							const heading = `${ids}-origin-${row.number}`;
-							return (
-								<div key={row.number} className="flex flex-col gap-1.5">
-									<h3
-										id={heading}
-										className="font-semibold text-[13px] text-muted uppercase"
-									>
-										{originName(t, draw, row)}
-									</h3>
-									<ul aria-labelledby={heading} className="flex gap-2">
-										{row.teams.map((id) =>
-											drawn.has(id) ? (
-												<li
-													key={id}
-													aria-hidden="true"
-													className="h-[clamp(32px,5.4vh,44px)] min-w-0 max-w-44 flex-1 rounded-control border border-line border-dashed"
-												/>
-											) : (
-												<TeamTile
-													key={id}
-													id={id}
-													team={names.team(id)}
-													origin
-													className="max-w-44 flex-1"
-												/>
-											),
-										)}
-									</ul>
-								</div>
-							);
-						})}
+						{draw.origins.map((row) => (
+							<OriginPot
+								key={row.number}
+								title={originName(t, draw, row)}
+								teams={row.teams
+									.filter((id) => !drawn.has(id))
+									.map((id) => ({ id, team: names.team(id) }))}
+								active={!done && draw.steps[placed]?.origin === row.number}
+								emptyText={t("competition.ceremony.potDone")}
+							/>
+						))}
 					</section>
-					<section
-						className={cn(
-							"grid min-h-0 content-start gap-[clamp(10px,1.6vh,18px)]",
-							"grid-cols-2",
-						)}
-					>
+					<DrawStage show={stageShow} reasons={stageReasons} />
+					<section className="grid min-w-0 grid-cols-2 content-start gap-[clamp(6px,1.1vh,10px)]">
 						{draw.destinations.map(({ id }) => {
 							const row = slots.get(id) ?? [];
 							const warned = done
@@ -240,9 +245,7 @@ export function DrawCeremony({
 				</div>
 				<footer className="flex items-center gap-[clamp(14px,1.6vw,28px)] border-line border-t px-[clamp(18px,2vw,36px)] py-[clamp(10px,1.8vh,18px)]">
 					<div aria-hidden="true" className="min-w-0 flex-1 text-[15px]">
-						<p className="truncate">
-							{skipped ? t("competition.ceremony.done") : lastText}
-						</p>
+						<p className="truncate">{skipped ? null : lastText}</p>
 						{stepReasons.map((rule) => (
 							<p key={rule} className="truncate text-[13px] text-warn">
 								{reasonText(t, rule)}

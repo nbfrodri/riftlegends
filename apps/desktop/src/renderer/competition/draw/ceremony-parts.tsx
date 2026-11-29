@@ -4,10 +4,12 @@ import { useId } from "react";
 import { TeamCrest } from "../../draft/team-crest";
 import type { TeamNames } from "../bracket/bracket-card";
 
-// The tiles and destinations of the draw ceremony (#713).
+// The pots, tiles and destinations of the draw ceremony (#713, #742).
+
+const TILE = "h-[clamp(28px,4.6vh,38px)] text-[clamp(12px,1.9vh,14px)]";
 
 /** A team as a Caja tile: logo or own crest and short name; the full name in the label and tooltip. */
-export function TeamTile({
+function TeamTile({
 	id,
 	team,
 	origin = false,
@@ -27,7 +29,8 @@ export function TeamTile({
 			aria-label={team.name}
 			data-tooltip={team.name}
 			className={cn(
-				"flex h-[clamp(32px,5.4vh,44px)] min-w-0 items-center gap-2 rounded-control border bg-surface px-2.5 text-[14px]",
+				"flex min-w-0 items-center gap-2 rounded-control border bg-surface px-2",
+				TILE,
 				last ? "border-action" : "border-line",
 				className,
 			)}
@@ -40,7 +43,52 @@ export function TeamTile({
 	);
 }
 
-const TITLE = "truncate font-semibold text-[13px] text-muted uppercase";
+const TITLE =
+	"truncate font-semibold text-[clamp(11px,1.7vh,13px)] text-muted uppercase";
+
+/** A pot or tier with the teams still in it; the one the next ball comes from is filled. */
+export function OriginPot({
+	title,
+	teams,
+	active,
+	emptyText,
+}: {
+	title: string;
+	teams: readonly { id: string; team: TeamNames }[];
+	active: boolean;
+	emptyText: string;
+}) {
+	const heading = `${useId()}-origin`;
+	return (
+		<div
+			data-origin=""
+			{...(active && { "data-active": "" })}
+			className={cn(
+				"flex flex-col gap-1.5 rounded-control border p-[clamp(6px,1.1vh,10px)]",
+				active ? "border-action bg-surface" : "border-line",
+			)}
+		>
+			<h3 id={heading} className={cn(TITLE, active && "text-text")}>
+				{title}
+			</h3>
+			<ul aria-labelledby={heading} className="grid grid-cols-2 gap-1.5">
+				{teams.map(({ id, team }) => (
+					<TeamTile key={id} id={id} team={team} origin />
+				))}
+			</ul>
+			{teams.length === 0 && (
+				<p
+					className={cn(
+						"flex items-center text-[clamp(12px,1.9vh,14px)] text-muted",
+						TILE,
+					)}
+				>
+					{emptyText}
+				</p>
+			)}
+		</div>
+	);
+}
 
 export function Destination({
 	kind,
@@ -64,28 +112,29 @@ export function Destination({
 	reasons: readonly string[];
 }) {
 	const heading = `${useId()}-destination`;
+	const pairs = kind === "pairs";
 	return (
 		<div
 			{...(warned?.length && { "data-warn": "" })}
 			className={cn(
-				"flex min-w-0 flex-col gap-1.5 rounded-control border p-[clamp(8px,1.2vh,12px)]",
+				"flex min-w-0 flex-col gap-1.5 rounded-control border p-[clamp(6px,1.1vh,10px)]",
 				warned?.length ? "border-warn" : "border-line",
 			)}
 		>
-			{kind === "groups" ? (
-				<h3 id={heading} className={TITLE}>
-					{title}
-				</h3>
-			) : (
+			{pairs ? (
 				<p aria-hidden="true" className={TITLE}>
 					{title}
 				</p>
+			) : (
+				<h3 id={heading} className={TITLE}>
+					{title}
+				</h3>
 			)}
 			<ul
-				{...(kind === "groups"
-					? { "aria-labelledby": heading }
-					: { "aria-label": seriesLabel })}
-				className="flex flex-col gap-1.5"
+				{...(pairs
+					? { "aria-label": seriesLabel }
+					: { "aria-labelledby": heading })}
+				className={cn("flex gap-1.5", pairs ? "flex-row" : "flex-col")}
 			>
 				{slots.map((team, index) => {
 					const names = label(team);
@@ -95,14 +144,19 @@ export function Destination({
 							id={team}
 							team={names}
 							last={team === lastTeam}
+							className={cn(pairs && "flex-1")}
 						/>
 					) : (
 						<li
 							// biome-ignore lint/suspicious/noArrayIndexKey: empty slots have no other identity
 							key={index}
-							className="flex h-[clamp(32px,5.4vh,44px)] items-center rounded-control border border-line border-dashed px-2.5 text-[14px] text-muted"
+							className={cn(
+								"flex min-w-0 items-center rounded-control border border-line border-dashed px-2 text-muted",
+								TILE,
+								pairs && "flex-1",
+							)}
 						>
-							{emptyText}
+							<span className="truncate">{emptyText}</span>
 						</li>
 					);
 				})}

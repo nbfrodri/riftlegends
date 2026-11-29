@@ -68,3 +68,10 @@ export function stepText(
 		destinationLower: lowerFirst(destination),
 	});
 }
+
+/** Where the ball on the stage goes: «Al grupo A». */
+export const stageTo = (t: TFunction, draw: DrawView, destination: string) =>
+	t(`competition.ceremony.stage.to.${draw.kind}`, {
+		destination,
+		destinationLower: lowerFirst(destination),
+	});
