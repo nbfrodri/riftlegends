@@ -1,5 +1,5 @@
 import { matchContent } from "@rift-legends/contracts";
-import { champions, players, rules, teams } from "./data";
+import { champions, players, rules, spellCooldowns, teams } from "./data";
 
 export const packagedMatchContent = matchContent.parse({
 	players: players.map(({ id, attributes, leader, mastery }) => ({
@@ -15,5 +15,6 @@ export const packagedMatchContent = matchContent.parse({
 		mobility,
 		frontline,
 	})),
+	spellCooldowns,
 	rules,
 });

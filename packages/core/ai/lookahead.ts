@@ -1,5 +1,6 @@
 import { DRAFT_ORDER, type Order } from "../draft/order";
-import { min, SCALE } from "../math";
+import { SCALE } from "../math/fixed";
+import { min } from "../math/int";
 import type { Scored } from "./choose";
 import { pickScorer, pickTotal } from "./components/pick";
 import { indexContent, selectedChampions } from "./content-index";
