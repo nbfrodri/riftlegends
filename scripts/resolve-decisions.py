@@ -1,12 +1,12 @@
-"""Resolve conflicts in docs/decisions/README.md: keep main's rows and re-insert
-the rows this branch added or changed, at the same position.
+"""Resolve conflicts in the decision log: keep main's rows and re-insert the rows
+this branch added or changed, at the same position.
 
-Run it inside the worktree, from the repository root, after a `git merge origin/main`
-that stopped on that file. `norm` rewrites links to plans that moved since the branch
-was opened."""
-import re, sys
-p = 'docs/decisions/README.md'
-s = open(p).read()
+A fallback: `.gitattributes` merges docs/decisions/*.md with `merge=union`, so a
+conflict only appears without it (for example, a merge outside git). Run it inside
+the worktree, from the repository root, after a `git merge origin/main` that stopped
+on those files; it takes the files as arguments, or every docs/decisions/*.md.
+`norm` rewrites links to plans that moved since the branch was opened."""
+import glob, re, sys
 norm = lambda r: r.replace('../plans/31-', '../archive/plans/31-').replace('../archive/plans/08-', '../plans/08-')
 key = lambda r: norm(r)[:90]
 def fix(m):
@@ -25,6 +25,9 @@ def fix(m):
         else:
             print('ADDED BY BRANCH:', o[:70]); out.insert(last + 1, norm(o)); last += 1; added += 1
     return '\n'.join(out) + '\n'
-s2, n = re.subn(r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> origin/main\n', fix, s, flags=re.S)
-print('blocks', n)
-open(p, 'w').write(s2)
+for p in sys.argv[1:] or sorted(glob.glob('docs/decisions/*.md')):
+    s = open(p).read()
+    s2, n = re.subn(r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> origin/main\n', fix, s, flags=re.S)
+    if n:
+        print(p, 'blocks', n)
+        open(p, 'w').write(s2)
