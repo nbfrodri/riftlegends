@@ -1,3 +1,5 @@
+import { type DisplaySettings, UI_SCALES } from "@rift-legends/contracts";
+import { TooltipProvider } from "@rift-legends/ui-kit/components/tooltip";
 import { RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +8,7 @@ import { AssetsProvider } from "../src/renderer/assets";
 import {
 	connectDisplaySettings,
 	getFullScreen,
-} from "../src/renderer/display/full-screen";
+} from "../src/renderer/display/display-store";
 import { createAppRouter } from "../src/renderer/router";
 import { fakeAssets } from "./fake-assets";
 import { fakeSettings } from "./fake-settings";
@@ -24,17 +26,20 @@ afterEach(() => {
 
 async function renderDisplay(locale = "en-US") {
 	await renderInLocale(
-		<AssetsProvider api={fakeAssets().api}>
-			<RouterProvider router={createAppRouter("/ajustes?tab=display")} />
-		</AssetsProvider>,
+		<TooltipProvider delay={0}>
+			<AssetsProvider api={fakeAssets().api}>
+				<RouterProvider router={createAppRouter("/ajustes?tab=display")} />
+			</AssetsProvider>
+		</TooltipProvider>,
 		locale,
 	);
 	await screen.findByRole("heading", { level: 1 });
 	return userEvent.setup();
 }
 
-const checked = (name: string) =>
-	(screen.getByRole("radio", { name }) as HTMLInputElement).checked;
+const radio = (name: string | RegExp) =>
+	screen.getByRole("radio", { name }) as HTMLInputElement;
+const checked = (name: string | RegExp) => radio(name).checked;
 
 describe("plan 32, D2: window or full screen", () => {
 	test("the Display tab opens in window mode by default", async () => {
@@ -84,7 +89,7 @@ describe("plan 32, D2: window or full screen", () => {
 
 	test("an answer to get that arrives after a change does not undo it", async () => {
 		const main = fakeSettings();
-		let answer: (value: { fullScreen: boolean }) => void = () => {};
+		let answer: (value: DisplaySettings) => void = () => {};
 		main.api.get.mockReturnValueOnce(
 			new Promise((resolve) => {
 				answer = resolve;
@@ -92,7 +97,7 @@ describe("plan 32, D2: window or full screen", () => {
 		);
 		disconnect = connectDisplaySettings(main.api);
 		main.emit({ fullScreen: true });
-		answer({ fullScreen: false });
+		answer({ fullScreen: false, scale: 100, availableScales: UI_SCALES });
 		await Promise.resolve();
 		expect(getFullScreen()).toBe(true);
 	});
@@ -108,5 +113,75 @@ describe("plan 32, D2: window or full screen", () => {
 		expect(
 			screen.getByRole("radio", { name: "Pantalla completa" }),
 		).toBeTruthy();
+	});
+});
+
+describe("plan 32, D1: interface scale", () => {
+	test("100 % by default, with 90, 110 and 125 % to choose", async () => {
+		disconnect = connectDisplaySettings(fakeSettings().api);
+		await renderDisplay();
+		const group = screen.getByRole("radiogroup", { name: "Interface scale" });
+		expect(
+			[...group.querySelectorAll("input")].map((input) => input.value),
+		).toEqual(["90", "100", "110", "125"]);
+		expect(checked(/^100%/)).toBe(true);
+		for (const scale of [/^90%/, /^110%/, /^125%/])
+			expect(radio(scale).disabled).toBe(false);
+	});
+
+	test("choosing a scale asks main, and main's answer checks it", async () => {
+		const main = fakeSettings();
+		disconnect = connectDisplaySettings(main.api);
+		const user = await renderDisplay();
+		await user.click(screen.getByText("110%"));
+		expect(main.api.set).toHaveBeenCalledExactlyOnceWith({ scale: 110 });
+		await waitFor(() => expect(checked(/^110%/)).toBe(true));
+	});
+
+	test("starts from the scale main saved", async () => {
+		const main = fakeSettings({ scale: 125 });
+		disconnect = connectDisplaySettings(main.api);
+		await renderDisplay();
+		await waitFor(() => expect(checked(/^125%/)).toBe(true));
+	});
+
+	test("the scales that do not fit the screen are disabled and say why", async () => {
+		const main = fakeSettings({ availableScales: [90, 100] });
+		disconnect = connectDisplaySettings(main.api);
+		const user = await renderDisplay();
+		await waitFor(() => expect(radio(/^125%/).disabled).toBe(true));
+		expect(radio(/^110%/).disabled).toBe(true);
+		expect(radio(/^90%/).disabled).toBe(false);
+		await user.hover(screen.getByText("125%"));
+		expect((await screen.findByRole("tooltip")).textContent).toBe(
+			"Does not fit this screen: at 125% the window needs at least 1600×900.",
+		);
+		expect(
+			screen.getByRole("radio", { name: /125%.*does not fit this screen/i }),
+		).toBeTruthy();
+	});
+
+	test("opening the tab asks main again, in case the window moved to another screen", async () => {
+		const main = fakeSettings();
+		disconnect = connectDisplaySettings(main.api);
+		await waitFor(() => expect(main.api.get).toHaveBeenCalledOnce());
+		main.change({ availableScales: [90, 100, 110] });
+		await renderDisplay();
+		await waitFor(() => expect(radio(/^125%/).disabled).toBe(true));
+	});
+
+	test("Spanish texts", async () => {
+		disconnect = connectDisplaySettings(
+			fakeSettings({ availableScales: [90, 100] }).api,
+		);
+		await renderDisplay("es-ES");
+		expect(
+			screen.getByRole("radiogroup", { name: "Escala de la interfaz" }),
+		).toBeTruthy();
+		expect(checked(/^100\u00a0%/)).toBe(true);
+		await waitFor(() => expect(radio(/^125\u00a0%/).disabled).toBe(true));
+		expect(
+			screen.getAllByRole("radio", { name: /no cabe en esta pantalla/i }),
+		).toHaveLength(2);
 	});
 });

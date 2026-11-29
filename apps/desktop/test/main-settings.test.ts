@@ -36,6 +36,7 @@ const saved: MainSettings = {
 		maximized: true,
 		fullScreen: false,
 	},
+	zoom: 110,
 };
 
 describe("plan 32, D4: settings.json in userData", () => {
@@ -49,6 +50,13 @@ describe("plan 32, D4: settings.json in userData", () => {
 			maximized: false,
 			fullScreen: false,
 		});
+		expect(defaultMainSettings.zoom).toBe(100);
+	});
+
+	test("a file saved before the scale existed opens at 100 % and keeps its window", () => {
+		const { zoom: _zoom, ...before } = saved;
+		writeFileSync(file, JSON.stringify(before));
+		expect(loadSettings(file)).toEqual({ ...saved, zoom: 100 });
 	});
 
 	test("reads back what it saved", () => {
@@ -71,6 +79,7 @@ describe("plan 32, D4: settings.json in userData", () => {
 			}),
 		],
 		["an empty file", ""],
+		["a scale that is not offered", JSON.stringify({ ...saved, zoom: 150 })],
 	])("ignores %s and uses the defaults", (_name, contents) => {
 		writeFileSync(file, contents);
 		expect(loadSettings(file)).toEqual(defaultMainSettings);
@@ -96,20 +105,37 @@ describe("plan 32, D4: settings.json in userData", () => {
 type Handler = (event: { senderFrame: unknown }, ...args: unknown[]) => unknown;
 type Listener = (...args: never[]) => void;
 
+const wide = { x: 0, y: 0, width: 1920, height: 1040 };
+
 function setup(
 	settings = defaultMainSettings,
-	{ fullScreen = false, maximized = false } = {},
+	{
+		fullScreen = false,
+		maximized = false,
+		workArea = wide,
+		size = [1366, 768],
+	} = {},
 ) {
 	const mainFrame = { id: "main" };
 	const windowListeners = new Map<string, Listener[]>();
 	const contentListeners = new Map<string, Listener[]>();
-	const state = { fullScreen, maximized };
+	const state = { fullScreen, maximized, workArea, size };
 	const add =
 		(map: Map<string, Listener[]>) => (name: string, listener: Listener) => {
 			map.set(name, [...(map.get(name) ?? []), listener]);
 		};
 	const window = {
-		webContents: { mainFrame, send: vi.fn(), on: add(contentListeners) },
+		webContents: {
+			mainFrame,
+			send: vi.fn(),
+			on: add(contentListeners),
+			setZoomFactor: vi.fn(),
+		},
+		setMinimumSize: vi.fn(),
+		getSize: () => state.size,
+		setSize: vi.fn((width: number, height: number) => {
+			state.size = [width, height];
+		}),
 		isFullScreen: () => state.fullScreen,
 		setFullScreen: vi.fn((flag: boolean) => {
 			state.fullScreen = flag;
@@ -129,12 +155,20 @@ function setup(
 		}),
 		removeHandler: vi.fn((channel: string) => handlers.delete(channel)),
 	};
-	registerSettings(window as never, ipc as never, { file, settings });
+	registerSettings(window as never, ipc as never, {
+		file,
+		settings,
+		workArea: () => state.workArea,
+	});
 	const invoke = (channel: string, senderFrame: unknown, ...args: unknown[]) =>
 		handlers.get(channel)?.({ senderFrame }, ...args);
 	const emit = (name: string, ...args: unknown[]) => {
 		for (const listener of windowListeners.get(name) ?? [])
 			(listener as (...args: unknown[]) => void)(...args);
+	};
+	const load = () => {
+		for (const listener of contentListeners.get("did-finish-load") ?? [])
+			(listener as () => void)();
 	};
 	const key = (input: Record<string, unknown>) => {
 		const event = { preventDefault: vi.fn() };
@@ -152,7 +186,18 @@ function setup(
 		return event;
 	};
 	const stored = () => JSON.parse(readFileSync(file, "utf8"));
-	return { window, handlers, ipc, invoke, emit, key, mainFrame, state, stored };
+	return {
+		window,
+		handlers,
+		ipc,
+		invoke,
+		emit,
+		load,
+		key,
+		mainFrame,
+		state,
+		stored,
+	};
 }
 
 describe("plan 32, D2: full screen", () => {
@@ -163,6 +208,8 @@ describe("plan 32, D2: full screen", () => {
 		);
 		expect(await invoke(settingsChannels.get, mainFrame)).toEqual({
 			fullScreen: false,
+			scale: 100,
+			availableScales: [90, 100, 110, 125],
 		});
 		expect(() => invoke(settingsChannels.get, { id: "frame" })).toThrow(
 			/main frame/,
@@ -219,14 +266,14 @@ describe("plan 32, D2: full screen", () => {
 		emit("enter-full-screen");
 		expect(window.webContents.send).toHaveBeenLastCalledWith(
 			settingsChannels.changed,
-			{ fullScreen: true },
+			expect.objectContaining({ fullScreen: true }),
 		);
 		expect(stored().window.fullScreen).toBe(true);
 		state.fullScreen = false;
 		emit("leave-full-screen");
 		expect(window.webContents.send).toHaveBeenLastCalledWith(
 			settingsChannels.changed,
-			{ fullScreen: false },
+			expect.objectContaining({ fullScreen: false }),
 		);
 		expect(stored().window.fullScreen).toBe(false);
 	});
@@ -250,6 +297,7 @@ describe("plan 32, D3: the window remembers its size, position and maximized sta
 				maximized: true,
 				fullScreen: false,
 			},
+			zoom: 100,
 		});
 	});
 
@@ -274,4 +322,74 @@ describe("plan 32, D3: the window remembers its size, position and maximized sta
 		expect(error).toHaveBeenCalled();
 		error.mockRestore();
 	});
+});
+
+describe("plan 32, D1: interface scale", () => {
+	test("each load of the page applies the saved scale", () => {
+		const { window, load } = setup({ ...defaultMainSettings, zoom: 125 });
+		load();
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(1.25);
+		load();
+		expect(window.webContents.setZoomFactor).toHaveBeenCalledTimes(2);
+	});
+
+	test("settings:set applies the scale at once, grows the minimum and is remembered", () => {
+		const { invoke, mainFrame, window, stored } = setup();
+		invoke(settingsChannels.set, mainFrame, { scale: 125 });
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(1.25);
+		expect(window.setMinimumSize).toHaveBeenLastCalledWith(1600, 900);
+		expect(window.setSize).toHaveBeenLastCalledWith(1600, 900);
+		expect(window.webContents.send).toHaveBeenLastCalledWith(
+			settingsChannels.changed,
+			{
+				fullScreen: false,
+				scale: 125,
+				availableScales: [90, 100, 110, 125],
+			},
+		);
+		expect(stored().zoom).toBe(125);
+		invoke(settingsChannels.set, mainFrame, { scale: 90 });
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(0.9);
+		expect(window.setMinimumSize).toHaveBeenLastCalledWith(1152, 648);
+		expect(stored().zoom).toBe(90);
+	});
+
+	test("a window already big enough keeps its size", () => {
+		const { invoke, mainFrame, window } = setup(defaultMainSettings, {
+			size: [1700, 950],
+		});
+		invoke(settingsChannels.set, mainFrame, { scale: 125 });
+		expect(window.setSize).not.toHaveBeenCalled();
+	});
+
+	test("a maximized window is not resized", () => {
+		const { invoke, mainFrame, window } = setup(defaultMainSettings, {
+			maximized: true,
+		});
+		invoke(settingsChannels.set, mainFrame, { scale: 125 });
+		expect(window.setMinimumSize).toHaveBeenLastCalledWith(1600, 900);
+		expect(window.setSize).not.toHaveBeenCalled();
+	});
+
+	test("on a small screen, the scales that do not fit are left out and refused", async () => {
+		const { invoke, mainFrame, window } = setup(defaultMainSettings, {
+			workArea: { x: 0, y: 0, width: 1366, height: 728 },
+		});
+		expect(await invoke(settingsChannels.get, mainFrame)).toMatchObject({
+			availableScales: [90, 100],
+		});
+		expect(() =>
+			invoke(settingsChannels.set, mainFrame, { scale: 110 }),
+		).toThrow(/fit/);
+		expect(window.webContents.setZoomFactor).not.toHaveBeenCalled();
+	});
+
+	test.each([[{ scale: 150 }], [{ scale: "125" }], [{ scale: 1.25 }]])(
+		"settings:set rejects %j",
+		(patch) => {
+			const { invoke, mainFrame, window } = setup();
+			expect(() => invoke(settingsChannels.set, mainFrame, patch)).toThrow();
+			expect(window.webContents.setZoomFactor).not.toHaveBeenCalled();
+		},
+	);
 });

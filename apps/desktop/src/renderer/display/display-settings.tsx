@@ -5,7 +5,7 @@ import {
 	getFullScreen,
 	setFullScreen,
 	subscribeFullScreen,
-} from "./full-screen";
+} from "./display-store";
 
 /** Settings > Display: window or full screen (plan 32, D2). */
 export function DisplaySettings() {

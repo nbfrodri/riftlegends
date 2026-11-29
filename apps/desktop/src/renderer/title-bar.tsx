@@ -2,7 +2,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { WindowControls } from "../shared/bridge";
-import { getFullScreen, subscribeFullScreen } from "./display/full-screen";
+import { getFullScreen, subscribeFullScreen } from "./display/display-store";
 
 function Glyph({ path }: { path: string }) {
 	return (
