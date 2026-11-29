@@ -23,7 +23,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
 import { CoreErrorMessage, useCoreQuery } from "../core";
-import { teamName, useDraftSession } from "./session";
+import { useDraftSession } from "./session";
 
 /** The three levers, with each option's icon, in the order shown. */
 const levers = [
@@ -155,7 +155,7 @@ function Option(props: {
 
 function PlanEditor({ plan }: { plan: MatchPlan }) {
 	const { t, i18n } = useTranslation();
-	const { options, mine, present, setStrategy } = useDraftSession();
+	const { present, setStrategy } = useDraftSession();
 	const [changes, setChanges] = useState<Partial<TeamStrategy>>({});
 	const [playing, setPlaying] = useState(false);
 	const strategy: TeamStrategy = { ...plan.strategy, ...changes };
@@ -167,12 +167,6 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 
 	return (
 		<>
-			<header>
-				<h2 className="font-bold font-display text-[27px] tracking-heading">
-					{t("draft.plan.heading", { team: teamName(options, mine ?? "") })}
-				</h2>
-				<p className="mt-1 text-[14px] text-muted">{t("draft.plan.intro")}</p>
-			</header>
 			<div className="grid flex-1 content-start gap-5">
 				{levers.map(({ lever, icon: Icon, options: choices }) => (
 					<fieldset
@@ -185,9 +179,6 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 								<Icon aria-hidden="true" className="size-5 text-action" />
 								{t(`draft.plan.${lever}`)}
 							</h3>
-							<p className="mt-1 text-[14px] text-muted">
-								{t(`draft.plan.${lever}.hint`)}
-							</p>
 						</div>
 						<div
 							role="radiogroup"

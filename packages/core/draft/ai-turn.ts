@@ -1,21 +1,30 @@
 import { type AiSettings, ROLES, type Role } from "@rift-legends/contracts";
-import { choose, DIFFICULTY, difficultyOf, type Scored } from "../ai/choose";
-import { banScorer } from "../ai/components/ban";
+import {
+	chooseRanked,
+	DIFFICULTY,
+	difficultyOf,
+	rankedCount,
+	type Scored,
+	topIndices,
+	weigh,
+	weightedTotal,
+} from "../ai/choose";
+import { banScores } from "../ai/components/ban";
 import { comfort } from "../ai/components/comfort";
 import { meta } from "../ai/components/meta";
-import { pickComponents } from "../ai/components/pick";
+import { pickScorer } from "../ai/components/pick";
 import { indexContent } from "../ai/content-index";
-import type { AiContext } from "../ai/context";
+import { type AiContext, nonzeroComponents } from "../ai/context";
 import { lookahead } from "../ai/lookahead";
 import { PROFILES } from "../ai/profiles";
 import { decideSide } from "../ai/side-choice";
-import { type Fixed, mul, SCALE } from "../math";
+import { type Fixed, mul, SCALE } from "../math/fixed";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { CommandHandler } from "../server/dispatcher";
-import { availability } from "./availability";
 import { type GameDraft, turn } from "./game";
+import { openTo } from "./open-to";
 import type { Order } from "./order";
 import {
 	apply,
@@ -30,7 +39,6 @@ import {
 import { sideOptions, sideSeed } from "./sides";
 
 const LOOKAHEAD_SHORTLIST = 5;
-const total = (s: Scored) => s.components.reduce((sum, c) => sum + c.points, 0);
 /** What a team without a coach in the content plays with (plan 09, Q2). */
 const DEFAULT_AI: AiSettings = {
 	personality: "balanced",
@@ -78,18 +86,25 @@ const bestRoles = (
 			)
 		);
 	};
+	// Each pick's fit in each role, read once for the 120 orders.
+	const fits = new Map(
+		picks.map((champion) => [
+			champion,
+			ROLES.map((role) => fit(champion, role)),
+		]),
+	);
 	let best: { score: number; order: string[] } | null = null;
 	const permute = (left: readonly string[], order: string[], score: number) => {
 		if (left.length === 0) {
 			if (!best || score > best.score) best = { score, order };
 			return;
 		}
-		const role = ROLES[order.length] as Role;
+		const role = order.length;
 		for (const champion of left) {
 			permute(
 				left.filter((c) => c !== champion),
 				[...order, champion],
-				score + fit(champion, role),
+				score + ((fits.get(champion) as number[])[role] as number),
 			);
 		}
 	};
@@ -161,49 +176,95 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 		winsNeeded: WINS_NEEDED[config.format],
 		knowsRivalPools: rules.readsRival,
 	};
-	// What is locked for a team whatever the picks are; the picks only add to it.
-	const locked = new Map<string, ReadonlySet<string>>();
 	const free = (team: string, picks: AiContext["picks"]) => {
-		let lock = locked.get(team);
-		if (!lock) {
-			lock = new Set(
-				availability({ ...input, picks: {} }, team)
-					.filter((entry) => entry.status !== "free")
-					.map((entry) => entry.champion),
-			);
-			locked.set(team, lock);
-		}
-		const taken = new Set(Object.values(picks).flat());
-		return input.pool.filter((id) => !lock.has(id) && !taken.has(id));
+		const open = openTo(input, team);
+		const taken = Object.values(picks).flat();
+		if (taken.length === 0) return [...open];
+		const left: string[] = [];
+		for (const id of open) if (!taken.includes(id)) left.push(id);
+		return left;
 	};
 
-	const score = next.action === "ban" ? banScorer(ctx) : pickComponents(ctx);
-	const scored = free(next.team, input.picks)
-		.map((champion) => {
-			const components = score(champion);
-			return { champion, components, total: total({ champion, components }) };
-		})
-		.sort((a, b) => b.total - a.total || (a.champion < b.champion ? -1 : 1))
-		.map(({ champion, components }) => ({ champion, components }));
-	if (scored.length === 0) {
+	const profile = PROFILES[settings.personality];
+	const { weights } = profile;
+	const score: (
+		champion: string,
+	) => Readonly<Record<string, number>> | undefined =
+		next.action === "ban" ? banScores(ctx) : pickScorer(ctx);
+	const componentsOf = (champion: string) => {
+		const scores = score(champion);
+		return scores ? nonzeroComponents(scores) : [];
+	};
+	// Every free champion is scored once for its plain and weighted totals; only
+	// the few that are read later get their breakdown.
+	const ids = free(next.team, input.picks);
+	if (ids.length === 0) {
 		return apply(state, next.team, "ban", null, false);
 	}
-	const shortlist = scored.slice(0, LOOKAHEAD_SHORTLIST);
-	const ahead = lookahead(ctx, shortlist, rules.lookahead as 0 | 1 | 2, free);
-	const candidates = [
-		...ahead.candidates,
-		...scored.slice(LOOKAHEAD_SHORTLIST),
-	];
+	const totals: number[] = new Array(ids.length);
+	const weighted: number[] = new Array(ids.length);
+	// Every record of a scorer has the same keys in the same order: their
+	// weights are read once and the points by position.
+	let keyWeights: readonly Fixed[] | undefined;
+	for (let i = 0; i < ids.length; i++) {
+		const scores = score(ids[i] as string);
+		let sum = 0;
+		let weightedSum = 0;
+		if (scores) {
+			keyWeights ??= Object.keys(scores).map(
+				(key) => weights[key] ?? (SCALE as Fixed),
+			);
+			const values = Object.values(scores);
+			for (let k = 0; k < values.length; k++) {
+				const points = values[k] as number;
+				if (points === 0) continue;
+				const weight = keyWeights[k] as Fixed;
+				sum += points;
+				// ×1 leaves the points as they are; `mul` would give the same.
+				weightedSum += weight === SCALE ? points : mul(points as Fixed, weight);
+			}
+		}
+		totals[i] = sum;
+		weighted[i] = weightedSum;
+	}
+	const shortlisted = topIndices(totals, ids, LOOKAHEAD_SHORTLIST);
+	const ahead = lookahead(
+		ctx,
+		shortlisted.map((i) => ({
+			champion: ids[i] as string,
+			components: componentsOf(ids[i] as string),
+		})),
+		rules.lookahead as 0 | 1 | 2,
+		free,
+	);
+	// The look-ahead only adds a component to the shortlist.
+	const adjusted = new Map<string, Scored>();
+	for (const candidate of ahead.candidates) {
+		adjusted.set(candidate.champion, candidate);
+		weighted[ids.indexOf(candidate.champion)] = weightedTotal(
+			candidate,
+			weights,
+		);
+	}
+	const ranked = topIndices(
+		weighted,
+		ids,
+		rankedCount(profile, difficulty),
+	).map((i) => {
+		const champion = ids[i] as string;
+		return weigh(
+			adjusted.get(champion) ?? {
+				champion,
+				components: componentsOf(champion),
+			},
+			weights,
+		);
+	});
 
 	const rng = createRng(
 		deriveSeed(config.seed, SCOPES.ai, state.game, draft.step),
 	);
-	const decision = choose(
-		rng,
-		candidates,
-		PROFILES[settings.personality],
-		difficulty,
-	);
+	const decision = chooseRanked(rng, ranked, profile, difficulty);
 	const reply = ahead.replies.get(decision.champion);
 	const acted = apply(state, next.team, next.action, decision.champion, false);
 	if (!acted.ok) return acted;
