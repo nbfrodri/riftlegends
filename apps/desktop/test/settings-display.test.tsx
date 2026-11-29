@@ -40,6 +40,9 @@ async function renderDisplay(locale = "en-US") {
 const radio = (name: string | RegExp) =>
 	screen.getByRole("radio", { name }) as HTMLInputElement;
 const checked = (name: string | RegExp) => radio(name).checked;
+const description = (element: HTMLElement) =>
+	document.getElementById(element.getAttribute("aria-describedby") ?? "")
+		?.textContent;
 
 describe("plan 32, D2: window or full screen", () => {
 	test("the Display tab opens in window mode by default", async () => {
@@ -156,9 +159,10 @@ describe("plan 32, D1: interface scale", () => {
 		expect((await screen.findByRole("tooltip")).textContent).toBe(
 			"Does not fit this screen: at 125% the window needs at least 1600×900.",
 		);
-		expect(
-			screen.getByRole("radio", { name: /125%.*does not fit this screen/i }),
-		).toBeTruthy();
+		expect(description(radio("125%"))).toBe(
+			"Does not fit this screen: at 125% the window needs at least 1600×900.",
+		);
+		expect(radio("100%").hasAttribute("aria-describedby")).toBe(false);
 	});
 
 	test("opening the tab asks main again, in case the window moved to another screen", async () => {
@@ -180,8 +184,8 @@ describe("plan 32, D1: interface scale", () => {
 		).toBeTruthy();
 		expect(checked(/^100\u00a0%/)).toBe(true);
 		await waitFor(() => expect(radio(/^125\u00a0%/).disabled).toBe(true));
-		expect(
-			screen.getAllByRole("radio", { name: /no cabe en esta pantalla/i }),
-		).toHaveLength(2);
+		expect(description(radio("110\u00a0%"))).toBe(
+			"No cabe en esta pantalla: al 110\u00a0% la ventana necesita al menos 1408×792.",
+		);
 	});
 });

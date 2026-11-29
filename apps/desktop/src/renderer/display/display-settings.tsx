@@ -37,12 +37,10 @@ export function DisplaySettings() {
 		});
 		return {
 			disabled: true,
+			description: reason,
 			label: (
 				<Tooltip content={reason}>
-					<span>
-						{label}
-						<span className="sr-only">. {reason}</span>
-					</span>
+					<span>{label}</span>
 				</Tooltip>
 			),
 		};
