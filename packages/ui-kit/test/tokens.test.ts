@@ -32,6 +32,7 @@ test("T1: Caja theme matches ADR 0002", () => {
 		"color-side-red": "#ff9eab",
 		"color-good": "#8fe3a8",
 		"color-bad": "#ff8f8f",
+		"color-warn": "#ffd27a",
 		"radius-control": "2px",
 	});
 });
@@ -42,9 +43,16 @@ test("T2: every Caja text/background pair meets AA for normal text", () => {
 	const tokens = readTokens();
 	const pairs: (readonly [string, string])[] = BACKGROUNDS.flatMap(
 		(background) =>
-			["text", "muted", "action", "side-blue", "side-red", "good", "bad"].map(
-				(foreground) => [foreground, background] as const,
-			),
+			[
+				"text",
+				"muted",
+				"action",
+				"side-blue",
+				"side-red",
+				"good",
+				"bad",
+				"warn",
+			].map((foreground) => [foreground, background] as const),
 	);
 	pairs.push(["on-action", "action"]);
 	for (const [foreground, background] of pairs) {
