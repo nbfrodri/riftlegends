@@ -1,0 +1,100 @@
+import { RouterProvider } from "@tanstack/react-router";
+import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { AssetsProvider } from "../src/renderer/assets";
+import { pacing } from "../src/renderer/draft/broadcast/pacing";
+import { createAppRouter } from "../src/renderer/router";
+import {
+	DRAFT_TIMER_STORAGE_KEY,
+	defaultDraftTimer,
+	draftTimer,
+} from "../src/renderer/settings/draft-timer";
+import { fakeAssets } from "./fake-assets";
+import { renderInLocale } from "./render-in-locale";
+
+// Plan 32, E2 (J1 and J2): the draft timer and its duration in «Partida».
+
+beforeEach(() => {
+	localStorage.clear();
+	draftTimer.set(defaultDraftTimer);
+	localStorage.clear();
+	window.history.replaceState(null, "", "?content=fictional");
+});
+afterEach(cleanup);
+
+async function renderMatchTab(locale = "en-US") {
+	await renderInLocale(
+		<AssetsProvider api={fakeAssets().api}>
+			<RouterProvider router={createAppRouter("/ajustes?tab=match")} />
+		</AssetsProvider>,
+		locale,
+	);
+	await screen.findByRole("heading", { level: 1 });
+	return userEvent.setup();
+}
+
+const checked = (group: string) =>
+	within(screen.getByRole("radiogroup", { name: group }))
+		.getAllByRole("radio")
+		.find((radio) => (radio as HTMLInputElement).checked)
+		?.closest("label")?.textContent;
+
+const stored = () =>
+	JSON.parse(localStorage.getItem(DRAFT_TIMER_STORAGE_KEY) ?? "null");
+
+describe("plan 32, E2: draft timer settings", () => {
+	test("the Match tab opens with the timer off and 30 s per turn", async () => {
+		await renderMatchTab();
+		expect(
+			screen.getByRole("tab", { name: "Match" }).getAttribute("aria-selected"),
+		).toBe("true");
+		const panel = screen.getByRole("tabpanel");
+		expect(
+			within(panel).getByRole("heading", { name: "Draft timer" }),
+		).toBeTruthy();
+		expect(checked("Draft timer")).toBe("Off");
+		expect(checked("Time per turn")).toBe("30 s");
+		expect(
+			within(screen.getByRole("radiogroup", { name: "Time per turn" }))
+				.getAllByRole("radio")
+				.map((radio) => radio.closest("label")?.textContent),
+		).toEqual(["20 s", "30 s", "45 s", "60 s"]);
+		expect(pacing.turnMs).toBe(30_000);
+	});
+
+	test("J1 and J2: a change is stored and drives the turn length", async () => {
+		const user = await renderMatchTab();
+		await user.click(screen.getByRole("radio", { name: "On" }));
+		await user.click(screen.getByRole("radio", { name: "45 s" }));
+		expect(stored()).toEqual({ enabled: true, seconds: 45 });
+		expect(draftTimer.get({ reload: true })).toEqual({
+			enabled: true,
+			seconds: 45,
+		});
+		expect(pacing.turnMs).toBe(45_000);
+	});
+
+	test.each([
+		'{"enabled":"yes","seconds":30}',
+		'{"enabled":true,"seconds":25}',
+		"[]",
+		"nonsense",
+	])("a stored value that is not valid (%s) falls back to the defaults", async (raw) => {
+		localStorage.setItem(DRAFT_TIMER_STORAGE_KEY, raw);
+		expect(draftTimer.get({ reload: true })).toEqual(defaultDraftTimer);
+		await renderMatchTab();
+		expect(checked("Draft timer")).toBe("Off");
+		expect(checked("Time per turn")).toBe("30 s");
+	});
+
+	test("is translated to Spanish", async () => {
+		await renderMatchTab("es-ES");
+		expect(screen.getByRole("tab", { name: "Partida" })).toBeTruthy();
+		expect(
+			screen.getByRole("heading", { name: "Temporizador del draft" }),
+		).toBeTruthy();
+		expect(checked("Temporizador del draft")).toBe("Apagado");
+		expect(checked("Tiempo por turno")).toBe("30 s");
+	});
+});

@@ -30,8 +30,8 @@ const selectedTab = () =>
 		.getAllByRole("tab")
 		.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent;
 
-const EN = ["General", "Sound", "Data", "Credits"];
-const ES = ["General", "Sonido", "Datos", "Créditos"];
+const EN = ["General", "Sound", "Match", "Data", "Credits"];
+const ES = ["General", "Sonido", "Partida", "Datos", "Créditos"];
 
 describe("plan 32, E1: Settings as tabs", () => {
 	test("shows only the tabs with settings, in order, in English and Spanish", async () => {
