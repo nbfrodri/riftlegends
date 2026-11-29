@@ -29,6 +29,8 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // spent in contests, events and snapshots carry them, the rules gained
 // `summoners` and `cooldowns.spells`, and the content gained the spell
 // cooldowns and each real champion's usual pair.
+// #648 (SIM_VERSION 24) only adds `competition.drawn` to the First Stand
+// groups, which start after these days, so the digest does not change.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
