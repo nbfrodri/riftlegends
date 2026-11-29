@@ -1,17 +1,48 @@
 import type { DrawView } from "@rift-legends/contracts";
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
 	type CeremonyEnd,
 	DrawCeremony,
 } from "../src/renderer/competition/draw/draw-ceremony";
+import { pacing } from "../src/renderer/draft/broadcast/pacing";
 import { renderInLocale } from "./render-in-locale";
 
-// Plan 33, SV11 to SV15 and SV17 to SV19 (#713): the draw ceremony, ball by
-// ball, without animation.
+// Plan 33, SV11 to SV19 (#713, #714): the draw ceremony, ball by ball. The
+// travel of each ball (SV12, SV16) is checked on the calls to `animate`.
 
-afterEach(cleanup);
+/** Every call to `animate`, with the controls it returned. */
+const motion = vi.hoisted(() => ({
+	calls: [] as {
+		element: Element;
+		keyframes: Record<string, unknown>;
+		options: { duration?: number; delay?: number };
+		complete: () => void;
+	}[],
+}));
+vi.mock("motion/mini", () => ({
+	animate: vi.fn(
+		(
+			target: Element | Element[],
+			keyframes: Record<string, unknown>,
+			options: { duration?: number; delay?: number } = {},
+		) => {
+			const complete = vi.fn();
+			for (const element of [target].flat())
+				motion.calls.push({ element, keyframes, options, complete });
+			return { complete, cancel: vi.fn(), stop: vi.fn() };
+		},
+	),
+}));
+
+beforeEach(() => {
+	motion.calls.length = 0;
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 const teams: Record<string, { name: string; short?: string; league?: string }> =
 	{
@@ -552,4 +583,130 @@ test("an emptied pot keeps the rows of its full size, so the dialog does not mov
 	await user.click(button("Next") as HTMLElement);
 	await user.click(button("Next") as HTMLElement);
 	expect(rows()).toBe(before);
+});
+
+const tile = (group: string, name: string) =>
+	within(destination(group)).getByRole("listitem", { name });
+const callsOn = (element: Element) =>
+	motion.calls.filter((call) => call.element === element);
+
+/** A preference for reduced motion that the test can change. */
+function reducedMotion(matches: boolean) {
+	const listeners = new Set<() => void>();
+	const query = {
+		get matches() {
+			return matches;
+		},
+		media: "(prefers-reduced-motion: reduce)",
+		addEventListener: (_: string, listener: () => void) =>
+			listeners.add(listener),
+		removeEventListener: (_: string, listener: () => void) =>
+			listeners.delete(listener),
+	};
+	vi.spyOn(window, "matchMedia").mockReturnValue(
+		query as unknown as MediaQueryList,
+	);
+	return (next: boolean) => {
+		matches = next;
+		for (const listener of listeners) listener();
+	};
+}
+
+describe("SV12: each ball travels (#714)", () => {
+	test("the team rises from its pot to the stage and then travels to its slot", async () => {
+		const { user } = await open();
+		await user.click(button("Next") as HTMLElement);
+		const crest = stage().querySelector("[data-stage-crest]");
+		expect(crest).toBeTruthy();
+		const [rise] = callsOn(crest as Element);
+		expect(rise?.options.duration).toBe(pacing.drawRevealMs / 1000);
+		const [travel] = callsOn(tile("Group A", "Alpha Esports"));
+		expect(travel?.options.duration).toBe(pacing.drawBallMs / 1000);
+		expect(travel?.options.delay).toBe(pacing.drawRevealMs / 1000);
+		for (const { keyframes } of motion.calls)
+			expect(
+				Object.keys(keyframes).every((key) =>
+					["transform", "opacity"].includes(key),
+				),
+			).toBe(true);
+		// Only the ball just drawn moves.
+		expect(callsOn(tile("Group A", "Alpha Esports"))).toHaveLength(1);
+	});
+
+	test("in a bracket the ball travels to its series", async () => {
+		const { user } = await open(pairs);
+		await user.click(button("Next") as HTMLElement);
+		const series = within(dialog()).getByRole("list", {
+			name: /^Quarterfinal, series 1/,
+		});
+		const placed = within(series).getByRole("listitem", {
+			name: "Alpha Esports",
+		});
+		expect(callsOn(placed)).toHaveLength(1);
+	});
+
+	test("«Next» during the travel finishes it at once and starts the next ball", async () => {
+		const { user } = await open();
+		await user.click(button("Next") as HTMLElement);
+		const first = [...motion.calls];
+		expect(first.length).toBeGreaterThan(0);
+		await user.click(button("Next") as HTMLElement);
+		for (const call of first) expect(call.complete).toHaveBeenCalled();
+		expect(callsOn(tile("Group B", "Bravo Gaming"))).toHaveLength(1);
+		expect(callsOn(tile("Group A", "Alpha Esports"))).toHaveLength(1);
+		expect(within(dialog()).getByText("Team 2 of 8")).toBeTruthy();
+	});
+
+	test("«Skip» during the travel finishes it and moves nothing else", async () => {
+		const { user } = await open();
+		await user.click(button("Next") as HTMLElement);
+		const first = [...motion.calls];
+		expect(first.length).toBeGreaterThan(0);
+		await user.click(button("Skip") as HTMLElement);
+		for (const call of first) expect(call.complete).toHaveBeenCalled();
+		expect(motion.calls).toHaveLength(first.length);
+		expect(slots("Group B")).toEqual([
+			"Bravo Gaming",
+			"Delta Dynasty International",
+			"Foxtrot",
+			"Hotel",
+		]);
+	});
+
+	test("closing the ceremony finishes the travel", async () => {
+		const { user, view } = await open();
+		await user.click(button("Next") as HTMLElement);
+		const first = [...motion.calls];
+		expect(first.length).toBeGreaterThan(0);
+		view.unmount();
+		for (const call of first) expect(call.complete).toHaveBeenCalled();
+	});
+});
+
+describe("SV16: reduced motion (#714)", () => {
+	test("nothing calls animate and each step places the team where it goes", async () => {
+		reducedMotion(true);
+		const { user } = await open();
+		await user.click(button("Next") as HTMLElement);
+		await user.click(button("Next") as HTMLElement);
+		expect(motion.calls).toHaveLength(0);
+		expect(slots("Group A")[0]).toBe("Alpha Esports");
+		expect(slots("Group B")[0]).toBe("Bravo Gaming");
+	});
+
+	test("changing the preference with the ceremony open finishes the travel and stops the next ones", async () => {
+		const change = reducedMotion(false);
+		const { user } = await open();
+		await user.click(button("Next") as HTMLElement);
+		const first = [...motion.calls];
+		expect(first.length).toBeGreaterThan(0);
+		act(() => change(true));
+		for (const call of first) expect(call.complete).toHaveBeenCalled();
+		await user.click(button("Next") as HTMLElement);
+		expect(motion.calls).toHaveLength(first.length);
+		act(() => change(false));
+		expect(motion.calls).toHaveLength(first.length);
+		await user.click(button("Next") as HTMLElement);
+		expect(callsOn(tile("Group A", "Charlie"))).toHaveLength(1);
+	});
 });
