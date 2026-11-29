@@ -110,7 +110,24 @@
 			"local": 1,
 			"window": 15,
 			"windowCap": 45
+		},
+		"spells": {
+			"flash": 200,
+			"teleport": 200,
+			"ignite": 200,
+			"exhaust": 200,
+			"heal": 100,
+			"barrier": 100,
+			"cleanse": 100,
+			"boost": 150
 		}
+	},
+	"summoners": {
+		"top": ["flash", "teleport"],
+		"jungle": ["flash", "smite"],
+		"mid": ["flash", "teleport"],
+		"bot": ["barrier", "flash"],
+		"support": ["flash", "heal"]
 	},
 	"levelCurve": {
 		"top": [

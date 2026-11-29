@@ -1,0 +1,106 @@
+import type { MapSnapshot, MatchView } from "@rift-legends/contracts";
+import { expect, test } from "vitest";
+import { spellTimers } from "../src/renderer/match/spell-timers";
+
+type Fact = MatchView["facts"][number];
+type Event = Extract<Fact, { type: "match.event" }>;
+
+const side = {
+	gold: 0,
+	kills: 0,
+	towers: { top: 0, mid: 0, bot: 0 },
+	nexusTowers: 0,
+	inhibitors: { top: null, mid: null, bot: null },
+	dragons: 0,
+	soul: false,
+	heralds: 0,
+	grubs: 0,
+	barons: 0,
+	elders: 0,
+	buffs: { herald: null, baron: null, elder: null },
+} satisfies MapSnapshot["blue"];
+const roles = ["top", "jungle", "mid", "bot", "support"];
+const ids = [...roles.map((r) => `b-${r}`), ...roles.map((r) => `r-${r}`)];
+const line = (player: string) => ({
+	player,
+	kills: 0,
+	deaths: 0,
+	assists: 0,
+	gold: 0,
+	cs: 0,
+});
+/** The map at the start of minute 3 (second 120): blue mid's Flash back at 200. */
+const snapshot: MapSnapshot = {
+	minute: 2,
+	blue: side,
+	red: side,
+	players: ids.map((player) => ({
+		...line(player),
+		spells: [
+			{ id: "flash", readyAt: player === "b-mid" ? 200 : 0 },
+			{ id: player.endsWith("jungle") ? "smite" : "teleport", readyAt: 0 },
+		],
+	})),
+};
+const gank = (minute: number, second: number, spent: Event["spent"]): Fact => ({
+	type: "match.event",
+	game: 1,
+	minute,
+	second,
+	kind: "gank",
+	side: "blue",
+	zone: "lane-top",
+	kills: [],
+	gold: { blue: 0, red: 0 },
+	chance: 5000,
+	causes: [],
+	spent,
+});
+// Minute 3, second 20 is the game's second 140: red top spends Teleport.
+const facts = [
+	gank(3, 20, {
+		blue: [],
+		red: [{ role: "top", resource: "teleport", readyAt: 380 }],
+	}),
+];
+
+test("#374: each player's two spells, in their order, with the seconds left on cooldown", () => {
+	const timers = spellTimers(snapshot, facts, 130);
+	expect(timers.get("b-mid")).toEqual([
+		{ id: "flash", readyIn: 70 },
+		{ id: "teleport" },
+	]);
+	expect(timers.get("b-jungle")).toEqual([{ id: "flash" }, { id: "smite" }]);
+	expect(timers.size).toBe(10);
+});
+
+test("#374: a spell spent during the minute goes on cooldown at its event's second, on its own side and role", () => {
+	expect(spellTimers(snapshot, facts, 139).get("r-top")).toEqual([
+		{ id: "flash" },
+		{ id: "teleport" },
+	]);
+	expect(spellTimers(snapshot, facts, 140).get("r-top")).toEqual([
+		{ id: "flash" },
+		{ id: "teleport", readyIn: 240 },
+	]);
+	// Blue top carries Teleport too, and spent nothing.
+	expect(spellTimers(snapshot, facts, 140).get("b-top")).toEqual([
+		{ id: "flash" },
+		{ id: "teleport" },
+	]);
+});
+
+test("#374: a spell is ready again at its second", () => {
+	expect(spellTimers(snapshot, facts, 199).get("b-mid")?.[0]).toEqual({
+		id: "flash",
+		readyIn: 1,
+	});
+	expect(spellTimers(snapshot, facts, 200).get("b-mid")?.[0]).toEqual({
+		id: "flash",
+	});
+});
+
+test("#374: older logs without spells show none", () => {
+	const old = { ...snapshot, players: ids.map(line) };
+	expect(spellTimers(old, facts, 140)).toEqual(new Map());
+});
