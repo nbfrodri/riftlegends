@@ -15,6 +15,7 @@ import {
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { CacheSettings } from "../assets/cache-settings";
 import { ContentSettings } from "../assets/content-settings";
 import { CreditsPanel } from "../credits/credits-panel";
 import { CursorSettings } from "../cursor/cursor-settings";
@@ -83,7 +84,15 @@ const SETTINGS_TABS = [
 		),
 	},
 	{ value: "sound", content: <SoundSettings /> },
-	{ value: "data", content: <ContentSettings /> },
+	{
+		value: "data",
+		content: (
+			<>
+				<ContentSettings />
+				<CacheSettings />
+			</>
+		),
+	},
 	{ value: "credits", content: <CreditsPanel />, className: "p-0" },
 ] as const satisfies readonly {
 	value: string;
