@@ -7,12 +7,14 @@ import {
 } from "../shared/bridge";
 import { createAssetsApi } from "./assets";
 import { createCoreApi } from "./core";
+import { createSettingsApi } from "./settings";
 
 contextBridge.exposeInMainWorld("riftlegends", {
 	ping: () => ipcRenderer.invoke(pingChannel),
 	systemLocale: () => ipcRenderer.invoke(systemLocaleChannel),
 	core: createCoreApi(ipcRenderer),
 	assets: createAssetsApi(ipcRenderer),
+	settings: createSettingsApi(ipcRenderer),
 	window: {
 		minimize: () => ipcRenderer.invoke(windowChannels.minimize),
 		toggleMaximize: () => ipcRenderer.invoke(windowChannels.toggleMaximize),

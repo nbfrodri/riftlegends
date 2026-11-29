@@ -8,7 +8,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defaultMainSettings } from "@rift-legends/contracts";
+import {
+	defaultMainSettings,
+	type MainSettings,
+} from "@rift-legends/contracts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
 	loadSettings,
@@ -26,7 +29,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const saved = {
+const saved: MainSettings = {
 	version: 1,
 	window: {
 		bounds: { x: 40, y: 30, width: 1400, height: 800 },

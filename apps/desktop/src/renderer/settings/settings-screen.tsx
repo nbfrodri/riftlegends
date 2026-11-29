@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { ContentSettings } from "../assets/content-settings";
 import { CreditsPanel } from "../credits/credits-panel";
 import { CursorSettings } from "../cursor/cursor-settings";
+import { DisplaySettings } from "../display/display-settings";
 import { isLocale, storeLanguage } from "../language";
 import { SoundSettings } from "../sound/sound-settings";
 
@@ -82,6 +83,7 @@ const SETTINGS_TABS = [
 			</>
 		),
 	},
+	{ value: "display", content: <DisplaySettings /> },
 	{ value: "sound", content: <SoundSettings /> },
 	{ value: "data", content: <ContentSettings /> },
 	{ value: "credits", content: <CreditsPanel />, className: "p-0" },

@@ -1,15 +1,65 @@
 import { join } from "node:path";
+import type { Rectangle, WindowState } from "@rift-legends/contracts";
 import type { BrowserWindowConstructorOptions, WebContents } from "electron";
 import { CREDIT_LINK_HOSTS } from "../shared/external-links";
 
-export function createMainWindowOptions(): BrowserWindowConstructorOptions {
+const minimum = { width: 1280, height: 720 };
+
+type Placement = Pick<
+	BrowserWindowConstructorOptions,
+	"x" | "y" | "width" | "height" | "fullscreen"
+>;
+
+const contains = (area: Rectangle, x: number, y: number) =>
+	x >= area.x &&
+	x < area.x + area.width &&
+	y >= area.y &&
+	y < area.y + area.height;
+
+/**
+ * Where the window opens (plan 32, D3): the saved bounds if their centre is
+ * on a monitor's work area; otherwise centred on the primary one, never
+ * smaller than the minimum. Without saved bounds Electron centres it.
+ */
+export function windowPlacement(
+	state: WindowState,
+	workAreas: readonly Rectangle[],
+	primary: Rectangle,
+): Placement {
+	const fullscreen = state.fullScreen;
+	const { bounds } = state;
+	if (!bounds) return { width: 1366, height: 768, fullscreen };
+	const width = Math.max(minimum.width, bounds.width);
+	const height = Math.max(minimum.height, bounds.height);
+	const onScreen = workAreas.some((area) =>
+		contains(
+			area,
+			bounds.x + Math.floor(width / 2),
+			bounds.y + Math.floor(height / 2),
+		),
+	);
+	if (onScreen) return { x: bounds.x, y: bounds.y, width, height, fullscreen };
+	const fitted = {
+		width: Math.max(minimum.width, Math.min(width, primary.width)),
+		height: Math.max(minimum.height, Math.min(height, primary.height)),
+	};
+	return {
+		x: primary.x + Math.floor((primary.width - fitted.width) / 2),
+		y: primary.y + Math.floor((primary.height - fitted.height) / 2),
+		...fitted,
+		fullscreen,
+	};
+}
+
+export function createMainWindowOptions(
+	placement: Placement = { width: 1366, height: 768 },
+): BrowserWindowConstructorOptions {
 	return {
 		title: "Rift Legends",
 		frame: false,
-		width: 1366,
-		minWidth: 1280,
-		minHeight: 720,
-		height: 768,
+		...placement,
+		minWidth: minimum.width,
+		minHeight: minimum.height,
 		webPreferences: {
 			preload: join(__dirname, "../preload/index.js"),
 			contextIsolation: true,

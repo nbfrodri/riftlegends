@@ -29,6 +29,7 @@ Resumen de las decisiones **vigentes**, para empezar cualquier sesión sin volve
 | 2026-11-19 | **TDD obligatorio** (los spikes desechables quedan exentos) | [AGENTS.md](../../AGENTS.md) |
 | 2026-11-19 | Catálogo obligatorio de librerías: shadcn/ui sobre Base UI con Tailwind v4, TanStack, Motion + PixiJS (sin GSAP), Lucide + game-icons e i18next. Context7 para consultar su documentación | [libraries.md](../libraries.md) |
 | 2026-11-19 | Actualización desde la app con `electron-updater` (botón, canal estable o beta) | [ADR 0001](0001-stack-tecnologico.md) |
+| 2026-11-29 | **Ajustes de main en `userData/settings.json`** (plan 32): validado con Zod, escrito con temporal y renombrado; si está dañado o es de otra versión, valores por defecto. El renderer lo usa por `settings:get` y `settings:set` con el marco emisor comprobado. La ventana recuerda tamaño, posición, maximizada y pantalla completa; F11 la alterna desde main y oculta la barra de título | Plan 32 (#690), #698 |
 
 ## Fase 1 · Spikes
 

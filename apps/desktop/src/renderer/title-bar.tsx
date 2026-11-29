@@ -1,7 +1,8 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { WindowControls } from "../shared/bridge";
+import { getFullScreen, subscribeFullScreen } from "./display/full-screen";
 
 function Glyph({ path }: { path: string }) {
 	return (
@@ -57,6 +58,9 @@ export function TitleBar({ controls }: { controls: WindowControls }) {
 	);
 	const minimizeLabel = t("shell.window.minimize");
 	const closeLabel = t("shell.window.close");
+	// Plan 32, D2: full screen hides the bar; F11 brings it back.
+	const fullScreen = useSyncExternalStore(subscribeFullScreen, getFullScreen);
+	if (fullScreen) return null;
 	// app-region: Electron turns the bar into the native caption (move and
 	// double-click) and swallows its pointer events; the buttons opt out.
 	return (
