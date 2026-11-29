@@ -600,6 +600,14 @@ describe("#535 competition rules", () => {
 		});
 	});
 
+	it("accepts series lost as a criterion, for a Swiss ranked by record (#427)", () => {
+		const tiebreak = ["seriesWins", "seriesLosses", "draw"];
+		expect(validateFormat({ ...league(), tiebreak })).toMatchObject({
+			ok: true,
+			competition: { tiebreak },
+		});
+	});
+
 	it("accepts a last cross-group round and winner/loser group standings sources", () => {
 		const c = league();
 		expect(

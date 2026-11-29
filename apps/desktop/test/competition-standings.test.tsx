@@ -187,6 +187,25 @@ describe("standings table (U3)", () => {
 		expect(tip(third as HTMLElement)).toBe("Decided by lot");
 	});
 
+	test("a team placed by its record (fewer series lost) is not tied", async () => {
+		// Swiss to three wins: 3-1 ranks above 3-2 by record, not by a tiebreak.
+		const byRecord: Row["explanation"] = {
+			criterion: "seriesLosses",
+			tied: ["forge", "shoal"],
+			values: { forge: 1, shoal: 2 },
+		};
+		await show({
+			...league,
+			rows: [
+				row("forge", 1, [3, 1, 4, 3], byRecord),
+				row("shoal", 2, [3, 2, 6, 4], byRecord),
+			],
+		});
+		expect(
+			table("Standings: Regular").querySelector("[data-tooltip-heading]"),
+		).toBeNull();
+	});
+
 	test("before any series nobody is tied and there is no explanation", async () => {
 		await show({
 			...league,
