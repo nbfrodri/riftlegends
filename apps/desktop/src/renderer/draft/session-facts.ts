@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { matchSpeed } from "../settings/match-speed";
 
 /** Format and fearless mode of the series, from its `series.started` fact. */
 export interface SeriesRules {
@@ -28,6 +29,9 @@ export function useSeriesFacts() {
 	const [rules, setRules] = useState<SeriesRules | null>(null);
 	const [sideChoosers, setSideChoosers] = useState<Record<number, string>>({});
 	const [lock, setLock] = useState<DraftLock | null>(null);
+	// Each series starts at the speed in Settings; a change in the match lasts
+	// for the rest of the series (plan 32, E3).
+	const [speed, setSpeed] = useState(matchSpeed.get);
 
 	const applyFacts = useCallback((facts: readonly Fact[]) => {
 		for (const fact of facts) {
@@ -42,6 +46,7 @@ export function useSeriesFacts() {
 			}
 			if (fact.type === "series.started") {
 				setTimer(fact.timer === true);
+				setSpeed(matchSpeed.get());
 				setRules({
 					format: fact.format as SeriesRules["format"],
 					fearless: fact.fearless as SeriesRules["fearless"],
@@ -64,5 +69,5 @@ export function useSeriesFacts() {
 		}
 	}, []);
 
-	return { timer, rules, sideChoosers, lock, applyFacts };
+	return { timer, rules, sideChoosers, lock, speed, setSpeed, applyFacts };
 }

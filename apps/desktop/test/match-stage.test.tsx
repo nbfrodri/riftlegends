@@ -1,13 +1,21 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test } from "vitest";
 import {
 	DraftSessionProvider,
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
+import {
+	MATCH_SPEED_STORAGE_KEY,
+	matchSpeed,
+} from "../src/renderer/settings/match-speed";
 import { renderWithDraftCore } from "./draft-core";
 
+beforeEach(() => {
+	localStorage.clear();
+	matchSpeed.get({ reload: true });
+});
 afterEach(cleanup);
 
 // Drive both coaches through the unfinished draft screen using the same session as the UI.
@@ -62,4 +70,39 @@ test("plays once, reads game one while the core prepares game two, and continues
 	fireEvent.click(screen.getByRole("button", { name: "Skip to end" }));
 	fireEvent.click(screen.getByRole("button", { name: "View result" }));
 	expect(screen.getByTestId("stage").dataset.stage).toBe("result");
+});
+
+const speed = (value: string) =>
+	(screen.getByRole("radio", { name: value }) as HTMLInputElement).checked;
+
+// Plan 32, E3 (J3): each series starts at the speed in Settings; a change in
+// the match lasts for the rest of the series and leaves the setting alone.
+test("a Bo3 starts at the setting speed and keeps a changed one in game two", async () => {
+	localStorage.setItem(MATCH_SPEED_STORAGE_KEY, "4");
+	matchSpeed.get({ reload: true });
+	await renderWithDraftCore(
+		<DraftSessionProvider>
+			<Series />
+		</DraftSessionProvider>,
+	);
+	await screen.findByRole("timer", {}, { timeout: 2500 });
+	expect(speed("×4")).toBe(true);
+	fireEvent.click(screen.getByRole("radio", { name: "×16" }));
+	expect(speed("×16")).toBe(true);
+	expect(matchSpeed.get()).toBe("4");
+	expect(localStorage.getItem(MATCH_SPEED_STORAGE_KEY)).toBe("4");
+	fireEvent.click(screen.getByRole("button", { name: "Skip to end" }));
+	fireEvent.click(screen.getByRole("button", { name: "View result" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Next game" }, { timeout: 2500 }),
+	);
+	const score = await screen.findByRole(
+		"group",
+		{ name: "Series score" },
+		{ timeout: 2500 },
+	);
+	expect(within(score).getByText("Game 2")).toBeTruthy();
+	expect(speed("×16")).toBe(true);
+	expect(speed("×1")).toBe(false);
+	expect(matchSpeed.get()).toBe("4");
 });

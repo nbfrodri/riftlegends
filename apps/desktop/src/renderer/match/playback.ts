@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { MatchSpeed } from "../settings/match-speed";
 
 export const clockTime = (seconds: number) =>
 	[Math.floor(seconds / 60), seconds % 60]
@@ -10,11 +11,18 @@ export const clockTime = (seconds: number) =>
 // the animations.
 const GAME_SECONDS_PER_MS = 60 / 5000;
 const SAMPLE_MS = 250;
-export const speeds = ["1", "4", "16"] as const;
-export function usePlayback(duration: number) {
+/**
+ * Plays a game of `duration` seconds from `initial` speed (the series' speed,
+ * plan 32); `onSpeed` hears each change so the series can keep it.
+ */
+export function usePlayback(
+	duration: number,
+	initial: MatchSpeed,
+	onSpeed: (speed: MatchSpeed) => void,
+) {
 	const [second, seek] = useState(0);
 	const [paused, pause] = useState(false);
-	const [speed, setSpeed] = useState<(typeof speeds)[number]>("1");
+	const [speed, setSpeed] = useState(initial);
 	const ended = second >= duration;
 	useEffect(() => {
 		if (paused || ended) return;
@@ -36,7 +44,10 @@ export function usePlayback(duration: number) {
 		paused,
 		pause,
 		speed,
-		setSpeed,
+		setSpeed: (next: MatchSpeed) => {
+			setSpeed(next);
+			onSpeed(next);
+		},
 		skip: () => seek(duration),
 	};
 }
