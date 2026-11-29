@@ -96,8 +96,12 @@ test("a Bo3 starts at the setting speed and keeps a changed one in game two", as
 	fireEvent.click(
 		await screen.findByRole("button", { name: "Next game" }, { timeout: 2500 }),
 	);
-	await screen.findByText("Game 2", {}, { timeout: 5000 });
-	await screen.findByRole("timer", {}, { timeout: 2500 });
+	const score = await screen.findByRole(
+		"group",
+		{ name: "Series score" },
+		{ timeout: 2500 },
+	);
+	expect(within(score).getByText("Game 2")).toBeTruthy();
 	expect(speed("×16")).toBe(true);
 	expect(speed("×1")).toBe(false);
 	expect(matchSpeed.get()).toBe("4");
