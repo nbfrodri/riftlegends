@@ -41,10 +41,15 @@ async function renderAt(path: string, locale = "en-US") {
 describe("credits view", () => {
 	test("opens from Settings and goes back", async () => {
 		const user = await renderAt("/ajustes");
+		// #680: the link says enough, and each chip carries its licence.
+		expect(
+			screen.queryByText("Data sources, licences and legal notice."),
+		).toBeNull();
 		await user.click(screen.getByRole("link", { name: "View credits" }));
 		expect(
 			await screen.findByRole("heading", { level: 1, name: "Credits" }),
 		).toBeTruthy();
+		expect(screen.queryByText(/each under its own licence/)).toBeNull();
 		const back = screen.getByRole("link", { name: "Back to Settings" });
 		expect(back.className).toContain("border-line");
 		await user.click(back);

@@ -75,7 +75,6 @@ export function SettingsScreen() {
 				>
 					{t("settings.credits.title")}
 				</h2>
-				<p className="mt-1 text-muted">{t("settings.credits.description")}</p>
 				<Link
 					to="/ajustes/creditos"
 					className={`mt-3 ${buttonStyle("secondary")}`}

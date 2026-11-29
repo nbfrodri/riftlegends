@@ -34,6 +34,10 @@ test.each([
 	[18, 45 * 60, 64],
 	[18, 55 * 60, 79],
 	[18, 70 * 60, 79],
+	// A tie in BRW x TIF (375 x 6.8 % = 25.5 tenths) rounds half to even
+	// before adding the BRW, as the simulation does (#654).
+	[12, 1351, 41],
+	[12, 1380, 41],
 ])(
 	"death seconds at level %i and second %i is %i",
 	(level, second, seconds) => {
