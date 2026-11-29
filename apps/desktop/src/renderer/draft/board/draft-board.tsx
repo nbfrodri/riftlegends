@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { PlayerAge } from "../../player-age";
 import { playSound } from "../../sound";
 import { CountryFlag } from "../country-flag";
-import { usePickRecords } from "../pick-record";
 import { teamName, useDraftSession } from "../session";
 import { TurnTimer } from "../turn-controls";
 import {
@@ -132,8 +131,7 @@ function TurnBar(props: {
  * AI's turn the board shows the acting team until the core confirms its move.
  */
 export function DraftBoard() {
-	const { view, options, mine, send, sessionId, inSeason } = useDraftSession();
-	const records = usePickRecords(sessionId, inSeason?.series ?? null);
+	const { view, options, mine, send } = useDraftSession();
 	const [selected, setSelected] = useState<string | null>(null);
 	// `undefined` shows the user's mid until a click; `null` is a cleared card.
 	const [player, setPlayer] = useState<PlayerRef | null | undefined>();
@@ -204,7 +202,6 @@ export function DraftBoard() {
 				// The selection previews in the picking row or the active ban slot.
 				preview={myTurn && turn.side === side ? (choice?.id ?? null) : null}
 				selected={shown?.team === team.team ? shown.role : null}
-				records={records}
 				onPlayer={showPlayer}
 			/>
 		);

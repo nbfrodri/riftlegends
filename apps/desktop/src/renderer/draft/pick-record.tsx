@@ -2,15 +2,13 @@ import {
 	CONTRACT_VERSION,
 	type PickRecordsView,
 } from "@rift-legends/contracts";
-import { animate } from "motion/mini";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { useCoreQuery } from "../core";
-import { pacing } from "./broadcast/pacing";
 
-// The record of a champion in the current competition, shown for a moment on
-// the row of its pick when it is locked (#763), as a broadcast does.
+// The record of each champion in the current competition, and of each player
+// with it, on the rows of Roles in a season series (#763).
 
 interface WinLoss {
 	readonly won: number;
@@ -78,44 +76,6 @@ export function usePickRecords(
 	);
 }
 
-/**
- * The rows whose pick has just been locked, oldest first, each for
- * `pacing.pickRecordMs`. Picks already there when the column mounts are not.
- */
-export function useFreshPicks(
-	picks: readonly string[],
-	enabled: boolean,
-): readonly number[] {
-	const previous = useRef(picks);
-	const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-	const [fresh, setFresh] = useState<readonly number[]>([]);
-	useEffect(() => {
-		const before = previous.current;
-		previous.current = picks;
-		if (!enabled) return;
-		const rows = picks.flatMap((champion, row) =>
-			champion && before[row] !== champion ? [row] : [],
-		);
-		if (rows.length === 0) return;
-		setFresh((shown) => [
-			...shown.filter((row) => !rows.includes(row)),
-			...rows,
-		]);
-		const timer = setTimeout(() => {
-			timers.current.delete(timer);
-			setFresh((shown) => shown.filter((row) => !rows.includes(row)));
-		}, pacing.pickRecordMs);
-		timers.current.add(timer);
-	}, [picks, enabled]);
-	useEffect(() => {
-		const pending = timers.current;
-		return () => {
-			for (const timer of pending) clearTimeout(timer);
-		};
-	}, []);
-	return fresh;
-}
-
 function useFormat() {
 	const { t, i18n } = useTranslation();
 	return useMemo(() => {
@@ -139,16 +99,16 @@ export function usePickRecordSentence() {
 		names: { champion: string; player: string | undefined },
 	) => {
 		const results = ({ won, lost }: WinLoss) => ({
-			wins: t("draft.board.record.wins", { count: won }),
-			losses: t("draft.board.record.losses", { count: lost }),
+			wins: t("draft.roles.record.wins", { count: won }),
+			losses: t("draft.roles.record.losses", { count: lost }),
 		});
-		const champion = t("draft.board.record.spokenChampion", {
+		const champion = t("draft.roles.record.spokenChampion", {
 			champion: names.champion,
 			percent: rate(record.champion),
 			...results(record.champion),
 		});
 		if (!record.player || !names.player) return champion;
-		return `${champion} ${t("draft.board.record.spokenPlayer", {
+		return `${champion} ${t("draft.roles.record.spokenPlayer", {
 			champion: names.champion,
 			player: names.player,
 			...results(record.player),
@@ -157,53 +117,39 @@ export function usePickRecordSentence() {
 }
 
 /**
- * The visible line: short labels and the numbers, no names (the row already
- * shows them). It sits over the row's art on a dark band, like the pool's tier
- * badges, so it reads over light art and the row never moves; the screen
- * reader hears the column's sentence instead.
+ * The figures of a row of Roles (#763): short labels and the numbers, no
+ * names (the row already shows them). Hidden from the screen reader, which
+ * reads the row's sentence instead.
  */
-export function PickRecordLine({
+export function PickRecordFigures({
 	record,
-	reduced,
+	sentence,
 }: {
 	record: PickRecord;
-	reduced: boolean;
+	sentence: string;
 }) {
 	const { t, score, rate } = useFormat();
-	const line = useRef<HTMLSpanElement>(null);
-	useLayoutEffect(() => {
-		if (reduced || !line.current?.animate) return;
-		const fade = pacing.pickRecordFadeMs / pacing.pickRecordMs;
-		const shown = animate(
-			[line.current],
-			{ opacity: [0, 1, 1, 0] },
-			{
-				duration: pacing.pickRecordMs / 1000,
-				times: [0, fade, 1 - fade, 1],
-				ease: "linear",
-			},
-		);
-		return () => shown.complete();
-	}, [reduced]);
 	return (
-		<span
-			ref={line}
-			data-pick-record
-			aria-hidden="true"
-			className="pointer-events-none absolute right-1 bottom-1 flex items-baseline gap-3 rounded-control bg-panel/85 px-1.5 py-1 text-[11px] text-text leading-none tabular-nums"
-		>
-			<span className="flex items-baseline gap-1">
-				<span className="text-muted">{t("draft.board.record.champion")}</span>
-				<strong className="font-semibold">
-					{`${score(record.champion)}, ${rate(record.champion)}`}
-				</strong>
-			</span>
-			{record.player && (
+		<>
+			<span className="sr-only">{sentence}</span>
+			<div
+				data-pick-record
+				aria-hidden="true"
+				className="grid shrink-0 justify-items-end gap-0.5 text-xs leading-tight tabular-nums"
+			>
 				<span className="flex items-baseline gap-1">
-					<span className="text-muted">{t("draft.board.record.player")}</span>
-					<strong className="font-semibold">{score(record.player)}</strong>
+					<span className="text-muted">{t("draft.roles.record.champion")}</span>
+					<strong className="font-semibold">
+						{`${score(record.champion)}, ${rate(record.champion)}`}
+					</strong>
 				</span>
-			)}
-		</span>
+				{record.player && (
+					<span className="flex items-baseline gap-1">
+						<span className="text-muted">{t("draft.roles.record.player")}</span>
+						<strong className="font-semibold">{score(record.player)}</strong>
+					</span>
+				)}
+			</div>
+		</>
 	);
 }
