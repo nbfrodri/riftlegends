@@ -331,7 +331,12 @@ function StagePanel({
 					{t(`competition.status.${selected.status}`)}
 				</span>
 				{drawn !== null && (
-					<Button variant="secondary" onClick={() => setWatching(true)}>
+					// As tall as the stage select, so the bracket below fits 1280×720.
+					<Button
+						variant="secondary"
+						className="py-[4px]"
+						onClick={() => setWatching(true)}
+					>
 						{t("competition.hub.viewDraw")}
 					</Button>
 				)}
