@@ -11,6 +11,7 @@ import {
 	QueryRejection,
 } from "../server/dispatcher";
 import { buildCalendar, type CalendarStage } from "./calendar";
+import { drawView } from "./draw-view";
 import { exhibitionSeason } from "./exhibition";
 import type { StageOutcome } from "./qualification";
 import { buildStageGraph } from "./season";
@@ -186,6 +187,7 @@ export const seasonDispatcher = createDispatcher<SeasonSession>({
 			stageView(state, ref, "standings"),
 		"competition.bracket": (state, ref: StageRef) =>
 			stageView(state, ref, "bracket"),
+		"competition.draw": drawView,
 		"competition.schedule": (state, params: ScheduleQuery) =>
 			state.season ? projectSchedule(state.season, params) : [],
 		"season.overview": (state) => seasonOverview(state.season),

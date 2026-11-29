@@ -3,6 +3,7 @@ import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { sample, scenario } from "./scenarios";
+import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
 
 // Monte Carlo bands of plan 08. Seeds are fixed, so each run is the
@@ -490,6 +491,34 @@ describe.each(POOLS)(
 					for (const rise of [mean(probes.fights), mean(probes.pits)]) {
 						expect(rise).toBeGreaterThanOrEqual(3);
 						expect(rise).toBeLessThanOrEqual(15);
+					}
+				});
+			});
+
+			describe("K28–K29 · summoner spells as resources (#374)", () => {
+				const mean = (values: number[]) =>
+					values.reduce((sum, v) => sum + v, 0) / values.length;
+
+				it("K28 · a gank against a laner without Flash wins 0–6 pp more than against the same laner with it (estimated)", () => {
+					const gains = flashProbes(200);
+					expect(gains.length).toBeGreaterThan(1000);
+					expect(gains.every((gain) => gain >= 0)).toBe(true);
+					expect(mean(gains)).toBeGreaterThan(0);
+					expect(mean(gains)).toBeLessThanOrEqual(6);
+				});
+
+				// Estimated until the pro reference of decision 5 (V5 data casts):
+				// pros flash about 3 times and cast their ultimate about 7 times
+				// every 30 minutes.
+				it("K29 · per player and 30 min, every role flashes 1.5–5 times and casts its ultimate 3–12 times at the median (estimated)", () => {
+					const uses = usesPer30(200);
+					for (const role of ROLES) {
+						const flash = at(uses[role].flash, 0.5);
+						const ult = at(uses[role].ult, 0.5);
+						expect(flash, `${role} flash`).toBeGreaterThanOrEqual(1.5);
+						expect(flash, `${role} flash`).toBeLessThanOrEqual(5);
+						expect(ult, `${role} ultimate`).toBeGreaterThanOrEqual(3);
+						expect(ult, `${role} ultimate`).toBeLessThanOrEqual(12);
 					}
 				});
 			});

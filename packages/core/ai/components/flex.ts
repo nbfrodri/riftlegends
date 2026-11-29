@@ -1,49 +1,64 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { SCALE } from "../../math/fixed";
 import type { Champion, Roster } from "../content-index";
 import { canAssign } from "../positions";
 import { comfort } from "./comfort";
 
-/** Match all five players to distinct champions, keeping every locked allied pick. */
-export function flex(
-	candidate: Champion,
-	positions: readonly Role[],
+/**
+ * Flex points of each candidate of one decision: can all five players take
+ * distinct champions from their pools, keeping every locked allied pick, with
+ * the candidate in each of two or more trusted roles? The pools without the
+ * unavailable champions are read once; each candidate only drops itself.
+ */
+export function flexFor(
 	allies: readonly Champion[],
 	roster: Roster | undefined,
 	unavailable: ReadonlySet<string>,
-) {
-	if (!roster || roster.size !== ROLES.length || positions.length < 2) return 0;
-	const trusted = positions.filter(
-		(role) => comfort(roster.get(role), candidate.id) > 0,
-	);
-	if (trusted.length < 2) return 0;
-	const pools = new Map<Role, string[]>();
+): (candidate: Champion, positions: readonly Role[]) => number {
+	if (!roster || roster.size !== ROLES.length) return () => 0;
+	const open = new Map<Role, string[]>();
 	for (const [role, player] of roster) {
-		pools.set(
+		open.set(
 			role,
 			[...player.mains, ...player.secondary].filter(
-				(id) => id !== candidate.id && !unavailable.has(id),
+				(id) => !unavailable.has(id),
 			),
 		);
 	}
-	function canFillRemaining(assigned: ReadonlySet<Role>) {
-		const open = ROLES.filter((role) => !assigned.has(role));
-		const used = new Set<string>();
-		function fill(i: number): boolean {
-			const role = open[i];
-			if (!role) return true;
-			for (const id of pools.get(role) ?? []) {
-				if (used.has(id)) continue;
-				used.add(id);
-				if (fill(i + 1)) return true;
-				used.delete(id);
-			}
-			return false;
+	return (candidate, positions) => {
+		if (positions.length < 2) return 0;
+		const trusted = positions.filter(
+			(role) => comfort(roster.get(role), candidate.id) > 0,
+		);
+		if (trusted.length < 2) return 0;
+		const pools = new Map<Role, readonly string[]>();
+		for (const [role, ids] of open) {
+			pools.set(
+				role,
+				ids.includes(candidate.id)
+					? ids.filter((id) => id !== candidate.id)
+					: ids,
+			);
 		}
-		return fill(0);
-	}
-	const options = trusted.filter((role) =>
-		canAssign(allies, role, canFillRemaining),
-	).length;
-	return options > 1 ? (options - 1) * 2 * SCALE : 0;
+		function canFillRemaining(assigned: ReadonlySet<Role>) {
+			const left = ROLES.filter((role) => !assigned.has(role));
+			const used = new Set<string>();
+			function fill(i: number): boolean {
+				const role = left[i];
+				if (!role) return true;
+				for (const id of pools.get(role) ?? []) {
+					if (used.has(id)) continue;
+					used.add(id);
+					if (fill(i + 1)) return true;
+					used.delete(id);
+				}
+				return false;
+			}
+			return fill(0);
+		}
+		const options = trusted.filter((role) =>
+			canAssign(allies, role, canFillRemaining),
+		).length;
+		return options > 1 ? (options - 1) * 2 * SCALE : 0;
+	};
 }
