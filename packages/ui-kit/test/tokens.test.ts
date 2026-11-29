@@ -1,15 +1,23 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+import { contrast, DICHROMACIES, simulatedDifference } from "./colour-vision";
 
-function readTokens() {
-	const css = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
+
+/** The custom properties set inside the first block that `selector` opens. */
+function block(selector: string) {
+	const start = css.indexOf(`${selector} {`);
+	if (start < 0) return {};
+	const body = css.slice(start, css.indexOf("}", start));
 	return Object.fromEntries(
-		Array.from(css.matchAll(/--([\w-]+):\s*([^;]+);/g), ([, name, value]) => [
+		Array.from(body.matchAll(/--([\w-]+):\s*([^;]+);/g), ([, name, value]) => [
 			name,
 			value,
 		]),
-	);
+	) as Record<string, string>;
 }
+
+const readTokens = () => block("@theme static");
 
 test("T1: Caja theme matches ADR 0002", () => {
 	expect(readTokens()).toMatchObject({
@@ -28,30 +36,67 @@ test("T1: Caja theme matches ADR 0002", () => {
 	});
 });
 
-function luminance(hex: string) {
-	const linear = (offset: number) => {
-		const channel = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
-		return channel <= 0.04045
-			? channel / 12.92
-			: ((channel + 0.055) / 1.055) ** 2.4;
-	};
-	return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
-}
+const BACKGROUNDS = ["canvas", "panel", "surface"] as const;
 
 test("T2: every Caja text/background pair meets AA for normal text", () => {
 	const tokens = readTokens();
-	const pairs = ["canvas", "panel", "surface"].flatMap((background) =>
-		["text", "muted", "action", "side-blue", "side-red", "good", "bad"].map(
-			(foreground) => [foreground, background] as const,
-		),
+	const pairs: (readonly [string, string])[] = BACKGROUNDS.flatMap(
+		(background) =>
+			["text", "muted", "action", "side-blue", "side-red", "good", "bad"].map(
+				(foreground) => [foreground, background] as const,
+			),
 	);
 	pairs.push(["on-action", "action"]);
 	for (const [foreground, background] of pairs) {
-		const a = luminance(tokens[`color-${foreground}`]);
-		const b = luminance(tokens[`color-${background}`]);
 		expect(
-			(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+			contrast(
+				tokens[`color-${foreground}`] ?? "",
+				tokens[`color-${background}`] ?? "",
+			),
 			`${foreground} on ${background}`,
 		).toBeGreaterThanOrEqual(4.5);
 	}
+});
+
+// Plan 32, A3 and A4: Settings > Accessibility marks <html data-palette="cvd">
+// and that block swaps only the red side for an orange one.
+describe("colour-blind side palette", () => {
+	const theme = readTokens();
+	const cvd = block('html[data-palette="cvd"]');
+	const sides = (palette: Record<string, string>) =>
+		[
+			palette["color-side-blue"] ?? theme["color-side-blue"] ?? "",
+			palette["color-side-red"] ?? theme["color-side-red"] ?? "",
+		] as const;
+
+	test("A3: redefines only the red side, to orange; blue stays", () => {
+		expect(cvd).toEqual({ "color-side-red": "#ffb35c" });
+	});
+
+	test("A3: the theme keeps its variables, so every side utility follows them", () => {
+		// `@theme inline` would paste the values into the utilities.
+		expect(css).not.toMatch(/@theme\s+inline/);
+	});
+
+	test("A4: both sides meet AA on canvas, panel and surface", () => {
+		for (const side of sides(cvd))
+			for (const background of BACKGROUNDS)
+				expect(
+					contrast(side, theme[`color-${background}`] ?? ""),
+					`${side} on ${background}`,
+				).toBeGreaterThanOrEqual(4.5);
+	});
+
+	test("A4: the sides stay ≥ 60 apart (ΔE) with protanopia, deuteranopia and tritanopia", () => {
+		const [blue, red] = sides(cvd);
+		for (const kind of DICHROMACIES)
+			expect(simulatedDifference(blue, red, kind), kind).toBeGreaterThanOrEqual(
+				60,
+			);
+	});
+
+	test("A4: why it exists: the default sides are only 28 apart with protanopia", () => {
+		const [blue, red] = sides(theme);
+		expect(simulatedDifference(blue, red, "protanopia")).toBeLessThan(30);
+	});
 });
