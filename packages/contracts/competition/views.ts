@@ -22,6 +22,7 @@ const seasonOverview = z.strictObject({
 				.optional(),
 			/** Winner of the last stage, once the competition is finished. */
 			champion: id.optional(),
+			/** In play order: the last stage gives the champion. */
 			stages: z.array(
 				z.strictObject({
 					stage: id,
