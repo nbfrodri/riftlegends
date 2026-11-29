@@ -23,7 +23,7 @@ function Count({ sessionId }: { sessionId: number }) {
 export function CoreProbe() {
 	const { t } = useTranslation();
 	const tick = useCoreCommand();
-	const openSession = useOpenSession();
+	const openSession = useOpenSession("debug");
 	const [session, setSession] = useState<{ id: number; position: number }>();
 
 	const open = useCallback(async () => {

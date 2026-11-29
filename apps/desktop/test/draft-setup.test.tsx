@@ -24,10 +24,12 @@ async function pickClub(
 
 describe("series setup (U1)", () => {
 	test("offers the two teams, Bo3, fearless hard and the timer off by default", async () => {
-		await renderWithDraftCore(<DraftScreen />);
+		const { api } = await renderWithDraftCore(<DraftScreen />);
 		expect(
 			await screen.findByRole("heading", { level: 1, name: "Set up series" }),
 		).toBeTruthy();
+		// The draft screen opens a session of the quick draft (plan 13, E1).
+		expect(api.open).toHaveBeenCalledWith("quick");
 		expect(
 			screen.getByRole("combobox", { name: "My team" }).textContent,
 		).toContain("Forge");

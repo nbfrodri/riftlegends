@@ -1,4 +1,4 @@
-import type { CoreError } from "@rift-legends/contracts";
+import type { CoreError, CoreModule } from "@rift-legends/contracts";
 import type { HostReply, HostRequest, HostResult } from "../core-host/host";
 
 /** The parts of Electron's UtilityProcess the bridge uses. */
@@ -91,7 +91,7 @@ export const createCoreBridge = (options: {
 	start();
 
 	return {
-		open: () => request({ id: nextId++, op: "open" }),
+		open: (module: CoreModule) => request({ id: nextId++, op: "open", module }),
 		send: (body: string) => request({ id: nextId++, op: "send", body }),
 		query: (body: string) => request({ id: nextId++, op: "query", body }),
 		subscribe(listener: Listener) {

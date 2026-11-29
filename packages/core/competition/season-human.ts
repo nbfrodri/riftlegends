@@ -25,8 +25,8 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 	error: { code, params },
 });
 
-/** Whether the user's series is on, so its draft kinds belong to the season. */
-export const isHumanSeriesOn = ({ human }: SeasonSession) =>
+/** Whether the user's series is on, so the draft flow can go on with it. */
+const isHumanSeriesOn = ({ human }: SeasonSession) =>
 	human !== undefined && human.state.phase !== "over";
 
 /** `series.start` of the user's series: the pending one of the day. */
