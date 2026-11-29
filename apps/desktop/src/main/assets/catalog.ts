@@ -23,6 +23,8 @@ const positions = "plugins/rcp-fe-lol-parties/global/default";
 const scoreboard = "game/assets/ux/scoreboard";
 const minimap = "game/assets/ux/minimap/icons";
 const postgame = "plugins/rcp-fe-lol-postgame/global/default";
+// The game data's own icon paths (summoner-spells.json), lower-cased as served.
+const spellIcons = `${gameData}/default/data/spells/icons2d`;
 
 // CommunityDragon's stable latest alias. Keep upstream filenames here so a
 // moved icon can be fixed without changing the local paths used by the game.
@@ -46,6 +48,16 @@ const communityIcons = {
 	"stats/cs.svg": `${postgame}/scoreboard-stat-switcher-minions-slain.svg`,
 	"stats/damage.svg": `${postgame}/scoreboard-sword-icon.svg`,
 	"stats/vision.svg": `${postgame}/scoreboard-stat-switcher-eye.svg`,
+	// Summoner spells in the face to face (#374): 64×64 PNG each.
+	"spells/barrier.png": `${spellIcons}/summonerbarrier.png`,
+	"spells/cleanse.png": `${spellIcons}/summoner_boost.png`,
+	"spells/exhaust.png": `${spellIcons}/summoner_exhaust.png`,
+	"spells/flash.png": `${spellIcons}/summoner_flash.png`,
+	"spells/ghost.png": `${spellIcons}/summoner_haste.png`,
+	"spells/heal.png": `${spellIcons}/summoner_heal.png`,
+	"spells/ignite.png": `${spellIcons}/summonerignite.png`,
+	"spells/smite.png": `${spellIcons}/summoner_smite.png`,
+	"spells/teleport.png": `${spellIcons}/summoner_teleport_new.png`,
 };
 
 /** An SVG document, not an error page served with a 200. */
@@ -60,6 +72,10 @@ export const communityFiles = Object.entries(communityIcons).map(
 		url: new URL(`/latest/${upstream}`, communityDragon),
 		limit: maxImageBytes,
 		...(path.endsWith(".svg") && { check: isSvg }),
+		// Spell icons are new (#374): an error page served as PNG never lands.
+		...(path.startsWith("spells/") && {
+			check: (bytes: Buffer) => sniffImageMime(bytes) === "image/png",
+		}),
 	}),
 );
 
