@@ -212,7 +212,7 @@ export function TournamentSetup(props: {
 				>
 					<Setting
 						title={t("tournament.format")}
-						note={t(`tournament.formatNote.${preset ? "preset" : "custom"}`)}
+						note={preset ? t("tournament.formatNote.preset") : undefined}
 					>
 						<SegmentedControl
 							label={t("tournament.format")}
@@ -312,7 +312,7 @@ export function TournamentSetup(props: {
 						id={humanId}
 						className="mt-1 border-line border-b pr-4 pb-[clamp(6px,1vh,10px)] text-[13px] text-muted"
 					>
-						{errorAt({ kind: "humanTeam" }) ?? t("tournament.myTeamNote")}
+						{errorAt({ kind: "humanTeam" })}
 					</p>
 					<div className="mt-1 min-h-0 flex-1 scroll-edge-[20px] short:scroll-edge-[16px]">
 						{preset === null ? (

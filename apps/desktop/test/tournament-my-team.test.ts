@@ -40,6 +40,7 @@ const overview = (
 				startDay: 0,
 				endDay: 9,
 			})),
+			draws: [],
 		},
 	],
 });
