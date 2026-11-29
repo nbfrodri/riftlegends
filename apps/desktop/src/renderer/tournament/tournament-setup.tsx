@@ -20,6 +20,11 @@ import {
 import { teamGroups } from "../draft/setup-screen";
 import { TeamCrest } from "../draft/team-crest";
 import {
+	FEARLESS_MODES,
+	type FearlessMode,
+	fearlessDefault,
+} from "../settings/fearless";
+import {
 	CUSTOM_TEAMS,
 	type CustomForm,
 	customStageIds,
@@ -35,7 +40,6 @@ import { CustomEditor, Setting } from "./tournament-format";
 import { CustomTeams, FieldError, PresetSlots } from "./tournament-teams";
 
 const noFact = () => false;
-const FEARLESS = ["hard", "soft", "off"] as const;
 const MAX_SEED = 2 ** 32 - 1;
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 
@@ -108,7 +112,10 @@ export function TournamentSetup(props: {
 	const [custom, setCustom] = useState<CustomForm>(DEFAULT_CUSTOM);
 	const [customTeams, setCustomTeams] = useState<string[] | null>(null);
 	const [human, setHuman] = useState("");
-	const [fearless, setFearless] = useState<(typeof FEARLESS)[number]>("hard");
+	// Starts as Settings > Match says; a change here is for this tournament only.
+	const [fearless, setFearless] = useState<FearlessMode>(() =>
+		fearlessDefault.get(),
+	);
 	const [seed, setSeed] = useState(randomSeed);
 	const [rejected, setRejected] = useState<CoreRequestError | null>(null);
 	const { mutateAsync, isPending } = useCoreCommand();
@@ -251,7 +258,7 @@ export function TournamentSetup(props: {
 					>
 						<SegmentedControl
 							label={t("draft.setup.fearless")}
-							options={FEARLESS.map((value) => ({
+							options={FEARLESS_MODES.map((value) => ({
 								value,
 								label: t(`draft.setup.fearless.${value}`),
 							}))}

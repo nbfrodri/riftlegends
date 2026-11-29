@@ -10,6 +10,11 @@ import {
 	defaultDraftTimer,
 	draftTimer,
 } from "../src/renderer/settings/draft-timer";
+import {
+	defaultFearless,
+	FEARLESS_STORAGE_KEY,
+	fearlessDefault,
+} from "../src/renderer/settings/fearless";
 import { fakeAssets } from "./fake-assets";
 import { renderInLocale } from "./render-in-locale";
 
@@ -18,6 +23,7 @@ import { renderInLocale } from "./render-in-locale";
 beforeEach(() => {
 	localStorage.clear();
 	draftTimer.set(defaultDraftTimer);
+	fearlessDefault.set(defaultFearless);
 	localStorage.clear();
 	window.history.replaceState(null, "", "?content=fictional");
 });
@@ -99,5 +105,59 @@ describe("plan 32, E2: draft timer settings", () => {
 		).toBeTruthy();
 		expect(checked("Temporizador del draft")).toBe("Apagado");
 		expect(checked("Tiempo por turno")).toBe("30 s");
+	});
+});
+
+// Plan 32, E4 (J4): the fearless mode each quick draft and tournament starts with.
+
+describe("plan 32, E4: default fearless mode", () => {
+	test("the Match tab offers hard, soft and none, with hard by default", async () => {
+		await renderMatchTab();
+		const panel = screen.getByRole("tabpanel");
+		expect(
+			within(panel).getByRole("heading", { name: "Fearless" }),
+		).toBeTruthy();
+		expect(checked("Fearless")).toBe("Hard");
+		expect(
+			within(screen.getByRole("radiogroup", { name: "Fearless" }))
+				.getAllByRole("radio")
+				.map((radio) => radio.closest("label")?.textContent),
+		).toEqual(["Hard", "Soft", "None"]);
+		expect(
+			within(panel).getByText(
+				"A champion that was played is locked for both teams.",
+			),
+		).toBeTruthy();
+	});
+
+	test("J4: a change is stored and read back", async () => {
+		const user = await renderMatchTab();
+		await user.click(screen.getByRole("radio", { name: "Soft" }));
+		expect(localStorage.getItem(FEARLESS_STORAGE_KEY)).toBe("soft");
+		expect(fearlessDefault.get({ reload: true })).toBe("soft");
+		expect(checked("Fearless")).toBe("Soft");
+		expect(
+			screen.getByText("Each team can play a champion only once per series."),
+		).toBeTruthy();
+	});
+
+	test.each(["medium", '"hard"x', "[]", "true"])(
+		"a stored value that is not valid (%s) falls back to hard",
+		async (raw) => {
+			localStorage.setItem(FEARLESS_STORAGE_KEY, raw);
+			expect(fearlessDefault.get({ reload: true })).toBe("hard");
+			await renderMatchTab();
+			expect(checked("Fearless")).toBe("Hard");
+		},
+	);
+
+	test("is translated to Spanish", async () => {
+		await renderMatchTab("es-ES");
+		expect(screen.getByRole("heading", { name: "Fearless" })).toBeTruthy();
+		expect(
+			within(screen.getByRole("radiogroup", { name: "Fearless" }))
+				.getAllByRole("radio")
+				.map((radio) => radio.closest("label")?.textContent),
+		).toEqual(["Hard", "Soft", "Sin"]);
 	});
 });
