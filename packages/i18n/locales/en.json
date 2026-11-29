@@ -1107,6 +1107,7 @@
 	"competition.swiss.toDecide": "To be decided",
 	"competition.swiss.relaxed.region": "Same-region pairing: no other was possible",
 	"competition.swiss.relaxed.rematch": "Rematch: no other pairing was possible",
+	"competition.hub.viewDraw": "View draw",
 	"competition.hub.stage": "Stage",
 	"competition.standings.label": "Standings: {{stage}}",
 	"competition.standings.notStarted": "This stage has not started yet",

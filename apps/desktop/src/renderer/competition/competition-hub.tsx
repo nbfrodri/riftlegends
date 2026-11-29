@@ -9,12 +9,13 @@ import {
 } from "@rift-legends/ui-kit/components/select";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { CoreErrorMessage } from "../core";
 import { useActiveSeason } from "./active-season";
 import { StageBracket } from "./bracket/stage-bracket";
+import { StageDrawCeremony } from "./draw/stage-draw-ceremony";
 import {
 	competitionLogoId,
 	competitionName,
@@ -34,7 +35,8 @@ import { StageSwiss } from "./swiss/stage-swiss";
 // view per tab: the standings of a stage (U3), its schedule (U4) and, when the
 // stage is played as one, its bracket (U6, #605) or its Swiss rounds (U7,
 // #487). What the hub shows lives in the route's search, so coming back from
-// a series finds it as it was (U5).
+// a series finds it as it was (U5). A stage with a known draw can watch its
+// ceremony again (plan 33, SV23).
 
 type HubView = "standings" | "schedule" | "bracket";
 
@@ -179,6 +181,7 @@ function HubViews({
 						year={overview.data.year}
 						stages={stages}
 						selected={selected}
+						drawn={drawReady(overview.data, competition, selected.stage)}
 						view={view}
 						onStage={(stage) => void onSearch({ ...search, stage })}
 					/>
@@ -235,6 +238,17 @@ function Schedule({
 
 type Stage = CompetitionOverview["stages"][number];
 
+/** Whether the stage owns a draw already known (plan 33). */
+const drawReady = (
+	overview: { competitions: readonly CompetitionOverview[] },
+	competition: string,
+	stage: string,
+) =>
+	overview.competitions
+		.find(({ id }) => id === competition)
+		?.draws.some((draw) => draw.stage === stage && draw.status === "ready") ??
+	false;
+
 /** Elimination brackets (U6) and Swiss rounds (U7) have the «Bracket» view. */
 const isBracket = ({ play }: Stage) =>
 	play === "singleElim" || play === "doubleElim" || play === "swiss";
@@ -256,6 +270,7 @@ function StagePanel({
 	year,
 	stages,
 	selected,
+	drawn,
 	view,
 	onStage,
 }: {
@@ -264,10 +279,13 @@ function StagePanel({
 	year: number;
 	stages: readonly Stage[];
 	selected: Stage;
+	/** The stage owns a known draw: «Ver sorteo» opens its ceremony. */
+	drawn: boolean;
 	view: "standings" | "bracket";
 	onStage: (stage: string) => void;
 }) {
 	const { t, i18n } = useTranslation();
+	const [watching, setWatching] = useState(false);
 	const date = (day: number) => dayDate(year, day, i18n.language);
 	const items = stages.map((row) => ({
 		value: row.stage,
@@ -311,7 +329,21 @@ function StagePanel({
 				<span className={cn("font-semibold", tone[selected.status])}>
 					{t(`competition.status.${selected.status}`)}
 				</span>
+				{drawn && (
+					<Button variant="secondary" onClick={() => setWatching(true)}>
+						{t("competition.hub.viewDraw")}
+					</Button>
+				)}
 			</div>
+			{drawn && watching && (
+				<StageDrawCeremony
+					sessionId={sessionId}
+					competition={competition}
+					stage={selected.stage}
+					end="close"
+					onClose={() => setWatching(false)}
+				/>
+			)}
 			{view === "bracket" && selected.play === "swiss" ? (
 				<StageSwiss
 					key={selected.stage}
