@@ -6,7 +6,7 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { SCALE } from "../math";
-import { clamp } from "../math/int";
+import { clamp, idiv } from "../math/int";
 import { trackDown } from "./dead-passive";
 import { farmed, paidByRole, type Slot, splitDamage } from "./economy";
 import { per30, rate, share } from "./rating";
@@ -62,9 +62,6 @@ interface Chances {
 type Contested = "objectives" | "pressure" | "vision";
 
 const SIDES: readonly Side[] = ["blue", "red"];
-
-/** Integer division of non-negative numbers, rounding down. */
-const div = (n: number, d: number) => (n - (n % d)) / d;
 
 interface Line {
 	kills: number;
@@ -223,7 +220,7 @@ export function playerStats(
 		const participation =
 			teamKills === 0
 				? 0
-				: clamp(div((kills + assists) * SCALE, teamKills), 0, SCALE);
+				: clamp(idiv((kills + assists) * SCALE, teamKills), 0, SCALE);
 		const contested = share(
 			stats.chances[side].vision.won,
 			stats.chances[side].vision.total,
@@ -259,7 +256,7 @@ export function playerStats(
 					stats.chances[side].pressure.won,
 					stats.chances[side].pressure.total,
 				),
-				vision: duration <= 0 ? null : div(vision * 1800, duration),
+				vision: duration <= 0 ? null : idiv(vision * 1800, duration),
 			}).rating,
 		};
 	});

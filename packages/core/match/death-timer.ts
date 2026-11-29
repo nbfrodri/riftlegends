@@ -1,5 +1,5 @@
 import type { MatchContent, Role } from "@rift-legends/contracts";
-import { clamp, min } from "../math/int";
+import { ceilDiv, clamp, idiv, min, roundHalfEven } from "../math/int";
 
 type Rules = MatchContent["rules"];
 
@@ -7,19 +7,6 @@ type Rules = MatchContent["rules"];
 const MAX_LEVEL = 18;
 /** The TIF is in thousandths of a point: 100,000 is 100 %. */
 const WHOLE = 100_000;
-
-/** `numerator / denominator` rounded half to even, for non-negative integers. */
-export function roundHalfEven(numerator: number, denominator: number): number {
-	const rest = numerator % denominator;
-	const whole = (numerator - rest) / denominator;
-	if (rest * 2 < denominator) return whole;
-	if (rest * 2 > denominator) return whole + 1;
-	return whole % 2 === 0 ? whole : whole + 1;
-}
-
-/** Integer division of non-negative numbers, rounding down and up. */
-const floorDiv = (n: number, d: number) => (n - (n % d)) / d;
-const ceilDiv = (n: number, d: number) => floorDiv(n + d - 1, d);
 
 /** Time increase of a death at `second`, in thousandths of a point. */
 function increase(timer: Rules["deathTimer"], second: number): number {
@@ -54,6 +41,6 @@ export function levelAt(
 	second: number,
 ): number {
 	const minutes = curve[role];
-	const tenths = minutes[min(floorDiv(second, 60), minutes.length - 1)];
+	const tenths = minutes[min(idiv(second, 60), minutes.length - 1)];
 	return clamp(roundHalfEven(tenths as number, 10), 1, MAX_LEVEL);
 }
