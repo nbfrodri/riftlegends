@@ -12,6 +12,7 @@ export const SHORTCUT_GROUPS = [
 		title: "settings.shortcuts.group.general",
 		items: [
 			{ text: "settings.shortcuts.general.sidebar", keys: ["altB"] },
+			{ text: "settings.shortcuts.general.fullScreen", keys: ["f11"] },
 			{ text: "settings.shortcuts.general.close", keys: ["esc"] },
 			{ text: "settings.shortcuts.general.move", keys: ["arrows"] },
 			{ text: "settings.shortcuts.general.ends", keys: ["home", "end"] },
