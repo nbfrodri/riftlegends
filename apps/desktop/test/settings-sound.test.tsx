@@ -24,7 +24,7 @@ afterEach(cleanup);
 async function renderSettings(locale = "en-US") {
 	await renderInLocale(
 		<AssetsProvider api={fakeAssets().api}>
-			<RouterProvider router={createAppRouter("/ajustes")} />
+			<RouterProvider router={createAppRouter("/ajustes?tab=sound")} />
 		</AssetsProvider>,
 		locale,
 	);
@@ -39,6 +39,8 @@ describe("sound settings (#472)", () => {
 	test("each volume has a slider with its value and a mute button", async () => {
 		await renderSettings();
 		expect(screen.getByRole("heading", { name: "Sound" })).toBeTruthy();
+		// #680: no description (it also listed only the draft effects).
+		expect(screen.queryByText(/^Draft effects/)).toBeNull();
 		const master = screen.getByRole("slider", { name: "Master volume" });
 		const effects = screen.getByRole("slider", { name: "Effects volume" });
 		expect(master.getAttribute("aria-valuetext")).toBe(
