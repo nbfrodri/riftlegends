@@ -1,0 +1,76 @@
+import { existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+import { openCareer, SCHEMA_VERSION } from "../index";
+import { content, created, meta, peek, tempDir } from "./toy";
+
+const dir = tempDir();
+const file = () => join(dir(), "career.sqlite");
+
+describe("schema v1", () => {
+	it("creates the meta, content, facts and state tables", () => {
+		created(file()).store.close();
+		const tables = peek(file(), (db) =>
+			db
+				.prepare(
+					"SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name",
+				)
+				.all()
+				.map((row) => row.name),
+		);
+		expect(tables).toEqual(["content", "facts", "meta", "state"]);
+	});
+
+	it("stores the versions, the game date and the content of the career", () => {
+		created(file()).store.close();
+		const store = openCareer(file());
+		const loaded = store.load();
+		store.close();
+		expect(SCHEMA_VERSION).toBe(1);
+		expect(loaded.meta).toEqual({
+			schemaVersion: 1,
+			...meta,
+			gameDate: "2026-01-02",
+		});
+		expect(loaded.content).toEqual(content);
+	});
+
+	it("keeps the content as canonical JSON", () => {
+		created(file()).store.close();
+		const json = peek(
+			file(),
+			(db) => db.prepare("SELECT json FROM content").get()?.json,
+		);
+		expect(json).toBe('{"season":2026,"teams":[{"id":"t1","name":"Forge"}]}');
+	});
+
+	it("does not create a career over an existing database", () => {
+		created(file()).store.close();
+		const before = peek(file(), (db) =>
+			db.prepare("SELECT count(*) AS n FROM facts").get(),
+		);
+		expect(() => created(file())).toThrow(/already/);
+		expect(
+			peek(file(), (db) => db.prepare("SELECT count(*) AS n FROM facts").get()),
+		).toEqual(before);
+	});
+
+	it("does not create a file when opening a career that is not there", () => {
+		expect(() => openCareer(file())).toThrow(/not found/);
+		expect(existsSync(file())).toBe(false);
+	});
+
+	it("does not open a file that is not a career", () => {
+		writeFileSync(file(), "");
+		expect(() => openCareer(file())).toThrow(/not a career/);
+	});
+
+	it("does not open a career with another schema version", () => {
+		created(file()).store.close();
+		const db = new DatabaseSync(file());
+		db.exec("UPDATE meta SET schema_version = 2");
+		db.close();
+		expect(() => openCareer(file())).toThrow(/schema version 2/);
+	});
+});

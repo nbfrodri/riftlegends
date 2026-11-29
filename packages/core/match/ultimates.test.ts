@@ -65,6 +65,10 @@ const dead = (state: MatchState, side: Side, roles: readonly Role[]) => ({
 	},
 });
 
+/** The ultimates of a list of resources spent: spells join it with #374. */
+const ultsOf = <T extends { resource: string }>(list: readonly T[] = []) =>
+	list.filter(({ resource }) => resource === "ult");
+
 const inContest = (state: MatchState, contest: Contest, at = AT) =>
 	ultimatesIn(
 		state,
@@ -282,7 +286,7 @@ describe("C2 · a played game spends and recovers its ultimates (#339)", () => {
 		const back = new Map<string, number>();
 		for (const event of events) {
 			for (const side of ["blue", "red"] as const) {
-				for (const { role, readyAt } of event.spent?.[side] ?? []) {
+				for (const { role, readyAt } of ultsOf(event.spent?.[side])) {
 					const key = `${side}-${role}`;
 					expect(when(event)).toBeGreaterThanOrEqual(back.get(key) ?? 0);
 					expect(readyAt).toBeGreaterThanOrEqual(when(event));
@@ -305,7 +309,7 @@ describe("C2 · each snapshot tells when every ultimate is back (#339)", () => {
 			for (const event of events) {
 				if (event.minute > snapshot.minute) continue;
 				for (const side of ["blue", "red"] as const) {
-					for (const { role, readyAt } of event.spent?.[side] ?? []) {
+					for (const { role, readyAt } of ultsOf(event.spent?.[side])) {
 						last.set(id(side, role), readyAt);
 					}
 				}

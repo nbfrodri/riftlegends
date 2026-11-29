@@ -1,5 +1,5 @@
 import type { ContentDatabase, Role } from "@rift-legends/contracts";
-import type { Range } from "../market-filters";
+import { activeKeys, inRange, type Range } from "../filters";
 
 // Filters of the database players (#443), in the style of the market (#385):
 // they all combine, and presets only set them.
@@ -45,21 +45,9 @@ export const EMPTY_DATABASE_FILTERS: DatabaseFilters = {
 	status: null,
 };
 
-const ORDER = Object.keys(EMPTY_DATABASE_FILTERS) as DatabaseFilterKey[];
-
-const inRange = (value: number, { min, max }: Range) =>
-	(min === undefined || value >= min) && (max === undefined || value <= max);
-
-const isActive = (value: DatabaseFilters[DatabaseFilterKey]) =>
-	Array.isArray(value)
-		? value.length > 0
-		: typeof value === "object" && value !== null
-			? Object.values(value).some((end) => end !== undefined)
-			: value !== null;
-
 /** The filters in use, in the order of the panel. */
 export const activeDatabaseFilters = (filters: DatabaseFilters) =>
-	ORDER.filter((key) => isActive(filters[key]));
+	activeKeys(EMPTY_DATABASE_FILTERS, filters);
 
 export function filterDatabasePlayers(
 	players: readonly DatabasePlayer[],

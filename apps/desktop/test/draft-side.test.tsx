@@ -102,7 +102,9 @@ describe("side choice (U2)", () => {
 
 		const series = screen.getByRole("region", { name: "Series" });
 		expect(within(series).getByText("Bo3")).toBeTruthy();
-		expect(within(series).getByText("First to 2 games")).toBeTruthy();
+		// #680: Bo3 already says how many games win the series.
+		expect(within(series).queryByText(/^First to/)).toBeNull();
+		expect(screen.queryByText(/base in the (southwest|northeast)/)).toBeNull();
 		expect(within(series).getByText("Hard")).toBeTruthy();
 		const history = within(series).getByRole("table", { name: "Series recap" });
 		expect(
