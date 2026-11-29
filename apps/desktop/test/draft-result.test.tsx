@@ -133,6 +133,11 @@ describe("game result (U9)", () => {
 					?.getAttribute("width"),
 			).toBe("16");
 		}
+		// #680: no footnote on the rating; out of 100 is evident.
+		expect(
+			within(table).getByRole("columnheader", { name: "Rating" }).textContent,
+		).toBe("Rating");
+		expect(screen.queryByText(/out of 100/)).toBeNull();
 		// #524: "KP" on screen; screen readers keep the full name.
 		expect(
 			within(table).getByRole("columnheader", { name: "Participation" })
@@ -330,11 +335,14 @@ describe("series result (U10)", () => {
 				namedDraft.champions.find((c) => c.id === id)?.name,
 			);
 		}
-		expect(panel.textContent).toContain(capital(mvp.team));
-		// The team is named in the sentence below, not beside the player.
 		expect(
 			within(panel).getByRole("heading", { level: 2 }).textContent,
 		).not.toContain(capital(mvp.team));
+		// #680: the numbers on the right say it all; no "/ 100" nor a sentence
+		// that repeats them, and the series tab needs no "average" note.
+		expect(panel.textContent).not.toContain("/ 100");
+		expect(panel.textContent).not.toContain("highest average");
+		expect(screen.queryByText("Average of all the maps.")).toBeNull();
 		expect(panel.textContent).toContain(handleOf(mvp.player));
 		expect(panel.textContent).toContain(String(mvp.rating / 10));
 		expect(panel.textContent).toContain(

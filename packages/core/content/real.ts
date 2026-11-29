@@ -5,14 +5,16 @@ import {
 	matchContent,
 } from "@rift-legends/contracts";
 import { contentVersionOf } from "../version";
-import { identities, rules } from "./data";
+import { identities, rules, spellCooldowns } from "./data";
 import champions from "./real/champions/champions.json";
 import counters from "./real/champions/counters.json";
 import matchups from "./real/champions/matchups.json";
 import provenance from "./real/champions/provenance.json";
 import synergies from "./real/champions/synergies.json";
 import players from "./real/players.json";
+import summoners from "./real/summoners.json";
 import teams from "./real/teams.json";
+import { championSpells } from "./summoners";
 
 export interface PackagedContent {
 	readonly season: number;
@@ -29,7 +31,16 @@ export interface PackagedContent {
  * the real names from the asset cache (R4).
  */
 function load(): PackagedContent {
-	const source = { champions, matchups, counters, synergies, players, teams };
+	const source = {
+		champions,
+		matchups,
+		counters,
+		synergies,
+		players,
+		teams,
+		summoners,
+	};
+	const spells = championSpells();
 	const draft = aiContent.parse({
 		champions: champions.map(
 			({ cc: _cc, mobility: _mobility, frontline: _frontline, ...rest }) =>
@@ -56,12 +67,17 @@ function load(): PackagedContent {
 			mastery,
 		})),
 		teams,
-		champions: champions.map(({ id, cc, mobility, frontline }) => ({
-			id,
-			cc,
-			mobility,
-			frontline,
-		})),
+		champions: champions.map(({ id, cc, mobility, frontline }) => {
+			const pairs = spells.get(id);
+			return {
+				id,
+				cc,
+				mobility,
+				frontline,
+				...(pairs ? { spells: pairs } : {}),
+			};
+		}),
+		spellCooldowns,
 		rules,
 	});
 	return {
