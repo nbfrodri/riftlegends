@@ -31,7 +31,12 @@ test("E5: the pending series is played by the coaches and recorded like an AI se
 	ai.send("season.create", aiSeason);
 	const day = ai.send("season.playDay", { day: 0 });
 	const at = day.findIndex(withForge);
-	expect(day.slice(at - end, at + 1)).toEqual(facts.slice(0, end + 1));
+	// Only the position in each session's log differs.
+	const unplaced = (list: Fact[]) =>
+		list.map(({ position: _at, ...fact }) => fact);
+	expect(unplaced(day.slice(at - end, at + 1))).toEqual(
+		unplaced(facts.slice(0, end + 1)),
+	);
 
 	const schedule = client.query("competition.schedule", {
 		team: "forge",

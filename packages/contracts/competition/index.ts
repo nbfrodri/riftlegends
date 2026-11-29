@@ -91,6 +91,11 @@ export const competitionCommands = defineCommands({
 		/** The timer setting of the app; the AI series never use it. */
 		timer: z.boolean().default(false),
 	}),
+	/**
+	 * Plays the pending series of `humanTeam` as an AI series, with the coach
+	 * of each team, and records it (plan 32, E5).
+	 */
+	"season.simulateSeries": z.strictObject({ series: id }),
 	/** Starts a tournament: a season of one competition with fixed teams (plan 31). */
 	"tournament.create": tournamentCreate,
 	...humanSeriesCommands,
