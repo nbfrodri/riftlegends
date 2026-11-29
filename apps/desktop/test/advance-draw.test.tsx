@@ -1,0 +1,253 @@
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import {
+	type AdvanceMode,
+	useSeasonAdvance,
+} from "../src/renderer/competition/advance";
+import { CoreProvider } from "../src/renderer/core";
+import type { CoreApi, CoreCommand } from "../src/shared/bridge";
+
+// Plan 33, SV20 to SV22 (#715): the advance stops on the day a draw becomes
+// known, hands its ceremony to the screen and, once closed, goes on alone.
+
+afterEach(cleanup);
+
+interface Script {
+	/** Draws by `competition/stage` and the batch (`day`, 1-based `batch`) that makes them known. */
+	readonly draws?: Readonly<Record<string, { day: number; batch: number }>>;
+	/** The user's series comes up at this batch. */
+	readonly pending?: { day: number; batch: number };
+}
+
+const BATCHES = 2;
+const LAST_DAY = 8;
+
+/**
+ * A season of one competition played in batches of two per day: a play-in
+ * from day 0 to 3 and a bracket from day 4 to 8.
+ */
+function scriptedCore({ draws = {}, pending }: Script = {}) {
+	let day = 0;
+	let batch = 0;
+	let position = 0;
+	const reached = (at: { day: number; batch: number }) =>
+		day > at.day || (day === at.day && batch >= at.batch);
+	const stage = (id: string, startDay: number, endDay: number) => ({
+		stage: id,
+		play: "singleElim",
+		status: day > endDay ? "finished" : day >= startDay ? "live" : "pending",
+		startDay,
+		endDay,
+	});
+	const overview = () => ({
+		year: 2026,
+		day: day > LAST_DAY ? null : day,
+		competitions: [
+			{
+				id: "msi",
+				status: day > LAST_DAY ? "finished" : "live",
+				stages: [stage("playIn", 0, 3), stage("bracket", 4, LAST_DAY)],
+				draws: Object.entries(draws).map(([key, at]) => ({
+					stage: key.split("/")[1],
+					status: reached(at) ? "ready" : "waiting",
+				})),
+			},
+		],
+	});
+	const api = {
+		open: vi.fn(async () => ({ ok: true as const, sessionId: 1 })),
+		send: vi.fn(async (command: CoreCommand) => {
+			if (command.kind !== "season.playDay") throw new Error(command.kind);
+			batch += 1;
+			const facts =
+				pending && pending.day === day && pending.batch === batch
+					? [
+							{
+								type: "competition.seriesPending",
+								position,
+								series: "s1",
+								teams: ["t1", "gen"],
+							},
+						]
+					: [];
+			// The day closes after its last batch, unless the user's series holds it.
+			if (batch === BATCHES && !facts.length) {
+				day += 1;
+				batch = 0;
+			}
+			position += 1;
+			return { ok: true as const, position, facts };
+		}),
+		query: vi.fn(async () => ({ ok: true as const, view: overview() })),
+		subscribe: () => () => {},
+	} satisfies CoreApi;
+	const playedDays = () =>
+		api.send.mock.calls.map(
+			([command]) => (command.payload as { day: number }).day,
+		);
+	return { api, playedDays };
+}
+
+function advance(api: CoreApi) {
+	const season = { sessionId: 1, position: { current: 0 } };
+	const wrapper = ({ children }: { children: ReactNode }) => (
+		<CoreProvider api={api}>{children}</CoreProvider>
+	);
+	return renderHook(() => useSeasonAdvance(season), { wrapper });
+}
+
+async function play(hook: ReturnType<typeof advance>, mode: AdvanceMode) {
+	await act(async () => {
+		await hook.result.current.start(mode);
+	});
+}
+
+describe("SV20: the advance stops on the day a draw becomes known", () => {
+	test.each(["day", "stage", "season"] as const)(
+		"in «%s» it closes the day, then opens the ceremony",
+		async (mode) => {
+			const { api, playedDays } = scriptedCore({
+				draws: { "msi/bracket": { day: 0, batch: 1 } },
+			});
+			const hook = advance(api);
+			await play(hook, mode);
+			// The first batch made the draw known; the second one closed the day.
+			expect(playedDays()).toEqual([0, 0]);
+			expect(hook.result.current.draw).toEqual({
+				competition: "msi",
+				stage: "bracket",
+			});
+			expect(hook.result.current.run).toBeNull();
+		},
+	);
+
+	test("a draw known before the advance starts does not stop it", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: { "msi/bracket": { day: 0, batch: 0 } },
+		});
+		const hook = advance(api);
+		await play(hook, "stage");
+		expect(hook.result.current.draw).toBeNull();
+		expect(new Set(playedDays())).toEqual(new Set([0, 1, 2, 3]));
+	});
+
+	test("two draws on the same day open one ceremony after the other", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: {
+				"msi/playIn": { day: 2, batch: 1 },
+				"msi/bracket": { day: 2, batch: 2 },
+			},
+		});
+		const hook = advance(api);
+		await play(hook, "season");
+		expect(hook.result.current.draw).toEqual({
+			competition: "msi",
+			stage: "playIn",
+		});
+		act(() => hook.result.current.closeDraw());
+		expect(hook.result.current.draw).toEqual({
+			competition: "msi",
+			stage: "bracket",
+		});
+		// Nothing is played while a ceremony is still open.
+		expect(Math.max(...playedDays())).toBe(2);
+	});
+});
+
+describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", () => {
+	test("«Whole season» goes on to the end of the season", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: { "msi/bracket": { day: 3, batch: 1 } },
+		});
+		const hook = advance(api);
+		await play(hook, "season");
+		expect(Math.max(...playedDays())).toBe(3);
+		act(() => hook.result.current.closeDraw());
+		await waitFor(() => expect(hook.result.current.run).not.toBeNull());
+		expect(hook.result.current.run).toMatchObject({
+			mode: "season",
+			fromDay: 0,
+			toDay: LAST_DAY,
+		});
+		await waitFor(() => expect(hook.result.current.busy).toBe(false));
+		expect(Math.max(...playedDays())).toBe(LAST_DAY);
+		expect(hook.result.current.draw).toBeNull();
+	});
+
+	test("«Until end of stage» keeps its stage and stops at its end", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: { "msi/bracket": { day: 1, batch: 2 } },
+		});
+		const hook = advance(api);
+		await play(hook, "stage");
+		const target = { competition: "msi", stage: "playIn", endDay: 3 };
+		expect(Math.max(...playedDays())).toBe(1);
+		act(() => hook.result.current.closeDraw());
+		await waitFor(() =>
+			expect(hook.result.current.run).toMatchObject({ mode: "stage", target }),
+		);
+		await waitFor(() => expect(hook.result.current.busy).toBe(false));
+		expect(Math.max(...playedDays())).toBe(3);
+	});
+
+	test("«Play day» does not go on: the day is over", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: { "msi/bracket": { day: 0, batch: 2 } },
+		});
+		const hook = advance(api);
+		await play(hook, "day");
+		act(() => hook.result.current.closeDraw());
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(playedDays()).toEqual([0, 0]);
+		expect(hook.result.current.run).toBeNull();
+		expect(hook.result.current.busy).toBe(false);
+	});
+
+	test("after «Stop» the ceremony opens and the advance does not go on", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: { "msi/bracket": { day: 1, batch: 1 } },
+		});
+		const hook = advance(api);
+		const sent = api.send.getMockImplementation();
+		if (!sent) throw new Error("no send");
+		api.send.mockImplementation(async (command) => {
+			const result = await sent(command);
+			if (api.send.mock.calls.length === 3) hook.result.current.stop();
+			return result;
+		});
+		await play(hook, "season");
+		expect(hook.result.current.draw).toEqual({
+			competition: "msi",
+			stage: "bracket",
+		});
+		act(() => hook.result.current.closeDraw());
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(playedDays()).toEqual([0, 0, 1]);
+		expect(hook.result.current.busy).toBe(false);
+	});
+});
+
+describe("SV22: the ceremony comes before the user's series", () => {
+	test("both are kept; after the ceremony the series waits and nothing is played", async () => {
+		const { api, playedDays } = scriptedCore({
+			draws: { "msi/bracket": { day: 2, batch: 1 } },
+			pending: { day: 2, batch: 2 },
+		});
+		const hook = advance(api);
+		await play(hook, "season");
+		expect(hook.result.current.draw).toEqual({
+			competition: "msi",
+			stage: "bracket",
+		});
+		expect(hook.result.current.pending).toEqual({
+			series: "s1",
+			teams: ["t1", "gen"],
+		});
+		act(() => hook.result.current.closeDraw());
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(hook.result.current.draw).toBeNull();
+		expect(hook.result.current.pending).not.toBeNull();
+		expect(Math.max(...playedDays())).toBe(2);
+	});
+});
