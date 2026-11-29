@@ -238,16 +238,12 @@ export function drawStageGroup<T extends DrawTeam>(
 	const potted = split(teams, pots).flatMap((pot, index) =>
 		shuffle(rng, pot).map((entry) => ({ ...entry, pot: index + 1 })),
 	);
-	const { groups, relaxed } = snakeGroups(
-		potted,
-		group.count,
-		avoidsLeague(node),
-	);
+	const avoid = avoidsLeague(node);
+	const { groups } = snakeGroups(potted, group.count, avoid);
+	const mine = groups[group.index - 1] ?? [];
 	return {
-		entrants: (groups[group.index - 1] ?? []).map((entry, index) => ({
-			...entry,
-			seed: index + 1,
-		})),
-		relaxed,
+		entrants: mine.map((entry, index) => ({ ...entry, seed: index + 1 })),
+		// Only this group's clashes: each group explains its own draw (#648).
+		relaxed: avoid && collisions(mine) > 0 ? ["league" as const] : [],
 	};
 }

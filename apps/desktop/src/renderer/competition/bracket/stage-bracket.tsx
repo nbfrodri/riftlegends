@@ -17,10 +17,13 @@ export function StageBracket({
 	sessionId,
 	competition,
 	stage,
+	decides,
 }: {
 	sessionId: number;
 	competition: string;
 	stage: string;
+	/** The last stage of the competition, whose winner is its champion. */
+	decides: boolean;
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -49,6 +52,7 @@ export function StageBracket({
 			<Bracket
 				bracket={bracket.data}
 				team={team}
+				decides={decides}
 				onOpenSeries={(series) =>
 					void navigate({
 						to: seriesRoute,

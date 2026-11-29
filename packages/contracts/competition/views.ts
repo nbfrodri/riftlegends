@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ROLES } from "../draft/index";
-import { competitionCriterion, drawRule, stageNameSchema } from "./format";
+import {
+	competitionCriterion,
+	drawKind,
+	drawnRule,
+	stageNameSchema,
+} from "./format";
 
 // What the view queries of plan 31 answer (#481).
 
@@ -22,6 +27,7 @@ const seasonOverview = z.strictObject({
 				.optional(),
 			/** Winner of the last stage, once the competition is finished. */
 			champion: id.optional(),
+			/** In play order: the last stage gives the champion. */
 			stages: z.array(
 				z.strictObject({
 					stage: id,
@@ -137,15 +143,16 @@ const bracket = z.strictObject({
 	champion: id.nullable(),
 	/** Series lost by each team so far. */
 	losses: z.record(id, count),
-	/** The draw that ordered the first round, for stages that have one (#628). */
+	/** The draw that ordered the first round, for stages that have one (#628, #648). */
 	draw: z
 		.strictObject({
-			/** Teams from the best seed down, with their 1-based tier. */
+			kind: drawKind.optional(),
+			/** Teams from the best seed down, with their 1-based tier (or pot). */
 			tiers: z.array(z.strictObject({ team: id, tier: z.int().min(1) })),
 			/** First-round series in bracket order, better seed first. */
 			pairs: z.array(z.tuple([id, id])),
 			/** Constraints the draw had to break, in their order. */
-			relaxed: z.array(drawRule),
+			relaxed: z.array(drawnRule),
 		})
 		.optional(),
 });
