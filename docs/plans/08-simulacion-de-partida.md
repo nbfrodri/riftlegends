@@ -1091,7 +1091,7 @@ El mental pasa a ser un factor de jugador más, con la misma regla que el resto 
 
 | Causa | Valor del jugador | Centro | Peso | Cuándo cuenta |
 | --- | --- | --- | --- | --- |
-| `composure` | temple (con la curva de eslabón débil, decisión 3) | 50 | 20 % | Game decisivo o fase distinta de la regular |
+| `composure` | temple (con la curva de eslabón débil, decisión 3) | 50 | 20 % (60 % tras K30, [#767](#mental-por-jugador-implementado-767-29-11-2026)) | Game decisivo o fase distinta de la regular |
 | `experience` | experiencia | 100 | `PRESSURE[fase]` / 100 por punto | Fase distinta de la regular (#760) |
 | `resilience` (nueva) | resistencia mental | 100 | `SLUMP` / 100 por punto | Tras dos derrotas seguidas |
 | `focus` | concentración | 50 | 20 % | Desde el game 4 |
@@ -1157,6 +1157,19 @@ El usuario acepta las siete recomendaciones.
 | 4 | #770 Constancia por jugador (decisión 5) | `area:match` | Varianza por jugador, K1, K4 y regresión; `SIM_VERSION` | 2 |
 
 Tabla de [atributos de jugador](#atributos-de-jugador) y [registro de simulación](../decisions/simulacion.md) actualizados al aprobar.
+
+### Mental por jugador implementado (#767, 29-11-2026)
+
+| Tema | Qué quedó |
+| --- | --- |
+| Código | `mentalEdge` (`match/mental.ts`) deja en `general` solo el lado y la confianza tras ganar, y devuelve en `players` las causas por jugador que cuentan en ese game (`terms`: peso por punto y centro) con el valor de cada rol. `match/mental-players.ts` las suma en cada disputa con la regla de los vivos, en caché por pesos y vivos. Los valores viven en `MentalEdge` y no en el perfil: sin serie (partida suelta) no hay capa mental. |
+| Temple | **60 %** por punto sobre 50 (antes 20 %). Con 20 %, K30 medía **0,5 pp**; la decisión 2 manda subirlo si baja de 1 pp. Con 40 % daba 1,0 pp justo; con 60 %, 1,5 pp (1,65 pp en 2.000 pares). Concentración sigue en 20 %: K30 no la mide. |
+| Causas | `resilience` nueva (catálogos ES y EN), separada de `momentum`, que queda solo como confianza tras ganar. |
+| Hecho | `match.event.struggled` por lado, con `{ role, cause }` y causa entre `composure`, `experience`, `resilience` y `focus`; `communication` llega con #768. `STRUGGLE_POINTS` 20.000, estricto: quien resta justo 20.000 no sale. |
+| K30 | 600 pares del pool de control, el mid de un equipo con temple 30 frente a 60, game 5 decisivo de una final: el equipo de temple bajo gana **1,5 pp** menos; la nota del mid baja 0,25 y la media de sus compañeros 0,12. En game 1 de fase regular, 0 exacto. Solo 11 de los 600 pares cambian de ganador: la semilla común aísla el efecto. |
+| Regresión | K1–K29 sin cambios: los pools de calibración juegan un game 1 de fase regular, donde no cuenta ninguna causa por jugador. |
+| Rendimiento | `match.play` en un game 5 decisivo de una final, 300 partidas del pool real: mediana de 877 ms antes y 894–899 ms después (**+2–3 %**; P11 pide ≤ 5 %). El año IA contra IA no se midió aparte: crece como mucho en esa proporción. |
+| Versión | `SIM_VERSION` **26**. La partida de la semilla 42 (game 1, sin capa mental) no cambia salvo la cabecera. |
 
 ## Detalle movido del registro de decisiones
 
