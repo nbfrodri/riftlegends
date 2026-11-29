@@ -15,7 +15,6 @@ export function CursorSettings() {
 			>
 				{t("settings.cursor.title")}
 			</h2>
-			<p className="mt-1 text-muted">{t("settings.cursor.description")}</p>
 			<SegmentedControl
 				label={t("settings.cursor.title")}
 				value={enabled ? "on" : "off"}

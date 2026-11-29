@@ -27,8 +27,8 @@ import { Calendar, type CalendarMode } from "./calendar/calendar";
 import {
 	competitionLogoId,
 	competitionName,
+	stageLabel,
 	stageRowOf,
-	stageText,
 } from "./names";
 import { type SeasonOverview, useTeams } from "./season";
 
@@ -158,7 +158,7 @@ export function ScheduleView({
 			showCompetition={filters.scope === ALL}
 			team={team}
 			competition={(id) => competitionName(t, id)}
-			stage={(slot) => stageText(t, stageRowOf(overview, slot))}
+			stage={(slot) => stageLabel(t, stageRowOf(overview, slot))}
 			origin={origin}
 			onOpen={onOpen}
 		>

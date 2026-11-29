@@ -27,6 +27,9 @@
 		"tools/data-pipeline": {
 			"entry": ["cli.ts", "summary.ts", "**/*.test.ts"]
 		},
+		"packages/persistence": {
+			"ignoreIssues": { "package.json": ["subpaths"] }
+		},
 		"packages/core": {
 			"entry": ["test/update-goldens.script.ts", "test/calibrate.script.ts"],
 			"ignoreIssues": {

@@ -1,6 +1,7 @@
 import { type Emitted, QueryRejection } from "../server/dispatcher";
 import type { RunningSeason, ScheduleQuery, SeasonSession } from "./handlers";
 import { awardPlaces } from "./qualification";
+import { bracketRounds, seriesRound } from "./schedule-rounds";
 import { isUnusedReservation, localFixtureId } from "./season-stages";
 import {
 	type StageGraph,
@@ -16,50 +17,59 @@ export function projectSchedule(
 	season: RunningSeason,
 	params: ScheduleQuery = {},
 ) {
-	return season.calendar
+	const slots = season.calendar
 		.flatMap(({ ref, series }) => {
 			if (
 				params.competition !== undefined &&
 				ref.competition !== params.competition
 			)
 				return [];
-			const stage = season.stages.get(stageKey(ref));
+			const key = stageKey(ref);
+			const stage = season.stages.get(key);
 			const completed = new Map(
 				stage?.played.map((result) => [result.fixture.id, result]),
 			);
 			const upcoming = new Map(
 				stage?.fixtures.map((fixture) => [fixture.id, fixture]),
 			);
-			const bracket = season.graph.nodes.get(stageKey(ref))?.bracket;
+			const node = season.graph.nodes.get(key);
+			const bracket = node?.bracket;
+			const rounds = bracket && bracketRounds(bracket);
+			const formats = new Map(
+				bracket?.matches.map((match) => [match.id, match.bestOf]),
+			);
+			const play = node?.stage.play;
+			// The Bo of a series not paired yet, when its format fixes it.
+			const plannedBestOf =
+				play?.type === "roundRobin"
+					? play.bestOf
+					: play?.type === "groups"
+						? play.inner.bestOf
+						: play?.type === "swiss" && play.bestOf === play.decisiveBestOf
+							? play.bestOf
+							: undefined;
 			return series.flatMap((slot) => {
-				if (
-					slot.day < (params.fromDay ?? 0) ||
-					slot.day > (params.toDay ?? Infinity)
-				)
-					return [];
 				const id = localFixtureId(slot.id);
 				if (isUnusedReservation(stage, id)) return [];
 				const played = completed.get(id);
 				const ready = upcoming.get(id);
 				const fixture = played?.fixture ?? ready;
-				if (
-					params.team !== undefined &&
-					!(fixture?.teams ?? slot.teams).includes(params.team)
-				)
-					return [];
+				const bestOf = slot.bestOf ?? formats.get(id) ?? plannedBestOf;
+				const round = rounds?.get(id) ?? seriesRound(id);
 				return [
 					{
 						...slot,
 						...ref,
+						...(bestOf !== undefined && { bestOf }),
 						// The series of a bracket, as `competition.bracket` names it.
 						...(bracket && { match: id }),
 						...(fixture && {
 							teams: fixture.teams,
 							bestOf: fixture.bestOf,
-							round: fixture.round,
 							priority: fixture.priority,
 							tiebreaker: fixture.tiebreaker ?? false,
 						}),
+						...(round && { round }),
 						...(played && {
 							winner: played.winner,
 							score: [played.result.winsA, played.result.winsB],
@@ -74,6 +84,24 @@ export function projectSchedule(
 			});
 		})
 		.sort((a, b) => a.day - b.day);
+	// Each series' place in the day of its competition, before the filters.
+	const counts = new Map<string, number>();
+	const dayOf = (slot: (typeof slots)[number]) =>
+		`${slot.competition}/${slot.day}`;
+	for (const slot of slots)
+		counts.set(dayOf(slot), (counts.get(dayOf(slot)) ?? 0) + 1);
+	const seen = new Map<string, number>();
+	return slots.flatMap((slot) => {
+		const index = (seen.get(dayOf(slot)) ?? 0) + 1;
+		seen.set(dayOf(slot), index);
+		if (
+			slot.day < (params.fromDay ?? 0) ||
+			slot.day > (params.toDay ?? Infinity) ||
+			(params.team !== undefined && !slot.teams.includes(params.team))
+		)
+			return [];
+		return [{ ...slot, order: { index, count: counts.get(dayOf(slot)) ?? 1 } }];
+	});
 }
 
 export function recordQualifications(season: RunningSeason, facts: Emitted[]) {

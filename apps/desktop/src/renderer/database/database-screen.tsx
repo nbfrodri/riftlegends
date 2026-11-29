@@ -1,15 +1,10 @@
-import {
-	CONTRACT_VERSION,
-	type ContentDatabase,
-} from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CoreErrorMessage, useCoreQuery } from "../core";
-import { useRealBlock } from "../draft/real-content";
-import { DraftSessionProvider, useDraftSession } from "../draft/session";
-import { LEAGUES } from "../draft/setup-screen";
-import { type DatabasePlayer, databasePlayers } from "./database-filters";
+import { CoreErrorMessage } from "../core";
+import { DraftSessionProvider } from "../draft/session";
+import { useContentDatabase } from "./content-database";
+import type { DatabasePlayer } from "./database-filters";
 import { CoachTable, PlayerTable } from "./database-tables";
 import { type OpenPlayer, PlayerDialog } from "./player-dialog";
 import { TeamList } from "./team-list";
@@ -17,11 +12,6 @@ import { TeamList } from "./team-list";
 // The database section (#443): every player, team and coach of the content.
 
 type Tab = "players" | "teams" | "coaches";
-
-const noFact = () => false;
-
-const leagueRank = (league = "") =>
-	LEAGUES.includes(league) ? LEAGUES.indexOf(league) : LEAGUES.length;
 
 /** The `/base-de-datos` route: its own core session, outside any series. */
 export function DatabaseScreen() {
@@ -34,36 +24,10 @@ export function DatabaseScreen() {
 
 function Database() {
 	const { t } = useTranslation();
-	const { sessionId, content, options } = useDraftSession();
-	const block = useRealBlock(sessionId);
-	const blocked = content === "real" && block !== null;
+	const { block, blocked, data, error, teams, players, championNames } =
+		useContentDatabase();
 	const [tab, setTab] = useState<Tab>("players");
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
-	const query = useCoreQuery<ContentDatabase>(
-		{
-			v: CONTRACT_VERSION,
-			kind: "content.database",
-			sessionId,
-			params: { content },
-		},
-		{ affectedBy: noFact, enabled: !blocked },
-	);
-	const teams = useMemo(
-		() =>
-			[...(query.data?.teams ?? [])].sort(
-				(a, b) =>
-					leagueRank(a.league) - leagueRank(b.league) || a.seed - b.seed,
-			),
-		[query.data],
-	);
-	const players = useMemo(
-		() => (query.data ? databasePlayers(query.data) : []),
-		[query.data],
-	);
-	const championNames = useMemo(
-		() => new Map(options.champions.map((c) => [c.id, c.name])),
-		[options.champions],
-	);
 	const openPlayer = (player: DatabasePlayer, trigger: HTMLElement | null) =>
 		setOpen({ player, trigger });
 
@@ -89,7 +53,7 @@ function Database() {
 				? block !== "checking" && (
 						<p className="text-muted">{t("database.missing")}</p>
 					)
-				: query.data && (
+				: data && (
 						<>
 							{tab === "players" && (
 								<PlayerTable
@@ -104,7 +68,7 @@ function Database() {
 							{tab === "coaches" && <CoachTable teams={teams} />}
 						</>
 					)}
-			{query.error && <CoreErrorMessage error={query.error} />}
+			{error && <CoreErrorMessage error={error} />}
 			{open && (
 				<PlayerDialog
 					key={open.player.id}
