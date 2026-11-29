@@ -1,12 +1,10 @@
 import type { Role } from "@rift-legends/contracts";
+import { activeKeys, inRange, type Range } from "./filters";
 import type { PlaceholderPlayer } from "./placeholder-players";
 
 // Market filters (#385) over the fields the market rows have today. They all
 // combine: a player must pass every filter in use. Presets only set these
 // filters, so the panel sections always show what a preset did.
-
-/** Both ends included; a missing end is open. */
-export type Range = { min?: number; max?: number };
 
 /** Contracts ending this season (or already ended) or the next one. */
 type ContractWindow = "thisYear" | "nextYear";
@@ -34,11 +32,6 @@ export const EMPTY_FILTERS: MarketFilters = {
 	salary: {},
 };
 
-const ORDER = Object.keys(EMPTY_FILTERS) as FilterKey[];
-
-const inRange = (value: number, { min, max }: Range) =>
-	(min === undefined || value >= min) && (max === undefined || value <= max);
-
 const contractYear = (player: PlaceholderPlayer) =>
 	Number(player.contractEnd.slice(0, 4));
 
@@ -65,16 +58,9 @@ export function filterPlayers(
 	);
 }
 
-const isActive = (value: MarketFilters[FilterKey]) =>
-	Array.isArray(value)
-		? value.length > 0
-		: typeof value === "object" && value !== null
-			? Object.values(value).some((end) => end !== undefined)
-			: value !== null;
-
 /** The filters in use, in the order of the panel. */
 export const activeFilterKeys = (filters: MarketFilters) =>
-	ORDER.filter((key) => isActive(filters[key]));
+	activeKeys(EMPTY_FILTERS, filters);
 
 export const clearFilter = (
 	filters: MarketFilters,
