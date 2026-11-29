@@ -119,13 +119,13 @@ export function seriesLabel(
 	const b = sideName(t, names, slot, 1, false);
 	return slot.score
 		? t("competition.calendar.played", {
-				context,
+				where: context,
 				a,
 				b,
 				scoreA: slot.score[0],
 				scoreB: slot.score[1],
 			})
-		: t("competition.calendar.series", { context, a, b });
+		: t("competition.calendar.series", { where: context, a, b });
 }
 
 /** Series of one day that share competition, stage, round and format. */
