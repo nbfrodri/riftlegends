@@ -43,14 +43,10 @@ const drawnSource = (node: StageNode) =>
 		sourcesOf(node.stage).map((source) => ({ ...source, group: undefined })),
 	);
 
-/** First Stand: the groups are already in their stages; the pot is the entry place. */
-function groupDraw(
-	season: RunningSeason,
-	node: StageNode,
-	avoidSameLeague: boolean,
-): DrawView | undefined {
+/** The group stages drawn together with `node`, in stage order. */
+function groupSiblings(season: RunningSeason, node: StageNode) {
 	const source = drawnSource(node);
-	const siblings = [...season.graph.nodes.values()]
+	return [...season.graph.nodes.values()]
 		.filter(
 			(other) =>
 				other.ref.competition === node.ref.competition &&
@@ -58,6 +54,15 @@ function groupDraw(
 				drawnSource(other) === source,
 		)
 		.sort((a, b) => a.stageIndex - b.stageIndex);
+}
+
+/** First Stand: the groups are already in their stages; the pot is the entry place. */
+function groupDraw(
+	season: RunningSeason,
+	node: StageNode,
+	avoidSameLeague: boolean,
+): DrawView | undefined {
+	const siblings = groupSiblings(season, node);
 	const [owner] = siblings;
 	const entries = owner && listed(season, owner);
 	if (!entries) return undefined;
@@ -193,19 +198,41 @@ function bracketDraw(
 	};
 }
 
+function viewOf(season: RunningSeason, node: StageNode) {
+	const rules = node.stage.draw;
+	if (!rules) return undefined;
+	if ("tiers" in rules) return bracketDraw(season, node, rules);
+	return drawnGroup(node)
+		? groupDraw(season, node, rules.avoidSameLeague ?? false)
+		: undefined;
+}
+
 export function drawView(state: SeasonSession, ref: StageRef) {
 	const season = state.season;
 	const node = season?.graph.nodes.get(stageKey(ref));
-	const rules = node?.stage.draw;
-	const view =
-		season && node && rules
-			? "tiers" in rules
-				? bracketDraw(season, node, rules)
-				: drawnGroup(node) &&
-					groupDraw(season, node, rules.avoidSameLeague ?? false)
-			: undefined;
 	return (
-		view ||
+		(season && node && viewOf(season, node)) ||
 		new QueryRejection({ code: "invalid-stage-ref", params: { ...ref } })
 	);
+}
+
+/**
+ * The draws `competition.draw` shows for a competition, in stage order (SV10):
+ * `waiting` until their teams are known, `ready` once drawn. A set of drawn
+ * groups is one draw, owned by its first stage.
+ */
+export function drawStatuses(season: RunningSeason, competition: string) {
+	return [...season.graph.nodes.values()]
+		.filter(
+			(node) =>
+				node.ref.competition === competition &&
+				node.stage.draw &&
+				("tiers" in node.stage.draw ||
+					(drawnGroup(node) && groupSiblings(season, node)[0] === node)),
+		)
+		.sort((a, b) => a.stageIndex - b.stageIndex)
+		.map((node) => ({
+			stage: node.ref.stage,
+			status: viewOf(season, node) ? ("ready" as const) : ("waiting" as const),
+		}));
 }

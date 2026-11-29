@@ -460,3 +460,76 @@ describe("competition.draw", () => {
 		}
 	});
 });
+
+describe("season.overview draws", () => {
+	type Overview = ReturnType<typeof competitionViews.overview.parse>;
+	const drawsOf = (overview: Overview, competition: string) =>
+		overview.competitions.find(({ id }) => id === competition)?.draws;
+	const overviewOf = (season: { view: (kind: string) => unknown }) =>
+		competitionViews.overview.parse(season.view("season.overview"));
+
+	it("SV10: each draw is waiting until its teams are known and ready after", () => {
+		const season = create(cup);
+		expect(drawsOf(overviewOf(season), "cup")).toEqual([
+			{ stage: "groupA", status: "ready" },
+			{ stage: "bracket", status: "waiting" },
+		]);
+		season.play((all) => all.some(({ type }) => type === "competition.drawn"));
+		expect(drawsOf(overviewOf(season), "cup")).toEqual([
+			{ stage: "groupA", status: "ready" },
+			{ stage: "bracket", status: "ready" },
+		]);
+	});
+
+	it("SV10: a draw is ready exactly when competition.draw answers it", () => {
+		const season = create(
+			swissCup(
+				[
+					[1, 2],
+					[3, 4],
+				],
+				[[1, 2]],
+			),
+		);
+		const seen = new Set<string>();
+		for (;;) {
+			const overview = overviewOf(season);
+			for (const { stage, status } of drawsOf(overview, "swiss-cup") ?? []) {
+				seen.add(status);
+				const answer = season.ask("competition.draw", {
+					competition: "swiss-cup",
+					stage,
+				});
+				expect(answer.ok).toBe(status === "ready");
+			}
+			if (overview.day === null) break;
+			season.send("season.playDay", { day: overview.day });
+		}
+		expect([...seen].sort()).toEqual(["ready", "waiting"]);
+	});
+
+	it("SV10: a competition without draws lists none", () => {
+		const league = {
+			...base,
+			id: "league",
+			stages: [
+				{
+					id: "regular",
+					window,
+					entrants: { kind: "fixed", teams: ids },
+					play: { type: "singleElim", size: 8, bestOf: [1, 1, 1] },
+				},
+			],
+		};
+		expect(drawsOf(overviewOf(create(league)), "league")).toEqual([]);
+	});
+
+	it("SV10: asking again changes nothing", () => {
+		const season = create(cup, crowded, 5);
+		season.play((all) => all.some(({ type }) => type === "competition.drawn"));
+		const position = season.position();
+		const first = season.view("season.overview");
+		expect(season.view("season.overview")).toEqual(first);
+		expect(season.position()).toBe(position);
+	});
+});
