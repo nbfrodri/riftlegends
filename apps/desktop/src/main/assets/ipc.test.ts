@@ -51,6 +51,8 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 		subscribePlayerPhotos: vi.fn(() => () => {}),
 		syncSounds: vi.fn(async () => {}),
 		getSounds: vi.fn(async () => ({ lock: new Uint8Array([79, 103]) })),
+		size: vi.fn(async () => 2_500_000),
+		clear: vi.fn(async () => ({ state: "missing" as const })),
 	};
 	registerAssetIpc(window as never, ipc as never, cache);
 	for (const channel of [
@@ -61,6 +63,8 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 		"assets:playerPhotos",
 		"assets:leagueLogos",
 		"assets:sounds",
+		"assets:size",
+		"assets:clear",
 	]) {
 		const handle = handlers.get(channel);
 		expect(handle).toBeDefined();
@@ -77,6 +81,7 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 	expect(cache.getStatus).not.toHaveBeenCalled();
 	expect(cache.sync).not.toHaveBeenCalled();
 	expect(cache.getChampions).not.toHaveBeenCalled();
+	expect(cache.clear).not.toHaveBeenCalled();
 	await expect(
 		handlers.get("assets:sync")?.({ senderFrame: mainFrame }),
 	).resolves.toEqual({
@@ -101,4 +106,7 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 	await expect(bridge.sounds()).resolves.toEqual({
 		lock: new Uint8Array([79, 103]),
 	});
+	await expect(bridge.size()).resolves.toBe(2_500_000);
+	await expect(bridge.clear()).resolves.toEqual({ state: "missing" });
+	expect(cache.clear).toHaveBeenCalledOnce();
 });

@@ -25,6 +25,11 @@ export function fakeAssets(
 		playerPhotos: vi.fn(async (): Promise<Record<string, string>> => ({})),
 		leagueLogos: vi.fn(async (): Promise<Record<string, string>> => ({})),
 		sounds: vi.fn(async (): Promise<CachedSounds> => ({})),
+		size: vi.fn(async (): Promise<number | null> => 0),
+		clear: vi.fn(async (): Promise<AssetStatus> => {
+			current = { state: "missing" };
+			return current;
+		}),
 		sync: vi.fn(() => {
 			current = { state: "syncing", progress: { completed: 0, total: 0 } };
 			return new Promise<AssetStatus>((resolve) => {
