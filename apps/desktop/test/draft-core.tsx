@@ -46,7 +46,8 @@ function draftCore(match = packagedMatchContent, draft = packagedDraftContent) {
 		for (const listener of [...listeners]) listener(facts);
 	};
 	const api = {
-		open: vi.fn(async () => {
+		open: vi.fn(async (module) => {
+			if (module !== "quick") throw new Error(`a ${module} session`);
 			session = openSession(1, draftStateWith(draft, match, { real }));
 			return { ok: true as const, sessionId: 1 };
 		}),

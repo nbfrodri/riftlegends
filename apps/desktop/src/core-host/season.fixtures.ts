@@ -50,7 +50,7 @@ export const season = {
 
 export function client() {
 	const host = createCoreHost();
-	const opened = host.receive({ id: 1, op: "open" }).result;
+	const opened = host.receive({ id: 1, op: "open", module: "season" }).result;
 	if (!("sessionId" in opened)) throw new Error("Session did not open");
 	let position = 0;
 	const request = (op: "send" | "query", kind: string, fields: object) =>

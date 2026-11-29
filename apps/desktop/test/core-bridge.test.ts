@@ -3,9 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type CoreProcess, createCoreBridge } from "../src/main/core-bridge";
 
 class FakeCore extends EventEmitter implements CoreProcess {
-	readonly posted: { id: number; op: string; body?: string }[] = [];
+	readonly posted: {
+		id: number;
+		op: string;
+		body?: string;
+		module?: string;
+	}[] = [];
 	killed = false;
-	postMessage(message: { id: number; op: string; body?: string }) {
+	postMessage(message: {
+		id: number;
+		op: string;
+		body?: string;
+		module?: string;
+	}) {
 		this.posted.push(message);
 	}
 	kill() {
@@ -67,7 +77,8 @@ describe("restart (P4)", () => {
 		});
 		expect(cores).toHaveLength(2);
 		current().emit("spawn");
-		const next = bridge.open();
+		const next = bridge.open("quick");
+		expect(current().posted).toEqual([{ id: 2, op: "open", module: "quick" }]);
 		current().reply(0, { ok: true, sessionId: 1 });
 		await expect(next).resolves.toEqual({ ok: true, sessionId: 1 });
 	});

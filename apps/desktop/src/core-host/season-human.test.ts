@@ -229,3 +229,52 @@ test("U10: the finished series stays readable on the season until the next one s
 	// Its commands are closed: the draft flow cannot go on with it.
 	expect(core.send("draft.ai", {})).toMatchObject({ ok: false });
 });
+
+test("E6: after the user's series, the draft flow stays on the season", () => {
+	const { core } = dayZero();
+	const [slot] = schedule(core);
+	playHuman(core, slot?.id as string);
+	const position = core.position();
+	// Finished and the next not started: the same handler as during the series.
+	expect(core.send("draft.ai", {})).toEqual({
+		ok: false,
+		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
+	});
+	expect(core.send("series.start", {})).toEqual({
+		ok: false,
+		error: { code: "invalid-command", params: { path: "kind" } },
+	});
+	expect(core.position()).toBe(position);
+});
+
+test("E6: before any series of the user, the draft flow is the season's", () => {
+	const { core } = dayZero();
+	expect(core.send("draft.ai", {})).toEqual({
+		ok: false,
+		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
+	});
+	expect(core.query("match.plan", {})).toEqual({
+		ok: false,
+		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
+	});
+});
+
+test("a season session answers the content queries of its screens", () => {
+	const core = client();
+	expect(
+		core.query("content.database", { content: "fictional" }),
+	).toMatchObject({
+		ok: true,
+		view: {
+			teams: expect.arrayContaining([expect.objectContaining({ id: "forge" })]),
+		},
+	});
+	expect(core.query("series.options", { content: "fictional" })).toMatchObject({
+		ok: true,
+		view: { pool: expect.any(Array) },
+	});
+	expect(core.query("draft.champion", { champion: "nope" })).toEqual({
+		ok: true,
+		view: null,
+	});
+});

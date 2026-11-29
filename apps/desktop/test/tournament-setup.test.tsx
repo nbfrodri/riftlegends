@@ -40,15 +40,12 @@ const tournamentRouter = () =>
 function hostCore() {
 	const host = createCoreHost();
 	let id = 0;
-	const call = (op: "open" | "send" | "query", body?: unknown) =>
-		host.receive({
-			id: ++id,
-			op,
-			...(body !== undefined && { body: JSON.stringify(body) }),
-		}).result;
+	const call = (op: "send" | "query", body: unknown) =>
+		host.receive({ id: ++id, op, body: JSON.stringify(body) }).result;
 	const sent: CoreCommand[] = [];
 	const api = {
-		open: async () => call("open") as never,
+		open: async (module) =>
+			host.receive({ id: ++id, op: "open", module }).result as never,
 		send: async (command: CoreCommand) => {
 			sent.push(command);
 			return call("send", command) as never;
