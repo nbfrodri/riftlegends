@@ -1031,6 +1031,19 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | 3 | #374 Hechizos de invocador | `area:core` | H3–H5, C1, C2, C4, K28, K29 y regresión; `SIM_VERSION` 20 | 2 |
 | 4 | #358 (parte de recursos) Iconos y recargas en el cara a cara y causas en el desglose | `area:ui` | C3 | 2, 3 y #531 |
 
+## Fase de la serie en la capa mental (#760, 29-11-2026)
+
+Hasta ahora `draft/result.ts` pasaba siempre `stage: "regular"`, así que la presión de F7 y F9 solo contaba en el game decisivo. Ahora la temporada lee la fase de cada serie del formato (`competition/series-stage.ts`) y la lleva en `SeriesConfig.stage`, el registro de la serie y su repetición.
+
+| Fase | Cuándo |
+| --- | --- |
+| `international` | Toda serie de una competición `kind: "international"`: First Stand, MSI, Worlds y el torneo personalizado |
+| `final` | En una liga, la serie que corona un cuadro: la gran final (y su reset) de una doble eliminación o la última ronda de una eliminación simple de más de una serie |
+| `playoffs` | El resto de series de cuadro de una liga, también los play-ins de una serie, las escaleras de la LPL y Road to MSI, que no tienen gran final |
+| `regular` | Fases sin cuadro (liga, grupos y Swiss) y el draft rápido |
+
+Por qué así: el formato no marca la final, pero el cuadro sí sabe qué serie decide su campeón. Un cuadro que solo reparte plazas (sin gran final o de una sola serie) no es la final de nada. «Internacional» sale del `kind` del formato, el mismo dato que ya separa ligas de torneos. Sin tiradas ni constantes nuevas (`PRESSURE` sigue igual). `SIM_VERSION` 25.
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.

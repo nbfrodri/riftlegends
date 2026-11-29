@@ -72,17 +72,20 @@ describe("match.play", () => {
 		};
 		const experience = (stage?: string) => {
 			const state = drafted(loaded(match), undefined, stage ? { stage } : {});
-			const sign = state.draft?.blue === "forge" ? 1 : -1;
-			const facts = ok(run(state, "match.play", {})).facts;
-			return facts
-				.filter((f) => f.type === "match.event")
-				.flatMap(
-					(f) =>
-						(f as unknown as { causes: { key: string; points: number }[] })
-							.causes,
-				)
-				.filter((c) => c.key === "experience")
-				.map((c) => sign * c.points);
+			const forge = state.draft?.blue === "forge" ? "blue" : "red";
+			type Event = {
+				side: string;
+				causes: { key: string; points: number }[];
+			};
+			// Each event's causes are seen from the side that won it.
+			return ok(run(state, "match.play", {}))
+				.facts.filter((f) => f.type === "match.event")
+				.flatMap((f) => {
+					const { side, causes } = f as unknown as Event;
+					return causes
+						.filter((c) => c.key === "experience")
+						.map((c) => (side === forge ? c.points : -c.points));
+				});
 		};
 		expect(experience()).toEqual([]);
 		const final = experience("final");

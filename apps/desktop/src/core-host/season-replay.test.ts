@@ -31,6 +31,8 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // cooldowns and each real champion's usual pair.
 // #648 (SIM_VERSION 24) only adds `competition.drawn` to the First Stand
 // groups, which start after these days, so the digest does not change.
+// #760 (SIM_VERSION 25) only adds stage pressure to playoffs, finals and
+// international series; these days are all regular, so the digest stays.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
