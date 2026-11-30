@@ -90,6 +90,7 @@ export function simulateSeries(
 		series.fixture,
 		series.seed,
 		series.fearless,
+		series.seriesStage,
 	);
 	if (!played.ok) return played;
 	const log = openDayLog(season);
