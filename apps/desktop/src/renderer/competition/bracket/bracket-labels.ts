@@ -104,7 +104,7 @@ type Slot = Match["from"][number];
 type Translate = (
 	key:
 		| Label["key"]
-		| `competition.bracket.${"numbered" | "seed" | `${"winner" | "loser"}${"Of" | "Short"}`}`,
+		| `competition.bracket.${"numbered" | "numberedSeries" | "seed" | `${"winner" | "loser"}${"Of" | "Short"}`}`,
 	params: Record<string, string | number>,
 ) => string;
 
@@ -117,9 +117,14 @@ export function matchName(
 	const label = labels.get(id);
 	if (!label) return id;
 	const round = t(label.round.key, label.round.params);
-	return label.index === null
-		? round
-		: t("competition.bracket.numbered", { round, n: label.index });
+	if (label.index === null) return round;
+	// «Semifinal 2», but «Upper round 1, series 2»: never two numbers in a row.
+	return t(
+		label.round.params.n === undefined
+			? "competition.bracket.numbered"
+			: "competition.bracket.numberedSeries",
+		{ round, n: label.index },
+	);
 }
 
 /** Where a team not yet known comes from: a seed, or the winner or loser of a series. */

@@ -38,11 +38,16 @@ test("Draft with the sidebar collapsed", async ({ appWindow }) => {
 
 test("Collapsed sidebar with the Caja tooltip and its shortcut", async ({
 	appWindow,
+	electronApp,
 }) => {
 	await appWindow.emulateMedia({ reducedMotion: "reduce" });
-	await appWindow.getByRole("button", { name: "Expandir" }).hover();
+	await captureHovered(
+		electronApp,
+		"sidebar-tooltip.png",
+		appWindow.getByRole("button", { name: "Expandir" }),
+	);
+	// Still open after the capture: the screenshot shows it.
 	await expect(appWindow.getByRole("tooltip")).toContainText("Alt+B");
-	await captureHovered(appWindow, "sidebar-tooltip.png");
 });
 
 test("Mercado with the sidebar expanded", async ({ appWindow }) => {
@@ -168,6 +173,7 @@ test.describe("Campeones", () => {
 
 const SETTINGS_TABS = [
 	["General", "ajustes.png"],
+	["Pantalla", "ajustes-pantalla.png"],
 	["Sonido", "ajustes-sonido.png"],
 	["Datos", "ajustes-datos.png"],
 	["Créditos", "creditos.png"],

@@ -12,6 +12,7 @@ import {
 	writeGoldens,
 } from "./golden";
 import { goldenCases } from "./golden-cases";
+import { seasonGoldenCase } from "./season-golden";
 
 const V1 = { sim: 1, content: 0 };
 const V2 = { sim: 2, content: 0 };
@@ -114,6 +115,30 @@ describe("coherence (D3)", () => {
 		expect(() => assertGolden("demo", 7, facts(9), dir, V2)).not.toThrow();
 	});
 
+	test("a case with its own content writes its version in the header and stays coherent", () => {
+		const dir = tmp();
+		const real = { ...aCase(5), content: () => 42 };
+		writeGoldens([real], dir, V1);
+		expect(
+			readFileSync(join(dir, "demo", "7.golden"), "utf8").split("\n", 1)[0],
+		).toBe("# sim_version=1 content_version=42");
+		expect(coherenceProblems(dir, V1, [real])).toEqual([]);
+		expect(coherenceProblems(dir, V1)).toEqual([
+			expect.stringMatching(/demo\/7\.golden[\s\S]*header/),
+		]);
+	});
+
+	test("update accepts changed bytes when the golden's content_version changed", () => {
+		const dir = tmp();
+		writeGoldens([{ ...aCase(5), content: () => 42 }], dir, V1);
+		const updated = { ...aCase(9), content: () => 43 };
+		expect(() => writeGoldens([updated], dir, V1)).not.toThrow();
+		expect(coherenceProblems(dir, V1, [updated])).toEqual([]);
+		expect(() =>
+			writeGoldens([{ ...aCase(5), content: () => 43 }], dir, V1),
+		).toThrow(/SIM_VERSION/);
+	});
+
 	test("update leaves unchanged goldens untouched and is idempotent", () => {
 		const dir = tmp();
 		writeGoldens([aCase(5)], dir, V1);
@@ -136,7 +161,9 @@ describe("committed goldens", () => {
 	});
 
 	test("are coherent with SIM_VERSION and CONTENT_VERSION", () => {
-		expect(coherenceProblems(GOLDENS_DIR)).toEqual([]);
+		expect(
+			coherenceProblems(GOLDENS_DIR, undefined, [seasonGoldenCase]),
+		).toEqual([]);
 	});
 
 	test.each(goldenCases)("$module seed $seed matches its golden", (c) => {

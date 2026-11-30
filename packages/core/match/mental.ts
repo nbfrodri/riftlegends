@@ -14,12 +14,15 @@ import type { Contest, Lineup, Scored } from "./profile";
 // RNG: the loop adds these points to its contests and uses `variance` to
 // widen or narrow its rolls.
 
+/** How big the stage of the series is; experience softens its pressure. */
+export type SeriesStage = "regular" | "playoffs" | "final" | "international";
+
 export interface SeriesContext {
 	/** 1-based. */
 	readonly game: number;
 	/** Last possible game of the series, or an elimination. */
 	readonly decisive: boolean;
-	readonly stage: "regular" | "playoffs" | "final" | "international";
+	readonly stage: SeriesStage;
 	/** This team's earlier results in the series, the latest last. */
 	readonly results: readonly ("win" | "loss")[];
 	/** After a loss: the contest where the rival gained the most. */

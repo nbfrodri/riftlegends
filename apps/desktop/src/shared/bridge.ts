@@ -3,6 +3,7 @@ import type {
 	AssetStatus,
 	ChampionCatalog,
 	CoreError,
+	DisplaySettings,
 	Response,
 } from "@rift-legends/contracts";
 import type { CachedSounds } from "./sounds";
@@ -75,6 +76,21 @@ export interface WindowControls {
 	onMaximizedChange(listener: (maximized: boolean) => void): () => void;
 }
 
+/** Settings kept by main in `userData/settings.json` (plan 32). */
+export const settingsChannels = {
+	get: "settings:get",
+	set: "settings:set",
+	changed: "settings:changed",
+} as const;
+
+export interface SettingsApi {
+	get(): Promise<DisplaySettings>;
+	/** Main applies it and announces the result through `subscribe`. */
+	set(patch: Partial<DisplaySettings>): Promise<void>;
+	/** Every change, including F11 and the window manager's own. */
+	subscribe(listener: (settings: DisplaySettings) => void): () => void;
+}
+
 /** A fact as the core emits it; its other keys depend on its `type`. */
 export type CoreFact = { readonly type: string; readonly position: number } & {
 	readonly [key: string]: unknown;
@@ -114,6 +130,7 @@ export interface RiftLegendsAPI {
 	window: WindowControls;
 	core: CoreApi;
 	assets: AssetsApi;
+	settings: SettingsApi;
 }
 
 declare global {
