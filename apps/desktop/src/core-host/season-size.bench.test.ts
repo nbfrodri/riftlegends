@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import { season } from "./season.fixtures";
-import { realSeason } from "./season-replay.fixtures";
+import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
+import { season } from "../../../../packages/core/competition/season.fixtures";
 import { measureSeason, type SizeReport } from "./season-size.fixtures";
 
 // Plan 13, D5 (#720): how many bytes a season leaves in a career's SQLite,
