@@ -1,6 +1,6 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import { expect, it } from "vitest";
-import { summarize } from "./summary.ts";
+import { staleLeagues, summarize } from "./summary.ts";
 
 type League = Pick<
 	RealSnapshot,
@@ -70,5 +70,17 @@ it("summarizes a season change from a legacy snapshot", () => {
 	};
 	expect(summarize([before], [after])).toContain(
 		"Cambio de temporada de 2026 a 2027",
+	);
+});
+
+it("warns about each league that kept its published file, naming team and role", () => {
+	expect(staleLeagues([])).toBe("");
+	const warning = staleLeagues([
+		{ league: "LPL", team: "OMG", name: "Oh My God", role: "support" },
+		{ league: "LPL", team: "UP", name: "Ultra Prime", role: "bot" },
+	]);
+	expect(warning).toContain("### Ligas sin actualizar (1)");
+	expect(warning).toContain(
+		"- LPL: sin support real en Oh My God; sin bot real en Ultra Prime",
 	);
 });
