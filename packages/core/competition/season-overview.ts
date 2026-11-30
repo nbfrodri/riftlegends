@@ -1,3 +1,4 @@
+import { drawStatuses } from "./draw-view";
 import type { RunningSeason } from "./handlers";
 import { projectSchedule } from "./season-views";
 import { stageKey } from "./stage-model";
@@ -69,6 +70,7 @@ export function seasonOverview(season: RunningSeason | undefined) {
 			}),
 			...(champion && { champion }),
 			stages,
+			draws: drawStatuses(season, id),
 		};
 	});
 	return { year: season.year, day: next?.day ?? null, competitions };

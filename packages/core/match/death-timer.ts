@@ -1,5 +1,5 @@
 import type { MatchContent, Role } from "@rift-legends/contracts";
-import { ceilDiv, clamp, idiv, min, roundHalfEven } from "../math/int";
+import { ceilDiv, clamp, idiv, min, roundHalfEven } from "../math/int.ts";
 
 type Rules = MatchContent["rules"];
 

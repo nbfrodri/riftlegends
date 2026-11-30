@@ -434,3 +434,34 @@ test("custom stages carry catalog names: the knockout is the elimination", () =>
 		["swiss", { stage: "swiss" }],
 	]);
 });
+
+// #758: the draft's champion card of the user's series reads the series content.
+test("the champion card of my series in a real tournament shows the real champion", () => {
+	const core = client();
+	const teams = bestOf("LCK").slice(0, 4);
+	created(
+		core,
+		custom([{ type: "singleElim", bestOf: 1 }], teams, {
+			humanTeam: teams[0],
+		}),
+	);
+	let pending: { series?: string } | undefined;
+	for (let guard = 0; !pending && guard < 400; guard++) {
+		const schedule = core.query("competition.schedule", {}) as {
+			view: { day: number; status: string }[];
+		};
+		const day = schedule.view.find(({ status }) => status !== "played")?.day;
+		if (day === undefined) throw new Error("the user's series never came");
+		const { facts } = accepted(core.send("season.playDay", { day }));
+		pending = (facts as { type: string; series?: string }[]).find(
+			({ type }) => type === "competition.seriesPending",
+		);
+	}
+	accepted(core.send("season.playSeries", { series: pending?.series }));
+	const real = loadRealContent().draft.champions[0];
+	if (!real) throw new Error("no real champion");
+	expect(core.query("draft.champion", { champion: real.id })).toMatchObject({
+		ok: true,
+		view: { id: real.id, positions: real.positions, damage: real.damage },
+	});
+});

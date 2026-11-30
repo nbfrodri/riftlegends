@@ -66,6 +66,7 @@ const { "series.start": _start, ...humanSeriesCommands } = draftCommandSchemas;
 export const HUMAN_SERIES_COMMANDS = Object.keys(humanSeriesCommands);
 export const HUMAN_SERIES_QUERIES = [
 	"draft.view",
+	"draft.champion",
 	"match.plan",
 	"match.view",
 	"series.summary",
@@ -100,6 +101,8 @@ const competitionRef = z.strictObject({ competition: id });
 export const competitionQueries = defineQueries({
 	"competition.standings": z.strictObject({ competition: id, stage: id }),
 	"competition.bracket": z.strictObject({ competition: id, stage: id }),
+	/** The draw of a stage as a ceremony, step by step (plan 33). */
+	"competition.draw": z.strictObject({ competition: id, stage: id }),
 	"competition.schedule": z.strictObject({
 		competition: id.optional(),
 		team: teamId.optional(),
@@ -130,6 +133,7 @@ export const competitionQueries = defineQueries({
 	"series.summary": z.strictObject({ series: id.optional() }),
 	"match.view": z.strictObject({ series: id.optional(), game: position }),
 	"draft.view": draftQuerySchemas["draft.view"],
+	"draft.champion": draftQuerySchemas["draft.champion"],
 	"match.plan": draftQuerySchemas["match.plan"],
 });
 

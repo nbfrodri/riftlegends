@@ -49,13 +49,18 @@ export function hostCore(
 	return api;
 }
 
-/** Renders `ui` against `api` with the fictional content (the test seam). */
+/** Renders `ui` against `api`, with the fictional content unless told otherwise (the test seam). */
 export async function renderWithCore(
 	ui: ReactElement,
 	api: CoreApi,
 	locale = "en-US",
+	content: "fictional" | "real" = "fictional",
 ) {
-	window.history.replaceState(null, "", "?content=fictional");
+	window.history.replaceState(
+		null,
+		"",
+		content === "fictional" ? "?content=fictional" : "/",
+	);
 	const i18n = await createI18n(locale);
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
