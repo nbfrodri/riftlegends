@@ -58,6 +58,43 @@ describe("match.play", () => {
 		expect(causes(second.facts).has("momentum")).toBe(true);
 	});
 
+	it("puts more pressure on an inexperienced team in a final than in the regular stage", () => {
+		// Forge has no experience and Shoal all of it: only Forge feels the stage.
+		const match = {
+			...fictionalMatchContent,
+			players: fictionalMatchContent.players.map((p) => ({
+				...p,
+				attributes: {
+					...p.attributes,
+					experience: p.id.startsWith("forge-") ? 0 : 100,
+				},
+			})),
+		};
+		const experience = (stage?: string) => {
+			const state = drafted(loaded(match), undefined, stage ? { stage } : {});
+			const forge = state.draft?.blue === "forge" ? "blue" : "red";
+			type Event = {
+				side: string;
+				causes: { key: string; points: number }[];
+			};
+			// Each event's causes are seen from the side that won it.
+			return ok(run(state, "match.play", {}))
+				.facts.filter((f) => f.type === "match.event")
+				.flatMap((f) => {
+					const { side, causes } = f as unknown as Event;
+					return causes
+						.filter((c) => c.key === "experience")
+						.map((c) => (side === forge ? c.points : -c.points));
+				});
+		};
+		expect(experience()).toEqual([]);
+		const final = experience("final");
+		const playoffs = experience("playoffs");
+		expect(final.length).toBeGreaterThan(0);
+		expect(final.every((points) => points < 0)).toBe(true);
+		expect(final[0]).toBeLessThan(playoffs[0] as number);
+	});
+
 	it("keeps the same map sides and match facts when only first pick changes", () => {
 		const state = drafted();
 		if (!state.draft) throw new Error("missing draft");

@@ -713,20 +713,20 @@ describe("season.overview draws", () => {
 	it("SV10: each draw is waiting until its teams are known and ready after", () => {
 		const season = create(cup);
 		expect(drawsOf(overviewOf(season), "cup")).toEqual([
-			{ stage: "groupA", status: "ready" },
-			{ stage: "bracket", status: "waiting" },
+			{ stage: "groupA", stages: ["groupA", "groupB"], status: "ready" },
+			{ stage: "bracket", stages: ["bracket"], status: "waiting" },
 		]);
 		season.play((all) => all.some(({ type }) => type === "competition.drawn"));
 		expect(drawsOf(overviewOf(season), "cup")).toEqual([
-			{ stage: "groupA", status: "ready" },
-			{ stage: "bracket", status: "ready" },
+			{ stage: "groupA", stages: ["groupA", "groupB"], status: "ready" },
+			{ stage: "bracket", stages: ["bracket"], status: "ready" },
 		]);
 	});
 
 	it("SV10: a Swiss drawn by pots is a draw too, ready once its round 1 is paired", () => {
 		expect(drawsOf(overviewOf(create(drawnSwiss())), "swiss-cup")).toEqual([
-			{ stage: "swiss", status: "ready" },
-			{ stage: "knockout", status: "waiting" },
+			{ stage: "swiss", stages: ["swiss"], status: "ready" },
+			{ stage: "knockout", stages: ["knockout"], status: "waiting" },
 		]);
 		const real = core(loadRealContent());
 		real.send("tournament.create", {
@@ -735,15 +735,15 @@ describe("season.overview draws", () => {
 			format: { kind: "preset", preset: "worlds" },
 		});
 		expect(drawsOf(overviewOf(real), "worlds")).toEqual([
-			{ stage: "playin", status: "ready" },
-			{ stage: "swiss", status: "waiting" },
-			{ stage: "knockout", status: "waiting" },
+			{ stage: "playin", stages: ["playin"], status: "ready" },
+			{ stage: "swiss", stages: ["swiss"], status: "waiting" },
+			{ stage: "knockout", stages: ["knockout"], status: "waiting" },
 		]);
 		real.play((all) => round1(all) !== undefined);
 		expect(drawsOf(overviewOf(real), "worlds")).toEqual([
-			{ stage: "playin", status: "ready" },
-			{ stage: "swiss", status: "ready" },
-			{ stage: "knockout", status: "waiting" },
+			{ stage: "playin", stages: ["playin"], status: "ready" },
+			{ stage: "swiss", stages: ["swiss"], status: "ready" },
+			{ stage: "knockout", stages: ["knockout"], status: "waiting" },
 		]);
 	});
 

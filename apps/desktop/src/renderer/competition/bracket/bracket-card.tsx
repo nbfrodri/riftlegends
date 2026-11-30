@@ -27,6 +27,8 @@ export interface SlotText {
 	bye: boolean;
 	/** In a drawn round: the league of the team, whose logo the card shows. */
 	league?: string | undefined;
+	/** In a group drawn by pots: the team's pot, only for the reading (#648). */
+	pot?: number | undefined;
 }
 
 /** The two slots of a series, in the order of `teamA` and `teamB`. */
@@ -34,18 +36,20 @@ export function slotTexts(
 	match: Match,
 	team: (id: string) => TeamNames,
 	origin: (slot: Slot, short: boolean) => string,
-	/** The teams of the draw, when this is its round. */
-	drawn: ReadonlySet<string> | undefined,
+	/** The teams of the draw, with their pot in a draw by pots, when this is its round. */
+	drawn: ReadonlyMap<string, number | undefined> | undefined,
 ): [SlotText, SlotText] {
 	const text = (id: string | null, slot: Slot): SlotText => {
 		const entry = id ? team(id) : undefined;
 		const league = id && drawn?.has(id) ? entry?.league : undefined;
+		const pot = id ? drawn?.get(id) : undefined;
 		return {
 			name: entry?.name ?? origin(slot, false),
 			label: entry?.short ?? entry?.name ?? origin(slot, true),
 			known: team !== null,
 			bye: slot.kind === "seed" && match.side === "upper" && match.round > 1,
 			...(league && { league }),
+			...(league && pot !== undefined && { pot }),
 		};
 	};
 	return [text(match.teamA, match.from[0]), text(match.teamB, match.from[1])];
@@ -101,6 +105,38 @@ export function TeamRow({
 				{score ?? ""}
 			</span>
 		</span>
+	);
+}
+
+/** Tooltip lines of a series drawn by pots: name, league and pot in columns (#648). */
+export function PotLines({ slots }: { slots: [SlotText, SlotText] }) {
+	const { t } = useTranslation();
+	return (
+		<table className="mt-1 border-separate border-spacing-x-3 border-spacing-y-0.5 -mx-3 text-left">
+			<tbody>
+				{slots.map((slot) => (
+					<tr key={slot.name}>
+						<td className="whitespace-nowrap">{slot.name}</td>
+						<td className="whitespace-nowrap text-muted">
+							<span className="flex items-center gap-1.5">
+								{slot.league && (
+									<LeagueLogo
+										id={slot.league}
+										name={slot.league}
+										className="size-3.5"
+									/>
+								)}
+								{slot.league}
+							</span>
+						</td>
+						<td className="whitespace-nowrap text-muted tabular-nums">
+							{slot.pot !== undefined &&
+								t("competition.draw.pot", { pot: slot.pot })}
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
 	);
 }
 

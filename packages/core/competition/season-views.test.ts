@@ -1,5 +1,6 @@
 import { competitionViews } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
+import { idiv, max } from "../math/int";
 import { accepted, client, season, teams, window } from "./season.fixtures";
 
 type Core = ReturnType<typeof client>;
@@ -294,7 +295,10 @@ test("Q5: the profile aggregates the recorded series, in the order they were pla
 	expect(profile.stats.gamesWon + profile.stats.gamesLost).toBe(ended.length);
 	const durations = ended.map(({ duration }) => duration as number);
 	expect(profile.stats.averageDuration).toBe(
-		Math.floor(durations.reduce((a, b) => a + b, 0) / durations.length),
+		idiv(
+			durations.reduce((a, b) => a + b, 0),
+			durations.length,
+		),
 	);
 	type Line = { team: string; player: string; kills: number };
 	const lines = ended.flatMap(({ players }) =>
@@ -312,7 +316,7 @@ test("Q5: the profile aggregates the recorded series, in the order they were pla
 	expect(profile.stats.champions.length).toBeLessThanOrEqual(5);
 	const top = profile.stats.champions[0];
 	expect(top?.games).toBe(
-		Math.max(...profile.stats.champions.map(({ games }) => games)),
+		profile.stats.champions.map(({ games }) => games).reduce(max),
 	);
 	const results = profile.series.map(({ won }) => won);
 	let length = 0;
@@ -492,7 +496,7 @@ test("Q3: a played bracket series gives its score in the order of its teams and 
 				? slot?.score
 				: [slot?.score[1], slot?.score[0]];
 		expect([a, b]).toEqual(ordered);
-		expect(Math.max(a ?? 0, b ?? 0)).toBe(2);
+		expect(max(a ?? 0, b ?? 0)).toBe(2);
 		expect((a ?? 0) > (b ?? 0) ? match.teamA : match.teamB).toBe(match.winner);
 	}
 });

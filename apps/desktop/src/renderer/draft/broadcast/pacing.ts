@@ -15,6 +15,9 @@ export const pacing = {
 	banStampMs: 520,
 	// A bracket connector that a new result completes is drawn in (#486).
 	bracketDrawMs: 400,
+	// A draw ball rises from its pot to the stage, then travels to its slot (#714).
+	drawRevealMs: 320,
+	drawBallMs: 480,
 	captionDelayMs: 480,
 	captionEnterMs: 120,
 	ease: [0.23, 1, 0.32, 1] as [number, number, number, number],
