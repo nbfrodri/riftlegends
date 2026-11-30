@@ -164,18 +164,27 @@ test("D1: the interface scale applies at once and after a restart", async ({
 		await expect(group.getByRole("radio", { name: /^100%/ })).toBeChecked();
 		expect(await zoomFactor(first)).toBe(1);
 
-		// 125 % needs a 1600×900 work area, which Xvfb may not have.
-		const fits = await first.evaluate(({ BrowserWindow, screen }) => {
+		const area = await first.evaluate(({ BrowserWindow, screen }) => {
 			const window = BrowserWindow.getAllWindows()[0];
 			if (!window) throw new Error("No window");
-			const area = screen.getDisplayMatching(window.getBounds()).workArea;
-			return area.width >= 1600 && area.height >= 900;
+			return screen.getDisplayMatching(window.getBounds()).workArea;
 		});
+		// 125 % needs a 1600×900 work area, which Xvfb may not have.
 		const big = group.getByRole("radio", { name: /^125%/ });
-		await (fits ? expect(big).toBeEnabled() : expect(big).toBeDisabled());
+		await (area.width >= 1600 && area.height >= 900
+			? expect(big).toBeEnabled()
+			: expect(big).toBeDisabled());
+		// The Windows runner's 1024×720 work area is below even the 90 %
+		// minimum (1152×648): every scale is off and the app stays at 100 %
+		// (#788), so the change and the restart cannot be tried there.
+		const small = group.getByRole("radio", { name: /^90%/ });
+		if (area.width < 1152 || area.height < 648) {
+			await expect(small).toBeDisabled();
+			test.skip(true, "The screen is smaller than the 90 % minimum window");
+		}
 
 		await group.getByText("90%", { exact: true }).click();
-		await expect(group.getByRole("radio", { name: /^90%/ })).toBeChecked();
+		await expect(small).toBeChecked();
 		await expect.poll(() => zoomFactor(first)).toBe(0.9);
 		const [width, height] = (await first.evaluate(({ BrowserWindow }) =>
 			BrowserWindow.getAllWindows()[0]?.getMinimumSize(),
