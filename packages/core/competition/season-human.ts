@@ -45,7 +45,12 @@ export function playSeries(
 		season.content,
 		series.fixture,
 		series.seed,
-		{ fearless: series.fearless, human: season.humanTeam, timer },
+		{
+			fearless: series.fearless,
+			human: season.humanTeam,
+			timer,
+			stage: series.seriesStage,
+		},
 	);
 	if (!started.ok) return started;
 	return {
