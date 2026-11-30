@@ -9,6 +9,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
+import { draftTimer } from "../settings/draft-timer";
 import { useRealBlock } from "./real-content";
 import { useDraftSession } from "./session";
 import { TeamCrest } from "./team-crest";
@@ -146,7 +147,10 @@ export function SetupScreen() {
 	const [rivalId, setRivalId] = useState(second?.id);
 	const [format, setFormat] = useState<Format>("bo3");
 	const [fearless, setFearless] = useState<Fearless>("hard");
-	const [timer, setTimer] = useState<Timer>("off");
+	// Starts as Settings > Match says; a change here is for this series only.
+	const [timer, setTimer] = useState<Timer>(() =>
+		draftTimer.get().enabled ? "on" : "off",
+	);
 	const [starting, setStarting] = useState(false);
 
 	// A content change brings other teams: fall back to the two best seeds.
