@@ -52,7 +52,7 @@ test("D4: a damaged settings.json does not stop the app from starting", async ({
 	}
 });
 
-test("D3: the window reopens with the size and position it had", async ({
+test("D3: the window reopens with the size and position it had, without drifting", async ({
 	playwright,
 	systemLocale,
 }, testInfo) => {
@@ -61,15 +61,19 @@ test("D3: the window reopens with the size and position it had", async ({
 	let bounds: Awaited<ReturnType<typeof normalBounds>>;
 	try {
 		await first.firstWindow();
-		// A tiling window manager may ignore it: what counts is what it kept.
-		await first.evaluate(({ BrowserWindow }) =>
+		// Windows shrinks a new window to its monitor's work area, though never
+		// below the 1280×720 minimum, and its CI screen is 1024×768: the bounds
+		// must fit, or the second launch cannot give them back.
+		await first.evaluate(({ BrowserWindow, screen }) => {
+			const area = screen.getPrimaryDisplay().workArea;
 			BrowserWindow.getAllWindows()[0]?.setBounds({
-				x: 30,
-				y: 40,
-				width: 1300,
-				height: 760,
-			}),
-		);
+				x: area.x + 30,
+				y: area.y + 40,
+				width: Math.max(1280, Math.min(1300, area.width)),
+				height: Math.max(720, Math.min(760, area.height)),
+			});
+		});
+		// A tiling window manager may ignore it: what counts is what it kept.
 		bounds = await normalBounds(first);
 	} finally {
 		await first.close();
@@ -80,19 +84,24 @@ test("D3: the window reopens with the size and position it had", async ({
 		fullScreen: false,
 	});
 
-	const second = await launchApp({ playwright }, { profileDir, systemLocale });
-	try {
-		await second.firstWindow();
-		// A window manager may still add its borders or gaps.
-		const reopened = await normalBounds(second);
-		for (const side of ["x", "y", "width", "height"] as const) {
-			expect(
-				Math.abs((reopened?.[side] ?? 0) - (bounds?.[side] ?? 0)),
-			).toBeLessThanOrEqual(32);
+	const reopen = async () => {
+		const app = await launchApp({ playwright }, { profileDir, systemLocale });
+		try {
+			await app.firstWindow();
+			return await normalBounds(app);
+		} finally {
+			await app.close();
 		}
-	} finally {
-		await second.close();
+	};
+	const second = await reopen();
+	// A window manager may still add its borders or gaps...
+	for (const side of ["x", "y", "width", "height"] as const) {
+		expect(
+			Math.abs((second?.[side] ?? 0) - (bounds?.[side] ?? 0)),
+		).toBeLessThanOrEqual(32);
 	}
+	// ...but not once more on every launch.
+	expect(await reopen()).toEqual(second);
 });
 
 test("D2: F11 and the Display tab switch full screen, which hides the title bar and is remembered", async ({
