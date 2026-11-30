@@ -173,6 +173,10 @@ const potsDraw = z.strictObject({
 /** Bracket draw constraints, in the order they are relaxed (plan 12 §6). */
 const DRAW_RULES = ["regionHalf", "region", "rematch"] as const;
 export const drawRule = z.enum(DRAW_RULES);
+/** What a draw can break: a bracket rule, or `league` when a group by pots repeats one (#648). */
+export const drawnRule = z.enum([...DRAW_RULES, "league"]);
+/** `pots`: a group draw, whose tiers are the pots (First Stand); absent, a bracket draw. */
+export const drawKind = z.enum(["pots"]);
 
 const tierIndex = z.int().min(1).max(32);
 

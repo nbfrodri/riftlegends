@@ -37,6 +37,8 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // #734 changed it with data only: the LCP Swiss ranks by series lost too, and
 // `season.create` carries that format. With the LCP format of #427 the digest
 // is 5479f503... again, so no fact of these days changed.
+// #648 (SIM_VERSION 24) only adds `competition.drawn` to the First Stand
+// groups, which start after these days, so the digest does not change.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
