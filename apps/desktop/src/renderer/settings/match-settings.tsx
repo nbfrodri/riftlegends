@@ -6,15 +6,26 @@ import {
 	draftTimer,
 	TURN_SECONDS,
 } from "./draft-timer";
+import { FEARLESS_MODES, fearlessDefault } from "./fearless";
 
 const title =
 	"font-bold font-display text-[clamp(16px,1.45vw,23px)] leading-[1.1] tracking-[-0.045em]";
+
+/** Settings > Match: each piece of plan 32 adds its section here. */
+export function MatchSettings() {
+	return (
+		<>
+			<DraftTimerSettings />
+			<FearlessSettings />
+		</>
+	);
+}
 
 /**
  * Settings > Match (plan 32, E2): the draft timer each new series starts with
  * and the length of each turn.
  */
-export function DraftTimerSettings() {
+function DraftTimerSettings() {
 	const { t } = useTranslation();
 	const setting = useSyncExternalStore(draftTimer.subscribe, draftTimer.get);
 	const update = (change: Partial<DraftTimerSetting>) =>
@@ -52,6 +63,42 @@ export function DraftTimerSettings() {
 					className="text-[13px]"
 				/>
 			</div>
+		</section>
+	);
+}
+
+/**
+ * Settings > Match (plan 32, E4): the fearless mode each quick draft and
+ * tournament starts with. Its note says what the chosen mode does.
+ */
+function FearlessSettings() {
+	const { t } = useTranslation();
+	const mode = useSyncExternalStore(
+		fearlessDefault.subscribe,
+		fearlessDefault.get,
+	);
+	return (
+		<section aria-labelledby="settings-fearless" className="max-w-[640px]">
+			<h2 id="settings-fearless" className={title}>
+				{t("draft.setup.fearless")}
+			</h2>
+			<p className="mt-1 text-muted">{t("settings.fearless.description")}</p>
+			<div className="mt-3 grid grid-cols-[auto_auto] items-center justify-start gap-x-6 gap-y-3">
+				<span className="text-muted">{t("settings.fearless.start")}</span>
+				<SegmentedControl
+					label={t("draft.setup.fearless")}
+					value={mode}
+					onChange={fearlessDefault.set}
+					options={FEARLESS_MODES.map((value) => ({
+						value,
+						label: t(`draft.setup.fearless.${value}`),
+					}))}
+					className="text-[13px]"
+				/>
+			</div>
+			<p className="mt-2 text-[13px] text-muted">
+				{t(`draft.setup.fearlessNote.${mode}`)}
+			</p>
 		</section>
 	);
 }
