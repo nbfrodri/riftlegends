@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { connectDisplaySettings } from "../src/renderer/display/full-screen";
+import { connectDisplaySettings } from "../src/renderer/display/display-store";
 import { TitleBar } from "../src/renderer/title-bar";
 import type { WindowControls } from "../src/shared/bridge";
 import { fakeSettings } from "./fake-settings";

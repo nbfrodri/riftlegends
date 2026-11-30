@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { fitScale } from "@rift-legends/contracts";
 import {
 	app,
 	BrowserWindow,
@@ -35,17 +36,33 @@ protocol.registerSchemesAsPrivileged([
 async function start() {
 	const userData = app.getPath("userData");
 	const file = settingsFile(userData);
-	const settings = loadSettings(file);
+	const saved = loadSettings(file);
+	const { bounds } = saved.window;
+	// A saved scale that does not fit the screen gives way (plan 32, D1).
+	const settings = {
+		...saved,
+		zoom: fitScale(
+			saved.zoom,
+			(bounds ? screen.getDisplayMatching(bounds) : screen.getPrimaryDisplay())
+				.workArea,
+		),
+	};
 	const window = new BrowserWindow(
 		createMainWindowOptions(
 			windowPlacement(
 				settings.window,
 				screen.getAllDisplays().map((display) => display.workArea),
 				screen.getPrimaryDisplay().workArea,
+				settings.zoom,
 			),
+			settings.zoom,
 		),
 	);
-	registerSettings(window, ipcMain, { file, settings });
+	registerSettings(window, ipcMain, {
+		file,
+		settings,
+		workArea: () => screen.getDisplayMatching(window.getBounds()).workArea,
+	});
 	const assets = createAssetCache(userData, {
 		logos: teamLogos.logos,
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
