@@ -97,15 +97,15 @@
 							"place": 1
 						},
 						{
+							"league": "LCS",
+							"place": 1
+						},
+						{
 							"league": "LEC",
 							"place": 1
 						},
 						{
 							"league": "LCP",
-							"place": 1
-						},
-						{
-							"league": "LCS",
 							"place": 1
 						},
 						{
@@ -121,31 +121,31 @@
 							"place": 2
 						},
 						{
+							"league": "LCS",
+							"place": 2
+						},
+						{
 							"league": "LEC",
 							"place": 2
+						},
+						{
+							"league": "LCK",
+							"place": 3
+						},
+						{
+							"league": "LPL",
+							"place": 3
 						},
 						{
 							"league": "LCP",
 							"place": 2
 						},
 						{
-							"league": "LCS",
-							"place": 2
-						},
-						{
-							"league": "LCK",
-							"place": 3
-						},
-						{
 							"league": "LPL",
-							"place": 3
-						},
-						{
-							"league": "LCK",
 							"place": 4
 						},
 						{
-							"league": "LPL",
+							"league": "LCK",
 							"place": 4
 						}
 					]
@@ -229,6 +229,7 @@
 	],
 	"tiebreak": [
 		"seriesWins",
+		"seriesLosses",
 		"gameDiff",
 		"headToHead",
 		"tiebreakerSeries",
@@ -236,5 +237,5 @@
 	],
 	"tiebreakerBestOf": 3,
 	"fearless": "hard",
-	"verified": false
+	"verified": true
 }

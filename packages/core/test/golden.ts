@@ -34,6 +34,12 @@ export interface GoldenCase {
 	module: string;
 	seed: number;
 	facts(): readonly object[];
+	/**
+	 * Content version of a golden made from other content than the fictional
+	 * one (the real season, #656). A data update changes it, so its bytes may
+	 * change without a `SIM_VERSION` bump.
+	 */
+	content?(): number;
 }
 
 interface Manifest {
@@ -46,6 +52,10 @@ const header = (v: Versions) =>
 const sha256 = (text: string) =>
 	createHash("sha256").update(text).digest("hex");
 const relative = (module: string, seed: number) => `${module}/${seed}.golden`;
+const versionsOf = (c: GoldenCase | undefined, v: Versions): Versions =>
+	c?.content ? { sim: v.sim, content: c.content() } : v;
+const headerOf = (file: string) =>
+	existsSync(file) ? readFileSync(file, "utf8").split("\n", 1)[0] : undefined;
 
 export const renderGolden = (
 	facts: readonly object[],
@@ -112,11 +122,18 @@ export function writeGoldens(
 	const changed: string[] = [];
 	for (const c of cases) {
 		const name = relative(c.module, c.seed);
-		const text = renderGolden(c.facts(), versions);
+		const own = versionsOf(c, versions);
+		const text = renderGolden(c.facts(), own);
 		goldens[name] = sha256(body(text));
 		files.set(name, text);
 		const old = previous?.goldens[name];
-		if (old !== undefined && old !== goldens[name]) changed.push(name);
+		// A data update moves the content version in the header; anything else
+		// that changes the bytes needs a SIM_VERSION bump.
+		const newContent =
+			c.content !== undefined &&
+			headerOf(join(dir, name)) !== header(own).trimEnd();
+		if (old !== undefined && old !== goldens[name] && !newContent)
+			changed.push(name);
 	}
 	if (changed.length > 0 && previous?.sim_version === versions.sim) {
 		throw new Error(
@@ -151,6 +168,8 @@ const goldenFiles = (dir: string): string[] =>
 export function coherenceProblems(
 	dir: string = GOLDENS_DIR,
 	versions: Versions = CURRENT,
+	/** The cases with their own content version (`GoldenCase.content`). */
+	cases: readonly GoldenCase[] = [],
 ): string[] {
 	const manifest = readManifest(dir);
 	if (!manifest)
@@ -174,7 +193,10 @@ export function coherenceProblems(
 				`${name} changed without bumping SIM_VERSION (${versions.sim}).`,
 			);
 		}
-		if (text.split("\n", 1)[0] !== header(versions).trimEnd()) {
+		const own = cases.find((c) => relative(c.module, c.seed) === name);
+		if (
+			text.split("\n", 1)[0] !== header(versionsOf(own, versions)).trimEnd()
+		) {
 			problems.push(
 				`${name} has a header that differs from the current versions.`,
 			);
