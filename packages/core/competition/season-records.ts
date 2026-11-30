@@ -1,6 +1,7 @@
 import { viewMatch } from "../draft/match-view";
 import type { SeriesState } from "../draft/series";
 import { summarizeSeries } from "../draft/summary";
+import type { SeriesStage } from "../match/mental";
 import type { Emitted } from "../server/dispatcher";
 import { QueryRejection } from "../server/dispatcher";
 import type { SeasonSession } from "./handlers";
@@ -38,6 +39,8 @@ export interface SeriesRecord {
 	readonly fixture: SeasonFixture;
 	readonly seed: number;
 	readonly fearless: Fearless;
+	/** The stage its mental layer played under (#760). */
+	readonly seriesStage: SeriesStage;
 	readonly human?: SeriesState;
 	readonly games: readonly {
 		readonly winner: string;
@@ -71,6 +74,7 @@ function replay(state: SeasonSession, series: string) {
 		record.fixture,
 		record.seed,
 		record.fearless,
+		record.seriesStage,
 	);
 	if (!played.ok)
 		return new QueryRejection({ code: played.error.code, params: {} });
