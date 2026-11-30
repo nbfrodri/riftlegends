@@ -131,6 +131,20 @@ describe("2026 domestic formats", () => {
 	});
 });
 
+describe("#734 LCP Swiss", () => {
+	it("only the LCP Swiss has its own criteria, with fewer series lost after wins", () => {
+		const own = leagues.flatMap((id) =>
+			competitionSchema
+				.parse(readFormat(id))
+				.stages.filter((stage) => stage.tiebreak)
+				.map((stage) => [id, stage.id, stage.tiebreak?.slice(0, 3)]),
+		);
+		expect(own).toEqual([
+			["LCP", "split-3-swiss", ["seriesWins", "seriesLosses", "gameDiff"]],
+		]);
+	});
+});
+
 describe("#535 real rules", () => {
 	it("generates LEC with the documented order and a Bo3 at cuts", () => {
 		const format = competitionSchema.parse(readFormat("LEC"));

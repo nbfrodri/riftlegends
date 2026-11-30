@@ -1,4 +1,5 @@
 import type { SeriesState } from "../draft/series";
+import type { SeriesStage } from "../match/mental";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import type { Emitted } from "../server/dispatcher";
@@ -14,6 +15,7 @@ import {
 import type { Played } from "./season-tables";
 import { updateStages } from "./season-update";
 import type { projectSchedule } from "./season-views";
+import { seriesStage } from "./series-stage";
 import { stageKey } from "./stage-model";
 
 export type Slot = ReturnType<typeof projectSchedule>[number];
@@ -24,6 +26,8 @@ export interface SlotSeries {
 	readonly fixture: StageProgress["fixtures"][number];
 	readonly seed: number;
 	readonly fearless: Fearless;
+	/** The stage its mental layer plays under (#760). */
+	readonly seriesStage: SeriesStage;
 }
 
 export function slotSeries(
@@ -50,8 +54,10 @@ export function slotSeries(
 		fixture.round,
 		fixtureIndex,
 	);
-	const fearless = season.formats[node.competitionIndex]?.fearless ?? "hard";
-	return { key, fixture, seed, fearless };
+	const format = season.formats[node.competitionIndex];
+	const fearless = format?.fearless ?? "hard";
+	const stage = seriesStage(format?.kind ?? "league", node.bracket, fixture.id);
+	return { key, fixture, seed, fearless, seriesStage: stage };
 }
 
 /** The series a day has already played, and the facts and results it gave. */
@@ -82,7 +88,7 @@ interface PlayedSeries {
 export function recordSeries(
 	log: DayLog,
 	slot: Slot,
-	{ key, fixture, seed, fearless }: SlotSeries,
+	{ key, fixture, seed, fearless, seriesStage }: SlotSeries,
 	played: PlayedSeries,
 ) {
 	const { competition, stage, day } = slot;
@@ -108,6 +114,7 @@ export function recordSeries(
 		fixture: fixture as SeasonFixture,
 		seed,
 		fearless,
+		seriesStage,
 		games: gamesOf(played.facts),
 		...(played.human ? { human: played.human } : {}),
 	});

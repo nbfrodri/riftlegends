@@ -5,6 +5,7 @@ import {
 	type SeriesState,
 	seriesCommands,
 } from "../draft/series";
+import type { SeriesStage } from "../match/mental";
 import type { Emitted } from "../server/dispatcher";
 
 export type Fearless = "hard" | "soft" | "off";
@@ -33,6 +34,7 @@ export function startSeasonSeries(
 		readonly fearless: Fearless;
 		readonly human?: string | undefined;
 		readonly timer?: boolean;
+		readonly stage: SeriesStage;
 	},
 ) {
 	return seriesCommands["series.start"](draftStateWith(content, match), {
@@ -46,6 +48,7 @@ export function startSeasonSeries(
 		ai: fixture.teams.map((team) =>
 			team === options.human ? null : "coach",
 		) as ["coach" | null, "coach" | null],
+		stage: options.stage,
 	});
 }
 
@@ -86,8 +89,12 @@ export function playSeasonSeries(
 	fixture: SeasonFixture,
 	seed: number,
 	fearless: Fearless,
+	stage: SeriesStage,
 ) {
-	const started = startSeasonSeries(content, fixture, seed, { fearless });
+	const started = startSeasonSeries(content, fixture, seed, {
+		fearless,
+		stage,
+	});
 	if (!started.ok) return started;
 	let state = started.state;
 	const facts: Emitted[] = [...started.facts];

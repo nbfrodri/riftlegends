@@ -20,6 +20,8 @@ export interface LeagueStage {
 	play: Play;
 	parallelGroup?: Stage["parallelGroup"];
 	tiebreakHistory?: Stage["tiebreakHistory"];
+	/** Criteria for this stage alone, in place of the league's. */
+	tiebreak?: Stage["tiebreak"];
 }
 
 export interface LeagueDefinition {
@@ -71,8 +73,9 @@ export const stage = (
 	{
 		parallelGroup,
 		tiebreakHistory,
+		tiebreak,
 		...selection
-	}: Pick<LeagueStage, "parallelGroup" | "tiebreakHistory"> &
+	}: Pick<LeagueStage, "parallelGroup" | "tiebreakHistory" | "tiebreak"> &
 		Pick<FixtureEvidence, "anchor" | "match"> = {},
 ): LeagueStage => ({
 	id,
@@ -81,6 +84,7 @@ export const stage = (
 	play,
 	parallelGroup,
 	tiebreakHistory,
+	tiebreak,
 });
 
 export const rr = (size: number, rounds: 1 | 2 = 1, bestOf: Bo = 3): Play => ({

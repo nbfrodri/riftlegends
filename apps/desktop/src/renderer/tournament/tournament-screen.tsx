@@ -13,6 +13,7 @@ import {
 	RunProgress,
 } from "../competition/advance-controls";
 import { CompetitionHub, type HubSearch } from "../competition/competition-hub";
+import { StageDrawCeremony } from "../competition/draw/stage-draw-ceremony";
 import { competitionLogoId, competitionName } from "../competition/names";
 import { useSeasonOverview, useTeamNames } from "../competition/season";
 import { SeriesScreen } from "../competition/series-screen";
@@ -249,6 +250,16 @@ function TournamentHub({
 			)}
 			{advance.error && <CoreErrorMessage error={advance.error} />}
 			{failure && <CoreErrorMessage error={failure} />}
+			{advance.draw && (
+				<StageDrawCeremony
+					key={`${advance.draw.competition}/${advance.draw.stage}`}
+					sessionId={sessionId}
+					competition={advance.draw.competition}
+					stage={advance.draw.stage}
+					end="continue"
+					onClose={advance.closeDraw}
+				/>
+			)}
 		</div>
 	);
 	return (
@@ -323,13 +334,15 @@ function MySeries({
 	const { t } = useTranslation();
 	const sounds = useOptionalAssets()?.sounds;
 	useEffect(() => preloadSounds(sounds), [sounds]);
+	const series = run.playing?.series ?? "";
 	const inSeason = useMemo(
 		() => ({
+			series,
 			crumb: t("tournament.title"),
 			exit: t("tournament.backToHub"),
 			onExit: () => update((current) => ({ ...current, playing: null })),
 		}),
-		[t, update],
+		[series, t, update],
 	);
 	const onFacts = useMemo(
 		() => (facts: readonly CoreFact[]) =>
