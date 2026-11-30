@@ -1,9 +1,12 @@
 import { join } from "node:path";
-import type { Rectangle, WindowState } from "@rift-legends/contracts";
+import {
+	minimumWindowSize,
+	type Rectangle,
+	type UiScale,
+	type WindowState,
+} from "@rift-legends/contracts";
 import type { BrowserWindowConstructorOptions, WebContents } from "electron";
 import { CREDIT_LINK_HOSTS } from "../shared/external-links";
-
-const minimum = { width: 1280, height: 720 };
 
 type Placement = Pick<
 	BrowserWindowConstructorOptions,
@@ -19,16 +22,24 @@ const contains = (area: Rectangle, x: number, y: number) =>
 /**
  * Where the window opens (plan 32, D3): the saved bounds if their centre is
  * on a monitor's work area; otherwise centred on the primary one, never
- * smaller than the minimum. Without saved bounds Electron centres it.
+ * smaller than the minimum for the scale (D1). Without saved bounds Electron
+ * centres it.
  */
 export function windowPlacement(
 	state: WindowState,
 	workAreas: readonly Rectangle[],
 	primary: Rectangle,
+	scale: UiScale = 100,
 ): Placement {
+	const minimum = minimumWindowSize(scale);
 	const fullscreen = state.fullScreen;
 	const { bounds } = state;
-	if (!bounds) return { width: 1366, height: 768, fullscreen };
+	if (!bounds)
+		return {
+			width: Math.max(1366, minimum.width),
+			height: Math.max(768, minimum.height),
+			fullscreen,
+		};
 	const width = Math.max(minimum.width, bounds.width);
 	const height = Math.max(minimum.height, bounds.height);
 	const onScreen = workAreas.some((area) =>
@@ -53,7 +64,9 @@ export function windowPlacement(
 
 export function createMainWindowOptions(
 	placement: Placement = { width: 1366, height: 768 },
+	scale: UiScale = 100,
 ): BrowserWindowConstructorOptions {
+	const minimum = minimumWindowSize(scale);
 	return {
 		title: "Rift Legends",
 		frame: false,
@@ -61,6 +74,8 @@ export function createMainWindowOptions(
 		minWidth: minimum.width,
 		minHeight: minimum.height,
 		webPreferences: {
+			// The first paint is already at the saved scale (D1).
+			zoomFactor: scale / 100,
 			preload: join(__dirname, "../preload/index.js"),
 			contextIsolation: true,
 			sandbox: true,
