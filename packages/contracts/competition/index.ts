@@ -67,6 +67,7 @@ const { "series.start": _start, ...humanSeriesCommands } = draftCommandSchemas;
 export const HUMAN_SERIES_COMMANDS = Object.keys(humanSeriesCommands);
 export const HUMAN_SERIES_QUERIES = [
 	"draft.view",
+	"draft.champion",
 	"match.plan",
 	"match.view",
 	"series.summary",
@@ -110,6 +111,12 @@ export const competitionQueries = defineQueries({
 		toDay: z.int().min(0).optional(),
 	}),
 	"competition.qualified": competitionRef,
+	/**
+	 * Games won and lost by each champion, and by each player with each
+	 * champion, in the competition of `series` before it (#763): the same split
+	 * of a league, or the whole international.
+	 */
+	"competition.pickRecords": z.strictObject({ series: id }),
 	/** Every competition with its stages and state, and the day to play next. */
 	"season.overview": z.strictObject({}),
 	/**
@@ -133,6 +140,7 @@ export const competitionQueries = defineQueries({
 	"series.summary": z.strictObject({ series: id.optional() }),
 	"match.view": z.strictObject({ series: id.optional(), game: position }),
 	"draft.view": draftQuerySchemas["draft.view"],
+	"draft.champion": draftQuerySchemas["draft.champion"],
 	"match.plan": draftQuerySchemas["match.plan"],
 });
 

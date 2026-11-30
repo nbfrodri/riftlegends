@@ -51,6 +51,7 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 				stages: [stage("playIn", 0, 3), stage("bracket", 4, LAST_DAY)],
 				draws: Object.entries(draws).map(([key, at]) => ({
 					stage: key.split("/")[1],
+					stages: [key.split("/")[1]],
 					status: reached(at) ? "ready" : "waiting",
 				})),
 			},

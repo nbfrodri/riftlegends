@@ -54,7 +54,13 @@ export function tieText(
 	teamName: (id: string) => string,
 ) {
 	const { criterion, tied, values } = row.explanation;
-	if (tied.length < 2 || criterion === "seriesWins") return undefined;
+	// Series won and lost are the record itself, not a tiebreak.
+	if (
+		tied.length < 2 ||
+		criterion === "seriesWins" ||
+		criterion === "seriesLosses"
+	)
+		return undefined;
 	const list = new Intl.ListFormat(language, { type: "conjunction" });
 	const others = tied.filter((team) => team !== row.team).map(teamName);
 	const heading = t("competition.standings.tie.with", {

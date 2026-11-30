@@ -1,11 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-// SO15 (plan 12 §6, #628, #677): with the presets of Torneo, the hub shows the
-// bracket of each stage without page scroll. A drawn round carries each team's
-// league but no tier (a First Stand group keeps its pot for the tooltip and
-// the reading, #648), and only the stage that decides the tournament crowns
-// its champion, in a column of its own right of the final.
+// SV24 (plan 33, #716): with the MSI and First Stand presets of Torneo, the
+// advance stops at the draw and opens its ceremony; «Siguiente» places one
+// team, «Saltar» completes it and the hub shows what it drew. «Ver sorteo»
+// repeats it from the hub.
+// SO15 (plan 12 §6, #628, #677): the hub shows the bracket of each stage
+// without page scroll. A drawn round carries each team's league but no tier
+// (a First Stand group keeps its pot for the tooltip and the reading, #648),
+// and only the stage that decides the tournament crowns its champion, in a
+// column of its own right of the final.
 
 test.use({
 	systemLocale: "es-ES",
@@ -33,6 +37,8 @@ async function startPreset(page: Page, preset: string) {
 		.check({ force: true });
 	await page.getByRole("button", { name: "Empezar torneo" }).click();
 }
+
+const advance = (page: Page) => page.getByRole("group", { name: "Avance" });
 
 const bracketOf = (page: Page) =>
 	page.getByRole("group", { name: "Cuadro", exact: true });
@@ -92,7 +98,64 @@ async function shot(page: Page, name: string) {
 		await page.screenshot({ path: `${process.env.RIFT_DRAW_SHOTS}/${name}` });
 }
 
-/** The advance stops at each draw (SV20); skip each ceremony until `done`. */
+/** The ceremony fits the window and nothing in it is cut. */
+async function expectCeremonyFits(page: Page, ceremony: Locator) {
+	const box = await ceremony.boundingBox();
+	const viewport = page.viewportSize();
+	expect(box).not.toBeNull();
+	expect(viewport).not.toBeNull();
+	if (!box || !viewport) return;
+	expect(box.x).toBeGreaterThanOrEqual(0);
+	expect(box.y).toBeGreaterThanOrEqual(0);
+	expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+	expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+	await expectNoScroll(ceremony);
+}
+
+/** «Siguiente» places one team and «Saltar» the rest; the caller ends it. */
+async function drawAll(ceremony: Locator) {
+	const ready = await ceremony
+		.getByText(/^\d+ equipos por sortear$/)
+		.textContent();
+	const total = Number.parseInt(ready ?? "", 10);
+	expect(total).toBeGreaterThan(1);
+	const placed = ceremony.locator("[data-placed]");
+	await expect(placed).toHaveCount(0);
+	await ceremony
+		.getByRole("button", { name: "Siguiente", exact: true })
+		.click();
+	await expect(ceremony.getByText(`Equipo 1 de ${total}`)).toBeVisible();
+	await expect(placed).toHaveCount(1);
+	await ceremony.getByRole("button", { name: "Saltar", exact: true }).click();
+	await expect(placed).toHaveCount(total);
+	await expect(ceremony.getByText(`Equipo ${total} de ${total}`)).toBeVisible();
+}
+
+/** Unordered pairs of team names, as «A | B», sorted. */
+const pairs = (labels: readonly string[], pattern: RegExp) =>
+	labels
+		.map((label) => label.match(pattern))
+		.filter((match): match is RegExpMatchArray => match !== null)
+		.map(([, a, b]) => [a, b].sort().join(" | "))
+		.sort();
+
+const labelsOf = (items: Locator) =>
+	items.evaluateAll((nodes) =>
+		nodes.map((node) => node.getAttribute("aria-label") ?? ""),
+	);
+
+/** «Ver sorteo» opens the ceremony from the start, and «Cerrar» goes back. */
+async function watchAgain(page: Page, name: string) {
+	await page.getByRole("button", { name: "Ver sorteo", exact: true }).click();
+	const ceremony = page.getByRole("dialog", { name });
+	await expect(ceremony).toBeVisible();
+	await expectCeremonyFits(page, ceremony);
+	await drawAll(ceremony);
+	await ceremony.getByRole("button", { name: "Cerrar", exact: true }).click();
+	await expect(ceremony).toBeHidden();
+}
+
+/** Skips and closes every ceremony the advance opens until `done` shows. */
 async function skipCeremonies(page: Page, done: Locator) {
 	const ceremony = page.getByRole("dialog", { name: /^Sorteo / });
 	for (;;) {
@@ -107,26 +170,31 @@ async function skipCeremonies(page: Page, done: Locator) {
 }
 
 for (const [width, height] of SIZES) {
-	test(`the MSI bracket shows the leagues of the draw, without tiers, at ${width}x${height}`, async ({
+	test(`MSI: the advance stops at the bracket draw, the hub shows its leagues without tiers and «Ver sorteo» repeats it at ${width}x${height}`, async ({
 		appWindow: page,
 	}) => {
-		test.setTimeout(240_000);
+		test.setTimeout(300_000);
 		await page.setViewportSize({ width, height });
 		await startPreset(page, "MSI");
-		// The play-in is over when «Hasta fin de fase» is enabled again with the bracket next.
-		const advance = page.getByRole("group", { name: "Avance" });
-		await advance.getByRole("button", { name: "Hasta fin de fase" }).click();
-		// The advance stops at the bracket draw (SV20); its ceremony is not under test here.
-		const ceremony = page.getByRole("dialog", {
-			name: "Sorteo del cuadro, MSI",
-		});
-		await ceremony
-			.getByRole("button", { name: "Saltar", exact: true })
-			.click({ timeout: 120_000 });
+		// The bracket is drawn when the play-in ends, the day the stage ends.
+		await advance(page)
+			.getByRole("button", { name: "Hasta fin de fase" })
+			.click();
+		const name = "Sorteo del cuadro, MSI";
+		const ceremony = page.getByRole("dialog", { name });
+		await expect(ceremony).toBeVisible({ timeout: 120_000 });
+		await expectCeremonyFits(page, ceremony);
+		await drawAll(ceremony);
+		const drawnPairs = pairs(
+			await labelsOf(ceremony.locator("ul[aria-label]")),
+			/^.+?: (.+) contra (.+)$/,
+		);
+		expect(drawnPairs).toHaveLength(4);
 		await ceremony
 			.getByRole("button", { name: "Continuar", exact: true })
 			.click();
 		await expect(ceremony).toBeHidden();
+
 		const bracket = await showBracket(page, /Cuadro|Bracket/);
 		const drawn = bracket.getByRole("button", {
 			name: /: [^,]+, [A-Z]+, contra [^,]+, [A-Z]+$/,
@@ -135,6 +203,13 @@ for (const [width, height] of SIZES) {
 		await expect(page.getByText(/Sorteo por niveles/)).toHaveCount(0);
 		await expect(bracket.getByText(/^N[1-4]$/)).toHaveCount(0);
 		await expect(bracket.getByRole("button", { name: /nivel/ })).toHaveCount(0);
+		// The hub's first round is what the ceremony drew.
+		expect(
+			pairs(
+				await labelsOf(drawn),
+				/^.+?: ([^,]+), [A-Z]+, contra ([^,]+), [A-Z]+$/,
+			),
+		).toEqual(drawnPairs);
 		await expectNoScroll(page.getByRole("main"), bracket);
 		const cardWidths = await bracket
 			.getByRole("button")
@@ -142,7 +217,52 @@ for (const [width, height] of SIZES) {
 				cards.map((card) => card.getBoundingClientRect().width),
 			);
 		expect(new Set(cardWidths)).toEqual(new Set([168]));
-		await shot(page, `champ-msi-${width}x${height}.png`);
+		await expect(
+			page.getByRole("button", { name: "Ver sorteo", exact: true }),
+		).toBeVisible();
+		await shot(page, `716-msi-${width}x${height}.png`);
+		await watchAgain(page, name);
+		await expectNoScroll(page.getByRole("main"));
+	});
+
+	test(`First Stand: the groups, drawn at the start, open before the first day and again from the hub at ${width}x${height}`, async ({
+		appWindow: page,
+	}) => {
+		test.setTimeout(300_000);
+		await page.setViewportSize({ width, height });
+		await startPreset(page, "First Stand");
+		await advance(page).getByRole("button", { name: "Jugar día" }).click();
+		const name = "Sorteo de los grupos, First Stand";
+		const ceremony = page.getByRole("dialog", { name });
+		await expect(ceremony).toBeVisible({ timeout: 60_000 });
+		await expectCeremonyFits(page, ceremony);
+		await drawAll(ceremony);
+		// The first group of the ceremony, as the hub opens on its stage.
+		const groups = ceremony
+			.getByRole("list")
+			.filter({ has: page.locator("[data-placed]") });
+		await expect(groups).toHaveCount(2);
+		const firstGroup = await labelsOf(groups.first().locator("[data-placed]"));
+		expect(firstGroup).toHaveLength(4);
+		await ceremony
+			.getByRole("button", { name: "Continuar", exact: true })
+			.click();
+		await expect(ceremony).toBeHidden();
+		await expect(
+			advance(page).getByRole("button", { name: "Jugar día" }),
+		).toBeEnabled({ timeout: 120_000 });
+
+		await page
+			.getByRole("radiogroup", { name: "Vista" })
+			.getByRole("radio", { name: "Cuadro" })
+			.check({ force: true });
+		const bracket = bracketOf(page);
+		await expect(bracket).toBeVisible();
+		const hubLabels = (await labelsOf(bracket.getByRole("button"))).join("\n");
+		for (const team of firstGroup) expect(hubLabels).toContain(team);
+		await expectNoScroll(page.getByRole("main"));
+		await shot(page, `716-first-stand-${width}x${height}.png`);
+		await watchAgain(page, name);
 	});
 
 	test(`First Stand crowns its champion only in the final stage at ${width}x${height}`, async ({
@@ -151,10 +271,8 @@ for (const [width, height] of SIZES) {
 		test.setTimeout(300_000);
 		await page.setViewportSize({ width, height });
 		await startPreset(page, "First Stand");
-		await page
-			.getByRole("group", { name: "Avance" })
-			.getByRole("button", { name: "Todo el torneo" })
-			.click();
+		await advance(page).getByRole("button", { name: "Todo el torneo" }).click();
+		// The advance stops at each draw (SV20); its ceremony is not under test here.
 		const done = page.getByRole("button", {
 			name: "Ver el torneo",
 			exact: true,
