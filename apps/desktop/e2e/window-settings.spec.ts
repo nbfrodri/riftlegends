@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { expect, launchApp, test } from "./fixtures";
 
-// Plan 32, D2 to D4. Every launch uses its own profile under test-results,
+// Plan 32, D1 to D4. Every launch uses its own profile under test-results,
 // so the player's own window settings are never read or written.
 
 const readSettings = (profileDir: string) =>
@@ -144,4 +144,68 @@ test("D2: F11 and the Display tab switch full screen, which hides the title bar 
 		await app.close();
 	}
 	expect(readSettings(profileDir).window.fullScreen).toBe(true);
+});
+
+const zoomFactor = (app: ElectronApplication) =>
+	app.evaluate(({ BrowserWindow }) =>
+		BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor(),
+	);
+
+test("D1: the interface scale applies at once and after a restart", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const profileDir = testInfo.outputPath("profile");
+	const first = await launchApp({ playwright }, { profileDir, systemLocale });
+	try {
+		const page = await first.firstWindow();
+		await openDisplayTab(page);
+		const group = page.getByRole("radiogroup", { name: "Interface scale" });
+		await expect(group.getByRole("radio", { name: /^100%/ })).toBeChecked();
+		expect(await zoomFactor(first)).toBe(1);
+
+		const area = await first.evaluate(({ BrowserWindow, screen }) => {
+			const window = BrowserWindow.getAllWindows()[0];
+			if (!window) throw new Error("No window");
+			return screen.getDisplayMatching(window.getBounds()).workArea;
+		});
+		// 125 % needs a 1600×900 work area, which Xvfb may not have.
+		const big = group.getByRole("radio", { name: /^125%/ });
+		await (area.width >= 1600 && area.height >= 900
+			? expect(big).toBeEnabled()
+			: expect(big).toBeDisabled());
+		// The Windows runner's 1024×720 work area is below even the 90 %
+		// minimum (1152×648): every scale is off and the app stays at 100 %
+		// (#788), so the change and the restart cannot be tried there.
+		const small = group.getByRole("radio", { name: /^90%/ });
+		if (area.width < 1152 || area.height < 648) {
+			await expect(small).toBeDisabled();
+			test.skip(true, "The screen is smaller than the 90 % minimum window");
+		}
+
+		await group.getByText("90%", { exact: true }).click();
+		await expect(small).toBeChecked();
+		await expect.poll(() => zoomFactor(first)).toBe(0.9);
+		const [width, height] = (await first.evaluate(({ BrowserWindow }) =>
+			BrowserWindow.getAllWindows()[0]?.getMinimumSize(),
+		)) ?? [0, 0];
+		expect({ width, height }).toEqual({ width: 1152, height: 648 });
+	} finally {
+		await first.close();
+	}
+	expect(readSettings(profileDir).zoom).toBe(90);
+
+	const second = await launchApp({ playwright }, { profileDir, systemLocale });
+	try {
+		const page = await second.firstWindow();
+		await expect.poll(() => zoomFactor(second)).toBe(0.9);
+		await openDisplayTab(page);
+		await expect(
+			page
+				.getByRole("radiogroup", { name: "Interface scale" })
+				.getByRole("radio", { name: /^90%/ }),
+		).toBeChecked();
+	} finally {
+		await second.close();
+	}
 });
