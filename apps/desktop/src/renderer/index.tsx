@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
+import { initPalette } from "./accessibility/palette";
+import { initReduceMotion } from "./accessibility/reduce-motion";
 import { AssetsProvider } from "./assets";
 import { CoreProvider } from "./core";
 import { CoreProbe } from "./core/probe";
@@ -20,6 +22,8 @@ const probe =
 
 async function start(root: HTMLElement) {
 	initGameCursor();
+	initPalette();
+	initReduceMotion();
 	connectDisplaySettings(window.riftlegends.settings);
 	const locale = await initialLocale(() => window.riftlegends.systemLocale());
 	const i18n = await createI18n(locale);

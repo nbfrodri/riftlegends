@@ -19,12 +19,13 @@ import {
 	stageTo,
 	stepText,
 } from "./ceremony-text";
+import { useDrawBall } from "./draw-ball";
 import { DrawStage, type StageShow } from "./draw-stage";
 
 // The draw ceremony (plan 33, #713): pots or tiers on the left, groups or
 // first-round series on the right, one ball per «Next». A step that breaks a
 // rule says why and marks its destination with the warning border (D2). No
-// sound (D3) and, until #714, no motion.
+// sound (D3); each ball travels from its pot to its slot (#714).
 
 /** Where the ceremony was opened from: the advance continues, the hub closes. */
 export type CeremonyEnd = "continue" | "close";
@@ -57,6 +58,7 @@ export function DrawCeremony({
 	const [skipped, setSkipped] = useState(false);
 	const total = draw.steps.length;
 	const done = placed >= total;
+	const ball = useDrawBall(dialog, placed);
 
 	useEffect(() => {
 		const current = dialog.current;
@@ -108,8 +110,12 @@ export function DrawCeremony({
 				)
 			: "";
 
-	const next = () => setPlaced((n) => Math.min(n + 1, total));
+	const next = () => {
+		ball.draw(draw.steps[placed]?.team);
+		setPlaced((n) => Math.min(n + 1, total));
+	};
 	const skip = () => {
+		ball.finish();
 		setPlaced(total);
 		setSkipped(true);
 	};

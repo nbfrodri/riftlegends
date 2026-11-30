@@ -1,11 +1,23 @@
 import { packagedMatchContent } from "@rift-legends/core";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
+import {
+	defaultDraftTimer,
+	draftTimer,
+} from "../src/renderer/settings/draft-timer";
+import {
+	defaultFearless,
+	fearlessDefault,
+} from "../src/renderer/settings/fearless";
 import type { CoreCommand } from "../src/shared/bridge";
 import { renderWithDraftCore } from "./draft-core";
 
+beforeEach(() => {
+	draftTimer.set(defaultDraftTimer);
+	fearlessDefault.set(defaultFearless);
+});
 afterEach(cleanup);
 
 const checked = (name: string) =>
@@ -47,6 +59,38 @@ describe("series setup (U1)", () => {
 		expect(
 			screen.getByText("A champion that was played is locked for both teams."),
 		).toBeTruthy();
+	});
+
+	test("J1: the timer starts as Settings says, and the series can change it for itself", async () => {
+		draftTimer.set({ enabled: true, seconds: 45 });
+		const user = userEvent.setup();
+		const core = await renderWithDraftCore(<DraftScreen />);
+		await screen.findByRole("heading", { level: 1, name: "Set up series" });
+		expect(checked("On")).toBe(true);
+		await user.click(screen.getByRole("radio", { name: "Off" }));
+		await user.click(screen.getByRole("button", { name: "Start series" }));
+		await screen.findByRole("heading", { level: 1, name: "Side and order" });
+		expect(
+			core.sent.find((c) => c.kind === "series.start")?.payload,
+		).toMatchObject({ timer: false });
+		// Only this series: the setting stays on.
+		expect(draftTimer.get()).toEqual({ enabled: true, seconds: 45 });
+	});
+
+	test("J4: fearless starts as Settings says, and the series can change it for itself", async () => {
+		fearlessDefault.set("soft");
+		const user = userEvent.setup();
+		const core = await renderWithDraftCore(<DraftScreen />);
+		await screen.findByRole("heading", { level: 1, name: "Set up series" });
+		expect(checked("Soft")).toBe(true);
+		await user.click(screen.getByRole("radio", { name: "None" }));
+		await user.click(screen.getByRole("button", { name: "Start series" }));
+		await screen.findByRole("heading", { level: 1, name: "Side and order" });
+		expect(
+			core.sent.find((c) => c.kind === "series.start")?.payload,
+		).toMatchObject({ fearless: "off" });
+		// Only this series: the setting stays soft.
+		expect(fearlessDefault.get()).toBe("soft");
 	});
 
 	test("lists the teams ordered by seed and shows each seed in plain words", async () => {

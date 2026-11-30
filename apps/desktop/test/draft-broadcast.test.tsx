@@ -8,9 +8,14 @@ import {
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { pacing } from "../src/renderer/draft/broadcast/pacing";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
+import {
+	defaultDraftTimer,
+	draftTimer,
+} from "../src/renderer/settings/draft-timer";
 import { renderWithDraftCore, seedNextSeries } from "./draft-core";
 
 afterEach(() => {
+	draftTimer.set(defaultDraftTimer);
 	cleanup();
 	vi.useRealTimers();
 	vi.restoreAllMocks();
@@ -51,6 +56,20 @@ test("times out my ban once, then lets the AI act after its pause", async () => 
 	await advance(pacing.aiPauseMs);
 	expect(core.sent.at(-1)?.kind).toBe("draft.ai");
 	expect(core.sent.filter((c) => c.kind === "draft.timeout")).toHaveLength(1);
+});
+
+test("J2: the bar, the reader text and the timeout follow the duration in Settings", async () => {
+	draftTimer.set({ enabled: false, seconds: 20 });
+	const core = await start(true);
+	const timer = screen.getByRole("timer");
+	expect(timer.textContent).toBe("00:20");
+	await advance(50);
+	const bar = timer.querySelector("[data-timer-bar]") as HTMLElement;
+	expect(bar.style.transitionDuration).toBe("20000ms");
+	await advance(20_000 - 50 - 1000);
+	expect(core.sent.some((c) => c.kind === "draft.timeout")).toBe(false);
+	await advance(1000);
+	expect(core.sent.at(-1)?.kind).toBe("draft.timeout");
 });
 
 test("with the timer off my turn waits, and reduced motion announces both bans immediately", async () => {

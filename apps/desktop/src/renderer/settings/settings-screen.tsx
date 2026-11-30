@@ -15,6 +15,7 @@ import {
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { AccessibilitySettings } from "../accessibility/accessibility-settings";
 import { CacheSettings } from "../assets/cache-settings";
 import { ContentSettings } from "../assets/content-settings";
 import { CreditsPanel } from "../credits/credits-panel";
@@ -22,6 +23,7 @@ import { CursorSettings } from "../cursor/cursor-settings";
 import { DisplaySettings } from "../display/display-settings";
 import { isLocale, storeLanguage } from "../language";
 import { SoundSettings } from "../sound/sound-settings";
+import { MatchSettings } from "./match-settings";
 import { ResetSettings } from "./reset-settings";
 import { ShortcutsPanel } from "./shortcuts-panel";
 
@@ -88,6 +90,8 @@ const SETTINGS_TABS = [
 	},
 	{ value: "display", content: <DisplaySettings /> },
 	{ value: "sound", content: <SoundSettings /> },
+	{ value: "match", content: <MatchSettings /> },
+	{ value: "accessibility", content: <AccessibilitySettings /> },
 	{
 		value: "data",
 		content: (

@@ -57,6 +57,7 @@ export function playDay(
 			series.fixture,
 			series.seed,
 			series.fearless,
+			series.seriesStage,
 		);
 		if (!played.ok) return played;
 		recordSeries(log, slot, series, played);

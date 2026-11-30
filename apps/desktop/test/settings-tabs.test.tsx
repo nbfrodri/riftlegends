@@ -31,8 +31,26 @@ const selectedTab = () =>
 		.getAllByRole("tab")
 		.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent;
 
-const EN = ["General", "Display", "Sound", "Data", "Shortcuts", "Credits"];
-const ES = ["General", "Pantalla", "Sonido", "Datos", "Atajos", "Créditos"];
+const EN = [
+	"General",
+	"Display",
+	"Sound",
+	"Match",
+	"Accessibility",
+	"Data",
+	"Shortcuts",
+	"Credits",
+];
+const ES = [
+	"General",
+	"Pantalla",
+	"Sonido",
+	"Partida",
+	"Accesibilidad",
+	"Datos",
+	"Atajos",
+	"Créditos",
+];
 
 describe("plan 32, E1: Settings as tabs", () => {
 	test("shows only the tabs with settings, in order, in English and Spanish", async () => {
@@ -134,7 +152,7 @@ describe("plan 32, E1: Settings as tabs", () => {
 		).toBeTruthy();
 	});
 
-	test.each(["game", "accessibility"])(
+	test.each(["game"])(
 		"the %s tab stays hidden until it has a setting; its link opens General",
 		async (tab) => {
 			await renderAt(`/ajustes?tab=${tab}`);

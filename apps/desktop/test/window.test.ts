@@ -157,7 +157,15 @@ describe("plan 32, D1: the minimum window grows with the interface scale", () =>
 		expect(fitScale(125, small)).toBe(100);
 		expect(fitScale(90, small)).toBe(90);
 		expect(fitScale(125, primary)).toBe(125);
-		expect(fitScale(110, { x: 0, y: 0, width: 1024, height: 600 })).toBe(90);
+	});
+
+	test("on a screen where no scale fits, the default 100 % is kept unless a smaller scale was saved", () => {
+		const tiny = { x: 0, y: 0, width: 1024, height: 720 };
+		expect(scalesThatFit(tiny)).toEqual([]);
+		expect(fitScale(100, tiny)).toBe(100);
+		expect(fitScale(110, tiny)).toBe(100);
+		expect(fitScale(125, tiny)).toBe(100);
+		expect(fitScale(90, tiny)).toBe(90);
 	});
 });
 

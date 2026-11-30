@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect } from "../fixtures";
 
 const cajaFonts = [
@@ -119,15 +119,33 @@ export function captureScreen(
 	name: string,
 	target: Page | Locator = page,
 ) {
-	return withoutPointer(page, () => captureHovered(page, name, target));
+	return withoutPointer(page, async () => {
+		await waitForCaptureAssets(page);
+		await expect(target).toHaveScreenshot(name);
+	});
 }
 
-/** Captures with the pointer as it is, for a screen that shows a hover (tooltip). */
+/**
+ * Captures the page with `trigger` hovered and its tooltip open. Under Xvfb
+ * the OS pointer sits mid-screen, over the centred window, and Chromium keeps
+ * re-applying hover from it at moments no wait can cover: after Playwright's
+ * hover it moves the hover away and closes the tooltip (#780). So the window
+ * first moves to just below and right of the pointer, which is then outside it.
+ * Playwright's screenshots come from the renderer, not from the X screen, so
+ * the part of the window off screen still shows.
+ */
 export async function captureHovered(
-	page: Page,
+	app: ElectronApplication,
 	name: string,
-	target: Page | Locator = page,
+	trigger: Locator,
 ) {
+	const page = trigger.page();
+	await app.evaluate(({ BrowserWindow, screen }) => {
+		const { x, y } = screen.getCursorScreenPoint();
+		BrowserWindow.getAllWindows()[0]?.setPosition(x + 1, y + 1);
+	});
 	await waitForCaptureAssets(page);
-	await expect(target).toHaveScreenshot(name);
+	await trigger.hover();
+	await expect(page.getByRole("tooltip")).toBeVisible();
+	await expect(page).toHaveScreenshot(name);
 }
