@@ -23,6 +23,7 @@ import {
 	humanSeriesQueries,
 	humanSummary,
 	playSeries,
+	simulateSeries,
 } from "./season-human";
 import { seasonOverview } from "./season-overview";
 import type { DayLog, Slot, SlotSeries } from "./season-play";
@@ -180,6 +181,7 @@ export const seasonDispatcher = createDispatcher<SeasonSession>({
 		"season.create": createSeason,
 		"season.playDay": playDay,
 		"season.playSeries": playSeries,
+		"season.simulateSeries": simulateSeries,
 		"tournament.create": createTournament,
 		...humanSeriesCommands,
 	},
