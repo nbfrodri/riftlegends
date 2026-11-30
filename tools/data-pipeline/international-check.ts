@@ -8,6 +8,7 @@ import { resolveBracket } from "../../packages/core/competition/bracket-state.ts
 import {
 	checkDraw,
 	checkGroupDraw,
+	checkSwissDraw,
 	type DrawContext,
 	metKey,
 } from "./international-draw-check.ts";
@@ -209,6 +210,11 @@ export function checkInternational(
 			found.push(...checkDraw(stage, draw, replay.seeds, context, regions));
 		if (!found.length)
 			found.push(...checkGroupDraw(stage, [...teams], regions));
+		if (!found.length && play.type === "swiss") {
+			const first = matches.filter((m) => m.tab === matches[0]?.tab);
+			const pairs = first.map((m) => [m.team1, m.team2] as const);
+			found.push(...checkSwissDraw(stage, pairs, context, regions));
+		}
 		problems.push(...found.map((message) => `${stage.id}: ${message}`));
 		if (replay.results) context.results.set(stage.id, replay.results);
 		if (replay.records) context.records.set(stage.id, replay.records);
