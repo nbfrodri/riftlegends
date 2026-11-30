@@ -7,7 +7,11 @@ import { useOptionalAssets } from "../assets";
 import { LeagueLogo } from "../assets/league-logo";
 import { SeasonScopeProvider } from "../competition/active-season";
 import { useSeasonAdvance } from "../competition/advance";
-import { AdvanceControls, RunProgress } from "../competition/advance-controls";
+import {
+	AdvanceControls,
+	type PlayMySeries,
+	RunProgress,
+} from "../competition/advance-controls";
 import { CompetitionHub, type HubSearch } from "../competition/competition-hub";
 import { StageDrawCeremony } from "../competition/draw/stage-draw-ceremony";
 import { competitionLogoId, competitionName } from "../competition/names";
@@ -110,7 +114,7 @@ function Tournament({
 	if (run.playing && run.humanTeam)
 		return <MySeries run={run} update={update} onLost={onNew} />;
 
-	async function playMySeries(series: string) {
+	async function playMySeries(series: string, timer: boolean) {
 		if (!run) return;
 		setFailure(null);
 		const result = await core.send({
@@ -118,7 +122,7 @@ function Tournament({
 			kind: "season.playSeries",
 			sessionId,
 			expectedPosition: run.season.position.current,
-			payload: { series, timer: false },
+			payload: { series, timer },
 		});
 		if (!result.ok) {
 			setFailure(new CoreRequestError(result.error));
@@ -141,7 +145,7 @@ function Tournament({
 		<TournamentHub
 			run={run}
 			pendingStore={pendingStore}
-			onPlayMySeries={(series) => void playMySeries(series)}
+			onPlayMySeries={(series, timer) => void playMySeries(series, timer)}
 			onHub={() => update((current) => ({ ...current, hub: true }))}
 			onNew={onNew}
 			failure={failure}
@@ -163,7 +167,7 @@ function TournamentHub({
 }: {
 	run: TournamentRun;
 	pendingStore: ReturnType<typeof useTournamentRun>["pendingStore"];
-	onPlayMySeries: (series: string) => void;
+	onPlayMySeries: PlayMySeries;
 	onHub: () => void;
 	onNew: () => void;
 	failure: CoreRequestError | null;

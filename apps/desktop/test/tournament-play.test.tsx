@@ -4,12 +4,17 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
+import {
+	defaultDraftTimer,
+	draftTimer,
+} from "../src/renderer/settings/draft-timer";
 import { hostCore, renderWithCore } from "./season-core";
 
 // U10 (plan 31): a tournament is played from its hub; the user's series goes
 // through the draft flow, and the end shows the champion.
 
 afterEach(() => {
+	draftTimer.set(defaultDraftTimer);
 	cleanup();
 	vi.restoreAllMocks();
 });
@@ -91,6 +96,34 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			.map(([command]) => command)
 			.find(({ kind }) => kind === "season.playSeries");
 		expect(played?.payload).toMatchObject({ timer: false });
+	});
+
+	test("J1: my series starts with the timer from Settings and can change it for itself", async () => {
+		draftTimer.set({ enabled: true, seconds: 20 });
+		const { api, user } = await startTournament(false);
+		await user.click(
+			within(advance()).getByRole("button", { name: "Play day" }),
+		);
+		const mine = await within(advance()).findByRole("button", {
+			name: "Play my series",
+		});
+		const timer = within(advance()).getByRole("radiogroup", {
+			name: "Time per turn",
+		});
+		expect(
+			(within(timer).getByRole("radio", { name: "On" }) as HTMLInputElement)
+				.checked,
+		).toBe(true);
+		await user.click(within(timer).getByRole("radio", { name: "Off" }));
+		await waitFor(() => expect(mine.hasAttribute("disabled")).toBe(false));
+		await user.click(mine);
+		await screen.findByRole("heading", { level: 1, name: "Side and order" });
+		const played = api.send.mock.calls
+			.map(([command]) => command)
+			.find(({ kind }) => kind === "season.playSeries");
+		expect(played?.payload).toMatchObject({ timer: false });
+		// Only this series: the setting stays on.
+		expect(draftTimer.get()).toEqual({ enabled: true, seconds: 20 });
 	});
 
 	test("the advance stays disabled and the panel busy until the day state is known (#664)", async () => {
