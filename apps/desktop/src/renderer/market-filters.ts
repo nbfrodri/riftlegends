@@ -1,25 +1,22 @@
 import type { Role } from "@rift-legends/contracts";
-import type { PlaceholderPlayer } from "./placeholder-players";
+import type { DatabasePlayer } from "./database/database-filters";
+import { activeKeys, inRange, type Range } from "./filters";
+import { playerAge } from "./player-age";
 
-// Market filters (#385) over the fields the market rows have today. They all
+// Market filters (#385) over the players of the content (#719). They all
 // combine: a player must pass every filter in use. Presets only set these
-// filters, so the panel sections always show what a preset did.
-
-/** Both ends included; a missing end is open. */
-export type Range = { min?: number; max?: number };
-
-/** Contracts ending this season (or already ended) or the next one. */
-type ContractWindow = "thisYear" | "nextYear";
+// filters, so the panel sections always show what a preset did. Form,
+// contract and salary come with the real market (plan 17): the content does
+// not bring them.
 
 export type MarketFilters = {
 	/** Empty means every role. */
 	roles: readonly Role[];
+	/** Age on the game date; an unknown age fails it once it is in use. */
 	age: Range;
 	rating: Range;
-	form: "up" | null;
+	/** A team id. */
 	team: string | null;
-	contract: ContractWindow | null;
-	salary: Range;
 };
 
 export type FilterKey = keyof MarketFilters;
@@ -28,53 +25,34 @@ export const EMPTY_FILTERS: MarketFilters = {
 	roles: [],
 	age: {},
 	rating: {},
-	form: null,
 	team: null,
-	contract: null,
-	salary: {},
 };
 
-const ORDER = Object.keys(EMPTY_FILTERS) as FilterKey[];
-
-const inRange = (value: number, { min, max }: Range) =>
-	(min === undefined || value >= min) && (max === undefined || value <= max);
-
-const contractYear = (player: PlaceholderPlayer) =>
-	Number(player.contractEnd.slice(0, 4));
-
-const inWindow = (year: number, window: ContractWindow, season: number) =>
-	window === "thisYear" ? year <= season : year === season + 1;
+const ageInRange = (player: DatabasePlayer, range: Range) => {
+	if (range.min === undefined && range.max === undefined) return true;
+	const age = playerAge(player.birthDate);
+	return age !== undefined && inRange(age, range);
+};
 
 export function filterPlayers(
-	players: readonly PlaceholderPlayer[],
+	players: readonly DatabasePlayer[],
 	filters: MarketFilters,
-	season: number,
-): readonly PlaceholderPlayer[] {
+): readonly DatabasePlayer[] {
 	if (activeFilterKeys(filters).length === 0) return players;
 	const roles = new Set(filters.roles);
-	const { team, form, contract } = filters;
+	const { team } = filters;
 	return players.filter(
 		(player) =>
 			(roles.size === 0 || roles.has(player.role)) &&
-			inRange(player.age, filters.age) &&
-			inRange(player.rating, filters.rating) &&
-			(form === null || player.form > 0) &&
-			(team === null || player.team === team) &&
-			(contract === null || inWindow(contractYear(player), contract, season)) &&
-			inRange(player.salary, filters.salary),
+			ageInRange(player, filters.age) &&
+			inRange(player.level, filters.rating) &&
+			(team === null || player.team === team),
 	);
 }
 
-const isActive = (value: MarketFilters[FilterKey]) =>
-	Array.isArray(value)
-		? value.length > 0
-		: typeof value === "object" && value !== null
-			? Object.values(value).some((end) => end !== undefined)
-			: value !== null;
-
 /** The filters in use, in the order of the panel. */
 export const activeFilterKeys = (filters: MarketFilters) =>
-	ORDER.filter((key) => isActive(filters[key]));
+	activeKeys(EMPTY_FILTERS, filters);
 
 export const clearFilter = (
 	filters: MarketFilters,
@@ -91,25 +69,15 @@ function withEnd(range: Range, end: keyof Range, value?: number): Range {
 
 // Presets: one click sets a filter, a second click removes it.
 
-export const PRESETS = ["young", "top", "inForm", "expiring", "cheap"] as const;
+export const PRESETS = ["young", "top"] as const;
 export type Preset = (typeof PRESETS)[number];
-
-export type PresetContext = {
-	/** Highest salary of the cheapest third of the players. */
-	cheapMax: number;
-};
-
-export function cheapSalaryMax(players: readonly PlaceholderPlayer[]) {
-	const salaries = players.map((p) => p.salary).sort((a, b) => a - b);
-	return salaries[Math.max(Math.ceil(salaries.length / 3) - 1, 0)] ?? 0;
-}
 
 const YOUNG_MAX_AGE = 21;
 const TOP_MIN_RATING = 80;
 
 type PresetRule = {
-	on: (filters: MarketFilters, context: PresetContext) => boolean;
-	set: (filters: MarketFilters, context: PresetContext) => MarketFilters;
+	on: (filters: MarketFilters) => boolean;
+	set: (filters: MarketFilters) => MarketFilters;
 	unset: (filters: MarketFilters) => MarketFilters;
 };
 
@@ -124,34 +92,12 @@ const RULES: Record<Preset, PresetRule> = {
 		set: (f) => ({ ...f, rating: withEnd(f.rating, "min", TOP_MIN_RATING) }),
 		unset: (f) => ({ ...f, rating: withEnd(f.rating, "min") }),
 	},
-	inForm: {
-		on: (f) => f.form === "up",
-		set: (f) => ({ ...f, form: "up" }),
-		unset: (f) => ({ ...f, form: null }),
-	},
-	expiring: {
-		on: (f) => f.contract === "thisYear",
-		set: (f) => ({ ...f, contract: "thisYear" }),
-		unset: (f) => ({ ...f, contract: null }),
-	},
-	cheap: {
-		on: (f, c) => f.salary.max === c.cheapMax,
-		set: (f, c) => ({ ...f, salary: withEnd(f.salary, "max", c.cheapMax) }),
-		unset: (f) => ({ ...f, salary: withEnd(f.salary, "max") }),
-	},
 };
 
-export const isPresetOn = (
-	filters: MarketFilters,
-	preset: Preset,
-	context: PresetContext,
-) => RULES[preset].on(filters, context);
+export const isPresetOn = (filters: MarketFilters, preset: Preset) =>
+	RULES[preset].on(filters);
 
-export const togglePreset = (
-	filters: MarketFilters,
-	preset: Preset,
-	context: PresetContext,
-) =>
-	RULES[preset].on(filters, context)
+export const togglePreset = (filters: MarketFilters, preset: Preset) =>
+	RULES[preset].on(filters)
 		? RULES[preset].unset(filters)
-		: RULES[preset].set(filters, context);
+		: RULES[preset].set(filters);
