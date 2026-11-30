@@ -43,9 +43,14 @@ const seasonOverview = z.strictObject({
 			/**
 			 * Draws `competition.draw` shows, by the stage that owns each one:
 			 * `waiting` until its teams are known, `ready` once drawn (plan 33).
+			 * `stages` are the stages it places teams in (First Stand: both groups).
 			 */
 			draws: z.array(
-				z.strictObject({ stage: id, status: z.enum(["waiting", "ready"]) }),
+				z.strictObject({
+					stage: id,
+					stages: z.array(id),
+					status: z.enum(["waiting", "ready"]),
+				}),
 			),
 		}),
 	),
