@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { ROLES } from "../draft/index";
-import { competitionCriterion, drawRule, stageNameSchema } from "./format";
+import {
+	competitionCriterion,
+	drawKind,
+	drawnRule,
+	drawRule,
+	stageNameSchema,
+} from "./format";
 
 // What the view queries of plan 31 answer (#481).
 
@@ -43,9 +49,14 @@ const seasonOverview = z.strictObject({
 			/**
 			 * Draws `competition.draw` shows, by the stage that owns each one:
 			 * `waiting` until its teams are known, `ready` once drawn (plan 33).
+			 * `stages` are the stages it places teams in (First Stand: both groups).
 			 */
 			draws: z.array(
-				z.strictObject({ stage: id, status: z.enum(["waiting", "ready"]) }),
+				z.strictObject({
+					stage: id,
+					stages: z.array(id),
+					status: z.enum(["waiting", "ready"]),
+				}),
 			),
 		}),
 	),
@@ -145,22 +156,21 @@ const bracket = z.strictObject({
 	champion: id.nullable(),
 	/** Series lost by each team so far. */
 	losses: z.record(id, count),
-	/** The draw that ordered the first round, for stages that have one (#628). */
+	/** The draw that ordered the first round, for stages that have one (#628, #648). */
 	draw: z
 		.strictObject({
-			/** Teams from the best seed down, with their 1-based tier. */
+			kind: drawKind.optional(),
+			/** Teams from the best seed down, with their 1-based tier (or pot). */
 			tiers: z.array(z.strictObject({ team: id, tier: z.int().min(1) })),
 			/** First-round series in bracket order, better seed first. */
 			pairs: z.array(z.tuple([id, id])),
 			/** Constraints the draw had to break, in their order. */
-			relaxed: z.array(drawRule),
+			relaxed: z.array(drawnRule),
 		})
 		.optional(),
 });
 
 export type BracketView = z.infer<typeof bracket>;
-
-const ceremonyRule = z.union([drawRule, z.literal("league")]);
 
 /**
  * A draw as a ceremony (plan 33): the order of the steps is rebuilt from the
@@ -199,11 +209,11 @@ const draw = z.strictObject({
 			/** 0-based place inside the destination. */
 			slot: count,
 			/** Rules this step breaks for the first time (D2). */
-			relaxed: z.array(ceremonyRule).optional(),
+			relaxed: z.array(drawnRule).optional(),
 		}),
 	),
 	/** Rules the result breaks. */
-	relaxed: z.array(ceremonyRule),
+	relaxed: z.array(drawnRule),
 });
 
 export type DrawView = z.infer<typeof draw>;
@@ -348,6 +358,15 @@ const scheduleSlot = z.object({
 	order: z.strictObject({ index: z.int().min(1), count: z.int().min(1) }),
 });
 
+const winLoss = { won: count, lost: count };
+/** Sorted by champion, then by player and champion. */
+const pickRecords = z.strictObject({
+	champions: z.array(z.strictObject({ champion: id, ...winLoss })),
+	players: z.array(z.strictObject({ player: id, champion: id, ...winLoss })),
+});
+
+export type PickRecordsView = z.infer<typeof pickRecords>;
+
 export type ScheduleView = z.infer<typeof scheduleSlot>[];
 
 export const competitionViews = {
@@ -357,4 +376,5 @@ export const competitionViews = {
 	draw,
 	standings,
 	schedule: z.array(scheduleSlot),
+	pickRecords,
 };

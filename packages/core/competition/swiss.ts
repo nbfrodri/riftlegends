@@ -133,7 +133,7 @@ const sameAffiliation = (a: SwissTeam, b: SwissTeam) =>
 	(a.league !== undefined && a.league === b.league);
 
 /** Round-1 pots by seed: four equal pots meet 1 v 4 and 2 v 3; other sizes split top and bottom half. */
-function potOf(rank: number, size: number): number {
+export function potOf(rank: number, size: number): number {
 	if (size % 4 !== 0) return rank < size / 2 ? 0 : 3;
 	return (rank * 4 - ((rank * 4) % size)) / size;
 }

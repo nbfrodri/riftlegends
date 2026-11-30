@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildStageGraph, resolveStage, stageKey } from "../index";
 import { buildDoubleElim } from "./bracket";
 import { resolveBracket } from "./bracket-state";
+import { computeStandings, type SeriesResult } from "./standings";
 import { pairSwissRound } from "./swiss";
 
 const files = import.meta.glob("../content/real/formats/*.json", {
@@ -215,6 +216,28 @@ describe("First Stand groups (plan 12 §6, SO17)", () => {
 		}
 	});
 
+	it("#648: each group announces its own part of the draw, with each team's pot", () => {
+		const { resolve } = seasonFor("first-stand", [2, 2, 1, 1, 1, 1]);
+		for (const stage of ["groupA", "groupB"]) {
+			const ready = resolve(stage, 7);
+			if (ready.status !== "ready") throw new Error("Group not ready");
+			const ids = ready.entrants.map((e) => e.team);
+			expect(ready.draw).toEqual({
+				kind: "pots",
+				tiers: ids.map((team) => ({
+					team,
+					tier: POTS.findIndex((pot) => pot.includes(team)) + 1,
+				})),
+				// GSL opening: 1 against 4 and 2 against 3, pot order.
+				pairs: [
+					[ids[0], ids[3]],
+					[ids[1], ids[2]],
+				],
+				relaxed: [],
+			});
+		}
+	});
+
 	it("rejects pots that do not match the group size", () => {
 		const { event } = seasonFor("first-stand", [2, 2, 1, 1, 1, 1]);
 		const bad = structuredClone(event);
@@ -231,5 +254,37 @@ describe("First Stand groups (plan 12 §6, SO17)", () => {
 		expect(buildStageGraph([...domestic, bad], teams)).toMatchObject({
 			ok: false,
 		});
+	});
+});
+
+describe("Worlds Swiss standings (#427)", () => {
+	const won = (a: string, b: string, winsA: number, winsB: number) =>
+		({ a, b, winsA, winsB }) satisfies SeriesResult;
+
+	it("ranks a 3-1 team above a 3-2 team with a better game difference", () => {
+		const parsed = validateFormat(files["../content/real/formats/worlds.json"]);
+		if (!parsed.ok) throw new Error("Invalid Worlds format");
+		// A goes 3-1 with games 4-3; B goes 3-2 with games 6-4.
+		const results = [
+			won("A", "X1", 1, 0),
+			won("A", "X2", 1, 0),
+			won("A", "X3", 0, 2),
+			won("A", "X4", 2, 1),
+			won("B", "Y1", 1, 0),
+			won("B", "Y2", 1, 0),
+			won("B", "Y3", 1, 2),
+			won("B", "Y4", 1, 2),
+			won("B", "Y5", 2, 0),
+		];
+		const { rows } = computeStandings({
+			teams: ["B", "A"],
+			opponents: ["X1", "X2", "X3", "X4", "Y1", "Y2", "Y3", "Y4", "Y5"],
+			results,
+			criteria: parsed.competition.tiebreak,
+			cuts: [],
+			rootSeed: 7,
+			scope: { competition: 6, season: 2026, stage: 1 },
+		});
+		expect(rows.map((row) => row.team)).toEqual(["A", "B"]);
 	});
 });

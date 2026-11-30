@@ -600,6 +600,29 @@ describe("#535 competition rules", () => {
 		});
 	});
 
+	it("accepts series lost as a criterion, for a Swiss ranked by record (#427)", () => {
+		const tiebreak = ["seriesWins", "seriesLosses", "draw"];
+		expect(validateFormat({ ...league(), tiebreak })).toMatchObject({
+			ok: true,
+			competition: { tiebreak },
+		});
+	});
+
+	it("accepts a stage's own criteria and checks them like the competition's (#734)", () => {
+		const c = league();
+		const tiebreak = ["seriesWins", "seriesLosses", "draw"];
+		const withCriteria = (criteria: string[]) => ({
+			...c,
+			stages: [c.stages[0], { ...c.stages[1], tiebreak: criteria }],
+		});
+		expect(validateFormat(withCriteria(tiebreak))).toMatchObject({
+			ok: true,
+			competition: { stages: [{}, { tiebreak }] },
+		});
+		invalidAt(withCriteria(["seriesWins", "seriesWins"]), "stages.1.tiebreak");
+		invalidAt(withCriteria(["draw", "seriesWins"]), "stages.1.tiebreak.0");
+	});
+
 	it("accepts a last cross-group round and winner/loser group standings sources", () => {
 		const c = league();
 		expect(
@@ -813,5 +836,8 @@ describe("bracket draw as stage data (#626, SO11)", () => {
 		expect(parse(drawn)).toBe(true);
 		expect(parse({ ...drawn, pairs: [["a", "a"]] })).toBe(false);
 		expect(parse({ ...drawn, relaxed: ["luck"] })).toBe(false);
+		// #648: a group draw by pots, where the tier is the pot.
+		expect(parse({ ...drawn, kind: "pots", relaxed: ["league"] })).toBe(true);
+		expect(parse({ ...drawn, kind: "luck" })).toBe(false);
 	});
 });

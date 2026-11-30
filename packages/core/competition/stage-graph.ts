@@ -268,7 +268,7 @@ export function buildStageGraph(
 					stage,
 					stageIndex,
 					competitionIndex,
-					tiebreak: competition.tiebreak,
+					tiebreak: stage.tiebreak ?? competition.tiebreak,
 					bracket: bracketFor(stage.play),
 				});
 			} catch (error) {

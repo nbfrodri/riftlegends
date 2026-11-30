@@ -5,8 +5,9 @@ import type { TeamNames } from "../bracket/bracket-card";
 
 // The stage of the draw ceremony (#742): the ball just drawn, large, with
 // where it goes; before the first ball, the pot that is next; at the end, the
-// competition. #714 animates the ball into place from here. The polite region
-// of the dialog already says all of it, so the stage is hidden from readers.
+// competition. The ball rises here from its pot and travels on to its slot
+// (#714, `draw-ball.ts`). The polite region of the dialog already says all of
+// it, so the stage is hidden from readers.
 
 export type StageShow =
 	| { kind: "next"; origin: string; caption: string }
@@ -49,17 +50,27 @@ export function DrawStage({
 			)}
 			{show.kind === "team" && (
 				<>
-					<p className={CAPTION}>{show.origin}</p>
-					<TeamCrest
-						id={show.id}
-						name={show.team.name}
-						className="size-[clamp(64px,14vh,120px)] shrink-0"
-					/>
-					<p className="line-clamp-2 max-w-full font-bold font-display text-[clamp(18px,3.4vh,28px)] leading-tight tracking-heading">
+					<p data-stage-text="" className={CAPTION}>
+						{show.origin}
+					</p>
+					<span data-stage-crest={show.id} className="inline-flex shrink-0">
+						<TeamCrest
+							id={show.id}
+							name={show.team.name}
+							className="size-[clamp(64px,14vh,120px)]"
+						/>
+					</span>
+					<p
+						data-stage-text=""
+						className="line-clamp-2 max-w-full font-bold font-display text-[clamp(18px,3.4vh,28px)] leading-tight tracking-heading"
+					>
 						{show.team.name}
 					</p>
 					{show.team.league && (
-						<p className="flex items-center gap-2 text-[clamp(12px,1.9vh,15px)] text-muted">
+						<p
+							data-stage-text=""
+							className="flex items-center gap-2 text-[clamp(12px,1.9vh,15px)] text-muted"
+						>
 							<span aria-hidden="true" className="inline-flex">
 								<LeagueLogo
 									id={show.team.league}
@@ -70,7 +81,10 @@ export function DrawStage({
 							<span>{show.team.league}</span>
 						</p>
 					)}
-					<p className="font-semibold text-[clamp(14px,2.3vh,19px)] text-action">
+					<p
+						data-stage-text=""
+						className="font-semibold text-[clamp(14px,2.3vh,19px)] text-action"
+					>
 						{show.to}
 					</p>
 				</>

@@ -156,7 +156,18 @@ export const lcp: LeagueDefinition = {
 			standing("split-2", 1, 6),
 			lcpPlayoffs(),
 		),
-		stage("split-3-swiss", lcpFinals, /^Round \d+$/, "roster", swiss(5)),
+		// lolesports gives Championship Points by Swiss record (3-1 above 3-2),
+		// so fewer series lost decides before game difference (#734).
+		stage("split-3-swiss", lcpFinals, /^Round \d+$/, "roster", swiss(5), {
+			tiebreak: [
+				"seriesWins",
+				"seriesLosses",
+				"gameDiff",
+				"headToHead",
+				"tiebreakerSeries",
+				"draw",
+			],
+		}),
 		stage(
 			"split-3-seed-high",
 			lcpFinals,
@@ -200,7 +211,7 @@ export const lcp: LeagueDefinition = {
 		["split-3-playoffs", 3],
 	],
 	notes: [
-		"Split 3 Swiss rules (Bo3, Bo5 on the third win or loss, Bo5 seeding matches) match lolesports. The calendar reserves up to three series in round 5; the snapshot has one. The third Worlds place goes to the Championship Points leader (ties: Split 3 playoff placement, then Swiss result), approximated here by the playoff third place.",
+		"Split 3 Swiss rules (Bo3, Bo5 on the third win or loss, Bo5 seeding matches) match lolesports. The Swiss ranks by record, fewer series lost before game difference, as its Championship Points do (#734). The calendar reserves up to three series in round 5; the snapshot has one. The third Worlds place goes to the Championship Points leader (ties: Split 3 playoff placement, then Swiss result), approximated here by the playoff third place.",
 		"The split 3 seeding ladder approximates team selection from the Swiss; the bottom seeding match is for placement only.",
 	],
 };

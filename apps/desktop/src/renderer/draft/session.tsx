@@ -45,6 +45,8 @@ export type Presentation = "side" | "match" | "result";
 
 /** The user's series of a season (plan 31, U10): where it lives and how it is left. */
 interface InSeason {
+	/** The schedule id of the series, for its competition's records (#763). */
+	readonly series: string;
 	/** The breadcrumb root, in place of «Draft rápido». */
 	readonly crumb: string;
 	/** The result screen's way out, in place of a new series. */
