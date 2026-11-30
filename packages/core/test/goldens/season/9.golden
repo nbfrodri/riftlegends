@@ -1,5 +1,5 @@
-# sim_version=24 content_version=2688574653
-{"day":null,"position":0,"sha256":"64a64817d275b16a","type":"season.created"}
+# sim_version=24 content_version=319205665
+{"day":null,"position":0,"sha256":"48d98967e8bf6fcc","type":"season.created"}
 {"day":null,"position":1,"sha256":"77b4424efa31d7e1","type":"competition.paired"}
 {"day":null,"position":2,"sha256":"5862178fa0ac974e","type":"competition.paired"}
 {"day":7,"position":3,"sha256":"68f4076fb04f9068","type":"series.started"}
