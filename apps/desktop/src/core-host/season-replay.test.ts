@@ -41,17 +41,22 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // groups, which start after these days, so the digest does not change.
 // #760 (SIM_VERSION 25) only adds stage pressure to playoffs, finals and
 // international series; these days are all regular, so the digest stays.
+// #767 changed it on purpose (SIM_VERSION 26): composure counts per player
+// and at 60 % instead of the team average at 20 %. These regular Bo3s have
+// decisive games 2 and 3, where it counts, so the facts change from the first
+// of them. With the team-level mental.ts of #760 the digest is 02e3b36d...
+// again, so nothing else changed.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
 		played: 3,
-		digest: "02e3b36d1051938cfdb232665c1094d555420231e09bbe90aeffec673ed30080",
+		digest: "b13fdf1c5973e2b4ae99b00e487473dee50f9c9a0662f95333915d6d8360d1ab",
 	});
 }, 120_000);
 
 test("playing the days in batches of series keeps the same fact log", () => {
 	expect(replayDigest(realSeason(9), 3, undefined, { size: 2 })).toEqual({
 		played: 3,
-		digest: "02e3b36d1051938cfdb232665c1094d555420231e09bbe90aeffec673ed30080",
+		digest: "b13fdf1c5973e2b4ae99b00e487473dee50f9c9a0662f95333915d6d8360d1ab",
 	});
 }, 120_000);
