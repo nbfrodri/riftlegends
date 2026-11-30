@@ -3,6 +3,7 @@ import { shuffle } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { resolveBracket } from "./bracket-state";
 import { assignGroups } from "./groups";
 import { drawPots, type StageNode } from "./stage-model";
 
@@ -242,16 +243,23 @@ export function drawStageGroup<T extends DrawTeam>(
 	const potted = split(teams, pots).flatMap((pot, index) =>
 		shuffle(rng, pot).map((entry) => ({ ...entry, pot: index + 1 })),
 	);
-	const { groups, relaxed } = snakeGroups(
-		potted,
-		group.count,
-		avoidsLeague(node),
-	);
+	const avoid = avoidsLeague(node);
+	const { groups } = snakeGroups(potted, group.count, avoid);
+	const mine = groups[group.index - 1] ?? [];
 	return {
-		entrants: (groups[group.index - 1] ?? []).map((entry, index) => ({
-			...entry,
-			seed: index + 1,
-		})),
-		relaxed,
+		entrants: mine.map((entry, index) => ({ ...entry, seed: index + 1 })),
+		// Only this group's clashes: each group explains its own draw (#648).
+		relaxed: avoid && collisions(mine) > 0 ? ["league" as const] : [],
 	};
+}
+
+/** The opening series of the stage's bracket, better seed first. */
+export function openingPairs(node: StageNode, teams: readonly string[]) {
+	if (!node.bracket) return [];
+	return resolveBracket(node.bracket, teams, {}).matches.flatMap(
+		({ side, round, teamA, teamB }): [string, string][] =>
+			side === "upper" && round === 1 && teamA !== null && teamB !== null
+				? [[teamA, teamB]]
+				: [],
+	);
 }

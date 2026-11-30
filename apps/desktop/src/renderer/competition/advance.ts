@@ -1,4 +1,5 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CoreRequestError, useCore } from "../core";
 import { mySeries } from "../settings/my-series";
@@ -79,6 +80,29 @@ const seasonEnd = (overview: SeasonOverview) =>
 		),
 	);
 
+/** A draw `competition.draw` shows: the stage that owns it (plan 33). */
+interface DrawRef {
+	readonly competition: string;
+	readonly stage: string;
+}
+
+/** The draws already known, by `competition/stage`. */
+const readyDraws = (overview: SeasonOverview) =>
+	new Map(
+		overview.competitions.flatMap(({ id, draws }) =>
+			draws
+				.filter(({ status }) => status === "ready")
+				.map(({ stage }) => [`${id}/${stage}`, { competition: id, stage }]),
+		),
+	);
+
+/**
+ * The draws whose ceremony this session has opened, by `competition/stage`.
+ * They live in the query cache, like the tournament (U10): while the app is
+ * open, leaving the screen keeps them; no fact records them.
+ */
+const seenKey = (sessionId: number) => ["competition", "seenDraws", sessionId];
+
 /** Where the pending series is kept, when it must outlive the screen (U10). */
 export interface PendingStore {
 	readonly pending: PendingSeries | null;
@@ -87,6 +111,14 @@ export interface PendingStore {
 
 export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 	const core = useCore();
+	const client = useQueryClient();
+	// Observed so the cache keeps it for as long as the app runs.
+	useQuery<ReadonlySet<string>>({
+		queryKey: seenKey(season.sessionId),
+		queryFn: skipToken,
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
+	});
 	const [run, setRun] = useState<AdvanceRun | null>(null);
 	const [local, setLocal] = useState<PendingSeries | null>(null);
 	const pending = store ? store.pending : local;
@@ -96,6 +128,9 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 	// series in the store, which can show up a moment after the run ends (#664).
 	const [busy, setBusy] = useState(false);
 	const stopped = useRef(false);
+	// Ceremonies to open, in order, and the run to go on with after them.
+	const [draws, setDraws] = useState<readonly DrawRef[]>([]);
+	const resume = useRef<AdvanceRun | null>(null);
 	const mounted = useRef(true);
 	useEffect(() => {
 		mounted.current = true;
@@ -115,8 +150,8 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 		return result.view as SeasonOverview;
 	}, [core, season.sessionId]);
 
-	const start = useCallback(
-		async (mode: AdvanceMode) => {
+	const play = useCallback(
+		async (mode: AdvanceMode, resumed?: AdvanceRun) => {
 			stopped.current = false;
 			setError(null);
 			setBusy(true);
@@ -125,11 +160,37 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				let current = await overview();
 				const fromDay = current.day;
 				if (fromDay === null) return;
-				const target = mode === "stage" ? stageTarget(current) : null;
-				const toDay =
-					mode === "day" ? fromDay + 1 : (target?.endDay ?? seasonEnd(current));
-				setRun({ mode, fromDay, toDay, day: fromDay, target });
-				while (current.day !== null) {
+				// After a ceremony the run keeps its mode, goal and last day (D4).
+				const target = resumed
+					? resumed.target
+					: mode === "stage"
+						? stageTarget(current)
+						: null;
+				const toDay = resumed
+					? resumed.toDay
+					: mode === "day"
+						? fromDay + 1
+						: (target?.endDay ?? seasonEnd(current));
+				const plan = {
+					mode,
+					fromDay: resumed?.fromDay ?? fromDay,
+					toDay,
+					target,
+				};
+				setRun({ ...plan, day: fromDay });
+				const seen =
+					client.getQueryData<ReadonlySet<string>>(seenKey(season.sessionId)) ??
+					new Set<string>();
+				const known = new Map<string, DrawRef>();
+				const unseen = () => {
+					for (const [key, draw] of readyDraws(current))
+						if (!seen.has(key)) known.set(key, draw);
+				};
+				// A draw known but never seen (First Stand's groups) opens before the first day.
+				unseen();
+				const opening = known.size > 0;
+				let reason: "draw" | "other" = opening ? "draw" : "other";
+				while (current.day !== null && !opening) {
 					const result = await core.send({
 						v: CONTRACT_VERSION,
 						kind: "season.playDay",
@@ -159,6 +220,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					if (!mounted.current) return;
 					const day = current.day ?? toDay;
 					setRun((shown) => shown && { ...shown, day });
+					unseen();
 					if (waiting && !simulate) {
 						setPending({
 							series: waiting.series as string,
@@ -175,6 +237,24 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 							(mode === "day" || (target && finished(current, target))))
 					)
 						break;
+					// A draw known today stops the run once the day is closed (SV20).
+					if (closed && known.size) {
+						reason = "draw";
+						break;
+					}
+				}
+				if (known.size) {
+					// The run goes on after the ceremonies if only a draw stopped it.
+					resume.current =
+						reason === "draw" && current.day !== null
+							? { ...plan, day: current.day }
+							: null;
+					if (resume.current) handedOff = true;
+					client.setQueryData(
+						seenKey(season.sessionId),
+						new Set([...seen, ...known.keys()]),
+					);
+					setDraws((queued) => [...queued, ...known.values()]);
 				}
 			} catch (caught) {
 				if (!(caught instanceof CoreRequestError)) throw caught;
@@ -186,8 +266,20 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				}
 			}
 		},
-		[core, overview, season, setPending],
+		[client, core, overview, season, setPending],
 	);
+
+	const start = useCallback((mode: AdvanceMode) => play(mode), [play]);
+
+	/** Closes the ceremony on screen; after the last one the run goes on (SV21). */
+	const closeDraw = useCallback(() => {
+		const rest = draws.slice(1);
+		setDraws(rest);
+		const next = resume.current;
+		if (rest.length || !next) return;
+		resume.current = null;
+		void play(next.mode, next);
+	}, [draws, play]);
 
 	// The pending series is in the store: it keeps the advance disabled now.
 	useEffect(() => {
@@ -205,5 +297,15 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 		[],
 	);
 
-	return { run, pending, busy, error, start, stop };
+	return {
+		run,
+		pending,
+		busy,
+		error,
+		start,
+		stop,
+		/** The draw whose ceremony the screen opens (plan 33, SV20). */
+		draw: draws[0] ?? null,
+		closeDraw,
+	};
 }

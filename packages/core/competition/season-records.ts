@@ -1,6 +1,7 @@
 import { viewMatch } from "../draft/match-view";
 import type { SeriesState } from "../draft/series";
 import { summarizeSeries } from "../draft/summary";
+import type { SeriesStage } from "../match/mental";
 import type { Emitted } from "../server/dispatcher";
 import { QueryRejection } from "../server/dispatcher";
 import type { SeasonSession } from "./handlers";
@@ -21,8 +22,8 @@ interface GameLine {
 }
 
 /**
- * What the season keeps of a played series: its result and the lines of each
- * game, for the team profiles, plus its fixture and seed to play it again
+ * What the season keeps of a played series: its result and the winner and
+ * lines of each game, for the team profiles and the pick records (#763), plus its fixture and seed to play it again
  * (the same inputs give the same games) when a view asks for its detail.
  * The coach AI cannot replay the user's decisions, so the user's series keeps
  * its final draft state instead (#649).
@@ -38,8 +39,11 @@ export interface SeriesRecord {
 	readonly fixture: SeasonFixture;
 	readonly seed: number;
 	readonly fearless: Fearless;
+	/** The stage its mental layer played under (#760). */
+	readonly seriesStage: SeriesStage;
 	readonly human?: SeriesState;
 	readonly games: readonly {
+		readonly winner: string;
 		readonly duration: number;
 		readonly lines: readonly GameLine[];
 	}[];
@@ -50,6 +54,7 @@ export function gamesOf(facts: readonly Emitted[]): SeriesRecord["games"] {
 		fact.type === "match.ended"
 			? [
 					{
+						winner: fact.winner as string,
 						duration: fact.duration as number,
 						lines: fact.players as readonly GameLine[],
 					},
@@ -69,6 +74,7 @@ function replay(state: SeasonSession, series: string) {
 		record.fixture,
 		record.seed,
 		record.fearless,
+		record.seriesStage,
 	);
 	if (!played.ok)
 		return new QueryRejection({ code: played.error.code, params: {} });
