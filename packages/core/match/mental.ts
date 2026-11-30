@@ -21,9 +21,6 @@ import type { Contest, Lineup, Scored } from "./profile";
 /** How big the stage of the series is; experience softens its pressure. */
 export type SeriesStage = "regular" | "playoffs" | "final" | "international";
 
-/** How big the stage of the series is; experience softens its pressure. */
-export type SeriesStage = "regular" | "playoffs" | "final" | "international";
-
 export interface SeriesContext {
 	/** 1-based. */
 	readonly game: number;
