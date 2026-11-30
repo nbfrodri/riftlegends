@@ -4,6 +4,25 @@
 @import "./tokens.css";
 @source "./components";
 
+/* Reduced motion (plan 32, A2): the system setting or, with "Reduce motion:
+   Always" in Settings, data-motion="reduce" on <html>. Plain CSS blocks use
+   the same selectors; apps/desktop/test/reduced-motion-css.test.ts checks them. */
+@custom-variant motion-safe {
+	@media (prefers-reduced-motion: no-preference) {
+		&:not(:where([data-motion="reduce"], [data-motion="reduce"] *)) {
+			@slot;
+		}
+	}
+}
+@custom-variant motion-reduce {
+	@media (prefers-reduced-motion: reduce) {
+		@slot;
+	}
+	&:where([data-motion="reduce"], [data-motion="reduce"] *) {
+		@slot;
+	}
+}
+
 @layer base {
 	:root {
 		color-scheme: dark;
@@ -79,8 +98,12 @@
 		translate: 0 1px;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		&:active {
+		&:active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
 			translate: none;
 		}
+	}
+	:where([data-motion="reduce"])
+		&:active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+		translate: none;
 	}
 }

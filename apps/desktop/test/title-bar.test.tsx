@@ -1,8 +1,10 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import { connectDisplaySettings } from "../src/renderer/display/display-store";
 import { TitleBar } from "../src/renderer/title-bar";
 import type { WindowControls } from "../src/shared/bridge";
+import { fakeSettings } from "./fake-settings";
 import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
@@ -113,4 +115,20 @@ test("the window controls show their name in the Caja tooltip", async () => {
 	expect(close.hasAttribute("title")).toBe(false);
 	await user.hover(close);
 	expect((await screen.findByRole("tooltip")).textContent).toBe("Close");
+});
+
+test("plan 32, D2: hides in full screen and comes back in window mode", async () => {
+	const main = fakeSettings();
+	const disconnect = connectDisplaySettings(main.api);
+	try {
+		await renderInLocale(<TitleBar controls={fakeControls().controls} />);
+		expect(screen.getByText("Rift Legends")).toBeTruthy();
+		act(() => main.emit({ fullScreen: true }));
+		expect(screen.queryByText("Rift Legends")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+		act(() => main.emit({ fullScreen: false }));
+		expect(screen.getByText("Rift Legends")).toBeTruthy();
+	} finally {
+		disconnect();
+	}
 });

@@ -7,3 +7,4 @@ export * from "./draft/real-logos";
 export * from "./envelope";
 export * from "./errors";
 export * from "./facts";
+export * from "./settings";

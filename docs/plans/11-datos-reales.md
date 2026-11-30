@@ -271,7 +271,7 @@ Las pruebas reales de K9, K10 y K15 quedan como `todo` hasta #320, y K12 y K13 h
 | --- | --- |
 | Hueco que Leaguepedia no cubre | Lo cubre el jugador que lolesports lista en esa posición, emparejado por handle con su página de Leaguepedia; nunca uno ya fichado por otro equipo |
 | Varios candidatos | Gana el único que sigue en la lista de lolesports de esa posición; con varios listados o ninguno no cambia nada |
-| Sin lolesports ni Leaguepedia | El pipeline falla y nombra equipo y rol |
+| Sin lolesports ni Leaguepedia | Lo cubre el agente libre que ocupaba el hueco en el snapshot publicado; si no, esa liga conserva su fichero y el workflow avisa con equipo y rol (#785) |
 
 ## Logos de ligas y torneos internacionales (#387)
 

@@ -20,7 +20,7 @@ const looks: Record<State, { icon: LucideIcon; tone: string }> = {
 	missing: { icon: CloudOff, tone: "text-muted" },
 	syncing: { icon: LoaderCircle, tone: "text-action motion-safe:animate-spin" },
 	ready: { icon: CircleCheck, tone: "text-action" },
-	error: { icon: CircleAlert, tone: "text-side-red" },
+	error: { icon: CircleAlert, tone: "text-bad" },
 };
 
 const actions: Record<

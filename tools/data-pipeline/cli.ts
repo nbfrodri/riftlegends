@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,7 @@ import { nationalities } from "./nationality.ts";
 import { writePhotos } from "./photos.ts";
 import { seasonOf } from "./season.ts";
 import { snapshot } from "./snapshot.ts";
+import { staleLeagues } from "./summary.ts";
 import { writeSummoners } from "./summoners.ts";
 import { writeTimelines } from "./timelines.ts";
 
@@ -203,6 +204,12 @@ try {
 			console.error(
 				`Birth dates: ${countries.birthDates} of ${countries.ids} players`,
 			);
+			if (result.stale.length) {
+				const warning = staleLeagues(result.stale);
+				console.error(warning);
+				const file = process.env.RIFT_LEGENDS_SNAPSHOT_WARNINGS;
+				if (file) await writeFile(file, `${warning}\n`);
+			}
 			console.table(result.totals);
 			console.log(JSON.stringify({ bytes: result.bytes, ...result.oddities }));
 		}
