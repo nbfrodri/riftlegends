@@ -5,7 +5,7 @@ import {
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
-import { Pause, Play, SkipForward, X } from "lucide-react";
+import { Pause, Play, SkipForward } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQuery } from "../core";
@@ -19,9 +19,10 @@ import {
 import { EventFeed } from "./event-feed";
 import { FaceToFace } from "./face-to-face";
 import { GoldChart } from "./gold-chart";
-import { clockTime, speeds, usePlayback } from "./playback";
+import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns } from "./respawns";
 import { sides, TeamTotals } from "./scoreboard";
+import { speedOptions } from "./speed-options";
 import { spellTimers } from "./spell-timers";
 import { teamMap } from "./team-map";
 import { TeamPanel } from "./team-panel";
@@ -29,7 +30,7 @@ import { TeamPanel } from "./team-panel";
 const eventRoles = ["top", "jungle", "mid", "bot", "support"] as const;
 
 function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
-	const { options, present, mine } = useDraftSession();
+	const { options, present, mine, speed, setSpeed } = useDraftSession();
 	const { t } = useTranslation();
 	const start = match.facts[0];
 	const last = match.facts.at(-1);
@@ -68,7 +69,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 			),
 		[lineup, match.snapshots],
 	);
-	const player = usePlayback(end?.duration ?? 0);
+	const player = usePlayback(end?.duration ?? 0, speed, setSpeed);
 	const [panel, setPanel] = useState<"map" | "faceToFace">("map");
 	const index = player.ended
 		? match.snapshots.length - 1
@@ -184,23 +185,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 						<span className="text-muted">{t("draft.match.speed")}</span>
 						<SegmentedControl
 							label={t("draft.match.speed")}
-							options={speeds.map((value) => ({
-								value,
-								label: (
-									<>
-										<span className="sr-only">
-											{t("draft.match.multiplier", { value })}
-										</span>
-										<span
-											aria-hidden="true"
-											className="inline-flex items-center"
-										>
-											<X size={12} />
-											{value}
-										</span>
-									</>
-								),
-							}))}
+							options={speedOptions(t)}
 							value={player.speed}
 							onChange={player.setSpeed}
 						/>
