@@ -172,7 +172,7 @@ const potsDraw = z.strictObject({
 
 /** Bracket draw constraints, in the order they are relaxed (plan 12 §6). */
 const DRAW_RULES = ["regionHalf", "region", "rematch"] as const;
-const drawRule = z.enum(DRAW_RULES);
+export const drawRule = z.enum(DRAW_RULES);
 /** What a draw can break: a bracket rule, or `league` when a group by pots repeats one (#648). */
 export const drawnRule = z.enum([...DRAW_RULES, "league"]);
 /** `pots`: a group draw, whose tiers are the pots (First Stand); absent, a bracket draw. */
@@ -199,21 +199,6 @@ export const stageNameSchema = z.strictObject({
 	stage: id,
 });
 
-const stage = z.strictObject({
-	id: stageId,
-	name: stageNameSchema.optional(),
-	window,
-	/** Consecutive league stages in the same block may play in parallel. */
-	parallelGroup: id.optional(),
-	/** Earlier split tables in priority order, most recent first. */
-	tiebreakHistory: z.array(stageId).min(1).max(31).optional(),
-	/** Multiple sources fill the seed list in declaration order. */
-	entrants: z.union([source, z.array(source).min(1).max(32)]),
-	play,
-	/** Pots for groups and Swiss round 1, or a bracket draw (plan 12 §6). */
-	draw: z.union([potsDraw, bracketDraw]).optional(),
-});
-
 const CRITERIA = [
 	"seriesWins",
 	/** Fewer series lost: ranks a Swiss by record (3-1 above 3-2). */
@@ -228,6 +213,23 @@ const CRITERIA = [
 	"draw",
 ] as const;
 export const competitionCriterion = z.enum(CRITERIA);
+
+const stage = z.strictObject({
+	id: stageId,
+	name: stageNameSchema.optional(),
+	window,
+	/** Consecutive league stages in the same block may play in parallel. */
+	parallelGroup: id.optional(),
+	/** Earlier split tables in priority order, most recent first. */
+	tiebreakHistory: z.array(stageId).min(1).max(31).optional(),
+	/** Multiple sources fill the seed list in declaration order. */
+	entrants: z.union([source, z.array(source).min(1).max(32)]),
+	play,
+	/** Pots for groups and Swiss round 1, or a bracket draw (plan 12 §6). */
+	draw: z.union([potsDraw, bracketDraw]).optional(),
+	/** This stage's criteria in place of the competition's (#734). */
+	tiebreak: z.array(competitionCriterion).max(CRITERIA.length).optional(),
+});
 
 const slot = z.strictObject({
 	to: competitionId,
@@ -257,6 +259,21 @@ const issue = (
 ) => ctx.addIssue({ code: "custom", path, message });
 
 type StageFormat = z.infer<typeof stage>;
+
+/** No repeated criterion, and `draw` only as the last one. */
+function checkCriteria(
+	criteria: readonly z.infer<typeof competitionCriterion>[],
+	path: (string | number)[],
+	ctx: z.RefinementCtx,
+) {
+	if (new Set(criteria).size !== criteria.length) {
+		issue(ctx, path, "repeated criterion");
+	}
+	const draw = criteria.indexOf("draw");
+	if (draw !== -1 && draw !== criteria.length - 1) {
+		issue(ctx, [...path, draw], "draw must be the last criterion");
+	}
+}
 
 /** SO11: a bracket draw needs a full power-of-two upper bracket and coherent tiers. */
 function checkBracketDraw(
@@ -402,13 +419,10 @@ export const competitionSchema = z
 				issue(ctx, [...path, "to"], "empty range");
 			});
 		});
-		if (new Set(c.tiebreak).size !== c.tiebreak.length) {
-			issue(ctx, ["tiebreak"], "repeated criterion");
-		}
-		const draw = c.tiebreak.indexOf("draw");
-		if (draw !== -1 && draw !== c.tiebreak.length - 1) {
-			issue(ctx, ["tiebreak", draw], "draw must be the last criterion");
-		}
+		checkCriteria(c.tiebreak, ["tiebreak"], ctx);
+		c.stages.forEach((s, i) => {
+			if (s.tiebreak) checkCriteria(s.tiebreak, ["stages", i, "tiebreak"], ctx);
+		});
 		c.slots?.forEach((sl, i) => {
 			if (sl.rule !== "points" && sl.stage === undefined) {
 				issue(ctx, ["slots", i, "stage"], "this rule reads a stage");

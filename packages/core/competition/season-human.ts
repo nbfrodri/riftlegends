@@ -1,6 +1,7 @@
 import type { CoreError } from "@rift-legends/contracts";
 import { HUMAN_SERIES_COMMANDS } from "@rift-legends/contracts";
 import { aiTurn } from "../draft/ai-turn";
+import { viewChampion } from "../draft/champion-card";
 import { viewPlan } from "../draft/match-plan";
 import { viewMatch } from "../draft/match-view";
 import { type SeriesState, seriesCommands } from "../draft/series";
@@ -113,6 +114,11 @@ const idle = () =>
 export const humanSeriesQueries = {
 	"draft.view": (state: SeasonSession, params: { team?: string }) =>
 		state.human ? viewDraft(state.human.state, params) : null,
+	// The card reads the series content; the season has no named sets to inspect.
+	"draft.champion": (
+		state: SeasonSession,
+		{ champion }: { champion: string },
+	) => (state.human ? viewChampion(state.human.state, { champion }) : null),
 	"match.plan": (state: SeasonSession) =>
 		state.human ? viewPlan(state.human.state) : idle(),
 };

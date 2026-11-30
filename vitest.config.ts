@@ -88,6 +88,10 @@ const packages: Project[] = [
 		name: "core",
 		include: ["packages/core/**/*.test.ts"],
 	},
+	{
+		name: "persistence",
+		include: ["packages/persistence/**/*.test.ts"],
+	},
 ];
 
 // A slow file only changes group: it keeps its package's environment, setup

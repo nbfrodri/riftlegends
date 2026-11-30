@@ -175,3 +175,58 @@ test("U10: the finished series stays readable on the season until the next one s
 	// Its commands are closed: the draft flow cannot go on with it.
 	expect(core.send("draft.ai", {})).toMatchObject({ ok: false });
 });
+
+test("#763: pickRecords counts the competition's games played before the user's series", () => {
+	const fresh = client();
+	accepted(fresh.send("season.create", human));
+	const [first] = schedule(fresh);
+	// Nothing played yet: no record at all, never a 0-0.
+	expect(fresh.query("competition.pickRecords", { series: first?.id })).toEqual(
+		{ ok: true, view: { champions: [], players: [] } },
+	);
+
+	const { core, day } = dayZero();
+	const [slot] = schedule(core);
+	const champions = new Map<string, { won: number; lost: number }>();
+	const players = new Map<string, { won: number; lost: number }>();
+	const add = (map: typeof champions, key: string, won: boolean) => {
+		const row = map.get(key) ?? { won: 0, lost: 0 };
+		row[won ? "won" : "lost"] += 1;
+		map.set(key, row);
+	};
+	for (const fact of day.filter(({ type }) => type === "match.ended")) {
+		const lines = fact.players as {
+			team: string;
+			player: string;
+			champion: string;
+		}[];
+		for (const { team, player, champion } of lines) {
+			add(champions, champion, team === fact.winner);
+			add(players, `${player} ${champion}`, team === fact.winner);
+		}
+	}
+	expect(champions.size).toBe(10);
+	const result = core.query("competition.pickRecords", { series: slot?.id });
+	expect(result).toMatchObject({ ok: true });
+	const view = (result as { view: Record<string, Record<string, unknown>[]> })
+		.view;
+	expect(
+		new Map(
+			view.champions?.map(({ champion, won, lost }) => [
+				champion,
+				{ won, lost },
+			]),
+		),
+	).toEqual(champions);
+	expect(
+		new Map(
+			view.players?.map(({ player, champion, won, lost }) => [
+				`${player} ${champion}`,
+				{ won, lost },
+			]),
+		),
+	).toEqual(players);
+	expect(
+		core.query("competition.pickRecords", { series: "nope" }),
+	).toMatchObject({ ok: false, error: { code: "unknown-series" } });
+});
