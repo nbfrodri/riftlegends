@@ -93,7 +93,9 @@ test("lolesports roles map to positions and keep their listed order", () => {
 
 test("a gap Leaguepedia's roster cannot fill is covered by the official starter, found by handle", () => {
 	const official = officialStarters(api([["Kuri", "support"]]));
-	const [filled] = fillRoleGaps(
+	const {
+		snapshots: [filled],
+	} = fillRoleGaps(
 		[gapped()],
 		[
 			...rows([["Retired", "Support"]]).map((r) => ({ ...r, Retired: "1" })),
@@ -113,19 +115,23 @@ test("a gap Leaguepedia's roster cannot fill is covered by the official starter,
 
 test("an official starter already on another team is not borrowed", () => {
 	const official = officialStarters(api([["Beta support", "support"]]));
-	expect(() =>
+	expect(
 		fillRoleGaps(
 			[gapped()],
 			rows([["Beta-support-real", "Support", "Beta Esports"]]),
 			undefined,
 			official,
-		),
-	).toThrow(/support.*Alpha Esports/s);
+		).unfilled,
+	).toEqual([
+		{ league: "LCK", team: "Alpha", name: "Alpha Esports", role: "support" },
+	]);
 });
 
 test("among several roster candidates for a gap the official starter wins over the first by id", () => {
 	const official = officialStarters(api([["Zed", "support"]]));
-	const [filled] = fillRoleGaps(
+	const {
+		snapshots: [filled],
+	} = fillRoleGaps(
 		[gapped()],
 		rows([
 			["Abe", "Support"],
@@ -140,7 +146,9 @@ test("among several roster candidates for a gap the official starter wins over t
 });
 
 test("with the roster candidate absent from lolesports the first by id still fills the gap", () => {
-	const [filled] = fillRoleGaps(
+	const {
+		snapshots: [filled],
+	} = fillRoleGaps(
 		[gapped()],
 		rows([
 			["Zed", "Support"],
@@ -154,10 +162,12 @@ test("with the roster candidate absent from lolesports the first by id still fil
 	).toBe("Abe");
 });
 
-test("with neither lolesports nor Leaguepedia the pipeline fails naming team and role", () => {
-	expect(() =>
-		fillRoleGaps([gapped()], [], undefined, officialStarters(api([]))),
-	).toThrow(/No real support found for Alpha Esports \(LCK\)/);
+test("with neither lolesports nor Leaguepedia the gap stays unfilled, naming team and role", () => {
+	expect(
+		fillRoleGaps([gapped()], [], undefined, officialStarters(api([]))).unfilled,
+	).toEqual([
+		{ league: "LCK", team: "Alpha", name: "Alpha Esports", role: "support" },
+	]);
 });
 
 const botsOf = (source: RealSnapshot) =>
@@ -239,7 +249,9 @@ test("closing the gaps looks the official starters up by handle, in one extra qu
 		});
 	});
 	const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
-	const [closed] = await closeRoleGaps(
+	const {
+		snapshots: [closed],
+	} = await closeRoleGaps(
 		client,
 		[gapped()],
 		undefined,

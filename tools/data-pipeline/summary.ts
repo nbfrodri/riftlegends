@@ -4,6 +4,8 @@ import {
 	type RealSnapshot,
 	realSnapshotSchema,
 } from "@rift-legends/contracts/real-snapshot";
+import { groupBy } from "./normalization.ts";
+import type { UnfilledGap } from "./roster-gaps.ts";
 import { leagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
 
@@ -98,6 +100,21 @@ export function summarize(before: readonly League[], after: readonly League[]) {
 				`| ${markdown(id)} | ${previous.games.get(id) ?? 0} | ${current.games.get(id) ?? 0} |`,
 		),
 	].join("\n");
+}
+
+/** Leagues that kept their published file because a role had nobody real. */
+export function staleLeagues(gaps: readonly UnfilledGap[]) {
+	const byLeague = groupBy(gaps, ({ league }) => league);
+	if (!byLeague.size) return "";
+	return section(
+		"Ligas sin actualizar",
+		[...byLeague].map(
+			([league, rows]) =>
+				`${markdown(league)}: ${rows
+					.map(({ name, role }) => `sin ${role} real en ${markdown(name)}`)
+					.join("; ")}. Se mantiene el fichero publicado`,
+		),
+	).join("\n");
 }
 
 async function readLeagues(directory: string) {
