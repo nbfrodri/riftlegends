@@ -15,6 +15,7 @@ import {
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { AccessibilitySettings } from "../accessibility/accessibility-settings";
 import { ContentSettings } from "../assets/content-settings";
 import { CreditsPanel } from "../credits/credits-panel";
 import { CursorSettings } from "../cursor/cursor-settings";
@@ -88,6 +89,7 @@ const SETTINGS_TABS = [
 	{ value: "display", content: <DisplaySettings /> },
 	{ value: "sound", content: <SoundSettings /> },
 	{ value: "match", content: <MatchSettings /> },
+	{ value: "accessibility", content: <AccessibilitySettings /> },
 	{ value: "data", content: <ContentSettings /> },
 	{ value: "shortcuts", content: <ShortcutsPanel /> },
 	{ value: "credits", content: <CreditsPanel />, className: "p-0" },
