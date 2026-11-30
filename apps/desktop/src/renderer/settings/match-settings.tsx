@@ -1,12 +1,14 @@
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { speedOptions } from "../match/speed-options";
 import {
 	type DraftTimerSetting,
 	draftTimer,
 	TURN_SECONDS,
 } from "./draft-timer";
 import { FEARLESS_MODES, fearlessDefault } from "./fearless";
+import { matchSpeed } from "./match-speed";
 
 const title =
 	"font-bold font-display text-[clamp(16px,1.45vw,23px)] leading-[1.1] tracking-[-0.045em]";
@@ -17,6 +19,7 @@ export function MatchSettings() {
 		<>
 			<DraftTimerSettings />
 			<FearlessSettings />
+			<SpeedSettings />
 		</>
 	);
 }
@@ -99,6 +102,33 @@ function FearlessSettings() {
 			<p className="mt-2 text-[13px] text-muted">
 				{t(`draft.setup.fearlessNote.${mode}`)}
 			</p>
+		</section>
+	);
+}
+
+/**
+ * Settings > Match (plan 32, E3): the speed each series' games start at. A
+ * change in the match lasts for that series and leaves this setting alone.
+ */
+function SpeedSettings() {
+	const { t } = useTranslation();
+	const speed = useSyncExternalStore(matchSpeed.subscribe, matchSpeed.get);
+	return (
+		<section aria-labelledby="settings-speed" className="max-w-[640px]">
+			<h2 id="settings-speed" className={title}>
+				{t("settings.speed.title")}
+			</h2>
+			<p className="mt-1 text-muted">{t("settings.speed.description")}</p>
+			<div className="mt-3 grid grid-cols-[auto_auto] items-center justify-start gap-x-6 gap-y-3">
+				<span className="text-muted">{t("settings.speed.start")}</span>
+				<SegmentedControl
+					label={t("settings.speed.title")}
+					value={speed}
+					onChange={matchSpeed.set}
+					options={speedOptions(t)}
+					className="text-[13px]"
+				/>
+			</div>
 		</section>
 	);
 }

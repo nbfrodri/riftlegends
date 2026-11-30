@@ -191,6 +191,8 @@ const session = {
 	mine: "forge",
 	presentation: "match",
 	present,
+	speed: "1",
+	setSpeed: vi.fn(),
 	sessionId: 1,
 	options: {
 		champions: [
