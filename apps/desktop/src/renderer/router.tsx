@@ -13,9 +13,12 @@ import { CompetitionScreen } from "./competition/competition-screen";
 import { parseCalendarSearch } from "./competition/schedule-view";
 import { SeriesScreen } from "./competition/series-screen";
 import { TeamScreen } from "./competition/team/team-screen";
-import { CreditsScreen } from "./credits/credits-screen";
 import { DatabaseScreen } from "./database/database-screen";
-import { DraftScreen, MarketScreen, SettingsScreen } from "./screens";
+import { DraftScreen, MarketScreen } from "./screens";
+import {
+	parseSettingsSearch,
+	SettingsScreen,
+} from "./settings/settings-screen";
 import { Shell } from "./shell";
 import {
 	TournamentScreen,
@@ -152,13 +155,25 @@ const teamRoute = createRoute({
 const settingsRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "ajustes",
-	component: SettingsScreen,
+	validateSearch: parseSettingsSearch,
+	component: function Settings() {
+		const search = settingsRoute.useSearch();
+		const navigate = settingsRoute.useNavigate();
+		return (
+			<SettingsScreen
+				search={search}
+				onSearch={(next) => void navigate({ search: next, replace: true })}
+			/>
+		);
+	},
 });
 
 const creditsRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "ajustes/creditos",
-	component: CreditsScreen,
+	beforeLoad: () => {
+		throw redirect({ to: "/ajustes", search: { tab: "credits" } });
+	},
 });
 
 const routeTree = rootRoute.addChildren([

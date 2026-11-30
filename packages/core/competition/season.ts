@@ -1,14 +1,18 @@
 import type { CoreError } from "@rift-legends/contracts";
 import { max } from "../math/int";
 import { type BracketDrawResult, drawStage } from "./bracket-draw";
-import { resolveBracket } from "./bracket-state";
 import {
 	awardPlaces,
 	type Qualification,
 	type StageOutcome,
 	type StageOutcomes,
 } from "./qualification";
-import { drawStageGroup, seedGroups, seedStage } from "./stage-draw";
+import {
+	drawStageGroup,
+	openingPairs,
+	seedGroups,
+	seedStage,
+} from "./stage-draw";
 import {
 	drawnGroup,
 	type IncomingPlace,
@@ -71,21 +75,12 @@ type Resolution =
 	  };
 
 /** A bracket draw, or this stage's group of a draw by pots (#648). */
-export type StageDraw = Omit<BracketDrawResult, "order" | "relaxed"> & {
-	readonly kind?: "pots";
-	readonly relaxed: (BracketDrawResult["relaxed"][number] | "league")[];
-};
-
-/** The opening series of the stage's bracket, better seed first. */
-function openingPairs(node: StageNode, teams: readonly string[]) {
-	if (!node.bracket) return [];
-	return resolveBracket(node.bracket, teams, {}).matches.flatMap(
-		({ side, round, teamA, teamB }): [string, string][] =>
-			side === "upper" && round === 1 && teamA !== null && teamB !== null
-				? [[teamA, teamB]]
-				: [],
-	);
-}
+export type StageDraw =
+	| (Omit<BracketDrawResult, "order"> & { readonly kind?: undefined })
+	| (Omit<BracketDrawResult, "order" | "relaxed"> & {
+			readonly kind: "pots";
+			readonly relaxed: "league"[];
+	  });
 
 type StageSource = ReturnType<typeof sourcesOf>[number];
 
@@ -166,20 +161,16 @@ function qualifiedEntries(
 	});
 }
 
-/** Resolve the seed list from the supplied results without updating the season. */
-export function resolveStage(
+type EntryList =
+	| Exclude<Resolution, { status: "ready" }>
+	| { status: "listed"; entries: Omit<StageSeed, "seed">[] };
+
+/** The entry list of a stage, in source order and before any draw. */
+export function stageEntries(
 	graph: StageGraph,
-	ref: StageRef,
+	node: StageNode,
 	outcomes: StageOutcomes,
-	rootSeed: number,
-	season: number,
-): Resolution {
-	const node = graph.nodes.get(stageKey(ref));
-	if (!node)
-		return {
-			status: "error",
-			error: { code: "invalid-stage-ref", params: { ...ref } },
-		};
+): EntryList {
 	const waiting = new Map<string, StageRef>();
 	const entries: Entry[] = [];
 	for (const source of sourcesOf(node.stage)) {
@@ -225,16 +216,39 @@ export function resolveStage(
 			}),
 		};
 	}
-	const ordered = entries.map((entry, index) => {
-		const team = graph.teams.get(entry.team);
-		if (!team) throw new RangeError(`Unknown team ${entry.team}`);
+	return {
+		status: "listed",
+		entries: entries.map((entry, index) => {
+			const team = graph.teams.get(entry.team);
+			if (!team) throw new RangeError(`Unknown team ${entry.team}`);
+			return {
+				...entry,
+				initialSeed: index + 1,
+				league: team.competition,
+				region: team.region,
+			};
+		}),
+	};
+}
+
+/** Resolve the seed list from the supplied results without updating the season. */
+export function resolveStage(
+	graph: StageGraph,
+	ref: StageRef,
+	outcomes: StageOutcomes,
+	rootSeed: number,
+	season: number,
+): Resolution {
+	const node = graph.nodes.get(stageKey(ref));
+	if (!node)
 		return {
-			...entry,
-			initialSeed: index + 1,
-			league: team.competition,
-			region: team.region,
+			status: "error",
+			error: { code: "invalid-stage-ref", params: { ...ref } },
 		};
-	});
+	const listed = stageEntries(graph, node, outcomes);
+	if (listed.status !== "listed") return listed;
+	const ordered = listed.entries;
+	const group = drawnGroup(node);
 	if (group) {
 		const { entrants, relaxed } = drawStageGroup(
 			node,

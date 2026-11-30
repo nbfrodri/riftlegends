@@ -83,7 +83,9 @@ describe("Q9: presets fill the slots by region with the best seeds", () => {
 		]);
 		for (const { league, place, team } of slots)
 			expect(team, `${league} ${place}`).toBe(bestOf(league)[place - 1]);
-		expect(slots[0]).toMatchObject({ league: "LCK", place: 2 });
+		// The play-in follows the 2026 First Stand ranking: LEC, LCK, LCS, LCP.
+		expect(slots[0]).toMatchObject({ league: "LEC", place: 2 });
+		expect(slots[1]).toMatchObject({ league: "LCK", place: 2 });
 	});
 
 	test("Worlds and First Stand give one distinct team per slot and start", () => {
@@ -130,7 +132,7 @@ describe("Q9: presets fill the slots by region with the best seeds", () => {
 			{ kind: "fixed", teams: slots.slice(4).map(({ team }) => team) },
 			{ kind: "bracket", stage: "playin", match: "GF", result: "winner" },
 		]);
-		const lck = fact.teams.find(({ id }) => id === slots[0]?.team);
+		const lck = fact.teams.find(({ id }) => id === slots[1]?.team);
 		expect(lck).toMatchObject({ competition: "LCK", region: "LCK" });
 	});
 
@@ -431,4 +433,35 @@ test("custom stages carry catalog names: the knockout is the elimination", () =>
 	expect(names([{ type: "swiss", bestOf: 1 }], fictional)).toEqual([
 		["swiss", { stage: "swiss" }],
 	]);
+});
+
+// #758: the draft's champion card of the user's series reads the series content.
+test("the champion card of my series in a real tournament shows the real champion", () => {
+	const core = client();
+	const teams = bestOf("LCK").slice(0, 4);
+	created(
+		core,
+		custom([{ type: "singleElim", bestOf: 1 }], teams, {
+			humanTeam: teams[0],
+		}),
+	);
+	let pending: { series?: string } | undefined;
+	for (let guard = 0; !pending && guard < 400; guard++) {
+		const schedule = core.query("competition.schedule", {}) as {
+			view: { day: number; status: string }[];
+		};
+		const day = schedule.view.find(({ status }) => status !== "played")?.day;
+		if (day === undefined) throw new Error("the user's series never came");
+		const { facts } = accepted(core.send("season.playDay", { day }));
+		pending = (facts as { type: string; series?: string }[]).find(
+			({ type }) => type === "competition.seriesPending",
+		);
+	}
+	accepted(core.send("season.playSeries", { series: pending?.series }));
+	const real = loadRealContent().draft.champions[0];
+	if (!real) throw new Error("no real champion");
+	expect(core.query("draft.champion", { champion: real.id })).toMatchObject({
+		ok: true,
+		view: { id: real.id, positions: real.positions, damage: real.damage },
+	});
 });

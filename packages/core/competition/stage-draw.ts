@@ -3,6 +3,7 @@ import { shuffle } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { resolveBracket } from "./bracket-state";
 import { assignGroups } from "./groups";
 import { drawPots, type StageNode } from "./stage-model";
 
@@ -14,7 +15,8 @@ interface DrawTeam {
 
 const DRAW_ROUND = 0xfffffffd;
 
-function split<T>(items: readonly T[], count: number): T[][] {
+/** `items` cut in `count` runs in order, the first ones one longer if needed. */
+export function split<T>(items: readonly T[], count: number): T[][] {
 	const extra = items.length % count;
 	const base = (items.length - extra) / count;
 	return Array.from({ length: count }, (_, index) => {
@@ -54,6 +56,9 @@ export function seedStage<T extends DrawTeam>(
 
 const clashes = (a: DrawTeam, b: DrawTeam) =>
 	a.league === b.league || a.region === b.region;
+
+/** Whether two teams of a group share a league or a region. */
+export const clashing = (group: readonly DrawTeam[]) => collisions(group) > 0;
 
 function collisions(group: readonly DrawTeam[]): number {
 	return group.reduce(
@@ -246,4 +251,15 @@ export function drawStageGroup<T extends DrawTeam>(
 		// Only this group's clashes: each group explains its own draw (#648).
 		relaxed: avoid && collisions(mine) > 0 ? ["league" as const] : [],
 	};
+}
+
+/** The opening series of the stage's bracket, better seed first. */
+export function openingPairs(node: StageNode, teams: readonly string[]) {
+	if (!node.bracket) return [];
+	return resolveBracket(node.bracket, teams, {}).matches.flatMap(
+		({ side, round, teamA, teamB }): [string, string][] =>
+			side === "upper" && round === 1 && teamA !== null && teamB !== null
+				? [[teamA, teamB]]
+				: [],
+	);
 }

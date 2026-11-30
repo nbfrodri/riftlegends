@@ -104,6 +104,11 @@ export function orderTies(
 	const pending: Fixture[] = [];
 	const total = games(ctx.results, teams);
 	const wins = seriesWins(ctx.results, teams);
+	const losses = new Map(teams.map((team) => [team, 0]));
+	for (const result of ctx.results) {
+		const loser = winnerOf(result) === result.a ? result.b : result.a;
+		if (losses.has(loser)) losses.set(loser, (losses.get(loser) ?? 0) + 1);
+	}
 	const strength = new Map<string, number>();
 	const time = new Map<string, number>();
 	const incompleteTime = new Set<string>();
@@ -204,6 +209,9 @@ export function orderTies(
 				values = seriesWins(ctx.results, group, members);
 			} else if (criterion === "seriesWins") {
 				values = wins;
+			} else if (criterion === "seriesLosses") {
+				values = losses;
+				direction = 1;
 			} else if (criterion === "priorSplitRank") {
 				const ranks = ctx.priorSplitRanks?.find(
 					(table) =>

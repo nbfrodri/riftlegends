@@ -75,30 +75,54 @@ function playInRoutes(
 }
 
 // Places inferred from the participating leagues and openings in the snapshot.
-// The MSI bracket tiers follow the region ranking of the 2026 First Stand
-// (Wikipedia, 2026 MSI): LPL 1 and LEC 1, LCK 1 and LCS 1, LCP 1 and CBLOL 1,
-// and LPL 2 with the play-in winner.
+// MSI follows the 2026 First Stand region ranking (LPL, LEC, LCK, LCS, LCP,
+// CBLOL): the handbook gives the bye to the second seed of the winning region
+// (LPL), Wikipedia seeds the play-in LEC, LCK, LCS, LCP (1 v 4, 2 v 3, as the
+// real round 1 was played) and lists the bracket tiers LPL 1 and LEC 1, LCK 1
+// and LCS 1, LCP 1 and CBLOL 1, LPL 2 and the play-in winner.
 const msiRoutes = playInRoutes(
 	"msi",
 	[2, 2, 2, 2, 2, 1],
 	[
-		["LCK", 2],
 		["LEC", 2],
-		["LCP", 2],
+		["LCK", 2],
 		["LCS", 2],
+		["LCP", 2],
 	],
 	["LPL", "LEC", "LCK", "LCS", "LCP", "CBLOL"],
 );
-const worldsRoutes = playInRoutes(
-	"worlds",
-	[4, 4, 3, 3, 3, 2],
-	[
-		["LEC", 3],
-		["LCP", 3],
-		["CBLOL", 2],
-		["LCS", 3],
-	],
-);
+// Worlds: the MSI champion (LCK) and the runner-up region (LPL) give LCK and
+// LPL a fourth team; the play-in has the lowest seeds of LEC, LCP, CBLOL and
+// LCS. The Swiss pots are the consecutive runs of four places, in the order of
+// the real 2026 draw pools (Wikipedia, 2026 World Championship); the play-in
+// winner closes pot 4.
+const worldsPlayIn: LeaguePlace[] = [
+	["LEC", 3],
+	["LCP", 3],
+	["CBLOL", 2],
+	["LCS", 3],
+];
+const worldsPots: LeaguePlace[] = [
+	["LCK", 1],
+	["LPL", 1],
+	["LCS", 1],
+	["LEC", 1],
+	["LCP", 1],
+	["CBLOL", 1],
+	["LCK", 2],
+	["LPL", 2],
+	["LCS", 2],
+	["LEC", 2],
+	["LCK", 3],
+	["LPL", 3],
+	["LCP", 2],
+	["LPL", 4],
+	["LCK", 4],
+];
+const worldsRoutes = {
+	opening: pool("worlds", worldsPlayIn),
+	main: [pool("worlds", worldsPots), winner("playin", "GF")],
+};
 
 /** Four teams, double elimination, all Bo5; GSL groups have no grand final. */
 const fourTeams = (grandFinal: 5 | null): Stage["play"] => ({
@@ -119,12 +143,16 @@ const sources: Record<EventId, readonly string[]> = {
 		"https://lolesports.com/en-US/news/msi-and-worlds-updates",
 	],
 	msi: [
+		"https://lolesports.com/en-US/season/115547545029543948/handbook/115548016979679446",
 		"https://lolesports.com/en-US/news/msi-and-worlds-updates",
+		"https://lolesports.com/en-US/news/msi-2026-primer",
 		"https://en.wikipedia.org/wiki/2026_Mid-Season_Invitational",
 	],
 	worlds: [
 		"https://lolesports.com/en-US/news/worlds-2026-primer",
+		"https://lolesports.com/en-US/season/115547545029543948/handbook/115548016979679448",
 		"https://lolesports.com/en-US/news/msi-and-worlds-updates",
+		"https://en.wikipedia.org/wiki/2026_League_of_Legends_World_Championship",
 	],
 };
 
@@ -176,14 +204,22 @@ const firstStandPots: LeaguePlace[] = [
 	["LPL", 2],
 ];
 const firstStandDraw: Stage["draw"] = { pots: 4, avoidSameLeague: true };
+// MSI and Worlds have no reason left either (#427). MSI: 11 teams, Bo5 GSL
+// play-in and Bo5 double-elimination bracket (handbook, primer); no reset, as
+// the real final shows (the lower-bracket winner won it in one series); the
+// bracket needs no tiebreaker. Worlds: Bo5 play-in drawn freely, Swiss to three
+// wins or losses with Bo3 when a team can qualify or be eliminated, pots 1 v 4
+// and 2 v 3 without one region in round 1, random same-record pairs without
+// rematches later, a drawn quarterfinal (3-0 against 3-2) and a single
+// elimination bracket (primer, handbook). The Swiss advances and draws by
+// record only, so it ranks by series won and lost; inside a record Riot
+// publishes no order and none is needed, so the default criteria stay.
+// The routes that depend on earlier events (bye region, tiers, extra Worlds
+// teams, pots) are the 2026 ones; later seasons do not recompute them.
 const unverified = {
 	"first-stand": [],
-	msi: [
-		"Checked (lolesports MSI and Worlds Updates, Wikipedia): 11 play-in teams (2 each from LCK, LCS, LCP, LEC and LPL, 1 from CBLOL), Bo5 four-team GSL play-in, eight-team Bo5 double-elimination bracket with a Bo5 final, drawn by four tiers (1 v 4, 2 v 3, same region on opposite sides). Pending: the highest-ranked region at First Stand (second seed skips the play-in) and the tier order are fixed to the 2026 First Stand ranking (LPL, LEC, LCK, LCS, LCP, CBLOL) instead of read from First Stand. No tiebreakers or bracket reset are published.",
-	],
-	worlds: [
-		"Checked (lolesports Worlds 2026 primer): 19 teams, Bo5 four-team double-elimination play-in with a random draw, 16-team five-round Swiss to three wins or losses (Bo1, Bo3 to qualify or be eliminated), round 1 pots 1 v 4 and 2 v 3 with no same region, no rematches, Bo5 knockout whose quarterfinals are drawn (3-0 teams against 3-2 teams, the rest at random). Pending: the Swiss tiebreakers are not published, and the bracket type after the quarterfinals is not described.",
-	],
+	msi: [],
+	worlds: [],
 } satisfies Record<EventId, string[]>;
 
 /** Source URLs of the rules read for an event. */
@@ -260,6 +296,7 @@ export const internationalDefinitions: Record<EventId, Definition> = {
 	worlds: {
 		tiebreak: [
 			"seriesWins",
+			"seriesLosses",
 			"gameDiff",
 			"headToHead",
 			"tiebreakerSeries",

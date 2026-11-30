@@ -67,11 +67,11 @@ test.each([
 test.each([
 	[
 		"en-US",
-		"Two teams of the same league in a group: no other draw was possible",
+		"Two teams from the same league in one group: no other place was possible",
 	],
 	[
 		"es-ES",
-		"Dos equipos de la misma liga en un grupo: no había otro sorteo posible",
+		"Dos equipos de la misma liga en un grupo: no había otro hueco posible",
 	],
 ])(
 	"%s explains a group draw that had to put two teams of a league together (#648)",

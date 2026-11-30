@@ -356,6 +356,35 @@ describe("D7 total order", () => {
 	});
 });
 
+describe("#427 series lost", () => {
+	test("fewer series lost splits teams level on series wins", () => {
+		// A, B and C win once each. B has the best game difference but, like C,
+		// also lost a series, so A ranks first.
+		const series = (a: string, b: string, winsA: number, winsB: number) => ({
+			a,
+			b,
+			winsA,
+			winsB,
+		});
+		const { rows } = computeStandings(
+			input(
+				["A", "B", "C", "D"],
+				[
+					series("A", "C", 1, 0),
+					series("B", "D", 3, 0),
+					series("C", "B", 1, 0),
+				],
+				["seriesWins", "seriesLosses", "gameDiff"],
+			),
+		);
+		expect(rows.slice(0, 3)).toMatchObject([
+			{ team: "A", explanation: { criterion: "seriesLosses" } },
+			{ team: "B", explanation: { criterion: "gameDiff" } },
+			{ team: "C" },
+		]);
+	});
+});
+
 describe("#535 LEC tiebreaks", () => {
 	// Exercise these format values against the previous engine in the red commit.
 	const criteria = [
