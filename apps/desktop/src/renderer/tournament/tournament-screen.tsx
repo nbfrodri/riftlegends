@@ -330,13 +330,15 @@ function MySeries({
 	const { t } = useTranslation();
 	const sounds = useOptionalAssets()?.sounds;
 	useEffect(() => preloadSounds(sounds), [sounds]);
+	const series = run.playing?.series ?? "";
 	const inSeason = useMemo(
 		() => ({
+			series,
 			crumb: t("tournament.title"),
 			exit: t("tournament.backToHub"),
 			onExit: () => update((current) => ({ ...current, playing: null })),
 		}),
-		[t, update],
+		[series, t, update],
 	);
 	const onFacts = useMemo(
 		() => (facts: readonly CoreFact[]) =>
