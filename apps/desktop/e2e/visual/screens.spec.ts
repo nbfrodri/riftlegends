@@ -38,10 +38,11 @@ test("Draft with the sidebar collapsed", async ({ appWindow }) => {
 
 test("Collapsed sidebar with the Caja tooltip and its shortcut", async ({
 	appWindow,
+	electronApp,
 }) => {
 	await appWindow.emulateMedia({ reducedMotion: "reduce" });
 	await captureHovered(
-		appWindow,
+		electronApp,
 		"sidebar-tooltip.png",
 		appWindow.getByRole("button", { name: "Expandir" }),
 	);
