@@ -4,6 +4,7 @@ import {
 	BrowserWindow,
 	ipcMain,
 	protocol,
+	screen,
 	shell,
 	utilityProcess,
 } from "electron";
@@ -18,8 +19,13 @@ import { assetScheme, serveAsset } from "./assets/protocol";
 import { championSelectSounds } from "./assets/sounds";
 import { type CoreProcess, createCoreBridge } from "./core-bridge";
 import { registerCoreIpc } from "./core-ipc";
+import { loadSettings, registerSettings, settingsFile } from "./settings";
 import { registerSystemLocale } from "./system-locale";
-import { createMainWindowOptions, secureNavigation } from "./window";
+import {
+	createMainWindowOptions,
+	secureNavigation,
+	windowPlacement,
+} from "./window";
 import { registerWindowControls, supportsMinimize } from "./window-controls";
 
 protocol.registerSchemesAsPrivileged([
@@ -27,8 +33,19 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 async function start() {
-	const window = new BrowserWindow(createMainWindowOptions());
 	const userData = app.getPath("userData");
+	const file = settingsFile(userData);
+	const settings = loadSettings(file);
+	const window = new BrowserWindow(
+		createMainWindowOptions(
+			windowPlacement(
+				settings.window,
+				screen.getAllDisplays().map((display) => display.workArea),
+				screen.getPrimaryDisplay().workArea,
+			),
+		),
+	);
+	registerSettings(window, ipcMain, { file, settings });
 	const assets = createAssetCache(userData, {
 		logos: teamLogos.logos,
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],

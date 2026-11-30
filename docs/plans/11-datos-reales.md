@@ -309,7 +309,7 @@ Fuente: [#319](https://github.com/nbfrodri/riftlegends/issues/319), [#400](https
 
 ### Registro: Créditos en Ajustes (#253)
 
-2026-11-24. **Créditos en Ajustes** (`/ajustes/creditos`): una tarjeta por fuente de datos (uso, licencia o tipo de acceso y botón al sitio), librerías agrupadas por área en chips con el nombre y la licencia atenuada (sin «·», #586) (lista comprobada con un test contra los `package.json`) y el aviso de Riot de `NOTICE.md` (única fuente) en una banda al pie. Los enlaces se abren en el navegador del sistema solo si su host está en la lista de `external-links.ts`
+2026-11-24. **Créditos en Ajustes** (pestaña «Créditos» desde #691; `/ajustes/creditos` lleva a ella): una tarjeta por fuente de datos (uso, licencia o tipo de acceso y botón al sitio), librerías agrupadas por área en chips con el nombre y la licencia atenuada (sin «·», #586) (lista comprobada con un test contra los `package.json`) y el aviso de Riot de `NOTICE.md` (única fuente) en una banda al pie. Los enlaces se abren en el navegador del sistema solo si su host está en la lista de `external-links.ts`
 
 Fuente: [plan 11](11-datos-reales.md), [#253](https://github.com/nbfrodri/riftlegends/issues/253).
 

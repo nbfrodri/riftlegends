@@ -173,6 +173,7 @@ test.describe("Campeones", () => {
 
 const SETTINGS_TABS = [
 	["General", "ajustes.png"],
+	["Pantalla", "ajustes-pantalla.png"],
 	["Sonido", "ajustes-sonido.png"],
 	["Datos", "ajustes-datos.png"],
 	["Créditos", "creditos.png"],
