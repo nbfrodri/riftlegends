@@ -1,71 +1,17 @@
-import { competitionFacts, ROLES } from "@rift-legends/contracts";
+import { competitionFacts } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
-import { accepted, client, season } from "./season.fixtures";
-
-type Core = ReturnType<typeof client>;
-type Fact = Record<string, unknown> & { type: string };
+import {
+	accepted,
+	client,
+	draftView,
+	type Fact,
+	factsOf,
+	playHuman,
+	schedule,
+	season,
+} from "./season.fixtures";
 
 const human = { ...season, humanTeam: "forge" };
-const factsOf = (core: Core, kind: string, payload: object): Fact[] =>
-	(accepted(core.send(kind, payload)) as { facts: Fact[] }).facts;
-const schedule = (core: Core) => {
-	const result = core.query("competition.schedule", { team: "forge" });
-	if (!("view" in result)) throw new Error("no schedule");
-	return result.view as { id: string; day: number; status: string }[];
-};
-const draftView = (core: Core) => {
-	const result = core.query("draft.view", {});
-	if (!("view" in result)) throw new Error("no draft view");
-	return result.view as {
-		turn: { team: string; action: string; options?: string[] } | null;
-		phase: string;
-		blue: { team: string; picks: string[] };
-		red: { team: string; picks: string[] };
-		availability: { champion: string; status: string }[];
-	};
-};
-
-/** The user's team picks the first free champion and takes the first side. */
-function playHuman(core: Core, series: string): Fact[] {
-	const facts = factsOf(core, "season.playSeries", { series });
-	for (let guard = 0; guard < 400; guard++) {
-		if (facts.some(({ type }) => type === "competition.seriesRecorded"))
-			return facts;
-		const view = draftView(core);
-		const turn = view.turn;
-		if (view.phase === "result") {
-			facts.push(...factsOf(core, "match.play", {}));
-		} else if (turn?.team !== "forge") {
-			facts.push(...factsOf(core, "draft.ai", {}));
-		} else if (turn.action === "side") {
-			facts.push(
-				...factsOf(core, "side.choose", {
-					team: "forge",
-					choice: turn.options?.[0],
-				}),
-			);
-		} else if (turn.action === "ban") {
-			facts.push(
-				...factsOf(core, "draft.ban", { team: "forge", champion: null }),
-			);
-		} else if (turn.action === "pick") {
-			const free = view.availability.find(({ status }) => status === "free");
-			facts.push(
-				...factsOf(core, "draft.pick", {
-					team: "forge",
-					champion: free?.champion,
-				}),
-			);
-		} else {
-			const mine = view.blue.team === "forge" ? view.blue : view.red;
-			const roles = Object.fromEntries(
-				ROLES.map((role, index) => [role, mine.picks[index]]),
-			);
-			facts.push(...factsOf(core, "draft.roles", { team: "forge", roles }));
-		}
-	}
-	throw new Error("the series never ended");
-}
 
 function dayZero() {
 	const core = client();
@@ -228,4 +174,59 @@ test("U10: the finished series stays readable on the season until the next one s
 	expect(core.query("match.view", { game: games })).toMatchObject({ ok: true });
 	// Its commands are closed: the draft flow cannot go on with it.
 	expect(core.send("draft.ai", {})).toMatchObject({ ok: false });
+});
+
+test("#763: pickRecords counts the competition's games played before the user's series", () => {
+	const fresh = client();
+	accepted(fresh.send("season.create", human));
+	const [first] = schedule(fresh);
+	// Nothing played yet: no record at all, never a 0-0.
+	expect(fresh.query("competition.pickRecords", { series: first?.id })).toEqual(
+		{ ok: true, view: { champions: [], players: [] } },
+	);
+
+	const { core, day } = dayZero();
+	const [slot] = schedule(core);
+	const champions = new Map<string, { won: number; lost: number }>();
+	const players = new Map<string, { won: number; lost: number }>();
+	const add = (map: typeof champions, key: string, won: boolean) => {
+		const row = map.get(key) ?? { won: 0, lost: 0 };
+		row[won ? "won" : "lost"] += 1;
+		map.set(key, row);
+	};
+	for (const fact of day.filter(({ type }) => type === "match.ended")) {
+		const lines = fact.players as {
+			team: string;
+			player: string;
+			champion: string;
+		}[];
+		for (const { team, player, champion } of lines) {
+			add(champions, champion, team === fact.winner);
+			add(players, `${player} ${champion}`, team === fact.winner);
+		}
+	}
+	expect(champions.size).toBe(10);
+	const result = core.query("competition.pickRecords", { series: slot?.id });
+	expect(result).toMatchObject({ ok: true });
+	const view = (result as { view: Record<string, Record<string, unknown>[]> })
+		.view;
+	expect(
+		new Map(
+			view.champions?.map(({ champion, won, lost }) => [
+				champion,
+				{ won, lost },
+			]),
+		),
+	).toEqual(champions);
+	expect(
+		new Map(
+			view.players?.map(({ player, champion, won, lost }) => [
+				`${player} ${champion}`,
+				{ won, lost },
+			]),
+		),
+	).toEqual(players);
+	expect(
+		core.query("competition.pickRecords", { series: "nope" }),
+	).toMatchObject({ ok: false, error: { code: "unknown-series" } });
 });

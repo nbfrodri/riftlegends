@@ -4,7 +4,7 @@ Capturas de pantalla (`toHaveScreenshot`) de cuatro pantallas del shell y de las
 
 El tablero del draft se captura también con la ficha de campeón fijada, con la ficha de jugador abierta, con la «Lectura de la IA» abierta y con un campeón elegido sin confirmar (vista previa en la fila del jugador), y en otra serie con el tiempo por turno activado (barra del temporizador llena: el test congela `performance.now`). «Lado y orden» se captura también antes del mapa 3, con los campeones bloqueados agrupados por mapa.
 
-Las pantallas de Competición y Torneo (plan 31, E2) se capturan con la semilla 198 (la de la temporada de exhibición se fija en el renderer; la del torneo, en su campo): resumen, clasificación, calendario (día, semana y mes), página de equipo, configuración del torneo, pantalla de campeón, cuadro de doble eliminación y Swiss por balance.
+Las pantallas de Competición y Torneo (plan 31, E2) se capturan con la semilla 198 (la de la temporada de exhibición se fija en el renderer; la del torneo, en su campo): resumen, clasificación, calendario (día, semana y mes), página de equipo, configuración del torneo, pantalla de campeón, cuadro de doble eliminación y Swiss por balance. La ceremonia del sorteo del cuadro del MSI, ya completa, se captura aparte (`draw.spec.ts`) con el contenido real, la caché de prueba y la misma semilla.
 
 ## Por qué solo en el CI
 
@@ -14,7 +14,7 @@ La tipografía se rasteriza distinto en cada distribución, así que las captura
 
 `maxDiffPixelRatio: 0.002` (0,2 % de los píxeles, unos 2.100 a 1366x768): absorbe el ruido de suavizado de bordes, pero no un elemento movido ni un color distinto. Las animaciones están desactivadas y el cursor de texto oculto. Se configura en `playwright.visual.config.ts`.
 
-Playwright fija el tamaño del área visible del renderer. Antes de cada captura, `captureScreen` oculta y muestra el `body` para repintar desde cero (Chromium conserva trazas del pintado anterior y los bordes redondeados salían 1 nivel distintos entre ejecuciones, #501), espera a dos fotogramas idénticos byte a byte, quita el puntero a todos los elementos (Xvfb deja el puntero real a mitad de pantalla y a veces dejaba un botón en hover; solo el tooltip usa `captureHovered`) y comprueba que las fuentes Caja estén cargadas y espera a que se decodifiquen las imágenes de la pantalla.
+Playwright fija el tamaño del área visible del renderer. Antes de cada captura, `captureScreen` oculta y muestra el `body` para repintar desde cero (Chromium conserva trazas del pintado anterior y los bordes redondeados salían 1 nivel distintos entre ejecuciones, #501), espera a dos fotogramas idénticos byte a byte, quita el puntero a todos los elementos (Xvfb deja el puntero real a mitad de pantalla y a veces dejaba un botón en hover; solo el tooltip usa `captureHovered`, que antes mueve la ventana para dejar el puntero de Xvfb fuera de ella, porque Chromium le devolvía el hover y cerraba el tooltip; #780) y comprueba que las fuentes Caja estén cargadas y espera a que se decodifiquen las imágenes de la pantalla.
 
 ## Puesta en marcha (referencias iniciales)
 
