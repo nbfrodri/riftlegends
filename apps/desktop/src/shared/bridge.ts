@@ -4,6 +4,7 @@ import type {
 	ChampionCatalog,
 	CoreError,
 	DisplaySettings,
+	DisplaySettingsPatch,
 	Response,
 } from "@rift-legends/contracts";
 import type { CachedSounds } from "./sounds";
@@ -86,8 +87,8 @@ export const settingsChannels = {
 export interface SettingsApi {
 	get(): Promise<DisplaySettings>;
 	/** Main applies it and announces the result through `subscribe`. */
-	set(patch: Partial<DisplaySettings>): Promise<void>;
-	/** Every change, including F11 and the window manager's own. */
+	set(patch: DisplaySettingsPatch): Promise<void>;
+	/** Every change, including F11, the scale and the window manager's own. */
 	subscribe(listener: (settings: DisplaySettings) => void): () => void;
 }
 
