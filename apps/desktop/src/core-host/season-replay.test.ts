@@ -29,17 +29,22 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // spent in contests, events and snapshots carry them, the rules gained
 // `summoners` and `cooldowns.spells`, and the content gained the spell
 // cooldowns and each real champion's usual pair.
+// #427 changed it with data only: MSI seeds its play-in by the First Stand
+// ranking, Worlds fills its Swiss pots as the real 2026 pools and ranks the
+// Swiss by series lost too, and `season.create` carries those formats. With
+// the MSI and Worlds formats of main the digest is 2ce0ce55... again, so no
+// fact of these days changed.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
 		played: 3,
-		digest: "2ce0ce550268de92cc3b2dd602abfae38f2fb7d60d679f13bf7dc4070f19e186",
+		digest: "5479f503ea7c6f9fc6b11a14404f09cebb39563b5f0cbd13e0b61f19f1574140",
 	});
 }, 120_000);
 
 test("playing the days in batches of series keeps the same fact log", () => {
 	expect(replayDigest(realSeason(9), 3, undefined, { size: 2 })).toEqual({
 		played: 3,
-		digest: "2ce0ce550268de92cc3b2dd602abfae38f2fb7d60d679f13bf7dc4070f19e186",
+		digest: "5479f503ea7c6f9fc6b11a14404f09cebb39563b5f0cbd13e0b61f19f1574140",
 	});
 }, 120_000);

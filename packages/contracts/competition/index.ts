@@ -101,6 +101,8 @@ const competitionRef = z.strictObject({ competition: id });
 export const competitionQueries = defineQueries({
 	"competition.standings": z.strictObject({ competition: id, stage: id }),
 	"competition.bracket": z.strictObject({ competition: id, stage: id }),
+	/** The draw of a stage as a ceremony, step by step (plan 33). */
+	"competition.draw": z.strictObject({ competition: id, stage: id }),
 	"competition.schedule": z.strictObject({
 		competition: id.optional(),
 		team: teamId.optional(),

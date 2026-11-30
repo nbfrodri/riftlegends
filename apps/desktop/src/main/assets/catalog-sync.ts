@@ -28,6 +28,8 @@ type CatalogSync = {
 	/** Called as soon as the installed or the new catalog is known. */
 	setChampions: (catalog: ChampionCatalog | null) => void;
 	reportProgress: (progress: AssetProgress) => void;
+	/** Called when a request found no network, so later downloads can skip. */
+	onOffline?: () => void;
 };
 
 /** Brings the champion catalog up to the newest complete patch. */
@@ -38,6 +40,7 @@ export async function synchronizeCatalog({
 	soundsMissing = false,
 	setChampions,
 	reportProgress,
+	onOffline,
 }: CatalogSync): Promise<CacheStatus> {
 	let fallback: CacheStatus = { state: "missing" };
 	let release: (() => Promise<void>) | undefined;
@@ -90,6 +93,7 @@ export async function synchronizeCatalog({
 		if (active) return fallback;
 		throw new Error("CommunityDragon champion patch unavailable");
 	} catch (error) {
+		if (error instanceof NetworkUnavailable) onOffline?.();
 		if (
 			(startup && fallback.state === "ready") ||
 			error instanceof NetworkUnavailable
