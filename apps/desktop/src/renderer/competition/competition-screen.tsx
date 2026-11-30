@@ -9,6 +9,7 @@ import {
 	RunProgress,
 } from "./advance-controls";
 import { CompetitionCard } from "./competition-card";
+import { StageDrawCeremony } from "./draw/stage-draw-ceremony";
 import { dayDate, isInternational } from "./names";
 import {
 	type SeasonHandle,
@@ -77,7 +78,8 @@ function Season({
 	const navigate = useNavigate();
 	const listId = useId();
 	const overview = useSeasonOverview(season.sessionId);
-	const { run, pending, busy, error, start, stop } = useSeasonAdvance(season);
+	const { run, pending, busy, error, start, stop, draw, closeDraw } =
+		useSeasonAdvance(season);
 	const schedule = useSeasonSchedule(season.sessionId);
 	const teamName = useTeamNames(season.sessionId);
 	const view = overview.data;
@@ -139,6 +141,16 @@ function Season({
 			</header>
 			{run && <RunProgress run={run} year={view.year} scope="season" />}
 			{error && <CoreErrorMessage error={error} />}
+			{draw && (
+				<StageDrawCeremony
+					key={`${draw.competition}/${draw.stage}`}
+					sessionId={season.sessionId}
+					competition={draw.competition}
+					stage={draw.stage}
+					end="continue"
+					onClose={closeDraw}
+				/>
+			)}
 			<div className="flex min-h-0 flex-1 flex-col gap-[clamp(14px,2.2vh,26px)] overflow-y-auto scroll-edge">
 				{groups.map(({ key, competitions }) => (
 					<section key={key} aria-labelledby={`${listId}-${key}`}>

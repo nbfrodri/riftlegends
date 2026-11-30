@@ -1,11 +1,14 @@
 import { cpuUsage } from "node:process";
 import { expect, test } from "vitest";
-import { realSeason, replayDigest } from "./season-replay.fixtures";
+import {
+	realSeason,
+	replaySeason,
+} from "../competition/season-replay.fixtures";
 
 // Benchmark of plan 12's budget: an AI-vs-AI year of the real exhibition season
 // (six leagues and three international events) in <= 60 s on the user's
 // machine (#584). Skipped by default: run it with
-//   RIFT_BENCH=1 pnpm exec vitest run --project desktop season-year.bench
+//   RIFT_BENCH=1 pnpm exec vitest run --project core season-year.bench
 // It reports CPU time, which is what stays comparable on a busy machine; set
 // RIFT_BENCH_BUDGET_MS to make it fail above a budget.
 
@@ -15,9 +18,14 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		const before = cpuUsage();
 		const started = performance.now();
 		const dayMs: number[] = [];
-		const { played } = replayDigest(realSeason(9), undefined, (ms) =>
-			dayMs.push(ms),
-		);
+		let dayStarted = started;
+		const { played } = replaySeason(realSeason(9), undefined, {
+			onDay: () => {
+				const now = performance.now();
+				dayMs.push(now - dayStarted);
+				dayStarted = now;
+			},
+		});
 		dayMs.sort((a, b) => a - b);
 		const cpu = cpuUsage(before);
 		const cpuMs = Math.round((cpu.user + cpu.system) / 1000);

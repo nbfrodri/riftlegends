@@ -7,6 +7,7 @@ import type {
 	SideChoice,
 	TeamStrategy,
 } from "@rift-legends/contracts";
+import type { SeriesStage } from "../match/mental";
 import type { Contest } from "../match/profile";
 import { pick } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
@@ -39,6 +40,8 @@ export interface SeriesConfig {
 	readonly ai?: readonly [AiOfTeam, AiOfTeam];
 	/** Content the series is played with; the session's own when absent. */
 	readonly content?: ContentSet;
+	/** Set by the season from the format (#760); quick draft plays `regular`. */
+	readonly stage?: SeriesStage;
 }
 
 /** A content set: what the draft AI and the match simulation read. */

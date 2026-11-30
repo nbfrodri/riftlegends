@@ -156,42 +156,20 @@ describe("R1 each format reproduces the 2026 series", () => {
 });
 
 describe("R2 unconfirmed data is marked and listed", () => {
-	it("marks the formats as not verified and lists the reasons", () => {
-		const list = unverifiedFormats(formats);
-		expect(list.map(({ id }) => id)).toEqual(["msi", "worlds"]);
-		for (const { id, reasons } of list) {
-			expect(formats[id as keyof typeof formats].verified).toBe(false);
-			expect(reasons.length).toBeGreaterThan(0);
-		}
-	});
-
-	it("says which slot counts lolesports confirmed and what is still pending", () => {
-		const byId = Object.fromEntries(
-			unverifiedFormats(formats).map(({ id, reasons }) => [
-				id,
-				reasons.join(" "),
-			]),
-		);
-		expect(byId.msi).toMatch(/11 play-in teams/);
-		expect(byId.worlds).toMatch(/19 teams/);
-		expect(byId.worlds).toMatch(/Swiss/);
-		expect(byId.msi).toMatch(/First Stand/);
-		expect(byId.worlds).toMatch(/tiebreak/i);
-		// The draws are modelled (#627): no reason cites a fixed bracket any more.
-		for (const text of Object.values(byId))
-			expect(text).not.toMatch(/fixed bracket/i);
-		for (const text of Object.values(byId))
-			expect(text).not.toMatch(/not read from the rulebook yet/);
+	it("verifies First Stand, MSI and Worlds, so none is left to list", () => {
+		expect(unverifiedFormats(formats)).toEqual([]);
+		for (const competition of Object.values(formats))
+			expect(competition.verified).toBe(true);
 	});
 
 	it("lists a format only while it is not verified", () => {
-		const verified = {
+		const unverified = {
 			...clone(formats.msi),
-			verified: true,
+			verified: false,
 		} as typeof formats.msi;
 		expect(
-			unverifiedFormats({ ...formats, msi: verified }).map(({ id }) => id),
-		).toEqual(["worlds"]);
+			unverifiedFormats({ ...formats, msi: unverified }).map(({ id }) => id),
+		).toEqual(["msi"]);
 	});
 
 	it("models the First Stand groups as GSL without a grand final", () => {
@@ -205,12 +183,13 @@ describe("R2 unconfirmed data is marked and listed", () => {
 		expect(reasons.join(" ")).not.toMatch(/grand final/i);
 	});
 
-	it("verifies First Stand and cites a source for every verified format", () => {
-		expect(formats["first-stand"].verified).toBe(true);
+	it("cites an official source for every verified format", () => {
 		for (const [id, competition] of Object.entries(formats)) {
 			if (!competition.verified) continue;
 			const sources = formatSources(id as keyof typeof formats);
-			expect(sources.length).toBeGreaterThan(0);
+			expect(
+				sources.some((url) => url.startsWith("https://lolesports.com/")),
+			).toBe(true);
 			for (const url of sources) expect(url).toMatch(/^https:\/\//);
 		}
 	});
@@ -246,6 +225,49 @@ describe("SO12–SO16 MSI and Worlds declare their real draws", () => {
 			"CBLOL1",
 			"LPL2",
 		]);
+	});
+
+	it("MSI seeds its play-in by the 2026 First Stand ranking: LEC, LCK, LCS, LCP", () => {
+		const source = stageOf("msi", "playin").entrants as unknown as {
+			places: { league: string; place: number }[];
+		};
+		expect(source.places.map((p) => `${p.league}${p.place}`)).toEqual([
+			"LEC2",
+			"LCK2",
+			"LCS2",
+			"LCP2",
+		]);
+	});
+
+	it("Worlds fills its four Swiss pots as the real 2026 draw pools", () => {
+		const [direct] = stageOf("worlds", "swiss").entrants as unknown as [
+			{ places: { league: string; place: number }[] },
+		];
+		const places = direct.places.map((p) => `${p.league}${p.place}`);
+		// Pot 4 ends with the play-in winner, the second entrant source.
+		expect([0, 4, 8, 12].map((k) => places.slice(k, k + 4))).toEqual([
+			["LCK1", "LPL1", "LCS1", "LEC1"],
+			["LCP1", "CBLOL1", "LCK2", "LPL2"],
+			["LCS2", "LEC2", "LCK3", "LPL3"],
+			["LCP2", "LPL4", "LCK4"],
+		]);
+	});
+
+	it("R1 rejects a Swiss round 1 outside the pots", () => {
+		// LYON (LCS) takes the place of Bilibili Gaming (pot 2) against Movistar KOI (pot 3).
+		expect(
+			check(
+				swapped("worlds", "Bilibili Gaming", "LYON (2024 American Team)"),
+				formats.worlds,
+			).join("\n"),
+		).toMatch(/swiss: draw: no seating of the real teams keeps the pots/);
+	});
+
+	it("R1 rejects a Swiss round 1 between two teams of one region", () => {
+		// LØS takes the place of Gen.G, who then meets T1 (both LCK).
+		expect(
+			check(swapped("worlds", "Gen.G", "LØS"), formats.worlds).join("\n"),
+		).toMatch(/swiss: draw breaks region/);
 	});
 
 	it("SO16: Worlds draws its play-in freely, one tier of four", () => {
