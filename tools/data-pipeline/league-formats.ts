@@ -71,6 +71,7 @@ function build(id: LeagueId): Competition {
 			name: leagueStageName(id, stage.id),
 			parallelGroup: stage.parallelGroup,
 			tiebreakHistory: stage.tiebreakHistory,
+			tiebreak: stage.tiebreak,
 			window: realWindow(stage, evidence.get(stage.id) ?? []),
 			entrants:
 				stage.entrants === "roster"

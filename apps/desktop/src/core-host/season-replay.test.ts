@@ -34,17 +34,20 @@ import { realSeason, replayDigest } from "./season-replay.fixtures";
 // Swiss by series lost too, and `season.create` carries those formats. With
 // the MSI and Worlds formats of main the digest is 2ce0ce55... again, so no
 // fact of these days changed.
+// #734 changed it with data only: the LCP Swiss ranks by series lost too, and
+// `season.create` carries that format. With the LCP format of #427 the digest
+// is 5479f503... again, so no fact of these days changed.
 
 test("the first match days of the real season keep their fact log", () => {
 	expect(replayDigest(realSeason(9), 3)).toEqual({
 		played: 3,
-		digest: "5479f503ea7c6f9fc6b11a14404f09cebb39563b5f0cbd13e0b61f19f1574140",
+		digest: "02e3b36d1051938cfdb232665c1094d555420231e09bbe90aeffec673ed30080",
 	});
 }, 120_000);
 
 test("playing the days in batches of series keeps the same fact log", () => {
 	expect(replayDigest(realSeason(9), 3, undefined, { size: 2 })).toEqual({
 		played: 3,
-		digest: "5479f503ea7c6f9fc6b11a14404f09cebb39563b5f0cbd13e0b61f19f1574140",
+		digest: "02e3b36d1051938cfdb232665c1094d555420231e09bbe90aeffec673ed30080",
 	});
 }, 120_000);

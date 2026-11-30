@@ -353,6 +353,15 @@ const scheduleSlot = z.object({
 	order: z.strictObject({ index: z.int().min(1), count: z.int().min(1) }),
 });
 
+const winLoss = { won: count, lost: count };
+/** Sorted by champion, then by player and champion. */
+const pickRecords = z.strictObject({
+	champions: z.array(z.strictObject({ champion: id, ...winLoss })),
+	players: z.array(z.strictObject({ player: id, champion: id, ...winLoss })),
+});
+
+export type PickRecordsView = z.infer<typeof pickRecords>;
+
 export type ScheduleView = z.infer<typeof scheduleSlot>[];
 
 export const competitionViews = {
@@ -362,4 +371,5 @@ export const competitionViews = {
 	draw,
 	standings,
 	schedule: z.array(scheduleSlot),
+	pickRecords,
 };
