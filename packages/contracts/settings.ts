@@ -25,10 +25,15 @@ export const scalesThatFit = (area: Rectangle): UiScale[] =>
 		return minimum.width <= area.width && minimum.height <= area.height;
 	});
 
-/** A saved scale that no longer fits gives way to the largest that does. */
+/**
+ * A saved scale that no longer fits gives way to the largest that does. On a
+ * screen smaller than every minimum, only the scales above the default give
+ * way (user decision 2), so the app opens at 100 % unless 90 % was saved.
+ */
 export const fitScale = (scale: UiScale, area: Rectangle): UiScale => {
 	const fits = scalesThatFit(area);
-	return fits.includes(scale) ? scale : (fits.at(-1) ?? UI_SCALES[0]);
+	if (fits.includes(scale)) return scale;
+	return fits.at(-1) ?? (scale < 100 ? scale : 100);
 };
 
 const rectangleSchema = z.object({
