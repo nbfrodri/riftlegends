@@ -119,15 +119,25 @@ export function captureScreen(
 	name: string,
 	target: Page | Locator = page,
 ) {
-	return withoutPointer(page, () => captureHovered(page, name, target));
+	return withoutPointer(page, async () => {
+		await waitForCaptureAssets(page);
+		await expect(target).toHaveScreenshot(name);
+	});
 }
 
-/** Captures with the pointer as it is, for a screen that shows a hover (tooltip). */
+/**
+ * Captures the page with `trigger` hovered and its tooltip open. Hovers only
+ * once the page has settled: on a slow CI runner the OS pointer's first event
+ * (mid-screen under Xvfb) reaches the page during start-up and, if it comes
+ * after Playwright's hover, moves the hover away and closes the tooltip (#780).
+ */
 export async function captureHovered(
 	page: Page,
 	name: string,
-	target: Page | Locator = page,
+	trigger: Locator,
 ) {
 	await waitForCaptureAssets(page);
-	await expect(target).toHaveScreenshot(name);
+	await trigger.hover();
+	await expect(page.getByRole("tooltip")).toBeVisible();
+	await expect(page).toHaveScreenshot(name);
 }
