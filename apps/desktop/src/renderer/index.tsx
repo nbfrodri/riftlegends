@@ -10,7 +10,7 @@ import { AssetsProvider } from "./assets";
 import { CoreProvider } from "./core";
 import { CoreProbe } from "./core/probe";
 import { initGameCursor } from "./cursor/settings";
-import { connectDisplaySettings } from "./display/full-screen";
+import { connectDisplaySettings } from "./display/display-store";
 import { initialLocale } from "./language";
 import { createAppRouter } from "./router";
 import { ButtonClickSound } from "./sound/button-click";
