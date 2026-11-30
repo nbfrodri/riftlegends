@@ -27,6 +27,10 @@ export interface StageProgress extends StageOutcome {
 	readonly draw?: Omit<BracketDrawResult, "order">;
 }
 
+/** The id of the `index`-th series (1-based) of a Swiss round. */
+export const swissFixtureId = (round: number, index: number) =>
+	`swiss-${round}-${index}`;
+
 function swissFixtures(
 	node: StageNode,
 	teams: Parameters<typeof pairSwissRound>[0],
@@ -61,7 +65,7 @@ function swissFixtures(
 	const relaxed = pairing.relaxed.filter((rule) => rule !== "record");
 	return {
 		fixtures: pairings.map(({ a, b, bestOf, priority }, index) => ({
-			id: `swiss-${round}-${index + 1}`,
+			id: swissFixtureId(round, index + 1),
 			teams: [a, b],
 			round,
 			bestOf: bestOf as SeasonFixture["bestOf"],
