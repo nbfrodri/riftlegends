@@ -600,6 +600,29 @@ describe("#535 competition rules", () => {
 		});
 	});
 
+	it("accepts series lost as a criterion, for a Swiss ranked by record (#427)", () => {
+		const tiebreak = ["seriesWins", "seriesLosses", "draw"];
+		expect(validateFormat({ ...league(), tiebreak })).toMatchObject({
+			ok: true,
+			competition: { tiebreak },
+		});
+	});
+
+	it("accepts a stage's own criteria and checks them like the competition's (#734)", () => {
+		const c = league();
+		const tiebreak = ["seriesWins", "seriesLosses", "draw"];
+		const withCriteria = (criteria: string[]) => ({
+			...c,
+			stages: [c.stages[0], { ...c.stages[1], tiebreak: criteria }],
+		});
+		expect(validateFormat(withCriteria(tiebreak))).toMatchObject({
+			ok: true,
+			competition: { stages: [{}, { tiebreak }] },
+		});
+		invalidAt(withCriteria(["seriesWins", "seriesWins"]), "stages.1.tiebreak");
+		invalidAt(withCriteria(["draw", "seriesWins"]), "stages.1.tiebreak.0");
+	});
+
 	it("accepts a last cross-group round and winner/loser group standings sources", () => {
 		const c = league();
 		expect(

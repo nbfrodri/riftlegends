@@ -1,15 +1,10 @@
 import { ageOn } from "@rift-legends/contracts/age";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
-import { placeholderToday } from "./placeholder-players";
+import { gameDate } from "./game-date";
 
-/**
- * The age on the game date (never the system clock), or undefined when the
- * birth date is unknown. Until careers exist the game date is the placeholder
- * the sidebar shows.
- */
-export const playerAge = (birthDate?: string) =>
-	ageOn(birthDate, placeholderToday);
+/** The age on the game date, or undefined when the birth date is unknown. */
+export const playerAge = (birthDate?: string) => ageOn(birthDate, gameDate);
 
 /**
  * A player's age as a number, `~` before it when only the birth year is
