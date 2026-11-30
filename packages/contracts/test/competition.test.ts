@@ -836,5 +836,8 @@ describe("bracket draw as stage data (#626, SO11)", () => {
 		expect(parse(drawn)).toBe(true);
 		expect(parse({ ...drawn, pairs: [["a", "a"]] })).toBe(false);
 		expect(parse({ ...drawn, relaxed: ["luck"] })).toBe(false);
+		// #648: a group draw by pots, where the tier is the pot.
+		expect(parse({ ...drawn, kind: "pots", relaxed: ["league"] })).toBe(true);
+		expect(parse({ ...drawn, kind: "luck" })).toBe(false);
 	});
 });

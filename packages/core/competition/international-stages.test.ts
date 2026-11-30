@@ -216,6 +216,28 @@ describe("First Stand groups (plan 12 §6, SO17)", () => {
 		}
 	});
 
+	it("#648: each group announces its own part of the draw, with each team's pot", () => {
+		const { resolve } = seasonFor("first-stand", [2, 2, 1, 1, 1, 1]);
+		for (const stage of ["groupA", "groupB"]) {
+			const ready = resolve(stage, 7);
+			if (ready.status !== "ready") throw new Error("Group not ready");
+			const ids = ready.entrants.map((e) => e.team);
+			expect(ready.draw).toEqual({
+				kind: "pots",
+				tiers: ids.map((team) => ({
+					team,
+					tier: POTS.findIndex((pot) => pot.includes(team)) + 1,
+				})),
+				// GSL opening: 1 against 4 and 2 against 3, pot order.
+				pairs: [
+					[ids[0], ids[3]],
+					[ids[1], ids[2]],
+				],
+				relaxed: [],
+			});
+		}
+	});
+
 	it("rejects pots that do not match the group size", () => {
 		const { event } = seasonFor("first-stand", [2, 2, 1, 1, 1, 1]);
 		const bad = structuredClone(event);

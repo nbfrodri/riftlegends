@@ -138,8 +138,8 @@ function bracketDraw(
 ): DrawView | undefined {
 	const progress = season.stages.get(stageKey(node.ref));
 	const draw = progress?.draw;
-	const entries = draw && listed(season, node);
-	if (!draw || !entries) return undefined;
+	const entries = draw && !draw.kind && listed(season, node);
+	if (!draw || draw.kind || !entries) return undefined;
 	const byPlace = new Map(entries.map((entry) => [entry.initialSeed, entry]));
 	const origins = rules.tiers.map((places, index) => {
 		const tier = [...places]

@@ -7,7 +7,12 @@ import {
 	type StageOutcome,
 	type StageOutcomes,
 } from "./qualification";
-import { drawStageGroup, seedGroups, seedStage } from "./stage-draw";
+import {
+	drawStageGroup,
+	openingPairs,
+	seedGroups,
+	seedStage,
+} from "./stage-draw";
 import {
 	drawnGroup,
 	type IncomingPlace,
@@ -65,9 +70,17 @@ type Resolution =
 			entrants: readonly StageSeed[];
 			groups: readonly (readonly string[])[] | undefined;
 			relaxed: readonly "league"[];
-			/** The bracket draw that ordered the seeds, if the stage has one. */
-			draw?: Omit<BracketDrawResult, "order">;
+			/** The draw that ordered the seeds, if the stage has one. */
+			draw?: StageDraw;
 	  };
+
+/** A bracket draw, or this stage's group of a draw by pots (#648). */
+export type StageDraw =
+	| (Omit<BracketDrawResult, "order"> & { readonly kind?: undefined })
+	| (Omit<BracketDrawResult, "order" | "relaxed"> & {
+			readonly kind: "pots";
+			readonly relaxed: "league"[];
+	  });
 
 type StageSource = ReturnType<typeof sourcesOf>[number];
 
@@ -244,7 +257,21 @@ export function resolveStage(
 			rootSeed,
 			season,
 		);
-		return { status: "ready", entrants, groups: undefined, relaxed };
+		return {
+			status: "ready",
+			entrants,
+			groups: undefined,
+			relaxed,
+			draw: {
+				kind: "pots",
+				tiers: entrants.map(({ team, pot }) => ({ team, tier: pot })),
+				pairs: openingPairs(
+					node,
+					entrants.map(({ team }) => team),
+				),
+				relaxed: [...relaxed],
+			},
+		};
 	}
 	const drawn = drawStage(graph, node, ordered, outcomes, rootSeed, season);
 	const seeded = drawn?.entrants ?? seedStage(node, ordered, rootSeed, season);
