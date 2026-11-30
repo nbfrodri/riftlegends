@@ -97,12 +97,22 @@ test("U3: Settings shows the content cache as not downloaded when offline", asyn
 });
 
 const TABS = {
-	en: ["General", "Display", "Sound", "Match", "Data", "Shortcuts", "Credits"],
+	en: [
+		"General",
+		"Display",
+		"Sound",
+		"Match",
+		"Accessibility",
+		"Data",
+		"Shortcuts",
+		"Credits",
+	],
 	es: [
 		"General",
 		"Pantalla",
 		"Sonido",
 		"Partida",
+		"Accesibilidad",
 		"Datos",
 		"Atajos",
 		"Créditos",
