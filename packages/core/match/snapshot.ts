@@ -6,7 +6,7 @@ import type {
 	Side,
 } from "@rift-legends/contracts";
 import { SCALE } from "../math";
-import { type MatchState, minuteOf, SOUL } from "./state";
+import { type MatchState, SOUL } from "./state";
 import { trackPlayerStats } from "./stats";
 
 // Cosmetic CS, rounded down: role share × (minute × (6 + farming / 40)
@@ -69,11 +69,7 @@ export function trackSnapshots(initial: MatchState, content: MatchContent) {
 		red: new Map<MatchEvent["zone"], number>(),
 	};
 
-	return (
-		state: MatchState,
-		events: readonly MatchEvent[],
-		elapsed: number,
-	): MapSnapshot => {
+	return (state: MatchState, events: readonly MatchEvent[]): MapSnapshot => {
 		for (const event of events) {
 			stats.record(event);
 			if (event.kind === "lane") {
@@ -88,8 +84,9 @@ export function trackSnapshots(initial: MatchState, content: MatchContent) {
 			minute: state.minute,
 			blue: side(state, "blue"),
 			red: side(state, "red"),
+			// The minutes the loop has paid, also when the nexus falls at second 0.
 			players: stats.at(
-				minuteOf(elapsed),
+				state.minute,
 				({ player, role, side }, { kills, deaths, assists }, gold) => {
 					const zone = ROLE_ZONE[role];
 					const won = zone ? (laneGold[side].get(zone) ?? 0) : 0;

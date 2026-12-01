@@ -152,7 +152,7 @@ export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
 	let state = createMatch(setup);
 	const events: MatchEvent[] = [];
 	const capture = trackSnapshots(state, setup.match);
-	const snapshots = [capture(state, [], 0)];
+	const snapshots = [capture(state, [])];
 	while (state.winner === null) {
 		if (state.minute >= RUNAWAY) {
 			throw new Error(`No nexus fell in ${RUNAWAY} minutes`);
@@ -160,10 +160,7 @@ export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
 		const next = playMinute(state, contests);
 		events.push(...next.events);
 		state = next.state;
-		const elapsed = state.winner
-			? matchDuration(next.events.at(-1))
-			: state.minute * 60;
-		snapshots.push(capture(state, next.events, elapsed));
+		snapshots.push(capture(state, next.events));
 	}
 	return { state, events, snapshots };
 }
