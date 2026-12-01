@@ -2,12 +2,15 @@ import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CoreRequestError, useCore } from "../core";
+import { mySeries } from "../settings/my-series";
 import type { SeasonHandle, SeasonOverview } from "./season";
 
 // «Jugar día», «Hasta fin de fase» and «Toda la temporada» (plan 31, U2): the
 // renderer plays each day a few series at a time (`season.playDay` with
 // `maxSeries`), so no request keeps the core busy for long and «Parar» takes
 // effect after the current batch, while the core plays in its own process (E3).
+// The user's series stops the advance, or with «Simular» in Settings the core
+// plays it with the coaches and the advance goes on (plan 32, E5).
 
 /** Series per request: a busy day of a real season takes seconds (#584). */
 const BATCH_SERIES = 2;
@@ -200,13 +203,25 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					const waiting = result.facts.find(
 						({ type }) => type === "competition.seriesPending",
 					);
+					const simulate = waiting && mySeries.get() === "simulate";
+					if (simulate) {
+						const simulated = await core.send({
+							v: CONTRACT_VERSION,
+							kind: "season.simulateSeries",
+							sessionId: season.sessionId,
+							expectedPosition: season.position.current,
+							payload: { series: waiting.series as string },
+						});
+						if (!simulated.ok) throw new CoreRequestError(simulated.error);
+						season.position.current = simulated.position;
+					}
 					const playing = current.day;
 					current = await overview();
 					if (!mounted.current) return;
 					const day = current.day ?? toDay;
 					setRun((shown) => shown && { ...shown, day });
 					unseen();
-					if (waiting) {
+					if (waiting && !simulate) {
 						setPending({
 							series: waiting.series as string,
 							teams: waiting.teams as [string, string],

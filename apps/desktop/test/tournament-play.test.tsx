@@ -8,6 +8,7 @@ import {
 	defaultDraftTimer,
 	draftTimer,
 } from "../src/renderer/settings/draft-timer";
+import { defaultMySeries, mySeries } from "../src/renderer/settings/my-series";
 import { hostCore, renderWithCore } from "./season-core";
 
 // U10 (plan 31): a tournament is played from its hub; the user's series goes
@@ -15,6 +16,7 @@ import { hostCore, renderWithCore } from "./season-core";
 
 afterEach(() => {
 	draftTimer.set(defaultDraftTimer);
+	mySeries.set(defaultMySeries);
 	cleanup();
 	vi.restoreAllMocks();
 });
@@ -124,6 +126,31 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		expect(played?.payload).toMatchObject({ timer: false });
 		// Only this series: the setting stays on.
 		expect(draftTimer.get()).toEqual({ enabled: true, seconds: 20 });
+	});
+
+	test("J5: with «Simulate», my series is played by my coach and the advance goes on", async () => {
+		mySeries.set("simulate");
+		const { api, user } = await startTournament(false);
+		await user.click(
+			within(advance()).getByRole("button", { name: "Play day" }),
+		);
+		const kinds = () => api.send.mock.calls.map(([command]) => command.kind);
+		await waitFor(() => expect(kinds()).toContain("season.simulateSeries"));
+		const playDay = within(advance()).getByRole("button", { name: "Play day" });
+		await waitFor(() => expect(playDay.hasAttribute("disabled")).toBe(false));
+		expect(kinds()).not.toContain("season.playSeries");
+		expect(within(advance()).queryByText(/^Your series: /)).toBeNull();
+		// The whole first day is played, mine included.
+		const schedule = (await api.query({
+			v: CONTRACT_VERSION,
+			kind: "competition.schedule",
+			sessionId: api.send.mock.calls.at(-1)?.[0].sessionId ?? 0,
+			params: {},
+		})) as { view: { day: number; status: string }[] };
+		const first = schedule.view.filter(
+			({ day }) => day === schedule.view[0]?.day,
+		);
+		expect(first.map(({ status }) => status)).toEqual(["played", "played"]);
 	});
 
 	test("the advance stays disabled and the panel busy until the day state is known (#664)", async () => {

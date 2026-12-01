@@ -20,6 +20,11 @@ import {
 	MATCH_SPEED_STORAGE_KEY,
 	matchSpeed,
 } from "../src/renderer/settings/match-speed";
+import {
+	defaultMySeries,
+	MY_SERIES_STORAGE_KEY,
+	mySeries,
+} from "../src/renderer/settings/my-series";
 import { fakeAssets } from "./fake-assets";
 import { renderInLocale } from "./render-in-locale";
 
@@ -30,6 +35,7 @@ beforeEach(() => {
 	draftTimer.set(defaultDraftTimer);
 	fearlessDefault.set(defaultFearless);
 	matchSpeed.set(defaultMatchSpeed);
+	mySeries.set(defaultMySeries);
 	localStorage.clear();
 	window.history.replaceState(null, "", "?content=fictional");
 });
@@ -221,5 +227,55 @@ describe("plan 32, E3: default match speed", () => {
 			screen.getByRole("heading", { name: "Velocidad de la partida" }),
 		).toBeTruthy();
 		expect(speedOf("Velocidad de la partida")).toEqual(["×1"]);
+	});
+});
+
+// Plan 32, E5 (J5): what the advance does when the user's series comes up.
+
+describe("plan 32, E5: when your series comes up", () => {
+	test("the Match tab offers stop and simulate, with stop by default", async () => {
+		await renderMatchTab();
+		const panel = screen.getByRole("tabpanel");
+		expect(
+			within(panel).getByRole("heading", { name: "When your series comes up" }),
+		).toBeTruthy();
+		expect(
+			within(
+				screen.getByRole("radiogroup", { name: "When your series comes up" }),
+			)
+				.getAllByRole("radio")
+				.map((radio) => radio.closest("label")?.textContent),
+		).toEqual(["Stop", "Simulate"]);
+		expect(checked("When your series comes up")).toBe("Stop");
+	});
+
+	test("J5: a change is stored and read back", async () => {
+		const user = await renderMatchTab();
+		await user.click(screen.getByRole("radio", { name: "Simulate" }));
+		expect(localStorage.getItem(MY_SERIES_STORAGE_KEY)).toBe("simulate");
+		expect(mySeries.get({ reload: true })).toBe("simulate");
+		expect(checked("When your series comes up")).toBe("Simulate");
+	});
+
+	test.each(["play", '"stop"x', "[]", "true"])(
+		"a stored value that is not valid (%s) falls back to stop",
+		async (raw) => {
+			localStorage.setItem(MY_SERIES_STORAGE_KEY, raw);
+			expect(mySeries.get({ reload: true })).toBe("stop");
+			await renderMatchTab();
+			expect(checked("When your series comes up")).toBe("Stop");
+		},
+	);
+
+	test("is translated to Spanish", async () => {
+		await renderMatchTab("es-ES");
+		expect(
+			screen.getByRole("heading", { name: "Al llegar tu serie" }),
+		).toBeTruthy();
+		expect(
+			within(screen.getByRole("radiogroup", { name: "Al llegar tu serie" }))
+				.getAllByRole("radio")
+				.map((radio) => radio.closest("label")?.textContent),
+		).toEqual(["Parar", "Simular"]);
 	});
 });

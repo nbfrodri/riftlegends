@@ -9,6 +9,7 @@ import {
 } from "./draft-timer";
 import { FEARLESS_MODES, fearlessDefault } from "./fearless";
 import { matchSpeed } from "./match-speed";
+import { MY_SERIES_MODES, mySeries } from "./my-series";
 
 const title =
 	"font-bold font-display text-[clamp(16px,1.45vw,23px)] leading-[1.1] tracking-[-0.045em]";
@@ -20,6 +21,7 @@ export function MatchSettings() {
 			<DraftTimerSettings />
 			<FearlessSettings />
 			<SpeedSettings />
+			<MySeriesSettings />
 		</>
 	);
 }
@@ -126,6 +128,36 @@ function SpeedSettings() {
 					value={speed}
 					onChange={matchSpeed.set}
 					options={speedOptions(t)}
+					className="text-[13px]"
+				/>
+			</div>
+		</section>
+	);
+}
+
+/**
+ * Settings > Match (plan 32, E5): what the advance does when the user's series
+ * comes up in Tournament and Competition.
+ */
+function MySeriesSettings() {
+	const { t } = useTranslation();
+	const mode = useSyncExternalStore(mySeries.subscribe, mySeries.get);
+	return (
+		<section aria-labelledby="settings-my-series" className="max-w-[640px]">
+			<h2 id="settings-my-series" className={title}>
+				{t("settings.mySeries.title")}
+			</h2>
+			<p className="mt-1 text-muted">{t("settings.mySeries.description")}</p>
+			<div className="mt-3 grid grid-cols-[auto_auto] items-center justify-start gap-x-6 gap-y-3">
+				<span className="text-muted">{t("settings.mySeries.start")}</span>
+				<SegmentedControl
+					label={t("settings.mySeries.title")}
+					value={mode}
+					onChange={mySeries.set}
+					options={MY_SERIES_MODES.map((value) => ({
+						value,
+						label: t(`settings.mySeries.${value}`),
+					}))}
 					className="text-[13px]"
 				/>
 			</div>

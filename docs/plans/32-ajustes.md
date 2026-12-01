@@ -66,7 +66,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | J2 | Duración por turno: 20, 30, 45 o 60 s, 30 s por defecto; la barra, el texto del lector de pantalla y el `draft.timeout` usan la duración elegida | Los tics de los últimos 10 s (#505) siguen igual; con la duración más corta también caben |
 | J3 | Velocidad por defecto de la partida: ×1; cada serie empieza con ella | Cambiarla dentro de la partida vale para el resto de la serie, no cambia el ajuste |
 | J4 | Fearless por defecto: hard; es el valor inicial en el draft rápido y en Torneo | La serie y el torneo aún pueden elegir otro |
-| J5 | Al llegar tu serie: «Parar» por defecto (como hoy) | Con «Simular», la juega la IA con el coach de tu equipo y el avance sigue ([decisión 4](#5-decisiones-del-usuario-29-11-2026)) |
+| J5 | Al llegar tu serie: «Parar» por defecto (como hoy) | Con «Simular», la juega la IA como una serie suya, cada equipo con su coach, y el avance sigue ([decisión 4](#5-decisiones-del-usuario-29-11-2026)) |
 
 ### Accesibilidad
 
@@ -138,7 +138,7 @@ Regla: en el **renderer** (`localStorage`) lo que solo usa la interfaz; en **mai
 - **Temporizador.** `pacing.turnMs` deja de ser una constante y sale del ajuste. El núcleo no cambia: solo recibe `draft.timeout` cuando la interfaz lo manda. El ajuste da el valor inicial de los controles de la serie; el control de cada serie sigue ahí.
 - **Velocidad.** `usePlayback` recibe la velocidad inicial. La de la serie en curso vive en la sesión de draft, para que un Bo5 no vuelva a ×1 en cada mapa.
 - **Fearless.** Valor inicial del control en el draft rápido y en Torneo. El núcleo no cambia.
-- **Al llegar tu serie.** Hoy el núcleo siempre para (`competition.seriesPending`) y el avance se detiene. Con «Simular», el avance manda un comando nuevo del núcleo que juega la serie pendiente con el coach de tu equipo en los dos lados y registra el mismo hecho `competition.seriesRecorded` que las series de la IA ([decisión 4](#5-decisiones-del-usuario-29-11-2026)).
+- **Al llegar tu serie.** Hoy el núcleo siempre para (`competition.seriesPending`) y el avance se detiene. Con «Simular», el avance manda un comando nuevo del núcleo (`season.simulateSeries`) que juega la serie pendiente como una serie de la IA, cada equipo con su coach, y registra el mismo hecho `competition.seriesRecorded` que las series de la IA ([decisión 4](#5-decisiones-del-usuario-29-11-2026)).
 - **Reducir movimiento.** Con «Siempre», el renderer pone `data-motion="reduce"` en `<html>`. `useReducedMotion` mira el atributo y la consulta del sistema. En CSS se redefinen `motion-safe` y `motion-reduce` con `@custom-variant` (Tailwind v4 permite sustituir variantes, como hace con `dark`), y los cuatro bloques `@media (prefers-reduced-motion)` de `styles.css` y del ui-kit añaden el mismo selector. Afecta a 8 archivos con el hook y 9 con las variantes. La reproducción de la partida deja de depender de reducir movimiento: sigue a la velocidad elegida y solo se quitan las animaciones ([decisión 5](#5-decisiones-del-usuario-29-11-2026)).
 - **Daltonismo.** El tema es `@theme static`, así que las utilidades usan `var(--color-side-*)`. Basta redefinir las dos variables con `html[data-palette="cvd"]`. Ya no hay colores de lado fijos en el código (el barrido de PixiJS usa un azul de acción, no de lado).
 - **Escala.** Main aplica `setZoomFactor` al cargar y al cambiar. Como el diseño exige al menos 1280×720 de vista, el tamaño mínimo de la ventana pasa a ser 1280×720 por la escala (a 125 %, 1600×900). Las escalas que no caben en el área de trabajo de la pantalla se desactivan ([decisión 2](#5-decisiones-del-usuario-29-11-2026)). Al arrancar, una escala guardada que ya no cabe pasa a la mayor que sí; si no cabe ninguna (pantalla menor que 1152×648), se queda en 100 %, o en 90 % si era la guardada (#788).
@@ -196,7 +196,7 @@ El usuario aceptó las nueve recomendaciones.
 | 1 | Paleta para daltonismo | Azul actual (`#88d6ff`) y naranja `#ffb35c`. Cumple AA (≥ 7,9) y la diferencia simulada en protanopía sube de 28 a 77. Los lados se siguen llamando azul y rojo, como en LoL |
 | 2 | Escala por encima del 100 % | El tamaño mínimo de la ventana es 1280×720 por la escala; las escalas que no caben en la pantalla se desactivan con una explicación |
 | 3 | Duraciones del temporizador | 20, 30, 45 y 60 s; 30 s por defecto |
-| 4 | Al llegar tu serie | «Parar» (por defecto) o «Simular»: la juega la IA con el coach de tu equipo, con un comando nuevo y el mismo hecho `competition.seriesRecorded`. El plan 29 solo cambiará quién decide |
+| 4 | Al llegar tu serie | «Parar» (por defecto) o «Simular»: la juega la IA como una serie suya, cada equipo con su coach, con un comando nuevo y el mismo hecho `competition.seriesRecorded`. El plan 29 solo cambiará quién decide |
 | 5 | Partida con reducir movimiento | Se sigue reproduciendo a la velocidad elegida; solo se quitan las animaciones. Hoy salta al final |
 | 6 | Dónde se publican las releases | En el **repo principal**, que ya es público. **Cambia una decisión vigente** (repo público aparte, ADR 0001 y filas del 19-11 y 22-11 del registro): la fila se actualiza en el PR de E13, después de la reorganización del registro (#682) |
 | 7 | Sin releases publicadas | «Aún no hay versiones publicadas», en texto atenuado, no un error |
