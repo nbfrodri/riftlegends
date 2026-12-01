@@ -1,32 +1,29 @@
-import { Icon as GameIcon } from "@iconify/react";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { Database, Settings, Swords } from "lucide-react";
+import {
+	Boxes,
+	Database,
+	Flag,
+	Layers3,
+	SlidersHorizontal,
+	Swords,
+	Trophy,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { menuIcons } from "./menu-icons";
 import type { SettingsSearch } from "./settings/settings-screen";
 
 const modes = [
-	{
-		label: "draft.crumb.root",
-		path: "/draft",
-		icon: menuIcons["crossed-swords"],
-	},
-	{
-		label: "shell.nav.tournament",
-		path: "/torneo",
-		icon: menuIcons["laurels-trophy"],
-	},
-	{ label: "menu.sandbox", path: "/sandbox", icon: menuIcons.world },
+	{ label: "draft.crumb.root", path: "/draft", icon: Layers3 },
+	{ label: "shell.nav.tournament", path: "/torneo", icon: Trophy },
+	{ label: "menu.sandbox", path: "/sandbox", icon: Boxes },
 ] as const;
 
 const tools = [
 	{ label: "shell.nav.champions", path: "/campeones", icon: Swords },
 	{ label: "shell.nav.database", path: "/base-de-datos", icon: Database },
+	{ label: "shell.nav.settings", path: "/ajustes", icon: SlidersHorizontal },
 ] as const;
-
-const gameIcon = "relative size-[clamp(48px,5.8vw,96px)]";
 
 const tile =
 	"relative flex min-w-0 flex-col items-start justify-between overflow-hidden border border-line p-[clamp(16px,1.8vw,32px)]";
@@ -53,14 +50,6 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 							{t("shell.title")}
 						</h1>
 					</div>
-					<Button
-						variant="secondary"
-						className="ml-auto self-start px-4 py-2"
-						onClick={() => void navigate({ to: "/ajustes", search: settings })}
-					>
-						<Settings aria-hidden="true" size={18} />
-						{t("shell.nav.settings")}
-					</Button>
 				</header>
 				<nav aria-label={t("menu.title")}>
 					<div className="grid grid-cols-4 gap-gap">
@@ -68,11 +57,7 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 							className={cn(tile, "bg-panel")}
 							aria-labelledby="career-heading"
 						>
-							<GameIcon
-								icon={menuIcons.castle}
-								aria-hidden="true"
-								className={cn(gameIcon, "text-muted")}
-							/>
+							<Flag aria-hidden="true" size={32} className="text-muted" />
 							<div>
 								<h2 id="career-heading" className={label}>
 									{t("menu.career")}
@@ -90,7 +75,7 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 								</p>
 							</div>
 						</section>
-						{modes.map(({ label: key, path, icon }) => (
+						{modes.map(({ label: key, path, icon: Icon }) => (
 							<button
 								type="button"
 								key={path}
@@ -100,10 +85,10 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 									"menu-tile press h-[clamp(180px,35vh,360px)] cursor-pointer bg-panel text-left hover:border-action hover:bg-surface",
 								)}
 							>
-								<GameIcon
-									icon={icon}
+								<Icon
 									aria-hidden="true"
-									className={cn(gameIcon, "text-action")}
+									strokeWidth={1}
+									className="relative size-[clamp(48px,5.8vw,96px)] text-action"
 								/>
 								<span className={label}>{t(key)}</span>
 							</button>
@@ -114,8 +99,14 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 							<Button
 								key={path}
 								variant="ghost"
-								className="px-3 py-2"
-								onClick={() => void navigate({ to: path })}
+								className={cn("px-3 py-2", path === "/ajustes" && "ml-auto")}
+								onClick={() =>
+									void navigate(
+										path === "/ajustes"
+											? { to: path, search: settings }
+											: { to: path },
+									)
+								}
 							>
 								<Icon aria-hidden="true" size={18} />
 								{t(key)}

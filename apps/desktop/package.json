@@ -9,7 +9,6 @@
 		"e2e:visual": "playwright test -c playwright.visual.config.ts"
 	},
 	"dependencies": {
-		"@iconify/react": "^6.0.4",
 		"@rift-legends/core": "workspace:*",
 		"@rift-legends/i18n": "workspace:*",
 		"@rift-legends/ui-kit": "workspace:*",
@@ -24,7 +23,6 @@
 		"react-i18next": "18.0.3"
 	},
 	"devDependencies": {
-		"@iconify-json/game-icons": "^1.2.4",
 		"@playwright/test": "1.65.1",
 		"@rift-legends/contracts": "workspace:*",
 		"@tailwindcss/vite": "4.3.5",
