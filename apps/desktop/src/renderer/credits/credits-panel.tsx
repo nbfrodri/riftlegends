@@ -7,7 +7,6 @@ import {
 	type LucideIcon,
 	MousePointer2,
 	Scale,
-	Shapes,
 	Trophy,
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
@@ -25,7 +24,6 @@ const ICONS: Record<Source["id"], LucideIcon> = {
 	communityDragon: Images,
 	lolesports: Trophy,
 	kenney: MousePointer2,
-	gameIcons: Shapes,
 };
 
 const gutter = "px-[clamp(14px,1.35vw,28px)]";

@@ -5,6 +5,5 @@ export const CREDIT_LINK_HOSTS: readonly string[] = [
 	"www.communitydragon.org",
 	"lolesports.com",
 	"kenney.nl",
-	"game-icons.net",
 	"www.npmjs.com",
 ];
