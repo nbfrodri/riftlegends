@@ -251,8 +251,29 @@ a:any-link {
 	clip-path: polygon(70% 0, 100% 0, 100% 100%);
 }
 
+/* While the pointer is on a tile it stays lit: brighter panel, border, lines
+   and icon frame. */
 .menu-tile-live:hover {
-	border-color: color-mix(in srgb, var(--color-action) 55%, var(--color-line));
+	border-color: var(--color-action);
+	background: linear-gradient(
+		155deg,
+		color-mix(in srgb, var(--color-action) 14%, var(--color-surface)),
+		var(--color-surface) 55%,
+		var(--color-panel)
+	);
+}
+
+.menu-tile-live:hover::before {
+	background: repeating-linear-gradient(
+		135deg,
+		transparent 0 17px,
+		color-mix(in srgb, var(--color-action) 30%, transparent) 17px 18px
+	);
+}
+
+.menu-tile-live:hover .menu-icon {
+	border-color: var(--color-action);
+	background: color-mix(in srgb, var(--color-action) 12%, var(--color-canvas));
 }
 
 .menu-icon {
