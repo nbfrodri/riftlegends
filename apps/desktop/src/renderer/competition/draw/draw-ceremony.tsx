@@ -40,12 +40,15 @@ export function DrawCeremony({
 	competition,
 	draw,
 	names,
+	pots = false,
 	end,
 	onClose,
 }: {
 	competition: string;
 	draw: DrawView;
 	names: CeremonyNames;
+	/** A bracket drawn from pots, not tiers: round 1 of the Worlds Swiss (#717). */
+	pots?: boolean;
 	end: CeremonyEnd;
 	onClose: () => void;
 }) {
@@ -56,6 +59,7 @@ export function DrawCeremony({
 	const pressedBackdrop = useRef(false);
 	const [placed, setPlaced] = useState(0);
 	const [skipped, setSkipped] = useState(false);
+	const fromPots = pots || draw.kind === "groups";
 	const total = draw.steps.length;
 	const done = placed >= total;
 	const ball = useDrawBall(dialog, placed);
@@ -83,7 +87,7 @@ export function DrawCeremony({
 		id ? names.team(id).name : t("competition.ceremony.empty");
 	const origin = (number: number) => {
 		const found = draw.origins.find((o) => o.number === number);
-		return found ? originName(t, draw, found) : String(number);
+		return found ? originName(t, fromPots, found) : String(number);
 	};
 	const lastText =
 		last &&
@@ -194,19 +198,21 @@ export function DrawCeremony({
 							{title}
 						</h2>
 						<p className="mt-[clamp(4px,0.8vh,8px)] text-[clamp(13px,1.9vh,16px)] text-muted">
-							{ruleText(t, draw)}
+							{ruleText(t, draw, fromPots)}
 						</p>
 					</div>
 				</header>
-				<div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-[clamp(14px,1.6vw,28px)] px-[clamp(18px,2vw,36px)] py-[clamp(10px,2vh,22px)]">
+				<div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-[clamp(14px,1.6vw,28px)] px-[clamp(18px,2vw,36px)] py-[clamp(8px,1.4vh,22px)]">
 					<section
-						aria-label={t(`competition.ceremony.origins.${draw.kind}`)}
-						className="flex min-w-0 flex-col gap-[clamp(6px,1.1vh,10px)]"
+						aria-label={t(
+							`competition.ceremony.origins.${fromPots ? "pots" : "tiers"}`,
+						)}
+						className="flex min-w-0 flex-col gap-[clamp(4px,0.8vh,10px)]"
 					>
 						{draw.origins.map((row) => (
 							<OriginPot
 								key={row.number}
-								title={originName(t, draw, row)}
+								title={originName(t, fromPots, row)}
 								size={row.teams.length}
 								teams={row.teams
 									.filter((id) => !drawn.has(id))
