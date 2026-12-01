@@ -1,0 +1,142 @@
+import { join } from "node:path";
+import {
+	CONTRACT_VERSION,
+	competitionCommands,
+	parseCommand,
+} from "@rift-legends/contracts";
+import {
+	CONTENT_VERSION,
+	openSession,
+	packagedDraftContent,
+	packagedMatchContent,
+	readSeason,
+	type SeasonSession,
+	type Session,
+	saveSeason,
+	seasonDispatcher,
+	seasonStateWith,
+} from "@rift-legends/core";
+import { describe, expect, it } from "vitest";
+import { season } from "../../core/competition/season-human.fixtures";
+import {
+	type CareerStore,
+	createCareer,
+	openCareer,
+	persistCommand,
+	recordOf,
+	type Snapshot,
+} from "../index";
+import { meta, tempDir } from "./toy";
+
+// Plan 13, P5 (#727) with a real SQLite file: a season saved command by
+// command, in batches and with the user's series simulated, reads back the
+// same state from the file.
+
+const dir = tempDir();
+const file = () => join(dir(), "career.sqlite");
+
+const content = {
+	content: packagedDraftContent,
+	match: packagedMatchContent,
+	version: CONTENT_VERSION,
+};
+
+const saved: Snapshot<SeasonSession> = (state, previous) => ({
+	...saveSeason(state, previous),
+	gameDate: String(state.season?.year ?? 0),
+});
+
+const command = (
+	session: Session<SeasonSession>,
+	kind: string,
+	payload: object,
+) => {
+	const parsed = parseCommand(competitionCommands, {
+		v: CONTRACT_VERSION,
+		sessionId: session.id,
+		kind,
+		expectedPosition: session.position,
+		payload,
+	});
+	if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+	return parsed.command;
+};
+
+function playSaved() {
+	const fresh = openSession<SeasonSession>(
+		1,
+		seasonStateWith(function* () {
+			yield content;
+		}),
+	);
+	const created = seasonDispatcher.handle(
+		fresh,
+		command(fresh, "season.create", season),
+	);
+	let session = created.session;
+	const store: CareerStore = createCareer(file(), {
+		meta,
+		content: {},
+		record: recordOf(session, saved, fresh.state),
+	});
+	const send = (kind: string, payload: object) => {
+		const handled = persistCommand(
+			store,
+			seasonDispatcher.handle,
+			session,
+			command(session, kind, payload),
+			saved,
+		);
+		if (!handled.response.ok)
+			throw new Error(JSON.stringify(handled.response.error));
+		session = handled.session;
+	};
+	return { store, send, state: () => session.state };
+}
+
+describe("a season saved in a career file", () => {
+	it("P5: reads back the state of every command, with one row per series", () => {
+		const game = playSaved();
+		const check = () => {
+			const store = openCareer(file());
+			const loaded = store.load();
+			store.close();
+			const read = readSeason(loaded, content);
+			expect(saveSeason(read).state).toBe(saveSeason(game.state()).state);
+			expect(read.season?.records).toStrictEqual(game.state().season?.records);
+			expect(read.dayLog).toStrictEqual(game.state().dayLog);
+			return loaded.series.length;
+		};
+		let rows = 0;
+		for (let guard = 0; guard < 100; guard++) {
+			const running = game.state().season;
+			if (running?.pending)
+				game.send("season.simulateSeries", { series: running.pending });
+			else if (running && running.outcomes.size < running.graph.nodes.size)
+				game.send("season.playDay", {
+					day: nextDay(game.state()),
+					maxSeries: 1,
+				});
+			else break;
+			rows = check();
+		}
+		game.store.close();
+		expect(rows).toBe(game.state().season?.records.size);
+		expect(rows).toBe(6);
+	});
+});
+
+/** The first day with a series still to play. */
+function nextDay(state: SeasonSession) {
+	const result = seasonDispatcher.query(
+		{ id: 1, position: 0, state },
+		{
+			v: CONTRACT_VERSION,
+			sessionId: 1,
+			kind: "season.overview",
+			params: {},
+		},
+	);
+	if (!result.ok) throw new Error("overview");
+	return (result.view as { day: number }).day;
+}

@@ -1,7 +1,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
-import type { Fact, Session } from "@rift-legends/core";
+import type { Fact, SeriesRow, Session } from "@rift-legends/core";
 import { SCHEMA_V1, SCHEMA_VERSION } from "./schema";
 
 /** The last applied command, kept to answer a retry after reopening. */
@@ -21,6 +21,8 @@ export interface CommandRecord {
 	readonly state: string;
 	readonly gameDate: string;
 	readonly last: LastCommand;
+	/** The series records this command played, one row each. */
+	readonly series?: readonly SeriesRow[];
 }
 
 interface LoadedCareer {
@@ -31,6 +33,7 @@ interface LoadedCareer {
 	readonly content: unknown;
 	readonly position: number;
 	readonly state: string;
+	readonly series: readonly SeriesRow[];
 	readonly last: LastCommand;
 }
 
@@ -109,6 +112,7 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		content: JSON.parse(content.json as string),
 		position: state.position as number,
 		state: state.state as string,
+		series: [],
 		last: {
 			expectedPosition: state.last_expected as number,
 			key: state.last_key as string,

@@ -2,8 +2,14 @@ import type { Response } from "@rift-legends/contracts";
 import type { Fact, Session } from "@rift-legends/core";
 import type { CareerStore, CommandRecord } from "./store";
 
-/** How a module serializes its state, and the game date it has reached. */
-export type Snapshot<S> = (state: S) => { state: string; gameDate: string };
+/**
+ * How a module serializes its state, and the game date it has reached. It
+ * gets the state of the last save too, to write only its new series rows.
+ */
+export type Snapshot<S> = (
+	state: S,
+	previous?: S,
+) => Pick<CommandRecord, "state" | "gameDate" | "series">;
 
 type Handled<S> = { session: Session<S>; response: Response<Fact> };
 
@@ -11,10 +17,11 @@ type Handled<S> = { session: Session<S>; response: Response<Fact> };
 export const recordOf = <S>(
 	session: Session<S>,
 	snapshot: Snapshot<S>,
+	previous?: S,
 ): CommandRecord => {
 	if (!session.last) throw new Error("The session has not applied a command");
 	return {
-		...snapshot(session.state),
+		...snapshot(session.state, previous),
 		position: session.position,
 		last: session.last,
 	};
@@ -35,7 +42,7 @@ export const persistCommand = <S, C>(
 	const handled = handle(session, command);
 	// A rejected command or a retry leaves the position as it was.
 	if (handled.session.position !== session.position) {
-		store.save(recordOf(handled.session, snapshot));
+		store.save(recordOf(handled.session, snapshot, session.state));
 	}
 	return handled;
 };

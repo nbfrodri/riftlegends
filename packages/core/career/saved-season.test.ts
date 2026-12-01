@@ -1,0 +1,226 @@
+import { ROLES } from "@rift-legends/contracts";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import type { SeasonSession } from "../competition/handlers";
+import { type Core, core, season } from "../competition/season-human.fixtures";
+import {
+	type CareerSeason,
+	readSeason,
+	type SeriesRow,
+	saveSeason,
+} from "./saved-season";
+
+// Plan 13, P5 (#727): the season a career keeps is saved as one JSON state
+// plus one row per series record, and read back the same with the career's
+// own content. A save writes only the records that are new since the last.
+
+type Step = { batch: number | null; simulate: boolean };
+
+/** One command of the user's draft, as the screens would send it. */
+function draftTurn(game: Core) {
+	const view = game.query("draft.view", {}) as {
+		turn: { team: string; action: string; options?: string[] } | null;
+		phase: string;
+		blue: { team: string; picks: string[] };
+		red: { team: string; picks: string[] };
+		availability: { champion: string; status: string }[];
+	};
+	const { turn } = view;
+	if (view.phase === "result") return game.send("match.play", {});
+	if (turn?.team !== "forge") return game.send("draft.ai", {});
+	if (turn.action === "side")
+		return game.send("side.choose", {
+			team: "forge",
+			choice: turn.options?.[0],
+		});
+	if (turn.action === "ban")
+		return game.send("draft.ban", { team: "forge", champion: null });
+	if (turn.action === "pick") {
+		const free = view.availability.find(({ status }) => status === "free");
+		return game.send("draft.pick", { team: "forge", champion: free?.champion });
+	}
+	const mine = view.blue.team === "forge" ? view.blue : view.red;
+	const roles = Object.fromEntries(
+		ROLES.map((role, index) => [role, mine.picks[index]]),
+	);
+	return game.send("draft.roles", { team: "forge", roles });
+}
+
+/** Moves the season one command on; false once it is over. */
+function advance(game: Core, { batch, simulate }: Step) {
+	const { season: running, human } = game.state();
+	if (human && human.state.phase !== "over") {
+		draftTurn(game);
+		return true;
+	}
+	if (running?.pending) {
+		const series = running.pending;
+		if (simulate) game.send("season.simulateSeries", { series });
+		else game.send("season.playSeries", { series });
+		return true;
+	}
+	const { day } = game.query("season.overview", {}) as { day: number | null };
+	if (day === null) return false;
+	game.send("season.playDay", { day, ...(batch && { maxSeries: batch }) });
+	return true;
+}
+
+const step = fc.record({
+	batch: fc.option(fc.integer({ min: 1, max: 2 })),
+	simulate: fc.boolean(),
+});
+
+/** What the career keeps of a season session. */
+const kept = ({ loadContent: _, browse: __, ...rest }: SeasonSession) => rest;
+
+/** The content sets of the user's series, called, so states can be compared. */
+const comparable = (state: CareerSeason) =>
+	state.human
+		? {
+				...state,
+				human: {
+					...state.human,
+					state: {
+						...state.human.state,
+						library: Object.fromEntries(
+							Object.entries(state.human.state.library).map(([set, load]) => [
+								set,
+								load?.(),
+							]),
+						),
+					},
+				},
+			}
+		: state;
+
+/** Saves after every command, as the career will, and keeps the rows. */
+function saver() {
+	const rows = new Map<string, string>();
+	let previous: CareerSeason | undefined;
+	let state = "";
+	return {
+		save(current: CareerSeason) {
+			const saved = saveSeason(current, previous);
+			for (const { id, record } of saved.series) rows.set(id, record);
+			state = saved.state;
+			previous = current;
+			return saved;
+		},
+		read(content: Parameters<typeof readSeason>[1]) {
+			const series: SeriesRow[] = [...rows].map(([id, record]) => ({
+				id,
+				record,
+			}));
+			return readSeason({ state, series }, content);
+		},
+	};
+}
+
+function expectReadBack(current: CareerSeason, read: CareerSeason) {
+	expect(comparable(read)).toStrictEqual(comparable(current));
+}
+
+describe("saved season", () => {
+	it("P5: reads back every state of a season played in any order", () => {
+		fc.assert(
+			fc.property(fc.array(step, { maxLength: 60 }), (steps) => {
+				const game = core();
+				const disk = saver();
+				game.send("season.create", season);
+				disk.save(kept(game.state()));
+				for (const next of steps) {
+					if (!advance(game, next)) break;
+					const current = kept(game.state());
+					disk.save(current);
+					const content = current.season?.content;
+					if (!content) throw new Error("no season");
+					expectReadBack(current, disk.read(content));
+				}
+			}),
+			{ numRuns: 8 },
+		);
+	});
+
+	it("P5: reads back a state with no season", () => {
+		const current = kept(core().state());
+		const saved = saveSeason(current);
+		expect(saved.series).toEqual([]);
+		const read = readSeason(saved, {} as never);
+		expect(read).toStrictEqual(current);
+	});
+
+	it("P5: reads back a finished season with the career's own content copy", () => {
+		const game = core();
+		game.send("season.create", season);
+		const disk = saver();
+		while (advance(game, { batch: null, simulate: true }))
+			disk.save(kept(game.state()));
+		const current = kept(game.state());
+		expect(game.query("season.overview", {})).toMatchObject({ day: null });
+		const running = current.season;
+		if (!running) throw new Error("no season");
+		const copy = structuredClone(running.content);
+		const read = disk.read(copy);
+		expect(read.season?.content).toBe(copy);
+		expect({ ...read.season, content: null }).toStrictEqual({
+			...running,
+			content: null,
+		});
+	});
+
+	it("reads the user's series with the career's content, not the packaged one", () => {
+		const game = core();
+		game.send("season.create", season);
+		const disk = saver();
+		while (!game.state().human) advance(game, { batch: null, simulate: false });
+		for (let n = 0; n < 5; n++) advance(game, { batch: null, simulate: false });
+		const current = kept(game.state());
+		disk.save(current);
+		const running = current.season;
+		if (!running) throw new Error("no season");
+		const copy = structuredClone(running.content);
+		const human = disk.read(copy).human?.state;
+		expect(human?.content).toBe(copy.content);
+		expect(human?.match).toBe(copy.match);
+		expect(human?.library.fictional?.()).toStrictEqual({
+			content: copy.content,
+			match: copy.match,
+		});
+	});
+
+	it("writes a series record once, when it is played", () => {
+		const game = core();
+		game.send("season.create", season);
+		const first = saveSeason(kept(game.state()));
+		expect(first.series).toEqual([]);
+		const before = kept(game.state());
+		game.send("season.playDay", { day: 0 });
+		const after = kept(game.state());
+		const played = [...(after.season?.records.keys() ?? [])];
+		expect(played.length).toBeGreaterThan(0);
+		expect(saveSeason(after, before).series.map(({ id }) => id)).toEqual(
+			played,
+		);
+		// Nothing new since the last save: no record is written again.
+		expect(saveSeason(after, after).series).toEqual([]);
+		// The state itself names the records but does not hold them.
+		const [id] = played;
+		const record = after.season?.records.get(id ?? "");
+		expect(saveSeason(after, before).state).not.toContain(
+			JSON.stringify(record?.games),
+		);
+	});
+
+	it("does not read a state whose series records are missing", () => {
+		const game = core();
+		game.send("season.create", season);
+		game.send("season.playDay", { day: 0 });
+		const current = kept(game.state());
+		const saved = saveSeason(current);
+		const content = current.season?.content;
+		if (!content) throw new Error("no season");
+		expect(() =>
+			readSeason({ state: saved.state, series: [] }, content),
+		).toThrow(/series record/);
+	});
+});
