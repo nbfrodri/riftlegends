@@ -85,6 +85,9 @@ export const MENTAL_CAUSES = [
 	"focus",
 ] as const;
 export type MentalCause = (typeof MENTAL_CAUSES)[number];
+/** Why a living player took the most from a contest: his mental or his communication (#768). */
+const STRUGGLE_CAUSES = [...MENTAL_CAUSES, "communication"] as const;
+export type StruggleCause = (typeof STRUGGLE_CAUSES)[number];
 /** The two spells a player carries, different. */
 const spellPair = z
 	.tuple([spell, spell])
@@ -130,7 +133,7 @@ const listedPerSide = <T extends z.ZodType>(item: T, what: string) =>
 
 const struggle = z.strictObject({
 	role: z.enum(MATCH_ROLES),
-	cause: z.enum(MENTAL_CAUSES),
+	cause: z.enum(STRUGGLE_CAUSES),
 });
 
 const teamProfile = z.strictObject({
@@ -209,9 +212,9 @@ export const matchEventFact = {
 		)
 		.optional(),
 	/**
-	 * Living players of each side whose own mental took the most from the
-	 * contest, with the cause that took the most, listed only when someone did
-	 * (#767); absent in older logs.
+	 * Living players of each side whose own mental or communication took the
+	 * most from the contest, with the cause that took the most, listed only
+	 * when someone did (#767, #768); absent in older logs.
 	 */
 	struggled: z
 		.strictObject({

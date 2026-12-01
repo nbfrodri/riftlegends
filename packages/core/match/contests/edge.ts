@@ -11,6 +11,8 @@ import {
 	type LivingMental,
 	livingMental,
 	type Struggle,
+	struggledIn,
+	struggles,
 } from "../mental-players";
 import { gameSecond } from "../player-state";
 import {
@@ -21,7 +23,7 @@ import {
 	type Weights,
 	weightsOf,
 } from "../presence";
-import { type CONTESTS, liveCauses, staticCauses } from "../profile";
+import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
 import { spellsIn } from "../spells";
 import { LANES, type Lane, type MatchState, SOUL } from "../state";
 import { ultimatesIn } from "../ultimates";
@@ -198,7 +200,18 @@ export function edge(
 		lane,
 	);
 	const red = strength(state, "red", contest, weights, up.red, minds.red, lane);
-	const struggled = struggledIn(minds);
+	// Communication counts in the contest and in the phase it is played in (#768).
+	const share = (shareOf(contest, "communication") +
+		shareOf(phaseOf(state.minute), "communication")) as Fixed;
+	const struggledOf = (side: Side) =>
+		struggles(
+			minds[side],
+			state.context[side].profile.players,
+			share,
+			weights,
+			up[side],
+		);
+	const struggled = struggledIn(struggledOf("blue"), struggledOf("red"));
 	for (const [side, map] of [
 		["blue", blue],
 		["red", red],
@@ -246,16 +259,6 @@ export function edge(
 			onCooldown: joined(ultimates.onCooldown, spells.onCooldown),
 		}),
 	};
-}
-
-/** Who struggled on each side, or nothing when nobody did (#767). */
-function struggledIn(
-	minds: Record<Side, LivingMental>,
-): Record<Side, Struggle[]> | undefined {
-	const { blue, red } = minds;
-	return blue.struggled.length + red.struggled.length > 0
-		? { blue: [...blue.struggled], red: [...red.struggled] }
-		: undefined;
 }
 
 /** The ultimates' list and the spells' of each side, or nothing when both are empty. */

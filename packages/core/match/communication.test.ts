@@ -14,6 +14,7 @@ import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { mentalEdge, type SeriesContext } from "./mental";
+import type { PlayerFactors } from "./profile/factors";
 import { createMatch, type MatchState } from "./state";
 
 // Communication per participant of plan 08 (#762, #768): P7, P6 and P9.
@@ -204,14 +205,14 @@ describe("P6 · monotonicity with communication values (D5)", () => {
 				profile: {
 					...profile,
 					players: Object.fromEntries(
-						ROLES.map((role, i) => [
+						ROLES.map((role, i): [Role, PlayerFactors] => [
 							role,
 							{
 								...profile.players[role],
 								communication: ((values[i] ?? 0) * SCALE) as Fixed,
 							},
 						]),
-					) as typeof profile.players,
+					) as Record<Role, PlayerFactors>,
 				},
 			};
 		};

@@ -37,8 +37,9 @@ const played = (match: MatchContent) =>
 
 describe("C1 · neutral switches", () => {
 	it("with the ultimates and spells worth nothing and no window, a game is the one before #339 byte for byte", () => {
-		// Main at `SIM_VERSION` 19, with the only other change of #339 applied:
-		// the top's assist weight of K6 (12 to 8).
+		// Main at `SIM_VERSION` 19, with the only other change of #339 applied
+		// (the top's assist weight of K6, 12 to 8) and the communication of
+		// #768 in objectives and ganks (the content has none under 50).
 		const neutral = {
 			...fictionalMatchContent,
 			rules: {
@@ -55,8 +56,8 @@ describe("C1 · neutral switches", () => {
 	});
 
 	it("with the spells worth nothing, a game is the one before #374 byte for byte", () => {
-		// Main at `SIM_VERSION` 22: the gank reads its lane ahead on a copy of
-		// its stream, so no draw moves.
+		// Main at `SIM_VERSION` 22 with the communication of #768: the gank
+		// reads its lane ahead on a copy of its stream, so no draw moves.
 		const neutral = {
 			...fictionalMatchContent,
 			rules: {
