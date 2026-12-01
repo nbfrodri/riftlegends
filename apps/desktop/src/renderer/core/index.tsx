@@ -1,4 +1,12 @@
-import type { CoreError, CoreModule } from "@rift-legends/contracts";
+import type {
+	CONTRACT_VERSION,
+	CommandRequest,
+	CoreError,
+	CoreModule,
+	QueryKind,
+	QueryParams,
+	QueryViews,
+} from "@rift-legends/contracts";
 import {
 	useMutation,
 	useQueries,
@@ -14,12 +22,7 @@ import {
 	useRef,
 } from "react";
 import { useTranslation } from "react-i18next";
-import type {
-	CoreApi,
-	CoreCommand,
-	CoreFact,
-	CoreQuery,
-} from "../../shared/bridge";
+import type { CoreApi, CoreFact } from "../../shared/bridge";
 
 /** A request the core answered with `{ ok: false, error }`. */
 export class CoreRequestError extends Error {
@@ -50,7 +53,15 @@ export function useFacts(listener: (facts: readonly CoreFact[]) => void) {
 	useEffect(() => core.subscribe((facts) => latest.current(facts)), [core]);
 }
 
-const queryKeyOf = (query: CoreQuery) => [
+/** A query of `kind`: its params and its view come from the catalogs (T3). */
+interface CoreQueryOf<K extends QueryKind> {
+	readonly v: typeof CONTRACT_VERSION;
+	readonly kind: K;
+	readonly sessionId: number;
+	readonly params: QueryParams<K>;
+}
+
+const queryKeyOf = (query: CoreQueryOf<QueryKind>) => [
 	"core",
 	query.sessionId,
 	query.kind,
@@ -62,7 +73,9 @@ const queryKeyOf = (query: CoreQuery) => [
  * fixed (one query per game, say). Use it for immutable facts: it never
  * fetches again on its own.
  */
-export function useCoreQueries<View>(queries: readonly CoreQuery[]) {
+export function useCoreQueries<K extends QueryKind>(
+	queries: readonly CoreQueryOf<K>[],
+) {
 	const core = useCore();
 	return useQueries({
 		queries: queries.map((query) => ({
@@ -70,7 +83,8 @@ export function useCoreQueries<View>(queries: readonly CoreQuery[]) {
 			queryFn: async () => {
 				const result = await core.query(query);
 				if (!result.ok) throw new CoreRequestError(result.error);
-				return result.view as View;
+				// The core answers each kind with its view (plan 13, decision 4).
+				return result.view as QueryViews[K];
 			},
 		})),
 	});
@@ -80,8 +94,8 @@ export function useCoreQueries<View>(queries: readonly CoreQuery[]) {
  * Reads a view of the core. It is fetched again only when a fact for which
  * `affectedBy` is true arrives (plan 04, R2).
  */
-export function useCoreQuery<View>(
-	query: CoreQuery,
+export function useCoreQuery<K extends QueryKind>(
+	query: CoreQueryOf<K>,
 	options: {
 		affectedBy: (fact: CoreFact) => boolean;
 		enabled?: boolean;
@@ -95,12 +109,12 @@ export function useCoreQuery<View>(
 			void client.invalidateQueries({ queryKey, exact: true });
 		}
 	});
-	return useQuery<View, CoreRequestError>({
+	return useQuery<QueryViews[K], CoreRequestError>({
 		queryKey,
 		queryFn: async () => {
 			const result = await core.query(query);
 			if (!result.ok) throw new CoreRequestError(result.error);
-			return result.view as View;
+			return result.view as QueryViews[K];
 		},
 		enabled: options.enabled ?? true,
 	});
@@ -131,13 +145,16 @@ export function useOpenSession(module: CoreModule) {
 	}, [core, client, module]);
 }
 
-/** Sends commands; a rejection becomes a `CoreRequestError`. */
-export function useCoreCommand() {
+/**
+ * Sends commands to a session of `module`; a rejection becomes a
+ * `CoreRequestError`. The module only types the commands it accepts (T4).
+ */
+export function useCoreCommand<M extends CoreModule>(_module: M) {
 	const core = useCore();
 	return useMutation<
 		{ ok: true; position: number; facts: CoreFact[] },
 		CoreRequestError,
-		CoreCommand
+		CommandRequest<M>
 	>({
 		mutationFn: async (command) => {
 			const result = await core.send(command);

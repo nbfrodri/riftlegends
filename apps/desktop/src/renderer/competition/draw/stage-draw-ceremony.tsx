@@ -1,8 +1,4 @@
-import {
-	type BracketView,
-	CONTRACT_VERSION,
-	type DrawView,
-} from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { bracketLabels } from "../bracket/bracket-labels";
@@ -32,7 +28,7 @@ export function StageDrawCeremony({
 	const { t } = useTranslation();
 	const team = useTeams(sessionId);
 	const overview = useSeasonOverview(sessionId);
-	const draw = useCoreQuery<DrawView>(
+	const draw = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.draw",
@@ -42,7 +38,7 @@ export function StageDrawCeremony({
 		{ affectedBy: never },
 	);
 	const pairs = draw.data?.kind === "pairs";
-	const bracket = useCoreQuery<BracketView | null>(
+	const bracket = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.bracket",

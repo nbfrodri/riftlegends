@@ -336,7 +336,7 @@ test("Q5: an unknown team is rejected", () => {
 	});
 });
 
-test("Q6: series.summary and match.view open a played series by its id", () => {
+test("Q6: season.seriesSummary and season.matchView open a played series by its id", () => {
 	const core = client();
 	accepted(core.send("season.create", roundRobin));
 	const facts = playAll(core);
@@ -353,13 +353,16 @@ test("Q6: series.summary and match.view open a played series by its id", () => {
 		);
 		if (!log) throw new Error("series not recorded");
 		const ended = log.facts.filter(({ type }) => type === "match.ended");
-		const summary = view(core, "series.summary", { series: slot.id }) as {
+		const summary = view(core, "season.seriesSummary", { series: slot.id }) as {
 			mvp: { team: string } | null;
 			lanes: { game: number }[];
 		};
 		expect(summary.lanes).toHaveLength(ended.length);
 		expect(summary.mvp?.team).toBe((log.facts.at(-1) as Fact).winner);
-		const game = view(core, "match.view", { series: slot.id, game: 1 }) as {
+		const game = view(core, "season.matchView", {
+			series: slot.id,
+			game: 1,
+		}) as {
 			game: number;
 			facts: Fact[];
 			snapshots: unknown[];
@@ -380,11 +383,11 @@ test("Q6: a series that is not played yet, or not known, is unknown-series", () 
 	accepted(core.send("season.create", roundRobin));
 	const [slot] = view(core, "competition.schedule", {}) as { id: string }[];
 	for (const series of [slot?.id as string, "nope"]) {
-		expect(core.query("series.summary", { series })).toMatchObject({
+		expect(core.query("season.seriesSummary", { series })).toMatchObject({
 			ok: false,
 			error: { code: "unknown-series" },
 		});
-		expect(core.query("match.view", { series, game: 1 })).toMatchObject({
+		expect(core.query("season.matchView", { series, game: 1 })).toMatchObject({
 			ok: false,
 			error: { code: "unknown-series" },
 		});
@@ -396,9 +399,40 @@ test("Q6: a game that the series did not play is game-not-played", () => {
 	accepted(core.send("season.create", roundRobin));
 	playAll(core);
 	const [slot] = view(core, "competition.schedule", {}) as { id: string }[];
-	expect(core.query("match.view", { series: slot?.id, game: 2 })).toMatchObject(
-		{ ok: false, error: { code: "game-not-played" } },
-	);
+	expect(
+		core.query("season.matchView", { series: slot?.id, game: 2 }),
+	).toMatchObject({ ok: false, error: { code: "game-not-played" } });
+});
+
+test("E5: series.summary and match.view read only the user's series in play", () => {
+	const core = client();
+	accepted(core.send("season.create", roundRobin));
+	playAll(core);
+	const [slot] = view(core, "competition.schedule", {}) as { id: string }[];
+	const idle = {
+		ok: false,
+		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
+	};
+	// The season has no series of the user: the draft flow has nothing to read.
+	expect(core.query("series.summary", {})).toEqual(idle);
+	expect(core.query("match.view", { game: 1 })).toEqual(idle);
+	// A played series is read by its id with its own kinds, not with these.
+	for (const [kind, params] of [
+		["series.summary", { series: slot?.id }],
+		["match.view", { series: slot?.id, game: 1 }],
+	] as const)
+		expect(core.query(kind, params)).toEqual({
+			ok: false,
+			error: { code: "invalid-command", params: { path: "params" } },
+		});
+	expect(core.query("season.seriesSummary", { series: slot?.id })).toEqual({
+		ok: true,
+		view: expect.objectContaining({ lanes: [expect.anything()] }),
+	});
+	expect(core.query("season.seriesSummary", { series: "nope" })).toEqual({
+		ok: false,
+		error: { code: "unknown-series", params: { series: "nope" } },
+	});
 });
 
 test("Q3: the bracket gives each series its teams, origin and result as it is played", () => {

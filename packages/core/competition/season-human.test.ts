@@ -106,7 +106,7 @@ test("Q8: the user's series is played with the draft flow and recorded like the 
 	expect(schedule(core)).toMatchObject([
 		{ status: "played", winner: recorded.winner, score: recorded.score },
 	]);
-	const summary = core.query("series.summary", { series: slot?.id });
+	const summary = core.query("season.seriesSummary", { series: slot?.id });
 	expect(summary).toMatchObject({ ok: true });
 	// The day is closed: with its last series played the stage is finished.
 	expect(facts.map(({ type }) => type)).toContain("competition.stageFinished");

@@ -78,7 +78,7 @@ const countQuery = {
 } as const;
 
 function Counter() {
-	const count = useCoreQuery<{ count: number }>(countQuery, {
+	const count = useCoreQuery(countQuery, {
 		affectedBy: (fact) => fact.type === "debug.ticked",
 	});
 	if (count.error) return <CoreErrorMessage error={count.error} />;
@@ -122,7 +122,7 @@ test("useFacts hands every batch of facts to its listener", async () => {
 });
 
 function Ticker() {
-	const tick = useCoreCommand();
+	const tick = useCoreCommand("debug");
 	return (
 		<>
 			<button

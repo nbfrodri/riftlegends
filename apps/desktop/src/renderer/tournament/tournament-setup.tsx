@@ -1,9 +1,7 @@
 import {
 	CONTRACT_VERSION,
 	type CoreError,
-	type SeriesOptions,
 	TOURNAMENT_PRESETS,
-	type TournamentPresetView,
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { SearchSelect } from "@rift-legends/ui-kit/components/search-select";
@@ -82,7 +80,7 @@ export function TournamentSetup(props: {
 	const { t } = useTranslation();
 	const { sessionId } = props;
 	const content = appContent();
-	const options = useCoreQuery<SeriesOptions>(
+	const options = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "series.options",
@@ -99,7 +97,7 @@ export function TournamentSetup(props: {
 	const [chosen, setMode] = useState<Mode>("msi");
 	const mode: Mode = leagues ? chosen : "custom";
 	const preset = mode === "custom" ? null : mode;
-	const slots = useCoreQuery<TournamentPresetView>(
+	const slots = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "tournament.preset",
@@ -118,7 +116,7 @@ export function TournamentSetup(props: {
 	);
 	const [seed, setSeed] = useState(randomSeed);
 	const [rejected, setRejected] = useState<CoreRequestError | null>(null);
-	const { mutateAsync, isPending } = useCoreCommand();
+	const { mutateAsync, isPending } = useCoreCommand("season");
 	const errorText = useErrorText();
 	const humanId = useId();
 
@@ -132,28 +130,27 @@ export function TournamentSetup(props: {
 					: []));
 	const humanTeam = teams.includes(human) ? human : "";
 	const year = options.data?.season ?? new Date().getFullYear();
-	const payload =
-		teams.length >= 2
-			? {
-					year,
-					seed,
-					fearless,
-					teams,
-					format:
-						preset === null
-							? { kind: "custom", stages: customStages(custom) }
-							: { kind: "preset", preset },
-					...(humanTeam && { humanTeam }),
-				}
-			: null;
-	const check = useCoreQuery<{ error: CoreError | null }>(
+	// Two teams at least before the core is asked; until then nothing is checked.
+	const ready = teams.length >= 2;
+	const payload = {
+		year,
+		seed,
+		fearless,
+		teams: [...teams],
+		format:
+			preset === null
+				? { kind: "custom" as const, stages: customStages(custom) }
+				: { kind: "preset" as const, preset },
+		...(humanTeam && { humanTeam }),
+	};
+	const check = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "tournament.check",
 			sessionId,
-			params: payload ?? {},
+			params: payload,
 		},
-		{ affectedBy: noFact, enabled: payload !== null },
+		{ affectedBy: noFact, enabled: ready },
 	);
 	const error = check.data?.error ?? null;
 	const stageIds = preset === null ? customStageIds(custom) : [];
@@ -189,7 +186,7 @@ export function TournamentSetup(props: {
 	const nextTeam = ranked.find(({ id }) => !teams.includes(id))?.id;
 
 	async function start() {
-		if (!payload) return;
+		if (!ready) return;
 		try {
 			const result = await mutateAsync({
 				v: CONTRACT_VERSION,
@@ -352,7 +349,7 @@ export function TournamentSetup(props: {
 					{rejected && <CoreErrorMessage error={rejected} />}
 				</div>
 				<Button
-					disabled={!payload || !check.data || error !== null || isPending}
+					disabled={!ready || !check.data || error !== null || isPending}
 					onClick={() => void start()}
 				>
 					{t("tournament.start")}

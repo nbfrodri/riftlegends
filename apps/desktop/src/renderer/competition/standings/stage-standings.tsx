@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type StandingsView } from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
@@ -27,7 +27,7 @@ export function StageStandings({
 	const overview = useSeasonOverview(sessionId);
 	const stageOf = (id: string, name: string) =>
 		stageText(t, stageRowOf(overview.data, { competition: id, stage: name }));
-	const standings = useCoreQuery<StandingsView | null>(
+	const standings = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.standings",

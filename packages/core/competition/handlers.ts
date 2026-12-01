@@ -220,14 +220,10 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 				const outcome = createTournament({ loadContent, browse }, payload);
 				return { error: outcome.ok ? null : outcome.error };
 			},
-			"series.summary": (state, params) =>
-				params.series
-					? seriesSummary(state, { series: params.series })
-					: humanSummary(state),
-			"match.view": (state, params) =>
-				params.series
-					? seriesMatch(state, { series: params.series, game: params.game })
-					: humanMatch(state, params),
+			"series.summary": humanSummary,
+			"match.view": humanMatch,
+			"season.seriesSummary": seriesSummary,
+			"season.matchView": seriesMatch,
 			"competition.pickRecords": pickRecords,
 			"competition.qualified": (
 				state,

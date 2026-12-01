@@ -4,12 +4,6 @@ import { type CoreError, coreErrorSchema } from "./errors";
 /** Bumped whenever an envelope, command, query, fact or view changes shape. */
 export const CONTRACT_VERSION = 1;
 
-/**
- * What a session is opened for: every message of the session goes to that
- * module and its kinds are looked up only in its catalogs (plan 13, P2).
- */
-export type CoreModule = "quick" | "season" | "debug";
-
 /** Safe, non-negative integer: ids and positions. */
 export const position = z.int().nonnegative();
 
