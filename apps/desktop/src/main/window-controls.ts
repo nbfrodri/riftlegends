@@ -1,20 +1,23 @@
 import type { BrowserWindow, IpcMain } from "electron";
 import { windowChannels } from "../shared/bridge";
 
-// Tiling Wayland compositors ignore xdg_toplevel minimize requests; Electron then
-// treats the window as minimized and stops painting until it is reconfigured.
-const desktopsWithoutMinimize = ["hyprland", "sway", "river", "niri"];
+const tilingDesktops = ["hyprland", "sway", "river", "niri"];
 
-export function supportsMinimize(
-	platform: NodeJS.Platform,
-	env: Readonly<Record<string, string | undefined>>,
-): boolean {
-	if (platform !== "linux") return true;
+type Env = Readonly<Record<string, string | undefined>>;
+
+/** A tiling Wayland compositor, which decides the window's geometry itself. */
+export function isTilingDesktop(platform: NodeJS.Platform, env: Env): boolean {
+	if (platform !== "linux") return false;
 	const desktops = [env.XDG_CURRENT_DESKTOP, env.XDG_SESSION_DESKTOP].flatMap(
 		(value) => value?.toLowerCase().split(":") ?? [],
 	);
-	return !desktops.some((desktop) => desktopsWithoutMinimize.includes(desktop));
+	return desktops.some((desktop) => tilingDesktops.includes(desktop));
 }
+
+// Tiling Wayland compositors ignore xdg_toplevel minimize requests; Electron then
+// treats the window as minimized and stops painting until it is reconfigured.
+export const supportsMinimize = (platform: NodeJS.Platform, env: Env) =>
+	!isTilingDesktop(platform, env);
 
 export function registerWindowControls(
 	window: BrowserWindow,
