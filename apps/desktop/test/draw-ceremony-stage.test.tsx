@@ -152,3 +152,64 @@ test("MSI: the bracket draw names its tiers and its first-round series", async (
 	).toHaveLength(4);
 	expect(box.queryByText("To be drawn")).toBeNull();
 });
+
+/** Plays the Worlds preset until `competition.draw` answers for the stage. */
+async function worldsDraw(stage: string) {
+	const { api, sessionId, query, playUntil } = await tournament("worlds");
+	await playUntil(
+		async () =>
+			(await query("competition.draw", { competition: "worlds", stage })).ok,
+	);
+	const { user } = await ceremony(api, sessionId, "worlds", stage);
+	const dialog = await screen.findByRole("dialog", {
+		name: "Bracket draw, Worlds",
+	});
+	const box = within(dialog);
+	await waitFor(() => expect(box.getByRole("button", { name: "Next" })));
+	return { box, user };
+}
+
+test("Worlds play-in (#717): one tier of four into the two series of its first round", async () => {
+	const { box, user } = await worldsDraw("playin");
+	expect(box.getByRole("region", { name: "Tiers" })).toBeTruthy();
+	expect(box.getByRole("list", { name: "Tier 1" })).toBeTruthy();
+	expect(box.getByText("Random pairings between the teams")).toBeTruthy();
+	await user.click(box.getByRole("button", { name: "Next" }));
+	expect(box.getByRole("status").textContent).toMatch(
+		/^Tier 1: .+, to Upper round 1, series 1$/,
+	);
+	await user.click(box.getByRole("button", { name: "Skip" }));
+	expect(
+		box.getAllByRole("list", {
+			name: /^Upper round 1, series [12]: .+ against .+$/,
+		}),
+	).toHaveLength(2);
+});
+
+test("Worlds Swiss (#717): four pots of four into the eight series of round 1", async () => {
+	const { box, user } = await worldsDraw("swiss");
+	const pots = box.getByRole("region", { name: "Pots" });
+	for (const n of [1, 2, 3, 4])
+		expect(
+			within(pots)
+				.getByRole("list", { name: `Pot ${n}` })
+				.querySelectorAll("[data-team]"),
+		).toHaveLength(4);
+	expect(box.queryByText(/Tier/)).toBeNull();
+	expect(
+		box.getByText(
+			/^Pot draw: 1 against 4, 2 against 3\. No same-region pairings$/,
+		),
+	).toBeTruthy();
+	await user.click(box.getByRole("button", { name: "Next" }));
+	expect(box.getByRole("status").textContent).toMatch(
+		/^Pot 1: .+, to Round 1, series 1$/,
+	);
+	await user.click(box.getByRole("button", { name: "Skip" }));
+	expect(
+		box.getAllByRole("list", {
+			name: /^Round 1, series [1-8]: .+ against .+$/,
+		}),
+	).toHaveLength(8);
+	expect(box.queryByText("To be drawn")).toBeNull();
+});

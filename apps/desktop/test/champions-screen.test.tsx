@@ -30,9 +30,9 @@ async function open(ready = false) {
 		{ assets: assets.api, content: ready ? "real" : "fictional" },
 	);
 	const user = userEvent.setup();
-	await screen.findByRole("heading", { name: "Set up series" });
+	await screen.findByRole("navigation", { name: "Main menu" });
 	await user.click(
-		within(screen.getByRole("navigation", { name: "Club sections" })).getByRole(
+		within(screen.getByRole("navigation", { name: "Main menu" })).getByRole(
 			"button",
 			{ name: "Champions" },
 		),

@@ -1,60 +1,62 @@
-import { Outlet, useRouterState } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
-import { Sidebar } from "./sidebar";
-
-const draftPath = "/draft";
-
-/**
- * Sidebar width: Draft opens collapsed on every entry and can be expanded for
- * that visit; the other screens share the width the user last chose for them.
- */
-function useSidebarExpanded(pathname: string) {
-	const inDraft = pathname === draftPath;
-	const [expanded, setExpanded] = useState(true);
-	const [draftExpanded, setDraftExpanded] = useState(false);
-	const [visited, setVisited] = useState(pathname);
-	if (visited !== pathname) {
-		setVisited(pathname);
-		if (inDraft) setDraftExpanded(false);
-	}
-	const toggle = useCallback(() => {
-		(inDraft ? setDraftExpanded : setExpanded)((value) => !value);
-	}, [inDraft]);
-	return [inDraft ? draftExpanded : expanded, toggle] as const;
-}
-
-function isSidebarShortcut(event: KeyboardEvent) {
-	return (
-		event.altKey &&
-		!event.ctrlKey &&
-		!event.metaKey &&
-		!event.shiftKey &&
-		event.key.toLowerCase() === "b"
-	);
-}
+import { Button } from "@rift-legends/ui-kit/components/button";
+import {
+	Outlet,
+	useCanGoBack,
+	useNavigate,
+	useRouter,
+	useRouterState,
+} from "@tanstack/react-router";
+import { PanelsTopLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { CaptionActions } from "./title-bar";
 
 export function Shell() {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const router = useRouter();
+	const canGoBack = useCanGoBack();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
-	const [expanded, toggle] = useSidebarExpanded(pathname);
-
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (!isSidebarShortcut(event)) return;
-			event.preventDefault();
-			if (!event.repeat) toggle();
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [toggle]);
+	const settings = pathname === "/ajustes";
 
 	return (
-		<div className="flex min-h-0 flex-1">
-			<Sidebar expanded={expanded} onToggle={toggle} pathname={pathname} />
-			<main className="min-w-0 flex-1 overflow-auto">
+		<>
+			{pathname !== "/" && (
+				<CaptionActions>
+					<Button
+						variant="ghost"
+						onClick={() =>
+							settings && canGoBack
+								? router.history.back()
+								: void navigate({ to: "/", replace: true })
+						}
+					>
+						<PanelsTopLeft aria-hidden="true" size={16} />
+						{t(settings ? "menu.back" : "menu.title")}
+					</Button>
+					{pathname === "/sandbox" && (
+						<>
+							<Button
+								variant="ghost"
+								className="ml-auto"
+								onClick={() => void navigate({ to: "/sandbox/calendario" })}
+							>
+								{t("shell.nav.calendar")}
+							</Button>
+							<Button
+								variant="ghost"
+								onClick={() => void navigate({ to: "/sandbox/mercado" })}
+							>
+								{t("shell.nav.market")}
+							</Button>
+						</>
+					)}
+				</CaptionActions>
+			)}
+			<main className="min-h-0 min-w-0 flex-1 overflow-auto">
 				<Outlet />
 			</main>
-		</div>
+		</>
 	);
 }

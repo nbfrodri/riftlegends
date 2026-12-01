@@ -54,12 +54,20 @@ export function StageDrawCeremony({
 	const stages =
 		overview.data.competitions.find(({ id }) => id === competition)?.stages ??
 		[];
+	// Round 1 of a Swiss: drawn from pots into series with no bracket (#717).
+	const swiss =
+		stages.find((row) => row.stage === draw.data?.stage)?.play === "swiss";
 	const labels = bracketLabels(bracket.data?.matches ?? []);
 	const destination = (id: string) => {
 		if (!pairs) {
 			const row = stages.find((row) => row.stage === id) ?? { stage: id };
 			return stageLabel(t, row).stage;
 		}
+		if (swiss)
+			return t("competition.ceremony.series", {
+				round: t("competition.bracket.round.round", { n: 1 }),
+				n: (draw.data?.destinations.findIndex((row) => row.id === id) ?? 0) + 1,
+			});
 		const label = labels.get(id);
 		if (!label) return id;
 		const round = t(label.round.key, label.round.params);
@@ -72,6 +80,7 @@ export function StageDrawCeremony({
 			competition={competition}
 			draw={draw.data}
 			names={{ team, destination }}
+			pots={swiss}
 			end={end}
 			onClose={onClose}
 		/>

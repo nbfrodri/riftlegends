@@ -24,7 +24,7 @@ test("MSI: the bracket draw, complete", async ({ appWindow: page }) => {
 		.getByRole("button", { name: "Continuar", exact: true })
 		.click({ timeout: 15_000 });
 	await page
-		.getByRole("navigation", { name: "Secciones del club" })
+		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("button", { name: "Torneo" })
 		.click();
 	await page.getByRole("textbox", { name: "Semilla" }).fill("198");

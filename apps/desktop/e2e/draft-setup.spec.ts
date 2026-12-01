@@ -9,6 +9,9 @@ test("configures a series and goes on to the draft after choosing a side", async
 	appWindow,
 	electronApp,
 }) => {
+	await appWindow
+		.getByRole("button", { name: "Quick draft", exact: true })
+		.click();
 	await expect(
 		appWindow.getByRole("heading", { level: 1, name: "Set up series" }),
 	).toBeVisible();

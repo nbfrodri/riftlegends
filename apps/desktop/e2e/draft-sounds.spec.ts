@@ -25,7 +25,7 @@ test("confirming a pick plays the lock sound", async ({
 		};
 	});
 
-	await page.getByRole("button", { name: "Draft", exact: true }).click();
+	await page.getByRole("button", { name: "Quick draft", exact: true }).click();
 	await page.getByRole("combobox", { name: "My team" }).click();
 	await page.getByRole("option", { name: "Shoal" }).click();
 	await page.getByRole("button", { name: "Start series" }).click();

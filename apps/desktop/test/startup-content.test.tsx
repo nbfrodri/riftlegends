@@ -42,8 +42,8 @@ test.each(["error", "missing"] as const)(
 		await act(async () => assets.finish(ready));
 		expect(
 			await screen.findByRole(
-				"heading",
-				{ name: "Set up series" },
+				"navigation",
+				{ name: "Main menu" },
 				{ timeout: 8000 },
 			),
 		).toBeTruthy();
@@ -67,8 +67,8 @@ test("opens from the complete installed catalog during the background update che
 	);
 	expect(
 		await screen.findByRole(
-			"heading",
-			{ name: "Set up series" },
+			"navigation",
+			{ name: "Main menu" },
 			{ timeout: 5000 },
 		),
 	).toBeTruthy();
@@ -91,8 +91,8 @@ test("#555: holds the loading screen while the cache is incomplete, then opens",
 	await act(async () => assets.finish(ready));
 	expect(
 		await screen.findByRole(
-			"heading",
-			{ name: "Set up series" },
+			"navigation",
+			{ name: "Main menu" },
 			{ timeout: 8000 },
 		),
 	).toBeTruthy();
@@ -110,8 +110,8 @@ test("#555: offline with an incomplete cache shows a notice and lets the player 
 	await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 	expect(
 		await screen.findByRole(
-			"heading",
-			{ name: "Set up series" },
+			"navigation",
+			{ name: "Main menu" },
 			{ timeout: 8000 },
 		),
 	).toBeTruthy();

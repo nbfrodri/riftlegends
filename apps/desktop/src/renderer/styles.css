@@ -183,3 +183,127 @@ a:any-link {
 		}
 	}
 }
+
+/* The diagonal cut of the Caja mark, on a field of fine drafting lines. */
+.menu-stage {
+	background-image:
+		radial-gradient(
+			ellipse at 82% 18%,
+			color-mix(in srgb, var(--color-action) 9%, transparent),
+			transparent 58%
+		),
+		linear-gradient(
+			115deg,
+			transparent 62%,
+			color-mix(in srgb, var(--color-line) 17%, transparent) 62%,
+			transparent 85%
+		);
+}
+
+/* Main menu tiles (#802): a lit gradient panel, a hatched corner and a framed
+   icon. On hover a quick shine runs once along the hatch lines. */
+.menu-tile {
+	background: linear-gradient(
+		155deg,
+		color-mix(in srgb, var(--color-surface) 70%, var(--color-panel)),
+		var(--color-panel) 55%,
+		color-mix(in srgb, var(--color-canvas) 40%, var(--color-panel))
+	);
+}
+
+.menu-tile::before,
+.menu-tile::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	clip-path: polygon(42% 0, 100% 0, 100% 70%);
+	pointer-events: none;
+}
+
+.menu-tile::before {
+	background: repeating-linear-gradient(
+		135deg,
+		transparent 0 17px,
+		color-mix(in srgb, var(--color-action) 12%, transparent) 17px 18px
+	);
+}
+
+/* The same lines in full colour, seen only through a moving band. */
+.menu-tile::after {
+	background: repeating-linear-gradient(
+		135deg,
+		transparent 0 17px,
+		var(--color-action) 17px 18px
+	);
+	mask-image: linear-gradient(
+		100deg,
+		transparent 35%,
+		#000 50%,
+		transparent 65%
+	);
+	mask-size: 300% 100%;
+	mask-position: 100% 0;
+	opacity: 0;
+}
+
+.menu-tile-small::before,
+.menu-tile-small::after {
+	clip-path: polygon(70% 0, 100% 0, 100% 100%);
+}
+
+/* While the pointer is on a tile it stays lit: brighter panel, border, lines
+   and icon frame. */
+.menu-tile-live:hover {
+	border-color: var(--color-action);
+	background: linear-gradient(
+		155deg,
+		color-mix(in srgb, var(--color-action) 14%, var(--color-surface)),
+		var(--color-surface) 55%,
+		var(--color-panel)
+	);
+}
+
+.menu-tile-live:hover::before {
+	background: repeating-linear-gradient(
+		135deg,
+		transparent 0 17px,
+		color-mix(in srgb, var(--color-action) 30%, transparent) 17px 18px
+	);
+}
+
+.menu-tile-live:hover .menu-icon {
+	border-color: var(--color-action);
+	background: color-mix(in srgb, var(--color-action) 12%, var(--color-canvas));
+}
+
+.menu-icon {
+	position: relative;
+	display: grid;
+	place-items: center;
+	padding: clamp(10px, 1vw, 16px);
+	border: 1px solid var(--color-line);
+	background: color-mix(in srgb, var(--color-canvas) 55%, transparent);
+}
+
+.menu-icon-small {
+	padding: clamp(7px, 0.7vw, 10px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:where(:root:not([data-motion="reduce"])) {
+		.menu-tile-live:hover::after {
+			animation: menu-shine 520ms ease-out;
+		}
+	}
+
+	@keyframes menu-shine {
+		from {
+			opacity: 1;
+			mask-position: 100% 0;
+		}
+		to {
+			opacity: 1;
+			mask-position: 0 0;
+		}
+	}
+}

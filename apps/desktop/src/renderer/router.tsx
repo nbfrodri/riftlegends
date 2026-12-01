@@ -1,6 +1,6 @@
 import {
 	createMemoryHistory,
-	createRootRoute,
+	createRootRouteWithContext,
 	createRoute,
 	createRouter,
 	redirect,
@@ -14,10 +14,12 @@ import { parseCalendarSearch } from "./competition/schedule-view";
 import { SeriesScreen } from "./competition/series-screen";
 import { TeamScreen } from "./competition/team/team-screen";
 import { DatabaseScreen } from "./database/database-screen";
+import { MainMenu } from "./main-menu";
 import { DraftScreen, MarketScreen } from "./screens";
 import {
 	parseSettingsSearch,
 	SettingsScreen,
+	type SettingsSearch,
 } from "./settings/settings-screen";
 import { Shell } from "./shell";
 import {
@@ -28,7 +30,9 @@ import {
 // A desktop app has no URLs: the router keeps its history in memory, so the
 // window location never changes (plan 02, T7).
 
-const rootRoute = createRootRoute({
+const rootRoute = createRootRouteWithContext<{
+	lastSettings: SettingsSearch;
+}>()({
 	component: () => (
 		<StartupGate>
 			<Shell />
@@ -39,14 +43,15 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/",
-	beforeLoad: () => {
-		throw redirect({ to: "/draft" });
+	component: function Menu() {
+		const { lastSettings } = indexRoute.useRouteContext();
+		return <MainMenu settings={lastSettings} />;
 	},
 });
 
 const calendarRoute = createRoute({
 	getParentRoute: () => rootRoute,
-	path: "calendario",
+	path: "sandbox/calendario",
 	validateSearch: parseCalendarSearch,
 	component: function Calendar() {
 		const search = calendarRoute.useSearch();
@@ -105,19 +110,19 @@ const databaseRoute = createRoute({
 
 const marketRoute = createRoute({
 	getParentRoute: () => rootRoute,
-	path: "mercado",
+	path: "sandbox/mercado",
 	component: MarketScreen,
 });
 
 const competitionRoute = createRoute({
 	getParentRoute: () => rootRoute,
-	path: "competicion",
+	path: "sandbox",
 	component: CompetitionScreen,
 });
 
 const competitionHubRoute = createRoute({
 	getParentRoute: () => rootRoute,
-	path: "competicion/$competition",
+	path: "sandbox/$competition",
 	validateSearch: parseHubSearch,
 	component: function Hub() {
 		const { competition } = competitionHubRoute.useParams();
@@ -136,7 +141,7 @@ const competitionHubRoute = createRoute({
 
 const seriesRoute = createRoute({
 	getParentRoute: () => rootRoute,
-	path: "competicion/serie/$series",
+	path: "sandbox/serie/$series",
 	component: function Series() {
 		const { series } = seriesRoute.useParams();
 		return <SeriesScreen key={series} series={series} />;
@@ -145,7 +150,7 @@ const seriesRoute = createRoute({
 
 const teamRoute = createRoute({
 	getParentRoute: () => rootRoute,
-	path: "competicion/equipo/$team",
+	path: "sandbox/equipo/$team",
 	component: function Team() {
 		const { team } = teamRoute.useParams();
 		return <TeamScreen key={team} team={team} />;
@@ -156,6 +161,9 @@ const settingsRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "ajustes",
 	validateSearch: parseSettingsSearch,
+	onLeave: ({ context, search }) => {
+		context.lastSettings.tab = search.tab;
+	},
 	component: function Settings() {
 		const search = settingsRoute.useSearch();
 		const navigate = settingsRoute.useNavigate();
@@ -196,6 +204,7 @@ const routeTree = rootRoute.addChildren([
 export function createAppRouter(initialPath = "/") {
 	return createRouter({
 		routeTree,
+		context: { lastSettings: {} },
 		history: createMemoryHistory({ initialEntries: [initialPath] }),
 	});
 }
