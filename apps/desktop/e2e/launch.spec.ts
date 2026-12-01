@@ -40,7 +40,7 @@ test("exposes only ping, the system locale, the window controls, assets, display
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.settings).sort(),
 		),
-	).toEqual(["get", "set", "subscribe"]);
+	).toEqual(["get", "reset", "set", "subscribe"]);
 	expect(
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.assets).sort(),
