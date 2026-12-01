@@ -1,6 +1,6 @@
 # Plan 14: carrera, calendario, bucle diario y directiva
 
-- **Estado:** propuesta (01-12-2026), pendiente de las [preguntas](#5-preguntas-para-el-usuario).
+- **Estado:** aprobado (01-12-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-01-12-2026).
 - **Fase:** 5, Carrera v1 ([plan general](00-plan-general.md#fase-5--carrera-v1)).
 - **Depende de:** [plan 13](13-persistencia.md) (módulo `career`, #728; guardar y reabrir, #729; proyecciones, #731), [plan 28](28-gestor-de-carreras.md) (crear y cargar), [plan 33](33-sorteo-en-vivo.md) (parada en los sorteos) y [plan 32](32-ajustes.md) («Al llegar tu serie», `season.simulateSeries`).
 
@@ -18,7 +18,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 | Inicio de la carrera: fecha, próxima serie, objetivos y resultados | Offseason, segunda temporada, mercado real, staff, finanzas y presupuesto (Fase 6) |
 | Previa de cada serie: jugar el draft o delegar en el coach | Entrenamiento, scrims, scouting y moral (Fase 7) |
 | Objetivos de la directiva y sus reuniones, sin despido | Noticias y prensa (Fase 8) |
-| Competición, calendario, mercado, campeones y base de datos leyendo la carrera | Editor de formatos al crear la carrera ([P5](#p5-editor-de-formatos-al-crear-la-carrera)) |
+| Competición, calendario, mercado, campeones y base de datos leyendo la carrera | Editor de formatos al crear la carrera ([P5](#5-decisiones-del-usuario-01-12-2026)) |
 
 **Ya decidido y no se reabre:** sin despido (19-11); la IA de cada equipo sale de su coach y no hay dificultad que elegir (21-11); antes de cada serie el usuario elige si draftea o delega (22-11); una serie empezada no se abandona (26-11); el avance se para en los sorteos (plan 33); un módulo `career` con un estado y una posición (plan 13).
 
@@ -29,7 +29,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | M1 | La app arranca en el menú principal: Carrera («Continuar», «Nueva carrera», «Cargar»), Draft rápido, Torneo y Sandbox, más Campeones, Base de datos y Ajustes | Sin carreras guardadas, «Continuar» y «Cargar» no aparecen |
-| M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#p1-qué-hay-fuera-de-la-carrera)) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, como hoy |
+| M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#5-decisiones-del-usuario-01-12-2026)) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, como hoy |
 | M3 | Dentro de la carrera la barra lateral muestra Inicio, Calendario, Plantilla, Mercado, Competición, Campeones, Base de datos, Entrenamiento, Noticias e Historial; en el pie, Ajustes y «Menú principal». Ni Draft ni Torneo | Las secciones sin pantalla salen como «Próximamente», como hoy |
 | M4 | La cabecera de la barra lateral muestra el escudo, el nombre del equipo y la fecha de la carrera, no el club de ejemplo | Barra plegada: solo el escudo y el nombre en el tooltip |
 | M5 | «Menú principal» desde la carrera cierra su sesión (ya guardada) y vuelve al menú; «Continuar» la reabre en el mismo punto | Con la serie del usuario a medias, vuelve al mismo paso del draft (plan 13, D2) |
@@ -50,9 +50,9 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 | A1 | «Continuar» juega día a día, en lotes como hoy, hasta la siguiente parada: un sorteo, una reunión de la directiva, tu serie o el fin de la temporada | Varias paradas el mismo día: sorteo, después directiva, después tu serie |
 | A2 | Mientras avanza, la fecha de la cabecera sube y el botón pasa a «Parar», que detiene al acabar el lote en curso | Cerrar la app durante el avance: al reabrir, la carrera está en el último lote guardado (plan 13, P2) |
 | A3 | Con «Al llegar tu serie: Simular» (plan 32), tu serie no para el avance: la juega el coach | El resultado sale en Inicio |
-| A4 | Tras la última serie del año, parada «Temporada terminada» con el resumen de objetivos; «Continuar» queda desactivado y su tooltip dice por qué ([P3](#p3-fin-de-la-temporada)) | Reabrir una carrera terminada lleva a ese resumen |
+| A4 | Tras la última serie del año, parada «Temporada terminada» con el resumen de objetivos; «Continuar» queda desactivado y su tooltip dice por qué ([P3](#5-decisiones-del-usuario-01-12-2026)) | Reabrir una carrera terminada lleva a ese resumen |
 | A5 | Misma semilla, equipo y decisiones dan los mismos hechos, se avance con «Continuar» o día a día (test del núcleo) | Lotes de distinto tamaño (`maxSeries`) |
-| A6 | Dentro de la carrera, el hub de Competición no tiene controles de avance propios: solo se avanza con «Continuar» ([P2](#p2-dónde-se-avanza)) | En Sandbox y Torneo los controles siguen como hoy |
+| A6 | Dentro de la carrera, el hub de Competición no tiene controles de avance propios: solo se avanza con «Continuar» ([P2](#5-decisiones-del-usuario-01-12-2026)) | En Sandbox y Torneo los controles siguen como hoy |
 
 ### Inicio de la carrera
 
@@ -78,7 +78,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 | O2 | Los objetivos no tiran dados: mismo contenido y equipo, mismos objetivos con cualquier semilla (propiedad) | |
 | O3 | Al terminar cada competición del equipo, `career.objectiveResolved` dice si se cumplió y el puesto real, en el mismo bloque de hechos del día | Competición con serie de desempate: se resuelve al terminar de verdad |
 | O4 | El objetivo de clasificación se resuelve cuando se conocen los equipos del internacional | Clasificado por un camino indirecto (Road to MSI, play-in) |
-| O5 | No cumplir no cambia nada más que el veredicto: sin despido ni otros efectos en la Fase 5 ([P4](#p4-consecuencias-de-los-objetivos)) | Todos incumplidos: la carrera sigue |
+| O5 | No cumplir no cambia nada más que el veredicto: sin despido ni otros efectos en la Fase 5 ([P4](#5-decisiones-del-usuario-01-12-2026)) | Todos incumplidos: la carrera sigue |
 | O6 | La reunión se abre al empezar la temporada (objetivos) y tras cada resolución (veredicto); el lector la anuncia | Dos resoluciones el mismo día: una sola reunión con las dos |
 
 ### La carrera en las demás pantallas
@@ -103,7 +103,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 ```
 /                       menú principal (sin barra lateral)
 /draft, /torneo         modos sueltos, con «Menú principal»
-/sandbox/...            temporada de exhibición (hoy /competicion, P1)
+/sandbox/...            temporada de exhibición (hoy /competicion, P6)
 /carrera/...            layout de la carrera: barra lateral de la carrera y su sesión
   inicio, calendario, competicion/..., mercado, campeones, base-de-datos
 /ajustes                fuera del layout; «Volver» regresa a donde estaba
@@ -133,7 +133,7 @@ Se reutiliza `useSeasonAdvance` con un modo nuevo, «hasta la siguiente parada»
 | Tu serie | `competition.seriesPending` (como hoy) | La previa (S1) |
 | Fin de la temporada | Todas las competiciones `finished` | El resumen (A4) |
 
-No hace falta un comando nuevo ni un hecho de «visto»: si el usuario cierra en una reunión, el veredicto sigue en Inicio. El botón «Continuar» vive en la cabecera de la barra lateral, bajo la fecha, y se ve en todas las pantallas de la carrera ([P2](#p2-dónde-se-avanza)).
+No hace falta un comando nuevo ni un hecho de «visto»: si el usuario cierra en una reunión, el veredicto sigue en Inicio. El botón «Continuar» vive en la cabecera de la barra lateral, bajo la fecha, y se ve en todas las pantallas de la carrera ([P2](#5-decisiones-del-usuario-01-12-2026)).
 
 ### Inicio
 
@@ -182,84 +182,36 @@ Las dos reuniones son el mismo diálogo: al empezar, la lista de objetivos; tras
 | `SIM_VERSION` y goldens | Sin cambios: los objetivos no tocan la simulación ni el RNG. Los hechos `career.*` solo existen en la carrera |
 | Persistencia (plan 13) | Los hechos nuevos se guardan como los demás; nada aparte |
 | Exhibición y Torneo | Siguen en memoria (plan 13, P5) |
-| Registro de decisiones | Las respuestas a las preguntas van al índice (producto) y a `competicion.md` (avance), en el PR que las aplique |
+| Registro de decisiones | Las decisiones del 01-12 están en el índice (producto) y en `competicion.md` (Sandbox) |
 
 ## 4. Troceado en issues
 
-Milestone «Fase 5 — Carrera v1». Se crean al aprobar el plan.
+Milestone «Fase 5 — Carrera v1». Creados el 01-12-2026.
 
 | # | Issue | Área | Tests | Depende de |
 | --- | --- | --- | --- | --- |
-| 1 | `feat(career): set board objectives from the team's league rank and resolve them` | `area:career` | O1 a O5 | #728 |
-| 2 | `feat(career): add career.overview and career.teams queries` | `area:career` | E1, I1 | #1 |
-| 3 | `feat(desktop): main menu outside the career` | `area:ui` | M1, M2, M6 | — |
-| 4 | `feat(desktop): career layout with its own sidebar and session` | `area:ui` | M3, M4, M5, K1, K3 | #3, #729, crear carrera del plan 28 |
-| 5 | `feat(desktop): career screens read the career content` | `area:ui` | K2 | #4 |
-| 6 | `feat(desktop): team picker with the board's expectations` | `area:ui` | E2, E3 | #2 |
-| 7 | `feat(desktop): career home and Continue to the next stop` | `area:ui` | A1 a A4, A6, I2, I3 | #2, #4 |
-| 8 | `feat(desktop): pre-series choice between playing the draft and delegating` | `area:ui`, `area:draft` | S1 a S3 | #7, #731 |
-| 9 | `feat(desktop): board meetings at season start and after each competition` | `area:ui` | O6 | #1, #7 |
-| 10 | `test(career): play a split and its playoffs and reopen with the same result` | `area:career`, `area:persistence` | A5, X1, X2 | #8, #9, cargar carrera del plan 28 |
+| #800 | `feat(career): set board objectives from the team's league rank and resolve them` | `area:career` | O1 a O5 | #728 |
+| #801 | `feat(career): add career.overview and career.teams queries` | `area:career` | E1, I1 | #800 |
+| #802 | `feat(desktop): main menu outside the career` | `area:ui` | M1, M2, M6 | — |
+| #813 | `feat(desktop): career layout with its own sidebar and session` | `area:ui` | M3, M4, M5, K1, K3 | #802, #729 y #806 (plan 28) |
+| #814 | `feat(desktop): career screens read the career content` | `area:ui` | K2 | #813 |
+| #803 | `feat(desktop): team picker with the board's expectations` | `area:ui` | E2, E3 | #801 |
+| #815 | `feat(desktop): career home and Continue to the next stop` | `area:ui` | A1 a A4, A6, I2, I3 | #801, #813 |
+| #816 | `feat(desktop): pre-series choice between playing the draft and delegating` | `area:ui`, `area:draft` | S1 a S3 | #815, #731 |
+| #817 | `feat(desktop): board meetings at season start and after each competition` | `area:ui` | O6 | #800, #815 |
+| #818 | `test(career): play a split and its playoffs and reopen with the same result` | `area:career`, `area:persistence` | A5, X1, X2 | #816, #817 y #807 (plan 28) |
 
-El 3 no depende de la carrera y puede ir ya: con él, «Carrera» aparece en el menú hasta que lleguen las pantallas del plan 28.
+El #802 no depende de la carrera y puede ir ya: con él, «Carrera» aparece en el menú hasta que lleguen las pantallas del plan 28.
 
-## 5. Preguntas para el usuario
+## 5. Decisiones del usuario (01-12-2026)
 
-### P1. Qué hay fuera de la carrera
+El usuario aceptó las seis recomendaciones.
 
-| Opción | A favor | En contra |
+| # | Tema | Decisión |
 | --- | --- | --- |
-| **A. Menú principal a pantalla completa, sin barra lateral.** Cada modo lleva «Menú principal». Campeones, Base de datos y Ajustes, como accesos secundarios del menú | Separa del todo carrera y modos sueltos, como pide la decisión del 26-11 | Para ir de Draft rápido a Torneo se pasa por el menú |
-| B. Barra lateral también fuera, con los modos sueltos | Un clic entre modos | Dos barras laterales distintas que se parecen y confunden |
-
-**Recomendación: A.**
-
-### P2. Dónde se avanza
-
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **A. Un solo botón «Continuar»** en la cabecera de la barra lateral, visible en toda la carrera, que avanza hasta la siguiente parada | Un solo gesto, como los juegos de gestión; nunca se salta una reunión ni una previa | Sin «Jugar día» suelto (con paradas no hace falta) |
-| B. Los tres botones actuales («Jugar día», «Hasta fin de fase», «Toda la temporada») en Inicio | Ya existen | Tres formas de avanzar que paran en los mismos sitios |
-
-**Recomendación: A.** En Sandbox y Torneo los tres botones siguen.
-
-### P3. Fin de la temporada
-
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **A. Parada final** con el resumen de objetivos; la segunda temporada llega con la offseason (Fase 6) | Sin trabajo que la Fase 6 tenga que rehacer | La carrera de la Fase 5 dura un año |
-| B. Crear el año siguiente con las mismas plantillas y formatos | Se puede seguir jugando | Un año sin mercado ni evolución, que la Fase 6 cambia entero |
-
-**Recomendación: A.**
-
-### P4. Consecuencias de los objetivos
-
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **A. Solo el veredicto** en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) | Nada inventado que la Fase 6 tenga que rehacer; cumple «sin despido» | Incumplir no pesa todavía |
-| B. Además, una confianza de la directiva de 0 a 100 que sube y baja | Se nota algo ya | Un número sin efecto hasta la Fase 6 |
-
-**Recomendación: A.**
-
-### P5. Editor de formatos al crear la carrera
-
-La decisión del 22-11 deja cambiar los formatos al crear la carrera. ¿Entra en la Fase 5?
-
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| A. Sí, con el editor simple del Torneo por competición | Cumple la decisión ya | Mucha pantalla para una carrera de un año; los cambios a mitad solo valen para años futuros, que no existen hasta la Fase 6 |
-| **B. Fase 6**, con la segunda temporada; en la Fase 5, los formatos reales | La Fase 5 se centra en jugar; el editor llega cuando hay años futuros | Hasta entonces, solo los formatos reales |
-
-**Recomendación: B.**
-
-### P6. La temporada de exhibición
-
-Hoy «Competición» muestra una temporada IA contra IA antes de la carrera. Con el menú principal:
-
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **A. Pasa a «Sandbox»** en el menú: es el primer paso del Sandbox de la Fase 10 (simular temporadas IA contra IA) | La entrada Sandbox hace algo desde ya; nada se pierde | Sandbox no edita meta ni plantillas hasta la Fase 10 |
-| B. Desaparece; Sandbox sale como «Próximamente» | Menos rutas | Se pierde una función que ya funciona |
-| C. Entrada propia en el menú | Nombre claro | Cinco modos en el menú, uno de ellos provisional |
-
-**Recomendación: A.**
+| P1 | Fuera de la carrera | Menú principal a pantalla completa, sin barra lateral. Cada modo lleva «Menú principal»; Campeones, Base de datos y Ajustes son accesos secundarios del menú |
+| P2 | Dónde se avanza | Un solo botón «Continuar» en la cabecera de la barra lateral, visible en toda la carrera, hasta la siguiente parada. Sandbox y Torneo conservan sus tres botones |
+| P3 | Fin de la temporada | Parada final con el resumen de objetivos; la segunda temporada llega con la offseason (Fase 6) |
+| P4 | Consecuencias de los objetivos | Solo el veredicto, en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) |
+| P5 | Editor de formatos al crear la carrera | En la Fase 6, con la segunda temporada; en la Fase 5, los formatos reales |
+| P6 | Temporada de exhibición | Pasa a «Sandbox» en el menú principal: es el primer paso del Sandbox de la Fase 10 |

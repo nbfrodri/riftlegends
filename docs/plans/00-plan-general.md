@@ -118,6 +118,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Staff** (plan 29): head coach, assistant coach, analistas, coaches por posición y psicólogo, con mercado y contratos. Cada rol mejora un solo sistema y su efecto se ve en el desglose. El usuario es el manager: draftea él (con sugerencias del assistant coach) o delega en el head coach.
 - **Nacionalidad e idioma:** el dato y la bandera llegan con los datos reales (plan 11); el efecto en la química, con el plan 21, y las plazas de importados, con el plan 17.
 - **Finanzas** (plan 30): ingresos, gastos, sueldos, primas, traspasos y buyouts, reglas salariales por liga y presupuesto de la directiva.
+- **Editor de formatos al crear la carrera** (decisión del 22-11; llega aquí por la decisión del 01-12 del [plan 14](14-carrera.md#5-decisiones-del-usuario-01-12-2026)): en la Fase 5 la carrera usa los formatos reales.
 - **Salida:** 10 temporadas simuladas con distribuciones de edad, nivel, fichajes **y saldo de los clubes** dentro de bandas Monte Carlo acordadas (ningún club IA se arruina ni acumula dinero sin límite).
 - **Mercado vivo (petición del usuario, 23-11-2026):** los clubes de la IA también fichan. Hacen ofertas por jugadores de otros equipos, incluidos los del usuario, pagan buyouts y negocian renovaciones según sus necesidades de plantilla, su presupuesto y su ambición.
   - **Ofertas al usuario:** las que le llegan las puede aceptar, rechazar o contraofertar. Pagar el buyout fuerza la salida del jugador.
@@ -154,7 +155,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** presupuestos de fluidez (60 fps en el PC gaming medio) en Windows y Arch Wayland.
 
 ### Fase 10 — Expansión de alcance
-- Ligas menores y ascensos, modo **Sandbox/Realidades** (edición de meta y plantillas, simulación IA contra IA).
+- Ligas menores y ascensos, modo **Sandbox/Realidades** (edición de meta y plantillas, simulación IA contra IA). Desde la Fase 5, la entrada «Sandbox» del menú principal abre la temporada de exhibición IA contra IA ([plan 14](14-carrera.md#5-decisiones-del-usuario-01-12-2026)).
 - **Ascensos y descensos (23-11-2026):** opción por liga al crear la carrera. Por defecto, franquicias como en la realidad (subir comprando plaza o por invitación por méritos). Con ascensos: al final de la temporada, uno baja y uno sube directo, más una serie de promoción entre el penúltimo de primera y el subcampeón de segunda ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - **Salida:** subir desde una liga menor hasta una liga top en una carrera.
 
@@ -186,7 +187,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) | 3 |
 | 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) | 4 |
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (aprobado) | 5 |
-| 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (propuesta) | 5 |
+| 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens | 6 |
 | 17 | Mercado, contratos y offseason | 6 |
