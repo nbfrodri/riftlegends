@@ -22,7 +22,7 @@ import { useSeasonOverview } from "./season";
 
 // `/competicion/serie/$series` (plan 31, U5): a played series of the season,
 // read-only, with the result screens of the quick draft. The core plays it
-// again from its seed to answer `series.summary` and `match.view`.
+// again from its seed to answer `season.seriesSummary` and `season.matchView`.
 
 const page =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] overflow-y-auto px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
@@ -53,7 +53,7 @@ function LoadedSeries({
 	const summary = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
-			kind: "series.summary",
+			kind: "season.seriesSummary",
 			sessionId,
 			params: { series },
 		},
@@ -63,7 +63,7 @@ function LoadedSeries({
 	const queries = useCoreQueries(
 		Array.from({ length: played }, (_, i) => ({
 			v: CONTRACT_VERSION,
-			kind: "match.view",
+			kind: "season.matchView",
 			sessionId,
 			params: { series, game: i + 1 },
 		})),
