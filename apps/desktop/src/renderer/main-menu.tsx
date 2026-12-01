@@ -6,7 +6,7 @@ import {
 	Database,
 	Flag,
 	Layers3,
-	SlidersHorizontal,
+	Settings,
 	Swords,
 	Trophy,
 } from "lucide-react";
@@ -22,7 +22,7 @@ const modes = [
 const tools = [
 	{ label: "shell.nav.champions", path: "/campeones", icon: Swords },
 	{ label: "shell.nav.database", path: "/base-de-datos", icon: Database },
-	{ label: "shell.nav.settings", path: "/ajustes", icon: SlidersHorizontal },
+	{ label: "shell.nav.settings", path: "/ajustes", icon: Settings },
 ] as const;
 
 const tile =
@@ -94,12 +94,11 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 							</button>
 						))}
 					</div>
-					<div className="mt-[clamp(18px,3.8vh,44px)] flex items-center gap-2 border-t border-line pt-3">
+					<div className="mt-gap grid grid-cols-3 gap-gap">
 						{tools.map(({ label: key, path, icon: Icon }) => (
-							<Button
+							<button
+								type="button"
 								key={path}
-								variant="ghost"
-								className={cn("px-3 py-2", path === "/ajustes" && "ml-auto")}
 								onClick={() =>
 									void navigate(
 										path === "/ajustes"
@@ -107,10 +106,17 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 											: { to: path },
 									)
 								}
+								className="press flex cursor-pointer items-center gap-4 border border-line bg-panel px-[clamp(16px,1.8vw,32px)] py-[clamp(14px,2.4vh,24px)] text-left hover:border-action hover:bg-surface"
 							>
-								<Icon aria-hidden="true" size={18} />
-								{t(key)}
-							</Button>
+								<Icon
+									aria-hidden="true"
+									strokeWidth={1.5}
+									className="size-[clamp(24px,2.2vw,36px)] text-action"
+								/>
+								<span className="font-display font-bold text-[clamp(16px,1.4vw,24px)] leading-tight tracking-heading">
+									{t(key)}
+								</span>
+							</button>
 						))}
 					</div>
 				</nav>
