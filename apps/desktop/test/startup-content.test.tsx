@@ -1,6 +1,6 @@
 import { loadRealContent } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
@@ -140,4 +140,49 @@ test("#570: a late progress event after the offline notice does not open the app
 		await screen.findByRole("button", { name: "Continue" }, { timeout: 4000 }),
 	).toBeTruthy();
 	expect(screen.queryByRole("navigation")).toBeNull();
+});
+
+// Plan 32, C3: «Vaciar caché» takes the app back to the loading screen.
+async function clearFromSettings(assets: ReturnType<typeof fakeAssets>) {
+	await renderWithDraftCore(
+		<RouterProvider router={createAppRouter("/ajustes?tab=data")} />,
+		"en-US",
+		undefined,
+		undefined,
+		{ assets: assets.api, content: "real" },
+	);
+	await userEvent.click(
+		await screen.findByRole(
+			"button",
+			{ name: "Clear cache" },
+			{ timeout: 5000 },
+		),
+	);
+	await userEvent.click(await screen.findByRole("button", { name: "Clear" }));
+	expect(assets.api.clear).toHaveBeenCalledOnce();
+}
+
+test("C3: clearing the cache shows the loading screen, which downloads it again", async () => {
+	const assets = fakeAssets(ready, testCatalog(ids));
+	await clearFromSettings(assets);
+	await waitFor(() => expect(assets.api.sync).toHaveBeenCalledOnce());
+	expect(screen.queryByRole("navigation")).toBeNull();
+	expect(screen.getByRole("progressbar")).toBeTruthy();
+	await act(async () => assets.finish(ready));
+	expect(
+		await screen.findByRole("tab", { name: "Data" }, { timeout: 8000 }),
+	).toBeTruthy();
+});
+
+test("C3: cleared without network, the kept catalog lets the player continue with the fallback art", async () => {
+	const assets = fakeAssets(ready, testCatalog(ids));
+	await clearFromSettings(assets);
+	await waitFor(() => expect(assets.api.sync).toHaveBeenCalledOnce());
+	await act(async () => assets.finish({ ...ready, incomplete: true }));
+	await userEvent.click(
+		await screen.findByRole("button", { name: "Continue" }, { timeout: 4000 }),
+	);
+	expect(
+		await screen.findByRole("tab", { name: "Data" }, { timeout: 8000 }),
+	).toBeTruthy();
 });

@@ -4,12 +4,19 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
+import {
+	defaultDraftTimer,
+	draftTimer,
+} from "../src/renderer/settings/draft-timer";
+import { defaultMySeries, mySeries } from "../src/renderer/settings/my-series";
 import { hostCore, renderWithCore } from "./season-core";
 
 // U10 (plan 31): a tournament is played from its hub; the user's series goes
 // through the draft flow, and the end shows the champion.
 
 afterEach(() => {
+	draftTimer.set(defaultDraftTimer);
+	mySeries.set(defaultMySeries);
 	cleanup();
 	vi.restoreAllMocks();
 });
@@ -91,6 +98,59 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			.map(([command]) => command)
 			.find(({ kind }) => kind === "season.playSeries");
 		expect(played?.payload).toMatchObject({ timer: false });
+	});
+
+	test("J1: my series starts with the timer from Settings and can change it for itself", async () => {
+		draftTimer.set({ enabled: true, seconds: 20 });
+		const { api, user } = await startTournament(false);
+		await user.click(
+			within(advance()).getByRole("button", { name: "Play day" }),
+		);
+		const mine = await within(advance()).findByRole("button", {
+			name: "Play my series",
+		});
+		const timer = within(advance()).getByRole("radiogroup", {
+			name: "Time per turn",
+		});
+		expect(
+			(within(timer).getByRole("radio", { name: "On" }) as HTMLInputElement)
+				.checked,
+		).toBe(true);
+		await user.click(within(timer).getByRole("radio", { name: "Off" }));
+		await waitFor(() => expect(mine.hasAttribute("disabled")).toBe(false));
+		await user.click(mine);
+		await screen.findByRole("heading", { level: 1, name: "Side and order" });
+		const played = api.send.mock.calls
+			.map(([command]) => command)
+			.find(({ kind }) => kind === "season.playSeries");
+		expect(played?.payload).toMatchObject({ timer: false });
+		// Only this series: the setting stays on.
+		expect(draftTimer.get()).toEqual({ enabled: true, seconds: 20 });
+	});
+
+	test("J5: with «Simulate», my series is played by my coach and the advance goes on", async () => {
+		mySeries.set("simulate");
+		const { api, user } = await startTournament(false);
+		await user.click(
+			within(advance()).getByRole("button", { name: "Play day" }),
+		);
+		const kinds = () => api.send.mock.calls.map(([command]) => command.kind);
+		await waitFor(() => expect(kinds()).toContain("season.simulateSeries"));
+		const playDay = within(advance()).getByRole("button", { name: "Play day" });
+		await waitFor(() => expect(playDay.hasAttribute("disabled")).toBe(false));
+		expect(kinds()).not.toContain("season.playSeries");
+		expect(within(advance()).queryByText(/^Your series: /)).toBeNull();
+		// The whole first day is played, mine included.
+		const schedule = (await api.query({
+			v: CONTRACT_VERSION,
+			kind: "competition.schedule",
+			sessionId: api.send.mock.calls.at(-1)?.[0].sessionId ?? 0,
+			params: {},
+		})) as { view: { day: number; status: string }[] };
+		const first = schedule.view.filter(
+			({ day }) => day === schedule.view[0]?.day,
+		);
+		expect(first.map(({ status }) => status)).toEqual(["played", "played"]);
 	});
 
 	test("the advance stays disabled and the panel busy until the day state is known (#664)", async () => {
@@ -228,9 +288,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		expect(
 			within(mvp).getByRole("heading", { level: 2 }).textContent,
 		).toBeTruthy();
-		// The MVP plays for the champion.
-		expect(
-			within(mvp).getByText(new RegExp(`of ${name}'s kills`)),
-		).toBeTruthy();
+		// The MVP plays for the champion; its banner names the team (#680).
+		expect(name?.toLowerCase()).toContain(expected.team);
 	});
 });

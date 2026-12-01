@@ -24,6 +24,8 @@ export function registerAssetIpc(
 		[assetChannels.playerPhotos, () => cache.getPlayerPhotos()],
 		[assetChannels.leagueLogos, () => cache.getLeagueLogos()],
 		[assetChannels.sounds, () => cache.getSounds()],
+		[assetChannels.size, () => cache.size()],
+		[assetChannels.clear, () => cache.clear().then(publicStatus)],
 	] as const) {
 		ipc.handle(channel, (event, ...args: unknown[]) => {
 			if (!event.senderFrame || event.senderFrame !== webContents.mainFrame) {
@@ -62,5 +64,7 @@ export function registerAssetIpc(
 		ipc.removeHandler(assetChannels.playerPhotos);
 		ipc.removeHandler(assetChannels.leagueLogos);
 		ipc.removeHandler(assetChannels.sounds);
+		ipc.removeHandler(assetChannels.size);
+		ipc.removeHandler(assetChannels.clear);
 	});
 }

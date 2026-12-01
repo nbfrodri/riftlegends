@@ -11,7 +11,9 @@ import {
 	QueryRejection,
 } from "../server/dispatcher";
 import { buildCalendar, type CalendarStage } from "./calendar";
+import { drawView } from "./draw-view";
 import { exhibitionSeason } from "./exhibition";
+import { pickRecords } from "./pick-records";
 import type { StageOutcome } from "./qualification";
 import { buildStageGraph } from "./season";
 import { playDay } from "./season-day";
@@ -21,6 +23,7 @@ import {
 	humanSeriesQueries,
 	humanSummary,
 	playSeries,
+	simulateSeries,
 } from "./season-human";
 import { seasonOverview } from "./season-overview";
 import type { DayLog, Slot, SlotSeries } from "./season-play";
@@ -180,12 +183,14 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 			"season.create": createSeason,
 			"season.playDay": playDay,
 			"season.playSeries": playSeries,
+			"season.simulateSeries": simulateSeries,
 			"tournament.create": createTournament,
 			...humanSeriesCommands,
 		},
 		queries: {
 			"competition.standings": standingsView,
 			"competition.bracket": bracketView,
+			"competition.draw": drawView,
 			"competition.schedule": (state, params: ScheduleQuery) =>
 				state.season ? projectSchedule(state.season, params) : [],
 			"season.overview": (state) => seasonOverview(state.season),
@@ -211,6 +216,7 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 				params.series
 					? seriesMatch(state, { series: params.series, game: params.game })
 					: humanMatch(state, params),
+			"competition.pickRecords": pickRecords,
 			"competition.qualified": (
 				state,
 				{ competition }: { competition: string },

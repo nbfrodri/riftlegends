@@ -5,8 +5,8 @@ import { expect, test } from "./fixtures";
 // checks that focus lands on the right row and stays visible; the frame and
 // latency budgets were measured in spike S2 and are not asserted here.
 
-const TOTAL = 36;
-const COLUMNS = 8;
+const TOTAL = 40;
+const COLUMNS = 7;
 
 const table = (page: Page) =>
 	page.getByRole("table", { name: "Available players" });
@@ -49,7 +49,7 @@ test("T2: End and Home move focus to rows that start outside the window", async 
 
 	// Enter the table with the keyboard: the first row is the tab stop.
 	await appWindow.getByRole("searchbox").focus();
-	// ...past the scrolling region and the eight sortable headers.
+	// ...past the scrolling region and the seven sortable headers.
 	for (let tab = 0; tab < COLUMNS + 2; tab++) {
 		await appWindow.keyboard.press("Tab");
 	}

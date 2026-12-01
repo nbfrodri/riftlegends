@@ -22,7 +22,7 @@ function seriesContext(
 		game: state.game,
 		// Someone wins the series with this game: the last one or an elimination.
 		decisive: state.wins.some((w) => w === needed - 1),
-		stage: "regular",
+		stage: config.stage ?? "regular",
 		results,
 		...(last && last.winner !== team && last.edge
 			? { rivalEdge: last.edge }

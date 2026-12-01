@@ -1,7 +1,17 @@
-import { ROLES, type Role, type Side } from "@rift-legends/contracts";
+import {
+	type MatchEvent,
+	ROLES,
+	type Role,
+	type Side,
+} from "@rift-legends/contracts";
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
+import {
+	type LivingMental,
+	livingMental,
+	type Struggle,
+} from "../mental-players";
 import { gameSecond } from "../player-state";
 import {
 	downOf,
@@ -12,12 +22,16 @@ import {
 	weightsOf,
 } from "../presence";
 import { type CONTESTS, liveCauses, staticCauses } from "../profile";
+import { spellsIn } from "../spells";
 import { LANES, type Lane, type MatchState, SOUL } from "../state";
-import { type Ultimates, ultimatesIn } from "../ultimates";
+import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
 
 type Contest = (typeof CONTESTS)[number];
+
+/** The resources of the players of a contest, as the event records them. */
+type Resources = Pick<MatchEvent, "spent" | "onCooldown">;
 
 /** Points of each buff in the contests it helps. Balance constants. */
 const DRAGON_POINTS = 20_000;
@@ -56,6 +70,8 @@ function strength(
 	contest: Contest,
 	weights: Weights,
 	up: readonly Role[],
+	/** Composure, experience, resilience and focus of the living (#767). */
+	mind: LivingMental,
 	lane?: Lane,
 ) {
 	const { profile } = state.context[side];
@@ -78,6 +94,7 @@ function strength(
 	for (const scored of [mental?.general, mental?.byContest[contest]]) {
 		for (const { key, points } of scored?.causes ?? []) add(key, points);
 	}
+	for (const { key, points } of mind.causes) add(key, points);
 	const players = state.context[side].players;
 	const involved =
 		contest === "lane" && lane
@@ -124,9 +141,11 @@ export interface Edge {
 	readonly causes: readonly MatchCause[];
 	/** Who counted for the contest and was down, when anyone was. */
 	readonly down?: Record<Side, Role[]>;
-	/** Ultimates spent and on cooldown among who took part (#339). */
-	readonly spent?: Ultimates["spent"];
-	readonly onCooldown?: Ultimates["onCooldown"];
+	/** Who took part and struggled with his mental, when anyone did (#767). */
+	readonly struggled?: Record<Side, Struggle[]>;
+	/** Ultimates and spells spent and on cooldown among who took part (#339, #374). */
+	readonly spent?: Resources["spent"];
+	readonly onCooldown?: Resources["onCooldown"];
 }
 
 /**
@@ -165,8 +184,21 @@ export function edge(
 			...(down ? { down } : {}),
 		};
 	}
-	const blue = strength(state, "blue", contest, weights, up.blue, lane);
-	const red = strength(state, "red", contest, weights, up.red, lane);
+	const minds = {
+		blue: livingMental(state.context.blue.mental, weights, up.blue),
+		red: livingMental(state.context.red.mental, weights, up.red),
+	};
+	const blue = strength(
+		state,
+		"blue",
+		contest,
+		weights,
+		up.blue,
+		minds.blue,
+		lane,
+	);
+	const red = strength(state, "red", contest, weights, up.red, minds.red, lane);
+	const struggled = struggledIn(minds);
 	for (const [side, map] of [
 		["blue", blue],
 		["red", red],
@@ -192,6 +224,8 @@ export function edge(
 	if (ultimates.points !== 0) {
 		causes.push({ key: "ultimates", points: ultimates.points });
 	}
+	const spells = spellsIn(state, contest, weights, up, at, lane);
+	causes.push(...spells.causes);
 	const total = causes.reduce((sum, c) => sum + c.points, 0);
 	// Both teams affect how decisive the contest is, independently of who leads.
 	const risk = (side: Side) => {
@@ -206,8 +240,32 @@ export function edge(
 		blue: chance(mul(adjusted, EDGE_SCALE)),
 		causes,
 		...(down ? { down } : {}),
-		...used(ultimates),
+		...(struggled ? { struggled } : {}),
+		...used({
+			spent: joined(ultimates.spent, spells.spent),
+			onCooldown: joined(ultimates.onCooldown, spells.onCooldown),
+		}),
 	};
+}
+
+/** Who struggled on each side, or nothing when nobody did (#767). */
+function struggledIn(
+	minds: Record<Side, LivingMental>,
+): Record<Side, Struggle[]> | undefined {
+	const { blue, red } = minds;
+	return blue.struggled.length + red.struggled.length > 0
+		? { blue: [...blue.struggled], red: [...red.struggled] }
+		: undefined;
+}
+
+/** The ultimates' list and the spells' of each side, or nothing when both are empty. */
+function joined<T, U>(
+	ults: Record<Side, T[]> | undefined,
+	spells: Record<Side, U[]>,
+): Record<Side, (T | U)[]> | undefined {
+	const blue = [...(ults?.blue ?? []), ...spells.blue];
+	const red = [...(ults?.red ?? []), ...spells.red];
+	return blue.length + red.length > 0 ? { blue, red } : undefined;
 }
 
 /** The fields of an event about the resources of a contest, when it has any. */
@@ -215,8 +273,8 @@ export const used = ({
 	spent,
 	onCooldown,
 }: {
-	readonly spent?: Ultimates["spent"] | undefined;
-	readonly onCooldown?: Ultimates["onCooldown"] | undefined;
+	readonly spent?: Resources["spent"] | undefined;
+	readonly onCooldown?: Resources["onCooldown"] | undefined;
 }) => ({
 	...(spent ? { spent } : {}),
 	...(onCooldown ? { onCooldown } : {}),
@@ -229,6 +287,7 @@ export function outcome(result: Edge, winner: Side) {
 		chance: winner === "blue" ? result.blue : 10000 - result.blue,
 		causes: result.causes.map((c) => ({ key: c.key, points: c.points * flip })),
 		...(result.down ? { down: result.down } : {}),
+		...(result.struggled ? { struggled: result.struggled } : {}),
 		...used(result),
 	};
 }

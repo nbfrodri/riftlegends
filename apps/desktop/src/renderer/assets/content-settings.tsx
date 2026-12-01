@@ -20,7 +20,7 @@ const looks: Record<State, { icon: LucideIcon; tone: string }> = {
 	missing: { icon: CloudOff, tone: "text-muted" },
 	syncing: { icon: LoaderCircle, tone: "text-action motion-safe:animate-spin" },
 	ready: { icon: CircleCheck, tone: "text-action" },
-	error: { icon: CircleAlert, tone: "text-side-red" },
+	error: { icon: CircleAlert, tone: "text-bad" },
 };
 
 const actions: Record<
@@ -79,10 +79,7 @@ export function ContentSettings() {
 	const urgent = state === "missing" || state === "error";
 
 	return (
-		<section
-			aria-labelledby={titleId}
-			className="mx-[clamp(14px,1.35vw,28px)] mt-[clamp(14px,2.1vh,24px)] max-w-[640px] bg-panel px-[clamp(12px,1.15vw,18px)] py-[clamp(10px,1.5vh,16px)]"
-		>
+		<section aria-labelledby={titleId} className="max-w-[640px]">
 			<h2
 				id={titleId}
 				className="font-bold font-display text-[clamp(16px,1.45vw,23px)] leading-[1.1] tracking-[-0.045em]"

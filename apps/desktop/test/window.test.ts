@@ -1,5 +1,14 @@
-import { expect, test, vi } from "vitest";
-import { createMainWindowOptions, secureNavigation } from "../src/main/window";
+import {
+	fitScale,
+	minimumWindowSize,
+	scalesThatFit,
+} from "@rift-legends/contracts";
+import { describe, expect, test, vi } from "vitest";
+import {
+	createMainWindowOptions,
+	secureNavigation,
+	windowPlacement,
+} from "../src/main/window";
 
 test("creates a frameless window", () => {
 	expect(createMainWindowOptions().frame).toBe(false);
@@ -17,6 +26,146 @@ test("isolates and sandboxes the renderer without Node integration", () => {
 		contextIsolation: true,
 		sandbox: true,
 		nodeIntegration: false,
+	});
+});
+
+const primary = { x: 0, y: 0, width: 1920, height: 1040 };
+const second = { x: 1920, y: 0, width: 2560, height: 1400 };
+const normal = { maximized: false, fullScreen: false };
+
+describe("plan 32, D3: where the window opens", () => {
+	test("without a saved window, 1366×768 and centred by Electron", () => {
+		expect(windowPlacement(normal, [primary], primary)).toEqual({
+			width: 1366,
+			height: 768,
+			fullscreen: false,
+		});
+	});
+
+	test("reopens with the saved size and position on a monitor that exists", () => {
+		const bounds = { x: 2000, y: 80, width: 1500, height: 900 };
+		expect(
+			windowPlacement({ ...normal, bounds }, [primary, second], primary),
+		).toEqual({ ...bounds, fullscreen: false });
+	});
+
+	test("a monitor that no longer exists: centred on the primary one", () => {
+		const bounds = { x: 2000, y: 80, width: 1500, height: 900 };
+		expect(windowPlacement({ ...normal, bounds }, [primary], primary)).toEqual({
+			x: 210,
+			y: 70,
+			width: 1500,
+			height: 900,
+			fullscreen: false,
+		});
+	});
+
+	test("never smaller than 1280×720, even if the file says so", () => {
+		const bounds = { x: 100, y: 100, width: 800, height: 400 };
+		expect(
+			windowPlacement({ ...normal, bounds }, [primary], primary),
+		).toMatchObject({ x: 100, y: 100, width: 1280, height: 720 });
+	});
+
+	test("centred on the primary monitor, it fits inside its work area", () => {
+		const bounds = { x: 5000, y: 0, width: 2500, height: 1400 };
+		expect(windowPlacement({ ...normal, bounds }, [primary], primary)).toEqual({
+			x: 0,
+			y: 0,
+			width: 1920,
+			height: 1040,
+			fullscreen: false,
+		});
+	});
+
+	test("reopens in full screen if it was closed in full screen", () => {
+		expect(
+			windowPlacement({ ...normal, fullScreen: true }, [primary], primary),
+		).toMatchObject({ fullscreen: true });
+	});
+
+	test("the window options carry the placement", () => {
+		const options = createMainWindowOptions({
+			x: 10,
+			y: 20,
+			width: 1400,
+			height: 800,
+			fullscreen: true,
+		});
+		expect(options).toMatchObject({
+			x: 10,
+			y: 20,
+			width: 1400,
+			height: 800,
+			fullscreen: true,
+			minWidth: 1280,
+			minHeight: 720,
+			frame: false,
+		});
+	});
+});
+
+describe("plan 32, D1: the minimum window grows with the interface scale", () => {
+	test.each([
+		[90, 1152, 648],
+		[100, 1280, 720],
+		[110, 1408, 792],
+		[125, 1600, 900],
+	] as const)(
+		"at %i percent the window is at least %i×%i",
+		(scale, width, height) => {
+			expect(minimumWindowSize(scale)).toEqual({ width, height });
+			expect(createMainWindowOptions(undefined, scale)).toMatchObject({
+				minWidth: width,
+				minHeight: height,
+			});
+		},
+	);
+
+	test("the page opens at the saved scale, before any paint", () => {
+		expect(createMainWindowOptions().webPreferences?.zoomFactor).toBe(1);
+		expect(
+			createMainWindowOptions(undefined, 125).webPreferences?.zoomFactor,
+		).toBe(1.25);
+	});
+
+	test("at 125 %, a first window or a small saved one opens at 1600×900", () => {
+		expect(windowPlacement(normal, [primary], primary, 125)).toEqual({
+			width: 1600,
+			height: 900,
+			fullscreen: false,
+		});
+		const bounds = { x: 10, y: 10, width: 1300, height: 740 };
+		expect(
+			windowPlacement({ ...normal, bounds }, [primary], primary, 125),
+		).toEqual({ x: 10, y: 10, width: 1600, height: 900, fullscreen: false });
+	});
+
+	test("only the scales whose minimum fits the work area", () => {
+		expect(scalesThatFit(primary)).toEqual([90, 100, 110, 125]);
+		expect(scalesThatFit({ x: 0, y: 0, width: 1600, height: 860 })).toEqual([
+			90, 100, 110,
+		]);
+		expect(scalesThatFit({ x: 0, y: 0, width: 1366, height: 728 })).toEqual([
+			90, 100,
+		]);
+		expect(scalesThatFit({ x: 0, y: 0, width: 1024, height: 600 })).toEqual([]);
+	});
+
+	test("a saved scale that no longer fits falls back to the largest that does", () => {
+		const small = { x: 0, y: 0, width: 1366, height: 728 };
+		expect(fitScale(125, small)).toBe(100);
+		expect(fitScale(90, small)).toBe(90);
+		expect(fitScale(125, primary)).toBe(125);
+	});
+
+	test("on a screen where no scale fits, the default 100 % is kept unless a smaller scale was saved", () => {
+		const tiny = { x: 0, y: 0, width: 1024, height: 720 };
+		expect(scalesThatFit(tiny)).toEqual([]);
+		expect(fitScale(100, tiny)).toBe(100);
+		expect(fitScale(110, tiny)).toBe(100);
+		expect(fitScale(125, tiny)).toBe(100);
+		expect(fitScale(90, tiny)).toBe(90);
 	});
 });
 

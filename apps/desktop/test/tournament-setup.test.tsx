@@ -20,12 +20,17 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createCoreHost } from "../src/core-host/host";
 import { CoreProvider } from "../src/renderer/core";
+import {
+	defaultFearless,
+	fearlessDefault,
+} from "../src/renderer/settings/fearless";
 import { TournamentScreen } from "../src/renderer/tournament/tournament-screen";
 import type { CoreApi, CoreCommand } from "../src/shared/bridge";
 
 // U9 (plan 31): the tournament setup against the real core host.
 
 afterEach(() => {
+	fearlessDefault.set(defaultFearless);
 	cleanup();
 	vi.restoreAllMocks();
 });
@@ -130,6 +135,10 @@ describe("U9: tournament setup", () => {
 		expect(
 			(screen.getByRole("textbox", { name: "Seed" }) as HTMLInputElement).value,
 		).toBe("1234");
+		// #680: no intro nor a note that repeats My team and Watch only.
+		expect(screen.queryByText(/^Play a real tournament/)).toBeNull();
+		expect(screen.queryByText(/^You play its series/)).toBeNull();
+		expect(screen.getByText(/^Real format; each slot/)).toBeTruthy();
 	});
 
 	test("the seed takes only digits", async () => {
@@ -163,7 +172,8 @@ describe("U9: tournament setup", () => {
 			fearless: "soft",
 			humanTeam: outsider.id,
 		});
-		expect((create?.payload as { teams: string[] } | undefined)?.teams[0]).toBe(
+		// LCK 2 is the second play-in slot, after LEC 2 (First Stand ranking).
+		expect((create?.payload as { teams: string[] } | undefined)?.teams[1]).toBe(
 			outsider.id,
 		);
 		expect(
@@ -172,14 +182,30 @@ describe("U9: tournament setup", () => {
 		expect(screen.getByText(`You play with ${outsider.name}.`)).toBeTruthy();
 	});
 
+	test("J4: fearless starts as Settings says, and the tournament can change it for itself", async () => {
+		fearlessDefault.set("off");
+		const { user, sent } = await renderSetup();
+		await screen.findByRole("radiogroup", { name: "Fearless" });
+		expect(radio("None", "Fearless").checked).toBe(true);
+		await user.click(radio("Hard", "Fearless"));
+		await waitFor(() => expect(start().hasAttribute("disabled")).toBe(false));
+		await user.click(start());
+		await screen.findByRole("heading", { level: 1, name: "MSI" });
+		expect(
+			sent.find(({ kind }) => kind === "tournament.create")?.payload,
+		).toMatchObject({ fearless: "hard" });
+		// Only this tournament: the setting stays off.
+		expect(fearlessDefault.get()).toBe("off");
+	});
+
 	test("a team twice is flagged at its slot and blocks the start", async () => {
 		const { user } = await renderSetup();
-		await screen.findByRole("combobox", { name: "LEC, place 2" });
+		await screen.findByRole("combobox", { name: "LCS, place 2" });
 		await waitFor(() => expect(start().hasAttribute("disabled")).toBe(false));
-		await pick(user, "LEC, place 2", nameOf(lck[1]?.id ?? ""));
+		await pick(user, "LCS, place 2", nameOf(lck[1]?.id ?? ""));
 		expect(
 			await screen.findByRole("combobox", {
-				name: "LEC, place 2",
+				name: "LCS, place 2",
 				description: "This team is already in the tournament.",
 			}),
 		).toBeTruthy();
@@ -189,6 +215,8 @@ describe("U9: tournament setup", () => {
 	test("the custom editor explains an invalid stage next to it and blocks the start", async () => {
 		const { user } = await renderSetup();
 		await user.click(await screen.findByRole("radio", { name: "Custom" }));
+		// #680: Stage 1 and Stage 2 show themselves; no note repeats them.
+		expect(screen.queryByText(/^Up to two stages/)).toBeNull();
 		const first = screen.getByRole("group", { name: "Stage 1" });
 		await user.click(within(first).getByRole("combobox", { name: "Block" }));
 		await user.click(

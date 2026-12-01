@@ -29,7 +29,7 @@ import {
 	inList,
 	teamKey,
 } from "./queries.ts";
-import { closeRoleGaps } from "./roster-gaps.ts";
+import { closeRoleGaps, keepUnfilledLeagues } from "./roster-gaps.ts";
 import { normalizeRosters } from "./rosters.ts";
 import { dataDragonVersion, type LeagueScope } from "./scope.ts";
 import { discoverSeason } from "./season.ts";
@@ -77,6 +77,23 @@ async function preserveUnchanged(file: string, snapshot: RealSnapshot) {
 		if (!(error instanceof SyntaxError)) throw error;
 	}
 	return serialize(snapshot);
+}
+
+/** The published snapshot of a league, if there is a valid one. */
+async function published(outputDir: string, league: string) {
+	const body = await readFile(
+		join(outputDir, `${league.toLowerCase()}.json`),
+		"utf8",
+	).catch((error: NodeJS.ErrnoException) => {
+		if (error.code !== "ENOENT") throw error;
+	});
+	if (body === undefined) return undefined;
+	try {
+		return realSnapshotSchema.safeParse(JSON.parse(body)).data;
+	} catch (error) {
+		if (error instanceof SyntaxError) return undefined;
+		throw error;
+	}
 }
 
 async function publish(outputDir: string, files: ReadonlyMap<string, string>) {
@@ -223,11 +240,21 @@ export async function snapshot(
 	// The official lolesports roster breaks ties between starters and covers gaps.
 	// It has its own client so the provenance only lists Leaguepedia queries.
 	const apiTeams = await new Client(options).get(teamsUrl, parseApiTeams);
-	const closed = await closeRoleGaps(
-		client,
-		preferOfficialStarters(mergeSamePlayers(built, aliases), apiTeams),
-		undefined,
-		officialStarters(apiTeams),
+	// A league whose gap nobody real can fill keeps its published file.
+	const previous = (
+		await Promise.all(
+			built.map(({ league }) => published(options.outputDir, league.id)),
+		)
+	).filter((row) => row !== undefined);
+	const { publish: closed, stale } = keepUnfilledLeagues(
+		await closeRoleGaps(
+			client,
+			preferOfficialStarters(mergeSamePlayers(built, aliases), apiTeams),
+			undefined,
+			officialStarters(apiTeams),
+			previous,
+		),
+		previous,
 	);
 	for (const validated of closed.map((row) => ({
 		...row,
@@ -257,6 +284,7 @@ export async function snapshot(
 	return {
 		totals,
 		oddities: { ...gameOddities, ...rosterOddities, missingLogos },
+		stale,
 		bytes: Buffer.byteLength([...files.values()].join("")),
 	};
 }

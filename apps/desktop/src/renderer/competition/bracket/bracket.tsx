@@ -14,6 +14,7 @@ import { pacing } from "../../draft/broadcast/pacing";
 import { TeamCrest } from "../../draft/team-crest";
 import {
 	BracketCard,
+	PotLines,
 	type SlotText,
 	slotTexts,
 	type TeamNames,
@@ -65,20 +66,32 @@ function useFreshConnectors(done: readonly string[]) {
 export function Bracket({
 	bracket,
 	team,
+	decides = false,
 	onOpenSeries,
 }: {
 	bracket: BracketView;
+	/** The stage decides its competition: only then its winner is crowned. */
+	decides?: boolean;
 	/** Names of a team; the card shows the short one and the tooltip the full one. */
 	team: (id: string) => TeamNames;
 	/** Opens a played series by its `competition.schedule` id. */
 	onOpenSeries?: (series: string) => void;
 }) {
 	const { t } = useTranslation();
-	const layout = useMemo(() => layoutBracket(bracket), [bracket]);
-	const labels = useMemo(() => bracketLabels(bracket.matches), [bracket]);
-	const tiers = new Map(
-		bracket.draw?.tiers.map(({ team, tier }) => [team, tier]),
+	const layout = useMemo(
+		() => layoutBracket(bracket, { decides }),
+		[bracket, decides],
 	);
+	const labels = useMemo(() => bracketLabels(bracket.matches), [bracket]);
+	const draw = bracket.draw;
+	// A draw by pots keeps each team's pot for the reading (#648); tiers stay hidden (#677).
+	const pots = new Map(
+		draw?.kind === "pots"
+			? draw.tiers.map(({ team, tier }) => [team, tier])
+			: [],
+	);
+	const drawn =
+		draw && new Map(draw.pairs.flat().map((id) => [id, pots.get(id)]));
 	const done = useMemo(
 		() => layout.connectors.filter((c) => c.done).map((c) => c.id),
 		[layout],
@@ -95,13 +108,12 @@ export function Bracket({
 	const nameOf = (id: string) => matchName(t, labels, id);
 	const origin = (slot: Slot, short: boolean) =>
 		originText(t, labels, slot, short);
-	const drawTeamName = ({ name, draw }: SlotText) => {
-		if (!draw) return name;
-		const team = t("competition.draw.teamTier", { name, tier: draw.tier });
-		return draw.league
-			? t("competition.draw.teamLeague", { team, league: draw.league })
-			: team;
-	};
+	const drawTeamName = ({ name, league, pot }: SlotText) =>
+		!league
+			? name
+			: pot === undefined
+				? t("competition.draw.teamLeague", { team: name, league })
+				: t("competition.draw.teamPot", { team: name, league, pot });
 
 	const move = (id: string) => (event: KeyboardEvent<HTMLButtonElement>) => {
 		const direction = KEYS[event.key as keyof typeof KEYS];
@@ -114,7 +126,7 @@ export function Bracket({
 				?.focus();
 	};
 
-	const champion = bracket.champion;
+	const champion = layout.champion && bracket.champion;
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not a bracket.
 		<div
@@ -170,7 +182,7 @@ export function Bracket({
 						match,
 						team,
 						origin,
-						match.side === "upper" && match.round === 1 ? tiers : undefined,
+						match.side === "upper" && match.round === 1 ? drawn : undefined,
 					);
 					const [a, b] = slots.map((slot) => slot.name);
 					const round = nameOf(match.id);
@@ -178,29 +190,52 @@ export function Bracket({
 						scoreA: match.score[0],
 						scoreB: match.score[1],
 					};
-					const label = slots.some((slot) => slot.draw)
+					const potted = slots.every((slot) => slot.pot !== undefined);
+					const label = potted
 						? t(
 								score
-									? "competition.draw.playedMatch"
-									: "competition.draw.match",
+									? "competition.draw.potPlayedMatch"
+									: "competition.draw.potMatch",
 								{
-									round,
 									a: drawTeamName(slots[0]),
 									b: drawTeamName(slots[1]),
 									...score,
 								},
 							)
-						: score
-							? t("competition.bracket.result", {
-									round,
-									a,
-									b,
-									...score,
-								})
-							: t("competition.bracket.versus", { round, a, b });
+						: slots.some((slot) => slot.league)
+							? t(
+									score
+										? "competition.draw.playedMatch"
+										: "competition.draw.match",
+									{
+										round,
+										a: drawTeamName(slots[0]),
+										b: drawTeamName(slots[1]),
+										...score,
+									},
+								)
+							: score
+								? t("competition.bracket.result", {
+										round,
+										a,
+										b,
+										...score,
+									})
+								: t("competition.bracket.versus", { round, a, b });
 					const series = match.series;
 					return (
-						<Tooltip key={match.id} content={label}>
+						<Tooltip
+							key={match.id}
+							// A drawn group's series: a heading and one line per team,
+							// under the card so it never covers the stage selector (#648).
+							{...(potted
+								? {
+										heading: t("competition.draw.versus", { a, b }),
+										extra: <PotLines slots={slots} />,
+										side: "bottom" as const,
+									}
+								: { content: label })}
+						>
 							<BracketCard
 								match={match}
 								slots={slots}

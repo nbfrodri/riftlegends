@@ -40,11 +40,9 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/attribution/played.test.ts",
 		"packages/core/draft/properties.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
-	],
-	desktop: [
-		"apps/desktop/src/core-host/season-replay.test.ts",
-		"apps/desktop/src/core-host/season-standings.test.ts",
-		"apps/desktop/src/core-host/season-exhibition.test.ts",
+		"packages/core/competition/season-replay.test.ts",
+		"packages/core/competition/season-standings.test.ts",
+		"packages/core/competition/season-exhibition.test.ts",
 	],
 	"desktop-dom": realCoreScreens,
 };
@@ -89,6 +87,10 @@ const packages: Project[] = [
 	{
 		name: "core",
 		include: ["packages/core/**/*.test.ts"],
+	},
+	{
+		name: "persistence",
+		include: ["packages/persistence/**/*.test.ts"],
 	},
 ];
 

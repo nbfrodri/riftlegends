@@ -7,8 +7,13 @@ import { useOptionalAssets } from "../assets";
 import { LeagueLogo } from "../assets/league-logo";
 import { SeasonScopeProvider } from "../competition/active-season";
 import { useSeasonAdvance } from "../competition/advance";
-import { AdvanceControls, RunProgress } from "../competition/advance-controls";
+import {
+	AdvanceControls,
+	type PlayMySeries,
+	RunProgress,
+} from "../competition/advance-controls";
 import { CompetitionHub, type HubSearch } from "../competition/competition-hub";
+import { StageDrawCeremony } from "../competition/draw/stage-draw-ceremony";
 import { competitionLogoId, competitionName } from "../competition/names";
 import { useSeasonOverview, useTeamNames } from "../competition/season";
 import { SeriesScreen } from "../competition/series-screen";
@@ -71,7 +76,6 @@ function Intro() {
 			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] leading-none tracking-heading">
 				{t("tournament.title")}
 			</h1>
-			<p className="mt-1.5 text-muted">{t("tournament.intro")}</p>
 		</header>
 	);
 }
@@ -110,7 +114,7 @@ function Tournament({
 	if (run.playing && run.humanTeam)
 		return <MySeries run={run} update={update} onLost={onNew} />;
 
-	async function playMySeries(series: string) {
+	async function playMySeries(series: string, timer: boolean) {
 		if (!run) return;
 		setFailure(null);
 		const result = await core.send({
@@ -118,7 +122,7 @@ function Tournament({
 			kind: "season.playSeries",
 			sessionId,
 			expectedPosition: run.season.position.current,
-			payload: { series, timer: false },
+			payload: { series, timer },
 		});
 		if (!result.ok) {
 			setFailure(new CoreRequestError(result.error));
@@ -141,7 +145,7 @@ function Tournament({
 		<TournamentHub
 			run={run}
 			pendingStore={pendingStore}
-			onPlayMySeries={(series) => void playMySeries(series)}
+			onPlayMySeries={(series, timer) => void playMySeries(series, timer)}
 			onHub={() => update((current) => ({ ...current, hub: true }))}
 			onNew={onNew}
 			failure={failure}
@@ -163,7 +167,7 @@ function TournamentHub({
 }: {
 	run: TournamentRun;
 	pendingStore: ReturnType<typeof useTournamentRun>["pendingStore"];
-	onPlayMySeries: (series: string) => void;
+	onPlayMySeries: PlayMySeries;
 	onHub: () => void;
 	onNew: () => void;
 	failure: CoreRequestError | null;
@@ -246,6 +250,16 @@ function TournamentHub({
 			)}
 			{advance.error && <CoreErrorMessage error={advance.error} />}
 			{failure && <CoreErrorMessage error={failure} />}
+			{advance.draw && (
+				<StageDrawCeremony
+					key={`${advance.draw.competition}/${advance.draw.stage}`}
+					sessionId={sessionId}
+					competition={advance.draw.competition}
+					stage={advance.draw.stage}
+					end="continue"
+					onClose={advance.closeDraw}
+				/>
+			)}
 		</div>
 	);
 	return (
@@ -320,13 +334,15 @@ function MySeries({
 	const { t } = useTranslation();
 	const sounds = useOptionalAssets()?.sounds;
 	useEffect(() => preloadSounds(sounds), [sounds]);
+	const series = run.playing?.series ?? "";
 	const inSeason = useMemo(
 		() => ({
+			series,
 			crumb: t("tournament.title"),
 			exit: t("tournament.backToHub"),
 			onExit: () => update((current) => ({ ...current, playing: null })),
 		}),
-		[t, update],
+		[series, t, update],
 	);
 	const onFacts = useMemo(
 		() => (facts: readonly CoreFact[]) =>

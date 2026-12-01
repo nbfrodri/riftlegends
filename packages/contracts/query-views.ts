@@ -3,6 +3,8 @@ import type {
 	BracketView,
 	competitionCommands,
 	competitionViews,
+	DrawView,
+	PickRecordsView,
 	ScheduleView,
 	StandingsView,
 	TournamentPresetView,
@@ -43,7 +45,9 @@ export interface QueryViews {
 	/** `null` until the stage knows its teams. */
 	"competition.standings": StandingsView | null;
 	"competition.bracket": BracketView | null;
+	"competition.draw": DrawView;
 	"competition.schedule": ScheduleView;
+	"competition.pickRecords": PickRecordsView;
 	/** The `competition.qualified` facts of the season, without position. */
 	"competition.qualified": readonly ({ readonly type: string } & Record<
 		string,

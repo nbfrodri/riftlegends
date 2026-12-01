@@ -101,13 +101,13 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 | Pelea | Mecánicas (`mechanics`) | Duelos, escaramuzas y ejecución |
 | Pelea | Posicionamiento (`positioning`) | Morir menos en las peleas |
 | Pelea | Agresividad (`aggression`) | Más kills a favor y en contra; más varianza (#172) |
-| Mental | Temple (`composure`) | Games decisivos (F7) |
-| Mental | Resistencia mental (`resilience`) | Rachas de derrotas (F8) |
-| Mental | Experiencia (`experience`) | Presión en escenarios grandes (F9) |
-| Mental | Constancia (`consistency`) | Varianza del jugador (F10) |
-| Mental | Concentración (`focus`) | Aguante en partidas y series largas (#173) |
+| Mental | Temple (`composure`) | Sus disputas en games decisivos y fases con presión (F7; por jugador desde #767) |
+| Mental | Resistencia mental (`resilience`) | Sus disputas tras dos derrotas seguidas (F8; por jugador desde #767) |
+| Mental | Experiencia (`experience`) | Sus disputas bajo la presión de la fase (F9; por jugador desde #767) |
+| Mental | Constancia (`consistency`) | Varianza del jugador (F10; su propia forma del día desde #770) |
+| Mental | Concentración (`focus`) | Sus disputas en series largas, desde el game 4 (#173; por jugador desde #767) |
 | Equipo | Shotcalling (`shotcalling`) | Decisiones de objetivos y peleas del líder (F11) |
-| Equipo | Comunicación (`communication`) | Coordinación en peleas; suma a la química |
+| Equipo | Comunicación (`communication`) | Coordinación de las peleas, objetivos y ganks en los que participa, con eslabón débil por debajo de 50 (#768); suma a la química |
 | Equipo | Versatilidad (`versatility`) | Menos penalización con campeones fuera del pool y en flex |
 
 Con jugadores reales, los atributos se derivan de estadísticas por rol y liga (plan 11); los mentales se estiman y se pueden ajustar a mano.
@@ -867,7 +867,7 @@ Sin bucle por segundo: las muertes son marcas de tiempo y se consultan al resolv
 
 ## Ampliación 27-11: definitivas y hechizos como recursos con recarga (#339, #374)
 
-- **Estado:** aprobado por el usuario (27-11-2026; [decisiones](#decisiones-del-usuario-27-11-2026)). Issues [#339](https://github.com/nbfrodri/riftlegends/issues/339) y [#374](https://github.com/nbfrodri/riftlegends/issues/374); la UI va con #358 y #531. Definitivas implementadas en #339 ([qué quedó](#definitivas-implementadas-339-28-11-2026)).
+- **Estado:** aprobado por el usuario (27-11-2026; [decisiones](#decisiones-del-usuario-27-11-2026)). Issues [#339](https://github.com/nbfrodri/riftlegends/issues/339) y [#374](https://github.com/nbfrodri/riftlegends/issues/374); la UI va con #358 y #531. Definitivas implementadas en #339 ([qué quedó](#definitivas-implementadas-339-28-11-2026)) y hechizos en #374 ([qué quedó](#hechizos-implementados-374-28-11-2026)).
 - **Objetivo:** cada jugador lleva su definitiva y sus dos hechizos de invocador como recursos con recarga real. Un recurso listo ayuda a su lado en las disputas donde cuenta; al usarlo entra en recarga y el rival tiene una ventana.
 - **Qué cambia respecto al [diseño del 23-11](#disponibilidad-de-definitivas-339):** se apoya en el estado por jugador de #528, cuenta solo a los vivos (#529), mide la ventaja en fracciones de un jugador vivo en lugar de puntos sueltos, no añade tiradas y aplaza la tabla por identidad hasta que exista el selector de jugadas de #356. Donde las dos secciones difieran, manda esta.
 - **Base:** `SIM_VERSION` 18 (con #530, PR #612), `PlayerState` en `match/player-state.ts`, `rules.presence` y `rules.levelCurve`, y `ultCooldown` por rango ya en `content/real/champions/kits.json` (#340), aún sin publicar en el contrato de campeón.
@@ -999,9 +999,28 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | K6 | La participación del top ya era la cifra de K6 más lejos del pro (media +5,5 pp, P10 +8 pp sobre 27,3 %) y con las definitivas pasaba el límite. `ASSIST_BASE` del top baja de 12 a 8: media 57,1 % (pro 51,8 %). |
 | K16 | La mediana de la ventaja del ganador ya estaba arriba (12,5 k en 4.000 partidas, pro 10,6 k; banda hasta 13 k) y la muestra fija la pasaba. El oro de la torre baja de 1.600 a **1.500**: 12,0 k. |
 | C1 | Con los puntos y la ventana a 0, la partida de la semilla 42 es la de antes de #339 byte a byte, con el único otro cambio de código (el peso de asistencia del top) aplicado; el oro de la torre es regla y el test lo devuelve a 1.600 (`test/fixtures/neutral-42.golden`). |
-| Versión | `SIM_VERSION` **20**: el 19 lo tomó #627 (sorteos de MSI y Worlds) antes de fusionar esta entrega; #374 pasa a 21. |
+| Versión | `SIM_VERSION` **20**: el 19 lo tomó #627 (sorteos de MSI y Worlds) antes de fusionar esta entrega; #374 sube a 23 (#631 y #364 tomaron el 21 y el 22). |
 | C4 | Coste propio de las definitivas: ~3 % de CPU de `playMatch`; la ventana añade ~5 % de peleas. |
 | Pendiente | Iconos y recargas en el cara a cara (C3), con #358. |
+
+### Hechizos implementados (#374, 28-11-2026)
+
+| Tema | Qué quedó |
+| --- | --- |
+| Código | `match/spells.ts`: asignación, dónde ayuda cada hechizo, valor y gasto. `PlayerState.spells` guarda los dos hechizos con su `readyAt`; `MatchContext` guarda las recargas y, por rol, si el campeón es `dive` o `engage` y sus tipos de CC duro. |
+| Datos | `spellCooldowns` del contenido sale de `summoners.json` (CommunityDragon) en los dos contenidos. Cada campeón real lleva su par por rol (`spells`); sin par, la tabla por rol `rules.summoners`, que parte de los pares por defecto del pro (top y mid Flash + Teleport, jungla Flash + Castigo, ADC Barrera + Flash, apoyo Flash + Heal). El ficticio solo usa la tabla. |
+| Dónde | Como la tabla de efectos. El gank cuenta los hechizos de la línea que golpea (bot: ADC y apoyo); el carril sale de la segunda tirada del gank, leída antes sobre una copia del flujo, así que ninguna tirada se mueve. Castigo no cuenta ni se gasta (decisión 4). Ghost aún no tiene jugada. |
+| Valor | Flash, Teleport, Ignite y Exhaust **200** por 10.000 de un jugador vivo de su rol; Heal, Barrera y Cleanse **100**; ×1,5 (`boost`) con Exhaust contra `dive` o `engage` y con Cleanse contra dos tipos de CC duro o más entre los rivales de la disputa. El ⅛ y 1⁄16 del diseño valían la mitad y la cuarta parte de la ulti en ¼; #339 dejó la ulti en 400, así que los hechizos guardan esa proporción. Con ⅛ (1.250) K16 fallaba: el 5,2 % de los ganadores del pool real acababa por detrás en oro (main 4,3 %, banda ≤ 5 %). Con 200 / 100, 4,5 %. **Valores aprobados por el usuario (28-11).** |
+| Ignite | Sin el ×1,5 contra `sustain`: el contrato de campeón no publica la curación. Pendiente de publicar ese rasgo. |
+| Gasto | Lo que contó se gasta en los dos lados, gane quien gane, con `readyAt = segundo + recarga` (sin aceleración). |
+| Hechos | `spent` y `onCooldown` reutilizan `resource` con el id del hechizo (hasta 15 por lado); `spells` en el snapshot. Una causa por hechizo (`flash`, `teleport`…). La nota del registro junta ultis y hechizos: «Pelearon sin la ulti de su jungla y los flash de su mid y su support»; en un gank, «Llegaron al gank sin el flash de su mid». |
+| K28 | Gank contra un laner sin Flash frente al mismo con Flash (pool real, 200 partidas, 4.695 pares): **+0,47 pp**, nunca negativo. |
+| K29 | Banda estimada: Flash 1,5–5 y ulti 3–12 por jugador y 30 min en la mediana de cada rol. Medido: Flash 2,5 (jungla) a 3,7; ulti 8,1 a 10,3. La referencia de `V5 data` (decisión 5) queda pendiente. |
+| C1 | Con los puntos de los hechizos a 0, la partida de la semilla 42 es la de `SIM_VERSION` 22 byte a byte (`test/fixtures/neutral-374-42.golden`). |
+| Regresión | K1–K22 en verde en los cuatro pools sin tocar ninguna banda. |
+| Versión | `SIM_VERSION` **23**. |
+| Cara a cara (C3) | Los dos hechizos de cada jugador, apilados en una pista fija de 20 px (iconos de 18 px) entre el campeón y el nombre (como el marcador del cliente), en el orden del snapshot. Icono oficial de CommunityDragon (`spells/<id>.png`, 64×64, en la caché con host exacto, SHA-256, tamaño máximo y cabecera PNG; la pantalla de carga lo espera, #555) y, sin caché, un dibujo propio de Lucide. En recarga, el icono se atenúa en gris y lleva encima el tiempo que falta en minutos, con formato m:ss («4:30», «0:45»; decisión del usuario del 29-11), en texto normal sin fondo, por encima de la insignia del campeón. El tiempo sale del snapshot del minuto más los `spent` de los hechos hasta el segundo de la reproducción (`spell-timers.ts`). El lector oye «Flash listo», «Barrera lista» o «Flash en recarga, 4 minutos 30 segundos»; el tooltip Caja da el nombre. Sin ninguna columna nueva: cabe a 1280×720. Petición del usuario del 28-11, en #685. |
+| Pendiente | Ulti en el cara a cara y causas en el desglose, con #358; tabla por identidad y jugada que busca al laner sin Flash, con #356. |
 
 ### Troceado (milestone «Fase 3.5 — Simulación por composiciones»)
 
@@ -1011,6 +1030,146 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | 2 | #339 Definitivas como recurso de pelea | `area:core` | U1–U5, C1, C2, C4, K12, K13 y regresión; `SIM_VERSION` 19 | #622 y #530 |
 | 3 | #374 Hechizos de invocador | `area:core` | H3–H5, C1, C2, C4, K28, K29 y regresión; `SIM_VERSION` 20 | 2 |
 | 4 | #358 (parte de recursos) Iconos y recargas en el cara a cara y causas en el desglose | `area:ui` | C3 | 2, 3 y #531 |
+
+## Fase de la serie en la capa mental (#760, 29-11-2026)
+
+Hasta ahora `draft/result.ts` pasaba siempre `stage: "regular"`, así que la presión de F7 y F9 solo contaba en el game decisivo. Ahora la temporada lee la fase de cada serie del formato (`competition/series-stage.ts`) y la lleva en `SeriesConfig.stage`, el registro de la serie y su repetición.
+
+| Fase | Cuándo |
+| --- | --- |
+| `international` | Toda serie de una competición `kind: "international"`: First Stand, MSI, Worlds y el torneo personalizado |
+| `final` | En una liga, la serie que corona un cuadro: la gran final (y su reset) de una doble eliminación o la última ronda de una eliminación simple de más de una serie |
+| `playoffs` | El resto de series de cuadro de una liga, también los play-ins de una serie, las escaleras de la LPL y Road to MSI, que no tienen gran final |
+| `regular` | Fases sin cuadro (liga, grupos y Swiss) y el draft rápido |
+
+Por qué así: el formato no marca la final, pero el cuadro sí sabe qué serie decide su campeón. Un cuadro que solo reparte plazas (sin gran final o de una sola serie) no es la final de nada. «Internacional» sale del `kind` del formato, el mismo dato que ya separa ligas de torneos. Sin tiradas ni constantes nuevas (`PRESSURE` sigue igual). `SIM_VERSION` 25.
+
+## Ampliación 29-11: atributos por jugador (#762)
+
+- **Estado:** aprobado por el usuario (29-11-2026; [decisiones](#decisiones-del-usuario-29-11-2026)). Issue [#762](https://github.com/nbfrodri/riftlegends/issues/762). Va después de #760 (fase real de la serie en la simulación), que a su vez sigue a #685 y #708.
+- **Objetivo:** todo atributo actúa primero en el jugador y, a través de sus jugadas, en el equipo. Un mid con poco temple en el game decisivo de una final pierde más sus duelos; el equipo lo nota en la línea de medio y en las peleas en las que él está.
+- **Hoy:** los atributos de área ya cuentan por jugador vivo y por peso de rol ([#529](#cómo-cuenta-cada-lado-solo-a-sus-vivos)). El mental no: `match/mental.ts` suma la media de los cinco en todas las disputas, así que un solo jugador con mal mental vale una quinta parte en todas partes, también en duelos que no juega. La comunicación ya cuenta por vivos, pero solo en peleas y en la fase tardía, y como un sumando lineal más.
+
+| Atributo | Hoy | Propuesta |
+| --- | --- | --- |
+| Temple (`composure`) | Media de los cinco, en todas las disputas, en games con presión | Por jugador, según su peso en cada disputa |
+| Experiencia (`experience`) | Media de los cinco contra la presión de la fase | Por jugador; necesita la fase real de #760 |
+| Resistencia mental (`resilience`) | Media de los cinco tras dos derrotas seguidas | Por jugador, con causa propia `resilience` |
+| Concentración (`focus`) | Media de los cinco desde el game 4 | Por jugador |
+| Constancia (`consistency`) | Ensancha la forma del día del equipo con la media | Por jugador ([decisión 5](#decisiones-del-usuario-29-11-2026)) |
+| Comunicación (`communication`) | Vivos ponderados en pelea y fase tardía | Vivos ponderados también en objetivos y ganks, con curva de eslabón débil |
+| Shotcalling (`shotcalling`) | El del líder, en peleas y objetivos | Igual: sigue siendo de equipo |
+| Lado, confianza tras ganar y adaptación | De equipo | Igual |
+
+### Lista de tests
+
+| # | Comportamiento | Casos límite |
+| --- | --- | --- |
+| P1 | **Temple por jugador.** Con la misma semilla, cambiar solo el temple del mid no cambia nada en un game sin presión (hechos idénticos byte a byte) y en un game decisivo cambia su disputa de línea. | Sobre un estado fijo: la línea de top da la misma probabilidad; la de mid cambia; una pelea cambia en proporción a su peso (2.000 de 10.000). Game 1 de fase regular sin decisivo: nada. Playoffs sin decisivo: sí. |
+| P2 | **Experiencia por jugador** contra la presión de la fase (#760): un novato rinde peor en sus disputas de una final o un internacional; en fase regular, nada. | Veterano con 100: 0 puntos en cualquier fase. Draft rápido (fase regular): nada. |
+| P3 | **Resistencia por jugador** tras dos derrotas seguidas. La confianza tras ganar el game anterior sigue siendo de equipo e igual para los cinco. | Una sola derrota: nada. 0-2 con un jugador de resistencia 100: su aportación es 0. Causa `resilience` separada de `momentum`. |
+| P4 | **Concentración por jugador** desde el game 4. | Game 3: nada. Game 5 de una Bo5. |
+| P5 | **Equivalencia:** con los cinco vivos, el mismo valor mental en los cinco y pesos iguales, cada causa vale lo mismo que hoy (±1 por redondeo). | Valores 0, 50 y 100; pesos reales de pelea (no iguales): diferencia acotada. |
+| P6 | **Monotonía (D5) sigue en pie** (propiedad): a igual resto, un vivo más nunca baja la probabilidad de su lado, también con valores mentales extremos. Invertir lados invierte la probabilidad. | Vivo con temple 0 en una final; muerto con temple 100; 1 contra 5. |
+| P7 | **Comunicación por participante.** Un apoyo con poca comunicación empeora las peleas, objetivos y ganks en los que está vivo y con peso, y no cambia las disputas de línea de los demás ni las jugadas en las que está muerto. | Comunicación 50 o más: igual que hoy (lineal). Por debajo de 50 pesa el doble. Comunicación 0: aporta 0, nunca negativo. |
+| P8 | **Shotcalling de equipo.** Cambiar el shotcalling de un jugador que no es líder no cambia nada; el del líder cambia peleas y objetivos aunque esté muerto. | Equipo sin líder: 0. |
+| P9 | **Desglose:** el evento lista en `struggled` a los jugadores cuya aportación mental o de comunicación en esa disputa baja de un umbral, con su causa; la UI dice «Su mid acusó la presión». | Nadie bajo el umbral: sin campo. Un jugador con dos causas: solo la que más resta. Muertos: nunca. Log antiguo sin el campo: sin nota. ES y EN; lector de pantalla. |
+| P10 | **Determinismo:** misma semilla, mismos hechos byte a byte en Linux y Windows. Sin tiradas nuevas, así que ningún flujo se mueve (salvo la decisión 5). | Golden por semilla con la `SIM_VERSION` nueva; los hechos de versiones anteriores siguen siendo legibles. |
+| P11 | **Rendimiento:** `match.play` como mucho +5 % y el año IA contra IA en ≤ 60 s en el Arch del usuario. | Medir antes y después en la misma máquina. |
+
+**Calibración.** K1 a K29 como están hoy, sin ensanchar ninguna banda: las que están en verde siguen en verde y las marcadas `test.fails` (K19 en parte y K23 a K27) siguen igual. Los pools sintéticos juegan un game 1 de fase regular, así que el mental no los mueve; la comunicación en objetivos y ganks sí puede mover K1 (el favorito tiene +10 en todo). El pool real se mueve más.
+
+| Banda | Comprobación |
+| --- | --- |
+| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular, la diferencia es 0. |
+
+### Diseño
+
+#### Un solo mecanismo: el de los vivos
+
+El mental pasa a ser un factor de jugador más, con la misma regla que el resto de atributos desde #529: cada jugador aporta su valor en bruto (nunca negativo), la disputa lo pondera por el peso de su rol entre los vivos y después resta el centro. Un muerto aporta 0, así que la monotonía se cumple por construcción. Lo único nuevo es que el peso de cada causa depende del contexto de la serie y vale 0 cuando no toca.
+
+| Causa | Valor del jugador | Centro | Peso | Cuándo cuenta |
+| --- | --- | --- | --- | --- |
+| `composure` | temple (con la curva de eslabón débil, decisión 3) | 50 | 20 % (60 % tras K30, [#767](#mental-por-jugador-implementado-767-29-11-2026)) | Game decisivo o fase distinta de la regular |
+| `experience` | experiencia | 100 | `PRESSURE[fase]` / 100 por punto | Fase distinta de la regular (#760) |
+| `resilience` (nueva) | resistencia mental | 100 | `SLUMP` / 100 por punto | Tras dos derrotas seguidas |
+| `focus` | concentración | 50 | 20 % | Desde el game 4 |
+
+Con los cinco vivos y pesos iguales sale la cuenta de hoy (P5). Lo que cambia es el reparto:
+
+- **Línea:** solo cuentan sus dos laners. El temple del mid decide todo el término mental de su duelo; el de top no lo toca.
+- **Jungla y ganks:** pesa sobre todo el jungla (4.000 de 10.000).
+- **Pelea, objetivo y asedio:** cada vivo según su peso (unos 2.000).
+
+Orden de magnitud: un mid con temple 30 en un game decisivo resta en su duelo lo mismo que unos 8 puntos de `lanes` (con la curva de la decisión 3). Es poco frente a la forma del día, pero se nota en la línea, que es donde juega.
+
+**Sigue de equipo** (en `mentalEdge`, como ahora): el lado (F6), la confianza tras ganar el game anterior (`momentum`), el shotcalling del líder en peleas y objetivos (F11, aunque el líder esté muerto: canta igual) y la adaptación del coach (F12).
+
+**Dónde vive.** `mentalEdge` devuelve, además de lo de equipo, el peso de cada causa mental para ese game. El perfil guarda por rol los valores en bruto de los cinco atributos mentales junto a los de área. `strength` en `contests/edge.ts` añade los términos mentales con la misma función de vivos que `liveCauses`, con su caché por pesos y vivos. La causa `momentum` deja de llevar la parte de la resistencia, que pasa a `resilience` (catálogos ES y EN: «la resistencia mental», «más resistencia mental»).
+
+#### Comunicación en las disputas en las que participa
+
+- **Dónde:** pelea (50 %) y fase tardía (40 %) como ahora; nuevas en objetivo y en jungla, que es la disputa de los ganks (decisión 4). Cada una pondera a los vivos por su peso, así que solo cuenta quien participa.
+- **Eslabón débil:** por debajo de 50 cuenta el doble lo que falta. Valor efectivo = comunicación si es 50 o más; si no, `máx(0, 2 × comunicación − 50)`. Un 30 cuenta como 10. Nunca es negativo, así que la monotonía no cambia; de 50 para arriba es igual que hoy. Se calcula una vez por game en `playerFactors`, sin coste por disputa.
+- **Atribución de asistencias:** ya usa la comunicación de cada jugador (`attribution/weights.ts`); no cambia.
+
+#### Desglose visible
+
+- **Hecho:** `match.event` gana `struggled`, opcional y por lado: lista de `{ role, cause }` con los jugadores vivos cuya aportación propia a `composure`, `experience`, `resilience`, `focus` o `communication` en esa disputa resta más que `STRUGGLE_POINTS` (constante de balance, punto de partida 20.000, el equivalente a 2 puntos de atributo). Una causa por rol, la que más resta. Solo aparece si hay alguien, como `down`. Es dato derivado de lo calculado, sin tiradas.
+- **Texto:** una línea bajo el evento, en el mismo sitio que la nota de vivos (`numbers-note.tsx`):
+
+| Causa | ES | EN |
+| --- | --- | --- |
+| `composure`, `experience` | «Su mid acusó la presión.» | «Their mid felt the pressure.» |
+| `resilience` | «Su top no se levantó tras dos derrotas.» | «Their top did not recover from two losses.» |
+| `focus` | «Su ADC perdió la concentración.» | «Their ADC lost focus.» |
+| `communication` | «Su support coordinó mal la jugada.» | «Their support coordinated the play poorly.» |
+
+Varios roles con la misma causa se unen con palabras («Su mid y su ADC acusaron la presión»), sin signos separadores. El lector de pantalla oye la misma frase.
+
+#### Azar, versión y rendimiento
+
+- **Sin tiradas nuevas** (salvo la decisión 5): ningún flujo se mueve, pero cambian las probabilidades con contenido real, así que sube `SIM_VERSION` (la siguiente libre tras #685, #708 y #760) y se regeneran los goldens con `pnpm goldens:update`.
+- **Rendimiento:** los pesos mentales se fijan una vez por game y los términos se guardan en caché por pesos y vivos, como los de área. Unas 5 sumas más por disputa y lado, sin asignaciones nuevas en el bucle.
+
+### Decisiones del usuario (29-11-2026)
+
+El usuario acepta las siete recomendaciones.
+
+| # | Pregunta | Opciones | Decisión |
+| --- | --- | --- | --- |
+| 1 | ¿Cuánto pesa el mental individual frente al de equipo? | A: todo por jugador (salvo lado, confianza tras ganar, shotcalling y adaptación). B: mitad media de equipo, mitad del jugador. | **A.** Es lo que pide #762 y el equipo ya lo nota por el peso de cada jugador en sus disputas. B diluye el efecto que se busca. |
+| 2 | ¿Se suben los pesos mentales (20 % temple y concentración) para que un solo jugador se note más? | Mantener los de hoy o subirlos. | **Mantener** y medir con K30. El reparto por disputa ya concentra el efecto en la línea; si K30 sale por debajo de 1 pp, se suben ahí. |
+| 3 | ¿Curva de eslabón débil (por debajo de 50 pesa el doble)? | Solo comunicación; comunicación y temple; ninguna. | **Comunicación y temple.** Son los dos donde un jugador malo arrastra la jugada. Experiencia, resistencia y concentración, lineales. |
+| 4 | ¿En qué disputas cuenta la comunicación? | Solo pelea y fase tardía (hoy); más objetivo y ganks. | **Más objetivo (30 %) y jungla o ganks (20 %).** Son las jugadas que nombra #762. Se recalibra sin ensanchar bandas. |
+| 5 | ¿La varianza de la constancia pasa a ser por jugador? | A: sigue la forma del día de equipo con la media. B: la forma se reparte en una tirada de equipo y una por jugador con su constancia, que pesa por presencia. | **B, en un issue aparte al final.** Encaja con el principio de #762, pero añade 5 tiradas por lado (flujo de la forma, minuto 0) y obliga a repartir `FORM` para mantener K1 y K4. Separarlo deja medir lo demás sin ese ruido. |
+| 6 | ¿Banda nueva y de dónde sale su referencia? | K30 estimada; o medir en Leaguepedia el rendimiento en finales frente a fase regular. | **K30 estimada.** Los atributos mentales del contenido real ya son estimados (plan 11) y comparar finales con fase regular mezcla rival, meta y muestra pequeña: no aísla el temple. |
+| 7 | ¿El jugador que acusa la presión muere más en las peleas? | Víctimas barajadas como hoy; víctimas ponderadas por su aportación mental. | **Como hoy** en este issue. Ponderar cambia el uso del flujo de bajas y mueve K6 y K18; los duelos de línea ya le dan consecuencias propias en su KDA y su nota. |
+
+### Troceado (milestone «Fase 3.5 — Simulación por composiciones»)
+
+| # | Issue | Área | Test que lo cierra | Depende de |
+| --- | --- | --- | --- | --- |
+| 1 | #767 Mental por jugador: temple, experiencia, resistencia y concentración por presencia de vivos; causa `resilience`; campo `struggled` en el contrato y los hechos | `area:match` | P1–P6, P8–P11, K30 y regresión K1–K29; `SIM_VERSION` | #760 |
+| 2 | #768 Comunicación por participante: curva de eslabón débil y peso en objetivos y ganks | `area:match` | P7, P6 y regresión K1–K30; `SIM_VERSION` | 1 |
+| 3 | #769 Nota «Su mid acusó la presión» en el registro de eventos | `area:ui` | P9 (componente, ES y EN, lector de pantalla) | 1 |
+| 4 | #770 Constancia por jugador (decisión 5) | `area:match` | Varianza por jugador, K1, K4 y regresión; `SIM_VERSION` | 2 |
+
+Tabla de [atributos de jugador](#atributos-de-jugador) y [registro de simulación](../decisions/simulacion.md) actualizados al aprobar.
+
+### Mental por jugador implementado (#767, 29-11-2026)
+
+| Tema | Qué quedó |
+| --- | --- |
+| Código | `mentalEdge` (`match/mental.ts`) deja en `general` solo el lado y la confianza tras ganar, y devuelve en `players` las causas por jugador que cuentan en ese game (`terms`: peso por punto y centro) con el valor de cada rol. `match/mental-players.ts` las suma en cada disputa con la regla de los vivos, en caché por pesos y vivos. Los valores viven en `MentalEdge` y no en el perfil: sin serie (partida suelta) no hay capa mental. |
+| Temple | **60 %** por punto sobre 50 (antes 20 %). Con 20 %, K30 medía **0,5 pp**; la decisión 2 manda subirlo si baja de 1 pp. Con 40 % daba 1,0 pp justo; con 60 %, 1,5 pp (1,65 pp en 2.000 pares). Concentración sigue en 20 %: K30 no la mide. |
+| Causas | `resilience` nueva (catálogos ES y EN), separada de `momentum`, que queda solo como confianza tras ganar. |
+| Hecho | `match.event.struggled` por lado, con `{ role, cause }` y causa entre `composure`, `experience`, `resilience` y `focus`; `communication` llega con #768. `STRUGGLE_POINTS` 20.000, estricto: quien resta justo 20.000 no sale. |
+| K30 | 600 pares del pool de control, el mid de un equipo con temple 30 frente a 60, game 5 decisivo de una final: el equipo de temple bajo gana **1,5 pp** menos; la nota del mid baja 0,25 y la media de sus compañeros 0,12. En game 1 de fase regular, 0 exacto. Solo 11 de los 600 pares cambian de ganador: la semilla común aísla el efecto. |
+| Regresión | K1–K29 sin cambios: los pools de calibración juegan un game 1 de fase regular, donde no cuenta ninguna causa por jugador. La repetición de los tres primeros días de la temporada real sí cambia: sus Bo3 de fase regular tienen games 2 y 3 decisivos, donde cuenta el temple. Con la capa mental de equipo de #760 da el mismo resumen que antes. |
+| Rendimiento | `match.play` en un game 5 decisivo de una final, 300 partidas del pool real: mediana de 877 ms antes y 894–899 ms después (**+2–3 %**; P11 pide ≤ 5 %). El año IA contra IA no se midió aparte: crece como mucho en esa proporción. |
+| Versión | `SIM_VERSION` **26**. La partida de la semilla 42 (game 1, sin capa mental) no cambia salvo la cabecera. |
 
 ## Detalle movido del registro de decisiones
 

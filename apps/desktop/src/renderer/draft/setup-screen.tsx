@@ -9,6 +9,12 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
+import { draftTimer } from "../settings/draft-timer";
+import {
+	FEARLESS_MODES,
+	type FearlessMode,
+	fearlessDefault,
+} from "../settings/fearless";
 import { useRealBlock } from "./real-content";
 import { useDraftSession } from "./session";
 import { TeamCrest } from "./team-crest";
@@ -20,23 +26,23 @@ export const LEAGUES = ["LCK", "LPL", "LEC", "LCP", "LCS", "CBLOL"];
 type Team = SeriesOptions["teams"][number];
 
 const FORMATS = ["bo1", "bo3", "bo5"] as const;
-const FEARLESS = ["hard", "soft", "off"] as const;
 const TIMER = ["off", "on"] as const;
 
 type Format = (typeof FORMATS)[number];
-type Fearless = (typeof FEARLESS)[number];
 type Timer = (typeof TIMER)[number];
 
 function Rule(props: {
 	title: string;
-	note: string;
+	note?: string;
 	children: React.ReactNode;
 }) {
 	return (
 		<div className="flex items-center justify-between gap-4 border-line border-t py-[clamp(8px,1.2vh,19px)]">
 			<div>
 				<h3 className="font-semibold">{props.title}</h3>
-				<p className="mt-1 text-[13px] text-muted">{props.note}</p>
+				{props.note && (
+					<p className="mt-1 text-[13px] text-muted">{props.note}</p>
+				)}
 			</div>
 			{props.children}
 		</div>
@@ -143,8 +149,14 @@ export function SetupScreen() {
 	const [mineId, setMineId] = useState(first?.id);
 	const [rivalId, setRivalId] = useState(second?.id);
 	const [format, setFormat] = useState<Format>("bo3");
-	const [fearless, setFearless] = useState<Fearless>("hard");
-	const [timer, setTimer] = useState<Timer>("off");
+	// Fearless and timer start as Settings > Match says; a change here is for
+	// this series only.
+	const [fearless, setFearless] = useState<FearlessMode>(() =>
+		fearlessDefault.get(),
+	);
+	const [timer, setTimer] = useState<Timer>(() =>
+		draftTimer.get().enabled ? "on" : "off",
+	);
 	const [starting, setStarting] = useState(false);
 
 	// A content change brings other teams: fall back to the two best seeds.
@@ -211,10 +223,7 @@ export function SetupScreen() {
 					<h2 className="mb-[13px] font-bold font-display text-xl tracking-heading">
 						{t("draft.setup.rules")}
 					</h2>
-					<Rule
-						title={t("draft.setup.format")}
-						note={t("draft.setup.formatNote")}
-					>
+					<Rule title={t("draft.setup.format")}>
 						<SegmentedControl
 							label={t("draft.setup.format")}
 							options={FORMATS.map((value) => ({
@@ -231,7 +240,7 @@ export function SetupScreen() {
 					>
 						<SegmentedControl
 							label={t("draft.setup.fearless")}
-							options={FEARLESS.map((value) => ({
+							options={FEARLESS_MODES.map((value) => ({
 								value,
 								label: t(`draft.setup.fearless.${value}`),
 							}))}
@@ -239,10 +248,7 @@ export function SetupScreen() {
 							onChange={setFearless}
 						/>
 					</Rule>
-					<Rule
-						title={t("draft.setup.timer")}
-						note={t("draft.setup.timerNote")}
-					>
+					<Rule title={t("draft.setup.timer")}>
 						<SegmentedControl
 							label={t("draft.setup.timer")}
 							options={TIMER.map((value) => ({
@@ -284,8 +290,7 @@ export function SetupScreen() {
 					<p>{t(`draft.personality.${personality}.note`)}</p>
 				</aside>
 			</div>
-			<footer className="mt-auto flex items-center justify-between gap-4 border-line border-t pt-[14px] text-muted">
-				<span>{t("draft.setup.drawNote")}</span>
+			<footer className="mt-auto flex items-center justify-end gap-4 border-line border-t pt-[14px] text-muted">
 				<Button
 					disabled={starting || (content === "real" && block !== null)}
 					onClick={() => void start()}

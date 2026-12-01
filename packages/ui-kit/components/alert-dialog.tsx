@@ -1,0 +1,100 @@
+import { AlertDialog as Primitive } from "@base-ui/react/alert-dialog";
+import type { ReactNode } from "react";
+import { withState } from "../lib/utils";
+import { buttonStyle } from "./button";
+
+// A confirmation before an action that cannot be undone (plan 32): a Caja
+// panel over a dimmed window. It never closes on an outside click; Escape and
+// Cancel close it, and focus starts on Cancel (the first button) and returns
+// to the trigger. It fades in 150 ms, at once with reduced motion.
+
+type Variant = Parameters<typeof buttonStyle>[0];
+
+const button = (variant: Variant) =>
+	`cursor-pointer data-disabled:cursor-default ${buttonStyle(variant)}`;
+
+export const AlertDialog = Primitive.Root;
+
+export function AlertDialogTrigger({
+	variant = "secondary",
+	className,
+	...props
+}: Primitive.Trigger.Props & { variant?: Variant }) {
+	return (
+		<Primitive.Trigger
+			data-slot="alert-dialog-trigger"
+			className={withState(
+				`cursor-pointer data-disabled:cursor-default ${buttonStyle(variant)}`,
+				className,
+			)}
+			{...props}
+		/>
+	);
+}
+
+const fade =
+	"transition-opacity duration-150 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none";
+
+/** The popup: its title names the dialog, its description explains it. */
+export function AlertDialogContent({
+	title,
+	description,
+	children,
+	className,
+}: {
+	title: ReactNode;
+	description: ReactNode;
+	/** The buttons, Cancel first. */
+	children: ReactNode;
+	className?: string;
+}) {
+	return (
+		<Primitive.Portal>
+			<Primitive.Backdrop
+				className={`fixed inset-0 z-50 bg-canvas/80 ${fade}`}
+			/>
+			<Primitive.Popup
+				data-slot="alert-dialog"
+				className={withState(
+					`fixed top-1/2 left-1/2 z-50 w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 border border-line bg-panel p-6 text-text ${fade}`,
+					className,
+				)}
+			>
+				<Primitive.Title className="font-bold font-display text-[clamp(18px,1.6vw,24px)] leading-[1.1] tracking-[-0.045em]">
+					{title}
+				</Primitive.Title>
+				<Primitive.Description className="mt-2 text-muted">
+					{description}
+				</Primitive.Description>
+				<div className="mt-6 flex justify-end gap-3">{children}</div>
+			</Primitive.Popup>
+		</Primitive.Portal>
+	);
+}
+
+export function AlertDialogCancel({
+	className,
+	...props
+}: Primitive.Close.Props) {
+	return (
+		<Primitive.Close
+			data-slot="alert-dialog-cancel"
+			className={withState(button("secondary"), className)}
+			{...props}
+		/>
+	);
+}
+
+/** Runs its `onClick` and closes the dialog. */
+export function AlertDialogAction({
+	className,
+	...props
+}: Primitive.Close.Props) {
+	return (
+		<Primitive.Close
+			data-slot="alert-dialog-action"
+			className={withState(button("default"), className)}
+			{...props}
+		/>
+	);
+}

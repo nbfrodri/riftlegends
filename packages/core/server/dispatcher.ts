@@ -29,7 +29,7 @@ export class QueryRejection {
 	constructor(readonly error: CoreError) {}
 }
 
-export type QueryHandler<S, P = unknown, V = unknown> = (
+type QueryHandler<S, P = unknown, V = unknown> = (
 	state: S,
 	params: P,
 ) => V | QueryRejection;

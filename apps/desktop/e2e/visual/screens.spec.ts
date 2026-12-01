@@ -38,11 +38,16 @@ test("Draft with the sidebar collapsed", async ({ appWindow }) => {
 
 test("Collapsed sidebar with the Caja tooltip and its shortcut", async ({
 	appWindow,
+	electronApp,
 }) => {
 	await appWindow.emulateMedia({ reducedMotion: "reduce" });
-	await appWindow.getByRole("button", { name: "Expandir" }).hover();
+	await captureHovered(
+		electronApp,
+		"sidebar-tooltip.png",
+		appWindow.getByRole("button", { name: "Expandir" }),
+	);
+	// Still open after the capture: the screenshot shows it.
 	await expect(appWindow.getByRole("tooltip")).toContainText("Alt+B");
-	await captureHovered(appWindow, "sidebar-tooltip.png");
 });
 
 test("Mercado with the sidebar expanded", async ({ appWindow }) => {
@@ -102,7 +107,7 @@ const filterMarket = async (page: Page) => {
 		.getByRole("group", { name: "Posición" })
 		.getByRole("button", { name: "Mid" })
 		.click();
-	await panel.getByRole("button", { name: "Jóvenes" }).click();
+	await panel.getByRole("button", { name: "Top nivel" }).click();
 	await expect(
 		page.getByRole("list", { name: "Filtros activos" }),
 	).toBeVisible();
@@ -166,28 +171,39 @@ test.describe("Campeones", () => {
 	});
 });
 
-test("Ajustes", async ({ appWindow }) => {
-	await expandSidebar(appWindow);
-	await goTo(appWindow, "Ajustes");
-	// Offline E2E: the startup sync settles on "not downloaded".
-	const content = appWindow.getByRole("region", { name: "Contenido" });
-	await expect(content.getByText(/^Sin descargar\./)).toBeVisible();
-	await captureScreen(appWindow, "ajustes.png");
-	await captureScreen(appWindow, "ajustes-contenido.png", content);
-});
+const SETTINGS_TABS = [
+	["General", "ajustes.png"],
+	["Pantalla", "ajustes-pantalla.png"],
+	["Sonido", "ajustes-sonido.png"],
+	["Partida", "ajustes-partida.png"],
+	["Datos", "ajustes-datos.png"],
+	["Atajos", "ajustes-atajos.png"],
+	["Créditos", "creditos.png"],
+] as const;
 
-test("Créditos", async ({ appWindow }) => {
+test("Ajustes, one capture per tab", async ({ appWindow }) => {
 	await expandSidebar(appWindow);
 	await goTo(appWindow, "Ajustes");
-	await appWindow.getByRole("link", { name: "Ver créditos" }).click();
-	await expect(appWindow.getByRole("heading", { level: 1 })).toHaveText(
-		"Créditos",
-	);
-	await expect(
-		appWindow.getByRole("region", { name: "Aviso legal" }),
-	).toContainText("isn't endorsed by Riot Games");
-	await appWindow.mouse.move(0, 0);
-	await captureScreen(appWindow, "creditos.png");
+	for (const [tab, file] of SETTINGS_TABS) {
+		await appWindow.getByRole("tab", { name: tab }).click();
+		await expect(appWindow.getByRole("tab", { name: tab })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		if (tab === "Datos") {
+			// Offline E2E: the startup sync settles on "not downloaded".
+			const content = appWindow.getByRole("region", { name: "Contenido" });
+			await expect(content.getByText(/^Sin descargar\./)).toBeVisible();
+			await captureScreen(appWindow, "ajustes-contenido.png", content);
+		}
+		if (tab === "Créditos") {
+			await expect(
+				appWindow.getByRole("region", { name: "Aviso legal" }),
+			).toContainText("isn't endorsed by Riot Games");
+		}
+		await appWindow.mouse.move(0, 0);
+		await captureScreen(appWindow, file);
+	}
 });
 
 test.describe("Quick draft", () => {
