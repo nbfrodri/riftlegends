@@ -22,7 +22,7 @@ export const CONTESTS = [
 	"siege",
 ] as const;
 
-type Phase = (typeof PHASES)[number];
+export type Phase = (typeof PHASES)[number];
 export type Contest = (typeof CONTESTS)[number];
 
 export interface Scored {
@@ -59,6 +59,7 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		jungler: 100,
 		roaming: 50,
 		anticipation: 50,
+		communication: 20,
 		mastery: 40,
 		meta: 40,
 		chemistry: 40,
@@ -82,6 +83,7 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		jungler: 50,
 		vision: 60,
 		objectiveControl: 60,
+		communication: 30,
 		mastery: 20,
 		meta: 20,
 		chemistry: 50,
@@ -161,6 +163,10 @@ function profile(
 		) as Record<K, Scored>;
 	return { phases: pick(PHASES), contests: pick(CONTESTS), players };
 }
+
+/** Share of `key` in a contest or phase, per 10,000 of its points; 0 where it does not count. */
+export const shareOf = (part: Contest | Phase, key: MatchCauseKey) =>
+	(((WEIGHTS[part] as Weights)[key] ?? 0) * PERCENT) as Fixed;
 
 const staticOf = new WeakMap<Scored, readonly MatchCause[]>();
 
