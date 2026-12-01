@@ -6,7 +6,8 @@ test("the English menu fits the minimum window with every action in view", async
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await expect(appWindow.locator("html")).toHaveAttribute("lang", "en");
 	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
-	await expect(menu.getByRole("button")).toHaveCount(7);
+	// Six modes and tools; the career tile has no button until careers exist.
+	await expect(menu.getByRole("button")).toHaveCount(6);
 	for (const action of await menu.getByRole("button").all())
 		await expect(action).toBeInViewport({ ratio: 1 });
 	const main = appWindow.getByRole("main");
