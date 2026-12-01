@@ -54,7 +54,7 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 				<nav aria-label={t("menu.title")}>
 					<div className="grid grid-cols-4 gap-gap">
 						<section
-							className={cn(tile, "menu-tile menu-tile-idle")}
+							className={cn(tile, "menu-tile")}
 							aria-labelledby="career-heading"
 						>
 							<span className="menu-icon">
