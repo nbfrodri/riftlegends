@@ -12,6 +12,7 @@ import { indexContent } from "../ai/content-index";
 import { type Fixed, max, min, mul, SCALE } from "../math";
 import type { MatchCause, MatchCauseKey } from "./cause-keys";
 import type { Contest, Lineup, Scored } from "./profile";
+import { weakLink } from "./weak-link";
 
 // Mental and series layer of plan 08 (F6-F12 and focus). Pure and without
 // RNG: the loop adds these points to its contests and uses `variance` to
@@ -77,8 +78,6 @@ const ADAPTATION_PERCENT = 30;
 const WIN_CONFIDENCE = 8_000;
 /** Points lost after two defeats in a row, before resilience softens them. */
 const SLUMP = 30_000;
-/** Composure from which the weak-link curve stops counting twice (decision 3 of #762). */
-const WEAK_LINK = 50;
 /** Pressure points by stage; experience softens them. */
 const PRESSURE = {
 	regular: 0,
@@ -187,10 +186,6 @@ const term = (key: MentalCause, share: number, centre: number): MentalTerm => ({
 	share,
 	centre,
 });
-
-/** Below 50, what composure lacks counts twice, and it never goes below 0. */
-const weakLink = (value: number) =>
-	value >= WEAK_LINK ? value : max(0, 2 * value - WEAK_LINK);
 
 function valuesOf(
 	players: readonly MatchContent["players"][number][],

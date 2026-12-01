@@ -1,29 +1,38 @@
-import { type MentalCause, ROLES, type Role } from "@rift-legends/contracts";
-import { type Fixed, mul } from "../math";
+import {
+	type MentalCause,
+	ROLES,
+	type Role,
+	type Side,
+	type StruggleCause,
+} from "@rift-legends/contracts";
+import { type Fixed, mul, SCALE } from "../math";
 import type { MatchCause } from "./cause-keys";
 import type { MentalEdge, PlayerMental } from "./mental";
 import type { Weights } from "./presence";
+import type { Profile } from "./profile";
 
 /**
- * Points a living player's own mental has to take from a contest for the event
- * to say he struggled: about 2 points of an attribute. A balance constant
- * (plan 08, #767).
+ * Points a living player's own mental or communication has to take from a
+ * contest for the event to say he struggled: about 2 points of an attribute.
+ * A balance constant (plan 08, #767, #768).
  */
 const STRUGGLE_POINTS = 20_000;
 
-/** A living player whose mental took the most from a contest, and why. */
+/** A living player whose mental or communication took the most from a contest, and why. */
 export interface Struggle {
 	readonly role: Role;
-	readonly cause: MentalCause;
+	readonly cause: StruggleCause;
 }
 
 export interface LivingMental {
 	readonly causes: readonly MatchCause[];
 	/** In role order. */
 	readonly struggled: readonly Struggle[];
+	/** Points the mental of each listed player took, the cause's. */
+	readonly taken: ReadonlyMap<Role, number>;
 }
 
-const NONE: LivingMental = { causes: [], struggled: [] };
+const NONE: LivingMental = { causes: [], struggled: [], taken: new Map() };
 
 const cache = new WeakMap<
 	PlayerMental,
@@ -94,5 +103,49 @@ function compute(
 		const found = worst.get(role);
 		return found ? [{ role, cause: found.cause }] : [];
 	});
-	return { causes, struggled };
+	const taken = new Map([...worst].map(([role, { points }]) => [role, points]));
+	return { causes, struggled, taken };
+}
+
+/**
+ * Who of a side struggled in a contest: the living players whose own mental or
+ * communication took more than the threshold, each with the cause that took
+ * the most. Communication counts by `share`, the contest's and the phase's
+ * (#767, #768).
+ */
+export function struggles(
+	mind: LivingMental,
+	players: Profile["players"],
+	share: Fixed,
+	weights: Weights,
+	up: readonly Role[],
+): readonly Struggle[] {
+	let talked: Set<Role> | undefined;
+	for (const role of ROLES) {
+		if (share === 0 || weights[role] === 0 || !up.includes(role)) continue;
+		// Communication is a whole attribute value, so the division is exact.
+		const value = (players[role].communication ?? 0) / SCALE - 50;
+		const points = mul((weights[role] * value) as Fixed, share);
+		if (points < -STRUGGLE_POINTS && points < (mind.taken.get(role) ?? 0)) {
+			talked ??= new Set();
+			talked.add(role);
+		}
+	}
+	if (!talked) return mind.struggled;
+	const coordinated = talked;
+	return ROLES.flatMap((role) =>
+		coordinated.has(role)
+			? [{ role, cause: "communication" as const }]
+			: mind.struggled.filter((s) => s.role === role),
+	);
+}
+
+/** Who struggled on each side, or nothing when nobody did (#767). */
+export function struggledIn(
+	blue: readonly Struggle[],
+	red: readonly Struggle[],
+): Record<Side, Struggle[]> | undefined {
+	return blue.length + red.length > 0
+		? { blue: [...blue], red: [...red] }
+		: undefined;
 }
