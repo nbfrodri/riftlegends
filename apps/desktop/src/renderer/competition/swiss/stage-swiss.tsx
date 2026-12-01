@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type StandingsView } from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
@@ -23,7 +23,7 @@ export function StageSwiss({
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const team = useTeams(sessionId);
-	const standings = useCoreQuery<StandingsView | null>(
+	const standings = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.standings",

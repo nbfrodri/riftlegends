@@ -60,7 +60,7 @@ export function usePickRecords(
 	sessionId: number,
 	series: string | null,
 ): PickRecords | null {
-	const query = useCoreQuery<PickRecordsView>(
+	const query = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.pickRecords",

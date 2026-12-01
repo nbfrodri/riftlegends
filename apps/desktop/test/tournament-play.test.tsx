@@ -290,7 +290,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			.at(-1);
 		const summary = (await api.query({
 			v: CONTRACT_VERSION,
-			kind: "series.summary",
+			kind: "season.seriesSummary",
 			sessionId,
 			params: { series: final?.id },
 		})) as { view: SeriesSummary };

@@ -131,14 +131,16 @@ export const competitionQueries = defineQueries({
 	/** The error `tournament.create` would answer, or `null`; it creates nothing. */
 	"tournament.check": tournamentCreate,
 	/**
-	 * `series.summary` and `match.view` of a series of the season, by the id
-	 * that `competition.schedule` gives it. With `series` they are answered
-	 * from the season, not from a draft series.
+	 * The summary and a game of a played series of the season, by the id that
+	 * `competition.schedule` gives it (plan 13, E5).
 	 */
-	"series.summary": z.strictObject({ series: id.optional() }),
-	"match.view": z.strictObject({ series: id.optional(), game: position }),
+	"season.seriesSummary": z.strictObject({ series: id }),
+	"season.matchView": z.strictObject({ series: id, game: position }),
+	// The user's series in play, read with the draft flow's queries.
 	"draft.view": draftQuerySchemas["draft.view"],
 	"match.plan": draftQuerySchemas["match.plan"],
+	"match.view": draftQuerySchemas["match.view"],
+	"series.summary": draftQuerySchemas["series.summary"],
 	// The content the season's screens show, as the quick draft offers it.
 	"draft.champion": draftQuerySchemas["draft.champion"],
 	"series.options": draftQuerySchemas["series.options"],

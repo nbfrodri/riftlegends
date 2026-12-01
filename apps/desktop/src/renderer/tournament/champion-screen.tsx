@@ -1,11 +1,6 @@
-import {
-	CONTRACT_VERSION,
-	type MatchView,
-	type SeriesSummary,
-} from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { useTranslation } from "react-i18next";
-import type { ScheduleSlot } from "../competition/schedule-view";
 import { useCoreQueries, useCoreQuery } from "../core";
 import { readGame } from "../draft/result-data";
 import { Mvp } from "../draft/result-series";
@@ -54,7 +49,7 @@ function Champion({
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
 	const name = teamName(options, champion);
-	const schedule = useCoreQuery<ScheduleSlot[]>(
+	const schedule = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.schedule",
@@ -66,20 +61,20 @@ function Champion({
 	const final = schedule.data
 		?.filter(({ status }) => status === "played")
 		.at(-1);
-	const summary = useCoreQuery<SeriesSummary>(
+	const summary = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
-			kind: "series.summary",
+			kind: "season.seriesSummary",
 			sessionId,
 			params: { series: final?.id ?? "" },
 		},
 		{ affectedBy: never, enabled: final !== undefined },
 	);
 	const played = summary.data?.lanes.length ?? 0;
-	const maps = useCoreQueries<MatchView>(
+	const maps = useCoreQueries(
 		Array.from({ length: played }, (_, i) => ({
 			v: CONTRACT_VERSION,
-			kind: "match.view",
+			kind: "season.matchView",
 			sessionId,
 			params: { series: final?.id ?? "", game: i + 1 },
 		})),

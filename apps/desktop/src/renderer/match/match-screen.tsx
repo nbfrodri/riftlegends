@@ -209,7 +209,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 function RecordedGame({ entry }: { entry: DraftView }) {
 	const { sessionId } = useDraftSession();
 	const game = entry.phase === "side" ? entry.game - 1 : entry.game;
-	const query = useCoreQuery<MatchView>(
+	const query = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "match.view", sessionId, params: { game } },
 		{ affectedBy: () => false },
 	);

@@ -43,6 +43,7 @@ beforeEach(async () => {
 			};
 			on = vi.fn();
 			once = vi.fn();
+			getBounds = () => display;
 			loadFile = loadRenderer;
 			loadURL = loadRenderer;
 		},

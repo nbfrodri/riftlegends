@@ -98,7 +98,7 @@ test("U7: once played, each round pools its series by balance and every team end
 		expect(series.score?.[0]).not.toBe(series.score?.[1]);
 		// Its id opens the series.
 		expect(
-			core.query("series.summary", { series: series.series }),
+			core.query("season.seriesSummary", { series: series.series }),
 		).toMatchObject({ ok: true });
 	}
 	expect(
