@@ -1,4 +1,3 @@
-import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -54,32 +53,24 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 				<nav aria-label={t("menu.title")}>
 					<div className="grid grid-cols-4 gap-gap">
 						<section
-							className={cn(tile, "menu-tile")}
+							className={cn(tile, "menu-tile h-[clamp(180px,35vh,360px)]")}
 							aria-labelledby="career-heading"
 						>
-							<span className="menu-icon">
-								<Flag
-									aria-hidden="true"
-									strokeWidth={1.25}
-									className="size-[clamp(40px,4.2vw,72px)] text-muted"
-								/>
-							</span>
-							<div>
-								<h2 id="career-heading" className={label}>
-									{t("menu.career")}
-								</h2>
-								<Button
-									disabled
-									variant="secondary"
-									className="mt-3"
-									aria-describedby="career-status"
-								>
-									{t("menu.newCareer")}
-								</Button>
-								<p id="career-status" className="mt-1 text-sm text-muted">
+							<div className="relative flex w-full items-start justify-between gap-3">
+								<span className="menu-icon">
+									<Flag
+										aria-hidden="true"
+										strokeWidth={1.25}
+										className="size-[clamp(40px,4.2vw,72px)] text-action"
+									/>
+								</span>
+								<span className="border border-line px-2 py-1 font-bold text-muted text-xs uppercase tracking-[0.12em]">
 									{t("shell.comingSoon")}
-								</p>
+								</span>
 							</div>
+							<h2 id="career-heading" className={label}>
+								{t("menu.career")}
+							</h2>
 						</section>
 						{modes.map(({ label: key, path, icon: Icon }) => (
 							<button
