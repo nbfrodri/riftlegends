@@ -63,6 +63,7 @@ async function start() {
 			settings.zoom,
 		),
 	);
+	// Before registerSettings: its close saves the bounds this puts back.
 	if (process.platform === "linux") keepOpeningBounds(window);
 	registerSettings(window, ipcMain, {
 		file,

@@ -119,7 +119,7 @@ describe("#787: Wayland does not grow the window on every launch", () => {
 				listeners.set(name, [...(listeners.get(name) ?? []), listener]);
 			},
 		};
-		keepOpeningBounds(window);
+		keepOpeningBounds(window as never);
 		const emit = (name: "resize" | "close") => {
 			for (const listener of listeners.get(name)?.splice(0) ?? []) listener();
 		};

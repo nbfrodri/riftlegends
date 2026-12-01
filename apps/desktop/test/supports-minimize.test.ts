@@ -1,8 +1,5 @@
 import { expect, test } from "vitest";
-import {
-	isTilingDesktop,
-	supportsMinimize,
-} from "../src/main/window-controls";
+import { isTilingDesktop, supportsMinimize } from "../src/main/window-controls";
 
 test.each([
 	["linux", { XDG_CURRENT_DESKTOP: "Hyprland" }, false],
