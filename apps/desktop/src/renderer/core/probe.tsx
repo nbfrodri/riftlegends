@@ -9,7 +9,7 @@ import {
 } from ".";
 
 function Count({ sessionId }: { sessionId: number }) {
-	const count = useCoreQuery<{ count: number }>(
+	const count = useCoreQuery(
 		{ v: 1, kind: "debug.count", sessionId, params: {} },
 		{ affectedBy: (fact) => fact.type === "debug.ticked" },
 	);
@@ -22,7 +22,7 @@ function Count({ sessionId }: { sessionId: number }) {
  */
 export function CoreProbe() {
 	const { t } = useTranslation();
-	const tick = useCoreCommand();
+	const tick = useCoreCommand("debug");
 	const openSession = useOpenSession("debug");
 	const [session, setSession] = useState<{ id: number; position: number }>();
 

@@ -1,6 +1,5 @@
 import {
 	CONTRACT_VERSION,
-	type ContentDatabase,
 	type competitionViews,
 } from "@rift-legends/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -74,17 +73,10 @@ const seasonFact = (fact: CoreFact) =>
 const noFact = () => false;
 
 export function useSeasonOverview(sessionId: number) {
-	return useCoreQuery<SeasonOverview>(
+	return useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "season.overview", sessionId, params: {} },
 		{ affectedBy: seasonFact },
 	);
-}
-
-interface ScheduleSlot {
-	readonly competition: string;
-	readonly stage: string;
-	readonly day: number;
-	readonly status: "played" | "ready" | "pending";
 }
 
 /** Match days of a stage: those already played and all of them. */
@@ -105,7 +97,7 @@ export const stageKeyOf = (competition: string, stage: string) =>
 
 /** The whole calendar, read again after each day, as match days per stage. */
 export function useSeasonSchedule(sessionId: number): SeasonSchedule {
-	const schedule = useCoreQuery<ScheduleSlot[]>(
+	const schedule = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.schedule",
@@ -143,7 +135,7 @@ export function useSeasonSchedule(sessionId: number): SeasonSchedule {
 
 /** The content database (teams and players) of the season's session. */
 export function useContentDatabase(sessionId: number) {
-	return useCoreQuery<ContentDatabase>(
+	return useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "content.database",

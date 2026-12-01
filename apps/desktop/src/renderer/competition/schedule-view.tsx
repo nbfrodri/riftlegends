@@ -1,5 +1,4 @@
 import {
-	type BracketView,
 	CONTRACT_VERSION,
 	type ScheduleView as ScheduleList,
 } from "@rift-legends/contracts";
@@ -98,7 +97,7 @@ export function ScheduleView({
 	const { t } = useTranslation();
 	const team = useTeams(sessionId);
 	const scoped = filters.scope === ALL ? undefined : filters.scope;
-	const schedule = useCoreQuery<ScheduleSlot[]>(
+	const schedule = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.schedule",
@@ -233,7 +232,7 @@ function useOrigins(sessionId: number, slots: readonly ScheduleSlot[]) {
 		],
 		[slots],
 	);
-	const brackets = useCoreQueries<BracketView | null>(
+	const brackets = useCoreQueries(
 		stages.map((params) => ({
 			v: CONTRACT_VERSION,
 			kind: "competition.bracket",

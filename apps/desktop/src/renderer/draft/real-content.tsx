@@ -28,7 +28,7 @@ export function useRealBlock(sessionId: number): RealBlock | null {
 			assets.status.progress.cachedVersion)
 			? assets.champions
 			: null;
-	const pool = useCoreQuery<SeriesOptions>(
+	const pool = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "series.options",

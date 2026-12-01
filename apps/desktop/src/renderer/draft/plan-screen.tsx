@@ -251,7 +251,7 @@ const noFact = () => false;
  */
 export function PlanScreen() {
 	const { sessionId, view, mine } = useDraftSession();
-	const query = useCoreQuery<MatchPlan>(
+	const query = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "match.plan", sessionId, params: {} },
 		{ affectedBy: noFact },
 	);
