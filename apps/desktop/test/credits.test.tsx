@@ -58,13 +58,27 @@ describe("credits view", () => {
 			"CommunityDragon",
 			"lolesports.com",
 			"Kenney",
+			"game-icons.net",
 		]);
-		const [leaguepedia, communityDragon, lolesports, kenney] = cards as [
-			HTMLElement,
-			HTMLElement,
-			HTMLElement,
-			HTMLElement,
-		];
+		const [leaguepedia, communityDragon, lolesports, kenney, gameIcons] =
+			cards as [
+				HTMLElement,
+				HTMLElement,
+				HTMLElement,
+				HTMLElement,
+				HTMLElement,
+			];
+		// CC BY 3.0 asks for credit: the menu tiles use its icons (#802).
+		expect(
+			within(gameIcons)
+				.getByRole("link", { name: "CC BY 3.0" })
+				.getAttribute("href"),
+		).toBe("https://creativecommons.org/licenses/by/3.0/");
+		expect(
+			within(gameIcons)
+				.getByRole("link", { name: "Open the game-icons.net site" })
+				.getAttribute("href"),
+		).toBe("https://game-icons.net/");
 		expect(
 			within(kenney)
 				.getByRole("link", { name: "CC0 1.0" })
