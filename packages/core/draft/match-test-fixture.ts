@@ -34,7 +34,11 @@ export const loaded = (match = fictionalMatchContent): SeriesState => ({
 	match,
 });
 
-export function drafted(state = loaded(), ai?: [AiOfTeam, AiOfTeam]) {
+export function drafted(
+	state = loaded(),
+	ai?: [AiOfTeam, AiOfTeam],
+	extra: object = {},
+) {
 	const current = ok(
 		run(state, "series.start", {
 			teams: ["forge", "shoal"],
@@ -44,6 +48,7 @@ export function drafted(state = loaded(), ai?: [AiOfTeam, AiOfTeam]) {
 			pool: POOL,
 			seed: 11,
 			...(ai ? { ai } : {}),
+			...extra,
 		}),
 	).state;
 	return draftWith(takeSides(current, "forge"));

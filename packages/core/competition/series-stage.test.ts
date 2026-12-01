@@ -1,0 +1,186 @@
+import {
+	type Competition,
+	competitionCommands,
+	parseCommand,
+} from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import { packagedDraftContent, packagedMatchContent } from "../content";
+import lck from "../content/real/formats/lck.json";
+import lec from "../content/real/formats/lec.json";
+import lpl from "../content/real/formats/lpl.json";
+import msi from "../content/real/formats/msi.json";
+import worlds from "../content/real/formats/worlds.json";
+import { openSession } from "../server/dispatcher";
+import { CONTENT_VERSION } from "../version";
+import { bracketFor } from "./bracket";
+import {
+	type SeasonSession,
+	seasonDispatcher,
+	seasonStateWith,
+} from "./handlers";
+import { startSeasonSeries } from "./season-series";
+import { projectSchedule } from "./season-views";
+import { seriesStage } from "./series-stage";
+
+/** The stage a series of `fixture` in `stage` of a real format plays under. */
+const stageOf = (format: unknown, stage: string, fixture: string) => {
+	const competition = format as Competition;
+	const found = competition.stages.find(({ id }) => id === stage);
+	if (!found) throw new Error(`No stage ${stage}`);
+	return seriesStage(competition.kind, bracketFor(found.play), fixture);
+};
+
+describe("seriesStage", () => {
+	it("is regular in a league stage without a bracket", () => {
+		expect(stageOf(lec, "summer", "1-1")).toBe("regular");
+		expect(stageOf(lck, "cup-groups", "1-1")).toBe("regular");
+	});
+
+	it("is the final only in the grand final of a league's playoffs", () => {
+		expect(stageOf(lec, "summer-playoffs", "GF")).toBe("final");
+		expect(stageOf(lec, "summer-playoffs", "U1-1")).toBe("playoffs");
+		expect(stageOf(lec, "summer-playoffs", "L1-1")).toBe("playoffs");
+		expect(stageOf(lpl, "grand-finals", "GF")).toBe("final");
+	});
+
+	it("leaves brackets that crown nobody as playoffs", () => {
+		// One-series play-in steps, LPL ladders and Road to MSI feed other stages.
+		expect(stageOf(lck, "cup-playin-r1-1", "U1-1")).toBe("playoffs");
+		expect(stageOf(lpl, "split-1-ladder-a", "L2-1")).toBe("playoffs");
+		expect(stageOf(lck, "road-to-msi", "L2-1")).toBe("playoffs");
+	});
+
+	it("is the final in the last round of a single elimination and in a reset", () => {
+		const single = bracketFor({ type: "singleElim", size: 4, bestOf: [3, 5] });
+		const last = single?.matches.at(-1)?.id as string;
+		const first = single?.matches[0]?.id as string;
+		expect(seriesStage("league", single, last)).toBe("final");
+		expect(seriesStage("league", single, first)).toBe("playoffs");
+		const withReset = bracketFor({
+			type: "doubleElim",
+			size: 4,
+			upper: [3, 3],
+			lower: [3, 3],
+			drop: [[0, 0], [1]],
+			lowerSeeds: [],
+			grandFinal: 5,
+			reset: true,
+		});
+		expect(seriesStage("league", withReset, "RS")).toBe("final");
+	});
+
+	it("is international in every series of an international competition", () => {
+		expect(stageOf(msi, "bracket", "GF")).toBe("international");
+		expect(stageOf(msi, "playin", "U1-1")).toBe("international");
+		expect(stageOf(worlds, "swiss", "swiss-1-1")).toBe("international");
+	});
+});
+
+describe("the stage of a season series", () => {
+	const teams = ["forge", "shoal", "breakwater", "sunspoke"].map(
+		(id, rank) => ({
+			id,
+			competition: "league",
+			region: "region",
+			rank: 1 + rank,
+		}),
+	);
+	const window = (startWeek: number) => ({
+		startWeek,
+		weeks: 1,
+		matchDays: 7,
+		maxSeriesPerDay: 4,
+	});
+	const season = {
+		year: 2026,
+		seed: 7,
+		teams,
+		competitions: [
+			{
+				id: "league",
+				kind: "league",
+				verified: false,
+				tiebreakerBestOf: 1,
+				fearless: "off",
+				tiebreak: ["seriesWins", "gameDiff", "headToHead", "draw"],
+				stages: [
+					{
+						id: "split",
+						window: window(0),
+						entrants: { kind: "fixed", teams: teams.map(({ id }) => id) },
+						play: { type: "roundRobin", size: 4, rounds: 1, bestOf: 1 },
+					},
+					{
+						id: "playoffs",
+						window: window(2),
+						entrants: { kind: "standing", stage: "split", from: 1, to: 4 },
+						play: { type: "singleElim", size: 4, bestOf: [1, 1] },
+					},
+				],
+			},
+		],
+	};
+
+	it("records each series with the stage its mental layer played", () => {
+		let session = openSession<SeasonSession>(
+			1,
+			seasonStateWith(function* () {
+				yield {
+					content: packagedDraftContent,
+					match: packagedMatchContent,
+					version: CONTENT_VERSION,
+				};
+			}),
+		);
+		const send = (kind: string, payload: object) => {
+			const parsed = parseCommand(competitionCommands, {
+				v: 1,
+				sessionId: 1,
+				kind,
+				expectedPosition: session.position,
+				payload,
+			});
+			if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+			const handled = seasonDispatcher.handle(session, parsed.command);
+			if (!handled.response.ok)
+				throw new Error(JSON.stringify(handled.response.error));
+			session = handled.session;
+		};
+		send("season.create", season);
+		for (let guard = 0; guard < 60; guard++) {
+			const running = session.state.season;
+			const next = running
+				? projectSchedule(running).find(({ status }) => status !== "played")
+				: undefined;
+			if (!next) break;
+			send("season.playDay", { day: next.day });
+		}
+		const records = [...(session.state.season?.records.values() ?? [])];
+		const stages = records.map((r) => [r.stage, r.seriesStage]);
+		expect(stages.filter(([s]) => s === "split")).toHaveLength(6);
+		expect(
+			new Set(stages.filter(([s]) => s === "split").map(([, m]) => m)),
+		).toEqual(new Set(["regular"]));
+		expect(stages.filter(([s]) => s === "playoffs").map(([, m]) => m)).toEqual([
+			"playoffs",
+			"playoffs",
+			"final",
+		]);
+	});
+
+	it("starts the series with that stage", () => {
+		const started = startSeasonSeries(
+			{ content: packagedDraftContent, match: packagedMatchContent },
+			{
+				id: "GF",
+				teams: ["forge", "shoal"],
+				round: 1,
+				bestOf: 3,
+				priority: "forge",
+			},
+			11,
+			{ fearless: "off", stage: "final" },
+		);
+		expect(started.ok && started.state.config?.stage).toBe("final");
+	});
+});

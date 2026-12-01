@@ -1,10 +1,18 @@
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import type { AssetProgress, ChampionCatalog } from "@rift-legends/contracts";
 import { type CacheStatus, synchronizeCatalog } from "./catalog-sync";
+import { emptyFolder, folderSize } from "./disk-usage";
 import {
 	createOptionalAssets,
 	type OptionalAssetSources,
 } from "./optional-assets";
+import { keepCatalogOnly } from "./store";
+import { acquireSyncLock } from "./sync-lock";
 import { type AssetTransport, httpsTransport } from "./transport";
+
+const reasonOf = (error: unknown, fallback: string) =>
+	error instanceof Error ? error.message : fallback;
 
 export function createAssetCache(
 	userData: string,
@@ -18,6 +26,7 @@ export function createAssetCache(
 	let running: Promise<CacheStatus> | undefined;
 	const listeners = new Set<(progress: AssetProgress) => void>();
 	const optional = createOptionalAssets(userData, transport, sources);
+	const root = join(userData, "assets");
 
 	function reportProgress(progress: AssetProgress) {
 		status = { state: "syncing", progress };
@@ -37,6 +46,47 @@ export function createAssetCache(
 		subscribePlayerPhotos: optional.subscribePlayerPhotos,
 		getStatus: (): CacheStatus => status,
 		getChampions: (): ChampionCatalog | null => champions,
+		/** Bytes on disk under userData/assets (plan 32, C2); null if unreadable. */
+		size: (): Promise<number | null> => folderSize(root).catch(() => null),
+		/**
+		 * Deletes the cache but the champion catalog (plan 32, C3; #748) once no
+		 * download runs and the sync lock is free. A sync asked for meanwhile
+		 * waits for it. The kept catalog leaves the cache ready but incomplete.
+		 */
+		async clear(): Promise<CacheStatus> {
+			do {
+				while (running) await running;
+				await optional.idle();
+			} while (running);
+			running = (async (): Promise<CacheStatus> => {
+				// The lock lives in the folder: a fresh profile has none yet.
+				await mkdir(root, { recursive: true });
+				const release = await acquireSyncLock(root);
+				let kept: Awaited<ReturnType<typeof keepCatalogOnly>>;
+				try {
+					kept = await keepCatalogOnly(join(root, "cdragon"));
+					await emptyFolder(root, kept ? ["cdragon"] : []);
+				} finally {
+					await release();
+				}
+				champions = kept?.catalog ?? null;
+				return kept
+					? { state: "ready", version: kept.version, incomplete: true }
+					: { state: "missing" };
+			})()
+				.catch(
+					(error): CacheStatus => ({
+						state: "error",
+						reason: reasonOf(error, "Asset cache clear failed"),
+					}),
+				)
+				.then((result) => {
+					status = result;
+					running = undefined;
+					return result;
+				});
+			return running;
+		},
 		subscribe(listener: (progress: AssetProgress) => void): () => void {
 			listeners.add(listener);
 			return () => listeners.delete(listener);

@@ -12,6 +12,8 @@ export const createAssetsApi = (
 	playerPhotos: () => ipc.invoke(assetChannels.playerPhotos),
 	leagueLogos: () => ipc.invoke(assetChannels.leagueLogos),
 	sounds: () => ipc.invoke(assetChannels.sounds),
+	size: () => ipc.invoke(assetChannels.size),
+	clear: () => ipc.invoke(assetChannels.clear),
 	subscribe(listener) {
 		const notify = (_event: IpcRendererEvent, progress: AssetProgress) =>
 			listener(progress);

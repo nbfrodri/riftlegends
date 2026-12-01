@@ -15,7 +15,11 @@ import {
 } from "../server/dispatcher";
 import type { SeasonSession } from "./handlers";
 import { closeDay, openDayLog, recordSeries, slotSeries } from "./season-play";
-import { seriesResult, startSeasonSeries } from "./season-series";
+import {
+	playSeasonSeries,
+	seriesResult,
+	startSeasonSeries,
+} from "./season-series";
 import { projectSchedule } from "./season-views";
 
 const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
@@ -27,25 +31,37 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 export const isHumanSeriesOn = ({ human }: SeasonSession) =>
 	human !== undefined && human.state.phase !== "over";
 
-/** `series.start` of the user's series: the pending one of the day. */
-export function playSeries(
-	state: SeasonSession,
-	{ series: id, timer }: { series: string; timer: boolean },
-): Outcome<SeasonSession> {
+/** The pending series of the user, or why there is none to play. */
+function pendingSeries(state: SeasonSession, id: string) {
 	const { season } = state;
 	if (!season) return reject("wrong-action", { expected: "season.create" });
 	if (isHumanSeriesOn(state))
 		return reject("wrong-action", { expected: "draft" });
 	const slot = projectSchedule(season).find((slot) => slot.id === id);
-	if (!slot || slot.id !== season.pending)
-		return reject("unknown-series", { series: id });
-	const series = slotSeries(season, slot);
-	if (!series) return reject("unknown-series", { series: id });
+	const series =
+		slot && slot.id === season.pending ? slotSeries(season, slot) : undefined;
+	if (!slot || !series) return reject("unknown-series", { series: id });
+	return { ok: true as const, season, slot, series };
+}
+
+/** `series.start` of the user's series: the pending one of the day. */
+export function playSeries(
+	state: SeasonSession,
+	{ series: id, timer }: { series: string; timer: boolean },
+): Outcome<SeasonSession> {
+	const pending = pendingSeries(state, id);
+	if (!pending.ok) return pending;
+	const { season, slot, series } = pending;
 	const started = startSeasonSeries(
 		season.content,
 		series.fixture,
 		series.seed,
-		{ fearless: series.fearless, human: season.humanTeam, timer },
+		{
+			fearless: series.fearless,
+			human: season.humanTeam,
+			timer,
+			stage: series.seriesStage,
+		},
 	);
 	if (!started.ok) return started;
 	return {
@@ -55,6 +71,36 @@ export function playSeries(
 			human: { slot, series, state: started.state, facts: started.facts },
 		},
 		facts: started.facts,
+	};
+}
+
+/**
+ * «Simular» (plan 32, E5): the user's pending series is played and recorded as
+ * an AI series, the coach of each team on its side, and the day closes.
+ */
+export function simulateSeries(
+	state: SeasonSession,
+	{ series: id }: { series: string },
+): Outcome<SeasonSession> {
+	const pending = pendingSeries(state, id);
+	if (!pending.ok) return pending;
+	const { season, slot, series } = pending;
+	const played = playSeasonSeries(
+		season.content,
+		series.fixture,
+		series.seed,
+		series.fearless,
+		series.seriesStage,
+	);
+	if (!played.ok) return played;
+	const log = openDayLog(season);
+	recordSeries(log, slot, series, played);
+	const closed = closeDay(season, log, slot.day);
+	if (!closed.ok) return closed;
+	return {
+		ok: true,
+		state: { ...state, season: { ...closed.season, pending: undefined } },
+		facts: log.facts,
 	};
 }
 

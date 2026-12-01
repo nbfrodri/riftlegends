@@ -20,12 +20,17 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createCoreHost } from "../src/core-host/host";
 import { CoreProvider } from "../src/renderer/core";
+import {
+	defaultFearless,
+	fearlessDefault,
+} from "../src/renderer/settings/fearless";
 import { TournamentScreen } from "../src/renderer/tournament/tournament-screen";
 import type { CoreApi, CoreCommand } from "../src/shared/bridge";
 
 // U9 (plan 31): the tournament setup against the real core host.
 
 afterEach(() => {
+	fearlessDefault.set(defaultFearless);
 	cleanup();
 	vi.restoreAllMocks();
 });
@@ -175,6 +180,22 @@ describe("U9: tournament setup", () => {
 			await screen.findByRole("heading", { level: 1, name: "MSI" }),
 		).toBeTruthy();
 		expect(screen.getByText(`You play with ${outsider.name}.`)).toBeTruthy();
+	});
+
+	test("J4: fearless starts as Settings says, and the tournament can change it for itself", async () => {
+		fearlessDefault.set("off");
+		const { user, sent } = await renderSetup();
+		await screen.findByRole("radiogroup", { name: "Fearless" });
+		expect(radio("None", "Fearless").checked).toBe(true);
+		await user.click(radio("Hard", "Fearless"));
+		await waitFor(() => expect(start().hasAttribute("disabled")).toBe(false));
+		await user.click(start());
+		await screen.findByRole("heading", { level: 1, name: "MSI" });
+		expect(
+			sent.find(({ kind }) => kind === "tournament.create")?.payload,
+		).toMatchObject({ fearless: "hard" });
+		// Only this tournament: the setting stays off.
+		expect(fearlessDefault.get()).toBe("off");
 	});
 
 	test("a team twice is flagged at its slot and blocks the start", async () => {

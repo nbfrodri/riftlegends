@@ -33,6 +33,7 @@ const keysIn = (panel: HTMLElement) =>
 const KEYS = {
 	en: [
 		"Alt+B",
+		"F11",
 		"I",
 		"Esc",
 		"Right click",
@@ -46,6 +47,7 @@ const KEYS = {
 	],
 	es: [
 		"Alt+B",
+		"F11",
 		"I",
 		"Esc",
 		"Clic derecho",
@@ -91,6 +93,16 @@ describe("plan 32, K1: the Shortcuts tab", () => {
 			expect(within(panel).queryAllByRole("textbox")).toHaveLength(0);
 		},
 	);
+
+	test("F11 switches between window and full screen (plan 32, D2)", async () => {
+		const panel = await renderShortcuts("es-ES");
+		const term = [...panel.querySelectorAll("dt")].find(
+			(dt) => dt.textContent === "F11",
+		);
+		expect(term?.nextElementSibling?.textContent).toBe(
+			"Pasa a pantalla completa o vuelve a la ventana.",
+		);
+	});
 
 	test("every group, shortcut and key has text in both catalogs", () => {
 		const catalogs = { en, es } as Record<string, Record<string, string>>;

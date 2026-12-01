@@ -27,23 +27,30 @@ test("keeps Node globals out of the renderer", async ({ appWindow }) => {
 	).toEqual(["undefined", "undefined", "undefined"]);
 });
 
-test("exposes only ping, the system locale, the window controls, assets and the core", async ({
+test("exposes only ping, the system locale, the window controls, assets, display settings and the core", async ({
 	appWindow,
 }) => {
 	expect(
 		await appWindow.evaluate(() => Object.keys(window.riftlegends).sort()),
-	).toEqual(["assets", "core", "ping", "systemLocale", "window"]);
+	).toEqual(["assets", "core", "ping", "settings", "systemLocale", "window"]);
 	expect(
 		await appWindow.evaluate(() => Object.keys(window.riftlegends.core).sort()),
 	).toEqual(["open", "query", "send", "subscribe"]);
+	expect(
+		await appWindow.evaluate(() =>
+			Object.keys(window.riftlegends.settings).sort(),
+		),
+	).toEqual(["get", "reset", "set", "subscribe"]);
 	expect(
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.assets).sort(),
 		),
 	).toEqual([
 		"champions",
+		"clear",
 		"leagueLogos",
 		"playerPhotos",
+		"size",
 		"sounds",
 		"status",
 		"subscribe",

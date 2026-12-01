@@ -1,6 +1,6 @@
 import { competitionFacts } from "@rift-legends/contracts";
-import { loadRealContent } from "@rift-legends/core";
 import { describe, expect, test } from "vitest";
+import { loadRealContent } from "../content";
 import { accepted, client } from "./season.fixtures";
 
 // Plan 31, Q9 and Q10: a tournament is a season of one competition whose

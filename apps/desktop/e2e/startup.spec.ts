@@ -46,3 +46,33 @@ test("keeps an offline first launch on the retry screen", async ({
 	).toBeVisible();
 	await expect(startup.page.getByRole("navigation")).toHaveCount(0);
 });
+
+// Plan 32, C3 (#748): clearing keeps the champion catalog, so offline the
+// loading screen lets the player continue with the fallback art.
+test("C3: cleared offline, the kept catalog lets the player continue", async ({
+	startup,
+}) => {
+	const { page, profile, release } = startup;
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await installTestCache(profile);
+	await release();
+	await page
+		.getByRole("button", { name: "Continue" })
+		.click({ timeout: 15000 });
+	await page
+		.getByRole("navigation", { name: "Club sections" })
+		.getByRole("button", { name: "Settings" })
+		.click();
+	await page.getByRole("tab", { name: "Data" }).click();
+	await page.getByRole("button", { name: "Clear cache" }).click();
+	await page.getByRole("button", { name: "Clear", exact: true }).click();
+
+	await expect(page.getByText(/official images and sounds/i)).toBeVisible({
+		timeout: 15000,
+	});
+	await expect(page.getByRole("navigation")).toHaveCount(0);
+	await page.getByRole("button", { name: "Continue" }).click();
+	await expect(page.getByRole("tab", { name: "Data" })).toBeVisible({
+		timeout: 15000,
+	});
+});
