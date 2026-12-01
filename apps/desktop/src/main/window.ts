@@ -5,7 +5,11 @@ import {
 	type UiScale,
 	type WindowState,
 } from "@rift-legends/contracts";
-import type { BrowserWindowConstructorOptions, WebContents } from "electron";
+import type {
+	BrowserWindow,
+	BrowserWindowConstructorOptions,
+	WebContents,
+} from "electron";
 import { CREDIT_LINK_HOSTS } from "../shared/external-links";
 
 type Placement = Pick<
@@ -60,6 +64,31 @@ export function windowPlacement(
 		...fitted,
 		fullscreen,
 	};
+}
+
+/**
+ * On Wayland, Electron grows a frameless window by its shadow insets (12×22
+ * px, 6 px to the left on Hyprland) when the compositor first configures it,
+ * so saved bounds would grow on every launch (#787). That first configure
+ * gives back the bounds the window opened with. A tiled, maximized, full
+ * screen or smaller window keeps what it got.
+ */
+export function keepOpeningBounds(
+	window: Pick<
+		BrowserWindow,
+		"getBounds" | "setBounds" | "isMaximized" | "isFullScreen"
+	> & { once: (event: "resize", listener: () => void) => unknown },
+) {
+	const opened = window.getBounds();
+	window.once("resize", () => {
+		const { width, height } = window.getBounds();
+		if (
+			!window.isMaximized() &&
+			!window.isFullScreen() &&
+			(width > opened.width || height > opened.height)
+		)
+			window.setBounds(opened);
+	});
 }
 
 export function createMainWindowOptions(

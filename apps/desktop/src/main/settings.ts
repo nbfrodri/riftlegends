@@ -69,7 +69,9 @@ type SettingsWindow = Pick<
 /**
  * `settings:get` and `settings:set` for the main frame, F11 to switch full
  * screen, the interface scale, and the settings saved on every change and on
- * close. `workArea` is the work area of the screen the window is on.
+ * close. `workArea` is the work area of the screen the window is on. On a
+ * `tiling` desktop the compositor's tiling looks maximized, so maximized is
+ * neither saved nor restored there (#787).
  */
 export function registerSettings(
 	window: SettingsWindow,
@@ -78,9 +80,15 @@ export function registerSettings(
 		file,
 		settings,
 		workArea,
-	}: { file: string; settings: MainSettings; workArea: () => Rectangle },
+		tiling = false,
+	}: {
+		file: string;
+		settings: MainSettings;
+		workArea: () => Rectangle;
+		tiling?: boolean;
+	},
 ) {
-	if (settings.window.maximized) window.maximize();
+	if (settings.window.maximized && !tiling) window.maximize();
 	let scale = settings.zoom;
 
 	const display = (): DisplaySettings => ({
@@ -95,7 +103,7 @@ export function registerSettings(
 				version: MAIN_SETTINGS_VERSION,
 				window: {
 					bounds: { x, y, width, height },
-					maximized: window.isMaximized(),
+					maximized: !tiling && window.isMaximized(),
 					fullScreen: window.isFullScreen(),
 				},
 				zoom: scale,
