@@ -13,6 +13,7 @@ import {
 import { buildCalendar, type CalendarStage } from "./calendar";
 import { drawView } from "./draw-view";
 import { exhibitionSeason } from "./exhibition";
+import { pickRecords } from "./pick-records";
 import type { StageOutcome } from "./qualification";
 import { buildStageGraph } from "./season";
 import { playDay } from "./season-day";
@@ -22,6 +23,7 @@ import {
 	humanSeriesQueries,
 	humanSummary,
 	playSeries,
+	simulateSeries,
 } from "./season-human";
 import { seasonOverview } from "./season-overview";
 import type { DayLog, Slot, SlotSeries } from "./season-play";
@@ -179,6 +181,7 @@ export const seasonDispatcher = createDispatcher<SeasonSession>({
 		"season.create": createSeason,
 		"season.playDay": playDay,
 		"season.playSeries": playSeries,
+		"season.simulateSeries": simulateSeries,
 		"tournament.create": createTournament,
 		...humanSeriesCommands,
 	},
@@ -209,6 +212,7 @@ export const seasonDispatcher = createDispatcher<SeasonSession>({
 			params.series ? seriesSummary(state, params) : humanSummary(state),
 		"match.view": (state, params) =>
 			params.series ? seriesMatch(state, params) : humanMatch(state, params),
+		"competition.pickRecords": pickRecords,
 		"competition.qualified": (
 			state,
 			{ competition }: { competition: string },

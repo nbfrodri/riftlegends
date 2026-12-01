@@ -1,3 +1,5 @@
+import { storedSetting } from "../settings/stored-setting";
+
 /** Volumes from 0 to 100; a muted volume keeps its level for unmuting. */
 export interface SoundSettings {
 	master: number;
@@ -36,37 +38,13 @@ function parse(value: unknown): SoundSettings | null {
 		: null;
 }
 
-// Storage may be unavailable or hold junk: it must never block the app.
-function stored(): SoundSettings {
-	try {
-		const raw = localStorage.getItem(SOUND_STORAGE_KEY);
-		return (raw && parse(JSON.parse(raw))) || defaultSoundSettings;
-	} catch {
-		return defaultSoundSettings;
-	}
-}
+const sound = storedSetting(SOUND_STORAGE_KEY, parse, defaultSoundSettings);
 
-let current: SoundSettings | undefined;
-const listeners = new Set<() => void>();
-
-export function getSoundSettings({ reload = false } = {}): SoundSettings {
-	if (!current || reload) current = stored();
-	return current;
-}
+export const getSoundSettings = sound.get;
+export const subscribeSoundSettings = sound.subscribe;
 
 export function setSoundSettings(next: SoundSettings): void {
-	current = { ...next };
-	try {
-		localStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(current));
-	} catch {
-		// The change still applies for this session.
-	}
-	for (const listener of listeners) listener();
-}
-
-export function subscribeSoundSettings(listener: () => void): () => void {
-	listeners.add(listener);
-	return () => listeners.delete(listener);
+	sound.set({ ...next });
 }
 
 /** The gain of an effect: master × effects, and 0 when either is muted. */

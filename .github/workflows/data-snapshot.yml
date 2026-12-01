@@ -39,6 +39,7 @@ jobs:
           echo "utc=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           echo "RIFT_LEGENDS_DATA_CACHE=$RUNNER_TEMP/leaguepedia-raw" >> "$GITHUB_ENV"
           echo "RIFT_LEGENDS_HISTORY_CACHE=$RUNNER_TEMP/leaguepedia-history" >> "$GITHUB_ENV"
+          echo "RIFT_LEGENDS_SNAPSHOT_WARNINGS=$RUNNER_TEMP/snapshot-warnings.md" >> "$GITHUB_ENV"
       - name: Restore Leaguepedia responses
         id: raw
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -80,6 +81,13 @@ jobs:
         with:
           path: ${{ env.RIFT_LEGENDS_HISTORY_CACHE }}
           key: ${{ steps.history.outputs.cache-primary-key }}
+      # A league with a role nobody real can fill keeps its published file.
+      - name: Warn about leagues not updated
+        run: |
+          if [[ -s "$RIFT_LEGENDS_SNAPSHOT_WARNINGS" ]]; then
+            echo "::warning::Some leagues kept their published file; see the job summary"
+            cat "$RIFT_LEGENDS_SNAPSHOT_WARNINGS" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Summarize snapshot changes
         id: changes
         run: |
@@ -87,6 +95,9 @@ jobs:
             exit 0
           fi
           node tools/data-pipeline/summary.ts "$RUNNER_TEMP/snapshot-before" packages/core/content/real > "$RUNNER_TEMP/snapshot-pr.md"
+          if [[ -s "$RIFT_LEGENDS_SNAPSHOT_WARNINGS" ]]; then
+            { echo; cat "$RIFT_LEGENDS_SNAPSHOT_WARNINGS"; } >> "$RUNNER_TEMP/snapshot-pr.md"
+          fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Create or update snapshot pull request
         if: steps.changes.outputs.changed == 'true'

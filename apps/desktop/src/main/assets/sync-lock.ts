@@ -5,6 +5,8 @@ import { setTimeout } from "node:timers/promises";
 
 const lockName =
 	/^sync-([1-9]\d{0,9})-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+/** A claim directory of `acquireSyncLock`, live or stale. */
+export const isSyncClaim = (name: string) => lockName.test(name);
 const maxWaitMs = 5 * 60_000;
 // A live pid can be a reused one; a claim this old is not a running sync.
 const staleAfterMs = 60 * 60_000;

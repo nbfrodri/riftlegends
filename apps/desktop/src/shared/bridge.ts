@@ -3,6 +3,8 @@ import type {
 	AssetStatus,
 	ChampionCatalog,
 	CoreError,
+	DisplaySettings,
+	DisplaySettingsPatch,
 	Response,
 } from "@rift-legends/contracts";
 import type { CachedSounds } from "./sounds";
@@ -26,6 +28,8 @@ export const assetChannels = {
 	playerPhotos: "assets:playerPhotos",
 	leagueLogos: "assets:leagueLogos",
 	sounds: "assets:sounds",
+	size: "assets:size",
+	clear: "assets:clear",
 	progress: "assets:progress",
 	teamLogosChanged: "assets:teamLogosChanged",
 	playerPhotosChanged: "assets:playerPhotosChanged",
@@ -44,6 +48,10 @@ export interface AssetsApi {
 	leagueLogos(): Promise<Record<string, string>>;
 	/** Bytes of each verified official draft sound; missing ones use the fallback. */
 	sounds(): Promise<CachedSounds>;
+	/** Bytes the cache takes on disk, or null when it cannot be measured. */
+	size(): Promise<number | null>;
+	/** Deletes the cache but the champion catalog (#748) once no download runs. */
+	clear(): Promise<AssetStatus>;
 	subscribe(listener: (progress: AssetProgress) => void): () => void;
 	/** Main finished a team or league logo sync: read both logo maps again. */
 	subscribeTeamLogos(listener: () => void): () => void;
@@ -67,6 +75,24 @@ export interface WindowControls {
 	/** False on window managers that ignore minimize requests (tiling Wayland compositors). */
 	canMinimize(): Promise<boolean>;
 	onMaximizedChange(listener: (maximized: boolean) => void): () => void;
+}
+
+/** Settings kept by main in `userData/settings.json` (plan 32). */
+export const settingsChannels = {
+	get: "settings:get",
+	set: "settings:set",
+	reset: "settings:reset",
+	changed: "settings:changed",
+} as const;
+
+export interface SettingsApi {
+	get(): Promise<DisplaySettings>;
+	/** Main applies it and announces the result through `subscribe`. */
+	set(patch: DisplaySettingsPatch): Promise<void>;
+	/** Window mode, not maximized and 100 %, then reloads the page (plan 32, C4). */
+	reset(): Promise<void>;
+	/** Every change, including F11, the scale and the window manager's own. */
+	subscribe(listener: (settings: DisplaySettings) => void): () => void;
 }
 
 /** A fact as the core emits it; its other keys depend on its `type`. */
@@ -108,6 +134,7 @@ export interface RiftLegendsAPI {
 	window: WindowControls;
 	core: CoreApi;
 	assets: AssetsApi;
+	settings: SettingsApi;
 }
 
 declare global {
