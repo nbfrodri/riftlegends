@@ -12,8 +12,8 @@ for (const [width, height] of [
 	}) => {
 		await appWindow.setViewportSize({ width, height });
 		await appWindow
-			.getByRole("navigation", { name: "Club sections" })
-			.getByRole("button", { name: "Competition" })
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Sandbox" })
 			.click();
 		await appWindow
 			.getByRole("list", { name: "Competitions" })

@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 
 // #593: the calendar in its three views fits the window without page scroll,
-// from the sidebar «Calendar» section and from a competition's tab.
+// from the Sandbox «Calendar» section and from a competition's tab.
 
 for (const [width, height] of [
 	[1280, 720],
@@ -11,7 +11,7 @@ for (const [width, height] of [
 		appWindow,
 	}) => {
 		await appWindow.setViewportSize({ width, height });
-		const nav = appWindow.getByRole("navigation", { name: "Club sections" });
+		const nav = appWindow.getByRole("navigation", { name: "Main menu" });
 		const main = appWindow.getByRole("main");
 		const fits = () =>
 			main.evaluate(
@@ -22,7 +22,10 @@ for (const [width, height] of [
 		const grid = appWindow.getByRole("grid");
 		const title = appWindow.getByRole("heading", { level: 2 });
 
-		await nav.getByRole("button", { name: "Calendar" }).click();
+		await nav.getByRole("button", { name: "Sandbox" }).click();
+		await appWindow
+			.getByRole("button", { name: "Calendar", exact: true })
+			.click();
 		await expect(
 			appWindow.getByRole("heading", { level: 1, name: "Calendar" }),
 		).toBeVisible();
@@ -55,7 +58,10 @@ for (const [width, height] of [
 		await expect(title).not.toHaveText(before ?? "");
 
 		// The competition's tab uses the same calendar with its filters.
-		await nav.getByRole("button", { name: "Competition" }).click();
+		await appWindow
+			.getByRole("button", { name: "Main menu", exact: true })
+			.click();
+		await nav.getByRole("button", { name: "Sandbox" }).click();
 		await appWindow.getByRole("button", { name: "Open Rift League" }).click();
 		await appWindow
 			.getByRole("radio", { name: "Schedule" })

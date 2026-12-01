@@ -12,51 +12,38 @@ test.use({ systemLocale: "es-ES" });
 
 test.beforeEach(async ({ appWindow }) => {
 	await appWindow.setViewportSize({ width: 1366, height: 768 });
-	await expect(appWindow.getByRole("heading", { level: 1 })).toHaveText(
-		"Configurar serie",
-	);
+	await expect(
+		appWindow.getByRole("navigation", { name: "Menú principal" }),
+	).toBeVisible();
 });
 
 const goTo = async (page: Page, section: string) => {
-	await page
-		.getByRole("navigation", { name: "Secciones del club" })
-		.getByRole("button", { name: section })
-		.click();
+	if (section === "Mercado")
+		await page.getByRole("button", { name: "Sandbox" }).click();
+	await page.getByRole("button", { name: section, exact: true }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(section);
 };
 
-const expandSidebar = async (page: Page) => {
-	await page.keyboard.press("Alt+B");
-	await expect(
-		page.getByRole("button", { name: /^(contraer|expandir)$/i }),
-	).toHaveAttribute("aria-expanded", "true");
-};
-
-test("Draft with the sidebar collapsed", async ({ appWindow }) => {
-	await captureScreen(appWindow, "draft-collapsed.png");
+test("Main menu", async ({ appWindow }) => {
+	await captureScreen(appWindow, "main-menu.png");
 });
 
-test("Collapsed sidebar with the Caja tooltip and its shortcut", async ({
-	appWindow,
-	electronApp,
-}) => {
+test("Main menu with a Caja tooltip", async ({ appWindow, electronApp }) => {
 	await appWindow.emulateMedia({ reducedMotion: "reduce" });
 	await captureHovered(
 		electronApp,
-		"sidebar-tooltip.png",
-		appWindow.getByRole("button", { name: "Expandir" }),
+		"main-menu-tooltip.png",
+		appWindow.getByRole("button", { name: "Cerrar" }),
 	);
-	// Still open after the capture: the screenshot shows it.
-	await expect(appWindow.getByRole("tooltip")).toContainText("Alt+B");
+	await expect(appWindow.getByRole("tooltip")).toContainText("Cerrar");
 });
 
-test("Mercado with the sidebar expanded", async ({ appWindow }) => {
-	await expandSidebar(appWindow);
+test("Mercado in Sandbox", async ({ appWindow }) => {
 	await goTo(appWindow, "Mercado");
 	await expect(
 		appWindow.getByRole("table", { name: "Jugadores disponibles" }),
 	).toBeVisible();
-	await captureScreen(appWindow, "mercado-expanded.png");
+	await captureScreen(appWindow, "mercado.png");
 });
 
 const filterDatabase = async (page: Page) => {
@@ -182,7 +169,6 @@ const SETTINGS_TABS = [
 ] as const;
 
 test("Ajustes, one capture per tab", async ({ appWindow }) => {
-	await expandSidebar(appWindow);
 	await goTo(appWindow, "Ajustes");
 	for (const [tab, file] of SETTINGS_TABS) {
 		await appWindow.getByRole("tab", { name: tab }).click();
@@ -214,6 +200,7 @@ test.describe("Quick draft", () => {
 		appWindow,
 	}) => {
 		await appWindow.emulateMedia({ reducedMotion: "reduce" });
+		await appWindow.getByRole("button", { name: "Draft rápido" }).click();
 		await seedNextSeries(electronApp, 198);
 		await appWindow.getByRole("radio", { name: "Activado" }).check({
 			force: true,
@@ -361,7 +348,7 @@ const pinSeasonSeed = (page: Page) =>
 	}, SEASON_SEED);
 
 const nav = (page: Page) =>
-	page.getByRole("navigation", { name: "Secciones del club" });
+	page.getByRole("navigation", { name: "Menú principal" });
 
 const checkRadio = (page: Page, group: string, name: string) =>
 	page
@@ -372,7 +359,7 @@ const checkRadio = (page: Page, group: string, name: string) =>
 test.describe("Competición", () => {
 	test.beforeEach(async ({ appWindow }) => {
 		await pinSeasonSeed(appWindow);
-		await nav(appWindow).getByRole("button", { name: "Competición" }).click();
+		await nav(appWindow).getByRole("button", { name: "Sandbox" }).click();
 		await expect(
 			appWindow
 				.getByRole("list", { name: "Competiciones" })

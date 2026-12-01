@@ -112,7 +112,7 @@ const SETTINGS_TABS = [
 
 type SettingsTab = (typeof SETTINGS_TABS)[number]["value"];
 
-interface SettingsSearch {
+export interface SettingsSearch {
 	tab?: SettingsTab | undefined;
 }
 

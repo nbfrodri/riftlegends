@@ -4,14 +4,14 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
 import { TournamentScreen } from "../src/renderer/tournament/tournament-screen";
 import { hostCore, renderWithCore } from "./season-core";
 
-// Plan 33, SV20 and SV21 (#715) on the screens that advance: «Competición»
+// Plan 33, SV20 and SV21 (#715) on the screens that advance: Sandbox
 // (the exhibition season) and «Torneo» watching MSI. The ceremony itself is
 // tested on its own (#713); here a stand-in says which draw it opens.
 
@@ -89,10 +89,10 @@ function leagueWithDraw() {
 }
 
 describe("SV20 and SV21: the advance stops at a draw and goes on after it", () => {
-	test("«Competición»: the exhibition season opens the ceremony and goes on", async () => {
+	test("Sandbox: the exhibition season opens the ceremony and goes on", async () => {
 		const api = leagueWithDraw();
 		await renderWithCore(
-			<RouterProvider router={createAppRouter("/competicion")} />,
+			<RouterProvider router={createAppRouter("/sandbox")} />,
 			api,
 		);
 		await screen.findByRole(

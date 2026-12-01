@@ -44,7 +44,7 @@ test("E1: a custom tournament played with my team from start to finish", async (
 }) => {
 	test.setTimeout(240_000);
 	await page
-		.getByRole("navigation", { name: "Secciones del club" })
+		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("button", { name: "Torneo" })
 		.click();
 	await choose(page, "Bloque", "Eliminación simple");

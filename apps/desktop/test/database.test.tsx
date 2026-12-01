@@ -49,16 +49,12 @@ const tab = (name: string) =>
 		{ name },
 	);
 
-it("is a sidebar section with its own heading", async () => {
+it("shows its heading and a way back to the menu", async () => {
 	await open("es-ES");
 	expect(
 		screen.getByRole("heading", { level: 1, name: "Base de datos" }),
 	).toBeTruthy();
-	expect(
-		within(screen.getByRole("navigation", { name: "Secciones del club" }))
-			.getByRole("button", { name: "Base de datos" })
-			.getAttribute("aria-current"),
-	).toBe("page");
+	expect(screen.getByRole("button", { name: "Menú principal" })).toBeTruthy();
 });
 
 it("lists every player of the real content with its columns", async () => {

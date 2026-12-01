@@ -3,22 +3,22 @@ import type { useTranslation } from "react-i18next";
 import type { CeremonyRule } from "./ceremony-model";
 
 // The words of a draw ceremony: the rule in the header, the name of each pot
-// or tier, and what a step says.
+// or tier, and what a step says. Groups are drawn from pots, and so is round 1
+// of the Worlds Swiss (#717); the other brackets, from tiers.
 
 type TFunction = ReturnType<typeof useTranslation>["t"];
 type Origin = DrawView["origins"][number];
 
 /** «Bombo 1», «Nivel 1» or the Swiss record every team of the tier shares («3-0»). */
-export function originName(t: TFunction, draw: DrawView, origin: Origin) {
-	if (draw.kind === "groups")
-		return t("competition.ceremony.pot", { n: origin.number });
+export function originName(t: TFunction, pots: boolean, origin: Origin) {
+	if (pots) return t("competition.ceremony.pot", { n: origin.number });
 	return origin.record
 		? t("competition.ceremony.record", origin.record)
 		: t("competition.ceremony.tier", { n: origin.number });
 }
 
 /** The rule of the draw in one line. */
-export function ruleText(t: TFunction, draw: DrawView) {
+export function ruleText(t: TFunction, draw: DrawView, pots: boolean) {
 	const { rule } = draw;
 	if ("avoidSameLeague" in rule)
 		return t(
@@ -31,7 +31,7 @@ export function ruleText(t: TFunction, draw: DrawView) {
 		return origin?.record ? t("competition.ceremony.record", origin.record) : n;
 	};
 	const summary = rule.meet.length
-		? t("competition.ceremony.summary", {
+		? t(`competition.ceremony.summary.${pots ? "pots" : "tiers"}`, {
 				rules: rule.meet
 					.map(([a, b]) =>
 						t("competition.ceremony.tierMatchup", { a: tier(a), b: tier(b) }),
