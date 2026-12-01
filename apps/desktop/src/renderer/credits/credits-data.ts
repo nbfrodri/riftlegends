@@ -9,7 +9,7 @@ export const riotNotice =
 	"";
 
 export interface Source {
-	id: "leaguepedia" | "communityDragon" | "lolesports" | "kenney";
+	id: "leaguepedia" | "communityDragon" | "lolesports" | "kenney" | "gameIcons";
 	/** Shown in the source's card when it has no licence link. */
 	badge?: "cache" | "api";
 	name: string;
@@ -45,6 +45,13 @@ export const SOURCES: readonly Source[] = [
 		licence: "CC0 1.0",
 		licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
 	},
+	{
+		id: "gameIcons",
+		name: "game-icons.net",
+		url: "https://game-icons.net/",
+		licence: "CC BY 3.0",
+		licenceUrl: "https://creativecommons.org/licenses/by/3.0/",
+	},
 ];
 
 /** Areas the libraries are shown under, in this order. */
@@ -76,6 +83,7 @@ export const LIBRARIES: readonly Library[] = [
 	library("@base-ui/react", "MIT", "interface"),
 	library("@fontsource-variable/archivo", "OFL-1.1", "fonts"),
 	library("@fontsource-variable/unbounded", "OFL-1.1", "fonts"),
+	library("@iconify/react", "MIT", "interface"),
 	library("@tanstack/react-query", "MIT", "data"),
 	library("@tanstack/react-router", "MIT", "data"),
 	library("@tanstack/react-table", "MIT", "data"),
