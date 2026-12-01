@@ -82,7 +82,7 @@ export function ChampionCard({
 }) {
 	const { t } = useTranslation();
 	const { sessionId, options, view, mine, content } = useDraftSession();
-	const card = useCoreQuery<ChampionCardView | null>(
+	const card = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "draft.champion",

@@ -1,5 +1,6 @@
 import {
 	CONTRACT_VERSION,
+	type CommandRequest,
 	type ContentSet,
 	type DraftView,
 	type SeriesOptions,
@@ -78,7 +79,7 @@ interface DraftSession {
 	mine: string | null;
 	setMine(team: string): void;
 	/** False if the turn was already claimed or the core rejected the command. */
-	send(kind: string, payload: unknown): Promise<boolean>;
+	send(kind: DraftCommandKind, payload: unknown): Promise<boolean>;
 	/** The plan chosen on the plan screen, which the match screen sends with `match.play`. */
 	strategy: TeamStrategy | null;
 	setStrategy(strategy: TeamStrategy | null): void;
@@ -90,6 +91,12 @@ interface DraftSession {
 	/** Set when the series belongs to a season; `null` in the quick draft. */
 	inSeason: InSeason | null;
 }
+
+/**
+ * A command of the draft flow. A season session runs the same kinds with the
+ * same schemas (plan 13, E4), so the quick-draft catalog types both.
+ */
+type DraftCommandKind = CommandRequest<"quick">["kind"];
 
 const Context = createContext<DraftSession | null>(null);
 // Apart from the session: its value changes with every fact, and a reader of
@@ -136,7 +143,7 @@ const noFact = () => false;
 function useShownOptions(sessionId: number, content: ContentSet) {
 	const { i18n } = useTranslation();
 	const catalog = useOptionalAssets()?.champions;
-	const options = useCoreQuery<SeriesOptions>(
+	const options = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "series.options",
@@ -174,7 +181,7 @@ function LoadedSession(props: {
 	children: ReactNode;
 }) {
 	const { sessionId, onLost, content, season } = props;
-	const { mutateAsync } = useCoreCommand();
+	const { mutateAsync } = useCoreCommand("quick");
 	const own = useRef(0);
 	const position = season?.position ?? own;
 	const { timer, rules, sideChoosers, lock, speed, setSpeed, applyFacts } =
@@ -191,26 +198,28 @@ function LoadedSession(props: {
 	const [presentation, present] = useState<Presentation | null>(null);
 	const [strategy, setStrategy] = useState<TeamStrategy | null>(null);
 
-	const view = useCoreQuery<DraftView | null>(
+	const view = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "draft.view", sessionId, params: {} },
 		{ affectedBy: everyFact },
 	);
 	const { options, shown } = useShownOptions(sessionId, content);
 
 	const send = useCallback(
-		async (kind: string, payload: unknown) => {
+		async (kind: DraftCommandKind, payload: unknown) => {
 			// A click and its deadline can race before the refreshed view arrives.
 			const turn = view.data?.turn ? view.data : null;
 			if (turn && claimedTurn.current === turn) return false;
 			if (turn) claimedTurn.current = turn;
 			try {
-				const result = await mutateAsync({
+				// The screens build payloads from loose values; the core validates them.
+				const command = {
 					v: CONTRACT_VERSION,
 					kind,
 					sessionId,
 					expectedPosition: position.current,
 					payload,
-				});
+				} as CommandRequest<"quick">;
+				const result = await mutateAsync(command);
 				position.current = result.position;
 				applyFacts(result.facts);
 				onFacts?.(result.facts);

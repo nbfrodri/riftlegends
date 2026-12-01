@@ -21,7 +21,7 @@ export function useMyTeamState(
 	team: string,
 	overview: SeasonOverview,
 ): MyTeamState {
-	const slots = useCoreQuery<ScheduleSlot[]>(
+	const slots = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.schedule",
@@ -32,7 +32,7 @@ export function useMyTeamState(
 	).data;
 	const waiting = slots?.some(({ status }) => status !== "played") ?? true;
 	const last = slots?.filter(({ status }) => status === "played").at(-1);
-	const bracket = useCoreQuery<BracketView>(
+	const bracket = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.bracket",
@@ -61,7 +61,7 @@ export function myTeamState({
 	/** Its series (`competition.schedule` with `team`); `undefined` while loading. */
 	slots: readonly ScheduleSlot[] | undefined;
 	/** The bracket of its last series, when that series is in one. */
-	bracket: BracketView | undefined;
+	bracket: BracketView | null | undefined;
 	overview: SeasonOverview;
 }): MyTeamState {
 	const waiting = slots?.some(({ status }) => status !== "played") ?? true;

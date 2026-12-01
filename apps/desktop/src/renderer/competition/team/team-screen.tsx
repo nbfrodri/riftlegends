@@ -41,7 +41,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const overview = useSeasonOverview(sessionId);
-	const profile = useCoreQuery<TeamProfile>(
+	const profile = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "team.profile", sessionId, params: { team } },
 		{ affectedBy: seasonFact },
 	);

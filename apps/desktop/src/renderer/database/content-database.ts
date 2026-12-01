@@ -1,7 +1,4 @@
-import {
-	CONTRACT_VERSION,
-	type ContentDatabase,
-} from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { useMemo } from "react";
 import { useCoreQuery } from "../core";
 import { useRealBlock } from "../draft/real-content";
@@ -22,7 +19,7 @@ export function useContentDatabase() {
 	const block = useRealBlock(sessionId);
 	/** The real content is chosen but the asset cache cannot show it yet. */
 	const blocked = content === "real" && block !== null;
-	const query = useCoreQuery<ContentDatabase>(
+	const query = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "content.database",
