@@ -1171,6 +1171,18 @@ Tabla de [atributos de jugador](#atributos-de-jugador) y [registro de simulació
 | Rendimiento | `match.play` en un game 5 decisivo de una final, 300 partidas del pool real: mediana de 877 ms antes y 894–899 ms después (**+2–3 %**; P11 pide ≤ 5 %). El año IA contra IA no se midió aparte: crece como mucho en esa proporción. |
 | Versión | `SIM_VERSION` **26**. La partida de la semilla 42 (game 1, sin capa mental) no cambia salvo la cabecera. |
 
+### Comunicación por participante implementada (#768, 01-12-2026)
+
+| Tema | Qué quedó |
+| --- | --- |
+| Código | La comunicación pesa **30 %** en objetivos y **20 %** en la jungla (ganks), además del 50 % de pelea y el 40 % de fase tardía, con la regla de los vivos. `playerFactors` y `teamFactors` aplican la curva de eslabón débil, compartida con el temple en `match/weak-link.ts`. |
+| Hecho | `struggled` admite la causa `communication`: un vivo cuya comunicación resta más de `STRUGGLE_POINTS` en la disputa y su fase, si resta más que su mental. La UI lo dice con #769. |
+| Contenido | Con el contenido real y el ficticio nadie baja de 50 en comunicación (real: mínimo 62, mediana 71): hoy la curva no actúa y solo cuentan los pesos nuevos. |
+| Calibración | K1–K30 en verde sin tocar bandas ni constantes. K1 (600 partidas, +10): control 67,83 % igual; empaquetado 68,50 → 68,67 %; campeones reales 66,17 % igual; real 64,33 → 64,50 %. Lado azul con equipos iguales (1.000): cambia como mucho 0,1 pp. |
+| Neutrales | Las partidas de C1 (`neutral.test.ts`) se regeneran con el código anterior a #339 y a #374 más los dos pesos nuevos: coinciden byte a byte con las de ahora, así que los recursos siguen siendo neutros. |
+| Rendimiento | 6.400 partidas de calibración: 45 s antes y 42 s después (ruido); sin coste medible. |
+| Versión | `SIM_VERSION` **27**; goldens regenerados. |
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
