@@ -10,43 +10,12 @@ import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { ChampionPortrait } from "../draft/champion-portrait";
 import { TeamCrest } from "../draft/team-crest";
 import { panelTitle } from "./classes";
-import type { LanePlayer } from "./face-to-face";
+import { type EventPlayer, Participant } from "./event-player";
 import { NumbersNote } from "./numbers-note";
 import { clockTime } from "./playback";
 import { ResourcesNote } from "./resources-note";
 import type { TeamNames } from "./scoreboard";
-
-/** A player in the feed: who they are, what they play and in which role. */
-export interface EventPlayer extends LanePlayer {
-	role: "top" | "jungle" | "mid" | "bot" | "support";
-}
-
-/** Role icon, player handle and champion portrait; the handle is the name. */
-function Participant({
-	player,
-	id,
-}: {
-	player: EventPlayer | undefined;
-	id: string;
-}) {
-	const { t } = useTranslation();
-	if (!player) return <b>{id}</b>;
-	return (
-		<span className="inline-flex items-center gap-1 align-middle">
-			<GameRoleIcon
-				role={player.role}
-				size={16}
-				label={t(`draft.roles.role.${player.role}`)}
-			/>
-			<ChampionPortrait
-				id={player.champion}
-				label={player.championName}
-				size="compact"
-			/>
-			<b>{player.handle}</b>
-		</span>
-	);
-}
+import { StruggleNote } from "./struggle-note";
 
 /** Role icon and portrait only: the name is read aloud and shown in the tooltip. */
 function Assister({
@@ -244,6 +213,7 @@ const EventRow = memo(function EventRow({
 					<p className="text-muted">{summary}</p>
 				)}
 				<NumbersNote event={event} />
+				<StruggleNote event={event} players={players} />
 				<ResourcesNote event={event} />
 				{event.causes.some(({ key }) => key === "ace") && (
 					<p className="text-muted">{t("draft.match.cause.ace")}</p>

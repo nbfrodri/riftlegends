@@ -290,15 +290,33 @@ describe("fight events in the feed", () => {
 	const players = new Map([
 		[
 			"b-mid",
-			{ handle: "Faker", champion: "ahri", championName: "Ahri", role: "mid" },
+			{
+				handle: "Faker",
+				champion: "ahri",
+				championName: "Ahri",
+				role: "mid",
+				side: "blue",
+			},
 		],
 		[
 			"r-mid",
-			{ handle: "Chovy", champion: "azir", championName: "Azir", role: "mid" },
+			{
+				handle: "Chovy",
+				champion: "azir",
+				championName: "Azir",
+				role: "mid",
+				side: "red",
+			},
 		],
 		[
 			"b-jungle",
-			{ handle: "Oner", champion: "vi", championName: "Vi", role: "jungle" },
+			{
+				handle: "Oner",
+				champion: "vi",
+				championName: "Vi",
+				role: "jungle",
+				side: "blue",
+			},
 		],
 	] as const);
 	const feed = (
