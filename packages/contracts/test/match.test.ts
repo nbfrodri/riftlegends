@@ -238,6 +238,16 @@ describe("match.event", () => {
 		rejects({ ...fact, struggled: { blue: six, red: [] } });
 	});
 
+	it("lists who coordinated a play poorly as a struggle with communication (#768)", () => {
+		roundTrips({
+			...fact,
+			struggled: {
+				blue: [{ role: "support", cause: "communication" }],
+				red: [],
+			},
+		});
+	});
+
 	it("records the ultimates spent and the ones on cooldown, and still reads logs without them (#339)", () => {
 		roundTrips({
 			...fact,
