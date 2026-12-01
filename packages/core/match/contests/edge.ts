@@ -7,6 +7,11 @@ import {
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
+import {
+	type LivingMental,
+	livingMental,
+	type Struggle,
+} from "../mental-players";
 import { gameSecond } from "../player-state";
 import {
 	downOf,
@@ -65,6 +70,8 @@ function strength(
 	contest: Contest,
 	weights: Weights,
 	up: readonly Role[],
+	/** Composure, experience, resilience and focus of the living (#767). */
+	mind: LivingMental,
 	lane?: Lane,
 ) {
 	const { profile } = state.context[side];
@@ -87,6 +94,7 @@ function strength(
 	for (const scored of [mental?.general, mental?.byContest[contest]]) {
 		for (const { key, points } of scored?.causes ?? []) add(key, points);
 	}
+	for (const { key, points } of mind.causes) add(key, points);
 	const players = state.context[side].players;
 	const involved =
 		contest === "lane" && lane
@@ -133,6 +141,8 @@ export interface Edge {
 	readonly causes: readonly MatchCause[];
 	/** Who counted for the contest and was down, when anyone was. */
 	readonly down?: Record<Side, Role[]>;
+	/** Who took part and struggled with his mental, when anyone did (#767). */
+	readonly struggled?: Record<Side, Struggle[]>;
 	/** Ultimates and spells spent and on cooldown among who took part (#339, #374). */
 	readonly spent?: Resources["spent"];
 	readonly onCooldown?: Resources["onCooldown"];
@@ -174,8 +184,21 @@ export function edge(
 			...(down ? { down } : {}),
 		};
 	}
-	const blue = strength(state, "blue", contest, weights, up.blue, lane);
-	const red = strength(state, "red", contest, weights, up.red, lane);
+	const minds = {
+		blue: livingMental(state.context.blue.mental, weights, up.blue),
+		red: livingMental(state.context.red.mental, weights, up.red),
+	};
+	const blue = strength(
+		state,
+		"blue",
+		contest,
+		weights,
+		up.blue,
+		minds.blue,
+		lane,
+	);
+	const red = strength(state, "red", contest, weights, up.red, minds.red, lane);
+	const struggled = struggledIn(minds);
 	for (const [side, map] of [
 		["blue", blue],
 		["red", red],
@@ -217,11 +240,22 @@ export function edge(
 		blue: chance(mul(adjusted, EDGE_SCALE)),
 		causes,
 		...(down ? { down } : {}),
+		...(struggled ? { struggled } : {}),
 		...used({
 			spent: joined(ultimates.spent, spells.spent),
 			onCooldown: joined(ultimates.onCooldown, spells.onCooldown),
 		}),
 	};
+}
+
+/** Who struggled on each side, or nothing when nobody did (#767). */
+function struggledIn(
+	minds: Record<Side, LivingMental>,
+): Record<Side, Struggle[]> | undefined {
+	const { blue, red } = minds;
+	return blue.struggled.length + red.struggled.length > 0
+		? { blue: [...blue.struggled], red: [...red.struggled] }
+		: undefined;
 }
 
 /** The ultimates' list and the spells' of each side, or nothing when both are empty. */
@@ -253,6 +287,7 @@ export function outcome(result: Edge, winner: Side) {
 		chance: winner === "blue" ? result.blue : 10000 - result.blue,
 		causes: result.causes.map((c) => ({ key: c.key, points: c.points * flip })),
 		...(result.down ? { down: result.down } : {}),
+		...(result.struggled ? { struggled: result.struggled } : {}),
 		...used(result),
 	};
 }

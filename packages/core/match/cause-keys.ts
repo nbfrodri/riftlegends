@@ -39,6 +39,7 @@ export const MATCH_CAUSE_KEYS = [
 	"peel",
 	"positioning",
 	"power",
+	"resilience",
 	"risk",
 	"roaming",
 	"shotcalling",

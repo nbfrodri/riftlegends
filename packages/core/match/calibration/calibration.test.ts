@@ -2,6 +2,8 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
+import { lazy } from "../../test/lazy";
+import { pressureProbes } from "./pressure";
 import { sample, scenario } from "./scenarios";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -120,6 +122,36 @@ it("A4 · uses real teams, players and champions", () => {
 			);
 		}
 	}
+});
+
+// Estimated band (decision 6 of #762): equal control teams, one mid at 30
+// against the same mid at 60, in the decisive game 5 of a final.
+// The first test to run plays the 1,200 games: about 1 s alone, over 5 s with
+// the slow group in parallel.
+describe("K30 · individual pressure (#767)", () => {
+	const final = lazy(() =>
+		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
+	);
+
+	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+		const { loss } = final();
+		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
+		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
+	}, 60_000);
+
+	it("K30 · that mid's rating drops more than his four mates' on average", () => {
+		const { probed, mates } = final();
+		expect(probed).toBeLessThan(mates);
+	}, 60_000);
+
+	it("K30 · in game 1 of the regular stage, nothing changes", () => {
+		const opening = pressureProbes(100, 30, {
+			game: 1,
+			decisive: false,
+			stage: "regular",
+		});
+		expect(opening).toEqual({ loss: 0, probed: 0, mates: 0 });
+	});
 });
 
 describe.each(POOLS)(

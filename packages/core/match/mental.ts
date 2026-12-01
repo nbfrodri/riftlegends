@@ -1,8 +1,11 @@
 import {
 	type AiContent,
 	type MatchContent,
+	MENTAL_CAUSES,
+	type MentalCause,
 	type PlayerAttribute,
 	ROLES,
+	type Role,
 	type Side,
 } from "@rift-legends/contracts";
 import { indexContent } from "../ai/content-index";
@@ -12,7 +15,8 @@ import type { Contest, Lineup, Scored } from "./profile";
 
 // Mental and series layer of plan 08 (F6-F12 and focus). Pure and without
 // RNG: the loop adds these points to its contests and uses `variance` to
-// widen or narrow its rolls.
+// widen or narrow its rolls. Composure, experience, resilience and focus
+// count per player, by the weight of his role among the living (#767).
 
 /** How big the stage of the series is; experience softens its pressure. */
 export type SeriesStage = "regular" | "playoffs" | "final" | "international";
@@ -29,19 +33,43 @@ export interface SeriesContext {
 	readonly rivalEdge?: Contest;
 }
 
+/** A per-player cause that counts in this game (#767). */
+interface MentalTerm {
+	readonly key: MentalCause;
+	/** Points per point of the living's weighted value above `centre`. */
+	readonly share: number;
+	readonly centre: number;
+}
+
+/** The per-player mental of a team in a game: what counts and each role's values. */
+export interface PlayerMental {
+	readonly terms: readonly MentalTerm[];
+	/** Composure after the weak-link curve; the rest as they are. */
+	readonly values: Readonly<
+		Record<Role, Readonly<Record<MentalCause, number>>>
+	>;
+}
+
 export interface MentalEdge {
-	/** Adds to every contest and phase. */
+	/** The team's part: side and confidence; adds to every contest. */
 	readonly general: Scored;
 	/** Shotcalling and adaptation, only where they apply. */
 	readonly byContest: Partial<Record<Contest, Scored>>;
 	/** Performance variance of the team, per 10,000 (10,000 is normal). */
 	readonly variance: number;
+	/** Absent when no per-player cause counts in this game. */
+	readonly players?: PlayerMental;
 }
 
 // Balance constants (plan 08 calibration tunes them). Percent weights apply
 // to how far a team average is above 50; the other points are fixed point.
 const PERCENT = (SCALE / 100) as Fixed;
-const COMPOSURE_PERCENT = 20;
+/**
+ * Triple the old 20 %: once composure counts per player, one mid's 30 against
+ * 60 cost his team 0.5 pp in a decisive game at 20 % and 1.5 pp at 60 % (K30,
+ * decision 2 of #762).
+ */
+const COMPOSURE_PERCENT = 60;
 const FOCUS_PERCENT = 20;
 const SHOTCALLING_PERCENT = 30;
 const ADAPTATION_PERCENT = 30;
@@ -49,6 +77,8 @@ const ADAPTATION_PERCENT = 30;
 const WIN_CONFIDENCE = 8_000;
 /** Points lost after two defeats in a row, before resilience softens them. */
 const SLUMP = 30_000;
+/** Composure from which the weak-link curve stops counting twice (decision 3 of #762). */
+const WEAK_LINK = 50;
 /** Pressure points by stage; experience softens them. */
 const PRESSURE = {
 	regular: 0,
@@ -102,29 +132,16 @@ export function mentalEdge(
 
 	const general = scored([
 		cause("side", side === "blue" ? match.rules.blueSide : 0),
-		cause(
-			"composure",
-			pressured ? percent(centred(total("composure")), COMPOSURE_PERCENT) : 0,
-		),
-		cause(
-			"momentum",
-			last === "win"
-				? WIN_CONFIDENCE
-				: slump
-					? -(SLUMP / 500) * (500 - total("resilience"))
-					: 0,
-		),
-		cause(
-			"experience",
-			-(PRESSURE[context.stage] / 500) * (500 - total("experience")),
-		),
-		cause(
-			"focus",
-			context.game >= FOCUS_FROM_GAME
-				? percent(centred(total("focus")), FOCUS_PERCENT)
-				: 0,
-		),
+		cause("momentum", last === "win" ? WIN_CONFIDENCE : 0),
 	]);
+	const terms = [
+		pressured && term("composure", COMPOSURE_PERCENT * PERCENT, 50),
+		context.stage !== "regular" &&
+			term("experience", PRESSURE[context.stage] / 100, 100),
+		slump && term("resilience", SLUMP / 100, 100),
+		context.game >= FOCUS_FROM_GAME &&
+			term("focus", FOCUS_PERCENT * PERCENT, 50),
+	].filter((t): t is MentalTerm => t !== false);
 
 	const byContest: Partial<Record<Contest, Scored>> = {};
 	const leader = players.find((p) => p.leader);
@@ -155,5 +172,38 @@ export function mentalEdge(
 			SCALE + (250 - total("consistency")) * (VARIANCE_PER_POINT / 5),
 		),
 	);
-	return { general, byContest, variance };
+	return {
+		general,
+		byContest,
+		variance,
+		...(terms.length > 0
+			? { players: { terms, values: valuesOf(players) } }
+			: {}),
+	};
+}
+
+const term = (key: MentalCause, share: number, centre: number): MentalTerm => ({
+	key,
+	share,
+	centre,
+});
+
+/** Below 50, what composure lacks counts twice, and it never goes below 0. */
+const weakLink = (value: number) =>
+	value >= WEAK_LINK ? value : max(0, 2 * value - WEAK_LINK);
+
+function valuesOf(
+	players: readonly MatchContent["players"][number][],
+): PlayerMental["values"] {
+	return Object.fromEntries(
+		ROLES.map((role, i) => {
+			const attributes = players[i]?.attributes;
+			if (!attributes) throw new Error(`No match data in ${role}`);
+			const values = Object.fromEntries(
+				MENTAL_CAUSES.map((key) => [key, attributes[key]]),
+			) as Record<MentalCause, number>;
+			values.composure = weakLink(values.composure);
+			return [role, values];
+		}),
+	) as PlayerMental["values"];
 }

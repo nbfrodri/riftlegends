@@ -76,6 +76,15 @@ export const SPELLS = [
 ] as const;
 export type Spell = (typeof SPELLS)[number];
 const spell = z.enum(SPELLS);
+
+/** Mental attributes that count per player in a contest (#767). */
+export const MENTAL_CAUSES = [
+	"composure",
+	"experience",
+	"resilience",
+	"focus",
+] as const;
+export type MentalCause = (typeof MENTAL_CAUSES)[number];
 /** The two spells a player carries, different. */
 const spellPair = z
 	.tuple([spell, spell])
@@ -118,6 +127,11 @@ const listedPerSide = <T extends z.ZodType>(item: T, what: string) =>
 			({ blue, red }) => blue.length + red.length > 0,
 			`list ${what} only when there is any`,
 		);
+
+const struggle = z.strictObject({
+	role: z.enum(MATCH_ROLES),
+	cause: z.enum(MENTAL_CAUSES),
+});
 
 const teamProfile = z.strictObject({
 	phases: z.strictObject({ early: points, mid: points, late: points }),
@@ -192,6 +206,21 @@ export const matchEventFact = {
 		.refine(
 			({ blue, red }) => blue.length + red.length > 0,
 			"list who was down only when someone was",
+		)
+		.optional(),
+	/**
+	 * Living players of each side whose own mental took the most from the
+	 * contest, with the cause that took the most, listed only when someone did
+	 * (#767); absent in older logs.
+	 */
+	struggled: z
+		.strictObject({
+			blue: z.array(struggle).max(5),
+			red: z.array(struggle).max(5),
+		})
+		.refine(
+			({ blue, red }) => blue.length + red.length > 0,
+			"list who struggled only when someone did",
 		)
 		.optional(),
 	/**

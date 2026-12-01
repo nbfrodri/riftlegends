@@ -209,6 +209,35 @@ describe("match.event", () => {
 		rejects({ ...fact, down: { blue: [], red: [] } });
 	});
 
+	it("lists who struggled with their mental, by side, and still reads logs without it (#767)", () => {
+		roundTrips({
+			...fact,
+			struggled: {
+				blue: [{ role: "mid", cause: "composure" }],
+				red: [
+					{ role: "top", cause: "resilience" },
+					{ role: "bot", cause: "focus" },
+					{ role: "support", cause: "experience" },
+				],
+			},
+		});
+		roundTrips(fact);
+		rejects({ ...fact, struggled: { blue: [], red: [] } });
+		rejects({
+			...fact,
+			struggled: { blue: [{ role: "mid", cause: "lanes" }], red: [] },
+		});
+		rejects({
+			...fact,
+			struggled: { blue: [{ role: "coach", cause: "focus" }], red: [] },
+		});
+		const six = Array.from({ length: 6 }, () => ({
+			role: "mid" as const,
+			cause: "focus" as const,
+		}));
+		rejects({ ...fact, struggled: { blue: six, red: [] } });
+	});
+
 	it("records the ultimates spent and the ones on cooldown, and still reads logs without them (#339)", () => {
 		roundTrips({
 			...fact,
