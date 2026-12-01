@@ -387,9 +387,13 @@ test("#769: the feed names who felt the pressure under the event, and nothing in
 	const [nexus, dragon] = within(
 		screen.getByRole("list", { name: "Match events" }),
 	).getAllByRole("listitem") as HTMLElement[];
-	expect(
-		within(dragon as HTMLElement).getByText(/lost focus/).textContent,
-	).toBe("b-mid lost focus. On the other side, Redtop felt the pressure.");
+	const note = within(dragon as HTMLElement)
+		.getByText(/lost focus/)
+		.cloneNode(true) as HTMLElement;
+	for (const img of note.querySelectorAll("[role=img]")) img.remove();
+	expect(note.textContent).toBe(
+		"b-mid lost focus. On the other side, Redtop felt the pressure.",
+	);
 	expect(nexus?.textContent).not.toMatch(/pressure|focus/);
 });
 

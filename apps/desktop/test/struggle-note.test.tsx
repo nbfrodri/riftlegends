@@ -39,7 +39,12 @@ const note = (
 ) => (
 	<StruggleNote event={{ side, struggled: { blue, red } }} players={players} />
 );
-const text = () => document.querySelector("p")?.textContent;
+/** The words of the note; icons and portraits are read by their names. */
+const text = () => {
+	const line = document.querySelector("p")?.cloneNode(true) as HTMLElement;
+	for (const img of line.querySelectorAll("[role=img]")) img.remove();
+	return line.textContent;
+};
 
 test("names the player who felt the pressure, in Spanish (#769)", async () => {
 	await renderInLocale(
