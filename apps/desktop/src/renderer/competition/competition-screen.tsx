@@ -3,7 +3,11 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
 import { useSeasonAdvance } from "./advance";
-import { AdvanceControls, RunProgress } from "./advance-controls";
+import {
+	AdvanceControls,
+	type PlayMySeries,
+	RunProgress,
+} from "./advance-controls";
 import { CompetitionCard } from "./competition-card";
 import { StageDrawCeremony } from "./draw/stage-draw-ceremony";
 import { dayDate, isInternational } from "./names";
@@ -68,7 +72,7 @@ function Season({
 	season: SeasonHandle;
 	onRestart: () => void;
 	/** Opens the user's series (plan 31, U10); not wired before careers exist. */
-	onPlayMySeries?: (series: string) => void;
+	onPlayMySeries?: PlayMySeries;
 }) {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();

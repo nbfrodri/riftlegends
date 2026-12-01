@@ -97,8 +97,26 @@ test("U3: Settings shows the content cache as not downloaded when offline", asyn
 });
 
 const TABS = {
-	en: ["General", "Sound", "Data", "Shortcuts", "Credits"],
-	es: ["General", "Sonido", "Datos", "Atajos", "Créditos"],
+	en: [
+		"General",
+		"Display",
+		"Sound",
+		"Match",
+		"Accessibility",
+		"Data",
+		"Shortcuts",
+		"Credits",
+	],
+	es: [
+		"General",
+		"Pantalla",
+		"Sonido",
+		"Partida",
+		"Accesibilidad",
+		"Datos",
+		"Atajos",
+		"Créditos",
+	],
 };
 
 test("P6: the arrow keys walk the Settings tabs at 1280x720 without page scroll", async ({

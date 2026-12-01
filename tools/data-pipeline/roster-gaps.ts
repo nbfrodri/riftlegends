@@ -72,7 +72,7 @@ function acquireCurrentRoster(client: Client, teamNames: readonly string[]) {
 	);
 }
 
-/** Leaguepedia player pages by handle: where lolesports' starters are found. */
+/** Leaguepedia player pages by handle: official starters and former holders. */
 function acquireByHandle(client: Client, handles: readonly string[]) {
 	return client.cargo(
 		"Players",
@@ -83,25 +83,55 @@ function acquireByHandle(client: Client, handles: readonly string[]) {
 	);
 }
 
+/** A role nobody real can fill, with the league it blocks. */
+export interface UnfilledGap {
+	league: string;
+	team: string;
+	name: string;
+	role: Role;
+}
+
+/** Players who held a team's slot in the published snapshot of its league. */
+function formerHolders(
+	previous: readonly RealSnapshot[],
+	league: string,
+	team: string,
+	role: Role,
+) {
+	return (
+		previous
+			.find((snapshot) => snapshot.league.id === league)
+			?.seasonPlayers.filter(
+				(player) => player.team === team && player.role === role,
+			)
+			.sort((a, b) => Number(a.sub) - Number(b.sub) || compare(a.id, b.id)) ??
+		[]
+	);
+}
+
 /**
  * Fills every role gap with a real player, in this order: the team's current
  * Leaguepedia roster candidate that lolesports lists as starter; the player
  * lolesports lists as starter, matched by handle to a Leaguepedia page (the
  * one on the team's roster if several share the handle, none if still
- * ambiguous); the first (by id) of the team's current roster for the role.
- * Retired players and players of another team never qualify. Fails when
- * nobody does; an invented player is never published.
+ * ambiguous); the first (by id) of the team's current roster for the role;
+ * a free agent (no team on Leaguepedia) who held the slot in the published
+ * snapshot of the league. Retired players and players of another team never
+ * qualify. A gap nobody fills is reported as unfilled; an invented player is
+ * never published.
  */
 export function fillRoleGaps(
 	snapshots: readonly RealSnapshot[],
 	current: readonly CargoRow[],
 	exceptions: LeagueMemberExceptions = leagueMemberExceptions,
 	official: OfficialStarters = noOfficialStarters,
+	previous: readonly RealSnapshot[] = [],
 ) {
 	const taken = new Set(
 		snapshots.flatMap((snapshot) => snapshot.seasonPlayers.map(({ id }) => id)),
 	);
-	return snapshots.map((snapshot) => {
+	const unfilled: UnfilledGap[] = [];
+	const filled = snapshots.map((snapshot) => {
 		const added: RealSnapshot["seasonPlayers"] = [];
 		for (const gap of roleGaps(snapshot, exceptions)) {
 			const starters = official(snapshotTeamById(snapshot, gap.team), gap.role);
@@ -126,14 +156,23 @@ export function fillRoleGaps(
 				const mine = same.filter((row) => row.team === gap.name);
 				return mine.length === 1 ? mine : same.length === 1 ? same : [];
 			});
+			const former = formerHolders(
+				previous,
+				snapshot.league.id,
+				gap.team,
+				gap.role,
+			)
+				.map(({ id }) => free.find((row) => row.id === id && !row.team))
+				.find((row) => row !== undefined);
 			const found =
 				roster.find((row) => listed.some(({ id }) => id === row.id)) ??
 				[...listed].sort((a, b) => compare(a.id, b.id))[0] ??
-				roster[0];
-			if (!found)
-				throw new Error(
-					`No real ${gap.role} found for ${gap.name} (${snapshot.league.id}): neither its games nor its current Leaguepedia roster has one`,
-				);
+				roster[0] ??
+				former;
+			if (!found) {
+				unfilled.push({ league: snapshot.league.id, ...gap });
+				continue;
+			}
 			taken.add(found.id);
 			added.push({
 				id: found.id,
@@ -153,27 +192,55 @@ export function fillRoleGaps(
 				}
 			: snapshot;
 	});
+	return { snapshots: filled, unfilled };
 }
 
 /**
- * Looks the gaps up (the rosters of the teams with gaps and, for the
- * official starters, their handles; only when there are gaps) and fills them.
+ * A league with an unfilled gap is not published: its previous file stays and
+ * the gap is reported as stale. Without a previous file it fails.
+ */
+export function keepUnfilledLeagues(
+	{ snapshots, unfilled }: ReturnType<typeof fillRoleGaps>,
+	previous: readonly RealSnapshot[],
+) {
+	for (const gap of unfilled)
+		if (!previous.some((snapshot) => snapshot.league.id === gap.league))
+			throw new Error(
+				`No real ${gap.role} found for ${gap.name} (${gap.league}): neither its games nor its current Leaguepedia roster has one`,
+			);
+	const stale = new Set(unfilled.map(({ league }) => league));
+	return {
+		publish: snapshots.filter(({ league }) => !stale.has(league.id)),
+		stale: unfilled,
+	};
+}
+
+/**
+ * Looks the gaps up (the rosters of the teams with gaps and, by handle, their
+ * official starters and the players who held the slot in the published
+ * snapshot; only when there are gaps) and fills them.
  */
 export async function closeRoleGaps(
 	client: Client,
 	snapshots: readonly RealSnapshot[],
 	exceptions: LeagueMemberExceptions = leagueMemberExceptions,
 	official: OfficialStarters = noOfficialStarters,
+	previous: readonly RealSnapshot[] = [],
 ) {
 	const gaps = snapshots.flatMap((snapshot) =>
 		roleGaps(snapshot, exceptions).map((gap) => ({
 			...gap,
-			starters: official(snapshotTeamById(snapshot, gap.team), gap.role),
+			handles: [
+				...official(snapshotTeamById(snapshot, gap.team), gap.role),
+				...formerHolders(previous, snapshot.league.id, gap.team, gap.role).map(
+					({ name }) => name,
+				),
+			],
 		})),
 	);
 	const names = [...new Set(gaps.map(({ name }) => name))].sort(compare);
-	if (!names.length) return [...snapshots];
-	const handles = [...new Set(gaps.flatMap(({ starters }) => starters))].sort(
+	if (!names.length) return { snapshots: [...snapshots], unfilled: [] };
+	const handles = [...new Set(gaps.flatMap(({ handles }) => handles))].sort(
 		compare,
 	);
 	return fillRoleGaps(
@@ -184,5 +251,6 @@ export async function closeRoleGaps(
 		],
 		exceptions,
 		official,
+		previous,
 	);
 }

@@ -271,7 +271,7 @@ Las pruebas reales de K9, K10 y K15 quedan como `todo` hasta #320, y K12 y K13 h
 | --- | --- |
 | Hueco que Leaguepedia no cubre | Lo cubre el jugador que lolesports lista en esa posición, emparejado por handle con su página de Leaguepedia; nunca uno ya fichado por otro equipo |
 | Varios candidatos | Gana el único que sigue en la lista de lolesports de esa posición; con varios listados o ninguno no cambia nada |
-| Sin lolesports ni Leaguepedia | El pipeline falla y nombra equipo y rol |
+| Sin lolesports ni Leaguepedia | Lo cubre el agente libre que ocupaba el hueco en el snapshot publicado; si no, esa liga conserva su fichero y el workflow avisa con equipo y rol (#785) |
 
 ## Logos de ligas y torneos internacionales (#387)
 
@@ -309,7 +309,7 @@ Fuente: [#319](https://github.com/nbfrodri/riftlegends/issues/319), [#400](https
 
 ### Registro: Créditos en Ajustes (#253)
 
-2026-11-24. **Créditos en Ajustes** (`/ajustes/creditos`): una tarjeta por fuente de datos (uso, licencia o tipo de acceso y botón al sitio), librerías agrupadas por área en chips con el nombre y la licencia atenuada (sin «·», #586) (lista comprobada con un test contra los `package.json`) y el aviso de Riot de `NOTICE.md` (única fuente) en una banda al pie. Los enlaces se abren en el navegador del sistema solo si su host está en la lista de `external-links.ts`
+2026-11-24. **Créditos en Ajustes** (pestaña «Créditos» desde #691; `/ajustes/creditos` lleva a ella): una tarjeta por fuente de datos (uso, licencia o tipo de acceso y botón al sitio), librerías agrupadas por área en chips con el nombre y la licencia atenuada (sin «·», #586) (lista comprobada con un test contra los `package.json`) y el aviso de Riot de `NOTICE.md` (única fuente) en una banda al pie. Los enlaces se abren en el navegador del sistema solo si su host está en la lista de `external-links.ts`
 
 Fuente: [plan 11](11-datos-reales.md), [#253](https://github.com/nbfrodri/riftlegends/issues/253).
 

@@ -74,7 +74,7 @@ function RelationList({
 							)}
 						</div>
 						<div
-							className={`mt-0.5 flex items-center gap-2 text-xs ${value < 0 ? "text-side-red" : "text-action"}`}
+							className={`mt-0.5 flex items-center gap-2 text-xs ${value < 0 ? "text-bad" : "text-action"}`}
 						>
 							<span aria-hidden="true" className="flex shrink-0 gap-0.5">
 								{[1, 2, 3, 4, 5].map((n) => (

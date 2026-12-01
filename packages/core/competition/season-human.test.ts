@@ -1,71 +1,17 @@
-import { competitionFacts, ROLES } from "@rift-legends/contracts";
+import { competitionFacts } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
-import { accepted, client, season } from "./season.fixtures";
-
-type Core = ReturnType<typeof client>;
-type Fact = Record<string, unknown> & { type: string };
+import {
+	accepted,
+	client,
+	draftView,
+	type Fact,
+	factsOf,
+	playHuman,
+	schedule,
+	season,
+} from "./season.fixtures";
 
 const human = { ...season, humanTeam: "forge" };
-const factsOf = (core: Core, kind: string, payload: object): Fact[] =>
-	(accepted(core.send(kind, payload)) as { facts: Fact[] }).facts;
-const schedule = (core: Core) => {
-	const result = core.query("competition.schedule", { team: "forge" });
-	if (!("view" in result)) throw new Error("no schedule");
-	return result.view as { id: string; day: number; status: string }[];
-};
-const draftView = (core: Core) => {
-	const result = core.query("draft.view", {});
-	if (!("view" in result)) throw new Error("no draft view");
-	return result.view as {
-		turn: { team: string; action: string; options?: string[] } | null;
-		phase: string;
-		blue: { team: string; picks: string[] };
-		red: { team: string; picks: string[] };
-		availability: { champion: string; status: string }[];
-	};
-};
-
-/** The user's team picks the first free champion and takes the first side. */
-function playHuman(core: Core, series: string): Fact[] {
-	const facts = factsOf(core, "season.playSeries", { series });
-	for (let guard = 0; guard < 400; guard++) {
-		if (facts.some(({ type }) => type === "competition.seriesRecorded"))
-			return facts;
-		const view = draftView(core);
-		const turn = view.turn;
-		if (view.phase === "result") {
-			facts.push(...factsOf(core, "match.play", {}));
-		} else if (turn?.team !== "forge") {
-			facts.push(...factsOf(core, "draft.ai", {}));
-		} else if (turn.action === "side") {
-			facts.push(
-				...factsOf(core, "side.choose", {
-					team: "forge",
-					choice: turn.options?.[0],
-				}),
-			);
-		} else if (turn.action === "ban") {
-			facts.push(
-				...factsOf(core, "draft.ban", { team: "forge", champion: null }),
-			);
-		} else if (turn.action === "pick") {
-			const free = view.availability.find(({ status }) => status === "free");
-			facts.push(
-				...factsOf(core, "draft.pick", {
-					team: "forge",
-					champion: free?.champion,
-				}),
-			);
-		} else {
-			const mine = view.blue.team === "forge" ? view.blue : view.red;
-			const roles = Object.fromEntries(
-				ROLES.map((role, index) => [role, mine.picks[index]]),
-			);
-			facts.push(...factsOf(core, "draft.roles", { team: "forge", roles }));
-		}
-	}
-	throw new Error("the series never ended");
-}
 
 function dayZero() {
 	const core = client();

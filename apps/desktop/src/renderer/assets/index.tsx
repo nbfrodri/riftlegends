@@ -26,6 +26,12 @@ interface AssetsState {
 	catalogPending: boolean;
 	/** The verified official draft sounds (#472). */
 	sounds: AssetsApi["sounds"];
+	/** Bytes the cache takes on disk, or null if it cannot be measured. */
+	size: AssetsApi["size"];
+	/** Deletes the cache and downloads it again (plan 32, C3). */
+	clear(): void;
+	/** How many times the cache was cleared: the loading screen shows again. */
+	clears: number;
 }
 
 const AssetsContext = createContext<AssetsState | null>(null);
@@ -88,6 +94,22 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 		settle({ state: "syncing", progress: { completed: 0, total: 0 } });
 		api.sync().then(settle, () => settle({ state: "error" }));
 	}, [api, settle]);
+
+	const [clears, setClears] = useState(0);
+	const clear = useCallback(() => {
+		const restart = () => {
+			if (!mounted.current) return;
+			// Logos and photos are gone; the kept catalog (#748) is read again.
+			setCatalog(undefined);
+			setTeamLogos({});
+			setPlayerPhotos({});
+			setLeagueLogos({});
+			setClears((count) => count + 1);
+			// Even a failed clear may have deleted part of it: download again.
+			sync();
+		};
+		api.clear().then(restart, restart);
+	}, [api, sync]);
 	const readPlayerPhotos = useCallback(() => {
 		api.playerPhotos().then(
 			(photos) => mounted.current && setPlayerPhotos(photos),
@@ -152,6 +174,9 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			playerPhotos,
 			catalogPending,
 			sounds: api.sounds,
+			size: api.size,
+			clear,
+			clears,
 		}),
 		[
 			api,
@@ -163,6 +188,8 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			champions,
 			playerPhotos,
 			catalogPending,
+			clear,
+			clears,
 		],
 	);
 	return <AssetsContext value={value}>{props.children}</AssetsContext>;
