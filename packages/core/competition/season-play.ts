@@ -1,11 +1,16 @@
-import type { SeriesState } from "../draft/series";
 import type { SeriesStage } from "../match/mental";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import type { Emitted } from "../server/dispatcher";
+import { SIM_VERSION } from "../version";
 import { buildCalendar } from "./calendar";
 import type { RunningSeason } from "./handlers";
-import { gamesOf, type SeriesRecord } from "./season-records";
+import {
+	gamesOf,
+	type PlayVersions,
+	type SeriesRecord,
+	type SeriesTimeline,
+} from "./season-records";
 import type { Fearless, SeasonFixture } from "./season-series";
 import {
 	isUnusedReservation,
@@ -66,9 +71,12 @@ export interface DayLog {
 	readonly records: Map<string, SeriesRecord>;
 	readonly today: Map<string, Played[]>;
 	readonly facts: Emitted[];
+	/** The versions its series are played with. */
+	readonly versions: PlayVersions;
 }
 
 export const openDayLog = (season: RunningSeason): DayLog => ({
+	versions: { sim: SIM_VERSION, content: season.content.version },
 	playedDays: new Map(season.playedDays),
 	records: new Map(season.records),
 	today: new Map(),
@@ -80,8 +88,8 @@ interface PlayedSeries {
 	readonly score: readonly [number, number];
 	readonly winner: string;
 	readonly result: Played["result"];
-	/** The final state of the user's series; AI series are replayed instead. */
-	readonly human?: SeriesState;
+	/** The user's series' timeline; AI series are replayed instead. */
+	readonly timeline?: SeriesTimeline;
 }
 
 /** Writes a finished series in the log: the same facts whoever played it. */
@@ -115,8 +123,9 @@ export function recordSeries(
 		seed,
 		fearless,
 		seriesStage,
+		versions: log.versions,
 		games: gamesOf(played.facts),
-		...(played.human ? { human: played.human } : {}),
+		...(played.timeline ? { timeline: played.timeline } : {}),
 	});
 	const results = log.today.get(key) ?? [];
 	results.push({ fixture, winner: played.winner, result: played.result });

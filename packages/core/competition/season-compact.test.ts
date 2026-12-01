@@ -7,7 +7,7 @@ import { QueryRejection } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import { accepted, client, season, teams, window } from "./season.fixtures";
 import { gamesOf, seriesMatch, seriesSummary } from "./season-records";
-import { type SeasonFixture, playSeasonSeries } from "./season-series";
+import { playSeasonSeries, type SeasonFixture } from "./season-series";
 
 // Plan 13, decision P3 (#726): an AI series leaves only its compact facts and
 // its timeline is played again, only with the versions it was played with.

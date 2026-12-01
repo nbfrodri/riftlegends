@@ -21,8 +21,9 @@ import { competitionName, dayDate, stageRowOf, stageText } from "./names";
 import { useSeasonOverview } from "./season";
 
 // `/competicion/serie/$series` (plan 31, U5): a played series of the season,
-// read-only, with the result screens of the quick draft. The core plays it
-// again from its seed to answer `season.seriesSummary` and `season.matchView`.
+// read-only, with the result screens of the quick draft. The summary comes
+// from the series' record; `season.matchView` plays an AI series again from
+// its seed, only with the versions it was played with (plan 13, P3).
 
 const page =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] overflow-y-auto px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";

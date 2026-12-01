@@ -1,8 +1,8 @@
 import { ROLES } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
 import { SIM_VERSION } from "../version";
-import { seriesMatch } from "./season-records";
 import { type Core, core, season } from "./season-human.fixtures";
+import { seriesMatch } from "./season-records";
 
 interface DraftView {
 	phase: string;
@@ -82,7 +82,6 @@ test("#726: the user's series keeps its timeline, whatever the versions", () => 
 	// After an update the user's series is read as stored, not played again.
 	const updated = {
 		...state,
-		human: undefined,
 		season: {
 			...season,
 			records: new Map(season.records).set(id, {
@@ -91,23 +90,13 @@ test("#726: the user's series keeps its timeline, whatever the versions", () => 
 			}),
 		},
 	};
-	views.forEach((view, i) =>
-		expect(seriesMatch(updated, { series: id, game: i + 1 })).toEqual(view),
-	);
+	for (const [i, view] of views.entries())
+		expect(seriesMatch(updated, { series: id, game: i + 1 })).toEqual(view);
 });
 
 test("#649: the user's series detail is the series the user played", () => {
 	const client = core();
-	client.send("season.create", season);
-	const day = client.send("season.playDay", { day: 0 });
-	const pending = day.find(({ type }) => type === "competition.seriesPending");
-	const schedule = client.query("competition.schedule", {
-		team: "forge",
-	}) as unknown as { id: string; day: number }[];
-	const slot = schedule.find(({ day }) => day === pending?.day);
-	expect(slot).toBeDefined();
-	const id = slot?.id as string;
-	const facts = playAgainstTheGrain(client, id);
+	const { id, facts } = playUserSeries(client);
 	const games = facts.filter(({ type }) => type === "match.ended").length;
 	expect(games).toBeGreaterThanOrEqual(2);
 
