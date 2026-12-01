@@ -132,6 +132,21 @@ describe("G1 · in real games", () => {
 		}
 	});
 
+	it("they add up too when the nexus falls at second 0 of a minute", () => {
+		// The loop pays that minute's passive income before anything resolves,
+		// so the last snapshot counts it for the players as well.
+		const { snapshots, facts } = playGame(matchSetup({ seed: 2 }));
+		const nexus = facts.find(
+			(f) => f.type === "match.event" && f.kind === "nexus",
+		);
+		expect(nexus).toMatchObject({ second: 0 });
+		const last = snapshots.at(-1);
+		const gold = (from: number) =>
+			sum((last?.players ?? []).slice(from, from + 5).map((p) => p.gold));
+		expect(gold(0)).toBe(last?.blue.gold);
+		expect(gold(5)).toBe(last?.red.gold);
+	});
+
 	it("a support never out-earns the ADC of their team", () => {
 		for (const seed of SEEDS) {
 			const { snapshots } = playGame(matchSetup({ seed }));
