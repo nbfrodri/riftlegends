@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { indexContent } from "../../ai/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
+import { weakLink } from "../weak-link";
 
 /** A team's champion in each role. */
 export interface Lineup {
@@ -35,6 +36,11 @@ const AREAS = [
 ] as const;
 
 const fixed = (n: number) => (n * SCALE) as Fixed;
+/** A player's value of an area: communication after the weak-link curve (#768). */
+const areaOf = (
+	attributes: MatchContent["players"][number]["attributes"],
+	key: (typeof AREAS)[number],
+) => (key === "communication" ? weakLink(attributes[key]) : attributes[key]);
 /** How far the average of five values is above `mid`, in fixed point (exact). */
 const centred = (sum: number, mid = 50) =>
 	((sum - 5 * mid) * (SCALE / 5)) as Fixed;
@@ -132,7 +138,7 @@ export function playerFactors(
 	return Object.fromEntries(
 		roster.map((p) => {
 			const factors: Record<string, Fixed> = {};
-			for (const key of AREAS) factors[key] = fixed(p.attributes[key]);
+			for (const key of AREAS) factors[key] = fixed(areaOf(p.attributes, key));
 			factors.jungler =
 				p.role === "jungle"
 					? (((p.attributes.macro + p.attributes.mechanics) *
@@ -159,7 +165,9 @@ export function teamFactors(
 
 	const area: Record<string, Fixed> = {};
 	for (const key of AREAS) {
-		area[key] = centred(roster.reduce((sum, p) => sum + p.attributes[key], 0));
+		area[key] = centred(
+			roster.reduce((sum, p) => sum + areaOf(p.attributes, key), 0),
+		);
 	}
 	const jungler = roster[ROLES.indexOf("jungle")]?.attributes ?? {
 		macro: 0,

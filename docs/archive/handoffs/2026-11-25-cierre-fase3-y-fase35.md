@@ -1,8 +1,8 @@
 # Handoff · Cierre de la Fase 3 y Fase 3.5
 
-Estado: en curso. Sustituye a [2026-11-22-fase3-datos-reales.md](../archive/handoffs/2026-11-22-fase3-datos-reales.md). Las colas del 25-11 y los subagentes del 26-11 ya están fusionados; su detalle queda en el commit `ca536e9b` de la rama `docs/handoff-2026-11-24`.
+Estado: en curso. Sustituye a [2026-11-22-fase3-datos-reales.md](2026-11-22-fase3-datos-reales.md). Las colas del 25-11 y los subagentes del 26-11 ya están fusionados; su detalle queda en el commit `ca536e9b` de la rama `docs/handoff-2026-11-24`.
 
-Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/README.md](../../scripts/README.md).
+Decisiones en el [registro](../../decisions/README.md). Cómo se fusiona: [scripts/README.md](../../../scripts/README.md).
 
 ## ▶ Estado para retomar (28-11, noche) — leer esto primero
 
@@ -31,7 +31,7 @@ Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/
 
 **Esperan a otro issue:** #352 a #350 y #351; la parte 2 de #364 a #363.
 
-**Fase 3.5 pendiente:** #540 (K23 a K27 y bajas por partida), #356, #362, #363, #410, #320, #350, #351, #354, #355, #326, #338, #357 y #358. Plan vivo: [plan 08](../plans/08-simulacion-de-partida.md).
+**Fase 3.5 pendiente:** #540 (K23 a K27 y bajas por partida), #356, #362, #363, #410, #320, #350, #351, #354, #355, #326, #338, #357 y #358. Plan vivo: [plan 08](../../plans/08-simulacion-de-partida.md).
 
 **Fase 4:** quedan #429 (golden del año, tras #584), #427 (MSI y Worlds sin verificar), #648 y #670.
 
@@ -39,7 +39,7 @@ Decisiones en el [registro](../decisions/README.md). Cómo se fusiona: [scripts/
 
 ## Avisos
 
-- **Registro de decisiones:** un índice y un fichero por área, fusionados con `merge=union` (#658). Ver [scripts/README.md](../../scripts/README.md#conflictos-en-el-registro-de-decisiones).
+- **Registro de decisiones:** un índice y un fichero por área, fusionados con `merge=union` (#658). Ver [scripts/README.md](../../../scripts/README.md#conflictos-en-el-registro-de-decisiones).
 - **`/tmp` con cuota:** se llena con `/tmp/playwright-artifacts-*`. Para runs largos, `TMPDIR` en `~/.cache/rift-tmp/`.
 - **CI (#668):** jobs `unit`, `slow-tests`, `e2e` y `visual` en paralelo; `verify` depende de los cuatro. Comandos `test:fast`, `test:slow` y `verify:fast`.
 - **Animaciones:** se enseñan en vídeo o GIF grabado con Playwright `_electron` (`recordVideo`) y contenido real, nunca con capturas fijas.
