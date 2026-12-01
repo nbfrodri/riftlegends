@@ -16,8 +16,17 @@ export function StartupGate({ children }: { children: ReactNode }) {
 
 function RealStartup({ children }: { children: ReactNode }) {
 	const { t } = useTranslation();
-	const { status, champions: catalog, catalogPending, sync } = useAssets();
-	const [entered, setEntered] = useState(false);
+	const {
+		status,
+		champions: catalog,
+		catalogPending,
+		sync,
+		clears,
+	} = useAssets();
+	// Clearing the cache (plan 32, C3) shows this screen again.
+	const [enteredAt, setEnteredAt] = useState<number>();
+	const entered = enteredAt === clears;
+	const enter = () => setEnteredAt(clears);
 	const known = new Set(catalog?.map((c) => c.id));
 	const playable = !!catalog && champions.every((c) => known.has(c.id));
 	// Official assets are missing and could not be downloaded (offline): the
@@ -29,7 +38,7 @@ function RealStartup({ children }: { children: ReactNode }) {
 	const settled =
 		status?.state === "ready" ||
 		(status?.state === "syncing" && !!status.progress.cachedVersion);
-	if (!entered && settled && playable && !fallback) setEntered(true);
+	if (!entered && settled && playable && !fallback) enter();
 	const notice = !entered && playable && fallback;
 	const failure =
 		!notice &&
@@ -65,9 +74,7 @@ function RealStartup({ children }: { children: ReactNode }) {
 						</p>
 						{notice ? (
 							<div className="mt-4 flex gap-3">
-								<Button onClick={() => setEntered(true)}>
-									{t("startup.continue")}
-								</Button>
+								<Button onClick={enter}>{t("startup.continue")}</Button>
 								<Button variant="secondary" onClick={sync}>
 									{t("settings.content.retry")}
 								</Button>
