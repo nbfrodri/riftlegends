@@ -38,7 +38,7 @@ export function useExhibitionSeason(enabled = true) {
 		gcTime: Number.POSITIVE_INFINITY,
 		enabled,
 		queryFn: async () => {
-			const opened = await core.open();
+			const opened = await core.open("season");
 			if (!opened.ok) throw new CoreRequestError(opened.error);
 			const { sessionId } = opened;
 			await client.resetQueries({ queryKey: ["core", sessionId] });

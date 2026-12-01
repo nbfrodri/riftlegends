@@ -12,8 +12,8 @@ const tick = (sessionId: number, expectedPosition: number) =>
 		payload: {},
 	});
 
-const open = (host: ReturnType<typeof createCoreHost>) => {
-	const reply = host.receive({ id: 1, op: "open" });
+const open = (host: ReturnType<typeof createCoreHost>, module = "debug") => {
+	const reply = host.receive({ id: 1, op: "open", module });
 	if (!reply.result.ok || !("sessionId" in reply.result)) {
 		throw new Error("could not open a session");
 	}
@@ -87,6 +87,8 @@ const draftMessage = (
 	}),
 });
 
+const quick = (host: ReturnType<typeof createCoreHost>) => open(host, "quick");
+
 describe("draft sessions (plan 09, Q1)", () => {
 	const POOL = packagedDraftContent.champions.map((c) => c.id);
 	const start = {
@@ -101,7 +103,7 @@ describe("draft sessions (plan 09, Q1)", () => {
 
 	it("starts a series with the packaged content and bans a champion", () => {
 		const host = createCoreHost();
-		const sessionId = open(host);
+		const sessionId = quick(host);
 		expect(
 			host.receive(draftMessage("series.start", sessionId, 0, start)).result,
 		).toMatchObject({ ok: true, position: 1 });
@@ -135,7 +137,7 @@ describe("draft sessions (plan 09, Q1)", () => {
 
 	it("offers and starts a series with the real content (plan 11)", () => {
 		const host = createCoreHost();
-		const sessionId = open(host);
+		const sessionId = quick(host);
 		const options = host.receive({
 			id: 12,
 			op: "query",
@@ -170,7 +172,7 @@ describe("draft sessions (plan 09, Q1)", () => {
 
 	it("answers draft.view and match.view", () => {
 		const host = createCoreHost();
-		const sessionId = open(host);
+		const sessionId = quick(host);
 		host.receive(draftMessage("series.start", sessionId, 0, start));
 		const query = (kind: string, params: object) =>
 			host.receive({
@@ -190,7 +192,7 @@ describe("draft sessions (plan 09, Q1)", () => {
 
 	it("rejects an invalid command and one for another session", () => {
 		const host = createCoreHost();
-		const sessionId = open(host);
+		const sessionId = quick(host);
 		host.receive(draftMessage("series.start", sessionId, 0, start));
 		expect(
 			host.receive(draftMessage("draft.ban", sessionId, 1, { team: "forge" }))
@@ -232,5 +234,73 @@ describe("malformed messages (P2)", () => {
 	it("answers a message without id with id null", () => {
 		const reply = createCoreHost().receive("ping");
 		expect(reply).toMatchObject({ id: null, result: invalid });
+	});
+});
+
+describe("sessions of one module (plan 13, E1, E2, E6)", () => {
+	const invalidAt = (path: string) => ({
+		ok: false,
+		error: { code: "invalid-command", params: { path } },
+	});
+
+	it.each([
+		["without a module", { id: 1, op: "open" }],
+		["with an unknown module", { id: 1, op: "open", module: "career2" }],
+		["with a module that is not text", { id: 1, op: "open", module: 1 }],
+	])("E1: rejects opening a session %s", (_, message) => {
+		expect(createCoreHost().receive(message).result).toEqual(
+			invalidAt("module"),
+		);
+	});
+
+	it.each(["quick", "season", "debug"])("E1: opens a %s session", (module) => {
+		const reply = createCoreHost().receive({ id: 1, op: "open", module });
+		expect(reply.result).toEqual({ ok: true, sessionId: 1 });
+	});
+
+	it.each([
+		["debug", "series.start", {}],
+		["season", "debug.tick", {}],
+		["season", "series.start", {}],
+		["quick", "season.create", {}],
+		["quick", "debug.tick", {}],
+	])(
+		"E2: a %s session rejects %s without changing anything",
+		(module, kind) => {
+			const host = createCoreHost();
+			const sessionId = open(host, module);
+			expect(host.receive(draftMessage(kind, sessionId, 0, {})).result).toEqual(
+				invalidAt("kind"),
+			);
+			const query = (kind: string) =>
+				host.receive({
+					id: 3,
+					op: "query",
+					body: JSON.stringify({
+						v: CONTRACT_VERSION,
+						kind,
+						sessionId,
+						params: {},
+					}),
+				}).result;
+			expect(
+				query(module === "debug" ? "season.overview" : "debug.count"),
+			).toEqual(invalidAt("kind"));
+			if (module === "debug") {
+				expect(query("debug.count")).toEqual({ ok: true, view: { count: 0 } });
+			}
+		},
+	);
+
+	it("E2: two sessions of different modules keep apart", () => {
+		const host = createCoreHost();
+		const debug = open(host, "debug");
+		const draft = quick(host);
+		expect(
+			host.receive({ id: 2, op: "send", body: tick(draft, 0) }).result,
+		).toEqual(invalidAt("kind"));
+		expect(
+			host.receive({ id: 3, op: "send", body: tick(debug, 0) }).result,
+		).toMatchObject({ ok: true, position: 1 });
 	});
 });

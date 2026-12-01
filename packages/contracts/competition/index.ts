@@ -59,19 +59,12 @@ const seasonBody = {
 };
 
 /**
- * While the user's series is on, the draft commands that follow `series.start`
- * and the queries of its screens go to the season, so the series is played
- * with the quick-draft flow and recorded in the calendar (plan 31, Q8).
+ * The draft commands that follow `series.start`, with the same schemas: the
+ * user's series is played with the quick-draft flow and recorded in the
+ * calendar (plan 31, Q8; plan 13, E4).
  */
 const { "series.start": _start, ...humanSeriesCommands } = draftCommandSchemas;
 export const HUMAN_SERIES_COMMANDS = Object.keys(humanSeriesCommands);
-export const HUMAN_SERIES_QUERIES = [
-	"draft.view",
-	"draft.champion",
-	"match.plan",
-	"match.view",
-	"series.summary",
-];
 
 export const competitionCommands = defineCommands({
 	"season.create": z.strictObject(seasonBody),
@@ -145,8 +138,11 @@ export const competitionQueries = defineQueries({
 	"series.summary": z.strictObject({ series: id.optional() }),
 	"match.view": z.strictObject({ series: id.optional(), game: position }),
 	"draft.view": draftQuerySchemas["draft.view"],
-	"draft.champion": draftQuerySchemas["draft.champion"],
 	"match.plan": draftQuerySchemas["match.plan"],
+	// The content the season's screens show, as the quick draft offers it.
+	"draft.champion": draftQuerySchemas["draft.champion"],
+	"series.options": draftQuerySchemas["series.options"],
+	"content.database": draftQuerySchemas["content.database"],
 });
 
 const count = z.int().min(0);

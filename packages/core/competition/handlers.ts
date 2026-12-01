@@ -3,7 +3,13 @@ import {
 	competitionCommands,
 	competitionQueries,
 } from "@rift-legends/contracts";
-import type { LoadedContent, SeriesState } from "../draft/series";
+import { viewDatabase } from "../draft/database";
+import { viewOptions } from "../draft/options";
+import {
+	initialSeries,
+	type LoadedContent,
+	type SeriesState,
+} from "../draft/series";
 import {
 	createDispatcher,
 	type Emitted,
@@ -73,6 +79,11 @@ export interface RunningSeason {
 
 export interface SeasonSession {
 	readonly loadContent: () => Iterable<SeasonContent>;
+	/**
+	 * A quick-draft state with no series: the content sets that
+	 * `series.options`, `content.database` and `draft.champion` read.
+	 */
+	readonly browse: SeriesState;
 	readonly season?: RunningSeason;
 	/** The user's series in play, with the draft state it runs on. */
 	readonly human?: HumanSeries;
@@ -90,7 +101,8 @@ interface HumanSeries {
 
 export const seasonStateWith = (
 	loadContent: SeasonSession["loadContent"],
-): SeasonSession => ({ loadContent });
+	browse: SeriesState = initialSeries,
+): SeasonSession => ({ loadContent, browse });
 
 const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 	ok: false as const,
@@ -168,12 +180,12 @@ function createTournament(
 	state: SeasonSession,
 	payload: Command<"tournament.create">,
 ): Outcome<SeasonSession> {
-	const { season, loadContent } = state;
+	const { season, loadContent, browse } = state;
 	if (season && season.outcomes.size !== season.graph.nodes.size)
 		return reject("format-locked");
 	const built = tournamentSeason(payload, loadContent);
 	// A new session state: nothing of the finished season carries over.
-	return built.ok ? createSeason({ loadContent }, built.season) : built;
+	return built.ok ? createSeason({ loadContent, browse }, built.season) : built;
 }
 
 export const seasonDispatcher = createDispatcher<SeasonSession>()(
@@ -204,8 +216,8 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 				const slots = presetSlots(preset, state.loadContent);
 				return slots.ok ? slots.view : new QueryRejection(slots.error);
 			},
-			"tournament.check": ({ loadContent }, payload) => {
-				const outcome = createTournament({ loadContent }, payload);
+			"tournament.check": ({ loadContent, browse }, payload) => {
+				const outcome = createTournament({ loadContent, browse }, payload);
 				return { error: outcome.ok ? null : outcome.error };
 			},
 			"series.summary": (state, params) =>
@@ -224,6 +236,8 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 				[...(state.season?.qualifications.values() ?? [])].filter(
 					({ to }) => to === competition,
 				),
+			"series.options": (state, params) => viewOptions(state.browse, params),
+			"content.database": (state, params) => viewDatabase(state.browse, params),
 		},
 	},
 );

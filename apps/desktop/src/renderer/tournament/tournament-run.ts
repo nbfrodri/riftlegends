@@ -39,7 +39,7 @@ export function useTournamentSession() {
 		queryKey: sessionKey,
 		...forever,
 		queryFn: async () => {
-			const opened = await core.open();
+			const opened = await core.open("season");
 			if (!opened.ok) throw new CoreRequestError(opened.error);
 			await client.resetQueries({ queryKey: ["core", opened.sessionId] });
 			return opened.sessionId;

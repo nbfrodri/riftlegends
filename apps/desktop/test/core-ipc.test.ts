@@ -46,10 +46,11 @@ function setup() {
 
 test("forwards open, send and query from the main frame", async () => {
 	const { invoke, bridge } = setup();
-	await invoke(coreChannels.open);
+	await invoke(coreChannels.open, "season");
 	await invoke(coreChannels.send, "cmd");
 	await invoke(coreChannels.query, "q");
-	expect(bridge.open).toHaveBeenCalledOnce();
+	// Main relays the module as it came; the core validates it (plan 13, E1).
+	expect(bridge.open).toHaveBeenCalledExactlyOnceWith("season");
 	expect(bridge.send).toHaveBeenCalledWith("cmd");
 	expect(bridge.query).toHaveBeenCalledWith("q");
 });

@@ -109,6 +109,7 @@ Hoy `host.ts` (líneas 106-119 y 177-226) elige módulo por prefijo, por `params
 - El host tiene un mapa `module → { catálogos, dispatcher, estado inicial }`. El kind se busca solo en el catálogo de ese módulo. Sin prefijos, `params` ni `claims`.
 - El renderer ya abre una sesión por pantalla de modo (`DraftSessionProvider`, `competition/season.ts`); solo tiene que decir cuál.
 - **Kinds sobrecargados.** `series.summary` y `match.view` con `series` pasan a `season.seriesSummary` y `season.matchView`. Sin `series`, siguen siendo los del flujo de draft. `HUMAN_SERIES_QUERIES` y `isHumanSeriesOn` como regla de enrutado desaparecen: dentro de una temporada, un `draft.pick` sin serie en juego da `wrong-action`.
+- **Contenido en la temporada.** Sus pantallas piden `series.options`, `content.database` y `draft.champion` en su propia sesión, así que la temporada también los responde, con el esquema del draft rápido (E4). Leen un estado de draft rápido sin serie, con el contenido empaquetado y el real; `draft.champion` lee la serie del usuario mientras exista (#766).
 - **Dueño único (E3, E4).** Dentro de un módulo, un kind es una clave de objeto y no puede repetirse. El test comprueba que catálogo y handlers tienen las mismas claves y que los kinds compartidos entre módulos son el mismo esquema.
 
 Alternativas en [P2](#p2-enrutado-del-host).

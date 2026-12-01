@@ -18,7 +18,7 @@ afterEach(() => {
 
 async function tournament(preset: string) {
 	const api: CoreApi = hostCore();
-	const opened = await api.open();
+	const opened = await api.open("season");
 	if (!opened.ok) throw new Error("no session");
 	const { sessionId } = opened;
 	let position = 0;

@@ -43,7 +43,7 @@ test("exposes only open, send, query and subscribe (R1)", () => {
 
 test("sends commands and queries as JSON on their own channels", async () => {
 	const { api, ipc } = setup();
-	await api.open();
+	await api.open("debug");
 	await api.send(command);
 	await api.query({
 		v: CONTRACT_VERSION,
@@ -52,7 +52,7 @@ test("sends commands and queries as JSON on their own channels", async () => {
 		params: {},
 	});
 	expect(ipc.invoke.mock.calls).toEqual([
-		[coreChannels.open],
+		[coreChannels.open, "debug"],
 		[coreChannels.send, JSON.stringify(command)],
 		[
 			coreChannels.query,

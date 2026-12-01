@@ -6,6 +6,8 @@ import {
 	competitionCommands,
 	competitionFacts,
 	competitionQueries,
+	draftCommands,
+	draftQueries,
 	ERROR_CODES,
 	errorKey,
 	parseCommand,
@@ -839,5 +841,38 @@ describe("bracket draw as stage data (#626, SO11)", () => {
 		// #648: a group draw by pots, where the tier is the pot.
 		expect(parse({ ...drawn, kind: "pots", relaxed: ["league"] })).toBe(true);
 		expect(parse({ ...drawn, kind: "luck" })).toBe(false);
+	});
+});
+
+describe("kinds the season shares with the quick draft (plan 13, E4)", () => {
+	const flow = [
+		"side.choose",
+		"draft.ban",
+		"draft.pick",
+		"draft.timeout",
+		"draft.ai",
+		"draft.roles",
+		"match.play",
+	] as const;
+	const views = [
+		"draft.view",
+		"match.plan",
+		"draft.champion",
+		"series.options",
+		"content.database",
+	] as const;
+
+	it.each(flow)("%s is the same schema in both catalogs", (kind) => {
+		expect(competitionCommands.kinds[kind]).toBe(draftCommands.kinds[kind]);
+	});
+
+	it.each(views)("the query %s is the same schema in both catalogs", (kind) => {
+		expect(competitionQueries.kinds[kind]).toBe(draftQueries.kinds[kind]);
+	});
+
+	it("the season does not start a quick-draft series", () => {
+		expect(Object.keys(competitionCommands.kinds)).not.toContain(
+			"series.start",
+		);
 	});
 });

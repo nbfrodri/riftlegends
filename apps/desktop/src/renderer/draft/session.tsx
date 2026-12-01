@@ -293,7 +293,7 @@ function LoadedSession(props: {
  * loses it, a fresh one is opened and the flow starts over at the setup.
  */
 export function DraftSessionProvider({ children }: { children: ReactNode }) {
-	const openSession = useOpenSession();
+	const openSession = useOpenSession("quick");
 	const [sessionId, setSessionId] = useState<number | null>(null);
 	const [failure, setFailure] = useState<CoreRequestError | null>(null);
 	const [reopen, setReopen] = useState(0);

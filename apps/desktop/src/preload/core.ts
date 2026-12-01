@@ -8,7 +8,7 @@ import { type CoreApi, type CoreFact, coreChannels } from "../shared/bridge";
 export const createCoreApi = (
 	ipc: Pick<IpcRenderer, "invoke" | "on" | "off">,
 ): CoreApi => ({
-	open: () => ipc.invoke(coreChannels.open),
+	open: (module) => ipc.invoke(coreChannels.open, module),
 	send: (command) => ipc.invoke(coreChannels.send, JSON.stringify(command)),
 	query: (query) => ipc.invoke(coreChannels.query, JSON.stringify(query)),
 	subscribe(listener) {

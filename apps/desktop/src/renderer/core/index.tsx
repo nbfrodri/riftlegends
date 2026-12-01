@@ -1,4 +1,4 @@
-import type { CoreError } from "@rift-legends/contracts";
+import type { CoreError, CoreModule } from "@rift-legends/contracts";
 import {
 	useMutation,
 	useQueries,
@@ -120,15 +120,15 @@ export const sessionLost = (error: CoreRequestError) =>
  * Opens a session and drops any cached view under its id: a restarted core
  * numbers its sessions from 1 again.
  */
-export function useOpenSession() {
+export function useOpenSession(module: CoreModule) {
 	const core = useCore();
 	const client = useQueryClient();
 	return useCallback(async () => {
-		const result = await core.open();
+		const result = await core.open(module);
 		if (!result.ok) throw new CoreRequestError(result.error);
 		await client.resetQueries({ queryKey: ["core", result.sessionId] });
 		return result.sessionId;
-	}, [core, client]);
+	}, [core, client, module]);
 }
 
 /** Sends commands; a rejection becomes a `CoreRequestError`. */

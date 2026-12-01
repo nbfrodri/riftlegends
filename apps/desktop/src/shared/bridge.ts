@@ -3,6 +3,7 @@ import type {
 	AssetStatus,
 	ChampionCatalog,
 	CoreError,
+	CoreModule,
 	DisplaySettings,
 	DisplaySettingsPatch,
 	Response,
@@ -120,7 +121,8 @@ export interface CoreQuery {
 
 /** The renderer's only way to talk to the core (plan 04, R1). */
 export interface CoreApi {
-	open(): Promise<{ ok: true; sessionId: number } | Failure>;
+	/** A session of `module`: all its messages go to that module (plan 13). */
+	open(module: CoreModule): Promise<{ ok: true; sessionId: number } | Failure>;
 	send(command: CoreCommand): Promise<Response<CoreFact>>;
 	query(query: CoreQuery): Promise<{ ok: true; view: unknown } | Failure>;
 	/** Facts of every accepted command, in order. Returns the unsubscribe. */

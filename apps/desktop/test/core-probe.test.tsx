@@ -20,7 +20,8 @@ function fakeCore() {
 		error: { code: "unknown-session" as const, params: { sessionId } },
 	});
 	const api: CoreApi = {
-		open: async () => {
+		open: async (module) => {
+			if (module !== "debug") throw new Error(`a ${module} session`);
 			const sessionId = nextId++;
 			sessions.set(sessionId, 0);
 			return { ok: true, sessionId };

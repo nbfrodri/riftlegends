@@ -27,7 +27,7 @@ export function hostCore(
 	const receive = (message: object) =>
 		host.receive({ id: ++id, ...message }).result as never;
 	const api = {
-		open: vi.fn(async () => receive({ op: "open" })),
+		open: vi.fn(async (module) => receive({ op: "open", module })),
 		send: vi.fn((command: CoreCommand) =>
 			around(command, async (changed = command) =>
 				receive({ op: "send", body: JSON.stringify(changed) }),

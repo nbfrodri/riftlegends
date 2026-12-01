@@ -1,4 +1,5 @@
 import {
+	type ContentSet,
 	type CoreError,
 	type draftCommandSchemas,
 	HUMAN_SERIES_COMMANDS,
@@ -30,8 +31,8 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 	error: { code, params },
 });
 
-/** Whether the user's series is on, so its draft kinds belong to the season. */
-export const isHumanSeriesOn = ({ human }: SeasonSession) =>
+/** Whether the user's series is on, so the draft flow can go on with it. */
+const isHumanSeriesOn = ({ human }: SeasonSession) =>
 	human !== undefined && human.state.phase !== "over";
 
 /** The pending series of the user, or why there is none to play. */
@@ -171,11 +172,15 @@ export const humanSeriesQueries = {
 		state: SeasonSession,
 		params: { team?: string | undefined },
 	) => (state.human ? viewDraft(state.human.state, params) : null),
-	// The card reads the series content; the season has no named sets to inspect.
+	// The card reads the content of the user's series; with no series, the
+	// content sets the season's screens browse.
 	"draft.champion": (
 		state: SeasonSession,
-		{ champion }: { champion: string },
-	) => (state.human ? viewChampion(state.human.state, { champion }) : null),
+		params: { champion: string; content?: ContentSet | undefined },
+	) =>
+		state.human
+			? viewChampion(state.human.state, { champion: params.champion })
+			: viewChampion(state.browse, params),
 	"match.plan": (state: SeasonSession) =>
 		state.human ? viewPlan(state.human.state) : idle(),
 };

@@ -1,3 +1,4 @@
+import type { CoreModule } from "@rift-legends/contracts";
 import type { BrowserWindow, IpcMain } from "electron";
 import { coreChannels } from "../shared/bridge";
 import type { CoreBridge } from "./core-bridge";
@@ -23,9 +24,9 @@ export function registerCoreIpc(
 		}
 	};
 
-	ipc.handle(coreChannels.open, (event) => {
+	ipc.handle(coreChannels.open, (event, module: CoreModule) => {
 		fromMainFrame(coreChannels.open, event.senderFrame);
-		return bridge.open();
+		return bridge.open(module);
 	});
 	ipc.handle(coreChannels.send, (event, body: string) => {
 		fromMainFrame(coreChannels.send, event.senderFrame);

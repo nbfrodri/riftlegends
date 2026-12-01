@@ -5,7 +5,7 @@ import { expect, launchApp, test } from "./fixtures";
 
 // Drives the real core utilityProcess through main's bridge (plan 04, P1/P4).
 type Bridge = {
-	open(): Promise<{ ok: boolean; sessionId?: number }>;
+	open(module: string): Promise<{ ok: boolean; sessionId?: number }>;
 	send(body: string): Promise<unknown>;
 	query(body: string): Promise<unknown>;
 };
@@ -20,8 +20,11 @@ const tick = (sessionId: number, expectedPosition: number) =>
 		payload: {},
 	});
 
-const open = async (app: ElectronApplication) => {
-	const result = await app.evaluate(() => riftCore.open());
+const open = async (app: ElectronApplication, module = "debug") => {
+	const result = await app.evaluate(
+		(_, module) => riftCore.open(module),
+		module,
+	);
 	if (!result.ok || result.sessionId === undefined)
 		throw new Error("open failed");
 	return result.sessionId;
@@ -97,7 +100,7 @@ test("the core process opens draft sessions with the packaged content", async ({
 	);
 	try {
 		await app.firstWindow();
-		const sessionId = await open(app);
+		const sessionId = await open(app, "quick");
 		const message = (kind: string, rest: object) =>
 			JSON.stringify({ v: CONTRACT_VERSION, kind, sessionId, ...rest });
 		const start = message("series.start", {

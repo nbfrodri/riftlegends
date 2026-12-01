@@ -1,8 +1,8 @@
 import {
 	type Catalog,
+	CONTRACT_VERSION,
 	type CoreError,
-	HUMAN_SERIES_COMMANDS,
-	HUMAN_SERIES_QUERIES,
+	type CoreModule,
 	parseCommand,
 	parseQuery,
 	type Response,
@@ -15,7 +15,6 @@ import {
 	draftStateWith,
 	type Fact,
 	initialDebugState,
-	isHumanSeriesOn,
 	loadRealContent,
 	openSession,
 	packagedDraftContent,
@@ -30,7 +29,7 @@ export const MAX_MESSAGE_BYTES = 1024 * 1024;
 
 /** What main sends to the core process. */
 export type HostRequest =
-	| { id: number; op: "open" }
+	| { id: number; op: "open"; module: CoreModule }
 	| { id: number; op: "send" | "query"; body: string };
 
 export type HostResult =
@@ -60,23 +59,8 @@ const readBody = (body: unknown): unknown => {
 	return JSON.parse(body);
 };
 
-/** A dispatcher with the state a new session starts from (plan 04). */
-interface ModuleDefinition<S, CC extends Catalog, QC extends Catalog> {
-	/**
-	 * Whether a command or query `kind` belongs to this module; `params` is
-	 * the raw query params, for kinds that two modules share.
-	 */
-	owns(kind: string, params?: unknown): boolean;
-	/** Takes a kind from the other modules while the module's state asks for it. */
-	claims?(kind: string, state: S): boolean;
-	dispatcher: Dispatcher<S, CC, QC>;
-	initialState: () => S;
-}
-
-/** A module as the host sees it: it keeps its own sessions, of its own state. */
+/** A module as the host sees it: its catalogs, run on its own sessions. */
 interface HostModule {
-	owns(kind: string, params?: unknown): boolean;
-	claims(kind: string, sessionId: unknown): boolean;
 	open(sessionId: number): void;
 	query(raw: unknown): HostResult;
 	send(raw: unknown): HostResult;
@@ -87,19 +71,13 @@ const unknownSession = (sessionId: number): HostResult => ({
 	error: { code: "unknown-session", params: { sessionId } },
 });
 
-const hostModule = <S, CC extends Catalog, QC extends Catalog>({
-	owns,
-	claims,
-	dispatcher,
-	initialState,
-}: ModuleDefinition<S, CC, QC>): HostModule => {
+/** A dispatcher with the state each new session of the module starts from. */
+const hostModule = <S, CC extends Catalog, QC extends Catalog>(
+	dispatcher: Dispatcher<S, CC, QC>,
+	initialState: () => S,
+): HostModule => {
 	const sessions = new Map<number, Session<S>>();
 	return {
-		owns,
-		claims: (kind, sessionId) => {
-			const session = sessions.get(sessionId as number);
-			return session !== undefined && claims?.(kind, session.state) === true;
-		},
 		open: (sessionId) => {
 			sessions.set(sessionId, openSession(sessionId, initialState()));
 		},
@@ -128,24 +106,22 @@ const hostModule = <S, CC extends Catalog, QC extends Catalog>({
 /**
  * The core's side of the IPC: validates every message, owns the sessions and
  * runs the dispatchers. Messages are handled one at a time, in arrival order.
- * A session holds one state per module; a message goes to the module that
- * owns its `kind`, and the first module takes whatever nobody owns.
+ * Each session is opened for one module, and its messages go to that module
+ * whatever their kind or the session's state (plan 13, P2).
  */
-const createHost = (modules: readonly [HostModule, ...HostModule[]]) => {
+const createHost = (modules: Readonly<Record<CoreModule, HostModule>>) => {
 	let nextSessionId = 1;
-
-	const moduleOf = (raw: unknown) => {
-		const kind = isRecord(raw) && typeof raw.kind === "string" ? raw.kind : "";
-		const params = isRecord(raw) ? raw.params : undefined;
-		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
-		const claimed = modules.find((m) => m.claims(kind, sessionId));
-		return claimed ?? modules.find((m) => m.owns(kind, params)) ?? modules[0];
-	};
+	const moduleOf = new Map<number, HostModule>();
+	const isModule = (name: unknown): name is CoreModule =>
+		typeof name === "string" && Object.hasOwn(modules, name);
 
 	const run = (message: Record<string, unknown>): HostResult => {
 		if (message.op === "open") {
+			if (!isModule(message.module)) return invalid("module");
 			const sessionId = nextSessionId++;
-			for (const m of modules) m.open(sessionId);
+			const module = modules[message.module];
+			module.open(sessionId);
+			moduleOf.set(sessionId, module);
 			return { ok: true, sessionId };
 		}
 		if (message.op !== "send" && message.op !== "query") return invalid("op");
@@ -156,7 +132,18 @@ const createHost = (modules: readonly [HostModule, ...HostModule[]]) => {
 		} catch {
 			return invalid("body");
 		}
-		const module = moduleOf(raw);
+		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
+		let module = moduleOf.get(sessionId as number);
+		if (!module) {
+			if (
+				isRecord(raw) &&
+				raw.v === CONTRACT_VERSION &&
+				Number.isSafeInteger(sessionId)
+			)
+				return unknownSession(sessionId as number);
+			// No session, so no catalog: any module's parse reports the version or the shape.
+			module = modules.debug;
+		}
 		return message.op === "query" ? module.query(raw) : module.send(raw);
 	};
 
@@ -170,52 +157,36 @@ const createHost = (modules: readonly [HostModule, ...HostModule[]]) => {
 	};
 };
 
+/** The real content set, as a quick-draft series can name it (plan 11). */
+const realDraft = () => {
+	const { draft, match, season } = loadRealContent();
+	return { content: draft, match, season };
+};
+
+/** A quick-draft state with the packaged content and the real one on demand. */
+const draftState = () =>
+	draftStateWith(packagedDraftContent, packagedMatchContent, {
+		real: realDraft,
+	});
+
 /**
- * The game's host: the draft catalog with the packaged content loaded in each
- * session (plan 09) and the real content a series can name (plan 11), plus the debug catalog that the renderer probe and the
- * IPC E2E use (plan 04).
+ * The game's host: the quick draft with the packaged content and the real
+ * content a series can name (plan 09, plan 11), the seasons (plan 12), and
+ * the debug catalog that the renderer probe and the IPC E2E use (plan 04).
  */
 export const createCoreHost = () =>
-	createHost([
-		hostModule({
-			// `series.summary` and `match.view` of a season series name it with `series`.
-			owns: (kind, params) =>
-				/^(season|competition|team|tournament)\./.test(kind) ||
-				((kind === "series.summary" || kind === "match.view") &&
-					isRecord(params) &&
-					"series" in params),
-			// While the user's series is on, the draft flow runs on the season;
-			// once it ends, its screens still read it until the next one starts.
-			claims: (kind, state) =>
-				HUMAN_SERIES_COMMANDS.includes(kind)
-					? isHumanSeriesOn(state)
-					: HUMAN_SERIES_QUERIES.includes(kind) && state.human !== undefined,
-			dispatcher: seasonDispatcher,
-			initialState: () =>
-				seasonStateWith(function* () {
-					yield {
-						content: packagedDraftContent,
-						match: packagedMatchContent,
-						version: CONTENT_VERSION,
-					};
-					const { draft: content, match, version } = loadRealContent();
-					yield { content, match, version };
-				}),
-		}),
-		hostModule({
-			owns: (kind) => !kind.startsWith("debug."),
-			dispatcher: draftDispatcher,
-			initialState: () =>
-				draftStateWith(packagedDraftContent, packagedMatchContent, {
-					real: () => {
-						const { draft, match, season } = loadRealContent();
-						return { content: draft, match, season };
-					},
-				}),
-		}),
-		hostModule({
-			owns: (kind) => kind.startsWith("debug."),
-			dispatcher: debugDispatcher,
-			initialState: () => initialDebugState,
-		}),
-	]);
+	createHost({
+		quick: hostModule(draftDispatcher, draftState),
+		season: hostModule(seasonDispatcher, () =>
+			seasonStateWith(function* () {
+				yield {
+					content: packagedDraftContent,
+					match: packagedMatchContent,
+					version: CONTENT_VERSION,
+				};
+				const { draft: content, match, version } = loadRealContent();
+				yield { content, match, version };
+			}, draftState()),
+		),
+		debug: hostModule(debugDispatcher, () => initialDebugState),
+	});

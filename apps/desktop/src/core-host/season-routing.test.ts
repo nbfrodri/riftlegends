@@ -8,13 +8,13 @@ import {
 } from "../../../../packages/core/competition/season.fixtures";
 import { createCoreHost } from "./host";
 
-// The host sends each message to the module that owns its kind. The season's
-// own behaviour is tested in the core (`packages/core/competition`, #656);
-// these tests only check that the season gets what belongs to it.
+// A season session sends every message to the season (plan 13, E2). The
+// season's own behaviour is tested in the core (`packages/core/competition`,
+// #656); these tests only check that the host gets it there.
 
 function client() {
 	const host = createCoreHost();
-	const opened = host.receive({ id: 1, op: "open" }).result;
+	const opened = host.receive({ id: 1, op: "open", module: "season" }).result;
 	if (!("sessionId" in opened)) throw new Error("Session did not open");
 	let position = 0;
 	const request = (op: "send" | "query", kind: string, fields: object) =>
@@ -65,8 +65,40 @@ test("series.summary and match.view reach the season when they name its series",
 	expect(
 		core.query("match.view", { series: played?.id, game: 1 }),
 	).toMatchObject({ ok: true });
-	// Without `series` the quick draft answers, with no series of its own.
-	expect(core.query("series.summary", {})).not.toEqual(
-		core.query("series.summary", { series: played?.id }),
-	);
+	// Without `series` the season answers for the user's series: there is none.
+	expect(core.query("series.summary", {})).toEqual({
+		ok: false,
+		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
+	});
+});
+
+test("a season session answers the content queries of its screens with the host's content", () => {
+	const core = client();
+	expect(
+		core.query("content.database", { content: "fictional" }),
+	).toMatchObject({
+		ok: true,
+		view: {
+			teams: expect.arrayContaining([expect.objectContaining({ id: "forge" })]),
+		},
+	});
+	expect(core.query("series.options", { content: "fictional" })).toMatchObject({
+		ok: true,
+		view: { pool: expect.any(Array) },
+	});
+	expect(core.query("draft.champion", { champion: "nope" })).toEqual({
+		ok: true,
+		view: null,
+	});
+	// With no series of the user, the card reads the content the screens browse.
+	const options = core.query("series.options", { content: "fictional" });
+	const [first] = (options as { view: { pool: string[] } }).view.pool;
+	for (const params of [
+		{ champion: first },
+		{ champion: first, content: "fictional" },
+	])
+		expect(core.query("draft.champion", params)).toMatchObject({
+			ok: true,
+			view: { id: first },
+		});
 });
