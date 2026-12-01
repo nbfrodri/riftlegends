@@ -202,12 +202,12 @@ export function DrawCeremony({
 						</p>
 					</div>
 				</header>
-				<div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-[clamp(14px,1.6vw,28px)] px-[clamp(18px,2vw,36px)] py-[clamp(10px,2vh,22px)]">
+				<div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-[clamp(14px,1.6vw,28px)] px-[clamp(18px,2vw,36px)] py-[clamp(8px,1.4vh,22px)]">
 					<section
 						aria-label={t(
 							`competition.ceremony.origins.${fromPots ? "pots" : "tiers"}`,
 						)}
-						className="flex min-w-0 flex-col gap-[clamp(6px,1.1vh,10px)]"
+						className="flex min-w-0 flex-col gap-[clamp(4px,0.8vh,10px)]"
 					>
 						{draw.origins.map((row) => (
 							<OriginPot
