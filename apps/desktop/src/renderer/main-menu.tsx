@@ -38,7 +38,7 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 			<div className="mx-auto w-full max-w-[1600px]">
 				<header className="mb-[clamp(20px,5vh,60px)] flex items-center gap-5">
 					<img
-						src="./icon-small.svg"
+						src="./icon.svg"
 						alt=""
 						className="size-[clamp(48px,5.6vw,92px)]"
 					/>
