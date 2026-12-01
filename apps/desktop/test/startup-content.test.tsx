@@ -174,12 +174,15 @@ test("C3: clearing the cache shows the loading screen, which downloads it again"
 	).toBeTruthy();
 });
 
-test("C3: cleared without network, the loading screen asks to connect once and retry", async () => {
+test("C3: cleared without network, the kept catalog lets the player continue with the fallback art", async () => {
 	const assets = fakeAssets(ready, testCatalog(ids));
 	await clearFromSettings(assets);
 	await waitFor(() => expect(assets.api.sync).toHaveBeenCalledOnce());
-	await act(async () => assets.finish({ state: "missing" }));
-	expect(await screen.findByText(/connect once/i)).toBeTruthy();
-	expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
-	expect(screen.queryByRole("navigation")).toBeNull();
+	await act(async () => assets.finish({ ...ready, incomplete: true }));
+	await userEvent.click(
+		await screen.findByRole("button", { name: "Continue" }, { timeout: 4000 }),
+	);
+	expect(
+		await screen.findByRole("tab", { name: "Data" }, { timeout: 8000 }),
+	).toBeTruthy();
 });

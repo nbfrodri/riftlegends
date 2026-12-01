@@ -99,7 +99,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 	const clear = useCallback(() => {
 		const restart = () => {
 			if (!mounted.current) return;
-			// Nothing on disk backs the old catalog, logos or photos any more.
+			// Logos and photos are gone; the kept catalog (#748) is read again.
 			setCatalog(undefined);
 			setTeamLogos({});
 			setPlayerPhotos({});

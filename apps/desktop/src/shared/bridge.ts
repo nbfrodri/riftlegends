@@ -50,7 +50,7 @@ export interface AssetsApi {
 	sounds(): Promise<CachedSounds>;
 	/** Bytes the cache takes on disk, or null when it cannot be measured. */
 	size(): Promise<number | null>;
-	/** Deletes the cache once no download runs; the state becomes `missing`. */
+	/** Deletes the cache but the champion catalog (#748) once no download runs. */
 	clear(): Promise<AssetStatus>;
 	subscribe(listener: (progress: AssetProgress) => void): () => void;
 	/** Main finished a team or league logo sync: read both logo maps again. */

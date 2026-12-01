@@ -97,7 +97,9 @@ async function verifyCatalog(
 			(champion) => [splashPath(champion), maxImageBytes] as const,
 		),
 	]);
-	if (required.some(({ path }) => !Object.hasOwn(digests, path)))
+	// A cleared cache (#748) keeps only the catalog: its images are downloaded again.
+	const images = manifest.images !== false;
+	if (images && required.some(({ path }) => !Object.hasOwn(digests, path)))
 		return undefined;
 	for (const path of Object.keys(digests)) {
 		const limit = limits.get(path);
@@ -131,6 +133,45 @@ export async function activeCatalog(root: string) {
 		// The active cache can be absent, unreadable, or damaged on disk.
 		return undefined;
 	}
+}
+
+/**
+ * Keeps only the active champion catalog (plan 32, C3; #748). The manifest
+ * lists its two JSON files and says the images are gone, so the cache reads as
+ * incomplete: offline the app opens with its fallback art, online the next
+ * sync downloads the rest. Undefined, and nothing deleted, without a valid one.
+ */
+export async function keepCatalogOnly(root: string) {
+	const active = await activeCatalog(root);
+	if (!active) return undefined;
+	const { version, catalog } = active;
+	const target = join(root, version);
+	const manifestPath = await cachePath(target, "manifest.json");
+	const manifest = await readJson(manifestPath, manifestLimit);
+	if (!isRecord(manifest) || !isRecord(manifest.files)) return undefined;
+	const digests = manifest.files;
+	const files = Object.fromEntries(
+		locales.map((locale) => [
+			catalogPath(locale),
+			digests[catalogPath(locale)],
+		]),
+	);
+	// The manifest goes first: a crash later only leaves unlisted files behind.
+	await writeJson(manifestPath, { version, images: false, files });
+	await syncDirectory(target);
+	await removeAllBut(target, ["catalog", "manifest.json"]);
+	await removeAllBut(
+		join(target, "catalog"),
+		locales.map((l) => `${l}.json`),
+	);
+	await removeAllBut(root, [version, "current.json"]);
+	return { version, catalog };
+}
+
+async function removeAllBut(folder: string, keep: readonly string[]) {
+	for (const entry of await readdir(folder))
+		if (!keep.includes(entry))
+			await rm(join(folder, entry), { recursive: true, force: true });
 }
 
 export async function prepareVersion(

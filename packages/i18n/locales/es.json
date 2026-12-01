@@ -275,7 +275,7 @@
 	"settings.cache.unknown": "No se pudo medir",
 	"settings.cache.clear": "Vaciar caché",
 	"settings.cache.confirm.title": "¿Vaciar la caché?",
-	"settings.cache.confirm.description": "Se borran las imágenes y los sonidos oficiales. El juego los descarga de nuevo; sin conexión no podrás jugar hasta que lo haga.",
+	"settings.cache.confirm.description": "Se borran las imágenes, los sonidos, los logos y las fotos oficiales; los datos de campeones se conservan. El juego los descarga de nuevo y, sin conexión, puedes seguir jugando con las imágenes y sonidos de reserva.",
 	"settings.cache.confirm.cancel": "Cancelar",
 	"settings.cache.confirm.action": "Vaciar",
 	"placeholder.club.name": "Bruma",

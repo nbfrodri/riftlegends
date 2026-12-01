@@ -28,10 +28,17 @@ export async function folderSize(root: string): Promise<number> {
 	return total;
 }
 
-/** Deletes everything under `root` but the sync claims, held by their owners. */
-export async function emptyFolder(root: string): Promise<void> {
+/**
+ * Deletes everything under `root` but `keep` and the sync claims, held by
+ * their owners.
+ */
+export async function emptyFolder(
+	root: string,
+	keep: readonly string[] = [],
+): Promise<void> {
 	await mkdir(root, { recursive: true });
 	for (const entry of await readdir(root, { withFileTypes: true })) {
+		if (keep.includes(entry.name)) continue;
 		if (entry.isDirectory() && isSyncClaim(entry.name)) continue;
 		await rm(join(root, entry.name), { recursive: true, force: true });
 	}

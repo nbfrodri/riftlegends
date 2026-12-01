@@ -7,6 +7,7 @@ import {
 	createOptionalAssets,
 	type OptionalAssetSources,
 } from "./optional-assets";
+import { keepCatalogOnly } from "./store";
 import { acquireSyncLock } from "./sync-lock";
 import { type AssetTransport, httpsTransport } from "./transport";
 
@@ -48,8 +49,9 @@ export function createAssetCache(
 		/** Bytes on disk under userData/assets (plan 32, C2); null if unreadable. */
 		size: (): Promise<number | null> => folderSize(root).catch(() => null),
 		/**
-		 * Deletes the whole cache (plan 32, C3) once no download runs and the
-		 * sync lock is free. A sync asked for meanwhile waits for it.
+		 * Deletes the cache but the champion catalog (plan 32, C3; #748) once no
+		 * download runs and the sync lock is free. A sync asked for meanwhile
+		 * waits for it. The kept catalog leaves the cache ready but incomplete.
 		 */
 		async clear(): Promise<CacheStatus> {
 			do {
@@ -60,13 +62,17 @@ export function createAssetCache(
 				// The lock lives in the folder: a fresh profile has none yet.
 				await mkdir(root, { recursive: true });
 				const release = await acquireSyncLock(root);
+				let kept: Awaited<ReturnType<typeof keepCatalogOnly>>;
 				try {
-					await emptyFolder(root);
+					kept = await keepCatalogOnly(join(root, "cdragon"));
+					await emptyFolder(root, kept ? ["cdragon"] : []);
 				} finally {
 					await release();
 				}
-				champions = null;
-				return { state: "missing" };
+				champions = kept?.catalog ?? null;
+				return kept
+					? { state: "ready", version: kept.version, incomplete: true }
+					: { state: "missing" };
 			})()
 				.catch(
 					(error): CacheStatus => ({

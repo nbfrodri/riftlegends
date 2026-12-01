@@ -275,7 +275,7 @@
 	"settings.cache.unknown": "Could not be measured",
 	"settings.cache.clear": "Clear cache",
 	"settings.cache.confirm.title": "Clear the cache?",
-	"settings.cache.confirm.description": "This deletes the official images and sounds. The game downloads them again; without a connection you cannot play until it does.",
+	"settings.cache.confirm.description": "This deletes the official images, sounds, logos and photos; the champion data stays. The game downloads them again and, without a connection, you can keep playing with the fallback images and sounds.",
 	"settings.cache.confirm.cancel": "Cancel",
 	"settings.cache.confirm.action": "Clear",
 	"placeholder.club.name": "Bruma",
