@@ -109,20 +109,25 @@ describe("plan 32, D3: where the window opens", () => {
 describe("#787: Wayland does not grow the window on every launch", () => {
 	function opened(bounds = { x: 100, y: 50, width: 1300, height: 760 }) {
 		const state = { bounds, maximized: false, fullScreen: false };
-		const listeners: Array<() => void> = [];
+		const listeners = new Map<string, Array<() => void>>();
 		const window = {
 			getBounds: () => state.bounds,
 			setBounds: vi.fn(),
 			isMaximized: () => state.maximized,
 			isFullScreen: () => state.fullScreen,
-			once: (_name: "resize", listener: () => void) => listeners.push(listener),
+			once: (name: "resize" | "close", listener: () => void) => {
+				listeners.set(name, [...(listeners.get(name) ?? []), listener]);
+			},
 		};
 		keepOpeningBounds(window);
+		const emit = (name: "resize" | "close") => {
+			for (const listener of listeners.get(name)?.splice(0) ?? []) listener();
+		};
 		const resize = (next: Partial<typeof state>) => {
 			Object.assign(state, next);
-			for (const listener of listeners.splice(0)) listener();
+			emit("resize");
 		};
-		return { window, resize };
+		return { window, resize, state, emit };
 	}
 
 	// Measured on Hyprland: Electron adds the frameless window's shadow
@@ -136,6 +141,21 @@ describe("#787: Wayland does not grow the window on every launch", () => {
 			width: 1300,
 			height: 760,
 		});
+	});
+
+	// Electron sends that resize late: a window closed at once never sees it.
+	test("closing before that resize also gives back the bounds it opened with", () => {
+		const { window, state, emit } = opened();
+		state.bounds = { x: 94, y: 50, width: 1312, height: 782 };
+		emit("close");
+		expect(window.setBounds).toHaveBeenCalledExactlyOnceWith({
+			x: 100,
+			y: 50,
+			width: 1300,
+			height: 760,
+		});
+		emit("resize");
+		expect(window.setBounds).toHaveBeenCalledOnce();
 	});
 
 	test("a window the compositor tiles, maximizes or shrinks keeps that", () => {
