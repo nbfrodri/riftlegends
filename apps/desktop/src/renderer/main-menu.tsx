@@ -1,0 +1,127 @@
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
+import {
+	Boxes,
+	Database,
+	Flag,
+	Layers3,
+	Settings,
+	Swords,
+	Trophy,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import type { SettingsSearch } from "./settings/settings-screen";
+
+const modes = [
+	{ label: "draft.crumb.root", path: "/draft", icon: Layers3 },
+	{ label: "shell.nav.tournament", path: "/torneo", icon: Trophy },
+	{ label: "menu.sandbox", path: "/sandbox", icon: Boxes },
+] as const;
+
+const tools = [
+	{ label: "shell.nav.champions", path: "/campeones", icon: Swords },
+	{ label: "shell.nav.database", path: "/base-de-datos", icon: Database },
+	{ label: "shell.nav.settings", path: "/ajustes", icon: Settings },
+] as const;
+
+const tile =
+	"relative flex min-w-0 flex-col items-start justify-between overflow-hidden border border-line p-[clamp(16px,1.8vw,32px)]";
+const label =
+	"relative font-display font-bold text-[clamp(18px,2vw,36px)] leading-tight tracking-heading";
+
+export function MainMenu({ settings }: { settings: SettingsSearch }) {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	return (
+		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
+			<div className="mx-auto w-full max-w-[1600px]">
+				<header className="mb-[clamp(20px,5vh,60px)] flex items-center gap-5">
+					<img
+						src="./icon.svg"
+						alt=""
+						className="size-[clamp(48px,5.6vw,92px)]"
+					/>
+					<div>
+						<p className="font-semibold text-action text-sm uppercase tracking-[0.16em]">
+							{t("menu.title")}
+						</p>
+						<h1 className="font-display font-bold text-[clamp(32px,4.7vw,80px)] leading-none tracking-[-0.06em]">
+							{t("shell.title")}
+						</h1>
+					</div>
+				</header>
+				<nav aria-label={t("menu.title")}>
+					<div className="grid grid-cols-4 gap-gap">
+						<section
+							className={cn(tile, "menu-tile h-[clamp(180px,35vh,360px)]")}
+							aria-labelledby="career-heading"
+						>
+							<div className="relative flex w-full items-start justify-between gap-3">
+								<span className="menu-icon">
+									<Flag
+										aria-hidden="true"
+										strokeWidth={1.25}
+										className="size-[clamp(40px,4.2vw,72px)] text-action"
+									/>
+								</span>
+								<span className="border border-line px-2 py-1 font-bold text-muted text-xs uppercase tracking-[0.12em]">
+									{t("shell.comingSoon")}
+								</span>
+							</div>
+							<h2 id="career-heading" className={label}>
+								{t("menu.career")}
+							</h2>
+						</section>
+						{modes.map(({ label: key, path, icon: Icon }) => (
+							<button
+								type="button"
+								key={path}
+								onClick={() => void navigate({ to: path })}
+								className={cn(
+									tile,
+									"menu-tile menu-tile-live press h-[clamp(180px,35vh,360px)] cursor-pointer text-left",
+								)}
+							>
+								<span className="menu-icon">
+									<Icon
+										aria-hidden="true"
+										strokeWidth={1.25}
+										className="size-[clamp(40px,4.2vw,72px)] text-action"
+									/>
+								</span>
+								<span className={label}>{t(key)}</span>
+							</button>
+						))}
+					</div>
+					<div className="mt-gap grid grid-cols-3 gap-gap">
+						{tools.map(({ label: key, path, icon: Icon }) => (
+							<button
+								type="button"
+								key={path}
+								onClick={() =>
+									void navigate(
+										path === "/ajustes"
+											? { to: path, search: settings }
+											: { to: path },
+									)
+								}
+								className="menu-tile menu-tile-live menu-tile-small press relative flex cursor-pointer items-center gap-4 overflow-hidden border border-line px-[clamp(14px,1.4vw,24px)] py-[clamp(10px,1.8vh,18px)] text-left"
+							>
+								<span className="menu-icon menu-icon-small">
+									<Icon
+										aria-hidden="true"
+										strokeWidth={1.5}
+										className="size-[clamp(18px,1.6vw,26px)] text-action"
+									/>
+								</span>
+								<span className="relative font-display font-bold text-[clamp(16px,1.4vw,24px)] leading-tight tracking-heading">
+									{t(key)}
+								</span>
+							</button>
+						))}
+					</div>
+				</nav>
+			</div>
+		</div>
+	);
+}

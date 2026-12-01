@@ -32,7 +32,6 @@ const keysIn = (panel: HTMLElement) =>
 /** The keys the code handles (shell, draft board, Roles and calendar). */
 const KEYS = {
 	en: [
-		"Alt+B",
 		"F11",
 		"I",
 		"Esc",
@@ -46,7 +45,6 @@ const KEYS = {
 		"Space",
 	],
 	es: [
-		"Alt+B",
 		"F11",
 		"I",
 		"Esc",

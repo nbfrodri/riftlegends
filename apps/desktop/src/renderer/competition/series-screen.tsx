@@ -20,7 +20,7 @@ import { useActiveSeason } from "./active-season";
 import { competitionName, dayDate, stageRowOf, stageText } from "./names";
 import { useSeasonOverview } from "./season";
 
-// `/competicion/serie/$series` (plan 31, U5): a played series of the season,
+// `/sandbox/serie/$series` (plan 31, U5): a played series of the season,
 // read-only, with the result screens of the quick draft. The core plays it
 // again from its seed to answer `season.seriesSummary` and `season.matchView`.
 
@@ -148,9 +148,7 @@ function Header({
 			<Button
 				variant="secondary"
 				onClick={() =>
-					canGoBack
-						? router.history.back()
-						: void navigate({ to: "/competicion" })
+					canGoBack ? router.history.back() : void navigate({ to: "/sandbox" })
 				}
 			>
 				{t("competition.series.back")}
@@ -168,7 +166,7 @@ function TeamLink({ id, name }: { id: string; name: string }) {
 			type="button"
 			aria-label={t("competition.open", { name })}
 			onClick={() =>
-				void navigate({ to: "/competicion/equipo/$team", params: { team: id } })
+				void navigate({ to: "/sandbox/equipo/$team", params: { team: id } })
 			}
 			className="press shrink-0 cursor-pointer rounded-control p-0.5 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
 		>

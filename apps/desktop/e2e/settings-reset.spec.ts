@@ -38,7 +38,7 @@ test("C4: «Reset settings» puts the page and main settings back and keeps the 
 		await page.reload();
 		await expect(page.locator("html")).toHaveAttribute("lang", "es");
 		await page
-			.getByRole("navigation", { name: "Secciones del club" })
+			.getByRole("navigation", { name: "Menú principal" })
 			.getByRole("button", { name: "Ajustes" })
 			.click();
 		await page.getByRole("tab", { name: "Datos" }).click();

@@ -32,7 +32,7 @@ import {
 import { type SeasonOverview, useTeams } from "./season";
 
 // The season calendar with its filters (plan 31, U4; #593): the «Schedule» tab
-// of a competition hub and the sidebar «Calendar». Filters, view and day live in
+// of a competition hub and the Sandbox calendar. Filters, view and day live in
 // the route, so coming back from a series finds them as they were (U5).
 
 /** One series of `competition.schedule`. */

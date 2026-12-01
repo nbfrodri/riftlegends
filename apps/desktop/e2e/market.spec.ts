@@ -10,10 +10,8 @@ const openMarket = async (page: Page) => {
 	await page
 		.getByRole("button", { name: "Continue", exact: true })
 		.click({ timeout: 15_000 });
-	await page
-		.getByRole("navigation", { name: "Club sections" })
-		.getByRole("button", { name: "Market" })
-		.click();
+	await page.getByRole("button", { name: "Sandbox", exact: true }).click();
+	await page.getByRole("button", { name: "Market", exact: true }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Market");
 };
 
