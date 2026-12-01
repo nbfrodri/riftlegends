@@ -81,6 +81,7 @@ export interface WindowControls {
 export const settingsChannels = {
 	get: "settings:get",
 	set: "settings:set",
+	reset: "settings:reset",
 	changed: "settings:changed",
 } as const;
 
@@ -88,6 +89,8 @@ export interface SettingsApi {
 	get(): Promise<DisplaySettings>;
 	/** Main applies it and announces the result through `subscribe`. */
 	set(patch: DisplaySettingsPatch): Promise<void>;
+	/** Window mode, not maximized and 100 %, then reloads the page (plan 32, C4). */
+	reset(): Promise<void>;
 	/** Every change, including F11, the scale and the window manager's own. */
 	subscribe(listener: (settings: DisplaySettings) => void): () => void;
 }

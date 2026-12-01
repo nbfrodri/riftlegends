@@ -64,6 +64,9 @@ export function setFullScreen(value: boolean): void {
 	void api?.set({ fullScreen: value });
 }
 
+/** Main goes back to its defaults (plan 32, C4). Without main, nothing to do. */
+export const resetMainSettings = async (): Promise<void> => api?.reset();
+
 /** Main applies it and announces it; a scale that does not fit is refused. */
 export function setScale(scale: UiScale): void {
 	void api?.set({ scale }).catch(refreshDisplaySettings);

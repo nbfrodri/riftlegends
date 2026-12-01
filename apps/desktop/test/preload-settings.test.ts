@@ -29,6 +29,8 @@ test("plan 32: window.riftlegends.settings reads and changes main's settings", a
 	expect(ipc.invoke).toHaveBeenLastCalledWith(settingsChannels.set, {
 		fullScreen: true,
 	});
+	await api.reset();
+	expect(ipc.invoke).toHaveBeenLastCalledWith(settingsChannels.reset);
 });
 
 test("subscribe hears every change until it unsubscribes", () => {

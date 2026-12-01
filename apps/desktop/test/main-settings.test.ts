@@ -130,6 +130,7 @@ function setup(
 			send: vi.fn(),
 			on: add(contentListeners),
 			setZoomFactor: vi.fn(),
+			reload: vi.fn(),
 		},
 		setMinimumSize: vi.fn(),
 		getSize: () => state.size,
@@ -143,6 +144,9 @@ function setup(
 		isMaximized: () => state.maximized,
 		maximize: vi.fn(() => {
 			state.maximized = true;
+		}),
+		unmaximize: vi.fn(() => {
+			state.maximized = false;
 		}),
 		getNormalBounds: () => ({ x: 12, y: 24, width: 1300, height: 740 }),
 		on: add(windowListeners),
@@ -201,10 +205,14 @@ function setup(
 }
 
 describe("plan 32, D2: full screen", () => {
-	test("exposes settings:get and settings:set to the main frame only", async () => {
+	test("exposes settings:get, settings:set and settings:reset to the main frame only", async () => {
 		const { invoke, mainFrame, handlers } = setup();
 		expect([...handlers.keys()].sort()).toEqual(
-			[settingsChannels.get, settingsChannels.set].sort(),
+			[
+				settingsChannels.get,
+				settingsChannels.set,
+				settingsChannels.reset,
+			].sort(),
 		);
 		expect(await invoke(settingsChannels.get, mainFrame)).toEqual({
 			fullScreen: false,
@@ -392,4 +400,55 @@ describe("plan 32, D1: interface scale", () => {
 			expect(window.webContents.setZoomFactor).not.toHaveBeenCalled();
 		},
 	);
+});
+
+describe("plan 32, C4: settings:reset", () => {
+	test("goes back to window mode, not maximized and 100 %, and is remembered", () => {
+		const { invoke, mainFrame, window, stored } = setup(saved, {
+			fullScreen: true,
+			maximized: true,
+		});
+		invoke(settingsChannels.reset, mainFrame);
+		expect(window.setFullScreen).toHaveBeenLastCalledWith(false);
+		expect(window.unmaximize).toHaveBeenCalledOnce();
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(1);
+		expect(window.setMinimumSize).toHaveBeenLastCalledWith(1280, 720);
+		expect(stored()).toMatchObject({
+			window: { maximized: false, fullScreen: false },
+			zoom: 100,
+		});
+		expect(window.webContents.send).toHaveBeenLastCalledWith(
+			settingsChannels.changed,
+			{ fullScreen: false, scale: 100, availableScales: [90, 100, 110, 125] },
+		);
+		// Main reloads: it blocks the page's own navigations (window.ts).
+		expect(window.webContents.reload).toHaveBeenCalledOnce();
+	});
+
+	test("a window already at its defaults stays as it is", () => {
+		const { invoke, mainFrame, window } = setup();
+		invoke(settingsChannels.reset, mainFrame);
+		expect(window.setFullScreen).not.toHaveBeenCalled();
+		expect(window.unmaximize).not.toHaveBeenCalled();
+		expect(window.setSize).not.toHaveBeenCalled();
+		expect(window.webContents.reload).toHaveBeenCalledOnce();
+	});
+
+	test("on a screen too small for 100 %, it takes the largest scale that fits", () => {
+		const { invoke, mainFrame, window } = setup(
+			{ ...defaultMainSettings, zoom: 90 },
+			{ workArea: { x: 0, y: 0, width: 1200, height: 700 }, size: [1152, 648] },
+		);
+		invoke(settingsChannels.reset, mainFrame);
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(0.9);
+	});
+
+	test("refuses a frame that is not the main one", () => {
+		const { invoke, window } = setup(saved, { fullScreen: true });
+		expect(() => invoke(settingsChannels.reset, { id: "frame" })).toThrow(
+			/main frame/,
+		);
+		expect(window.setFullScreen).not.toHaveBeenCalled();
+		expect(window.webContents.reload).not.toHaveBeenCalled();
+	});
 });
