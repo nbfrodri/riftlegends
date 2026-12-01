@@ -111,10 +111,9 @@ export function registerSettings(
 	};
 	// D1: the layout needs 1280×720 CSS pixels, so the minimum grows with
 	// the scale and a smaller normal window grows to it.
-	const applyScale = (next: UiScale) => {
-		if (!scalesThatFit(workArea()).includes(next)) {
-			throw new Error(`The ${next} % scale does not fit this screen`);
-		}
+	// The scale `fitScale` picks needs no check: on a screen where none fits
+	// it keeps 100 % (#788, #792).
+	const setScale = (next: UiScale) => {
 		scale = next;
 		window.webContents.setZoomFactor(scale / 100);
 		const minimum = minimumWindowSize(scale);
@@ -141,7 +140,12 @@ export function registerSettings(
 		[settingsChannels.set]: (patch: unknown) => {
 			const { fullScreen, scale: next } =
 				displaySettingsPatchSchema.parse(patch);
-			if (next !== undefined) applyScale(next);
+			if (next !== undefined) {
+				if (!scalesThatFit(workArea()).includes(next)) {
+					throw new Error(`The ${next} % scale does not fit this screen`);
+				}
+				setScale(next);
+			}
 			if (fullScreen !== undefined) window.setFullScreen(fullScreen);
 		},
 		// C4: the window keeps its size and position, which are not settings.
@@ -149,7 +153,7 @@ export function registerSettings(
 		[settingsChannels.reset]: () => {
 			if (window.isFullScreen()) window.setFullScreen(false);
 			if (window.isMaximized()) window.unmaximize();
-			applyScale(fitScale(defaultMainSettings.zoom, workArea()));
+			setScale(fitScale(defaultMainSettings.zoom, workArea()));
 			window.webContents.reload();
 		},
 	};
