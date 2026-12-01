@@ -22,7 +22,7 @@ test("the last 10 seconds of my turn tick once per second and stop on confirm", 
 	);
 	await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
 	await seedNextSeries(electronApp, 7);
-	await page.getByRole("button", { name: "Draft", exact: true }).click();
+	await page.getByRole("button", { name: "Quick draft", exact: true }).click();
 	await page
 		.getByRole("radio", { name: "On", exact: true })
 		.check({ force: true });

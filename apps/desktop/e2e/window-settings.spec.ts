@@ -28,7 +28,7 @@ const titleBar = (page: Page) =>
 
 async function openDisplayTab(page: Page) {
 	await page
-		.getByRole("navigation", { name: "Club sections" })
+		.getByRole("navigation", { name: "Main menu" })
 		.getByRole("button", { name: "Settings" })
 		.click();
 	await page.getByRole("tab", { name: "Display" }).click();

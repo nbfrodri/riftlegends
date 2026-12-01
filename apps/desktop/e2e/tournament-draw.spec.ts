@@ -28,7 +28,7 @@ async function startPreset(page: Page, preset: string) {
 		.getByRole("button", { name: "Continuar", exact: true })
 		.click({ timeout: 15_000 });
 	await page
-		.getByRole("navigation", { name: "Secciones del club" })
+		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("button", { name: "Torneo" })
 		.click();
 	await page
@@ -263,6 +263,45 @@ for (const [width, height] of SIZES) {
 		await expectNoScroll(page.getByRole("main"));
 		await shot(page, `716-first-stand-${width}x${height}.png`);
 		await watchAgain(page, name);
+	});
+
+	test(`Worlds: the play-in and the 16-team Swiss draw fit without scroll at ${width}x${height}`, async ({
+		appWindow: page,
+	}) => {
+		// SV19 (plan 33, #717): the largest ceremony, round 1 of the Swiss.
+		test.setTimeout(300_000);
+		await page.setViewportSize({ width, height });
+		await startPreset(page, "Worlds");
+		await advance(page)
+			.getByRole("button", { name: "Hasta fin de fase" })
+			.click();
+		const ceremony = page.getByRole("dialog", {
+			name: "Sorteo del cuadro, Worlds",
+		});
+		const playIn = ceremony.filter({ hasText: "4 equipos por sortear" });
+		await expect(playIn).toBeVisible({ timeout: 120_000 });
+		await expectCeremonyFits(page, ceremony);
+		await drawAll(ceremony);
+		await ceremony
+			.getByRole("button", { name: "Continuar", exact: true })
+			.click();
+		// The advance goes on to the end of the play-in, where the Swiss is drawn.
+		const swiss = ceremony.filter({ hasText: "16 equipos por sortear" });
+		await expect(swiss).toBeVisible({ timeout: 120_000 });
+		await expectCeremonyFits(page, ceremony);
+		await expect(
+			ceremony.getByRole("list", { name: /^Bombo [1-4]$/ }),
+		).toHaveCount(4);
+		await expect(ceremony.getByText(/Nivel/)).toHaveCount(0);
+		await shot(page, `717-swiss-start-${width}x${height}.png`);
+		await drawAll(ceremony);
+		await expect(
+			ceremony.getByRole("list", {
+				name: /^Ronda 1, serie [1-8]: .+ contra .+$/,
+			}),
+		).toHaveCount(8);
+		await expectCeremonyFits(page, ceremony);
+		await shot(page, `717-swiss-${width}x${height}.png`);
 	});
 
 	test(`First Stand crowns its champion only in the final stage at ${width}x${height}`, async ({

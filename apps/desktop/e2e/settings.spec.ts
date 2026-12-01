@@ -42,7 +42,7 @@ test("T9: the language choice survives a relaunch and beats the system locale", 
 		const page = await first.firstWindow();
 		await expect(page.locator("html")).toHaveAttribute("lang", "en");
 		await page
-			.getByRole("navigation", { name: "Club sections" })
+			.getByRole("navigation", { name: "Main menu" })
 			.getByRole("button", { name: "Settings" })
 			.click();
 		const language = page.getByRole("combobox", { name: "Language" });
@@ -74,8 +74,8 @@ test("T9: the language choice survives a relaunch and beats the system locale", 
 		await expect(page.locator("html")).toHaveAttribute("lang", "es");
 		await expect(
 			page
-				.getByRole("navigation", { name: "Secciones del club" })
-				.getByRole("button", { name: "Mercado" }),
+				.getByRole("navigation", { name: "Menú principal" })
+				.getByRole("button", { name: "Draft rápido" }),
 		).toBeVisible();
 	} finally {
 		await second.close();
@@ -86,7 +86,7 @@ test("U3: Settings shows the content cache as not downloaded when offline", asyn
 	appWindow,
 }) => {
 	await appWindow
-		.getByRole("navigation", { name: "Club sections" })
+		.getByRole("navigation", { name: "Main menu" })
 		.getByRole("button", { name: "Settings" })
 		.click();
 	await appWindow.getByRole("tab", { name: "Data" }).click();
@@ -124,7 +124,7 @@ test("P6: the arrow keys walk the Settings tabs at 1280x720 without page scroll"
 }) => {
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await appWindow
-		.getByRole("navigation", { name: "Club sections" })
+		.getByRole("navigation", { name: "Main menu" })
 		.getByRole("button", { name: "Settings" })
 		.click();
 	const main = appWindow.getByRole("main");

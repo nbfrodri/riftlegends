@@ -1,8 +1,4 @@
-import {
-	CONTRACT_VERSION,
-	type MatchView,
-	type SeriesSummary,
-} from "@rift-legends/contracts";
+import { CONTRACT_VERSION, type SeriesSummary } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { RotateCcw } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
@@ -148,7 +144,7 @@ function GameResultScreen(props: {
 function LoadedResult(props: { played: number; over: boolean }) {
 	const { t } = useTranslation();
 	const { sessionId, restart, inSeason } = useDraftSession();
-	const queries = useCoreQueries<MatchView>(
+	const queries = useCoreQueries(
 		Array.from({ length: props.played }, (_, i) => ({
 			v: CONTRACT_VERSION,
 			kind: "match.view",
@@ -156,7 +152,7 @@ function LoadedResult(props: { played: number; over: boolean }) {
 			params: { game: i + 1 },
 		})),
 	);
-	const summary = useCoreQuery<SeriesSummary>(
+	const summary = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "series.summary", sessionId, params: {} },
 		{ affectedBy: isGameFinished },
 	);

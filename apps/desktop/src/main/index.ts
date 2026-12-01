@@ -24,10 +24,15 @@ import { loadSettings, registerSettings, settingsFile } from "./settings";
 import { registerSystemLocale } from "./system-locale";
 import {
 	createMainWindowOptions,
+	keepOpeningBounds,
 	secureNavigation,
 	windowPlacement,
 } from "./window";
-import { registerWindowControls, supportsMinimize } from "./window-controls";
+import {
+	isTilingDesktop,
+	registerWindowControls,
+	supportsMinimize,
+} from "./window-controls";
 
 protocol.registerSchemesAsPrivileged([
 	{ scheme: assetScheme, privileges: { secure: true } },
@@ -58,10 +63,13 @@ async function start() {
 			settings.zoom,
 		),
 	);
+	// Before registerSettings: its close saves the bounds this puts back.
+	if (process.platform === "linux") keepOpeningBounds(window);
 	registerSettings(window, ipcMain, {
 		file,
 		settings,
 		workArea: () => screen.getDisplayMatching(window.getBounds()).workArea,
+		tiling: isTilingDesktop(process.platform, process.env),
 	});
 	const assets = createAssetCache(userData, {
 		logos: teamLogos.logos,

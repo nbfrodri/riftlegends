@@ -14,7 +14,7 @@ import { TeamSeriesList } from "./team-series";
 import { TeamSummary } from "./team-summary";
 import { type TeamProfile, whereText } from "./team-text";
 
-// `/competicion/equipo/$team` (plan 31, U8): a team in the current season
+// `/sandbox/equipo/$team` (plan 31, U8): a team in the current season
 // only (decision 5). Header, a line of results, the roster with each player's
 // season and the series, newest first; a played series opens read-only.
 
@@ -41,7 +41,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const overview = useSeasonOverview(sessionId);
-	const profile = useCoreQuery<TeamProfile>(
+	const profile = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "team.profile", sessionId, params: { team } },
 		{ affectedBy: seasonFact },
 	);
@@ -78,7 +78,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 						where={(series) => whereText(t, overview.data, series)}
 						onOpen={(series) =>
 							void navigate({
-								to: "/competicion/serie/$series",
+								to: "/sandbox/serie/$series",
 								params: { series },
 							})
 						}
@@ -134,9 +134,7 @@ function Back() {
 			variant="secondary"
 			className="ms-auto"
 			onClick={() =>
-				canGoBack
-					? router.history.back()
-					: void navigate({ to: "/competicion" })
+				canGoBack ? router.history.back() : void navigate({ to: "/sandbox" })
 			}
 		>
 			{t("competition.series.back")}

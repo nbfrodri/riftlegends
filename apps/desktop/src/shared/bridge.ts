@@ -112,7 +112,7 @@ export interface CoreCommand {
 	readonly payload: unknown;
 }
 
-export interface CoreQuery {
+interface CoreQuery {
 	readonly v: number;
 	readonly kind: string;
 	readonly sessionId: number;

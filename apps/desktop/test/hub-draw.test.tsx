@@ -66,7 +66,7 @@ function leagueWithDraw(
 
 async function openHub(
 	status: "waiting" | "ready",
-	path = "/competicion/rift-league?stage=playoffs",
+	path = "/sandbox/rift-league?stage=playoffs",
 	locale = "en-US",
 	stages: readonly string[] = ["playoffs"],
 ) {
@@ -111,14 +111,14 @@ describe("SV23: «Ver sorteo» in the hub", () => {
 	});
 
 	test("a stage without a draw has no button, even if another stage has one", async () => {
-		await openHub("ready", "/competicion/rift-league?stage=regular");
+		await openHub("ready", "/sandbox/rift-league?stage=regular");
 		expect(viewDraw()).toBeNull();
 	});
 
 	test("a draw that places teams in several stages shows it in each one, with the same ceremony", async () => {
 		const user = await openHub(
 			"ready",
-			"/competicion/rift-league?stage=regular",
+			"/sandbox/rift-league?stage=regular",
 			"en-US",
 			["regular", "playoffs"],
 		);
@@ -129,10 +129,7 @@ describe("SV23: «Ver sorteo» in the hub", () => {
 	});
 
 	test("the Bracket tab shows it too", async () => {
-		await openHub(
-			"ready",
-			"/competicion/rift-league?stage=playoffs&view=bracket",
-		);
+		await openHub("ready", "/sandbox/rift-league?stage=playoffs&view=bracket");
 		expect(screen.getByRole("radio", { name: "Bracket" })).toHaveProperty(
 			"checked",
 			true,
@@ -141,7 +138,7 @@ describe("SV23: «Ver sorteo» in the hub", () => {
 	});
 
 	test("Spanish text", async () => {
-		await openHub("ready", "/competicion/rift-league?stage=playoffs", "es-ES");
+		await openHub("ready", "/sandbox/rift-league?stage=playoffs", "es-ES");
 		expect(screen.getByRole("button", { name: "Ver sorteo" })).toBeTruthy();
 	});
 });

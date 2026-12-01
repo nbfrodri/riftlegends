@@ -30,7 +30,7 @@ const heading = (name: string) =>
 
 describe("team page (U8)", () => {
 	it("shows the header and the roster with photos before any series", async () => {
-		await render("/competicion/equipo/forge");
+		await render("/sandbox/equipo/forge");
 		await heading("Forge");
 		expect(screen.getByText("Seed 1")).toBeTruthy();
 
@@ -54,7 +54,7 @@ describe("team page (U8)", () => {
 	});
 
 	it("opens the player card from a roster row and gives the focus back", async () => {
-		const { user } = await render("/competicion/equipo/forge");
+		const { user } = await render("/sandbox/equipo/forge");
 		await heading("Forge");
 		const roster = screen.getByRole("table", { name: "Roster" });
 		const rows = () => within(roster).getAllByRole("row").slice(1);
@@ -77,7 +77,7 @@ describe("team page (U8)", () => {
 	});
 
 	it("speaks Spanish", async () => {
-		await render("/competicion/equipo/forge", "es-ES");
+		await render("/sandbox/equipo/forge", "es-ES");
 		await heading("Forge");
 		expect(screen.getByText("Sembrado 1")).toBeTruthy();
 		expect(screen.getByRole("table", { name: "Plantilla" })).toBeTruthy();
@@ -91,7 +91,7 @@ describe("team page (U8)", () => {
 	});
 
 	it("opens from the standings and, once played, shows form, streak, series and stats", async () => {
-		const { user, router } = await render("/competicion");
+		const { user, router } = await render("/sandbox");
 		await screen.findByRole(
 			"list",
 			{ name: "Competitions" },
@@ -118,7 +118,7 @@ describe("team page (U8)", () => {
 			.find((tr) => within(tr).queryByText("Forge"));
 		await user.click(forge as HTMLElement);
 		await heading("Forge");
-		expect(router.state.location.pathname).toBe("/competicion/equipo/forge");
+		expect(router.state.location.pathname).toBe("/sandbox/equipo/forge");
 
 		// One series played: form of one, a streak of one and the series itself.
 		const form = screen.getByRole("list", { name: "Form" });
@@ -165,7 +165,7 @@ describe("team page (U8)", () => {
 	});
 
 	it("an unknown team says so", async () => {
-		await render("/competicion/equipo/nobody");
+		await render("/sandbox/equipo/nobody");
 		expect(
 			await screen.findByText("That team does not exist.", undefined, {
 				timeout: 30_000,

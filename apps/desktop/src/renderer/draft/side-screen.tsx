@@ -1,7 +1,6 @@
 import {
 	CONTRACT_VERSION,
 	draftFacts,
-	type MatchView,
 	type SideChoice,
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
@@ -172,7 +171,7 @@ function LockedChampions(props: {
  */
 function usePlayedGames(count: number): GameResult[] {
 	const { sessionId } = useDraftSession();
-	const queries = useCoreQueries<MatchView>(
+	const queries = useCoreQueries(
 		Array.from({ length: count }, (_, i) => ({
 			v: CONTRACT_VERSION,
 			kind: "match.view",

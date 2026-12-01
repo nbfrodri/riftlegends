@@ -69,6 +69,23 @@ const advance = () => screen.getByRole("group", { name: "Advance" });
 
 // Each test plays several days of a tournament against the real core host.
 describe("U10: play a tournament", { timeout: 30_000 }, () => {
+	test("M2: returning through the menu keeps the pending series of the running tournament", async () => {
+		const { user, best, api } = await startTournament(false);
+		await user.click(
+			within(advance()).getByRole("button", { name: "Play day" }),
+		);
+		await within(advance()).findByRole("button", { name: "Play my series" });
+		await user.click(screen.getByRole("button", { name: "Main menu" }));
+		await user.click(await screen.findByRole("button", { name: "Tournament" }));
+		await screen.findByRole("button", { name: "Play my series" });
+		expect(within(advance()).getByText(/^Your series: /).textContent).toContain(
+			best,
+		);
+		expect(
+			api.send.mock.calls.filter(([cmd]) => cmd.kind === "tournament.create"),
+		).toHaveLength(1);
+	});
+
 	test("the hub plays the AI's series and stops at mine, which opens the draft flow", async () => {
 		const { api, user, best } = await startTournament(false);
 		expect(screen.getByText(`You play with ${best}.`)).toBeTruthy();
@@ -273,7 +290,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			.at(-1);
 		const summary = (await api.query({
 			v: CONTRACT_VERSION,
-			kind: "series.summary",
+			kind: "season.seriesSummary",
 			sessionId,
 			params: { series: final?.id },
 		})) as { view: SeriesSummary };

@@ -1,5 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
@@ -58,11 +58,7 @@ describe("T9: language selector", () => {
 				"Ajustes",
 			),
 		);
-		expect(
-			within(
-				screen.getByRole("navigation", { name: "Secciones del club" }),
-			).getByRole("button", { name: "Mercado" }),
-		).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Volver" })).toBeTruthy();
 		expect(
 			screen.getByRole("combobox", { name: "Idioma" }).textContent,
 		).toContain("Español");

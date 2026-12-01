@@ -624,7 +624,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 
 	test("a bracket stage adds the Bracket view, which shows its series and lives in the route search", async () => {
 		const { api } = playoffCore();
-		const { router, user } = await openHub(api, "/competicion/rift-league");
+		const { router, user } = await openHub(api, "/sandbox/rift-league");
 		const bracket = await within(
 			await screen.findByRole(
 				"radiogroup",
@@ -651,7 +651,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 		const { api, created } = playoffCore();
 		const { router, user } = await openHub(
 			api,
-			"/competicion/rift-league?view=bracket",
+			"/sandbox/rift-league?view=bracket",
 		);
 		await screen.findByRole("group", { name: "Bracket" }, { timeout: 30_000 });
 		const overview = await api.query({
@@ -677,9 +677,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 		);
 		await user.click(played as HTMLElement);
 		await waitFor(() =>
-			expect(router.state.location.pathname).toMatch(
-				/^\/competicion\/serie\/.+/,
-			),
+			expect(router.state.location.pathname).toMatch(/^\/sandbox\/serie\/.+/),
 		);
 	});
 
@@ -687,7 +685,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 		const { api, created } = playoffCore();
 		const { router, user } = await openHub(
 			api,
-			"/competicion/rift-league?view=bracket&stage=playoffs",
+			"/sandbox/rift-league?view=bracket&stage=playoffs",
 		);
 		await screen.findByRole("group", { name: "Bracket" }, { timeout: 30_000 });
 		const overview = await api.query({
@@ -716,7 +714,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 
 		await user.click(screen.getByRole("button", { name: "Back" }));
 		await screen.findByRole("group", { name: "Bracket" }, { timeout: 30_000 });
-		expect(router.state.location.pathname).toBe("/competicion/rift-league");
+		expect(router.state.location.pathname).toBe("/sandbox/rift-league");
 		expect(router.state.location.search).toMatchObject({
 			view: "bracket",
 			stage: "playoffs",
@@ -727,7 +725,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 	});
 
 	test("a league stage has no Bracket view, and a link to it falls back to the standings", async () => {
-		await openHub(hostCore(), "/competicion/rift-league?view=bracket");
+		await openHub(hostCore(), "/sandbox/rift-league?view=bracket");
 		await screen.findByRole(
 			"table",
 			{ name: "Standings: Regular" },

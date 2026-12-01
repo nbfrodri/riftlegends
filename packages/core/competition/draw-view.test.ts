@@ -691,6 +691,8 @@ describe("competition.draw of Worlds", () => {
 					[1, 4],
 					[2, 3],
 				],
+				// Round 1 has no earlier round, so no rematch to avoid (#717).
+				avoid: ["region"],
 			},
 			relaxed: paired?.relaxed,
 		});

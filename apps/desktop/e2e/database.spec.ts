@@ -13,7 +13,7 @@ test.describe("with the fictional set (test seam)", () => {
 		}) => {
 			await appWindow.setViewportSize({ width, height });
 			await appWindow
-				.getByRole("navigation", { name: "Club sections" })
+				.getByRole("navigation", { name: "Main menu" })
 				.getByRole("button", { name: "Database" })
 				.click();
 			await expect(
@@ -68,7 +68,7 @@ test.describe("with the fictional set (test seam)", () => {
 		}) => {
 			await appWindow.setViewportSize({ width, height });
 			await appWindow
-				.getByRole("navigation", { name: "Club sections" })
+				.getByRole("navigation", { name: "Main menu" })
 				.getByRole("button", { name: "Database" })
 				.click();
 			await appWindow.getByRole("row", { name: /Kilnara/ }).click();
@@ -108,7 +108,7 @@ test.describe("with the fictional set (test seam)", () => {
 		appWindow,
 	}) => {
 		await appWindow
-			.getByRole("navigation", { name: "Club sections" })
+			.getByRole("navigation", { name: "Main menu" })
 			.getByRole("button", { name: "Database" })
 			.click();
 		await appWindow.getByRole("row", { name: /Kilnara/ }).click();
@@ -137,7 +137,7 @@ test.describe("with the real content", () => {
 			.getByRole("button", { name: "Continue", exact: true })
 			.click({ timeout: 15_000 });
 		await appWindow
-			.getByRole("navigation", { name: "Club sections" })
+			.getByRole("navigation", { name: "Main menu" })
 			.getByRole("button", { name: "Database" })
 			.click();
 		const table = appWindow.getByRole("table", { name: "All players" });

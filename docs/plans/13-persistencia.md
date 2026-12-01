@@ -140,7 +140,7 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 
 - `createDispatcher(catalogs, handlers)` recibe los catálogos de contratos. `handlers` es un tipo mapeado: cada kind del catálogo, con su payload inferido de Zod, y ninguno de más. Se quitan los dos `any` de `dispatcher.ts:19,28` y el de `host.ts:71`.
 - Las vistas se declaran en contratos como un mapa de tipos `QueryViews` (`"season.overview": SeasonOverview`…). El handler de una consulta debe devolver esa vista o `QueryRejection`.
-- En el renderer, `useCoreQuery` y `useCoreCommand` toman el kind y deducen params y vista del mapa. Desaparece el genérico de `useCoreQuery<View>` y `useCoreQueries<View>`, hoy escrito a mano en 31 sitios.
+- En el renderer, `useCoreQuery` y `useCoreQueries` toman el kind y deducen params y vista del mapa; `useCoreCommand(módulo)` solo acepta los kinds del catálogo de ese módulo (`ModuleCatalogs` en contratos). Desaparece el genérico de `useCoreQuery<View>` y `useCoreQueries<View>`, que estaba escrito a mano en 31 sitios (#722).
 - Las vistas no se validan con Zod en runtime: el núcleo es de confianza y algunas vistas son grandes. Alternativas en [P4](#p4-tipos-del-dispatcher-y-de-las-vistas).
 
 ### Persistencia (`packages/persistence`)

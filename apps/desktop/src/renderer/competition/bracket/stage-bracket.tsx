@@ -1,4 +1,4 @@
-import { type BracketView, CONTRACT_VERSION } from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
@@ -27,10 +27,10 @@ export function StageBracket({
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	// The tournament opens its series under /torneo, the exhibition season under /competicion.
+	// The tournament opens its series under /torneo, the exhibition season under /sandbox.
 	const { seriesRoute } = useActiveSeason();
 	const team = useTeams(sessionId);
-	const bracket = useCoreQuery<BracketView | null>(
+	const bracket = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.bracket",

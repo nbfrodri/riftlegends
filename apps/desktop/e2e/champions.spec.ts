@@ -7,12 +7,12 @@ test.describe("with the fictional set (test seam)", () => {
 		[1280, 720],
 		[1366, 768],
 	] as const) {
-		test(`opens a champion card from the sidebar at ${width}x${height}`, async ({
+		test(`opens a champion card from the main menu at ${width}x${height}`, async ({
 			appWindow,
 		}) => {
 			await appWindow.setViewportSize({ width, height });
 			await appWindow
-				.getByRole("navigation", { name: "Club sections" })
+				.getByRole("navigation", { name: "Main menu" })
 				.getByRole("button", { name: "Champions" })
 				.click();
 			await expect(
