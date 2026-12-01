@@ -367,6 +367,33 @@ test("assisters stay on one line as icons, with their names only in words", asyn
 	expect(row.querySelectorAll("[data-assister]")).toHaveLength(3);
 });
 
+test("#769: the feed says who felt the pressure under the event, and nothing in an older log", async () => {
+	const teams = { blue: "Forge", red: "Shoal" };
+	const fight = { ...event, kind: "fight" as const, causes: [...event.causes] };
+	const facts = [
+		{
+			...fight,
+			struggled: { blue: [], red: [{ role: "mid", cause: "composure" }] },
+		},
+		{ ...fight, second: 30 },
+	];
+	await renderInLocale(
+		<EventFeed
+			facts={facts as never}
+			second={30}
+			names={teams}
+			ids={teams}
+			players={new Map()}
+			ended
+		/>,
+	);
+	const [noField, pressured] = screen.getAllByRole("listitem") as HTMLElement[];
+	expect(
+		within(pressured as HTMLElement).getByText("Their mid felt the pressure."),
+	).toBeTruthy();
+	expect(noField?.textContent).not.toMatch(/pressure/);
+});
+
 test("one minute takes five seconds at normal speed, with pause and both faster speeds", async () => {
 	await renderInLocale(<Match />);
 	expect(clock()).toBe("00:00");
