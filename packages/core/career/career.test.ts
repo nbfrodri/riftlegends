@@ -8,6 +8,10 @@ import { careerCore, GAME_VERSION, SCHEMA_VERSION } from "./career.fixtures";
 
 const forge = { team: "forge", content: "fictional", seed: 7 };
 
+/** The next day the season plays. */
+const firstDay = (game: ReturnType<typeof careerCore>) =>
+	(game.query("season.overview", {}) as { day: number }).day;
+
 describe("career.create (C1)", () => {
 	it("starts the career with the team and the four versions", () => {
 		const game = careerCore();
@@ -49,7 +53,7 @@ describe("career.create (C1)", () => {
 		game.send("career.create", forge);
 		const copy = game.session().state.career?.content;
 		expect(game.loads).toEqual({ fictional: 1, real: 0 });
-		game.send("season.playDay", { day: 0 });
+		game.send("season.playDay", { day: firstDay(game) });
 		const options = game.query("series.options", {}) as {
 			teams: { id: string }[];
 		};
@@ -93,7 +97,7 @@ describe("one state and one position (C2)", () => {
 		);
 		expect(response.position).toBe(response.facts.length);
 
-		const day = game.attempt("season.playDay", { day: 0 });
+		const day = game.attempt("season.playDay", { day: firstDay(game) });
 		if (!day.ok) throw new Error(JSON.stringify(day.error));
 		expect(day.facts.map(({ position }) => position)).toEqual(
 			day.facts.map((_, index) => response.position + index),

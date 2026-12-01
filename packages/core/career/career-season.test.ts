@@ -5,7 +5,7 @@ import { loadRealContent } from "../content";
 import { careerCore, type Fact, playToTheEnd } from "./career.fixtures";
 
 // Plan 13, C3: the season's commands work the same inside the career as in the
-// exhibition season. Slow group: both play a whole season.
+// exhibition season, played to its end with the fictional league.
 
 /** A fact's bytes without its position, which the career's first fact shifts. */
 const bytes = (facts: readonly Fact[]) =>
@@ -35,9 +35,10 @@ describe("the season inside the career (C3)", () => {
 		const inCareer = [...rest, ...playToTheEnd(career, "forge")];
 
 		expect(created?.type).toBe("career.created");
-		// The user's series were drafted, not only simulated.
+		// The user's series were drafted, not only simulated: since #726 only
+		// they keep their `match.event` facts.
 		const types = new Set(season.map(({ type }) => type));
-		expect(types).toContain("draft.picked");
+		expect(types).toContain("match.event");
 		expect(types).toContain("competition.seriesRecorded");
 		expect(bytes(inCareer)).toEqual(bytes(season));
 	}, 60_000);
