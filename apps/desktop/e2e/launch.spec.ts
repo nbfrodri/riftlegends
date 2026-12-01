@@ -47,8 +47,10 @@ test("exposes only ping, the system locale, the window controls, assets, display
 		),
 	).toEqual([
 		"champions",
+		"clear",
 		"leagueLogos",
 		"playerPhotos",
+		"size",
 		"sounds",
 		"status",
 		"subscribe",
