@@ -72,7 +72,12 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 		})),
 		recent: series.slice(0, TOP),
 		series,
-		streak: length ? { result: series[0]?.won ? "won" : "lost", length } : null,
+		streak: length
+			? {
+					result: series[0]?.won ? ("won" as const) : ("lost" as const),
+					length,
+				}
+			: null,
 		stats: {
 			seriesWon: series.filter(({ won }) => won).length,
 			seriesLost: series.filter(({ won }) => !won).length,

@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import type { DraftCommand } from "../test/envelopes";
 import { playSeries } from "../test/play-series";
 import { draftDispatcher } from "./index";
 
@@ -113,7 +114,7 @@ describe("rejections (P2)", () => {
 							sessionId: 1,
 							expectedPosition: session.position,
 							...illegal,
-						});
+						} as DraftCommand);
 						expect(result.response.ok).toBe(false);
 						expect(result.session).toBe(session);
 					},

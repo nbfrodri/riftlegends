@@ -8,6 +8,7 @@ import { fictionalContent } from "../ai/fixtures/content";
 import { loadRealContent } from "../content/real";
 import { fictionalMatchContent } from "../match/fixtures/content";
 import { type Fact, openSession, type Session } from "../server/dispatcher";
+import type { DraftCommand } from "../test/envelopes";
 import { sideChoices } from "../test/take-sides";
 import { draftDispatcher, draftStateWith } from "./index";
 import type { SeriesState } from "./series";
@@ -30,7 +31,7 @@ const send = (s: Session<SeriesState>, kind: string, payload: object) =>
 		sessionId: 1,
 		expectedPosition: s.position,
 		payload,
-	});
+	} as DraftCommand);
 
 const accepted = (result: ReturnType<typeof send>) => {
 	if (!result.response.ok) throw new Error(JSON.stringify(result.response));

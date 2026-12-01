@@ -2,13 +2,18 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import {
+	CONTRACT_VERSION,
+	defineCommands,
+	defineQueries,
+} from "@rift-legends/contracts";
 import {
 	createDispatcher,
 	openSession,
 	type Session,
 } from "@rift-legends/core";
 import { afterEach } from "vitest";
+import { z } from "zod";
 import {
 	type CareerMeta,
 	createCareer,
@@ -19,9 +24,25 @@ import {
 /** A toy career: a counter and the day of the game it has reached. */
 export type Toy = { total: number; day: number };
 
-export const toy = createDispatcher<Toy>({
+const catalogs = {
+	commands: defineCommands({
+		"toy.add": z.strictObject({ n: z.int() }),
+		"toy.emit": z.strictObject({
+			facts: z.array(z.record(z.string(), z.unknown())),
+		}),
+		"toy.halve": z.strictObject({}),
+	}),
+	// A catalog needs a kind; the career tests send no queries.
+	queries: defineQueries({ "toy.total": z.strictObject({}) }),
+};
+
+interface ToyViews {
+	"toy.total": { total: number };
+}
+
+export const toy = createDispatcher<Toy, ToyViews>()(catalogs, {
 	commands: {
-		"toy.add": (state, { n }: { n: number }) =>
+		"toy.add": (state, { n }) =>
 			n > 0
 				? {
 						ok: true,
@@ -33,7 +54,7 @@ export const toy = createDispatcher<Toy>({
 					}
 				: { ok: false, error: { code: "invalid-command", params: { n } } },
 		// Emits the given facts as they are: for checking the stored bytes.
-		"toy.emit": (state, { facts }: { facts: Record<string, unknown>[] }) => ({
+		"toy.emit": (state, { facts }) => ({
 			ok: true,
 			state,
 			facts: facts.map(({ position: _, ...fact }) => ({
@@ -48,18 +69,26 @@ export const toy = createDispatcher<Toy>({
 			facts: [{ type: "toy.halved", total: state.total / 2 }],
 		}),
 	},
-	queries: {},
+	queries: { "toy.total": (state) => ({ total: state.total }) },
 });
 
 const start = (): Session<Toy> => openSession(1, { total: 0, day: 0 });
 
-const command = (session: Session<Toy>, kind: string, payload: object) => ({
-	v: CONTRACT_VERSION,
-	kind,
-	sessionId: session.id,
-	expectedPosition: session.position,
-	payload,
-});
+type Command = Parameters<typeof toy.handle>[1];
+
+// The tests skip the parse that the host does, so they assert the type.
+const command = (
+	session: Session<Toy>,
+	kind: Command["kind"],
+	payload: object,
+) =>
+	({
+		v: CONTRACT_VERSION,
+		kind,
+		sessionId: session.id,
+		expectedPosition: session.position,
+		payload,
+	}) as Command;
 
 export const add = (
 	session: Session<Toy>,
@@ -88,8 +117,6 @@ export const meta: CareerMeta = {
 };
 
 export const content = { teams: [{ id: "t1", name: "Forge" }], season: 2026 };
-
-type Command = ReturnType<typeof command>;
 
 /** Creates a career from its first command, as `career.create` will. */
 export const created = (

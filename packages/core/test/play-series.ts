@@ -6,6 +6,7 @@ import { fictionalMatchContent } from "../match/fixtures/content";
 import { pick } from "../rng/helpers";
 import { createRng } from "../rng/streams";
 import { type Fact, openSession, type Session } from "../server/dispatcher";
+import type { DraftCommand } from "./envelopes";
 import { syntheticContent } from "./synthetic-content";
 
 export interface PlayOptions {
@@ -37,7 +38,7 @@ export const playSeries = (options: PlayOptions): Fact[] => {
 			sessionId: 1,
 			expectedPosition: session.position,
 			payload,
-		});
+		} as DraftCommand);
 		if (!result.response.ok) {
 			throw new Error(
 				`${kind} rejected: ${JSON.stringify(result.response.error)}`,
@@ -111,7 +112,7 @@ export const playAiSeries = (seed: number): Fact[] => {
 			sessionId: 1,
 			expectedPosition: session.position,
 			payload,
-		});
+		} as DraftCommand);
 		if (!result.response.ok) throw new Error(`${kind} rejected`);
 		session = result.session;
 		facts.push(...result.response.facts);

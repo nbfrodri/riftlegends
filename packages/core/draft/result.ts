@@ -90,7 +90,7 @@ export function finishGame(
 export function playResult(
 	state: SeriesState,
 	config: SeriesConfig,
-	{ strategy }: { strategy?: TeamStrategy },
+	{ strategy }: { strategy?: TeamStrategy | undefined },
 ): Outcome<SeriesState> {
 	const { content } = state;
 	if (!state.match || !content) {

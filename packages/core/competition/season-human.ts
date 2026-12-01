@@ -1,5 +1,8 @@
-import type { CoreError } from "@rift-legends/contracts";
-import { HUMAN_SERIES_COMMANDS } from "@rift-legends/contracts";
+import {
+	type CoreError,
+	type draftCommandSchemas,
+	HUMAN_SERIES_COMMANDS,
+} from "@rift-legends/contracts";
 import { aiTurn } from "../draft/ai-turn";
 import { viewChampion } from "../draft/champion-card";
 import { viewPlan } from "../draft/match-plan";
@@ -147,9 +150,15 @@ const humanStep =
 		};
 	};
 
+/** The draft commands after `series.start`, as `HUMAN_SERIES_COMMANDS` lists them. */
+type HumanSeriesKind = Exclude<
+	keyof typeof draftCommandSchemas,
+	"series.start"
+>;
+
 export const humanSeriesCommands = Object.fromEntries(
 	HUMAN_SERIES_COMMANDS.map((kind) => [kind, humanStep(kind)]),
-);
+) as Record<HumanSeriesKind, CommandHandler<SeasonSession>>;
 
 const idle = () =>
 	new QueryRejection({
@@ -158,8 +167,10 @@ const idle = () =>
 	});
 
 export const humanSeriesQueries = {
-	"draft.view": (state: SeasonSession, params: { team?: string }) =>
-		state.human ? viewDraft(state.human.state, params) : null,
+	"draft.view": (
+		state: SeasonSession,
+		params: { team?: string | undefined },
+	) => (state.human ? viewDraft(state.human.state, params) : null),
 	// The card reads the series content; the season has no named sets to inspect.
 	"draft.champion": (
 		state: SeasonSession,

@@ -10,6 +10,7 @@ import {
 	packagedMatchContent,
 } from "../content";
 import { openSession } from "../server/dispatcher";
+import type { DraftQuery } from "../test/envelopes";
 import { draftDispatcher, draftStateWith } from "./index";
 
 function card(
@@ -22,7 +23,7 @@ function card(
 		kind: "draft.champion",
 		sessionId: 1,
 		params: { champion: id },
-	};
+	} as DraftQuery;
 	expect(parseQuery(draftQueries, request).ok).toBe(true);
 	const result = draftDispatcher.query(
 		openSession(1, draftStateWith(draft, match)),
@@ -45,7 +46,7 @@ it("inspects a named content set without committing the session to a series", ()
 		kind: "draft.champion",
 		sessionId: 1,
 		params: { champion: "Aatrox", content: "real" },
-	};
+	} as DraftQuery;
 	expect(parseQuery(draftQueries, request).ok).toBe(true);
 	expect(draftDispatcher.query(session, request)).toMatchObject({
 		ok: true,
@@ -60,7 +61,7 @@ it("inspects a named content set without committing the session to a series", ()
 		draftDispatcher.query(session, {
 			...request,
 			params: { champion: "cragbell" },
-		}),
+		} as DraftQuery),
 	).toMatchObject({ ok: true, view: { id: "cragbell" } });
 });
 

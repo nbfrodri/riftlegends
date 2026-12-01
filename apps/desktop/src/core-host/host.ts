@@ -1,22 +1,15 @@
 import {
-	type CommandCatalog,
+	type Catalog,
 	type CoreError,
-	competitionCommands,
-	competitionQueries,
-	debugCommands,
-	debugQueries,
-	draftCommands,
-	draftQueries,
 	HUMAN_SERIES_COMMANDS,
 	HUMAN_SERIES_QUERIES,
 	parseCommand,
 	parseQuery,
-	type QueryCatalog,
 	type Response,
 } from "@rift-legends/contracts";
 import {
 	CONTENT_VERSION,
-	type createDispatcher,
+	type Dispatcher,
 	debugDispatcher,
 	draftDispatcher,
 	draftStateWith,
@@ -67,11 +60,8 @@ const readBody = (body: unknown): unknown => {
 	return JSON.parse(body);
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: catalogs and dispatchers are checked where they are built
-type AnyCatalog = any;
-
-/** A catalog with its dispatcher and the state a new session starts from. */
-interface HostModule<S> {
+/** A dispatcher with the state a new session starts from (plan 04). */
+interface ModuleDefinition<S, CC extends Catalog, QC extends Catalog> {
 	/**
 	 * Whether a command or query `kind` belongs to this module; `params` is
 	 * the raw query params, for kinds that two modules share.
@@ -79,14 +69,61 @@ interface HostModule<S> {
 	owns(kind: string, params?: unknown): boolean;
 	/** Takes a kind from the other modules while the module's state asks for it. */
 	claims?(kind: string, state: S): boolean;
-	commands: CommandCatalog<AnyCatalog>;
-	queries: QueryCatalog<AnyCatalog>;
-	dispatcher: ReturnType<typeof createDispatcher<S>>;
+	dispatcher: Dispatcher<S, CC, QC>;
 	initialState: () => S;
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: modules differ in their state; each one only sees its own
-type AnyModule = HostModule<any>;
+/** A module as the host sees it: it keeps its own sessions, of its own state. */
+interface HostModule {
+	owns(kind: string, params?: unknown): boolean;
+	claims(kind: string, sessionId: unknown): boolean;
+	open(sessionId: number): void;
+	query(raw: unknown): HostResult;
+	send(raw: unknown): HostResult;
+}
+
+const unknownSession = (sessionId: number): HostResult => ({
+	ok: false,
+	error: { code: "unknown-session", params: { sessionId } },
+});
+
+const hostModule = <S, CC extends Catalog, QC extends Catalog>({
+	owns,
+	claims,
+	dispatcher,
+	initialState,
+}: ModuleDefinition<S, CC, QC>): HostModule => {
+	const sessions = new Map<number, Session<S>>();
+	return {
+		owns,
+		claims: (kind, sessionId) => {
+			const session = sessions.get(sessionId as number);
+			return session !== undefined && claims?.(kind, session.state) === true;
+		},
+		open: (sessionId) => {
+			sessions.set(sessionId, openSession(sessionId, initialState()));
+		},
+		query: (raw) => {
+			const parsed = parseQuery(dispatcher.catalogs.queries, raw);
+			if (!parsed.ok) return parsed;
+			const session = sessions.get(parsed.query.sessionId);
+			if (!session) return unknownSession(parsed.query.sessionId);
+			return dispatcher.query(session, parsed.query);
+		},
+		send: (raw) => {
+			const parsed = parseCommand(dispatcher.catalogs.commands, raw);
+			if (!parsed.ok) return parsed;
+			const session = sessions.get(parsed.command.sessionId);
+			if (!session) return unknownSession(parsed.command.sessionId);
+			const { session: next, response } = dispatcher.handle(
+				session,
+				parsed.command,
+			);
+			sessions.set(session.id, next);
+			return response;
+		},
+	};
+};
 
 /**
  * The core's side of the IPC: validates every message, owns the sessions and
@@ -94,37 +131,21 @@ type AnyModule = HostModule<any>;
  * A session holds one state per module; a message goes to the module that
  * owns its `kind`, and the first module takes whatever nobody owns.
  */
-const createHost = (modules: readonly [AnyModule, ...AnyModule[]]) => {
-	const sessions = new Map<number, Session<unknown>[]>();
+const createHost = (modules: readonly [HostModule, ...HostModule[]]) => {
 	let nextSessionId = 1;
-
-	const unknownSession = (sessionId: number): HostResult => ({
-		ok: false,
-		error: { code: "unknown-session", params: { sessionId } },
-	});
 
 	const moduleOf = (raw: unknown) => {
 		const kind = isRecord(raw) && typeof raw.kind === "string" ? raw.kind : "";
 		const params = isRecord(raw) ? raw.params : undefined;
-		const own = isRecord(raw)
-			? sessions.get(raw.sessionId as number)
-			: undefined;
-		const claimed = modules.findIndex((m, i) => {
-			const session = own?.[i];
-			return session !== undefined && m.claims?.(kind, session.state) === true;
-		});
-		if (claimed !== -1) return claimed;
-		const index = modules.findIndex((m) => m.owns(kind, params));
-		return index === -1 ? 0 : index;
+		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
+		const claimed = modules.find((m) => m.claims(kind, sessionId));
+		return claimed ?? modules.find((m) => m.owns(kind, params)) ?? modules[0];
 	};
 
 	const run = (message: Record<string, unknown>): HostResult => {
 		if (message.op === "open") {
 			const sessionId = nextSessionId++;
-			sessions.set(
-				sessionId,
-				modules.map((m) => openSession(sessionId, m.initialState())),
-			);
+			for (const m of modules) m.open(sessionId);
 			return { ok: true, sessionId };
 		}
 		if (message.op !== "send" && message.op !== "query") return invalid("op");
@@ -135,28 +156,8 @@ const createHost = (modules: readonly [AnyModule, ...AnyModule[]]) => {
 		} catch {
 			return invalid("body");
 		}
-		const index = moduleOf(raw);
-		const module = modules[index] as AnyModule;
-
-		if (message.op === "query") {
-			const parsed = parseQuery(module.queries, raw);
-			if (!parsed.ok) return parsed;
-			const session = sessions.get(parsed.query.sessionId)?.[index];
-			if (!session) return unknownSession(parsed.query.sessionId);
-			return module.dispatcher.query(session, parsed.query);
-		}
-
-		const parsed = parseCommand(module.commands, raw);
-		if (!parsed.ok) return parsed;
-		const all = sessions.get(parsed.command.sessionId);
-		const session = all?.[index];
-		if (!all || !session) return unknownSession(parsed.command.sessionId);
-		const { session: next, response } = module.dispatcher.handle(
-			session,
-			parsed.command,
-		);
-		all[index] = next;
-		return response;
+		const module = moduleOf(raw);
+		return message.op === "query" ? module.query(raw) : module.send(raw);
 	};
 
 	return {
@@ -176,7 +177,7 @@ const createHost = (modules: readonly [AnyModule, ...AnyModule[]]) => {
  */
 export const createCoreHost = () =>
 	createHost([
-		{
+		hostModule({
 			// `series.summary` and `match.view` of a season series name it with `series`.
 			owns: (kind, params) =>
 				/^(season|competition|team|tournament)\./.test(kind) ||
@@ -189,8 +190,6 @@ export const createCoreHost = () =>
 				HUMAN_SERIES_COMMANDS.includes(kind)
 					? isHumanSeriesOn(state)
 					: HUMAN_SERIES_QUERIES.includes(kind) && state.human !== undefined,
-			commands: competitionCommands,
-			queries: competitionQueries,
 			dispatcher: seasonDispatcher,
 			initialState: () =>
 				seasonStateWith(function* () {
@@ -202,11 +201,9 @@ export const createCoreHost = () =>
 					const { draft: content, match, version } = loadRealContent();
 					yield { content, match, version };
 				}),
-		},
-		{
+		}),
+		hostModule({
 			owns: (kind) => !kind.startsWith("debug."),
-			commands: draftCommands,
-			queries: draftQueries,
 			dispatcher: draftDispatcher,
 			initialState: () =>
 				draftStateWith(packagedDraftContent, packagedMatchContent, {
@@ -215,12 +212,10 @@ export const createCoreHost = () =>
 						return { content: draft, match, season };
 					},
 				}),
-		},
-		{
+		}),
+		hostModule({
 			owns: (kind) => kind.startsWith("debug."),
-			commands: debugCommands,
-			queries: debugQueries,
 			dispatcher: debugDispatcher,
 			initialState: () => initialDebugState,
-		},
+		}),
 	]);

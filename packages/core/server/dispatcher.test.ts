@@ -1,16 +1,41 @@
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import {
+	CONTRACT_VERSION,
+	defineCommands,
+	defineQueries,
+} from "@rift-legends/contracts";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { z } from "zod";
 import { lazy } from "../test/lazy";
-import { createDispatcher, openSession, type Session } from "./dispatcher";
+import {
+	createDispatcher,
+	openSession,
+	QueryRejection,
+	type Session,
+} from "./dispatcher";
 
 // A toy domain: a counter that only accepts positive additions.
 type Toy = { total: number; history: readonly number[] };
+interface ToyViews {
+	"toy.total": { total: number };
+	"toy.find": { at: number } | null;
+}
+
+const catalogs = {
+	commands: defineCommands({
+		"toy.add": z.strictObject({ n: z.int() }),
+		"toy.double": z.strictObject({}),
+	}),
+	queries: defineQueries({
+		"toy.total": z.strictObject({}),
+		"toy.find": z.strictObject({ n: z.int().optional() }),
+	}),
+};
 
 const toy = lazy(() =>
-	createDispatcher<Toy>({
+	createDispatcher<Toy, ToyViews>()(catalogs, {
 		commands: {
-			"toy.add": (state, { n }: { n: number }) =>
+			"toy.add": (state, { n }) =>
 				n > 0
 					? {
 							ok: true,
@@ -29,13 +54,26 @@ const toy = lazy(() =>
 		},
 		queries: {
 			"toy.total": (state) => ({ total: state.total }),
+			"toy.find": (state, { n }) => {
+				if (n === undefined) return null;
+				const at = state.history.indexOf(n);
+				return at === -1
+					? new QueryRejection({ code: "invalid-command", params: { n } })
+					: { at };
+			},
 		},
 	}),
 );
 
+type ToyCommand = Parameters<ReturnType<typeof toy>["handle"]>[1];
+
 const start = (): Session<Toy> => openSession(7, { total: 0, history: [] });
 
-const add = (session: Session<Toy>, n: number, at = session.position) => ({
+const add = (
+	session: Session<Toy>,
+	n: number,
+	at = session.position,
+): ToyCommand => ({
 	v: CONTRACT_VERSION,
 	kind: "toy.add",
 	sessionId: session.id,
@@ -43,7 +81,7 @@ const add = (session: Session<Toy>, n: number, at = session.position) => ({
 	payload: { n },
 });
 
-const double = (session: Session<Toy>) => ({
+const double = (session: Session<Toy>): ToyCommand => ({
 	v: CONTRACT_VERSION,
 	kind: "toy.double",
 	sessionId: session.id,
@@ -209,5 +247,82 @@ describe("queries (N5)", () => {
 				}
 			}),
 		);
+	});
+});
+
+describe("handler types (T1, T2, E3)", () => {
+	const noop = { "toy.total": () => ({ total: 0 }), "toy.find": () => null };
+	const ok = (state: Toy) => ({
+		ok: true as const,
+		state,
+		facts: [{ type: "toy.noop" }],
+	});
+
+	it("give each handler the payload its schema infers", () => {
+		createDispatcher<Toy, ToyViews>()(catalogs, {
+			commands: {
+				"toy.add": (state, payload) => {
+					expectTypeOf(payload).toEqualTypeOf<{ n: number }>();
+					return ok(state);
+				},
+				"toy.double": ok,
+			},
+			queries: {
+				"toy.total": noop["toy.total"],
+				"toy.find": (_state, params) => {
+					expectTypeOf(params).toEqualTypeOf<{ n?: number | undefined }>();
+					return null;
+				},
+			},
+		});
+	});
+
+	it("reject a handler that declares another payload", () => {
+		createDispatcher<Toy, ToyViews>()(catalogs, {
+			commands: {
+				// @ts-expect-error `n` is a number in the catalog
+				"toy.add": (state, _payload: { n: string }) => ok(state),
+				"toy.double": ok,
+			},
+			queries: noop,
+		});
+	});
+
+	it("reject a catalog kind without its handler", () => {
+		createDispatcher<Toy, ToyViews>()(catalogs, {
+			// @ts-expect-error `toy.double` has no handler
+			commands: { "toy.add": ok },
+			queries: noop,
+		});
+	});
+
+	it("reject a handler that no catalog kind asks for", () => {
+		createDispatcher<Toy, ToyViews>()(catalogs, {
+			commands: {
+				"toy.add": ok,
+				"toy.double": ok,
+				// @ts-expect-error `toy.reset` is not in the catalog
+				"toy.reset": ok,
+			},
+			queries: noop,
+		});
+	});
+
+	it("reject a query that answers another view", () => {
+		createDispatcher<Toy, ToyViews>()(catalogs, {
+			commands: { "toy.add": ok, "toy.double": ok },
+			queries: {
+				// @ts-expect-error `toy.total` answers `{ total: number }`
+				"toy.total": () => ({ count: 0 }),
+				"toy.find": noop["toy.find"],
+			},
+		});
+	});
+
+	it("only take envelopes of the catalog", () => {
+		expectTypeOf<ToyCommand["kind"]>().toEqualTypeOf<
+			"toy.add" | "toy.double"
+		>();
+		expect(toy().catalogs).toBe(catalogs);
 	});
 });

@@ -128,7 +128,7 @@ export function measureSeason(body: object, dir: string): SizeReport {
 			yield { content, match, version };
 		}),
 	);
-	const envelope = { v: CONTRACT_VERSION, sessionId: session.id };
+	const envelope = { v: CONTRACT_VERSION, sessionId: session.id } as const;
 
 	const count = (written: Written, lines: readonly { line: string }[]) => {
 		written.rows += lines.length;

@@ -7,8 +7,12 @@ export const CONTRACT_VERSION = 1;
 /** Safe, non-negative integer: ids and positions. */
 export const position = z.int().nonnegative();
 
-type Catalog = Record<string, z.ZodType>;
+/** The schema of each kind: a command's payload or a query's params. */
+export type Catalog = Record<string, z.ZodType>;
 type Kinds<C extends Catalog> = keyof C & string;
+
+/** What the schema of `kind` gives once validated. */
+export type PayloadOf<C extends Catalog, K extends keyof C> = z.infer<C[K]>;
 
 export type CommandOf<C extends Catalog> = {
 	[K in Kinds<C>]: {
@@ -31,10 +35,12 @@ export type QueryOf<C extends Catalog> = {
 }[Kinds<C>];
 
 export interface CommandCatalog<C extends Catalog> {
+	readonly kinds: C;
 	readonly schema: z.ZodType<CommandOf<C>>;
 }
 
 export interface QueryCatalog<C extends Catalog> {
+	readonly kinds: C;
 	readonly schema: z.ZodType<QueryOf<C>>;
 }
 
@@ -58,6 +64,7 @@ const envelopeUnion = (
 export const defineCommands = <C extends Catalog>(
 	catalog: C,
 ): CommandCatalog<C> => ({
+	kinds: catalog,
 	schema: envelopeUnion(catalog, (payload) => ({
 		expectedPosition: position,
 		payload,
@@ -67,6 +74,7 @@ export const defineCommands = <C extends Catalog>(
 export const defineQueries = <C extends Catalog>(
 	catalog: C,
 ): QueryCatalog<C> => ({
+	kinds: catalog,
 	schema: envelopeUnion(catalog, (params) => ({
 		params,
 	})) as unknown as z.ZodType<QueryOf<C>>,

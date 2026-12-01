@@ -60,7 +60,7 @@ function slotsOf(core: Core, id: string): Slot[] {
 	const result = core.query("tournament.preset", { preset: id });
 	expect(result).toMatchObject({ ok: true });
 	if (!("view" in result)) throw new Error("no preset view");
-	return (result.view as { slots: Slot[] }).slots;
+	return [...(result.view as { slots: readonly Slot[] }).slots];
 }
 
 function created(core: Core, payload: object): Created {

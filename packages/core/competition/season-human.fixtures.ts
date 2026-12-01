@@ -5,6 +5,7 @@ import {
 } from "@rift-legends/contracts";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { openSession } from "../server/dispatcher";
+import type { SeasonCommand, SeasonQuery } from "../test/envelopes";
 import { CONTENT_VERSION } from "../version";
 import {
 	type SeasonSession,
@@ -71,7 +72,10 @@ export function core() {
 			? parseCommand(competitionCommands, envelope)
 			: parseCommand(draftCommands, envelope);
 		if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
-		const handled = seasonDispatcher.handle(session, parsed.command);
+		const handled = seasonDispatcher.handle(
+			session,
+			parsed.command as SeasonCommand,
+		);
 		session = handled.session;
 		return handled.response;
 	};
@@ -87,7 +91,7 @@ export function core() {
 			sessionId: 1,
 			kind,
 			params,
-		});
+		} as SeasonQuery);
 		if (!result.ok) throw new Error(`${kind}: ${JSON.stringify(result.error)}`);
 		return result.view as Record<string, unknown>;
 	};

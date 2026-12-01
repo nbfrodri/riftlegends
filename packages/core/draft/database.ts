@@ -9,7 +9,7 @@ import type { SeriesState } from "./series";
  */
 export const viewDatabase = (
 	state: SeriesState,
-	params: { content?: ContentSet } = {},
+	params: { content?: ContentSet | undefined } = {},
 ): ContentDatabase | QueryRejection => {
 	const set = namedContent(state, params);
 	if (set instanceof QueryRejection) return set;

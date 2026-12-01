@@ -12,6 +12,7 @@ import { fictionalMatchContent } from "../match/fixtures/content";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { type Fact, openSession, type Session } from "../server/dispatcher";
+import type { DraftCommand } from "../test/envelopes";
 import { sideChoices } from "../test/take-sides";
 import { draftDispatcher, draftStateWith } from "./index";
 import type { SeriesState } from "./series";
@@ -33,7 +34,7 @@ const send = (s: Session<SeriesState>, kind: string, payload: object) =>
 		sessionId: 1,
 		expectedPosition: s.position,
 		payload,
-	});
+	} as DraftCommand);
 
 const started = (
 	ai: [Ai | "coach" | null, Ai | "coach" | null],
