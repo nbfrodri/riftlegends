@@ -140,18 +140,25 @@ const seriesName = (locale: string) => (id: string) =>
 
 async function open(
 	draw: DrawView = groups(),
-	{ locale = "en-US", end = "continue" as CeremonyEnd, onClose = vi.fn() } = {},
+	{
+		locale = "en-US",
+		end = "continue" as CeremonyEnd,
+		onClose = vi.fn(),
+		pots = false,
+		series = seriesName,
+	} = {},
 ) {
 	const user = userEvent.setup();
 	const destination =
 		draw.kind === "groups"
 			? (id: string) => groupName[locale]?.[id] ?? id
-			: seriesName(locale);
+			: series(locale);
 	const view = await renderInLocale(
 		<DrawCeremony
 			competition="first-stand"
 			draw={draw}
 			names={{ team, destination }}
+			pots={pots}
 			end={end}
 			onClose={onClose}
 		/>,
@@ -570,6 +577,104 @@ describe("the central stage (#742)", () => {
 		expect(within(stage()).getByText("Tier 1")).toBeTruthy();
 		await user.click(button("Next") as HTMLElement);
 		expect(within(stage()).getByText("To Quarterfinal, series 1")).toBeTruthy();
+	});
+});
+
+/**
+ * Like the Worlds Swiss (#717): sixteen teams in four pots of four, round 1
+ * series by series, pot 1 against 4 and then 2 against 3.
+ */
+const swiss: DrawView = (() => {
+	const ids = "abcdefghijklmnop".split("");
+	const pot = (n: number) => ids.slice((n - 1) * 4, n * 4);
+	const series = (n: number) => `swiss-1-${n}`;
+	const steps = [
+		...[0, 1, 2, 3].flatMap((i) => [
+			step(pot(1)[i] as string, 1, series(i + 1), 0),
+			step(pot(4)[i] as string, 4, series(i + 1), 1),
+		]),
+		...[0, 1, 2, 3].flatMap((i) => [
+			step(pot(2)[i] as string, 2, series(i + 5), 0),
+			step(pot(3)[i] as string, 3, series(i + 5), 1),
+		]),
+	];
+	return {
+		stage: "swiss",
+		stages: ["swiss"],
+		kind: "pairs",
+		rule: {
+			meet: [
+				[1, 4],
+				[2, 3],
+			],
+			avoid: ["region"],
+		},
+		origins: [1, 2, 3, 4].map((number) => ({ number, teams: pot(number) })),
+		destinations: Array.from({ length: 8 }, (_, i) => ({
+			id: series(i + 1),
+			size: 2,
+		})),
+		steps,
+		relaxed: [],
+	};
+})();
+const roundOne = (locale: string) => (id: string) =>
+	locale === "es-ES"
+		? `Ronda 1, serie ${id.slice(-1)}`
+		: `Round 1, series ${id.slice(-1)}`;
+
+describe("#717: the Worlds Swiss round 1 is drawn from pots", () => {
+	test.each([
+		[
+			"en-US",
+			"Pots",
+			"Pot",
+			"Pot draw: 1 against 4, 2 against 3. No same-region pairings",
+			"Pot 1: Alpha Esports, to Round 1, series 1",
+		],
+		[
+			"es-ES",
+			"Bombos",
+			"Bombo",
+			"Sorteo por bombos: 1 contra 4, 2 contra 3. Sin cruces de la misma región",
+			"Bombo 1: Alpha Esports, a ronda 1, serie 1",
+		],
+	])(
+		"%s: its origins are pots, never tiers",
+		async (locale, origins, pot, rule, said) => {
+			const { user } = await open(swiss, {
+				locale,
+				pots: true,
+				series: roundOne,
+			});
+			const box = within(dialog());
+			const region = box.getByRole("region", { name: origins });
+			for (const n of [1, 2, 3, 4])
+				expect(
+					within(region)
+						.getByRole("list", { name: `${pot} ${n}` })
+						.querySelectorAll("[data-team]"),
+				).toHaveLength(4);
+			expect(box.queryByText(/Tier|Nivel/)).toBeNull();
+			expect(box.getByText(rule)).toBeTruthy();
+			expect(
+				box.getByText(`${pot} 1`, { selector: "[data-stage] p" }),
+			).toBeTruthy();
+			await user.click(box.getByRole("button", { name: /^(Next|Siguiente)$/ }));
+			expect(status()).toBe(said);
+		},
+	);
+
+	test("«Skip» fills its eight series", async () => {
+		const { user } = await open(swiss, { pots: true, series: roundOne });
+		await user.click(button("Skip") as HTMLElement);
+		expect(
+			within(dialog()).getAllByRole("list", {
+				name: /^Round 1, series [1-8]: .+ against .+$/,
+			}),
+		).toHaveLength(8);
+		expect(within(dialog()).queryByText("To be drawn")).toBeNull();
+		expect(within(dialog()).getByText("Team 16 of 16")).toBeTruthy();
 	});
 });
 
