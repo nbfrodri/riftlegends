@@ -49,7 +49,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | --- | --- | --- |
 | D1 | Escala de la interfaz: 100 % por defecto; 90, 110 y 125 % aplican `setZoomFactor` en main al momento y tras reiniciar | El tamaño mínimo de la ventana crece con la escala; una escala que no cabe en la pantalla se desactiva y su tooltip lo explica ([decisión 2](#5-decisiones-del-usuario-29-11-2026)) |
 | D2 | Modo ventana por defecto; «Pantalla completa» y F11 alternan, y el modo se recuerda al reiniciar | En pantalla completa la barra de título propia se oculta |
-| D3 | La ventana recuerda tamaño, posición y si estaba maximizada | Si el monitor guardado ya no existe, la ventana se abre centrada en el principal con el tamaño mínimo garantizado |
+| D3 | La ventana recuerda tamaño, posición y si estaba maximizada | Si el monitor guardado ya no existe, la ventana se abre centrada en el principal con el tamaño mínimo garantizado. En un escritorio en mosaico no se recuerda la maximizada ([#787](https://github.com/nbfrodri/riftlegends/issues/787)) |
 | D4 | Un archivo de ajustes de main dañado o de otra versión no impide arrancar | Se ignora y se usan los valores por defecto |
 
 ### Sonido

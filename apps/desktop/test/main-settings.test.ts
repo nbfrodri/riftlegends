@@ -114,6 +114,7 @@ function setup(
 		maximized = false,
 		workArea = wide,
 		size = [1366, 768],
+		tiling = false,
 	} = {},
 ) {
 	const mainFrame = { id: "main" };
@@ -163,6 +164,7 @@ function setup(
 		file,
 		settings,
 		workArea: () => state.workArea,
+		tiling,
 	});
 	const invoke = (channel: string, senderFrame: unknown, ...args: unknown[]) =>
 		handlers.get(channel)?.({ senderFrame }, ...args);
@@ -319,6 +321,25 @@ describe("plan 32, D3: the window remembers its size, position and maximized sta
 			...saved,
 			window: { ...saved.window, maximized: false },
 		});
+		expect(window.maximize).not.toHaveBeenCalled();
+	});
+
+	// #787: Hyprland reports its tiling as maximized.
+	test("on a tiling desktop, the tiling is not saved as maximized", () => {
+		const { emit, state, stored } = setup(defaultMainSettings, {
+			tiling: true,
+		});
+		state.maximized = true;
+		emit("close");
+		expect(stored().window).toEqual({
+			bounds: { x: 12, y: 24, width: 1300, height: 740 },
+			maximized: false,
+			fullScreen: false,
+		});
+	});
+
+	test("on a tiling desktop, a file saved maximized does not maximize", () => {
+		const { window } = setup(saved, { tiling: true });
 		expect(window.maximize).not.toHaveBeenCalled();
 	});
 
