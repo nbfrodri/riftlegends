@@ -54,18 +54,20 @@ test("the user's series runs the draft flow on the season and stays readable unt
 	expect(core.send("draft.ai", {})).toMatchObject({ ok: false });
 });
 
-test("series.summary and match.view reach the season when they name its series", () => {
+test("season.seriesSummary and season.matchView read a played series of the season", () => {
 	const core = client();
 	factsOf(core, "season.create", season);
 	factsOf(core, "season.playDay", { day: 0 });
 	const played = schedule(core).find(({ status }) => status === "played");
-	expect(core.query("series.summary", { series: played?.id })).toMatchObject({
+	expect(
+		core.query("season.seriesSummary", { series: played?.id }),
+	).toMatchObject({
 		ok: true,
 	});
 	expect(
-		core.query("match.view", { series: played?.id, game: 1 }),
+		core.query("season.matchView", { series: played?.id, game: 1 }),
 	).toMatchObject({ ok: true });
-	// Without `series` the season answers for the user's series: there is none.
+	// The draft flow's query reads the user's series: there is none.
 	expect(core.query("series.summary", {})).toEqual({
 		ok: false,
 		error: { code: "wrong-action", params: { expected: "season.playSeries" } },

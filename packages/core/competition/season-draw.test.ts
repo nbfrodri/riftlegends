@@ -87,7 +87,9 @@ test("SO14: competition.drawn comes once, after its source stage and before its 
 					[match.teamA, match.teamB].join(),
 		) as { winner: string; score: [number, number] } | undefined;
 		if (!recorded || !match.series) throw new Error("series not recorded");
-		const summary = view(core, "series.summary", { series: match.series }) as {
+		const summary = view(core, "season.seriesSummary", {
+			series: match.series,
+		}) as {
 			mvp: { team: string } | null;
 			lanes: unknown[];
 		};
