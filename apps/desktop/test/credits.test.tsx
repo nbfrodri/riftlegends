@@ -39,27 +39,18 @@ async function renderAt(path: string, locale = "en-US") {
 }
 
 describe("credits view", () => {
-	test("opens from Settings and goes back", async () => {
+	test("opens from the Credits tab of Settings", async () => {
 		const user = await renderAt("/ajustes");
-		// #680: the link says enough, and each chip carries its licence.
+		await user.click(screen.getByRole("tab", { name: "Credits" }));
 		expect(
-			screen.queryByText("Data sources, licences and legal notice."),
-		).toBeNull();
-		await user.click(screen.getByRole("link", { name: "View credits" }));
-		expect(
-			await screen.findByRole("heading", { level: 1, name: "Credits" }),
-		).toBeTruthy();
-		expect(screen.queryByText(/each under its own licence/)).toBeNull();
-		const back = screen.getByRole("link", { name: "Back to Settings" });
-		expect(back.className).toContain("border-line");
-		await user.click(back);
-		expect(
-			await screen.findByRole("heading", { level: 1, name: "Settings" }),
+			within(screen.getByRole("tabpanel")).getByRole("region", {
+				name: "Data sources",
+			}),
 		).toBeTruthy();
 	});
 
 	test("shows one card per data source with its use, badge and link", async () => {
-		await renderAt("/ajustes/creditos");
+		await renderAt("/ajustes?tab=credits");
 		const sources = screen.getByRole("region", { name: "Data sources" });
 		const cards = within(sources).getAllByRole("article");
 		expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual([
@@ -103,16 +94,8 @@ describe("credits view", () => {
 		}
 	});
 
-	test("shows the game icon next to the title", async () => {
-		await renderAt("/ajustes/creditos");
-		const title = screen.getByRole("heading", { level: 1, name: "Credits" });
-		expect(
-			title.parentElement?.querySelector('img[src="./icon-small.svg"]'),
-		).toBeTruthy();
-	});
-
 	test("underlines nothing", async () => {
-		await renderAt("/ajustes/creditos");
+		await renderAt("/ajustes?tab=credits");
 		const view = screen.getByRole("heading", { level: 1 }).closest("main");
 		const elements = [...(view ?? document.body).querySelectorAll("*")];
 		expect(elements.length).toBeGreaterThan(20);
@@ -127,7 +110,7 @@ describe("credits view", () => {
 	});
 
 	test("shows the Riot Games notice from NOTICE.md", async () => {
-		await renderAt("/ajustes/creditos");
+		await renderAt("/ajustes?tab=credits");
 		const legal = screen.getByRole("region", { name: "Legal notice" });
 		expect(legal.textContent).toContain(riotNotice);
 		expect(riotNotice).toMatch(/^Rift Legends isn't endorsed by Riot Games/);
@@ -135,7 +118,7 @@ describe("credits view", () => {
 	});
 
 	test("opens links in a new window so the app never navigates", async () => {
-		await renderAt("/ajustes/creditos");
+		await renderAt("/ajustes?tab=credits");
 		for (const link of screen.getAllByRole("link", {
 			name: (_, el) => el.getAttribute("href")?.startsWith("https:") ?? false,
 		})) {
@@ -145,7 +128,7 @@ describe("credits view", () => {
 	});
 
 	test("lists every open-source library once, grouped by area", async () => {
-		await renderAt("/ajustes/creditos");
+		await renderAt("/ajustes?tab=credits");
 		const region = screen.getByRole("region", {
 			name: "Open-source libraries",
 		});
@@ -168,10 +151,12 @@ describe("credits view", () => {
 	});
 
 	test("is available in Spanish", async () => {
-		await renderAt("/ajustes/creditos", "es-ES");
+		await renderAt("/ajustes?tab=credits", "es-ES");
 		expect(
-			screen.getByRole("heading", { level: 1, name: "Créditos" }),
-		).toBeTruthy();
+			screen
+				.getByRole("tab", { name: "Créditos" })
+				.getAttribute("aria-selected"),
+		).toBe("true");
 		expect(
 			screen.getByRole("region", { name: "Fuentes de datos" }),
 		).toBeTruthy();
@@ -184,6 +169,7 @@ describe("credits data", () => {
 		"packages/contracts",
 		"packages/core",
 		"packages/i18n",
+		"packages/persistence",
 		"packages/ui-kit",
 	];
 	// Bundled in the installer although it is a devDependency of the app.

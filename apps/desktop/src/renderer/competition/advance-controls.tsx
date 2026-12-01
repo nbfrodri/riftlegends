@@ -1,6 +1,9 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { draftTimer } from "../settings/draft-timer";
 import {
 	type AdvanceMode,
 	type AdvanceRun,
@@ -38,7 +41,7 @@ export function AdvanceControls({
 	onStop: () => void;
 	teamName: (id: string) => string;
 	/** Opens the user's series; without it the button stays disabled. */
-	onPlayMySeries?: ((series: string) => void) | undefined;
+	onPlayMySeries?: PlayMySeries | undefined;
 	/** Offered once it is over: a new season or a new tournament. */
 	onRestart: () => void;
 }) {
@@ -54,20 +57,12 @@ export function AdvanceControls({
 			className="m-0 flex flex-wrap items-center gap-2 border-0 p-0"
 		>
 			{pending && (
-				<>
-					<span className="text-[14px]">
-						{t("competition.advance.pending", {
-							a: teamName(pending.teams[0]),
-							b: teamName(pending.teams[1]),
-						})}
-					</span>
-					<Button
-						disabled={!onPlayMySeries}
-						onClick={() => onPlayMySeries?.(pending.series)}
-					>
-						{t("competition.advance.mySeries")}
-					</Button>
-				</>
+				<MySeries
+					key={pending.series}
+					pending={pending}
+					teamName={teamName}
+					onPlay={onPlayMySeries}
+				/>
 			)}
 			{run && (
 				<Button variant="secondary" onClick={onStop}>
@@ -114,6 +109,53 @@ export function AdvanceControls({
 				</Button>
 			)}
 		</fieldset>
+	);
+}
+
+/** Starts the user's series, with or without the turn timer. */
+export type PlayMySeries = (series: string, timer: boolean) => void;
+
+/**
+ * The user's pending series: its teams, its turn timer (as Settings > Match
+ * says, changeable for this series only; plan 32) and «Jugar mi serie».
+ */
+function MySeries({
+	pending,
+	teamName,
+	onPlay,
+}: {
+	pending: PendingSeries;
+	teamName: (id: string) => string;
+	onPlay: PlayMySeries | undefined;
+}) {
+	const { t } = useTranslation();
+	const [timer, setTimer] = useState(() => draftTimer.get().enabled);
+	return (
+		<>
+			<span className="text-[14px]">
+				{t("competition.advance.pending", {
+					a: teamName(pending.teams[0]),
+					b: teamName(pending.teams[1]),
+				})}
+			</span>
+			<span className="text-[13px] text-muted">{t("draft.setup.timer")}</span>
+			<SegmentedControl
+				label={t("draft.setup.timer")}
+				value={timer ? "on" : "off"}
+				onChange={(value) => setTimer(value === "on")}
+				options={[
+					{ value: "off", label: t("draft.setup.timer.off") },
+					{ value: "on", label: t("draft.setup.timer.on") },
+				]}
+				className="text-[13px]"
+			/>
+			<Button
+				disabled={!onPlay}
+				onClick={() => onPlay?.(pending.series, timer)}
+			>
+				{t("competition.advance.mySeries")}
+			</Button>
+		</>
 	);
 }
 

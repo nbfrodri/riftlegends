@@ -169,13 +169,16 @@ const series = () => screen.getAllByRole("button");
 const card = (name: RegExp) => screen.getByRole("button", { name });
 
 test.each([
-	["en-US", "T", /Alpha, tier 1, LPL, against Delta, tier 4, LEC/, /2 to 0/],
-	["es-ES", "N", /Alpha, nivel 1, LPL, contra Delta, nivel 4, LEC/, /2 a 0/],
+	["en-US", /^Upper round 1, series 1: Alpha, LPL, against Delta, LEC$/],
+	["es-ES", /^Ronda superior 1, serie 1: Alpha, LPL, contra Delta, LEC$/],
 ])(
-	"SO15: %s adds the draw tiers and leagues only to the drawn round",
-	async (locale, prefix, label, score) => {
+	"%s shows each team's league in the drawn round, without its tier",
+	async (locale, label) => {
 		const bracket: BracketView = {
 			...doubleElim("pending"),
+			matches: doubleElim("pending").matches.map((m) =>
+				m.id === "U1-1" ? match("U1-1", "upper", 1, m.from, ["a", "d"]) : m,
+			),
 			draw: {
 				tiers: [
 					{ team: "a", tier: 1 },
@@ -194,23 +197,126 @@ test.each([
 			...team(id),
 			league: id === "d" ? "LEC" : "LPL",
 		});
-		await renderInLocale(<Bracket bracket={bracket} team={drawTeam} />, locale);
+		const { container } = await renderInLocale(
+			<Bracket bracket={bracket} team={drawTeam} />,
+			locale,
+		);
 
 		const round = card(label);
-		expect(round.getAttribute("aria-label")).toMatch(score);
-		const inside = within(round);
-		for (const tier of [1, 4]) {
-			expect(
-				inside.getByText(`${prefix}${tier}`).closest('[aria-hidden="true"]'),
-			).toBeTruthy();
-		}
-		expect(screen.getAllByText(new RegExp(`^${prefix}[1-4]$`))).toHaveLength(4);
-		expect(inside.queryByRole("img")).toBeNull();
+		expect(round.dataset.tooltip).toBe(round.getAttribute("aria-label"));
+		expect(container.textContent).not.toMatch(/\b[TN][1-4]\b/);
+		expect(container.textContent?.toLowerCase()).not.toMatch(/tier|nivel/);
 		expect(round.querySelector(`img[src="${logos.d}"]`)).toBeTruthy();
 		expect(
 			round.querySelector('img[src="rift-asset://logos/leagues/lec.png"]'),
 		).toBeTruthy();
 		expect(round.querySelector('svg[aria-label="LPL"]')).toBeTruthy();
+		// Only the drawn round carries the leagues.
+		expect(
+			container.querySelector('[data-match="L2-1"] [aria-label="LPL"]'),
+		).toBeNull();
+	},
+);
+
+test.each([
+	[
+		"en-US",
+		"Alpha, LPL, pot 1, against Delta, LEC, pot 4, 2 to 0",
+		"Alpha against Delta",
+		["Alpha", "LPL", "Pot 1", "Delta", "LEC", "Pot 4"],
+	],
+	[
+		"es-ES",
+		"Alpha, LPL, bombo 1, contra Delta, LEC, bombo 4, 2 a 0",
+		"Alpha contra Delta",
+		["Alpha", "LPL", "Bombo 1", "Delta", "LEC", "Bombo 4"],
+	],
+])(
+	"%s: a group drawn by pots shows only the leagues; the pots are in the tooltip, by lines, and in the reading (#648)",
+	async (locale, label, heading, cells) => {
+		const { matches } = doubleElim("pending");
+		const gsl: BracketView = {
+			matches: matches.filter(
+				({ side }) => side !== "final" && side !== "reset",
+			),
+			champion: null,
+			losses: {},
+			draw: {
+				kind: "pots",
+				tiers: [
+					{ team: "a", tier: 1 },
+					{ team: "b", tier: 2 },
+					{ team: "c", tier: 3 },
+					{ team: "d", tier: 4 },
+				],
+				pairs: [
+					["a", "d"],
+					["b", "c"],
+				],
+				relaxed: [],
+			},
+		};
+		const drawTeam = (id: string) => ({
+			...team(id),
+			league: id === "d" ? "LEC" : "LPL",
+		});
+		const { container } = await renderInLocale(
+			<Bracket bracket={gsl} team={drawTeam} />,
+			locale,
+		);
+
+		// The reading: clean sentences, without the round and its numbers.
+		const round = screen.getByRole("button", { name: label });
+		expect(
+			round.querySelector('img[src="rift-asset://logos/leagues/lec.png"]'),
+		).toBeTruthy();
+		// No pot on the cards: neither «B1» nor «P1», nor the word.
+		expect(container.textContent).not.toMatch(/\b[BP][1-4]\b/);
+		expect(container.textContent?.toLowerCase()).not.toMatch(/pot|bombo/);
+
+		// The tooltip opens under the card: a heading and one line per team,
+		// with name, league and pot in columns.
+		expect(round.dataset.tooltipSide).toBe("bottom");
+		expect(round.dataset.tooltipHeading).toBe(heading);
+		await userEvent.setup().hover(round);
+		const tooltip = await screen.findByRole("tooltip");
+		expect(within(tooltip).getByText(heading)).toBeTruthy();
+		const rows = within(tooltip).getAllByRole("row");
+		expect(
+			rows.map((row) =>
+				within(row)
+					.getAllByRole("cell")
+					.map((cell) => cell.textContent),
+			),
+		).toEqual([cells.slice(0, 3), cells.slice(3)]);
+		expect(
+			within(rows[1] as HTMLElement).getByRole("img", { name: "LEC" }),
+		).toBeTruthy();
+
+		// The pot is only for the drawn round.
+		expect(
+			card(/^(Upper final|Final superior):/).getAttribute("aria-label"),
+		).not.toMatch(/pot|bombo/);
+	},
+);
+
+test.each([
+	["en-US", "Upper round 1, series 2", "Lower round 1"],
+	["es-ES", "Ronda superior 1, serie 2", "Ronda inferior 1"],
+])(
+	"%s names a series of a numbered round without two numbers in a row",
+	async (locale, numbered, single) => {
+		await renderInLocale(
+			<Bracket bracket={doubleElim("pending")} team={team} />,
+			locale,
+		);
+		expect(card(new RegExp(`^${numbered}: `))).toBeTruthy();
+		expect(card(new RegExp(`^${single}: `))).toBeTruthy();
+		expect(
+			screen
+				.getAllByRole("button")
+				.map((button) => button.getAttribute("aria-label")),
+		).not.toContainEqual(expect.stringMatching(/\d \d/));
 	},
 );
 
@@ -323,11 +429,30 @@ describe("U6: bracket", () => {
 		).toBe("true");
 	});
 
-	test("the champion is highlighted once known", async () => {
-		await renderInLocale(<Bracket bracket={doubleElim("upper")} team={team} />);
+	test("in the stage that decides the competition the champion is highlighted right of the final, level with it", async () => {
+		await renderInLocale(
+			<Bracket bracket={doubleElim("upper")} team={team} decides />,
+		);
 		const champion = screen.getByRole("status");
 		expect(champion.textContent).toContain("Champion");
 		expect(champion.textContent).toContain("Alpha");
+		const final = card(/^Grand final:/);
+		const box = champion.lastElementChild as HTMLElement;
+		expect(Number.parseFloat(champion.style.left)).toBeGreaterThan(
+			Number.parseFloat(final.style.left) +
+				Number.parseFloat(final.style.width),
+		);
+		// Its card is level with the final's; the header sits above it.
+		expect(Number.parseFloat(champion.style.top) + 28).toBe(
+			Number.parseFloat(final.style.top),
+		);
+		expect(box.style.height).toBe(final.style.height);
+	});
+
+	test("a stage that does not decide the competition shows no champion", async () => {
+		await renderInLocale(<Bracket bracket={doubleElim("upper")} team={team} />);
+		expect(screen.queryByRole("status")).toBeNull();
+		expect(screen.queryByText("Champion")).toBeNull();
 	});
 
 	test("double elimination shows the lower bracket and where its teams drop from", async () => {
@@ -349,7 +474,7 @@ describe("U6: bracket", () => {
 		expect(card(/^Grand final reset: Alpha vs Bravo/)).toBeTruthy();
 	});
 
-	test("without a grand final the upper bracket winner is the champion", async () => {
+	test("a group without a grand final does not crown its upper bracket winner", async () => {
 		const bracket = doubleElim("pending");
 		const gsl: BracketView = {
 			matches: bracket.matches.filter(
@@ -360,7 +485,7 @@ describe("U6: bracket", () => {
 		};
 		await renderInLocale(<Bracket bracket={gsl} team={team} />);
 		expect(screen.queryByRole("button", { name: /Grand final/ })).toBeNull();
-		expect(screen.getByRole("status").textContent).toContain("Alpha");
+		expect(screen.queryByRole("status")).toBeNull();
 	});
 
 	test("Spanish names the rounds and origins", async () => {

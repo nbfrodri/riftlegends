@@ -27,6 +27,7 @@ import {
 	useCoreQuery,
 	useOpenSession,
 } from "../core";
+import type { MatchSpeed } from "../settings/match-speed";
 import { localizeChampions } from "./real-content";
 import {
 	type DraftLock,
@@ -44,6 +45,8 @@ export type Presentation = "side" | "match" | "result";
 
 /** The user's series of a season (plan 31, U10): where it lives and how it is left. */
 interface InSeason {
+	/** The schedule id of the series, for its competition's records (#763). */
+	readonly series: string;
 	/** The breadcrumb root, in place of «Draft rápido». */
 	readonly crumb: string;
 	/** The result screen's way out, in place of a new series. */
@@ -58,6 +61,9 @@ interface DraftSession {
 	/** The team that actively chose a side, keyed by game. */
 	sideChoosers: Readonly<Record<number, string>>;
 	lock: DraftLock | null;
+	/** The match speed of the series: the setting until the user changes it. */
+	speed: MatchSpeed;
+	setSpeed(speed: MatchSpeed): void;
 	sessionId: number;
 	/** The content set the setup offers and the series is played with. */
 	content: ContentSet;
@@ -171,7 +177,8 @@ function LoadedSession(props: {
 	const { mutateAsync } = useCoreCommand();
 	const own = useRef(0);
 	const position = season?.position ?? own;
-	const { timer, rules, sideChoosers, lock, applyFacts } = useSeriesFacts();
+	const { timer, rules, sideChoosers, lock, speed, setSpeed, applyFacts } =
+		useSeriesFacts();
 	const claimedTurn = useRef<DraftView | null>(null);
 	const [error, setError] = useState<CoreRequestError | null>(null);
 	const [mine, setMine] = useState<string | null>(season?.mine ?? null);
@@ -231,6 +238,8 @@ function LoadedSession(props: {
 						rules,
 						sideChoosers,
 						lock,
+						speed,
+						setSpeed,
 						view: view.data,
 						mine,
 						setMine,
@@ -257,6 +266,8 @@ function LoadedSession(props: {
 			rules,
 			sideChoosers,
 			lock,
+			speed,
+			setSpeed,
 			inSeason,
 		],
 	);

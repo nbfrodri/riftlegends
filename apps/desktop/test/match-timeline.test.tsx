@@ -191,6 +191,8 @@ const session = {
 	mine: "forge",
 	presentation: "match",
 	present,
+	speed: "1",
+	setSpeed: vi.fn(),
 	sessionId: 1,
 	options: {
 		champions: [
@@ -534,13 +536,46 @@ test("skipping reveals the last partial minute and waits for the result button",
 	expect(present).toHaveBeenCalledWith("result");
 });
 
-test("opens at the final snapshot with reduced motion", async () => {
+// Plan 32, A5 (decision 5 of the user): reduced motion, from the system or
+// forced in Settings, keeps the playback at the chosen speed and only drops
+// the animations, here the fade of each new event.
+const fades = () => vi.spyOn(Element.prototype, "animate");
+const feedShows = (name: string) =>
+	within(screen.getByRole("list", { name: "Match events" })).getByText(name);
+const playsWithoutFades = async (fade: ReturnType<typeof fades>) => {
+	await renderInLocale(<Match />);
+	expect(clock()).toBe("00:00");
+	advance(1000);
+	expect(clock()).toBe("00:12");
+	expect(feedShows("Bluetop")).toBeTruthy();
+	fireEvent.click(screen.getByRole("radio", { name: "×16" }));
+	advance(250);
+	expect(clock()).toBe("01:00");
+	expect(fade).not.toHaveBeenCalled();
+};
+
+test("a new event fades in with full motion", async () => {
+	const fade = fades();
+	await renderInLocale(<Match />);
+	advance(1000);
+	expect(feedShows("Bluetop")).toBeTruthy();
+	expect(fade).toHaveBeenCalled();
+});
+
+test("plays at the chosen speed with the system's reduced motion, without fades", async () => {
 	const media = window.matchMedia("(prefers-reduced-motion: reduce)");
 	vi.spyOn(media, "matches", "get").mockReturnValue(true);
 	vi.spyOn(window, "matchMedia").mockReturnValue(media);
-	await renderInLocale(<Match />);
-	expect(clock()).toBe("01:18");
-	expect(screen.getByText("Dragon soul")).toBeTruthy();
+	await playsWithoutFades(fades());
+});
+
+test("plays at the chosen speed with reduced motion forced in Settings, without fades", async () => {
+	document.documentElement.dataset.motion = "reduce";
+	try {
+		await playsWithoutFades(fades());
+	} finally {
+		delete document.documentElement.dataset.motion;
+	}
 });
 
 const faceToFace = () =>
@@ -692,13 +727,13 @@ test("face to face shows each player's portrait and name, with the champion as s
 		expect(within(cell).getByText(player)).toBeTruthy();
 		expect(within(cell).getByText(champion)).toBeTruthy();
 	}
-	// The pictures sit on the outer edge, mirrored (#433).
+	// The pictures sit on the outer edge, mirrored (#433); the spells between (#374).
 	const order = (cell: Element | undefined) =>
 		[...(cell?.querySelector("[data-lane-player]")?.children ?? [])].map(
 			(part) => (part as HTMLElement).dataset.part,
 		);
-	expect(order(cells[0])).toEqual(["photo", "champion", "name"]);
-	expect(order(cells[8])).toEqual(["name", "champion", "photo"]);
+	expect(order(cells[0])).toEqual(["photo", "champion", "spells", "name"]);
+	expect(order(cells[8])).toEqual(["name", "spells", "champion", "photo"]);
 });
 
 test.each([

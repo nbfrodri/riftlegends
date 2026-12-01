@@ -164,6 +164,15 @@ export function createOptionalAssets(
 			await syncingSounds;
 			return readSounds(await soundRoot(), sounds);
 		},
+		/** Settles once no logo, photo or sound download of this cache runs. */
+		async idle(): Promise<void> {
+			await Promise.all([
+				syncingLogos,
+				syncingLeagueLogos,
+				syncingSounds,
+				syncingPhotos,
+			]);
+		},
 		/** Starts the configured downloads once the champion catalog is ready. */
 		startSyncs(): void {
 			if (logos.length && !syncingLogos) {

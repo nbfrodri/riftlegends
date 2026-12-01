@@ -1,6 +1,7 @@
 import type { MatchEvent, MatchView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { animate as fade } from "motion/mini";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,8 +13,8 @@ import { panelTitle } from "./classes";
 import type { LanePlayer } from "./face-to-face";
 import { NumbersNote } from "./numbers-note";
 import { clockTime } from "./playback";
+import { ResourcesNote } from "./resources-note";
 import type { TeamNames } from "./scoreboard";
-import { UltimatesNote } from "./ultimates-note";
 
 /** A player in the feed: who they are, what they play and in which role. */
 export interface EventPlayer extends LanePlayer {
@@ -243,7 +244,7 @@ const EventRow = memo(function EventRow({
 					<p className="text-muted">{summary}</p>
 				)}
 				<NumbersNote event={event} />
-				<UltimatesNote event={event} />
+				<ResourcesNote event={event} />
 				{event.causes.some(({ key }) => key === "ace") && (
 					<p className="text-muted">{t("draft.match.cause.ace")}</p>
 				)}
@@ -268,6 +269,7 @@ export function EventFeed({
 	ended: boolean;
 }) {
 	const { t } = useTranslation();
+	const reduceMotion = useReducedMotion();
 	const [limit, setLimit] = useState(12);
 	const events = useMemo(
 		() =>
@@ -300,7 +302,7 @@ export function EventFeed({
 									players={players}
 									team={names[event.side]}
 									teamId={ids[event.side]}
-									animate={!ended}
+									animate={!ended && !reduceMotion}
 								/>
 							))}
 				</ol>

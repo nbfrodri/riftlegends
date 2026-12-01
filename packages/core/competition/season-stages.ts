@@ -5,13 +5,12 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { Emitted } from "../server/dispatcher";
-import type { BracketDrawResult } from "./bracket-draw";
 import { resolveBracket } from "./bracket-state";
 import type { CalendarStage } from "./calendar";
 import { type FixtureSlot, stageFixtures } from "./calendar-fixtures";
 import type { StageOutcome, StageOutcomes } from "./qualification";
 import { drawGame1Priority } from "./round-robin";
-import { resolveStage } from "./season";
+import { resolveStage, type StageDraw } from "./season";
 import type { SeasonFixture } from "./season-series";
 import { type Played, stageTables } from "./season-tables";
 import { type StageGraph, type StageNode, stageKey } from "./stage-model";
@@ -23,9 +22,13 @@ export interface StageProgress extends StageOutcome {
 	readonly standings: NonNullable<StageOutcome["standings"]>;
 	readonly ties: readonly FixtureSlot[];
 	readonly done: boolean;
-	/** The bracket draw of the stage, kept for its view (SO15). */
-	readonly draw?: Omit<BracketDrawResult, "order">;
+	/** The draw of the stage, kept for its view (SO15, #648). */
+	readonly draw?: StageDraw;
 }
+
+/** The id of the `index`-th series (1-based) of a Swiss round. */
+export const swissFixtureId = (round: number, index: number) =>
+	`swiss-${round}-${index}`;
 
 function swissFixtures(
 	node: StageNode,
@@ -61,7 +64,7 @@ function swissFixtures(
 	const relaxed = pairing.relaxed.filter((rule) => rule !== "record");
 	return {
 		fixtures: pairings.map(({ a, b, bestOf, priority }, index) => ({
-			id: `swiss-${round}-${index + 1}`,
+			id: swissFixtureId(round, index + 1),
 			teams: [a, b],
 			round,
 			bestOf: bestOf as SeasonFixture["bestOf"],

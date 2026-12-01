@@ -26,10 +26,7 @@ export function SoundSettings() {
 		setSoundSettings({ ...getSoundSettings(), ...change });
 	const format = (value: number) => t("settings.sound.value", { value });
 	return (
-		<section
-			aria-labelledby="settings-sound"
-			className="mx-[clamp(14px,1.35vw,28px)] mt-[clamp(14px,2.1vh,24px)] max-w-[640px] bg-panel px-[clamp(12px,1.15vw,18px)] py-[clamp(10px,1.5vh,16px)]"
-		>
+		<section aria-labelledby="settings-sound" className="max-w-[640px]">
 			<h2
 				id="settings-sound"
 				className="font-bold font-display text-[clamp(16px,1.45vw,23px)] leading-[1.1] tracking-[-0.045em]"

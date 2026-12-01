@@ -334,6 +334,19 @@ importers:
         specifier: 19.3.1
         version: 19.3.1
 
+  packages/persistence:
+    dependencies:
+      '@rift-legends/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@rift-legends/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
   packages/ui-kit:
     dependencies:
       '@base-ui/react':

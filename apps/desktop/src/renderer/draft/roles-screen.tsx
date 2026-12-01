@@ -15,6 +15,12 @@ import { playSound } from "../sound";
 import { PlayerPortrait } from "./board/player-card";
 import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
+import {
+	PickRecordFigures,
+	recordOf,
+	usePickRecordSentence,
+	usePickRecords,
+} from "./pick-record";
 import { championLabel, teamName, useDraftSession } from "./session";
 
 /** Portraits cross to their new rows when two champions swap (#432). */
@@ -52,7 +58,9 @@ function TeamLineup(props: {
 	disabled?: boolean;
 }) {
 	const { t } = useTranslation();
-	const { options } = useDraftSession();
+	const { options, sessionId, inSeason } = useDraftSession();
+	const records = usePickRecords(sessionId, inSeason?.series ?? null);
+	const sentence = usePickRecordSentence();
 	const title = useId();
 	const players = options.teams.find((team) => team.id === props.team)?.players;
 	const blue = props.side === "blue";
@@ -78,6 +86,8 @@ function TeamLineup(props: {
 				const champion = props.champions[i];
 				if (!champion) return null;
 				const name = championLabel(options, champion);
+				// The player's record follows the champion through a swap.
+				const record = records && recordOf(records, champion, player?.id);
 				const roleName = t(`draft.roles.role.${role}`);
 				const selected = role === props.pending;
 				const target = Boolean(props.pending) && !selected;
@@ -125,6 +135,15 @@ function TeamLineup(props: {
 							</div>
 							<p className="truncate text-sm text-muted">{name}</p>
 						</div>
+						{record && (
+							<PickRecordFigures
+								record={record}
+								sentence={sentence(record, {
+									champion: name,
+									player: player?.handle,
+								})}
+							/>
+						)}
 						{props.onSwap && (
 							<Button
 								variant="ghost"

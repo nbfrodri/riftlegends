@@ -62,19 +62,76 @@ const MATCH_ROLES = ["top", "jungle", "mid", "bot", "support"] as const;
 const perSide = <T extends z.ZodType>(item: T) =>
 	z.strictObject({ blue: item, red: item });
 
-/** Resources a player spends in a contest and recovers with time (#339; spells come with #374). */
-const resource = z.enum(["ult"]);
+/** Summoner spells of Summoner's Rift, as the match names them (#374). */
+export const SPELLS = [
+	"barrier",
+	"cleanse",
+	"exhaust",
+	"flash",
+	"ghost",
+	"heal",
+	"ignite",
+	"smite",
+	"teleport",
+] as const;
+export type Spell = (typeof SPELLS)[number];
+const spell = z.enum(SPELLS);
+
+/** Mental attributes that count per player in a contest (#767). */
+export const MENTAL_CAUSES = [
+	"composure",
+	"experience",
+	"resilience",
+	"focus",
+] as const;
+export type MentalCause = (typeof MENTAL_CAUSES)[number];
+/** The two spells a player carries, different. */
+const spellPair = z
+	.tuple([spell, spell])
+	.refine(([a, b]) => a !== b, "two different spells");
+/** Smite goes with the jungler, and only with him. */
+const smiteRule = (
+	role: (typeof MATCH_ROLES)[number],
+	pair: readonly Spell[],
+) => pair.includes("smite") === (role === "jungle");
+const rolePairs = (required: boolean) =>
+	z
+		.strictObject(
+			Object.fromEntries(
+				MATCH_ROLES.map((role) => [
+					role,
+					required ? spellPair : spellPair.optional(),
+				]),
+			) as Record<(typeof MATCH_ROLES)[number], typeof spellPair>,
+		)
+		.refine(
+			(pairs) =>
+				MATCH_ROLES.every((role) => {
+					const pair = pairs[role] as readonly Spell[] | undefined;
+					return !pair || smiteRule(role, pair);
+				}),
+			"Smite goes with the jungler only",
+		);
+
+/** Resources a player spends in a contest and recovers with time (#339, #374). */
+const resource = z.enum(["ult", ...SPELLS]);
 /** One list per side, present only when one of them has something. */
 const listedPerSide = <T extends z.ZodType>(item: T, what: string) =>
 	z
 		.strictObject({
-			blue: z.array(item).max(5),
-			red: z.array(item).max(5),
+			// Five players with an ultimate and two spells each.
+			blue: z.array(item).max(15),
+			red: z.array(item).max(15),
 		})
 		.refine(
 			({ blue, red }) => blue.length + red.length > 0,
 			`list ${what} only when there is any`,
 		);
+
+const struggle = z.strictObject({
+	role: z.enum(MATCH_ROLES),
+	cause: z.enum(MENTAL_CAUSES),
+});
 
 const teamProfile = z.strictObject({
 	phases: z.strictObject({ early: points, mid: points, late: points }),
@@ -149,6 +206,21 @@ export const matchEventFact = {
 		.refine(
 			({ blue, red }) => blue.length + red.length > 0,
 			"list who was down only when someone was",
+		)
+		.optional(),
+	/**
+	 * Living players of each side whose own mental took the most from the
+	 * contest, with the cause that took the most, listed only when someone did
+	 * (#767); absent in older logs.
+	 */
+	struggled: z
+		.strictObject({
+			blue: z.array(struggle).max(5),
+			red: z.array(struggle).max(5),
+		})
+		.refine(
+			({ blue, red }) => blue.length + red.length > 0,
+			"list who struggled only when someone did",
 		)
 		.optional(),
 	/**
@@ -328,7 +400,20 @@ export const matchContent = z
 			}),
 		),
 		champions: z.array(
-			z.strictObject({ id, cc: stat, mobility: stat, frontline: stat }),
+			z.strictObject({
+				id,
+				cc: stat,
+				mobility: stat,
+				frontline: stat,
+				/** The usual spells of the champion in a role, over the role's (#374). */
+				spells: rolePairs(false).optional(),
+			}),
+		),
+		/** Cooldown of each summoner spell in seconds, from the game data (#374). */
+		spellCooldowns: z.strictObject(
+			Object.fromEntries(
+				SPELLS.map((id) => [id, z.int().min(1).max(600)]),
+			) as Record<Spell, z.ZodInt>,
 		),
 		rules: z.strictObject({
 			objectives: z.strictObject({
@@ -384,7 +469,24 @@ export const matchContent = z
 					/** Cap of that rise, in %. */
 					windowCap: z.int().min(0).max(300),
 				}),
+				/**
+				 * Worth of each summoner spell ready in the contests it helps
+				 * (#374), as the ultimate's; Smite and Ghost add nothing yet.
+				 */
+				spells: z.strictObject({
+					flash: share,
+					teleport: share,
+					ignite: share,
+					exhaust: share,
+					heal: share,
+					barrier: share,
+					cleanse: share,
+					/** Worth, in %, of a spell against the traits it answers. */
+					boost: z.int().min(100).max(300),
+				}),
 			}),
+			/** The usual two spells of each role; a champion may bring his own (#374). */
+			summoners: rolePairs(true),
 			/** Median level per role and minute, in tenths, until #338 levels players. */
 			levelCurve: z
 				.strictObject({
@@ -504,6 +606,13 @@ export const mapSnapshot = z.strictObject({
 			respawnAt: position.optional(),
 			/** Second of the game the ultimate is ready again, once learned (#339). */
 			ultReadyAt: position.optional(),
+			/** The two summoner spells and the second each is ready again (#374). */
+			spells: z
+				.tuple([
+					z.strictObject({ id: spell, readyAt: position }),
+					z.strictObject({ id: spell, readyAt: position }),
+				])
+				.optional(),
 		}),
 	),
 });

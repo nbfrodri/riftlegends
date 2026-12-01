@@ -16,8 +16,8 @@ const BAR = {
 	blue: "bg-side-blue shadow-[0_0_8px_var(--color-side-blue)]",
 	red: "bg-side-red shadow-[0_0_8px_var(--color-side-red)]",
 } as const;
-const steps = (seconds: number) =>
-	Math.round((seconds * 1000 * 1000) / pacing.turnMs) / 1000;
+const steps = (seconds: number, turnMs: number) =>
+	Math.round((seconds * 1000 * 1000) / turnMs) / 1000;
 
 /**
  * The turn timer (#419): an 8 px line with a soft glow in the picking side's colour that shrinks from
@@ -30,9 +30,11 @@ function Countdown(props: { side: Side }) {
 	const { send } = useDraftSession();
 	const reduced = useReducedMotion();
 	const bar = useRef<HTMLDivElement>(null);
-	const [seconds, setSeconds] = useState(pacing.turnMs / 1000);
+	// The length in Settings when the turn began (plan 32).
+	const [turnMs] = useState(() => pacing.turnMs);
+	const [seconds, setSeconds] = useState(turnMs / 1000);
 	useEffect(() => {
-		const deadline = performance.now() + pacing.turnMs;
+		const deadline = performance.now() + turnMs;
 		const tick = window.setInterval(() => {
 			setSeconds(Math.max(0, Math.ceil((deadline - performance.now()) / 1000)));
 		}, 1000);
@@ -40,24 +42,24 @@ function Countdown(props: { side: Side }) {
 		const stopTicks = startCountdownTicks(deadline, () => playSound("tick"));
 		const timeout = window.setTimeout(
 			() => void send("draft.timeout", {}),
-			pacing.turnMs,
+			turnMs,
 		);
 		return () => {
 			window.clearInterval(tick);
 			window.clearTimeout(timeout);
 			stopTicks();
 		};
-	}, [send]);
+	}, [send, turnMs]);
 	useLayoutEffect(() => {
 		const line = bar.current;
 		if (reduced || !line) return;
 		// Commit the full line before starting its one transition to empty.
 		line.getBoundingClientRect();
 		line.style.transitionProperty = "transform";
-		line.style.transitionDuration = `${pacing.turnMs}ms`;
+		line.style.transitionDuration = `${turnMs}ms`;
 		line.style.transitionTimingFunction = "linear";
 		line.style.transform = "scaleX(0)";
-	}, [reduced]);
+	}, [reduced, turnMs]);
 	const urgent = seconds <= COUNTDOWN_SECONDS;
 	return (
 		<div
@@ -71,7 +73,11 @@ function Countdown(props: { side: Side }) {
 				data-urgent={urgent || undefined}
 				// Brighter in the last seconds, in step with the ticks (#505).
 				className={`h-full origin-center ${BAR[props.side]} ${urgent ? "brightness-125" : ""}`}
-				style={reduced ? { transform: `scaleX(${steps(seconds)})` } : undefined}
+				style={
+					reduced
+						? { transform: `scaleX(${steps(seconds, turnMs)})` }
+						: undefined
+				}
 			/>
 			<span className="sr-only">{clockTime(seconds)}</span>
 		</div>

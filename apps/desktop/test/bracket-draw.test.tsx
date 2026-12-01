@@ -24,40 +24,64 @@ const draw = (relaxed: Draw["relaxed"] = []): Draw => ({
 	relaxed,
 });
 
-test.each([
-	["en-US", "Tiered draw: 1 against 4, 2 against 3"],
-	["es-ES", "Sorteo por niveles: 1 contra 4, 2 contra 3"],
-])(
-	"SO15: %s summarizes the distinct tier matchups in one line",
-	async (locale, summary) => {
-		await renderInLocale(<BracketDraw draw={draw()} />, locale);
-		expect(screen.getByRole("paragraph").textContent).toBe(summary);
-		expect(screen.queryByRole("list")).toBeNull();
+test.each(["en-US", "es-ES"])(
+	"a draw that broke no rule shows no line in %s",
+	async (locale) => {
+		const { container } = await renderInLocale(
+			<BracketDraw draw={draw()} />,
+			locale,
+		);
+		expect(screen.queryByRole("paragraph")).toBeNull();
+		expect(container.textContent).not.toMatch(/Tiered draw|Sorteo por niveles/);
 	},
 );
 
-test("SO15: the summary uses the tiers in the draw data", async () => {
-	const twoTiers: Draw = {
-		...draw(),
-		tiers: [
-			{ team: "a", tier: 1 },
-			{ team: "b", tier: 2 },
+test.each([
+	[
+		"en-US",
+		[
+			"Same region in one half of the bracket: no other draw was possible",
+			"Rematch: no other pairing was possible",
 		],
-		pairs: [["a", "b"]],
-	};
-	await renderInLocale(<BracketDraw draw={twoTiers} />);
-	expect(screen.getByRole("paragraph").textContent).toBe(
-		"Tiered draw: 1 against 2",
-	);
-});
+	],
+	[
+		"es-ES",
+		[
+			"Misma región en una mitad del cuadro: no había otro sorteo posible",
+			"Revancha: no había otro cruce posible",
+		],
+	],
+])(
+	"%s explains each relaxed rule in words, in order, and nothing else",
+	async (locale, notes) => {
+		await renderInLocale(
+			<BracketDraw draw={draw(["regionHalf", "rematch"])} />,
+			locale,
+		);
+		expect(
+			screen.getAllByRole("paragraph").map((note) => note.textContent),
+		).toEqual(notes);
+	},
+);
 
-test("SO15: relaxed rules are explained below the summary in order", async () => {
-	await renderInLocale(<BracketDraw draw={draw(["regionHalf", "rematch"])} />);
-	expect(
-		screen.getAllByRole("paragraph").map((note) => note.textContent),
-	).toEqual([
-		"Tiered draw: 1 against 4, 2 against 3",
-		"Same region in one half of the bracket: no other draw was possible",
-		"Rematch: no other pairing was possible",
-	]);
-});
+test.each([
+	[
+		"en-US",
+		"Two teams from the same league in one group: no other place was possible",
+	],
+	[
+		"es-ES",
+		"Dos equipos de la misma liga en un grupo: no había otro hueco posible",
+	],
+])(
+	"%s explains a group draw that had to put two teams of a league together (#648)",
+	async (locale, note) => {
+		await renderInLocale(
+			<BracketDraw draw={{ ...draw(["league"]), kind: "pots" }} />,
+			locale,
+		);
+		expect(screen.getAllByRole("paragraph").map((p) => p.textContent)).toEqual([
+			note,
+		]);
+	},
+);

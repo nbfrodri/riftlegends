@@ -2,6 +2,10 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { pacing } from "../src/renderer/draft/broadcast/pacing";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
+import {
+	defaultDraftTimer,
+	draftTimer,
+} from "../src/renderer/settings/draft-timer";
 import { firstAvailable } from "./draft-board-kit";
 import { renderWithDraftCore, seedNextSeries } from "./draft-core";
 
@@ -13,6 +17,7 @@ vi.mock("../src/renderer/sound", () => ({
 
 beforeEach(() => sound.play.mockClear());
 afterEach(() => {
+	draftTimer.set(defaultDraftTimer);
 	cleanup();
 	vi.useRealTimers();
 });
@@ -39,6 +44,17 @@ async function start(timer: boolean) {
 test("my turn ticks once per second over its last 10 seconds", async () => {
 	await start(true);
 	await advance(pacing.turnMs - 10_000 - 100);
+	expect(ticks()).toHaveLength(0);
+	await advance(100);
+	expect(ticks()).toHaveLength(1);
+	await advance(9_000);
+	expect(ticks()).toHaveLength(10);
+});
+
+test("J2: with the shortest turn it still ticks over its last 10 seconds", async () => {
+	draftTimer.set({ enabled: false, seconds: 20 });
+	await start(true);
+	await advance(10_000 - 100);
 	expect(ticks()).toHaveLength(0);
 	await advance(100);
 	expect(ticks()).toHaveLength(1);

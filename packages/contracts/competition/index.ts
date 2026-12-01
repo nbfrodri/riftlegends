@@ -7,7 +7,8 @@ import {
 	type Competition,
 	competitionCriterion,
 	competitionSchema,
-	drawRule,
+	drawKind,
+	drawnRule,
 } from "./format";
 import { tournamentCreate, tournamentPreset } from "./tournament";
 
@@ -85,6 +86,11 @@ export const competitionCommands = defineCommands({
 		/** The timer setting of the app; the AI series never use it. */
 		timer: z.boolean().default(false),
 	}),
+	/**
+	 * Plays the pending series of `humanTeam` as an AI series, with the coach
+	 * of each team, and records it (plan 32, E5).
+	 */
+	"season.simulateSeries": z.strictObject({ series: id }),
 	/** Starts a tournament: a season of one competition with fixed teams (plan 31). */
 	"tournament.create": tournamentCreate,
 	...humanSeriesCommands,
@@ -94,6 +100,8 @@ const competitionRef = z.strictObject({ competition: id });
 export const competitionQueries = defineQueries({
 	"competition.standings": z.strictObject({ competition: id, stage: id }),
 	"competition.bracket": z.strictObject({ competition: id, stage: id }),
+	/** The draw of a stage as a ceremony, step by step (plan 33). */
+	"competition.draw": z.strictObject({ competition: id, stage: id }),
 	"competition.schedule": z.strictObject({
 		competition: id.optional(),
 		team: teamId.optional(),
@@ -101,6 +109,12 @@ export const competitionQueries = defineQueries({
 		toDay: z.int().min(0).optional(),
 	}),
 	"competition.qualified": competitionRef,
+	/**
+	 * Games won and lost by each champion, and by each player with each
+	 * champion, in the competition of `series` before it (#763): the same split
+	 * of a league, or the whole international.
+	 */
+	"competition.pickRecords": z.strictObject({ series: id }),
 	/** Every competition with its stages and state, and the day to play next. */
 	"season.overview": z.strictObject({}),
 	/**
@@ -188,16 +202,17 @@ const factCatalog = defineFacts({
 		rule: z.enum(["stageWinner", "standing", "points"]),
 		via: z.enum(["direct", "cascade"]),
 	},
-	/** A bracket draw, before the first series of its stage (plan 12 §6). */
+	/** A bracket or group draw, before the first series of its stage (plan 12 §6). */
 	"competition.drawn": {
 		competition: id,
 		stage: id,
-		/** Teams from the best seed down, with their 1-based tier. */
+		kind: drawKind.optional(),
+		/** Teams from the best seed down, with their 1-based tier (or pot). */
 		tiers: z.array(z.strictObject({ team: teamId, tier: z.int().min(1) })),
 		/** First-round series in bracket order, better seed first. */
 		pairs: z.array(pair(teamId)),
 		/** Constraints the draw had to break, in their order. */
-		relaxed: z.array(drawRule),
+		relaxed: z.array(drawnRule),
 	},
 	"competition.paired": {
 		competition: id,
