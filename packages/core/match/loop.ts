@@ -64,12 +64,11 @@ export function playMinute(
 	const { seed, game } = state.context;
 	const minute = state.minute + 1;
 	const start = gameSecond(minute, 0);
-	let current: MatchState = {
-		...state,
-		minute,
+	const earned = {
 		blue: earnPassive(state, "blue", minute),
 		red: earnPassive(state, "red", minute),
 	};
+	let current: MatchState = { ...state, minute, ...earned };
 	const streams = new Map<Contest, Rng>();
 	const queue: Step[] = contests
 		.filter((contest) => contest.due(current))
@@ -140,8 +139,32 @@ export function playMinute(
 			schedule();
 		} else if (current.window !== before) schedule();
 	}
+	// A nexus at second 0 ends the game as the minute begins: nobody earned
+	// that minute's passive income, as the players' stats count it.
+	if (end === 0) current = unearned(current, state, earned);
 	// Stable: events of the same second keep the order they resolved in.
 	return { state: current, events: events.sort((a, b) => a.second - b.second) };
+}
+
+/** `current` without the passive income each side earned from `before`. */
+function unearned(
+	current: MatchState,
+	before: MatchState,
+	earned: Record<"blue" | "red", MatchState["blue"]>,
+): MatchState {
+	const side = (which: "blue" | "red") => {
+		const now = current[which];
+		const was = before[which];
+		const won = earned[which];
+		return {
+			...now,
+			gold: now.gold - (won.gold - was.gold),
+			paid: now.paid.map(
+				(gold, i) => gold - ((won.paid[i] ?? 0) - (was.paid[i] ?? 0)),
+			),
+		};
+	};
+	return { ...current, blue: side("blue"), red: side("red") };
 }
 
 /**
@@ -152,7 +175,7 @@ export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
 	let state = createMatch(setup);
 	const events: MatchEvent[] = [];
 	const capture = trackSnapshots(state, setup.match);
-	const snapshots = [capture(state, [])];
+	const snapshots = [capture(state, [], 0)];
 	while (state.winner === null) {
 		if (state.minute >= RUNAWAY) {
 			throw new Error(`No nexus fell in ${RUNAWAY} minutes`);
@@ -160,7 +183,10 @@ export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
 		const next = playMinute(state, contests);
 		events.push(...next.events);
 		state = next.state;
-		snapshots.push(capture(state, next.events));
+		const elapsed = state.winner
+			? matchDuration(next.events.at(-1))
+			: state.minute * 60;
+		snapshots.push(capture(state, next.events, elapsed));
 	}
 	return { state, events, snapshots };
 }

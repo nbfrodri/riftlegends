@@ -1194,7 +1194,7 @@ Decisión 5 de [#762](#decisiones-del-usuario-29-11-2026).
 | Reparto de `FORM` | `PLAYER_FORM` = 600.000 (el rango de antes) y `TEAM_FORM` = 537.000 (600.000 × √0,8). Con cinco pesos iguales, una disputa recibe un quinto de la varianza de los jugadores, así que una pelea varía como antes. En su línea, un jugador varía más que antes. |
 | Calibración | K1–K30 en verde sin tocar bandas ni otras constantes. K1 (600 partidas, +10): control 67,83 → 66,50 %; empaquetado 68,67 → 67,50 %; campeones reales 66,17 → 65,83 %; real 64,50 → 64,17 %. K4 (1.000 partidas): control 17,6 → 15,4 %; empaquetado 16,5 → 16,1 %; campeones reales 16,8 % igual; real 17,6 → 16,3 %. El control queda cerca del suelo de K4 (15 %). |
 | Neutrales | Las partidas de C1 (`neutral.test.ts`) se regeneran con el código anterior a #339 y a #374 más #768 y este cambio: coinciden byte a byte con las de ahora. |
-| Instantánea | Arreglo aparte: cuando el nexo cae en el segundo 0 de un minuto, la última instantánea contaba a los jugadores un minuto de oro pasivo menos que al lado (pasaba ya en ~1,5 % de las semillas). Ahora cuenta los minutos que paga el bucle. |
+| Oro final | Arreglo aparte: cuando el nexo cae en el segundo 0 de un minuto, el lado cobraba el oro pasivo de ese minuto y sus jugadores no (pasaba ya en ~1,5 % de las semillas). Ahora no lo cobra nadie, como cuentan las estadísticas de `match.ended`. Los hechos no cambian. |
 | Versión | `SIM_VERSION` **28**; goldens regenerados. |
 
 ## Detalle movido del registro de decisiones
