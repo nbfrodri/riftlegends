@@ -2,7 +2,11 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { connectDisplaySettings } from "../src/renderer/display/display-store";
-import { TitleBar } from "../src/renderer/title-bar";
+import {
+	CaptionActions,
+	TitleBar,
+	WindowFrame,
+} from "../src/renderer/title-bar";
 import type { WindowControls } from "../src/shared/bridge";
 import { fakeSettings } from "./fake-settings";
 import { renderInLocale } from "./render-in-locale";
@@ -121,12 +125,22 @@ test("plan 32, D2: hides in full screen and comes back in window mode", async ()
 	const main = fakeSettings();
 	const disconnect = connectDisplaySettings(main.api);
 	try {
-		await renderInLocale(<TitleBar controls={fakeControls().controls} />);
+		await renderInLocale(
+			<WindowFrame controls={fakeControls().controls}>
+				<CaptionActions>
+					<button type="button">Main menu</button>
+				</CaptionActions>
+			</WindowFrame>,
+		);
+		const menu = () => screen.getByRole("button", { name: "Main menu" });
+		expect(screen.getByRole("banner").contains(menu())).toBe(true);
 		expect(screen.getByText("Rift Legends")).toBeTruthy();
 		act(() => main.emit({ fullScreen: true }));
 		expect(screen.queryByText("Rift Legends")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+		expect(menu()).toBeTruthy();
 		act(() => main.emit({ fullScreen: false }));
+		expect(screen.getByRole("banner").contains(menu())).toBe(true);
 		expect(screen.getByText("Rift Legends")).toBeTruthy();
 	} finally {
 		disconnect();

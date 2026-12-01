@@ -4,7 +4,7 @@ import { CoreErrorMessage } from "../core";
 import { ALL, type CalendarSearch, ScheduleView } from "./schedule-view";
 import { useExhibitionSeason, useSeasonOverview } from "./season";
 
-// `/calendario`, the sidebar «Calendar» (#593): every competition of the
+// `/sandbox/calendario`, the Sandbox calendar (#593): every competition of the
 // season in one calendar. With careers it will also hold scrims, training,
 // transfers and events.
 
@@ -67,7 +67,7 @@ function Season({
 			}
 			onOpen={(slot) =>
 				void navigate({
-					to: "/competicion/serie/$series",
+					to: "/sandbox/serie/$series",
 					params: { series: slot.id },
 				})
 			}

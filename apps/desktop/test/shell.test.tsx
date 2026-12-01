@@ -9,10 +9,10 @@ import { hostCore, renderWithCore } from "./season-core";
 
 afterEach(cleanup);
 
-async function openMenu(locale = "es-ES") {
+async function openMenu(locale = "es-ES", router = createAppRouter()) {
 	await renderWithCore(
 		<AssetsProvider api={fakeAssets().api}>
-			<RouterProvider router={createAppRouter()} />
+			<RouterProvider router={router} />
 		</AssetsProvider>,
 		hostCore(),
 		locale,
@@ -87,10 +87,12 @@ test.each([
 });
 
 test("M6: Volver returns to the menu and reopening Settings restores its tab", async () => {
-	const user = await openMenu();
+	const router = createAppRouter();
+	const user = await openMenu("es-ES", router);
 	await user.click(await screen.findByRole("button", { name: "Ajustes" }));
 	await user.click(await screen.findByRole("tab", { name: "Sonido" }));
 	expect(sidebar()).toBeNull();
+	const entries = router.history.length;
 	await user.click(button("Volver"));
 	await screen.findByRole("navigation", { name: "Menú principal" });
 	await user.click(button("Ajustes"));
@@ -99,4 +101,5 @@ test("M6: Volver returns to the menu and reopening Settings restores its tab", a
 			"aria-selected",
 		),
 	).toBe("true");
+	expect(router.history.length).toBe(entries);
 });

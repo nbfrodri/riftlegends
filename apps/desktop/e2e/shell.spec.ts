@@ -1,118 +1,86 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-const sidebar = (page: Page) =>
-	page.getByRole("complementary", { name: "Sidebar" });
-const sections = (page: Page) =>
-	page.getByRole("navigation", { name: "Club sections" });
-const sidebarToggle = (page: Page) =>
-	page.getByRole("button", { name: /^(collapse|expand)$/i });
-const heading = (page: Page) => page.getByRole("heading", { level: 1 });
-const sidebarWidth = (page: Page) => () =>
-	sidebar(page).evaluate((element) => element.getBoundingClientRect().width);
-
-test("follows the system language", async ({ appWindow }) => {
+test("the English menu fits the minimum window with every action in view", async ({
+	appWindow,
+}) => {
+	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await expect(appWindow.locator("html")).toHaveAttribute("lang", "en");
+	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
+	await expect(menu.getByRole("button")).toHaveCount(7);
+	for (const action of await menu.getByRole("button").all())
+		await expect(action).toBeInViewport({ ratio: 1 });
+	const main = appWindow.getByRole("main");
+	expect(
+		await main.evaluate(
+			(el) =>
+				el.scrollWidth === el.clientWidth &&
+				el.scrollHeight === el.clientHeight,
+		),
+	).toBe(true);
 	await expect(
-		sections(appWindow).getByRole("button", { name: "Market" }),
-	).toBeVisible();
+		appWindow.getByRole("complementary", { name: "Sidebar" }),
+	).toHaveCount(0);
 });
 
 test.describe("with a Spanish system", () => {
 	test.use({ systemLocale: "es-ES" });
-
-	test("labels the shell and the title bar in Spanish", async ({
+	test("labels the menu and the title bar in Spanish", async ({
 		appWindow,
 	}) => {
 		await expect(appWindow.locator("html")).toHaveAttribute("lang", "es");
-		const nav = appWindow.getByRole("navigation", {
-			name: "Secciones del club",
-		});
-		await expect(nav.getByRole("button", { name: "Mercado" })).toBeVisible();
+		await expect(
+			appWindow
+				.getByRole("navigation", { name: "Menú principal" })
+				.getByRole("button", { name: "Draft rápido" }),
+		).toBeVisible();
 		await expect(
 			appWindow.getByRole("banner").getByRole("button", { name: "Cerrar" }),
 		).toBeVisible();
 	});
 });
 
-test("T6: Alt+B toggles the sidebar and Draft collapses it", async ({
+test("Tab moves visible keyboard focus between modes and Enter opens one", async ({
 	appWindow,
 }) => {
-	const toggle = sidebarToggle(appWindow);
-	// The app opens on Draft, which starts collapsed.
-	await expect(heading(appWindow)).toHaveText("Set up series");
-	await expect(toggle).toHaveAttribute("aria-expanded", "false");
-	await expect.poll(sidebarWidth(appWindow)).toBe(58);
-
-	await appWindow.keyboard.press("Alt+B");
-	await expect(toggle).toHaveAttribute("aria-expanded", "true");
-	await expect.poll(sidebarWidth(appWindow)).toBe(196);
-
-	await sections(appWindow).getByRole("button", { name: "Market" }).click();
-	await expect(heading(appWindow)).toHaveText("Market");
-	await expect(toggle).toHaveAttribute("aria-expanded", "true");
-
-	await sections(appWindow).getByRole("button", { name: "Draft" }).click();
-	await expect(toggle).toHaveAttribute("aria-expanded", "false");
-	await expect.poll(sidebarWidth(appWindow)).toBe(58);
-
-	await appWindow.keyboard.press("Alt+B");
-	await expect(toggle).toHaveAttribute("aria-expanded", "true");
-	await expect.poll(sidebarWidth(appWindow)).toBe(196);
-});
-
-test("T6: arrow keys move a visible focus between sections", async ({
-	appWindow,
-}) => {
-	const nav = sections(appWindow);
-	await nav.getByRole("button", { name: "Draft" }).focus();
-	await appWindow.keyboard.press("ArrowDown");
-	const market = nav.getByRole("button", { name: "Market" });
-	await expect(nav.getByRole("button", { name: "Tournament" })).toBeFocused();
-	await appWindow.keyboard.press("ArrowDown");
-	await expect(nav.getByRole("button", { name: "Champions" })).toBeFocused();
-	await appWindow.keyboard.press("ArrowDown");
-	await expect(nav.getByRole("button", { name: "Database" })).toBeFocused();
-	await appWindow.keyboard.press("ArrowDown");
-	await expect(market).toBeFocused();
-	await expect(market).toHaveCSS("outline-style", "solid");
-	// The used width snaps to device pixels (2.4px at a 0.8 scale), so only
-	// check that the ring is there.
+	await appWindow.getByRole("button", { name: "Quick draft" }).focus();
+	await appWindow.keyboard.press("Tab");
+	const tournament = appWindow.getByRole("button", {
+		name: "Tournament",
+		exact: true,
+	});
+	await expect(tournament).toBeFocused();
+	await expect(tournament).toHaveCSS("outline-style", "solid");
 	expect(
-		await market.evaluate((element) =>
-			Number.parseFloat(getComputedStyle(element).outlineWidth),
+		await tournament.evaluate((el) =>
+			Number.parseFloat(getComputedStyle(el).outlineWidth),
 		),
 	).toBeGreaterThanOrEqual(2);
 	await appWindow.keyboard.press("Enter");
-	await expect(heading(appWindow)).toHaveText("Market");
+	await expect(appWindow.getByRole("heading", { level: 1 })).toHaveText(
+		"Tournament",
+	);
 });
 
-test("T7: navigating keeps the window location unchanged", async ({
+test("T7: navigating through modes keeps the window location unchanged", async ({
 	appWindow,
 }) => {
-	await expect(heading(appWindow)).toHaveText("Set up series");
+	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
+	await expect(menu).toBeVisible();
 	const initial = await appWindow.evaluate(() => location.href);
-	// The E2E test seam may add its query (`?content=fictional`).
 	expect(initial).toMatch(/^file:.*index\.html(\?[^#]*)?$/);
-	const initialLength = await appWindow.evaluate(() => history.length);
-	for (const [name, title] of [
-		["Market", "Market"],
-		["Settings", "Settings"],
-		["Draft", "Set up series"],
+	const length = await appWindow.evaluate(() => history.length);
+	for (const [name, title, back] of [
+		["Database", "Database", "Main menu"],
+		["Settings", "Settings", "Back"],
+		["Quick draft", "Set up series", "Main menu"],
 	] as const) {
-		await sections(appWindow).getByRole("button", { name }).click();
-		await expect(heading(appWindow)).toHaveText(title);
+		await menu.getByRole("button", { name }).click();
+		await expect(appWindow.getByRole("heading", { level: 1 })).toHaveText(
+			title,
+		);
 		expect(await appWindow.evaluate(() => location.href)).toBe(initial);
+		await appWindow.getByRole("button", { name: back, exact: true }).click();
+		await expect(menu).toBeVisible();
 	}
-	expect(await appWindow.evaluate(() => history.length)).toBe(initialLength);
-});
-
-test("T11: the sidebar animates its width only without reduced motion", async ({
-	appWindow,
-}) => {
-	const aside = sidebar(appWindow);
-	await appWindow.emulateMedia({ reducedMotion: "no-preference" });
-	await expect(aside).not.toHaveCSS("transition-duration", "0s");
-	await appWindow.emulateMedia({ reducedMotion: "reduce" });
-	await expect(aside).toHaveCSS("transition-duration", "0s");
+	expect(await appWindow.evaluate(() => history.length)).toBe(length);
 });

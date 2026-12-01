@@ -26,9 +26,10 @@ test("waits for the installed real catalog before opening the landing screen", a
 	});
 	await expect(page.getByRole("navigation")).toHaveCount(0);
 	await page.getByRole("button", { name: "Continue" }).click();
-	await expect(
-		page.getByRole("heading", { name: "Set up series" }),
-	).toBeVisible({ timeout: 15000 });
+	await expect(page.getByRole("navigation", { name: "Main menu" })).toBeVisible(
+		{ timeout: 15000 },
+	);
+	await page.getByRole("button", { name: "Quick draft", exact: true }).click();
 	await expect(
 		page.getByRole("button", { name: "Start series" }),
 	).toBeEnabled();
@@ -60,7 +61,7 @@ test("C3: cleared offline, the kept catalog lets the player continue", async ({
 		.getByRole("button", { name: "Continue" })
 		.click({ timeout: 15000 });
 	await page
-		.getByRole("navigation", { name: "Club sections" })
+		.getByRole("navigation", { name: "Main menu" })
 		.getByRole("button", { name: "Settings" })
 		.click();
 	await page.getByRole("tab", { name: "Data" }).click();

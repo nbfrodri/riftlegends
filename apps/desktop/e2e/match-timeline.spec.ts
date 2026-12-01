@@ -270,6 +270,9 @@ test("replays a drafted game and continues to its result", async ({
 	try {
 		const page = await app.firstWindow();
 		await page.setViewportSize({ width: 1280, height: 720 });
+		await page
+			.getByRole("button", { name: "Draft rápido", exact: true })
+			.click();
 		await app.evaluate(prepareDraft);
 		await page.getByRole("button", { name: "Empezar serie" }).click();
 		await page.getByRole("button", { name: "Jugar", exact: true }).click();
@@ -418,6 +421,9 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 	try {
 		const page = await app.firstWindow();
 		await page.setViewportSize({ width: 1280, height: 720 });
+		await page
+			.getByRole("button", { name: "Draft rápido", exact: true })
+			.click();
 		await app.evaluate(prepareDraft);
 		await page.getByRole("button", { name: "Empezar serie" }).click();
 		await page.getByRole("button", { name: "Jugar", exact: true }).click();
@@ -541,6 +547,9 @@ test("#374: each player's two spells in the face to face, dimmed with a countdow
 	try {
 		const page = await app.firstWindow();
 		await page.setViewportSize({ width: 1280, height: 720 });
+		await page
+			.getByRole("button", { name: "Draft rápido", exact: true })
+			.click();
 		await app.evaluate(prepareDraft);
 		await page.getByRole("button", { name: "Empezar serie" }).click();
 		await page.getByRole("button", { name: "Jugar", exact: true }).click();

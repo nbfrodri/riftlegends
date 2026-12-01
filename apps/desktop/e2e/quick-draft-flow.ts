@@ -45,6 +45,7 @@ export async function playQuickDraftBo5(
 	const choices = page.getByRole("radiogroup").getByRole("radio");
 	const draft = heading("Draft");
 
+	await button("Draft rápido").click();
 	await expect(heading("Configurar serie")).toBeVisible();
 	await page.getByRole("radio", { name: "Bo5" }).check({ force: true });
 	// Fearless hard is the default: champions played earlier are locked.

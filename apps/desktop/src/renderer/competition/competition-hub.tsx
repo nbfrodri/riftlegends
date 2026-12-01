@@ -31,7 +31,7 @@ import { type CompetitionOverview, useSeasonOverview } from "./season";
 import { StageStandings } from "./standings/stage-standings";
 import { StageSwiss } from "./swiss/stage-swiss";
 
-// `/competicion/$competition`: the hub of one competition (plan 31), with a
+// `/sandbox/$competition`: the hub of one competition (plan 31), with a
 // view per tab: the standings of a stage (U3), its schedule (U4) and, when the
 // stage is played as one, its bracket (U6, #605) or its Swiss rounds (U7,
 // #487). What the hub shows lives in the route's search, so coming back from
@@ -100,7 +100,7 @@ export function CompetitionHub({
 					</div>
 					<Button
 						variant="secondary"
-						onClick={() => void navigate({ to: "/competicion" })}
+						onClick={() => void navigate({ to: "/sandbox" })}
 					>
 						{t("competition.hub.back")}
 					</Button>

@@ -183,3 +183,31 @@ a:any-link {
 		}
 	}
 }
+
+/* The diagonal cut of the Caja mark, on a field of fine drafting lines. */
+.menu-stage {
+	background-image:
+		radial-gradient(
+			ellipse at 82% 18%,
+			color-mix(in srgb, var(--color-action) 9%, transparent),
+			transparent 58%
+		),
+		linear-gradient(
+			115deg,
+			transparent 62%,
+			color-mix(in srgb, var(--color-line) 17%, transparent) 62%,
+			transparent 85%
+		);
+}
+
+.menu-tile::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: repeating-linear-gradient(
+		135deg,
+		transparent 0 17px,
+		color-mix(in srgb, var(--color-action) 12%, transparent) 17px 18px
+	);
+	clip-path: polygon(42% 0, 100% 0, 100% 70%);
+}

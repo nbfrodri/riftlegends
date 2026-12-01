@@ -49,7 +49,7 @@ export function StageStandings({
 			stageOf={stageOf}
 			teamName={teamName}
 			onOpenTeam={(team) =>
-				void navigate({ to: "/competicion/equipo/$team", params: { team } })
+				void navigate({ to: "/sandbox/equipo/$team", params: { team } })
 			}
 		/>
 	);
