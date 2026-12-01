@@ -443,6 +443,17 @@ describe("plan 32, C4: settings:reset", () => {
 		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(0.9);
 	});
 
+	test("on a screen where no scale fits, it goes back to 100 % and reloads (#792)", () => {
+		const { invoke, mainFrame, window, stored } = setup(
+			{ ...defaultMainSettings, zoom: 90 },
+			{ workArea: { x: 0, y: 0, width: 1024, height: 720 }, size: [1024, 720] },
+		);
+		invoke(settingsChannels.reset, mainFrame);
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(1);
+		expect(stored()).toMatchObject({ zoom: 100 });
+		expect(window.webContents.reload).toHaveBeenCalledOnce();
+	});
+
 	test("refuses a frame that is not the main one", () => {
 		const { invoke, window } = setup(saved, { fullScreen: true });
 		expect(() => invoke(settingsChannels.reset, { id: "frame" })).toThrow(
