@@ -36,8 +36,8 @@ test.each([
 			"Sandbox",
 			"Campeones",
 			"Base de datos",
-			"Ajustes",
 		],
+		"Ajustes",
 		"Continuar",
 		"Cargar",
 	],
@@ -52,18 +52,24 @@ test.each([
 			"Sandbox",
 			"Champions",
 			"Database",
-			"Settings",
 		],
+		"Settings",
 		"Continue",
 		"Load",
 	],
 ] as const)(
 	"M1: startup actions with no saved careers in %s",
-	async (locale, title, career, actions, resume, load) => {
+	async (locale, title, career, actions, settings, resume, load) => {
 		await openMenu(locale);
 		const menu = await screen.findByRole("navigation", { name: title });
 		expect(within(menu).getByText(career)).toBeTruthy();
 		expect(within(menu).getAllByRole("button")).toEqual(actions.map(button));
+		// Settings sits apart, top right by the title, so it is easy to find.
+		expect(within(menu).queryByRole("button", { name: settings })).toBeNull();
+		expect(
+			button(settings).compareDocumentPosition(menu) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 		expect(button(actions[0]).hasAttribute("disabled")).toBe(true);
 		expect(within(menu).queryByText(resume)).toBeNull();
 		expect(within(menu).queryByText(load)).toBeNull();
