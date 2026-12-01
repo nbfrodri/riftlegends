@@ -8,6 +8,9 @@ test("keeps the AI panel preference when the draft screen is reopened", async ({
 	electronApp,
 }) => {
 	async function openDraft() {
+		await appWindow
+			.getByRole("button", { name: "Quick draft", exact: true })
+			.click();
 		await seedNextSeries(electronApp, 7);
 		await appWindow.getByRole("button", { name: "Start series" }).click();
 		await appWindow.getByRole("button", { name: "Confirm choice" }).click();
@@ -21,11 +24,9 @@ test("keeps the AI panel preference when the draft screen is reopened", async ({
 	await panel.getByText("AI decisions").click();
 	await expect(empty).toBeVisible();
 
-	const navigation = appWindow.getByRole("navigation", {
-		name: "Club sections",
-	});
-	await navigation.getByRole("button", { name: "Market" }).click();
-	await navigation.getByRole("button", { name: "Draft" }).click();
+	await appWindow
+		.getByRole("button", { name: "Main menu", exact: true })
+		.click();
 	await openDraft();
 	await expect(empty).toBeVisible();
 });

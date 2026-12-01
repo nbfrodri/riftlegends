@@ -8,8 +8,8 @@ test("the roster opens the player card and Escape gives the focus back", async (
 }) => {
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await appWindow
-		.getByRole("navigation", { name: "Club sections" })
-		.getByRole("button", { name: "Competition" })
+		.getByRole("navigation", { name: "Main menu" })
+		.getByRole("button", { name: "Sandbox" })
 		.click();
 	await appWindow
 		.getByRole("list", { name: "Competitions" })

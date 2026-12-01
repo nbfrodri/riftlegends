@@ -108,7 +108,7 @@ describe("plan 32, E1: Settings as tabs", () => {
 		expect(router.history.length).toBe(length);
 
 		for (let round = 0; round < 2; round++) {
-			await router.navigate({ to: "/mercado" });
+			await router.navigate({ to: "/sandbox/mercado" });
 			await screen.findByRole("heading", { level: 1, name: "Market" });
 			router.history.back();
 			await screen.findByRole("heading", { level: 1, name: "Settings" });

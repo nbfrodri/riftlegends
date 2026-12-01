@@ -1,5 +1,13 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+	createContext,
+	type ReactNode,
+	use,
+	useEffect,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { WindowControls } from "../shared/bridge";
 import {
@@ -28,7 +36,43 @@ function Glyph({ path }: { path: string }) {
 const controlButton =
 	"grid h-full w-11 cursor-pointer place-items-center text-muted [app-region:no-drag] hover:bg-surface hover:text-text";
 
-export function TitleBar({ controls }: { controls: WindowControls }) {
+const CaptionSlot = createContext<HTMLDivElement | null>(null);
+
+export function WindowFrame({
+	controls,
+	children,
+}: {
+	controls: WindowControls;
+	children: ReactNode;
+}) {
+	const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+	return (
+		<div className="flex h-dvh flex-col">
+			<TitleBar controls={controls} actionsRef={setSlot} />
+			<CaptionSlot value={slot}>{children}</CaptionSlot>
+		</div>
+	);
+}
+
+/** Full screen has no native caption. Use its space for the mode controls. */
+export function CaptionActions({ children }: { children: ReactNode }) {
+	const slot = use(CaptionSlot);
+	return slot ? (
+		createPortal(children, slot)
+	) : (
+		<div className="flex h-8 shrink-0 items-center gap-2 border-line border-b bg-panel px-gutter">
+			{children}
+		</div>
+	);
+}
+
+export function TitleBar({
+	controls,
+	actionsRef,
+}: {
+	controls: WindowControls;
+	actionsRef?: (element: HTMLDivElement | null) => void;
+}) {
 	const { t } = useTranslation();
 	const [maximized, setMaximized] = useState(false);
 	const [canMinimize, setCanMinimize] = useState(false);
@@ -80,6 +124,10 @@ export function TitleBar({ controls }: { controls: WindowControls }) {
 					height="16"
 				/>
 				<span>{t("shell.title")}</span>
+				<div
+					ref={actionsRef}
+					className="ml-2 flex items-center gap-2 font-sans tracking-normal [app-region:no-drag]"
+				/>
 			</div>
 			<div className="flex h-full [app-region:no-drag]">
 				{canMinimize && (

@@ -32,7 +32,7 @@ async function open(locale = "en-US") {
 		testCatalog(ids),
 	);
 	await renderWithDraftCore(
-		<RouterProvider router={createAppRouter("/mercado")} />,
+		<RouterProvider router={createAppRouter("/sandbox/mercado")} />,
 		locale,
 		undefined,
 		undefined,

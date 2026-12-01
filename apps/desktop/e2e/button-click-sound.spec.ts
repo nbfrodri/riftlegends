@@ -13,7 +13,7 @@ test("a button click plays the click sound, a disabled one does not", async ({
 		page.evaluate(() => performance.getEntriesByName("sound:click").length);
 	await page.evaluate(() => performance.clearMarks("sound:click"));
 
-	await page.getByRole("button", { name: "Draft", exact: true }).click();
+	await page.getByRole("button", { name: "Quick draft", exact: true }).click();
 	await expect.poll(clicks).toBe(1);
 
 	// "Start series" is disabled until a team is chosen.

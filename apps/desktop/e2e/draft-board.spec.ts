@@ -3,6 +3,12 @@ import { seedNextSeries } from "./quick-draft-flow";
 
 test.use({ appEnv: { RIFT_E2E_CORE: "1" } });
 
+test.beforeEach(async ({ appWindow }) => {
+	await appWindow
+		.getByRole("button", { name: "Quick draft", exact: true })
+		.click();
+});
+
 test("pins a champion card without selecting a ban", async ({
 	appWindow,
 	electronApp,

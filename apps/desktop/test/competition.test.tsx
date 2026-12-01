@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
 import { hostCore, renderWithCore } from "./season-core";
 
-// Plan 31, U1 and U2: the «Competición» route with the exhibition season.
+// Plan 31, U1 and U2: the Sandbox route with the exhibition season.
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -16,7 +16,7 @@ afterEach(() => {
 
 async function open(api = hostCore(), locale = "en-US") {
 	await renderWithCore(
-		<RouterProvider router={createAppRouter("/competicion")} />,
+		<RouterProvider router={createAppRouter("/sandbox")} />,
 		api,
 		locale,
 	);
@@ -44,16 +44,12 @@ const days = (api: ReturnType<typeof hostCore>) =>
 	new Set(batches(api).map(([c]) => (c.payload as { day: number }).day)).size;
 
 describe("season overview (U1)", () => {
-	it("is a sidebar section that creates the exhibition season on entry", async () => {
+	it("opens Sandbox and creates the exhibition season on entry", async () => {
 		const { api } = await open(undefined, "es-ES");
 		expect(
-			screen.getByRole("heading", { level: 1, name: "Competición" }),
+			screen.getByRole("heading", { level: 1, name: "Sandbox" }),
 		).toBeTruthy();
-		expect(
-			within(screen.getByRole("navigation", { name: "Secciones del club" }))
-				.getByRole("button", { name: "Competición" })
-				.getAttribute("aria-current"),
-		).toBe("page");
+		expect(screen.getByRole("button", { name: "Menú principal" })).toBeTruthy();
 		expect(screen.getByText(/^Temporada de exhibición 2026$/)).toBeTruthy();
 		const kinds = api.send.mock.calls.map(([c]) => c.kind);
 		expect(kinds).toEqual(["season.create"]);
@@ -112,11 +108,9 @@ describe("season overview (U1)", () => {
 		expect(
 			await screen.findByRole("heading", { level: 1, name: "Rift League" }),
 		).toBeTruthy();
-		await user.click(
-			screen.getByRole("button", { name: "Back to Competition" }),
-		);
+		await user.click(screen.getByRole("button", { name: "Back to Sandbox" }));
 		expect(
-			await screen.findByRole("heading", { level: 1, name: "Competition" }),
+			await screen.findByRole("heading", { level: 1, name: "Sandbox" }),
 		).toBeTruthy();
 	});
 });

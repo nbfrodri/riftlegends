@@ -44,7 +44,7 @@ export function StageSwiss({
 			team={team}
 			onOpenSeries={(series) =>
 				void navigate({
-					to: "/competicion/serie/$series",
+					to: "/sandbox/serie/$series",
 					params: { series },
 				})
 			}

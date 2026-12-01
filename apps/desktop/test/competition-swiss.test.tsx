@@ -411,7 +411,7 @@ describe("U7: the Swiss stage in the competition hub", () => {
 				},
 			});
 		});
-		const router = createAppRouter("/competicion/rift-league");
+		const router = createAppRouter("/sandbox/rift-league");
 		await renderWithCore(<RouterProvider router={router} />, api);
 		const user = userEvent.setup();
 		await user.click(
