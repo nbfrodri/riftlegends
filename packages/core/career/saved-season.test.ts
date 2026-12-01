@@ -14,7 +14,7 @@ import {
 // plus one row per series record, and read back the same with the career's
 // own content. A save writes only the records that are new since the last.
 
-type Step = { batch: number | null; simulate: boolean };
+type Step = { batch: number | null; simulate: boolean; turns: number };
 
 /** One command of the user's draft, as the screens would send it. */
 function draftTurn(game: Core) {
@@ -47,10 +47,15 @@ function draftTurn(game: Core) {
 }
 
 /** Moves the season one command on; false once it is over. */
-function advance(game: Core, { batch, simulate }: Step) {
+function advance(game: Core, { batch, simulate, turns }: Step) {
 	const { season: running, human } = game.state();
 	if (human && human.state.phase !== "over") {
-		draftTurn(game);
+		for (
+			let n = 0;
+			n < turns && game.state().human?.state.phase !== "over";
+			n++
+		)
+			draftTurn(game);
 		return true;
 	}
 	if (running?.pending) {
@@ -68,7 +73,11 @@ function advance(game: Core, { batch, simulate }: Step) {
 const step = fc.record({
 	batch: fc.option(fc.integer({ min: 1, max: 2 })),
 	simulate: fc.boolean(),
+	// Commands of the user's draft in one step, so a walk can end the season.
+	turns: fc.integer({ min: 1, max: 40 }),
 });
+
+const { humanTeam: _, ...aiOnly } = season;
 
 /** What the career keeps of a season session. */
 const kept = ({ loadContent: _, browse: __, ...rest }: SeasonSession) => rest;
@@ -123,20 +132,25 @@ function expectReadBack(current: CareerSeason, read: CareerSeason) {
 describe("saved season", () => {
 	it("P5: reads back every state of a season played in any order", () => {
 		fc.assert(
-			fc.property(fc.array(step, { maxLength: 60 }), (steps) => {
-				const game = core();
-				const disk = saver();
-				game.send("season.create", season);
-				disk.save(kept(game.state()));
-				for (const next of steps) {
-					if (!advance(game, next)) break;
-					const current = kept(game.state());
-					disk.save(current);
-					const content = current.season?.content;
-					if (!content) throw new Error("no season");
-					expectReadBack(current, disk.read(content));
-				}
-			}),
+			fc.property(
+				fc.boolean(),
+				fc.array(step, { maxLength: 40, size: "max" }),
+				(human, steps) => {
+					const game = core();
+					const disk = saver();
+					// Without the user, a day plays two AI series and can stop between them.
+					game.send("season.create", human ? season : aiOnly);
+					disk.save(kept(game.state()));
+					for (const next of steps) {
+						if (!advance(game, next)) break;
+						const current = kept(game.state());
+						disk.save(current);
+						const content = current.season?.content;
+						if (!content) throw new Error("no season");
+						expectReadBack(current, disk.read(content));
+					}
+				},
+			),
 			{ numRuns: 8 },
 		);
 	});
@@ -153,7 +167,7 @@ describe("saved season", () => {
 		const game = core();
 		game.send("season.create", season);
 		const disk = saver();
-		while (advance(game, { batch: null, simulate: true }))
+		while (advance(game, { batch: null, simulate: true, turns: 1 }))
 			disk.save(kept(game.state()));
 		const current = kept(game.state());
 		expect(game.query("season.overview", {})).toMatchObject({ day: null });
@@ -172,8 +186,10 @@ describe("saved season", () => {
 		const game = core();
 		game.send("season.create", season);
 		const disk = saver();
-		while (!game.state().human) advance(game, { batch: null, simulate: false });
-		for (let n = 0; n < 5; n++) advance(game, { batch: null, simulate: false });
+		while (!game.state().human)
+			advance(game, { batch: null, simulate: false, turns: 1 });
+		for (let n = 0; n < 5; n++)
+			advance(game, { batch: null, simulate: false, turns: 1 });
 		const current = kept(game.state());
 		disk.save(current);
 		const running = current.season;

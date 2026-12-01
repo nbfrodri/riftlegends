@@ -29,8 +29,7 @@ import {
 import { meta, tempDir } from "./toy";
 
 // Plan 13, P5 (#727) with a real SQLite file: a season saved command by
-// command, in batches and with the user's series simulated, reads back the
-// same state from the file.
+// command reads back the same state from the file, with one row per series.
 
 const dir = tempDir();
 const file = () => join(dir(), "career.sqlite");
@@ -62,7 +61,7 @@ const command = (
 	return parsed.command;
 };
 
-function playSaved() {
+function playSaved(body: object) {
 	const fresh = openSession<SeasonSession>(
 		1,
 		seasonStateWith(function* () {
@@ -71,7 +70,7 @@ function playSaved() {
 	);
 	const created = seasonDispatcher.handle(
 		fresh,
-		command(fresh, "season.create", season),
+		command(fresh, "season.create", body),
 	);
 	let session = created.session;
 	const store: CareerStore = createCareer(file(), {
@@ -95,8 +94,16 @@ function playSaved() {
 }
 
 describe("a season saved in a career file", () => {
-	it("P5: reads back the state of every command, with one row per series", () => {
-		const game = playSaved();
+	const { humanTeam: _, ...aiOnly } = season;
+
+	// With the user, each day waits for its series, which is simulated; without
+	// it, a day of two series stops after the first and keeps its day log.
+	it.each([
+		["with the user's series simulated", season, false],
+		["in batches of one series", aiOnly, true],
+	])("P5: reads back the state of every command, %s", (_name, body, logs) => {
+		const game = playSaved(body);
+		let dayLogs = 0;
 		const check = () => {
 			const store = openCareer(file());
 			const loaded = store.load();
@@ -105,6 +112,7 @@ describe("a season saved in a career file", () => {
 			expect(saveSeason(read).state).toBe(saveSeason(game.state()).state);
 			expect(read.season?.records).toStrictEqual(game.state().season?.records);
 			expect(read.dayLog).toStrictEqual(game.state().dayLog);
+			if (read.dayLog) dayLogs++;
 			return loaded.series.length;
 		};
 		let rows = 0;
@@ -123,6 +131,7 @@ describe("a season saved in a career file", () => {
 		game.store.close();
 		expect(rows).toBe(game.state().season?.records.size);
 		expect(rows).toBe(6);
+		expect(dayLogs > 0).toBe(logs);
 	});
 });
 

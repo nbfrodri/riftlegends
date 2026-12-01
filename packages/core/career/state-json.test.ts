@@ -29,7 +29,10 @@ const { value } = fc.letrec((tie) => ({
 		tie("set"),
 	),
 	array: fc.array(tie("value"), { maxLength: 4 }),
-	object: fc.dictionary(key, tie("value"), { maxKeys: 4 }),
+	object: fc.dictionary(key, tie("value"), {
+		maxKeys: 4,
+		noNullPrototype: true,
+	}),
 	map: fc
 		.array(fc.tuple(fc.oneof(key, fc.integer()), tie("value")), {
 			maxLength: 4,
@@ -69,6 +72,7 @@ describe("state JSON", () => {
 			id = "forge";
 		}
 		expect(() => writeState({ team: new Team() })).toThrow(/Team/);
+		expect(() => writeState({ bare: Object.create(null) })).toThrow(/null/);
 		expect(() => writeState({ n: Number.NaN })).toThrow(/NaN/);
 		expect(() => writeState([Number.POSITIVE_INFINITY])).toThrow(/Infinity/);
 		expect(() => writeState({ big: 1n })).toThrow(/bigint/);

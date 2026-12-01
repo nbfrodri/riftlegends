@@ -1,7 +1,6 @@
 export * from "./career/saved-season";
 export { buildCalendar } from "./competition/calendar";
 export {
-	type SeasonContent,
 	type SeasonSession,
 	seasonDispatcher,
 	seasonStateWith,

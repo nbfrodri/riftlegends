@@ -90,6 +90,12 @@ const writes = (record: CommandRecord) => {
 			record.last.key,
 		);
 		db.prepare("UPDATE meta SET game_date = ?").run(record.gameDate);
+		// A series saved again keeps its row, and so its place in the load order.
+		const series = db.prepare(
+			"INSERT INTO series (id, record) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET record = excluded.record",
+		);
+		for (const { id, record: json } of record.series ?? [])
+			series.run(id, json);
 	};
 };
 
@@ -112,7 +118,10 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		content: JSON.parse(content.json as string),
 		position: state.position as number,
 		state: state.state as string,
-		series: [],
+		series: db
+			.prepare("SELECT id, record FROM series ORDER BY rowid")
+			.all()
+			.map((row) => ({ id: row.id as string, record: row.record as string })),
 		last: {
 			expectedPosition: state.last_expected as number,
 			key: state.last_key as string,
