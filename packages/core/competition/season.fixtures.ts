@@ -105,6 +105,8 @@ export function client() {
 			return seasonDispatcher.query(session, parsed.query);
 		},
 		position: () => session.position,
+		/** The session's state, for tests that read or edit what it keeps. */
+		state: () => session.state,
 	};
 }
 
