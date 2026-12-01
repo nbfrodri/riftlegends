@@ -54,6 +54,8 @@ export interface QueryViews {
 		unknown
 	>)[];
 	"season.overview": z.infer<typeof competitionViews.overview>;
+	"season.seriesSummary": SeriesSummary;
+	"season.matchView": MatchView;
 	/** A `season.create` body without its seed. */
 	"season.exhibition": Omit<SeasonCreate, "seed">;
 	"team.profile": z.infer<typeof competitionViews.teamProfile>;

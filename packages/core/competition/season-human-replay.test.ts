@@ -67,9 +67,9 @@ test("#649: the user's series detail is the series the user played", () => {
 	expect(games).toBeGreaterThanOrEqual(2);
 
 	const played = client.query("series.summary", {});
-	expect(client.query("series.summary", { series: id })).toEqual(played);
+	expect(client.query("season.seriesSummary", { series: id })).toEqual(played);
 	for (let game = 1; game <= games; game++)
-		expect(client.query("match.view", { series: id, game })).toEqual(
+		expect(client.query("season.matchView", { series: id, game })).toEqual(
 			client.query("match.view", { game }),
 		);
 });

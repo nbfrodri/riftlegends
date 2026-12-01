@@ -314,7 +314,7 @@ export type StandingsView = z.infer<typeof standings>;
  * allocation explanation, priority) that the views do not read.
  */
 const scheduleSlot = z.object({
-	/** Opens the series once played (`series.summary`, `match.view`). */
+	/** Opens the series once played (`season.seriesSummary`, `season.matchView`). */
 	id,
 	competition: id,
 	stage: id,

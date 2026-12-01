@@ -64,7 +64,7 @@ function Champion({
 	const summary = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
-			kind: "series.summary",
+			kind: "season.seriesSummary",
 			sessionId,
 			params: { series: final?.id ?? "" },
 		},
@@ -74,7 +74,7 @@ function Champion({
 	const maps = useCoreQueries(
 		Array.from({ length: played }, (_, i) => ({
 			v: CONTRACT_VERSION,
-			kind: "match.view",
+			kind: "season.matchView",
 			sessionId,
 			params: { series: final?.id ?? "", game: i + 1 },
 		})),
