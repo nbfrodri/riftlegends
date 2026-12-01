@@ -54,10 +54,16 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 				<nav aria-label={t("menu.title")}>
 					<div className="grid grid-cols-4 gap-gap">
 						<section
-							className={cn(tile, "bg-panel")}
+							className={cn(tile, "menu-tile menu-tile-idle")}
 							aria-labelledby="career-heading"
 						>
-							<Flag aria-hidden="true" size={32} className="text-muted" />
+							<span className="menu-icon">
+								<Flag
+									aria-hidden="true"
+									strokeWidth={1.25}
+									className="size-[clamp(40px,4.2vw,72px)] text-muted"
+								/>
+							</span>
 							<div>
 								<h2 id="career-heading" className={label}>
 									{t("menu.career")}
@@ -82,14 +88,16 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 								onClick={() => void navigate({ to: path })}
 								className={cn(
 									tile,
-									"menu-tile press h-[clamp(180px,35vh,360px)] cursor-pointer bg-panel text-left hover:border-action hover:bg-surface",
+									"menu-tile menu-tile-live press h-[clamp(180px,35vh,360px)] cursor-pointer text-left",
 								)}
 							>
-								<Icon
-									aria-hidden="true"
-									strokeWidth={1}
-									className="relative size-[clamp(48px,5.8vw,96px)] text-action"
-								/>
+								<span className="menu-icon">
+									<Icon
+										aria-hidden="true"
+										strokeWidth={1.25}
+										className="size-[clamp(40px,4.2vw,72px)] text-action"
+									/>
+								</span>
 								<span className={label}>{t(key)}</span>
 							</button>
 						))}
@@ -106,14 +114,16 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 											: { to: path },
 									)
 								}
-								className="press flex cursor-pointer items-center gap-4 border border-line bg-panel px-[clamp(16px,1.8vw,32px)] py-[clamp(14px,2.4vh,24px)] text-left hover:border-action hover:bg-surface"
+								className="menu-tile menu-tile-live menu-tile-small press relative flex cursor-pointer items-center gap-4 overflow-hidden border border-line px-[clamp(14px,1.4vw,24px)] py-[clamp(10px,1.8vh,18px)] text-left"
 							>
-								<Icon
-									aria-hidden="true"
-									strokeWidth={1.5}
-									className="size-[clamp(24px,2.2vw,36px)] text-action"
-								/>
-								<span className="font-display font-bold text-[clamp(16px,1.4vw,24px)] leading-tight tracking-heading">
+								<span className="menu-icon menu-icon-small">
+									<Icon
+										aria-hidden="true"
+										strokeWidth={1.5}
+										className="size-[clamp(18px,1.6vw,26px)] text-action"
+									/>
+								</span>
+								<span className="relative font-display font-bold text-[clamp(16px,1.4vw,24px)] leading-tight tracking-heading">
 									{t(key)}
 								</span>
 							</button>
