@@ -1,8 +1,4 @@
-import {
-	CONTRACT_VERSION,
-	type MatchView,
-	type SeriesSummary,
-} from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -22,7 +18,6 @@ import {
 import { TeamCrest } from "../draft/team-crest";
 import { useActiveSeason } from "./active-season";
 import { competitionName, dayDate, stageRowOf, stageText } from "./names";
-import type { ScheduleSlot } from "./schedule-view";
 import { useSeasonOverview } from "./season";
 
 // `/competicion/serie/$series` (plan 31, U5): a played series of the season,
@@ -55,7 +50,7 @@ function LoadedSeries({
 	sessionId: number;
 	series: string;
 }) {
-	const summary = useCoreQuery<SeriesSummary>(
+	const summary = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "series.summary",
@@ -65,7 +60,7 @@ function LoadedSeries({
 		{ affectedBy: never },
 	);
 	const played = summary.data?.lanes.length ?? 0;
-	const queries = useCoreQueries<MatchView>(
+	const queries = useCoreQueries(
 		Array.from({ length: played }, (_, i) => ({
 			v: CONTRACT_VERSION,
 			kind: "match.view",
@@ -109,7 +104,7 @@ function Header({
 	const navigate = useNavigate();
 	const canGoBack = useCanGoBack();
 	const overview = useSeasonOverview(sessionId);
-	const schedule = useCoreQuery<ScheduleSlot[]>(
+	const schedule = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "competition.schedule",
