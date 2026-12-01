@@ -1,5 +1,5 @@
 {
-	"sim_version": 27,
+	"sim_version": 28,
 	"goldens": {
 		"rng/0.golden": "cebebdf879cdd1aec32cd3ff4be8783db7872de4d4ffe06d09dc52bf0a205a99",
 		"rng/2.golden": "dbe9beb2ed95786aadc8ed25de8e11190ce97dc6f01c119063b794397ed6e103",
@@ -7,6 +7,6 @@
 		"draft/2026.golden": "77ca6252ee2ace08c006c838285ec05bf166c465747377e499bb30d1558f48e4",
 		"draft-ai/7.golden": "07eba6a56f2ebd5d4dd3110033d83af71d8b1957a26c9b2402125d2ebb29f9d0",
 		"match/42.golden": "e5d017c405f67ab43994c091fd8d47386389e518a9eaee4fdd2a0e0f035997ed",
-		"season/9.golden": "51f286900ef862a568b8f84e30f24ff5b3bea9860013336180e5e00fa771226b"
+		"season/9.golden": "b2484df9883327eb6abb6491cdf2d3be71503acbacc45141d20a4407cf59a371"
 	}
 }

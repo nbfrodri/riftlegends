@@ -30,6 +30,8 @@ export const ERROR_CODES = [
 	// Competition views (plan 31)
 	"unknown-series",
 	"unknown-team",
+	// Career persistence (plan 13)
+	"replay-unavailable",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

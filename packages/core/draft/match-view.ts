@@ -8,7 +8,7 @@ import type { SeriesState } from "./series";
  * Q3 and Q4).
  */
 export const viewMatch = (
-	state: SeriesState,
+	state: Pick<SeriesState, "matches" | "maps">,
 	params: { game: number },
 ): MatchView | QueryRejection => {
 	const facts = state.matches[params.game - 1];
