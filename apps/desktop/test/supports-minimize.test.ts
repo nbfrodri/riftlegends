@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import { supportsMinimize } from "../src/main/window-controls";
+import {
+	isTilingDesktop,
+	supportsMinimize,
+} from "../src/main/window-controls";
 
 test.each([
 	["linux", { XDG_CURRENT_DESKTOP: "Hyprland" }, false],
@@ -13,4 +16,13 @@ test.each([
 	["win32", { XDG_CURRENT_DESKTOP: "Hyprland" }, true],
 ] as const)("%s %o -> minimize %s", (platform, env, expected) => {
 	expect(supportsMinimize(platform, env)).toBe(expected);
+});
+
+test.each([
+	["linux", { XDG_CURRENT_DESKTOP: "Hyprland" }, true],
+	["linux", { XDG_SESSION_DESKTOP: "niri" }, true],
+	["linux", { XDG_CURRENT_DESKTOP: "ubuntu:GNOME" }, false],
+	["win32", { XDG_CURRENT_DESKTOP: "Hyprland" }, false],
+] as const)("%s %o -> tiling %s", (platform, env, expected) => {
+	expect(isTilingDesktop(platform, env)).toBe(expected);
 });

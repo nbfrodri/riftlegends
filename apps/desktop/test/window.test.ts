@@ -6,6 +6,7 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import {
 	createMainWindowOptions,
+	keepOpeningBounds,
 	secureNavigation,
 	windowPlacement,
 } from "../src/main/window";
@@ -102,6 +103,58 @@ describe("plan 32, D3: where the window opens", () => {
 			minHeight: 720,
 			frame: false,
 		});
+	});
+});
+
+describe("#787: Wayland does not grow the window on every launch", () => {
+	function opened(bounds = { x: 100, y: 50, width: 1300, height: 760 }) {
+		const state = { bounds, maximized: false, fullScreen: false };
+		const listeners: Array<() => void> = [];
+		const window = {
+			getBounds: () => state.bounds,
+			setBounds: vi.fn(),
+			isMaximized: () => state.maximized,
+			isFullScreen: () => state.fullScreen,
+			once: (_name: "resize", listener: () => void) => listeners.push(listener),
+		};
+		keepOpeningBounds(window);
+		const resize = (next: Partial<typeof state>) => {
+			Object.assign(state, next);
+			for (const listener of listeners.splice(0)) listener();
+		};
+		return { window, resize };
+	}
+
+	// Measured on Hyprland: Electron adds the frameless window's shadow
+	// insets to the bounds when the compositor first configures it.
+	test("the first configure that grows the window gives back the bounds it opened with", () => {
+		const { window, resize } = opened();
+		resize({ bounds: { x: 94, y: 50, width: 1312, height: 782 } });
+		expect(window.setBounds).toHaveBeenCalledExactlyOnceWith({
+			x: 100,
+			y: 50,
+			width: 1300,
+			height: 760,
+		});
+	});
+
+	test("a window the compositor tiles, maximizes or shrinks keeps that", () => {
+		for (const next of [
+			{ bounds: { x: 0, y: 0, width: 1520, height: 792 }, maximized: true },
+			{ bounds: { x: 0, y: 0, width: 1920, height: 1080 }, fullScreen: true },
+			{ bounds: { x: 0, y: 0, width: 1280, height: 720 } },
+		]) {
+			const { window, resize } = opened();
+			resize(next);
+			expect(window.setBounds).not.toHaveBeenCalled();
+		}
+	});
+
+	test("only the first configure: later resizes are the player's", () => {
+		const { window, resize } = opened();
+		resize({ bounds: { x: 100, y: 50, width: 1300, height: 760 } });
+		resize({ bounds: { x: 100, y: 50, width: 1500, height: 900 } });
+		expect(window.setBounds).not.toHaveBeenCalled();
 	});
 });
 
