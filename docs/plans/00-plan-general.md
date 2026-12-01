@@ -200,7 +200,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 25 | Empaquetado y repo de releases | 11 |
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
-| 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (propuesta) | 5 |
+| 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (aprobado) | 5 |
 | 29 | Staff: contratación, roles y draft delegado | 6 |
 | 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
