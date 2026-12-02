@@ -200,8 +200,9 @@ describe("a copy is the career (B3)", () => {
 });
 
 describe("a safety copy before replacing the file (B2)", () => {
+	// Named apart from the copy before a restore, which it must not replace (#809).
 	const frozen = join(import.meta.dirname, "fixtures", "schema-v1.sql");
-	const safety = (id: string) => join(backups(id), "safety.sqlite");
+	const safety = (id: string) => join(backups(id), "safety-migrate.sqlite");
 
 	/** The frozen v1 career at `careers/<id>.sqlite`. */
 	const v1 = (id: string, sql = "") => {
@@ -217,7 +218,7 @@ describe("a safety copy before replacing the file (B2)", () => {
 		const before = storedFacts(file("old"));
 		library().open("old").close();
 
-		expect(copiesOf("old")).toEqual(["safety.sqlite"]);
+		expect(copiesOf("old")).toEqual(["safety-migrate.sqlite"]);
 		expect(quickCheck(safety("old"))).toEqual([{ quick_check: "ok" }]);
 		expect(metaOf(safety("old"))).toEqual(
 			expect.objectContaining({ schema_version: 1 }),
@@ -244,7 +245,7 @@ describe("a safety copy before replacing the file (B2)", () => {
 		setMeta("c1", `UPDATE meta SET sim_version = ${SIM_VERSION - 1}`);
 
 		careers.open("c1").close();
-		expect(copiesOf("c1")).toEqual(["safety.sqlite"]);
+		expect(copiesOf("c1")).toEqual(["safety-migrate.sqlite"]);
 		expect(metaOf(safety("c1"))).toEqual(
 			expect.objectContaining({ sim_version: SIM_VERSION - 1 }),
 		);
@@ -273,7 +274,7 @@ describe("a safety copy before replacing the file (B2)", () => {
 			"month-2026-03.sqlite",
 			"month-2026-04.sqlite",
 			"month-2026-05.sqlite",
-			"safety.sqlite",
+			"safety-migrate.sqlite",
 		]);
 		// The safety copy is the career as the last opening found it.
 		expect(metaOf(safety("c1"))).toEqual(

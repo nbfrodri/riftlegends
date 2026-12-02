@@ -214,8 +214,8 @@ test("B6: deleting the last career leaves an empty list", async () => {
 	expect(screen.queryByRole("listitem")).toBeNull();
 });
 
-test("B6: an open career is not deleted and its row says why (career-busy)", async () => {
-	careers.create({ name: "Abierta" });
+test("B6: a career opened in this run can be deleted from «Cargar» (#809)", async () => {
+	careers.create({ name: "Abierta" }, { name: "Otra" });
 	const { user } = await openLoad();
 	await user.click(
 		within(await row("Abierta")).getByRole("button", { name: "Abrir" }),
@@ -230,10 +230,8 @@ test("B6: an open career is not deleted and its row says why (career-busy)", asy
 			name: "Borrar",
 		}),
 	);
-	expect((await within(open).findByRole("alert")).textContent).toBe(
-		"Esta carrera ya está abierta.",
-	);
-	expect(rowNames()).toEqual(["Abierta"]);
+	await waitFor(() => expect(rowNames()).toEqual(["Otra"]));
+	expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("a list the library cannot read says so", async () => {
@@ -475,6 +473,22 @@ test("B4: Restaurar asks first, then puts the copy in place and keeps the career
 	expect(within(safety).getByText("Copia de seguridad")).toBeTruthy();
 });
 
+test("B4: Copias shows the copy made before an update apart from the one before a restore", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	careers.backup(id as string, "safety", "2026-03-10", "2026-11-22T10:00:00Z");
+	careers.backup(
+		id as string,
+		"safety-migrate",
+		"2026-03-05",
+		"2026-11-21T10:00:00Z",
+	);
+	const { user } = await openLoad();
+	const dialog = await openBackups(user, "Forge 2026");
+	expect(copyNames(dialog)).toEqual(["10 mar 2026", "5 mar 2026"]);
+	const migrate = within(dialog).getByRole("listitem", { name: "5 mar 2026" });
+	expect(within(migrate).getByText("Copia antes de actualizar")).toBeTruthy();
+});
+
 test("B4: a career with no copies says so", async () => {
 	careers.create({ name: "Nueva" });
 	const { user } = await openLoad();
@@ -580,6 +594,12 @@ test("B4: the copies speak English too", async () => {
 		"2026-11-20T10:00:00Z",
 	);
 	careers.backup(id as string, "safety", "2026-03-10", "2026-11-22T10:00:00Z");
+	careers.backup(
+		id as string,
+		"safety-migrate",
+		"2026-03-05",
+		"2026-11-21T10:00:00Z",
+	);
 	const { user } = await openLoad({ locale: "en-US" });
 	const dialog = await openBackups(user, "Forge 2026", "Backups");
 	expect(within(dialog).getByText("Backups of Forge 2026")).toBeTruthy();
@@ -587,6 +607,8 @@ test("B4: the copies speak English too", async () => {
 	expect(within(safety).getByText("Safety backup")).toBeTruthy();
 	expect(within(safety).getByText("Game date")).toBeTruthy();
 	expect(within(safety).getByText("Saved")).toBeTruthy();
+	const migrate = within(dialog).getByRole("listitem", { name: "Mar 5, 2026" });
+	expect(within(migrate).getByText("Backup before an update")).toBeTruthy();
 	const monthly = within(dialog).getByRole("listitem", { name: "Feb 1, 2026" });
 	expect(within(monthly).getByText("Monthly backup")).toBeTruthy();
 	expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();

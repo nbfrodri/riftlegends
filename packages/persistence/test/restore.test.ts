@@ -240,6 +240,32 @@ describe("restoring a copy (B4)", () => {
 		expect(storedFacts(file("c1"))).toEqual(facts);
 	});
 
+	it("keeps the copy before the restore when opening the restored copy migrates it", async () => {
+		const { careers } = await withCopies();
+		const frozen = join(import.meta.dirname, "fixtures", "schema-v1.sql");
+		const old = new DatabaseSync(copyFile("c1", "month-2026-01"));
+		old.exec(readFileSync(frozen, "utf8"));
+		old.close();
+		const before = storedFacts(file("c1"));
+
+		await careers.restore("c1", "month-2026-01");
+		careers.open("c1").close();
+
+		// The restore can still be undone: the migration's copy has its own name.
+		expect(storedFacts(copyFile("c1", "safety"))).toEqual(before);
+		expect(gameDateOf(copyFile("c1", "safety"))).toBe("2026-03-10");
+		expect(
+			peek(copyFile("c1", "safety-migrate"), (db) =>
+				db.prepare("SELECT schema_version FROM meta").get(),
+			),
+		).toEqual({ schema_version: 1 });
+		expect(careers.backups("c1").map(({ copy }) => copy)).toEqual(
+			expect.arrayContaining(["safety", "safety-migrate"]),
+		);
+		await careers.restore("c1", "safety");
+		expect(storedFacts(file("c1"))).toEqual(before);
+	});
+
 	it("waits for a monthly copy that is still being written", async () => {
 		const { careers, store, session } = created();
 		play(store, session, "2026-02-01");

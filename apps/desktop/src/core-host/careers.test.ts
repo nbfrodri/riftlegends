@@ -101,13 +101,17 @@ describe("deleting a career through the host (B6)", () => {
 		});
 	});
 
-	it("does not delete a career a session has open", async () => {
-		const { core, id } = newCareer();
+	it("deletes a career a session has open and ends that session (#809)", async () => {
+		const kept = newCareer().id;
+		const { core, game, id } = newCareer();
 		expect(await client(core).library({ action: "remove", id })).toEqual({
-			ok: false,
-			error: { code: "career-busy", params: {} },
+			ok: true,
 		});
-		expect(careerFiles()).toEqual([`${id}.sqlite`]);
+		expect(careerFiles()).toEqual([`${kept}.sqlite`]);
+		expect(game.attempt("season.playDay", { day: 0, maxSeries: 1 })).toEqual({
+			ok: false,
+			error: { code: "unknown-session", params: { sessionId: game.sessionId } },
+		});
 	});
 });
 
@@ -306,6 +310,19 @@ describe("the copies of a career through the host (B4)", () => {
 		).toEqual({ ok: true });
 		const game = client(host({ packaged: false }));
 		expect(game.attempt("career.load", { id })).toMatchObject({ ok: true });
+	});
+
+	it("restores the copy made before a migration", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		copyCareer(id, "safety-migrate");
+		expect(
+			await client(host()).library({
+				action: "restore",
+				id,
+				copy: "safety-migrate",
+			}),
+		).toEqual({ ok: true });
 	});
 
 	it("does not know a copy the career does not have", async () => {
