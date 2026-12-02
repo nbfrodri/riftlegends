@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { playQuickDraftBo5 } from "./quick-draft-flow";
 
@@ -108,4 +108,74 @@ test("#876: the match fills the window at every size", async ({
 		checked++;
 	});
 	expect(checked).toBe(1);
+});
+
+/** Largest empty band allowed between a screen's panels and its footer or page end. */
+const MAX_GAP = 32;
+
+/**
+ * Each panel reaches down to the screen's footer, or to the end of the page
+ * when the screen has none: the panels grow with the window (#503, #876).
+ */
+async function expectPanelsToFill(page: Page, panels: Locator[], size: string) {
+	const limit = await page.evaluate(() => {
+		const flow = document.querySelector("main section") as HTMLElement;
+		const footer = flow.querySelector(":scope > footer");
+		if (footer) return footer.getBoundingClientRect().top;
+		const padding = Number.parseFloat(getComputedStyle(flow).paddingBottom);
+		return flow.getBoundingClientRect().bottom - padding;
+	});
+	for (const panel of panels) {
+		// The panel around the element, or the element itself outside one.
+		const box = await panel.evaluate((node) => {
+			const flow = document.querySelector("main section");
+			const own = node.closest("section");
+			return (own && own !== flow ? own : node)
+				.getBoundingClientRect()
+				.toJSON();
+		});
+		expect(limit - bottom(box), size).toBeLessThanOrEqual(MAX_GAP);
+		expect(bottom(box), size).toBeLessThanOrEqual(limit + 1);
+	}
+}
+
+test("#876: side and order, roles, game plan and results fill the window at every size", async ({
+	electronApp,
+	appWindow,
+}) => {
+	test.setTimeout(300_000);
+	await appWindow.setViewportSize({ width: 1366, height: 768 });
+	const panels: Partial<Record<string, () => Locator[]>> = {
+		"side-choice": () => [
+			appWindow.getByRole("radiogroup", { name: /^Elección de / }),
+			appWindow.getByRole("region", { name: "Serie", exact: true }),
+		],
+		roles: () => [
+			appWindow.getByRole("region", { name: "Quinteto de Forge" }),
+			appWindow.getByRole("region", { name: "Quinteto de Shoal" }),
+		],
+		"game-plan": () => [appWindow.getByRole("group", { name: "Riesgo" })],
+		"game-result": () => [
+			appWindow.getByRole("table", { name: /^Estadísticas/ }),
+			appWindow.getByRole("heading", { name: "Tres disputas decisivas" }),
+		],
+		"series-result": () => [
+			appWindow.getByRole("table", { name: "Recorrido de la serie" }),
+			appWindow.getByRole("table", { name: "Diferencias por rol" }),
+		],
+	};
+	const seen = new Set<string>();
+	await playQuickDraftBo5(electronApp, appWindow, async (screen) => {
+		const parts = panels[screen];
+		if (!parts) return;
+		for (const viewport of sizes) {
+			const size = `${screen} ${viewport.width}x${viewport.height}`;
+			await appWindow.setViewportSize(viewport);
+			await expectNoScroll(appWindow, size);
+			await expectPanelsToFill(appWindow, parts(), size);
+		}
+		await appWindow.setViewportSize({ width: 1366, height: 768 });
+		seen.add(screen);
+	});
+	expect([...seen].sort()).toEqual(Object.keys(panels).sort());
 });
