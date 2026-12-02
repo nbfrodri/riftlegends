@@ -142,7 +142,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 							/>
 						))}
 						{pits && (
-							<div className="col-span-2 mt-3 short:mt-2">
+							<div className="col-span-2 mt-2">
 								<PitTimerStrip pits={pits} second={player.second} />
 							</div>
 						)}
