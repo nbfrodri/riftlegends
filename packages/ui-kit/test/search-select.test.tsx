@@ -139,3 +139,19 @@ test("an item's icon shows in the list and, for the chosen one, in the trigger w
 		g2.querySelector('img[src="g2.png"]')?.closest('[aria-hidden="true"]'),
 	).not.toBeNull();
 });
+
+// A modal <dialog> sits in the top layer: a list portalled to the body would
+// open behind it (#858).
+test("inside an open dialog, the list opens inside that dialog", async () => {
+	const user = userEvent.setup();
+	render(
+		<dialog open aria-label="Card">
+			<Picker />
+		</dialog>,
+	);
+	await user.click(screen.getByRole("combobox", { name: "My team" }));
+	const list = await screen.findByRole("listbox");
+	expect(screen.getByRole("dialog", { name: "Card" }).contains(list)).toBe(
+		true,
+	);
+});
