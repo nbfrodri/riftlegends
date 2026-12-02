@@ -612,6 +612,7 @@
 	"draft.stage.result.title": "Result",
 	"draft.score.label": "Series score",
 	"draft.score.game": "Game {{game}}",
+	"draft.score.wins": "{{left}} {{leftWins}}, {{right}} {{rightWins}}, best of {{bestOf}}",
 	"draft.setup.myTeam": "My team",
 	"draft.setup.rivalTeam": "Rival team",
 	"draft.setup.club": "Club",
