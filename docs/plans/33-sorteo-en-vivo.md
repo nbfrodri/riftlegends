@@ -134,7 +134,7 @@ Un diálogo nativo (`<dialog>` modal, como la ficha de jugador, #544) que ocupa 
 
 | Parte | Cómo se ve |
 | --- | --- |
-| Cabecera | Logo de la competición, «Sorteo de los grupos» o «Sorteo del cuadro» y la regla en una línea atenuada |
+| Cabecera | Logo de la competición, «Sorteo de los grupos» o «Sorteo del cuadro» y la regla en una línea atenuada. Si la competición tiene más de un sorteo, el título nombra la fase: «Sorteo del cuadro: Swiss» (#825) |
 | Orígenes | Una fila por bombo o nivel con su título («Bombo 1», «Nivel 1» o «3-0», visibles solo aquí, #677) y sus equipos como casillas Caja: logo (o escudo propio) y nombre corto. Al salir, en su sitio queda un hueco discontinuo |
 | Destinos | Grupos: columnas con sus huecos. Cuadro: las series de la primera ronda como las casillas del cuadro (#486), con su ronda. Un hueco vacío dice «Por sortear» |
 | Último colocado | Borde del color de acción hasta el paso siguiente; sin brillos ni insignias |
