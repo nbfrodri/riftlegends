@@ -92,7 +92,11 @@ export function TeamPicker(props: {
 			<SegmentedControl
 				label={t("career.picker.league")}
 				value={league?.id ?? ""}
-				onChange={setChosen}
+				onChange={(id) => {
+					setChosen(id);
+					const first = leagues.find((option) => option.id === id)?.teams[0];
+					if (first) props.onChange(first.id);
+				}}
 				options={leagues.map(({ id }) => ({
 					value: id,
 					label: (
