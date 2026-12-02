@@ -184,20 +184,113 @@ a:any-link {
 	}
 }
 
-/* The diagonal cut of the Caja mark, on a field of fine drafting lines. */
+/* The diagonal cut of the Caja mark, on a field of fine drafting lines: a
+   blue glow, a light diagonal band and hatching, each on its own layer under
+   the menu. With motion allowed they drift slowly (#834); only `transform` and
+   `opacity` change, so the compositor runs the loop. */
 .menu-stage {
-	background-image:
-		radial-gradient(
-			ellipse at 82% 18%,
-			color-mix(in srgb, var(--color-action) 9%, transparent),
-			transparent 58%
-		),
-		linear-gradient(
-			115deg,
-			transparent 62%,
-			color-mix(in srgb, var(--color-line) 17%, transparent) 62%,
-			transparent 85%
-		);
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+}
+
+.menu-backdrop {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+}
+
+.menu-backdrop > * {
+	position: absolute;
+}
+
+.menu-glow {
+	inset: -20%;
+	background: radial-gradient(
+		ellipse 62% 58% at 72% 28%,
+		color-mix(in srgb, var(--color-action) 11%, transparent),
+		transparent 70%
+	);
+}
+
+.menu-band {
+	inset: 0 -12%;
+	background: linear-gradient(
+		115deg,
+		transparent 62%,
+		color-mix(in srgb, var(--color-line) 17%, transparent) 62%,
+		transparent 85%
+	);
+}
+
+.menu-hatch {
+	inset: -40px 0 0 -40px;
+	background: repeating-linear-gradient(
+		135deg,
+		transparent 0 22px,
+		color-mix(in srgb, var(--color-action) 7%, transparent) 22px 23px
+	);
+	mask-image: linear-gradient(115deg, transparent 52%, #000 78%);
+	opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:where(:root:not([data-motion="reduce"])) {
+		.menu-glow {
+			animation: menu-glow 11s ease-in-out infinite alternate;
+		}
+
+		.menu-band {
+			animation: menu-band 17s ease-in-out infinite alternate;
+		}
+
+		.menu-hatch {
+			animation:
+				menu-hatch-drift 9s linear infinite,
+				menu-hatch-shimmer 6s ease-in-out infinite;
+		}
+	}
+
+	@keyframes menu-glow {
+		from {
+			opacity: 0.75;
+			transform: translate3d(0, 0, 0) scale(1);
+		}
+		to {
+			opacity: 1;
+			transform: translate3d(-7%, 5%, 0) scale(1.12);
+		}
+	}
+
+	@keyframes menu-band {
+		from {
+			transform: translate3d(-8%, 0, 0);
+		}
+		to {
+			transform: translate3d(8%, 0, 0);
+		}
+	}
+
+	/* One hatch period along the x axis: 23 px between lines at 135°. */
+	@keyframes menu-hatch-drift {
+		from {
+			transform: translate3d(0, 0, 0);
+		}
+		to {
+			transform: translate3d(32.527px, 0, 0);
+		}
+	}
+
+	@keyframes menu-hatch-shimmer {
+		0%,
+		100% {
+			opacity: 0.45;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
 }
 
 /* Main menu tiles (#802): a lit gradient panel, a hatched corner and a framed

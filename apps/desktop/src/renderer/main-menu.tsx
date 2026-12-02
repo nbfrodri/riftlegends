@@ -34,6 +34,11 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 	const navigate = useNavigate();
 	return (
 		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
+			<div aria-hidden="true" className="menu-backdrop">
+				<div className="menu-glow" />
+				<div className="menu-band" />
+				<div className="menu-hatch" />
+			</div>
 			<div className="mx-auto w-full max-w-[1600px]">
 				<header className="mb-[clamp(20px,5vh,60px)] flex items-center gap-5">
 					<img
