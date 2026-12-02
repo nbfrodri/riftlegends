@@ -126,6 +126,15 @@ jobs:
     runs-on: windows-latest
     steps:
       - *checkout
+      # Temporary files on the work drive, D: (#791). On C:, small writes are
+      # two to three times slower and spike; a stall there timed out several
+      # tests that write to the temp directory at once.
+      - &windows-temp
+        name: Keep temporary files on the work drive
+        shell: bash
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - *mise
       - *store
       - *cache
@@ -140,6 +149,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - *checkout
+      - *windows-temp
       - *mise
       - *store
       - *cache
