@@ -11,10 +11,13 @@ import { expect } from "./fixtures";
  * part of the window off screen still works and still shows.
  */
 export async function hoverTooltip(app: ElectronApplication, trigger: Locator) {
-	await app.evaluate(({ BrowserWindow, screen }) => {
-		const { x, y } = screen.getCursorScreenPoint();
-		BrowserWindow.getAllWindows()[0]?.setPosition(x + 1, y + 1);
-	});
+	// Only Xvfb needs it: on Windows the move itself sometimes loses the hover.
+	if (process.platform === "linux") {
+		await app.evaluate(({ BrowserWindow, screen }) => {
+			const { x, y } = screen.getCursorScreenPoint();
+			BrowserWindow.getAllWindows()[0]?.setPosition(x + 1, y + 1);
+		});
+	}
 	await trigger.hover();
 	const tooltip = trigger.page().getByRole("tooltip");
 	await expect(tooltip).toBeVisible();
