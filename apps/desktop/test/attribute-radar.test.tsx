@@ -110,7 +110,34 @@ describe("radar axis tooltips (#858)", () => {
 			"Average of Laning, Farming, and Wave management.",
 		);
 		expect(ticks[3]?.dataset.tooltip).toBe(
-			"Average of Composure, Mental resilience, Experience, Consistency, and Focus. Faker's estimated attributes: Composure and Focus.",
+			"Average of Composure, Mental resilience, Experience, Consistency, and Focus. Estimated for Faker: Composure and Focus.",
+		);
+	});
+
+	test("an axis says once which players share the same estimates, and when all are estimated", async () => {
+		const mental = [
+			"composure",
+			"resilience",
+			"experience",
+			"consistency",
+			"focus",
+		] as const;
+		const both = [
+			{ ...faker, estimated: [...mental, "lanes"] as const },
+			{ ...chovy, estimated: [...mental, "lanes"] as const },
+		] as const;
+		const { container } = await renderWithDraftCore(
+			<AttributeRadar player={both[0]} compare={both[1]} size={300} />,
+			"es-ES",
+		);
+		const ticks = [
+			...container.querySelectorAll('[data-slot="radar-axis"]'),
+		] as HTMLElement[];
+		expect(ticks[0]?.dataset.tooltip).toBe(
+			"Media de Líneas, Farming y Gestión de oleadas. Estimados en Faker y Chovy: Líneas.",
+		);
+		expect(ticks[3]?.dataset.tooltip).toBe(
+			"Media de Temple, Resistencia mental, Experiencia, Constancia y Concentración. Todos son estimados en Faker y Chovy.",
 		);
 	});
 });
