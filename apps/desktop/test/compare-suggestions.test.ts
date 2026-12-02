@@ -128,9 +128,29 @@ describe("role averages to compare with (#865)", () => {
 		region: "LCK",
 	});
 
+	// A mid of a second division in Faker's region.
+	const academy = player({
+		id: "academy",
+		role: "mid",
+		level: 60,
+		team: "t1a",
+		league: "LCK CL",
+		region: "LCK",
+	});
+	const lck = player({
+		id: "chovy",
+		role: "mid",
+		level: 88,
+		team: "geng",
+		league: "LCK",
+		region: "LCK",
+	});
+	const references = (who: DatabasePlayer, everyone: DatabasePlayer[]) =>
+		roleReferences(who, averages, everyone).map(({ reference }) => reference);
+
 	test("the player's league, region, world and starters, for their role", () => {
 		expect(
-			roleReferences(faker, averages).map(
+			roleReferences(faker, averages, [faker, lck, academy]).map(
 				({ reference, group, attributes }) => [
 					reference,
 					group,
@@ -147,8 +167,21 @@ describe("role averages to compare with (#865)", () => {
 
 	test("a player without a league has no league or region average", () => {
 		const free = player({ id: "free", role: "mid", level: 70, team: "none" });
-		expect(
-			roleReferences(free, averages).map(({ reference }) => reference),
-		).toEqual(["world", "starters"]);
+		expect(references(free, [faker, free])).toEqual(["world", "starters"]);
+	});
+
+	test("the region only when players of the role in it play in another league", () => {
+		// Only the player's league in the region: the same as the league average.
+		expect(references(faker, [faker, lck])).toEqual([
+			"league",
+			"world",
+			"starters",
+		]);
+		// Another role in a second division does not count.
+		const top = player({ ...academy, id: "zeus-a", role: "top" });
+		expect(references(faker, [faker, lck, top])).not.toContain("region");
+		expect(references(faker, [faker, lck, academy])).toContain("region");
+		// From the second division, the top league counts too.
+		expect(references(academy, [faker, academy])).toContain("region");
 	});
 });

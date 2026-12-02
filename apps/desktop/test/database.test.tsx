@@ -198,7 +198,7 @@ it("#858: the player card shows the attribute radar and compares with another pl
 	).toBeTruthy();
 });
 
-it("#865: compares the player with the four averages of their role", async () => {
+it("#865: compares the player with the averages of their role", async () => {
 	const user = await open();
 	await user.click(rowOf("Faker"));
 	const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
@@ -211,8 +211,8 @@ it("#865: compares the player with the four averages of their role", async () =>
 		.getAllByRole("option")
 		.map((option) => option.textContent);
 	expect(averages).toEqual([
+		// The content has no second divisions: the region would repeat the league.
 		"LCK averageTheir league",
-		"Korea averageWith second division",
 		"World averageEvery league",
 		"Starters averageTop leagues",
 	]);
