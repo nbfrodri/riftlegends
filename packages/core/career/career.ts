@@ -21,6 +21,8 @@ import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 
 /** What the host gives a career before it exists. */
 export interface CareerSetup {
+	/** The id `career.create` gives the career; the host makes it (P9). */
+	readonly id: string;
 	/** Version of the app, for `career.created`. */
 	readonly gameVersion: string;
 	/** Version of the career's tables, for `career.created`. */
@@ -36,7 +38,9 @@ interface CareerVersions {
 	readonly schema: number;
 }
 
-interface Career {
+export interface Career {
+	/** Names the career's file. */
+	readonly id: string;
 	readonly team: string;
 	readonly versions: CareerVersions;
 	/** The set the career copied, and its copy: later loads never change it. */
@@ -68,7 +72,10 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
  * A season session that only knows the career's copy: the season reads it,
  * and so do `series.options`, `content.database` and `draft.champion`.
  */
-const seasonOf = (set: ContentSet, content: SeasonContent): SeasonSession =>
+export const seasonOf = (
+	set: ContentSet,
+	content: SeasonContent,
+): SeasonSession =>
 	seasonStateWith(() => [content], {
 		...initialSeries,
 		content: content.content,
@@ -115,6 +122,7 @@ export function createCareer(
 		state: {
 			...state,
 			career: {
+				id: state.setup.id,
 				team,
 				versions,
 				set,
@@ -127,6 +135,7 @@ export function createCareer(
 		facts: [
 			{
 				type: "career.created",
+				id: state.setup.id,
 				team,
 				content: set,
 				seed,

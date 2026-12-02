@@ -32,6 +32,7 @@ const packaged: Record<ContentSet, () => SeasonContent> = {
 };
 
 export const GAME_VERSION = "0.1.0-test";
+export const CAREER_ID = "career-1";
 export const SCHEMA_VERSION = 1;
 
 /** A career session; `sets` replaces packaged content sets. */
@@ -43,6 +44,7 @@ export function careerCore(
 	let session: Session<CareerState> = openSession(
 		1,
 		careerStateWith({
+			id: CAREER_ID,
 			gameVersion: GAME_VERSION,
 			schemaVersion: SCHEMA_VERSION,
 			content: {
@@ -105,8 +107,11 @@ export interface Game {
 	season(): SeasonSession | undefined;
 }
 
+/** What `draftTurn` needs: a game it drafts through its commands and views. */
+type Drafter = Pick<Game, "send" | "query">;
+
 /** One command of the user's draft, as the screens would send it. */
-function draftTurn(game: Game, team: string) {
+export function draftTurn(game: Drafter, team: string) {
 	const view = game.query("draft.view", {}) as unknown as {
 		turn: { team: string; action: string; options?: string[] } | null;
 		phase: string;
