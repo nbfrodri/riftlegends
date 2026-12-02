@@ -207,23 +207,27 @@ export function PlayerDialog({
 							size="dialog"
 						/>
 					</div>
-					<div className="flex min-h-0 flex-col gap-[clamp(4px,1vh,10px)] pt-[clamp(6px,1.1vh,14px)]">
-						<div className="flex items-center gap-2 text-[clamp(13px,2vh,17px)]">
-							<span aria-hidden="true" className="shrink-0 text-muted">
-								{t("playerRadar.compare")}
-							</span>
-							<SearchSelect
-								label={t("playerRadar.compare")}
-								searchLabel={t("playerRadar.search")}
-								empty={t("database.filters.noMatch")}
-								groups={groups}
-								value={compareId}
-								onChange={setCompareId}
-								className="min-w-0 flex-1"
-							/>
-						</div>
-						<div className="min-h-[clamp(200px,40vh,440px)] flex-1">
-							<AttributeRadar player={player} compare={compared} />
+					{/* The radar takes the height of the attributes and pool beside it,
+					    never more, so the card still fits without scrolling (#858). */}
+					<div className="relative min-h-[clamp(220px,36vh,420px)]">
+						<div className="absolute inset-0 flex flex-col gap-[clamp(4px,1vh,10px)] pt-[clamp(6px,1.1vh,14px)]">
+							<div className="flex items-center gap-2 text-[clamp(13px,2vh,17px)]">
+								<span aria-hidden="true" className="shrink-0 text-muted">
+									{t("playerRadar.compare")}
+								</span>
+								<SearchSelect
+									label={t("playerRadar.compare")}
+									searchLabel={t("playerRadar.search")}
+									empty={t("database.filters.noMatch")}
+									groups={groups}
+									value={compareId}
+									onChange={setCompareId}
+									className="min-w-0 flex-1"
+								/>
+							</div>
+							<div className="min-h-0 flex-1">
+								<AttributeRadar player={player} compare={compared} />
+							</div>
 						</div>
 					</div>
 				</div>

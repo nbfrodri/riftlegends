@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { flagBaselineOffset } from "./flag-baseline";
+import { hoverTooltip } from "./hover";
 
 test.describe("with the fictional set (test seam)", () => {
 	test.use({ appEnv: { RIFT_E2E_CONTENT: "fictional" } });
@@ -106,6 +107,7 @@ test.describe("with the fictional set (test seam)", () => {
 
 	test("#858: the card compares with another player on the radar, still without scrolling at 1280x720", async ({
 		appWindow,
+		electronApp,
 	}) => {
 		await appWindow.setViewportSize({ width: 1280, height: 720 });
 		await appWindow
@@ -134,8 +136,11 @@ test.describe("with the fictional set (test seam)", () => {
 			await card.evaluate((el) => el.scrollHeight - el.clientHeight),
 		).toBeLessThanOrEqual(0);
 		// The axis tooltip shows over the modal card too.
-		await card.locator('[data-slot="radar-axis"]').first().hover();
-		await expect(appWindow.getByRole("tooltip")).toContainText("Average of");
+		const tooltip = await hoverTooltip(
+			electronApp,
+			card.locator('[data-slot="radar-axis"]').first(),
+		);
+		await expect(tooltip).toContainText("Average of");
 	});
 
 	test("the card's flag sits on the baseline of the big name", async ({

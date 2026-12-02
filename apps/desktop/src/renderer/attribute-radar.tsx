@@ -139,6 +139,8 @@ export function AttributeRadar({
 								>
 									<text
 										data-slot="radar-axis"
+										// The gaps between its two lines open the tooltip too.
+										pointerEvents="bounding-box"
 										x={x}
 										y={y}
 										textAnchor={textAnchor}
