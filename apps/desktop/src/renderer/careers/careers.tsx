@@ -9,7 +9,8 @@ import { createContext, type ReactNode, use } from "react";
 import type { CareersApi } from "../../shared/bridge";
 import { CoreRequestError, useCoreCommand, useOpenSession } from "../core";
 
-// The careers saved on disk (plan 28): the list, opening one and deleting one.
+// The careers saved on disk (plan 28): the list, opening, deleting, exporting
+// and importing one.
 // The renderer only names careers by the id the host gave them.
 
 const CareersContext = createContext<CareersApi | null>(null);
@@ -119,5 +120,34 @@ export function useRemoveCareer() {
 			if (!result.ok) throw new CoreRequestError(result.error);
 		},
 		onSuccess: () => client.invalidateQueries({ queryKey: careersKey }),
+	});
+}
+
+/**
+ * Main's save dialog, then a `.rlcareer` copy of the career (X1). Cancelling
+ * the dialog is not an error.
+ */
+export function useExportCareer() {
+	const careers = useCareersApi();
+	return useMutation<void, CoreRequestError, string>({
+		mutationFn: async (id) => {
+			const result = await careers.export(id);
+			if (!result.ok) throw new CoreRequestError(result.error);
+		},
+	});
+}
+
+/** Main's open dialog, then the chosen file as a new career (X2). */
+export function useImportCareer() {
+	const careers = useCareersApi();
+	const client = useQueryClient();
+	return useMutation<void, CoreRequestError>({
+		mutationFn: async () => {
+			const result = await careers.import();
+			if (!result.ok) throw new CoreRequestError(result.error);
+		},
+		// Only the list: the team names keep their session.
+		onSuccess: () =>
+			client.invalidateQueries({ queryKey: careersKey, exact: true }),
 	});
 }

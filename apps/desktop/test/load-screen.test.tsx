@@ -1,4 +1,5 @@
 import {
+	chmodSync,
 	existsSync,
 	mkdtempSync,
 	readdirSync,
@@ -338,6 +339,33 @@ test("X2: a file that is not a career says why under the title", async () => {
 	expect(alert.closest("li")).toBeNull();
 	expect(rowNames()).toEqual(["Forge 2026"]);
 });
+
+// Windows has no read-only folders for the owner.
+test.skipIf(process.platform === "win32")(
+	"X2: a careers folder that cannot be written says why under the title",
+	async () => {
+		careers.create({ name: "Forge 2026" });
+		const { user, careers: library, dialogs } = await openLoad();
+		dialogs.save = outside("Forge 2026.rlcareer");
+		await user.click(
+			within(await row("Forge 2026")).getByRole("button", {
+				name: "Exportar",
+			}),
+		);
+		await waitFor(() => expect(library.export).toHaveResolved());
+		dialogs.open = dialogs.save;
+		chmodSync(careers.folder(), 0o555);
+		try {
+			await user.click(screen.getByRole("button", { name: "Importar" }));
+			expect((await screen.findByRole("alert")).textContent).toBe(
+				"No se pudo guardar la carrera. No se puede escribir en la carpeta de las carreras.",
+			);
+		} finally {
+			chmodSync(careers.folder(), 0o755);
+		}
+		expect(rowNames()).toEqual(["Forge 2026"]);
+	},
+);
 
 test("X2: Importar works with no saved careers", async () => {
 	const { user, dialogs } = await openLoad();
