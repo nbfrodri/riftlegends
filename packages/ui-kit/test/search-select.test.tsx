@@ -142,16 +142,17 @@ test("an item's icon shows in the list and, for the chosen one, in the trigger w
 
 // A modal <dialog> sits in the top layer: a list portalled to the body would
 // open behind it (#858).
-test("inside an open dialog, the list opens inside that dialog", async () => {
+test("inside a modal dialog, the list opens inside that dialog", async () => {
 	const user = userEvent.setup();
+	// Like the player card: the dialog opens after its content mounts.
 	render(
-		<dialog open aria-label="Card">
+		<dialog aria-label="Card">
 			<Picker />
 		</dialog>,
 	);
+	const dialog = document.querySelector("dialog") as HTMLDialogElement;
+	dialog.showModal();
 	await user.click(screen.getByRole("combobox", { name: "My team" }));
 	const list = await screen.findByRole("listbox");
-	expect(screen.getByRole("dialog", { name: "Card" }).contains(list)).toBe(
-		true,
-	);
+	expect(dialog.contains(list)).toBe(true);
 });
