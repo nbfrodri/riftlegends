@@ -103,7 +103,7 @@ test("J4 uses game results, chooses the head coach, copies logo and keeps real p
 	).toEqual(["bot", "jungle", "mid", "support", "top"]);
 	expect(
 		content.players.find((p) => p.team === "Beta")?.estimated,
-	).toHaveLength(20);
+	).toHaveLength(25);
 	expect(
 		content.players.filter((p) => p.team === "Alpha" && p.role === "bot").at(-1)
 			?.id,
