@@ -54,7 +54,11 @@ test("towers fall from the outer one inwards and count with the nexus towers", (
 	expect(standing(top?.towers ?? [])).toEqual([false, false, false]);
 	expect(standing(mid?.towers ?? [])).toEqual([true, true, true]);
 	expect(standing(bot?.towers ?? [])).toEqual([false, true, true]);
-	expect(view.nexus.towers).toEqual([false, true]);
+	// No respawn time yet: the core does not rebuild nexus towers (#883).
+	expect(view.nexus.towers).toEqual([
+		{ standing: false, respawnIn: null },
+		{ standing: true, respawnIn: null },
+	]);
 	expect(view.towers).toEqual({ standing: 6, total: 11 });
 });
 
