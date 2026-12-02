@@ -107,7 +107,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					</time>
 				</div>
 			</PageHeader>
-			<div className="grid flex-1 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] grid-rows-[clamp(78px,11.5vh,100px)_clamp(36px,8vh,80px)_1fr] gap-3 text-[14px] leading-[1.3] tabular-nums [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
+			<div className="grid flex-1 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] grid-rows-[clamp(78px,11.5vh,100px)_clamp(36px,8vh,80px)_1fr] gap-3 text-[14px] short:gap-y-2 leading-[1.3] tabular-nums [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
 				<TeamTotals snapshot={snapshot} names={names} ids={start} />
 				{/* The chart takes a row from the event feed, so leads read at a glance. */}
 				<div className="row-span-2 min-h-0">
@@ -162,7 +162,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					ended={player.ended}
 				/>
 			</div>
-			<footer className="flex items-center gap-3 border-t border-line pt-3">
+			<footer className="flex items-center gap-3 border-t border-line pt-3 short:pt-2">
 				<span className="text-muted">{t("draft.match.panel")}</span>
 				<SegmentedControl
 					label={t("draft.match.panel")}
