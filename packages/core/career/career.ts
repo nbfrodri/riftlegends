@@ -14,7 +14,7 @@ import {
 import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
-import { boardObjectives } from "./objectives";
+import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 
 // The career module (plan 13, P1): one state and one position that compose the
 // season, and in Phase 6 the market, the staff and the finances.
@@ -53,8 +53,8 @@ export interface Career {
 	readonly season: SeasonSession;
 	/** The board's objectives for the season (plan 14, O1). */
 	readonly objectives: readonly BoardObjective[];
-	/** Ids of the objectives with a verdict, in the order they got it. */
-	readonly resolved: readonly string[];
+	/** The board's verdicts, in the order they came (plan 14, O3). */
+	readonly verdicts: readonly ObjectiveVerdict[];
 }
 
 export interface CareerState {
@@ -133,7 +133,7 @@ export function createCareer(
 				content,
 				season: created.state,
 				objectives: board.objectives,
-				resolved: [],
+				verdicts: [],
 			},
 		},
 		facts: [

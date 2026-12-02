@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { CareerOverview, CareerTeams } from "./career";
 import type {
 	BracketView,
 	competitionCommands,
@@ -62,4 +63,8 @@ export interface QueryViews {
 	"tournament.preset": TournamentPresetView;
 	/** The error `tournament.create` would answer, or `null`. */
 	"tournament.check": { error: CoreError | null };
+
+	/** `null` before `career.create`. */
+	"career.overview": CareerOverview | null;
+	"career.teams": CareerTeams;
 }
