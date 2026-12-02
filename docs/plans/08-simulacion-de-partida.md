@@ -1195,7 +1195,7 @@ Decisión 5 de [#762](#decisiones-del-usuario-29-11-2026).
 | Calibración | Sin tocar bandas ni otras constantes. K1–K30 en verde. El K4 de la partida suelta con contenido ficticio bajaba de 15,6 a 13,0 % con 700 semillas, pero con 4.000 da 15,3 % frente a 15,4 % con el modelo anterior: era ruido de una muestra en el borde. Por decisión del usuario (01-12) pasa de `risk.test.ts` a `calibration.test.ts` con 4.000 partidas, como K5 en #339; la banda no cambia. K1 (600 partidas, +10): control 67,83 → 66,50 %; empaquetado 68,67 → 67,50 %; campeones reales 66,17 → 65,83 %; real 64,50 → 64,17 %. K4 (1.000 partidas): control 17,6 → 15,4 %; empaquetado 16,5 → 16,1 %; campeones reales 16,8 % igual; real 17,6 → 16,3 %. El control queda cerca del suelo de K4 (15 %). |
 | Neutrales | Las partidas de C1 (`neutral.test.ts`) se regeneran con el código anterior a #339 y a #374 más #768 y este cambio: coinciden byte a byte con las de ahora. |
 | Oro final | Arreglo aparte: cuando el nexo cae en el segundo 0 de un minuto, el lado cobraba el oro pasivo de ese minuto y sus jugadores no (pasaba ya en ~1,5 % de las semillas). Ahora no lo cobra nadie, como cuentan las estadísticas de `match.ended`. Los hechos no cambian. |
-| Versión | `SIM_VERSION` **28**; goldens regenerados. |
+| Versión | `SIM_VERSION` **29**; goldens regenerados. |
 
 ## Detalle movido del registro de decisiones
 
