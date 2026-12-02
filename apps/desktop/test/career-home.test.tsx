@@ -75,7 +75,7 @@ async function next(
 	sidebar: ReturnType<typeof within>,
 	name = "Continuar",
 ) {
-	await user.click(sidebar.getByRole("button", { name }));
+	await user.click(await sidebar.findByRole("button", { name }));
 	await waitFor(
 		() =>
 			expect(
@@ -159,8 +159,10 @@ test("A2: while it plays the button says Parar and the date goes up; Parar stops
 	const { user, sidebar, ask } = await openCareer("es-ES", apis);
 	const time = () =>
 		screen.getByRole("complementary").querySelector("time")?.dateTime;
+	const start = await sidebar.findByRole("button", { name: "Continuar" });
 	const date = time();
-	await user.click(sidebar.getByRole("button", { name: "Continuar" }));
+	expect(date).toBeDefined();
+	await user.click(start);
 	const stop = await sidebar.findByRole("button", { name: "Parar" });
 	await waitFor(
 		() =>
