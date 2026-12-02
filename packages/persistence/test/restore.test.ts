@@ -1,0 +1,374 @@
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	truncateSync,
+	utimesSync,
+	writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type { Session } from "@rift-legends/core";
+import { describe, expect, it } from "vitest";
+import {
+	type CareerFile,
+	CareerFileError,
+	careerLibrary,
+	persistCommand,
+	SCHEMA_VERSION,
+} from "../index";
+import {
+	add,
+	firstCareer,
+	label,
+	peek,
+	storedFacts,
+	type Toy,
+	tempDir,
+	toy,
+} from "./toy";
+
+// Plan 28, B4 and B5 (#809): the copies of a career, restoring one in the
+// career's place with the career kept as the safety copy, and ironman, which
+// only restores the last copy of a damaged career.
+
+const root = tempDir();
+const folder = () => join(root(), "careers");
+const file = (id: string) => join(folder(), `${id}.sqlite`);
+const backups = (id: string) => join(folder(), "backups", id);
+const copyFile = (id: string, copy: string) =>
+	join(backups(id), `${copy}.sqlite`);
+
+const library = () =>
+	careerLibrary(folder(), () => new Date(Date.UTC(2026, 11, 1)));
+
+/** A new career on 2 January 2026 (the toy's first day), open. */
+const created = (careers = library(), { id = "c1", ironman = false } = {}) => {
+	const { session, career } = firstCareer();
+	return {
+		careers,
+		store: careers.create(id, { ...career, label: { ...label, ironman } }),
+		session,
+	};
+};
+
+/** Plays one toy day per date: each command saves that game date. */
+const play = (
+	store: CareerFile,
+	from: Session<Toy>,
+	...dates: readonly string[]
+) => {
+	let session = from;
+	for (const gameDate of dates)
+		session = persistCommand(
+			store,
+			toy.handle,
+			session,
+			add(session, 1),
+			(state) => ({ state: JSON.stringify(state), gameDate }),
+		).session;
+	return session;
+};
+
+/**
+ * A closed career with copies of February and March, the career itself on
+ * 10 March. Each copy is written one day after the previous one.
+ */
+const withCopies = async (options: { id?: string; ironman?: boolean } = {}) => {
+	const { careers, store, session } = created(library(), options);
+	let next = play(store, session, "2026-02-01");
+	await store.backedUp();
+	next = play(store, next, "2026-03-01");
+	await store.backedUp();
+	next = play(store, next, "2026-03-10");
+	store.close();
+	const id = options.id ?? "c1";
+	written(id, "month-2026-02", "2026-11-20T10:00:00.000Z");
+	written(id, "month-2026-03", "2026-11-21T10:00:00.000Z");
+	return { careers, id, session: next };
+};
+
+/** Sets when a copy was written. */
+const written = (id: string, copy: string, iso: string) => {
+	const time = new Date(iso);
+	utimesSync(copyFile(id, copy), time, time);
+};
+
+const gameDateOf = (path: string) =>
+	peek(path, (db) => db.prepare("SELECT game_date FROM meta").get())?.game_date;
+
+const codeOf = async (run: () => unknown) => {
+	try {
+		await run();
+	} catch (error) {
+		if (error instanceof CareerFileError) return error.code;
+		throw error;
+	}
+	throw new Error("It did not refuse");
+};
+
+/** Every file under the careers folder with its bytes. */
+const bytes = () =>
+	readdirSync(folder(), { recursive: true, withFileTypes: true })
+		.filter((entry) => entry.isFile())
+		.map((entry) => [
+			join(entry.parentPath, entry.name),
+			readFileSync(join(entry.parentPath, entry.name)).toString("base64"),
+		])
+		.sort(([a = ""], [b = ""]) => a.localeCompare(b));
+
+describe("the copies of a career (B4)", () => {
+	it("lists the monthly and safety copies, the last written first, with their game date", async () => {
+		const { careers } = await withCopies();
+		// The career has this build's rules: its safety copy is made by hand.
+		writeFileSync(copyFile("c1", "safety"), readFileSync(file("c1")));
+		written("c1", "safety", "2026-11-22T08:30:00.000Z");
+
+		expect(careers.backups("c1")).toEqual([
+			{
+				copy: "safety",
+				gameDate: "2026-03-10",
+				savedAt: "2026-11-22T08:30:00.000Z",
+			},
+			{
+				copy: "month-2026-03",
+				gameDate: "2026-03-01",
+				savedAt: "2026-11-21T10:00:00.000Z",
+			},
+			{
+				copy: "month-2026-02",
+				gameDate: "2026-02-01",
+				savedAt: "2026-11-20T10:00:00.000Z",
+			},
+		]);
+	});
+
+	it("leaves out half-written copies, other files and copies it cannot read", async () => {
+		const { careers } = await withCopies();
+		writeFileSync(join(backups("c1"), "month-2026-04.sqlite.part"), "x");
+		writeFileSync(join(backups("c1"), "notes.txt"), "x");
+		writeFileSync(copyFile("c1", "month-2026-01"), "not a copy");
+		expect(careers.backups("c1").map(({ copy }) => copy)).toEqual([
+			"month-2026-03",
+			"month-2026-02",
+		]);
+	});
+
+	it("lists no copies of a career that has none", () => {
+		const { careers, store } = created();
+		store.close();
+		expect(careers.backups("c1")).toEqual([]);
+	});
+
+	it.each(["missing", "../c1", "c1/../c1", ""])(
+		"does not know the career %j",
+		async (id) => {
+			await withCopies();
+			expect(await codeOf(() => library().backups(id))).toBe("unknown-career");
+		},
+	);
+
+	it("tells how many copies a damaged career has", async () => {
+		const { careers } = await withCopies();
+		writeFileSync(file("c1"), "not a career any more");
+		created(careers, { id: "c2" }).store.close();
+		writeFileSync(file("c2"), "not a career either");
+		expect(
+			careers.list().map((entry) => ({
+				id: entry.id,
+				copies: "copies" in entry ? entry.copies : undefined,
+			})),
+		).toEqual([
+			{ id: "c1", copies: 2 },
+			{ id: "c2", copies: 0 },
+		]);
+	});
+});
+
+describe("restoring a copy (B4)", () => {
+	it("puts the copy in the career's place and keeps the career as the safety copy", async () => {
+		const { careers } = await withCopies();
+		const before = storedFacts(file("c1"));
+		const copied = storedFacts(copyFile("c1", "month-2026-02"));
+
+		await careers.restore("c1", "month-2026-02");
+
+		expect(gameDateOf(file("c1"))).toBe("2026-02-01");
+		expect(storedFacts(file("c1"))).toEqual(copied);
+		expect(storedFacts(copyFile("c1", "safety"))).toEqual(before);
+		expect(gameDateOf(copyFile("c1", "safety"))).toBe("2026-03-10");
+		// The copy stays, and the restored career opens and plays on.
+		expect(careers.backups("c1").map(({ copy }) => copy)).toContain(
+			"month-2026-02",
+		);
+		const reopened = careers.open("c1");
+		expect(reopened.load().position).toBe(copied.length);
+		reopened.close();
+	});
+
+	it("undoes a restore by restoring the safety copy", async () => {
+		const { careers } = await withCopies();
+		const before = storedFacts(file("c1"));
+		await careers.restore("c1", "month-2026-02");
+		await careers.restore("c1", "safety");
+		expect(storedFacts(file("c1"))).toEqual(before);
+		expect(gameDateOf(copyFile("c1", "safety"))).toBe("2026-02-01");
+	});
+
+	it("restores a copy of an earlier schema, which opening migrates", async () => {
+		const { careers } = await withCopies();
+		const frozen = join(import.meta.dirname, "fixtures", "schema-v1.sql");
+		const old = new DatabaseSync(copyFile("c1", "month-2026-01"));
+		old.exec(readFileSync(frozen, "utf8"));
+		old.close();
+		const facts = storedFacts(copyFile("c1", "month-2026-01"));
+
+		await careers.restore("c1", "month-2026-01");
+		careers.open("c1").close();
+
+		const version = peek(file("c1"), (db) =>
+			db.prepare("SELECT schema_version FROM meta").get(),
+		);
+		expect(version).toEqual({ schema_version: SCHEMA_VERSION });
+		expect(storedFacts(file("c1"))).toEqual(facts);
+	});
+
+	it("waits for a monthly copy that is still being written", async () => {
+		const { careers, store, session } = created();
+		play(store, session, "2026-02-01");
+		// The copy of February has started and the career closes at once.
+		store.close();
+		await careers.restore("c1", "month-2026-02");
+		expect(gameDateOf(file("c1"))).toBe("2026-02-01");
+		expect(readdirSync(backups("c1")).sort()).toEqual([
+			"month-2026-02.sqlite",
+			"safety.sqlite",
+		]);
+	});
+
+	it("replaces a damaged career, which it cannot keep as a safety copy", async () => {
+		const { careers } = await withCopies();
+		writeFileSync(file("c1"), "not a career any more");
+		await careers.restore("c1", "month-2026-03");
+		expect(gameDateOf(file("c1"))).toBe("2026-03-01");
+		expect(existsSync(copyFile("c1", "safety"))).toBe(false);
+		careers.open("c1").close();
+	});
+
+	it("drops the journals the replaced career left", async () => {
+		const { careers } = await withCopies();
+		for (const journal of ["-wal", "-shm", "-journal"])
+			writeFileSync(`${file("c1")}${journal}`, "stale");
+		await careers.restore("c1", "month-2026-02");
+		expect(readdirSync(folder()).sort()).toEqual(["backups", "c1.sqlite"]);
+		careers.open("c1").close();
+	});
+
+	it("does not restore an open career", async () => {
+		const { careers } = await withCopies();
+		const store = careers.open("c1");
+		const before = storedFacts(file("c1"));
+		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
+			"career-busy",
+		);
+		expect(storedFacts(file("c1"))).toEqual(before);
+		store.close();
+	});
+
+	it.each([
+		["a copy it does not have", "month-2026-07"],
+		["a name that is not a copy", "notes"],
+		["a parent folder", "../c2"],
+		["a path", "month-2026-02/../../c2"],
+		["the career's own file", "../../c1"],
+		["an empty name", ""],
+	])("refuses %s and changes nothing", async (_case, copy) => {
+		const { careers } = await withCopies();
+		created(careers, { id: "c2" }).store.close();
+		const before = bytes();
+		expect(await codeOf(() => careers.restore("c1", copy))).toBe(
+			"unknown-backup",
+		);
+		expect(bytes()).toEqual(before);
+	});
+
+	it("refuses a copy that fails its check and keeps the career", async () => {
+		const { careers } = await withCopies();
+		truncateSync(copyFile("c1", "month-2026-02"), 8192);
+		const before = storedFacts(file("c1"));
+		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
+			"unknown-backup",
+		);
+		expect(storedFacts(file("c1"))).toEqual(before);
+		expect(readdirSync(folder()).sort()).toEqual(["backups", "c1.sqlite"]);
+	});
+
+	it("keeps the career when its safety copy cannot be written", async () => {
+		const { careers } = await withCopies();
+		// A folder where the safety copy's temporary file goes.
+		mkdirSync(join(backups("c1"), "safety.sqlite.part", "x"), {
+			recursive: true,
+		});
+		const before = storedFacts(file("c1"));
+		await expect(careers.restore("c1", "month-2026-02")).rejects.toThrow();
+		expect(storedFacts(file("c1"))).toEqual(before);
+		expect(readdirSync(folder()).sort()).toEqual(["backups", "c1.sqlite"]);
+	});
+});
+
+describe("ironman (B5)", () => {
+	it("neither lists nor restores the copies of an ironman career", async () => {
+		const { careers } = await withCopies({ ironman: true });
+		const before = bytes();
+		expect(await codeOf(() => careers.backups("c1"))).toBe("ironman");
+		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
+			"ironman",
+		);
+		expect(bytes()).toEqual(before);
+	});
+
+	it("restores only the last copy of a damaged ironman career", async () => {
+		const { careers } = await withCopies({ ironman: true });
+		writeFileSync(file("c1"), "not a career any more");
+		expect(careers.backups("c1")).toEqual([
+			{
+				copy: "month-2026-03",
+				gameDate: "2026-03-01",
+				savedAt: "2026-11-21T10:00:00.000Z",
+			},
+		]);
+		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
+			"ironman",
+		);
+		await careers.restore("c1", "month-2026-03");
+		expect(gameDateOf(file("c1"))).toBe("2026-03-01");
+	});
+
+	it("counts as damaged an ironman career whose file fails its check", async () => {
+		const { careers } = await withCopies({ ironman: true });
+		// The meta page survives; the rest of the file does not.
+		truncateSync(file("c1"), 8192);
+		expect(careers.backups("c1").map(({ copy }) => copy)).toEqual([
+			"month-2026-03",
+		]);
+	});
+
+	it("offers nothing for a damaged ironman career with no copies", () => {
+		const { careers, store } = created(library(), { ironman: true });
+		store.close();
+		writeFileSync(file("c1"), "not a career any more");
+		expect(careers.backups("c1")).toEqual([]);
+	});
+});
+
+describe("deleting a career waits for its copies (B6)", () => {
+	it("leaves no copy that was still being written", async () => {
+		const { careers, store, session } = created();
+		play(store, session, "2026-02-01");
+		store.close();
+		await careers.remove("c1");
+		expect(existsSync(backups("c1"))).toBe(false);
+		expect(careers.list()).toEqual([]);
+	});
+});
