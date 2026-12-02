@@ -359,6 +359,24 @@ describe("opening a career (L6)", () => {
 		expect(snapshotOf(folder())).toEqual(before);
 	});
 
+	it("writes nothing to a career the caller refuses once it has read it", () => {
+		const careers = library();
+		create(careers, "c1");
+		const before = snapshotOf(folder());
+		const refused = new Error("newer rules");
+		let read: unknown;
+		expect(() =>
+			careers.open("c1", (store) => {
+				read = store.load().position;
+				throw refused;
+			}),
+		).toThrow(refused);
+		expect(read).toBe(1);
+		expect(snapshotOf(folder())).toEqual(before);
+		// Refused, it is not left open.
+		careers.open("c1").close();
+	});
+
 	it("opens a career once at a time", () => {
 		const careers = library();
 		create(careers, "c1");
