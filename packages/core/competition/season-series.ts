@@ -84,6 +84,17 @@ export function seriesResult(
 	};
 }
 
+/**
+ * The timeline of a game: one `match.event` per event. An AI series leaves it
+ * out of its facts and plays it again on demand (plan 13, P3).
+ */
+const isTimeline = (fact: Emitted) => fact.type === "match.event";
+
+/**
+ * Plays a whole series AI against AI. Its facts are the compact ones (draft,
+ * `match.started` and `match.ended`, without the timeline); its final state
+ * keeps every game whole, timeline and map included.
+ */
 export function playSeasonSeries(
 	content: LoadedContent,
 	fixture: SeasonFixture,
@@ -104,7 +115,7 @@ export function playSeasonSeries(
 				? seriesCommands["match.play"](state, {})
 				: aiTurn(state, {});
 		if (!step.ok) return step;
-		facts.push(...step.facts);
+		facts.push(...step.facts.filter((fact) => !isTimeline(fact)));
 		state = step.state;
 	}
 	return {

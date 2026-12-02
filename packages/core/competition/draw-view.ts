@@ -235,13 +235,13 @@ function swissDraw(
 	const destinations = series.map(({ id }) => ({ id, size: 2 }));
 	const relaxed = [...(series[0]?.relaxed ?? [])];
 	const byTeam = new Map(entries.map((entry) => [entry.team, entry]));
-	// Round 1 has no earlier round to replay, so only the region can break.
+	// Round 1 has no earlier round: no rematch to avoid; only the region breaks.
 	const sameRegion = groupBreaks(byTeam);
 	return {
 		stage: node.ref.stage,
 		stages: [node.ref.stage],
 		kind: "pairs",
-		rule: { meet, avoid: play.avoid },
+		rule: { meet, avoid: play.avoid.filter((rule) => rule !== "rematch") },
 		origins: pots.map((teams, index) => ({ number: index + 1, teams })),
 		destinations,
 		steps: markRelaxed(

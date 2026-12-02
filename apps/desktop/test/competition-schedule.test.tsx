@@ -15,7 +15,7 @@ afterEach(() => {
 	window.history.replaceState(null, "", "/");
 });
 
-async function openSchedule(api = hostCore(), path = "/competicion") {
+async function openSchedule(api = hostCore(), path = "/sandbox") {
 	await renderWithCore(<RouterProvider router={createAppRouter(path)} />, api);
 	const user = userEvent.setup();
 	await screen.findByRole(
@@ -186,9 +186,9 @@ describe("schedule (U4, #593)", () => {
 		expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(month);
 	});
 
-	it("the sidebar Calendar shows every competition of the season", async () => {
+	it("the Sandbox calendar shows every competition of the season", async () => {
 		await renderWithCore(
-			<RouterProvider router={createAppRouter("/calendario")} />,
+			<RouterProvider router={createAppRouter("/sandbox/calendario")} />,
 			hostCore(),
 		);
 		expect(
@@ -205,7 +205,7 @@ describe("schedule (U4, #593)", () => {
 
 	it("a series that does not exist says so in words", async () => {
 		await renderWithCore(
-			<RouterProvider router={createAppRouter("/competicion/serie/nope")} />,
+			<RouterProvider router={createAppRouter("/sandbox/serie/nope")} />,
 			hostCore(),
 		);
 		expect(

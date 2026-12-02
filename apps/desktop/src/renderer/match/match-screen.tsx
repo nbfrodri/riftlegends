@@ -62,8 +62,10 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 						.find((snap) => snap.players.length > 0)
 						?.players.findIndex((p) => p.player === id);
 					const role = eventRoles[(index ?? -1) % eventRoles.length];
+					// Snapshot players are blue then red, each in role order.
+					const side = (index ?? 0) < eventRoles.length ? "blue" : "red";
 					return index !== undefined && index >= 0 && role
-						? [[id, { ...entry, role }] as const]
+						? [[id, { ...entry, role, side }] as const]
 						: [];
 				}),
 			),

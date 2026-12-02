@@ -116,7 +116,7 @@ Alternativas en [P2](#p2-enrutado-del-host).
 
 ### Decisión 3: detalle de las series
 
-Hoy `season.playDay` emite **todos** los hechos de cada serie de la IA (draft y `match.event`) y además la temporada los vuelve a simular para leer su detalle (`season-records.ts:185`). El ADR 0001 dice que los partidos antiguos no se vuelven a simular, y el `SIM_VERSION` cambia a menudo (va por el 22).
+Hasta #726, `season.playDay` emitía **todos** los hechos de cada serie de la IA (draft y `match.event`) y además la temporada los volvía a simular para leer su detalle. El ADR 0001 dice que los partidos antiguos no se vuelven a simular, y el `SIM_VERSION` cambia a menudo (va por el 22).
 
 Datos de los goldens (contenido ficticio, `sim_version` 22):
 
@@ -135,6 +135,12 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 | `match.event` e instantáneas del mapa | No se emiten ni se guardan; se regeneran si `sim_version` y `content_version` de la carrera coinciden con los de la app | Se guardan |
 
 `season.seriesSummary`, el resultado, las estadísticas y el palmarés leen solo hechos guardados. Solo `season.matchView` de una serie de la IA vuelve a simular, y si las versiones no coinciden contesta `replay-unavailable` y la pantalla lo dice en texto. `SeriesRecord.human` (un `SeriesState` entero, con referencias al contenido) desaparece: las instantáneas del mapa de la serie del usuario se derivan de sus `match.event` o se guardan en su registro (lo decide #726). De paso, un día de temporada deja de mandar por IPC el timeline de todas sus series. Alternativas en [P3](#p3-detalle-de-las-series).
+
+**Hecho en #726** (`SIM_VERSION` 28):
+
+- `playSeasonSeries` deja fuera los `match.event`; el estado final de la serie sigue entero.
+- Cada registro guarda `versions` (`sim` y `content`). `season.seriesSummary` lee las líneas de `match.ended` del registro, sin simular.
+- **Instantáneas del mapa: se guardan.** No se pueden derivar de los `match.event`: los tiempos de hechizos, definitivas y reapariciones solo existen en el estado de la simulación. La serie del usuario guarda en su registro `timeline` (hechos de partido y mapa por minuto) en vez de `human`.
 
 ### Decisión 4: dispatcher y `useCoreQuery` tipados por catálogo
 
@@ -277,9 +283,11 @@ Qué cambia respecto a las estimaciones:
 - **La opción C se confirma.** A ocupa 254 MB por año en el fichero.
 - **El estado no puede guardarse entero en cada comando.** La mitad de los comandos ya pasa de 50 ms. Se parte en tablas en #727.
 
+Desde #726 la temporada ya emite solo los hechos compactos, así que el bench mide un solo fichero; la columna «Con timeline» queda como medida de #720. Medida del 01-12 (`SIM_VERSION` 28): 992 series y 2.678 games, 39,1 MB de hechos (137.004 filas), estado final de 6,0 MB.
+
 Presupuestos que comprueba `season-size.bench`:
 
 | Presupuesto | Límite | Hoy |
 | --- | --- | --- |
-| Fichero de un año real con hechos compactos | 64 MB | 58,3 MB, cumple |
-| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 96 ms, falla hasta #727 |
+| Fichero de un año real con hechos compactos | 64 MB | 58,0 MB, cumple |
+| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 155 ms con el portátil cargado, falla hasta #727 |

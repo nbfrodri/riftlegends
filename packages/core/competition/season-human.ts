@@ -133,7 +133,7 @@ const humanStep =
 		const log = openDayLog(season);
 		const played = {
 			facts,
-			human: step.state,
+			timeline: { matches: step.state.matches, maps: step.state.maps },
 			...seriesResult(human.series.fixture, step.state, facts),
 		};
 		recordSeries(log, human.slot, human.series, played);

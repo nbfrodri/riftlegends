@@ -367,6 +367,36 @@ test("assisters stay on one line as icons, with their names only in words", asyn
 	expect(row.querySelectorAll("[data-assister]")).toHaveLength(3);
 });
 
+test("#769: the feed names who felt the pressure under the event, and nothing in an older log", async () => {
+	served.view = {
+		...match,
+		facts: match.facts.map((fact) =>
+			fact.type === "match.event" && fact.kind === "dragon"
+				? {
+						...fact,
+						struggled: {
+							blue: [{ role: "mid" as const, cause: "focus" as const }],
+							red: [{ role: "top" as const, cause: "composure" as const }],
+						},
+					}
+				: fact,
+		),
+	};
+	await renderInLocale(<Match />);
+	click("Skip to end");
+	const [nexus, dragon] = within(
+		screen.getByRole("list", { name: "Match events" }),
+	).getAllByRole("listitem") as HTMLElement[];
+	const note = within(dragon as HTMLElement)
+		.getByText(/lost focus/)
+		.cloneNode(true) as HTMLElement;
+	for (const img of note.querySelectorAll("[role=img]")) img.remove();
+	expect(note.textContent).toBe(
+		"b-mid lost focus. On the other side, Redtop felt the pressure.",
+	);
+	expect(nexus?.textContent).not.toMatch(/pressure|focus/);
+});
+
 test("one minute takes five seconds at normal speed, with pause and both faster speeds", async () => {
 	await renderInLocale(<Match />);
 	expect(clock()).toBe("00:00");

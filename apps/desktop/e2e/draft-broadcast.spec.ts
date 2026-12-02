@@ -149,10 +149,13 @@ test("plays from setup through the AI's side, bans, picks and roles within the S
 		await page.emulateMedia({ reducedMotion: "no-preference" });
 		const runs = [];
 		for (let draft = 0; draft < 3; draft++) {
-			if (draft > 0) {
-				await page.getByRole("button", { name: "Market", exact: true }).click();
-				await page.getByRole("button", { name: "Draft", exact: true }).click();
-			}
+			if (draft > 0)
+				await page
+					.getByRole("button", { name: "Main menu", exact: true })
+					.click();
+			await page
+				.getByRole("button", { name: "Quick draft", exact: true })
+				.click();
 			runs.push(await playDraft(page));
 		}
 		// Five warm-ups as in S1. With 22 measured inputs, nearest-rank p95

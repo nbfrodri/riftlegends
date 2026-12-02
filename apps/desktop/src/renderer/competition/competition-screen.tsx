@@ -19,7 +19,7 @@ import {
 	useTeamNames,
 } from "./season";
 
-// The `/competicion` route (plan 31, U1 and U2): one card per competition of
+// The `/sandbox` route (plan 31, U1 and U2): one card per competition of
 // the exhibition season and the controls that play it.
 
 const page =
@@ -57,7 +57,7 @@ function Heading({ children }: { children?: React.ReactNode }) {
 	return (
 		<div className="min-w-0">
 			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
-				{t("shell.nav.competition")}
+				{t("menu.sandbox")}
 			</h1>
 			{children}
 		</div>
@@ -179,7 +179,7 @@ function Season({
 									teamName={teamName}
 									onOpen={() =>
 										void navigate({
-											to: "/competicion/$competition",
+											to: "/sandbox/$competition",
 											params: { competition: competition.id },
 										})
 									}

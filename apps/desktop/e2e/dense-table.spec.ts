@@ -38,10 +38,8 @@ const expectVisible = async (page: Page, row: Locator) => {
 test("T2: End and Home move focus to rows that start outside the window", async ({
 	appWindow,
 }) => {
-	await appWindow
-		.getByRole("navigation", { name: "Club sections" })
-		.getByRole("button", { name: "Market" })
-		.click();
+	await appWindow.getByRole("button", { name: "Sandbox", exact: true }).click();
+	await appWindow.getByRole("button", { name: "Market", exact: true }).click();
 	await expect(table(appWindow)).toHaveAttribute(
 		"aria-rowcount",
 		String(TOTAL + 1),
@@ -72,10 +70,8 @@ test("T2: End and Home move focus to rows that start outside the window", async 
 test("T2: the arrow keys walk the whole table and keep the focused row visible", async ({
 	appWindow,
 }) => {
-	await appWindow
-		.getByRole("navigation", { name: "Club sections" })
-		.getByRole("button", { name: "Market" })
-		.click();
+	await appWindow.getByRole("button", { name: "Sandbox", exact: true }).click();
+	await appWindow.getByRole("button", { name: "Market", exact: true }).click();
 	await expect(table(appWindow)).toBeVisible();
 	await rowAt(appWindow, 0).focus();
 

@@ -319,7 +319,7 @@ describe("standings table (U3)", () => {
 });
 
 describe("standings in the competition hub (U3)", () => {
-	async function openHub(path = "/competicion/rift-league") {
+	async function openHub(path = "/sandbox/rift-league") {
 		const router = createAppRouter(path);
 		await renderWithCore(<RouterProvider router={router} />, hostCore());
 		return { router, user: userEvent.setup() };
@@ -368,7 +368,7 @@ describe("standings in the competition hub (U3)", () => {
 	});
 
 	test("a link with a stage opens that stage", async () => {
-		await openHub("/competicion/rift-league?stage=playoffs");
+		await openHub("/sandbox/rift-league?stage=playoffs");
 		expect(
 			await screen.findByText(
 				"This stage has not started yet",
