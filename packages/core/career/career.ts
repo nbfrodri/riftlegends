@@ -1,4 +1,5 @@
 import {
+	type BoardObjective,
 	type ContentSet,
 	type CoreError,
 	competitionCommands,
@@ -13,6 +14,7 @@ import {
 import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
+import { boardObjectives } from "./objectives";
 
 // The career module (plan 13, P1): one state and one position that compose the
 // season, and in Phase 6 the market, the staff and the finances.
@@ -49,6 +51,10 @@ export interface Career {
 	readonly set: ContentSet;
 	readonly content: SeasonContent;
 	readonly season: SeasonSession;
+	/** The board's objectives for the season (plan 14, O1). */
+	readonly objectives: readonly BoardObjective[];
+	/** Ids of the objectives with a verdict, in the order they got it. */
+	readonly resolved: readonly string[];
 }
 
 export interface CareerState {
@@ -84,7 +90,8 @@ export const seasonOf = (
 /**
  * The `career.create` command (plan 13, C1): copies the content set, creates
  * the season of its formats with `team` as the user's, and emits
- * `career.created` before the season's facts, in one block.
+ * `career.created` before the season's facts and the board's objectives
+ * after them, in one block.
  */
 export function createCareer(
 	state: CareerState,
@@ -107,6 +114,7 @@ export function createCareer(
 	});
 	const created = createSeason(seasonOf(set, content), payload);
 	if (!created.ok) return created;
+	const board = boardObjectives(payload, team);
 	const versions = {
 		game: state.setup.gameVersion,
 		content: content.version,
@@ -124,6 +132,8 @@ export function createCareer(
 				set,
 				content,
 				season: created.state,
+				objectives: board.objectives,
+				resolved: [],
 			},
 		},
 		facts: [
@@ -139,6 +149,7 @@ export function createCareer(
 				schemaVersion: versions.schema,
 			},
 			...created.facts,
+			{ type: "career.objectivesSet", ...board },
 		],
 	};
 }
