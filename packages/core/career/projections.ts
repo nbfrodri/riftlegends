@@ -20,14 +20,14 @@ export interface ProjectionContext {
 	readonly finals: Readonly<Record<string, string>>;
 }
 
-export interface Honour {
+interface Honour {
 	readonly year: number;
 	readonly competition: string;
 	readonly team: string;
 }
 
 /** A player's games with one champion in one season; everything is a sum. */
-export interface PlayerStats {
+interface PlayerStats {
 	readonly year: number;
 	readonly player: string;
 	readonly champion: string;
@@ -48,7 +48,7 @@ export interface PlayerStats {
 }
 
 /** Series and games two teams won against each other; `teams` in sorted order. */
-export interface HeadToHead {
+interface HeadToHead {
 	readonly year: number;
 	readonly teams: readonly [string, string];
 	readonly series: readonly [number, number];
