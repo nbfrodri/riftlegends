@@ -173,7 +173,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 ### Errores nuevos
 
-`career-busy`, `career-damaged`, `career-invalid`, `export-failed`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
+`career-busy`, `career-damaged`, `career-invalid`, `export-failed`, `ironman`, `save-failed` y `unknown-backup` (#809), traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
 
 ### Hecho en #811
 
@@ -193,6 +193,16 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - **Sesiones:** el host identifica la carrera abierta por el id de su fichero, no por el del estado: una copia importada comparte el id interno con su original.
 - **Orden:** el core atiende los mensajes de uno en uno también mientras una exportación espera a su copia. Exportar e importar tienen 60 s de tiempo máximo en main, en lugar de 10 s.
 - **Botones en «Cargar»:** «Exportar» en cada fila, entre «Abrir» y «Borrar», desactivado en una carrera dañada; su rechazo sale en la fila. «Importar» en la cabecera; su rechazo sale bajo el título y la importada entra en la lista. Cancelar un diálogo no muestra nada. Los avisos de `export-failed` y `save-failed` añaden su motivo (`exportFailed.reason.*`, `saveFailed.reason.*`).
+
+### Hecho en #809
+
+- **Petición:** la operación `library` suma `backups` (id) y `restore` (id y `copy`). `copy` solo puede ser `safety` o `month-AAAA-MM` (Zod en el host y otra vez en la biblioteca): nombra un fichero de `backups/<id>/`, nunca una ruta. El preload suma `careers.backups(id)` y `careers.restore(id, copy)` por el mismo canal, así que main no cambia.
+- **Lista de copias:** las de `backups/<id>/` cuya `meta` se lee, de la última guardada a la primera, con la fecha del juego y la de escritura del fichero (`savedAt`). Una carrera dañada dice en la lista cuántas copias tiene (`copies`).
+- **Restaurar:** el host cierra la sesión que tenga la carrera abierta; la biblioteca espera a las copias en curso (`backedUp`), copia la elegida a `<id>.sqlite.part`, le pasa `quick_check`, hace la copia de seguridad de la actual, borra sus diarios y renombra. Si algo falla, la carrera no cambia. Restaurar `safety` deshace el último restaurar. Una carrera dañada no se puede guardar como copia de seguridad: se reemplaza sin ella.
+- **Ironman:** `backups` y `restore` responden `ironman`. Si la carrera está dañada (su `meta` no se lee o no pasa `quick_check`) y sus copias son ironman, solo ofrece la última guardada.
+- **Borrar** también espera a las copias en curso, así que `remove` y `restore` son asíncronos y el host atiende `library` en su cola, como exportar.
+- **Pantalla:** «Copias» (no en ironman) y, en una carrera dañada con copias, «Restaurar copia» abren un diálogo con las copias; «Restaurar» pide confirmación en un segundo diálogo. Al restaurar, el diálogo se cierra y la fila muestra la fecha de la copia. Los rechazos salen en el diálogo.
+- **Pendiente:** abrir una copia restaurada de una versión anterior la migra (B4) y esa apertura hace su propia copia de seguridad, que sustituye a la del restaurar (solo se guarda la última). La E2E de E2 es de #812.
 
 ## 4. Troceado en issues
 
