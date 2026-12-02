@@ -162,8 +162,8 @@ export function PlayerDialog({
 	}, [trigger]);
 	const level = levelOf(player.level);
 	const references = useMemo(
-		() => roleReferences(player, averages),
-		[player, averages],
+		() => roleReferences(player, averages, players),
+		[player, averages, players],
 	);
 	const options = useMemo(
 		() => compareOptions(player, players, references, t),

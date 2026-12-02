@@ -50,14 +50,24 @@ type RoleAverage = ContentDatabase["averages"][number];
 /**
  * The averages of the player's role (#865): their league, their region, the
  * world and the top-league starters, in that order. The core computes them.
+ * The region only shows when players of the role in it play in another
+ * league (user's decision, 02-12); otherwise it repeats the league. Today the
+ * content has top leagues only; second divisions will bring it.
  */
 export function roleReferences(
 	player: DatabasePlayer,
 	averages: readonly RoleAverage[],
+	players: readonly DatabasePlayer[],
 ): RoleAverage[] {
+	const widerRegion = players.some(
+		(other) =>
+			other.role === player.role &&
+			other.region === player.region &&
+			other.league !== player.league,
+	);
 	const groupOf = {
 		league: player.league,
-		region: player.region,
+		region: widerRegion ? player.region : undefined,
 		world: undefined,
 		starters: undefined,
 	};
