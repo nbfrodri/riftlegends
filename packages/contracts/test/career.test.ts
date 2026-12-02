@@ -3,6 +3,7 @@ import {
 	careerCommands,
 	careerFacts,
 	careerQueries,
+	careerSessionCommands,
 	competitionCommands,
 	competitionQueries,
 	decodeFact,
@@ -87,10 +88,53 @@ describe("career.create (C1)", () => {
 	});
 });
 
+describe("career.load (P9)", () => {
+	const load = (id: unknown) =>
+		parseCommand(careerSessionCommands, {
+			v: 1,
+			kind: "career.load",
+			sessionId: 1,
+			expectedPosition: 0,
+			payload: { id },
+		});
+
+	it("takes the id the host gave the career", () => {
+		const id = "0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b";
+		const parsed = load(id);
+		expect(parsed.ok && parsed.command.payload).toEqual({ id });
+	});
+
+	it.each([
+		["a path", "careers/other"],
+		["a Windows path", "careers\\other"],
+		["a parent folder", ".."],
+		["a parent folder in the name", "..other"],
+		["an empty id", ""],
+		["an id too long", "a".repeat(65)],
+		["a number", 7],
+	])("rejects %s", (_case, id) => {
+		expect(load(id)).toEqual({
+			ok: false,
+			error: { code: "invalid-command", params: { path: "payload.id" } },
+		});
+	});
+
+	it("is the only kind a career session adds to the core's catalog", () => {
+		const { "career.load": load, ...core } = careerSessionCommands.kinds;
+		expect(load).toBeDefined();
+		expect(core).toEqual(careerCommands.kinds);
+		for (const [kind, schema] of Object.entries(core))
+			expect(schema).toBe(
+				(careerCommands.kinds as Record<string, unknown>)[kind],
+			);
+	});
+});
+
 describe("career.created", () => {
 	const fact = {
 		type: "career.created",
 		position: 0,
+		id: "0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b",
 		team: "T1",
 		content: "real",
 		seed: 9,
@@ -104,9 +148,14 @@ describe("career.created", () => {
 		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
 	});
 
-	it("needs every version", () => {
+	it("needs its id and every version", () => {
 		const { gameVersion: _, ...noGame } = fact;
 		expect(careerFacts.schema.safeParse(noGame).success).toBe(false);
+		const { id: __, ...noId } = fact;
+		expect(careerFacts.schema.safeParse(noId).success).toBe(false);
+		expect(
+			careerFacts.schema.safeParse({ ...fact, id: "../x" }).success,
+		).toBe(false);
 		expect(
 			careerFacts.schema.safeParse({ ...fact, simVersion: 0 }).success,
 		).toBe(false);
