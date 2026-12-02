@@ -31,9 +31,12 @@ export const MAX_MESSAGE_BYTES = 1024 * 1024;
 /** What main sends to the core process. */
 export type HostRequest =
 	| { id: number; op: "open"; module: CoreModule }
-	| { id: number; op: "send" | "query"; body: string };
+	| { id: number; op: "send" | "query"; body: string }
+	/** Main quits: close the career files (plan 28, G3). */
+	| { id: number; op: "close" };
 
 export type HostResult =
+	| { ok: true }
 	| { ok: true; sessionId: number }
 	| Response<Fact>
 	| { ok: true; view: unknown }
@@ -127,6 +130,11 @@ const createHost = (
 			module.open(sessionId);
 			moduleOf.set(sessionId, module);
 			return { ok: true, sessionId };
+		}
+		// Messages run in order, so the commands sent before it are saved.
+		if (message.op === "close") {
+			close();
+			return { ok: true };
 		}
 		if (message.op !== "send" && message.op !== "query") return invalid("op");
 

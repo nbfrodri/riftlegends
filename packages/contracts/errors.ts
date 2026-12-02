@@ -33,9 +33,14 @@ export const ERROR_CODES = [
 	// Career persistence (plan 13)
 	"replay-unavailable",
 	"unknown-career",
+	// Career manager (plan 28)
+	"save-failed",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** Why a career could not be written: the `reason` of `save-failed` (plan 28, G2). */
+export type SaveFailure = "disk-full" | "read-only" | "disk-error";
 
 export const errorKey = (code: ErrorCode) => `errors.${code}` as const;
 

@@ -29,7 +29,12 @@ describe("a save that fails (G2)", () => {
 			expect(readdirSync(folder())).toEqual([]);
 
 			const id = careerId(game.send("career.create", forge));
-			expect(readdirSync(folder())).toEqual([`${id}.sqlite`]);
+			// An open career keeps its WAL beside it (G3).
+			expect(readdirSync(folder()).sort()).toEqual([
+				`${id}.sqlite`,
+				`${id}.sqlite-shm`,
+				`${id}.sqlite-wal`,
+			]);
 		},
 	);
 });

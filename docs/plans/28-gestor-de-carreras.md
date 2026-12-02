@@ -137,6 +137,14 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 `career-busy`, `career-damaged`, `career-invalid`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
 
+### Hecho en #811
+
+- **WAL:** cada carrera se abre en WAL con `synchronous=FULL`. Un `COMMIT` está en disco antes de la respuesta, así que un proceso matado reabre en el último `COMMIT`. Mientras está abierta, la carrera tiene a su lado `-wal` y `-shm`.
+- **Guardado fallido (G2):** si el disco impide escribir un comando o `career.create`, el host responde `save-failed` con `reason`: `disk-full` (SQLite `FULL`, `ENOSPC`), `read-only` (`READONLY`, `CANTOPEN`, `PERM`, `EACCES`, `EROFS`) o `disk-error` (`IOERR`, `CORRUPT`, `NOTADB`, `EIO`). La sesión sigue como en disco y el siguiente comando lo vuelve a intentar. Cualquier otro error sigue reiniciando el `utilityProcess`.
+- **Diálogo:** `CoreProvider` abre «No se pudo guardar» con el motivo cuando un comando de cualquier pantalla responde `save-failed`; la pantalla recibe el rechazo igual.
+- **Cierre (G3):** en `before-quit`, main retiene la salida y manda `close` al core, que llega detrás de los mensajes ya enviados. El host hace `wal_checkpoint(TRUNCATE)`, cierra cada base y responde; después main para el proceso. Si no responde a tiempo, lo mata: lo guardado ya está en disco.
+- **Pendiente:** el disco lleno se prueba con el error real de SQLite (`max_page_count`), no llenando un disco. Abrir con `career.load` una carrera en una carpeta de solo lectura sigue reiniciando el core; el mensaje en la fila es de #807 (L3).
+
 ## 4. Troceado en issues
 
 Milestone «Fase 5 — Carrera v1», labels `area:persistence`, `area:ui` y, en #805, `area:infra`. Creados el 01-12-2026.
