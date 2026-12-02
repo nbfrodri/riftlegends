@@ -11,6 +11,7 @@ import {
 	createDispatcher,
 	openSession,
 	type Session,
+	SIM_VERSION,
 } from "@rift-legends/core";
 import { afterEach } from "vitest";
 import { z } from "zod";
@@ -113,7 +114,8 @@ export const snapshot: Snapshot<Toy> = (state) => ({
 export const meta: CareerMeta = {
 	gameVersion: "0.1.0",
 	contentVersion: 64769372,
-	simVersion: 22,
+	// This build's rules: opening it upgrades nothing (#808 copies before that).
+	simVersion: SIM_VERSION,
 };
 
 /** The content copy as its module serializes it, keys in their own order. */

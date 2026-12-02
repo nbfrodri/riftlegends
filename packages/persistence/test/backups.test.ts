@@ -99,10 +99,6 @@ const contents = (path: string) =>
 			})),
 	);
 
-/** A career at the current simulation, which opening does not upgrade. */
-const current = (id: string) =>
-	setMeta(id, `UPDATE meta SET sim_version = ${SIM_VERSION}`);
-
 describe("monthly copies (B1)", () => {
 	it("copies the career after the command that reaches a new month", async () => {
 		const { store, session } = created();
@@ -156,7 +152,6 @@ describe("monthly copies (B1)", () => {
 		const next = play(store, session, "2026-02-01");
 		await store.backedUp();
 		store.close();
-		current("c1");
 
 		const reopened = careers.open("c1");
 		const later = play(reopened, next, "2026-02-20");
@@ -264,6 +259,8 @@ describe("a safety copy before replacing the file (B2)", () => {
 			await store.backedUp();
 		}
 		store.close();
+		// Saves keep the older rules: each opening would upgrade them.
+		setMeta("c1", `UPDATE meta SET sim_version = ${SIM_VERSION - 1}`);
 		const first = careers.open("c1");
 		next = play(first, next, "2026-04-10");
 		first.close();
@@ -287,7 +284,6 @@ describe("a safety copy before replacing the file (B2)", () => {
 	it("makes no copy of a career that opening does not replace", () => {
 		const careers = library();
 		created(careers).store.close();
-		current("c1");
 		careers.open("c1").close();
 		expect(copiesOf("c1")).toEqual([]);
 	});
