@@ -112,9 +112,14 @@ test("the facts of the rows share three columns centred between the name and the
 					};
 				}),
 			);
-			const [first] = rows;
-			if (!first?.gameDate || !first.lastOpened || !first.size)
+			const [row0] = rows;
+			if (!row0?.gameDate || !row0.lastOpened || !row0.size)
 				throw new Error(`No facts: ${JSON.stringify(rows)}`);
+			const first = {
+				gameDate: row0.gameDate,
+				lastOpened: row0.lastOpened,
+				size: row0.size,
+			};
 			for (const row of rows) {
 				// The same columns in every row, the damaged one too.
 				for (const fact of ["gameDate", "lastOpened", "size"] as const)
