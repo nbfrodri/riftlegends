@@ -20,8 +20,10 @@ function fakeAudio() {
 		get src() {
 			return src;
 		},
+		// Like a media element, a new source stops what played.
 		set src(value: string) {
 			src = value;
+			audio.paused = true;
 			audio.loads.push(value);
 		},
 		loop: false,
