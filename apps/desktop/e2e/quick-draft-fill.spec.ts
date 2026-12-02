@@ -1,0 +1,111 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { playQuickDraftBo5 } from "./quick-draft-flow";
+
+test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
+
+// #876: like the draft board (#503), the quick draft screens use the whole
+// window at every supported size: nothing scrolls and no large gap is left.
+const sizes = [
+	{ width: 1280, height: 720 },
+	{ width: 1366, height: 768 },
+	{ width: 1920, height: 1080 },
+	{ width: 2560, height: 1440 },
+];
+
+type Box = { x: number; y: number; width: number; height: number };
+const bottom = (box: Box) => box.y + box.height;
+
+async function boxOf(page: Page, selector: string) {
+	const box = await page.locator(selector).first().boundingBox();
+	if (!box) throw new Error(`${selector} must show`);
+	return box;
+}
+
+async function expectNoScroll(page: Page, size: string) {
+	const scroll = await page.evaluate(() => {
+		const main = document.querySelector("main") as HTMLElement;
+		return {
+			page: document.documentElement.scrollHeight - innerHeight,
+			main: main.scrollHeight - main.clientHeight,
+		};
+	});
+	expect(scroll, size).toEqual({ page: 0, main: 0 });
+}
+
+/** The minimap is as large as its cell allows and stays inside the map pane. */
+async function expectMapToFill(page: Page, size: string) {
+	const pane = await page
+		.getByRole("region", { name: "Mapa", exact: true })
+		.boundingBox();
+	const rift = await boxOf(page, "[data-rift-map]");
+	const cell = await page
+		.locator("[data-rift-map]")
+		.evaluate((node) => node.parentElement?.getBoundingClientRect().toJSON());
+	if (!pane || !cell) throw new Error("The map must show");
+	expect(rift.y, size).toBeGreaterThanOrEqual(pane.y - 1);
+	expect(bottom(rift), size).toBeLessThanOrEqual(bottom(pane) + 1);
+	expect(rift.width, size).toBeGreaterThanOrEqual(
+		Math.min(cell.width, cell.height) - 2,
+	);
+	// The map fills the pane's height: no band of empty panel above or below.
+	expect(rift.height, size).toBeGreaterThanOrEqual(cell.height - 40);
+	for (const team of ["Forge", "Shoal"])
+		await expect(
+			page.getByRole("region", { name: `Estructuras y objetivos de ${team}` }),
+			size,
+		).toBeInViewport({ ratio: 1 });
+}
+
+/** The face to face table reaches the bottom of its panel; spells are big. */
+async function expectFaceToFaceToFill(page: Page, size: string) {
+	const table = page.getByRole("table", { name: "Cara a cara" });
+	const gap = await table.evaluate((node) => {
+		const section = node.closest("section") as HTMLElement;
+		const padding = Number.parseFloat(getComputedStyle(section).paddingBottom);
+		return (
+			section.getBoundingClientRect().bottom -
+			padding -
+			node.getBoundingClientRect().bottom
+		);
+	});
+	expect(gap, size).toBeLessThanOrEqual(2);
+	const spells = await page
+		.locator("[data-part=spells] [data-spell]")
+		.evaluateAll((nodes) =>
+			nodes.map((node) => node.getBoundingClientRect().width),
+		);
+	expect(spells.length, size).toBe(20);
+	expect(Math.min(...spells), size).toBeGreaterThanOrEqual(24);
+}
+
+test("#876: the match fills the window at every size", async ({
+	electronApp,
+	appWindow,
+}) => {
+	test.setTimeout(240_000);
+	await appWindow.setViewportSize({ width: 1366, height: 768 });
+	let checked = 0;
+	await playQuickDraftBo5(electronApp, appWindow, async (screen) => {
+		if (screen !== "match") return;
+		for (const viewport of sizes) {
+			const size = `${viewport.width}x${viewport.height}`;
+			await appWindow.setViewportSize(viewport);
+			await expectNoScroll(appWindow, size);
+			await expectMapToFill(appWindow, size);
+		}
+		await appWindow.getByRole("radio", { name: "Cara a cara" }).check({
+			force: true,
+		});
+		for (const viewport of sizes) {
+			const size = `${viewport.width}x${viewport.height}`;
+			await appWindow.setViewportSize(viewport);
+			await expectNoScroll(appWindow, size);
+			await expectFaceToFaceToFill(appWindow, size);
+		}
+		await appWindow.getByRole("radio", { name: "Mapa" }).check({ force: true });
+		await appWindow.setViewportSize({ width: 1366, height: 768 });
+		checked++;
+	});
+	expect(checked).toBe(1);
+});
