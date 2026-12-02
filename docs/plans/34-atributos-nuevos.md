@@ -225,3 +225,16 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | 4 | Ética de trabajo **visible** en la ficha con su tooltip, sin efecto en la partida hasta el plan 20 |
 | 5 | Carreras guardadas: valores nuevos con la **fórmula** de sus propios atributos |
 | 6 | **Nivel recalibrado** para que no se mueva más de 1 punto (N21) |
+
+## Registro: contratos, contenido y ficha (#900)
+
+02-12-2026. Issue 1 del troceado.
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Contratos | `PLAYER_ATTRIBUTES` con 25 claves en el orden de la [tabla de áreas](#áreas-y-orden); `LOW_RELEVANCE` atenúa `lanePressure` y `matchupKnowledge` en jungla |
+| Ficticios | Fórmula de migración y cuatro retoques de estilo: Brinejack (top de presión) presión 82, Spokio (jungla de escaramuzas) escaramuzas 86, Yardle (support de equipo) trabajo en equipo 85 y Kilnara (estrella) ética 97 |
+| Pipeline | Conocimiento de matchups, Escaramuzas, Ética y Trabajo en equipo, estimados con los pesos de [Datos reales](#datos-reales). Presión de línea, hasta medirla con las timelines (issue 7): proxy de oro y CS por minuto (0,6) y bajas por minuto (0,4), en percentil de rol y liga, marcado como estimado. Bot no gana foco nuevo (6 de 25) |
+| Nivel (N21) | Estiramiento de 1,25 a **1,3**: la media por liga se mueve 0,3 puntos como mucho y el P10 y el P90, 1 punto como mucho. 105 de 385 jugadores reales cambian 1 o 2 puntos |
+| Goldens (N3) | Sin subir `SIM_VERSION`. Los ficticios solo cambian la cabecera. El de la temporada real cambia hechos (excepción de #656): el draft de la IA lee el nivel. Con el nivel anterior solo cambian la cabecera y `season.created`, que lleva la versión del contenido |
+| Ficha | Cinco atributos por área; tooltip de cada nuevo (Ética: «cuenta en entrenamientos y scrims»). En el diálogo, filas y huecos algo más compactos para que siga cabiendo sin scroll a 1280×720 |
