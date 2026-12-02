@@ -2,14 +2,16 @@ import {
 	existsSync,
 	mkdirSync,
 	readdirSync,
+	realpathSync,
 	renameSync,
 	rmSync,
 	statSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import {
 	type CareerEntry,
 	type CareerLabel,
+	type CoreError,
 	careerId,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
@@ -43,13 +45,15 @@ type CareerFileCode =
 	| "career-damaged"
 	| "career-too-new"
 	| "career-busy"
-	| "career-invalid";
+	| "career-invalid"
+	| "export-failed";
 
 /** Why the library refuses a career; its code is the core error the host answers. */
 export class CareerFileError extends Error {
 	constructor(
 		readonly code: CareerFileCode,
 		readonly id: string,
+		readonly params: CoreError["params"] = {},
 	) {
 		super(`${code}: ${id}`);
 		this.name = "CareerFileError";
@@ -101,6 +105,11 @@ export interface CareerLibrary {
 			maxBytes?: number;
 		},
 	): void;
+	/**
+	 * Deletes what an import the app did not finish left: regular files named
+	 * `<id>.sqlite.part` and their journals. A link is never followed.
+	 */
+	removeLeftovers(): void;
 }
 
 const EXTENSION = ".sqlite";
@@ -108,6 +117,35 @@ const EXTENSION = ".sqlite";
 const JOURNALS = ["-wal", "-shm", "-journal"] as const;
 
 const isId = (id: string) => careerId.safeParse(id).success;
+
+/** An unfinished import: `<id>.sqlite.part`, or one of its journals. */
+const LEFTOVER = /^(.+)\.sqlite\.part(-wal|-shm|-journal)?$/;
+
+/** The real path of `path`, with case folded where the disk ignores it. */
+const realPath = (path: string) => {
+	const real = realpathSync(path);
+	return process.platform === "win32" ? real.toLowerCase() : real;
+};
+
+/**
+ * Whether `to` is in `folder` or a folder inside it, through any link. A
+ * folder that does not exist yet holds no career.
+ */
+const isInside = (folder: string, to: string) => {
+	let into: string;
+	let careers: string;
+	try {
+		careers = realPath(folder);
+		into = realPath(dirname(to));
+	} catch {
+		return false;
+	}
+	const path = relative(careers, into);
+	return (
+		path === "" ||
+		(path !== ".." && !path.startsWith(`..${sep}`) && !/^[A-Za-z]:/.test(path))
+	);
+};
 
 const sizeOf = (path: string) => (existsSync(path) ? statSync(path).size : 0);
 
@@ -270,6 +308,11 @@ export function careerLibrary(
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
 			if (!inspect(path, readMeta))
 				throw new CareerFileError("career-damaged", id);
+			// A copy there could take a career's place.
+			if (isInside(folder, to))
+				throw new CareerFileError("export-failed", id, {
+					reason: "careers-folder",
+				});
 			await exportCareer(path, to);
 		},
 
@@ -314,6 +357,16 @@ export function careerLibrary(
 			} catch (error) {
 				removeFiles(part);
 				throw error;
+			}
+		},
+
+		removeLeftovers: () => {
+			if (!existsSync(folder)) return;
+			for (const entry of readdirSync(folder, { withFileTypes: true })) {
+				const id = LEFTOVER.exec(entry.name)?.[1];
+				// A `Dirent` of a link is not a file: the link stays.
+				if (entry.isFile() && id && isId(id))
+					rmSync(join(folder, entry.name), { force: true });
 			}
 		},
 	};

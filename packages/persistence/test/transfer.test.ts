@@ -192,8 +192,9 @@ describe("exporting a career (X1)", () => {
 
 describe("exporting into the careers folder", () => {
 	/** The refusal of exporting `c1` to `to`, which must write nothing. */
+	let careers: CareerLibrary | undefined;
 	const refusal = async (to: string) => {
-		const careers = saved();
+		careers ??= saved();
 		const before = readdirSync(folder(), { recursive: true }).sort();
 		let error: unknown;
 		try {
@@ -211,6 +212,7 @@ describe("exporting into the careers folder", () => {
 	};
 
 	it("refuses the careers folder and the folders inside it", async () => {
+		careers = undefined;
 		expect(await refusal(join(folder(), "c1.rlcareer"))).toEqual(refused);
 		expect(await refusal(join(folder(), "c2.sqlite"))).toEqual(refused);
 		mkdirSync(join(folder(), "backups", "c1"), { recursive: true });
@@ -225,6 +227,7 @@ describe("exporting into the careers folder", () => {
 	it.skipIf(process.platform === "win32")(
 		"refuses the careers folder through a link to it",
 		async () => {
+			careers = undefined;
 			const link = join(outside(), "link");
 			symlinkSync(folder(), link);
 			expect(await refusal(join(link, "x.rlcareer"))).toEqual(refused);

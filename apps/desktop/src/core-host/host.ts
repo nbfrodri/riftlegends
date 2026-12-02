@@ -259,6 +259,8 @@ export const createCoreHost = ({
 	content?: CareerOptions["content"];
 } = {}) => {
 	const library = careers === undefined ? undefined : careerLibrary(careers);
+	// An import that a closed or killed core did not finish (#810).
+	library?.removeLeftovers();
 	const career = careerModule({ library, gameVersion, content });
 	const files = careerFiles(library, career.readable);
 	return createHost(

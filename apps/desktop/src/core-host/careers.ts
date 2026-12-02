@@ -21,7 +21,8 @@ import {
 /** The core error of a career the library refuses, or the error itself. */
 export const refusalOf = (error: unknown): { ok: false; error: CoreError } => {
 	if (!(error instanceof CareerFileError)) throw error;
-	const params = error.code === "unknown-career" ? { id: error.id } : {};
+	const params =
+		error.code === "unknown-career" ? { id: error.id } : error.params;
 	return { ok: false, error: { code: error.code, params } };
 };
 

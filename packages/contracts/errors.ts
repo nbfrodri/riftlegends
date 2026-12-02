@@ -51,6 +51,17 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
  */
 export type SaveFailure = "disk-full" | "read-only" | "disk-error";
 
+/**
+ * Why a career could not be exported: the `reason` of `export-failed`. A copy
+ * inside the careers folder could take a career's place (#810).
+ */
+export const EXPORT_FAILURES = [
+	"disk-full",
+	"read-only",
+	"disk-error",
+	"careers-folder",
+] as const satisfies readonly string[];
+
 export const errorKey = (code: ErrorCode) => `errors.${code}` as const;
 
 /** Params interpolated into the translated message. */
