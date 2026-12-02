@@ -146,6 +146,7 @@ async function open(
 		onClose = vi.fn(),
 		pots = false,
 		series = seriesName,
+		stage = undefined as string | undefined,
 	} = {},
 ) {
 	const user = userEvent.setup();
@@ -159,6 +160,7 @@ async function open(
 			draw={draw}
 			names={{ team, destination }}
 			pots={pots}
+			stage={stage}
 			end={end}
 			onClose={onClose}
 		/>,
@@ -254,6 +256,28 @@ describe("SV11: on opening", () => {
 				"Tiered draw: 1 against 4, 2 against 3. Teams from the same region in different halves of the bracket",
 			),
 		).toBeTruthy();
+	});
+});
+
+describe("#825: the title names the stage", () => {
+	test.each([
+		["en-US", "Bracket draw: Swiss", "Bracket draw: Swiss, First Stand"],
+		[
+			"es-ES",
+			"Sorteo del cuadro: Swiss",
+			"Sorteo del cuadro: Swiss, First Stand",
+		],
+	])("%s: «%s»", async (locale, title, label) => {
+		await open(pairs, { locale, stage: "Swiss" });
+		const box = within(screen.getByRole("dialog", { name: label }));
+		expect(box.getByRole("heading", { level: 2 }).textContent).toBe(title);
+	});
+
+	test("without a stage, the title is the kind of draw", async () => {
+		await open(pairs);
+		expect(
+			within(dialog()).getByRole("heading", { level: 2 }).textContent,
+		).toBe("Bracket draw");
 	});
 });
 

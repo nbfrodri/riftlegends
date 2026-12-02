@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { competitionCommands, competitionQueries } from "./competition/index";
+import {
+	competitionCommands,
+	competitionQueries,
+	competitionViews,
+	stageNameSchema,
+} from "./competition/index";
 import { contentSet } from "./draft/index";
 import { defineCommands, defineQueries } from "./envelope";
 import { defineFacts } from "./facts";
@@ -59,9 +64,109 @@ export const careerSessionCommands = defineCommands({
 	"career.load": z.strictObject({ id: careerId }),
 });
 
-export const careerQueries = defineQueries(seasonQueries);
+const competitionId = z.string().min(1).max(64);
 
-export const careerFacts = defineFacts({
+/**
+ * What the board asks of a split of the team's league (plan 14, O1): reach the
+ * final, finish in the top 4, reach the playoffs or not finish last.
+ */
+const OBJECTIVE_TARGETS = ["final", "top4", "playoffs", "notLast"] as const;
+
+const placementObjective = z.strictObject({
+	id: z.string().min(1).max(64),
+	kind: z.literal("placement"),
+	competition: competitionId,
+	/** Absent when the league has no splits: the whole competition counts. */
+	split: stageNameSchema.shape.split,
+	target: z.enum(OBJECTIVE_TARGETS),
+});
+const qualifyObjective = z.strictObject({
+	id: z.string().min(1).max(64),
+	kind: z.literal("qualify"),
+	/** Met by a place at any of them. */
+	to: z.array(competitionId).min(1).max(4),
+});
+const boardObjective = z.discriminatedUnion("kind", [
+	placementObjective,
+	qualifyObjective,
+]);
+export type BoardObjective = z.infer<typeof boardObjective>;
+
+export const careerQueries = defineQueries({
+	...seasonQueries,
+	/** The career's home: date, next series, objectives and latest series (I1). */
+	"career.overview": z.strictObject({}),
+	/**
+	 * The teams of the top leagues of a content set, with what their board
+	 * would ask; it needs no career (E1).
+	 */
+	"career.teams": z.strictObject({ content: contentSet.default("real") }),
+});
+
+const count = z.int().min(0);
+const status = z.enum(["pending", "met", "missed"]);
+const scheduleSlot = competitionViews.schedule.element.shape;
+
+/** What `career.overview` and `career.teams` answer (plan 14, I1 and E1). */
+export const careerViews = {
+	overview: z.strictObject({
+		team: teamId,
+		year: z.int(),
+		/** The next day the season plays, or `null` once it is over. */
+		day: count.nullable(),
+		/** The team's next series; `null` when it has none left to play. */
+		next: z
+			.strictObject({
+				/** The id of `competition.schedule`. */
+				series: scheduleSlot.id,
+				competition: competitionId,
+				stage: scheduleSlot.stage,
+				day: count,
+				bestOf: scheduleSlot.bestOf,
+				round: scheduleSlot.round,
+				/** `null` while the rival is not known yet. */
+				opponent: teamId.nullable(),
+			})
+			.nullable(),
+		objectives: z.array(
+			z.discriminatedUnion("kind", [
+				placementObjective.extend({
+					status,
+					placement: z.int().min(1).optional(),
+				}),
+				qualifyObjective.extend({
+					status,
+					qualified: competitionId.nullable().optional(),
+				}),
+			]),
+		),
+		/** The five latest series, newest first. */
+		recent: competitionViews.teamProfile.shape.recent,
+	}),
+	teams: z.strictObject({
+		/** The leagues with teams, in the order of the content's formats. */
+		leagues: z.array(
+			z.strictObject({
+				id: competitionId,
+				/** By rank in the league, the best first. */
+				teams: z.array(
+					z.strictObject({
+						id: teamId,
+						name: z.string(),
+						short: teamId.optional(),
+						leagueRank: z.int().min(1),
+						leagueSize: z.int().min(1),
+						objectives: z.array(boardObjective),
+					}),
+				),
+			}),
+		),
+	}),
+};
+export type CareerOverview = z.infer<typeof careerViews.overview>;
+export type CareerTeams = z.infer<typeof careerViews.teams>;
+
+const factCatalog = defineFacts({
 	/** The versions the career starts with (plan 13, C1). */
 	"career.created": {
 		/** The id the host gave the career, which names its file. */
@@ -86,4 +191,32 @@ export const careerFacts = defineFacts({
 		/** Version of the app that loaded it. */
 		gameVersion: z.string().min(1).max(64),
 	},
+	/**
+	 * The board's objectives for the season, from the team's rank among the
+	 * teams of its league (plan 14, O1).
+	 */
+	"career.objectivesSet": {
+		leagueRank: z.int().min(1),
+		leagueSize: z.int().min(1),
+		objectives: z.array(boardObjective).max(16),
+	},
+	/**
+	 * The verdict on one objective (plan 14, O3 and O4): the place the team
+	 * finished its split in, or the international it qualified for.
+	 */
+	"career.objectiveResolved": {
+		objective: z.string().min(1).max(64),
+		met: z.boolean(),
+		placement: z.int().min(1).optional(),
+		qualified: competitionId.nullable().optional(),
+	},
 });
+
+export const careerFacts = {
+	schema: factCatalog.schema.refine(
+		(fact) =>
+			fact.type !== "career.objectivesSet" ||
+			fact.leagueRank <= fact.leagueSize,
+		{ error: "the rank must be within the league" },
+	),
+};
