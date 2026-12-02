@@ -4,13 +4,17 @@ import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { season } from "../../../../packages/core/competition/season.fixtures";
 import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
-import { measureSeason, type SizeReport } from "./season-size.fixtures";
+import {
+	measureCareer,
+	measureSeason,
+	type SizeReport,
+} from "./season-size.fixtures";
 
 // Plan 13, D5 (#720): how many bytes a season leaves in a career's SQLite,
 // with the compact facts of its AI series (decision P3, #726), and what saving
 // the whole state costs per command. The real year is skipped by
 // default: run it with
-//   RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1
+//   RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false
 // The budgets are plan 13's (section "Medidas"). Saving the whole state as one
 // row missed the save budget (p95 96 ms on 29-11), so the series records are
 // rows of their own, written once (#727).
@@ -97,6 +101,34 @@ test.skipIf(!process.env.RIFT_BENCH)(
 				0.95,
 			),
 		).toBeLessThan(SAVE_P95_BUDGET_MS);
+	},
+	3_600_000,
+);
+
+// #729, follow-up of #727: the bench above plays whole days; the app plays
+// them in batches of two series, and the user drafts command by command. Each
+// kind of save must fit the same budget.
+test.skipIf(!process.env.RIFT_BENCH)(
+	"a real career fits the save budget mid-day and in each draft command",
+	() => {
+		const saves = measureCareer("T1", 9, scratch());
+		const kinds = [...new Set(saves.map(({ kind }) => kind))];
+		const lines = kinds.map((kind) => {
+			const of = saves.filter((save) => save.kind === kind);
+			const ms = of.map((save) => save.serialize + save.write);
+			const p95 = (pick: (save: (typeof of)[number]) => number) =>
+				percentile(of.map(pick), 0.95).toFixed(1);
+			return {
+				kind,
+				p95: percentile(ms, 0.95),
+				line: `save ${kind}: ${ms.length} commands, median ${percentile(ms, 0.5).toFixed(1)} ms, p95 ${percentile(ms, 0.95).toFixed(1)} ms (serialize ${p95((save) => save.serialize)}, write ${p95((save) => save.write)}), worst ${Math.max(...ms).toFixed(1)} ms`,
+			};
+		});
+		console.log(lines.map(({ line }) => line).join("\n"));
+		expect(kinds).toEqual(
+			expect.arrayContaining(["draft", "mid-day", "day", "series"]),
+		);
+		for (const { p95 } of lines) expect(p95).toBeLessThan(SAVE_P95_BUDGET_MS);
 	},
 	3_600_000,
 );
