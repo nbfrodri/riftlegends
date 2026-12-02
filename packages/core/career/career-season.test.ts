@@ -32,7 +32,10 @@ describe("the season inside the career (C3)", () => {
 			content: "fictional",
 			seed: 11,
 		});
-		const inCareer = [...rest, ...playToTheEnd(career, "forge")];
+		// The board's facts are the career's own (plan 14, O5): nothing else changes.
+		const inCareer = [...rest, ...playToTheEnd(career, "forge")].filter(
+			({ type }) => !type.startsWith("career."),
+		);
 
 		expect(created?.type).toBe("career.created");
 		// The user's series were drafted, not only simulated: since #726 only
