@@ -9,9 +9,6 @@ const SET = "$set";
 const UNDEFINED = "$undefined";
 const TAGS = [MAP, SET, UNDEFINED];
 
-/** Stands for `undefined` while parsing: a reviver that returns `undefined` deletes. */
-const MISSING = Symbol("undefined");
-
 function written(key: string, value: unknown): unknown {
 	if (value === undefined) return { [UNDEFINED]: 0 };
 	switch (typeof value) {
@@ -45,27 +42,26 @@ function written(key: string, value: unknown): unknown {
 export const writeState = (value: unknown): string =>
 	JSON.stringify(value, written);
 
-/** Reads a state that `writeState` wrote. */
-export function readState(json: string): unknown {
-	// Objects and arrays holding a `MISSING`, fixed when the reviver reaches them.
-	const holes = new Set<object>();
-	const read = JSON.parse(json, function (this: object, _key, value: unknown) {
-		if (typeof value !== "object" || value === null) return value;
-		if (holes.delete(value)) {
-			const holder = value as Record<string, unknown>;
-			for (const key of Object.keys(holder))
-				if (holder[key] === MISSING) holder[key] = undefined;
-		}
-		if (Array.isArray(value)) return value;
-		if (Object.hasOwn(value, MAP))
-			return new Map((value as Record<string, [unknown, unknown][]>)[MAP]);
-		if (Object.hasOwn(value, SET))
-			return new Set((value as Record<string, unknown[]>)[SET]);
-		if (Object.hasOwn(value, UNDEFINED)) {
-			holes.add(this);
-			return MISSING;
-		}
+/** Turns the tags of a parsed state back into what they stand for, in place. */
+function revived(value: unknown): unknown {
+	if (typeof value !== "object" || value === null) return value;
+	if (Array.isArray(value)) {
+		for (let index = 0; index < value.length; index++)
+			value[index] = revived(value[index]);
 		return value;
-	});
-	return read === MISSING ? undefined : read;
+	}
+	const record = value as Record<string, unknown>;
+	if (Object.hasOwn(record, MAP))
+		return new Map(revived(record[MAP]) as [unknown, unknown][]);
+	if (Object.hasOwn(record, SET))
+		return new Set(revived(record[SET]) as unknown[]);
+	if (Object.hasOwn(record, UNDEFINED)) return undefined;
+	for (const key of Object.keys(record)) record[key] = revived(record[key]);
+	return record;
 }
+
+/**
+ * Reads a state that `writeState` wrote. A plain parse and one walk: a
+ * `JSON.parse` reviver is several times slower on a season's state (#843).
+ */
+export const readState = (json: string): unknown => revived(JSON.parse(json));
