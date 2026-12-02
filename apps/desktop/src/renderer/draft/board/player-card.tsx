@@ -9,6 +9,7 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerPhotoSrc } from "../../assets";
+import { ATTRIBUTE_AREAS } from "../../attribute-areas";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
 import { useDraftContent } from "../session";
@@ -51,15 +52,6 @@ export function PlayerPortrait({
 		</svg>
 	);
 }
-
-/** The 20 attributes by area, in the order of the approved mockup (plan 08). */
-const AREAS = [
-	["lane", ["lanes", "farming", "waves"]],
-	["map", ["macro", "roaming", "vision", "anticipation", "objectiveControl"]],
-	["fight", ["teamfight", "mechanics", "positioning", "aggression"]],
-	["mental", ["composure", "resilience", "experience", "consistency", "focus"]],
-	["team", ["shotcalling", "communication", "versatility"]],
-] as const satisfies readonly (readonly [string, readonly PlayerAttribute[]])[];
 
 /**
  * Type and spacing of the card's sections: `panel` for the draft's compact
@@ -200,7 +192,7 @@ export function PlayerAttributes({
 			<div
 				className={`${style.grid} grid grid-cols-[1fr_1.2fr_1.06fr_1.16fr_1.22fr]`}
 			>
-				{AREAS.map(([area, keys]) => (
+				{ATTRIBUTE_AREAS.map(([area, keys]) => (
 					<section
 						key={area}
 						className={`border border-line bg-surface/40 ${style.card}`}
