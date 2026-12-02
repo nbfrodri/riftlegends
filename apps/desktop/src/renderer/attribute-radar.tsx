@@ -74,22 +74,34 @@ export function AttributeRadar({
 		return `${t(`draft.board.area.${axis.area}`)}: ${values.join(", ")}`;
 	};
 
-	/** The axis tooltip: what it averages and which values are estimated. */
-	const help = (axis: Axis) =>
-		[
+	/**
+	 * The axis tooltip: what it averages and which values are estimated, said
+	 * once for players who share the same estimates.
+	 */
+	const help = (axis: Axis) => {
+		const shared = new Map<
+			string,
+			{ keys: PlayerAttribute[]; who: string[] }
+		>();
+		for (const who of players) {
+			const guessed = estimatedIn(who, axis.keys);
+			if (guessed.length === 0) continue;
+			const entry = shared.get(guessed.join()) ?? { keys: guessed, who: [] };
+			entry.who.push(who.handle);
+			shared.set(guessed.join(), entry);
+		}
+		return [
 			t("playerRadar.average", { list: names(axis.keys) }),
-			...players.flatMap((who) => {
-				const guessed = estimatedIn(who, axis.keys);
-				return guessed.length > 0
-					? [
-							t("playerRadar.estimatedOf", {
-								handle: who.handle,
-								list: names(guessed),
-							}),
-						]
-					: [];
-			}),
+			...[...shared.values()].map(({ keys, who }) =>
+				keys.length === axis.keys.length
+					? t("playerRadar.allEstimated", { handles: list.format(who) })
+					: t("playerRadar.estimatedFor", {
+							handles: list.format(who),
+							list: names(keys),
+						}),
+			),
 		].join(" ");
+	};
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
