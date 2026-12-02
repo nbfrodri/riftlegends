@@ -1,18 +1,21 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import rules from "../../packages/core/content/rules.json" with {
 	type: "json",
 };
 import { respawnTime } from "../../packages/core/match/death-timer.ts";
 import { type Client, type ClientOptions, wikiUrl } from "./client.ts";
+import { lanePressureRows, serializeLanePressure } from "./lane-pressure.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
  * Each one is reduced to a `GameDigest` before it is cached, and only the
- * aggregates of many games are published: no game, team or player is kept.
+ * aggregates of many games are published: no game or team is kept, and a
+ * player only as their lane pressure percentile (`lane-pressure.ts`).
  * LPL has no timelines.
  */
 
@@ -486,20 +489,43 @@ export async function writeTimelines(
 	client: Client,
 ) {
 	const { games, counts } = await acquireTimelines(client, season, through);
+	const provenance = {
+		source: "Leaguepedia",
+		domain: "lol.fandom.com",
+		licence: "CC BY-SA 3.0",
+		attribution:
+			"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		season,
+	} as const;
 	const file: RealTimelines = {
-		provenance: {
-			source: "Leaguepedia",
-			domain: "lol.fandom.com",
-			licence: "CC BY-SA 3.0",
-			attribution:
-				"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
-			season,
-		},
+		provenance,
 		games: counts,
 		...aggregate(games.map(({ digest }) => digest)),
 	};
-	const path = join(options.outputDir, "timelines.json");
-	await mkdir(dirname(path), { recursive: true });
-	await writeFile(path, serializeTimelines(file));
+	const snapshots = await Promise.all(
+		withTimelines.map(async ({ id }) =>
+			realSnapshotSchema.parse(
+				JSON.parse(
+					await readFile(
+						join(options.outputDir, `${id.toLowerCase()}.json`),
+						"utf8",
+					),
+				),
+			),
+		),
+	);
+	await mkdir(options.outputDir, { recursive: true });
+	await writeFile(
+		join(options.outputDir, "timelines.json"),
+		serializeTimelines(file),
+	);
+	// Only each player's lane pressure percentile (#903), never a game.
+	await writeFile(
+		join(options.outputDir, "lane-pressure.json"),
+		serializeLanePressure({
+			provenance,
+			players: lanePressureRows(games, snapshots),
+		}),
+	);
 	return { games: games.length, counts };
 }
