@@ -42,11 +42,18 @@ export function MapIcon({
 	kind,
 	size = "size-[17px]",
 	fallback,
+	tint = false,
 }: {
 	kind: Kind;
 	/** A Tailwind size class shared by the image and its fallback. */
 	size?: string;
 	fallback?: ReactNode;
+	/**
+	 * Tints the official image with the text colour, keeping its shading
+	 * (#871): a layer of `currentColor` cut to the image's shape and blended
+	 * by colour. The own drawing already uses the text colour.
+	 */
+	tint?: boolean;
 }) {
 	const box = `inline-block shrink-0 ${size} align-middle`;
 	const src = useAssetSrc("cdragon", `objectives/${official[kind]}.png`);
@@ -54,7 +61,7 @@ export function MapIcon({
 	if (src && src !== failed) {
 		// The official image is shown as is; only destroyed ones are greyed.
 		const paint = kind.endsWith("Down") ? "opacity-55 grayscale" : "";
-		return (
+		const image = (
 			<img
 				src={src}
 				alt=""
@@ -62,6 +69,18 @@ export function MapIcon({
 				onError={() => setFailed(src)}
 				className={`${box} object-contain ${paint}`}
 			/>
+		);
+		if (!tint) return image;
+		return (
+			<span className={`relative ${box} isolate`}>
+				{image}
+				<span
+					data-tint
+					aria-hidden="true"
+					className="absolute inset-0 bg-current mix-blend-color [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+					style={{ maskImage: `url("${src}")` }}
+				/>
+			</span>
 		);
 	}
 	if (fallback) return fallback;
