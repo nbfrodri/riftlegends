@@ -21,7 +21,11 @@ export interface TeamMap {
 		/** `respawnIn`: seconds until a destroyed inhibitor is back. */
 		inhibitor: { standing: boolean; respawnIn: number | null };
 	}[];
-	nexus: { standing: boolean; towers: boolean[] };
+	nexus: {
+		standing: boolean;
+		/** `respawnIn` stays null until the core rebuilds nexus towers (#883). */
+		towers: { standing: boolean; respawnIn: number | null }[];
+	};
 	objectives: {
 		dragons: number;
 		soul: boolean;
@@ -65,10 +69,10 @@ export function teamMap(
 		lanes,
 		nexus: {
 			standing: !nexusDown,
-			towers: Array.from(
-				{ length: NEXUS_TOWERS },
-				(_, index) => map.nexusTowers <= index,
-			),
+			towers: Array.from({ length: NEXUS_TOWERS }, (_, index) => ({
+				standing: map.nexusTowers <= index,
+				respawnIn: null,
+			})),
 		},
 		objectives: {
 			dragons: map.dragons,
