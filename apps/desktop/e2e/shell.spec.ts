@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, launchApp, test } from "./fixtures";
 
 test("the English menu fits the minimum window with every action in view", async ({
 	appWindow,
@@ -6,8 +6,8 @@ test("the English menu fits the minimum window with every action in view", async
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await expect(appWindow.locator("html")).toHaveAttribute("lang", "en");
 	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
-	// Six modes and tools; the career tile has no button until careers exist.
-	await expect(menu.getByRole("button")).toHaveCount(6);
+	// Seven modes and tools; the career tile has no button until careers exist.
+	await expect(menu.getByRole("button")).toHaveCount(7);
 	for (const action of await menu.getByRole("button").all())
 		await expect(action).toBeInViewport({ ratio: 1 });
 	const main = appWindow.getByRole("main");
@@ -38,6 +38,29 @@ test.describe("with a Spanish system", () => {
 			appWindow.getByRole("banner").getByRole("button", { name: "Cerrar" }),
 		).toBeVisible();
 	});
+});
+
+// #862: the same path as the window's X, so the core closes cleanly.
+test("Quit in the main menu closes the app", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const app = await launchApp(
+		{ playwright },
+		{ profileDir: testInfo.outputPath("profile"), systemLocale },
+	);
+	try {
+		const page = await app.firstWindow();
+		const closed = app.waitForEvent("close");
+		await page
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Quit" })
+			.click();
+		await closed;
+		expect(app.process().exitCode).toBe(0);
+	} finally {
+		await app.close();
+	}
 });
 
 test("Tab moves visible keyboard focus between modes and Enter opens one", async ({
