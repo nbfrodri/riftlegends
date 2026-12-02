@@ -19,6 +19,8 @@ import {
 import { EventFeed } from "./event-feed";
 import { FaceToFace } from "./face-to-face";
 import { GoldChart } from "./gold-chart";
+import { PitTimerStrip } from "./pit-timer";
+import { pitsAt } from "./pit-timers";
 import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns } from "./respawns";
 import { sides, TeamTotals } from "./scoreboard";
@@ -77,6 +79,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		? match.snapshots.length - 1
 		: Math.floor(player.second / 60);
 	const snapshot = match.snapshots[index];
+	const pits = pitsAt(match, index, player.second);
 	if (start?.type !== "match.started" || !end || !snapshot) return null;
 	const names = {
 		blue: teamName(options, start.blue),
@@ -122,7 +125,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					{/* Both panes share one cell and stay in the layout, so switching
 					    panels never changes the row height. */}
 					<div
-						className={`grid min-w-0 grid-cols-2 grid-rows-[auto_auto_1fr_auto_auto_auto] gap-x-3 [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
+						className={`grid min-w-0 grid-cols-2 grid-rows-[auto_auto_1fr_auto_auto_auto_auto] gap-x-3 [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
 						inert={panel !== "map"}
 					>
 						{sides.map((side) => (
@@ -138,6 +141,11 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 								)}
 							/>
 						))}
+						{pits && (
+							<div className="col-span-2 mt-3 short:mt-2">
+								<PitTimerStrip pits={pits} second={player.second} />
+							</div>
+						)}
 					</div>
 					<div
 						className={`min-w-0 [grid-area:1/1] ${panel === "faceToFace" ? "" : "invisible"}`}
