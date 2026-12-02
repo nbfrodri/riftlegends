@@ -129,7 +129,7 @@ const createHost = (
 		close,
 	}: {
 		/** The career library's operation, on files rather than sessions. */
-		library: (raw: unknown) => HostResult;
+		library: (raw: unknown) => Promise<HostResult>;
 		/** Main's exports and imports, with the paths of its dialogs. */
 		files: ReturnType<typeof careerFiles>;
 		close: () => void;
@@ -154,8 +154,7 @@ const createHost = (
 			close();
 			return { ok: true };
 		}
-		if (!["send", "query", "library"].includes(message.op as string))
-			return invalid("op");
+		if (message.op !== "send" && message.op !== "query") return invalid("op");
 
 		let raw: unknown;
 		try {
@@ -163,7 +162,6 @@ const createHost = (
 		} catch {
 			return invalid("body");
 		}
-		if (message.op === "library") return library(raw);
 		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
 		let module = moduleOf.get(sessionId as number);
 		if (!module) {
@@ -186,10 +184,23 @@ const createHost = (
 		return { id: message.id as number, result: run(message) };
 	};
 
-	/** Waits for an export, which copies a few pages at a time. */
+	/** A request of the career library, which may wait for a career's copies. */
+	const fromLibrary = async (body: unknown) => {
+		let raw: unknown;
+		try {
+			raw = readBody(body);
+		} catch {
+			return invalid("body");
+		}
+		return library(raw);
+	};
+
+	/** Waits for an export, which copies a few pages at a time, or a library request. */
 	const handleOne = async (message: unknown): Promise<HostReply> => {
 		if (isRecord(message) && Number.isSafeInteger(message.id)) {
 			const id = message.id as number;
+			if (message.op === "library")
+				return { id, result: await fromLibrary(message.body) };
 			if (message.op === "export")
 				return { id, result: await files.export(message) };
 			if (message.op === "import") return { id, result: files.import(message) };
@@ -280,6 +291,10 @@ export const createCoreHost = ({
 			career,
 			debug: hostModule(debugDispatcher, () => initialDebugState),
 		},
-		{ library: careersOperation(library), files, close: career.close },
+		{
+			library: careersOperation(library, career.release),
+			files,
+			close: career.close,
+		},
 	);
 };
