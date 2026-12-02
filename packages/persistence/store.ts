@@ -75,10 +75,35 @@ export class CareerTooNew extends Error {
 	}
 }
 
+/**
+ * A connection in WAL (plan 28, G3): a COMMIT reaches the log on disk before
+ * the answer, so a killed process reopens at its last COMMIT.
+ */
 const connect = (path: string) => {
 	const db = new DatabaseSync(path);
-	db.exec("PRAGMA synchronous = FULL");
+	try {
+		db.exec("PRAGMA journal_mode = WAL");
+		db.exec("PRAGMA synchronous = FULL");
+	} catch (error) {
+		db.close();
+		throw error;
+	}
 	return db;
+};
+
+/** Moves the log into the file, so a closed career is one file, and closes it. */
+const close = (db: DatabaseSync) => {
+	try {
+		db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+	} finally {
+		db.close();
+	}
+};
+
+/** The career's file and the WAL files SQLite keeps beside it. */
+const removeCareer = (path: string) => {
+	for (const suffix of ["", "-wal", "-shm"])
+		rmSync(`${path}${suffix}`, { force: true });
 };
 
 const transaction = (db: DatabaseSync, write: () => void) => {
@@ -198,7 +223,7 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 	copy: async (path) => {
 		await backup(db, path, { rate: COPY_RATE });
 	},
-	close: () => db.close(),
+	close: () => close(db),
 });
 
 /**
@@ -219,7 +244,13 @@ export const createCareer = (
 ): CareerStore => {
 	if (existsSync(path)) throw new Error(`A career already exists at ${path}`);
 	const first = writes(career.record);
-	const db = connect(path);
+	let db: DatabaseSync;
+	try {
+		db = connect(path);
+	} catch (error) {
+		removeCareer(path);
+		throw error;
+	}
 	try {
 		transaction(db, () => {
 			db.exec(SCHEMA_V1);
@@ -244,7 +275,7 @@ export const createCareer = (
 		});
 	} catch (error) {
 		db.close();
-		rmSync(path, { force: true });
+		removeCareer(path);
 		throw error;
 	}
 	return storeOf(db);

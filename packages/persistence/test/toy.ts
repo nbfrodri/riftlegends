@@ -150,11 +150,17 @@ export const created = (
 };
 
 /** Reads the file through its own connection, as another process would. */
+/**
+ * Reads a file without changing it. Not `readOnly`: in WAL a read-only
+ * connection cannot remove the `-wal` and `-shm` it creates.
+ */
 export const peek = <T>(path: string, read: (db: DatabaseSync) => T): T => {
-	const db = new DatabaseSync(path, { readOnly: true });
+	const db = new DatabaseSync(path);
 	try {
+		db.exec("PRAGMA query_only = ON");
 		return read(db);
 	} finally {
+		db.exec("PRAGMA query_only = OFF");
 		db.close();
 	}
 };

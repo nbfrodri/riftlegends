@@ -106,7 +106,14 @@ userData/careers/
 - Listar abre cada fichero sin escribir y lee solo `meta`; `quick_check` se hace al abrir, porque recorre todo el fichero (V1: 20 carreras de 58 MB en 19 ms el 02-12).
 - Un id que no cumple el formato de `careerId` no nombra ningún fichero: `unknown-career` sin tocar el disco. Así ningún id sale de la carpeta de carreras.
 - Borrar quita primero `-wal`, `-shm` y `-journal`, después el fichero y por último `backups/<id>/`: si algo falla a medias, la carrera sigue en la lista y se puede volver a borrar. Una carrera abierta no se borra ni se abre dos veces (`career-busy`).
-- El host aún crea y abre las carreras sin la biblioteca; #805 lo conecta y le pasa el nombre y el ironman.
+- Un fichero con disparadores (`trigger`) o vistas, o cuyo `meta` no es una tabla, se lista como `damaged` y no se abre, así que su SQL nunca se ejecuta (X5).
+- `open` acepta una comprobación del host antes de marcar `last_opened`: una carrera con reglas más nuevas se rechaza sin escribir nada (plan 13, P7).
+
+El host (#805):
+
+- Crea y abre las carreras con la biblioteca.
+- `career.create` de la sesión de carrera lleva además `name` (de 1 a 60 caracteres, sin espacios a los lados) e `ironman`. El host los quita antes de pasar el comando al núcleo y los guarda en `meta`.
+- La operación `library` atiende `list` y `remove`; su esquema está en `packages/contracts/careers.ts`. Main solo comprueba el marco emisor y pasa el texto. El renderer llama a `window.riftlegends.careers` (`list` y `remove`), solo con ids.
 
 ### Quién hace qué
 
@@ -153,6 +160,14 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 ### Errores nuevos
 
 `career-busy`, `career-damaged`, `career-invalid`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
+
+### Hecho en #811
+
+- **WAL:** cada carrera se abre en WAL con `synchronous=FULL`. Un `COMMIT` está en disco antes de la respuesta, así que un proceso matado reabre en el último `COMMIT`. Mientras está abierta, la carrera tiene a su lado `-wal` y `-shm`.
+- **Guardado fallido (G2):** si el disco impide escribir un comando o `career.create`, el host responde `save-failed` con `reason`: `disk-full` (SQLite `FULL`, `ENOSPC`), `read-only` (`READONLY`, `CANTOPEN`, `PERM`, `EACCES`, `EROFS`) o `disk-error` (`IOERR`, `CORRUPT`, `NOTADB`, `EIO`). La sesión sigue como en disco y el siguiente comando lo vuelve a intentar. Cualquier otro error sigue reiniciando el `utilityProcess`.
+- **Diálogo:** `CoreProvider` abre «No se pudo guardar» con el motivo cuando un comando de cualquier pantalla responde `save-failed`; la pantalla recibe el rechazo igual.
+- **Cierre (G3):** en `before-quit`, main retiene la salida y manda `close` al core, que llega detrás de los mensajes ya enviados. El host hace `wal_checkpoint(TRUNCATE)`, cierra cada base y responde; después main para el proceso. Si no responde a tiempo, lo mata: lo guardado ya está en disco.
+- **Pendiente:** el disco lleno se prueba con el error real de SQLite (`max_page_count`), no llenando un disco. Abrir con `career.load` una carrera en una carpeta de solo lectura sigue reiniciando el core; el mensaje en la fila es de #807 (L3).
 
 ## 4. Troceado en issues
 
