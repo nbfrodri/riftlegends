@@ -160,7 +160,7 @@ const match: MatchView = {
 			red: {
 				...side,
 				towers: { top: 2, mid: 0, bot: 0 },
-				inhibitors: { top: 3, mid: null, bot: null },
+				inhibitors: { top: 180, mid: null, bot: null },
 			},
 			players: minuteOne,
 		},
