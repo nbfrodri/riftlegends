@@ -94,6 +94,8 @@ export const createCoreBridge = (options: {
 		open: (module: CoreModule) => request({ id: nextId++, op: "open", module }),
 		send: (body: string) => request({ id: nextId++, op: "send", body }),
 		query: (body: string) => request({ id: nextId++, op: "query", body }),
+		/** A request of the career library (plan 28), as the renderer's text. */
+		library: (body: string) => request({ id: nextId++, op: "library", body }),
 		subscribe(listener: Listener) {
 			listeners.add(listener);
 			return () => {

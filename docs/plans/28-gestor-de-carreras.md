@@ -100,6 +100,21 @@ userData/careers/
 
 `meta` (plan 13) suma `name`, `ironman`, `team`, `content_label` y `last_opened`. La fecha del juego ya está ahí. `last_opened` la escribe el host con su reloj: el núcleo no la ve.
 
+`CareerLibrary` (#804), en `packages/persistence/library.ts`:
+
+- Las columnas nuevas llegan con la migración a v2 (`MIGRATIONS[0]`, plan 13). Una carrera v1 toma `team` y `content_label` (`real` o `fictional`) de su hecho `career.created`; el nombre queda vacío y la lista la marca `upgrade` hasta abrirla.
+- Listar abre cada fichero sin escribir y lee solo `meta`; `quick_check` se hace al abrir, porque recorre todo el fichero (V1: 20 carreras de 58 MB en 19 ms el 02-12).
+- Un id que no cumple el formato de `careerId` no nombra ningún fichero: `unknown-career` sin tocar el disco. Así ningún id sale de la carpeta de carreras.
+- Borrar quita primero `-wal`, `-shm` y `-journal`, después el fichero y por último `backups/<id>/`: si algo falla a medias, la carrera sigue en la lista y se puede volver a borrar. Una carrera abierta no se borra ni se abre dos veces (`career-busy`).
+- Un fichero con disparadores (`trigger`) o vistas, o cuyo `meta` no es una tabla, se lista como `damaged` y no se abre, así que su SQL nunca se ejecuta (X5).
+- `open` acepta una comprobación del host antes de marcar `last_opened`: una carrera con reglas más nuevas se rechaza sin escribir nada (plan 13, P7).
+
+El host (#805):
+
+- Crea y abre las carreras con la biblioteca.
+- `career.create` de la sesión de carrera lleva además `name` (de 1 a 60 caracteres, sin espacios a los lados) e `ironman`. El host los quita antes de pasar el comando al núcleo y los guarda en `meta`.
+- La operación `library` atiende `list` y `remove`; su esquema está en `packages/contracts/careers.ts`. Main solo comprueba el marco emisor y pasa el texto. El renderer llama a `window.riftlegends.careers` (`list` y `remove`), solo con ids.
+
 ### Quién hace qué
 
 | Proceso | Hace |

@@ -33,6 +33,10 @@ export const ERROR_CODES = [
 	// Career persistence (plan 13)
 	"replay-unavailable",
 	"unknown-career",
+	"career-too-new",
+	// Career library (plan 28)
+	"career-busy",
+	"career-damaged",
 	// Career manager (plan 28)
 	"save-failed",
 ] as const;

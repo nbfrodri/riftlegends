@@ -2,7 +2,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { openCareer, SCHEMA_VERSION } from "../index";
+import { CareerTooNew, openCareer, SCHEMA_VERSION } from "../index";
 import { content, created, meta, peek, tempDir } from "./toy";
 
 const dir = tempDir();
@@ -27,9 +27,10 @@ describe("schema v1", () => {
 		const store = openCareer(file());
 		const loaded = store.load();
 		store.close();
-		expect(SCHEMA_VERSION).toBe(1);
+		// v2 adds what the career manager lists (plan 28, #804).
+		expect(SCHEMA_VERSION).toBe(2);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 1,
+			schemaVersion: 2,
 			...meta,
 			gameDate: "2026-01-02",
 		});
@@ -66,11 +67,11 @@ describe("schema v1", () => {
 		expect(() => openCareer(file())).toThrow(/not a career/);
 	});
 
-	it("does not open a career with another schema version", () => {
+	it("does not open a career of a newer schema version", () => {
 		created(file()).store.close();
 		const db = new DatabaseSync(file());
-		db.exec("UPDATE meta SET schema_version = 2");
+		db.exec(`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`);
 		db.close();
-		expect(() => openCareer(file())).toThrow(/schema version 2/);
+		expect(() => openCareer(file())).toThrow(CareerTooNew);
 	});
 });
