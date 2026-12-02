@@ -215,6 +215,29 @@ describe("exports the core cannot write", () => {
 	);
 });
 
+describe("the careers folder (#810)", () => {
+	it("refuses to export into the careers folder", async () => {
+		const { core, id } = played();
+		expect(
+			await exportCareer(core, id, join(folder(), "copy.rlcareer")),
+		).toEqual({
+			ok: false,
+			error: { code: "export-failed", params: { reason: "careers-folder" } },
+		});
+	});
+
+	it("removes the leftovers of an unfinished import when the core starts", () => {
+		mkdirSync(folder(), { recursive: true });
+		const leftover = join(
+			folder(),
+			"0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b.sqlite.part",
+		);
+		writeFileSync(leftover, "half a career");
+		host();
+		expect(readdirSync(folder())).toEqual([]);
+	});
+});
+
 describe("invalid export and import messages", () => {
 	it.each([
 		["a career that is not an id", "export", { career: "../x" }, "career"],

@@ -190,6 +190,104 @@ describe("exporting a career (X1)", () => {
 	);
 });
 
+describe("exporting into the careers folder", () => {
+	/** The refusal of exporting `c1` to `to`, which must write nothing. */
+	const refusal = async (to: string) => {
+		const careers = saved();
+		const before = readdirSync(folder(), { recursive: true }).sort();
+		let error: unknown;
+		try {
+			await careers.export("c1", to);
+		} catch (thrown) {
+			error = thrown;
+		}
+		expect(readdirSync(folder(), { recursive: true }).sort()).toEqual(before);
+		const { code, params } = error as { code?: unknown; params?: unknown };
+		return { code, params };
+	};
+	const refused = {
+		code: "export-failed",
+		params: { reason: "careers-folder" },
+	};
+
+	it("refuses the careers folder and the folders inside it", async () => {
+		expect(await refusal(join(folder(), "c1.rlcareer"))).toEqual(refused);
+		expect(await refusal(join(folder(), "c2.sqlite"))).toEqual(refused);
+		mkdirSync(join(folder(), "backups", "c1"), { recursive: true });
+		expect(
+			await refusal(join(folder(), "backups", "c1", "x.rlcareer")),
+		).toEqual(refused);
+		expect(
+			await refusal(join(outside(), "..", "careers", "x.rlcareer")),
+		).toEqual(refused);
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"refuses the careers folder through a link to it",
+		async () => {
+			const link = join(outside(), "link");
+			symlinkSync(folder(), link);
+			expect(await refusal(join(link, "x.rlcareer"))).toEqual(refused);
+		},
+	);
+
+	it("exports to a folder whose name only starts like it", async () => {
+		const careers = saved();
+		const near = `${folder()}-copias`;
+		mkdirSync(near);
+		await careers.export("c1", join(near, "c1.rlcareer"));
+		expect(readdirSync(near)).toEqual(["c1.rlcareer"]);
+	});
+});
+
+describe("leftovers of an import the app did not finish", () => {
+	it("removes the copies of unfinished imports and nothing else", () => {
+		const careers = saved();
+		const leftovers = [
+			"a.sqlite.part",
+			"a.sqlite.part-wal",
+			"a.sqlite.part-shm",
+			"b.sqlite.part-journal",
+		];
+		const kept = [
+			"c1.sqlite",
+			"no id!.sqlite.part",
+			"x.y.sqlite.part",
+			"a.part",
+			"notes.txt",
+		];
+		for (const name of [...leftovers, ...kept])
+			if (!existsSync(join(folder(), name)))
+				writeFileSync(join(folder(), name), "x");
+		mkdirSync(join(folder(), "d.sqlite.part"));
+		careers.removeLeftovers();
+		expect(readdirSync(folder()).sort()).toEqual(
+			[...kept, "d.sqlite.part"].sort(),
+		);
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"removes no link, nor the file it points to",
+		() => {
+			const careers = saved();
+			const target = join(outside(), "keep.sqlite");
+			writeFileSync(target, "mine");
+			symlinkSync(target, join(folder(), "e.sqlite.part"));
+			careers.removeLeftovers();
+			expect(readdirSync(folder()).sort()).toEqual([
+				"c1.sqlite",
+				"e.sqlite.part",
+			]);
+			expect(readFileSync(target, "utf8")).toBe("mine");
+		},
+	);
+
+	it("does nothing without a careers folder", () => {
+		library().removeLeftovers();
+		expect(existsSync(folder())).toBe(false);
+	});
+});
+
 describe("importing a career (X2, X3)", () => {
 	it("copies the file under the new id, checked, and lists it", async () => {
 		const careers = saved({ name: "Mi carrera", ironman: true });
