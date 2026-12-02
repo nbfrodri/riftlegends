@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { hoverTooltip } from "./hover";
 
 // SV24 (plan 33, #716): with the MSI and First Stand presets of Torneo, the
 // advance stops at the draw and opens its ceremony; «Siguiente» places one
@@ -275,11 +276,15 @@ for (const [width, height] of SIZES) {
 		await advance(page)
 			.getByRole("button", { name: "Hasta fin de fase" })
 			.click();
+		// The title names the stage of each draw (#825).
 		const ceremony = page.getByRole("dialog", {
-			name: "Sorteo del cuadro, Worlds",
+			name: /^Sorteo del cuadro: (Play-in|Swiss), Worlds$/,
 		});
 		const playIn = ceremony.filter({ hasText: "4 equipos por sortear" });
 		await expect(playIn).toBeVisible({ timeout: 120_000 });
+		await expect(ceremony).toHaveAccessibleName(
+			"Sorteo del cuadro: Play-in, Worlds",
+		);
 		await expectCeremonyFits(page, ceremony);
 		await drawAll(ceremony);
 		await ceremony
@@ -288,6 +293,9 @@ for (const [width, height] of SIZES) {
 		// The advance goes on to the end of the play-in, where the Swiss is drawn.
 		const swiss = ceremony.filter({ hasText: "16 equipos por sortear" });
 		await expect(swiss).toBeVisible({ timeout: 120_000 });
+		await expect(ceremony).toHaveAccessibleName(
+			"Sorteo del cuadro: Swiss, Worlds",
+		);
 		await expectCeremonyFits(page, ceremony);
 		await expect(
 			ceremony.getByRole("list", { name: /^Bombo [1-4]$/ }),
@@ -306,6 +314,7 @@ for (const [width, height] of SIZES) {
 
 	test(`First Stand crowns its champion only in the final stage at ${width}x${height}`, async ({
 		appWindow: page,
+		electronApp,
 	}) => {
 		test.setTimeout(300_000);
 		await page.setViewportSize({ width, height });
@@ -340,8 +349,7 @@ for (const [width, height] of SIZES) {
 		await expect(group.getByText(/bombo/i)).toHaveCount(0);
 		await expect(page.getByText(/Sorteo por bombos/)).toHaveCount(0);
 		// By lines, under the card: it never covers the stage selector.
-		await potted.first().hover();
-		const tooltip = page.getByRole("tooltip");
+		const tooltip = await hoverTooltip(electronApp, potted.first());
 		await expect(tooltip).toContainText(/^[^,]+ contra [^,]+/);
 		await expect(tooltip.getByRole("row")).toHaveCount(2);
 		await expect(tooltip.getByRole("row").first()).toContainText(/Bombo [1-4]/);
