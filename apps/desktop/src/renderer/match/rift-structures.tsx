@@ -171,6 +171,7 @@ export function TeamStructures({
 		t(`draft.match.${kind}${standing ? "" : "Down"}`);
 	const nexusName = t("draft.match.kind.nexus");
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not map marks.
 		<div
 			role="group"
 			aria-label={t("draft.match.teamStructures", { team: name })}
@@ -180,6 +181,7 @@ export function TeamStructures({
 			{view.lanes.map(({ lane, towers, inhibitor }) => {
 				const laneName = t(`draft.match.zone.lane-${lane}`);
 				return (
+					// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not map marks.
 					<div
 						key={lane}
 						role="group"
@@ -218,6 +220,7 @@ export function TeamStructures({
 					</div>
 				);
 			})}
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not map marks. */}
 			<div role="group" aria-label={nexusName} className="contents">
 				{view.nexus.towers.map(({ standing, respawnIn }, index) => (
 					<At
