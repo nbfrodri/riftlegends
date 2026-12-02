@@ -47,7 +47,7 @@ const record = (facts: readonly Fact[]): CommandRecord => {
  * file before the commands that `reopen` marks.
  */
 function save(path: string, cuts: readonly number[], reopen: boolean[] = []) {
-	const bounds = [0, ...cuts.toSorted((a, b) => a - b), log.length];
+	const bounds = [0, ...[...cuts].sort((a, b) => a - b), log.length];
 	const [first, ...rest] = bounds
 		.slice(1)
 		.map((end, index) => log.slice(bounds[index], end));
@@ -72,13 +72,13 @@ function folded(): Projections {
 		(a: T, b: T) =>
 			key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
 	return {
-		honours: rows.honours.toSorted(
+		honours: [...rows.honours].sort(
 			by(({ year, competition }) => `${year} ${competition}`),
 		),
-		players: rows.players.toSorted(
+		players: [...rows.players].sort(
 			by(({ year, player, champion }) => `${year} ${player} ${champion}`),
 		),
-		headToHead: rows.headToHead.toSorted(
+		headToHead: [...rows.headToHead].sort(
 			by(({ year, teams }) => `${year} ${teams.join(" ")}`),
 		),
 	};

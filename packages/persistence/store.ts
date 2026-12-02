@@ -1,7 +1,13 @@
 import { existsSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
-import type { Fact, SeriesRow, Session } from "@rift-legends/core";
+import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
+import {
+	createProjections,
+	project,
+	readProjections,
+	syncProjections,
+} from "./projections";
 import { SCHEMA_V1, SCHEMA_VERSION } from "./schema";
 
 /** The last applied command, kept to answer a retry after reopening. */
@@ -42,6 +48,8 @@ export interface CareerStore {
 	load(): LoadedCareer;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
+	/** Honours, player stats and head-to-head of every fact saved (#731). */
+	projections(): Projections;
 	close(): void;
 }
 
@@ -82,6 +90,12 @@ const writes = (record: CommandRecord) => {
 			"INSERT INTO facts (position, type, fact) VALUES (?, ?, ?)",
 		);
 		for (const line of lines) insert.run(...line);
+		project(
+			db,
+			record.last.expectedPosition,
+			record.last.facts,
+			record.position,
+		);
 		db.prepare(
 			"UPDATE state SET position = ?, state = ?, last_expected = ?, last_key = ?",
 		).run(
@@ -137,6 +151,7 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 		const apply = writes(record);
 		transaction(db, () => apply(db));
 	},
+	projections: () => readProjections(db),
 	close: () => db.close(),
 });
 
@@ -169,6 +184,7 @@ export const createCareer = (
 			);
 			db.prepare("INSERT INTO content VALUES (1, ?)").run(career.content);
 			db.prepare("INSERT INTO state VALUES (1, 0, '', 0, '')").run();
+			createProjections(db);
 			first(db);
 		});
 	} catch (error) {
@@ -198,6 +214,7 @@ export const openCareer = (path: string): CareerStore => {
 				`The career has schema version ${version}; this build reads ${SCHEMA_VERSION}`,
 			);
 		}
+		syncProjections(db);
 	} catch (error) {
 		db.close();
 		throw error;

@@ -194,14 +194,13 @@ describe("projections of the career's facts (R1)", () => {
 			a: { competition: string },
 			b: { competition: string },
 		) => a.competition.localeCompare(b.competition);
-		expect(rows.honours.toSorted(byCompetition)).toEqual(
-			overview.competitions
-				.map(({ id, champion }) => ({
-					year: overview.year,
-					competition: id,
-					team: champion,
-				}))
-				.toSorted(byCompetition),
+		const champions = overview.competitions.map(({ id, champion }) => ({
+			year: overview.year,
+			competition: id,
+			team: champion,
+		}));
+		expect([...rows.honours].sort(byCompetition)).toEqual(
+			champions.sort(byCompetition),
 		);
 		expect(rows.honours.length).toBeGreaterThan(0);
 		const records = facts.filter(
