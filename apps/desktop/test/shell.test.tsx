@@ -66,6 +66,7 @@ test.each([
 			"Campeones",
 			"Base de datos",
 			"Ajustes",
+			"Salir",
 		],
 		"Continuar",
 		"Cargar",
@@ -82,6 +83,7 @@ test.each([
 			"Champions",
 			"Database",
 			"Settings",
+			"Quit",
 		],
 		"Continue",
 		"Load",
@@ -117,6 +119,18 @@ test.each([
 	const bar = await modeBar();
 	await user.click(within(bar).getByRole("button", { name: "Menú principal" }));
 	await screen.findByRole("navigation", { name: "Menú principal" });
+});
+
+test("#862: Salir closes the window as its X does, with no confirmation", async () => {
+	vi.mocked(controls.close).mockClear();
+	const user = await openMenu();
+	const menu = await screen.findByRole("navigation", {
+		name: "Menú principal",
+	});
+	await user.click(within(menu).getByRole("button", { name: "Salir" }));
+	expect(controls.close).toHaveBeenCalledTimes(1);
+	expect(screen.queryByRole("dialog")).toBeNull();
+	expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 test("#833: the Sandbox sections are tabs of its page bar, the active one marked", async () => {
