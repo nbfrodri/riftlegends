@@ -37,13 +37,13 @@ function BackupRow({
 	return (
 		<li
 			aria-label={date}
-			className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border border-line bg-canvas px-3 py-2"
+			className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border border-line bg-canvas px-3 py-1.5"
 		>
 			<div className="min-w-0">
 				<p className="font-semibold">
 					{t(kinds[backup.copy] ?? "careers.backups.month")}
 				</p>
-				<dl className="mt-1 grid grid-cols-2 gap-4">
+				<dl className="mt-0.5 grid grid-cols-2 gap-4">
 					<Fact name={t("careers.gameDate")} value={date} />
 					<Fact
 						name={t("careers.backups.saved")}
@@ -137,7 +137,7 @@ export function BackupsDialog({
 				{trigger}
 			</AlertDialogTrigger>
 			<AlertDialogContent
-				className="w-[min(560px,calc(100vw-32px))]"
+				className="w-[min(620px,calc(100vw-32px))]"
 				title={t("careers.backups.title", { name })}
 				description={t("careers.backups.description")}
 				body={body}
