@@ -5,7 +5,7 @@ import type {
 } from "@rift-legends/contracts";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import { PitTimer, PitTimerStrip } from "../src/renderer/match/pit-timer";
+import { PitTimer } from "../src/renderer/match/pit-timer";
 import { pitsAt } from "../src/renderer/match/pit-timers";
 import { renderInLocale } from "./render-in-locale";
 
@@ -53,19 +53,25 @@ describe("pit timer (#886)", () => {
 
 	test("names the elder and the baron when they come next", async () => {
 		await renderInLocale(
-			<PitTimerStrip
-				pits={{
-					dragon: { objective: "elder", at: 2040, until: null },
-					baron: { objective: "baron", at: 1800, until: null },
-				}}
-				second={1740}
-			/>,
+			<>
+				<PitTimer
+					pit="dragon"
+					timer={{ objective: "elder", at: 2040, until: null }}
+					second={1740}
+				/>
+				<PitTimer
+					pit="baron"
+					timer={{ objective: "baron", at: 1800, until: null }}
+					second={1740}
+				/>
+			</>,
 		);
-		const strip = screen.getByRole("region", { name: "Pits" });
-		expect(strip.textContent).toContain("Elder dragon");
-		expect(strip.textContent).toContain("in 05:00");
-		expect(strip.textContent).toContain("Baron");
-		expect(strip.textContent).toContain("in 01:00");
+		const dragon = screen.getByRole("region", { name: "Dragon pit" });
+		expect(dragon.textContent).toContain("Elder dragon");
+		expect(dragon.textContent).toContain("in 05:00");
+		const baron = screen.getByRole("region", { name: "Baron pit" });
+		expect(baron.textContent).toContain("Baron");
+		expect(baron.textContent).toContain("in 01:00");
 	});
 });
 
