@@ -1,0 +1,164 @@
+import { mkdir, readFile, rmdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, launchApp, test } from "./fixtures";
+import { installTestCache } from "./test-cache";
+
+// #933: Electron paints a window white until its page paints, and the page was
+// empty until React mounted. Two scripts watch the start from the inside:
+// a main-process hook loaded with `-r` before the app, and a preload of the
+// session that samples every frame of the page from its first one.
+
+/** Records how the window opens and the first frame it shows. */
+const mainHook = `
+const { app, session } = require("electron");
+const { writeFileSync } = require("node:fs");
+const record = (globalThis.firstFrame = {});
+app.whenReady().then(() => {
+	session.defaultSession.registerPreloadScript({
+		type: "frame",
+		filePath: process.env.RIFT_E2E_FRAMES_PRELOAD,
+	});
+});
+const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const near = (bitmap, at, [r, g, b]) =>
+	Math.abs(bitmap[at + 2] - r) <= 2 &&
+	Math.abs(bitmap[at + 1] - g) <= 2 &&
+	Math.abs(bitmap[at] - b) <= 2;
+app.on("browser-window-created", (_event, window) => {
+	// What the window shows until its page paints.
+	setImmediate(() => {
+		record.background = window.getBackgroundColor();
+	});
+	// The first frame the page paints.
+	window.webContents.once("dom-ready", async () => {
+		let image = await window.webContents.capturePage();
+		while (image.isEmpty()) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			image = await window.webContents.capturePage();
+		}
+		writeFileSync(process.env.RIFT_E2E_FIRST_FRAME, image.toPNG());
+		const bitmap = image.toBitmap();
+		const canvas = rgb(process.env.RIFT_E2E_CANVAS);
+		const panel = rgb(process.env.RIFT_E2E_PANEL);
+		const count = { white: 0, canvas: 0, panel: 0 };
+		for (let at = 0; at < bitmap.length; at += 4) {
+			if (bitmap[at] > 240 && bitmap[at + 1] > 240 && bitmap[at + 2] > 240)
+				count.white++;
+			if (near(bitmap, at, canvas)) count.canvas++;
+			if (near(bitmap, at, panel)) count.panel++;
+		}
+		const pixels = bitmap.length / 4;
+		record.painted = {
+			white: count.white / pixels,
+			canvas: count.canvas / pixels,
+			panel: count.panel / pixels,
+		};
+	});
+});
+`;
+
+/** Samples what each frame of the page shows, until the menu. */
+const framesPreload = `
+const { contextBridge } = require("electron");
+const frames = [];
+contextBridge.exposeInMainWorld("startupFrames", () => frames.slice());
+const shown = (element) =>
+	!!element &&
+	element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+const sample = () => {
+	if (shown(document.querySelector("nav"))) return frames.push("menu");
+	const loading = [
+		document.getElementById("startup-splash"),
+		...document.querySelectorAll(".startup-screen"),
+	].some(shown);
+	frames.push(loading ? "loading" : "empty");
+	requestAnimationFrame(sample);
+};
+requestAnimationFrame(sample);
+`;
+
+const token = (css: string, name: string) => {
+	const value = new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6})`, "i").exec(
+		css,
+	)?.[1];
+	if (!value) throw new Error(`No --color-${name} token`);
+	return value;
+};
+
+test("the window opens dark on the loading screen and keeps it until the menu", async ({
+	playwright,
+}, testInfo) => {
+	const tokens = await readFile(
+		join(testInfo.project.testDir, "../../../packages/ui-kit/tokens.css"),
+		"utf8",
+	);
+	const hook = testInfo.outputPath("first-frame-hook.cjs");
+	const preload = testInfo.outputPath("first-frame-preload.cjs");
+	await mkdir(testInfo.outputPath(), { recursive: true });
+	await writeFile(hook, mainHook);
+	await writeFile(preload, framesPreload);
+	// Real content with the cache writer locked: the loading screen stays up
+	// until the test releases it (as in startup-fixtures).
+	const profile = testInfo.outputPath("profile");
+	const lock = join(
+		profile,
+		"assets",
+		`sync-${process.pid}-00000000-0000-4000-8000-000000000000`,
+	);
+	await mkdir(lock, { recursive: true });
+	const app = await launchApp(
+		{ playwright },
+		{
+			profileDir: profile,
+			systemLocale: "en-US",
+			preArgs: ["-r", hook],
+			env: {
+				RIFT_E2E_CONTENT: "real",
+				RIFT_E2E_FRAMES_PRELOAD: preload,
+				RIFT_E2E_FIRST_FRAME: testInfo.outputPath("first-frame.png"),
+				RIFT_E2E_CANVAS: token(tokens, "canvas"),
+				RIFT_E2E_PANEL: token(tokens, "panel"),
+			},
+		},
+	);
+	try {
+		const page = await app.firstWindow();
+		const record = () =>
+			app.evaluate(
+				() =>
+					(
+						globalThis as unknown as {
+							firstFrame: {
+								background?: string;
+								painted?: { white: number; canvas: number; panel: number };
+							};
+						}
+					).firstFrame,
+			);
+		await expect.poll(async () => (await record()).painted).toBeDefined();
+		const { background, painted } = await record();
+		// Until the page paints, the window shows the canvas colour, not white.
+		expect.soft(background?.toLowerCase()).toBe(token(tokens, "canvas"));
+		// The first frame painted is the loading screen, with its card.
+		expect.soft(painted?.white).toBeLessThan(0.01);
+		expect.soft(painted?.canvas).toBeGreaterThan(0.5);
+		expect.soft(painted?.panel).toBeGreaterThan(0.03);
+
+		await installTestCache(profile);
+		await rmdir(lock);
+		await page
+			.getByRole("button", { name: "Continue" })
+			.click({ timeout: 15000 });
+		await expect(
+			page.getByRole("navigation", { name: "Main menu" }),
+		).toBeVisible({ timeout: 15000 });
+		const frames = await page.evaluate(() =>
+			(window as unknown as { startupFrames: () => string[] }).startupFrames(),
+		);
+		expect(frames[0]).toBe("loading");
+		expect(frames.at(-1)).toBe("menu");
+		expect(frames.filter((frame) => frame === "empty")).toEqual([]);
+	} finally {
+		await app.close();
+	}
+});

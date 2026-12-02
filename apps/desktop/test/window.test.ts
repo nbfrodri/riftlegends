@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
 	fitScale,
 	minimumWindowSize,
@@ -13,6 +14,17 @@ import {
 
 test("creates a frameless window", () => {
 	expect(createMainWindowOptions().frame).toBe(false);
+});
+
+// #933: Electron fills a window with white until its page paints.
+test("opens on the canvas colour of the theme", () => {
+	const tokens = readFileSync(
+		new URL("../../../packages/ui-kit/tokens.css", import.meta.url),
+		"utf8",
+	);
+	const canvas = /--color-canvas:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1];
+	expect(canvas).toBeDefined();
+	expect(createMainWindowOptions().backgroundColor).toBe(canvas);
 });
 
 test("cannot shrink below the 1280×720 minimum", () => {
