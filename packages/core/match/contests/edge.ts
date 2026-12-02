@@ -7,6 +7,7 @@ import {
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
+import { formIn } from "../form";
 import {
 	type LivingMental,
 	livingMental,
@@ -92,7 +93,7 @@ function strength(
 		}
 	}
 	const { form, mental } = state.context[side];
-	add("form", form);
+	add("form", formIn(form, weights, up));
 	for (const scored of [mental?.general, mental?.byContest[contest]]) {
 		for (const { key, points } of scored?.causes ?? []) add(key, points);
 	}
