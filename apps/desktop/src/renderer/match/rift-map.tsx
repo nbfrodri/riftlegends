@@ -51,8 +51,8 @@ const chip = "whitespace-nowrap rounded-sm bg-bg/85 px-1.5 py-0.5";
  * A pit (#876): the icon of its next objective (#886) sits exactly on the
  * pit's centre; the timer and the buffs it gave hang beside it, out of the
  * flow, so they never move the icon. Baron's timer goes right and its buffs
- * above; dragon's timer goes left and its buffs below: towards the jungle,
- * away from the lanes and the structures.
+ * above; dragon's timer and buffs go below, clear of blue's mid inner tower
+ * on its left and red's bot outer tower on its right.
  */
 function PitMark({
 	pit,
@@ -69,6 +69,37 @@ function PitMark({
 	const effects = effectsAt(pit, views);
 	const baron = pit === "baron";
 	const objective = timers ? timers[pit].objective : pit;
+	const timer = timers && (
+		<PitTimer pit={pit} timer={timers[pit]} second={second} icon={false} />
+	);
+	const list = effects.length > 0 && (
+		<ul
+			aria-label={t("draft.match.effects")}
+			className="flex flex-col items-center gap-0.5"
+		>
+			{effects.map(({ side, kind, time }) => (
+				<li
+					key={`${side}-${kind}`}
+					data-side={side}
+					className={`${chip} flex items-center gap-1 font-bold text-(--side)`}
+				>
+					<MapIcon
+						kind={kind === "soul" ? "dragon" : kind}
+						size="size-[1.1em]"
+					/>
+					{kind === "soul"
+						? t("draft.match.soul")
+						: t(`draft.match.kind.${kind}`)}
+					{time !== null && " "}
+					{time !== null && (
+						<span className="font-normal text-text tabular-nums">
+							{clockTime(time)}
+						</span>
+					)}
+				</li>
+			))}
+		</ul>
+	);
 	return (
 		<At world={PITS[pit]} data-pit={pit}>
 			<span className="relative flex">
@@ -79,45 +110,28 @@ function PitMark({
 				>
 					<MapIcon kind={objective} size="size-[1.7em]" />
 				</span>
-				{timers && (
-					<span
-						className={`${chip} absolute top-1/2 flex -translate-y-1/2 ${baron ? "left-[calc(100%+4px)]" : "right-[calc(100%+4px)]"}`}
-					>
-						<PitTimer
-							pit={pit}
-							timer={timers[pit]}
-							second={second}
-							icon={false}
-						/>
-					</span>
-				)}
-				{effects.length > 0 && (
-					<ul
-						aria-label={t("draft.match.effects")}
-						className={`absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 ${baron ? "bottom-[calc(100%+3px)]" : "top-[calc(100%+3px)]"}`}
-					>
-						{effects.map(({ side, kind, time }) => (
-							<li
-								key={`${side}-${kind}`}
-								data-side={side}
-								className={`${chip} flex items-center gap-1 font-bold text-(--side)`}
+				{baron ? (
+					<>
+						{timer && (
+							<span
+								className={`${chip} absolute top-1/2 left-[calc(100%+4px)] flex -translate-y-1/2`}
 							>
-								<MapIcon
-									kind={kind === "soul" ? "dragon" : kind}
-									size="size-[1.1em]"
-								/>
-								{kind === "soul"
-									? t("draft.match.soul")
-									: t(`draft.match.kind.${kind}`)}
-								{time !== null && " "}
-								{time !== null && (
-									<span className="font-normal text-text tabular-nums">
-										{clockTime(time)}
-									</span>
-								)}
-							</li>
-						))}
-					</ul>
+								{timer}
+							</span>
+						)}
+						{list && (
+							<span className="absolute bottom-[calc(100%+3px)] left-1/2 flex -translate-x-1/2">
+								{list}
+							</span>
+						)}
+					</>
+				) : (
+					(timer || list) && (
+						<span className="absolute top-[calc(100%+3px)] left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5">
+							{timer && <span className={`${chip} flex`}>{timer}</span>}
+							{list}
+						</span>
+					)
 				)}
 			</span>
 		</At>
