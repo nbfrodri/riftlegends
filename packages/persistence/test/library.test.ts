@@ -259,13 +259,13 @@ describe("creating a career (N2, N4)", () => {
 	it("leaves no file behind when a write fails half way", () => {
 		const careers = library();
 		const career = newCareer();
-		// SQLite refuses a series row that is not text, after the schema, the
-		// meta and the facts are written: a full disk fails at the same place.
+		// SQLite refuses bytes in a text column of the series, after the schema,
+		// the meta and the facts are written: a full disk fails at that place.
 		const record = {
 			...career.record,
-			series: [{ id: "s1", record: 7 as unknown as string }],
+			series: [{ id: "s1", record: new Uint8Array([1]) as unknown as string }],
 		};
-		expect(() => careers.create("c1", { ...career, record })).toThrow();
+		expect(() => careers.create("c1", { ...career, record })).toThrow(/BLOB/);
 		expect(readdirSync(folder())).toEqual([]);
 		expect(careers.list()).toEqual([]);
 	});
@@ -305,7 +305,9 @@ describe("opening a career (L6)", () => {
 		);
 		expect(store.load().position).toBe(next.position);
 		store.close();
-		expect(careers.list()[0]?.lastOpened).toBe("2026-12-01T10:01:00.000Z");
+		expect(careers.list()).toEqual([
+			expect.objectContaining({ lastOpened: "2026-12-01T10:01:00.000Z" }),
+		]);
 	});
 
 	it("does not know an id with no file, nor one that is not an id", () => {
