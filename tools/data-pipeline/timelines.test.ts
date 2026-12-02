@@ -321,10 +321,78 @@ test("the curve stops where fewer than 30 games are left", () => {
 	expect(levelCurve.top).toHaveLength(15);
 });
 
+test("K35 gives percentiles of the second of the first dragon and the first baron", () => {
+	const games = [
+		game({
+			objectives: [
+				[300, "tower", 100],
+				[330, "dragon", 200],
+				[700, "dragon", 100],
+				[1250, "baron", 100],
+				[1700, "baron", 200],
+			],
+		}),
+		game({ objectives: [[420, "dragon", 100]] }),
+		game({
+			objectives: [
+				[360, "dragon", 100],
+				[1400, "baron", 200],
+			],
+		}),
+		// No dragon and no baron: it only counts in the shares.
+		game(),
+	];
+	const { k35 } = aggregate(games).bands;
+	expect(k35.firstDragon).toEqual({ games: 3, p10: 330, p50: 360, p90: 420 });
+	expect(k35.firstBaron).toEqual({
+		games: 2,
+		p10: 1250,
+		p50: 1250,
+		p90: 1400,
+	});
+});
+
+test("K35 counts the games with a soul and infers the elder: a dragon after a soul", () => {
+	const dragons = (...teams: (100 | 200)[]) =>
+		game({
+			objectives: teams.map(
+				(team, index) =>
+					[600 + index * 360, "dragon", team] as [number, "dragon", 100 | 200],
+			),
+		});
+	const result = aggregate([
+		// Blue reaches four (soul) and then takes the elder.
+		dragons(100, 200, 100, 100, 200, 100, 100),
+		// Three each: no soul, so no elder either.
+		dragons(100, 200, 100, 200, 100, 200),
+		// Soul without an elder.
+		dragons(200, 200, 200, 200),
+		dragons(100),
+	]);
+	expect(result.bands.k35.soul).toEqual({ games: 2, bp: 5000 });
+	expect(result.bands.k35.elder).toEqual({ games: 1, bp: 2500 });
+});
+
+test("K35 is the same whatever the order of the games", () => {
+	const games = Array.from({ length: 12 }, (_, index) =>
+		game({
+			objectives: [
+				[300 + ((index * 37) % 200), "dragon", 100],
+				[1200 + ((index * 53) % 400), "baron", 200],
+			],
+		}),
+	);
+	expect(aggregate([...games].reverse()).bands.k35).toEqual(
+		aggregate(games).bands.k35,
+	);
+});
+
 test("an empty input aggregates to zero without dividing by zero", () => {
 	const { bands, levelCurve } = aggregate([]);
 	expect(bands.k19.baron.moreBp).toBe(0);
 	expect(bands.k22.deaths).toBe(0);
+	expect(bands.k35.firstDragon).toEqual({ games: 0, p10: 0, p50: 0, p90: 0 });
+	expect(bands.k35.soul.bp).toBe(0);
 	expect(levelCurve.top).toEqual([]);
 });
 
@@ -382,6 +450,10 @@ test("the real file in the repo validates and covers the five leagues without LP
 		"LEC",
 	]);
 	expect(text).not.toMatch(/puuid|LOLTMNT|V5 data/);
+	// K35: every game has a dragon, and most a baron.
+	const total = Object.values(file.games).reduce((sum, n) => sum + (n ?? 0), 0);
+	expect(file.bands.k35.firstDragon.games).toBeGreaterThan(total * 0.95);
+	expect(file.bands.k35.firstBaron.games).toBeGreaterThan(total / 2);
 	expect(text.length).toBeLessThan(10_000);
 });
 
