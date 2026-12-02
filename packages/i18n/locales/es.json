@@ -316,7 +316,7 @@
 	"settings.speed.start": "Cada serie nueva",
 	"settings.mySeries.title": "Al llegar tu serie",
 	"settings.mySeries.description": "Parar espera a que la juegues. Simular deja que la juegue el coach de tu equipo y el avance sigue.",
-	"settings.mySeries.start": "En Torneo y Competición",
+	"settings.mySeries.start": "En la carrera, Torneo y Sandbox",
 	"settings.mySeries.stop": "Parar",
 	"settings.mySeries.simulate": "Simular",
 	"startup.loading": "Preparando los campeones…",

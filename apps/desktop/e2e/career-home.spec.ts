@@ -1,0 +1,84 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// Plan 14, #815, with the real core: the career's home fits 1280×720 and
+// 1366×768 (I3); «Continuar» stops at the user's series and says why it waits
+// (A1); with «Simular» it plays to the final stop, which sums up the
+// objectives and leaves «Continuar» off (A3, A4).
+
+const fits = (page: Page) =>
+	page
+		.getByRole("main")
+		.evaluate(
+			(el) =>
+				el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+		);
+
+/** Clicks «Continue» and waits until the run is over. */
+async function next(sidebar: ReturnType<Page["getByRole"]>) {
+	await sidebar.getByRole("button", { name: "Continue" }).click();
+	await expect(sidebar.getByRole("button", { name: "Stop" })).toHaveCount(0, {
+		timeout: 60_000,
+	});
+}
+
+test("Home fits, Continue stops at the user's series and, with Simulate, at the end of the season", async ({
+	appWindow,
+}) => {
+	await appWindow
+		.getByRole("navigation", { name: "Main menu" })
+		.getByRole("region", { name: "Career" })
+		.getByRole("button", { name: "New" })
+		.click();
+	await appWindow.getByRole("textbox", { name: "Name" }).fill("Home");
+	await appWindow.getByRole("button", { name: "Start" }).click();
+	await expect(
+		appWindow.getByRole("heading", { name: "Home", level: 1 }),
+	).toBeVisible();
+	const sidebar = appWindow.getByRole("complementary", { name: "Sidebar" });
+	const home = appWindow.getByRole("main");
+	await expect(home.getByRole("region", { name: "Next series" })).toBeVisible();
+
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
+	]) {
+		await appWindow.setViewportSize(size);
+		await expect(
+			home.getByRole("region", { name: /^Standings/ }).getByRole("row"),
+		).not.toHaveCount(0);
+		expect(await fits(appWindow)).toBe(true);
+	}
+
+	await next(sidebar);
+	const waiting = sidebar.getByRole("button", { name: "Continue" });
+	await expect(waiting).toHaveAttribute("aria-disabled", "true");
+	await expect(waiting).toHaveAccessibleDescription(
+		/^Your series against .+ is waiting\.$/,
+	);
+	await expect(home.getByText("Today")).toBeVisible();
+
+	await sidebar.getByRole("button", { name: "Settings" }).click();
+	await appWindow.getByRole("tab", { name: "Match" }).click();
+	await appWindow
+		.getByRole("radiogroup", { name: "When your series comes up" })
+		.getByText("Simulate", { exact: true })
+		.click();
+	await appWindow.getByRole("button", { name: "Back" }).click();
+
+	// A board verdict may stop it before the end (A1).
+	for (let runs = 0; runs < 3; runs++) {
+		const over = await home.getByText(/^Season \d+ over$/).count();
+		if (over) break;
+		await next(sidebar);
+	}
+	await expect(home.getByText(/^Season \d+ over$/)).toBeVisible();
+	await expect(home.getByText(/^Objectives met: \d of \d\.$/)).toBeVisible();
+	await expect(
+		sidebar.getByRole("button", { name: "Continue" }),
+	).toHaveAccessibleDescription("The season is over.");
+	await expect(
+		home.getByRole("region", { name: "Latest series" }).getByRole("button"),
+	).toHaveCount(5);
+	expect(await fits(appWindow)).toBe(true);
+});

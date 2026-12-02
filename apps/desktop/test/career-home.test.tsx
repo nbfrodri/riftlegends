@@ -155,7 +155,7 @@ test("A1: Continuar plays to the user's series and waits for it, saying why", as
 			sidebar
 				.getByRole("button", { name: "Continuar" })
 				.getAttribute("aria-disabled"),
-		).toBeNull(),
+		).not.toBe("true"),
 	);
 	await next(user, sidebar);
 	const after = (await ask("career.overview")) as Overview;

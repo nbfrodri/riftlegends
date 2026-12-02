@@ -1,7 +1,7 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import {
@@ -20,6 +20,7 @@ import {
 	useSeasonOverview,
 } from "../competition/season";
 import { CoreErrorMessage, useCoreQuery } from "../core";
+import { mySeries } from "../settings/my-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
 import { useCareerSeason, useLeaveCareer } from "./careers";
@@ -114,7 +115,13 @@ function Career({
 		database.data?.teams.find((entry) => entry.id === id)?.name ?? id;
 	const team = teamId && { id: teamId, name: teamName(teamId) };
 	const error = overview.error ?? career.error ?? advance.error;
-	const rival = advance.pending?.teams.find((id) => id !== teamId);
+	// With «Simular», a series left waiting goes to the coach (A3).
+	const simulate =
+		useSyncExternalStore(mySeries.subscribe, () => mySeries.get()) ===
+		"simulate";
+	const rival = simulate
+		? undefined
+		: advance.pending?.teams.find((id) => id !== teamId);
 	const blocked =
 		overview.data?.day === null
 			? t("career.continue.over")

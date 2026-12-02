@@ -405,8 +405,9 @@ function Standings({
 			title={
 				<>
 					{t("career.home.standings")}
+					{stage && " "}
 					{stage && (
-						<span className="ms-2 font-normal normal-case tracking-normal">
+						<span className="ms-1 font-normal normal-case tracking-normal">
 							{`${competitionName(t, stage.competition)}, ${stageText(t, stageRowOf(season, stage))}`}
 						</span>
 					)}

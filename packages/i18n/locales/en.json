@@ -316,7 +316,7 @@
 	"settings.speed.start": "Each new series",
 	"settings.mySeries.title": "When your series comes up",
 	"settings.mySeries.description": "Stop waits for you to play it. Simulate has your team's coach play it and the advance goes on.",
-	"settings.mySeries.start": "In Tournament and Competition",
+	"settings.mySeries.start": "In Career, Tournament and Sandbox",
 	"settings.mySeries.stop": "Stop",
 	"settings.mySeries.simulate": "Simulate",
 	"startup.loading": "Preparing champions…",

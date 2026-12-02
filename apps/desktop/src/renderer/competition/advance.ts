@@ -294,6 +294,8 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 						});
 						if (!simulated.ok) throw new CoreRequestError(simulated.error);
 						season.position.current = simulated.position;
+						// A series left waiting before «Simular» was chosen is no longer.
+						setPending(null);
 						meeting ||= simulated.facts.some(isVerdict);
 					}
 					const playing = current.day;
