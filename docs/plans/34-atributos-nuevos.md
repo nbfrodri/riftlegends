@@ -238,3 +238,15 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Nivel (N21) | Estiramiento de 1,25 a **1,3**: la media por liga se mueve 0,3 puntos como mucho y el P10 y el P90, 1 punto como mucho. 105 de 385 jugadores reales cambian 1 o 2 puntos. Aprobado por el usuario (02-12) |
 | Goldens (N3) | Sin subir `SIM_VERSION`. Los ficticios solo cambian la cabecera. El de la temporada real cambia hechos porque el draft de la IA lee el nivel; el usuario aprobó tratarlo como cambio de datos (excepción de #656, 02-12). Con el nivel anterior solo cambian la cabecera y `season.created`, que lleva la versión del contenido |
 | Ficha | Cinco atributos por área; Conocimiento de matchups se ve como «Matchups» y su tooltip empieza por el nombre completo (decisión del usuario); tooltip de cada nuevo (Ética: «cuenta en entrenamientos y scrims»). En el diálogo, filas y huecos algo más compactos para que siga cabiendo sin scroll a 1280×720 |
+
+## Registro: presión de línea medida (#903)
+
+02-12-2026. Issue 7 del troceado (N20).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Medida | Por jugador: ventaja media de oro en el minuto 14 frente a su rival de línea (0,6) y placas medias que su equipo toma en su línea (0,4; bot y support comparten la de abajo y la jungla cuenta las tres). Cada una en percentil de rol y liga con 12 partidas previas hacia la mitad, como el resto de atributos medidos. Fórmula y detalles en el [README del pipeline](../../tools/data-pipeline/README.md#timelines-de-partida) |
+| Datos | `pnpm data:timelines` escribe `lane-pressure.json` con liga, rol, jugador, partidas y percentil; nada por partida. 1.721 partidas de 2026 (hasta el 25-11) en LCK, LEC, LCS, LCP y CBLOL. La caché de timelines se descargó de nuevo para guardar el oro y las placas; dos ejecuciones sin red dan los mismos bytes |
+| Atributo | El percentil va a la banda 55–88 con los puntos de liga y de resultados; deja de estar en `estimated`. LPL y jugadores sin timelines siguen con el proxy estimado |
+| Nivel (N21) | 38 de 385 jugadores reales cambian 1 punto; la media por liga se mueve 0,05 como mucho y el P10 y el P90 no cambian |
+| Goldens | Sin subir `SIM_VERSION`. El de la temporada real cambia hechos porque el draft de la IA lee el nivel: cambio de datos con la excepción de #656, como en #900 |
