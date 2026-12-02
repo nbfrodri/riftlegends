@@ -405,6 +405,8 @@ test.each([
 		for (const spell of spells) {
 			const icon = spell.querySelector("[aria-hidden=true]");
 			expect(icon).toBeTruthy();
+			// #876: as tall as the line's text and more, never a 14 px speck.
+			expect(icon?.getAttribute("class")).toMatch(/size-\[1\.4em\]/);
 			expect(spell.className).toMatch(/\bwhitespace-nowrap\b/);
 		}
 		expect(spells[0]?.textContent).toMatch(/flash/i);
