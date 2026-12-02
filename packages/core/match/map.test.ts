@@ -78,9 +78,12 @@ describe("M3 · map rules", () => {
 				blue: { top: -1, mid: -1, bot: -1 },
 				red: { top: -1, mid: -1, bot: -1 },
 			};
-			const nexusTowers = { blue: 0, red: 0 };
+			// Minute each fallen nexus tower is back (#883).
+			const nexusTowers: Record<Side, number[]> = { blue: [], red: [] };
 			const inhibitorDown = (owner: Side, minute: number) =>
 				Object.values(inhibitors[owner]).some((back) => back > minute);
+			const nexusDown = (owner: Side, minute: number) =>
+				nexusTowers[owner].filter((back) => back > minute).length;
 			for (const e of events) {
 				const owner = other(e.side);
 				if (e.kind === "tower" && e.tier !== 4) {
@@ -96,16 +99,49 @@ describe("M3 · map rules", () => {
 				}
 				if (e.kind === "tower" && e.tier === 4) {
 					expect(inhibitorDown(owner, e.minute)).toBe(true);
-					expect(nexusTowers[owner]).toBeLessThan(2);
-					nexusTowers[owner] += 1;
+					expect(nexusDown(owner, e.minute)).toBeLessThan(2);
+					nexusTowers[owner] = [
+						...nexusTowers[owner].filter((back) => back > e.minute),
+						e.minute + minutes(rules.nexusTowerRespawn),
+					];
 				}
 				if (e.kind === "nexus") {
-					expect(nexusTowers[owner]).toBe(2);
+					expect(nexusDown(owner, e.minute)).toBe(2);
 					expect(inhibitorDown(owner, e.minute)).toBe(true);
 				}
 			}
 		}
 	});
+
+	it("rebuilds nexus towers three minutes after they fall, and nothing changes if the nexus falls first", () => {
+		// Without the respawn (#883) a game plays as before: its draws stay put.
+		const never = {
+			...fictionalMatchContent,
+			rules: { ...rules, nexusTowerRespawn: 60 * 600 },
+		};
+		const back = minutes(rules.nexusTowerRespawn);
+		let before = 0;
+		let changed = 0;
+		games().forEach(({ events, state }, seed) => {
+			const without = playMatch(
+				matchSetup({ seed, match: never }),
+				MATCH_CONTESTS,
+			);
+			const rebuilt = events.some(
+				(e) =>
+					e.kind === "tower" && e.tier === 4 && e.minute + back <= state.minute,
+			);
+			if (rebuilt) {
+				if (JSON.stringify(without.events) !== JSON.stringify(events))
+					changed++;
+				return;
+			}
+			before++;
+			expect(without.events).toEqual(events);
+		});
+		expect(before).toBeGreaterThan(0);
+		expect(changed).toBeGreaterThan(0);
+	}, 60_000);
 
 	it("respects when each objective spawns and respawns", () => {
 		for (const { events } of games()) {
