@@ -275,11 +275,15 @@ for (const [width, height] of SIZES) {
 		await advance(page)
 			.getByRole("button", { name: "Hasta fin de fase" })
 			.click();
+		// The title names the stage of each draw (#825).
 		const ceremony = page.getByRole("dialog", {
-			name: "Sorteo del cuadro, Worlds",
+			name: /^Sorteo del cuadro: (Play-in|Swiss), Worlds$/,
 		});
 		const playIn = ceremony.filter({ hasText: "4 equipos por sortear" });
 		await expect(playIn).toBeVisible({ timeout: 120_000 });
+		await expect(ceremony).toHaveAccessibleName(
+			"Sorteo del cuadro: Play-in, Worlds",
+		);
 		await expectCeremonyFits(page, ceremony);
 		await drawAll(ceremony);
 		await ceremony
@@ -288,6 +292,9 @@ for (const [width, height] of SIZES) {
 		// The advance goes on to the end of the play-in, where the Swiss is drawn.
 		const swiss = ceremony.filter({ hasText: "16 equipos por sortear" });
 		await expect(swiss).toBeVisible({ timeout: 120_000 });
+		await expect(ceremony).toHaveAccessibleName(
+			"Sorteo del cuadro: Swiss, Worlds",
+		);
 		await expectCeremonyFits(page, ceremony);
 		await expect(
 			ceremony.getByRole("list", { name: /^Bombo [1-4]$/ }),
