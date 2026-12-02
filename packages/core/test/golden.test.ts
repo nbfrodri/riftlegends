@@ -1,7 +1,14 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test } from "vitest";
 import { CONTENT_VERSION, SIM_VERSION } from "../version";
 import {
 	assertGolden,
@@ -16,7 +23,12 @@ import { seasonGoldenCase } from "./season-golden";
 
 const V1 = { sim: 1, content: 0 };
 const V2 = { sim: 2, content: 0 };
-const tmp = () => mkdtempSync(join(tmpdir(), "rift-goldens-"));
+/** A fresh directory, removed when the test that asked for it ends. */
+const tmp = () => {
+	const dir = mkdtempSync(join(tmpdir(), "rift-goldens-"));
+	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+	return dir;
+};
 const facts = (value: number) => [
 	{ type: "roll", position: 0, value },
 	{ type: "roll", position: 1, value: value + 1 },
@@ -32,6 +44,21 @@ describe("golden file", () => {
 		expect(renderGolden(facts(5), V1)).toBe(
 			'# sim_version=1 content_version=0\n{"position":0,"type":"roll","value":5}\n{"position":1,"type":"roll","value":6}\n',
 		);
+	});
+});
+
+describe("temporary golden directories (#776)", () => {
+	let dir = "";
+
+	test("a case writes its goldens to a fresh temporary directory", () => {
+		dir = tmp();
+		writeGoldens([aCase(5)], dir, V1);
+		expect(existsSync(join(dir, "demo", "7.golden"))).toBe(true);
+	});
+
+	test("that directory is removed once the case ends", () => {
+		expect(dir).not.toBe("");
+		expect(existsSync(dir)).toBe(false);
 	});
 });
 
