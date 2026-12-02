@@ -1,4 +1,8 @@
-import { type CareerEntry, CONTRACT_VERSION } from "@rift-legends/contracts";
+import {
+	type CareerEntry,
+	CONTRACT_VERSION,
+	type ContentSet,
+} from "@rift-legends/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use } from "react";
@@ -66,6 +70,40 @@ export function useOpenCareer() {
 		},
 		// Opening stamps the career as the last opened one.
 		onSettled: () => client.invalidateQueries({ queryKey: careersKey }),
+	});
+}
+
+/** What «Nueva carrera» asks for (N1). */
+export interface NewCareer {
+	team: string;
+	content: ContentSet;
+	name: string;
+	ironman: boolean;
+}
+
+/**
+ * Creates a career in a session of its own and goes to its home, which takes
+ * over that session (N1). A refusal stays on the screen.
+ */
+export function useCreateCareer() {
+	const openSession = useOpenSession("career");
+	const command = useCoreCommand("career");
+	const navigate = useNavigate();
+	const client = useQueryClient();
+	return useMutation<void, CoreRequestError, NewCareer>({
+		mutationFn: async (career) => {
+			const sessionId = await openSession();
+			const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
+			await command.mutateAsync({
+				v: CONTRACT_VERSION,
+				kind: "career.create",
+				sessionId,
+				expectedPosition: 0,
+				payload: { ...career, seed },
+			});
+			await navigate({ to: "/carrera", search: { session: sessionId } });
+		},
+		onSuccess: () => client.invalidateQueries({ queryKey: careersKey }),
 	});
 }
 

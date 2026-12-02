@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
-import type { CareersApi, CoreApi } from "../src/shared/bridge";
+import type { CareersApi } from "../src/shared/bridge";
 import { careersCore } from "./careers-core";
 import { fakeAssets } from "./fake-assets";
 import { hostCore, renderWithCore } from "./season-core";
@@ -19,7 +19,10 @@ const careers = careersCore();
 
 async function openScreen(
 	locale = "es-ES",
-	apis: { core: CoreApi; careers: CareersApi } = careers.apis(),
+	apis: {
+		core: ReturnType<typeof hostCore>;
+		careers: CareersApi;
+	} = careers.apis(),
 ) {
 	const router = createAppRouter("/nueva-carrera");
 	await renderWithCore(
@@ -154,7 +157,9 @@ describe("N1: Empezar", () => {
 			await router.navigate({ to: "/nueva-carrera" });
 		}
 		const saved = await createdCareers(api);
-		expect(saved.map(({ name }) => name)).toEqual(["Mi carrera", "Mi carrera"]);
+		expect(
+			saved.map((career) => ("name" in career ? career.name : null)),
+		).toEqual(["Mi carrera", "Mi carrera"]);
 		expect(new Set(saved.map(({ id }) => id)).size).toBe(2);
 	});
 
