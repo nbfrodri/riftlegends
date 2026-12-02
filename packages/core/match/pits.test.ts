@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { grubUp, objectiveUp } from "./contests/objectives";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
-import { gameSecond } from "./player-state";
 import { pitTimers } from "./pits";
+import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
 
 type Kind = PitTimers[keyof PitTimers]["objective"];

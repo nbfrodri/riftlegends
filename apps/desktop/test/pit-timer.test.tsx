@@ -22,10 +22,10 @@ describe("pit timer (#886)", () => {
 			<PitTimer pit="dragon" timer={start.dragon} second={180} />,
 			"es-ES",
 		);
-		const pit = screen.getByRole("group", { name: "Foso del dragón" });
-		expect(pit).toHaveTextContent("Dragón");
-		expect(pit).toHaveTextContent("en 01:00");
-		expect(pit).toHaveAttribute("data-tooltip-heading", "Foso del dragón");
+		const pit = screen.getByRole("region", { name: "Foso del dragón" });
+		expect(pit.textContent).toContain("Dragón");
+		expect(pit.textContent).toContain("en 01:00");
+		expect(pit.getAttribute("data-tooltip-heading")).toBe("Foso del dragón");
 		expect(pit.dataset.tooltip).toContain("Aparece a las 04:00.");
 		expect(pit.dataset.tooltip).toContain("dragón anciano");
 	});
@@ -35,9 +35,9 @@ describe("pit timer (#886)", () => {
 			<PitTimer pit="dragon" timer={start.dragon} second={240} />,
 			"es-ES",
 		);
-		const pit = screen.getByRole("group", { name: "Foso del dragón" });
-		expect(pit).toHaveTextContent("Vivo");
-		expect(pit).not.toHaveTextContent("01:00");
+		const pit = screen.getByRole("region", { name: "Foso del dragón" });
+		expect(pit.textContent).toContain("Vivo");
+		expect(pit.textContent).not.toContain("01:00");
 		expect(pit.dataset.tooltip).not.toContain("Aparece");
 	});
 
@@ -45,9 +45,9 @@ describe("pit timer (#886)", () => {
 		await renderInLocale(
 			<PitTimer pit="baron" timer={start.baron} second={500} />,
 		);
-		const pit = screen.getByRole("group", { name: "Baron pit" });
-		expect(pit).toHaveTextContent("Void grubs");
-		expect(pit).toHaveTextContent("Up");
+		const pit = screen.getByRole("region", { name: "Baron pit" });
+		expect(pit.textContent).toContain("Void grubs");
+		expect(pit.textContent).toContain("Up");
 		expect(pit.dataset.tooltip).toContain("they leave at 14:00");
 	});
 
@@ -62,10 +62,10 @@ describe("pit timer (#886)", () => {
 			/>,
 		);
 		const strip = screen.getByRole("region", { name: "Pits" });
-		expect(strip).toHaveTextContent("Elder dragon");
-		expect(strip).toHaveTextContent("in 05:00");
-		expect(strip).toHaveTextContent("Baron");
-		expect(strip).toHaveTextContent("in 01:00");
+		expect(strip.textContent).toContain("Elder dragon");
+		expect(strip.textContent).toContain("in 05:00");
+		expect(strip.textContent).toContain("Baron");
+		expect(strip.textContent).toContain("in 01:00");
 	});
 });
 
