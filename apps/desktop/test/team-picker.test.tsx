@@ -38,7 +38,6 @@ const everySplit = (
 ) => SPLITS.map((split) => placement(league, target, split));
 
 const team = (
-	league: string,
 	id: string,
 	leagueRank: number,
 	leagueSize: number,
@@ -49,7 +48,7 @@ const team = (
 const lpl: League = {
 	id: "LPL",
 	teams: Array.from({ length: 14 }, (_, index) =>
-		team("LPL", `LPL team ${index + 1}`, index + 1, 14, [
+		team(`LPL team ${index + 1}`, index + 1, 14, [
 			...everySplit("LPL", index < 4 ? "final" : "notLast"),
 			...(index < 4
 				? [{ id: "qualify", kind: "qualify" as const, to: ["worlds"] }]
@@ -61,11 +60,11 @@ const lpl: League = {
 const lec: League = {
 	id: "LEC",
 	teams: [
-		team("LEC", "G2 Esports", 1, 10, [
+		team("G2 Esports", 1, 10, [
 			...everySplit("LEC", "top4"),
 			{ id: "qualify", kind: "qualify", to: ["msi", "worlds"] },
 		]),
-		team("LEC", "Fnatic", 7, 10, [
+		team("Fnatic", 7, 10, [
 			placement("LEC", "playoffs", "winter"),
 			placement("LEC", "notLast", "spring"),
 			placement("LEC", "playoffs", "summer"),
@@ -75,9 +74,7 @@ const lec: League = {
 
 const riftLeague: League = {
 	id: "rift-league",
-	teams: [
-		team("rift-league", "forge", 1, 8, [placement("rift-league", "final")]),
-	],
+	teams: [team("forge", 1, 8, [placement("rift-league", "final")])],
 };
 
 const leagues = [lpl, lec, riftLeague];
