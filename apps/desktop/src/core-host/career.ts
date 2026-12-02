@@ -27,6 +27,7 @@ import {
 	recordOf,
 	SCHEMA_VERSION,
 	type Snapshot,
+	saveFailure,
 } from "@rift-legends/persistence";
 import { refusalOf } from "./careers";
 import type { HostModule, HostResult } from "./host";
@@ -91,7 +92,7 @@ const reject = (
 ): HostResult => ({ ok: false, error: { code, params } });
 
 export function careerModule(options: CareerOptions): HostModule & {
-	/** Closes every career file, as the end of the process would. */
+	/** Closes every career file and its sessions, the log checkpointed (G3). */
 	close(): void;
 } {
 	const sessions = new Map<number, CareerSession>();
@@ -177,16 +178,26 @@ export function careerModule(options: CareerOptions): HostModule & {
 		const { career } = handled.session.state;
 		if (career && command.kind === "career.create") {
 			const { name, ironman, team, content } = command.payload;
-			open.store = careers().create(career.id, {
-				meta: {
-					gameVersion: career.versions.game,
-					contentVersion: career.versions.content,
-					simVersion: career.versions.sim,
-				},
-				label: { name, ironman, team, contentLabel: content },
-				content: careerContent(handled.session.state),
-				record: recordOf(handled.session, careerSnapshot, session.state),
-			});
+			try {
+				open.store = careers().create(career.id, {
+					meta: {
+						gameVersion: career.versions.game,
+						contentVersion: career.versions.content,
+						simVersion: career.versions.sim,
+					},
+					label: { name, ironman, team, contentLabel: content },
+					content: careerContent(handled.session.state),
+					record: recordOf(handled.session, careerSnapshot, session.state),
+				});
+			} catch (error) {
+				// The session stays without a career, so it can try again (G2).
+				const reason = saveFailure(error);
+				if (!reason) throw error;
+				return {
+					ok: false,
+					error: { code: "save-failed", params: { reason } },
+				};
+			}
 		}
 		open.session = handled.session;
 		return handled.response;
