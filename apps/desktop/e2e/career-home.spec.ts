@@ -6,13 +6,14 @@ import { expect, test } from "./fixtures";
 // (A1); with «Simular» it plays to the final stop, which sums up the
 // objectives and leaves «Continuar» off (A3, A4).
 
+/** No page scroll: nothing between Home's heading and the window scrolls. */
 const fits = (page: Page) =>
-	page
-		.getByRole("main")
-		.evaluate(
-			(el) =>
-				el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
-		);
+	page.getByRole("heading", { name: "Home", level: 1 }).evaluate((heading) => {
+		for (let el = heading.parentElement; el; el = el.parentElement)
+			if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
+				return false;
+		return true;
+	});
 
 /** Clicks «Continue» and waits until the run is over. */
 async function next(sidebar: ReturnType<Page["getByRole"]>) {
@@ -66,12 +67,15 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		.click();
 	await appWindow.getByRole("button", { name: "Back" }).click();
 
-	// A board verdict may stop it before the end (A1).
-	for (let runs = 0; runs < 3; runs++) {
-		const over = await home.getByText(/^Season \d+ over$/).count();
-		if (over) break;
-		await next(sidebar);
-	}
+	// A board verdict may stop it before the end (A1): Continue until over.
+	await expect(async () => {
+		const button = sidebar.getByRole("button", { name: "Continue" });
+		if ((await button.getAttribute("aria-disabled")) !== "true")
+			await button.click();
+		await expect(home.getByText(/^Season \d+ over$/)).toBeVisible({
+			timeout: 2_000,
+		});
+	}).toPass({ timeout: 60_000 });
 	await expect(home.getByText(/^Season \d+ over$/)).toBeVisible();
 	await expect(home.getByText(/^Objectives met: \d of \d\.$/)).toBeVisible();
 	await expect(
