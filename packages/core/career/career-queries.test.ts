@@ -1,4 +1,4 @@
-import { careerViews } from "@rift-legends/contracts";
+import { careerViews, competitionViews } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { seasonBody } from "../competition/exhibition";
 import type { SeasonContent } from "../competition/handlers";
@@ -99,13 +99,9 @@ describe("career.overview (I1)", () => {
 			year: number;
 			day: number;
 		};
-		const [first] = (
-			game.query("competition.schedule", { team: "forge" }) as {
-				id: string;
-				day: number;
-				teams: string[];
-			}[]
-		).sort((a, b) => a.day - b.day);
+		const [first] = competitionViews.schedule
+			.parse(game.query("competition.schedule", { team: "forge" }))
+			.sort((a, b) => a.day - b.day);
 		expect(view).toMatchObject({
 			team: "forge",
 			year: season.year,

@@ -120,7 +120,7 @@ Pantalla completa con el estilo Caja. Cuatro entradas grandes (Carrera, Draft r�
 
 ### Elegir equipo
 
-`career.teams { content }` es una consulta del módulo `career` que responde sin carrera creada, con el contenido empaquetado. Devuelve las ligas top con sus equipos y, de cada uno, los objetivos que le pondría la directiva (la misma función que O1). El selector (liga con logo y lista de equipos) es un componente que usa la pantalla «Nueva carrera» del plan 28.
+`career.teams { content }` es una consulta del módulo `career` que responde sin carrera creada, con el contenido empaquetado. Devuelve las ligas top con sus equipos y, de cada uno, los objetivos que le pondría la directiva (la misma función que O1). Forma (#801): `{ leagues: [{ id, teams: [{ id, name, short?, leagueRank, leagueSize, objectives }] }] }`, ligas en el orden de los formatos y equipos por `leagueRank`; las internacionales y las ligas sin equipos no salen. El selector (liga con logo y lista de equipos) es un componente que usa la pantalla «Nueva carrera» del plan 28.
 
 ### Avance: «Continuar» y sus paradas
 
@@ -149,7 +149,7 @@ No hace falta un comando nuevo ni un hecho de «visto»: si el usuario cierra en
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. La clasificación es un recorte de la de tu fase alrededor de tu puesto.
+Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`. La clasificación es un recorte de la de tu fase alrededor de tu puesto.
 
 ### Previa
 
