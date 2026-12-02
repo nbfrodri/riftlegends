@@ -50,23 +50,3 @@ export function PitTimer({
 		</Tooltip>
 	);
 }
-
-/** Both pits' timers, under the teams' map panels (#886); slimmer than a panel, so the map still fits in 1280×720. */
-export function PitTimerStrip({
-	pits,
-	second,
-}: {
-	pits: PitTimers;
-	second: number;
-}) {
-	const { t } = useTranslation();
-	return (
-		<section
-			aria-label={t("draft.match.pits")}
-			className="grid min-w-0 grid-cols-2 gap-x-3 bg-panel px-[clamp(10px,1.15vw,18px)] py-2"
-		>
-			<PitTimer pit="dragon" timer={pits.dragon} second={second} />
-			<PitTimer pit="baron" timer={pits.baron} second={second} />
-		</section>
-	);
-}
