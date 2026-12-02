@@ -103,7 +103,9 @@ export function useCreateCareer() {
 			});
 			await navigate({ to: "/carrera", search: { session: sessionId } });
 		},
-		onSuccess: () => client.invalidateQueries({ queryKey: careersKey }),
+		// Only the list: the screen's own session stays open.
+		onSuccess: () =>
+			client.invalidateQueries({ queryKey: careersKey, exact: true }),
 	});
 }
 
