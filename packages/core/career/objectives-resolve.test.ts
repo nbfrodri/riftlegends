@@ -78,6 +78,10 @@ const blockOf = (blocks: Fact[][], fields: Record<string, unknown>) =>
 		),
 	);
 
+/** The table of a `competition.stageFinished` fact. */
+const standingsOf = (fact: Fact | undefined) =>
+	(fact?.standings ?? []) as { team: string; rank: number }[];
+
 const ids = teams.map(({ id }) => id);
 const stage = (id: string, extra: object) => ({ id, window, ...extra });
 
@@ -141,8 +145,10 @@ describe("a placement is resolved when its split really ends (O3)", () => {
 		expect(forge[0]?.block).toBe(tie);
 		const finished = blocks[tie]?.find(
 			({ type }) => type === "competition.stageFinished",
-		) as { standings: { team: string; rank: number }[] };
-		const rank = finished.standings.find(({ team }) => team === "forge")?.rank;
+		);
+		const rank = standingsOf(finished).find(
+			({ team }) => team === "forge",
+		)?.rank;
 		// Two teams: both reach the final the board asked for.
 		expect(forge[0]).toMatchObject({ met: true, placement: rank });
 	});
@@ -251,8 +257,8 @@ describe("qualification is resolved when the international's teams are known (O4
 			.find(
 				(fact) =>
 					fact.type === "competition.stageFinished" && fact.stage === "regular",
-			) as { standings: { team: string; rank: number }[] };
-		const first = regular.standings.find(({ rank }) => rank === 1)?.team;
+			);
+		const first = standingsOf(regular).find(({ rank }) => rank === 1)?.team;
 		expect(winner).toBeTruthy();
 		expect(winner).not.toBe(first);
 		const slot = blockOf(blocks, {

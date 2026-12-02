@@ -26,11 +26,11 @@ describe("the board with the real formats", () => {
 		const blocks = delegateTheYear("Hanwha Life Esports", 21);
 		const [set] =
 			blocks[0]?.filter(({ type }) => type === "career.objectivesSet") ?? [];
-		const objectives = (set as { objectives: { id: string }[] }).objectives;
+		const objectives = (set?.objectives ?? []) as { id: string }[];
 		const verdicts = blocks.flatMap((facts, block) =>
 			facts
 				.filter(({ type }) => type === "career.objectiveResolved")
-				.map((fact) => ({ block, ...fact })),
+				.map((fact) => ({ block, ...fact, objective: fact.objective })),
 		);
 		expect(verdicts.map(({ objective }) => objective)).toEqual(
 			objectives.map(({ id }) => id),

@@ -58,23 +58,26 @@ describe("the board in the career", () => {
 				.map((fact) => ({ block, fact })),
 		);
 		expect(verdicts).toHaveLength(1);
-		const [{ block, fact } = { block: -1, fact: {} }] = verdicts;
+		const [{ block, fact } = { block: -1, fact: undefined }] = verdicts;
 		expect(careerFacts.schema.safeParse(fact).success).toBe(true);
 		const facts = blocks[block] ?? [];
 		const end = facts.find(
 			({ type, stage }) =>
 				type === "competition.stageFinished" && stage === "playoffs",
-		) as { standings: { team: string; rank: number }[] } | undefined;
+		);
 		// The verdict follows the last stage's finish, in the same block.
 		expect(end).toBeDefined();
-		expect(facts.indexOf(fact as Fact)).toBe(facts.length - 1);
-		const placement = end?.standings.find(({ team }) => team === "forge")?.rank;
-		const expected = placement ?? fact.placement;
+		expect(fact && facts.indexOf(fact)).toBe(facts.length - 1);
+		const rows = (end?.standings ?? []) as { team: string; rank: number }[];
+		// Out of the playoffs, forge finished fifth or below.
+		const placement = rows.find(({ team }) => team === "forge")?.rank;
 		expect(fact).toMatchObject({
 			objective: "rift-league",
-			placement: expected,
-			met: (expected as number) <= 2,
+			met: placement !== undefined && placement <= 2,
+			...(placement !== undefined && { placement }),
 		});
+		if (placement === undefined)
+			expect(fact?.placement).toBeGreaterThanOrEqual(5);
 		// The season went on to its end after the verdict, met or not.
 		expect(game.query("season.overview", {})).toMatchObject({ day: null });
 	}, 60_000);

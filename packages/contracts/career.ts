@@ -56,14 +56,9 @@ const competitionId = z.string().min(1).max(64);
  * What the board asks of a split of the team's league (plan 14, O1): reach the
  * final, finish in the top 4, reach the playoffs or not finish last.
  */
-export const OBJECTIVE_TARGETS = [
-	"final",
-	"top4",
-	"playoffs",
-	"notLast",
-] as const;
+const OBJECTIVE_TARGETS = ["final", "top4", "playoffs", "notLast"] as const;
 
-export const boardObjective = z.discriminatedUnion("kind", [
+const boardObjective = z.discriminatedUnion("kind", [
 	z.strictObject({
 		id: z.string().min(1).max(64),
 		kind: z.literal("placement"),
