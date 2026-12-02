@@ -34,6 +34,8 @@ export function SearchSelect(props: {
 	/** Shown when the search matches nothing. */
 	empty: string;
 	groups: readonly SearchSelectGroup[];
+	/** Shown instead of `groups` while the search box is empty (#858). */
+	suggestions?: readonly SearchSelectGroup[] | undefined;
 	value: string;
 	onChange: (value: string) => void;
 	className?: string;
@@ -48,13 +50,17 @@ export function SearchSelect(props: {
 			setDialog(element?.closest<HTMLElement>("dialog") ?? null),
 		[],
 	);
+	const [query, setQuery] = useState("");
+	const shown =
+		props.suggestions && query.trim() === "" ? props.suggestions : props.groups;
 	const selected =
-		props.groups
+		[...props.groups, ...(props.suggestions ?? [])]
 			.flatMap((group) => group.items)
 			.find((item) => item.value === props.value) ?? null;
 	return (
 		<Combobox.Root
-			items={props.groups}
+			items={shown}
+			onInputValueChange={setQuery}
 			value={selected}
 			onValueChange={(item: SearchSelectItem | null) =>
 				item && props.onChange(item.value)
