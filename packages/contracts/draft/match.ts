@@ -513,6 +513,11 @@ export const matchContent = z
 				kill: position,
 				assist: position,
 				tower: position,
+				/**
+				 * A nexus tower that has rebuilt and falls again pays the bounty of
+				 * a nexus turret: 50 gold to each player (#904).
+				 */
+				rebuiltNexusTower: position,
 				inhibitor: position,
 				/** Per grub, for the whole team. */
 				grub: position,

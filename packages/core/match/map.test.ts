@@ -187,6 +187,9 @@ describe("M3 · map rules", () => {
 	it("pays each structure and objective to the side that takes it", () => {
 		const { economy } = rules;
 		for (const { events } of games()) {
+			// Seconds each side's nexus towers fell at: one back pays the bounty
+			// of a nexus turret when it falls again (#904).
+			const fell: Record<Side, number[]> = { blue: [], red: [] };
 			for (const e of events) {
 				const pay: Record<string, number> = {
 					tower: economy.tower,
@@ -198,13 +201,22 @@ describe("M3 · map rules", () => {
 				};
 				const amount = pay[e.kind];
 				if (amount === undefined) continue;
-				expect(e.gold[e.side]).toBe(amount);
+				if (e.kind === "tower" && e.tier === 4) {
+					const owner = other(e.side);
+					const at = secondOf(e);
+					const back = fell[owner].some(
+						(second) => second + rules.nexusTowerRespawn <= at,
+					);
+					if (e.gold[e.side] === economy.rebuiltNexusTower)
+						expect(back).toBe(true);
+					else expect(e.gold[e.side]).toBe(economy.tower);
+					fell[owner].push(at);
+				} else expect(e.gold[e.side]).toBe(amount);
 				expect(e.gold[other(e.side)]).toBe(0);
 			}
 		}
 	});
 });
-
 describe("kills go to the killer's side", () => {
 	it("even in fights where both sides score", () => {
 		const roster = (team: string) =>

@@ -26,6 +26,25 @@ export const nexusTowersDown = (
 	at: number,
 ) => side.nexusTowers.filter((back) => back > at).length;
 
+/** Health, in percent, a nexus tower is back with (wiki, patch V26.01). */
+export const REBUILT_HEALTH = 40;
+
+/**
+ * Whether the nexus tower of `towers` that falls next at `at` has fallen
+ * before and rebuilt, at `REBUILT_HEALTH` (#883, #904).
+ */
+export function rebuiltNexusTower(towers: SideMap["nexusTowers"], at: number) {
+	const [first, second] = towers;
+	const next = first <= at ? first : second;
+	return next > 0 && next <= at;
+}
+
+/** How many nexus towers of `side` stand at `at` after a rebuild. */
+export const rebuiltNexusTowers = (
+	side: Pick<SideMap, "nexusTowers">,
+	at: number,
+) => side.nexusTowers.filter((back) => back > 0 && back <= at).length;
+
 /** The nexus towers once one that stands at `at` falls, down until `back`. */
 export function felledNexusTower(
 	towers: SideMap["nexusTowers"],

@@ -3,6 +3,7 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
+import { REBUILT_HEALTH, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
 import { LANES, type Lane, type MatchState, other } from "../state";
@@ -62,8 +63,23 @@ function goal(
 	return found ? { kind: "structure", ...found } : null;
 }
 
-const costOf = (cost: Conversion["cost"], taken: Goal) =>
-	taken.kind === "objective" ? cost[taken.objective] : cost[taken.next.kind];
+/**
+ * Seconds `taken` costs; a rebuilt nexus tower takes the share of its health
+ * it is back with (#904).
+ */
+function costOf(
+	cost: Conversion["cost"],
+	taken: Goal,
+	loser: Loss,
+	at: number,
+) {
+	if (taken.kind === "objective") return cost[taken.objective];
+	const full = cost[taken.next.kind];
+	if (taken.next.kind !== "tower" || !rebuiltNexusTower(loser.nexusTowers, at))
+		return full;
+	const part = full * REBUILT_HEALTH;
+	return (part - (part % 100)) / 100;
+}
 
 /**
  * One attempt of a window at its second (plan 08, #530): the winner decides
@@ -136,7 +152,7 @@ export function stepWindow(
 					economy,
 					base,
 				).event;
-	const next = now + costOf(rules.cost, aim);
+	const next = now + costOf(rules.cost, aim, state[other(side)], now);
 	return {
 		events: [event],
 		window:

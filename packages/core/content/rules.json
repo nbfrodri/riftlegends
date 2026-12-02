@@ -162,6 +162,7 @@
 		"kill": 100,
 		"assist": 50,
 		"tower": 1500,
+		"rebuiltNexusTower": 250,
 		"inhibitor": 500,
 		"grub": 150,
 		"dragon": 400,

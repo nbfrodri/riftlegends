@@ -1,7 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
-import { felledNexusTower } from "../map-state";
+import { felledNexusTower, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	GRUBS,
@@ -24,10 +24,11 @@ const INHIBITOR_PERCENT = 58;
 /**
  * A push of the minute takes the nexus with this share, in percent, of the
  * chance, plus a share more per minute after the 30th. Most games end in the
- * window after a won fight instead (plan 08, #530).
+ * window after a won fight instead (plan 08, #530). The ramp went from 3 to 6
+ * when nexus towers began to rebuild: a push rarely finds both down (#883).
  */
 const NEXUS_PERCENT = 2;
-const NEXUS_RAMP = 3;
+const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
 /** Extra chance per grub stack, and for the voidmites of the third. */
@@ -99,7 +100,13 @@ export function structureEvent(
 			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: rest } },
 		};
 	}
-	const gold = paid(winner, economy.tower);
+	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
+	const gold = paid(
+		winner,
+		next.tier === 4 && rebuiltNexusTower(loss.nexusTowers, fell)
+			? economy.rebuiltNexusTower
+			: economy.tower,
+	);
 	return next.tier < 4
 		? {
 				event: {
