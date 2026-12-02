@@ -6,6 +6,7 @@ import {
 	windowChannels,
 } from "../shared/bridge";
 import { createAssetsApi } from "./assets";
+import { createCareersApi } from "./careers";
 import { createCoreApi } from "./core";
 import { createSettingsApi } from "./settings";
 
@@ -13,6 +14,7 @@ contextBridge.exposeInMainWorld("riftlegends", {
 	ping: () => ipcRenderer.invoke(pingChannel),
 	systemLocale: () => ipcRenderer.invoke(systemLocaleChannel),
 	core: createCoreApi(ipcRenderer),
+	careers: createCareersApi(ipcRenderer),
 	assets: createAssetsApi(ipcRenderer),
 	settings: createSettingsApi(ipcRenderer),
 	window: {
