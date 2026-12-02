@@ -64,11 +64,13 @@ export function careersCore() {
 			const dialogs: { save?: string; open?: string } = {};
 			let id = 0;
 			const library = async (request: object) =>
-				core.receive({
-					id: --id,
-					op: "library",
-					body: JSON.stringify(request),
-				}).result as never;
+				(
+					await core.handle({
+						id: --id,
+						op: "library",
+						body: JSON.stringify(request),
+					})
+				).result as never;
 			/** The host's answer to one of main's file operations. */
 			const files = async <T extends object>(message: object) =>
 				(await core.handle({ id: --id, ...message })).result as
