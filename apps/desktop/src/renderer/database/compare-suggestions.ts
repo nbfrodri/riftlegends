@@ -1,3 +1,7 @@
+import {
+	type ContentDatabase,
+	ROLE_AVERAGE_REFERENCES,
+} from "@rift-legends/contracts";
 import type { DatabasePlayer } from "./database-filters";
 
 // Who to compare a player with before typing a name (#858): players of the
@@ -39,4 +43,30 @@ export function compareSuggestions(
 			: [],
 		best: [...role].sort(byLevel).slice(0, 5),
 	};
+}
+
+type RoleAverage = ContentDatabase["averages"][number];
+
+/**
+ * The averages of the player's role (#865): their league, their region, the
+ * world and the top-league starters, in that order. The core computes them.
+ */
+export function roleReferences(
+	player: DatabasePlayer,
+	averages: readonly RoleAverage[],
+): RoleAverage[] {
+	const groupOf = {
+		league: player.league,
+		region: player.region,
+		world: undefined,
+		starters: undefined,
+	};
+	return ROLE_AVERAGE_REFERENCES.flatMap((reference) =>
+		averages.filter(
+			(average) =>
+				average.role === player.role &&
+				average.reference === reference &&
+				average.group === groupOf[reference],
+		),
+	);
 }
