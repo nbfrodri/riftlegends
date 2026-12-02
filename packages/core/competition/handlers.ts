@@ -54,7 +54,7 @@ export type ScheduleQuery = Extract<
 	{ kind: "competition.schedule" }
 >["params"];
 
-interface SeasonContent extends LoadedContent {
+export interface SeasonContent extends LoadedContent {
 	readonly version: number;
 }
 
