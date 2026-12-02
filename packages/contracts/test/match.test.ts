@@ -489,6 +489,7 @@ describe("MatchContent", () => {
 				kill: 300,
 				assist: 150,
 				tower: 550,
+				rebuiltNexusTower: 250,
 				inhibitor: 50,
 				grub: 150,
 				dragon: 200,

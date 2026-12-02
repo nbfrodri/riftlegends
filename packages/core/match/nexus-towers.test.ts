@@ -1,6 +1,7 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
+import { edge } from "./contests/edge";
 import { target } from "./contests/structures";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
@@ -108,5 +109,23 @@ describe("nexus towers rebuild three minutes after falling (#883)", () => {
 		});
 		expect(end(24)).toMatchObject({ nexusTowers: 0, nexusRespawns: [] });
 		expect(capture(base(), [], 0).blue.nexusRespawns).toEqual([]);
+	});
+
+	it("a rebuilt nexus tower still counts 80 % of a fallen one for the side that opened the base (#904)", () => {
+		// The base stays open: back at 40 % of its health, it falls again soon.
+		const structures = (state: MatchState, second: number) =>
+			edge(state, "siege", {}, undefined, second).causes.find(
+				(c) => c.key === "structures",
+			)?.points ?? 0;
+		const once = openBase([20]);
+		const intact: MatchState = {
+			...once,
+			red: { ...once.red, nexusTowers: [0, 0] },
+		};
+		const inhibitor = structures(intact, at(21, 0));
+		const down = structures(once, at(21, 0));
+		const rebuilt = structures(once, at(24, 0));
+		expect(down).toBe(2 * inhibitor);
+		expect(rebuilt).toBe(inhibitor + (inhibitor * 80) / 100);
 	});
 });

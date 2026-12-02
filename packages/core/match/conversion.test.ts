@@ -402,7 +402,10 @@ describe("D8 · closing the game after an ace (#530)", () => {
 	it("the nexus falls only in a window: a won push never takes it", () => {
 		const state: MatchState = {
 			...openBase(base(), 29),
-			red: { ...openBase(base(), 29).red, nexusTowers: [99, 99] },
+			red: {
+				...openBase(base(), 29).red,
+				nexusTowers: [at(40, 0), at(40, 0)],
+			},
 		};
 		let took = 0;
 		for (let seed = 1; seed <= 60; seed++) {
@@ -419,5 +422,38 @@ describe("D8 · closing the game after an ace (#530)", () => {
 			took += events.filter((e) => e.kind === "nexus").length;
 		}
 		expect(took).toBe(0);
+	});
+
+	it("a rebuilt nexus tower falls in 40 % of the time and pays the nexus turret bounty (#904)", () => {
+		// It comes back at 40 % of its health (wiki, V26.01).
+		const open = openBase(base(), 29);
+		const window: ConversionWindow = {
+			side: "blue",
+			at: at(30, 5),
+			until: at(30, 5) + 400,
+			lead: 5,
+			started: true,
+		};
+		const take = (nexusTowers: readonly [number, number]) =>
+			stepWindow(
+				dead({
+					...open,
+					minute: 30,
+					red: { ...open.red, nexusTowers },
+					window,
+				}),
+				createRng(1),
+			);
+		const fresh = take([0, 0]);
+		expect(fresh.events[0]).toMatchObject({ kind: "tower", tier: 4 });
+		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.tower);
+		expect(fresh.window?.at).toBe(window.at + COST.tower);
+		const rebuilt = take([at(25, 0), 0]);
+		expect(rebuilt.events[0]).toMatchObject({ kind: "tower", tier: 4 });
+		expect(rebuilt.events[0]?.gold.blue).toBe(rules.economy.rebuiltNexusTower);
+		expect(rules.economy.rebuiltNexusTower).toBe(250);
+		expect(rebuilt.window?.at).toBe(
+			window.at + Math.floor((COST.tower * 40) / 100),
+		);
 	});
 });
