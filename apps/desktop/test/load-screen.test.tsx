@@ -85,11 +85,13 @@ test("L2: a career of a newer version cannot be opened and the tooltip says why"
 	const open = within(await row("Futura")).getByRole("button", {
 		name: "Abrir",
 	});
+	const reason =
+		"Esta carrera es de una versión más nueva del juego. Actualiza el juego para abrirla.";
 	expect(open.getAttribute("aria-disabled")).toBe("true");
+	// The tooltip is visual only: the screen reader hears the reason too.
+	expect(open.getAttribute("aria-description")).toBe(reason);
 	await user.hover(open);
-	expect((await screen.findByRole("tooltip")).textContent).toBe(
-		"Esta carrera es de una versión más nueva del juego. Actualiza el juego para abrirla.",
-	);
+	expect((await screen.findByRole("tooltip")).textContent).toBe(reason);
 	await user.click(open);
 	expect(core.send).not.toHaveBeenCalled();
 });
