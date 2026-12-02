@@ -85,3 +85,35 @@ test("T7: navigating through modes keeps the window location unchanged", async (
 	}
 	expect(await appWindow.evaluate(() => history.length)).toBe(length);
 });
+
+test("#833: a mode's page bar sits under the title bar with its sections as tabs", async ({
+	appWindow,
+}) => {
+	await appWindow
+		.getByRole("navigation", { name: "Main menu" })
+		.getByRole("button", { name: "Sandbox" })
+		.click();
+	const titleBar = appWindow
+		.getByRole("banner")
+		.filter({ hasText: "Rift Legends" });
+	const bar = appWindow.getByRole("navigation", { name: "Mode sections" });
+	await expect(bar).toBeVisible();
+	await expect(titleBar.getByRole("button", { name: "Main menu" })).toHaveCount(
+		0,
+	);
+	const [top, below] = await Promise.all([
+		titleBar.boundingBox(),
+		bar.boundingBox(),
+	]);
+	expect(below?.y).toBeGreaterThanOrEqual((top?.y ?? 0) + (top?.height ?? 0));
+	const calendar = bar.getByRole("button", { name: "Calendar", exact: true });
+	await calendar.click();
+	await expect(appWindow.getByRole("heading", { level: 1 })).toHaveText(
+		"Calendar",
+	);
+	await expect(calendar).toHaveAttribute("aria-current", "page");
+	await bar.getByRole("button", { name: "Main menu", exact: true }).click();
+	await expect(
+		appWindow.getByRole("navigation", { name: "Main menu" }),
+	).toBeVisible();
+});
