@@ -452,8 +452,8 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		expect(rebuilt.events[0]).toMatchObject({ kind: "tower", tier: 4 });
 		expect(rebuilt.events[0]?.gold.blue).toBe(rules.economy.rebuiltNexusTower);
 		expect(rules.economy.rebuiltNexusTower).toBe(250);
-		expect(rebuilt.window?.at).toBe(
-			window.at + Math.floor((COST.tower * 40) / 100),
-		);
+		// 40 % of the tower's seconds, rounded down.
+		const part = COST.tower * 40;
+		expect(rebuilt.window?.at).toBe(window.at + (part - (part % 100)) / 100);
 	});
 });
