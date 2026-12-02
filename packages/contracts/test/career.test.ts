@@ -8,6 +8,7 @@ import {
 	decodeFact,
 	encodeFact,
 	parseCommand,
+	parseQuery,
 } from "../index";
 
 // The career catalog (plan 13, P1): `career.create` plus the season's kinds,
@@ -32,14 +33,13 @@ describe("the career catalog", () => {
 		expect(career[kind]).toBe(season[kind]);
 	});
 
-	it.each(Object.keys(careerQueries.kinds))(
-		"the query %s is the season's schema",
-		(kind) => {
-			const career: Record<string, unknown> = careerQueries.kinds;
-			const season: Record<string, unknown> = competitionQueries.kinds;
-			expect(career[kind]).toBe(season[kind]);
-		},
-	);
+	it.each(
+		shared(careerQueries.kinds).filter((kind) => !kind.startsWith("career.")),
+	)("the query %s is the season's schema", (kind) => {
+		const career: Record<string, unknown> = careerQueries.kinds;
+		const season: Record<string, unknown> = competitionQueries.kinds;
+		expect(career[kind]).toBe(season[kind]);
+	});
 
 	it("runs the season's commands and the draft flow, but creates no other season", () => {
 		expect(Object.keys(careerCommands.kinds)).toEqual(
@@ -177,5 +177,22 @@ describe("the board's objectives (plan 14, O1 and O3)", () => {
 		["a placement of zero", { ...placement, placement: 0 }],
 	])("rejects %s", (_case, fact) => {
 		expect(careerFacts.schema.safeParse(fact).success).toBe(false);
+	});
+});
+
+describe("the career's own queries (plan 14, E1 and I1)", () => {
+	const query = (kind: string, params: object) =>
+		parseQuery(careerQueries, { v: 1, sessionId: 1, kind, params });
+
+	it("reads the overview without parameters", () => {
+		expect(query("career.overview", {}).ok).toBe(true);
+		expect(query("career.overview", { team: "T1" }).ok).toBe(false);
+	});
+
+	it("lists the teams of a content set, the real one by default", () => {
+		const parsed = query("career.teams", {});
+		expect(parsed.ok && parsed.query.params).toEqual({ content: "real" });
+		expect(query("career.teams", { content: "fictional" }).ok).toBe(true);
+		expect(query("career.teams", { content: "beta" }).ok).toBe(false);
 	});
 });
