@@ -93,8 +93,11 @@ export interface Dispatcher<
 		readonly commands: CommandCatalog<CC>;
 		readonly queries: QueryCatalog<QC>;
 	};
-	/** The handler of each kind, by kind. */
-	readonly handlers: { readonly commands: object; readonly queries: object };
+	/** The handler of each kind, by kind, so another module can compose them. */
+	readonly handlers: {
+		readonly commands: CommandHandlers<S, CC>;
+		readonly queries: QueryHandlers<S, QC, V>;
+	};
 	handle(
 		session: Session<S>,
 		command: CommandOf<CC>,
