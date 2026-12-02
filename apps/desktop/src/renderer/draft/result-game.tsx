@@ -322,7 +322,7 @@ export function GameReport(props: {
 	const { game } = props;
 	return (
 		// #876: the report fills the rest of the window; the stats rows share its height.
-		<div className="grid min-h-0 min-w-0 flex-[1_1_0px] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
+		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} />
 			<div className="grid min-h-0 grid-rows-[auto_1fr] gap-3">
 				<GapsTable

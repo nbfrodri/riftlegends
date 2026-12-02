@@ -321,11 +321,11 @@ export function SeriesReport(props: {
 	const teamA = props.games[0]?.blue ?? "";
 	const sideOf = (team: string) => (team === teamA ? "blue" : "red");
 	return (
-		<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+		<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-3">
 			{props.summary?.mvp && (
 				<Mvp mvp={props.summary.mvp} games={props.games} />
 			)}
-			<div className="grid min-h-0 flex-1 grid-cols-2 items-stretch gap-3">
+			<div className="grid min-h-0 flex-[1_0_auto] grid-cols-2 items-stretch gap-3">
 				<Recap games={props.games} teamA={teamA} onOpen={props.onOpen} />
 				<GapsTable
 					gaps={gapsOfSeries(props.games, props.summary)}
