@@ -451,7 +451,10 @@ test("the real file in the repo validates and covers the five leagues without LP
 	]);
 	expect(text).not.toMatch(/puuid|LOLTMNT|V5 data/);
 	// K35: every game has a dragon, and most a baron.
-	const total = Object.values(file.games).reduce((sum, n) => sum + (n ?? 0), 0);
+	const total = Object.values(file.games).reduce<number>(
+		(sum, n) => sum + (n ?? 0),
+		0,
+	);
 	expect(file.bands.k35.firstDragon.games).toBeGreaterThan(total * 0.95);
 	expect(file.bands.k35.firstBaron.games).toBeGreaterThan(total / 2);
 	expect(text.length).toBeLessThan(10_000);

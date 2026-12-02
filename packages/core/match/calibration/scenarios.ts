@@ -267,9 +267,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 						],
 			),
 		);
-		const takes = structureTakes(state, events);
 		return {
-			takes,
+			takes: structureTakes(state, events),
 			objectives: objectiveTimes(state, events),
 			...fightOutcomes(state, events),
 			deaths,
