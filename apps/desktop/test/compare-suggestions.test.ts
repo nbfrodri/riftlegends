@@ -1,15 +1,25 @@
+import {
+	type ContentDatabase,
+	PLAYER_ATTRIBUTES,
+	type PlayerAttribute,
+} from "@rift-legends/contracts";
 import { describe, expect, test } from "vitest";
-import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
+import {
+	compareSuggestions,
+	roleReferences,
+} from "../src/renderer/database/compare-suggestions";
 import type { DatabasePlayer } from "../src/renderer/database/database-filters";
 
 type Fields = Pick<DatabasePlayer, "id" | "role" | "level" | "team"> & {
 	league?: string;
+	region?: string;
 };
-const player = ({ league, ...fields }: Fields) =>
+const player = ({ league, region, ...fields }: Fields) =>
 	({
 		handle: fields.id,
 		teamName: fields.team,
 		...(league && { league }),
+		...(region && { region }),
 		...fields,
 	}) as DatabasePlayer;
 
@@ -78,5 +88,67 @@ describe("players to compare with (#858)", () => {
 		expect(result).toEqual(compareSuggestions(me, players));
 		for (const list of Object.values(result))
 			expect(ids(list)).not.toContain("me");
+	});
+});
+
+describe("role averages to compare with (#865)", () => {
+	const flat = (value: number) =>
+		Object.fromEntries(PLAYER_ATTRIBUTES.map((key) => [key, value])) as Record<
+			PlayerAttribute,
+			number
+		>;
+	type Average = ContentDatabase["averages"][number];
+	const average = (
+		role: Average["role"],
+		reference: Average["reference"],
+		group: string | undefined,
+		value: number,
+	): Average => ({
+		role,
+		reference,
+		...(group && { group }),
+		attributes: flat(value),
+	});
+	const averages = [
+		average("top", "league", "LCK", 10),
+		average("top", "world", undefined, 11),
+		average("mid", "league", "LCK", 20),
+		average("mid", "league", "LEC", 21),
+		average("mid", "region", "LCK", 22),
+		average("mid", "region", "LEC", 23),
+		average("mid", "world", undefined, 24),
+		average("mid", "starters", undefined, 25),
+	];
+	const faker = player({
+		id: "faker",
+		role: "mid",
+		level: 90,
+		team: "t1",
+		league: "LCK",
+		region: "LCK",
+	});
+
+	test("the player's league, region, world and starters, for their role", () => {
+		expect(
+			roleReferences(faker, averages).map(
+				({ reference, group, attributes }) => [
+					reference,
+					group,
+					attributes.lanes,
+				],
+			),
+		).toEqual([
+			["league", "LCK", 20],
+			["region", "LCK", 22],
+			["world", undefined, 24],
+			["starters", undefined, 25],
+		]);
+	});
+
+	test("a player without a league has no league or region average", () => {
+		const free = player({ id: "free", role: "mid", level: 70, team: "none" });
+		expect(
+			roleReferences(free, averages).map(({ reference }) => reference),
+		).toEqual(["world", "starters"]);
 	});
 });
