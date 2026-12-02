@@ -87,6 +87,16 @@ const codeOf = (run: () => unknown) => {
 	throw new Error("It did not throw");
 };
 
+/** The code of a refusal of `remove`, which waits for the career's copies. */
+const removeCode = async (run: () => Promise<unknown>) => {
+	try {
+		await run();
+	} catch (error) {
+		return (error as { code?: unknown }).code;
+	}
+	throw new Error("It did not throw");
+};
+
 // Ids that would name a file outside `careers/<id>.sqlite`, or no file.
 const notIds = ["..", ".", "../outside", "a/b", "a\\b", "/abs", "", "x.y"];
 
@@ -146,9 +156,14 @@ describe("listing the careers (L1)", () => {
 
 		expect(careers.list()).toEqual([
 			expect.objectContaining({ id: "real", status: "ok" }),
-			{ id: "empty", status: "damaged", size: 0 },
-			{ id: "other", status: "damaged", size: statSync(file("other")).size },
-			{ id: "text", status: "damaged", size: 14 },
+			{ id: "empty", status: "damaged", size: 0, copies: 0 },
+			{
+				id: "other",
+				status: "damaged",
+				size: statSync(file("other")).size,
+				copies: 0,
+			},
+			{ id: "text", status: "damaged", size: 14, copies: 0 },
 		]);
 	});
 
@@ -188,7 +203,12 @@ describe("listing the careers (L1)", () => {
 		create(careers, "c1");
 		setMeta("c1", "ALTER TABLE meta DROP COLUMN name");
 		expect(careers.list()).toEqual([
-			{ id: "c1", status: "damaged", size: statSync(file("c1")).size },
+			{
+				id: "c1",
+				status: "damaged",
+				size: statSync(file("c1")).size,
+				copies: 0,
+			},
 		]);
 	});
 
@@ -399,7 +419,7 @@ describe("deleting a career (B6)", () => {
 		writeFileSync(join(backups, "safety.sqlite"), "x");
 	};
 
-	it("deletes the file, its journals and its backups, and nothing else", () => {
+	it("deletes the file, its journals and its backups, and nothing else", async () => {
 		const careers = library();
 		withFiles(careers, "gone");
 		withFiles(careers, "kept");
@@ -407,23 +427,25 @@ describe("deleting a career (B6)", () => {
 			/^(backups\/)?kept\b/.test(path),
 		);
 
-		careers.remove("gone");
+		await careers.remove("gone");
 
 		expect(snapshotOf(folder())).toEqual(kept);
 		expect(readdirSync(join(folder(), "backups"))).toEqual(["kept"]);
 		expect(careers.list().map(({ id }) => id)).toEqual(["kept"]);
 	});
 
-	it("does not know an id with no file and deletes nothing", () => {
+	it("does not know an id with no file and deletes nothing", async () => {
 		const careers = library();
 		withFiles(careers, "kept");
 		mkdirSync(join(folder(), "backups", "orphan"));
 		const before = snapshotOf(folder());
-		expect(codeOf(() => careers.remove("orphan"))).toBe("unknown-career");
+		expect(await removeCode(() => careers.remove("orphan"))).toBe(
+			"unknown-career",
+		);
 		expect(snapshotOf(folder())).toEqual(before);
 	});
 
-	it.each(notIds)("deletes nothing for the id %j", (id) => {
+	it.each(notIds)("deletes nothing for the id %j", async (id) => {
 		const careers = library();
 		withFiles(careers, "kept");
 		// Files an escaping id would reach: next to and above the folder.
@@ -431,25 +453,25 @@ describe("deleting a career (B6)", () => {
 		writeFileSync(join(folder(), "backups", "x.y"), "x");
 		const before = snapshotOf(root());
 
-		expect(codeOf(() => careers.remove(id))).toBe("unknown-career");
+		expect(await removeCode(() => careers.remove(id))).toBe("unknown-career");
 		expect(snapshotOf(root())).toEqual(before);
 	});
 
-	it("does not delete an open career", () => {
+	it("does not delete an open career", async () => {
 		const careers = library();
 		withFiles(careers, "c1");
 		const store = careers.open("c1");
 		const before = snapshotOf(folder());
-		expect(codeOf(() => careers.remove("c1"))).toBe("career-busy");
+		expect(await removeCode(() => careers.remove("c1"))).toBe("career-busy");
 		expect(snapshotOf(folder())).toEqual(before);
 		store.close();
-		careers.remove("c1");
+		await careers.remove("c1");
 		expect(careers.list()).toEqual([]);
 	});
 
 	it.skipIf(process.platform === "win32")(
 		"deletes a linked backups folder without following the link",
-		() => {
+		async () => {
 			const careers = library();
 			create(careers, "c1");
 			const elsewhere = join(root(), "elsewhere");
@@ -458,7 +480,7 @@ describe("deleting a career (B6)", () => {
 			mkdirSync(join(folder(), "backups"));
 			symlinkSync(elsewhere, join(folder(), "backups", "c1"));
 
-			careers.remove("c1");
+			await careers.remove("c1");
 
 			expect(existsSync(join(folder(), "backups", "c1"))).toBe(false);
 			expect(readdirSync(elsewhere)).toEqual(["keep.sqlite"]);
@@ -561,7 +583,7 @@ describe("SQL that comes in a career file (X5)", () => {
 		const before = snapshotOf(folder());
 
 		expect(careers.list()).toEqual([
-			{ id: "c1", status: "damaged", size: expect.any(Number) },
+			{ id: "c1", status: "damaged", size: expect.any(Number), copies: 0 },
 		]);
 		expect(codeOf(() => careers.open("c1"))).toBe("career-damaged");
 		expect(ran("c1")).toBe(0);

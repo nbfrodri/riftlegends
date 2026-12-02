@@ -6,11 +6,27 @@ import type { CoreError } from "./errors";
 // on career files, not on a session. The renderer names a career only by the
 // id the host gave it; paths never come from the renderer (plan 13, P9).
 
+/**
+ * A copy of a career, which only names a file of its backups folder:
+ * `safety` or `month-AAAA-MM` (#808).
+ */
+export const backupId = z
+	.string()
+	.regex(/^(safety|month-\d{4}-(0[1-9]|1[0-2]))$/);
+
 /** What the renderer may ask the career library. */
 export const careersRequest = z.discriminatedUnion("action", [
 	z.strictObject({ action: z.literal("list") }),
 	/** Deletes a closed career with its journals and its backups (B6). */
 	z.strictObject({ action: z.literal("remove"), id: careerId }),
+	/** The copies of a career that it may restore (B4, B5). */
+	z.strictObject({ action: z.literal("backups"), id: careerId }),
+	/** Puts a copy in the career's place; the career becomes the safety copy. */
+	z.strictObject({
+		action: z.literal("restore"),
+		id: careerId,
+		copy: backupId,
+	}),
 ]);
 
 export type CareersRequest = z.infer<typeof careersRequest>;
@@ -39,9 +55,17 @@ export interface CareerLabel {
 	readonly lastOpened: string;
 }
 
-/** A career of the list (L1). A damaged file only has its id and size. */
+/**
+ * A career of the list (L1). A damaged file only has its id, its size and how
+ * many copies it has to restore (L2).
+ */
 export type CareerEntry =
-	| { readonly id: string; readonly status: "damaged"; readonly size: number }
+	| {
+			readonly id: string;
+			readonly status: "damaged";
+			readonly size: number;
+			readonly copies: number;
+	  }
 	| (CareerLabel & {
 			readonly id: string;
 			readonly status: Exclude<CareerStatus, "damaged">;
@@ -50,8 +74,18 @@ export type CareerEntry =
 			readonly size: number;
 	  });
 
+/** A copy of a career that can be restored (B4). */
+export interface CareerBackup {
+	readonly copy: string;
+	/** The game date the career had reached when it was copied. */
+	readonly gameDate: string;
+	/** When the copy was written, as an ISO date and time. */
+	readonly savedAt: string;
+}
+
 /** The library's answer to a request. */
 export type CareersResult =
 	| { ok: true; careers: CareerEntry[] }
+	| { ok: true; backups: CareerBackup[] }
 	| { ok: true }
 	| { ok: false; error: CoreError };

@@ -1,20 +1,26 @@
 import {
 	closeSync,
+	copyFileSync,
+	existsSync,
 	fsyncSync,
 	mkdirSync,
 	openSync,
 	readdirSync,
 	renameSync,
 	rmSync,
+	statSync,
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import type { CareerBackup } from "@rift-legends/contracts";
+import { inspect, readMeta } from "./meta";
 import type { CareerStore } from "./store";
 
 // The copies of a career (plan 28, #808), in `backups/<id>/`: one when the
 // game reaches a new month, the last 3 kept, and a safety copy before a build
 // replaces the career's file. A copy is written under a temporary name and
-// renamed once whole, so a failed copy never takes a copy's name.
+// renamed once whole, so a failed copy never takes a copy's name. A copy can
+// take the career's place again (#809).
 
 /** Monthly copies kept: the next one deletes the oldest (P1). */
 const MONTHS_KEPT = 3;
@@ -103,6 +109,81 @@ export function safetyCopy(path: string, dir: string) {
 		file.keep();
 	} catch (error) {
 		file.drop();
+		throw error;
+	}
+}
+
+/** The name of a copy: `safety` or `month-AAAA-MM`, never a path. */
+const COPY = /^(safety|month-\d{4}-(0[1-9]|1[0-2]))$/;
+
+/** A copy that reads as a career, and whether that career was ironman. */
+export interface Copy extends CareerBackup {
+	readonly ironman: boolean;
+}
+
+/** Whether the file passes SQLite's `quick_check`. */
+export const passes = (db: DatabaseSync) => {
+	const check = db.prepare("PRAGMA quick_check").all();
+	return check.length === 1 && check[0]?.quick_check === "ok";
+};
+
+/**
+ * The copies in `dir` whose meta reads as a career's, the last written first.
+ * Half-written copies, links and other files are not copies.
+ */
+export function copiesIn(dir: string): Copy[] {
+	if (!existsSync(dir)) return [];
+	return readdirSync(dir, { withFileTypes: true })
+		.filter((entry) => entry.isFile() && entry.name.endsWith(".sqlite"))
+		.map((entry) => entry.name.slice(0, -".sqlite".length))
+		.filter((copy) => COPY.test(copy))
+		.flatMap((copy) => {
+			const path = join(dir, `${copy}.sqlite`);
+			const meta = inspect(path, readMeta);
+			if (!meta) return [];
+			const savedAt = statSync(path).mtime.toISOString();
+			return [
+				{ copy, gameDate: meta.gameDate, savedAt, ironman: meta.ironman },
+			];
+		})
+		.sort(
+			(a, b) =>
+				b.savedAt.localeCompare(a.savedAt) ||
+				(a.copy < b.copy ? 1 : a.copy > b.copy ? -1 : 0),
+		);
+}
+
+/**
+ * Puts the copy `copy` of `dir` in the place of the closed career at `path`
+ * (B4). The career first becomes the safety copy, unless it is damaged
+ * (`keep` false). A copy that fails its check replaces nothing.
+ */
+export function restoreCopy(
+	path: string,
+	dir: string,
+	copy: string,
+	keep: boolean,
+	refuse: () => Error,
+) {
+	if (!COPY.test(copy)) throw refuse();
+	// Named like an unfinished import, so a crash leaves nothing at startup.
+	const part = `${path}.part`;
+	const drop = () => {
+		for (const journal of ["", "-wal", "-shm", "-journal"])
+			rmSync(`${part}${journal}`, { force: true });
+	};
+	try {
+		copyFileSync(join(dir, `${copy}.sqlite`), part);
+		if (!inspect(part, (db) => passes(db) && readMeta(db) !== undefined))
+			throw refuse();
+		// The copy is read first: restoring `safety` swaps the two.
+		if (keep) safetyCopy(path, dir);
+		// A journal left by the career would be read into the copy.
+		for (const journal of ["-wal", "-shm", "-journal"])
+			rmSync(`${path}${journal}`, { force: true });
+		renameSync(part, path);
+	} catch (error) {
+		drop();
 		throw error;
 	}
 }
