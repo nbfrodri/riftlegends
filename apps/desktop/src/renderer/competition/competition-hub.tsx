@@ -85,7 +85,7 @@ export function CompetitionHub({
 	const season = useActiveSeason();
 	const name = competitionName(t, competition);
 	return (
-		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
+		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)] short:gap-2 short:pt-1.5 short:pb-2">
 			{header ?? (
 				<header className="flex flex-wrap items-center justify-between gap-3">
 					<div className="flex min-w-0 items-center gap-3">
@@ -299,7 +299,7 @@ function StagePanel({
 					? "competition.bracket.label"
 					: "competition.standings.title",
 			)}
-			className="flex min-h-0 flex-1 flex-col gap-[clamp(8px,1.2vh,14px)]"
+			className="flex min-h-0 flex-1 flex-col gap-[clamp(8px,1.2vh,14px)] short:gap-1.5"
 		>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px]">
 				<Select
