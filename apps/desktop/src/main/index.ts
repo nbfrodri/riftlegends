@@ -18,7 +18,11 @@ import { createAssetCache } from "./assets/cache";
 import { registerAssetIpc } from "./assets/ipc";
 import { assetScheme, serveAsset } from "./assets/protocol";
 import { championSelectSounds } from "./assets/sounds";
-import { type CoreProcess, createCoreBridge } from "./core-bridge";
+import {
+	type CoreProcess,
+	createCoreBridge,
+	quitAfterClosing,
+} from "./core-bridge";
 import { registerCoreIpc } from "./core-ipc";
 import { loadSettings, registerSettings, settingsFile } from "./settings";
 import { registerSystemLocale } from "./system-locale";
@@ -124,7 +128,7 @@ async function start() {
 		timeoutMs: 10_000,
 	});
 	registerCoreIpc(window, ipcMain, core);
-	app.once("before-quit", () => core.dispose());
+	quitAfterClosing(app, core);
 	// End-to-end tests drive the core from the main process.
 	// E2E only (plan 04). Separate flags: the probe opens its own session,
 	// which would race with a test that drives the bridge directly.
