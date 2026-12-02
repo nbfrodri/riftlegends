@@ -390,7 +390,7 @@ export function DataTable<Row extends RowData>({
 									// active row, both variants, still win over it.
 									className={cn(
 										rowHeight,
-										"hover:bg-surface focus-visible:outline-3 focus-visible:outline-action focus-visible:-outline-offset-3 data-[active=true]:bg-surface data-[active=true]:[&>td:first-child]:shadow-[inset_3px_0_var(--color-action)]",
+										"hover:bg-surface focus-visible:outline-3 focus-visible:outline-action focus-visible:-outline-offset-3 data-[active=true]:bg-surface",
 										index % 2 === 1 && "bg-canvas/50",
 										onRowActivate && "cursor-pointer",
 									)}

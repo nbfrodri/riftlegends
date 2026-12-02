@@ -193,7 +193,7 @@ export function TeamPanel({
 		<section
 			aria-label={t("draft.match.teamMap", { team: name })}
 			data-side={side}
-			className={`${panel} relative row-span-6 grid grid-rows-subgrid gap-y-3 border-(--side) border-t-[3px]`}
+			className={`${panel} relative row-span-6 grid grid-rows-subgrid gap-y-3`}
 		>
 			<Tooltip content={name}>
 				<h2 className={`${panelTitle} truncate text-(--side)`}>{name}</h2>

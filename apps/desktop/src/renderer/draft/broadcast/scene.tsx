@@ -86,7 +86,7 @@ export function BroadcastScene() {
 		<>
 			<div
 				data-draft-lock={current?.position}
-				className={`relative min-w-0 overflow-hidden ${current ? "border-l-2 bg-panel px-3 py-1" : "w-0"} ${current?.team === view?.blue.team ? "border-side-blue" : "border-side-red"}`}
+				className={`relative min-w-0 overflow-hidden ${current ? "bg-panel px-3 py-1" : "w-0"}`}
 			>
 				<span
 					role="status"

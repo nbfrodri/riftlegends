@@ -141,7 +141,7 @@ export function PlayerDialog({
 					onClose();
 				}
 			}}
-			className="m-auto h-[min(84dvh,820px)] max-h-none w-[min(90vw,1360px)] max-w-none overflow-y-auto border-action border-t-2 bg-panel p-0 text-text backdrop:bg-black/65"
+			className="m-auto h-[min(84dvh,820px)] max-h-none w-[min(90vw,1360px)] max-w-none overflow-y-auto border border-line bg-panel p-0 text-text backdrop:bg-black/65"
 		>
 			<div className="flex min-h-full flex-col justify-between gap-[clamp(14px,3vh,32px)] px-[clamp(18px,2.4vw,44px)] py-[clamp(16px,3vh,36px)]">
 				<header className="flex items-center gap-[clamp(16px,2vw,32px)]">
