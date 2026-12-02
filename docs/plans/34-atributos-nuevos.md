@@ -213,13 +213,15 @@ Medias redondeadas a entero, mitad hacia par. El nivel no se recalcula. La migra
 | Atributos reales | `tools/data-pipeline/attributes.ts`, `attribute-stats.ts`, `timelines.ts` |
 | Migración | `packages/persistence/schema.ts` (`MIGRATIONS`) |
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (02-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| 1 | ¿Presión de línea medida con las timelines de Riot? | A: sí, ventaja de oro al 14 y placas por jugador (solo el atributo agregado; LPL estimado). B: estimada como las demás | **A.** Es el único de los cinco con un dato claro. Amplía la decisión del 25-11 («timelines solo agregados»): el agregado sería por jugador |
-| 2 | ¿Qué es una pelea pequeña? | A: 3 o menos vivos en el lado más corto. B: además, las peleas en cuadrantes de jungla antes del minuto 20 | **A** y medir con K33; B solo si salen menos del 10 % |
-| 3 | ¿Trabajo en equipo con plan `balanced`? | A: cuenta en la ventana de conversión. B: nada hasta las palancas de la Fase 7 | **A.** Todos los equipos reales juegan `balanced`; con B no haría nada en la IA |
-| 4 | ¿Ética de trabajo sin efecto en la partida hasta el plan 20? | A: sí, visible en la ficha con su tooltip. B: ocultarla hasta entonces | **A.** Es lo que pide #861 |
-| 5 | ¿Valores en carreras ya guardadas? | A: fórmula con sus propios atributos. B: el centro de la banda (71) para todos | **A.** Mantiene diferencias creíbles sin leer datos nuevos |
-| 6 | ¿Recalibrar el nivel para que no cambie? | A: sí (N21). B: dejar que se mueva | **A.** El nivel se ve en todas partes y ordena el mercado |
+Plan aprobado. Las seis preguntas, con la opción recomendada:
+
+| # | Decisión |
+| --- | --- |
+| 1 | Presión de línea **medida** con las timelines de Riot (ventaja de oro al 14 y placas, agregado por jugador); estimada en la LPL |
+| 2 | Pelea pequeña: **3 o menos vivos** en el lado más corto; la jungla antes del 20 solo si salen menos del 10 % (K33) |
+| 3 | Trabajo en equipo **cuenta ya** en la ventana de conversión con plan `balanced` |
+| 4 | Ética de trabajo **visible** en la ficha con su tooltip, sin efecto en la partida hasta el plan 20 |
+| 5 | Carreras guardadas: valores nuevos con la **fórmula** de sus propios atributos |
+| 6 | **Nivel recalibrado** para que no se mueva más de 1 punto (N21) |
