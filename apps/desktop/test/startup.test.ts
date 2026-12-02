@@ -49,6 +49,9 @@ beforeEach(async () => {
 			};
 			on = vi.fn();
 			once = vi.fn();
+			isVisible = () => false;
+			isDestroyed = () => false;
+			show = vi.fn();
 			getBounds = () => display;
 			loadFile = loadRenderer;
 			loadURL = loadRenderer;
