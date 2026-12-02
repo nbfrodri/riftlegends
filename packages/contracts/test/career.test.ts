@@ -153,9 +153,9 @@ describe("career.created", () => {
 		expect(careerFacts.schema.safeParse(noGame).success).toBe(false);
 		const { id: __, ...noId } = fact;
 		expect(careerFacts.schema.safeParse(noId).success).toBe(false);
-		expect(
-			careerFacts.schema.safeParse({ ...fact, id: "../x" }).success,
-		).toBe(false);
+		expect(careerFacts.schema.safeParse({ ...fact, id: "../x" }).success).toBe(
+			false,
+		);
 		expect(
 			careerFacts.schema.safeParse({ ...fact, simVersion: 0 }).success,
 		).toBe(false);

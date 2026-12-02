@@ -23,7 +23,7 @@ type Result = ReturnType<
 	ReturnType<typeof createCoreHost>["receive"]
 >["result"];
 
-export const GAME_VERSION = "0.1.0-test";
+const GAME_VERSION = "0.1.0-test";
 
 const fictional = () => ({
 	content: packagedDraftContent,
@@ -154,8 +154,7 @@ export function player(team: string) {
 	const midDay = (game: Client) =>
 		batch !== undefined &&
 		pending === undefined &&
-		(game.query("season.overview", {}) as { day: number | null }).day ===
-			batch;
+		(game.query("season.overview", {}) as { day: number | null }).day === batch;
 	return { step, midDay };
 }
 
@@ -182,7 +181,7 @@ export interface Point {
 }
 
 /** Where a close happened, to check that the play hit the cases that matter. */
-export interface Closes {
+interface Closes {
 	midDay: number;
 	midSeries: number;
 	all: number;
@@ -211,6 +210,8 @@ export function playCareer(
 	const play = player(forge.team);
 	const closes: Closes = { midDay: 0, midSeries: 0, all: 0 };
 	for (let commands = 1; !options.done(game, commands); commands++) {
+		// A broken career may never end its season: fail instead of hanging.
+		if (commands > MAX_COMMANDS) throw new Error("The season never ended");
 		const step = play.step(game);
 		if (!step) break;
 		facts.push(...step);
@@ -233,6 +234,9 @@ export function playCareer(
 	}
 	return { id, facts, closes, saved: () => saved(hosts.folder(), id) };
 }
+
+/** Far more commands than the fictional season takes (about 250). */
+const MAX_COMMANDS = 2_000;
 
 /** The fictional career the tests play. */
 export const forge = { team: "forge", content: "fictional", seed: 5 };

@@ -188,25 +188,27 @@ describe("the user's series after reopening (D2)", () => {
 	it("reads as it was played, in play and once recorded", () => {
 		const { game, id } = newCareer();
 		const play = player(forge.team);
-		playUntil(game, play, drafting);
+		const series = playUntil(game, play, drafting).find(
+			({ type }) => type === "competition.seriesPending",
+		)?.series as string;
+		expect(series).toBeDefined();
 		for (let turn = 0; turn < 6; turn++) play.step(game);
 		const inPlay = [at("draft.view", {}), at("match.plan", {})];
 		const before = inPlay.map((view) => view(game));
 		expect(reopenViews(id, inPlay)).toEqual(before);
 
 		const recorded = playUntil(game, play, (current) => !drafting(current));
-		const series = recorded.find(
-			({ type }) => type === "competition.seriesRecorded",
-		)?.series as string;
-		expect(series).toBeDefined();
+		expect(recorded.map(({ type }) => type)).toContain(
+			"competition.seriesRecorded",
+		);
 		const played = [
 			at("series.summary", {}),
-			at("match.view", { game: 0 }),
+			at("match.view", { game: 1 }),
 			at("season.seriesSummary", { series }),
-			at("season.matchView", { series, game: 0 }),
+			at("season.matchView", { series, game: 1 }),
 		];
 		const after = played.map((view) => view(game));
-		expect(after.every((view) => view.ok)).toBe(true);
+		for (const view of after) expect(view).toMatchObject({ ok: true });
 		expect(reopenViews(id, played)).toEqual(after);
 	});
 });

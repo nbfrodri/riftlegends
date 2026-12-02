@@ -106,7 +106,7 @@ El catálogo `careerCommands` reutiliza los esquemas de `season.*` y del flujo d
 - `CareerState` guarda lo que da el host (`gameVersion`, `schemaVersion` y los conjuntos de contenido) y, desde `career.create`, la carrera: equipo, versiones, conjunto copiado, su copia y la sesión de temporada que la lee. La serie del usuario vive dentro de esa sesión, como en la exhibición.
 - `career.create { team, content, seed }` copia el conjunto (real por defecto), crea su temporada con los formatos reales (o la liga ficticia) y `team` como equipo del usuario, y emite `career.created` y los hechos de `season.create` en un solo bloque. Equipo fuera del contenido: `invalid-format` en `team`; una segunda carrera en la misma sesión: `wrong-action`.
 - El catálogo es el de la temporada sin `season.create`, `tournament.*` ni `season.exhibition`. Sus handlers son los de la temporada sobre la sesión de la carrera; antes de `career.create`, los comandos dan `wrong-action` y las consultas responden como sin temporada.
-- `career.load` y la sesión `career` del host llegan con #729.
+- `career.load` y la sesión `career` del host llegan con #729 (ver «Hecho en #729» en el diseño de la persistencia).
 
 ### Decisión 2: enrutado por módulo de la sesión
 
@@ -163,7 +163,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 | Tabla | Contenido |
 | --- | --- |
 | `meta` | `schema_version`, `game_version`, `content_version`, `sim_version` y fecha del juego |
-| `content` | La copia del contenido de la carrera, en JSON canónico |
+| `content` | La copia del contenido de la carrera, en el JSON del estado: conserva el orden de claves, que el núcleo usa al recorrer algunos objetos |
 | `facts` | `position` (clave primaria), `type` y el hecho con los bytes de `encodeFact` |
 | `state` | Una fila: posición, estado serializado y último comando (`expectedPosition`, clave y hechos) para el reintento |
 | `series` | Una fila por registro de serie (id y registro), escrita al jugarse la serie; el estado guarda solo su orden (#727) |
@@ -176,6 +176,15 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - **Ficheros:** `userData/careers/<id>.sqlite`. El id lo genera el host y el renderer solo lo nombra (P9).
 - **Migraciones:** SQL numerado por `schema_version` y funciones puras de estado por versión. Una base más nueva que la app no se abre.
 - **Reinicio del núcleo:** una sesión de carrera perdida se reabre con `career.load` (plan 04).
+
+**Hecho en #729:**
+
+- La sesión `career` del host guarda cada comando aceptado en `userData/careers/<id>.sqlite` antes de responder. Main pasa la carpeta y la versión de la app al `utilityProcess` como argumentos.
+- El id es un UUID que genera el host; `career.created` lo lleva, así el renderer lo conoce sin rutas. El esquema solo admite letras, números, `-` y `_` (hasta 64), así que `/`, `\` y `..` dan `invalid-command`.
+- `career.load { id }` es un comando del catálogo de la sesión (`careerSessionCommands`), no del núcleo: lo responde el host leyendo el fichero. Solo vale en una sesión sin carrera (si no, `wrong-action`); un id sin fichero da `unknown-career`. Responde la posición guardada sin hechos, y la sesión recupera el último comando para el reintento (P3).
+- Una carrera tiene una sola sesión: si otra sesión la carga, la anterior se cierra y sus mensajes dan `unknown-session`.
+- Un fichero que no se puede leer o escribir lanza un error y el `utilityProcess` se reinicia; los códigos propios (`career-too-new`, `career-damaged`, `save-failed`) llegan con #730 y el plan 28.
+- La fecha del juego de `meta` es el último día jugado (o el día abierto), como fecha ISO.
 
 ## 4. Entregables
 
