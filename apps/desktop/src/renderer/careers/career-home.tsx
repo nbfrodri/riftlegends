@@ -26,6 +26,7 @@ import { CoreErrorMessage, useCoreQuery } from "../core";
 import { SeriesContentProvider } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
 import { useCareerSession } from "./career-session";
+import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 
 // The career's home (plan 14, I2 and I3): the next series, the board's
 // objectives, the latest series and the standings around the team, without
@@ -261,31 +262,15 @@ function SeasonOver({ home }: { home: CareerOverview }) {
 	);
 }
 
-const capitalize = (text: string) =>
-	text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
 /** The board's objectives, each with its state in words (I1). */
 function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 	const { t, i18n } = useTranslation();
-	const events = (ids: readonly string[]) =>
-		new Intl.ListFormat(i18n.language, { type: "disjunction" }).format(
-			ids.map((id) => competitionName(t, id)),
-		);
 	const goal = (objective: BoardObjective) =>
-		capitalize(
-			objective.kind === "placement"
-				? t(`career.picker.target.${objective.target}`)
-				: t("career.picker.qualify", { events: events(objective.to) }),
-		);
+		capitalize(objectiveGoal(t, i18n.language, objective));
 	const scope = (objective: BoardObjective) =>
 		objective.kind === "qualify"
 			? t("career.home.season")
-			: [
-					competitionName(t, objective.competition),
-					objective.split && t(`competition.split.${objective.split}`),
-				]
-					.filter(Boolean)
-					.join(" ");
+			: objectiveScope(t, objective);
 	const detail = (objective: Objective) => {
 		if (objective.status === "pending") return null;
 		if (objective.kind === "placement")

@@ -93,9 +93,9 @@ function withObjectives(apis: Apis, before: Objective[], after = before) {
 	const query = apis.core.query.getMockImplementation();
 	if (!query) throw new Error("no query");
 	apis.core.query.mockImplementation(async (request) => {
-		const result = await query(request);
+		const result = (await query(request)) as { ok: boolean; view?: unknown };
 		if (request.kind !== "career.overview" || !result.ok || !result.view)
-			return result;
+			return result as never;
 		const view = result.view as object;
 		return {
 			...result,

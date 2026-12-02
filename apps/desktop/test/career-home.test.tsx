@@ -52,6 +52,17 @@ async function openCareer(locale = "es-ES", apis = careers.apis()) {
 			name: es ? "Barra lateral" : "Sidebar",
 		}),
 	);
+	// The season opens with the board's meeting (#817).
+	await user.click(
+		await sidebar.findByRole("button", { name: es ? "Continuar" : "Continue" }),
+	);
+	await user.click(
+		within(
+			await screen.findByRole("dialog", {
+				name: es ? "Reunión con la directiva" : "Board meeting",
+			}),
+		).getByRole("button", { name: es ? "Cerrar" : "Close" }),
+	);
 	const session = router.state.location.search.session as number;
 	const ask = async (kind: string, params: object = {}) => {
 		const result: { ok: boolean; view?: unknown } = await apis.core.query({
@@ -86,6 +97,14 @@ async function next(
 			).toBeNull(),
 		{ timeout: 60_000 },
 	);
+	// A board verdict stops it too (#817): its meeting is closed.
+	const meeting = screen.queryByRole("dialog", {
+		name: /^(Reunión con la directiva|Board meeting)$/,
+	});
+	if (meeting)
+		await user.click(
+			within(meeting).getByRole("button", { name: /^(Cerrar|Close)$/ }),
+		);
 }
 
 test("I2: Inicio shows the next series, the objectives, no series yet and the standings around the team", async () => {

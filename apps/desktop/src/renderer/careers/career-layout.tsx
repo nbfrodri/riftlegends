@@ -28,6 +28,7 @@ import {
 import { resetSeriesViews } from "../draft/session";
 import { draftTimer } from "../settings/draft-timer";
 import { mySeries } from "../settings/my-series";
+import { BoardMeeting, useBoardMeeting } from "./board-meeting";
 import { CareerSeries, usePlayingSeries } from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
@@ -37,7 +38,8 @@ import { PreSeries } from "./pre-series";
 // The `/carrera` layout (plan 14, #813): the career's sidebar and, below it,
 // its screens, which read the season of the session «Abrir», «Continuar» or
 // «Empezar» loaded (K1) and count ages from the career's date (K3).
-// «Continuar» in the sidebar plays the career to its next stop (#815).
+// «Continuar» in the sidebar plays the career to its next stop (#815): a
+// draw, then a board meeting (#817), then the user's series.
 
 const never = () => false;
 /** The board's facts and the season's results change the career's home. */
@@ -124,6 +126,7 @@ function Career({
 		},
 		{ affectedBy: never },
 	);
+	const board = useBoardMeeting(session, career.data, overview.data);
 	const leave = useLeaveCareer(session);
 	const scope = useMemo(() => ({ season, routes: careerRoutes }), [season]);
 	const date = overview.data && careerDate(overview.data);
@@ -132,7 +135,11 @@ function Career({
 		database.data?.teams.find((entry) => entry.id === id)?.name ?? id;
 	const team = teamId && { id: teamId, name: teamName(teamId) };
 	const error =
-		overview.error ?? career.error ?? advance.error ?? playing.error;
+		overview.error ??
+		career.error ??
+		advance.error ??
+		board.error ??
+		playing.error;
 	// With «Simular», a series left waiting goes to the coach (A3).
 	const simulate =
 		useSyncExternalStore(mySeries.subscribe, () => mySeries.get()) ===
@@ -153,15 +160,22 @@ function Career({
 
 	/**
 	 * Plays to the next stop; any but a draw shows the career's home (A1). The
-	 * user's series opens its pre-series, also when it was already waiting.
+	 * user's series opens its pre-series, also when it was already waiting. A
+	 * meeting the board owes comes first: the season's start, or a verdict of
+	 * the user's own series (O6).
 	 */
 	async function onContinue() {
 		if (rival) {
 			setPreSeries(true);
 			return;
 		}
+		if (await board.open()) {
+			await navigate({ to: "/carrera" });
+			return;
+		}
 		const stops = await advance.start("stop");
-		if (stops.some((stop) => stop !== "draw"))
+		const meeting = await board.open();
+		if (meeting || stops.some((stop) => stop !== "draw"))
 			await navigate({ to: "/carrera" });
 		if (stops.includes("series")) setPreSeries(true);
 	}
@@ -228,7 +242,8 @@ function Career({
 						running: advance.run !== null,
 						blocked,
 						waiting,
-						busy: advance.busy || advance.draw !== null,
+						busy:
+							advance.busy || advance.draw !== null || board.meeting !== null,
 						onContinue: () => void onContinue(),
 						onStop: advance.stop,
 					}
@@ -249,21 +264,29 @@ function Career({
 						content={career.data.content}
 					>
 						<SeasonScopeProvider scope={scope}>
-							{preSeries && advance.pending && teamId && (
-								<PreSeries
-									session={session}
-									team={teamId}
-									pending={advance.pending}
-									sending={sending}
-									error={refused}
-									onPlay={() => void choose("season.playSeries")}
-									onDelegate={() => void choose("season.simulateSeries")}
-									onClose={() => {
-										setPreSeries(false);
-										setRefused(null);
-									}}
-								/>
+							{/* One dialog at a time: draw, meeting, pre-series (A1). */}
+							{board.meeting && !advance.draw && (
+								<BoardMeeting meeting={board.meeting} onClose={board.close} />
 							)}
+							{preSeries &&
+								advance.pending &&
+								teamId &&
+								!advance.draw &&
+								!board.meeting && (
+									<PreSeries
+										session={session}
+										team={teamId}
+										pending={advance.pending}
+										sending={sending}
+										error={refused}
+										onPlay={() => void choose("season.playSeries")}
+										onDelegate={() => void choose("season.simulateSeries")}
+										onClose={() => {
+											setPreSeries(false);
+											setRefused(null);
+										}}
+									/>
+								)}
 							{/* The ceremony reads the career's content (K2). */}
 							{advance.draw && (
 								<StageDrawCeremony
