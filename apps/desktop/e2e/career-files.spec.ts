@@ -114,7 +114,10 @@ test("«Cargar» exports a career and imports it back into the list", async ({
 		await page.getByRole("button", { name: "Main menu" }).click();
 		await career.getByRole("button", { name: "Load" }).click();
 		const list = page.getByRole("list", { name: "Saved careers" });
-		const row = list.getByRole("listitem", { name: "E2E career" });
+		const row = list.getByRole("listitem", {
+			name: "E2E career",
+			exact: true,
+		});
 
 		await app.evaluate(({ dialog }, path) => {
 			dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
