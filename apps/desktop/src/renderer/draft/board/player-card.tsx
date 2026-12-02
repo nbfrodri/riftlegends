@@ -187,8 +187,9 @@ function AreaAverage({ value }: { value: number }) {
 
 /**
  * U5: a player's attributes by area. Estimated values (not measurable with
- * stats) are italic and muted, explained in their tooltip (#398); attributes that
- * matter little for the player's role are dimmed and explained.
+ * stats) keep their level color and carry a small asterisk, explained in its
+ * tooltip (#858); attributes that matter little for the player's role are
+ * dimmed and explained. Each name explains the attribute in its tooltip.
  */
 export function PlayerAttributes({
 	attributes,
@@ -245,14 +246,24 @@ export function PlayerAttributes({
 											</dt>
 										</Tooltip>
 										<dd
-											className={`font-semibold tabular-nums ${guessed.has(key) ? "font-normal text-muted italic" : levelColor[level]}`}
+											className={`font-semibold tabular-nums ${levelColor[level]}`}
 										>
 											{guessed.has(key) ? (
 												<Tooltip
 													heading={t("draft.board.estimated")}
 													content={t("draft.board.estimatedWhy")}
 												>
-													<span>{value}</span>
+													<span className="relative">
+														{value}
+														{/* #858: estimated values keep their level color; only this mark sets them apart. */}
+														<span
+															aria-hidden="true"
+															data-slot="estimated-mark"
+															className="absolute top-0 left-full pl-px font-normal text-[0.75em] text-muted leading-none"
+														>
+															*
+														</span>
+													</span>
 												</Tooltip>
 											) : (
 												value
@@ -276,9 +287,7 @@ export function PlayerAttributes({
 											<LevelBar
 												slot="level-bar"
 												value={value}
-												fill={
-													guessed.has(key) ? "bg-muted/40" : levelFill[level]
-												}
+												fill={levelFill[level]}
 												className={`absolute inset-x-0 ${style.bar}`}
 											/>
 										</dd>
