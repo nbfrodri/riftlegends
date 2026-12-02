@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | M1 | La misma semilla y el mismo draft dan la misma partida, byte a byte | Golden por semilla |
 | M2 | La partida avanza minuto a minuto y termina **solo** cuando cae un nexo | Ningún tope fijo de duración; una salvaguarda en el minuto 70 falla el test |
-| M3 | Los hechos respetan las reglas del mapa y cada evento lleva una zona coherente con su tipo (un dragón, en su foso; una torre, en su línea) | No cae un inhibidor sin sus torres, ni un nexo sin un inhibidor y sus dos torres caídas a la vez (vuelven a los 3 minutos, #883); los objetivos respetan su reaparición |
+| M3 | Los hechos respetan las reglas del mapa y cada evento lleva una zona coherente con su tipo (un dragón, en su foso; una torre, en su línea) | No cae un inhibidor sin sus torres, ni un nexo sin un inhibidor y sus dos torres caídas a la vez (vuelven a los 3 minutos, #883); los objetivos salen, reaparecen y se van en su segundo exacto (#904) |
 | M4 | Oro, kills, torres y objetivos del estado cuadran con la suma de los hechos | Propiedad sobre miles de partidas |
 | M5 | Las estadísticas por jugador salen de los hechos | Kills de un equipo = muertes del otro; participación ≤ 100 % |
 | M6 | Cada disputa guarda sus causas con puntos | El «por qué ganó» cita las disputas que más cambiaron la probabilidad |
@@ -1203,12 +1203,11 @@ Petición del usuario del 02-12. Desde la temporada 2025 (parche 25.S1.1) las to
 
 | Tema | Qué quedó |
 | --- | --- |
-| Regla | `rules.nexusTowerRespawn` = 180 s. Cada torre del nexo guarda el minuto en que vuelve (`SideMap.nexusTowers`, un par), con el mismo cálculo que el inhibidor: minuto de la caída + `minuteOf(respawn)`. El adelanto de un minuto que tienen las dos reapariciones lo corrige #904. |
+| Regla | `rules.nexusTowerRespawn` = 180 s. Cada torre del nexo guarda el segundo de partida en que vuelve (`SideMap.nexusTowers`, un par): segundo de la caída + 180 (#904). |
 | Mapa | Una torre que ha vuelto hay que tirarla otra vez. El nexo solo cae con las dos torres caídas a la vez (y un inhibidor caído, como antes). Los puntos de `structures` cuentan solo las torres caídas en ese minuto. |
-| Snapshot | `nexusTowers` pasa a ser las caídas en ese minuto y `nexusRespawns`, el minuto en que vuelve cada una (la primera, antes), como `inhibitors`. La UI de #896 lo usa para el tiempo junto a cada torre. |
+| Snapshot | `nexusTowers` pasa a ser las caídas al acabar el minuto y `nexusRespawns`, el segundo de partida en que vuelve cada una (la primera, antes), como `inhibitors` desde #904. La UI de #896 lo usa para el tiempo junto a cada torre. |
 | Azar (J4) | Sin flujos nuevos. Con `nexusTowerRespawn` enorme, la partida es la de antes byte a byte (C1 de `neutral.test.ts` y el test de M3 en `map.test.ts`). |
-| Calibración | **Pendiente de decisión del usuario.** Con la regla sola, 49 bandas fallan (antes, todas en verde). Ver la tabla siguiente. |
-| Versión | `SIM_VERSION` **30**; goldens regenerados. |
+| Calibración | Se hace con #904 (decisión del usuario del 02-12). Ver [Tiempos al segundo y recalibración](#tiempos-al-segundo-y-recalibración-904-02-12-2026). |
 
 Efecto medido (1.000 partidas por pool, mismas semillas; «antes» es la misma rama sin reaparición):
 
@@ -1228,6 +1227,49 @@ Pruebas sin aplicar (pool real, 1.000 partidas):
 | Un empuje del minuto tira las torres del nexo solo con la probabilidad del nexo | 37 | 52 | 34 |
 | Con la ventana de cierre, ir a las torres del nexo antes que al barón o al dragón | 34 | 49 | 31 |
 | Lo anterior y retirar una torre que ha vuelto cuesta el 40 % del tiempo (vuelve al 40 % de vida) | 32 | 48 | 29 |
+
+### Tiempos al segundo y recalibración (#904, 02-12-2026)
+
+Plan 35, issue 1. Los objetivos y las estructuras que reaparecen van al segundo, no al minuto:
+
+| Tema | Qué quedó |
+| --- | --- |
+| Temporizadores | `ObjectiveTimers` guarda el segundo de partida desde el que se puede tomar cada objetivo: dragón 5:00, larvas 8:00, heraldo 15:00, barón 20:00 (antes, un minuto antes). Reaparición = segundo de la toma + `respawn`. |
+| Salidas | Larvas en [8:00, 14:45) y heraldo en [15:00, 19:45), una sola vez: `herald.respawn` sale de las reglas y entra `herald.despawn` (1185). |
+| Ventana del minuto (J4) | Cada disputa de objetivo declara `window(state)`: los segundos del minuto en que está vivo. El bucle lleva la primera tirada de su flujo a esa ventana (`desde + ⌊s × (hasta − desde) / 60⌋`), sin tiradas nuevas. Sin ventana, el mismo segundo de siempre. |
+| Conversión | `objectiveUp(state, kind, at)` compara con el segundo del intento. |
+| Inhibidores y torres del nexo | Vuelven 300 s y 180 s después del segundo en que cayeron. `target`, `inhibitorDown` y `nexusTowersDown` reciben un segundo. El snapshot da ese segundo en `inhibitors` y `nexusRespawns`. |
+| Versión | `SIM_VERSION` **31** para #883 y #904 juntas (la 30 de #922 no llega a `main`); goldens regenerados. |
+
+Recalibración con las torres del nexo que reaparecen. Ajustes probados uno a uno (1.000 partidas por pool, mismas semillas):
+
+| Ajuste | Por qué | Efecto |
+| --- | --- | --- |
+| Tiempos al segundo | Inhibidores y torres del nexo ya no vuelven antes de tiempo | De 49 a 25 bandas en rojo |
+| Una torre del nexo reconstruida cuenta el 80 % de una caída en la causa `structures` (`REBUILT_PERCENT`) | La base sigue abierta: vuelve con el 40 % de la vida y cae enseguida. Sin esto, el equipo que abrió la base pierde su ventaja al volver las torres y el que va detrás gana más (K16: 11 % de ganadores por detrás en oro) | Ganadores por detrás: 11 % → 4–5 %. Con el 100 % falla K4 (14,8 %); con el 60 %, K16 |
+| Retirar una torre reconstruida en la ventana cuesta el 40 % del tiempo (`REBUILT_HEALTH`) | Vuelve con el 40 % de la vida ([wiki](https://wiki.leagueoflegends.com/en-us/Turrets), V26.01) | K21 (cierre tras ace tardío): 49 % → 60 % |
+| Una torre reconstruida paga 250 de oro (`economy.rebuiltNexusTower`) | Recompensa de una torre del nexo en la wiki: 50 por jugador. La primera caída sigue pagando el oro calibrado de cualquier torre | K16, ventaja P90: 25.000 → 19.500 |
+| `NEXUS_RAMP` de 3 a 6 | Un empuje casi nunca encuentra las dos torres del nexo caídas a la vez; la rampa vuelve a cortar las partidas largas | K2, P95: 47 → 44–45 |
+
+Probado y descartado: ir a la base antes que al barón en la ventana de cierre (K19 del barón se va a 48 %), que un empuje no tire torres del nexo (partidas más largas), cierre «pegajoso» durante toda la ventana (K21 se pasa: 80 % y muertos al final 60 %), `closeWithUp` 1 (mediana 36), menos compromiso con ventaja de 2 (P95 47 y muertos al final 65 %) y más retraso de la ventana (sin efecto en K20).
+
+Resultado (mediana y P95 de duración, en minutos):
+
+| Pool | Antes de #883 | Con #883 sola | Ahora |
+| --- | --- | --- | --- |
+| Control | 31 / 43 | 36 / 50 | 33 / 45 |
+| Real | 30 / 43 | 36 / 50 | 31 / 44 |
+
+**Pendiente de decisión del usuario.** Siguen en rojo 7 límites, sin ensanchar nada:
+
+| Banda | Medido | Límite |
+| --- | --- | --- |
+| K20, margen 2 (los cuatro pools) | 70,3–71,8 % | 58 ± 10 (≤ 68) |
+| K16, ganadores por detrás en oro (real) | 5,3 % | ≤ 5 % |
+| K6, P90 de la cuota de bajas del jungla (real) | a 7,69 pp | ≤ 7,5 |
+| K6, P10 de la participación del top (real) | a 9,09 pp | ≤ 9 |
+
+K20 sube porque con las torres del nexo en pie siempre queda algo que tomar tras una pelea: tras una pelea ganada por 2 al final de la partida, la ventana tira torres del nexo (que cuentan como conversión) antes del nexo, que no cuenta. Antes de #883 esas ventanas iban directas al nexo. Los dos límites de K6 son escalones de 1/11 y 1/13 de las bajas de un equipo.
 
 ## Detalle movido del registro de decisiones
 
