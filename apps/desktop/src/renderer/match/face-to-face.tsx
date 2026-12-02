@@ -45,7 +45,7 @@ export function FaceToFace({
 		// #876: the table fills the panel and its rows share the height; photos,
 		// spells and figures grow with the window from these two sizes.
 		<section
-			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(48px,7.2vh,104px)] [--spell:clamp(24px,3.4vh,46px)]`}
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(48px,6.6vh,100px)] [--spell:clamp(24px,3.4vh,46px)]`}
 		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table

@@ -152,7 +152,7 @@ function Player({
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.55)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.19)]" : "-mr-[calc(var(--photo)*0.19)]"} ${dim}`}
+			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${dim}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -164,7 +164,7 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-2" : "mr-2"}`}
+			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-1.5" : "mr-1.5"}`}
 		>
 			{spells?.map((spell) => (
 				<SpellSlot key={spell.id} spell={spell} />

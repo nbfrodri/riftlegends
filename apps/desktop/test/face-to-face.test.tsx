@@ -186,7 +186,7 @@ test("#502 #876: a bigger face to face, with photo and champion badge grown from
 		expect(photo?.getAttribute("class")).toMatch(/\bh-\(--photo\)/);
 		const badge = cell.querySelector<HTMLElement>("[data-part=champion]");
 		expect(badge?.className).toMatch(
-			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.55\)\]/,
+			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.6\)\]/,
 		);
 	}
 	// Stat tracks never narrower than the 1280×720 fit, mirrored around the lane.

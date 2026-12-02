@@ -11,8 +11,8 @@ import type { TeamNames } from "./scoreboard";
  * (#876).
  */
 export const playerTracks = {
-	blue: "grid grid-cols-[calc(var(--photo)*0.8)_calc(var(--photo)*0.36)_calc(var(--spell)+8px)_minmax(0,1fr)] items-center",
-	red: "grid grid-cols-[minmax(0,1fr)_calc(var(--spell)+8px)_calc(var(--photo)*0.36)_calc(var(--photo)*0.8)] items-center",
+	blue: "grid grid-cols-[calc(var(--photo)*0.8)_calc(var(--photo)*0.32)_calc(var(--spell)+6px)_minmax(0,1fr)] items-center",
+	red: "grid grid-cols-[minmax(0,1fr)_calc(var(--spell)+6px)_calc(var(--photo)*0.32)_calc(var(--photo)*0.8)] items-center",
 } as const;
 /** The name sits next to the pictures: start-aligned, mirrored on red (#548). */
 export const nameAlign = {
