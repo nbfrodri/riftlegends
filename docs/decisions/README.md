@@ -37,6 +37,7 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-12-01 | **Menú principal y «Continuar»** (plan 14), aprobado por el usuario: menú a pantalla completa sin barra lateral, con Campeones, Base de datos y Ajustes como accesos secundarios. En la carrera solo se avanza con «Continuar» hasta la siguiente parada (sorteo, directiva, tu serie o fin de temporada). La Fase 5 acaba en una parada final; la segunda temporada, en la Fase 6 | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
 | 2026-12-01 | **Objetivos de la directiva** (plan 14), aprobados por el usuario: se fijan por el puesto del equipo en su liga, sin azar, y en la Fase 5 solo dan un veredicto en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
 | 2026-12-01 | **Editor de formatos al crear la carrera en la Fase 6**, con la segunda temporada (aprobado por el usuario); en la Fase 5 la carrera usa los formatos reales | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
+| 2026-12-02 | **«Salir» en el menú principal** (#862), aprobado por el usuario: cuarta casilla secundaria, junto a Campeones, Base de datos y Ajustes. Cierra la app sin confirmación, porque todo se guarda solo, y por el mismo camino que la X de la ventana, así que la carrera se cierra limpia | [#862](https://github.com/nbfrodri/riftlegends/issues/862), [plan 14](../plans/14-carrera.md) |
 
 ## Técnica
 
