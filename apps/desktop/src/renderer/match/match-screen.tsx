@@ -140,7 +140,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					    panels never changes the row height. */}
 					<section
 						aria-label={t("draft.match.panelMap")}
-						className={`${panelBox} grid min-h-0 min-w-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,3fr)_minmax(9.5rem,1fr)] gap-[clamp(10px,1.2vw,24px)] [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
+						className={`${panelBox} grid min-h-0 min-w-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,4fr)_minmax(9.5rem,1fr)] gap-[clamp(10px,1.2vw,24px)] [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
 						inert={panel !== "map"}
 					>
 						<TeamPanel side="blue" name={names.blue} view={views.blue} />

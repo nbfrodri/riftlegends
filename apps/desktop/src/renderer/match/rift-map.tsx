@@ -200,7 +200,10 @@ export function RiftMap({
 	const tint = useId().replaceAll(":", "");
 	return (
 		<div className="grid [container-type:size] size-full min-h-0 place-items-center">
-			<div className="relative size-[min(100cqw,100cqh)] text-[clamp(12px,2.6cqmin,20px)] leading-[1.2]">
+			<div
+				data-rift-map
+				className="relative size-[min(100cqw,100cqh)] text-[clamp(12px,2.6cqmin,20px)] leading-[1.2]"
+			>
 				<TintFilters id={tint} />
 				<Minimap />
 				<TintContext value={tint}>
