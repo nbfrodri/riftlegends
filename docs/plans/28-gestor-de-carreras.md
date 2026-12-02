@@ -157,6 +157,20 @@ Un dato de `meta`. Sin efecto en la simulación. En la Fase 5 solo oculta y rech
 
 Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los avisos de error son texto en la fila o un diálogo, nunca insignias.
 
+«Cargar» y «Continuar» (#807):
+
+- «Abrir» y «Continuar» abren una sesión `career`, mandan `career.load` y pasan la sesión ya cargada a `/carrera` (`search.session`). Un rechazo se ve en la fila, o en la casilla Carrera del menú, y la lista se vuelve a leer. Hasta el layout de la carrera (#813), `/carrera` es un Inicio provisional.
+- Los nombres de los equipos salen de `content.database` del contenido de cada carrera, en una sesión `quick` propia.
+- La casilla Carrera del menú muestra «Continuar» si alguna carrera se puede abrir, «Nueva» siempre y «Cargar» si hay alguna guardada (#806).
+- «Copias», «Exportar» y «Restaurar copia» de una carrera dañada llegan con #809 y #810.
+- Main pide `requestSingleInstanceLock` antes de abrir nada: una segunda instancia sale y la primera se restaura y toma el foco (L5).
+
+«Nueva carrera» (#806, ruta `/nueva-carrera`):
+
+- Nombre, contenido (Real o Ficticio, por defecto el de la app), `TeamPicker` del plan 14 y «Ironman» (No o Sí, como los ajustes de dos opciones) con su línea. Cabe en 1280×720 con la LPL (sobran 67 px).
+- `career.teams` se pide en una sesión `career` propia. «Empezar» abre otra, manda `career.create` con semilla aleatoria y pasa la sesión a `/carrera` (`search.session`), como «Abrir».
+- Nombre vacío: «Equipo Año», con el año de `career.teams` (`year`, el de la primera temporada); el campo lo muestra como texto de ejemplo. El campo no deja pasar de 60 caracteres; si el host rechaza el nombre (`invalid-command` en `payload.name`), el aviso sale bajo el campo.
+
 ### Errores nuevos
 
 `career-busy`, `career-damaged`, `career-invalid`, `export-failed`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
