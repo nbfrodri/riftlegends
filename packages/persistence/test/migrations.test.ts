@@ -97,9 +97,10 @@ describe("migrations (P7)", () => {
 		).toEqual({ name: "Forge" });
 		// Facts, content and series rows are not touched.
 		const after = dump(path);
+		const rowsOf = (file: ReturnType<typeof dump>, table: string) =>
+			file.rows[file.tables.findIndex(({ name }) => name === table)];
 		for (const table of ["facts", "content", "series"]) {
-			const at = before.tables.findIndex(({ name }) => name === table);
-			expect(after.rows[at]).toEqual(before.rows[at]);
+			expect(rowsOf(after, table)).toEqual(rowsOf(before, table));
 		}
 	});
 

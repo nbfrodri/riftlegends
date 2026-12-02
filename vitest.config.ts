@@ -47,6 +47,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/objectives-real.test.ts",
 	],
 	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
+	persistence: ["packages/persistence/test/projections.test.ts"],
 	"desktop-dom": realCoreScreens,
 };
 

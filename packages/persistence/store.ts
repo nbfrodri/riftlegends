@@ -1,7 +1,13 @@
 import { existsSync, rmSync } from "node:fs";
 import { backup, DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
-import type { Fact, SeriesRow, Session } from "@rift-legends/core";
+import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
+import {
+	createProjections,
+	project,
+	readProjections,
+	syncProjections,
+} from "./projections";
 import {
 	MIGRATIONS,
 	type Migration,
@@ -55,6 +61,8 @@ export interface CareerStore {
 	 * for the whole copy (plan 28, V2). It finishes even if the store closes.
 	 */
 	copy(path: string): Promise<void>;
+	/** Honours, player stats and head-to-head of every fact saved (#731). */
+	projections(): Projections;
 	close(): void;
 }
 
@@ -135,6 +143,12 @@ const writes = (record: CommandRecord) => {
 			"INSERT INTO facts (position, type, fact) VALUES (?, ?, ?)",
 		);
 		for (const line of lines) insert.run(...line);
+		project(
+			db,
+			record.last.expectedPosition,
+			record.last.facts,
+			record.position,
+		);
 		db.prepare(
 			"UPDATE state SET position = ?, state = ?, last_expected = ?, last_key = ?",
 		).run(
@@ -223,6 +237,7 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 	copy: async (path) => {
 		await backup(db, path, { rate: COPY_RATE });
 	},
+	projections: () => readProjections(db),
 	close: () => close(db),
 });
 
@@ -271,6 +286,7 @@ export const createCareer = (
 			db.prepare(
 				"INSERT INTO state (id, position, state, last_expected, last_key) VALUES (1, 0, '', 0, '')",
 			).run();
+			createProjections(db);
 			first(db);
 		});
 	} catch (error) {
@@ -300,6 +316,7 @@ export const openCareer = (
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
 		migrate(db, migrations);
+		syncProjections(db);
 	} catch (error) {
 		db.close();
 		throw error;
