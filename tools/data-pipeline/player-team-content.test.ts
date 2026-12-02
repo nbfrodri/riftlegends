@@ -36,7 +36,7 @@ test("J1 and P4 rank by role, shrink small samples and flag estimates", () => {
 	const starter = profile(source, "Starter");
 	const brief = profile(source, "Brief");
 	const reserve = profile(source, "Reserve");
-	expect(Object.keys(starter.attributes)).toHaveLength(20);
+	expect(Object.keys(starter.attributes)).toHaveLength(25);
 	expect(reserve.estimated).toEqual(Object.keys(reserve.attributes));
 	expect(starter.estimated).toContain("communication");
 	expect(starter.estimated).not.toContain("farming");

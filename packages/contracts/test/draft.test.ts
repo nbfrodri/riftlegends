@@ -264,6 +264,11 @@ describe("content database (#443)", () => {
 			"shotcalling",
 			"communication",
 			"versatility",
+			"lanePressure",
+			"matchupKnowledge",
+			"skirmishing",
+			"workEthic",
+			"teamwork",
 		].map((key) => [key, 70]),
 	);
 	const player = {
