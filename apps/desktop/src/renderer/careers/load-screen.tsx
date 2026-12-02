@@ -272,7 +272,7 @@ export function LoadScreen() {
 			{careers.length > 0 && (
 				<ul
 					aria-label={t("careers.list")}
-					className="scroll-edge flex min-h-0 flex-col gap-2 overflow-y-auto"
+					className="scroll-edge-[clamp(14px,1.35vw,28px)] flex min-h-0 flex-col gap-2"
 				>
 					{careers.map((career) => (
 						<CareerRow
