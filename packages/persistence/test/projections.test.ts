@@ -5,7 +5,7 @@ import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { careerCore, playToTheEnd } from "../../core/career/career.fixtures";
 import { type CommandRecord, createCareer, openCareer } from "../index";
-import { content, created, meta, peek, storedFacts, tempDir } from "./toy";
+import { content, meta, peek, storedFacts, tempDir } from "./toy";
 
 // Plan 13, R1 and R2 (#731) with a real SQLite file: the projections that
 // each save adds to are the ones a fold of every fact gives, after any
@@ -143,27 +143,6 @@ describe("projections saved with each command (R1)", () => {
 
 		expect(projections(path)).toEqual(folded());
 		expect(storedFacts(path)).toEqual(facts);
-	});
-
-	it("leave nothing of a command with a fact they reject", () => {
-		const path = file();
-		const { store, session } = created(path);
-		const before = storedFacts(path);
-		// A result before any season was created.
-		const result = {
-			type: "competition.seriesRecorded",
-			position: session.position,
-			teams: ["t1", "gen"],
-			score: [2, 0],
-		};
-		expect(() => store.save(record([result]))).toThrow(/outside a season/);
-		store.close();
-		expect(storedFacts(path)).toEqual(before);
-		expect(projections(path)).toEqual({
-			honours: [],
-			players: [],
-			headToHead: [],
-		});
 	});
 });
 

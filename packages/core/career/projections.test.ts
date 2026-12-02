@@ -163,10 +163,15 @@ describe("projections of the career's facts (R1)", () => {
 		expect(rows).toEqual({ honours: [], players: [], headToHead: [] });
 	});
 
-	it("rejects a result outside a season", () => {
-		expect(() => projectFacts(null, [recorded(["t1", "gen"], [2, 0])])).toThrow(
-			/season/,
-		);
+	// A quick-draft series belongs to no season, and so to no projection.
+	it("ignores the results outside a season", () => {
+		const { context, rows } = projectFacts(null, [
+			ended("t1", 1800, [line("faker", "t1", "ahri")]),
+			recorded(["t1", "gen"], [2, 0]),
+			finished("lck", "playoffs", ["t1"]),
+		]);
+		expect(context).toBeNull();
+		expect(rows).toEqual({ honours: [], players: [], headToHead: [] });
 	});
 
 	it("matches the season it projects, played to its end", () => {
