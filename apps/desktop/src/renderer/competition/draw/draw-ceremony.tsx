@@ -41,6 +41,7 @@ export function DrawCeremony({
 	draw,
 	names,
 	pots = false,
+	stage,
 	end,
 	onClose,
 }: {
@@ -49,6 +50,8 @@ export function DrawCeremony({
 	names: CeremonyNames;
 	/** A bracket drawn from pots, not tiers: round 1 of the Worlds Swiss (#717). */
 	pots?: boolean;
+	/** The stage name, when the competition has more than one draw (#825). */
+	stage?: string | undefined;
 	end: CeremonyEnd;
 	onClose: () => void;
 }) {
@@ -123,7 +126,10 @@ export function DrawCeremony({
 		setPlaced(total);
 		setSkipped(true);
 	};
-	const title = t(`competition.ceremony.title.${draw.kind}`);
+	const kindTitle = t(`competition.ceremony.title.${draw.kind}`);
+	const title = stage
+		? t("competition.ceremony.titleStage", { title: kindTitle, stage })
+		: kindTitle;
 	const competitionText = competitionName(t, competition);
 	const upcoming = draw.steps[placed];
 	const stageShow: StageShow =

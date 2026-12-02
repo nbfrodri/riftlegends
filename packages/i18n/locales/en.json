@@ -1185,6 +1185,7 @@
 	"competition.ceremony.label": "{{title}}, {{competition}}",
 	"competition.ceremony.title.groups": "Group draw",
 	"competition.ceremony.title.pairs": "Bracket draw",
+	"competition.ceremony.titleStage": "{{title}}: {{stage}}",
 	"competition.ceremony.rule.pots": "One team from each pot per group",
 	"competition.ceremony.rule.potsLeague": "One team from each pot per group, never two from the same league",
 	"competition.ceremony.rule.free": "Random pairings between the teams",
