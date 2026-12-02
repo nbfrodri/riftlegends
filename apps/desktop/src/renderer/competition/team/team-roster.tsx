@@ -45,6 +45,7 @@ export function TeamRoster({
 			),
 		[database.data],
 	);
+	const comparable = useMemo(() => [...cards.values()], [cards]);
 	const championNames = useMemo(
 		() => new Map(champions.map((c) => [c.id, c.name])),
 		[champions],
@@ -166,6 +167,7 @@ export function TeamRoster({
 				<PlayerDialog
 					key={open.player.id}
 					open={open}
+					players={comparable}
 					championNames={championNames}
 					onClose={() => setOpen(null)}
 				/>

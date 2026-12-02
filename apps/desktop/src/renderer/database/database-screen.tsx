@@ -73,6 +73,7 @@ function Database() {
 				<PlayerDialog
 					key={open.player.id}
 					open={open}
+					players={players}
 					championNames={championNames}
 					onClose={() => setOpen(null)}
 				/>
