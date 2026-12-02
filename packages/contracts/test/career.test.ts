@@ -121,13 +121,18 @@ describe("career.load (P9)", () => {
 	});
 
 	it("is the only kind a career session adds to the core's catalog", () => {
-		const { "career.load": load, ...core } = careerSessionCommands.kinds;
+		// `career.create` takes the name and ironman too (#805).
+		const {
+			"career.load": load,
+			"career.create": create,
+			...core
+		} = careerSessionCommands.kinds;
+		const { "career.create": _, ...shared } = careerCommands.kinds;
 		expect(load).toBeDefined();
-		expect(core).toEqual(careerCommands.kinds);
+		expect(create).toBeDefined();
+		expect(Object.keys(core)).toEqual(Object.keys(shared));
 		for (const [kind, schema] of Object.entries(core))
-			expect(schema).toBe(
-				(careerCommands.kinds as Record<string, unknown>)[kind],
-			);
+			expect(schema).toBe((shared as Record<string, unknown>)[kind]);
 	});
 });
 
