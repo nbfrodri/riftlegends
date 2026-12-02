@@ -1,0 +1,201 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+import {
+	CareerTooNew,
+	createCareer,
+	type Migration,
+	openCareer,
+	recordOf,
+	SCHEMA_VERSION,
+} from "../index";
+import { add, content, meta, peek, snapshot, tempDir, toy } from "./toy";
+
+// Plan 13, P7 (#730): a career of an earlier schema is migrated when it is
+// opened, in one transaction, and a career of a newer schema is not opened.
+
+const dir = tempDir();
+const file = () => join(dir(), "career.sqlite");
+const fixtures = join(import.meta.dirname, "fixtures");
+
+/** Writes the frozen career of `name` (a SQL file) to the test's file. */
+function fixture(name = "schema-v1.sql") {
+	const db = new DatabaseSync(file());
+	db.exec(readFileSync(join(fixtures, name), "utf8"));
+	db.close();
+	return file();
+}
+
+/** Everything the file holds, table by table, and its schema. */
+const dump = (path: string) =>
+	peek(path, (db) => {
+		const tables = db
+			.prepare(
+				"SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name",
+			)
+			.all();
+		return {
+			tables,
+			rows: tables.map(({ name }) =>
+				db.prepare(`SELECT * FROM ${String(name)} ORDER BY 1`).all(),
+			),
+		};
+	});
+
+const schemaOf = (path: string) => dump(path).tables;
+
+/** A new toy career at `path`, made by a build with `migrations`. */
+function newCareer(path: string, migrations?: readonly Migration[]) {
+	const start = { id: 1, position: 0, state: { total: 0, day: 0 } };
+	const { session } = toy.handle(start, add(start, 1));
+	createCareer(
+		path,
+		{ meta, content, record: recordOf(session, snapshot) },
+		migrations,
+	).close();
+	return path;
+}
+
+/** A migration that counts its runs: adds the career's name and marks the state. */
+function naming() {
+	const runs = { state: 0 };
+	const migration: Migration = {
+		sql: "ALTER TABLE meta ADD COLUMN name TEXT NOT NULL DEFAULT 'Forge'",
+		state: (state) => {
+			runs.state++;
+			return JSON.stringify({ ...JSON.parse(state), named: true });
+		},
+	};
+	return { migration, runs };
+}
+
+/** A second migration that needs the first one's column. */
+const renaming: Migration = {
+	sql: "UPDATE meta SET name = name || ' 2'",
+};
+
+describe("migrations (P7)", () => {
+	it("migrates a career of an earlier schema when it opens", () => {
+		const path = fixture();
+		const before = dump(path);
+		const { migration, runs } = naming();
+
+		const store = openCareer(path, [migration]);
+		const loaded = store.load();
+		store.close();
+
+		expect(runs.state).toBe(1);
+		expect(loaded.meta.schemaVersion).toBe(2);
+		expect(JSON.parse(loaded.state)).toEqual({
+			total: 3,
+			day: 2,
+			named: true,
+		});
+		expect(
+			peek(path, (db) => db.prepare("SELECT name FROM meta").get()),
+		).toEqual({ name: "Forge" });
+		// Facts, content and series rows are not touched.
+		const after = dump(path);
+		for (const table of ["facts", "content", "series"]) {
+			const at = before.tables.findIndex(({ name }) => name === table);
+			expect(after.rows[at]).toEqual(before.rows[at]);
+		}
+	});
+
+	it("does nothing when it migrates twice", () => {
+		const path = fixture();
+		const { migration, runs } = naming();
+		openCareer(path, [migration]).close();
+		const once = dump(path);
+
+		openCareer(path, [migration]).close();
+		expect(runs.state).toBe(1);
+		expect(dump(path)).toEqual(once);
+	});
+
+	it("runs only the migrations after the career's version, in order", () => {
+		const path = fixture();
+		const { migration, runs } = naming();
+		openCareer(path, [migration]).close();
+
+		const store = openCareer(path, [migration, renaming]);
+		expect(store.load().meta.schemaVersion).toBe(3);
+		store.close();
+		expect(runs.state).toBe(1);
+		expect(
+			peek(path, (db) => db.prepare("SELECT name FROM meta").get()),
+		).toEqual({ name: "Forge 2" });
+	});
+
+	it("leaves the file as it was when a migration fails", () => {
+		const path = fixture();
+		const before = dump(path);
+		const { migration } = naming();
+		const broken: Migration = { sql: "ALTER TABLE nowhere ADD COLUMN x TEXT" };
+
+		expect(() => openCareer(path, [migration, broken])).toThrow(/nowhere/);
+		expect(dump(path)).toEqual(before);
+	});
+
+	it("does not open a career of a newer schema, and writes nothing", () => {
+		const path = fixture();
+		const { migration } = naming();
+		openCareer(path, [migration, renaming]).close();
+		const bytes = readFileSync(path);
+		const files = readdirSync(dir());
+
+		let error: unknown;
+		try {
+			openCareer(path, [migration]);
+		} catch (thrown) {
+			error = thrown;
+		}
+		expect(error).toBeInstanceOf(CareerTooNew);
+		expect(error).toMatchObject({ version: 3, supported: 2 });
+		expect(readFileSync(path)).toEqual(bytes);
+		expect(readdirSync(dir())).toEqual(files);
+	});
+
+	it("creates a new career with the schema a migrated one has", () => {
+		const { migration } = naming();
+		const migrations = [migration, renaming];
+		const created = newCareer(join(dir(), "new.sqlite"), migrations);
+		openCareer(fixture(), migrations).close();
+
+		expect(schemaOf(created)).toEqual(schemaOf(file()));
+		expect(
+			peek(created, (db) =>
+				db.prepare("SELECT schema_version FROM meta").get(),
+			),
+		).toEqual({ schema_version: 3 });
+	});
+});
+
+describe("the careers of earlier builds", () => {
+	const frozen = readdirSync(fixtures).filter((name) =>
+		/^schema-v\d+\.sql$/.test(name),
+	);
+
+	it("keeps a frozen career of every earlier schema version", () => {
+		const versions = Math.max(1, SCHEMA_VERSION - 1);
+		for (let version = 1; version <= versions; version++)
+			expect(frozen).toContain(`schema-v${version}.sql`);
+	});
+
+	it.each(frozen)(
+		"%s opens with this build, migrated to its schema",
+		(name) => {
+			const path = fixture(name);
+			const store = openCareer(path);
+			const loaded = store.load();
+			store.close();
+			expect(loaded.meta.schemaVersion).toBe(SCHEMA_VERSION);
+			expect(loaded.position).toBe(4);
+
+			expect(schemaOf(path)).toEqual(
+				schemaOf(newCareer(join(dir(), "new.sqlite"))),
+			);
+		},
+	);
+});
