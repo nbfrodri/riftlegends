@@ -212,6 +212,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 				session: openSession(sessionId, careerStateWith(setup())),
 			});
 		},
+		end: (sessionId) => {
+			sessions.get(sessionId)?.store?.close();
+			sessions.delete(sessionId);
+		},
 		query: (raw) => {
 			const parsed = parseQuery(careerDispatcher.catalogs.queries, raw);
 			if (!parsed.ok) return parsed;

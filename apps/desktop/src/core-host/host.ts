@@ -35,6 +35,8 @@ export const MAX_MESSAGE_BYTES = 1024 * 1024;
 export type HostRequest =
 	| { id: number; op: "open"; module: CoreModule }
 	| { id: number; op: "send" | "query" | "library"; body: string }
+	/** The renderer is done with a session (plan 14, M5). */
+	| { id: number; op: "end"; sessionId: number }
 	/** Main quits: close the career files (plan 28, G3). */
 	| { id: number; op: "close" };
 
@@ -70,6 +72,8 @@ const readBody = (body: unknown): unknown => {
 /** A module as the host sees it: its catalogs, run on its own sessions. */
 export interface HostModule {
 	open(sessionId: number): void;
+	/** Forgets the session and closes what it holds, such as a career's file. */
+	end(sessionId: number): void;
 	query(raw: unknown): HostResult;
 	send(raw: unknown): HostResult;
 }
@@ -88,6 +92,9 @@ const hostModule = <S, CC extends Catalog, QC extends Catalog>(
 	return {
 		open: (sessionId) => {
 			sessions.set(sessionId, openSession(sessionId, initialState()));
+		},
+		end: (sessionId) => {
+			sessions.delete(sessionId);
 		},
 		query: (raw) => {
 			const parsed = parseQuery(dispatcher.catalogs.queries, raw);
@@ -141,6 +148,15 @@ const createHost = (
 			module.open(sessionId);
 			moduleOf.set(sessionId, module);
 			return { ok: true, sessionId };
+		}
+		if (message.op === "end") {
+			const { sessionId } = message;
+			if (!Number.isSafeInteger(sessionId)) return invalid("sessionId");
+			const module = moduleOf.get(sessionId as number);
+			if (!module) return unknownSession(sessionId as number);
+			module.end(sessionId as number);
+			moduleOf.delete(sessionId as number);
+			return { ok: true };
 		}
 		// Messages run in order, so the commands sent before it are saved.
 		if (message.op === "close") {

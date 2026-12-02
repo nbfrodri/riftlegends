@@ -19,6 +19,7 @@ export const coreChannels = {
 	open: "core:open",
 	send: "core:send",
 	query: "core:query",
+	end: "core:end",
 	facts: "core:facts",
 } as const;
 
@@ -137,6 +138,11 @@ export interface CoreApi {
 	open(module: CoreModule): Promise<{ ok: true; sessionId: number } | Failure>;
 	send(command: CoreCommand): Promise<Response<CoreFact>>;
 	query(query: CoreQuery): Promise<{ ok: true; view: unknown } | Failure>;
+	/**
+	 * Ends a session: the core forgets it and a career's file closes, so the
+	 * career can be deleted (plan 14, M5).
+	 */
+	end(sessionId: number): Promise<{ ok: true } | Failure>;
 	/** Facts of every accepted command, in order. Returns the unsubscribe. */
 	subscribe(listener: (facts: readonly CoreFact[]) => void): () => void;
 }

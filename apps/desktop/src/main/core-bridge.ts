@@ -94,6 +94,8 @@ export const createCoreBridge = (options: {
 		open: (module: CoreModule) => request({ id: nextId++, op: "open", module }),
 		send: (body: string) => request({ id: nextId++, op: "send", body }),
 		query: (body: string) => request({ id: nextId++, op: "query", body }),
+		/** Ends a session; the core checks the id (plan 14, M5). */
+		end: (sessionId: number) => request({ id: nextId++, op: "end", sessionId }),
 		/** A request of the career library (plan 28), as the renderer's text. */
 		library: (body: string) => request({ id: nextId++, op: "library", body }),
 		subscribe(listener: Listener) {
