@@ -39,12 +39,13 @@ const ids = (list: readonly DatabasePlayer[]) => list.map((p) => p.id);
 
 describe("players to compare with (#858)", () => {
 	test("similar level: the 5 of the role closest in level, ties by id", () => {
+		// "e" and "h" are both 10 away: the id decides.
 		expect(ids(compareSuggestions(me, players).similar)).toEqual([
 			"a",
 			"b",
 			"c",
 			"d",
-			"h",
+			"e",
 		]);
 	});
 
