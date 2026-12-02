@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useSeasonAdvance } from "../src/renderer/competition/advance";
 import { CoreProvider } from "../src/renderer/core";
 import { mySeries } from "../src/renderer/settings/my-series";
-import type { CoreApi, CoreCommand } from "../src/shared/bridge";
+import type { CoreApi, CoreCommand, CoreFact } from "../src/shared/bridge";
 
 // Plan 14, A1 to A4 (#815): «Continuar» plays the career day after day, a few
 // series at a time, until the next stop: a draw, a board verdict, the user's
@@ -111,7 +111,7 @@ function scriptedCore({ draws = {}, verdicts = [], mine, waiting }: Script) {
 				};
 			batch += 1;
 			position += 1;
-			const facts: Record<string, unknown>[] = verdicts.some(
+			const facts: CoreFact[] = verdicts.some(
 				(at) => at.day === day && at.batch === batch,
 			)
 				? [verdict(position)]
