@@ -106,10 +106,8 @@ describe("the series in play after reopening (S2)", () => {
 			current.ask("draft.view", {}),
 		];
 		const before = views(game);
-		expect(before[0]).toMatchObject({
-			ok: true,
-			view: { facts: [{ type: "series.started" }] },
-		});
+		const inPlay = before[0] as { view: { facts: { type: string }[] } };
+		expect(inPlay.view.facts[0]?.type).toBe("series.started");
 		expect(views(reopen(id))).toEqual(before);
 	});
 });

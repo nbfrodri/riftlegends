@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
+	type CareerHeadToHead,
 	type CommandOf,
 	type CoreError,
 	careerSessionCommands,
+	careerSessionQueries,
 	parseCommand,
 	parseQuery,
+	type QueryOf,
 	type Response,
 } from "@rift-legends/contracts";
 import {
@@ -69,6 +72,7 @@ interface CareerSession {
 }
 
 type Command = CommandOf<typeof careerSessionCommands.kinds>;
+type Query = QueryOf<typeof careerSessionQueries.kinds>;
 type CoreCommand = Exclude<Command, { kind: "career.load" }>;
 type Upgraded = Extract<ReturnType<typeof upgradeCareer>, { ok: true }>;
 
@@ -85,6 +89,34 @@ const coreCommand = (command: CoreCommand): CoreCommand => {
 	const { name: _name, ironman: _ironman, ...payload } = command.payload;
 	return { ...command, payload } as CoreCommand;
 };
+
+/**
+ * `career.headToHead` (plan 14, S1): the season's series and games of the
+ * user's team against `opponent`, from the projection the file keeps (#731).
+ */
+function headToHead(
+	{ session, store }: CareerSession,
+	opponent: string,
+): CareerHeadToHead | null {
+	const career = session.state.career;
+	const year = career?.season.season?.year;
+	if (!career || !store || year === undefined) return null;
+	const { team } = career;
+	const row = store
+		.projections()
+		.headToHead.find(
+			({ year: season, teams }) =>
+				season === year && teams.includes(team) && teams.includes(opponent),
+		);
+	if (!row) return { year, series: [0, 0], games: [0, 0] };
+	const mine = row.teams.indexOf(team);
+	const theirs = 1 - mine;
+	return {
+		year,
+		series: [row.series[mine] ?? 0, row.series[theirs] ?? 0],
+		games: [row.games[mine] ?? 0, row.games[theirs] ?? 0],
+	};
+}
 
 const reject = (
 	code: CoreError["code"],
@@ -217,11 +249,14 @@ export function careerModule(options: CareerOptions): HostModule & {
 			sessions.delete(sessionId);
 		},
 		query: (raw) => {
-			const parsed = parseQuery(careerDispatcher.catalogs.queries, raw);
+			const parsed = parseQuery(careerSessionQueries, raw);
 			if (!parsed.ok) return parsed;
-			const open = sessions.get(parsed.query.sessionId);
-			if (!open) return unknownSession(parsed.query.sessionId);
-			return careerDispatcher.query(open.session, parsed.query);
+			const query: Query = parsed.query;
+			const open = sessions.get(query.sessionId);
+			if (!open) return unknownSession(query.sessionId);
+			return query.kind === "career.headToHead"
+				? { ok: true, view: headToHead(open, query.params.opponent) }
+				: careerDispatcher.query(open.session, query);
 		},
 		send: (raw) => {
 			const parsed = parseCommand(careerSessionCommands, raw);
