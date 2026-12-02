@@ -202,7 +202,7 @@ describe("map snapshots (Q4)", () => {
 		}
 	});
 
-	it("shows a fallen inhibitor with its respawn minute until that minute", () => {
+	it("shows a fallen inhibitor with the second it is back until then (#904)", () => {
 		let seen = 0;
 		for (const seed of SEEDS) {
 			const { snapshots } = playGame(matchSetup({ seed }));
@@ -212,10 +212,10 @@ describe("map snapshots (Q4)", () => {
 						const back = snapshot[side].inhibitors[lane];
 						if (back === null) continue;
 						seen++;
-						expect(back).toBeGreaterThan(snapshot.minute);
-						// Down in every minute until it is back, then null.
-						const at = snapshots.find((s) => s.minute === back);
-						if (at) expect(at[side].inhibitors[lane]).not.toBe(back);
+						expect(back).toBeGreaterThan(snapshot.minute * 60);
+						// Down at the end of every minute until it is back, then null.
+						const up = snapshots.find((s) => s.minute * 60 >= back);
+						if (up) expect(up[side].inhibitors[lane]).not.toBe(back);
 					}
 				}
 			}

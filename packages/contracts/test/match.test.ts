@@ -445,7 +445,7 @@ describe("MatchContent", () => {
 			objectives: {
 				grub: { first: 480, despawn: 885 },
 				dragon: { first: 300, respawn: 300 },
-				herald: { first: 480, respawn: 360 },
+				herald: { first: 900, despawn: 1185 },
 				baron: { first: 1200, respawn: 360 },
 				elder: { first: 2100, respawn: 360 },
 			},
@@ -513,6 +513,22 @@ describe("MatchContent", () => {
 
 	it("accepts what the simulation reads", () => {
 		expect(matchContent.parse(content)).toEqual(content);
+	});
+
+	it("gives the herald a despawn and no respawn: it comes once (#904)", () => {
+		const herald = (timer: object) => ({
+			...content,
+			rules: {
+				...content.rules,
+				objectives: { ...content.rules.objectives, herald: timer },
+			},
+		});
+		expect(
+			matchContent.safeParse(herald({ first: 900, respawn: 360 })).success,
+		).toBe(false);
+		expect(
+			matchContent.safeParse(herald({ first: 900, despawn: 1185 })).success,
+		).toBe(true);
 	});
 
 	it.each([

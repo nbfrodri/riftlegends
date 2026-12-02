@@ -36,7 +36,7 @@ function openBase(minutes: readonly number[]): MatchState {
 			...base().red,
 			towers: { top: 3, mid: 0, bot: 0 },
 			// The inhibitor stays down for the whole test.
-			inhibitors: { top: 99, mid: 0, bot: 0 },
+			inhibitors: { top: 99 * 60, mid: 0, bot: 0 },
 		},
 	};
 	let taken = state;
@@ -46,8 +46,12 @@ function openBase(minutes: readonly number[]): MatchState {
 	return taken;
 }
 
+/** Second of the game of `second` in `minute`; minute 1 starts at 0. */
+const at = (minute: number, second: number) => (minute - 1) * 60 + second;
+
+/** What a push reaches at second 10 of `minute`, when a tower would fall. */
 const next = (state: MatchState, minute: number) =>
-	target(state.red, "top", minute, true);
+	target(state.red, "top", at(minute, 10), true);
 
 describe("nexus towers rebuild three minutes after falling (#883)", () => {
 	it("the rules give them a respawn of three minutes", () => {
@@ -78,14 +82,31 @@ describe("nexus towers rebuild three minutes after falling (#883)", () => {
 		expect(next(again, 24)).toEqual({ kind: "tower", tier: 4 });
 	});
 
-	it("the map snapshot shows how many are down and the minute each is back", () => {
+	it("they are back at the second they fell plus three minutes (#904)", () => {
+		const state = openBase([20, 21]);
+		expect(target(state.red, "top", at(23, 9), true)).toEqual({
+			kind: "nexus",
+		});
+		expect(target(state.red, "top", at(23, 10), true)).toEqual({
+			kind: "tower",
+			tier: 4,
+		});
+	});
+
+	it("the map snapshot shows how many are down and the second each is back", () => {
 		const state = openBase([20, 21]);
 		const capture = trackSnapshots(base(), fictionalMatchContent);
-		const at = (minute: number) =>
+		const end = (minute: number) =>
 			capture({ ...state, minute }, [], minute * 60).red;
-		expect(at(21)).toMatchObject({ nexusTowers: 2, nexusRespawns: [23, 24] });
-		expect(at(23)).toMatchObject({ nexusTowers: 1, nexusRespawns: [24] });
-		expect(at(24)).toMatchObject({ nexusTowers: 0, nexusRespawns: [] });
+		expect(end(21)).toMatchObject({
+			nexusTowers: 2,
+			nexusRespawns: [at(23, 10), at(24, 10)],
+		});
+		expect(end(23)).toMatchObject({
+			nexusTowers: 1,
+			nexusRespawns: [at(24, 10)],
+		});
+		expect(end(24)).toMatchObject({ nexusTowers: 0, nexusRespawns: [] });
 		expect(capture(base(), [], 0).blue.nexusRespawns).toEqual([]);
 	});
 });

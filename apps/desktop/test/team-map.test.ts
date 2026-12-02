@@ -60,17 +60,18 @@ test("towers fall from the outer one inwards and count with the nexus towers", (
 });
 
 test("a destroyed inhibitor says how many seconds are left until it is back", () => {
+	// The snapshot gives the second of the game it is back (#904).
 	const view = teamMap(
-		{ ...intact, inhibitors: { top: 7, mid: null, bot: null } },
+		{ ...intact, inhibitors: { top: 7 * 60 - 1, mid: null, bot: null } },
 		4 * 60 + 2,
 	);
-	expect(view.lanes[0]?.inhibitor).toEqual({ standing: false, respawnIn: 178 });
+	expect(view.lanes[0]?.inhibitor).toEqual({ standing: false, respawnIn: 177 });
 	expect(view.lanes[1]?.inhibitor).toEqual({ standing: true, respawnIn: null });
 });
 
 test("a destroyed inhibitor at its respawn second still shows zero, not a negative time", () => {
 	const view = teamMap(
-		{ ...intact, inhibitors: { top: 3, mid: null, bot: null } },
+		{ ...intact, inhibitors: { top: 180, mid: null, bot: null } },
 		200,
 	);
 	expect(view.lanes[0]?.inhibitor).toEqual({ standing: false, respawnIn: 0 });
