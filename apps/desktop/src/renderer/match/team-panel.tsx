@@ -63,7 +63,7 @@ export function TeamPanel({
 				</b>
 			</p>
 			{/* The rows share out the column's height: no gap pools under them. */}
-			<dl className="grid max-h-[22em] flex-1 content-evenly gap-y-1">
+			<dl className="grid flex-1 content-evenly gap-y-1">
 				{objectives.map((kind) => {
 					const taken = view.objectives[`${kind}s`] > 0;
 					return (
