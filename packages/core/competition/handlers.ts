@@ -109,7 +109,7 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 	error: { code, params },
 });
 
-function createSeason(
+export function createSeason(
 	state: SeasonSession,
 	payload: Command<"season.create">,
 ): Outcome<SeasonSession> {

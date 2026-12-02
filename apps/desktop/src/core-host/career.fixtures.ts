@@ -1,0 +1,263 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import {
+	CONTENT_VERSION,
+	packagedDraftContent,
+	packagedMatchContent,
+} from "@rift-legends/core";
+import { afterEach } from "vitest";
+import { draftTurn } from "../../../../packages/core/career/career.fixtures";
+import { createCoreHost } from "./host";
+
+// Career sessions driven through the host's messages, as the renderer sends
+// them, with each career in a real SQLite file of a temporary folder.
+
+export type Fact = Record<string, unknown> & {
+	type: string;
+	position: number;
+};
+type Result = ReturnType<
+	ReturnType<typeof createCoreHost>["receive"]
+>["result"];
+
+const GAME_VERSION = "0.1.0-test";
+
+const fictional = () => ({
+	content: packagedDraftContent,
+	match: packagedMatchContent,
+	version: CONTENT_VERSION,
+});
+
+/** Packaged sets that fail: a career read back must use its own copy (P6). */
+const missing = () => {
+	throw new Error("The packaged content was loaded");
+};
+
+/**
+ * A folder of careers per test and the hosts that use it, which a restart of
+ * the core closes. Everything is closed and removed after each test.
+ */
+export function careerFolder() {
+	let dir: string | undefined;
+	const hosts: ReturnType<typeof createCoreHost>[] = [];
+	afterEach(() => {
+		for (const host of hosts.splice(0)) host.close();
+		if (dir) rmSync(dir, { recursive: true, force: true });
+		dir = undefined;
+	});
+	const folder = () => {
+		dir ??= mkdtempSync(join(tmpdir(), "rift-careers-"));
+		return dir;
+	};
+	/** A host on the folder; `packaged: false` gives it no content to load. */
+	const host = ({ packaged = true } = {}) => {
+		const created = createCoreHost({
+			careers: folder(),
+			gameVersion: GAME_VERSION,
+			content: packaged
+				? { fictional, real: missing }
+				: { fictional: missing, real: missing },
+		});
+		hosts.push(created);
+		return created;
+	};
+	return { folder, host };
+}
+
+/** A session of `module` on `host`, which keeps track of its position. */
+export function client(
+	host: ReturnType<typeof createCoreHost>,
+	module = "career",
+) {
+	let id = 1;
+	const opened = host.receive({ id: id++, op: "open", module }).result;
+	if (!opened.ok || !("sessionId" in opened))
+		throw new Error("could not open a session");
+	const { sessionId } = opened;
+	let position = 0;
+
+	const message = (op: "send" | "query", body: object) =>
+		host.receive({
+			id: id++,
+			op,
+			body: JSON.stringify({ v: CONTRACT_VERSION, sessionId, ...body }),
+		}).result;
+
+	/** The host's answer, accepted or not; it moves the position when accepted. */
+	const attempt = (kind: string, payload: object, at = position): Result => {
+		const result = message("send", { kind, expectedPosition: at, payload });
+		if (result.ok && "position" in result) position = result.position;
+		return result;
+	};
+	const send = (kind: string, payload: object): Fact[] => {
+		const result = attempt(kind, payload);
+		if (!result.ok) throw new Error(`${kind}: ${JSON.stringify(result.error)}`);
+		if (!("facts" in result)) throw new Error(`${kind}: not a command`);
+		return result.facts as Fact[];
+	};
+	const ask = (kind: string, params: object) =>
+		message("query", { kind, params });
+	const query = (kind: string, params: object) => {
+		const result = ask(kind, params);
+		if (!result.ok || !("view" in result))
+			throw new Error(`${kind}: ${JSON.stringify(result)}`);
+		return result.view as Record<string, unknown>;
+	};
+	return {
+		sessionId,
+		attempt,
+		send,
+		ask,
+		query,
+		position: () => position,
+	};
+}
+
+export type Client = ReturnType<typeof client>;
+
+/**
+ * Plays a career one command at a time, as the renderer would: days in
+ * batches of two, the user's series drafted or simulated in turns. Each call
+ * of `step` sends one command and returns its facts, or `null` at the end.
+ */
+export function player(team: string) {
+	let pending: string | undefined;
+	let series = 0;
+	/** The day of the last command if it played a batch of a day. */
+	let batch: number | undefined;
+	const step = (game: Client): Fact[] | null => {
+		batch = undefined;
+		let facts: Fact[];
+		if (drafting(game)) facts = draftTurn(game, team) as Fact[];
+		else if (pending) {
+			const kind = series++ % 2 ? "season.simulateSeries" : "season.playSeries";
+			facts = game.send(kind, { series: pending });
+			pending = undefined;
+		} else {
+			const { day } = game.query("season.overview", {}) as {
+				day: number | null;
+			};
+			if (day === null) return null;
+			facts = game.send("season.playDay", { day, maxSeries: 2 });
+			batch = day;
+		}
+		const announced = facts.find(
+			({ type }) => type === "competition.seriesPending",
+		);
+		if (announced) pending = announced.series as string;
+		return facts;
+	};
+	/** Whether the last command left its day with series still to play. */
+	const midDay = (game: Client) =>
+		batch !== undefined &&
+		pending === undefined &&
+		(game.query("season.overview", {}) as { day: number | null }).day === batch;
+	return { step, midDay };
+}
+
+/** Whether the user's series is in its draft or its games. */
+export const drafting = (game: Client) => {
+	const view = game.query("draft.view", {}) as { phase: string } | null;
+	return view !== null && view.phase !== "over";
+};
+
+/** The career's id, from its `career.created` fact. */
+export const careerId = (facts: readonly Fact[]) => {
+	const created = facts.find(({ type }) => type === "career.created");
+	if (typeof created?.id !== "string") throw new Error("no career.created");
+	return created.id;
+};
+
+type Hosts = ReturnType<typeof careerFolder>;
+
+/** A point of the play: commands sent, and whether a day or the user's series is half played. */
+export interface Point {
+	readonly commands: number;
+	readonly midDay: boolean;
+	readonly midSeries: boolean;
+}
+
+/** Where a close happened, to check that the play hit the cases that matter. */
+interface Closes {
+	midDay: number;
+	midSeries: number;
+	all: number;
+}
+
+/**
+ * Creates a career and plays it until `done` holds or the season ends. After
+ * each command for which `close` holds, the core restarts: a new host with no
+ * packaged content loads the career by its id and the play goes on there.
+ * Returns every fact, without the id that `career.created` carries.
+ */
+export function playCareer(
+	hosts: Hosts,
+	options: {
+		seed: number;
+		done: (game: Client, commands: number) => boolean;
+		/** Whether to restart the core after this command. */
+		close: (at: Point) => boolean;
+	},
+) {
+	let core = hosts.host();
+	let game = client(core);
+	const created = game.send("career.create", { ...forge, seed: options.seed });
+	const id = careerId(created);
+	const facts = created.map(({ id: _, ...fact }) => fact);
+	const play = player(forge.team);
+	const closes: Closes = { midDay: 0, midSeries: 0, all: 0 };
+	for (let commands = 1; !options.done(game, commands); commands++) {
+		// A broken career may never end its season: fail instead of hanging.
+		if (commands > MAX_COMMANDS) throw new Error("The season never ended");
+		const step = play.step(game);
+		if (!step) break;
+		facts.push(...step);
+		const at = {
+			commands,
+			midDay: play.midDay(game),
+			midSeries: drafting(game),
+		};
+		if (!options.close(at)) continue;
+		if (at.midDay) closes.midDay++;
+		if (at.midSeries) closes.midSeries++;
+		closes.all++;
+		const position = game.position();
+		core.close();
+		core = hosts.host({ packaged: false });
+		game = client(core);
+		const loaded = game.attempt("career.load", { id });
+		if (!loaded.ok || !("position" in loaded) || loaded.position !== position)
+			throw new Error(`career.load: ${JSON.stringify(loaded)}`);
+	}
+	return { id, facts, closes, saved: () => saved(hosts.folder(), id) };
+}
+
+/** Far more commands than the fictional season takes (about 250). */
+const MAX_COMMANDS = 2_000;
+
+/** The fictional career the tests play. */
+export const forge = { team: "forge", content: "fictional", seed: 5 };
+
+/**
+ * What the career's file holds at the end, read through its own connection,
+ * with the career's id taken out so two careers compare.
+ */
+function saved(folder: string, id: string) {
+	const db = new DatabaseSync(join(folder, `${id}.sqlite`), { readOnly: true });
+	try {
+		const rows = (sql: string) =>
+			JSON.parse(JSON.stringify(db.prepare(sql).all()).replaceAll(id, "<id>"));
+		return {
+			meta: rows("SELECT game_date, content_version, sim_version FROM meta"),
+			content: rows("SELECT json FROM content"),
+			state: rows("SELECT * FROM state"),
+			series: rows("SELECT id, record FROM series ORDER BY rowid"),
+			facts: rows("SELECT position, type, fact FROM facts ORDER BY position"),
+		};
+	} finally {
+		db.close();
+	}
+}

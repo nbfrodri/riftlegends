@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { beforeEach, expect, test, vi } from "vitest";
 import { pingChannel } from "../src/shared/bridge";
 
@@ -17,6 +18,12 @@ const handlers = new Map<
 	(event: { senderFrame: unknown }) => unknown
 >();
 
+const forkCore = vi.fn(() => ({
+	on: vi.fn(),
+	postMessage: vi.fn(),
+	kill: vi.fn(),
+}));
+
 beforeEach(async () => {
 	vi.resetModules();
 	vi.clearAllMocks();
@@ -30,10 +37,9 @@ beforeEach(async () => {
 			once: vi.fn(),
 			getLocale: () => "en-US",
 			getPath: () => "/profile",
+			getVersion: () => "1.2.3",
 		},
-		utilityProcess: {
-			fork: () => ({ on: vi.fn(), postMessage: vi.fn(), kill: vi.fn() }),
-		},
+		utilityProcess: { fork: forkCore },
 		BrowserWindow: class {
 			webContents = {
 				session,
@@ -74,6 +80,14 @@ beforeEach(async () => {
 test("D0 loads the renderer while asset synchronization is pending", () => {
 	expect(assetSync).toHaveBeenCalledOnce();
 	expect(assetSync).toHaveBeenCalledBefore(loadRenderer);
+});
+
+test("forks the core with the careers folder and the app version (#729)", () => {
+	expect(forkCore).toHaveBeenCalledWith(
+		"core.js",
+		[`--careers=${join("/profile", "careers")}`, "--game-version=1.2.3"],
+		expect.anything(),
+	);
 });
 
 test("D0 opens a window even if an exiting instance still holds Electron's lock", async () => {
