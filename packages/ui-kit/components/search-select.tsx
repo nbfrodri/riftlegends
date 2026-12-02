@@ -45,7 +45,7 @@ export function SearchSelect(props: {
 	const [dialog, setDialog] = useState<HTMLElement | null>(null);
 	const findDialog = useCallback(
 		(element: HTMLElement | null) =>
-			setDialog(element?.closest<HTMLElement>("dialog[open]") ?? null),
+			setDialog(element?.closest<HTMLElement>("dialog") ?? null),
 		[],
 	);
 	const selected =

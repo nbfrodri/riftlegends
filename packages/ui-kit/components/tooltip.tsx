@@ -172,7 +172,7 @@ export function TooltipProvider({
 					// it, or it opens behind (#858).
 					<Primitive.Portal
 						container={
-							shown.anchor.closest<HTMLElement>("dialog[open]") ?? undefined
+							shown.anchor.closest<HTMLElement>("dialog") ?? undefined
 						}
 					>
 						<Primitive.Positioner
