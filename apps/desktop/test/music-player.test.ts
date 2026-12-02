@@ -53,6 +53,7 @@ let audio: ReturnType<typeof fakeAudio>;
 let volume: number;
 let choice: MusicChoice;
 let random: number;
+let focused: boolean;
 
 const url = (id: string) => `music/${id}.ogg`;
 
@@ -63,6 +64,7 @@ function player() {
 		volume: () => volume,
 		choice: () => choice,
 		random: () => random,
+		focused: () => focused,
 	});
 }
 
@@ -71,6 +73,7 @@ beforeEach(() => {
 	volume = 0.3;
 	choice = "all";
 	random = 0;
+	focused = true;
 });
 afterEach(() => vi.useRealTimers());
 
@@ -128,6 +131,28 @@ describe("background music (#835)", () => {
 		expect(audio.loop).toBe(false);
 		audio.end();
 		expect(audio.starts.at(-1)).not.toBe(url("synthwaveHouse"));
+	});
+
+	test("pauses in the background and resumes where it stopped", () => {
+		const music = player();
+		music.update();
+		focused = false;
+		music.update();
+		expect(audio.paused).toBe(true);
+		focused = true;
+		music.update();
+		expect(audio.paused).toBe(false);
+		expect(audio.loads).toHaveLength(1);
+	});
+
+	test("a window opened in the background waits for focus to start", () => {
+		focused = false;
+		const music = player();
+		music.update();
+		expect(audio.starts).toEqual([]);
+		focused = true;
+		music.update();
+		expect(audio.starts).toHaveLength(1);
 	});
 
 	test("a volume change applies to the playing track without restarting it", () => {
