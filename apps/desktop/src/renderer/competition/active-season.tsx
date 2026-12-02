@@ -21,7 +21,7 @@ export interface SeasonRoutes {
 	readonly team: "/sandbox/equipo/$team" | "/carrera/equipo/$team";
 }
 
-export const sandboxRoutes: SeasonRoutes = {
+const sandboxRoutes: SeasonRoutes = {
 	home: "/sandbox",
 	competition: "/sandbox/$competition",
 	series: "/sandbox/serie/$series",
