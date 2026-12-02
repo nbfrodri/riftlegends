@@ -37,6 +37,7 @@ test.each([
 			"Base de datos",
 			"Ajustes",
 		],
+		"Nueva",
 		"Continuar",
 		"Cargar",
 		"Próximamente",
@@ -53,20 +54,23 @@ test.each([
 			"Database",
 			"Settings",
 		],
+		"New",
 		"Continue",
 		"Load",
 		"Coming soon",
 	],
 ] as const)(
 	"M1: startup actions with no saved careers in %s",
-	async (locale, title, career, actions, resume, load, soon) => {
+	async (locale, title, career, actions, start, resume, load, soon) => {
 		await openMenu(locale);
 		const menu = await screen.findByRole("navigation", { name: title });
-		// Until careers exist (plan 28) the tile only says it is coming.
+		// With no careers saved, the tile only starts a new one (plan 28, N1).
 		const tile = within(menu).getByRole("region", { name: career });
-		expect(within(tile).getByText(soon)).toBeTruthy();
-		expect(within(tile).queryByRole("button")).toBeNull();
-		expect(within(menu).getAllByRole("button")).toEqual(actions.map(button));
+		expect(within(tile).getAllByRole("button")).toEqual([button(start)]);
+		expect(within(tile).queryByText(soon)).toBeNull();
+		expect(within(menu).getAllByRole("button")).toEqual(
+			[start, ...actions].map(button),
+		);
 		expect(within(menu).queryByText(resume)).toBeNull();
 		expect(within(menu).queryByText(load)).toBeNull();
 		expect(sidebar()).toBeNull();
