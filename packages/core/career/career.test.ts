@@ -1,7 +1,12 @@
 import { careerFacts } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { CONTENT_VERSION, SIM_VERSION } from "../version";
-import { careerCore, GAME_VERSION, SCHEMA_VERSION } from "./career.fixtures";
+import {
+	CAREER_ID,
+	careerCore,
+	GAME_VERSION,
+	SCHEMA_VERSION,
+} from "./career.fixtures";
 
 // The career module (plan 13, P1): `career.create` starts a career with one
 // state and one position, and the season's commands run inside it.
@@ -13,12 +18,13 @@ const firstDay = (game: ReturnType<typeof careerCore>) =>
 	(game.query("season.overview", {}) as { day: number }).day;
 
 describe("career.create (C1)", () => {
-	it("starts the career with the team and the four versions", () => {
+	it("starts the career with its id, the team and the four versions", () => {
 		const game = careerCore();
 		const [created, ...rest] = game.send("career.create", forge);
 		expect(created).toEqual({
 			type: "career.created",
 			position: 0,
+			id: CAREER_ID,
 			team: "forge",
 			content: "fictional",
 			seed: 7,

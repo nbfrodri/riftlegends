@@ -106,7 +106,7 @@ El catálogo `careerCommands` reutiliza los esquemas de `season.*` y del flujo d
 - `CareerState` guarda lo que da el host (`gameVersion`, `schemaVersion` y los conjuntos de contenido) y, desde `career.create`, la carrera: equipo, versiones, conjunto copiado, su copia y la sesión de temporada que la lee. La serie del usuario vive dentro de esa sesión, como en la exhibición.
 - `career.create { team, content, seed }` copia el conjunto (real por defecto), crea su temporada con los formatos reales (o la liga ficticia) y `team` como equipo del usuario, y emite `career.created` y los hechos de `season.create` en un solo bloque. Equipo fuera del contenido: `invalid-format` en `team`; una segunda carrera en la misma sesión: `wrong-action`.
 - El catálogo es el de la temporada sin `season.create`, `tournament.*` ni `season.exhibition`. Sus handlers son los de la temporada sobre la sesión de la carrera; antes de `career.create`, los comandos dan `wrong-action` y las consultas responden como sin temporada.
-- `career.load` y la sesión `career` del host llegan con #729.
+- `career.load` y la sesión `career` del host llegan con #729 (ver «Hecho en #729» en el diseño de la persistencia).
 
 ### Decisión 2: enrutado por módulo de la sesión
 
@@ -163,7 +163,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 | Tabla | Contenido |
 | --- | --- |
 | `meta` | `schema_version`, `game_version`, `content_version`, `sim_version` y fecha del juego |
-| `content` | La copia del contenido de la carrera, en JSON canónico |
+| `content` | La copia del contenido de la carrera, en el JSON del estado: conserva el orden de claves, que el núcleo usa al recorrer algunos objetos |
 | `facts` | `position` (clave primaria), `type` y el hecho con los bytes de `encodeFact` |
 | `state` | Una fila: posición, estado serializado y último comando (`expectedPosition`, clave y hechos) para el reintento |
 | `series` | Una fila por registro de serie (id y registro), escrita al jugarse la serie; el estado guarda solo su orden (#727) |
@@ -176,6 +176,25 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - **Ficheros:** `userData/careers/<id>.sqlite`. El id lo genera el host y el renderer solo lo nombra (P9).
 - **Migraciones:** SQL numerado por `schema_version` y funciones puras de estado por versión. Una base más nueva que la app no se abre.
 - **Reinicio del núcleo:** una sesión de carrera perdida se reabre con `career.load` (plan 04).
+
+**Hecho en #729:**
+
+- La sesión `career` del host guarda cada comando aceptado en `userData/careers/<id>.sqlite` antes de responder. Main pasa la carpeta y la versión de la app al `utilityProcess` como argumentos.
+- El id es un UUID que genera el host; `career.created` lo lleva, así el renderer lo conoce sin rutas. El esquema solo admite letras, números, `-` y `_` (hasta 64), así que `/`, `\` y `..` dan `invalid-command`.
+- `career.load { id }` es un comando del catálogo de la sesión (`careerSessionCommands`), no del núcleo: lo responde el host leyendo el fichero. Solo vale en una sesión sin carrera (si no, `wrong-action`); un id sin fichero da `unknown-career`. Responde la posición guardada sin hechos, y la sesión recupera el último comando para el reintento (P3).
+- Una carrera tiene una sola sesión: si otra sesión la carga, la anterior se cierra y sus mensajes dan `unknown-session`.
+- Un fichero que no se puede leer o escribir lanza un error y el `utilityProcess` se reinicia; `career-too-new` llega con #730; `career-damaged` y `save-failed`, con el plan 28.
+- La fecha del juego de `meta` es el último día jugado (o el día abierto), como fecha ISO.
+
+**Hecho en #730:**
+
+- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado, una función pura que reescribe su JSON. `SCHEMA_VERSION` es 1 más el número de migraciones.
+- Al abrir, se aplican las que faltan en una sola transacción: si una falla, el fichero queda como estaba. Abrir una carrera ya migrada no escribe nada.
+- Una carrera nueva se crea con el SQL v1 más el de cada migración, así que tiene el mismo esquema que una migrada.
+- Una migración publicada no se edita. Al añadir una, se congela una carrera de la versión que deja en `test/fixtures/schema-v<N>.sql`; un test abre cada una con el esquema actual.
+- **Carrera más nueva que la app:** si su esquema o su `sim_version` son mayores, `career.load` responde `career-too-new` y no escribe nada.
+- **Subida de la simulación:** si la carrera se guardó con otro `sim_version`, `career.load` emite `career.upgraded` (versión de antes, la nueva y la de la app) tras su último hecho, lo guarda y lo devuelve en la respuesta. La carrera sigue con las reglas nuevas; sus hechos anteriores no cambian. `meta.sim_version` y `versions.sim` del estado pasan a la nueva.
+- La subida cuenta como el último comando: reintentar el comando anterior a ella da `stale-position`.
 
 ## 4. Entregables
 
@@ -268,7 +287,7 @@ El usuario acepta las seis recomendaciones.
 
 ## 7. Medidas (#720)
 
-Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1` (unos 65 s).
+Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false` (unos 75 s con la carrera; `--silent=false` muestra las cifras).
 
 | Medida | Con timeline (opción A) | Sin timeline (opción C) |
 | --- | --- | --- |
@@ -297,9 +316,20 @@ Desde #726 la temporada ya emite solo los hechos compactos, así que el bench mi
 
 Con el estado partido (#727, 01-12): al final del año, la fila del estado ocupa 1,2 MB y las filas de las series, 4,9 MB. Serializar cuesta 10 ms de mediana y 15 ms en el p95; guardar, 12 y 19 ms. El bench juega cada día entero; la app lo juega por lotes, y mientras el día está abierto el estado guarda también sus hechos y sus series.
 
+Como en la app (#729, 02-12): carrera real con T1 (semilla 9), días por lotes de dos series y la serie del usuario drafteada comando a comando, guardada con el `careerSnapshot` del host y el paquete de persistencia. Guardar (serializar y escribir), mediana y p95:
+
+| Comando | Guardados | Mediana | p95 |
+| --- | --- | --- | --- |
+| Lote que deja el día a medias | 357 | 17,5 ms | 25,1 ms |
+| Lote que cierra el día | 164 | 15,9 ms | 22,6 ms |
+| Empezar o simular la serie del usuario | 41 | 9,2 ms | 18,9 ms |
+| Cada comando del draft y de los games | 1.550 | 8,9 ms | 15,5 ms |
+
+Serializar es la mayor parte (p95 de 14 a 21 ms). Con el portátil cargado por otros procesos (carga 10) el p95 sube a 60–100 ms; con poca carga cumple con margen.
+
 Presupuestos que comprueba `season-size.bench`:
 
 | Presupuesto | Límite | Hoy |
 | --- | --- | --- |
 | Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
-| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple |
+| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) |

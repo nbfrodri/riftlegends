@@ -100,6 +100,21 @@ userData/careers/
 
 `meta` (plan 13) suma `name`, `ironman`, `team`, `content_label` y `last_opened`. La fecha del juego ya está ahí. `last_opened` la escribe el host con su reloj: el núcleo no la ve.
 
+`CareerLibrary` (#804), en `packages/persistence/library.ts`:
+
+- Las columnas nuevas llegan con la migración a v2 (`MIGRATIONS[0]`, plan 13). Una carrera v1 toma `team` y `content_label` (`real` o `fictional`) de su hecho `career.created`; el nombre queda vacío y la lista la marca `upgrade` hasta abrirla.
+- Listar abre cada fichero sin escribir y lee solo `meta`; `quick_check` se hace al abrir, porque recorre todo el fichero (V1: 20 carreras de 58 MB en 19 ms el 02-12).
+- Un id que no cumple el formato de `careerId` no nombra ningún fichero: `unknown-career` sin tocar el disco. Así ningún id sale de la carpeta de carreras.
+- Borrar quita primero `-wal`, `-shm` y `-journal`, después el fichero y por último `backups/<id>/`: si algo falla a medias, la carrera sigue en la lista y se puede volver a borrar. Una carrera abierta no se borra ni se abre dos veces (`career-busy`).
+- Un fichero con disparadores (`trigger`) o vistas, o cuyo `meta` no es una tabla, se lista como `damaged` y no se abre, así que su SQL nunca se ejecuta (X5).
+- `open` acepta una comprobación del host antes de marcar `last_opened`: una carrera con reglas más nuevas se rechaza sin escribir nada (plan 13, P7).
+
+El host (#805):
+
+- Crea y abre las carreras con la biblioteca.
+- `career.create` de la sesión de carrera lleva además `name` (de 1 a 60 caracteres, sin espacios a los lados) e `ironman`. El host los quita antes de pasar el comando al núcleo y los guarda en `meta`.
+- La operación `library` atiende `list` y `remove`; su esquema está en `packages/contracts/careers.ts`. Main solo comprueba el marco emisor y pasa el texto. El renderer llama a `window.riftlegends.careers` (`list` y `remove`), solo con ids.
+
 ### Quién hace qué
 
 | Proceso | Hace |
@@ -115,6 +130,15 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - **Cómo:** `backup(db, path, { rate })` de `node:sqlite` (Node 22.16 o posterior; la app usa Node 26). Copia por pasos sin bloquear la base y sirve tal cual para exportar (consultado con Context7).
 - **Cuándo:** al cruzar el primer día de un mes del juego (B1) y antes de cada operación que reemplaza el fichero (B2).
 - **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). Con varios años, el tamaño crece; se revisa en la Fase 6.
+
+**Hecho en #808** (`packages/persistence/backups.ts`):
+
+- **Mensuales:** las hace la carrera que abre o crea `CareerLibrary`. Tras cada `save`, si la fecha del juego guardada (la del estado, no el reloj) está en otro mes, empieza una copia `month-<AAAA-MM>` del mes al que llega. Un comando que cruza dos meses hace una sola. Se borran las que pasan de 3, por orden de nombre.
+- La copia es `backup()` con 256 páginas por paso (cerca de 1 MB) y termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usará antes de restaurar. V2 medido el 02-12 con 64 MB: la copia tarda 1,4-1,7 s y el peor comando durante la copia va 35-47 ms más lento.
+- Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`).
+- **Copia de seguridad:** `open` la hace con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
+- Cada copia se escribe como `<nombre>.part` y se renombra al terminar. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
+- El host aún abre las carreras sin la biblioteca: las copias llegan a la app con #805.
 
 ### Restaurar
 
@@ -136,6 +160,14 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 ### Errores nuevos
 
 `career-busy`, `career-damaged`, `career-invalid`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
+
+### Hecho en #811
+
+- **WAL:** cada carrera se abre en WAL con `synchronous=FULL`. Un `COMMIT` está en disco antes de la respuesta, así que un proceso matado reabre en el último `COMMIT`. Mientras está abierta, la carrera tiene a su lado `-wal` y `-shm`.
+- **Guardado fallido (G2):** si el disco impide escribir un comando o `career.create`, el host responde `save-failed` con `reason`: `disk-full` (SQLite `FULL`, `ENOSPC`), `read-only` (`READONLY`, `CANTOPEN`, `PERM`, `EACCES`, `EROFS`) o `disk-error` (`IOERR`, `CORRUPT`, `NOTADB`, `EIO`). La sesión sigue como en disco y el siguiente comando lo vuelve a intentar. Cualquier otro error sigue reiniciando el `utilityProcess`.
+- **Diálogo:** `CoreProvider` abre «No se pudo guardar» con el motivo cuando un comando de cualquier pantalla responde `save-failed`; la pantalla recibe el rechazo igual.
+- **Cierre (G3):** en `before-quit`, main retiene la salida y manda `close` al core, que llega detrás de los mensajes ya enviados. El host hace `wal_checkpoint(TRUNCATE)`, cierra cada base y responde; después main para el proceso. Si no responde a tiempo, lo mata: lo guardado ya está en disco.
+- **Pendiente:** el disco lleno se prueba con el error real de SQLite (`max_page_count`), no llenando un disco. Abrir con `career.load` una carrera en una carpeta de solo lectura sigue reiniciando el core; el mensaje en la fila es de #807 (L3).
 
 ## 4. Troceado en issues
 

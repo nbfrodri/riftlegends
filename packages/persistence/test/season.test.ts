@@ -17,6 +17,7 @@ import {
 	seasonStateWith,
 } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
+import { draftTurn } from "../../core/career/career.fixtures";
 import { season } from "../../core/competition/season-human.fixtures";
 import {
 	type CareerStore,
@@ -75,7 +76,7 @@ function playSaved(body: object) {
 	let session = created.session;
 	const store: CareerStore = createCareer(file(), {
 		meta,
-		content: {},
+		content: "{}",
 		record: recordOf(session, saved, fresh.state),
 	});
 	const send = (kind: string, payload: object) => {
@@ -90,7 +91,17 @@ function playSaved(body: object) {
 			throw new Error(JSON.stringify(handled.response.error));
 		session = handled.session;
 	};
-	return { store, send, state: () => session.state };
+	const query = (kind: string, params: object) => {
+		const result = seasonDispatcher.query(session, {
+			v: CONTRACT_VERSION,
+			sessionId: session.id,
+			kind,
+			params,
+		} as Parameters<typeof seasonDispatcher.query>[1]);
+		if (!result.ok) throw new Error(JSON.stringify(result.error));
+		return result.view as Record<string, unknown>;
+	};
+	return { store, send, query, state: () => session.state };
 }
 
 describe("a season saved in a career file", () => {
@@ -149,3 +160,36 @@ function nextDay(state: SeasonSession) {
 	if (!result.ok) throw new Error("overview");
 	return (result.view as { day: number }).day;
 }
+
+// Plan 28, B3 (#808): a copy of the file is the career as it was, also with
+// the user's series half drafted.
+describe("a copy of a season's career file", () => {
+	it("reads back the same state, with the user's series half drafted", async () => {
+		const game = playSaved(season);
+		const drafter = {
+			query: game.query,
+			send: (kind: string, payload: object) => {
+				game.send(kind, payload);
+				return [];
+			},
+		};
+		for (let guard = 0; guard < 100 && !game.state().human; guard++) {
+			const running = game.state().season;
+			if (running?.pending)
+				game.send("season.playSeries", { series: running.pending });
+			else game.send("season.playDay", { day: nextDay(game.state()) });
+		}
+		for (let turn = 0; turn < 3; turn++) draftTurn(drafter, season.humanTeam);
+		expect(game.state().human?.state.phase).toBe("draft");
+
+		const copy = join(dir(), "copy.sqlite");
+		await game.store.copy(copy);
+		const store = openCareer(copy);
+		const loaded = store.load();
+		store.close();
+		expect(loaded).toEqual(game.store.load());
+		const read = readSeason(loaded, content);
+		expect(saveSeason(read).state).toBe(saveSeason(game.state()).state);
+		game.store.close();
+	});
+});

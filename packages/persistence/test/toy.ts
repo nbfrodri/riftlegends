@@ -11,6 +11,7 @@ import {
 	createDispatcher,
 	openSession,
 	type Session,
+	SIM_VERSION,
 } from "@rift-legends/core";
 import { afterEach } from "vitest";
 import { z } from "zod";
@@ -113,31 +114,53 @@ export const snapshot: Snapshot<Toy> = (state) => ({
 export const meta: CareerMeta = {
 	gameVersion: "0.1.0",
 	contentVersion: 64769372,
-	simVersion: 22,
+	// This build's rules: opening it upgrades nothing (#808 copies before that).
+	simVersion: SIM_VERSION,
 };
 
-export const content = { teams: [{ id: "t1", name: "Forge" }], season: 2026 };
+/** The content copy as its module serializes it, keys in their own order. */
+export const content = '{"teams":[{"id":"t1","name":"Forge"}],"season":2026}';
+
+/** What the career manager shows of the toy career (plan 28). */
+export const label = {
+	name: "Forge 2026",
+	ironman: false,
+	team: "t1",
+	contentLabel: "real",
+};
+
+/** A career's first command and what its file starts with. */
+export const firstCareer = (
+	first: (session: Session<Toy>) => Command = (session) => add(session, 1),
+) => {
+	const { session } = toy.handle(start(), first(start()));
+	return {
+		session,
+		career: { meta, content, record: recordOf(session, snapshot) },
+	};
+};
 
 /** Creates a career from its first command, as `career.create` will. */
 export const created = (
 	path: string,
-	first: (session: Session<Toy>) => Command = (session) => add(session, 1),
+	first?: (session: Session<Toy>) => Command,
 ) => {
-	const { session } = toy.handle(start(), first(start()));
-	const store = createCareer(path, {
-		meta,
-		content,
-		record: recordOf(session, snapshot),
-	});
-	return { store, session };
+	const { session, career } = firstCareer(first);
+	return { store: createCareer(path, career), session };
 };
 
 /** Reads the file through its own connection, as another process would. */
+/**
+ * Reads a file without changing it. Not `readOnly`: in WAL a read-only
+ * connection cannot remove the `-wal` and `-shm` it creates.
+ */
 export const peek = <T>(path: string, read: (db: DatabaseSync) => T): T => {
-	const db = new DatabaseSync(path, { readOnly: true });
+	const db = new DatabaseSync(path);
 	try {
+		db.exec("PRAGMA query_only = ON");
 		return read(db);
 	} finally {
+		db.exec("PRAGMA query_only = OFF");
 		db.close();
 	}
 };

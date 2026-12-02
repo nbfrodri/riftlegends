@@ -94,17 +94,54 @@ export const createCoreBridge = (options: {
 		open: (module: CoreModule) => request({ id: nextId++, op: "open", module }),
 		send: (body: string) => request({ id: nextId++, op: "send", body }),
 		query: (body: string) => request({ id: nextId++, op: "query", body }),
+		/** A request of the career library (plan 28), as the renderer's text. */
+		library: (body: string) => request({ id: nextId++, op: "library", body }),
 		subscribe(listener: Listener) {
 			listeners.add(listener);
 			return () => {
 				listeners.delete(listener);
 			};
 		},
-		dispose() {
+		/**
+		 * Asks the core to close its careers after the requests sent before,
+		 * then stops it for good (plan 28, G3). A core that does not answer in
+		 * time is killed: each saved command is already on disk.
+		 */
+		async close() {
 			disposed = true;
+			await request({ id: nextId++, op: "close" });
 			core.kill();
 		},
 	};
 };
 
 export type CoreBridge = ReturnType<typeof createCoreBridge>;
+
+/** The `before-quit` event, which `preventDefault` holds back. */
+interface QuitEvent {
+	preventDefault(): void;
+}
+
+/**
+ * Holds the app's first quit until the core has closed, then quits again
+ * (plan 28, G3). Later quits while it closes wait for the same close.
+ */
+export function quitAfterClosing(
+	app: {
+		on(event: "before-quit", listener: (event: QuitEvent) => void): unknown;
+		quit(): void;
+	},
+	core: Pick<CoreBridge, "close">,
+) {
+	let state: "open" | "closing" | "closed" = "open";
+	app.on("before-quit", (event) => {
+		if (state === "closed") return;
+		event.preventDefault();
+		if (state === "closing") return;
+		state = "closing";
+		void core.close().finally(() => {
+			state = "closed";
+			app.quit();
+		});
+	});
+}
