@@ -69,8 +69,11 @@ export function careersCore() {
 					op: "library",
 					body: JSON.stringify(request),
 				}).result as never;
-			const files = async (message: object) =>
-				(await core.handle({ id: --id, ...message })).result as never;
+			/** The host's answer to one of main's file operations. */
+			const files = async <T extends object>(message: object) =>
+				(await core.handle({ id: --id, ...message })).result as
+					| ({ ok: true } & T)
+					| Refusal;
 			const careers = {
 				list: vi.fn(() => library({ action: "list" })),
 				remove: vi.fn((career: string) =>
@@ -79,17 +82,14 @@ export function careersCore() {
 				export: vi.fn(async (career: string) => {
 					const path = dialogs.save;
 					if (path === undefined) return { ok: true as const, canceled: true };
-					const result = await files({ op: "export", career, path });
+					const result = await files<object>({ op: "export", career, path });
 					return result.ok ? { ok: true as const, canceled: false } : result;
 				}),
 				import: vi.fn(async () => {
 					const path = dialogs.open;
 					if (path === undefined)
 						return { ok: true as const, canceled: true as const };
-					const result: { ok: true; id: string } | Refusal = await files({
-						op: "import",
-						path,
-					});
+					const result = await files<{ id: string }>({ op: "import", path });
 					return result.ok
 						? { ok: true as const, canceled: false as const, id: result.id }
 						: result;
