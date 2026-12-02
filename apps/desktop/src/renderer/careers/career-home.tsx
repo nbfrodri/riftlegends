@@ -13,10 +13,7 @@ export const parseCareerSearch = (
 		? { session: search.session as number }
 		: {};
 
-/**
- * The career's home until its layout arrives (plan 14, #813 and #815), which
- * takes over the session this route receives.
- */
+/** The career's home until it gets its own (plan 14, #815). */
 export function CareerHome() {
 	const { t } = useTranslation();
 	return (

@@ -84,7 +84,7 @@ async function ask(
 	kind: string,
 	params: object = {},
 ) {
-	const result = await core.query({
+	const result: { ok: boolean; view?: unknown } = await core.query({
 		v: CONTRACT_VERSION,
 		kind,
 		sessionId,
@@ -120,11 +120,13 @@ test.each([
 			).toBeTruthy();
 		expect(
 			sidebar
-				.getByRole("button", { name: names[0] })
+				.getByRole("button", { name: names[0] as string })
 				.getAttribute("aria-current"),
 		).toBe("page");
 		// The sidebar's «Menú principal» is the only one: the title bar has none.
-		expect(screen.getAllByRole("button", { name: names[11] })).toHaveLength(1);
+		expect(
+			screen.getAllByRole("button", { name: names[11] as string }),
+		).toHaveLength(1);
 	},
 );
 

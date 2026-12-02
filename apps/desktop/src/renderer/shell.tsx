@@ -19,10 +19,12 @@ export function Shell() {
 		select: (state) => state.location.pathname,
 	});
 	const settings = pathname === "/ajustes";
+	// The career has «Menú principal» in its sidebar (plan 14, M3).
+	const career = pathname === "/carrera" || pathname.startsWith("/carrera/");
 
 	return (
 		<>
-			{pathname !== "/" && (
+			{pathname !== "/" && !career && (
 				<CaptionActions>
 					<Button
 						variant="ghost"

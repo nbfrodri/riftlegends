@@ -1,12 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
+import { useActiveSeason } from "./active-season";
 import { ALL, type CalendarSearch, ScheduleView } from "./schedule-view";
-import { useExhibitionSeason, useSeasonOverview } from "./season";
+import { useSeasonOverview } from "./season";
 
-// `/sandbox/calendario`, the Sandbox calendar (#593): every competition of the
-// season in one calendar. With careers it will also hold scrims, training,
-// transfers and events.
+// `/sandbox/calendario` and the career's `/carrera/calendario` (#593): every
+// competition of the season in one calendar. With careers it will also hold
+// scrims, training, transfers and events.
 
 export function CalendarScreen({
 	search,
@@ -17,7 +18,7 @@ export function CalendarScreen({
 	onSearch: (search: CalendarSearch) => void;
 }) {
 	const { t } = useTranslation();
-	const season = useExhibitionSeason();
+	const season = useActiveSeason();
 	return (
 		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
 			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
@@ -45,6 +46,7 @@ function Season({
 	onSearch: (search: CalendarSearch) => void;
 }) {
 	const navigate = useNavigate();
+	const { routes } = useActiveSeason();
 	const overview = useSeasonOverview(sessionId);
 	if (!overview.data) return null;
 	return (
@@ -67,7 +69,7 @@ function Season({
 			}
 			onOpen={(slot) =>
 				void navigate({
-					to: "/sandbox/serie/$series",
+					to: routes.series,
 					params: { series: slot.id },
 				})
 			}

@@ -100,9 +100,13 @@ export function CompetitionHub({
 					</div>
 					<Button
 						variant="secondary"
-						onClick={() => void navigate({ to: "/sandbox" })}
+						onClick={() => void navigate({ to: season.routes.home })}
 					>
-						{t("competition.hub.back")}
+						{t(
+							season.routes.home === "/sandbox"
+								? "competition.hub.back"
+								: "competition.hub.backCareer",
+						)}
 					</Button>
 				</header>
 			)}
@@ -203,7 +207,7 @@ function Schedule({
 	onSearch: (search: HubSearch) => Promise<void>;
 }) {
 	const navigate = useNavigate();
-	const { seriesRoute } = useActiveSeason();
+	const { routes } = useActiveSeason();
 	const overview = useSeasonOverview(sessionId);
 	if (!overview.data) return null;
 	return (
@@ -228,7 +232,7 @@ function Schedule({
 			}
 			onOpen={(slot) =>
 				void navigate({
-					to: seriesRoute,
+					to: routes.series,
 					params: { series: slot.id },
 				})
 			}

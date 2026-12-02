@@ -1,0 +1,286 @@
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+	ArrowLeftRight,
+	CalendarDays,
+	Database,
+	Dumbbell,
+	History,
+	House,
+	type LucideIcon,
+	Newspaper,
+	PanelLeftClose,
+	PanelLeftOpen,
+	PanelsTopLeft,
+	SlidersHorizontal,
+	Swords,
+	Trophy,
+	Users,
+} from "lucide-react";
+import { useEffect, useId, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import { TeamCrest } from "../draft/team-crest";
+import { storedSetting } from "../settings/stored-setting";
+
+// The career's sidebar (plan 14, M3 and M4): its team and date on top, the
+// career's sections, and Ajustes and «Menú principal» pinned at the foot.
+
+type SectionPath =
+	| "/carrera"
+	| "/carrera/calendario"
+	| "/carrera/mercado"
+	| "/carrera/competicion"
+	| "/carrera/campeones"
+	| "/carrera/base-de-datos";
+
+interface Section {
+	label:
+		| "shell.nav.home"
+		| "shell.nav.calendar"
+		| "shell.nav.roster"
+		| "shell.nav.market"
+		| "shell.nav.competition"
+		| "shell.nav.champions"
+		| "shell.nav.database"
+		| "shell.nav.training"
+		| "shell.nav.news"
+		| "shell.nav.history";
+	icon: LucideIcon;
+	/** Sections without a screen yet are shown as «Próximamente». */
+	to?: SectionPath;
+}
+
+const sections: readonly Section[] = [
+	{ label: "shell.nav.home", icon: House, to: "/carrera" },
+	{
+		label: "shell.nav.calendar",
+		icon: CalendarDays,
+		to: "/carrera/calendario",
+	},
+	{ label: "shell.nav.roster", icon: Users },
+	{ label: "shell.nav.market", icon: ArrowLeftRight, to: "/carrera/mercado" },
+	{ label: "shell.nav.competition", icon: Trophy, to: "/carrera/competicion" },
+	{ label: "shell.nav.champions", icon: Swords, to: "/carrera/campeones" },
+	{ label: "shell.nav.database", icon: Database, to: "/carrera/base-de-datos" },
+	{ label: "shell.nav.training", icon: Dumbbell },
+	{ label: "shell.nav.news", icon: Newspaper },
+	{ label: "shell.nav.history", icon: History },
+];
+
+/** Kept across careers and app runs; Ajustes > Datos resets it. */
+const expandedSetting = storedSetting(
+	"riftlegends.sidebar.expanded",
+	(value) => (typeof value === "boolean" ? value : null),
+	true,
+);
+
+const isSidebarShortcut = (event: KeyboardEvent) =>
+	event.altKey &&
+	!event.ctrlKey &&
+	!event.metaKey &&
+	!event.shiftKey &&
+	event.key.toLowerCase() === "b";
+
+/** Whether the sidebar is expanded, and Alt+B to toggle it. */
+function useExpanded() {
+	const expanded = useSyncExternalStore(expandedSetting.subscribe, () =>
+		expandedSetting.get(),
+	);
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (!isSidebarShortcut(event)) return;
+			event.preventDefault();
+			if (!event.repeat) expandedSetting.set(!expandedSetting.get());
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, []);
+	return expanded;
+}
+
+const icon = { "aria-hidden": true, size: 20, strokeWidth: 1.65 } as const;
+
+const row =
+	"flex h-[clamp(38px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap rounded-control px-3 text-left font-[550]";
+
+export function CareerSidebar({
+	team,
+	date,
+	onMainMenu,
+}: {
+	/** The user's team; absent while it loads. */
+	team: { id: string; name: string } | undefined;
+	/** The career's date, `YYYY-MM-DD`. */
+	date: string | undefined;
+	onMainMenu: () => void;
+}) {
+	const { t, i18n } = useTranslation();
+	const navigate = useNavigate();
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
+	const expanded = useExpanded();
+	const navId = useId();
+	const comingSoonId = useId();
+	const comingSoon = t("shell.comingSoon");
+	const toggleLabel = t(
+		expanded ? "shell.sidebar.collapse" : "shell.sidebar.expand",
+	);
+	const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen;
+
+	const item = (
+		key: string,
+		label: string,
+		Icon: LucideIcon,
+		{
+			onClick,
+			current = false,
+		}: { onClick?: (() => void) | undefined; current?: boolean },
+	) => (
+		<Tooltip
+			key={key}
+			disabled={expanded}
+			side="right"
+			heading={onClick ? undefined : label}
+			content={onClick ? label : comingSoon}
+		>
+			<button
+				type="button"
+				aria-label={label}
+				aria-current={current ? "page" : undefined}
+				aria-disabled={onClick ? undefined : true}
+				aria-describedby={onClick ? undefined : comingSoonId}
+				tabIndex={onClick ? undefined : -1}
+				onClick={onClick}
+				className={cn(
+					row,
+					onClick
+						? "press cursor-pointer text-text hover:bg-surface"
+						: "cursor-default text-muted",
+					current && "bg-surface text-action",
+				)}
+			>
+				<Icon {...icon} className="shrink-0" />
+				{expanded && (
+					<span className="min-w-0">
+						<span className="block text-[14px] leading-[1.15]">{label}</span>
+						{!onClick && (
+							<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
+								{comingSoon}
+							</span>
+						)}
+					</span>
+				)}
+			</button>
+		</Tooltip>
+	);
+
+	const section = ({ label, icon: Icon, to }: Section) =>
+		item(label, t(label), Icon, {
+			onClick: to && (() => void navigate({ to })),
+			current:
+				to !== undefined &&
+				(to === "/carrera"
+					? pathname === to || pathname === `${to}/`
+					: pathname === to || pathname.startsWith(`${to}/`)),
+		});
+
+	const crest = team && (
+		<TeamCrest
+			id={team.id}
+			name={team.name}
+			className="h-[38px] w-[38px] shrink-0"
+		/>
+	);
+
+	return (
+		<aside
+			aria-label={t("shell.sidebar.label")}
+			className={cn(
+				"flex h-full shrink-0 flex-col overflow-hidden border-line border-r bg-panel motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-lock",
+				expanded ? "w-[208px]" : "w-[58px]",
+			)}
+		>
+			<div
+				className={cn(
+					"flex min-h-[84px] shrink-0 items-center border-line border-b",
+					expanded
+						? "gap-2.5 px-3"
+						: "flex-col justify-center gap-1.5 px-1.5 py-2",
+				)}
+			>
+				{expanded ? (
+					<>
+						<span aria-hidden="true">{crest}</span>
+						<div className="min-w-0 flex-1">
+							<strong className="block truncate font-bold font-display text-[17px] leading-tight tracking-[-0.02em]">
+								{team?.name}
+							</strong>
+							{date && (
+								<time
+									dateTime={date}
+									className="mt-[3px] block text-[12px] text-muted tabular-nums"
+								>
+									{new Intl.DateTimeFormat(i18n.language, {
+										day: "numeric",
+										month: "short",
+										year: "numeric",
+										timeZone: "UTC",
+									}).format(new Date(date))}
+								</time>
+							)}
+						</div>
+					</>
+				) : (
+					team && (
+						<Tooltip side="right" content={team.name}>
+							<span role="img" aria-label={team.name}>
+								{crest}
+							</span>
+						</Tooltip>
+					)
+				)}
+				<Tooltip
+					side="right"
+					content={toggleLabel}
+					shortcut={t("shell.sidebar.shortcut")}
+				>
+					<button
+						type="button"
+						aria-label={toggleLabel}
+						aria-controls={navId}
+						aria-expanded={expanded}
+						aria-keyshortcuts="Alt+B"
+						onClick={() => expandedSetting.set(!expanded)}
+						className="press grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-muted hover:bg-surface hover:text-text"
+					>
+						<ToggleIcon aria-hidden="true" size={18} strokeWidth={1.65} />
+					</button>
+				</Tooltip>
+			</div>
+
+			<nav
+				id={navId}
+				aria-label={t("shell.nav.label")}
+				className="flex min-h-0 flex-1 flex-col"
+			>
+				<span id={comingSoonId} hidden>
+					{comingSoon}
+				</span>
+				<div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-1.5 pt-2.5 pb-1.5">
+					{sections.map(section)}
+				</div>
+				{/* Pinned below the sections, always visible (#614). */}
+				<div className="flex shrink-0 flex-col gap-0.5 border-line border-t px-1.5 py-1.5">
+					{item("settings", t("shell.nav.settings"), SlidersHorizontal, {
+						onClick: () => void navigate({ to: "/ajustes" }),
+					})}
+					{item("menu", t("menu.title"), PanelsTopLeft, {
+						onClick: onMainMenu,
+					})}
+				</div>
+			</nav>
+		</aside>
+	);
+}

@@ -1146,6 +1146,7 @@
 	"competition.advance.pending": "Your series: {{a}} vs {{b}}",
 	"competition.advance.mySeries": "Play my series",
 	"competition.hub.back": "Back to Sandbox",
+	"competition.hub.backCareer": "Back to Competition",
 	"competition.hub.days": "From {{start}} to {{end}}",
 	"competition.group.all": "Competitions",
 	"competition.group.leagues": "Leagues",
