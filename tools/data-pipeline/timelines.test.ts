@@ -628,7 +628,10 @@ test("a digest cached before the lane fields (#903) is refused, not read as empt
 	delete old.plates;
 	await writeFile(
 		cacheFile(dir, url),
-		JSON.stringify({ retrievedAt: "2026-11-25T00:00:00Z", body: { digest: old } }),
+		JSON.stringify({
+			retrievedAt: "2026-11-25T00:00:00Z",
+			body: { digest: old },
+		}),
 	);
 	const fetch = vi.fn<typeof globalThis.fetch>(async () =>
 		Response.json({
