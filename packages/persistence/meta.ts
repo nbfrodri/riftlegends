@@ -15,7 +15,7 @@ const isText = (value: unknown): value is string => typeof value === "string";
  * comes in a file never runs, neither when reading `meta` nor when a write
  * would fire it (plan 28, X5).
  */
-export const onlyTables = (db: DatabaseSync) => {
+const onlyTables = (db: DatabaseSync) => {
 	const objects = db
 		.prepare(
 			"SELECT type FROM sqlite_schema WHERE type IN ('trigger', 'view') OR name = 'meta'",
