@@ -24,6 +24,8 @@ interface MusicOptions {
 	choice: () => MusicChoice;
 	/** A number in [0, 1), for the order of «All». */
 	random: () => number;
+	/** Whether the window is in front: in the background the music pauses. */
+	focused: () => boolean;
 }
 
 /** While a draft effect plays, the music drops to this share of its volume. */
@@ -37,8 +39,9 @@ export const ducksMusic = (id: SoundId): boolean => id !== "click";
 /**
  * Background music on one media element, which streams the file instead of
  * decoding it whole. A chosen track loops; «All» plays a different random
- * track each time one ends. `update` follows the settings: it starts, switches,
- * pauses at volume 0 and resumes where it stopped.
+ * track each time one ends. `update` follows the settings and the window: it
+ * starts, switches, pauses at volume 0 or in the background and resumes where
+ * it stopped.
  */
 export function createMusicPlayer(options: MusicOptions) {
 	let audio: MusicAudio | undefined;
@@ -86,7 +89,7 @@ export function createMusicPlayer(options: MusicOptions) {
 
 	return {
 		update(): void {
-			if (options.volume() <= 0) {
+			if (options.volume() <= 0 || !options.focused()) {
 				if (audio && !paused) audio.pause();
 				paused = true;
 				return;

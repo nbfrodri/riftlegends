@@ -57,7 +57,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | S1 | Volumen general y de efectos con silencio: igual que hoy (#472) | Tests actuales, movidos |
-| S2 | Música de fondo (#835): volumen propio con silencio y selector de pista, «Todas (aleatorio)» por defecto; el cambio suena al momento y se guarda en `riftlegends.sound` | Un ajuste guardado antes de la música conserva sus volúmenes y toma los valores por defecto de la música |
+| S2 | Música de fondo (#835): volumen propio con silencio y selector de pista, «Todas (aleatorio)» por defecto; el cambio suena al momento y se guarda en `riftlegends.sound`. Con la ventana en segundo plano se pausa, como los efectos (usuario, 02-12) | Un ajuste guardado antes de la música conserva sus volúmenes y toma los valores por defecto de la música |
 
 ### Partida
 

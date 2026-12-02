@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { ElectronApplication, Page } from "@playwright/test";
 import { expect, launchApp, test } from "./fixtures";
 
 /** The tracks that really started playing, in order (see `music.ts`). */
@@ -10,6 +10,14 @@ const played = (page: Page) =>
 			.filter((name) => name.startsWith("music:")),
 	);
 
+/** The music waits for the window to be in front (it pauses in the background). */
+async function focus(app: ElectronApplication, page: Page) {
+	await app.evaluate(({ BrowserWindow }) =>
+		BrowserWindow.getAllWindows()[0]?.focus(),
+	);
+	await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
+}
+
 // #835: the bundled music plays offline, and the chosen track survives a relaunch.
 test("the music starts with the app, follows the chosen track and keeps it after a relaunch", async ({
 	playwright,
@@ -19,6 +27,7 @@ test("the music starts with the app, follows the chosen track and keeps it after
 	const first = await launchApp({ playwright }, options);
 	try {
 		const page = await first.firstWindow();
+		await focus(first, page);
 		await expect.poll(() => played(page)).not.toEqual([]);
 		await page
 			.getByRole("navigation", { name: "Main menu" })
@@ -37,6 +46,7 @@ test("the music starts with the app, follows the chosen track and keeps it after
 	const second = await launchApp({ playwright }, options);
 	try {
 		const page = await second.firstWindow();
+		await focus(second, page);
 		await expect.poll(() => played(page)).toEqual(["music:peaceAtLast"]);
 	} finally {
 		await second.close();
