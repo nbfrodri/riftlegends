@@ -106,6 +106,11 @@ export function createMainWindowOptions(
 	return {
 		title: "Rift Legends",
 		frame: false,
+		// #933: until its page paints, Electron fills the window with this colour
+		// (white by default). It is `--color-canvas` of the ui-kit tokens. The
+		// window shows at once: on Wayland a hidden window gets no frames, so
+		// waiting for `ready-to-show` could leave it hidden.
+		backgroundColor: "#101420",
 		...placement,
 		minWidth: minimum.width,
 		minHeight: minimum.height,
