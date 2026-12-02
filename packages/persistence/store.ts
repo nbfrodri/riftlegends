@@ -1,5 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { backup, DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
 import type { Fact, SeriesRow, Session } from "@rift-legends/core";
 import {
@@ -49,8 +49,17 @@ export interface CareerStore {
 	load(): LoadedCareer;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
+	/**
+	 * Writes a consistent copy of the career to `path` with SQLite's backup,
+	 * a few pages at a time, so the commands that come meanwhile do not wait
+	 * for the whole copy (plan 28, V2). It finishes even if the store closes.
+	 */
+	copy(path: string): Promise<void>;
 	close(): void;
 }
+
+/** Pages per step of a copy: about 1 MB with SQLite's 4 KB pages. */
+const COPY_RATE = 256;
 
 type Row = Record<string, unknown>;
 
@@ -66,10 +75,35 @@ export class CareerTooNew extends Error {
 	}
 }
 
+/**
+ * A connection in WAL (plan 28, G3): a COMMIT reaches the log on disk before
+ * the answer, so a killed process reopens at its last COMMIT.
+ */
 const connect = (path: string) => {
 	const db = new DatabaseSync(path);
-	db.exec("PRAGMA synchronous = FULL");
+	try {
+		db.exec("PRAGMA journal_mode = WAL");
+		db.exec("PRAGMA synchronous = FULL");
+	} catch (error) {
+		db.close();
+		throw error;
+	}
 	return db;
+};
+
+/** Moves the log into the file, so a closed career is one file, and closes it. */
+const close = (db: DatabaseSync) => {
+	try {
+		db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+	} finally {
+		db.close();
+	}
+};
+
+/** The career's file and the WAL files SQLite keeps beside it. */
+const removeCareer = (path: string) => {
+	for (const suffix of ["", "-wal", "-shm"])
+		rmSync(`${path}${suffix}`, { force: true });
 };
 
 const transaction = (db: DatabaseSync, write: () => void) => {
@@ -186,7 +220,10 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 		const apply = writes(record);
 		transaction(db, () => apply(db));
 	},
-	close: () => db.close(),
+	copy: async (path) => {
+		await backup(db, path, { rate: COPY_RATE });
+	},
+	close: () => close(db),
 });
 
 /**
@@ -207,7 +244,13 @@ export const createCareer = (
 ): CareerStore => {
 	if (existsSync(path)) throw new Error(`A career already exists at ${path}`);
 	const first = writes(career.record);
-	const db = connect(path);
+	let db: DatabaseSync;
+	try {
+		db = connect(path);
+	} catch (error) {
+		removeCareer(path);
+		throw error;
+	}
 	try {
 		transaction(db, () => {
 			db.exec(SCHEMA_V1);
@@ -232,7 +275,7 @@ export const createCareer = (
 		});
 	} catch (error) {
 		db.close();
-		rmSync(path, { force: true });
+		removeCareer(path);
 		throw error;
 	}
 	return storeOf(db);

@@ -11,6 +11,7 @@ import {
 	createDispatcher,
 	openSession,
 	type Session,
+	SIM_VERSION,
 } from "@rift-legends/core";
 import { afterEach } from "vitest";
 import { z } from "zod";
@@ -113,7 +114,8 @@ export const snapshot: Snapshot<Toy> = (state) => ({
 export const meta: CareerMeta = {
 	gameVersion: "0.1.0",
 	contentVersion: 64769372,
-	simVersion: 22,
+	// This build's rules: opening it upgrades nothing (#808 copies before that).
+	simVersion: SIM_VERSION,
 };
 
 /** The content copy as its module serializes it, keys in their own order. */
@@ -148,11 +150,17 @@ export const created = (
 };
 
 /** Reads the file through its own connection, as another process would. */
+/**
+ * Reads a file without changing it. Not `readOnly`: in WAL a read-only
+ * connection cannot remove the `-wal` and `-shm` it creates.
+ */
 export const peek = <T>(path: string, read: (db: DatabaseSync) => T): T => {
-	const db = new DatabaseSync(path, { readOnly: true });
+	const db = new DatabaseSync(path);
 	try {
+		db.exec("PRAGMA query_only = ON");
 		return read(db);
 	} finally {
+		db.exec("PRAGMA query_only = OFF");
 		db.close();
 	}
 };

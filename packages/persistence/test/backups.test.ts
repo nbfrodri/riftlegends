@@ -1,0 +1,298 @@
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { type Session, SIM_VERSION } from "@rift-legends/core";
+import { describe, expect, it } from "vitest";
+import {
+	type CareerFile,
+	careerLibrary,
+	openCareer,
+	persistCommand,
+	SCHEMA_VERSION,
+} from "../index";
+import {
+	add,
+	firstCareer,
+	label,
+	peek,
+	storedFacts,
+	type Toy,
+	tempDir,
+	toy,
+} from "./toy";
+
+// Plan 28, B1 to B3 (#808): a copy of the career at the start of each month
+// of the game, the last 3 kept, and a safety copy before a build replaces the
+// career's file (a migration or a simulation upgrade). The game's month comes
+// from the date the career's module saves, never from the host's clock.
+
+const root = tempDir();
+const folder = () => join(root(), "careers");
+const file = (id: string) => join(folder(), `${id}.sqlite`);
+const backups = (id: string) => join(folder(), "backups", id);
+
+/** The files of a career's backups folder, or none. */
+const copiesOf = (id: string) =>
+	existsSync(backups(id)) ? readdirSync(backups(id)).sort() : [];
+
+const library = (onCopyError?: (error: unknown) => void) =>
+	careerLibrary(folder(), () => new Date(Date.UTC(2026, 11, 1)), onCopyError);
+
+/** A new career on 2 January 2026 (the toy's first day), open. */
+const created = (careers = library(), id = "c1") => {
+	const { session, career } = firstCareer();
+	return { store: careers.create(id, { ...career, label }), session };
+};
+
+/** Plays one toy day per date: each command saves that game date. */
+const play = (
+	store: CareerFile,
+	from: Session<Toy>,
+	...dates: readonly string[]
+) => {
+	let session = from;
+	for (const gameDate of dates)
+		session = persistCommand(
+			store,
+			toy.handle,
+			session,
+			add(session, 1),
+			(state) => ({
+				state: JSON.stringify(state),
+				gameDate,
+			}),
+		).session;
+	return session;
+};
+
+const setMeta = (id: string, sql: string) => {
+	const db = new DatabaseSync(file(id));
+	db.exec(sql);
+	db.close();
+};
+
+const quickCheck = (path: string) =>
+	peek(path, (db) => db.prepare("PRAGMA quick_check").all());
+
+const metaOf = (path: string) =>
+	peek(path, (db) =>
+		db.prepare("SELECT schema_version, sim_version, game_date FROM meta").get(),
+	);
+
+/** Every table of a file, with its SQL and its rows. */
+const contents = (path: string) =>
+	peek(path, (db) =>
+		db
+			.prepare(
+				"SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name",
+			)
+			.all()
+			.map(({ name, sql }) => ({
+				sql,
+				rows: db.prepare(`SELECT * FROM "${String(name)}" ORDER BY 1`).all(),
+			})),
+	);
+
+describe("monthly copies (B1)", () => {
+	it("copies the career after the command that reaches a new month", async () => {
+		const { store, session } = created();
+		const next = play(store, session, "2026-01-15", "2026-01-31");
+		await store.backedUp();
+		expect(copiesOf("c1")).toEqual([]);
+
+		play(store, next, "2026-02-01");
+		await store.backedUp();
+		store.close();
+		expect(copiesOf("c1")).toEqual(["month-2026-02.sqlite"]);
+		expect(metaOf(join(backups("c1"), "month-2026-02.sqlite"))).toEqual(
+			expect.objectContaining({ game_date: "2026-02-01" }),
+		);
+	});
+
+	it("makes one copy, at the end, when one command crosses two months", async () => {
+		const { store, session } = created();
+		play(store, session, "2026-04-02");
+		await store.backedUp();
+		store.close();
+		expect(copiesOf("c1")).toEqual(["month-2026-04.sqlite"]);
+	});
+
+	it("keeps the last 3 copies: the fourth deletes the oldest", async () => {
+		const { store, session } = created();
+		let next = session;
+		for (const date of ["2026-02-01", "2026-03-01", "2026-04-01"]) {
+			next = play(store, next, date);
+			await store.backedUp();
+		}
+		expect(copiesOf("c1")).toEqual([
+			"month-2026-02.sqlite",
+			"month-2026-03.sqlite",
+			"month-2026-04.sqlite",
+		]);
+
+		play(store, next, "2026-05-01");
+		await store.backedUp();
+		store.close();
+		expect(copiesOf("c1")).toEqual([
+			"month-2026-03.sqlite",
+			"month-2026-04.sqlite",
+			"month-2026-05.sqlite",
+		]);
+	});
+
+	it("starts from the month a reopened career had reached", async () => {
+		const careers = library();
+		const { store, session } = created(careers);
+		const next = play(store, session, "2026-02-01");
+		await store.backedUp();
+		store.close();
+
+		const reopened = careers.open("c1");
+		const later = play(reopened, next, "2026-02-20");
+		await reopened.backedUp();
+		expect(copiesOf("c1")).toEqual(["month-2026-02.sqlite"]);
+
+		play(reopened, later, "2026-03-01");
+		await reopened.backedUp();
+		reopened.close();
+		expect(copiesOf("c1")).toEqual([
+			"month-2026-02.sqlite",
+			"month-2026-03.sqlite",
+		]);
+	});
+
+	it("keeps the command when a copy fails, leaves no half copy and reports it", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = created(library((error) => errors.push(error)));
+		// A file where the backups folder goes: the copy cannot be written.
+		mkdirSync(join(folder(), "backups"));
+		writeFileSync(backups("c1"), "x");
+
+		const next = play(store, session, "2026-02-01");
+		await store.backedUp();
+		expect(errors).toHaveLength(1);
+		expect(store.load().position).toBe(next.position);
+		store.close();
+		expect(readFileSync(backups("c1"), "utf8")).toBe("x");
+	});
+});
+
+describe("a copy is the career (B3)", () => {
+	it("passes quick_check and holds the facts, state and series it had", async () => {
+		const { store, session } = created();
+		play(store, session, "2026-01-20", "2026-02-01");
+		await store.backedUp();
+		const copy = join(backups("c1"), "month-2026-02.sqlite");
+
+		expect(quickCheck(copy)).toEqual([{ quick_check: "ok" }]);
+		expect(storedFacts(copy)).toEqual(storedFacts(file("c1")));
+		const reopened = openCareer(copy);
+		expect(reopened.load()).toEqual(store.load());
+		reopened.close();
+		store.close();
+	});
+});
+
+describe("a safety copy before replacing the file (B2)", () => {
+	const frozen = join(import.meta.dirname, "fixtures", "schema-v1.sql");
+	const safety = (id: string) => join(backups(id), "safety.sqlite");
+
+	/** The frozen v1 career at `careers/<id>.sqlite`. */
+	const v1 = (id: string, sql = "") => {
+		mkdirSync(folder(), { recursive: true });
+		const db = new DatabaseSync(file(id));
+		db.exec(readFileSync(frozen, "utf8"));
+		db.exec(sql);
+		db.close();
+	};
+
+	it("copies a career of an earlier schema before migrating it", () => {
+		v1("old");
+		const before = storedFacts(file("old"));
+		library().open("old").close();
+
+		expect(copiesOf("old")).toEqual(["safety.sqlite"]);
+		expect(quickCheck(safety("old"))).toEqual([{ quick_check: "ok" }]);
+		expect(metaOf(safety("old"))).toEqual(
+			expect.objectContaining({ schema_version: 1 }),
+		);
+		expect(storedFacts(safety("old"))).toEqual(before);
+		expect(metaOf(file("old"))).toEqual(
+			expect.objectContaining({ schema_version: SCHEMA_VERSION }),
+		);
+	});
+
+	it("leaves the career as it was and its copy when the migration fails", () => {
+		// The v2 migration adds `team`: a meta that already has it fails it.
+		v1("old", "ALTER TABLE meta ADD COLUMN team TEXT NOT NULL DEFAULT ''");
+		const before = contents(file("old"));
+
+		expect(() => library().open("old")).toThrow(/team/);
+		expect(contents(file("old"))).toEqual(before);
+		expect(contents(safety("old"))).toEqual(before);
+	});
+
+	it("copies a career saved with an earlier simulation before it is upgraded", () => {
+		const careers = library();
+		created(careers).store.close();
+		setMeta("c1", `UPDATE meta SET sim_version = ${SIM_VERSION - 1}`);
+
+		careers.open("c1").close();
+		expect(copiesOf("c1")).toEqual(["safety.sqlite"]);
+		expect(metaOf(safety("c1"))).toEqual(
+			expect.objectContaining({ sim_version: SIM_VERSION - 1 }),
+		);
+	});
+
+	it("keeps only the last safety copy, apart from the monthly ones", async () => {
+		const careers = library();
+		const { store, session } = created(careers);
+		let next = session;
+		for (const date of ["2026-02-01", "2026-03-01", "2026-04-01"]) {
+			next = play(store, next, date);
+			await store.backedUp();
+		}
+		store.close();
+		// Saves keep the older rules: each opening would upgrade them.
+		setMeta("c1", `UPDATE meta SET sim_version = ${SIM_VERSION - 1}`);
+		const first = careers.open("c1");
+		next = play(first, next, "2026-04-10");
+		first.close();
+		const second = careers.open("c1");
+		play(second, next, "2026-05-01");
+		await second.backedUp();
+		second.close();
+
+		expect(copiesOf("c1")).toEqual([
+			"month-2026-03.sqlite",
+			"month-2026-04.sqlite",
+			"month-2026-05.sqlite",
+			"safety.sqlite",
+		]);
+		// The safety copy is the career as the last opening found it.
+		expect(metaOf(safety("c1"))).toEqual(
+			expect.objectContaining({ game_date: "2026-04-10" }),
+		);
+	});
+
+	it("makes no copy of a career that opening does not replace", () => {
+		const careers = library();
+		created(careers).store.close();
+		careers.open("c1").close();
+		expect(copiesOf("c1")).toEqual([]);
+	});
+
+	it("makes no copy of a career it refuses to open", () => {
+		const careers = library();
+		created(careers).store.close();
+		setMeta("c1", `UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`);
+		expect(() => careers.open("c1")).toThrow(/career-too-new/);
+		expect(existsSync(join(folder(), "backups"))).toBe(false);
+	});
+});
