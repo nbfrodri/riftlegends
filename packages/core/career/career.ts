@@ -36,7 +36,7 @@ interface CareerVersions {
 	readonly schema: number;
 }
 
-export interface Career {
+interface Career {
 	readonly team: string;
 	readonly versions: CareerVersions;
 	/** The set the career copied, and its copy: later loads never change it. */
