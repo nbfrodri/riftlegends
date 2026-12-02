@@ -51,13 +51,14 @@ test("Quit in the main menu closes the app", async ({
 	);
 	try {
 		const page = await app.firstWindow();
+		const child = app.process();
 		const closed = app.waitForEvent("close");
 		await page
 			.getByRole("navigation", { name: "Main menu" })
 			.getByRole("button", { name: "Quit" })
 			.click();
 		await closed;
-		expect(app.process().exitCode).toBe(0);
+		await expect.poll(() => child.exitCode).toBe(0);
 	} finally {
 		await app.close();
 	}
