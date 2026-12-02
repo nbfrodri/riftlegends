@@ -2,9 +2,9 @@ import type { Side } from "@rift-legends/contracts";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
 import { gameSecond } from "../player-state";
-import { GRUBS, type MatchState, minuteOf, SOUL } from "../state";
+import { GRUBS, type MatchState, SOUL } from "../state";
 import { windowBoost } from "../ultimates";
-import { type Contest, paid, roll } from "./contest";
+import { type Contest, paid, roll, type Window } from "./contest";
 import { edge, outcome, used } from "./edge";
 import { trySteal } from "./steal";
 
@@ -19,17 +19,55 @@ const PRIORITY_POINTS = 30_000;
 const soul = (state: MatchState) =>
 	state.blue.dragons >= SOUL || state.red.dragons >= SOUL;
 
-const AVAILABLE: Record<Objective, (state: MatchState) => boolean> = {
+type Pit = Objective | "grub";
+
+const AVAILABLE: Record<Pit, (state: MatchState) => boolean> = {
+	grub: (state) => state.blue.grubs + state.red.grubs === 0,
 	dragon: (state) => !soul(state),
-	herald: (state) =>
-		state.minute < minuteOf(state.context.rules.objectives.baron.first),
+	// One herald a game: taken, it is gone (#904).
+	herald: (state) => state.blue.heralds + state.red.heralds === 0,
 	baron: () => true,
 	elder: soul,
 };
 
-/** Whether the objective has spawned and can be taken now. */
-export const objectiveUp = (state: MatchState, kind: Objective) =>
-	state.minute >= state.objectives[kind] && AVAILABLE[kind](state);
+/** Second of the game a pit's objective leaves, if it does (#904). */
+function despawnOf(state: MatchState, kind: Pit) {
+	const { objectives } = state.context.rules;
+	return kind === "grub" || kind === "herald"
+		? objectives[kind].despawn
+		: undefined;
+}
+
+/** Whether the objective has spawned, has not left and can be taken at `at`. */
+export function objectiveUp(state: MatchState, kind: Pit, at: number) {
+	const despawn = despawnOf(state, kind);
+	return (
+		state.objectives[kind] <= at &&
+		(despawn === undefined || at < despawn) &&
+		AVAILABLE[kind](state)
+	);
+}
+
+/**
+ * The seconds of the current minute the objective is up in (#904), or null:
+ * from its spawn or respawn until it leaves, each at its exact second.
+ */
+function pitWindow(state: MatchState, kind: Pit): Window | null {
+	if (!AVAILABLE[kind](state)) return null;
+	const start = gameSecond(state.minute, 0);
+	const ready = state.objectives[kind] - start;
+	const despawn = despawnOf(state, kind);
+	const left = despawn === undefined ? 60 : despawn - start;
+	const from = ready > 0 ? ready : 0;
+	const to = left < 60 ? left : 60;
+	return from < to ? [from, to] : null;
+}
+
+/** A pit's contest is due in the minutes its objective is up in, inside them. */
+const inPit = (kind: Pit) => ({
+	due: (state: MatchState) => pitWindow(state, kind) !== null,
+	window: (state: MatchState): Window => pitWindow(state, kind) ?? [0, 60],
+});
 
 const FAVOURED_BY: Record<Objective, "dragon" | "baron"> = {
 	dragon: "dragon",
@@ -50,7 +88,7 @@ export function pitChance(state: MatchState, at: number) {
 /** The opening contest decides who controls the pit and starts the objective. */
 const objective = (kind: Objective, id: number): Contest => ({
 	id,
-	due: (state) => objectiveUp(state, kind),
+	...inPit(kind),
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		// Nobody walks into the pit on its own: the big objectives are mostly
@@ -105,16 +143,13 @@ const objective = (kind: Objective, id: number): Contest => ({
 const GRUB_SPLIT = 1500;
 
 /**
- * The one group of void grubs, a single contest from the first minute until
- * they despawn: the winner usually takes all three, sometimes two and the
+ * The one group of void grubs, a single contest from their spawn until they
+ * leave: the winner usually takes all three, sometimes two and the
  * other side one. It draws from its own stream (`CONTEST_IDS.grub`).
  */
 const grub: Contest = {
 	id: CONTEST_IDS.grub,
-	due: (state) =>
-		state.minute >= state.objectives.grub &&
-		state.minute < minuteOf(state.context.rules.objectives.grub.despawn) &&
-		state.blue.grubs + state.red.grubs === 0,
+	...inPit("grub"),
 	resolve(state, rng, second) {
 		const priority = (side: Side): MatchCause | undefined =>
 			state.context[side].strategy.objectives === FAVOURED_BY.herald

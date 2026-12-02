@@ -30,10 +30,10 @@ const progress = (next: Target) =>
 				: next.tier;
 
 /** The structure of `loser` that is furthest along, by lane order on a tie. */
-function structure(loser: Loss, minute: number, closing: boolean) {
+function structure(loser: Loss, at: number, closing: boolean) {
 	let best: { lane: Lane; next: Target } | null = null;
 	for (const lane of LANES) {
-		const next = target(loser, lane, minute, closing);
+		const next = target(loser, lane, at, closing);
 		if (next && (!best || progress(next) > progress(best.next))) {
 			best = { lane, next };
 		}
@@ -45,11 +45,19 @@ type Goal =
 	| { kind: "objective"; objective: Objective }
 	| { kind: "structure"; lane: Lane; next: Target };
 
-/** What the winner goes for: the nexus, then a baron or elder, then the rest. */
-function goal(state: MatchState, side: Side, closing: boolean): Goal | null {
-	const found = structure(state[other(side)], state.minute, closing);
+/**
+ * What the winner goes for at second `at` of the game: the nexus, then a
+ * baron or elder, then the rest.
+ */
+function goal(
+	state: MatchState,
+	side: Side,
+	closing: boolean,
+	at: number,
+): Goal | null {
+	const found = structure(state[other(side)], at, closing);
 	if (found?.next.kind === "nexus") return { kind: "structure", ...found };
-	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind));
+	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind, at));
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
 }
@@ -87,7 +95,7 @@ export function stepWindow(
 	const closing =
 		upAt(state, now)[other(side)].length <= rules.closeWithUp &&
 		state.minute >= rules.nexusFrom;
-	const aim = goal(state, side, closing);
+	const aim = goal(state, side, closing, now);
 	if (!aim) return { events: [], window: null };
 	// One draw is kept apart: the contest below starts at the next one.
 	rng.next();

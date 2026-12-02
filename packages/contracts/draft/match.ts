@@ -423,7 +423,8 @@ export const matchContent = z
 				/** One group of three, up from `first` until `despawn`; no respawn. */
 				grub: z.strictObject({ first: seconds, despawn: seconds }),
 				dragon: timer,
-				herald: timer,
+				/** Up from `first` until `despawn`, once: it does not respawn (#904). */
+				herald: z.strictObject({ first: seconds, despawn: seconds }),
 				baron: timer,
 				elder: timer,
 			}),
@@ -574,9 +575,9 @@ const mapSide = z.strictObject({
 	towers: lanes,
 	/** Nexus towers this side has down (0 to 2); they rebuild (#883). */
 	nexusTowers: position,
-	/** Minute each nexus tower that is down is back, soonest first. */
+	/** Second of the game each nexus tower that is down is back, soonest first. */
 	nexusRespawns: z.array(position).max(2),
-	/** Minute each lost inhibitor is back; null while it stands. */
+	/** Second of the game each lost inhibitor is back; null while it stands (#904). */
 	inhibitors: lanesBack,
 	/** Dragons this side has taken. */
 	dragons: position,

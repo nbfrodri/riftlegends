@@ -23,7 +23,14 @@ import { applyEvents, createMatch, type MatchState, other } from "./state";
 
 const base = lazy(() => createMatch(matchSetup()));
 const { rules } = fictionalMatchContent;
-const NEVER = { grub: 999, dragon: 999, herald: 999, baron: 999, elder: 999 };
+/** Second of the game each objective is up: never, in these tests (#904). */
+const NEVER = {
+	grub: 99_999,
+	dragon: 99_999,
+	herald: 99_999,
+	baron: 99_999,
+	elder: 99_999,
+};
 
 /** A fight won by `side`; each kill of the loser is `[role, fightSecond, respawnAt]`. */
 function fight(
@@ -192,7 +199,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		const state: MatchState = {
 			...base(),
 			minute: 30,
-			objectives: { ...NEVER, baron: 20 },
+			objectives: { ...NEVER, baron: at(21, 0) },
 			window: open,
 		};
 		const { events } = stepWindow(dead(state), createRng(1));
@@ -296,7 +303,7 @@ const openBase = (state: MatchState, minute: number): MatchState => ({
 	red: {
 		...state.red,
 		towers: { top: 3, mid: 3, bot: 3 },
-		inhibitors: { top: minute + 4, mid: 0, bot: 0 },
+		inhibitors: { top: at(minute + 4, 0), mid: 0, bot: 0 },
 	},
 });
 

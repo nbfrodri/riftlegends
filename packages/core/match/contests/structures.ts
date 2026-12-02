@@ -45,24 +45,23 @@ export type Target =
 	| { readonly kind: "nexus" };
 
 /**
- * The next structure of `loser` the push in `lane` reaches, if any. The nexus
- * is reached only when `closing`: a push of the minute never ends the game,
- * only a window after a won fight does (plan 08, #530).
+ * The next structure of `loser` the push in `lane` reaches at second `at` of
+ * the game, if any. The nexus is reached only when `closing`: a push of the
+ * minute never ends the game, only a window after a won fight does (plan 08,
+ * #530).
  */
 export function target(
 	loser: Loss,
 	lane: Lane,
-	minute: number,
+	at: number,
 	closing = false,
 ): Target | null {
 	if (loser.towers[lane] < 3) {
 		return { kind: "tower", tier: (loser.towers[lane] + 1) as 1 | 2 | 3 };
 	}
-	if (loser.inhibitors[lane] <= minute) return { kind: "inhibitor" };
-	if (nexusTowersDown(loser, minute) < 2) return { kind: "tower", tier: 4 };
-	if (closing && inhibitorDown(loser as MatchState["blue"], minute)) {
-		return { kind: "nexus" };
-	}
+	if (loser.inhibitors[lane] <= at) return { kind: "inhibitor" };
+	if (nexusTowersDown(loser, at) < 2) return { kind: "tower", tier: 4 };
+	if (closing && inhibitorDown(loser, at)) return { kind: "nexus" };
 	return null;
 }
 
@@ -80,6 +79,9 @@ export function structureEvent(
 	base: Pick<ContestEvent, "side" | "second" | "kills" | "chance" | "causes">,
 ): { event: ContestEvent; loss: Loss } {
 	const atBase = `base-${other(winner)}` as const;
+	// Down for the rest of the minute; the state sets its respawn.
+	const fell = gameSecond(minute, base.second);
+	const rest = gameSecond(minute + 1, 0);
 	if (next.kind === "nexus") {
 		return {
 			event: { ...base, kind: "nexus", zone: atBase, gold: paid(winner, 0) },
@@ -94,8 +96,7 @@ export function structureEvent(
 				zone: `lane-${lane}`,
 				gold: paid(winner, economy.inhibitor),
 			},
-			// Down from now on; the state sets its respawn.
-			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: minute + 1 } },
+			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: rest } },
 		};
 	}
 	const gold = paid(winner, economy.tower);
@@ -112,10 +113,9 @@ export function structureEvent(
 			}
 		: {
 				event: { ...base, kind: "tower", tier: 4, zone: atBase, gold },
-				// Down from now on; the state sets its respawn.
 				loss: {
 					...loss,
-					nexusTowers: felledNexusTower(loss.nexusTowers, minute, minute + 1),
+					nexusTowers: felledNexusTower(loss.nexusTowers, fell, rest),
 				},
 			};
 }
@@ -169,10 +169,12 @@ const push: Contest = {
 			);
 			const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 			const loser = other(winner);
+			// The second this lane's structure would fall at.
+			const second = seconds[events.length] ?? 59;
 			const next = target(
 				lost[loser],
 				lane,
-				state.minute,
+				gameSecond(state.minute, second),
 				state.minute >= state.context.rules.conversion.nexusFrom,
 			);
 			if (!next || !roll(rng, pushChance(state, winner, next))) continue;
@@ -185,7 +187,7 @@ const push: Contest = {
 				economy,
 				{
 					side: winner,
-					second: seconds[events.length] ?? 59,
+					second,
 					kills: [],
 					...outcome(result, winner),
 				},

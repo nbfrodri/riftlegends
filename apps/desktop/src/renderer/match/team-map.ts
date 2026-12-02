@@ -36,6 +36,8 @@ export interface TeamMap {
 
 const left = (minute: number, second: number) =>
 	Math.max(0, minute * 60 - second);
+/** Seconds from `second` until the second of the game `back` (#904). */
+const until = (back: number, second: number) => Math.max(0, back - second);
 
 /** A side's view of `map` at `second` of the game; `nexusDown` once its nexus falls. */
 export function teamMap(
@@ -53,7 +55,7 @@ export function teamMap(
 			})),
 			inhibitor: {
 				standing: back === null,
-				respawnIn: back === null ? null : left(back, second),
+				respawnIn: back === null ? null : until(back, second),
 			},
 		};
 	});

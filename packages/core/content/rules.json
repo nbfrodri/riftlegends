@@ -10,7 +10,7 @@
 		},
 		"herald": {
 			"first": 900,
-			"respawn": 360
+			"despawn": 1185
 		},
 		"baron": {
 			"first": 1200,

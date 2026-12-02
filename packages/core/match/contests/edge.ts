@@ -76,6 +76,8 @@ function strength(
 	up: readonly Role[],
 	/** Composure, experience, resilience and focus of the living (#767). */
 	mind: LivingMental,
+	/** Second of the game the contest is played at. */
+	at: number,
 	lane?: Lane,
 ) {
 	const { profile } = state.context[side];
@@ -119,8 +121,8 @@ function strength(
 	const own = state[side];
 	const rival = state[side === "blue" ? "red" : "blue"];
 	const base =
-		nexusTowersDown(rival, state.minute) +
-		LANES.filter((lane) => rival.inhibitors[lane] > state.minute).length;
+		nexusTowersDown(rival, at) +
+		LANES.filter((lane) => rival.inhibitors[lane] > at).length;
 	if (contest === "siege") add("structures", base * STRUCTURE_POINTS);
 	else if (contest === "fight") {
 		// The side that has the rival's base open fights with the map behind it.
@@ -192,16 +194,10 @@ export function edge(
 		blue: livingMental(state.context.blue.mental, weights, up.blue),
 		red: livingMental(state.context.red.mental, weights, up.red),
 	};
-	const blue = strength(
-		state,
-		"blue",
-		contest,
-		weights,
-		up.blue,
-		minds.blue,
-		lane,
-	);
-	const red = strength(state, "red", contest, weights, up.red, minds.red, lane);
+	const strengthOf = (side: Side) =>
+		strength(state, side, contest, weights, up[side], minds[side], at, lane);
+	const blue = strengthOf("blue");
+	const red = strengthOf("red");
 	// Communication counts in the contest and in the phase it is played in (#768).
 	const share = (shareOf(contest, "communication") +
 		shareOf(phaseOf(state.minute), "communication")) as Fixed;
