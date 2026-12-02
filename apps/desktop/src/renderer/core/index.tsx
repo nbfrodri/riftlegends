@@ -1,11 +1,12 @@
-import type {
-	CONTRACT_VERSION,
-	CommandRequest,
-	CoreError,
-	CoreModule,
-	QueryKind,
-	QueryParams,
-	QueryViews,
+import {
+	type CONTRACT_VERSION,
+	type CommandRequest,
+	type CoreError,
+	type CoreModule,
+	EXPORT_FAILURES,
+	type QueryKind,
+	type QueryParams,
+	type QueryViews,
 } from "@rift-legends/contracts";
 import {
 	useMutation,
@@ -25,7 +26,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreApi, CoreFact } from "../../shared/bridge";
-import { SaveFailedDialog } from "./save-failed";
+import { reasonKey, SaveFailedDialog } from "./save-failed";
 
 /** A request the core answered with `{ ok: false, error }`. */
 export class CoreRequestError extends Error {
@@ -198,10 +199,23 @@ export function useCoreCommand<M extends CoreModule>(_module: M) {
 	});
 }
 
-/** The translated text of a core error (plan 04, R3). */
+type ExportFailure = (typeof EXPORT_FAILURES)[number];
+
+/** Why the disk refused a career file, for the errors that say it (plan 28). */
+function reasonOf({ code, params }: CoreError) {
+	if (code === "save-failed") return reasonKey(params.reason);
+	if (
+		code === "export-failed" &&
+		EXPORT_FAILURES.includes(params.reason as ExportFailure)
+	)
+		return `exportFailed.reason.${params.reason as ExportFailure}` as const;
+	return undefined;
+}
+
+/** The translated text of a core error (plan 04, R3), with its reason. */
 export function CoreErrorMessage({ error }: { error: CoreRequestError }) {
 	const { t } = useTranslation();
-	return (
-		<p role="alert">{t(`errors.${error.error.code}`, error.error.params)}</p>
-	);
+	const reason = reasonOf(error.error);
+	const message = t(`errors.${error.error.code}`, error.error.params);
+	return <p role="alert">{reason ? `${message} ${t(reason)}` : message}</p>;
 }
