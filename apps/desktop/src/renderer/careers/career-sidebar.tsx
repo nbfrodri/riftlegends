@@ -214,7 +214,7 @@ export function CareerSidebar({
 					<>
 						<span aria-hidden="true">{crest}</span>
 						<div className="min-w-0 flex-1">
-							<strong className="block truncate font-bold font-display text-[17px] leading-tight tracking-[-0.02em]">
+							<strong className="line-clamp-2 break-words font-bold font-display text-[15px] leading-tight tracking-[-0.02em]">
 								{team?.name}
 							</strong>
 							{date && (

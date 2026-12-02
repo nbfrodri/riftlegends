@@ -130,7 +130,10 @@ function Season({
 				<Heading title={title}>
 					<p className="mt-2 flex flex-wrap gap-x-5 text-[14px] tabular-nums">
 						<span className="text-muted">
-							{t("competition.season", { year: view.year })}
+							{t(
+								onRestart ? "competition.season" : "competition.careerSeason",
+								{ year: view.year },
+							)}
 						</span>
 						{view.day === null ? (
 							<b className="font-semibold">{t("competition.over")}</b>

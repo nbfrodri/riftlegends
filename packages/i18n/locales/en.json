@@ -1122,6 +1122,7 @@
 	"tournament.error.size.doubleElim": "Double elimination needs 4, 8, 16 or 32 teams.",
 	"competition.creating": "Preparing the exhibition season…",
 	"competition.season": "Exhibition season {{year}}",
+	"competition.careerSeason": "{{year}} season",
 	"competition.today": "Day {{day}}, {{date}}",
 	"competition.over": "Season over",
 	"competition.newSeason": "New season",
