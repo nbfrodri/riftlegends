@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { mapPoint, PITS } from "../src/renderer/match/rift-layout";
 import { expect, test } from "./fixtures";
 import { playQuickDraftBo5 } from "./quick-draft-flow";
 
@@ -55,6 +56,17 @@ async function expectMapToFill(page: Page, size: string) {
 			page.getByRole("region", { name: `Estructuras y objetivos de ${team}` }),
 			size,
 		).toBeInViewport({ ratio: 1 });
+	// Each pit's objective icon is centred on the pit's real position.
+	for (const pit of ["baron", "dragon"] as const) {
+		const icon = await boxOf(page, `[data-pit=${pit}] [data-pit-icon]`);
+		const { left, top } = mapPoint(PITS[pit]);
+		const off = {
+			x: icon.x + icon.width / 2 - (rift.x + (rift.width * left) / 100),
+			y: icon.y + icon.height / 2 - (rift.y + (rift.height * top) / 100),
+		};
+		expect(Math.abs(off.x), `${size} ${pit}`).toBeLessThanOrEqual(1);
+		expect(Math.abs(off.y), `${size} ${pit}`).toBeLessThanOrEqual(1);
+	}
 }
 
 /** The face to face table reaches the bottom of its panel; spells are big. */

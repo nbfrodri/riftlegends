@@ -158,6 +158,53 @@ test("each pit shows when its next objective spawns, beside it", async () => {
 	expect(placed(baron)).toEqual(percent(PITS.baron));
 });
 
+/**
+ * The only mark in a pit's flow: what is centred on the pit's world position.
+ * Everything else (timer and effects) is taken out of the flow beside it.
+ */
+const inFlow = (pit: string) => {
+	const anchor = document.querySelector(`[data-pit=${pit}] > *`);
+	return [...(anchor?.children ?? [])].filter(
+		(child) => !child.className.toString().split(" ").includes("absolute"),
+	);
+};
+
+test.each([
+	["baron", "grub", "left-[calc(100%"],
+	["dragon", "dragon", "right-[calc(100%"],
+] as const)(
+	"the %s pit's objective icon sits exactly on the pit, with the timer beside it",
+	async (pit, objective, side) => {
+		const { container } = await renderMap(
+			{ blue: teamMap(intact, 0), red: teamMap(intact, 0) },
+			{ pits, second: 240 },
+		);
+		const centred = inFlow(pit);
+		expect(centred).toHaveLength(1);
+		expect(centred[0]?.getAttribute("data-pit-icon")).toBe(objective);
+		const wrapper = container.querySelector<HTMLElement>(`[data-pit=${pit}]`);
+		expect(wrapper?.style.left).toBe(percent(PITS[pit]).left);
+		expect(wrapper?.style.top).toBe(percent(PITS[pit]).top);
+		// The timer names the objective; its icon is the one on the pit.
+		const timer = screen.getByRole("region", {
+			name: pit === "baron" ? "Foso del barón" : "Foso del dragón",
+		});
+		const holder = timer.closest(".absolute") as HTMLElement;
+		expect(holder.className).toContain(side);
+		expect(timer.querySelector("img, svg")).toBeNull();
+	},
+);
+
+test("without timers each pit still shows one icon on its centre", async () => {
+	await renderMap({ blue: teamMap(intact, 0), red: teamMap(intact, 0) });
+	expect(inFlow("baron").map((el) => el.getAttribute("data-pit-icon"))).toEqual(
+		["baron"],
+	);
+	expect(
+		inFlow("dragon").map((el) => el.getAttribute("data-pit-icon")),
+	).toEqual(["dragon"]);
+});
+
 test("active effects sit by the pit they come from, in their team's colour", async () => {
 	await renderMap({
 		blue: teamMap(
