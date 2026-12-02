@@ -13,7 +13,10 @@ import type { CoreApi, CoreCommand, CoreFact } from "../src/shared/bridge";
 // in that order.
 
 afterEach(cleanup);
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+	localStorage.clear();
+	mySeries.set("stop");
+});
 
 interface At {
 	readonly day: number;
@@ -269,6 +272,15 @@ describe("A3: with «Simular», the coach plays the user's series and it goes on
 				([command]) => command.kind === "season.simulateSeries",
 			),
 		).toHaveLength(1);
+		expect(hook.result.current.pending).toBeNull();
+	});
+
+	test("a series left waiting goes to the coach once the setting says so", async () => {
+		const { api } = scriptedCore({ mine: 1 });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["series"]);
+		mySeries.set("simulate");
+		expect(await next(hook)).toEqual(["end"]);
 		expect(hook.result.current.pending).toBeNull();
 	});
 

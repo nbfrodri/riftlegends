@@ -1,6 +1,6 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
@@ -15,7 +15,10 @@ import { renderWithCore } from "./season-core";
 // team (I2), and «Continuar» in the sidebar plays to the next stop (A1 to A4).
 
 afterEach(cleanup);
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+	localStorage.clear();
+	mySeries.set("stop");
+});
 
 const careers = careersCore();
 
@@ -144,6 +147,19 @@ test("A1: Continuar plays to the user's series and waits for it, saying why", as
 			"Hoy",
 		),
 	).toBeTruthy();
+
+	// With «Simular» chosen now, the coach plays it and the career goes on (A3).
+	act(() => mySeries.set("simulate"));
+	await waitFor(() =>
+		expect(
+			sidebar
+				.getByRole("button", { name: "Continuar" })
+				.getAttribute("aria-disabled"),
+		).toBeNull(),
+	);
+	await next(user, sidebar);
+	const after = (await ask("career.overview")) as Overview;
+	expect(after.next?.series).not.toBe(first?.series);
 });
 
 test("A2: while it plays the button says Parar and the date goes up; Parar stops it", async () => {
