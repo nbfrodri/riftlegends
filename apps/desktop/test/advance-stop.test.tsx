@@ -1,0 +1,282 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { useSeasonAdvance } from "../src/renderer/competition/advance";
+import { CoreProvider } from "../src/renderer/core";
+import { mySeries } from "../src/renderer/settings/my-series";
+import type { CoreApi, CoreCommand } from "../src/shared/bridge";
+
+// Plan 14, A1 to A4 (#815): «Continuar» plays the career day after day, a few
+// series at a time, until the next stop: a draw, a board verdict, the user's
+// series or the end of the season. Several stops of one day come together,
+// in that order.
+
+afterEach(cleanup);
+beforeEach(() => localStorage.clear());
+
+interface At {
+	readonly day: number;
+	readonly batch: number;
+}
+
+interface Script {
+	/** Draws by `competition/stage` and the batch that makes them known. */
+	readonly draws?: Readonly<Record<string, At>>;
+	/** Batches whose facts close the same block with a board verdict. */
+	readonly verdicts?: readonly At[];
+	/** The day of the user's series: its last batch leaves it waiting. */
+	readonly mine?: number;
+	/** The career was reopened with the user's series already waiting. */
+	readonly waiting?: boolean;
+}
+
+const BATCHES = 2;
+const LAST_DAY = 6;
+
+const verdict = (position: number) => ({
+	type: "career.objectiveResolved",
+	position,
+	objective: "rift-league",
+	met: true,
+	placement: 2,
+});
+
+/**
+ * A career's season of one competition, two batches a day: a play-in from day
+ * 0 to 2 and a bracket from day 3 to 6.
+ */
+function scriptedCore({ draws = {}, verdicts = [], mine, waiting }: Script) {
+	let day = 0;
+	let batch = 0;
+	let position = 0;
+	let held = waiting ?? false;
+	const reached = (at: At) =>
+		day > at.day || (day === at.day && batch >= at.batch);
+	const stage = (id: string, startDay: number, endDay: number) => ({
+		stage: id,
+		play: "singleElim",
+		status: day > endDay ? "finished" : day >= startDay ? "live" : "pending",
+		startDay,
+		endDay,
+	});
+	const overview = () => ({
+		year: 2026,
+		day: day > LAST_DAY ? null : day,
+		competitions: [
+			{
+				id: "msi",
+				status: day > LAST_DAY ? "finished" : "live",
+				stages: [stage("playIn", 0, 2), stage("bracket", 3, LAST_DAY)],
+				draws: Object.entries(draws).map(([key, at]) => ({
+					stage: key.split("/")[1],
+					stages: [key.split("/")[1]],
+					status: reached(at) ? "ready" : "waiting",
+				})),
+			},
+		],
+	});
+	const schedule = () => [
+		{
+			id: "s9",
+			competition: "msi",
+			stage: "playIn",
+			day,
+			teams: ["forge", "gen"],
+			status: "ready",
+		},
+	];
+	const nextDay = () => {
+		day += 1;
+		batch = 0;
+	};
+	const api = {
+		open: vi.fn(async () => ({ ok: true as const, sessionId: 1 })),
+		send: vi.fn(async (command: CoreCommand) => {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			if (command.kind === "season.simulateSeries") {
+				held = false;
+				nextDay();
+				position += 1;
+				return { ok: true as const, position, facts: [] };
+			}
+			if (command.kind !== "season.playDay") throw new Error(command.kind);
+			if (held)
+				return {
+					ok: false as const,
+					error: {
+						code: "wrong-action" as const,
+						params: { expected: "season.playSeries" },
+					},
+				};
+			batch += 1;
+			position += 1;
+			const facts: Record<string, unknown>[] = verdicts.some(
+				(at) => at.day === day && at.batch === batch,
+			)
+				? [verdict(position)]
+				: [];
+			if (batch === BATCHES && mine === day) {
+				held = true;
+				facts.push({
+					type: "competition.seriesPending",
+					position,
+					series: "s9",
+					teams: ["forge", "gen"],
+				});
+			} else if (batch === BATCHES) nextDay();
+			return { ok: true as const, position, facts };
+		}),
+		end: async () => ({ ok: true as const }),
+		query: vi.fn(async (query: { kind: string }) => ({
+			ok: true as const,
+			view: query.kind === "competition.schedule" ? schedule() : overview(),
+		})),
+		subscribe: () => () => {},
+	} satisfies CoreApi;
+	const played = () =>
+		api.send.mock.calls.flatMap(([command]) =>
+			command.kind === "season.playDay"
+				? [(command.payload as { day: number }).day]
+				: [],
+		);
+	return { api, played };
+}
+
+function advance(api: CoreApi) {
+	const client = new QueryClient();
+	const wrapper = ({ children }: { children: ReactNode }) => (
+		<QueryClientProvider client={client}>
+			<CoreProvider api={api}>{children}</CoreProvider>
+		</QueryClientProvider>
+	);
+	return renderHook(
+		() => useSeasonAdvance({ sessionId: 1, position: { current: 0 } }),
+		{ wrapper },
+	);
+}
+
+async function next(hook: ReturnType<typeof advance>) {
+	let stops: unknown;
+	await act(async () => {
+		stops = await hook.result.current.start("stop");
+	});
+	return stops;
+}
+
+describe("A1: «Continuar» plays until the next stop", () => {
+	test("a board verdict stops it once its day is closed", async () => {
+		const { api, played } = scriptedCore({
+			verdicts: [{ day: 2, batch: 1 }],
+		});
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["meeting"]);
+		expect(played()).toEqual([0, 0, 1, 1, 2, 2]);
+		expect(hook.result.current.run).toBeNull();
+		expect(hook.result.current.busy).toBe(false);
+	});
+
+	test("a draw stops it and opens its ceremony; closing it does not go on", async () => {
+		const { api, played } = scriptedCore({
+			draws: { "msi/bracket": { day: 1, batch: 1 } },
+		});
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["draw"]);
+		expect(played()).toEqual([0, 0, 1, 1]);
+		expect(hook.result.current.draw).toEqual({
+			competition: "msi",
+			stage: "bracket",
+		});
+		act(() => hook.result.current.closeDraw());
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(hook.result.current.draw).toBeNull();
+		expect(played()).toEqual([0, 0, 1, 1]);
+		expect(hook.result.current.busy).toBe(false);
+	});
+
+	test("the user's series stops it and waits", async () => {
+		const { api, played } = scriptedCore({ mine: 3 });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["series"]);
+		expect(played()).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+		expect(hook.result.current.pending).toEqual({
+			series: "s9",
+			teams: ["forge", "gen"],
+		});
+	});
+
+	test("several stops of one day come together: draw, then board, then the series", async () => {
+		const { api, played } = scriptedCore({
+			draws: { "msi/bracket": { day: 2, batch: 1 } },
+			verdicts: [{ day: 2, batch: 1 }],
+			mine: 2,
+		});
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["draw", "meeting", "series"]);
+		expect(played()).toEqual([0, 0, 1, 1, 2, 2]);
+		expect(hook.result.current.draw).not.toBeNull();
+		expect(hook.result.current.pending).not.toBeNull();
+	});
+
+	test("without other stops it plays to the end of the season (A4)", async () => {
+		const { api, played } = scriptedCore({});
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["end"]);
+		expect(Math.max(...played())).toBe(LAST_DAY);
+		// Once over, there is nothing left to play.
+		expect(await next(hook)).toEqual(["end"]);
+		expect(Math.max(...played())).toBe(LAST_DAY);
+	});
+
+	test("reopened on the day of the user's series, it stops at it without playing", async () => {
+		const { api } = scriptedCore({ waiting: true });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["series"]);
+		expect(hook.result.current.error).toBeNull();
+		expect(hook.result.current.pending).toEqual({
+			series: "s9",
+			teams: ["forge", "gen"],
+		});
+	});
+});
+
+test("A2: «Parar» stops it after the batch under way, with no stop reached", async () => {
+	const { api, played } = scriptedCore({});
+	const hook = advance(api);
+	const sent = api.send.getMockImplementation();
+	if (!sent) throw new Error("no send");
+	api.send.mockImplementation(async (command) => {
+		const result = await sent(command);
+		if (api.send.mock.calls.length === 3) hook.result.current.stop();
+		return result;
+	});
+	expect(await next(hook)).toEqual([]);
+	expect(played()).toEqual([0, 0, 1]);
+});
+
+describe("A3: with «Simular», the coach plays the user's series and it goes on", () => {
+	test("to the next stop", async () => {
+		mySeries.set("simulate");
+		const { api, played } = scriptedCore({
+			mine: 1,
+			verdicts: [{ day: 4, batch: 2 }],
+		});
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["meeting"]);
+		expect(played()).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+		expect(
+			api.send.mock.calls.filter(
+				([command]) => command.kind === "season.simulateSeries",
+			),
+		).toHaveLength(1);
+		expect(hook.result.current.pending).toBeNull();
+	});
+
+	test("also when the career was reopened with the series waiting", async () => {
+		mySeries.set("simulate");
+		const { api } = scriptedCore({ waiting: true });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["end"]);
+		expect(hook.result.current.pending).toBeNull();
+	});
+});
