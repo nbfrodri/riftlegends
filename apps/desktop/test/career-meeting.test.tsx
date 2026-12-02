@@ -1,0 +1,249 @@
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { RouterProvider } from "@tanstack/react-router";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { AssetsProvider } from "../src/renderer/assets";
+import { createAppRouter } from "../src/renderer/router";
+import { mySeries } from "../src/renderer/settings/my-series";
+import { careersCore } from "./careers-core";
+import { fakeAssets } from "./fake-assets";
+import { renderWithCore } from "./season-core";
+
+// Plan 14, O6 (#817), with the real core and a fictional career: «Continuar»
+// stops at a board meeting when the season starts (the objectives) and after
+// each verdict (one sentence each). Two verdicts on one day make one meeting,
+// which the screen reader announces by its name and description.
+
+afterEach(cleanup);
+beforeEach(() => {
+	localStorage.clear();
+	mySeries.set("stop");
+});
+
+const careers = careersCore();
+
+type Apis = ReturnType<typeof careers.apis>;
+
+interface Objective {
+	id: string;
+	kind: "placement" | "qualify";
+	status: "pending" | "met" | "missed";
+	[field: string]: unknown;
+}
+
+/** Opens the menu with one saved career and «Continuar» into it. */
+async function openCareer(locale = "es-ES", apis: Apis = careers.apis()) {
+	const router = createAppRouter();
+	await renderWithCore(
+		<AssetsProvider api={fakeAssets().api}>
+			<RouterProvider router={router} />
+		</AssetsProvider>,
+		apis.core,
+		locale,
+		"fictional",
+		apis.careers,
+	);
+	const user = userEvent.setup();
+	const es = locale === "es-ES";
+	const resume = async () =>
+		user.click(
+			await within(
+				await screen.findByRole("region", { name: es ? "Carrera" : "Career" }),
+			).findByRole("button", { name: es ? "Continuar" : "Continue" }),
+		);
+	await resume();
+	const sidebar = () =>
+		within(
+			screen.getByRole("complementary", {
+				name: es ? "Barra lateral" : "Sidebar",
+			}),
+		);
+	await screen.findByRole("complementary");
+	const session = () => router.state.location.search.session as number;
+	const ask = async (kind: string, params: object = {}) => {
+		const result: { ok: boolean; view?: unknown } = await apis.core.query({
+			v: CONTRACT_VERSION,
+			kind,
+			sessionId: session(),
+			params,
+		});
+		if (!result.ok) throw new Error(kind);
+		return result.view as never;
+	};
+	const next = async () =>
+		user.click(
+			await sidebar().findByRole("button", {
+				name: es ? "Continuar" : "Continue",
+			}),
+		);
+	return { user, router, sidebar, ask, next, resume, ...apis };
+}
+
+const played = (apis: Apis) =>
+	apis.core.send.mock.calls.filter(
+		([command]) => command.kind === "season.playDay",
+	).length;
+
+/**
+ * `career.overview` answers these objectives: `before` until a day is
+ * played, `after` from then on.
+ */
+function withObjectives(apis: Apis, before: Objective[], after = before) {
+	const query = apis.core.query.getMockImplementation();
+	if (!query) throw new Error("no query");
+	apis.core.query.mockImplementation(async (request) => {
+		const result = await query(request);
+		if (request.kind !== "career.overview" || !result.ok || !result.view)
+			return result;
+		const view = result.view as object;
+		return {
+			...result,
+			view: { ...view, objectives: played(apis) ? after : before },
+		} as never;
+	});
+	return apis;
+}
+
+const league = {
+	id: "rift-league",
+	kind: "placement",
+	competition: "rift-league",
+	target: "top4",
+} as const;
+const worlds = { id: "worlds", kind: "qualify", to: ["worlds"] } as const;
+
+/** A dialog by name; a run to the user's series takes a while. */
+const meeting = (name: string | RegExp, timeout = 5_000) =>
+	screen.findByRole("dialog", { name }, { timeout });
+
+describe("O6: the meeting at the start of the season", {
+	timeout: 60_000,
+}, () => {
+	test("the first Continuar opens it with the objectives, before any day is played; closed, Continuar plays", async () => {
+		careers.create({ name: "Forge 2026" });
+		const opened = await openCareer();
+		const { year, objectives } = (await opened.ask("career.overview")) as {
+			year: number;
+			objectives: Objective[];
+		};
+		await opened.next();
+
+		const dialog = await meeting("Reunión con la directiva");
+		expect(
+			screen.getByRole("dialog", {
+				name: "Reunión con la directiva",
+				description: new RegExp(`^Objetivos de la temporada ${year}`),
+			}),
+		).toBe(dialog);
+		const items = within(dialog).getAllByRole("listitem");
+		expect(items).toHaveLength(objectives.length);
+		expect(items[0]?.textContent).toContain("Liga Rift");
+		expect(played(opened)).toBe(0);
+		expect(opened.router.state.location.pathname).toBe("/carrera");
+
+		await opened.user.click(
+			within(dialog).getByRole("button", { name: "Cerrar" }),
+		);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		await opened.next();
+		// No meeting again: the run goes on to the user's series.
+		expect(await meeting(/^Tu serie contra /, 30_000)).toBeTruthy();
+		expect(played(opened)).toBeGreaterThan(0);
+		expect(screen.getAllByRole("dialog")).toHaveLength(1);
+	});
+
+	test("a reopened career whose season has started does not hold it again, nor verdicts given before it opened", async () => {
+		careers.create({ name: "Forge 2026" });
+		const resolved: Objective[] = [{ ...league, status: "met", placement: 2 }];
+		const opened = await openCareer(
+			"es-ES",
+			withObjectives(careers.apis(), resolved),
+		);
+		await opened.next();
+		const dialog = await meeting("Reunión con la directiva");
+		// The start lists the objectives; no verdict sentence.
+		expect(within(dialog).queryByText(/^Objetivo cumplido:/)).toBeNull();
+		await opened.user.click(
+			within(dialog).getByRole("button", { name: "Cerrar" }),
+		);
+		await opened.next();
+		await meeting(/^Tu serie contra /, 30_000);
+		expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		await opened.user.click(
+			within(screen.getByRole("dialog")).getByRole("button", {
+				name: "Cerrar",
+			}),
+		);
+
+		await opened.user.click(
+			opened.sidebar().getByRole("button", { name: "Menú principal" }),
+		);
+		await opened.resume();
+		await screen.findByRole("heading", { level: 1, name: "Inicio" });
+		await opened.next();
+		await meeting(/^Tu serie contra /, 30_000);
+		expect(screen.getAllByRole("dialog")).toHaveLength(1);
+	});
+});
+
+describe.each([
+	{
+		locale: "es-ES",
+		title: "Reunión con la directiva",
+		close: "Cerrar",
+		series: /^Tu serie contra /,
+		met: "Objetivo cumplido: acabar entre los cuatro primeros en Liga Rift. Acabasteis en el puesto 3.",
+		missed: "Objetivo no cumplido: clasificarse para Worlds.",
+	},
+	{
+		locale: "en-US",
+		title: "Board meeting",
+		close: "Close",
+		series: /^Your series against /,
+		met: "Objective met: finish in the top 4 in the Rift League. You finished in position 3.",
+		missed: "Objective missed: qualify for Worlds.",
+	},
+])("O6: verdicts in $locale", ({ locale, title, close, series, ...says }) => {
+	test("two verdicts on one day make one meeting with both, announced, before the user's series", {
+		timeout: 60_000,
+	}, async () => {
+		careers.create({ name: "Forge 2026" });
+		const pending: Objective[] = [
+			{ ...league, status: "pending" },
+			{ ...worlds, status: "pending" },
+		];
+		const opened = await openCareer(
+			locale,
+			withObjectives(careers.apis(), pending, [
+				{ ...league, status: "met", placement: 3 },
+				{ ...worlds, status: "missed", qualified: null },
+			]),
+		);
+		await opened.next();
+		const start = await meeting(title);
+		expect(within(start).getAllByRole("listitem")).toHaveLength(2);
+		await opened.user.click(within(start).getByRole("button", { name: close }));
+
+		await opened.next();
+		await waitFor(
+			() =>
+				expect(
+					screen.getByRole("dialog", {
+						name: title,
+						description: `${says.met} ${says.missed}`,
+					}),
+				).toBeTruthy(),
+			{ timeout: 30_000 },
+		);
+		// One meeting; the user's series waits behind it.
+		expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		await opened.user.click(
+			within(screen.getByRole("dialog")).getByRole("button", {
+				name: close,
+			}),
+		);
+		expect(await meeting(series)).toBeTruthy();
+		expect(screen.getAllByRole("dialog")).toHaveLength(1);
+	});
+});
