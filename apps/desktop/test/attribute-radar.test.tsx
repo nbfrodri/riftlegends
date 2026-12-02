@@ -19,10 +19,16 @@ const attributes = (
 	...rest,
 });
 
-// Lane (70 + 71 + 71) / 3 = 70.67, so 71.
+// Lane (70 + 71 + 71 + 71 + 71) / 5 = 70.8, so 71.
 const faker = {
 	handle: "Faker",
-	attributes: attributes(80, { lanes: 70, farming: 71, waves: 71 }),
+	attributes: attributes(80, {
+		lanes: 70,
+		farming: 71,
+		waves: 71,
+		lanePressure: 71,
+		matchupKnowledge: 71,
+	}),
 	estimated: ["composure", "focus"] as const,
 };
 const chovy = {
@@ -57,11 +63,11 @@ describe("attribute radar (#858)", () => {
 		const list = screen.getByRole("list", {
 			name: "Profile by area: Faker and Chovy",
 		});
-		// Fight: (90 + 60 + 60 + 60) / 4 = 67.5, so 68.
+		// Fight: (90 + 60 + 60 + 60 + 60) / 5 = 66.
 		expect(items(list)).toEqual([
 			"Lane: Faker 71, Chovy 60",
 			"Map: Faker 80, Chovy 60",
-			"Fight: Faker 80, Chovy 68",
+			"Fight: Faker 80, Chovy 66",
 			"Mental: Faker 80 (includes estimated attributes), Chovy 60",
 			"Team: Faker 80, Chovy 60",
 		]);
@@ -107,7 +113,7 @@ describe("radar axis tooltips (#858)", () => {
 			"Team",
 		]);
 		expect(ticks[0]?.dataset.tooltip).toBe(
-			"Average of Laning, Farming, and Wave management.",
+			"Average of Laning, Farming, Wave management, Lane pressure, and Matchup knowledge.",
 		);
 		expect(ticks[3]?.dataset.tooltip).toBe(
 			"Average of Composure, Mental resilience, Experience, Consistency, and Focus. Estimated for Faker: Composure and Focus.",
@@ -134,7 +140,7 @@ describe("radar axis tooltips (#858)", () => {
 			...container.querySelectorAll('[data-slot="radar-axis"]'),
 		] as HTMLElement[];
 		expect(ticks[0]?.dataset.tooltip).toBe(
-			"Media de Líneas, Farming y Gestión de oleadas. Estimados en Faker y Chovy: Líneas.",
+			"Media de Líneas, Farming, Gestión de oleadas, Presión de línea y Conocimiento de matchups. Estimados en Faker y Chovy: Líneas.",
 		);
 		expect(ticks[3]?.dataset.tooltip).toBe(
 			"Media de Temple, Resistencia mental, Experiencia, Constancia y Concentración. Todos son estimados en Faker y Chovy.",

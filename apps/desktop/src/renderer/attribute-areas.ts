@@ -1,15 +1,21 @@
 import type { PlayerAttribute } from "@rift-legends/contracts";
 
-// The 20 attributes by area, in the order of the approved mockup (plan 08).
+// The 25 attributes by area, five each, in the order of plan 34.
 // The player card, its area averages and the radar (#858) all read this list,
 // so an attribute added to an area shows up in all three.
 
 export const ATTRIBUTE_AREAS = [
-	["lane", ["lanes", "farming", "waves"]],
+	["lane", ["lanes", "farming", "waves", "lanePressure", "matchupKnowledge"]],
 	["map", ["macro", "roaming", "vision", "anticipation", "objectiveControl"]],
-	["fight", ["teamfight", "mechanics", "positioning", "aggression"]],
+	[
+		"fight",
+		["teamfight", "mechanics", "positioning", "aggression", "skirmishing"],
+	],
 	["mental", ["composure", "resilience", "experience", "consistency", "focus"]],
-	["team", ["shotcalling", "communication", "versatility"]],
+	[
+		"team",
+		["shotcalling", "communication", "versatility", "workEthic", "teamwork"],
+	],
 ] as const satisfies readonly (readonly [string, readonly PlayerAttribute[]])[];
 
 export type AttributeArea = (typeof ATTRIBUTE_AREAS)[number][0];

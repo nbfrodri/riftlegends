@@ -125,7 +125,7 @@ describe("player card (U5)", () => {
 			expect(section?.className).toMatch(/\bborder\b/);
 		}
 		const values = within(card).getAllByRole("definition");
-		expect(values).toHaveLength(20);
+		expect(values).toHaveLength(25);
 		for (const value of values) {
 			const number = Number(value.textContent?.match(/^\d+/)?.[0]);
 			const bar = value.querySelector('[data-slot="level-bar"]');
