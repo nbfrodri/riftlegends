@@ -124,6 +124,15 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - **Cuándo:** al cruzar el primer día de un mes del juego (B1) y antes de cada operación que reemplaza el fichero (B2).
 - **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). Con varios años, el tamaño crece; se revisa en la Fase 6.
 
+**Hecho en #808** (`packages/persistence/backups.ts`):
+
+- **Mensuales:** las hace la carrera que abre o crea `CareerLibrary`. Tras cada `save`, si la fecha del juego guardada (la del estado, no el reloj) está en otro mes, empieza una copia `month-<AAAA-MM>` del mes al que llega. Un comando que cruza dos meses hace una sola. Se borran las que pasan de 3, por orden de nombre.
+- La copia es `backup()` con 256 páginas por paso (cerca de 1 MB) y termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usará antes de restaurar. V2 medido el 02-12 con 64 MB: la copia tarda 1,4-1,7 s y el peor comando durante la copia va 35-47 ms más lento.
+- Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`).
+- **Copia de seguridad:** `open` la hace con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
+- Cada copia se escribe como `<nombre>.part` y se renombra al terminar. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
+- El host aún abre las carreras sin la biblioteca: las copias llegan a la app con #805.
+
 ### Restaurar
 
 Cierra la sesión, hace la copia de seguridad de la actual, reemplaza el fichero por la copia elegida y reabre con `career.load`. Así un restaurar se puede deshacer restaurando `safety.sqlite`.

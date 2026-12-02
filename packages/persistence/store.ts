@@ -1,5 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { backup, DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
 import type { Fact, SeriesRow, Session } from "@rift-legends/core";
 import {
@@ -49,8 +49,17 @@ export interface CareerStore {
 	load(): LoadedCareer;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
+	/**
+	 * Writes a consistent copy of the career to `path` with SQLite's backup,
+	 * a few pages at a time, so the commands that come meanwhile do not wait
+	 * for the whole copy (plan 28, V2). It finishes even if the store closes.
+	 */
+	copy(path: string): Promise<void>;
 	close(): void;
 }
+
+/** Pages per step of a copy: about 1 MB with SQLite's 4 KB pages. */
+const COPY_RATE = 256;
 
 type Row = Record<string, unknown>;
 
@@ -185,6 +194,9 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 	save: (record) => {
 		const apply = writes(record);
 		transaction(db, () => apply(db));
+	},
+	copy: async (path) => {
+		await backup(db, path, { rate: COPY_RATE });
 	},
 	close: () => db.close(),
 });

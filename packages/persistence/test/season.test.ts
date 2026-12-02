@@ -99,7 +99,7 @@ function playSaved(body: object) {
 			params,
 		} as Parameters<typeof seasonDispatcher.query>[1]);
 		if (!result.ok) throw new Error(JSON.stringify(result.error));
-		return result.view;
+		return result.view as Record<string, unknown>;
 	};
 	return { store, send, query, state: () => session.state };
 }

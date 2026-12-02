@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { careerId } from "@rift-legends/contracts";
+import { SIM_VERSION } from "@rift-legends/core";
+import { monthlyCopies, safetyCopy } from "./backups";
 import { SCHEMA_VERSION } from "./schema";
 import {
 	type CareerMeta,
@@ -14,7 +16,8 @@ import {
 // The career library (plan 28, #804): the careers of one folder, each in
 // `<id>.sqlite`. It lists them reading only their meta, creates a career
 // without leaving half a file, checks a career before opening it and deletes
-// a career with its journals and its backups. An id is only ever a file name.
+// a career with its journals and its backups (#808 writes them, in
+// `backups/<id>/`). An id is only ever a file name.
 
 /**
  * What the career manager shows of a career (plan 28). It lives in `meta`
@@ -67,13 +70,22 @@ interface NewCareer {
 	readonly record: CommandRecord;
 }
 
+/** An open career of the library, which copies it at each new month (B1). */
+export interface CareerFile extends CareerStore {
+	/** Settles when the copies started so far are written or have failed. */
+	backedUp(): Promise<void>;
+}
+
 export interface CareerLibrary {
 	/** Every career of the folder, the last opened first, damaged ones last. */
 	list(): CareerEntry[];
 	/** Creates `<id>.sqlite` with its first command, or leaves no file. */
-	create(id: string, career: NewCareer): CareerStore;
-	/** Opens a career that passes `quick_check` and stamps `last_opened`. */
-	open(id: string): CareerStore;
+	create(id: string, career: NewCareer): CareerFile;
+	/**
+	 * Opens a career that passes `quick_check` and stamps `last_opened`. A
+	 * career this build migrates or upgrades is first copied (B2).
+	 */
+	open(id: string): CareerFile;
 	/** Deletes a closed career: its file, its journals and its backups. */
 	remove(id: string): void;
 }
@@ -167,11 +179,14 @@ const byLastOpened = (a: CareerEntry, b: CareerEntry) => {
 
 /**
  * The library of the careers in `folder` (`userData/careers`). `now` is the
- * host's clock, for `last_opened`; the core never sees it.
+ * host's clock, for `last_opened`; the core never sees it. A monthly copy
+ * that fails goes to `onCopyError` and the career goes on.
  */
 export function careerLibrary(
 	folder: string,
 	now: () => Date = () => new Date(),
+	onCopyError: (error: unknown) => void = (error) =>
+		console.error("Could not back up the career", error),
 ): CareerLibrary {
 	/** Careers this library has open: they can be neither reopened nor deleted. */
 	const opened = new Set<string>();
@@ -181,6 +196,8 @@ export function careerLibrary(
 		if (!isId(id)) throw new CareerFileError("unknown-career", id);
 		return join(folder, `${id}${EXTENSION}`);
 	};
+	/** The copies of a valid id. */
+	const backupsOf = (id: string) => join(folder, "backups", id);
 
 	const removeFiles = (path: string) => {
 		for (const journal of JOURNALS)
@@ -188,10 +205,21 @@ export function careerLibrary(
 		rmSync(path, { force: true });
 	};
 
-	const tracked = (id: string, store: CareerStore): CareerStore => {
+	/** A career just opened, whose file is at the game date `gameDate`. */
+	const tracked = (
+		id: string,
+		store: CareerStore,
+		gameDate: string,
+	): CareerFile => {
 		opened.add(id);
+		const months = monthlyCopies(backupsOf(id), store, gameDate, onCopyError);
 		return {
 			...store,
+			save: (record) => {
+				store.save(record);
+				months.saved(record.gameDate);
+			},
+			backedUp: months.settled,
 			close: () => {
 				opened.delete(id);
 				store.close();
@@ -235,7 +263,7 @@ export function careerLibrary(
 					label.contentLabel,
 					now().toISOString(),
 				);
-				return tracked(id, store);
+				return tracked(id, store, career.record.gameDate);
 			} catch (error) {
 				store?.close();
 				removeFiles(path);
@@ -250,12 +278,20 @@ export function careerLibrary(
 			const meta = inspect(path, (db) => {
 				const check = db.prepare("PRAGMA quick_check").all();
 				const ok = check.length === 1 && check[0]?.quick_check === "ok";
-				return ok ? readMeta(db) : undefined;
+				const read = ok ? readMeta(db) : undefined;
+				if (!read) return undefined;
+				const { sim_version } = db
+					.prepare("SELECT sim_version FROM meta")
+					.get() as Row;
+				return { ...read, simVersion: Number(sim_version) };
 			});
 			if (!meta) throw new CareerFileError("career-damaged", id);
 			if (meta.status === "too-new")
 				throw new CareerFileError("career-too-new", id);
-			// Migrates a career of an earlier schema (#730).
+			// The schema migration below and the simulation upgrade of
+			// `career.load` (#730) replace the career: a copy goes first (B2).
+			if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
+				safetyCopy(path, backupsOf(id));
 			const store = openCareer(path);
 			try {
 				setMeta(path, "last_opened = ?", now().toISOString());
@@ -263,7 +299,7 @@ export function careerLibrary(
 				store.close();
 				throw error;
 			}
-			return tracked(id, store);
+			return tracked(id, store, meta.gameDate);
 		},
 
 		remove: (id) => {
@@ -274,7 +310,7 @@ export function careerLibrary(
 			// career is still listed and can be deleted again.
 			removeFiles(path);
 			// `rmSync` deletes a link without following it.
-			rmSync(join(folder, "backups", id), { recursive: true, force: true });
+			rmSync(backupsOf(id), { recursive: true, force: true });
 		},
 	};
 }
