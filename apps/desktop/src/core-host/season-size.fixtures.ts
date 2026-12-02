@@ -15,7 +15,9 @@ import {
 	openSession,
 	packagedDraftContent,
 	packagedMatchContent,
+	type SavedSeason,
 	type Session,
+	saveSeason,
 	seasonDispatcher,
 	seasonStateWith,
 } from "@rift-legends/core";
@@ -35,8 +37,11 @@ export interface SizeReport {
 	readonly byType: Record<string, number>;
 	/** Milliseconds of each command: serializing the state and the write. */
 	readonly saves: { serialize: number; write: number }[];
-	/** The serialized state at the end, and the content copy it leaves out. */
-	readonly state: { bytes: number; content: number };
+	/**
+	 * At the end: the state row, its series rows and the content copy that
+	 * neither holds.
+	 */
+	readonly state: { bytes: number; series: number; content: number };
 }
 
 interface Written {
@@ -48,7 +53,10 @@ interface Written {
 	file: number;
 }
 
-/** The career file's tables as plan 13 draws them; facts are canonical JSON. */
+/**
+ * The career file's tables as plan 13 draws them: facts in canonical JSON and
+ * the state in its own, with one row per series record (#727).
+ */
 function openCareerFile(path: string) {
 	const db = new DatabaseSync(path);
 	db.exec(`
@@ -56,21 +64,24 @@ function openCareerFile(path: string) {
 		PRAGMA synchronous = FULL;
 		CREATE TABLE facts (position INTEGER PRIMARY KEY, type TEXT NOT NULL, fact TEXT NOT NULL);
 		CREATE TABLE state (id INTEGER PRIMARY KEY CHECK (id = 1), position INTEGER NOT NULL, state TEXT NOT NULL);
+		CREATE TABLE series (id TEXT PRIMARY KEY, record TEXT NOT NULL);
 	`);
 	const insert = db.prepare("INSERT INTO facts VALUES (?, ?, ?)");
 	const save = db.prepare("INSERT OR REPLACE INTO state VALUES (1, ?, ?)");
+	const series = db.prepare("INSERT OR REPLACE INTO series VALUES (?, ?)");
 	return {
-		/** One command: its facts and the whole state in one transaction. */
+		/** One command: its facts, the state and its new series rows in one transaction. */
 		write(
 			facts: readonly { fact: Fact; line: string }[],
 			position: number,
-			state: string,
+			saved: SavedSeason,
 		) {
 			const started = performance.now();
 			db.exec("BEGIN IMMEDIATE");
 			for (const { fact, line } of facts)
 				insert.run(fact.position, fact.type, line);
-			save.run(position, state);
+			save.run(position, saved.state);
+			for (const { id, record } of saved.series) series.run(id, record);
 			db.exec("COMMIT");
 			return performance.now() - started;
 		},
@@ -80,24 +91,6 @@ function openCareerFile(path: string) {
 		},
 	};
 }
-
-/** `Map` and `Set` as tagged arrays; plan 13 (P5) settles the real format. */
-const serialize = (value: unknown) =>
-	JSON.stringify(value, (_key, item: unknown) =>
-		item instanceof Map
-			? { $map: [...item] }
-			: item instanceof Set
-				? { $set: [...item] }
-				: item,
-	);
-
-/** The state a career would save: the season without its content copy. */
-const stateOf = ({ season, human, dayLog }: SeasonState) =>
-	serialize({
-		season: season && { ...season, content: undefined },
-		human,
-		dayLog,
-	});
 
 /**
  * Plays a whole season AI against AI through the season dispatcher, as the
@@ -110,6 +103,7 @@ export function measureSeason(body: object, dir: string): SizeReport {
 	const series: SizeReport["series"] = [];
 	const saves: SizeReport["saves"] = [];
 	let open: SizeReport["series"][number] | undefined;
+	let seriesBytes = 0;
 
 	let session: Session<SeasonState> = openSession(
 		1,
@@ -138,6 +132,7 @@ export function measureSeason(body: object, dir: string): SizeReport {
 			parsed.command,
 		);
 		if (!response.ok) throw new Error(JSON.stringify(response.error));
+		const previous = session.state;
 		session = next;
 
 		const lines = response.facts.map((fact) => ({
@@ -162,10 +157,12 @@ export function measureSeason(body: object, dir: string): SizeReport {
 			facts.gzip += gzipSync(lines.map(({ line }) => line).join("\n")).length;
 
 		const started = performance.now();
-		const state = stateOf(session.state);
+		const saved = saveSeason(session.state, previous);
+		for (const { record } of saved.series)
+			seriesBytes += Buffer.byteLength(record);
 		saves.push({
 			serialize: performance.now() - started,
-			write: file.write(lines, session.position, state),
+			write: file.write(lines, session.position, saved),
 		});
 	};
 
@@ -194,8 +191,9 @@ export function measureSeason(body: object, dir: string): SizeReport {
 		byType,
 		saves,
 		state: {
-			bytes: Buffer.byteLength(stateOf(session.state)),
-			content: Buffer.byteLength(serialize(session.state.season?.content)),
+			bytes: Buffer.byteLength(saveSeason(session.state).state),
+			series: seriesBytes,
+			content: Buffer.byteLength(JSON.stringify(session.state.season?.content)),
 		},
 	};
 }
