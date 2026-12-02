@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { hoverTooltip } from "./hover";
 
 // SV24 (plan 33, #716): with the MSI and First Stand presets of Torneo, the
 // advance stops at the draw and opens its ceremony; «Siguiente» places one
@@ -306,6 +307,7 @@ for (const [width, height] of SIZES) {
 
 	test(`First Stand crowns its champion only in the final stage at ${width}x${height}`, async ({
 		appWindow: page,
+		electronApp,
 	}) => {
 		test.setTimeout(300_000);
 		await page.setViewportSize({ width, height });
@@ -340,8 +342,7 @@ for (const [width, height] of SIZES) {
 		await expect(group.getByText(/bombo/i)).toHaveCount(0);
 		await expect(page.getByText(/Sorteo por bombos/)).toHaveCount(0);
 		// By lines, under the card: it never covers the stage selector.
-		await potted.first().hover();
-		const tooltip = page.getByRole("tooltip");
+		const tooltip = await hoverTooltip(electronApp, potted.first());
 		await expect(tooltip).toContainText(/^[^,]+ contra [^,]+/);
 		await expect(tooltip.getByRole("row")).toHaveCount(2);
 		await expect(tooltip.getByRole("row").first()).toContainText(/Bombo [1-4]/);
