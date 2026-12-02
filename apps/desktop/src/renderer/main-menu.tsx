@@ -32,6 +32,9 @@ const tile =
 const label =
 	"relative font-display font-bold text-[clamp(18px,2vw,36px)] leading-tight tracking-heading";
 
+/** Three actions fit the career tile at the minimum window. */
+const compact = "py-[6px]";
+
 /**
  * «Continuar» opens the last opened career that can be opened (L4), «Nueva»
  * starts one (N1) and «Cargar» lists the saved ones.
@@ -44,11 +47,13 @@ function CareerActions() {
 	const last = careers.find(canOpen);
 	return (
 		<div className="relative mt-3 flex flex-col gap-2">
-			<div className="flex flex-wrap gap-2">
+			{/* «Continuar» fills the first row; «Nueva» and «Cargar» share the second. */}
+			<div className="grid grid-cols-2 gap-2">
 				{last && (
 					<Button
 						disabled={open.isPending}
 						onClick={() => open.mutate(last.id)}
+						className={cn(compact, "col-span-2")}
 					>
 						{t("menu.continue")}
 					</Button>
@@ -56,6 +61,7 @@ function CareerActions() {
 				<Button
 					variant={last ? "secondary" : "default"}
 					onClick={() => void navigate({ to: "/nueva-carrera" })}
+					className={compact}
 				>
 					{t("menu.new")}
 				</Button>
@@ -63,6 +69,7 @@ function CareerActions() {
 					<Button
 						variant="secondary"
 						onClick={() => void navigate({ to: "/cargar" })}
+						className={compact}
 					>
 						{t("menu.load")}
 					</Button>
