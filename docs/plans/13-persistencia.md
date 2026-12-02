@@ -277,7 +277,7 @@ El usuario acepta las seis recomendaciones.
 
 ## 7. Medidas (#720)
 
-Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1` (unos 65 s).
+Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false` (unos 75 s con la carrera; `--silent=false` muestra las cifras).
 
 | Medida | Con timeline (opción A) | Sin timeline (opción C) |
 | --- | --- | --- |
@@ -306,9 +306,20 @@ Desde #726 la temporada ya emite solo los hechos compactos, así que el bench mi
 
 Con el estado partido (#727, 01-12): al final del año, la fila del estado ocupa 1,2 MB y las filas de las series, 4,9 MB. Serializar cuesta 10 ms de mediana y 15 ms en el p95; guardar, 12 y 19 ms. El bench juega cada día entero; la app lo juega por lotes, y mientras el día está abierto el estado guarda también sus hechos y sus series.
 
+Como en la app (#729, 02-12): carrera real con T1 (semilla 9), días por lotes de dos series y la serie del usuario drafteada comando a comando, guardada con el `careerSnapshot` del host y el paquete de persistencia. Guardar (serializar y escribir), mediana y p95:
+
+| Comando | Guardados | Mediana | p95 |
+| --- | --- | --- | --- |
+| Lote que deja el día a medias | 357 | 17,5 ms | 25,1 ms |
+| Lote que cierra el día | 164 | 15,9 ms | 22,6 ms |
+| Empezar o simular la serie del usuario | 41 | 9,2 ms | 18,9 ms |
+| Cada comando del draft y de los games | 1.550 | 8,9 ms | 15,5 ms |
+
+Serializar es la mayor parte (p95 de 14 a 21 ms). Con el portátil cargado por otros procesos (carga 10) el p95 sube a 60–100 ms; con poca carga cumple con margen.
+
 Presupuestos que comprueba `season-size.bench`:
 
 | Presupuesto | Límite | Hoy |
 | --- | --- | --- |
 | Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
-| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple |
+| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) |
