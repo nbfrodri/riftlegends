@@ -3,6 +3,8 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
+import type { DatabasePlayer } from "../src/renderer/database/database-filters";
 import { createAppRouter } from "../src/renderer/router";
 import { renderWithDraftCore } from "./draft-core";
 import { fakeAssets, testCatalog } from "./fake-assets";
@@ -147,14 +149,33 @@ it("#858: the player card shows the attribute radar and compares with another pl
 	const compare = card.getByRole("combobox", { name: "Compare with" });
 	expect(compare.textContent).toContain("No one");
 	await user.click(compare);
-	const popup = within(await screen.findByRole("listbox"));
-	// The player's own role comes first, without the player.
-	const groups = popup.getAllByRole("group");
-	expect(groups[1]?.textContent).toMatch(/^Mid/);
-	expect(
-		within(groups[1] as HTMLElement).queryByRole("option", { name: /^Faker/ }),
-	).toBeNull();
-	await user.click(popup.getByRole("option", { name: /^Chovy/ }));
+	// Before typing: suggestions in titled groups, each with team and rating.
+	const teamOf = new Map(teams.map((team) => [team.id, team]));
+	const all = players.map((p) => ({
+		...p,
+		teamName: teamOf.get(p.team)?.name ?? p.team,
+		league: teamOf.get(p.team)?.league,
+	})) as unknown as DatabasePlayer[];
+	const faker = all.find((p) => p.handle === "Faker");
+	if (!faker) throw new Error("expected Faker");
+	const suggested = compareSuggestions(faker, all);
+	const group = async (name: string) =>
+		within(await screen.findByRole("group", { name }))
+			.getAllByRole("option")
+			.map((option) => option.textContent);
+	const line = (p: DatabasePlayer) => `${p.handle}${p.teamName} ${p.level}`;
+	expect(await group("Similar level")).toEqual(suggested.similar.map(line));
+	expect(await group("Rivals in their league")).toEqual(
+		suggested.rivals.map(line),
+	);
+	expect(await group("Best in the role")).toEqual(suggested.best.map(line));
+	// Typing searches every player by name.
+	await user.type(
+		screen.getByRole("combobox", { name: "Search player" }),
+		"Chov",
+	);
+	expect(screen.queryByRole("group", { name: "Similar level" })).toBeNull();
+	await user.click(await screen.findByRole("option", { name: /^Chovy/ }));
 	const list = card.getByRole("list", {
 		name: "Profile by area: Faker and Chovy",
 	});
