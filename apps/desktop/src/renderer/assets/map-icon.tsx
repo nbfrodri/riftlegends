@@ -50,8 +50,10 @@ export function MapIcon({
 	fallback?: ReactNode;
 	/**
 	 * Tints the official image with the text colour, keeping its shading
-	 * (#871): a layer of `currentColor` cut to the image's shape and blended
-	 * by colour. The own drawing already uses the text colour.
+	 * (#871): a layer of the colour, a quarter darker, that only darkens. The
+	 * light icon takes the colour; the dark panel around it stays, as every
+	 * channel of the layer is above the panel's. No mask: a CSS mask needs
+	 * CORS, which the asset scheme does not give.
 	 */
 	tint?: boolean;
 }) {
@@ -72,13 +74,12 @@ export function MapIcon({
 		);
 		if (!tint) return image;
 		return (
-			<span className={`relative ${box} isolate`}>
+			<span className={`relative ${box}`}>
 				{image}
 				<span
 					data-tint
 					aria-hidden="true"
-					className="absolute inset-0 bg-current mix-blend-color [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
-					style={{ maskImage: `url("${src}")` }}
+					className="absolute inset-0 bg-[color-mix(in_srgb,currentColor_75%,black)] mix-blend-darken"
 				/>
 			</span>
 		);

@@ -494,11 +494,9 @@ describe("#871: structure icons tinted with the side colour", () => {
 			expect(icon.className).not.toMatch(/\b(?:ring|bg-)/);
 			expect(icon.className).toMatch(/\btext-\(--side\)/);
 			const tint = icon.querySelector<HTMLElement>("[data-tint]");
-			expect(tint?.className).toMatch(/\bbg-current\b/);
-			expect(tint?.className).toMatch(/\bmix-blend-color\b/);
-			expect(tint?.style.maskImage).toContain(
-				"rift-asset://cdragon/objectives/tower.png",
-			);
+			expect(tint?.className).toContain("currentColor");
+			// Darken only: the light icon takes the colour, the dark panel does not.
+			expect(tint?.className).toMatch(/\bmix-blend-darken\b/);
 			// The official image stays underneath, unmasked.
 			expect(icon.querySelector("img")?.className).not.toMatch(/mask|filter/);
 		}
