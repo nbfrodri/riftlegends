@@ -177,6 +177,9 @@ function CareerRow({
 						<Button
 							disabled={!canOpen(career) || busy}
 							focusableWhenDisabled
+							aria-description={
+								canOpen(career) ? undefined : t("errors.career-too-new")
+							}
 							onClick={() => open.mutate(career.id)}
 						>
 							{t("careers.open")}
