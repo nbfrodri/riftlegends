@@ -36,12 +36,15 @@ function sandbox() {
 	const root = join(dir, "root");
 	for (const d of [bin, fake, tmp]) mkdirSync(d);
 	copyFileSync(join(scripts, "test/fake-gh.sh"), join(bin, "gh"));
-	writeFileSync(join(bin, "sleep"), "#!/bin/sh\nexit 0\n");
+	// `sleep` returns at once as a shell function: Git Bash on Windows puts its
+	// own /usr/bin ahead of PATH, so a fake `sleep` in `bin` would never run.
+	const fastSleep = join(dir, "fast-sleep.sh");
+	writeFileSync(fastSleep, "sleep() { :; }\n");
 	chmodSync(join(bin, "gh"), 0o755);
-	chmodSync(join(bin, "sleep"), 0o755);
 	const env = {
 		...process.env,
 		PATH: `${bin}:${process.env.PATH}`,
+		BASH_ENV: fastSleep.replaceAll("\\", "/"),
 		FAKE: fake,
 		RIFT_TMP: tmp,
 		HOME: dir,
