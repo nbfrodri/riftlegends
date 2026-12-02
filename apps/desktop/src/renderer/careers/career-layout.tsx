@@ -227,10 +227,13 @@ function Career({
 			),
 		[setPlaying],
 	);
+	const { open: openMeeting } = board;
+	// Back on Inicio, a verdict of the user's series opens its meeting at
+	// once (O6, user's decision of 02-12).
 	const onSeriesExit = useCallback(() => {
 		setPlaying(() => null);
-		void navigate({ to: "/carrera" });
-	}, [setPlaying, navigate]);
+		void navigate({ to: "/carrera" }).then(openMeeting);
+	}, [setPlaying, navigate, openMeeting]);
 
 	return (
 		<div className="flex h-full min-h-0">
