@@ -266,6 +266,9 @@ test("K1: Competición and its screens read the career's season, never the exhib
 	expect(list.length).toBe((competitions as unknown[]).length);
 	// The career advances with «Continuar» (P2): no play or restart controls.
 	expect(screen.queryByRole("button", { name: /Jugar|Reiniciar/ })).toBeNull();
+	const { year } = await ask(core, session, "season.overview");
+	expect(screen.getByText(`Temporada ${year}`)).toBeTruthy();
+	expect(screen.queryByText(/exhibición/)).toBeNull();
 
 	await user.click(
 		within(list[0] as HTMLElement).getAllByRole("button")[0] as HTMLElement,
