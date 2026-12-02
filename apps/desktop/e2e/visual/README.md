@@ -1,6 +1,6 @@
 # Tests visuales
 
-El menú principal se captura a 1366×768 en español, solo y con el tooltip Caja de «Cerrar». También hay capturas del draft rápido, Campeones, Mercado desde Sandbox y cada pestaña de Ajustes. Se captura la pantalla de carga inicial con el contenido real todavía sin preparar (`startup.spec.ts`). Corren con `pnpm e2e:visual`, fuera del `pnpm e2e` normal, y solo en Linux (en otros sistemas el test se omite).
+El menú principal se captura a 1366×768 en español, con movimiento reducido (el fondo PixiJS queda fijo), solo y con el tooltip Caja de «Cerrar». También hay capturas del draft rápido, Campeones, Mercado desde Sandbox y cada pestaña de Ajustes. Se captura la pantalla de carga inicial con el contenido real todavía sin preparar (`startup.spec.ts`). Corren con `pnpm e2e:visual`, fuera del `pnpm e2e` normal, y solo en Linux (en otros sistemas el test se omite).
 
 El tablero del draft se captura también con la ficha de campeón fijada, con la ficha de jugador abierta, con la «Lectura de la IA» abierta y con un campeón elegido sin confirmar (vista previa en la fila del jugador), y en otra serie con el tiempo por turno activado (barra del temporizador llena: el test congela `performance.now`). «Lado y orden» se captura también antes del mapa 3, con los campeones bloqueados agrupados por mapa.
 

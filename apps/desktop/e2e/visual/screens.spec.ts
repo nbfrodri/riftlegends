@@ -25,6 +25,8 @@ const goTo = async (page: Page, section: string) => {
 };
 
 test("Main menu", async ({ appWindow }) => {
+	// The PixiJS backdrop (#844) only holds still with reduced motion.
+	await appWindow.emulateMedia({ reducedMotion: "reduce" });
 	await captureScreen(appWindow, "main-menu.png");
 });
 

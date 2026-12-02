@@ -10,6 +10,7 @@ import {
 	Trophy,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { MenuBackdrop } from "./menu-backdrop/backdrop";
 import type { SettingsSearch } from "./settings/settings-screen";
 
 const modes = [
@@ -34,11 +35,7 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 	const navigate = useNavigate();
 	return (
 		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
-			<div aria-hidden="true" className="menu-backdrop">
-				<div className="menu-glow" />
-				<div className="menu-band" />
-				<div className="menu-hatch" />
-			</div>
+			<MenuBackdrop />
 			<div className="mx-auto w-full max-w-[1600px]">
 				<header className="mb-[clamp(20px,5vh,60px)] flex items-center gap-5">
 					<img
