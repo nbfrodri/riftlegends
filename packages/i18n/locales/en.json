@@ -434,6 +434,8 @@
 	"draft.match.faceToFace.spellReady": "{{spell}} ready",
 	"draft.match.faceToFace.spellReady_female": "{{spell}} ready",
 	"draft.match.faceToFace.spellCooldown": "{{spell}} on cooldown, {{time}}",
+	"draft.match.faceToFace.spellTooltip.cooldown": "On cooldown, back in {{time}}",
+	"draft.match.faceToFace.spellTooltip.ready": "Available",
 	"draft.match.faceToFace.minutes_one": "{{count}} minute",
 	"draft.match.faceToFace.minutes_other": "{{count}} minutes",
 	"draft.match.faceToFace.seconds_one": "{{count}} second",

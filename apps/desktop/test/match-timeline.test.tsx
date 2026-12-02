@@ -398,7 +398,7 @@ test.each([
 			/>,
 			locale,
 		);
-		const summary = screen.getByText(/flash/i, { selector: "summary" });
+		const summary = document.querySelector("summary") as HTMLElement;
 		expect(summary.textContent).toBe(text.split(". ")[0]?.concat("."));
 		const spells = [
 			...document.querySelectorAll<HTMLElement>("[data-cause-spell]"),
