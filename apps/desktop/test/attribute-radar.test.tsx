@@ -113,7 +113,7 @@ describe("radar axis tooltips (#858)", () => {
 			"Team",
 		]);
 		expect(ticks[0]?.dataset.tooltip).toBe(
-			"Average of Laning, Farming, Wave management, Lane pressure, and Matchup knowledge.",
+			"Average of Laning, Farming, Wave management, Lane pressure, and Matchups.",
 		);
 		expect(ticks[3]?.dataset.tooltip).toBe(
 			"Average of Composure, Mental resilience, Experience, Consistency, and Focus. Estimated for Faker: Composure and Focus.",
@@ -140,7 +140,7 @@ describe("radar axis tooltips (#858)", () => {
 			...container.querySelectorAll('[data-slot="radar-axis"]'),
 		] as HTMLElement[];
 		expect(ticks[0]?.dataset.tooltip).toBe(
-			"Media de Líneas, Farming, Gestión de oleadas, Presión de línea y Conocimiento de matchups. Estimados en Faker y Chovy: Líneas.",
+			"Media de Líneas, Farming, Gestión de oleadas, Presión de línea y Matchups. Estimados en Faker y Chovy: Líneas.",
 		);
 		expect(ticks[3]?.dataset.tooltip).toBe(
 			"Media de Temple, Resistencia mental, Experiencia, Constancia y Concentración. Todos son estimados en Faker y Chovy.",

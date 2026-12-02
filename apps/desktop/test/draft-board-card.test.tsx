@@ -219,7 +219,7 @@ describe("player card (U5)", () => {
 				"Farming",
 				"Wave management",
 				"Lane pressure",
-				"Matchup knowledge",
+				"Matchups",
 			],
 			Fight: [
 				"Teamfights",
@@ -246,6 +246,10 @@ describe("player card (U5)", () => {
 					.map((term) => term.textContent),
 			).toEqual(labels);
 		}
+		// The short label keeps the full name in its tooltip (user, 02-12).
+		expect(
+			within(card).getByText("Matchups").getAttribute("data-tooltip"),
+		).toMatch(/^Matchup knowledge: /);
 		expect(
 			within(card).getByText("Work ethic").getAttribute("data-tooltip"),
 		).toMatch(/^Counts in training and scrims/);
@@ -258,7 +262,7 @@ describe("player card (U5)", () => {
 		const blue = screen.getByRole("region", { name: "Blue side Forge" });
 		await user.click(within(blue).getByRole("button", { name: /Slagwick/ }));
 		const card = screen.getByRole("group", { name: /Player card/ });
-		for (const label of ["Lane pressure", "Matchup knowledge"]) {
+		for (const label of ["Lane pressure", "Matchups"]) {
 			const row = within(card).getByText(label).closest("div");
 			expect(row?.className, label).toContain("opacity-50");
 		}
