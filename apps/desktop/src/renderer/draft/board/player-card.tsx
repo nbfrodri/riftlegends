@@ -9,7 +9,7 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerPhotoSrc } from "../../assets";
-import { ATTRIBUTE_AREAS } from "../../attribute-areas";
+import { ATTRIBUTE_AREAS, areaAverage } from "../../attribute-areas";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
 import { useDraftContent } from "../session";
@@ -167,6 +167,24 @@ export function InspectionPanel(props: {
 	);
 }
 
+/** The average of an area next to its title (#858), on the level scale. */
+function AreaAverage({ value }: { value: number }) {
+	const { t } = useTranslation();
+	const level = levelOf(value);
+	return (
+		<Tooltip content={t("draft.board.areaAverageHelp")}>
+			<p
+				data-slot="area-average"
+				className={`font-bold tabular-nums ${levelColor[level]}`}
+			>
+				<span className="sr-only">{t("draft.board.areaAverage")} </span>
+				{value}
+				<span className="sr-only"> {t(`draft.board.level.${level}`)}</span>
+			</p>
+		</Tooltip>
+	);
+}
+
 /**
  * U5: a player's attributes by area. Estimated values (not measurable with
  * stats) are italic and muted, explained in their tooltip (#398); attributes that
@@ -197,11 +215,14 @@ export function PlayerAttributes({
 						key={area}
 						className={`border border-line bg-surface/40 ${style.card}`}
 					>
-						<h3
-							className={`${style.heading} font-bold text-action uppercase tracking-wide`}
+						<div
+							className={`${style.heading} flex items-baseline justify-between gap-2`}
 						>
-							{t(`draft.board.area.${area}`)}
-						</h3>
+							<h3 className="font-bold text-action uppercase tracking-wide">
+								{t(`draft.board.area.${area}`)}
+							</h3>
+							<AreaAverage value={areaAverage(attributes, keys)} />
+						</div>
 						<dl className={style.rows}>
 							{keys.map((key) => {
 								const value = attributes[key];
@@ -211,15 +232,18 @@ export function PlayerAttributes({
 										key={key}
 										className={`relative flex justify-between gap-2 ${style.row} ${minor.has(key) ? "opacity-50" : ""}`}
 									>
-										<dt className="text-muted">
-											{minor.has(key) ? (
-												<Tooltip content={t("draft.board.lowRelevance")}>
-													<span>{t(`draft.board.attr.${key}`)}</span>
-												</Tooltip>
-											) : (
-												t(`draft.board.attr.${key}`)
-											)}
-										</dt>
+										<Tooltip
+											heading={
+												minor.has(key)
+													? t("draft.board.lowRelevance")
+													: undefined
+											}
+											content={t(`draft.board.attrHelp.${key}`)}
+										>
+											<dt className="text-muted">
+												{t(`draft.board.attr.${key}`)}
+											</dt>
+										</Tooltip>
 										<dd
 											className={`font-semibold tabular-nums ${guessed.has(key) ? "font-normal text-muted italic" : levelColor[level]}`}
 										>
