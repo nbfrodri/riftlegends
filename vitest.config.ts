@@ -43,6 +43,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-replay.test.ts",
 		"packages/core/competition/season-standings.test.ts",
 		"packages/core/competition/season-exhibition.test.ts",
+		"packages/core/career/saved-season.test.ts",
 	],
 	"desktop-dom": realCoreScreens,
 };
