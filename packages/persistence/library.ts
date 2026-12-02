@@ -336,7 +336,7 @@ export function careerLibrary(
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
 			if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
-				safetyCopy(path, backupsOf(id));
+				safetyCopy(path, backupsOf(id), "safety-migrate");
 			const store = openCareer(path);
 			try {
 				accept?.(store);

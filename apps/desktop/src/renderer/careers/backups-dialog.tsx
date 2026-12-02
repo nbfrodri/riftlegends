@@ -16,6 +16,15 @@ import { Fact, formatGameDate, formatMoment } from "./fact";
 // with its game date and when it was saved. «Restaurar» asks first; the career
 // then goes back to the copy and the current one becomes the safety copy.
 
+/** What each safety copy is; every other copy is a monthly one. */
+const kinds: Record<
+	string,
+	"careers.backups.safety" | "careers.backups.migrate"
+> = {
+	safety: "careers.backups.safety",
+	"safety-migrate": "careers.backups.migrate",
+};
+
 function BackupRow({
 	backup,
 	restore,
@@ -32,11 +41,7 @@ function BackupRow({
 		>
 			<div className="min-w-0">
 				<p className="font-semibold">
-					{t(
-						backup.copy === "safety"
-							? "careers.backups.safety"
-							: "careers.backups.month",
-					)}
+					{t(kinds[backup.copy] ?? "careers.backups.month")}
 				</p>
 				<dl className="mt-1 grid grid-cols-2 gap-4">
 					<Fact name={t("careers.gameDate")} value={date} />

@@ -87,12 +87,18 @@ export function monthlyCopies(
 }
 
 /**
- * Copies the closed career at `path` to `dir/safety.sqlite`, before a build
- * migrates or upgrades it (B2). Only the last safety copy is kept. It is
+ * The safety copies: `safety` before a restore, which restoring it undoes
+ * (#809), and `safety-migrate` before a build migrates or upgrades the career
+ * (B2). Each keeps only its last copy, so a migration never replaces the undo.
+ */
+export type SafetyCopy = "safety" | "safety-migrate";
+
+/**
+ * Copies the closed career at `path` to `dir/<name>.sqlite`. It is
  * synchronous: the career is not replaced until its copy is on disk.
  */
-export function safetyCopy(path: string, dir: string) {
-	const file = partFile(dir, "safety.sqlite");
+export function safetyCopy(path: string, dir: string, name: SafetyCopy) {
+	const file = partFile(dir, `${name}.sqlite`);
 	try {
 		const db = new DatabaseSync(path);
 		try {
@@ -113,8 +119,8 @@ export function safetyCopy(path: string, dir: string) {
 	}
 }
 
-/** The name of a copy: `safety` or `month-AAAA-MM`, never a path. */
-const COPY = /^(safety|month-\d{4}-(0[1-9]|1[0-2]))$/;
+/** The name of a copy: a safety copy or `month-AAAA-MM`, never a path. */
+const COPY = /^(safety|safety-migrate|month-\d{4}-(0[1-9]|1[0-2]))$/;
 
 /** A copy that reads as a career, and whether that career was ironman. */
 export interface Copy extends CareerBackup {
@@ -177,7 +183,7 @@ export function restoreCopy(
 		if (!inspect(part, (db) => passes(db) && readMeta(db) !== undefined))
 			throw refuse();
 		// The copy is read first: restoring `safety` swaps the two.
-		if (keep) safetyCopy(path, dir);
+		if (keep) safetyCopy(path, dir, "safety");
 		// A journal left by the career would be read into the copy.
 		for (const journal of ["-wal", "-shm", "-journal"])
 			rmSync(`${path}${journal}`, { force: true });

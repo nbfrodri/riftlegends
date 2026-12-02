@@ -37,6 +37,7 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-12-01 | **Menú principal y «Continuar»** (plan 14), aprobado por el usuario: menú a pantalla completa sin barra lateral, con Campeones, Base de datos y Ajustes como accesos secundarios. En la carrera solo se avanza con «Continuar» hasta la siguiente parada (sorteo, directiva, tu serie o fin de temporada). La Fase 5 acaba en una parada final; la segunda temporada, en la Fase 6 | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
 | 2026-12-01 | **Objetivos de la directiva** (plan 14), aprobados por el usuario: se fijan por el puesto del equipo en su liga, sin azar, y en la Fase 5 solo dan un veredicto en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
 | 2026-12-01 | **Editor de formatos al crear la carrera en la Fase 6**, con la segunda temporada (aprobado por el usuario); en la Fase 5 la carrera usa los formatos reales | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
+| 2026-12-02 | **Copias y borrar** (plan 28, #809), aprobado por el usuario: hay dos copias de seguridad aparte de las mensuales, la de antes de restaurar (para deshacer) y la de antes de migrar, y «Copias» muestra las dos. «Borrar» y «Restaurar» cierran la sesión que tenga la carrera abierta | [plan 28](../plans/28-gestor-de-carreras.md#hecho-en-809) |
 
 ## Técnica
 

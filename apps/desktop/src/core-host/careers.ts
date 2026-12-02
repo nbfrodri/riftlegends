@@ -37,8 +37,8 @@ const failureOf = (error: unknown): { ok: false; error: CoreError } => {
 
 /**
  * Answers a request of the renderer, already read from its JSON text.
- * `release` ends the sessions that have a career open: «Cargar», where a copy
- * is restored, is outside the career (plan 28, B4).
+ * `release` ends the sessions that have a career open: «Cargar», where a
+ * career is restored or deleted, is outside the career (plan 28, B4, B6).
  */
 export const careersOperation =
 	(library: CareerLibrary | undefined, release: (id: string) => void) =>
@@ -54,6 +54,7 @@ export const careersOperation =
 				case "backups":
 					return { ok: true, backups: library.backups(request.id) };
 				case "remove":
+					release(request.id);
 					await library.remove(request.id);
 					return { ok: true };
 				case "restore":

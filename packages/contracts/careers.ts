@@ -8,9 +8,12 @@ import type { CoreError } from "./errors";
 
 /**
  * A copy of a career, which only names a file of its backups folder:
- * `safety` or `month-AAAA-MM` (#808).
+ * `safety` (before a restore), `safety-migrate` (before a migration) or
+ * `month-AAAA-MM` (#808, #809).
  */
-const backupId = z.string().regex(/^(safety|month-\d{4}-(0[1-9]|1[0-2]))$/);
+const backupId = z
+	.string()
+	.regex(/^(safety|safety-migrate|month-\d{4}-(0[1-9]|1[0-2]))$/);
 
 /** What the renderer may ask the career library. */
 export const careersRequest = z.discriminatedUnion("action", [

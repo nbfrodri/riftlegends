@@ -143,6 +143,7 @@
 	"careers.backups.empty": "No backups yet.",
 	"careers.backups.month": "Monthly backup",
 	"careers.backups.safety": "Safety backup",
+	"careers.backups.migrate": "Backup before an update",
 	"careers.backups.saved": "Saved",
 	"careers.backups.restore": "Restore",
 	"careers.backups.close": "Close",
