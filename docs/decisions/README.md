@@ -78,12 +78,12 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-11-19 | Licencia dual MIT o Apache-2.0; publicar sin firma de código hasta tener SignPath (el repo ya es público) | [README](../../README.md) |
 | 2026-11-19 | **Trunk-based**: solo `main` y ramas cortas por issue; beta = `vX.Y.Z-beta.N`; estable = `vX.Y.Z` | [AGENTS.md](../../AGENTS.md) |
 | 2026-11-19 | Flujo **plan → issues "Tarea de plan" → tablero → rama → PR con `Closes #NN`**; solo squash; `main` protegida (PR obligatorio sin aprobaciones, historial lineal y sin force-push) | [AGENTS.md](../../AGENTS.md) |
-| 2026-11-19 | CI de GitHub Actions: `verify` (Ubuntu) y `core-windows` (tests del núcleo y contratos en Windows, desde el 20-11) en cada PR, ambos **obligatorios** en `protect-main`; `verify-windows` en `main` y en tags. Dependabot semanal con auto-merge de patch y minor | [ci.yml](../../.github/workflows/ci.yml), [plan 01](../archive/plans/01-cimientos.md) |
 | 2026-11-19 | El diseño visual y el trabajo mecánico se delegan en **Codex**; el usuario elige modelo y effort entre las opciones que se le presentan | [AGENTS.md](../../AGENTS.md) |
 | 2026-11-20 | Todo lo escrito (documentación, planes, issues, PR y respuestas) debe ser **claro, entendible y breve** | [AGENTS.md](../../AGENTS.md) |
 | 2026-11-21 | El flujo plan → issues → PR se aplica también a las funciones nuevas y a los cambios posteriores al plan general; solo los arreglos pequeños van directos a issue y PR | [AGENTS.md](../../AGENTS.md) |
 | 2026-11-22 | El repo principal pasa a ser **público** (sin minutos de GitHub Actions en el privado). Código en inglés y documentación en español; las releases siguen en el repo público de releases. Firma de código con SignPath (solicitud pendiente) | [#316](https://github.com/nbfrodri/riftlegends/issues/316) |
 | 2026-11-28 | **Tests rápidos y lentos** (#651): Vitest corre primero el grupo rápido y después el lento, con menos workers; `test:fast` y `verify:fast` saltan el lento. En el CI, `verify` reúne cuatro jobs en paralelo. Muestras, bandas y límites no cambian | [AGENTS.md](../../AGENTS.md#verificación), [ci.yml](../../.github/workflows/ci.yml), [#651](https://github.com/nbfrodri/riftlegends/issues/651) |
+| 2026-12-02 | CI de GitHub Actions: `verify` (Ubuntu), `core-windows` y, desde el 02-12, **`verify-windows`** (verify y e2e en Windows) en cada PR, los tres **obligatorios** en `protect-main` (antes `verify-windows` solo corría en `main` y dejó pasar #839). Dependabot semanal con auto-merge de patch y minor. Aprobado por el usuario | [ci.yml](../../.github/workflows/ci.yml), [#863](https://github.com/nbfrodri/riftlegends/issues/863) |
 
 ## Estilo visual general
 
