@@ -101,6 +101,13 @@ CareerState = {
 
 El catálogo `careerCommands` reutiliza los esquemas de `season.*` y del flujo de draft, para que el hub de Competición y las pantallas del draft sirvan sin cambios. Añade `career.create` y `career.load`. Alternativas en [P1](#p1-un-módulo-career).
 
+**Hecho en #728:**
+
+- `CareerState` guarda lo que da el host (`gameVersion`, `schemaVersion` y los conjuntos de contenido) y, desde `career.create`, la carrera: equipo, versiones, conjunto copiado, su copia y la sesión de temporada que la lee. La serie del usuario vive dentro de esa sesión, como en la exhibición.
+- `career.create { team, content, seed }` copia el conjunto (real por defecto), crea su temporada con los formatos reales (o la liga ficticia) y `team` como equipo del usuario, y emite `career.created` y los hechos de `season.create` en un solo bloque. Equipo fuera del contenido: `invalid-format` en `team`; una segunda carrera en la misma sesión: `wrong-action`.
+- El catálogo es el de la temporada sin `season.create`, `tournament.*` ni `season.exhibition`. Sus handlers son los de la temporada sobre la sesión de la carrera; antes de `career.create`, los comandos dan `wrong-action` y las consultas responden como sin temporada.
+- `career.load` y la sesión `career` del host llegan con #729.
+
 ### Decisión 2: enrutado por módulo de la sesión
 
 Hoy `host.ts` (líneas 106-119 y 177-226) elige módulo por prefijo, por `params` (`series` en `series.summary` y `match.view`) y por `claims` según el estado. La propuesta:
@@ -159,10 +166,13 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 | `content` | La copia del contenido de la carrera, en JSON canónico |
 | `facts` | `position` (clave primaria), `type` y el hecho con los bytes de `encodeFact` |
 | `state` | Una fila: posición, estado serializado y último comando (`expectedPosition`, clave y hechos) para el reintento |
+| `series` | Una fila por registro de serie (id y registro), escrita al jugarse la serie; el estado guarda solo su orden (#727) |
 | `projections_*` | Palmarés, estadísticas y head-to-head; se rehacen desde `facts` |
 
 - **Flujo de un comando:** dispatcher puro, después `BEGIN IMMEDIATE`, hechos, estado, `COMMIT` y por último la respuesta. Si la escritura falla, la sesión en memoria vuelve al estado anterior.
-- **Estado:** guardarlo entero en cada comando no cabe en 50 ms: al final del año son 5,9 MB y cuesta 96 ms en el p95 ([medidas](#7-medidas-720)). Así que se parte en tablas: los registros de las series, que son la mayor parte, van a una tabla con una fila por serie y se escriben solo al jugarse (#727).
+- **Estado:** guardarlo entero en cada comando no cabía en 50 ms: al final del año eran 5,9 MB y 96 ms en el p95 ([medidas](#7-medidas-720)). Desde #727, los registros de las series, que son la mayor parte, van a la tabla `series` y se escriben solo al jugarse; el estado guarda la temporada sin el contenido ni los registros, y la serie del usuario sin su contenido. Al leerlo, la carrera pone su copia del contenido.
+- **Formato del estado** (`core/career/state-json.ts`): JSON con `Map`, `Set` y `undefined` como etiquetas (`$map`, `$set`, `$undefined`). Conserva el orden de claves y de entradas, así que un estado leído se escribe con los mismos bytes. No es canónico como los hechos: ordenar las claves cambiaría el orden en que el núcleo recorre algunos objetos. Rechaza lo que JSON cambiaría sin avisar (funciones, clases, `NaN`).
+- **Ids de serie sin año (pendiente de la Fase 6):** el id de una serie no lleva el año, así que en una segunda temporada repetiría los de la primera y su fila de `series` pisaría la anterior. En la Fase 5 no pasa: la carrera tiene una sola temporada y su catálogo no tiene `season.create`. El issue que cree la segunda temporada debe añadir el año al id (o a la clave de la fila) antes de jugarla.
 - **Ficheros:** `userData/careers/<id>.sqlite`. El id lo genera el host y el renderer solo lo nombra (P9).
 - **Migraciones:** SQL numerado por `schema_version` y funciones puras de estado por versión. Una base más nueva que la app no se abre.
 - **Reinicio del núcleo:** una sesión de carrera perdida se reabre con `career.load` (plan 04).
@@ -285,9 +295,11 @@ Qué cambia respecto a las estimaciones:
 
 Desde #726 la temporada ya emite solo los hechos compactos, así que el bench mide un solo fichero; la columna «Con timeline» queda como medida de #720. Medida del 01-12 (`SIM_VERSION` 28): 992 series y 2.678 games, 39,1 MB de hechos (137.004 filas), estado final de 6,0 MB.
 
+Con el estado partido (#727, 01-12): al final del año, la fila del estado ocupa 1,2 MB y las filas de las series, 4,9 MB. Serializar cuesta 10 ms de mediana y 15 ms en el p95; guardar, 12 y 19 ms. El bench juega cada día entero; la app lo juega por lotes, y mientras el día está abierto el estado guarda también sus hechos y sus series.
+
 Presupuestos que comprueba `season-size.bench`:
 
 | Presupuesto | Límite | Hoy |
 | --- | --- | --- |
-| Fichero de un año real con hechos compactos | 64 MB | 58,0 MB, cumple |
-| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 155 ms con el portátil cargado, falla hasta #727 |
+| Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
+| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple |

@@ -1,4 +1,4 @@
-import type { Competition } from "@rift-legends/contracts";
+import type { Competition, ContentSet } from "@rift-legends/contracts";
 import { packagedMatchContent } from "../content/match";
 import { loadRealContent } from "../content/real";
 import cblol from "../content/real/formats/cblol.json";
@@ -10,14 +10,17 @@ import lec from "../content/real/formats/lec.json";
 import lpl from "../content/real/formats/lpl.json";
 import msi from "../content/real/formats/msi.json";
 import worlds from "../content/real/formats/worlds.json";
+import type { LoadedContent } from "../draft/series";
 
-// The exhibition season of plan 31 (decision 1): before a career exists,
-// «Competición» plays a whole AI-only season with these formats.
+// The exhibition season of plan 31 (decision 1), which Sandbox plays AI against
+// AI, and the first season of a career (plan 13, C1) share these formats.
 
 const REAL_FORMATS = [lck, lpl, lec, lcp, lcs, cblol, firstStand, msi, worlds];
 
 /** The fictional league of the packaged teams, for offline tests and captures. */
 const FICTIONAL_LEAGUE = "rift-league";
+/** The year of content without a season of its own. */
+const FICTIONAL_YEAR = 2026;
 
 const window = (startWeek: number, weeks: number) => ({
 	startWeek,
@@ -50,31 +53,43 @@ function fictionalLeague(teams: readonly string[]): Competition {
 	} as Competition;
 }
 
-/** The `season.exhibition` query: a `season.create` body without its seed. */
-export function exhibitionSeason({
-	content = "real",
-}: {
-	content?: "fictional" | "real" | undefined;
-}) {
-	if (content === "fictional") {
-		const teams = packagedMatchContent.teams;
+/**
+ * The `season.create` body, without its seed, of a content set: its real
+ * formats, or one fictional league of the packaged teams.
+ */
+export function seasonBody(
+	set: ContentSet,
+	{ match, season }: Pick<LoadedContent, "match" | "season">,
+) {
+	if (set === "fictional")
 		return {
-			year: 2026,
-			competitions: [fictionalLeague(teams.map(({ id }) => id))],
-			teams: teams.map(({ id, seed }) => ({
+			year: FICTIONAL_YEAR,
+			competitions: [fictionalLeague(match.teams.map(({ id }) => id))],
+			teams: match.teams.map(({ id, seed }) => ({
 				id,
 				competition: FICTIONAL_LEAGUE,
 				region: FICTIONAL_LEAGUE,
 				rank: seed,
 			})),
 		};
-	}
-	const { match, season } = loadRealContent();
 	return {
-		year: season,
+		year: season ?? FICTIONAL_YEAR,
 		competitions: REAL_FORMATS as unknown as Competition[],
 		teams: match.teams.flatMap(({ id, league, seed }) =>
 			league ? [{ id, competition: league, region: league, rank: seed }] : [],
 		),
 	};
 }
+
+/** The `season.exhibition` query: the body of the packaged content set. */
+export const exhibitionSeason = ({
+	content = "real",
+}: {
+	content?: ContentSet | undefined;
+}) =>
+	seasonBody(
+		content,
+		content === "fictional"
+			? { match: packagedMatchContent }
+			: loadRealContent(),
+	);

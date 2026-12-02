@@ -54,7 +54,7 @@ export type ScheduleQuery = Extract<
 	{ kind: "competition.schedule" }
 >["params"];
 
-interface SeasonContent extends LoadedContent {
+export interface SeasonContent extends LoadedContent {
 	readonly version: number;
 }
 
@@ -109,7 +109,7 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 	error: { code, params },
 });
 
-function createSeason(
+export function createSeason(
 	state: SeasonSession,
 	payload: Command<"season.create">,
 ): Outcome<SeasonSession> {

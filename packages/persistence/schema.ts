@@ -3,8 +3,9 @@ export const SCHEMA_VERSION = 1;
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
- * content, the append-only facts and the current state. Each table with one
- * row checks `id = 1`. Projections come with #731.
+ * content, the append-only facts and the current state, whose series records
+ * are rows of their own (#727). Each table with one row checks `id = 1`.
+ * Projections come with #731.
  */
 export const SCHEMA_V1 = `
 CREATE TABLE meta (
@@ -33,5 +34,10 @@ CREATE TABLE state (
 	state TEXT NOT NULL,
 	last_expected INTEGER NOT NULL,
 	last_key TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE series (
+	id TEXT PRIMARY KEY,
+	record TEXT NOT NULL
 ) STRICT;
 `;

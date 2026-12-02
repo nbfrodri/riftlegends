@@ -1184,6 +1184,7 @@
 	"competition.ceremony.label": "{{title}}, {{competition}}",
 	"competition.ceremony.title.groups": "Sorteo de los grupos",
 	"competition.ceremony.title.pairs": "Sorteo del cuadro",
+	"competition.ceremony.titleStage": "{{title}}: {{stage}}",
 	"competition.ceremony.rule.pots": "Un equipo de cada bombo por grupo",
 	"competition.ceremony.rule.potsLeague": "Un equipo de cada bombo por grupo, nunca dos de la misma liga",
 	"competition.ceremony.rule.free": "Cruces al azar entre los equipos",
