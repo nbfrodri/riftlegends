@@ -107,10 +107,10 @@ describe("radar axis tooltips (#858)", () => {
 			"Team",
 		]);
 		expect(ticks[0]?.dataset.tooltip).toBe(
-			"Average of Laning, Farming and Wave management.",
+			"Average of Laning, Farming, and Wave management.",
 		);
 		expect(ticks[3]?.dataset.tooltip).toBe(
-			"Average of Composure, Mental resilience, Experience, Consistency and Focus. Faker's estimated attributes: Composure and Focus.",
+			"Average of Composure, Mental resilience, Experience, Consistency, and Focus. Faker's estimated attributes: Composure and Focus.",
 		);
 	});
 });
