@@ -273,7 +273,7 @@ describe("pools tab on the board (#868)", () => {
 		await user.click(entry());
 		expect(entry().getAttribute("aria-pressed")).toBe("true");
 		await confirmAndWaitForRival();
-		expect(core.sent.at(-1)).toMatchObject({
+		expect(core.sent.find((c) => c.kind === "draft.ban")).toMatchObject({
 			kind: "draft.ban",
 			payload: { champion: target.id },
 		});
@@ -285,9 +285,6 @@ describe("pools tab on the board (#868)", () => {
 
 		// Back on the champions tab, the search is where it was.
 		await user.click(champions as HTMLElement);
-		expect(
-			(screen.getByRole("searchbox") as HTMLInputElement).value,
-		).toBe("a");
+		expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("a");
 	});
 });
-

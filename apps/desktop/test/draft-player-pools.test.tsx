@@ -102,9 +102,7 @@ describe("pools tab (#868)", () => {
 	test("shows mains and secondary champions as portraits with their mastery, never the weak ones", async () => {
 		await renderPools();
 		const row = rowOf("Forgetop, Forge Top");
-		const [, mains, secondary] = within(row).getAllByRole("cell", {
-			hidden: true,
-		});
+		const [mains, secondary] = within(row).getAllByRole("cell");
 		const names = (cell: HTMLElement | undefined) =>
 			within(cell as HTMLElement)
 				.getAllByRole("button")
