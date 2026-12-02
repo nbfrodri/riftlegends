@@ -1,7 +1,8 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { type FileHandle, mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach } from "vitest";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, type MockInstance, vi } from "vitest";
 import { createAssetCache } from "./cache";
 import type { AssetTransport } from "./transport";
 
@@ -91,7 +92,20 @@ type CacheFixture = {
 	source: (...parts: string[]) => string;
 };
 
+/**
+ * Turns `fsync` into a no-op. It only keeps files across a power cut, which no
+ * test can see, and a test file calls it about a thousand times: on a busy CI
+ * disk that alone passed the 20 s limit (#832).
+ */
+async function skipFsync(): Promise<MockInstance> {
+	const handle = await open(fileURLToPath(import.meta.url), "r");
+	const fileHandle: FileHandle = Object.getPrototypeOf(handle);
+	await handle.close();
+	return vi.spyOn(fileHandle, "sync").mockResolvedValue(undefined);
+}
+
 export function useCacheFixture(): CacheFixture {
+	let fsync: MockInstance | undefined;
 	const fixture: CacheFixture = {
 		profile: "",
 		version: "16.23",
@@ -128,6 +142,7 @@ export function useCacheFixture(): CacheFixture {
 	};
 
 	beforeEach(async () => {
+		fsync = await skipFsync();
 		fixture.profile = await mkdtemp(join(tmpdir(), "rift-assets-"));
 		fixture.version = "16.23";
 		fixture.versionsList = ["16.23.1", "16.22.1"];
@@ -141,6 +156,7 @@ export function useCacheFixture(): CacheFixture {
 		fixture.override = undefined;
 	});
 	afterEach(async () => {
+		fsync?.mockRestore();
 		await rm(fixture.profile, { recursive: true, force: true });
 	});
 	return fixture;
