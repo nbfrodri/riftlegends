@@ -89,6 +89,12 @@ const withCopies = async (options: { id?: string; ironman?: boolean } = {}) => {
 	return { careers, id, session: next };
 };
 
+/**
+ * Lets the copy a save asked for start, as the host's next message would;
+ * the career may then close while the copy is still being written.
+ */
+const started = () => Promise.resolve();
+
 /** Sets when a copy was written. */
 const written = (id: string, copy: string, iso: string) => {
 	const time = new Date(iso);
@@ -237,7 +243,7 @@ describe("restoring a copy (B4)", () => {
 	it("waits for a monthly copy that is still being written", async () => {
 		const { careers, store, session } = created();
 		play(store, session, "2026-02-01");
-		// The copy of February has started and the career closes at once.
+		await started();
 		store.close();
 		await careers.restore("c1", "month-2026-02");
 		expect(gameDateOf(file("c1"))).toBe("2026-02-01");
@@ -364,10 +370,20 @@ describe("ironman (B5)", () => {
 
 describe("deleting a career waits for its copies (B6)", () => {
 	it("leaves no copy that was still being written", async () => {
-		const { careers, store, session } = created();
+		const errors: unknown[] = [];
+		const { careers, store, session } = created(
+			careerLibrary(
+				folder(),
+				() => new Date(),
+				(error) => errors.push(error),
+			),
+		);
 		play(store, session, "2026-02-01");
+		await started();
 		store.close();
 		await careers.remove("c1");
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(errors).toEqual([]);
 		expect(existsSync(backups("c1"))).toBe(false);
 		expect(careers.list()).toEqual([]);
 	});
