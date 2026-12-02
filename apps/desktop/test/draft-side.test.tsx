@@ -167,7 +167,8 @@ function Driver({
 					fearless,
 					timer: false,
 					pool: options.pool,
-					seed: 13,
+					// Shoal wins game 1, so Forge chooses the sides of game 2 (#904).
+					seed: 15,
 					ai: ["coach", "coach"],
 				});
 			} else if (view.phase === "result") {
