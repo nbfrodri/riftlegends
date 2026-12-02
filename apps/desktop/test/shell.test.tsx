@@ -39,12 +39,16 @@ const modeBar = async () => {
 	const bar = await screen.findByRole("navigation", {
 		name: "Secciones del modo",
 	});
-	expect(screen.getByRole("banner").contains(bar)).toBe(false);
-	expect(within(screen.getByRole("banner")).queryAllByRole("button")).toEqual(
-		within(screen.getByRole("banner")).getAllByRole("button", {
-			name: /^(Minimizar|Maximizar|Cerrar)$/,
-		}),
-	);
+	const titleBar = screen
+		.getAllByRole("banner")
+		.find((each) => within(each).queryByText("Rift Legends"));
+	expect(titleBar?.contains(bar)).toBe(false);
+	expect(
+		// biome-ignore lint/style/noNonNullAssertion: asserted just above
+		within(titleBar!)
+			.getAllByRole("button")
+			.map((each) => each.getAttribute("aria-label")),
+	).toEqual(["Minimizar", "Maximizar", "Cerrar"]);
 	return bar;
 };
 const sidebar = () =>
