@@ -1,5 +1,3 @@
-import { rmSync } from "node:fs";
-import { join } from "node:path";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -52,14 +50,14 @@ test("L2: a row per career, the last opened first, with its team, dates, size an
 	await screen.findByRole("heading", { name: "Cargar carrera", level: 1 });
 	const iron = await row("Shoal de hierro");
 	expect(rowNames()).toEqual(["Shoal de hierro", "Forge 2026"]);
-	expect(within(iron).getByText("Shoal")).toBeTruthy();
+	expect(await within(iron).findByText("Shoal")).toBeTruthy();
 	expect(within(iron).getByText("Ironman")).toBeTruthy();
 	expect(within(iron).getByText(/^1 dic 2026/)).toBeTruthy();
 	expect(within(iron).getByText(/^\d+(,\d)? MB$/)).toBeTruthy();
 	expect(within(iron).getByText("Fecha del juego")).toBeTruthy();
 	expect(iron.querySelector("svg")).not.toBeNull();
 	const plain = await row("Forge 2026");
-	expect(within(plain).getByText("Forge")).toBeTruthy();
+	expect(await within(plain).findByText("Forge")).toBeTruthy();
 	expect(within(plain).queryByText("Ironman")).toBeNull();
 	expect(
 		within(plain)
@@ -128,17 +126,17 @@ test("L3: Abrir loads the career and goes to its home", async () => {
 });
 
 test("L3: a career that fails to open says so in its row and the list stays", async () => {
-	const [gone, kept] = careers.create({ name: "Borrada" }, { name: "Sigue" });
+	const [later] = careers.create({ name: "Futura" }, { name: "Sigue" });
 	const { user } = await openLoad();
-	const missing = await row("Borrada");
-	rmSync(join(careers.folder(), `${gone}.sqlite`));
-	await user.click(within(missing).getByRole("button", { name: "Abrir" }));
-	expect((await within(missing).findByRole("alert")).textContent).toBe(
-		"No se encuentra esta carrera.",
+	const refused = await row("Futura");
+	// A newer game wrote it after the list was read.
+	careers.tooNew(later as string);
+	await user.click(within(refused).getByRole("button", { name: "Abrir" }));
+	expect((await within(refused).findByRole("alert")).textContent).toBe(
+		"Esta carrera es de una versión más nueva del juego. Actualiza el juego para abrirla.",
 	);
 	expect(screen.getByRole("heading", { name: "Cargar carrera" })).toBeTruthy();
-	expect(await row("Sigue")).toBeTruthy();
-	expect(kept).toBeDefined();
+	expect(rowNames()).toEqual(["Sigue", "Futura"]);
 });
 
 test("B6: Borrar asks first; cancelling keeps the career and confirming deletes it", async () => {

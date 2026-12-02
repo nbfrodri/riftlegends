@@ -21,6 +21,7 @@ import { championSelectSounds } from "./assets/sounds";
 import { type CoreProcess, createCoreBridge } from "./core-bridge";
 import { registerCoreIpc } from "./core-ipc";
 import { loadSettings, registerSettings, settingsFile } from "./settings";
+import { holdSingleInstance } from "./single-instance";
 import { registerSystemLocale } from "./system-locale";
 import {
 	createMainWindowOptions,
@@ -37,6 +38,8 @@ import {
 protocol.registerSchemesAsPrivileged([
 	{ scheme: assetScheme, privileges: { secure: true } },
 ]);
+
+let mainWindow: BrowserWindow | undefined;
 
 async function start() {
 	const userData = app.getPath("userData");
@@ -63,6 +66,10 @@ async function start() {
 			settings.zoom,
 		),
 	);
+	mainWindow = window;
+	window.once("closed", () => {
+		mainWindow = undefined;
+	});
 	// Before registerSettings: its close saves the bounds this puts back.
 	if (process.platform === "linux") keepOpeningBounds(window);
 	registerSettings(window, ipcMain, {
@@ -149,5 +156,7 @@ async function start() {
 	}
 }
 
-app.on("window-all-closed", () => app.quit());
-void app.whenReady().then(start);
+if (holdSingleInstance(app, () => mainWindow)) {
+	app.on("window-all-closed", () => app.quit());
+	void app.whenReady().then(start);
+}

@@ -14,6 +14,7 @@ import type {
 	CoreCommand,
 	CoreFact,
 } from "../src/shared/bridge";
+import { noCareers } from "./fake-careers";
 
 type Send = CoreApi["send"];
 
@@ -54,15 +55,6 @@ export function hostCore(
 	} satisfies CoreApi;
 	return api;
 }
-
-/** A career library with no careers. */
-export const noCareers = (): CareersApi => ({
-	list: vi.fn(async () => ({ ok: true as const, careers: [] })),
-	remove: vi.fn(async (id: string) => ({
-		ok: false as const,
-		error: { code: "unknown-career" as const, params: { id } },
-	})),
-});
 
 /**
  * Renders `ui` against `api`, with the fictional content unless told

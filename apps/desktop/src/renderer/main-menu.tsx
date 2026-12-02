@@ -1,3 +1,4 @@
+import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -10,6 +11,8 @@ import {
 	Trophy,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { canOpen, useCareerList, useOpenCareer } from "./careers/careers";
+import { CoreErrorMessage } from "./core";
 import type { SettingsSearch } from "./settings/settings-screen";
 
 const modes = [
@@ -29,9 +32,43 @@ const tile =
 const label =
 	"relative font-display font-bold text-[clamp(18px,2vw,36px)] leading-tight tracking-heading";
 
+/** «Continuar» opens the last opened career that can be opened (L4). */
+function CareerActions() {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const open = useOpenCareer();
+	const last = useCareerList().data?.find(canOpen);
+	return (
+		<div className="relative mt-3 flex flex-col gap-2">
+			<div className="flex flex-wrap gap-2">
+				{last && (
+					<Button
+						disabled={open.isPending}
+						onClick={() => open.mutate(last.id)}
+					>
+						{t("menu.continue")}
+					</Button>
+				)}
+				<Button
+					variant="secondary"
+					onClick={() => void navigate({ to: "/cargar" })}
+				>
+					{t("menu.load")}
+				</Button>
+			</div>
+			{open.error && (
+				<div className="text-bad">
+					<CoreErrorMessage error={open.error} />
+				</div>
+			)}
+		</div>
+	);
+}
+
 export function MainMenu({ settings }: { settings: SettingsSearch }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const saved = (useCareerList().data?.length ?? 0) > 0;
 	return (
 		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
 			<div className="mx-auto w-full max-w-[1600px]">
@@ -64,13 +101,18 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 										className="size-[clamp(40px,4.2vw,72px)] text-action"
 									/>
 								</span>
-								<span className="border border-line px-2 py-1 font-bold text-muted text-xs uppercase tracking-[0.12em]">
-									{t("shell.comingSoon")}
-								</span>
+								{!saved && (
+									<span className="border border-line px-2 py-1 font-bold text-muted text-xs uppercase tracking-[0.12em]">
+										{t("shell.comingSoon")}
+									</span>
+								)}
 							</div>
-							<h2 id="career-heading" className={label}>
-								{t("menu.career")}
-							</h2>
+							<div className="relative w-full">
+								<h2 id="career-heading" className={label}>
+									{t("menu.career")}
+								</h2>
+								{saved && <CareerActions />}
+							</div>
 						</section>
 						{modes.map(({ label: key, path, icon: Icon }) => (
 							<button
