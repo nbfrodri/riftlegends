@@ -245,7 +245,7 @@ function SeasonOver({ home }: { home: CareerOverview }) {
 	const { t } = useTranslation();
 	const met = home.objectives.filter(({ status }) => status === "met").length;
 	return (
-		<Panel title={t("career.home.next")}>
+		<Panel title={t("career.home.summary")}>
 			<div className={cn(box, "grid gap-1.5")}>
 				<h3 className="font-bold font-display text-[clamp(18px,1.6vw,26px)] leading-tight tracking-[-0.03em]">
 					{t("career.home.over", { year: home.year })}
@@ -417,6 +417,11 @@ function Standings({
 			{standings.error && <CoreErrorMessage error={standings.error} />}
 			{rows.length ? (
 				<table className="w-full table-fixed border-collapse bg-panel text-[14px]">
+					<colgroup>
+						<col className="w-12" />
+						<col />
+						<col className="w-20" />
+					</colgroup>
 					<thead className="sr-only">
 						<tr>
 							<th scope="col">#</th>
@@ -437,9 +442,7 @@ function Standings({
 										mine && "bg-surface font-semibold",
 									)}
 								>
-									<td className="w-12 px-3 text-muted tabular-nums">
-										{row.rank}
-									</td>
+									<td className="px-3 text-muted tabular-nums">{row.rank}</td>
 									<td className="p-0">
 										<button
 											type="button"
@@ -456,7 +459,7 @@ function Standings({
 											<span className="truncate">{name}</span>
 										</button>
 									</td>
-									<td className="w-20 px-3 text-right tabular-nums">
+									<td className="px-3 text-right tabular-nums">
 										{t("competition.record", {
 											wins: row.seriesWins,
 											losses: row.seriesLosses,

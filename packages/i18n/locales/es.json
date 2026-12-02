@@ -156,6 +156,7 @@
 	"career.home.tbd": "Rival por decidir",
 	"career.home.today": "Hoy",
 	"career.home.noNext": "No te quedan series esta temporada.",
+	"career.home.summary": "Resumen",
 	"career.home.over": "Temporada {{year}} terminada",
 	"career.home.overSummary": "Objetivos cumplidos: {{met}} de {{total}}.",
 	"career.home.objectives": "Objetivos",

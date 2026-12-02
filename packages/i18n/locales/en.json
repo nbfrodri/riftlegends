@@ -156,6 +156,7 @@
 	"career.home.tbd": "Opponent to be decided",
 	"career.home.today": "Today",
 	"career.home.noNext": "You have no series left this season.",
+	"career.home.summary": "Summary",
 	"career.home.over": "Season {{year}} over",
 	"career.home.overSummary": "Objectives met: {{met}} of {{total}}.",
 	"career.home.objectives": "Objectives",
