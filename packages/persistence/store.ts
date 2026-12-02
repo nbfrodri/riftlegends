@@ -199,14 +199,20 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 	if (version > supported) throw new CareerTooNew(version, supported);
 	if (version === supported) return;
 	transaction(db, () => {
-		for (const [index, { sql, state }] of migrations.entries()) {
+		for (const [index, { sql, state, content }] of migrations.entries()) {
 			const to = index + 2;
 			if (to <= version) continue;
-			db.exec(sql);
+			if (sql) db.exec(sql);
 			if (state) {
 				const saved = db.prepare("SELECT state FROM state").get() as Row;
 				db.prepare("UPDATE state SET state = ?").run(
 					state(saved.state as string),
+				);
+			}
+			if (content) {
+				const saved = db.prepare("SELECT json FROM content").get() as Row;
+				db.prepare("UPDATE content SET json = ?").run(
+					content(saved.json as string),
 				);
 			}
 			db.prepare("UPDATE meta SET schema_version = ?").run(to);
@@ -254,7 +260,7 @@ export const createCareer = (
 	try {
 		transaction(db, () => {
 			db.exec(SCHEMA_V1);
-			for (const { sql } of migrations) db.exec(sql);
+			for (const { sql } of migrations) if (sql) db.exec(sql);
 			const { meta, record } = career;
 			db.prepare(
 				"INSERT INTO meta (id, schema_version, game_version, content_version, sim_version, game_date) VALUES (1, ?, ?, ?, ?, ?)",

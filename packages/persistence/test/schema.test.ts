@@ -27,10 +27,11 @@ describe("schema v1", () => {
 		const store = openCareer(file());
 		const loaded = store.load();
 		store.close();
-		// v2 adds what the career manager lists (plan 28, #804).
-		expect(SCHEMA_VERSION).toBe(2);
+		// v2 adds what the career manager lists (plan 28, #804); v3, the five
+		// attributes of plan 34 (#901).
+		expect(SCHEMA_VERSION).toBe(3);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 2,
+			schemaVersion: 3,
 			...meta,
 			gameDate: "2026-01-02",
 		});
