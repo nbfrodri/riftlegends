@@ -76,4 +76,14 @@ export const careerFacts = defineFacts({
 		/** Version of the career's tables (`packages/persistence`). */
 		schemaVersion: version,
 	},
+	/**
+	 * The career saved with other rules goes on with this app's (plan 13,
+	 * P8): its earlier facts stay as they were played.
+	 */
+	"career.upgraded": {
+		fromSimVersion: version,
+		simVersion: version,
+		/** Version of the app that loaded it. */
+		gameVersion: z.string().min(1).max(64),
+	},
 });

@@ -25,6 +25,8 @@ export interface CommandRecord {
 	/** The whole state, already serialized by its module. */
 	readonly state: string;
 	readonly gameDate: string;
+	/** The rules the state follows, when its module keeps them (P8). */
+	readonly simVersion?: number | undefined;
 	readonly last: LastCommand;
 	/** The series records this command played, one row each. */
 	readonly series?: readonly SeriesRow[];
@@ -107,7 +109,9 @@ const writes = (record: CommandRecord) => {
 			record.last.expectedPosition,
 			record.last.key,
 		);
-		db.prepare("UPDATE meta SET game_date = ?").run(record.gameDate);
+		db.prepare(
+			"UPDATE meta SET game_date = ?, sim_version = coalesce(?, sim_version)",
+		).run(record.gameDate, record.simVersion ?? null);
 		// A series saved again keeps its row, and so its place in the load order.
 		const series = db.prepare(
 			"INSERT INTO series (id, record) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET record = excluded.record",
