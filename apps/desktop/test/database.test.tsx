@@ -135,6 +135,57 @@ it("opens the player card from a row and returns focus on Escape", async () => {
 	expect(document.activeElement).toBe(row);
 });
 
+it("#858: the player card shows the attribute radar and compares with another player", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
+	const card = within(dialog);
+	expect(
+		card.getByRole("list", { name: "Profile by area: Faker" }),
+	).toBeTruthy();
+	expect(card.queryByRole("list", { name: "Legend" })).toBeNull();
+	const compare = card.getByRole("combobox", { name: "Compare with" });
+	expect(compare.textContent).toContain("No one");
+	await user.click(compare);
+	const popup = within(await screen.findByRole("listbox"));
+	// The player's own role comes first, without the player.
+	const groups = popup.getAllByRole("group");
+	expect(groups[1]?.textContent).toMatch(/^Mid/);
+	expect(
+		within(groups[1] as HTMLElement).queryByRole("option", { name: /^Faker/ }),
+	).toBeNull();
+	await user.click(popup.getByRole("option", { name: /^Chovy/ }));
+	const list = card.getByRole("list", {
+		name: "Profile by area: Faker and Chovy",
+	});
+	expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+	expect(
+		within(card.getByRole("list", { name: "Legend" }))
+			.getAllByRole("listitem")
+			.map((item) => item.textContent),
+	).toEqual(["Faker", "Chovy"]);
+	await user.click(compare);
+	await user.click(await screen.findByRole("option", { name: "No one" }));
+	expect(
+		card.getByRole("list", { name: "Profile by area: Faker" }),
+	).toBeTruthy();
+});
+
+it("#858: Escape in the comparison list closes the list, not the card", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const card = within(
+		screen.getByRole("dialog", { name: "Player card: Faker" }),
+	);
+	await user.click(card.getByRole("combobox", { name: "Compare with" }));
+	await screen.findByRole("listbox");
+	await user.keyboard("{Escape}");
+	expect(screen.queryByRole("listbox")).toBeNull();
+	expect(
+		screen.getByRole("dialog", { name: "Player card: Faker" }),
+	).toBeTruthy();
+});
+
 it("centres the Rating label over its number in the player card", async () => {
 	const user = await open();
 	const row = screen
