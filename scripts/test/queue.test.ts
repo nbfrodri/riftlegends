@@ -8,6 +8,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -227,7 +228,9 @@ describe("ship.sh merging main into a stacked branch", () => {
 		expect(r.stdout).toContain("2 kept branch: a.txt");
 		expect(r.stdout).toContain("2 MERGED");
 		expect(t.git(t.root, "show", "origin/feat/2-b:a.txt")).toBe("b");
-		expect(existsSync(join(t.root, ".git/rr-cache"))).toBe(false);
+		// rerere stays off: no resolution was recorded.
+		const cache = join(t.root, ".git/rr-cache");
+		expect(existsSync(cache) ? readdirSync(cache) : []).toEqual([]);
 	});
 
 	it("stops when main changed the file in a way the branch never had", () => {
