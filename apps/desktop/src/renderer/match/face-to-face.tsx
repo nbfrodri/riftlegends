@@ -42,19 +42,26 @@ export function FaceToFace({
 		...lines.map(({ blue, red }) => Math.abs(blue.gold - red.gold)),
 	);
 	return (
-		<section className={`${panel} h-full`}>
+		// #876: the table fills the panel and its rows share the height; photos,
+		// spells and figures grow with the window from these two sizes.
+		<section
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(48px,7.2vh,104px)] [--spell:clamp(24px,3.4vh,46px)]`}
+		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
-			<table aria-label={t("draft.match.faceToFace")} className={panelTable}>
-				{/* Fixed stat columns, 16 px apart (#450); the players take the rest. */}
+			<table
+				aria-label={t("draft.match.faceToFace")}
+				className={`${panelTable} h-full`}
+			>
+				{/* Stat columns 16 px apart (#450), wider on big windows; the players take the rest. */}
 				<colgroup>
 					<col />
-					<col className="w-[66px]" />
-					<col className="w-[44px]" />
-					<col className="w-[60px]" />
-					<col className="w-[80px]" />
-					<col className="w-[60px]" />
-					<col className="w-[44px]" />
-					<col className="w-[66px]" />
+					<col className="w-[clamp(66px,4.4vw,110px)]" />
+					<col className="w-[clamp(44px,3vw,76px)]" />
+					<col className="w-[clamp(60px,4vw,100px)]" />
+					<col className="w-[clamp(80px,6vw,150px)]" />
+					<col className="w-[clamp(60px,4vw,100px)]" />
+					<col className="w-[clamp(44px,3vw,76px)]" />
+					<col className="w-[clamp(66px,4.4vw,110px)]" />
 					<col />
 				</colgroup>
 				<FaceToFaceHeaders names={names} />

@@ -177,41 +177,36 @@ test("each player shows their official photo, with a named silhouette as fallbac
 	).toBe("svg");
 });
 
-test("#502: a bigger face to face, with a 48 px photo and a 28 px champion badge in fixed tracks", async () => {
+test("#502 #876: a bigger face to face, with photo and champion badge grown from one size in fixed tracks", async () => {
 	await render();
 	for (const cell of [...playerCells("blue"), ...playerCells("red")]) {
 		const photo = cell.querySelector<HTMLElement>(
 			"[data-part=photo] [role=img], [data-part=photo] img",
 		);
-		expect(photo?.getAttribute("class")).toMatch(/\bh-12\b/);
-		expect(photo?.getAttribute("class")).toMatch(/\bw-\[38px\]/);
+		expect(photo?.getAttribute("class")).toMatch(/\bh-\(--photo\)/);
 		const badge = cell.querySelector<HTMLElement>("[data-part=champion]");
-		expect(badge?.className).toMatch(/\[&_\[role=img\]\]:size-7\b/);
+		expect(badge?.className).toMatch(
+			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.55\)\]/,
+		);
 	}
-	// Taller rows that grow with the window, never below the 1280×720 fit.
-	const rows = within(screen.getByRole("table", { name: "Face to face" }))
-		.getAllByRole("row")
-		.slice(2);
-	for (const row of rows)
-		expect(row.className).toMatch(/\bh-\[clamp\(56px,8\.4vh,72px\)\]/);
-	// Fixed stat tracks, mirrored around the lane column.
+	// Stat tracks never narrower than the 1280×720 fit, mirrored around the lane.
 	const widths = [
 		...document.querySelectorAll<HTMLElement>("colgroup col"),
-	].map((col) => col.className);
+	].map((col) => col.className.match(/clamp\((\d+px)/)?.[1] ?? "");
 	expect(widths).toEqual([
 		"",
-		"w-[66px]",
-		"w-[44px]",
-		"w-[60px]",
-		"w-[80px]",
-		"w-[60px]",
-		"w-[44px]",
-		"w-[66px]",
+		"66px",
+		"44px",
+		"60px",
+		"80px",
+		"60px",
+		"44px",
+		"66px",
 		"",
 	]);
 });
 
-test("#502: K/D/A, CS and gold are 15 px tabular numbers", async () => {
+test("#502: K/D/A, CS and gold are tabular numbers of 15 px or more", async () => {
 	await render();
 	const body = within(screen.getByRole("table", { name: "Face to face" }))
 		.getAllByRole("row")
@@ -223,7 +218,7 @@ test("#502: K/D/A, CS and gold are 15 px tabular numbers", async () => {
 		expect(stats).toHaveLength(6);
 		for (const cell of stats) {
 			expect(cell.className).toMatch(/\btabular-nums\b/);
-			expect(cell.className).toMatch(/\btext-\[15px\]/);
+			expect(cell.className).toMatch(/\btext-\[clamp\(15px,/);
 		}
 	}
 });
