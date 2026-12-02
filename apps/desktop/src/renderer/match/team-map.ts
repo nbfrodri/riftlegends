@@ -5,7 +5,7 @@ import type { MapSnapshot, Side } from "@rift-legends/contracts";
 
 const LANES = ["top", "mid", "bot"] as const;
 /** Lane towers from the outside in: they fall in this order. */
-export const TIERS = ["outer", "inner", "base"] as const;
+const TIERS = ["outer", "inner", "base"] as const;
 const NEXUS_TOWERS = 2;
 const TOTAL_TOWERS = LANES.length * TIERS.length + NEXUS_TOWERS;
 
