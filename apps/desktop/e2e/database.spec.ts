@@ -44,6 +44,11 @@ test.describe("with the fictional set (test seam)", () => {
 			});
 			await expect(card.getByRole("heading", { name: "Lane" })).toBeVisible();
 			await expect(card).toBeInViewport({ ratio: 1 });
+			// Plan 34: the 25 attributes, five per area, fit without scrolling.
+			await expect(card.getByRole("term")).toHaveCount(25);
+			expect(
+				await card.evaluate((el) => el.scrollHeight - el.clientHeight),
+			).toBe(0);
 			await appWindow.keyboard.press("Escape");
 			await expect(card).toBeHidden();
 			await expect(row).toBeFocused();
