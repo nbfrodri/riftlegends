@@ -4,12 +4,17 @@ import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
 import {
 	CONTRACT_VERSION,
+	careerCommands,
 	competitionCommands,
 	encodeFact,
 	parseCommand,
 } from "@rift-legends/contracts";
 import {
+	type CareerState,
 	CONTENT_VERSION,
+	careerContent,
+	careerDispatcher,
+	careerStateWith,
 	type Fact,
 	loadRealContent,
 	openSession,
@@ -21,6 +26,14 @@ import {
 	seasonDispatcher,
 	seasonStateWith,
 } from "@rift-legends/core";
+import {
+	type CareerStore,
+	createCareer,
+	recordOf,
+	SCHEMA_VERSION,
+} from "@rift-legends/persistence";
+import { playToTheEnd } from "../../../../packages/core/career/career.fixtures";
+import { careerSnapshot } from "./career";
 
 type SeasonState = Parameters<typeof seasonDispatcher.handle>[0]["state"];
 
@@ -196,4 +209,99 @@ export function measureSeason(body: object, dir: string): SizeReport {
 			content: Buffer.byteLength(JSON.stringify(session.state.season?.content)),
 		},
 	};
+}
+
+/** Why a career saved: the kind of command, as the app sends them. */
+type SaveKind = "draft" | "mid-day" | "day" | "series";
+
+/**
+ * Plays a real career to the end of its season as the app does (#729): days
+ * in batches of two series, the user's series drafted command by command or
+ * simulated in turns, each command saved in the career's file by the host's
+ * own snapshot. Returns what each save cost, by the kind of command.
+ */
+export function measureCareer(team: string, seed: number, dir: string) {
+	const real = () => {
+		const { draft, match, version, season } = loadRealContent();
+		return { content: draft, match, version, season };
+	};
+	let session: Session<CareerState> = openSession(
+		1,
+		careerStateWith({
+			id: "bench",
+			gameVersion: "bench",
+			schemaVersion: SCHEMA_VERSION,
+			content: {
+				fictional: () => {
+					throw new Error("The bench plays the real content");
+				},
+				real,
+			},
+		}),
+	);
+	let store: CareerStore | undefined;
+	const saves: { kind: SaveKind; serialize: number; write: number }[] = [];
+
+	const send = (kind: string, payload: object) => {
+		const parsed = parseCommand(careerCommands, {
+			v: CONTRACT_VERSION,
+			sessionId: session.id,
+			kind,
+			expectedPosition: session.position,
+			payload,
+		});
+		if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+		const handled = careerDispatcher.handle(session, parsed.command);
+		if (!handled.response.ok)
+			throw new Error(`${kind}: ${JSON.stringify(handled.response.error)}`);
+		const previous = session.state;
+		session = handled.session;
+
+		const started = performance.now();
+		const record = recordOf(session, careerSnapshot, previous);
+		const serialized = performance.now();
+		if (store) store.save(record);
+		else
+			store = createCareer(join(dir, "career.sqlite"), {
+				meta: { gameVersion: "bench", contentVersion: 0, simVersion: 1 },
+				content: careerContent(session.state),
+				record,
+			});
+		const written = performance.now();
+		if (kind !== "career.create") {
+			const season = session.state.career?.season;
+			saves.push({
+				kind: kind.startsWith("season.play")
+					? kind === "season.playDay"
+						? season?.dayLog
+							? "mid-day"
+							: "day"
+						: "series"
+					: kind === "season.simulateSeries"
+						? "series"
+						: "draft",
+				serialize: serialized - started,
+				write: written - serialized,
+			});
+		}
+		return handled.response.facts as never;
+	};
+	const query = (kind: string, params: object) => {
+		const result = careerDispatcher.query(session, {
+			v: CONTRACT_VERSION,
+			sessionId: session.id,
+			kind,
+			params,
+		} as Parameters<typeof careerDispatcher.query>[1]);
+		if (!result.ok) throw new Error(`${kind}: ${JSON.stringify(result.error)}`);
+		return result.view as Record<string, unknown>;
+	};
+
+	send("career.create", { team, seed });
+	playToTheEnd(
+		{ send, query, season: () => session.state.career?.season },
+		team,
+	);
+	store?.close();
+	return saves;
 }

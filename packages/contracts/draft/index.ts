@@ -38,7 +38,7 @@ const FORMATS = ["bo1", "bo3", "bo5"] as const;
 const FEARLESS = ["hard", "soft", "off"] as const;
 /** Packaged content sets: real LoL (the app) and fictional (tests only, plan 11). */
 const CONTENT_SETS = ["fictional", "real"] as const;
-const contentSet = z.enum(CONTENT_SETS);
+export const contentSet = z.enum(CONTENT_SETS);
 const PHASES = [
 	"side",
 	"bans1",
