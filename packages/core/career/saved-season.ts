@@ -51,11 +51,12 @@ const withContent = (
 	library: { fictional: () => ({ content, match }) },
 });
 
-/** Saves `state`; with the state of the last save, only its new records. */
-export function saveSeason(
-	state: CareerSeason,
-	previous?: CareerSeason,
-): SavedSeason {
+/**
+ * What `saveSeason` writes before it becomes JSON, for a module that saves the
+ * season inside its own state: the state without content or records, and the
+ * records that are new or changed since `previous`.
+ */
+export function keepSeason(state: CareerSeason, previous?: CareerSeason) {
 	const { season, human, dayLog } = state;
 	const kept: Record<string, unknown> = {};
 	if ("season" in state)
@@ -76,14 +77,21 @@ export function saveSeason(
 				records: new Map(newRecords(dayLog.log.records, season?.records)),
 			},
 		};
-	return {
-		state: writeState(kept),
-		series: season
-			? newRecords(season.records, previous?.season?.records).map(
-					([id, record]) => ({ id, record: writeState(record) }),
-				)
-			: [],
-	};
+	const series: SeriesRow[] = season
+		? newRecords(season.records, previous?.season?.records).map(
+				([id, record]) => ({ id, record: writeState(record) }),
+			)
+		: [];
+	return { kept, series };
+}
+
+/** Saves `state`; with the state of the last save, only its new records. */
+export function saveSeason(
+	state: CareerSeason,
+	previous?: CareerSeason,
+): SavedSeason {
+	const { kept, series } = keepSeason(state, previous);
+	return { state: writeState(kept), series };
 }
 
 type Saved<T> = T extends RunningSeason
@@ -91,15 +99,23 @@ type Saved<T> = T extends RunningSeason
 	: T;
 
 /** Reads a saved season with the career's own content. */
-export function readSeason(
+export const readSeason = (
 	saved: { readonly state: string; readonly series: Iterable<SeriesRow> },
 	content: SeasonContent,
+): CareerSeason =>
+	readKeptSeason(readState(saved.state), saved.series, content);
+
+/** Reads back what `keepSeason` kept, with its series rows and the content. */
+export function readKeptSeason(
+	parsed: unknown,
+	series: Iterable<SeriesRow>,
+	content: SeasonContent,
 ): CareerSeason {
-	const kept = readState(saved.state) as {
+	const kept = parsed as {
 		[K in keyof CareerSeason]: Saved<CareerSeason[K]>;
 	};
 	const rows = new Map(
-		[...saved.series].map(({ id, record }) => [id, record] as const),
+		[...series].map(({ id, record }) => [id, record] as const),
 	);
 	const read: { -readonly [K in keyof CareerSeason]: CareerSeason[K] } = {};
 	if ("season" in kept) {

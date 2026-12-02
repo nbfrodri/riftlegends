@@ -3,11 +3,13 @@ import {
 	careerCommands,
 	careerFacts,
 	careerQueries,
+	careerSessionCommands,
 	competitionCommands,
 	competitionQueries,
 	decodeFact,
 	encodeFact,
 	parseCommand,
+	parseQuery,
 } from "../index";
 
 // The career catalog (plan 13, P1): `career.create` plus the season's kinds,
@@ -32,14 +34,13 @@ describe("the career catalog", () => {
 		expect(career[kind]).toBe(season[kind]);
 	});
 
-	it.each(Object.keys(careerQueries.kinds))(
-		"the query %s is the season's schema",
-		(kind) => {
-			const career: Record<string, unknown> = careerQueries.kinds;
-			const season: Record<string, unknown> = competitionQueries.kinds;
-			expect(career[kind]).toBe(season[kind]);
-		},
-	);
+	it.each(
+		shared(careerQueries.kinds).filter((kind) => !kind.startsWith("career.")),
+	)("the query %s is the season's schema", (kind) => {
+		const career: Record<string, unknown> = careerQueries.kinds;
+		const season: Record<string, unknown> = competitionQueries.kinds;
+		expect(career[kind]).toBe(season[kind]);
+	});
 
 	it("runs the season's commands and the draft flow, but creates no other season", () => {
 		expect(Object.keys(careerCommands.kinds)).toEqual(
@@ -87,10 +88,53 @@ describe("career.create (C1)", () => {
 	});
 });
 
+describe("career.load (P9)", () => {
+	const load = (id: unknown) =>
+		parseCommand(careerSessionCommands, {
+			v: 1,
+			kind: "career.load",
+			sessionId: 1,
+			expectedPosition: 0,
+			payload: { id },
+		});
+
+	it("takes the id the host gave the career", () => {
+		const id = "0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b";
+		const parsed = load(id);
+		expect(parsed.ok && parsed.command.payload).toEqual({ id });
+	});
+
+	it.each([
+		["a path", "careers/other"],
+		["a Windows path", "careers\\other"],
+		["a parent folder", ".."],
+		["a parent folder in the name", "..other"],
+		["an empty id", ""],
+		["an id too long", "a".repeat(65)],
+		["a number", 7],
+	])("rejects %s", (_case, id) => {
+		expect(load(id)).toEqual({
+			ok: false,
+			error: { code: "invalid-command", params: { path: "payload.id" } },
+		});
+	});
+
+	it("is the only kind a career session adds to the core's catalog", () => {
+		const { "career.load": load, ...core } = careerSessionCommands.kinds;
+		expect(load).toBeDefined();
+		expect(core).toEqual(careerCommands.kinds);
+		for (const [kind, schema] of Object.entries(core))
+			expect(schema).toBe(
+				(careerCommands.kinds as Record<string, unknown>)[kind],
+			);
+	});
+});
+
 describe("career.created", () => {
 	const fact = {
 		type: "career.created",
 		position: 0,
+		id: "0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b",
 		team: "T1",
 		content: "real",
 		seed: 9,
@@ -104,11 +148,100 @@ describe("career.created", () => {
 		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
 	});
 
-	it("needs every version", () => {
+	it("needs its id and every version", () => {
 		const { gameVersion: _, ...noGame } = fact;
 		expect(careerFacts.schema.safeParse(noGame).success).toBe(false);
+		const { id: __, ...noId } = fact;
+		expect(careerFacts.schema.safeParse(noId).success).toBe(false);
+		expect(careerFacts.schema.safeParse({ ...fact, id: "../x" }).success).toBe(
+			false,
+		);
 		expect(
 			careerFacts.schema.safeParse({ ...fact, simVersion: 0 }).success,
 		).toBe(false);
+	});
+});
+
+describe("the board's objectives (plan 14, O1 and O3)", () => {
+	const set = {
+		type: "career.objectivesSet",
+		position: 3,
+		leagueRank: 2,
+		leagueSize: 10,
+		objectives: [
+			{
+				id: "LCK/winter",
+				kind: "placement",
+				competition: "LCK",
+				split: "winter",
+				target: "final",
+			},
+			{
+				id: "fictional",
+				kind: "placement",
+				competition: "rift-league",
+				target: "notLast",
+			},
+			{ id: "qualify", kind: "qualify", to: ["msi", "worlds"] },
+		],
+	};
+	const placement = {
+		type: "career.objectiveResolved",
+		position: 40,
+		objective: "LCK/winter",
+		met: false,
+		placement: 3,
+	};
+	const qualify = {
+		type: "career.objectiveResolved",
+		position: 41,
+		objective: "qualify",
+		met: true,
+		qualified: "msi",
+	};
+
+	it.each([
+		["the objectives", set],
+		["a placement verdict", placement],
+		["a qualification verdict", qualify],
+		["a missed qualification", { ...qualify, met: false, qualified: null }],
+	])("reads back %s from its canonical bytes", (_case, fact) => {
+		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
+	});
+
+	it.each([
+		[
+			"an unknown target",
+			{ ...set, objectives: [{ ...set.objectives[0], target: "win" }] },
+		],
+		[
+			"an unknown split",
+			{ ...set, objectives: [{ ...set.objectives[0], split: "autumn" }] },
+		],
+		[
+			"a qualification to nowhere",
+			{ ...set, objectives: [{ id: "q", kind: "qualify", to: [] }] },
+		],
+		["a rank outside the league", { ...set, leagueRank: 11 }],
+		["a placement of zero", { ...placement, placement: 0 }],
+	])("rejects %s", (_case, fact) => {
+		expect(careerFacts.schema.safeParse(fact).success).toBe(false);
+	});
+});
+
+describe("the career's own queries (plan 14, E1 and I1)", () => {
+	const query = (kind: string, params: object) =>
+		parseQuery(careerQueries, { v: 1, sessionId: 1, kind, params });
+
+	it("reads the overview without parameters", () => {
+		expect(query("career.overview", {}).ok).toBe(true);
+		expect(query("career.overview", { team: "T1" }).ok).toBe(false);
+	});
+
+	it("lists the teams of a content set, the real one by default", () => {
+		const parsed = query("career.teams", {});
+		expect(parsed.ok && parsed.query.params).toEqual({ content: "real" });
+		expect(query("career.teams", { content: "fictional" }).ok).toBe(true);
+		expect(query("career.teams", { content: "beta" }).ok).toBe(false);
 	});
 });
