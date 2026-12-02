@@ -212,9 +212,9 @@ it("#865: compares the player with the four averages of their role", async () =>
 		.map((option) => option.textContent);
 	expect(averages).toEqual([
 		"LCK averageTheir league",
-		"Korea averageTheir region, second division included",
-		"World averageEvery player in the role",
-		"Starters averageTop-league starters",
+		"Korea averageWith second division",
+		"World averageEvery league",
+		"Starters averageTop leagues",
 	]);
 	await user.click(screen.getByRole("option", { name: /^LCK average/ }));
 	expect(compare.textContent).toContain("LCK average");
