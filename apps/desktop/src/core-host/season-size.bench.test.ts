@@ -7,13 +7,13 @@ import { realSeason } from "../../../../packages/core/competition/season-replay.
 import { measureSeason, type SizeReport } from "./season-size.fixtures";
 
 // Plan 13, D5 (#720): how many bytes a season leaves in a career's SQLite,
-// with every fact or without the timeline (`match.event`, decision P3), and
-// what saving the whole state costs per command. The real year is skipped by
+// with the compact facts of its AI series (decision P3, #726), and what saving
+// the whole state costs per command. The real year is skipped by
 // default: run it with
 //   RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1
 // The budgets are plan 13's (section "Medidas"). Saving the whole state as one
-// row misses its budget today (p95 96 ms on 29-11): plan 13 splits the state
-// into tables (issue 8) until this bench passes.
+// row missed the save budget (p95 96 ms on 29-11), so the series records are
+// rows of their own, written once (#727).
 
 const MB = 1024 * 1024;
 /** Career file of a real year with compact facts (decision P3, option C). */
@@ -39,26 +39,22 @@ const percentile = (values: readonly number[], p: number) => {
 	);
 };
 
-test("measures every series of a small season, with and without its timeline", () => {
+test("measures every series of a small season, without its timeline", () => {
 	const report = measureSeason(season, scratch());
 
 	expect(report.series.length).toBeGreaterThan(0);
 	expect(report.days).toBeGreaterThan(0);
 	for (const series of report.series) {
 		expect(series.games).toBeGreaterThan(0);
-		expect(series.timeline).toBeGreaterThan(0);
-		expect(series.compact).toBeGreaterThan(0);
+		expect(series.bytes).toBeGreaterThan(0);
 	}
-	const { all, compact } = report.facts;
-	expect(compact.bytes).toBeLessThan(all.bytes);
-	expect(all.bytes - compact.bytes).toBe(
-		sum(report.series.map((s) => s.timeline)),
-	);
-	expect(all.rows).toBeGreaterThan(compact.rows);
-	expect(report.byType["match.event"]).toBe(all.bytes - compact.bytes);
-	expect(compact.file).toBeLessThan(all.file);
+	expect(report.byType["match.event"]).toBeUndefined();
+	expect(report.byType["match.ended"]).toBeGreaterThan(0);
+	expect(report.facts.rows).toBeGreaterThan(0);
+	expect(report.facts.file).toBeGreaterThan(0);
 	expect(report.saves).toHaveLength(report.commands);
 	expect(report.state.bytes).toBeGreaterThan(0);
+	expect(report.state.series).toBeGreaterThan(0);
 });
 
 const print = (report: SizeReport) => {
@@ -66,7 +62,8 @@ const print = (report: SizeReport) => {
 	const mb = (bytes: number) => `${(bytes / MB).toFixed(1)} MB`;
 	const games = sum(report.series.map((s) => s.games));
 	const n = report.series.length;
-	const { all, compact } = report.facts;
+	const { facts } = report;
+	const bytes = sum(report.series.map((s) => s.bytes));
 	const ms = (pick: (save: SizeReport["saves"][number]) => number) => {
 		const values = report.saves.map(pick);
 		return `median ${percentile(values, 0.5).toFixed(1)} ms, p95 ${percentile(values, 0.95).toFixed(1)} ms, worst ${Math.max(...values).toFixed(1)} ms`;
@@ -77,12 +74,10 @@ const print = (report: SizeReport) => {
 	console.log(
 		[
 			`season sizes: ${report.days} days, ${report.commands} commands, ${n} series, ${games} games`,
-			`facts with timeline: ${mb(all.bytes)} (${all.rows} rows, gzip ${mb(all.gzip)}, file ${mb(all.file)}); per series ${kb(all.bytes / n)}, per game ${kb(all.bytes / games)}`,
-			`facts without timeline: ${mb(compact.bytes)} (${compact.rows} rows, gzip ${mb(compact.gzip)}, file ${mb(compact.file)}); per series ${kb(sum(report.series.map((s) => s.compact)) / n)}, per game ${kb(sum(report.series.map((s) => s.compact)) / games)}, worst series ${kb(Math.max(...report.series.map((s) => s.compact)))}`,
-			`state at the end: ${mb(report.state.bytes)} (content copy ${mb(report.state.content)})`,
+			`facts: ${mb(facts.bytes)} (${facts.rows} rows, gzip ${mb(facts.gzip)}, file ${mb(facts.file)}); per series ${kb(bytes / n)}, per game ${kb(bytes / games)}, worst series ${kb(Math.max(...report.series.map((s) => s.bytes)))}`,
+			`state at the end: ${mb(report.state.bytes)}, series rows ${mb(report.state.series)} (content copy ${mb(report.state.content)})`,
 			`serialize state: ${ms((s) => s.serialize)}`,
-			`save with timeline: ${ms((s) => s.serialize + s.all)}`,
-			`save without timeline: ${ms((s) => s.serialize + s.compact)}`,
+			`save: ${ms((s) => s.serialize + s.write)}`,
 			"bytes by fact type:",
 			...types,
 		].join("\n"),
@@ -95,10 +90,10 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		const report = measureSeason(realSeason(9), scratch());
 		print(report);
 		expect(report.series.length).toBeGreaterThan(500);
-		expect(report.facts.compact.file).toBeLessThan(COMPACT_YEAR_BUDGET);
+		expect(report.facts.file).toBeLessThan(COMPACT_YEAR_BUDGET);
 		expect(
 			percentile(
-				report.saves.map((s) => s.serialize + s.compact),
+				report.saves.map((s) => s.serialize + s.write),
 				0.95,
 			),
 		).toBeLessThan(SAVE_P95_BUDGET_MS);

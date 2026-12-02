@@ -15,26 +15,33 @@ import {
 	openSession,
 	packagedDraftContent,
 	packagedMatchContent,
+	type SavedSeason,
 	type Session,
+	saveSeason,
 	seasonDispatcher,
 	seasonStateWith,
 } from "@rift-legends/core";
 
 type SeasonState = Parameters<typeof seasonDispatcher.handle>[0]["state"];
 
-/** What a season leaves in a career file (plan 13, D5). */
+/**
+ * What a season leaves in a career file (plan 13, D5). Since #726 the season
+ * emits only the compact facts of the AI series (decision P3).
+ */
 export interface SizeReport {
 	readonly days: number;
 	readonly commands: number;
-	/** Bytes of each series: its `match.event` facts and the rest. */
-	readonly series: { games: number; timeline: number; compact: number }[];
-	/** With every fact, and without `match.event` (decision P3). */
-	readonly facts: Record<"all" | "compact", Written>;
+	/** Each series: its games and the bytes of its facts. */
+	readonly series: { games: number; bytes: number }[];
+	readonly facts: Written;
 	readonly byType: Record<string, number>;
-	/** Milliseconds of each command: serializing the state and each write. */
-	readonly saves: { serialize: number; all: number; compact: number }[];
-	/** The serialized state at the end, and the content copy it leaves out. */
-	readonly state: { bytes: number; content: number };
+	/** Milliseconds of each command: serializing the state and the write. */
+	readonly saves: { serialize: number; write: number }[];
+	/**
+	 * At the end: the state row, its series rows and the content copy that
+	 * neither holds.
+	 */
+	readonly state: { bytes: number; series: number; content: number };
 }
 
 interface Written {
@@ -46,7 +53,10 @@ interface Written {
 	file: number;
 }
 
-/** The career file's tables as plan 13 draws them; facts are canonical JSON. */
+/**
+ * The career file's tables as plan 13 draws them: facts in canonical JSON and
+ * the state in its own, with one row per series record (#727).
+ */
 function openCareerFile(path: string) {
 	const db = new DatabaseSync(path);
 	db.exec(`
@@ -54,21 +64,24 @@ function openCareerFile(path: string) {
 		PRAGMA synchronous = FULL;
 		CREATE TABLE facts (position INTEGER PRIMARY KEY, type TEXT NOT NULL, fact TEXT NOT NULL);
 		CREATE TABLE state (id INTEGER PRIMARY KEY CHECK (id = 1), position INTEGER NOT NULL, state TEXT NOT NULL);
+		CREATE TABLE series (id TEXT PRIMARY KEY, record TEXT NOT NULL);
 	`);
 	const insert = db.prepare("INSERT INTO facts VALUES (?, ?, ?)");
 	const save = db.prepare("INSERT OR REPLACE INTO state VALUES (1, ?, ?)");
+	const series = db.prepare("INSERT OR REPLACE INTO series VALUES (?, ?)");
 	return {
-		/** One command: its facts and the whole state in one transaction. */
+		/** One command: its facts, the state and its new series rows in one transaction. */
 		write(
 			facts: readonly { fact: Fact; line: string }[],
 			position: number,
-			state: string,
+			saved: SavedSeason,
 		) {
 			const started = performance.now();
 			db.exec("BEGIN IMMEDIATE");
 			for (const { fact, line } of facts)
 				insert.run(fact.position, fact.type, line);
-			save.run(position, state);
+			save.run(position, saved.state);
+			for (const { id, record } of saved.series) series.run(id, record);
 			db.exec("COMMIT");
 			return performance.now() - started;
 		},
@@ -79,42 +92,18 @@ function openCareerFile(path: string) {
 	};
 }
 
-/** `Map` and `Set` as tagged arrays; plan 13 (P5) settles the real format. */
-const serialize = (value: unknown) =>
-	JSON.stringify(value, (_key, item: unknown) =>
-		item instanceof Map
-			? { $map: [...item] }
-			: item instanceof Set
-				? { $set: [...item] }
-				: item,
-	);
-
-/** The state a career would save: the season without its content copy. */
-const stateOf = ({ season, human, dayLog }: SeasonState) =>
-	serialize({
-		season: season && { ...season, content: undefined },
-		human,
-		dayLog,
-	});
-
 /**
  * Plays a whole season AI against AI through the season dispatcher, as the
- * host does, and writes every command to two career files: one with every
- * fact and one without the timeline.
+ * host does, and writes every command to a career file.
  */
 export function measureSeason(body: object, dir: string): SizeReport {
-	const files = {
-		all: openCareerFile(join(dir, "all.sqlite")),
-		compact: openCareerFile(join(dir, "compact.sqlite")),
-	};
-	const facts = {
-		all: { bytes: 0, rows: 0, gzip: 0, file: 0 },
-		compact: { bytes: 0, rows: 0, gzip: 0, file: 0 },
-	};
+	const file = openCareerFile(join(dir, "career.sqlite"));
+	const facts: Written = { bytes: 0, rows: 0, gzip: 0, file: 0 };
 	const byType: Record<string, number> = {};
 	const series: SizeReport["series"] = [];
 	const saves: SizeReport["saves"] = [];
 	let open: SizeReport["series"][number] | undefined;
+	let seriesBytes = 0;
 
 	let session: Session<SeasonState> = openSession(
 		1,
@@ -130,13 +119,6 @@ export function measureSeason(body: object, dir: string): SizeReport {
 	);
 	const envelope = { v: CONTRACT_VERSION, sessionId: session.id } as const;
 
-	const count = (written: Written, lines: readonly { line: string }[]) => {
-		written.rows += lines.length;
-		for (const { line } of lines) written.bytes += Buffer.byteLength(line);
-		if (lines.length)
-			written.gzip += gzipSync(lines.map(({ line }) => line).join("\n")).length;
-	};
-
 	const send = (kind: string, payload: object) => {
 		const parsed = parseCommand(competitionCommands, {
 			...envelope,
@@ -150,36 +132,37 @@ export function measureSeason(body: object, dir: string): SizeReport {
 			parsed.command,
 		);
 		if (!response.ok) throw new Error(JSON.stringify(response.error));
+		const previous = session.state;
 		session = next;
 
 		const lines = response.facts.map((fact) => ({
 			fact,
 			line: encodeFact(fact),
 		}));
-		const compact = lines.filter(({ fact }) => fact.type !== "match.event");
 		for (const { fact, line } of lines) {
 			const bytes = Buffer.byteLength(line);
 			byType[fact.type] = (byType[fact.type] ?? 0) + bytes;
-			if (fact.type === "series.started")
-				open = { games: 0, timeline: 0, compact: 0 };
+			facts.bytes += bytes;
+			if (fact.type === "series.started") open = { games: 0, bytes: 0 };
 			if (!open) continue;
-			if (fact.type === "match.event") open.timeline += bytes;
-			else open.compact += bytes;
+			open.bytes += bytes;
 			if (fact.type === "match.ended") open.games++;
 			if (fact.type === "competition.seriesRecorded") {
 				series.push(open);
 				open = undefined;
 			}
 		}
-		count(facts.all, lines);
-		count(facts.compact, compact);
+		facts.rows += lines.length;
+		if (lines.length)
+			facts.gzip += gzipSync(lines.map(({ line }) => line).join("\n")).length;
 
 		const started = performance.now();
-		const state = stateOf(session.state);
+		const saved = saveSeason(session.state, previous);
+		for (const { record } of saved.series)
+			seriesBytes += Buffer.byteLength(record);
 		saves.push({
 			serialize: performance.now() - started,
-			all: files.all.write(lines, session.position, state),
-			compact: files.compact.write(compact, session.position, state),
+			write: file.write(lines, session.position, saved),
 		});
 	};
 
@@ -199,8 +182,7 @@ export function measureSeason(body: object, dir: string): SizeReport {
 		send("season.playDay", { day });
 		days++;
 	}
-	facts.all.file = files.all.close();
-	facts.compact.file = files.compact.close();
+	facts.file = file.close();
 	return {
 		days,
 		commands: saves.length,
@@ -209,8 +191,9 @@ export function measureSeason(body: object, dir: string): SizeReport {
 		byType,
 		saves,
 		state: {
-			bytes: Buffer.byteLength(stateOf(session.state)),
-			content: Buffer.byteLength(serialize(session.state.season?.content)),
+			bytes: Buffer.byteLength(saveSeason(session.state).state),
+			series: seriesBytes,
+			content: Buffer.byteLength(JSON.stringify(session.state.season?.content)),
 		},
 	};
 }

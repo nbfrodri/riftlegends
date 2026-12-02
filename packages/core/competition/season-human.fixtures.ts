@@ -95,7 +95,9 @@ export function core() {
 		if (!result.ok) throw new Error(`${kind}: ${JSON.stringify(result.error)}`);
 		return result.view as Record<string, unknown>;
 	};
-	return { attempt, send, query };
+	/** The session's state, for tests that read or edit what it keeps. */
+	const state = () => session.state;
+	return { attempt, send, query, state };
 }
 
 export type Core = ReturnType<typeof core>;

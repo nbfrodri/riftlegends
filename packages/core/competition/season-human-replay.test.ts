@@ -1,6 +1,8 @@
 import { ROLES } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
+import { SIM_VERSION } from "../version";
 import { type Core, core, season } from "./season-human.fixtures";
+import { seriesMatch } from "./season-records";
 
 interface DraftView {
 	phase: string;
@@ -51,18 +53,50 @@ function playAgainstTheGrain({ send, query }: Core, series: string) {
 	throw new Error("the series never ended");
 }
 
-test("#649: the user's series detail is the series the user played", () => {
-	const client = core();
+/** Plays day 0 and then the user's series against the grain; its id and facts. */
+function playUserSeries(client: Core) {
 	client.send("season.create", season);
 	const day = client.send("season.playDay", { day: 0 });
 	const pending = day.find(({ type }) => type === "competition.seriesPending");
 	const schedule = client.query("competition.schedule", {
 		team: "forge",
 	}) as unknown as { id: string; day: number }[];
-	const slot = schedule.find(({ day }) => day === pending?.day);
-	expect(slot).toBeDefined();
-	const id = slot?.id as string;
-	const facts = playAgainstTheGrain(client, id);
+	const id = schedule.find(({ day }) => day === pending?.day)?.id as string;
+	expect(id).toBeDefined();
+	return { id, facts: playAgainstTheGrain(client, id) };
+}
+
+test("#726: the user's series keeps its timeline, whatever the versions", () => {
+	const client = core();
+	const { id, facts } = playUserSeries(client);
+	expect(facts.some(({ type }) => type === "match.event")).toBe(true);
+	const state = client.state();
+	const season = state.season;
+	const record = season?.records.get(id);
+	if (!season || !record) throw new Error("record");
+	expect(record).not.toHaveProperty("human");
+	const games = record.games.length;
+	const views = Array.from({ length: games }, (_, i) =>
+		client.query("match.view", { game: i + 1 }),
+	);
+	// After an update the user's series is read as stored, not played again.
+	const updated = {
+		...state,
+		season: {
+			...season,
+			records: new Map(season.records).set(id, {
+				...record,
+				versions: { sim: SIM_VERSION - 1, content: record.versions.content },
+			}),
+		},
+	};
+	for (const [i, view] of views.entries())
+		expect(seriesMatch(updated, { series: id, game: i + 1 })).toEqual(view);
+});
+
+test("#649: the user's series detail is the series the user played", () => {
+	const client = core();
+	const { id, facts } = playUserSeries(client);
 	const games = facts.filter(({ type }) => type === "match.ended").length;
 	expect(games).toBeGreaterThanOrEqual(2);
 

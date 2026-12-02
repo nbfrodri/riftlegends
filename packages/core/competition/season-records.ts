@@ -1,9 +1,10 @@
+import type { MapSnapshot } from "@rift-legends/contracts";
 import { viewMatch } from "../draft/match-view";
-import type { SeriesState } from "../draft/series";
-import { summarizeSeries } from "../draft/summary";
+import { summarizeGames } from "../draft/summary";
 import type { SeriesStage } from "../match/mental";
 import type { Emitted } from "../server/dispatcher";
 import { QueryRejection } from "../server/dispatcher";
+import { SIM_VERSION } from "../version";
 import type { SeasonSession } from "./handlers";
 import {
 	type Fearless,
@@ -19,14 +20,30 @@ interface GameLine {
 	readonly kills: number;
 	readonly deaths: number;
 	readonly assists: number;
+	readonly gold: number;
+	readonly participation: number;
+	readonly rating: number;
+}
+
+/** What `match.view` reads of a series: the facts and the map of each game. */
+export interface SeriesTimeline {
+	readonly matches: readonly (readonly Emitted[])[];
+	readonly maps: readonly (readonly MapSnapshot[])[];
+}
+
+/** The simulation and content a series was played with. */
+export interface PlayVersions {
+	readonly sim: number;
+	readonly content: number;
 }
 
 /**
- * What the season keeps of a played series: its result and the winner and
- * lines of each game, for the team profiles and the pick records (#763), plus its fixture and seed to play it again
- * (the same inputs give the same games) when a view asks for its detail.
- * The coach AI cannot replay the user's decisions, so the user's series keeps
- * its final draft state instead (#649).
+ * What the season keeps of a played series (plan 13, P3): its result and the
+ * winner and lines of each game, from its compact facts, for its summary, the
+ * team profiles and the pick records (#763). An AI series keeps its fixture,
+ * seed and versions to play its timeline again (the same inputs give the same
+ * games); the coach AI cannot replay the user's decisions, so the user's
+ * series keeps its timeline instead (#649, #726).
  */
 export interface SeriesRecord {
 	readonly id: string;
@@ -41,7 +58,8 @@ export interface SeriesRecord {
 	readonly fearless: Fearless;
 	/** The stage its mental layer played under (#760). */
 	readonly seriesStage: SeriesStage;
-	readonly human?: SeriesState;
+	readonly versions: PlayVersions;
+	readonly timeline?: SeriesTimeline;
 	readonly games: readonly {
 		readonly winner: string;
 		readonly duration: number;
@@ -63,12 +81,31 @@ export function gamesOf(facts: readonly Emitted[]): SeriesRecord["games"] {
 	);
 }
 
-function replay(state: SeasonSession, series: string) {
+function recordOf(state: SeasonSession, series: string) {
 	const season = state.season;
 	const record = season?.records.get(series);
 	if (!season || !record)
 		return new QueryRejection({ code: "unknown-series", params: { series } });
-	if (record.human) return record.human;
+	return { season, record };
+}
+
+/**
+ * The timeline of a series: the user's as stored; an AI series' played again,
+ * only with the simulation and content it was played with (plan 13, D4).
+ */
+function timelineOf(state: SeasonSession, series: string) {
+	const found = recordOf(state, series);
+	if (found instanceof QueryRejection) return found;
+	const { season, record } = found;
+	if (record.timeline) return record.timeline;
+	if (
+		record.versions.sim !== SIM_VERSION ||
+		record.versions.content !== season.content.version
+	)
+		return new QueryRejection({
+			code: "replay-unavailable",
+			params: { series },
+		});
 	const played = playSeasonSeries(
 		season.content,
 		record.fixture,
@@ -81,22 +118,23 @@ function replay(state: SeasonSession, series: string) {
 	return played.state;
 }
 
+/** The summary of a played series, from its record: nothing is played again. */
 export function seriesSummary(
 	state: SeasonSession,
 	{ series }: { series: string },
 ) {
-	const replayed = replay(state, series);
-	return replayed instanceof QueryRejection
-		? replayed
-		: summarizeSeries(replayed.matches);
+	const found = recordOf(state, series);
+	return found instanceof QueryRejection
+		? found
+		: summarizeGames(found.record.games);
 }
 
 export function seriesMatch(
 	state: SeasonSession,
 	{ series, game }: { series: string; game: number },
 ) {
-	const replayed = replay(state, series);
-	return replayed instanceof QueryRejection
-		? replayed
-		: viewMatch(replayed, { game });
+	const timeline = timelineOf(state, series);
+	return timeline instanceof QueryRejection
+		? timeline
+		: viewMatch(timeline, { game });
 }

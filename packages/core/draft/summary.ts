@@ -21,20 +21,24 @@ interface Line {
 	rating: number;
 }
 
-/**
- * The lines of a game's `match.ended`: blue's five in role order, then red's
- * (the order `playerStats` writes them in).
- */
-const linesOf = (facts: readonly Emitted[]): Line[] =>
-	(facts.find((f) => f.type === "match.ended")?.players as
-		| Line[]
-		| undefined) ?? [];
+/** A finished game as the summary reads it: its winner and its lines. */
+export interface SummaryGame {
+	readonly winner: string;
+	/** Blue's five in role order, then red's, as `match.ended` writes them. */
+	readonly lines: readonly Line[];
+}
 
-const winnerOf = (facts: readonly Emitted[]) =>
-	facts.find((f) => f.type === "match.ended")?.winner as string | undefined;
+/** A game's `match.ended`: its winner and its lines. */
+const gameOf = (facts: readonly Emitted[]): SummaryGame => {
+	const ended = facts.find((f) => f.type === "match.ended");
+	return {
+		winner: ended?.winner as string,
+		lines: (ended?.players as Line[] | undefined) ?? [],
+	};
+};
 
 /** The team with more game wins; null while they are level. */
-function seriesWinner(winners: readonly (string | undefined)[]) {
+function seriesWinner(winners: readonly string[]) {
 	const wins = new Map<string, number>();
 	for (const team of winners)
 		if (team) wins.set(team, (wins.get(team) ?? 0) + 1);
@@ -44,7 +48,7 @@ function seriesWinner(winners: readonly (string | undefined)[]) {
 
 /** The series MVP, only among the series winner's players (#437). */
 function mvpOf(
-	games: readonly Line[][],
+	games: readonly (readonly Line[])[],
 	winner: string | null,
 ): SeriesSummary["mvp"] {
 	const totals = new Map<
@@ -131,18 +135,27 @@ function lanesOf(
 }
 
 /**
- * MVP of the series (from its winner) and the lane gaps of each game, read from the stored
- * `match.ended` facts; nothing is simulated again (plan 09, Q5).
+ * MVP of the series (from its winner) and the lane gaps of each game, read
+ * from the winner and lines of each `match.ended`; nothing is simulated again
+ * (plan 09, Q5). A season keeps just these for every series (plan 13, P3).
  */
-export function summarizeSeries(
-	matches: readonly (readonly Emitted[])[],
-): SeriesSummary {
-	const games = matches.map(linesOf);
+export function summarizeGames(games: readonly SummaryGame[]): SeriesSummary {
 	return {
-		mvp: mvpOf(games, seriesWinner(matches.map(winnerOf))),
-		lanes: games.map((lines, i) => ({ game: i + 1, lines: lanesOf(lines) })),
+		mvp: mvpOf(
+			games.map(({ lines }) => lines),
+			seriesWinner(games.map(({ winner }) => winner)),
+		),
+		lanes: games.map(({ lines }, i) => ({
+			game: i + 1,
+			lines: lanesOf(lines),
+		})),
 	};
 }
+
+/** The summary of the `match.*` facts of each game. */
+export const summarizeSeries = (
+	matches: readonly (readonly Emitted[])[],
+): SeriesSummary => summarizeGames(matches.map(gameOf));
 
 /** The `series.summary` query. */
 export const viewSummary = (state: SeriesState): SeriesSummary =>
