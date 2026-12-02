@@ -150,6 +150,8 @@ test("the guard lets neutral dividers and full borders through", () => {
 				'"rounded-t-control border border-transparent data-active:border-line data-active:border-b-canvas"',
 				'"data-[side=bottom]:border-t data-[side=bottom]:border-l border-line"',
 				'"shadow-[inset_0_0_0_2px_var(--color-action)] shadow-[0_12px_32px_rgb(0_0_0/0.45)]"',
+				// A side gradient in a notice is allowed (#871): it is not a line.
+				'"bg-panel bg-linear-to-r from-side-blue/25 to-transparent"',
 				".x { border: 2px solid var(--color-action); border-top: none; box-shadow: inset 0 0 0 2px red }",
 			].join("\n"),
 		),
