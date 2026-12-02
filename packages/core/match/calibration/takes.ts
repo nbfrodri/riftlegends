@@ -44,8 +44,8 @@ const LATE_FROM = 25 * 60;
 /**
  * What K20 and K21 read, with the pro pipeline's own definitions: deaths at
  * most 15 s apart are one fight, won by the side that lost fewer. A fight is
- * converted when the winner takes a baron, dragon, herald, tower or inhibitor
- * in the next 60 s; a late fight (from minute 25, 4+ dead on the loser) closes
+ * converted when the winner takes a baron, dragon (the elder too: Riot's
+ * `DRAGON` kill includes it), herald, tower or inhibitor in the next 60 s; a late fight (from minute 25, 4+ dead on the loser) closes
  * when the winner ends the game in that time. `deadAtEnd` counts the losing
  * players still down when the nexus falls.
  */
@@ -83,7 +83,9 @@ export function fightOutcomes(
 	}
 	const taken = events
 		.filter((e) =>
-			["baron", "dragon", "herald", "tower", "inhibitor"].includes(e.kind),
+			["baron", "dragon", "elder", "herald", "tower", "inhibitor"].includes(
+				e.kind,
+			),
 		)
 		.map((e) => ({ second: at(e), side: e.side }));
 	const end = events.at(-1);
