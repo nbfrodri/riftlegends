@@ -9,7 +9,7 @@ const dir = tempDir();
 const file = () => join(dir(), "career.sqlite");
 
 describe("schema v1", () => {
-	it("creates the meta, content, facts, state and series tables", () => {
+	it("creates the meta, content, facts, state, series and projection tables", () => {
 		created(file()).store.close();
 		const tables = peek(file(), (db) =>
 			db
@@ -19,7 +19,17 @@ describe("schema v1", () => {
 				.all()
 				.map((row) => row.name),
 		);
-		expect(tables).toEqual(["content", "facts", "meta", "series", "state"]);
+		expect(tables).toEqual([
+			"content",
+			"facts",
+			"meta",
+			"projections_head_to_head",
+			"projections_honours",
+			"projections_meta",
+			"projections_players",
+			"series",
+			"state",
+		]);
 	});
 
 	it("stores the versions, the game date and the content of the career", () => {
