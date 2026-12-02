@@ -162,7 +162,13 @@ it("#858: the player card shows the attribute radar and compares with another pl
 	const group = async (name: string) =>
 		within(await screen.findByRole("group", { name }))
 			.getAllByRole("option")
-			.map((option) => option.textContent);
+			.map((option) => {
+				// What it says, without the decorative crest.
+				const copy = option.cloneNode(true) as HTMLElement;
+				for (const icon of copy.querySelectorAll('[aria-hidden="true"]'))
+					icon.remove();
+				return copy.textContent;
+			});
 	const line = (p: DatabasePlayer) => `${p.handle}${p.teamName} ${p.level}`;
 	expect(await group("Similar level")).toEqual(suggested.similar.map(line));
 	expect(await group("Rivals in their league")).toEqual(

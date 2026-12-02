@@ -2,6 +2,7 @@ import { ROLES } from "@rift-legends/contracts";
 import {
 	SearchSelect,
 	type SearchSelectGroup,
+	type SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
 import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge } from "../player-age";
+import { compareSuggestions } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
 
 export interface OpenPlayer {
@@ -26,33 +28,55 @@ export interface OpenPlayer {
 	trigger: HTMLElement | null;
 }
 
+type TFunction = ReturnType<typeof useTranslation>["t"];
+
+/** A player in the comparison search: crest, name, team and rating (#858). */
+const compareItem = (other: DatabasePlayer): SearchSelectItem => ({
+	value: other.id,
+	label: other.handle,
+	icon: <TeamCrest id={other.team} name={other.teamName} className="size-4" />,
+	detail: (
+		<>
+			{other.teamName}{" "}
+			<span
+				className={`font-semibold tabular-nums ${levelColor[levelOf(other.level)]}`}
+			>
+				{other.level}
+			</span>
+		</>
+	),
+});
+
 /**
- * The players to compare with (#858): no one first, then the player's own
- * role, then the other roles, each by name.
+ * Who the radar can compare the player with (#858). Before typing, "no one"
+ * and the suggested groups; typing searches everyone, own role first.
  */
-function compareGroups(
+function compareOptions(
 	player: DatabasePlayer,
 	players: readonly DatabasePlayer[],
-	none: string,
-	roleName: (role: DatabasePlayer["role"]) => string,
-): SearchSelectGroup[] {
+	t: TFunction,
+): { suggestions: SearchSelectGroup[]; groups: SearchSelectGroup[] } {
+	const { similar, rivals, best } = compareSuggestions(player, players);
 	const roles = [player.role, ...ROLES.filter((role) => role !== player.role)];
 	const others = players
 		.filter((other) => other.id !== player.id)
 		.sort((a, b) => a.handle.localeCompare(b.handle));
-	return [
-		{ items: [{ value: "", label: none }] },
-		...roles.map((role) => ({
-			label: roleName(role),
-			items: others
-				.filter((other) => other.role === role)
-				.map((other) => ({
-					value: other.id,
-					label: other.handle,
-					detail: other.teamName,
-				})),
-		})),
-	].filter((group) => group.items.length > 0);
+	const filled = (groups: SearchSelectGroup[]) =>
+		groups.filter((group) => group.items.length > 0);
+	return {
+		suggestions: filled([
+			{ items: [{ value: "", label: t("playerRadar.none") }] },
+			{ label: t("playerRadar.similar"), items: similar.map(compareItem) },
+			{ label: t("playerRadar.rivals"), items: rivals.map(compareItem) },
+			{ label: t("playerRadar.best"), items: best.map(compareItem) },
+		]),
+		groups: filled(
+			roles.map((role) => ({
+				label: t(`market.role.${role}`),
+				items: others.filter((other) => other.role === role).map(compareItem),
+			})),
+		),
+	};
 }
 
 /**
@@ -91,11 +115,8 @@ export function PlayerDialog({
 		};
 	}, [trigger]);
 	const level = levelOf(player.level);
-	const groups = useMemo(
-		() =>
-			compareGroups(player, players, t("playerRadar.none"), (role) =>
-				t(`market.role.${role}`),
-			),
+	const options = useMemo(
+		() => compareOptions(player, players, t),
 		[player, players, t],
 	);
 	const compared = players.find((other) => other.id === compareId);
@@ -219,7 +240,8 @@ export function PlayerDialog({
 									label={t("playerRadar.compare")}
 									searchLabel={t("playerRadar.search")}
 									empty={t("database.filters.noMatch")}
-									groups={groups}
+									groups={options.groups}
+									suggestions={options.suggestions}
 									value={compareId}
 									onChange={setCompareId}
 									className="min-w-0 flex-1"

@@ -124,6 +124,12 @@ test.describe("with the fictional set (test seam)", () => {
 		expect(size?.height ?? 0).toBeGreaterThanOrEqual(200);
 		await card.getByRole("combobox", { name: "Compare with" }).click();
 		// The list opens over the modal card, where it can be used.
+		await expect(
+			appWindow.getByRole("group", { name: "Similar level" }),
+		).toBeVisible();
+		await appWindow
+			.getByRole("combobox", { name: "Search player" })
+			.fill("Tide");
 		const option = appWindow.getByRole("option", { name: /^Tidewren/ });
 		await expect(option).toBeVisible();
 		await option.click();
