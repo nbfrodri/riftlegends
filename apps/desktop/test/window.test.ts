@@ -7,7 +7,9 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import {
 	createMainWindowOptions,
+	isWayland,
 	keepOpeningBounds,
+	revealWindow,
 	secureNavigation,
 	windowPlacement,
 } from "../src/main/window";
@@ -25,6 +27,87 @@ test("opens on the canvas colour of the theme", () => {
 	const canvas = /--color-canvas:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1];
 	expect(canvas).toBeDefined();
 	expect(createMainWindowOptions().backgroundColor).toBe(canvas);
+});
+
+describe("#933: the window shows once its page has painted", () => {
+	// Measured on the Windows runner: a window shown before its first frame
+	// is white for 4 to 7 frames whatever its background colour.
+	test("opens hidden unless told to show at once", () => {
+		expect(createMainWindowOptions().show).toBe(true);
+		expect(
+			createMainWindowOptions({ width: 1366, height: 768 }, 100, false).show,
+		).toBe(false);
+	});
+
+	// Wayland gives a hidden window no frames, so it would wait in vain; a
+	// Wayland compositor shows no window before its first frame anyway.
+	test.each([
+		["win32", {}, false],
+		["linux", { XDG_SESSION_TYPE: "x11", DISPLAY: ":0" }, false],
+		["linux", { XDG_SESSION_TYPE: "wayland" }, true],
+		["linux", { WAYLAND_DISPLAY: "wayland-1" }, true],
+	] as const)("%s %o is Wayland: %s", (platform, env, wayland) => {
+		expect(isWayland(platform, env)).toBe(wayland);
+	});
+
+	function hidden(visible = false) {
+		vi.useFakeTimers();
+		const listeners = new Map<string, () => void>();
+		const window = {
+			isVisible: vi.fn(() => visible),
+			isDestroyed: () => false,
+			show: vi.fn(() => {
+				visible = true;
+			}),
+			maximize: vi.fn(() => {
+				visible = true;
+			}),
+			once: vi.fn((name: string, listener: () => void) => {
+				listeners.set(name, listener);
+			}),
+		};
+		const paint = () => listeners.get("ready-to-show")?.();
+		return { window, paint };
+	}
+
+	test("a hidden window shows on its first painted frame", () => {
+		const { window, paint } = hidden();
+		revealWindow(window as never, false);
+		expect(window.show).not.toHaveBeenCalled();
+		paint();
+		expect(window.show).toHaveBeenCalledOnce();
+		vi.runAllTimers();
+		expect(window.show).toHaveBeenCalledOnce();
+		vi.useRealTimers();
+	});
+
+	test("maximizing a hidden window shows it, so it maximizes when it shows", () => {
+		const { window, paint } = hidden();
+		revealWindow(window as never, true);
+		expect(window.maximize).not.toHaveBeenCalled();
+		paint();
+		expect(window.maximize).toHaveBeenCalledOnce();
+		expect(window.show).toHaveBeenCalledOnce();
+		vi.useRealTimers();
+	});
+
+	test("without a painted frame it still shows after a while", () => {
+		const { window } = hidden();
+		revealWindow(window as never, false);
+		vi.advanceTimersByTime(2999);
+		expect(window.show).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(1);
+		expect(window.show).toHaveBeenCalledOnce();
+		vi.useRealTimers();
+	});
+
+	test("a window already shown only maximizes", () => {
+		const { window } = hidden(true);
+		revealWindow(window as never, true);
+		expect(window.maximize).toHaveBeenCalledOnce();
+		expect(window.show).not.toHaveBeenCalled();
+		vi.useRealTimers();
+	});
 });
 
 test("cannot shrink below the 1280×720 minimum", () => {

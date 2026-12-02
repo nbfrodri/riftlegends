@@ -1,5 +1,6 @@
 import { mkdir, readFile, rmdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isWayland } from "../src/main/window";
 import { expect, launchApp, test } from "./fixtures";
 import { installTestCache } from "./test-cache";
 
@@ -28,6 +29,12 @@ app.on("browser-window-created", (_event, window) => {
 	// What the window shows until its page paints.
 	setImmediate(() => {
 		record.background = window.getBackgroundColor();
+	});
+	window.once("ready-to-show", () => {
+		record.ready = true;
+	});
+	window.once("show", () => {
+		record.paintedBeforeShow = record.ready === true;
 	});
 	// The first frame the page paints.
 	window.webContents.once("dom-ready", async () => {
@@ -130,15 +137,19 @@ test("the window opens dark on the loading screen and keeps it until the menu", 
 						globalThis as unknown as {
 							firstFrame: {
 								background?: string;
+								paintedBeforeShow?: boolean;
 								painted?: { white: number; canvas: number; panel: number };
 							};
 						}
 					).firstFrame,
 			);
 		await expect.poll(async () => (await record()).painted).toBeDefined();
-		const { background, painted } = await record();
+		const { background, painted, paintedBeforeShow } = await record();
 		// Until the page paints, the window shows the canvas colour, not white.
 		expect.soft(background?.toLowerCase()).toBe(token(tokens, "canvas"));
+		// Off Wayland it only shows once the page has painted.
+		if (!isWayland(process.platform, process.env))
+			expect.soft(paintedBeforeShow).toBe(true);
 		// The first frame painted is the loading screen, with its card.
 		expect.soft(painted?.white).toBeLessThan(0.01);
 		expect.soft(painted?.canvas).toBeGreaterThan(0.5);
