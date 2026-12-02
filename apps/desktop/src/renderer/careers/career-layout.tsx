@@ -1,7 +1,13 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import {
@@ -127,6 +133,19 @@ function Career({
 		{ affectedBy: never },
 	);
 	const board = useBoardMeeting(session, career.data, overview.data);
+	// The user's series was just played, with the draft or by the coach: back
+	// on Inicio, a verdict it gave opens its meeting at once (O6, user's
+	// decision of 02-12).
+	const [owed, setOwed] = useState(false);
+	const home =
+		useRouterState({ select: (state) => state.location.pathname }) ===
+		"/carrera";
+	const { open: openMeeting } = board;
+	useEffect(() => {
+		if (!owed || !home) return;
+		setOwed(false);
+		void openMeeting();
+	}, [owed, home, openMeeting]);
 	const leave = useLeaveCareer(session);
 	const scope = useMemo(() => ({ season, routes: careerRoutes }), [season]);
 	const date = overview.data && careerDate(overview.data);
@@ -208,6 +227,7 @@ function Career({
 			}
 			pendingStore.setPending(null);
 			setPreSeries(false);
+			if (kind === "season.simulateSeries") setOwed(true);
 			if (kind === "season.simulateSeries")
 				await navigate({
 					to: "/carrera/serie/$series",
@@ -227,13 +247,11 @@ function Career({
 			),
 		[setPlaying],
 	);
-	const { open: openMeeting } = board;
-	// Back on Inicio, a verdict of the user's series opens its meeting at
-	// once (O6, user's decision of 02-12).
 	const onSeriesExit = useCallback(() => {
 		setPlaying(() => null);
-		void navigate({ to: "/carrera" }).then(openMeeting);
-	}, [setPlaying, navigate, openMeeting]);
+		setOwed(true);
+		void navigate({ to: "/carrera" });
+	}, [setPlaying, navigate]);
 
 	return (
 		<div className="flex h-full min-h-0">
