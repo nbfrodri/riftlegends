@@ -1,4 +1,5 @@
 import {
+	type CareersResult,
 	type Catalog,
 	CONTRACT_VERSION,
 	type CoreError,
@@ -23,7 +24,9 @@ import {
 	seasonDispatcher,
 	seasonStateWith,
 } from "@rift-legends/core";
+import { careerLibrary } from "@rift-legends/persistence";
 import { type CareerOptions, careerModule } from "./career";
+import { careersOperation } from "./careers";
 
 /** Larger messages are rejected before parsing (plan 04, P2). */
 export const MAX_MESSAGE_BYTES = 1024 * 1024;
@@ -31,12 +34,13 @@ export const MAX_MESSAGE_BYTES = 1024 * 1024;
 /** What main sends to the core process. */
 export type HostRequest =
 	| { id: number; op: "open"; module: CoreModule }
-	| { id: number; op: "send" | "query"; body: string };
+	| { id: number; op: "send" | "query" | "library"; body: string };
 
 export type HostResult =
 	| { ok: true; sessionId: number }
 	| Response<Fact>
 	| { ok: true; view: unknown }
+	| CareersResult
 	| { ok: false; error: CoreError };
 
 export interface HostReply {
@@ -112,7 +116,14 @@ const hostModule = <S, CC extends Catalog, QC extends Catalog>(
  */
 const createHost = (
 	modules: Readonly<Record<CoreModule, HostModule>>,
-	close: () => void,
+	{
+		library,
+		close,
+	}: {
+		/** The career library's operation, on files rather than sessions. */
+		library: (raw: unknown) => HostResult;
+		close: () => void;
+	},
 ) => {
 	let nextSessionId = 1;
 	const moduleOf = new Map<number, HostModule>();
@@ -128,7 +139,8 @@ const createHost = (
 			moduleOf.set(sessionId, module);
 			return { ok: true, sessionId };
 		}
-		if (message.op !== "send" && message.op !== "query") return invalid("op");
+		if (!["send", "query", "library"].includes(message.op as string))
+			return invalid("op");
 
 		let raw: unknown;
 		try {
@@ -136,6 +148,7 @@ const createHost = (
 		} catch {
 			return invalid("body");
 		}
+		if (message.op === "library") return library(raw);
 		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
 		let module = moduleOf.get(sessionId as number);
 		if (!module) {
@@ -192,7 +205,8 @@ const packagedSets = {
  * The game's host: the quick draft with the packaged content and the real
  * content a series can name (plan 09, plan 11), the seasons (plan 12), the
  * careers saved in `careers` (plan 13), and the debug catalog that the
- * renderer probe and the IPC E2E use (plan 04).
+ * renderer probe and the IPC E2E use (plan 04). The career library lists
+ * and deletes the career files (plan 28).
  */
 export const createCoreHost = ({
 	careers,
@@ -204,7 +218,8 @@ export const createCoreHost = ({
 	gameVersion?: string | undefined;
 	content?: CareerOptions["content"];
 } = {}) => {
-	const career = careerModule({ folder: careers, gameVersion, content });
+	const library = careers === undefined ? undefined : careerLibrary(careers);
+	const career = careerModule({ library, gameVersion, content });
 	return createHost(
 		{
 			quick: hostModule(draftDispatcher, draftState),
@@ -222,6 +237,6 @@ export const createCoreHost = ({
 			career,
 			debug: hostModule(debugDispatcher, () => initialDebugState),
 		},
-		career.close,
+		{ library: careersOperation(library), close: career.close },
 	);
 };

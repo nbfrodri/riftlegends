@@ -371,7 +371,7 @@ describe("opening a career (L6)", () => {
 				throw refused;
 			}),
 		).toThrow(refused);
-		expect(read).toBe(1);
+		expect(read).toBe(firstCareer().session.position);
 		expect(snapshotOf(folder())).toEqual(before);
 		// Refused, it is not left open.
 		careers.open("c1").close();
