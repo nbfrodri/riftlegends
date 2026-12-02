@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import {
+	careerCommands,
+	careerFacts,
+	careerQueries,
+	competitionCommands,
+	competitionQueries,
+	decodeFact,
+	encodeFact,
+	parseCommand,
+} from "../index";
+
+// The career catalog (plan 13, P1): `career.create` plus the season's kinds,
+// with the very schemas the season and the draft flow use (E4).
+
+const create = (payload: object) =>
+	parseCommand(careerCommands, {
+		v: 1,
+		kind: "career.create",
+		sessionId: 1,
+		expectedPosition: 0,
+		payload,
+	});
+
+describe("the career catalog", () => {
+	const shared = (kinds: object) =>
+		Object.keys(kinds).filter((kind) => kind !== "career.create");
+
+	it.each(shared(careerCommands.kinds))("%s is the season's schema", (kind) => {
+		const career: Record<string, unknown> = careerCommands.kinds;
+		const season: Record<string, unknown> = competitionCommands.kinds;
+		expect(career[kind]).toBe(season[kind]);
+	});
+
+	it.each(Object.keys(careerQueries.kinds))(
+		"the query %s is the season's schema",
+		(kind) => {
+			const career: Record<string, unknown> = careerQueries.kinds;
+			const season: Record<string, unknown> = competitionQueries.kinds;
+			expect(career[kind]).toBe(season[kind]);
+		},
+	);
+
+	it("runs the season's commands and the draft flow, but creates no other season", () => {
+		expect(Object.keys(careerCommands.kinds)).toEqual(
+			expect.arrayContaining([
+				"career.create",
+				"season.playDay",
+				"season.playSeries",
+				"season.simulateSeries",
+				"draft.pick",
+				"match.play",
+			]),
+		);
+		for (const kind of ["season.create", "tournament.create", "series.start"])
+			expect(Object.keys(careerCommands.kinds)).not.toContain(kind);
+		for (const kind of [
+			"season.exhibition",
+			"tournament.preset",
+			"tournament.check",
+		])
+			expect(Object.keys(careerQueries.kinds)).not.toContain(kind);
+	});
+});
+
+describe("career.create (C1)", () => {
+	it("takes a team and a seed, with the real content by default", () => {
+		const parsed = create({ team: "T1", seed: 9 });
+		expect(parsed.ok && parsed.command.payload).toEqual({
+			team: "T1",
+			content: "real",
+			seed: 9,
+		});
+		expect(create({ team: "forge", content: "fictional", seed: 0 }).ok).toBe(
+			true,
+		);
+	});
+
+	it.each([
+		["no team", { seed: 1 }],
+		["an empty team", { team: "", seed: 1 }],
+		["an unknown content set", { team: "T1", content: "beta", seed: 1 }],
+		["a seed out of 32 bits", { team: "T1", seed: 2 ** 32 }],
+		["a field it does not know", { team: "T1", seed: 1, year: 2027 }],
+	])("rejects %s", (_case, payload) => {
+		expect(create(payload).ok).toBe(false);
+	});
+});
+
+describe("career.created", () => {
+	const fact = {
+		type: "career.created",
+		position: 0,
+		team: "T1",
+		content: "real",
+		seed: 9,
+		gameVersion: "0.1.0",
+		contentVersion: 123456,
+		simVersion: 28,
+		schemaVersion: 1,
+	};
+
+	it("carries the four versions and reads back from its canonical bytes", () => {
+		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
+	});
+
+	it("needs every version", () => {
+		const { gameVersion: _, ...noGame } = fact;
+		expect(careerFacts.schema.safeParse(noGame).success).toBe(false);
+		expect(
+			careerFacts.schema.safeParse({ ...fact, simVersion: 0 }).success,
+		).toBe(false);
+	});
+});
