@@ -20,6 +20,9 @@ const margin = z.strictObject({
 	bp,
 });
 
+/** Games where it happened, and their share of the K38 games. */
+const happened = z.strictObject({ games: count, bp });
+
 const minuteLevels = z.array(z.number().int().min(10).max(200));
 
 /**
@@ -64,6 +67,18 @@ export const realTimelinesSchema = z
 				p10: count,
 				p50: count,
 				p90: count,
+			}),
+			/**
+			 * K38 (plan 36): players alive when the nexus falls. `fewer` is the
+			 * band: the winner has fewer alive than the loser. The rest are a
+			 * report: the winner at three or fewer against four or more, and the
+			 * loser with all five alive and no death in the last minute.
+			 */
+			k38: z.strictObject({
+				games: count,
+				fewer: happened,
+				fewWinners: happened,
+				untouchedLosers: happened,
 			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */

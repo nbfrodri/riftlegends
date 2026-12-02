@@ -74,6 +74,21 @@
 			"p10": 16,
 			"p50": 41,
 			"p90": 57
+		},
+		"k38": {
+			"games": 1721,
+			"fewer": {
+				"games": 23,
+				"bp": 134
+			},
+			"fewWinners": {
+				"games": 10,
+				"bp": 58
+			},
+			"untouchedLosers": {
+				"games": 7,
+				"bp": 41
+			}
 		}
 	},
 	"levelCurve": {
