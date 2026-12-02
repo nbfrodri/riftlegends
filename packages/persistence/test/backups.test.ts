@@ -85,6 +85,20 @@ const metaOf = (path: string) =>
 		db.prepare("SELECT schema_version, sim_version, game_date FROM meta").get(),
 	);
 
+/** Every table of a file, with its SQL and its rows. */
+const contents = (path: string) =>
+	peek(path, (db) =>
+		db
+			.prepare(
+				"SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name",
+			)
+			.all()
+			.map(({ name, sql }) => ({
+				sql,
+				rows: db.prepare(`SELECT * FROM "${String(name)}" ORDER BY 1`).all(),
+			})),
+	);
+
 /** A career at the current simulation, which opening does not upgrade. */
 const current = (id: string) =>
 	setMeta(id, `UPDATE meta SET sim_version = ${SIM_VERSION}`);
@@ -222,12 +236,11 @@ describe("a safety copy before replacing the file (B2)", () => {
 	it("leaves the career as it was and its copy when the migration fails", () => {
 		// The v2 migration adds `team`: a meta that already has it fails it.
 		v1("old", "ALTER TABLE meta ADD COLUMN team TEXT NOT NULL DEFAULT ''");
-		const before = readFileSync(file("old"));
+		const before = contents(file("old"));
 
 		expect(() => library().open("old")).toThrow(/team/);
-		expect(readFileSync(file("old"))).toEqual(before);
-		expect(storedFacts(safety("old"))).toEqual(storedFacts(file("old")));
-		expect(metaOf(safety("old"))).toEqual(metaOf(file("old")));
+		expect(contents(file("old"))).toEqual(before);
+		expect(contents(safety("old"))).toEqual(before);
 	});
 
 	it("copies a career saved with an earlier simulation before it is upgraded", () => {
