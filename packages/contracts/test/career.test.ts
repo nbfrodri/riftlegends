@@ -161,3 +161,70 @@ describe("career.created", () => {
 		).toBe(false);
 	});
 });
+
+describe("the board's objectives (plan 14, O1 and O3)", () => {
+	const set = {
+		type: "career.objectivesSet",
+		position: 3,
+		leagueRank: 2,
+		leagueSize: 10,
+		objectives: [
+			{
+				id: "LCK/winter",
+				kind: "placement",
+				competition: "LCK",
+				split: "winter",
+				target: "final",
+			},
+			{
+				id: "fictional",
+				kind: "placement",
+				competition: "rift-league",
+				target: "notLast",
+			},
+			{ id: "qualify", kind: "qualify", to: ["msi", "worlds"] },
+		],
+	};
+	const placement = {
+		type: "career.objectiveResolved",
+		position: 40,
+		objective: "LCK/winter",
+		met: false,
+		placement: 3,
+	};
+	const qualify = {
+		type: "career.objectiveResolved",
+		position: 41,
+		objective: "qualify",
+		met: true,
+		qualified: "msi",
+	};
+
+	it.each([
+		["the objectives", set],
+		["a placement verdict", placement],
+		["a qualification verdict", qualify],
+		["a missed qualification", { ...qualify, met: false, qualified: null }],
+	])("reads back %s from its canonical bytes", (_case, fact) => {
+		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
+	});
+
+	it.each([
+		[
+			"an unknown target",
+			{ ...set, objectives: [{ ...set.objectives[0], target: "win" }] },
+		],
+		[
+			"an unknown split",
+			{ ...set, objectives: [{ ...set.objectives[0], split: "autumn" }] },
+		],
+		[
+			"a qualification to nowhere",
+			{ ...set, objectives: [{ id: "q", kind: "qualify", to: [] }] },
+		],
+		["a rank outside the league", { ...set, leagueRank: 11 }],
+		["a placement of zero", { ...placement, placement: 0 }],
+	])("rejects %s", (_case, fact) => {
+		expect(careerFacts.schema.safeParse(fact).success).toBe(false);
+	});
+});

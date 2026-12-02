@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, launchApp, test } from "./fixtures";
 
 test("the English menu fits the minimum window with every action in view", async ({
 	appWindow,
@@ -6,8 +6,8 @@ test("the English menu fits the minimum window with every action in view", async
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await expect(appWindow.locator("html")).toHaveAttribute("lang", "en");
 	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
-	// Six modes and tools; the career tile has no button until careers exist.
-	await expect(menu.getByRole("button")).toHaveCount(6);
+	// Seven modes and tools; the career tile has no button until careers exist.
+	await expect(menu.getByRole("button")).toHaveCount(7);
 	for (const action of await menu.getByRole("button").all())
 		await expect(action).toBeInViewport({ ratio: 1 });
 	const main = appWindow.getByRole("main");
@@ -38,6 +38,30 @@ test.describe("with a Spanish system", () => {
 			appWindow.getByRole("banner").getByRole("button", { name: "Cerrar" }),
 		).toBeVisible();
 	});
+});
+
+// #862: the same path as the window's X, so the core closes cleanly.
+test("Quit in the main menu closes the app", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const app = await launchApp(
+		{ playwright },
+		{ profileDir: testInfo.outputPath("profile"), systemLocale },
+	);
+	try {
+		const page = await app.firstWindow();
+		const child = app.process();
+		const closed = app.waitForEvent("close");
+		await page
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Quit" })
+			.click();
+		await closed;
+		await expect.poll(() => child.exitCode).toBe(0);
+	} finally {
+		await app.close();
+	}
 });
 
 test("Tab moves visible keyboard focus between modes and Enter opens one", async ({
@@ -84,4 +108,36 @@ test("T7: navigating through modes keeps the window location unchanged", async (
 		await expect(menu).toBeVisible();
 	}
 	expect(await appWindow.evaluate(() => history.length)).toBe(length);
+});
+
+test("#833: a mode's page bar sits under the title bar with its sections as tabs", async ({
+	appWindow,
+}) => {
+	await appWindow
+		.getByRole("navigation", { name: "Main menu" })
+		.getByRole("button", { name: "Sandbox" })
+		.click();
+	const titleBar = appWindow
+		.getByRole("banner")
+		.filter({ hasText: "Rift Legends" });
+	const bar = appWindow.getByRole("navigation", { name: "Mode sections" });
+	await expect(bar).toBeVisible();
+	await expect(titleBar.getByRole("button", { name: "Main menu" })).toHaveCount(
+		0,
+	);
+	const [top, below] = await Promise.all([
+		titleBar.boundingBox(),
+		bar.boundingBox(),
+	]);
+	expect(below?.y).toBeGreaterThanOrEqual((top?.y ?? 0) + (top?.height ?? 0));
+	const calendar = bar.getByRole("button", { name: "Calendar", exact: true });
+	await calendar.click();
+	await expect(appWindow.getByRole("heading", { level: 1 })).toHaveText(
+		"Calendar",
+	);
+	await expect(calendar).toHaveAttribute("aria-current", "page");
+	await bar.getByRole("button", { name: "Main menu", exact: true }).click();
+	await expect(
+		appWindow.getByRole("navigation", { name: "Main menu" }),
+	).toBeVisible();
 });
