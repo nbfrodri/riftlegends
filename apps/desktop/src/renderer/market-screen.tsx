@@ -10,7 +10,7 @@ import {
 	usePlayerColumns,
 } from "./database/player-columns";
 import { type OpenPlayer, PlayerDialog } from "./database/player-dialog";
-import { DraftSessionProvider } from "./draft/session";
+import { BrowseSessionProvider } from "./draft/session";
 import type { Bounds } from "./filter-panel";
 import { ActiveFilterChips, MarketFilterPanel } from "./market-filter-panel";
 import {
@@ -27,12 +27,12 @@ import { playerAge } from "./player-age";
 const bounds = (values: readonly number[]): Bounds | null =>
 	values.length > 0 ? [Math.min(...values), Math.max(...values)] : null;
 
-/** The `/mercado` route: its own core session, outside any series. */
+/** The `/mercado` screen: the career's session inside one, its own outside. */
 export function MarketScreen() {
 	return (
-		<DraftSessionProvider>
+		<BrowseSessionProvider>
 			<Market />
-		</DraftSessionProvider>
+		</BrowseSessionProvider>
 	);
 }
 

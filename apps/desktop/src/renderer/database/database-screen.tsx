@@ -2,7 +2,7 @@ import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-cont
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
-import { DraftSessionProvider } from "../draft/session";
+import { BrowseSessionProvider } from "../draft/session";
 import { useContentDatabase } from "./content-database";
 import type { DatabasePlayer } from "./database-filters";
 import { CoachTable, PlayerTable } from "./database-tables";
@@ -13,12 +13,12 @@ import { TeamList } from "./team-list";
 
 type Tab = "players" | "teams" | "coaches";
 
-/** The `/base-de-datos` route: its own core session, outside any series. */
+/** The `/base-de-datos` screen: the career's session inside one, its own outside. */
 export function DatabaseScreen() {
 	return (
-		<DraftSessionProvider>
+		<BrowseSessionProvider>
 			<Database />
-		</DraftSessionProvider>
+		</BrowseSessionProvider>
 	);
 }
 

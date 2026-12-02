@@ -100,7 +100,7 @@ test("K2: Campeones shows the career's champions, which need no real portraits",
 	await user.click(within(tier).getByRole("button", { name: "Cragbell" }));
 	expect(
 		await screen.findByRole("region", {
-			name: "Ficha del campeón: Cragbell",
+			name: "Ficha de campeón: Cragbell",
 		}),
 	).toBeTruthy();
 	expect(core.open.mock.calls.map(([module]) => module)).toEqual(["career"]);
