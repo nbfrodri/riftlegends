@@ -213,7 +213,7 @@ function TournamentHub({
 		);
 
 	const header = (
-		<div className="grid gap-[clamp(8px,1.2vh,14px)]">
+		<div className="grid gap-[clamp(8px,1.2vh,14px)] short:gap-1">
 			<header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 				<TournamentTitle id={competition.id} title={title} />
 				<AdvanceControls
