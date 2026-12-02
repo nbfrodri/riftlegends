@@ -53,7 +53,7 @@ function setup({
 	};
 	const warn = vi.fn();
 	registerCareerFiles(window as never, ipc as never, {
-		bridge,
+		bridge: bridge as never,
 		dialog: dialog as never,
 		documents,
 		warn,

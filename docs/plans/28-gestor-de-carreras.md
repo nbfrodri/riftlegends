@@ -159,7 +159,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 ### Errores nuevos
 
-`career-busy`, `career-damaged`, `career-invalid`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
+`career-busy`, `career-damaged`, `career-invalid`, `export-failed`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
 
 ### Hecho en #811
 
@@ -168,6 +168,16 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - **Diálogo:** `CoreProvider` abre «No se pudo guardar» con el motivo cuando un comando de cualquier pantalla responde `save-failed`; la pantalla recibe el rechazo igual.
 - **Cierre (G3):** en `before-quit`, main retiene la salida y manda `close` al core, que llega detrás de los mensajes ya enviados. El host hace `wal_checkpoint(TRUNCATE)`, cierra cada base y responde; después main para el proceso. Si no responde a tiempo, lo mata: lo guardado ya está en disco.
 - **Pendiente:** el disco lleno se prueba con el error real de SQLite (`max_page_count`), no llenando un disco. Abrir con `career.load` una carrera en una carpeta de solo lectura sigue reiniciando el core; el mensaje en la fila es de #807 (L3).
+
+### Hecho en #810
+
+- **Canales:** `window.riftlegends.careers.export(id)` e `import()`, sin rutas. Main comprueba el marco emisor y el id, busca la carrera en la lista (sin diálogo si no existe o está dañada) y abre su diálogo en Documentos con el filtro `.rlcareer`. Cancelar responde `{ ok: true, canceled: true }`. Solo main manda al core las operaciones `export` e `import`, con la ruta del diálogo; el core exige una ruta absoluta.
+- **Exportar:** `backup()` a `<ruta>.part`, modo de diario `DELETE` (un solo fichero, sin `-wal`), `fsync` y renombrado. Si no se puede escribir, `export-failed` con `reason`.
+- **Importar:** el fichero del usuario no se abre con SQLite. Se copia (solo si es un fichero normal de hasta 1 GB, leído como mucho hasta ese límite) a `<id>.sqlite.part`, con un id nuevo del host. En la copia: cabecera SQLite, `quick_check` con `trusted_schema=OFF`, sin disparadores ni vistas, las tablas e índices **idénticos** a los de un esquema que la app conoce y `meta` validada con Zod. Después se migra, el núcleo la lee como en `career.load` y solo entonces se renombra a `<id>.sqlite`. Cualquier fallo borra la copia: `career-invalid`, `career-too-new` (esquema o reglas) o `save-failed` si falla el disco.
+- La importada conserva nombre e ironman; con nombre repetido, « (2)», « (3)»… sin pasar de 60 caracteres. `last_opened` es la hora de la importación, así que sale primera.
+- **Sesiones:** el host identifica la carrera abierta por el id de su fichero, no por el del estado: una copia importada comparte el id interno con su original.
+- **Orden:** el core atiende los mensajes de uno en uno también mientras una exportación espera a su copia. Exportar e importar tienen 60 s de tiempo máximo en main, en lugar de 10 s.
+- **Pendiente:** los botones «Exportar» (en cada fila) e «Importar» (arriba) van en «Cargar» (#807), que aún no está en `main`.
 
 ## 4. Troceado en issues
 
