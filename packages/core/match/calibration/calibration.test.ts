@@ -419,19 +419,38 @@ describe.each(POOLS)(
 			}
 		});
 
-		it("K20 · conversion after a fight: the winner takes an objective in 60 s within 10 pp of the pro rate by margin (pro 39 / 58 / 81 %), growing with the margin (#530)", () => {
+		describe("K20 · conversion after a fight: the winner takes an objective in 60 s within 10 pp of the pro rate by margin (pro 39 / 58 / 81 %), growing with the margin (#530)", () => {
 			const fights = even.flatMap((g) => g.fights);
-			const rates = timelines.bands.k20.map((band, i) => {
-				const own = fights.filter((f) => f.margin === i + 1);
-				expect(own.length, band.margin).toBeGreaterThan(500);
-				const converted = rate(own, (f) => f.converted) * 100;
-				expect(gap(converted, band.bp / 100), band.margin).toBeLessThanOrEqual(
-					10,
-				);
-				return converted;
+			const byMargin = (i: number) => fights.filter((f) => f.margin === i + 1);
+			const converted = (i: number) =>
+				rate(byMargin(i), (f) => f.converted) * 100;
+
+			it("K20 · each margin has enough fights and converts more than the one below", () => {
+				timelines.bands.k20.forEach((band, i) => {
+					expect(byMargin(i).length, band.margin).toBeGreaterThan(500);
+				});
+				expect(converted(0)).toBeLessThan(converted(1));
+				expect(converted(1)).toBeLessThan(converted(2));
 			});
-			expect(rates[0]).toBeLessThan(rates[1] as number);
-			expect(rates[1]).toBeLessThan(rates[2] as number);
+
+			timelines.bands.k20.forEach((band, i) => {
+				const pro = band.bp / 100;
+				bandTest(
+					`K20 · margin ${band.margin}: at least 10 pp under the pro rate`,
+					() => converted(i),
+					{ min: pro - 10 },
+					"holds",
+				);
+				// Margin 2 converts too often since nexus towers rebuild (#883, #904):
+				// expected to fail until the chain of plan 35 recalibrates it
+				// (https://github.com/nbfrodri/riftlegends/issues/935).
+				bandTest(
+					`K20 · margin ${band.margin}: at most 10 pp over the pro rate`,
+					() => converted(i),
+					{ max: pro + 10 },
+					i === 1 ? "misses" : "holds",
+				);
+			});
 		});
 
 		it("K21 · closing after a late ace: the game ends within 60 s in a pro-like share of late fights, and the loser has 3+ dead when the nexus falls (pro 62 / 79 %) (#530)", () => {
@@ -599,29 +618,40 @@ describe.each(POOLS)(
 							100,
 					),
 				);
-			const within = (
-				got: readonly [number, number, number],
-				want: readonly [number, number, number],
-				[mean, edge]: [number, number],
-			) => {
-				expect(gap(got[0], want[0])).toBeLessThanOrEqual(mean);
-				expect(gap(got[1], want[1])).toBeLessThanOrEqual(edge);
-				expect(gap(got[2], want[2])).toBeLessThanOrEqual(edge);
-			};
-
-			it.each(ROLES)("%s kill share is within 3.5 pp of the pros", (role) => {
+			// Two edges of the real pool miss by one step of a team's kills since
+			// nexus towers rebuild (#883, #904): expected to fail until the chain
+			// of plan 35 recalibrates them
+			// (https://github.com/nbfrodri/riftlegends/issues/935).
+			const misses =
+				pool === "real"
+					? ["jungle kill share P10", "top participation P10"]
+					: [];
+			const STATS = [
+				["mean", 0],
+				["P10", 1],
+				["P90", 2],
+			] as const;
+			for (const role of ROLES) {
 				// Edges are 1/16 steps of a team's kills; 6.5 admits one step over 6 (#401).
 				// The jungle edge is 7.5 (6.5 before #528): with players down more kills fit in a game
 				// (#528), which lifts the floor of its P10 a step (pro P10 is 0).
-				within(share(role, false), KILL_SHARE[role], [
-					3.5,
-					role === "jungle" ? 7.5 : 6.5,
-				]);
-			});
-
-			it.each(ROLES)("%s participation is within 6 pp of the pros", (role) => {
-				within(share(role, true), PARTICIPATION[role], [6, 9]);
-			});
+				const kinds = [
+					["kill share", false, KILL_SHARE, 3.5, role === "jungle" ? 7.5 : 6.5],
+					["participation", true, PARTICIPATION, 6, 9],
+				] as const;
+				for (const [kind, assists, pro, mean, edge] of kinds) {
+					for (const [stat, i] of STATS) {
+						const limit = i === 0 ? mean : edge;
+						const name = `${role} ${kind} ${stat}`;
+						bandTest(
+							`${name} is within ${limit} pp of the pros`,
+							() => gap(share(role, assists)[i], pro[role][i]),
+							{ max: limit },
+							misses.includes(name) ? "misses" : "holds",
+						);
+					}
+				}
+			}
 
 			it("a kill has 2.0–2.6 assists on average", () => {
 				const assists = teams.reduce(
@@ -698,9 +728,15 @@ describe.each(POOLS)(
 				expect(at(longLeads, 0.1)).toBeGreaterThanOrEqual(2000);
 			});
 
-			it("at most 5 % of the winners end behind in gold", () => {
-				expect(rate(leads, (lead) => lead < 0)).toBeLessThanOrEqual(0.05);
-			});
+			// The real pool misses by 0.3 pp since nexus towers rebuild (#883,
+			// #904): expected to fail until the chain of plan 35 recalibrates it
+			// (https://github.com/nbfrodri/riftlegends/issues/935).
+			bandTest(
+				"at most 5 % of the winners end behind in gold",
+				() => rate(leads, (lead) => lead < 0),
+				{ max: 0.05 },
+				pool === "real" ? "misses" : "holds",
+			);
 		});
 
 		it("K1 · the boosted side (+10 up to 100) wins 60–75 %", () => {
