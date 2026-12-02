@@ -12,8 +12,8 @@ import { measureSeason, type SizeReport } from "./season-size.fixtures";
 // default: run it with
 //   RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1
 // The budgets are plan 13's (section "Medidas"). Saving the whole state as one
-// row misses its budget today (p95 96 ms on 29-11): plan 13 splits the state
-// into tables (issue 8) until this bench passes.
+// row missed the save budget (p95 96 ms on 29-11), so the series records are
+// rows of their own, written once (#727).
 
 const MB = 1024 * 1024;
 /** Career file of a real year with compact facts (decision P3, option C). */
@@ -54,6 +54,7 @@ test("measures every series of a small season, without its timeline", () => {
 	expect(report.facts.file).toBeGreaterThan(0);
 	expect(report.saves).toHaveLength(report.commands);
 	expect(report.state.bytes).toBeGreaterThan(0);
+	expect(report.state.series).toBeGreaterThan(0);
 });
 
 const print = (report: SizeReport) => {
@@ -74,7 +75,7 @@ const print = (report: SizeReport) => {
 		[
 			`season sizes: ${report.days} days, ${report.commands} commands, ${n} series, ${games} games`,
 			`facts: ${mb(facts.bytes)} (${facts.rows} rows, gzip ${mb(facts.gzip)}, file ${mb(facts.file)}); per series ${kb(bytes / n)}, per game ${kb(bytes / games)}, worst series ${kb(Math.max(...report.series.map((s) => s.bytes)))}`,
-			`state at the end: ${mb(report.state.bytes)} (content copy ${mb(report.state.content)})`,
+			`state at the end: ${mb(report.state.bytes)}, series rows ${mb(report.state.series)} (content copy ${mb(report.state.content)})`,
 			`serialize state: ${ms((s) => s.serialize)}`,
 			`save: ${ms((s) => s.serialize + s.write)}`,
 			"bytes by fact type:",
