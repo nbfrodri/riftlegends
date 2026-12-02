@@ -34,11 +34,15 @@ const side = (state: MatchState, which: Side): MapSnapshot["blue"] => {
 	const s = state[which];
 	/** The minute a timer ends, or null once it has ended. */
 	const until = (minute: number) => (minute > state.minute ? minute : null);
+	const nexusRespawns = s.nexusTowers
+		.filter((back) => back > state.minute)
+		.sort((a, b) => a - b);
 	return {
 		gold: s.gold,
 		kills: s.kills,
 		towers: { ...s.towers },
-		nexusTowers: s.nexusTowers,
+		nexusTowers: nexusRespawns.length,
+		nexusRespawns,
 		inhibitors: {
 			top: until(s.inhibitors.top),
 			mid: until(s.inhibitors.mid),

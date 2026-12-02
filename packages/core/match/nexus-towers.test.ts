@@ -39,10 +39,11 @@ function openBase(minutes: readonly number[]): MatchState {
 			inhibitors: { top: 99, mid: 0, bot: 0 },
 		},
 	};
-	return minutes.reduce(
-		(s, minute) => applyEvents({ ...s, minute }, [nexusTower(minute)]),
-		state,
-	);
+	let taken = state;
+	for (const minute of minutes) {
+		taken = applyEvents({ ...taken, minute }, [nexusTower(minute)]);
+	}
+	return taken;
 }
 
 const next = (state: MatchState, minute: number) =>

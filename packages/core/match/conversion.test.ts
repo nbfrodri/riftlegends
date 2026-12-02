@@ -395,7 +395,7 @@ describe("D8 · closing the game after an ace (#530)", () => {
 	it("the nexus falls only in a window: a won push never takes it", () => {
 		const state: MatchState = {
 			...openBase(base(), 29),
-			red: { ...openBase(base(), 29).red, nexusTowers: 2 },
+			red: { ...openBase(base(), 29).red, nexusTowers: [99, 99] },
 		};
 		let took = 0;
 		for (let seed = 1; seed <= 60; seed++) {

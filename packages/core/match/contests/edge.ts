@@ -8,6 +8,7 @@ import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
+import { nexusTowersDown } from "../map-state";
 import {
 	type LivingMental,
 	livingMental,
@@ -118,7 +119,7 @@ function strength(
 	const own = state[side];
 	const rival = state[side === "blue" ? "red" : "blue"];
 	const base =
-		rival.nexusTowers +
+		nexusTowersDown(rival, state.minute) +
 		LANES.filter((lane) => rival.inhibitors[lane] > state.minute).length;
 	if (contest === "siege") add("structures", base * STRUCTURE_POINTS);
 	else if (contest === "fight") {

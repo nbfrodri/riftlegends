@@ -428,6 +428,8 @@ export const matchContent = z
 				elder: timer,
 			}),
 			inhibitorRespawn: seconds,
+			/** Nexus towers are back this long after they fall (#883). */
+			nexusTowerRespawn: seconds,
 			deathTimer,
 			conversion,
 			/**
@@ -570,8 +572,10 @@ const mapSide = z.strictObject({
 	kills: position,
 	/** Towers this side has lost in each lane (0 to 3). */
 	towers: lanes,
-	/** Nexus towers this side has lost (0 to 2). */
+	/** Nexus towers this side has down (0 to 2); they rebuild (#883). */
 	nexusTowers: position,
+	/** Minute each nexus tower that is down is back, soonest first. */
+	nexusRespawns: z.array(position).max(2),
 	/** Minute each lost inhibitor is back; null while it stands. */
 	inhibitors: lanesBack,
 	/** Dragons this side has taken. */

@@ -1,6 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
+import { felledNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	GRUBS,
@@ -8,6 +9,7 @@ import {
 	LANES,
 	type Lane,
 	type MatchState,
+	nexusTowersDown,
 	other,
 } from "../state";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
@@ -57,7 +59,7 @@ export function target(
 		return { kind: "tower", tier: (loser.towers[lane] + 1) as 1 | 2 | 3 };
 	}
 	if (loser.inhibitors[lane] <= minute) return { kind: "inhibitor" };
-	if (loser.nexusTowers < 2) return { kind: "tower", tier: 4 };
+	if (nexusTowersDown(loser, minute) < 2) return { kind: "tower", tier: 4 };
 	if (closing && inhibitorDown(loser as MatchState["blue"], minute)) {
 		return { kind: "nexus" };
 	}
@@ -110,7 +112,11 @@ export function structureEvent(
 			}
 		: {
 				event: { ...base, kind: "tower", tier: 4, zone: atBase, gold },
-				loss: { ...loss, nexusTowers: loss.nexusTowers + 1 },
+				// Down from now on; the state sets its respawn.
+				loss: {
+					...loss,
+					nexusTowers: felledNexusTower(loss.nexusTowers, minute, minute + 1),
+				},
 			};
 }
 
@@ -138,7 +144,8 @@ function pushChance(state: MatchState, winner: Side, next: Target) {
 /**
  * Each minute, each lane is pushed by whoever wins it; a push may take the
  * next structure in order: three towers, the inhibitor, two nexus towers and
- * the nexus, which can only fall while one of its inhibitors is down.
+ * the nexus, which can only fall while one of its inhibitors and both nexus
+ * towers are down.
  */
 const push: Contest = {
 	id: CONTEST_IDS.push,

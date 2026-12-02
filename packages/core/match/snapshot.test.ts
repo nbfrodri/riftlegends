@@ -189,7 +189,7 @@ describe("map snapshots (Q4)", () => {
 					expect(b.gold).toBeGreaterThanOrEqual(a.gold);
 					expect(b.kills).toBeGreaterThanOrEqual(a.kills);
 					// A nexus tower is down until its minute, then back (#883).
-					const due = a.nexusRespawns.filter((back) => back <= b.minute);
+					const due = a.nexusRespawns.filter((back) => back <= i);
 					expect(b.nexusTowers).toBeGreaterThanOrEqual(
 						a.nexusTowers - due.length,
 					);
