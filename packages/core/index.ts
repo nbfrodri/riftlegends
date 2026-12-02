@@ -4,6 +4,7 @@ export {
 	careerStateWith,
 } from "./career/career";
 export { careerDispatcher } from "./career/handlers";
+export * from "./career/projections";
 export * from "./career/saved-career";
 export * from "./career/saved-season";
 export { buildCalendar } from "./competition/calendar";
