@@ -1,6 +1,6 @@
 # Plan 36: el backdoor, una jugada rara para acabar la partida
 
-- **Estado:** propuesta (02-12-2026). Issue [#884](https://github.com/nbfrodri/riftlegends/issues/884). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3 y la [ventana de conversión](08-simulacion-de-partida.md#ventana-tras-la-pelea-y-cierre-de-partida)). El diseño espera las [respuestas del usuario](#8-preguntas-para-el-usuario).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#884](https://github.com/nbfrodri/riftlegends/issues/884). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3 y la [ventana de conversión](08-simulacion-de-partida.md#ventana-tras-la-pelea-y-cierre-de-partida)).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** #883 (las torres del nexo reaparecen a los 3 min), el [plan 34](34-atributos-nuevos.md) (Presión de línea) y el plan 35 (PR #892: inhibidores que vuelven en su segundo). Comparten `SIM_VERSION` y goldens.
 
@@ -12,7 +12,7 @@ Hoy el nexo solo cae en la ventana de conversión del equipo que gana una pelea 
 | --- | --- |
 | Condiciones, carrera contra los defensores, fallo, hechos, desglose, bandas K37 y K38, i18n, registro y resultado | Backdoor de varios jugadores (es la ventana de conversión de siempre) |
 | Agregado pro nuevo desde la caché de timelines (K38) | Posiciones en el mapa: el sim sigue sin simularlas |
-| Reglas reales de invulnerabilidad del nexo **en el backdoor** | Cambiar `target()` del empuje y de la ventana (exige el inhibidor de la misma línea): [pregunta 5](#8-preguntas-para-el-usuario) |
+| Reglas reales de invulnerabilidad del nexo **en el backdoor** | Cambiar `target()` del empuje y de la ventana (exige el inhibidor de la misma línea): issue aparte, [#915](https://github.com/nbfrodri/riftlegends/issues/915) |
 
 ## 2. Reglas del juego, con fuentes
 
@@ -155,24 +155,26 @@ Ejemplo: con las dos torres del nexo en pie hacen falta 42 s y R suele llegar en
 - **Proxy de «ocupado»:** sin posiciones, depende de la ventana de R. Si sale poco, se sube `commit` antes de añadir disparadores.
 - **Tres planes con `SIM_VERSION`:** goldens y repeticiones cambian varias veces seguidas.
 
-## 7. Troceado en issues (propuesto, sin crear)
+## 7. Troceado en issues
 
 | # | Issue | Área | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- |
-| 1 | `feat(data-pipeline)`: nexus-fall aggregates from the cached timelines (K38) | `area:data-pipeline` | Agregados reproducibles desde la caché, sin datos por partida | — |
-| 2 | `feat(match)`: backdoor run with its race and defense, off by default | `area:match` | BD1–BD14 con `commit` forzado en los tests; BD13 con `commit` 0 | #883 y la Presión de línea del plan 34 |
-| 3 | `feat(match)`: calibrate backdoors to be rare | `area:match` | K37, K38, regresión K1–K36; `SIM_VERSION` | 1, 2 y el issue 1 del plan 35 |
-| 4 | `feat(desktop)`: backdoor row in the log, result and minimap | `area:ui` | BD15, BD16; capturas | 2 |
+| 1 | [#916](https://github.com/nbfrodri/riftlegends/issues/916) data: nexus-fall aggregates from the 2026 pro timelines (K38) | `area:data-pipeline` | Agregados reproducibles desde la caché, sin datos por partida | — |
+| 2 | [#917](https://github.com/nbfrodri/riftlegends/issues/917) sim: backdoor run with its race and defense, off by default | `area:match` | BD1–BD14 con `commit` forzado en los tests; BD13 con `commit` 0 | #883 y la Presión de línea del plan 34 |
+| 3 | [#918](https://github.com/nbfrodri/riftlegends/issues/918) sim: calibrate backdoors to be rare | `area:match` | K37, K38, regresión K1–K36; `SIM_VERSION` | #916, #917, #904 y, en la cadena de `SIM_VERSION`, #912 → #915 |
+| 4 | [#919](https://github.com/nbfrodri/riftlegends/issues/919) ui: backdoor row in the event log, result and minimap | `area:ui` | BD15, BD16; capturas | #917 |
 
-El 1 puede ir en paralelo. Cada issue actualiza el plan 08 y el registro de decisiones que deje inexactos.
+Aparte, por la decisión 5: [#915](https://github.com/nbfrodri/riftlegends/issues/915) (las torres del nexo se abren con cualquier inhibidor caído; recalibra K19–K21 sin ensanchar bandas), detrás de #912 en la cadena de `SIM_VERSION`. El 1 puede ir en paralelo. Cada issue actualiza el plan 08 y el registro de decisiones que deje inexactos.
 
-## 8. Preguntas para el usuario
+## 8. Decisiones del usuario (02-12-2026)
 
-| # | Pregunta | Recomendación |
-| --- | --- | --- |
-| 1 | ¿Quién puede hacer backdoor? | Solo campeones con `splitpush` o `duel`, de cualquier rol. Que no haya un backdoor de Lulu |
-| 2 | ¿Cuándo está «ocupado» el rival? | Solo mientras convierte una pelea ganada (su ventana). Es lo único que el sim sabe sin posiciones |
-| 3 | ¿Frecuencia objetivo? | 0,3–1,5 % de las partidas (estimada) y K38 a ≤ 1 pp del pro medido (1,34 %) |
-| 4 | ¿Qué pasa cuando falla? | Muere salvo una tirada de escape (mejor con Flash). Fallar sin coste lo haría gratis |
-| 5 | El empuje y la ventana exigen el inhibidor de **la misma línea** para atacar las torres del nexo; el juego pide **cualquiera**. ¿Se alinea? | Sí, pero en un issue aparte: cambia K19–K21 y no hace falta para el backdoor |
-| 6 | ¿Cambia la IA de draft? | No por ahora; K37 dirá si el 1-3-1 lo merece |
+Plan aprobado con las recomendaciones.
+
+| # | Decisión |
+| --- | --- |
+| 1 | Puede hacer backdoor **cualquier campeón con `splitpush` o `duel`**, de cualquier rol; desempata Presión de línea + Macro |
+| 2 | El rival está **ocupado solo mientras convierte una pelea ganada** (su ventana) |
+| 3 | Frecuencia: **K37 0,3–1,5 %** de las partidas y **K38 a ≤ 1 pp** del 1,34 % pro |
+| 4 | Si falla, el atacante **muere salvo una tirada de escape**, mejor con Flash |
+| 5 | Las torres del nexo se abren con **cualquier inhibidor** caído también en el empuje y la ventana, en un issue aparte: [#915](https://github.com/nbfrodri/riftlegends/issues/915) |
+| 6 | La **IA de draft no cambia** por ahora |
