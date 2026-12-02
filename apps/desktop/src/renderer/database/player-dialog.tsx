@@ -1,8 +1,14 @@
+import { ROLES } from "@rift-legends/contracts";
+import {
+	SearchSelect,
+	type SearchSelectGroup,
+} from "@rift-legends/ui-kit/components/search-select";
 import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
+import { AttributeRadar } from "../attribute-radar";
 import {
 	PlayerAttributes,
 	PlayerPool,
@@ -21,21 +27,54 @@ export interface OpenPlayer {
 }
 
 /**
+ * The players to compare with (#858): no one first, then the player's own
+ * role, then the other roles, each by name.
+ */
+function compareGroups(
+	player: DatabasePlayer,
+	players: readonly DatabasePlayer[],
+	none: string,
+	roleName: (role: DatabasePlayer["role"]) => string,
+): SearchSelectGroup[] {
+	const roles = [player.role, ...ROLES.filter((role) => role !== player.role)];
+	const others = players
+		.filter((other) => other.id !== player.id)
+		.sort((a, b) => a.handle.localeCompare(b.handle));
+	return [
+		{ items: [{ value: "", label: none }] },
+		...roles.map((role) => ({
+			label: roleName(role),
+			items: others
+				.filter((other) => other.role === role)
+				.map((other) => ({
+					value: other.id,
+					label: other.handle,
+					detail: other.teamName,
+				})),
+		})),
+	].filter((group) => group.items.length > 0);
+}
+
+/**
  * The player card (U5) as a modal: who the player is, then the attributes by
- * area and the champion pool. Escape or a click outside closes it. It takes
+ * area and the champion pool, with the attribute radar beside them (#858). Escape or a click outside closes it. It takes
  * most of the window and its type scales with it (#544); it scrolls inside
  * only when the content does not fit.
  */
 export function PlayerDialog({
 	open,
+	players,
 	championNames,
 	onClose,
 }: {
 	open: OpenPlayer;
+	/** Who the radar can compare the player with. */
+	players: readonly DatabasePlayer[];
 	championNames: ReadonlyMap<string, string>;
 	onClose: () => void;
 }) {
 	const { t } = useTranslation();
+	const [compareId, setCompareId] = useState("");
 	const dialog = useRef<HTMLDialogElement>(null);
 	// Only a press that starts and ends on the backdrop closes (not a drag out).
 	const pressedBackdrop = useRef(false);
@@ -52,6 +91,14 @@ export function PlayerDialog({
 		};
 	}, [trigger]);
 	const level = levelOf(player.level);
+	const groups = useMemo(
+		() =>
+			compareGroups(player, players, t("playerRadar.none"), (role) =>
+				t(`market.role.${role}`),
+			),
+		[player, players, t],
+	);
+	const compared = players.find((other) => other.id === compareId);
 	return (
 		<dialog
 			ref={dialog}
@@ -146,16 +193,39 @@ export function PlayerDialog({
 						<X size={20} aria-hidden />
 					</button>
 				</header>
-				<div>
-					<PlayerAttributes
-						attributes={player.attributes}
-						role={player.role}
-						estimated={player.estimated}
-						size="dialog"
-					/>
-				</div>
-				<div>
-					<PlayerPool pool={player.pool} names={championNames} size="dialog" />
+				<div className="grid flex-1 grid-cols-[minmax(0,1fr)_clamp(250px,25vw,420px)] gap-[clamp(16px,2vw,36px)]">
+					<div className="flex flex-col justify-between gap-[clamp(14px,3vh,32px)]">
+						<PlayerAttributes
+							attributes={player.attributes}
+							role={player.role}
+							estimated={player.estimated}
+							size="dialog"
+						/>
+						<PlayerPool
+							pool={player.pool}
+							names={championNames}
+							size="dialog"
+						/>
+					</div>
+					<div className="flex min-h-0 flex-col gap-[clamp(4px,1vh,10px)] pt-[clamp(6px,1.1vh,14px)]">
+						<div className="flex items-center gap-2 text-[clamp(13px,2vh,17px)]">
+							<span aria-hidden="true" className="shrink-0 text-muted">
+								{t("playerRadar.compare")}
+							</span>
+							<SearchSelect
+								label={t("playerRadar.compare")}
+								searchLabel={t("playerRadar.search")}
+								empty={t("database.filters.noMatch")}
+								groups={groups}
+								value={compareId}
+								onChange={setCompareId}
+								className="min-w-0 flex-1"
+							/>
+						</div>
+						<div className="min-h-[clamp(200px,40vh,440px)] flex-1">
+							<AttributeRadar player={player} compare={compared} />
+						</div>
+					</div>
 				</div>
 			</div>
 		</dialog>

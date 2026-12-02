@@ -92,7 +92,7 @@ export function AttributeRadar({
 		].join(" ");
 
 	return (
-		<div className="flex min-h-0 flex-col">
+		<div className="flex h-full min-h-0 flex-col">
 			{compare && (
 				<ul
 					aria-label={t("playerRadar.legend")}
