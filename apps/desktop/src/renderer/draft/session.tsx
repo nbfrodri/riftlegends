@@ -6,6 +6,7 @@ import {
 	type SeriesOptions,
 	type TeamStrategy,
 } from "@rift-legends/contracts";
+import type { QueryClient } from "@tanstack/react-query";
 import {
 	createContext,
 	type ReactNode,
@@ -387,6 +388,22 @@ export function SeriesContentProvider({
 		</ContentContext>
 	);
 }
+
+/** Draft-flow views that a new series of the user must not find cached. */
+const SERIES_VIEWS = [
+	"draft.view",
+	"match.plan",
+	"match.view",
+	"series.summary",
+];
+
+/** Drops the cached views of the last series, before a new one starts. */
+export const resetSeriesViews = (client: QueryClient, sessionId: number) =>
+	Promise.all(
+		SERIES_VIEWS.map((kind) =>
+			client.resetQueries({ queryKey: ["core", sessionId, kind] }),
+		),
+	);
 
 /**
  * The draft flow on the user's series of a season (plan 31, U10): the series

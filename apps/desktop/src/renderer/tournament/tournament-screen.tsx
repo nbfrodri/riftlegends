@@ -22,7 +22,7 @@ import { useSeasonOverview, useTeamNames } from "../competition/season";
 import { SeriesScreen } from "../competition/series-screen";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
 import { DraftFlow } from "../draft/draft-screen";
-import { SeasonSeriesProvider } from "../draft/session";
+import { resetSeriesViews, SeasonSeriesProvider } from "../draft/session";
 import { preloadSounds } from "../sound";
 import { ChampionScreen } from "./champion-screen";
 import { useMyTeamState } from "./my-team";
@@ -83,14 +83,6 @@ function Intro() {
 	);
 }
 
-/** Draft-flow views that a new series of the user must not find cached. */
-const SERIES_VIEWS = [
-	"draft.view",
-	"match.plan",
-	"match.view",
-	"series.summary",
-];
-
 function Tournament({
 	sessionId,
 	onNew,
@@ -132,11 +124,7 @@ function Tournament({
 			return;
 		}
 		run.season.position.current = result.position;
-		await Promise.all(
-			SERIES_VIEWS.map((kind) =>
-				client.resetQueries({ queryKey: ["core", sessionId, kind] }),
-			),
-		);
+		await resetSeriesViews(client, sessionId);
 		update((current) => ({
 			...current,
 			pending: null,

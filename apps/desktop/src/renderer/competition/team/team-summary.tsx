@@ -3,48 +3,25 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { teamName, useSeriesOptions } from "../../draft/session";
-import { minutes, resultText, type TeamProfile } from "./team-text";
+import {
+	minutes,
+	resultText,
+	type TeamProfile,
+	type TeamSeries,
+} from "./team-text";
 
 // One line of the season so far: form (the latest first), streak, series and
 // games won and lost, and the average game. Plain text and numbers.
 
 export function TeamSummary({ profile }: { profile: TeamProfile }) {
 	const { t } = useTranslation();
-	const options = useSeriesOptions();
-	const name = (id: string) => teamName(options, id);
 	const { stats, streak } = profile;
 	const record = (wins: number, losses: number) =>
 		t("competition.record", { wins, losses });
 	return (
 		<dl className="flex flex-wrap items-end gap-x-[clamp(20px,2.6vw,44px)] gap-y-2 bg-panel px-4 py-3">
 			<Item label={t("competition.team.form")}>
-				<ol
-					aria-label={t("competition.team.form")}
-					className="flex items-baseline gap-1.5"
-				>
-					{profile.recent.map((series) => {
-						const text = resultText(t, series, name);
-						return (
-							<li key={series.series}>
-								<Tooltip content={text}>
-									<span
-										className={cn(
-											"inline-block w-[1.1em] text-center",
-											series.won ? "text-good" : "text-bad",
-										)}
-									>
-										<span aria-hidden="true">
-											{t(
-												`competition.team.short.${series.won ? "won" : "lost"}`,
-											)}
-										</span>
-										<span className="sr-only">{text}</span>
-									</span>
-								</Tooltip>
-							</li>
-						);
-					})}
-				</ol>
+				<TeamForm label={t("competition.team.form")} series={profile.recent} />
 			</Item>
 			{streak && (
 				<Item label={t("competition.team.streak")}>
@@ -65,6 +42,46 @@ export function TeamSummary({ profile }: { profile: TeamProfile }) {
 				</Item>
 			)}
 		</dl>
+	);
+}
+
+/**
+ * The form: a letter per series, the latest first, won or lost by its colour
+ * and in full in its tooltip and for the screen reader.
+ */
+export function TeamForm({
+	label,
+	series,
+}: {
+	label: string;
+	series: readonly TeamSeries[];
+}) {
+	const { t } = useTranslation();
+	const options = useSeriesOptions();
+	const name = (id: string) => teamName(options, id);
+	return (
+		<ol aria-label={label} className="flex items-baseline gap-1.5">
+			{series.map((played) => {
+				const text = resultText(t, played, name);
+				return (
+					<li key={played.series}>
+						<Tooltip content={text}>
+							<span
+								className={cn(
+									"inline-block w-[1.1em] text-center",
+									played.won ? "text-good" : "text-bad",
+								)}
+							>
+								<span aria-hidden="true">
+									{t(`competition.team.short.${played.won ? "won" : "lost"}`)}
+								</span>
+								<span className="sr-only">{text}</span>
+							</span>
+						</Tooltip>
+					</li>
+				);
+			})}
+		</ol>
 	);
 }
 

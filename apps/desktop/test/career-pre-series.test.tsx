@@ -111,12 +111,8 @@ describe("S1: the pre-series", { timeout: 60_000 }, () => {
 				new RegExp(`^Liga Rift, .+, Bo${next.bestOf}, fearless hard$`),
 			),
 		).toBeTruthy();
-		expect(
-			dialog.getByRole("list", { name: `Forma de ${forge}` }),
-		).toBeTruthy();
-		expect(
-			dialog.getByRole("list", { name: `Forma de ${rival}` }),
-		).toBeTruthy();
+		// Neither has played yet: no form to show.
+		expect(dialog.getAllByText("Sin series")).toHaveLength(2);
 		expect(
 			dialog.getByText("Primer enfrentamiento de la temporada."),
 		).toBeTruthy();
@@ -133,7 +129,10 @@ describe("S1: the pre-series", { timeout: 60_000 }, () => {
 		if (!query) throw new Error("no query");
 		apis.core.query.mockImplementation(async (request) =>
 			request.kind === "career.headToHead"
-				? { ok: true, view: { year: 2026, series: [1, 0], games: [2, 1] } }
+				? ({
+						ok: true,
+						view: { year: 2026, series: [1, 0], games: [2, 1] },
+					} as never)
 				: query(request),
 		);
 		const opened = await openCareer("es-ES", apis);
@@ -260,7 +259,7 @@ describe("S3: «Que lo juegue el coach»", { timeout: 60_000 }, () => {
 		});
 		await opened.user.dblClick(coach);
 		await waitFor(() =>
-			expect(opened.router.state.location.pathname).toBe(
+			expect(decodeURIComponent(opened.router.state.location.pathname)).toBe(
 				`/carrera/serie/${next.series}`,
 			),
 		);
@@ -283,5 +282,11 @@ describe("S3: «Que lo juegue el coach»", { timeout: 60_000 }, () => {
 				.getByRole("button", { name: "Continuar" })
 				.getAttribute("aria-disabled"),
 		).not.toBe("true");
+
+		// The next pre-series shows the form: the series just played.
+		const forge = await opened.teamName("forge");
+		const again = await toPreSeries(opened);
+		const form = again.getByRole("list", { name: `Forma de ${forge}` });
+		expect(within(form).getAllByRole("listitem")).toHaveLength(1);
 	});
 });
