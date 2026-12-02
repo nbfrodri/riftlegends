@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | M1 | La misma semilla y el mismo draft dan la misma partida, byte a byte | Golden por semilla |
 | M2 | La partida avanza minuto a minuto y termina **solo** cuando cae un nexo | Ningún tope fijo de duración; una salvaguarda en el minuto 70 falla el test |
-| M3 | Los hechos respetan las reglas del mapa y cada evento lleva una zona coherente con su tipo (un dragón, en su foso; una torre, en su línea) | No cae un inhibidor sin sus torres, ni un nexo sin un inhibidor; los objetivos respetan su reaparición |
+| M3 | Los hechos respetan las reglas del mapa y cada evento lleva una zona coherente con su tipo (un dragón, en su foso; una torre, en su línea) | No cae un inhibidor sin sus torres, ni un nexo sin un inhibidor y sus dos torres caídas a la vez (vuelven a los 3 minutos, #883); los objetivos respetan su reaparición |
 | M4 | Oro, kills, torres y objetivos del estado cuadran con la suma de los hechos | Propiedad sobre miles de partidas |
 | M5 | Las estadísticas por jugador salen de los hechos | Kills de un equipo = muertes del otro; participación ≤ 100 % |
 | M6 | Cada disputa guarda sus causas con puntos | El «por qué ganó» cita las disputas que más cambiaron la probabilidad |
@@ -1196,6 +1196,38 @@ Decisión 5 de [#762](#decisiones-del-usuario-29-11-2026).
 | Neutrales | Las partidas de C1 (`neutral.test.ts`) se regeneran con el código anterior a #339 y a #374 más #768 y este cambio: coinciden byte a byte con las de ahora. |
 | Oro final | Arreglo aparte: cuando el nexo cae en el segundo 0 de un minuto, el lado cobraba el oro pasivo de ese minuto y sus jugadores no (pasaba ya en ~1,5 % de las semillas). Ahora no lo cobra nadie, como cuentan las estadísticas de `match.ended`. Los hechos no cambian. |
 | Versión | `SIM_VERSION` **29**; goldens regenerados. |
+
+### Torres del nexo que reaparecen (#883, 02-12-2026)
+
+Petición del usuario del 02-12. Desde la temporada 2025 (parche 25.S1.1) las torres del nexo vuelven 3 minutos después de caer. La [wiki](https://wiki.leagueoflegends.com/en-us/Turrets) dice que vuelven con el 40 % de la vida; el modelo solo distingue «en pie» o «caída».
+
+| Tema | Qué quedó |
+| --- | --- |
+| Regla | `rules.nexusTowerRespawn` = 180 s. Cada torre del nexo guarda el minuto en que vuelve (`SideMap.nexusTowers`, un par), con el mismo cálculo que el inhibidor: minuto de la caída + `minuteOf(respawn)`. El adelanto de un minuto que tienen las dos reapariciones lo corrige #904. |
+| Mapa | Una torre que ha vuelto hay que tirarla otra vez. El nexo solo cae con las dos torres caídas a la vez (y un inhibidor caído, como antes). Los puntos de `structures` cuentan solo las torres caídas en ese minuto. |
+| Snapshot | `nexusTowers` pasa a ser las caídas en ese minuto y `nexusRespawns`, el minuto en que vuelve cada una (la primera, antes), como `inhibitors`. La UI de #896 lo usa para el tiempo junto a cada torre. |
+| Azar (J4) | Sin flujos nuevos. Con `nexusTowerRespawn` enorme, la partida es la de antes byte a byte (C1 de `neutral.test.ts` y el test de M3 en `map.test.ts`). |
+| Calibración | **Pendiente de decisión del usuario.** Con la regla sola, 49 bandas fallan (antes, todas en verde). Ver la tabla siguiente. |
+| Versión | `SIM_VERSION` **30**; goldens regenerados. |
+
+Efecto medido (1.000 partidas por pool, mismas semillas; «antes» es la misma rama sin reaparición):
+
+| Pool | Mediana (min) | Media (min) | P95 (min) | Bajas (mediana) | Torres (mediana) |
+| --- | --- | --- | --- | --- | --- |
+| Control | 31 → 36 | 31,95 → 36,65 | 43 → 50 | 26 → 30 | 16 → 22 |
+| Empaquetado | 31 → 37 | 31,91 → 36,66 | 43 → 51 | 26 → 31 | 16 → 22 |
+| Campeones reales | 31 → 36 | 31,62 → 35,95 | 43 → 50 | 27 → 31 | 16 → 22 |
+| Real | 30 → 36 | 31,31 → 35,74 | 43 → 50 | 27 → 32 | 16 → 21 |
+
+Fallan K2 (duración), K3 (bajas), K4, K6, K8, K16, K19, K20, K21 y K25. La causa: en el 87 % de las partidas el perdedor ya tenía una torre del nexo caída 3 minutos o más antes del final (de media, 8,5 minutos antes). La simulación tira las torres del nexo mucho antes de poder cerrar; ahora vuelven y hay que tirarlas otra vez (6,4 torres del nexo por partida frente a 2,2), y una ventana tras ace necesita dos torres más el nexo en lugar del nexo solo.
+
+Pruebas sin aplicar (pool real, 1.000 partidas):
+
+| Prueba | Mediana | P95 | Bajas |
+| --- | --- | --- | --- |
+| Un empuje del minuto tira las torres del nexo solo con la probabilidad del nexo | 37 | 52 | 34 |
+| Con la ventana de cierre, ir a las torres del nexo antes que al barón o al dragón | 34 | 49 | 31 |
+| Lo anterior y retirar una torre que ha vuelto cuesta el 40 % del tiempo (vuelve al 40 % de vida) | 32 | 48 | 29 |
 
 ## Detalle movido del registro de decisiones
 
