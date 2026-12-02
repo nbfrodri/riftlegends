@@ -103,7 +103,7 @@ describe("objectives by rank in the league (O1)", () => {
 		);
 		const body = { ...real, competitions };
 		expect(targets("FURIA", body)).not.toContain("qualify: worlds");
-		expect(targets("LØS", body)).toContain("qualify: msi");
+		expect(targets("LOUD", body)).toContain("qualify: msi");
 	});
 
 	it("rejects a team that is not in the content", () => {

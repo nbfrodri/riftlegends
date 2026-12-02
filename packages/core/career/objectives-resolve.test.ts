@@ -33,18 +33,19 @@ interface Verdict {
 function play(
 	body: Body,
 	objectivesOf = (team: string) => boardObjectives(body, team).objectives,
+	/** The teams whose objectives it resolves: by default, every team. */
+	tracked = body.teams.map(({ id }) => id),
 ) {
 	const core = client();
 	const blocks: Fact[][] = [
 		accepted(core.send("season.create", body)).facts as Fact[],
 	];
-	const ids = body.teams.map(({ id }) => id);
-	const objectives = new Map(ids.map((team) => [team, objectivesOf(team)]));
-	const resolved = new Map(ids.map((team) => [team, [] as string[]]));
+	const objectives = new Map(tracked.map((team) => [team, objectivesOf(team)]));
+	const resolved = new Map(tracked.map((team) => [team, [] as string[]]));
 	const verdicts: Verdict[] = [];
 	const resolve = () => {
 		const running = core.state().season as RunningSeason;
-		for (const team of ids) {
+		for (const team of tracked) {
 			const done = resolved.get(team) ?? [];
 			for (const verdict of resolveObjectives(
 				running,
@@ -83,7 +84,7 @@ const stage = (id: string, extra: object) => ({ id, window, ...extra });
 /** Two teams whose only tiebreak is a tiebreaker series, and a place at Worlds. */
 const tiebreak: Body = {
 	...season,
-	teams: teams.slice(0, 2),
+	teams: teams.slice(0, 3),
 	competitions: [
 		{
 			...season.competitions[0],
@@ -126,7 +127,7 @@ const tiebreak: Body = {
 
 describe("a placement is resolved when its split really ends (O3)", () => {
 	it("waits for the tiebreaker series and resolves in its block", () => {
-		const { blocks, verdicts } = play(tiebreak);
+		const { blocks, verdicts } = play(tiebreak, undefined, ids.slice(0, 2));
 		const tie = blockOf(blocks, {
 			type: "competition.seriesRecorded",
 			tiebreaker: true,
@@ -147,7 +148,7 @@ describe("a placement is resolved when its split really ends (O3)", () => {
 	});
 
 	it("resolves every objective of every team once", () => {
-		const { verdicts, objectives } = play(tiebreak);
+		const { verdicts, objectives } = play(tiebreak, undefined, ids.slice(0, 2));
 		for (const [team, own] of objectives)
 			expect(
 				verdicts
@@ -160,7 +161,7 @@ describe("a placement is resolved when its split really ends (O3)", () => {
 
 describe("qualification is resolved when the international's teams are known (O4)", () => {
 	it("says who went and who did not, in the block of the slot", () => {
-		const { blocks, verdicts } = play(tiebreak);
+		const { blocks, verdicts } = play(tiebreak, undefined, ids.slice(0, 2));
 		const slot = blockOf(blocks, { type: "competition.qualified" });
 		const team = blocks[slot]?.find(
 			({ type }) => type === "competition.qualified",
@@ -268,7 +269,11 @@ describe("qualification is resolved when the international's teams are known (O4
 	});
 
 	it("is met by MSI even when Worlds is still to come", () => {
-		const running = play(tiebreak).season() as RunningSeason;
+		const running = play(
+			tiebreak,
+			undefined,
+			ids.slice(0, 2),
+		).season() as RunningSeason;
 		const objectives = [
 			{ id: "qualify", kind: "qualify" as const, to: ["msi", "worlds"] },
 		];
@@ -298,7 +303,11 @@ describe("qualification is resolved when the international's teams are known (O4
 
 describe("a verdict changes nothing else (O5)", () => {
 	it("leaves resolved objectives alone and the season unchanged", () => {
-		const { objectives, season: after } = play(tiebreak);
+		const { objectives, season: after } = play(
+			tiebreak,
+			undefined,
+			ids.slice(0, 2),
+		);
 		const running = after() as RunningSeason;
 		const own = objectives.get("forge") ?? [];
 		const before = JSON.stringify([...running.stages]);

@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { competitionCommands, competitionQueries } from "./competition/index";
+import {
+	competitionCommands,
+	competitionQueries,
+	stageNameSchema,
+} from "./competition/index";
 import { contentSet } from "./draft/index";
 import { defineCommands, defineQueries } from "./envelope";
 import { defineFacts } from "./facts";
@@ -46,7 +50,38 @@ const {
 
 export const careerQueries = defineQueries(seasonQueries);
 
-export const careerFacts = defineFacts({
+const competitionId = z.string().min(1).max(64);
+
+/**
+ * What the board asks of a split of the team's league (plan 14, O1): reach the
+ * final, finish in the top 4, reach the playoffs or not finish last.
+ */
+export const OBJECTIVE_TARGETS = [
+	"final",
+	"top4",
+	"playoffs",
+	"notLast",
+] as const;
+
+export const boardObjective = z.discriminatedUnion("kind", [
+	z.strictObject({
+		id: z.string().min(1).max(64),
+		kind: z.literal("placement"),
+		competition: competitionId,
+		/** Absent when the league has no splits: the whole competition counts. */
+		split: stageNameSchema.shape.split,
+		target: z.enum(OBJECTIVE_TARGETS),
+	}),
+	z.strictObject({
+		id: z.string().min(1).max(64),
+		kind: z.literal("qualify"),
+		/** Met by a place at any of them. */
+		to: z.array(competitionId).min(1).max(4),
+	}),
+]);
+export type BoardObjective = z.infer<typeof boardObjective>;
+
+const factCatalog = defineFacts({
 	/** The versions the career starts with (plan 13, C1). */
 	"career.created": {
 		team: teamId,
@@ -59,4 +94,32 @@ export const careerFacts = defineFacts({
 		/** Version of the career's tables (`packages/persistence`). */
 		schemaVersion: version,
 	},
+	/**
+	 * The board's objectives for the season, from the team's rank among the
+	 * teams of its league (plan 14, O1).
+	 */
+	"career.objectivesSet": {
+		leagueRank: z.int().min(1),
+		leagueSize: z.int().min(1),
+		objectives: z.array(boardObjective).max(16),
+	},
+	/**
+	 * The verdict on one objective (plan 14, O3 and O4): the place the team
+	 * finished its split in, or the international it qualified for.
+	 */
+	"career.objectiveResolved": {
+		objective: z.string().min(1).max(64),
+		met: z.boolean(),
+		placement: z.int().min(1).optional(),
+		qualified: competitionId.nullable().optional(),
+	},
 });
+
+export const careerFacts = {
+	schema: factCatalog.schema.refine(
+		(fact) =>
+			fact.type !== "career.objectivesSet" ||
+			fact.leagueRank <= fact.leagueSize,
+		{ error: "the rank must be within the league" },
+	),
+};
