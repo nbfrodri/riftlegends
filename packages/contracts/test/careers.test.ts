@@ -95,6 +95,11 @@ describe("career.create in a career session (N1, N2)", () => {
 
 it("has the errors of the career library", () => {
 	expect(ERROR_CODES).toEqual(
-		expect.arrayContaining(["career-busy", "career-damaged"]),
+		expect.arrayContaining([
+			"career-busy",
+			"career-damaged",
+			"career-invalid",
+			"export-failed",
+		]),
 	);
 });

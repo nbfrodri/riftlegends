@@ -1,0 +1,247 @@
+import {
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { SCHEMA_VERSION } from "@rift-legends/persistence";
+import { afterEach, describe, expect, it } from "vitest";
+import { careerFolder, careerId, client, forge } from "./career.fixtures";
+
+// Plan 28, #810: main asks the core to export a career to the path of its
+// save dialog and to import the file of its open dialog. Only main sends
+// these messages; the core still checks them, and the file it imports.
+
+const { folder, host } = careerFolder();
+
+let out: string | undefined;
+afterEach(() => {
+	if (out) rmSync(out, { recursive: true, force: true });
+	out = undefined;
+});
+/** A folder of the user's, outside the careers folder. */
+const outside = () => {
+	out ??= mkdtempSync(join(tmpdir(), "rift-export-"));
+	return out;
+};
+
+type Core = ReturnType<typeof host>;
+
+let next = 100;
+const exportCareer = async (core: Core, career: unknown, path: unknown) =>
+	(await core.handle({ id: next++, op: "export", career, path })).result;
+const importCareer = async (core: Core, path: unknown) =>
+	(await core.handle({ id: next++, op: "import", path })).result;
+
+/** A career that has played a day, still open on `core`. */
+const played = () => {
+	const core = host();
+	const game = client(core);
+	const id = careerId(game.send("career.create", forge));
+	const { day } = game.query("season.overview", {}) as { day: number };
+	game.send("season.playDay", { day, maxSeries: 1 });
+	return { core, game, id };
+};
+
+/** The id of the career `path` imports. */
+const imported = async (core: Core, path: string) => {
+	const result = await importCareer(core, path);
+	if (!result.ok || !("id" in result))
+		throw new Error(`import: ${JSON.stringify(result)}`);
+	return result.id;
+};
+
+const careerFiles = () =>
+	readdirSync(folder())
+		.filter((name) => name.endsWith(".sqlite"))
+		.sort();
+
+describe("exporting and importing through the host (X1 to X4)", () => {
+	it("imports an exported career as a new one that loads where it was", async () => {
+		const { core, game, id } = played();
+		const path = join(outside(), "Forge 2026.rlcareer");
+		expect(await exportCareer(core, id, path)).toEqual({ ok: true });
+		const copy = await imported(core, path);
+		expect(copy).not.toBe(id);
+
+		const other = client(core);
+		const loaded = other.attempt("career.load", { id: copy });
+		expect(loaded).toEqual(
+			expect.objectContaining({ ok: true, position: game.position() }),
+		);
+		expect(other.query("season.overview", {})).toEqual(
+			game.query("season.overview", {}),
+		);
+		const listed = client(core).library({ action: "list" });
+		expect(
+			listed.ok &&
+				"careers" in listed &&
+				listed.careers.map((career) => [
+					career.id,
+					career.status !== "damaged" && career.name,
+				]),
+		).toEqual(
+			expect.arrayContaining([
+				[id, "Forge 2026"],
+				[copy, "Forge 2026 (2)"],
+			]),
+		);
+	});
+
+	it("keeps a career and its imported copy open in two sessions", async () => {
+		const { core, id } = played();
+		const path = join(outside(), "forge.rlcareer");
+		await exportCareer(core, id, path);
+		const copy = await imported(core, path);
+		const second = client(core);
+		second.send("career.load", { id: copy });
+		// Loading the original again closes only the original's session.
+		client(core).send("career.load", { id });
+		const { day } = second.query("season.overview", {}) as { day: number };
+		expect(second.attempt("season.playDay", { day, maxSeries: 1 })).toEqual(
+			expect.objectContaining({ ok: true }),
+		);
+	});
+
+	it("answers each message after the ones sent before it", async () => {
+		const { core, id } = played();
+		const order: string[] = [];
+		await Promise.all([
+			core
+				.handle({
+					id: 1,
+					op: "export",
+					career: id,
+					path: join(outside(), "a.rlcareer"),
+				})
+				.then(() => order.push("export")),
+			core
+				.handle({ id: 2, op: "library", body: '{"action":"list"}' })
+				.then(() => order.push("list")),
+		]);
+		expect(order).toEqual(["export", "list"]);
+	});
+});
+
+describe("files the core refuses to import (X2, X5)", () => {
+	/** A file exported from a played career, then changed with `sql`. */
+	const forged = async (sql: string) => {
+		const { core, id } = played();
+		const path = join(outside(), "forged.rlcareer");
+		await exportCareer(core, id, path);
+		const db = new DatabaseSync(path);
+		db.exec(sql);
+		db.close();
+		return { core, path, before: careerFiles() };
+	};
+
+	it("refuses a file that is not a career with career-invalid", async () => {
+		const core = host();
+		const path = join(outside(), "notes.rlcareer");
+		writeFileSync(path, "not a database");
+		expect(await importCareer(core, path)).toEqual({
+			ok: false,
+			error: { code: "career-invalid", params: {} },
+		});
+		expect(readdirSync(outside())).toEqual(["notes.rlcareer"]);
+	});
+
+	it("refuses a career of a newer schema with career-too-new", async () => {
+		const { core, path, before } = await forged(
+			`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`,
+		);
+		expect(await importCareer(core, path)).toEqual({
+			ok: false,
+			error: { code: "career-too-new", params: {} },
+		});
+		expect(careerFiles()).toEqual(before);
+	});
+
+	it("refuses a career of newer rules with career-too-new", async () => {
+		const { core, path, before } = await forged(
+			"UPDATE state SET state = json_set(state, '$.versions.sim', 1000000)",
+		);
+		expect(await importCareer(core, path)).toEqual({
+			ok: false,
+			error: { code: "career-too-new", params: {} },
+		});
+		expect(careerFiles()).toEqual(before);
+	});
+
+	it("refuses a career whose state the core cannot read", async () => {
+		const { core, path, before } = await forged(
+			"UPDATE state SET state = '{}'",
+		);
+		expect(await importCareer(core, path)).toEqual({
+			ok: false,
+			error: { code: "career-invalid", params: {} },
+		});
+		expect(careerFiles()).toEqual(before);
+	});
+});
+
+describe("exports the core cannot write", () => {
+	it("does not know a career with no file", async () => {
+		const core = host();
+		const id = "0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b";
+		expect(await exportCareer(core, id, join(outside(), "x.rlcareer"))).toEqual(
+			{ ok: false, error: { code: "unknown-career", params: { id } } },
+		);
+	});
+
+	it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+		"says why it could not write to a folder without permission",
+		async () => {
+			const { core, id } = played();
+			const locked = join(outside(), "locked");
+			mkdirSync(locked);
+			chmodSync(locked, 0o555);
+			try {
+				expect(
+					await exportCareer(core, id, join(locked, "x.rlcareer")),
+				).toEqual({
+					ok: false,
+					error: { code: "export-failed", params: { reason: "read-only" } },
+				});
+			} finally {
+				chmodSync(locked, 0o755);
+			}
+		},
+	);
+});
+
+describe("invalid export and import messages", () => {
+	it.each([
+		["a career that is not an id", "export", { career: "../x" }, "career"],
+		["a number as the career", "export", { career: 7 }, "career"],
+		["no path", "export", { path: undefined }, "path"],
+		["a relative path", "export", { path: "x.rlcareer" }, "path"],
+		["a number as the path", "import", { path: 7 }, "path"],
+		["a relative import", "import", { path: "../x.rlcareer" }, "path"],
+		["a path with a NUL", "import", { path: "/tmp/a\0b" }, "path"],
+	])(
+		"rejects %s without touching the folder",
+		async (_case, op, change, path) => {
+			const { core, id } = played();
+			const before = readdirSync(folder()).sort();
+			const message = {
+				id: 1,
+				op,
+				career: id,
+				path: join(outside(), "x.rlcareer"),
+				...change,
+			};
+			expect((await core.handle(message)).result).toEqual({
+				ok: false,
+				error: { code: "invalid-command", params: { path } },
+			});
+			expect(readdirSync(folder()).sort()).toEqual(before);
+			expect(readdirSync(outside())).toEqual([]);
+		},
+	);
+});
