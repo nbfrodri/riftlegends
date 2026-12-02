@@ -186,6 +186,13 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - Un fichero que no se puede leer o escribir lanza un error y el `utilityProcess` se reinicia; los códigos propios (`career-too-new`, `career-damaged`, `save-failed`) llegan con #730 y el plan 28.
 - La fecha del juego de `meta` es el último día jugado (o el día abierto), como fecha ISO.
 
+**Hecho en #731:**
+
+- `projectFacts` (`core/career/projections.ts`) pliega solo `season.created`, `match.ended`, `competition.seriesRecorded` y `competition.stageFinished`. Da, por temporada: el **palmarés** (campeón de cada competición: el primero de su última fase), las **estadísticas** por jugador y campeón (partidas, victorias, K/D/A, oro, daño, participación, visión, nota y segundos, como sumas) y el **head-to-head** por pareja de equipos (series y games). Una serie sin temporada (draft rápido) no cuenta.
+- Tablas `projections_honours`, `projections_players` y `projections_head_to_head`, más `projections_meta` con la versión del pliegue, la posición y el contexto (año y última fase de cada competición). Cada guardado suma las filas de sus hechos en su misma transacción. `store.projections()` las lee; las consultas de las pantallas llegan con quien las use (#816, #764).
+- **Fuera de las migraciones:** son una caché de los hechos. Al abrir, si faltan (un fichero de #729) o su versión no es la del código, se borran y se rehacen desde `facts`. Cambiar el pliegue es subir `PROJECTIONS_VERSION`, sin migración.
+- Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
+
 ## 4. Entregables
 
 Un issue por fila, milestone «Fase 5 — Carrera v1». El usuario aprobó el troceado el 29-11.
