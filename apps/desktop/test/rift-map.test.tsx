@@ -171,7 +171,8 @@ const inFlow = (pit: string) => {
 
 test.each([
 	["baron", "grub", "left-[calc(100%"],
-	["dragon", "dragon", "right-[calc(100%"],
+	// Below the dragon pit: to its left stands blue's mid inner tower (#876).
+	["dragon", "dragon", "top-[calc(100%"],
 ] as const)(
 	"the %s pit's objective icon sits exactly on the pit, with the timer beside it",
 	async (pit, objective, side) => {
