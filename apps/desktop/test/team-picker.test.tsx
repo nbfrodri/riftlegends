@@ -164,6 +164,19 @@ describe("team picker (E2)", () => {
 		).toBe(true);
 	});
 
+	test("choosing another league chooses its first team", async () => {
+		const { onChange, user } = await renderPicker({ initial: "LPL team 9" });
+		await user.click(screen.getByRole("radio", { name: "LEC" }));
+		expect(onChange).toHaveBeenLastCalledWith("G2 Esports");
+		expect(
+			screen.getByRole("radio", { name: "G2 Esports" }).matches(":checked"),
+		).toBe(true);
+		const board = screen.getByRole("region", {
+			name: "What the board expects",
+		});
+		expect(board.textContent).toContain("G2 Esports");
+	});
+
 	test("works with the keyboard alone", async () => {
 		const { onChange, user } = await renderPicker();
 		await user.tab();
@@ -172,11 +185,10 @@ describe("team picker (E2)", () => {
 		);
 		await user.keyboard("{ArrowRight}");
 		expect(checkedName(leagueGroup())).toBe("LEC");
+		expect(onChange).toHaveBeenLastCalledWith("G2 Esports");
 		await user.tab();
 		const teams = screen.getByRole("radiogroup", { name: "LEC teams" });
 		expect(document.activeElement?.closest("[role=radiogroup]")).toBe(teams);
-		await user.keyboard(" ");
-		expect(onChange).toHaveBeenLastCalledWith("G2 Esports");
 		await user.keyboard("{ArrowDown}");
 		expect(onChange).toHaveBeenLastCalledWith("Fnatic");
 	});
