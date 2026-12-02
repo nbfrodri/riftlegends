@@ -1,6 +1,7 @@
 import type {
 	AssetProgress,
 	AssetStatus,
+	CareerBackup,
 	CareerEntry,
 	ChampionCatalog,
 	CoreError,
@@ -35,6 +36,10 @@ export interface CareersApi {
 	list(): Promise<{ ok: true; careers: CareerEntry[] } | Failure>;
 	/** Deletes a closed career with its journals and its backups (B6). */
 	remove(id: string): Promise<{ ok: true } | Failure>;
+	/** The copies of a career it may restore, the last saved first (B4, B5). */
+	backups(id: string): Promise<{ ok: true; backups: CareerBackup[] } | Failure>;
+	/** Puts the copy `copy` in the career's place; the career becomes the safety copy. */
+	restore(id: string, copy: string): Promise<{ ok: true } | Failure>;
 	/** Main's save dialog, then a `.rlcareer` copy of the career (X1). */
 	export(id: string): Promise<{ ok: true; canceled: boolean } | Failure>;
 	/** Main's open dialog, then the chosen file as a new career (X2). */

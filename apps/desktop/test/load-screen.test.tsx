@@ -589,6 +589,7 @@ test("B4: the copies speak English too", async () => {
 	expect(within(safety).getByText("Saved")).toBeTruthy();
 	const monthly = within(dialog).getByRole("listitem", { name: "Feb 1, 2026" });
 	expect(within(monthly).getByText("Monthly backup")).toBeTruthy();
+	expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
 	await user.click(within(monthly).getByRole("button", { name: "Restore" }));
 	const confirm = await screen.findByRole("alertdialog", {
 		name: "Restore the backup of Feb 1, 2026?",
@@ -598,5 +599,4 @@ test("B4: the copies speak English too", async () => {
 			"The career goes back to Feb 1, 2026. The current one is kept as a safety backup, so this can be undone.",
 		),
 	).toBeTruthy();
-	expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
 });

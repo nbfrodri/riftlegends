@@ -16,6 +16,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
 import { TeamCrest } from "../draft/team-crest";
+import { BackupsDialog } from "./backups-dialog";
 import {
 	canOpen,
 	useCareerList,
@@ -24,10 +25,13 @@ import {
 	useOpenCareer,
 	useRemoveCareer,
 } from "./careers";
+import { Fact, formatGameDate, formatMoment } from "./fact";
 
-// «Cargar» (plan 28, L2, L3, B6, X1 and X2): a row per saved career with
-// «Abrir», «Exportar» and «Borrar», and «Importar» above the list. A refusal
-// of the host shows in the career's own row, or under the title for imports.
+// «Cargar» (plan 28, L2, L3, B4 to B6, X1 and X2): a row per saved career
+// with «Abrir», «Copias», «Exportar» and «Borrar», and «Importar» above the
+// list. An ironman career has no «Copias»; a damaged one with copies has
+// «Restaurar copia». A refusal of the host shows in the career's own row, or
+// under the title for imports.
 
 /**
  * Team names of each content set the careers use, from a session of their
@@ -67,25 +71,6 @@ function useTeamNames(contents: readonly string[]) {
 	});
 	const names = new Map(databases.flatMap((query) => query.data ?? []));
 	return (id: string) => names.get(id) ?? id;
-}
-
-const label = "text-[12px] text-muted uppercase tracking-[0.08em]";
-
-function Fact({
-	name,
-	value,
-	className = "",
-}: {
-	name: string;
-	value: string;
-	className?: string;
-}) {
-	return (
-		<div className={`min-w-0 ${className}`}>
-			<dt className={label}>{name}</dt>
-			<dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
-		</div>
-	);
 }
 
 function CareerRow({
@@ -150,22 +135,11 @@ function CareerRow({
 					<>
 						<Fact
 							name={t("careers.gameDate")}
-							value={new Intl.DateTimeFormat(language, {
-								day: "numeric",
-								month: "short",
-								year: "numeric",
-								timeZone: "UTC",
-							}).format(new Date(career.gameDate))}
+							value={formatGameDate(language, career.gameDate)}
 						/>
 						<Fact
 							name={t("careers.lastOpened")}
-							value={new Intl.DateTimeFormat(language, {
-								day: "numeric",
-								month: "short",
-								year: "numeric",
-								hour: "2-digit",
-								minute: "2-digit",
-							}).format(new Date(career.lastOpened))}
+							value={formatMoment(language, career.lastOpened)}
 						/>
 					</>
 				)}
@@ -177,7 +151,17 @@ function CareerRow({
 			</dl>
 			<div className="flex items-center justify-end gap-2">
 				{damaged ? (
-					<p className="text-muted">{t("careers.cannotOpen")}</p>
+					<>
+						<p className="text-muted">{t("careers.cannotOpen")}</p>
+						{career.copies > 0 && (
+							<BackupsDialog
+								career={career.id}
+								name={name}
+								trigger={t("careers.restoreBackup")}
+								disabled={busy}
+							/>
+						)}
+					</>
 				) : (
 					<Tooltip
 						disabled={canOpen(career)}
@@ -194,6 +178,14 @@ function CareerRow({
 							{t("careers.open")}
 						</Button>
 					</Tooltip>
+				)}
+				{!damaged && !career.ironman && (
+					<BackupsDialog
+						career={career.id}
+						name={name}
+						trigger={t("careers.backups")}
+						disabled={busy}
+					/>
 				)}
 				<Button
 					variant="secondary"
