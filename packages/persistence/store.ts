@@ -2,7 +2,12 @@ import { existsSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
 import type { Fact, SeriesRow, Session } from "@rift-legends/core";
-import { SCHEMA_V1, SCHEMA_VERSION } from "./schema";
+import {
+	MIGRATIONS,
+	type Migration,
+	SCHEMA_V1,
+	schemaVersionOf,
+} from "./schema";
 
 /** The last applied command, kept to answer a retry after reopening. */
 type LastCommand = NonNullable<Session<unknown>["last"]>;
@@ -46,6 +51,18 @@ export interface CareerStore {
 }
 
 type Row = Record<string, unknown>;
+
+/** A career of a newer schema than this build reads: it is not opened (P7). */
+export class CareerTooNew extends Error {
+	constructor(
+		readonly version: number,
+		readonly supported: number,
+	) {
+		super(
+			`The career has schema version ${version}; this build reads up to ${supported}`,
+		);
+	}
+}
 
 const connect = (path: string) => {
 	const db = new DatabaseSync(path);
@@ -131,6 +148,34 @@ const load = (db: DatabaseSync): LoadedCareer => {
 	};
 };
 
+/**
+ * Brings the career to the schema of `migrations`, all in one transaction: a
+ * migration that fails leaves the file as it was. A career already there is
+ * not written.
+ */
+const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
+	const { schema_version: version } = db
+		.prepare("SELECT schema_version FROM meta")
+		.get() as { schema_version: number };
+	const supported = schemaVersionOf(migrations);
+	if (version > supported) throw new CareerTooNew(version, supported);
+	if (version === supported) return;
+	transaction(db, () => {
+		for (const [index, { sql, state }] of migrations.entries()) {
+			const to = index + 2;
+			if (to <= version) continue;
+			db.exec(sql);
+			if (state) {
+				const saved = db.prepare("SELECT state FROM state").get() as Row;
+				db.prepare("UPDATE state SET state = ?").run(
+					state(saved.state as string),
+				);
+			}
+			db.prepare("UPDATE meta SET schema_version = ?").run(to);
+		}
+	});
+};
+
 const storeOf = (db: DatabaseSync): CareerStore => ({
 	load: () => load(db),
 	save: (record) => {
@@ -142,7 +187,9 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 
 /**
  * Creates the file of a new career with its first command (`career.create`),
- * all in one transaction. It never touches a file that already exists.
+ * all in one transaction. It never touches a file that already exists. Its
+ * tables are v1 plus the SQL of each migration, so a new career and a migrated
+ * one have the same schema.
  */
 export const createCareer = (
 	path: string,
@@ -152,6 +199,7 @@ export const createCareer = (
 		readonly content: string;
 		readonly record: CommandRecord;
 	},
+	migrations: readonly Migration[] = MIGRATIONS,
 ): CareerStore => {
 	if (existsSync(path)) throw new Error(`A career already exists at ${path}`);
 	const first = writes(career.record);
@@ -159,16 +207,23 @@ export const createCareer = (
 	try {
 		transaction(db, () => {
 			db.exec(SCHEMA_V1);
+			for (const { sql } of migrations) db.exec(sql);
 			const { meta, record } = career;
-			db.prepare("INSERT INTO meta VALUES (1, ?, ?, ?, ?, ?)").run(
-				SCHEMA_VERSION,
+			db.prepare(
+				"INSERT INTO meta (id, schema_version, game_version, content_version, sim_version, game_date) VALUES (1, ?, ?, ?, ?, ?)",
+			).run(
+				schemaVersionOf(migrations),
 				meta.gameVersion,
 				meta.contentVersion,
 				meta.simVersion,
 				record.gameDate,
 			);
-			db.prepare("INSERT INTO content VALUES (1, ?)").run(career.content);
-			db.prepare("INSERT INTO state VALUES (1, 0, '', 0, '')").run();
+			db.prepare("INSERT INTO content (id, json) VALUES (1, ?)").run(
+				career.content,
+			);
+			db.prepare(
+				"INSERT INTO state (id, position, state, last_expected, last_key) VALUES (1, 0, '', 0, '')",
+			).run();
 			first(db);
 		});
 	} catch (error) {
@@ -179,8 +234,15 @@ export const createCareer = (
 	return storeOf(db);
 };
 
-/** Opens the file of a saved career; it never creates one. */
-export const openCareer = (path: string): CareerStore => {
+/**
+ * Opens the file of a saved career, migrated to the schema of `migrations`
+ * (P7); it never creates one. A career of a newer schema throws `CareerTooNew`
+ * and nothing is written.
+ */
+export const openCareer = (
+	path: string,
+	migrations: readonly Migration[] = MIGRATIONS,
+): CareerStore => {
 	if (!existsSync(path)) throw new Error(`Career not found: ${path}`);
 	const db = connect(path);
 	try {
@@ -190,14 +252,7 @@ export const openCareer = (path: string): CareerStore => {
 			)
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
-		const { schema_version: version } = db
-			.prepare("SELECT schema_version FROM meta")
-			.get() as Row;
-		if (version !== SCHEMA_VERSION) {
-			throw new Error(
-				`The career has schema version ${version}; this build reads ${SCHEMA_VERSION}`,
-			);
-		}
+		migrate(db, migrations);
 	} catch (error) {
 		db.close();
 		throw error;
