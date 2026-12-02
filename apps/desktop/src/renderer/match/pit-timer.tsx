@@ -9,16 +9,19 @@ type Pit = keyof PitTimers;
 /**
  * When a pit's next objective spawns at `second` of the game (#886): "up" or a
  * countdown, with the clock time and the pit's rules in its tooltip. Small, so
- * the minimap (#876) can set one by each pit.
+ * the minimap (#876) can set one by each pit; there the pit shows the
+ * objective's icon itself, so the timer goes without it (`icon={false}`).
  */
 export function PitTimer({
 	pit,
 	timer,
 	second,
+	icon = true,
 }: {
 	pit: Pit;
 	timer: PitTimers[Pit];
 	second: number;
+	icon?: boolean;
 }) {
 	const { t } = useTranslation();
 	const { objective, at, until } = timer;
@@ -39,7 +42,7 @@ export function PitTimer({
 				aria-label={name}
 				className="flex min-w-0 items-center gap-2 whitespace-nowrap"
 			>
-				<MapIcon kind={objective} size="size-5" />
+				{icon && <MapIcon kind={objective} size="size-5" />}
 				<b className="truncate">{t(`draft.match.pit.name.${objective}`)}</b>
 				<span className="tabular-nums">
 					{up

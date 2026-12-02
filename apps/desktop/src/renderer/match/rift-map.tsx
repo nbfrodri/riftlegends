@@ -30,15 +30,6 @@ const buffsOf: Record<Pit, readonly Effect["kind"][]> = {
 	baron: ["herald", "baron"],
 	dragon: ["elder"],
 };
-/** Landmarks of a pit when the game carries no timers (#886). */
-const landmarks: Record<
-	Pit,
-	readonly ("grub" | "baron" | "herald" | "dragon" | "elder")[]
-> = {
-	baron: ["grub", "baron", "herald"],
-	dragon: ["dragon", "elder"],
-};
-
 function effectsAt(pit: Pit, views: Views): Effect[] {
 	const buffs = sides.flatMap((side) =>
 		views[side].effects
@@ -57,9 +48,11 @@ function effectsAt(pit: Pit, views: Views): Effect[] {
 const chip = "whitespace-nowrap rounded-sm bg-bg/85 px-1.5 py-0.5";
 
 /**
- * A pit: when its next objective spawns (#886) and, on the other side of it,
- * the buffs it gave, each in its team's colour. The baron pit lists them
- * above and the dragon pit below, away from the river's centre.
+ * A pit (#876): the icon of its next objective (#886) sits exactly on the
+ * pit's centre; the timer and the buffs it gave hang beside it, out of the
+ * flow, so they never move the icon. Baron's timer goes right and its buffs
+ * above; dragon's timer goes left and its buffs below: towards the jungle,
+ * away from the lanes and the structures.
  */
 function PitMark({
 	pit,
@@ -74,25 +67,34 @@ function PitMark({
 }) {
 	const { t } = useTranslation();
 	const effects = effectsAt(pit, views);
-	const up = pit === "baron";
+	const baron = pit === "baron";
+	const objective = timers ? timers[pit].objective : pit;
 	return (
 		<At world={PITS[pit]} data-pit={pit}>
 			<span className="relative flex">
-				{timers ? (
-					<span className={`${chip} flex`}>
-						<PitTimer pit={pit} timer={timers[pit]} second={second} />
-					</span>
-				) : (
-					<span aria-hidden="true" className="flex items-center gap-[0.15em]">
-						{landmarks[pit].map((kind) => (
-							<MapIcon key={kind} kind={kind} size="size-[1.4em]" />
-						))}
+				<span
+					data-pit-icon={objective}
+					aria-hidden="true"
+					className="flex [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))]"
+				>
+					<MapIcon kind={objective} size="size-[1.7em]" />
+				</span>
+				{timers && (
+					<span
+						className={`${chip} absolute top-1/2 flex -translate-y-1/2 ${baron ? "left-[calc(100%+4px)]" : "right-[calc(100%+4px)]"}`}
+					>
+						<PitTimer
+							pit={pit}
+							timer={timers[pit]}
+							second={second}
+							icon={false}
+						/>
 					</span>
 				)}
 				{effects.length > 0 && (
 					<ul
 						aria-label={t("draft.match.effects")}
-						className={`absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 ${up ? "bottom-[calc(100%+3px)]" : "top-[calc(100%+3px)]"}`}
+						className={`absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 ${baron ? "bottom-[calc(100%+3px)]" : "top-[calc(100%+3px)]"}`}
 					>
 						{effects.map(({ side, kind, time }) => (
 							<li
