@@ -6,11 +6,16 @@ import {
 } from "../competition/handlers";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { type CareerState, createCareer } from "./career";
+import { resolveObjectives } from "./objectives";
+import { careerOverview, careerTeams } from "./overview";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
 
-/** A season command on the career's season; before the career, `wrong-action`. */
+/**
+ * A season command on the career's season; before the career, `wrong-action`.
+ * The board's verdicts that its results allow close the same block (plan 14, O3).
+ */
 const inSeason =
 	<P>(
 		handler: CommandHandler<SeasonSession, P>,
@@ -20,13 +25,36 @@ const inSeason =
 		if (!career)
 			return { ok: false, error: { code: "wrong-action", params: {} } };
 		const outcome = handler(career.season, payload);
-		return outcome.ok
-			? {
-					ok: true,
-					state: { ...state, career: { ...career, season: outcome.state } },
-					facts: outcome.facts,
-				}
-			: outcome;
+		if (!outcome.ok) return outcome;
+		const season = outcome.state;
+		const verdicts = season.season
+			? resolveObjectives(
+					season.season,
+					career.team,
+					career.objectives,
+					career.verdicts.map(({ objective }) => objective),
+				)
+			: [];
+		return {
+			ok: true,
+			state: {
+				...state,
+				career: {
+					...career,
+					season,
+					verdicts: verdicts.length
+						? [...career.verdicts, ...verdicts]
+						: career.verdicts,
+				},
+			},
+			facts: [
+				...outcome.facts,
+				...verdicts.map((verdict) => ({
+					type: "career.objectiveResolved",
+					...verdict,
+				})),
+			],
+		};
 	};
 
 /** Before the career, the season's queries answer as for no season. */
@@ -73,6 +101,8 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"draft.champion": fromSeason(queries["draft.champion"]),
 			"series.options": fromSeason(queries["series.options"]),
 			"content.database": fromSeason(queries["content.database"]),
+			"career.overview": careerOverview,
+			"career.teams": careerTeams,
 		},
 	},
 );

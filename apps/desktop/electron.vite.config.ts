@@ -29,7 +29,11 @@ export default {
 		build: {
 			// Workspace packages ship TypeScript sources: bundle them.
 			externalizeDeps: {
-				exclude: ["@rift-legends/contracts", "@rift-legends/core"],
+				exclude: [
+					"@rift-legends/contracts",
+					"@rift-legends/core",
+					"@rift-legends/persistence",
+				],
 			},
 		},
 	},
