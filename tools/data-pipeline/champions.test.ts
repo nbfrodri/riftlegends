@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import { bin, stringtableUrl } from "./champion-kit-source.ts";
 import { catalogUrl, championFiles, readCatalog } from "./champions.ts";
 import { Client } from "./client.ts";
@@ -90,6 +90,7 @@ it("R5 keeps only playable champions and drops names and titles", () => {
 
 it("R1-R3 writes reproducible files from the cache and the snapshot", async () => {
 	const dir = await mkdtemp(join(tmpdir(), "champions-"));
+	onTestFinished(() => rm(dir, { recursive: true, force: true }));
 	const snapshotDir = join(dir, "snapshot");
 	const outputDir = join(dir, "out");
 	await mkdir(snapshotDir);
