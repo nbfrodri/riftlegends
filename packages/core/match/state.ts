@@ -7,8 +7,7 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { indexContent } from "../ai/content-index";
-import { type Fixed, mul, SCALE, toInt } from "../math";
-import { int } from "../rng/helpers";
+import { type Fixed, SCALE, toInt } from "../math";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -17,6 +16,7 @@ import type { ConversionWindow } from "./conversion-window";
 import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
+import { type Form, rollForm } from "./form";
 import { markStructure, type SideMap } from "./map-state";
 import type { MentalEdge } from "./mental";
 import {
@@ -39,9 +39,6 @@ export { earnPassive } from "./economy";
 export { inhibitorDown, LANES, type Lane } from "./map-state";
 export { GRUBS, minuteOf, SOUL } from "./objective-state";
 
-/** Range of the form of the day, in points (F10 tunes it). */
-const FORM = 600_000;
-
 export interface MatchSetup {
 	/** Root seed of the series (plan 05). */
 	readonly seed: number;
@@ -60,8 +57,8 @@ interface SideContext {
 	readonly profile: Profile;
 	readonly aggression: number;
 	readonly positioning: number;
-	/** How the team plays today, in points; one draw per game. */
-	readonly form: number;
+	/** How the team and each player play today; drawn once per game (#770). */
+	readonly form: Form;
 	readonly mental: MentalEdge | null;
 	/** Player id in each role. */
 	readonly players: Readonly<Record<Role, string>>;
@@ -150,11 +147,8 @@ export function createMatch(setup: MatchSetup): MatchState {
 	const rng = createRng(deriveSeed(setup.seed, SCOPES.match, setup.game, 0, 0));
 	const side = (lineup: Lineup, profile: Profile, which: Side): SideContext => {
 		const mental = setup.mental?.[which] ?? null;
-		// Consistency widens or narrows the form (F10); 10,000 is normal.
-		const form = mul(
-			int(rng, -FORM, FORM) as Fixed,
-			(mental?.variance ?? SCALE) as Fixed,
-		);
+		// Each player's consistency widens or narrows his roll (F10, #770).
+		const form = rollForm(rng, mental?.variance);
 		const ids = players(setup.draft, lineup.team);
 		const { champions } = indexContent(setup.draft);
 		const roster = ROLES.map((role) => {
