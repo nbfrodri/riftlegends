@@ -239,3 +239,55 @@ describe("draft board pool (U3)", () => {
 		});
 	});
 });
+
+describe("pools tab on the board (#868)", () => {
+	const shoalMid = packagedDraftContent.players.find(
+		(p) => p.id === "shoal-mid",
+	);
+	const target = packagedDraftContent.champions.find(
+		(c) => c.id === shoalMid?.mains[0],
+	);
+
+	test("a tab next to the champions lists both teams' pools and follows each turn", async () => {
+		const user = userEvent.setup();
+		const core = await renderWithDraftCore(<DraftScreen />);
+		await toBoard(user);
+		if (!shoalMid || !target) throw new Error("Shoal's mid has no mains");
+		const tabs = screen.getByRole("tablist", { name: "Champions and pools" });
+		const [champions, pools] = within(tabs).getAllByRole("tab");
+		expect(champions?.textContent).toBe("Champions");
+		expect(champions?.getAttribute("aria-selected")).toBe("true");
+		await user.type(screen.getByRole("searchbox"), "a");
+
+		await user.click(pools as HTMLElement);
+		const panel = screen.getByRole("tabpanel", { name: "Pools" });
+		expect(within(panel).getAllByRole("rowheader")).toHaveLength(10);
+		const row = within(panel)
+			.getByRole("rowheader", { name: /Shoal Mid$/ })
+			.closest("tr") as HTMLElement;
+		const entry = () =>
+			within(row).getByRole("button", { name: new RegExp(`^${target.name},`) });
+		expect(entry().hasAttribute("aria-disabled")).toBe(false);
+
+		// Choosing from the pools tab is choosing from the pool: Confirm bans it.
+		await user.click(entry());
+		expect(entry().getAttribute("aria-pressed")).toBe("true");
+		await confirmAndWaitForRival();
+		expect(core.sent.at(-1)).toMatchObject({
+			kind: "draft.ban",
+			payload: { champion: target.id },
+		});
+		await waitFor(() =>
+			expect(entry().getAttribute("aria-label")).toMatch(
+				/\. Banned in this game$/,
+			),
+		);
+
+		// Back on the champions tab, the search is where it was.
+		await user.click(champions as HTMLElement);
+		expect(
+			(screen.getByRole("searchbox") as HTMLInputElement).value,
+		).toBe("a");
+	});
+});
+
