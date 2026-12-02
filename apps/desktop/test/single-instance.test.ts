@@ -8,6 +8,7 @@ import { holdSingleInstance } from "../src/main/single-instance";
 function setup(gotLock: boolean) {
 	const app = Object.assign(new EventEmitter(), {
 		requestSingleInstanceLock: vi.fn(() => gotLock),
+		releaseSingleInstanceLock: vi.fn(),
 		quit: vi.fn(),
 	});
 	const state = { minimized: false };
@@ -54,4 +55,12 @@ test("a second instance before the window exists changes nothing", () => {
 	const { app } = setup(true);
 	holdSingleInstance(app as never, () => undefined);
 	expect(() => app.emit("second-instance")).not.toThrow();
+});
+
+test("the lock goes as soon as the app starts quitting, so the game reopens at once (#241)", () => {
+	const { app } = setup(true);
+	holdSingleInstance(app as never, () => undefined);
+	expect(app.releaseSingleInstanceLock).not.toHaveBeenCalled();
+	app.emit("before-quit");
+	expect(app.releaseSingleInstanceLock).toHaveBeenCalledOnce();
 });
