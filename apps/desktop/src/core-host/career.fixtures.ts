@@ -45,7 +45,8 @@ export function careerFolder() {
 	const hosts: ReturnType<typeof createCoreHost>[] = [];
 	afterEach(() => {
 		for (const host of hosts.splice(0)) host.close();
-		if (dir) rmSync(dir, { recursive: true, force: true });
+		// Windows keeps a file busy for a moment after a copy is dropped.
+		if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 10 });
 		dir = undefined;
 	});
 	const folder = () => {

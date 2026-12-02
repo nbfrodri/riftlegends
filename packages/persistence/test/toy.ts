@@ -176,7 +176,8 @@ export const storedFacts = (path: string) =>
 export const tempDir = (): (() => string) => {
 	let dir: string | undefined;
 	afterEach(() => {
-		if (dir) rmSync(dir, { recursive: true, force: true });
+		// Windows keeps a file busy for a moment after a copy is dropped.
+		if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 10 });
 		dir = undefined;
 	});
 	return () => {
