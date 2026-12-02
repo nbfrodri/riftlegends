@@ -1260,16 +1260,18 @@ Resultado (mediana y P95 de duración, en minutos):
 | Control | 31 / 43 | 36 / 50 | 33 / 45 |
 | Real | 30 / 43 | 36 / 50 | 31 / 44 |
 
-**Pendiente de decisión del usuario.** Siguen en rojo 7 límites, sin ensanchar nada:
+**Decisión del usuario (02-12): fallo esperado y seguir.** Siete comprobaciones quedan como `test.fails`, sin tocar sus límites, hasta que las recalibre la cadena del plan 35 (#905–#912), en [#935](https://github.com/nbfrodri/riftlegends/issues/935):
 
 | Banda | Medido | Límite |
 | --- | --- | --- |
-| K20, margen 2 (los cuatro pools) | 70,3–71,8 % | 58 ± 10 (≤ 68) |
+| K20, margen 2 (los cuatro pools) | 70,3–71,8 % | ≤ 68 (pro 58) |
 | K16, ganadores por detrás en oro (real) | 5,3 % | ≤ 5 % |
-| K6, P90 de la cuota de bajas del jungla (real) | a 7,69 pp | ≤ 7,5 |
+| K6, P10 de la cuota de bajas del jungla (real) | a 7,69 pp | ≤ 7,5 |
 | K6, P10 de la participación del top (real) | a 9,09 pp | ≤ 9 |
 
-K20 sube porque con las torres del nexo en pie siempre queda algo que tomar tras una pelea: tras una pelea ganada por 2 al final de la partida, la ventana tira torres del nexo (que cuentan como conversión) antes del nexo, que no cuenta. Antes de #883 esas ventanas iban directas al nexo. Los dos límites de K6 son escalones de 1/11 y 1/13 de las bajas de un equipo.
+K20 sube porque con las torres del nexo en pie siempre queda algo que tomar: tras una pelea ganada por 2 al final de la partida, la ventana tira torres del nexo (que cuentan como conversión) antes del nexo, que no cuenta. Antes de #883 esas ventanas iban directas al nexo. La medida es la misma que la del pipeline pro (`tools/data-pipeline/timelines.ts`): torres (también las del nexo y las reconstruidas), inhibidores, barón, heraldo y dragón, con el anciano incluido desde #904 (Riot lo da como `DRAGON`); ni el nexo ni las larvas. Los dos límites de K6 son escalones de 1/13 y 1/11 de las bajas de un equipo.
+
+C1 (`neutral.test.ts`): las partidas de referencia se regeneran con este código y los interruptores apagados, no portando el cambio al código anterior a #339 y #374. Los tiempos al segundo y las torres reconstruidas no leen definitivas ni hechizos.
 
 ## Detalle movido del registro de decisiones
 
