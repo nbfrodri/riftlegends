@@ -1,6 +1,10 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type CoreProcess, createCoreBridge } from "../src/main/core-bridge";
+import {
+	type CoreProcess,
+	createCoreBridge,
+	quitAfterClosing,
+} from "../src/main/core-bridge";
 
 class FakeCore extends EventEmitter implements CoreProcess {
 	readonly posted: {
@@ -83,12 +87,86 @@ describe("restart (P4)", () => {
 		await expect(next).resolves.toEqual({ ok: true, sessionId: 1 });
 	});
 
-	it("does not restart after dispose", () => {
+	it("does not restart after close", async () => {
 		const { bridge, cores, current } = setup();
 		current().emit("spawn");
-		bridge.dispose();
+		const closed = bridge.close();
+		current().reply(0, { ok: true });
+		await closed;
 		expect(current().killed).toBe(true);
 		expect(cores).toHaveLength(1);
+	});
+});
+
+// Plan 28, G3 (#811): quitting waits for the command in progress, then the
+// core closes its careers before main kills it.
+describe("close (G3)", () => {
+	it("asks the core to close after the requests before it, and kills it once it answers", async () => {
+		const { bridge, cores, current } = setup();
+		current().emit("spawn");
+		const command = bridge.send("{}");
+		const closed = bridge.close();
+		expect(current().posted).toEqual([
+			{ id: 1, op: "send", body: "{}" },
+			{ id: 2, op: "close" },
+		]);
+		current().reply(0, ok([]));
+		await expect(command).resolves.toEqual(ok([]));
+		expect(current().killed).toBe(false);
+
+		current().reply(1, { ok: true });
+		await closed;
+		expect(current().killed).toBe(true);
+		expect(cores).toHaveLength(1);
+	});
+
+	it("kills a core that does not answer in time, without starting another", async () => {
+		const { bridge, cores, current } = setup(500);
+		current().emit("spawn");
+		const closed = bridge.close();
+		vi.advanceTimersByTime(500);
+		await closed;
+		expect(current().killed).toBe(true);
+		expect(cores).toHaveLength(1);
+	});
+});
+
+describe("quitting the app (G3)", () => {
+	class FakeApp extends EventEmitter {
+		quits = 0;
+		quit() {
+			this.quits++;
+			const event = { defaultPrevented: false, preventDefault() {} };
+			event.preventDefault = () => {
+				event.defaultPrevented = true;
+			};
+			this.emit("before-quit", event);
+			this.lastQuit = event;
+		}
+		lastQuit?: { defaultPrevented: boolean };
+	}
+
+	it("holds the quit until the core has closed, then quits once", async () => {
+		const app = new FakeApp();
+		let close = () => {};
+		const core = {
+			close: vi.fn(
+				() =>
+					new Promise<void>((resolve) => {
+						close = resolve;
+					}),
+			),
+		};
+		quitAfterClosing(app, core);
+
+		app.quit();
+		expect(app.lastQuit?.defaultPrevented).toBe(true);
+		app.quit();
+		expect(core.close).toHaveBeenCalledTimes(1);
+
+		close();
+		await vi.waitFor(() => expect(app.quits).toBe(3));
+		expect(app.lastQuit?.defaultPrevented).toBe(false);
 	});
 });
 
