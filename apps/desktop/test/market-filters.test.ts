@@ -11,8 +11,8 @@ import {
 	togglePreset,
 } from "../src/renderer/market-filters";
 
-// The market filters over the players of the content (#719). The game date
-// is 18 Jun 2027 (the date the sidebar shows).
+// The market filters over the players of the content (#719). Outside a career
+// the game date is 18 Jun 2027.
 
 const player = (handle: string, patch: Partial<DatabasePlayer> = {}) =>
 	({
