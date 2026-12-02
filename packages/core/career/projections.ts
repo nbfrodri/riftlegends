@@ -108,11 +108,6 @@ export function projectFacts(
 	const honours: Honour[] = [];
 	const players = new Map<string, PlayerStats>();
 	const headToHead = new Map<string, HeadToHead>();
-	const season = (fact: Fact) => {
-		if (!current)
-			throw new Error(`${fact.type} at ${fact.position} is outside a season`);
-		return current;
-	};
 	for (const fact of facts) {
 		if (fact.type === "season.created") {
 			const { year, competitions } = fact as unknown as SeasonCreated;
@@ -120,15 +115,19 @@ export function projectFacts(
 				competitions.map(({ id, stages }) => [id, stages.at(-1)?.id ?? ""]),
 			);
 			current = { year, finals };
-		} else if (fact.type === "competition.stageFinished") {
-			const { year, finals } = season(fact);
+			continue;
+		}
+		// A quick-draft series belongs to no season.
+		if (!current) continue;
+		if (fact.type === "competition.stageFinished") {
+			const { year, finals } = current;
 			const { competition, stage, standings } =
 				fact as unknown as StageFinished;
 			const first = standings.find(({ rank }) => rank === 1);
 			if (finals[competition] === stage && first)
 				honours.push({ year, competition, team: first.team });
 		} else if (fact.type === "match.ended") {
-			const { year } = season(fact);
+			const { year } = current;
 			const {
 				winner,
 				duration,
@@ -150,7 +149,7 @@ export function projectFacts(
 				players.set(key, row as unknown as PlayerStats);
 			}
 		} else if (fact.type === "competition.seriesRecorded") {
-			const { year } = season(fact);
+			const { year } = current;
 			const recorded = fact as unknown as SeriesRecorded;
 			const flip = recorded.teams[0] > recorded.teams[1];
 			const order = <T>([a, b]: Pair<T>): Pair<T> => (flip ? [b, a] : [a, b]);
