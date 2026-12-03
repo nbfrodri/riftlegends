@@ -1,21 +1,34 @@
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import {
+	CONTRACT_VERSION,
+	type competitionViews,
+} from "@rift-legends/contracts";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CoreRequestError, useCore } from "../core";
 import { mySeries } from "../settings/my-series";
 import type { SeasonHandle, SeasonOverview } from "./season";
 
+type ScheduleSlot = ReturnType<typeof competitionViews.schedule.parse>[number];
+
 // «Jugar día», «Hasta fin de fase» and «Toda la temporada» (plan 31, U2): the
 // renderer plays each day a few series at a time (`season.playDay` with
 // `maxSeries`), so no request keeps the core busy for long and «Parar» takes
 // effect after the current batch, while the core plays in its own process (E3).
 // The user's series stops the advance, or with «Simular» in Settings the core
-// plays it with the coaches and the advance goes on (plan 32, E5).
+// plays it with the coaches and the advance goes on (plan 32, E5). In a
+// career, «Continuar» plays until the next stop (plan 14, A1).
 
 /** Series per request: a busy day of a real season takes seconds (#584). */
 const BATCH_SERIES = 2;
 
-export type AdvanceMode = "day" | "stage" | "season";
+/** `stop`: the career's «Continuar», until the next stop (plan 14, A1). */
+export type AdvanceMode = "day" | "stage" | "season" | "stop";
+
+/**
+ * Where a run stopped, in the order the screen shows them: a draw's ceremony,
+ * a board verdict, the user's series and the end of the season (plan 14, A1).
+ */
+export type AdvanceStop = "draw" | "meeting" | "series" | "end";
 
 export interface StageTarget {
 	readonly competition: string;
@@ -97,6 +110,30 @@ const readyDraws = (overview: SeasonOverview) =>
 	);
 
 /**
+ * The draws of a session that is new to the screen whose stages have already
+ * started: a reopened career saw them before (plan 14, A1).
+ */
+const startedDraws = (overview: SeasonOverview) =>
+	new Set(
+		overview.competitions.flatMap(({ id, stages, draws }) =>
+			draws
+				.filter(
+					({ status, stages: placed }) =>
+						status === "ready" &&
+						placed.every(
+							(stage) =>
+								stages.find((s) => s.stage === stage)?.status !== "pending",
+						),
+				)
+				.map(({ stage }) => `${id}/${stage}`),
+		),
+	);
+
+/** The facts of a board verdict, which the career adds to the day's block. */
+const isVerdict = ({ type }: { type: string }) =>
+	type === "career.objectiveResolved";
+
+/**
  * The draws whose ceremony this session has opened, by `competition/stage`.
  * They live in the query cache, like the tournament (U10): while the app is
  * open, leaving the screen keeps them; no fact records them.
@@ -150,8 +187,33 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 		return result.view as SeasonOverview;
 	}, [core, season.sessionId]);
 
+	/**
+	 * The user's series a day waits for when `season.playDay` says so: a
+	 * career reopened on that day, its other series already played (A1).
+	 */
+	const waitingSeries = useCallback(
+		async (day: number): Promise<PendingSeries | null> => {
+			const result = await core.query({
+				v: CONTRACT_VERSION,
+				kind: "competition.schedule",
+				sessionId: season.sessionId,
+				params: { fromDay: day, toDay: day },
+			});
+			if (!result.ok) throw new CoreRequestError(result.error);
+			const slot = (result.view as ScheduleSlot[]).find(
+				({ status }) => status === "ready",
+			);
+			const [a, b] = slot?.teams ?? [];
+			return slot && a && b ? { series: slot.id, teams: [a, b] } : null;
+		},
+		[core, season.sessionId],
+	);
+
 	const play = useCallback(
-		async (mode: AdvanceMode, resumed?: AdvanceRun) => {
+		async (
+			mode: AdvanceMode,
+			resumed?: AdvanceRun,
+		): Promise<readonly AdvanceStop[]> => {
 			stopped.current = false;
 			setError(null);
 			setBusy(true);
@@ -159,7 +221,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 			try {
 				let current = await overview();
 				const fromDay = current.day;
-				if (fromDay === null) return;
+				if (fromDay === null) return ["end"];
 				// After a ceremony the run keeps its mode, goal and last day (D4).
 				const target = resumed
 					? resumed.target
@@ -180,7 +242,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				setRun({ ...plan, day: fromDay });
 				const seen =
 					client.getQueryData<ReadonlySet<string>>(seenKey(season.sessionId)) ??
-					new Set<string>();
+					startedDraws(current);
 				const known = new Map<string, DrawRef>();
 				const unseen = () => {
 					for (const [key, draw] of readyDraws(current))
@@ -190,6 +252,8 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				unseen();
 				const opening = known.size > 0;
 				let reason: "draw" | "other" = opening ? "draw" : "other";
+				let meeting = false;
+				let series = false;
 				while (current.day !== null && !opening) {
 					const result = await core.send({
 						v: CONTRACT_VERSION,
@@ -198,35 +262,52 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 						expectedPosition: season.position.current,
 						payload: { day: current.day, maxSeries: BATCH_SERIES },
 					});
-					if (!result.ok) throw new CoreRequestError(result.error);
-					season.position.current = result.position;
-					const waiting = result.facts.find(
-						({ type }) => type === "competition.seriesPending",
-					);
+					let waiting: PendingSeries | null = null;
+					if (result.ok) {
+						season.position.current = result.position;
+						meeting ||= result.facts.some(isVerdict);
+						const fact = result.facts.find(
+							({ type }) => type === "competition.seriesPending",
+						);
+						if (fact)
+							waiting = {
+								series: fact.series as string,
+								teams: fact.teams as [string, string],
+							};
+					} else {
+						const { expected } = result.error.params as { expected?: string };
+						if (
+							result.error.code === "wrong-action" &&
+							expected === "season.playSeries"
+						)
+							waiting = await waitingSeries(current.day);
+						if (!waiting) throw new CoreRequestError(result.error);
+					}
 					const simulate = waiting && mySeries.get() === "simulate";
-					if (simulate) {
+					if (waiting && simulate) {
 						const simulated = await core.send({
 							v: CONTRACT_VERSION,
 							kind: "season.simulateSeries",
 							sessionId: season.sessionId,
 							expectedPosition: season.position.current,
-							payload: { series: waiting.series as string },
+							payload: { series: waiting.series },
 						});
 						if (!simulated.ok) throw new CoreRequestError(simulated.error);
 						season.position.current = simulated.position;
+						// A series left waiting before «Simular» was chosen is no longer.
+						setPending(null);
+						meeting ||= simulated.facts.some(isVerdict);
 					}
 					const playing = current.day;
 					current = await overview();
-					if (!mounted.current) return;
+					if (!mounted.current) return [];
 					const day = current.day ?? toDay;
 					setRun((shown) => shown && { ...shown, day });
 					unseen();
 					if (waiting && !simulate) {
-						setPending({
-							series: waiting.series as string,
-							teams: waiting.teams as [string, string],
-						});
+						setPending(waiting);
 						handedOff = true;
+						series = true;
 						break;
 					}
 					// A day that is not closed yet goes on after «Parar»; the run ends at a batch.
@@ -242,11 +323,14 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 						reason = "draw";
 						break;
 					}
+					// So does a board verdict in the career (plan 14, A1).
+					if (closed && meeting && mode === "stop") break;
 				}
 				if (known.size) {
-					// The run goes on after the ceremonies if only a draw stopped it.
+					// The run goes on after the ceremonies if only a draw stopped
+					// it, except in a career, where the draw is a stop (A1).
 					resume.current =
-						reason === "draw" && current.day !== null
+						reason === "draw" && current.day !== null && mode !== "stop"
 							? { ...plan, day: current.day }
 							: null;
 					if (resume.current) handedOff = true;
@@ -256,9 +340,16 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					);
 					setDraws((queued) => [...queued, ...known.values()]);
 				}
+				const stops: AdvanceStop[] = [];
+				if (known.size) stops.push("draw");
+				if (meeting) stops.push("meeting");
+				if (series) stops.push("series");
+				if (current.day === null) stops.push("end");
+				return stops;
 			} catch (caught) {
 				if (!(caught instanceof CoreRequestError)) throw caught;
 				if (mounted.current) setError(caught);
+				return [];
 			} finally {
 				if (mounted.current) {
 					setRun(null);
@@ -266,7 +357,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				}
 			}
 		},
-		[client, core, overview, season, setPending],
+		[client, core, overview, season, setPending, waitingSeries],
 	);
 
 	const start = useCallback((mode: AdvanceMode) => play(mode), [play]);
