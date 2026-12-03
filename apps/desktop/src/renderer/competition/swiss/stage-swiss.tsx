@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
+import { useActiveSeason } from "../active-season";
 import { useTeams } from "../season";
 import { SwissRounds } from "./swiss-rounds";
 
@@ -22,6 +23,7 @@ export function StageSwiss({
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const { routes } = useActiveSeason();
 	const team = useTeams(sessionId);
 	const standings = useCoreQuery(
 		{
@@ -44,7 +46,7 @@ export function StageSwiss({
 			team={team}
 			onOpenSeries={(series) =>
 				void navigate({
-					to: "/sandbox/serie/$series",
+					to: routes.series,
 					params: { series },
 				})
 			}
