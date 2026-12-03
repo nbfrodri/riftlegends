@@ -46,7 +46,9 @@ const partFile = (dir: string, name: string) => {
  * The monthly copies of an open career whose file is at the game date
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
- * copy. A copy that fails goes to `onError`; the saved command stays.
+ * copy. A copy that fails goes to `onError`; the saved command stays. Once
+ * the career closes, a pending or running copy is dropped without an error:
+ * the next month copies again.
  */
 export function monthlyCopies(
 	dir: string,
@@ -56,14 +58,17 @@ export function monthlyCopies(
 ) {
 	let month = monthOf(gameDate);
 	let copying = Promise.resolve();
+	let closed = false;
 
 	const copy = async (to: string) => {
+		if (closed) return;
 		const file = partFile(dir, `month-${to}.sqlite`);
 		try {
 			await store.copy(file.path);
 			file.keep();
 		} catch (error) {
 			file.drop();
+			if (closed) return;
 			throw error;
 		}
 		const months = readdirSync(dir)
@@ -83,6 +88,10 @@ export function monthlyCopies(
 		},
 		/** Settles when the copies started so far are written or have failed. */
 		settled: () => copying,
+		/** The career closed: copies not yet written are dropped. */
+		close: () => {
+			closed = true;
+		},
 	};
 }
 

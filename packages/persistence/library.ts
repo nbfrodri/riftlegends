@@ -230,6 +230,7 @@ export function careerLibrary(
 			backedUp: months.settled,
 			close: () => {
 				opened.delete(id);
+				months.close();
 				store.close();
 			},
 		};

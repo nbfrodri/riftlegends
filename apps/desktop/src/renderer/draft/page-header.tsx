@@ -96,7 +96,7 @@ export function PageHeader({
 		>
 			<div>
 				<nav aria-label={t("draft.crumb.label")}>
-					<ol className="mb-1 flex items-center gap-2 text-[13px] text-muted">
+					<ol className="mb-1 flex items-center gap-2 text-[13px] text-muted short:mb-0">
 						<li>{inSeason?.crumb ?? t("draft.crumb.root")}</li>
 						<li aria-hidden="true">
 							<ChevronRight className="size-3.5" />
