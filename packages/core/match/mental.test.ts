@@ -1,5 +1,5 @@
 import type { MatchContent, PlayerAttribute } from "@rift-legends/contracts";
-import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
+import { PLAYER_ATTRIBUTES, ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
@@ -73,7 +73,7 @@ describe("mentalEdge", () => {
 	it("is neutral in game 1 of a regular series, red side, neutral attributes", () => {
 		const e = edge();
 		expect(e.general.total).toBe(0);
-		expect(e.variance).toBe(10_000);
+		for (const role of ROLES) expect(e.variance[role]).toBe(10_000);
 		expect(e.byContest.objective?.total ?? 0).toBe(0);
 		expect(e.byContest.fight?.total ?? 0).toBe(0);
 	});
@@ -222,12 +222,17 @@ describe("mentalEdge", () => {
 		});
 	});
 
-	describe("F10 consistency", () => {
-		it("lower consistency means more variance", () => {
-			expect(edge({}, tuned("consistency", 30)).variance).toBeGreaterThan(
+	describe("F10 consistency, per player (#770)", () => {
+		const mid = (p: Player) => p.id === "forge-mid";
+		it("a less consistent player has more variance; his mates keep theirs", () => {
+			const low = edge({}, tuned("consistency", 30, mid)).variance;
+			expect(low.mid).toBeGreaterThan(10_000);
+			for (const role of ["top", "jungle", "bot", "support"] as const) {
+				expect(low[role]).toBe(10_000);
+			}
+			expect(edge({}, tuned("consistency", 80, mid)).variance.mid).toBeLessThan(
 				10_000,
 			);
-			expect(edge({}, tuned("consistency", 80)).variance).toBeLessThan(10_000);
 		});
 		it("does not change the points", () => {
 			expect(edge({}, tuned("consistency", 10)).general.total).toBe(0);
@@ -240,8 +245,10 @@ describe("mentalEdge", () => {
 					(a, b) => {
 						const [low, high] = a <= b ? [a, b] : [b, a];
 						expect(
-							edge({}, tuned("consistency", high)).variance,
-						).toBeLessThanOrEqual(edge({}, tuned("consistency", low)).variance);
+							edge({}, tuned("consistency", high, mid)).variance.mid,
+						).toBeLessThanOrEqual(
+							edge({}, tuned("consistency", low, mid)).variance.mid,
+						);
 					},
 				),
 			);
