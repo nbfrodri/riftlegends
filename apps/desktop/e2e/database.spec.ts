@@ -201,9 +201,7 @@ test.describe("with the fictional set (test seam)", () => {
 			name: "Team card",
 			includeHidden: true,
 		});
-		await team.evaluate((element) => {
-			element.hidden = false;
-		});
+		await team.evaluate((element) => element.removeAttribute("hidden"));
 		await expect
 			.poll(() =>
 				option.evaluate((element) => {

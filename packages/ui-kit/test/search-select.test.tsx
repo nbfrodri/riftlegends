@@ -70,9 +70,8 @@ test("the selected search result uses the high-contrast Caja selection fill", as
 
 	expect(selected.classList).toContain("data-selected:bg-action");
 	expect(selected.classList).toContain("data-selected:text-on-action");
-	expect(within(selected).getByText("Seed 1").classList).toContain(
-		"group-data-selected:text-on-action",
-	);
+	// The detail too, even when it has its own colour (a rating in #858).
+	expect(selected.classList).toContain("data-selected:**:text-on-action");
 });
 
 test("filters by typing and selects with the keyboard", async () => {
