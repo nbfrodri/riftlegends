@@ -225,3 +225,54 @@ function reopenViews(
 	const { game } = reopen(id);
 	return views.map((view) => view(game));
 }
+
+describe("ending a career's session (plan 14, M5)", () => {
+	const end = (core: ReturnType<typeof host>, sessionId: number) =>
+		core.receive({ id: 900, op: "end", sessionId }).result;
+
+	it("closes its file: the career can be deleted and nothing else is left open", () => {
+		const { core, game, id } = newCareer();
+		const { day } = game.query("season.overview", {}) as { day: number };
+		game.send("season.playDay", { day, maxSeries: 2 });
+		expect(end(core, game.sessionId)).toEqual({ ok: true });
+		expect(readdirSync(folder())).toEqual([`${id}.sqlite`]);
+		expect(game.attempt("season.playDay", { day })).toEqual({
+			ok: false,
+			error: { code: "unknown-session", params: { sessionId: game.sessionId } },
+		});
+		expect(game.library({ action: "remove", id })).toEqual({ ok: true });
+		expect(existsSync(join(folder(), `${id}.sqlite`))).toBe(false);
+	});
+
+	it("reopens in the same core at the same step of the user's draft", () => {
+		const { core, game, id } = newCareer();
+		const play = player(forge.team);
+		playUntil(game, play, drafting);
+		for (let turn = 0; turn < 6; turn++) play.step(game);
+		const views = [at("draft.view", {}), at("season.overview", {})];
+		const before = views.map((view) => view(game));
+		expect(end(core, game.sessionId)).toEqual({ ok: true });
+
+		const again = client(core);
+		expect(again.attempt("career.load", { id })).toEqual({
+			ok: true,
+			position: game.position(),
+			facts: [],
+		});
+		expect(views.map((view) => view(again))).toEqual(before);
+	});
+
+	it("answers unknown-session for a session the core does not have", () => {
+		const core = host();
+		expect(end(core, 42)).toEqual({
+			ok: false,
+			error: { code: "unknown-session", params: { sessionId: 42 } },
+		});
+		expect(core.receive({ id: 901, op: "end", sessionId: "1" }).result).toEqual(
+			{
+				ok: false,
+				error: { code: "invalid-command", params: { path: "sessionId" } },
+			},
+		);
+	});
+});
