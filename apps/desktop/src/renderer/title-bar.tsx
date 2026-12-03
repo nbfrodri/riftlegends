@@ -1,6 +1,8 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import {
+	createContext,
 	type ReactNode,
+	useContext,
 	useEffect,
 	useState,
 	useSyncExternalStore,
@@ -33,6 +35,13 @@ function Glyph({ path }: { path: string }) {
 const controlButton =
 	"grid h-full w-11 cursor-pointer place-items-center text-muted [app-region:no-drag] hover:bg-surface hover:text-text";
 
+const WindowControlsContext = createContext<WindowControls | undefined>(
+	undefined,
+);
+
+/** The controls of the window frame, for actions outside the title bar. */
+export const useWindowControls = () => useContext(WindowControlsContext);
+
 export function WindowFrame({
 	controls,
 	children,
@@ -41,10 +50,12 @@ export function WindowFrame({
 	children: ReactNode;
 }) {
 	return (
-		<div className="flex h-dvh flex-col">
-			<TitleBar controls={controls} />
-			{children}
-		</div>
+		<WindowControlsContext.Provider value={controls}>
+			<div className="flex h-dvh flex-col">
+				<TitleBar controls={controls} />
+				{children}
+			</div>
+		</WindowControlsContext.Provider>
 	);
 }
 
