@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { openSession } from "../server/dispatcher";
+import { type CareerSetup, type CareerState, careerStateWith } from "./career";
+import { careerCore, draftTurn } from "./career.fixtures";
+import { careerDispatcher } from "./handlers";
+import { careerContent, readCareer, saveCareer } from "./saved-career";
+
+// Plan 13, P5 and P6 (#729): a career saves its state, its series rows and its
+// content copy, and reads them back with its own copy, whatever content the
+// app packages by then.
+
+const forge = { team: "forge", content: "fictional", seed: 3 } as const;
+
+/** Loaders that fail: a career read back must never load a packaged set. */
+const noPackagedContent: CareerSetup = {
+	id: "unused",
+	gameVersion: "0.2.0",
+	schemaVersion: 1,
+	content: {
+		fictional: () => {
+			throw new Error("packaged content loaded");
+		},
+		real: () => {
+			throw new Error("packaged content loaded");
+		},
+	},
+};
+
+/** A career with a day played in a batch and the user's series half drafted. */
+function midSeries() {
+	const game = careerCore();
+	game.send("career.create", forge);
+	for (let guard = 0; guard < 50; guard++) {
+		const pending = game.season()?.season?.pending;
+		if (pending) {
+			game.send("season.playSeries", { series: pending });
+			for (let turn = 0; turn < 5; turn++) draftTurn(game, forge.team);
+			return game;
+		}
+		const { day } = game.query("season.overview", {}) as { day: number };
+		game.send("season.playDay", { day, maxSeries: 1 });
+	}
+	throw new Error("the user never played");
+}
+
+const reread = (state: CareerState) =>
+	readCareer(noPackagedContent, {
+		content: careerContent(state),
+		...saveCareer(state),
+	});
+
+describe("a saved career (P5, P6)", () => {
+	it("reads back the state it saved, with its own content copy", () => {
+		const game = midSeries();
+		const state = game.session().state;
+		expect(state.career?.season.human).toBeDefined();
+
+		const read = reread(state);
+		expect(saveCareer(read)).toEqual(saveCareer(state));
+		expect(careerContent(read)).toBe(careerContent(state));
+		expect(read.career?.id).toBe("career-1");
+		expect(read.setup).toBe(noPackagedContent);
+	});
+
+	it("goes on as if it had never been saved", () => {
+		const game = midSeries();
+		const session = game.session();
+		const read = openSession(session.id, reread(session.state));
+		const reopened = { ...session, state: read.state };
+
+		let a = session;
+		let b = reopened;
+		for (let turn = 0; turn < 20; turn++) {
+			const send = (kind: string, payload: object) => {
+				const command = {
+					v: 1,
+					sessionId: a.id,
+					kind,
+					expectedPosition: a.position,
+					payload,
+				} as Parameters<typeof careerDispatcher.handle>[1];
+				const left = careerDispatcher.handle(a, command);
+				const right = careerDispatcher.handle(b, command);
+				expect(right.response).toEqual(left.response);
+				if (!left.response.ok) throw new Error("rejected");
+				a = left.session;
+				b = right.session;
+				return left.response.facts as never;
+			};
+			const query = (kind: string, params: object) => {
+				const view = careerDispatcher.query(a, {
+					v: 1,
+					sessionId: a.id,
+					kind,
+					params,
+				} as Parameters<typeof careerDispatcher.query>[1]);
+				if (!view.ok) throw new Error(kind);
+				return view.view as Record<string, unknown>;
+			};
+			if (a.state.career?.season.human?.state.phase === "over") break;
+			draftTurn({ send, query }, forge.team);
+		}
+		expect(saveCareer(b.state)).toEqual(saveCareer(a.state));
+	});
+
+	it("writes every series row once, then only the new ones", () => {
+		const game = midSeries();
+		const state = game.session().state;
+		const records = state.career?.season.season?.records;
+		expect(records?.size).toBeGreaterThan(0);
+		expect(saveCareer(state).series.map(({ id }) => id)).toEqual([
+			...(records?.keys() ?? []),
+		]);
+		expect(saveCareer(state, state).series).toEqual([]);
+	});
+
+	it("needs a career to save", () => {
+		expect(() => saveCareer(careerStateWith(noPackagedContent))).toThrow(
+			/career/,
+		);
+	});
+});
