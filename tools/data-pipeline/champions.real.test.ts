@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { aiContent, matchContent } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { kitTraits } from "./champion-kit-rules.ts";
+import { rankTiers, roles } from "./champion-presence.ts";
 import { curatedTraitIds, estimatedTraits } from "./champion-traits.ts";
 
 const read = (file: string) =>
@@ -211,5 +212,26 @@ it("#340 never replaces a trait from the game data with an estimate", () => {
 		// What the data decides is absent from the estimated list.
 		for (const trait of ["wombo", "hook", "projectileBlock", "knockupUlt"])
 			expect(derived.estimatedKit, `${id} ${trait}`).not.toContain(trait);
+	}
+});
+
+it("M1: in every role, sorting the published power by quota gives the published tier (#992)", () => {
+	const champions = read("champions") as {
+		id: string;
+		positions: { role: string; tier: string; power: number }[];
+	}[];
+	for (const role of roles) {
+		const rows = champions.flatMap(({ id, positions }) =>
+			positions
+				.filter((position) => position.role === role)
+				.map(({ tier, power }) => ({ id, tier, power })),
+		);
+		expect(rows.length).toBeGreaterThan(0);
+		const byPower = rankTiers(
+			rows.map(({ id, power }) => ({ id, score: power, samples: 1000 })),
+		);
+		expect(Object.fromEntries(byPower)).toEqual(
+			Object.fromEntries(rows.map(({ id, tier }) => [id, tier])),
+		);
 	}
 });
