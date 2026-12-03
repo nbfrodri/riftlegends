@@ -119,18 +119,32 @@ export const meta: CareerMeta = {
 /** The content copy as its module serializes it, keys in their own order. */
 export const content = '{"teams":[{"id":"t1","name":"Forge"}],"season":2026}';
 
-/** Creates a career from its first command, as `career.create` will. */
-export const created = (
-	path: string,
+/** What the career manager shows of the toy career (plan 28). */
+export const label = {
+	name: "Forge 2026",
+	ironman: false,
+	team: "t1",
+	contentLabel: "real",
+};
+
+/** A career's first command and what its file starts with. */
+export const firstCareer = (
 	first: (session: Session<Toy>) => Command = (session) => add(session, 1),
 ) => {
 	const { session } = toy.handle(start(), first(start()));
-	const store = createCareer(path, {
-		meta,
-		content,
-		record: recordOf(session, snapshot),
-	});
-	return { store, session };
+	return {
+		session,
+		career: { meta, content, record: recordOf(session, snapshot) },
+	};
+};
+
+/** Creates a career from its first command, as `career.create` will. */
+export const created = (
+	path: string,
+	first?: (session: Session<Toy>) => Command,
+) => {
+	const { session, career } = firstCareer(first);
+	return { store: createCareer(path, career), session };
 };
 
 /** Reads the file through its own connection, as another process would. */
