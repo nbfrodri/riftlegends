@@ -139,3 +139,59 @@ test("an item's icon shows in the list and, for the chosen one, in the trigger w
 		g2.querySelector('img[src="g2.png"]')?.closest('[aria-hidden="true"]'),
 	).not.toBeNull();
 });
+
+// A modal <dialog> sits in the top layer: a list portalled to the body would
+// open behind it (#858).
+test("inside a modal dialog, the list opens inside that dialog", async () => {
+	const user = userEvent.setup();
+	// Like the player card: the dialog opens after its content mounts.
+	render(
+		<dialog aria-label="Card">
+			<Picker />
+		</dialog>,
+	);
+	const dialog = document.querySelector("dialog") as HTMLDialogElement;
+	dialog.showModal();
+	await user.click(screen.getByRole("combobox", { name: "My team" }));
+	const list = await screen.findByRole("listbox");
+	expect(dialog.contains(list)).toBe(true);
+});
+
+// #858: before typing, the list can offer a few suggestions; typing searches
+// every item.
+test("shows the suggestions until the search has text, then searches every item", async () => {
+	const user = userEvent.setup();
+	const onChange = vi.fn();
+	render(
+		<SearchSelect
+			label="Rival"
+			searchLabel="Search team"
+			empty="No team found"
+			suggestions={[
+				{ items: [{ value: "", label: "No one" }] },
+				{
+					label: "Close in level",
+					items: [{ value: "g2", label: "G2 Esports" }],
+				},
+			]}
+			groups={groups}
+			value=""
+			onChange={onChange}
+		/>,
+	);
+	const trigger = screen.getByRole("combobox", { name: "Rival" });
+	expect(trigger.textContent).toContain("No one");
+	await user.click(trigger);
+	await screen.findByRole("group", { name: "Close in level" });
+	expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+		"No one",
+		"G2 Esports",
+	]);
+	await user.type(screen.getByRole("combobox", { name: "Search team" }), "t1");
+	expect(screen.queryByRole("group", { name: "Close in level" })).toBeNull();
+	expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+		"T1Seed 2",
+	]);
+	await user.keyboard("{ArrowDown}{Enter}");
+	expect(onChange).toHaveBeenCalledWith("t1");
+});
