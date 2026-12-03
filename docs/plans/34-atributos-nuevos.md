@@ -24,6 +24,17 @@ Cada área de la ficha pasa a tener **5 atributos (25 en total)**. Cada atributo
 
 Descartados por el usuario por solaparse: Intercambios (con Líneas), Supervivencia (con Posicionamiento) y Adaptabilidad (con Versatilidad).
 
+## Cómo se le explica al jugador
+
+Cada jugador tiene 25 atributos de 0 a 100, cinco por área (Línea, Mapa, Pelea, Mental y Equipo). Los cinco nuevos dicen cosas que antes no decía ninguno: si convierte una línea ganada en oro y en prioridad (Presión de línea), si aprovecha un matchup bueno o aguanta uno malo (Matchups), si gana ganks y peleas pequeñas (Escaramuzas), si va a por el objetivo tras ganar una pelea (Trabajo en equipo) y cuánto rinde entrenando (Ética de trabajo). Ética de trabajo no cuenta en la partida; cuenta en entrenamientos y scrims (plan 20).
+
+| Dónde | Qué ve |
+| --- | --- |
+| Ficha de jugador | Cinco atributos por área, la media de cada área y el radar; cada atributo nuevo con su tooltip |
+| Registro de la partida | Causas nuevas, como «Ventaja por la presión de línea» |
+
+Guía: [cómo se decide una partida](../guia/partida.md#atributos).
+
 ## 2. Lista de tests
 
 ### Contratos, contenido y ficha

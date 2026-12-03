@@ -19,6 +19,18 @@ El usuario tiene **todas las carreras que quiera**, cada una en su fichero, y la
 
 **Ya decidido y no se reabre:** un SQLite por carrera en `userData/careers/<id>.sqlite`, con id generado por el host; el renderer nunca manda rutas (plan 13, P9); cada comando se guarda en una transacción antes de responder (ADR 0003, plan 13 P1); una base más nueva que la app no se abre (`career-too-new`, plan 13 P7).
 
+## Cómo se le explica al jugador
+
+Puedes tener todas las carreras que quieras; cada una se guarda sola y no hay guardado manual. El juego hace una copia al empezar cada mes del juego (guarda las 3 últimas) y otra antes de actualizar o restaurar. Restaurar una copia reemplaza la carrera, pero guarda la actual como copia, así que se puede deshacer. Con **ironman** no se pueden restaurar copias, salvo para recuperar una carrera dañada. Exportar crea un fichero `.rlcareer` para guardarlo o pasarlo a otro ordenador; importarlo crea siempre una carrera nueva.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Menú principal, Carrera | «Continuar» (la última), «Nueva» y «Cargar» |
+| Nueva carrera | Nombre, contenido (Real o Ficticio), equipo e Ironman (No o Sí) |
+| Cargar | Cada carrera con equipo, fecha del juego, última vez abierta, tamaño e ironman; «Abrir», «Exportar» y «Borrar», e «Importar» arriba; «Copias» y «Restaurar» llegan con #809 |
+
+Guía: [copias y guardado](../guia/copias.md).
+
 ## 2. Lista de tests
 
 Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks.
