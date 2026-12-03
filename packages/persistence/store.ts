@@ -30,7 +30,8 @@ interface LoadedCareer {
 		readonly schemaVersion: number;
 		readonly gameDate: string;
 	};
-	readonly content: unknown;
+	/** The content copy, as its module wrote it. */
+	readonly content: string;
 	readonly position: number;
 	readonly state: string;
 	readonly series: readonly SeriesRow[];
@@ -115,7 +116,7 @@ const load = (db: DatabaseSync): LoadedCareer => {
 			simVersion: meta.sim_version as number,
 			gameDate: meta.game_date as string,
 		},
-		content: JSON.parse(content.json as string),
+		content: content.json as string,
 		position: state.position as number,
 		state: state.state as string,
 		series: db
@@ -147,12 +148,12 @@ export const createCareer = (
 	path: string,
 	career: {
 		readonly meta: CareerMeta;
-		readonly content: object;
+		/** The career's content copy, already serialized by its module. */
+		readonly content: string;
 		readonly record: CommandRecord;
 	},
 ): CareerStore => {
 	if (existsSync(path)) throw new Error(`A career already exists at ${path}`);
-	const json = encodeFact(career.content);
 	const first = writes(career.record);
 	const db = connect(path);
 	try {
@@ -166,7 +167,7 @@ export const createCareer = (
 				meta.simVersion,
 				record.gameDate,
 			);
-			db.prepare("INSERT INTO content VALUES (1, ?)").run(json);
+			db.prepare("INSERT INTO content VALUES (1, ?)").run(career.content);
 			db.prepare("INSERT INTO state VALUES (1, 0, '', 0, '')").run();
 			first(db);
 		});

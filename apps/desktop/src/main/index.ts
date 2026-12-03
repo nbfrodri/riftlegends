@@ -109,9 +109,15 @@ async function start() {
 
 	const core = createCoreBridge({
 		spawn: () =>
-			utilityProcess.fork(coreHostPath, [], {
-				serviceName: "Rift Legends core",
-			}) as unknown as CoreProcess,
+			utilityProcess.fork(
+				coreHostPath,
+				// The core saves each career in this folder (plan 13, P9).
+				[
+					`--careers=${join(userData, "careers")}`,
+					`--game-version=${app.getVersion()}`,
+				],
+				{ serviceName: "Rift Legends core" },
+			) as unknown as CoreProcess,
 		timeoutMs: 10_000,
 	});
 	registerCoreIpc(window, ipcMain, core);

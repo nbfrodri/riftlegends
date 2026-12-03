@@ -34,7 +34,7 @@ function start() {
 	const { session } = toy.handle(fresh, add(fresh, 1));
 	const store = createCareer(file(), {
 		meta,
-		content: {},
+		content: "{}",
 		record: recordOf(session, withSeries, fresh.state),
 	});
 	return { store, session };
