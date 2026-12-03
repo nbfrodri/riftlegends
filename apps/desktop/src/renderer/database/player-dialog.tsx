@@ -202,12 +202,12 @@ export function PlayerDialog({
 			}}
 			className="m-auto h-[min(84dvh,820px)] max-h-none w-[min(90vw,1360px)] max-w-none overflow-y-auto border border-line bg-panel p-0 text-text backdrop:bg-black/65"
 		>
-			<div className="flex min-h-full flex-col justify-between gap-[clamp(14px,3vh,32px)] px-[clamp(18px,2.4vw,44px)] py-[clamp(16px,3vh,36px)]">
+			<div className="flex min-h-full flex-col justify-between gap-[clamp(12px,2.2vh,32px)] px-[clamp(18px,2.4vw,44px)] py-[clamp(16px,3vh,36px)]">
 				<header className="flex items-center gap-[clamp(16px,2vw,32px)]">
 					<PlayerPortrait
 						id={player.id}
 						handle={player.handle}
-						size="h-[clamp(112px,21vh,220px)] w-[clamp(90px,16.8vh,176px)]"
+						size="h-[clamp(112px,19vh,220px)] w-[clamp(90px,15.2vh,176px)]"
 					/>
 					<div className="min-w-0 flex-1">
 						<h2 className="flex items-baseline gap-[0.3em] font-bold font-display text-[clamp(30px,6vh,64px)] leading-none tracking-heading">
@@ -274,7 +274,7 @@ export function PlayerDialog({
 					</button>
 				</header>
 				<div className="grid flex-1 grid-cols-[minmax(0,1fr)_clamp(240px,22vw,400px)] gap-[clamp(16px,2vw,36px)]">
-					<div className="flex flex-col justify-between gap-[clamp(14px,3vh,32px)]">
+					<div className="flex flex-col justify-between gap-[clamp(12px,2.2vh,32px)]">
 						<PlayerAttributes
 							attributes={player.attributes}
 							role={player.role}
