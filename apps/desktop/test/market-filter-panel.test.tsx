@@ -20,6 +20,9 @@ async function renderPanel(
 	onChange: (filters: MarketFilters) => void = () => {},
 ) {
 	const assets = fakeAssets({ state: "ready", version: "1.0" });
+	assets.api.teamLogos.mockResolvedValue({
+		T1: "rift-asset://logos/teams/t1.png",
+	});
 	assets.api.leagueLogos.mockResolvedValue({
 		LCK: "rift-asset://leagues/leagues/lck.png",
 	});
@@ -29,7 +32,10 @@ async function renderPanel(
 				filters={{ ...EMPTY_FILTERS, ...filters }}
 				onChange={onChange}
 				leagues={["LCK", "LEC"]}
-				teams={[]}
+				teams={[
+					{ value: "T1", label: "T1" },
+					{ value: "Gen.G", label: "Gen.G" },
+				]}
 				age={[17, 30]}
 				rating={[50, 90]}
 			/>
@@ -73,4 +79,24 @@ test("choosing a league drops the team of another league", async () => {
 		league: "LEC",
 		team: null,
 	});
+});
+
+// #1018: the team filter shows each team's logo too, or the app's crest
+// without one. Decorative: the option's name is its text.
+const crest = (element: HTMLElement) => element.querySelector("img, svg");
+
+test("each team option shows its logo or crest, framed when chosen", async () => {
+	const user = await renderPanel({ team: "T1" });
+	const button = screen.getByRole("combobox", { name: "Team" });
+	expect(button.textContent).toBe("T1");
+	expect(crest(button)?.getAttribute("src")).toBe(
+		"rift-asset://logos/teams/t1.png",
+	);
+	await user.click(button);
+	const option = (name: string) =>
+		screen.getByRole("option", { name: new RegExp(`^${name}`) });
+	expect(crest(option("T1"))?.tagName).toBe("IMG");
+	expect(crest(option("Gen.G"))?.tagName).toBe("svg");
+	expect(crest(option("All teams"))).toBeNull();
+	expect(option("T1").classList).toContain("data-selected:text-action");
 });
