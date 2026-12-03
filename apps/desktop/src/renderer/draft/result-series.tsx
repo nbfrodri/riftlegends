@@ -17,12 +17,14 @@ import {
 } from "./result-data";
 import { Victory } from "./result-game";
 import { GapsTable } from "./result-gaps";
+import { SeriesWins } from "./series-wins";
 import {
 	championLabel,
 	playerProfile,
 	teamName,
 	useSeriesOptions,
 } from "./session";
+import type { SeriesRules } from "./session-facts";
 import { TeamCrest } from "./team-crest";
 
 /** A team's logo (its own crest without one) in a fixed box. */
@@ -44,6 +46,11 @@ export function SeriesBanner(props: {
 	games: readonly GameResult[];
 	/** What the banner offers next to the score (a new series in the quick draft). */
 	action?: ReactNode;
+	/**
+	 * With the format, the score is win boxes in the last map's order and
+	 * colours (#873); without it (the competition's series view), the number.
+	 */
+	format?: SeriesRules["format"] | undefined;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
@@ -62,13 +69,33 @@ export function SeriesBanner(props: {
 			crest={<Crest team={last.winner} className="h-12 w-16" />}
 		>
 			<div className="flex items-center gap-6">
-				<p className="font-bold">
-					{teamName(options, first.blue)}{" "}
-					<strong className="mx-2 whitespace-nowrap font-display text-[28px]">
-						{winsOf(first.blue)} – {winsOf(first.red)}
-					</strong>{" "}
-					{teamName(options, first.red)}
-				</p>
+				{props.format ? (
+					<p className="flex items-center gap-4 font-bold">
+						{teamName(options, last.blue)}
+						<SeriesWins
+							format={props.format}
+							left={{
+								name: teamName(options, last.blue),
+								wins: winsOf(last.blue),
+								side: "blue",
+							}}
+							right={{
+								name: teamName(options, last.red),
+								wins: winsOf(last.red),
+								side: "red",
+							}}
+						/>
+						{teamName(options, last.red)}
+					</p>
+				) : (
+					<p className="font-bold">
+						{teamName(options, first.blue)}{" "}
+						<strong className="mx-2 whitespace-nowrap font-display text-[28px]">
+							{winsOf(first.blue)} – {winsOf(first.red)}
+						</strong>{" "}
+						{teamName(options, first.red)}
+					</p>
+				)}
 				{props.action}
 			</div>
 		</Victory>
