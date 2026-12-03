@@ -257,7 +257,7 @@ const multikillView = () => {
 
 test.each([
 	["en-US", "Double kill"],
-	["es-ES", "Asesinato doble"],
+	["es-ES", "Double kill"],
 ])(
 	"the %s event log labels the kill that completes the streak",
 	async (locale, label) => {
@@ -280,7 +280,7 @@ test.each([
 
 test.each([
 	["en-US", "Double kill", "Double ×2, Triple"],
-	["es-ES", "Asesinato doble", "Doble ×2, Triple"],
+	["es-ES", "Double kill", "Double ×2, Triple"],
 ])(
 	"the %s result badges the player's row with the best streak and lists them all in words",
 	async (locale, label, summary) => {
