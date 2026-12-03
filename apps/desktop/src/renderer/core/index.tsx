@@ -50,6 +50,7 @@ export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
 		() => ({
 			open: (module) => props.api.open(module),
 			query: (query) => props.api.query(query),
+			end: (sessionId) => props.api.end(sessionId),
 			subscribe: (listener) => props.api.subscribe(listener),
 			send: async (command) => {
 				const result = await props.api.send(command);
