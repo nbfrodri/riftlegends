@@ -150,14 +150,10 @@ export function DraftBoard() {
 	const { t } = useTranslation();
 	const { view, options, mine, send, aiTurn } = useDraftSession();
 	const [selected, setSelected] = useState<string | null>(null);
-	// `undefined` shows the user's mid until a click; `null` is a cleared card.
-	const [player, setPlayer] = useState<PlayerRef | null | undefined>();
+	// No player is selected until a click (user request, 03-12).
+	const [player, setPlayer] = useState<PlayerRef | null>(null);
 	const [cardOpen, setCardOpen] = useState(false);
 	const [aiOpen, setAiOpen] = useAiPanelOpen();
-	const myMid = useMemo<PlayerRef | null>(
-		() => (mine ? { team: mine, role: "mid" } : null),
-		[mine],
-	);
 	if (!view) throw new Error("The draft board needs a series");
 	const pool = usePool(view, options);
 	const teams = useMemo(
@@ -177,7 +173,7 @@ export function DraftBoard() {
 		setCardOpen(true);
 	}, []);
 
-	const shown = player === undefined ? myMid : player;
+	const shown = player;
 
 	// The board handles dismissal and selection clearing for all tiles (S1).
 	const clear = () => {
