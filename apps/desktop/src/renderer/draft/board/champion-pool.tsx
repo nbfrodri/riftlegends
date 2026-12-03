@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { ChampionPortrait } from "../champion-portrait";
 import { PortraitFrame } from "../portrait-frame";
-import { ChampionCardHint } from "./champion-card-hint";
 
 /** Why a champion cannot be chosen; `null` when it is free. */
 type Unavailable = "banned" | "picked" | "fearless" | null;
@@ -149,8 +148,8 @@ const RoleFilterButtons = memo(function RoleFilterButtons(props: {
 });
 
 /**
- * The champion pool: role filter, search and a dense grid (about 24 visible,
- * the rest scrolls). Arrows move through the grid and Enter selects. Memoised:
+ * The champion pool: search, role filter, count and a dense grid (about 24
+ * visible, the rest scrolls). Arrows move through the grid and Enter selects. Memoised:
  * confirming re-renders only the tiles that change.
  */
 export const ChampionPool = memo(function ChampionPool(props: {
@@ -194,22 +193,6 @@ export const ChampionPool = memo(function ChampionPool(props: {
 
 	return (
 		<>
-			<div className="flex items-center justify-between gap-3.5">
-				<h2
-					id="pool-title"
-					className="font-bold font-display text-[21px] tracking-heading"
-				>
-					{t("draft.board.pool")}
-				</h2>
-				<ChampionCardHint />
-				<span role="status" className="text-[13px] text-muted">
-					{shown.length === total
-						? t("draft.board.count", { count: total })
-						: shown.length === 0
-							? t("draft.board.noMatches")
-							: t("draft.board.filtered", { shown: shown.length, total })}
-				</span>
-			</div>
 			<div className="my-2 flex items-center gap-2">
 				<input
 					type="search"
@@ -223,6 +206,16 @@ export const ChampionPool = memo(function ChampionPool(props: {
 					className="min-w-0 max-w-60 flex-1 rounded-control border border-line bg-surface px-2.5 py-[5px] text-[13px] text-text placeholder:text-muted hover:border-muted focus-visible:border-action"
 				/>
 				<RoleFilterButtons value={role} onChange={chooseRole} />
+				<span
+					role="status"
+					className="ml-auto shrink-0 whitespace-nowrap text-[13px] text-muted"
+				>
+					{shown.length === total
+						? t("draft.board.count", { count: total })
+						: shown.length === 0
+							? t("draft.board.noMatches")
+							: t("draft.board.filtered", { shown: shown.length, total })}
+				</span>
 			</div>
 			<fieldset
 				ref={grid}

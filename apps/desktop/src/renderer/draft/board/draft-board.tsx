@@ -1,5 +1,11 @@
 import type { DraftView, SeriesOptions, Side } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import {
+	Tab,
+	Tabs,
+	TabsList,
+	TabsPanel,
+} from "@rift-legends/ui-kit/components/tabs";
 import { Check } from "lucide-react";
 import {
 	type KeyboardEvent,
@@ -20,6 +26,7 @@ import {
 	AiDecisionPanel,
 	useAiPanelOpen,
 } from "./ai-decision-panel";
+import { ChampionCardHint } from "./champion-card-hint";
 import { ChampionInspection } from "./champion-inspection";
 import { ChampionPool, type PoolChampion } from "./champion-pool";
 import {
@@ -28,7 +35,16 @@ import {
 	PlayerPool,
 	PlayerPortrait,
 } from "./player-card";
+import { PlayerPools } from "./player-pools";
 import { type PlayerRef, TeamColumn } from "./team-column";
+
+const BOARD_TABS = ["champions", "pools"] as const;
+// The pool's tabs sit inside its panel: Caja segments with a full border and
+// fill when selected (#376), at the size of the old pool heading.
+const TAB =
+	"rounded-control px-2.5 py-0.5 font-bold font-display text-[19px] tracking-heading data-active:bg-surface";
+const PANEL =
+	"flex min-h-0 flex-1 flex-col border-0 bg-transparent focus-visible:outline-0";
 
 type Turn = Extract<
 	NonNullable<DraftView["turn"]>,
@@ -131,6 +147,7 @@ function TurnBar(props: {
  * AI's turn the board shows the acting team until the core confirms its move.
  */
 export function DraftBoard() {
+	const { t } = useTranslation();
 	const { view, options, mine, send } = useDraftSession();
 	const [selected, setSelected] = useState<string | null>(null);
 	// `undefined` shows the user's mid until a click; `null` is a cleared card.
@@ -143,6 +160,13 @@ export function DraftBoard() {
 	);
 	if (!view) throw new Error("The draft board needs a series");
 	const pool = usePool(view, options);
+	const teams = useMemo(
+		() =>
+			[view.blue.team, view.red.team].flatMap(
+				(id) => options.teams.find((team) => team.id === id) ?? [],
+			),
+		[view.blue.team, view.red.team, options.teams],
+	);
 	const select = useCallback((id: string) => {
 		setSelected(id);
 		playSound("select");
@@ -231,14 +255,40 @@ export function DraftBoard() {
 				<TurnTimer />
 				{column("blue")}
 				<section
-					aria-labelledby="pool-title"
+					aria-label={t("draft.board.pool")}
 					className="flex min-h-0 min-w-0 flex-col bg-panel px-[15px] pt-[13px]"
 				>
-					<ChampionPool
-						champions={pool}
-						selected={choice?.id ?? null}
-						onSelect={select}
-					/>
+					<Tabs
+						defaultValue="champions"
+						className="flex min-h-0 flex-1 flex-col"
+					>
+						<div className="flex items-center justify-between gap-3.5">
+							<TabsList label={t("draft.board.tabs")} className="mb-0">
+								{BOARD_TABS.map((tab) => (
+									<Tab key={tab} value={tab} className={TAB}>
+										{t(`draft.board.${tab === "champions" ? "pool" : "pools"}`)}
+									</Tab>
+								))}
+							</TabsList>
+							<ChampionCardHint />
+						</div>
+						{/* Kept mounted: the search, filter and scroll survive a visit to Pools. */}
+						<TabsPanel value="champions" keepMounted className={PANEL}>
+							<ChampionPool
+								champions={pool}
+								selected={choice?.id ?? null}
+								onSelect={select}
+							/>
+						</TabsPanel>
+						<TabsPanel value="pools" className={PANEL}>
+							<PlayerPools
+								teams={teams}
+								champions={pool}
+								selected={choice?.id ?? null}
+								onSelect={select}
+							/>
+						</TabsPanel>
+					</Tabs>
 					{turn && (
 						<TurnBar
 							turn={turn}
