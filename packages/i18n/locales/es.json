@@ -361,6 +361,7 @@
 	"errors.unknown-team": "El equipo no existe.",
 	"errors.replay-unavailable": "La repetición de esta serie no está disponible porque se jugó con otra versión del juego. Su resultado y sus estadísticas se conservan.",
 	"errors.unknown-career": "No se encuentra esta carrera.",
+	"errors.career-too-new": "Esta carrera es de una versión más nueva del juego. Actualiza el juego para abrirla.",
 	"draft.placeholder": "Esta pantalla llega pronto.",
 	"draft.loading": "Cargando",
 	"draft.crumb.label": "Estás aquí",

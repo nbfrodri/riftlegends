@@ -183,8 +183,18 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - El id es un UUID que genera el host; `career.created` lo lleva, así el renderer lo conoce sin rutas. El esquema solo admite letras, números, `-` y `_` (hasta 64), así que `/`, `\` y `..` dan `invalid-command`.
 - `career.load { id }` es un comando del catálogo de la sesión (`careerSessionCommands`), no del núcleo: lo responde el host leyendo el fichero. Solo vale en una sesión sin carrera (si no, `wrong-action`); un id sin fichero da `unknown-career`. Responde la posición guardada sin hechos, y la sesión recupera el último comando para el reintento (P3).
 - Una carrera tiene una sola sesión: si otra sesión la carga, la anterior se cierra y sus mensajes dan `unknown-session`.
-- Un fichero que no se puede leer o escribir lanza un error y el `utilityProcess` se reinicia; los códigos propios (`career-too-new`, `career-damaged`, `save-failed`) llegan con #730 y el plan 28.
+- Un fichero que no se puede leer o escribir lanza un error y el `utilityProcess` se reinicia; `career-too-new` llega con #730; `career-damaged` y `save-failed`, con el plan 28.
 - La fecha del juego de `meta` es el último día jugado (o el día abierto), como fecha ISO.
+
+**Hecho en #730:**
+
+- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado, una función pura que reescribe su JSON. `SCHEMA_VERSION` es 1 más el número de migraciones.
+- Al abrir, se aplican las que faltan en una sola transacción: si una falla, el fichero queda como estaba. Abrir una carrera ya migrada no escribe nada.
+- Una carrera nueva se crea con el SQL v1 más el de cada migración, así que tiene el mismo esquema que una migrada.
+- Una migración publicada no se edita. Al añadir una, se congela una carrera de la versión que deja en `test/fixtures/schema-v<N>.sql`; un test abre cada una con el esquema actual.
+- **Carrera más nueva que la app:** si su esquema o su `sim_version` son mayores, `career.load` responde `career-too-new` y no escribe nada.
+- **Subida de la simulación:** si la carrera se guardó con otro `sim_version`, `career.load` emite `career.upgraded` (versión de antes, la nueva y la de la app) tras su último hecho, lo guarda y lo devuelve en la respuesta. La carrera sigue con las reglas nuevas; sus hechos anteriores no cambian. `meta.sim_version` y `versions.sim` del estado pasan a la nueva.
+- La subida cuenta como el último comando: reintentar el comando anterior a ella da `stale-position`.
 
 ## 4. Entregables
 

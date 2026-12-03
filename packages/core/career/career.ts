@@ -31,6 +31,10 @@ export interface CareerSetup {
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
 }
 
+/**
+ * The versions `career.created` recorded, but `sim`: the rules the career
+ * follows now, which `career.upgraded` changes (P8).
+ */
 interface CareerVersions {
 	readonly game: string;
 	readonly content: number;
