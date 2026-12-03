@@ -15,7 +15,10 @@ type Window = Pick<BrowserWindow, "once"> & {
 export function registerCoreIpc(
 	window: Window,
 	ipc: Pick<IpcMain, "handle" | "removeHandler">,
-	bridge: Pick<CoreBridge, "open" | "send" | "query" | "library" | "subscribe">,
+	bridge: Pick<
+		CoreBridge,
+		"open" | "send" | "query" | "end" | "library" | "subscribe"
+	>,
 	warn: (message: string) => void = console.warn,
 ) {
 	const fromMainFrame = (channel: string, senderFrame: unknown) => {
@@ -37,6 +40,10 @@ export function registerCoreIpc(
 		fromMainFrame(coreChannels.query, event.senderFrame);
 		return bridge.query(body);
 	});
+	ipc.handle(coreChannels.end, (event, sessionId: number) => {
+		fromMainFrame(coreChannels.end, event.senderFrame);
+		return bridge.end(sessionId);
+	});
 	ipc.handle(careerChannels.library, (event, body: string) => {
 		fromMainFrame(careerChannels.library, event.senderFrame);
 		return bridge.library(body);
@@ -51,6 +58,7 @@ export function registerCoreIpc(
 			coreChannels.open,
 			coreChannels.send,
 			coreChannels.query,
+			coreChannels.end,
 			careerChannels.library,
 		]) {
 			ipc.removeHandler(channel);

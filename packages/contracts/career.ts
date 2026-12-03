@@ -120,6 +120,8 @@ const scheduleSlot = competitionViews.schedule.element.shape;
 export const careerViews = {
 	overview: z.strictObject({
 		team: teamId,
+		/** The content set the career copied; its screens read that copy (K2). */
+		content: contentSet,
 		year: z.int(),
 		/** The next day the season plays, or `null` once it is over. */
 		day: count.nullable(),
@@ -153,6 +155,8 @@ export const careerViews = {
 		recent: competitionViews.teamProfile.shape.recent,
 	}),
 	teams: z.strictObject({
+		/** The year the career's first season plays, which names a new career. */
+		year: z.int(),
 		/** The leagues with teams, in the order of the content's formats. */
 		leagues: z.array(
 			z.strictObject({

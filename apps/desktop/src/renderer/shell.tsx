@@ -50,10 +50,12 @@ export function Shell() {
 	});
 	const settings = pathname === "/ajustes";
 	const active = sandboxSection(pathname);
+	// The career has «Menú principal» in its sidebar (plan 14, M3).
+	const career = pathname === "/carrera" || pathname.startsWith("/carrera/");
 
 	return (
 		<>
-			{pathname !== "/" && (
+			{pathname !== "/" && !career && (
 				<nav
 					aria-label={t("shell.modeNav")}
 					className={cn(

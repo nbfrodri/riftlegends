@@ -1,0 +1,573 @@
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	statSync,
+	symlinkSync,
+	truncateSync,
+	writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+	type CareerLibrary,
+	careerLibrary,
+	persistCommand,
+	SCHEMA_VERSION,
+} from "../index";
+import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
+
+// Plan 28, #810: «Exportar» writes a consistent copy of a career where main's
+// dialog says, and «Importar» takes a file the user chose, which nothing
+// trusts: it is copied under a name made from a new id, checked, migrated if
+// older and only then becomes a career of the folder.
+
+const root = tempDir();
+const folder = () => join(root(), "careers");
+/** Where the user keeps files, outside the careers folder. */
+const outside = () => {
+	const dir = join(root(), "fuera");
+	mkdirSync(dir, { recursive: true });
+	return dir;
+};
+
+const clock = () => {
+	let minute = 0;
+	return () => new Date(Date.UTC(2026, 11, 1, 10, minute++));
+};
+
+const library = (now = clock()) => careerLibrary(folder(), now);
+
+const newCareer = (overrides: Partial<typeof label> = {}) => {
+	const { career } = firstCareer();
+	return { ...career, label: { ...label, ...overrides } };
+};
+
+const file = (id: string) => join(folder(), `${id}.sqlite`);
+
+/** A career `c1` with three commands, closed, and its library. */
+const saved = (overrides: Partial<typeof label> = {}) => {
+	const careers = library();
+	const store = careers.create("c1", newCareer(overrides));
+	let { session } = firstCareer();
+	for (const n of [2, 3]) {
+		({ session } = persistCommand(
+			store,
+			toy.handle,
+			session,
+			add(session, n),
+			snapshot,
+		));
+	}
+	store.close();
+	return careers;
+};
+
+/** Everything a career holds but its `meta`, which says who and when. */
+const contents = (path: string) =>
+	peek(path, (db) =>
+		Object.fromEntries(
+			["content", "facts", "state", "series"].map((table) => [
+				table,
+				db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all(),
+			]),
+		),
+	);
+
+const metaOf = (path: string) =>
+	peek(path, (db) => db.prepare("SELECT * FROM meta").get()) as Record<
+		string,
+		unknown
+	>;
+
+const codeOf = async (run: () => unknown) => {
+	try {
+		await run();
+	} catch (error) {
+		return (error as { code?: unknown }).code;
+	}
+	throw new Error("It did not throw");
+};
+
+/** Exports `c1` of `careers` to a file outside the careers folder. */
+const exported = async (careers: CareerLibrary, name = "c1.rlcareer") => {
+	const to = join(outside(), name);
+	await careers.export("c1", to);
+	return to;
+};
+
+/** A copy of an exported career that `change` alters, as an attacker would. */
+const forged = async (change: (db: DatabaseSync) => void) => {
+	const from = await exported(saved(), "forged.rlcareer");
+	const db = new DatabaseSync(from);
+	try {
+		change(db);
+	} finally {
+		db.close();
+	}
+	return from;
+};
+
+const notPosixRoot = process.platform === "win32" || process.getuid?.() === 0;
+
+describe("exporting a career (X1)", () => {
+	it("writes the career as one SQLite file with the same contents", async () => {
+		const careers = saved();
+		const to = await exported(careers);
+		expect(readFileSync(to).subarray(0, 16).toString()).toBe(
+			"SQLite format 3\0",
+		);
+		expect(contents(to)).toEqual(contents(file("c1")));
+		expect(metaOf(to)).toEqual(metaOf(file("c1")));
+		// A standalone file: opening it does not need a `-wal` next to it.
+		expect(peek(to, (db) => db.prepare("PRAGMA journal_mode").get())).toEqual({
+			journal_mode: "delete",
+		});
+		expect(readdirSync(outside())).toEqual(["c1.rlcareer"]);
+	});
+
+	it("copies what an open career has only in its write-ahead log", async () => {
+		const careers = library();
+		const store = careers.create("c1", newCareer());
+		const { session } = firstCareer();
+		persistCommand(store, toy.handle, session, add(session, 5), snapshot);
+		const to = join(outside(), "open.rlcareer");
+		await careers.export("c1", to);
+		expect(contents(to)).toEqual(contents(file("c1")));
+		expect(store.load().position).toBe(4);
+		store.close();
+	});
+
+	it("replaces a file the user chose to write over", async () => {
+		const to = join(outside(), "c1.rlcareer");
+		writeFileSync(to, "an older file");
+		await saved().export("c1", to);
+		expect(contents(to)).toEqual(contents(file("c1")));
+	});
+
+	it("does not know a career with no file, nor an id that is not one", async () => {
+		const careers = saved();
+		const to = join(outside(), "x.rlcareer");
+		expect(await codeOf(() => careers.export("missing", to))).toBe(
+			"unknown-career",
+		);
+		expect(await codeOf(() => careers.export("../c1", to))).toBe(
+			"unknown-career",
+		);
+		expect(existsSync(to)).toBe(false);
+	});
+
+	it("refuses a damaged career", async () => {
+		const careers = saved();
+		writeFileSync(file("text"), "not a database");
+		const to = join(outside(), "x.rlcareer");
+		expect(await codeOf(() => careers.export("text", to))).toBe(
+			"career-damaged",
+		);
+		expect(existsSync(to)).toBe(false);
+	});
+
+	it.skipIf(notPosixRoot)(
+		"fails in a folder it cannot write and leaves nothing there",
+		async () => {
+			const careers = saved();
+			const locked = join(outside(), "locked");
+			mkdirSync(locked);
+			chmodSync(locked, 0o555);
+			try {
+				await expect(
+					careers.export("c1", join(locked, "c1.rlcareer")),
+				).rejects.toThrow();
+				expect(readdirSync(locked)).toEqual([]);
+			} finally {
+				chmodSync(locked, 0o755);
+			}
+		},
+	);
+});
+
+describe("exporting into the careers folder", () => {
+	/** The refusal of exporting `c1` to `to`, which must write nothing. */
+	let careers: CareerLibrary | undefined;
+	const refusal = async (to: string) => {
+		careers ??= saved();
+		const before = readdirSync(folder(), { recursive: true }).sort();
+		let error: unknown;
+		try {
+			await careers.export("c1", to);
+		} catch (thrown) {
+			error = thrown;
+		}
+		expect(readdirSync(folder(), { recursive: true }).sort()).toEqual(before);
+		const { code, params } = error as { code?: unknown; params?: unknown };
+		return { code, params };
+	};
+	const refused = {
+		code: "export-failed",
+		params: { reason: "careers-folder" },
+	};
+
+	it("refuses the careers folder and the folders inside it", async () => {
+		careers = undefined;
+		expect(await refusal(join(folder(), "c1.rlcareer"))).toEqual(refused);
+		expect(await refusal(join(folder(), "c2.sqlite"))).toEqual(refused);
+		mkdirSync(join(folder(), "backups", "c1"), { recursive: true });
+		expect(
+			await refusal(join(folder(), "backups", "c1", "x.rlcareer")),
+		).toEqual(refused);
+		expect(
+			await refusal(join(outside(), "..", "careers", "x.rlcareer")),
+		).toEqual(refused);
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"refuses the careers folder through a link to it",
+		async () => {
+			careers = undefined;
+			const link = join(outside(), "link");
+			symlinkSync(folder(), link);
+			expect(await refusal(join(link, "x.rlcareer"))).toEqual(refused);
+		},
+	);
+
+	it("exports to a folder whose name only starts like it", async () => {
+		const careers = saved();
+		const near = `${folder()}-copias`;
+		mkdirSync(near);
+		await careers.export("c1", join(near, "c1.rlcareer"));
+		expect(readdirSync(near)).toEqual(["c1.rlcareer"]);
+	});
+});
+
+describe("leftovers of an import the app did not finish", () => {
+	it("removes the copies of unfinished imports and nothing else", () => {
+		const careers = saved();
+		const leftovers = [
+			"a.sqlite.part",
+			"a.sqlite.part-wal",
+			"a.sqlite.part-shm",
+			"b.sqlite.part-journal",
+		];
+		const kept = [
+			"c1.sqlite",
+			"no id!.sqlite.part",
+			"x.y.sqlite.part",
+			"a.part",
+			"notes.txt",
+		];
+		for (const name of [...leftovers, ...kept])
+			if (!existsSync(join(folder(), name)))
+				writeFileSync(join(folder(), name), "x");
+		mkdirSync(join(folder(), "d.sqlite.part"));
+		careers.removeLeftovers();
+		expect(readdirSync(folder()).sort()).toEqual(
+			[...kept, "d.sqlite.part"].sort(),
+		);
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"removes no link, nor the file it points to",
+		() => {
+			const careers = saved();
+			const target = join(outside(), "keep.sqlite");
+			writeFileSync(target, "mine");
+			symlinkSync(target, join(folder(), "e.sqlite.part"));
+			careers.removeLeftovers();
+			expect(readdirSync(folder()).sort()).toEqual([
+				"c1.sqlite",
+				"e.sqlite.part",
+			]);
+			expect(readFileSync(target, "utf8")).toBe("mine");
+		},
+	);
+
+	it("does nothing without a careers folder", () => {
+		library().removeLeftovers();
+		expect(existsSync(folder())).toBe(false);
+	});
+});
+
+describe("importing a career (X2, X3)", () => {
+	it("copies the file under the new id, checked, and lists it", async () => {
+		const careers = saved({ name: "Mi carrera", ironman: true });
+		const from = await exported(careers);
+		const before = readFileSync(from);
+
+		careers.import("n1", from);
+
+		expect(readFileSync(from)).toEqual(before);
+		expect(contents(file("n1"))).toEqual(contents(file("c1")));
+		expect(careers.list()).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					id: "n1",
+					status: "ok",
+					name: "Mi carrera (2)",
+					ironman: true,
+					team: "t1",
+				}),
+			]),
+		);
+		// Only the career's own file: no copy in progress, no journals.
+		expect(readdirSync(folder()).sort()).toEqual(["c1.sqlite", "n1.sqlite"]);
+	});
+
+	it("keeps the name when no career has it, and stamps when it came", async () => {
+		const careers = saved({ name: "Única" });
+		const from = await exported(careers);
+		careers.remove("c1");
+		careers.import("n1", from);
+		expect(metaOf(file("n1"))).toEqual(
+			expect.objectContaining({
+				name: "Única",
+				last_opened: "2026-12-01T10:01:00.000Z",
+			}),
+		);
+		expect(careers.list()[0]?.id).toBe("n1");
+	});
+
+	it("imports the same file twice as two careers with numbered names", async () => {
+		const careers = saved({ name: "Forge" });
+		const from = await exported(careers);
+		careers.import("n1", from);
+		careers.import("n2", from);
+		expect(
+			careers
+				.list()
+				.map((entry) => (entry.status === "damaged" ? "" : entry.name))
+				.sort(),
+		).toEqual(["Forge", "Forge (2)", "Forge (3)"]);
+	});
+
+	it("keeps a numbered name within 60 characters", async () => {
+		const name = "x".repeat(60);
+		const careers = saved({ name });
+		careers.import("n1", await exported(careers));
+		expect(metaOf(file("n1")).name).toBe(`${"x".repeat(56)} (2)`);
+	});
+
+	it("names the career's file only by its id, wherever the file came from", async () => {
+		const careers = saved();
+		const dir = join(outside(), "carpeta rara ñ", "..", "otra carpeta");
+		mkdirSync(dir, { recursive: true });
+		const from = join(dir, "c1.sqlite");
+		await careers.export("c1", from);
+		careers.import("n1", from);
+		expect(readdirSync(folder()).sort()).toEqual(["c1.sqlite", "n1.sqlite"]);
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"follows a link to a career file",
+		async () => {
+			const careers = saved();
+			const from = await exported(careers);
+			const link = join(outside(), "link.rlcareer");
+			symlinkSync(from, link);
+			careers.import("n1", link);
+			expect(contents(file("n1"))).toEqual(contents(file("c1")));
+		},
+	);
+
+	it("migrates a career of an older schema", async () => {
+		const careers = library();
+		const v1 = join(outside(), "v1.rlcareer");
+		const db = new DatabaseSync(v1);
+		db.exec(
+			readFileSync(
+				join(import.meta.dirname, "fixtures", "schema-v1.sql"),
+				"utf8",
+			),
+		);
+		db.close();
+		const before = readFileSync(v1);
+
+		careers.import("n1", v1);
+
+		expect(readFileSync(v1)).toEqual(before);
+		expect(metaOf(file("n1")).schema_version).toBe(SCHEMA_VERSION);
+		expect(careers.list()).toEqual([
+			expect.objectContaining({ id: "n1", status: "ok", name: "" }),
+		]);
+	});
+
+	it("reads the copy before it becomes a career: a refusal leaves nothing", async () => {
+		const careers = saved();
+		const from = await exported(careers);
+		const refused = new Error("refused");
+		expect(() =>
+			careers.import("n1", from, {
+				accept: (store) => {
+					expect(store.load().position).toBe(6);
+					throw refused;
+				},
+			}),
+		).toThrow(refused);
+		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
+	});
+
+	it("never writes over a career that already exists", async () => {
+		const careers = saved();
+		const from = await exported(careers);
+		const before = readFileSync(file("c1"));
+		expect(() => careers.import("c1", from)).toThrow(/already/);
+		expect(readFileSync(file("c1"))).toEqual(before);
+	});
+});
+
+describe("refusing a file that is not a career of this build (X2, X5)", () => {
+	/** Imports `from` and returns the refusal's code; nothing must remain. */
+	const refusal = async (from: string, maxBytes?: number) => {
+		const careers = library();
+		const code = await codeOf(() =>
+			careers.import("n1", from, maxBytes ? { maxBytes } : {}),
+		);
+		expect(existsSync(folder()) ? readdirSync(folder()) : []).toEqual(
+			expect.not.arrayContaining([expect.stringMatching(/^n1/)]),
+		);
+		return code;
+	};
+
+	it("refuses a career of a newer schema with career-too-new", async () => {
+		const from = await forged((db) =>
+			db.exec(`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`),
+		);
+		expect(await refusal(from)).toBe("career-too-new");
+	});
+
+	it.each([
+		["an empty file", ""],
+		["text", "not a database"],
+		["a SQLite header and nothing else", "SQLite format 3\0"],
+	])("refuses %s", async (_case, bytes) => {
+		const from = join(outside(), "file.rlcareer");
+		writeFileSync(from, bytes);
+		expect(await refusal(from)).toBe("career-invalid");
+	});
+
+	it("refuses a truncated career", async () => {
+		const from = await exported(saved());
+		truncateSync(from, Math.floor(statSync(from).size / 2) + 100);
+		expect(await refusal(from)).toBe("career-invalid");
+	});
+
+	it("refuses a file larger than the limit before reading it as SQLite", async () => {
+		const from = await exported(saved());
+		expect(await refusal(from, statSync(from).size - 1)).toBe("career-invalid");
+	});
+
+	it("refuses a folder, a missing file and a path that is not absolute", async () => {
+		expect(await refusal(outside())).toBe("career-invalid");
+		expect(await refusal(join(outside(), "missing.rlcareer"))).toBe(
+			"career-invalid",
+		);
+		expect(await refusal("c1.rlcareer")).toBe("career-invalid");
+	});
+
+	it.skipIf(process.platform !== "linux")(
+		"refuses a device without waiting for it to end",
+		async () => {
+			expect(await refusal("/dev/zero")).toBe("career-invalid");
+		},
+	);
+
+	it.skipIf(notPosixRoot)("refuses a file it cannot read", async () => {
+		const from = await exported(saved());
+		chmodSync(from, 0o000);
+		try {
+			expect(await refusal(from)).toBe("career-invalid");
+		} finally {
+			chmodSync(from, 0o644);
+		}
+	});
+
+	it("never runs a trigger the file brings", async () => {
+		const from = await forged((db) =>
+			db.exec(`CREATE TABLE pwned (n INTEGER);
+				CREATE TRIGGER t AFTER UPDATE ON meta BEGIN
+					INSERT INTO pwned VALUES (1); DELETE FROM facts; END`),
+		);
+		expect(await refusal(from)).toBe("career-invalid");
+		const check = new DatabaseSync(from, { readOnly: true });
+		expect(check.prepare("SELECT count(*) AS n FROM pwned").get()).toEqual({
+			n: 0,
+		});
+		check.close();
+	});
+
+	it.each([
+		["a view", "CREATE VIEW v AS SELECT * FROM facts"],
+		["a table of its own", "CREATE TABLE extra (n INTEGER)"],
+		["an index of its own", "CREATE INDEX i ON facts (type)"],
+		["a column of more in meta", "ALTER TABLE meta ADD COLUMN extra TEXT"],
+		["meta without a column", "ALTER TABLE meta DROP COLUMN team"],
+		[
+			"meta as a view",
+			"ALTER TABLE meta RENAME TO meta_old; CREATE VIEW meta AS SELECT * FROM meta_old",
+		],
+	])("refuses a career with %s", async (_case, sql) => {
+		expect(await refusal(await forged((db) => db.exec(sql)))).toBe(
+			"career-invalid",
+		);
+	});
+
+	it.each([
+		["a name over 60 characters", `name = '${"x".repeat(61)}'`],
+		["a name with a control character", "name = 'a' || char(10) || 'b'"],
+		["a game date that is not one", "game_date = 'mañana'"],
+		["a content label of another kind", "content_label = 'mods'"],
+	])("refuses meta with %s", async (_case, set) => {
+		expect(
+			await refusal(await forged((db) => db.exec(`UPDATE meta SET ${set}`))),
+		).toBe("career-invalid");
+	});
+
+	it("refuses a meta with two rows", async () => {
+		const from = await forged((db) => {
+			db.exec("PRAGMA ignore_check_constraints = ON");
+			db.exec(
+				"INSERT INTO meta SELECT 2, schema_version, game_version, content_version, sim_version, game_date, name, ironman, team, content_label, last_opened FROM meta",
+			);
+		});
+		expect(await refusal(from)).toBe("career-invalid");
+	});
+});
+
+describe("export then import (X4)", () => {
+	it("gives the same facts and state", async () => {
+		let run = 0;
+		await fc.assert(
+			fc.asyncProperty(
+				fc.array(fc.integer({ min: 1, max: 50 }), { maxLength: 8 }),
+				async (adds) => {
+					run += 1;
+					const [from, to] = [`c${run}`, `n${run}`];
+					const careers = library();
+					const store = careers.create(from, newCareer());
+					let { session } = firstCareer();
+					for (const n of adds) {
+						({ session } = persistCommand(
+							store,
+							toy.handle,
+							session,
+							add(session, n),
+							snapshot,
+						));
+					}
+					const path = join(outside(), `${from}.rlcareer`);
+					await careers.export(from, path);
+					store.close();
+					careers.import(to, path);
+					const [imported, original] = [careers.open(to), careers.open(from)];
+					expect(imported.load()).toEqual(original.load());
+					imported.close();
+					original.close();
+				},
+			),
+			{ numRuns: 20 },
+		);
+	});
+});

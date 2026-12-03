@@ -19,11 +19,16 @@ export const coreChannels = {
 	open: "core:open",
 	send: "core:send",
 	query: "core:query",
+	end: "core:end",
 	facts: "core:facts",
 } as const;
 
 /** The career library, through the core (plan 28). */
-export const careerChannels = { library: "careers:library" } as const;
+export const careerChannels = {
+	library: "careers:library",
+	export: "careers:export",
+	import: "careers:import",
+} as const;
 
 /** The careers saved in `userData/careers`; the renderer only names ids. */
 export interface CareersApi {
@@ -31,6 +36,14 @@ export interface CareersApi {
 	list(): Promise<{ ok: true; careers: CareerEntry[] } | Failure>;
 	/** Deletes a closed career with its journals and its backups (B6). */
 	remove(id: string): Promise<{ ok: true } | Failure>;
+	/** Main's save dialog, then a `.rlcareer` copy of the career (X1). */
+	export(id: string): Promise<{ ok: true; canceled: boolean } | Failure>;
+	/** Main's open dialog, then the chosen file as a new career (X2). */
+	import(): Promise<
+		| { ok: true; canceled: true }
+		| { ok: true; canceled: false; id: string }
+		| Failure
+	>;
 }
 
 export const assetChannels = {
@@ -137,6 +150,11 @@ export interface CoreApi {
 	open(module: CoreModule): Promise<{ ok: true; sessionId: number } | Failure>;
 	send(command: CoreCommand): Promise<Response<CoreFact>>;
 	query(query: CoreQuery): Promise<{ ok: true; view: unknown } | Failure>;
+	/**
+	 * Ends a session: the core forgets it and a career's file closes, so the
+	 * career can be deleted (plan 14, M5).
+	 */
+	end(sessionId: number): Promise<{ ok: true } | Failure>;
 	/** Facts of every accepted command, in order. Returns the unsubscribe. */
 	subscribe(listener: (facts: readonly CoreFact[]) => void): () => void;
 }

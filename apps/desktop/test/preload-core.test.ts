@@ -30,9 +30,10 @@ const command = {
 	payload: {},
 } as const;
 
-test("exposes only open, send, query and subscribe (R1)", () => {
+test("exposes only open, send, query, subscribe and end (R1)", () => {
 	const { api } = setup();
 	expect(Object.keys(api).sort()).toEqual([
+		"end",
 		"open",
 		"query",
 		"send",
@@ -44,6 +45,7 @@ test("exposes only open, send, query and subscribe (R1)", () => {
 test("sends commands and queries as JSON on their own channels", async () => {
 	const { api, ipc } = setup();
 	await api.open("debug");
+	await api.end(1);
 	await api.send(command);
 	await api.query({
 		v: CONTRACT_VERSION,
@@ -53,6 +55,7 @@ test("sends commands and queries as JSON on their own channels", async () => {
 	});
 	expect(ipc.invoke.mock.calls).toEqual([
 		[coreChannels.open, "debug"],
+		[coreChannels.end, 1],
 		[coreChannels.send, JSON.stringify(command)],
 		[
 			coreChannels.query,

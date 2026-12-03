@@ -74,12 +74,15 @@ const allCached: CachedSounds = {
 	ban: new Uint8Array([4]),
 };
 
+let started: string[];
+
 function player(load: () => Promise<CachedSounds> = async () => allCached) {
 	return createSoundPlayer({
 		createContext: () => fake.context as unknown as AudioContext,
 		load,
 		volume: () => volume,
 		focused: () => focused,
+		onPlay: (id) => started.push(id),
 	});
 }
 
@@ -87,6 +90,7 @@ beforeEach(() => {
 	fake = fakeContext();
 	focused = true;
 	volume = 0.4;
+	started = [];
 });
 
 describe("sound player (#472)", () => {
@@ -223,5 +227,29 @@ describe("fallback sounds (#472)", () => {
 		expect(new Set(samples.map((data) => data.length)).size).toBe(
 			soundIds.length,
 		);
+	});
+});
+
+describe("music ducking (#835)", () => {
+	test("tells who listens only about the effects that really start", async () => {
+		const sounds = player();
+		sounds.play("pick");
+		await sounds.preload();
+		sounds.play("ban");
+		volume = 0;
+		sounds.play("lock");
+		volume = 0.4;
+		focused = false;
+		sounds.play("tick");
+		expect(started).toEqual(["ban"]);
+	});
+
+	test("the draft effects duck the music; the button click does not", async () => {
+		const { ducksMusic } = await import("../src/renderer/sound/music");
+		const { soundIds } = await import("../src/shared/sounds");
+		expect(soundIds.filter(ducksMusic).sort()).toEqual(
+			["ban", "lock", "pick", "select", "swap", "tick"].sort(),
+		);
+		expect(ducksMusic("click")).toBe(false);
 	});
 });

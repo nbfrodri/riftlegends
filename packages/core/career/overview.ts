@@ -37,11 +37,12 @@ function nextSeries(
 /** The `career.overview` query: `null` before `career.create` (I1). */
 export function careerOverview({ career }: CareerState): CareerOverview | null {
 	if (!career) return null;
-	const { team, season, objectives, verdicts } = career;
+	const { team, set, season, objectives, verdicts } = career;
 	const { year, day } = seasonOverview(season.season);
 	const profile = teamProfile(season, { team });
 	return {
 		team,
+		content: set,
 		year,
 		day,
 		next: nextSeries(season.season, team),
@@ -71,6 +72,7 @@ export function careerTeams(
 	const body = seasonBody(content, loaded);
 	const info = new Map(loaded.match.teams.map((team) => [team.id, team]));
 	return {
+		year: body.year,
 		leagues: body.competitions.flatMap((league) => {
 			const teams = body.teams
 				.filter(({ competition }) => competition === league.id)
