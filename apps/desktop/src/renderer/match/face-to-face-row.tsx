@@ -65,8 +65,13 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 				spell: name,
 				...(feminine.has(spell.id) && { context: "female" }),
 			});
+	const clock = `${minutes}:${String(seconds).padStart(2, "0")}`;
+	// #875: the tooltip says the state too, with the time left in m:ss.
+	const state = cooling
+		? t("draft.match.faceToFace.spellTooltip.cooldown", { time: clock })
+		: t("draft.match.faceToFace.spellTooltip.ready");
 	return (
-		<Tooltip heading={name}>
+		<Tooltip heading={name} content={state}>
 			<span
 				data-spell={spell.id}
 				role="img"
@@ -85,7 +90,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 						aria-hidden="true"
 						className="absolute inset-0 z-20 grid place-items-center font-bold text-[9px] text-text leading-none tracking-tighter tabular-nums"
 					>
-						{minutes}:{String(seconds).padStart(2, "0")}
+						{clock}
 					</span>
 				)}
 			</span>
