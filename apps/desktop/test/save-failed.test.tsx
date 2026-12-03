@@ -24,6 +24,7 @@ const saveFailed = (reason: string): Result => ({
 const answering = (result: Result): CoreApi => ({
 	open: async () => ({ ok: true, sessionId: 1 }),
 	send: async () => result,
+	end: async () => ({ ok: true as const }),
 	query: async () => ({ ok: true, view: null }),
 	subscribe: () => () => {},
 });
