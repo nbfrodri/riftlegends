@@ -392,9 +392,12 @@ test("the pool's scrollbar sits at the panel edge, a grid gap from the tiles", a
 				gap: Number.parseFloat(getComputedStyle(node).columnGap),
 				// A fieldset scrolls an anonymous inner box, so its clientWidth
 				// keeps the bar; the Caja bar is 8 px wide (#307).
-				bar: box.right - 8,
+				// Rounded to Chromium's layout unit (1/64 px): the float
+				// rects differ from it by noise such as 6.99998 for 7.
+				bar: Math.round((box.right - 8) * 64) / 64,
 				edge: (panel?.right ?? 0) - box.right,
-				lastColumn: Math.max(...tiles.map((tile) => tile.right)),
+				lastColumn:
+					Math.round(Math.max(...tiles.map((tile) => tile.right)) * 64) / 64,
 				tileWidth: tiles[0]?.width ?? 0,
 			};
 		});
