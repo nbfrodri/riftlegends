@@ -7,7 +7,8 @@ import { LeagueLogo } from "../../assets/league-logo";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { SeriesContentProvider } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
-import { useExhibitionSeason, useSeasonOverview } from "../season";
+import { useActiveSeason } from "../active-season";
+import { useSeasonOverview } from "../season";
 import { TeamChampions } from "./team-champions";
 import { TeamRoster } from "./team-roster";
 import { TeamSeriesList } from "./team-series";
@@ -24,7 +25,7 @@ const page =
 const seasonFact = (fact: CoreFact) => fact.type.startsWith("competition.");
 
 export function TeamScreen({ team }: { team: string }) {
-	const season = useExhibitionSeason();
+	const season = useActiveSeason();
 	return (
 		<section className={page}>
 			{season.error && <CoreErrorMessage error={season.error} />}
@@ -40,6 +41,7 @@ export function TeamScreen({ team }: { team: string }) {
 function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const { routes } = useActiveSeason();
 	const overview = useSeasonOverview(sessionId);
 	const profile = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "team.profile", sessionId, params: { team } },
@@ -78,7 +80,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 						where={(series) => whereText(t, overview.data, series)}
 						onOpen={(series) =>
 							void navigate({
-								to: "/sandbox/serie/$series",
+								to: routes.series,
 								params: { series },
 							})
 						}
@@ -129,12 +131,13 @@ function Back() {
 	const router = useRouter();
 	const navigate = useNavigate();
 	const canGoBack = useCanGoBack();
+	const { routes } = useActiveSeason();
 	return (
 		<Button
 			variant="secondary"
 			className="ms-auto"
 			onClick={() =>
-				canGoBack ? router.history.back() : void navigate({ to: "/sandbox" })
+				canGoBack ? router.history.back() : void navigate({ to: routes.home })
 			}
 		>
 			{t("competition.series.back")}

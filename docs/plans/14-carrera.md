@@ -114,6 +114,17 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 - **Fecha.** `gameDate` deja de ser una constante: en la carrera sale de `career.overview`; fuera, se queda la fija (K3).
 - **Barra lateral.** Un solo componente con dos listas de secciones: la de la carrera y ninguna fuera (M2, M3). La cabecera usa el equipo y la fecha de la carrera (M4).
 
+**Hecho en #813:**
+
+| Qué | Cómo |
+| --- | --- |
+| Rutas | `/carrera` es el layout (`careers/career-layout.tsx`) y guarda `session` en el search de sus hijas (`retainSearchParams`): `/carrera` (Inicio provisional hasta #815), `calendario`, `competicion`, `competicion/$competition`, `serie/$series`, `equipo/$team`, `mercado`, `campeones` y `base-de-datos`. Ajustes queda fuera y «Volver» regresa a la misma pantalla |
+| Temporada (K1) | `SeasonScope` lleva las rutas de su temporada (`routes`: Sandbox, Torneo o carrera), así que calendario, competición, serie y equipo abren las suyas. En la carrera, Competición dice «Temporada 2026» y no tiene los botones de avance: avanza «Continuar» (P2, #815). El `SeasonHandle` de la carrera, con su posición, lo guardan «Abrir», «Continuar» y «Empezar» en la caché mientras dura la sesión |
+| Fecha (K3) | El próximo día que se juega según `season.overview` o, con la temporada acabada, su último día. `CareerSessionProvider` la da a `useGameDate`: ficha, tabla y filtros de edad del mercado |
+| Barra lateral (M3, M4) | Inicio, Calendario, Plantilla, Mercado, Competición, Campeones, Base de datos, Entrenamiento, Noticias e Historial; Plantilla, Entrenamiento, Noticias e Historial, «Próximamente». Pie: Ajustes y «Menú principal» (la barra de título no repite el suyo). Cabecera: escudo, nombre del equipo (de la copia del contenido) y fecha. Plegada, solo el escudo con el nombre en el tooltip. Lo seleccionado, con relleno. Alt+B vuelve, y plegada o no se recuerda (`riftlegends.sidebar.expanded`) |
+| Salir (M5) | «Menú principal» manda `core.end(sessionId)` (canal `core:end`; main comprueba el marco y el host valida el id). El host olvida la sesión y cierra el fichero de la carrera, así que se puede borrar. «Continuar» la vuelve a abrir en el mismo punto, también a mitad del draft |
+| Pendiente | Mercado, Campeones y Base de datos aún leen el contenido de la app (K2, #814) |
+
 ### Menú principal
 
 Pantalla completa con el estilo Caja. Cuatro entradas grandes (Carrera, Draft rápido, Torneo, Sandbox) y una fila secundaria (Campeones, Base de datos, Ajustes). Carrera abre «Continuar» (la última carrera jugada), «Nueva carrera» y «Cargar», que son pantallas del plan 28.
