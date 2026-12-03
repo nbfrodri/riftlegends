@@ -243,8 +243,9 @@ it("#865: compares the player with the averages of their role", async () => {
 		twice > lanes.length || (twice === lanes.length && floor % 2 === 1)
 			? floor + 1
 			: floor;
+	// One mark per attribute: twenty-five since #900.
 	expect(dialog.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
-		20,
+		25,
 	);
 	expect(card.getByText("Laning").nextElementSibling?.textContent).toMatch(
 		new RegExp(`LCK average: ${mean}$`),
