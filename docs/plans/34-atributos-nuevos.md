@@ -43,7 +43,7 @@ Descartados por el usuario por solaparse: Intercambios (con Líneas), Superviven
 | N6 | **Matchup igualado, nada:** con la misma semilla y matchup neto 0 en una línea, cambiar el conocimiento de sus laners da hechos idénticos byte a byte | Matchup igualado en las tres líneas y conocimiento 0 frente a 100 |
 | N7 | **Matchup desigual:** sobre un estado fijo, subir el conocimiento de un laner sube su probabilidad en su línea, gane o pierda el matchup; no cambia las otras líneas | Bot: cuentan bot y support según su peso (6.000 y 4.000) |
 | N8 | **Presión: oro.** Una línea ganada paga `LANE_GOLD` según la presión del laner ganador; la probabilidad de esa disputa no cambia | Presión 0: nunca paga menos de 0. Bot: media ponderada de bot y support |
-| N9 | **Presión: prioridad.** Quien ganó la última disputa de una línea tiene su prioridad hasta la siguiente; antes del minuto 14 suma `lanePressure` en ganks, dragón, larvas y heraldo | Laner muerto: no da prioridad. Minuto 14 o después: nada. Línea aún sin disputar: nadie la tiene |
+| N9 | **Presión: prioridad.** Quien ganó la última disputa de una línea tiene su prioridad hasta la siguiente; antes del minuto 14 suma `lanePressure` en ganks, dragón y larvas (el heraldo sale a las 15:00, [plan 35](35-objetivos-del-parche.md)) | Laner muerto: no da prioridad. Minuto 14 o después: nada. Línea aún sin disputar: nadie la tiene |
 | N10 | **Escaramuzas en ganks:** la disputa de jungla cuenta `skirmishing` de los vivos según su peso | Jungla muerto: aporta 0 |
 | N11 | **Pelea pequeña:** si el lado con menos vivos tiene 3 o menos, la pelea cuenta `skirmishing` en lugar de `teamfight`; con 4 o 5, al revés | 4 contra 2 es pequeña; 5 contra 4 no. Cambiar `skirmishing` no cambia una pelea grande |
 | N12 | **Trabajo en equipo en la ventana de conversión:** la probabilidad de ir a por el objetivo tras ganar una pelea sube con el trabajo en equipo de los vivos del ganador | Tope en 10.000. Ventana sin ventaja de vivos: sin cambio |
@@ -97,7 +97,7 @@ La ficha, la media por área y el radar se derivan de la lista de áreas (`AREAS
 ### Presión de línea (`lanePressure`)
 
 - **Oro.** Hoy una línea ganada paga `LANE_GOLD` fijo (150, «plates, farm and pressure», `contests/lane.ts`). Pasa a `LANE_GOLD + (presión − 50) × LANE_GOLD_PER_POINT`, nunca negativo. En bot, media de bot y support según su peso en la línea. No cambia quién gana la disputa.
-- **Prioridad.** El estado guarda, por línea, quién ganó su última disputa (minutos 3, 6, 9 y 12). Antes del minuto 14 (`MID_GAME`), en los ganks y en dragón, larvas y heraldo, cada lado suma la causa `lanePressure`: sus laners vivos con prioridad, ponderados por su peso en esa disputa, por `PRIORITY_POINTS_PER_POINT` por punto de presión. Nunca resta, así que la monotonía se cumple.
+- **Prioridad.** El estado guarda, por línea, quién ganó su última disputa (minutos 3, 6, 9 y 12). Antes del minuto 14 (`MID_GAME`), en los ganks, el dragón y las larvas (el heraldo sale a las 15:00), cada lado suma la causa `lanePressure`: sus laners vivos con prioridad, ponderados por su peso en esa disputa, por `PRIORITY_POINTS_PER_POINT` por punto de presión. Nunca resta, así que la monotonía se cumple.
 - **Sin tiradas nuevas:** solo cambian oro y probabilidades.
 
 ### Conocimiento de matchups (`matchupKnowledge`)
@@ -225,3 +225,16 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | 4 | Ética de trabajo **visible** en la ficha con su tooltip, sin efecto en la partida hasta el plan 20 |
 | 5 | Carreras guardadas: valores nuevos con la **fórmula** de sus propios atributos |
 | 6 | **Nivel recalibrado** para que no se mueva más de 1 punto (N21) |
+
+## Registro: contratos, contenido y ficha (#900)
+
+02-12-2026. Issue 1 del troceado.
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Contratos | `PLAYER_ATTRIBUTES` con 25 claves en el orden de la [tabla de áreas](#áreas-y-orden); `LOW_RELEVANCE` atenúa `lanePressure` y `matchupKnowledge` en jungla |
+| Ficticios | Fórmula de migración y cuatro retoques de estilo: Brinejack (top de presión) presión 82, Spokio (jungla de escaramuzas) escaramuzas 86, Yardle (support de equipo) trabajo en equipo 85 y Kilnara (estrella) ética 97 |
+| Pipeline | Conocimiento de matchups, Escaramuzas, Ética y Trabajo en equipo, estimados con los pesos de [Datos reales](#datos-reales). Presión de línea, hasta medirla con las timelines (issue 7): proxy de oro y CS por minuto (0,6) y bajas por minuto (0,4), en percentil de rol y liga, marcado como estimado. Bot no gana foco nuevo (6 de 25) |
+| Nivel (N21) | Estiramiento de 1,25 a **1,3**: la media por liga se mueve 0,3 puntos como mucho y el P10 y el P90, 1 punto como mucho. 105 de 385 jugadores reales cambian 1 o 2 puntos. Aprobado por el usuario (02-12) |
+| Goldens (N3) | Sin subir `SIM_VERSION`. Los ficticios solo cambian la cabecera. El de la temporada real cambia hechos porque el draft de la IA lee el nivel; el usuario aprobó tratarlo como cambio de datos (excepción de #656, 02-12). Con el nivel anterior solo cambian la cabecera y `season.created`, que lleva la versión del contenido |
+| Ficha | Cinco atributos por área; Conocimiento de matchups se ve como «Matchups» y su tooltip empieza por el nombre completo (decisión del usuario); tooltip de cada nuevo (Ética: «cuenta en entrenamientos y scrims»). En el diálogo, filas y huecos algo más compactos para que siga cabiendo sin scroll a 1280×720 |

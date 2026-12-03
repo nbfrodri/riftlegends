@@ -41,12 +41,12 @@ function Player(props: {
 			<PlayerPortrait
 				id={props.lane.player}
 				handle={handle}
-				size="h-[26px] w-5"
+				size="h-[clamp(26px,3.4vh,52px)] w-[clamp(20px,2.6vh,40px)]"
 			/>
 		</span>,
 		<span
 			key="champion"
-			className={`relative flex self-end ring-2 ring-panel [&_[role=img]]:size-4 ${left ? "-ml-2" : "-mr-2"}`}
+			className={`relative flex self-end ring-2 ring-panel [&_[role=img]]:size-[clamp(16px,2.1vh,32px)] ${left ? "-ml-2" : "-mr-2"}`}
 		>
 			<ChampionPortrait
 				id={props.lane.champion}
@@ -58,12 +58,12 @@ function Player(props: {
 			<span
 				className={`min-w-0 ${left ? "ml-1 text-left" : "mr-1 text-right"}`}
 			>
-				<span className="block truncate font-bold text-[11px] leading-[14px]">
+				<span className="block truncate font-bold text-[clamp(11px,0.75vw,17px)] leading-[1.25]">
 					{handle}
 				</span>
 				<span
 					aria-hidden="true"
-					className="block truncate text-[11px] text-muted leading-[12px]"
+					className="block truncate text-[clamp(11px,0.75vw,17px)] text-muted leading-[1.15]"
 				>
 					{champion}
 				</span>
@@ -203,7 +203,7 @@ export function GapsTable(props: {
 		);
 
 	return (
-		<section className="bg-panel px-3 py-3 short:py-2 [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
+		<section className="flex min-h-0 flex-col bg-panel px-3 py-3 short:py-2 [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
 			<div className="flex items-baseline justify-between gap-2">
 				<h2 className="whitespace-nowrap font-bold font-display text-[19px] leading-tight tracking-heading">
 					{t("draft.result.gaps.title")}
@@ -216,7 +216,7 @@ export function GapsTable(props: {
 			</div>
 			<table
 				aria-label={props.name}
-				className="mt-0.5 w-full table-fixed text-[13px] tabular-nums"
+				className="mt-0.5 w-full flex-1 table-fixed text-[clamp(13px,0.8vw,16px)] tabular-nums"
 			>
 				<colgroup>
 					<col />

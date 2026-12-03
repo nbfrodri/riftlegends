@@ -529,6 +529,54 @@ describe.each(POOLS)(
 				expect(dragons).toBeLessThanOrEqual(6);
 			});
 
+			// K35 (plan 35, #902): objective timings against the 2026 pro
+			// timelines. Times are game seconds; a limit the sim misses stays
+			// `test.fails` until plan 35 moves the objectives to their patch.
+			describe("K35 · objective timings against the pros", () => {
+				const pro = timelines.bands.k35;
+				const clock = (s: number) =>
+					`${(s - (s % 60)) / 60}:${String(s % 60).padStart(2, "0")}`;
+				const firsts = (kind: "firstDragon" | "firstBaron") =>
+					even.flatMap((g) => g.objectives[kind] ?? []);
+				const timing: [
+					"firstDragon" | "firstBaron",
+					"p10" | "p50" | "p90",
+					number,
+					Status,
+				][] = [
+					["firstDragon", "p10", 2, "holds"],
+					["firstDragon", "p50", 1, "misses"],
+					["firstDragon", "p90", 2, "misses"],
+					["firstBaron", "p10", 2, "holds"],
+					["firstBaron", "p50", 1, "misses"],
+					["firstBaron", "p90", 2, "misses"],
+				];
+				for (const [kind, p, minutes, status] of timing) {
+					const share = Number(p.slice(1)) / 100;
+					bandTest(
+						`K35 · ${kind === "firstDragon" ? "first dragon" : "first baron"} ${p.toUpperCase()} within ${minutes} min of the pros (pro ${clock(pro[kind][p])})`,
+						() => gap(at(firsts(kind), share), pro[kind][p]) / 60,
+						{ max: minutes },
+						status,
+					);
+				}
+				for (const [kind, status] of [
+					["soul", "misses"],
+					["elder", "misses"],
+				] as const) {
+					bandTest(
+						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
+						() =>
+							gap(
+								rate(even, (g) => g.objectives[kind]) * 100,
+								pro[kind].bp / 100,
+							),
+						{ max: 8 },
+						status,
+					);
+				}
+			});
+
 			// https://github.com/nbfrodri/riftlegends/issues/320
 			test.todo("K9 · advantages from composition matchups");
 			test.todo("K10 · play mix by composition");

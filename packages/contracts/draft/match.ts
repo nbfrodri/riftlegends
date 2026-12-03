@@ -601,11 +601,32 @@ const mapSide = z.strictObject({
 	}),
 });
 
+/**
+ * What a pit holds next, by the rules the simulation plays (#886): the
+ * objective, the second of the game from which it can be contested (up once
+ * that second has come) and the second it leaves the pit untaken, if it does.
+ */
+const pitTimer = <const T extends readonly [string, ...string[]]>(kinds: T) =>
+	z.strictObject({
+		objective: z.enum(kinds),
+		at: position,
+		until: position.nullable(),
+	});
+
+/** The next objective of each pit; games recorded before #886 have none. */
+const pitTimers = z.strictObject({
+	dragon: pitTimer(["dragon", "elder"]),
+	baron: pitTimer(["grub", "herald", "baron"]),
+});
+
+export type PitTimers = z.infer<typeof pitTimers>;
+
 /** The map after `minute`; minute 0 is the start. */
 export const mapSnapshot = z.strictObject({
 	minute: position,
 	blue: mapSide,
 	red: mapSide,
+	pits: pitTimers.optional(),
 	/** Blue then red, each in role order. CS is a cosmetic estimate. */
 	players: z.array(
 		z.strictObject({

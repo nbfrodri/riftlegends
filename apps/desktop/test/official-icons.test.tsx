@@ -20,6 +20,7 @@ import { StatIcon } from "../src/renderer/assets/stat-icon";
 import { EventFeed } from "../src/renderer/match/event-feed";
 import { FaceToFace } from "../src/renderer/match/face-to-face";
 import { GoldChart } from "../src/renderer/match/gold-chart";
+import { RiftMap } from "../src/renderer/match/rift-map";
 import { teamMap } from "../src/renderer/match/team-map";
 import { TeamPanel } from "../src/renderer/match/team-panel";
 import { fakeAssets } from "./fake-assets";
@@ -433,11 +434,30 @@ describe("team panel", () => {
 				.closest("[data-taken]")
 				?.getAttribute("data-taken"),
 		).toBe("false");
-		const structures = screen.getByRole("table");
+	});
+
+	test("the map draws every structure with its official icon", async () => {
+		await renderInLocale(
+			<AssetsProvider api={fakeAssets(ready).api}>
+				<RiftMap
+					names={{ blue: "Blue", red: "Red" }}
+					views={{
+						blue: teamMap({ ...side, towers: { top: 1, mid: 0, bot: 0 } }, 60),
+						red: teamMap(side, 60),
+					}}
+					second={60}
+				/>
+			</AssetsProvider>,
+		);
+		const structures = await waitFor(() => {
+			const group = screen.getByRole("group", { name: "Blue structures" });
+			if (!group.querySelector("image")) throw new Error("no image yet");
+			return group;
+		});
 		const sources = (name: string) =>
 			within(structures)
 				.getAllByRole("img", { name })
-				.map((icon) => icon.querySelector("img")?.getAttribute("src"));
+				.map((icon) => icon.querySelector("image")?.getAttribute("href"));
 		const official = (file: string) =>
 			`rift-asset://cdragon/objectives/${file}.png`;
 		expect(new Set(sources("Standing tower"))).toEqual(
@@ -448,67 +468,54 @@ describe("team panel", () => {
 			Array(3).fill(official("inhibitor")),
 		);
 		expect(sources("Standing nexus")).toEqual([official("nexus")]);
-		expect(
-			structures.querySelector("thead tr")?.classList.contains("sr-only"),
-		).toBe(false);
-		expect(
-			within(structures).getAllByRole("img", { name: "Destroyed tower" }),
-		).toHaveLength(1);
+		expect(structures.querySelectorAll("svg path")).toHaveLength(0);
 	});
 });
 
-describe("#871: structure icons tinted with the side colour", () => {
-	test("a standing structure is tinted with its side, with no box; a destroyed one stays struck through in grey", async () => {
-		await renderInLocale(
+describe("#871 #876: structure icons tinted with the side colour", () => {
+	test("a standing structure is tinted with its side, with no box; a destroyed one is grey and struck through", async () => {
+		const { container } = await renderInLocale(
 			<AssetsProvider api={fakeAssets(ready).api}>
-				<TeamPanel
-					side="red"
-					name="Red"
-					view={teamMap(
-						{
-							gold: 0,
-							kills: 0,
-							towers: { top: 1, mid: 0, bot: 0 },
-							nexusTowers: 0,
-							inhibitors: { top: null, mid: null, bot: null },
-							dragons: 0,
-							soul: false,
-							grubs: 0,
-							heralds: 0,
-							barons: 0,
-							elders: 0,
-							buffs: { herald: null, baron: null, elder: null },
-						},
-						60,
-					)}
+				<RiftMap
+					names={{ blue: "Blue", red: "Red" }}
+					views={{
+						blue: teamMap(emptySide, 60),
+						red: teamMap(
+							{ ...emptySide, towers: { top: 1, mid: 0, bot: 0 } },
+							60,
+						),
+					}}
+					second={60}
 				/>
 			</AssetsProvider>,
 		);
 		const structures = await waitFor(() => {
-			const table = screen.getByRole("table");
-			if (!table.querySelector("img")) throw new Error("no image yet");
-			return table;
+			const group = screen.getByRole("group", { name: "Red structures" });
+			if (!group.querySelector("image")) throw new Error("no image yet");
+			return group;
 		});
+		// One filter per colour, keeping the icon's own shading.
+		const filter = (href: string | null | undefined) =>
+			container.querySelector(`filter#${href?.slice(5, -1)}`);
 		const standing = within(structures).getAllByRole("img", {
 			name: "Standing tower",
 		});
 		for (const icon of standing) {
 			expect(icon.className).not.toMatch(/\b(?:ring|bg-)/);
-			expect(icon.className).toMatch(/\btext-\(--side\)/);
-			const tint = icon.querySelector<HTMLElement>("[data-tint]");
-			expect(tint?.className).toContain("currentColor");
-			// Darken only: the light icon takes the colour, the dark panel does not.
-			expect(tint?.className).toMatch(/\bmix-blend-darken\b/);
-			// The official image stays underneath, unmasked.
-			expect(icon.querySelector("img")?.className).not.toMatch(/mask|filter/);
+			const tint = icon.querySelector("image")?.getAttribute("filter");
+			expect(tint).toMatch(/-red\)$/);
+			expect(
+				filter(tint)?.querySelector("feFlood")?.getAttribute("style"),
+			).toContain("var(--color-side-red)");
 		}
 		const down = within(structures).getByRole("img", {
 			name: "Destroyed tower",
 		});
-		expect(down.querySelector("[data-tint]")).toBeNull();
+		expect(down.querySelector("image")?.getAttribute("filter")).toMatch(
+			/-down\)$/,
+		);
 		expect(down.className).not.toMatch(/\b(?:ring|bg-\()/);
 		expect(down.className).toMatch(/after:-rotate-45/);
-		expect(down.querySelector("img")?.className).toContain("grayscale");
 	});
 });
 

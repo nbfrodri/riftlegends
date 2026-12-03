@@ -31,7 +31,7 @@ const AVAILABLE: Record<Pit, (state: MatchState) => boolean> = {
 };
 
 /** Second of the game a pit's objective leaves, if it does (#904). */
-function despawnOf(state: MatchState, kind: Pit) {
+export function despawnOf(state: MatchState, kind: Pit) {
 	const { objectives } = state.context.rules;
 	return kind === "grub" || kind === "herald"
 		? objectives[kind].despawn
