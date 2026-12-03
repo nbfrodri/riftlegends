@@ -32,7 +32,10 @@ const failure = (code: CoreError["code"]): HostResult => ({
 export const createCoreBridge = (options: {
 	spawn: () => CoreProcess;
 	timeoutMs: number;
+	/** For exports and imports, which copy a whole career (#810). */
+	fileTimeoutMs?: number;
 }) => {
+	const { fileTimeoutMs = 60_000 } = options;
 	const pending = new Map<number, Pending>();
 	const listeners = new Set<Listener>();
 	let nextId = 1;
@@ -76,13 +79,13 @@ export const createCoreBridge = (options: {
 		});
 	};
 
-	const request = (message: HostRequest) =>
+	const request = (message: HostRequest, timeoutMs = options.timeoutMs) =>
 		new Promise<HostResult>((resolve) => {
 			const timer = setTimeout(() => {
 				settle(message.id, failure("core-timeout"));
 				// A stuck core blocks every session: replace it.
 				core.kill();
-			}, options.timeoutMs);
+			}, timeoutMs);
 			pending.set(message.id, { resolve, timer });
 			if (ready) core.postMessage(message);
 			else queue.push(message);
@@ -98,6 +101,12 @@ export const createCoreBridge = (options: {
 		end: (sessionId: number) => request({ id: nextId++, op: "end", sessionId }),
 		/** A request of the career library (plan 28), as the renderer's text. */
 		library: (body: string) => request({ id: nextId++, op: "library", body }),
+		/** Exports the career `career` to `path`, from main's save dialog. */
+		exportCareer: (career: string, path: string) =>
+			request({ id: nextId++, op: "export", career, path }, fileTimeoutMs),
+		/** Imports the file at `path`, from main's open dialog. */
+		importCareer: (path: string) =>
+			request({ id: nextId++, op: "import", path }, fileTimeoutMs),
 		subscribe(listener: Listener) {
 			listeners.add(listener);
 			return () => {
