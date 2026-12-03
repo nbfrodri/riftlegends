@@ -31,6 +31,7 @@ beforeEach(async () => {
 	vi.doMock("electron", () => ({
 		app: {
 			requestSingleInstanceLock: acquireInstance,
+			releaseSingleInstanceLock: vi.fn(),
 			quit,
 			whenReady: () => Promise.resolve(),
 			on: vi.fn(),
@@ -93,14 +94,18 @@ test("forks the core with the careers folder and the app version (#729)", () => 
 	);
 });
 
-test("D0 opens a window even if an exiting instance still holds Electron's lock", async () => {
+// An exiting instance releases the lock when it starts quitting, so the
+// game reopens at once (#241); one that is still open keeps it (plan 28, L5).
+test("L5: a second instance quits before opening a window or the core", async () => {
 	vi.resetModules();
 	vi.clearAllMocks();
 	acquireInstance.mockReturnValueOnce(false);
 	await import("../src/main/index");
-	expect(quit).not.toHaveBeenCalled();
-	expect(assetSync).toHaveBeenCalledOnce();
-	expect(loadRenderer).toHaveBeenCalledOnce();
+	await Promise.resolve();
+	expect(quit).toHaveBeenCalledOnce();
+	expect(assetSync).not.toHaveBeenCalled();
+	expect(loadRenderer).not.toHaveBeenCalled();
+	expect(forkCore).not.toHaveBeenCalled();
 });
 
 test.each(["notifications", "media"])(
