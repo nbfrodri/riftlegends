@@ -168,7 +168,11 @@ export function TooltipProvider({
 			{children}
 			<Primitive.Root open={shown !== null}>
 				{shown && (
-					<Primitive.Portal>
+					// Inside a modal <dialog> (the top layer), the tooltip must live in
+					// it, or it opens behind (#858).
+					<Primitive.Portal
+						container={shown.anchor.closest<HTMLElement>("dialog") ?? undefined}
+					>
 						<Primitive.Positioner
 							anchor={shown.anchor}
 							side={shown.details.side ?? "top"}
