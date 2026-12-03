@@ -16,14 +16,15 @@ import {
 	teamName,
 	useDraftSession,
 } from "../draft/session";
+import { panel as panelBox } from "./classes";
 import { EventFeed } from "./event-feed";
 import { FaceToFace } from "./face-to-face";
 import { GoldChart } from "./gold-chart";
-import { PitTimerStrip } from "./pit-timer";
 import { pitsAt } from "./pit-timers";
 import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns } from "./respawns";
-import { sides, TeamTotals } from "./scoreboard";
+import { RiftMap } from "./rift-map";
+import { TeamTotals } from "./scoreboard";
 import { speedOptions } from "./speed-options";
 import { spellTimers } from "./spell-timers";
 import { teamMap } from "./team-map";
@@ -85,6 +86,19 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		blue: teamName(options, start.blue),
 		red: teamName(options, start.red),
 	};
+	// The loser's nexus falls with the last event.
+	const views = {
+		blue: teamMap(
+			snapshot.blue,
+			player.second,
+			player.ended && end.winner !== start.blue,
+		),
+		red: teamMap(
+			snapshot.red,
+			player.second,
+			player.ended && end.winner !== start.red,
+		),
+	};
 	// On reopening a played game the series score already includes this win.
 	const wins: [number, number] = [...entry.wins];
 	if (entry.phase !== "result") wins[end.winner === mine ? 0 : 1]--;
@@ -121,32 +135,23 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 						duration={end.duration}
 					/>
 				</div>
-				<div className="row-span-2 grid">
+				<div className="row-span-2 grid min-h-0">
 					{/* Both panes share one cell and stay in the layout, so switching
 					    panels never changes the row height. */}
-					<div
-						className={`grid min-w-0 grid-cols-2 grid-rows-[auto_auto_1fr_auto_auto_auto_auto] gap-x-3 [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
+					<section
+						aria-label={t("draft.match.panelMap")}
+						className={`${panelBox} grid min-h-0 min-w-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,4fr)_minmax(9.5rem,1fr)] gap-[clamp(10px,1.2vw,24px)] [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
 						inert={panel !== "map"}
 					>
-						{sides.map((side) => (
-							<TeamPanel
-								key={side}
-								side={side}
-								name={names[side]}
-								view={teamMap(
-									snapshot[side],
-									player.second,
-									// The loser's nexus falls with the last event.
-									player.ended && end.winner !== start[side],
-								)}
-							/>
-						))}
-						{pits && (
-							<div className="col-span-2 mt-2">
-								<PitTimerStrip pits={pits} second={player.second} />
-							</div>
-						)}
-					</div>
+						<TeamPanel side="blue" name={names.blue} view={views.blue} />
+						<RiftMap
+							names={names}
+							views={views}
+							pits={pits}
+							second={player.second}
+						/>
+						<TeamPanel side="red" name={names.red} view={views.red} />
+					</section>
 					<div
 						className={`min-w-0 [grid-area:1/1] ${panel === "faceToFace" ? "" : "invisible"}`}
 						inert={panel !== "faceToFace"}
