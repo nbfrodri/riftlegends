@@ -169,6 +169,61 @@ test.describe("with the fictional set (test seam)", () => {
 		const offset = await flagBaselineOffset(heading);
 		expect(Math.abs(offset)).toBeLessThanOrEqual(1.5);
 	});
+
+	test("#988: the compare list stays below a dialog above the player card", async ({
+		appWindow,
+	}) => {
+		await appWindow.setViewportSize({ width: 1280, height: 720 });
+		await appWindow
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Database" })
+			.click();
+		await appWindow.getByRole("row", { name: /Kilnara/ }).click();
+		const card = appWindow.getByRole("dialog", {
+			name: "Player card: Kilnara",
+		});
+		// The Teams view has inline cards on this branch. Mount an overlay in
+		// the player card's top layer, using the Base UI dialog's z-index.
+		await card.evaluate((playerCard) => {
+			const team = document.createElement("section");
+			team.setAttribute("role", "dialog");
+			team.setAttribute("aria-label", "Team card");
+			team.className = "fixed inset-0 z-50 bg-panel";
+			team.hidden = true;
+			playerCard.prepend(team);
+		});
+		await card.getByRole("combobox", { name: "Compare with" }).click();
+		await card.getByRole("combobox", { name: "Search player" }).fill("Tide");
+		const option = card.getByRole("option", { name: /^Tidewren/ });
+		await option.click({ trial: true });
+
+		const team = card.getByRole("dialog", {
+			name: "Team card",
+			includeHidden: true,
+		});
+		await team.evaluate((element) => {
+			element.hidden = false;
+		});
+		await expect
+			.poll(() =>
+				option.evaluate((element) => {
+					const { x, y, width, height } = element.getBoundingClientRect();
+					return document
+						.elementFromPoint(x + width / 2, y + height / 2)
+						?.closest('[role="dialog"]')
+						?.getAttribute("aria-label");
+				}),
+			)
+			.toBe("Team card");
+
+		await team.evaluate((element) => element.remove());
+		await option.click();
+		await expect(
+			card.getByRole("list", {
+				name: "Profile by area: Kilnara and Tidewren",
+			}),
+		).toBeAttached();
+	});
 });
 
 test.describe("with the real content", () => {

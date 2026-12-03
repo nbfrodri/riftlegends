@@ -62,6 +62,19 @@ test("lists the items under their group headings", async () => {
 	).toHaveLength(1);
 });
 
+test("the selected search result uses the high-contrast Caja selection fill", async () => {
+	const user = userEvent.setup();
+	render(<Picker />);
+	await user.click(screen.getByRole("combobox", { name: "My team" }));
+	const selected = await screen.findByRole("option", { selected: true });
+
+	expect(selected.classList).toContain("data-selected:bg-action");
+	expect(selected.classList).toContain("data-selected:text-on-action");
+	expect(within(selected).getByText("Seed 1").classList).toContain(
+		"group-data-selected:text-on-action",
+	);
+});
+
 test("filters by typing and selects with the keyboard", async () => {
 	const user = userEvent.setup();
 	const onChange = vi.fn();
