@@ -5,6 +5,7 @@ import {
 } from "@rift-legends/ui-kit/components/search-select";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { useTranslation } from "react-i18next";
+import { LeagueLogo } from "../assets/league-logo";
 import {
 	ANY,
 	type Bounds,
@@ -122,6 +123,7 @@ export function DatabaseFilterPanel(props: {
 				items={options.leagues.map((league) => ({
 					value: league,
 					label: league,
+					icon: <LeagueLogo id={league} name={league} plate />,
 				}))}
 				value={filters.league}
 				// A team of another league would leave the list empty.
