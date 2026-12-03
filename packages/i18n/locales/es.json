@@ -1455,6 +1455,7 @@
 	"competition.calendar.dayEmpty": "{{date}}, sin series",
 	"competition.calendar.openDay": "Ver {{date}}",
 	"competition.calendar.more": "{{count}} más",
+	"competition.calendar.leagues": "Ligas",
 	"competition.calendar.matchday": "Jornada {{n}}",
 	"competition.calendar.tiebreaker": "Desempate",
 	"competition.calendar.order": "Serie {{index}} de {{count}}",
