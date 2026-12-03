@@ -90,7 +90,7 @@ export function SeriesResult(props: {
 	return (
 		<>
 			<SeriesBanner games={props.games} action={props.action} />
-			<div className="grid min-w-0 gap-2">
+			<div className="grid min-w-0 gap-2 short:gap-1">
 				<Tabs games={props.games} selected={selected} onSelect={setSelected} />
 				<section
 					role="tabpanel"
