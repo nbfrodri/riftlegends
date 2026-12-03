@@ -39,6 +39,7 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-12-01 | **Editor de formatos al crear la carrera en la Fase 6**, con la segunda temporada (aprobado por el usuario); en la Fase 5 la carrera usa los formatos reales | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
 | 2026-12-02 | **Música de fondo** (#835), aprobada por el usuario: 4 pistas libres de OpenGameArt (CC0 y CC BY) en Ogg/Opus, citadas en Créditos y NOTICE.md; suenan sin red. Volumen propio con silencio; el general la calla y baja con los efectos del draft. En Ajustes > Sonido, «Todas (aleatorio)» por defecto o una pista en bucle; el cambio es inmediato y se guarda | [#835](https://github.com/nbfrodri/riftlegends/issues/835), [NOTICE.md](../../NOTICE.md) |
 | 2026-12-02 | **«Salir» en el menú principal** (#862), aprobado por el usuario: cuarta casilla secundaria, junto a Campeones, Base de datos y Ajustes. Cierra la app sin confirmación, porque todo se guarda solo, y por el mismo camino que la X de la ventana, así que la carrera se cierra limpia | [#862](https://github.com/nbfrodri/riftlegends/issues/862), [plan 14](../plans/14-carrera.md) |
+| 2026-12-03 | **«Nueva carrera» sin elegir contenido** (#989), decisión del usuario: el jugador siempre crea la carrera con el contenido real. El ficticio queda solo para tests y E2E, por su costura de test y sin UI | [plan 28](../plans/28-gestor-de-carreras.md), [#989](https://github.com/nbfrodri/riftlegends/issues/989) |
 
 ## Técnica
 
