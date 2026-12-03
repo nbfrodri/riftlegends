@@ -41,6 +41,8 @@ beforeEach(async () => {
 			getVersion: () => "1.2.3",
 		},
 		utilityProcess: { fork: forkCore },
+		// Main's export and import dialogs (#810); startup opens none.
+		dialog: {},
 		BrowserWindow: class {
 			webContents = {
 				session,
