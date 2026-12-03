@@ -5,6 +5,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import type { CoreFact } from "../../shared/bridge";
+import { useContentSet } from "../careers/career-session";
 import { appContent } from "../content-set";
 import { CoreRequestError, useCore, useCoreQuery } from "../core";
 
@@ -133,14 +134,18 @@ export function useSeasonSchedule(sessionId: number): SeasonSchedule {
 	}, [schedule.data]);
 }
 
-/** The content database (teams and players) of the season's session. */
+/**
+ * The content database (teams and players) of the season's session: the
+ * career's copy inside a career (plan 14, K2).
+ */
 export function useContentDatabase(sessionId: number) {
+	const content = useContentSet();
 	return useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "content.database",
 			sessionId,
-			params: { content: appContent() },
+			params: { content },
 		},
 		{ affectedBy: noFact },
 	);

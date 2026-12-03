@@ -1,11 +1,12 @@
-import type {
-	CONTRACT_VERSION,
-	CommandRequest,
-	CoreError,
-	CoreModule,
-	QueryKind,
-	QueryParams,
-	QueryViews,
+import {
+	type CONTRACT_VERSION,
+	type CommandRequest,
+	type CoreError,
+	type CoreModule,
+	EXPORT_FAILURES,
+	type QueryKind,
+	type QueryParams,
+	type QueryViews,
 } from "@rift-legends/contracts";
 import {
 	useMutation,
@@ -19,10 +20,13 @@ import {
 	use,
 	useCallback,
 	useEffect,
+	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreApi, CoreFact } from "../../shared/bridge";
+import { reasonKey, SaveFailedDialog } from "./save-failed";
 
 /** A request the core answered with `{ ok: false, error }`. */
 export class CoreRequestError extends Error {
@@ -34,9 +38,41 @@ export class CoreRequestError extends Error {
 
 const CoreContext = createContext<CoreApi | null>(null);
 
-/** Supplies the core API; the app passes `window.riftlegends.core`. */
+/**
+ * Supplies the core API; the app passes `window.riftlegends.core`. A command
+ * that could not be saved opens «Could not save», whichever screen sent it
+ * (plan 28, G2); the screen still gets the rejection.
+ */
 export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
-	return <CoreContext value={props.api}>{props.children}</CoreContext>;
+	const [failure, setFailure] = useState<CoreError>();
+	const [failed, setFailed] = useState(false);
+	const api = useMemo<CoreApi>(
+		() => ({
+			open: (module) => props.api.open(module),
+			query: (query) => props.api.query(query),
+			end: (sessionId) => props.api.end(sessionId),
+			subscribe: (listener) => props.api.subscribe(listener),
+			send: async (command) => {
+				const result = await props.api.send(command);
+				if (!result.ok && result.error.code === "save-failed") {
+					setFailure(result.error);
+					setFailed(true);
+				}
+				return result;
+			},
+		}),
+		[props.api],
+	);
+	return (
+		<CoreContext value={api}>
+			{props.children}
+			<SaveFailedDialog
+				error={failure}
+				open={failed}
+				onClose={() => setFailed(false)}
+			/>
+		</CoreContext>
+	);
 }
 
 export const useCore = () => {
@@ -164,10 +200,23 @@ export function useCoreCommand<M extends CoreModule>(_module: M) {
 	});
 }
 
-/** The translated text of a core error (plan 04, R3). */
+type ExportFailure = (typeof EXPORT_FAILURES)[number];
+
+/** Why the disk refused a career file, for the errors that say it (plan 28). */
+function reasonOf({ code, params }: CoreError) {
+	if (code === "save-failed") return reasonKey(params.reason);
+	if (
+		code === "export-failed" &&
+		EXPORT_FAILURES.includes(params.reason as ExportFailure)
+	)
+		return `exportFailed.reason.${params.reason as ExportFailure}` as const;
+	return undefined;
+}
+
+/** The translated text of a core error (plan 04, R3), with its reason. */
 export function CoreErrorMessage({ error }: { error: CoreRequestError }) {
 	const { t } = useTranslation();
-	return (
-		<p role="alert">{t(`errors.${error.error.code}`, error.error.params)}</p>
-	);
+	const reason = reasonOf(error.error);
+	const message = t(`errors.${error.error.code}`, error.error.params);
+	return <p role="alert">{reason ? `${message} ${t(reason)}` : message}</p>;
 }

@@ -6,6 +6,7 @@ export {
 export { careerDispatcher } from "./career/handlers";
 export * from "./career/saved-career";
 export * from "./career/saved-season";
+export { upgradeCareer } from "./career/upgrade";
 export { buildCalendar } from "./competition/calendar";
 export {
 	type SeasonSession,
@@ -17,4 +18,4 @@ export * from "./content/index";
 export * from "./draft/index";
 export * from "./server/debug";
 export * from "./server/dispatcher";
-export { CONTENT_VERSION } from "./version";
+export { CONTENT_VERSION, SIM_VERSION } from "./version";

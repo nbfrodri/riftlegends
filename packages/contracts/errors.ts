@@ -33,9 +33,34 @@ export const ERROR_CODES = [
 	// Career persistence (plan 13)
 	"replay-unavailable",
 	"unknown-career",
+	"career-too-new",
+	// Career library (plan 28)
+	"career-busy",
+	"career-damaged",
+	// Career manager (plan 28)
+	"save-failed",
+	"career-invalid",
+	"export-failed",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/**
+ * Why a career could not be written: the `reason` of `save-failed` (plan 28,
+ * G2) and of `export-failed` (#810).
+ */
+export type SaveFailure = "disk-full" | "read-only" | "disk-error";
+
+/**
+ * Why a career could not be exported: the `reason` of `export-failed`. A copy
+ * inside the careers folder could take a career's place (#810).
+ */
+export const EXPORT_FAILURES = [
+	"disk-full",
+	"read-only",
+	"disk-error",
+	"careers-folder",
+] as const satisfies readonly string[];
 
 export const errorKey = (code: ErrorCode) => `errors.${code}` as const;
 

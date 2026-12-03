@@ -1,4 +1,4 @@
-import { ROLES } from "@rift-legends/contracts";
+import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
 import {
 	SearchSelect,
 	type SearchSelectGroup,
@@ -9,8 +9,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
-import { AttributeRadar } from "../attribute-radar";
+import { AttributeRadar, type RadarPlayer } from "../attribute-radar";
 import {
+	type AttributeAverage,
 	PlayerAttributes,
 	PlayerPool,
 	PlayerPortrait,
@@ -19,7 +20,7 @@ import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
 import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge } from "../player-age";
-import { compareSuggestions } from "./compare-suggestions";
+import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
 
 export interface OpenPlayer {
@@ -47,13 +48,49 @@ const compareItem = (other: DatabasePlayer): SearchSelectItem => ({
 	),
 });
 
+type RoleAverage = ContentDatabase["averages"][number];
+
+/** The comparison value of a role average; player ids never take this form. */
+const averageValue = (reference: RoleAverage["reference"]) =>
+	`average:${reference}`;
+
+/** "LCK average", "Korea average", "World average" (#865). */
+const averageName = (average: RoleAverage, t: TFunction) => {
+	const group =
+		average.reference === "region" && average.group
+			? t(`roleAverage.region.${average.group}` as "roleAverage.region.LCK", {
+					defaultValue: average.group,
+				})
+			: average.group;
+	return t(`roleAverage.name.${average.reference}`, { group });
+};
+
+/** A role average in the comparison list: its name and who it averages. */
+const averageItem = (average: RoleAverage, t: TFunction): SearchSelectItem => ({
+	value: averageValue(average.reference),
+	label: averageName(average, t),
+	...(average.reference === "league" &&
+		average.group && {
+			icon: (
+				<LeagueLogo
+					id={average.group}
+					name={average.group}
+					className="size-4"
+				/>
+			),
+		}),
+	detail: t(`roleAverage.who.${average.reference}`),
+});
+
 /**
- * Who the radar can compare the player with (#858). Before typing, "no one"
- * and the suggested groups; typing searches everyone, own role first.
+ * Who the radar can compare the player with (#858). Before typing, "no one",
+ * the averages of their role (#865) and the suggested players; typing
+ * searches everyone, own role first.
  */
 function compareOptions(
 	player: DatabasePlayer,
 	players: readonly DatabasePlayer[],
+	averages: readonly RoleAverage[],
 	t: TFunction,
 ): { suggestions: SearchSelectGroup[]; groups: SearchSelectGroup[] } {
 	const { similar, rivals, best } = compareSuggestions(player, players);
@@ -66,6 +103,10 @@ function compareOptions(
 	return {
 		suggestions: filled([
 			{ items: [{ value: "", label: t("playerRadar.none") }] },
+			{
+				label: t("roleAverage.group"),
+				items: averages.map((average) => averageItem(average, t)),
+			},
 			{ label: t("playerRadar.similar"), items: similar.map(compareItem) },
 			{ label: t("playerRadar.rivals"), items: rivals.map(compareItem) },
 			{ label: t("playerRadar.best"), items: best.map(compareItem) },
@@ -81,19 +122,24 @@ function compareOptions(
 
 /**
  * The player card (U5) as a modal: who the player is, then the attributes by
- * area and the champion pool, with the attribute radar beside them (#858). Escape or a click outside closes it. It takes
+ * area and the champion pool, with the attribute radar beside them (#858),
+ * which compares with another player or an average of the role (#865).
+ * Escape or a click outside closes it. It takes
  * most of the window and its type scales with it (#544); it scrolls inside
  * only when the content does not fit.
  */
 export function PlayerDialog({
 	open,
 	players,
+	averages,
 	championNames,
 	onClose,
 }: {
 	open: OpenPlayer;
 	/** Who the radar can compare the player with. */
 	players: readonly DatabasePlayer[];
+	/** The averages of every role, from `content.database` (#865). */
+	averages: readonly RoleAverage[];
 	championNames: ReadonlyMap<string, string>;
 	onClose: () => void;
 }) {
@@ -115,11 +161,24 @@ export function PlayerDialog({
 		};
 	}, [trigger]);
 	const level = levelOf(player.level);
-	const options = useMemo(
-		() => compareOptions(player, players, t),
-		[player, players, t],
+	const references = useMemo(
+		() => roleReferences(player, averages, players),
+		[player, averages, players],
 	);
-	const compared = players.find((other) => other.id === compareId);
+	const options = useMemo(
+		() => compareOptions(player, players, references, t),
+		[player, players, references, t],
+	);
+	const reference = references.find(
+		(average) => averageValue(average.reference) === compareId,
+	);
+	const average: AttributeAverage | undefined = reference && {
+		name: averageName(reference, t),
+		attributes: reference.attributes,
+	};
+	const compared: RadarPlayer | undefined = average
+		? { handle: average.name, attributes: average.attributes }
+		: players.find((other) => other.id === compareId);
 	return (
 		<dialog
 			ref={dialog}
@@ -141,7 +200,7 @@ export function PlayerDialog({
 					onClose();
 				}
 			}}
-			className="m-auto h-[min(84dvh,820px)] max-h-none w-[min(90vw,1360px)] max-w-none overflow-y-auto border-action border-t-2 bg-panel p-0 text-text backdrop:bg-black/65"
+			className="m-auto h-[min(84dvh,820px)] max-h-none w-[min(90vw,1360px)] max-w-none overflow-y-auto border border-line bg-panel p-0 text-text backdrop:bg-black/65"
 		>
 			<div className="flex min-h-full flex-col justify-between gap-[clamp(12px,2.2vh,32px)] px-[clamp(18px,2.4vw,44px)] py-[clamp(16px,3vh,36px)]">
 				<header className="flex items-center gap-[clamp(16px,2vw,32px)]">
@@ -221,6 +280,7 @@ export function PlayerDialog({
 							role={player.role}
 							estimated={player.estimated}
 							size="dialog"
+							average={average}
 						/>
 						<PlayerPool
 							pool={player.pool}

@@ -32,6 +32,13 @@ describe("catalogs", () => {
 		expect(labels(es)).toEqual(["Top", "Jungla", "Mid", "ADC", "Support"]);
 		expect(labels(en)).toEqual(["Top", "Jungle", "Mid", "ADC", "Support"]);
 	});
+
+	it("name Smite «Aplastar» in Spanish everywhere, never «Castigo» (#875)", () => {
+		expect(es["draft.match.faceToFace.spell.smite"]).toBe("Aplastar");
+		for (const [key, value] of Object.entries(es)) {
+			expect(value, key).not.toMatch(/castigo/i);
+		}
+	});
 });
 
 it.each([
@@ -97,4 +104,18 @@ it("writes the tournament texts without the middle-dot separator", () => {
 			.map(([key]) => key);
 		expect(dotted).toEqual([]);
 	}
+});
+
+it("names multikills with the competitive jargon in both languages", () => {
+	// User, 02-12: «Double kill», «Triple kill», «Quadra kill» and «Pentakill»,
+	// as the broadcasts say, like the positions (#114).
+	const multikills = (catalog: Record<string, string>) =>
+		Object.fromEntries(
+			Object.entries(catalog).filter(
+				([key]) =>
+					key.startsWith("draft.match.multikill.") ||
+					key.startsWith("draft.result.multikillShort."),
+			),
+		);
+	expect(multikills(es)).toEqual(multikills(en));
 });

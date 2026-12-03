@@ -298,18 +298,46 @@ describe("content database (#443)", () => {
 	});
 
 	it("answers every player with team, level and sub, and every team", () => {
-		const view = { teams: [team], players: [player] };
+		const view = { teams: [team], players: [player], averages: [] };
 		expect(contentDatabase.parse(view)).toEqual(view);
 		expect(
 			contentDatabase.safeParse({
 				teams: [team],
 				players: [{ ...player, level: 101 }],
+				averages: [],
 			}).success,
 		).toBe(false);
 		const { sub: _, ...withoutSub } = player;
 		expect(
-			contentDatabase.safeParse({ teams: [], players: [withoutSub] }).success,
+			contentDatabase.safeParse({
+				teams: [],
+				players: [withoutSub],
+				averages: [],
+			}).success,
 		).toBe(false);
+	});
+
+	it("#865: gives each team its region and each role its four averages", () => {
+		const averages = [
+			{ role: "mid", reference: "league", group: "LCK", attributes },
+			{ role: "mid", reference: "region", group: "LCK", attributes },
+			{ role: "mid", reference: "world", attributes },
+			{ role: "mid", reference: "starters", attributes },
+		];
+		const view = {
+			teams: [{ ...team, region: "LCK" }],
+			players: [player],
+			averages,
+		};
+		expect(contentDatabase.parse(view)).toEqual(view);
+		for (const wrong of [
+			{ ...averages[0], reference: "continent" },
+			{ ...averages[2], attributes: { ...attributes, lanes: 101 } },
+			{ ...averages[2], attributes: { ...attributes, lanes: 70.5 } },
+		])
+			expect(
+				contentDatabase.safeParse({ ...view, averages: [wrong] }).success,
+			).toBe(false);
 	});
 });
 

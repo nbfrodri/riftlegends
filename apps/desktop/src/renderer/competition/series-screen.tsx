@@ -20,7 +20,7 @@ import { useActiveSeason } from "./active-season";
 import { competitionName, dayDate, stageRowOf, stageText } from "./names";
 import { useSeasonOverview } from "./season";
 
-// `/sandbox/serie/$series` (plan 31, U5): a played series of the season,
+// `/sandbox/serie/$series` and the career's `/carrera/serie/$series` (plan 31, U5): a played series of the season,
 // read-only, with the result screens of the quick draft. The summary comes
 // from the series' record; `season.matchView` plays an AI series again from
 // its seed, only with the versions it was played with (plan 13, P3).
@@ -104,6 +104,7 @@ function Header({
 	const router = useRouter();
 	const navigate = useNavigate();
 	const canGoBack = useCanGoBack();
+	const { routes } = useActiveSeason();
 	const overview = useSeasonOverview(sessionId);
 	const schedule = useCoreQuery(
 		{
@@ -149,7 +150,7 @@ function Header({
 			<Button
 				variant="secondary"
 				onClick={() =>
-					canGoBack ? router.history.back() : void navigate({ to: "/sandbox" })
+					canGoBack ? router.history.back() : void navigate({ to: routes.home })
 				}
 			>
 				{t("competition.series.back")}
@@ -162,13 +163,12 @@ function Header({
 function TeamLink({ id, name }: { id: string; name: string }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const { routes } = useActiveSeason();
 	return (
 		<button
 			type="button"
 			aria-label={t("competition.open", { name })}
-			onClick={() =>
-				void navigate({ to: "/sandbox/equipo/$team", params: { team: id } })
-			}
+			onClick={() => void navigate({ to: routes.team, params: { team: id } })}
 			className="press shrink-0 cursor-pointer rounded-control p-0.5 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
 		>
 			<TeamCrest

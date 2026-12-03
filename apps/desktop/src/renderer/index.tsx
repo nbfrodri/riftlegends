@@ -7,12 +7,14 @@ import { I18nextProvider } from "react-i18next";
 import { initPalette } from "./accessibility/palette";
 import { initReduceMotion } from "./accessibility/reduce-motion";
 import { AssetsProvider } from "./assets";
+import { CareersProvider } from "./careers/careers";
 import { CoreProvider } from "./core";
 import { CoreProbe } from "./core/probe";
 import { initGameCursor } from "./cursor/settings";
 import { connectDisplaySettings } from "./display/display-store";
 import { initialLocale } from "./language";
 import { createAppRouter } from "./router";
+import { startMusic } from "./sound";
 import { ButtonClickSound } from "./sound/button-click";
 import { WindowFrame } from "./title-bar";
 
@@ -25,6 +27,7 @@ async function start(root: HTMLElement) {
 	initPalette();
 	initReduceMotion();
 	connectDisplaySettings(window.riftlegends.settings);
+	startMusic();
 	const locale = await initialLocale(() => window.riftlegends.systemLocale());
 	const i18n = await createI18n(locale);
 	document.documentElement.lang = i18n.language;
@@ -32,15 +35,17 @@ async function start(root: HTMLElement) {
 		<I18nextProvider i18n={i18n}>
 			<QueryClientProvider client={new QueryClient()}>
 				<CoreProvider api={window.riftlegends.core}>
-					<AssetsProvider api={window.riftlegends.assets}>
-						<ButtonClickSound />
-						<TooltipProvider>
-							<WindowFrame controls={window.riftlegends.window}>
-								{probe && <CoreProbe />}
-								<RouterProvider router={createAppRouter()} />
-							</WindowFrame>
-						</TooltipProvider>
-					</AssetsProvider>
+					<CareersProvider api={window.riftlegends.careers}>
+						<AssetsProvider api={window.riftlegends.assets}>
+							<ButtonClickSound />
+							<TooltipProvider>
+								<WindowFrame controls={window.riftlegends.window}>
+									{probe && <CoreProbe />}
+									<RouterProvider router={createAppRouter()} />
+								</WindowFrame>
+							</TooltipProvider>
+						</AssetsProvider>
+					</CareersProvider>
 				</CoreProvider>
 			</QueryClientProvider>
 		</I18nextProvider>,

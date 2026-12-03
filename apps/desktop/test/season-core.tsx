@@ -6,8 +6,15 @@ import type { ReactElement } from "react";
 import { I18nextProvider } from "react-i18next";
 import { vi } from "vitest";
 import { createCoreHost } from "../src/core-host/host";
+import { CareersProvider } from "../src/renderer/careers/careers";
 import { CoreProvider } from "../src/renderer/core";
-import type { CoreApi, CoreCommand, CoreFact } from "../src/shared/bridge";
+import type {
+	CareersApi,
+	CoreApi,
+	CoreCommand,
+	CoreFact,
+} from "../src/shared/bridge";
+import { noCareers } from "./fake-careers";
 
 type Send = CoreApi["send"];
 
@@ -20,8 +27,8 @@ export function hostCore(
 		command: CoreCommand,
 		send: (changed?: CoreCommand) => ReturnType<Send>,
 	) => ReturnType<Send> = (_command, send) => send(),
+	host: Pick<ReturnType<typeof createCoreHost>, "receive"> = createCoreHost(),
 ) {
-	const host = createCoreHost();
 	const listeners = new Set<(facts: readonly CoreFact[]) => void>();
 	let id = 0;
 	const receive = (message: object) =>
@@ -39,6 +46,7 @@ export function hostCore(
 		query: vi.fn(async (query) =>
 			receive({ op: "query", body: JSON.stringify(query) }),
 		),
+		end: vi.fn(async (sessionId: number) => receive({ op: "end", sessionId })),
 		subscribe: (listener: (facts: readonly CoreFact[]) => void) => {
 			listeners.add(listener);
 			return () => {
@@ -49,12 +57,16 @@ export function hostCore(
 	return api;
 }
 
-/** Renders `ui` against `api`, with the fictional content unless told otherwise (the test seam). */
+/**
+ * Renders `ui` against `api`, with the fictional content unless told
+ * otherwise (the test seam), and `careers` as the career library.
+ */
 export async function renderWithCore(
 	ui: ReactElement,
 	api: CoreApi,
 	locale = "en-US",
 	content: "fictional" | "real" = "fictional",
+	careers: CareersApi = noCareers(),
 ) {
 	window.history.replaceState(
 		null,
@@ -69,7 +81,9 @@ export async function renderWithCore(
 		<I18nextProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
 				<TooltipProvider>
-					<CoreProvider api={api}>{ui}</CoreProvider>
+					<CoreProvider api={api}>
+						<CareersProvider api={careers}>{ui}</CareersProvider>
+					</CoreProvider>
 				</TooltipProvider>
 			</QueryClientProvider>
 		</I18nextProvider>,

@@ -127,7 +127,6 @@ export function InspectionPanel(props: {
 	note?: ReactNode;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	accent: string;
 	children: ReactNode;
 }) {
 	return (
@@ -136,7 +135,7 @@ export function InspectionPanel(props: {
 			aria-labelledby={`${props.id}-title`}
 			open={props.open}
 			onToggle={(event) => props.onOpenChange(event.currentTarget.open)}
-			className={`group relative min-w-0 border-t-2 bg-panel px-[15px] py-3 ${props.accent}`}
+			className="group relative min-w-0 bg-panel px-[15px] py-3"
 		>
 			<summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
 				<ChevronRight
@@ -157,7 +156,7 @@ export function InspectionPanel(props: {
 			</summary>
 			<div
 				data-slot="panel-body"
-				className={`absolute inset-x-0 top-full z-30 max-h-[min(62vh,440px)] scroll-edge overscroll-contain border-t-2 bg-panel pr-[7px] pb-3 pl-[15px] shadow-[0_12px_32px_rgb(0_0_0/0.45)] ${props.accent}`}
+				className="absolute inset-x-0 top-full z-30 max-h-[min(62vh,440px)] scroll-edge overscroll-contain border-line border-t bg-panel pr-[7px] pb-3 pl-[15px] shadow-[0_12px_32px_rgb(0_0_0/0.45)]"
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: the panel's body scrolls by keyboard.
 				tabIndex={0}
 			>
@@ -186,21 +185,61 @@ function AreaAverage({ value }: { value: number }) {
 }
 
 /**
+ * A thin mark across an attribute's bar at a role average (#865), in the
+ * color of the radar's second shape, with the number in its tooltip.
+ */
+function AverageMark({
+	label,
+	value,
+	className,
+}: {
+	label: string;
+	value: number;
+	className: string;
+}) {
+	return (
+		<span
+			aria-hidden="true"
+			className={`pointer-events-none absolute inset-x-0 ${className}`}
+		>
+			<Tooltip content={label}>
+				<span
+					data-slot="average-mark"
+					className="pointer-events-auto absolute -inset-y-[5px] w-3 -translate-x-1/2"
+					style={{ left: `${value}%` }}
+				>
+					<span className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-warn shadow-[0_0_0_1px_var(--color-canvas)]" />
+				</span>
+			</Tooltip>
+		</span>
+	);
+}
+
+/** What a player's attributes are compared with on the bars (#865). */
+export interface AttributeAverage {
+	name: string;
+	attributes: Attributes;
+}
+
+/**
  * U5: a player's attributes by area. Estimated values (not measurable with
  * stats) keep their level color and carry a small asterisk, explained in its
  * tooltip (#858); attributes that matter little for the player's role are
- * dimmed and explained. Each name explains the attribute in its tooltip.
+ * dimmed and explained. Each name explains the attribute in its tooltip. An
+ * average, when given, marks each bar at its value (#865).
  */
 export function PlayerAttributes({
 	attributes,
 	role,
 	estimated = [],
 	size = "panel",
+	average,
 }: {
 	attributes: Attributes;
 	role: Role;
 	estimated?: readonly PlayerAttribute[] | undefined;
 	size?: CardSize;
+	average?: AttributeAverage | undefined;
 }) {
 	const { t } = useTranslation();
 	const style = CARD[size];
@@ -284,12 +323,31 @@ export function PlayerAttributes({
 													{t("draft.board.lowRelevance")}
 												</span>
 											)}
+											{average && (
+												<span className="sr-only">
+													{" "}
+													{t("draft.board.averageValue", {
+														name: average.name,
+														value: average.attributes[key],
+													})}
+												</span>
+											)}
 											<LevelBar
 												slot="level-bar"
 												value={value}
 												fill={levelFill[level]}
 												className={`absolute inset-x-0 ${style.bar}`}
 											/>
+											{average && (
+												<AverageMark
+													label={t("draft.board.averageValue", {
+														name: average.name,
+														value: average.attributes[key],
+													})}
+													value={average.attributes[key]}
+													className={style.bar}
+												/>
+											)}
 										</dd>
 									</div>
 								);

@@ -189,3 +189,24 @@ test("a trigger inside an open dialog shows its tooltip inside that dialog", asy
 		true,
 	);
 });
+
+// #894: closing a list returns focus to its button while the pointer already
+// rests on a trigger. Focus leaving another element must not cancel that hover.
+test("focus moving between other elements does not cancel a pending hover", async () => {
+	const user = userEvent.setup();
+	render(
+		<TooltipProvider delay={300}>
+			<input aria-label="Search" />
+			<button type="button">Compare</button>
+			<Tooltip content="Average of three">
+				<button type="button">Lane</button>
+			</Tooltip>
+		</TooltipProvider>,
+	);
+	screen.getByRole("textbox", { name: "Search" }).focus();
+	await user.hover(screen.getByRole("button", { name: "Lane" }));
+	screen.getByRole("button", { name: "Compare" }).focus();
+	expect((await screen.findByRole("tooltip")).textContent).toBe(
+		"Average of three",
+	);
+});

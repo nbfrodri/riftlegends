@@ -1,6 +1,7 @@
 import { DataTable } from "@rift-legends/ui-kit/components/data-table";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useGameDate } from "./careers/career-session";
 import { CoreErrorMessage } from "./core";
 import { useContentDatabase } from "./database/content-database";
 import type { DatabasePlayer } from "./database/database-filters";
@@ -9,7 +10,7 @@ import {
 	usePlayerColumns,
 } from "./database/player-columns";
 import { type OpenPlayer, PlayerDialog } from "./database/player-dialog";
-import { DraftSessionProvider } from "./draft/session";
+import { BrowseSessionProvider } from "./draft/session";
 import type { Bounds } from "./filter-panel";
 import { ActiveFilterChips, MarketFilterPanel } from "./market-filter-panel";
 import {
@@ -26,12 +27,12 @@ import { playerAge } from "./player-age";
 const bounds = (values: readonly number[]): Bounds | null =>
 	values.length > 0 ? [Math.min(...values), Math.max(...values)] : null;
 
-/** The `/mercado` route: its own core session, outside any series. */
+/** The `/mercado` screen: the career's session inside one, its own outside. */
 export function MarketScreen() {
 	return (
-		<DraftSessionProvider>
+		<BrowseSessionProvider>
 			<Market />
-		</DraftSessionProvider>
+		</BrowseSessionProvider>
 	);
 }
 
@@ -42,17 +43,18 @@ function Market() {
 		useContentDatabase();
 	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
+	const date = useGameDate();
 	const shown = useMemo(
-		() => filterPlayers(players, filters),
-		[players, filters],
+		() => filterPlayers(players, filters, date),
+		[players, filters, date],
 	);
 	const ranges = useMemo(
 		() => ({
 			teams: teams.map((team) => ({ value: team.id, label: team.name })),
-			age: bounds(players.flatMap((p) => playerAge(p.birthDate) ?? [])),
+			age: bounds(players.flatMap((p) => playerAge(p.birthDate, date) ?? [])),
 			rating: bounds(players.map((p) => p.level)) ?? ([0, 100] as const),
 		}),
-		[players, teams],
+		[players, teams, date],
 	);
 	const filterBy = useCallback(
 		(key: CellFilterKey, player: DatabasePlayer) =>
@@ -127,6 +129,7 @@ function Market() {
 					key={open.player.id}
 					open={open}
 					players={players}
+					averages={data?.averages ?? []}
 					championNames={championNames}
 					onClose={() => setOpen(null)}
 				/>

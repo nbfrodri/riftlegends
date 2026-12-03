@@ -12,7 +12,7 @@ import { ChampionCard } from "./draft/board/champion-card";
 import { ChampionPortrait } from "./draft/champion-portrait";
 import { PortraitFrame } from "./draft/portrait-frame";
 import { useRealBlock } from "./draft/real-content";
-import { DraftSessionProvider, useDraftSession } from "./draft/session";
+import { BrowseSessionProvider, useDraftSession } from "./draft/session";
 
 interface Selection {
 	id: string;
@@ -123,12 +123,12 @@ function FullList({
 	);
 }
 
-/** The `/campeones` route: its own core session, outside any series. */
+/** The `/campeones` screen: the career's session inside one, its own outside. */
 export function ChampionsScreen() {
 	return (
-		<DraftSessionProvider>
+		<BrowseSessionProvider>
 			<ChampionsCatalog />
-		</DraftSessionProvider>
+		</BrowseSessionProvider>
 	);
 }
 

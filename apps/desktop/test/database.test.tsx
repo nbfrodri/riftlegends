@@ -198,6 +198,77 @@ it("#858: the player card shows the attribute radar and compares with another pl
 	).toBeTruthy();
 });
 
+it("#865: compares the player with the averages of their role", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
+	const card = within(dialog);
+	const compare = card.getByRole("combobox", { name: "Compare with" });
+	await user.click(compare);
+	const averages = within(
+		await screen.findByRole("group", { name: "Role average" }),
+	)
+		.getAllByRole("option")
+		.map((option) => option.textContent);
+	expect(averages).toEqual([
+		// The content has no second divisions: the region would repeat the league.
+		"LCK averageTheir league",
+		"World averageEvery league",
+		"Starters averageTop leagues",
+	]);
+	await user.click(screen.getByRole("option", { name: /^LCK average/ }));
+	expect(compare.textContent).toContain("LCK average");
+	expect(
+		within(card.getByRole("list", { name: "Legend" }))
+			.getAllByRole("listitem")
+			.map((item) => item.textContent),
+	).toEqual(["Faker", "LCK average"]);
+	expect(
+		card.getByRole("list", { name: "Profile by area: Faker and LCK average" }),
+	).toBeTruthy();
+	// The LCK mids' mean of each attribute, marked on its bar and read after it.
+	const leagueOf = new Map(teams.map((team) => [team.id, team.league]));
+	const lckMids = players.filter(
+		(p) => p.role === "mid" && leagueOf.get(p.team) === "LCK",
+	);
+	const attributes = new Map(
+		real.match.players.map((p) => [p.id, p.attributes]),
+	);
+	const lanes = lckMids.map((p) => attributes.get(p.id)?.lanes ?? 0);
+	const sum = lanes.reduce((a, b) => a + b, 0);
+	// Rounded half to even, as the core does.
+	const floor = Math.floor(sum / lanes.length);
+	const twice = 2 * (sum - floor * lanes.length);
+	const mean =
+		twice > lanes.length || (twice === lanes.length && floor % 2 === 1)
+			? floor + 1
+			: floor;
+	// One mark per attribute: twenty-five since #900.
+	expect(dialog.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
+		25,
+	);
+	expect(card.getByText("Laning").nextElementSibling?.textContent).toMatch(
+		new RegExp(`LCK average: ${mean}$`),
+	);
+	// The world average marks the bars too; a player marks none.
+	await user.click(compare);
+	await user.click(
+		await screen.findByRole("option", { name: /^World average/ }),
+	);
+	expect(card.getByText("Laning").nextElementSibling?.textContent).toMatch(
+		/World average: \d+$/,
+	);
+	await user.click(compare);
+	await user.type(
+		screen.getByRole("combobox", { name: "Search player" }),
+		"Chov",
+	);
+	await user.click(await screen.findByRole("option", { name: /^Chovy/ }));
+	expect(document.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
+		0,
+	);
+});
+
 it("#858: Escape in the comparison list closes the list, not the card", async () => {
 	const user = await open();
 	await user.click(rowOf("Faker"));

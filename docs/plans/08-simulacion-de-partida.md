@@ -59,7 +59,7 @@
 ### Cómo se juega un game
 
 1. **Perfil:** antes de empezar, cada equipo tiene una fuerza por fase (temprana, media y tardía) y por tipo de disputa (línea, jungla, pelea, objetivo y asedio). Sale del draft, los atributos, la maestría y los factores mentales. Todo en punto fijo, con su desglose.
-2. **Forma del día:** una tirada por equipo y partida, con su propio flujo (minuto 0), que suma a todas las disputas. Sin ella, decenas de tiradas independientes hacen que el favorito gane siempre; la constancia la ensancha o estrecha (F10).
+2. **Forma del día:** una tirada por equipo y una por jugador en cada partida, con su propio flujo (minuto 0). La de equipo suma a todas las disputas; la de cada jugador, por su peso en las disputas en las que está vivo ([#770](#constancia-por-jugador-implementada-770-01-12-2026)). Sin ella, decenas de tiradas independientes hacen que el favorito gane siempre; la constancia de cada jugador ensancha o estrecha la suya (F10).
 3. **Bucle por minuto.** En cada minuto se resuelven las disputas que tocan: líneas y jungla al principio; dragón, heraldo, barón y elder cuando aparecen; peleas y asedios en el juego medio y tardío.
 4. **Disputa:** la probabilidad de ganarla sale del perfil de la fase, el estado (oro, objetivos, buffs) y el estilo de riesgo. Se calcula con una tabla entera de tipo logística, sin `exp`. La tirada usa un flujo propio `deriveSeed(seed, match, game, minuto, disputa)`, así que añadir una disputa no desplaza las demás.
 5. **Estado:** cada resultado cambia oro, torres, objetivos, muertes y tiempos de reaparición. El oro pesa menos según avanza la partida (curva de contenido).
@@ -162,7 +162,7 @@ Medida con `calibration/calibration.test.ts`: dos equipos sintéticos medios, se
 | K4 remontada con 3.000 de oro en contra al 20 | 15–30 % | 20,9 % |
 | K5 lado azul con equipos iguales | 50–54 % | 52,7 % |
 
-Constantes que más mueven las bandas: `EDGE_SCALE` (lo decisiva que es cada disputa), `FORM` (forma del día), `TAKE` y `PUSH_FROM` (ritmo de estructuras), `TEMPO_CHANCE` y `EXCHANGE_CHANCE` (peleas) y `rules.blueSide`.
+Constantes que más mueven las bandas: `EDGE_SCALE` (lo decisiva que es cada disputa), `TEAM_FORM` y `PLAYER_FORM` (forma del día), `TAKE` y `PUSH_FROM` (ritmo de estructuras), `TEMPO_CHANCE` y `EXCHANGE_CHANCE` (peleas) y `rules.blueSide`.
 
 `match.ended.decisive` apunta al evento por su índice entre los `match.event` del game: el handler no conoce las posiciones del registro.
 
@@ -1025,7 +1025,7 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | C1 | Con los puntos de los hechizos a 0, la partida de la semilla 42 es la de `SIM_VERSION` 22 byte a byte (`test/fixtures/neutral-374-42.golden`). |
 | Regresión | K1–K22 en verde en los cuatro pools sin tocar ninguna banda. |
 | Versión | `SIM_VERSION` **23**. |
-| Cara a cara (C3) | Los dos hechizos de cada jugador, apilados en una pista fija de 20 px (iconos de 18 px) entre el campeón y el nombre (como el marcador del cliente), en el orden del snapshot. Icono oficial de CommunityDragon (`spells/<id>.png`, 64×64, en la caché con host exacto, SHA-256, tamaño máximo y cabecera PNG; la pantalla de carga lo espera, #555) y, sin caché, un dibujo propio de Lucide. En recarga, el icono se atenúa en gris y lleva encima el tiempo que falta en minutos, con formato m:ss («4:30», «0:45»; decisión del usuario del 29-11), en texto normal sin fondo, por encima de la insignia del campeón. El tiempo sale del snapshot del minuto más los `spent` de los hechos hasta el segundo de la reproducción (`spell-timers.ts`). El lector oye «Flash listo», «Barrera lista» o «Flash en recarga, 4 minutos 30 segundos»; el tooltip Caja da el nombre. Sin ninguna columna nueva: cabe a 1280×720. Petición del usuario del 28-11, en #685. |
+| Cara a cara (C3) | Los dos hechizos de cada jugador, apilados en una pista fija de 20 px (iconos de 18 px) entre el campeón y el nombre (como el marcador del cliente), en el orden del snapshot. Icono oficial de CommunityDragon (`spells/<id>.png`, 64×64, en la caché con host exacto, SHA-256, tamaño máximo y cabecera PNG; la pantalla de carga lo espera, #555) y, sin caché, un dibujo propio de Lucide. En recarga, el icono se atenúa en gris y lleva encima el tiempo que falta en minutos, con formato m:ss («4:30», «0:45»; decisión del usuario del 29-11), en texto normal sin fondo, por encima de la insignia del campeón. El tiempo sale del snapshot del minuto más los `spent` de los hechos hasta el segundo de la reproducción (`spell-timers.ts`). El lector oye «Flash listo», «Barrera lista» o «Flash en recarga, 4 minutos 30 segundos»; el tooltip Caja da el nombre y el estado («Disponible» o «En recarga, vuelve en 4:30», #875). Sin ninguna columna nueva: cabe a 1280×720. Petición del usuario del 28-11, en #685. |
 | Pendiente | Ulti en el cara a cara y causas en el desglose, con #358; tabla por identidad y jugada que busca al laner sin Flash, con #356. |
 
 ### Troceado (milestone «Fase 3.5 — Simulación por composiciones»)
@@ -1188,6 +1188,20 @@ Tabla de [atributos de jugador](#atributos-de-jugador) y [registro de simulació
 | Neutrales | Las partidas de C1 (`neutral.test.ts`) se regeneran con el código anterior a #339 y a #374 más los dos pesos nuevos: coinciden byte a byte con las de ahora, así que los recursos siguen siendo neutros. |
 | Rendimiento | 6.400 partidas de calibración: 45 s antes y 42 s después (ruido); sin coste medible. |
 | Versión | `SIM_VERSION` **27**; goldens regenerados. |
+
+### Constancia por jugador implementada (#770, 01-12-2026)
+
+Decisión 5 de [#762](#decisiones-del-usuario-29-11-2026).
+
+| Tema | Qué quedó |
+| --- | --- |
+| Código | `match/form.ts`. Cada lado tira primero su forma de equipo y después la de cada jugador, en orden de rol, en el flujo de la forma (minuto 0). La de cada jugador se multiplica por su varianza: 1 % más por cada punto de constancia bajo 50 (entre 50 % y 200 %), como antes hacía la media. Sin serie no hay capa mental y todas valen 100 %. |
+| Disputas | La causa `form` suma la tirada de equipo y la de cada vivo por su peso en la disputa. Un muerto no aporta su forma; la monotonía (D5) la mantiene `numbers`, que vale mucho más. |
+| Reparto de `FORM` | `PLAYER_FORM` = 600.000 (el rango de antes) y `TEAM_FORM` = 537.000 (600.000 × √0,8). Con cinco pesos iguales, una disputa recibe un quinto de la varianza de los jugadores, así que una pelea varía como antes. En su línea, un jugador varía más que antes. |
+| Calibración | Sin tocar bandas ni otras constantes. K1–K30 en verde. El K4 de la partida suelta con contenido ficticio bajaba de 15,6 a 13,0 % con 700 semillas, pero con 4.000 da 15,3 % frente a 15,4 % con el modelo anterior: era ruido de una muestra en el borde. Por decisión del usuario (01-12) pasa de `risk.test.ts` a `calibration.test.ts` con 4.000 partidas, como K5 en #339; la banda no cambia. K1 (600 partidas, +10): control 67,83 → 66,50 %; empaquetado 68,67 → 67,50 %; campeones reales 66,17 → 65,83 %; real 64,50 → 64,17 %. K4 (1.000 partidas): control 17,6 → 15,4 %; empaquetado 16,5 → 16,1 %; campeones reales 16,8 % igual; real 17,6 → 16,3 %. El control queda cerca del suelo de K4 (15 %). |
+| Neutrales | Las partidas de C1 (`neutral.test.ts`) se regeneran con el código anterior a #339 y a #374 más #768 y este cambio: coinciden byte a byte con las de ahora. |
+| Oro final | Arreglo aparte: cuando el nexo cae en el segundo 0 de un minuto, el lado cobraba el oro pasivo de ese minuto y sus jugadores no (pasaba ya en ~1,5 % de las semillas). Ahora no lo cobra nadie, como cuentan las estadísticas de `match.ended`. Los hechos no cambian. |
+| Versión | `SIM_VERSION` **29**; goldens regenerados. |
 
 ## Detalle movido del registro de decisiones
 

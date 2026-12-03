@@ -21,6 +21,7 @@ import type { ReactElement } from "react";
 import { I18nextProvider } from "react-i18next";
 import { vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
+import { CareersProvider } from "../src/renderer/careers/careers";
 import { CoreProvider } from "../src/renderer/core";
 import type {
 	AssetsApi,
@@ -28,6 +29,7 @@ import type {
 	CoreCommand,
 	CoreFact,
 } from "../src/shared/bridge";
+import { noCareers } from "./fake-careers";
 
 /** The real content set, as the core host offers it (plan 11). */
 const real = () => {
@@ -65,6 +67,7 @@ function draftCore(match = packagedMatchContent, draft = packagedDraftContent) {
 			}
 			return next.response as never;
 		}),
+		end: async () => ({ ok: true as const }),
 		query: vi.fn(async (query) => {
 			if (!session) throw new Error("no session");
 			return draftDispatcher.query(session, query as never);
@@ -144,7 +147,9 @@ export async function renderWithDraftCore(
 			<QueryClientProvider client={client}>
 				<TooltipProvider>
 					<CoreProvider api={core.api}>
-						{assets ? <AssetsProvider api={assets}>{ui}</AssetsProvider> : ui}
+						<CareersProvider api={noCareers()}>
+							{assets ? <AssetsProvider api={assets}>{ui}</AssetsProvider> : ui}
+						</CareersProvider>
 					</CoreProvider>
 				</TooltipProvider>
 			</QueryClientProvider>

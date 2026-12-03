@@ -7,6 +7,7 @@ import {
 	competitionCommands,
 	competitionQueries,
 	decodeFact,
+	ERROR_CODES,
 	encodeFact,
 	parseCommand,
 	parseQuery,
@@ -120,13 +121,18 @@ describe("career.load (P9)", () => {
 	});
 
 	it("is the only kind a career session adds to the core's catalog", () => {
-		const { "career.load": load, ...core } = careerSessionCommands.kinds;
+		// `career.create` takes the name and ironman too (#805).
+		const {
+			"career.load": load,
+			"career.create": create,
+			...core
+		} = careerSessionCommands.kinds;
+		const { "career.create": _, ...shared } = careerCommands.kinds;
 		expect(load).toBeDefined();
-		expect(core).toEqual(careerCommands.kinds);
+		expect(create).toBeDefined();
+		expect(Object.keys(core)).toEqual(Object.keys(shared));
 		for (const [kind, schema] of Object.entries(core))
-			expect(schema).toBe(
-				(careerCommands.kinds as Record<string, unknown>)[kind],
-			);
+			expect(schema).toBe((shared as Record<string, unknown>)[kind]);
 	});
 });
 
@@ -159,6 +165,29 @@ describe("career.created", () => {
 		expect(
 			careerFacts.schema.safeParse({ ...fact, simVersion: 0 }).success,
 		).toBe(false);
+	});
+});
+
+describe("career.upgraded", () => {
+	const fact = {
+		type: "career.upgraded",
+		position: 120,
+		fromSimVersion: 26,
+		simVersion: 28,
+		gameVersion: "0.2.0",
+	};
+
+	it("carries the rules the career leaves and the ones it takes", () => {
+		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
+		const { fromSimVersion: _, ...noFrom } = fact;
+		expect(careerFacts.schema.safeParse(noFrom).success).toBe(false);
+		expect(
+			careerFacts.schema.safeParse({ ...fact, simVersion: 0 }).success,
+		).toBe(false);
+	});
+
+	it("comes with the error of a career newer than the app", () => {
+		expect(ERROR_CODES).toContain("career-too-new");
 	});
 });
 

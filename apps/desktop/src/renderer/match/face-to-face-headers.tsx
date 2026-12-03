@@ -7,11 +7,12 @@ import type { TeamNames } from "./scoreboard";
  * The player column's tracks, shared by its header and every row: photo,
  * the visible part of the champion badge, the two summoner spells (#374),
  * then the name. Fixed widths, so the name starts at the same place whatever
- * the font (#548).
+ * the font (#548); they grow with the window from `--photo` and `--spell`
+ * (#876).
  */
 export const playerTracks = {
-	blue: "grid grid-cols-[38px_16px_20px_minmax(0,1fr)] items-center",
-	red: "grid grid-cols-[minmax(0,1fr)_20px_16px_38px] items-center",
+	blue: "grid grid-cols-[calc(var(--photo)*0.8)_calc(var(--photo)*0.32)_calc(var(--spell)+6px)_minmax(0,1fr)] items-center",
+	red: "grid grid-cols-[minmax(0,1fr)_calc(var(--spell)+6px)_calc(var(--photo)*0.32)_calc(var(--photo)*0.8)] items-center",
 } as const;
 /** The name sits next to the pictures: start-aligned, mirrored on red (#548). */
 export const nameAlign = {

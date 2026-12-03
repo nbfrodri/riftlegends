@@ -1,8 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { registerCoreIpc } from "../src/main/core-ipc";
-import { coreChannels } from "../src/shared/bridge";
+import { careerChannels, coreChannels } from "../src/shared/bridge";
 
-type Handler = (event: { senderFrame: unknown }, body?: string) => unknown;
+type Handler = (event: { senderFrame: unknown }, body?: unknown) => unknown;
 
 function setup() {
 	const mainFrame = { id: "main" };
@@ -27,6 +27,8 @@ function setup() {
 			body,
 		})),
 		query: vi.fn(async () => ({ ok: true, view: {} })),
+		library: vi.fn(async () => ({ ok: true, careers: [] })),
+		end: vi.fn(async () => ({ ok: true })),
 		subscribe: vi.fn((listener: typeof push) => {
 			push = listener;
 			return () => {
@@ -38,7 +40,7 @@ function setup() {
 	registerCoreIpc(window as never, ipc as never, bridge as never, warn);
 	const invoke = (
 		channel: string,
-		body?: string,
+		body?: unknown,
 		senderFrame: unknown = mainFrame,
 	) => handlers.get(channel)?.({ senderFrame }, body);
 	return { window, handlers, bridge, invoke, push: () => push, closed, warn };
@@ -55,12 +57,32 @@ test("forwards open, send and query from the main frame", async () => {
 	expect(bridge.query).toHaveBeenCalledWith("q");
 });
 
+test("forwards the career library's requests from the main frame (plan 28)", async () => {
+	const { invoke, bridge } = setup();
+	const body = JSON.stringify({ action: "list" });
+	expect(await invoke(careerChannels.library, body)).toEqual({
+		ok: true,
+		careers: [],
+	});
+	// Main relays the text as it came; the core validates it (X5).
+	expect(bridge.library).toHaveBeenCalledExactlyOnceWith(body);
+});
+
+test("forwards the end of a session from the main frame (plan 14, M5)", async () => {
+	const { invoke, bridge } = setup();
+	expect(await invoke(coreChannels.end, 3)).toEqual({ ok: true });
+	// Main relays the id as it came; the core validates it.
+	expect(bridge.end).toHaveBeenCalledExactlyOnceWith(3);
+});
+
 test("rejects and logs requests from another frame (P3)", async () => {
 	const { invoke, bridge, warn } = setup();
 	for (const channel of [
 		coreChannels.open,
 		coreChannels.send,
 		coreChannels.query,
+		coreChannels.end,
+		careerChannels.library,
 	]) {
 		await expect(
 			Promise.resolve().then(() => invoke(channel, "x", { id: "iframe" })),
@@ -68,7 +90,10 @@ test("rejects and logs requests from another frame (P3)", async () => {
 	}
 	expect(bridge.open).not.toHaveBeenCalled();
 	expect(bridge.send).not.toHaveBeenCalled();
-	expect(warn).toHaveBeenCalledTimes(3);
+	expect(bridge.query).not.toHaveBeenCalled();
+	expect(bridge.library).not.toHaveBeenCalled();
+	expect(bridge.end).not.toHaveBeenCalled();
+	expect(warn).toHaveBeenCalledTimes(5);
 });
 
 test("pushes facts to the window and stops when it closes", () => {

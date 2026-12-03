@@ -43,14 +43,18 @@ describe("side choice (U2)", () => {
 		const crumb = screen.getByRole("navigation", { name: "You are here" });
 		expect(within(crumb).getByText("Side and order")).toBeTruthy();
 		// #376: blue and red only for map sides; the draft order is neutral.
-		const card = (name: string) =>
-			screen.getByRole("radio", { name }).closest("label")?.className ?? "";
-		expect(card("Blue side")).toMatch(/\bborder-side-blue\b/);
-		expect(card("Red side")).toMatch(/\bborder-side-red\b/);
-		for (const order of ["First pick", "Last pick"]) {
-			expect(card(order)).toMatch(/\bborder-text\b/);
-			expect(card(order)).not.toMatch(/border-(side-blue|action)\b/);
-		}
+		// #871: the side colour is on the map icon, not on a top border.
+		const label = (name: string) =>
+			screen.getByRole("radio", { name }).closest("label");
+		const card = (name: string) => label(name)?.className ?? "";
+		const icon = (name: string) =>
+			label(name)?.querySelector("svg")?.getAttribute("class") ?? "";
+		expect(icon("Blue side")).toMatch(/\btext-side-blue\b/);
+		expect(icon("Red side")).toMatch(/\btext-side-red\b/);
+		for (const choice of ["Blue side", "Red side", "First pick", "Last pick"])
+			expect(card(choice)).not.toMatch(/border-(?:t-|side|text)/);
+		for (const order of ["First pick", "Last pick"])
+			expect(icon(order)).not.toMatch(/side-(?:blue|red)|action/);
 		await user.click(screen.getByRole("radio", { name: "First pick" }));
 		await user.click(screen.getByRole("button", { name: "Confirm choice" }));
 		await screen.findByRole("button", { name: "Go to draft" });
@@ -226,13 +230,15 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 	const score = await screen.findByRole("group", { name: "Series score" });
 	const { getByText } = within(score);
 	expect(getByText("Game 1")).toBeTruthy();
-	expect(score.textContent).toContain("Shoal1 – 0Forge");
+	// #873: win boxes, no number; the score is read in words.
+	expect(getByText("Shoal 1, Forge 0, best of 5")).toBeTruthy();
+	expect(score.textContent).not.toMatch(/\d – \d/);
 	expect(getByText("Shoal").classList.contains("text-side-blue")).toBe(true);
 	expect(getByText("Forge").classList.contains("text-side-red")).toBe(true);
 
 	await user.click(await screen.findByRole("button", { name: "Next game" }));
 	expect(getByText("Game 2")).toBeTruthy();
-	expect(score.textContent).toContain("Forge0 – 1Shoal");
+	expect(getByText("Forge 0, Shoal 1, best of 5")).toBeTruthy();
 	expect(getByText("Forge").className).not.toMatch(/text-side-(blue|red)/);
 	expect(getByText("Shoal").className).not.toMatch(/text-side-(blue|red)/);
 
@@ -241,7 +247,7 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 	await user.click(await screen.findByRole("button", { name: "Go to draft" }));
 	await screen.findByRole("heading", { level: 1, name: "Draft" });
 
-	expect(score.textContent).toContain("Forge0 – 1Shoal");
+	expect(getByText("Forge 0, Shoal 1, best of 5")).toBeTruthy();
 	expect(getByText("Forge").classList.contains("text-side-blue")).toBe(true);
 	expect(getByText("Shoal").classList.contains("text-side-red")).toBe(true);
 });
