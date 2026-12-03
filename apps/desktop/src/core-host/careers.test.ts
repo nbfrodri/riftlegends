@@ -101,17 +101,14 @@ describe("deleting a career through the host (B6)", () => {
 		});
 	});
 
-	it("deletes a career a session has open and ends that session (#809)", async () => {
-		const kept = newCareer().id;
+	it("does not delete a career a session still holds: career-busy (M5 ends it first)", async () => {
 		const { core, game, id } = newCareer();
 		expect(await client(core).library({ action: "remove", id })).toEqual({
-			ok: true,
-		});
-		expect(careerFiles()).toEqual([`${kept}.sqlite`]);
-		expect(game.attempt("season.playDay", { day: 0, maxSeries: 1 })).toEqual({
 			ok: false,
-			error: { code: "unknown-session", params: { sessionId: game.sessionId } },
+			error: { code: "career-busy", params: {} },
 		});
+		expect(careerFiles()).toContain(`${id}.sqlite`);
+		expect(game.query("season.overview", {})).toBeTruthy();
 	});
 });
 
