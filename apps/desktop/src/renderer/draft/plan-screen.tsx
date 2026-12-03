@@ -127,18 +127,21 @@ function Option(props: {
 				onChange={props.onSelect}
 				className="peer absolute size-px opacity-0"
 			/>
-			<span className="flex h-full flex-col gap-2 border border-line bg-panel p-[14px] hover:bg-surface outline-offset-[-2px] peer-checked:border-action peer-checked:bg-surface peer-checked:outline-2 peer-checked:outline-action peer-focus-visible:outline-3 peer-focus-visible:outline-action">
-				<span className="flex items-center gap-2 font-bold">
+			<span className="flex h-full flex-col justify-center gap-[clamp(6px,1vh,14px)] border border-line bg-panel p-[clamp(12px,1.1vw,24px)] text-[clamp(14px,0.95vw,20px)] hover:bg-surface outline-offset-[-2px] peer-checked:border-action peer-checked:bg-surface peer-checked:outline-2 peer-checked:outline-action peer-focus-visible:outline-3 peer-focus-visible:outline-action">
+				<span className="flex items-center gap-2 font-bold text-[1.1em]">
 					{props.objective ? (
 						<MapIcon
 							kind={props.objective}
-							size="size-5"
+							size="size-[1.25em]"
 							fallback={
-								<Icon aria-hidden="true" className="size-5 text-action" />
+								<Icon
+									aria-hidden="true"
+									className="size-[1.25em] text-action"
+								/>
 							}
 						/>
 					) : (
-						<Icon aria-hidden="true" className="size-5 text-action" />
+						<Icon aria-hidden="true" className="size-[1.25em] text-action" />
 					)}
 					{props.label}
 					{props.suggested && (
@@ -147,7 +150,7 @@ function Option(props: {
 						</span>
 					)}
 				</span>
-				<span className="text-[14px] text-muted">{props.hint}</span>
+				<span className="text-muted">{props.hint}</span>
 			</span>
 		</label>
 	);
@@ -167,7 +170,8 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 
 	return (
 		<>
-			<div className="grid flex-1 content-start gap-5">
+			{/* #876: the three levers share the window's height, like the draft board (#503). */}
+			<div className="grid min-h-0 flex-[1_1_0px] auto-rows-fr gap-[clamp(12px,2vh,28px)]">
 				{levers.map(({ lever, icon: Icon, options: choices }) => (
 					<fieldset
 						key={lever}
@@ -175,8 +179,8 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 						className="m-0 grid min-w-0 grid-cols-[minmax(180px,1fr)_3fr] items-stretch gap-x-6 border-0 p-0"
 					>
 						<div>
-							<h3 className="flex items-center gap-2 font-bold font-display text-[18px]">
-								<Icon aria-hidden="true" className="size-5 text-action" />
+							<h3 className="flex items-center gap-2 font-bold font-display text-[clamp(18px,1.4vw,30px)]">
+								<Icon aria-hidden="true" className="size-[1.1em] text-action" />
 								{t(`draft.plan.${lever}`)}
 							</h3>
 						</div>
@@ -217,13 +221,15 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 						{t("draft.plan.why")}
 					</h3>
 					{plan.causes.length > 0 ? (
-						<ul className="mt-2 grid gap-1 text-[14px]">
+						<ul className="mt-2 grid gap-1 text-[clamp(14px,0.95vw,19px)]">
 							{plan.causes.map((cause) => (
 								<li key={cause.key}>{reason(cause)}</li>
 							))}
 						</ul>
 					) : (
-						<p className="mt-2 text-[14px]">{t("draft.plan.noReasons")}</p>
+						<p className="mt-2 text-[clamp(14px,0.95vw,19px)]">
+							{t("draft.plan.noReasons")}
+						</p>
 					)}
 				</section>
 				<Button

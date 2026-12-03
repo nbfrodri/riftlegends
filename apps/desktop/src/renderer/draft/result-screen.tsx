@@ -97,7 +97,7 @@ export function SeriesResult(props: {
 				action={props.action}
 				format={props.format}
 			/>
-			<div className="grid min-w-0 gap-2 short:gap-1">
+			<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-2 short:gap-1">
 				<Tabs games={props.games} selected={selected} onSelect={setSelected} />
 				<section
 					role="tabpanel"
@@ -105,7 +105,7 @@ export function SeriesResult(props: {
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: WAI-ARIA tabs pattern, the panel is the next stop after the tabs
 					tabIndex={0}
 					aria-labelledby={`result-tab-${selected}`}
-					className="min-w-0"
+					className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col"
 				>
 					{game ? (
 						<GameReport game={game} summary={props.summary} showWinner />
