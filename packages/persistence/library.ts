@@ -136,6 +136,11 @@ const inspect = <T>(path: string, read: (db: DatabaseSync) => T) => {
 	} catch {
 		return undefined;
 	} finally {
+		// In WAL the last connection to close removes `-wal` and `-shm`, which
+		// `query_only` would forbid: reading leaves the folder as it found it.
+		try {
+			db?.exec("PRAGMA query_only = OFF");
+		} catch {}
 		db?.close();
 	}
 };
