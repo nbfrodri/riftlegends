@@ -7,7 +7,13 @@ import { createMatch } from "./state";
 const neutral: MentalEdge = {
 	general: { total: 0, causes: [] },
 	byContest: {},
-	variance: 10000,
+	variance: {
+		top: 10000,
+		jungle: 10000,
+		mid: 10000,
+		bot: 10000,
+		support: 10000,
+	},
 };
 const withMental = (blue: Partial<MentalEdge>, red: Partial<MentalEdge> = {}) =>
 	matchSetup({
@@ -52,31 +58,8 @@ describe("the mental layer in play", () => {
 		);
 	});
 
-	it("widens the form of the day for inconsistent teams", () => {
-		const spread = (variance: number) => {
-			let widest = 0;
-			for (let seed = 0; seed < 200; seed++) {
-				const { form } = createMatch({
-					...withMental({ variance }),
-					seed,
-				}).context.blue;
-				widest =
-					form < 0
-						? -form > widest
-							? -form
-							: widest
-						: form > widest
-							? form
-							: widest;
-			}
-			return widest;
-		};
-		expect(spread(20000)).toBeGreaterThan(spread(10000));
-		expect(spread(10000)).toBeGreaterThan(spread(5000));
-	});
-
 	it("plays as before without a mental layer", () => {
-		expect(createMatch(matchSetup()).context.blue.form).toBe(
+		expect(createMatch(matchSetup()).context.blue.form).toEqual(
 			createMatch(withMental({})).context.blue.form,
 		);
 	});

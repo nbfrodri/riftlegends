@@ -33,6 +33,7 @@ export const ERROR_CODES = [
 	// Career persistence (plan 13)
 	"replay-unavailable",
 	"unknown-career",
+	"career-too-new",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
