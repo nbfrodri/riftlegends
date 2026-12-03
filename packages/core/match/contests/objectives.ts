@@ -19,10 +19,21 @@ const PRIORITY_POINTS = 30_000;
 const soul = (state: MatchState) =>
 	state.blue.dragons >= SOUL || state.red.dragons >= SOUL;
 
+type Rules = MatchState["context"]["rules"]["objectives"];
+
+/**
+ * The minute from which an untaken objective leaves its pit: the grubs
+ * despawn and the herald makes way for the baron. The rest stay.
+ */
+export const LEAVES = {
+	grub: (rules: Rules) => minuteOf(rules.grub.despawn),
+	herald: (rules: Rules) => minuteOf(rules.baron.first),
+} as const;
+
 const AVAILABLE: Record<Objective, (state: MatchState) => boolean> = {
 	dragon: (state) => !soul(state),
 	herald: (state) =>
-		state.minute < minuteOf(state.context.rules.objectives.baron.first),
+		state.minute < LEAVES.herald(state.context.rules.objectives),
 	baron: () => true,
 	elder: soul,
 };
@@ -101,6 +112,12 @@ const objective = (kind: Objective, id: number): Contest => ({
 	},
 });
 
+/** Whether the void grubs are up: spawned, not yet gone and untaken. */
+export const grubUp = (state: MatchState) =>
+	state.minute >= state.objectives.grub &&
+	state.minute < LEAVES.grub(state.context.rules.objectives) &&
+	state.blue.grubs + state.red.grubs === 0;
+
 /** Chance, per 10,000, that the loser of the group still takes one grub (2-1). */
 const GRUB_SPLIT = 1500;
 
@@ -111,10 +128,7 @@ const GRUB_SPLIT = 1500;
  */
 const grub: Contest = {
 	id: CONTEST_IDS.grub,
-	due: (state) =>
-		state.minute >= state.objectives.grub &&
-		state.minute < minuteOf(state.context.rules.objectives.grub.despawn) &&
-		state.blue.grubs + state.red.grubs === 0,
+	due: grubUp,
 	resolve(state, rng, second) {
 		const priority = (side: Side): MatchCause | undefined =>
 			state.context[side].strategy.objectives === FAVOURED_BY.herald
