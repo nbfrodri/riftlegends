@@ -23,7 +23,11 @@ export const coreChannels = {
 } as const;
 
 /** The career library, through the core (plan 28). */
-export const careerChannels = { library: "careers:library" } as const;
+export const careerChannels = {
+	library: "careers:library",
+	export: "careers:export",
+	import: "careers:import",
+} as const;
 
 /** The careers saved in `userData/careers`; the renderer only names ids. */
 export interface CareersApi {
@@ -31,6 +35,14 @@ export interface CareersApi {
 	list(): Promise<{ ok: true; careers: CareerEntry[] } | Failure>;
 	/** Deletes a closed career with its journals and its backups (B6). */
 	remove(id: string): Promise<{ ok: true } | Failure>;
+	/** Main's save dialog, then a `.rlcareer` copy of the career (X1). */
+	export(id: string): Promise<{ ok: true; canceled: boolean } | Failure>;
+	/** Main's open dialog, then the chosen file as a new career (X2). */
+	import(): Promise<
+		| { ok: true; canceled: true }
+		| { ok: true; canceled: false; id: string }
+		| Failure
+	>;
 }
 
 export const assetChannels = {

@@ -36,29 +36,48 @@ const tile =
 const label =
 	"relative font-display font-bold text-[clamp(18px,2vw,36px)] leading-tight tracking-heading";
 
-/** «Continuar» opens the last opened career that can be opened (L4). */
+/** Three actions fit the career tile at the minimum window. */
+const compact = "py-[6px]";
+
+/**
+ * «Continuar» opens the last opened career that can be opened (L4), «Nueva»
+ * starts one (N1) and «Cargar» lists the saved ones.
+ */
 function CareerActions() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const open = useOpenCareer();
-	const last = useCareerList().data?.find(canOpen);
+	const careers = useCareerList().data ?? [];
+	const last = careers.find(canOpen);
 	return (
 		<div className="relative mt-3 flex flex-col gap-2">
-			<div className="flex flex-wrap gap-2">
+			{/* «Continuar» fills the first row; «Nueva» and «Cargar» share the second. */}
+			<div className="grid grid-cols-2 gap-2">
 				{last && (
 					<Button
 						disabled={open.isPending}
 						onClick={() => open.mutate(last.id)}
+						className={cn(compact, "col-span-2")}
 					>
 						{t("menu.continue")}
 					</Button>
 				)}
 				<Button
-					variant="secondary"
-					onClick={() => void navigate({ to: "/cargar" })}
+					variant={last ? "secondary" : "default"}
+					onClick={() => void navigate({ to: "/nueva-carrera" })}
+					className={compact}
 				>
-					{t("menu.load")}
+					{t("menu.new")}
 				</Button>
+				{careers.length > 0 && (
+					<Button
+						variant="secondary"
+						onClick={() => void navigate({ to: "/cargar" })}
+						className={compact}
+					>
+						{t("menu.load")}
+					</Button>
+				)}
 			</div>
 			{open.error && (
 				<div className="text-bad">
@@ -72,7 +91,6 @@ function CareerActions() {
 export function MainMenu({ settings }: { settings: SettingsSearch }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const saved = (useCareerList().data?.length ?? 0) > 0;
 	const controls = useWindowControls();
 	return (
 		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
@@ -98,25 +116,18 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 							className={cn(tile, "menu-tile h-[clamp(180px,35vh,360px)]")}
 							aria-labelledby="career-heading"
 						>
-							<div className="relative flex w-full items-start justify-between gap-3">
-								<span className="menu-icon">
-									<Flag
-										aria-hidden="true"
-										strokeWidth={1.25}
-										className="size-[clamp(40px,4.2vw,72px)] text-action"
-									/>
-								</span>
-								{!saved && (
-									<span className="border border-line px-2 py-1 font-bold text-muted text-xs uppercase tracking-[0.12em]">
-										{t("shell.comingSoon")}
-									</span>
-								)}
-							</div>
+							<span className="menu-icon">
+								<Flag
+									aria-hidden="true"
+									strokeWidth={1.25}
+									className="size-[clamp(40px,4.2vw,72px)] text-action"
+								/>
+							</span>
 							<div className="relative w-full">
 								<h2 id="career-heading" className={label}>
 									{t("menu.career")}
 								</h2>
-								{saved && <CareerActions />}
+								<CareerActions />
 							</div>
 						</section>
 						{modes.map(({ label: key, path, icon: Icon }) => (
