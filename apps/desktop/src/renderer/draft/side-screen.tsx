@@ -19,6 +19,7 @@ import { ChampionPortrait } from "./champion-portrait";
 import { type GameResult, readGame } from "./result-data";
 import { championLabel, teamName, useDraftSession } from "./session";
 import { SideSeriesPanel } from "./side-series-panel";
+import { TeamCrest } from "./team-crest";
 
 const panel = "flex flex-col gap-2 bg-panel p-3";
 const panelTitle = "font-bold font-display text-lg tracking-heading";
@@ -49,7 +50,7 @@ function ChoiceCard({
 	const about = choice === "first" || choice === "last";
 	return (
 		<label
-			className={`press relative cursor-pointer ${panel} hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
+			className={`press relative cursor-pointer ${panel} h-full justify-center gap-[clamp(8px,1.6vh,20px)] px-[clamp(12px,1.6vw,32px)] hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
 		>
 			<input
 				type="radio"
@@ -61,18 +62,27 @@ function ChoiceCard({
 				aria-describedby={about ? `${id}-about` : undefined}
 				className="absolute size-px opacity-0"
 			/>
-			<span className="flex items-center gap-2">
-				<Icon aria-hidden="true" className={`size-5 ${color}`} />
-				<b id={id} className="font-display text-lg">
+			<span className="flex items-center gap-[clamp(8px,0.8vw,16px)]">
+				<Icon
+					aria-hidden="true"
+					className={`size-[clamp(20px,2.6vh,40px)] ${color}`}
+				/>
+				<b
+					id={id}
+					className="font-display text-[clamp(18px,1.7vw,36px)] leading-tight"
+				>
 					{t(`draft.side.${choice}`)}
 				</b>
 				<Mark
 					aria-hidden="true"
-					className={`ml-auto size-5 ${checked ? "text-good" : "text-muted"}`}
+					className={`ml-auto size-[clamp(20px,2.4vh,36px)] ${checked ? "text-good" : "text-muted"}`}
 				/>
 			</span>
 			{about && (
-				<span id={`${id}-about`} className="text-sm text-muted">
+				<span
+					id={`${id}-about`}
+					className="text-[clamp(14px,0.95vw,19px)] text-muted"
+				>
 					{t(`draft.side.${choice}.about`)}
 				</span>
 			)}
@@ -224,26 +234,34 @@ export function SideScreen() {
 					team: teamName(options, priority),
 				})}
 			</p>
-			<div className="grid grid-cols-[2fr_1fr] items-start gap-gap">
-				<div className="flex min-w-0 flex-col gap-3 short:gap-1">
+			{/* #876: like the draft board (#503), the screen fills the window. */}
+			<div className="grid min-h-0 flex-[1_1_0px] grid-cols-[2fr_1fr] gap-gap">
+				<div className="flex min-h-0 min-w-0 flex-col gap-3 short:gap-1">
 					<ol
 						aria-label={t("draft.side.decisions")}
-						className="grid grid-cols-2 gap-gap"
+						className="grid min-h-0 flex-1 grid-cols-2 gap-gap"
 					>
 						{[priority, rival].map((team, index) => {
 							const taken = view.choices[index]?.choice;
 							return (
 								<li
 									key={team}
-									className="min-w-0 bg-panel px-3 py-2 short:py-1"
+									className="flex min-w-0 flex-col justify-center gap-[clamp(2px,0.6vh,10px)] bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-[clamp(14px,1vw,20px)] short:py-1"
 								>
-									<p className="text-sm text-muted">
+									<p className="text-[0.9em] text-muted">
 										{t(
 											index === 0 ? "draft.side.priority" : "draft.side.reply",
 										)}
 									</p>
-									<b>{teamName(options, team)}</b>
-									<p>
+									<span className="flex min-w-0 items-center gap-[0.5em]">
+										<TeamCrest
+											id={team}
+											name={teamName(options, team)}
+											className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
+										/>
+										<b className="truncate">{teamName(options, team)}</b>
+									</span>
+									<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
 										{taken
 											? t(`draft.side.${taken}`)
 											: t("draft.side.awaiting")}
@@ -275,7 +293,7 @@ export function SideScreen() {
 							aria-label={t("draft.side.label", {
 								team: teamName(options, turn.team),
 							})}
-							className="grid grid-cols-2 gap-2 short:gap-1"
+							className="grid min-h-0 flex-1 grid-cols-2 gap-2 short:gap-1"
 						>
 							{choices.map((option) => (
 								<ChoiceCard
