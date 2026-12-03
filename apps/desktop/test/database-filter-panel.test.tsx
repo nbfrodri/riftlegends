@@ -46,6 +46,8 @@ test("each league option shows its logo, or the generic icon without one", async
 	expect(logo(option("LCK"))?.tagName).toBe("IMG");
 	expect(logo(option("LEC"))?.tagName).toBe("svg");
 	expect(logo(option("All leagues"))).toBeNull();
+	// The chosen league is framed, not filled, so its logo keeps its colours.
+	expect(option("LCK").classList).toContain("data-selected:text-action");
 });
 
 test("the button shows the chosen league's logo", async () => {

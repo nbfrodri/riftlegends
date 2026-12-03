@@ -48,6 +48,7 @@ function Choice(props: {
 	items: readonly SearchSelectItem[];
 	value: string | null;
 	onChange: (value: string | null) => void;
+	selection?: "fill" | "outline";
 }) {
 	const { t } = useTranslation();
 	return (
@@ -60,6 +61,7 @@ function Choice(props: {
 					{ items: [{ value: ALL, label: props.anyLabel }, ...props.items] },
 				]}
 				value={props.value ?? ALL}
+				selection={props.selection}
 				onChange={(value) => props.onChange(value === ALL ? null : value)}
 				className="w-full"
 			/>
@@ -126,6 +128,8 @@ export function DatabaseFilterPanel(props: {
 					icon: <LeagueLogo id={league} name={league} />,
 				}))}
 				value={filters.league}
+				// Framed, not filled: the league logos keep their colours (#1008).
+				selection="outline"
 				// A team of another league would leave the list empty.
 				onChange={(league) => onChange({ ...filters, league, team: null })}
 			/>
