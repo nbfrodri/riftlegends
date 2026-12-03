@@ -19,10 +19,13 @@ import {
 	use,
 	useCallback,
 	useEffect,
+	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreApi, CoreFact } from "../../shared/bridge";
+import { SaveFailedDialog } from "./save-failed";
 
 /** A request the core answered with `{ ok: false, error }`. */
 export class CoreRequestError extends Error {
@@ -34,9 +37,40 @@ export class CoreRequestError extends Error {
 
 const CoreContext = createContext<CoreApi | null>(null);
 
-/** Supplies the core API; the app passes `window.riftlegends.core`. */
+/**
+ * Supplies the core API; the app passes `window.riftlegends.core`. A command
+ * that could not be saved opens «Could not save», whichever screen sent it
+ * (plan 28, G2); the screen still gets the rejection.
+ */
 export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
-	return <CoreContext value={props.api}>{props.children}</CoreContext>;
+	const [failure, setFailure] = useState<CoreError>();
+	const [failed, setFailed] = useState(false);
+	const api = useMemo<CoreApi>(
+		() => ({
+			open: (module) => props.api.open(module),
+			query: (query) => props.api.query(query),
+			subscribe: (listener) => props.api.subscribe(listener),
+			send: async (command) => {
+				const result = await props.api.send(command);
+				if (!result.ok && result.error.code === "save-failed") {
+					setFailure(result.error);
+					setFailed(true);
+				}
+				return result;
+			},
+		}),
+		[props.api],
+	);
+	return (
+		<CoreContext value={api}>
+			{props.children}
+			<SaveFailedDialog
+				error={failure}
+				open={failed}
+				onClose={() => setFailed(false)}
+			/>
+		</CoreContext>
+	);
 }
 
 export const useCore = () => {
