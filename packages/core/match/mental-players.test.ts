@@ -291,7 +291,10 @@ describe("P6 · monotonicity with mental values (D5)", () => {
 	const mind = (values: readonly number[]): MentalEdge => ({
 		general: { total: 0, causes: [] },
 		byContest: {},
-		variance: 10_000,
+		variance: Object.fromEntries(ROLES.map((role) => [role, 10_000])) as Record<
+			Role,
+			number
+		>,
 		players: {
 			terms: [
 				{ key: "composure", share: 6000, centre: 50 },
