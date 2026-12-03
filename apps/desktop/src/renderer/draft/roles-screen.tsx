@@ -148,7 +148,8 @@ function TeamLineup(props: {
 						)}
 						{props.onSwap && (
 							<Button
-								variant="ghost"
+								// #1011: outlined, and filled on the row being swapped.
+								variant={selected ? "default" : "secondary"}
 								aria-pressed={selected}
 								aria-label={t(
 									target ? "draft.roles.swapWithOf" : "draft.roles.swapOf",
