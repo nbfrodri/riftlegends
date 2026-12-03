@@ -218,6 +218,9 @@ importers:
       '@rift-legends/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@rift-legends/persistence':
+        specifier: workspace:*
+        version: link:../../packages/persistence
       '@rift-legends/ui-kit':
         specifier: workspace:*
         version: link:../../packages/ui-kit
@@ -285,6 +288,9 @@ importers:
       electron-vite:
         specifier: 6.0.0
         version: 6.0.0(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))
+      fast-check:
+        specifier: 4.11.0
+        version: 4.11.0
       vite:
         specifier: 8.3.8
         version: 8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)
