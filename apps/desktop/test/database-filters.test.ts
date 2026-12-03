@@ -1,3 +1,4 @@
+import { threadCpuUsage } from "node:process";
 import {
 	CONTRACT_VERSION,
 	type ContentDatabase,
@@ -110,11 +111,14 @@ describe("filterDatabasePlayers", () => {
 				(a, b) => b.level - a.level,
 			);
 		run();
-		const times = Array.from({ length: 21 }, () => {
-			const start = performance.now();
-			run();
-			return performance.now() - start;
-		}).sort((a, b) => a - b);
-		expect(times[10]).toBeLessThan(16.7);
+		// The CPU time of this thread, not the wall clock: a busy machine pauses
+		// the test, but the code does the same work (#852, #941). The CPU clock
+		// counts in ticks of 1 to 16 ms, so it times a batch of runs.
+		const runs = 21;
+		const before = threadCpuUsage();
+		for (let index = 0; index < runs; index++) run();
+		const { user, system } = threadCpuUsage(before);
+		// Mean of 21 runs, in ms.
+		expect((user + system) / 1000 / runs).toBeLessThan(16.7);
 	});
 });
