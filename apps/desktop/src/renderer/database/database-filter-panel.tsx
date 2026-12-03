@@ -69,6 +69,31 @@ function Choice(props: {
 	);
 }
 
+/** The league filter of the database and the market (#1008, #1018). */
+export function LeagueChoice(props: {
+	leagues: readonly string[];
+	value: string | null;
+	onChange: (league: string | null) => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<Choice
+			label={t("database.column.league")}
+			searchLabel={t("database.filters.leagueSearch")}
+			anyLabel={t("database.filters.anyLeague")}
+			items={props.leagues.map((league) => ({
+				value: league,
+				label: league,
+				icon: <LeagueLogo id={league} name={league} />,
+			}))}
+			value={props.value}
+			// Framed, not filled: the league logos keep their colours (#1008).
+			selection="outline"
+			onChange={props.onChange}
+		/>
+	);
+}
+
 export function DatabaseFilterPanel(props: {
 	filters: DatabaseFilters;
 	onChange: (filters: DatabaseFilters) => void;
@@ -118,18 +143,9 @@ export function DatabaseFilterPanel(props: {
 					onChange={(value) => set("status", value === ANY ? null : value)}
 				/>
 			</Section>
-			<Choice
-				label={t("database.column.league")}
-				searchLabel={t("database.filters.leagueSearch")}
-				anyLabel={t("database.filters.anyLeague")}
-				items={options.leagues.map((league) => ({
-					value: league,
-					label: league,
-					icon: <LeagueLogo id={league} name={league} />,
-				}))}
+			<LeagueChoice
+				leagues={options.leagues}
 				value={filters.league}
-				// Framed, not filled: the league logos keep their colours (#1008).
-				selection="outline"
 				// A team of another league would leave the list empty.
 				onChange={(league) => onChange({ ...filters, league, team: null })}
 			/>

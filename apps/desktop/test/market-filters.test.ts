@@ -106,6 +106,7 @@ describe("filterPlayers", () => {
 		const filters: MarketFilters = {
 			roles: ["mid", "jungle"],
 			age: { min: 18, max: 30 },
+			league: "LCK",
 			rating: { min: 60 },
 			team: "T1",
 		};

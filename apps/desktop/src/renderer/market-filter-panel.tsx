@@ -4,6 +4,7 @@ import {
 	type SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
 import { useTranslation } from "react-i18next";
+import { LeagueChoice } from "./database/database-filter-panel";
 import {
 	type Bounds,
 	FilterChipList,
@@ -34,6 +35,8 @@ const ALL_TEAMS = "";
 export function MarketFilterPanel(props: {
 	filters: MarketFilters;
 	onChange: (filters: MarketFilters) => void;
+	leagues: readonly string[];
+	/** Teams of the chosen league, or every team. */
 	teams: readonly SearchSelectItem[];
 	/** Without any known age there is no age filter nor «Young». */
 	age: Bounds | null;
@@ -86,6 +89,12 @@ export function MarketFilterPanel(props: {
 				t("market.filters.ratingMin"),
 				t("market.filters.ratingMax"),
 			])}
+			<LeagueChoice
+				leagues={props.leagues}
+				value={filters.league}
+				// A team of another league would leave the list empty.
+				onChange={(league) => onChange({ ...filters, league, team: null })}
+			/>
 			<Section label={t("market.column.team")}>
 				<SearchSelect
 					label={t("market.column.team")}
@@ -132,6 +141,7 @@ export function ActiveFilterChips(props: {
 			],
 			age: [t("market.filters.age"), range(filters.age)],
 			rating: [t("market.filters.rating"), range(filters.rating)],
+			league: [t("database.column.league"), filters.league],
 			team: [t("market.column.team"), props.teamName(filters.team ?? "")],
 		}[key];
 		return t("market.chip", { label, value });
