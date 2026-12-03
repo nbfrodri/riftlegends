@@ -27,12 +27,29 @@ test("keeps Node globals out of the renderer", async ({ appWindow }) => {
 	).toEqual(["undefined", "undefined", "undefined"]);
 });
 
-test("exposes only ping, the system locale, the window controls, assets, display settings and the core", async ({
+test("exposes only ping, the system locale, the window controls, assets, display settings, the careers and the core", async ({
 	appWindow,
 }) => {
 	expect(
 		await appWindow.evaluate(() => Object.keys(window.riftlegends).sort()),
-	).toEqual(["assets", "core", "ping", "settings", "systemLocale", "window"]);
+	).toEqual([
+		"assets",
+		"careers",
+		"core",
+		"ping",
+		"settings",
+		"systemLocale",
+		"window",
+	]);
+	// Main checks the frame and the core validates every request (#805).
+	expect(
+		await appWindow.evaluate(() =>
+			Object.keys(window.riftlegends.careers).sort(),
+		),
+	).toEqual(["list", "remove"]);
+	expect(
+		await appWindow.evaluate(() => window.riftlegends.careers.list()),
+	).toEqual({ ok: true, careers: [] });
 	expect(
 		await appWindow.evaluate(() => Object.keys(window.riftlegends.core).sort()),
 	).toEqual(["open", "query", "send", "subscribe"]);
