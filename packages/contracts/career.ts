@@ -154,6 +154,8 @@ export const careerViews = {
 		recent: competitionViews.teamProfile.shape.recent,
 	}),
 	teams: z.strictObject({
+		/** The year the career's first season plays, which names a new career. */
+		year: z.int(),
 		/** The leagues with teams, in the order of the content's formats. */
 		leagues: z.array(
 			z.strictObject({
