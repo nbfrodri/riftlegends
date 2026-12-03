@@ -74,7 +74,7 @@ export function SideSeriesPanel(props: {
 	return (
 		<section
 			aria-labelledby={id}
-			className="flex min-w-0 flex-col gap-3 border-line border-t-[3px] bg-panel p-4 short:gap-2 short:p-3"
+			className="flex min-w-0 flex-col gap-3 bg-panel p-4 short:gap-2 short:p-3"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 				<h2 id={id} className="font-bold font-display text-lg tracking-heading">
@@ -113,10 +113,7 @@ export function SideSeriesPanel(props: {
 						</tr>
 					))}
 					<tr aria-current="step" className="border-line border-t bg-surface">
-						<th
-							scope="row"
-							className={`border-action border-l-2 font-bold ${cell}`}
-						>
+						<th scope="row" className={`font-bold ${cell}`}>
 							{t("draft.score.game", { game: view.game })}
 						</th>
 						{!current ? (
