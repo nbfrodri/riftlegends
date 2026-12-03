@@ -3,6 +3,8 @@ import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
+import { fictionalMatchContent } from "../fixtures/content";
+import { comebacks } from "./comebacks";
 import { pressureProbes } from "./pressure";
 import { sample, scenario } from "./scenarios";
 import { flashProbes, usesPer30 } from "./spells";
@@ -123,6 +125,16 @@ it("A4 · uses real teams, players and champions", () => {
 		}
 	}
 });
+
+// K4 on the fictional content, in a lone game. 700 games leave ±1.6 pp of
+// noise and the rate sits near the floor, so it takes 4,000, as K5 (#770,
+// approved by the user).
+it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 4,000 games)", () => {
+	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 4000);
+	expect(trailed).toBeGreaterThan(1500);
+	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
+	expect(won / trailed).toBeLessThanOrEqual(0.3);
+}, 600_000);
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.

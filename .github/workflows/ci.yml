@@ -121,8 +121,9 @@ jobs:
             [ "$result" = success ] || exit 1
           done
 
+  # Also on every pull request (02-12): the end-to-end suite catches on Windows
+  # what Linux does not (#839, #863), before it reaches main.
   verify-windows:
-    if: github.event_name == 'push'
     runs-on: windows-latest
     steps:
       - *checkout
