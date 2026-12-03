@@ -29,9 +29,10 @@ async function renderShortcuts(locale: string) {
 const keysIn = (panel: HTMLElement) =>
 	new Set([...panel.querySelectorAll("kbd")].map((key) => key.textContent));
 
-/** The keys the code handles (shell, draft board, Roles and calendar). */
+/** The keys the code handles (career sidebar, shell, draft board, Roles and calendar). */
 const KEYS = {
 	en: [
+		"Alt+B",
 		"F11",
 		"I",
 		"Esc",
@@ -45,6 +46,7 @@ const KEYS = {
 		"Space",
 	],
 	es: [
+		"Alt+B",
 		"F11",
 		"I",
 		"Esc",

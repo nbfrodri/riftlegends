@@ -1,10 +1,15 @@
 import { ageOn } from "@rift-legends/contracts/age";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
+import { useGameDate } from "./careers/career-session";
 import { gameDate } from "./game-date";
 
-/** The age on the game date, or undefined when the birth date is unknown. */
-export const playerAge = (birthDate?: string) => ageOn(birthDate, gameDate);
+/**
+ * The age on `date` (the fixed game date by default), or undefined when the
+ * birth date is unknown.
+ */
+export const playerAge = (birthDate?: string, date = gameDate) =>
+	ageOn(birthDate, date);
 
 /**
  * A player's age as a number, `~` before it when only the birth year is
@@ -19,7 +24,7 @@ export function PlayerAge({
 	withUnit?: boolean;
 }) {
 	const { t } = useTranslation();
-	const age = playerAge(birthDate);
+	const age = playerAge(birthDate, useGameDate());
 	if (age === undefined) {
 		const label = t("database.age.unknown");
 		return (

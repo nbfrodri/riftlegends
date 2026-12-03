@@ -1,5 +1,6 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { CareerSessionProvider } from "../src/renderer/careers/career-session";
 import { PlayerAge } from "../src/renderer/player-age";
 import { renderWithDraftCore } from "./draft-core";
 
@@ -22,4 +23,21 @@ test("a missing date is a dash named 'Age unknown'", async () => {
 	await renderWithDraftCore(<PlayerAge />);
 	const dash = screen.getByRole("img", { name: "Age unknown" });
 	expect(dash.textContent).toBe("—");
+});
+
+test("K3: in a career, the age is on the career's date: a birthday during the season adds a year", async () => {
+	const inCareer = (date: string) => (
+		<CareerSessionProvider session={1} date={date}>
+			<PlayerAge birthDate="2004-05-10" />
+		</CareerSessionProvider>
+	);
+	await renderWithDraftCore(inCareer("2026-05-09"));
+	expect(screen.getByText("21")).toBeTruthy();
+	cleanup();
+	await renderWithDraftCore(inCareer("2026-05-10"));
+	expect(screen.getByText("22")).toBeTruthy();
+	cleanup();
+	// Outside a career the date stays 18 Jun 2027.
+	await renderWithDraftCore(<PlayerAge birthDate="2004-05-10" />);
+	expect(screen.getByText("23")).toBeTruthy();
 });

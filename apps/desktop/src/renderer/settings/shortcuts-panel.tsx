@@ -3,7 +3,7 @@ import { Fragment, useId } from "react";
 import { useTranslation } from "react-i18next";
 
 // Plan 32, K1: the keyboard shortcuts, read-only. Each entry mirrors a handler
-// in the code: the window controls, the champion card and the board
+// in the code: the career's sidebar, the window controls, the champion card and the board
 // (draft/board), the swap in Roles and the calendar grid (#593).
 
 export const SHORTCUT_GROUPS = [
@@ -11,6 +11,7 @@ export const SHORTCUT_GROUPS = [
 		id: "general",
 		title: "settings.shortcuts.group.general",
 		items: [
+			{ text: "settings.shortcuts.general.sidebar", keys: ["altB"] },
 			{ text: "settings.shortcuts.general.fullScreen", keys: ["f11"] },
 			{ text: "settings.shortcuts.general.close", keys: ["esc"] },
 			{ text: "settings.shortcuts.general.move", keys: ["arrows"] },
