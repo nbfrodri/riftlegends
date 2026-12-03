@@ -168,6 +168,7 @@ export function TeamRoster({
 					key={open.player.id}
 					open={open}
 					players={comparable}
+					averages={database.data?.averages ?? []}
 					championNames={championNames}
 					onClose={() => setOpen(null)}
 				/>

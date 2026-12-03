@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { MUSIC_TRACKS } from "../sound/music-tracks";
 import {
 	LIBRARIES,
 	LIBRARY_GROUPS,
@@ -166,7 +167,40 @@ function LibraryGroups() {
 	);
 }
 
-/** Settings, «Créditos» tab: data sources, libraries and legal notice (plan 11, A6). */
+/** The bundled background music (#835): title, author, licence and page. */
+function MusicCredits() {
+	const { t } = useTranslation();
+	return (
+		<ul className="mt-3 grid grid-cols-2 gap-x-[clamp(16px,2vw,32px)] gap-y-1.5">
+			{MUSIC_TRACKS.map((track) => (
+				<li key={track.id} className="flex items-center gap-1.5">
+					<Outbound
+						href={track.url}
+						label={t("credits.music.track", {
+							title: track.title,
+							author: track.author,
+						})}
+						className={cn(
+							"inline-flex min-w-0 items-center gap-1.5 rounded-control border border-line bg-panel px-2 py-[5px] text-[13px] text-text leading-none",
+							hoverable,
+						)}
+					>
+						<span className="truncate">{track.title}</span>
+						<span className="truncate text-muted">{track.author}</span>
+					</Outbound>
+					<Outbound
+						href={track.licenceUrl}
+						className={cn(badge, "shrink-0 text-action", hoverable)}
+					>
+						{track.licence}
+					</Outbound>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/** Settings, «Créditos» tab: data sources, music, libraries and legal notice (plan 11, A6). */
 export function CreditsPanel() {
 	const { t } = useTranslation();
 	return (
@@ -177,6 +211,9 @@ export function CreditsPanel() {
 						<SourceCard key={source.id} source={source} />
 					))}
 				</div>
+			</Section>
+			<Section title={t("credits.music.title")}>
+				<MusicCredits />
 			</Section>
 			<Section title={t("credits.libraries.title")}>
 				<LibraryGroups />

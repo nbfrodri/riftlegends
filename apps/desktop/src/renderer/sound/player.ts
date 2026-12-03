@@ -10,6 +10,8 @@ interface PlayerOptions {
 	volume: () => number;
 	/** False while the window is in the background. */
 	focused: () => boolean;
+	/** Called for each sound that really starts (the music ducks under it). */
+	onPlay?: (id: SoundId) => void;
 }
 
 /**
@@ -80,6 +82,7 @@ export function createSoundPlayer(options: PlayerOptions) {
 			};
 			playing.set(id, source);
 			source.start();
+			options.onPlay?.(id);
 			// Lets the end-to-end test see what played, without touching audio.
 			performance.clearMarks(`sound:${id}`);
 			performance.mark(`sound:${id}`);
