@@ -167,6 +167,16 @@ describe("monthly copies (B1)", () => {
 		]);
 	});
 
+	it("drops the copy of a career closed while it copies, with no error", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = created(library((e) => errors.push(e)));
+		play(store, session, "2026-02-01");
+		store.close();
+		await store.backedUp();
+		expect(errors).toEqual([]);
+		expect(copiesOf("c1")).toEqual([]);
+	});
+
 	it("keeps the command when a copy fails, leaves no half copy and reports it", async () => {
 		const errors: unknown[] = [];
 		const { store, session } = created(library((error) => errors.push(error)));
