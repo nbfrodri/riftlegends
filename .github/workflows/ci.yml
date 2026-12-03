@@ -122,8 +122,11 @@ jobs:
           done
 
   # Also on every pull request (02-12): the end-to-end suite catches on Windows
-  # what Linux does not (#839, #863), before it reaches main.
-  verify-windows:
+  # what Linux does not (#839, #863), before it reaches main. Split in two
+  # parallel jobs (#938); lint, types and Knip already run on Linux, so Windows
+  # only runs the tests. The `verify-windows` job below gathers them, so the
+  # check `protect-main` requires keeps its name.
+  test-windows:
     runs-on: windows-latest
     steps:
       - *checkout
@@ -140,8 +143,33 @@ jobs:
       - *store
       - *cache
       - *install
-      - run: pnpm verify
+      - run: pnpm test
+
+  e2e-windows:
+    runs-on: windows-latest
+    steps:
+      - *checkout
+      - *windows-temp
+      - *mise
+      - *store
+      - *cache
+      - *install
       - run: pnpm e2e
+
+  # Required by `protect-main`: green only if both Windows jobs passed.
+  verify-windows:
+    if: ${{ always() }}
+    needs: [test-windows, e2e-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that both Windows jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "test-windows, e2e-windows: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
 
   # Determinism across platforms (plan 05, D4): the core and its contracts must
   # give the same bytes on Windows before a change reaches main.
