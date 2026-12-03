@@ -36,16 +36,18 @@ const careerTile = async (name = "Carrera") =>
 	within(await screen.findByRole("region", { name }));
 
 test.each([
-	["es-ES", "Carrera", "Continuar", "Cargar"],
-	["en-US", "Career", "Continue", "Load"],
+	["es-ES", "Carrera", "Continuar", "Nueva", "Cargar"],
+	["en-US", "Career", "Continue", "New", "Load"],
 ])(
-	"M1: with saved careers the career tile offers Continue and Load in %s",
-	async (locale, career, resume, load) => {
+	"M1: with saved careers the career tile offers Continue, New and Load in %s",
+	async (locale, career, resume, start, load) => {
 		careers.create({ name: "Forge 2026" });
 		await openMenu(locale);
 		const tile = await careerTile(career);
-		expect(await tile.findByRole("button", { name: resume })).toBeTruthy();
-		expect(tile.getByRole("button", { name: load })).toBeTruthy();
+		await tile.findByRole("button", { name: resume });
+		expect(
+			tile.getAllByRole("button").map(({ textContent }) => textContent),
+		).toEqual([resume, start, load]);
 		expect(tile.queryByText(/Próximamente|Coming soon/)).toBeNull();
 	},
 );
@@ -104,6 +106,16 @@ test("Cargar opens the load screen and Menú principal comes back", async () => 
 		await (await careerTile()).findByRole("button", { name: "Cargar" }),
 	);
 	await screen.findByRole("heading", { name: "Cargar carrera", level: 1 });
+	await user.click(screen.getByRole("button", { name: "Menú principal" }));
+	await screen.findByRole("navigation", { name: "Menú principal" });
+});
+
+test("Nueva opens the new career screen and Menú principal comes back", async () => {
+	const { user } = await openMenu();
+	await user.click(
+		await (await careerTile()).findByRole("button", { name: "Nueva" }),
+	);
+	await screen.findByRole("heading", { name: "Nueva carrera", level: 1 });
 	await user.click(screen.getByRole("button", { name: "Menú principal" }));
 	await screen.findByRole("navigation", { name: "Menú principal" });
 });
