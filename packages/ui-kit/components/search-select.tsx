@@ -1,7 +1,7 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Check, ChevronDown, Search } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { withState } from "../lib/utils";
 
 export interface SearchSelectItem {
@@ -34,19 +34,33 @@ export function SearchSelect(props: {
 	/** Shown when the search matches nothing. */
 	empty: string;
 	groups: readonly SearchSelectGroup[];
+	/** Shown instead of `groups` while the search box is empty (#858). */
+	suggestions?: readonly SearchSelectGroup[] | undefined;
 	value: string;
 	onChange: (value: string) => void;
 	className?: string;
 	/** Id of the text that describes the trigger, such as an error next to it. */
 	describedBy?: string | undefined;
 }) {
+	// Inside a modal <dialog> (the top layer), the list must live in it, or it
+	// opens behind (#858).
+	const [dialog, setDialog] = useState<HTMLElement | null>(null);
+	const findDialog = useCallback(
+		(element: HTMLElement | null) =>
+			setDialog(element?.closest<HTMLElement>("dialog") ?? null),
+		[],
+	);
+	const [query, setQuery] = useState("");
+	const shown =
+		props.suggestions && query.trim() === "" ? props.suggestions : props.groups;
 	const selected =
-		props.groups
+		[...props.groups, ...(props.suggestions ?? [])]
 			.flatMap((group) => group.items)
 			.find((item) => item.value === props.value) ?? null;
 	return (
 		<Combobox.Root
-			items={props.groups}
+			items={shown}
+			onInputValueChange={setQuery}
 			value={selected}
 			onValueChange={(item: SearchSelectItem | null) =>
 				item && props.onChange(item.value)
@@ -56,6 +70,7 @@ export function SearchSelect(props: {
 			}
 		>
 			<Combobox.Trigger
+				ref={findDialog}
 				aria-label={props.label}
 				aria-describedby={props.describedBy}
 				className={withState(
@@ -76,7 +91,7 @@ export function SearchSelect(props: {
 			</Combobox.Trigger>
 			{/* The renderer CSP (style-src 'self') blocks the <style> Base UI would inject. */}
 			<CSPProvider disableStyleElements>
-				<Combobox.Portal>
+				<Combobox.Portal container={dialog ?? undefined}>
 					<Combobox.Positioner
 						side="bottom"
 						align="start"

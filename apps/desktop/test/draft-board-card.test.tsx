@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vitest";
+import { areaAverages } from "../src/renderer/attribute-areas";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { toBoard } from "./draft-board-kit";
 import { renderWithDraftCore } from "./draft-core";
@@ -168,6 +169,61 @@ describe("player card (U5)", () => {
 		);
 		expect(within(group("Mains")).getByRole("listitem").className).not.toMatch(
 			/opacity-/,
+		);
+	});
+
+	test("#858: each area shows the average of its attributes next to its title, on the level scale", async () => {
+		const card = await kilnaraCard();
+		const attributes = forgeMid?.attributes;
+		if (!attributes) throw new Error("expected forge-mid");
+		const titles = {
+			lane: "Lane",
+			map: "Map",
+			fight: "Fight",
+			mental: "Mental",
+			team: "Team",
+		};
+		const word = (value: number) =>
+			value >= 75 ? "High" : value <= 45 ? "Low" : "Medium";
+		for (const { area, value } of areaAverages(attributes)) {
+			const section = within(card)
+				.getByRole("heading", { name: titles[area] })
+				.closest("section") as HTMLElement;
+			const average = section.querySelector('[data-slot="area-average"]');
+			expect(average?.textContent).toBe(`Average ${value} ${word(value)}`);
+			expect(average?.getAttribute("data-tooltip")).toBe(
+				"Average of the area's attributes",
+			);
+			const color = value >= 75 ? "text-good" : value <= 45 ? "text-bad" : null;
+			if (color) expect(average?.className).toContain(color);
+		}
+	});
+
+	test("#858: each attribute explains what it means in its tooltip", async () => {
+		const card = await kilnaraCard();
+		const names = within(card).getAllByRole("term");
+		expect(names).toHaveLength(20);
+		const tips = names.map((name) => name.getAttribute("data-tooltip"));
+		for (const tip of tips) expect(tip).toMatch(/^[A-Z].{10,}\.$/);
+		expect(new Set(tips).size).toBe(20);
+		expect(within(card).getByText("Vision").getAttribute("data-tooltip")).toBe(
+			"Controls vision to find picks and contest objectives.",
+		);
+	});
+
+	test("#858: an attribute that matters little keeps that note above its meaning", async () => {
+		const user = userEvent.setup();
+		await renderWithDraftCore(<DraftScreen />);
+		await toBoard(user);
+		const red = screen.getByRole("region", { name: "Red side Shoal" });
+		await user.click(within(red).getByRole("button", { name: /Gullix/ }));
+		const card = screen.getByRole("group", { name: /Player card/ });
+		const roaming = within(card).getByText("Roaming");
+		expect(roaming.getAttribute("data-tooltip-heading")).toBe(
+			"Matters little for this role",
+		);
+		expect(roaming.getAttribute("data-tooltip")).toBe(
+			"Influences other lanes and ganks.",
 		);
 	});
 
