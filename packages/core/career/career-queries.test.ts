@@ -113,6 +113,8 @@ describe("career.overview (I1)", () => {
 			.sort((a, b) => a.day - b.day);
 		expect(view).toMatchObject({
 			team: "forge",
+			// The set the career copied, which its screens name (plan 14, K2).
+			content: "fictional",
 			year: season.year,
 			day: season.day,
 			next: {
