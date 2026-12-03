@@ -11,6 +11,7 @@ export const createCoreApi = (
 	open: (module) => ipc.invoke(coreChannels.open, module),
 	send: (command) => ipc.invoke(coreChannels.send, JSON.stringify(command)),
 	query: (query) => ipc.invoke(coreChannels.query, JSON.stringify(query)),
+	end: (sessionId) => ipc.invoke(coreChannels.end, sessionId),
 	subscribe(listener) {
 		const notify = (_event: IpcRendererEvent, facts: readonly CoreFact[]) =>
 			listener(facts);
