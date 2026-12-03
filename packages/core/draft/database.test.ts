@@ -11,6 +11,7 @@ import { loadRealContent } from "../content/real";
 import { fictionalMatchContent } from "../match/fixtures/content";
 import { openSession } from "../server/dispatcher";
 import { draftDispatcher, draftStateWith } from "./index";
+import { averageAttributes } from "./role-averages";
 import { initialSeries, type SeriesState } from "./series";
 
 const real = () => {
@@ -69,19 +70,52 @@ describe("content.database (#443)", () => {
 		}
 	});
 
-	it("lists every real team with short name, league, seed and coach", () => {
+	it("lists every real team with short name, league, region, seed and coach", () => {
 		const { match } = loadRealContent();
 		const { teams } = database(withReal(), { content: "real" });
+		// #865: the content has the top leagues only, each its own region.
 		expect(teams).toEqual(
 			match.teams.map(({ id, name, short, league, seed, coach }) => ({
 				id,
 				name,
 				...(short && { short }),
-				...(league && { league }),
+				...(league && { league, region: league }),
 				seed,
 				coach,
 			})),
 		);
+	});
+
+	it("#865: averages each role's real attributes by league, region, world and starters", () => {
+		const { match } = loadRealContent();
+		const { players, averages } = database(withReal(), { content: "real" });
+		const leagueOf = new Map(match.teams.map((team) => [team.id, team.league]));
+		const lckMids = players.filter(
+			(p) => p.role === "mid" && leagueOf.get(p.team) === "LCK",
+		);
+		const entry = (reference: string, group?: string) =>
+			averages.find(
+				(a) =>
+					a.role === "mid" && a.reference === reference && a.group === group,
+			)?.attributes;
+		expect(entry("league", "LCK")).toEqual(
+			averageAttributes(lckMids.map((p) => p.attributes)),
+		);
+		expect(entry("region", "LCK")).toEqual(entry("league", "LCK"));
+		expect(entry("world")).toEqual(
+			averageAttributes(
+				players.filter((p) => p.role === "mid").map((p) => p.attributes),
+			),
+		);
+		expect(entry("starters")).toEqual(
+			averageAttributes(
+				players
+					.filter((p) => p.role === "mid" && !p.sub)
+					.map((p) => p.attributes),
+			),
+		);
+		// Five roles, each with six leagues, six regions, world and starters.
+		expect(averages).toHaveLength(5 * 14);
 	});
 
 	it("gives each player's champion pool with mastery", () => {
@@ -99,7 +133,11 @@ describe("content.database (#443)", () => {
 	});
 
 	it("is empty in a session without content and rejects an unknown set", () => {
-		expect(database(initialSeries)).toEqual({ teams: [], players: [] });
+		expect(database(initialSeries)).toEqual({
+			teams: [],
+			players: [],
+			averages: [],
+		});
 		expect(
 			ask(draftStateWith(fictionalContent, fictionalMatchContent), {
 				content: "real",
