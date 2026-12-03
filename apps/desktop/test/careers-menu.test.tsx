@@ -1,0 +1,109 @@
+import { RouterProvider } from "@tanstack/react-router";
+import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test } from "vitest";
+import { AssetsProvider } from "../src/renderer/assets";
+import { createAppRouter } from "../src/renderer/router";
+import { careersCore } from "./careers-core";
+import { fakeAssets } from "./fake-assets";
+import { renderWithCore } from "./season-core";
+
+// Plan 28, #807: «Continuar» and «Cargar» in the main menu (L4, M1).
+
+afterEach(cleanup);
+
+const careers = careersCore();
+
+async function openMenu(locale = "es-ES") {
+	const apis = careers.apis();
+	const router = createAppRouter();
+	await renderWithCore(
+		<AssetsProvider api={fakeAssets().api}>
+			<RouterProvider router={router} />
+		</AssetsProvider>,
+		apis.core,
+		locale,
+		"fictional",
+		apis.careers,
+	);
+	const menu = await screen.findByRole("navigation", {
+		name: locale === "es-ES" ? "Menú principal" : "Main menu",
+	});
+	return { user: userEvent.setup(), router, menu, ...apis };
+}
+
+const careerTile = async (name = "Carrera") =>
+	within(await screen.findByRole("region", { name }));
+
+test.each([
+	["es-ES", "Carrera", "Continuar", "Cargar"],
+	["en-US", "Career", "Continue", "Load"],
+])(
+	"M1: with saved careers the career tile offers Continue and Load in %s",
+	async (locale, career, resume, load) => {
+		careers.create({ name: "Forge 2026" });
+		await openMenu(locale);
+		const tile = await careerTile(career);
+		expect(await tile.findByRole("button", { name: resume })).toBeTruthy();
+		expect(tile.getByRole("button", { name: load })).toBeTruthy();
+		expect(tile.queryByText(/Próximamente|Coming soon/)).toBeNull();
+	},
+);
+
+test("L4: Continuar opens the last opened career that can be opened", async () => {
+	const [older, newer, newest] = careers.create(
+		{ name: "Antigua" },
+		{ name: "Reciente" },
+		{ name: "Futura" },
+	);
+	careers.opened(older as string, "2026-11-01T12:00:00.000Z");
+	careers.opened(newer as string, "2026-11-20T12:00:00.000Z");
+	careers.opened(newest as string, "2026-12-01T12:00:00.000Z");
+	careers.tooNew(newest as string);
+	const { user, core, router } = await openMenu();
+	await user.click(
+		await (await careerTile()).findByRole("button", { name: "Continuar" }),
+	);
+	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+	expect(core.send.mock.calls.map(([command]) => command.payload)).toEqual([
+		{ id: newer },
+	]);
+	expect(router.state.location.pathname).toBe("/carrera");
+});
+
+test("L4: with no career that can be opened, Continuar does not appear but Cargar does", async () => {
+	const [id] = careers.create({ name: "Futura" });
+	careers.tooNew(id as string);
+	careers.damaged("roto");
+	await openMenu();
+	const tile = await careerTile();
+	await tile.findByRole("button", { name: "Cargar" });
+	expect(tile.queryByRole("button", { name: "Continuar" })).toBeNull();
+});
+
+test("L4: a career that fails to open says so in the career tile", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	const { user } = await openMenu();
+	const tile = await careerTile();
+	const resume = await tile.findByRole("button", { name: "Continuar" });
+	// The file breaks after the menu listed it.
+	careers.damaged(id as string);
+	await user.click(resume);
+	expect((await tile.findByRole("alert")).textContent).toBe(
+		"Esta carrera está dañada y no se puede abrir.",
+	);
+	expect(
+		screen.getByRole("navigation", { name: "Menú principal" }),
+	).toBeTruthy();
+});
+
+test("Cargar opens the load screen and Menú principal comes back", async () => {
+	careers.create({ name: "Forge 2026" });
+	const { user } = await openMenu();
+	await user.click(
+		await (await careerTile()).findByRole("button", { name: "Cargar" }),
+	);
+	await screen.findByRole("heading", { name: "Cargar carrera", level: 1 });
+	await user.click(screen.getByRole("button", { name: "Menú principal" }));
+	await screen.findByRole("navigation", { name: "Menú principal" });
+});
