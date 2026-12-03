@@ -249,3 +249,15 @@ it("frames every portrait in the tier list and in the full list", async () => {
 	for (const row of rows)
 		expect(row.querySelector("[data-portrait-frame]")).not.toBeNull();
 });
+
+it("labels the tiers as the quick draft's: each career has its own", async () => {
+	const user = await open();
+	await screen.findByRole("heading", { name: "Champions" });
+	const note =
+		"Quick draft tier list. Each career has its own, which changes with its patches.";
+	expect(screen.getByText(note)).toBeTruthy();
+	await user.click(
+		within(viewSwitch()).getByRole("radio", { name: "Full list" }),
+	);
+	expect(screen.queryByText(note)).toBeNull();
+});
