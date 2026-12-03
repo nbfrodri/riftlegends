@@ -2,7 +2,13 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { careerFolder, careerId, client, forge } from "./career.fixtures";
+import {
+	careerFolder,
+	careerId,
+	client,
+	forge,
+	playFirstDay,
+} from "./career.fixtures";
 import { MAX_MESSAGE_BYTES } from "./host";
 
 // Plan 28, #805: the host's `library` operation, which lists and deletes the
@@ -113,6 +119,35 @@ describe("career.load through the library (L6)", () => {
 			error: { code: "career-damaged", params: {} },
 		});
 		expect(game.position()).toBe(0);
+	});
+
+	// #966: a state the core cannot read is a damaged career, not a crash.
+	it.each([
+		[
+			"a state without objectives",
+			"UPDATE state SET state = json_remove(state, '$.objectives')",
+		],
+		[
+			"a season record with no saved series",
+			"UPDATE state SET state = json_set(state, '$.season.season.records[0]', 'missing')",
+		],
+		[
+			"a saved series that is not a series record",
+			"UPDATE series SET record = '{}'",
+		],
+	])("refuses %s as career-damaged", (_case, sql) => {
+		const { core, game, id } = newCareer();
+		playFirstDay(game);
+		core.close();
+		const db = new DatabaseSync(fileOf(id));
+		db.exec(sql);
+		db.close();
+		const other = client(host({ packaged: false }));
+		expect(other.attempt("career.load", { id })).toEqual({
+			ok: false,
+			error: { code: "career-damaged", params: {} },
+		});
+		expect(other.position()).toBe(0);
 	});
 
 	it("never runs the SQL a career file brings (X5)", () => {

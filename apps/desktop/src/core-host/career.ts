@@ -3,6 +3,7 @@ import {
 	type CommandOf,
 	type CoreError,
 	careerSessionCommands,
+	checkSavedCareer,
 	parseCommand,
 	parseQuery,
 	type Response,
@@ -15,6 +16,7 @@ import {
 	careerStateWith,
 	type Fact,
 	openSession,
+	parseCareer,
 	readCareer,
 	type Session,
 	saveCareer,
@@ -115,13 +117,19 @@ export function careerModule(options: CareerOptions): HostModule & {
 		return options.library;
 	};
 
-	/** A saved career read into session `id`, with this build's rules (P8). */
+	/**
+	 * A saved career read into session `id`, with this build's rules (P8). A
+	 * state or a series record this build does not write is a damaged career
+	 * (#966), refused before the core reads it.
+	 */
 	const readSaved = (id: number, store: CareerStore) => {
 		const saved = store.load();
+		const checked = checkSavedCareer(parseCareer(saved));
+		if (!checked) throw new Refused({ code: "career-damaged", params: {} });
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
-			state: readCareer(setup(), saved),
+			state: readCareer(setup(), { ...checked, content: saved.content }),
 			last: saved.last,
 		};
 		const upgraded = upgradeCareer(read);
