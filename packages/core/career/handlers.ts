@@ -7,6 +7,7 @@ import {
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { type CareerState, createCareer } from "./career";
 import { resolveObjectives } from "./objectives";
+import { careerOverview, careerTeams } from "./overview";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
@@ -31,7 +32,7 @@ const inSeason =
 					season.season,
 					career.team,
 					career.objectives,
-					career.resolved,
+					career.verdicts.map(({ objective }) => objective),
 				)
 			: [];
 		return {
@@ -41,12 +42,9 @@ const inSeason =
 				career: {
 					...career,
 					season,
-					resolved: verdicts.length
-						? [
-								...career.resolved,
-								...verdicts.map(({ objective }) => objective),
-							]
-						: career.resolved,
+					verdicts: verdicts.length
+						? [...career.verdicts, ...verdicts]
+						: career.verdicts,
 				},
 			},
 			facts: [
@@ -103,6 +101,8 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"draft.champion": fromSeason(queries["draft.champion"]),
 			"series.options": fromSeason(queries["series.options"]),
 			"content.database": fromSeason(queries["content.database"]),
+			"career.overview": careerOverview,
+			"career.teams": careerTeams,
 		},
 	},
 );
