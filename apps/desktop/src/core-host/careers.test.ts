@@ -26,6 +26,10 @@ const newCareer = (
 /** The careers as the host lists them, or its failure. */
 const list = (core = host()) => client(core).library({ action: "list" });
 
+/** The career files: an open career in WAL also has its `-wal` and `-shm`. */
+const careerFiles = () =>
+	readdirSync(folder()).filter((name) => name.endsWith(".sqlite"));
+
 describe("listing the careers through the host (L1)", () => {
 	it("lists nothing before the first career", () => {
 		expect(list()).toEqual({ ok: true, careers: [] });
@@ -81,7 +85,7 @@ describe("deleting a career through the host (B6)", () => {
 		expect(client(host()).library({ action: "remove", id })).toEqual({
 			ok: true,
 		});
-		expect(readdirSync(folder())).toEqual([`${kept}.sqlite`]);
+		expect(careerFiles()).toEqual([`${kept}.sqlite`]);
 		expect(client(host()).library({ action: "remove", id })).toEqual({
 			ok: false,
 			error: { code: "unknown-career", params: { id } },
@@ -94,7 +98,7 @@ describe("deleting a career through the host (B6)", () => {
 			ok: false,
 			error: { code: "career-busy", params: {} },
 		});
-		expect(readdirSync(folder())).toEqual([`${id}.sqlite`]);
+		expect(careerFiles()).toEqual([`${id}.sqlite`]);
 	});
 });
 
