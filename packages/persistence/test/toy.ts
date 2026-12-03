@@ -116,7 +116,8 @@ export const meta: CareerMeta = {
 	simVersion: 22,
 };
 
-export const content = { teams: [{ id: "t1", name: "Forge" }], season: 2026 };
+/** The content copy as its module serializes it, keys in their own order. */
+export const content = '{"teams":[{"id":"t1","name":"Forge"}],"season":2026}';
 
 /** Creates a career from its first command, as `career.create` will. */
 export const created = (
