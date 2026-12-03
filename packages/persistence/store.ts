@@ -1,5 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { backup, DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
 import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
 import {
@@ -8,7 +8,12 @@ import {
 	readProjections,
 	syncProjections,
 } from "./projections";
-import { SCHEMA_V1, SCHEMA_VERSION } from "./schema";
+import {
+	MIGRATIONS,
+	type Migration,
+	SCHEMA_V1,
+	schemaVersionOf,
+} from "./schema";
 
 /** The last applied command, kept to answer a retry after reopening. */
 type LastCommand = NonNullable<Session<unknown>["last"]>;
@@ -26,6 +31,8 @@ export interface CommandRecord {
 	/** The whole state, already serialized by its module. */
 	readonly state: string;
 	readonly gameDate: string;
+	/** The rules the state follows, when its module keeps them (P8). */
+	readonly simVersion?: number | undefined;
 	readonly last: LastCommand;
 	/** The series records this command played, one row each. */
 	readonly series?: readonly SeriesRow[];
@@ -50,15 +57,61 @@ export interface CareerStore {
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
 	projections(): Projections;
+	/**
+	 * Writes a consistent copy of the career to `path` with SQLite's backup,
+	 * a few pages at a time, so the commands that come meanwhile do not wait
+	 * for the whole copy (plan 28, V2). It finishes even if the store closes.
+	 */
+	copy(path: string): Promise<void>;
 	close(): void;
 }
 
+/** Pages per step of a copy: about 1 MB with SQLite's 4 KB pages. */
+const COPY_RATE = 256;
+
 type Row = Record<string, unknown>;
 
+/** A career of a newer schema than this build reads: it is not opened (P7). */
+export class CareerTooNew extends Error {
+	constructor(
+		readonly version: number,
+		readonly supported: number,
+	) {
+		super(
+			`The career has schema version ${version}; this build reads up to ${supported}`,
+		);
+	}
+}
+
+/**
+ * A connection in WAL (plan 28, G3): a COMMIT reaches the log on disk before
+ * the answer, so a killed process reopens at its last COMMIT.
+ */
 const connect = (path: string) => {
 	const db = new DatabaseSync(path);
-	db.exec("PRAGMA synchronous = FULL");
+	try {
+		db.exec("PRAGMA journal_mode = WAL");
+		db.exec("PRAGMA synchronous = FULL");
+	} catch (error) {
+		db.close();
+		throw error;
+	}
 	return db;
+};
+
+/** Moves the log into the file, so a closed career is one file, and closes it. */
+const close = (db: DatabaseSync) => {
+	try {
+		db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+	} finally {
+		db.close();
+	}
+};
+
+/** The career's file and the WAL files SQLite keeps beside it. */
+const removeCareer = (path: string) => {
+	for (const suffix of ["", "-wal", "-shm"])
+		rmSync(`${path}${suffix}`, { force: true });
 };
 
 const transaction = (db: DatabaseSync, write: () => void) => {
@@ -104,7 +157,9 @@ const writes = (record: CommandRecord) => {
 			record.last.expectedPosition,
 			record.last.key,
 		);
-		db.prepare("UPDATE meta SET game_date = ?").run(record.gameDate);
+		db.prepare(
+			"UPDATE meta SET game_date = ?, sim_version = coalesce(?, sim_version)",
+		).run(record.gameDate, record.simVersion ?? null);
 		// A series saved again keeps its row, and so its place in the load order.
 		const series = db.prepare(
 			"INSERT INTO series (id, record) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET record = excluded.record",
@@ -145,6 +200,34 @@ const load = (db: DatabaseSync): LoadedCareer => {
 	};
 };
 
+/**
+ * Brings the career to the schema of `migrations`, all in one transaction: a
+ * migration that fails leaves the file as it was. A career already there is
+ * not written.
+ */
+const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
+	const { schema_version: version } = db
+		.prepare("SELECT schema_version FROM meta")
+		.get() as { schema_version: number };
+	const supported = schemaVersionOf(migrations);
+	if (version > supported) throw new CareerTooNew(version, supported);
+	if (version === supported) return;
+	transaction(db, () => {
+		for (const [index, { sql, state }] of migrations.entries()) {
+			const to = index + 2;
+			if (to <= version) continue;
+			db.exec(sql);
+			if (state) {
+				const saved = db.prepare("SELECT state FROM state").get() as Row;
+				db.prepare("UPDATE state SET state = ?").run(
+					state(saved.state as string),
+				);
+			}
+			db.prepare("UPDATE meta SET schema_version = ?").run(to);
+		}
+	});
+};
+
 const storeOf = (db: DatabaseSync): CareerStore => ({
 	load: () => load(db),
 	save: (record) => {
@@ -152,12 +235,17 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 		transaction(db, () => apply(db));
 	},
 	projections: () => readProjections(db),
-	close: () => db.close(),
+	copy: async (path) => {
+		await backup(db, path, { rate: COPY_RATE });
+	},
+	close: () => close(db),
 });
 
 /**
  * Creates the file of a new career with its first command (`career.create`),
- * all in one transaction. It never touches a file that already exists.
+ * all in one transaction. It never touches a file that already exists. Its
+ * tables are v1 plus the SQL of each migration, so a new career and a migrated
+ * one have the same schema.
  */
 export const createCareer = (
 	path: string,
@@ -167,36 +255,57 @@ export const createCareer = (
 		readonly content: string;
 		readonly record: CommandRecord;
 	},
+	migrations: readonly Migration[] = MIGRATIONS,
 ): CareerStore => {
 	if (existsSync(path)) throw new Error(`A career already exists at ${path}`);
 	const first = writes(career.record);
-	const db = connect(path);
+	let db: DatabaseSync;
+	try {
+		db = connect(path);
+	} catch (error) {
+		removeCareer(path);
+		throw error;
+	}
 	try {
 		transaction(db, () => {
 			db.exec(SCHEMA_V1);
+			for (const { sql } of migrations) db.exec(sql);
 			const { meta, record } = career;
-			db.prepare("INSERT INTO meta VALUES (1, ?, ?, ?, ?, ?)").run(
-				SCHEMA_VERSION,
+			db.prepare(
+				"INSERT INTO meta (id, schema_version, game_version, content_version, sim_version, game_date) VALUES (1, ?, ?, ?, ?, ?)",
+			).run(
+				schemaVersionOf(migrations),
 				meta.gameVersion,
 				meta.contentVersion,
 				meta.simVersion,
 				record.gameDate,
 			);
-			db.prepare("INSERT INTO content VALUES (1, ?)").run(career.content);
-			db.prepare("INSERT INTO state VALUES (1, 0, '', 0, '')").run();
+			db.prepare("INSERT INTO content (id, json) VALUES (1, ?)").run(
+				career.content,
+			);
+			db.prepare(
+				"INSERT INTO state (id, position, state, last_expected, last_key) VALUES (1, 0, '', 0, '')",
+			).run();
 			createProjections(db);
 			first(db);
 		});
 	} catch (error) {
 		db.close();
-		rmSync(path, { force: true });
+		removeCareer(path);
 		throw error;
 	}
 	return storeOf(db);
 };
 
-/** Opens the file of a saved career; it never creates one. */
-export const openCareer = (path: string): CareerStore => {
+/**
+ * Opens the file of a saved career, migrated to the schema of `migrations`
+ * (P7); it never creates one. A career of a newer schema throws `CareerTooNew`
+ * and nothing is written.
+ */
+export const openCareer = (
+	path: string,
+	migrations: readonly Migration[] = MIGRATIONS,
+): CareerStore => {
 	if (!existsSync(path)) throw new Error(`Career not found: ${path}`);
 	const db = connect(path);
 	try {
@@ -206,14 +315,7 @@ export const openCareer = (path: string): CareerStore => {
 			)
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
-		const { schema_version: version } = db
-			.prepare("SELECT schema_version FROM meta")
-			.get() as Row;
-		if (version !== SCHEMA_VERSION) {
-			throw new Error(
-				`The career has schema version ${version}; this build reads ${SCHEMA_VERSION}`,
-			);
-		}
+		migrate(db, migrations);
 		syncProjections(db);
 	} catch (error) {
 		db.close();

@@ -3,7 +3,6 @@ import {
 	type MatchContent,
 	MENTAL_CAUSES,
 	type MentalCause,
-	type PlayerAttribute,
 	ROLES,
 	type Role,
 	type Side,
@@ -16,7 +15,7 @@ import { weakLink } from "./weak-link";
 
 // Mental and series layer of plan 08 (F6-F12 and focus). Pure and without
 // RNG: the loop adds these points to its contests and uses `variance` to
-// widen or narrow its rolls. Composure, experience, resilience and focus
+// widen or narrow each player's form. Composure, experience, resilience and focus
 // count per player, by the weight of his role among the living (#767).
 
 /** How big the stage of the series is; experience softens its pressure. */
@@ -56,8 +55,8 @@ export interface MentalEdge {
 	readonly general: Scored;
 	/** Shotcalling and adaptation, only where they apply. */
 	readonly byContest: Partial<Record<Contest, Scored>>;
-	/** Performance variance of the team, per 10,000 (10,000 is normal). */
-	readonly variance: number;
+	/** Variance of each player's form, per 10,000 (10,000 is normal; #770). */
+	readonly variance: Readonly<Record<Role, number>>;
 	/** Absent when no per-player cause counts in this game. */
 	readonly players?: PlayerMental;
 }
@@ -87,7 +86,7 @@ const PRESSURE = {
 } as const;
 /** From this game on, focus counts. */
 const FOCUS_FROM_GAME = 4;
-/** Variance change per point of average consistency below 50. */
+/** Variance change per point of a player's consistency below 50. */
 const VARIANCE_PER_POINT = 100;
 const VARIANCE_MIN = 5_000;
 const VARIANCE_MAX = 20_000;
@@ -123,8 +122,6 @@ export function mentalEdge(
 	const team = match.teams.find((t) => t.id === lineup.team);
 	if (!team) throw new Error(`No match data for team ${lineup.team}`);
 
-	const total = (key: PlayerAttribute) =>
-		players.reduce((sum, p) => sum + p.attributes[key], 0);
 	const last = context.results.at(-1);
 	const slump = context.results.slice(-2).join() === "loss,loss";
 	const pressured = context.decisive || context.stage !== "regular";
@@ -164,13 +161,20 @@ export function mentalEdge(
 		]);
 	}
 
-	const variance = min(
-		VARIANCE_MAX,
-		max(
-			VARIANCE_MIN,
-			SCALE + (250 - total("consistency")) * (VARIANCE_PER_POINT / 5),
-		),
-	);
+	const variance = Object.fromEntries(
+		ROLES.map((role, i) => [
+			role,
+			min(
+				VARIANCE_MAX,
+				max(
+					VARIANCE_MIN,
+					SCALE +
+						(50 - (players[i]?.attributes.consistency ?? 50)) *
+							VARIANCE_PER_POINT,
+				),
+			),
+		]),
+	) as MentalEdge["variance"];
 	return {
 		general,
 		byContest,
