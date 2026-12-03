@@ -8,6 +8,7 @@ import {
 import { StartupGate } from "./assets/startup-gate";
 import { CareerHome, parseCareerSearch } from "./careers/career-home";
 import { LoadScreen } from "./careers/load-screen";
+import { NewCareerScreen } from "./careers/new-career-screen";
 import { ChampionsScreen } from "./champions-screen";
 import { CalendarScreen } from "./competition/calendar-screen";
 import { CompetitionHub, parseHubSearch } from "./competition/competition-hub";
@@ -55,6 +56,12 @@ const loadRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "cargar",
 	component: LoadScreen,
+});
+
+const newCareerRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "nueva-carrera",
+	component: NewCareerScreen,
 });
 
 const careerRoute = createRoute({
@@ -205,6 +212,7 @@ const creditsRoute = createRoute({
 const routeTree = rootRoute.addChildren([
 	indexRoute,
 	loadRoute,
+	newCareerRoute,
 	careerRoute,
 	calendarRoute,
 	draftRoute,

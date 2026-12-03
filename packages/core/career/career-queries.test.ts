@@ -64,6 +64,15 @@ describe("career.teams (E1)", () => {
 		expect(teams(game, "real").leagues[0]?.teams).toContainEqual(t1);
 	});
 
+	it("says the year the career starts in, the one of its overview", () => {
+		expect(teams(careerCore(), "fictional").year).toBe(fictional.year);
+		const game = careerCore();
+		const { year } = teams(game, "real");
+		expect(year).toBe(loadRealContent().season);
+		game.send("career.create", { team: "T1", seed: 4 });
+		expect(overview(game).year).toBe(year);
+	});
+
 	it("leaves out a league without teams", () => {
 		const real = loadRealContent();
 		const withoutCblol = (): SeasonContent => ({
