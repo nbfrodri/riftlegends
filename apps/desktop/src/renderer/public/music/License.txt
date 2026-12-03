@@ -1,0 +1,28 @@
+Background music of Rift Legends, from OpenGameArt.org.
+
+Each track was re-encoded to Ogg/Opus (96 kbps) and its loudness
+evened out (-23 LUFS). Nothing else was changed.
+
+1. Synthwave House Loop
+   Author: Fupi
+   Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+   Source: https://opengameart.org/content/synthwave-house-loop
+   File: synthwave-house-loop.ogg
+
+2. Menu Music
+   Author: wipics
+   Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+   Source: https://opengameart.org/content/menu-music-1
+   File: menu-music-loop.ogg
+
+3. Peace At Last (Loop)
+   Author: Trex0n (Cal McEachern)
+   Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+   Source: https://opengameart.org/content/peace-at-last-loop
+   File: peace-at-last.ogg
+
+4. Menu Loops (euro)
+   Author: Yubatake
+   Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+   Source: https://opengameart.org/content/menu-loops
+   File: menu-loops-euro.ogg (menuLoops_euro from the pack)
