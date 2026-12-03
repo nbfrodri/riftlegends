@@ -82,8 +82,8 @@ const CARD = {
 		card: "px-[clamp(10px,1vw,18px)] py-[clamp(6px,1.1vh,14px)]",
 		heading: "mb-[clamp(2px,0.5vh,8px)] text-[clamp(14px,2.2vh,19px)]",
 		rows: "text-[clamp(13px,2vh,17px)] leading-[1.2]",
-		row: "pb-[clamp(10px,1.7vh,15px)]",
-		bar: "bottom-[clamp(4px,0.75vh,7px)] h-[clamp(3px,0.5vh,5px)]",
+		row: "pb-[clamp(8px,1.2vh,15px)]",
+		bar: "bottom-[clamp(3px,0.5vh,7px)] h-[clamp(3px,0.5vh,5px)]",
 		pool: "",
 		title: "mb-[clamp(4px,1vh,10px)] text-[clamp(14px,2.2vh,19px)]",
 		groups: "gap-[clamp(20px,3vw,48px)]",
@@ -248,7 +248,7 @@ export function PlayerAttributes({
 	return (
 		<>
 			<div
-				className={`${style.grid} grid grid-cols-[1fr_1.2fr_1.06fr_1.16fr_1.22fr]`}
+				className={`${style.grid} grid grid-cols-[1.24fr_1.04fr_1fr_1.12fr_1.2fr]`}
 			>
 				{ATTRIBUTE_AREAS.map(([area, keys]) => (
 					<section
