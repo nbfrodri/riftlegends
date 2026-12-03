@@ -79,7 +79,6 @@ export function SeriesBanner(props: {
 export function Mvp(props: {
 	mvp: NonNullable<SeriesSummary["mvp"]>;
 	games: readonly GameResult[];
-	sideOf: (team: string) => "blue" | "red";
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
@@ -106,7 +105,7 @@ export function Mvp(props: {
 	return (
 		<section
 			aria-label={t("draft.result.mvp.name")}
-			className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 border-t-[3px] bg-panel px-5 py-2 ${props.sideOf(mvp.team) === "blue" ? "border-side-blue" : "border-side-red"}`}
+			className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 bg-panel px-5 py-2`}
 		>
 			<div className="flex items-end gap-1.5">
 				<PlayerPortrait id={mvp.player} handle={player?.handle ?? mvp.player} />
@@ -297,7 +296,7 @@ export function SeriesReport(props: {
 	return (
 		<div className="grid min-w-0 gap-3">
 			{props.summary?.mvp && (
-				<Mvp mvp={props.summary.mvp} games={props.games} sideOf={sideOf} />
+				<Mvp mvp={props.summary.mvp} games={props.games} />
 			)}
 			<div className="grid grid-cols-2 items-stretch gap-3">
 				<Recap games={props.games} teamA={teamA} onOpen={props.onOpen} />
