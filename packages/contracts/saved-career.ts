@@ -13,7 +13,7 @@ const count = z.int().min(0);
 const seriesId = z.string().min(1).max(256);
 
 /** A played series, as one row of the `series` table keeps it (#727). */
-export const savedSeriesRecord = z.looseObject({
+const savedSeriesRecord = z.looseObject({
 	id: seriesId,
 	competition: z.string().min(1).max(64),
 	stage: z.string().min(1).max(256),
@@ -23,7 +23,7 @@ export const savedSeriesRecord = z.looseObject({
 	winner: teamId,
 	seed: z.int(),
 });
-export type SavedSeriesRecord = z.infer<typeof savedSeriesRecord>;
+type SavedSeriesRecord = z.infer<typeof savedSeriesRecord>;
 
 /** The running season without its content, which the career keeps apart. */
 const runningSeason = z.looseObject({
@@ -53,7 +53,7 @@ const verdict = z.union([
 ]);
 
 /** A career's saved state (plan 13, P5), of the schema this build writes. */
-export const savedCareerState = z.strictObject({
+const savedCareerState = z.strictObject({
 	id: careerId,
 	team: teamId,
 	versions: z.strictObject({
@@ -78,7 +78,7 @@ export const savedCareerState = z.strictObject({
 			.optional(),
 	}),
 });
-export type SavedCareerState = z.infer<typeof savedCareerState>;
+type SavedCareerState = z.infer<typeof savedCareerState>;
 
 /** A career's state and series records once read from their JSON. */
 export interface ParsedCareer {

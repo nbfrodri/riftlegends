@@ -65,6 +65,10 @@ const invalid = (path: string): HostResult => ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** A message's id or session id: an integer JavaScript holds exactly. */
+const isSafeInteger = (value: unknown): value is number =>
+	Number.isSafeInteger(value);
+
 const readBody = (body: unknown): unknown => {
 	if (typeof body !== "string") throw new Error("body");
 	if (new TextEncoder().encode(body).length > MAX_MESSAGE_BYTES) {
@@ -158,11 +162,11 @@ const createHost = (
 		}
 		if (message.op === "end") {
 			const { sessionId } = message;
-			if (!Number.isSafeInteger(sessionId)) return invalid("sessionId");
-			const module = moduleOf.get(sessionId as number);
-			if (!module) return unknownSession(sessionId as number);
-			module.end(sessionId as number);
-			moduleOf.delete(sessionId as number);
+			if (!isSafeInteger(sessionId)) return invalid("sessionId");
+			const module = moduleOf.get(sessionId);
+			if (!module) return unknownSession(sessionId);
+			module.end(sessionId);
+			moduleOf.delete(sessionId);
 			return { ok: true };
 		}
 		// Messages run in order, so the commands sent before it are saved.
@@ -170,7 +174,8 @@ const createHost = (
 			close();
 			return { ok: true };
 		}
-		if (!["send", "query", "library"].includes(message.op as string))
+		const { op } = message;
+		if (op !== "send" && op !== "query" && op !== "library")
 			return invalid("op");
 
 		let raw: unknown;
@@ -179,33 +184,33 @@ const createHost = (
 		} catch {
 			return invalid("body");
 		}
-		if (message.op === "library") return library(raw);
+		if (op === "library") return library(raw);
 		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
-		let module = moduleOf.get(sessionId as number);
+		let module = isSafeInteger(sessionId) ? moduleOf.get(sessionId) : undefined;
 		if (!module) {
 			if (
 				isRecord(raw) &&
 				raw.v === CONTRACT_VERSION &&
-				Number.isSafeInteger(sessionId)
+				isSafeInteger(sessionId)
 			)
-				return unknownSession(sessionId as number);
+				return unknownSession(sessionId);
 			// No session, so no catalog: any module's parse reports the version or the shape.
 			module = modules.debug;
 		}
-		return message.op === "query" ? module.query(raw) : module.send(raw);
+		return op === "query" ? module.query(raw) : module.send(raw);
 	};
 
 	const receive = (message: unknown): HostReply => {
-		if (!isRecord(message) || !Number.isSafeInteger(message.id)) {
+		if (!isRecord(message) || !isSafeInteger(message.id)) {
 			return { id: null, result: invalid("id") };
 		}
-		return { id: message.id as number, result: run(message) };
+		return { id: message.id, result: run(message) };
 	};
 
 	/** Waits for an export, which copies a few pages at a time. */
 	const handleOne = async (message: unknown): Promise<HostReply> => {
-		if (isRecord(message) && Number.isSafeInteger(message.id)) {
-			const id = message.id as number;
+		if (isRecord(message) && isSafeInteger(message.id)) {
+			const { id } = message;
 			if (message.op === "export")
 				return { id, result: await files.export(message) };
 			if (message.op === "import") return { id, result: files.import(message) };

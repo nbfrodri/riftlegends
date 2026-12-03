@@ -135,6 +135,10 @@ describe("career.load through the library (L6)", () => {
 			"a saved series that is not a series record",
 			"UPDATE series SET record = '{}'",
 		],
+		[
+			"a last command whose facts are not facts",
+			"UPDATE facts SET fact = '[]' WHERE position >= (SELECT last_expected FROM state)",
+		],
 	])("refuses %s as career-damaged", (_case, sql) => {
 		const { core, game, id } = newCareer();
 		playFirstDay(game);
