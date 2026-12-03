@@ -107,7 +107,7 @@ function TeamLineup(props: {
 								? () => props.onSwap?.(role)
 								: undefined
 						}
-						className={`flex min-h-0 flex-1 items-center gap-[clamp(12px,1vw,20px)] border-line border-t py-1.5 px-1 transition-colors ${selected ? `bg-action/10 ring-2 ring-inset ring-action ${reduced ? "" : "swap-pulse"}` : ""} ${target ? "cursor-pointer hover:bg-action/5 hover:ring-1 hover:ring-inset hover:ring-action/60" : ""}`}
+						className={`flex min-h-0 flex-1 items-center gap-[clamp(12px,1vw,20px)] border-line border-t py-1.5 pl-1 pr-[clamp(12px,1vw,20px)] transition-colors ${selected ? `bg-action/10 ring-2 ring-inset ring-action ${reduced ? "" : "swap-pulse"}` : ""} ${target ? "cursor-pointer hover:bg-action/5 hover:ring-1 hover:ring-inset hover:ring-action/60" : ""}`}
 					>
 						<div
 							ref={props.portrait?.(role)}
