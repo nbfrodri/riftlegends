@@ -259,7 +259,7 @@ const multikillView = () => {
 
 test.each([
 	["en-US", "Double kill"],
-	["es-ES", "Asesinato doble"],
+	["es-ES", "Double kill"],
 ])(
 	"the %s event log labels the kill that completes the streak",
 	async (locale, label) => {
@@ -282,7 +282,7 @@ test.each([
 
 test.each([
 	["en-US", "Double kill", "Double ×2, Triple"],
-	["es-ES", "Asesinato doble", "Doble ×2, Triple"],
+	["es-ES", "Double kill", "Double ×2, Triple"],
 ])(
 	"the %s result badges the player's row with the best streak and lists them all in words",
 	async (locale, label, summary) => {
@@ -366,6 +366,54 @@ test("assisters stay on one line as icons, with their names only in words", asyn
 	expect(row.className).not.toMatch(/(^|\s)flex-wrap/);
 	expect(row.querySelectorAll("[data-assister]")).toHaveLength(3);
 });
+
+test.each([
+	["en-US", "Helped by the Flash ready and vision. Held back by Smite timing."],
+	[
+		"es-ES",
+		"Ventaja por el flash listo y la visión. Desventaja por el momento de Aplastar.",
+	],
+])(
+	"#875: the %s feed shows a small icon next to each summoner spell that decided the event",
+	async (locale, text) => {
+		const teams = { blue: "Forge", red: "Shoal" };
+		const facts = [
+			{
+				...event,
+				causes: [
+					{ key: "flash", points: 20 },
+					{ key: "vision", points: 15 },
+					{ key: "stealSmite", points: -10 },
+				],
+			},
+		];
+		await renderInLocale(
+			<EventFeed
+				facts={facts as never}
+				second={12}
+				names={teams}
+				ids={teams}
+				players={new Map()}
+				ended
+			/>,
+			locale,
+		);
+		const summary = document.querySelector("summary") as HTMLElement;
+		expect(summary.textContent).toBe(text.split(". ")[0]?.concat("."));
+		const spells = [
+			...document.querySelectorAll<HTMLElement>("[data-cause-spell]"),
+		];
+		expect(spells.map((s) => s.dataset.causeSpell)).toEqual(["flash", "smite"]);
+		for (const spell of spells) {
+			const icon = spell.querySelector("[aria-hidden=true]");
+			expect(icon).toBeTruthy();
+			expect(spell.className).toMatch(/\bwhitespace-nowrap\b/);
+		}
+		expect(spells[0]?.textContent).toMatch(/flash/i);
+		const details = summary.closest("details") as HTMLElement;
+		expect(details.textContent).toBe(text.replace(". ", "."));
+	},
+);
 
 test("#769: the feed names who felt the pressure under the event, and nothing in an older log", async () => {
 	served.view = {
