@@ -1,0 +1,260 @@
+import {
+	type CareerEntry,
+	CONTRACT_VERSION,
+	type QueryViews,
+} from "@rift-legends/contracts";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogTrigger,
+} from "@rift-legends/ui-kit/components/alert-dialog";
+import { Button } from "@rift-legends/ui-kit/components/button";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
+import { TeamCrest } from "../draft/team-crest";
+import {
+	canOpen,
+	useCareerList,
+	useOpenCareer,
+	useRemoveCareer,
+} from "./careers";
+
+// «Cargar» (plan 28, L2, L3 and B6): a row per saved career with «Abrir» and
+// «Borrar». A refusal of the host shows in the career's own row.
+
+/**
+ * Team names of each content set the careers use, from a session of their
+ * own. Each set answers on its own, so the real one never holds the rest.
+ */
+function useTeamNames(contents: readonly string[]) {
+	const core = useCore();
+	const sets = [...new Set(contents)].sort();
+	const session = useQuery({
+		queryKey: ["careers", "names"],
+		staleTime: Number.POSITIVE_INFINITY,
+		enabled: sets.length > 0,
+		queryFn: async () => {
+			const opened = await core.open("quick");
+			if (!opened.ok) throw new CoreRequestError(opened.error);
+			return opened.sessionId;
+		},
+	});
+	const sessionId = session.data;
+	const databases = useQueries({
+		queries: sets.map((content) => ({
+			queryKey: ["careers", "names", sessionId, content],
+			staleTime: Number.POSITIVE_INFINITY,
+			enabled: sessionId !== undefined,
+			queryFn: async () => {
+				const result = await core.query({
+					v: CONTRACT_VERSION,
+					kind: "content.database",
+					sessionId: sessionId as number,
+					params: { content },
+				});
+				if (!result.ok) throw new CoreRequestError(result.error);
+				const { teams } = result.view as QueryViews["content.database"];
+				return teams.map((team) => [team.id, team.name] as const);
+			},
+		})),
+	});
+	const names = new Map(databases.flatMap((query) => query.data ?? []));
+	return (id: string) => names.get(id) ?? id;
+}
+
+const label = "text-[12px] text-muted uppercase tracking-[0.08em]";
+
+function Fact({
+	name,
+	value,
+	className = "",
+}: {
+	name: string;
+	value: string;
+	className?: string;
+}) {
+	return (
+		<div className={`min-w-0 ${className}`}>
+			<dt className={label}>{name}</dt>
+			<dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
+		</div>
+	);
+}
+
+function CareerRow({
+	career,
+	teamName,
+	open,
+	remove,
+}: {
+	career: CareerEntry;
+	teamName: (id: string) => string;
+	open: ReturnType<typeof useOpenCareer>;
+	remove: ReturnType<typeof useRemoveCareer>;
+}) {
+	const { t, i18n } = useTranslation();
+	const language = i18n.language;
+	const damaged = career.status === "damaged";
+	const team = damaged ? "" : teamName(career.team);
+	const name = damaged ? t("careers.damaged") : career.name || team;
+	const mine = (mutation: { variables?: string | undefined }) =>
+		mutation.variables === career.id;
+	const busy =
+		(open.isPending && mine(open)) || (remove.isPending && mine(remove));
+	const error: CoreRequestError | null =
+		(mine(open) && open.error) || (mine(remove) && remove.error) || null;
+	const size = new Intl.NumberFormat(language, {
+		maximumFractionDigits: 1,
+	}).format(career.size / 1_000_000);
+
+	return (
+		<li
+			aria-label={name}
+			className="grid grid-cols-[56px_minmax(0,1.4fr)_minmax(0,2.2fr)_auto] items-center gap-x-5 gap-y-2 border border-line bg-panel px-4 py-3"
+		>
+			{damaged ? (
+				<span aria-hidden="true" className="size-14" />
+			) : (
+				<TeamCrest id={career.team} name={team} className="size-14" />
+			)}
+			<div className="min-w-0">
+				<p className="truncate font-bold font-display text-[clamp(17px,1.4vw,22px)] leading-tight tracking-heading">
+					{name}
+				</p>
+				{!damaged && (
+					<p className="mt-0.5 flex gap-3 text-muted">
+						<span className="truncate">{team}</span>
+						{career.ironman && (
+							<span className="font-semibold text-text">
+								{t("careers.ironman")}
+							</span>
+						)}
+					</p>
+				)}
+			</div>
+			<dl className="grid grid-cols-3 gap-4">
+				{!damaged && (
+					<>
+						<Fact
+							name={t("careers.gameDate")}
+							value={new Intl.DateTimeFormat(language, {
+								day: "numeric",
+								month: "short",
+								year: "numeric",
+								timeZone: "UTC",
+							}).format(new Date(career.gameDate))}
+						/>
+						<Fact
+							name={t("careers.lastOpened")}
+							value={new Intl.DateTimeFormat(language, {
+								day: "numeric",
+								month: "short",
+								year: "numeric",
+								hour: "2-digit",
+								minute: "2-digit",
+							}).format(new Date(career.lastOpened))}
+						/>
+					</>
+				)}
+				<Fact
+					name={t("careers.size")}
+					value={t("careers.megabytes", { size })}
+					className="col-start-3"
+				/>
+			</dl>
+			<div className="flex items-center justify-end gap-2">
+				{damaged ? (
+					<p className="text-muted">{t("careers.cannotOpen")}</p>
+				) : (
+					<Tooltip
+						disabled={canOpen(career)}
+						content={t("errors.career-too-new")}
+					>
+						<Button
+							disabled={!canOpen(career) || busy}
+							focusableWhenDisabled
+							aria-description={
+								canOpen(career) ? undefined : t("errors.career-too-new")
+							}
+							onClick={() => open.mutate(career.id)}
+						>
+							{t("careers.open")}
+						</Button>
+					</Tooltip>
+				)}
+				<AlertDialog>
+					<AlertDialogTrigger variant="secondary" disabled={busy}>
+						{t("careers.delete")}
+					</AlertDialogTrigger>
+					<AlertDialogContent
+						title={t("careers.confirmDelete.title", { name })}
+						description={t("careers.confirmDelete.description")}
+					>
+						<AlertDialogCancel>
+							{t("careers.confirmDelete.cancel")}
+						</AlertDialogCancel>
+						<AlertDialogAction onClick={() => remove.mutate(career.id)}>
+							{t("careers.delete")}
+						</AlertDialogAction>
+					</AlertDialogContent>
+				</AlertDialog>
+			</div>
+			{error && (
+				<div className="col-span-full text-bad">
+					<CoreErrorMessage error={error} />
+				</div>
+			)}
+		</li>
+	);
+}
+
+export function LoadScreen() {
+	const { t } = useTranslation();
+	const list = useCareerList();
+	const open = useOpenCareer();
+	const remove = useRemoveCareer();
+	const careers = list.data ?? [];
+	const teamName = useTeamNames(
+		careers.flatMap((career) =>
+			career.status === "damaged" ? [] : [career.contentLabel],
+		),
+	);
+
+	return (
+		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.4vh,18px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
+			<header className="flex flex-wrap items-center justify-between gap-3">
+				<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
+					{t("careers.load")}
+				</h1>
+			</header>
+			{list.error && (
+				<div className="text-bad">
+					<CoreErrorMessage error={list.error} />
+				</div>
+			)}
+			{list.isSuccess && careers.length === 0 && (
+				<p className="text-muted">{t("careers.empty")}</p>
+			)}
+			{careers.length > 0 && (
+				<ul
+					aria-label={t("careers.list")}
+					className="scroll-edge flex min-h-0 flex-col gap-2 overflow-y-auto"
+				>
+					{careers.map((career) => (
+						<CareerRow
+							key={career.id}
+							career={career}
+							teamName={teamName}
+							open={open}
+							remove={remove}
+						/>
+					))}
+				</ul>
+			)}
+		</section>
+	);
+}
