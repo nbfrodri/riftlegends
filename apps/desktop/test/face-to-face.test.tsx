@@ -177,41 +177,36 @@ test("each player shows their official photo, with a named silhouette as fallbac
 	).toBe("svg");
 });
 
-test("#502: a bigger face to face, with a 48 px photo and a 28 px champion badge in fixed tracks", async () => {
+test("#502 #876: a bigger face to face, with photo and champion badge grown from one size in fixed tracks", async () => {
 	await render();
 	for (const cell of [...playerCells("blue"), ...playerCells("red")]) {
 		const photo = cell.querySelector<HTMLElement>(
 			"[data-part=photo] [role=img], [data-part=photo] img",
 		);
-		expect(photo?.getAttribute("class")).toMatch(/\bh-12\b/);
-		expect(photo?.getAttribute("class")).toMatch(/\bw-\[38px\]/);
+		expect(photo?.getAttribute("class")).toMatch(/\bh-\(--photo\)/);
 		const badge = cell.querySelector<HTMLElement>("[data-part=champion]");
-		expect(badge?.className).toMatch(/\[&_\[role=img\]\]:size-7\b/);
+		expect(badge?.className).toMatch(
+			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.6\)\]/,
+		);
 	}
-	// Taller rows that grow with the window, never below the 1280×720 fit.
-	const rows = within(screen.getByRole("table", { name: "Face to face" }))
-		.getAllByRole("row")
-		.slice(2);
-	for (const row of rows)
-		expect(row.className).toMatch(/\bh-\[clamp\(56px,8\.4vh,72px\)\]/);
-	// Fixed stat tracks, mirrored around the lane column.
+	// Stat tracks never narrower than the 1280×720 fit, mirrored around the lane.
 	const widths = [
 		...document.querySelectorAll<HTMLElement>("colgroup col"),
-	].map((col) => col.className);
+	].map((col) => col.className.match(/clamp\((\d+px)/)?.[1] ?? "");
 	expect(widths).toEqual([
 		"",
-		"w-[66px]",
-		"w-[44px]",
-		"w-[60px]",
-		"w-[80px]",
-		"w-[60px]",
-		"w-[44px]",
-		"w-[66px]",
+		"66px",
+		"44px",
+		"60px",
+		"80px",
+		"60px",
+		"44px",
+		"66px",
 		"",
 	]);
 });
 
-test("#502: K/D/A, CS and gold are 15 px tabular numbers", async () => {
+test("#502: K/D/A, CS and gold are tabular numbers of 15 px or more", async () => {
 	await render();
 	const body = within(screen.getByRole("table", { name: "Face to face" }))
 		.getAllByRole("row")
@@ -223,7 +218,7 @@ test("#502: K/D/A, CS and gold are 15 px tabular numbers", async () => {
 		expect(stats).toHaveLength(6);
 		for (const cell of stats) {
 			expect(cell.className).toMatch(/\btabular-nums\b/);
-			expect(cell.className).toMatch(/\btext-\[15px\]/);
+			expect(cell.className).toMatch(/\btext-\[clamp\(15px,/);
 		}
 	}
 });
@@ -649,4 +644,40 @@ test("#374: without spell data the track stays, empty", async () => {
 	await render();
 	for (const cell of playerCells("blue"))
 		expect(spellIcons(cell)).toHaveLength(0);
+});
+
+// #876: bigger, with the same information. The real sizes are measured by the
+// E2E at four window sizes; here, the tracks that scale them.
+test("#876: the face to face fills its panel, and its rows share the height", async () => {
+	await render();
+	const table = screen.getByRole("table", { name: "Face to face" });
+	expect(table.className).toMatch(/\bh-full\b/);
+	const section = table.closest("section") as HTMLElement;
+	expect(section.className).toMatch(/\bflex-col\b/);
+	// Photo and spell sizes grow with the window, from one place.
+	expect(section.className).toMatch(/\[--photo:clamp\(/);
+	expect(section.className).toMatch(/\[--spell:clamp\(/);
+	for (const row of within(table).getAllByRole("row").slice(2))
+		expect(row.className).not.toMatch(/\bh-\[/);
+});
+
+test("#876: spells are big, set apart from the champion, and their cooldown reads at 12 px or more", async () => {
+	await renderSpells();
+	const [blueTop] = playerCells("blue");
+	const [redTop] = playerCells("red");
+	for (const [cell, gap] of [
+		[blueTop, /\bml-/],
+		[redTop, /\bmr-/],
+	] as const) {
+		const track = cell?.querySelector<HTMLElement>("[data-part=spells]");
+		expect(track?.className).toMatch(gap);
+		for (const spell of spellIcons(cell as HTMLElement))
+			expect(
+				spell.querySelector("[aria-hidden=true]")?.getAttribute("class"),
+			).toMatch(/size-\(--spell\)/);
+	}
+	const countdown = spellIcons(
+		blueTop as HTMLElement,
+	)[0]?.querySelector<HTMLElement>("[data-cooldown]");
+	expect(countdown?.className).toMatch(/text-\[max\(12px,/);
 });
