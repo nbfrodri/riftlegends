@@ -356,6 +356,7 @@
 	"errors.unknown-series": "That series does not exist or has not been played yet.",
 	"errors.unknown-team": "That team does not exist.",
 	"errors.replay-unavailable": "This series cannot be replayed because it was played with another version of the game. Its result and stats are kept.",
+	"errors.unknown-career": "This career cannot be found.",
 	"draft.placeholder": "This screen is coming soon.",
 	"draft.loading": "Loading",
 	"draft.crumb.label": "You are here",

@@ -75,7 +75,7 @@ function playSaved(body: object) {
 	let session = created.session;
 	const store: CareerStore = createCareer(file(), {
 		meta,
-		content: {},
+		content: "{}",
 		record: recordOf(session, saved, fresh.state),
 	});
 	const send = (kind: string, payload: object) => {
