@@ -105,7 +105,7 @@ userData/careers/
 - Las columnas nuevas llegan con la migración a v2 (`MIGRATIONS[0]`, plan 13). Una carrera v1 toma `team` y `content_label` (`real` o `fictional`) de su hecho `career.created`; el nombre queda vacío y la lista la marca `upgrade` hasta abrirla.
 - Listar abre cada fichero sin escribir y lee solo `meta`; `quick_check` se hace al abrir, porque recorre todo el fichero (V1: 20 carreras de 58 MB en 19 ms el 02-12).
 - Un id que no cumple el formato de `careerId` no nombra ningún fichero: `unknown-career` sin tocar el disco. Así ningún id sale de la carpeta de carreras.
-- Borrar quita primero `-wal`, `-shm` y `-journal`, después el fichero y por último `backups/<id>/`: si algo falla a medias, la carrera sigue en la lista y se puede volver a borrar. Una carrera abierta no se borra ni se abre dos veces (`career-busy`).
+- Borrar quita primero `-wal`, `-shm` y `-journal`, después el fichero y por último `backups/<id>/`: si algo falla a medias, la carrera sigue en la lista y se puede volver a borrar. Una carrera abierta no se borra ni se abre dos veces (`career-busy`); «Menú principal» la cierra al salir (#813).
 - Un fichero con disparadores (`trigger`) o vistas, o cuyo `meta` no es una tabla, se lista como `damaged` y no se abre, así que su SQL nunca se ejecuta (X5).
 - `open` acepta una comprobación del host antes de marcar `last_opened`: una carrera con reglas más nuevas se rechaza sin escribir nada (plan 13, P7).
 
@@ -159,10 +159,10 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 «Cargar» y «Continuar» (#807):
 
-- «Abrir» y «Continuar» abren una sesión `career`, mandan `career.load` y pasan la sesión ya cargada a `/carrera` (`search.session`). Un rechazo se ve en la fila, o en la casilla Carrera del menú, y la lista se vuelve a leer. Hasta el layout de la carrera (#813), `/carrera` es un Inicio provisional.
+- «Abrir» y «Continuar» abren una sesión `career`, mandan `career.load` y pasan la sesión ya cargada a `/carrera` (`search.session`). Un rechazo se ve en la fila, o en la casilla Carrera del menú, y la lista se vuelve a leer. `/carrera` es el layout de la carrera (#813, plan 14).
 - Los nombres de los equipos salen de `content.database` del contenido de cada carrera, en una sesión `quick` propia.
 - La casilla Carrera del menú muestra «Continuar» si alguna carrera se puede abrir, «Nueva» siempre y «Cargar» si hay alguna guardada (#806).
-- «Copias», «Exportar» y «Restaurar copia» de una carrera dañada llegan con #809 y #810.
+- «Copias» y «Restaurar copia» de una carrera dañada llegan con #809. Una carrera dañada no se exporta (#810).
 - Main pide `requestSingleInstanceLock` antes de abrir nada: una segunda instancia sale y la primera se restaura y toma el foco (L5).
 
 «Nueva carrera» (#806, ruta `/nueva-carrera`):
@@ -192,7 +192,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - La importada conserva nombre e ironman; con nombre repetido, « (2)», « (3)»… sin pasar de 60 caracteres. `last_opened` es la hora de la importación, así que sale primera (el usuario lo aprobó el 02-12).
 - **Sesiones:** el host identifica la carrera abierta por el id de su fichero, no por el del estado: una copia importada comparte el id interno con su original.
 - **Orden:** el core atiende los mensajes de uno en uno también mientras una exportación espera a su copia. Exportar e importar tienen 60 s de tiempo máximo en main, en lugar de 10 s.
-- **Pendiente:** los botones «Exportar» (en cada fila) e «Importar» (arriba) van en «Cargar» (#807), que aún no está en `main`.
+- **Botones en «Cargar»:** «Exportar» en cada fila, entre «Abrir» y «Borrar», desactivado en una carrera dañada; su rechazo sale en la fila. «Importar» en la cabecera; su rechazo sale bajo el título y la importada entra en la lista. Cancelar un diálogo no muestra nada. Los avisos de `export-failed` y `save-failed` añaden su motivo (`exportFailed.reason.*`, `saveFailed.reason.*`).
 
 ## 4. Troceado en issues
 

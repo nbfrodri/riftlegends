@@ -28,15 +28,17 @@ export const EMPTY_FILTERS: MarketFilters = {
 	team: null,
 };
 
-const ageInRange = (player: DatabasePlayer, range: Range) => {
+const ageInRange = (player: DatabasePlayer, range: Range, date?: string) => {
 	if (range.min === undefined && range.max === undefined) return true;
-	const age = playerAge(player.birthDate);
+	const age = playerAge(player.birthDate, date);
 	return age !== undefined && inRange(age, range);
 };
 
+/** Ages count from `date`, the game date (plan 14, K3). */
 export function filterPlayers(
 	players: readonly DatabasePlayer[],
 	filters: MarketFilters,
+	date?: string,
 ): readonly DatabasePlayer[] {
 	if (activeFilterKeys(filters).length === 0) return players;
 	const roles = new Set(filters.roles);
@@ -44,7 +46,7 @@ export function filterPlayers(
 	return players.filter(
 		(player) =>
 			(roles.size === 0 || roles.has(player.role)) &&
-			ageInRange(player, filters.age) &&
+			ageInRange(player, filters.age, date) &&
 			inRange(player.level, filters.rating) &&
 			(team === null || player.team === team),
 	);

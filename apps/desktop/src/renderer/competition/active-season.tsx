@@ -3,13 +3,47 @@ import type { CoreRequestError } from "../core";
 import { type SeasonHandle, useExhibitionSeason } from "./season";
 
 // The season the competition screens read: the exhibition season of
-// Sandbox by default, or the tournament of «Torneo» (plan 31, U10), which
-// shows the same hub, standings, schedule and series.
+// Sandbox by default, the tournament of «Torneo» (plan 31, U10) or the season
+// of a career (plan 14, K1), which show the same hub, standings, schedule and
+// series.
+
+/** Where the screens of a season open each other. */
+export interface SeasonRoutes {
+	/** The competitions, where «Volver» goes without history. */
+	readonly home: "/sandbox" | "/carrera/competicion";
+	readonly competition:
+		| "/sandbox/$competition"
+		| "/carrera/competicion/$competition";
+	readonly series:
+		| "/sandbox/serie/$series"
+		| "/torneo/serie/$series"
+		| "/carrera/serie/$series";
+	readonly team: "/sandbox/equipo/$team" | "/carrera/equipo/$team";
+}
+
+const sandboxRoutes: SeasonRoutes = {
+	home: "/sandbox",
+	competition: "/sandbox/$competition",
+	series: "/sandbox/serie/$series",
+	team: "/sandbox/equipo/$team",
+};
+
+/** The tournament opens its series under /torneo; the rest as in Sandbox. */
+export const tournamentRoutes: SeasonRoutes = {
+	...sandboxRoutes,
+	series: "/torneo/serie/$series",
+};
+
+export const careerRoutes: SeasonRoutes = {
+	home: "/carrera/competicion",
+	competition: "/carrera/competicion/$competition",
+	series: "/carrera/serie/$series",
+	team: "/carrera/equipo/$team",
+};
 
 export interface SeasonScope {
 	readonly season: SeasonHandle;
-	/** The route that opens a played series of this season. */
-	readonly seriesRoute: "/sandbox/serie/$series" | "/torneo/serie/$series";
+	readonly routes: SeasonRoutes;
 }
 
 const ScopeContext = createContext<SeasonScope | null>(null);
@@ -25,7 +59,9 @@ export function SeasonScopeProvider(props: {
 export interface ActiveSeason {
 	readonly data: SeasonHandle | undefined;
 	readonly error: CoreRequestError | null;
-	readonly seriesRoute: SeasonScope["seriesRoute"];
+	readonly routes: SeasonRoutes;
+	/** Throws the exhibition season away; a scoped season has none. */
+	readonly restart?: () => void;
 }
 
 /** The season in scope; the exhibition season, created on first use, without one. */
@@ -33,10 +69,11 @@ export function useActiveSeason(): ActiveSeason {
 	const scope = use(ScopeContext);
 	const exhibition = useExhibitionSeason(scope === null);
 	return scope
-		? { data: scope.season, error: null, seriesRoute: scope.seriesRoute }
+		? { data: scope.season, error: null, routes: scope.routes }
 		: {
 				data: exhibition.data,
 				error: exhibition.error,
-				seriesRoute: "/sandbox/serie/$series",
+				routes: sandboxRoutes,
+				restart: exhibition.restart,
 			};
 }

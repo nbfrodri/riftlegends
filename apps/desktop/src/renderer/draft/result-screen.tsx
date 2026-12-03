@@ -13,6 +13,7 @@ import { type GameResult, readGame } from "./result-data";
 import { GameReport, Victory } from "./result-game";
 import { SeriesBanner, SeriesReport } from "./result-series";
 import { teamName, useDraftSession, useSeriesOptions } from "./session";
+import type { SeriesRules } from "./session-facts";
 
 const SERIES = "series";
 type TabId = typeof SERIES | number;
@@ -81,6 +82,8 @@ export function SeriesResult(props: {
 	summary: SeriesSummary | undefined;
 	/** Offered in the banner, next to the score. */
 	action?: ReactNode;
+	/** With it, the banner's score is win boxes (#873). */
+	format?: SeriesRules["format"] | undefined;
 }) {
 	const [selected, setSelected] = useState<TabId>(SERIES);
 	if (props.games.length === 0) return null;
@@ -89,8 +92,12 @@ export function SeriesResult(props: {
 
 	return (
 		<>
-			<SeriesBanner games={props.games} action={props.action} />
-			<div className="grid min-w-0 gap-2 short:gap-1">
+			<SeriesBanner
+				games={props.games}
+				action={props.action}
+				format={props.format}
+			/>
+			<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-2 short:gap-1">
 				<Tabs games={props.games} selected={selected} onSelect={setSelected} />
 				<section
 					role="tabpanel"
@@ -98,7 +105,7 @@ export function SeriesResult(props: {
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: WAI-ARIA tabs pattern, the panel is the next stop after the tabs
 					tabIndex={0}
 					aria-labelledby={`result-tab-${selected}`}
-					className="min-w-0"
+					className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col"
 				>
 					{game ? (
 						<GameReport game={game} summary={props.summary} showWinner />
@@ -143,7 +150,7 @@ function GameResultScreen(props: {
 
 function LoadedResult(props: { played: number; over: boolean }) {
 	const { t } = useTranslation();
-	const { sessionId, restart, inSeason } = useDraftSession();
+	const { sessionId, restart, inSeason, rules } = useDraftSession();
 	const queries = useCoreQueries(
 		Array.from({ length: props.played }, (_, i) => ({
 			v: CONTRACT_VERSION,
@@ -169,6 +176,7 @@ function LoadedResult(props: { played: number; over: boolean }) {
 		<SeriesResult
 			games={played}
 			summary={summary.data}
+			format={rules?.format}
 			action={
 				inSeason ? (
 					<Button onClick={inSeason.onExit}>{inSeason.exit}</Button>
