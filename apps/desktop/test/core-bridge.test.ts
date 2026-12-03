@@ -65,6 +65,19 @@ describe("start (P1)", () => {
 	});
 });
 
+describe("career library (plan 28)", () => {
+	it("posts a library request as its text and answers with the core's reply", async () => {
+		const { bridge, current } = setup();
+		current().emit("spawn");
+		const answer = bridge.library('{"action":"list"}');
+		expect(current().posted).toEqual([
+			{ id: 1, op: "library", body: '{"action":"list"}' },
+		]);
+		current().reply(0, { ok: true, careers: [] });
+		await expect(answer).resolves.toEqual({ ok: true, careers: [] });
+	});
+});
+
 describe("restart (P4)", () => {
 	it("fails pending requests with core-restarted and starts a new process", async () => {
 		const { bridge, cores, current } = setup();
