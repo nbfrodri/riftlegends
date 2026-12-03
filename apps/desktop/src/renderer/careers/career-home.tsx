@@ -1,4 +1,36 @@
+import {
+	type BoardObjective,
+	type CareerOverview,
+	CONTRACT_VERSION,
+	type StandingsView,
+} from "@rift-legends/contracts";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import type { CoreFact } from "../../shared/bridge";
+import {
+	competitionName,
+	dayDate,
+	stageRowOf,
+	stageText,
+} from "../competition/names";
+import {
+	type SeasonOverview,
+	useSeasonOverview,
+	useTeamNames,
+} from "../competition/season";
+import { TeamSeriesList } from "../competition/team/team-series";
+import { whereText } from "../competition/team/team-text";
+import { CoreErrorMessage, useCoreQuery } from "../core";
+import { SeriesContentProvider } from "../draft/session";
+import { TeamCrest } from "../draft/team-crest";
+import { useCareerSession } from "./career-session";
+
+// The career's home (plan 14, I2 and I3): the next series, the board's
+// objectives, the latest series and the standings around the team, without
+// page scroll. Once the season is over, its summary takes the next series'
+// place (A4).
 
 /** The career's session, already loaded by «Abrir» or «Continuar» (L3, L4). */
 interface CareerSearch {
@@ -13,15 +45,434 @@ export const parseCareerSearch = (
 		? { session: search.session as number }
 		: {};
 
-/** The career's home until it gets its own (plan 14, #815). */
+const careerFact = (fact: CoreFact) =>
+	fact.type.startsWith("career.") || fact.type.startsWith("competition.");
+
+const page =
+	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
+
+const heading =
+	"font-semibold text-[13px] text-muted uppercase tracking-[0.055em]";
+
+const box = "bg-panel p-[clamp(12px,1.8vh,18px)]";
+
 export function CareerHome() {
 	const { t } = useTranslation();
+	const session = useCareerSession()?.session;
 	return (
-		<section className="px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
+		<section className={page}>
 			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
 				{t("shell.nav.home")}
 			</h1>
-			<p className="mt-3 text-muted">{t("draft.placeholder")}</p>
+			{session !== undefined && (
+				<SeriesContentProvider sessionId={session}>
+					<Home session={session} />
+				</SeriesContentProvider>
+			)}
 		</section>
+	);
+}
+
+type Objective = CareerOverview["objectives"][number];
+type Where = (series: { competition: string; stage: string }) => string;
+
+function Home({ session }: { session: number }) {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const overview = useSeasonOverview(session);
+	const teamName = useTeamNames(session);
+	const career = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.overview",
+			sessionId: session,
+			params: {},
+		},
+		{ affectedBy: careerFact },
+	);
+	const error = career.error ?? overview.error;
+	if (error) return <CoreErrorMessage error={error} />;
+	const season = overview.data;
+	const home = career.data;
+	if (!season || !home) return null;
+	const where: Where = (series) => whereText(t, season, series);
+	const openTeam = (team: string) =>
+		void navigate({ to: "/carrera/equipo/$team", params: { team } });
+
+	return (
+		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)] gap-y-[clamp(12px,2vh,24px)]">
+			{home.day === null ? (
+				<SeasonOver home={home} />
+			) : (
+				<NextSeries
+					home={home}
+					where={where}
+					teamName={teamName}
+					onOpen={openTeam}
+				/>
+			)}
+			<Objectives objectives={home.objectives} />
+			{home.recent.length ? (
+				<TeamSeriesList
+					label={t("career.home.recent")}
+					series={home.recent}
+					year={home.year}
+					where={where}
+					onOpen={(series) =>
+						void navigate({ to: "/carrera/serie/$series", params: { series } })
+					}
+				/>
+			) : (
+				<Panel title={t("career.home.recent")}>
+					<p className="text-muted">{t("career.home.noRecent")}</p>
+				</Panel>
+			)}
+			<Standings
+				session={session}
+				home={home}
+				season={season}
+				teamName={teamName}
+				onOpen={openTeam}
+			/>
+		</div>
+	);
+}
+
+/** A block of the home: a section named by its heading. */
+function Panel({ title, children }: { title: ReactNode; children: ReactNode }) {
+	const id = useId();
+	return (
+		<section
+			aria-labelledby={id}
+			className="flex min-h-0 min-w-0 flex-col gap-1.5"
+		>
+			<h2 id={id} className={heading}>
+				{title}
+			</h2>
+			{children}
+		</section>
+	);
+}
+
+/** The next series; a click opens the rival's page (I2). */
+function NextSeries({
+	home,
+	where,
+	teamName,
+	onOpen,
+}: {
+	home: CareerOverview;
+	where: Where;
+	teamName: (id: string) => string;
+	onOpen: (team: string) => void;
+}) {
+	const { t, i18n } = useTranslation();
+	const { next, team } = home;
+	if (!next)
+		return (
+			<Panel title={t("career.home.next")}>
+				<p className="text-muted">{t("career.home.noNext")}</p>
+			</Panel>
+		);
+	const { opponent } = next;
+	const date = dayDate(home.year, next.day, i18n.language);
+	const mine = teamName(team);
+	const rival = opponent ? teamName(opponent) : t("career.home.tbd");
+	const place = [
+		where(next),
+		next.bestOf && t("competition.bracket.bestOf", { n: next.bestOf }),
+	]
+		.filter(Boolean)
+		.join(", ");
+	const side = (id: string | null, name: string) => (
+		<span className="flex min-w-0 items-center gap-2.5">
+			{id && (
+				<TeamCrest
+					id={id}
+					name={name}
+					className="h-[clamp(30px,3.6vh,40px)] w-[clamp(40px,4.8vh,54px)] shrink-0"
+				/>
+			)}
+			<span className="truncate font-bold font-display text-[clamp(18px,1.6vw,26px)] leading-tight tracking-[-0.03em]">
+				{name}
+			</span>
+		</span>
+	);
+	const body = (
+		<>
+			<span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+				{side(team, mine)}
+				<span className="text-muted">{t("career.home.versus")}</span>
+				{side(opponent, rival)}
+			</span>
+			<span className="block truncate text-[14px] text-muted">{place}</span>
+			<span className="flex gap-3 text-[14px] tabular-nums">
+				<span>{date}</span>
+				{home.day === next.day && (
+					<b className="font-semibold text-action">{t("career.home.today")}</b>
+				)}
+			</span>
+		</>
+	);
+	return (
+		<Panel title={t("career.home.next")}>
+			{opponent ? (
+				<button
+					type="button"
+					aria-label={t("career.home.nextLabel", {
+						a: mine,
+						b: rival,
+						where: place,
+						date,
+					})}
+					onClick={() => onOpen(opponent)}
+					className={cn(
+						box,
+						"press grid cursor-pointer gap-2 text-left outline-offset-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action",
+					)}
+				>
+					{body}
+				</button>
+			) : (
+				<div className={cn(box, "grid gap-2")}>{body}</div>
+			)}
+		</Panel>
+	);
+}
+
+/** The final stop (A4): the season is over and how the board's goals went. */
+function SeasonOver({ home }: { home: CareerOverview }) {
+	const { t } = useTranslation();
+	const met = home.objectives.filter(({ status }) => status === "met").length;
+	return (
+		<Panel title={t("career.home.summary")}>
+			<div className={cn(box, "grid gap-1.5")}>
+				<h3 className="font-bold font-display text-[clamp(18px,1.6vw,26px)] leading-tight tracking-[-0.03em]">
+					{t("career.home.over", { year: home.year })}
+				</h3>
+				<p className="text-[14px]">
+					{t("career.home.overSummary", {
+						met,
+						total: home.objectives.length,
+					})}
+				</p>
+			</div>
+		</Panel>
+	);
+}
+
+const capitalize = (text: string) =>
+	text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+/** The board's objectives, each with its state in words (I1). */
+function Objectives({ objectives }: { objectives: readonly Objective[] }) {
+	const { t, i18n } = useTranslation();
+	const events = (ids: readonly string[]) =>
+		new Intl.ListFormat(i18n.language, { type: "disjunction" }).format(
+			ids.map((id) => competitionName(t, id)),
+		);
+	const goal = (objective: BoardObjective) =>
+		capitalize(
+			objective.kind === "placement"
+				? t(`career.picker.target.${objective.target}`)
+				: t("career.picker.qualify", { events: events(objective.to) }),
+		);
+	const scope = (objective: BoardObjective) =>
+		objective.kind === "qualify"
+			? t("career.home.season")
+			: [
+					competitionName(t, objective.competition),
+					objective.split && t(`competition.split.${objective.split}`),
+				]
+					.filter(Boolean)
+					.join(" ");
+	const detail = (objective: Objective) => {
+		if (objective.status === "pending") return null;
+		if (objective.kind === "placement")
+			return objective.placement
+				? t("career.home.placement", { n: objective.placement })
+				: null;
+		return objective.qualified
+			? t("career.home.qualified", {
+					event: competitionName(t, objective.qualified),
+				})
+			: null;
+	};
+	return (
+		<Panel title={t("career.home.objectives")}>
+			<ul className="grid content-start bg-panel">
+				{objectives.map((objective) => {
+					const more = detail(objective);
+					return (
+						<li
+							key={objective.id}
+							className="flex items-center justify-between gap-3 border-canvas border-b px-3 py-[clamp(7px,1.3vh,12px)] text-[14px] last:border-b-0"
+						>
+							<span className="min-w-0 leading-tight">
+								<span className="block font-semibold">{goal(objective)}</span>
+								<span className="block text-[12px] text-muted">
+									{scope(objective)}
+								</span>
+							</span>
+							<span className="shrink-0 text-right leading-tight">
+								<span
+									className={cn(
+										"block font-semibold",
+										objective.status === "met" && "text-good",
+										objective.status === "missed" && "text-bad",
+										objective.status === "pending" && "text-muted",
+									)}
+								>
+									{t(`career.home.status.${objective.status}`)}
+								</span>
+								{more && (
+									<span className="block text-[12px] text-muted">{more}</span>
+								)}
+							</span>
+						</li>
+					);
+				})}
+			</ul>
+		</Panel>
+	);
+}
+
+/** Stages played as a table: a bracket has none. */
+const TABLES = new Set(["roundRobin", "groups", "swiss"]);
+const SHOWN = 5;
+
+/**
+ * The stage whose table Inicio shows: the next series' or, failing that, the
+ * latest one played as a table.
+ */
+function tableStage(home: CareerOverview, season: SeasonOverview) {
+	const candidates = [...(home.next ? [home.next] : []), ...home.recent];
+	return candidates.find((series) => {
+		const stage = season.competitions
+			.find(({ id }) => id === series.competition)
+			?.stages.find(({ stage }) => stage === series.stage);
+		return stage && TABLES.has(stage.play);
+	});
+}
+
+/** The rows of the team's table, `SHOWN` of them around its place. */
+function around(standings: StandingsView, team: string) {
+	const tables = standings.groups
+		? [standings.groups.winner.rows, standings.groups.loser.rows]
+		: [standings.rows];
+	const rows = tables.find((table) => table.some((row) => row.team === team));
+	if (!rows) return [];
+	const index = rows.findIndex((row) => row.team === team);
+	const start = Math.max(
+		0,
+		Math.min(index - Math.floor(SHOWN / 2), rows.length - SHOWN),
+	);
+	return rows.slice(start, start + SHOWN);
+}
+
+/** The standings of the team's stage, cut around its place (I1). */
+function Standings({
+	session,
+	home,
+	season,
+	teamName,
+	onOpen,
+}: {
+	session: number;
+	home: CareerOverview;
+	season: SeasonOverview;
+	teamName: (id: string) => string;
+	onOpen: (team: string) => void;
+}) {
+	const { t } = useTranslation();
+	const stage = tableStage(home, season);
+	const standings = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "competition.standings",
+			sessionId: session,
+			params: {
+				competition: stage?.competition ?? "",
+				stage: stage?.stage ?? "",
+			},
+		},
+		{ affectedBy: careerFact, enabled: stage !== undefined },
+	);
+	const rows = standings.data ? around(standings.data, home.team) : [];
+	const empty = !stage || standings.data !== undefined;
+	return (
+		<Panel
+			title={
+				<>
+					{t("career.home.standings")}
+					{stage && " "}
+					{stage && (
+						<span className="ms-1 font-normal normal-case tracking-normal">
+							{`${competitionName(t, stage.competition)}, ${stageText(t, stageRowOf(season, stage))}`}
+						</span>
+					)}
+				</>
+			}
+		>
+			{standings.error && <CoreErrorMessage error={standings.error} />}
+			{rows.length ? (
+				<table className="w-full table-fixed border-collapse bg-panel text-[14px]">
+					<colgroup>
+						<col className="w-12" />
+						<col />
+						<col className="w-20" />
+					</colgroup>
+					<thead className="sr-only">
+						<tr>
+							<th scope="col">#</th>
+							<th scope="col">{t("competition.standings.column.team")}</th>
+							<th scope="col">{t("career.home.record")}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row) => {
+							const name = teamName(row.team);
+							const mine = row.team === home.team;
+							return (
+								<tr
+									key={row.team}
+									aria-current={mine ? "true" : undefined}
+									className={cn(
+										"border-canvas border-b last:border-b-0",
+										mine && "bg-surface font-semibold",
+									)}
+								>
+									<td className="px-3 text-muted tabular-nums">{row.rank}</td>
+									<td className="p-0">
+										<button
+											type="button"
+											onClick={() => onOpen(row.team)}
+											className="press flex w-full min-w-0 cursor-pointer items-center gap-2 px-1 py-[clamp(6px,1.1vh,10px)] text-left hover:bg-surface"
+										>
+											<span aria-hidden="true" className="shrink-0">
+												<TeamCrest
+													id={row.team}
+													name={name}
+													className="size-5"
+												/>
+											</span>
+											<span className="truncate">{name}</span>
+										</button>
+									</td>
+									<td className="px-3 text-right tabular-nums">
+										{t("competition.record", {
+											wins: row.seriesWins,
+											losses: row.seriesLosses,
+										})}
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			) : (
+				empty && <p className="text-muted">{t("career.home.noStandings")}</p>
+			)}
+		</Panel>
 	);
 }
