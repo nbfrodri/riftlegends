@@ -105,3 +105,17 @@ it("writes the tournament texts without the middle-dot separator", () => {
 		expect(dotted).toEqual([]);
 	}
 });
+
+it("names multikills with the competitive jargon in both languages", () => {
+	// User, 02-12: «Double kill», «Triple kill», «Quadra kill» and «Pentakill»,
+	// as the broadcasts say, like the positions (#114).
+	const multikills = (catalog: Record<string, string>) =>
+		Object.fromEntries(
+			Object.entries(catalog).filter(
+				([key]) =>
+					key.startsWith("draft.match.multikill.") ||
+					key.startsWith("draft.result.multikillShort."),
+			),
+		);
+	expect(multikills(es)).toEqual(multikills(en));
+});
