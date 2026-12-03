@@ -16,6 +16,7 @@ import {
 import { writeAtomic } from "@rift-legends/persistence/atomic";
 import type { BrowserWindow, IpcMain } from "electron";
 import { settingsChannels } from "../shared/bridge";
+import { revealWindow } from "./window";
 
 // Plan 32: what Electron needs before the page loads lives in main, in
 // `userData/settings.json`. The file is tiny, so it is read and written
@@ -50,6 +51,9 @@ type SettingsWindow = Pick<
 	| "isMaximized"
 	| "maximize"
 	| "unmaximize"
+	| "isVisible"
+	| "isDestroyed"
+	| "show"
 	| "getNormalBounds"
 	| "getSize"
 	| "setSize"
@@ -68,7 +72,8 @@ type SettingsWindow = Pick<
  * screen, the interface scale, and the settings saved on every change and on
  * close. `workArea` is the work area of the screen the window is on. On a
  * `tiling` desktop the compositor's tiling looks maximized, so maximized is
- * neither saved nor restored there (#787).
+ * neither saved nor restored there (#787). A window that opened hidden shows
+ * once its page has painted (#933).
  */
 export function registerSettings(
 	window: SettingsWindow,
@@ -85,7 +90,7 @@ export function registerSettings(
 		tiling?: boolean;
 	},
 ) {
-	if (settings.window.maximized && !tiling) window.maximize();
+	revealWindow(window, settings.window.maximized && !tiling);
 	let scale = settings.zoom;
 
 	const display = (): DisplaySettings => ({
