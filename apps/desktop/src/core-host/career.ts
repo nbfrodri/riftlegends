@@ -21,6 +21,7 @@ import {
 	upgradeCareer,
 } from "@rift-legends/core";
 import {
+	CareerFileError,
 	type CareerLibrary,
 	type CareerStore,
 	persistCommand,
@@ -66,6 +67,8 @@ interface CareerSession {
 	session: Session<CareerState>;
 	/** The career's file, from `career.create` or `career.load` on. */
 	store?: CareerStore;
+	/** The id of that file, which an imported copy does not share with its state. */
+	file?: string;
 }
 
 type Command = CommandOf<typeof careerSessionCommands.kinds>;
@@ -94,6 +97,11 @@ const reject = (
 export function careerModule(options: CareerOptions): HostModule & {
 	/** Closes every career file and its sessions, the log checkpointed (G3). */
 	close(): void;
+	/**
+	 * Reads an imported career as `career.load` would, or throws why it
+	 * cannot be one: `career-too-new` or `career-invalid` (#810).
+	 */
+	readable(id: string, store: CareerStore): void;
 } {
 	const sessions = new Map<number, CareerSession>();
 	const setup = (): CareerSetup => ({
@@ -105,6 +113,20 @@ export function careerModule(options: CareerOptions): HostModule & {
 	const careers = () => {
 		if (!options.library) throw new Error("The core has no careers folder");
 		return options.library;
+	};
+
+	/** A saved career read into session `id`, with this build's rules (P8). */
+	const readSaved = (id: number, store: CareerStore) => {
+		const saved = store.load();
+		const read: Session<CareerState> = {
+			id,
+			position: saved.position,
+			state: readCareer(setup(), saved),
+			last: saved.last,
+		};
+		const upgraded = upgradeCareer(read);
+		if (!upgraded.ok) throw new Refused(upgraded.error);
+		return { read, ...upgraded };
 	};
 
 	/**
@@ -121,7 +143,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			return reject("stale-position", { expected: open.session.position });
 		// A career has one session: the last one that loads it.
 		for (const [sessionId, other] of sessions)
-			if (other.session.state.career?.id === id) {
+			if (other.file === id) {
 				other.store?.close();
 				sessions.delete(sessionId);
 			}
@@ -130,16 +152,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		try {
 			// The library stamps the career only once its rules are this build's.
 			store = careers().open(id, (opened) => {
-				const saved = opened.load();
-				const read: Session<CareerState> = {
-					id: open.session.id,
-					position: saved.position,
-					state: readCareer(setup(), saved),
-					last: saved.last,
-				};
-				const upgraded = upgradeCareer(read);
-				if (!upgraded.ok) throw new Refused(upgraded.error);
-				loaded = { read, ...upgraded };
+				loaded = readSaved(open.session.id, opened);
 			});
 		} catch (error) {
 			return error instanceof Refused
@@ -157,6 +170,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		}
 		open.session = session;
 		open.store = store;
+		open.file = id;
 		return { ok: true, position: session.position, facts: [...facts] };
 	};
 
@@ -189,6 +203,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 					content: careerContent(handled.session.state),
 					record: recordOf(handled.session, careerSnapshot, session.state),
 				});
+				open.file = career.id;
 			} catch (error) {
 				// The session stays without a career, so it can try again (G2).
 				const reason = saveFailure(error);
@@ -232,6 +247,18 @@ export function careerModule(options: CareerOptions): HostModule & {
 		close: () => {
 			for (const { store } of sessions.values()) store?.close();
 			sessions.clear();
+		},
+		readable: (id, store) => {
+			try {
+				readSaved(0, store);
+			} catch (error) {
+				const newer =
+					error instanceof Refused && error.error.code === "career-too-new";
+				throw new CareerFileError(
+					newer ? "career-too-new" : "career-invalid",
+					id,
+				);
+			}
 		},
 	};
 }
