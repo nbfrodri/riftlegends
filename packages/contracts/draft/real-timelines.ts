@@ -20,8 +20,15 @@ const margin = z.strictObject({
 	bp,
 });
 
-/** Games where it happened, and their share of the K38 games. */
-const happened = z.strictObject({ games: count, bp });
+/** Seconds of game: P10, P50 and P90 over the games where it happened. */
+const spread = z.strictObject({
+	games: count,
+	p10: count,
+	p50: count,
+	p90: count,
+});
+/** Games where it happened, and their share of all games. */
+const share = z.strictObject({ games: count, bp });
 
 const minuteLevels = z.array(z.number().int().min(10).max(200));
 
@@ -68,6 +75,13 @@ export const realTimelinesSchema = z
 				p50: count,
 				p90: count,
 			}),
+			/** K35 (plan 35): first dragon and baron, games with a soul and an elder. */
+			k35: z.strictObject({
+				firstDragon: spread,
+				firstBaron: spread,
+				soul: share,
+				elder: share,
+			}),
 			/**
 			 * K38 (plan 36): players alive when the nexus falls. `fewer` is the
 			 * band: the winner has fewer alive than the loser. The rest are a
@@ -76,9 +90,9 @@ export const realTimelinesSchema = z
 			 */
 			k38: z.strictObject({
 				games: count,
-				fewer: happened,
-				fewWinners: happened,
-				untouchedLosers: happened,
+				fewer: share,
+				fewWinners: share,
+				untouchedLosers: share,
 			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
