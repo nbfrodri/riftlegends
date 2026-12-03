@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
+import { type SeasonRoutes, useActiveSeason } from "./active-season";
 import { useSeasonAdvance } from "./advance";
 import {
 	AdvanceControls,
@@ -13,32 +14,36 @@ import { StageDrawCeremony } from "./draw/stage-draw-ceremony";
 import { dayDate, isInternational } from "./names";
 import {
 	type SeasonHandle,
-	useExhibitionSeason,
 	useSeasonOverview,
 	useSeasonSchedule,
 	useTeamNames,
 } from "./season";
 
 // The `/sandbox` route (plan 31, U1 and U2): one card per competition of
-// the exhibition season and the controls that play it.
+// the exhibition season and the controls that play it. In a career
+// (`/carrera/competicion`) the same cards, without controls: «Continuar»
+// advances the career (plan 14, P2).
 
 const page =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
 
 export function CompetitionScreen() {
 	const { t } = useTranslation();
-	const season = useExhibitionSeason();
+	const season = useActiveSeason();
+	const title = season.restart ? "menu.sandbox" : "shell.nav.competition";
 	return (
 		<section className={page}>
 			{season.data ? (
 				<Season
 					key={season.data.sessionId}
 					season={season.data}
+					title={title}
+					routes={season.routes}
 					onRestart={season.restart}
 				/>
 			) : (
 				<>
-					<Heading />
+					<Heading title={title} />
 					{season.error ? (
 						<CoreErrorMessage error={season.error} />
 					) : (
@@ -52,12 +57,20 @@ export function CompetitionScreen() {
 	);
 }
 
-function Heading({ children }: { children?: React.ReactNode }) {
+type Title = "menu.sandbox" | "shell.nav.competition";
+
+function Heading({
+	title,
+	children,
+}: {
+	title: Title;
+	children?: React.ReactNode;
+}) {
 	const { t } = useTranslation();
 	return (
 		<div className="min-w-0">
 			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
-				{t("menu.sandbox")}
+				{t(title)}
 			</h1>
 			{children}
 		</div>
@@ -66,11 +79,16 @@ function Heading({ children }: { children?: React.ReactNode }) {
 
 function Season({
 	season,
+	title,
+	routes,
 	onRestart,
 	onPlayMySeries,
 }: {
 	season: SeasonHandle;
-	onRestart: () => void;
+	title: Title;
+	routes: SeasonRoutes;
+	/** Only the exhibition season plays and restarts here. */
+	onRestart: (() => void) | undefined;
 	/** Opens the user's series (plan 31, U10); not wired before careers exist. */
 	onPlayMySeries?: PlayMySeries;
 }) {
@@ -86,7 +104,7 @@ function Season({
 	if (!view) {
 		return (
 			<>
-				<Heading />
+				<Heading title={title} />
 				{overview.error && <CoreErrorMessage error={overview.error} />}
 			</>
 		);
@@ -109,10 +127,13 @@ function Season({
 	return (
 		<>
 			<header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-				<Heading>
+				<Heading title={title}>
 					<p className="mt-2 flex flex-wrap gap-x-5 text-[14px] tabular-nums">
 						<span className="text-muted">
-							{t("competition.season", { year: view.year })}
+							{t(
+								onRestart ? "competition.season" : "competition.careerSeason",
+								{ year: view.year },
+							)}
 						</span>
 						{view.day === null ? (
 							<b className="font-semibold">{t("competition.over")}</b>
@@ -126,18 +147,20 @@ function Season({
 						)}
 					</p>
 				</Heading>
-				<AdvanceControls
-					view={view}
-					scope="season"
-					run={run}
-					pending={pending}
-					busy={busy}
-					onStart={(mode) => void start(mode)}
-					onStop={stop}
-					teamName={teamName}
-					onPlayMySeries={onPlayMySeries}
-					onRestart={onRestart}
-				/>
+				{onRestart && (
+					<AdvanceControls
+						view={view}
+						scope="season"
+						run={run}
+						pending={pending}
+						busy={busy}
+						onStart={(mode) => void start(mode)}
+						onStop={stop}
+						teamName={teamName}
+						onPlayMySeries={onPlayMySeries}
+						onRestart={onRestart}
+					/>
+				)}
 			</header>
 			{run && <RunProgress run={run} year={view.year} scope="season" />}
 			{error && <CoreErrorMessage error={error} />}
@@ -179,7 +202,7 @@ function Season({
 									teamName={teamName}
 									onOpen={() =>
 										void navigate({
-											to: "/sandbox/$competition",
+											to: routes.competition,
 											params: { competition: competition.id },
 										})
 									}
