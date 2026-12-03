@@ -8,6 +8,7 @@ import { vi } from "vitest";
 import { createCoreHost } from "../src/core-host/host";
 import { CareersProvider } from "../src/renderer/careers/careers";
 import { CoreProvider } from "../src/renderer/core";
+import { aiPace } from "../src/renderer/settings/ai-pace";
 import type {
 	CareersApi,
 	CoreApi,
@@ -73,6 +74,8 @@ export async function renderWithCore(
 		"",
 		content === "fictional" ? "?content=fictional" : "/",
 	);
+	// The AI's short fixed pause, as in the end-to-end tests (#1010).
+	aiPace.set("fast");
 	const i18n = await createI18n(locale);
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
