@@ -1,9 +1,11 @@
+import { resources } from "@rift-legends/i18n";
 import { describe, expect, it } from "vitest";
 import {
 	careerCommands,
 	careerSessionCommands,
 	careersRequest,
 	ERROR_CODES,
+	EXPORT_FAILURES,
 	parseCommand,
 } from "../index";
 
@@ -95,6 +97,22 @@ describe("career.create in a career session (N1, N2)", () => {
 
 it("has the errors of the career library", () => {
 	expect(ERROR_CODES).toEqual(
-		expect.arrayContaining(["career-busy", "career-damaged"]),
+		expect.arrayContaining([
+			"career-busy",
+			"career-damaged",
+			"career-invalid",
+			"export-failed",
+		]),
 	);
 });
+
+it.each(Object.entries(resources))(
+	"explains each reason of export-failed in the %s catalog (#810)",
+	(_, { translation }) => {
+		expect(EXPORT_FAILURES).toContain("careers-folder");
+		for (const reason of EXPORT_FAILURES)
+			expect(translation, reason).toHaveProperty([
+				`exportFailed.reason.${reason}`,
+			]);
+	},
+);
