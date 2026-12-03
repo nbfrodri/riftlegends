@@ -82,6 +82,33 @@ describe("career library (plan 28)", () => {
 	});
 });
 
+describe("career files (plan 28, #810)", () => {
+	it("posts the path main chose for an export and an import", async () => {
+		const { bridge, current } = setup();
+		current().emit("spawn");
+		const exported = bridge.exportCareer("c1", "/home/ana/c1.rlcareer");
+		const imported = bridge.importCareer("/home/ana/c1.rlcareer");
+		expect(current().posted).toEqual([
+			{ id: 1, op: "export", career: "c1", path: "/home/ana/c1.rlcareer" },
+			{ id: 2, op: "import", path: "/home/ana/c1.rlcareer" },
+		]);
+		current().reply(0, { ok: true });
+		current().reply(1, { ok: true, id: "n1" });
+		await expect(exported).resolves.toEqual({ ok: true });
+		await expect(imported).resolves.toEqual({ ok: true, id: "n1" });
+	});
+
+	it("gives a file more time than a command before it restarts the core", async () => {
+		const { bridge, current } = setup(1000);
+		current().emit("spawn");
+		const imported = bridge.importCareer("/home/ana/big.rlcareer");
+		await vi.advanceTimersByTimeAsync(30_000);
+		expect(current().killed).toBe(false);
+		current().reply(0, { ok: true, id: "n1" });
+		await expect(imported).resolves.toEqual({ ok: true, id: "n1" });
+	});
+});
+
 describe("restart (P4)", () => {
 	it("fails pending requests with core-restarted and starts a new process", async () => {
 		const { bridge, cores, current } = setup();

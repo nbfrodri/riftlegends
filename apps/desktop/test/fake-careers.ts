@@ -8,4 +8,7 @@ export const noCareers = (): CareersApi => ({
 		ok: false as const,
 		error: { code: "unknown-career" as const, params: { id } },
 	})),
+	// The save and open dialogs of main, cancelled (#810).
+	export: vi.fn(async () => ({ ok: true as const, canceled: true })),
+	import: vi.fn(async () => ({ ok: true as const, canceled: true as const })),
 });
