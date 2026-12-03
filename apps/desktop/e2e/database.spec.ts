@@ -138,6 +138,13 @@ test.describe("with the fictional set (test seam)", () => {
 		const option = appWindow.getByRole("option", { name: /^Tidewren/ });
 		await expect(option).toBeVisible();
 		await option.click();
+		// The axis tooltip shows over the modal card too, even when the pointer
+		// gets there while the list still closes and gives focus back (#894).
+		const tooltip = await hoverTooltip(
+			electronApp,
+			card.locator('[data-slot="radar-axis"]').first(),
+		);
+		await expect(tooltip).toContainText("Average of");
 		await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
 		await expect(
 			card.getByRole("list", { name: "Profile by area: Kilnara and Tidewren" }),
@@ -146,12 +153,6 @@ test.describe("with the fictional set (test seam)", () => {
 		expect(
 			await card.evaluate((el) => el.scrollHeight - el.clientHeight),
 		).toBeLessThanOrEqual(0);
-		// The axis tooltip shows over the modal card too.
-		const tooltip = await hoverTooltip(
-			electronApp,
-			card.locator('[data-slot="radar-axis"]').first(),
-		);
-		await expect(tooltip).toContainText("Average of");
 	});
 
 	test("the card's flag sits on the baseline of the big name", async ({
