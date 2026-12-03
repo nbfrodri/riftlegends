@@ -169,3 +169,23 @@ test("an extra line shows rich content, such as an icon and a value, under the t
 		"rift-asset://cdragon/stats/vision.svg",
 	);
 });
+
+// A modal <dialog> sits in the top layer: a tooltip portalled to the body would
+// open behind it (#858).
+test("a trigger inside an open dialog shows its tooltip inside that dialog", async () => {
+	const user = userEvent.setup();
+	render(
+		<TooltipProvider delay={0}>
+			<dialog open aria-label="Card">
+				<Tooltip content="Inside the card">
+					<button type="button">Value</button>
+				</Tooltip>
+			</dialog>
+		</TooltipProvider>,
+	);
+	await user.hover(screen.getByRole("button", { name: "Value" }));
+	const tooltip = await screen.findByRole("tooltip");
+	expect(screen.getByRole("dialog", { name: "Card" }).contains(tooltip)).toBe(
+		true,
+	);
+});
