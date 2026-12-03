@@ -71,6 +71,7 @@ export function careerTeams(
 	const body = seasonBody(content, loaded);
 	const info = new Map(loaded.match.teams.map((team) => [team.id, team]));
 	return {
+		year: body.year,
 		leagues: body.competitions.flatMap((league) => {
 			const teams = body.teams
 				.filter(({ competition }) => competition === league.id)
