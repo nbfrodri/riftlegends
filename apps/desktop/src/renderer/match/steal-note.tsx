@@ -1,10 +1,18 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
+import { SpellIcon } from "../assets/spell-icon";
 import { type EventPlayer, Participant } from "./event-player";
 
-/** The tag that marks a steal, in the feed and in the result (#1015). */
-export const stealTag =
-	"shrink-0 rounded-[3px] border border-action px-1 font-bold text-[11px] text-action uppercase leading-4 tracking-[0.04em]";
+/** The tag that marks a steal, in the feed and in the result: Smite's icon and «Steal» (#1015). */
+export function StealTag() {
+	const { t } = useTranslation();
+	return (
+		<strong className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-action py-px pr-1 pl-px font-bold text-[11px] text-action uppercase leading-4 tracking-[0.04em]">
+			<SpellIcon spell="smite" size="size-4" />
+			{t("draft.match.steal.tag")}
+		</strong>
+	);
+}
 
 /**
  * A steal in short (#1015): its tag and the Smite duel, the jungler who stole
@@ -29,7 +37,7 @@ export function StealNote({
 		: undefined;
 	return (
 		<p data-steal className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-			<strong className={stealTag}>{t("draft.match.steal.tag")}</strong>
+			<StealTag />
 			<span aria-hidden="true" className="contents">
 				<Participant player={thief} id={steal.jungler} />
 				{!steal.opposingSmite && (

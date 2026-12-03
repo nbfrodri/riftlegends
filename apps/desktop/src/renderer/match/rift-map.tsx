@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAssetSrc } from "../assets";
 import { MapIcon } from "../assets/map-icon";
+import { SpellIcon } from "../assets/spell-icon";
 import { PitTimer } from "./pit-timer";
 import { clockTime } from "./playback";
 import { PITS } from "./rift-layout";
@@ -111,8 +112,9 @@ function PitMark({
 		<span
 			data-steal
 			data-side={stolen}
-			className={`${chip} absolute flex font-bold text-(--side) ${baron ? "top-1/2 right-[calc(100%+4px)] -translate-y-1/2" : "bottom-[calc(100%+3px)] left-1/2 -translate-x-1/2"}`}
+			className={`${chip} absolute flex items-center gap-1 font-bold text-(--side) ${baron ? "top-1/2 right-[calc(100%+4px)] -translate-y-1/2" : "bottom-[calc(100%+3px)] left-1/2 -translate-x-1/2"}`}
 		>
+			<SpellIcon spell="smite" size="size-[1.1em]" />
 			{t("draft.match.stolenBy", { team: names[stolen] })}
 		</span>
 	);

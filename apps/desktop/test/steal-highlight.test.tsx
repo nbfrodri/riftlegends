@@ -70,6 +70,11 @@ const players = new Map([
 	["r-jungle", player("Redjungle", "red", "Vi")],
 ]);
 
+/** Smite's icon, here its own drawing: no client icons are cached in tests. */
+const smite = (element: HTMLElement) =>
+	element.querySelector(".lucide-cloud-lightning") !== null &&
+	element.querySelector(".lucide-hand-grab") === null;
+
 test.each([
 	["es-ES", "Robo", "Aplastar contra", "sin jungla rival"],
 	["en-US", "Steal", "Smite vs", "no rival jungler"],
@@ -92,6 +97,7 @@ test.each([
 			.map((row) => row.querySelector<HTMLElement>("[data-steal]"));
 		if (!contested || !lonely) throw new Error("missing steal line");
 		expect(within(contested).getByText(tag).tagName).toBe("STRONG");
+		expect(smite(within(contested).getByText(tag))).toBe(true);
 		// The champion portraits fall back to their initials without assets.
 		expect(contested.textContent).toContain(`Bluejungle${duel}VIRedjungle`);
 		expect(lonely.textContent).toContain(`Bluejungle${alone}`);
@@ -134,6 +140,7 @@ test("#1015: the map marks the pit of a steal for a short while", async () => {
 	const mark = screen.getByText("Robo de Forge");
 	expect(mark.closest("[data-pit]")?.getAttribute("data-pit")).toBe("baron");
 	expect(mark.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
+	expect(smite(mark)).toBe(true);
 });
 
 test("#1015: the result lists the steal among the key moments and counts it for the jungler", async () => {
@@ -191,7 +198,8 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(steals.textContent).toContain("25:30");
 	expect(steals.textContent).toContain("Bluejungle roba el barón a Shoal");
 	const row = screen.getByText("Bluejungle").closest("tr") as HTMLElement;
-	expect(within(row).getByLabelText("1 robo de objetivo")).toBeTruthy();
+	expect(smite(within(row).getByLabelText("1 robo de objetivo"))).toBe(true);
+	expect(smite(within(steals).getByText("Robo"))).toBe(true);
 	const red = screen.getByText("Redjungle").closest("tr") as HTMLElement;
 	expect(within(red).queryByLabelText(/robo/)).toBeNull();
 });

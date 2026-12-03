@@ -1,11 +1,12 @@
 import type { SeriesSummary } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { HandGrab, Swords } from "lucide-react";
+import { Swords } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
+import { SpellIcon } from "../assets/spell-icon";
 import { type Stat, StatIcon } from "../assets/stat-icon";
-import { stealTag } from "../match/steal-note";
+import { StealTag } from "../match/steal-note";
 import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
 import {
@@ -119,9 +120,9 @@ function StealBadge({ game, player }: { game: GameResult; player: string }) {
 				role="img"
 				aria-label={label}
 				data-badge={count}
-				className="inline-flex shrink-0 items-center gap-0.5 rounded-[3px] border border-action px-1 font-bold text-[11px] text-action leading-4 after:content-[attr(data-badge)]"
+				className="inline-flex shrink-0 items-center gap-0.5 rounded-[3px] border border-action py-px pr-1 pl-px font-bold text-[11px] text-action leading-4 after:content-[attr(data-badge)]"
 			>
-				<HandGrab aria-hidden size={11} />
+				<SpellIcon spell="smite" size="size-3.5" />
 			</span>
 		</Tooltip>
 	);
@@ -297,7 +298,7 @@ function StealLine({ event, game }: { event: Event; game: GameResult }) {
 	const jungler = event.steal.jungler;
 	return (
 		<p className="flex flex-wrap items-center gap-x-1.5">
-			<strong className={stealTag}>{t("draft.match.steal.tag")}</strong>
+			<StealTag />
 			{t(`draft.result.steal.${event.kind}`, {
 				player: playerProfile(options, jungler)?.handle ?? jungler,
 				team: teamName(options, game[event.steal.controllingSide]),
