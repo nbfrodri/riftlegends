@@ -89,3 +89,67 @@ test("exports a career and imports the file as a new one", async ({
 		await app.close();
 	}
 });
+
+test("«Cargar» exports a career and imports it back into the list", async ({
+	playwright,
+}, testInfo) => {
+	const files = testInfo.outputPath("files");
+	mkdirSync(files);
+	const path = join(files, "E2E career.rlcareer");
+	const profileDir = testInfo.outputPath("profile");
+	const app = await launchApp(
+		{ playwright },
+		{ profileDir, systemLocale: "en-US" },
+	);
+	try {
+		const page = await app.firstWindow();
+		const menu = page.getByRole("navigation", { name: "Main menu" });
+		const career = menu.getByRole("region", { name: "Career" });
+		await career.getByRole("button", { name: "New" }).click();
+		await page.getByRole("textbox", { name: "Name" }).fill("E2E career");
+		await page.getByRole("button", { name: "Start" }).click();
+		await expect(
+			page.getByRole("heading", { name: "Home", level: 1 }),
+		).toBeVisible();
+		await page.getByRole("button", { name: "Main menu" }).click();
+		await career.getByRole("button", { name: "Load" }).click();
+		const list = page.getByRole("list", { name: "Saved careers" });
+		const row = list.getByRole("listitem", {
+			name: "E2E career",
+			exact: true,
+		});
+
+		await app.evaluate(({ dialog }, path) => {
+			dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+			dialog.showOpenDialog = async () => ({
+				canceled: false,
+				filePaths: [path],
+			});
+		}, path);
+		await row.getByRole("button", { name: "Export" }).click();
+		await expect.poll(() => existsSync(path)).toBe(true);
+		await page.getByRole("button", { name: "Import" }).click();
+		await expect(
+			list.getByRole("listitem", { name: "E2E career (2)" }),
+		).toBeVisible();
+		await expect(list.getByRole("listitem")).toHaveCount(2);
+
+		// A copy inside the careers folder could take a career's place.
+		await app.evaluate(
+			({ dialog }, path) => {
+				dialog.showSaveDialog = async () => ({
+					canceled: false,
+					filePath: path,
+				});
+			},
+			join(profileDir, "careers", "E2E career.rlcareer"),
+		);
+		await row.getByRole("button", { name: "Export" }).click();
+		await expect(row.getByRole("alert")).toHaveText(
+			"The career could not be exported. A career cannot be exported into the careers folder. Choose another folder.",
+		);
+		await expect(page.getByRole("alert")).toHaveCount(1);
+	} finally {
+		await app.close();
+	}
+});

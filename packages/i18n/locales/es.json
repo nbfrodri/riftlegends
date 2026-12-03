@@ -131,6 +131,8 @@
 	"careers.megabytes": "{{size}} MB",
 	"careers.open": "Abrir",
 	"careers.delete": "Borrar",
+	"careers.export": "Exportar",
+	"careers.import": "Importar",
 	"careers.confirmDelete.title": "¿Borrar {{name}}?",
 	"careers.confirmDelete.description": "Se borran la carrera y sus copias. No se puede deshacer.",
 	"careers.confirmDelete.cancel": "Cancelar",
