@@ -36,7 +36,7 @@ test("J1 and P4 rank by role, shrink small samples and flag estimates", () => {
 	const starter = profile(source, "Starter");
 	const brief = profile(source, "Brief");
 	const reserve = profile(source, "Reserve");
-	expect(Object.keys(starter.attributes)).toHaveLength(20);
+	expect(Object.keys(starter.attributes)).toHaveLength(25);
 	expect(reserve.estimated).toEqual(Object.keys(reserve.attributes));
 	expect(starter.estimated).toContain("communication");
 	expect(starter.estimated).not.toContain("farming");
@@ -103,7 +103,7 @@ test("J4 uses game results, chooses the head coach, copies logo and keeps real p
 	).toEqual(["bot", "jungle", "mid", "support", "top"]);
 	expect(
 		content.players.find((p) => p.team === "Beta")?.estimated,
-	).toHaveLength(20);
+	).toHaveLength(25);
 	expect(
 		content.players.filter((p) => p.team === "Alpha" && p.role === "bot").at(-1)
 			?.id,

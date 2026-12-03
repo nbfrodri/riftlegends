@@ -85,22 +85,25 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 
 ### Atributos de jugador
 
-20 atributos de 0 a 100, en cinco áreas. Ampliados el 21-11 (#179).
+25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Los cinco nuevos aún no cuentan en la partida: los leen #906 a #909 (Ética de trabajo, el plan 20).
 
 | Área | Atributo (clave) | Qué decide |
 | --- | --- | --- |
 | Línea | Líneas (`lanes`) | Duelos y disputas de línea |
 | Línea | Farming (`farming`) | Oro de línea por minuto, aunque no gane duelos |
 | Línea | Gestión de oleadas (`waves`) | Presión de oleadas, splitpush y torres sin pelea |
+| Línea | Presión de línea (`lanePressure`) | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (plan 34) |
+| Línea | Conocimiento de matchups (`matchupKnowledge`) | Cuánto aprovecha un matchup favorable o mitiga uno malo (plan 34) |
 | Mapa | Macro (`macro`) | Decisiones de objetivos y rotaciones |
 | Mapa | Roaming (`roaming`) | Influencia de mid y support en otras líneas y en los ganks |
 | Mapa | Visión (`vision`) | Picks y disputas de objetivos |
 | Mapa | Anticipación (`anticipation`) | Leer el mapa y al jungla rival: esquivar ganks y contragankear |
 | Mapa | Control de objetivos (`objectiveControl`) | Asegurar y robar dragones y barones |
 | Pelea | Peleas en equipo (`teamfight`) | Peleas y asedios |
-| Pelea | Mecánicas (`mechanics`) | Duelos, escaramuzas y ejecución |
+| Pelea | Mecánicas (`mechanics`) | Duelos y ejecución |
 | Pelea | Posicionamiento (`positioning`) | Morir menos en las peleas |
 | Pelea | Agresividad (`aggression`) | Más kills a favor y en contra; más varianza (#172) |
+| Pelea | Escaramuzas (`skirmishing`) | Ganks y peleas pequeñas, de 3 contra 3 o menos (plan 34) |
 | Mental | Temple (`composure`) | Sus disputas en games decisivos y fases con presión (F7; por jugador desde #767) |
 | Mental | Resistencia mental (`resilience`) | Sus disputas tras dos derrotas seguidas (F8; por jugador desde #767) |
 | Mental | Experiencia (`experience`) | Sus disputas bajo la presión de la fase (F9; por jugador desde #767) |
@@ -109,14 +112,15 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 | Equipo | Shotcalling (`shotcalling`) | Decisiones de objetivos y peleas del líder (F11) |
 | Equipo | Comunicación (`communication`) | Coordinación de las peleas, objetivos y ganks en los que participa, con eslabón débil por debajo de 50 (#768); suma a la química |
 | Equipo | Versatilidad (`versatility`) | Menos penalización con campeones fuera del pool y en flex |
+| Equipo | Ética de trabajo (`workEthic`) | Rendimiento y mejora en entrenamientos y scrims (plan 20); no entra en la partida |
+| Equipo | Trabajo en equipo (`teamwork`) | Ir a por el objetivo tras ganar una pelea y seguir la estrategia (plan 34) |
 
 Con jugadores reales, los atributos se derivan de estadísticas por rol y liga (plan 11); los mentales se estiman y se pueden ajustar a mano.
 
-Ampliación a 25 atributos (cinco por área) en el [plan 34](34-atributos-nuevos.md) (propuesta, #861).
 
 ### Contenido nuevo (para el plan 10)
 
-- **Jugador:** los 20 atributos de la tabla siguiente, maestría por campeón y si es líder en partida.
+- **Jugador:** los 25 atributos de la tabla siguiente, maestría por campeón y si es líder en partida.
 - **Equipo:** química (por pares) y estrategia por defecto.
 - **Campeón:** CC, movilidad y frontline.
 - **Partida:** tiempos de objetivos, economía y constantes de balance como datos, no en el código.

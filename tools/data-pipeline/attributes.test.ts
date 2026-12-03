@@ -40,6 +40,25 @@ test("level stretches the role focus, so a role specialist rates higher than its
 	).toBeGreaterThan(playerLevel({ ...flat, vision: 90, roaming: 90 }, "bot"));
 });
 
+test("each new attribute of plan 34 is in the focus of its role (N21)", () => {
+	const flat = Object.fromEntries(
+		PLAYER_ATTRIBUTES.map((key) => [key, 70]),
+	) as Record<(typeof PLAYER_ATTRIBUTES)[number], number>;
+	const focus = [
+		["top", "matchupKnowledge"],
+		["jungle", "skirmishing"],
+		["mid", "lanePressure"],
+		["support", "teamwork"],
+	] as const;
+	for (const [role, key] of focus) {
+		expect(playerLevel(flat, role)).toBe(70);
+		// workEthic is nobody's focus, so it weighs 1 for every role.
+		expect(playerLevel({ ...flat, [key]: 95 }, role), role).toBeGreaterThan(
+			playerLevel({ ...flat, workEthic: 95 }, role),
+		);
+	}
+});
+
 test("league priors rank LCK above CBLOL and a dominant weak-league team does not pass the top of LCK", () => {
 	expect(leagueOffset.LCK).toBeGreaterThan(leagueOffset.LPL ?? 0);
 	expect(leagueOffset.LCS).toBeGreaterThan(leagueOffset.CBLOL ?? 0);
