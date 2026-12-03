@@ -43,7 +43,7 @@ export function TeamTotals({
 					key={side}
 					aria-label={names[side]}
 					data-side={side}
-					className="flex min-w-0 items-center gap-2.5 border-(--side) border-t-[3px] bg-panel px-[clamp(9px,1.1vw,18px)] py-2.5 [&>svg]:h-auto [&>svg]:w-[clamp(28px,3vw,44px)] [&>svg]:flex-none [&>svg]:text-(--side)"
+					className="flex min-w-0 items-center gap-2.5 bg-panel px-[clamp(9px,1.1vw,18px)] py-2.5 [&>svg]:h-auto [&>svg]:w-[clamp(28px,3vw,44px)] [&>svg]:flex-none [&>svg]:text-(--side)"
 				>
 					<TeamCrest id={ids[side]} name={names[side]} />
 					<div className="min-w-0">

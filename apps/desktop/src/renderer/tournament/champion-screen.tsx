@@ -85,13 +85,12 @@ function Champion({
 	const mvp = summary.data?.mvp;
 	const [a, b] = final?.teams ?? [null, null];
 	const [scoreA, scoreB] = final?.score ?? [0, 0];
-	const blue = games[0]?.blue;
 	return (
 		<section
 			aria-labelledby="tournament-champion"
 			className="flex min-h-0 flex-1 flex-col gap-[clamp(12px,2vh,22px)]"
 		>
-			<div className="flex items-center gap-[clamp(16px,2vw,32px)] border-action border-t-[3px] bg-panel px-[clamp(16px,2vw,32px)] py-[clamp(14px,2.4vh,28px)]">
+			<div className="flex items-center gap-[clamp(16px,2vw,32px)] bg-panel px-[clamp(16px,2vw,32px)] py-[clamp(14px,2.4vh,28px)]">
 				<TeamCrest
 					id={champion}
 					name={name}
@@ -134,13 +133,7 @@ function Champion({
 					</Button>
 				</div>
 			</div>
-			{mvp && games.length > 0 && (
-				<Mvp
-					mvp={mvp}
-					games={games}
-					sideOf={(team) => (team === blue ? "blue" : "red")}
-				/>
-			)}
+			{mvp && games.length > 0 && <Mvp mvp={mvp} games={games} />}
 		</section>
 	);
 }
