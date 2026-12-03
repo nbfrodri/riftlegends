@@ -1,0 +1,100 @@
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import type { CareerStatus } from "@rift-legends/contracts";
+import { SCHEMA_VERSION } from "./schema";
+
+// Reading and writing the `meta` of a career file without trusting it: the
+// career library lists and opens careers with these, and an imported file is
+// read the same way (plan 28, X5).
+
+export type Row = Record<string, unknown>;
+
+const isText = (value: unknown): value is string => typeof value === "string";
+
+/**
+ * Whether `meta` is a table and the file brings no trigger or view: SQL that
+ * comes in a file never runs, neither when reading `meta` nor when a write
+ * would fire it (plan 28, X5).
+ */
+const onlyTables = (db: DatabaseSync) => {
+	const objects = db
+		.prepare(
+			"SELECT type FROM sqlite_schema WHERE type IN ('trigger', 'view') OR name = 'meta'",
+		)
+		.all();
+	return objects.length === 1 && objects[0]?.type === "table";
+};
+
+/**
+ * The meta row as this build writes it, or nothing if it is not one. An older
+ * schema may lack the columns a migration adds: they read as empty.
+ */
+export const readMeta = (db: DatabaseSync) => {
+	if (!onlyTables(db)) return undefined;
+	const row = db.prepare("SELECT * FROM meta WHERE id = 1").get() as
+		| Row
+		| undefined;
+	if (!row || !Number.isInteger(row.schema_version) || !isText(row.game_date))
+		return undefined;
+	const version = row.schema_version as number;
+	const status: Exclude<CareerStatus, "damaged"> =
+		version === SCHEMA_VERSION
+			? "ok"
+			: version < SCHEMA_VERSION
+				? "upgrade"
+				: "too-new";
+	const field = (column: string, empty: unknown) =>
+		status === "upgrade" && !(column in row) ? empty : row[column];
+	const ironman = field("ironman", 0);
+	const text = {
+		name: field("name", ""),
+		team: field("team", ""),
+		contentLabel: field("content_label", ""),
+		lastOpened: field("last_opened", ""),
+	};
+	if (!(ironman === 0 || ironman === 1) || !Object.values(text).every(isText))
+		return undefined;
+	return {
+		status,
+		...(text as Record<keyof typeof text, string>),
+		ironman: ironman === 1,
+		gameDate: row.game_date,
+	};
+};
+
+/**
+ * Reads a career with a connection that writes nothing. It is not read-only:
+ * SQLite must be able to roll back a journal left by a crash, or a career
+ * that only needs that would look damaged.
+ */
+export const inspect = <T>(path: string, read: (db: DatabaseSync) => T) => {
+	let db: DatabaseSync | undefined;
+	try {
+		db = new DatabaseSync(path);
+		db.exec("PRAGMA query_only = ON");
+		return read(db);
+	} catch {
+		return undefined;
+	} finally {
+		// In WAL the last connection to close removes `-wal` and `-shm`, which
+		// `query_only` would forbid: reading leaves the folder as it found it.
+		try {
+			db?.exec("PRAGMA query_only = OFF");
+		} catch {}
+		db?.close();
+	}
+};
+
+/** Writes columns of `meta` that only the career manager reads. */
+export const setMeta = (
+	path: string,
+	columns: string,
+	...values: SQLInputValue[]
+) => {
+	const db = new DatabaseSync(path);
+	try {
+		db.exec("PRAGMA synchronous = FULL");
+		db.prepare(`UPDATE meta SET ${columns}`).run(...values);
+	} finally {
+		db.close();
+	}
+};
