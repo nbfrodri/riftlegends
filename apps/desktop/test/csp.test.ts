@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
-test("restricts the renderer to local resources and cached asset images", () => {
+test("restricts the renderer to local resources, cached asset images and the bundled music", () => {
 	const html = readFileSync(
 		new URL("../src/renderer/index.html", import.meta.url),
 		"utf8",
@@ -21,6 +21,8 @@ test("restricts the renderer to local resources and cached asset images", () => 
 		"font-src 'self'",
 		"form-action 'none'",
 		"img-src 'self' rl-asset: rift-asset:",
+		// The background music plays from its bundled files (#835).
+		"media-src 'self'",
 		"script-src 'self'",
 		"style-src 'self'",
 	]);
