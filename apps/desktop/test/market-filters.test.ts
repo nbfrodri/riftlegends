@@ -12,8 +12,8 @@ import {
 	togglePreset,
 } from "../src/renderer/market-filters";
 
-// The market filters over the players of the content (#719). The game date
-// is 18 Jun 2027 (the date the sidebar shows).
+// The market filters over the players of the content (#719). Outside a career
+// the game date is 18 Jun 2027.
 
 const player = (handle: string, patch: Partial<DatabasePlayer> = {}) =>
 	({
@@ -66,6 +66,16 @@ describe("filterPlayers", () => {
 		]);
 		expect(names(where({ rating: { min: 85 } }))).toEqual(["Chovy"]);
 		expect(names(where({ rating: { max: 61 } }))).toEqual(["Rookie"]);
+	});
+
+	test("K3: in a career, ages are on the career's date", () => {
+		// Oner turns 25 on 24 Dec; on 18 Jun 2026 he is 23.
+		const filters = { ...EMPTY_FILTERS, age: { max: 23 } };
+		expect(names(filterPlayers(players, filters))).toEqual(["Rookie"]);
+		expect(names(filterPlayers(players, filters, "2026-06-18"))).toEqual([
+			"Oner",
+			"Rookie",
+		]);
 	});
 
 	test("an age filter leaves out the players whose age is unknown", () => {
