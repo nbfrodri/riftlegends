@@ -23,6 +23,7 @@ import {
 	seasonDispatcher,
 	seasonStateWith,
 } from "@rift-legends/core";
+import { type CareerOptions, careerModule } from "./career";
 
 /** Larger messages are rejected before parsing (plan 04, P2). */
 export const MAX_MESSAGE_BYTES = 1024 * 1024;
@@ -60,7 +61,7 @@ const readBody = (body: unknown): unknown => {
 };
 
 /** A module as the host sees it: its catalogs, run on its own sessions. */
-interface HostModule {
+export interface HostModule {
 	open(sessionId: number): void;
 	query(raw: unknown): HostResult;
 	send(raw: unknown): HostResult;
@@ -109,7 +110,10 @@ const hostModule = <S, CC extends Catalog, QC extends Catalog>(
  * Each session is opened for one module, and its messages go to that module
  * whatever their kind or the session's state (plan 13, P2).
  */
-const createHost = (modules: Readonly<Record<CoreModule, HostModule>>) => {
+const createHost = (
+	modules: Readonly<Record<CoreModule, HostModule>>,
+	close: () => void,
+) => {
 	let nextSessionId = 1;
 	const moduleOf = new Map<number, HostModule>();
 	const isModule = (name: unknown): name is CoreModule =>
@@ -154,6 +158,8 @@ const createHost = (modules: Readonly<Record<CoreModule, HostModule>>) => {
 			}
 			return { id: message.id as number, result: run(message) };
 		},
+		/** Closes the files the sessions hold. */
+		close,
 	};
 };
 
@@ -169,24 +175,53 @@ const draftState = () =>
 		real: realDraft,
 	});
 
+/** The packaged content sets a new career copies (plan 13, P6). */
+const packagedSets = {
+	fictional: () => ({
+		content: packagedDraftContent,
+		match: packagedMatchContent,
+		version: CONTENT_VERSION,
+	}),
+	real: () => {
+		const { draft: content, match, version, season } = loadRealContent();
+		return { content, match, version, season };
+	},
+};
+
 /**
  * The game's host: the quick draft with the packaged content and the real
- * content a series can name (plan 09, plan 11), the seasons (plan 12), and
- * the debug catalog that the renderer probe and the IPC E2E use (plan 04).
+ * content a series can name (plan 09, plan 11), the seasons (plan 12), the
+ * careers saved in `careers` (plan 13), and the debug catalog that the
+ * renderer probe and the IPC E2E use (plan 04).
  */
-export const createCoreHost = () =>
-	createHost({
-		quick: hostModule(draftDispatcher, draftState),
-		season: hostModule(seasonDispatcher, () =>
-			seasonStateWith(function* () {
-				yield {
-					content: packagedDraftContent,
-					match: packagedMatchContent,
-					version: CONTENT_VERSION,
-				};
-				const { draft: content, match, version } = loadRealContent();
-				yield { content, match, version };
-			}, draftState()),
-		),
-		debug: hostModule(debugDispatcher, () => initialDebugState),
-	});
+export const createCoreHost = ({
+	careers,
+	gameVersion = "0.0.0",
+	content = packagedSets,
+}: {
+	/** Folder of the career files; without it, a career cannot be saved. */
+	careers?: string | undefined;
+	gameVersion?: string | undefined;
+	content?: CareerOptions["content"];
+} = {}) => {
+	const career = careerModule({ folder: careers, gameVersion, content });
+	return createHost(
+		{
+			quick: hostModule(draftDispatcher, draftState),
+			season: hostModule(seasonDispatcher, () =>
+				seasonStateWith(function* () {
+					yield {
+						content: packagedDraftContent,
+						match: packagedMatchContent,
+						version: CONTENT_VERSION,
+					};
+					const { draft: content, match, version } = loadRealContent();
+					yield { content, match, version };
+				}, draftState()),
+			),
+			career,
+			debug: hostModule(debugDispatcher, () => initialDebugState),
+		},
+		career.close,
+	);
+};
