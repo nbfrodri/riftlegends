@@ -10,9 +10,9 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
-	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -21,9 +21,11 @@ const scripts = join(import.meta.dirname, "..");
 const shots = "apps/desktop/e2e/visual/__screenshots__";
 const sandboxes: string[] = [];
 
-afterEach(() => {
+// On Windows a script's child (git, a background check) can hold a file for
+// a moment after the test; retry without blocking the event loop.
+afterEach(async () => {
 	for (const dir of sandboxes.splice(0)) {
-		rmSync(dir, { recursive: true, force: true });
+		await rm(dir, { recursive: true, force: true, maxRetries: 10 });
 	}
 });
 
