@@ -1,6 +1,6 @@
 import type { CoreModule } from "@rift-legends/contracts";
 import type { BrowserWindow, IpcMain } from "electron";
-import { coreChannels } from "../shared/bridge";
+import { careerChannels, coreChannels } from "../shared/bridge";
 import type { CoreBridge } from "./core-bridge";
 
 type Window = Pick<BrowserWindow, "once"> & {
@@ -8,13 +8,14 @@ type Window = Pick<BrowserWindow, "once"> & {
 };
 
 /**
- * Relays the renderer's core requests to the bridge. Only the window's main
- * frame may talk to the core; the core itself validates every message.
+ * Relays the renderer's core and career library requests to the bridge. Only
+ * the window's main frame may talk to the core; the core itself validates
+ * every message (plan 04), so main never reads them.
  */
 export function registerCoreIpc(
 	window: Window,
 	ipc: Pick<IpcMain, "handle" | "removeHandler">,
-	bridge: Pick<CoreBridge, "open" | "send" | "query" | "subscribe">,
+	bridge: Pick<CoreBridge, "open" | "send" | "query" | "library" | "subscribe">,
 	warn: (message: string) => void = console.warn,
 ) {
 	const fromMainFrame = (channel: string, senderFrame: unknown) => {
@@ -36,6 +37,10 @@ export function registerCoreIpc(
 		fromMainFrame(coreChannels.query, event.senderFrame);
 		return bridge.query(body);
 	});
+	ipc.handle(careerChannels.library, (event, body: string) => {
+		fromMainFrame(careerChannels.library, event.senderFrame);
+		return bridge.library(body);
+	});
 
 	const stop = bridge.subscribe((facts) =>
 		window.webContents.send(coreChannels.facts, facts),
@@ -46,6 +51,7 @@ export function registerCoreIpc(
 			coreChannels.open,
 			coreChannels.send,
 			coreChannels.query,
+			careerChannels.library,
 		]) {
 			ipc.removeHandler(channel);
 		}

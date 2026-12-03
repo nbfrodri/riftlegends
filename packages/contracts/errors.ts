@@ -34,6 +34,9 @@ export const ERROR_CODES = [
 	"replay-unavailable",
 	"unknown-career",
 	"career-too-new",
+	// Career library (plan 28)
+	"career-busy",
+	"career-damaged",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
