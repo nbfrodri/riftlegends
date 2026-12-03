@@ -67,6 +67,7 @@ function draftCore(match = packagedMatchContent, draft = packagedDraftContent) {
 			}
 			return next.response as never;
 		}),
+		end: async () => ({ ok: true as const }),
 		query: vi.fn(async (query) => {
 			if (!session) throw new Error("no session");
 			return draftDispatcher.query(session, query as never);

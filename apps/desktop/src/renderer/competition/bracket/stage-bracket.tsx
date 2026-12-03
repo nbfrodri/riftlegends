@@ -27,8 +27,8 @@ export function StageBracket({
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	// The tournament opens its series under /torneo, the exhibition season under /sandbox.
-	const { seriesRoute } = useActiveSeason();
+	// Each season opens its series under its own route (Sandbox, Torneo, career).
+	const { routes } = useActiveSeason();
 	const team = useTeams(sessionId);
 	const bracket = useCoreQuery(
 		{
@@ -55,7 +55,7 @@ export function StageBracket({
 				decides={decides}
 				onOpenSeries={(series) =>
 					void navigate({
-						to: seriesRoute,
+						to: routes.series,
 						params: { series },
 					})
 				}

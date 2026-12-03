@@ -569,7 +569,7 @@ test.each([
 		["Flash en recarga, 4 minutos 30 segundos", "Teleport listo"],
 		["Flash en recarga, 2 minutos", "Teleport listo"],
 		["Flash listo", "Barrera en recarga, 1 segundo"],
-		["Flash listo", "Castigo listo"],
+		["Flash listo", "Aplastar listo"],
 	],
 ])(
 	"#374: the %s screen reader hears each spell and its state",
@@ -607,6 +607,25 @@ test("#374: each spell names itself in the Caja tooltip", async () => {
 	expect((await screen.findByRole("tooltip")).textContent).toContain("Flash");
 	expect(document.querySelector("[title]")).toBeNull();
 });
+
+test.each([
+	["en-US", "On cooldown, back in 4:30", "Available"],
+	["es-ES", "En recarga, vuelve en 4:30", "Disponible"],
+])(
+	"#875: the %s Caja tooltip gives the time left of a spell on cooldown, or says it is available",
+	async (locale, cooling, ready) => {
+		const user = userEvent.setup();
+		await renderSpells(locale);
+		const [flash, teleport] = spellIcons(playerCells("blue")[0] as HTMLElement);
+		expect(flash?.dataset.tooltip).toBe(cooling);
+		expect(teleport?.dataset.tooltip).toBe(ready);
+		await user.hover(flash as HTMLElement);
+		const tooltip = await screen.findByRole("tooltip");
+		expect(tooltip.textContent).toContain("Flash");
+		expect(tooltip.textContent).toContain(cooling);
+		expect(document.querySelector("[title]")).toBeNull();
+	},
+);
 
 test("#374: the official spell icon when cached, an own drawing otherwise", async () => {
 	await renderSpells();
