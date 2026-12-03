@@ -6,6 +6,8 @@ import {
 	redirect,
 } from "@tanstack/react-router";
 import { StartupGate } from "./assets/startup-gate";
+import { CareerHome, parseCareerSearch } from "./careers/career-home";
+import { LoadScreen } from "./careers/load-screen";
 import { ChampionsScreen } from "./champions-screen";
 import { CalendarScreen } from "./competition/calendar-screen";
 import { CompetitionHub, parseHubSearch } from "./competition/competition-hub";
@@ -47,6 +49,22 @@ const indexRoute = createRoute({
 		const { lastSettings } = indexRoute.useRouteContext();
 		return <MainMenu settings={lastSettings} />;
 	},
+});
+
+const loadRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "cargar",
+	component: LoadScreen,
+});
+
+const careerRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "carrera",
+	validateSearch: parseCareerSearch,
+	beforeLoad: ({ search }) => {
+		if (search.session === undefined) throw redirect({ to: "/" });
+	},
+	component: CareerHome,
 });
 
 const calendarRoute = createRoute({
@@ -186,6 +204,8 @@ const creditsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
 	indexRoute,
+	loadRoute,
+	careerRoute,
 	calendarRoute,
 	draftRoute,
 	tournamentRoute,
