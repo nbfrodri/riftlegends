@@ -207,12 +207,15 @@ function qualifying(
 		["L", "l2"],
 		["M", "m1"],
 	].map(([competition = "", stage = ""]) => ({ competition, stage }));
-	const incoming = Object.entries(places).map(([event, count]) => [
-		event,
-		["L", "M"].flatMap((league) =>
-			Array.from({ length: count }, (_, place) => ({ league, place })),
-		),
-	]);
+	const incoming = Object.entries(places).map(
+		([event, count]) =>
+			[
+				event,
+				["L", "M"].flatMap((league) =>
+					Array.from({ length: count }, (_, place) => ({ league, place })),
+				),
+			] as const,
+	);
 	return {
 		graph: {
 			nodes: new Map(nodes.map((ref) => [stageKey(ref), { ref }])),
