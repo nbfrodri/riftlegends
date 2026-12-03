@@ -182,6 +182,16 @@ const factCatalog = defineFacts({
 		schemaVersion: version,
 	},
 	/**
+	 * The career saved with other rules goes on with this app's (plan 13,
+	 * P8): its earlier facts stay as they were played.
+	 */
+	"career.upgraded": {
+		fromSimVersion: version,
+		simVersion: version,
+		/** Version of the app that loaded it. */
+		gameVersion: z.string().min(1).max(64),
+	},
+	/**
 	 * The board's objectives for the season, from the team's rank among the
 	 * teams of its league (plan 14, O1).
 	 */
