@@ -112,6 +112,8 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 
 Con jugadores reales, los atributos se derivan de estadísticas por rol y liga (plan 11); los mentales se estiman y se pueden ajustar a mano.
 
+Ampliación a 25 atributos (cinco por área) en el [plan 34](34-atributos-nuevos.md) (propuesta, #861).
+
 ### Contenido nuevo (para el plan 10)
 
 - **Jugador:** los 20 atributos de la tabla siguiente, maestría por campeón y si es líder en partida.

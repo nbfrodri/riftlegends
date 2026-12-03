@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { SeasonSession } from "../competition/handlers";
 import { type Core, core, season } from "../competition/season-human.fixtures";
+import { expectStrictEqual } from "../test/strict-equal";
 import {
 	type CareerSeason,
 	readSeason,
@@ -126,7 +127,7 @@ function saver() {
 }
 
 function expectReadBack(current: CareerSeason, read: CareerSeason) {
-	expect(comparable(read)).toStrictEqual(comparable(current));
+	expectStrictEqual(comparable(read), comparable(current));
 }
 
 describe("saved season", () => {
