@@ -1,0 +1,177 @@
+import { ROLES, type SeriesOptions } from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { GameRoleIcon } from "../../assets/game-role-icon";
+import { levelColor, levelOf } from "../../level-scale";
+import { ChampionPortrait } from "../champion-portrait";
+import { PortraitFrame } from "../portrait-frame";
+import { TeamCrest } from "../team-crest";
+import type { PoolChampion } from "./champion-pool";
+
+type Player = SeriesOptions["teams"][number]["players"][number];
+
+/** What the tab reads of each team: `SeriesOptions["teams"]` fits. */
+export interface PoolsTeam {
+	id: string;
+	name: string;
+	players: readonly Pick<Player, "id" | "handle" | "role" | "pool">[];
+}
+
+const KINDS = ["main", "secondary"] as const;
+
+/**
+ * One champion of a player's pool: the pool tile's portrait, frame and
+ * unavailable state (#417) at icon size, with its mastery. A click selects it
+ * as in the pool; right click or I opens the shared card.
+ */
+const PoolEntry = memo(function PoolEntry(props: {
+	id: string;
+	name: string;
+	mastery: number;
+	unavailable: PoolChampion["unavailable"];
+	selected: boolean;
+	onSelect: (id: string) => void;
+}) {
+	const { t } = useTranslation();
+	const { id, name, unavailable } = props;
+	const reason = unavailable ? t(`draft.board.status.${unavailable}`) : null;
+	const label = t("draft.board.pool.mastery", {
+		champion: name,
+		value: props.mastery,
+	});
+	return (
+		<Tooltip heading={reason ? name : undefined} content={reason ?? name}>
+			<button
+				type="button"
+				data-silent-click
+				data-card-champion={id}
+				aria-keyshortcuts="I"
+				aria-pressed={props.selected}
+				aria-disabled={unavailable ? true : undefined}
+				aria-label={reason ? `${label}. ${reason}` : label}
+				onClick={() => !unavailable && props.onSelect(id)}
+				className={`press group relative flex size-8 shrink-0 overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+			>
+				<ChampionPortrait
+					id={id}
+					size="ban"
+					unavailable={unavailable !== null}
+				/>
+				<PortraitFrame glow={!unavailable} />
+				<span
+					data-slot="mastery-value"
+					aria-hidden
+					className={`pointer-events-none absolute right-0 bottom-0 rounded-tl-[3px] bg-panel/90 px-[3px] font-bold text-[10px] tabular-nums leading-[13px] ${unavailable ? "text-muted" : levelColor[levelOf(props.mastery)]}`}
+				>
+					{props.mastery}
+				</span>
+				{props.selected && (
+					<span
+						data-slot="selection"
+						aria-hidden
+						className="pointer-events-none absolute inset-0 rounded-[4px] bg-action/20 ring-2 ring-action ring-inset"
+					/>
+				)}
+			</button>
+		</Tooltip>
+	);
+});
+
+/**
+ * The pools tab (#868): the ten starters, blue team first and top to support,
+ * with their mains and secondary champions. What is banned, picked or locked
+ * by fearless looks as in the pool and follows each turn. Plan 20 will show a
+ * career rival's pool only as far as scouting has found it.
+ */
+export const PlayerPools = memo(function PlayerPools(props: {
+	teams: readonly PoolsTeam[];
+	champions: readonly PoolChampion[];
+	selected: string | null;
+	onSelect: (id: string) => void;
+}) {
+	const { t } = useTranslation();
+	const byId = useMemo(
+		() => new Map(props.champions.map((c) => [c.id, c])),
+		[props.champions],
+	);
+	const head = "pb-1.5 text-left font-bold text-[11px] text-muted uppercase";
+	return (
+		<div className="mb-[9px] min-h-0 flex-1 scroll-edge-[15px]">
+			<table className="w-full border-separate border-spacing-y-px">
+				<thead className="sticky top-0 z-1 bg-panel">
+					<tr>
+						<th scope="col" className={`${head} pl-2`}>
+							{t("draft.board.pools.player")}
+						</th>
+						{KINDS.map((kind) => (
+							<th key={kind} scope="col" className={`${head} px-2`}>
+								{t(`draft.board.pool.${kind}`)}
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody>
+					{props.teams.flatMap((team, index) =>
+						[...team.players]
+							.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
+							.map((player) => (
+								<tr key={player.id} className="bg-surface/50">
+									<th
+										scope="row"
+										className={`w-[38%] max-w-0 border-l-2 py-px pr-2 pl-2 text-left font-normal ${index === 0 ? "border-side-blue" : "border-side-red"}`}
+									>
+										<span className="sr-only">
+											{t("draft.board.player", {
+												handle: player.handle,
+												team: team.name,
+												role: t(`market.role.${player.role}`),
+											})}
+										</span>
+										<span
+											aria-hidden
+											className="flex min-w-0 items-center gap-2"
+										>
+											<TeamCrest
+												id={team.id}
+												name={team.name}
+												className="size-5 shrink-0"
+											/>
+											<GameRoleIcon role={player.role} size={16} />
+											<span className="truncate font-semibold text-[13px] text-text">
+												{player.handle}
+											</span>
+										</span>
+									</th>
+									{KINDS.map((kind) => (
+										<td key={kind} className="px-2 py-px">
+											<span className="flex flex-wrap gap-1">
+												{player.pool.map(({ champion, kind: of, mastery }) => {
+													const known = byId.get(champion);
+													// Only champions this draft offers.
+													return (
+														of === kind &&
+														known && (
+															<PoolEntry
+																key={champion}
+																id={champion}
+																name={known.name}
+																mastery={mastery}
+																unavailable={known.unavailable}
+																selected={champion === props.selected}
+																onSelect={props.onSelect}
+															/>
+														)
+													);
+												})}
+											</span>
+										</td>
+									))}
+								</tr>
+							)),
+					)}
+				</tbody>
+			</table>
+		</div>
+	);
+});
