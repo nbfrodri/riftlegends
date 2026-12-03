@@ -89,6 +89,16 @@ test("Market combines panel filters, a preset and a cell filter, sorts and opens
 		"Team: T1",
 	]);
 	await chips.getByRole("button", { name: "Remove filter Team: T1" }).click();
+	// #1018: the league filter, with each league's logo.
+	await panel.getByRole("combobox", { name: "League" }).click();
+	const lck = appWindow.getByRole("option", { name: /^LCK/ });
+	await expect(lck.getByRole("img", { includeHidden: true })).toBeAttached();
+	await lck.click();
+	await expect(chips.getByRole("listitem")).toHaveText([
+		"Role: Mid",
+		"League: LCK",
+	]);
+	await expect(dataRows(appWindow).filter({ hasText: "Faker" })).toHaveCount(1);
 	await panel.getByRole("button", { name: "Young" }).click();
 	await expect(
 		panel.getByRole("slider", { name: "Maximum age" }),

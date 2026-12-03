@@ -59,6 +59,15 @@ describe("filterPlayers", () => {
 		expect(names(where({ team: "Gen.G" }))).toEqual(["Chovy", "Rookie"]);
 	});
 
+	test("keeps one league", () => {
+		const lec = player("Caps", { team: "G2", teamName: "G2", league: "LEC" });
+		expect(
+			names(
+				filterPlayers([...players, lec], { ...EMPTY_FILTERS, league: "LEC" }),
+			),
+		).toEqual(["Caps"]);
+	});
+
 	test("age (on the game date) and rating ranges include both ends", () => {
 		expect(names(where({ age: { min: 24, max: 26 } }))).toEqual([
 			"Oner",
@@ -121,6 +130,7 @@ describe("active filters", () => {
 			"roles",
 			"age",
 			"rating",
+			"league",
 			"team",
 		]);
 	});
