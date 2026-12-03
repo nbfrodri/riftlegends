@@ -1,6 +1,7 @@
 import type {
 	AssetProgress,
 	AssetStatus,
+	CareerEntry,
 	ChampionCatalog,
 	CoreError,
 	CoreModule,
@@ -20,6 +21,17 @@ export const coreChannels = {
 	query: "core:query",
 	facts: "core:facts",
 } as const;
+
+/** The career library, through the core (plan 28). */
+export const careerChannels = { library: "careers:library" } as const;
+
+/** The careers saved in `userData/careers`; the renderer only names ids. */
+export interface CareersApi {
+	/** Every career, the last opened first (L1). */
+	list(): Promise<{ ok: true; careers: CareerEntry[] } | Failure>;
+	/** Deletes a closed career with its journals and its backups (B6). */
+	remove(id: string): Promise<{ ok: true } | Failure>;
+}
 
 export const assetChannels = {
 	status: "assets:status",
@@ -135,6 +147,7 @@ export interface RiftLegendsAPI {
 	systemLocale(): Promise<string>;
 	window: WindowControls;
 	core: CoreApi;
+	careers: CareersApi;
 	assets: AssetsApi;
 	settings: SettingsApi;
 }
