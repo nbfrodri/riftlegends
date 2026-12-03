@@ -29,6 +29,7 @@ import {
 	checkImport,
 	copyImport,
 	exportCareer,
+	forgetProjections,
 	MAX_IMPORT_BYTES,
 	uniqueName,
 } from "./transfer";
@@ -330,6 +331,7 @@ export function careerLibrary(
 				const checked = checkImport(part);
 				if (checked.status !== "ok")
 					throw new CareerFileError(checked.status, id);
+				forgetProjections(part);
 				let store: CareerStore;
 				try {
 					store = openCareer(part);
