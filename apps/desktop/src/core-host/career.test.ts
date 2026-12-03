@@ -57,7 +57,12 @@ describe("career.create saves the career (#729)", () => {
 	it("writes the file named by the id of career.created", () => {
 		const { id } = newCareer();
 		expect(id).toMatch(/^[0-9a-f-]{36}$/);
-		expect(readdirSync(folder())).toEqual([`${id}.sqlite`]);
+		// An open career keeps its WAL beside it (G3).
+		expect(readdirSync(folder()).sort()).toEqual([
+			`${id}.sqlite`,
+			`${id}.sqlite-shm`,
+			`${id}.sqlite-wal`,
+		]);
 	});
 
 	it("gives each career its own id and file", () => {
