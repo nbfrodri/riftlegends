@@ -50,6 +50,11 @@ function Lane({
 	);
 }
 
+/**
+ * The series score as two opposed segmented lanes (#986): each team gets as
+ * many segments as the wins it needs, filled from the centre outwards with its
+ * side colour. No number is shown; screen readers hear the score in words.
+ */
 export function SeriesWins({
 	format,
 	left,
