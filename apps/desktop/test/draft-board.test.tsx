@@ -154,12 +154,13 @@ describe("draft board (U3)", () => {
 	test("confirming a pick renders the pool and picking column only when the pick arrives", async () => {
 		const user = userEvent.setup();
 		const { api, i18n } = await renderWithDraftCore(<DraftScreen />);
-		// Each of these headings is translated once per render of its component.
+		// Each of these texts is translated once per render of its component:
+		// the pool's search box and each column's side.
 		const translate = vi.spyOn(i18n, "t");
 		const renders = () => {
 			const keys = translate.mock.calls.map(([key]) => key);
 			return {
-				pool: keys.filter((key) => key === "draft.board.pool").length,
+				pool: keys.filter((key) => key === "draft.board.search").length,
 				blue: keys.filter((key) => key === "draft.side.blue").length,
 				red: keys.filter((key) => key === "draft.side.red").length,
 			};

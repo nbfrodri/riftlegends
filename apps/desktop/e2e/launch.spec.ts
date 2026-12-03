@@ -13,7 +13,7 @@ test("preserves the exact CSP in the distributed renderer", async ({
 		appWindow.locator('meta[http-equiv="Content-Security-Policy"]'),
 	).toHaveAttribute(
 		"content",
-		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rl-asset: rift-asset:; base-uri 'none'; form-action 'none'",
+		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rl-asset: rift-asset:; media-src 'self'; base-uri 'none'; form-action 'none'",
 	);
 });
 

@@ -8,6 +8,7 @@ import {
 	defaultSoundSettings,
 	effectiveVolume,
 	getSoundSettings,
+	musicVolume,
 	SOUND_STORAGE_KEY,
 	setSoundSettings,
 } from "../src/renderer/sound/settings";
@@ -94,5 +95,67 @@ describe("sound settings (#472)", () => {
 		expect(
 			screen.getByRole("button", { name: "Silenciar efectos" }),
 		).toBeTruthy();
+	});
+});
+
+describe("music settings (#835)", () => {
+	test("the music has its own slider and mute, between the master and the effects", async () => {
+		const user = await renderSettings();
+		expect(
+			screen.getAllByRole("slider").map((s) => s.getAttribute("aria-label")),
+		).toEqual(["Master volume", "Music volume", "Effects volume"]);
+		const music = screen.getByRole("slider", { name: "Music volume" });
+		expect(music.getAttribute("aria-valuetext")).toBe(
+			`${defaultSoundSettings.music}%`,
+		);
+		fireEvent.keyDown(music, { key: "End" });
+		await waitFor(() => expect(stored().music).toBe(100));
+		await user.click(screen.getByRole("button", { name: "Mute music" }));
+		expect(stored()).toMatchObject({ musicMuted: true, music: 100 });
+		expect(musicVolume(getSoundSettings())).toBe(0);
+		// The effects keep playing.
+		expect(effectiveVolume(getSoundSettings())).toBeGreaterThan(0);
+	});
+
+	test("the track selector offers «All (shuffle)» first, then each track by name", async () => {
+		const user = await renderSettings();
+		const select = screen.getByRole("combobox", { name: "Music" });
+		expect(select.textContent).toContain("All (shuffle)");
+		await user.click(select);
+		expect(
+			(await screen.findAllByRole("option")).map((o) => o.textContent),
+		).toEqual([
+			"All (shuffle)",
+			"Synthwave House Loop",
+			"Menu Music",
+			"Peace At Last (Loop)",
+			"Menu Loops (euro)",
+		]);
+	});
+
+	test("choosing a track stores it with the other settings", async () => {
+		const user = await renderSettings();
+		await user.click(screen.getByRole("combobox", { name: "Music" }));
+		await user.click(
+			await screen.findByRole("option", { name: "Peace At Last (Loop)" }),
+		);
+		await waitFor(() => expect(stored().track).toBe("peaceAtLast"));
+		expect(getSoundSettings({ reload: true }).track).toBe("peaceAtLast");
+		expect(
+			screen.getByRole("combobox", { name: "Music" }).textContent,
+		).toContain("Peace At Last (Loop)");
+	});
+
+	test("Spanish labels for the music", async () => {
+		await renderSettings("es-ES");
+		expect(
+			screen.getByRole("slider", { name: "Volumen de música" }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: "Silenciar música" }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("combobox", { name: "Música" }).textContent,
+		).toContain("Todas (aleatorio)");
 	});
 });
