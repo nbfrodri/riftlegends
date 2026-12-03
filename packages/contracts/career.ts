@@ -73,7 +73,6 @@ export const careerSessionCommands = defineCommands({
 	"career.load": z.strictObject({ id: careerId }),
 });
 
-export const careerQueries = defineQueries(seasonQueries);
 const competitionId = z.string().min(1).max(64);
 
 /**

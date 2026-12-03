@@ -154,7 +154,8 @@ const schemaOf = (version: number) => {
 	const db = new DatabaseSync(":memory:");
 	try {
 		db.exec(SCHEMA_V1);
-		for (const { sql } of MIGRATIONS.slice(0, version - 1)) db.exec(sql);
+		for (const { sql } of MIGRATIONS.slice(0, version - 1))
+			if (sql) db.exec(sql);
 		return objectsOf(db);
 	} finally {
 		db.close();

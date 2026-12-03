@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -391,6 +392,34 @@ describe("importing a career (X2, X3)", () => {
 		expect(metaOf(file("n1")).schema_version).toBe(SCHEMA_VERSION);
 		expect(careers.list()).toEqual([
 			expect.objectContaining({ id: "n1", status: "ok", name: "" }),
+		]);
+	});
+
+	it("rewrites the content copy of an older career as opening it does (N22)", () => {
+		const careers = library();
+		const v2 = join(outside(), "v2.rlcareer");
+		const db = new DatabaseSync(v2);
+		db.exec(
+			readFileSync(
+				join(import.meta.dirname, "fixtures", "schema-v2.sql"),
+				"utf8",
+			),
+		);
+		db.close();
+
+		careers.import("n1", v2);
+
+		const { json } = peek(file("n1"), (copy) =>
+			copy.prepare("SELECT json FROM content").get(),
+		) as { json: string };
+		const { match } = JSON.parse(json) as {
+			match: { players: { attributes: object }[] };
+		};
+		expect(match.players.length).toBeGreaterThan(0);
+		for (const { attributes } of match.players)
+			expect(Object.keys(attributes)).toEqual([...PLAYER_ATTRIBUTES]);
+		expect(careers.list()).toEqual([
+			expect.objectContaining({ id: "n1", status: "ok", name: "Forge 2026" }),
 		]);
 	});
 
