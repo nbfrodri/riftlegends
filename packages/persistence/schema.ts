@@ -1,6 +1,3 @@
-/** Version of the tables below; a migration raises it (plan 13, #730). */
-export const SCHEMA_VERSION = 1;
-
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
  * content, the append-only facts and the current state, whose series records
@@ -41,3 +38,44 @@ CREATE TABLE series (
 	record TEXT NOT NULL
 ) STRICT;
 `;
+
+/**
+ * One step of the schema (plan 13, #730): `MIGRATIONS[0]` takes a career from
+ * v1 to v2, and so on. Its SQL changes the tables; its pure `state` function,
+ * when the core's state changes shape, rewrites the saved state (its JSON).
+ * A migration is never edited once released: a fix is a new migration.
+ */
+export interface Migration {
+	readonly sql: string;
+	readonly state?: (state: string) => string;
+}
+
+/**
+ * The migrations of this build, in order. When adding one, freeze a career of
+ * the version it leaves in `test/fixtures/schema-v<N>.sql`.
+ */
+export const MIGRATIONS: readonly Migration[] = [
+	// v2 (plan 28, #804): what the career manager lists, which the core never
+	// reads. A v1 career takes its team and content from `career.created`.
+	{
+		sql: `
+ALTER TABLE meta ADD COLUMN name TEXT NOT NULL DEFAULT '';
+ALTER TABLE meta ADD COLUMN ironman INTEGER NOT NULL DEFAULT 0 CHECK (ironman IN (0, 1));
+ALTER TABLE meta ADD COLUMN team TEXT NOT NULL DEFAULT '';
+ALTER TABLE meta ADD COLUMN content_label TEXT NOT NULL DEFAULT '';
+ALTER TABLE meta ADD COLUMN last_opened TEXT NOT NULL DEFAULT '';
+UPDATE meta SET
+	team = coalesce((SELECT json_extract(fact, '$.team') FROM facts
+		WHERE type = 'career.created'), ''),
+	content_label = coalesce((SELECT json_extract(fact, '$.content') FROM facts
+		WHERE type = 'career.created'), '');
+`,
+	},
+];
+
+/** The schema a list of migrations leads to: v1 plus one per migration. */
+export const schemaVersionOf = (migrations: readonly Migration[]) =>
+	1 + migrations.length;
+
+/** Version of the tables of this build. */
+export const SCHEMA_VERSION = schemaVersionOf(MIGRATIONS);

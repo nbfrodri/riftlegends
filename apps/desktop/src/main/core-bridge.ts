@@ -32,7 +32,10 @@ const failure = (code: CoreError["code"]): HostResult => ({
 export const createCoreBridge = (options: {
 	spawn: () => CoreProcess;
 	timeoutMs: number;
+	/** For exports and imports, which copy a whole career (#810). */
+	fileTimeoutMs?: number;
 }) => {
+	const { fileTimeoutMs = 60_000 } = options;
 	const pending = new Map<number, Pending>();
 	const listeners = new Set<Listener>();
 	let nextId = 1;
@@ -76,13 +79,13 @@ export const createCoreBridge = (options: {
 		});
 	};
 
-	const request = (message: HostRequest) =>
+	const request = (message: HostRequest, timeoutMs = options.timeoutMs) =>
 		new Promise<HostResult>((resolve) => {
 			const timer = setTimeout(() => {
 				settle(message.id, failure("core-timeout"));
 				// A stuck core blocks every session: replace it.
 				core.kill();
-			}, options.timeoutMs);
+			}, timeoutMs);
 			pending.set(message.id, { resolve, timer });
 			if (ready) core.postMessage(message);
 			else queue.push(message);
@@ -94,17 +97,60 @@ export const createCoreBridge = (options: {
 		open: (module: CoreModule) => request({ id: nextId++, op: "open", module }),
 		send: (body: string) => request({ id: nextId++, op: "send", body }),
 		query: (body: string) => request({ id: nextId++, op: "query", body }),
+		/** A request of the career library (plan 28), as the renderer's text. */
+		library: (body: string) => request({ id: nextId++, op: "library", body }),
+		/** Exports the career `career` to `path`, from main's save dialog. */
+		exportCareer: (career: string, path: string) =>
+			request({ id: nextId++, op: "export", career, path }, fileTimeoutMs),
+		/** Imports the file at `path`, from main's open dialog. */
+		importCareer: (path: string) =>
+			request({ id: nextId++, op: "import", path }, fileTimeoutMs),
 		subscribe(listener: Listener) {
 			listeners.add(listener);
 			return () => {
 				listeners.delete(listener);
 			};
 		},
-		dispose() {
+		/**
+		 * Asks the core to close its careers after the requests sent before,
+		 * then stops it for good (plan 28, G3). A core that does not answer in
+		 * time is killed: each saved command is already on disk.
+		 */
+		async close() {
 			disposed = true;
+			await request({ id: nextId++, op: "close" });
 			core.kill();
 		},
 	};
 };
 
 export type CoreBridge = ReturnType<typeof createCoreBridge>;
+
+/** The `before-quit` event, which `preventDefault` holds back. */
+interface QuitEvent {
+	preventDefault(): void;
+}
+
+/**
+ * Holds the app's first quit until the core has closed, then quits again
+ * (plan 28, G3). Later quits while it closes wait for the same close.
+ */
+export function quitAfterClosing(
+	app: {
+		on(event: "before-quit", listener: (event: QuitEvent) => void): unknown;
+		quit(): void;
+	},
+	core: Pick<CoreBridge, "close">,
+) {
+	let state: "open" | "closing" | "closed" = "open";
+	app.on("before-quit", (event) => {
+		if (state === "closed") return;
+		event.preventDefault();
+		if (state === "closing") return;
+		state = "closing";
+		void core.close().finally(() => {
+			state = "closed";
+			app.quit();
+		});
+	});
+}

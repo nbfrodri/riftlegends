@@ -109,7 +109,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 /ajustes                fuera del layout; «Volver» regresa a donde estaba
 ```
 
-- **Layout de la carrera.** Una ruta padre `/carrera` abre una sesión `career`, manda `career.load` con el id (plan 13, P9) y monta `SeasonScopeProvider` con esa sesión. Las pantallas de Competición ya leen la temporada del ámbito (`useActiveSeason`), así que solo cambia quién la da (K1).
+- **Layout de la carrera.** Una ruta padre `/carrera` recibe en `session` la sesión `career` que «Abrir» o «Continuar» ya cargaron con `career.load` (plan 28, #807; así un rechazo se ve en la fila de «Cargar») y monta `SeasonScopeProvider` con esa sesión. Las pantallas de Competición ya leen la temporada del ámbito (`useActiveSeason`), así que solo cambia quién la da (K1).
 - **Contenido de la carrera.** Mercado, Campeones y Base de datos piden `content.database` y `draft.champion` en la sesión de la carrera, que los responde con su copia (K2). Hoy abren su propia sesión de draft rápido.
 - **Fecha.** `gameDate` deja de ser una constante: en la carrera sale de `career.overview`; fuera, se queda la fija (K3).
 - **Barra lateral.** Un solo componente con dos listas de secciones: la de la carrera y ninguna fuera (M2, M3). La cabecera usa el equipo y la fecha de la carrera (M4).
@@ -120,7 +120,9 @@ Pantalla completa con el estilo Caja. Cuatro entradas grandes (Carrera, Draft r�
 
 ### Elegir equipo
 
-`career.teams { content }` es una consulta del módulo `career` que responde sin carrera creada, con el contenido empaquetado. Devuelve las ligas top con sus equipos y, de cada uno, los objetivos que le pondría la directiva (la misma función que O1). Forma (#801): `{ leagues: [{ id, teams: [{ id, name, short?, leagueRank, leagueSize, objectives }] }] }`, ligas en el orden de los formatos y equipos por `leagueRank`; las internacionales y las ligas sin equipos no salen. El selector (liga con logo y lista de equipos) es un componente que usa la pantalla «Nueva carrera» del plan 28.
+`career.teams { content }` es una consulta del módulo `career` que responde sin carrera creada, con el contenido empaquetado. Devuelve las ligas top con sus equipos y, de cada uno, los objetivos que le pondría la directiva (la misma función que O1). Forma (#801): `{ year, leagues: [{ id, teams: [{ id, name, short?, leagueRank, leagueSize, objectives }] }] }`, con `year` el año de la primera temporada (#806), ligas en el orden de los formatos y equipos por `leagueRank`; las internacionales y las ligas sin equipos no salen. El selector (liga con logo y lista de equipos) es un componente que usa la pantalla «Nueva carrera» del plan 28.
+
+**Hecho en #803:** `TeamPicker` (`renderer/career/team-picker.tsx`) recibe las ligas de `career.teams`, el equipo elegido y el error de `career.create`. Ligas en un control segmentado con su logo; equipos de la liga en dos columnas por `leagueRank`, con escudo; debajo, el equipo elegido y la frase de su directiva («La directiva espera llegar a la final en todos los splits y clasificarse para Worlds»; los splits con otro objetivo se nombran). Al cambiar de liga se elige su primer equipo (usuario, 02-12). Radios nativos, así que las flechas mueven dentro de cada grupo. `invalid-format` sale bajo los equipos, enlazado con `aria-describedby`. Abrir la sesión `career`, pedir `career.teams` y mandar `career.create` es de #806. La LPL (14 equipos) cabe en 1280×720 con sitio de sobra.
 
 ### Avance: «Continuar» y sus paradas
 

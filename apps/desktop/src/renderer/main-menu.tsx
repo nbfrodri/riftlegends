@@ -1,3 +1,4 @@
+import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -11,6 +12,8 @@ import {
 	Trophy,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { canOpen, useCareerList, useOpenCareer } from "./careers/careers";
+import { CoreErrorMessage } from "./core";
 import type { SettingsSearch } from "./settings/settings-screen";
 import { useWindowControls } from "./title-bar";
 
@@ -32,6 +35,58 @@ const tile =
 	"relative flex min-w-0 flex-col items-start justify-between overflow-hidden border border-line p-[clamp(16px,1.8vw,32px)]";
 const label =
 	"relative font-display font-bold text-[clamp(18px,2vw,36px)] leading-tight tracking-heading";
+
+/** Three actions fit the career tile at the minimum window. */
+const compact = "py-[6px]";
+
+/**
+ * «Continuar» opens the last opened career that can be opened (L4), «Nueva»
+ * starts one (N1) and «Cargar» lists the saved ones.
+ */
+function CareerActions() {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const open = useOpenCareer();
+	const careers = useCareerList().data ?? [];
+	const last = careers.find(canOpen);
+	return (
+		<div className="relative mt-3 flex flex-col gap-2">
+			{/* «Continuar» fills the first row; «Nueva» and «Cargar» share the second. */}
+			<div className="grid grid-cols-2 gap-2">
+				{last && (
+					<Button
+						disabled={open.isPending}
+						onClick={() => open.mutate(last.id)}
+						className={cn(compact, "col-span-2")}
+					>
+						{t("menu.continue")}
+					</Button>
+				)}
+				<Button
+					variant={last ? "secondary" : "default"}
+					onClick={() => void navigate({ to: "/nueva-carrera" })}
+					className={compact}
+				>
+					{t("menu.new")}
+				</Button>
+				{careers.length > 0 && (
+					<Button
+						variant="secondary"
+						onClick={() => void navigate({ to: "/cargar" })}
+						className={compact}
+					>
+						{t("menu.load")}
+					</Button>
+				)}
+			</div>
+			{open.error && (
+				<div className="text-bad">
+					<CoreErrorMessage error={open.error} />
+				</div>
+			)}
+		</div>
+	);
+}
 
 export function MainMenu({ settings }: { settings: SettingsSearch }) {
 	const { t } = useTranslation();
@@ -61,21 +116,19 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 							className={cn(tile, "menu-tile h-[clamp(180px,35vh,360px)]")}
 							aria-labelledby="career-heading"
 						>
-							<div className="relative flex w-full items-start justify-between gap-3">
-								<span className="menu-icon">
-									<Flag
-										aria-hidden="true"
-										strokeWidth={1.25}
-										className="size-[clamp(40px,4.2vw,72px)] text-action"
-									/>
-								</span>
-								<span className="border border-line px-2 py-1 font-bold text-muted text-xs uppercase tracking-[0.12em]">
-									{t("shell.comingSoon")}
-								</span>
+							<span className="menu-icon">
+								<Flag
+									aria-hidden="true"
+									strokeWidth={1.25}
+									className="size-[clamp(40px,4.2vw,72px)] text-action"
+								/>
+							</span>
+							<div className="relative w-full">
+								<h2 id="career-heading" className={label}>
+									{t("menu.career")}
+								</h2>
+								<CareerActions />
 							</div>
-							<h2 id="career-heading" className={label}>
-								{t("menu.career")}
-							</h2>
 						</section>
 						{modes.map(({ label: key, path, icon: Icon }) => (
 							<button

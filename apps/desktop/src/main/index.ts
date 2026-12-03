@@ -3,6 +3,7 @@ import { fitScale } from "@rift-legends/contracts";
 import {
 	app,
 	BrowserWindow,
+	dialog,
 	ipcMain,
 	protocol,
 	screen,
@@ -18,9 +19,15 @@ import { createAssetCache } from "./assets/cache";
 import { registerAssetIpc } from "./assets/ipc";
 import { assetScheme, serveAsset } from "./assets/protocol";
 import { championSelectSounds } from "./assets/sounds";
-import { type CoreProcess, createCoreBridge } from "./core-bridge";
+import { registerCareerFiles } from "./career-files";
+import {
+	type CoreProcess,
+	createCoreBridge,
+	quitAfterClosing,
+} from "./core-bridge";
 import { registerCoreIpc } from "./core-ipc";
 import { loadSettings, registerSettings, settingsFile } from "./settings";
+import { holdSingleInstance } from "./single-instance";
 import { registerSystemLocale } from "./system-locale";
 import {
 	createMainWindowOptions,
@@ -37,6 +44,8 @@ import {
 protocol.registerSchemesAsPrivileged([
 	{ scheme: assetScheme, privileges: { secure: true } },
 ]);
+
+let mainWindow: BrowserWindow | undefined;
 
 async function start() {
 	const userData = app.getPath("userData");
@@ -63,6 +72,10 @@ async function start() {
 			settings.zoom,
 		),
 	);
+	mainWindow = window;
+	window.once("closed", () => {
+		mainWindow = undefined;
+	});
 	// Before registerSettings: its close saves the bounds this puts back.
 	if (process.platform === "linux") keepOpeningBounds(window);
 	registerSettings(window, ipcMain, {
@@ -121,7 +134,12 @@ async function start() {
 		timeoutMs: 10_000,
 	});
 	registerCoreIpc(window, ipcMain, core);
-	app.once("before-quit", () => core.dispose());
+	registerCareerFiles(window, ipcMain, {
+		bridge: core,
+		dialog,
+		documents: app.getPath("documents"),
+	});
+	quitAfterClosing(app, core);
 	// End-to-end tests drive the core from the main process.
 	// E2E only (plan 04). Separate flags: the probe opens its own session,
 	// which would race with a test that drives the bridge directly.
@@ -149,5 +167,7 @@ async function start() {
 	}
 }
 
-app.on("window-all-closed", () => app.quit());
-void app.whenReady().then(start);
+if (holdSingleInstance(app, () => mainWindow)) {
+	app.on("window-all-closed", () => app.quit());
+	void app.whenReady().then(start);
+}

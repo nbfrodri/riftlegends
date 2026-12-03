@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -43,9 +44,11 @@ const missing = () => {
 export function careerFolder() {
 	let dir: string | undefined;
 	const hosts: ReturnType<typeof createCoreHost>[] = [];
-	afterEach(() => {
+	afterEach(async () => {
 		for (const host of hosts.splice(0)) host.close();
-		if (dir) rmSync(dir, { recursive: true, force: true });
+		// On Windows a copy dropped by a close holds its file until the event
+		// loop runs again: the retries must not block it, as `rmSync` does.
+		if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10 });
 		dir = undefined;
 	});
 	const folder = () => {
@@ -86,6 +89,13 @@ export function client(
 			body: JSON.stringify({ v: CONTRACT_VERSION, sessionId, ...body }),
 		}).result;
 
+	/** The host's answer to a request of the career library (plan 28). */
+	const library = (request: unknown) =>
+		host.receive({
+			id: id++,
+			op: "library",
+			body: JSON.stringify(request),
+		}).result;
 	/** The host's answer, accepted or not; it moves the position when accepted. */
 	const attempt = (kind: string, payload: object, at = position): Result => {
 		const result = message("send", { kind, expectedPosition: at, payload });
@@ -110,6 +120,7 @@ export function client(
 		sessionId,
 		attempt,
 		send,
+		library,
 		ask,
 		query,
 		position: () => position,
@@ -238,8 +249,14 @@ export function playCareer(
 /** Far more commands than the fictional season takes (about 250). */
 const MAX_COMMANDS = 2_000;
 
-/** The fictional career the tests play. */
-export const forge = { team: "forge", content: "fictional", seed: 5 };
+/** The fictional career the tests play, as «Nueva carrera» sends it. */
+export const forge = {
+	team: "forge",
+	content: "fictional",
+	seed: 5,
+	name: "Forge 2026",
+	ironman: false,
+};
 
 /**
  * What the career's file holds at the end, read through its own connection,

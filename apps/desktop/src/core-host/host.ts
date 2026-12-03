@@ -1,4 +1,5 @@
 import {
+	type CareersResult,
 	type Catalog,
 	CONTRACT_VERSION,
 	type CoreError,
@@ -23,7 +24,9 @@ import {
 	seasonDispatcher,
 	seasonStateWith,
 } from "@rift-legends/core";
+import { careerLibrary } from "@rift-legends/persistence";
 import { type CareerOptions, careerModule } from "./career";
+import { careerFiles, careersOperation } from "./careers";
 
 /** Larger messages are rejected before parsing (plan 04, P2). */
 export const MAX_MESSAGE_BYTES = 1024 * 1024;
@@ -31,12 +34,20 @@ export const MAX_MESSAGE_BYTES = 1024 * 1024;
 /** What main sends to the core process. */
 export type HostRequest =
 	| { id: number; op: "open"; module: CoreModule }
-	| { id: number; op: "send" | "query"; body: string };
+	| { id: number; op: "send" | "query" | "library"; body: string }
+	/** Only main sends these, with the path of its dialog (plan 28, #810). */
+	| { id: number; op: "export"; career: string; path: string }
+	| { id: number; op: "import"; path: string }
+	/** Main quits: close the career files (plan 28, G3). */
+	| { id: number; op: "close" };
 
 export type HostResult =
+	| { ok: true }
 	| { ok: true; sessionId: number }
 	| Response<Fact>
 	| { ok: true; view: unknown }
+	| CareersResult
+	| { ok: true; id: string }
 	| { ok: false; error: CoreError };
 
 export interface HostReply {
@@ -112,7 +123,17 @@ const hostModule = <S, CC extends Catalog, QC extends Catalog>(
  */
 const createHost = (
 	modules: Readonly<Record<CoreModule, HostModule>>,
-	close: () => void,
+	{
+		library,
+		files,
+		close,
+	}: {
+		/** The career library's operation, on files rather than sessions. */
+		library: (raw: unknown) => HostResult;
+		/** Main's exports and imports, with the paths of its dialogs. */
+		files: ReturnType<typeof careerFiles>;
+		close: () => void;
+	},
 ) => {
 	let nextSessionId = 1;
 	const moduleOf = new Map<number, HostModule>();
@@ -128,7 +149,13 @@ const createHost = (
 			moduleOf.set(sessionId, module);
 			return { ok: true, sessionId };
 		}
-		if (message.op !== "send" && message.op !== "query") return invalid("op");
+		// Messages run in order, so the commands sent before it are saved.
+		if (message.op === "close") {
+			close();
+			return { ok: true };
+		}
+		if (!["send", "query", "library"].includes(message.op as string))
+			return invalid("op");
 
 		let raw: unknown;
 		try {
@@ -136,6 +163,7 @@ const createHost = (
 		} catch {
 			return invalid("body");
 		}
+		if (message.op === "library") return library(raw);
 		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
 		let module = moduleOf.get(sessionId as number);
 		if (!module) {
@@ -151,12 +179,37 @@ const createHost = (
 		return message.op === "query" ? module.query(raw) : module.send(raw);
 	};
 
+	const receive = (message: unknown): HostReply => {
+		if (!isRecord(message) || !Number.isSafeInteger(message.id)) {
+			return { id: null, result: invalid("id") };
+		}
+		return { id: message.id as number, result: run(message) };
+	};
+
+	/** Waits for an export, which copies a few pages at a time. */
+	const handleOne = async (message: unknown): Promise<HostReply> => {
+		if (isRecord(message) && Number.isSafeInteger(message.id)) {
+			const id = message.id as number;
+			if (message.op === "export")
+				return { id, result: await files.export(message) };
+			if (message.op === "import") return { id, result: files.import(message) };
+		}
+		return receive(message);
+	};
+
+	let queue: Promise<unknown> = Promise.resolve();
+
 	return {
-		receive(message: unknown): HostReply {
-			if (!isRecord(message) || !Number.isSafeInteger(message.id)) {
-				return { id: null, result: invalid("id") };
-			}
-			return { id: message.id as number, result: run(message) };
+		receive,
+		/**
+		 * Any message, exports and imports too. Each one is handled after the
+		 * ones that came before it, as `receive` does, even while an export
+		 * waits for its copy.
+		 */
+		handle(message: unknown): Promise<HostReply> {
+			const reply = queue.then(() => handleOne(message));
+			queue = reply.catch(() => {});
+			return reply;
 		},
 		/** Closes the files the sessions hold. */
 		close,
@@ -192,7 +245,8 @@ const packagedSets = {
  * The game's host: the quick draft with the packaged content and the real
  * content a series can name (plan 09, plan 11), the seasons (plan 12), the
  * careers saved in `careers` (plan 13), and the debug catalog that the
- * renderer probe and the IPC E2E use (plan 04).
+ * renderer probe and the IPC E2E use (plan 04). The career library lists,
+ * deletes, exports and imports the career files (plan 28).
  */
 export const createCoreHost = ({
 	careers,
@@ -204,7 +258,11 @@ export const createCoreHost = ({
 	gameVersion?: string | undefined;
 	content?: CareerOptions["content"];
 } = {}) => {
-	const career = careerModule({ folder: careers, gameVersion, content });
+	const library = careers === undefined ? undefined : careerLibrary(careers);
+	// An import that a closed or killed core did not finish (#810).
+	library?.removeLeftovers();
+	const career = careerModule({ library, gameVersion, content });
+	const files = careerFiles(library, career.readable);
 	return createHost(
 		{
 			quick: hostModule(draftDispatcher, draftState),
@@ -222,6 +280,6 @@ export const createCoreHost = ({
 			career,
 			debug: hostModule(debugDispatcher, () => initialDebugState),
 		},
-		career.close,
+		{ library: careersOperation(library), files, close: career.close },
 	);
 };

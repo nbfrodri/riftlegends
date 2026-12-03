@@ -1,8 +1,16 @@
 import { IconButton } from "@rift-legends/ui-kit/components/icon-button";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@rift-legends/ui-kit/components/select";
 import { Slider } from "@rift-legends/ui-kit/components/slider";
 import { Volume2, VolumeX } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { isMusicChoice, MUSIC_TRACKS } from "./music-tracks";
 import {
 	getSoundSettings,
 	type SoundSettings as Settings,
@@ -12,10 +20,14 @@ import {
 
 const volumes = [
 	{ level: "master", muted: "masterMuted", mute: "muteMaster" },
+	{ level: "music", muted: "musicMuted", mute: "muteMusic" },
 	{ level: "effects", muted: "effectsMuted", mute: "muteEffects" },
 ] as const;
 
-/** Settings: master and effects volume, each with a slider and mute (#472). */
+/**
+ * Settings: master, music and effects volume, each with a slider and mute
+ * (#472), and the background music track (#835).
+ */
 export function SoundSettings() {
 	const { t } = useTranslation();
 	const settings = useSyncExternalStore(
@@ -25,6 +37,11 @@ export function SoundSettings() {
 	const update = (change: Partial<Settings>) =>
 		setSoundSettings({ ...getSoundSettings(), ...change });
 	const format = (value: number) => t("settings.sound.value", { value });
+	const trackLabel = t("settings.sound.track");
+	const tracks = [
+		{ value: "all", label: t("settings.sound.trackAll") },
+		...MUSIC_TRACKS.map((track) => ({ value: track.id, label: track.title })),
+	];
 	return (
 		<section aria-labelledby="settings-sound" className="max-w-[640px]">
 			<h2
@@ -62,6 +79,28 @@ export function SoundSettings() {
 						</div>
 					);
 				})}
+				<span className="text-muted">{trackLabel}</span>
+				<Select
+					items={tracks}
+					value={settings.track}
+					onValueChange={(value) => {
+						if (isMusicChoice(value)) update({ track: value });
+					}}
+				>
+					<SelectTrigger
+						aria-label={trackLabel}
+						className="col-span-3 justify-self-start"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{tracks.map(({ value, label }) => (
+							<SelectItem key={value} value={value}>
+								{label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
 			</div>
 		</section>
 	);
