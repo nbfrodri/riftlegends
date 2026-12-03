@@ -27,8 +27,10 @@ a:any-link {
 	cursor: var(--cursor-pointer, pointer);
 }
 
-/* Short windows (the 1280x720 minimum), as in the approved mockups. */
-@custom-variant short (@media (max-height: 740px));
+/* Short windows, as in the approved mockups: 740 px tall once, raised by the
+   36 px of the mode bar under the title bar (#833), so the 1366x768 default
+   gets the compact layout too. */
+@custom-variant short (@media (max-height: 776px));
 
 .startup-screen[hidden] {
 	display: none;
