@@ -359,6 +359,24 @@ describe("opening a career (L6)", () => {
 		expect(snapshotOf(folder())).toEqual(before);
 	});
 
+	it("writes nothing to a career the caller refuses once it has read it", () => {
+		const careers = library();
+		create(careers, "c1");
+		const before = snapshotOf(folder());
+		const refused = new Error("newer rules");
+		let read: unknown;
+		expect(() =>
+			careers.open("c1", (store) => {
+				read = store.load().position;
+				throw refused;
+			}),
+		).toThrow(refused);
+		expect(read).toBe(firstCareer().session.position);
+		expect(snapshotOf(folder())).toEqual(before);
+		// Refused, it is not left open.
+		careers.open("c1").close();
+	});
+
 	it("opens a career once at a time", () => {
 		const careers = library();
 		create(careers, "c1");
@@ -500,5 +518,53 @@ describe("careers of schema v1, before the manager (#804)", () => {
 				lastOpened: "2026-12-01T10:00:00.000Z",
 			}),
 		]);
+	});
+});
+
+describe("SQL that comes in a career file (X5)", () => {
+	/** Rows of `pwned`, which the file's own SQL would fill if it ran. */
+	const ran = (id: string) =>
+		peek(file(id), (db) => db.prepare("SELECT count(*) AS n FROM pwned").get())
+			?.n;
+
+	it("reads text that looks like SQL as text", () => {
+		const careers = library();
+		const name = "x'); DROP TABLE facts; --";
+		careers.create("c1", newCareer({ name })).close();
+		const facts = storedFacts(file("c1"));
+		expect(careers.list()).toEqual([expect.objectContaining({ name })]);
+		careers.open("c1").close();
+		expect(storedFacts(file("c1"))).toEqual(facts);
+	});
+
+	it.each([
+		[
+			"a trigger on meta",
+			`CREATE TRIGGER t AFTER UPDATE ON meta BEGIN
+				INSERT INTO pwned VALUES (1); DELETE FROM facts; END`,
+		],
+		[
+			"a trigger on another table",
+			`CREATE TRIGGER t AFTER INSERT ON facts BEGIN
+				INSERT INTO pwned VALUES (1); END`,
+		],
+		["a view", "CREATE VIEW v AS SELECT * FROM facts"],
+		[
+			"a view as meta",
+			`ALTER TABLE meta RENAME TO real_meta;
+				CREATE VIEW meta AS SELECT * FROM real_meta`,
+		],
+	])("lists as damaged and never opens a career with %s", (_case, sql) => {
+		const careers = library();
+		create(careers, "c1");
+		setMeta("c1", `CREATE TABLE pwned (n INTEGER); ${sql}`);
+		const before = snapshotOf(folder());
+
+		expect(careers.list()).toEqual([
+			{ id: "c1", status: "damaged", size: expect.any(Number) },
+		]);
+		expect(codeOf(() => careers.open("c1"))).toBe("career-damaged");
+		expect(ran("c1")).toBe(0);
+		expect(snapshotOf(folder())).toEqual(before);
 	});
 });
