@@ -74,10 +74,13 @@ export function SideSeriesPanel(props: {
 	return (
 		<section
 			aria-labelledby={id}
-			className="flex min-w-0 flex-col gap-3 bg-panel p-4 short:gap-2 short:p-3"
+			className="flex min-h-0 min-w-0 flex-col gap-3 bg-panel p-4 text-[clamp(14px,0.95vw,19px)] short:gap-2 short:p-3"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-				<h2 id={id} className="font-bold font-display text-lg tracking-heading">
+				<h2
+					id={id}
+					className="font-bold font-display text-[clamp(18px,1.3vw,28px)] tracking-heading"
+				>
 					{t("draft.side.series")}
 				</h2>
 				<b>{t(`draft.setup.format.${rules.format}`)}</b>
@@ -88,7 +91,7 @@ export function SideSeriesPanel(props: {
 			</p>
 			<table
 				aria-label={t("draft.result.recap.name")}
-				className="w-full table-fixed text-left text-[14px] tabular-nums leading-5"
+				className="w-full table-fixed text-left tabular-nums leading-[1.45]"
 			>
 				<thead>
 					<tr className="text-muted">
