@@ -25,9 +25,9 @@ function StructureState({
 				role="img"
 				aria-label={label}
 				data-down={!standing}
-				className={`relative inline-flex rounded-sm align-middle ${standing ? "text-(--side) bg-(--side)/15 ring-1 ring-(--side)" : "text-muted [&_svg]:opacity-55 after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:-rotate-45 after:rounded-full after:bg-current"}`}
+				className={`relative inline-flex rounded-sm align-middle ${standing ? "text-(--side)" : "text-muted [&_svg]:opacity-55 after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:-rotate-45 after:rounded-full after:bg-current"}`}
 			>
-				<MapIcon kind={icon} size="size-6" />
+				<MapIcon kind={icon} size="size-6" tint={standing} />
 			</span>
 		</Tooltip>
 	);
@@ -193,7 +193,7 @@ export function TeamPanel({
 		<section
 			aria-label={t("draft.match.teamMap", { team: name })}
 			data-side={side}
-			className={`${panel} relative row-span-6 grid grid-rows-subgrid gap-y-3 border-(--side) border-t-[3px]`}
+			className={`${panel} relative row-span-6 grid grid-rows-subgrid gap-y-3`}
 		>
 			<Tooltip content={name}>
 				<h2 className={`${panelTitle} truncate text-(--side)`}>{name}</h2>

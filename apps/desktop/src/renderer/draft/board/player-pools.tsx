@@ -112,14 +112,14 @@ export const PlayerPools = memo(function PlayerPools(props: {
 					</tr>
 				</thead>
 				<tbody>
-					{props.teams.flatMap((team, index) =>
+					{props.teams.flatMap((team) =>
 						[...team.players]
 							.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
 							.map((player) => (
 								<tr key={player.id} className="bg-surface/50">
 									<th
 										scope="row"
-										className={`w-[38%] max-w-0 border-l-2 py-px pr-2 pl-2 text-left font-normal ${index === 0 ? "border-side-blue" : "border-side-red"}`}
+										className="w-[38%] max-w-0 py-px pr-2 pl-2 text-left font-normal"
 									>
 										<span className="sr-only">
 											{t("draft.board.player", {

@@ -49,6 +49,13 @@ function Sweep({ position }: { position: number | undefined }) {
 	);
 }
 
+// #871: the notice of a lock fades from its side's colour, with no stripe.
+// The strongest end keeps AA contrast for its text (checked by a test).
+const GRADIENT = {
+	blue: "from-side-blue/25",
+	red: "from-side-red/25",
+} as const;
+
 export function BroadcastScene() {
 	const { lock, options, view } = useDraftSession();
 	const reduced = useReducedMotion();
@@ -70,6 +77,11 @@ export function BroadcastScene() {
 		);
 		return () => entrance.complete();
 	}, [current, reduced]);
+	const side = current
+		? current.team === view?.blue.team
+			? "blue"
+			: "red"
+		: undefined;
 	const team = current ? teamName(options, current.team) : "";
 	const champion = current?.champion
 		? championLabel(options, current.champion)
@@ -86,7 +98,8 @@ export function BroadcastScene() {
 		<>
 			<div
 				data-draft-lock={current?.position}
-				className={`relative min-w-0 overflow-hidden ${current ? "border-l-2 bg-panel px-3 py-1" : "w-0"} ${current?.team === view?.blue.team ? "border-side-blue" : "border-side-red"}`}
+				data-side={side}
+				className={`relative min-w-0 overflow-hidden ${current ? `bg-panel bg-linear-to-r to-transparent px-3 py-1 ${GRADIENT[side ?? "blue"]}` : "w-0"}`}
 			>
 				<span
 					role="status"
