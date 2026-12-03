@@ -81,8 +81,12 @@ export function CareerLayout({ session }: { session: number }) {
 						<CoreErrorMessage error={error} />
 					</div>
 				)}
-				{scope && date && (
-					<CareerSessionProvider session={session} date={date}>
+				{scope && date && career.data && (
+					<CareerSessionProvider
+						session={session}
+						date={date}
+						content={career.data.content}
+					>
 						<SeasonScopeProvider scope={scope}>
 							<Outlet />
 						</SeasonScopeProvider>
