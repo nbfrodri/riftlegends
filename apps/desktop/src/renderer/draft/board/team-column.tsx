@@ -52,7 +52,7 @@ export const TeamColumn = memo(function TeamColumn(props: {
 		<section
 			data-card-side={props.side}
 			aria-labelledby={`${id}-side ${id}-team`}
-			className={`flex min-h-0 flex-col border-t-[3px] bg-panel px-[15px] py-3 ${style.border}`}
+			className="flex min-h-0 flex-col bg-panel px-[15px] py-3"
 		>
 			<TeamColumnHeader
 				id={id}
