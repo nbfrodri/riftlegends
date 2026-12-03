@@ -34,7 +34,7 @@ export function Victory(props: {
 	return (
 		<section
 			aria-label={props.label}
-			className={`flex items-center justify-between gap-4 border-t-[3px] bg-panel px-6 py-2 ${props.side === "blue" ? "border-side-blue" : "border-side-red"}`}
+			className={`flex items-center justify-between gap-4 border-t-[3px] bg-panel px-6 py-2 short:py-1 ${props.side === "blue" ? "border-side-blue" : "border-side-red"}`}
 		>
 			<div className="flex items-center gap-4">
 				{props.crest}
