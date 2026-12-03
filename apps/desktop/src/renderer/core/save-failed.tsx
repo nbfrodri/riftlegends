@@ -13,7 +13,7 @@ const reasons = {
 } as const satisfies Record<SaveFailure, string>;
 
 /** The words for a reason; one this build does not know is a disk error. */
-const reasonKey = (reason: unknown) =>
+export const reasonKey = (reason: unknown) =>
 	reasons[
 		typeof reason === "string" && Object.hasOwn(reasons, reason)
 			? (reason as SaveFailure)
