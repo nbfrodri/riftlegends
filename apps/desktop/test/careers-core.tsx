@@ -66,6 +66,12 @@ export function careersCore() {
 				remove: vi.fn((career: string) =>
 					library({ action: "remove", id: career }),
 				),
+				// The save and open dialogs of main, cancelled (#810).
+				export: vi.fn(async () => ({ ok: true as const, canceled: true })),
+				import: vi.fn(async () => ({
+					ok: true as const,
+					canceled: true as const,
+				})),
 			} satisfies CareersApi;
 			return { host: core, core: hostCore(undefined, core), careers };
 		},
