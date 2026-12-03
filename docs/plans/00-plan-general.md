@@ -87,6 +87,58 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - Nivel, objetos simplificados y ultis con enfriamientos reales (#338, #339); head2head en la partida (#337).
 - **Salida:** bandas Monte Carlo del plan 08 en verde y goldens con `SIM_VERSION` subida.
 
+#### Orden de trabajo (aprobado el 03-12-2026)
+
+Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena de simulación va de uno en uno**: no se empieza el siguiente hasta fusionar el anterior. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
+
+**Cadena en serie**
+
+| # | Issue | Qué | Depende de |
+| --- | --- | --- | --- |
+| 0 | #883, #904 | Torres del nexo y objetivos a su segundo (PR #922 y #934, en cola) | — |
+| 1 | #935 | Recalibrar K20, K16 y K6 | #904 |
+| 2 | #326 | Estadísticas por rol y nota por rol | — |
+| 3 | #905 | Anciano seis minutos tras el alma | #904 |
+| 4 | #338 | Nivel y objetos por jugador | #326 |
+| 5 | #906 | Conocimiento del matchup | #900, #905 |
+| 6 | #350 | Perfil de daño contra frontline y CC | #338 |
+| 7 | #907 | Presión de línea | #906 |
+| 8 | #351 | Cruces de identidades y tope global | #350 |
+| 9 | #908 | Escaramuzas | #907 |
+| 10 | #354 | Curvas de poder | #351 |
+| 11 | #909 | Trabajo en equipo | #908 |
+| 12 | #355 | Planes de juego por identidad | #351 |
+| 13 | #910 | Orden de dragones y tipo de alma | #909 |
+| 14 | #356 | Jugadas nuevas (cazada, asedio, dive, banda, invasión) | #355 |
+| 15 | #911 | Efecto de cada dragón y del alma | #910 |
+| 16 | #523 | Tiempos de muerte y ventaja numérica | #356 |
+| 17 | #912 | Venganza del dragón | #911, #902 |
+| 18 | #893 | Oro de los objetivos del parche 26.1 | #912 |
+| 19 | #915 | Torres del nexo abiertas con un inhibidor caído | #912 |
+| 20 | #918 | Calibrar el backdoor | #915, #916, #917 |
+| 21 | #362 | Buffs de objetivos | — |
+| 22 | #363 | El lado favorece sus objetivos | — |
+| 23 | #357 | Calibrar la mezcla de jugadas y los totales | #354, #356 |
+| 24 | #540 | Calibrar K23–K27 | #523 |
+| 25 | #410 | Víctimas del bot por rol | — |
+| 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
+
+**En paralelo** (sin `SIM_VERSION`)
+
+| Issue | Qué | Cuándo |
+| --- | --- | --- |
+| #320 (plan) | Plan nuevo, ya | antes de implementar #320 |
+| #900 | 25 atributos (PR #925) | antes de #906 |
+| #902 | Tiempos de objetivos pro (PR #923) | antes de #912 |
+| #903 | Presión de línea medida (PR #932) | — |
+| #916 | Caídas del nexo pro (PR #936) | antes de #918 |
+| #913 | Tipo de dragón en la UI | después de #910 |
+| #917 | Backdoor, apagado por defecto | después de #922 y #932; antes de #918 |
+| #919 | Backdoor en la UI | después de #917 |
+| #532 | Rendimiento con tiempos de muerte | junto a #523 |
+| #352, #364 | IA de draft: cruces, orden de pick y lado | al final (tras #351 y #363) |
+| #358 | UI de identidades, causas, ultis y estadísticas por rol | al final |
+
 ### Fase 4 — Competición
 - Formatos: liga, grupos, Swiss propio (restricciones de región, sin revanchas) y eliminatorias simple y doble; calendario y ligas top; First Stand, MSI y Worlds.
 - **Formatos como datos, configurables al crear la carrera** (decisión del 22-11-2026): por defecto, el formato real de la temporada de cada competición (p. ej. tres splits con round robin y playoffs de doble eliminación; Swiss en Worlds). Al crear la carrera, el usuario puede cambiar por competición: número de splits, vueltas del round robin, Bo1/Bo3/Bo5 por fase, grupos o Swiss, eliminación simple o doble y plazas internacionales por región. Queda fijo durante la carrera salvo para temporadas futuras. Los mismos bloques sirven al modo Torneo.
