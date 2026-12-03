@@ -1,7 +1,12 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { careerId } from "@rift-legends/contracts";
+import {
+	type CareerEntry,
+	type CareerLabel,
+	type CareerStatus,
+	careerId,
+} from "@rift-legends/contracts";
 import { SCHEMA_VERSION } from "./schema";
 import {
 	type CareerMeta,
@@ -16,40 +21,14 @@ import {
 // without leaving half a file, checks a career before opening it and deletes
 // a career with its journals and its backups. An id is only ever a file name.
 
-/**
- * What the career manager shows of a career (plan 28). It lives in `meta`
- * only: the core never reads it, so it changes no fact (N2).
- */
-interface CareerLabel {
-	readonly name: string;
-	readonly ironman: boolean;
-	readonly team: string;
-	/** The content set the career copied. */
-	readonly contentLabel: string;
-	/** When the host last opened the career, as an ISO date and time. */
-	readonly lastOpened: string;
-}
-
-/** `upgrade`: an older schema that opening migrates (#730). */
-type CareerStatus = "ok" | "upgrade" | "too-new" | "damaged";
-
-type CareerEntry =
-	| { readonly id: string; readonly status: "damaged"; readonly size: number }
-	| (CareerLabel & {
-			readonly id: string;
-			readonly status: Exclude<CareerStatus, "damaged">;
-			readonly gameDate: string;
-			/** Bytes of the file and its write-ahead log. */
-			readonly size: number;
-	  });
-
 type CareerFileCode =
 	| "unknown-career"
 	| "career-damaged"
 	| "career-too-new"
 	| "career-busy";
 
-class CareerFileError extends Error {
+/** Why the library refuses a career; its code is the core error the host answers. */
+export class CareerFileError extends Error {
 	constructor(
 		readonly code: CareerFileCode,
 		readonly id: string,
@@ -72,8 +51,12 @@ export interface CareerLibrary {
 	list(): CareerEntry[];
 	/** Creates `<id>.sqlite` with its first command, or leaves no file. */
 	create(id: string, career: NewCareer): CareerStore;
-	/** Opens a career that passes `quick_check` and stamps `last_opened`. */
-	open(id: string): CareerStore;
+	/**
+	 * Opens a career that passes `quick_check` and stamps `last_opened`.
+	 * `accept` reads it first: if it throws, the career closes with nothing
+	 * written, as the host does with a career of newer rules (plan 13, P7).
+	 */
+	open(id: string, accept?: (store: CareerStore) => void): CareerStore;
 	/** Deletes a closed career: its file, its journals and its backups. */
 	remove(id: string): void;
 }
@@ -89,10 +72,25 @@ type Row = Record<string, unknown>;
 const isText = (value: unknown): value is string => typeof value === "string";
 
 /**
+ * Whether `meta` is a table and the file brings no trigger or view: SQL that
+ * comes in a file never runs, neither when reading `meta` nor when a write
+ * would fire it (plan 28, X5).
+ */
+const onlyTables = (db: DatabaseSync) => {
+	const objects = db
+		.prepare(
+			"SELECT type FROM sqlite_schema WHERE type IN ('trigger', 'view') OR name = 'meta'",
+		)
+		.all();
+	return objects.length === 1 && objects[0]?.type === "table";
+};
+
+/**
  * The meta row as this build writes it, or nothing if it is not one. An older
  * schema may lack the columns a migration adds: they read as empty.
  */
 const readMeta = (db: DatabaseSync) => {
+	if (!onlyTables(db)) return undefined;
 	const row = db.prepare("SELECT * FROM meta WHERE id = 1").get() as
 		| Row
 		| undefined;
@@ -243,7 +241,7 @@ export function careerLibrary(
 			}
 		},
 
-		open: (id) => {
+		open: (id, accept) => {
 			const path = fileOf(id);
 			if (opened.has(id)) throw new CareerFileError("career-busy", id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
@@ -258,6 +256,7 @@ export function careerLibrary(
 			// Migrates a career of an earlier schema (#730).
 			const store = openCareer(path);
 			try {
+				accept?.(store);
 				setMeta(path, "last_opened = ?", now().toISOString());
 			} catch (error) {
 				store.close();
