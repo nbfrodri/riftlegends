@@ -83,6 +83,7 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 			position += 1;
 			return { ok: true as const, position, facts };
 		}),
+		end: async () => ({ ok: true as const }),
 		query: vi.fn(async () => ({ ok: true as const, view: overview() })),
 		subscribe: () => () => {},
 	} satisfies CoreApi;
