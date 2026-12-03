@@ -5,9 +5,15 @@ import {
 } from "@rift-legends/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { createContext, type ReactNode, use } from "react";
+import { createContext, type ReactNode, use, useCallback } from "react";
 import type { CareersApi } from "../../shared/bridge";
-import { CoreRequestError, useCoreCommand, useOpenSession } from "../core";
+import type { SeasonHandle } from "../competition/season";
+import {
+	CoreRequestError,
+	useCore,
+	useCoreCommand,
+	useOpenSession,
+} from "../core";
 
 // The careers saved on disk (plan 28): the list, opening one and deleting one.
 // The renderer only names careers by the id the host gave them.
@@ -29,6 +35,23 @@ const useCareersApi = () => {
 };
 
 const careersKey = ["careers"];
+
+/**
+ * The season of an open career and the position of its next fact, kept for as
+ * long as its session lives: Ajustes and back find it as it was.
+ */
+const seasonKey = (sessionId: number) => ["career", sessionId];
+
+/** The season of the career open in `sessionId` (plan 14, K1). */
+export function useCareerSeason(sessionId: number) {
+	return useQuery<SeasonHandle>({
+		queryKey: seasonKey(sessionId),
+		// Opening or creating the career sets it; this is only a fallback.
+		queryFn: () => ({ sessionId, position: { current: 0 } }),
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
+	}).data;
+}
 
 /** Every saved career, the last opened first (L1). */
 export function useCareerList() {
@@ -59,12 +82,16 @@ export function useOpenCareer() {
 	return useMutation<void, CoreRequestError, string>({
 		mutationFn: async (id) => {
 			const sessionId = await openSession();
-			await command.mutateAsync({
+			const { position } = await command.mutateAsync({
 				v: CONTRACT_VERSION,
 				kind: "career.load",
 				sessionId,
 				expectedPosition: 0,
 				payload: { id },
+			});
+			client.setQueryData<SeasonHandle>(seasonKey(sessionId), {
+				sessionId,
+				position: { current: position },
 			});
 			await navigate({ to: "/carrera", search: { session: sessionId } });
 		},
@@ -94,12 +121,16 @@ export function useCreateCareer() {
 		mutationFn: async (career) => {
 			const sessionId = await openSession();
 			const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
-			await command.mutateAsync({
+			const { position } = await command.mutateAsync({
 				v: CONTRACT_VERSION,
 				kind: "career.create",
 				sessionId,
 				expectedPosition: 0,
 				payload: { ...career, seed },
+			});
+			client.setQueryData<SeasonHandle>(seasonKey(sessionId), {
+				sessionId,
+				position: { current: position },
 			});
 			await navigate({ to: "/carrera", search: { session: sessionId } });
 		},
@@ -107,6 +138,26 @@ export function useCreateCareer() {
 		onSuccess: () =>
 			client.invalidateQueries({ queryKey: careersKey, exact: true }),
 	});
+}
+
+/**
+ * «Menú principal» from the career (plan 14, M5): goes to the menu and ends
+ * the career's session, which closes its file (already saved). «Continuar»
+ * opens it again where it was.
+ */
+export function useLeaveCareer(sessionId: number) {
+	const core = useCore();
+	const navigate = useNavigate();
+	const client = useQueryClient();
+	return useCallback(async () => {
+		// Sent first: the core handles a later «Continuar» after it.
+		const ended = core.end(sessionId);
+		await navigate({ to: "/", replace: true });
+		await ended;
+		client.removeQueries({ queryKey: ["core", sessionId] });
+		client.removeQueries({ queryKey: seasonKey(sessionId) });
+		await client.invalidateQueries({ queryKey: careersKey });
+	}, [core, navigate, client, sessionId]);
 }
 
 /** Deletes a closed career with its journals and its backups (B6). */
