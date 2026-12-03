@@ -36,7 +36,7 @@ export function LeagueLogo({
 	if (!plate) return mark;
 	return (
 		<span
-			className={`${className} inline-flex shrink-0 rounded-[3px] bg-canvas p-0.5 text-text`}
+			className={`${className} flex shrink-0 rounded-[3px] bg-canvas p-px text-text`}
 		>
 			{mark}
 		</span>
