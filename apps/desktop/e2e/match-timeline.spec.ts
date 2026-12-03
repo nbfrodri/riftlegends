@@ -365,18 +365,21 @@ test("replays a drafted game and continues to its result", async ({
 			const panel = page.getByRole("region", {
 				name: `Estructuras y objetivos de ${team}`,
 			});
+			// #876: the objectives share out the column, down to its bottom.
 			const unused = await panel.evaluate((section) => {
-				const effects = section.lastElementChild;
-				if (!effects) throw new Error("Missing effects row");
+				const objectives = section.lastElementChild;
+				if (!objectives) throw new Error("Missing objectives");
 				return (
 					section.getBoundingClientRect().bottom -
-					effects.getBoundingClientRect().bottom -
+					objectives.getBoundingClientRect().bottom -
 					Number.parseFloat(getComputedStyle(section).paddingBottom)
 				);
 			});
 			expect(Math.abs(unused)).toBeLessThanOrEqual(1);
-			const row = panel.getByRole("row", { name: /^Top/ });
-			expect((await row.boundingBox())?.height).toBeGreaterThan(32);
+			const top = page
+				.getByRole("group", { name: `Estructuras de ${team}` })
+				.getByRole("group", { name: "Top" });
+			await expect(top.getByRole("img")).toHaveCount(4);
 		}
 		await page.getByRole("button", { name: "Ver resultado" }).click();
 		await expect(
