@@ -231,7 +231,8 @@ test("the recap gives each map's winner with its logo, the running score and the
 	expect(second.querySelector("[data-crest] svg")).toBeTruthy();
 	expect(first.textContent).toContain("1 – 0");
 	expect(second.textContent).toContain("1 – 1");
-	expect(first.textContent).toContain("21:05");
+	// Minute 21 is the one being played: it starts at 20:00 (#1025).
+	expect(first.textContent).toContain("20:05");
 	expect(first.textContent).toContain("Baron for Forge");
 	expect(second.textContent).toContain("Baron for Shoal");
 	expect(
