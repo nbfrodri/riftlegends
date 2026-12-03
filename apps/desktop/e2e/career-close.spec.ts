@@ -72,7 +72,7 @@ test("a career outlives a killed core and closes cleanly with the app", async ({
 			team: "forge",
 			content: "fictional",
 			seed: 5,
-			name: "Forge",
+			name: "Forge 2026",
 			ironman: false,
 		});
 		id = created.facts?.find(({ type }) => type === "career.created")?.id;
