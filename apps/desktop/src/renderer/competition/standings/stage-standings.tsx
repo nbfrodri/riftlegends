@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
+import { useActiveSeason } from "../active-season";
 import { stageRowOf, stageText } from "../names";
 import { useSeasonOverview, useTeamNames } from "../season";
 import { StandingsTables } from "./standings-tables";
@@ -24,6 +25,7 @@ export function StageStandings({
 	const { t } = useTranslation();
 	const teamName = useTeamNames(sessionId);
 	const navigate = useNavigate();
+	const { routes } = useActiveSeason();
 	const overview = useSeasonOverview(sessionId);
 	const stageOf = (id: string, name: string) =>
 		stageText(t, stageRowOf(overview.data, { competition: id, stage: name }));
@@ -49,7 +51,7 @@ export function StageStandings({
 			stageOf={stageOf}
 			teamName={teamName}
 			onOpenTeam={(team) =>
-				void navigate({ to: "/sandbox/equipo/$team", params: { team } })
+				void navigate({ to: routes.team, params: { team } })
 			}
 		/>
 	);

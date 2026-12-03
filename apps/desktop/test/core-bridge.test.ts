@@ -12,6 +12,7 @@ class FakeCore extends EventEmitter implements CoreProcess {
 		op: string;
 		body?: string;
 		module?: string;
+		sessionId?: number;
 	}[] = [];
 	killed = false;
 	postMessage(message: {
@@ -19,6 +20,7 @@ class FakeCore extends EventEmitter implements CoreProcess {
 		op: string;
 		body?: string;
 		module?: string;
+		sessionId?: number;
 	}) {
 		this.posted.push(message);
 	}
@@ -79,6 +81,17 @@ describe("career library (plan 28)", () => {
 		]);
 		current().reply(0, { ok: true, careers: [] });
 		await expect(answer).resolves.toEqual({ ok: true, careers: [] });
+	});
+});
+
+describe("ending a session (plan 14, M5)", () => {
+	it("posts the session's id and answers with the core's reply", async () => {
+		const { bridge, current } = setup();
+		current().emit("spawn");
+		const answer = bridge.end(4);
+		expect(current().posted).toEqual([{ id: 1, op: "end", sessionId: 4 }]);
+		current().reply(0, { ok: true });
+		await expect(answer).resolves.toEqual({ ok: true });
 	});
 });
 

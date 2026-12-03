@@ -46,6 +46,7 @@ export function hostCore(
 		query: vi.fn(async (query) =>
 			receive({ op: "query", body: JSON.stringify(query) }),
 		),
+		end: vi.fn(async (sessionId: number) => receive({ op: "end", sessionId })),
 		subscribe: (listener: (facts: readonly CoreFact[]) => void) => {
 			listeners.add(listener);
 			return () => {
