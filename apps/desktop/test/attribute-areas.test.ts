@@ -16,9 +16,11 @@ const flat = (value: number) =>
 	>;
 
 describe("attribute areas (#858)", () => {
-	test("each of the 20 attributes belongs to exactly one area", () => {
+	test("each of the 25 attributes belongs to exactly one area, five per area (plan 34, N1)", () => {
 		const keys = ATTRIBUTE_AREAS.flatMap(([, keys]) => [...keys]);
-		expect([...keys].sort()).toEqual([...PLAYER_ATTRIBUTES].sort());
+		expect(keys).toEqual([...PLAYER_ATTRIBUTES]);
+		for (const [area, list] of ATTRIBUTE_AREAS)
+			expect(list, area).toHaveLength(5);
 		expect(ATTRIBUTE_AREAS.map(([area]) => area)).toEqual([
 			"lane",
 			"map",
@@ -57,14 +59,21 @@ describe("attribute areas (#858)", () => {
 	});
 
 	test("gives one average per area, in the order of the card", () => {
-		const attributes = { ...flat(60), teamfight: 80, mechanics: 90 };
+		const attributes = {
+			...flat(60),
+			teamfight: 80,
+			mechanics: 90,
+			skirmishing: 95,
+			workEthic: 100,
+		};
 		expect(areaAverages(attributes)).toEqual([
 			{ area: "lane", value: 60 },
 			{ area: "map", value: 60 },
-			// (80 + 90 + 60 + 60) / 4 = 72.5
-			{ area: "fight", value: 73 },
+			// (80 + 90 + 60 + 60 + 95) / 5 = 77: the new attributes count (N4).
+			{ area: "fight", value: 77 },
 			{ area: "mental", value: 60 },
-			{ area: "team", value: 60 },
+			// (60 + 60 + 60 + 100 + 60) / 5 = 68
+			{ area: "team", value: 68 },
 		]);
 	});
 });
