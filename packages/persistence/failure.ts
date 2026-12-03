@@ -1,0 +1,41 @@
+import type { SaveFailure } from "@rift-legends/contracts";
+
+// SQLite's primary result codes (the low byte of an extended one).
+const SQLITE_PERM = 3;
+const SQLITE_READONLY = 8;
+const SQLITE_IOERR = 10;
+const SQLITE_CORRUPT = 11;
+const SQLITE_FULL = 13;
+const SQLITE_CANTOPEN = 14;
+const SQLITE_NOTADB = 26;
+
+const sqlite = new Map<unknown, SaveFailure>([
+	[SQLITE_FULL, "disk-full"],
+	[SQLITE_PERM, "read-only"],
+	[SQLITE_READONLY, "read-only"],
+	[SQLITE_CANTOPEN, "read-only"],
+	[SQLITE_IOERR, "disk-error"],
+	[SQLITE_CORRUPT, "disk-error"],
+	[SQLITE_NOTADB, "disk-error"],
+]);
+
+// Node's file system errors, as when the careers folder is made.
+const system = new Map<unknown, SaveFailure>([
+	["ENOSPC", "disk-full"],
+	["EDQUOT", "disk-full"],
+	["EACCES", "read-only"],
+	["EPERM", "read-only"],
+	["EROFS", "read-only"],
+	["EIO", "disk-error"],
+]);
+
+/**
+ * The reason of an error thrown while writing a career, or `undefined` when
+ * the disk is not to blame: a broken rule or a bug still throws.
+ */
+export function saveFailure(error: unknown): SaveFailure | undefined {
+	if (!(error instanceof Error) || !("code" in error)) return undefined;
+	if (error.code !== "ERR_SQLITE_ERROR") return system.get(error.code);
+	const code = "errcode" in error ? error.errcode : undefined;
+	return typeof code === "number" ? sqlite.get(code & 0xff) : undefined;
+}
