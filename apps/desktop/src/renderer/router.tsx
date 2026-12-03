@@ -147,7 +147,7 @@ const careerTeamRoute = createRoute({
 	},
 });
 
-// They read the career's content with #814 (K2).
+// The career's session answers them with its copy of the content (K2).
 const careerMarketRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "mercado",
