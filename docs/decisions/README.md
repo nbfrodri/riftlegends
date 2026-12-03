@@ -37,6 +37,7 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-12-01 | **Menú principal y «Continuar»** (plan 14), aprobado por el usuario: menú a pantalla completa sin barra lateral, con Campeones, Base de datos y Ajustes como accesos secundarios. En la carrera solo se avanza con «Continuar» hasta la siguiente parada (sorteo, directiva, tu serie o fin de temporada). La Fase 5 acaba en una parada final; la segunda temporada, en la Fase 6 | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
 | 2026-12-01 | **Objetivos de la directiva** (plan 14), aprobados por el usuario: se fijan por el puesto del equipo en su liga, sin azar, y en la Fase 5 solo dan un veredicto en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
 | 2026-12-01 | **Editor de formatos al crear la carrera en la Fase 6**, con la segunda temporada (aprobado por el usuario); en la Fase 5 la carrera usa los formatos reales | [plan 14](../plans/14-carrera.md#5-decisiones-del-usuario-01-12-2026) |
+| 2026-12-02 | **«Salir» en el menú principal** (#862), aprobado por el usuario: cuarta casilla secundaria, junto a Campeones, Base de datos y Ajustes. Cierra la app sin confirmación, porque todo se guarda solo, y por el mismo camino que la X de la ventana, así que la carrera se cierra limpia | [#862](https://github.com/nbfrodri/riftlegends/issues/862), [plan 14](../plans/14-carrera.md) |
 
 ## Técnica
 
@@ -68,6 +69,7 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-11-29 | **Golden de la temporada real** (#656): los tests de la temporada viven en el núcleo y sus 3 primeros días con semilla fija son un golden con una línea por hecho (día, tipo y hash corto). Excepción aprobada por el usuario: en un golden con contenido real, una actualización de datos que solo cambia su `content_version` lo regenera sin subir `sim_version` | [plan 05](../plans/05-rng-determinismo.md#goldens), #656 |
 | 2026-12-01 | **Ventana en escritorios en mosaico** (#787): en Hyprland, sway, river y niri el mosaico parece maximizada, así que ahí no se guarda ni se restaura la maximizada. En Linux, si Wayland agranda la ventana al abrirla (Electron suma sus sombras: 12×22 px y 6 px a la izquierda), se le devuelven los bounds con que abrió. Windows y X11 no cambian | [#787](https://github.com/nbfrodri/riftlegends/issues/787) |
 | 2026-12-02 | **`skipLibCheck` activado**: los tipos de `@reduxjs/toolkit`, que llega con recharts, fallan con `exactOptionalPropertyTypes`. Nuestro código se sigue comprobando entero | [#858](https://github.com/nbfrodri/riftlegends/issues/858) |
+| 2026-12-02 | **E2E sin GPU en el CI de Linux** (#849): el runner no tiene GPU y bajo Xvfb el primer proceso de GPU falla y se sustituye por uno de software; en frío tarda segundos y a veces deja sin pintar la primera ventana. Allí Electron arranca con `--disable-gpu` (mismos píxeles). En local se mantiene la GPU, que mide S1 | [#849](https://github.com/nbfrodri/riftlegends/issues/849) |
 
 ## Repositorio y proceso
 

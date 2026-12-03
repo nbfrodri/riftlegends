@@ -28,7 +28,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| M1 | La app arranca en el menú principal: Carrera («Continuar», «Nueva carrera», «Cargar»), Draft rápido, Torneo y Sandbox, más Campeones, Base de datos y Ajustes | Sin carreras guardadas, «Continuar» y «Cargar» no aparecen |
+| M1 | La app arranca en el menú principal: Carrera («Continuar», «Nueva carrera», «Cargar»), Draft rápido, Torneo y Sandbox, más Campeones, Base de datos, Ajustes y Salir (#862) | Sin carreras guardadas, «Continuar» y «Cargar» no aparecen |
 | M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#5-decisiones-del-usuario-01-12-2026)). Va en una barra de la página bajo la barra de la ventana, con las secciones del modo como pestañas a la derecha (#833) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, como hoy |
 | M3 | Dentro de la carrera la barra lateral muestra Inicio, Calendario, Plantilla, Mercado, Competición, Campeones, Base de datos, Entrenamiento, Noticias e Historial; en el pie, Ajustes y «Menú principal». Ni Draft ni Torneo | Las secciones sin pantalla salen como «Próximamente», como hoy |
 | M4 | La cabecera de la barra lateral muestra el escudo, el nombre del equipo y la fecha de la carrera, no el club de ejemplo | Barra plegada: solo el escudo y el nombre en el tooltip |
@@ -74,9 +74,9 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| O1 | Al crear la temporada, la directiva fija un objetivo por cada competición de la liga del equipo (puesto final) y otro de temporada (clasificarse a un internacional), según el puesto del equipo en su liga. Hecho `career.objectivesSet` | Equipo último de su liga; liga sin plaza directa para Worlds |
+| O1 | Al crear la temporada, la directiva fija un objetivo por cada split de la liga del equipo (puesto final) y otro de temporada (clasificarse a un internacional), según el puesto del equipo en su liga. Hecho `career.objectivesSet` | Equipo último de su liga; liga sin plaza directa para Worlds |
 | O2 | Los objetivos no tiran dados: mismo contenido y equipo, mismos objetivos con cualquier semilla (propiedad) | |
-| O3 | Al terminar cada competición del equipo, `career.objectiveResolved` dice si se cumplió y el puesto real, en el mismo bloque de hechos del día | Competición con serie de desempate: se resuelve al terminar de verdad |
+| O3 | Al terminar cada split del equipo, `career.objectiveResolved` dice si se cumplió y el puesto real, en el mismo bloque de hechos del día | Competición con serie de desempate: se resuelve al terminar de verdad |
 | O4 | El objetivo de clasificación se resuelve cuando se conocen los equipos del internacional | Clasificado por un camino indirecto (Road to MSI, play-in) |
 | O5 | No cumplir no cambia nada más que el veredicto: sin despido ni otros efectos en la Fase 5 ([P4](#5-decisiones-del-usuario-01-12-2026)) | Todos incumplidos: la carrera sigue |
 | O6 | La reunión se abre al empezar la temporada (objetivos) y tras cada resolución (veredicto); el lector la anuncia | Dos resoluciones el mismo día: una sola reunión con las dos |
@@ -157,21 +157,30 @@ Diálogo nativo (`<dialog>` modal, como la ceremonia del sorteo). Datos: `career
 
 ### Directiva
 
-Submódulo puro `career/objectives.ts`, sin RNG. Los objetivos dependen del puesto del equipo en su liga (`rank` entre los equipos de su liga, de 1 a N) y se fijan al crear la temporada, porque en la Fase 5 la plantilla no cambia.
+Submódulo puro `career/objectives.ts`, sin RNG. Los objetivos dependen del puesto del equipo en su liga (por su `rank` entre los equipos de su liga, de 1 a N) y se fijan al crear la temporada, porque en la Fase 5 la plantilla no cambia.
 
-| Puesto en su liga | Objetivo de cada competición de la liga | Objetivo de temporada |
+**Cada liga real es una competición con tres splits** (`name.split`: winter, spring y summer), así que hay un objetivo de puesto **por split** (`LCK/winter`, la LCK Cup); una liga sin splits, como la ficticia, tiene uno solo (#800).
+
+| Puesto en su liga | Objetivo de cada split | Objetivo de temporada |
 | --- | --- | --- |
-| Primer cuarto | Llegar a la final | Clasificarse a Worlds |
-| Segundo cuarto | Top 4 | Clasificarse a MSI o Worlds |
-| Mitad de abajo, con plaza de playoffs posible | Llegar a playoffs | Ninguno |
-| Resto | No acabar último | Ninguno |
+| Primer cuarto: `(rank − 1) × 4 < N` | Llegar a la final (`final`) | Clasificarse a Worlds |
+| Segundo cuarto: `(rank − 1) × 2 < N` | Top 4 (`top4`) | Clasificarse a MSI o Worlds |
+| Resto, con `rank` ≤ plazas de la última fase del split | Llegar a playoffs (`playoffs`) | Ninguno |
+| Resto | No acabar último (`notLast`) | Ninguno |
 
-Las cifras exactas se ajustan en el issue con tests sobre las ligas reales. Hechos nuevos en el catálogo `career`:
+- El objetivo de temporada solo nombra los internacionales a los que la liga tiene plaza; si no queda ninguno, no hay objetivo de temporada.
+- **Puesto en el split:** quien llegó a una fase posterior del split va delante; dentro de la misma fase, su puesto en ella. Empatados, el mejor puesto. Se resuelve cuando todas las fases del split están terminadas, desempates incluidos.
+- **Clasificación:** cumplido en cuanto el equipo tiene plaza en uno de sus internacionales; incumplido cuando su liga ha repartido todas sus plazas a ellos, o ha terminado.
+- La carrera resuelve tras cada comando de la temporada y añade los veredictos al final del mismo bloque de hechos.
+
+Hechos nuevos en el catálogo `career`:
 
 | Hecho | Campos |
 | --- | --- |
-| `career.objectivesSet` | `objectives: [{ id, kind: "placement" \| "qualify", competition, target }]` |
-| `career.objectiveResolved` | `objective`, `met`, `placement` (o `qualified`) |
+| `career.objectivesSet` | `leagueRank`, `leagueSize`, `objectives: [{ id, kind: "placement", competition, split?, target } \| { id, kind: "qualify", to: [...] }]` |
+| `career.objectiveResolved` | `objective`, `met` y `placement` (puesto en el split) o `qualified` (internacional o `null`) |
+
+El estado de la carrera guarda los objetivos y los ya resueltos; guardarlos en disco llega con #729.
 
 Las dos reuniones son el mismo diálogo: al empezar, la lista de objetivos; tras resolver, el veredicto en una frase («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»).
 
@@ -209,7 +218,7 @@ El usuario aceptó las seis recomendaciones.
 
 | # | Tema | Decisión |
 | --- | --- | --- |
-| P1 | Fuera de la carrera | Menú principal a pantalla completa, sin barra lateral. Cada modo lleva «Menú principal»; Campeones, Base de datos y Ajustes son accesos secundarios del menú |
+| P1 | Fuera de la carrera | Menú principal a pantalla completa, sin barra lateral. Cada modo lleva «Menú principal»; Campeones, Base de datos, Ajustes y Salir son accesos secundarios del menú; «Salir» cierra la app sin confirmación por el mismo camino que la X (#862) |
 | P2 | Dónde se avanza | Un solo botón «Continuar» en la cabecera de la barra lateral, visible en toda la carrera, hasta la siguiente parada. Sandbox y Torneo conservan sus tres botones |
 | P3 | Fin de la temporada | Parada final con el resumen de objetivos; la segunda temporada llega con la offseason (Fase 6) |
 | P4 | Consecuencias de los objetivos | Solo el veredicto, en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) |
