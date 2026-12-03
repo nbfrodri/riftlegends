@@ -87,18 +87,47 @@ describe("realistic pace", () => {
 	test("feints only on close decisions, with another top option, then shows the choice", () => {
 		const feints = everyDecision(withAlternatives(close))
 			.map(aiTempo)
-			.filter((tempo) => tempo.feint !== null);
+			.filter((tempo) => tempo.feints.length > 0);
 		expect(feints.length).toBeGreaterThan(0);
 		for (const tempo of feints) {
-			expect(tempo.feint).toBe("b");
+			expect(tempo.feints).toEqual(["b"]);
 			expect(tempo.beats.map((beat) => beat.hover)).toEqual(["b", "a"]);
 			const [first, second] = tempo.beats;
 			expect(first?.atMs).toBeLessThan(second?.atMs ?? 0);
 			expect(second?.atMs).toBeLessThan(tempo.lockMs);
 		}
 		for (const decision of everyDecision()) {
-			expect(aiTempo(decision).feint).toBeNull();
+			expect(aiTempo(decision).feints).toEqual([]);
 		}
+	});
+
+	test("on a very close decision it may change several times, by coach, and always ends on its choice", () => {
+		const veryClose = [
+			{ champion: "b", chance: 3_000 },
+			{ champion: "c", chance: 2_500 },
+			{ champion: "d", chance: 2_200 },
+		];
+		const most = (personality: AiTempoInput["personality"]) =>
+			Math.max(
+				...everyDecision({ ...withAlternatives(veryClose), personality }).map(
+					(decision) => {
+						const tempo = aiTempo(decision);
+						const hovers = tempo.beats.map((beat) => beat.hover);
+						expect(hovers.at(-1)).toBe("a");
+						expect(hovers.slice(0, -1)).toEqual(tempo.feints);
+						for (const [i, beat] of tempo.beats.entries()) {
+							expect(beat.atMs).toBeLessThan(
+								tempo.beats[i + 1]?.atMs ?? tempo.lockMs,
+							);
+							expect(beat.hover).not.toBe(tempo.beats[i + 1]?.hover);
+						}
+						return tempo.feints.length;
+					},
+				),
+			);
+		expect(most("meta")).toBe(1);
+		expect(most("balanced")).toBe(2);
+		expect(most("counterpick")).toBe(3);
 	});
 
 	test("without a feint it hovers its choice before locking it", () => {
@@ -110,7 +139,7 @@ describe("realistic pace", () => {
 	test("an empty ban only waits", () => {
 		const tempo = aiTempo(input(withAlternatives(close, { champion: null })));
 		expect(tempo.beats).toEqual([]);
-		expect(tempo.feint).toBeNull();
+		expect(tempo.feints).toEqual([]);
 	});
 
 	test("a decisive coach is quicker and feints less than a mind-games one", () => {
@@ -125,7 +154,7 @@ describe("realistic pace", () => {
 		const total = (tempos: typeof decisive) =>
 			tempos.reduce((sum, tempo) => sum + tempo.lockMs, 0);
 		const feints = (tempos: typeof decisive) =>
-			tempos.filter((tempo) => tempo.feint !== null).length;
+			tempos.filter((tempo) => tempo.feints.length > 0).length;
 		expect(total(decisive)).toBeLessThan(total(tricky));
 		expect(feints(decisive)).toBeLessThan(feints(tricky));
 	});
@@ -137,7 +166,7 @@ describe("never feints", () => {
 			...withAlternatives(close),
 			reduced: true,
 		})) {
-			expect(aiTempo(decision).feint).toBeNull();
+			expect(aiTempo(decision).feints).toEqual([]);
 		}
 	});
 
@@ -148,7 +177,7 @@ describe("never feints", () => {
 		})) {
 			expect(aiTempo(decision)).toEqual({
 				beats: [],
-				feint: null,
+				feints: [],
 				lockMs: pacing.aiPauseMs,
 			});
 		}

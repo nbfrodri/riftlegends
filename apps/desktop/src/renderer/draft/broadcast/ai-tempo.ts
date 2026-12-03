@@ -23,8 +23,8 @@ export interface AiTempoInput {
 /** How an AI turn is shown: champions hovered at each time, then the lock. */
 export interface AiTempo {
 	beats: readonly { atMs: number; hover: string }[];
-	/** The other top option the AI hovers first, on a close decision. */
-	feint: string | null;
+	/** The other top options the AI hovers first, in order, on a close decision. */
+	feints: readonly string[];
 	lockMs: number;
 }
 
@@ -36,12 +36,13 @@ const CLOSE_CHANCE = 2_000;
 /**
  * How each coach personality drafts at the table: a decisive coach is quicker
  * and rarely feints; one who plays mind games takes longer and feints more.
- * `speed` scales the pause in percent; `feint` is the chance in percent.
+ * `speed` scales the pause in percent; `feint` is the chance in percent of
+ * each change of mind, up to `changes` close options before its choice.
  */
 const STYLE = {
-	decisive: { speed: 75, feint: 20 },
-	steady: { speed: 100, feint: 50 },
-	tricky: { speed: 125, feint: 85 },
+	decisive: { speed: 75, feint: 20, changes: 1 },
+	steady: { speed: 100, feint: 50, changes: 2 },
+	tricky: { speed: 125, feint: 85, changes: 3 },
 } as const;
 const STYLE_OF: Record<Personality, keyof typeof STYLE> = {
 	meta: "decisive",
@@ -78,7 +79,7 @@ type Option = AiTempoInput["decision"]["alternatives"][number];
  */
 export function aiTempo(input: AiTempoInput): AiTempo {
 	if (input.pace === "fast")
-		return { beats: [], feint: null, lockMs: pacing.aiPauseMs };
+		return { beats: [], feints: [], lockMs: pacing.aiPauseMs };
 	const { decision } = input;
 	const style = STYLE[STYLE_OF[input.personality]];
 	const runnerUp = decision.alternatives.reduce<Option | null>(
@@ -97,23 +98,36 @@ export function aiTempo(input: AiTempoInput): AiTempo {
 		input.turnMs,
 		Math.max(MIN_MS, Math.min(MAX_MS, Math.floor((raw * style.speed) / 100))),
 	);
-	if (!decision.champion) return { beats: [], feint: null, lockMs };
+	if (!decision.champion) return { beats: [], feints: [], lockMs };
 	const at = (percent: number) => Math.floor((lockMs * percent) / 100);
-	const feint =
-		!input.reduced &&
-		runnerUp &&
-		runnerUp.chance >= CLOSE_CHANCE &&
-		(seed >>> 10) % 100 < style.feint
-			? runnerUp.champion
-			: null;
-	return feint
-		? {
-				beats: [
-					{ atMs: at(30), hover: feint },
-					{ atMs: at(65), hover: decision.champion },
-				],
-				feint,
-				lockMs,
-			}
-		: { beats: [{ atMs: at(55), hover: decision.champion }], feint, lockMs };
+	// Each close option, best first, is one more change of mind while the dice allow.
+	const close = input.reduced
+		? []
+		: decision.alternatives
+				.filter((option) => option.chance >= CLOSE_CHANCE)
+				.sort((a, b) => b.chance - a.chance)
+				.slice(0, style.changes);
+	const feints: string[] = [];
+	for (const [i, option] of close.entries()) {
+		if (hash(`${seed}:${i}`) % 100 >= style.feint) break;
+		feints.push(option.champion);
+	}
+	if (feints.length === 0)
+		return {
+			beats: [{ atMs: at(55), hover: decision.champion }],
+			feints,
+			lockMs,
+		};
+	// The changes spread from a quarter to two thirds of the wait; the choice shows last.
+	return {
+		beats: [
+			...feints.map((hover, i) => ({
+				atMs: at(25 + Math.floor((40 * i) / feints.length)),
+				hover,
+			})),
+			{ atMs: at(70), hover: decision.champion },
+		],
+		feints,
+		lockMs,
+	};
 }
