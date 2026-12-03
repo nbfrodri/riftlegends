@@ -375,6 +375,8 @@
 	"errors.replay-unavailable": "La repetición de esta serie no está disponible porque se jugó con otra versión del juego. Su resultado y sus estadísticas se conservan.",
 	"errors.unknown-career": "No se encuentra esta carrera.",
 	"errors.career-too-new": "Esta carrera es de una versión más nueva del juego. Actualiza el juego para abrirla.",
+	"errors.career-busy": "Esta carrera ya está abierta.",
+	"errors.career-damaged": "Esta carrera está dañada y no se puede abrir.",
 	"draft.placeholder": "Esta pantalla llega pronto.",
 	"draft.loading": "Cargando",
 	"draft.crumb.label": "Estás aquí",
