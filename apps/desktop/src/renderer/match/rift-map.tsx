@@ -13,6 +13,7 @@ import {
 	TintFilters,
 } from "./rift-structures";
 import type { TeamNames } from "./scoreboard";
+import type { Stolen } from "./steals";
 import type { TeamMap } from "./team-map";
 
 type Pit = keyof typeof PITS;
@@ -59,11 +60,16 @@ function PitMark({
 	views,
 	timers,
 	second,
+	names,
+	stolen,
 }: {
 	pit: Pit;
 	views: Views;
 	timers: PitTimers | undefined;
 	second: number;
+	names: TeamNames;
+	/** Who just stole this pit's objective, for a short while (#1015). */
+	stolen: Side | undefined;
 }) {
 	const { t } = useTranslation();
 	const effects = effectsAt(pit, views);
@@ -100,16 +106,28 @@ function PitMark({
 			))}
 		</ul>
 	);
+	// Opposite the timer: left of Baron, above the dragon.
+	const steal = stolen && (
+		<span
+			data-steal
+			data-side={stolen}
+			className={`${chip} absolute flex font-bold text-(--side) ${baron ? "top-1/2 right-[calc(100%+4px)] -translate-y-1/2" : "bottom-[calc(100%+3px)] left-1/2 -translate-x-1/2"}`}
+		>
+			{t("draft.match.stolenBy", { team: names[stolen] })}
+		</span>
+	);
 	return (
 		<At world={PITS[pit]} data-pit={pit}>
 			<span className="relative flex">
 				<span
 					data-pit-icon={objective}
 					aria-hidden="true"
-					className="flex [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))]"
+					data-side={stolen}
+					className={`flex rounded-full [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))] ${stolen ? "outline-2 outline-(--side) outline-offset-2" : ""}`}
 				>
 					<MapIcon kind={objective} size="size-[1.7em]" />
 				</span>
+				{steal}
 				{baron ? (
 					<>
 						{timer && (
@@ -206,12 +224,15 @@ export function RiftMap({
 	views,
 	pits,
 	second,
+	stolen,
 }: {
 	names: TeamNames;
 	views: Views;
 	/** When each pit's next objective spawns; absent in older games. */
 	pits?: PitTimers | undefined;
 	second: number;
+	/** A steal still marked on its pit (#1015). */
+	stolen?: Stolen | undefined;
 }) {
 	const tint = useId().replaceAll(":", "");
 	return (
@@ -232,8 +253,17 @@ export function RiftMap({
 						/>
 					))}
 				</TintContext>
-				<PitMark pit="baron" views={views} timers={pits} second={second} />
-				<PitMark pit="dragon" views={views} timers={pits} second={second} />
+				{(["baron", "dragon"] as const).map((pit) => (
+					<PitMark
+						key={pit}
+						pit={pit}
+						views={views}
+						timers={pits}
+						second={second}
+						names={names}
+						stolen={stolen?.pit === pit ? stolen.side : undefined}
+					/>
+				))}
 			</div>
 		</div>
 	);
