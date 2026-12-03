@@ -192,7 +192,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens | 6 |
 | 17 | Mercado, contratos y offseason | 6 |
-| 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (borrador) | 7 |
+| 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado) | 7 |
 | 19 | Scouting e información imperfecta | 7 |
 | 20 | Entrenamiento y scrims | 7 |
 | 21 | Moral y química | 7 |

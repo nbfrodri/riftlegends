@@ -1,6 +1,6 @@
 # Plan 18: meta, estilos regionales y la lectura de cada equipo
 
-- **Estado:** borrador (03-12-2026). Enfoque de tres capas aprobado por el usuario el 03-12; quedan las [decisiones abiertas](#9-decisiones-abiertas-para-el-usuario).
+- **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002.
 - **Fase:** 7 (profundidad de gestión).
 - **Parte de:** la decisión «Meta propio de cada carrera» del [registro](../decisions/README.md#producto-y-alcance) (22-11) y la petición del usuario del 22-11 en la [Fase 7 del plan general](00-plan-general.md#fase-7--profundidad-de-gestión).
 - **Depende de:** IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y carrera ([plan 14](14-carrera.md)). Se conecta con el staff (plan 29), los scrims (plan 20) y el scouting (plan 19), que aún no tienen plan: este define la interfaz que usarán.
@@ -11,7 +11,7 @@ En una carrera, cada parche cambia la fuerza real de los campeones, pero **nadie
 
 | Capa | Qué es | Quién la ve |
 | --- | --- | --- |
-| 1. **Parche global** | La fuerza real de cada campeón en cada rol. Cambia con cada parche simulado, igual para todos. La partida usa siempre esta | Nadie durante el parche ([decisión 6](#9-decisiones-abiertas-para-el-usuario)) |
+| 1. **Parche global** | La fuerza real de cada campeón en cada rol. Cambia con cada parche simulado, igual para todos. La partida usa siempre esta | Nadie durante el parche ([decisión 6](#9-decisiones-del-usuario-03-12-2026)) |
 | 2. **Estilo regional** | Preferencias estables de cada región: sobrevalora o infravalora campeones e identidades de composición. Sale de los picks y vetos reales por liga y deriva despacio entre temporadas | Se deduce de lo que se juega en cada liga |
 | 3. **Lectura de cada equipo** | Su tier list: fuerza real + sesgo de su región + error que depende de su staff y su práctica. Un buen staff lee antes el parche nuevo; uno malo se queda en el meta anterior | Cada equipo la suya; el usuario, la de su staff |
 
@@ -19,8 +19,8 @@ En una carrera, cada parche cambia la fuerza real de los campeones, pero **nadie
 | --- | --- |
 | Fuerza real por campeón y rol, parches con su semilla, notas del parche, estilos regionales desde datos reales, deriva entre temporadas, lectura por equipo, IA de draft con la lectura, pantalla Meta, tier del pool con la lectura, estilo de cada liga | **Maestría** (0–100): plan 20; este plan le da el hecho `meta.patched` para que un parche la baje |
 | Interfaz para el staff (plan 29) y los scrims (plan 20), con valores provisionales hasta que existan | Campeones nuevos y reworks: la carrera usa siempre su copia del contenido |
-| Migración de las carreras guardadas | Draft rápido y Torneo fuera de la carrera: siguen con la tier list del contenido (decisión del 22-11; [decisión 7](#9-decisiones-abiertas-para-el-usuario)) |
-| | Counters y sinergias que cambian con el parche: [decisión 8](#9-decisiones-abiertas-para-el-usuario) |
+| Migración de las carreras guardadas | Draft rápido y Torneo fuera de la carrera: siguen con la tier list del contenido (decisión del 22-11; [decisión 7](#9-decisiones-del-usuario-03-12-2026)) |
+| | Counters y sinergias que cambian con el parche: [decisión 8](#9-decisiones-del-usuario-03-12-2026) |
 
 ## 2. Datos reales por liga
 
@@ -61,12 +61,12 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | M11 | **Sesgo desde datos:** el sesgo de cada liga por campeón y rol sale de su presencia frente a la media, encogido por la muestra; reproducible desde el snapshot | Campeón con 2 partidas en la liga: sesgo casi 0 |
-| M12 | **Tope:** ningún sesgo pasa de `regionCap` ([decisión 1](#9-decisiones-abiertas-para-el-usuario)) | Nautilus en la LEC (+18 pp) |
+| M12 | **Tope:** ningún sesgo pasa de `regionCap` ([decisión 1](#9-decisiones-del-usuario-03-12-2026)) | Nautilus en la LEC (+18 pp) |
 | M13 | **Identidades:** cada liga tiene un sesgo por identidad de composición del plan 08, medido con la misma detección de identidades sobre sus partidas | Liga sin ninguna partida de una identidad |
 | M14 | **Ritmo solo con dato:** el sesgo por curva de poder (early, mid, late) solo es distinto de 0 si la diferencia de ritmo de la liga supera el umbral | Las seis ligas de 2026 (diferencias pequeñas) |
 | M15 | **Herencia:** una segunda división usa el estilo de su región; el contenido ficticio, estilo neutro (y la IA juega igual que hoy) | Equipo sin liga |
 | M16 | **Calibración:** con el sesgo regional, `pnpm calibrate` mejora el top 3 de validación **por liga** sin empeorar el global (#468) | Liga con menos partidas (LCS) |
-| M17 | **Deriva entre temporadas:** al cerrar la temporada, cada estilo se mueve como mucho `driftStep`, con su semilla (`metaStyle`); durante la temporada no cambia | Región que gana el mundial: su estilo atrae a los demás ([decisión 3](#9-decisiones-abiertas-para-el-usuario)) |
+| M17 | **Deriva entre temporadas:** al cerrar la temporada, cada estilo se mueve como mucho `driftStep`, con su semilla (`metaStyle`); durante la temporada no cambia | Región que gana el mundial: su estilo atrae a los demás ([decisión 3](#9-decisiones-del-usuario-03-12-2026)) |
 
 ### Lectura de cada equipo
 
@@ -87,7 +87,8 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 | M25 | **Lectura explotable:** si un equipo sobrevalora un campeón débil y el rival no, el primero lo elige más y pierde más con él (Monte Carlo, 600 series, mismos jugadores) | Los dos leen igual: sin ventaja |
 | M26 | **Internacionales:** dos equipos de regiones distintas, con el mismo staff, valoran distinto el campeón que separa sus estilos y lo eligen con frecuencias distintas | Mismo equipo en su liga y en el MSI: misma lectura |
 | M27 | **Sesgo en identidades:** el componente `identity` suma el sesgo de la región del equipo | Región neutra: igual que hoy |
-| M28 | **Calendario:** el parche llega en sus días ([decisión 5](#9-decisiones-abiertas-para-el-usuario)), una sola vez; una serie a medias termina en el parche en que empezó | Parche el mismo día que una serie del usuario |
+| M28 | **Calendario:** el parche llega en sus días ([decisión 5](#9-decisiones-del-usuario-03-12-2026)), una sola vez; una serie a medias termina en el parche en que empezó | Parche el mismo día que una serie del usuario |
+| M28b | **Revelación:** al cerrar un parche, las notas del siguiente dicen los 5 campeones que el staff del usuario más sobrevaloró o infravaloró en el parche cerrado; nunca antes | Staff sin errores mayores de medio tier: lo dice sin lista |
 | M29 | **Persistencia:** cerrar y reabrir la carrera a mitad de parche da la misma lectura y el mismo siguiente parche que seguir sin cerrar | Carrera guardada antes del plan: migra al parche 0 con `career.upgraded` (#730) |
 | M30 | **Coste:** simular un año competitivo IA contra IA tarda como mucho un 3 % más que sin el plan | Misma máquina |
 
@@ -120,7 +121,7 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 ### Parches
 
 1. **Estadísticas del parche:** presencia y tasa de victoria por campeón y rol en todas las partidas de la carrera desde el parche anterior, de todas las ligas (salen de los hechos de las series).
-2. **Candidatos:** dominantes (presencia o victorias sobre el umbral, con muestra suficiente) para nerf; olvidados (presencia baja) para mejora; más una parte al azar para ajustes ([decisión 5](#9-decisiones-abiertas-para-el-usuario)).
+2. **Candidatos:** dominantes (presencia o victorias sobre el umbral, con muestra suficiente) para nerf; olvidados (presencia baja) para mejora; más una parte al azar para ajustes ([decisión 5](#9-decisiones-del-usuario-03-12-2026)).
 3. **Elección y tamaño:** del flujo `deriveSeed(seed, SCOPES.metaPatch, parche)`; cada cambio mueve `power` entre `minStep` y `maxStep`, dentro de sus límites.
 4. **Tiers nuevos** por cupos (M3), hecho `meta.patched` y notas generadas de los cambios (plantillas i18n).
 
@@ -129,7 +130,7 @@ Como la presencia sale de lo que **creen** los equipos y la tasa de victoria de 
 ### Estilo regional
 
 - **Pipeline** (`tools/data-pipeline/region-styles.ts`): por liga, el ranking por cupos de su presencia se compara con el global; la diferencia en pasos de tier se encoge con `n / (n + k)` y se recorta a `regionCap`. Las identidades se miden con la detección del plan 08 sobre los picks de cada partida. Salida: `content/real/region-styles.json`, con procedencia CC BY-SA como el resto del snapshot.
-- **Deriva** (al cerrar la temporada, flujo `metaStyle`): cada sesgo se mueve hacia el estilo de la región campeona del mundial una fracción, más un paso pequeño al azar, recortado a `driftStep` y a `regionCap` ([decisión 3](#9-decisiones-abiertas-para-el-usuario)).
+- **Deriva** (al cerrar la temporada, flujo `metaStyle`): cada sesgo se mueve hacia el estilo de la región campeona del mundial una fracción, más un paso pequeño al azar, recortado a `driftStep` y a `regionCap` ([decisión 3](#9-decisiones-del-usuario-03-12-2026)).
 
 ### Lectura de cada equipo
 
@@ -207,27 +208,29 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 
 - **Meta que se dispara:** nerfs y mejoras en bucle. Los cupos fijan la distribución (M3) y `maxStep` limita cada parche.
 - **Sesgo regional que domina al nivel:** una región que lee mal pierde los internacionales. `regionCap` y M16 lo acotan.
-- **Fuga de la fuerza real:** la causa `meta` de la partida es la suma de los cinco tiers reales. Con muchas partidas se puede intuir. Es aceptable: así aprenden también los equipos reales ([decisión 6](#9-decisiones-abiertas-para-el-usuario)).
+- **Fuga de la fuerza real:** la causa `meta` de la partida es la suma de los cinco tiers reales. Con muchas partidas se puede intuir. Es aceptable: así aprenden también los equipos reales ([decisión 6](#9-decisiones-del-usuario-03-12-2026)).
 - **Coste:** una lectura por equipo y día. Se cachea por (equipo, parche, avance); M30 lo vigila.
 - **Planes 20 y 29 sin escribir:** la interfaz `analysis` y `practice` puede cambiar al redactarlos.
 
-## 7. Troceado en issues (propuesto, sin crear)
+## 7. Troceado en issues
 
-| # | Issue | Área | Test que lo cierra | Depende de |
-| --- | --- | --- | --- | --- |
-| 1 | `feat(data-pipeline)`: publish champion power with its tier | `area:data-pipeline` | M1 | — |
-| 2 | `feat(core)`: champion power, quota tiers and the patch-zero career state | `area:core` | M1–M3, M29 (migración) | 1 |
-| 3 | `feat(core)`: seeded patches that nerf what dominates and buff the forgotten | `area:core` | M4–M8, M10 | 2 |
-| 4 | `feat(match)`: matches read the true patch tier | `area:match` | M9, M2; `SIM_VERSION` | 2 |
-| 5 | `feat(data-pipeline)`: regional styles from real per-league picks and bans | `area:data-pipeline` | M11–M15 | — |
-| 6 | `feat(core)`: each team's meta reading with region bias and staff error | `area:core` | M18–M23 | 2, 5 |
-| 7 | `feat(draft)`: the draft AI drafts with its team's reading | `area:draft` | M24–M27, M16, M30; `SIM_VERSION` | 6 |
-| 8 | `feat(core)`: patches on the career calendar | `area:core` | M28, M29 | 3, 7 |
-| 9 | `feat(desktop)`: Meta section, patch notes and the staff's tier in the draft | `area:ui` | M31–M33, M35; capturas | 8 |
-| 10 | `feat(desktop)`: league style tab in Competition | `area:ui` | M34, M35 | 5 |
-| 11 | `feat(core)`: regional styles drift between seasons | `area:core` | M17 | 6 y la segunda temporada (Fase 6) |
+Milestone «Fase 7 — Profundidad de gestión». **SIM** = sube `SIM_VERSION`: esos issues van en serie por la cola de fusión (#998 → #999 → #1002), cada uno con la siguiente libre y sus goldens.
 
-1 y 5 pueden ir en paralelo. Los planes 20 y 29 sustituyen después las entradas provisionales (M22). Cada issue actualiza este plan y el registro de decisiones que deje inexactos.
+| # | Issue | Área | Test que lo cierra | Depende de | SIM |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [#992](https://github.com/nbfrodri/riftlegends/issues/992) `feat(data-pipeline)`: publish champion power with its tier | `area:data-pipeline` | M1 | — | No |
+| 2 | [#993](https://github.com/nbfrodri/riftlegends/issues/993) `feat(core)`: champion power, quota tiers and the patch-zero career state | `area:meta` | M1–M3, M29 (migración) | #992 | No |
+| 3 | [#994](https://github.com/nbfrodri/riftlegends/issues/994) `feat(core)`: seeded patches that nerf what dominates and buff the forgotten | `area:meta` | M4–M8, M10 | #993 | No |
+| 4 | [#995](https://github.com/nbfrodri/riftlegends/issues/995) `feat(match)`: matches read the true patch tier | `area:match` | M9, M2 | #993 | No (si un golden se mueve, sí) |
+| 5 | [#996](https://github.com/nbfrodri/riftlegends/issues/996) `feat(data-pipeline)`: regional styles from real per-league picks and bans | `area:data-pipeline` | M11–M15 | — | No |
+| 6 | [#997](https://github.com/nbfrodri/riftlegends/issues/997) `feat(core)`: each team's meta reading with region bias and staff error | `area:meta` | M18–M23 | #993, #996 | No |
+| 7 | [#998](https://github.com/nbfrodri/riftlegends/issues/998) `feat(draft)`: the draft AI drafts with its team's reading | `area:draft` | M24–M27, M16, M30 | #997 | **Sí** |
+| 8 | [#999](https://github.com/nbfrodri/riftlegends/issues/999) `feat(core)`: patches on the career calendar | `area:career` | M28, M28b, M29 | #994, #998 | **Sí** |
+| 9 | [#1000](https://github.com/nbfrodri/riftlegends/issues/1000) `feat(desktop)`: Meta section, patch notes and the staff's tier in the draft | `area:ui` | M31–M33, M35; capturas | #999 | No |
+| 10 | [#1001](https://github.com/nbfrodri/riftlegends/issues/1001) `feat(desktop)`: league style tab in Competition | `area:ui` | M34, M35 | #996 | No |
+| 11 | [#1002](https://github.com/nbfrodri/riftlegends/issues/1002) `feat(core)`: regional styles drift between seasons | `area:meta` | M17 | #997 y la segunda temporada (Fase 6) | **Sí** |
+
+#992 y #996 pueden ir en paralelo. Los planes 20 y 29 sustituyen después las entradas provisionales (M22). Cada issue actualiza este plan y el registro de decisiones que deje inexactos.
 
 ## 8. Valores iniciales (a calibrar)
 
@@ -241,15 +244,17 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 
 Los valores viven en `rules.meta` del contenido, no en el código.
 
-## 9. Decisiones abiertas para el usuario
+## 9. Decisiones del usuario (03-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| 1 | **¿Cuánto pesa el sesgo regional?** | a) Suave: hasta medio tier. b) Medio: hasta 1 tier. c) Fuerte: hasta 2 tiers | **b**: se nota que cada región juega distinto (Nautilus en la LEC, Aatrox en el CBLOL) sin que su estilo decida los internacionales |
-| 2 | **¿Cuánto se equivoca el staff?** | a) Poco: ±0,5 tiers el peor. b) Medio: ±1 tier el peor y ±0,25 el mejor. c) Mucho: ±2 tiers el peor. Y: ¿el buen staff corrige también el sesgo regional? | **b**, y el staff **no** corrige el sesgo: es el estilo del equipo, no un error. El staff acorta el retraso tras cada parche |
-| 3 | **¿Cada cuánto deriva el estilo regional?** | a) Nunca: estilos fijos del dato real. b) Una vez por temporada, al cerrarla, hacia la región campeona del mundial más un poco de azar. c) En cada split | **b**: estable en la temporada y vivo entre temporadas |
-| 4 | **¿Ve el usuario la lectura de otras regiones?** | a) No: solo lo que juegan (pestaña Estilo). b) Una estimación con su error, que mejora con analistas y scouting (plan 19). c) Todo visible | **a** ahora y **b** con el plan 19 |
-| 5 | **¿Cada cuánto hay parche?** | a) Solo entre splits (3 al año). b) Entre splits y antes de cada internacional (unos 5). c) Cada dos semanas, como el real (unos 24) | **b**: cada parche importa y obliga a adaptarse, sin llenar el calendario de paradas. Cambios: 70 % por dominancia u olvido y 30 % de ajustes al azar |
-| 6 | **¿Se revela alguna vez la fuerza real?** | a) Nunca. b) Al cerrar cada parche, las notas del siguiente dicen lo que estaba más fuerte o más débil de lo que creía tu staff (los 5 mayores). c) Siempre, como opción de Ajustes | **b**: el usuario aprende si su staff lee bien sin perder el misterio durante el parche |
-| 7 | **¿Estilos regionales en draft rápido y Torneo?** | a) No: tier list del contenido para todos. b) Sí, sin parches ni error | **a**: la decisión del 22-11 dice que el draft rápido usa la tier list del contenido |
-| 8 | **¿Los parches cambian counters y sinergias?** | a) No en esta versión: solo la fuerza; counters y sinergias en un issue posterior. b) Sí: cada cambio mueve un poco los counters del campeón | **a**: la fuerza ya cambia el draft y la partida; la petición del 22-11 queda para un issue aparte |
+Plan aprobado con las recomendaciones.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| 1 | Peso del sesgo regional | **Medio: hasta 1 tier** (`regionCap`) |
+| 2 | Error del staff | **±1 tier el peor y ±0,25 el mejor.** El staff no corrige el sesgo regional (es el estilo del equipo); acorta el retraso tras cada parche |
+| 3 | Deriva del estilo regional | **Una vez por temporada**, al cerrarla: hacia la región campeona del mundial más un poco de azar |
+| 4 | Lectura de otras regiones | **No se ve**: solo lo que juegan (pestaña Estilo). Una estimación con error llegará con el plan 19 |
+| 5 | Cadencia de parches | **Entre splits y antes de cada internacional** (unos 5 al año). Cambios: 70 % por dominancia u olvido, 30 % ajustes al azar |
+| 6 | Revelar la fuerza real | **Al cerrar cada parche**: las notas del siguiente dicen los 5 campeones que el staff del usuario más sobrevaloró o infravaloró |
+| 7 | Estilos en draft rápido y Torneo | **No**: tier list del contenido para todos |
+| 8 | Counters y sinergias por parche | **No en esta versión**: solo la fuerza; counters y sinergias en un issue posterior |
