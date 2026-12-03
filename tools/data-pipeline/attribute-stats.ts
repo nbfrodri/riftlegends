@@ -84,6 +84,8 @@ export const recipes: Partial<
 	mechanics: { damage: 0.5, share: 0.25, kills: 0.25 },
 	positioning: { survival: 0.7, kp: 0.3 },
 	aggression: { kills: 0.6, kp: 0.4 },
+	// Plan 34: proxy hasta medirla con las timelines (ventaja de oro al 14 y placas).
+	lanePressure: { csGold: 0.6, kills: 0.4 },
 	consistency: { steadiness: 0.6, survival: 0.4 },
 	versatility: { spread: 1 },
 };
@@ -111,17 +113,23 @@ export const proxies = new Set<PlayerAttribute>([
 	"mechanics",
 	"positioning",
 	"aggression",
+	"lanePressure",
 	"consistency",
 ]);
 
-// Temple, resistencia, concentración, shotcalling y comunicación parten de
-// la media del rol y liga. Cada par pesa experiencia y resultados, en ese orden.
+// Temple, resistencia, concentración, shotcalling, comunicación y cuatro de
+// los atributos del plan 34 parten de la media del rol y liga. Cada par pesa
+// experiencia y resultados, en ese orden.
 export const mental = {
 	composure: [4, 6],
 	resilience: [4, 3],
 	focus: [5, 2],
 	shotcalling: [7, 5],
 	communication: [6, 3],
+	matchupKnowledge: [6, 2],
+	skirmishing: [3, 4],
+	workEthic: [2, 2],
+	teamwork: [4, 6],
 } as const;
 
 // Puntos que suma la trayectoria completa (careerStrength = 1) a los atributos
@@ -131,6 +139,8 @@ export const careerPoints: Partial<Record<PlayerAttribute, number>> = {
 	composure: 6,
 	resilience: 5,
 	consistency: 4,
+	matchupKnowledge: 6,
+	teamwork: 4,
 };
 
 export const average = (values: number[]) =>

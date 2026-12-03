@@ -6,6 +6,7 @@ import {
 	draftFacts,
 	draftQueries,
 	encodeFact,
+	LOW_RELEVANCE,
 	MAP_ZONES,
 	MATCH_EVENTS,
 	matchContent,
@@ -399,6 +400,11 @@ describe("MatchContent", () => {
 		focus: 95,
 		communication: 90,
 		versatility: 98,
+		lanePressure: 85,
+		matchupKnowledge: 93,
+		skirmishing: 80,
+		workEthic: 99,
+		teamwork: 90,
 	};
 	const coach = { name: "Kuro", personality: "meta", rating: 35 };
 	const content = {
@@ -503,11 +509,57 @@ describe("MatchContent", () => {
 		},
 	};
 
-	it("rates twenty attributes in five areas", () => {
-		expect(PLAYER_ATTRIBUTES).toHaveLength(20);
+	it("rates twenty-five attributes, five per area, in the order of plan 34 (N1)", () => {
+		expect(PLAYER_ATTRIBUTES).toEqual([
+			// Lane
+			"lanes",
+			"farming",
+			"waves",
+			"lanePressure",
+			"matchupKnowledge",
+			// Map
+			"macro",
+			"roaming",
+			"vision",
+			"anticipation",
+			"objectiveControl",
+			// Fight
+			"teamfight",
+			"mechanics",
+			"positioning",
+			"aggression",
+			"skirmishing",
+			// Mental
+			"composure",
+			"resilience",
+			"experience",
+			"consistency",
+			"focus",
+			// Team
+			"shotcalling",
+			"communication",
+			"versatility",
+			"workEthic",
+			"teamwork",
+		]);
+		expect(new Set(PLAYER_ATTRIBUTES).size).toBe(25);
 		expect(Object.keys(attributes).sort()).toEqual(
 			[...PLAYER_ATTRIBUTES].sort(),
 		);
+	});
+
+	it("dims lane pressure and matchup knowledge for junglers only (N4)", () => {
+		expect(LOW_RELEVANCE.jungle).toEqual(
+			expect.arrayContaining(["lanePressure", "matchupKnowledge"]),
+		);
+		for (const [role, minor] of Object.entries(LOW_RELEVANCE)) {
+			if (role !== "jungle") {
+				expect(minor, role).not.toContain("lanePressure");
+				expect(minor, role).not.toContain("matchupKnowledge");
+			}
+			for (const key of ["skirmishing", "workEthic", "teamwork"] as const)
+				expect(minor, role).not.toContain(key);
+		}
 	});
 
 	it("accepts what the simulation reads", () => {
@@ -532,6 +584,30 @@ describe("MatchContent", () => {
 					{
 						...content.players[0],
 						attributes: { ...attributes, shotcalling: undefined },
+					},
+				],
+			},
+		],
+		[
+			"a player without one of the five attributes of plan 34",
+			{
+				...content,
+				players: [
+					{
+						...content.players[0],
+						attributes: { ...attributes, teamwork: undefined },
+					},
+				],
+			},
+		],
+		[
+			"a new attribute below 0",
+			{
+				...content,
+				players: [
+					{
+						...content.players[0],
+						attributes: { ...attributes, lanePressure: -1 },
 					},
 				],
 			},

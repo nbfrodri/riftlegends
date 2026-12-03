@@ -6,6 +6,11 @@ import { aiContent, matchContent } from "@rift-legends/contracts";
 import { isBirthDate } from "@rift-legends/contracts/age";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { expect, test } from "vitest";
+import {
+	PLAYER_ATTRIBUTES,
+	type PlayerAttribute,
+} from "../../packages/contracts/draft/player-attributes.ts";
+import { bandValue, playerLevel, type Role } from "./attributes.ts";
 import { buildContent } from "./content.ts";
 import { parseHistory } from "./history.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
@@ -207,4 +212,90 @@ test("credible real attributes, levels and seeds (#280)", async () => {
 	const topSeed = Math.min(best("LCK"), best("LPL"));
 	for (const weaker of ["LCP", "LCS", "CBLOL"])
 		expect(best(weaker), weaker).toBeGreaterThan(topSeed);
+});
+
+/** The level of plan 11 with the 20 attributes of plan 08, before plan 34. */
+function levelWithTwenty(attributes: Record<string, number>, role: Role) {
+	const focus: Record<Role, readonly string[]> = {
+		top: ["lanes", "waves", "farming", "teamfight", "positioning", "composure"],
+		jungle: [
+			"macro",
+			"objectiveControl",
+			"roaming",
+			"anticipation",
+			"vision",
+			"shotcalling",
+		],
+		mid: ["lanes", "mechanics", "roaming", "teamfight", "waves", "positioning"],
+		bot: [
+			"farming",
+			"mechanics",
+			"positioning",
+			"teamfight",
+			"aggression",
+			"lanes",
+		],
+		support: [
+			"vision",
+			"roaming",
+			"communication",
+			"shotcalling",
+			"anticipation",
+			"objectiveControl",
+		],
+	};
+	const twenty = PLAYER_ATTRIBUTES.filter(
+		(key) =>
+			![
+				"lanePressure",
+				"matchupKnowledge",
+				"skirmishing",
+				"workEthic",
+				"teamwork",
+			].includes(key),
+	);
+	let total = 0;
+	let weights = 0;
+	for (const key of twenty) {
+		const weight = focus[role].includes(key) ? 3 : 1;
+		total += weight * (attributes[key] ?? Number.NaN);
+		weights += weight;
+	}
+	const center = bandValue(0.5);
+	return Math.round(center + 1.25 * (total / weights - center));
+}
+
+test("the level by league moves 1 point at most with the five attributes of plan 34 (N21)", async () => {
+	const players: {
+		team: string;
+		role: Role;
+		placeholder?: true;
+		attributes: Record<PlayerAttribute, number>;
+	}[] = await read("players.json");
+	const league = new Map(
+		((await read("teams.json")) as { id: string; league: string }[]).map(
+			({ id, league }) => [id, league],
+		),
+	);
+	const summary = (levels: number[]) => {
+		const sorted = [...levels].sort((a, b) => a - b);
+		const at = (share: number) =>
+			sorted[Math.floor(share * (sorted.length - 1))] ?? Number.NaN;
+		const mean = sorted.reduce((t, v) => t + v, 0) / sorted.length;
+		return [mean, at(0.1), at(0.9)];
+	};
+	const real = players.filter((p) => !p.placeholder);
+	for (const id of leagues.map((l) => l.id)) {
+		const inLeague = real.filter((p) => league.get(p.team) === id);
+		expect(inLeague.length, id).toBeGreaterThan(0);
+		const before = summary(
+			inLeague.map((p) => levelWithTwenty(p.attributes, p.role)),
+		);
+		const after = summary(
+			inLeague.map((p) => playerLevel(p.attributes, p.role)),
+		);
+		after.forEach((value, i) => {
+			expect(Math.abs(value - (before[i] ?? 0)), id).toBeLessThanOrEqual(1);
+		});
+	}
 });
