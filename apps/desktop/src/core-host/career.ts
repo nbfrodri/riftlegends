@@ -20,9 +20,11 @@ import {
 	readCareer,
 	type Session,
 	saveCareer,
+	upgradeCareer,
 } from "@rift-legends/core";
 import {
 	type CareerStore,
+	CareerTooNew,
 	createCareer,
 	openCareer,
 	persistCommand,
@@ -58,6 +60,7 @@ function gameDate({ career }: CareerState) {
 export const careerSnapshot: Snapshot<CareerState> = (state, previous) => ({
 	...saveCareer(state, previous),
 	gameDate: gameDate(state),
+	simVersion: state.career?.versions.sim,
 });
 
 interface CareerSession {
@@ -90,7 +93,21 @@ export function careerModule(options: CareerOptions): HostModule & {
 		return join(options.folder, `${id}.sqlite`);
 	};
 
-	/** `career.load`: reads the career into a session that has none (P9). */
+	/** Opens a career's file, or `null` if it is newer than the app (P7). */
+	const openFile = (path: string) => {
+		try {
+			return openCareer(path);
+		} catch (error) {
+			if (error instanceof CareerTooNew) return null;
+			throw error;
+		}
+	};
+
+	/**
+	 * `career.load`: reads the career into a session that has none (P9). A
+	 * career saved with other rules goes on with this build's, and the upgrade
+	 * is saved before the answer, which carries its fact (P8).
+	 */
 	const load = (
 		open: CareerSession,
 		{ expectedPosition, payload: { id } }: Command & { kind: "career.load" },
@@ -100,23 +117,36 @@ export function careerModule(options: CareerOptions): HostModule & {
 			return reject("stale-position", { expected: open.session.position });
 		const path = file(id);
 		if (!existsSync(path)) return reject("unknown-career", { id });
-		// A career has one session: the last one that loaded it.
-		for (const [sessionId, other] of sessions)
-			if (other.session.state.career?.id === id) {
-				other.store?.close();
-				sessions.delete(sessionId);
-			}
-		const store = openCareer(path);
+		const store = openFile(path);
+		if (!store) return reject("career-too-new");
 		try {
 			const saved = store.load();
-			open.session = {
+			const read: Session<CareerState> = {
 				id: open.session.id,
 				position: saved.position,
 				state: readCareer(setup(), saved),
 				last: saved.last,
 			};
+			const upgraded = upgradeCareer(read);
+			if (!upgraded.ok) {
+				store.close();
+				return { ok: false, error: upgraded.error };
+			}
+			if (upgraded.facts.length)
+				store.save(recordOf(upgraded.session, careerSnapshot, read.state));
+			// A career has one session: the last one that loaded it.
+			for (const [sessionId, other] of sessions)
+				if (other.session.state.career?.id === id) {
+					other.store?.close();
+					sessions.delete(sessionId);
+				}
+			open.session = upgraded.session;
 			open.store = store;
-			return { ok: true, position: saved.position, facts: [] };
+			return {
+				ok: true,
+				position: upgraded.session.position,
+				facts: [...upgraded.facts],
+			};
 		} catch (error) {
 			store.close();
 			throw error;
