@@ -457,6 +457,61 @@ describe("team panel", () => {
 	});
 });
 
+describe("#871: structure icons tinted with the side colour", () => {
+	test("a standing structure is tinted with its side, with no box; a destroyed one stays struck through in grey", async () => {
+		await renderInLocale(
+			<AssetsProvider api={fakeAssets(ready).api}>
+				<TeamPanel
+					side="red"
+					name="Red"
+					view={teamMap(
+						{
+							gold: 0,
+							kills: 0,
+							towers: { top: 1, mid: 0, bot: 0 },
+							nexusTowers: 0,
+							inhibitors: { top: null, mid: null, bot: null },
+							dragons: 0,
+							soul: false,
+							grubs: 0,
+							heralds: 0,
+							barons: 0,
+							elders: 0,
+							buffs: { herald: null, baron: null, elder: null },
+						},
+						60,
+					)}
+				/>
+			</AssetsProvider>,
+		);
+		const structures = await waitFor(() => {
+			const table = screen.getByRole("table");
+			if (!table.querySelector("img")) throw new Error("no image yet");
+			return table;
+		});
+		const standing = within(structures).getAllByRole("img", {
+			name: "Standing tower",
+		});
+		for (const icon of standing) {
+			expect(icon.className).not.toMatch(/\b(?:ring|bg-)/);
+			expect(icon.className).toMatch(/\btext-\(--side\)/);
+			const tint = icon.querySelector<HTMLElement>("[data-tint]");
+			expect(tint?.className).toContain("currentColor");
+			// Darken only: the light icon takes the colour, the dark panel does not.
+			expect(tint?.className).toMatch(/\bmix-blend-darken\b/);
+			// The official image stays underneath, unmasked.
+			expect(icon.querySelector("img")?.className).not.toMatch(/mask|filter/);
+		}
+		const down = within(structures).getByRole("img", {
+			name: "Destroyed tower",
+		});
+		expect(down.querySelector("[data-tint]")).toBeNull();
+		expect(down.className).not.toMatch(/\b(?:ring|bg-\()/);
+		expect(down.className).toMatch(/after:-rotate-45/);
+		expect(down.querySelector("img")?.className).toContain("grayscale");
+	});
+});
+
 describe("match stat headers", () => {
 	test("the face to face and the gold chart use the client's stat icons", async () => {
 		const snapshot = {

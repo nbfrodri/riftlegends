@@ -211,7 +211,7 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 				))}
 			</div>
 			<footer className="flex items-start justify-between gap-6 border-line border-t pt-[14px]">
-				<section className="max-w-[70ch] border-action border-l-[3px] bg-panel px-[18px] py-[13px]">
+				<section className="max-w-[70ch] bg-panel px-[18px] py-[13px]">
 					<h3 className="flex items-center gap-2 font-bold">
 						<Lightbulb aria-hidden="true" className="size-4 text-action" />
 						{t("draft.plan.why")}
