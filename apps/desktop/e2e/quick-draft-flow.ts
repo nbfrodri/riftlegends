@@ -131,12 +131,16 @@ export async function playQuickDraftBo5(
 			await expect(
 				page.getByText("Ganador de la serie", { exact: true }),
 			).toBeVisible();
-			const score = (text: string) => page.getByText(text, { exact: true });
+			// #873: win boxes; the score is read in words.
+			const score = (text: string) =>
+				page
+					.getByRole("region", { name: "Ganador de la serie" })
+					.getByText(text, { exact: true });
 			await expect(
-				score(`${mine} ${wins[0]} – ${wins[1]} ${theirs}`).or(
-					score(`${theirs} ${wins[1]} – ${wins[0]} ${mine}`),
+				score(`${mine} ${wins[0]}, ${theirs} ${wins[1]}, al mejor de 5`).or(
+					score(`${theirs} ${wins[1]}, ${mine} ${wins[0]}, al mejor de 5`),
 				),
-			).toBeVisible();
+			).toBeAttached();
 			const recap = page.getByRole("table", { name: "Recorrido de la serie" });
 			await expect(recap.getByRole("row")).toHaveCount(game + 1);
 			await expect(
