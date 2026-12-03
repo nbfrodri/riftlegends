@@ -4,7 +4,7 @@ import {
 	type SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
 import { useTranslation } from "react-i18next";
-import { LeagueChoice } from "./database/database-filter-panel";
+import { LeagueChoice, withTeamCrests } from "./database/database-filter-panel";
 import {
 	type Bounds,
 	FilterChipList,
@@ -104,11 +104,13 @@ export function MarketFilterPanel(props: {
 						{
 							items: [
 								{ value: ALL_TEAMS, label: t("market.filters.anyTeam") },
-								...props.teams,
+								...withTeamCrests(props.teams),
 							],
 						},
 					]}
 					value={filters.team ?? ALL_TEAMS}
+					// Framed, not filled: the team logos keep their colours (#1018).
+					selection="outline"
 					onChange={(team) => set("team", team === ALL_TEAMS ? null : team)}
 					className="w-full"
 				/>

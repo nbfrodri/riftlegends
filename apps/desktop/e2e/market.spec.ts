@@ -99,6 +99,12 @@ test("Market combines panel filters, a preset and a cell filter, sorts and opens
 		"League: LCK",
 	]);
 	await expect(dataRows(appWindow).filter({ hasText: "Faker" })).toHaveCount(1);
+	// And the team filter, with each team's logo or crest.
+	await panel.getByRole("combobox", { name: "Team" }).click();
+	await expect(
+		appWindow.getByRole("option", { name: /^T1/ }).locator("svg, img"),
+	).toHaveCount(1);
+	await appWindow.keyboard.press("Escape");
 	await panel.getByRole("button", { name: "Young" }).click();
 	await expect(
 		panel.getByRole("slider", { name: "Maximum age" }),
