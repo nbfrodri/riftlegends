@@ -2,183 +2,31 @@ import type { Side } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
-import { panel, panelTable, panelTitle } from "./classes";
-import { clockTime } from "./playback";
-import { type TeamMap, TIERS } from "./team-map";
-
-type Structure = "tower" | "inhibitor" | "nexus";
-
-/** A structure's icon in the team colour, greyed once destroyed; its state is its name and tooltip. */
-function StructureState({
-	kind,
-	standing,
-}: {
-	kind: Structure;
-	standing: boolean;
-}) {
-	const { t } = useTranslation();
-	const icon = standing ? kind : (`${kind}Down` as const);
-	const label = t(`draft.match.${icon}`);
-	return (
-		<Tooltip content={label}>
-			<span
-				role="img"
-				aria-label={label}
-				data-down={!standing}
-				className={`relative inline-flex rounded-sm align-middle ${standing ? "text-(--side)" : "text-muted [&_svg]:opacity-55 after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:-rotate-45 after:rounded-full after:bg-current"}`}
-			>
-				<MapIcon kind={icon} size="size-6" tint={standing} />
-			</span>
-		</Tooltip>
-	);
-}
-
-function Structures({ name, view }: { name: string; view: TeamMap }) {
-	const { t } = useTranslation();
-	return (
-		<table
-			aria-label={t("draft.match.teamStructures", { team: name })}
-			className={`${panelTable} h-full [&_th[scope=row]]:text-left [&_th[scope=row]]:text-muted`}
-		>
-			<colgroup>
-				<col className="w-[26%]" />
-				<col span={3} />
-				<col className="w-16" />
-			</colgroup>
-			<thead>
-				<tr className="text-[11px] [&_th]:font-normal">
-					<th scope="col">
-						<span className="sr-only">{t("draft.match.lane")}</span>
-					</th>
-					{TIERS.map((tier) => (
-						<th scope="col" key={tier}>
-							{t(`draft.match.column.${tier}`)}
-						</th>
-					))}
-					<th scope="col">{t("draft.match.column.inhibitor")}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{view.lanes.map(({ lane, towers, inhibitor }) => (
-					<tr key={lane}>
-						<th scope="row">{t(`draft.match.zone.lane-${lane}`)}</th>
-						{towers.map(({ tier, standing }) => (
-							<td key={tier}>
-								<StructureState kind="tower" standing={standing} />
-							</td>
-						))}
-						<td className="whitespace-nowrap">
-							<StructureState kind="inhibitor" standing={inhibitor.standing} />
-							{inhibitor.respawnIn !== null && (
-								<small className="ml-1 text-[12px]">
-									<span className="sr-only">{t("draft.match.backIn")} </span>
-									<span>{clockTime(inhibitor.respawnIn)}</span>
-								</small>
-							)}
-						</td>
-					</tr>
-				))}
-				<tr>
-					<th scope="row" className="whitespace-nowrap">
-						{t("draft.match.kind.nexus")}
-					</th>
-					<td colSpan={3}>
-						<span className="inline-flex gap-2">
-							{view.nexus.towers.map((standing, index) => (
-								<StructureState
-									// biome-ignore lint/suspicious/noArrayIndexKey: the two nexus towers are fixed slots.
-									key={index}
-									kind="tower"
-									standing={standing}
-								/>
-							))}
-						</span>
-					</td>
-					<td>
-						<StructureState kind="nexus" standing={view.nexus.standing} />
-					</td>
-				</tr>
-			</tbody>
-		</table>
-	);
-}
+import type { TeamMap } from "./team-map";
 
 const objectives = ["grub", "dragon", "herald", "baron", "elder"] as const;
 
-function Objectives({ view }: { view: TeamMap }) {
-	const { t } = useTranslation();
-	const { dragons, soul } = view.objectives;
-	const value = (kind: (typeof objectives)[number]) =>
-		kind === "dragon"
-			? t("draft.match.dragonCount", { count: dragons })
-			: view.objectives[`${kind}s`];
-	const effects = [
-		...(soul
-			? [{ icon: "dragon" as const, text: t("draft.match.soul"), time: null }]
-			: []),
-		...view.effects.map(({ kind, remaining }) => ({
-			icon: kind,
-			text: t(`draft.match.kind.${kind}`),
-			time: clockTime(remaining),
-		})),
-	];
-	return (
-		<>
-			<dl className="grid grid-cols-5 gap-x-3 text-center">
-				{objectives.map((kind) => {
-					const taken = view.objectives[`${kind}s`] > 0;
-					return (
-						<div
-							key={kind}
-							data-taken={taken}
-							className="grid min-w-0 grid-cols-[auto_auto] items-center justify-center gap-x-2 gap-y-1"
-						>
-							{/* Icon and count share a line; the name sits below. */}
-							<dt className="contents">
-								<span
-									className={`row-start-1 inline-flex rounded-sm ${taken ? "bg-(--side)/15 ring-1 ring-(--side)" : "opacity-45"}`}
-								>
-									<MapIcon kind={kind} size="size-6" />
-								</span>
-								<span className="col-span-2 row-start-2 truncate text-[12px] text-muted">
-									{t(`draft.match.objective.${kind}`)}
-								</span>
-							</dt>
-							<dd
-								className={`row-start-1 whitespace-nowrap font-bold text-[15px] ${taken ? "text-(--side)" : ""}`}
-							>
-								{value(kind)}
-							</dd>
-						</div>
-					);
-				})}
-			</dl>
-			{effects.length > 0 ? (
-				<ul
-					aria-label={t("draft.match.effects")}
-					className="flex flex-wrap gap-x-3 gap-y-1 font-bold text-(--side)"
-				>
-					{effects.map(({ icon, text, time }) => (
-						<li key={icon} className="flex items-center gap-1.5">
-							<MapIcon kind={icon} />
-							{text}
-							{time && " "}
-							{time && (
-								<span className="font-normal text-text tabular-nums">
-									{time}
-								</span>
-							)}
-						</li>
-					))}
-				</ul>
-			) : (
-				<p className="text-muted">{t("draft.match.noEffects")}</p>
-			)}
-		</>
-	);
-}
+/** Icon, count and name; mirrored on red, so both columns face the map. */
+const row = {
+	blue: {
+		grid: "grid-cols-[auto_auto_minmax(0,1fr)]",
+		icon: "col-start-1",
+		value: "col-start-2",
+		name: "col-start-3 text-left",
+	},
+	red: {
+		grid: "grid-cols-[minmax(0,1fr)_auto_auto]",
+		icon: "col-start-3",
+		value: "col-start-2",
+		name: "col-start-1 text-right",
+	},
+} as const;
 
-/** One team's base and objectives, in its side colour. */
+/**
+ * One team's column beside the map (#876): its name, the towers it keeps and
+ * the objectives it took, in its side colour. The structures themselves stand
+ * on the map.
+ */
 export function TeamPanel({
 	side,
 	name,
@@ -189,27 +37,62 @@ export function TeamPanel({
 	view: TeamMap;
 }) {
 	const { t } = useTranslation();
+	const value = (kind: (typeof objectives)[number]) =>
+		kind === "dragon"
+			? t("draft.match.dragonCount", { count: view.objectives.dragons })
+			: view.objectives[`${kind}s`];
+	const align = side === "red" ? "text-right" : "";
 	return (
 		<section
 			aria-label={t("draft.match.teamMap", { team: name })}
 			data-side={side}
-			className={`${panel} relative row-span-6 grid grid-rows-subgrid gap-y-3`}
+			className={`flex min-h-0 min-w-0 flex-col gap-[clamp(6px,1.4vh,16px)] text-[clamp(13px,0.95vw,19px)] ${align}`}
 		>
 			<Tooltip content={name}>
-				<h2 className={`${panelTitle} truncate text-(--side)`}>{name}</h2>
+				<h2 className="truncate font-bold font-display text-(--side) text-[clamp(16px,1.35vw,28px)] leading-[1.1] tracking-[-0.045em]">
+					{name}
+				</h2>
 			</Tooltip>
-			<p className="flex items-baseline justify-between gap-2">
-				<span className="text-muted">{t("draft.match.towersStanding")}</span>
-				<b>
+			<p className="text-muted">
+				{t("draft.match.towersStanding")}{" "}
+				<b className="whitespace-nowrap text-text">
 					{t("draft.match.ofTotal", {
 						count: view.towers.standing,
 						total: view.towers.total,
 					})}
 				</b>
 			</p>
-			<Structures name={name} view={view} />
-			<hr className="my-1 border-line" />
-			<Objectives view={view} />
+			{/* The rows share out the column's height: no gap pools under them. */}
+			<dl className="grid flex-1 content-evenly gap-y-1">
+				{objectives.map((kind) => {
+					const taken = view.objectives[`${kind}s`] > 0;
+					return (
+						<div
+							key={kind}
+							data-taken={taken}
+							className={`grid items-center gap-x-2 ${row[side].grid}`}
+						>
+							<dt className="contents">
+								<span
+									className={`row-start-1 inline-flex ${row[side].icon} ${taken ? "" : "opacity-45"}`}
+								>
+									<MapIcon kind={kind} size="size-[1.5em]" />
+								</span>
+								<span
+									className={`row-start-1 truncate text-muted ${row[side].name}`}
+								>
+									{t(`draft.match.objective.${kind}`)}
+								</span>
+							</dt>
+							<dd
+								className={`row-start-1 whitespace-nowrap font-bold text-[1.1em] ${row[side].value} ${taken ? "text-(--side)" : ""}`}
+							>
+								{value(kind)}
+							</dd>
+						</div>
+					);
+				})}
+			</dl>
 		</section>
 	);
 }
