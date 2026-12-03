@@ -3,6 +3,7 @@ import { fitScale } from "@rift-legends/contracts";
 import {
 	app,
 	BrowserWindow,
+	dialog,
 	ipcMain,
 	protocol,
 	screen,
@@ -18,6 +19,7 @@ import { createAssetCache } from "./assets/cache";
 import { registerAssetIpc } from "./assets/ipc";
 import { assetScheme, serveAsset } from "./assets/protocol";
 import { championSelectSounds } from "./assets/sounds";
+import { registerCareerFiles } from "./career-files";
 import {
 	type CoreProcess,
 	createCoreBridge,
@@ -132,6 +134,11 @@ async function start() {
 		timeoutMs: 10_000,
 	});
 	registerCoreIpc(window, ipcMain, core);
+	registerCareerFiles(window, ipcMain, {
+		bridge: core,
+		dialog,
+		documents: app.getPath("documents"),
+	});
 	quitAfterClosing(app, core);
 	// End-to-end tests drive the core from the main process.
 	// E2E only (plan 04). Separate flags: the probe opens its own session,
