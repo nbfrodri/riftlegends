@@ -51,12 +51,16 @@ export function StageDrawCeremony({
 	if (error) return <CoreErrorMessage error={error} />;
 	if (!draw.data || !overview.data || (pairs && bracket.data === undefined))
 		return null;
-	const stages =
-		overview.data.competitions.find(({ id }) => id === competition)?.stages ??
-		[];
+	const event = overview.data.competitions.find(({ id }) => id === competition);
+	const stages = event?.stages ?? [];
+	// Worlds has three draws: the title names the stage of this one (#825).
+	const owner = stages.find((row) => row.stage === draw.data?.stage);
+	const stageTitle =
+		owner && (event?.draws.length ?? 0) > 1
+			? stageLabel(t, owner).stage
+			: undefined;
 	// Round 1 of a Swiss: drawn from pots into series with no bracket (#717).
-	const swiss =
-		stages.find((row) => row.stage === draw.data?.stage)?.play === "swiss";
+	const swiss = owner?.play === "swiss";
 	const labels = bracketLabels(bracket.data?.matches ?? []);
 	const destination = (id: string) => {
 		if (!pairs) {
@@ -81,6 +85,7 @@ export function StageDrawCeremony({
 			draw={draw.data}
 			names={{ team, destination }}
 			pots={swiss}
+			stage={stageTitle}
 			end={end}
 			onClose={onClose}
 		/>

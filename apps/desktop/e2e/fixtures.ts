@@ -10,6 +10,15 @@ import { installTestCache } from "./test-cache";
 
 export { expect } from "@playwright/test";
 
+// CI (#849): the Linux runners have no GPU. Under Xvfb Chromium first starts
+// a hardware GPU process, which fails and is replaced by a software one. On a
+// cold runner that failed start lasts seconds and dies with the first window
+// of each worker already open, and once in a while that window stops
+// painting. Starting in software gives the same pixels (the visual baselines
+// pass) without the failed start. Local runs keep the GPU, which S1 measures.
+const gpuArgs =
+	process.platform === "linux" && process.env.CI ? ["--disable-gpu"] : [];
+
 // Chromium's --lang sets app.getLocale() on every platform, so the UI
 // language does not depend on the machine running the tests.
 export function launchApp(
@@ -26,6 +35,7 @@ export function launchApp(
 				".",
 				`--user-data-dir=${options.profileDir}`,
 				`--lang=${options.systemLocale}`,
+				...gpuArgs,
 			],
 			chromiumSandbox: true,
 			env: {
