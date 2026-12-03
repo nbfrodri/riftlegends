@@ -82,13 +82,13 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 					data-dim
 					className={`flex ${fade} ${cooling ? "grayscale opacity-40" : ""}`}
 				>
-					<SpellIcon spell={spell.id} />
+					<SpellIcon spell={spell.id} size="size-(--spell)" />
 				</span>
 				{cooling && (
 					<span
 						data-cooldown
 						aria-hidden="true"
-						className="absolute inset-0 z-20 grid place-items-center font-bold text-[9px] text-text leading-none tracking-tighter tabular-nums"
+						className="absolute inset-0 z-20 grid place-items-center font-bold text-[max(12px,calc(var(--spell)*0.42))] text-text leading-none tracking-tighter tabular-nums"
 					>
 						{clock}
 					</span>
@@ -130,25 +130,29 @@ function Player({
 	const parts = player && [
 		<span key="photo" data-part="photo" className="relative flex">
 			<span data-dim className={`flex ${dim}`}>
-				<PlayerPortrait id={id} handle={player.handle} size="h-12 w-[38px]" />
+				<PlayerPortrait
+					id={id}
+					handle={player.handle}
+					size="h-(--photo) w-[calc(var(--photo)*0.8)]"
+				/>
 			</span>
 			{/* Plain text over the dimmed photo: it never takes a track of its own. */}
 			{dead && (
 				<span
 					data-respawn
 					aria-hidden="true"
-					className="absolute inset-0 grid place-items-center font-bold text-[17px] text-text tabular-nums"
+					className="absolute inset-0 grid place-items-center font-bold text-[max(17px,calc(var(--photo)*0.34))] text-text tabular-nums"
 				>
 					{respawnIn}
 				</span>
 			)}
 		</span>,
-		// A 28 px champion badge over the photo's lower inner corner leaves the name more room (#450, #502).
+		// The champion badge over the photo's lower inner corner leaves the name more room (#450, #502).
 		<span
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-7 ${side === "blue" ? "-ml-3" : "-mr-3"} ${dim}`}
+			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${dim}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -160,7 +164,7 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className="flex flex-col items-center gap-0.5"
+			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-1.5" : "mr-1.5"}`}
 		>
 			{spells?.map((spell) => (
 				<SpellSlot key={spell.id} spell={spell} />
@@ -173,13 +177,13 @@ function Player({
 			extra={vision === undefined ? undefined : <VisionScore value={vision} />}
 		>
 			<span data-part="name" className={`min-w-0 ${nameAlign[side]}`}>
-				<span className="block truncate font-bold text-[15px] text-text">
+				<span className="block truncate font-bold text-[clamp(15px,1.05vw,23px)] text-text">
 					{player.handle}
 				</span>
 				{/* The vision score shares the champion's line: the row keeps its height (#510). */}
 				<span
 					aria-hidden="true"
-					className={`flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted ${side === "blue" ? "justify-start" : "justify-end"}`}
+					className={`flex min-w-0 items-center gap-1.5 truncate text-[clamp(12px,0.8vw,17px)] text-muted ${side === "blue" ? "justify-start" : "justify-end"}`}
 				>
 					<span className="truncate">{player.championName}</span>
 					{inRow && (
@@ -221,8 +225,8 @@ function Player({
 }
 
 /**
- * A body number: 15 px in the normal text colour, like every other figure
- * (#502). Flex keeps its start edge even when a wide number overflows the
+ * A body number: 15 px (more on big windows) in the normal text colour, like
+ * every other figure (#502). Flex keeps its start edge even when a wide number overflows the
  * column: the overflow goes towards the lane, never past the header (#548).
  */
 function Figure({
@@ -236,7 +240,7 @@ function Figure({
 }) {
 	return (
 		<td
-			className={`${statCellAlign[side]} text-[15px] text-text ${bold ? "font-bold" : ""}`}
+			className={`${statCellAlign[side]} text-[clamp(15px,1.05vw,23px)] text-text ${bold ? "font-bold" : ""}`}
 		>
 			<span
 				className={`flex whitespace-nowrap ${side === "blue" ? "justify-start" : "justify-end"}`}
@@ -282,8 +286,8 @@ export function FaceToFaceRow({
 }) {
 	const { t } = useTranslation();
 	return (
-		// Rows grow with the window, from 56 px at 1280×720 (#502).
-		<tr className="h-[clamp(56px,8.4vh,72px)] [&>*]:py-0.5!">
+		// Rows share the table's height, which fills the panel (#502, #876).
+		<tr className="[&>*]:py-0.5!">
 			<Player
 				id={blue.player}
 				player={lineup.get(blue.player)}

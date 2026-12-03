@@ -116,6 +116,21 @@ export function championSummaryFile(
 	};
 }
 
+// The Summoner's Rift minimap (map 11) of the catalog's patch, under the
+// match map (#876). 512×512; optional: without it the map draws its own ground.
+const mapInfo = "game/assets/maps/info/map11";
+export const minimapPath = "map/summoners-rift.png";
+export function minimapFile(version: string): AssetFile {
+	return {
+		path: minimapPath,
+		url: new URL(
+			`/${version}/${mapInfo}/2dlevelminimap_base_baron1.png`,
+			communityDragon,
+		),
+		limit: maxImageBytes,
+	};
+}
+
 export function portraitFile(
 	version: string,
 	champion: LocalizedChampionAsset,

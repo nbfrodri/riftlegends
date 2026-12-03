@@ -6,6 +6,7 @@ import {
 	localizedChampionCatalogSchema,
 } from "@rift-legends/contracts";
 import {
+	type AssetFile,
 	type ChampionLocale,
 	catalogPath,
 	championDataFile,
@@ -17,6 +18,8 @@ import {
 	maxChampionDataBytes,
 	maxImageBytes,
 	mergeChampionCatalogs,
+	minimapFile,
+	minimapPath,
 	parseChampionSummary,
 	portraitFile,
 	splashFile,
@@ -35,7 +38,11 @@ import {
 	writeJson,
 } from "./disk";
 import { downloadFile } from "./download";
-import { AssetHttpError, type AssetTransport } from "./transport";
+import {
+	AssetHttpError,
+	type AssetTransport,
+	NetworkUnavailable,
+} from "./transport";
 
 type Progress = (completed: number, total: number) => void;
 // Room for an icon and a tile per champion, up to maxAssetChampions.
@@ -96,6 +103,8 @@ async function verifyCatalog(
 		...english.map(
 			(champion) => [splashPath(champion), maxImageBytes] as const,
 		),
+		// Optional too (#876): the match map draws its own ground without it.
+		[minimapPath, maxImageBytes] as const,
 	]);
 	// A cleared cache (#748) keeps only the catalog: its images are downloaded again.
 	const images = manifest.images !== false;
@@ -251,6 +260,12 @@ export async function prepareVersion(
 		if (art.splash) manifest[splashPath(champion)] = art.splash;
 		progress(++completed, total);
 	}
+	const minimap = await downloadOptional(
+		stageRoot,
+		minimapFile(version),
+		transport,
+	);
+	if (minimap) manifest[minimapPath] = minimap;
 	await writeJson(staging, {
 		version,
 		tiles: true,
@@ -264,6 +279,20 @@ export async function prepareVersion(
 	await rename(stageRoot, target);
 	await syncDirectory(root);
 	return verified.catalog;
+}
+
+/** An image the UI can do without: missing or unverifiable, it is skipped. */
+async function downloadOptional(
+	stageRoot: string,
+	file: AssetFile,
+	transport: AssetTransport,
+): Promise<Digest | undefined> {
+	try {
+		return await downloadFile(stageRoot, file, transport);
+	} catch (error) {
+		if (error instanceof NetworkUnavailable) throw error;
+		return undefined;
+	}
 }
 
 /**

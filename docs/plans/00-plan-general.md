@@ -107,7 +107,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - Proyecciones: clasificación, estadísticas, palmarés y head-to-head.
 - Pantallas densas: plantilla, calendario, clasificación y perfil de jugador o equipo.
 - **Ficha de jugador en todas partes (petición del usuario, 22-11-2026):** cualquier sitio donde salga un jugador lleva a su ficha. Esto incluye el mercado, la plantilla, el draft, los roles, los resultados, las noticias y el historial.
-  - **Ficha rápida:** al pasar el ratón o con clic derecho, con nivel, rol, nacionalidad, los 20 atributos y sus campeones principales con su maestría.
+  - **Ficha rápida:** al pasar el ratón o con clic derecho, con nivel, rol, nacionalidad, los 25 atributos y sus campeones principales con su maestría.
   - **Perfil completo:** con un clic, en su propia pantalla, con atributos, estadísticas, maestrías, contrato, trayectoria y palmarés.
   - **Una sola pieza:** es el mismo componente en todas las pantallas, con la misma pista visible de que se puede abrir (como la ficha de campeón, #318).
 - **Salida:** jugar un split completo y playoffs; cerrar y reabrir la carrera con un resultado idéntico al de continuar sin cerrar.
@@ -124,7 +124,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Mercado vivo (petición del usuario, 23-11-2026):** los clubes de la IA también fichan. Hacen ofertas por jugadores de otros equipos, incluidos los del usuario, pagan buyouts y negocian renovaciones según sus necesidades de plantilla, su presupuesto y su ambición.
   - **Ofertas al usuario:** las que le llegan las puede aceptar, rechazar o contraofertar. Pagar el buyout fuerza la salida del jugador.
   - **Movimientos entre clubes de la IA:** se ven en las noticias y en el mercado.
-- **Propuesta del usuario para el plan 17 (21-11-2026):** ventanas de fichajes durante la temporada (entre fases) y en la offseason. En la lista del mercado, al pulsar un jugador su fila se despliega hacia abajo con la ficha (los 20 atributos), sus estadísticas y las acciones: hacer una oferta, seguirle o pedir un informe de scouting. Alternativa a valorar: un panel lateral fijo. Se decide al redactar el plan.
+- **Propuesta del usuario para el plan 17 (21-11-2026):** ventanas de fichajes durante la temporada (entre fases) y en la offseason. En la lista del mercado, al pulsar un jugador su fila se despliega hacia abajo con la ficha (los 25 atributos), sus estadísticas y las acciones: hacer una oferta, seguirle o pedir un informe de scouting. Alternativa a valorar: un panel lateral fijo. Se decide al redactar el plan.
 
 ### Fase 7 — Profundidad de gestión
 - Meta y parches entre splits (tiers dinámicos, notas de parche generadas).
@@ -210,6 +210,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (aprobado) | 4 |
 | 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (propuesta) | 3.5 y 5 |
 | 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado) | 3.5 |
+| 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado) | 3.5 |
 
 ## Riesgos y dependencias clave
 
