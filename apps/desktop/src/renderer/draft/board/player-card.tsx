@@ -127,7 +127,6 @@ export function InspectionPanel(props: {
 	note?: ReactNode;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	accent: string;
 	children: ReactNode;
 }) {
 	return (
@@ -136,7 +135,7 @@ export function InspectionPanel(props: {
 			aria-labelledby={`${props.id}-title`}
 			open={props.open}
 			onToggle={(event) => props.onOpenChange(event.currentTarget.open)}
-			className={`group relative min-w-0 border-t-2 bg-panel px-[15px] py-3 ${props.accent}`}
+			className="group relative min-w-0 bg-panel px-[15px] py-3"
 		>
 			<summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
 				<ChevronRight
@@ -157,7 +156,7 @@ export function InspectionPanel(props: {
 			</summary>
 			<div
 				data-slot="panel-body"
-				className={`absolute inset-x-0 top-full z-30 max-h-[min(62vh,440px)] scroll-edge overscroll-contain border-t-2 bg-panel pr-[7px] pb-3 pl-[15px] shadow-[0_12px_32px_rgb(0_0_0/0.45)] ${props.accent}`}
+				className="absolute inset-x-0 top-full z-30 max-h-[min(62vh,440px)] scroll-edge overscroll-contain border-line border-t bg-panel pr-[7px] pb-3 pl-[15px] shadow-[0_12px_32px_rgb(0_0_0/0.45)]"
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: the panel's body scrolls by keyboard.
 				tabIndex={0}
 			>
