@@ -67,7 +67,7 @@ test("exposes only ping, the system locale, the window controls, assets, display
 	});
 	expect(
 		await appWindow.evaluate(() => Object.keys(window.riftlegends.core).sort()),
-	).toEqual(["open", "query", "send", "subscribe"]);
+	).toEqual(["end", "open", "query", "send", "subscribe"]);
 	expect(
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.settings).sort(),

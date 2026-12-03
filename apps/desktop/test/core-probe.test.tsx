@@ -36,6 +36,7 @@ function fakeCore() {
 			for (const listener of [...listeners]) listener(facts);
 			return { ok: true, position: count + 1, facts };
 		},
+		end: async () => ({ ok: true as const }),
 		query: async ({ sessionId }) => {
 			const count = sessions.get(sessionId);
 			return count === undefined
