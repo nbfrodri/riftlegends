@@ -100,6 +100,14 @@ userData/careers/
 
 `meta` (plan 13) suma `name`, `ironman`, `team`, `content_label` y `last_opened`. La fecha del juego ya está ahí. `last_opened` la escribe el host con su reloj: el núcleo no la ve.
 
+`CareerLibrary` (#804), en `packages/persistence/library.ts`:
+
+- Las columnas nuevas llegan con la migración a v2 (`MIGRATIONS[0]`, plan 13). Una carrera v1 toma `team` y `content_label` (`real` o `fictional`) de su hecho `career.created`; el nombre queda vacío y la lista la marca `upgrade` hasta abrirla.
+- Listar abre cada fichero sin escribir y lee solo `meta`; `quick_check` se hace al abrir, porque recorre todo el fichero (V1: 20 carreras de 58 MB en 19 ms el 02-12).
+- Un id que no cumple el formato de `careerId` no nombra ningún fichero: `unknown-career` sin tocar el disco. Así ningún id sale de la carpeta de carreras.
+- Borrar quita primero `-wal`, `-shm` y `-journal`, después el fichero y por último `backups/<id>/`: si algo falla a medias, la carrera sigue en la lista y se puede volver a borrar. Una carrera abierta no se borra ni se abre dos veces (`career-busy`).
+- El host aún crea y abre las carreras sin la biblioteca; #805 lo conecta y le pasa el nombre y el ironman.
+
 ### Quién hace qué
 
 | Proceso | Hace |
