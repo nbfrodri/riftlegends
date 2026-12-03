@@ -9,6 +9,7 @@ import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { ChampionPortrait } from "../draft/champion-portrait";
 import { TeamCrest } from "../draft/team-crest";
+import { CauseText } from "./cause-text";
 import { panelTitle } from "./classes";
 import { type EventPlayer, Participant } from "./event-player";
 import { NumbersNote } from "./numbers-note";
@@ -92,7 +93,7 @@ const EventRow = memo(function EventRow({
 	players: ReadonlyMap<string, EventPlayer>;
 	animate: boolean;
 }) {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const row = useRef<HTMLLIElement>(null);
 	useEffect(() => {
 		if (!animate || !row.current) return;
@@ -107,25 +108,6 @@ const EventRow = memo(function EventRow({
 	const causes = event.causes
 		.filter(({ points }) => points !== 0)
 		.sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
-	const list = new Intl.ListFormat(i18n.language);
-	const explain = (items: MatchEvent["causes"]) => {
-		const groups: { favored: string[]; against: string[] } = {
-			favored: [],
-			against: [],
-		};
-		for (const { key, points } of items) {
-			groups[points < 0 ? "against" : "favored"].push(
-				t(`draft.match.cause.${key}`, { defaultValue: key }),
-			);
-		}
-		return (["favored", "against"] as const)
-			.filter((group) => groups[group].length > 0)
-			.map((group) =>
-				t(`draft.match.${group}`, { factor: list.format(groups[group]) }),
-			)
-			.join(" ");
-	};
-	const summary = explain(causes.slice(0, 2));
 	return (
 		<li
 			ref={row}
@@ -206,11 +188,17 @@ const EventRow = memo(function EventRow({
 				})}
 				{causes.length > 2 ? (
 					<details className="text-muted">
-						<summary className="cursor-pointer">{summary}</summary>
-						<p>{explain(causes.slice(2))}</p>
+						<summary className="cursor-pointer">
+							<CauseText causes={causes.slice(0, 2)} />
+						</summary>
+						<p>
+							<CauseText causes={causes.slice(2)} />
+						</p>
 					</details>
 				) : (
-					<p className="text-muted">{summary}</p>
+					<p className="text-muted">
+						<CauseText causes={causes} />
+					</p>
 				)}
 				<NumbersNote event={event} />
 				<StruggleNote event={event} players={players} />
