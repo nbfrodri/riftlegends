@@ -141,6 +141,14 @@ describe("team picker (E2)", () => {
 		).toHaveLength(3);
 	});
 
+	test("#1008: every league logo sits on a dark plate, so the chosen tab reads", async () => {
+		await renderPicker();
+		const logos = within(leagueGroup()).getAllByRole("img", { hidden: true });
+		// The chosen tab is filled with the light action colour.
+		for (const logo of logos)
+			expect(logo.parentElement?.className).toContain("bg-canvas");
+	});
+
 	test("shows the first league's teams by rank until a team is chosen", async () => {
 		await renderPicker();
 		expect(checkedName(leagueGroup())).toBe("LPL");
