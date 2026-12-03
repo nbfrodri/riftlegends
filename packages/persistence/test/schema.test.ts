@@ -36,13 +36,13 @@ describe("schema v1", () => {
 		expect(loaded.content).toEqual(content);
 	});
 
-	it("keeps the content as canonical JSON", () => {
+	it("keeps the content copy byte for byte, keys in their order", () => {
 		created(file()).store.close();
 		const json = peek(
 			file(),
 			(db) => db.prepare("SELECT json FROM content").get()?.json,
 		);
-		expect(json).toBe('{"season":2026,"teams":[{"id":"t1","name":"Forge"}]}');
+		expect(json).toBe(content);
 	});
 
 	it("does not create a career over an existing database", () => {
