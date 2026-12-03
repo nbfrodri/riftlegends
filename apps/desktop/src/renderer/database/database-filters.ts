@@ -7,9 +7,10 @@ import { activeKeys, inRange, type Range } from "../filters";
 export type DatabasePlayer = ContentDatabase["players"][number] & {
 	teamName: string;
 	league?: string;
+	region?: string;
 };
 
-/** Every player with the name and league of their team. */
+/** Every player with the name, league and region of their team. */
 export function databasePlayers(
 	database: ContentDatabase,
 ): readonly DatabasePlayer[] {
@@ -20,6 +21,7 @@ export function databasePlayers(
 			...player,
 			teamName: team?.name ?? player.team,
 			...(team?.league && { league: team.league }),
+			...(team?.region && { region: team.region }),
 		};
 	});
 }
