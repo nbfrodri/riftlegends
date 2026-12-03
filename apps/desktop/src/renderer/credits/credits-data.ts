@@ -91,6 +91,8 @@ export const LIBRARIES: readonly Library[] = [
 	library("react", "MIT", "interface"),
 	library("react-dom", "MIT", "interface"),
 	library("react-i18next", "MIT", "data"),
+	library("react-is", "MIT", "interface"),
+	library("recharts", "MIT", "interface"),
 	library("tailwind-merge", "MIT", "interface"),
 	library("tailwindcss", "MIT", "interface"),
 	library("zod", "MIT", "engine"),
