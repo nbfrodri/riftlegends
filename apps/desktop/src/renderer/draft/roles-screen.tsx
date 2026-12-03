@@ -66,10 +66,7 @@ function TeamLineup(props: {
 	const blue = props.side === "blue";
 	const reduced = useReducedMotion();
 	return (
-		<section
-			aria-labelledby={title}
-			className={`min-w-0 border-t-[3px] bg-panel p-3 ${blue ? "border-side-blue" : "border-side-red"}`}
-		>
+		<section aria-labelledby={title} className="min-w-0 bg-panel p-3">
 			<p
 				className={`text-xs font-semibold uppercase ${blue ? "text-side-blue" : "text-side-red"}`}
 			>
