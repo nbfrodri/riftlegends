@@ -23,7 +23,7 @@ export interface TeamMap {
 	}[];
 	nexus: {
 		standing: boolean;
-		/** `respawnIn` stays null until the core rebuilds nexus towers (#883). */
+		/** `respawnIn`: seconds until a destroyed nexus tower is back (#883). */
 		towers: { standing: boolean; respawnIn: number | null }[];
 	};
 	objectives: {
@@ -42,6 +42,12 @@ const left = (minute: number, second: number) =>
 	Math.max(0, minute * 60 - second);
 /** Seconds from `second` until the second of the game `back` (#904). */
 const until = (back: number, second: number) => Math.max(0, back - second);
+
+/** The first towers to fall are the first back: `nexusRespawns` is soonest first. */
+const nexusBack = (map: MapSnapshot[Side], index: number, second: number) => {
+	const back = map.nexusRespawns[index];
+	return back === undefined ? null : until(back, second);
+};
 
 /** A side's view of `map` at `second` of the game; `nexusDown` once its nexus falls. */
 export function teamMap(
@@ -73,7 +79,8 @@ export function teamMap(
 			standing: !nexusDown,
 			towers: Array.from({ length: NEXUS_TOWERS }, (_, index) => ({
 				standing: map.nexusTowers <= index,
-				respawnIn: null,
+				respawnIn:
+					index < map.nexusTowers ? nexusBack(map, index, second) : null,
 			})),
 		},
 		objectives: {
