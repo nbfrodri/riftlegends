@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RouterProvider } from "@tanstack/react-router";
@@ -13,6 +13,7 @@ import {
 	SOURCES,
 } from "../src/renderer/credits/credits-data";
 import { createAppRouter } from "../src/renderer/router";
+import { MUSIC_TRACKS } from "../src/renderer/sound/music-tracks";
 import { CREDIT_LINK_HOSTS } from "../src/shared/external-links";
 import { fakeAssets } from "./fake-assets";
 import { renderInLocale } from "./render-in-locale";
@@ -214,10 +215,79 @@ describe("credits data", () => {
 	test("every link is on a host the main process opens", () => {
 		const urls = [
 			...SOURCES.flatMap((s) => [s.url, s.licenceUrl]),
+			...MUSIC_TRACKS.flatMap((track) => [track.url, track.licenceUrl]),
 			...LIBRARIES.map((library) => library.url),
 		].filter((url): url is string => url !== undefined);
 		for (const url of urls) {
 			expect(CREDIT_LINK_HOSTS).toContain(new URL(url).host);
+		}
+	});
+});
+
+describe("music credits (#835)", () => {
+	const licences: Record<string, string> = {
+		"CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+	};
+	const musicDir = "apps/desktop/src/renderer/public/music";
+
+	test("credits every track with its title, author, licence and page", async () => {
+		await renderAt("/ajustes?tab=credits");
+		const region = screen.getByRole("region", { name: "Music" });
+		const items = within(region).getAllByRole("listitem");
+		expect(items).toHaveLength(MUSIC_TRACKS.length);
+		MUSIC_TRACKS.forEach((track, index) => {
+			const item = items[index] as HTMLElement;
+			expect(item.textContent).toContain(track.title);
+			expect(item.textContent).toContain(track.author);
+			expect(
+				within(item)
+					.getByRole("link", { name: `${track.title}, by ${track.author}` })
+					.getAttribute("href"),
+			).toBe(track.url);
+			expect(
+				within(item)
+					.getByRole("link", { name: track.licence })
+					.getAttribute("href"),
+			).toBe(track.licenceUrl);
+		});
+	});
+
+	test("credits the music in Spanish too", async () => {
+		await renderAt("/ajustes?tab=credits", "es-ES");
+		const region = screen.getByRole("region", { name: "Música" });
+		const [first] = MUSIC_TRACKS;
+		expect(
+			within(region).getByRole("link", {
+				name: `${first.title}, de ${first.author}`,
+			}),
+		).toBeTruthy();
+	});
+
+	test("ships only CC0 or CC BY music, each from its OpenGameArt page", () => {
+		for (const track of MUSIC_TRACKS) {
+			expect(licences[track.licence]).toBe(track.licenceUrl);
+			expect(track.url).toMatch(/^https:\/\/opengameart\.org\/content\//);
+		}
+	});
+
+	test("every bundled music file is a credited track, and every track is bundled", () => {
+		const files = readdirSync(join(root, musicDir)).filter((file) =>
+			file.endsWith(".ogg"),
+		);
+		expect(files.sort()).toEqual(MUSIC_TRACKS.map((t) => t.file).sort());
+	});
+
+	test("NOTICE.md and the bundled licence file cite every track", () => {
+		const notice = read("NOTICE.md");
+		const licence = read(`${musicDir}/License.txt`);
+		for (const track of MUSIC_TRACKS) {
+			for (const text of [notice, licence]) {
+				expect(text).toContain(track.title);
+				expect(text).toContain(track.author);
+				expect(text).toContain(track.licence);
+				expect(text).toContain(track.url);
+			}
 		}
 	});
 });
