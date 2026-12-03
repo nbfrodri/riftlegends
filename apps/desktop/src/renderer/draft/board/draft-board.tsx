@@ -240,7 +240,6 @@ export function DraftBoard() {
 		>
 			<Inspection
 				player={shown}
-				red={view.red.team}
 				rivalSide={mine ? (mine === view.blue.team ? "red" : "blue") : null}
 				rival={mine === view.blue.team ? view.red.team : view.blue.team}
 				rivalPicks={mine === view.blue.team ? view.red.picks : view.blue.picks}
@@ -308,7 +307,6 @@ export function DraftBoard() {
 /** The collapsible bars above the board: player card (U5) and AI read (#194). */
 const Inspection = memo(function Inspection(props: {
 	player: PlayerRef | null;
-	red: string;
 	rivalSide: Side | null;
 	rival: string;
 	rivalPicks: readonly string[];
@@ -347,9 +345,6 @@ const Inspection = memo(function Inspection(props: {
 				}
 				open={props.cardOpen}
 				onOpenChange={props.onCardOpen}
-				accent={
-					player?.team === props.red ? "border-side-red" : "border-side-blue"
-				}
 			>
 				{rated ? (
 					<div className="mt-2 flex items-start gap-3">
@@ -382,7 +377,6 @@ const Inspection = memo(function Inspection(props: {
 				options={options}
 				rival={props.rivalSide ? props.rival : null}
 				picks={props.rivalPicks}
-				side={props.rivalSide}
 				open={props.aiOpen}
 				onOpenChange={props.onAiOpen}
 			/>

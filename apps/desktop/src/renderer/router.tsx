@@ -4,9 +4,11 @@ import {
 	createRoute,
 	createRouter,
 	redirect,
+	retainSearchParams,
 } from "@tanstack/react-router";
 import { StartupGate } from "./assets/startup-gate";
 import { CareerHome, parseCareerSearch } from "./careers/career-home";
+import { CareerLayout } from "./careers/career-layout";
 import { LoadScreen } from "./careers/load-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
 import { ChampionsScreen } from "./champions-screen";
@@ -64,14 +66,104 @@ const newCareerRoute = createRoute({
 	component: NewCareerScreen,
 });
 
+// The career (plan 14, #813): its screens keep the session in their search,
+// so Ajustes and back return to the same one.
 const careerRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "carrera",
 	validateSearch: parseCareerSearch,
+	search: { middlewares: [retainSearchParams(["session"])] },
 	beforeLoad: ({ search }) => {
 		if (search.session === undefined) throw redirect({ to: "/" });
 	},
+	component: function Career() {
+		const { session } = careerRoute.useSearch();
+		return <CareerLayout key={session} session={session as number} />;
+	},
+});
+
+const careerHomeRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "/",
 	component: CareerHome,
+});
+
+const careerCalendarRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "calendario",
+	validateSearch: parseCalendarSearch,
+	component: function Calendar() {
+		const search = careerCalendarRoute.useSearch();
+		const navigate = careerCalendarRoute.useNavigate();
+		return (
+			<CalendarScreen
+				search={search}
+				onSearch={(next) => void navigate({ search: next, replace: true })}
+			/>
+		);
+	},
+});
+
+const careerCompetitionRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "competicion",
+	component: CompetitionScreen,
+});
+
+const careerHubRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "competicion/$competition",
+	validateSearch: parseHubSearch,
+	component: function Hub() {
+		const { competition } = careerHubRoute.useParams();
+		const search = careerHubRoute.useSearch();
+		const navigate = careerHubRoute.useNavigate();
+		return (
+			<CompetitionHub
+				key={competition}
+				competition={competition}
+				search={search}
+				onSearch={(next) => navigate({ search: next, replace: true })}
+			/>
+		);
+	},
+});
+
+const careerSeriesRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "serie/$series",
+	component: function Series() {
+		const { series } = careerSeriesRoute.useParams();
+		return <SeriesScreen key={series} series={series} />;
+	},
+});
+
+const careerTeamRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "equipo/$team",
+	component: function Team() {
+		const { team } = careerTeamRoute.useParams();
+		return <TeamScreen key={team} team={team} />;
+	},
+});
+
+// The career's session answers them with its copy of the content (K2).
+const careerMarketRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "mercado",
+	component: MarketScreen,
+});
+
+const careerChampionsRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "campeones",
+	component: ChampionsScreen,
+});
+
+const careerDatabaseRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "base-de-datos",
+	component: DatabaseScreen,
 });
 
 const calendarRoute = createRoute({
@@ -213,7 +305,17 @@ const routeTree = rootRoute.addChildren([
 	indexRoute,
 	loadRoute,
 	newCareerRoute,
-	careerRoute,
+	careerRoute.addChildren([
+		careerHomeRoute,
+		careerCalendarRoute,
+		careerCompetitionRoute,
+		careerHubRoute,
+		careerSeriesRoute,
+		careerTeamRoute,
+		careerMarketRoute,
+		careerChampionsRoute,
+		careerDatabaseRoute,
+	]),
 	calendarRoute,
 	draftRoute,
 	tournamentRoute,

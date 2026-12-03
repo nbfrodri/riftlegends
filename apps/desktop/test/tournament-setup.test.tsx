@@ -55,6 +55,7 @@ function hostCore() {
 			sent.push(command);
 			return call("send", command) as never;
 		},
+		end: async () => ({ ok: true as const }),
 		query: async (query: unknown) => call("query", query) as never,
 		subscribe: () => () => {},
 	} satisfies CoreApi;

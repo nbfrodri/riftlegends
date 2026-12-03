@@ -31,6 +31,7 @@ function fakeCore() {
 			for (const listener of [...listeners]) listener(facts);
 			return { ok: true as const, position: count, facts };
 		}),
+		end: async () => ({ ok: true as const }),
 		query: vi.fn(async () =>
 			failure
 				? { ok: false as const, error: failure }

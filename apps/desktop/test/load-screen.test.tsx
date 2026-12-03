@@ -12,6 +12,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
+import { client } from "../src/core-host/career.fixtures";
 import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
 import type { CareersApi } from "../src/shared/bridge";
@@ -209,14 +210,10 @@ test("B6: deleting the last career leaves an empty list", async () => {
 });
 
 test("B6: an open career is not deleted and its row says why (career-busy)", async () => {
-	careers.create({ name: "Abierta" });
-	const { user } = await openLoad();
-	await user.click(
-		within(await row("Abierta")).getByRole("button", { name: "Abrir" }),
-	);
-	await screen.findByRole("heading", { name: "Inicio", level: 1 });
-	await user.click(screen.getByRole("button", { name: "Menú principal" }));
-	await user.click(await screen.findByRole("button", { name: "Cargar" }));
+	const [id] = careers.create({ name: "Abierta" });
+	const { user, host } = await openLoad();
+	// A session still holds it; «Menú principal» would have ended it (M5).
+	client(host).send("career.load", { id: id as string });
 	const open = await row("Abierta");
 	await user.click(within(open).getByRole("button", { name: "Borrar" }));
 	await user.click(
