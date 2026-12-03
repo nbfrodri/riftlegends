@@ -1,9 +1,10 @@
 import { encodeFact } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { summarizeGames, summarizeSeries } from "../draft/summary";
 import { QueryRejection } from "../server/dispatcher";
+import { lazy } from "../test/lazy";
 import { SIM_VERSION } from "../version";
 import { accepted, client, season, teams, window } from "./season.fixtures";
 import { gamesOf, seriesMatch, seriesSummary } from "./season-records";
@@ -11,6 +12,31 @@ import { playSeasonSeries, type SeasonFixture } from "./season-series";
 
 // Plan 13, decision P3 (#726): an AI series leaves only its compact facts and
 // its timeline is played again, only with the versions it was played with.
+
+// `season.matchView` plays a whole series again to show one of its games. In
+// one pass of D3 each series is played once and kept for its other games;
+// the next pass plays it again, so both passes stay independent (#852).
+const replays = vi.hoisted(() => ({
+	kept: undefined as Map<string, unknown> | undefined,
+}));
+vi.mock(import("./season-series"), async (importOriginal) => {
+	const original = await importOriginal();
+	return {
+		...original,
+		playSeasonSeries(...args) {
+			const { kept } = replays;
+			if (!kept) return original.playSeasonSeries(...args);
+			// One pass reads one season, so one content: the rest tells the series.
+			const key = JSON.stringify(args.slice(1));
+			const played = (kept.get(key) ??
+				original.playSeasonSeries(...args)) as ReturnType<
+				typeof original.playSeasonSeries
+			>;
+			kept.set(key, played);
+			return played;
+		},
+	};
+});
 
 type Core = ReturnType<typeof client>;
 type Fact = Record<string, unknown> & { type: string };
@@ -48,7 +74,9 @@ function playAll(core: Core) {
 	return facts;
 }
 
-function playedSeason() {
+// One season for D1, D3 and D4: it is the same every time and they only read
+// it (#852).
+const playedSeason = lazy(() => {
 	const core = client();
 	accepted(core.send("season.create", bo3));
 	const facts = playAll(core);
@@ -56,7 +84,7 @@ function playedSeason() {
 	const records = [...(state.season?.records.values() ?? [])];
 	expect(records.length).toBeGreaterThan(1);
 	return { core, facts, state, records };
-}
+});
 
 const fixtureOf = (bestOf: 1 | 3 | 5): SeasonFixture => ({
 	id: "split-0",
@@ -121,19 +149,30 @@ test("D3: with the same versions an AI series replays to the same timeline, byte
 		facts
 			.filter((fact) => fact.type === type)
 			.map(({ position: _, ...fact }) => encodeFact(fact));
+	const games = records.flatMap((record) =>
+		record.games.map((_, index) => ({ series: record.id, game: index + 1 })),
+	);
+	const pass = () => {
+		replays.kept = new Map();
+		try {
+			return games.map((params) => core.query("season.matchView", params));
+		} finally {
+			replays.kept = undefined;
+		}
+	};
+	const firsts = pass();
+	// Every game shows the same bytes when asked again.
+	expect(pass().map((again) => encodeFact(again))).toEqual(
+		firsts.map((first) => encodeFact(first)),
+	);
 	const replayed: Fact[] = [];
-	for (const record of records)
-		record.games.forEach((_, index) => {
-			const params = { series: record.id, game: index + 1 };
-			const first = core.query("season.matchView", params);
-			const again = core.query("season.matchView", params);
-			if (!first.ok || !("view" in first)) throw new Error("matchView");
-			expect(encodeFact(again)).toBe(encodeFact(first));
-			const view = first.view as { facts: Fact[]; snapshots: unknown[] };
-			expect(view.facts.some(({ type }) => type === "match.event")).toBe(true);
-			expect(view.snapshots.length).toBeGreaterThan(0);
-			replayed.push(...view.facts);
-		});
+	for (const first of firsts) {
+		if (!first.ok || !("view" in first)) throw new Error("matchView");
+		const view = first.view as { facts: Fact[]; snapshots: unknown[] };
+		expect(view.facts.some(({ type }) => type === "match.event")).toBe(true);
+		expect(view.snapshots.length).toBeGreaterThan(0);
+		replayed.push(...view.facts);
+	}
 	// The replay's compact facts are the ones the day emitted.
 	for (const type of ["match.started", "match.ended"])
 		expect(
