@@ -38,15 +38,26 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/map.test.ts",
 		"packages/core/match/snapshot.test.ts",
 		"packages/core/match/attribution/played.test.ts",
+		// A hundred matches for the steal property (#852).
+		"packages/core/match/events.test.ts",
 		"packages/core/draft/properties.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
+		// A season played and each AI series replayed twice (#852).
+		"packages/core/competition/season-compact.test.ts",
 		"packages/core/competition/season-standings.test.ts",
 		"packages/core/competition/season-exhibition.test.ts",
+		// Seasons played to rebuild their draws, some from the real content (#852).
+		"packages/core/competition/draw-view.test.ts",
 		"packages/core/career/saved-season.test.ts",
+		"packages/core/career/objectives-real.test.ts",
 	],
 	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
-	"desktop-dom": realCoreScreens,
+	"desktop-dom": [
+		...realCoreScreens,
+		// Imports the whole renderer, router and every screen, cold (#852).
+		"apps/desktop/test/startup.test.tsx",
+	],
 };
 
 const packages: Project[] = [

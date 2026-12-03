@@ -6,6 +6,7 @@ import {
 	Database,
 	Flag,
 	Layers3,
+	Power,
 	Settings,
 	Swords,
 	Trophy,
@@ -14,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { canOpen, useCareerList, useOpenCareer } from "./careers/careers";
 import { CoreErrorMessage } from "./core";
 import type { SettingsSearch } from "./settings/settings-screen";
+import { useWindowControls } from "./title-bar";
 
 const modes = [
 	{ label: "draft.crumb.root", path: "/draft", icon: Layers3 },
@@ -25,6 +27,8 @@ const tools = [
 	{ label: "shell.nav.champions", path: "/campeones", icon: Swords },
 	{ label: "shell.nav.database", path: "/base-de-datos", icon: Database },
 	{ label: "shell.nav.settings", path: "/ajustes", icon: Settings },
+	// #862: no confirmation, everything is already saved.
+	{ label: "menu.quit", path: null, icon: Power },
 ] as const;
 
 const tile =
@@ -69,6 +73,7 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const saved = (useCareerList().data?.length ?? 0) > 0;
+	const controls = useWindowControls();
 	return (
 		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
 			<div className="mx-auto w-full max-w-[1600px]">
@@ -135,18 +140,21 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 							</button>
 						))}
 					</div>
-					<div className="mt-gap grid grid-cols-3 gap-gap">
+					<div className="mt-gap grid grid-cols-4 gap-gap">
 						{tools.map(({ label: key, path, icon: Icon }) => (
 							<button
 								type="button"
-								key={path}
-								onClick={() =>
-									void navigate(
-										path === "/ajustes"
-											? { to: path, search: settings }
-											: { to: path },
-									)
-								}
+								key={key}
+								onClick={() => {
+									// Quit goes through the window's X, so the core closes cleanly.
+									if (path === null) void controls?.close();
+									else
+										void navigate(
+											path === "/ajustes"
+												? { to: path, search: settings }
+												: { to: path },
+										);
+								}}
 								className="menu-tile menu-tile-live menu-tile-small press relative flex cursor-pointer items-center gap-4 overflow-hidden border border-line px-[clamp(14px,1.4vw,24px)] py-[clamp(10px,1.8vh,18px)] text-left"
 							>
 								<span className="menu-icon menu-icon-small">

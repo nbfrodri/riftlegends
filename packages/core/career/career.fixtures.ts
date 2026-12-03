@@ -19,7 +19,7 @@ import { careerDispatcher } from "./handlers";
 
 export type Fact = Record<string, unknown> & { type: string };
 
-const sets: Record<ContentSet, () => SeasonContent> = {
+const packaged: Record<ContentSet, () => SeasonContent> = {
 	fictional: () => ({
 		content: packagedDraftContent,
 		match: packagedMatchContent,
@@ -35,7 +35,10 @@ export const GAME_VERSION = "0.1.0-test";
 export const CAREER_ID = "career-1";
 export const SCHEMA_VERSION = 1;
 
-export function careerCore() {
+/** A career session; `sets` replaces packaged content sets. */
+export function careerCore(
+	sets: Partial<Record<ContentSet, () => SeasonContent>> = {},
+) {
 	/** How many times each content set was loaded. */
 	const loads: Record<ContentSet, number> = { fictional: 0, real: 0 };
 	let session: Session<CareerState> = openSession(
@@ -47,11 +50,11 @@ export function careerCore() {
 			content: {
 				fictional: () => {
 					loads.fictional++;
-					return sets.fictional();
+					return (sets.fictional ?? packaged.fictional)();
 				},
 				real: () => {
 					loads.real++;
-					return sets.real();
+					return (sets.real ?? packaged.real)();
 				},
 			},
 		}),
