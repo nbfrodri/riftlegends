@@ -137,7 +137,7 @@ function SpeedSettings() {
 
 /**
  * Settings > Match (plan 32, E5): what the advance does when the user's series
- * comes up in Tournament and Competition.
+ * comes up in a career, Tournament and Sandbox.
  */
 function MySeriesSettings() {
 	const { t } = useTranslation();
