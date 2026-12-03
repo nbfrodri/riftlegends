@@ -17,12 +17,14 @@ import {
 } from "./result-data";
 import { Victory } from "./result-game";
 import { GapsTable } from "./result-gaps";
+import { SeriesWins } from "./series-wins";
 import {
 	championLabel,
 	playerProfile,
 	teamName,
 	useSeriesOptions,
 } from "./session";
+import type { SeriesRules } from "./session-facts";
 import { TeamCrest } from "./team-crest";
 
 /** A team's logo (its own crest without one) in a fixed box. */
@@ -44,6 +46,11 @@ export function SeriesBanner(props: {
 	games: readonly GameResult[];
 	/** What the banner offers next to the score (a new series in the quick draft). */
 	action?: ReactNode;
+	/**
+	 * With the format, the score is win boxes in the last map's order and
+	 * colours (#873); without it (the competition's series view), the number.
+	 */
+	format?: SeriesRules["format"] | undefined;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
@@ -62,13 +69,33 @@ export function SeriesBanner(props: {
 			crest={<Crest team={last.winner} className="h-12 w-16" />}
 		>
 			<div className="flex items-center gap-6">
-				<p className="font-bold">
-					{teamName(options, first.blue)}{" "}
-					<strong className="mx-2 whitespace-nowrap font-display text-[28px]">
-						{winsOf(first.blue)} – {winsOf(first.red)}
-					</strong>{" "}
-					{teamName(options, first.red)}
-				</p>
+				{props.format ? (
+					<p className="flex items-center gap-4 font-bold">
+						{teamName(options, last.blue)}
+						<SeriesWins
+							format={props.format}
+							left={{
+								name: teamName(options, last.blue),
+								wins: winsOf(last.blue),
+								side: "blue",
+							}}
+							right={{
+								name: teamName(options, last.red),
+								wins: winsOf(last.red),
+								side: "red",
+							}}
+						/>
+						{teamName(options, last.red)}
+					</p>
+				) : (
+					<p className="font-bold">
+						{teamName(options, first.blue)}{" "}
+						<strong className="mx-2 whitespace-nowrap font-display text-[28px]">
+							{winsOf(first.blue)} – {winsOf(first.red)}
+						</strong>{" "}
+						{teamName(options, first.red)}
+					</p>
+				)}
 				{props.action}
 			</div>
 		</Victory>
@@ -79,7 +106,6 @@ export function SeriesBanner(props: {
 export function Mvp(props: {
 	mvp: NonNullable<SeriesSummary["mvp"]>;
 	games: readonly GameResult[];
-	sideOf: (team: string) => "blue" | "red";
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
@@ -106,7 +132,7 @@ export function Mvp(props: {
 	return (
 		<section
 			aria-label={t("draft.result.mvp.name")}
-			className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 border-t-[3px] bg-panel px-5 py-2 ${props.sideOf(mvp.team) === "blue" ? "border-side-blue" : "border-side-red"}`}
+			className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 bg-panel px-5 py-2`}
 		>
 			<div className="flex items-end gap-1.5">
 				<PlayerPortrait id={mvp.player} handle={player?.handle ?? mvp.player} />
@@ -297,7 +323,7 @@ export function SeriesReport(props: {
 	return (
 		<div className="grid min-w-0 gap-3">
 			{props.summary?.mvp && (
-				<Mvp mvp={props.summary.mvp} games={props.games} sideOf={sideOf} />
+				<Mvp mvp={props.summary.mvp} games={props.games} />
 			)}
 			<div className="grid grid-cols-2 items-stretch gap-3">
 				<Recap games={props.games} teamA={teamA} onOpen={props.onOpen} />

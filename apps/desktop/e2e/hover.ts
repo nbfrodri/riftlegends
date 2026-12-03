@@ -18,8 +18,19 @@ export async function hoverTooltip(app: ElectronApplication, trigger: Locator) {
 			BrowserWindow.getAllWindows()[0]?.setPosition(x + 1, y + 1);
 		});
 	}
-	await trigger.hover();
 	const tooltip = trigger.page().getByRole("tooltip");
-	await expect(tooltip).toBeVisible();
-	return tooltip;
+	// On Windows the OS pointer can still move the hover away right after
+	// Playwright's, and the tooltip closes or never opens (#961). A user just
+	// moves the mouse again: so does the test, up to three times, each with
+	// the usual wait.
+	for (let attempt = 1; ; attempt++) {
+		await trigger.hover();
+		try {
+			await expect(tooltip).toBeVisible();
+			return tooltip;
+		} catch (error) {
+			if (attempt === 3) throw error;
+			await trigger.page().mouse.move(0, 0);
+		}
+	}
 }
