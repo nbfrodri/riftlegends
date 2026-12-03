@@ -46,8 +46,6 @@ test("each league option shows its logo, or the generic icon without one", async
 	expect(logo(option("LCK"))?.tagName).toBe("IMG");
 	expect(logo(option("LEC"))?.tagName).toBe("svg");
 	expect(logo(option("All leagues"))).toBeNull();
-	// On a plate, so it reads on the filled chosen option too.
-	expect(logo(option("LCK"))?.parentElement?.className).toContain("bg-canvas");
 });
 
 test("the button shows the chosen league's logo", async () => {

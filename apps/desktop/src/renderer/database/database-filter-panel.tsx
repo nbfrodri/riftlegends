@@ -123,7 +123,7 @@ export function DatabaseFilterPanel(props: {
 				items={options.leagues.map((league) => ({
 					value: league,
 					label: league,
-					icon: <LeagueLogo id={league} name={league} plate />,
+					icon: <LeagueLogo id={league} name={league} />,
 				}))}
 				value={filters.league}
 				// A team of another league would leave the list empty.

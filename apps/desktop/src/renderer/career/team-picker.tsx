@@ -106,7 +106,6 @@ export function TeamPicker(props: {
 									id={competitionLogoId(id)}
 									name={leagueName(id)}
 									className="size-5"
-									plate
 								/>
 							</span>
 							{leagueName(id)}
