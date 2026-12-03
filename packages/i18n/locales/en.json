@@ -131,6 +131,8 @@
 	"careers.megabytes": "{{size}} MB",
 	"careers.open": "Open",
 	"careers.delete": "Delete",
+	"careers.export": "Export",
+	"careers.import": "Import",
 	"careers.confirmDelete.title": "Delete {{name}}?",
 	"careers.confirmDelete.description": "The career and its backups are deleted. This cannot be undone.",
 	"careers.confirmDelete.cancel": "Cancel",
