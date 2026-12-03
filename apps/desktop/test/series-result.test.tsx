@@ -165,6 +165,25 @@ test("the series winner shows its logo, and its own crest without one", async ()
 	expect(other.querySelector("[data-crest] svg")).toBeTruthy();
 });
 
+// #873: in the draft's result the final score is win boxes in the order and
+// colours of the last map; the competition's series view keeps the number.
+test("the banner shows the final score as win boxes when it knows the format", async () => {
+	await renderInLocale(<SeriesBanner games={games} format="bo3" />);
+	const banner = screen.getByRole("region", { name: "Series winner" });
+	const last = games.at(-1);
+	const [left, right] =
+		last?.blue === "forge" ? ["Forge 2", "Shoal 1"] : ["Shoal 1", "Forge 2"];
+	expect(within(banner).getByText(`${left}, ${right}, best of 3`)).toBeTruthy();
+	expect(banner.textContent).not.toMatch(/\d – \d/);
+	const won = banner.querySelectorAll("[data-wins] [data-won]");
+	expect(won).toHaveLength(3);
+	cleanup();
+	await renderInLocale(<SeriesBanner games={games} />);
+	expect(
+		screen.getByRole("region", { name: "Series winner" }).textContent,
+	).toMatch(/\d – \d/);
+});
+
 test("the MVP shows the player's photo and the champion they played most", async () => {
 	await renderInLocale(
 		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,

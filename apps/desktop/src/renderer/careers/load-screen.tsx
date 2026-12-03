@@ -19,12 +19,15 @@ import { TeamCrest } from "../draft/team-crest";
 import {
 	canOpen,
 	useCareerList,
+	useExportCareer,
+	useImportCareer,
 	useOpenCareer,
 	useRemoveCareer,
 } from "./careers";
 
-// «Cargar» (plan 28, L2, L3 and B6): a row per saved career with «Abrir» and
-// «Borrar». A refusal of the host shows in the career's own row.
+// «Cargar» (plan 28, L2, L3, B6, X1 and X2): a row per saved career with
+// «Abrir», «Exportar» and «Borrar», and «Importar» above the list. A refusal
+// of the host shows in the career's own row, or under the title for imports.
 
 /**
  * Team names of each content set the careers use, from a session of their
@@ -90,11 +93,13 @@ function CareerRow({
 	teamName,
 	open,
 	remove,
+	exportCareer,
 }: {
 	career: CareerEntry;
 	teamName: (id: string) => string;
 	open: ReturnType<typeof useOpenCareer>;
 	remove: ReturnType<typeof useRemoveCareer>;
+	exportCareer: ReturnType<typeof useExportCareer>;
 }) {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
@@ -103,10 +108,14 @@ function CareerRow({
 	const name = damaged ? t("careers.damaged") : career.name || team;
 	const mine = (mutation: { variables?: string | undefined }) =>
 		mutation.variables === career.id;
-	const busy =
-		(open.isPending && mine(open)) || (remove.isPending && mine(remove));
+	const busy = [open, remove, exportCareer].some(
+		(mutation) => mutation.isPending && mine(mutation),
+	);
 	const error: CoreRequestError | null =
-		(mine(open) && open.error) || (mine(remove) && remove.error) || null;
+		(mine(open) && open.error) ||
+		(mine(remove) && remove.error) ||
+		(mine(exportCareer) && exportCareer.error) ||
+		null;
 	const size = new Intl.NumberFormat(language, {
 		maximumFractionDigits: 1,
 	}).format(career.size / 1_000_000);
@@ -186,6 +195,13 @@ function CareerRow({
 						</Button>
 					</Tooltip>
 				)}
+				<Button
+					variant="secondary"
+					disabled={damaged || busy}
+					onClick={() => exportCareer.mutate(career.id)}
+				>
+					{t("careers.export")}
+				</Button>
 				<AlertDialog>
 					<AlertDialogTrigger variant="secondary" disabled={busy}>
 						{t("careers.delete")}
@@ -217,6 +233,8 @@ export function LoadScreen() {
 	const list = useCareerList();
 	const open = useOpenCareer();
 	const remove = useRemoveCareer();
+	const exportCareer = useExportCareer();
+	const importCareer = useImportCareer();
 	const careers = list.data ?? [];
 	const teamName = useTeamNames(
 		careers.flatMap((career) =>
@@ -230,7 +248,19 @@ export function LoadScreen() {
 				<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
 					{t("careers.load")}
 				</h1>
+				<Button
+					variant="secondary"
+					disabled={importCareer.isPending}
+					onClick={() => importCareer.mutate()}
+				>
+					{t("careers.import")}
+				</Button>
 			</header>
+			{importCareer.error && (
+				<div className="text-bad">
+					<CoreErrorMessage error={importCareer.error} />
+				</div>
+			)}
 			{list.error && (
 				<div className="text-bad">
 					<CoreErrorMessage error={list.error} />
@@ -242,7 +272,7 @@ export function LoadScreen() {
 			{careers.length > 0 && (
 				<ul
 					aria-label={t("careers.list")}
-					className="scroll-edge flex min-h-0 flex-col gap-2 overflow-y-auto"
+					className="scroll-edge-[clamp(14px,1.35vw,28px)] flex min-h-0 flex-col gap-2"
 				>
 					{careers.map((career) => (
 						<CareerRow
@@ -251,6 +281,7 @@ export function LoadScreen() {
 							teamName={teamName}
 							open={open}
 							remove={remove}
+							exportCareer={exportCareer}
 						/>
 					))}
 				</ul>

@@ -27,7 +27,7 @@ test("a missing date is a dash named 'Age unknown'", async () => {
 
 test("K3: in a career, the age is on the career's date: a birthday during the season adds a year", async () => {
 	const inCareer = (date: string) => (
-		<CareerSessionProvider session={1} date={date}>
+		<CareerSessionProvider session={1} date={date} content="fictional">
 			<PlayerAge birthDate="2004-05-10" />
 		</CareerSessionProvider>
 	);

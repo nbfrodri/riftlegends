@@ -1,4 +1,5 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { teamName, useSeriesOptions } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
@@ -6,14 +7,17 @@ import { dayDate } from "../names";
 import { resultText, type TeamSeries } from "./team-text";
 
 // Every series of the season, newest first. Each one opens the read-only
-// series view (U5).
+// series view (U5). The career's home lists its latest ones (plan 14, I2).
 
 export function TeamSeriesList({
+	label: title,
 	series,
 	year,
 	where,
 	onOpen,
 }: {
+	/** Its heading; «Series» by default. */
+	label?: string;
 	series: readonly TeamSeries[];
 	year: number;
 	/** Competition and stage of a series, in words. */
@@ -23,10 +27,14 @@ export function TeamSeriesList({
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
 	const name = (id: string) => teamName(options, id);
-	const label = t("competition.standings.column.series");
+	const label = title ?? t("competition.standings.column.series");
+	const id = useId();
 	return (
-		<section className="flex min-h-0 flex-col gap-1.5">
-			<h2 className="font-semibold text-[13px] text-muted uppercase tracking-[0.055em]">
+		<section aria-labelledby={id} className="flex min-h-0 flex-col gap-1.5">
+			<h2
+				id={id}
+				className="font-semibold text-[13px] text-muted uppercase tracking-[0.055em]"
+			>
 				{label}
 			</h2>
 			<ol
