@@ -100,6 +100,16 @@ describe("plan 32, D4: settings.json in userData", () => {
 		expect(readdirSync(dir)).toEqual(["settings.json"]);
 		expect(JSON.parse(readFileSync(file, "utf8")).window.maximized).toBe(false);
 	});
+
+	test("never touches a file it did not write, even named like its temporary (#973)", () => {
+		writeFileSync(`${file}.tmp`, "not ours");
+		saveSettings(file, saved);
+		expect(readFileSync(`${file}.tmp`, "utf8")).toBe("not ours");
+		expect(readdirSync(dir).sort()).toEqual([
+			"settings.json",
+			"settings.json.tmp",
+		]);
+	});
 });
 
 type Handler = (event: { senderFrame: unknown }, ...args: unknown[]) => unknown;
