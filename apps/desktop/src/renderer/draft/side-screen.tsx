@@ -20,14 +20,14 @@ import { type GameResult, readGame } from "./result-data";
 import { championLabel, teamName, useDraftSession } from "./session";
 import { SideSeriesPanel } from "./side-series-panel";
 
-const panel = "flex flex-col gap-2 border-t-[3px] bg-panel p-3";
+const panel = "flex flex-col gap-2 bg-panel p-3";
 const panelTitle = "font-bold font-display text-lg tracking-heading";
 const styles = {
-	blue: { Icon: MapIcon, color: "text-side-blue", border: "border-side-blue" },
-	red: { Icon: MapIcon, color: "text-side-red", border: "border-side-red" },
+	blue: { Icon: MapIcon, color: "text-side-blue" },
+	red: { Icon: MapIcon, color: "text-side-red" },
 	// Blue and red belong to the map sides only (#376): the draft order is neutral.
-	first: { Icon: ListStart, color: "text-text", border: "border-text" },
-	last: { Icon: ListEnd, color: "text-text", border: "border-text" },
+	first: { Icon: ListStart, color: "text-text" },
+	last: { Icon: ListEnd, color: "text-text" },
 };
 
 function ChoiceCard({
@@ -43,13 +43,13 @@ function ChoiceCard({
 }) {
 	const { t } = useTranslation();
 	const id = useId();
-	const { Icon, color, border } = styles[choice];
+	const { Icon, color } = styles[choice];
 	const Mark = checked ? CircleCheck : Circle;
 	// The map side needs no words; the pick order lists its picks.
 	const about = choice === "first" || choice === "last";
 	return (
 		<label
-			className={`press relative cursor-pointer ${panel} ${border} hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
+			className={`press relative cursor-pointer ${panel} hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
 		>
 			<input
 				type="radio"
@@ -152,7 +152,7 @@ function LockedChampions(props: {
 				.map((l) => l.champion),
 		}));
 	return (
-		<section aria-labelledby={id} className={`${panel} border-line`}>
+		<section aria-labelledby={id} className={panel}>
 			<h2 id={id} className={panelTitle}>
 				{t("draft.side.locked")}
 			</h2>
@@ -235,7 +235,7 @@ export function SideScreen() {
 							return (
 								<li
 									key={team}
-									className="min-w-0 border-l-2 border-line bg-panel px-3 py-2 short:py-1"
+									className="min-w-0 bg-panel px-3 py-2 short:py-1"
 								>
 									<p className="text-sm text-muted">
 										{t(
