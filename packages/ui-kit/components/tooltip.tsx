@@ -105,8 +105,11 @@ export function TooltipProvider({
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let warmUntil = 0;
 		let pointer = false;
+		// The trigger whose tooltip is open or about to open.
+		let wanted: HTMLElement | null = null;
 		const show = (anchor: HTMLElement, wait: number) => {
 			clearTimeout(timer);
+			wanted = anchor;
 			const open = () => {
 				current.current = anchor;
 				setShown(read(anchor));
@@ -117,6 +120,7 @@ export function TooltipProvider({
 		const hide = () => {
 			clearTimeout(timer);
 			if (current.current) warmUntil = performance.now() + WARM_MS;
+			wanted = null;
 			current.current = null;
 			setShown(null);
 		};
@@ -145,13 +149,19 @@ export function TooltipProvider({
 			const anchor = triggerOf(event.target);
 			if (anchor && !pointer) show(anchor, 0);
 		};
+		// Only focus leaving that trigger closes it. Focus also moves elsewhere
+		// while the pointer rests on a trigger, such as a list that closes and
+		// gives focus back to its button (#894).
+		const blur = (event: FocusEvent) => {
+			if (wanted && triggerOf(event.target) === wanted) hide();
+		};
 		const options = { capture: true };
 		document.addEventListener("pointerover", over, options);
 		document.addEventListener("pointerout", leave, options);
 		document.addEventListener("pointerdown", press, options);
 		document.addEventListener("keydown", key, options);
 		document.addEventListener("focusin", focus, options);
-		document.addEventListener("focusout", hide, options);
+		document.addEventListener("focusout", blur, options);
 		return () => {
 			clearTimeout(timer);
 			document.removeEventListener("pointerover", over, options);
@@ -159,7 +169,7 @@ export function TooltipProvider({
 			document.removeEventListener("pointerdown", press, options);
 			document.removeEventListener("keydown", key, options);
 			document.removeEventListener("focusin", focus, options);
-			document.removeEventListener("focusout", hide, options);
+			document.removeEventListener("focusout", blur, options);
 		};
 	}, [delay]);
 
