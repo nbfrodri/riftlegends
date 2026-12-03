@@ -1,6 +1,3 @@
-/** Version of the tables below; a migration raises it (plan 13, #730). */
-export const SCHEMA_VERSION = 1;
-
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
  * content, the append-only facts and the current state, whose series records
@@ -41,3 +38,27 @@ CREATE TABLE series (
 	record TEXT NOT NULL
 ) STRICT;
 `;
+
+/**
+ * One step of the schema (plan 13, #730): `MIGRATIONS[0]` takes a career from
+ * v1 to v2, and so on. Its SQL changes the tables; its pure `state` function,
+ * when the core's state changes shape, rewrites the saved state (its JSON).
+ * A migration is never edited once released: a fix is a new migration.
+ */
+export interface Migration {
+	readonly sql: string;
+	readonly state?: (state: string) => string;
+}
+
+/**
+ * The migrations of this build, in order. When adding one, freeze a career of
+ * the version it leaves in `test/fixtures/schema-v<N>.sql`.
+ */
+export const MIGRATIONS: readonly Migration[] = [];
+
+/** The schema a list of migrations leads to: v1 plus one per migration. */
+export const schemaVersionOf = (migrations: readonly Migration[]) =>
+	1 + migrations.length;
+
+/** Version of the tables of this build. */
+export const SCHEMA_VERSION = schemaVersionOf(MIGRATIONS);
