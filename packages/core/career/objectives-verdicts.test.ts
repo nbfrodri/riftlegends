@@ -136,6 +136,24 @@ describe("where a split leaves each team (O3)", () => {
 		]);
 	});
 
+	it("never ranks a better place in an earlier stage above a later stage", () => {
+		const season = seasonOf({
+			playin: [
+				["d", 1],
+				["e", 2],
+			],
+			playoffs: [
+				["a", 1],
+				["b", 2],
+				["c", 3],
+				["d", 4],
+			],
+		});
+		expect(verdictOf(season, "d", "top4")).toEqual([
+			{ objective: "L", met: true, placement: 4 },
+		]);
+	});
+
 	it("waits until every stage of the split is done", () => {
 		const playing = seasonOf({ regular: [["a", 1]], playoffs: "playing" });
 		expect(verdictOf(playing, "a", "notLast")).toEqual([]);
