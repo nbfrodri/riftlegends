@@ -1,0 +1,255 @@
+# Plan 18: meta, estilos regionales y la lectura de cada equipo
+
+- **Estado:** borrador (03-12-2026). Enfoque de tres capas aprobado por el usuario el 03-12; quedan las [decisiones abiertas](#9-decisiones-abiertas-para-el-usuario).
+- **Fase:** 7 (profundidad de gestión).
+- **Parte de:** la decisión «Meta propio de cada carrera» del [registro](../decisions/README.md#producto-y-alcance) (22-11) y la petición del usuario del 22-11 en la [Fase 7 del plan general](00-plan-general.md#fase-7--profundidad-de-gestión).
+- **Depende de:** IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y carrera ([plan 14](14-carrera.md)). Se conecta con el staff (plan 29), los scrims (plan 20) y el scouting (plan 19), que aún no tienen plan: este define la interfaz que usarán.
+
+## 1. Objetivo y alcance
+
+En una carrera, cada parche cambia la fuerza real de los campeones, pero **nadie la ve**. Cada equipo draftea con **su lectura** del meta, que depende de su región y de su staff. Leer mejor el parche que el rival es una ventaja que se puede explotar.
+
+| Capa | Qué es | Quién la ve |
+| --- | --- | --- |
+| 1. **Parche global** | La fuerza real de cada campeón en cada rol. Cambia con cada parche simulado, igual para todos. La partida usa siempre esta | Nadie durante el parche ([decisión 6](#9-decisiones-abiertas-para-el-usuario)) |
+| 2. **Estilo regional** | Preferencias estables de cada región: sobrevalora o infravalora campeones e identidades de composición. Sale de los picks y vetos reales por liga y deriva despacio entre temporadas | Se deduce de lo que se juega en cada liga |
+| 3. **Lectura de cada equipo** | Su tier list: fuerza real + sesgo de su región + error que depende de su staff y su práctica. Un buen staff lee antes el parche nuevo; uno malo se queda en el meta anterior | Cada equipo la suya; el usuario, la de su staff |
+
+| Entra | Queda fuera |
+| --- | --- |
+| Fuerza real por campeón y rol, parches con su semilla, notas del parche, estilos regionales desde datos reales, deriva entre temporadas, lectura por equipo, IA de draft con la lectura, pantalla Meta, tier del pool con la lectura, estilo de cada liga | **Maestría** (0–100): plan 20; este plan le da el hecho `meta.patched` para que un parche la baje |
+| Interfaz para el staff (plan 29) y los scrims (plan 20), con valores provisionales hasta que existan | Campeones nuevos y reworks: la carrera usa siempre su copia del contenido |
+| Migración de las carreras guardadas | Draft rápido y Torneo fuera de la carrera: siguen con la tier list del contenido (decisión del 22-11; [decisión 7](#9-decisiones-abiertas-para-el-usuario)) |
+| | Counters y sinergias que cambian con el parche: [decisión 8](#9-decisiones-abiertas-para-el-usuario) |
+
+## 2. Datos reales por liga
+
+El snapshot ya tiene, por liga, cada partida de 2026 con picks, vetos, roles, ganador, duración y parche (`packages/core/content/real/<liga>.json`).
+
+| Liga | Partidas | Duración media | Kills por minuto | Más presentes que la media (pp) | Menos presentes (pp) |
+| --- | ---: | ---: | ---: | --- | --- |
+| LCK | 502 | 32,2 | 0,91 | Bard +14, Karma +9, Lucian +7 | Akali −13, Kai'Sa −6, Naafiri −6 |
+| LPL | 675 | 32,4 | 0,90 | Poppy +9, Naafiri +8, Orianna +7 | Anivia −8, Bard −7, Pantheon −7 |
+| LEC | 383 | 33,6 | 0,83 | Nautilus +18, Azir +16, Anivia +10 | Lee Sin −13, Naafiri −12, Lucian −11 |
+| LCS | 260 | 32,7 | 0,79 | Ziggs +13, Cassiopeia +13, Nocturne +11 | Sivir −11, Ashe −10, Orianna −8 |
+| LCP | 283 | 32,5 | 0,91 | Lee Sin +15, Nocturne +10, Malphite +9 | Karma −13, Vi −12, Orianna −9 |
+| CBLOL | 275 | 32,8 | 0,83 | Aatrox +17, Syndra +10, Zoe +10 | Poppy −18, Azir −17, Rumble −9 |
+
+Presencia = picks + vetos por partida; diferencia con la media de las seis ligas. Medido el 03-12-2026.
+
+**Conclusión:** las ligas se diferencian mucho en **qué campeones** juegan (±10 a 18 pp) y poco en el **ritmo** (0,79 a 0,91 kills por minuto; 32 a 34 min). Los tópicos («la LPL pelea pronto») no se ven en el ritmo de 2026. El estilo se mide en campeones e identidades; el ritmo solo entra si el dato lo respalda (M14).
+
+## 3. Lista de tests
+
+### Parche global (`packages/core/meta`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| M1 | **Fuerza inicial = contenido:** al crear la carrera, ordenar la fuerza por rol con los cupos de #401 da exactamente el tier del contenido | Empates de fuerza: por id, como en el pipeline |
+| M2 | **Sin parches, nada cambia:** una carrera en el parche 0 juega sus partidas con los mismos tiers que hoy; la partida da los mismos hechos | Golden de la temporada (#656) con la lectura apagada |
+| M3 | **Cupos estables** (propiedad): tras cualquier número de parches, cada rol mantiene el reparto S+ 3 %, S 8 %, A 17 %, B 27 %, C 30 %, D 15 % | Rol con menos de 20 campeones |
+| M4 | **Determinismo:** misma semilla y mismas partidas, mismo parche en Linux y Windows; semilla distinta, parche distinto | Dos carreras con el mismo equipo y semillas distintas acaban con metas distintas |
+| M5 | **Nerf a lo que domina:** un campeón con presencia o tasa de victoria por encima del umbral en el parche nunca sube en el siguiente | Muestra pequeña (< `SMALL_SAMPLE` partidas): no cuenta como dominante |
+| M6 | **Mejora a lo olvidado:** un campeón sin picks en todo el parche no baja | Campeón que solo juega una región |
+| M7 | **Tamaño acotado:** cada parche cambia entre `min` y `max` campeones, cada cambio como mucho `maxStep` de fuerza; la fuerza queda dentro de sus límites | Campeón ya en el límite que debería bajar más |
+| M8 | **Flujo propio:** el parche sale de su ámbito RNG (`metaPatch`); ningún otro flujo se mueve | Partidas del mismo día que el parche |
+| M9 | **La partida usa la fuerza real:** la causa `meta` del sim lee el tier real del parche, nunca la lectura de un equipo | Dos equipos que leen distinto el mismo campeón: misma causa `meta` |
+| M10 | **Notas del parche:** cada cambio sale en las notas con su dirección (mejora o nerf), su rol y su motivo (dominaba, olvidado, ajuste); nunca con la cifra de fuerza | Parche sin cambios en un rol |
+
+### Estilo regional (`tools/data-pipeline` y `packages/core/meta`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| M11 | **Sesgo desde datos:** el sesgo de cada liga por campeón y rol sale de su presencia frente a la media, encogido por la muestra; reproducible desde el snapshot | Campeón con 2 partidas en la liga: sesgo casi 0 |
+| M12 | **Tope:** ningún sesgo pasa de `regionCap` ([decisión 1](#9-decisiones-abiertas-para-el-usuario)) | Nautilus en la LEC (+18 pp) |
+| M13 | **Identidades:** cada liga tiene un sesgo por identidad de composición del plan 08, medido con la misma detección de identidades sobre sus partidas | Liga sin ninguna partida de una identidad |
+| M14 | **Ritmo solo con dato:** el sesgo por curva de poder (early, mid, late) solo es distinto de 0 si la diferencia de ritmo de la liga supera el umbral | Las seis ligas de 2026 (diferencias pequeñas) |
+| M15 | **Herencia:** una segunda división usa el estilo de su región; el contenido ficticio, estilo neutro (y la IA juega igual que hoy) | Equipo sin liga |
+| M16 | **Calibración:** con el sesgo regional, `pnpm calibrate` mejora el top 3 de validación **por liga** sin empeorar el global (#468) | Liga con menos partidas (LCS) |
+| M17 | **Deriva entre temporadas:** al cerrar la temporada, cada estilo se mueve como mucho `driftStep`, con su semilla (`metaStyle`); durante la temporada no cambia | Región que gana el mundial: su estilo atrae a los demás ([decisión 3](#9-decisiones-abiertas-para-el-usuario)) |
+
+### Lectura de cada equipo
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| M18 | **Lectura = real + sesgo + error:** la fuerza leída es la real (mezcla de la anterior y la nueva según el avance), más el sesgo de su región, más su error; el desglose dice cuánto pone cada parte (solo en tests y depuración) | Avance 0: la del parche anterior |
+| M19 | **Mejor staff, menos error** (propiedad): con más calidad de análisis, el error medio nunca sube | Análisis 0 y 100 |
+| M20 | **Avance con la práctica** (propiedad): cada partida oficial y cada scrim en el parche suben el avance, más con mejor análisis; nunca pasa de 1 | Equipo sin partidas en todo el parche |
+| M21 | **Error estable dentro del parche:** el error de un equipo con un campeón sale de `metaReading` con (equipo, parche, campeón, rol); misma lectura cada vez que se pide | Recargar la carrera a mitad del parche |
+| M22 | **Valores provisionales:** sin plan 29, la calidad de análisis es la nota del coach; sin plan 20, la práctica son solo las partidas oficiales | Equipo sin coach: análisis medio |
+| M23 | **Lectura del usuario = la de su staff:** las vistas de la carrera nunca devuelven la fuerza real ni la lectura de otro equipo | Comprobación sobre todos los DTO de vista de `meta` y del draft |
+
+### IA de draft y carrera
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| M24 | **La IA draftea con su lectura:** el componente `meta` y `firstPick` leen el tier de la lectura del equipo; `ai.decided` lo explica como «lectura de su staff» | Personalidad `meta`: pesa más la lectura, así que se equivoca más cuando lee mal |
+| M25 | **Lectura explotable:** si un equipo sobrevalora un campeón débil y el rival no, el primero lo elige más y pierde más con él (Monte Carlo, 600 series, mismos jugadores) | Los dos leen igual: sin ventaja |
+| M26 | **Internacionales:** dos equipos de regiones distintas, con el mismo staff, valoran distinto el campeón que separa sus estilos y lo eligen con frecuencias distintas | Mismo equipo en su liga y en el MSI: misma lectura |
+| M27 | **Sesgo en identidades:** el componente `identity` suma el sesgo de la región del equipo | Región neutra: igual que hoy |
+| M28 | **Calendario:** el parche llega en sus días ([decisión 5](#9-decisiones-abiertas-para-el-usuario)), una sola vez; una serie a medias termina en el parche en que empezó | Parche el mismo día que una serie del usuario |
+| M29 | **Persistencia:** cerrar y reabrir la carrera a mitad de parche da la misma lectura y el mismo siguiente parche que seguir sin cerrar | Carrera guardada antes del plan: migra al parche 0 con `career.upgraded` (#730) |
+| M30 | **Coste:** simular un año competitivo IA contra IA tarda como mucho un 3 % más que sin el plan | Misma máquina |
+
+### Interfaz (`apps/desktop`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| M31 | La pantalla **Meta** de la carrera muestra la tier list del staff por rol, con su confianza en palabras (baja, media, alta) y lo que cambió desde el parche anterior | Primer día de un parche: confianza baja |
+| M32 | El día del parche, las notas se ven en Inicio y en Meta; es una parada de «Continuar» | Parche sin cambios para los campeones de la plantilla |
+| M33 | En el draft de la carrera, el tier del pool es el de la lectura del staff; en el draft rápido, el del contenido | Cambiar de modo sin reiniciar |
+| M34 | En la página de cada liga (Competición), una pestaña **Estilo** muestra lo que esa liga juega más y menos que la media y sus identidades, con las partidas de la carrera | Liga sin partidas todavía: el dato real del inicio |
+| M35 | Textos en ES y EN, sin cifras de fuerza, sin punto medio, con lector de pantalla | — |
+
+## 4. Diseño
+
+### Modelo de datos
+
+| Pieza | Forma | Dónde vive |
+| --- | --- | --- |
+| `power` | Entero en punto fijo (escala 10.000) por campeón y rol | Estado de la carrera; el inicial, en el contenido |
+| Tier | Se deriva: cupos de #401 sobre `power`, por rol | Función pura `tiersOf(power)` |
+| `Patch` | Número, día y cambios `{ champion, role, step, reason }` | Hecho `meta.patched` y estado |
+| `RegionStyle` | Por región: sesgo por campeón y rol (disperso), por identidad y por curva de poder | Contenido (`region-styles.json`) y estado (tras la deriva) |
+| `TeamProgress` | Por equipo: parche y avance (0 a 10.000) | Estado de la carrera |
+| Lectura | No se guarda: se calcula de lo anterior y se cachea por (equipo, parche, avance) | `packages/core/meta/reading.ts` |
+
+- **Fuerza inicial:** el pipeline publica, con el tier, la puntuación de presencia que ya usa para ordenar (#401), normalizada. Así el orden dentro de cada tier se conserva (M1). En el contenido ficticio, el centro de su tier con desempate por id.
+- **Nombre del parche:** sigue al del contenido (16.23.1 es el 26.23): el primero de la carrera es el 26.24. Es solo un nombre.
+
+### Parches
+
+1. **Estadísticas del parche:** presencia y tasa de victoria por campeón y rol en todas las partidas de la carrera desde el parche anterior, de todas las ligas (salen de los hechos de las series).
+2. **Candidatos:** dominantes (presencia o victorias sobre el umbral, con muestra suficiente) para nerf; olvidados (presencia baja) para mejora; más una parte al azar para ajustes ([decisión 5](#9-decisiones-abiertas-para-el-usuario)).
+3. **Elección y tamaño:** del flujo `deriveSeed(seed, SCOPES.metaPatch, parche)`; cada cambio mueve `power` entre `minStep` y `maxStep`, dentro de sus límites.
+4. **Tiers nuevos** por cupos (M3), hecho `meta.patched` y notas generadas de los cambios (plantillas i18n).
+
+Como la presencia sale de lo que **creen** los equipos y la tasa de victoria de lo que **es**, el bucle se corrige solo: un campeón sobrevalorado tiene mucha presencia y pocas victorias.
+
+### Estilo regional
+
+- **Pipeline** (`tools/data-pipeline/region-styles.ts`): por liga, el ranking por cupos de su presencia se compara con el global; la diferencia en pasos de tier se encoge con `n / (n + k)` y se recorta a `regionCap`. Las identidades se miden con la detección del plan 08 sobre los picks de cada partida. Salida: `content/real/region-styles.json`, con procedencia CC BY-SA como el resto del snapshot.
+- **Deriva** (al cerrar la temporada, flujo `metaStyle`): cada sesgo se mueve hacia el estilo de la región campeona del mundial una fracción, más un paso pequeño al azar, recortado a `driftStep` y a `regionCap` ([decisión 3](#9-decisiones-abiertas-para-el-usuario)).
+
+### Lectura de cada equipo
+
+```
+real visto  = power_anterior + (power_nuevo − power_anterior) × avance
+lectura     = real visto + sesgo de su región + error
+error       = tirada en [−A, A] de metaReading(equipo, parche, campeón, rol), con A = amplitud(análisis)
+avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim(análisis))
+```
+
+- **Notas:** todos parten del mismo avance inicial, porque las notas dicen la dirección de cada cambio.
+- **Entradas externas** (interfaz para otros planes):
+
+| Entrada | Rango | Hoy (provisional) | Con su plan |
+| --- | --- | --- | --- |
+| `analysis` | 0–100 | Nota del coach (la que ya usa la dificultad de la IA) | Analistas y head coach (plan 29) |
+| `practice` | Partidas en el parche | Partidas oficiales | Más scrims ponderados (plan 20) |
+
+- **Tier leído:** cupos sobre la lectura, igual que el real. La IA sigue viendo tiers, así que la calibración de #468 vale.
+- **Desglose:** `ai.decided` dice que el tier es «según su staff». Las partes (real, sesgo y error) solo salen en tests y en la herramienta de depuración, nunca en una vista (M23).
+
+### Cómo la usa cada sistema
+
+| Sistema | Qué lee | Cambio |
+| --- | --- | --- |
+| Partida (`match/profile/factors.ts`) | Tier real del parche | Recibe el contenido con los tiers del parche en vez de los del contenido |
+| IA de draft (`ai/lanes.ts`, `components/meta.ts`, `components/pick.ts`) | Tier leído del equipo | `AiSettings` lleva una lectura opcional; sin ella, el tier del contenido (draft rápido y Torneo). La caché de `lanes` se indexa también por lectura |
+| IA de draft (`components/identity.ts`) | Sesgo por identidad de su región | Suma al componente `identity` |
+| Elección de lado (`side-choice.ts`) | Tier leído | Igual que la IA |
+| Carrera (`career/`) | Calendario de parches y avance | Parche en sus días y avance tras cada serie |
+| Maestría (plan 20) | `meta.patched` | Fuera de este plan |
+
+### Interfaz (alto nivel)
+
+| Superficie | Qué muestra |
+| --- | --- |
+| **Meta** (nueva sección de la carrera) | Tier list del staff por rol, confianza en palabras, cambios desde el parche anterior y notas del parche |
+| Inicio y «Continuar» | Aviso y parada el día del parche |
+| Draft de la carrera | Tier del pool y de la ficha de campeón con la lectura del staff |
+| Competición, página de liga | Pestaña **Estilo**: más y menos jugados que la media e identidades preferidas, con las partidas de la carrera |
+| Ficha de campeón | Tier leído por rol y su evolución por parche |
+
+### `SIM_VERSION`, goldens y RNG
+
+- Ámbitos nuevos `metaPatch`, `metaStyle` y `metaReading`, los siguientes libres de `SCOPES` al implementarse.
+- Sin parches ni lectura, la partida no cambia (M2). La lectura de la IA sí cambia los drafts de la carrera desde el primer día (sesgo regional): sube `SIM_VERSION` y se regenera el golden de la temporada. Draft rápido y Torneo no cambian.
+- Las carreras guardadas migran al parche 0 con la fuerza del contenido y avance completo; `career.upgraded` lo registra (#730).
+
+### Dónde vive cada cosa
+
+| Pieza | Ubicación |
+| --- | --- |
+| Fuerza, tiers y parches | `packages/core/meta/power.ts`, `tiers.ts`, `patch.ts`, `notes.ts` |
+| Estilos y deriva | `packages/core/meta/region-style.ts`, `tools/data-pipeline/region-styles.ts` |
+| Lectura | `packages/core/meta/reading.ts` |
+| Contratos | `packages/contracts/meta/` (hechos y vistas) |
+| IA | `packages/core/ai/lanes.ts`, `components/meta.ts`, `components/identity.ts`, `choose.ts` |
+| Carrera y persistencia | `packages/core/career/`, `packages/persistence` (migración) |
+| Interfaz | `apps/desktop/src/renderer/career/meta/`, página de liga de Competición |
+
+## 5. Qué reutiliza
+
+| Pieza existente | Uso |
+| --- | --- |
+| Cupos de tier por rol (#401, `rankTiers`) | Tiers reales y leídos |
+| Snapshot por liga con picks, vetos y roles | Estilos regionales |
+| Detección de identidades (plan 08) | Sesgo por identidad |
+| `pnpm calibrate` (#468) | Medir que el sesgo mejora el top 3 por liga (M16) |
+| Nota del coach y dificultad (plan 07) | Calidad de análisis provisional |
+| Hechos de las series (plan 13) | Estadísticas de cada parche |
+| Migraciones y `career.upgraded` (#730) | Carreras guardadas |
+| Ficha de campeón y pool del draft | Mostrar el tier leído |
+
+## 6. Riesgos
+
+- **Meta que se dispara:** nerfs y mejoras en bucle. Los cupos fijan la distribución (M3) y `maxStep` limita cada parche.
+- **Sesgo regional que domina al nivel:** una región que lee mal pierde los internacionales. `regionCap` y M16 lo acotan.
+- **Fuga de la fuerza real:** la causa `meta` de la partida es la suma de los cinco tiers reales. Con muchas partidas se puede intuir. Es aceptable: así aprenden también los equipos reales ([decisión 6](#9-decisiones-abiertas-para-el-usuario)).
+- **Coste:** una lectura por equipo y día. Se cachea por (equipo, parche, avance); M30 lo vigila.
+- **Planes 20 y 29 sin escribir:** la interfaz `analysis` y `practice` puede cambiar al redactarlos.
+
+## 7. Troceado en issues (propuesto, sin crear)
+
+| # | Issue | Área | Test que lo cierra | Depende de |
+| --- | --- | --- | --- | --- |
+| 1 | `feat(data-pipeline)`: publish champion power with its tier | `area:data-pipeline` | M1 | — |
+| 2 | `feat(core)`: champion power, quota tiers and the patch-zero career state | `area:core` | M1–M3, M29 (migración) | 1 |
+| 3 | `feat(core)`: seeded patches that nerf what dominates and buff the forgotten | `area:core` | M4–M8, M10 | 2 |
+| 4 | `feat(match)`: matches read the true patch tier | `area:match` | M9, M2; `SIM_VERSION` | 2 |
+| 5 | `feat(data-pipeline)`: regional styles from real per-league picks and bans | `area:data-pipeline` | M11–M15 | — |
+| 6 | `feat(core)`: each team's meta reading with region bias and staff error | `area:core` | M18–M23 | 2, 5 |
+| 7 | `feat(draft)`: the draft AI drafts with its team's reading | `area:draft` | M24–M27, M16, M30; `SIM_VERSION` | 6 |
+| 8 | `feat(core)`: patches on the career calendar | `area:core` | M28, M29 | 3, 7 |
+| 9 | `feat(desktop)`: Meta section, patch notes and the staff's tier in the draft | `area:ui` | M31–M33, M35; capturas | 8 |
+| 10 | `feat(desktop)`: league style tab in Competition | `area:ui` | M34, M35 | 5 |
+| 11 | `feat(core)`: regional styles drift between seasons | `area:core` | M17 | 6 y la segunda temporada (Fase 6) |
+
+1 y 5 pueden ir en paralelo. Los planes 20 y 29 sustituyen después las entradas provisionales (M22). Cada issue actualiza este plan y el registro de decisiones que deje inexactos.
+
+## 8. Valores iniciales (a calibrar)
+
+| Constante | Valor inicial | Se calibra con |
+| --- | --- | --- |
+| `regionCap` | 1 paso de tier | M16 |
+| Amplitud del error | ±1 paso con análisis 0; ±0,25 con 100 | M25 |
+| Avance | 0,3 por las notas; el staff medio llega a 0,8 tras 5 partidas oficiales | M25 |
+| Cambios por parche | 8 a 14 campeones; paso de 0,5 a 1,5 tiers | Monte Carlo de 10 temporadas: ningún campeón en S+ más de 4 parches seguidos |
+| `driftStep` | 0,25 pasos por temporada; 20 % hacia la región campeona | M17 |
+
+Los valores viven en `rules.meta` del contenido, no en el código.
+
+## 9. Decisiones abiertas para el usuario
+
+| # | Pregunta | Opciones | Recomendación |
+| --- | --- | --- | --- |
+| 1 | **¿Cuánto pesa el sesgo regional?** | a) Suave: hasta medio tier. b) Medio: hasta 1 tier. c) Fuerte: hasta 2 tiers | **b**: se nota que cada región juega distinto (Nautilus en la LEC, Aatrox en el CBLOL) sin que su estilo decida los internacionales |
+| 2 | **¿Cuánto se equivoca el staff?** | a) Poco: ±0,5 tiers el peor. b) Medio: ±1 tier el peor y ±0,25 el mejor. c) Mucho: ±2 tiers el peor. Y: ¿el buen staff corrige también el sesgo regional? | **b**, y el staff **no** corrige el sesgo: es el estilo del equipo, no un error. El staff acorta el retraso tras cada parche |
+| 3 | **¿Cada cuánto deriva el estilo regional?** | a) Nunca: estilos fijos del dato real. b) Una vez por temporada, al cerrarla, hacia la región campeona del mundial más un poco de azar. c) En cada split | **b**: estable en la temporada y vivo entre temporadas |
+| 4 | **¿Ve el usuario la lectura de otras regiones?** | a) No: solo lo que juegan (pestaña Estilo). b) Una estimación con su error, que mejora con analistas y scouting (plan 19). c) Todo visible | **a** ahora y **b** con el plan 19 |
+| 5 | **¿Cada cuánto hay parche?** | a) Solo entre splits (3 al año). b) Entre splits y antes de cada internacional (unos 5). c) Cada dos semanas, como el real (unos 24) | **b**: cada parche importa y obliga a adaptarse, sin llenar el calendario de paradas. Cambios: 70 % por dominancia u olvido y 30 % de ajustes al azar |
+| 6 | **¿Se revela alguna vez la fuerza real?** | a) Nunca. b) Al cerrar cada parche, las notas del siguiente dicen lo que estaba más fuerte o más débil de lo que creía tu staff (los 5 mayores). c) Siempre, como opción de Ajustes | **b**: el usuario aprende si su staff lee bien sin perder el misterio durante el parche |
+| 7 | **¿Estilos regionales en draft rápido y Torneo?** | a) No: tier list del contenido para todos. b) Sí, sin parches ni error | **a**: la decisión del 22-11 dice que el draft rápido usa la tier list del contenido |
+| 8 | **¿Los parches cambian counters y sinergias?** | a) No en esta versión: solo la fuerza; counters y sinergias en un issue posterior. b) Sí: cada cambio mueve un poco los counters del campeón | **a**: la fuerza ya cambia el draft y la partida; la petición del 22-11 queda para un issue aparte |
