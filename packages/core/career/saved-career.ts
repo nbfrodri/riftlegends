@@ -43,10 +43,19 @@ export function saveCareer(
 	state: CareerState,
 	previous?: CareerState,
 ): SavedSeason {
-	const { id, team, versions, set, season } = careerOf(state);
+	const { id, team, versions, set, objectives, verdicts, season } =
+		careerOf(state);
 	const { kept, series } = keepSeason(season, previous?.career?.season);
 	return {
-		state: writeState({ id, team, versions, set, season: kept }),
+		state: writeState({
+			id,
+			team,
+			versions,
+			set,
+			objectives,
+			verdicts,
+			season: kept,
+		}),
 		series,
 	};
 }
