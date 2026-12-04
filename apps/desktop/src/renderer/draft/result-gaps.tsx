@@ -20,8 +20,6 @@ const handleOf = (options: SeriesOptions, player: string) =>
 
 /** A full bar is the biggest lead of the table, and at least this much. */
 const MIN_SCALE = { rating: 10, gold: 1000 };
-/** Width of a full bar, in pixels; the amount follows its end. */
-const BAR = 22;
 
 /**
  * Photo (silhouette without one) with the champion as a badge on its inner
@@ -37,33 +35,30 @@ function Player(props: {
 	const champion = championLabel(props.options, props.lane.champion);
 	const left = props.edge === "left";
 	const parts = [
-		<span key="photo" className="flex">
+		<span key="photo" className="relative flex">
 			<PlayerPortrait
 				id={props.lane.player}
 				handle={handle}
-				size="h-[clamp(26px,3.4vh,52px)] w-[clamp(20px,2.6vh,40px)]"
+				size="h-(--photo) w-[calc(var(--photo)*0.77)]"
 			/>
-		</span>,
-		<span
-			key="champion"
-			className={`relative flex self-end ring-2 ring-panel [&_[role=img]]:size-[clamp(16px,2.1vh,32px)] ${left ? "-ml-2" : "-mr-2"}`}
-		>
-			<ChampionPortrait
-				id={props.lane.champion}
-				label={champion}
-				size="compact"
-			/>
+			<span
+				className={`absolute bottom-0 flex ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.5)] ${left ? "right-0 translate-x-1/2" : "left-0 -translate-x-1/2"}`}
+			>
+				<ChampionPortrait
+					id={props.lane.champion}
+					label={champion}
+					size="compact"
+				/>
+			</span>
 		</span>,
 		<Tooltip key="name" heading={handle} content={champion}>
-			<span
-				className={`min-w-0 ${left ? "ml-1 text-left" : "mr-1 text-right"}`}
-			>
-				<span className="block truncate font-bold text-[clamp(11px,0.75vw,17px)] leading-[1.25]">
+			<span className={`min-w-0 ${left ? "text-left" : "text-right"}`}>
+				<span className="block truncate font-bold leading-[1.25]">
 					{handle}
 				</span>
 				<span
 					aria-hidden="true"
-					className="block truncate text-[clamp(11px,0.75vw,17px)] text-muted leading-[1.15]"
+					className="block truncate text-[0.9em] text-muted leading-[1.2]"
 				>
 					{champion}
 				</span>
@@ -73,7 +68,7 @@ function Player(props: {
 	return (
 		<td className="px-0.5 py-0">
 			<span
-				className={`grid items-center ${left ? "grid-cols-[auto_auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_auto_auto]"}`}
+				className={`grid items-center gap-[calc(var(--photo)*0.25+4px)] ${left ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_auto]"}`}
 			>
 				{left ? parts : parts.reverse()}
 			</span>
@@ -82,9 +77,11 @@ function Player(props: {
 }
 
 /**
- * One line of the centre: its icon in the middle and, on the leader's half, a
- * bar growing outwards with the amount, unsigned, at its end. A tie has no
- * bar and says so next to the icon. Screen readers hear `spoken` instead.
+ * One line of the centre, in five fixed columns shared by every row (#1016):
+ * each side's amount, its bar track, and the icon in the middle. The leader's
+ * bar grows outwards from the icon with the amount, unsigned, beyond its
+ * track. A tie has no bar and says so next to the icon. Screen readers hear
+ * `spoken` instead.
  */
 function Lead(props: {
 	metric: "rating" | "gold";
@@ -96,40 +93,46 @@ function Lead(props: {
 	spoken: string;
 }) {
 	const { t } = useTranslation();
-	const half = (side: Side) =>
+	const amount = (side: Side) =>
 		props.side === side ? (
 			<span
-				className={`flex min-w-0 items-center gap-1 ${side === "blue" ? "flex-row-reverse" : ""}`}
+				aria-hidden="true"
+				data-amount={props.metric}
+				data-side={side}
+				className={`truncate font-bold text-(--side) ${side === "blue" ? "text-right" : "text-left"}`}
 			>
-				<span
-					data-bar={props.metric}
-					data-side={side}
-					className="h-1.5 shrink-0 bg-(--side)"
-					style={{
-						width: (BAR * Math.max(8, Math.min(100, props.width))) / 100,
-					}}
-				/>
-				<span
-					aria-hidden="true"
-					data-side={side}
-					className="truncate font-bold text-(--side)"
-				>
-					{props.text}
-				</span>
+				{props.text}
 			</span>
 		) : (
 			<span />
 		);
+	const track = (side: Side) => (
+		<span className={`flex h-[0.45em] ${side === "blue" ? "justify-end" : ""}`}>
+			{props.side === side && (
+				<span
+					data-bar={props.metric}
+					data-side={side}
+					className="h-full bg-(--side)"
+					style={{ width: `${Math.max(8, Math.min(100, props.width))}%` }}
+				/>
+			)}
+		</span>
+	);
 	return (
-		<span className="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)] items-center gap-1 leading-[13px]">
-			{half("blue")}
-			<span aria-hidden="true" className="flex justify-center">
+		<span className="grid grid-cols-[minmax(0,1fr)_var(--track)_1.3em_var(--track)_minmax(0,1fr)] items-center gap-x-[0.35em] leading-[1.3]">
+			{amount("blue")}
+			{track("blue")}
+			<span
+				aria-hidden="true"
+				className="flex justify-center [&_img]:size-[1.15em] [&_svg]:size-[1.15em]"
+			>
 				{props.icon}
 			</span>
+			{track("red")}
 			{props.side ? (
-				half("red")
+				amount("red")
 			) : (
-				<span aria-hidden="true" className="text-left text-muted">
+				<span aria-hidden="true" className="truncate text-left text-muted">
 					{t("draft.result.gaps.even")}
 				</span>
 			)}
@@ -154,6 +157,8 @@ export function GapsTable(props: {
 	/** Colour of a team: a side in a game, the first or second team in a series. */
 	sideOf: (team: string) => Side;
 	name: string;
+	/** Layout classes from the screen; the panel takes the height it is given. */
+	className?: string;
 }) {
 	const { t, i18n } = useTranslation();
 	const format = numbers(i18n.language);
@@ -203,27 +208,32 @@ export function GapsTable(props: {
 		);
 
 	return (
-		<section className="flex min-h-0 flex-col bg-panel px-3 py-3 short:py-2 [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
+		// #1016: a size container; its height shares out the five rows and its
+		// width keeps the names whole, so photos, text and bars follow the panel.
+		<section
+			className={`flex min-h-0 flex-col bg-panel px-3 py-3 [container-type:size] short:py-2 [--photo:clamp(26px,min(14cqh,6.5cqw),72px)] [--track:clamp(20px,4.5cqw,64px)] [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)] ${props.className ?? ""}`}
+		>
 			<div className="flex items-baseline justify-between gap-2">
-				<h2 className="whitespace-nowrap font-bold font-display text-[19px] leading-tight tracking-heading">
+				<h2 className="whitespace-nowrap font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 					{t("draft.result.gaps.title")}
 				</h2>
 				<strong
-					className={`text-right text-[13px] ${flagged.length > 0 ? "text-action" : "text-muted"}`}
+					className={`text-right text-[clamp(13px,0.9vw,18px)] ${flagged.length > 0 ? "text-action" : "text-muted"}`}
 				>
 					{gapCall()}
 				</strong>
 			</div>
 			<table
 				aria-label={props.name}
-				className="mt-0.5 w-full flex-1 table-fixed text-[clamp(13px,0.8vw,16px)] tabular-nums"
+				className="mt-0.5 w-full flex-1 table-fixed text-[clamp(12px,min(5cqh,2.3cqw),21px)] tabular-nums"
 			>
+				{/* Percentages, so the centre column keeps its place in every row. */}
 				<colgroup>
-					<col />
-					<col className="w-9" />
-					<col className="w-[194px]" />
-					<col className="w-9" />
-					<col />
+					<col className="w-[25.5%]" />
+					<col className="w-[6.5%]" />
+					<col className="w-[36%]" />
+					<col className="w-[6.5%]" />
+					<col className="w-[25.5%]" />
 				</colgroup>
 				{/* Visually hidden to fit 1280×720: the rows mirror the page header (#507). */}
 				<thead className="sr-only">
@@ -268,16 +278,16 @@ export function GapsTable(props: {
 							>
 								<Player lane={a} options={props.options} edge="left" />
 								<td
-									className={`px-0.5 text-center text-[15px] ${ratingLeader === a ? "font-bold" : "text-muted"}`}
+									className={`px-0.5 text-center text-[1.2em] ${ratingLeader === a ? "font-bold" : "text-muted"}`}
 								>
 									{format.format(a.rating)}
 								</td>
-								<th scope="row" className="px-1 py-0 font-normal text-[12px]">
+								<th scope="row" className="px-1 py-0 font-normal text-[0.9em]">
 									<span className="sr-only">
 										{roleLabel(gap.role)}
 										{isBiggest && `, ${t("draft.result.gaps.biggest")}`}
 									</span>
-									<span className="grid">
+									<span className="grid gap-[0.2em]">
 										<Lead
 											metric="rating"
 											icon={<GameRoleIcon role={gap.role} size={16} />}
@@ -317,7 +327,7 @@ export function GapsTable(props: {
 									</span>
 								</th>
 								<td
-									className={`px-0.5 text-center text-[15px] ${ratingLeader === b ? "font-bold" : "text-muted"}`}
+									className={`px-0.5 text-center text-[1.2em] ${ratingLeader === b ? "font-bold" : "text-muted"}`}
 								>
 									{format.format(b.rating)}
 								</td>
