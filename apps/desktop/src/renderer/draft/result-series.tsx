@@ -198,7 +198,7 @@ function KeyMoment({ game }: { game: GameResult }) {
 	});
 	// Inline flow: the text follows the time and wraps under it, whole (#536).
 	return (
-		<span className="block text-[13px] leading-[15px] [overflow-wrap:anywhere]">
+		<span className="block text-[0.93em] leading-[1.15] [overflow-wrap:anywhere]">
 			<time className="mr-1.5 font-bold text-action">
 				{clock(event.minute * 60 + event.second)}
 			</time>
@@ -227,13 +227,13 @@ function Recap(props: {
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
 	return (
-		<section className="bg-panel px-4 py-2">
-			<h2 className="font-bold font-display text-[19px] leading-tight tracking-heading">
+		<section className="bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
+			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.recap.title")}
 			</h2>
 			<table
 				aria-label={t("draft.result.recap.name")}
-				className="mt-1 w-full table-fixed text-[14px] leading-5 tabular-nums"
+				className="mt-1 w-full table-fixed leading-[1.45] tabular-nums"
 			>
 				<thead className="text-left text-muted">
 					<tr>
@@ -321,11 +321,11 @@ export function SeriesReport(props: {
 	const teamA = props.games[0]?.blue ?? "";
 	const sideOf = (team: string) => (team === teamA ? "blue" : "red");
 	return (
-		<div className="grid min-w-0 gap-3">
+		<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-3">
 			{props.summary?.mvp && (
 				<Mvp mvp={props.summary.mvp} games={props.games} />
 			)}
-			<div className="grid grid-cols-2 items-stretch gap-3">
+			<div className="grid min-h-0 flex-[1_0_auto] grid-cols-2 items-stretch gap-3">
 				<Recap games={props.games} teamA={teamA} onOpen={props.onOpen} />
 				<GapsTable
 					gaps={gapsOfSeries(props.games, props.summary)}
