@@ -13,6 +13,18 @@
 - **Fase 7 (plan 21):** moral y química completas.
 - **Atributos visibles:** los atributos de cada jugador se mostrarán en su perfil y en el mercado (plan 15) y al pasar el ratón en el draft (plan 09). De los rivales se verá lo que permita el scouting (plan 19). Este plan los define y los usa; la UI llega en esos planes.
 
+## Cómo se le explica al jugador
+
+La partida se juega sola, minuto a minuto, hasta que cae un nexo: nadie decide el ganador de antemano. Cada jugada (línea, gank, pelea, dragón, torre) es una disputa que gana un lado con cierta probabilidad. Esa probabilidad sale de los jugadores vivos y sus atributos, del draft, de la maestría, del oro y de la forma del día. Tú decides antes de empezar: el draft, el reparto de roles y el plan de partida (ritmo, objetivos y riesgo). Ir por delante ayuda, pero no asegura nada: un equipo de late puede remontar y un plan arriesgado puede tirar una ventaja.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Partida | Reloj con pausa y velocidad (×1, ×4, ×16), ventaja de oro por minuto, torres e inhibidores, fosos con su próximo objetivo y el cara a cara (K/D/A, CS, oro, visión, ulti y hechizos con su recarga) |
+| Registro de eventos | Cada jugada con su minuto y «Ventaja por…» o «Desventaja por…», más notas de vivos («Pelearon 4 contra 5»), recursos («Pelearon sin la ulti de su jungla») y mental («Su mid acusó la presión») |
+| Resultado | Por jugador: K/D/A, oro, daño, visión, participación y nota de 0 a 100; diferencias por rol y las tres disputas decisivas con su porqué |
+
+Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../guia/composiciones.md).
+
 ## Lista de tests
 
 ### Estructura
