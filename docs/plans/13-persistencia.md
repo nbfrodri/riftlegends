@@ -339,9 +339,22 @@ Como en la app (#729, 02-12): carrera real con T1 (semilla 9), días por lotes d
 
 Serializar es la mayor parte (p95 de 14 a 21 ms). Con el portátil cargado por otros procesos (carga 10) el p95 sube a 60–100 ms; con poca carga cumple con margen.
 
+Con WAL y `synchronous=FULL` (#845, 03-12, desde #857): misma carrera, portátil en reposo (carga 1,5), dos pasadas iguales. Para comparar, la misma máquina con el diario por defecto (rollback):
+
+| Comando | WAL: mediana | WAL: p95 | Rollback: p95 |
+| --- | --- | --- | --- |
+| Lote que deja el día a medias | 28,5 ms | 43,8 ms | 48,6 ms |
+| Lote que cierra el día | 28,4 ms | 40,2 ms | 43,3 ms |
+| Empezar o simular la serie del usuario | 17,2 ms | 35,2 ms | 68,8 ms |
+| Cada comando del draft y de los games | 17,7 ms | 29,4 ms | 34,2 ms |
+
+- **WAL cumple y es más rápido que rollback**, sobre todo en el peor caso (rollback no cumple en la serie). Escribir cuesta de 15 a 22 ms en el p95, y serializar, de 16 a 25 ms.
+- **Las cifras son más altas que las del 02-12** también con rollback, así que la diferencia es de la máquina, no de WAL. El margen es corto: el lote a medias queda a 6 ms del límite.
+- Con carga 9 (otros procesos), el p95 sube a 94–141 ms; serializar, que no depende del diario, sube igual.
+
 Presupuestos que comprueba `season-size.bench`:
 
 | Presupuesto | Límite | Hoy |
 | --- | --- | --- |
 | Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
-| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) |
+| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) y 44 ms en WAL el 03-12 (#845) |
