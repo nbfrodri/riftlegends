@@ -121,28 +121,29 @@ test("standing structures take their side's colour; destroyed ones are grey and 
 	expect(top.getByText("vuelve en")).toBeTruthy();
 });
 
-test("a fallen nexus tower has room for its respawn time (#883)", async () => {
-	const red = teamMap({ ...intact, nexusTowers: 1 }, 0);
-	await renderMap({
-		blue: teamMap(intact, 0),
-		red: {
-			...red,
-			nexus: {
-				...red.nexus,
-				towers: [
-					{ standing: false, respawnIn: 95 },
-					{ standing: true, respawnIn: null },
-				],
-			},
-		},
-	});
-	const nexus = within(
-		within(
-			screen.getByRole("group", { name: "Estructuras de Shoal" }),
-		).getByRole("group", { name: "Nexo" }),
-	);
+test("a fallen nexus tower counts down to its respawn and the time goes once it is back (#883)", async () => {
+	const nexusOf = (red: MapSnapshot["red"], second: number) => {
+		cleanup();
+		return renderMap({
+			blue: teamMap(intact, second),
+			red: teamMap(red, second),
+		}).then(() =>
+			within(
+				within(
+					screen.getByRole("group", { name: "Estructuras de Shoal" }),
+				).getByRole("group", { name: "Nexo" }),
+			),
+		);
+	};
+	const down = { ...intact, nexusTowers: 1, nexusRespawns: [20 * 60 + 35] };
+	const nexus = await nexusOf(down, 19 * 60);
 	expect(nexus.getByLabelText("Torre destruida")).toBeTruthy();
 	expect(nexus.getByText("01:35")).toBeTruthy();
+	expect(nexus.getByText("vuelve en")).toBeTruthy();
+	expect((await nexusOf(down, 20 * 60)).getByText("00:35")).toBeTruthy();
+	const back = await nexusOf(intact, 21 * 60);
+	expect(back.getAllByLabelText("Torre en pie")).toHaveLength(2);
+	expect(back.queryByText("vuelve en")).toBeNull();
 });
 
 test("each pit shows when its next objective spawns, beside it", async () => {

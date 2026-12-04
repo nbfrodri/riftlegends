@@ -61,12 +61,24 @@ test("towers fall from the outer one inwards and count with the nexus towers", (
 	expect(standing(top?.towers ?? [])).toEqual([false, false, false]);
 	expect(standing(mid?.towers ?? [])).toEqual([true, true, true]);
 	expect(standing(bot?.towers ?? [])).toEqual([false, true, true]);
-	// No respawn time yet: the core does not rebuild nexus towers (#883).
+	expect(view.towers).toEqual({ standing: 6, total: 11 });
+});
+
+test("each fallen nexus tower says how many seconds are left until it is back", () => {
+	// The snapshot gives the second of the game each one is back, soonest first (#883).
+	const view = teamMap(
+		{ ...intact, nexusTowers: 2, nexusRespawns: [25 * 60 + 10, 26 * 60] },
+		24 * 60,
+	);
 	expect(view.nexus.towers).toEqual([
-		{ standing: false, respawnIn: null },
+		{ standing: false, respawnIn: 70 },
+		{ standing: false, respawnIn: 120 },
+	]);
+	const one = teamMap({ ...intact, nexusTowers: 1, nexusRespawns: [100] }, 130);
+	expect(one.nexus.towers).toEqual([
+		{ standing: false, respawnIn: 0 },
 		{ standing: true, respawnIn: null },
 	]);
-	expect(view.towers).toEqual({ standing: 6, total: 11 });
 });
 
 test("a destroyed inhibitor says how many seconds are left until it is back", () => {
