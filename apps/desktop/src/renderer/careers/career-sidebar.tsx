@@ -111,6 +111,8 @@ export interface CareerContinue {
 	readonly running: boolean;
 	/** Why the career cannot go on now (A4), or `null`. */
 	readonly blocked: string | null;
+	/** The user's series waits: «Continuar» opens its pre-series (#816). */
+	readonly waiting?: string | null | undefined;
 	/** From the click until the run's state is known. */
 	readonly busy: boolean;
 	readonly onContinue: () => void;
@@ -124,6 +126,7 @@ export function CareerSidebar({
 	team,
 	date,
 	advance,
+	locked = null,
 	onMainMenu,
 }: {
 	/** The user's team; absent while it loads. */
@@ -132,6 +135,8 @@ export function CareerSidebar({
 	date: string | undefined;
 	/** Absent until the career's season is known. */
 	advance?: CareerContinue | undefined;
+	/** Why the sections are off: the user's series is being played (#816). */
+	locked?: string | null;
 	onMainMenu: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -143,6 +148,7 @@ export function CareerSidebar({
 	const navId = useId();
 	const comingSoonId = useId();
 	const blockedId = useId();
+	const lockedId = useId();
 	const comingSoon = t("shell.comingSoon");
 	const toggleLabel = t(
 		expanded ? "shell.sidebar.collapse" : "shell.sidebar.expand",
@@ -156,21 +162,27 @@ export function CareerSidebar({
 		{
 			onClick,
 			current = false,
-		}: { onClick?: (() => void) | undefined; current?: boolean },
+			note = { id: comingSoonId, text: comingSoon },
+		}: {
+			onClick?: (() => void) | undefined;
+			current?: boolean;
+			/** Why it is off. */
+			note?: { id: string; text: string };
+		},
 	) => (
 		<Tooltip
 			key={key}
-			disabled={expanded}
+			disabled={expanded && (onClick !== undefined || note.id === comingSoonId)}
 			side="right"
 			heading={onClick ? undefined : label}
-			content={onClick ? label : comingSoon}
+			content={onClick ? label : note.text}
 		>
 			<button
 				type="button"
 				aria-label={label}
 				aria-current={current ? "page" : undefined}
 				aria-disabled={onClick ? undefined : true}
-				aria-describedby={onClick ? undefined : comingSoonId}
+				aria-describedby={onClick ? undefined : note.id}
 				tabIndex={onClick ? undefined : -1}
 				onClick={onClick}
 				className={cn(
@@ -185,7 +197,7 @@ export function CareerSidebar({
 				{expanded && (
 					<span className="min-w-0">
 						<span className="block text-[14px] leading-[1.15]">{label}</span>
-						{!onClick && (
+						{!onClick && note.id === comingSoonId && (
 							<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
 								{comingSoon}
 							</span>
@@ -198,7 +210,8 @@ export function CareerSidebar({
 
 	const section = ({ label, icon: Icon, to }: Section) =>
 		item(label, t(label), Icon, {
-			onClick: to && (() => void navigate({ to })),
+			onClick: to && !locked ? () => void navigate({ to }) : undefined,
+			...(to && locked && { note: { id: lockedId, text: locked } }),
 			current:
 				to !== undefined &&
 				(to === "/carrera"
@@ -297,6 +310,11 @@ export function CareerSidebar({
 				<span id={comingSoonId} hidden>
 					{comingSoon}
 				</span>
+				{locked && (
+					<span id={lockedId} hidden>
+						{locked}
+					</span>
+				)}
 				<div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-1.5 pt-2.5 pb-1.5">
 					{sections.map(section)}
 				</div>
@@ -328,10 +346,10 @@ function ContinueButton({
 	blockedId: string;
 }) {
 	const { t } = useTranslation();
-	const { running, blocked, busy, onContinue, onStop } = advance;
+	const { running, blocked, waiting, busy, onContinue, onStop } = advance;
 	const label = t(running ? "competition.advance.stop" : "career.continue");
 	const off = !running && (blocked !== null || busy);
-	const reason = running ? null : blocked;
+	const reason = running ? null : (blocked ?? waiting ?? null);
 	const Icon = running ? Square : Play;
 	return (
 		<div className={cn("pb-2.5", expanded ? "px-3" : "grid px-1.5")}>

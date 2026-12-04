@@ -94,6 +94,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"team.profile": fromSeason(queries["team.profile"]),
 			"season.seriesSummary": fromSeason(queries["season.seriesSummary"]),
 			"season.matchView": fromSeason(queries["season.matchView"]),
+			"season.seriesInPlay": fromSeason(queries["season.seriesInPlay"]),
 			"draft.view": fromSeason(queries["draft.view"]),
 			"match.plan": fromSeason(queries["match.plan"]),
 			"match.view": fromSeason(queries["match.view"]),

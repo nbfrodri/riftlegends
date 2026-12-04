@@ -1,7 +1,7 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate } from "@tanstack/react-router";
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import {
@@ -19,11 +19,20 @@ import {
 	type SeasonOverview,
 	useSeasonOverview,
 } from "../competition/season";
-import { CoreErrorMessage, useCoreQuery } from "../core";
+import {
+	CoreErrorMessage,
+	CoreRequestError,
+	useCore,
+	useCoreQuery,
+} from "../core";
+import { resetSeriesViews } from "../draft/session";
+import { draftTimer } from "../settings/draft-timer";
 import { mySeries } from "../settings/my-series";
+import { CareerSeries, usePlayingSeries } from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
 import { useCareerSeason, useLeaveCareer } from "./careers";
+import { PreSeries } from "./pre-series";
 
 // The `/carrera` layout (plan 14, #813): the career's sidebar and, below it,
 // its screens, which read the season of the session «Abrir», «Continuar» or
@@ -86,7 +95,15 @@ function Career({
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const advance = useSeasonAdvance(season, usePendingStore(session));
+	const core = useCore();
+	const client = useQueryClient();
+	const pendingStore = usePendingStore(session);
+	const advance = useSeasonAdvance(season, pendingStore);
+	const playing = usePlayingSeries(session);
+	// The pre-series of the pending series, and the command it sent (S1).
+	const [preSeries, setPreSeries] = useState(false);
+	const [sending, setSending] = useState(false);
+	const [refused, setRefused] = useState<CoreRequestError | null>(null);
 	const overview = useSeasonOverview(session);
 	const career = useCoreQuery(
 		{
@@ -114,7 +131,8 @@ function Career({
 	const teamName = (id: string) =>
 		database.data?.teams.find((entry) => entry.id === id)?.name ?? id;
 	const team = teamId && { id: teamId, name: teamName(teamId) };
-	const error = overview.error ?? career.error ?? advance.error;
+	const error =
+		overview.error ?? career.error ?? advance.error ?? playing.error;
 	// With «Simular», a series left waiting goes to the coach (A3).
 	const simulate =
 		useSyncExternalStore(mySeries.subscribe, () => mySeries.get()) ===
@@ -122,19 +140,83 @@ function Career({
 	const rival = simulate
 		? undefined
 		: advance.pending?.teams.find((id) => id !== teamId);
+	const inPlay = playing.data ?? null;
 	const blocked =
 		overview.data?.day === null
 			? t("career.continue.over")
-			: rival
-				? t("career.continue.pending", { team: teamName(rival) })
+			: inPlay
+				? t("career.continue.playing")
 				: null;
+	const waiting = rival
+		? t("career.continue.pending", { team: teamName(rival) })
+		: null;
 
-	/** Plays to the next stop; any but a draw shows the career's home (A1). */
+	/**
+	 * Plays to the next stop; any but a draw shows the career's home (A1). The
+	 * user's series opens its pre-series, also when it was already waiting.
+	 */
 	async function onContinue() {
+		if (rival) {
+			setPreSeries(true);
+			return;
+		}
 		const stops = await advance.start("stop");
 		if (stops.some((stop) => stop !== "draw"))
 			await navigate({ to: "/carrera" });
+		if (stops.includes("series")) setPreSeries(true);
 	}
+
+	/** Sends the pre-series' choice once; a refusal stays in the dialog. */
+	async function choose(kind: "season.playSeries" | "season.simulateSeries") {
+		const pending = advance.pending;
+		if (!pending || sending) return;
+		setSending(true);
+		setRefused(null);
+		try {
+			const result = await core.send({
+				v: CONTRACT_VERSION,
+				kind,
+				sessionId: session,
+				expectedPosition: season.position.current,
+				payload:
+					kind === "season.playSeries"
+						? { series: pending.series, timer: draftTimer.get().enabled }
+						: { series: pending.series },
+			});
+			if (!result.ok) {
+				setRefused(new CoreRequestError(result.error));
+				return;
+			}
+			season.position.current = result.position;
+			if (kind === "season.playSeries") {
+				await resetSeriesViews(client, session);
+				playing.set(() => ({ series: pending.series, facts: result.facts }));
+			}
+			pendingStore.setPending(null);
+			setPreSeries(false);
+			if (kind === "season.simulateSeries")
+				await navigate({
+					to: "/carrera/serie/$series",
+					params: { series: pending.series },
+				});
+		} finally {
+			setSending(false);
+		}
+	}
+
+	const { set: setPlaying } = playing;
+	const onSeriesFacts = useCallback(
+		(facts: readonly CoreFact[]) =>
+			setPlaying(
+				(current) =>
+					current && { ...current, facts: [...current.facts, ...facts] },
+			),
+		[setPlaying],
+	);
+	const onSeriesExit = useCallback(() => {
+		setPlaying(() => null);
+		void navigate({ to: "/carrera" });
+	}, [setPlaying, navigate]);
 
 	return (
 		<div className="flex h-full min-h-0">
@@ -145,11 +227,13 @@ function Career({
 					overview.data && {
 						running: advance.run !== null,
 						blocked,
+						waiting,
 						busy: advance.busy || advance.draw !== null,
 						onContinue: () => void onContinue(),
 						onStop: advance.stop,
 					}
 				}
+				locked={inPlay ? t("career.continue.playing") : null}
 				onMainMenu={() => void leave()}
 			/>
 			<div className="min-h-0 min-w-0 flex-1 overflow-auto">
@@ -165,6 +249,21 @@ function Career({
 						content={career.data.content}
 					>
 						<SeasonScopeProvider scope={scope}>
+							{preSeries && advance.pending && teamId && (
+								<PreSeries
+									session={session}
+									team={teamId}
+									pending={advance.pending}
+									sending={sending}
+									error={refused}
+									onPlay={() => void choose("season.playSeries")}
+									onDelegate={() => void choose("season.simulateSeries")}
+									onClose={() => {
+										setPreSeries(false);
+										setRefused(null);
+									}}
+								/>
+							)}
 							{/* The ceremony reads the career's content (K2). */}
 							{advance.draw && (
 								<StageDrawCeremony
@@ -176,7 +275,18 @@ function Career({
 									onClose={advance.closeDraw}
 								/>
 							)}
-							<Outlet />
+							{inPlay && teamId ? (
+								<CareerSeries
+									season={season}
+									team={teamId}
+									playing={inPlay}
+									onFacts={onSeriesFacts}
+									onExit={onSeriesExit}
+									onLost={() => void leave()}
+								/>
+							) : (
+								!playing.isPending && <Outlet />
+							)}
 						</SeasonScopeProvider>
 					</CareerSessionProvider>
 				)}
