@@ -55,6 +55,8 @@ interface VerifiedCatalog {
 	tiles: boolean;
 	/** False for a cache made before landscape splashes (#494). */
 	splashes: boolean;
+	/** False for a cache made before the match minimap (#876, #1013). */
+	minimap: boolean;
 }
 
 async function verifyCatalog(
@@ -118,6 +120,7 @@ async function verifyCatalog(
 		catalog,
 		tiles: manifest.tiles === true,
 		splashes: manifest.splashes === true,
+		minimap: manifest.minimap === true,
 	};
 }
 
@@ -191,7 +194,10 @@ export async function prepareVersion(
 ): Promise<ChampionCatalog | undefined> {
 	const target = join(root, version);
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
-	if (existing?.tiles && existing.splashes) return existing.catalog;
+	if (existing?.tiles && existing.splashes) {
+		if (!existing.minimap) await addMinimap(target, version, transport);
+		return existing.catalog;
+	}
 	const staging = await cachePath(
 		root,
 		`staging-${version}/manifest.json`,
@@ -270,6 +276,7 @@ export async function prepareVersion(
 		version,
 		tiles: true,
 		splashes: true,
+		minimap: true,
 		files: manifest,
 	});
 	const verified = await verifyCatalog(stageRoot, version);
@@ -279,6 +286,32 @@ export async function prepareVersion(
 	await rename(stageRoot, target);
 	await syncDirectory(root);
 	return verified.catalog;
+}
+
+/**
+ * Adds the minimap to a complete cache made before it (#1013): only that file
+ * is downloaded, and the manifest marks it as tried even if it is missing, so
+ * a patch without it is not asked for again.
+ */
+async function addMinimap(
+	target: string,
+	version: string,
+	transport: AssetTransport,
+) {
+	const path = await cachePath(target, "manifest.json");
+	const manifest = await readJson(path, manifestLimit);
+	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
+	const minimap = await downloadOptional(
+		target,
+		minimapFile(version),
+		transport,
+	);
+	await writeJson(path, {
+		...manifest,
+		minimap: true,
+		files: { ...manifest.files, ...(minimap && { [minimapPath]: minimap }) },
+	});
+	await syncDirectory(target);
 }
 
 /** An image the UI can do without: missing or unverifiable, it is skipped. */
