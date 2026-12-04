@@ -46,10 +46,27 @@ test("exposes only ping, the system locale, the window controls, assets, display
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.careers).sort(),
 		),
-	).toEqual(["export", "import", "list", "remove"]);
+	).toEqual(["backups", "export", "import", "list", "remove", "restore"]);
 	expect(
 		await appWindow.evaluate(() => window.riftlegends.careers.list()),
 	).toEqual({ ok: true, careers: [] });
+	// The core names each copy's file itself: a path is not a copy (#809).
+	expect(
+		await appWindow.evaluate(() =>
+			window.riftlegends.careers.restore("missing", "../../x"),
+		),
+	).toEqual({
+		ok: false,
+		error: { code: "invalid-command", params: { path: "copy" } },
+	});
+	expect(
+		await appWindow.evaluate(() =>
+			window.riftlegends.careers.backups("missing"),
+		),
+	).toEqual({
+		ok: false,
+		error: { code: "unknown-career", params: { id: "missing" } },
+	});
 	// Main opens no dialog for an id that is not one, nor for a missing career (#810).
 	expect(
 		await appWindow.evaluate(() => window.riftlegends.careers.export("../x")),

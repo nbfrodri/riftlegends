@@ -108,6 +108,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 	 * cannot be one: `career-too-new` or `career-invalid` (#810).
 	 */
 	readable(id: string, store: CareerStore): void;
+	/** Ends the sessions that have the career file `id` open (#809). */
+	release(id: string): void;
 } {
 	const sessions = new Map<number, CareerSession>();
 	const setup = (): CareerSetup => ({
@@ -147,6 +149,15 @@ export function careerModule(options: CareerOptions): HostModule & {
 		return { read, ...upgraded };
 	};
 
+	/** Ends the sessions that have the career file `id` open. */
+	const release = (id: string) => {
+		for (const [sessionId, open] of sessions)
+			if (open.file === id) {
+				open.store?.close();
+				sessions.delete(sessionId);
+			}
+	};
+
 	/**
 	 * `career.load`: reads the career into a session that has none (P9). A
 	 * career saved with other rules goes on with this build's, and the upgrade
@@ -160,11 +171,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		if (expectedPosition !== open.session.position)
 			return reject("stale-position", { expected: open.session.position });
 		// A career has one session: the last one that loads it.
-		for (const [sessionId, other] of sessions)
-			if (other.file === id) {
-				other.store?.close();
-				sessions.delete(sessionId);
-			}
+		release(id);
 		let loaded: ({ read: Session<CareerState> } & Upgraded) | undefined;
 		let store: CareerStore;
 		try {
@@ -270,6 +277,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			for (const { store } of sessions.values()) store?.close();
 			sessions.clear();
 		},
+		release,
 		readable: (id, store) => {
 			try {
 				readSaved(0, store);

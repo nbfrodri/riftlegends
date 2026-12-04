@@ -11,13 +11,15 @@ function setup() {
 	return { ipc, api: createCareersApi(ipc as never) };
 }
 
-test("exposes only list, remove, export and import", () => {
+test("exposes only list, remove, backups, restore, export and import", () => {
 	const { api } = setup();
 	expect(Object.keys(api).sort()).toEqual([
+		"backups",
 		"export",
 		"import",
 		"list",
 		"remove",
+		"restore",
 	]);
 	for (const value of Object.values(api)) expect(typeof value).toBe("function");
 });
@@ -39,5 +41,18 @@ test("exports by id and imports with no argument: main asks for the path (#810)"
 	expect(ipc.invoke.mock.calls).toEqual([
 		[careerChannels.export, "c1"],
 		[careerChannels.import],
+	]);
+});
+
+test("asks for a career's copies and restores one by id and copy name (#809)", async () => {
+	const { api, ipc } = setup();
+	await api.backups("c1");
+	await api.restore("c1", "month-2026-02");
+	expect(ipc.invoke.mock.calls).toEqual([
+		[careerChannels.library, JSON.stringify({ action: "backups", id: "c1" })],
+		[
+			careerChannels.library,
+			JSON.stringify({ action: "restore", id: "c1", copy: "month-2026-02" }),
+		],
 	]);
 });
