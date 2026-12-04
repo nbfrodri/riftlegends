@@ -208,7 +208,8 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	const disputes = steals.closest("section") as HTMLElement;
 	expect(disputes.className).toMatch(/(^| )min-h-0( |$)/);
 	expect(disputes.className).toMatch(/(^| )scroll-edge-4( |$)/);
-	expect(disputes.parentElement?.className).toContain(
-		"grid-rows-[minmax(190px,1fr)_minmax(0,auto)]",
-	);
+	const column = disputes.parentElement?.className ?? "";
+	expect(column).toContain("grid-rows-[minmax(190px,1fr)_minmax(0,auto)]");
+	// Its content does not set the report's height; the stats do (#380).
+	expect(column).toMatch(/(^| )contain-size( |$)/);
 });
