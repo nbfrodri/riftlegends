@@ -13,7 +13,7 @@ import { defineFacts } from "./facts";
 // compose the season. The season's kinds and the draft flow keep their own
 // schemas, so the competition hub and the draft screens work unchanged.
 
-const teamId = z.string().min(1).max(64);
+export const teamId = z.string().min(1).max(64);
 /**
  * A career's id, which names its file: the host makes it and the renderer
  * only names it, so it can never be a path (plan 13, P9).
@@ -95,7 +95,7 @@ const qualifyObjective = z.strictObject({
 	/** Met by a place at any of them. */
 	to: z.array(competitionId).min(1).max(4),
 });
-const boardObjective = z.discriminatedUnion("kind", [
+export const boardObjective = z.discriminatedUnion("kind", [
 	placementObjective,
 	qualifyObjective,
 ]);

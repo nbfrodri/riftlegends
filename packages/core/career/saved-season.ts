@@ -103,20 +103,26 @@ export const readSeason = (
 	saved: { readonly state: string; readonly series: Iterable<SeriesRow> },
 	content: SeasonContent,
 ): CareerSeason =>
-	readKeptSeason(readState(saved.state), saved.series, content);
+	readKeptSeason(readState(saved.state), readRecords(saved.series), content);
 
-/** Reads back what `keepSeason` kept, with its series rows and the content. */
+/** The series rows of a save, each record read from its JSON. */
+export const readRecords = (series: Iterable<SeriesRow>) =>
+	new Map(
+		[...series].map(({ id, record }) => [id, readState(record)] as const),
+	);
+
+/**
+ * Reads back what `keepSeason` kept, with its series records and the content.
+ * A career's file is checked before it gets here (#966).
+ */
 export function readKeptSeason(
 	parsed: unknown,
-	series: Iterable<SeriesRow>,
+	records: ReadonlyMap<string, unknown>,
 	content: SeasonContent,
 ): CareerSeason {
 	const kept = parsed as {
 		[K in keyof CareerSeason]: Saved<CareerSeason[K]>;
 	};
-	const rows = new Map(
-		[...series].map(({ id, record }) => [id, record] as const),
-	);
 	const read: { -readonly [K in keyof CareerSeason]: CareerSeason[K] } = {};
 	if ("season" in kept) {
 		const { season } = kept;
@@ -125,10 +131,10 @@ export function readKeptSeason(
 			content,
 			records: new Map(
 				season.records.map((id) => {
-					const row = rows.get(id);
-					if (row === undefined)
+					const record = records.get(id);
+					if (record === undefined)
 						throw new Error(`The series record ${id} is missing`);
-					return [id, readState(row) as SeriesRecord];
+					return [id, record as SeriesRecord];
 				}),
 			),
 		};
