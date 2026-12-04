@@ -11,6 +11,7 @@
 		"packages/**/*.ts",
 		"packages/**/*.tsx",
 		"tools/data-pipeline/**/*.ts",
+		"scripts/**/*.ts",
 		"vitest.config.ts",
 		"vitest.goldens.config.ts"
 	],
