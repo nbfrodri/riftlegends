@@ -256,6 +256,7 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 	picks,
 	open,
 	onOpenChange,
+	shownBefore = null,
 }: {
 	game: number;
 	options: SeriesOptions;
@@ -264,9 +265,15 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 	picks: readonly string[];
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	/** Decisions from this position on are still being shown on the board (#1010). */
+	shownBefore?: number | null;
 }) {
 	const { t } = useTranslation();
-	const [decisions, setDecisions] = useState<Decision[]>([]);
+	const [made, setDecisions] = useState<Decision[]>([]);
+	const decisions =
+		shownBefore === null
+			? made
+			: made.filter((decision) => decision.position < shownBefore);
 	useFacts((facts) => {
 		if (!rival) return;
 		for (const fact of facts) {
