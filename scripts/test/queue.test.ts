@@ -25,9 +25,12 @@ afterEach(async () => {
 	for (const dir of sandboxes.splice(0)) {
 		// On Windows, main-ci.sh runs on in its own session and may still hold
 		// the sandbox: retry, then leave it to the system's temp cleanup.
-		await rm(dir, { recursive: true, force: true, maxRetries: 10 }).catch(
-			() => {},
-		);
+		await rm(dir, {
+			recursive: true,
+			force: true,
+			maxRetries: 3,
+			retryDelay: 200,
+		}).catch(() => {});
 	}
 });
 
@@ -109,7 +112,8 @@ function sandbox() {
 	const status = (pr: number) => join(tmp, `mainci-${pr}.status`);
 	/** Waits for main's CI status of a PR, written in the background. */
 	const waitStatus = async (pr: number) => {
-		for (let i = 0; i < 200 && !existsSync(status(pr)); i++) {
+		// Up to 30 s: Windows starts the detached main-ci.sh slowly.
+		for (let i = 0; i < 600 && !existsSync(status(pr)); i++) {
 			await new Promise((r) => setTimeout(r, 50));
 		}
 		return readFileSync(status(pr), "utf8").trim();
@@ -185,7 +189,7 @@ describe("ship.sh", () => {
 		t.setFake("ci.seq", "\n");
 		shipOne(t);
 		expect(await t.waitStatus(1)).toMatch(/^1 main CI missing/);
-	});
+	}, 40_000);
 
 	it("drops an old main CI status of the same PR when it starts", () => {
 		const t = sandbox();
