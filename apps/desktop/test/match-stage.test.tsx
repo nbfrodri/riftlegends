@@ -59,8 +59,8 @@ test("plays once, reads game one while the core prepares game two, and continues
 	);
 	await screen.findByRole("timer", {}, { timeout: 2500 });
 	expect(sent.filter((c) => c.kind === "match.play")).toHaveLength(1);
-	// The map tells when each pit's next objective spawns (#886).
-	const pits = within(screen.getByRole("region", { name: "Pits" }));
+	// The map tells when each pit's next objective spawns (#886), by the pit (#876).
+	const pits = within(screen.getByRole("region", { name: "Map" }));
 	expect(pits.getByRole("region", { name: "Dragon pit" }).textContent).toMatch(
 		/Dragonin 0[34]:\d\d/,
 	);

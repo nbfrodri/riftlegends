@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
 
-export const sides = ["blue", "red"] as const;
+const sides = ["blue", "red"] as const;
 export type TeamNames = Record<Side, string>;
 
 export function useGoldFormat() {
