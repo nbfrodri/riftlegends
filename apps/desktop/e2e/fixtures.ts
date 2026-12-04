@@ -27,11 +27,14 @@ export function launchApp(
 		profileDir: string;
 		systemLocale: string;
 		env?: Record<string, string>;
+		/** Electron options that go before the app, such as `-r <hook>`. */
+		preArgs?: string[];
 	},
 ): Promise<ElectronApplication> {
 	return withLaunchRetry(() =>
 		playwright._electron.launch({
 			args: [
+				...(options.preArgs ?? []),
 				".",
 				`--user-data-dir=${options.profileDir}`,
 				`--lang=${options.systemLocale}`,
