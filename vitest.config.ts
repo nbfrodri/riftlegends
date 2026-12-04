@@ -107,6 +107,12 @@ const packages: Project[] = [
 		name: "persistence",
 		include: ["packages/persistence/**/*.test.ts"],
 	},
+	{
+		// The merge queue scripts, run with bash and a fake `gh` (#921).
+		name: "scripts",
+		include: ["scripts/**/*.test.ts"],
+		testTimeout: 60_000,
+	},
 ];
 
 // A slow file only changes group: it keeps its package's environment, setup
