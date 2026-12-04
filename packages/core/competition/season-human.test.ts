@@ -349,3 +349,14 @@ test("#1035: after the user's series, the next playDay plays the rest of that da
 		view: { day: null },
 	});
 });
+
+test("#1035: the stage of the user's pending series is live, even with nothing played", () => {
+	const { core } = dayZero();
+	const overview = core.query("season.overview", {}) as {
+		view: { competitions: { stages: { stage: string; status: string }[] }[] };
+	};
+	expect(overview.view.competitions[0]?.stages[0]).toMatchObject({
+		stage: "split",
+		status: "live",
+	});
+});
