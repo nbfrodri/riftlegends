@@ -1,23 +1,27 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import rules from "../../packages/core/content/rules.json" with {
 	type: "json",
 };
 import { respawnTime } from "../../packages/core/match/death-timer.ts";
 import { type Client, type ClientOptions, wikiUrl } from "./client.ts";
+import { lanePressureRows, serializeLanePressure } from "./lane-pressure.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
  * Each one is reduced to a `GameDigest` before it is cached, and only the
- * aggregates of many games are published: no game, team or player is kept.
+ * aggregates of many games are published: no game or team is kept, and a
+ * player only as their lane pressure percentile (`lane-pressure.ts`).
  * LPL has no timelines.
  */
 
-type Team = 100 | 200;
+export type Team = 100 | 200;
 type Kind = "baron" | "dragon" | "herald" | "tower" | "inhibitor";
+export type Lane = "top" | "mid" | "bot";
 
 /** Everything the aggregates need from one game; seconds, no names. */
 export interface GameDigest {
@@ -30,6 +34,10 @@ export interface GameDigest {
 	levels: number[][];
 	/** `[second, kind, team that took it]`, sorted. */
 	objectives: [number, Kind, Team][];
+	/** Total gold of each participant at the 14:00 frame; null if the game ended before. */
+	gold14: number[] | null;
+	/** Turret plates as `[lane, team that took it]`; they only fall before 14:00. */
+	plates: [Lane, Team][];
 }
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
@@ -49,6 +57,32 @@ const buildings: Record<string, Kind> = {
 	TOWER_BUILDING: "tower",
 	INHIBITOR_BUILDING: "inhibitor",
 };
+const lanes: Record<string, Lane> = {
+	TOP_LANE: "top",
+	MID_LANE: "mid",
+	BOT_LANE: "bot",
+};
+/** Second of the frame whose gold is kept: plates fall at 14:00. */
+const goldSecond = 14 * 60;
+
+/** Each participant's total gold in the first frame at or after 14:00. */
+function goldAt14(frames: unknown[]): number[] | null {
+	const frame = frames.find(
+		(entry) =>
+			typeof (entry as { timestamp?: unknown })?.timestamp === "number" &&
+			seconds((entry as { timestamp: number }).timestamp) >= goldSecond,
+	) as
+		| { participantFrames?: Record<string, { totalGold?: unknown }> }
+		| undefined;
+	if (!frame) return null;
+	const gold = Array.from(
+		{ length: 10 },
+		(_, index) => frame.participantFrames?.[String(index + 1)]?.totalGold,
+	);
+	return gold.every((value) => Number.isSafeInteger(value))
+		? (gold as number[])
+		: null;
+}
 
 interface RawEvent {
 	type?: string;
@@ -60,6 +94,7 @@ interface RawEvent {
 	winningTeam?: number;
 	monsterType?: string;
 	buildingType?: string;
+	laneType?: string;
 }
 
 /** Reduces a Riot v5 timeline; throws when it is not one. */
@@ -72,6 +107,8 @@ export function digestTimeline(raw: unknown): GameDigest {
 		deaths: [],
 		levels: Array.from({ length: 10 }, () => []),
 		objectives: [],
+		gold14: null,
+		plates: [],
 	};
 	for (const frame of frames) {
 		for (const event of (frame?.events ?? []) as RawEvent[]) {
@@ -99,6 +136,10 @@ export function digestTimeline(raw: unknown): GameDigest {
 						kind,
 						other(event.teamId),
 					]);
+			} else if (event.type === "TURRET_PLATE_DESTROYED") {
+				const lane = lanes[event.laneType ?? ""];
+				if (lane && (event.teamId === 100 || event.teamId === 200))
+					digest.plates.push([lane, other(event.teamId)]);
 			} else if (event.type === "GAME_END") {
 				if (event.winningTeam !== 100 && event.winningTeam !== 200)
 					throw new Error("Invalid timeline winner");
@@ -108,6 +149,7 @@ export function digestTimeline(raw: unknown): GameDigest {
 		}
 	}
 	if (digest.end < 0) throw new Error("Timeline without GAME_END");
+	digest.gold14 = goldAt14(frames);
 	const byTime = (a: [number, ...unknown[]], b: [number, ...unknown[]]) =>
 		a[0] - b[0];
 	digest.deaths.sort(byTime);
@@ -348,12 +390,23 @@ function levelCurve(games: readonly GameDigest[]) {
 /** The leagues with timelines: the six of the snapshot except LPL. */
 const withTimelines = leagues.filter(({ id }) => id !== "LPL");
 
+/** A digest with the Leaguepedia game it comes from, to find its players. */
+export interface TimelineGame {
+	id: string;
+	league: string;
+	digest: GameDigest;
+}
+
 interface Page {
 	digest: GameDigest | null;
 }
 
 function readPage(body: unknown): Page {
 	const cached = (body as { digest?: GameDigest | null } | null)?.digest;
+	if (cached && !("gold14" in cached && "plates" in cached))
+		throw new Error(
+			"Stale timeline cache without gold at 14 and plates (#903): delete it and fetch again",
+		);
 	if (cached !== undefined) return { digest: cached };
 	const pages = (body as { query?: { pages?: Record<string, unknown> } })?.query
 		?.pages;
@@ -386,7 +439,7 @@ export async function acquireTimelines(
 ) {
 	const rows = await client.cargo(
 		"ScoreboardGames=SG,Tournaments=T,PostgameJsonMetadata=PJM",
-		"T.League=League,PJM.TimelinePage=Page",
+		"T.League=League,PJM.TimelinePage=Page,SG.GameId=Game",
 		`T.Year='${season}' AND T.IsOfficial='1' AND T.TournamentLevel='Primary' AND ${inList(
 			"T.League",
 			withTimelines.map(({ name }) => name),
@@ -395,10 +448,10 @@ export async function acquireTimelines(
 		{ join_on: "SG.OverviewPage=T.OverviewPage,SG.GameId=PJM.GameId" },
 	);
 	const counts: Record<string, number> = {};
-	const games: GameDigest[] = [];
+	const games: TimelineGame[] = [];
 	for (const row of rows) {
 		const league = withTimelines.find(({ name }) => name === row.League);
-		if (!league || !row.Page) continue;
+		if (!league || !row.Page || !row.Game) continue;
 		const { digest } = await client.get(
 			wikiUrl({
 				action: "query",
@@ -411,7 +464,7 @@ export async function acquireTimelines(
 			(page) => page,
 		);
 		if (!digest) continue;
-		games.push(digest);
+		games.push({ id: row.Game, league: league.id, digest });
 		counts[league.id] = (counts[league.id] ?? 0) + 1;
 	}
 	return { games, counts: Object.fromEntries(Object.entries(counts).sort()) };
@@ -436,20 +489,43 @@ export async function writeTimelines(
 	client: Client,
 ) {
 	const { games, counts } = await acquireTimelines(client, season, through);
+	const provenance = {
+		source: "Leaguepedia",
+		domain: "lol.fandom.com",
+		licence: "CC BY-SA 3.0",
+		attribution:
+			"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		season,
+	} as const;
 	const file: RealTimelines = {
-		provenance: {
-			source: "Leaguepedia",
-			domain: "lol.fandom.com",
-			licence: "CC BY-SA 3.0",
-			attribution:
-				"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
-			season,
-		},
+		provenance,
 		games: counts,
-		...aggregate(games),
+		...aggregate(games.map(({ digest }) => digest)),
 	};
-	const path = join(options.outputDir, "timelines.json");
-	await mkdir(dirname(path), { recursive: true });
-	await writeFile(path, serializeTimelines(file));
+	const snapshots = await Promise.all(
+		withTimelines.map(async ({ id }) =>
+			realSnapshotSchema.parse(
+				JSON.parse(
+					await readFile(
+						join(options.outputDir, `${id.toLowerCase()}.json`),
+						"utf8",
+					),
+				),
+			),
+		),
+	);
+	await mkdir(options.outputDir, { recursive: true });
+	await writeFile(
+		join(options.outputDir, "timelines.json"),
+		serializeTimelines(file),
+	);
+	// Only each player's lane pressure percentile (#903), never a game.
+	await writeFile(
+		join(options.outputDir, "lane-pressure.json"),
+		serializeLanePressure({
+			provenance,
+			players: lanePressureRows(games, snapshots),
+		}),
+	);
 	return { games: games.length, counts };
 }

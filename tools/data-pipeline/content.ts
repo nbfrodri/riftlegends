@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { parseBirthDates } from "./birthdate.ts";
 import { parseHistory } from "./history.ts";
+import { parseLanePressure } from "./lane-pressure.ts";
 import { parseNationalities } from "./nationality.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { leagues } from "./scope.ts";
@@ -48,12 +49,20 @@ export async function buildContent(inputDir = dir) {
 	});
 	const birthDates =
 		birthData === undefined ? [] : parseBirthDates(birthData).players;
+	// Written by `pnpm data:timelines` (#903); without it lane pressure is estimated.
+	const laneData = await readFile(
+		join(inputDir, "lane-pressure.json"),
+		"utf8",
+	).catch((error: NodeJS.ErrnoException) => {
+		if (error.code !== "ENOENT") throw error;
+	});
 	const { players, teams, provenance } = buildPlayerTeamContent(
 		snapshots,
 		careers,
 		new Map(nationalities.map(({ id, country }) => [id, country])),
 		undefined,
 		new Map(birthDates.map(({ id, birthDate }) => [id, birthDate])),
+		laneData === undefined ? [] : parseLanePressure(laneData).players,
 	);
 	return {
 		"players.json": serializeRows(players),
