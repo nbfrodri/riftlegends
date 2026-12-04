@@ -1,12 +1,14 @@
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import {
+	DatabaseSync,
+	type SQLInputValue,
+	type SQLOutputValue,
+} from "node:sqlite";
 import type { CareerStatus } from "@rift-legends/contracts";
 import { SCHEMA_VERSION } from "./schema";
 
 // Reading and writing the `meta` of a career file without trusting it: the
 // career library lists and opens careers with these, and an imported file is
 // read the same way (plan 28, X5).
-
-export type Row = Record<string, unknown>;
 
 const isText = (value: unknown): value is string => typeof value === "string";
 
@@ -30,32 +32,42 @@ const onlyTables = (db: DatabaseSync) => {
  */
 export const readMeta = (db: DatabaseSync) => {
 	if (!onlyTables(db)) return undefined;
-	const row = db.prepare("SELECT * FROM meta WHERE id = 1").get() as
-		| Row
-		| undefined;
-	if (!row || !Number.isInteger(row.schema_version) || !isText(row.game_date))
+	const row = db.prepare("SELECT * FROM meta WHERE id = 1").get();
+	const version = row?.schema_version;
+	if (
+		!row ||
+		typeof version !== "number" ||
+		!Number.isInteger(version) ||
+		!isText(row.game_date)
+	)
 		return undefined;
-	const version = row.schema_version as number;
 	const status: Exclude<CareerStatus, "damaged"> =
 		version === SCHEMA_VERSION
 			? "ok"
 			: version < SCHEMA_VERSION
 				? "upgrade"
 				: "too-new";
-	const field = (column: string, empty: unknown) =>
+	const field = (column: string, empty: SQLOutputValue) =>
 		status === "upgrade" && !(column in row) ? empty : row[column];
 	const ironman = field("ironman", 0);
-	const text = {
-		name: field("name", ""),
-		team: field("team", ""),
-		contentLabel: field("content_label", ""),
-		lastOpened: field("last_opened", ""),
-	};
-	if (!(ironman === 0 || ironman === 1) || !Object.values(text).every(isText))
+	const name = field("name", "");
+	const team = field("team", "");
+	const contentLabel = field("content_label", "");
+	const lastOpened = field("last_opened", "");
+	if (
+		!(ironman === 0 || ironman === 1) ||
+		!isText(name) ||
+		!isText(team) ||
+		!isText(contentLabel) ||
+		!isText(lastOpened)
+	)
 		return undefined;
 	return {
 		status,
-		...(text as Record<keyof typeof text, string>),
+		name,
+		team,
+		contentLabel,
+		lastOpened,
 		ironman: ironman === 1,
 		gameDate: row.game_date,
 	};
