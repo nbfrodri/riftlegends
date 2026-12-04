@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { emulateFocus, expect, test } from "./fixtures";
 
 declare global {
 	interface Window {
@@ -8,14 +8,8 @@ declare global {
 
 // #472: offline there is no cache, so the draft plays its own sounds. The spy
 // counts the buffers Web Audio starts and reads the player's marks.
-test("confirming a pick plays the lock sound", async ({
-	electronApp,
-	appWindow: page,
-}) => {
-	await electronApp.evaluate(({ BrowserWindow }) =>
-		BrowserWindow.getAllWindows()[0]?.focus(),
-	);
-	await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
+test("confirming a pick plays the lock sound", async ({ appWindow: page }) => {
+	await emulateFocus(page);
 	await page.evaluate(() => {
 		window.startedSounds = 0;
 		const start = AudioBufferSourceNode.prototype.start;
