@@ -249,3 +249,14 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Nivel (N21) | Estiramiento de 1,25 a **1,3**: la media por liga se mueve 0,3 puntos como mucho y el P10 y el P90, 1 punto como mucho. 105 de 385 jugadores reales cambian 1 o 2 puntos. Aprobado por el usuario (02-12) |
 | Goldens (N3) | Sin subir `SIM_VERSION`. Los ficticios solo cambian la cabecera. El de la temporada real cambia hechos porque el draft de la IA lee el nivel; el usuario aprobó tratarlo como cambio de datos (excepción de #656, 02-12). Con el nivel anterior solo cambian la cabecera y `season.created`, que lleva la versión del contenido |
 | Ficha | Cinco atributos por área; Conocimiento de matchups se ve como «Matchups» y su tooltip empieza por el nombre completo (decisión del usuario); tooltip de cada nuevo (Ética: «cuenta en entrenamientos y scrims»). En el diálogo, filas y huecos algo más compactos para que siga cabiendo sin scroll a 1280×720 |
+
+## Registro: migración de carreras guardadas (#901)
+
+02-12-2026. Issue 2 del troceado.
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Migración | **Esquema v3** (`MIGRATIONS[1]`): reescribe la copia del contenido con la [fórmula](#migración-de-carreras-guardadas); sin SQL. Las migraciones del plan 35 (#904, #905, #911) toman v4 en adelante |
+| API de #730 | `Migration` gana una función pura `content` que reescribe la copia, como `state` reescribe el estado; el SQL pasa a ser opcional |
+| Copia migrada | Los cinco van en el orden de los 25, como en una carrera nueva, y se añaden a `estimated` en ese orden. Nivel, maestría, los 20 de antes y el resto del fichero no cambian. Un jugador que ya los tiene no se toca |
+| Fixture | `schema-v2.sql`: carrera ficticia guardada por la versión anterior (20 atributos), a mitad del draft de la primera serie del usuario. Sirve a N22 y N23 |
