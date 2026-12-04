@@ -237,7 +237,6 @@ export function TeamStructures({
 								label={state("tower", standing)}
 								small
 							/>
-							{/* Room for the rebuild time once the core simulates it (#883). */}
 							{respawnIn !== null && (
 								<RespawnTime
 									seconds={respawnIn}
