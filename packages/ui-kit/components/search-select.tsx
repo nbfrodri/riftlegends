@@ -92,11 +92,12 @@ export function SearchSelect(props: {
 			{/* The renderer CSP (style-src 'self') blocks the <style> Base UI would inject. */}
 			<CSPProvider disableStyleElements>
 				<Combobox.Portal container={dialog ?? undefined}>
+					{/* Below the dialog layer (z-50), so a dialog opened over this card covers the list (#988). */}
 					<Combobox.Positioner
 						side="bottom"
 						align="start"
 						sideOffset={4}
-						className="z-50"
+						className="z-40"
 					>
 						<Combobox.Popup
 							aria-label={props.label}
@@ -136,7 +137,8 @@ export function SearchSelect(props: {
 												<Combobox.Item
 													key={item.value}
 													value={item}
-													className="flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:font-semibold"
+													// The chosen item is filled; its detail (such as a coloured rating) turns dark with it, for AA contrast (#987).
+													className="flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:not-data-selected:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:bg-action data-selected:font-semibold data-selected:text-on-action data-selected:**:text-on-action data-selected:data-highlighted:outline-on-action"
 												>
 													<span className="flex min-w-0 items-center gap-2">
 														{item.icon && <ItemIcon icon={item.icon} />}
@@ -147,7 +149,7 @@ export function SearchSelect(props: {
 														<Combobox.ItemIndicator className="flex">
 															<Check
 																aria-hidden="true"
-																className="size-4 shrink-0 text-action"
+																className="size-4 shrink-0"
 															/>
 														</Combobox.ItemIndicator>
 													</span>
