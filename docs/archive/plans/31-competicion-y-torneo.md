@@ -247,7 +247,9 @@ Fuente: [#605](https://github.com/nbfrodri/riftlegends/issues/605).
 
 2026-11-29. **Desde #679**, las series de cada día **se agrupan por competición y fase** (decisión del usuario del 29-11, «Agrupar por competición»). En la semana, cada grupo es una caja con una cabecera que dice una sola vez la competición con su logo (solo con todas a la vista), la fase, la ronda («Jornada 4», «Semifinal 1»; sin ronda si la fase es una sola serie) y el Bo; debajo, una línea por serie con logo y nombre corto de cada equipo en espejo y el resultado o «vs», con el ganador en negrita y el perdedor atenuado, como en el mes. El mes muestra el primer grupo del día con su primera serie y «N más» junto al número. El día es una fila por serie: solo la primera de cada grupo repite competición, fase, ronda y Bo, y todas dicen su orden entre las de su competición ese día («Serie 2 de 4»), que en la semana y el mes queda en el tooltip y el lector. El lector oye la frase entera, y `competition.schedule` trae `round`, `order` y el Bo de las series pendientes. Las casillas del calendario ya no llevan el marcador de ganador del cuadro (#487): con los equipos en espejo, solo cambia el color del texto
 
-Fuente: [#593](https://github.com/nbfrodri/riftlegends/issues/593), [#679](https://github.com/nbfrodri/riftlegends/issues/679).
+2026-12-03. **Desde #990** (petición del usuario), el mes ya no muestra el primer grupo: cada día lleva, bajo su número, los logos de las ligas que juegan ese día (con su nombre en el tooltip y el lector) y una línea por serie con los equipos en espejo, tantas como quepan en su fila (2 en 1280×720 y 5 en 1920×1080, `month-fit.ts`); el resto, «N más». Competición, fase, ronda y Bo quedan en el tooltip de cada serie. Dentro de una competición no hay línea de ligas y cabe una serie más
+
+Fuente: [#593](https://github.com/nbfrodri/riftlegends/issues/593), [#679](https://github.com/nbfrodri/riftlegends/issues/679), [#990](https://github.com/nbfrodri/riftlegends/issues/990).
 
 ### Registro: Página de equipo (#488, #640)
 
