@@ -37,6 +37,12 @@ a:any-link {
 	opacity: 0;
 }
 
+/* #933: over the loading screen of index.html, which looks the same, the
+   startup screen appears at once. It still fades out when the app opens. */
+#startup-splash ~ #root .startup-screen {
+	transition: none;
+}
+
 /* The stamp layers end hidden, so without animation the ban is already final. */
 .draft-ban-colour,
 .draft-ban-mark {
