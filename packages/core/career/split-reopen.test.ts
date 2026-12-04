@@ -1,8 +1,14 @@
+import { checkSavedCareer } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CareerSetup } from "./career";
 import { careerCore, draftTurn, type Fact } from "./career.fixtures";
-import { careerContent, readCareer, saveCareer } from "./saved-career";
+import {
+	careerContent,
+	parseCareer,
+	readCareer,
+	saveCareer,
+} from "./saved-career";
 
 // Plan 14, X1 and A5 (#818), slow group: a career with the real content plays
 // its first split and its playoffs, the user's first series drafted and the
@@ -73,11 +79,17 @@ function playSplit(options: {
 		for (const { id, record } of saved.series) rows.set(id, record);
 		firstSave = false;
 		previous = session.state;
-		const state = readCareer(setup, {
-			content,
-			state: saved.state,
-			series: [...rows].map(([id, record]) => ({ id, record })),
-		});
+		// As the host reads it: checked first (#966).
+		const checked = checkSavedCareer(
+			parseCareer({
+				content,
+				state: saved.state,
+				series: [...rows].map(([id, record]) => ({ id, record })),
+			}),
+		);
+		if (!checked)
+			throw new Error("The saved career is not one this build writes");
+		const state = readCareer(setup, { ...checked, content });
 		game.restore({ id: session.id, position: session.position, state });
 		for (const key of ["preSeries", "midDraft", "meeting"] as const)
 			if (at[key]) closes[key]++;
