@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { CareerOverview, CareerTeams } from "./career";
+import type { CareerHeadToHead, CareerOverview, CareerTeams } from "./career";
 import type {
 	BracketView,
 	competitionCommands,
@@ -57,6 +57,14 @@ export interface QueryViews {
 	"season.overview": z.infer<typeof competitionViews.overview>;
 	"season.seriesSummary": SeriesSummary;
 	"season.matchView": MatchView;
+	/** `null` when the user has no series in play. */
+	"season.seriesInPlay": {
+		readonly series: string;
+		readonly facts: readonly ({ readonly type: string } & Record<
+			string,
+			unknown
+		>)[];
+	} | null;
 	/** A `season.create` body without its seed. */
 	"season.exhibition": Omit<SeasonCreate, "seed">;
 	"team.profile": z.infer<typeof competitionViews.teamProfile>;
@@ -67,4 +75,6 @@ export interface QueryViews {
 	/** `null` before `career.create`. */
 	"career.overview": CareerOverview | null;
 	"career.teams": CareerTeams;
+	/** `null` before `career.create`. */
+	"career.headToHead": CareerHeadToHead | null;
 }
