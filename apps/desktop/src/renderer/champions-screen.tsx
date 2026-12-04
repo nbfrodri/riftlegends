@@ -209,11 +209,10 @@ function ChampionsCatalog() {
 								onQuery={setQuery}
 							/>
 						</div>
-						{empty && (
-							<span role="status" className="text-sm text-muted">
-								{t("draft.board.noMatches")}
-							</span>
-						)}
+						<div className="flex min-w-0 items-center gap-3 text-right text-sm text-muted">
+							{empty && <span role="status">{t("draft.board.noMatches")}</span>}
+							{view === "tiers" && <p>{t("champions.tiersNote")}</p>}
+						</div>
 					</div>
 					<div className="min-h-0 flex-1 scroll-edge-gutter">
 						{view === "list" ? (
