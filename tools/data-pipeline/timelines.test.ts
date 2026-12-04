@@ -337,6 +337,80 @@ test("K21 nexus: the loser has three or more players dead when the nexus falls",
 	});
 });
 
+test("K38 counts the games where the winner has fewer players alive than the loser when the nexus falls", () => {
+	const result = aggregate([
+		// Blue wins 3 v 5: fewer alive.
+		game({
+			end: 1800,
+			winner: 100,
+			deaths: [
+				[1795, 1],
+				[1796, 2],
+			],
+		}),
+		// Red wins 4 v 5 with blue untouched: fewer alive.
+		game({ end: 1800, winner: 200, deaths: [[1795, 6]] }),
+		// Four each: not fewer.
+		game({
+			end: 1800,
+			winner: 100,
+			deaths: [
+				[1795, 1],
+				[1796, 6],
+			],
+		}),
+		// The winner's death has already timed out (10 s at level 1): 5 v 5.
+		game({ end: 1800, winner: 100, deaths: [[1780, 1]] }),
+	]);
+	expect(result.bands.k38.games).toBe(4);
+	expect(result.bands.k38.fewer).toEqual({ games: 2, bp: 5000 });
+});
+
+test("K38 reports the winner with three or fewer alive against four or more", () => {
+	const dead = (...pids: number[]) =>
+		pids.map((pid, index) => [1790 + index, pid] as [number, number]);
+	const result = aggregate([
+		// 3 v 4: counted.
+		game({ end: 1800, winner: 100, deaths: dead(1, 2, 6) }),
+		// 3 v 5: counted.
+		game({ end: 1800, winner: 100, deaths: dead(1, 2) }),
+		// 3 v 3: the loser is not at four.
+		game({ end: 1800, winner: 100, deaths: dead(1, 2, 6, 7) }),
+		// 4 v 5: the winner is not at three.
+		game({ end: 1800, winner: 200, deaths: dead(6) }),
+	]);
+	expect(result.bands.k38.fewWinners).toEqual({ games: 2, bp: 5000 });
+});
+
+test("K38 reports the loser with all five alive and no death in the last minute", () => {
+	const result = aggregate([
+		// Nobody died: counted.
+		game({ end: 1800, winner: 100 }),
+		// The loser died 61 s before the end and is back: counted.
+		game({ end: 1800, winner: 100, deaths: [[1739, 6]] }),
+		// Back after 10 s, but the death was 60 s before the end: not counted.
+		game({ end: 1800, winner: 100, deaths: [[1740, 6]] }),
+		// A winner's death does not matter.
+		game({ end: 1800, winner: 200, deaths: [[1790, 6]] }),
+		// The loser is still dead.
+		game({ end: 1800, winner: 200, deaths: [[1795, 1]] }),
+	]);
+	expect(result.bands.k38.untouchedLosers).toEqual({ games: 3, bp: 6000 });
+});
+
+test("K38 uses the simulation's death timer: a level 18 death at 30:00 lasts 60 s", () => {
+	const levels = Array.from({ length: 10 }, (_, index) =>
+		index === 0 ? Array.from({ length: 17 }, (_, level) => 60 + level) : [],
+	);
+	const result = aggregate([
+		// Player 1 (level 18) died 59 s before the nexus fell: still dead.
+		game({ end: 1859, winner: 100, levels, deaths: [[1800, 1]] }),
+		// 60 s before: back in time.
+		game({ end: 1860, winner: 100, levels, deaths: [[1800, 1]] }),
+	]);
+	expect(result.bands.k38.fewer).toEqual({ games: 1, bp: 5000 });
+});
+
 test("K22 gives percentiles of death time computed from the level at death", () => {
 	// Level 1 before 15:00 (10 s); player 6 reaches level 6 at 300 s (16 s).
 	const levels = Array.from({ length: 10 }, (_, index) =>
@@ -462,6 +536,12 @@ test("an empty input aggregates to zero without dividing by zero", () => {
 	expect(bands.k22.deaths).toBe(0);
 	expect(bands.k35.firstDragon).toEqual({ games: 0, p10: 0, p50: 0, p90: 0 });
 	expect(bands.k35.soul.bp).toBe(0);
+	expect(bands.k38).toEqual({
+		games: 0,
+		fewer: { games: 0, bp: 0 },
+		fewWinners: { games: 0, bp: 0 },
+		untouchedLosers: { games: 0, bp: 0 },
+	});
 	expect(levelCurve.top).toEqual([]);
 });
 
@@ -519,13 +599,18 @@ test("the real file in the repo validates and covers the five leagues without LP
 		"LEC",
 	]);
 	expect(text).not.toMatch(/puuid|LOLTMNT|V5 data/);
-	// K35: every game has a dragon, and most a baron.
+	// K35: every game has a dragon, and most a baron; K38 covers every
+	// game, and its report figures are subsets of the band.
 	const total = Object.values(file.games).reduce<number>(
 		(sum, n) => sum + (n ?? 0),
 		0,
 	);
 	expect(file.bands.k35.firstDragon.games).toBeGreaterThan(total * 0.95);
 	expect(file.bands.k35.firstBaron.games).toBeGreaterThan(total / 2);
+	expect(file.bands.k38.games).toBe(total);
+	expect(file.bands.k38.fewWinners.games).toBeLessThanOrEqual(
+		file.bands.k38.fewer.games,
+	);
 	expect(text.length).toBeLessThan(10_000);
 });
 

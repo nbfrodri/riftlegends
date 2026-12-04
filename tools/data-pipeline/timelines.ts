@@ -353,8 +353,51 @@ export function aggregate(games: readonly GameDigest[]): {
 				p90: percentile(durations, 90),
 			},
 			k35: objectiveTimings(games),
+			k38: nexusFall(games),
 		},
 		levelCurve: levelCurve(games),
+	};
+}
+
+/** Window before the end in which a loser's death spoils an untouched base. */
+const lastMinute = 60;
+
+/**
+ * K38 (plan 36): players alive on each side when the nexus falls, with the
+ * simulation's death timer. Only a share of games: no game is kept.
+ */
+function nexusFall(games: readonly GameDigest[]): Bands["k38"] {
+	let fewer = 0;
+	let fewWinners = 0;
+	let untouchedLosers = 0;
+	for (const game of games) {
+		const away = absences(game);
+		const loser = other(game.winner);
+		const alive = (team: Team) =>
+			5 -
+			away.filter(
+				({ pid, from, to }) =>
+					teamOf(pid) === team && from <= game.end && game.end < to,
+			).length;
+		const winners = alive(game.winner);
+		const losers = alive(loser);
+		if (winners < losers) fewer++;
+		if (winners <= 3 && losers >= 4) fewWinners++;
+		if (
+			losers === 5 &&
+			!game.deaths.some(
+				([second, pid]) =>
+					teamOf(pid) === loser && game.end - second <= lastMinute,
+			)
+		)
+			untouchedLosers++;
+	}
+	const share = (part: number) => ({ games: part, bp: bp(part, games.length) });
+	return {
+		games: games.length,
+		fewer: share(fewer),
+		fewWinners: share(fewWinners),
+		untouchedLosers: share(untouchedLosers),
 	};
 }
 
