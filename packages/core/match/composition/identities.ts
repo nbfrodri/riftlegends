@@ -1,5 +1,5 @@
 import type { AiContent, Role } from "@rift-legends/contracts";
-import { ROLES } from "@rift-legends/contracts";
+import { ROLES } from "@rift-legends/contracts/roles";
 
 type Champion = AiContent["champions"][number];
 
