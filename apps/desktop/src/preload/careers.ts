@@ -15,6 +15,16 @@ export const createCareersApi = (
 			careerChannels.library,
 			JSON.stringify({ action: "remove", id }),
 		),
+	backups: (id) =>
+		ipc.invoke(
+			careerChannels.library,
+			JSON.stringify({ action: "backups", id }),
+		),
+	restore: (id, copy) =>
+		ipc.invoke(
+			careerChannels.library,
+			JSON.stringify({ action: "restore", id, copy }),
+		),
 	// Main opens the dialog and only main knows the path (#810).
 	export: (id) => ipc.invoke(careerChannels.export, id),
 	import: () => ipc.invoke(careerChannels.import),
