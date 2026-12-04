@@ -5,7 +5,7 @@
 	"tags": ["-knipignore"],
 	"workspaces": {
 		".": {
-			"entry": ["scripts/session-context.sh"],
+			"entry": ["scripts/session-context.sh", "scripts/merge-locale.mjs"],
 			"vitest": {
 				"config": [
 					"vitest.config.ts",

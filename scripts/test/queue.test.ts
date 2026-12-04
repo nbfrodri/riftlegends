@@ -1,6 +1,6 @@
 // Tests for the merge queue (scripts/ship.sh and scripts/queue.sh) with real
 // git repositories in a temporary folder, a fake `gh` (fake-gh.sh) and a
-// `sleep` that returns at once (#921).
+// `sleep` that returns at once (#921, #977).
 import { spawnSync } from "node:child_process";
 import {
 	chmodSync,
@@ -21,11 +21,16 @@ const scripts = join(import.meta.dirname, "..");
 const shots = "apps/desktop/e2e/visual/__screenshots__";
 const sandboxes: string[] = [];
 
-// On Windows a script's child (git, a background check) can hold a file for
-// a moment after the test; retry without blocking the event loop.
 afterEach(async () => {
 	for (const dir of sandboxes.splice(0)) {
-		await rm(dir, { recursive: true, force: true, maxRetries: 10 });
+		// On Windows, main-ci.sh runs on in its own session and may still hold
+		// the sandbox: retry, then leave it to the system's temp cleanup.
+		await rm(dir, {
+			recursive: true,
+			force: true,
+			maxRetries: 3,
+			retryDelay: 200,
+		}).catch(() => {});
 	}
 });
 
@@ -43,7 +48,7 @@ function sandbox() {
 	const fastSleep = join(dir, "fast-sleep.sh");
 	writeFileSync(fastSleep, "sleep() { :; }\n");
 	chmodSync(join(bin, "gh"), 0o755);
-	const env = {
+	const env: NodeJS.ProcessEnv = {
 		...process.env,
 		PATH: `${bin}:${process.env.PATH}`,
 		BASH_ENV: fastSleep.replaceAll("\\", "/"),
@@ -73,7 +78,13 @@ function sandbox() {
 	git(dir, "init", "-q", "--bare", "-b", "main", "origin.git");
 	git(dir, "clone", "-q", join(dir, "origin.git"), "root");
 	mkdirSync(join(root, "scripts"));
-	for (const s of ["ship.sh", "queue.sh"]) {
+	for (const s of [
+		"ship.sh",
+		"queue.sh",
+		"main-ci.sh",
+		"queue-lib.sh",
+		"merge-locale.mjs",
+	]) {
 		copyFileSync(join(scripts, s), join(root, "scripts", s));
 	}
 	commit(root, { "a.txt": "base\n", [`${shots}/one.png`]: "png\n" }, "init");
@@ -94,11 +105,15 @@ function sandbox() {
 		});
 	const setFake = (file: string, text: string) =>
 		writeFileSync(join(fake, file), text);
-	const calls = () => readFileSync(join(fake, "calls.log"), "utf8");
+	const calls = () =>
+		existsSync(join(fake, "calls.log"))
+			? readFileSync(join(fake, "calls.log"), "utf8")
+			: "";
 	const status = (pr: number) => join(tmp, `mainci-${pr}.status`);
 	/** Waits for main's CI status of a PR, written in the background. */
 	const waitStatus = async (pr: number) => {
-		for (let i = 0; i < 200 && !existsSync(status(pr)); i++) {
+		// Up to 30 s: Windows starts the detached main-ci.sh slowly.
+		for (let i = 0; i < 600 && !existsSync(status(pr)); i++) {
 			await new Promise((r) => setTimeout(r, 50));
 		}
 		return readFileSync(status(pr), "utf8").trim();
@@ -107,6 +122,7 @@ function sandbox() {
 		dir,
 		root,
 		tmp,
+		env,
 		git,
 		commit,
 		branch,
@@ -173,7 +189,7 @@ describe("ship.sh", () => {
 		t.setFake("ci.seq", "\n");
 		shipOne(t);
 		expect(await t.waitStatus(1)).toMatch(/^1 main CI missing/);
-	});
+	}, 40_000);
 
 	it("drops an old main CI status of the same PR when it starts", () => {
 		const t = sandbox();
@@ -205,6 +221,54 @@ describe("ship.sh", () => {
 		expect(r.stdout).toContain("1 no CI checks");
 		expect(t.calls()).not.toContain("pr merge");
 	});
+
+	it("retries gh calls after a transient network error", () => {
+		const t = sandbox();
+		t.setFake("dispatch.out", runUrl);
+		t.setFake("netfail", "3");
+		const r = shipOne(t);
+		expect(r.stdout).toContain("1 MERGED");
+	});
+
+	it("reports a PR whose changes are already in main and does not merge it", () => {
+		const t = sandbox();
+		const wt = t.branch(1, "feat/1-x");
+		t.commit(wt, { "a.txt": "x\n" }, "feat: x");
+		t.git(wt, "push", "-q", "-u", "origin", "feat/1-x");
+		t.commit(t.root, { "a.txt": "x\n", "c.txt": "c\n" }, "feat: x and c (#2)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		const r = t.run("ship.sh", ["1", "feat/1-x", wt]);
+		expect(r.status).toBe(3);
+		expect(r.stdout).toContain("1 already in main");
+		expect(t.calls()).not.toContain("pr merge");
+		expect(t.calls()).not.toContain("workflow run");
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"main's CI check survives when the queue's process group is killed",
+		async () => {
+			const t = sandbox();
+			t.setFake("dispatch.out", runUrl);
+			t.setFake("ci.seq", "777\n");
+			t.setFake("status.777", "in_progress\n");
+			const wt = t.branch(1, "feat/1-x");
+			t.commit(wt, { "b.txt": "b\n" }, "feat: b");
+			t.git(wt, "push", "-q", "-u", "origin", "feat/1-x");
+			// Job control gives ship.sh its own process group, killed a moment
+			// after it exits, as when the queue stops at a later PR.
+			const script = `set -m; bash scripts/ship.sh 1 feat/1-x '${wt}' & p=$!; wait $p; command sleep 0.5; kill -TERM -- -$p 2>/dev/null; exit 0`;
+			const r = spawnSync("bash", ["-c", script], {
+				cwd: t.root,
+				env: t.env,
+				encoding: "utf8",
+				timeout: 30_000,
+			});
+			expect(r.stdout).toContain("1 main CI checked in background");
+			await new Promise((done) => setTimeout(done, 300));
+			t.setFake("status.777", "completed\n");
+			expect(await t.waitStatus(1)).toBe("1 main CI success (777)");
+		},
+	);
 });
 
 describe("ship.sh merging main into a stacked branch", () => {
@@ -266,7 +330,11 @@ describe("ship.sh merging main into a stacked branch", () => {
 	it("takes main's captures on conflict and carries on", () => {
 		const t = sandbox();
 		const wt = t.branch(4, "feat/4-d");
-		t.commit(wt, { [`${shots}/one.png`]: "branch\n" }, "test: png");
+		t.commit(
+			wt,
+			{ [`${shots}/one.png`]: "branch\n", "d.txt": "d\n" },
+			"feat: d",
+		);
 		t.git(wt, "push", "-q", "-u", "origin", "feat/4-d");
 		t.commit(t.root, { [`${shots}/one.png`]: "main\n" }, "test: png (#7)");
 		t.git(t.root, "push", "-q", "origin", "main");
@@ -277,17 +345,125 @@ describe("ship.sh merging main into a stacked branch", () => {
 			"main",
 		);
 	});
+
+	it("merges the final head of an already merged parent before main", () => {
+		const t = sandbox();
+		t.setFake("dispatch.out", runUrl);
+		const wt1 = t.branch(1, "feat/1-a");
+		t.commit(wt1, { "a.txt": "a1\n" }, "feat: a1");
+		const wt2 = t.branch(2, "feat/2-b", "feat/1-a");
+		t.commit(wt2, { "b.txt": "b\n" }, "feat: b");
+		t.git(wt2, "push", "-q", "-u", "origin", "feat/2-b");
+		// Review fix on the parent after the child forked.
+		t.commit(wt1, { "a.txt": "a3\n" }, "fix: a3");
+		t.git(wt1, "push", "-q", "-u", "origin", "feat/1-a");
+		// An unrelated PR already merged: its head must not enter branch 2.
+		const wt9 = t.branch(9, "feat/9-z");
+		t.commit(wt9, { "z.txt": "z\n" }, "feat: z");
+		t.git(wt9, "push", "-q", "-u", "origin", "feat/9-z");
+		writeFileSync(
+			join(t.tmp, "merged-heads"),
+			`${t.git(wt9, "rev-parse", "HEAD")}\n`,
+		);
+		expect(t.run("ship.sh", ["1", "feat/1-a", wt1]).stdout).toContain(
+			"1 MERGED",
+		);
+		// GitHub squashes branch 1 into main; another PR lands too.
+		t.commit(t.root, { "a.txt": "a3\n" }, "feat: a (#1)");
+		t.commit(t.root, { "m.txt": "m\n" }, "feat: m (#3)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		const r = t.run("ship.sh", ["2", "feat/2-b", wt2]);
+		expect(r.stdout).toContain("2 MERGED");
+		expect(t.git(t.root, "show", "origin/feat/2-b:a.txt")).toBe("a3");
+		expect(() => t.git(t.root, "show", "origin/feat/2-b:z.txt")).toThrow();
+	});
+
+	it("keeps both sides' keys when the locale catalogs conflict", () => {
+		const t = sandbox();
+		const es = "packages/i18n/locales/es.json";
+		const json = (o: object) => `${JSON.stringify(o, null, "\t")}\n`;
+		t.commit(t.root, { [es]: json({ a: "A" }) }, "feat: es");
+		t.git(t.root, "push", "-q", "origin", "main");
+		const wt1 = t.branch(1, "feat/1-a");
+		t.commit(wt1, { [es]: json({ a: "A", b: "B" }) }, "feat: b");
+		const wt2 = t.branch(2, "feat/2-c", "feat/1-a");
+		t.commit(wt2, { [es]: json({ a: "A", b: "B", c: "C" }) }, "feat: c");
+		t.git(wt2, "push", "-q", "-u", "origin", "feat/2-c");
+		t.commit(t.root, { [es]: json({ a: "A2", b: "B", d: "D" }) }, "feat (#1)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		t.setFake("dispatch.out", runUrl);
+		const r = t.run("ship.sh", ["2", "feat/2-c", wt2]);
+		expect(r.stdout).toContain("2 joined keys: packages/i18n/locales/es.json");
+		expect(r.stdout).toContain("2 MERGED");
+		const merged = JSON.parse(t.git(t.root, "show", `origin/feat/2-c:${es}`));
+		expect(merged).toEqual({ a: "A2", b: "B", c: "C", d: "D" });
+	});
+
+	it("stops when both sides give the same locale key different texts", () => {
+		const t = sandbox();
+		const es = "packages/i18n/locales/es.json";
+		const json = (o: object) => `${JSON.stringify(o, null, "\t")}\n`;
+		t.commit(t.root, { [es]: json({ a: "A" }) }, "feat: es");
+		t.git(t.root, "push", "-q", "origin", "main");
+		const wt = t.branch(1, "feat/1-a");
+		t.commit(wt, { [es]: json({ a: "A", b: "branch" }) }, "feat: b");
+		t.git(wt, "push", "-q", "-u", "origin", "feat/1-a");
+		t.commit(t.root, { [es]: json({ a: "A", b: "main" }) }, "feat: b (#2)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		t.setFake("dispatch.out", runUrl);
+		const r = t.run("ship.sh", ["1", "feat/1-a", wt]);
+		expect(r.status).not.toBe(0);
+		expect(r.stdout).toContain("1 CONFLICTS: packages/i18n/locales/es.json");
+		expect(t.git(wt, "status", "--porcelain")).toBe("");
+	});
+
+	it("stops when the decision log check fails after merging main", () => {
+		const t = sandbox();
+		const log = "docs/decisions/a.md";
+		t.commit(
+			t.root,
+			{
+				".gitattributes": "docs/decisions/*.md merge=union\n",
+				[log]: "| r1 | one |\n| r2 | two |\n",
+			},
+			"docs: log",
+		);
+		t.git(t.root, "push", "-q", "origin", "main");
+		const wt = t.branch(1, "feat/1-a");
+		t.commit(wt, { [log]: "| r1 | one |\n| r2 | two, branch |\n" }, "docs: r2");
+		t.git(wt, "push", "-q", "-u", "origin", "feat/1-a");
+		t.commit(
+			t.root,
+			{ [log]: "| r1 | one |\n| r2 | two, main |\n" },
+			"docs (#2)",
+		);
+		t.git(t.root, "push", "-q", "origin", "main");
+		t.setFake("dispatch.out", runUrl);
+		// Stand-in for decision-log.test.ts: a row id may appear only once.
+		t.env.RIFT_DECISIONS_CHECK =
+			"! cut -d'|' -f2 docs/decisions/*.md | sort | uniq -d | grep -q .";
+		const r = t.run("ship.sh", ["1", "feat/1-a", wt]);
+		expect(r.status).not.toBe(0);
+		expect(r.stdout).toContain("1 decision log check failed");
+		expect(t.calls()).not.toContain("workflow run");
+		expect(t.git(t.root, "rev-parse", "origin/feat/1-a")).not.toBe(
+			t.git(wt, "rev-parse", "HEAD"),
+		);
+	});
 });
 
 describe("queue.sh", () => {
 	/** queue.sh with a fake ship.sh that writes main's CI status after a delay. */
 	function queue(t: ReturnType<typeof sandbox>) {
 		const fakeShip = `#!/usr/bin/env bash
+[ -f "$FAKE/included.$1" ] && { echo "$1 already in main"; exit 3; }
 echo "$1 shipped"
 c=$(cat "$FAKE/mainci.$1" 2>/dev/null || echo success)
 d=$(cat "$FAKE/delay.$1" 2>/dev/null || echo 0)
-if [ "$d" = 0 ]; then echo "$1 main CI $c (9)" > "$RIFT_TMP/mainci-$1.status"
-else ( command -p sleep "$d"; echo "$1 main CI $c (9)" > "$RIFT_TMP/mainci-$1.status" ) >/dev/null 2>&1 & fi
+# Written whole at once, as main-ci.sh does, so the queue never reads it half written.
+f=$RIFT_TMP/mainci-$1.status
+if [ "$d" = 0 ]; then echo "$1 main CI $c (9)" > "$f"
+else ( command -p sleep "$d"; echo "$1 main CI $c (9)" > "$f.part"; mv "$f.part" "$f" ) >/dev/null 2>&1 & fi
 `;
 		writeFileSync(join(t.root, "scripts/ship.sh"), fakeShip);
 		return (...prs: number[]) =>
@@ -329,6 +505,29 @@ else ( command -p sleep "$d"; echo "$1 main CI $c (9)" > "$RIFT_TMP/mainci-$1.st
 		expect(r.status).not.toBe(0);
 		expect(r.stdout).toContain("2 main CI failure (9)");
 		expect(r.stdout).not.toContain("ALL-DONE");
+	});
+
+	it("stops before the first PR when main's last CI run is red", () => {
+		const t = sandbox();
+		const q = queue(t);
+		t.setFake("main.red", "main CI failure (42)\n");
+		const r = q(1, 2);
+		expect(r.status).not.toBe(0);
+		expect(r.stdout).toContain("STOP before 1");
+		expect(r.stdout).toContain("main CI failure (42)");
+		expect(r.stdout).not.toContain("1 shipped");
+	});
+
+	it("skips a PR already in main and goes on", () => {
+		const t = sandbox();
+		const q = queue(t);
+		t.setFake("included.1", "");
+		const r = q(1, 2);
+		expect(r.status).toBe(0);
+		expect(r.stdout).toContain("1 already in main");
+		expect(r.stdout).toContain("2 shipped");
+		expect(r.stdout).not.toContain("1 main CI");
+		expect(r.stdout.trim().split("\n").at(-1)).toBe("ALL-DONE");
 	});
 
 	it("ignores main's CI statuses of PRs outside the queue", () => {
