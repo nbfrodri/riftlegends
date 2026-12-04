@@ -103,19 +103,22 @@ describe("career.load (P2, P6, P9)", () => {
 	});
 
 	it("goes on as if it had never closed, mid-day and in the user's series (P2)", () => {
-		// Up to the end of the user's first series, drafted command by command.
-		let recorded = false;
+		// Up to the end of the day of the user's first series, drafted command
+		// by command; it opens the day, so the rest plays after it (#1035).
+		let seriesDay: number | null | undefined;
 		const done = (game: Client) => {
-			if (recorded && !drafting(game)) return true;
-			recorded ||= drafting(game);
-			return false;
+			const { day } = game.query("season.overview", {}) as {
+				day: number | null;
+			};
+			if (drafting(game)) seriesDay ??= day;
+			return seriesDay !== undefined && !drafting(game) && day !== seriesDay;
 		};
 		const reference = playCareer(hosts, {
 			seed: forge.seed,
 			done,
 			close: () => false,
 		});
-		recorded = false;
+		seriesDay = undefined;
 		const closed = playCareer(hosts, {
 			seed: forge.seed,
 			done,
