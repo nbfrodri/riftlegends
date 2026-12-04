@@ -10,6 +10,7 @@ import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
 import {
 	clock,
+	eventClock,
 	type GameResult,
 	gapsOfSeries,
 	mostPlayed,
@@ -199,9 +200,7 @@ function KeyMoment({ game }: { game: GameResult }) {
 	// Inline flow: the text follows the time and wraps under it, whole (#536).
 	return (
 		<span className="block text-[0.93em] leading-[1.15] [overflow-wrap:anywhere]">
-			<time className="mr-1.5 font-bold text-action">
-				{clock(event.minute * 60 + event.second)}
-			</time>
+			<time className="mr-1.5 font-bold text-action">{eventClock(event)}</time>
 			{isObjectiveKind(event.kind) && (
 				<span className="mr-1.5 inline-flex align-text-bottom">
 					<MapIcon kind={event.kind} size="size-4" />
