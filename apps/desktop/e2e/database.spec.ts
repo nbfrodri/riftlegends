@@ -170,6 +170,26 @@ test.describe("with the fictional set (test seam)", () => {
 		expect(Math.abs(offset)).toBeLessThanOrEqual(1.5);
 	});
 
+	test("#1018: the team filter shows each team's crest", async ({
+		appWindow,
+	}) => {
+		await appWindow
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Database" })
+			.click();
+		const panel = appWindow.getByRole("complementary", { name: "Filters" });
+		await panel.getByRole("combobox", { name: "Team" }).click();
+		const forge = appWindow.getByRole("option", { name: /^Forge/ });
+		await expect(forge.locator("svg, img")).toHaveCount(1);
+		await forge.click();
+		await expect(appWindow.getByRole("status")).toHaveText(
+			/^[1-9]\d* of 40 players$/,
+		);
+		await expect(panel.getByRole("combobox", { name: "Team" })).toHaveText(
+			"Forge",
+		);
+	});
+
 	test("#988: the compare list stays below a dialog above the player card", async ({
 		appWindow,
 	}) => {
