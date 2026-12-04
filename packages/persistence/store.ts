@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { backup, DatabaseSync } from "node:sqlite";
-import { encodeFact } from "@rift-legends/contracts";
+import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type { Fact, SeriesRow, Session } from "@rift-legends/core";
 import {
 	MIGRATIONS,
@@ -233,10 +233,11 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 });
 
 /**
- * Creates the file of a new career with its first command (`career.create`),
- * all in one transaction. It never touches a file that already exists. Its
- * tables are v1 plus the SQL of each migration, so a new career and a migrated
- * one have the same schema.
+ * Creates the file of a new career with its first command (`career.create`)
+ * and, when given, its label (#967), all in one transaction: a process killed
+ * meanwhile leaves the career whole or absent. It never touches a file that
+ * already exists. Its tables are v1 plus the SQL of each migration, so a new
+ * career and a migrated one have the same schema.
  */
 export const createCareer = (
 	path: string,
@@ -245,6 +246,8 @@ export const createCareer = (
 		/** The career's content copy, already serialized by its module. */
 		readonly content: string;
 		readonly record: CommandRecord;
+		/** What the career manager lists; it needs the columns of v2. */
+		readonly label?: CareerLabel;
 	},
 	migrations: readonly Migration[] = MIGRATIONS,
 ): CareerStore => {
@@ -277,6 +280,12 @@ export const createCareer = (
 			db.prepare(
 				"INSERT INTO state (id, position, state, last_expected, last_key) VALUES (1, 0, '', 0, '')",
 			).run();
+			if (career.label) {
+				const { name, ironman, team, contentLabel, lastOpened } = career.label;
+				db.prepare(
+					"UPDATE meta SET name = ?, ironman = ?, team = ?, content_label = ?, last_opened = ?",
+				).run(name, ironman ? 1 : 0, team, contentLabel, lastOpened);
+			}
 			first(db);
 		});
 	} catch (error) {
