@@ -6,6 +6,8 @@ import {
 	type Projections,
 	projectFacts,
 } from "@rift-legends/core";
+import { z } from "zod";
+import { factOf, position } from "./rows";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player stats
 // and head-to-head, in tables of their own that only the facts fill. Each
@@ -75,7 +77,44 @@ const STATS = [
 	"seconds",
 ] as const;
 
-type Row = Record<string, unknown>;
+const metaRow = z.object({ position: z.int(), context: z.string().nullable() });
+const contextOf = (json: string): ProjectionContext =>
+	z
+		.strictObject({
+			year: z.int(),
+			finals: z.record(z.string(), z.string()),
+		})
+		.parse(JSON.parse(json));
+const honourRow = z.object({
+	year: z.int(),
+	competition: z.string(),
+	team: z.string(),
+});
+const playerRow = z.object({
+	year: z.int(),
+	player: z.string(),
+	champion: z.string(),
+	games: z.int(),
+	wins: z.int(),
+	kills: z.int(),
+	deaths: z.int(),
+	assists: z.int(),
+	gold: z.int(),
+	damage: z.int(),
+	participation: z.int(),
+	vision: z.int(),
+	rating: z.int(),
+	seconds: z.int(),
+});
+const pairRow = z.object({
+	year: z.int(),
+	team_a: z.string(),
+	team_b: z.string(),
+	series_a: z.int(),
+	series_b: z.int(),
+	games_a: z.int(),
+	games_b: z.int(),
+});
 
 /** Creates the empty tables of a career with no facts projected yet. */
 export function createProjections(db: DatabaseSync) {
@@ -95,18 +134,15 @@ export function project(
 	facts: readonly Fact[],
 	next: number,
 ) {
-	const meta = db
-		.prepare("SELECT position, context FROM projections_meta")
-		.get() as Row;
+	const meta = metaRow.parse(
+		db.prepare("SELECT position, context FROM projections_meta").get(),
+	);
 	if (meta.position !== position) {
 		throw new Error(
 			`The projections are at position ${meta.position}, not ${position}`,
 		);
 	}
-	const before =
-		typeof meta.context === "string"
-			? (JSON.parse(meta.context) as ProjectionContext)
-			: null;
+	const before = meta.context === null ? null : contextOf(meta.context);
 	const { context, rows } = projectFacts(before, facts);
 	add(db, rows);
 	db.prepare("UPDATE projections_meta SET position = ?, context = ?").run(
@@ -173,14 +209,12 @@ export function syncProjections(db: DatabaseSync) {
 			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'projections_meta'",
 		)
 		.get()
-		? (db
-				.prepare("SELECT version, position FROM projections_meta")
-				.get() as Row)
+		? db.prepare("SELECT version, position FROM projections_meta").get()
 		: undefined;
 	const current = meta?.version === PROJECTIONS_VERSION;
-	const { position: end } = db
-		.prepare("SELECT position FROM state")
-		.get() as Row;
+	const { position: end } = position.parse(
+		db.prepare("SELECT position FROM state").get(),
+	);
 	if (current && meta?.position === end) return;
 	db.exec("BEGIN IMMEDIATE");
 	try {
@@ -188,17 +222,17 @@ export function syncProjections(db: DatabaseSync) {
 			dropProjections(db);
 			createProjections(db);
 		}
-		const { position: from } = db
-			.prepare("SELECT position FROM projections_meta")
-			.get() as Row;
+		const { position: from } = position.parse(
+			db.prepare("SELECT position FROM projections_meta").get(),
+		);
 		const types = PROJECTED_FACTS.map(() => "?").join(", ");
 		const facts = db
 			.prepare(
 				`SELECT fact FROM facts WHERE position >= ? AND type IN (${types}) ORDER BY position`,
 			)
-			.all(from as number, ...PROJECTED_FACTS)
-			.map((row) => JSON.parse(row.fact as string) as Fact);
-		project(db, from as number, facts, end as number);
+			.all(from, ...PROJECTED_FACTS)
+			.map((row) => factOf(row.fact));
+		project(db, from, facts, end);
 		db.exec("COMMIT");
 	} catch (error) {
 		if (db.isTransaction) db.exec("ROLLBACK");
@@ -208,34 +242,25 @@ export function syncProjections(db: DatabaseSync) {
 
 /** Every row of the projections, in the order of their keys. */
 export function readProjections(db: DatabaseSync): Projections {
-	const all = (sql: string) => db.prepare(sql).all() as Row[];
+	const all = (sql: string) => db.prepare(sql).all();
 	return {
 		honours: all(
 			"SELECT year, competition, team FROM projections_honours ORDER BY year, competition",
-		).map((row) => ({
-			year: row.year as number,
-			competition: row.competition as string,
-			team: row.team as string,
-		})),
+		).map((row) => honourRow.parse(row)),
 		players: all(
 			`SELECT year, player, champion, ${STATS.join(", ")}
 			FROM projections_players ORDER BY year, player, champion`,
-		).map((row) => ({
-			year: row.year as number,
-			player: row.player as string,
-			champion: row.champion as string,
-			...(Object.fromEntries(STATS.map((stat) => [stat, row[stat]])) as Record<
-				(typeof STATS)[number],
-				number
-			>),
-		})),
+		).map((row) => playerRow.parse(row)),
 		headToHead: all(
 			"SELECT * FROM projections_head_to_head ORDER BY year, team_a, team_b",
-		).map((row) => ({
-			year: row.year as number,
-			teams: [row.team_a as string, row.team_b as string],
-			series: [row.series_a as number, row.series_b as number],
-			games: [row.games_a as number, row.games_b as number],
-		})),
+		).map((row) => {
+			const pair = pairRow.parse(row);
+			return {
+				year: pair.year,
+				teams: [pair.team_a, pair.team_b],
+				series: [pair.series_a, pair.series_b],
+				games: [pair.games_a, pair.games_b],
+			};
+		}),
 	};
 }
