@@ -291,3 +291,12 @@ function saved(folder: string, id: string) {
 		db.close();
 	}
 }
+
+/** Plays the career's first day to its end, so it has saved series (#727). */
+export function playFirstDay(game: Client) {
+	const today = () =>
+		(game.query("season.overview", {}) as { day: number | null }).day;
+	const first = today();
+	const { step } = player(forge.team);
+	while (today() === first) step(game);
+}
