@@ -14,6 +14,16 @@ Hoy el nexo solo cae en la ventana de conversión del equipo que gana una pelea 
 | Agregado pro nuevo desde la caché de timelines (K38) | Posiciones en el mapa: el sim sigue sin simularlas |
 | Reglas reales de invulnerabilidad del nexo **en el backdoor** | Cambiar `target()` del empuje y de la ventana (exige el inhibidor de la misma línea): issue aparte, [#915](https://github.com/nbfrodri/riftlegends/issues/915) |
 
+## Cómo se le explica al jugador
+
+A veces la partida acaba sin pelea final: un splitpusher vivo se cuela en la base rival y tira el nexo mientras el otro equipo está ocupado aprovechando una pelea que ganó. Es una carrera contra el reloj: cuenta lo que necesita el atacante para tirar las torres del nexo y el nexo, y cuándo llega el primer defensor. Con las torres del nexo en pie casi siempre falla, y el atacante suele morir; con la base ya rota casi siempre sale. Es raro: pasa en torno al 1 % de las partidas.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Registro y resultado | Una fila «Backdoor» con el tiempo que necesitaba el atacante y cuándo llegó la defensa (por reaparición, Teleport o al volver) |
+
+Guía: [cómo se decide una partida](../guia/partida.md#backdoor).
+
 ## 2. Reglas del juego, con fuentes
 
 Consultadas el 02-12-2026.
