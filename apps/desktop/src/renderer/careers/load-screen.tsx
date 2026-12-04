@@ -16,6 +16,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
 import { TeamCrest } from "../draft/team-crest";
+import { BackupsDialog } from "./backups-dialog";
 import {
 	canOpen,
 	useCareerList,
@@ -24,10 +25,13 @@ import {
 	useOpenCareer,
 	useRemoveCareer,
 } from "./careers";
+import { Fact, formatGameDate, formatMoment } from "./fact";
 
-// «Cargar» (plan 28, L2, L3, B6, X1 and X2): a row per saved career with
-// «Abrir», «Exportar» and «Borrar», and «Importar» above the list. A refusal
-// of the host shows in the career's own row, or under the title for imports.
+// «Cargar» (plan 28, L2, L3, B4 to B6, X1 and X2): a row per saved career
+// with «Abrir», «Copias», «Exportar» and «Borrar», and «Importar» above the
+// list. An ironman career has no «Copias»; a damaged one with copies has
+// «Restaurar copia». A refusal of the host shows in the career's own row, or
+// under the title for imports.
 
 /**
  * Team names of each content set the careers use, from a session of their
@@ -69,25 +73,6 @@ function useTeamNames(contents: readonly string[]) {
 	return (id: string) => names.get(id) ?? id;
 }
 
-const label = "text-[12px] text-muted uppercase tracking-[0.08em]";
-
-function Fact({
-	name,
-	value,
-	className = "",
-}: {
-	name: string;
-	value: string;
-	className?: string;
-}) {
-	return (
-		<div className={`min-w-0 ${className}`}>
-			<dt className={label}>{name}</dt>
-			<dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
-		</div>
-	);
-}
-
 function CareerRow({
 	career,
 	teamName,
@@ -123,7 +108,7 @@ function CareerRow({
 	return (
 		<li
 			aria-label={name}
-			className="grid grid-cols-[56px_minmax(0,1.4fr)_minmax(0,2.2fr)_auto] items-center gap-x-5 gap-y-2 border border-line bg-panel px-4 py-3"
+			className="col-span-full grid grid-cols-subgrid items-center gap-y-2 border border-line bg-panel px-4 py-3"
 		>
 			{damaged ? (
 				<span aria-hidden="true" className="size-14" />
@@ -145,39 +130,47 @@ function CareerRow({
 					</p>
 				)}
 			</div>
-			<dl className="grid grid-cols-3 gap-4">
+			{/* The facts share the list's three middle columns in every row. */}
+			{damaged && (
+				<p className="col-span-2 text-center text-muted">
+					{t("careers.cannotOpen")}
+				</p>
+			)}
+			<dl
+				className={
+					damaged ? "" : "col-span-3 grid grid-cols-subgrid items-center"
+				}
+			>
 				{!damaged && (
 					<>
 						<Fact
 							name={t("careers.gameDate")}
-							value={new Intl.DateTimeFormat(language, {
-								day: "numeric",
-								month: "short",
-								year: "numeric",
-								timeZone: "UTC",
-							}).format(new Date(career.gameDate))}
+							value={formatGameDate(language, career.gameDate)}
+							className="text-center"
 						/>
 						<Fact
 							name={t("careers.lastOpened")}
-							value={new Intl.DateTimeFormat(language, {
-								day: "numeric",
-								month: "short",
-								year: "numeric",
-								hour: "2-digit",
-								minute: "2-digit",
-							}).format(new Date(career.lastOpened))}
+							value={formatMoment(language, career.lastOpened)}
+							className="text-center"
 						/>
 					</>
 				)}
 				<Fact
 					name={t("careers.size")}
 					value={t("careers.megabytes", { size })}
-					className="col-start-3"
+					className="text-center"
 				/>
 			</dl>
 			<div className="flex items-center justify-end gap-2">
 				{damaged ? (
-					<p className="text-muted">{t("careers.cannotOpen")}</p>
+					career.copies > 0 && (
+						<BackupsDialog
+							career={career.id}
+							name={name}
+							trigger={t("careers.restoreBackup")}
+							disabled={busy}
+						/>
+					)
 				) : (
 					<Tooltip
 						disabled={canOpen(career)}
@@ -194,6 +187,14 @@ function CareerRow({
 							{t("careers.open")}
 						</Button>
 					</Tooltip>
+				)}
+				{!damaged && !career.ironman && (
+					<BackupsDialog
+						career={career.id}
+						name={name}
+						trigger={t("careers.backups")}
+						disabled={busy}
+					/>
 				)}
 				<Button
 					variant="secondary"
@@ -272,7 +273,7 @@ export function LoadScreen() {
 			{careers.length > 0 && (
 				<ul
 					aria-label={t("careers.list")}
-					className="scroll-edge-[clamp(14px,1.35vw,28px)] flex min-h-0 flex-col gap-2"
+					className="scroll-edge-[clamp(14px,1.35vw,28px)] grid min-h-0 grid-cols-[56px_fit-content(30%)_repeat(3,minmax(0,1fr))_auto] content-start gap-x-5 gap-y-2"
 				>
 					{careers.map((career) => (
 						<CareerRow

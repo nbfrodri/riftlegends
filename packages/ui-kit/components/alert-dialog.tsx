@@ -35,15 +35,20 @@ export function AlertDialogTrigger({
 const fade =
 	"transition-opacity duration-150 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none";
 
-/** The popup: its title names the dialog, its description explains it. */
+/**
+ * The popup: its title names the dialog, its description explains it and an
+ * optional body, such as a list to choose from, goes before the buttons.
+ */
 export function AlertDialogContent({
 	title,
 	description,
+	body,
 	children,
 	className,
 }: {
 	title: ReactNode;
 	description: ReactNode;
+	body?: ReactNode;
 	/** The buttons, Cancel first. */
 	children: ReactNode;
 	className?: string;
@@ -66,6 +71,7 @@ export function AlertDialogContent({
 				<Primitive.Description className="mt-2 text-muted">
 					{description}
 				</Primitive.Description>
+				{body}
 				<div className="mt-6 flex justify-end gap-3">{children}</div>
 			</Primitive.Popup>
 		</Primitive.Portal>
