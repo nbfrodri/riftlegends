@@ -103,3 +103,29 @@ test("Caja look: the trigger and the buttons use the shared Button styles with a
 		expect.arrayContaining(["press", "bg-action"]),
 	);
 });
+
+test("a body sits between the description and the buttons (#809)", async () => {
+	const user = userEvent.setup();
+	render(
+		<AlertDialog>
+			<AlertDialogTrigger>Backups</AlertDialogTrigger>
+			<AlertDialogContent
+				title="Backups"
+				description="One a month."
+				body={<ul aria-label="Copies" />}
+			>
+				<AlertDialogCancel>Close</AlertDialogCancel>
+			</AlertDialogContent>
+		</AlertDialog>,
+	);
+	await user.click(screen.getByRole("button", { name: "Backups" }));
+	const dialog = await screen.findByRole("alertdialog", { name: "Backups" });
+	const list = screen.getByRole("list", { name: "Copies" });
+	const close = screen.getByRole("button", { name: "Close" });
+	expect(dialog.contains(list)).toBe(true);
+	const description = screen.getByText("One a month.");
+	const follows = (a: Node, b: Node) =>
+		Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+	expect(follows(description, list)).toBe(true);
+	expect(follows(list, close)).toBe(true);
+});
