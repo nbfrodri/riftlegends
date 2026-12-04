@@ -97,3 +97,36 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 		page.getByRole("region", { name: "Últimas series" }).getByRole("button"),
 	).toHaveCount(2);
 });
+
+test("#1035: «Continuar» leaves unplayed the series after the user's that day", async ({
+	appWindow: page,
+}) => {
+	test.setTimeout(180_000);
+	await page
+		.getByRole("navigation", { name: "Menú principal" })
+		.getByRole("region", { name: "Carrera" })
+		.getByRole("button", { name: "Nueva" })
+		.click();
+	await page.getByRole("textbox", { name: "Nombre" }).fill("Orden");
+	await button(page, "Empezar").click();
+	await expect(heading(page, "Inicio")).toBeVisible();
+
+	const dialog = await toPreSeries(page);
+	await dialog.getByRole("button", { name: "Cerrar" }).click();
+	await page
+		.getByRole("complementary", { name: "Barra lateral" })
+		.getByRole("button", { name: "Calendario" })
+		.click();
+	const today = page.getByRole("grid").locator('[aria-current="date"]');
+	await expect(today.locator("[data-series]").first()).toBeVisible({
+		timeout: 30_000,
+	});
+	// A played series opens its result, so it is a button; the others are not.
+	const played = await today
+		.locator("[data-series]")
+		.evaluateAll((all) => all.map((series) => series.tagName === "BUTTON"));
+	const waiting = played.indexOf(false);
+	expect(waiting).toBeGreaterThanOrEqual(0);
+	expect(played.length).toBeGreaterThan(waiting + 1);
+	expect(played.slice(waiting)).not.toContain(true);
+});
