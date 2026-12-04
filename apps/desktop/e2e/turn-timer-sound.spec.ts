@@ -1,5 +1,5 @@
 import { COUNTDOWN_SECONDS } from "../src/renderer/sound/countdown-ticks";
-import { expect, test } from "./fixtures";
+import { emulateFocus, expect, test } from "./fixtures";
 import { seedNextSeries } from "./quick-draft-flow";
 
 declare global {
@@ -17,10 +17,7 @@ test("the last 10 seconds of my turn tick once per second and stop on confirm", 
 	electronApp,
 	appWindow: page,
 }) => {
-	await electronApp.evaluate(({ BrowserWindow }) =>
-		BrowserWindow.getAllWindows()[0]?.focus(),
-	);
-	await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
+	await emulateFocus(page);
 	await seedNextSeries(electronApp, 7);
 	await page.getByRole("button", { name: "Quick draft", exact: true }).click();
 	await page

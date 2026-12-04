@@ -52,7 +52,15 @@ export function shrunkPercentile(
 }
 
 const roleFocus: Record<Role, readonly PlayerAttribute[]> = {
-	top: ["lanes", "waves", "farming", "teamfight", "positioning", "composure"],
+	top: [
+		"lanes",
+		"waves",
+		"farming",
+		"teamfight",
+		"positioning",
+		"composure",
+		"matchupKnowledge",
+	],
 	jungle: [
 		"macro",
 		"objectiveControl",
@@ -60,8 +68,17 @@ const roleFocus: Record<Role, readonly PlayerAttribute[]> = {
 		"anticipation",
 		"vision",
 		"shotcalling",
+		"skirmishing",
 	],
-	mid: ["lanes", "mechanics", "roaming", "teamfight", "waves", "positioning"],
+	mid: [
+		"lanes",
+		"mechanics",
+		"roaming",
+		"teamfight",
+		"waves",
+		"positioning",
+		"lanePressure",
+	],
 	bot: [
 		"farming",
 		"mechanics",
@@ -77,15 +94,18 @@ const roleFocus: Record<Role, readonly PlayerAttribute[]> = {
 		"shotcalling",
 		"anticipation",
 		"objectiveControl",
+		"teamwork",
 	],
 };
 const focusWeight = 3;
 
 /**
- * Nivel: media ponderada de los 20 atributos (peso 3 en los seis del rol, 1 en
- * el resto), estirada 1,25 sobre el centro de la banda. La liga ya está en los
- * atributos. La trayectoria (0–1, ver `careerStrength`) cierra hasta
- * la mitad de la distancia al techo `levelCeiling` (94).
+ * Nivel: media ponderada de los 25 atributos (peso 3 en los del foco del rol,
+ * siete salvo en bot, que tiene seis; 1 en el resto), estirada 1,3 sobre el
+ * centro de la banda. Con 1,3, la media, el P10 y el P90 del nivel por liga
+ * quedan a 1 punto como mucho de los de 20 atributos (plan 34, N21). La liga
+ * ya está en los atributos. La trayectoria (0–1, ver `careerStrength`) cierra
+ * hasta la mitad de la distancia al techo `levelCeiling` (94).
  */
 export function playerLevel(
 	attributes: AttributeScores,
@@ -100,7 +120,7 @@ export function playerLevel(
 		weights += weight;
 	}
 	const center = bandValue(0.5);
-	const raw = center + 1.25 * (total / weights - center);
+	const raw = center + 1.3 * (total / weights - center);
 	// The career closes part of the gap to the ceiling, so stars barely move.
 	const level =
 		raw + careerLevelShare * career * Math.max(0, levelCeiling - raw);

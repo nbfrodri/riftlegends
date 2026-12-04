@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { backup, DatabaseSync } from "node:sqlite";
-import { encodeFact } from "@rift-legends/contracts";
+import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
 import { z } from "zod";
 import {
@@ -242,15 +242,21 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 	if (version > supported) throw new CareerTooNew(version, supported);
 	if (version === supported) return;
 	transaction(db, () => {
-		for (const [index, { sql, state }] of migrations.entries()) {
+		for (const [index, { sql, state, content }] of migrations.entries()) {
 			const to = index + 2;
 			if (to <= version) continue;
-			db.exec(sql);
+			if (sql) db.exec(sql);
 			if (state) {
 				const saved = z
 					.string()
 					.parse(db.prepare("SELECT state FROM state").get()?.state);
 				db.prepare("UPDATE state SET state = ?").run(state(saved));
+			}
+			if (content) {
+				const saved = z
+					.string()
+					.parse(db.prepare("SELECT json FROM content").get()?.json);
+				db.prepare("UPDATE content SET json = ?").run(content(saved));
 			}
 			db.prepare("UPDATE meta SET schema_version = ?").run(to);
 		}
@@ -278,10 +284,11 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 });
 
 /**
- * Creates the file of a new career with its first command (`career.create`),
- * all in one transaction. It never touches a file that already exists. Its
- * tables are v1 plus the SQL of each migration, so a new career and a migrated
- * one have the same schema.
+ * Creates the file of a new career with its first command (`career.create`)
+ * and, when given, its label (#967), all in one transaction: a process killed
+ * meanwhile leaves the career whole or absent. It never touches a file that
+ * already exists. Its tables are v1 plus the SQL of each migration, so a new
+ * career and a migrated one have the same schema.
  */
 export const createCareer = (
 	path: string,
@@ -290,6 +297,8 @@ export const createCareer = (
 		/** The career's content copy, already serialized by its module. */
 		readonly content: string;
 		readonly record: CommandRecord;
+		/** What the career manager lists; it needs the columns of v2. */
+		readonly label?: CareerLabel;
 	},
 	migrations: readonly Migration[] = MIGRATIONS,
 ): CareerStore => {
@@ -305,7 +314,7 @@ export const createCareer = (
 	try {
 		transaction(db, () => {
 			db.exec(SCHEMA_V1);
-			for (const { sql } of migrations) db.exec(sql);
+			for (const { sql } of migrations) if (sql) db.exec(sql);
 			const { meta, record } = career;
 			db.prepare(
 				"INSERT INTO meta (id, schema_version, game_version, content_version, sim_version, game_date) VALUES (1, ?, ?, ?, ?, ?)",
@@ -323,6 +332,12 @@ export const createCareer = (
 				"INSERT INTO state (id, position, state, last_expected, last_key) VALUES (1, 0, '', 0, '')",
 			).run();
 			createProjections(db);
+			if (career.label) {
+				const { name, ironman, team, contentLabel, lastOpened } = career.label;
+				db.prepare(
+					"UPDATE meta SET name = ?, ironman = ?, team = ?, content_label = ?, last_opened = ?",
+				).run(name, ironman ? 1 : 0, team, contentLabel, lastOpened);
+			}
 			first(db);
 		});
 	} catch (error) {

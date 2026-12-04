@@ -41,7 +41,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | N1 | «Nueva carrera» pide nombre, contenido (real o ficticio), equipo (selector del plan 14) e ironman (apagado); «Empezar» crea el fichero, manda `career.create` y abre el Inicio | Nombre vacío: «Equipo Año». Más de 60 caracteres: no deja escribir más. Dos carreras con el mismo nombre: válido, el id las distingue |
 | N2 | Nombre e ironman viven en `meta`, no en el estado del núcleo: no cambian hechos ni simulación | |
 | N3 | Ironman se elige solo al crear y una línea dice qué cambia ([P3](#5-decisiones-del-usuario-01-12-2026)) | No aparece en Ajustes ni en la carrera |
-| N4 | Si crear falla (disco lleno, `career.create` rechazado), no queda ningún fichero a medias | ES y EN |
+| N4 | Si crear falla (disco lleno, `career.create` rechazado), no queda ningún fichero a medias | ES y EN. Proceso matado al crear: la carrera queda completa (con nombre e ironman) o no existe, porque etiqueta y primer comando van en una sola transacción (#967) |
 
 ### Guardado continuo
 
@@ -137,7 +137,7 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - La copia es `backup()` con 256 páginas por paso (cerca de 1 MB) y termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usará antes de restaurar. V2 medido el 02-12 con 64 MB: la copia tarda 1,4-1,7 s y el peor comando durante la copia va 35-47 ms más lento.
 - Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`).
 - **Copia de seguridad:** `open` la hace con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
-- Cada copia se escribe como `<nombre>.part` y se renombra al terminar. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
+- Cada copia se escribe con la escritura atómica común (#973): un temporal con nombre único en la misma carpeta, `fsync` y renombrado. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
 - El host aún abre las carreras sin la biblioteca: las copias llegan a la app con #805.
 
 ### Restaurar
@@ -186,7 +186,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 ### Hecho en #810
 
 - **Canales:** `window.riftlegends.careers.export(id)` e `import()`, sin rutas. Main comprueba el marco emisor y el id, busca la carrera en la lista (sin diálogo si no existe o está dañada) y abre su diálogo en Documentos con el filtro `.rlcareer`. Cancelar responde `{ ok: true, canceled: true }`. Solo main manda al core las operaciones `export` e `import`, con la ruta del diálogo; el core exige una ruta absoluta.
-- **Exportar:** `backup()` a `<ruta>.part`, modo de diario `DELETE` (un solo fichero, sin `-wal`), `fsync` y renombrado. Si no se puede escribir, `export-failed` con `reason` (`exportFailed.reason.*` en los catálogos). Dentro de la carpeta de carreras o de sus subcarpetas, con la ruta real (enlaces resueltos), no se exporta: `reason` `careers-folder` (decisión del usuario del 02-12).
+- **Exportar:** `backup()` a un temporal con nombre único junto a la ruta elegida, modo de diario `DELETE` (un solo fichero, sin `-wal`), `fsync` y renombrado. Solo se borra lo que creó la exportación: ningún otro fichero de esa carpeta, aunque se llame `<ruta>.part` (#964). Si no se puede escribir, `export-failed` con `reason` (`exportFailed.reason.*` en los catálogos). Dentro de la carpeta de carreras o de sus subcarpetas, con la ruta real (enlaces resueltos), no se exporta: `reason` `careers-folder` (decisión del usuario del 02-12).
 - **Importar:** el fichero del usuario no se abre con SQLite. Se copia (solo si es un fichero normal de hasta 1 GB, leído como mucho hasta ese límite) a `<id>.sqlite.part`, con un id nuevo del host. En la copia: cabecera SQLite, `quick_check` con `trusted_schema=OFF`, sin disparadores ni vistas, las tablas e índices **idénticos** a los de un esquema que la app conoce y `meta` validada con Zod. Después se migra, el host valida con Zod el estado guardado y las series ([`saved-career.ts`](../../packages/contracts/saved-career.ts), #966), el núcleo la lee como en `career.load` y solo entonces se renombra a `<id>.sqlite`. Al abrir una carrera se hace la misma validación; si falla, `career-damaged`. Cualquier fallo borra la copia: `career-invalid`, `career-too-new` (esquema o reglas) o `save-failed` si falla el disco.
 - **Restos:** al arrancar, el host borra las copias de importaciones sin terminar: ficheros normales `<id>.sqlite.part` (id válido) y sus diarios, sin seguir enlaces (decisión del usuario del 02-12).
 - La importada conserva nombre e ironman; con nombre repetido, « (2)», « (3)»… sin pasar de 60 caracteres. `last_opened` es la hora de la importación, así que sale primera (el usuario lo aprobó el 02-12).

@@ -169,6 +169,53 @@ function fights(digest: GameDigest) {
 
 type Bands = RealTimelines["bands"];
 
+/** A side's dragons that give its soul; after it, the pit only spawns elders. */
+const soulDragons = 4;
+
+function spread(seconds: number[]) {
+	const sorted = [...seconds].sort((a, b) => a - b);
+	return {
+		games: sorted.length,
+		p10: percentile(sorted, 10),
+		p50: percentile(sorted, 50),
+		p90: percentile(sorted, 90),
+	};
+}
+
+/**
+ * K35 (plan 35): second of the first dragon and the first baron, and games
+ * with a soul and with an elder. The digest does not tell the elder apart, so
+ * a dragon taken once a side has its soul is the elder: no elemental drake
+ * spawns after that.
+ */
+function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
+	const first = { dragon: [] as number[], baron: [] as number[] };
+	let souls = 0;
+	let elders = 0;
+	for (const game of games) {
+		for (const kind of ["dragon", "baron"] as const) {
+			const taken = game.objectives.find(([, k]) => k === kind);
+			if (taken) first[kind].push(taken[0]);
+		}
+		const dragons = { 100: 0, 200: 0 };
+		let soul = false;
+		let elder = false;
+		for (const [, kind, team] of game.objectives) {
+			if (kind !== "dragon") continue;
+			if (soul) elder = true;
+			else if (++dragons[team] === soulDragons) soul = true;
+		}
+		if (soul) souls++;
+		if (elder) elders++;
+	}
+	return {
+		firstDragon: spread(first.dragon),
+		firstBaron: spread(first.baron),
+		soul: { games: souls, bp: bp(souls, games.length) },
+		elder: { games: elders, bp: bp(elders, games.length) },
+	};
+}
+
 export function aggregate(games: readonly GameDigest[]): {
 	bands: Bands;
 	levelCurve: RealTimelines["levelCurve"];
@@ -263,6 +310,7 @@ export function aggregate(games: readonly GameDigest[]): {
 				p50: percentile(durations, 50),
 				p90: percentile(durations, 90),
 			},
+			k35: objectiveTimings(games),
 		},
 		levelCurve: levelCurve(games),
 	};

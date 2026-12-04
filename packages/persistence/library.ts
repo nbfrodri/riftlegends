@@ -78,7 +78,10 @@ export interface CareerFile extends CareerStore {
 export interface CareerLibrary {
 	/** Every career of the folder, the last opened first, damaged ones last. */
 	list(): CareerEntry[];
-	/** Creates `<id>.sqlite` with its first command, or leaves no file. */
+	/**
+	 * Creates `<id>.sqlite` with its label and first command in one
+	 * transaction, or leaves no file (#967).
+	 */
 	create(id: string, career: NewCareer): CareerFile;
 	/**
 	 * Opens a career that passes `quick_check` and stamps `last_opened`. A
@@ -244,16 +247,10 @@ export function careerLibrary(
 			mkdirSync(folder, { recursive: true });
 			let store: CareerStore | undefined;
 			try {
-				store = createCareer(path, career);
-				setMeta(
-					path,
-					"name = ?, ironman = ?, team = ?, content_label = ?, last_opened = ?",
-					label.name,
-					label.ironman ? 1 : 0,
-					label.team,
-					label.contentLabel,
-					now().toISOString(),
-				);
+				store = createCareer(path, {
+					...career,
+					label: { ...label, lastOpened: now().toISOString() },
+				});
 				return tracked(id, store, career.record.gameDate);
 			} catch (error) {
 				store?.close();
