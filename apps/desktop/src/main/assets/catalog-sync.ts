@@ -70,12 +70,19 @@ export async function synchronizeCatalog({
 			if (startup) reportProgress({ completed: 0, total: 0, ...gate() });
 		}
 
+		// A cache made before the minimap (#1013) only downloads that file.
+		const minimapMissing = !!active && !active.minimap;
 		const candidates = await candidatePatches(transport);
 		// An incomplete cache is completed even if its patch is no longer offered.
-		if (active && artMissing && !candidates.includes(active.version))
+		if (
+			active &&
+			(artMissing || minimapMissing) &&
+			!candidates.includes(active.version)
+		)
 			candidates.push(active.version);
 		for (const version of candidates) {
-			const refresh = artMissing && version === active?.version;
+			const refresh =
+				(artMissing || minimapMissing) && version === active?.version;
 			if (active && !newer(version, active.version) && !refresh) continue;
 			const catalog = await prepareVersion(
 				root,
