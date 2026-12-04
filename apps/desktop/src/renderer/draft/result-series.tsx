@@ -227,32 +227,33 @@ function Recap(props: {
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
 	return (
-		<section className="bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
+		<section className="flex flex-col bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
 			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.recap.title")}
 			</h2>
+			{/* #1016: the rows share the panel's height. */}
 			<table
 				aria-label={t("draft.result.recap.name")}
-				className="mt-1 w-full table-fixed leading-[1.45] tabular-nums"
+				className="mt-1 w-full flex-1 table-fixed leading-[1.45] tabular-nums"
 			>
 				<thead className="text-left text-muted">
-					<tr>
-						<th scope="col" className={`w-12 font-normal ${cell}`}>
+					<tr className="h-0">
+						<th scope="col" className={`w-[3.6em] font-normal ${cell}`}>
 							{t("draft.result.recap.map")}
 						</th>
 						<th scope="col" className={`w-[24%] font-normal ${cell}`}>
 							{t("draft.result.recap.winner")}
 						</th>
-						<th scope="col" className={`w-16 font-normal ${cell}`}>
+						<th scope="col" className={`w-[4.2em] font-normal ${cell}`}>
 							{t("draft.result.recap.score")}
 						</th>
 						<th scope="col" className={`font-normal ${cell}`}>
 							{t("draft.result.recap.moment")}
 						</th>
-						<th scope="col" className={`w-14 font-normal ${cell}`}>
+						<th scope="col" className={`w-[4.6em] font-normal ${cell}`}>
 							{t("draft.result.recap.duration")}
 						</th>
-						<th scope="col" className="w-12 px-1.5 py-1">
+						<th scope="col" className={`w-[5em] ${cell}`}>
 							<span className="sr-only">{t("draft.result.recap.open")}</span>
 						</th>
 					</tr>
@@ -290,9 +291,10 @@ function Recap(props: {
 									<KeyMoment game={game} />
 								</td>
 								<td className={`text-muted ${cell}`}>{clock(game.duration)}</td>
-								<td className="px-1 py-0.5 text-right">
+								<td className={`text-right ${cell}`}>
 									<Button
-										variant="ghost"
+										variant="secondary"
+										className="px-3 py-[3px] align-middle"
 										aria-label={t("draft.result.recap.view", {
 											game: game.game,
 										})}
