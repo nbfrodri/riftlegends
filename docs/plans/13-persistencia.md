@@ -196,6 +196,14 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - **Subida de la simulación:** si la carrera se guardó con otro `sim_version`, `career.load` emite `career.upgraded` (versión de antes, la nueva y la de la app) tras su último hecho, lo guarda y lo devuelve en la respuesta. La carrera sigue con las reglas nuevas; sus hechos anteriores no cambian. `meta.sim_version` y `versions.sim` del estado pasan a la nueva.
 - La subida cuenta como el último comando: reintentar el comando anterior a ella da `stale-position`.
 
+**Hecho en #731:**
+
+- `projectFacts` (`core/career/projections.ts`) pliega solo `season.created`, `match.ended`, `competition.seriesRecorded` y `competition.stageFinished`. Da, por temporada: el **palmarés** (campeón de cada competición: el primero de su última fase), las **estadísticas** por jugador y campeón (partidas, victorias, K/D/A, oro, daño, participación, visión, nota y segundos, como sumas) y el **head-to-head** por pareja de equipos (series y games). Una serie sin temporada (draft rápido) no cuenta.
+- Tablas `projections_honours`, `projections_players` y `projections_head_to_head`, más `projections_meta` con la versión del pliegue, la posición y el contexto (año y última fase de cada competición). Cada guardado suma las filas de sus hechos en su misma transacción. `store.projections()` las lee; las consultas de las pantallas llegan con quien las use (#816, #764).
+- **Fuera de las migraciones:** son una caché de los hechos. Al abrir, si faltan (un fichero de #729) o su versión no es la del código, se borran y se rehacen desde `facts`. Cambiar el pliegue es subir `PROJECTIONS_VERSION`, sin migración.
+- **Copias, exportar e importar:** la copia mensual y la exportación las llevan tal cual. Al importar no se comparan con el esquema ni se fían: se borran en la copia ya comprobada y se rehacen al abrirla.
+- Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
+
 ## 4. Entregables
 
 Un issue por fila, milestone «Fase 5 — Carrera v1». El usuario aprobó el troceado el 29-11.
