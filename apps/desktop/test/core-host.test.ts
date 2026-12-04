@@ -101,6 +101,43 @@ describe("draft sessions (plan 09, Q1)", () => {
 		ai: [null, "coach"],
 	};
 
+	it("leaves no accessible quick sessions after ten opens and ends", () => {
+		const host = createCoreHost();
+		const ended = Array.from({ length: 10 }, () => {
+			const sessionId = quick(host);
+			expect(host.receive({ id: 2, op: "end", sessionId }).result).toEqual({
+				ok: true,
+			});
+			return sessionId;
+		});
+
+		for (const sessionId of ended) {
+			expect(
+				host.receive(draftMessage("series.start", sessionId, 0, start)).result,
+			).toEqual({
+				ok: false,
+				error: { code: "unknown-session", params: { sessionId } },
+			});
+		}
+	});
+
+	it("keeps a late end from closing another session after a core restart", () => {
+		const oldSession = quick(createCoreHost());
+		const host = createCoreHost();
+		const opened = host.receive({ id: 2, op: "open", module: "quick" }).result;
+		if (!opened.ok || !("sessionId" in opened)) {
+			throw new Error("could not open a session");
+		}
+
+		expect(
+			host.receive({ id: 3, op: "end", sessionId: oldSession }).result,
+		).toMatchObject({ ok: false, error: { code: "unknown-session" } });
+		expect(
+			host.receive(draftMessage("series.start", opened.sessionId, 0, start))
+				.result,
+		).toMatchObject({ ok: true });
+	});
+
 	it("starts a series with the packaged content and bans a champion", () => {
 		const host = createCoreHost();
 		const sessionId = quick(host);
