@@ -12,19 +12,25 @@ import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
 
-async function renderPanel(league: string | null) {
+async function renderPanel(league: string | null, team: string | null = null) {
 	const assets = fakeAssets({ state: "ready", version: "1.0" });
+	assets.api.teamLogos.mockResolvedValue({
+		T1: "rift-asset://logos/teams/t1.png",
+	});
 	assets.api.leagueLogos.mockResolvedValue({
 		LCK: "rift-asset://leagues/leagues/lck.png",
 	});
 	await renderInLocale(
 		<AssetsProvider api={assets.api}>
 			<DatabaseFilterPanel
-				filters={{ ...EMPTY_DATABASE_FILTERS, league }}
+				filters={{ ...EMPTY_DATABASE_FILTERS, league, team }}
 				onChange={() => {}}
 				options={{
 					leagues: ["LCK", "LEC"],
-					teams: [],
+					teams: [
+						{ value: "T1", label: "T1" },
+						{ value: "Gen.G", label: "Gen.G" },
+					],
 					nationalities: [],
 					rating: [50, 90],
 				}}
@@ -57,4 +63,22 @@ test("the button shows the chosen league's logo", async () => {
 	expect(logo(button)?.getAttribute("src")).toBe(
 		"rift-asset://leagues/leagues/lck.png",
 	);
+});
+
+// #1018: the team filter shows each team's logo too, framed when chosen.
+const crest = (element: HTMLElement) => element.querySelector("img, svg");
+
+test("each team option shows its logo or crest, framed when chosen", async () => {
+	const user = await renderPanel(null, "T1");
+	const button = screen.getByRole("combobox", { name: "Team" });
+	expect(crest(button)?.getAttribute("src")).toBe(
+		"rift-asset://logos/teams/t1.png",
+	);
+	await user.click(button);
+	const option = (name: string) =>
+		screen.getByRole("option", { name: new RegExp(`^${name}`) });
+	expect(crest(option("T1"))?.tagName).toBe("IMG");
+	expect(crest(option("Gen.G"))?.tagName).toBe("svg");
+	expect(crest(option("All teams"))).toBeNull();
+	expect(option("T1").classList).toContain("data-selected:text-action");
 });
