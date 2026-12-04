@@ -96,6 +96,21 @@
 				"games": 156,
 				"bp": 906
 			}
+		},
+		"k38": {
+			"games": 1721,
+			"fewer": {
+				"games": 23,
+				"bp": 134
+			},
+			"fewWinners": {
+				"games": 10,
+				"bp": 58
+			},
+			"untouchedLosers": {
+				"games": 7,
+				"bp": 41
+			}
 		}
 	},
 	"levelCurve": {
