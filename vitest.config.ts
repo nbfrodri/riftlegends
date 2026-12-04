@@ -51,6 +51,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/draw-view.test.ts",
 		"packages/core/career/saved-season.test.ts",
 		"packages/core/career/objectives-real.test.ts",
+		"packages/core/career/split-reopen.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).
