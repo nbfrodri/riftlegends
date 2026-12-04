@@ -16,6 +16,7 @@ import { NumbersNote } from "./numbers-note";
 import { clockTime } from "./playback";
 import { ResourcesNote } from "./resources-note";
 import type { TeamNames } from "./scoreboard";
+import { StealNote } from "./steal-note";
 import { StruggleNote } from "./struggle-note";
 
 /** Role icon and portrait only: the name is read aloud and shown in the tooltip. */
@@ -133,16 +134,7 @@ const EventRow = memo(function EventRow({
 					{t(`draft.match.kind.${event.kind}`)}
 				</h3>
 				{event.steal && (
-					<p className="font-bold text-action">
-						{t(
-							`draft.match.play.steal.${event.steal.opposingSmite ? variant : 2}`,
-							{
-								player:
-									players.get(event.steal.jungler)?.handle ??
-									event.steal.jungler,
-							},
-						)}
-					</p>
+					<StealNote steal={event.steal} players={players} variant={variant} />
 				)}
 				{event.kills.map((kill, index) => {
 					const { killer, victim, assists, multikill } = kill;

@@ -4,7 +4,9 @@ import { Swords } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
+import { SpellIcon } from "../assets/spell-icon";
 import { type Stat, StatIcon } from "../assets/stat-icon";
+import { StealTag } from "../match/steal-note";
 import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
 import {
@@ -100,6 +102,28 @@ function MultikillBadge({
 				className="inline-flex shrink-0 items-center gap-0.5 rounded-[3px] border border-action px-1 font-bold text-[11px] text-action leading-4 after:content-[attr(data-badge)]"
 			>
 				<Swords aria-hidden size={11} />
+			</span>
+		</Tooltip>
+	);
+}
+
+/** How many objectives the jungler stole this game (#1015). */
+function StealBadge({ game, player }: { game: GameResult; player: string }) {
+	const { t } = useTranslation();
+	const count = (game.steals ?? []).filter(
+		(e) => e.steal?.jungler === player,
+	).length;
+	if (count === 0) return null;
+	const label = t("draft.result.stealsOf", { count });
+	return (
+		<Tooltip content={label}>
+			<span
+				role="img"
+				aria-label={label}
+				data-badge={count}
+				className="inline-flex shrink-0 items-center gap-0.5 rounded-[3px] border border-action py-px pr-1 pl-px font-bold text-[11px] text-action leading-4 after:content-[attr(data-badge)]"
+			>
+				<SpellIcon spell="smite" size="size-3.5" />
 			</span>
 		</Tooltip>
 	);
@@ -218,6 +242,7 @@ function Stats({
 											streaks={game.multikills}
 											player={line.player}
 										/>
+										<StealBadge game={game} player={line.player} />
 									</span>
 								</th>
 								<td className="px-1.5 py-1 text-left">
@@ -261,9 +286,32 @@ const causePhrase = (t: ReturnType<typeof useTranslation>["t"], key: string) =>
 		defaultValue: key,
 	});
 
+type Event = GameResult["disputes"][number];
+const STEAL_KINDS = ["dragon", "herald", "baron"] as const;
+const isStealKind = (kind: string): kind is (typeof STEAL_KINDS)[number] =>
+	(STEAL_KINDS as readonly string[]).includes(kind);
+
+/** A steal as the result tells it: its tag, who stole what and from whom (#1015). */
+function StealLine({ event, game }: { event: Event; game: GameResult }) {
+	const { t } = useTranslation();
+	const options = useSeriesOptions();
+	if (!event.steal || !isStealKind(event.kind)) return null;
+	const jungler = event.steal.jungler;
+	return (
+		<p className="flex flex-wrap items-center gap-x-1.5">
+			<StealTag />
+			{t(`draft.result.steal.${event.kind}`, {
+				player: playerProfile(options, jungler)?.handle ?? jungler,
+				team: teamName(options, game[event.steal.controllingSide]),
+			})}
+		</p>
+	);
+}
+
 function Disputes({ game }: { game: GameResult }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
+	const extra = (game.steals ?? []).filter((e) => !game.disputes.includes(e));
 	const list = new Intl.ListFormat(i18n.language, {
 		style: "long",
 		type: "conjunction",
@@ -294,6 +342,7 @@ function Disputes({ game }: { game: GameResult }) {
 									{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
 									{t(`draft.result.event.${event.kind}`, { team })}
 								</h3>
+								<StealLine event={event} game={game} />
 								{causes.length > 0 && (
 									<p className="mt-0.5 text-[0.93em] text-muted leading-[1.4]">
 										{t("draft.result.because", {
@@ -307,6 +356,28 @@ function Disputes({ game }: { game: GameResult }) {
 					);
 				})}
 			</ol>
+			{extra.length > 0 && (
+				<ol
+					aria-label={t("draft.result.steals.name")}
+					className="divide-y divide-line border-line border-t"
+				>
+					{extra.map((event, i) => (
+						<li
+							// biome-ignore lint/suspicious/noArrayIndexKey: the events keep the core's order
+							key={i}
+							className="flex gap-3 py-[clamp(6px,1.2vh,16px)] leading-[1.4] short:py-1"
+						>
+							<time className="w-15 shrink-0 font-bold font-display text-action tabular-nums">
+								{clock((event.minute - 1) * 60 + event.second)}
+							</time>
+							<div className="flex items-center gap-1.5 font-semibold">
+								{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
+								<StealLine event={event} game={game} />
+							</div>
+						</li>
+					))}
+				</ol>
+			)}
 		</section>
 	);
 }
