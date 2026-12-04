@@ -23,7 +23,10 @@ const groups: SearchSelectGroup[] = [
 	},
 ];
 
-function Picker(props: { onChange?: (value: string) => void }) {
+function Picker(props: {
+	onChange?: (value: string) => void;
+	selection?: "fill" | "outline";
+}) {
 	const [value, setValue] = useState("geng");
 	return (
 		<SearchSelect
@@ -32,6 +35,7 @@ function Picker(props: { onChange?: (value: string) => void }) {
 			empty="No team found"
 			groups={groups}
 			value={value}
+			selection={props.selection}
 			onChange={(next) => {
 				setValue(next);
 				props.onChange?.(next);
@@ -206,4 +210,16 @@ test("shows the suggestions until the search has text, then searches every item"
 	]);
 	await user.keyboard("{ArrowDown}{Enter}");
 	expect(onChange).toHaveBeenCalledWith("t1");
+});
+
+test("#1008: an outlined selection keeps the item dark, framed and in the action colour", async () => {
+	const user = userEvent.setup();
+	render(<Picker selection="outline" />);
+	await user.click(screen.getByRole("combobox", { name: "My team" }));
+	const selected = await screen.findByRole("option", { selected: true });
+
+	// A full border, never one side (#871), and a logo keeps its colours.
+	expect(selected.classList).toContain("data-selected:border-action");
+	expect(selected.classList).toContain("data-selected:text-action");
+	expect(selected.classList).not.toContain("data-selected:bg-action");
 });
