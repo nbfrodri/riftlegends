@@ -16,6 +16,7 @@ import {
 	resultPoints,
 } from "./attribute-stats.ts";
 import { careerLevelShare, levelCeiling } from "./career.ts";
+import type { LanePressureRow } from "./lane-pressure.ts";
 import { leagueOffset } from "./league-strength.ts";
 import { groupBy, idResolver } from "./normalization.ts";
 import { compare } from "./queries.ts";
@@ -131,7 +132,19 @@ export function playerLevel(
 
 const playoffWeight = 2;
 
-export function attributeProfiles(snapshot: RealSnapshot) {
+/**
+ * `lanePressure` holds the percentiles measured from the timelines (#903);
+ * a player without one (LPL, or no timeline games) keeps the estimate.
+ */
+export function attributeProfiles(
+	snapshot: RealSnapshot,
+	lanePressure: readonly LanePressureRow[] = [],
+) {
+	const measuredPressure = new Map(
+		lanePressure
+			.filter((row) => row.league === snapshot.league.id)
+			.map((row) => [JSON.stringify([row.role, row.player]), row.bp]),
+	);
 	const playoffs = new Set(
 		snapshot.tournaments
 			.filter((tournament) => /playoff/i.test(tournament.name))
@@ -200,11 +213,16 @@ export function attributeProfiles(snapshot: RealSnapshot) {
 		const experience = profile ? exposure(profile.games) - typicalExposure : 0;
 		const result = profile?.result ?? 0;
 		const center = bandValue(0.5);
+		const pressure = measuredPressure.get(JSON.stringify([role, player]));
 		const values = PLAYER_ATTRIBUTES.map((attribute) => {
 			let value = center;
 			let measured = false;
 			const recipe = recipes[attribute];
-			if (recipe && profile && cohort) {
+			const timeline = attribute === "lanePressure" ? pressure : undefined;
+			if (timeline !== undefined) {
+				value = bandValue(timeline / 10_000);
+				measured = true;
+			} else if (recipe && profile && cohort) {
 				let total = 0;
 				let weights = 0;
 				for (const [metric, weight] of Object.entries(recipe)) {
@@ -232,7 +250,8 @@ export function attributeProfiles(snapshot: RealSnapshot) {
 			}
 			const base = Math.round(Math.max(40, Math.min(97, value + offset)));
 			const boosted = value + offset + (careerPoints[attribute] ?? 0) * career;
-			if (!measured || proxies.has(attribute)) estimated.push(attribute);
+			if (!measured || (proxies.has(attribute) && timeline === undefined))
+				estimated.push(attribute);
 			// With a career the attribute stops at 95, but never drops below its base.
 			return [
 				attribute,
