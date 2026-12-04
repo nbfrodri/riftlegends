@@ -183,6 +183,7 @@ it("R1-R3 writes reproducible files from the cache and the snapshot", async () =
 	expect(JSON.parse(first[0] ?? "")[1].positions).toContainEqual({
 		role: "jungle",
 		tier: "B",
+		power: 1746,
 	});
 	expect(first[3]).not.toContain('"name"');
 	expect(provenance.kits).toMatchObject({
