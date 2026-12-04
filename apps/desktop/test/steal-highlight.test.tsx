@@ -203,14 +203,20 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(smite(within(steals).getByText("Robo"))).toBe(true);
 	const red = screen.getByText("Redjungle").closest("tr") as HTMLElement;
 	expect(within(red).queryByLabelText(/robo/)).toBeNull();
-	// #1065: with steals beyond the three disputes the section scrolls in its
+	// #1065, #1067: with steals beyond the three disputes the section scrolls in its
 	// column instead of pushing the page past the window; the E2E
 	// `quick-draft-results-fit` measures it.
 	const disputes = steals.closest("section") as HTMLElement;
 	expect(disputes.className).toMatch(/(^| )min-h-0( |$)/);
-	expect(disputes.className).toMatch(/(^| )scroll-edge-4( |$)/);
+	// `scroll-edge`: the section is its own panel. `scroll-edge-4` was no
+	// utility at all, so the disputes never scrolled (#1067).
+	expect(disputes.className).toMatch(/(^| )scroll-edge( |$)/);
 	const column = disputes.parentElement?.className ?? "";
-	expect(column).toContain("grid-rows-[minmax(190px,1fr)_minmax(0,auto)]");
-	// Its content does not set the report's height; the stats do (#380).
-	expect(column).toMatch(/(^| )contain-size( |$)/);
+	expect(column).toContain("grid-rows-[minmax(200px,1fr)_minmax(0,auto)]");
+	// Its content does not set the report's height; the stats do (#380). The
+	// grid fills a box of its own, so its rows know the height to share (#1067).
+	expect(column).toMatch(/(^| )absolute inset-0( |$)/);
+	expect(disputes.parentElement?.parentElement?.className).toMatch(
+		/(^| )relative( |$)/,
+	);
 });
