@@ -186,3 +186,38 @@ test("C3: cleared without network, the kept catalog lets the player continue wit
 		await screen.findByRole("tab", { name: "Data" }, { timeout: 8000 }),
 	).toBeTruthy();
 });
+
+// #933: index.html paints its own loading screen before React mounts. It stays
+// under this one, so the window never shows an empty frame, and goes when the
+// app opens.
+const htmlSplash = () => {
+	const splash = document.createElement("div");
+	splash.id = "startup-splash";
+	document.body.prepend(splash);
+	return splash;
+};
+
+test("#933: the HTML loading screen stays until the app opens", async () => {
+	const splash = htmlSplash();
+	const assets = fakeAssets(
+		{ state: "syncing", progress: { completed: 0, total: 0 } },
+		testCatalog(ids),
+	);
+	await open(assets);
+	await screen.findByRole("progressbar");
+	expect(splash.isConnected).toBe(true);
+	await act(async () => assets.finish(ready));
+	await screen.findByRole(
+		"navigation",
+		{ name: "Main menu" },
+		{ timeout: 8000 },
+	);
+	expect(splash.isConnected).toBe(false);
+});
+
+test("#933: with the fictional set the app opens at once, without the HTML loading screen", async () => {
+	const splash = htmlSplash();
+	await renderWithDraftCore(<RouterProvider router={createAppRouter()} />);
+	await screen.findByRole("navigation", { name: "Main menu" });
+	expect(splash.isConnected).toBe(false);
+});
