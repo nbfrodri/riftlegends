@@ -210,6 +210,10 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(disputes.className).toMatch(/(^| )scroll-edge-4( |$)/);
 	const column = disputes.parentElement?.className ?? "";
 	expect(column).toContain("grid-rows-[minmax(200px,1fr)_minmax(0,auto)]");
-	// Its content does not set the report's height; the stats do (#380).
-	expect(column).toMatch(/(^| )contain-size( |$)/);
+	// Its content does not set the report's height; the stats do (#380). The
+	// grid fills a box of its own, so its rows know the height to share (#1067).
+	expect(column).toMatch(/(^| )absolute inset-0( |$)/);
+	expect(disputes.parentElement?.parentElement?.className).toMatch(
+		/(^| )relative( |$)/,
+	);
 });
