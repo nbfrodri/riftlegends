@@ -1,0 +1,15 @@
+// What the host and the persistence read comes from disk or from the IPC, and
+// nothing trusts it: Zod checks it instead of a type assertion (#972). Only
+// `as const` is allowed. Tests and fixtures are outside the rule (`biome.json`):
+// they read their own answers.
+language js
+
+or {
+	TsAsExpression(ty=$type) as $cast where {
+		not $type <: r"const",
+		register_diagnostic(span=$cast, message="Check what is read with Zod instead of a type assertion.")
+	},
+	TsTypeAssertionExpression() as $cast where {
+		register_diagnostic(span=$cast, message="Check what is read with Zod instead of a type assertion.")
+	}
+}

@@ -242,7 +242,18 @@ export const aiContent = z
 				/** Proper name shared by all locales for fictional content. */
 				name: z.string().min(1).max(64),
 				positions: z
-					.array(z.strictObject({ role: roles, tier: z.enum(TIERS) }))
+					.array(
+						z.strictObject({
+							role: roles,
+							tier: z.enum(TIERS),
+							/**
+							 * Presence score behind the tier, fixed point 0 to 10,000
+							 * (#992): sorted by quota per role (ties by id) it gives the tier.
+							 * Real content only.
+							 */
+							power: z.int().min(0).max(10000).optional(),
+						}),
+					)
 					.min(1),
 				damage: z.enum(["physical", "magic", "mixed", "utility"]),
 				archetypes: z.array(z.enum(ARCHETYPES)),

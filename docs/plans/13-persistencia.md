@@ -19,6 +19,18 @@ Una carrera se guarda en su propio SQLite y se reabre igual que si nunca se hubi
 
 **Ya decidido y no se reabre:** un SQLite por carrera con `node:sqlite` dentro del `utilityProcess`; hechos append-only y estado actual en la misma transacción, sin event sourcing integral; cada carrera copia su contenido y su `content_version` y no cambia con datos nuevos; cada comando en una transacción `BEGIN IMMEDIATE` con `synchronous=FULL` y reintento idempotente (ADR 0003).
 
+## Cómo se le explica al jugador
+
+La carrera se guarda sola tras cada acción: cerrar el juego y volver a abrirlo es como no haberlo cerrado. Cada carrera guarda su propia copia de equipos, jugadores y campeones, así que actualizar el juego no cambia tu carrera. Si una actualización cambia la simulación, la carrera sigue con las reglas nuevas sin tocar lo ya jugado; solo se pierde el minuto a minuto de las series antiguas de la IA, no su resultado ni sus estadísticas.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Al jugar | Nada: no hay botón de guardar |
+| Si el disco falla | El diálogo «No se pudo guardar» con el motivo (disco lleno, sin permiso o error del disco); la carrera sigue como en el último guardado |
+| Serie antigua de la IA | «La repetición de esta serie no está disponible…» con su resultado y estadísticas |
+
+Guía: [copias y guardado](../guia/copias.md).
+
 ## 2. Lista de tests
 
 Cada fila es un test o un grupo de tests. Las de persistencia usan SQLite real en un fichero temporal, sin mocks.
@@ -188,7 +200,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 **Hecho en #730:**
 
-- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado, una función pura que reescribe su JSON. `SCHEMA_VERSION` es 1 más el número de migraciones.
+- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado o de la copia del contenido, una función pura que reescribe su JSON (la del contenido llega con #901). `SCHEMA_VERSION` es 1 más el número de migraciones.
 - Al abrir, se aplican las que faltan en una sola transacción: si una falla, el fichero queda como estaba. Abrir una carrera ya migrada no escribe nada.
 - Una carrera nueva se crea con el SQL v1 más el de cada migración, así que tiene el mismo esquema que una migrada.
 - Una migración publicada no se edita. Al añadir una, se congela una carrera de la versión que deja en `test/fixtures/schema-v<N>.sql`; un test abre cada una con el esquema actual.

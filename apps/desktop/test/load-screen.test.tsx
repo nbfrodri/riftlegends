@@ -20,8 +20,8 @@ import { careersCore } from "./careers-core";
 import { fakeAssets } from "./fake-assets";
 import { renderWithCore } from "./season-core";
 
-// Plan 28, #807 and #810: the «Cargar» screen (L2, L3, B6, X1 and X2), with
-// real career files.
+// Plan 28, #807, #809 and #810: the «Cargar» screen (L2, L3, B4 to B6, X1
+// and X2), with real career files.
 
 afterEach(cleanup);
 
@@ -86,6 +86,12 @@ test("L2: a row per career, the last opened first, with its team, dates, size an
 	expect(within(plain).queryByText("Ironman")).toBeNull();
 	expect(
 		within(plain)
+			.getAllByRole("button")
+			.map((button) => button.textContent),
+	).toEqual(["Abrir", "Copias", "Exportar", "Borrar"]);
+	// An ironman career restores no copies (B5).
+	expect(
+		within(iron)
 			.getAllByRole("button")
 			.map((button) => button.textContent),
 	).toEqual(["Abrir", "Exportar", "Borrar"]);
@@ -207,6 +213,26 @@ test("B6: deleting the last career leaves an empty list", async () => {
 	);
 	expect(await screen.findByText("No hay carreras guardadas.")).toBeTruthy();
 	expect(screen.queryByRole("listitem")).toBeNull();
+});
+
+test("B6: a career opened in this run can be deleted from «Cargar» (#809)", async () => {
+	careers.create({ name: "Abierta" }, { name: "Otra" });
+	const { user } = await openLoad();
+	await user.click(
+		within(await row("Abierta")).getByRole("button", { name: "Abrir" }),
+	);
+	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+	await user.click(screen.getByRole("button", { name: "Menú principal" }));
+	await user.click(await screen.findByRole("button", { name: "Cargar" }));
+	const open = await row("Abierta");
+	await user.click(within(open).getByRole("button", { name: "Borrar" }));
+	await user.click(
+		within(await screen.findByRole("alertdialog")).getByRole("button", {
+			name: "Borrar",
+		}),
+	);
+	await waitFor(() => expect(rowNames()).toEqual(["Otra"]));
+	expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("B6: an open career is not deleted and its row says why (career-busy)", async () => {
@@ -375,4 +401,243 @@ test("X2: Importar works with no saved careers", async () => {
 	await user.click(screen.getByRole("button", { name: "Importar" }));
 	expect(await row("Traída")).toBeTruthy();
 	expect(screen.queryByText("No hay carreras guardadas.")).toBeNull();
+});
+
+/** The «Copias» dialog of a career, opened from its row. */
+async function openBackups(
+	user: ReturnType<typeof userEvent.setup>,
+	name: string,
+	button = "Copias",
+) {
+	await user.click(
+		within(await row(name)).getByRole("button", { name: button }),
+	);
+	return screen.findByRole("alertdialog");
+}
+
+const copyNames = (dialog: HTMLElement) =>
+	within(within(dialog).getByRole("list"))
+		.getAllByRole("listitem")
+		.map((item) => item.getAttribute("aria-label"));
+
+test("B4: Copias lists the career's copies with their game date and when they were saved", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	careers.backup(
+		id as string,
+		"month-2026-02",
+		"2026-02-01",
+		"2026-11-20T10:00:00Z",
+	);
+	careers.backup(
+		id as string,
+		"month-2026-03",
+		"2026-03-01",
+		"2026-11-21T10:00:00Z",
+	);
+	careers.played(id as string, "2026-03-10");
+	const { user } = await openLoad();
+	const dialog = await openBackups(user, "Forge 2026");
+	expect(dialog.getAttribute("aria-labelledby")).toBeTruthy();
+	expect(within(dialog).getByText("Copias de Forge 2026")).toBeTruthy();
+	expect(copyNames(dialog)).toEqual(["1 mar 2026", "1 feb 2026"]);
+	const march = within(dialog).getByRole("listitem", { name: "1 mar 2026" });
+	expect(within(march).getByText("Copia mensual")).toBeTruthy();
+	expect(within(march).getByText("Guardada")).toBeTruthy();
+	expect(within(march).getByText(/^21 nov 2026/)).toBeTruthy();
+	expect(within(march).getByRole("button", { name: "Restaurar" })).toBeTruthy();
+	await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+	await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+});
+
+test("B4: Restaurar asks first, then puts the copy in place and keeps the career as a safety copy", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	careers.backup(
+		id as string,
+		"month-2026-02",
+		"2026-02-01",
+		"2026-11-20T10:00:00Z",
+	);
+	careers.played(id as string, "2026-03-10");
+	const { user, careers: library } = await openLoad();
+	const forge = await row("Forge 2026");
+	expect(within(forge).getByText("10 mar 2026")).toBeTruthy();
+	const dialog = await openBackups(user, "Forge 2026");
+	await user.click(within(dialog).getByRole("button", { name: "Restaurar" }));
+	const confirm = await screen.findByRole("alertdialog", {
+		name: "¿Restaurar la copia del 1 feb 2026?",
+	});
+	expect(
+		within(confirm).getByText(
+			"La carrera vuelve al 1 feb 2026. La actual se guarda como copia de seguridad, así que se puede deshacer.",
+		),
+	).toBeTruthy();
+	await user.click(within(confirm).getByRole("button", { name: "Cancelar" }));
+	expect(library.restore).not.toHaveBeenCalled();
+
+	await user.click(within(dialog).getByRole("button", { name: "Restaurar" }));
+	await user.click(
+		within(
+			await screen.findByRole("alertdialog", {
+				name: "¿Restaurar la copia del 1 feb 2026?",
+			}),
+		).getByRole("button", { name: "Restaurar" }),
+	);
+	await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+	expect(library.restore).toHaveBeenCalledWith(id, "month-2026-02");
+	expect(await within(forge).findByText("1 feb 2026")).toBeTruthy();
+
+	const again = await openBackups(user, "Forge 2026");
+	expect(copyNames(again)).toEqual(["10 mar 2026", "1 feb 2026"]);
+	const safety = within(again).getByRole("listitem", { name: "10 mar 2026" });
+	expect(within(safety).getByText("Copia de seguridad")).toBeTruthy();
+});
+
+test("B4: Copias shows the copy made before an update apart from the one before a restore", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	careers.backup(id as string, "safety", "2026-03-10", "2026-11-22T10:00:00Z");
+	careers.backup(
+		id as string,
+		"safety-migrate",
+		"2026-03-05",
+		"2026-11-21T10:00:00Z",
+	);
+	const { user } = await openLoad();
+	const dialog = await openBackups(user, "Forge 2026");
+	expect(copyNames(dialog)).toEqual(["10 mar 2026", "5 mar 2026"]);
+	const migrate = within(dialog).getByRole("listitem", { name: "5 mar 2026" });
+	expect(within(migrate).getByText("Copia antes de actualizar")).toBeTruthy();
+});
+
+test("B4: a career with no copies says so", async () => {
+	careers.create({ name: "Nueva" });
+	const { user } = await openLoad();
+	const dialog = await openBackups(user, "Nueva");
+	expect(within(dialog).getByText("Aún no hay copias.")).toBeTruthy();
+	expect(
+		within(dialog).queryByRole("button", { name: "Restaurar" }),
+	).toBeNull();
+});
+
+test("B4: a copy that cannot be restored says why in the dialog", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	careers.backup(
+		id as string,
+		"month-2026-02",
+		"2026-02-01",
+		"2026-11-20T10:00:00Z",
+	);
+	const { user } = await openLoad();
+	const dialog = await openBackups(user, "Forge 2026");
+	// The copy goes away after the dialog listed it.
+	rmSync(join(careers.folder(), "backups"), { recursive: true });
+	await user.click(within(dialog).getByRole("button", { name: "Restaurar" }));
+	await user.click(
+		within(
+			await screen.findByRole("alertdialog", { name: /^¿Restaurar/ }),
+		).getByRole("button", { name: "Restaurar" }),
+	);
+	expect((await within(dialog).findByRole("alert")).textContent).toBe(
+		"Esa copia ya no existe o no se puede leer.",
+	);
+});
+
+test("B5: a damaged career with copies offers Restaurar copia, which brings it back", async () => {
+	const [id] = careers.create({ name: "Rota" });
+	careers.backup(
+		id as string,
+		"month-2026-02",
+		"2026-02-01",
+		"2026-11-20T10:00:00Z",
+	);
+	careers.damaged(id as string);
+	const { user } = await openLoad();
+	const damaged = await row("Carrera dañada");
+	expect(
+		within(damaged)
+			.getAllByRole("button")
+			.map((button) => button.textContent),
+	).toEqual(["Restaurar copia", "Exportar", "Borrar"]);
+	const dialog = await openBackups(user, "Carrera dañada", "Restaurar copia");
+	await user.click(within(dialog).getByRole("button", { name: "Restaurar" }));
+	await user.click(
+		within(
+			await screen.findByRole("alertdialog", { name: /^¿Restaurar/ }),
+		).getByRole("button", { name: "Restaurar" }),
+	);
+	const restored = await row("Rota");
+	expect(within(restored).getByText("1 feb 2026")).toBeTruthy();
+	expect(screen.queryByRole("listitem", { name: "Carrera dañada" })).toBeNull();
+});
+
+test("B5: a damaged ironman career offers only its last copy", async () => {
+	const [id] = careers.create({ name: "Hierro", ironman: true });
+	careers.backup(
+		id as string,
+		"month-2026-02",
+		"2026-02-01",
+		"2026-11-20T10:00:00Z",
+	);
+	careers.backup(
+		id as string,
+		"month-2026-03",
+		"2026-03-01",
+		"2026-11-21T10:00:00Z",
+	);
+	careers.damaged(id as string);
+	const { user } = await openLoad();
+	const dialog = await openBackups(user, "Carrera dañada", "Restaurar copia");
+	expect(copyNames(dialog)).toEqual(["1 mar 2026"]);
+});
+
+test("B5: a damaged ironman career with no copies can only be deleted", async () => {
+	const [id] = careers.create({ name: "Hierro", ironman: true });
+	careers.damaged(id as string);
+	await openLoad();
+	const damaged = await row("Carrera dañada");
+	expect(
+		within(damaged).queryByRole("button", { name: "Restaurar copia" }),
+	).toBeNull();
+	const enabled = within(damaged)
+		.getAllByRole("button")
+		.filter((button) => !button.hasAttribute("disabled"))
+		.map((button) => button.textContent);
+	expect(enabled).toEqual(["Borrar"]);
+});
+
+test("B4: the copies speak English too", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	careers.backup(
+		id as string,
+		"month-2026-02",
+		"2026-02-01",
+		"2026-11-20T10:00:00Z",
+	);
+	careers.backup(id as string, "safety", "2026-03-10", "2026-11-22T10:00:00Z");
+	careers.backup(
+		id as string,
+		"safety-migrate",
+		"2026-03-05",
+		"2026-11-21T10:00:00Z",
+	);
+	const { user } = await openLoad({ locale: "en-US" });
+	const dialog = await openBackups(user, "Forge 2026", "Backups");
+	expect(within(dialog).getByText("Backups of Forge 2026")).toBeTruthy();
+	const safety = within(dialog).getByRole("listitem", { name: "Mar 10, 2026" });
+	expect(within(safety).getByText("Safety backup")).toBeTruthy();
+	expect(within(safety).getByText("Game date")).toBeTruthy();
+	expect(within(safety).getByText("Saved")).toBeTruthy();
+	const migrate = within(dialog).getByRole("listitem", { name: "Mar 5, 2026" });
+	expect(within(migrate).getByText("Backup before an update")).toBeTruthy();
+	const monthly = within(dialog).getByRole("listitem", { name: "Feb 1, 2026" });
+	expect(within(monthly).getByText("Monthly backup")).toBeTruthy();
+	expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
+	await user.click(within(monthly).getByRole("button", { name: "Restore" }));
+	const confirm = await screen.findByRole("alertdialog", {
+		name: "Restore the backup of Feb 1, 2026?",
+	});
+	expect(
+		within(confirm).getByText(
+			"The career goes back to Feb 1, 2026. The current one is kept as a safety backup, so this can be undone.",
+		),
+	).toBeTruthy();
 });
