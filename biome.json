@@ -28,6 +28,16 @@
 				"apps/desktop/src/**/*.{jsx,tsx}",
 				"packages/ui-kit/**/*.{jsx,tsx}"
 			]
+		},
+		{
+			"path": "./biome-plugins/no-type-assertion.grit",
+			"includes": [
+				"packages/persistence/**/*.ts",
+				"apps/desktop/src/core-host/**/*.ts",
+				"!**/test/**",
+				"!**/*.test.ts",
+				"!**/*.fixtures.ts"
+			]
 		}
 	],
 	"vcs": {

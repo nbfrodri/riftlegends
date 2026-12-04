@@ -1,8 +1,9 @@
 import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SeasonSession } from "../competition/handlers";
 import { type Core, core, season } from "../competition/season-human.fixtures";
+import { expectStrictEqual } from "../test/strict-equal";
 import {
 	type CareerSeason,
 	readSeason,
@@ -13,6 +14,35 @@ import {
 // Plan 13, P5 (#727): the season a career keeps is saved as one JSON state
 // plus one row per series record, and read back the same with the career's
 // own content. A save writes only the records that are new since the last.
+
+// Every sample plays the same season, so the same AI series come up again and
+// again; simulating them was most of the time (#843). An AI series is a pure
+// function of its arguments, so each one is simulated once and its result is
+// reused: the states saved, read and compared are the same.
+vi.mock(import("../competition/season-series"), async (importOriginal) => {
+	const original = await importOriginal();
+	const played = new Map<
+		string,
+		ReturnType<typeof original.playSeasonSeries>
+	>();
+	// The content sets are compared by identity, the rest by value.
+	const ids = new WeakMap<object, number>();
+	let sets = 0;
+	const id = (set: object) => {
+		if (!ids.has(set)) ids.set(set, sets++);
+		return ids.get(set);
+	};
+	return {
+		...original,
+		playSeasonSeries(...args) {
+			const [{ content, match, season }, ...rest] = args;
+			const key = JSON.stringify([id(content), id(match), season, ...rest]);
+			const result = played.get(key) ?? original.playSeasonSeries(...args);
+			played.set(key, result);
+			return result;
+		},
+	};
+});
 
 type Step = { batch: number | null; simulate: boolean; turns: number };
 
@@ -126,7 +156,7 @@ function saver() {
 }
 
 function expectReadBack(current: CareerSeason, read: CareerSeason) {
-	expect(comparable(read)).toStrictEqual(comparable(current));
+	expectStrictEqual(comparable(read), comparable(current));
 }
 
 describe("saved season", () => {

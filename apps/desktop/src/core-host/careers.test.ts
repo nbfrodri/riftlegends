@@ -8,7 +8,13 @@ import {
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { careerFolder, careerId, client, forge } from "./career.fixtures";
+import {
+	careerFolder,
+	careerId,
+	client,
+	forge,
+	playFirstDay,
+} from "./career.fixtures";
 import { MAX_MESSAGE_BYTES } from "./host";
 
 // Plan 28, #805 and #809: the host's `library` operation, which lists,
@@ -101,17 +107,14 @@ describe("deleting a career through the host (B6)", () => {
 		});
 	});
 
-	it("deletes a career a session has open and ends that session (#809)", async () => {
-		const kept = newCareer().id;
+	it("does not delete a career a session still holds: career-busy (M5 ends it first)", async () => {
 		const { core, game, id } = newCareer();
 		expect(await client(core).library({ action: "remove", id })).toEqual({
-			ok: true,
-		});
-		expect(careerFiles()).toEqual([`${kept}.sqlite`]);
-		expect(game.attempt("season.playDay", { day: 0, maxSeries: 1 })).toEqual({
 			ok: false,
-			error: { code: "unknown-session", params: { sessionId: game.sessionId } },
+			error: { code: "career-busy", params: {} },
 		});
+		expect(careerFiles()).toContain(`${id}.sqlite`);
+		expect(game.query("season.overview", {})).toBeTruthy();
 	});
 });
 
@@ -126,6 +129,39 @@ describe("career.load through the library (L6)", () => {
 			error: { code: "career-damaged", params: {} },
 		});
 		expect(game.position()).toBe(0);
+	});
+
+	// #966: a state the core cannot read is a damaged career, not a crash.
+	it.each([
+		[
+			"a state without objectives",
+			"UPDATE state SET state = json_remove(state, '$.objectives')",
+		],
+		[
+			"a season record with no saved series",
+			"UPDATE state SET state = json_set(state, '$.season.season.records[0]', 'missing')",
+		],
+		[
+			"a saved series that is not a series record",
+			"UPDATE series SET record = '{}'",
+		],
+		[
+			"a last command whose facts are not facts",
+			"UPDATE facts SET fact = '[]' WHERE position >= (SELECT last_expected FROM state)",
+		],
+	])("refuses %s as career-damaged", (_case, sql) => {
+		const { core, game, id } = newCareer();
+		playFirstDay(game);
+		core.close();
+		const db = new DatabaseSync(fileOf(id));
+		db.exec(sql);
+		db.close();
+		const other = client(host({ packaged: false }));
+		expect(other.attempt("career.load", { id })).toEqual({
+			ok: false,
+			error: { code: "career-damaged", params: {} },
+		});
+		expect(other.position()).toBe(0);
 	});
 
 	it("never runs the SQL a career file brings (X5)", () => {

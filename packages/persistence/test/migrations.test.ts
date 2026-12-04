@@ -97,10 +97,36 @@ describe("migrations (P7)", () => {
 		).toEqual({ name: "Forge" });
 		// Facts, content and series rows are not touched.
 		const after = dump(path);
-		for (const table of ["facts", "content", "series"]) {
-			const at = before.tables.findIndex(({ name }) => name === table);
-			expect(after.rows[at]).toEqual(before.rows[at]);
-		}
+		const rowsOf = (file: typeof before, table: string) =>
+			file.rows[file.tables.findIndex(({ name }) => name === table)];
+		for (const table of ["facts", "content", "series"])
+			expect(rowsOf(after, table)).toEqual(rowsOf(before, table));
+	});
+
+	it("rewrites the content copy with its content function", () => {
+		const path = fixture();
+		const before = dump(path);
+		const migration: Migration = {
+			content: (json) =>
+				JSON.stringify({ ...JSON.parse(json), migrated: true }),
+		};
+
+		const store = openCareer(path, [migration]);
+		const loaded = store.load();
+		store.close();
+
+		expect(JSON.parse(loaded.content)).toEqual({
+			teams: [{ id: "t1", name: "Forge" }],
+			season: 2026,
+			migrated: true,
+		});
+		// The state, facts and series rows are not touched.
+		const after = dump(path);
+		// Each table by name: opening may add tables, such as the projections (#731).
+		const rows = (dumped: typeof before, table: string) =>
+			dumped.rows[dumped.tables.findIndex(({ name }) => name === table)];
+		for (const table of ["facts", "state", "series"])
+			expect(rows(after, table)).toEqual(rows(before, table));
 	});
 
 	it("does nothing when it migrates twice", () => {
@@ -187,11 +213,14 @@ describe("the careers of earlier builds", () => {
 		"%s opens with this build, migrated to its schema",
 		(name) => {
 			const path = fixture(name);
+			const saved = peek(path, (db) =>
+				db.prepare("SELECT position FROM state").get(),
+			);
 			const store = openCareer(path);
 			const loaded = store.load();
 			store.close();
 			expect(loaded.meta.schemaVersion).toBe(SCHEMA_VERSION);
-			expect(loaded.position).toBe(4);
+			expect(loaded.position).toBe(saved?.position);
 
 			expect(schemaOf(path)).toEqual(
 				schemaOf(newCareer(join(dir(), "new.sqlite"))),

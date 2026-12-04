@@ -16,12 +16,15 @@ import {
 	teamName,
 	useDraftSession,
 } from "../draft/session";
+import { panel as panelBox } from "./classes";
 import { EventFeed } from "./event-feed";
 import { FaceToFace } from "./face-to-face";
 import { GoldChart } from "./gold-chart";
+import { pitsAt } from "./pit-timers";
 import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns } from "./respawns";
-import { sides, TeamTotals } from "./scoreboard";
+import { RiftMap } from "./rift-map";
+import { TeamTotals } from "./scoreboard";
 import { speedOptions } from "./speed-options";
 import { spellTimers } from "./spell-timers";
 import { teamMap } from "./team-map";
@@ -77,10 +80,24 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		? match.snapshots.length - 1
 		: Math.floor(player.second / 60);
 	const snapshot = match.snapshots[index];
+	const pits = pitsAt(match, index, player.second);
 	if (start?.type !== "match.started" || !end || !snapshot) return null;
 	const names = {
 		blue: teamName(options, start.blue),
 		red: teamName(options, start.red),
+	};
+	// The loser's nexus falls with the last event.
+	const views = {
+		blue: teamMap(
+			snapshot.blue,
+			player.second,
+			player.ended && end.winner !== start.blue,
+		),
+		red: teamMap(
+			snapshot.red,
+			player.second,
+			player.ended && end.winner !== start.red,
+		),
 	};
 	// On reopening a played game the series score already includes this win.
 	const wins: [number, number] = [...entry.wins];
@@ -107,7 +124,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					</time>
 				</div>
 			</PageHeader>
-			<div className="grid flex-1 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] grid-rows-[clamp(78px,11.5vh,100px)_clamp(36px,8vh,80px)_1fr] gap-3 text-[14px] leading-[1.3] tabular-nums [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
+			<div className="grid flex-1 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] grid-rows-[clamp(78px,11.5vh,100px)_clamp(36px,8vh,80px)_1fr] gap-3 text-[14px] short:gap-y-2 leading-[1.3] tabular-nums [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
 				<TeamTotals snapshot={snapshot} names={names} ids={start} />
 				{/* The chart takes a row from the event feed, so leads read at a glance. */}
 				<div className="row-span-2 min-h-0">
@@ -118,27 +135,23 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 						duration={end.duration}
 					/>
 				</div>
-				<div className="row-span-2 grid">
+				<div className="row-span-2 grid min-h-0">
 					{/* Both panes share one cell and stay in the layout, so switching
 					    panels never changes the row height. */}
-					<div
-						className={`grid min-w-0 grid-cols-2 grid-rows-[auto_auto_1fr_auto_auto_auto] gap-x-3 [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
+					<section
+						aria-label={t("draft.match.panelMap")}
+						className={`${panelBox} grid min-h-0 min-w-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,4fr)_minmax(9.5rem,1fr)] gap-[clamp(10px,1.2vw,24px)] [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
 						inert={panel !== "map"}
 					>
-						{sides.map((side) => (
-							<TeamPanel
-								key={side}
-								side={side}
-								name={names[side]}
-								view={teamMap(
-									snapshot[side],
-									player.second,
-									// The loser's nexus falls with the last event.
-									player.ended && end.winner !== start[side],
-								)}
-							/>
-						))}
-					</div>
+						<TeamPanel side="blue" name={names.blue} view={views.blue} />
+						<RiftMap
+							names={names}
+							views={views}
+							pits={pits}
+							second={player.second}
+						/>
+						<TeamPanel side="red" name={names.red} view={views.red} />
+					</section>
 					<div
 						className={`min-w-0 [grid-area:1/1] ${panel === "faceToFace" ? "" : "invisible"}`}
 						inert={panel !== "faceToFace"}
@@ -162,7 +175,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					ended={player.ended}
 				/>
 			</div>
-			<footer className="flex items-center gap-3 border-t border-line pt-3">
+			<footer className="flex items-center gap-3 border-t border-line pt-3 short:pt-2">
 				<span className="text-muted">{t("draft.match.panel")}</span>
 				<SegmentedControl
 					label={t("draft.match.panel")}

@@ -5,7 +5,10 @@ import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { useOptionalAssets } from "../assets";
 import { LeagueLogo } from "../assets/league-logo";
-import { SeasonScopeProvider } from "../competition/active-season";
+import {
+	SeasonScopeProvider,
+	tournamentRoutes,
+} from "../competition/active-season";
 import { useSeasonAdvance } from "../competition/advance";
 import {
 	AdvanceControls,
@@ -182,7 +185,7 @@ function TournamentHub({
 	const scope = useMemo(
 		() => ({
 			season: run.season,
-			seriesRoute: "/torneo/serie/$series" as const,
+			routes: tournamentRoutes,
 		}),
 		[run.season],
 	);
@@ -213,7 +216,7 @@ function TournamentHub({
 		);
 
 	const header = (
-		<div className="grid gap-[clamp(8px,1.2vh,14px)]">
+		<div className="grid gap-[clamp(8px,1.2vh,14px)] short:gap-1">
 			<header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 				<TournamentTitle id={competition.id} title={title} />
 				<AdvanceControls
@@ -383,7 +386,7 @@ export function TournamentSeriesScreen({ series }: { series: string }) {
 		() =>
 			run && {
 				season: run.season,
-				seriesRoute: "/torneo/serie/$series" as const,
+				routes: tournamentRoutes,
 			},
 		[run],
 	);

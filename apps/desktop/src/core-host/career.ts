@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import {
 	type CommandOf,
 	type CoreError,
+	type careerCommands,
 	careerSessionCommands,
+	checkSavedCareer,
 	parseCommand,
 	parseQuery,
 	type Response,
@@ -15,6 +17,7 @@ import {
 	careerStateWith,
 	type Fact,
 	openSession,
+	parseCareer,
 	readCareer,
 	type Session,
 	saveCareer,
@@ -24,6 +27,7 @@ import {
 	CareerFileError,
 	type CareerLibrary,
 	type CareerStore,
+	CareerUnreadable,
 	persistCommand,
 	recordOf,
 	SCHEMA_VERSION,
@@ -83,10 +87,12 @@ class Refused extends Error {
 }
 
 /** The command as the core takes it: `career.create` without its label (N2). */
-const coreCommand = (command: CoreCommand): CoreCommand => {
+const coreCommand = (
+	command: CoreCommand,
+): CommandOf<typeof careerCommands.kinds> => {
 	if (command.kind !== "career.create") return command;
 	const { name: _name, ironman: _ironman, ...payload } = command.payload;
-	return { ...command, payload } as CoreCommand;
+	return { ...command, payload };
 };
 
 const reject = (
@@ -117,13 +123,25 @@ export function careerModule(options: CareerOptions): HostModule & {
 		return options.library;
 	};
 
-	/** A saved career read into session `id`, with this build's rules (P8). */
+	/**
+	 * A saved career read into session `id`, with this build's rules (P8). A
+	 * state, a series record or a row this build does not write is a damaged
+	 * career (#966, #972), refused before the core reads it.
+	 */
 	const readSaved = (id: number, store: CareerStore) => {
-		const saved = store.load();
+		const damaged = new Refused({ code: "career-damaged", params: {} });
+		let saved: ReturnType<CareerStore["load"]>;
+		try {
+			saved = store.load();
+		} catch (error) {
+			throw error instanceof CareerUnreadable ? damaged : error;
+		}
+		const checked = checkSavedCareer(parseCareer(saved));
+		if (!checked) throw damaged;
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
-			state: readCareer(setup(), saved),
+			state: readCareer(setup(), { ...checked, content: saved.content }),
 			last: saved.last,
 		};
 		const upgraded = upgradeCareer(read);
@@ -233,6 +251,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 			sessions.set(sessionId, {
 				session: openSession(sessionId, careerStateWith(setup())),
 			});
+		},
+		end: (sessionId) => {
+			sessions.get(sessionId)?.store?.close();
+			sessions.delete(sessionId);
 		},
 		query: (raw) => {
 			const parsed = parseQuery(careerDispatcher.catalogs.queries, raw);

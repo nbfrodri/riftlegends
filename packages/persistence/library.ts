@@ -24,7 +24,7 @@ import {
 	safetyCopy,
 } from "./backups";
 import { saveFailure } from "./failure";
-import { inspect, type Row, readMeta, setMeta } from "./meta";
+import { inspect, readMeta, setMeta } from "./meta";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -36,6 +36,7 @@ import {
 	checkImport,
 	copyImport,
 	exportCareer,
+	forgetProjections,
 	MAX_IMPORT_BYTES,
 	uniqueName,
 } from "./transfer";
@@ -86,7 +87,10 @@ export interface CareerFile extends CareerStore {
 export interface CareerLibrary {
 	/** Every career of the folder, the last opened first, damaged ones last. */
 	list(): CareerEntry[];
-	/** Creates `<id>.sqlite` with its first command, or leaves no file. */
+	/**
+	 * Creates `<id>.sqlite` with its label and first command in one
+	 * transaction, or leaves no file (#967).
+	 */
 	create(id: string, career: NewCareer): CareerFile;
 	/**
 	 * Opens a career that passes `quick_check` and stamps `last_opened`. A
@@ -230,6 +234,7 @@ export function careerLibrary(
 			backedUp: months.settled,
 			close: () => {
 				opened.delete(id);
+				months.close();
 				store.close();
 			},
 		};
@@ -300,16 +305,10 @@ export function careerLibrary(
 			mkdirSync(folder, { recursive: true });
 			let store: CareerStore | undefined;
 			try {
-				store = createCareer(path, career);
-				setMeta(
-					path,
-					"name = ?, ironman = ?, team = ?, content_label = ?, last_opened = ?",
-					label.name,
-					label.ironman ? 1 : 0,
-					label.team,
-					label.contentLabel,
-					now().toISOString(),
-				);
+				store = createCareer(path, {
+					...career,
+					label: { ...label, lastOpened: now().toISOString() },
+				});
 				return tracked(id, store, career.record.gameDate);
 			} catch (error) {
 				store?.close();
@@ -325,10 +324,10 @@ export function careerLibrary(
 			const meta = inspect(path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
-				const { sim_version } = db
+				const simVersion = db
 					.prepare("SELECT sim_version FROM meta")
-					.get() as Row;
-				return { ...read, simVersion: Number(sim_version) };
+					.get()?.sim_version;
+				return { ...read, simVersion: Number(simVersion) };
 			});
 			if (!meta) throw new CareerFileError("career-damaged", id);
 			if (meta.status === "too-new")
@@ -406,6 +405,7 @@ export function careerLibrary(
 				const checked = checkImport(part);
 				if (checked.status !== "ok")
 					throw new CareerFileError(checked.status, id);
+				forgetProjections(part);
 				let store: CareerStore;
 				try {
 					store = openCareer(part);

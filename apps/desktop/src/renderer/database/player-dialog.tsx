@@ -1,9 +1,17 @@
+import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
+import {
+	SearchSelect,
+	type SearchSelectGroup,
+	type SearchSelectItem,
+} from "@rift-legends/ui-kit/components/search-select";
 import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
+import { AttributeRadar, type RadarPlayer } from "../attribute-radar";
 import {
+	type AttributeAverage,
 	PlayerAttributes,
 	PlayerPool,
 	PlayerPortrait,
@@ -12,6 +20,7 @@ import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
 import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge } from "../player-age";
+import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
 
 export interface OpenPlayer {
@@ -20,22 +29,122 @@ export interface OpenPlayer {
 	trigger: HTMLElement | null;
 }
 
+type TFunction = ReturnType<typeof useTranslation>["t"];
+
+/** A player in the comparison search: crest, name, team and rating (#858). */
+const compareItem = (other: DatabasePlayer): SearchSelectItem => ({
+	value: other.id,
+	label: other.handle,
+	icon: <TeamCrest id={other.team} name={other.teamName} className="size-4" />,
+	detail: (
+		<>
+			{other.teamName}{" "}
+			<span
+				className={`font-semibold tabular-nums ${levelColor[levelOf(other.level)]}`}
+			>
+				{other.level}
+			</span>
+		</>
+	),
+});
+
+type RoleAverage = ContentDatabase["averages"][number];
+
+/** The comparison value of a role average; player ids never take this form. */
+const averageValue = (reference: RoleAverage["reference"]) =>
+	`average:${reference}`;
+
+/** "LCK average", "Korea average", "World average" (#865). */
+const averageName = (average: RoleAverage, t: TFunction) => {
+	const group =
+		average.reference === "region" && average.group
+			? t(`roleAverage.region.${average.group}` as "roleAverage.region.LCK", {
+					defaultValue: average.group,
+				})
+			: average.group;
+	return t(`roleAverage.name.${average.reference}`, { group });
+};
+
+/** A role average in the comparison list: its name and who it averages. */
+const averageItem = (average: RoleAverage, t: TFunction): SearchSelectItem => ({
+	value: averageValue(average.reference),
+	label: averageName(average, t),
+	...(average.reference === "league" &&
+		average.group && {
+			icon: (
+				<LeagueLogo
+					id={average.group}
+					name={average.group}
+					className="size-4"
+				/>
+			),
+		}),
+	detail: t(`roleAverage.who.${average.reference}`),
+});
+
+/**
+ * Who the radar can compare the player with (#858). Before typing, "no one",
+ * the averages of their role (#865) and the suggested players; typing
+ * searches everyone, own role first.
+ */
+function compareOptions(
+	player: DatabasePlayer,
+	players: readonly DatabasePlayer[],
+	averages: readonly RoleAverage[],
+	t: TFunction,
+): { suggestions: SearchSelectGroup[]; groups: SearchSelectGroup[] } {
+	const { similar, rivals, best } = compareSuggestions(player, players);
+	const roles = [player.role, ...ROLES.filter((role) => role !== player.role)];
+	const others = players
+		.filter((other) => other.id !== player.id)
+		.sort((a, b) => a.handle.localeCompare(b.handle));
+	const filled = (groups: SearchSelectGroup[]) =>
+		groups.filter((group) => group.items.length > 0);
+	return {
+		suggestions: filled([
+			{ items: [{ value: "", label: t("playerRadar.none") }] },
+			{
+				label: t("roleAverage.group"),
+				items: averages.map((average) => averageItem(average, t)),
+			},
+			{ label: t("playerRadar.similar"), items: similar.map(compareItem) },
+			{ label: t("playerRadar.rivals"), items: rivals.map(compareItem) },
+			{ label: t("playerRadar.best"), items: best.map(compareItem) },
+		]),
+		groups: filled(
+			roles.map((role) => ({
+				label: t(`market.role.${role}`),
+				items: others.filter((other) => other.role === role).map(compareItem),
+			})),
+		),
+	};
+}
+
 /**
  * The player card (U5) as a modal: who the player is, then the attributes by
- * area and the champion pool. Escape or a click outside closes it. It takes
+ * area and the champion pool, with the attribute radar beside them (#858),
+ * which compares with another player or an average of the role (#865).
+ * Escape or a click outside closes it. It takes
  * most of the window and its type scales with it (#544); it scrolls inside
  * only when the content does not fit.
  */
 export function PlayerDialog({
 	open,
+	players,
+	averages,
 	championNames,
 	onClose,
 }: {
 	open: OpenPlayer;
+	/** Who the radar can compare the player with. */
+	players: readonly DatabasePlayer[];
+	/** The averages of every role, from `content.database` (#865). */
+	averages: readonly RoleAverage[];
 	championNames: ReadonlyMap<string, string>;
 	onClose: () => void;
 }) {
 	const { t } = useTranslation();
+	const [compareId, setCompareId] = useState("");
 	const dialog = useRef<HTMLDialogElement>(null);
 	// Only a press that starts and ends on the backdrop closes (not a drag out).
 	const pressedBackdrop = useRef(false);
@@ -52,6 +161,24 @@ export function PlayerDialog({
 		};
 	}, [trigger]);
 	const level = levelOf(player.level);
+	const references = useMemo(
+		() => roleReferences(player, averages, players),
+		[player, averages, players],
+	);
+	const options = useMemo(
+		() => compareOptions(player, players, references, t),
+		[player, players, references, t],
+	);
+	const reference = references.find(
+		(average) => averageValue(average.reference) === compareId,
+	);
+	const average: AttributeAverage | undefined = reference && {
+		name: averageName(reference, t),
+		attributes: reference.attributes,
+	};
+	const compared: RadarPlayer | undefined = average
+		? { handle: average.name, attributes: average.attributes }
+		: players.find((other) => other.id === compareId);
 	return (
 		<dialog
 			ref={dialog}
@@ -73,14 +200,14 @@ export function PlayerDialog({
 					onClose();
 				}
 			}}
-			className="m-auto h-[min(84dvh,820px)] max-h-none w-[min(90vw,1360px)] max-w-none overflow-y-auto border-action border-t-2 bg-panel p-0 text-text backdrop:bg-black/65"
+			className="m-auto h-[min(84dvh,820px)] max-h-none w-[min(90vw,1360px)] max-w-none overflow-y-auto border border-line bg-panel p-0 text-text backdrop:bg-black/65"
 		>
-			<div className="flex min-h-full flex-col justify-between gap-[clamp(14px,3vh,32px)] px-[clamp(18px,2.4vw,44px)] py-[clamp(16px,3vh,36px)]">
+			<div className="flex min-h-full flex-col justify-between gap-[clamp(12px,2.2vh,32px)] px-[clamp(18px,2.4vw,44px)] py-[clamp(16px,3vh,36px)]">
 				<header className="flex items-center gap-[clamp(16px,2vw,32px)]">
 					<PlayerPortrait
 						id={player.id}
 						handle={player.handle}
-						size="h-[clamp(112px,21vh,220px)] w-[clamp(90px,16.8vh,176px)]"
+						size="h-[clamp(112px,19vh,220px)] w-[clamp(90px,15.2vh,176px)]"
 					/>
 					<div className="min-w-0 flex-1">
 						<h2 className="flex items-baseline gap-[0.3em] font-bold font-display text-[clamp(30px,6vh,64px)] leading-none tracking-heading">
@@ -146,16 +273,45 @@ export function PlayerDialog({
 						<X size={20} aria-hidden />
 					</button>
 				</header>
-				<div>
-					<PlayerAttributes
-						attributes={player.attributes}
-						role={player.role}
-						estimated={player.estimated}
-						size="dialog"
-					/>
-				</div>
-				<div>
-					<PlayerPool pool={player.pool} names={championNames} size="dialog" />
+				<div className="grid flex-1 grid-cols-[minmax(0,1fr)_clamp(240px,22vw,400px)] gap-[clamp(16px,2vw,36px)]">
+					<div className="flex flex-col justify-between gap-[clamp(12px,2.2vh,32px)]">
+						<PlayerAttributes
+							attributes={player.attributes}
+							role={player.role}
+							estimated={player.estimated}
+							size="dialog"
+							average={average}
+						/>
+						<PlayerPool
+							pool={player.pool}
+							names={championNames}
+							size="dialog"
+						/>
+					</div>
+					{/* The radar takes the height of the attributes and pool beside it,
+					    never more, so the card still fits without scrolling (#858). */}
+					<div className="relative min-h-[clamp(220px,36vh,420px)]">
+						<div className="absolute inset-0 flex flex-col gap-[clamp(4px,1vh,10px)] pt-[clamp(6px,1.1vh,14px)]">
+							<div className="flex items-center gap-2 text-[clamp(13px,2vh,17px)]">
+								<span aria-hidden="true" className="shrink-0 text-muted">
+									{t("playerRadar.compare")}
+								</span>
+								<SearchSelect
+									label={t("playerRadar.compare")}
+									searchLabel={t("playerRadar.search")}
+									empty={t("database.filters.noMatch")}
+									groups={options.groups}
+									suggestions={options.suggestions}
+									value={compareId}
+									onChange={setCompareId}
+									className="min-w-0 flex-1"
+								/>
+							</div>
+							<div className="min-h-0 flex-1">
+								<AttributeRadar player={player} compare={compared} />
+							</div>
+						</div>
+					</div>
 				</div>
 			</div>
 		</dialog>

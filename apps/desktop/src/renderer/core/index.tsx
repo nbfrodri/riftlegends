@@ -50,6 +50,7 @@ export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
 		() => ({
 			open: (module) => props.api.open(module),
 			query: (query) => props.api.query(query),
+			end: (sessionId) => props.api.end(sessionId),
 			subscribe: (listener) => props.api.subscribe(listener),
 			send: async (command) => {
 				const result = await props.api.send(command);
@@ -165,10 +166,7 @@ const lostCodes = new Set([
 export const sessionLost = (error: CoreRequestError) =>
 	lostCodes.has(error.error.code);
 
-/**
- * Opens a session and drops any cached view under its id: a restarted core
- * numbers its sessions from 1 again.
- */
+/** Opens a session with a clean query cache for its id. */
 export function useOpenSession(module: CoreModule) {
 	const core = useCore();
 	const client = useQueryClient();

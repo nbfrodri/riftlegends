@@ -37,8 +37,9 @@ const failureOf = (error: unknown): { ok: false; error: CoreError } => {
 
 /**
  * Answers a request of the renderer, already read from its JSON text.
- * `release` ends the sessions that have a career open: «Cargar», where a
- * career is restored or deleted, is outside the career (plan 28, B4, B6).
+ * `release` ends the session that has a career open before a restore
+ * (plan 28, B4). A career a session still holds is not deleted
+ * (`career-busy`): «Menú principal» ends its session first (plan 14, M5).
  */
 export const careersOperation =
 	(library: CareerLibrary | undefined, release: (id: string) => void) =>
@@ -54,7 +55,6 @@ export const careersOperation =
 				case "backups":
 					return { ok: true, backups: library.backups(request.id) };
 				case "remove":
-					release(request.id);
 					await library.remove(request.id);
 					return { ok: true };
 				case "restore":
@@ -95,11 +95,12 @@ export const careerFiles = (
 		export: async (
 			message: Record<string, unknown>,
 		): Promise<{ ok: true } | Failure> => {
-			const { career, path } = message;
-			if (!careerId.safeParse(career).success) return invalid("career");
+			const career = careerId.safeParse(message.career);
+			const { path } = message;
+			if (!career.success) return invalid("career");
 			if (!isPath(path)) return invalid("path");
 			try {
-				await careers().export(career as string, path);
+				await careers().export(career.data, path);
 				return { ok: true };
 			} catch (error) {
 				const reason = saveFailure(error);

@@ -10,6 +10,25 @@ import { installTestCache } from "./test-cache";
 
 export { expect } from "@playwright/test";
 
+/**
+ * The sound player stays quiet while the window has no focus. Asking the OS to
+ * focus the window can fail (Windows refuses to bring a window to the front,
+ * #941), so the page is told it has focus through the DevTools protocol.
+ */
+export async function emulateFocus(page: Page): Promise<void> {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+}
+
+// CI (#849): the Linux runners have no GPU. Under Xvfb Chromium first starts
+// a hardware GPU process, which fails and is replaced by a software one. On a
+// cold runner that failed start lasts seconds and dies with the first window
+// of each worker already open, and once in a while that window stops
+// painting. Starting in software gives the same pixels (the visual baselines
+// pass) without the failed start. Local runs keep the GPU, which S1 measures.
+const gpuArgs =
+	process.platform === "linux" && process.env.CI ? ["--disable-gpu"] : [];
+
 // Chromium's --lang sets app.getLocale() on every platform, so the UI
 // language does not depend on the machine running the tests.
 export function launchApp(
@@ -18,14 +37,18 @@ export function launchApp(
 		profileDir: string;
 		systemLocale: string;
 		env?: Record<string, string>;
+		/** Electron options that go before the app, such as `-r <hook>`. */
+		preArgs?: string[];
 	},
 ): Promise<ElectronApplication> {
 	return withLaunchRetry(() =>
 		playwright._electron.launch({
 			args: [
+				...(options.preArgs ?? []),
 				".",
 				`--user-data-dir=${options.profileDir}`,
 				`--lang=${options.systemLocale}`,
+				...gpuArgs,
 			],
 			chromiumSandbox: true,
 			env: {

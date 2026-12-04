@@ -1,7 +1,15 @@
 import { existsSync, rmSync } from "node:fs";
 import { backup, DatabaseSync } from "node:sqlite";
-import { encodeFact } from "@rift-legends/contracts";
-import type { Fact, SeriesRow, Session } from "@rift-legends/core";
+import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
+import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
+import { z } from "zod";
+import {
+	createProjections,
+	project,
+	readProjections,
+	syncProjections,
+} from "./projections";
+import { factOf, position as positionRow } from "./rows";
 import {
 	MIGRATIONS,
 	type Migration,
@@ -49,6 +57,8 @@ export interface CareerStore {
 	load(): LoadedCareer;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
+	/** Honours, player stats and head-to-head of every fact saved (#731). */
+	projections(): Projections;
 	/**
 	 * Writes a consistent copy of the career to `path` with SQLite's backup,
 	 * a few pages at a time, so the commands that come meanwhile do not wait
@@ -61,7 +71,21 @@ export interface CareerStore {
 /** Pages per step of a copy: about 1 MB with SQLite's 4 KB pages. */
 const COPY_RATE = 256;
 
-type Row = Record<string, unknown>;
+/** The rows `load` reads, as this build writes them. */
+const metaRow = z.object({
+	schema_version: z.int(),
+	game_version: z.string(),
+	content_version: z.int(),
+	sim_version: z.int(),
+	game_date: z.string(),
+});
+const stateRow = z.object({
+	position: z.int(),
+	state: z.string(),
+	last_expected: z.int(),
+	last_key: z.string(),
+});
+const seriesRow = z.object({ id: z.string(), record: z.string() });
 
 /** A career of a newer schema than this build reads: it is not opened (P7). */
 export class CareerTooNew extends Error {
@@ -72,6 +96,15 @@ export class CareerTooNew extends Error {
 		super(
 			`The career has schema version ${version}; this build reads up to ${supported}`,
 		);
+	}
+}
+
+/** A career whose rows are not what this build writes (#972). */
+export class CareerUnreadable extends Error {
+	constructor(cause: unknown) {
+		super("The career's file holds rows this build does not write", {
+			cause,
+		});
 	}
 }
 
@@ -125,7 +158,9 @@ const encode = (facts: readonly Fact[]) =>
 const writes = (record: CommandRecord) => {
 	const lines = encode(record.last.facts);
 	return (db: DatabaseSync) => {
-		const { position } = db.prepare("SELECT position FROM state").get() as Row;
+		const { position } = positionRow.parse(
+			db.prepare("SELECT position FROM state").get(),
+		);
 		if (position !== record.last.expectedPosition) {
 			throw new Error(
 				`The career is at position ${position}, not ${record.last.expectedPosition}`,
@@ -135,6 +170,12 @@ const writes = (record: CommandRecord) => {
 			"INSERT INTO facts (position, type, fact) VALUES (?, ?, ?)",
 		);
 		for (const line of lines) insert.run(...line);
+		project(
+			db,
+			record.last.expectedPosition,
+			record.last.facts,
+			record.position,
+		);
 		db.prepare(
 			"UPDATE state SET position = ?, state = ?, last_expected = ?, last_key = ?",
 		).run(
@@ -156,31 +197,33 @@ const writes = (record: CommandRecord) => {
 };
 
 const load = (db: DatabaseSync): LoadedCareer => {
-	const meta = db.prepare("SELECT * FROM meta").get() as Row;
-	const content = db.prepare("SELECT json FROM content").get() as Row;
-	const state = db.prepare("SELECT * FROM state").get() as Row;
+	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
+	const content = z
+		.string()
+		.parse(db.prepare("SELECT json FROM content").get()?.json);
+	const state = stateRow.parse(db.prepare("SELECT * FROM state").get());
 	const facts = db
 		.prepare("SELECT fact FROM facts WHERE position >= ? ORDER BY position")
-		.all(state.last_expected as number)
-		.map((row) => JSON.parse(row.fact as string) as Fact);
+		.all(state.last_expected)
+		.map((row) => factOf(row.fact));
 	return {
 		meta: {
-			schemaVersion: meta.schema_version as number,
-			gameVersion: meta.game_version as string,
-			contentVersion: meta.content_version as number,
-			simVersion: meta.sim_version as number,
-			gameDate: meta.game_date as string,
+			schemaVersion: meta.schema_version,
+			gameVersion: meta.game_version,
+			contentVersion: meta.content_version,
+			simVersion: meta.sim_version,
+			gameDate: meta.game_date,
 		},
-		content: content.json as string,
-		position: state.position as number,
-		state: state.state as string,
+		content,
+		position: state.position,
+		state: state.state,
 		series: db
 			.prepare("SELECT id, record FROM series ORDER BY rowid")
 			.all()
-			.map((row) => ({ id: row.id as string, record: row.record as string })),
+			.map((row) => seriesRow.parse(row)),
 		last: {
-			expectedPosition: state.last_expected as number,
-			key: state.last_key as string,
+			expectedPosition: state.last_expected,
+			key: state.last_key,
 			facts,
 		},
 	};
@@ -192,22 +235,28 @@ const load = (db: DatabaseSync): LoadedCareer => {
  * not written.
  */
 const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
-	const { schema_version: version } = db
-		.prepare("SELECT schema_version FROM meta")
-		.get() as { schema_version: number };
+	const version = z
+		.int()
+		.parse(db.prepare("SELECT schema_version FROM meta").get()?.schema_version);
 	const supported = schemaVersionOf(migrations);
 	if (version > supported) throw new CareerTooNew(version, supported);
 	if (version === supported) return;
 	transaction(db, () => {
-		for (const [index, { sql, state }] of migrations.entries()) {
+		for (const [index, { sql, state, content }] of migrations.entries()) {
 			const to = index + 2;
 			if (to <= version) continue;
-			db.exec(sql);
+			if (sql) db.exec(sql);
 			if (state) {
-				const saved = db.prepare("SELECT state FROM state").get() as Row;
-				db.prepare("UPDATE state SET state = ?").run(
-					state(saved.state as string),
-				);
+				const saved = z
+					.string()
+					.parse(db.prepare("SELECT state FROM state").get()?.state);
+				db.prepare("UPDATE state SET state = ?").run(state(saved));
+			}
+			if (content) {
+				const saved = z
+					.string()
+					.parse(db.prepare("SELECT json FROM content").get()?.json);
+				db.prepare("UPDATE content SET json = ?").run(content(saved));
 			}
 			db.prepare("UPDATE meta SET schema_version = ?").run(to);
 		}
@@ -215,11 +264,19 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 };
 
 const storeOf = (db: DatabaseSync): CareerStore => ({
-	load: () => load(db),
+	load: () => {
+		try {
+			return load(db);
+		} catch (error) {
+			if (error instanceof z.ZodError) throw new CareerUnreadable(error);
+			throw error;
+		}
+	},
 	save: (record) => {
 		const apply = writes(record);
 		transaction(db, () => apply(db));
 	},
+	projections: () => readProjections(db),
 	copy: async (path) => {
 		await backup(db, path, { rate: COPY_RATE });
 	},
@@ -227,10 +284,11 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 });
 
 /**
- * Creates the file of a new career with its first command (`career.create`),
- * all in one transaction. It never touches a file that already exists. Its
- * tables are v1 plus the SQL of each migration, so a new career and a migrated
- * one have the same schema.
+ * Creates the file of a new career with its first command (`career.create`)
+ * and, when given, its label (#967), all in one transaction: a process killed
+ * meanwhile leaves the career whole or absent. It never touches a file that
+ * already exists. Its tables are v1 plus the SQL of each migration, so a new
+ * career and a migrated one have the same schema.
  */
 export const createCareer = (
 	path: string,
@@ -239,6 +297,8 @@ export const createCareer = (
 		/** The career's content copy, already serialized by its module. */
 		readonly content: string;
 		readonly record: CommandRecord;
+		/** What the career manager lists; it needs the columns of v2. */
+		readonly label?: CareerLabel;
 	},
 	migrations: readonly Migration[] = MIGRATIONS,
 ): CareerStore => {
@@ -254,7 +314,7 @@ export const createCareer = (
 	try {
 		transaction(db, () => {
 			db.exec(SCHEMA_V1);
-			for (const { sql } of migrations) db.exec(sql);
+			for (const { sql } of migrations) if (sql) db.exec(sql);
 			const { meta, record } = career;
 			db.prepare(
 				"INSERT INTO meta (id, schema_version, game_version, content_version, sim_version, game_date) VALUES (1, ?, ?, ?, ?, ?)",
@@ -271,6 +331,13 @@ export const createCareer = (
 			db.prepare(
 				"INSERT INTO state (id, position, state, last_expected, last_key) VALUES (1, 0, '', 0, '')",
 			).run();
+			createProjections(db);
+			if (career.label) {
+				const { name, ironman, team, contentLabel, lastOpened } = career.label;
+				db.prepare(
+					"UPDATE meta SET name = ?, ironman = ?, team = ?, content_label = ?, last_opened = ?",
+				).run(name, ironman ? 1 : 0, team, contentLabel, lastOpened);
+			}
 			first(db);
 		});
 	} catch (error) {
@@ -300,6 +367,7 @@ export const openCareer = (
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
 		migrate(db, migrations);
+		syncProjections(db);
 	} catch (error) {
 		db.close();
 		throw error;

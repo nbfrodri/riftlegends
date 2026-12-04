@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -43,9 +44,11 @@ const missing = () => {
 export function careerFolder() {
 	let dir: string | undefined;
 	const hosts: ReturnType<typeof createCoreHost>[] = [];
-	afterEach(() => {
+	afterEach(async () => {
 		for (const host of hosts.splice(0)) host.close();
-		if (dir) rmSync(dir, { recursive: true, force: true });
+		// On Windows a copy dropped by a close holds its file until the event
+		// loop runs again: the retries must not block it, as `rmSync` does.
+		if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10 });
 		dir = undefined;
 	});
 	const folder = () => {
@@ -275,8 +278,30 @@ function saved(folder: string, id: string) {
 			state: rows("SELECT * FROM state"),
 			series: rows("SELECT id, record FROM series ORDER BY rowid"),
 			facts: rows("SELECT position, type, fact FROM facts ORDER BY position"),
+			// Added to by each save (#731): the same after any reopen.
+			projections: {
+				meta: rows("SELECT * FROM projections_meta"),
+				honours: rows(
+					"SELECT * FROM projections_honours ORDER BY year, competition",
+				),
+				players: rows(
+					"SELECT * FROM projections_players ORDER BY year, player, champion",
+				),
+				headToHead: rows(
+					"SELECT * FROM projections_head_to_head ORDER BY year, team_a, team_b",
+				),
+			},
 		};
 	} finally {
 		db.close();
 	}
+}
+
+/** Plays the career's first day to its end, so it has saved series (#727). */
+export function playFirstDay(game: Client) {
+	const today = () =>
+		(game.query("season.overview", {}) as { day: number | null }).day;
+	const first = today();
+	const { step } = player(forge.team);
+	while (today() === first) step(game);
 }

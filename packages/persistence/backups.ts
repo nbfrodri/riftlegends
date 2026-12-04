@@ -1,10 +1,7 @@
 import {
-	closeSync,
 	copyFileSync,
 	existsSync,
-	fsyncSync,
 	mkdirSync,
-	openSync,
 	readdirSync,
 	renameSync,
 	rmSync,
@@ -13,14 +10,15 @@ import {
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { CareerBackup } from "@rift-legends/contracts";
+import { writeAtomic } from "./atomic";
 import { inspect, readMeta } from "./meta";
 import type { CareerStore } from "./store";
 
 // The copies of a career (plan 28, #808), in `backups/<id>/`: one when the
 // game reaches a new month, the last 3 kept, and a safety copy before a build
-// replaces the career's file. A copy is written under a temporary name and
-// renamed once whole, so a failed copy never takes a copy's name. A copy can
-// take the career's place again (#809).
+// replaces the career's file. A copy is written atomically (#973), so a
+// failed copy never takes a copy's name. A copy can take the career's place
+// again (#809).
 
 /** Monthly copies kept: the next one deletes the oldest (P1). */
 const MONTHS_KEPT = 3;
@@ -30,23 +28,13 @@ const MONTHLY = /^month-\d{4}-\d{2}\.sqlite$/;
 const monthOf = (gameDate: string) =>
 	/^(\d{4}-\d{2})-\d{2}$/.exec(gameDate)?.[1];
 
-/** The file of a copy while it is written; `keep` gives it its name. */
-const partFile = (dir: string, name: string) => {
-	mkdirSync(dir, { recursive: true });
-	const path = join(dir, `${name}.part`);
-	rmSync(path, { force: true });
-	return {
-		path,
-		keep: () => renameSync(path, join(dir, name)),
-		drop: () => rmSync(path, { force: true }),
-	};
-};
-
 /**
  * The monthly copies of an open career whose file is at the game date
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
- * copy. A copy that fails goes to `onError`; the saved command stays.
+ * copy. A copy that fails goes to `onError`; the saved command stays. Once
+ * the career closes, a pending or running copy is dropped without an error:
+ * the next month copies again.
  */
 export function monthlyCopies(
 	dir: string,
@@ -56,14 +44,17 @@ export function monthlyCopies(
 ) {
 	let month = monthOf(gameDate);
 	let copying = Promise.resolve();
+	let closed = false;
 
 	const copy = async (to: string) => {
-		const file = partFile(dir, `month-${to}.sqlite`);
+		if (closed) return;
+		mkdirSync(dir, { recursive: true });
 		try {
-			await store.copy(file.path);
-			file.keep();
+			await writeAtomic(join(dir, `month-${to}.sqlite`), (path) =>
+				store.copy(path),
+			);
 		} catch (error) {
-			file.drop();
+			if (closed) return;
 			throw error;
 		}
 		const months = readdirSync(dir)
@@ -83,6 +74,10 @@ export function monthlyCopies(
 		},
 		/** Settles when the copies started so far are written or have failed. */
 		settled: () => copying,
+		/** The career closed: copies not yet written are dropped. */
+		close: () => {
+			closed = true;
+		},
 	};
 }
 
@@ -98,25 +93,15 @@ export type SafetyCopy = "safety" | "safety-migrate";
  * synchronous: the career is not replaced until its copy is on disk.
  */
 export function safetyCopy(path: string, dir: string, name: SafetyCopy) {
-	const file = partFile(dir, `${name}.sqlite`);
-	try {
+	mkdirSync(dir, { recursive: true });
+	writeAtomic(join(dir, `${name}.sqlite`), (to) => {
 		const db = new DatabaseSync(path);
 		try {
-			db.prepare("VACUUM INTO ?").run(file.path);
+			db.prepare("VACUUM INTO ?").run(to);
 		} finally {
 			db.close();
 		}
-		const fd = openSync(file.path, "r+");
-		try {
-			fsyncSync(fd);
-		} finally {
-			closeSync(fd);
-		}
-		file.keep();
-	} catch (error) {
-		file.drop();
-		throw error;
-	}
+	});
 }
 
 /** The name of a copy: a safety copy or `month-AAAA-MM`, never a path. */

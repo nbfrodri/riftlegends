@@ -6,6 +6,7 @@ import type {
 	Side,
 } from "@rift-legends/contracts";
 import { SCALE } from "../math";
+import { pitTimers } from "./pits";
 import { type MatchState, minuteOf, SOUL } from "./state";
 import { trackPlayerStats } from "./stats";
 
@@ -88,6 +89,7 @@ export function trackSnapshots(initial: MatchState, content: MatchContent) {
 			minute: state.minute,
 			blue: side(state, "blue"),
 			red: side(state, "red"),
+			pits: pitTimers(state),
 			players: stats.at(
 				minuteOf(elapsed),
 				({ player, role, side }, { kills, deaths, assists }, gold) => {

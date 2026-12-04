@@ -35,6 +35,8 @@ export const MAX_MESSAGE_BYTES = 1024 * 1024;
 export type HostRequest =
 	| { id: number; op: "open"; module: CoreModule }
 	| { id: number; op: "send" | "query" | "library"; body: string }
+	/** The renderer is done with a session (plan 14, M5). */
+	| { id: number; op: "end"; sessionId: number }
 	/** Only main sends these, with the path of its dialog (plan 28, #810). */
 	| { id: number; op: "export"; career: string; path: string }
 	| { id: number; op: "import"; path: string }
@@ -63,6 +65,10 @@ const invalid = (path: string): HostResult => ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** A message's id or session id: an integer JavaScript holds exactly. */
+const isSafeInteger = (value: unknown): value is number =>
+	Number.isSafeInteger(value);
+
 const readBody = (body: unknown): unknown => {
 	if (typeof body !== "string") throw new Error("body");
 	if (new TextEncoder().encode(body).length > MAX_MESSAGE_BYTES) {
@@ -74,6 +80,8 @@ const readBody = (body: unknown): unknown => {
 /** A module as the host sees it: its catalogs, run on its own sessions. */
 export interface HostModule {
 	open(sessionId: number): void;
+	/** Forgets the session and closes what it holds, such as a career's file. */
+	end(sessionId: number): void;
 	query(raw: unknown): HostResult;
 	send(raw: unknown): HostResult;
 }
@@ -92,6 +100,9 @@ const hostModule = <S, CC extends Catalog, QC extends Catalog>(
 	return {
 		open: (sessionId) => {
 			sessions.set(sessionId, openSession(sessionId, initialState()));
+		},
+		end: (sessionId) => {
+			sessions.delete(sessionId);
 		},
 		query: (raw) => {
 			const parsed = parseQuery(dispatcher.catalogs.queries, raw);
@@ -135,7 +146,7 @@ const createHost = (
 		close: () => void;
 	},
 ) => {
-	let nextSessionId = 1;
+	let nextSessionId: number | undefined;
 	const moduleOf = new Map<number, HostModule>();
 	const isModule = (name: unknown): name is CoreModule =>
 		typeof name === "string" && Object.hasOwn(modules, name);
@@ -143,11 +154,24 @@ const createHost = (
 	const run = (message: Record<string, unknown>): HostResult => {
 		if (message.op === "open") {
 			if (!isModule(message.module)) return invalid("module");
+			// Main's request IDs increase across core restarts. The first open
+			// starts above every session the old core could have allocated.
+			if (typeof message.id !== "number") return invalid("id");
+			nextSessionId ??= message.id;
 			const sessionId = nextSessionId++;
 			const module = modules[message.module];
 			module.open(sessionId);
 			moduleOf.set(sessionId, module);
 			return { ok: true, sessionId };
+		}
+		if (message.op === "end") {
+			const { sessionId } = message;
+			if (!isSafeInteger(sessionId)) return invalid("sessionId");
+			const module = moduleOf.get(sessionId);
+			if (!module) return unknownSession(sessionId);
+			module.end(sessionId);
+			moduleOf.delete(sessionId);
+			return { ok: true };
 		}
 		// Messages run in order, so the commands sent before it are saved.
 		if (message.op === "close") {
@@ -163,14 +187,14 @@ const createHost = (
 			return invalid("body");
 		}
 		const sessionId = isRecord(raw) ? raw.sessionId : undefined;
-		let module = moduleOf.get(sessionId as number);
+		let module = isSafeInteger(sessionId) ? moduleOf.get(sessionId) : undefined;
 		if (!module) {
 			if (
 				isRecord(raw) &&
 				raw.v === CONTRACT_VERSION &&
-				Number.isSafeInteger(sessionId)
+				isSafeInteger(sessionId)
 			)
-				return unknownSession(sessionId as number);
+				return unknownSession(sessionId);
 			// No session, so no catalog: any module's parse reports the version or the shape.
 			module = modules.debug;
 		}
@@ -178,10 +202,10 @@ const createHost = (
 	};
 
 	const receive = (message: unknown): HostReply => {
-		if (!isRecord(message) || !Number.isSafeInteger(message.id)) {
+		if (!isRecord(message) || !isSafeInteger(message.id)) {
 			return { id: null, result: invalid("id") };
 		}
-		return { id: message.id as number, result: run(message) };
+		return { id: message.id, result: run(message) };
 	};
 
 	/** A request of the career library, which may wait for a career's copies. */
@@ -197,8 +221,8 @@ const createHost = (
 
 	/** Waits for an export, which copies a few pages at a time, or a library request. */
 	const handleOne = async (message: unknown): Promise<HostReply> => {
-		if (isRecord(message) && Number.isSafeInteger(message.id)) {
-			const id = message.id as number;
+		if (isRecord(message) && isSafeInteger(message.id)) {
+			const { id } = message;
 			if (message.op === "library")
 				return { id, result: await fromLibrary(message.body) };
 			if (message.op === "export")

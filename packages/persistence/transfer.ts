@@ -3,8 +3,6 @@ import {
 	fsyncSync,
 	openSync,
 	readSync,
-	renameSync,
-	rmSync,
 	statSync,
 	writeSync,
 } from "node:fs";
@@ -12,7 +10,8 @@ import { isAbsolute } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
-import type { Row } from "./meta";
+import { writeAtomic } from "./atomic";
+import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
 
 // Exporting and importing a career file (plan 28, #810). The export is a
@@ -25,31 +24,14 @@ export const MAX_IMPORT_BYTES = 1024 ** 3;
 
 const HEADER = "SQLite format 3\0";
 
-/** The files SQLite may keep next to a database while it writes. */
-const removeWithJournals = (path: string) => {
-	for (const suffix of ["-wal", "-shm", "-journal", ""])
-		rmSync(`${path}${suffix}`, { force: true });
-};
-
-const syncFile = (path: string) => {
-	const fd = openSync(path, "r+");
-	try {
-		fsyncSync(fd);
-	} finally {
-		closeSync(fd);
-	}
-};
-
 /**
  * Writes a consistent copy of the career at `path` to `to`, which main's save
- * dialog chose, as one file that needs no journal beside it. It is written as
- * `<to>.part` and renamed once whole, so a failed export never leaves half a
- * file nor removes the one the user chose to write over.
+ * dialog chose, as one file that needs no journal beside it. It is written
+ * atomically (#973), so a failed export never leaves half a file nor removes
+ * the one the user chose to write over, nor any other file of that folder.
  */
 export async function exportCareer(path: string, to: string) {
-	const part = `${to}.part`;
-	removeWithJournals(part);
-	try {
+	await writeAtomic(to, async (part) => {
 		const db = new DatabaseSync(path);
 		try {
 			db.exec("PRAGMA query_only = ON");
@@ -65,12 +47,7 @@ export async function exportCareer(path: string, to: string) {
 		} finally {
 			copy.close();
 		}
-		syncFile(part);
-		renameSync(part, to);
-	} catch (error) {
-		removeWithJournals(part);
-		throw error;
-	}
+	});
 }
 
 /**
@@ -135,7 +112,11 @@ const metaRow = z.strictObject({
 	last_opened: z.string().max(64).optional(),
 });
 
-/** What `sqlite_schema` lists, with the SQL's whitespace made single spaces. */
+/**
+ * What `sqlite_schema` lists, with the SQL's whitespace made single spaces.
+ * The projections are left out: they are a cache of the facts (#731), and an
+ * imported file's are dropped and rebuilt (`forgetProjections`).
+ */
 const objectsOf = (db: DatabaseSync) =>
 	JSON.stringify(
 		db
@@ -143,6 +124,7 @@ const objectsOf = (db: DatabaseSync) =>
 				"SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name",
 			)
 			.all()
+			.filter((row) => !isProjection(String(row.tbl_name)))
 			.map((row) => ({
 				...row,
 				sql: typeof row.sql === "string" ? row.sql.replace(/\s+/g, " ") : null,
@@ -154,7 +136,8 @@ const schemaOf = (version: number) => {
 	const db = new DatabaseSync(":memory:");
 	try {
 		db.exec(SCHEMA_V1);
-		for (const { sql } of MIGRATIONS.slice(0, version - 1)) db.exec(sql);
+		for (const { sql } of MIGRATIONS.slice(0, version - 1))
+			if (sql) db.exec(sql);
 		return objectsOf(db);
 	} finally {
 		db.close();
@@ -199,11 +182,15 @@ export function checkImport(path: string): Checked {
 			!objects.some(({ type, name }) => type === "table" && name === "meta")
 		)
 			return invalid;
-		const rows = db.prepare("SELECT * FROM meta").all() as Row[];
+		const rows = db.prepare("SELECT * FROM meta").all();
 		const version = rows[0]?.schema_version;
-		if (rows.length !== 1 || !Number.isInteger(version)) return invalid;
-		if ((version as number) > SCHEMA_VERSION)
-			return { status: "career-too-new" };
+		if (
+			rows.length !== 1 ||
+			typeof version !== "number" ||
+			!Number.isInteger(version)
+		)
+			return invalid;
+		if (version > SCHEMA_VERSION) return { status: "career-too-new" };
 		const meta = metaRow.safeParse(rows[0]);
 		if (!meta.success || objectsOf(db) !== schemaOf(meta.data.schema_version))
 			return invalid;
@@ -215,6 +202,19 @@ export function checkImport(path: string): Checked {
 			db?.exec("PRAGMA query_only = OFF");
 		} catch {}
 		db?.close();
+	}
+}
+
+/**
+ * Drops the projections of an imported copy that `checkImport` accepted: they
+ * are never trusted, so opening it folds its facts again (#731).
+ */
+export function forgetProjections(path: string) {
+	const db = new DatabaseSync(path, { defensive: true });
+	try {
+		dropProjections(db);
+	} finally {
+		db.close();
 	}
 }
 

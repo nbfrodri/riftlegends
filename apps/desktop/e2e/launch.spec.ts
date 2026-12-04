@@ -13,7 +13,7 @@ test("preserves the exact CSP in the distributed renderer", async ({
 		appWindow.locator('meta[http-equiv="Content-Security-Policy"]'),
 	).toHaveAttribute(
 		"content",
-		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rl-asset: rift-asset:; base-uri 'none'; form-action 'none'",
+		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rl-asset: rift-asset:; media-src 'self'; base-uri 'none'; form-action 'none'",
 	);
 });
 
@@ -84,7 +84,7 @@ test("exposes only ping, the system locale, the window controls, assets, display
 	});
 	expect(
 		await appWindow.evaluate(() => Object.keys(window.riftlegends.core).sort()),
-	).toEqual(["open", "query", "send", "subscribe"]);
+	).toEqual(["end", "open", "query", "send", "subscribe"]);
 	expect(
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.settings).sort(),

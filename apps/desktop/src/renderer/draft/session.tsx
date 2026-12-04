@@ -19,11 +19,13 @@ import {
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { useOptionalAssets } from "../assets";
+import { useCareerSession, useContentSet } from "../careers/career-session";
 import { appContent } from "../content-set";
 import {
 	CoreErrorMessage,
 	CoreRequestError,
 	sessionLost,
+	useCore,
 	useCoreCommand,
 	useCoreQuery,
 	useOpenSession,
@@ -178,9 +180,11 @@ function LoadedSession(props: {
 	content: ContentSet;
 	onLost: () => void;
 	season?: SeasonSeries;
+	/** Only reads the content: no series, even if the session plays one. */
+	browse?: boolean;
 	children: ReactNode;
 }) {
-	const { sessionId, onLost, content, season } = props;
+	const { sessionId, onLost, content, season, browse = false } = props;
 	const { mutateAsync } = useCoreCommand("quick");
 	const own = useRef(0);
 	const position = season?.position ?? own;
@@ -198,10 +202,11 @@ function LoadedSession(props: {
 	const [presentation, present] = useState<Presentation | null>(null);
 	const [strategy, setStrategy] = useState<TeamStrategy | null>(null);
 
-	const view = useCoreQuery(
+	const draft = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "draft.view", sessionId, params: {} },
-		{ affectedBy: everyFact },
+		{ affectedBy: everyFact, enabled: !browse },
 	);
+	const view = browse ? { data: null, error: null } : draft;
 	const { options, shown } = useShownOptions(sessionId, content);
 
 	const send = useCallback(
@@ -302,6 +307,7 @@ function LoadedSession(props: {
  * loses it, a fresh one is opened and the flow starts over at the setup.
  */
 export function DraftSessionProvider({ children }: { children: ReactNode }) {
+	const core = useCore();
 	const openSession = useOpenSession("quick");
 	const [sessionId, setSessionId] = useState<number | null>(null);
 	const [failure, setFailure] = useState<CoreRequestError | null>(null);
@@ -310,15 +316,28 @@ export function DraftSessionProvider({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		let live = true;
+		let openedId: number | undefined;
+		const end = (id: number) => {
+			// The IPC may already be gone if the window is closing.
+			void core.end(id).catch(() => {});
+		};
 		void reopen;
 		openSession().then(
-			(id) => live && setSessionId(id),
+			(id) => {
+				if (!live) {
+					end(id);
+					return;
+				}
+				openedId = id;
+				setSessionId(id);
+			},
 			(caught) => live && setFailure(caught as CoreRequestError),
 		);
 		return () => {
 			live = false;
+			if (openedId !== undefined) end(openedId);
 		};
-	}, [openSession, reopen]);
+	}, [core, openSession, reopen]);
 
 	const onLost = useCallback(() => {
 		setSessionId(null);
@@ -339,6 +358,29 @@ export function DraftSessionProvider({ children }: { children: ReactNode }) {
 	);
 }
 
+const keep = () => {};
+
+/**
+ * The session the content screens (Mercado, Campeones, Base de datos) read:
+ * the career's inside one, which answers with its copy (plan 14, K2), and a
+ * quick-draft session of their own outside.
+ */
+export function BrowseSessionProvider({ children }: { children: ReactNode }) {
+	const career = useCareerSession();
+	return career ? (
+		<LoadedSession
+			sessionId={career.session}
+			content={career.content}
+			onLost={keep}
+			browse
+		>
+			{children}
+		</LoadedSession>
+	) : (
+		<DraftSessionProvider>{children}</DraftSessionProvider>
+	);
+}
+
 /**
  * Content set and series options for the result screens outside the draft
  * flow: a series of the season, read-only (plan 31, U5), on `sessionId`.
@@ -350,7 +392,7 @@ export function SeriesContentProvider({
 	sessionId: number;
 	children: ReactNode;
 }) {
-	const content = appContent();
+	const content = useContentSet();
 	const { options, shown } = useShownOptions(sessionId, content);
 	if (options.error) return <CoreErrorMessage error={options.error} />;
 	if (!shown) return null;
@@ -376,10 +418,11 @@ export function SeasonSeriesProvider({
 	onLost: () => void;
 	children: ReactNode;
 }) {
+	const content = useContentSet();
 	return (
 		<LoadedSession
 			sessionId={sessionId}
-			content={appContent()}
+			content={content}
 			onLost={onLost}
 			season={season}
 		>
