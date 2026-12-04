@@ -34,7 +34,7 @@ Documentación, planes, ADR, issues, PR y respuestas al usuario: **claros, enten
 
 Vale para **todo**: las fases del plan general, las funciones nuevas que se añadan después y los cambios de algo ya hecho. Solo quedan fuera los arreglos pequeños, que van directos a un issue y su PR.
 
-1. **Plan específico.** Cada sistema o función tiene su plan en `docs/plans/NN-nombre.md` (índice en el plan general). Empieza por la **lista de tests** (comportamientos y casos límite) y después el diseño.
+1. **Plan específico.** Cada sistema o función tiene su plan en `docs/plans/NN-nombre.md` (índice en el plan general). Empieza por la **lista de tests** (comportamientos y casos límite) y después el diseño. Si el sistema lo ve el jugador, lleva una sección **«Cómo se le explica al jugador»**: 3–5 frases de lo que ve y decide, y qué ve en pantalla. Es la base de la [guía del jugador](docs/guia/README.md), que se actualiza en el mismo PR.
 2. **Troceado en issues.** Al aprobar un plan, se trocea en issues con la plantilla **"Tarea de plan"**: un issue por entregable pequeño y verificable, con su label `area:*`, el milestone de su fase y el test que lo cierra. Todos van al tablero:
    ```sh
    gh issue create --title "draft: validate fearless pick legality" \
