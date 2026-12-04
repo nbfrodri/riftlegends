@@ -1,0 +1,150 @@
+# Cómo se decide una partida
+
+Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34, atributos nuevos](../plans/34-atributos-nuevos.md), [35, objetivos del parche](../plans/35-objetivos-del-parche.md) y [36, backdoor](../plans/36-backdoor.md). Decisiones: [simulacion.md](../decisions/simulacion.md).
+
+**En resumen:** la partida se juega minuto a minuto hasta que cae un nexo. Cada jugada es una **disputa**: los dos lados suman sus ventajas, de ahí sale una probabilidad y una tirada decide. Nadie fija el ganador antes. Tú influyes con el draft, los roles y el plan de partida.
+
+## Cómo va una partida
+
+| Momento | Qué se disputa |
+| --- | --- |
+| Antes del minuto 14 (temprana) | Líneas (minutos 3, 6, 9 y 12), ganks e invasiones, primeros dragones y larvas |
+| Del 14 al 25 (media) | Heraldo, torres, peleas, cazadas y presión lateral |
+| Desde el 26 (tardía) | Barón, anciano, peleas grandes y asedios |
+| Final | Cae un nexo; duración, bajas y estadísticas son consecuencia |
+
+Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
+
+## Qué decide una disputa
+
+| Grupo | Factores |
+| --- | --- |
+| Jugadores | Los 25 atributos (ver abajo), la maestría con su campeón y la forma del día |
+| Draft | Meta (tier), sinergias, matchups, curva de poder y [composición](composiciones.md) |
+| Estado | Oro, dragones y alma, heraldo, barón, anciano, estructuras caídas, rachas |
+| Vivos | Solo cuentan los vivos: un muerto aporta 0 y un lado sin nadie pierde sin tirada |
+| Recursos | Ultis y hechizos listos de quien participa; al usarlos entran en recarga |
+| Mental y equipo | Temple, experiencia, resistencia, concentración, comunicación, shotcalling, inercia, adaptación y lado |
+| Plan | Ritmo, objetivos y riesgo |
+
+### Forma del día
+
+Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de cada jugador ensancha o estrecha la suya: un jugador irregular puede hacer su mejor o su peor partida. Sin la forma, el favorito ganaría siempre.
+
+## Atributos
+
+25 atributos de 0 a 100, cinco por área. Cada disputa usa los suyos.
+
+| Área | Atributo | Qué decide |
+| --- | --- | --- |
+| Línea | Líneas | Duelos y disputas de línea |
+| | Farming | Oro de línea aunque no gane duelos |
+| | Gestión de oleadas | Presión, splitpush y torres sin pelea |
+| | Presión de línea | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (en camino, #907) |
+| | Matchups | Cuánto aprovecha un matchup bueno o mitiga uno malo; en uno igualado no cuenta (en camino, #906) |
+| Mapa | Macro | Objetivos y rotaciones |
+| | Roaming | Influencia de mid y support en otras líneas |
+| | Visión | Cazadas y disputas de objetivos |
+| | Anticipación | Esquivar ganks y contragankear |
+| | Control de objetivos | Asegurar y robar dragones y barones |
+| Pelea | Peleas en equipo | Peleas grandes y asedios |
+| | Mecánicas | Duelos y ejecución |
+| | Posicionamiento | Morir menos en las peleas |
+| | Agresividad | Más bajas a favor y en contra; más varianza |
+| | Escaramuzas | Ganks y peleas de 3 contra 3 o menos (en camino, #908) |
+| Mental | Temple | Games decisivos y fases con presión |
+| | Resistencia mental | Tras dos derrotas seguidas |
+| | Experiencia | Presión de playoffs, finales e internacionales |
+| | Constancia | Lo que varía su forma del día |
+| | Concentración | Series largas, desde el game 4 |
+| Equipo | Shotcalling | Llamadas del líder en peleas y objetivos (cuenta aunque esté muerto) |
+| | Comunicación | Peleas, objetivos y ganks en los que participa |
+| | Versatilidad | Menos castigo con campeones fuera de su pool y en flex |
+| | Ética de trabajo | Entrenamientos y scrims (plan 20); no cuenta en la partida |
+| | Trabajo en equipo | Ir a por el objetivo tras ganar una pelea y seguir el plan (en camino, #909) |
+
+- **Eslabón débil:** por debajo de 50, la comunicación cuenta el doble de lo que falta: un 30 cuenta como 10.
+- **Por jugador:** el temple del mid decide su duelo, no el del top. En jungla y ganks pesa sobre todo el jungla.
+- **Ejemplo:** un mid con temple 30 en un game decisivo pierde en su duelo lo mismo que si tuviera unos 8 puntos menos de Líneas.
+
+## Mental y serie
+
+| Causa | Cuándo cuenta |
+| --- | --- |
+| Temple | Game decisivo, o fase de playoffs, final o internacional |
+| Experiencia | Playoffs, final o internacional |
+| Resistencia mental | Tras perder los dos games anteriores |
+| Concentración | Desde el game 4 de la serie |
+| La confianza en la serie | Ganar el game anterior |
+| La adaptación | Tras perder, el coach que mejor se adapta reduce lo que le funcionó al rival |
+| El lado del mapa | Siempre: el azul tiene una ventaja pequeña |
+
+## Oro, objetivos y estructuras
+
+- **Oro:** la ventaja de oro es **relativa** y se satura: con el build completo, más oro apenas ayuda. Con 3.000 de oro en contra en el minuto 20, aún se gana entre el 15 y el 30 % de las partidas (banda K4).
+- **Tras una pelea ganada con más vivos** se abre una ventana para tomar el mejor objetivo libre (barón, torres, base). Cuantos más vivos de ventaja, más probable que el equipo vaya: 60 % con uno más, 90 % con dos y siempre con tres o más.
+- **El nexo** cae sobre todo tras un exterminio (los cinco rivales muertos), desde el minuto 21.
+- **Tiempo de muerte:** la fórmula real del juego según el nivel y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
+
+### Objetivos
+
+Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En camino con los issues del plan 35: hoy cada objetivo sale al empezar su minuto, un minuto antes, y los dragones aún no tienen tipo ni Venganza.
+
+| Objetivo | Sale | Reaparece o se va | Qué da |
+| --- | --- | --- | --- |
+| Dragón | 5:00 | 5 min tras caer | Ventaja en sus disputas según su tipo; el cuarto de un equipo da el **alma** |
+| Larvas del vacío | 8:00, un grupo de 3 | Se van a las 14:45 | Ayudan a tomar estructuras y dan oro |
+| Heraldo | 15:00 | Se va a las 19:45 | Durante 2 min, ventaja en asedios |
+| Barón | 20:00 | 6 min tras caer | Durante 3 min, ventaja en asedios, peleas y objetivos |
+| Dragón anciano | 6 min tras el alma | 6 min tras caer | Durante 2 min, la mayor ventaja en peleas, asedios y objetivos |
+
+| Tipo de dragón | Dónde pesa |
+| --- | --- |
+| Infernal | Peleas, objetivos y asedios |
+| Montaña | Peleas y asedios |
+| Océano | Líneas, jungla y asedios; su alma, en peleas y objetivos |
+| Nube | Jungla y objetivos (llega antes); su alma, en peleas |
+| Hextech | Peleas, objetivos y asedios; además, ultis antes |
+| Químtech | Peleas y asedios |
+
+El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente.
+
+## Backdoor
+
+En camino ([plan 36](../plans/36-backdoor.md), #917). Un splitpusher vivo puede tirar el nexo solo mientras el rival convierte una pelea ganada. Es una carrera en segundos:
+
+| Situación | Lo que necesita el atacante | Resultado habitual |
+| --- | --- | --- |
+| Las dos torres del nexo en pie | Unos 42 s; la defensa suele llegar en 25–45 s | Falla y el atacante suele morir |
+| Torres del nexo caídas | Unos 12 s | Sale |
+
+Pasa en torno al 1 % de las partidas (entre el 0,3 y el 1,5 %). Una buena Macro hace que se intente más; la Anticipación del rival hace que lo vea antes.
+
+## El desglose: qué ves y cómo leerlo
+
+| Dónde | Qué ves | Cómo usarlo |
+| --- | --- | --- |
+| Registro de eventos | «Ventaja por…» y «Desventaja por…» con las causas principales | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
+| Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla», «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
+| Cara a cara | K/D/A, CS, oro, visión; ulti y hechizos a color si están listos o con los segundos que faltan | Antes de un objetivo, mira quién tiene ultis y Flash |
+| Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
+| Resultado | K/D/A, oro, daño, visión, participación y **nota** de 0 a 100 | Quién rindió |
+| Diferencias por rol | Puntos de nota y oro de cada rol frente a su rival | Qué línea perdiste |
+| Tres disputas decisivas | Las tres jugadas del ganador que más cambiaron la partida y «la ganó por…» | El porqué del resultado |
+
+- **Nota:** escala común por rol; 0 y 100 son los percentiles 10 y 90 de los pros y 60 es una partida media. Cada rol pesa lo suyo: el ADC y el mid, daño, bajas y muertes; el support, participación, asistencias, muertes y visión.
+- **Disputas decisivas:** cuentan más las improbables y las grandes. Una pelea, un barón o un anciano pesan 1; un asedio 0,7; un dragón 0,6; una línea 0,2.
+
+## Cuánto manda cada cosa
+
+Bandas que la simulación cumple con miles de partidas (plan 08):
+
+| Situación | Resultado |
+| --- | --- |
+| Favorito con ventaja clara, no aplastante | Gana entre el 60 y el 75 % |
+| Duración | Mediana de 28 a 34 min; el 90 % entre 22 y 45 |
+| Bajas por partida | Mediana entre 15 y 30 |
+| 3.000 de oro en contra en el minuto 20 | Se gana entre el 15 y el 30 % |
+| Equipos iguales, lado azul | Gana entre el 50 y el 54 % |
+
+Siguiente: [composiciones](composiciones.md) y [draft](draft.md).
