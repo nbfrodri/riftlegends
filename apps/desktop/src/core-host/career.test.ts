@@ -230,7 +230,7 @@ describe("ending a career's session (plan 14, M5)", () => {
 	const end = (core: ReturnType<typeof host>, sessionId: number) =>
 		core.receive({ id: 900, op: "end", sessionId }).result;
 
-	it("closes its file: the career can be deleted and nothing else is left open", () => {
+	it("closes its file: the career can be deleted and nothing else is left open", async () => {
 		const { core, game, id } = newCareer();
 		const { day } = game.query("season.overview", {}) as { day: number };
 		game.send("season.playDay", { day, maxSeries: 2 });
@@ -240,7 +240,7 @@ describe("ending a career's session (plan 14, M5)", () => {
 			ok: false,
 			error: { code: "unknown-session", params: { sessionId: game.sessionId } },
 		});
-		expect(game.library({ action: "remove", id })).toEqual({ ok: true });
+		expect(await game.library({ action: "remove", id })).toEqual({ ok: true });
 		expect(existsSync(join(folder(), `${id}.sqlite`))).toBe(false);
 	});
 

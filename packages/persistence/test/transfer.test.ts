@@ -349,7 +349,7 @@ describe("importing a career (X2, X3)", () => {
 	it("keeps the name when no career has it, and stamps when it came", async () => {
 		const careers = saved({ name: "Única" });
 		const from = await exported(careers);
-		careers.remove("c1");
+		await careers.remove("c1");
 		careers.import("n1", from);
 		expect(metaOf(file("n1"))).toEqual(
 			expect.objectContaining({
