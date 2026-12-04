@@ -82,6 +82,18 @@ export const realTimelinesSchema = z
 				soul: share,
 				elder: share,
 			}),
+			/**
+			 * K38 (plan 36): players alive when the nexus falls. `fewer` is the
+			 * band: the winner has fewer alive than the loser. The rest are a
+			 * report: the winner at three or fewer against four or more, and the
+			 * loser with all five alive and no death in the last minute.
+			 */
+			k38: z.strictObject({
+				games: count,
+				fewer: share,
+				fewWinners: share,
+				untouchedLosers: share,
+			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(
