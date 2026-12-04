@@ -51,6 +51,10 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		expect(await fits(appWindow)).toBe(true);
 	}
 
+	// The season opens with the board's meeting (#817), before any day.
+	await next(sidebar);
+	const meeting = appWindow.getByRole("dialog", { name: "Board meeting" });
+	await meeting.getByRole("button", { name: "Close" }).click();
 	await next(sidebar);
 	// Its pre-series opens (#816); closed, Continue says the series waits.
 	await appWindow
@@ -72,8 +76,11 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		.click();
 	await appWindow.getByRole("button", { name: "Back" }).click();
 
-	// A board verdict may stop it before the end (A1): Continue until over.
+	// A board verdict may stop it before the end (A1): Continue until over,
+	// closing its meeting.
 	await expect(async () => {
+		if (await meeting.isVisible())
+			await meeting.getByRole("button", { name: "Close" }).click();
 		const button = sidebar.getByRole("button", { name: "Continue" });
 		if ((await button.getAttribute("aria-disabled")) !== "true")
 			await button.click();
