@@ -10,9 +10,9 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
-	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -21,9 +21,13 @@ const scripts = join(import.meta.dirname, "..");
 const shots = "apps/desktop/e2e/visual/__screenshots__";
 const sandboxes: string[] = [];
 
-afterEach(() => {
+afterEach(async () => {
 	for (const dir of sandboxes.splice(0)) {
-		rmSync(dir, { recursive: true, force: true });
+		// On Windows, main-ci.sh runs on in its own session and may still hold
+		// the sandbox: retry, then leave it to the system's temp cleanup.
+		await rm(dir, { recursive: true, force: true, maxRetries: 10 }).catch(
+			() => {},
+		);
 	}
 });
 
