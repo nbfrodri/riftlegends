@@ -95,7 +95,8 @@ userData/careers/
   <id>.sqlite                      la carrera (y su -wal y -shm)
   backups/<id>/
     month-<AAAA-MM>.sqlite         copias mensuales, las 3 últimas
-    safety.sqlite                  la última copia de seguridad
+    safety.sqlite                  la carrera antes del último restaurar (#809)
+    safety-migrate.sqlite          la carrera antes de la última migración (B2)
 ```
 
 `meta` (plan 13) suma `name`, `ironman`, `team`, `content_label` y `last_opened`. La fecha del juego ya está ahí. `last_opened` la escribe el host con su reloj: el núcleo no la ve.
@@ -136,13 +137,13 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - **Mensuales:** las hace la carrera que abre o crea `CareerLibrary`. Tras cada `save`, si la fecha del juego guardada (la del estado, no el reloj) está en otro mes, empieza una copia `month-<AAAA-MM>` del mes al que llega. Un comando que cruza dos meses hace una sola. Se borran las que pasan de 3, por orden de nombre.
 - La copia es `backup()` con 256 páginas por paso (cerca de 1 MB) y termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usará antes de restaurar. V2 medido el 02-12 con 64 MB: la copia tarda 1,4-1,7 s y el peor comando durante la copia va 35-47 ms más lento.
 - Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`).
-- **Copia de seguridad:** `open` la hace con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
+- **Copia de seguridad:** `open` la hace (desde #809 se llama `safety-migrate`) con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
 - Cada copia se escribe con la escritura atómica común (#973): un temporal con nombre único en la misma carpeta, `fsync` y renombrado. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
 - El host aún abre las carreras sin la biblioteca: las copias llegan a la app con #805.
 
 ### Restaurar
 
-Cierra la sesión, hace la copia de seguridad de la actual, reemplaza el fichero por la copia elegida y reabre con `career.load`. Así un restaurar se puede deshacer restaurando `safety.sqlite`.
+Cierra la sesión, hace la copia de seguridad de la actual, reemplaza el fichero por la copia elegida y reabre con `career.load`. Así un restaurar se puede deshacer restaurando `safety.sqlite`, que una migración no pisa (#809).
 
 ### Ironman
 
@@ -173,7 +174,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 ### Errores nuevos
 
-`career-busy`, `career-damaged`, `career-invalid`, `export-failed`, `ironman` y `save-failed`, traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
+`career-busy`, `career-damaged`, `career-invalid`, `export-failed`, `ironman`, `save-failed` y `unknown-backup` (#809), traducidos en los catálogos. `career-too-new` y `unknown-career` ya los define el plan 13.
 
 ### Hecho en #811
 
@@ -193,6 +194,18 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - **Sesiones:** el host identifica la carrera abierta por el id de su fichero, no por el del estado: una copia importada comparte el id interno con su original.
 - **Orden:** el core atiende los mensajes de uno en uno también mientras una exportación espera a su copia. Exportar e importar tienen 60 s de tiempo máximo en main, en lugar de 10 s.
 - **Botones en «Cargar»:** «Exportar» en cada fila, entre «Abrir» y «Borrar», desactivado en una carrera dañada; su rechazo sale en la fila. «Importar» en la cabecera; su rechazo sale bajo el título y la importada entra en la lista. Cancelar un diálogo no muestra nada. Los avisos de `export-failed` y `save-failed` añaden su motivo (`exportFailed.reason.*`, `saveFailed.reason.*`).
+
+### Hecho en #809
+
+- **Petición:** la operación `library` suma `backups` (id) y `restore` (id y `copy`). `copy` solo puede ser `safety` o `month-AAAA-MM` (Zod en el host y otra vez en la biblioteca): nombra un fichero de `backups/<id>/`, nunca una ruta. El preload suma `careers.backups(id)` y `careers.restore(id, copy)` por el mismo canal, así que main no cambia.
+- **Lista de copias:** las de `backups/<id>/` cuya `meta` se lee, de la última guardada a la primera, con la fecha del juego y la de escritura del fichero (`savedAt`). Una carrera dañada dice en la lista cuántas copias tiene (`copies`).
+- **Restaurar:** el host cierra la sesión que tenga la carrera abierta; la biblioteca espera a las copias en curso (`backedUp`), copia la elegida a `<id>.sqlite.part`, le pasa `quick_check`, hace la copia de seguridad de la actual, borra sus diarios y renombra. Si algo falla, la carrera no cambia. Restaurar `safety` deshace el último restaurar. Una carrera dañada no se puede guardar como copia de seguridad: se reemplaza sin ella.
+- **Ironman:** `backups` y `restore` responden `ironman`. Si la carrera está dañada (su `meta` no se lee o no pasa `quick_check`) y sus copias son ironman, solo ofrece la última guardada.
+- **Borrar** también espera a las copias en curso, así que `remove` y `restore` son asíncronos y el host atiende `library` en su cola, como exportar. Una carrera jugada en esta sesión de la app se puede borrar desde «Cargar» (decisión del usuario del 02-12), porque «Menú principal» cierra su sesión al salir (plan 14, M5). Borrar no cierra sesiones: si una aún tiene la carrera abierta, `career-busy` y no se borra nada.
+- **Dos copias de seguridad** (decisión del usuario del 02-12): `safety` antes de restaurar y `safety-migrate` antes de migrar o subir de versión. Cada una guarda la última, así que abrir una copia restaurada de una versión anterior ya no pisa el deshacer. «Copias» muestra las dos («Copia de seguridad» y «Copia antes de actualizar»).
+- **Pantalla:** «Copias» (no en ironman) y, en una carrera dañada con copias, «Restaurar copia» abren un diálogo con las copias; «Restaurar» pide confirmación en un segundo diálogo. Al restaurar, el diálogo se cierra y la fila muestra la fecha de la copia. Los rechazos salen en el diálogo. Con las 5 copias posibles cabe en 1280×720.
+- **Filas de «Cargar»** (petición del usuario del 02-12): todas comparten columnas (subgrid). Fecha del juego, última apertura y tamaño van en tres columnas iguales y centradas entre el nombre y los botones, también el tamaño de una carrera dañada. Lo comprueba `e2e/load-screen-layout.spec.ts` a 1280×720 y 1920×1080.
+- **Pendiente:** la E2E de E2 es de #812.
 
 ## 4. Troceado en issues
 
