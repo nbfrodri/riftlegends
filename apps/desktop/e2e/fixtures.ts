@@ -10,6 +10,16 @@ import { installTestCache } from "./test-cache";
 
 export { expect } from "@playwright/test";
 
+/**
+ * The sound player stays quiet while the window has no focus. Asking the OS to
+ * focus the window can fail (Windows refuses to bring a window to the front,
+ * #941), so the page is told it has focus through the DevTools protocol.
+ */
+export async function emulateFocus(page: Page): Promise<void> {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+}
+
 // CI (#849): the Linux runners have no GPU. Under Xvfb Chromium first starts
 // a hardware GPU process, which fails and is replaced by a software one. On a
 // cold runner that failed start lasts seconds and dies with the first window
