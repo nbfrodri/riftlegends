@@ -22,6 +22,17 @@ Los objetivos salen cuando dice el parche que usa el juego (contenido con Data D
 | Tiempos, tipos, efectos, alma, anciano, Venganza del dragón, reaparición de inhibidores, contratos, i18n, temporizadores, bandas K35 y K36 | Atakhan: no existe en el parche del juego ([fuentes](#2-reglas-del-parche-con-fuentes)) |
 | Medir en las timelines pro los tiempos de los objetivos (K35) | Oro de los objetivos del parche 26.1: issue aparte, [#893](https://github.com/nbfrodri/riftlegends/issues/893) |
 
+## Cómo se le explica al jugador
+
+Los objetivos salen en su segundo exacto, como en el parche 26.23: primer dragón a las 5:00, larvas a las 8:00, heraldo a las 15:00 y barón a las 20:00. Cada dragón tiene un tipo; el tercero fija el mapa elemental y el alma es de ese tipo. Cada tipo pesa en las jugadas que encajan con su efecto real: el infernal en todo lo que es combate, el de montaña en peleas y asedios, el de nube en ganks y fosos. El anciano sale 6 minutos después del alma. Cuantos más dragones lleva un equipo, más le cuesta el siguiente (Venganza del dragón).
+
+| Dónde | Qué ve |
+| --- | --- |
+| Fosos | El próximo objetivo, desde qué minuto se puede disputar y cuándo se va; en el foso del dragón, su tipo y el alma |
+| Registro y resultado | El tipo de cada dragón y la causa «Venganza del dragón» |
+
+Guía: [cómo se decide una partida](../guia/partida.md#objetivos).
+
 ## 2. Reglas del parche, con fuentes
 
 Consultadas el 02-12-2026. Ningún parche posterior a 26.1 cambia estos tiempos según el historial de cada página.
