@@ -82,7 +82,7 @@ export function SeriesResult(props: {
 	summary: SeriesSummary | undefined;
 	/** Offered in the banner, next to the score. */
 	action?: ReactNode;
-	/** With it, the banner's score is win boxes (#873). */
+	/** With it, the banner's score is segmented lanes (#986). */
 	format?: SeriesRules["format"] | undefined;
 }) {
 	const [selected, setSelected] = useState<TabId>(SERIES);

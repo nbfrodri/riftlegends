@@ -6,9 +6,9 @@ const NEEDED = { bo1: 1, bo3: 2, bo5: 3 } as const;
 const BEST_OF = { bo1: 1, bo3: 3, bo5: 5 } as const;
 
 const FILL = {
-	blue: "border-side-blue bg-side-blue",
-	red: "border-side-red bg-side-red",
-	neutral: "border-text bg-text",
+	blue: "bg-side-blue",
+	red: "bg-side-red",
+	neutral: "bg-text",
 } as const;
 
 export interface SeriesWinsTeam {
@@ -18,31 +18,31 @@ export interface SeriesWinsTeam {
 	side: Side | null;
 }
 
-/** One team's boxes: as many as the wins it needs, the won ones filled. */
-function Boxes({
+function Lane({
 	team,
 	needed,
-	mirrored,
+	leftLane,
 }: {
 	team: SeriesWinsTeam;
 	needed: number;
-	mirrored: boolean;
+	leftLane: boolean;
 }) {
 	const fill = FILL[team.side ?? "neutral"];
 	return (
 		<span
 			data-wins={team.name}
-			className={`flex gap-1.5 ${mirrored ? "flex-row-reverse" : ""}`}
+			aria-hidden="true"
+			className="flex gap-0.5 overflow-hidden rounded-full bg-canvas p-0.75"
 		>
 			{Array.from({ length: needed }, (_, index) => {
-				const won = index < team.wins;
+				const won = (leftLane ? needed - 1 - index : index) < team.wins;
 				return (
 					<span
-						// biome-ignore lint/suspicious/noArrayIndexKey: the boxes are fixed slots.
+						// biome-ignore lint/suspicious/noArrayIndexKey: the segments are fixed slots.
 						key={index}
-						data-box
+						data-segment
 						data-won={won || undefined}
-						className={`size-4 rounded-[2px] border ${won ? fill : "border-line"}`}
+						className={`h-2.75 w-4.5 -skew-x-19 ${won ? fill : "bg-line"}`}
 					/>
 				);
 			})}
@@ -51,9 +51,9 @@ function Boxes({
 }
 
 /**
- * The series score as on LoL broadcasts (#873): no number, as many boxes per
- * team as the wins it needs, filled from the centre with its side colour.
- * Screen readers hear the score in words.
+ * The series score as two opposed segmented lanes (#986): each team gets as
+ * many segments as the wins it needs, filled from the centre outwards with its
+ * side colour. No number is shown; screen readers hear the score in words.
  */
 export function SeriesWins({
 	format,
@@ -66,24 +66,19 @@ export function SeriesWins({
 }) {
 	const { t } = useTranslation();
 	return (
-		<span className="inline-flex items-center">
-			<span className="sr-only">
-				{t("draft.score.wins", {
-					left: left.name,
-					leftWins: left.wins,
-					right: right.name,
-					rightWins: right.wins,
-					bestOf: BEST_OF[format],
-				})}
-			</span>
-			<span
-				data-wins-boxes
-				aria-hidden="true"
-				className="flex items-center gap-4"
-			>
-				<Boxes team={left} needed={NEEDED[format]} mirrored />
-				<Boxes team={right} needed={NEEDED[format]} mirrored={false} />
-			</span>
+		<span
+			role="img"
+			className="inline-flex items-center gap-3.5"
+			aria-label={t("draft.score.wins", {
+				left: left.name,
+				leftWins: left.wins,
+				right: right.name,
+				rightWins: right.wins,
+				bestOf: BEST_OF[format],
+			})}
+		>
+			<Lane team={left} needed={NEEDED[format]} leftLane />
+			<Lane team={right} needed={NEEDED[format]} leftLane={false} />
 		</span>
 	);
 }
