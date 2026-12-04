@@ -95,6 +95,10 @@ export function careerCore(
 		query,
 		loads,
 		session: () => session,
+		/** Replaces the session, as a core that reads the career back would. */
+		restore: (next: Session<CareerState>) => {
+			session = next;
+		},
 		/** The season the career plays. */
 		season: (): SeasonSession | undefined => session.state.career?.season,
 	};
