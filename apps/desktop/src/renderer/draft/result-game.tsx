@@ -11,6 +11,7 @@ import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
 import {
 	clock,
+	eventClock,
 	type GameResult,
 	gapsOfGame,
 	percent,
@@ -334,7 +335,7 @@ function Disputes({ game }: { game: GameResult }) {
 							className="flex gap-3 py-[clamp(6px,1.2vh,16px)] leading-[1.4] short:py-1"
 						>
 							<time className="w-15 shrink-0 font-bold font-display text-action tabular-nums">
-								{clock(event.minute * 60 + event.second)}
+								{eventClock(event)}
 							</time>
 							<div>
 								<h3 className="flex items-center gap-1.5 font-semibold">

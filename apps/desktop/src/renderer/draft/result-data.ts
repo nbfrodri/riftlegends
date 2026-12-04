@@ -68,6 +68,10 @@ export function readGame(view: MatchView): GameResult | null {
 export const clock = (seconds: number) =>
 	`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+/** When an event happened: its minute is the one being played (#1025). */
+export const eventClock = (event: { minute: number; second: number }) =>
+	clock((event.minute - 1) * 60 + event.second);
+
 /** Per 10,000, as a whole percentage. */
 export const percent = (share: number) => Math.round(share / 100);
 
