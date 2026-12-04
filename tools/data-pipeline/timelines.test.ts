@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -6,7 +6,7 @@ import {
 	realTimelinesSchema,
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Client } from "./client.ts";
+import { Client, cacheFile, wikiUrl } from "./client.ts";
 import {
 	acquireTimelines,
 	aggregate,
@@ -110,8 +110,75 @@ test("a timeline is reduced to deaths, level-ups, objectives and the end", () =>
 			// A destroyed building is credited to the other team.
 			[1300, "inhibitor", 200],
 		],
+		// It ended after 14:00, but has no frame there.
+		gold14: null,
+		plates: [],
 	});
 	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|armor/);
+});
+
+/** Frames every minute up to `minutes`; participant `pid` has `gold(pid)`. */
+const laneTimeline = (minutes: number, events: object[] = []) => ({
+	frames: Array.from({ length: minutes + 1 }, (_, minute) => ({
+		timestamp: ms(minute * 60) + 312,
+		participantFrames: Object.fromEntries(
+			Array.from({ length: 10 }, (_, index) => [
+				String(index + 1),
+				{ totalGold: 500 + minute * 300 + index * 10, currentGold: 7 },
+			]),
+		),
+		events:
+			minute === minutes
+				? [
+						...events,
+						{ type: "GAME_END", winningTeam: 200, timestamp: ms(minute * 60) },
+					]
+				: [],
+	})),
+});
+
+test("the digest keeps each participant's gold at 14:00 and the plates by lane and taker", () => {
+	const digest = digestTimeline(
+		laneTimeline(20, [
+			{
+				type: "TURRET_PLATE_DESTROYED",
+				killerId: 4,
+				laneType: "BOT_LANE",
+				teamId: 200,
+				timestamp: ms(230),
+			},
+			// A minion's plate (killer 0) still counts for the team.
+			{
+				type: "TURRET_PLATE_DESTROYED",
+				killerId: 0,
+				laneType: "TOP_LANE",
+				teamId: 100,
+				timestamp: ms(400),
+			},
+			{
+				type: "TURRET_PLATE_DESTROYED",
+				killerId: 8,
+				laneType: "MID_LANE",
+				teamId: 100,
+				timestamp: ms(500),
+			},
+		]),
+	);
+	// The 14:00 frame: 500 + 14 x 300 + 10 per participant.
+	expect(digest.gold14).toEqual(
+		Array.from({ length: 10 }, (_, index) => 4700 + index * 10),
+	);
+	// The plate falls from the turret's team: the other team takes it.
+	expect(digest.plates).toEqual([
+		["bot", 100],
+		["top", 200],
+		["mid", 200],
+	]);
+	expect(JSON.stringify(digest)).not.toMatch(/currentGold|killerId/);
+});
+
+test("a game that ends before 14:00 has no gold at 14", () => {
+	expect(digestTimeline(laneTimeline(13)).gold14).toBeNull();
 });
 
 test("a malformed timeline is rejected", () => {
@@ -125,6 +192,8 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	deaths: [],
 	levels: Array.from({ length: 10 }, () => []),
 	objectives: [],
+	gold14: null,
+	plates: [],
 	...fields,
 });
 // Without level-ups everybody is level 1: a death lasts 10 s before 15:00.
@@ -477,18 +546,21 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 						title: {
 							League: "LoL Champions Korea",
 							Page: "V5 data:A/Timeline",
+							Game: "Game A",
 						},
 					},
 					{
 						title: {
 							League: "LoL Champions Korea",
 							Page: "V5 data:B/Timeline",
+							Game: "Game B",
 						},
 					},
 					{
 						title: {
 							League: "LoL EMEA Championship",
 							Page: "V5 data:C/Timeline",
+							Game: "Game C",
 						},
 					},
 				],
@@ -519,7 +591,11 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 	});
 	const first = await acquireTimelines(client, 2026, "2026-11-26");
 	expect(first.counts).toEqual({ LCK: 1, LEC: 1 });
-	expect(first.games).toHaveLength(2);
+	// Each digest keeps its Leaguepedia game id, to find its players later.
+	expect(first.games.map(({ id, league }) => [id, league])).toEqual([
+		["Game A", "LCK"],
+		["Game C", "LEC"],
+	]);
 	const pageCalls = urls.filter((u) => u.searchParams.has("titles"));
 	expect(pageCalls).toHaveLength(3);
 	// Page requests are spaced by at least 2 s.
@@ -528,6 +604,7 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 	expect(list?.searchParams.get("where")).toContain("T.Year='2026'");
 	expect(list?.searchParams.get("where")).toContain("< '2026-11-26'");
 	expect(list?.searchParams.get("where")).not.toContain("Tencent");
+	expect(list?.searchParams.get("fields")).toContain("SG.GameId=Game");
 	// A second run is served from the cache, which holds digests, not timelines.
 	await acquireTimelines(client, 2026, "2026-11-26");
 	expect(fetch).toHaveBeenCalledTimes(4);
@@ -536,4 +613,41 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 		const body = await readFile(join(dir, name), "utf8");
 		expect(body).not.toContain("secret-player-id");
 	}
+});
+
+test("a digest cached before the lane fields (#903) is refused, not read as empty", async () => {
+	const url = wikiUrl({
+		action: "query",
+		prop: "revisions",
+		rvprop: "content",
+		rvslots: "main",
+		titles: "V5 data:A/Timeline",
+	});
+	const old: Partial<GameDigest> = { ...game() };
+	delete old.gold14;
+	delete old.plates;
+	await writeFile(
+		cacheFile(dir, url),
+		JSON.stringify({
+			retrievedAt: "2026-11-25T00:00:00Z",
+			body: { digest: old },
+		}),
+	);
+	const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+		Response.json({
+			cargoquery: [
+				{
+					title: {
+						League: "LoL Champions Korea",
+						Page: "V5 data:A/Timeline",
+						Game: "Game A",
+					},
+				},
+			],
+		}),
+	);
+	const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
+	await expect(acquireTimelines(client, 2026, "2026-11-26")).rejects.toThrow(
+		/stale/i,
+	);
 });
