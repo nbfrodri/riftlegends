@@ -166,10 +166,7 @@ const lostCodes = new Set([
 export const sessionLost = (error: CoreRequestError) =>
 	lostCodes.has(error.error.code);
 
-/**
- * Opens a session and drops any cached view under its id: a restarted core
- * numbers its sessions from 1 again.
- */
+/** Opens a session with a clean query cache for its id. */
 export function useOpenSession(module: CoreModule) {
 	const core = useCore();
 	const client = useQueryClient();

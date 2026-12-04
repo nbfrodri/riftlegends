@@ -1,7 +1,13 @@
 import { existsSync, rmSync } from "node:fs";
 import { backup, DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
-import type { Fact, SeriesRow, Session } from "@rift-legends/core";
+import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
+import {
+	createProjections,
+	project,
+	readProjections,
+	syncProjections,
+} from "./projections";
 import {
 	MIGRATIONS,
 	type Migration,
@@ -49,6 +55,8 @@ export interface CareerStore {
 	load(): LoadedCareer;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
+	/** Honours, player stats and head-to-head of every fact saved (#731). */
+	projections(): Projections;
 	/**
 	 * Writes a consistent copy of the career to `path` with SQLite's backup,
 	 * a few pages at a time, so the commands that come meanwhile do not wait
@@ -135,6 +143,12 @@ const writes = (record: CommandRecord) => {
 			"INSERT INTO facts (position, type, fact) VALUES (?, ?, ?)",
 		);
 		for (const line of lines) insert.run(...line);
+		project(
+			db,
+			record.last.expectedPosition,
+			record.last.facts,
+			record.position,
+		);
 		db.prepare(
 			"UPDATE state SET position = ?, state = ?, last_expected = ?, last_key = ?",
 		).run(
@@ -226,6 +240,7 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 		const apply = writes(record);
 		transaction(db, () => apply(db));
 	},
+	projections: () => readProjections(db),
 	copy: async (path) => {
 		await backup(db, path, { rate: COPY_RATE });
 	},
@@ -280,6 +295,7 @@ export const createCareer = (
 			db.prepare(
 				"INSERT INTO state (id, position, state, last_expected, last_key) VALUES (1, 0, '', 0, '')",
 			).run();
+			createProjections(db);
 			if (career.label) {
 				const { name, ironman, team, contentLabel, lastOpened } = career.label;
 				db.prepare(
@@ -315,6 +331,7 @@ export const openCareer = (
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
 		migrate(db, migrations);
+		syncProjections(db);
 	} catch (error) {
 		db.close();
 		throw error;

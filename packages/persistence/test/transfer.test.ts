@@ -79,6 +79,17 @@ const contents = (path: string) =>
 		),
 	);
 
+/** The projection tables of a career (#731), with their rows. */
+const projections = (path: string) =>
+	peek(path, (db) =>
+		Object.fromEntries(
+			["meta", "honours", "players", "head_to_head"].map((name) => [
+				name,
+				db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
+			]),
+		),
+	);
+
 const metaOf = (path: string) =>
 	peek(path, (db) => db.prepare("SELECT * FROM meta").get()) as Record<
 		string,
@@ -439,6 +450,38 @@ describe("importing a career (X2, X3)", () => {
 		expect(careers.list()).toEqual([
 			expect.objectContaining({ id: "n1", status: "ok", name: "Forge 2026" }),
 		]);
+	});
+
+	// The projections are a cache of the facts (#731): an imported file's are
+	// never trusted, whatever their rows or their tables' shape.
+	it("rebuilds the projections of an imported file from its facts", async () => {
+		const careers = saved();
+		const from = await exported(careers);
+		const db = new DatabaseSync(from);
+		db.exec(
+			"INSERT INTO projections_honours VALUES (2026, 'lec', 'forged');" +
+				"DROP TABLE projections_players;" +
+				"CREATE TABLE projections_players (old TEXT);",
+		);
+		db.close();
+
+		careers.import("n1", from);
+
+		expect(projections(file("n1"))).toEqual(projections(file("c1")));
+	});
+
+	it("imports a file without projection tables", async () => {
+		const careers = saved();
+		const from = await exported(careers);
+		const db = new DatabaseSync(from);
+		for (const name of ["meta", "honours", "players", "head_to_head"])
+			db.exec(`DROP TABLE projections_${name}`);
+		db.close();
+
+		careers.import("n1", from);
+
+		expect(contents(file("n1"))).toEqual(contents(file("c1")));
+		expect(projections(file("n1"))).toEqual(projections(file("c1")));
 	});
 
 	it("reads the copy before it becomes a career: a refusal leaves nothing", async () => {
