@@ -12,6 +12,7 @@ declare const riftCore: CoreBridge;
 const sizes = [
 	{ width: 1280, height: 720 },
 	{ width: 1366, height: 768 },
+	{ width: 1920, height: 1080 },
 ];
 const championNames = [
 	"Aurelion Sol",
@@ -111,6 +112,39 @@ async function expectGapsToFit(page: Page, seen: Set<string>) {
 		),
 		`clipped role-gap names at ${page.viewportSize()?.width}px`,
 	).toEqual([]);
+	await expectGapsAligned(page);
+}
+
+/**
+ * #1016: the centre of the differences is one column in every row. The bars
+ * start at the same edges, and each side's amounts line up, whatever the size.
+ */
+async function expectGapsAligned(page: Page) {
+	const spread = await page
+		.getByRole("table", { name: "Diferencias por rol" })
+		.evaluate((table) => {
+			const edges = (selector: string, edge: "left" | "right") => {
+				const xs = [...table.querySelectorAll(selector)].map(
+					(el) => el.getBoundingClientRect()[edge],
+				);
+				return xs.length > 0
+					? Math.round(Math.max(...xs) - Math.min(...xs))
+					: -1;
+			};
+			return {
+				blueBars: edges("[data-bar][data-side=blue]", "right"),
+				redBars: edges("[data-bar][data-side=red]", "left"),
+				blueAmounts: edges("[data-amount][data-side=blue]", "right"),
+				redAmounts: edges("[data-amount][data-side=red]", "left"),
+			};
+		});
+	// A side with no lead in any row has nothing to align (-1).
+	for (const [key, value] of Object.entries(spread))
+		expect(
+			value,
+			`${key} spread at ${page.viewportSize()?.width}px`,
+		).toBeLessThanOrEqual(1);
+	expect(Math.max(...Object.values(spread))).toBeGreaterThanOrEqual(0);
 }
 
 /** #366: no name, champion or badge in the stats table is cut short. */
@@ -270,10 +304,11 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 						const a = stats.getBoundingClientRect();
 						const b = column.getBoundingClientRect();
 						const last = column.lastElementChild?.getBoundingClientRect();
+						// `|| 0`: a sub-pixel difference rounds to -0, which is still flush.
 						return {
-							top: Math.round(a.top - b.top),
-							bottom: Math.round(a.bottom - b.bottom),
-							lastBottom: Math.round((last?.bottom ?? 0) - b.bottom),
+							top: Math.round(a.top - b.top) || 0,
+							bottom: Math.round(a.bottom - b.bottom) || 0,
+							lastBottom: Math.round((last?.bottom ?? 0) - b.bottom) || 0,
 						};
 					});
 					expect(edges).toEqual({ top: 0, bottom: 0, lastBottom: 0 });
