@@ -32,6 +32,13 @@ describe("catalogs", () => {
 		expect(labels(es)).toEqual(["Top", "Jungla", "Mid", "ADC", "Support"]);
 		expect(labels(en)).toEqual(["Top", "Jungle", "Mid", "ADC", "Support"]);
 	});
+
+	it("name Smite «Aplastar» in Spanish everywhere, never «Castigo» (#875)", () => {
+		expect(es["draft.match.faceToFace.spell.smite"]).toBe("Aplastar");
+		for (const [key, value] of Object.entries(es)) {
+			expect(value, key).not.toMatch(/castigo/i);
+		}
+	});
 });
 
 it.each([
