@@ -4,6 +4,7 @@ import {
 	type ContentSet,
 	type DraftView,
 	type SeriesOptions,
+	type Side,
 	type TeamStrategy,
 } from "@rift-legends/contracts";
 import {
@@ -46,6 +47,27 @@ import {
  */
 export type Presentation = "side" | "match" | "result";
 
+/**
+ * An AI ban or pick that the core has already made and the board is still
+ * showing (#1010): the board keeps the view from before it and shows `hover`.
+ */
+interface AiTurnShow {
+	readonly side: Side;
+	readonly action: "ban" | "pick";
+	/** The champion the AI hovers now, if any. */
+	readonly hover: string | null;
+	/** The position of its first fact: later facts are not shown yet. */
+	readonly from: number;
+}
+
+/** What `decideAi` gives: the decision made, shown when the caller says. */
+export interface AiDecided {
+	readonly facts: readonly CoreFact[];
+	show(hover: string | null): void;
+	/** Applies its facts and shows the core's view again; only the first call counts. */
+	reveal(): void;
+}
+
 /** The user's series of a season (plan 31, U10): where it lives and how it is left. */
 interface InSeason {
 	/** The schedule id of the series, for its competition's records (#763). */
@@ -82,6 +104,13 @@ interface DraftSession {
 	setMine(team: string): void;
 	/** False if the turn was already claimed or the core rejected the command. */
 	send(kind: DraftCommandKind, payload: unknown): Promise<boolean>;
+	/**
+	 * The AI's ban or pick, decided by the core at once and held off the board
+	 * until `reveal` (#1010). `null` if it is not an AI ban or pick or the core
+	 * rejected it.
+	 */
+	decideAi(): Promise<AiDecided | null>;
+	aiTurn: AiTurnShow | null;
 	/** The plan chosen on the plan screen, which the match screen sends with `match.play`. */
 	strategy: TeamStrategy | null;
 	setStrategy(strategy: TeamStrategy | null): void;
@@ -201,6 +230,10 @@ function LoadedSession(props: {
 	const inSeason = season?.inSeason ?? null;
 	const [presentation, present] = useState<Presentation | null>(null);
 	const [strategy, setStrategy] = useState<TeamStrategy | null>(null);
+	const [held, setHeld] = useState<{
+		view: DraftView;
+		aiTurn: AiTurnShow | null;
+	} | null>(null);
 
 	const draft = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "draft.view", sessionId, params: {} },
@@ -209,11 +242,16 @@ function LoadedSession(props: {
 	const view = browse ? { data: null, error: null } : draft;
 	const { options, shown } = useShownOptions(sessionId, content);
 
-	const send = useCallback(
-		async (kind: DraftCommandKind, payload: unknown) => {
+	// With `hold`, the facts are applied later by the caller.
+	const run = useCallback(
+		async (
+			kind: DraftCommandKind,
+			payload: unknown,
+			hold = false,
+		): Promise<readonly CoreFact[] | null> => {
 			// A click and its deadline can race before the refreshed view arrives.
 			const turn = view.data?.turn ? view.data : null;
-			if (turn && claimedTurn.current === turn) return false;
+			if (turn && claimedTurn.current === turn) return null;
 			if (turn) claimedTurn.current = turn;
 			try {
 				// The screens build payloads from loose values; the core validates them.
@@ -226,20 +264,54 @@ function LoadedSession(props: {
 				} as CommandRequest<"quick">;
 				const result = await mutateAsync(command);
 				position.current = result.position;
-				applyFacts(result.facts);
+				if (!hold) applyFacts(result.facts);
 				onFacts?.(result.facts);
 				setError(null);
-				return true;
+				return result.facts;
 			} catch (caught) {
 				if (claimedTurn.current === turn) claimedTurn.current = null;
 				if (!(caught instanceof CoreRequestError)) throw caught;
 				setError(caught);
 				if (sessionLost(caught)) onLost();
-				return false;
+				return null;
 			}
 		},
 		[mutateAsync, sessionId, onLost, view.data, applyFacts, position, onFacts],
 	);
+	const send = useCallback(
+		async (kind: DraftCommandKind, payload: unknown) =>
+			(await run(kind, payload)) !== null,
+		[run],
+	);
+
+	const decideAi = useCallback(async (): Promise<AiDecided | null> => {
+		const shown = view.data;
+		const turn = shown?.turn;
+		if (!shown || !turn || (turn.action !== "ban" && turn.action !== "pick"))
+			return null;
+		const { side, action } = turn;
+		const from = position.current;
+		// Held before the command: its facts refresh the view as they arrive.
+		const show = (hover: string | null) =>
+			setHeld({ view: shown, aiTurn: { side, action, hover, from } });
+		show(null);
+		const facts = await run("draft.ai", {}, true);
+		if (!facts) {
+			setHeld(null);
+			return null;
+		}
+		let revealed = false;
+		return {
+			facts,
+			show,
+			reveal() {
+				if (revealed) return;
+				revealed = true;
+				applyFacts(facts);
+				setHeld(null);
+			},
+		};
+	}, [view.data, run, position, applyFacts]);
 
 	const value = useMemo(
 		() =>
@@ -254,7 +326,9 @@ function LoadedSession(props: {
 						lock,
 						speed,
 						setSpeed,
-						view: view.data,
+						view: held?.view ?? view.data,
+						aiTurn: held?.aiTurn ?? null,
+						decideAi,
 						mine,
 						setMine,
 						strategy,
@@ -271,6 +345,8 @@ function LoadedSession(props: {
 			content,
 			shown,
 			view.data,
+			held,
+			decideAi,
 			mine,
 			strategy,
 			send,
