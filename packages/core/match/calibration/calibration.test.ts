@@ -3,6 +3,8 @@ import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
+import { fictionalMatchContent } from "../fixtures/content";
+import { comebacks } from "./comebacks";
 import { pressureProbes } from "./pressure";
 import { sample, scenario } from "./scenarios";
 import { flashProbes, usesPer30 } from "./spells";
@@ -123,6 +125,16 @@ it("A4 · uses real teams, players and champions", () => {
 		}
 	}
 });
+
+// K4 on the fictional content, in a lone game. 700 games leave ±1.6 pp of
+// noise and the rate sits near the floor, so it takes 4,000, as K5 (#770,
+// approved by the user).
+it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 4,000 games)", () => {
+	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 4000);
+	expect(trailed).toBeGreaterThan(1500);
+	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
+	expect(won / trailed).toBeLessThanOrEqual(0.3);
+}, 600_000);
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.
@@ -496,6 +508,54 @@ describe.each(POOLS)(
 				);
 				expect(dragons).toBeGreaterThanOrEqual(3);
 				expect(dragons).toBeLessThanOrEqual(6);
+			});
+
+			// K35 (plan 35, #902): objective timings against the 2026 pro
+			// timelines. Times are game seconds; a limit the sim misses stays
+			// `test.fails` until plan 35 moves the objectives to their patch.
+			describe("K35 · objective timings against the pros", () => {
+				const pro = timelines.bands.k35;
+				const clock = (s: number) =>
+					`${(s - (s % 60)) / 60}:${String(s % 60).padStart(2, "0")}`;
+				const firsts = (kind: "firstDragon" | "firstBaron") =>
+					even.flatMap((g) => g.objectives[kind] ?? []);
+				const timing: [
+					"firstDragon" | "firstBaron",
+					"p10" | "p50" | "p90",
+					number,
+					Status,
+				][] = [
+					["firstDragon", "p10", 2, "holds"],
+					["firstDragon", "p50", 1, "misses"],
+					["firstDragon", "p90", 2, "misses"],
+					["firstBaron", "p10", 2, "misses"],
+					["firstBaron", "p50", 1, "misses"],
+					["firstBaron", "p90", 2, "misses"],
+				];
+				for (const [kind, p, minutes, status] of timing) {
+					const share = Number(p.slice(1)) / 100;
+					bandTest(
+						`K35 · ${kind === "firstDragon" ? "first dragon" : "first baron"} ${p.toUpperCase()} within ${minutes} min of the pros (pro ${clock(pro[kind][p])})`,
+						() => gap(at(firsts(kind), share), pro[kind][p]) / 60,
+						{ max: minutes },
+						status,
+					);
+				}
+				for (const [kind, status] of [
+					["soul", "misses"],
+					["elder", "misses"],
+				] as const) {
+					bandTest(
+						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
+						() =>
+							gap(
+								rate(even, (g) => g.objectives[kind]) * 100,
+								pro[kind].bp / 100,
+							),
+						{ max: 8 },
+						status,
+					);
+				}
 			});
 
 			// https://github.com/nbfrodri/riftlegends/issues/320

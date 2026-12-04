@@ -1,3 +1,4 @@
+import { threadCpuUsage } from "node:process";
 import { describe, expect, test } from "vitest";
 import type { DatabasePlayer } from "../src/renderer/database/database-filters";
 import {
@@ -99,13 +100,18 @@ describe("filterPlayers", () => {
 			rating: { min: 60 },
 			team: "T1",
 		};
-		const runs = Array.from({ length: 5 }, () => {
-			const start = performance.now();
+		const run = () =>
 			[...filterPlayers(many, filters)].sort((a, b) => a.level - b.level);
-			return performance.now() - start;
-		}).sort((a, b) => a - b);
-		// Median of five runs; a frame at 60 FPS is 16 ms.
-		expect(runs[2]).toBeLessThan(16);
+		run();
+		// The CPU time of this thread, not the wall clock: a busy machine pauses
+		// the test, but the code does the same work (#852). The CPU clock counts
+		// in ticks of 1 to 16 ms, so it times a batch of runs.
+		const runs = 21;
+		const before = threadCpuUsage();
+		for (let index = 0; index < runs; index++) run();
+		const { user, system } = threadCpuUsage(before);
+		// Mean of 21 runs, in ms; a frame at 60 FPS is 16 ms.
+		expect((user + system) / 1000 / runs).toBeLessThan(16);
 	});
 });
 

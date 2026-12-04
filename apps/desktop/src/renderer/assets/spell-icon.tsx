@@ -29,12 +29,22 @@ const fallbacks = {
 
 /**
  * A summoner spell's official icon (#374), or the own drawing when it is not
- * cached or fails to load. Decorative: the caller names the spell.
+ * cached or fails to load. Decorative: the caller names the spell. `small`
+ * grows with a line of text, as in the event log (#875, #876); `size` is any
+ * Tailwind size class, as in the face to face.
  */
-export function SpellIcon({ spell }: { spell: Spell }) {
+export function SpellIcon({
+	spell,
+	small = false,
+	size = small ? "size-[1.4em]" : "size-[18px]",
+}: {
+	spell: Spell;
+	small?: boolean;
+	size?: string;
+}) {
 	const src = useAssetSrc("cdragon", `spells/${spell}.png`);
 	const [failed, setFailed] = useState<string>();
-	const box = "block size-[18px] shrink-0 rounded-[3px]";
+	const box = `block ${size} shrink-0 rounded-[3px]`;
 	if (src && src !== failed)
 		return (
 			<img
@@ -51,7 +61,7 @@ export function SpellIcon({ spell }: { spell: Spell }) {
 			aria-hidden="true"
 			className={`${box} grid place-items-center border border-line text-muted`}
 		>
-			<Icon size={12} />
+			<Icon className="size-2/3" />
 		</span>
 	);
 }

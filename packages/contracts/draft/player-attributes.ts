@@ -1,8 +1,10 @@
-/** Twenty ratings from 0 to 100, in the order in plan 08. */
+/** Twenty-five ratings from 0 to 100, five per area, in the order of plan 34. */
 export const PLAYER_ATTRIBUTES = [
 	"lanes",
 	"farming",
 	"waves",
+	"lanePressure",
+	"matchupKnowledge",
 	"macro",
 	"roaming",
 	"vision",
@@ -12,6 +14,7 @@ export const PLAYER_ATTRIBUTES = [
 	"mechanics",
 	"positioning",
 	"aggression",
+	"skirmishing",
 	"composure",
 	"resilience",
 	"experience",
@@ -20,6 +23,8 @@ export const PLAYER_ATTRIBUTES = [
 	"shotcalling",
 	"communication",
 	"versatility",
+	"workEthic",
+	"teamwork",
 ] as const;
 
 export type PlayerAttribute = (typeof PLAYER_ATTRIBUTES)[number];
@@ -33,7 +38,7 @@ export const LOW_RELEVANCE: Record<
 	readonly PlayerAttribute[]
 > = {
 	top: ["roaming"],
-	jungle: ["waves"],
+	jungle: ["waves", "lanePressure", "matchupKnowledge"],
 	mid: [],
 	bot: ["roaming"],
 	support: ["farming", "waves"],

@@ -167,6 +167,16 @@ describe("monthly copies (B1)", () => {
 		]);
 	});
 
+	it("drops the copy of a career closed while it copies, with no error", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = created(library((e) => errors.push(e)));
+		play(store, session, "2026-02-01");
+		store.close();
+		await store.backedUp();
+		expect(errors).toEqual([]);
+		expect(copiesOf("c1")).toEqual([]);
+	});
+
 	it("keeps the command when a copy fails, leaves no half copy and reports it", async () => {
 		const errors: unknown[] = [];
 		const { store, session } = created(library((error) => errors.push(error)));
@@ -279,6 +289,17 @@ describe("a safety copy before replacing the file (B2)", () => {
 		expect(metaOf(safety("c1"))).toEqual(
 			expect.objectContaining({ game_date: "2026-04-10" }),
 		);
+	});
+
+	it("leaves a file it did not write, even with a temporary's name (#973)", () => {
+		v1("old");
+		mkdirSync(backups("old"), { recursive: true });
+		writeFileSync(join(backups("old"), "safety.sqlite.part"), "not ours");
+		library().open("old").close();
+		expect(copiesOf("old")).toEqual(["safety.sqlite", "safety.sqlite.part"]);
+		expect(
+			readFileSync(join(backups("old"), "safety.sqlite.part"), "utf8"),
+		).toBe("not ours");
 	});
 
 	it("makes no copy of a career that opening does not replace", () => {

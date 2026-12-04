@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -175,8 +176,10 @@ export const storedFacts = (path: string) =>
 /** A fresh directory per test, removed after it. */
 export const tempDir = (): (() => string) => {
 	let dir: string | undefined;
-	afterEach(() => {
-		if (dir) rmSync(dir, { recursive: true, force: true });
+	afterEach(async () => {
+		// On Windows a copy dropped by a close holds its file until the event
+		// loop runs again: the retries must not block it, as `rmSync` does.
+		if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10 });
 		dir = undefined;
 	});
 	return () => {

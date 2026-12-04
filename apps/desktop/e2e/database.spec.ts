@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { flagBaselineOffset } from "./flag-baseline";
+import { hoverTooltip } from "./hover";
 
 test.describe("with the fictional set (test seam)", () => {
 	test.use({ appEnv: { RIFT_E2E_CONTENT: "fictional" } });
@@ -43,6 +44,11 @@ test.describe("with the fictional set (test seam)", () => {
 			});
 			await expect(card.getByRole("heading", { name: "Lane" })).toBeVisible();
 			await expect(card).toBeInViewport({ ratio: 1 });
+			// Plan 34: the 25 attributes, five per area, fit without scrolling.
+			await expect(card.getByRole("term")).toHaveCount(25);
+			expect(
+				await card.evaluate((el) => el.scrollHeight - el.clientHeight),
+			).toBe(0);
 			await appWindow.keyboard.press("Escape");
 			await expect(card).toBeHidden();
 			await expect(row).toBeFocused();
@@ -103,6 +109,51 @@ test.describe("with the fictional set (test seam)", () => {
 			).toBe(true);
 		});
 	}
+
+	test("#858: the card compares with another player on the radar, still without scrolling at 1280x720", async ({
+		appWindow,
+		electronApp,
+	}) => {
+		await appWindow.setViewportSize({ width: 1280, height: 720 });
+		await appWindow
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Database" })
+			.click();
+		await appWindow.getByRole("row", { name: /Kilnara/ }).click();
+		const card = appWindow.getByRole("dialog", {
+			name: "Player card: Kilnara",
+		});
+		const chart = card.locator('[data-slot="radar-chart"] svg');
+		await expect(chart).toBeVisible();
+		const size = await chart.boundingBox();
+		expect(size?.height ?? 0).toBeGreaterThanOrEqual(200);
+		await card.getByRole("combobox", { name: "Compare with" }).click();
+		// The list opens over the modal card, where it can be used.
+		await expect(
+			appWindow.getByRole("group", { name: "Similar level" }),
+		).toBeVisible();
+		await appWindow
+			.getByRole("combobox", { name: "Search player" })
+			.fill("Tide");
+		const option = appWindow.getByRole("option", { name: /^Tidewren/ });
+		await expect(option).toBeVisible();
+		await option.click();
+		// The axis tooltip shows over the modal card too, even when the pointer
+		// gets there while the list still closes and gives focus back (#894).
+		const tooltip = await hoverTooltip(
+			electronApp,
+			card.locator('[data-slot="radar-axis"]').first(),
+		);
+		await expect(tooltip).toContainText("Average of");
+		await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
+		await expect(
+			card.getByRole("list", { name: "Profile by area: Kilnara and Tidewren" }),
+		).toBeAttached();
+		expect(await chart.locator(".recharts-radar").count()).toBe(2);
+		expect(
+			await card.evaluate((el) => el.scrollHeight - el.clientHeight),
+		).toBeLessThanOrEqual(0);
+	});
 
 	test("the card's flag sits on the baseline of the big name", async ({
 		appWindow,
