@@ -207,7 +207,9 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	// `quick-draft-results-fit` measures it.
 	const disputes = steals.closest("section") as HTMLElement;
 	expect(disputes.className).toMatch(/(^| )min-h-0( |$)/);
-	expect(disputes.className).toMatch(/(^| )scroll-edge-4( |$)/);
+	// `scroll-edge`: the section is its own panel. `scroll-edge-4` was no
+	// utility at all, so the disputes never scrolled (#1067).
+	expect(disputes.className).toMatch(/(^| )scroll-edge( |$)/);
 	const column = disputes.parentElement?.className ?? "";
 	expect(column).toContain("grid-rows-[minmax(200px,1fr)_minmax(0,auto)]");
 	// Its content does not set the report's height; the stats do (#380). The
