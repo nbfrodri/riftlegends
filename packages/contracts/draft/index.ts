@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineCommands, defineQueries, position } from "../envelope";
 import { defineFacts } from "../facts";
+import { ROLES } from "../roles";
 import {
 	aiContent,
 	aiDecidedFact,
@@ -33,7 +34,9 @@ const SIDES = ["blue", "red"] as const;
  */
 export const SIDE_CHOICES = ["blue", "red", "first", "last"] as const;
 const sideChoice = z.enum(SIDE_CHOICES);
-export const ROLES = ["top", "jungle", "mid", "bot", "support"] as const;
+
+export { ROLES };
+
 const FORMATS = ["bo1", "bo3", "bo5"] as const;
 const FEARLESS = ["hard", "soft", "off"] as const;
 /** Packaged content sets: real LoL (the app) and fictional (tests only, plan 11). */
