@@ -211,6 +211,22 @@ test("the pending champion pulses and the others are marked as targets", async (
 	);
 });
 
+test("Swap is an outlined button, and the pending one turns filled (#1011)", async () => {
+	await renderRoles();
+	await screen.findByRole("button", { name: "Confirm lineup" });
+	const buttons = () => own().map((row) => swapButton(row));
+	expect(buttons().map((button) => button.dataset.variant)).toEqual(
+		Array(5).fill("secondary"),
+	);
+	await userEvent.setup().click(buttons()[0] as HTMLElement);
+	const [pending, ...targets] = buttons();
+	expect(pending?.dataset.variant).toBe("default");
+	expect(pending?.getAttribute("aria-pressed")).toBe("true");
+	expect(targets.map((button) => button.dataset.variant)).toEqual(
+		Array(4).fill("secondary"),
+	);
+});
+
 test("with reduced motion the pending champion keeps a static border", async () => {
 	const media = window.matchMedia("(prefers-reduced-motion: reduce)");
 	vi.spyOn(media, "matches", "get").mockReturnValue(true);
