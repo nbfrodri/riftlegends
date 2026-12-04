@@ -9,6 +9,7 @@ import {
 	playHuman,
 	schedule,
 	season,
+	teams,
 } from "./season.fixtures";
 
 const human = { ...season, humanTeam: "forge" };
@@ -298,4 +299,44 @@ test("#816: once the user's series is over, none is in play", () => {
 		ok: true,
 		view: null,
 	});
+});
+
+test("#1035: playDay stops at the user's series and plays none after it that day", () => {
+	for (const { id: team } of teams) {
+		const core = client();
+		accepted(core.send("season.create", { ...season, humanTeam: team }));
+		const all = core.query("competition.schedule", {});
+		if (!("view" in all)) throw new Error("no schedule");
+		const today = (all.view as { day: number; teams: string[] }[]).filter(
+			({ day }) => day === 0,
+		);
+		const mine = today.findIndex(({ teams }) => teams.includes(team));
+		expect(mine).toBeGreaterThanOrEqual(0);
+
+		const day = factsOf(core, "season.playDay", { day: 0 });
+		const recorded = day
+			.filter(({ type }) => type === "competition.seriesRecorded")
+			.map(({ teams }) => teams);
+		expect(recorded, team).toEqual(
+			today.slice(0, mine).map(({ teams }) => teams),
+		);
+	}
+});
+
+test("#1035: after the user's series, the next playDay plays the rest of that day", () => {
+	const { core, day } = dayZero();
+	expect(day.some(({ type }) => type === "competition.seriesRecorded")).toBe(
+		false,
+	);
+	const [slot] = schedule(core);
+	playHuman(core, slot?.id as string);
+
+	const rest = factsOf(core, "season.playDay", { day: 0 });
+	const recorded = rest.filter(
+		({ type }) => type === "competition.seriesRecorded",
+	);
+	expect(recorded).toHaveLength(1);
+	expect(recorded[0]).toMatchObject({ day: 0 });
+	expect(recorded[0]?.teams).not.toContain("forge");
+	expect(rest.map(({ type }) => type)).toContain("competition.stageFinished");
 });
