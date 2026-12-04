@@ -210,6 +210,12 @@ describe("real champions on the board (R4, A3)", () => {
 		const mid = real.draft.players.find(
 			(p) => p.team === team?.id && p.role === "mid" && !p.sub,
 		);
+		// No player is selected until a click (04-12): choose the mid laner.
+		await user.click(
+			screen.getAllByRole("button", {
+				name: new RegExp(mid?.handle ?? ""),
+			})[0] as HTMLElement,
+		);
 		const card = screen.getByRole("group", { name: /Player card/ });
 		const stars = [
 			...card.querySelectorAll('[data-slot="estimated-mark"]'),
@@ -254,8 +260,13 @@ describe("real champions on the board (R4, A3)", () => {
 		const photo = "rift-asset://photos/players/mid.png";
 		const user = userEvent.setup();
 		await toBoard(user, "en-US", { [mid?.id ?? ""]: photo });
+		// No player is selected until a click (04-12): choosing the mid opens the card.
+		await user.click(
+			screen.getAllByRole("button", {
+				name: new RegExp(mid?.handle ?? ""),
+			})[0] as HTMLElement,
+		);
 		const card = screen.getByRole("group", { name: /Player card/ });
-		await user.click(within(card).getByText("Player card", { exact: true }));
 		const portrait = await within(card).findByRole("img", {
 			name: `Portrait of ${mid?.handle}`,
 		});
@@ -271,8 +282,13 @@ describe("real champions on the board (R4, A3)", () => {
 	test("shows an accessible silhouette when the real player has no photo", async () => {
 		const user = userEvent.setup();
 		await toBoard(user);
+		// No player is selected until a click (04-12): choosing the mid opens the card.
+		await user.click(
+			screen.getAllByRole("button", {
+				name: new RegExp(mid?.handle ?? ""),
+			})[0] as HTMLElement,
+		);
 		const card = screen.getByRole("group", { name: /Player card/ });
-		await user.click(within(card).getByText("Player card", { exact: true }));
 		expect(
 			within(card).getByRole("img", { name: `Portrait of ${mid?.handle}` })
 				.tagName,

@@ -27,6 +27,7 @@ import { RiftMap } from "./rift-map";
 import { TeamTotals } from "./scoreboard";
 import { speedOptions } from "./speed-options";
 import { spellTimers } from "./spell-timers";
+import { stealAt } from "./steals";
 import { teamMap } from "./team-map";
 import { TeamPanel } from "./team-panel";
 
@@ -149,6 +150,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 							views={views}
 							pits={pits}
 							second={player.second}
+							stolen={stealAt(match.facts, player.second)}
 						/>
 						<TeamPanel side="red" name={names.red} view={views.red} />
 					</section>

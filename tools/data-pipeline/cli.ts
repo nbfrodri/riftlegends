@@ -12,6 +12,7 @@ import { writeLeagueLogos } from "./league-logos.ts";
 import { writeLogos } from "./logos.ts";
 import { nationalities } from "./nationality.ts";
 import { writePhotos } from "./photos.ts";
+import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
 import { snapshot } from "./snapshot.ts";
 import { staleLeagues } from "./summary.ts";
@@ -45,10 +46,12 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|logos|photos|leagues|league-formats|internationals|timelines|summoners) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
+	} else if (positionals[0] === "region-styles") {
+		writeRegionStyles();
 	} else {
 		const cacheDir = resolve(
 			values["cache-dir"] ??

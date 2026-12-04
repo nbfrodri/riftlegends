@@ -1,5 +1,5 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import champions from "../../../../../packages/core/content/real/champions/champions.json";
 import { appContent } from "../content-set";
@@ -7,11 +7,20 @@ import { useAssets } from ".";
 import { Progress } from "./content-settings";
 
 export function StartupGate({ children }: { children: ReactNode }) {
-	return appContent() === "fictional" ? (
-		children
-	) : (
-		<RealStartup>{children}</RealStartup>
-	);
+	const fictional = appContent() === "fictional";
+	useHtmlSplash(fictional);
+	return fictional ? children : <RealStartup>{children}</RealStartup>;
+}
+
+/**
+ * index.html paints a copy of the startup screen before React mounts (#933).
+ * It stays under this screen, so no frame is empty, and goes in the frame
+ * where the app opens.
+ */
+function useHtmlSplash(open: boolean) {
+	useLayoutEffect(() => {
+		if (open) document.getElementById("startup-splash")?.remove();
+	}, [open]);
 }
 
 function RealStartup({ children }: { children: ReactNode }) {
@@ -39,6 +48,7 @@ function RealStartup({ children }: { children: ReactNode }) {
 		status?.state === "ready" ||
 		(status?.state === "syncing" && !!status.progress.cachedVersion);
 	if (!entered && settled && playable && !fallback) enter();
+	useHtmlSplash(entered);
 	const notice = !entered && playable && fallback;
 	const failure =
 		!notice &&

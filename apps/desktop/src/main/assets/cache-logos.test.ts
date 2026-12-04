@@ -74,6 +74,42 @@ describe("main asset cache logos", () => {
 		expect(changed).toHaveBeenCalledTimes(1);
 	});
 
+	it("#1008: completes a league cache made before a league joined the snapshot", async () => {
+		// CBLOL's logo entered the snapshot after some caches were made (#561):
+		// offline those show the generic icon; the next online sync adds it.
+		const source = (id: string, bytes: Buffer) => ({
+			id,
+			url: `https://static.lolesports.com/leagues/${id.toLowerCase()}.png`,
+			sha256: createHash("sha256").update(bytes).digest("hex"),
+			size: bytes.length,
+			mime: "image/png",
+		});
+		const lck = source("LCK", png);
+		const cblolBytes = Buffer.concat([png, Buffer.from("cblol")]);
+		const cblol = source("CBLOL", cblolBytes);
+		t.override = async (request) =>
+			request.href === lck.url
+				? response(png)
+				: request.href === cblol.url
+					? response(cblolBytes)
+					: undefined;
+		const before = createAssetCache(t.profile, {
+			transport,
+			leagueLogos: [lck],
+		});
+		await before.sync();
+		expect(Object.keys(await before.getLeagueLogos())).toEqual(["LCK"]);
+		const after = createAssetCache(t.profile, {
+			transport,
+			leagueLogos: [cblol, lck],
+		});
+		await after.sync();
+		expect(await after.getLeagueLogos()).toEqual({
+			CBLOL: "rift-asset://leagues/leagues/cblol.png",
+			LCK: "rift-asset://leagues/leagues/lck.png",
+		});
+	});
+
 	it("only serves verified league logos from the league origin", async () => {
 		const goodUrl = "https://static.lolesports.com/leagues/lck.png";
 		t.override = async (url) => {

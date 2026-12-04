@@ -22,6 +22,18 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 
 **Ya decidido y no se reabre:** sin despido (19-11); la IA de cada equipo sale de su coach y no hay dificultad que elegir (21-11); antes de cada serie el usuario elige si draftea o delega (22-11); una serie empezada no se abandona (26-11); el avance se para en los sorteos (plan 33); un módulo `career` con un estado y una posición (plan 13).
 
+## Cómo se le explica al jugador
+
+Eres el manager de un equipo real y juegas su temporada. Al elegir equipo ves lo que espera la directiva, que depende del puesto del equipo en su liga: cuanto mejor es, más exige. Avanzas con «Continuar», que para solo cuando pasa algo tuyo: un sorteo, una reunión de la directiva, tu serie o el fin de la temporada. Antes de cada serie eliges jugar el draft tú o dejárselo al coach. Los objetivos no tienen consecuencias todavía: dan un veredicto (cumplido o no) en la reunión y en Inicio.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Nueva carrera | Ligas, equipos y la frase de la directiva («La directiva espera llegar a la final en todos los splits y clasificarse para Worlds») |
+| Barra lateral | Escudo, fecha del juego y «Continuar» (o el motivo por el que no se puede) |
+| Inicio | Próxima serie, objetivos con su estado y puesto, últimas 5 series y la clasificación alrededor de tu puesto |
+
+Guía: [carrera y directiva](../guia/carrera.md).
+
 ## 2. Lista de tests
 
 ### Menú principal y navegación (`apps/desktop/src/renderer`)
@@ -171,7 +183,7 @@ Todo sale de `career.overview` (I1) más las consultas de temporada que ya exist
 | --- | --- |
 | «Continuar» (A1, A2) | `useSeasonAdvance` tiene el modo `stop` y devuelve las paradas alcanzadas en orden: `draw`, `meeting`, `series` y `end`. La reunión se detecta por un `career.objectiveResolved` en los hechos del lote y, como el sorteo, para al cerrar el día. Varias paradas del mismo día llegan juntas. El avance vive en el layout de la carrera; el botón está bajo la fecha y, mientras juega, es «Parar». Con la barra plegada es un botón de icono con el nombre en el tooltip |
 | Sorteo en la carrera | Es una parada: la ceremonia acaba en «Cerrar» y al cerrarla el avance no sigue (en Sandbox y Torneo sí sigue, plan 33) |
-| Tu serie (A1, A3) | Con «Parar», «Continuar» queda desactivado y dice por qué («Tu serie contra T1 está pendiente.»); la previa llega con #816. Con «Simular», también la que ya esperaba: la juega el coach y el avance sigue. Si la carrera se reabre en el día de tu serie, `season.playDay` responde `wrong-action` y la serie se toma del calendario de ese día |
+| Tu serie (A1, A3) | Con «Parar», «Continuar» para en la previa (#816) y, cerrada esta, la reabre y dice por qué espera («Tu serie contra T1 está pendiente.»). Con «Simular», también la que ya esperaba: la juega el coach y el avance sigue. Si la carrera se reabre en el día de tu serie, `season.playDay` responde `wrong-action` y la serie se toma del calendario de ese día |
 | Fin (A4) | Con la temporada acabada, «Continuar» queda desactivado con el motivo en su tooltip y en su descripción, e Inicio muestra el resumen («Temporada 2026 terminada» y los objetivos cumplidos). Las paradas que no son un sorteo llevan a Inicio |
 | Inicio (I2, I3) | Próxima serie (un clic abre la página del rival), objetivos con su estado y su puesto, las 5 últimas series (abren su resultado) y la clasificación de la fase de tabla más reciente, recortada a 5 filas alrededor de tu puesto. Cabe en 1280×720 y 1366×768 (E2E) |
 | Sorteos ya vistos | En una sesión nueva, los sorteos de fases ya empezadas cuentan como vistos: reabrir la carrera no repite sus ceremonias |
@@ -179,6 +191,16 @@ Todo sale de `career.overview` (I1) más las consultas de temporada que ya exist
 ### Previa
 
 Diálogo nativo (`<dialog>` modal, como la ceremonia del sorteo). Datos: `career.overview.next`, `team.profile` de los dos equipos (forma) y el head-to-head de la proyección de #731. Las dos acciones mandan comandos que ya existen (`season.playSeries` y `season.simulateSeries`). En la Fase 5 «el coach» es el del contenido; con el staff (plan 29) será el head coach contratado.
+
+**Hecho en #816:**
+
+| Qué | Cómo |
+| --- | --- |
+| Previa (S1) | `careers/pre-series.tsx`: se abre al parar en tu serie. Rival, competición y fase, Bo y fearless (`career.overview.next.fearless`, el del formato de su competición), forma de los dos (`team.profile`, «Sin series» si no hay) y el head-to-head de la temporada o «Primer enfrentamiento de la temporada.». «Cerrar» o Esc la cierran: «Continuar» la vuelve a abrir sin jugar nada y dice en su descripción que tu serie espera |
+| Head-to-head | `career.headToHead { opponent }` lo responde el host (no el núcleo) desde `projections_head_to_head` del año de la temporada, con tu equipo primero; antes de la carrera, `null`. Catálogo `careerSessionQueries` |
+| «Jugar el draft» (S2) | `season.playSeries` con el temporizador de Ajustes. El draft se juega dentro del layout de la carrera; mientras dura, «Continuar» y las secciones quedan desactivadas («Tu serie está en juego.»), y Ajustes y «Menú principal» siguen. El resultado sale con «Volver a Inicio» |
+| Reabrir a mitad | `season.seriesInPlay` (núcleo) da la serie en juego y sus hechos desde `series.started`, o `null`. El layout lo pide al abrir la sesión, así que la carrera vuelve al mismo paso del draft |
+| «Que lo juegue el coach» (S3) | `season.simulateSeries`, una sola vez aunque se pulse dos (los botones esperan la respuesta; un reintento con la misma `expectedPosition` responde lo mismo, también tras reabrir). Abre `/carrera/serie/$series` y «Volver» lleva a Inicio |
 
 ### Directiva
 
@@ -208,6 +230,16 @@ Hechos nuevos en el catálogo `career`:
 El estado de la carrera guarda los objetivos y los ya resueltos; guardarlos en disco llega con #729.
 
 Las dos reuniones son el mismo diálogo: al empezar, la lista de objetivos; tras resolver, el veredicto en una frase («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»).
+
+**Hecho en #817 (O6):**
+
+| Qué | Cómo |
+| --- | --- |
+| Diálogo | `careers/board-meeting.tsx`, `<dialog>` modal como la previa. Al empezar: «Objetivos de la temporada 2026» y la lista (objetivo y split). Tras resolver: una frase por veredicto («Objetivo cumplido: llegar a la final en LCK Winter Split. Acabasteis en el puesto 1.»). «Cerrar» o Esc. El nombre y la descripción del diálogo lo anuncian al lector |
+| Inicio de temporada | El primer «Continuar» de una carrera sin ningún día jugado para en la reunión, antes de jugar nada; el siguiente ya juega |
+| Veredictos | Tras cada lote, y antes de jugar si hay alguno pendiente, la carrera compara `career.overview` con lo ya visto. Los del mismo día van en una sola reunión, que sale antes de la previa de tu serie. Si tu serie, jugada con el draft o por el coach, da un veredicto, la reunión se abre al volver a Inicio, sin esperar a «Continuar» (usuario, 02-12) |
+| Visto | Sin hecho nuevo: la sesión lo guarda en la caché de consultas. Al reabrir, la temporada empezada y los veredictos anteriores cuentan como vistos |
+| Textos | Inicio y la reunión comparten cómo se dice cada objetivo (`careers/objective-text.ts`) |
 
 ### Efectos
 

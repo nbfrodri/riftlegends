@@ -10,6 +10,7 @@ import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
 import {
 	clock,
+	eventClock,
 	type GameResult,
 	gapsOfSeries,
 	mostPlayed,
@@ -47,7 +48,7 @@ export function SeriesBanner(props: {
 	/** What the banner offers next to the score (a new series in the quick draft). */
 	action?: ReactNode;
 	/**
-	 * With the format, the score is win boxes in the last map's order and
+	 * With the format, the score is segmented lanes in the last map's order and
 	 * colours (#873); without it (the competition's series view), the number.
 	 */
 	format?: SeriesRules["format"] | undefined;
@@ -199,9 +200,7 @@ function KeyMoment({ game }: { game: GameResult }) {
 	// Inline flow: the text follows the time and wraps under it, whole (#536).
 	return (
 		<span className="block text-[0.93em] leading-[1.15] [overflow-wrap:anywhere]">
-			<time className="mr-1.5 font-bold text-action">
-				{clock(event.minute * 60 + event.second)}
-			</time>
+			<time className="mr-1.5 font-bold text-action">{eventClock(event)}</time>
 			{isObjectiveKind(event.kind) && (
 				<span className="mr-1.5 inline-flex align-text-bottom">
 					<MapIcon kind={event.kind} size="size-4" />
@@ -227,32 +226,33 @@ function Recap(props: {
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
 	return (
-		<section className="bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
+		<section className="flex flex-col bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
 			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.recap.title")}
 			</h2>
+			{/* #1016: the rows share the panel's height. */}
 			<table
 				aria-label={t("draft.result.recap.name")}
-				className="mt-1 w-full table-fixed leading-[1.45] tabular-nums"
+				className="mt-1 w-full flex-1 table-fixed leading-[1.45] tabular-nums"
 			>
 				<thead className="text-left text-muted">
-					<tr>
-						<th scope="col" className={`w-12 font-normal ${cell}`}>
+					<tr className="h-0">
+						<th scope="col" className={`w-[3.6em] font-normal ${cell}`}>
 							{t("draft.result.recap.map")}
 						</th>
 						<th scope="col" className={`w-[24%] font-normal ${cell}`}>
 							{t("draft.result.recap.winner")}
 						</th>
-						<th scope="col" className={`w-16 font-normal ${cell}`}>
+						<th scope="col" className={`w-[4.2em] font-normal ${cell}`}>
 							{t("draft.result.recap.score")}
 						</th>
 						<th scope="col" className={`font-normal ${cell}`}>
 							{t("draft.result.recap.moment")}
 						</th>
-						<th scope="col" className={`w-14 font-normal ${cell}`}>
+						<th scope="col" className={`w-[4.6em] font-normal ${cell}`}>
 							{t("draft.result.recap.duration")}
 						</th>
-						<th scope="col" className="w-12 px-1.5 py-1">
+						<th scope="col" className={`w-[5em] ${cell}`}>
 							<span className="sr-only">{t("draft.result.recap.open")}</span>
 						</th>
 					</tr>
@@ -290,9 +290,10 @@ function Recap(props: {
 									<KeyMoment game={game} />
 								</td>
 								<td className={`text-muted ${cell}`}>{clock(game.duration)}</td>
-								<td className="px-1 py-0.5 text-right">
+								<td className={`text-right ${cell}`}>
 									<Button
-										variant="ghost"
+										variant="secondary"
+										className="px-3 py-[3px] align-middle"
 										aria-label={t("draft.result.recap.view", {
 											game: game.game,
 										})}

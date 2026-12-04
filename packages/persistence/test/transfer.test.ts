@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -74,6 +75,17 @@ const contents = (path: string) =>
 			["content", "facts", "state", "series"].map((table) => [
 				table,
 				db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all(),
+			]),
+		),
+	);
+
+/** The projection tables of a career (#731), with their rows. */
+const projections = (path: string) =>
+	peek(path, (db) =>
+		Object.fromEntries(
+			["meta", "honours", "players", "head_to_head"].map((name) => [
+				name,
+				db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
 			]),
 		),
 	);
@@ -147,6 +159,24 @@ describe("exporting a career (X1)", () => {
 		writeFileSync(to, "an older file");
 		await saved().export("c1", to);
 		expect(contents(to)).toEqual(contents(file("c1")));
+	});
+
+	it("never touches a file of the user named like a temporary copy (#964)", async () => {
+		const careers = saved();
+		const user = ["c1.rlcareer.part", "c1.rlcareer.part-journal"];
+		for (const name of user) writeFileSync(join(outside(), name), name);
+		const to = await exported(careers);
+		expect(contents(to)).toEqual(contents(file("c1")));
+		// A failed export: a folder where the file goes cannot be replaced.
+		const folderThere = join(outside(), "dir.rlcareer");
+		mkdirSync(folderThere);
+		await expect(careers.export("c1", folderThere)).rejects.toThrow();
+		for (const name of user)
+			expect(readFileSync(join(outside(), name), "utf8")).toBe(name);
+		expect(readdirSync(folderThere)).toEqual([]);
+		expect(readdirSync(outside()).sort()).toEqual(
+			["c1.rlcareer", "dir.rlcareer", ...user].sort(),
+		);
 	});
 
 	it("does not know a career with no file, nor an id that is not one", async () => {
@@ -319,7 +349,7 @@ describe("importing a career (X2, X3)", () => {
 	it("keeps the name when no career has it, and stamps when it came", async () => {
 		const careers = saved({ name: "Única" });
 		const from = await exported(careers);
-		careers.remove("c1");
+		await careers.remove("c1");
 		careers.import("n1", from);
 		expect(metaOf(file("n1"))).toEqual(
 			expect.objectContaining({
@@ -392,6 +422,66 @@ describe("importing a career (X2, X3)", () => {
 		expect(careers.list()).toEqual([
 			expect.objectContaining({ id: "n1", status: "ok", name: "" }),
 		]);
+	});
+
+	it("rewrites the content copy of an older career as opening it does (N22)", () => {
+		const careers = library();
+		const v2 = join(outside(), "v2.rlcareer");
+		const db = new DatabaseSync(v2);
+		db.exec(
+			readFileSync(
+				join(import.meta.dirname, "fixtures", "schema-v2.sql"),
+				"utf8",
+			),
+		);
+		db.close();
+
+		careers.import("n1", v2);
+
+		const { json } = peek(file("n1"), (copy) =>
+			copy.prepare("SELECT json FROM content").get(),
+		) as { json: string };
+		const { match } = JSON.parse(json) as {
+			match: { players: { attributes: object }[] };
+		};
+		expect(match.players.length).toBeGreaterThan(0);
+		for (const { attributes } of match.players)
+			expect(Object.keys(attributes)).toEqual([...PLAYER_ATTRIBUTES]);
+		expect(careers.list()).toEqual([
+			expect.objectContaining({ id: "n1", status: "ok", name: "Forge 2026" }),
+		]);
+	});
+
+	// The projections are a cache of the facts (#731): an imported file's are
+	// never trusted, whatever their rows or their tables' shape.
+	it("rebuilds the projections of an imported file from its facts", async () => {
+		const careers = saved();
+		const from = await exported(careers);
+		const db = new DatabaseSync(from);
+		db.exec(
+			"INSERT INTO projections_honours VALUES (2026, 'lec', 'forged');" +
+				"DROP TABLE projections_players;" +
+				"CREATE TABLE projections_players (old TEXT);",
+		);
+		db.close();
+
+		careers.import("n1", from);
+
+		expect(projections(file("n1"))).toEqual(projections(file("c1")));
+	});
+
+	it("imports a file without projection tables", async () => {
+		const careers = saved();
+		const from = await exported(careers);
+		const db = new DatabaseSync(from);
+		for (const name of ["meta", "honours", "players", "head_to_head"])
+			db.exec(`DROP TABLE projections_${name}`);
+		db.close();
+
+		careers.import("n1", from);
+
+		expect(contents(file("n1"))).toEqual(contents(file("c1")));
+		expect(projections(file("n1"))).toEqual(projections(file("c1")));
 	});
 
 	it("reads the copy before it becomes a career: a refusal leaves nothing", async () => {

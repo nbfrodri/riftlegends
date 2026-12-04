@@ -6,6 +6,9 @@ import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
 
+/** The whole sentence is the marker's accessible name (#1014). */
+const said = (sentence: string) => screen.getByRole("img", { name: sentence });
+
 type Role = "top" | "jungle" | "mid" | "bot" | "support";
 const ult = (role: Role) => ({ role, resource: "ult" as const });
 const note = (
@@ -28,13 +31,13 @@ const note = (
 
 test("says who fought without an ultimate, in Spanish (#339)", async () => {
 	await renderInLocale(note("fight", ["jungle"], []), "es-ES");
-	expect(screen.getByText("Pelearon sin la ulti de su jungla.")).toBeTruthy();
+	expect(said("Pelearon sin la ulti de su jungla.")).toBeTruthy();
 });
 
 test("lists every ultimate on cooldown of the side that missed more", async () => {
 	await renderInLocale(note("fight", ["support"], ["jungle", "mid"]), "es-ES");
 	expect(
-		screen.getByText(
+		said(
 			"Pelearon sin las ultis de su jungla y su mid. Los rivales no tenían la ulti de su support.",
 		),
 	).toBeTruthy();
@@ -42,14 +45,12 @@ test("lists every ultimate on cooldown of the side that missed more", async () =
 
 test("reads in English", async () => {
 	await renderInLocale(note("fight", ["bot"], []));
-	expect(
-		screen.getByText("Fought without the ultimate of their ADC."),
-	).toBeTruthy();
+	expect(said("Fought without the ultimate of their ADC.")).toBeTruthy();
 });
 
 test("an objective is contested, not fought", async () => {
 	await renderInLocale(note("baron", [], ["mid"]), "es-ES");
-	expect(screen.getByText("Disputaron sin la ulti de su mid.")).toBeTruthy();
+	expect(said("Disputaron sin la ulti de su mid.")).toBeTruthy();
 });
 
 test("shows nothing when every ultimate was ready, and never the middle dot", async () => {
@@ -60,7 +61,7 @@ test("shows nothing when every ultimate was ready, and never the middle dot", as
 		note("fight", ["jungle"], ["support"]),
 		"es-ES",
 	);
-	expect(full.container.textContent).not.toContain("·");
+	expect(full.container.innerHTML).not.toContain("·");
 });
 
 test("leaves out a role both sides were missing, and says nothing if that was all", async () => {
@@ -75,7 +76,7 @@ test("leaves out a role both sides were missing, and says nothing if that was al
 		"es-ES",
 	);
 	expect(
-		screen.getByText(
+		said(
 			"Pelearon sin la ulti de su jungla. Los rivales no tenían la ulti de su mid.",
 		),
 	).toBeTruthy();
@@ -84,7 +85,7 @@ test("leaves out a role both sides were missing, and says nothing if that was al
 test("names the rivals' different missing ultimate in English too", async () => {
 	await renderInLocale(note("fight", ["bot"], ["jungle"], "blue"));
 	expect(
-		screen.getByText(
+		said(
 			"Fought without the ultimate of their ADC. The other side was missing the ultimate of their jungle.",
 		),
 	).toBeTruthy();
@@ -112,7 +113,7 @@ test("names the spells missing next to the ultimates, in Spanish (#374)", async 
 		"es-ES",
 	);
 	expect(
-		screen.getByText(
+		said(
 			"Pelearon sin la ulti de su jungla y los flash de su mid y su support. Los rivales no tenían la barrera de su ADC.",
 		),
 	).toBeTruthy();
@@ -123,15 +124,13 @@ test("says a gank was played without Flash (#374)", async () => {
 		withSpells("gank", [], [{ role: "mid", resource: "flash" }]),
 		"es-ES",
 	);
-	expect(
-		screen.getByText("Llegaron al gank sin el flash de su mid."),
-	).toBeTruthy();
+	expect(said("Llegaron al gank sin el flash de su mid.")).toBeTruthy();
 	cleanup();
 	await renderInLocale(
 		withSpells("gank", [], [{ role: "mid", resource: "flash" }]),
 	);
 	expect(
-		screen.getByText("Went into the gank without the Flash of their mid."),
+		said("Went into the gank without the Flash of their mid."),
 	).toBeTruthy();
 });
 
@@ -162,7 +161,7 @@ test("leaves out a spell both sides were missing in the same role, not the same 
 		"es-ES",
 	);
 	expect(
-		screen.getByText(
+		said(
 			"Pelearon sin el flash de su mid. Los rivales no tenían el flash de su top.",
 		),
 	).toBeTruthy();
@@ -178,12 +177,14 @@ test("never says the rivals were missing it too, nor uses the middle dot (#374)"
 		),
 		"es-ES",
 	);
-	expect(container.textContent).toBe(
-		"Pelearon sin el flash de su mid. Los rivales no tenían la ulti de su top.",
-	);
-	expect(container.textContent).not.toMatch(/tampoco|·/);
+	expect(
+		said(
+			"Pelearon sin el flash de su mid. Los rivales no tenían la ulti de su top.",
+		),
+	).toBeTruthy();
+	expect(container.innerHTML).not.toMatch(/tampoco|·/);
 	cleanup();
-	const en = await renderInLocale(
+	await renderInLocale(
 		withSpells(
 			"baron",
 			[
@@ -193,7 +194,7 @@ test("never says the rivals were missing it too, nor uses the middle dot (#374)"
 			[],
 		),
 	);
-	expect(en.container.textContent).toBe(
-		"Contested without the Teleports of their top and their mid.",
-	);
+	expect(
+		said("Contested without the Teleports of their top and their mid."),
+	).toBeTruthy();
 });

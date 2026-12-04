@@ -9,15 +9,22 @@ import {
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import {
+	type CareerBackup,
 	type CareerEntry,
 	type CareerLabel,
 	type CoreError,
 	careerId,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
-import { monthlyCopies, safetyCopy } from "./backups";
+import {
+	copiesIn,
+	monthlyCopies,
+	passes,
+	restoreCopy,
+	safetyCopy,
+} from "./backups";
 import { saveFailure } from "./failure";
-import { inspect, type Row, readMeta, setMeta } from "./meta";
+import { inspect, readMeta, setMeta } from "./meta";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -29,6 +36,7 @@ import {
 	checkImport,
 	copyImport,
 	exportCareer,
+	forgetProjections,
 	MAX_IMPORT_BYTES,
 	uniqueName,
 } from "./transfer";
@@ -37,8 +45,8 @@ import {
 // `<id>.sqlite`. It lists them reading only their meta, creates a career
 // without leaving half a file, checks a career before opening it and deletes
 // a career with its journals and its backups (#808 writes them, in
-// `backups/<id>/`). It exports a career and imports a file (#810). An id is
-// only ever a file name.
+// `backups/<id>/`). It exports a career and imports a file (#810) and puts a
+// copy in a career's place (#809). An id is only ever a file name.
 
 type CareerFileCode =
 	| "unknown-career"
@@ -46,7 +54,9 @@ type CareerFileCode =
 	| "career-too-new"
 	| "career-busy"
 	| "career-invalid"
-	| "export-failed";
+	| "export-failed"
+	| "ironman"
+	| "unknown-backup";
 
 /** Why the library refuses a career; its code is the core error the host answers. */
 export class CareerFileError extends Error {
@@ -77,7 +87,10 @@ export interface CareerFile extends CareerStore {
 export interface CareerLibrary {
 	/** Every career of the folder, the last opened first, damaged ones last. */
 	list(): CareerEntry[];
-	/** Creates `<id>.sqlite` with its first command, or leaves no file. */
+	/**
+	 * Creates `<id>.sqlite` with its label and first command in one
+	 * transaction, or leaves no file (#967).
+	 */
 	create(id: string, career: NewCareer): CareerFile;
 	/**
 	 * Opens a career that passes `quick_check` and stamps `last_opened`. A
@@ -86,8 +99,22 @@ export interface CareerLibrary {
 	 * the host does with a career of newer rules (plan 13, P7).
 	 */
 	open(id: string, accept?: (store: CareerStore) => void): CareerFile;
-	/** Deletes a closed career: its file, its journals and its backups. */
-	remove(id: string): void;
+	/**
+	 * Deletes a closed career: its file, its journals and its backups, once
+	 * the copies it was writing are done.
+	 */
+	remove(id: string): Promise<void>;
+	/**
+	 * The copies of a career it may restore, the last written first (B4). An
+	 * ironman career has none, unless it is damaged: then its last one (B5).
+	 */
+	backups(id: string): CareerBackup[];
+	/**
+	 * Puts a copy of `backups` in the place of a closed career, once the
+	 * copies it was writing are done. The career becomes the safety copy, so
+	 * restoring `safety` undoes it; a damaged career cannot be kept.
+	 */
+	restore(id: string, copy: string): Promise<void>;
 	/** Writes a consistent copy of a career to `to`, a path main chose (X1). */
 	export(id: string, to: string): Promise<void>;
 	/**
@@ -172,6 +199,8 @@ export function careerLibrary(
 ): CareerLibrary {
 	/** Careers this library has open: they can be neither reopened nor deleted. */
 	const opened = new Set<string>();
+	/** The monthly copies each career opened here started, which outlive it. */
+	const copying = new Map<string, () => Promise<void>>();
 
 	/** The file of `id`; an id that cannot name a file names no career. */
 	const fileOf = (id: string) => {
@@ -195,6 +224,7 @@ export function careerLibrary(
 	): CareerFile => {
 		opened.add(id);
 		const months = monthlyCopies(backupsOf(id), store, gameDate, onCopyError);
+		copying.set(id, months.settled);
 		return {
 			...store,
 			save: (record) => {
@@ -214,7 +244,39 @@ export function careerLibrary(
 		const path = fileOf(id);
 		const size = statSync(path).size + sizeOf(`${path}-wal`);
 		const meta = inspect(path, readMeta);
-		return meta ? { id, size, ...meta } : { id, status: "damaged", size };
+		if (meta) return { id, size, ...meta };
+		return {
+			id,
+			status: "damaged",
+			size,
+			copies: copiesIn(backupsOf(id)).length,
+		};
+	};
+
+	/** A closed career with no copy still being written, or `career-busy`. */
+	const closed = async (id: string) => {
+		const path = fileOf(id);
+		if (opened.has(id)) throw new CareerFileError("career-busy", id);
+		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+		await copying.get(id)?.();
+		if (opened.has(id)) throw new CareerFileError("career-busy", id);
+		return path;
+	};
+
+	/**
+	 * The career's meta if it passes its check, and the copies it may
+	 * restore: none if it is ironman, only the last if it was and is damaged.
+	 */
+	const restorable = (id: string) => {
+		const path = fileOf(id);
+		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+		const career = inspect(path, (db) =>
+			passes(db) ? readMeta(db) : undefined,
+		);
+		if (career?.ironman) throw new CareerFileError("ironman", id);
+		const copies = copiesIn(backupsOf(id));
+		const ironman = !career && copies.some((copy) => copy.ironman);
+		return { career, copies, allowed: ironman ? copies.slice(0, 1) : copies };
 	};
 
 	const list = () => {
@@ -243,16 +305,10 @@ export function careerLibrary(
 			mkdirSync(folder, { recursive: true });
 			let store: CareerStore | undefined;
 			try {
-				store = createCareer(path, career);
-				setMeta(
-					path,
-					"name = ?, ironman = ?, team = ?, content_label = ?, last_opened = ?",
-					label.name,
-					label.ironman ? 1 : 0,
-					label.team,
-					label.contentLabel,
-					now().toISOString(),
-				);
+				store = createCareer(path, {
+					...career,
+					label: { ...label, lastOpened: now().toISOString() },
+				});
 				return tracked(id, store, career.record.gameDate);
 			} catch (error) {
 				store?.close();
@@ -266,14 +322,12 @@ export function careerLibrary(
 			if (opened.has(id)) throw new CareerFileError("career-busy", id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
 			const meta = inspect(path, (db) => {
-				const check = db.prepare("PRAGMA quick_check").all();
-				const ok = check.length === 1 && check[0]?.quick_check === "ok";
-				const read = ok ? readMeta(db) : undefined;
+				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
-				const { sim_version } = db
+				const simVersion = db
 					.prepare("SELECT sim_version FROM meta")
-					.get() as Row;
-				return { ...read, simVersion: Number(sim_version) };
+					.get()?.sim_version;
+				return { ...read, simVersion: Number(simVersion) };
 			});
 			if (!meta) throw new CareerFileError("career-damaged", id);
 			if (meta.status === "too-new")
@@ -281,7 +335,7 @@ export function careerLibrary(
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
 			if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
-				safetyCopy(path, backupsOf(id));
+				safetyCopy(path, backupsOf(id), "safety-migrate");
 			const store = openCareer(path);
 			try {
 				accept?.(store);
@@ -293,15 +347,36 @@ export function careerLibrary(
 			return tracked(id, store, meta.gameDate);
 		},
 
-		remove: (id) => {
-			const path = fileOf(id);
-			if (opened.has(id)) throw new CareerFileError("career-busy", id);
-			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+		remove: async (id) => {
+			// A copy still being written could keep its folder (on Windows).
+			const path = await closed(id);
 			// The career file goes after its journals: if a delete fails, the
 			// career is still listed and can be deleted again.
 			removeFiles(path);
 			// `rmSync` deletes a link without following it.
 			rmSync(backupsOf(id), { recursive: true, force: true });
+		},
+
+		backups: (id) =>
+			restorable(id).allowed.map(({ ironman: _, ...backup }) => backup),
+
+		restore: async (id, copy) => {
+			const path = await closed(id);
+			const { career, copies, allowed } = restorable(id);
+			if (!allowed.some((backup) => backup.copy === copy))
+				throw new CareerFileError(
+					copies.some((backup) => backup.copy === copy)
+						? "ironman"
+						: "unknown-backup",
+					id,
+				);
+			restoreCopy(
+				path,
+				backupsOf(id),
+				copy,
+				career !== undefined,
+				() => new CareerFileError("unknown-backup", id),
+			);
 		},
 
 		export: async (id, to) => {
@@ -330,6 +405,7 @@ export function careerLibrary(
 				const checked = checkImport(part);
 				if (checked.status !== "ok")
 					throw new CareerFileError(checked.status, id);
+				forgetProjections(part);
 				let store: CareerStore;
 				try {
 					store = openCareer(part);

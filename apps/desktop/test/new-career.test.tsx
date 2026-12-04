@@ -1,17 +1,19 @@
+import { loadRealContent } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
 import type { CareersApi } from "../src/shared/bridge";
 import { careersCore } from "./careers-core";
-import { fakeAssets } from "./fake-assets";
+import { fakeAssets, testCatalog } from "./fake-assets";
 import { hostCore, renderWithCore } from "./season-core";
 
-// Plan 28, N1 and N3 (#806): «Nueva carrera» asks for a name, the content,
-// the team and ironman; «Empezar» creates the career and opens its home with
-// the session that created it.
+// Plan 28, N1 and N3 (#806): «Nueva carrera» asks for a name, the team and
+// ironman; «Empezar» creates the career and opens its home with the session
+// that created it. The content is always the real one (#989): the fictional
+// one comes only through the test seam (`?content=fictional`).
 
 afterEach(cleanup);
 
@@ -23,15 +25,24 @@ async function openScreen(
 		core: ReturnType<typeof hostCore>;
 		careers: CareersApi;
 	} = careers.apis(),
+	content: "fictional" | "real" = "fictional",
 ) {
 	const router = createAppRouter("/nueva-carrera");
+	// The real content opens past the startup screen with its assets ready.
+	const assets =
+		content === "real"
+			? fakeAssets(
+					{ state: "ready", version: "16.23" },
+					testCatalog(loadRealContent().draft.champions.map(({ id }) => id)),
+				)
+			: fakeAssets();
 	await renderWithCore(
-		<AssetsProvider api={fakeAssets().api}>
+		<AssetsProvider api={assets.api}>
 			<RouterProvider router={router} />
 		</AssetsProvider>,
 		apis.core,
 		locale,
-		"fictional",
+		content,
 		apis.careers,
 	);
 	return { user: userEvent.setup(), router, ...apis };
@@ -59,8 +70,6 @@ describe("N1: the screen", () => {
 			"es-ES",
 			"Nueva carrera",
 			"Nombre",
-			"Contenido",
-			"Ficticio",
 			"No",
 			"No se pueden restaurar copias, salvo para recuperar una carrera dañada.",
 			"Empezar",
@@ -69,22 +78,16 @@ describe("N1: the screen", () => {
 			"en-US",
 			"New career",
 			"Name",
-			"Content",
-			"Fictional",
 			"No",
 			"Backups cannot be restored, except to recover a damaged career.",
 			"Start",
 		],
 	])(
-		"asks for a name, the content, a team and ironman, off, in %s",
-		async (locale, title, name, content, fictional, off, note, begin) => {
+		"asks for a name, a team and ironman, off, in %s",
+		async (locale, title, name, off, note, begin) => {
 			await openScreen(locale);
 			await screen.findByRole("heading", { name: title, level: 1 });
 			expect(await screen.findByRole("textbox", { name })).toBeTruthy();
-			const contents = screen.getByRole("radiogroup", { name: content });
-			expect(
-				within(contents).getByRole("radio", { name: fictional, checked: true }),
-			).toBeTruthy();
 			const ironman = screen.getByRole("radiogroup", { name: "Ironman" });
 			expect(
 				within(ironman).getByRole("radio", { name: off, checked: true }),
@@ -95,18 +98,35 @@ describe("N1: the screen", () => {
 		},
 	);
 
-	test("lists the teams of the content chosen, the first one picked", async () => {
-		const { user } = await openScreen("es-ES", {
-			core: hostCore(),
-			careers: careers.apis().careers,
-		});
+	test("offers no choice of content (#989)", async () => {
+		await openScreen();
 		await chosenTeam();
-		await user.click(screen.getByRole("radio", { name: "Real" }));
+		expect(screen.queryByRole("radiogroup", { name: "Contenido" })).toBeNull();
+		for (const name of ["Real", "Ficticio"])
+			expect(screen.queryByRole("radio", { name })).toBeNull();
+		expect(screen.queryByText("Contenido")).toBeNull();
+	});
+
+	test("lists the real teams, the first one picked, and creates a real career", async () => {
+		const { user, core } = await openScreen(
+			"es-ES",
+			{ core: hostCore(), careers: careers.apis().careers },
+			"real",
+		);
 		const leagues = await screen.findByRole("radiogroup", { name: "Liga" });
 		expect(
 			await within(leagues).findByRole("radio", { name: "LCK", checked: true }),
 		).toBeTruthy();
 		expect(await chosenTeam()).toBe("Gen.G");
+		await user.click(start());
+		await vi.waitFor(() =>
+			expect(core.send).toHaveBeenCalledWith(
+				expect.objectContaining({
+					kind: "career.create",
+					payload: expect.objectContaining({ team: "Gen.G", content: "real" }),
+				}),
+			),
+		);
 	});
 
 	test("keeps 60 characters of the name at most", async () => {

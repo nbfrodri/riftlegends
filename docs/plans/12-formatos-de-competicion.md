@@ -17,6 +17,17 @@ El núcleo genera y juega una **temporada competitiva completa** (seis ligas, Fi
 | Formatos reales de 2026 de las seis ligas y los tres internacionales | Mercado entre fases (plan 17) |
 | Un año IA contra IA dentro de un presupuesto de tiempo | |
 
+## Cómo se le explica al jugador
+
+Una temporada son seis ligas y tres torneos internacionales (First Stand, MSI y Worlds) con sus formatos reales de 2026. Cada liga se juega por splits: una fase regular (liga, grupos o Swiss) y unos playoffs en cuadro. Los mejores puestos de cada liga dan plaza en los internacionales. Si dos equipos empatan, la clasificación dice en palabras qué lo decide; si el empate decide quién pasa, se juega una serie de desempate (Bo3 por defecto).
+
+| Dónde | Qué ve |
+| --- | --- |
+| Competición | Una fila por competición con su estado |
+| Dentro de cada una | Clasificación (con la columna «Destino» y el desempate explicado), Calendario (día, semana o mes), Cuadro (eliminación o Swiss por balance) y la página de cada equipo |
+
+Guía: [competición](../guia/competicion.md).
+
 ## 2. Lista de tests
 
 Las letras agrupan por módulo. Cada fila es un test (o varios) que se escribe antes del código.

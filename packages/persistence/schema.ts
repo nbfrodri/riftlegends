@@ -1,3 +1,6 @@
+import { withTwentyFiveAttributes } from "./attributes";
+import { withRebuildingNexusTowers } from "./rules";
+
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
  * content, the append-only facts and the current state, whose series records
@@ -41,13 +44,15 @@ CREATE TABLE series (
 
 /**
  * One step of the schema (plan 13, #730): `MIGRATIONS[0]` takes a career from
- * v1 to v2, and so on. Its SQL changes the tables; its pure `state` function,
- * when the core's state changes shape, rewrites the saved state (its JSON).
- * A migration is never edited once released: a fix is a new migration.
+ * v1 to v2, and so on. Its SQL changes the tables; its pure `state` and
+ * `content` functions, when the core's state or content changes shape,
+ * rewrite the saved state or the content copy (their JSON). A migration is
+ * never edited once released: a fix is a new migration.
  */
 export interface Migration {
-	readonly sql: string;
+	readonly sql?: string;
 	readonly state?: (state: string) => string;
+	readonly content?: (content: string) => string;
 }
 
 /**
@@ -71,6 +76,12 @@ UPDATE meta SET
 		WHERE type = 'career.created'), '');
 `,
 	},
+	// v3 (plan 34, #901): the five attributes of plan 34 for each player of the
+	// content copy, from the player's own attributes and marked as estimated.
+	{ content: withTwentyFiveAttributes },
+	// v4 (#904, #883): the rules of the content copy, with the herald's despawn,
+	// the nexus towers' respawn and the rebuilt nexus tower's bounty.
+	{ content: withRebuildingNexusTowers },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

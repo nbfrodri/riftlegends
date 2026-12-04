@@ -19,6 +19,18 @@ Una carrera se guarda en su propio SQLite y se reabre igual que si nunca se hubi
 
 **Ya decidido y no se reabre:** un SQLite por carrera con `node:sqlite` dentro del `utilityProcess`; hechos append-only y estado actual en la misma transacción, sin event sourcing integral; cada carrera copia su contenido y su `content_version` y no cambia con datos nuevos; cada comando en una transacción `BEGIN IMMEDIATE` con `synchronous=FULL` y reintento idempotente (ADR 0003).
 
+## Cómo se le explica al jugador
+
+La carrera se guarda sola tras cada acción: cerrar el juego y volver a abrirlo es como no haberlo cerrado. Cada carrera guarda su propia copia de equipos, jugadores y campeones, así que actualizar el juego no cambia tu carrera. Si una actualización cambia la simulación, la carrera sigue con las reglas nuevas sin tocar lo ya jugado; solo se pierde el minuto a minuto de las series antiguas de la IA, no su resultado ni sus estadísticas.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Al jugar | Nada: no hay botón de guardar |
+| Si el disco falla | El diálogo «No se pudo guardar» con el motivo (disco lleno, sin permiso o error del disco); la carrera sigue como en el último guardado |
+| Serie antigua de la IA | «La repetición de esta serie no está disponible…» con su resultado y estadísticas |
+
+Guía: [copias y guardado](../guia/copias.md).
+
 ## 2. Lista de tests
 
 Cada fila es un test o un grupo de tests. Las de persistencia usan SQLite real en un fichero temporal, sin mocks.
@@ -188,13 +200,21 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 **Hecho en #730:**
 
-- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado, una función pura que reescribe su JSON. `SCHEMA_VERSION` es 1 más el número de migraciones.
+- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado o de la copia del contenido, una función pura que reescribe su JSON (la del contenido llega con #901; la v4 añade a la copia las reglas de #904, sin las que una carrera vieja no acaba sus partidas). `SCHEMA_VERSION` es 1 más el número de migraciones.
 - Al abrir, se aplican las que faltan en una sola transacción: si una falla, el fichero queda como estaba. Abrir una carrera ya migrada no escribe nada.
 - Una carrera nueva se crea con el SQL v1 más el de cada migración, así que tiene el mismo esquema que una migrada.
 - Una migración publicada no se edita. Al añadir una, se congela una carrera de la versión que deja en `test/fixtures/schema-v<N>.sql`; un test abre cada una con el esquema actual.
 - **Carrera más nueva que la app:** si su esquema o su `sim_version` son mayores, `career.load` responde `career-too-new` y no escribe nada.
 - **Subida de la simulación:** si la carrera se guardó con otro `sim_version`, `career.load` emite `career.upgraded` (versión de antes, la nueva y la de la app) tras su último hecho, lo guarda y lo devuelve en la respuesta. La carrera sigue con las reglas nuevas; sus hechos anteriores no cambian. `meta.sim_version` y `versions.sim` del estado pasan a la nueva.
 - La subida cuenta como el último comando: reintentar el comando anterior a ella da `stale-position`.
+
+**Hecho en #731:**
+
+- `projectFacts` (`core/career/projections.ts`) pliega solo `season.created`, `match.ended`, `competition.seriesRecorded` y `competition.stageFinished`. Da, por temporada: el **palmarés** (campeón de cada competición: el primero de su última fase), las **estadísticas** por jugador y campeón (partidas, victorias, K/D/A, oro, daño, participación, visión, nota y segundos, como sumas) y el **head-to-head** por pareja de equipos (series y games). Una serie sin temporada (draft rápido) no cuenta.
+- Tablas `projections_honours`, `projections_players` y `projections_head_to_head`, más `projections_meta` con la versión del pliegue, la posición y el contexto (año y última fase de cada competición). Cada guardado suma las filas de sus hechos en su misma transacción. `store.projections()` las lee; las consultas de las pantallas llegan con quien las use (#816, #764).
+- **Fuera de las migraciones:** son una caché de los hechos. Al abrir, si faltan (un fichero de #729) o su versión no es la del código, se borran y se rehacen desde `facts`. Cambiar el pliegue es subir `PROJECTIONS_VERSION`, sin migración.
+- **Copias, exportar e importar:** la copia mensual y la exportación las llevan tal cual. Al importar no se comparan con el esquema ni se fían: se borran en la copia ya comprobada y se rehacen al abrirla.
+- Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
 
 ## 4. Entregables
 

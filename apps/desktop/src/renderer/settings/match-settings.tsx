@@ -2,6 +2,7 @@ import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-cont
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { speedOptions } from "../match/speed-options";
+import { AI_PACES, aiPace } from "./ai-pace";
 import {
 	type DraftTimerSetting,
 	draftTimer,
@@ -20,6 +21,7 @@ export function MatchSettings() {
 		<>
 			<DraftTimerSettings />
 			<FearlessSettings />
+			<AiPaceSettings />
 			<SpeedSettings />
 			<MySeriesSettings />
 		</>
@@ -104,6 +106,36 @@ function FearlessSettings() {
 			<p className="mt-2 text-[13px] text-muted">
 				{t(`draft.setup.fearlessNote.${mode}`)}
 			</p>
+		</section>
+	);
+}
+
+/**
+ * Settings > Match (#1010): how the AI takes its draft turns. Realistic by
+ * default; with reduced motion it never feints.
+ */
+function AiPaceSettings() {
+	const { t } = useTranslation();
+	const pace = useSyncExternalStore(aiPace.subscribe, aiPace.get);
+	return (
+		<section aria-labelledby="settings-ai-pace" className="max-w-[640px]">
+			<h2 id="settings-ai-pace" className={title}>
+				{t("settings.aiPace.title")}
+			</h2>
+			<p className="mt-1 text-muted">{t("settings.aiPace.description")}</p>
+			<div className="mt-3 grid grid-cols-[auto_auto] items-center justify-start gap-x-6 gap-y-3">
+				<span className="text-muted">{t("settings.aiPace.start")}</span>
+				<SegmentedControl
+					label={t("settings.aiPace.title")}
+					value={pace}
+					onChange={aiPace.set}
+					options={AI_PACES.map((value) => ({
+						value,
+						label: t(`settings.aiPace.${value}`),
+					}))}
+					className="text-[13px]"
+				/>
+			</div>
 		</section>
 	);
 }

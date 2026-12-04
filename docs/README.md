@@ -8,6 +8,7 @@
 | [libraries.md](libraries.md) | Catálogo obligatorio de librerías y reglas de app de escritorio |
 | [glossary.md](glossary.md) | Términos de competición, draft, gestión y simulación con sus equivalentes en inglés |
 | [archive/](archive/) | Planes y handoffs **terminados** (por ejemplo, [plan 01 · cimientos](archive/plans/01-cimientos.md)); `plans/` y `handoffs/` solo muestran el trabajo abierto |
+| [guia/](guia/README.md) | **Guía del jugador**: cómo funciona cada sistema del juego, con ejemplos y los números del desglose. Base del tutorial (Fase 10b) |
 | [plans/](plans/) | Plan general y planes específicos por sistema ([00 · plan general](plans/00-plan-general.md)) |
 | [research/](research/) | Investigación archivada ([stack, noviembre de 2026](research/stack-2026-11/README.md), [inventario de DraftSim](research/draftsim-inventario.md)) |
 | [handoffs/](handoffs/) | Traspaso del trabajo en curso entre sesiones o agentes; `scripts/session-context.sh` lo muestra al empezar. Se actualiza con un PR, como el resto de la documentación |

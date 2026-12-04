@@ -31,6 +31,7 @@ import { holdSingleInstance } from "./single-instance";
 import { registerSystemLocale } from "./system-locale";
 import {
 	createMainWindowOptions,
+	isWayland,
 	keepOpeningBounds,
 	secureNavigation,
 	windowPlacement,
@@ -70,6 +71,8 @@ async function start() {
 				settings.zoom,
 			),
 			settings.zoom,
+			// #933: hidden until its page paints, except on Wayland.
+			isWayland(process.platform, process.env),
 		),
 	);
 	mainWindow = window;
@@ -152,6 +155,8 @@ async function start() {
 		...(process.env.RIFT_E2E_CONTENT === "fictional" && {
 			content: "fictional",
 		}),
+		// E2E only: the AI's short fixed pause, so the suite keeps its length (#1010).
+		...(process.env.RIFT_E2E_AI_PACE === "fast" && { aiPace: "fast" }),
 	};
 
 	if (import.meta.env.DEV && process.env.ELECTRON_RENDERER_URL) {

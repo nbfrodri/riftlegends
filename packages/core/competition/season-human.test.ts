@@ -259,3 +259,43 @@ test("E6: before any series of the user, the draft flow is the season's", () => 
 		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
 	});
 });
+
+/** The facts as the core keeps them: without the position the log gives. */
+const unplaced = (facts: readonly Fact[]) =>
+	facts.map(({ position: _, ...fact }) => fact);
+
+test("#816: seriesInPlay gives the user's series in play with its facts so far", () => {
+	const { core } = dayZero();
+	expect(core.query("season.seriesInPlay", {})).toEqual({
+		ok: true,
+		view: null,
+	});
+	const [slot] = schedule(core);
+	const started = factsOf(core, "season.playSeries", { series: slot?.id });
+	expect(core.query("season.seriesInPlay", {})).toEqual({
+		ok: true,
+		view: { series: slot?.id, facts: unplaced(started) },
+	});
+	// One more step of the draft flow joins the series' facts.
+	const turn = draftView(core).turn;
+	const step =
+		turn?.team === "forge" && turn.action === "side"
+			? factsOf(core, "side.choose", {
+					team: "forge",
+					choice: turn.options?.[0],
+				})
+			: factsOf(core, "draft.ai", {});
+	expect(core.query("season.seriesInPlay", {})).toMatchObject({
+		view: { series: slot?.id, facts: unplaced([...started, ...step]) },
+	});
+});
+
+test("#816: once the user's series is over, none is in play", () => {
+	const { core } = dayZero();
+	const [slot] = schedule(core);
+	playHuman(core, slot?.id as string);
+	expect(core.query("season.seriesInPlay", {})).toEqual({
+		ok: true,
+		view: null,
+	});
+});

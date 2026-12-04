@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto";
 import {
+	type CareerHeadToHead,
 	type CommandOf,
 	type CoreError,
+	type careerCommands,
 	careerSessionCommands,
+	careerSessionQueries,
+	checkSavedCareer,
 	parseCommand,
 	parseQuery,
+	type QueryOf,
 	type Response,
 } from "@rift-legends/contracts";
 import {
@@ -15,6 +20,7 @@ import {
 	careerStateWith,
 	type Fact,
 	openSession,
+	parseCareer,
 	readCareer,
 	type Session,
 	saveCareer,
@@ -24,6 +30,7 @@ import {
 	CareerFileError,
 	type CareerLibrary,
 	type CareerStore,
+	CareerUnreadable,
 	persistCommand,
 	recordOf,
 	SCHEMA_VERSION,
@@ -72,6 +79,7 @@ interface CareerSession {
 }
 
 type Command = CommandOf<typeof careerSessionCommands.kinds>;
+type Query = QueryOf<typeof careerSessionQueries.kinds>;
 type CoreCommand = Exclude<Command, { kind: "career.load" }>;
 type Upgraded = Extract<ReturnType<typeof upgradeCareer>, { ok: true }>;
 
@@ -83,11 +91,41 @@ class Refused extends Error {
 }
 
 /** The command as the core takes it: `career.create` without its label (N2). */
-const coreCommand = (command: CoreCommand): CoreCommand => {
+const coreCommand = (
+	command: CoreCommand,
+): CommandOf<typeof careerCommands.kinds> => {
 	if (command.kind !== "career.create") return command;
 	const { name: _name, ironman: _ironman, ...payload } = command.payload;
-	return { ...command, payload } as CoreCommand;
+	return { ...command, payload };
 };
+
+/**
+ * `career.headToHead` (plan 14, S1): the season's series and games of the
+ * user's team against `opponent`, from the projection the file keeps (#731).
+ */
+function headToHead(
+	{ session, store }: CareerSession,
+	opponent: string,
+): CareerHeadToHead | null {
+	const career = session.state.career;
+	const year = career?.season.season?.year;
+	if (!career || !store || year === undefined) return null;
+	const { team } = career;
+	const row = store
+		.projections()
+		.headToHead.find(
+			({ year: season, teams }) =>
+				season === year && teams.includes(team) && teams.includes(opponent),
+		);
+	if (!row) return { year, series: [0, 0], games: [0, 0] };
+	const mine = row.teams.indexOf(team);
+	const theirs = 1 - mine;
+	return {
+		year,
+		series: [row.series[mine] ?? 0, row.series[theirs] ?? 0],
+		games: [row.games[mine] ?? 0, row.games[theirs] ?? 0],
+	};
+}
 
 const reject = (
 	code: CoreError["code"],
@@ -102,6 +140,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 	 * cannot be one: `career-too-new` or `career-invalid` (#810).
 	 */
 	readable(id: string, store: CareerStore): void;
+	/** Ends the sessions that have the career file `id` open (#809). */
+	release(id: string): void;
 } {
 	const sessions = new Map<number, CareerSession>();
 	const setup = (): CareerSetup => ({
@@ -115,18 +155,39 @@ export function careerModule(options: CareerOptions): HostModule & {
 		return options.library;
 	};
 
-	/** A saved career read into session `id`, with this build's rules (P8). */
+	/**
+	 * A saved career read into session `id`, with this build's rules (P8). A
+	 * state, a series record or a row this build does not write is a damaged
+	 * career (#966, #972), refused before the core reads it.
+	 */
 	const readSaved = (id: number, store: CareerStore) => {
-		const saved = store.load();
+		const damaged = new Refused({ code: "career-damaged", params: {} });
+		let saved: ReturnType<CareerStore["load"]>;
+		try {
+			saved = store.load();
+		} catch (error) {
+			throw error instanceof CareerUnreadable ? damaged : error;
+		}
+		const checked = checkSavedCareer(parseCareer(saved));
+		if (!checked) throw damaged;
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
-			state: readCareer(setup(), saved),
+			state: readCareer(setup(), { ...checked, content: saved.content }),
 			last: saved.last,
 		};
 		const upgraded = upgradeCareer(read);
 		if (!upgraded.ok) throw new Refused(upgraded.error);
 		return { read, ...upgraded };
+	};
+
+	/** Ends the sessions that have the career file `id` open. */
+	const release = (id: string) => {
+		for (const [sessionId, open] of sessions)
+			if (open.file === id) {
+				open.store?.close();
+				sessions.delete(sessionId);
+			}
 	};
 
 	/**
@@ -142,11 +203,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		if (expectedPosition !== open.session.position)
 			return reject("stale-position", { expected: open.session.position });
 		// A career has one session: the last one that loads it.
-		for (const [sessionId, other] of sessions)
-			if (other.file === id) {
-				other.store?.close();
-				sessions.delete(sessionId);
-			}
+		release(id);
 		let loaded: ({ read: Session<CareerState> } & Upgraded) | undefined;
 		let store: CareerStore;
 		try {
@@ -232,11 +289,14 @@ export function careerModule(options: CareerOptions): HostModule & {
 			sessions.delete(sessionId);
 		},
 		query: (raw) => {
-			const parsed = parseQuery(careerDispatcher.catalogs.queries, raw);
+			const parsed = parseQuery(careerSessionQueries, raw);
 			if (!parsed.ok) return parsed;
-			const open = sessions.get(parsed.query.sessionId);
-			if (!open) return unknownSession(parsed.query.sessionId);
-			return careerDispatcher.query(open.session, parsed.query);
+			const query: Query = parsed.query;
+			const open = sessions.get(query.sessionId);
+			if (!open) return unknownSession(query.sessionId);
+			return query.kind === "career.headToHead"
+				? { ok: true, view: headToHead(open, query.params.opponent) }
+				: careerDispatcher.query(open.session, query);
 		},
 		send: (raw) => {
 			const parsed = parseCommand(careerSessionCommands, raw);
@@ -252,6 +312,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			for (const { store } of sessions.values()) store?.close();
 			sessions.clear();
 		},
+		release,
 		readable: (id, store) => {
 			try {
 				readSaved(0, store);

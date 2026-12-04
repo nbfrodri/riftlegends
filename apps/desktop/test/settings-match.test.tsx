@@ -6,6 +6,11 @@ import { AssetsProvider } from "../src/renderer/assets";
 import { pacing } from "../src/renderer/draft/broadcast/pacing";
 import { createAppRouter } from "../src/renderer/router";
 import {
+	AI_PACE_STORAGE_KEY,
+	aiPace,
+	defaultAiPace,
+} from "../src/renderer/settings/ai-pace";
+import {
 	DRAFT_TIMER_STORAGE_KEY,
 	defaultDraftTimer,
 	draftTimer,
@@ -36,6 +41,7 @@ beforeEach(() => {
 	fearlessDefault.set(defaultFearless);
 	matchSpeed.set(defaultMatchSpeed);
 	mySeries.set(defaultMySeries);
+	aiPace.set(defaultAiPace);
 	localStorage.clear();
 	window.history.replaceState(null, "", "?content=fictional");
 });
@@ -277,5 +283,51 @@ describe("plan 32, E5: when your series comes up", () => {
 				.getAllByRole("radio")
 				.map((radio) => radio.closest("label")?.textContent),
 		).toEqual(["Parar", "Simular"]);
+	});
+});
+
+describe("#1010: AI pace", () => {
+	test("the Match tab offers realistic and fast, realistic by default", async () => {
+		await renderMatchTab();
+		const panel = screen.getByRole("tabpanel");
+		expect(
+			within(panel).getByRole("heading", { name: "AI pace" }),
+		).toBeTruthy();
+		expect(
+			within(screen.getByRole("radiogroup", { name: "AI pace" }))
+				.getAllByRole("radio")
+				.map((radio) => radio.closest("label")?.textContent),
+		).toEqual(["Realistic", "Fast"]);
+		expect(checked("AI pace")).toBe("Realistic");
+	});
+
+	test("a change is stored and read back", async () => {
+		const user = await renderMatchTab();
+		await user.click(screen.getByRole("radio", { name: "Fast" }));
+		expect(localStorage.getItem(AI_PACE_STORAGE_KEY)).toBe("fast");
+		expect(aiPace.get({ reload: true })).toBe("fast");
+		expect(checked("AI pace")).toBe("Fast");
+	});
+
+	test.each(["slow", "[]", "true"])(
+		"a stored value that is not valid (%s) falls back to realistic",
+		(raw) => {
+			localStorage.setItem(AI_PACE_STORAGE_KEY, raw);
+			expect(aiPace.get({ reload: true })).toBe("realistic");
+		},
+	);
+
+	test("the end-to-end tests start fast through the query main adds", () => {
+		window.history.replaceState(null, "", "?content=fictional&aiPace=fast");
+		expect(aiPace.get({ reload: true })).toBe("fast");
+	});
+
+	test("is translated to Spanish", async () => {
+		await renderMatchTab("es-ES");
+		expect(
+			within(screen.getByRole("radiogroup", { name: "Ritmo de la IA" }))
+				.getAllByRole("radio")
+				.map((radio) => radio.closest("label")?.textContent),
+		).toEqual(["Realista", "Rápido"]);
 	});
 });

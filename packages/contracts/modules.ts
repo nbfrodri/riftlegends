@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { careerQueries, careerSessionCommands } from "./career";
+import type { careerSessionCommands, careerSessionQueries } from "./career";
 import type {
 	competitionCommands,
 	competitionQueries,
@@ -21,7 +21,7 @@ export interface ModuleCatalogs {
 	};
 	career: {
 		commands: (typeof careerSessionCommands)["kinds"];
-		queries: (typeof careerQueries)["kinds"];
+		queries: (typeof careerSessionQueries)["kinds"];
 	};
 	debug: {
 		commands: (typeof debugCommands)["kinds"];

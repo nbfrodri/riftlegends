@@ -9,7 +9,7 @@ const dir = tempDir();
 const file = () => join(dir(), "career.sqlite");
 
 describe("schema v1", () => {
-	it("creates the meta, content, facts, state and series tables", () => {
+	it("creates the meta, content, facts, state, series and projection tables", () => {
 		created(file()).store.close();
 		const tables = peek(file(), (db) =>
 			db
@@ -19,7 +19,17 @@ describe("schema v1", () => {
 				.all()
 				.map((row) => row.name),
 		);
-		expect(tables).toEqual(["content", "facts", "meta", "series", "state"]);
+		expect(tables).toEqual([
+			"content",
+			"facts",
+			"meta",
+			"projections_head_to_head",
+			"projections_honours",
+			"projections_meta",
+			"projections_players",
+			"series",
+			"state",
+		]);
 	});
 
 	it("stores the versions, the game date and the content of the career", () => {
@@ -27,10 +37,11 @@ describe("schema v1", () => {
 		const store = openCareer(file());
 		const loaded = store.load();
 		store.close();
-		// v2 adds what the career manager lists (plan 28, #804).
-		expect(SCHEMA_VERSION).toBe(2);
+		// v2 adds what the career manager lists (plan 28, #804); v3, the five
+		// attributes of plan 34 (#901); v4, the rules of #904 in the content copy.
+		expect(SCHEMA_VERSION).toBe(4);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 2,
+			schemaVersion: 4,
 			...meta,
 			gameDate: "2026-01-02",
 		});

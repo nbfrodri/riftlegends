@@ -183,6 +183,10 @@ export const humanSeriesQueries = {
 			: viewChampion(state.browse, params),
 	"match.plan": (state: SeasonSession) =>
 		state.human ? viewPlan(state.human.state) : idle(),
+	"season.seriesInPlay": (state: SeasonSession) =>
+		state.human && isHumanSeriesOn(state)
+			? { series: state.human.slot.id, facts: state.human.facts }
+			: null,
 };
 
 export const humanSummary = (state: SeasonSession) =>
