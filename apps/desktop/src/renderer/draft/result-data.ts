@@ -28,6 +28,8 @@ export interface GameResult {
 	kills: { blue: number; red: number };
 	disputes: Event[];
 	multikills?: Ended["multikills"];
+	/** Objectives taken from the pit by the opposing jungler (#1015). */
+	steals?: Event[];
 }
 
 /** `match.ended` lists blue's five in role order, then red's. */
@@ -54,6 +56,7 @@ export function readGame(view: MatchView): GameResult | null {
 		lines,
 		kills: { blue: killsOf("blue"), red: killsOf("red") },
 		multikills: ended.multikills,
+		steals: events.filter((e) => e.steal),
 		disputes: ended.decisive.flatMap(({ event }) => {
 			const found = events[event];
 			return found ? [found] : [];
