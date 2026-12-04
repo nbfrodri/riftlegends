@@ -297,8 +297,7 @@ describe("player card (U5)", () => {
 		await user.hover(gullix);
 		fireEvent.focus(gullix);
 
-		const card = screen.getByRole("group", { name: /Player card/ });
-		expect(within(card).getByText(/Forge Mid$/)).toBeTruthy();
+		expect(screen.queryByText(/Shoal ADC$/)).toBeNull();
 		expect(gullix.getAttribute("aria-pressed")).toBe("false");
 	});
 
@@ -312,10 +311,8 @@ describe("player card (U5)", () => {
 			screen
 				.getAllByRole("button", { pressed: true })
 				.filter((row) => blue.contains(row) || red.contains(row));
-		// Before any choice the card shows my mid laner, and its row says so.
-		expect(pressed()).toEqual([
-			within(blue).getByRole("button", { name: /Kilnara/ }),
-		]);
+		// Before any choice no player is selected (user request, 03-12).
+		expect(pressed()).toEqual([]);
 
 		const gullix = within(red).getByRole("button", { name: /Gullix/ });
 		gullix.focus();

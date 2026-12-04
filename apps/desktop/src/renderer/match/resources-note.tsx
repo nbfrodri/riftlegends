@@ -1,5 +1,8 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
+import { SpellIcon } from "../assets/spell-icon";
+import { TeamRoles } from "./team-roles";
 
 const SIDES = ["blue", "red"] as const;
 /** Ultimates first, then the spells, always in this order. */
@@ -23,6 +26,9 @@ type Missing = NonNullable<MatchEvent["onCooldown"]>["blue"][number];
  * (plan 08, #339, #374), as the numbers note says who was dead: the side that
  * missed more comes first, so "their" is always that one. The same resource
  * of the same role missing on both sides tells nothing and is left out.
+ * It shows as icons (#1014): «Without», then each resource (the word «Ult» or
+ * the spell's icon) with the role icons of each team that missed it. The
+ * sentence is the accessible name and the tooltip.
  */
 export function ResourcesNote({
 	event,
@@ -42,12 +48,14 @@ export function ResourcesNote({
 					same(item, other),
 				),
 		);
+	const rolesOf = (side: Side, resource: Missing["resource"]) =>
+		missing(side)
+			.filter((item) => item.resource === resource)
+			.map(({ role }) => role as Role);
 	const phrase = (side: Side) =>
 		list.format(
 			RESOURCES.flatMap((resource) => {
-				const roles = missing(side)
-					.filter((item) => item.resource === resource)
-					.map(({ role }) => role as Role);
+				const roles = rolesOf(side, resource);
 				if (roles.length === 0) return [];
 				return [
 					t(`draft.match.resources.${resource}`, {
@@ -74,12 +82,45 @@ export function ResourcesNote({
 			: event.kind === "gank"
 				? "draft.match.resources.gank"
 				: "draft.match.resources.contest";
+	const sentence =
+		count(second) > 0
+			? `${t(lead, { missing: phrase(first) })} ${t("draft.match.resources.rivals", { missing: phrase(second) })}`
+			: t(lead, { missing: phrase(first) });
 	return (
-		<p className="text-muted">
-			{t(lead, { missing: phrase(first) })}
-			{count(second) > 0 && (
-				<> {t("draft.match.resources.rivals", { missing: phrase(second) })}</>
-			)}
-		</p>
+		<Tooltip content={sentence}>
+			<p
+				role="img"
+				aria-label={sentence}
+				className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px]"
+			>
+				<span className="text-muted">{t("draft.match.resources.without")}</span>
+				{RESOURCES.filter((resource) =>
+					[first, second].some((side) => rolesOf(side, resource).length > 0),
+				).map((resource) => (
+					<span
+						key={resource}
+						data-resource={resource}
+						className="inline-flex items-center gap-1"
+					>
+						{resource === "ult" ? (
+							<span className="font-bold text-muted">
+								{t("draft.match.resources.ultShort")}
+							</span>
+						) : (
+							<SpellIcon spell={resource} small />
+						)}
+						{[first, second]
+							.filter((side) => rolesOf(side, resource).length > 0)
+							.map((side) => (
+								<TeamRoles
+									key={side}
+									side={side}
+									roles={rolesOf(side, resource)}
+								/>
+							))}
+					</span>
+				))}
+			</p>
+		</Tooltip>
 	);
 }

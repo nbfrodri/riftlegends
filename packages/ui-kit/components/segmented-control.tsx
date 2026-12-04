@@ -14,6 +14,11 @@ interface SegmentedControlProps<Value extends string> {
 	value: Value;
 	onChange: (value: Value) => void;
 	className?: string;
+	/**
+	 * How the checked option shows: filled with the action colour (default) or
+	 * framed by it on a dark fill, for labels with colour logos (#1008).
+	 */
+	selection?: "fill" | "outline";
 }
 
 /**
@@ -27,7 +32,9 @@ export function SegmentedControl<Value extends string>({
 	value,
 	onChange,
 	className,
+	selection = "fill",
 }: SegmentedControlProps<Value>) {
+	const outline = selection === "outline";
 	const name = useId();
 	return (
 		<div
@@ -48,6 +55,9 @@ export function SegmentedControl<Value extends string>({
 						className={cn(
 							"relative",
 							option.disabled ? "cursor-default" : "press cursor-pointer",
+							// Overlapping borders; the checked frame stays on top.
+							outline && index > 0 && "-ml-px",
+							outline && "has-checked:z-10",
 						)}
 					>
 						<input
@@ -64,8 +74,11 @@ export function SegmentedControl<Value extends string>({
 						/>
 						<span
 							className={cn(
-								"block min-w-12 border border-line px-3 py-[5px] text-center text-text peer-not-checked:hover:bg-surface peer-disabled:text-muted peer-disabled:hover:bg-transparent peer-checked:border-action peer-checked:bg-action peer-checked:font-bold peer-checked:text-on-action peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action",
-								index > 0 && "border-l-0",
+								"block min-w-12 border border-line px-3 py-[5px] text-center text-text peer-not-checked:hover:bg-surface peer-disabled:text-muted peer-disabled:hover:bg-transparent peer-checked:border-action peer-checked:font-bold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action",
+								outline
+									? "peer-checked:bg-canvas peer-checked:text-action"
+									: "peer-checked:bg-action peer-checked:text-on-action",
+								!outline && index > 0 && "border-l-0",
 							)}
 						>
 							{option.label}

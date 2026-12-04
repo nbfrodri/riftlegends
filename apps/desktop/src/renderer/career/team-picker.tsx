@@ -91,6 +91,8 @@ export function TeamPicker(props: {
 		<div className="flex flex-col gap-3">
 			<SegmentedControl
 				label={t("career.picker.league")}
+				// Framed, not filled: the league logos keep their colours (#1008).
+				selection="outline"
 				value={league?.id ?? ""}
 				onChange={(id) => {
 					setChosen(id);
