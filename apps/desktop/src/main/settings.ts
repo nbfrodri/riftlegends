@@ -1,4 +1,4 @@
-import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type DisplaySettings,
@@ -13,6 +13,7 @@ import {
 	scalesThatFit,
 	type UiScale,
 } from "@rift-legends/contracts";
+import { writeAtomic } from "@rift-legends/persistence/atomic";
 import type { BrowserWindow, IpcMain } from "electron";
 import { settingsChannels } from "../shared/bridge";
 import { revealWindow } from "./window";
@@ -36,15 +37,11 @@ export function loadSettings(file: string): MainSettings {
 	}
 }
 
-/** Writes a temporary file and renames it, so a crash never leaves half a file. */
+/** Written atomically (#973), so a crash never leaves half a file. */
 export function saveSettings(file: string, settings: MainSettings): void {
-	const temporary = `${file}.tmp`;
-	try {
-		writeFileSync(temporary, JSON.stringify(settings));
-		renameSync(temporary, file);
-	} finally {
-		rmSync(temporary, { force: true });
-	}
+	writeAtomic(file, (temporary) =>
+		writeFileSync(temporary, JSON.stringify(settings)),
+	);
 }
 
 type SettingsWindow = Pick<
