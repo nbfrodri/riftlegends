@@ -83,6 +83,17 @@ test("a disabled option stays discoverable but cannot be chosen", async () => {
 	expect(onValueChange).not.toHaveBeenCalled();
 });
 
+test("the selected option uses the high-contrast Caja selection fill", async () => {
+	const user = userEvent.setup();
+	render(<LanguageSelect />);
+	await user.tab();
+	await user.keyboard("{Enter}");
+	const selected = await screen.findByRole("option", { selected: true });
+
+	expect(selected.classList).toContain("data-selected:bg-action");
+	expect(selected.classList).toContain("data-selected:text-on-action");
+});
+
 test("arrow navigation moves the visible outline to the highlighted option", async () => {
 	const user = userEvent.setup();
 	render(<LanguageSelect />);
