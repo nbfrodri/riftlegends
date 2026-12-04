@@ -299,6 +299,15 @@ test("replays a drafted game and continues to its result", async ({
 		expect(overflow.page).toBeLessThanOrEqual(0);
 		expect(overflow.main).toBeLessThanOrEqual(0);
 		await expectTeamPanelsInView(page);
+		// #1013: without the minimap the map draws its own ground, and both
+		// pit timers show on it (the E2E cache has no minimap).
+		await expect(page.locator("[data-rift-map] [data-ground]")).toBeVisible();
+		for (const pit of ["Foso del barón", "Foso del dragón"])
+			await expect(
+				page
+					.locator("[data-rift-map]")
+					.getByRole("region", { name: pit, exact: true }),
+			).toBeInViewport({ ratio: 1 });
 		await expect(
 			page.getByRole("button", { name: "Ver resultado" }),
 		).toBeInViewport({ ratio: 1 });
