@@ -1,32 +1,63 @@
 #!/usr/bin/env bash
 # ship.sh PR BRANCH WORKTREE : merge main in, refresh visual baselines, wait CI, squash-merge, clean up.
 # ROOT is the main checkout of the repository (not a worktree); temporary files go to $RIFT_TMP.
-# Main's CI on the merge commit is checked in the background; its result goes to
-# $RIFT_TMP/mainci-PR.status, which queue.sh reads.
+# Main's CI on the merge commit is checked by main-ci.sh, detached; its result goes to
+# $RIFT_TMP/mainci-PR.status, which queue.sh reads. Exit 3: the PR is already in main.
 set -u; PR=$1; BR=$2; WT=$3
-ROOT=$(cd "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
-TMP=${RIFT_TMP:-$HOME/.cache/rift-tmp}; D=$TMP/vis-$PR; STATUS=$TMP/mainci-$PR.status
-mkdir -p "$TMP"; rm -f "$STATUS"
+HERE=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=scripts/queue-lib.sh
+. "$HERE/queue-lib.sh"
+ROOT=$(cd "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
+D=$TMP/vis-$PR; STATUS=$TMP/mainci-$PR.status; HEADS=$TMP/merged-heads
+mkdir -p "$TMP"; rm -f "$STATUS"; touch "$HEADS"
+# The command that checks the decision log after a merge (merge=union can repeat a row).
+CHECK=${RIFT_DECISIONS_CHECK:-mise exec -- pnpm exec vitest run packages/ui-kit/test/decision-log.test.ts}
 # A recorded resolution (rerere) could replay a wrong one; each conflict is decided below.
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=rerere.enabled GIT_CONFIG_VALUE_0=false
-# wait_for TRIES CMD... : run CMD every 15 s until it prints something; fail after TRIES tries.
-wait_for() { local n=$1 out; shift; for _ in $(seq "$n"); do out=$("$@"); [ -n "$out" ] && { echo "$out"; return; }; sleep 15; done; return 1; }
 
-cd "$WT" || exit 1; git fetch -q origin
-if ! git merge -q --no-edit origin/main >/dev/null 2>&1; then
-  # Captures: main's (they are regenerated below). Other files: the branch's version when
-  # main's is already in the branch's own commits (main got the PR this branch was stacked
-  # on as a squash); otherwise stop.
-  C=""
+# merge_in REF : merge REF into the branch, resolving the conflicts the queue can decide.
+merge_in() {
+  local ref=$1 f m C=""
+  git merge -q --no-edit "$ref" >/dev/null 2>&1 && return
   while read -r f; do
-    case $f in *__screenshots__*) git checkout -q --theirs -- "$f"; git add -- "$f"; continue ;; esac
-    M=$(git rev-parse -q --verify "origin/main:$f") &&
-      git rev-list origin/main..HEAD -- "$f" | while read -r c; do git rev-parse -q --verify "$c:$f"; done | grep -qxF "$M" &&
+    case $f in
+      # Captures: REF's (they are regenerated below).
+      *__screenshots__*) git checkout -q --theirs -- "$f"; git add -- "$f"; continue ;;
+      # Catalogs: the keys of both sides; stop if one key got two different texts.
+      packages/i18n/locales/*.json)
+        m=$(mktemp -d)
+        git show ":1:$f" >"$m/base" 2>/dev/null; git show ":2:$f" >"$m/ours"; git show ":3:$f" >"$m/theirs"
+        node "$HERE/merge-locale.mjs" "$m/base" "$m/ours" "$m/theirs" "$f" 2>/dev/null &&
+          git add -- "$f" && { rm -rf "$m"; echo "$PR joined keys: $f"; continue; }
+        rm -rf "$m" ;;
+    esac
+    # Other files: the branch's version when REF's is already in the branch's own commits
+    # (main got the PR this branch was stacked on as a squash); otherwise stop.
+    M=$(git rev-parse -q --verify "$ref:$f") &&
+      git rev-list "$ref..HEAD" -- "$f" | while read -r c; do git rev-parse -q --verify "$c:$f"; done | grep -qxF "$M" &&
       git checkout -q --ours -- "$f" && git add -- "$f" && { echo "$PR kept branch: $f"; continue; }
     C="$C $f"
   done < <(git diff --name-only --diff-filter=U)
-  if [ -n "$C" ] || ! GIT_EDITOR=true git commit -q --no-edit; then git merge --abort; echo "$PR CONFLICTS:$C"; exit 1; fi
+  if [ -n "$C" ] || ! GIT_EDITOR=true git commit -q --no-edit; then git merge --abort; echo "$PR CONFLICTS:$C"; return 1; fi
+}
+
+cd "$WT" || exit 1; git fetch -q origin; START=$(git rev-parse HEAD)
+# Stacked branch: first the final heads of the PRs below it that the queue already merged
+# (one whose history the branch shares beyond main), so their squashes in main do not
+# conflict with the older commits of the stack. Then main.
+while read -r H <&4; do
+  if git cat-file -e "$H^{commit}" 2>/dev/null && ! git merge-base --is-ancestor "$H" HEAD &&
+    B=$(git merge-base HEAD "$H") && ! git merge-base --is-ancestor "$B" origin/main; then
+    merge_in "$H" || exit 1
+  fi
+done 4<"$HEADS"
+merge_in origin/main || exit 1
+if ! git diff --quiet "$START" HEAD -- docs/decisions; then
+  bash -c "$CHECK" >"$TMP/decisions-$PR.log" 2>&1 ||
+    { echo "$PR decision log check failed (merge kept in the worktree, not pushed): $TMP/decisions-$PR.log"; exit 1; }
 fi
+# Nothing to add: main already has the branch's changes (merged under another PR).
+git diff --quiet origin/main HEAD && { echo "$PR already in main: nothing to merge, close it"; exit 3; }
 
 git push -q origin "$BR"
 # The captures run: its id comes in the output of `gh workflow run`; if not, the newest run
@@ -55,15 +86,10 @@ cd "$ROOT" || exit 1; gh pr checks "$PR" --watch --interval 30 >/dev/null 2>&1
 if gh pr checks "$PR" | grep -qE '\bfail\b'; then echo "$PR CI FAIL"; gh pr checks "$PR" | grep fail; exit 1; fi
 gh pr merge "$PR" --squash >/dev/null 2>&1; ST=$(gh pr view "$PR" --json state --jq .state); echo "$PR $ST"
 [ "$ST" = MERGED ] || { echo "$PR NOT MERGED (main moved?); worktree kept"; exit 1; }
-git worktree remove --force "$WT"; git branch -D "$BR" >/dev/null 2>&1; rm -rf "$D"; git pull -q --ff-only
+git -C "$WT" rev-parse HEAD >>"$HEADS"; git worktree remove --force "$WT"; git branch -D "$BR" >/dev/null 2>&1; rm -rf "$D"; git pull -q --ff-only
 
-# Main's CI on the merge commit, in the background: queue.sh stops before the next PR if it is red.
+# Main's CI on the merge commit, detached: queue.sh stops before the next PR if it is red.
 SHA=$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)
-main_run() { gh run list --workflow ci.yml --branch main --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId'; }
-( sleep 20
-  if MR=$(wait_for 120 main_run); then
-    until [ "$(gh run view "$MR" --json status --jq .status)" = completed ]; do sleep 30; done
-    L="$PR main CI $(gh run view "$MR" --json conclusion --jq .conclusion) ($MR)"
-  else L="$PR main CI missing (no run after 30 min)"; fi
-  echo "$L" >"$STATUS.part" && mv "$STATUS.part" "$STATUS" ) >/dev/null 2>&1 &
+if command -v setsid >/dev/null; then DETACH="setsid"; else DETACH="nohup"; fi
+$DETACH bash "$HERE/main-ci.sh" "$PR" "$SHA" >/dev/null 2>&1 </dev/null &
 echo "$PR main CI checked in background"
