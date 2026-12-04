@@ -6,6 +6,9 @@ import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
 
+/** The whole sentence is the marker's accessible name (#1014). */
+const said = (sentence: string) => screen.getByRole("img", { name: sentence });
+
 const note = (
 	kind: MatchEvent["kind"],
 	down: MatchEvent["down"],
@@ -14,9 +17,7 @@ const note = (
 
 test("says how many fought and who was missing, in Spanish", async () => {
 	await renderInLocale(note("fight", { blue: ["jungle"], red: [] }), "es-ES");
-	expect(
-		screen.getByText("Pelearon 4 contra 5: su jungla estaba muerto."),
-	).toBeTruthy();
+	expect(said("Pelearon 4 contra 5: su jungla estaba muerto.")).toBeTruthy();
 });
 
 test("starts with the short side and lists every one that was down", async () => {
@@ -25,17 +26,13 @@ test("starts with the short side and lists every one that was down", async () =>
 		"es-ES",
 	);
 	expect(
-		screen.getByText(
-			"Pelearon 3 contra 5: su jungla y su mid estaban muertos.",
-		),
+		said("Pelearon 3 contra 5: su jungla y su mid estaban muertos."),
 	).toBeTruthy();
 });
 
 test("reads in English", async () => {
 	await renderInLocale(note("fight", { blue: ["bot"], red: [] }));
-	expect(
-		screen.getByText("Fought 4 against 5: their ADC was dead."),
-	).toBeTruthy();
+	expect(said("Fought 4 against 5: their ADC was dead.")).toBeTruthy();
 });
 
 test("names the rivals' missing players too when both were short", async () => {
@@ -44,7 +41,7 @@ test("names the rivals' missing players too when both were short", async () => {
 		"es-ES",
 	);
 	expect(
-		screen.getByText(
+		said(
 			"Pelearon 4 contra 4: su support estaba muerto. Los rivales tampoco tenían a su jungla.",
 		),
 	).toBeTruthy();
@@ -52,14 +49,19 @@ test("names the rivals' missing players too when both were short", async () => {
 
 test("an objective is disputed, not fought", async () => {
 	await renderInLocale(note("baron", { blue: ["jungle"], red: [] }), "es-ES");
-	expect(
-		screen.getByText("Disputaron 4 contra 5: su jungla estaba muerto."),
-	).toBeTruthy();
+	expect(said("Disputaron 4 contra 5: su jungla estaba muerto.")).toBeTruthy();
 });
 
 test("a lane without its laner has no contest", async () => {
 	await renderInLocale(note("lane", { blue: ["top"], red: [] }), "es-ES");
-	expect(screen.getByText("Sin disputa: su top estaba muerto.")).toBeTruthy();
+	const marker = said("Sin disputa: su top estaba muerto.");
+	// #1014: the short label and the dimmed icon of the one who was down.
+	expect(marker.textContent).toBe("Sin disputa");
+	expect(
+		[...marker.querySelectorAll<HTMLElement>("[data-role]")].map(
+			(icon) => `${icon.dataset.role}${"dead" in icon.dataset ? "-" : ""}`,
+		),
+	).toEqual(["top-"]);
 });
 
 test("shows nothing when everyone was up", async () => {
@@ -72,5 +74,5 @@ test("never uses the middle dot", async () => {
 		note("fight", { blue: ["jungle"], red: ["support"] }),
 		"es-ES",
 	);
-	expect(container.textContent).not.toContain("·");
+	expect(container.innerHTML).not.toContain("·");
 });

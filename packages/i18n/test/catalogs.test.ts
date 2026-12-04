@@ -83,6 +83,21 @@ it.each(["es", "en"] as const)(
 	},
 );
 
+it.each(["es", "en"] as const)(
+	"gives every match cause a short tag in the %s event feed (#1014)",
+	(locale) => {
+		const catalog = causeCatalogs[locale];
+		const missing = MATCH_CAUSE_KEYS.filter(
+			(key) => !catalog[`draft.match.causeTag.${key}`]?.trim(),
+		);
+		expect(missing).toEqual([]);
+		const long = MATCH_CAUSE_KEYS.filter(
+			(key) => (catalog[`draft.match.causeTag.${key}`] ?? "").length > 16,
+		);
+		expect(long).toEqual([]);
+	},
+);
+
 it("phrase every match cause in the game result too", () => {
 	// The live feed lists every cause the simulation gives; the result's
 	// decisive disputes must phrase the same ones instead of showing the id.

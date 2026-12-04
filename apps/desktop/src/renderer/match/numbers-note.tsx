@@ -1,12 +1,22 @@
-import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import {
+	type MatchEvent,
+	ROLES,
+	type Role,
+	type Side,
+} from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { TeamRoles } from "./team-roles";
 
 const SIDES = ["blue", "red"] as const;
 
 /**
  * Who was down when a contest began, as the cause `numbers` of the event
  * (plan 08, #529): the side with fewer players up comes first, so "their"
- * is always the one that was short.
+ * is always the one that was short. It shows as a marker, «1 against 4» with
+ * each team's role icons and the dead ones dimmed (#1014); the sentence is the
+ * accessible name and the tooltip.
  */
 export function NumbersNote({
 	event,
@@ -30,12 +40,27 @@ export function NumbersNote({
 			count: items.length,
 			roles: roles(items),
 		});
+	const marker = (sentence: string, children: ReactNode) => (
+		<Tooltip content={sentence}>
+			<p
+				role="img"
+				aria-label={sentence}
+				className="flex items-center gap-1.5 font-bold text-[13px]"
+			>
+				{children}
+			</p>
+		</Tooltip>
+	);
 	if (event.kind === "lane") {
 		const short = SIDES.find((side) => down[side].length > 0) as Side;
-		return (
-			<p className="text-muted">
-				{t("draft.match.numbers.lane", { down: missing(down[short]) })}
-			</p>
+		return marker(
+			t("draft.match.numbers.lane", { down: missing(down[short]) }),
+			<>
+				<span className="font-normal text-muted">
+					{t("draft.match.numbers.noContest")}
+				</span>
+				<TeamRoles side={short} roles={down[short]} dead={down[short]} />
+			</>,
 		);
 	}
 	const up = (side: Side) => 5 - down[side].length;
@@ -52,12 +77,24 @@ export function NumbersNote({
 			down: missing(down[first]),
 		},
 	);
-	return (
-		<p className="text-muted">
-			{text}
-			{down[first].length > 0 && down[second].length > 0 && (
-				<> {t("draft.match.numbers.rivals", { roles: roles(down[second]) })}</>
-			)}
-		</p>
+	const sentence =
+		down[first].length > 0 && down[second].length > 0
+			? `${text} ${t("draft.match.numbers.rivals", { roles: roles(down[second]) })}`
+			: text;
+	return marker(
+		sentence,
+		<>
+			<TeamRoles side={first} roles={ROLES} dead={down[first]} />
+			<span data-side={first} className="text-(--side)">
+				{up(first)}
+			</span>
+			<span className="font-normal text-muted">
+				{t("draft.match.numbers.versus")}
+			</span>
+			<span data-side={second} className="text-(--side)">
+				{up(second)}
+			</span>
+			<TeamRoles side={second} roles={ROLES} dead={down[second]} />
+		</>,
 	);
 }
