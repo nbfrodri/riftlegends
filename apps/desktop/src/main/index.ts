@@ -31,6 +31,7 @@ import { holdSingleInstance } from "./single-instance";
 import { registerSystemLocale } from "./system-locale";
 import {
 	createMainWindowOptions,
+	isWayland,
 	keepOpeningBounds,
 	secureNavigation,
 	windowPlacement,
@@ -70,6 +71,8 @@ async function start() {
 				settings.zoom,
 			),
 			settings.zoom,
+			// #933: hidden until its page paints, except on Wayland.
+			isWayland(process.platform, process.env),
 		),
 	);
 	mainWindow = window;
