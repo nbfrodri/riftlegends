@@ -1,0 +1,50 @@
+# Copias y guardado
+
+Planes: [13, persistencia](../plans/13-persistencia.md) y [28, gestor de carreras](../plans/28-gestor-de-carreras.md). Decisiones: [índice](../decisions/README.md#producto-y-alcance).
+
+**En resumen:** todo se guarda solo, tras cada acción. No hay botón de guardar. El juego hace copias por ti y puedes exportar una carrera a un fichero.
+
+## Guardado
+
+- Cada acción se guarda en disco antes de que veas su resultado. Si el juego se cierra de golpe, al volver estás en la última acción.
+- Puedes salir en cualquier momento, también a mitad de un draft: «Continuar» te devuelve al mismo punto.
+- Si el disco falla, sale **«No se pudo guardar»** con el motivo (disco lleno, sin permiso o error del disco). La carrera sigue como en el último guardado y la siguiente acción lo vuelve a intentar.
+
+## Tu carrera no cambia con las actualizaciones
+
+| Qué se actualiza | Qué pasa con tu carrera |
+| --- | --- |
+| Datos (jugadores, equipos, campeones) | Nada: cada carrera guarda su propia copia del contenido con que empezó |
+| La simulación | La carrera sigue con las reglas nuevas sin tocar lo ya jugado. El minuto a minuto de las series antiguas de la IA deja de estar disponible; su resultado y sus estadísticas, no |
+| Una carrera de una versión más nueva | No se abre hasta que actualices el juego |
+
+## Copias
+
+| Copia | Cuándo | Cuántas |
+| --- | --- | --- |
+| Mensual | Al empezar cada mes del juego | Las 3 últimas |
+| De seguridad | Antes de actualizar la carrera a una versión nueva o de restaurar una copia | La última |
+
+**Restaurar** una copia reemplaza la carrera y guarda la actual como copia de seguridad, así que se puede deshacer. En camino: la pantalla «Copias» y «Restaurar» (#809).
+
+## Ironman
+
+Se elige al crear la carrera y no cambia el juego: solo impide restaurar copias, salvo para recuperar una carrera dañada. Exportar e importar siguen.
+
+## Exportar e importar
+
+| Acción | Qué hace |
+| --- | --- |
+| Exportar | Guarda la carrera en un fichero `.rlcareer` donde elijas (no dentro de la carpeta de carreras). Sirve de copia manual o para llevarla a otro ordenador |
+| Importar | Crea **siempre una carrera nueva**; si el nombre se repite, añade « (2)». Rechaza ficheros que no sean carreras de Rift Legends o estén dañados |
+
+## Qué ves en pantalla
+
+| Dónde | Qué |
+| --- | --- |
+| Menú principal, Carrera | «Continuar» (la última jugada), «Nueva» y «Cargar» |
+| Cargar | Cada carrera con su equipo, fecha del juego, última vez abierta, tamaño e «Ironman»; «Abrir», «Exportar» y «Borrar» en cada fila e «Importar» arriba |
+| Borrar | Pide confirmación: borra la carrera y sus copias y no se puede deshacer |
+| Carrera dañada | «No se puede abrir» en su fila |
+
+Siguiente: [carrera y directiva](carrera.md).
