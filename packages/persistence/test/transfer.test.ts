@@ -149,6 +149,24 @@ describe("exporting a career (X1)", () => {
 		expect(contents(to)).toEqual(contents(file("c1")));
 	});
 
+	it("never touches a file of the user named like a temporary copy (#964)", async () => {
+		const careers = saved();
+		const user = ["c1.rlcareer.part", "c1.rlcareer.part-journal"];
+		for (const name of user) writeFileSync(join(outside(), name), name);
+		const to = await exported(careers);
+		expect(contents(to)).toEqual(contents(file("c1")));
+		// A failed export: a folder where the file goes cannot be replaced.
+		const folderThere = join(outside(), "dir.rlcareer");
+		mkdirSync(folderThere);
+		await expect(careers.export("c1", folderThere)).rejects.toThrow();
+		for (const name of user)
+			expect(readFileSync(join(outside(), name), "utf8")).toBe(name);
+		expect(readdirSync(folderThere)).toEqual([]);
+		expect(readdirSync(outside()).sort()).toEqual(
+			["c1.rlcareer", "dir.rlcareer", ...user].sort(),
+		);
+	});
+
 	it("does not know a career with no file, nor an id that is not one", async () => {
 		const careers = saved();
 		const to = join(outside(), "x.rlcareer");
