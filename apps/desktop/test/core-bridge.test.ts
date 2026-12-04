@@ -260,6 +260,44 @@ describe("facts (P5)", () => {
 });
 
 describe("timeout (P6)", () => {
+	it("lets an open wait behind a 15-second export without restarting the core", async () => {
+		const { bridge, cores, current } = setup(10_000);
+		const core = current();
+		core.emit("spawn");
+		const exported = bridge.exportCareer("c1", "/home/ana/c1.rlcareer");
+		const opened = bridge.open("quick");
+
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(core.killed).toBe(false);
+		core.reply(0, { ok: true });
+		await expect(exported).resolves.toEqual({ ok: true });
+
+		await vi.advanceTimersByTimeAsync(9_999);
+		expect(core.killed).toBe(false);
+		core.reply(1, { ok: true, sessionId: 1 });
+		await expect(opened).resolves.toEqual({ ok: true, sessionId: 1 });
+		expect(cores).toHaveLength(1);
+	});
+
+	it("lets a close wait behind a 15-second export and stops the core after its reply", async () => {
+		const { bridge, cores, current } = setup(10_000);
+		const core = current();
+		core.emit("spawn");
+		const exported = bridge.exportCareer("c1", "/home/ana/c1.rlcareer");
+		const closed = bridge.close();
+
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(core.killed).toBe(false);
+		core.reply(0, { ok: true });
+		await expect(exported).resolves.toEqual({ ok: true });
+		expect(core.killed).toBe(false);
+
+		core.reply(1, { ok: true });
+		await closed;
+		expect(core.killed).toBe(true);
+		expect(cores).toHaveLength(1);
+	});
+
 	it("fails a request with core-timeout and restarts the stuck process", async () => {
 		const { bridge, cores, current } = setup(500);
 		current().emit("spawn");
