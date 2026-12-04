@@ -4,7 +4,8 @@
  * who listens. Storage may be unavailable or hold junk: it never blocks the app.
  *
  * Strings are stored as they are and the rest as JSON, so a stored `es` or
- * `false` reads back the same.
+ * `false` reads back the same. `fallback` may be a function, read each time
+ * nothing valid is stored.
  */
 export interface StoredSetting<T> {
 	get(options?: { reload?: boolean }): T;
@@ -15,24 +16,26 @@ export interface StoredSetting<T> {
 export function storedSetting<T>(
 	key: string,
 	parse: (value: unknown) => T | null,
-	fallback: T,
+	fallback: T | (() => T),
 ): StoredSetting<T> {
+	const fallbackValue = () =>
+		typeof fallback === "function" ? (fallback as () => T)() : fallback;
 	let current: { value: T } | undefined;
 	const listeners = new Set<() => void>();
 
 	function read(): T {
 		try {
 			const raw = localStorage.getItem(key);
-			if (raw === null) return fallback;
+			if (raw === null) return fallbackValue();
 			let value: unknown = raw;
 			try {
 				value = JSON.parse(raw);
 			} catch {
 				// A plain string.
 			}
-			return parse(value) ?? fallback;
+			return parse(value) ?? fallbackValue();
 		} catch {
-			return fallback;
+			return fallbackValue();
 		}
 	}
 
