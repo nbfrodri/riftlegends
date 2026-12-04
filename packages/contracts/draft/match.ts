@@ -423,11 +423,14 @@ export const matchContent = z
 				/** One group of three, up from `first` until `despawn`; no respawn. */
 				grub: z.strictObject({ first: seconds, despawn: seconds }),
 				dragon: timer,
-				herald: timer,
+				/** Up from `first` until `despawn`, once: it does not respawn (#904). */
+				herald: z.strictObject({ first: seconds, despawn: seconds }),
 				baron: timer,
 				elder: timer,
 			}),
 			inhibitorRespawn: seconds,
+			/** Nexus towers are back this long after they fall (#883). */
+			nexusTowerRespawn: seconds,
 			deathTimer,
 			conversion,
 			/**
@@ -510,6 +513,11 @@ export const matchContent = z
 				kill: position,
 				assist: position,
 				tower: position,
+				/**
+				 * A nexus tower that has rebuilt and falls again pays the bounty of
+				 * a nexus turret: 50 gold to each player (#904).
+				 */
+				rebuiltNexusTower: position,
 				inhibitor: position,
 				/** Per grub, for the whole team. */
 				grub: position,
@@ -570,9 +578,11 @@ const mapSide = z.strictObject({
 	kills: position,
 	/** Towers this side has lost in each lane (0 to 3). */
 	towers: lanes,
-	/** Nexus towers this side has lost (0 to 2). */
+	/** Nexus towers this side has down (0 to 2); they rebuild (#883). */
 	nexusTowers: position,
-	/** Minute each lost inhibitor is back; null while it stands. */
+	/** Second of the game each nexus tower that is down is back, soonest first. */
+	nexusRespawns: z.array(position).max(2),
+	/** Second of the game each lost inhibitor is back; null while it stands (#904). */
 	inhibitors: lanesBack,
 	/** Dragons this side has taken. */
 	dragons: position,

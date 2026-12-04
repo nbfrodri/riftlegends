@@ -4,7 +4,11 @@ import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
-import type { Contest, ContestEvent } from "./contests/contest";
+import {
+	type Contest,
+	type ContestEvent,
+	windowSecond,
+} from "./contests/contest";
 import { CONVERSION_ID, stepWindow } from "./contests/conversion";
 import { FIGHT_CONTEST } from "./contests/fights";
 import { LANE_CONTESTS } from "./contests/lane";
@@ -51,7 +55,8 @@ const byOrder = (a: Step, b: Step) => a.second - b.second || a.id - b.id;
 /**
  * Plays one more minute. Each due contest draws from its own stream
  * `(seed, match, game, minute, contest)`, so adding one never moves the rest,
- * and its first draw is the second it happens at. The contests then resolve
+ * and its first draw is the second it happens at, taken into the contest's
+ * window when it has one (#904). The contests then resolve
  * one by one in (second, id) order, each over the state the earlier ones
  * left: their deaths, objectives and gold (plan 08, #528). A fight won in
  * numbers opens a window whose attempts take their place in that order, one at
@@ -77,7 +82,13 @@ export function playMinute(
 				deriveSeed(seed, SCOPES.match, game, minute, contest.id),
 			);
 			streams.set(contest, rng);
-			return { contest, id: contest.id, second: int(rng, 0, 59) };
+			const draw = int(rng, 0, 59);
+			const window = contest.window?.(current);
+			return {
+				contest,
+				id: contest.id,
+				second: window ? windowSecond(draw, window) : draw,
+			};
 		});
 	/** The next attempt of the window, if it falls in this minute. */
 	const schedule = () => {

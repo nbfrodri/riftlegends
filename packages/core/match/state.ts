@@ -36,7 +36,12 @@ import { type SpellThreat, spellPairs, spellThreats } from "./spells";
 import { type UltKit, ultKit } from "./ultimates";
 
 export { earnPassive } from "./economy";
-export { inhibitorDown, LANES, type Lane } from "./map-state";
+export {
+	inhibitorDown,
+	LANES,
+	type Lane,
+	nexusTowersDown,
+} from "./map-state";
 export { GRUBS, minuteOf, SOUL } from "./objective-state";
 
 export interface MatchSetup {
@@ -206,7 +211,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		barons: 0,
 		elders: 0,
 		towers: { top: 0, mid: 0, bot: 0 },
-		nexusTowers: 0,
+		nexusTowers: [0, 0],
 		inhibitors: { top: 0, mid: 0, bot: 0 },
 		buffs: { herald: 0, baron: 0, elder: 0 },
 	};
@@ -254,7 +259,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 	switch (e.kind) {
 		case "tower":
 		case "inhibitor":
-			lost = markStructure(lost, e, rules.inhibitorRespawn);
+			lost = markStructure(lost, e, rules);
 			break;
 		case "grub":
 		case "dragon":

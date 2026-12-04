@@ -1,4 +1,5 @@
 import { withTwentyFiveAttributes } from "./attributes";
+import { withRebuildingNexusTowers } from "./rules";
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
@@ -78,6 +79,9 @@ UPDATE meta SET
 	// v3 (plan 34, #901): the five attributes of plan 34 for each player of the
 	// content copy, from the player's own attributes and marked as estimated.
 	{ content: withTwentyFiveAttributes },
+	// v4 (#904, #883): the rules of the content copy, with the herald's despawn,
+	// the nexus towers' respawn and the rebuilt nexus tower's bounty.
+	{ content: withRebuildingNexusTowers },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

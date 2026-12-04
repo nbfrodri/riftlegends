@@ -23,7 +23,14 @@ import { applyEvents, createMatch, type MatchState, other } from "./state";
 
 const base = lazy(() => createMatch(matchSetup()));
 const { rules } = fictionalMatchContent;
-const NEVER = { grub: 999, dragon: 999, herald: 999, baron: 999, elder: 999 };
+/** Second of the game each objective is up: never, in these tests (#904). */
+const NEVER = {
+	grub: 99_999,
+	dragon: 99_999,
+	herald: 99_999,
+	baron: 99_999,
+	elder: 99_999,
+};
 
 /** A fight won by `side`; each kill of the loser is `[role, fightSecond, respawnAt]`. */
 function fight(
@@ -192,7 +199,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		const state: MatchState = {
 			...base(),
 			minute: 30,
-			objectives: { ...NEVER, baron: 20 },
+			objectives: { ...NEVER, baron: at(21, 0) },
 			window: open,
 		};
 		const { events } = stepWindow(dead(state), createRng(1));
@@ -296,7 +303,7 @@ const openBase = (state: MatchState, minute: number): MatchState => ({
 	red: {
 		...state.red,
 		towers: { top: 3, mid: 3, bot: 3 },
-		inhibitors: { top: minute + 4, mid: 0, bot: 0 },
+		inhibitors: { top: at(minute + 4, 0), mid: 0, bot: 0 },
 	},
 });
 
@@ -395,7 +402,10 @@ describe("D8 · closing the game after an ace (#530)", () => {
 	it("the nexus falls only in a window: a won push never takes it", () => {
 		const state: MatchState = {
 			...openBase(base(), 29),
-			red: { ...openBase(base(), 29).red, nexusTowers: 2 },
+			red: {
+				...openBase(base(), 29).red,
+				nexusTowers: [at(40, 0), at(40, 0)],
+			},
 		};
 		let took = 0;
 		for (let seed = 1; seed <= 60; seed++) {
@@ -412,5 +422,38 @@ describe("D8 · closing the game after an ace (#530)", () => {
 			took += events.filter((e) => e.kind === "nexus").length;
 		}
 		expect(took).toBe(0);
+	});
+
+	it("a rebuilt nexus tower falls in 40 % of the time and pays the nexus turret bounty (#904)", () => {
+		// It comes back at 40 % of its health (wiki, V26.01).
+		const open = openBase(base(), 29);
+		const window: ConversionWindow = {
+			side: "blue",
+			at: at(30, 5),
+			until: at(30, 5) + 400,
+			lead: 5,
+			started: true,
+		};
+		const take = (nexusTowers: readonly [number, number]) =>
+			stepWindow(
+				dead({
+					...open,
+					minute: 30,
+					red: { ...open.red, nexusTowers },
+					window,
+				}),
+				createRng(1),
+			);
+		const fresh = take([0, 0]);
+		expect(fresh.events[0]).toMatchObject({ kind: "tower", tier: 4 });
+		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.tower);
+		expect(fresh.window?.at).toBe(window.at + COST.tower);
+		const rebuilt = take([at(25, 0), 0]);
+		expect(rebuilt.events[0]).toMatchObject({ kind: "tower", tier: 4 });
+		expect(rebuilt.events[0]?.gold.blue).toBe(rules.economy.rebuiltNexusTower);
+		expect(rules.economy.rebuiltNexusTower).toBe(250);
+		// 40 % of the tower's seconds, rounded down.
+		const part = COST.tower * 40;
+		expect(rebuilt.window?.at).toBe(window.at + (part - (part % 100)) / 100);
 	});
 });
