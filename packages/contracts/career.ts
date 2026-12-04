@@ -18,7 +18,7 @@ const teamId = z.string().min(1).max(64);
  * A career's id, which names its file: the host makes it and the renderer
  * only names it, so it can never be a path (plan 13, P9).
  */
-const careerId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+export const careerId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const uint32 = z
 	.int()
 	.min(0)

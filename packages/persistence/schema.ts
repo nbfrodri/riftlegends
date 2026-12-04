@@ -54,7 +54,24 @@ export interface Migration {
  * The migrations of this build, in order. When adding one, freeze a career of
  * the version it leaves in `test/fixtures/schema-v<N>.sql`.
  */
-export const MIGRATIONS: readonly Migration[] = [];
+export const MIGRATIONS: readonly Migration[] = [
+	// v2 (plan 28, #804): what the career manager lists, which the core never
+	// reads. A v1 career takes its team and content from `career.created`.
+	{
+		sql: `
+ALTER TABLE meta ADD COLUMN name TEXT NOT NULL DEFAULT '';
+ALTER TABLE meta ADD COLUMN ironman INTEGER NOT NULL DEFAULT 0 CHECK (ironman IN (0, 1));
+ALTER TABLE meta ADD COLUMN team TEXT NOT NULL DEFAULT '';
+ALTER TABLE meta ADD COLUMN content_label TEXT NOT NULL DEFAULT '';
+ALTER TABLE meta ADD COLUMN last_opened TEXT NOT NULL DEFAULT '';
+UPDATE meta SET
+	team = coalesce((SELECT json_extract(fact, '$.team') FROM facts
+		WHERE type = 'career.created'), ''),
+	content_label = coalesce((SELECT json_extract(fact, '$.content') FROM facts
+		WHERE type = 'career.created'), '');
+`,
+	},
+];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
 export const schemaVersionOf = (migrations: readonly Migration[]) =>
