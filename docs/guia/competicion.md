@@ -1,0 +1,77 @@
+# Competición
+
+Planes: [12, formatos de competición](../plans/12-formatos-de-competicion.md) y [33, sorteo en vivo](../plans/33-sorteo-en-vivo.md). Decisiones: [competicion.md](../decisions/competicion.md).
+
+**En resumen:** una temporada son seis ligas y tres internacionales con sus formatos reales de 2026. En cada liga, los splits tienen fase regular y playoffs, y los mejores puestos dan plaza en First Stand, MSI y Worlds.
+
+## Calendario de un año
+
+| Competición | Qué es |
+| --- | --- |
+| Ligas (LCK, LPL, LEC, LCS, LCP, CBLOL) | Tres splits por año (Winter, Spring y Summer), cada uno con su formato |
+| First Stand | Primer internacional: dos grupos y semifinales cruzadas |
+| MSI | Play-in y cuadro de 8 en doble eliminación |
+| Worlds | Play-in, Swiss de 16 y eliminatoria de 8 |
+
+El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada fase empieza a lo sumo 7 días después que la real, hay hasta 4 series por día en cada competición y ningún equipo juega dos series el mismo día.
+
+## Formatos
+
+| Formato | Cómo funciona |
+| --- | --- |
+| Liga (round robin) | Todos contra todos, a una o dos vueltas |
+| Grupos | Varios grupos de liga; el sembrado reparte a los equipos |
+| Swiss | Cada ronda juegan equipos con el mismo balance, sin repetir rival; pasa quien llega a 3 victorias y cae quien llega a 3 derrotas |
+| Eliminación simple | Quien pierde, fuera |
+| Doble eliminación | Quien pierde en el cuadro superior cae al inferior; quien pierde en el inferior, fuera |
+
+**Bo1, Bo3 y Bo5:** al mejor de 1, 3 o 5 mapas. Con una casilla por victoria necesaria en el marcador.
+
+**Ejemplo de Worlds:** el Swiss es Bo1, salvo las series que clasifican o eliminan, que son Bo3. Pasan los 8 que llegan a 3 victorias; en cuartos, los 3-0 se cruzan con los 3-2.
+
+## Clasificación y desempates
+
+- Se ordena por series ganadas. Si hay empate, por los criterios de la competición, por defecto: diferencia de games, enfrentamiento directo y games ganados.
+- Algunas competiciones tienen los suyos (la LEC usa también el puesto en splits anteriores, la fuerza y el tiempo de sus victorias; el Swiss de Worlds y el de la LCP, menos series perdidas).
+- **Si el empate decide quién pasa**, se juega una serie de desempate (Bo3 por defecto). Si no, se sortea.
+- La tabla lo dice en palabras: «Lo decide el enfrentamiento directo: 2–1».
+
+## Plazas internacionales
+
+Plazas de cada región en 2026:
+
+| Internacional | LCK | LPL | LEC | LCP | LCS | CBLOL |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First Stand | 2 | 2 | 1 | 1 | 1 | 1 |
+| MSI | 2 | 2 | 2 | 2 | 2 | 1 |
+| Worlds | 4 | 4 | 3 | 3 | 3 | 2 |
+
+Cada liga reparte sus plazas por sus reglas: ganador de una fase, puesto en una clasificación o puntos. Si un equipo ya tiene plaza, la siguiente baja por la tabla. La columna **«Destino»** de la clasificación dice qué da cada puesto.
+
+**Prioridad del game 1:** en eliminatorias, el mejor sembrado; en liga y Swiss, sorteo. Después, el perdedor del mapa anterior (ver [draft](draft.md#antes-del-draft-lado-y-orden)).
+
+## Sorteos
+
+Solo los internacionales sortean; las ligas tienen el cuadro fijo por sembrado.
+
+| Sorteo | Reglas |
+| --- | --- |
+| First Stand, grupos | Cuatro bombos de dos; cada grupo toma uno de cada bombo; nunca dos de la misma liga |
+| MSI, cuadro | Cuatro niveles de dos; nivel 1 contra 4 y 2 contra 3; misma región en mitades opuestas |
+| Worlds, play-in | Libre |
+| Worlds, Swiss (ronda 1) | Por bombos, 1 contra 4 y 2 contra 3, sin misma región |
+| Worlds, cuartos | 3-0 contra 3-2; el resto, al azar |
+
+Cuando se conocen los equipos, el avance se para y se abre la **ceremonia**: bola a bola con «Siguiente» o «Saltar». Si una regla no se puede cumplir, el motivo sale en ese paso («Cruce de la misma región: no había otro posible»). «Ver sorteo» en el hub la repite.
+
+## Qué ves en pantalla
+
+| Dónde | Qué |
+| --- | --- |
+| Competición | Una fila por competición con su estado |
+| Clasificación | Una tabla por grupo, con «Destino» y el desempate en palabras |
+| Calendario | Vistas de día, semana y mes; series agrupadas por competición y fase |
+| Cuadro | Columnas por ronda (superior arriba, inferior abajo) o, en un Swiss, columnas por balance |
+| Página de equipo | Forma de las 5 últimas series, plantilla, campeones más jugados y sus series |
+
+Siguiente: [carrera y directiva](carrera.md).
