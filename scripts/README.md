@@ -5,11 +5,14 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | Script | Qué hace |
 | --- | --- |
 | `session-context.sh` | Muestra el contexto de una sesión nueva: rama, worktrees, handoffs abiertos de `docs/handoffs/` e issues asignados. En Claude Code lo lanza el hook `SessionStart`. |
-| `queue.sh` | Cola de fusión: espera a que termine un proceso y fusiona varios PR en orden con `ship.sh`. Para en el primer fallo o si el CI de `main` de un PR ya fusionado salió rojo; al final espera al CI de `main` de todos. |
-| `ship.sh` | Fusiona un PR: trae `origin/main` a la rama (merge, sin rebase), regenera las capturas visuales en el CI, espera el CI del PR, fusiona con squash, borra worktree y rama, y comprueba en segundo plano el CI de `main` en el commit fusionado. |
+| `queue.sh` | Cola de fusión: espera a que termine un proceso y fusiona varios PR en orden con `ship.sh`. Para en el primer fallo, si el CI de `main` de un PR ya fusionado salió rojo o si el último CI terminado de `main` está rojo; al final espera al CI de `main` de todos. Salta los PR que ya están en `main`. |
+| `ship.sh` | Fusiona un PR: trae a la rama las ramas de abajo ya fusionadas (si está apilada) y `origin/main` (merge, sin rebase), regenera las capturas visuales en el CI, espera el CI del PR, fusiona con squash, borra worktree y rama, y lanza `main-ci.sh`. |
+| `main-ci.sh` | Espera el CI de `main` en el commit fusionado y deja el resultado en `$RIFT_TMP/mainci-PR.status`. `ship.sh` lo lanza en su propia sesión (`setsid`), así que termina aunque la cola pare o se mate. |
+| `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
+| `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for`. |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
 
-Los archivos temporales van a `$RIFT_TMP` (por defecto `~/.cache/rift-tmp`). Los tests de `ship.sh` y `queue.sh` están en [`test/queue.test.ts`](test/queue.test.ts): usan repos git reales y un `gh` simulado ([`test/fake-gh.sh`](test/fake-gh.sh)).
+Los archivos temporales van a `$RIFT_TMP` (por defecto `~/.cache/rift-tmp`). Los PR fusionados por la cola dejan su último commit en `$RIFT_TMP/merged-heads` (ver [Ramas apiladas](#conflictos-al-traer-main)). Los tests de `ship.sh` y `queue.sh` están en [`test/queue.test.ts`](test/queue.test.ts): usan repos git reales y un `gh` simulado ([`test/fake-gh.sh`](test/fake-gh.sh)).
 
 ## Fusionar
 
@@ -23,7 +26,8 @@ scripts/queue.sh 0 "670 feat/123-slug ../riftlegends-123" "671 fix/124-slug ../r
 - El primer argumento es el PID al que esperar (`0`, ninguno). Sirve para encadenar una cola nueva detrás de otra en marcha: se pasa el PID de la anterior.
 - Cada PR va entre comillas: número, rama y ruta del worktree.
 - Una sola cola a la vez: dos colas en paralelo se pisan `main`.
-- **Ramas apiladas** (una rama creada desde otra aún sin fusionar): se encolan detrás de la de abajo. Al traer `main`, `ship.sh` resuelve solo los conflictos de la fusión con squash de la rama de abajo (ver [Conflictos al traer `main`](#conflictos-al-traer-main)).
+- **Ramas apiladas** (una rama creada desde otra aún sin fusionar): se encolan detrás de la de abajo. Antes de traer `main`, `ship.sh` trae el último commit de la rama de abajo ya fusionada, y resuelve solo los conflictos de su fusión con squash (ver [Conflictos al traer `main`](#conflictos-al-traer-main)).
+- Si un PR ya está entero en `main` (otro PR lo incluyó), `ship.sh` no lo fusiona: dice `already in main` y la cola sigue con el siguiente. Hay que cerrarlo a mano.
 
 ### Qué hace `ship.sh` cuando GitHub tarda
 
@@ -31,12 +35,13 @@ scripts/queue.sh 0 "670 feat/123-slug ../riftlegends-123" "671 fix/124-slug ../r
 | --- | --- |
 | El run de capturas no sale en la lista | Toma su id de la salida de `gh workflow run`. Si no viene, busca el run nuevo de la rama (no el de antes) cada 15 s durante 30 min; si no aparece, para con `no captures run`. |
 | El PR no tiene checks del CI | Los espera 5 min. Si no llegan, sube un commit vacío (`ci: retrigger checks`) y espera otros 5 min; si siguen sin llegar, para con `no CI checks`. |
-| El CI de `main` tras fusionar | Lo comprueba en segundo plano y deja el resultado en `$RIFT_TMP/mainci-PR.status`. Si el run no aparece en 30 min, el resultado es `missing`. |
+| El CI de `main` tras fusionar | Lo comprueba `main-ci.sh`, separado de la cola, y deja el resultado en `$RIFT_TMP/mainci-PR.status`. Si el run no aparece en 30 min, o no termina en 6 h, el resultado es `missing`. |
+| `gh` falla por la red | Reintenta 5 veces, cada 15 s, si el error es de conexión (`error connecting to api.github.com` y parecidos). Otros errores no se reintentan. |
 
 ## Leer el log
 
 ```sh
-grep -E "^[0-9]+ (MERGED|main|CI|CONFL|NOT|baselines|no|kept)|STOP|ALL-DONE" ~/.cache/rift-tmp/queue-670.log
+grep -E "^[0-9]+ (MERGED|main|CI|CONFL|NOT|baselines|no|kept|joined|already|decision)|STOP|ALL-DONE" ~/.cache/rift-tmp/queue-670.log
 ```
 
 | Línea | Significado |
@@ -47,13 +52,16 @@ grep -E "^[0-9]+ (MERGED|main|CI|CONFL|NOT|baselines|no|kept)|STOP|ALL-DONE" ~/.
 | `670 main CI success (RUN)` | El CI de `main` pasó en ese commit. Sale antes del siguiente PR si fue rojo, o al final. Con otro resultado (`failure`, `cancelled`, `missing`), la cola para: revisar el run. |
 | `670 CI FAIL` | Falla un check del PR; debajo, cuáles. |
 | `670 kept branch: fichero` | Conflicto resuelto con la versión de la rama (rama apilada). |
+| `670 joined keys: fichero` | Conflicto en un catálogo i18n resuelto con las claves de los dos lados. |
+| `670 already in main: …` | La rama no añade nada a `main`; no se fusiona y la cola sigue. Cerrar el PR. |
+| `670 decision log check failed …` | Tras fusionar, el test del registro de decisiones falla (normalmente, una fila repetida por `merge=union`). La fusión queda en el worktree sin subir; ver el log que indica. |
 | `670 baselines failed RUN` | Falló la regeneración de capturas. |
 | `670 no captures run …` | El run de capturas no apareció en 30 min. Reencolar. |
 | `670 no CI checks: pushed an empty commit` | GitHub no lanzó los checks; se relanzaron con un commit vacío. |
 | `670 no CI checks after the empty commit` | Tampoco con el commit vacío: mirar el estado de GitHub Actions y reencolar. |
 | `670 NOT MERGED` | No se pudo fusionar (normalmente `main` se movió); el worktree se conserva. |
 | `670 CONFLICTS: ficheros` | La fusión de `main` choca fuera de las capturas y `ship.sh` no la puede resolver sola. |
-| `STOP at …` / `STOP before …` | La cola paró en ese PR (o antes de él, por un CI de `main` rojo); los siguientes no se fusionaron. |
+| `STOP at …` / `STOP before …` | La cola paró en ese PR (o antes de él, por un CI de `main` rojo: de un PR de la cola o el último terminado en `main`); los siguientes no se fusionaron. |
 | `ALL-DONE` | Fusionados todos. |
 
 Las líneas `hint:` de `gh` se pueden ignorar.
@@ -61,26 +69,34 @@ Las líneas `hint:` de `gh` se pueden ignorar.
 ## Ante `CONFLICTS` o `STOP`
 
 1. Ir al worktree del PR y fusionar `origin/main` a mano (`git fetch && git merge origin/main`).
-2. Resolver los conflictos, pasar `verify` y hacer commit. Las capturas en conflicto no hace falta resolverlas: `ship.sh` toma las de `main` y las regenera.
+2. Resolver los conflictos, pasar `verify` y hacer commit. Las capturas en conflicto no hace falta resolverlas: `ship.sh` toma las de `main` y las regenera. Con `decision log check failed`, la fusión ya está hecha: borrar la fila que sobra y hacer commit.
 3. Volver a encolar ese PR y los que quedaron detrás, en una cola nueva y con otro nombre de log (`queue-670b.log`).
 
 Si el fallo es del CI (`CI FAIL` o `main CI failure`), diagnosticarlo antes de reencolar; nunca relajar un test para que pase.
 
 ## Conflictos al traer `main`
 
-`ship.sh` fusiona `origin/main` en la rama con rerere desactivado (no repite resoluciones grabadas). En cada fichero en conflicto:
+`ship.sh` fusiona con rerere desactivado (no repite resoluciones grabadas), en este orden:
+
+1. **Ramas de abajo ya fusionadas.** Cada commit de `$RIFT_TMP/merged-heads` con el que la rama comparte historia fuera de `main` (la rama salió de él o de un commit anterior de esa rama). Así entran los últimos cambios de la rama de abajo (por ejemplo, arreglos de revisión posteriores a crear la apilada) antes de que choquen con su squash en `main`. Los de PR sin relación no se tocan.
+2. **`origin/main`.**
+
+En cada fichero en conflicto:
 
 | Fichero | Qué hace |
 | --- | --- |
-| Capturas (`__screenshots__`) | Toma las de `main`; después se regeneran. |
-| La versión de `main` ya está en un commit propio de la rama (no alcanzable desde `main`) | Se queda con la de la rama: es la fusión con squash de la rama de abajo de una pila, que la rama ya tiene y mejoró. Lo dice `kept branch`. |
-| Cualquier otro | Aborta la fusión y para con `CONFLICTS`. |
+| Capturas (`__screenshots__`) | Toma las del otro lado; después se regeneran. |
+| Catálogos i18n (`packages/i18n/locales/*.json`) | Une las claves de los dos lados con `merge-locale.mjs` (`joined keys`). Si los dos dan un texto distinto a la misma clave, para. |
+| La versión del otro lado ya está en un commit propio de la rama (no alcanzable desde él) | Se queda con la de la rama: es la fusión con squash de la rama de abajo de una pila, que la rama ya tiene y mejoró. Lo dice `kept branch`. |
+| Cualquier otro | Aborta esa fusión y para con `CONFLICTS`. |
+
+Después, si la fusión cambió `docs/decisions/`, pasa `packages/ui-kit/test/decision-log.test.ts` en el worktree (necesita sus dependencias instaladas; `RIFT_DECISIONS_CHECK` cambia el comando) y para si falla. Por último, si la rama ya no añade nada a `main`, no la fusiona (`already in main`).
 
 ## Conflictos en el registro de decisiones
 
 Los PR añaden filas al final de las mismas tablas de `docs/decisions/`. `.gitattributes` fusiona esos ficheros con `merge=union`: el `git merge origin/main` de `ship.sh` conserva las filas de los dos lados y no para. Los ADR (`docs/decisions/0*.md`) siguen con la fusión normal.
 
-- Si dos PR cambian la **misma fila**, quedan las dos versiones. El test de guarda `packages/ui-kit/test/decision-log.test.ts` las detecta como fila repetida: borra la que sobra.
+- Si dos PR cambian la **misma fila**, quedan las dos versiones. El test de guarda `packages/ui-kit/test/decision-log.test.ts` las detecta como fila repetida y `ship.sh` lo pasa tras fusionar (`decision log check failed`): borra la que sobra.
 - GitHub no usa `merge=union`: puede decir que el PR tiene conflictos aunque la cola lo fusione sin problema.
 - Si aun así para en esos ficheros (por ejemplo, con un git sin `.gitattributes`), desde la raíz del worktree:
 
