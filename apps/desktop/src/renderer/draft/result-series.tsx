@@ -47,7 +47,7 @@ export function SeriesBanner(props: {
 	/** What the banner offers next to the score (a new series in the quick draft). */
 	action?: ReactNode;
 	/**
-	 * With the format, the score is win boxes in the last map's order and
+	 * With the format, the score is segmented lanes in the last map's order and
 	 * colours (#873); without it (the competition's series view), the number.
 	 */
 	format?: SeriesRules["format"] | undefined;
