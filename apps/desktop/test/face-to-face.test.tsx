@@ -397,6 +397,14 @@ test("#531: a dead player's photo and champion are greyed, with the seconds to r
 	expect(alive.querySelector("[data-respawn]")).toBeNull();
 });
 
+test("a dead player's champion badge turns grey but stays opaque (user request, 04-12)", async () => {
+	await renderDown();
+	const [redTop] = playerCells("red");
+	const badge = redTop?.querySelector<HTMLElement>("[data-part=champion]");
+	expect(badge?.className).toMatch(/\bgrayscale\b/);
+	expect(badge?.className).not.toMatch(/\bopacity-/);
+});
+
 test("#531: on both sides the champion badge paints over the player photo", async () => {
 	await renderDown();
 	// Red reverses the DOM order and the photo is positioned for the countdown,
