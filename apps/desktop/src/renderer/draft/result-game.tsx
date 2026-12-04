@@ -398,8 +398,9 @@ export function GameReport(props: {
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} />
 			{/* #1016: the differences take the height the disputes leave, down to
-			    their 190 px; past that the disputes scroll (#1065). */}
-			<div className="grid min-h-0 grid-rows-[minmax(190px,1fr)_minmax(0,auto)] gap-3">
+			    their 190 px; past that the disputes scroll (#1065). Its content never
+			    sets the height: the stats do (#380). */}
+			<div className="grid min-h-0 contain-size grid-rows-[minmax(190px,1fr)_minmax(0,auto)] gap-3">
 				<GapsTable
 					gaps={gapsOfGame(game, props.summary)}
 					options={options}
