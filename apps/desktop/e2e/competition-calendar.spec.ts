@@ -1,11 +1,13 @@
 import { expect, test } from "./fixtures";
 
 // #593: the calendar in its three views fits the window without page scroll,
-// from the Sandbox «Calendar» section and from a competition's tab.
+// from the Sandbox «Calendar» section and from a competition's tab. #990:
+// each day of the month shows the series that fit, at least `perDay`.
 
-for (const [width, height] of [
-	[1280, 720],
-	[1366, 768],
+for (const [width, height, perDay] of [
+	[1280, 720, 2],
+	[1366, 768, 2],
+	[1920, 1080, 5],
 ] as const) {
 	test(`the calendar views fit the window at ${width}x${height}`, async ({
 		appWindow,
@@ -49,6 +51,35 @@ for (const [width, height] of [
 		// Every day of the month is on screen, not only through the panel's scroll.
 		const box = await grid.boundingBox();
 		expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height);
+		// Every busy day names its leagues and adds up its series: those shown
+		// and «N more».
+		const days = await grid
+			.locator('tbody [role="gridcell"]')
+			.evaluateAll((cells) =>
+				cells
+					.filter((cell) =>
+						/\d series$/.test(cell.getAttribute("aria-label") ?? ""),
+					)
+					.map((cell) => ({
+						total: Number(
+							cell.getAttribute("aria-label")?.match(/(\d+) series$/)?.[1],
+						),
+						shown: cell.querySelectorAll("[data-series]").length,
+						more: Number(
+							[...cell.querySelectorAll("button")]
+								.map(({ textContent }) => textContent?.match(/^(\d+) more$/))
+								.find(Boolean)?.[1] ?? 0,
+						),
+						leagues: cell.querySelectorAll('ul[aria-label="Leagues"] li')
+							.length,
+					})),
+			);
+		expect(days.length).toBeGreaterThan(0);
+		for (const day of days) {
+			expect(day.shown + day.more).toBe(day.total);
+			expect(day.shown).toBeGreaterThanOrEqual(Math.min(day.total, perDay));
+			expect(day.leagues).toBeGreaterThan(0);
+		}
 
 		await appWindow.getByRole("radio", { name: "Day" }).check({ force: true });
 		await expect(appWindow.getByRole("list", { name: /\d{4}/ })).toBeVisible();
