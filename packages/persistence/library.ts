@@ -24,7 +24,7 @@ import {
 	safetyCopy,
 } from "./backups";
 import { saveFailure } from "./failure";
-import { inspect, type Row, readMeta, setMeta } from "./meta";
+import { inspect, readMeta, setMeta } from "./meta";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -36,6 +36,7 @@ import {
 	checkImport,
 	copyImport,
 	exportCareer,
+	forgetProjections,
 	MAX_IMPORT_BYTES,
 	uniqueName,
 } from "./transfer";
@@ -323,10 +324,10 @@ export function careerLibrary(
 			const meta = inspect(path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
-				const { sim_version } = db
+				const simVersion = db
 					.prepare("SELECT sim_version FROM meta")
-					.get() as Row;
-				return { ...read, simVersion: Number(sim_version) };
+					.get()?.sim_version;
+				return { ...read, simVersion: Number(simVersion) };
 			});
 			if (!meta) throw new CareerFileError("career-damaged", id);
 			if (meta.status === "too-new")
@@ -404,6 +405,7 @@ export function careerLibrary(
 				const checked = checkImport(part);
 				if (checked.status !== "ok")
 					throw new CareerFileError(checked.status, id);
+				forgetProjections(part);
 				let store: CareerStore;
 				try {
 					store = openCareer(part);

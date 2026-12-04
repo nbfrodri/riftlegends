@@ -292,6 +292,17 @@ describe("a safety copy before replacing the file (B2)", () => {
 		);
 	});
 
+	it("leaves a file it did not write, even with a temporary's name (#973)", () => {
+		v1("old");
+		mkdirSync(backups("old"), { recursive: true });
+		writeFileSync(join(backups("old"), "safety.sqlite.part"), "not ours");
+		library().open("old").close();
+		expect(copiesOf("old")).toEqual(["safety.sqlite", "safety.sqlite.part"]);
+		expect(
+			readFileSync(join(backups("old"), "safety.sqlite.part"), "utf8"),
+		).toBe("not ours");
+	});
+
 	it("makes no copy of a career that opening does not replace", () => {
 		const careers = library();
 		created(careers).store.close();

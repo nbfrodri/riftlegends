@@ -95,11 +95,12 @@ export const careerFiles = (
 		export: async (
 			message: Record<string, unknown>,
 		): Promise<{ ok: true } | Failure> => {
-			const { career, path } = message;
-			if (!careerId.safeParse(career).success) return invalid("career");
+			const career = careerId.safeParse(message.career);
+			const { path } = message;
+			if (!career.success) return invalid("career");
 			if (!isPath(path)) return invalid("path");
 			try {
-				await careers().export(career as string, path);
+				await careers().export(career.data, path);
 				return { ok: true };
 			} catch (error) {
 				const reason = saveFailure(error);

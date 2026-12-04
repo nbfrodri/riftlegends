@@ -278,8 +278,30 @@ function saved(folder: string, id: string) {
 			state: rows("SELECT * FROM state"),
 			series: rows("SELECT id, record FROM series ORDER BY rowid"),
 			facts: rows("SELECT position, type, fact FROM facts ORDER BY position"),
+			// Added to by each save (#731): the same after any reopen.
+			projections: {
+				meta: rows("SELECT * FROM projections_meta"),
+				honours: rows(
+					"SELECT * FROM projections_honours ORDER BY year, competition",
+				),
+				players: rows(
+					"SELECT * FROM projections_players ORDER BY year, player, champion",
+				),
+				headToHead: rows(
+					"SELECT * FROM projections_head_to_head ORDER BY year, team_a, team_b",
+				),
+			},
 		};
 	} finally {
 		db.close();
 	}
+}
+
+/** Plays the career's first day to its end, so it has saved series (#727). */
+export function playFirstDay(game: Client) {
+	const today = () =>
+		(game.query("season.overview", {}) as { day: number | null }).day;
+	const first = today();
+	const { step } = player(forge.team);
+	while (today() === first) step(game);
 }

@@ -1,9 +1,15 @@
+import { checkSavedCareer } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { openSession } from "../server/dispatcher";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
 import { careerCore, draftTurn } from "./career.fixtures";
 import { careerDispatcher } from "./handlers";
-import { careerContent, readCareer, saveCareer } from "./saved-career";
+import {
+	careerContent,
+	parseCareer,
+	readCareer,
+	saveCareer,
+} from "./saved-career";
 
 // Plan 13, P5 and P6 (#729): a career saves its state, its series rows and its
 // content copy, and reads them back with its own copy, whatever content the
@@ -43,11 +49,16 @@ function midSeries() {
 	throw new Error("the user never played");
 }
 
-const reread = (state: CareerState) =>
-	readCareer(noPackagedContent, {
-		content: careerContent(state),
-		...saveCareer(state),
-	});
+/** Reads back a saved career, which the host's check must accept (#966). */
+const reread = (state: CareerState) => {
+	const content = careerContent(state);
+	const checked = checkSavedCareer(
+		parseCareer({ content, ...saveCareer(state) }),
+	);
+	if (!checked)
+		throw new Error("The saved career is not one this build writes");
+	return readCareer(noPackagedContent, { ...checked, content });
+};
 
 describe("a saved career (P5, P6)", () => {
 	it("reads back the state it saved, with its own content copy", () => {
