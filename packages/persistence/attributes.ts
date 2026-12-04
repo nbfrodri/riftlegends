@@ -2,6 +2,7 @@
 // gets the five attributes of plan 34 from their own attributes (decision 5),
 // marked as estimated. The level is not recomputed. Frozen like the migration:
 // it does not read `PLAYER_ATTRIBUTES`, which later plans may change.
+import { z } from "zod";
 
 /** The twenty-five of v3, in the order a new career's copy has them. */
 const ORDER = [
@@ -49,10 +50,33 @@ const mean = (a: number, b: number) => {
 
 type Attributes = Record<string, number>;
 
-interface Copy {
-	content?: { players?: { id: string; estimated?: string[] }[] };
-	match?: { players?: { id: string; attributes: Attributes }[] };
-}
+/** What the migration reads of the copy; every other field is kept as it is. */
+const copySchema = z.looseObject({
+	content: z
+		.looseObject({
+			players: z
+				.array(
+					z.looseObject({
+						id: z.string(),
+						estimated: z.array(z.string()).optional(),
+					}),
+				)
+				.optional(),
+		})
+		.optional(),
+	match: z
+		.looseObject({
+			players: z
+				.array(
+					z.looseObject({
+						id: z.string(),
+						attributes: z.record(z.string(), z.number()),
+					}),
+				)
+				.optional(),
+		})
+		.optional(),
+});
 
 const inOrder = (keys: Iterable<string>) => {
 	const set = new Set(keys);
@@ -64,7 +88,7 @@ const inOrder = (keys: Iterable<string>) => {
 
 /** The content copy with the five for each player that lacks them. */
 export function withTwentyFiveAttributes(json: string): string {
-	const copy = JSON.parse(json) as Copy;
+	const copy = copySchema.parse(JSON.parse(json));
 	const added = new Map<string, string[]>();
 	for (const player of copy.match?.players ?? []) {
 		const { attributes } = player;
@@ -72,14 +96,18 @@ export function withTwentyFiveAttributes(json: string): string {
 		if (missing.length === 0) continue;
 		const all: Attributes = { ...attributes };
 		for (const key of missing) {
-			const [a, b] = FORMULA[key] as readonly [string, string];
-			const [x, y] = [attributes[a], attributes[b]];
+			const pair = FORMULA[key];
+			const [x, y] = pair ? [attributes[pair[0]], attributes[pair[1]]] : [];
+			const [a, b] = pair ?? [key, key];
 			if (x === undefined || y === undefined)
 				throw new Error(`Player ${player.id} has no ${a} or ${b}`);
 			all[key] = mean(x, y);
 		}
 		player.attributes = Object.fromEntries(
-			inOrder(Object.keys(all)).map((key) => [key, all[key] as number]),
+			inOrder(Object.keys(all)).flatMap((key) => {
+				const value = all[key];
+				return value === undefined ? [] : [[key, value]];
+			}),
 		);
 		added.set(player.id, missing);
 	}
