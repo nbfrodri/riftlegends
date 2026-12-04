@@ -153,7 +153,23 @@ mise exec -- pnpm data:champions [--offline] [--prior-games <n>] [--cache-dir <r
 
 Lee los snapshots de las seis ligas y el `champion-summary.json` de CommunityDragon (parche fijado en [champions.ts](champions.ts), solo ids, claves y clases). Descarga además los datos de juego de cada campeón (`characters/<id>/<id>.bin.json` y `lol.stringtable.json`, a la subcarpeta `kits` de la caché; ver [rasgos desde los datos del juego](../../docs/plans/11-datos-reales.md#rasgos-desde-los-datos-del-juego-340)). Escribe `champions.json`, `matchups.json`, `counters.json`, `synergies.json`, `kits.json`, `traits.json` y `provenance.json` en `packages/core/content/real/champions/`. Sin caché de los kits en modo offline, los rasgos pasan a estimados y la procedencia lo registra. `--prior-games` fija cuántas partidas dan el mismo peso al kit y a los resultados pro (20 por defecto).
 
-El tier es relativo a cada rol (#401): se ordena por la presencia con su prior y se reparte por cupos (S+ 3 %, S 8 %, A 17 %, B 27 %, C 30 %, D 15 %); con menos de 8 picks ponderados en el rol, como máximo B. Aprovecha dos temporadas anteriores con agregados de Cargo en la subcarpeta `history` de la caché. En modo offline el catálogo es obligatorio. Si faltan agregados históricos, el comando avisa, registra los años que faltan en la procedencia y genera con las temporadas disponibles. Las reglas, la mezcla y los mínimos de cobertura están en el [plan 11](../../docs/plans/11-datos-reales.md#base-de-reglas-y-mezcla-con-los-datos-pro-321).
+El tier es relativo a cada rol (#401): se ordena por la presencia con su prior y se reparte por cupos (S+ 3 %, S 8 %, A 17 %, B 27 %, C 30 %, D 15 %); con menos de 8 picks ponderados en el rol, como máximo B: cede su plaza por encima de B al siguiente con muestra, así que los cupos se cumplen. Junto al tier se publica `power` (#992): la puntuación de presencia en punto fijo (10.000 = 100 %), ajustada por los mínimos puntos necesarios para que ordenarla por cupos (empates por id) dé exactamente el tier publicado y conserve el orden dentro de cada tier. Las vistas del draft solo muestran el tier. Aprovecha dos temporadas anteriores con agregados de Cargo en la subcarpeta `history` de la caché. En modo offline el catálogo es obligatorio. Si faltan agregados históricos, el comando avisa, registra los años que faltan en la procedencia y genera con las temporadas disponibles. Las reglas, la mezcla y los mínimos de cobertura están en el [plan 11](../../docs/plans/11-datos-reales.md#base-de-reglas-y-mezcla-con-los-datos-pro-321).
+
+## Estilos regionales
+
+```sh
+mise exec -- pnpm data:region-styles
+```
+
+Sin red: lee los snapshots de las seis ligas y `champions/champions.json` y escribe `packages/core/content/real/region-styles.json` (validado con [region-styles](../../packages/contracts/meta/region-styles.ts)), con la procedencia CC BY-SA del snapshot. Es el estilo regional del [plan 18](../../docs/plans/18-meta-y-parches.md); dos ejecuciones dan los mismos bytes y un test comprueba que el fichero del repo está al día. Los sesgos van en punto fijo y ninguno pasa de `regionCap` (10.000).
+
+| Sesgo | Cómo se mide |
+| --- | --- |
+| Campeón y rol | Presencia en la liga (picks en el rol más vetos repartidos por su reparto de roles) frente a la media de las seis. Se compara su **puesto** en el rol, en pasos de tier con fracción (un puesto dentro de un tier es una fracción de paso). Se encoge con `n / (n + 20)`, donde `n` es lo que la liga lo juega o, si es más, lo que lo jugaría con la media: no jugarlo también cuenta. Solo se publican los distintos de 0. Lo que ya es lo mejor de su rol en la media no puede leerse más alto (Nautilus en la LEC) |
+| Identidad | Identidad principal de cada draft con el detector del plan 08 (`detectIdentities`). Sesgo = desviación relativa de su cuota frente a la media, encogida igual. Una identidad que ninguna liga juega no se publica |
+| Curva de poder | 0 salvo que las kills por minuto de la liga se alejen de la media un 10 % o más; entonces early y late en sentidos opuestos. En 2026 todas quedan en 0 (0,79 a 0,91 kills por minuto) |
+
+Una segunda división hereda el estilo de su región (`leagues`); el contenido ficticio y las ligas desconocidas son neutros ([`regionStyleFor`](../../packages/core/meta/region-style.ts)).
 
 ## Edad de los jugadores
 
