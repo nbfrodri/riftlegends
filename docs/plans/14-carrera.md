@@ -22,6 +22,18 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 
 **Ya decidido y no se reabre:** sin despido (19-11); la IA de cada equipo sale de su coach y no hay dificultad que elegir (21-11); antes de cada serie el usuario elige si draftea o delega (22-11); una serie empezada no se abandona (26-11); el avance se para en los sorteos (plan 33); un módulo `career` con un estado y una posición (plan 13).
 
+## Cómo se le explica al jugador
+
+Eres el manager de un equipo real y juegas su temporada. Al elegir equipo ves lo que espera la directiva, que depende del puesto del equipo en su liga: cuanto mejor es, más exige. Avanzas con «Continuar», que para solo cuando pasa algo tuyo: un sorteo, una reunión de la directiva, tu serie o el fin de la temporada. Antes de cada serie eliges jugar el draft tú o dejárselo al coach. Los objetivos no tienen consecuencias todavía: dan un veredicto (cumplido o no) en la reunión y en Inicio.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Nueva carrera | Ligas, equipos y la frase de la directiva («La directiva espera llegar a la final en todos los splits y clasificarse para Worlds») |
+| Barra lateral | Escudo, fecha del juego y «Continuar» (o el motivo por el que no se puede) |
+| Inicio | Próxima serie, objetivos con su estado y puesto, últimas 5 series y la clasificación alrededor de tu puesto |
+
+Guía: [carrera y directiva](../guia/carrera.md).
+
 ## 2. Lista de tests
 
 ### Menú principal y navegación (`apps/desktop/src/renderer`)

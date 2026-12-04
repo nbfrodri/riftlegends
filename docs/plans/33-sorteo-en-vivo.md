@@ -18,6 +18,18 @@ Lo que pidió el usuario y cómo se resolvió cada duda está en las [decisiones
 | Motivo de cada regla relajada en el paso que la rompe | Guardar la ceremonia en disco (plan 13: sale de los hechos) |
 | | Sonido (decisión D3) |
 
+## Cómo se le explica al jugador
+
+Los internacionales sortean sus grupos y cruces como en la realidad. Cuando se conocen los equipos, el avance se para y el sorteo se ve como una ceremonia, equipo a equipo, con «Siguiente» y «Saltar». Cada sorteo tiene sus reglas (por ejemplo, nunca dos equipos de la misma liga en un grupo); si una bola obliga a romper una, el motivo sale en ese mismo paso. Las ligas no sortean: su cuadro es fijo por sembrado.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Ceremonia | Bombos o niveles a la izquierda, el equipo recién sacado en el centro con su liga y su destino, y los grupos o series a la derecha |
+| Pie | El último paso en texto, «Equipo 4 de 8» y los botones |
+| Hub de la competición | «Ver sorteo» para volver a verlo |
+
+Guía: [competición](../guia/competicion.md#sorteos).
+
 ## 2. Lista de tests
 
 ### Núcleo y contratos (`packages/core/competition`, `packages/contracts/competition`)
