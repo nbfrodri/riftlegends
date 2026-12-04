@@ -231,6 +231,16 @@ El estado de la carrera guarda los objetivos y los ya resueltos; guardarlos en d
 
 Las dos reuniones son el mismo diálogo: al empezar, la lista de objetivos; tras resolver, el veredicto en una frase («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»).
 
+**Hecho en #817 (O6):**
+
+| Qué | Cómo |
+| --- | --- |
+| Diálogo | `careers/board-meeting.tsx`, `<dialog>` modal como la previa. Al empezar: «Objetivos de la temporada 2026» y la lista (objetivo y split). Tras resolver: una frase por veredicto («Objetivo cumplido: llegar a la final en LCK Winter Split. Acabasteis en el puesto 1.»). «Cerrar» o Esc. El nombre y la descripción del diálogo lo anuncian al lector |
+| Inicio de temporada | El primer «Continuar» de una carrera sin ningún día jugado para en la reunión, antes de jugar nada; el siguiente ya juega |
+| Veredictos | Tras cada lote, y antes de jugar si hay alguno pendiente, la carrera compara `career.overview` con lo ya visto. Los del mismo día van en una sola reunión, que sale antes de la previa de tu serie. Si tu serie, jugada con el draft o por el coach, da un veredicto, la reunión se abre al volver a Inicio, sin esperar a «Continuar» (usuario, 02-12) |
+| Visto | Sin hecho nuevo: la sesión lo guarda en la caché de consultas. Al reabrir, la temporada empezada y los veredictos anteriores cuentan como vistos |
+| Textos | Inicio y la reunión comparten cómo se dice cada objetivo (`careers/objective-text.ts`) |
+
 ### Efectos
 
 | Tema | Efecto |
