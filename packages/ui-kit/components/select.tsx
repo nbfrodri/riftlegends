@@ -97,7 +97,7 @@ export function SelectItem({
 		<Primitive.Item
 			data-slot="select-item"
 			className={withState(
-				"flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:font-semibold data-disabled:cursor-default data-disabled:text-muted",
+				"flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:not-data-selected:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:bg-action data-selected:font-semibold data-selected:text-on-action data-selected:data-highlighted:outline-on-action data-disabled:cursor-default data-disabled:not-data-selected:text-muted",
 				className,
 			)}
 			{...props}
@@ -113,7 +113,7 @@ export function SelectItem({
 				<Primitive.ItemText>{children}</Primitive.ItemText>
 			)}
 			<Primitive.ItemIndicator>
-				<Check aria-hidden="true" className="size-4 shrink-0 text-action" />
+				<Check aria-hidden="true" className="size-4 shrink-0" />
 			</Primitive.ItemIndicator>
 		</Primitive.Item>
 	);
