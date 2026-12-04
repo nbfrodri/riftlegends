@@ -127,6 +127,8 @@ function Player({
 	const inRow = showVision && vision !== undefined;
 	const dead = respawnIn !== undefined;
 	const dim = `${fade} ${dead ? "grayscale opacity-40" : ""}`;
+	// The champion badge greys without fading: see-through it looked odd (04-12).
+	const greyed = `${fade} ${dead ? "grayscale brightness-75" : ""}`;
 	const parts = player && [
 		<span key="photo" data-part="photo" className="relative flex">
 			<span data-dim className={`flex ${dim}`}>
@@ -152,7 +154,7 @@ function Player({
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${dim}`}
+			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
