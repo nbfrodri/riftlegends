@@ -1,0 +1,124 @@
+# Draft
+
+Planes: [06, reglas](../archive/plans/06-reglas-de-draft.md), [07, IA de draft](../archive/plans/07-ia-de-draft.md) y [09, draft en la app](../archive/plans/09-draft-rapido-en-la-app.md). Decisiones: [draft.md](../decisions/draft.md).
+
+**En resumen:** cada equipo veta 5 campeones y elige 5, por turnos y en el orden profesional. Quién elige primero, el lado del mapa y el fearless cambian lo que conviene. La IA rival decide con puntos que puedes leer en «Lectura de la IA».
+
+## Antes del draft: lado y orden
+
+Quien tiene prioridad elige **una** cosa: el lado del mapa (azul o rojo) o el orden de draft (primer o último pick). El rival elige la otra.
+
+| Mapa | Quién tiene prioridad |
+| --- | --- |
+| Game 1 | Sorteo en el draft rápido, en liga y en Swiss; en eliminatorias, el mejor sembrado |
+| Game 2 en adelante | El que perdió el mapa anterior |
+
+| Opción | Qué da |
+| --- | --- |
+| Primer pick | Abre el draft: picks 1, 4, 5, 8 y 9. Asegura el campeón más fuerte del parche |
+| Último pick | Cierra el draft: picks 2, 3, 6, 7 y 10. Puede responder al último pick rival con un counter |
+| Lado azul | Una ventaja pequeña: con equipos iguales, el azul gana entre el 50 y el 54 % (banda K5 del plan 08) |
+
+## Orden de vetos y picks
+
+«Primero» es el equipo con primer pick, sea cual sea su lado.
+
+| Fase | Turnos |
+| --- | --- |
+| Vetos 1 | Primero, Último, Primero, Último, Primero, Último |
+| Picks 1 | Primero, Último, Último, Primero, Primero, Último |
+| Vetos 2 | Último, Primero, Último, Primero |
+| Picks 2 | Último, Primero, Primero, Último |
+| Roles | Cada equipo reparte sus 5 campeones entre Top, Jungla, Mid, ADC y Support |
+
+- Un veto puede quedar vacío; un pick, no.
+- En **Roles** puedes intercambiar campeones entre tus titulares («Intercambiar» y clic en el otro). En las series de temporada cada fila muestra el balance del campeón en la competición y el del jugador con él.
+
+## Fearless
+
+| Modo | Regla | Por defecto |
+| --- | --- | --- |
+| Hard | Un campeón **elegido** en un mapa anterior no lo puede elegir nadie | Sí (Ajustes > Partida) |
+| Soft | Solo lo bloquea para el equipo que lo eligió | |
+| Sin | Cada mapa empieza con todos los campeones | |
+
+- Los vetos no bloquean: un campeón vetado en el mapa 1 se puede elegir en el 2.
+- El último mapa **no libera** campeones.
+- En una Bo5 hard se pueden gastar hasta 50 picks: cuanto más larga la serie, más pesan los pools profundos. La pestaña **Pools** muestra los principales y secundarios de los 10 titulares y qué les queda libre.
+
+**Ejemplo:** en el mapa 1 juegas Azir en mid. En hard, ni tú ni el rival podéis volver a elegirlo en la serie; en soft, el rival sí.
+
+## Temporizador
+
+Apagado por defecto. Con él, 20, 30, 45 o 60 s por turno (30 por defecto). Si se acaba, un veto queda vacío y un pick se elige al azar entre los libres.
+
+## Cómo piensa la IA
+
+La IA de cada equipo sale de su **coach**: su personalidad decide qué valora y su nivel, cuánto se equivoca. No hay dificultad que elegir.
+
+### Qué valora (los motivos de «Lectura de la IA»)
+
+| Motivo en pantalla | Qué mide |
+| --- | --- |
+| Fuerza en este parche | El tier del campeón en esa posición |
+| Dominio del jugador | Si es main, secundario o un pick débil del jugador de esa posición |
+| Enfrentamiento en línea | Counter al rival de la misma línea |
+| Encaje con otros campeones | Combos con sus picks |
+| Equilibrio del equipo | Cubrir tanque, engage, carry y peel, y mezclar daño físico y mágico |
+| Puede jugar en varios roles | Flex que su plantilla puede cubrir |
+| Encaje con la estrategia | Reforzar la identidad de su composición (desde dos picks) |
+| Valor en mapas posteriores | En fearless, guardar un campeón fuerte para otro mapa |
+| Asegurarlo con el primer pick | Con primer pick: flex y tier S o S+ en la primera fase |
+| Counter del último pick | Con último pick: counter en su último pick y no cerrar antes una línea que el rival aún puede esconder |
+| Mejores campeones del rival / Amenaza para el equipo | En los vetos: el comfort de un rival fuerte o lo que castiga su composición |
+| Efecto de la respuesta prevista | Si tu respuesta probable castiga ese pick |
+
+### Dificultad según el nivel del coach
+
+El nivel se ve en «Cuerpo técnico rival» como «N / 5».
+
+| Nivel | Dificultad | Elige entre | Mira tu respuesta | Conoce tus pools |
+| --- | --- | --- | --- | --- |
+| Menos de 2,5 | Fácil | Los 5 mejores, con bastante azar | No | No |
+| De 2,5 a menos de 4 | Normal | Los 3 mejores | Una réplica | Sí |
+| 4 o más | Difícil | Los 2 mejores, casi siempre el primero | Tu réplica y su respuesta | Sí |
+
+En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas sin romper la lógica.
+
+### Personalidades
+
+| Personalidad | Qué busca |
+| --- | --- |
+| Equilibrado | Todo por igual |
+| Meta | Lo más fuerte del parche |
+| Dominio del campeón | Lo que mejor dominan sus jugadores |
+| Contraelección | Responder en línea; guarda picks para el final |
+| Sorpresa | Campeones poco vistos que domina un jugador |
+| Arquitecto | Composición y combos alrededor de una identidad |
+| Inicio fuerte | Prioridad de líneas y primeros objetivos |
+| Escalado | Aguantar y ganar al final |
+| Flexible | Esconder posiciones con flex |
+| Veto a la estrella | Quitar sus campeones a tu mejor jugador |
+| Agotar reserva | En fearless, dejarte sin alternativas |
+| Líneas laterales | Splitpush y 1-3-1 |
+
+### Cómo leerla
+
+- **Lectura de la IA:** una entrada por decisión, la última arriba. «Motivos» y «En contra» con una barra de peso (alto, medio o bajo), sin cifras.
+- **Otras opciones:** lo que casi eligió («Casi empatado: pudo haberlo elegido», «Quedó fuera de su lista corta»).
+- **Respuesta que espera de ti:** el pick tuyo que intenta evitar o castigar. Si no lo haces, su cálculo falla.
+- Antes del draft, «Lado y orden» muestra el motivo de su elección («Motivo del coach: …»).
+
+**Ejemplo:** el rival tiene personalidad «Veto a la estrella» y tu mid es el mejor jugador de la partida. Espera vetos a sus mains. Si su pool es corto, en fearless hard se queda sin opciones en el mapa 3: ese es el momento de elegir primer pick y asegurarle su campeón.
+
+## Plan de partida
+
+Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugiere uno y dice por qué («Tus campeones escalan al final de la partida, así que no hay prisa»).
+
+| Palanca | Opciones |
+| --- | --- |
+| Ritmo | Lento (farmear y esperar), Equilibrado, Rápido (forzar peleas pronto) |
+| Objetivos | Dragones, Equilibrado, Barón |
+| Riesgo | Seguro (menos vuelcos para los dos), Equilibrado, Arriesgado (más premio y más formas de perder) |
+
+Siguiente: [composiciones](composiciones.md) y [cómo se decide una partida](partida.md).
