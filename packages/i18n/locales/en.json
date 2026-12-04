@@ -196,6 +196,7 @@
 	"champions.view": "View",
 	"champions.tiers": "Tier list",
 	"champions.list": "Full list",
+	"champions.tiersNote": "Quick draft tier list. Each career has its own, which changes with its patches.",
 	"champions.all": "All champions",
 	"champions.missing": "Download the game content in Settings to see the champions.",
 	"champions.toSettings": "Go to Settings",
