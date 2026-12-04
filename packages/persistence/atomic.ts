@@ -9,6 +9,38 @@ import { basename, dirname, join } from "node:path";
 // only what it created: a name that might be the user's file, such as
 // `<target>.part`, is never used, so it is never deleted.
 
+/** Windows refuses a rename onto a file another write is replacing at that
+ * moment; it clears up in milliseconds, so the rename is tried again. */
+const BUSY = new Set(["EPERM", "EACCES", "EBUSY"]);
+const TRIES = 10;
+const isBusy = (error: unknown) =>
+	BUSY.has((error as NodeJS.ErrnoException | null)?.code ?? "");
+/** Waits `ms` without a timer, for the sync path. */
+const pause = (ms: number) =>
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+const renameRetrying = (from: string, to: string) => {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return renameSync(from, to);
+		} catch (error) {
+			if (!isBusy(error) || attempt >= TRIES) throw error;
+			pause(attempt * 10);
+		}
+	}
+};
+
+const renameRetryingAsync = async (from: string, to: string) => {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await rename(from, to);
+		} catch (error) {
+			if (!isBusy(error) || attempt >= TRIES) throw error;
+			await new Promise((resolve) => setTimeout(resolve, attempt * 10));
+		}
+	}
+};
+
 /** The files SQLite may keep next to a database while it writes. */
 const JOURNALS = ["-wal", "-shm", "-journal"] as const;
 
@@ -28,7 +60,7 @@ const finish = (temporary: string, target: string) => {
 	} finally {
 		closeSync(fd);
 	}
-	renameSync(temporary, target);
+	renameRetrying(temporary, target);
 };
 
 /** As `finish`, without holding the event loop while the disk syncs. */
@@ -39,7 +71,7 @@ const finishAsync = async (temporary: string, target: string) => {
 	} finally {
 		await file.close();
 	}
-	await rename(temporary, target);
+	await renameRetryingAsync(temporary, target);
 };
 
 /** Removes the temporary and the journals SQLite may have made for it. */
@@ -74,7 +106,8 @@ export function writeAtomic(
 	};
 	try {
 		const written = write(temporary);
-		if (written instanceof Promise)
+		// A thenable, not `instanceof Promise`: a promise from another realm counts too.
+		if (written && typeof written.then === "function")
 			return written.then(() => finishAsync(temporary, target)).catch(fail);
 		finish(temporary, target);
 	} catch (error) {
