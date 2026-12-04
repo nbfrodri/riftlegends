@@ -3,7 +3,7 @@ import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import type { ChampionKit } from "./champion-kit-source.ts";
 import {
 	countsFor,
-	rankTiers,
+	rankPower,
 	recordPick,
 	roles,
 	type SeasonPresence,
@@ -188,7 +188,7 @@ export function deriveChampionContent(
 	const tiers = new Map(
 		roles.map((role) => [
 			role,
-			rankTiers(
+			rankPower(
 				scored.flatMap(({ id, scores }) => {
 					const row = scores.find((position) => position.role === role);
 					return row ? [{ id, score: row.score, samples: row.samples }] : [];
@@ -203,10 +203,10 @@ export function deriveChampionContent(
 		const champion: Champion = {
 			id,
 			name: id,
-			positions: scores.map(({ role }) => ({
-				role,
-				tier: tiers.get(role)?.get(id) ?? "D",
-			})),
+			positions: scores.map(({ role }) => {
+				const ranked = tiers.get(role)?.get(id);
+				return { role, tier: ranked?.tier ?? "D", power: ranked?.power ?? 0 };
+			}),
 			damage,
 			power,
 			archetypes: [...archetypes],

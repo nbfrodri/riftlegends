@@ -1,0 +1,5562 @@
+{
+	"provenance": {
+		"source": "Derived from the per-league picks and bans of Leaguepedia; see real/LICENSE",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
+		"retrievedAt": "2026-11-25T19:42:06.569Z",
+		"season": 2026,
+		"files": [
+			"lck.json",
+			"lpl.json",
+			"lec.json",
+			"lcp.json",
+			"lcs.json",
+			"cblol.json"
+		]
+	},
+	"regionCap": 10000,
+	"priorGames": 20,
+	"tempoThreshold": 1000,
+	"leagues": {
+		"CBLOL": "CBLOL",
+		"CBLOL Academy": "CBLOL",
+		"LCK": "LCK",
+		"LCK CL": "LCK",
+		"LCP": "LCP",
+		"LCS": "LCS",
+		"LDL": "LPL",
+		"LEC": "LEC",
+		"LFL": "LEC",
+		"LPL": "LPL",
+		"NACL": "LCS"
+	},
+	"regions": [
+		{
+			"region": "LCK",
+			"games": 502,
+			"tempo": {
+				"killsPerMinute": 9121,
+				"secondsPerGame": 1933
+			},
+			"champions": [
+				{
+					"champion": "Aatrox",
+					"role": "top",
+					"bias": -1592
+				},
+				{
+					"champion": "Aatrox",
+					"role": "jungle",
+					"bias": -1716
+				},
+				{
+					"champion": "Ahri",
+					"role": "mid",
+					"bias": -1650
+				},
+				{
+					"champion": "Akali",
+					"role": "top",
+					"bias": -373
+				},
+				{
+					"champion": "Akali",
+					"role": "mid",
+					"bias": -5447
+				},
+				{
+					"champion": "Ambessa",
+					"role": "top",
+					"bias": -3572
+				},
+				{
+					"champion": "Ambessa",
+					"role": "jungle",
+					"bias": 1480
+				},
+				{
+					"champion": "Amumu",
+					"role": "support",
+					"bias": -53
+				},
+				{
+					"champion": "Anivia",
+					"role": "top",
+					"bias": 1641
+				},
+				{
+					"champion": "Anivia",
+					"role": "mid",
+					"bias": 1599
+				},
+				{
+					"champion": "Anivia",
+					"role": "support",
+					"bias": -583
+				},
+				{
+					"champion": "Annie",
+					"role": "mid",
+					"bias": 5211
+				},
+				{
+					"champion": "Aphelios",
+					"role": "bot",
+					"bias": -710
+				},
+				{
+					"champion": "Ashe",
+					"role": "support",
+					"bias": 58
+				},
+				{
+					"champion": "Aurora",
+					"role": "top",
+					"bias": 412
+				},
+				{
+					"champion": "Aurora",
+					"role": "mid",
+					"bias": 3302
+				},
+				{
+					"champion": "Azir",
+					"role": "mid",
+					"bias": 1781
+				},
+				{
+					"champion": "Bard",
+					"role": "support",
+					"bias": 4690
+				},
+				{
+					"champion": "Blitzcrank",
+					"role": "support",
+					"bias": -536
+				},
+				{
+					"champion": "Braum",
+					"role": "support",
+					"bias": -386
+				},
+				{
+					"champion": "Camille",
+					"role": "support",
+					"bias": 3819
+				},
+				{
+					"champion": "Cassiopeia",
+					"role": "mid",
+					"bias": 1824
+				},
+				{
+					"champion": "Cassiopeia",
+					"role": "bot",
+					"bias": -454
+				},
+				{
+					"champion": "Chogath",
+					"role": "top",
+					"bias": 75
+				},
+				{
+					"champion": "Chogath",
+					"role": "jungle",
+					"bias": 608
+				},
+				{
+					"champion": "Corki",
+					"role": "mid",
+					"bias": 39
+				},
+				{
+					"champion": "Corki",
+					"role": "bot",
+					"bias": -1215
+				},
+				{
+					"champion": "Darius",
+					"role": "jungle",
+					"bias": -11
+				},
+				{
+					"champion": "Diana",
+					"role": "jungle",
+					"bias": 10
+				},
+				{
+					"champion": "Diana",
+					"role": "mid",
+					"bias": 88
+				},
+				{
+					"champion": "DrMundo",
+					"role": "jungle",
+					"bias": -596
+				},
+				{
+					"champion": "Draven",
+					"role": "bot",
+					"bias": 135
+				},
+				{
+					"champion": "Ekko",
+					"role": "mid",
+					"bias": 92
+				},
+				{
+					"champion": "Elise",
+					"role": "support",
+					"bias": 918
+				},
+				{
+					"champion": "Fiora",
+					"role": "top",
+					"bias": 286
+				},
+				{
+					"champion": "Galio",
+					"role": "top",
+					"bias": -216
+				},
+				{
+					"champion": "Galio",
+					"role": "mid",
+					"bias": -777
+				},
+				{
+					"champion": "Galio",
+					"role": "support",
+					"bias": 46
+				},
+				{
+					"champion": "Gangplank",
+					"role": "top",
+					"bias": 96
+				},
+				{
+					"champion": "Garen",
+					"role": "top",
+					"bias": -67
+				},
+				{
+					"champion": "Gnar",
+					"role": "top",
+					"bias": 1779
+				},
+				{
+					"champion": "Gragas",
+					"role": "top",
+					"bias": 476
+				},
+				{
+					"champion": "Graves",
+					"role": "jungle",
+					"bias": -189
+				},
+				{
+					"champion": "Gwen",
+					"role": "top",
+					"bias": -645
+				},
+				{
+					"champion": "Gwen",
+					"role": "jungle",
+					"bias": -32
+				},
+				{
+					"champion": "Hecarim",
+					"role": "jungle",
+					"bias": 598
+				},
+				{
+					"champion": "Hwei",
+					"role": "mid",
+					"bias": -239
+				},
+				{
+					"champion": "Illaoi",
+					"role": "top",
+					"bias": 1065
+				},
+				{
+					"champion": "Irelia",
+					"role": "top",
+					"bias": -149
+				},
+				{
+					"champion": "Irelia",
+					"role": "mid",
+					"bias": -174
+				},
+				{
+					"champion": "Ivern",
+					"role": "jungle",
+					"bias": -377
+				},
+				{
+					"champion": "Janna",
+					"role": "support",
+					"bias": -50
+				},
+				{
+					"champion": "JarvanIV",
+					"role": "jungle",
+					"bias": -4676
+				},
+				{
+					"champion": "Jax",
+					"role": "top",
+					"bias": -576
+				},
+				{
+					"champion": "Jax",
+					"role": "jungle",
+					"bias": 393
+				},
+				{
+					"champion": "Jayce",
+					"role": "jungle",
+					"bias": 613
+				},
+				{
+					"champion": "Jhin",
+					"role": "bot",
+					"bias": 1248
+				},
+				{
+					"champion": "KSante",
+					"role": "top",
+					"bias": 1764
+				},
+				{
+					"champion": "Kaisa",
+					"role": "bot",
+					"bias": -4619
+				},
+				{
+					"champion": "Kalista",
+					"role": "bot",
+					"bias": 3399
+				},
+				{
+					"champion": "Karma",
+					"role": "mid",
+					"bias": 81
+				},
+				{
+					"champion": "Karma",
+					"role": "support",
+					"bias": 4626
+				},
+				{
+					"champion": "Kayn",
+					"role": "jungle",
+					"bias": -16
+				},
+				{
+					"champion": "Kennen",
+					"role": "top",
+					"bias": 2258
+				},
+				{
+					"champion": "Khazix",
+					"role": "jungle",
+					"bias": 111
+				},
+				{
+					"champion": "Kindred",
+					"role": "jungle",
+					"bias": 185
+				},
+				{
+					"champion": "Kled",
+					"role": "top",
+					"bias": 657
+				},
+				{
+					"champion": "KogMaw",
+					"role": "bot",
+					"bias": 1673
+				},
+				{
+					"champion": "Leblanc",
+					"role": "mid",
+					"bias": -743
+				},
+				{
+					"champion": "Leona",
+					"role": "support",
+					"bias": -1830
+				},
+				{
+					"champion": "Lillia",
+					"role": "jungle",
+					"bias": 209
+				},
+				{
+					"champion": "Lissandra",
+					"role": "mid",
+					"bias": 268
+				},
+				{
+					"champion": "Locke",
+					"role": "mid",
+					"bias": -771
+				},
+				{
+					"champion": "Lulu",
+					"role": "support",
+					"bias": 2240
+				},
+				{
+					"champion": "Lux",
+					"role": "support",
+					"bias": 294
+				},
+				{
+					"champion": "Malphite",
+					"role": "top",
+					"bias": -909
+				},
+				{
+					"champion": "Malzahar",
+					"role": "mid",
+					"bias": 119
+				},
+				{
+					"champion": "Maokai",
+					"role": "jungle",
+					"bias": 473
+				},
+				{
+					"champion": "Maokai",
+					"role": "support",
+					"bias": 25
+				},
+				{
+					"champion": "Mel",
+					"role": "bot",
+					"bias": 1023
+				},
+				{
+					"champion": "Milio",
+					"role": "support",
+					"bias": 1944
+				},
+				{
+					"champion": "MissFortune",
+					"role": "bot",
+					"bias": 733
+				},
+				{
+					"champion": "Mordekaiser",
+					"role": "top",
+					"bias": 681
+				},
+				{
+					"champion": "Morgana",
+					"role": "support",
+					"bias": 95
+				},
+				{
+					"champion": "Nami",
+					"role": "support",
+					"bias": -1012
+				},
+				{
+					"champion": "Nasus",
+					"role": "top",
+					"bias": -411
+				},
+				{
+					"champion": "Nasus",
+					"role": "jungle",
+					"bias": -1206
+				},
+				{
+					"champion": "Nautilus",
+					"role": "support",
+					"bias": -9246
+				},
+				{
+					"champion": "Neeko",
+					"role": "mid",
+					"bias": 32
+				},
+				{
+					"champion": "Neeko",
+					"role": "support",
+					"bias": -2214
+				},
+				{
+					"champion": "Nidalee",
+					"role": "top",
+					"bias": 623
+				},
+				{
+					"champion": "Olaf",
+					"role": "top",
+					"bias": -679
+				},
+				{
+					"champion": "Olaf",
+					"role": "jungle",
+					"bias": -213
+				},
+				{
+					"champion": "Ornn",
+					"role": "top",
+					"bias": -3228
+				},
+				{
+					"champion": "Poppy",
+					"role": "top",
+					"bias": -491
+				},
+				{
+					"champion": "Poppy",
+					"role": "support",
+					"bias": -942
+				},
+				{
+					"champion": "Pyke",
+					"role": "support",
+					"bias": 397
+				},
+				{
+					"champion": "Qiyana",
+					"role": "jungle",
+					"bias": -1307
+				},
+				{
+					"champion": "Quinn",
+					"role": "top",
+					"bias": -39
+				},
+				{
+					"champion": "Rakan",
+					"role": "support",
+					"bias": -1024
+				},
+				{
+					"champion": "Rammus",
+					"role": "jungle",
+					"bias": 331
+				},
+				{
+					"champion": "RekSai",
+					"role": "top",
+					"bias": 1940
+				},
+				{
+					"champion": "RekSai",
+					"role": "jungle",
+					"bias": -355
+				},
+				{
+					"champion": "Rell",
+					"role": "support",
+					"bias": -2347
+				},
+				{
+					"champion": "Renata",
+					"role": "support",
+					"bias": 495
+				},
+				{
+					"champion": "Riven",
+					"role": "top",
+					"bias": -7
+				},
+				{
+					"champion": "Sejuani",
+					"role": "jungle",
+					"bias": 460
+				},
+				{
+					"champion": "Senna",
+					"role": "bot",
+					"bias": 389
+				},
+				{
+					"champion": "Senna",
+					"role": "support",
+					"bias": -190
+				},
+				{
+					"champion": "Seraphine",
+					"role": "bot",
+					"bias": 215
+				},
+				{
+					"champion": "Sett",
+					"role": "top",
+					"bias": -64
+				},
+				{
+					"champion": "Shen",
+					"role": "top",
+					"bias": -208
+				},
+				{
+					"champion": "Shen",
+					"role": "support",
+					"bias": 906
+				},
+				{
+					"champion": "Shyvana",
+					"role": "top",
+					"bias": -234
+				},
+				{
+					"champion": "Shyvana",
+					"role": "jungle",
+					"bias": -477
+				},
+				{
+					"champion": "Sion",
+					"role": "top",
+					"bias": -1708
+				},
+				{
+					"champion": "Skarner",
+					"role": "top",
+					"bias": 68
+				},
+				{
+					"champion": "Smolder",
+					"role": "mid",
+					"bias": 68
+				},
+				{
+					"champion": "Smolder",
+					"role": "bot",
+					"bias": -542
+				},
+				{
+					"champion": "Sona",
+					"role": "support",
+					"bias": 34
+				},
+				{
+					"champion": "Soraka",
+					"role": "support",
+					"bias": 93
+				},
+				{
+					"champion": "Swain",
+					"role": "top",
+					"bias": -46
+				},
+				{
+					"champion": "Swain",
+					"role": "mid",
+					"bias": -340
+				},
+				{
+					"champion": "Sylas",
+					"role": "mid",
+					"bias": -2301
+				},
+				{
+					"champion": "Syndra",
+					"role": "mid",
+					"bias": -4165
+				},
+				{
+					"champion": "Syndra",
+					"role": "bot",
+					"bias": -614
+				},
+				{
+					"champion": "Taliyah",
+					"role": "mid",
+					"bias": -817
+				},
+				{
+					"champion": "Talon",
+					"role": "jungle",
+					"bias": -15
+				},
+				{
+					"champion": "Taric",
+					"role": "support",
+					"bias": -94
+				},
+				{
+					"champion": "Thresh",
+					"role": "support",
+					"bias": -343
+				},
+				{
+					"champion": "Tristana",
+					"role": "top",
+					"bias": 187
+				},
+				{
+					"champion": "Tristana",
+					"role": "bot",
+					"bias": -282
+				},
+				{
+					"champion": "Trundle",
+					"role": "top",
+					"bias": 172
+				},
+				{
+					"champion": "Tryndamere",
+					"role": "top",
+					"bias": -49
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "top",
+					"bias": 691
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "mid",
+					"bias": 2998
+				},
+				{
+					"champion": "Udyr",
+					"role": "top",
+					"bias": -38
+				},
+				{
+					"champion": "Urgot",
+					"role": "top",
+					"bias": -172
+				},
+				{
+					"champion": "Vayne",
+					"role": "top",
+					"bias": 1672
+				},
+				{
+					"champion": "Vayne",
+					"role": "bot",
+					"bias": -153
+				},
+				{
+					"champion": "Vi",
+					"role": "jungle",
+					"bias": 4659
+				},
+				{
+					"champion": "Viego",
+					"role": "jungle",
+					"bias": -394
+				},
+				{
+					"champion": "Viktor",
+					"role": "mid",
+					"bias": -799
+				},
+				{
+					"champion": "Viktor",
+					"role": "bot",
+					"bias": -411
+				},
+				{
+					"champion": "Volibear",
+					"role": "top",
+					"bias": -2993
+				},
+				{
+					"champion": "Volibear",
+					"role": "jungle",
+					"bias": -346
+				},
+				{
+					"champion": "Warwick",
+					"role": "top",
+					"bias": -8
+				},
+				{
+					"champion": "Warwick",
+					"role": "jungle",
+					"bias": -12
+				},
+				{
+					"champion": "Xerath",
+					"role": "mid",
+					"bias": -126
+				},
+				{
+					"champion": "Xerath",
+					"role": "bot",
+					"bias": -392
+				},
+				{
+					"champion": "Yasuo",
+					"role": "top",
+					"bias": -439
+				},
+				{
+					"champion": "Yasuo",
+					"role": "mid",
+					"bias": -169
+				},
+				{
+					"champion": "Yasuo",
+					"role": "bot",
+					"bias": 97
+				},
+				{
+					"champion": "Yone",
+					"role": "top",
+					"bias": -265
+				},
+				{
+					"champion": "Yone",
+					"role": "mid",
+					"bias": 719
+				},
+				{
+					"champion": "Yorick",
+					"role": "top",
+					"bias": 1330
+				},
+				{
+					"champion": "Yuumi",
+					"role": "support",
+					"bias": 382
+				},
+				{
+					"champion": "Zaahen",
+					"role": "top",
+					"bias": -563
+				},
+				{
+					"champion": "Zaahen",
+					"role": "jungle",
+					"bias": -228
+				},
+				{
+					"champion": "Zac",
+					"role": "jungle",
+					"bias": 185
+				},
+				{
+					"champion": "Zed",
+					"role": "jungle",
+					"bias": 333
+				},
+				{
+					"champion": "Zed",
+					"role": "mid",
+					"bias": -14
+				},
+				{
+					"champion": "Zeri",
+					"role": "bot",
+					"bias": -474
+				},
+				{
+					"champion": "Ziggs",
+					"role": "bot",
+					"bias": 1104
+				},
+				{
+					"champion": "Zyra",
+					"role": "jungle",
+					"bias": -561
+				}
+			],
+			"identities": [
+				{
+					"identity": "ambush",
+					"share": 2570,
+					"bias": 823
+				},
+				{
+					"identity": "backline",
+					"share": 2251,
+					"bias": -796
+				},
+				{
+					"identity": "collapse",
+					"share": 4731,
+					"bias": 344
+				},
+				{
+					"identity": "dive",
+					"share": 249,
+					"bias": -1635
+				},
+				{
+					"identity": "earlyTempo",
+					"share": 70,
+					"bias": -1597
+				},
+				{
+					"identity": "lateScaling",
+					"share": 10,
+					"bias": -460
+				},
+				{
+					"identity": "sidelanes",
+					"share": 90,
+					"bias": 463
+				},
+				{
+					"identity": "siege",
+					"share": 30,
+					"bias": -836
+				}
+			],
+			"curve": {
+				"early": 0,
+				"mid": 0,
+				"late": 0
+			}
+		},
+		{
+			"region": "LPL",
+			"games": 675,
+			"tempo": {
+				"killsPerMinute": 8989,
+				"secondsPerGame": 1945
+			},
+			"champions": [
+				{
+					"champion": "Aatrox",
+					"role": "top",
+					"bias": -1815
+				},
+				{
+					"champion": "Aatrox",
+					"role": "jungle",
+					"bias": -4601
+				},
+				{
+					"champion": "Ahri",
+					"role": "mid",
+					"bias": 1773
+				},
+				{
+					"champion": "Akali",
+					"role": "top",
+					"bias": 225
+				},
+				{
+					"champion": "Akali",
+					"role": "mid",
+					"bias": -1860
+				},
+				{
+					"champion": "Amumu",
+					"role": "support",
+					"bias": -117
+				},
+				{
+					"champion": "Anivia",
+					"role": "top",
+					"bias": -1097
+				},
+				{
+					"champion": "Anivia",
+					"role": "mid",
+					"bias": -4117
+				},
+				{
+					"champion": "Anivia",
+					"role": "support",
+					"bias": -631
+				},
+				{
+					"champion": "Annie",
+					"role": "mid",
+					"bias": 1760
+				},
+				{
+					"champion": "Ashe",
+					"role": "bot",
+					"bias": 4340
+				},
+				{
+					"champion": "Ashe",
+					"role": "support",
+					"bias": 39
+				},
+				{
+					"champion": "AurelionSol",
+					"role": "mid",
+					"bias": -509
+				},
+				{
+					"champion": "Aurora",
+					"role": "mid",
+					"bias": 1737
+				},
+				{
+					"champion": "Bard",
+					"role": "support",
+					"bias": -4699
+				},
+				{
+					"champion": "Belveth",
+					"role": "jungle",
+					"bias": 277
+				},
+				{
+					"champion": "Blitzcrank",
+					"role": "support",
+					"bias": -573
+				},
+				{
+					"champion": "Braum",
+					"role": "support",
+					"bias": -450
+				},
+				{
+					"champion": "Caitlyn",
+					"role": "bot",
+					"bias": -5143
+				},
+				{
+					"champion": "Camille",
+					"role": "top",
+					"bias": -545
+				},
+				{
+					"champion": "Camille",
+					"role": "support",
+					"bias": 1892
+				},
+				{
+					"champion": "Cassiopeia",
+					"role": "mid",
+					"bias": 1864
+				},
+				{
+					"champion": "Chogath",
+					"role": "top",
+					"bias": -196
+				},
+				{
+					"champion": "Chogath",
+					"role": "jungle",
+					"bias": -169
+				},
+				{
+					"champion": "Corki",
+					"role": "mid",
+					"bias": 510
+				},
+				{
+					"champion": "Darius",
+					"role": "jungle",
+					"bias": -15
+				},
+				{
+					"champion": "Diana",
+					"role": "jungle",
+					"bias": -14
+				},
+				{
+					"champion": "Diana",
+					"role": "mid",
+					"bias": 445
+				},
+				{
+					"champion": "DrMundo",
+					"role": "top",
+					"bias": 378
+				},
+				{
+					"champion": "DrMundo",
+					"role": "jungle",
+					"bias": -654
+				},
+				{
+					"champion": "Draven",
+					"role": "bot",
+					"bias": 5154
+				},
+				{
+					"champion": "Ekko",
+					"role": "mid",
+					"bias": -81
+				},
+				{
+					"champion": "Elise",
+					"role": "support",
+					"bias": 507
+				},
+				{
+					"champion": "Fiora",
+					"role": "top",
+					"bias": 262
+				},
+				{
+					"champion": "Fizz",
+					"role": "mid",
+					"bias": 159
+				},
+				{
+					"champion": "Galio",
+					"role": "mid",
+					"bias": -1649
+				},
+				{
+					"champion": "Galio",
+					"role": "support",
+					"bias": 31
+				},
+				{
+					"champion": "Gangplank",
+					"role": "top",
+					"bias": 529
+				},
+				{
+					"champion": "Garen",
+					"role": "top",
+					"bias": -119
+				},
+				{
+					"champion": "Gragas",
+					"role": "top",
+					"bias": 325
+				},
+				{
+					"champion": "Gragas",
+					"role": "support",
+					"bias": 363
+				},
+				{
+					"champion": "Graves",
+					"role": "jungle",
+					"bias": 152
+				},
+				{
+					"champion": "Gwen",
+					"role": "top",
+					"bias": -2037
+				},
+				{
+					"champion": "Gwen",
+					"role": "jungle",
+					"bias": -127
+				},
+				{
+					"champion": "Hecarim",
+					"role": "jungle",
+					"bias": -35
+				},
+				{
+					"champion": "Hwei",
+					"role": "mid",
+					"bias": -852
+				},
+				{
+					"champion": "Illaoi",
+					"role": "top",
+					"bias": -49
+				},
+				{
+					"champion": "Irelia",
+					"role": "top",
+					"bias": -1151
+				},
+				{
+					"champion": "Irelia",
+					"role": "mid",
+					"bias": -339
+				},
+				{
+					"champion": "Ivern",
+					"role": "jungle",
+					"bias": -492
+				},
+				{
+					"champion": "Janna",
+					"role": "support",
+					"bias": -111
+				},
+				{
+					"champion": "JarvanIV",
+					"role": "jungle",
+					"bias": 4764
+				},
+				{
+					"champion": "Jax",
+					"role": "top",
+					"bias": 1339
+				},
+				{
+					"champion": "Jayce",
+					"role": "mid",
+					"bias": 187
+				},
+				{
+					"champion": "Jinx",
+					"role": "bot",
+					"bias": 824
+				},
+				{
+					"champion": "KSante",
+					"role": "top",
+					"bias": -3638
+				},
+				{
+					"champion": "Kaisa",
+					"role": "bot",
+					"bias": -1191
+				},
+				{
+					"champion": "Karma",
+					"role": "support",
+					"bias": 9325
+				},
+				{
+					"champion": "Kayn",
+					"role": "jungle",
+					"bias": -32
+				},
+				{
+					"champion": "Kennen",
+					"role": "top",
+					"bias": -2251
+				},
+				{
+					"champion": "Khazix",
+					"role": "jungle",
+					"bias": -415
+				},
+				{
+					"champion": "Kindred",
+					"role": "jungle",
+					"bias": 580
+				},
+				{
+					"champion": "Kled",
+					"role": "top",
+					"bias": -1062
+				},
+				{
+					"champion": "KogMaw",
+					"role": "bot",
+					"bias": 629
+				},
+				{
+					"champion": "Leblanc",
+					"role": "mid",
+					"bias": 2459
+				},
+				{
+					"champion": "LeeSin",
+					"role": "jungle",
+					"bias": -1813
+				},
+				{
+					"champion": "Leona",
+					"role": "support",
+					"bias": -3509
+				},
+				{
+					"champion": "Lillia",
+					"role": "jungle",
+					"bias": -40
+				},
+				{
+					"champion": "Locke",
+					"role": "mid",
+					"bias": -819
+				},
+				{
+					"champion": "Lux",
+					"role": "support",
+					"bias": 1224
+				},
+				{
+					"champion": "Malphite",
+					"role": "top",
+					"bias": 1604
+				},
+				{
+					"champion": "Malphite",
+					"role": "jungle",
+					"bias": 755
+				},
+				{
+					"champion": "Malzahar",
+					"role": "mid",
+					"bias": 1298
+				},
+				{
+					"champion": "Maokai",
+					"role": "jungle",
+					"bias": 1988
+				},
+				{
+					"champion": "Maokai",
+					"role": "support",
+					"bias": 66
+				},
+				{
+					"champion": "Mel",
+					"role": "bot",
+					"bias": -499
+				},
+				{
+					"champion": "Mel",
+					"role": "support",
+					"bias": 140
+				},
+				{
+					"champion": "Milio",
+					"role": "support",
+					"bias": -1033
+				},
+				{
+					"champion": "MissFortune",
+					"role": "bot",
+					"bias": 3214
+				},
+				{
+					"champion": "MonkeyKing",
+					"role": "jungle",
+					"bias": -2593
+				},
+				{
+					"champion": "Mordekaiser",
+					"role": "top",
+					"bias": 536
+				},
+				{
+					"champion": "Morgana",
+					"role": "support",
+					"bias": 63
+				},
+				{
+					"champion": "Naafiri",
+					"role": "jungle",
+					"bias": 5483
+				},
+				{
+					"champion": "Nami",
+					"role": "support",
+					"bias": 1064
+				},
+				{
+					"champion": "Nasus",
+					"role": "top",
+					"bias": -1013
+				},
+				{
+					"champion": "Nasus",
+					"role": "jungle",
+					"bias": -1104
+				},
+				{
+					"champion": "Nautilus",
+					"role": "support",
+					"bias": -4714
+				},
+				{
+					"champion": "Neeko",
+					"role": "mid",
+					"bias": -42
+				},
+				{
+					"champion": "Nidalee",
+					"role": "top",
+					"bias": 478
+				},
+				{
+					"champion": "Nidalee",
+					"role": "jungle",
+					"bias": 720
+				},
+				{
+					"champion": "Nocturne",
+					"role": "jungle",
+					"bias": -9526
+				},
+				{
+					"champion": "Olaf",
+					"role": "top",
+					"bias": -713
+				},
+				{
+					"champion": "Olaf",
+					"role": "jungle",
+					"bias": 918
+				},
+				{
+					"champion": "Ornn",
+					"role": "top",
+					"bias": -566
+				},
+				{
+					"champion": "Pantheon",
+					"role": "support",
+					"bias": -155
+				},
+				{
+					"champion": "Poppy",
+					"role": "top",
+					"bias": 810
+				},
+				{
+					"champion": "Poppy",
+					"role": "jungle",
+					"bias": 797
+				},
+				{
+					"champion": "Poppy",
+					"role": "support",
+					"bias": 2088
+				},
+				{
+					"champion": "Pyke",
+					"role": "support",
+					"bias": -841
+				},
+				{
+					"champion": "Qiyana",
+					"role": "jungle",
+					"bias": 754
+				},
+				{
+					"champion": "Quinn",
+					"role": "top",
+					"bias": -53
+				},
+				{
+					"champion": "Rakan",
+					"role": "support",
+					"bias": -2148
+				},
+				{
+					"champion": "Rammus",
+					"role": "jungle",
+					"bias": -6
+				},
+				{
+					"champion": "Rammus",
+					"role": "support",
+					"bias": 286
+				},
+				{
+					"champion": "RekSai",
+					"role": "top",
+					"bias": 1640
+				},
+				{
+					"champion": "RekSai",
+					"role": "jungle",
+					"bias": -92
+				},
+				{
+					"champion": "Rell",
+					"role": "support",
+					"bias": 984
+				},
+				{
+					"champion": "Renata",
+					"role": "support",
+					"bias": 519
+				},
+				{
+					"champion": "Renekton",
+					"role": "top",
+					"bias": 1809
+				},
+				{
+					"champion": "Riven",
+					"role": "top",
+					"bias": -19
+				},
+				{
+					"champion": "Ryze",
+					"role": "top",
+					"bias": -263
+				},
+				{
+					"champion": "Sejuani",
+					"role": "jungle",
+					"bias": -322
+				},
+				{
+					"champion": "Senna",
+					"role": "bot",
+					"bias": -462
+				},
+				{
+					"champion": "Senna",
+					"role": "support",
+					"bias": -348
+				},
+				{
+					"champion": "Seraphine",
+					"role": "bot",
+					"bias": 278
+				},
+				{
+					"champion": "Sett",
+					"role": "top",
+					"bias": -113
+				},
+				{
+					"champion": "Shen",
+					"role": "top",
+					"bias": 742
+				},
+				{
+					"champion": "Shyvana",
+					"role": "top",
+					"bias": -102
+				},
+				{
+					"champion": "Shyvana",
+					"role": "jungle",
+					"bias": 583
+				},
+				{
+					"champion": "Sion",
+					"role": "top",
+					"bias": 1794
+				},
+				{
+					"champion": "Sivir",
+					"role": "bot",
+					"bias": 3817
+				},
+				{
+					"champion": "Skarner",
+					"role": "top",
+					"bias": 90
+				},
+				{
+					"champion": "Skarner",
+					"role": "jungle",
+					"bias": -1496
+				},
+				{
+					"champion": "Smolder",
+					"role": "mid",
+					"bias": 163
+				},
+				{
+					"champion": "Smolder",
+					"role": "bot",
+					"bias": -867
+				},
+				{
+					"champion": "Sona",
+					"role": "support",
+					"bias": -241
+				},
+				{
+					"champion": "Soraka",
+					"role": "support",
+					"bias": -48
+				},
+				{
+					"champion": "Swain",
+					"role": "top",
+					"bias": -61
+				},
+				{
+					"champion": "Swain",
+					"role": "mid",
+					"bias": 82
+				},
+				{
+					"champion": "Sylas",
+					"role": "jungle",
+					"bias": 133
+				},
+				{
+					"champion": "Sylas",
+					"role": "mid",
+					"bias": 2468
+				},
+				{
+					"champion": "Syndra",
+					"role": "mid",
+					"bias": -4351
+				},
+				{
+					"champion": "Syndra",
+					"role": "bot",
+					"bias": -743
+				},
+				{
+					"champion": "TahmKench",
+					"role": "support",
+					"bias": 93
+				},
+				{
+					"champion": "Taliyah",
+					"role": "mid",
+					"bias": -6859
+				},
+				{
+					"champion": "Talon",
+					"role": "jungle",
+					"bias": -31
+				},
+				{
+					"champion": "Taric",
+					"role": "support",
+					"bias": -188
+				},
+				{
+					"champion": "Thresh",
+					"role": "support",
+					"bias": 968
+				},
+				{
+					"champion": "Tristana",
+					"role": "top",
+					"bias": 464
+				},
+				{
+					"champion": "Tristana",
+					"role": "mid",
+					"bias": -157
+				},
+				{
+					"champion": "Tristana",
+					"role": "bot",
+					"bias": -721
+				},
+				{
+					"champion": "Trundle",
+					"role": "top",
+					"bias": 268
+				},
+				{
+					"champion": "Tryndamere",
+					"role": "top",
+					"bias": 652
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "top",
+					"bias": 886
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "mid",
+					"bias": 6733
+				},
+				{
+					"champion": "Udyr",
+					"role": "top",
+					"bias": 1267
+				},
+				{
+					"champion": "Urgot",
+					"role": "top",
+					"bias": -271
+				},
+				{
+					"champion": "Vayne",
+					"role": "bot",
+					"bias": -583
+				},
+				{
+					"champion": "Veigar",
+					"role": "mid",
+					"bias": -12
+				},
+				{
+					"champion": "Velkoz",
+					"role": "support",
+					"bias": -19
+				},
+				{
+					"champion": "Vex",
+					"role": "mid",
+					"bias": -351
+				},
+				{
+					"champion": "Vi",
+					"role": "jungle",
+					"bias": 4744
+				},
+				{
+					"champion": "Viego",
+					"role": "jungle",
+					"bias": 1152
+				},
+				{
+					"champion": "Viktor",
+					"role": "bot",
+					"bias": -2334
+				},
+				{
+					"champion": "Vladimir",
+					"role": "top",
+					"bias": 888
+				},
+				{
+					"champion": "Vladimir",
+					"role": "bot",
+					"bias": 140
+				},
+				{
+					"champion": "Volibear",
+					"role": "top",
+					"bias": -3630
+				},
+				{
+					"champion": "Volibear",
+					"role": "jungle",
+					"bias": -452
+				},
+				{
+					"champion": "Warwick",
+					"role": "top",
+					"bias": -22
+				},
+				{
+					"champion": "Warwick",
+					"role": "jungle",
+					"bias": 203
+				},
+				{
+					"champion": "Xerath",
+					"role": "mid",
+					"bias": 98
+				},
+				{
+					"champion": "Xerath",
+					"role": "bot",
+					"bias": 1730
+				},
+				{
+					"champion": "XinZhao",
+					"role": "jungle",
+					"bias": -1845
+				},
+				{
+					"champion": "Yasuo",
+					"role": "top",
+					"bias": -486
+				},
+				{
+					"champion": "Yasuo",
+					"role": "mid",
+					"bias": -526
+				},
+				{
+					"champion": "Yasuo",
+					"role": "bot",
+					"bias": -64
+				},
+				{
+					"champion": "Yone",
+					"role": "top",
+					"bias": 180
+				},
+				{
+					"champion": "Yone",
+					"role": "mid",
+					"bias": 789
+				},
+				{
+					"champion": "Yorick",
+					"role": "top",
+					"bias": 1444
+				},
+				{
+					"champion": "Yunara",
+					"role": "bot",
+					"bias": -3026
+				},
+				{
+					"champion": "Yuumi",
+					"role": "support",
+					"bias": -316
+				},
+				{
+					"champion": "Zaahen",
+					"role": "jungle",
+					"bias": -269
+				},
+				{
+					"champion": "Zac",
+					"role": "jungle",
+					"bias": 64
+				},
+				{
+					"champion": "Zed",
+					"role": "jungle",
+					"bias": 60
+				},
+				{
+					"champion": "Zed",
+					"role": "mid",
+					"bias": 38
+				},
+				{
+					"champion": "Zeri",
+					"role": "bot",
+					"bias": -1063
+				},
+				{
+					"champion": "Ziggs",
+					"role": "mid",
+					"bias": 726
+				},
+				{
+					"champion": "Ziggs",
+					"role": "bot",
+					"bias": -1933
+				},
+				{
+					"champion": "Zoe",
+					"role": "mid",
+					"bias": -365
+				},
+				{
+					"champion": "Zyra",
+					"role": "jungle",
+					"bias": -91
+				}
+			],
+			"identities": [
+				{
+					"identity": "ambush",
+					"share": 2304,
+					"bias": -226
+				},
+				{
+					"identity": "backline",
+					"share": 2274,
+					"bias": -723
+				},
+				{
+					"identity": "collapse",
+					"share": 4741,
+					"bias": 368
+				},
+				{
+					"identity": "dive",
+					"share": 326,
+					"bias": -220
+				},
+				{
+					"identity": "earlyTempo",
+					"share": 207,
+					"bias": 4179
+				},
+				{
+					"identity": "lateScaling",
+					"share": 7,
+					"bias": -752
+				},
+				{
+					"identity": "sidelanes",
+					"share": 74,
+					"bias": -174
+				},
+				{
+					"identity": "siege",
+					"share": 67,
+					"bias": 972
+				}
+			],
+			"curve": {
+				"early": 0,
+				"mid": 0,
+				"late": 0
+			}
+		},
+		{
+			"region": "LEC",
+			"games": 383,
+			"tempo": {
+				"killsPerMinute": 8296,
+				"secondsPerGame": 2016
+			},
+			"champions": [
+				{
+					"champion": "Aatrox",
+					"role": "top",
+					"bias": 1847
+				},
+				{
+					"champion": "Aatrox",
+					"role": "jungle",
+					"bias": 1789
+				},
+				{
+					"champion": "Ahri",
+					"role": "mid",
+					"bias": -3129
+				},
+				{
+					"champion": "Akali",
+					"role": "top",
+					"bias": 415
+				},
+				{
+					"champion": "Akali",
+					"role": "mid",
+					"bias": -1768
+				},
+				{
+					"champion": "Alistar",
+					"role": "support",
+					"bias": 4107
+				},
+				{
+					"champion": "Ambessa",
+					"role": "top",
+					"bias": -5185
+				},
+				{
+					"champion": "Ambessa",
+					"role": "jungle",
+					"bias": -825
+				},
+				{
+					"champion": "Amumu",
+					"role": "support",
+					"bias": 95
+				},
+				{
+					"champion": "Anivia",
+					"role": "top",
+					"bias": 1555
+				},
+				{
+					"champion": "Anivia",
+					"role": "mid",
+					"bias": 5665
+				},
+				{
+					"champion": "Anivia",
+					"role": "support",
+					"bias": 443
+				},
+				{
+					"champion": "Annie",
+					"role": "mid",
+					"bias": -5473
+				},
+				{
+					"champion": "Ashe",
+					"role": "bot",
+					"bias": 1178
+				},
+				{
+					"champion": "Ashe",
+					"role": "support",
+					"bias": 11
+				},
+				{
+					"champion": "AurelionSol",
+					"role": "mid",
+					"bias": 893
+				},
+				{
+					"champion": "Aurora",
+					"role": "top",
+					"bias": -949
+				},
+				{
+					"champion": "Aurora",
+					"role": "mid",
+					"bias": -770
+				},
+				{
+					"champion": "Azir",
+					"role": "mid",
+					"bias": 3574
+				},
+				{
+					"champion": "Blitzcrank",
+					"role": "support",
+					"bias": -1179
+				},
+				{
+					"champion": "Braum",
+					"role": "support",
+					"bias": 845
+				},
+				{
+					"champion": "Caitlyn",
+					"role": "bot",
+					"bias": 2864
+				},
+				{
+					"champion": "Camille",
+					"role": "top",
+					"bias": -431
+				},
+				{
+					"champion": "Camille",
+					"role": "support",
+					"bias": -456
+				},
+				{
+					"champion": "Cassiopeia",
+					"role": "mid",
+					"bias": -1761
+				},
+				{
+					"champion": "Cassiopeia",
+					"role": "bot",
+					"bias": -388
+				},
+				{
+					"champion": "Chogath",
+					"role": "top",
+					"bias": 71
+				},
+				{
+					"champion": "Chogath",
+					"role": "jungle",
+					"bias": 136
+				},
+				{
+					"champion": "Corki",
+					"role": "mid",
+					"bias": 15
+				},
+				{
+					"champion": "Darius",
+					"role": "jungle",
+					"bias": 255
+				},
+				{
+					"champion": "Diana",
+					"role": "jungle",
+					"bias": -23
+				},
+				{
+					"champion": "Diana",
+					"role": "mid",
+					"bias": 26
+				},
+				{
+					"champion": "DrMundo",
+					"role": "top",
+					"bias": 766
+				},
+				{
+					"champion": "DrMundo",
+					"role": "jungle",
+					"bias": 4802
+				},
+				{
+					"champion": "Draven",
+					"role": "bot",
+					"bias": -534
+				},
+				{
+					"champion": "Ekko",
+					"role": "mid",
+					"bias": 227
+				},
+				{
+					"champion": "Elise",
+					"role": "support",
+					"bias": 741
+				},
+				{
+					"champion": "Galio",
+					"role": "top",
+					"bias": 452
+				},
+				{
+					"champion": "Galio",
+					"role": "mid",
+					"bias": -2908
+				},
+				{
+					"champion": "Galio",
+					"role": "support",
+					"bias": 346
+				},
+				{
+					"champion": "Gangplank",
+					"role": "top",
+					"bias": 50
+				},
+				{
+					"champion": "Garen",
+					"role": "top",
+					"bias": -52
+				},
+				{
+					"champion": "Gnar",
+					"role": "top",
+					"bias": 1744
+				},
+				{
+					"champion": "Gragas",
+					"role": "top",
+					"bias": -128
+				},
+				{
+					"champion": "Graves",
+					"role": "jungle",
+					"bias": 79
+				},
+				{
+					"champion": "Gwen",
+					"role": "top",
+					"bias": -595
+				},
+				{
+					"champion": "Gwen",
+					"role": "jungle",
+					"bias": 263
+				},
+				{
+					"champion": "Hecarim",
+					"role": "jungle",
+					"bias": -13
+				},
+				{
+					"champion": "Hwei",
+					"role": "mid",
+					"bias": -601
+				},
+				{
+					"champion": "Illaoi",
+					"role": "top",
+					"bias": -19
+				},
+				{
+					"champion": "Irelia",
+					"role": "top",
+					"bias": 1207
+				},
+				{
+					"champion": "Irelia",
+					"role": "mid",
+					"bias": 417
+				},
+				{
+					"champion": "Ivern",
+					"role": "jungle",
+					"bias": -187
+				},
+				{
+					"champion": "Janna",
+					"role": "support",
+					"bias": 95
+				},
+				{
+					"champion": "Jax",
+					"role": "top",
+					"bias": 525
+				},
+				{
+					"champion": "Jax",
+					"role": "jungle",
+					"bias": -65
+				},
+				{
+					"champion": "Jayce",
+					"role": "mid",
+					"bias": -136
+				},
+				{
+					"champion": "Jhin",
+					"role": "bot",
+					"bias": -1143
+				},
+				{
+					"champion": "Jinx",
+					"role": "bot",
+					"bias": 231
+				},
+				{
+					"champion": "KSante",
+					"role": "top",
+					"bias": 1728
+				},
+				{
+					"champion": "Kaisa",
+					"role": "bot",
+					"bias": 2274
+				},
+				{
+					"champion": "Kalista",
+					"role": "bot",
+					"bias": 582
+				},
+				{
+					"champion": "Karma",
+					"role": "mid",
+					"bias": 160
+				},
+				{
+					"champion": "Kayn",
+					"role": "jungle",
+					"bias": -12
+				},
+				{
+					"champion": "Kennen",
+					"role": "top",
+					"bias": -1211
+				},
+				{
+					"champion": "Kindred",
+					"role": "jungle",
+					"bias": -49
+				},
+				{
+					"champion": "Kled",
+					"role": "top",
+					"bias": 1728
+				},
+				{
+					"champion": "KogMaw",
+					"role": "bot",
+					"bias": -95
+				},
+				{
+					"champion": "Leblanc",
+					"role": "mid",
+					"bias": 2077
+				},
+				{
+					"champion": "LeeSin",
+					"role": "jungle",
+					"bias": -4153
+				},
+				{
+					"champion": "Leona",
+					"role": "support",
+					"bias": -845
+				},
+				{
+					"champion": "Lillia",
+					"role": "jungle",
+					"bias": 156
+				},
+				{
+					"champion": "Lissandra",
+					"role": "mid",
+					"bias": 388
+				},
+				{
+					"champion": "Locke",
+					"role": "mid",
+					"bias": 1439
+				},
+				{
+					"champion": "Lucian",
+					"role": "bot",
+					"bias": -7040
+				},
+				{
+					"champion": "Lulu",
+					"role": "support",
+					"bias": -4192
+				},
+				{
+					"champion": "Lux",
+					"role": "support",
+					"bias": 160
+				},
+				{
+					"champion": "Malphite",
+					"role": "top",
+					"bias": -3454
+				},
+				{
+					"champion": "Malphite",
+					"role": "jungle",
+					"bias": -3094
+				},
+				{
+					"champion": "Malzahar",
+					"role": "mid",
+					"bias": -93
+				},
+				{
+					"champion": "Maokai",
+					"role": "jungle",
+					"bias": -915
+				},
+				{
+					"champion": "Mel",
+					"role": "mid",
+					"bias": 284
+				},
+				{
+					"champion": "Mel",
+					"role": "bot",
+					"bias": -361
+				},
+				{
+					"champion": "Mel",
+					"role": "support",
+					"bias": -58
+				},
+				{
+					"champion": "Milio",
+					"role": "support",
+					"bias": -903
+				},
+				{
+					"champion": "MissFortune",
+					"role": "bot",
+					"bias": -1294
+				},
+				{
+					"champion": "MonkeyKing",
+					"role": "jungle",
+					"bias": 1672
+				},
+				{
+					"champion": "Mordekaiser",
+					"role": "top",
+					"bias": 51
+				},
+				{
+					"champion": "Morgana",
+					"role": "support",
+					"bias": -91
+				},
+				{
+					"champion": "Naafiri",
+					"role": "jungle",
+					"bias": -2958
+				},
+				{
+					"champion": "Nasus",
+					"role": "top",
+					"bias": -1082
+				},
+				{
+					"champion": "Nasus",
+					"role": "jungle",
+					"bias": -439
+				},
+				{
+					"champion": "Neeko",
+					"role": "mid",
+					"bias": 12
+				},
+				{
+					"champion": "Nidalee",
+					"role": "top",
+					"bias": 365
+				},
+				{
+					"champion": "Nidalee",
+					"role": "jungle",
+					"bias": 420
+				},
+				{
+					"champion": "Nocturne",
+					"role": "jungle",
+					"bias": -9194
+				},
+				{
+					"champion": "Olaf",
+					"role": "jungle",
+					"bias": 214
+				},
+				{
+					"champion": "Ornn",
+					"role": "top",
+					"bias": 486
+				},
+				{
+					"champion": "Pantheon",
+					"role": "support",
+					"bias": 97
+				},
+				{
+					"champion": "Poppy",
+					"role": "top",
+					"bias": 647
+				},
+				{
+					"champion": "Poppy",
+					"role": "jungle",
+					"bias": -668
+				},
+				{
+					"champion": "Poppy",
+					"role": "support",
+					"bias": -861
+				},
+				{
+					"champion": "Pyke",
+					"role": "support",
+					"bias": -960
+				},
+				{
+					"champion": "Qiyana",
+					"role": "jungle",
+					"bias": -1202
+				},
+				{
+					"champion": "Quinn",
+					"role": "top",
+					"bias": 143
+				},
+				{
+					"champion": "Rakan",
+					"role": "support",
+					"bias": 3080
+				},
+				{
+					"champion": "RekSai",
+					"role": "top",
+					"bias": -1787
+				},
+				{
+					"champion": "RekSai",
+					"role": "jungle",
+					"bias": 56
+				},
+				{
+					"champion": "Rell",
+					"role": "support",
+					"bias": 2736
+				},
+				{
+					"champion": "Renata",
+					"role": "support",
+					"bias": -402
+				},
+				{
+					"champion": "Renekton",
+					"role": "top",
+					"bias": -1686
+				},
+				{
+					"champion": "Ryze",
+					"role": "top",
+					"bias": 430
+				},
+				{
+					"champion": "Sejuani",
+					"role": "jungle",
+					"bias": 404
+				},
+				{
+					"champion": "Senna",
+					"role": "bot",
+					"bias": -1548
+				},
+				{
+					"champion": "Senna",
+					"role": "support",
+					"bias": -232
+				},
+				{
+					"champion": "Seraphine",
+					"role": "bot",
+					"bias": 814
+				},
+				{
+					"champion": "Seraphine",
+					"role": "support",
+					"bias": -3104
+				},
+				{
+					"champion": "Sett",
+					"role": "top",
+					"bias": -49
+				},
+				{
+					"champion": "Shen",
+					"role": "top",
+					"bias": -178
+				},
+				{
+					"champion": "Shyvana",
+					"role": "top",
+					"bias": 375
+				},
+				{
+					"champion": "Shyvana",
+					"role": "jungle",
+					"bias": -390
+				},
+				{
+					"champion": "Sion",
+					"role": "top",
+					"bias": 3389
+				},
+				{
+					"champion": "Sivir",
+					"role": "bot",
+					"bias": -1119
+				},
+				{
+					"champion": "Skarner",
+					"role": "top",
+					"bias": 61
+				},
+				{
+					"champion": "Skarner",
+					"role": "jungle",
+					"bias": 3720
+				},
+				{
+					"champion": "Smolder",
+					"role": "mid",
+					"bias": -39
+				},
+				{
+					"champion": "Smolder",
+					"role": "bot",
+					"bias": 516
+				},
+				{
+					"champion": "Sona",
+					"role": "support",
+					"bias": -160
+				},
+				{
+					"champion": "Soraka",
+					"role": "support",
+					"bias": 195
+				},
+				{
+					"champion": "Swain",
+					"role": "top",
+					"bias": -35
+				},
+				{
+					"champion": "Swain",
+					"role": "mid",
+					"bias": -169
+				},
+				{
+					"champion": "Sylas",
+					"role": "mid",
+					"bias": -1431
+				},
+				{
+					"champion": "Syndra",
+					"role": "mid",
+					"bias": -3959
+				},
+				{
+					"champion": "Syndra",
+					"role": "bot",
+					"bias": 266
+				},
+				{
+					"champion": "TahmKench",
+					"role": "support",
+					"bias": -122
+				},
+				{
+					"champion": "Taliyah",
+					"role": "mid",
+					"bias": 4048
+				},
+				{
+					"champion": "Talon",
+					"role": "jungle",
+					"bias": -12
+				},
+				{
+					"champion": "Taric",
+					"role": "support",
+					"bias": 316
+				},
+				{
+					"champion": "Thresh",
+					"role": "support",
+					"bias": 295
+				},
+				{
+					"champion": "Tristana",
+					"role": "top",
+					"bias": -572
+				},
+				{
+					"champion": "Tristana",
+					"role": "mid",
+					"bias": 309
+				},
+				{
+					"champion": "Trundle",
+					"role": "top",
+					"bias": -294
+				},
+				{
+					"champion": "Trundle",
+					"role": "jungle",
+					"bias": -658
+				},
+				{
+					"champion": "Tryndamere",
+					"role": "top",
+					"bias": -38
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "top",
+					"bias": 462
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "mid",
+					"bias": -413
+				},
+				{
+					"champion": "Udyr",
+					"role": "top",
+					"bias": -204
+				},
+				{
+					"champion": "Urgot",
+					"role": "top",
+					"bias": -133
+				},
+				{
+					"champion": "Varus",
+					"role": "top",
+					"bias": 1134
+				},
+				{
+					"champion": "Vayne",
+					"role": "bot",
+					"bias": -365
+				},
+				{
+					"champion": "Velkoz",
+					"role": "support",
+					"bias": 190
+				},
+				{
+					"champion": "Vex",
+					"role": "mid",
+					"bias": -365
+				},
+				{
+					"champion": "Vi",
+					"role": "jungle",
+					"bias": 9200
+				},
+				{
+					"champion": "Viktor",
+					"role": "mid",
+					"bias": 2401
+				},
+				{
+					"champion": "Viktor",
+					"role": "bot",
+					"bias": 850
+				},
+				{
+					"champion": "Vladimir",
+					"role": "bot",
+					"bias": 43
+				},
+				{
+					"champion": "Volibear",
+					"role": "top",
+					"bias": -1010
+				},
+				{
+					"champion": "Volibear",
+					"role": "jungle",
+					"bias": -171
+				},
+				{
+					"champion": "Warwick",
+					"role": "top",
+					"bias": 453
+				},
+				{
+					"champion": "Warwick",
+					"role": "jungle",
+					"bias": 104
+				},
+				{
+					"champion": "Xayah",
+					"role": "bot",
+					"bias": 2476
+				},
+				{
+					"champion": "Xerath",
+					"role": "mid",
+					"bias": -59
+				},
+				{
+					"champion": "Yasuo",
+					"role": "top",
+					"bias": 1360
+				},
+				{
+					"champion": "Yasuo",
+					"role": "mid",
+					"bias": 370
+				},
+				{
+					"champion": "Yasuo",
+					"role": "bot",
+					"bias": 109
+				},
+				{
+					"champion": "Yone",
+					"role": "top",
+					"bias": 343
+				},
+				{
+					"champion": "Yone",
+					"role": "mid",
+					"bias": 2030
+				},
+				{
+					"champion": "Yorick",
+					"role": "top",
+					"bias": -2921
+				},
+				{
+					"champion": "Yunara",
+					"role": "bot",
+					"bias": 2948
+				},
+				{
+					"champion": "Yuumi",
+					"role": "support",
+					"bias": -666
+				},
+				{
+					"champion": "Zaahen",
+					"role": "top",
+					"bias": 491
+				},
+				{
+					"champion": "Zaahen",
+					"role": "jungle",
+					"bias": 1802
+				},
+				{
+					"champion": "Zac",
+					"role": "jungle",
+					"bias": -54
+				},
+				{
+					"champion": "Zed",
+					"role": "mid",
+					"bias": 486
+				},
+				{
+					"champion": "Ziggs",
+					"role": "mid",
+					"bias": -915
+				},
+				{
+					"champion": "Ziggs",
+					"role": "bot",
+					"bias": -1673
+				},
+				{
+					"champion": "Zoe",
+					"role": "mid",
+					"bias": -553
+				},
+				{
+					"champion": "Zyra",
+					"role": "jungle",
+					"bias": -333
+				}
+			],
+			"identities": [
+				{
+					"identity": "ambush",
+					"share": 2402,
+					"bias": 160
+				},
+				{
+					"identity": "backline",
+					"share": 2715,
+					"bias": 935
+				},
+				{
+					"identity": "collapse",
+					"share": 4439,
+					"bias": -267
+				},
+				{
+					"identity": "dive",
+					"share": 222,
+					"bias": -1918
+				},
+				{
+					"identity": "earlyTempo",
+					"share": 104,
+					"bias": -429
+				},
+				{
+					"identity": "lateScaling",
+					"share": 13,
+					"bias": -249
+				},
+				{
+					"identity": "sidelanes",
+					"share": 65,
+					"bias": -375
+				},
+				{
+					"identity": "siege",
+					"share": 39,
+					"bias": -372
+				}
+			],
+			"curve": {
+				"early": 0,
+				"mid": 0,
+				"late": 0
+			}
+		},
+		{
+			"region": "LCP",
+			"games": 283,
+			"tempo": {
+				"killsPerMinute": 9123,
+				"secondsPerGame": 1948
+			},
+			"champions": [
+				{
+					"champion": "Aatrox",
+					"role": "top",
+					"bias": 666
+				},
+				{
+					"champion": "Ahri",
+					"role": "mid",
+					"bias": 1506
+				},
+				{
+					"champion": "Akali",
+					"role": "top",
+					"bias": -246
+				},
+				{
+					"champion": "Alistar",
+					"role": "support",
+					"bias": 3837
+				},
+				{
+					"champion": "Ambessa",
+					"role": "top",
+					"bias": 4177
+				},
+				{
+					"champion": "Ambessa",
+					"role": "jungle",
+					"bias": -346
+				},
+				{
+					"champion": "Amumu",
+					"role": "support",
+					"bias": -30
+				},
+				{
+					"champion": "Anivia",
+					"role": "top",
+					"bias": -805
+				},
+				{
+					"champion": "Anivia",
+					"role": "mid",
+					"bias": -661
+				},
+				{
+					"champion": "Anivia",
+					"role": "support",
+					"bias": -178
+				},
+				{
+					"champion": "Annie",
+					"role": "mid",
+					"bias": -726
+				},
+				{
+					"champion": "Ashe",
+					"role": "bot",
+					"bias": 3747
+				},
+				{
+					"champion": "Ashe",
+					"role": "support",
+					"bias": 50
+				},
+				{
+					"champion": "AurelionSol",
+					"role": "mid",
+					"bias": -39
+				},
+				{
+					"champion": "Aurora",
+					"role": "top",
+					"bias": -395
+				},
+				{
+					"champion": "Aurora",
+					"role": "mid",
+					"bias": 6138
+				},
+				{
+					"champion": "Azir",
+					"role": "mid",
+					"bias": -3160
+				},
+				{
+					"champion": "Blitzcrank",
+					"role": "support",
+					"bias": 1224
+				},
+				{
+					"champion": "Caitlyn",
+					"role": "bot",
+					"bias": -4518
+				},
+				{
+					"champion": "Camille",
+					"role": "top",
+					"bias": -737
+				},
+				{
+					"champion": "Camille",
+					"role": "support",
+					"bias": 798
+				},
+				{
+					"champion": "Chogath",
+					"role": "top",
+					"bias": 738
+				},
+				{
+					"champion": "Chogath",
+					"role": "jungle",
+					"bias": -1034
+				},
+				{
+					"champion": "Corki",
+					"role": "mid",
+					"bias": 40
+				},
+				{
+					"champion": "Corki",
+					"role": "bot",
+					"bias": 1107
+				},
+				{
+					"champion": "Diana",
+					"role": "jungle",
+					"bias": -6
+				},
+				{
+					"champion": "Diana",
+					"role": "mid",
+					"bias": -32
+				},
+				{
+					"champion": "DrMundo",
+					"role": "top",
+					"bias": 327
+				},
+				{
+					"champion": "DrMundo",
+					"role": "jungle",
+					"bias": 523
+				},
+				{
+					"champion": "Draven",
+					"role": "bot",
+					"bias": -488
+				},
+				{
+					"champion": "Ekko",
+					"role": "mid",
+					"bias": -67
+				},
+				{
+					"champion": "Elise",
+					"role": "support",
+					"bias": -112
+				},
+				{
+					"champion": "Ezreal",
+					"role": "bot",
+					"bias": 8693
+				},
+				{
+					"champion": "Galio",
+					"role": "top",
+					"bias": 729
+				},
+				{
+					"champion": "Galio",
+					"role": "support",
+					"bias": 46
+				},
+				{
+					"champion": "Gangplank",
+					"role": "top",
+					"bias": 167
+				},
+				{
+					"champion": "Garen",
+					"role": "top",
+					"bias": 167
+				},
+				{
+					"champion": "Gragas",
+					"role": "top",
+					"bias": -328
+				},
+				{
+					"champion": "Graves",
+					"role": "jungle",
+					"bias": 106
+				},
+				{
+					"champion": "Gwen",
+					"role": "top",
+					"bias": 1241
+				},
+				{
+					"champion": "Gwen",
+					"role": "jungle",
+					"bias": -37
+				},
+				{
+					"champion": "Hecarim",
+					"role": "jungle",
+					"bias": -5
+				},
+				{
+					"champion": "Hwei",
+					"role": "mid",
+					"bias": 222
+				},
+				{
+					"champion": "Illaoi",
+					"role": "top",
+					"bias": -14
+				},
+				{
+					"champion": "Irelia",
+					"role": "top",
+					"bias": -456
+				},
+				{
+					"champion": "Irelia",
+					"role": "mid",
+					"bias": -69
+				},
+				{
+					"champion": "Ivern",
+					"role": "jungle",
+					"bias": -168
+				},
+				{
+					"champion": "Janna",
+					"role": "support",
+					"bias": 193
+				},
+				{
+					"champion": "Jax",
+					"role": "top",
+					"bias": 514
+				},
+				{
+					"champion": "Jax",
+					"role": "jungle",
+					"bias": 640
+				},
+				{
+					"champion": "Jayce",
+					"role": "top",
+					"bias": -7644
+				},
+				{
+					"champion": "Jayce",
+					"role": "jungle",
+					"bias": 531
+				},
+				{
+					"champion": "Jayce",
+					"role": "mid",
+					"bias": 122
+				},
+				{
+					"champion": "Jhin",
+					"role": "bot",
+					"bias": -2136
+				},
+				{
+					"champion": "Jinx",
+					"role": "bot",
+					"bias": -1029
+				},
+				{
+					"champion": "KSante",
+					"role": "top",
+					"bias": 3273
+				},
+				{
+					"champion": "Kaisa",
+					"role": "bot",
+					"bias": 2160
+				},
+				{
+					"champion": "Kalista",
+					"role": "bot",
+					"bias": -1521
+				},
+				{
+					"champion": "Karma",
+					"role": "mid",
+					"bias": 56
+				},
+				{
+					"champion": "Karma",
+					"role": "support",
+					"bias": -2120
+				},
+				{
+					"champion": "Kayn",
+					"role": "jungle",
+					"bias": -4
+				},
+				{
+					"champion": "Kennen",
+					"role": "top",
+					"bias": -1024
+				},
+				{
+					"champion": "Khazix",
+					"role": "jungle",
+					"bias": 72
+				},
+				{
+					"champion": "Kindred",
+					"role": "jungle",
+					"bias": 106
+				},
+				{
+					"champion": "Kled",
+					"role": "top",
+					"bias": -458
+				},
+				{
+					"champion": "KogMaw",
+					"role": "bot",
+					"bias": -144
+				},
+				{
+					"champion": "LeeSin",
+					"role": "jungle",
+					"bias": 5143
+				},
+				{
+					"champion": "Lillia",
+					"role": "jungle",
+					"bias": -6
+				},
+				{
+					"champion": "Locke",
+					"role": "mid",
+					"bias": 2077
+				},
+				{
+					"champion": "Lulu",
+					"role": "support",
+					"bias": -1983
+				},
+				{
+					"champion": "Lux",
+					"role": "support",
+					"bias": -125
+				},
+				{
+					"champion": "Malphite",
+					"role": "top",
+					"bias": 1802
+				},
+				{
+					"champion": "Malphite",
+					"role": "jungle",
+					"bias": 1919
+				},
+				{
+					"champion": "Malzahar",
+					"role": "mid",
+					"bias": -42
+				},
+				{
+					"champion": "Maokai",
+					"role": "jungle",
+					"bias": -345
+				},
+				{
+					"champion": "Maokai",
+					"role": "support",
+					"bias": -7
+				},
+				{
+					"champion": "Mel",
+					"role": "bot",
+					"bias": 1244
+				},
+				{
+					"champion": "Mel",
+					"role": "support",
+					"bias": 176
+				},
+				{
+					"champion": "Milio",
+					"role": "support",
+					"bias": -4583
+				},
+				{
+					"champion": "MissFortune",
+					"role": "bot",
+					"bias": 1605
+				},
+				{
+					"champion": "Mordekaiser",
+					"role": "top",
+					"bias": -96
+				},
+				{
+					"champion": "Morgana",
+					"role": "support",
+					"bias": -34
+				},
+				{
+					"champion": "Nami",
+					"role": "support",
+					"bias": -5288
+				},
+				{
+					"champion": "Nasus",
+					"role": "top",
+					"bias": -252
+				},
+				{
+					"champion": "Nasus",
+					"role": "jungle",
+					"bias": -270
+				},
+				{
+					"champion": "Neeko",
+					"role": "mid",
+					"bias": 69
+				},
+				{
+					"champion": "Neeko",
+					"role": "support",
+					"bias": 2032
+				},
+				{
+					"champion": "Nidalee",
+					"role": "top",
+					"bias": -129
+				},
+				{
+					"champion": "Nidalee",
+					"role": "jungle",
+					"bias": -519
+				},
+				{
+					"champion": "Olaf",
+					"role": "top",
+					"bias": -1189
+				},
+				{
+					"champion": "Ornn",
+					"role": "top",
+					"bias": -1568
+				},
+				{
+					"champion": "Pantheon",
+					"role": "jungle",
+					"bias": -1717
+				},
+				{
+					"champion": "Pantheon",
+					"role": "support",
+					"bias": 240
+				},
+				{
+					"champion": "Poppy",
+					"role": "top",
+					"bias": -343
+				},
+				{
+					"champion": "Poppy",
+					"role": "jungle",
+					"bias": -634
+				},
+				{
+					"champion": "Poppy",
+					"role": "support",
+					"bias": 2666
+				},
+				{
+					"champion": "Pyke",
+					"role": "support",
+					"bias": 2985
+				},
+				{
+					"champion": "Qiyana",
+					"role": "jungle",
+					"bias": 1119
+				},
+				{
+					"champion": "Quinn",
+					"role": "top",
+					"bias": -15
+				},
+				{
+					"champion": "Rakan",
+					"role": "support",
+					"bias": -1797
+				},
+				{
+					"champion": "RekSai",
+					"role": "top",
+					"bias": -485
+				},
+				{
+					"champion": "RekSai",
+					"role": "jungle",
+					"bias": -42
+				},
+				{
+					"champion": "Rell",
+					"role": "support",
+					"bias": 1667
+				},
+				{
+					"champion": "Renata",
+					"role": "support",
+					"bias": -1394
+				},
+				{
+					"champion": "Riven",
+					"role": "top",
+					"bias": 333
+				},
+				{
+					"champion": "Ryze",
+					"role": "top",
+					"bias": -119
+				},
+				{
+					"champion": "Samira",
+					"role": "bot",
+					"bias": 413
+				},
+				{
+					"champion": "Sejuani",
+					"role": "jungle",
+					"bias": 716
+				},
+				{
+					"champion": "Senna",
+					"role": "support",
+					"bias": -110
+				},
+				{
+					"champion": "Seraphine",
+					"role": "bot",
+					"bias": 64
+				},
+				{
+					"champion": "Seraphine",
+					"role": "support",
+					"bias": -1951
+				},
+				{
+					"champion": "Sett",
+					"role": "top",
+					"bias": 949
+				},
+				{
+					"champion": "Shen",
+					"role": "top",
+					"bias": 316
+				},
+				{
+					"champion": "Shen",
+					"role": "support",
+					"bias": 4168
+				},
+				{
+					"champion": "Shyvana",
+					"role": "top",
+					"bias": -114
+				},
+				{
+					"champion": "Shyvana",
+					"role": "jungle",
+					"bias": -409
+				},
+				{
+					"champion": "Sivir",
+					"role": "bot",
+					"bias": 4430
+				},
+				{
+					"champion": "Skarner",
+					"role": "top",
+					"bias": 45
+				},
+				{
+					"champion": "Skarner",
+					"role": "jungle",
+					"bias": -2386
+				},
+				{
+					"champion": "Smolder",
+					"role": "mid",
+					"bias": -79
+				},
+				{
+					"champion": "Sona",
+					"role": "support",
+					"bias": -74
+				},
+				{
+					"champion": "Soraka",
+					"role": "support",
+					"bias": -98
+				},
+				{
+					"champion": "Swain",
+					"role": "top",
+					"bias": -17
+				},
+				{
+					"champion": "Swain",
+					"role": "mid",
+					"bias": 170
+				},
+				{
+					"champion": "Sylas",
+					"role": "jungle",
+					"bias": 69
+				},
+				{
+					"champion": "Sylas",
+					"role": "mid",
+					"bias": 3489
+				},
+				{
+					"champion": "Syndra",
+					"role": "mid",
+					"bias": -6638
+				},
+				{
+					"champion": "Syndra",
+					"role": "bot",
+					"bias": 631
+				},
+				{
+					"champion": "TahmKench",
+					"role": "support",
+					"bias": -148
+				},
+				{
+					"champion": "Taliyah",
+					"role": "mid",
+					"bias": 726
+				},
+				{
+					"champion": "Talon",
+					"role": "jungle",
+					"bias": 205
+				},
+				{
+					"champion": "Taric",
+					"role": "support",
+					"bias": 132
+				},
+				{
+					"champion": "Tristana",
+					"role": "top",
+					"bias": 279
+				},
+				{
+					"champion": "Tristana",
+					"role": "mid",
+					"bias": 77
+				},
+				{
+					"champion": "Tristana",
+					"role": "bot",
+					"bias": 145
+				},
+				{
+					"champion": "Trundle",
+					"role": "top",
+					"bias": -405
+				},
+				{
+					"champion": "Trundle",
+					"role": "jungle",
+					"bias": -1200
+				},
+				{
+					"champion": "Tryndamere",
+					"role": "top",
+					"bias": -19
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "top",
+					"bias": -1503
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "mid",
+					"bias": 591
+				},
+				{
+					"champion": "Udyr",
+					"role": "top",
+					"bias": 141
+				},
+				{
+					"champion": "Urgot",
+					"role": "top",
+					"bias": 1833
+				},
+				{
+					"champion": "Varus",
+					"role": "top",
+					"bias": -501
+				},
+				{
+					"champion": "Varus",
+					"role": "bot",
+					"bias": -8725
+				},
+				{
+					"champion": "Vayne",
+					"role": "top",
+					"bias": -616
+				},
+				{
+					"champion": "Vayne",
+					"role": "bot",
+					"bias": -100
+				},
+				{
+					"champion": "Vex",
+					"role": "mid",
+					"bias": -30
+				},
+				{
+					"champion": "Vi",
+					"role": "jungle",
+					"bias": -1758
+				},
+				{
+					"champion": "Viego",
+					"role": "jungle",
+					"bias": 507
+				},
+				{
+					"champion": "Viktor",
+					"role": "mid",
+					"bias": -4837
+				},
+				{
+					"champion": "Viktor",
+					"role": "bot",
+					"bias": -565
+				},
+				{
+					"champion": "Vladimir",
+					"role": "bot",
+					"bias": 413
+				},
+				{
+					"champion": "Volibear",
+					"role": "top",
+					"bias": 3502
+				},
+				{
+					"champion": "Volibear",
+					"role": "jungle",
+					"bias": 194
+				},
+				{
+					"champion": "Warwick",
+					"role": "top",
+					"bias": -5
+				},
+				{
+					"champion": "Xerath",
+					"role": "mid",
+					"bias": 48
+				},
+				{
+					"champion": "Xerath",
+					"role": "bot",
+					"bias": 730
+				},
+				{
+					"champion": "XinZhao",
+					"role": "jungle",
+					"bias": -1667
+				},
+				{
+					"champion": "Yasuo",
+					"role": "top",
+					"bias": -372
+				},
+				{
+					"champion": "Yasuo",
+					"role": "mid",
+					"bias": -98
+				},
+				{
+					"champion": "Yasuo",
+					"role": "bot",
+					"bias": -43
+				},
+				{
+					"champion": "Yone",
+					"role": "top",
+					"bias": -196
+				},
+				{
+					"champion": "Yone",
+					"role": "mid",
+					"bias": 1189
+				},
+				{
+					"champion": "Yorick",
+					"role": "top",
+					"bias": 551
+				},
+				{
+					"champion": "Yunara",
+					"role": "bot",
+					"bias": -4967
+				},
+				{
+					"champion": "Yuumi",
+					"role": "support",
+					"bias": -204
+				},
+				{
+					"champion": "Zaahen",
+					"role": "top",
+					"bias": -445
+				},
+				{
+					"champion": "Zaahen",
+					"role": "jungle",
+					"bias": -1097
+				},
+				{
+					"champion": "Zac",
+					"role": "jungle",
+					"bias": 106
+				},
+				{
+					"champion": "Zed",
+					"role": "mid",
+					"bias": -8
+				},
+				{
+					"champion": "Ziggs",
+					"role": "mid",
+					"bias": -306
+				},
+				{
+					"champion": "Ziggs",
+					"role": "bot",
+					"bias": -1507
+				},
+				{
+					"champion": "Zoe",
+					"role": "mid",
+					"bias": -231
+				},
+				{
+					"champion": "Zyra",
+					"role": "jungle",
+					"bias": 1724
+				}
+			],
+			"identities": [
+				{
+					"identity": "ambush",
+					"share": 1979,
+					"bias": -1406
+				},
+				{
+					"identity": "backline",
+					"share": 2261,
+					"bias": -715
+				},
+				{
+					"identity": "collapse",
+					"share": 4894,
+					"bias": 667
+				},
+				{
+					"identity": "dive",
+					"share": 530,
+					"bias": 3448
+				},
+				{
+					"identity": "earlyTempo",
+					"share": 177,
+					"bias": 1540
+				},
+				{
+					"identity": "lateScaling",
+					"share": 35,
+					"bias": 693
+				},
+				{
+					"identity": "sidelanes",
+					"share": 88,
+					"bias": 265
+				},
+				{
+					"identity": "siege",
+					"share": 35,
+					"bias": -382
+				}
+			],
+			"curve": {
+				"early": 0,
+				"mid": 0,
+				"late": 0
+			}
+		},
+		{
+			"region": "LCS",
+			"games": 260,
+			"tempo": {
+				"killsPerMinute": 7893,
+				"secondsPerGame": 1965
+			},
+			"champions": [
+				{
+					"champion": "Aatrox",
+					"role": "top",
+					"bias": -901
+				},
+				{
+					"champion": "Aatrox",
+					"role": "jungle",
+					"bias": -1796
+				},
+				{
+					"champion": "Ahri",
+					"role": "mid",
+					"bias": -6383
+				},
+				{
+					"champion": "Akali",
+					"role": "top",
+					"bias": -346
+				},
+				{
+					"champion": "Akali",
+					"role": "mid",
+					"bias": -1672
+				},
+				{
+					"champion": "Alistar",
+					"role": "support",
+					"bias": -1825
+				},
+				{
+					"champion": "Ambessa",
+					"role": "top",
+					"bias": -1624
+				},
+				{
+					"champion": "Amumu",
+					"role": "support",
+					"bias": 127
+				},
+				{
+					"champion": "Anivia",
+					"role": "top",
+					"bias": 872
+				},
+				{
+					"champion": "Anivia",
+					"role": "mid",
+					"bias": 1392
+				},
+				{
+					"champion": "Anivia",
+					"role": "support",
+					"bias": 777
+				},
+				{
+					"champion": "Annie",
+					"role": "mid",
+					"bias": 2987
+				},
+				{
+					"champion": "Aphelios",
+					"role": "bot",
+					"bias": -2235
+				},
+				{
+					"champion": "Ashe",
+					"role": "bot",
+					"bias": -3253
+				},
+				{
+					"champion": "Ashe",
+					"role": "support",
+					"bias": 15
+				},
+				{
+					"champion": "AurelionSol",
+					"role": "mid",
+					"bias": -348
+				},
+				{
+					"champion": "Aurora",
+					"role": "top",
+					"bias": 1803
+				},
+				{
+					"champion": "Aurora",
+					"role": "mid",
+					"bias": -2084
+				},
+				{
+					"champion": "Blitzcrank",
+					"role": "support",
+					"bias": 556
+				},
+				{
+					"champion": "Braum",
+					"role": "support",
+					"bias": -810
+				},
+				{
+					"champion": "Caitlyn",
+					"role": "bot",
+					"bias": 2646
+				},
+				{
+					"champion": "Camille",
+					"role": "top",
+					"bias": -351
+				},
+				{
+					"champion": "Camille",
+					"role": "support",
+					"bias": -389
+				},
+				{
+					"champion": "Cassiopeia",
+					"role": "mid",
+					"bias": 6062
+				},
+				{
+					"champion": "Chogath",
+					"role": "top",
+					"bias": -121
+				},
+				{
+					"champion": "Chogath",
+					"role": "jungle",
+					"bias": -401
+				},
+				{
+					"champion": "Corki",
+					"role": "mid",
+					"bias": 25
+				},
+				{
+					"champion": "Corki",
+					"role": "bot",
+					"bias": -1067
+				},
+				{
+					"champion": "Diana",
+					"role": "jungle",
+					"bias": 131
+				},
+				{
+					"champion": "Diana",
+					"role": "mid",
+					"bias": -39
+				},
+				{
+					"champion": "DrMundo",
+					"role": "top",
+					"bias": -92
+				},
+				{
+					"champion": "DrMundo",
+					"role": "jungle",
+					"bias": 1355
+				},
+				{
+					"champion": "Draven",
+					"role": "bot",
+					"bias": -226
+				},
+				{
+					"champion": "Ekko",
+					"role": "mid",
+					"bias": -76
+				},
+				{
+					"champion": "Elise",
+					"role": "support",
+					"bias": -209
+				},
+				{
+					"champion": "Galio",
+					"role": "top",
+					"bias": 627
+				},
+				{
+					"champion": "Galio",
+					"role": "mid",
+					"bias": -1311
+				},
+				{
+					"champion": "Galio",
+					"role": "support",
+					"bias": 36
+				},
+				{
+					"champion": "Gangplank",
+					"role": "top",
+					"bias": 119
+				},
+				{
+					"champion": "Garen",
+					"role": "top",
+					"bias": 566
+				},
+				{
+					"champion": "Gnar",
+					"role": "top",
+					"bias": 1619
+				},
+				{
+					"champion": "Gragas",
+					"role": "top",
+					"bias": 333
+				},
+				{
+					"champion": "Graves",
+					"role": "jungle",
+					"bias": -30
+				},
+				{
+					"champion": "Gwen",
+					"role": "jungle",
+					"bias": 150
+				},
+				{
+					"champion": "Hwei",
+					"role": "mid",
+					"bias": 536
+				},
+				{
+					"champion": "Illaoi",
+					"role": "top",
+					"bias": -6
+				},
+				{
+					"champion": "Irelia",
+					"role": "top",
+					"bias": 123
+				},
+				{
+					"champion": "Ivern",
+					"role": "jungle",
+					"bias": 741
+				},
+				{
+					"champion": "Janna",
+					"role": "support",
+					"bias": -26
+				},
+				{
+					"champion": "Jax",
+					"role": "top",
+					"bias": -447
+				},
+				{
+					"champion": "Jax",
+					"role": "jungle",
+					"bias": -275
+				},
+				{
+					"champion": "Jayce",
+					"role": "jungle",
+					"bias": -471
+				},
+				{
+					"champion": "Jayce",
+					"role": "mid",
+					"bias": 89
+				},
+				{
+					"champion": "Jhin",
+					"role": "bot",
+					"bias": 1045
+				},
+				{
+					"champion": "Jinx",
+					"role": "bot",
+					"bias": 167
+				},
+				{
+					"champion": "KSante",
+					"role": "top",
+					"bias": -1589
+				},
+				{
+					"champion": "Kalista",
+					"role": "bot",
+					"bias": 1636
+				},
+				{
+					"champion": "Karma",
+					"role": "mid",
+					"bias": 33
+				},
+				{
+					"champion": "Karma",
+					"role": "support",
+					"bias": 8609
+				},
+				{
+					"champion": "Kennen",
+					"role": "top",
+					"bias": -1838
+				},
+				{
+					"champion": "Khazix",
+					"role": "jungle",
+					"bias": 256
+				},
+				{
+					"champion": "Kindred",
+					"role": "jungle",
+					"bias": -11
+				},
+				{
+					"champion": "Kled",
+					"role": "top",
+					"bias": 111
+				},
+				{
+					"champion": "KogMaw",
+					"role": "bot",
+					"bias": 200
+				},
+				{
+					"champion": "Leblanc",
+					"role": "mid",
+					"bias": -1200
+				},
+				{
+					"champion": "Leona",
+					"role": "support",
+					"bias": -2197
+				},
+				{
+					"champion": "Lissandra",
+					"role": "mid",
+					"bias": 162
+				},
+				{
+					"champion": "Locke",
+					"role": "mid",
+					"bias": -1270
+				},
+				{
+					"champion": "Lux",
+					"role": "support",
+					"bias": 238
+				},
+				{
+					"champion": "Malphite",
+					"role": "jungle",
+					"bias": -1075
+				},
+				{
+					"champion": "Malzahar",
+					"role": "mid",
+					"bias": -51
+				},
+				{
+					"champion": "Maokai",
+					"role": "jungle",
+					"bias": -527
+				},
+				{
+					"champion": "Maokai",
+					"role": "support",
+					"bias": 26
+				},
+				{
+					"champion": "Mel",
+					"role": "mid",
+					"bias": -677
+				},
+				{
+					"champion": "Mel",
+					"role": "bot",
+					"bias": -554
+				},
+				{
+					"champion": "MissFortune",
+					"role": "bot",
+					"bias": -555
+				},
+				{
+					"champion": "Mordekaiser",
+					"role": "top",
+					"bias": 119
+				},
+				{
+					"champion": "Morgana",
+					"role": "support",
+					"bias": 129
+				},
+				{
+					"champion": "Nami",
+					"role": "support",
+					"bias": 1833
+				},
+				{
+					"champion": "Nasus",
+					"role": "top",
+					"bias": 333
+				},
+				{
+					"champion": "Nasus",
+					"role": "jungle",
+					"bias": 222
+				},
+				{
+					"champion": "Nautilus",
+					"role": "support",
+					"bias": -8639
+				},
+				{
+					"champion": "Neeko",
+					"role": "mid",
+					"bias": 318
+				},
+				{
+					"champion": "Neeko",
+					"role": "support",
+					"bias": -3965
+				},
+				{
+					"champion": "Nidalee",
+					"role": "top",
+					"bias": -119
+				},
+				{
+					"champion": "Olaf",
+					"role": "top",
+					"bias": 2177
+				},
+				{
+					"champion": "Olaf",
+					"role": "jungle",
+					"bias": 308
+				},
+				{
+					"champion": "Ornn",
+					"role": "top",
+					"bias": 2051
+				},
+				{
+					"champion": "Pantheon",
+					"role": "support",
+					"bias": 222
+				},
+				{
+					"champion": "Poppy",
+					"role": "top",
+					"bias": -162
+				},
+				{
+					"champion": "Poppy",
+					"role": "jungle",
+					"bias": -1184
+				},
+				{
+					"champion": "Pyke",
+					"role": "support",
+					"bias": -1269
+				},
+				{
+					"champion": "Qiyana",
+					"role": "jungle",
+					"bias": -1554
+				},
+				{
+					"champion": "Quinn",
+					"role": "top",
+					"bias": 190
+				},
+				{
+					"champion": "RekSai",
+					"role": "top",
+					"bias": -1522
+				},
+				{
+					"champion": "RekSai",
+					"role": "jungle",
+					"bias": -78
+				},
+				{
+					"champion": "Rell",
+					"role": "support",
+					"bias": 730
+				},
+				{
+					"champion": "Renata",
+					"role": "support",
+					"bias": 1719
+				},
+				{
+					"champion": "Renekton",
+					"role": "top",
+					"bias": 1579
+				},
+				{
+					"champion": "Ryze",
+					"role": "top",
+					"bias": 37
+				},
+				{
+					"champion": "Ryze",
+					"role": "mid",
+					"bias": -4289
+				},
+				{
+					"champion": "Sejuani",
+					"role": "jungle",
+					"bias": 2657
+				},
+				{
+					"champion": "Senna",
+					"role": "bot",
+					"bias": 2339
+				},
+				{
+					"champion": "Senna",
+					"role": "support",
+					"bias": 95
+				},
+				{
+					"champion": "Seraphine",
+					"role": "bot",
+					"bias": 177
+				},
+				{
+					"champion": "Seraphine",
+					"role": "support",
+					"bias": 4030
+				},
+				{
+					"champion": "Sett",
+					"role": "top",
+					"bias": -34
+				},
+				{
+					"champion": "Shen",
+					"role": "top",
+					"bias": 1162
+				},
+				{
+					"champion": "Shyvana",
+					"role": "top",
+					"bias": 122
+				},
+				{
+					"champion": "Shyvana",
+					"role": "jungle",
+					"bias": 1119
+				},
+				{
+					"champion": "Sion",
+					"role": "top",
+					"bias": -1504
+				},
+				{
+					"champion": "Sivir",
+					"role": "bot",
+					"bias": -3755
+				},
+				{
+					"champion": "Skarner",
+					"role": "top",
+					"bias": 41
+				},
+				{
+					"champion": "Skarner",
+					"role": "jungle",
+					"bias": 584
+				},
+				{
+					"champion": "Smolder",
+					"role": "mid",
+					"bias": 60
+				},
+				{
+					"champion": "Smolder",
+					"role": "bot",
+					"bias": 455
+				},
+				{
+					"champion": "Sona",
+					"role": "support",
+					"bias": 325
+				},
+				{
+					"champion": "Soraka",
+					"role": "support",
+					"bias": -126
+				},
+				{
+					"champion": "Swain",
+					"role": "top",
+					"bias": 190
+				},
+				{
+					"champion": "Swain",
+					"role": "mid",
+					"bias": 30
+				},
+				{
+					"champion": "Sylas",
+					"role": "jungle",
+					"bias": -153
+				},
+				{
+					"champion": "Sylas",
+					"role": "mid",
+					"bias": 5005
+				},
+				{
+					"champion": "Syndra",
+					"role": "mid",
+					"bias": -3604
+				},
+				{
+					"champion": "Syndra",
+					"role": "bot",
+					"bias": -555
+				},
+				{
+					"champion": "TahmKench",
+					"role": "support",
+					"bias": -34
+				},
+				{
+					"champion": "Taliyah",
+					"role": "mid",
+					"bias": -710
+				},
+				{
+					"champion": "Taric",
+					"role": "support",
+					"bias": -62
+				},
+				{
+					"champion": "Thresh",
+					"role": "support",
+					"bias": 231
+				},
+				{
+					"champion": "Tristana",
+					"role": "top",
+					"bias": -501
+				},
+				{
+					"champion": "Tristana",
+					"role": "mid",
+					"bias": 76
+				},
+				{
+					"champion": "Tristana",
+					"role": "bot",
+					"bias": -237
+				},
+				{
+					"champion": "Trundle",
+					"role": "top",
+					"bias": -47
+				},
+				{
+					"champion": "Trundle",
+					"role": "jungle",
+					"bias": 607
+				},
+				{
+					"champion": "Tryndamere",
+					"role": "top",
+					"bias": -26
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "top",
+					"bias": -282
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "mid",
+					"bias": 588
+				},
+				{
+					"champion": "Udyr",
+					"role": "top",
+					"bias": -121
+				},
+				{
+					"champion": "Urgot",
+					"role": "top",
+					"bias": -111
+				},
+				{
+					"champion": "Vayne",
+					"role": "top",
+					"bias": -602
+				},
+				{
+					"champion": "Veigar",
+					"role": "mid",
+					"bias": 278
+				},
+				{
+					"champion": "Vex",
+					"role": "mid",
+					"bias": 114
+				},
+				{
+					"champion": "Viego",
+					"role": "jungle",
+					"bias": -135
+				},
+				{
+					"champion": "Viktor",
+					"role": "mid",
+					"bias": 3620
+				},
+				{
+					"champion": "Viktor",
+					"role": "bot",
+					"bias": 345
+				},
+				{
+					"champion": "Volibear",
+					"role": "top",
+					"bias": 483
+				},
+				{
+					"champion": "Volibear",
+					"role": "jungle",
+					"bias": 572
+				},
+				{
+					"champion": "Xayah",
+					"role": "bot",
+					"bias": 2000
+				},
+				{
+					"champion": "Xerath",
+					"role": "mid",
+					"bias": 119
+				},
+				{
+					"champion": "Xerath",
+					"role": "bot",
+					"bias": -218
+				},
+				{
+					"champion": "Yasuo",
+					"role": "top",
+					"bias": -242
+				},
+				{
+					"champion": "Yasuo",
+					"role": "mid",
+					"bias": -68
+				},
+				{
+					"champion": "Yasuo",
+					"role": "bot",
+					"bias": 52
+				},
+				{
+					"champion": "Yone",
+					"role": "top",
+					"bias": -77
+				},
+				{
+					"champion": "Yone",
+					"role": "mid",
+					"bias": 3360
+				},
+				{
+					"champion": "Yorick",
+					"role": "top",
+					"bias": -1024
+				},
+				{
+					"champion": "Yunara",
+					"role": "bot",
+					"bias": -2629
+				},
+				{
+					"champion": "Yuumi",
+					"role": "support",
+					"bias": -2287
+				},
+				{
+					"champion": "Zaahen",
+					"role": "top",
+					"bias": -768
+				},
+				{
+					"champion": "Zaahen",
+					"role": "jungle",
+					"bias": -737
+				},
+				{
+					"champion": "Zac",
+					"role": "jungle",
+					"bias": 106
+				},
+				{
+					"champion": "Zed",
+					"role": "mid",
+					"bias": -15
+				},
+				{
+					"champion": "Zeri",
+					"role": "bot",
+					"bias": -912
+				},
+				{
+					"champion": "Ziggs",
+					"role": "mid",
+					"bias": 595
+				},
+				{
+					"champion": "Ziggs",
+					"role": "bot",
+					"bias": 5304
+				},
+				{
+					"champion": "Zoe",
+					"role": "mid",
+					"bias": -3259
+				},
+				{
+					"champion": "Zyra",
+					"role": "jungle",
+					"bias": -195
+				}
+			],
+			"identities": [
+				{
+					"identity": "ambush",
+					"share": 2308,
+					"bias": -192
+				},
+				{
+					"identity": "backline",
+					"share": 2712,
+					"bias": 884
+				},
+				{
+					"identity": "collapse",
+					"share": 4346,
+					"bias": -447
+				},
+				{
+					"identity": "dive",
+					"share": 365,
+					"bias": 417
+				},
+				{
+					"identity": "earlyTempo",
+					"share": 58,
+					"bias": -1249
+				},
+				{
+					"identity": "lateScaling",
+					"share": 0,
+					"bias": -495
+				},
+				{
+					"identity": "sidelanes",
+					"share": 96,
+					"bias": 465
+				},
+				{
+					"identity": "siege",
+					"share": 115,
+					"bias": 2937
+				}
+			],
+			"curve": {
+				"early": 0,
+				"mid": 0,
+				"late": 0
+			}
+		},
+		{
+			"region": "CBLOL",
+			"games": 275,
+			"tempo": {
+				"killsPerMinute": 8277,
+				"secondsPerGame": 1969
+			},
+			"champions": [
+				{
+					"champion": "Aatrox",
+					"role": "top",
+					"bias": 1730
+				},
+				{
+					"champion": "Aatrox",
+					"role": "jungle",
+					"bias": 4582
+				},
+				{
+					"champion": "Ahri",
+					"role": "mid",
+					"bias": 1518
+				},
+				{
+					"champion": "Akali",
+					"role": "top",
+					"bias": 806
+				},
+				{
+					"champion": "Ambessa",
+					"role": "jungle",
+					"bias": -680
+				},
+				{
+					"champion": "Amumu",
+					"role": "support",
+					"bias": -29
+				},
+				{
+					"champion": "Anivia",
+					"role": "top",
+					"bias": -631
+				},
+				{
+					"champion": "Anivia",
+					"role": "mid",
+					"bias": -3275
+				},
+				{
+					"champion": "Anivia",
+					"role": "support",
+					"bias": 470
+				},
+				{
+					"champion": "Annie",
+					"role": "mid",
+					"bias": -4321
+				},
+				{
+					"champion": "Ashe",
+					"role": "bot",
+					"bias": -2198
+				},
+				{
+					"champion": "Ashe",
+					"role": "support",
+					"bias": 348
+				},
+				{
+					"champion": "AurelionSol",
+					"role": "mid",
+					"bias": -263
+				},
+				{
+					"champion": "Aurora",
+					"role": "top",
+					"bias": -194
+				},
+				{
+					"champion": "Aurora",
+					"role": "mid",
+					"bias": -2120
+				},
+				{
+					"champion": "Azir",
+					"role": "mid",
+					"bias": -10000
+				},
+				{
+					"champion": "Bard",
+					"role": "support",
+					"bias": -4321
+				},
+				{
+					"champion": "Blitzcrank",
+					"role": "support",
+					"bias": -612
+				},
+				{
+					"champion": "Braum",
+					"role": "support",
+					"bias": -1118
+				},
+				{
+					"champion": "Caitlyn",
+					"role": "bot",
+					"bias": 2667
+				},
+				{
+					"champion": "Camille",
+					"role": "top",
+					"bias": 1358
+				},
+				{
+					"champion": "Camille",
+					"role": "support",
+					"bias": 1397
+				},
+				{
+					"champion": "Cassiopeia",
+					"role": "bot",
+					"bias": -313
+				},
+				{
+					"champion": "Chogath",
+					"role": "jungle",
+					"bias": -108
+				},
+				{
+					"champion": "Corki",
+					"role": "mid",
+					"bias": 39
+				},
+				{
+					"champion": "Corki",
+					"role": "bot",
+					"bias": 2242
+				},
+				{
+					"champion": "Diana",
+					"role": "jungle",
+					"bias": -6
+				},
+				{
+					"champion": "Diana",
+					"role": "mid",
+					"bias": -31
+				},
+				{
+					"champion": "DrMundo",
+					"role": "jungle",
+					"bias": -2710
+				},
+				{
+					"champion": "Draven",
+					"role": "bot",
+					"bias": -159
+				},
+				{
+					"champion": "Ekko",
+					"role": "mid",
+					"bias": 179
+				},
+				{
+					"champion": "Elise",
+					"role": "support",
+					"bias": -649
+				},
+				{
+					"champion": "Ezreal",
+					"role": "bot",
+					"bias": 8701
+				},
+				{
+					"champion": "Galio",
+					"role": "top",
+					"bias": -144
+				},
+				{
+					"champion": "Galio",
+					"role": "mid",
+					"bias": 2135
+				},
+				{
+					"champion": "Galio",
+					"role": "support",
+					"bias": 51
+				},
+				{
+					"champion": "Gangplank",
+					"role": "top",
+					"bias": -54
+				},
+				{
+					"champion": "Garen",
+					"role": "top",
+					"bias": -38
+				},
+				{
+					"champion": "Gnar",
+					"role": "top",
+					"bias": -3262
+				},
+				{
+					"champion": "Gragas",
+					"role": "top",
+					"bias": -480
+				},
+				{
+					"champion": "Graves",
+					"role": "jungle",
+					"bias": 159
+				},
+				{
+					"champion": "Gwen",
+					"role": "top",
+					"bias": -535
+				},
+				{
+					"champion": "Gwen",
+					"role": "jungle",
+					"bias": 36
+				},
+				{
+					"champion": "Hecarim",
+					"role": "jungle",
+					"bias": -5
+				},
+				{
+					"champion": "Hwei",
+					"role": "mid",
+					"bias": -158
+				},
+				{
+					"champion": "Illaoi",
+					"role": "top",
+					"bias": -7
+				},
+				{
+					"champion": "Irelia",
+					"role": "top",
+					"bias": -287
+				},
+				{
+					"champion": "Irelia",
+					"role": "mid",
+					"bias": -82
+				},
+				{
+					"champion": "Ivern",
+					"role": "jungle",
+					"bias": 303
+				},
+				{
+					"champion": "Janna",
+					"role": "support",
+					"bias": -28
+				},
+				{
+					"champion": "JarvanIV",
+					"role": "jungle",
+					"bias": 4487
+				},
+				{
+					"champion": "Jax",
+					"role": "top",
+					"bias": -1376
+				},
+				{
+					"champion": "Jax",
+					"role": "jungle",
+					"bias": 48
+				},
+				{
+					"champion": "Jayce",
+					"role": "mid",
+					"bias": 93
+				},
+				{
+					"champion": "Jhin",
+					"role": "bot",
+					"bias": -1060
+				},
+				{
+					"champion": "Kalista",
+					"role": "bot",
+					"bias": 500
+				},
+				{
+					"champion": "Karma",
+					"role": "mid",
+					"bias": 64
+				},
+				{
+					"champion": "Karma",
+					"role": "support",
+					"bias": 4274
+				},
+				{
+					"champion": "Kayn",
+					"role": "jungle",
+					"bias": 285
+				},
+				{
+					"champion": "Kennen",
+					"role": "top",
+					"bias": 1337
+				},
+				{
+					"champion": "Khazix",
+					"role": "jungle",
+					"bias": -660
+				},
+				{
+					"champion": "Kindred",
+					"role": "jungle",
+					"bias": -12
+				},
+				{
+					"champion": "Kled",
+					"role": "top",
+					"bias": -895
+				},
+				{
+					"champion": "KogMaw",
+					"role": "bot",
+					"bias": -140
+				},
+				{
+					"champion": "Leblanc",
+					"role": "mid",
+					"bias": 5838
+				},
+				{
+					"champion": "LeeSin",
+					"role": "jungle",
+					"bias": -1596
+				},
+				{
+					"champion": "Leona",
+					"role": "support",
+					"bias": 1786
+				},
+				{
+					"champion": "Lillia",
+					"role": "jungle",
+					"bias": -5
+				},
+				{
+					"champion": "Lissandra",
+					"role": "mid",
+					"bias": 153
+				},
+				{
+					"champion": "Locke",
+					"role": "mid",
+					"bias": 2824
+				},
+				{
+					"champion": "Lulu",
+					"role": "support",
+					"bias": -1971
+				},
+				{
+					"champion": "Lux",
+					"role": "support",
+					"bias": -489
+				},
+				{
+					"champion": "Malzahar",
+					"role": "mid",
+					"bias": -41
+				},
+				{
+					"champion": "Maokai",
+					"role": "jungle",
+					"bias": 859
+				},
+				{
+					"champion": "Maokai",
+					"role": "support",
+					"bias": 420
+				},
+				{
+					"champion": "Mel",
+					"role": "mid",
+					"bias": -234
+				},
+				{
+					"champion": "Mel",
+					"role": "bot",
+					"bias": -865
+				},
+				{
+					"champion": "Mel",
+					"role": "support",
+					"bias": 29
+				},
+				{
+					"champion": "Milio",
+					"role": "support",
+					"bias": -877
+				},
+				{
+					"champion": "MonkeyKing",
+					"role": "jungle",
+					"bias": -1539
+				},
+				{
+					"champion": "Mordekaiser",
+					"role": "top",
+					"bias": -56
+				},
+				{
+					"champion": "Morgana",
+					"role": "support",
+					"bias": -33
+				},
+				{
+					"champion": "Naafiri",
+					"role": "jungle",
+					"bias": 3223
+				},
+				{
+					"champion": "Nasus",
+					"role": "top",
+					"bias": 839
+				},
+				{
+					"champion": "Nasus",
+					"role": "jungle",
+					"bias": 663
+				},
+				{
+					"champion": "Neeko",
+					"role": "mid",
+					"bias": 47
+				},
+				{
+					"champion": "Nidalee",
+					"role": "top",
+					"bias": -63
+				},
+				{
+					"champion": "Nidalee",
+					"role": "jungle",
+					"bias": -51
+				},
+				{
+					"champion": "Nilah",
+					"role": "bot",
+					"bias": 87
+				},
+				{
+					"champion": "Nocturne",
+					"role": "jungle",
+					"bias": -4468
+				},
+				{
+					"champion": "Olaf",
+					"role": "top",
+					"bias": 611
+				},
+				{
+					"champion": "Olaf",
+					"role": "jungle",
+					"bias": 187
+				},
+				{
+					"champion": "Ornn",
+					"role": "top",
+					"bias": -772
+				},
+				{
+					"champion": "Pantheon",
+					"role": "jungle",
+					"bias": 1723
+				},
+				{
+					"champion": "Pantheon",
+					"role": "support",
+					"bias": 145
+				},
+				{
+					"champion": "Poppy",
+					"role": "top",
+					"bias": -1177
+				},
+				{
+					"champion": "Poppy",
+					"role": "jungle",
+					"bias": -3621
+				},
+				{
+					"champion": "Poppy",
+					"role": "support",
+					"bias": -3506
+				},
+				{
+					"champion": "Pyke",
+					"role": "support",
+					"bias": 263
+				},
+				{
+					"champion": "Qiyana",
+					"role": "jungle",
+					"bias": 1937
+				},
+				{
+					"champion": "Quinn",
+					"role": "top",
+					"bias": -7
+				},
+				{
+					"champion": "RekSai",
+					"role": "top",
+					"bias": 361
+				},
+				{
+					"champion": "RekSai",
+					"role": "jungle",
+					"bias": 708
+				},
+				{
+					"champion": "Rell",
+					"role": "support",
+					"bias": -746
+				},
+				{
+					"champion": "Renata",
+					"role": "support",
+					"bias": 343
+				},
+				{
+					"champion": "Renekton",
+					"role": "top",
+					"bias": 3298
+				},
+				{
+					"champion": "Ryze",
+					"role": "top",
+					"bias": -58
+				},
+				{
+					"champion": "Samira",
+					"role": "bot",
+					"bias": -41
+				},
+				{
+					"champion": "Sejuani",
+					"role": "jungle",
+					"bias": 358
+				},
+				{
+					"champion": "Senna",
+					"role": "support",
+					"bias": 345
+				},
+				{
+					"champion": "Seraphine",
+					"role": "bot",
+					"bias": 309
+				},
+				{
+					"champion": "Seraphine",
+					"role": "support",
+					"bias": 1963
+				},
+				{
+					"champion": "Sett",
+					"role": "top",
+					"bias": -36
+				},
+				{
+					"champion": "Shen",
+					"role": "top",
+					"bias": -410
+				},
+				{
+					"champion": "Shen",
+					"role": "support",
+					"bias": 1523
+				},
+				{
+					"champion": "Shyvana",
+					"role": "top",
+					"bias": -88
+				},
+				{
+					"champion": "Shyvana",
+					"role": "jungle",
+					"bias": -1099
+				},
+				{
+					"champion": "Sivir",
+					"role": "bot",
+					"bias": 2169
+				},
+				{
+					"champion": "Skarner",
+					"role": "top",
+					"bias": 467
+				},
+				{
+					"champion": "Smolder",
+					"role": "mid",
+					"bias": -93
+				},
+				{
+					"champion": "Smolder",
+					"role": "bot",
+					"bias": 83
+				},
+				{
+					"champion": "Sona",
+					"role": "support",
+					"bias": -58
+				},
+				{
+					"champion": "Soraka",
+					"role": "support",
+					"bias": -77
+				},
+				{
+					"champion": "Swain",
+					"role": "top",
+					"bias": 238
+				},
+				{
+					"champion": "Swain",
+					"role": "mid",
+					"bias": -148
+				},
+				{
+					"champion": "Sylas",
+					"role": "jungle",
+					"bias": 65
+				},
+				{
+					"champion": "Sylas",
+					"role": "mid",
+					"bias": 2038
+				},
+				{
+					"champion": "Syndra",
+					"role": "mid",
+					"bias": 1594
+				},
+				{
+					"champion": "Syndra",
+					"role": "bot",
+					"bias": 1180
+				},
+				{
+					"champion": "TahmKench",
+					"role": "support",
+					"bias": -144
+				},
+				{
+					"champion": "Taliyah",
+					"role": "mid",
+					"bias": 2211
+				},
+				{
+					"champion": "Taric",
+					"role": "support",
+					"bias": -39
+				},
+				{
+					"champion": "Thresh",
+					"role": "support",
+					"bias": -240
+				},
+				{
+					"champion": "Tristana",
+					"role": "top",
+					"bias": 116
+				},
+				{
+					"champion": "Tristana",
+					"role": "mid",
+					"bias": 75
+				},
+				{
+					"champion": "Tristana",
+					"role": "bot",
+					"bias": 128
+				},
+				{
+					"champion": "Trundle",
+					"role": "jungle",
+					"bias": -1782
+				},
+				{
+					"champion": "Tryndamere",
+					"role": "top",
+					"bias": 238
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "top",
+					"bias": 151
+				},
+				{
+					"champion": "TwistedFate",
+					"role": "mid",
+					"bias": 584
+				},
+				{
+					"champion": "Udyr",
+					"role": "top",
+					"bias": -85
+				},
+				{
+					"champion": "Urgot",
+					"role": "top",
+					"bias": -58
+				},
+				{
+					"champion": "Varus",
+					"role": "top",
+					"bias": 990
+				},
+				{
+					"champion": "Varus",
+					"role": "bot",
+					"bias": -8692
+				},
+				{
+					"champion": "Vayne",
+					"role": "top",
+					"bias": -611
+				},
+				{
+					"champion": "Vayne",
+					"role": "bot",
+					"bias": -272
+				},
+				{
+					"champion": "Velkoz",
+					"role": "bot",
+					"bias": 123
+				},
+				{
+					"champion": "Vex",
+					"role": "mid",
+					"bias": 60
+				},
+				{
+					"champion": "Vi",
+					"role": "jungle",
+					"bias": -1752
+				},
+				{
+					"champion": "Viego",
+					"role": "jungle",
+					"bias": -142
+				},
+				{
+					"champion": "Viktor",
+					"role": "bot",
+					"bias": 1142
+				},
+				{
+					"champion": "Vladimir",
+					"role": "bot",
+					"bias": -49
+				},
+				{
+					"champion": "Volibear",
+					"role": "top",
+					"bias": 750
+				},
+				{
+					"champion": "Volibear",
+					"role": "jungle",
+					"bias": 50
+				},
+				{
+					"champion": "Xayah",
+					"role": "bot",
+					"bias": 1938
+				},
+				{
+					"champion": "Xerath",
+					"role": "mid",
+					"bias": 179
+				},
+				{
+					"champion": "Xerath",
+					"role": "bot",
+					"bias": -153
+				},
+				{
+					"champion": "Yasuo",
+					"role": "top",
+					"bias": 168
+				},
+				{
+					"champion": "Yasuo",
+					"role": "mid",
+					"bias": 25
+				},
+				{
+					"champion": "Yasuo",
+					"role": "bot",
+					"bias": 196
+				},
+				{
+					"champion": "Yone",
+					"role": "top",
+					"bias": 216
+				},
+				{
+					"champion": "Yone",
+					"role": "mid",
+					"bias": -949
+				},
+				{
+					"champion": "Yorick",
+					"role": "top",
+					"bias": -523
+				},
+				{
+					"champion": "Yunara",
+					"role": "bot",
+					"bias": -3799
+				},
+				{
+					"champion": "Yuumi",
+					"role": "support",
+					"bias": 507
+				},
+				{
+					"champion": "Zaahen",
+					"role": "top",
+					"bias": -1979
+				},
+				{
+					"champion": "Zaahen",
+					"role": "jungle",
+					"bias": 1050
+				},
+				{
+					"champion": "Zac",
+					"role": "jungle",
+					"bias": -13
+				},
+				{
+					"champion": "Zed",
+					"role": "mid",
+					"bias": -8
+				},
+				{
+					"champion": "Zeri",
+					"role": "bot",
+					"bias": -948
+				},
+				{
+					"champion": "Ziggs",
+					"role": "mid",
+					"bias": -598
+				},
+				{
+					"champion": "Ziggs",
+					"role": "bot",
+					"bias": -2719
+				},
+				{
+					"champion": "Zoe",
+					"role": "mid",
+					"bias": 2759
+				},
+				{
+					"champion": "Zyra",
+					"role": "jungle",
+					"bias": -205
+				}
+			],
+			"identities": [
+				{
+					"identity": "ambush",
+					"share": 2600,
+					"bias": 891
+				},
+				{
+					"identity": "backline",
+					"share": 2564,
+					"bias": 358
+				},
+				{
+					"identity": "collapse",
+					"share": 4255,
+					"bias": -635
+				},
+				{
+					"identity": "dive",
+					"share": 327,
+					"bias": -133
+				},
+				{
+					"identity": "earlyTempo",
+					"share": 109,
+					"bias": -242
+				},
+				{
+					"identity": "lateScaling",
+					"share": 55,
+					"bias": 2244
+				},
+				{
+					"identity": "sidelanes",
+					"share": 55,
+					"bias": -531
+				},
+				{
+					"identity": "siege",
+					"share": 18,
+					"bias": -786
+				}
+			],
+			"curve": {
+				"early": 0,
+				"mid": 0,
+				"late": 0
+			}
+		}
+	]
+}

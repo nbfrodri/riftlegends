@@ -140,16 +140,17 @@ it("R1/R5 keeps unplayed champions and records class-based estimates", () => {
 		expect.objectContaining({
 			id: "Annie",
 			name: "Annie",
-			positions: [{ role: "mid", tier: "B" }],
+			// Without games, power is the prior of the profile (0.5 % here).
+			positions: [{ role: "mid", tier: "B", power: 50 }],
 		}),
 		expect.objectContaining({
 			id: "MonkeyKing",
-			positions: [{ role: "jungle", tier: "B" }],
+			positions: [{ role: "jungle", tier: "B", power: 50 }],
 		}),
 		expect.objectContaining({
 			id: "TestChampion",
 			name: "TestChampion",
-			positions: [{ role: "bot", tier: "B" }],
+			positions: [{ role: "bot", tier: "B", power: 50 }],
 			damage: "physical",
 			power: "late",
 			archetypes: ["carry"],
@@ -176,11 +177,11 @@ it("R2 includes exactly 5% of picks, counts roleless picks and weights unlabelle
 	);
 	const { champions } = deriveChampionContent(catalog, games);
 	expect(champions.find(({ id }) => id === "Annie")?.positions).toEqual([
-		{ role: "mid", tier: "B" },
-		{ role: "support", tier: "B" },
+		{ role: "mid", tier: "B", power: 3247 },
+		{ role: "support", tier: "B", power: 90 },
 	]);
 	expect(champions.find(({ id }) => id === "MonkeyKing")?.positions).toEqual([
-		{ role: "jungle", tier: "B" },
+		{ role: "jungle", tier: "B", power: 1746 },
 	]);
 });
 
