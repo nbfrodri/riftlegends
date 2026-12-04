@@ -1,6 +1,11 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { rankTiers, SMALL_SAMPLE, type Tier } from "./champion-presence.ts";
+import {
+	rankPower,
+	rankTiers,
+	SMALL_SAMPLE,
+	type Tier,
+} from "./champion-presence.ts";
 
 const order: Tier[] = ["S+", "S", "A", "B", "C", "D"];
 const quota = { "S+": 3, S: 8, A: 17, B: 27, C: 30, D: 15 } as const;
@@ -87,4 +92,68 @@ it("never puts a small sample above B", () => {
 				);
 		}),
 	);
+});
+
+const byPower = (
+	ranked: ReadonlyMap<string, { tier: Tier; power: number }>,
+): Map<string, Tier> =>
+	rankTiers(
+		[...ranked].map(([id, { power }]) => ({ id, score: power, samples: 1000 })),
+	);
+
+it("M1: sorting the published power by quota gives exactly the published tier (#992)", () => {
+	fc.assert(
+		fc.property(
+			rows,
+			fc.array(fc.boolean(), { maxLength: 120 }),
+			(input, small) => {
+				// Half of the rows at most have a small sample, so the quotas above B fill.
+				const mixed = input.map((row, i) => ({
+					...row,
+					score: row.score / 3,
+					samples: small[i] && i % 2 ? SMALL_SAMPLE - 1 : 1000,
+				}));
+				const ranked = rankPower(mixed);
+				expect(byPower(ranked)).toEqual(
+					new Map([...ranked].map(([id, { tier }]) => [id, tier])),
+				);
+				expect(
+					new Map([...ranked].map(([id, { tier }]) => [id, tier])),
+				).toEqual(rankTiers(mixed));
+				for (const { power } of ranked.values()) {
+					expect(Number.isInteger(power)).toBe(true);
+					expect(power).toBeGreaterThanOrEqual(0);
+					expect(power).toBeLessThanOrEqual(10000);
+				}
+			},
+		),
+	);
+});
+
+it("publishes power as the presence score in fixed point, keeping the order inside each tier", () => {
+	const ranked = rankPower([
+		{ id: "a", score: 41.23456, samples: 1000 },
+		{ id: "b", score: 12.5, samples: 1000 },
+		{ id: "c", score: 0.1, samples: 0 },
+	]);
+	expect([...ranked.values()].map(({ power }) => power)).toEqual([
+		4123, 1250, 10,
+	]);
+});
+
+it("a small sample gives its place above B to the next sampled champion, so the quotas hold", () => {
+	const input = Array.from({ length: 40 }, (_, i) => ({
+		id: `c${String(i).padStart(2, "0")}`,
+		score: 40 - i,
+		samples: i === 0 ? SMALL_SAMPLE - 1 : 1000,
+	}));
+	const ranked = rankPower(input);
+	const tierOf = (id: string) => ranked.get(id)?.tier;
+	// 40 champions: 1 S+, 3 S, 7 A; the small sample drops to the first B slot.
+	expect(tierOf("c01")).toBe("S+");
+	expect(tierOf("c11")).toBe("A");
+	expect(tierOf("c00")).toBe("B");
+	expect(byPower(ranked).get("c00")).toBe("B");
+	// Its power drops just below the last champion above B.
+	expect(ranked.get("c00")?.power).toBeLessThan(ranked.get("c11")?.power ?? 0);
 });
