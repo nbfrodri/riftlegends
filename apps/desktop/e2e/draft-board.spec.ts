@@ -18,7 +18,11 @@ test("pins a champion card without selecting a ban", async ({
 	await appWindow.getByRole("button", { name: "Confirm choice" }).click();
 	await appWindow.getByRole("button", { name: "Go to draft" }).click();
 	const player = appWindow.getByRole("group", { name: "Player card" });
-	await player.getByText("Player card", { exact: true }).click();
+	// No player is selected until a click (03-12): choose the mid laner.
+	await appWindow
+		.getByRole("region", { name: "Blue side Forge" })
+		.getByRole("button", { name: /Kilnara/ })
+		.click();
 	await expect(
 		player.getByRole("img", { name: "Portrait of Kilnara" }),
 	).toBeVisible();
@@ -238,6 +242,8 @@ test("each open panel drops below its bar without scrolling the page", async ({
 		{ name: "Player card", ready: "Composure" },
 		{ name: "AI decisions", ready: null },
 	];
+	// No player is selected until a click (03-12): choose the mid laner.
+	await board.getByRole("button", { name: /Kilnara/ }).click();
 	for (const { name, ready } of panels) {
 		const group = appWindow.getByRole("group", {
 			name: new RegExp(`^${name}`),
