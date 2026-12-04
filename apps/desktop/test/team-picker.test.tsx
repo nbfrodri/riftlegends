@@ -141,6 +141,16 @@ describe("team picker (E2)", () => {
 		).toHaveLength(3);
 	});
 
+	test("#1008: the chosen league is framed in the action colour, logo in colour", async () => {
+		await renderPicker();
+		const checked = within(leagueGroup())
+			.getAllByRole("radio")
+			.find((radio) => (radio as HTMLInputElement).checked);
+		expect(checked?.nextElementSibling?.classList).toContain(
+			"peer-checked:text-action",
+		);
+	});
+
 	test("shows the first league's teams by rank until a team is chosen", async () => {
 		await renderPicker();
 		expect(checkedName(leagueGroup())).toBe("LPL");

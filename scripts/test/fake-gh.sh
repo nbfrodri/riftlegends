@@ -7,9 +7,18 @@
 #                         the last line repeats
 #   checks.seq            CI checks the PR reports, one line per call (default 1)
 #   conclusion.ID         a run's conclusion (default success)
+#   status.ID             a run's status (default completed)
+#   main.red              what queue.sh's query for main's last CI run prints
+#                         (default nothing: main is green)
+#   netfail               how many calls fail first with a network error
 # Every call is appended to $FAKE/calls.log.
 set -u
 echo "$*" >>"$FAKE/calls.log"
+if [ "$(cat "$FAKE/netfail" 2>/dev/null || echo 0)" -gt 0 ]; then
+	echo $(($(cat "$FAKE/netfail") - 1)) >"$FAKE/netfail"
+	echo "error connecting to api.github.com" >&2
+	exit 1
+fi
 pop() {
 	local f=$FAKE/$1.seq
 	[ -f "$f" ] || { echo "${2:-}"; return; }
@@ -23,6 +32,7 @@ case "$1 $2" in
 "run list")
 	case $args in
 	*" visual-baselines.yml "*) pop vis ;;
+	*" completed "*) cat "$FAKE/main.red" 2>/dev/null ;;
 	*" ci.yml "*) pop ci ;;
 	esac
 	;;
@@ -30,7 +40,7 @@ case "$1 $2" in
 	# Like the real gh, a missing id is an error.
 	[[ ${3:-} =~ ^[0-9]+$ ]] || { echo "run id required" >&2; exit 1; }
 	case $args in
-	*" status "* | *".status "*) echo completed ;;
+	*" status "* | *".status "*) cat "$FAKE/status.$3" 2>/dev/null || echo completed ;;
 	*) cat "$FAKE/conclusion.$3" 2>/dev/null || echo success ;;
 	esac
 	;;

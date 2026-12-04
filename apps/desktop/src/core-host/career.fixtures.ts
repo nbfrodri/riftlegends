@@ -89,13 +89,18 @@ export function client(
 			body: JSON.stringify({ v: CONTRACT_VERSION, sessionId, ...body }),
 		}).result;
 
-	/** The host's answer to a request of the career library (plan 28). */
-	const library = (request: unknown) =>
-		host.receive({
-			id: id++,
-			op: "library",
-			body: JSON.stringify(request),
-		}).result;
+	/**
+	 * The host's answer to a request of the career library (plan 28), which
+	 * may wait for the copies a career is writing (#809).
+	 */
+	const library = async (request: unknown) =>
+		(
+			await host.handle({
+				id: id++,
+				op: "library",
+				body: JSON.stringify(request),
+			})
+		).result;
 	/** The host's answer, accepted or not; it moves the position when accepted. */
 	const attempt = (kind: string, payload: object, at = position): Result => {
 		const result = message("send", { kind, expectedPosition: at, payload });
@@ -290,4 +295,13 @@ function saved(folder: string, id: string) {
 	} finally {
 		db.close();
 	}
+}
+
+/** Plays the career's first day to its end, so it has saved series (#727). */
+export function playFirstDay(game: Client) {
+	const today = () =>
+		(game.query("season.overview", {}) as { day: number | null }).day;
+	const first = today();
+	const { step } = player(forge.team);
+	while (today() === first) step(game);
 }

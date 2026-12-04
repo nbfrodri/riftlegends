@@ -5,7 +5,9 @@ import {
 	type MouseEvent,
 	type ReactNode,
 	useEffect,
+	useLayoutEffect,
 	useRef,
+	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
@@ -24,6 +26,7 @@ import {
 	weekdayOf,
 	yearLength,
 } from "./calendar-dates";
+import { seriesThatFit } from "./month-fit";
 import {
 	formatText,
 	groupRoundText,
@@ -79,6 +82,11 @@ export function CalendarGrid(props: GridProps) {
 				]
 			: monthWeeks(year, day);
 	const length = yearLength(year);
+	const rowHeight = useMonthRowHeight(
+		grid,
+		mode === "month" ? weeks.length : 0,
+	);
+	const fit = seriesThatFit(rowHeight, props.showCompetition);
 
 	useEffect(() => {
 		if (!follow.current) return;
@@ -160,7 +168,7 @@ export function CalendarGrid(props: GridProps) {
 										className="border-line border-r border-b bg-bg first:border-l"
 									/>
 								) : (
-									<DayCell key={d} {...props} cell={d} />
+									<DayCell key={d} {...props} cell={d} fit={fit} />
 								),
 							)}
 						</tr>
@@ -171,8 +179,34 @@ export function CalendarGrid(props: GridProps) {
 	);
 }
 
+/**
+ * The height the grid gives each week of the month: its panel less the day
+ * names, shared by its weeks. Zero until measured, and outside the month.
+ */
+function useMonthRowHeight(
+	panel: { current: HTMLDivElement | null },
+	weeks: number,
+) {
+	const [height, setHeight] = useState(0);
+	useLayoutEffect(() => {
+		const element = panel.current;
+		if (!element || weeks === 0) return;
+		const measure = () => {
+			const names = element.querySelector("thead")?.offsetHeight ?? 0;
+			setHeight((element.clientHeight - names) / weeks);
+		};
+		measure();
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [panel, weeks]);
+	return weeks === 0 ? 0 : height;
+}
+
 function DayCell({
 	cell,
+	fit,
 	mode,
 	year,
 	day,
@@ -182,7 +216,7 @@ function DayCell({
 	names,
 	onDay,
 	onOpen,
-}: GridProps & { cell: number }) {
+}: GridProps & { cell: number; fit: number }) {
 	const { t, i18n } = useTranslation();
 	const series = byDay.get(cell) ?? [];
 	const isToday = cell === today;
@@ -190,11 +224,12 @@ function DayCell({
 		mode === "week" ||
 		(cell >= periodOf("month", year, day).first &&
 			cell <= periodOf("month", year, day).last);
-	// The month shows the first group with its first series (#679): that is
-	// what fits a 1280×720 month; the rest are «N more», next to the day number.
-	const groups = groupSeries(series);
-	const shown = mode === "month" ? groups.slice(0, 1) : groups;
-	const hidden = mode === "month" ? series.length - shown.length : 0;
+	// The month shows the leagues of the day and the series that fit its row
+	// (#990); the rest are «N more», next to the day number.
+	const month = mode === "month";
+	const shown = month ? series.slice(0, fit) : series;
+	const hidden = series.length - shown.length;
+	const leagues = [...new Set(series.map(({ competition }) => competition))];
 	const stop = (event: MouseEvent) => event.stopPropagation();
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: the grid handles the keys of its cells.
@@ -220,8 +255,8 @@ function DayCell({
 			)}
 		>
 			<div className="flex min-w-0 flex-col gap-1">
-				{(mode === "month" || isToday) && (
-					<div className="flex items-baseline gap-2 text-[12px]">
+				{(month || isToday) && (
+					<div className="flex h-4 items-center gap-2 text-[12px] leading-4">
 						{mode === "month" && (
 							<button
 								type="button"
@@ -261,16 +296,47 @@ function DayCell({
 						)}
 					</div>
 				)}
-				{shown.map((group) => (
-					<GroupBlock
-						key={group.key}
-						group={group}
-						names={names}
-						showCompetition={showCompetition}
-						compact={mode === "month"}
-						onOpen={onOpen}
-					/>
-				))}
+				{month && showCompetition && leagues.length > 0 && (
+					<ul
+						aria-label={t("competition.calendar.leagues")}
+						className="flex h-3.5 min-w-0 items-center gap-1 overflow-hidden"
+					>
+						{leagues.map((id) => (
+							<Tooltip key={id} content={names.competition(id)}>
+								<li className="shrink-0">
+									<LeagueLogo
+										id={competitionLogoId(id)}
+										name={names.competition(id)}
+										className="size-3.5"
+									/>
+								</li>
+							</Tooltip>
+						))}
+					</ul>
+				)}
+				{month ? (
+					<div className="flex min-w-0 flex-col gap-0.5 px-0.5 text-[12px]">
+						{shown.map((slot) => (
+							<MatchLine
+								key={slot.id}
+								slot={slot}
+								names={names}
+								compact
+								onOpen={onOpen}
+							/>
+						))}
+					</div>
+				) : (
+					groupSeries(shown).map((group) => (
+						<GroupBlock
+							key={group.key}
+							group={group}
+							names={names}
+							showCompetition={showCompetition}
+							onOpen={onOpen}
+						/>
+					))
+				)}
 			</div>
 		</td>
 	);
@@ -339,20 +405,17 @@ function ContextLine({
 /**
  * The series of one day that share competition and stage (#679): a header
  * says competition (only when several are shown), stage, round and format
- * once; below, one line per series with its teams. The month shows the
- * header in two lines and only the first series.
+ * once; below, one line per series with its teams.
  */
 function GroupBlock({
 	group,
 	names,
 	showCompetition,
-	compact,
 	onOpen,
 }: {
 	group: SeriesGroup;
 	names: SeriesNames;
 	showCompetition: boolean;
-	compact: boolean;
 	onOpen: (slot: ScheduleSlot) => void;
 }) {
 	const { t } = useTranslation();
@@ -375,47 +438,34 @@ function GroupBlock({
 			<span className="shrink-0 font-semibold text-text">{competition}</span>
 		</>
 	);
-	const series = compact ? group.series.slice(0, 1) : group.series;
 	return (
 		<div
 			data-group
-			className={cn(
-				"grid gap-0.5",
-				compact
-					? "px-0.5 text-[12px]"
-					: "border border-line bg-panel px-1.5 py-1 text-[13px]",
-			)}
+			className="grid gap-0.5 border border-line bg-panel px-1.5 py-1 text-[13px]"
 		>
-			{compact ? (
-				<>
-					<ContextLine>
-						{logo}
-						{stage}
-					</ContextLine>
-					<ContextLine end={format}>{round}</ContextLine>
-				</>
-			) : (
-				<>
-					{logo && <ContextLine end={format}>{logo}</ContextLine>}
-					<ContextLine end={logo ? undefined : format}>{stage}</ContextLine>
-					{round && <ContextLine>{round}</ContextLine>}
-				</>
-			)}
-			{series.map((slot) => (
+			{logo && <ContextLine end={format}>{logo}</ContextLine>}
+			<ContextLine end={logo ? undefined : format}>{stage}</ContextLine>
+			{round && <ContextLine>{round}</ContextLine>}
+			{group.series.map((slot) => (
 				<MatchLine key={slot.id} slot={slot} names={names} onOpen={onOpen} />
 			))}
 		</div>
 	);
 }
 
-/** A series in one line: both teams mirrored around the score or «vs». */
+/**
+ * A series in one line: both teams mirrored around the score or «vs». The
+ * month's lines have a fixed height, the one `seriesThatFit` counts.
+ */
 function MatchLine({
 	slot,
 	names,
+	compact = false,
 	onOpen,
 }: {
 	slot: ScheduleSlot;
 	names: SeriesNames;
+	compact?: boolean;
 	onOpen: (slot: ScheduleSlot) => void;
 }) {
 	const { t } = useTranslation();
@@ -451,7 +501,10 @@ function MatchLine({
 			slot={slot}
 			names={names}
 			onOpen={onOpen}
-			className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-px leading-[1.35]"
+			className={cn(
+				"grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2",
+				compact ? "h-4 leading-4" : "py-px leading-[1.35]",
+			)}
 		>
 			{side(0)}
 			<span

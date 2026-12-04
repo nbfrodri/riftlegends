@@ -1,13 +1,26 @@
-import { readdirSync, writeFileSync } from "node:fs";
+import {
+	copyFileSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { careerFolder, careerId, client, forge } from "./career.fixtures";
+import {
+	careerFolder,
+	careerId,
+	client,
+	forge,
+	playFirstDay,
+} from "./career.fixtures";
 import { MAX_MESSAGE_BYTES } from "./host";
 
-// Plan 28, #805: the host's `library` operation, which lists and deletes the
-// career files through the career library, and `career.create` and
-// `career.load` going through it too. The renderer only names careers by id.
+// Plan 28, #805 and #809: the host's `library` operation, which lists,
+// deletes and restores the career files through the career library, and
+// `career.create` and `career.load` going through it too. The renderer only
+// names careers by id, and copies by their name.
 
 const { folder, host } = careerFolder();
 
@@ -26,20 +39,22 @@ const newCareer = (
 /** The careers as the host lists them, or its failure. */
 const list = (core = host()) => client(core).library({ action: "list" });
 
+const backupsOf = (id: string) => join(folder(), "backups", id);
+
 /** The career files: an open career in WAL also has its `-wal` and `-shm`. */
 const careerFiles = () =>
 	readdirSync(folder()).filter((name) => name.endsWith(".sqlite"));
 
 describe("listing the careers through the host (L1)", () => {
-	it("lists nothing before the first career", () => {
-		expect(list()).toEqual({ ok: true, careers: [] });
+	it("lists nothing before the first career", async () => {
+		expect(await list()).toEqual({ ok: true, careers: [] });
 	});
 
-	it("lists each career with the name and ironman career.create gave it", () => {
+	it("lists each career with the name and ironman career.create gave it", async () => {
 		const core = host();
 		const first = newCareer(core, { name: "Primera", ironman: false });
 		const second = newCareer(core, { name: "Segunda", ironman: true });
-		const listed = list(core);
+		const listed = await list(core);
 		const entry = (id: string, name: string, ironman: boolean) => ({
 			id,
 			status: "ok",
@@ -78,27 +93,28 @@ describe("listing the careers through the host (L1)", () => {
 });
 
 describe("deleting a career through the host (B6)", () => {
-	it("deletes a closed career and nothing else", () => {
+	it("deletes a closed career and nothing else", async () => {
 		const kept = newCareer().id;
 		const { core, id } = newCareer();
 		core.close();
-		expect(client(host()).library({ action: "remove", id })).toEqual({
+		expect(await client(host()).library({ action: "remove", id })).toEqual({
 			ok: true,
 		});
 		expect(careerFiles()).toEqual([`${kept}.sqlite`]);
-		expect(client(host()).library({ action: "remove", id })).toEqual({
+		expect(await client(host()).library({ action: "remove", id })).toEqual({
 			ok: false,
 			error: { code: "unknown-career", params: { id } },
 		});
 	});
 
-	it("does not delete a career a session has open", () => {
-		const { core, id } = newCareer();
-		expect(client(core).library({ action: "remove", id })).toEqual({
+	it("does not delete a career a session still holds: career-busy (M5 ends it first)", async () => {
+		const { core, game, id } = newCareer();
+		expect(await client(core).library({ action: "remove", id })).toEqual({
 			ok: false,
 			error: { code: "career-busy", params: {} },
 		});
-		expect(careerFiles()).toEqual([`${id}.sqlite`]);
+		expect(careerFiles()).toContain(`${id}.sqlite`);
+		expect(game.query("season.overview", {})).toBeTruthy();
 	});
 });
 
@@ -113,6 +129,39 @@ describe("career.load through the library (L6)", () => {
 			error: { code: "career-damaged", params: {} },
 		});
 		expect(game.position()).toBe(0);
+	});
+
+	// #966: a state the core cannot read is a damaged career, not a crash.
+	it.each([
+		[
+			"a state without objectives",
+			"UPDATE state SET state = json_remove(state, '$.objectives')",
+		],
+		[
+			"a season record with no saved series",
+			"UPDATE state SET state = json_set(state, '$.season.season.records[0]', 'missing')",
+		],
+		[
+			"a saved series that is not a series record",
+			"UPDATE series SET record = '{}'",
+		],
+		[
+			"a last command whose facts are not facts",
+			"UPDATE facts SET fact = '[]' WHERE position >= (SELECT last_expected FROM state)",
+		],
+	])("refuses %s as career-damaged", (_case, sql) => {
+		const { core, game, id } = newCareer();
+		playFirstDay(game);
+		core.close();
+		const db = new DatabaseSync(fileOf(id));
+		db.exec(sql);
+		db.close();
+		const other = client(host({ packaged: false }));
+		expect(other.attempt("career.load", { id })).toEqual({
+			ok: false,
+			error: { code: "career-damaged", params: {} },
+		});
+		expect(other.position()).toBe(0);
 	});
 
 	it("never runs the SQL a career file brings (X5)", () => {
@@ -142,37 +191,181 @@ describe("career.load through the library (L6)", () => {
 });
 
 describe("invalid library messages (X5)", () => {
-	const raw = (body: unknown) =>
-		host().receive({ id: 1, op: "library", body }).result;
+	const raw = async (body: unknown) =>
+		(await host().handle({ id: 1, op: "library", body })).result;
 
 	it.each([
 		["a body that is not text", { action: "list" }],
 		["a number", 7],
 		["text that is not JSON", "{action: list"],
 		["a body over the size limit", `"${"x".repeat(MAX_MESSAGE_BYTES)}"`],
-	])("rejects %s", (_case, body) => {
-		expect(raw(body)).toEqual({
+	])("rejects %s", async (_case, body) => {
+		expect(await raw(body)).toEqual({
 			ok: false,
 			error: { code: "invalid-command", params: { path: "body" } },
 		});
 	});
 
 	it.each([
-		["an unknown action", { action: "restore", id: "x" }, "action"],
+		["an unknown action", { action: "rename", id: "x" }, "action"],
 		["a path to export to", { action: "list", path: "/tmp/x" }, ""],
 		["a parent folder as the id", { action: "remove", id: "../x" }, "id"],
 		["a path as the id", { action: "remove", id: "careers/x" }, "id"],
 		["a Windows path as the id", { action: "remove", id: "a\\b" }, "id"],
 		["a number as the id", { action: "remove", id: 7 }, "id"],
 		["SQL as the id", { action: "remove", id: "x'; DROP TABLE meta" }, "id"],
-	])("rejects %s without touching the folder", (_case, request, path) => {
+		["a restore with no copy", { action: "restore", id: "x" }, "copy"],
+		[
+			"a parent folder as the copy",
+			{ action: "restore", id: "x", copy: "../y" },
+			"copy",
+		],
+		[
+			"a path as the copy",
+			{ action: "restore", id: "x", copy: "safety/../../y" },
+			"copy",
+		],
+		[
+			"an absolute path as the copy",
+			{ action: "restore", id: "x", copy: "/tmp/month-2026-01" },
+			"copy",
+		],
+		[
+			"a file name as the copy",
+			{ action: "restore", id: "x", copy: "month-2026-01.sqlite" },
+			"copy",
+		],
+		[
+			"a month that does not exist",
+			{ action: "restore", id: "x", copy: "month-2026-13" },
+			"copy",
+		],
+		["a number as the copy", { action: "restore", id: "x", copy: 1 }, "copy"],
+		[
+			"a path to restore from",
+			{ action: "restore", id: "x", copy: "safety", path: "/tmp/x" },
+			"",
+		],
+		["a parent folder for its copies", { action: "backups", id: ".." }, "id"],
+	])("rejects %s without touching the folder", async (_case, request, path) => {
 		const { id } = newCareer();
 		const before = readdirSync(folder());
-		expect(client(host()).library(request)).toEqual({
+		expect(await client(host()).library(request)).toEqual({
 			ok: false,
 			error: { code: "invalid-command", params: { path } },
 		});
 		expect(readdirSync(folder())).toEqual(before);
 		expect(readdirSync(folder())).toContain(`${id}.sqlite`);
+	});
+});
+
+/** A copy of the closed career `id`, as the monthly copies name them. */
+const copyCareer = (id: string, copy: string) => {
+	mkdirSync(backupsOf(id), { recursive: true });
+	copyFileSync(fileOf(id), join(backupsOf(id), `${copy}.sqlite`));
+};
+
+describe("the copies of a career through the host (B4)", () => {
+	it("lists the copies a career may restore, with their game date", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		copyCareer(id, "month-2026-01");
+		expect(await client(host()).library({ action: "backups", id })).toEqual({
+			ok: true,
+			backups: [
+				{
+					copy: "month-2026-01",
+					gameDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+					savedAt: expect.any(String),
+				},
+			],
+		});
+	});
+
+	it("restores a copy of a career a session had open, which ends that session", async () => {
+		const first = newCareer();
+		first.core.close();
+		copyCareer(first.id, "month-2026-01");
+		const copied = readFileSync(
+			join(backupsOf(first.id), "month-2026-01.sqlite"),
+		);
+		const core = host();
+		const game = client(core);
+		game.send("career.load", { id: first.id });
+		const { day } = game.query("season.overview", {}) as { day: number };
+		game.send("season.playDay", { day, maxSeries: 1 });
+		const played = game.position();
+
+		expect(
+			await client(core).library({
+				action: "restore",
+				id: first.id,
+				copy: "month-2026-01",
+			}),
+		).toEqual({ ok: true });
+		expect(readFileSync(fileOf(first.id)).equals(copied)).toBe(true);
+		// The session that had the career open no longer writes to it.
+		expect(
+			game.attempt("season.playDay", { day, maxSeries: 1 }, played),
+		).toEqual({
+			ok: false,
+			error: { code: "unknown-session", params: { sessionId: game.sessionId } },
+		});
+		const reopened = client(core);
+		reopened.send("career.load", { id: first.id });
+		expect(reopened.position()).toBeLessThan(played);
+		// The career it replaced is the safety copy, so the restore can be undone.
+		expect(readdirSync(backupsOf(first.id)).sort()).toEqual([
+			"month-2026-01.sqlite",
+			"safety.sqlite",
+		]);
+	});
+
+	it("refuses to restore or list the copies of an ironman career", async () => {
+		const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
+		core.close();
+		copyCareer(id, "month-2026-01");
+		const before = readFileSync(fileOf(id));
+		const library = client(host()).library;
+		const ironman = { ok: false, error: { code: "ironman", params: {} } };
+		expect(await library({ action: "backups", id })).toEqual(ironman);
+		expect(
+			await library({ action: "restore", id, copy: "month-2026-01" }),
+		).toEqual(ironman);
+		expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+	});
+
+	it("restores the last copy of a damaged ironman career", async () => {
+		const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
+		core.close();
+		copyCareer(id, "month-2026-01");
+		writeFileSync(fileOf(id), "not a career any more");
+		const library = client(host()).library;
+		expect(
+			await library({ action: "restore", id, copy: "month-2026-01" }),
+		).toEqual({ ok: true });
+		const game = client(host({ packaged: false }));
+		expect(game.attempt("career.load", { id })).toMatchObject({ ok: true });
+	});
+
+	it("restores the copy made before a migration", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		copyCareer(id, "safety-migrate");
+		expect(
+			await client(host()).library({
+				action: "restore",
+				id,
+				copy: "safety-migrate",
+			}),
+		).toEqual({ ok: true });
+	});
+
+	it("does not know a copy the career does not have", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		expect(
+			await client(host()).library({ action: "restore", id, copy: "safety" }),
+		).toEqual({ ok: false, error: { code: "unknown-backup", params: {} } });
 	});
 });

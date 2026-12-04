@@ -41,6 +41,11 @@ export function SearchSelect(props: {
 	className?: string;
 	/** Id of the text that describes the trigger, such as an error next to it. */
 	describedBy?: string | undefined;
+	/**
+	 * How the chosen item shows: filled with the action colour (default) or
+	 * framed by it on a dark fill, for items with colour logos (#1008).
+	 */
+	selection?: "fill" | "outline" | undefined;
 }) {
 	// Inside a modal <dialog> (the top layer), the list must live in it, or it
 	// opens behind (#858).
@@ -92,11 +97,12 @@ export function SearchSelect(props: {
 			{/* The renderer CSP (style-src 'self') blocks the <style> Base UI would inject. */}
 			<CSPProvider disableStyleElements>
 				<Combobox.Portal container={dialog ?? undefined}>
+					{/* Below the dialog layer (z-50), so a dialog opened over this card covers the list (#988). */}
 					<Combobox.Positioner
 						side="bottom"
 						align="start"
 						sideOffset={4}
-						className="z-50"
+						className="z-40"
 					>
 						<Combobox.Popup
 							aria-label={props.label}
@@ -136,7 +142,13 @@ export function SearchSelect(props: {
 												<Combobox.Item
 													key={item.value}
 													value={item}
-													className="flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:font-semibold"
+													className={
+														props.selection === "outline"
+															? // Framed on a dark fill: a colour logo keeps its colours (#1008).
+																"flex cursor-pointer items-center justify-between gap-3 border border-transparent px-2 py-1 outline-none select-none data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:border-action data-selected:bg-canvas data-selected:font-semibold data-selected:text-action"
+															: // The chosen item is filled; its detail (such as a coloured rating) turns dark with it, for AA contrast (#987).
+																"flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:not-data-selected:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:bg-action data-selected:font-semibold data-selected:text-on-action data-selected:**:text-on-action data-selected:data-highlighted:outline-on-action"
+													}
 												>
 													<span className="flex min-w-0 items-center gap-2">
 														{item.icon && <ItemIcon icon={item.icon} />}
@@ -147,7 +159,7 @@ export function SearchSelect(props: {
 														<Combobox.ItemIndicator className="flex">
 															<Check
 																aria-hidden="true"
-																className="size-4 shrink-0 text-action"
+																className="size-4 shrink-0"
 															/>
 														</Combobox.ItemIndicator>
 													</span>

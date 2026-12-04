@@ -11,7 +11,13 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
 import { afterEach, describe, expect, it } from "vitest";
-import { careerFolder, careerId, client, forge } from "./career.fixtures";
+import {
+	careerFolder,
+	careerId,
+	client,
+	forge,
+	playFirstDay,
+} from "./career.fixtures";
 
 // Plan 28, #810: main asks the core to export a career to the path of its
 // save dialog and to import the file of its open dialog. Only main sends
@@ -48,6 +54,15 @@ const played = () => {
 	return { core, game, id };
 };
 
+/** A career whose first day is over, so it has saved series; still open. */
+const playedDay = () => {
+	const core = host();
+	const game = client(core);
+	const id = careerId(game.send("career.create", forge));
+	playFirstDay(game);
+	return { core, game, id };
+};
+
 /** The id of the career `path` imports. */
 const imported = async (core: Core, path: string) => {
 	const result = await importCareer(core, path);
@@ -77,7 +92,7 @@ describe("exporting and importing through the host (X1 to X4)", () => {
 		expect(other.query("season.overview", {})).toEqual(
 			game.query("season.overview", {}),
 		);
-		const listed = client(core).library({ action: "list" });
+		const listed = await client(core).library({ action: "list" });
 		expect(
 			listed.ok &&
 				"careers" in listed &&
@@ -130,8 +145,8 @@ describe("exporting and importing through the host (X1 to X4)", () => {
 
 describe("files the core refuses to import (X2, X5)", () => {
 	/** A file exported from a played career, then changed with `sql`. */
-	const forged = async (sql: string) => {
-		const { core, id } = played();
+	const forged = async (sql: string, play = played) => {
+		const { core, id } = play();
 		const path = join(outside(), "forged.rlcareer");
 		await exportCareer(core, id, path);
 		const db = new DatabaseSync(path);
@@ -169,6 +184,37 @@ describe("files the core refuses to import (X2, X5)", () => {
 		expect(await importCareer(core, path)).toEqual({
 			ok: false,
 			error: { code: "career-too-new", params: {} },
+		});
+		expect(careerFiles()).toEqual(before);
+	});
+
+	// #966: the saved state is checked before the career joins the folder.
+	it.each([
+		[
+			"a state without objectives",
+			"UPDATE state SET state = json_remove(state, '$.objectives')",
+		],
+		[
+			"objectives that are not objectives",
+			"UPDATE state SET state = json_set(state, '$.objectives', json('[{\"kind\":\"win\"}]'))",
+		],
+		[
+			"a season record with no saved series",
+			"UPDATE state SET state = json_set(state, '$.season.season.records[0]', 'missing')",
+		],
+		[
+			"a saved series that is not a series record",
+			"UPDATE series SET record = '{}'",
+		],
+		[
+			"a saved series that names another series",
+			"UPDATE series SET record = json_set(record, '$.id', 'other')",
+		],
+	])("refuses %s with career-invalid", async (_case, sql) => {
+		const { core, path, before } = await forged(sql, playedDay);
+		expect(await importCareer(core, path)).toEqual({
+			ok: false,
+			error: { code: "career-invalid", params: {} },
 		});
 		expect(careerFiles()).toEqual(before);
 	});
