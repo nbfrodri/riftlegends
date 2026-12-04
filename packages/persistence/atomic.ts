@@ -14,7 +14,11 @@ import { basename, dirname, join } from "node:path";
 const BUSY = new Set(["EPERM", "EACCES", "EBUSY"]);
 const TRIES = 10;
 const isBusy = (error: unknown) =>
-	BUSY.has((error as NodeJS.ErrnoException | null)?.code ?? "");
+	typeof error === "object" &&
+	error !== null &&
+	"code" in error &&
+	typeof error.code === "string" &&
+	BUSY.has(error.code);
 /** Waits `ms` without a timer, for the sync path. */
 const pause = (ms: number) =>
 	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
