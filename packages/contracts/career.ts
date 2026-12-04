@@ -120,6 +120,8 @@ const scheduleSlot = competitionViews.schedule.element.shape;
 export const careerViews = {
 	overview: z.strictObject({
 		team: teamId,
+		/** The content set the career copied; its screens read that copy (K2). */
+		content: contentSet,
 		year: z.int(),
 		/** The next day the season plays, or `null` once it is over. */
 		day: count.nullable(),
