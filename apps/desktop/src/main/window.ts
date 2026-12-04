@@ -98,14 +98,61 @@ export function keepOpeningBounds(
 	window.once("close", check);
 }
 
+/**
+ * Electron on Wayland. A Wayland compositor shows no window before its first
+ * frame, and it gives a hidden window no frames, so there the window shows at
+ * once instead of waiting for `ready-to-show` (#933).
+ */
+export const isWayland = (
+	platform: NodeJS.Platform,
+	env: Readonly<Record<string, string | undefined>>,
+) =>
+	platform === "linux" &&
+	(env.XDG_SESSION_TYPE === "wayland" || !!env.WAYLAND_DISPLAY);
+
+/**
+ * Shows a window that opened hidden once its page has painted (#933): on
+ * Windows a window shown earlier is white for a few frames, whatever its
+ * background colour. A window saved maximized maximizes then, because
+ * maximizing shows it. Without a painted frame it shows after `timeoutMs`.
+ */
+export function revealWindow(
+	window: Pick<
+		BrowserWindow,
+		"isVisible" | "isDestroyed" | "show" | "maximize" | "once"
+	>,
+	maximize: boolean,
+	timeoutMs = 3000,
+) {
+	if (window.isVisible()) {
+		if (maximize) window.maximize();
+		return;
+	}
+	let shown = false;
+	const show = () => {
+		clearTimeout(timer);
+		if (shown || window.isDestroyed()) return;
+		shown = true;
+		if (maximize) window.maximize();
+		window.show();
+	};
+	const timer = setTimeout(show, timeoutMs);
+	window.once("ready-to-show", show);
+}
+
 export function createMainWindowOptions(
 	placement: Placement = { width: 1366, height: 768 },
 	scale: UiScale = 100,
+	show = true,
 ): BrowserWindowConstructorOptions {
 	const minimum = minimumWindowSize(scale);
 	return {
 		title: "Rift Legends",
 		frame: false,
+		// #933: until its page paints, Electron fills the window with this
+		// colour (white by default). It is `--color-canvas` of the ui-kit tokens.
+		backgroundColor: "#101420",
+		show,
 		...placement,
 		minWidth: minimum.width,
 		minHeight: minimum.height,

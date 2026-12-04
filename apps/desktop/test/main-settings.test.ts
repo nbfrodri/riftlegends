@@ -115,6 +115,7 @@ function setup(
 		workArea = wide,
 		size = [1366, 768],
 		tiling = false,
+		visible = true,
 	} = {},
 ) {
 	const mainFrame = { id: "main" };
@@ -146,6 +147,9 @@ function setup(
 		maximize: vi.fn(() => {
 			state.maximized = true;
 		}),
+		isVisible: () => visible,
+		isDestroyed: () => false,
+		show: vi.fn(),
 		unmaximize: vi.fn(() => {
 			state.maximized = false;
 		}),
@@ -314,6 +318,15 @@ describe("plan 32, D3: the window remembers its size, position and maximized sta
 	test("a saved maximized window opens maximized", () => {
 		const { window } = setup(saved);
 		expect(window.maximize).toHaveBeenCalledOnce();
+	});
+
+	// #933: maximizing a hidden window would show it before it paints.
+	test("a saved maximized window that opens hidden maximizes when it shows", () => {
+		const { window, emit } = setup(saved, { visible: false });
+		expect(window.maximize).not.toHaveBeenCalled();
+		emit("ready-to-show");
+		expect(window.maximize).toHaveBeenCalledOnce();
+		expect(window.show).toHaveBeenCalledOnce();
 	});
 
 	test("a saved normal window is not maximized", () => {
