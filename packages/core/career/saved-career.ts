@@ -1,3 +1,4 @@
+import type { CheckedCareer } from "@rift-legends/contracts";
 import type { SeasonContent } from "../competition/handlers";
 import {
 	type Career,
@@ -8,6 +9,7 @@ import {
 import {
 	keepSeason,
 	readKeptSeason,
+	readRecords,
 	type SavedSeason,
 	type SeriesRow,
 } from "./saved-season";
@@ -60,16 +62,23 @@ export function saveCareer(
 	};
 }
 
-/** Reads a saved career with its own content, on the setup of this core. */
+/** What a saved career's JSON gives back, before the host checks it (#966). */
+export const parseCareer = ({ content, state, series }: SavedCareer) => ({
+	content,
+	state: readState(state),
+	records: readRecords(series),
+});
+
+/**
+ * Reads a saved career with its own content, on the setup of this core. Its
+ * state and records are the ones `checkSavedCareer` accepted (#966).
+ */
 export function readCareer(
 	setup: CareerSetup,
-	saved: SavedCareer,
+	saved: CheckedCareer & { readonly content: string },
 ): CareerState {
 	const content = readState(saved.content) as SeasonContent;
-	const { season, ...career } = readState(saved.state) as Omit<
-		Career,
-		"content" | "season"
-	> & { season: unknown };
+	const { season, ...career } = saved.state;
 	return {
 		setup,
 		career: {
@@ -77,7 +86,7 @@ export function readCareer(
 			content,
 			season: {
 				...seasonOf(career.set, content),
-				...readKeptSeason(season, saved.series, content),
+				...readKeptSeason(season, saved.records, content),
 			},
 		},
 	};
