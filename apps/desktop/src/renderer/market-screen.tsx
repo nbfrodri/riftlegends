@@ -50,11 +50,14 @@ function Market() {
 	);
 	const ranges = useMemo(
 		() => ({
-			teams: teams.map((team) => ({ value: team.id, label: team.name })),
+			leagues: [...new Set(teams.flatMap((team) => team.league ?? []))],
+			teams: teams
+				.filter((team) => !filters.league || team.league === filters.league)
+				.map((team) => ({ value: team.id, label: team.name })),
 			age: bounds(players.flatMap((p) => playerAge(p.birthDate, date) ?? [])),
 			rating: bounds(players.map((p) => p.level)) ?? ([0, 100] as const),
 		}),
-		[players, teams, date],
+		[players, teams, filters.league, date],
 	);
 	const filterBy = useCallback(
 		(key: CellFilterKey, player: DatabasePlayer) =>
@@ -83,6 +86,7 @@ function Market() {
 							<MarketFilterPanel
 								filters={filters}
 								onChange={setFilters}
+								leagues={ranges.leagues}
 								teams={ranges.teams}
 								age={ranges.age}
 								rating={ranges.rating}

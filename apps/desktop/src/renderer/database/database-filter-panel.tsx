@@ -6,6 +6,7 @@ import {
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
+import { TeamCrest } from "../draft/team-crest";
 import {
 	ANY,
 	type Bounds,
@@ -69,6 +70,41 @@ function Choice(props: {
 	);
 }
 
+/**
+ * Team options with each team's logo, or its crest without one (#1018).
+ * Decorative: the option's name is its text.
+ */
+export const withTeamCrests = (teams: readonly SearchSelectItem[]) =>
+	teams.map((team) => ({
+		...team,
+		icon: <TeamCrest id={team.value} name={team.label} className="size-4" />,
+	}));
+
+/** The league filter of the database and the market (#1008, #1018). */
+export function LeagueChoice(props: {
+	leagues: readonly string[];
+	value: string | null;
+	onChange: (league: string | null) => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<Choice
+			label={t("database.column.league")}
+			searchLabel={t("database.filters.leagueSearch")}
+			anyLabel={t("database.filters.anyLeague")}
+			items={props.leagues.map((league) => ({
+				value: league,
+				label: league,
+				icon: <LeagueLogo id={league} name={league} />,
+			}))}
+			value={props.value}
+			// Framed, not filled: the league logos keep their colours (#1008).
+			selection="outline"
+			onChange={props.onChange}
+		/>
+	);
+}
+
 export function DatabaseFilterPanel(props: {
 	filters: DatabaseFilters;
 	onChange: (filters: DatabaseFilters) => void;
@@ -118,18 +154,9 @@ export function DatabaseFilterPanel(props: {
 					onChange={(value) => set("status", value === ANY ? null : value)}
 				/>
 			</Section>
-			<Choice
-				label={t("database.column.league")}
-				searchLabel={t("database.filters.leagueSearch")}
-				anyLabel={t("database.filters.anyLeague")}
-				items={options.leagues.map((league) => ({
-					value: league,
-					label: league,
-					icon: <LeagueLogo id={league} name={league} />,
-				}))}
+			<LeagueChoice
+				leagues={options.leagues}
 				value={filters.league}
-				// Framed, not filled: the league logos keep their colours (#1008).
-				selection="outline"
 				// A team of another league would leave the list empty.
 				onChange={(league) => onChange({ ...filters, league, team: null })}
 			/>
@@ -137,8 +164,9 @@ export function DatabaseFilterPanel(props: {
 				label={t("market.column.team")}
 				searchLabel={t("market.filters.teamSearch")}
 				anyLabel={t("market.filters.anyTeam")}
-				items={options.teams}
+				items={withTeamCrests(options.teams)}
 				value={filters.team}
+				selection="outline"
 				onChange={(team) => set("team", team)}
 			/>
 			<Choice

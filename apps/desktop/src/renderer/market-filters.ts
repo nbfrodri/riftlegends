@@ -15,6 +15,7 @@ export type MarketFilters = {
 	/** Age on the game date; an unknown age fails it once it is in use. */
 	age: Range;
 	rating: Range;
+	league: string | null;
 	/** A team id. */
 	team: string | null;
 };
@@ -25,6 +26,7 @@ export const EMPTY_FILTERS: MarketFilters = {
 	roles: [],
 	age: {},
 	rating: {},
+	league: null,
 	team: null,
 };
 
@@ -42,12 +44,13 @@ export function filterPlayers(
 ): readonly DatabasePlayer[] {
 	if (activeFilterKeys(filters).length === 0) return players;
 	const roles = new Set(filters.roles);
-	const { team } = filters;
+	const { league, team } = filters;
 	return players.filter(
 		(player) =>
 			(roles.size === 0 || roles.has(player.role)) &&
 			ageInRange(player, filters.age, date) &&
 			inRange(player.level, filters.rating) &&
+			(league === null || player.league === league) &&
 			(team === null || player.team === team),
 	);
 }
