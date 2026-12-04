@@ -1,20 +1,13 @@
-import {
-	closeSync,
-	fsyncSync,
-	mkdirSync,
-	openSync,
-	readdirSync,
-	renameSync,
-	rmSync,
-} from "node:fs";
+import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { writeAtomic } from "./atomic";
 import type { CareerStore } from "./store";
 
 // The copies of a career (plan 28, #808), in `backups/<id>/`: one when the
 // game reaches a new month, the last 3 kept, and a safety copy before a build
-// replaces the career's file. A copy is written under a temporary name and
-// renamed once whole, so a failed copy never takes a copy's name.
+// replaces the career's file. A copy is written atomically (#973), so a
+// failed copy never takes a copy's name.
 
 /** Monthly copies kept: the next one deletes the oldest (P1). */
 const MONTHS_KEPT = 3;
@@ -23,18 +16,6 @@ const MONTHLY = /^month-\d{4}-\d{2}\.sqlite$/;
 /** The month of a game date (`2026-02-01` is `2026-02`), if it is one. */
 const monthOf = (gameDate: string) =>
 	/^(\d{4}-\d{2})-\d{2}$/.exec(gameDate)?.[1];
-
-/** The file of a copy while it is written; `keep` gives it its name. */
-const partFile = (dir: string, name: string) => {
-	mkdirSync(dir, { recursive: true });
-	const path = join(dir, `${name}.part`);
-	rmSync(path, { force: true });
-	return {
-		path,
-		keep: () => renameSync(path, join(dir, name)),
-		drop: () => rmSync(path, { force: true }),
-	};
-};
 
 /**
  * The monthly copies of an open career whose file is at the game date
@@ -56,12 +37,12 @@ export function monthlyCopies(
 
 	const copy = async (to: string) => {
 		if (closed) return;
-		const file = partFile(dir, `month-${to}.sqlite`);
+		mkdirSync(dir, { recursive: true });
 		try {
-			await store.copy(file.path);
-			file.keep();
+			await writeAtomic(join(dir, `month-${to}.sqlite`), (path) =>
+				store.copy(path),
+			);
 		} catch (error) {
-			file.drop();
 			if (closed) return;
 			throw error;
 		}
@@ -95,23 +76,13 @@ export function monthlyCopies(
  * synchronous: the career is not replaced until its copy is on disk.
  */
 export function safetyCopy(path: string, dir: string) {
-	const file = partFile(dir, "safety.sqlite");
-	try {
+	mkdirSync(dir, { recursive: true });
+	writeAtomic(join(dir, "safety.sqlite"), (to) => {
 		const db = new DatabaseSync(path);
 		try {
-			db.prepare("VACUUM INTO ?").run(file.path);
+			db.prepare("VACUUM INTO ?").run(to);
 		} finally {
 			db.close();
 		}
-		const fd = openSync(file.path, "r+");
-		try {
-			fsyncSync(fd);
-		} finally {
-			closeSync(fd);
-		}
-		file.keep();
-	} catch (error) {
-		file.drop();
-		throw error;
-	}
+	});
 }
