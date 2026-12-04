@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -11,6 +12,7 @@ import {
 	createDispatcher,
 	openSession,
 	type Session,
+	SIM_VERSION,
 } from "@rift-legends/core";
 import { afterEach } from "vitest";
 import { z } from "zod";
@@ -113,7 +115,8 @@ export const snapshot: Snapshot<Toy> = (state) => ({
 export const meta: CareerMeta = {
 	gameVersion: "0.1.0",
 	contentVersion: 64769372,
-	simVersion: 22,
+	// This build's rules: opening it upgrades nothing (#808 copies before that).
+	simVersion: SIM_VERSION,
 };
 
 /** The content copy as its module serializes it, keys in their own order. */
@@ -173,8 +176,10 @@ export const storedFacts = (path: string) =>
 /** A fresh directory per test, removed after it. */
 export const tempDir = (): (() => string) => {
 	let dir: string | undefined;
-	afterEach(() => {
-		if (dir) rmSync(dir, { recursive: true, force: true });
+	afterEach(async () => {
+		// On Windows a copy dropped by a close holds its file until the event
+		// loop runs again: the retries must not block it, as `rmSync` does.
+		if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10 });
 		dir = undefined;
 	});
 	return () => {
