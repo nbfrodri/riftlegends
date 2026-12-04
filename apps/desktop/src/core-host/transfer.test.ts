@@ -92,7 +92,7 @@ describe("exporting and importing through the host (X1 to X4)", () => {
 		expect(other.query("season.overview", {})).toEqual(
 			game.query("season.overview", {}),
 		);
-		const listed = client(core).library({ action: "list" });
+		const listed = await client(core).library({ action: "list" });
 		expect(
 			listed.ok &&
 				"careers" in listed &&
