@@ -29,6 +29,12 @@ const file = {
 			soul: { games: 1, bp: 3333 },
 			elder: { games: 0, bp: 0 },
 		},
+		k38: {
+			games: 3,
+			fewer: { games: 1, bp: 3333 },
+			fewWinners: { games: 0, bp: 0 },
+			untouchedLosers: { games: 1, bp: 3333 },
+		},
 	},
 	levelCurve: {
 		top: [10, 20],
@@ -76,6 +82,21 @@ describe("realTimelinesSchema", () => {
 				bands: {
 					...file.bands,
 					k35: { ...k35, soul: { games: 1, bp: 10_001 } },
+				},
+			}),
+		).toThrow();
+	});
+	it("requires K38 and rejects a share above 100 %", () => {
+		const { k38, ...older } = file.bands;
+		expect(() =>
+			realTimelinesSchema.parse({ ...file, bands: older }),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k38: { ...k38, fewer: { games: 1, bp: 10_001 } },
 				},
 			}),
 		).toThrow();

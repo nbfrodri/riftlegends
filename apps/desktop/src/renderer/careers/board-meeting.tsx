@@ -1,0 +1,241 @@
+import { type CareerOverview, CONTRACT_VERSION } from "@rift-legends/contracts";
+import { Button } from "@rift-legends/ui-kit/components/button";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { competitionName } from "../competition/names";
+import type { SeasonOverview } from "../competition/season";
+import { CoreRequestError, useCore } from "../core";
+import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
+
+// The board meeting (plan 14, O6): «Continuar» stops at it when the season
+// starts, with the objectives, and after the board resolves any, with one
+// sentence per verdict. Verdicts of the same day share one meeting. No fact
+// records that it was seen: the session keeps it in the query cache, and a
+// reopened career counts as seen what it had resolved or started before.
+
+type Objective = CareerOverview["objectives"][number];
+
+/** What a meeting says: the season's objectives, the new verdicts, or both. */
+export interface Meeting {
+	readonly year: number;
+	/** At the start of the season: every objective; otherwise `null`. */
+	readonly start: readonly Objective[] | null;
+	readonly verdicts: readonly Objective[];
+}
+
+/** What this session has already shown. */
+interface Seen {
+	readonly start: boolean;
+	readonly verdicts: ReadonlySet<string>;
+}
+
+const seenKey = (session: number) => ["careerBoard", session];
+
+const started = (season: SeasonOverview) =>
+	season.competitions.some(({ status }) => status !== "pending");
+
+const resolved = (career: CareerOverview) =>
+	career.objectives.filter(({ status }) => status !== "pending");
+
+/** At session open, the start and the verdicts before it are past meetings. */
+const seenAtOpen = (career: CareerOverview, season: SeasonOverview): Seen => ({
+	start: started(season),
+	verdicts: new Set(resolved(career).map(({ id }) => id)),
+});
+
+export function useBoardMeeting(
+	session: number,
+	career: CareerOverview | null | undefined,
+	season: SeasonOverview | undefined,
+) {
+	const core = useCore();
+	const client = useQueryClient();
+	const key = seenKey(session);
+	// Observed so the cache keeps it while the career's session lives.
+	useQuery<Seen>({
+		queryKey: key,
+		queryFn: skipToken,
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
+	});
+	const [meeting, setMeeting] = useState<Meeting | null>(null);
+	const [error, setError] = useState<CoreRequestError | null>(null);
+
+	useEffect(() => {
+		if (career && season && !client.getQueryData(seenKey(session)))
+			client.setQueryData(seenKey(session), seenAtOpen(career, season));
+	}, [client, session, career, season]);
+
+	const ask = useCallback(
+		async <View,>(kind: "career.overview" | "season.overview") => {
+			const result = await core.query({
+				v: CONTRACT_VERSION,
+				kind,
+				sessionId: session,
+				params: {},
+			});
+			if (!result.ok) throw new CoreRequestError(result.error);
+			return result.view as View;
+		},
+		[core, session],
+	);
+
+	/** Opens the meeting the career owes, if any, and says whether it did. */
+	const open = useCallback(async () => {
+		setError(null);
+		try {
+			const [now, overview] = await Promise.all([
+				ask<CareerOverview | null>("career.overview"),
+				ask<SeasonOverview>("season.overview"),
+			]);
+			if (!now) return false;
+			const seen =
+				client.getQueryData<Seen>(seenKey(session)) ??
+				seenAtOpen(now, overview);
+			const start = !seen.start && !started(overview);
+			const verdicts = resolved(now).filter(({ id }) => !seen.verdicts.has(id));
+			client.setQueryData<Seen>(seenKey(session), {
+				start: true,
+				verdicts: new Set([...seen.verdicts, ...verdicts.map(({ id }) => id)]),
+			});
+			if (!start && !verdicts.length) return false;
+			setMeeting({
+				year: now.year,
+				start: start ? now.objectives : null,
+				verdicts,
+			});
+			return true;
+		} catch (caught) {
+			if (!(caught instanceof CoreRequestError)) throw caught;
+			setError(caught);
+			return false;
+		}
+	}, [ask, client, session]);
+
+	const close = useCallback(() => setMeeting(null), []);
+	return { meeting, error, open, close };
+}
+
+export function BoardMeeting({
+	meeting,
+	onClose,
+}: {
+	meeting: Meeting;
+	onClose: () => void;
+}) {
+	const { t, i18n } = useTranslation();
+	const dialog = useRef<HTMLDialogElement>(null);
+	const button = useRef<HTMLButtonElement>(null);
+	const title = useId();
+	const body = useId();
+
+	useEffect(() => {
+		const current = dialog.current;
+		const previous = document.activeElement;
+		current?.showModal();
+		button.current?.focus({ preventScroll: true });
+		return () => {
+			current?.close();
+			if (previous instanceof HTMLElement)
+				previous.focus({ preventScroll: true });
+		};
+	}, []);
+
+	const goal = (objective: Objective) =>
+		objectiveGoal(t, i18n.language, objective);
+
+	/** «acabar entre los cuatro primeros en LCK Winter Split. Acabasteis…» */
+	const verdict = (objective: Objective) => {
+		const what =
+			objective.kind === "placement"
+				? t("career.meeting.placementGoal", {
+						goal: goal(objective),
+						scope: objectiveScope(t, objective),
+					})
+				: t("career.meeting.qualifyGoal", { goal: goal(objective) });
+		const how =
+			objective.kind === "placement"
+				? objective.placement &&
+					t("career.meeting.placement", { n: objective.placement })
+				: objective.qualified &&
+					t("career.meeting.qualified", {
+						event: competitionName(t, objective.qualified),
+					});
+		return how ? `${what} ${how}` : what;
+	};
+
+	return (
+		<dialog
+			ref={dialog}
+			aria-labelledby={title}
+			aria-describedby={body}
+			onCancel={(event) => {
+				event.preventDefault();
+				onClose();
+			}}
+			className="m-auto w-[min(92vw,640px)] max-w-none border border-line bg-panel p-0 text-text backdrop:bg-black/65"
+		>
+			<div className="flex flex-col gap-[clamp(14px,2.4vh,24px)] px-[clamp(20px,2.4vw,36px)] pt-[clamp(18px,3vh,30px)] pb-[clamp(16px,2.6vh,26px)]">
+				<h2
+					id={title}
+					className="text-center font-semibold text-[13px] text-muted uppercase tracking-[0.055em]"
+				>
+					{t("career.meeting.title")}
+				</h2>
+				<div id={body} className="grid gap-[clamp(12px,2vh,20px)]">
+					{meeting.verdicts.map((objective) => (
+						<p
+							key={objective.id}
+							className="font-display text-[clamp(18px,2.6vh,23px)] leading-snug tracking-[-0.02em]"
+						>
+							<b
+								className={cn(
+									"font-bold",
+									objective.status === "met" ? "text-good" : "text-bad",
+								)}
+							>
+								{t(
+									objective.status === "met"
+										? "career.meeting.met"
+										: "career.meeting.missed",
+								)}
+							</b>{" "}
+							{verdict(objective)}
+						</p>
+					))}
+					{meeting.start && (
+						<section className="grid gap-[clamp(10px,1.6vh,16px)]">
+							<h3 className="text-center font-bold font-display text-[clamp(20px,3.2vh,30px)] leading-tight tracking-[-0.03em]">
+								{t("career.meeting.start", { year: meeting.year })}
+							</h3>
+							<ul className="grid bg-surface">
+								{meeting.start.map((objective) => (
+									<li
+										key={objective.id}
+										className="border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
+									>
+										<span className="block font-semibold">
+											{capitalize(goal(objective))}
+										</span>
+										<span className="block text-[13px] text-muted">
+											{objective.kind === "placement"
+												? objectiveScope(t, objective)
+												: t("career.home.season")}
+										</span>
+									</li>
+								))}
+							</ul>
+						</section>
+					)}
+				</div>
+			</div>
+			<footer className="flex justify-end border-line border-t px-[clamp(20px,2.4vw,36px)] py-[clamp(12px,2vh,18px)]">
+				<Button ref={button} onClick={onClose}>
+					{t("career.meeting.close")}
+				</Button>
+			</footer>
+		</dialog>
+	);
+}

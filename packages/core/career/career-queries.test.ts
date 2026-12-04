@@ -171,4 +171,24 @@ describe("career.overview (I1)", () => {
 			stage: "cup-groups",
 		});
 	});
+
+	it("says the fearless mode of the next series, its competition's (#816)", () => {
+		const real = careerCore();
+		real.send("career.create", { team: "T1", seed: 9 });
+		const lck = seasonBody("real", loadRealContent()).competitions.find(
+			({ id }) => id === "LCK",
+		);
+		expect(lck?.fearless).toBeDefined();
+		expect(overview(real).next?.fearless).toBe(lck?.fearless);
+		const game = careerCore();
+		game.send("career.create", {
+			team: "forge",
+			content: "fictional",
+			seed: 2,
+		});
+		const league = fictional.competitions.find(
+			({ id }) => id === "rift-league",
+		);
+		expect(overview(game).next?.fearless).toBe(league?.fearless ?? "hard");
+	});
 });

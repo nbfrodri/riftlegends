@@ -28,6 +28,8 @@ export interface GameResult {
 	kills: { blue: number; red: number };
 	disputes: Event[];
 	multikills?: Ended["multikills"];
+	/** Objectives taken from the pit by the opposing jungler (#1015). */
+	steals?: Event[];
 }
 
 /** `match.ended` lists blue's five in role order, then red's. */
@@ -54,6 +56,7 @@ export function readGame(view: MatchView): GameResult | null {
 		lines,
 		kills: { blue: killsOf("blue"), red: killsOf("red") },
 		multikills: ended.multikills,
+		steals: events.filter((e) => e.steal),
 		disputes: ended.decisive.flatMap(({ event }) => {
 			const found = events[event];
 			return found ? [found] : [];
@@ -64,6 +67,10 @@ export function readGame(view: MatchView): GameResult | null {
 /** Seconds as `m:ss`. */
 export const clock = (seconds: number) =>
 	`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** When an event happened: its minute is the one being played (#1025). */
+export const eventClock = (event: { minute: number; second: number }) =>
+	clock((event.minute - 1) * 60 + event.second);
 
 /** Per 10,000, as a whole percentage. */
 export const percent = (share: number) => Math.round(share / 100);

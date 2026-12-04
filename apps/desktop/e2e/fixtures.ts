@@ -58,6 +58,8 @@ export function launchApp(
 					),
 				) as Record<string, string>),
 				RIFT_E2E_CONTENT: "fictional",
+				// The AI's short fixed pause unless a test asks otherwise (#1010).
+				RIFT_E2E_AI_PACE: "fast",
 				...options.env,
 				RIFT_E2E_OFFLINE: "1",
 			},
