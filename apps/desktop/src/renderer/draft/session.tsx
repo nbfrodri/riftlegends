@@ -25,6 +25,7 @@ import {
 	CoreErrorMessage,
 	CoreRequestError,
 	sessionLost,
+	useCore,
 	useCoreCommand,
 	useCoreQuery,
 	useOpenSession,
@@ -306,6 +307,7 @@ function LoadedSession(props: {
  * loses it, a fresh one is opened and the flow starts over at the setup.
  */
 export function DraftSessionProvider({ children }: { children: ReactNode }) {
+	const core = useCore();
 	const openSession = useOpenSession("quick");
 	const [sessionId, setSessionId] = useState<number | null>(null);
 	const [failure, setFailure] = useState<CoreRequestError | null>(null);
@@ -314,15 +316,28 @@ export function DraftSessionProvider({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		let live = true;
+		let openedId: number | undefined;
+		const end = (id: number) => {
+			// The IPC may already be gone if the window is closing.
+			void core.end(id).catch(() => {});
+		};
 		void reopen;
 		openSession().then(
-			(id) => live && setSessionId(id),
+			(id) => {
+				if (!live) {
+					end(id);
+					return;
+				}
+				openedId = id;
+				setSessionId(id);
+			},
 			(caught) => live && setFailure(caught as CoreRequestError),
 		);
 		return () => {
 			live = false;
+			if (openedId !== undefined) end(openedId);
 		};
-	}, [openSession, reopen]);
+	}, [core, openSession, reopen]);
 
 	const onLost = useCallback(() => {
 		setSessionId(null);
