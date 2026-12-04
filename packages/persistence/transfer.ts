@@ -12,6 +12,7 @@ import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
 import type { Row } from "./meta";
+import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
 
 // Exporting and importing a career file (plan 28, #810). The export is a
@@ -112,7 +113,11 @@ const metaRow = z.strictObject({
 	last_opened: z.string().max(64).optional(),
 });
 
-/** What `sqlite_schema` lists, with the SQL's whitespace made single spaces. */
+/**
+ * What `sqlite_schema` lists, with the SQL's whitespace made single spaces.
+ * The projections are left out: they are a cache of the facts (#731), and an
+ * imported file's are dropped and rebuilt (`forgetProjections`).
+ */
 const objectsOf = (db: DatabaseSync) =>
 	JSON.stringify(
 		db
@@ -120,6 +125,7 @@ const objectsOf = (db: DatabaseSync) =>
 				"SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name",
 			)
 			.all()
+			.filter((row) => !isProjection(String(row.tbl_name)))
 			.map((row) => ({
 				...row,
 				sql: typeof row.sql === "string" ? row.sql.replace(/\s+/g, " ") : null,
@@ -192,6 +198,19 @@ export function checkImport(path: string): Checked {
 			db?.exec("PRAGMA query_only = OFF");
 		} catch {}
 		db?.close();
+	}
+}
+
+/**
+ * Drops the projections of an imported copy that `checkImport` accepted: they
+ * are never trusted, so opening it folds its facts again (#731).
+ */
+export function forgetProjections(path: string) {
+	const db = new DatabaseSync(path, { defensive: true });
+	try {
+		dropProjections(db);
+	} finally {
+		db.close();
 	}
 }
 
