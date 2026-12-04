@@ -1,5 +1,6 @@
 import type { Response } from "@rift-legends/contracts";
 import type { Fact, Session } from "@rift-legends/core";
+import { saveFailure } from "./failure";
 import type { CareerStore, CommandRecord } from "./store";
 
 /**
@@ -29,8 +30,10 @@ export const recordOf = <S>(
 
 /**
  * Runs a command with the pure dispatcher and saves what it applied before
- * answering. If the write fails it throws, and the caller keeps the session
- * it passed in, which is the one on disk.
+ * answering. If the disk fails the write (plan 28, G2), it answers
+ * `save-failed` with the reason and gives back the session it got, which is
+ * the one on disk, so the next command tries again. Any other error throws,
+ * and the caller keeps that session too.
  */
 export const persistCommand = <S, C>(
 	store: CareerStore,
@@ -41,8 +44,19 @@ export const persistCommand = <S, C>(
 ): Handled<S> => {
 	const handled = handle(session, command);
 	// A rejected command or a retry leaves the position as it was.
-	if (handled.session.position !== session.position) {
+	if (handled.session.position === session.position) return handled;
+	try {
 		store.save(recordOf(handled.session, snapshot, session.state));
+	} catch (error) {
+		const reason = saveFailure(error);
+		if (!reason) throw error;
+		return {
+			session,
+			response: {
+				ok: false,
+				error: { code: "save-failed", params: { reason } },
+			},
+		};
 	}
 	return handled;
 };
