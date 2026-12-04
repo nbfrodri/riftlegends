@@ -9,7 +9,7 @@ import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { ChampionPortrait } from "../draft/champion-portrait";
 import { TeamCrest } from "../draft/team-crest";
-import { CauseText } from "./cause-text";
+import { CauseTags } from "./cause-tags";
 import { panelTitle } from "./classes";
 import { type EventPlayer, Participant } from "./event-player";
 import { NumbersNote } from "./numbers-note";
@@ -186,20 +186,7 @@ const EventRow = memo(function EventRow({
 						</div>
 					);
 				})}
-				{causes.length > 2 ? (
-					<details className="text-muted">
-						<summary className="cursor-pointer">
-							<CauseText causes={causes.slice(0, 2)} />
-						</summary>
-						<p>
-							<CauseText causes={causes.slice(2)} />
-						</p>
-					</details>
-				) : (
-					<p className="text-muted">
-						<CauseText causes={causes} />
-					</p>
-				)}
+				<CauseTags causes={causes} />
 				<NumbersNote event={event} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote event={event} />
