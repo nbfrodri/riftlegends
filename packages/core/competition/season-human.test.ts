@@ -21,13 +21,12 @@ function dayZero() {
 	return { core, day };
 }
 
-test("Q7: playDay plays the AI series and leaves the user's one pending", () => {
+test("Q7: playDay leaves the user's series pending", () => {
 	const { core, day } = dayZero();
-	const recorded = day.filter(
-		({ type }) => type === "competition.seriesRecorded",
-	);
-	expect(recorded).toHaveLength(1);
-	expect(recorded[0]?.teams).not.toContain("forge");
+	// The user's series opens day 0: nothing plays before it (#1035).
+	expect(
+		day.filter(({ type }) => type === "competition.seriesRecorded"),
+	).toEqual([]);
 	const pending = day.filter(
 		({ type }) => type === "competition.seriesPending",
 	);
@@ -109,12 +108,10 @@ test("Q8: the user's series is played with the draft flow and recorded like the 
 	]);
 	const summary = core.query("season.seriesSummary", { series: slot?.id });
 	expect(summary).toMatchObject({ ok: true });
-	// The day is closed: with its last series played the stage is finished.
-	expect(facts.map(({ type }) => type)).toContain("competition.stageFinished");
-	expect(core.query("season.overview", {})).toMatchObject({
-		ok: true,
-		view: { day: null },
-	});
+	// The rest of the day plays with the next playDay (#1035).
+	expect(facts.map(({ type }) => type)).not.toContain(
+		"competition.stageFinished",
+	);
 	expect(core.send("season.playSeries", { series: slot?.id })).toMatchObject({
 		ok: false,
 	});
@@ -133,17 +130,19 @@ test("Q8: same seed and same decisions give the same log of facts", () => {
 });
 
 test("series use the competition's fearless mode, hard by default", () => {
-	const { core, day } = dayZero();
-	const ai = day.find(({ type }) => type === "series.started");
-	expect(ai).toMatchObject({ fearless: "hard", timer: false });
+	const { core } = dayZero();
 	const [slot] = schedule(core);
 	const facts = playHuman(core, slot?.id as string);
 	expect(facts[0]).toMatchObject({ fearless: "hard", timer: false });
+	const ai = factsOf(core, "season.playDay", { day: 0 }).find(
+		({ type }) => type === "series.started",
+	);
+	expect(ai).toMatchObject({ fearless: "hard", timer: false });
 	const soft = client();
 	const [first] = season.competitions;
 	accepted(
 		soft.send("season.create", {
-			...human,
+			...season,
 			competitions: [{ ...first, fearless: "soft" }],
 		}),
 	);
@@ -186,8 +185,12 @@ test("#763: pickRecords counts the competition's games played before the user's 
 		{ ok: true, view: { champions: [], players: [] } },
 	);
 
-	const { core, day } = dayZero();
-	const [slot] = schedule(core);
+	// Shoal's series is the second of day 0, after one of the AI.
+	const core = client();
+	accepted(core.send("season.create", { ...season, humanTeam: "shoal" }));
+	const day = factsOf(core, "season.playDay", { day: 0 });
+	const slot = day.find(({ type }) => type === "competition.seriesPending");
+	expect(slot?.teams).toContain("shoal");
 	const champions = new Map<string, { won: number; lost: number }>();
 	const players = new Map<string, { won: number; lost: number }>();
 	const add = (map: typeof champions, key: string, won: boolean) => {
@@ -207,7 +210,9 @@ test("#763: pickRecords counts the competition's games played before the user's 
 		}
 	}
 	expect(champions.size).toBe(10);
-	const result = core.query("competition.pickRecords", { series: slot?.id });
+	const result = core.query("competition.pickRecords", {
+		series: slot?.series,
+	});
 	expect(result).toMatchObject({ ok: true });
 	const view = (result as { view: Record<string, Record<string, unknown>[]> })
 		.view;
@@ -339,4 +344,8 @@ test("#1035: after the user's series, the next playDay plays the rest of that da
 	expect(recorded[0]).toMatchObject({ day: 0 });
 	expect(recorded[0]?.teams).not.toContain("forge");
 	expect(rest.map(({ type }) => type)).toContain("competition.stageFinished");
+	expect(core.query("season.overview", {})).toMatchObject({
+		ok: true,
+		view: { day: null },
+	});
 });

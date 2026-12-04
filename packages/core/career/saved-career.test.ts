@@ -33,11 +33,21 @@ const noPackagedContent: CareerSetup = {
 };
 
 /** A career with a day played in a batch and the user's series half drafted. */
-function midSeries() {
+/**
+ * A career in the middle of the user's series, after `simulated` earlier ones
+ * of the user played by the coaches.
+ */
+function midSeries(simulated = 0) {
 	const game = careerCore();
 	game.send("career.create", forge);
+	let skip = simulated;
 	for (let guard = 0; guard < 50; guard++) {
 		const pending = game.season()?.season?.pending;
+		if (pending && skip > 0) {
+			game.send("season.simulateSeries", { series: pending });
+			skip--;
+			continue;
+		}
 		if (pending) {
 			game.send("season.playSeries", { series: pending });
 			for (let turn = 0; turn < 5; turn++) draftTurn(game, forge.team);
@@ -115,7 +125,8 @@ describe("a saved career (P5, P6)", () => {
 	});
 
 	it("writes every series row once, then only the new ones", () => {
-		const game = midSeries();
+		// The user's first series opens the season: one before it is played.
+		const game = midSeries(1);
 		const state = game.session().state;
 		const records = state.career?.season.season?.records;
 		expect(records?.size).toBeGreaterThan(0);

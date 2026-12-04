@@ -42,7 +42,8 @@ test("E5: the pending series is played by the coaches and recorded like an AI se
 		team: "forge",
 	}) as unknown as { id: string; status: string }[];
 	expect(schedule.find(({ id }) => id === series)?.status).toBe("played");
-	// The day is closed: the advance goes on with the next one.
+	// The rest of the day plays next (#1035), and then the next day.
+	expect(client.send("season.playDay", { day: 0 }).some(recorded)).toBe(true);
 	expect(client.send("season.playDay", { day: 1 }).length).toBeGreaterThan(0);
 });
 
