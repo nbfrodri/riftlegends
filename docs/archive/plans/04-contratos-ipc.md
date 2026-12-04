@@ -44,7 +44,7 @@ Por capa, en el orden en que se escriben. «Rojo» significa ver el test fallar 
 | P3 | Solo el marco principal de la ventana puede enviar comandos | Petición desde otro `senderFrame` → rechazo y registro |
 | P4 | Si el `utilityProcess` muere, main lo reinicia y las peticiones pendientes fallan con `core-restarted` | `SIGKILL` a mitad de comando; el reintento con la misma posición converge (N4) |
 | P5 | Los hechos de un comando llegan a los suscriptores en orden y una sola vez | Dos suscriptores; uno se da de baja a mitad |
-| P6 | Una petición sin respuesta en el plazo configurado falla con `core-timeout` | El núcleo bloqueado en un bucle (hook de test) |
+| P6 | La primera petición pendiente falla con `core-timeout` si agota su plazo. Las demás empiezan a contar cuando les llega el turno | Núcleo bloqueado en un bucle, o apertura o cierre tras una exportación de 15 s ([#965](https://github.com/nbfrodri/riftlegends/issues/965)) |
 
 ### Renderer
 
