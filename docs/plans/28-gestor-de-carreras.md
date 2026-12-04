@@ -217,7 +217,12 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - **Dos copias de seguridad** (decisión del usuario del 02-12): `safety` antes de restaurar y `safety-migrate` antes de migrar o subir de versión. Cada una guarda la última, así que abrir una copia restaurada de una versión anterior ya no pisa el deshacer. «Copias» muestra las dos («Copia de seguridad» y «Copia antes de actualizar»).
 - **Pantalla:** «Copias» (no en ironman) y, en una carrera dañada con copias, «Restaurar copia» abren un diálogo con las copias; «Restaurar» pide confirmación en un segundo diálogo. Al restaurar, el diálogo se cierra y la fila muestra la fecha de la copia. Los rechazos salen en el diálogo. Con las 5 copias posibles cabe en 1280×720.
 - **Filas de «Cargar»** (petición del usuario del 02-12): todas comparten columnas (subgrid). Fecha del juego, última apertura y tamaño van en tres columnas iguales y centradas entre el nombre y los botones, también el tamaño de una carrera dañada. Lo comprueba `e2e/load-screen-layout.spec.ts` a 1280×720 y 1920×1080.
-- **Pendiente:** la E2E de E2 es de #812.
+
+### Hecho en #812
+
+- `e2e/career-manager.spec.ts` recorre E1 y E2 con el core real, a 1280×720 y con los diálogos de main simulados. Tarda unos 5 s.
+- La carrera aún no tiene su «Continuar» (#813 a #817): los días se juegan por el puente de main, con una sesión propia que carga la carrera y simula la serie del usuario.
+- «Continuar» se comprueba con una carrera abierta que no es la última creada. La fecha de la copia mensual sale de la lista, no de una fecha fija del calendario.
 
 ## 4. Troceado en issues
 
