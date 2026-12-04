@@ -1,15 +1,17 @@
-import type { Side } from "@rift-legends/contracts";
+import { draftFacts, type Side } from "@rift-legends/contracts";
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { clockTime } from "../match/playback";
+import { aiPace } from "../settings/ai-pace";
 import { playSound } from "../sound";
 import {
 	COUNTDOWN_SECONDS,
 	startCountdownTicks,
 } from "../sound/countdown-ticks";
+import { aiTempo } from "./broadcast/ai-tempo";
 import { pacing } from "./broadcast/pacing";
-import { useDraftSession } from "./session";
+import { type AiDecided, useDraftSession } from "./session";
 
 // Full class names, so Tailwind finds them. The glow follows the side colour.
 const BAR = {
@@ -84,19 +86,76 @@ function Countdown(props: { side: Side }) {
 	);
 }
 
-/** Lets the AI act on its own turns after a short pause; renders nothing. */
+/**
+ * Lets the AI act on its own turns; renders nothing. At the fast pace, or to
+ * choose a side or its roles, after a short pause. At the realistic pace
+ * (#1010) the core decides its ban or pick at once and the board shows it as
+ * `aiTempo` says: hovers first, the lock last.
+ */
 export function TurnControls() {
-	const { view, send, mine, present, presentation } = useDraftSession();
-	const turn = view?.turn;
+	const { view, send, mine, present, presentation, decideAi, options } =
+		useDraftSession();
+	const reduced = useReducedMotion();
+	// Read when a turn starts: a new function must not restart it.
+	const latest = useRef({ send, present, decideAi, options, reduced });
+	latest.current = { send, present, decideAi, options, reduced };
+	// On `view`, not its `turn`: two AI picks in a row have equal turns, which
+	// the view query keeps as the same object.
 	useEffect(() => {
+		const turn = view?.turn;
 		if (presentation || !mine || !turn || turn.team === mine) return;
-		const id = window.setTimeout(async () => {
-			const ok = await send("draft.ai", {});
-			if (ok && turn.action === "side" && turn.options.length === 2)
-				present("side");
-		}, pacing.aiPauseMs);
-		return () => window.clearTimeout(id);
-	}, [turn, mine, presentation, send, present]);
+		const { send, present, decideAi, options, reduced } = latest.current;
+		const timers: number[] = [];
+		const later = (ms: number, run: () => void) =>
+			timers.push(window.setTimeout(run, ms));
+		const stop = () => {
+			for (const id of timers) window.clearTimeout(id);
+		};
+		if (
+			aiPace.get() === "fast" ||
+			turn.action === "side" ||
+			turn.action === "roles"
+		) {
+			later(pacing.aiPauseMs, async () => {
+				const ok = await send("draft.ai", {});
+				if (ok && turn.action === "side" && turn.options.length === 2)
+					present("side");
+			});
+			return stop;
+		}
+		let live = true;
+		let decided: AiDecided | null = null;
+		// In a timeout, so an effect that is cleaned up at once never sends.
+		later(0, async () => {
+			const made = await decideAi();
+			decided = made;
+			if (!made) return;
+			if (!live) return made.reveal();
+			const fact = made.facts.find((f) => f.type === "ai.decided");
+			const parsed = fact && draftFacts.schema.safeParse(fact);
+			if (!parsed?.success || parsed.data.type !== "ai.decided")
+				return made.reveal();
+			const decision = parsed.data;
+			const tempo = aiTempo({
+				decision,
+				personality:
+					options.teams.find((team) => team.id === decision.team)?.coach
+						?.personality ?? "balanced",
+				pace: "realistic",
+				reduced,
+				turnMs: pacing.turnMs,
+			});
+			for (const beat of tempo.beats)
+				later(beat.atMs, () => made.show(beat.hover));
+			later(tempo.lockMs, made.reveal);
+		});
+		return () => {
+			live = false;
+			stop();
+			// Leaving mid-turn shows the decision the core already made.
+			decided?.reveal();
+		};
+	}, [view, mine, presentation]);
 
 	return null;
 }

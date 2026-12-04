@@ -38,6 +38,8 @@ export const TeamColumn = memo(function TeamColumn(props: {
 	preview?: string | null;
 	/** The role whose player the player card shows, if they are on this team. */
 	selected?: Role | null;
+	/** The champion the AI hovers on its turn, for the tests and the frame meter. */
+	aiHover?: string | null;
 	/** Whether this side bans now: its next ban slot is marked. */
 	banning?: boolean;
 	onPlayer: (player: PlayerRef) => void;
@@ -51,6 +53,7 @@ export const TeamColumn = memo(function TeamColumn(props: {
 	return (
 		<section
 			data-card-side={props.side}
+			data-ai-hover={props.aiHover ?? undefined}
 			aria-labelledby={`${id}-side ${id}-team`}
 			className="flex min-h-0 flex-col bg-panel px-[15px] py-3"
 		>
