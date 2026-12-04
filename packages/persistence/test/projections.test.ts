@@ -167,3 +167,15 @@ describe("projection tables apart from the facts (R2)", () => {
 		expect(projections(path)).toEqual(folded());
 	});
 });
+
+describe("projections of a copy of the career (#859)", () => {
+	it("are in the copy, the same as in the career", async () => {
+		const path = save(file(), [100]);
+		const copy = file();
+		const store = openCareer(path);
+		await store.copy(copy);
+		store.close();
+		expect(peek(copy, projectionTables)).toEqual(peek(path, projectionTables));
+		expect(projections(copy)).toEqual(folded());
+	});
+});

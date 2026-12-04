@@ -12,6 +12,9 @@ const host = createCoreHost({
 	gameVersion: argument("game-version"),
 });
 
+// In arrival order: an export answers once its copy is written (#810).
 process.parentPort.on("message", (event) => {
-	process.parentPort.postMessage(host.receive(event.data));
+	void host
+		.handle(event.data)
+		.then((reply) => process.parentPort.postMessage(reply));
 });

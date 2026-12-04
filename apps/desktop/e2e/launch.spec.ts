@@ -13,7 +13,7 @@ test("preserves the exact CSP in the distributed renderer", async ({
 		appWindow.locator('meta[http-equiv="Content-Security-Policy"]'),
 	).toHaveAttribute(
 		"content",
-		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rl-asset: rift-asset:; base-uri 'none'; form-action 'none'",
+		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rl-asset: rift-asset:; media-src 'self'; base-uri 'none'; form-action 'none'",
 	);
 });
 
@@ -46,10 +46,25 @@ test("exposes only ping, the system locale, the window controls, assets, display
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.careers).sort(),
 		),
-	).toEqual(["list", "remove"]);
+	).toEqual(["export", "import", "list", "remove"]);
 	expect(
 		await appWindow.evaluate(() => window.riftlegends.careers.list()),
 	).toEqual({ ok: true, careers: [] });
+	// Main opens no dialog for an id that is not one, nor for a missing career (#810).
+	expect(
+		await appWindow.evaluate(() => window.riftlegends.careers.export("../x")),
+	).toEqual({
+		ok: false,
+		error: { code: "invalid-command", params: { path: "id" } },
+	});
+	expect(
+		await appWindow.evaluate(() =>
+			window.riftlegends.careers.export("missing"),
+		),
+	).toEqual({
+		ok: false,
+		error: { code: "unknown-career", params: { id: "missing" } },
+	});
 	expect(
 		await appWindow.evaluate(() => Object.keys(window.riftlegends.core).sort()),
 	).toEqual(["end", "open", "query", "send", "subscribe"]);

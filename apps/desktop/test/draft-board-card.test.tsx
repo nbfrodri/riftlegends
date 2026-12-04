@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vitest";
+import { areaAverages } from "../src/renderer/attribute-areas";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { toBoard } from "./draft-board-kit";
 import { renderWithDraftCore } from "./draft-core";
@@ -20,7 +21,7 @@ describe("player card (U5)", () => {
 		(p) => p.id === "forge-mid",
 	);
 
-	test("#376: clicking a player selects them and shows their 20 attributes by area", async () => {
+	test("#376: clicking a player selects them and shows their 25 attributes by area", async () => {
 		const user = userEvent.setup();
 		await renderWithDraftCore(<DraftScreen />);
 		await toBoard(user);
@@ -35,7 +36,7 @@ describe("player card (U5)", () => {
 		for (const area of ["Lane", "Map", "Fight", "Mental", "Team"]) {
 			expect(within(card).getByRole("heading", { name: area })).toBeTruthy();
 		}
-		expect(within(card).getAllByRole("definition")).toHaveLength(20);
+		expect(within(card).getAllByRole("definition")).toHaveLength(25);
 		// #680: the scale out of 100 is evident.
 		expect(within(card).queryByText("Attributes out of 100")).toBeNull();
 		for (const label of ["Vision", "Farming"]) {
@@ -124,7 +125,7 @@ describe("player card (U5)", () => {
 			expect(section?.className).toMatch(/\bborder\b/);
 		}
 		const values = within(card).getAllByRole("definition");
-		expect(values).toHaveLength(20);
+		expect(values).toHaveLength(25);
 		for (const value of values) {
 			const number = Number(value.textContent?.match(/^\d+/)?.[0]);
 			const bar = value.querySelector('[data-slot="level-bar"]');
@@ -168,6 +169,122 @@ describe("player card (U5)", () => {
 		);
 		expect(within(group("Mains")).getByRole("listitem").className).not.toMatch(
 			/opacity-/,
+		);
+	});
+
+	test("#858: each area shows the average of its attributes next to its title, on the level scale", async () => {
+		const card = await kilnaraCard();
+		const attributes = forgeMid?.attributes;
+		if (!attributes) throw new Error("expected forge-mid");
+		const titles = {
+			lane: "Lane",
+			map: "Map",
+			fight: "Fight",
+			mental: "Mental",
+			team: "Team",
+		};
+		const word = (value: number) =>
+			value >= 75 ? "High" : value <= 45 ? "Low" : "Medium";
+		for (const { area, value } of areaAverages(attributes)) {
+			const section = within(card)
+				.getByRole("heading", { name: titles[area] })
+				.closest("section") as HTMLElement;
+			const average = section.querySelector('[data-slot="area-average"]');
+			expect(average?.textContent).toBe(`Average ${value} ${word(value)}`);
+			expect(average?.getAttribute("data-tooltip")).toBe(
+				"Average of the area's attributes",
+			);
+			const color = value >= 75 ? "text-good" : value <= 45 ? "text-bad" : null;
+			if (color) expect(average?.className).toContain(color);
+		}
+	});
+
+	test("#858: each attribute explains what it means in its tooltip", async () => {
+		const card = await kilnaraCard();
+		const names = within(card).getAllByRole("term");
+		expect(names).toHaveLength(25);
+		const tips = names.map((name) => name.getAttribute("data-tooltip"));
+		for (const tip of tips) expect(tip).toMatch(/^[A-Z].{10,}\.$/);
+		expect(new Set(tips).size).toBe(25);
+		expect(within(card).getByText("Vision").getAttribute("data-tooltip")).toBe(
+			"Controls vision to find picks and contest objectives.",
+		);
+	});
+
+	test("plan 34 (N5): each area lists five attributes; work ethic says it counts in training and scrims", async () => {
+		const card = await kilnaraCard();
+		const areas = {
+			Lane: [
+				"Laning",
+				"Farming",
+				"Wave management",
+				"Lane pressure",
+				"Matchups",
+			],
+			Fight: [
+				"Teamfights",
+				"Mechanics",
+				"Positioning",
+				"Aggression",
+				"Skirmishing",
+			],
+			Team: [
+				"Shotcalling",
+				"Communication",
+				"Versatility",
+				"Work ethic",
+				"Teamwork",
+			],
+		};
+		for (const [area, labels] of Object.entries(areas)) {
+			const section = within(card)
+				.getByRole("heading", { name: area })
+				.closest("section") as HTMLElement;
+			expect(
+				within(section)
+					.getAllByRole("term")
+					.map((term) => term.textContent),
+			).toEqual(labels);
+		}
+		// The short label keeps the full name in its tooltip (user, 02-12).
+		expect(
+			within(card).getByText("Matchups").getAttribute("data-tooltip"),
+		).toMatch(/^Matchup knowledge: /);
+		expect(
+			within(card).getByText("Work ethic").getAttribute("data-tooltip"),
+		).toMatch(/^Counts in training and scrims/);
+	});
+
+	test("plan 34 (N4): lane pressure and matchup knowledge matter little for a jungler", async () => {
+		const user = userEvent.setup();
+		await renderWithDraftCore(<DraftScreen />);
+		await toBoard(user);
+		const blue = screen.getByRole("region", { name: "Blue side Forge" });
+		await user.click(within(blue).getByRole("button", { name: /Slagwick/ }));
+		const card = screen.getByRole("group", { name: /Player card/ });
+		for (const label of ["Lane pressure", "Matchups"]) {
+			const row = within(card).getByText(label).closest("div");
+			expect(row?.className, label).toContain("opacity-50");
+		}
+		for (const label of ["Skirmishing", "Work ethic", "Teamwork"]) {
+			const row = within(card).getByText(label).closest("div");
+			expect(row?.className, label).not.toContain("opacity-50");
+		}
+	});
+
+	test("#858: an attribute that matters little keeps that note above its meaning", async () => {
+		const user = userEvent.setup();
+		await renderWithDraftCore(<DraftScreen />);
+		await toBoard(user);
+		const red = screen.getByRole("region", { name: "Red side Shoal" });
+		await user.click(within(red).getByRole("button", { name: /Gullix/ }));
+		const card = screen.getByRole("group", { name: /Player card/ });
+		const roaming = within(card).getByText("Roaming");
+		expect(roaming.getAttribute("data-tooltip-heading")).toBe(
+			"Matters little for this role",
+		);
+		expect(roaming.getAttribute("data-tooltip")).toBe(
+			"Influences other lanes and ganks.",
 		);
 	});
 

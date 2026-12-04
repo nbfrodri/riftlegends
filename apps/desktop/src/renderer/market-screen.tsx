@@ -128,6 +128,8 @@ function Market() {
 				<PlayerDialog
 					key={open.player.id}
 					open={open}
+					players={players}
+					averages={data?.averages ?? []}
 					championNames={championNames}
 					onClose={() => setOpen(null)}
 				/>

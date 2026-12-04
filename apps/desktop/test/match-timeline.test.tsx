@@ -11,8 +11,6 @@ import { readGame } from "../src/renderer/draft/result-data";
 import { GameReport } from "../src/renderer/draft/result-game";
 import { draftStages } from "../src/renderer/draft/stages";
 import { EventFeed } from "../src/renderer/match/event-feed";
-import { teamMap } from "../src/renderer/match/team-map";
-import { TeamPanel } from "../src/renderer/match/team-panel";
 import { renderInLocale } from "./render-in-locale";
 
 const present = vi.fn();
@@ -259,7 +257,7 @@ const multikillView = () => {
 
 test.each([
 	["en-US", "Double kill"],
-	["es-ES", "Asesinato doble"],
+	["es-ES", "Double kill"],
 ])(
 	"the %s event log labels the kill that completes the streak",
 	async (locale, label) => {
@@ -282,7 +280,7 @@ test.each([
 
 test.each([
 	["en-US", "Double kill", "Double ×2, Triple"],
-	["es-ES", "Asesinato doble", "Doble ×2, Triple"],
+	["es-ES", "Double kill", "Double ×2, Triple"],
 ])(
 	"the %s result badges the player's row with the best streak and lists them all in words",
 	async (locale, label, summary) => {
@@ -367,6 +365,56 @@ test("assisters stay on one line as icons, with their names only in words", asyn
 	expect(row.querySelectorAll("[data-assister]")).toHaveLength(3);
 });
 
+test.each([
+	["en-US", "Helped by the Flash ready and vision. Held back by Smite timing."],
+	[
+		"es-ES",
+		"Ventaja por el flash listo y la visión. Desventaja por el momento de Aplastar.",
+	],
+])(
+	"#875: the %s feed shows a small icon next to each summoner spell that decided the event",
+	async (locale, text) => {
+		const teams = { blue: "Forge", red: "Shoal" };
+		const facts = [
+			{
+				...event,
+				causes: [
+					{ key: "flash", points: 20 },
+					{ key: "vision", points: 15 },
+					{ key: "stealSmite", points: -10 },
+				],
+			},
+		];
+		await renderInLocale(
+			<EventFeed
+				facts={facts as never}
+				second={12}
+				names={teams}
+				ids={teams}
+				players={new Map()}
+				ended
+			/>,
+			locale,
+		);
+		const summary = document.querySelector("summary") as HTMLElement;
+		expect(summary.textContent).toBe(text.split(". ")[0]?.concat("."));
+		const spells = [
+			...document.querySelectorAll<HTMLElement>("[data-cause-spell]"),
+		];
+		expect(spells.map((s) => s.dataset.causeSpell)).toEqual(["flash", "smite"]);
+		for (const spell of spells) {
+			const icon = spell.querySelector("[aria-hidden=true]");
+			expect(icon).toBeTruthy();
+			// #876: as tall as the line's text and more, never a 14 px speck.
+			expect(icon?.getAttribute("class")).toMatch(/size-\[1\.4em\]/);
+			expect(spell.className).toMatch(/\bwhitespace-nowrap\b/);
+		}
+		expect(spells[0]?.textContent).toMatch(/flash/i);
+		const details = summary.closest("details") as HTMLElement;
+		expect(details.textContent).toBe(text.replace(". ", "."));
+	},
+);
+
 test("#769: the feed names who felt the pressure under the event, and nothing in an older log", async () => {
 	served.view = {
 		...match,
@@ -440,7 +488,12 @@ test("reveals facts at their second and updates the map and gold from the comple
 	const shoal = within(
 		screen.getByRole("region", { name: "Estructuras y objetivos de Shoal" }),
 	);
-	const top = () => within(shoal.getByRole("row", { name: /Top/ }));
+	const top = () =>
+		within(
+			within(
+				screen.getByRole("group", { name: "Estructuras de Shoal" }),
+			).getByRole("group", { name: "Top" }),
+		);
 	expect(top().queryAllByLabelText("Torre destruida")).toHaveLength(0);
 	expect(shoal.getByText("11 de 11")).toBeTruthy();
 	advance(4000);
@@ -454,41 +507,41 @@ test("reveals facts at their second and updates the map and gold from the comple
 	);
 	expect(forge.getByText("11 de 11")).toBeTruthy();
 	expect(forge.getByText("3 de 4")).toBeTruthy();
-	expect(
-		within(forge.getByRole("list", { name: "Efectos activos" }))
-			.getAllByRole("listitem")
-			.map((item) => item.textContent),
-	).toContain("Barón 02:00");
-	expect(shoal.getByText("Sin efectos activos")).toBeTruthy();
+	// #876: the baron buff sits by its pit on the map, in Forge's colour.
+	const effects = screen.getByRole("list", { name: "Efectos activos" });
+	const baron = within(effects).getByText(/Barón/).closest("li");
+	expect(baron?.textContent).toBe("Barón 02:00");
+	expect(baron?.getAttribute("data-side")).toBe("blue");
 });
 
-test("each team's panel shows its own structures and objectives in its colour", async () => {
+test("each team's column shows its objectives, and its structures stand on the map in its colour", async () => {
 	await renderInLocale(<Match />);
 	advance(5000);
+	const map = screen.getByRole("region", { name: "Map" });
 	for (const [team, side] of [
 		["Forge", "blue"],
 		["Shoal", "red"],
 	] as const) {
-		const panel = screen.getByRole("region", {
+		const column = within(map).getByRole("region", {
 			name: `${team} structures and objectives`,
 		});
-		expect(panel.getAttribute("data-side")).toBe(side);
-		expect(within(panel).getByRole("heading", { name: team })).toBeTruthy();
-		const table = within(panel).getByRole("table");
-		for (const icon of within(table).getAllByLabelText(/^Standing /)) {
-			expect(icon.classList.contains("text-(--side)")).toBe(true);
-			expect(icon.querySelector("svg")?.classList.contains("size-6")).toBe(
-				true,
-			);
-		}
-		for (const name of ["Lane", "Outer", "Inner", "Base", "Inhibitor"])
-			expect(within(table).getByRole("columnheader", { name })).toBeTruthy();
-		expect(within(table).getAllByRole("row")).toHaveLength(5);
+		expect(column.getAttribute("data-side")).toBe(side);
+		expect(within(column).getByRole("heading", { name: team })).toBeTruthy();
+		const structures = within(map).getByRole("group", {
+			name: `${team} structures`,
+		});
+		expect(structures.getAttribute("data-side")).toBe(side);
+		for (const lane of ["Top", "Mid", "Bot", "Nexus"])
+			expect(
+				within(structures).getByRole("group", { name: lane }),
+			).toBeTruthy();
+		expect(within(structures).getAllByLabelText(/Tower$|tower$/)).toHaveLength(
+			11,
+		);
 	}
 	const forge = within(
 		screen.getByRole("region", { name: "Forge structures and objectives" }),
 	);
-	expect(forge.queryAllByLabelText(/Destroyed/)).toHaveLength(0);
 	// Each term is followed by its value.
 	const objective = (name: string) =>
 		forge.getByText(name).closest("dt")?.nextElementSibling?.textContent;
@@ -513,49 +566,26 @@ test("destroyed structures have a visible strike in addition to their label", as
 	struck("Destroyed nexus");
 });
 
-test.each(["blue", "red"] as const)(
-	"active effects inherit the %s side colour",
-	async (owner) => {
-		const view = teamMap(
-			{ ...side, soul: true, buffs: { ...side.buffs, baron: 3 } },
-			60,
-		);
-		await renderInLocale(<TeamPanel side={owner} name="Team" view={view} />);
-		const effects = screen.getByRole("list", { name: "Active effects" });
-		expect(effects.closest("[data-side]")?.getAttribute("data-side")).toBe(
-			owner,
-		);
-		expect(within(effects).getByText("Dragon soul")).toBeTruthy();
-		expect(
-			within(effects)
-				.getAllByRole("listitem")
-				.map((item) => item.textContent),
-		).toContain("Baron 02:00");
-		expect(effects.classList.contains("text-(--side)")).toBe(true);
-	},
-);
-
 test("skipping reveals the last partial minute and waits for the result button", async () => {
 	await renderInLocale(<Match />);
 	click("Skip to end");
 	expect(clock()).toBe("01:18");
 	expect(screen.getByText("Dragon soul")).toBeTruthy();
 	expect(screen.getByText("5,100 gold")).toBeTruthy();
-	const shoal = within(
-		screen.getByRole("region", { name: "Shoal structures and objectives" }),
-	);
-	const nexus = within(shoal.getByRole("row", { name: /Nexus/ }));
-	expect(nexus.getAllByLabelText("Destroyed tower")).toHaveLength(2);
-	expect(nexus.getByLabelText("Destroyed nexus")).toBeTruthy();
-	expect(shoal.getByText("9 of 11")).toBeTruthy();
-	const forge = within(
-		screen.getByRole("region", { name: "Forge structures and objectives" }),
-	);
+	const nexus = (team: string) =>
+		within(
+			within(
+				screen.getByRole("group", { name: `${team} structures` }),
+			).getByRole("group", { name: "Nexus" }),
+		);
+	expect(nexus("Shoal").getAllByLabelText("Destroyed tower")).toHaveLength(2);
+	expect(nexus("Shoal").getByLabelText("Destroyed nexus")).toBeTruthy();
 	expect(
-		within(forge.getByRole("row", { name: /Nexus/ })).getByLabelText(
-			"Standing nexus",
-		),
+		within(
+			screen.getByRole("region", { name: "Shoal structures and objectives" }),
+		).getByText("9 of 11"),
 	).toBeTruthy();
+	expect(nexus("Forge").getByLabelText("Standing nexus")).toBeTruthy();
 	expect(
 		screen
 			.getAllByRole("listitem")

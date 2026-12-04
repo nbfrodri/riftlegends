@@ -154,7 +154,7 @@ test("MSI: the bracket draw names its tiers and its first-round series", async (
 });
 
 /** Plays the Worlds preset until `competition.draw` answers for the stage. */
-async function worldsDraw(stage: string) {
+async function worldsDraw(stage: string, title: string) {
 	const { api, sessionId, query, playUntil } = await tournament("worlds");
 	await playUntil(
 		async () =>
@@ -162,7 +162,7 @@ async function worldsDraw(stage: string) {
 	);
 	const { user } = await ceremony(api, sessionId, "worlds", stage);
 	const dialog = await screen.findByRole("dialog", {
-		name: "Bracket draw, Worlds",
+		name: `Bracket draw: ${title}, Worlds`,
 	});
 	const box = within(dialog);
 	await waitFor(() => expect(box.getByRole("button", { name: "Next" })));
@@ -170,7 +170,7 @@ async function worldsDraw(stage: string) {
 }
 
 test("Worlds play-in (#717): one tier of four into the two series of its first round", async () => {
-	const { box, user } = await worldsDraw("playin");
+	const { box, user } = await worldsDraw("playin", "Play-in");
 	expect(box.getByRole("region", { name: "Tiers" })).toBeTruthy();
 	expect(box.getByRole("list", { name: "Tier 1" })).toBeTruthy();
 	expect(box.getByText("Random pairings between the teams")).toBeTruthy();
@@ -187,7 +187,7 @@ test("Worlds play-in (#717): one tier of four into the two series of its first r
 });
 
 test("Worlds Swiss (#717): four pots of four into the eight series of round 1", async () => {
-	const { box, user } = await worldsDraw("swiss");
+	const { box, user } = await worldsDraw("swiss", "Swiss");
 	const pots = box.getByRole("region", { name: "Pots" });
 	for (const n of [1, 2, 3, 4])
 		expect(
