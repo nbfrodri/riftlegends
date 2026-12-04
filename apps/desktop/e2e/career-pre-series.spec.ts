@@ -1,0 +1,87 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { makeDraftMoves } from "./quick-draft-flow";
+
+// Plan 14, #816, with the real core: «Continuar» stops at the user's series
+// and opens its pre-series (S1). «Jugar el draft» plays it with the draft
+// flow; closed mid-draft, the career reopens at the same step, and its result
+// goes back to Inicio (S2). «Que lo juegue el coach» opens the result of the
+// series the coach played, and «Volver» goes to Inicio (S3).
+
+test.use({ systemLocale: "es-ES" });
+
+const button = (page: Page, name: string) =>
+	page.getByRole("button", { name, exact: true });
+const heading = (page: Page, name: string) =>
+	page.getByRole("heading", { level: 1, name, exact: true });
+
+/** «Continuar» until the pre-series of the user's series opens. */
+async function toPreSeries(page: Page) {
+	const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
+	await sidebar.getByRole("button", { name: "Continuar" }).click();
+	const dialog = page.getByRole("dialog", { name: /^Tu serie contra / });
+	await expect(dialog).toBeVisible({ timeout: 60_000 });
+	return dialog;
+}
+
+test("S1 to S3: the pre-series plays the draft or hands the series to the coach", async ({
+	appWindow: page,
+}) => {
+	test.setTimeout(240_000);
+	await page
+		.getByRole("navigation", { name: "Menú principal" })
+		.getByRole("region", { name: "Carrera" })
+		.getByRole("button", { name: "Nueva" })
+		.click();
+	await page.getByRole("textbox", { name: "Nombre" }).fill("Previa");
+	await button(page, "Empezar").click();
+	await expect(heading(page, "Inicio")).toBeVisible();
+
+	// S1: the first meeting of the season, with both choices.
+	let dialog = await toPreSeries(page);
+	await expect(
+		dialog.getByText("Primer enfrentamiento de la temporada."),
+	).toBeVisible();
+	await expect(dialog.getByText(/, Bo\d, fearless (hard|soft)$/)).toBeVisible();
+
+	// S2: the draft flow, left mid-draft and reopened at the same step.
+	await button(page, "Jugar el draft").click();
+	await expect(heading(page, "Lado y orden")).toBeVisible();
+	await page
+		.getByRole("radiogroup")
+		.getByRole("radio")
+		.last()
+		.check({ force: true });
+	await button(page, "Confirmar decisión").click();
+	await button(page, "Ir al draft").click();
+	await expect(heading(page, "Draft")).toBeVisible();
+	await button(page, "Menú principal").click();
+	await page
+		.getByRole("navigation", { name: "Menú principal" })
+		.getByRole("region", { name: "Carrera" })
+		.getByRole("button", { name: "Continuar" })
+		.click();
+	await expect(heading(page, "Draft")).toBeVisible();
+	await makeDraftMoves(page);
+	await expect(heading(page, "Roles")).toBeVisible();
+	await button(page, "Confirmar reparto").click();
+	await expect(heading(page, "Plan de partida")).toBeVisible();
+	await button(page, "Jugar").click();
+	await button(page, "Saltar al final").click();
+	await button(page, "Ver resultado").click();
+	await expect(heading(page, "Resultado")).toBeVisible();
+	await button(page, "Volver a Inicio").click();
+	await expect(heading(page, "Inicio")).toBeVisible();
+
+	// S3: the coach plays the next one; its result, then Inicio.
+	dialog = await toPreSeries(page);
+	await dialog.getByRole("button", { name: "Que lo juegue el coach" }).click();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(button(page, "Volver")).toBeVisible();
+	await expect(page.getByText(/ contra .+$/).first()).toBeVisible();
+	await button(page, "Volver").click();
+	await expect(heading(page, "Inicio")).toBeVisible();
+	await expect(
+		page.getByRole("region", { name: "Últimas series" }).getByRole("button"),
+	).toHaveCount(2);
+});

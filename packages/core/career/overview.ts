@@ -23,6 +23,7 @@ function nextSeries(
 		projectSchedule(season, { team }).find(({ status }) => status !== "played");
 	if (!slot) return null;
 	const { id, competition, stage, day, bestOf, round, teams } = slot;
+	const format = season.formats.find((entry) => entry.id === competition);
 	return {
 		series: id,
 		competition,
@@ -30,6 +31,7 @@ function nextSeries(
 		day,
 		...(bestOf !== undefined && { bestOf }),
 		...(round && { round }),
+		fearless: format?.fearless ?? "hard",
 		opponent: teams.find((entrant) => entrant !== team) ?? null,
 	};
 }

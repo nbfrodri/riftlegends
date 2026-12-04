@@ -112,6 +112,16 @@ export const careerQueries = defineQueries({
 	"career.teams": z.strictObject({ content: contentSet.default("real") }),
 });
 
+/**
+ * The core's queries plus what the host answers from the career's file,
+ * which the core never sees (plan 13, #731).
+ */
+export const careerSessionQueries = defineQueries({
+	...careerQueries.kinds,
+	/** The season's series and games of the user's team against `opponent` (S1). */
+	"career.headToHead": z.strictObject({ opponent: teamId }),
+});
+
 const count = z.int().min(0);
 const status = z.enum(["pending", "met", "missed"]);
 const scheduleSlot = competitionViews.schedule.element.shape;
@@ -135,6 +145,8 @@ export const careerViews = {
 				day: count,
 				bestOf: scheduleSlot.bestOf,
 				round: scheduleSlot.round,
+				/** The fearless mode of its competition (#816). */
+				fearless: z.enum(["hard", "soft", "off"]),
 				/** `null` while the rival is not known yet. */
 				opponent: teamId.nullable(),
 			})
@@ -153,6 +165,12 @@ export const careerViews = {
 		),
 		/** The five latest series, newest first. */
 		recent: competitionViews.teamProfile.shape.recent,
+	}),
+	/** Won by the user's team first, then by the rival, in the season `year`. */
+	headToHead: z.strictObject({
+		year: z.int(),
+		series: z.tuple([count, count]),
+		games: z.tuple([count, count]),
 	}),
 	teams: z.strictObject({
 		/** The year the career's first season plays, which names a new career. */
@@ -177,6 +195,7 @@ export const careerViews = {
 	}),
 };
 export type CareerOverview = z.infer<typeof careerViews.overview>;
+export type CareerHeadToHead = z.infer<typeof careerViews.headToHead>;
 export type CareerTeams = z.infer<typeof careerViews.teams>;
 
 const factCatalog = defineFacts({
