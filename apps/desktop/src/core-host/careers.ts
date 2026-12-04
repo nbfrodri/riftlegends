@@ -13,10 +13,11 @@ import {
 	saveFailure,
 } from "@rift-legends/persistence";
 
-// The host's `library` operation (plan 28, #805): lists and deletes career
-// files. It works on files, not on a session, and only ever takes ids. The
-// `export` and `import` operations (#810) take a path, which only main sends:
-// the one its save or open dialog gave.
+// The host's `library` operation (plan 28, #805 and #809): lists, deletes
+// and restores career files. It works on files, not on a session, and only
+// ever takes ids and the names of copies. The `export` and `import`
+// operations (#810) take a path, which only main sends: the one its save or
+// open dialog gave.
 
 /** The core error of a career the library refuses, or the error itself. */
 export const refusalOf = (error: unknown): { ok: false; error: CoreError } => {
@@ -26,21 +27,43 @@ export const refusalOf = (error: unknown): { ok: false; error: CoreError } => {
 	return { ok: false, error: { code: error.code, params } };
 };
 
-/** Answers a request of the renderer, already read from its JSON text. */
+/** A disk that cannot write is `save-failed`; a refused career, its code. */
+const failureOf = (error: unknown): { ok: false; error: CoreError } => {
+	const reason = saveFailure(error);
+	if (reason)
+		return { ok: false, error: { code: "save-failed", params: { reason } } };
+	return refusalOf(error);
+};
+
+/**
+ * Answers a request of the renderer, already read from its JSON text.
+ * `release` ends the session that has a career open before a restore
+ * (plan 28, B4). A career a session still holds is not deleted
+ * (`career-busy`): «Menú principal» ends its session first (plan 14, M5).
+ */
 export const careersOperation =
-	(library: CareerLibrary | undefined) =>
-	(raw: unknown): CareersResult => {
+	(library: CareerLibrary | undefined, release: (id: string) => void) =>
+	async (raw: unknown): Promise<CareersResult> => {
 		const parsed = parseCareersRequest(raw);
 		if (!parsed.ok) return parsed;
 		if (!library) throw new Error("The core has no careers folder");
 		const { request } = parsed;
 		try {
-			if (request.action === "list")
-				return { ok: true, careers: library.list() };
-			library.remove(request.id);
-			return { ok: true };
+			switch (request.action) {
+				case "list":
+					return { ok: true, careers: library.list() };
+				case "backups":
+					return { ok: true, backups: library.backups(request.id) };
+				case "remove":
+					await library.remove(request.id);
+					return { ok: true };
+				case "restore":
+					release(request.id);
+					await library.restore(request.id, request.copy);
+					return { ok: true };
+			}
 		} catch (error) {
-			return refusalOf(error);
+			return failureOf(error);
 		}
 	};
 
@@ -102,13 +125,7 @@ export const careerFiles = (
 				});
 				return { ok: true, id };
 			} catch (error) {
-				const reason = saveFailure(error);
-				if (reason)
-					return {
-						ok: false,
-						error: { code: "save-failed", params: { reason } },
-					};
-				return refusalOf(error);
+				return failureOf(error);
 			}
 		},
 	};
