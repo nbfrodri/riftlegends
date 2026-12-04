@@ -41,6 +41,9 @@ export const ERROR_CODES = [
 	"save-failed",
 	"career-invalid",
 	"export-failed",
+	// Restoring a copy (plan 28, #809)
+	"ironman",
+	"unknown-backup",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
