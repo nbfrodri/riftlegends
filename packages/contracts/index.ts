@@ -11,4 +11,5 @@ export * from "./errors";
 export * from "./facts";
 export * from "./modules";
 export * from "./query-views";
+export * from "./saved-career";
 export * from "./settings";
