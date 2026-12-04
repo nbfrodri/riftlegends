@@ -200,7 +200,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 **Hecho en #730:**
 
-- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado o de la copia del contenido, una función pura que reescribe su JSON (la del contenido llega con #901). `SCHEMA_VERSION` es 1 más el número de migraciones.
+- **Migraciones** (`packages/persistence/schema.ts`): `MIGRATIONS[0]` lleva de v1 a v2, y así. Cada una tiene su SQL y, si cambia la forma del estado o de la copia del contenido, una función pura que reescribe su JSON (la del contenido llega con #901; la v4 añade a la copia las reglas de #904, sin las que una carrera vieja no acaba sus partidas). `SCHEMA_VERSION` es 1 más el número de migraciones.
 - Al abrir, se aplican las que faltan en una sola transacción: si una falla, el fichero queda como estaba. Abrir una carrera ya migrada no escribe nada.
 - Una carrera nueva se crea con el SQL v1 más el de cada migración, así que tiene el mismo esquema que una migrada.
 - Una migración publicada no se edita. Al añadir una, se congela una carrera de la versión que deja en `test/fixtures/schema-v<N>.sql`; un test abre cada una con el esquema actual.

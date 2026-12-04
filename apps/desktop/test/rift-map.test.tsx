@@ -15,6 +15,7 @@ const intact = {
 	kills: 0,
 	towers: { top: 0, mid: 0, bot: 0 },
 	nexusTowers: 0,
+	nexusRespawns: [],
 	inhibitors: { top: null, mid: null, bot: null },
 	dragons: 0,
 	soul: false,
@@ -97,7 +98,7 @@ test("standing structures take their side's colour; destroyed ones are grey and 
 			{
 				...intact,
 				towers: { top: 2, mid: 0, bot: 0 },
-				inhibitors: { top: 3, mid: null, bot: null },
+				inhibitors: { top: 180, mid: null, bot: null },
 			},
 			60,
 		),

@@ -11,8 +11,6 @@ import { MATCH_CONTESTS, playMatch } from "./loop";
 import { createMatch, GRUBS, type MatchState, other } from "./state";
 
 const { rules } = fictionalMatchContent;
-const minutes = (seconds: number) =>
-	(seconds + 59 - ((seconds + 59) % 60)) / 60;
 const games = lazy(() =>
 	Array.from({ length: 120 }, (_, seed) =>
 		playMatch(matchSetup({ seed }), MATCH_CONTESTS),
@@ -39,8 +37,7 @@ it("plays the 120 sample games", () => {
 
 describe("void grubs (#361)", () => {
 	it("are one group: a single contest at the pit, three grubs split 3-0 or 2-1", () => {
-		const first = minutes(rules.objectives.grub.first);
-		const gone = minutes(rules.objectives.grub.despawn);
+		const { first, despawn } = rules.objectives.grub;
 		let splits = 0;
 		for (const { events, state } of games()) {
 			const grubs = grubsOf(events);
@@ -53,8 +50,9 @@ describe("void grubs (#361)", () => {
 				expect(count[e.side]).toBeGreaterThanOrEqual(2);
 				expect(count[e.side]).toBeGreaterThan(count[other(e.side)]);
 				expect(state[e.side].grubs).toBe(count[e.side]);
-				expect(e.minute).toBeGreaterThanOrEqual(first);
-				expect(e.minute).toBeLessThan(gone);
+				const second = (e.minute - 1) * 60 + e.second;
+				expect(second).toBeGreaterThanOrEqual(first);
+				expect(second).toBeLessThan(despawn);
 				expect(e.zone).toBe("baron-pit");
 				for (const side of ["blue", "red"] as const) {
 					expect(e.gold[side]).toBe(rules.economy.grub * count[side]);
@@ -78,10 +76,11 @@ describe("void grubs (#361)", () => {
 			...withGrubs(start, blue, red),
 			minute,
 		});
-		expect(grub.due(at(7))).toBe(false);
-		expect(grub.due(at(8))).toBe(true);
-		expect(grub.due(at(14))).toBe(true);
-		expect(grub.due(at(15))).toBe(false);
+		// Up at 8:00, second 0 of minute 9, and gone at 14:45 (#904).
+		expect(grub.due(at(8))).toBe(false);
+		expect(grub.due(at(9))).toBe(true);
+		expect(grub.due(at(15))).toBe(true);
+		expect(grub.due(at(16))).toBe(false);
 		// Once the group is taken there is nothing left to contest.
 		expect(grub.due(at(9, 3, 0))).toBe(false);
 		expect(grub.due(at(9, 1, 2))).toBe(false);

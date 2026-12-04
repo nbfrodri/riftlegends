@@ -1,38 +1,93 @@
 import type { MatchEvent } from "@rift-legends/contracts";
-import { minuteOf } from "./objective-state";
+import { gameSecond } from "./player-state";
 
 export type Lane = "top" | "mid" | "bot";
 export const LANES: readonly Lane[] = ["top", "mid", "bot"];
 
 export interface SideMap {
-	/** Towers this side has lost in each lane (0–3) and at its nexus (0–2). */
+	/** Towers this side has lost in each lane (0–3). */
 	readonly towers: Readonly<Record<Lane, number>>;
-	readonly nexusTowers: number;
-	/** Minute each lost inhibitor is back; it is down while that is later. */
+	/**
+	 * Second of the game each of the two nexus towers is back; it is down
+	 * while that is later. They rebuild since season 2025 (#883).
+	 */
+	readonly nexusTowers: readonly [number, number];
+	/** Second of the game each lost inhibitor is back; it is down until then. */
 	readonly inhibitors: Readonly<Record<Lane, number>>;
 }
 
-export const inhibitorDown = (side: SideMap, minute: number) =>
-	LANES.some((lane) => side.inhibitors[lane] > minute);
+/** Whether one of `side`'s inhibitors is down at second `at` of the game. */
+export const inhibitorDown = (side: Pick<SideMap, "inhibitors">, at: number) =>
+	LANES.some((lane) => side.inhibitors[lane] > at);
+
+/** How many nexus towers of `side` are down at second `at` of the game. */
+export const nexusTowersDown = (
+	side: Pick<SideMap, "nexusTowers">,
+	at: number,
+) => side.nexusTowers.filter((back) => back > at).length;
+
+/** Health, in percent, a nexus tower is back with (wiki, patch V26.01). */
+export const REBUILT_HEALTH = 40;
+
+/**
+ * Whether the nexus tower of `towers` that falls next at `at` has fallen
+ * before and rebuilt, at `REBUILT_HEALTH` (#883, #904).
+ */
+export function rebuiltNexusTower(towers: SideMap["nexusTowers"], at: number) {
+	const [first, second] = towers;
+	const next = first <= at ? first : second;
+	return next > 0 && next <= at;
+}
+
+/** How many nexus towers of `side` stand at `at` after a rebuild. */
+export const rebuiltNexusTowers = (
+	side: Pick<SideMap, "nexusTowers">,
+	at: number,
+) => side.nexusTowers.filter((back) => back > 0 && back <= at).length;
+
+/** The nexus towers once one that stands at `at` falls, down until `back`. */
+export function felledNexusTower(
+	towers: SideMap["nexusTowers"],
+	at: number,
+	back: number,
+): SideMap["nexusTowers"] {
+	const [first, second] = towers;
+	return first <= at ? [back, second] : [first, back];
+}
 
 const lane = (event: MatchEvent) => event.zone.slice("lane-".length) as Lane;
 
+/** Respawn times of the structures that rebuild, in seconds. */
+export interface Rebuilds {
+	readonly inhibitorRespawn: number;
+	readonly nexusTowerRespawn: number;
+}
+
+/** Both are back their respawn after the second they fell (#904). */
 export function markStructure<T extends SideMap>(
 	lost: T,
 	e: MatchEvent,
-	inhibitorRespawn: number,
+	rules: Rebuilds,
 ): T {
+	const fell = gameSecond(e.minute, e.second);
 	if (e.kind === "inhibitor") {
 		return {
 			...lost,
 			inhibitors: {
 				...lost.inhibitors,
-				[lane(e)]: e.minute + minuteOf(inhibitorRespawn),
+				[lane(e)]: fell + rules.inhibitorRespawn,
 			},
 		};
 	}
 	return e.tier === 4
-		? { ...lost, nexusTowers: lost.nexusTowers + 1 }
+		? {
+				...lost,
+				nexusTowers: felledNexusTower(
+					lost.nexusTowers,
+					fell,
+					fell + rules.nexusTowerRespawn,
+				),
+			}
 		: {
 				...lost,
 				towers: { ...lost.towers, [lane(e)]: lost.towers[lane(e)] + 1 },

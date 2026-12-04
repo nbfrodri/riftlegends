@@ -33,17 +33,25 @@ const ROLE_ZONE: Record<Role, MatchEvent["zone"] | null> = {
 
 const side = (state: MatchState, which: Side): MapSnapshot["blue"] => {
 	const s = state[which];
-	/** The minute a timer ends, or null once it has ended. */
+	/** The minute a buff ends, or null once it has ended. */
 	const until = (minute: number) => (minute > state.minute ? minute : null);
+	// Structures are back at a second of the game (#904); the snapshot is the
+	// map as the minute ends.
+	const end = state.minute * 60;
+	const back = (second: number) => (second > end ? second : null);
+	const nexusRespawns = s.nexusTowers
+		.filter((second) => second > end)
+		.sort((a, b) => a - b);
 	return {
 		gold: s.gold,
 		kills: s.kills,
 		towers: { ...s.towers },
-		nexusTowers: s.nexusTowers,
+		nexusTowers: nexusRespawns.length,
+		nexusRespawns,
 		inhibitors: {
-			top: until(s.inhibitors.top),
-			mid: until(s.inhibitors.mid),
-			bot: until(s.inhibitors.bot),
+			top: back(s.inhibitors.top),
+			mid: back(s.inhibitors.mid),
+			bot: back(s.inhibitors.bot),
 		},
 		dragons: s.dragons,
 		soul: s.dragons >= SOUL,

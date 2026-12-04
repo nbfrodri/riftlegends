@@ -8,6 +8,7 @@ import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
+import { nexusTowersDown, rebuiltNexusTowers } from "../map-state";
 import {
 	type LivingMental,
 	livingMental,
@@ -44,6 +45,12 @@ const DRAGON_POINTS = 20_000;
  * leader ahead in gold too (K16).
  */
 const STRUCTURE_POINTS = 1_300_000;
+/**
+ * Share, in percent, a rebuilt nexus tower still counts of a fallen one: the
+ * base stays open, since it is back at 40 % of its health and falls again
+ * soon (#883, #904). A balance constant (K16, K4).
+ */
+const REBUILT_PERCENT = 80;
 /** Share of those points a fight counts for the side that opened the base (#530). */
 const FIGHT_STRUCTURE_PERCENT = 160;
 const SOUL_POINTS = 60_000;
@@ -75,6 +82,8 @@ function strength(
 	up: readonly Role[],
 	/** Composure, experience, resilience and focus of the living (#767). */
 	mind: LivingMental,
+	/** Second of the game the contest is played at. */
+	at: number,
 	lane?: Lane,
 ) {
 	const { profile } = state.context[side];
@@ -117,17 +126,17 @@ function strength(
 	}
 	const own = state[side];
 	const rival = state[side === "blue" ? "red" : "blue"];
-	const base =
-		rival.nexusTowers +
-		LANES.filter((lane) => rival.inhibitors[lane] > state.minute).length;
-	if (contest === "siege") add("structures", base * STRUCTURE_POINTS);
-	else if (contest === "fight") {
-		// The side that has the rival's base open fights with the map behind it.
-		add(
-			"structures",
-			(base * STRUCTURE_POINTS * FIGHT_STRUCTURE_PERCENT) / 100,
-		);
-	}
+	// Structures of the rival's base that are open, in hundredths.
+	const open =
+		(nexusTowersDown(rival, at) +
+			LANES.filter((lane) => rival.inhibitors[lane] > at).length) *
+			100 +
+		rebuiltNexusTowers(rival, at) * REBUILT_PERCENT;
+	const points = (open * STRUCTURE_POINTS) / 100;
+	if (contest === "siege") add("structures", points);
+	// The side that has the rival's base open fights with the map behind it.
+	else if (contest === "fight")
+		add("structures", (points * FIGHT_STRUCTURE_PERCENT) / 100);
 	add("dragons", own.dragons * DRAGON_POINTS);
 	if (own.dragons >= SOUL) add("soul", SOUL_POINTS);
 	for (const buff of ["herald", "baron", "elder"] as const) {
@@ -191,16 +200,10 @@ export function edge(
 		blue: livingMental(state.context.blue.mental, weights, up.blue),
 		red: livingMental(state.context.red.mental, weights, up.red),
 	};
-	const blue = strength(
-		state,
-		"blue",
-		contest,
-		weights,
-		up.blue,
-		minds.blue,
-		lane,
-	);
-	const red = strength(state, "red", contest, weights, up.red, minds.red, lane);
+	const strengthOf = (side: Side) =>
+		strength(state, side, contest, weights, up[side], minds[side], at, lane);
+	const blue = strengthOf("blue");
+	const red = strengthOf("red");
 	// Communication counts in the contest and in the phase it is played in (#768).
 	const share = (shareOf(contest, "communication") +
 		shareOf(phaseOf(state.minute), "communication")) as Fixed;

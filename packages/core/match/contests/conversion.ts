@@ -3,6 +3,7 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
+import { REBUILT_HEALTH, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
 import { LANES, type Lane, type MatchState, other } from "../state";
@@ -30,10 +31,10 @@ const progress = (next: Target) =>
 				: next.tier;
 
 /** The structure of `loser` that is furthest along, by lane order on a tie. */
-function structure(loser: Loss, minute: number, closing: boolean) {
+function structure(loser: Loss, at: number, closing: boolean) {
 	let best: { lane: Lane; next: Target } | null = null;
 	for (const lane of LANES) {
-		const next = target(loser, lane, minute, closing);
+		const next = target(loser, lane, at, closing);
 		if (next && (!best || progress(next) > progress(best.next))) {
 			best = { lane, next };
 		}
@@ -45,17 +46,40 @@ type Goal =
 	| { kind: "objective"; objective: Objective }
 	| { kind: "structure"; lane: Lane; next: Target };
 
-/** What the winner goes for: the nexus, then a baron or elder, then the rest. */
-function goal(state: MatchState, side: Side, closing: boolean): Goal | null {
-	const found = structure(state[other(side)], state.minute, closing);
+/**
+ * What the winner goes for at second `at` of the game: the nexus, then a
+ * baron or elder, then the rest.
+ */
+function goal(
+	state: MatchState,
+	side: Side,
+	closing: boolean,
+	at: number,
+): Goal | null {
+	const found = structure(state[other(side)], at, closing);
 	if (found?.next.kind === "nexus") return { kind: "structure", ...found };
-	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind));
+	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind, at));
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
 }
 
-const costOf = (cost: Conversion["cost"], taken: Goal) =>
-	taken.kind === "objective" ? cost[taken.objective] : cost[taken.next.kind];
+/**
+ * Seconds `taken` costs; a rebuilt nexus tower takes the share of its health
+ * it is back with (#904).
+ */
+function costOf(
+	cost: Conversion["cost"],
+	taken: Goal,
+	loser: Loss,
+	at: number,
+) {
+	if (taken.kind === "objective") return cost[taken.objective];
+	const full = cost[taken.next.kind];
+	if (taken.next.kind !== "tower" || !rebuiltNexusTower(loser.nexusTowers, at))
+		return full;
+	const part = full * REBUILT_HEALTH;
+	return (part - (part % 100)) / 100;
+}
 
 /**
  * One attempt of a window at its second (plan 08, #530): the winner decides
@@ -87,7 +111,7 @@ export function stepWindow(
 	const closing =
 		upAt(state, now)[other(side)].length <= rules.closeWithUp &&
 		state.minute >= rules.nexusFrom;
-	const aim = goal(state, side, closing);
+	const aim = goal(state, side, closing, now);
 	if (!aim) return { events: [], window: null };
 	// One draw is kept apart: the contest below starts at the next one.
 	rng.next();
@@ -128,7 +152,7 @@ export function stepWindow(
 					economy,
 					base,
 				).event;
-	const next = now + costOf(rules.cost, aim);
+	const next = now + costOf(rules.cost, aim, state[other(side)], now);
 	return {
 		events: [event],
 		window:

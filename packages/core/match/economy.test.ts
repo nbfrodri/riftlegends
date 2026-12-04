@@ -135,7 +135,7 @@ describe("G1 · in real games", () => {
 	it("they add up too when the nexus falls at second 0 of a minute", () => {
 		// The game ends as that minute begins: neither the side nor its players
 		// earn its passive income.
-		const { snapshots, facts } = playGame(matchSetup({ seed: 2 }));
+		const { snapshots, facts } = playGame(matchSetup({ seed: 5 }));
 		const nexus = facts.find(
 			(f) => f.type === "match.event" && f.kind === "nexus",
 		);

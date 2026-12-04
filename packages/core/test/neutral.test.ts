@@ -27,6 +27,9 @@ const noSpells = {
 	cleanse: 0,
 };
 
+/** Nexus towers that never rebuild, as before #883. */
+const NEVER_REBUILT = 60 * 600;
+
 const played = (match: MatchContent) =>
 	encodeLog(
 		playGame(matchSetup({ match })).facts.map((fact, position) => ({
@@ -40,11 +43,14 @@ describe("C1 · neutral switches", () => {
 		// Main at `SIM_VERSION` 19, with the only other change of #339 applied
 		// (the top's assist weight of K6, 12 to 8), the communication of
 		// #768 in objectives and ganks (the content has none under 50) and the
-		// per-player form of #770.
+		// per-player form of #770. Nexus towers do not rebuild (#883). Since
+		// #904 the reference is this code with the switches off: the exact
+		// timing and the rebuilt nexus towers read no ultimate or spell.
 		const neutral = {
 			...fictionalMatchContent,
 			rules: {
 				...rules,
+				nexusTowerRespawn: NEVER_REBUILT,
 				cooldowns: {
 					ult: { ...rules.cooldowns.ult, points: 0, keyPoints: 0, window: 0 },
 					spells: noSpells,
@@ -59,11 +65,13 @@ describe("C1 · neutral switches", () => {
 	it("with the spells worth nothing, a game is the one before #374 byte for byte", () => {
 		// Main at `SIM_VERSION` 22 with the communication of #768 and the
 		// per-player form of #770: the gank reads its lane ahead on a copy of
-		// its stream, so no draw moves.
+		// its stream, so no draw moves. Nexus towers do not rebuild (#883).
+		// Regenerated with the switches off since #904, as above.
 		const neutral = {
 			...fictionalMatchContent,
 			rules: {
 				...rules,
+				nexusTowerRespawn: NEVER_REBUILT,
 				cooldowns: { ...rules.cooldowns, spells: noSpells },
 			},
 		};
