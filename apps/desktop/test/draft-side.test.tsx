@@ -229,17 +229,21 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 	);
 
 	const score = await screen.findByRole("group", { name: "Series score" });
-	const { getByText } = within(score);
+	const { getByRole, getByText } = within(score);
 	expect(getByText("Game 1")).toBeTruthy();
-	// #873: win boxes, no number; the score is read in words.
-	expect(getByText("Shoal 1, Forge 0, best of 5")).toBeTruthy();
+	// #873: segmented lanes, no number; the score is read in words.
+	expect(
+		getByRole("img", { name: "Series: Shoal 1, Forge 0, best of 5" }),
+	).toBeTruthy();
 	expect(score.textContent).not.toMatch(/\d – \d/);
 	expect(getByText("Shoal").classList.contains("text-side-blue")).toBe(true);
 	expect(getByText("Forge").classList.contains("text-side-red")).toBe(true);
 
 	await user.click(await screen.findByRole("button", { name: "Next game" }));
 	expect(getByText("Game 2")).toBeTruthy();
-	expect(getByText("Forge 0, Shoal 1, best of 5")).toBeTruthy();
+	expect(
+		getByRole("img", { name: "Series: Forge 0, Shoal 1, best of 5" }),
+	).toBeTruthy();
 	expect(getByText("Forge").className).not.toMatch(/text-side-(blue|red)/);
 	expect(getByText("Shoal").className).not.toMatch(/text-side-(blue|red)/);
 
@@ -248,7 +252,9 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 	await user.click(await screen.findByRole("button", { name: "Go to draft" }));
 	await screen.findByRole("heading", { level: 1, name: "Draft" });
 
-	expect(getByText("Forge 0, Shoal 1, best of 5")).toBeTruthy();
+	expect(
+		getByRole("img", { name: "Series: Forge 0, Shoal 1, best of 5" }),
+	).toBeTruthy();
 	expect(getByText("Forge").classList.contains("text-side-blue")).toBe(true);
 	expect(getByText("Shoal").classList.contains("text-side-red")).toBe(true);
 });

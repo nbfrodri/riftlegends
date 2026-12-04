@@ -131,11 +131,10 @@ export async function playQuickDraftBo5(
 			await expect(
 				page.getByText("Ganador de la serie", { exact: true }),
 			).toBeVisible();
-			// #873: win boxes; the score is read in words.
 			const score = (text: string) =>
 				page
 					.getByRole("region", { name: "Ganador de la serie" })
-					.getByText(text, { exact: true });
+					.getByRole("img", { name: `Serie: ${text}`, exact: true });
 			await expect(
 				score(`${mine} ${wins[0]}, ${theirs} ${wins[1]}, al mejor de 5`).or(
 					score(`${theirs} ${wins[1]}, ${mine} ${wins[0]}, al mejor de 5`),
