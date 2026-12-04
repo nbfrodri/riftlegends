@@ -30,25 +30,92 @@ interface Ranked {
 	samples: number;
 }
 
-/** Tiers of one role: same score for all, assigned by quota, ties broken by id. */
-export function rankTiers(rows: readonly Ranked[]) {
+/** Fixed-point scale of `power` (decision of plan 05): 10,000 is 100 % presence. */
+const POWER_SCALE = 10000;
+
+/**
+ * Order of one role: by score, ties by id. A small sample never takes a slot
+ * above B: it yields it to the next sampled champion, so the quotas hold.
+ */
+function roleOrder(rows: readonly Ranked[]) {
 	const sorted = [...rows].sort(
 		(a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
 	);
-	const tiers = new Map<string, Tier>();
+	const aboveB = quotas
+		.slice(0, topSmallTier)
+		.reduce((sum, [, share]) => sum + share, 0);
+	const slots = Math.floor((sorted.length * aboveB + 50) / 100);
+	const top: Ranked[] = [];
+	const rest: Ranked[] = [];
+	for (const row of sorted) {
+		if (top.length < slots && row.samples >= SMALL_SAMPLE) top.push(row);
+		else rest.push(row);
+	}
+	return [...top, ...rest];
+}
+
+/**
+ * `power` of each row in role order: the presence score in fixed point,
+ * nudged by the fewest points needed so that sorting it (ties by id) gives
+ * back the same order. A displaced small sample drops below the row before it;
+ * a run of ties at 0 lifts the rows above it instead.
+ */
+function orderedPower(order: readonly Ranked[]) {
+	const inverted = (upper: Ranked, lower: Ranked) =>
+		lower.id < upper.id ? 1 : 0;
+	const power = order.map(({ score }) =>
+		Math.min(POWER_SCALE, Math.max(0, Math.round((score * POWER_SCALE) / 100))),
+	);
+	for (let i = 1; i < order.length; i++)
+		power[i] = Math.max(
+			0,
+			Math.min(
+				power[i] as number,
+				(power[i - 1] as number) -
+					inverted(order[i - 1] as Ranked, order[i] as Ranked),
+			),
+		);
+	for (let i = order.length - 2; i >= 0; i--)
+		power[i] = Math.max(
+			power[i] as number,
+			(power[i + 1] as number) +
+				inverted(order[i] as Ranked, order[i + 1] as Ranked),
+		);
+	if (power.some((value) => value > POWER_SCALE))
+		throw new Error("No power left to order the role");
+	return power;
+}
+
+/**
+ * Tier and power of each champion of one role (#401, #992). Tiers follow the
+ * quotas over the role order; with too few sampled champions to fill the
+ * slots above B, a small sample is still capped at B.
+ */
+export function rankPower(rows: readonly Ranked[]) {
+	const ranked = new Map<string, { tier: Tier; power: number }>();
+	const order = roleOrder(rows);
+	const power = orderedPower(order);
 	let cumulative = 0;
 	let next = 0;
 	for (const [index, [tier, share]] of quotas.entries()) {
 		cumulative += share;
-		const end = Math.floor((sorted.length * cumulative + 50) / 100);
+		const end = Math.floor((order.length * cumulative + 50) / 100);
 		for (; next < end; next++) {
-			const row = sorted[next];
+			const row = order[next];
 			if (!row) continue;
 			const capped = row.samples < SMALL_SAMPLE && index < topSmallTier;
-			tiers.set(row.id, capped ? "B" : tier);
+			ranked.set(row.id, {
+				tier: capped ? "B" : tier,
+				power: power[next] as number,
+			});
 		}
 	}
-	return tiers;
+	return ranked;
+}
+
+/** Tiers of one role: same score for all, assigned by quota, ties broken by id. */
+export function rankTiers(rows: readonly Ranked[]) {
+	return new Map([...rankPower(rows)].map(([id, { tier }]) => [id, tier]));
 }
 const proStyles = new Set([
 	"engage",
