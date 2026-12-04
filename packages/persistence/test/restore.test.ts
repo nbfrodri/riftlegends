@@ -338,8 +338,9 @@ describe("restoring a copy (B4)", () => {
 
 	it("keeps the career when its safety copy cannot be written", async () => {
 		const { careers } = await withCopies();
-		// A folder where the safety copy's temporary file goes.
-		mkdirSync(join(backups("c1"), "safety.sqlite.part", "x"), {
+		// A folder in the safety copy's place: its rename fails (#973 names
+		// the temporary at random, so the copy itself is what is blocked).
+		mkdirSync(join(backups("c1"), "safety.sqlite", "x"), {
 			recursive: true,
 		});
 		const before = storedFacts(file("c1"));

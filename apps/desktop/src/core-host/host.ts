@@ -198,7 +198,7 @@ const createHost = (
 			// No session, so no catalog: any module's parse reports the version or the shape.
 			module = modules.debug;
 		}
-		return op === "query" ? module.query(raw) : module.send(raw);
+		return message.op === "query" ? module.query(raw) : module.send(raw);
 	};
 
 	const receive = (message: unknown): HostReply => {

@@ -297,7 +297,11 @@ describe("a safety copy before replacing the file (B2)", () => {
 		mkdirSync(backups("old"), { recursive: true });
 		writeFileSync(join(backups("old"), "safety.sqlite.part"), "not ours");
 		library().open("old").close();
-		expect(copiesOf("old")).toEqual(["safety.sqlite", "safety.sqlite.part"]);
+		// Opening to migrate makes the `safety-migrate` copy (#809).
+		expect(copiesOf("old")).toEqual([
+			"safety-migrate.sqlite",
+			"safety.sqlite.part",
+		]);
 		expect(
 			readFileSync(join(backups("old"), "safety.sqlite.part"), "utf8"),
 		).toBe("not ours");
