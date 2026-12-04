@@ -13,6 +13,7 @@
 		"data:photos": "node tools/data-pipeline/cli.ts photos",
 		"data:leagues": "node tools/data-pipeline/cli.ts leagues",
 		"data:league-formats": "node tools/data-pipeline/cli.ts league-formats",
+		"data:region-styles": "node tools/data-pipeline/cli.ts region-styles",
 		"data:internationals": "node tools/data-pipeline/cli.ts internationals",
 		"data:timelines": "node tools/data-pipeline/cli.ts timelines",
 		"data:summoners": "node tools/data-pipeline/cli.ts summoners",
