@@ -3,6 +3,7 @@ import { attributeProfiles, playerLevel, type Role } from "./attributes.ts";
 import { careerStrength, type Season } from "./career.ts";
 import { byGames, pool, rolePools } from "./champion-pool.ts";
 import { coachStyles } from "./coach-style.ts";
+import type { LanePressureRow } from "./lane-pressure.ts";
 import {
 	type LeagueMemberExceptions,
 	leagueMemberExceptions,
@@ -64,9 +65,10 @@ function build(
 	careers: CareerHistory,
 	season: number,
 	exceptions: LeagueMemberExceptions,
+	lanePressure: readonly LanePressureRow[],
 ) {
 	const inLeague = leagueTeamIds(snapshot, exceptions);
-	const profileOf = attributeProfiles(snapshot);
+	const profileOf = attributeProfiles(snapshot, lanePressure);
 	const styleOf = coachStyles(snapshot.games);
 	const pools = rolePools(snapshot.games);
 	const gamesTogether = together(snapshot.games);
@@ -234,13 +236,14 @@ export function buildPlayerTeamContent(
 	nationalities: ReadonlyMap<string, string> = new Map(),
 	exceptions: LeagueMemberExceptions = leagueMemberExceptions,
 	birthDates: ReadonlyMap<string, string> = new Map(),
+	lanePressure: readonly LanePressureRow[] = [],
 ) {
 	const season = seasonOf(snapshots);
 	const built =
 		season === undefined
 			? []
 			: snapshots.flatMap((snapshot) =>
-					build(snapshot, careers, season, exceptions),
+					build(snapshot, careers, season, exceptions, lanePressure),
 				);
 	const ids = new Set<string>();
 	for (const { team, players } of built) {
