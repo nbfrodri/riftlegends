@@ -142,7 +142,7 @@ const createHost = (
 		close: () => void;
 	},
 ) => {
-	let nextSessionId = 1;
+	let nextSessionId: number | undefined;
 	const moduleOf = new Map<number, HostModule>();
 	const isModule = (name: unknown): name is CoreModule =>
 		typeof name === "string" && Object.hasOwn(modules, name);
@@ -150,6 +150,9 @@ const createHost = (
 	const run = (message: Record<string, unknown>): HostResult => {
 		if (message.op === "open") {
 			if (!isModule(message.module)) return invalid("module");
+			// Main's request IDs increase across core restarts. The first open
+			// starts above every session the old core could have allocated.
+			nextSessionId ??= message.id as number;
 			const sessionId = nextSessionId++;
 			const module = modules[message.module];
 			module.open(sessionId);
