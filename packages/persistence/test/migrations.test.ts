@@ -122,10 +122,11 @@ describe("migrations (P7)", () => {
 		});
 		// The state, facts and series rows are not touched.
 		const after = dump(path);
-		for (const table of ["facts", "state", "series"]) {
-			const at = before.tables.findIndex(({ name }) => name === table);
-			expect(after.rows[at]).toEqual(before.rows[at]);
-		}
+		// Each table by name: opening may add tables, such as the projections (#731).
+		const rows = (dumped: typeof before, table: string) =>
+			dumped.rows[dumped.tables.findIndex(({ name }) => name === table)];
+		for (const table of ["facts", "state", "series"])
+			expect(rows(after, table)).toEqual(rows(before, table));
 	});
 
 	it("does nothing when it migrates twice", () => {
