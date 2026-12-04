@@ -3,6 +3,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { SeriesWins } from "./series-wins";
 import { teamName, useDraftSession } from "./session";
 import type { DraftStage } from "./stages";
 import { TeamCrest } from "./team-crest";
@@ -19,7 +20,7 @@ type ScoreView = Pick<DraftView, "wins" | "game"> & {
 
 function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 	const { t } = useTranslation();
-	const { options, mine } = useDraftSession();
+	const { options, mine, rules } = useDraftSession();
 	if (!view) return null;
 	// In the side phase the core points to the next game but keeps the last draft.
 	const showingResult = view.phase === "side" && stage === "result";
@@ -45,9 +46,23 @@ function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 					</span>
 				)}
 			</span>
-			<b className="whitespace-nowrap font-display text-3xl">
-				{wins(left.team)} – {wins(right.team)}
-			</b>
+			{rules ? (
+				<SeriesWins
+					format={rules.format}
+					left={{
+						name: teamName(options, left.team),
+						wins: wins(left.team),
+						side: neutral ? null : "blue",
+					}}
+					right={{
+						name: teamName(options, right.team),
+						wins: wins(right.team),
+						side: neutral ? null : "red",
+					}}
+				/>
+			) : (
+				<span />
+			)}
 			<span className="flex min-w-0 items-center gap-2 font-bold">
 				{stage !== "match" && (
 					<span className={`${crest} ${neutral ? "" : "text-side-red"}`}>
