@@ -1,4 +1,5 @@
 import {
+	type CareerBackup,
 	type CareerEntry,
 	CONTRACT_VERSION,
 	type ContentSet,
@@ -15,8 +16,8 @@ import {
 	useOpenSession,
 } from "../core";
 
-// The careers saved on disk (plan 28): the list, opening, deleting, exporting
-// and importing one.
+// The careers saved on disk (plan 28): the list, opening, deleting,
+// restoring a copy of, exporting and importing one.
 // The renderer only names careers by the id the host gave them.
 
 const CareersContext = createContext<CareersApi | null>(null);
@@ -200,5 +201,40 @@ export function useImportCareer() {
 		// Only the list: the team names keep their session.
 		onSuccess: () =>
 			client.invalidateQueries({ queryKey: careersKey, exact: true }),
+	});
+}
+
+/** The copies of a career it may restore, while its dialog is open (B4, B5). */
+export function useCareerBackups(id: string, enabled: boolean) {
+	const careers = useCareersApi();
+	return useQuery<CareerBackup[], CoreRequestError>({
+		queryKey: [...careersKey, "backups", id],
+		enabled,
+		// The copies change while the game plays: read them at each opening.
+		staleTime: 0,
+		gcTime: 0,
+		queryFn: async () => {
+			const result = await careers.backups(id);
+			if (!result.ok) throw new CoreRequestError(result.error);
+			return result.backups;
+		},
+	});
+}
+
+/** Puts a copy in the career's place; the career becomes the safety copy (B4). */
+export function useRestoreBackup() {
+	const careers = useCareersApi();
+	const client = useQueryClient();
+	return useMutation<void, CoreRequestError, { id: string; copy: string }>({
+		mutationFn: async ({ id, copy }) => {
+			const result = await careers.restore(id, copy);
+			if (!result.ok) throw new CoreRequestError(result.error);
+		},
+		// The list and the copies, not the team names' session.
+		onSuccess: () =>
+			Promise.all([
+				client.invalidateQueries({ queryKey: careersKey, exact: true }),
+				client.invalidateQueries({ queryKey: [...careersKey, "backups"] }),
+			]),
 	});
 }
