@@ -24,6 +24,17 @@ Cada área de la ficha pasa a tener **5 atributos (25 en total)**. Cada atributo
 
 Descartados por el usuario por solaparse: Intercambios (con Líneas), Supervivencia (con Posicionamiento) y Adaptabilidad (con Versatilidad).
 
+## Cómo se le explica al jugador
+
+Cada jugador tiene 25 atributos de 0 a 100, cinco por área (Línea, Mapa, Pelea, Mental y Equipo). Los cinco nuevos dicen cosas que antes no decía ninguno: si convierte una línea ganada en oro y en prioridad (Presión de línea), si aprovecha un matchup bueno o aguanta uno malo (Matchups), si gana ganks y peleas pequeñas (Escaramuzas), si va a por el objetivo tras ganar una pelea (Trabajo en equipo) y cuánto rinde entrenando (Ética de trabajo). Ética de trabajo no cuenta en la partida; cuenta en entrenamientos y scrims (plan 20).
+
+| Dónde | Qué ve |
+| --- | --- |
+| Ficha de jugador | Cinco atributos por área, la media de cada área y el radar; cada atributo nuevo con su tooltip |
+| Registro de la partida | Causas nuevas, como «Ventaja por la presión de línea» |
+
+Guía: [cómo se decide una partida](../guia/partida.md#atributos).
+
 ## 2. Lista de tests
 
 ### Contratos, contenido y ficha
@@ -249,3 +260,15 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | API de #730 | `Migration` gana una función pura `content` que reescribe la copia, como `state` reescribe el estado; el SQL pasa a ser opcional |
 | Copia migrada | Los cinco van en el orden de los 25, como en una carrera nueva, y se añaden a `estimated` en ese orden. Nivel, maestría, los 20 de antes y el resto del fichero no cambian. Un jugador que ya los tiene no se toca |
 | Fixture | `schema-v2.sql`: carrera ficticia guardada por la versión anterior (20 atributos), a mitad del draft de la primera serie del usuario. Sirve a N22 y N23 |
+
+## Registro: presión de línea medida (#903)
+
+02-12-2026. Issue 7 del troceado (N20).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Medida | Por jugador: ventaja media de oro en el minuto 14 frente a su rival de línea (0,6) y placas medias que su equipo toma en su línea (0,4; bot y support comparten la de abajo y la jungla cuenta las tres). Cada una en percentil de rol y liga con 12 partidas previas hacia la mitad, como el resto de atributos medidos. Fórmula y detalles en el [README del pipeline](../../tools/data-pipeline/README.md#timelines-de-partida) |
+| Datos | `pnpm data:timelines` escribe `lane-pressure.json` con liga, rol, jugador, partidas y percentil; nada por partida. 1.721 partidas de 2026 (hasta el 25-11) en LCK, LEC, LCS, LCP y CBLOL. La caché de timelines se descargó de nuevo para guardar el oro y las placas; dos ejecuciones sin red dan los mismos bytes |
+| Atributo | El percentil va a la banda 55–88 con los puntos de liga y de resultados; deja de estar en `estimated`. LPL y jugadores sin timelines siguen con el proxy estimado |
+| Nivel (N21) | 38 de 385 jugadores reales cambian 1 punto; la media por liga se mueve 0,05 como mucho y el P10 y el P90 no cambian |
+| Goldens | Sin subir `SIM_VERSION`. El de la temporada real cambia hechos porque el draft de la IA lee el nivel: cambio de datos con la excepción de #656, como en #900 |

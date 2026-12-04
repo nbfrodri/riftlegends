@@ -105,8 +105,12 @@ export const viewOptions = (
 			name,
 			roles: positions.map((position) => position.role),
 		})),
+		// The tier only: the power behind it (#992) never reaches a view.
 		positions: Object.fromEntries(
-			champions.map((champion) => [champion.id, champion.positions]),
+			champions.map(({ id, positions }) => [
+				id,
+				positions.map(({ role, tier }) => ({ role, tier })),
+			]),
 		),
 	};
 };

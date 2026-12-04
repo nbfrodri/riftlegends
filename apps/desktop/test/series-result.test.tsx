@@ -165,15 +165,19 @@ test("the series winner shows its logo, and its own crest without one", async ()
 	expect(other.querySelector("[data-crest] svg")).toBeTruthy();
 });
 
-// #873: in the draft's result the final score is win boxes in the order and
+// #873: in the draft's result the final score is segmented lanes in the order and
 // colours of the last map; the competition's series view keeps the number.
-test("the banner shows the final score as win boxes when it knows the format", async () => {
+test("the banner shows the final score as segmented lanes when it knows the format", async () => {
 	await renderInLocale(<SeriesBanner games={games} format="bo3" />);
 	const banner = screen.getByRole("region", { name: "Series winner" });
 	const last = games.at(-1);
 	const [left, right] =
 		last?.blue === "forge" ? ["Forge 2", "Shoal 1"] : ["Shoal 1", "Forge 2"];
-	expect(within(banner).getByText(`${left}, ${right}, best of 3`)).toBeTruthy();
+	expect(
+		within(banner).getByRole("img", {
+			name: `Series: ${left}, ${right}, best of 3`,
+		}),
+	).toBeTruthy();
 	expect(banner.textContent).not.toMatch(/\d – \d/);
 	const won = banner.querySelectorAll("[data-wins] [data-won]");
 	expect(won).toHaveLength(3);
@@ -231,12 +235,35 @@ test("the recap gives each map's winner with its logo, the running score and the
 	expect(second.querySelector("[data-crest] svg")).toBeTruthy();
 	expect(first.textContent).toContain("1 – 0");
 	expect(second.textContent).toContain("1 – 1");
-	expect(first.textContent).toContain("21:05");
+	// Minute 21 is the one being played: it starts at 20:00 (#1025).
+	expect(first.textContent).toContain("20:05");
 	expect(first.textContent).toContain("Baron for Forge");
 	expect(second.textContent).toContain("Baron for Shoal");
 	expect(
 		within(first).getByRole("button", { name: "View map 1" }),
 	).toBeTruthy();
+});
+
+// #1016: «View» is a real outlined button in its own column, one per map.
+test("each map of the recap has its own outlined View button in the last column", async () => {
+	const onOpen = vi.fn();
+	await renderInLocale(
+		<SeriesReport games={games} summary={summary} onOpen={onOpen} />,
+	);
+	const recap = screen.getByRole("table", { name: "Series recap" });
+	const [header, ...rows] = within(recap).getAllByRole("row");
+	expect(header?.lastElementChild?.textContent).toBe("Open map");
+	rows.forEach((row, i) => {
+		const last = row.lastElementChild as HTMLElement;
+		const button = within(last).getByRole("button", {
+			name: `View map ${i + 1}`,
+		});
+		expect(button.dataset.variant).toBe("secondary");
+		// Nothing else shares its column.
+		expect(last.textContent).toBe("View");
+	});
+	fireEvent.click(within(recap).getByRole("button", { name: "View map 2" }));
+	expect(onOpen).toHaveBeenCalledWith(2);
 });
 
 test("each row of the differences by role mirrors the two players of that role, with photo, champion and mean rating", async () => {

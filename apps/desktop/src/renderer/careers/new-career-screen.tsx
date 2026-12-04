@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type ContentSet } from "@rift-legends/contracts";
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { useQuery } from "@tanstack/react-query";
@@ -14,8 +14,10 @@ import {
 } from "../core";
 import { useCreateCareer } from "./careers";
 
-// «Nueva carrera» (plan 28, N1 and N3): the name, the content, the team of
-// plan 14 and ironman. «Empezar» creates the career and opens its home.
+// «Nueva carrera» (plan 28, N1 and N3): the name, the team of plan 14 and
+// ironman. «Empezar» creates the career and opens its home. The content is
+// the app's, always the real one for the player (#989); the fictional one
+// only comes through the test seam.
 
 const MAX_NAME = 60;
 
@@ -40,7 +42,7 @@ export function NewCareerScreen() {
 	const nameId = useId();
 	const nameErrorId = useId();
 	const [name, setName] = useState("");
-	const [content, setContent] = useState<ContentSet>(appContent);
+	const [content] = useState(appContent);
 	const [picked, setPicked] = useState<string | null>(null);
 	const [ironman, setIronman] = useState(false);
 	const create = useCreateCareer();
@@ -73,45 +75,26 @@ export function NewCareerScreen() {
 			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
 				{t("menu.newCareer")}
 			</h1>
-			<div className="flex flex-wrap items-start gap-x-8 gap-y-3">
-				<div className="flex flex-col gap-1">
-					<label htmlFor={nameId} className={caption}>
-						{t("newCareer.name")}
-					</label>
-					<input
-						id={nameId}
-						type="text"
-						value={name}
-						maxLength={MAX_NAME}
-						placeholder={defaultName}
-						aria-invalid={nameError || undefined}
-						aria-describedby={nameError ? nameErrorId : undefined}
-						onChange={(event) => setName(event.target.value)}
-						className="w-[min(360px,40vw)] rounded-control border border-line bg-surface px-2 py-[5px] text-text placeholder:text-muted hover:border-muted aria-invalid:border-bad"
-					/>
-					{nameError && (
-						<p id={nameErrorId} className="text-[13px] text-bad">
-							{t("newCareer.nameTooLong", { max: MAX_NAME })}
-						</p>
-					)}
-				</div>
-				<div className="flex flex-col gap-1">
-					<span aria-hidden="true" className={caption}>
-						{t("newCareer.content")}
-					</span>
-					<SegmentedControl
-						label={t("newCareer.content")}
-						value={content}
-						onChange={(next) => {
-							setContent(next);
-							setPicked(null);
-						}}
-						options={[
-							{ value: "real", label: t("newCareer.content.real") },
-							{ value: "fictional", label: t("newCareer.content.fictional") },
-						]}
-					/>
-				</div>
+			<div className="flex flex-col gap-1">
+				<label htmlFor={nameId} className={caption}>
+					{t("newCareer.name")}
+				</label>
+				<input
+					id={nameId}
+					type="text"
+					value={name}
+					maxLength={MAX_NAME}
+					placeholder={defaultName}
+					aria-invalid={nameError || undefined}
+					aria-describedby={nameError ? nameErrorId : undefined}
+					onChange={(event) => setName(event.target.value)}
+					className="w-[min(360px,40vw)] rounded-control border border-line bg-surface px-2 py-[5px] text-text placeholder:text-muted hover:border-muted aria-invalid:border-bad"
+				/>
+				{nameError && (
+					<p id={nameErrorId} className="text-[13px] text-bad">
+						{t("newCareer.nameTooLong", { max: MAX_NAME })}
+					</p>
+				)}
 			</div>
 			{loadError && (
 				<div className="text-bad">
@@ -120,7 +103,6 @@ export function NewCareerScreen() {
 			)}
 			{view && (
 				<TeamPicker
-					key={content}
 					leagues={view.leagues}
 					value={team?.id ?? null}
 					onChange={setPicked}
