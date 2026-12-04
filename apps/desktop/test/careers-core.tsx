@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { CoreError } from "@rift-legends/contracts";
@@ -54,6 +54,23 @@ export function careersCore() {
 			setMeta(id, `UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`),
 		/** A file of the folder that is not a career. */
 		damaged: (id: string) => writeFileSync(file(id), "not a career"),
+		/** Sets the game date the career has reached. */
+		played: (id: string, gameDate: string) =>
+			setMeta(id, `UPDATE meta SET game_date = '${gameDate}'`),
+		/**
+		 * A copy of the closed career as #808 writes them, `month-AAAA-MM` or
+		 * `safety`, at the game date `gameDate`, written at `savedAt`.
+		 */
+		backup(id: string, copy: string, gameDate: string, savedAt: string) {
+			const dir = join(folder(), "backups", id);
+			const path = join(dir, `${copy}.sqlite`);
+			mkdirSync(dir, { recursive: true });
+			copyFileSync(file(id), path);
+			const db = new DatabaseSync(path);
+			db.exec(`UPDATE meta SET game_date = '${gameDate}'`);
+			db.close();
+			utimesSync(path, new Date(savedAt), new Date(savedAt));
+		},
 		/**
 		 * The renderer's APIs, answered by one host on the folder. Exports and
 		 * imports go through main's dialogs: `dialogs` holds the path each one
@@ -64,11 +81,13 @@ export function careersCore() {
 			const dialogs: { save?: string; open?: string } = {};
 			let id = 0;
 			const library = async (request: object) =>
-				core.receive({
-					id: --id,
-					op: "library",
-					body: JSON.stringify(request),
-				}).result as never;
+				(
+					await core.handle({
+						id: --id,
+						op: "library",
+						body: JSON.stringify(request),
+					})
+				).result as never;
 			/** The host's answer to one of main's file operations. */
 			const files = async <T extends object>(message: object) =>
 				(await core.handle({ id: --id, ...message })).result as
@@ -78,6 +97,12 @@ export function careersCore() {
 				list: vi.fn(() => library({ action: "list" })),
 				remove: vi.fn((career: string) =>
 					library({ action: "remove", id: career }),
+				),
+				backups: vi.fn((career: string) =>
+					library({ action: "backups", id: career }),
+				),
+				restore: vi.fn((career: string, copy: string) =>
+					library({ action: "restore", id: career, copy }),
 				),
 				export: vi.fn(async (career: string) => {
 					const path = dialogs.save;
