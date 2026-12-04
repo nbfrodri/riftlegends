@@ -213,7 +213,7 @@ describe("a saved career of schema v2 (N22)", () => {
 			),
 		).toEqual(kept);
 		expect(table(path, "SELECT schema_version FROM meta")).toEqual([
-			{ schema_version: 3 },
+			{ schema_version: 4 },
 		]);
 	});
 
