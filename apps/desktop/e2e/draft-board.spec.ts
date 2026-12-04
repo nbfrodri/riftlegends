@@ -67,7 +67,11 @@ test("makes the user's first ban from the setup", async ({
 			.first()
 			.getByRole("img", { name: "Cragbell" }),
 	).toBeVisible();
-	await expect(appWindow.getByText("Shoal's turn")).toBeVisible();
+	// The AI's turn lasts its short pause (#1054): its text, or the user's next
+	// ban once the AI has banned, both show the turn passed to Shoal.
+	await expect(
+		appWindow.getByText("Shoal's turn").or(appWindow.getByText("Forge ban 2")),
+	).toBeVisible();
 });
 
 test("search and all six role buttons fit on one row in the champion pool", async ({
