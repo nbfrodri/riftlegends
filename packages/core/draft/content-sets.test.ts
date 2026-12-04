@@ -84,6 +84,17 @@ describe("content sets (plan 11, #251)", () => {
 		);
 	});
 
+	it("gives each champion's roles and tiers without the power behind them (#992)", () => {
+		const result = options(withSets(), { content: "real" });
+		if (!result.ok) throw new Error(JSON.stringify(result));
+		const { positions } = result.view as {
+			positions: Record<string, object[]>;
+		};
+		for (const roles of Object.values(positions))
+			for (const position of roles)
+				expect(Object.keys(position).sort()).toEqual(["role", "tier"]);
+	});
+
 	it("gives one player per role, the starters, with the attributes that are estimated", () => {
 		const { draft } = loadRealContent();
 		for (const team of view(withSets(), { content: "real" }).teams) {
