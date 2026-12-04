@@ -1,15 +1,23 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	realpathSync,
+	renameSync,
+	rmSync,
+	statSync,
+} from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import {
 	type CareerEntry,
 	type CareerLabel,
-	type CareerStatus,
+	type CoreError,
 	careerId,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
 import { monthlyCopies, safetyCopy } from "./backups";
-import { SCHEMA_VERSION } from "./schema";
+import { saveFailure } from "./failure";
+import { inspect, type Row, readMeta, setMeta } from "./meta";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -17,24 +25,36 @@ import {
 	createCareer,
 	openCareer,
 } from "./store";
+import {
+	checkImport,
+	copyImport,
+	exportCareer,
+	forgetProjections,
+	MAX_IMPORT_BYTES,
+	uniqueName,
+} from "./transfer";
 
 // The career library (plan 28, #804): the careers of one folder, each in
 // `<id>.sqlite`. It lists them reading only their meta, creates a career
 // without leaving half a file, checks a career before opening it and deletes
 // a career with its journals and its backups (#808 writes them, in
-// `backups/<id>/`). An id is only ever a file name.
+// `backups/<id>/`). It exports a career and imports a file (#810). An id is
+// only ever a file name.
 
 type CareerFileCode =
 	| "unknown-career"
 	| "career-damaged"
 	| "career-too-new"
-	| "career-busy";
+	| "career-busy"
+	| "career-invalid"
+	| "export-failed";
 
 /** Why the library refuses a career; its code is the core error the host answers. */
 export class CareerFileError extends Error {
 	constructor(
 		readonly code: CareerFileCode,
 		readonly id: string,
+		readonly params: CoreError["params"] = {},
 	) {
 		super(`${code}: ${id}`);
 		this.name = "CareerFileError";
@@ -58,7 +78,10 @@ export interface CareerFile extends CareerStore {
 export interface CareerLibrary {
 	/** Every career of the folder, the last opened first, damaged ones last. */
 	list(): CareerEntry[];
-	/** Creates `<id>.sqlite` with its first command, or leaves no file. */
+	/**
+	 * Creates `<id>.sqlite` with its label and first command in one
+	 * transaction, or leaves no file (#967).
+	 */
 	create(id: string, career: NewCareer): CareerFile;
 	/**
 	 * Opens a career that passes `quick_check` and stamps `last_opened`. A
@@ -69,6 +92,28 @@ export interface CareerLibrary {
 	open(id: string, accept?: (store: CareerStore) => void): CareerFile;
 	/** Deletes a closed career: its file, its journals and its backups. */
 	remove(id: string): void;
+	/** Writes a consistent copy of a career to `to`, a path main chose (X1). */
+	export(id: string, to: string): Promise<void>;
+	/**
+	 * Makes the user's file `from` the career `id`, or leaves no file (X2). It
+	 * reads a copy, which must be a career this build knows, and migrates it.
+	 * The career keeps its name, numbered if another career has it (X3), and
+	 * `accept` reads it before it joins the folder: if it throws, nothing stays.
+	 */
+	import(
+		id: string,
+		from: string,
+		options?: {
+			accept?: (store: CareerStore) => void;
+			/** The largest file it reads; 1 GB by default. */
+			maxBytes?: number;
+		},
+	): void;
+	/**
+	 * Deletes what an import the app did not finish left: regular files named
+	 * `<id>.sqlite.part` and their journals. A link is never followed.
+	 */
+	removeLeftovers(): void;
 }
 
 const EXTENSION = ".sqlite";
@@ -77,93 +122,33 @@ const JOURNALS = ["-wal", "-shm", "-journal"] as const;
 
 const isId = (id: string) => careerId.safeParse(id).success;
 
-type Row = Record<string, unknown>;
+/** An unfinished import: `<id>.sqlite.part`, or one of its journals. */
+const LEFTOVER = /^(.+)\.sqlite\.part(-wal|-shm|-journal)?$/;
 
-const isText = (value: unknown): value is string => typeof value === "string";
-
-/**
- * Whether `meta` is a table and the file brings no trigger or view: SQL that
- * comes in a file never runs, neither when reading `meta` nor when a write
- * would fire it (plan 28, X5).
- */
-const onlyTables = (db: DatabaseSync) => {
-	const objects = db
-		.prepare(
-			"SELECT type FROM sqlite_schema WHERE type IN ('trigger', 'view') OR name = 'meta'",
-		)
-		.all();
-	return objects.length === 1 && objects[0]?.type === "table";
+/** The real path of `path`, with case folded where the disk ignores it. */
+const realPath = (path: string) => {
+	const real = realpathSync(path);
+	return process.platform === "win32" ? real.toLowerCase() : real;
 };
 
 /**
- * The meta row as this build writes it, or nothing if it is not one. An older
- * schema may lack the columns a migration adds: they read as empty.
+ * Whether `to` is in `folder` or a folder inside it, through any link. A
+ * folder that does not exist yet holds no career.
  */
-const readMeta = (db: DatabaseSync) => {
-	if (!onlyTables(db)) return undefined;
-	const row = db.prepare("SELECT * FROM meta WHERE id = 1").get() as
-		| Row
-		| undefined;
-	if (!row || !Number.isInteger(row.schema_version) || !isText(row.game_date))
-		return undefined;
-	const version = row.schema_version as number;
-	const status: Exclude<CareerStatus, "damaged"> =
-		version === SCHEMA_VERSION
-			? "ok"
-			: version < SCHEMA_VERSION
-				? "upgrade"
-				: "too-new";
-	const field = (column: string, empty: unknown) =>
-		status === "upgrade" && !(column in row) ? empty : row[column];
-	const ironman = field("ironman", 0);
-	const text = {
-		name: field("name", ""),
-		team: field("team", ""),
-		contentLabel: field("content_label", ""),
-		lastOpened: field("last_opened", ""),
-	};
-	if (!(ironman === 0 || ironman === 1) || !Object.values(text).every(isText))
-		return undefined;
-	return {
-		status,
-		...(text as Record<keyof typeof text, string>),
-		ironman: ironman === 1,
-		gameDate: row.game_date,
-	};
-};
-
-/**
- * Reads a career with a connection that writes nothing. It is not read-only:
- * SQLite must be able to roll back a journal left by a crash, or a career
- * that only needs that would look damaged.
- */
-const inspect = <T>(path: string, read: (db: DatabaseSync) => T) => {
-	let db: DatabaseSync | undefined;
+const isInside = (folder: string, to: string) => {
+	let into: string;
+	let careers: string;
 	try {
-		db = new DatabaseSync(path);
-		db.exec("PRAGMA query_only = ON");
-		return read(db);
+		careers = realPath(folder);
+		into = realPath(dirname(to));
 	} catch {
-		return undefined;
-	} finally {
-		// In WAL the last connection to close removes `-wal` and `-shm`, which
-		// `query_only` would forbid: reading leaves the folder as it found it.
-		try {
-			db?.exec("PRAGMA query_only = OFF");
-		} catch {}
-		db?.close();
+		return false;
 	}
-};
-
-/** Writes columns of `meta` that only the career manager reads. */
-const setMeta = (path: string, columns: string, ...values: SQLInputValue[]) => {
-	const db = new DatabaseSync(path);
-	try {
-		db.exec("PRAGMA synchronous = FULL");
-		db.prepare(`UPDATE meta SET ${columns}`).run(...values);
-	} finally {
-		db.close();
-	}
+	const path = relative(careers, into);
+	return (
+		path === "" ||
+		(path !== ".." && !path.startsWith(`..${sep}`) && !/^[A-Za-z]:/.test(path))
+	);
 };
 
 const sizeOf = (path: string) => (existsSync(path) ? statSync(path).size : 0);
@@ -223,6 +208,7 @@ export function careerLibrary(
 			backedUp: months.settled,
 			close: () => {
 				opened.delete(id);
+				months.close();
 				store.close();
 			},
 		};
@@ -235,35 +221,36 @@ export function careerLibrary(
 		return meta ? { id, size, ...meta } : { id, status: "damaged", size };
 	};
 
+	const list = () => {
+		if (!existsSync(folder)) return [];
+		return readdirSync(folder, { withFileTypes: true })
+			.filter((entry) => entry.isFile() && entry.name.endsWith(EXTENSION))
+			.map((entry) => entry.name.slice(0, -EXTENSION.length))
+			.filter(isId)
+			.map(entryOf)
+			.sort(byLastOpened);
+	};
+
+	/** Throws if `id` has a file, or a journal that a new career would read. */
+	const unused = (path: string) => {
+		if ([path, ...JOURNALS.map((j) => `${path}${j}`)].some(existsSync))
+			throw new Error(`A career already exists at ${path}`);
+	};
+
 	return {
-		list: () => {
-			if (!existsSync(folder)) return [];
-			return readdirSync(folder, { withFileTypes: true })
-				.filter((entry) => entry.isFile() && entry.name.endsWith(EXTENSION))
-				.map((entry) => entry.name.slice(0, -EXTENSION.length))
-				.filter(isId)
-				.map(entryOf)
-				.sort(byLastOpened);
-		},
+		list,
 
 		create: (id, { label, ...career }) => {
 			const path = fileOf(id);
 			// A journal left with no career would be read into the new one.
-			if ([path, ...JOURNALS.map((j) => `${path}${j}`)].some(existsSync))
-				throw new Error(`A career already exists at ${path}`);
+			unused(path);
 			mkdirSync(folder, { recursive: true });
 			let store: CareerStore | undefined;
 			try {
-				store = createCareer(path, career);
-				setMeta(
-					path,
-					"name = ?, ironman = ?, team = ?, content_label = ?, last_opened = ?",
-					label.name,
-					label.ironman ? 1 : 0,
-					label.team,
-					label.contentLabel,
-					now().toISOString(),
-				);
+				store = createCareer(path, {
+					...career,
+					label: { ...label, lastOpened: now().toISOString() },
+				});
 				return tracked(id, store, career.record.gameDate);
 			} catch (error) {
 				store?.close();
@@ -313,6 +300,74 @@ export function careerLibrary(
 			removeFiles(path);
 			// `rmSync` deletes a link without following it.
 			rmSync(backupsOf(id), { recursive: true, force: true });
+		},
+
+		export: async (id, to) => {
+			const path = fileOf(id);
+			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+			if (!inspect(path, readMeta))
+				throw new CareerFileError("career-damaged", id);
+			// A copy there could take a career's place.
+			if (isInside(folder, to))
+				throw new CareerFileError("export-failed", id, {
+					reason: "careers-folder",
+				});
+			await exportCareer(path, to);
+		},
+
+		import: (id, from, { accept, maxBytes = MAX_IMPORT_BYTES } = {}) => {
+			const path = fileOf(id);
+			unused(path);
+			mkdirSync(folder, { recursive: true });
+			// The copy is named after the new id, never after the user's file,
+			// and is not listed until it is renamed to `<id>.sqlite`.
+			const part = `${path}.part`;
+			const invalid = () => new CareerFileError("career-invalid", id);
+			try {
+				if (!copyImport(from, part, maxBytes)) throw invalid();
+				const checked = checkImport(part);
+				if (checked.status !== "ok")
+					throw new CareerFileError(checked.status, id);
+				forgetProjections(part);
+				let store: CareerStore;
+				try {
+					store = openCareer(part);
+				} catch (error) {
+					// A disk that fails is not the file's fault.
+					if (saveFailure(error)) throw error;
+					throw invalid();
+				}
+				try {
+					accept?.(store);
+					const taken = new Set(
+						list().flatMap((entry) =>
+							entry.status === "damaged" ? [] : [entry.name],
+						),
+					);
+					setMeta(
+						part,
+						"name = ?, last_opened = ?",
+						uniqueName(checked.name, taken),
+						now().toISOString(),
+					);
+				} finally {
+					store.close();
+				}
+				renameSync(part, path);
+			} catch (error) {
+				removeFiles(part);
+				throw error;
+			}
+		},
+
+		removeLeftovers: () => {
+			if (!existsSync(folder)) return;
+			for (const entry of readdirSync(folder, { withFileTypes: true })) {
+				const id = LEFTOVER.exec(entry.name)?.[1];
+				// A `Dirent` of a link is not a file: the link stays.
+				if (entry.isFile() && id && isId(id))
+					rmSync(join(folder, entry.name), { force: true });
+			}
 		},
 	};
 }

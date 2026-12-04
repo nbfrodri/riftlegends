@@ -3,6 +3,8 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
+import type { DatabasePlayer } from "../src/renderer/database/database-filters";
 import { createAppRouter } from "../src/renderer/router";
 import { renderWithDraftCore } from "./draft-core";
 import { fakeAssets, testCatalog } from "./fake-assets";
@@ -133,6 +135,153 @@ it("opens the player card from a row and returns focus on Escape", async () => {
 		screen.queryByRole("dialog", { name: "Player card: Faker" }),
 	).toBeNull();
 	expect(document.activeElement).toBe(row);
+});
+
+it("#858: the player card shows the attribute radar and compares with another player", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
+	const card = within(dialog);
+	expect(
+		card.getByRole("list", { name: "Profile by area: Faker" }),
+	).toBeTruthy();
+	expect(card.queryByRole("list", { name: "Legend" })).toBeNull();
+	const compare = card.getByRole("combobox", { name: "Compare with" });
+	expect(compare.textContent).toContain("No one");
+	await user.click(compare);
+	// Before typing: suggestions in titled groups, each with team and rating.
+	const teamOf = new Map(teams.map((team) => [team.id, team]));
+	const all = players.map((p) => ({
+		...p,
+		teamName: teamOf.get(p.team)?.name ?? p.team,
+		league: teamOf.get(p.team)?.league,
+	})) as unknown as DatabasePlayer[];
+	const faker = all.find((p) => p.handle === "Faker");
+	if (!faker) throw new Error("expected Faker");
+	const suggested = compareSuggestions(faker, all);
+	const group = async (name: string) =>
+		within(await screen.findByRole("group", { name }))
+			.getAllByRole("option")
+			.map((option) => {
+				// What it says, without the decorative crest.
+				const copy = option.cloneNode(true) as HTMLElement;
+				for (const icon of copy.querySelectorAll('[aria-hidden="true"]'))
+					icon.remove();
+				return copy.textContent;
+			});
+	const line = (p: DatabasePlayer) => `${p.handle}${p.teamName} ${p.level}`;
+	expect(await group("Similar level")).toEqual(suggested.similar.map(line));
+	expect(await group("Rivals in their league")).toEqual(
+		suggested.rivals.map(line),
+	);
+	expect(await group("Best in the role")).toEqual(suggested.best.map(line));
+	// Typing searches every player by name.
+	await user.type(
+		screen.getByRole("combobox", { name: "Search player" }),
+		"Chov",
+	);
+	expect(screen.queryByRole("group", { name: "Similar level" })).toBeNull();
+	await user.click(await screen.findByRole("option", { name: /^Chovy/ }));
+	const list = card.getByRole("list", {
+		name: "Profile by area: Faker and Chovy",
+	});
+	expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+	expect(
+		within(card.getByRole("list", { name: "Legend" }))
+			.getAllByRole("listitem")
+			.map((item) => item.textContent),
+	).toEqual(["Faker", "Chovy"]);
+	await user.click(compare);
+	await user.click(await screen.findByRole("option", { name: "No one" }));
+	expect(
+		card.getByRole("list", { name: "Profile by area: Faker" }),
+	).toBeTruthy();
+});
+
+it("#865: compares the player with the averages of their role", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
+	const card = within(dialog);
+	const compare = card.getByRole("combobox", { name: "Compare with" });
+	await user.click(compare);
+	const averages = within(
+		await screen.findByRole("group", { name: "Role average" }),
+	)
+		.getAllByRole("option")
+		.map((option) => option.textContent);
+	expect(averages).toEqual([
+		// The content has no second divisions: the region would repeat the league.
+		"LCK averageTheir league",
+		"World averageEvery league",
+		"Starters averageTop leagues",
+	]);
+	await user.click(screen.getByRole("option", { name: /^LCK average/ }));
+	expect(compare.textContent).toContain("LCK average");
+	expect(
+		within(card.getByRole("list", { name: "Legend" }))
+			.getAllByRole("listitem")
+			.map((item) => item.textContent),
+	).toEqual(["Faker", "LCK average"]);
+	expect(
+		card.getByRole("list", { name: "Profile by area: Faker and LCK average" }),
+	).toBeTruthy();
+	// The LCK mids' mean of each attribute, marked on its bar and read after it.
+	const leagueOf = new Map(teams.map((team) => [team.id, team.league]));
+	const lckMids = players.filter(
+		(p) => p.role === "mid" && leagueOf.get(p.team) === "LCK",
+	);
+	const attributes = new Map(
+		real.match.players.map((p) => [p.id, p.attributes]),
+	);
+	const lanes = lckMids.map((p) => attributes.get(p.id)?.lanes ?? 0);
+	const sum = lanes.reduce((a, b) => a + b, 0);
+	// Rounded half to even, as the core does.
+	const floor = Math.floor(sum / lanes.length);
+	const twice = 2 * (sum - floor * lanes.length);
+	const mean =
+		twice > lanes.length || (twice === lanes.length && floor % 2 === 1)
+			? floor + 1
+			: floor;
+	// One mark per attribute: twenty-five since #900.
+	expect(dialog.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
+		25,
+	);
+	expect(card.getByText("Laning").nextElementSibling?.textContent).toMatch(
+		new RegExp(`LCK average: ${mean}$`),
+	);
+	// The world average marks the bars too; a player marks none.
+	await user.click(compare);
+	await user.click(
+		await screen.findByRole("option", { name: /^World average/ }),
+	);
+	expect(card.getByText("Laning").nextElementSibling?.textContent).toMatch(
+		/World average: \d+$/,
+	);
+	await user.click(compare);
+	await user.type(
+		screen.getByRole("combobox", { name: "Search player" }),
+		"Chov",
+	);
+	await user.click(await screen.findByRole("option", { name: /^Chovy/ }));
+	expect(document.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
+		0,
+	);
+});
+
+it("#858: Escape in the comparison list closes the list, not the card", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const card = within(
+		screen.getByRole("dialog", { name: "Player card: Faker" }),
+	);
+	await user.click(card.getByRole("combobox", { name: "Compare with" }));
+	await screen.findByRole("listbox");
+	await user.keyboard("{Escape}");
+	expect(screen.queryByRole("listbox")).toBeNull();
+	expect(
+		screen.getByRole("dialog", { name: "Player card: Faker" }),
+	).toBeTruthy();
 });
 
 it("centres the Rating label over its number in the player card", async () => {

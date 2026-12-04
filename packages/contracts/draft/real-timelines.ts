@@ -20,6 +20,16 @@ const margin = z.strictObject({
 	bp,
 });
 
+/** Seconds of game: P10, P50 and P90 over the games where it happened. */
+const spread = z.strictObject({
+	games: count,
+	p10: count,
+	p50: count,
+	p90: count,
+});
+/** Games where it happened, and their share of all games. */
+const share = z.strictObject({ games: count, bp });
+
 const minuteLevels = z.array(z.number().int().min(10).max(200));
 
 /**
@@ -64,6 +74,13 @@ export const realTimelinesSchema = z
 				p10: count,
 				p50: count,
 				p90: count,
+			}),
+			/** K35 (plan 35): first dragon and baron, games with a soul and an elder. */
+			k35: z.strictObject({
+				firstDragon: spread,
+				firstBaron: spread,
+				soul: share,
+				elder: share,
 			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */

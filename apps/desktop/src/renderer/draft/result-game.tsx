@@ -34,7 +34,7 @@ export function Victory(props: {
 	return (
 		<section
 			aria-label={props.label}
-			className={`flex items-center justify-between gap-4 border-t-[3px] bg-panel px-6 py-2 ${props.side === "blue" ? "border-side-blue" : "border-side-red"}`}
+			className="flex items-center justify-between gap-4 bg-panel px-6 py-2 short:py-1"
 		>
 			<div className="flex items-center gap-4">
 				{props.crest}
@@ -124,7 +124,7 @@ function Stats({
 		"share",
 	] as const;
 	return (
-		<section className="bg-panel px-3 py-3">
+		<section className="flex min-h-0 flex-col bg-panel px-3 py-3">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4">
 				<p className="font-semibold text-[12px] text-muted uppercase tracking-[0.055em]">
 					{t("draft.result.game.label", {
@@ -144,9 +144,9 @@ function Stats({
 			</div>
 			<table
 				aria-label={t("draft.result.stats.name", { game: game.game })}
-				className="mt-2 w-full whitespace-nowrap text-[13px] tabular-nums"
+				className="mt-2 w-full flex-1 whitespace-nowrap text-[clamp(13px,0.85vw,18px)] tabular-nums"
 			>
-				<thead className="bg-surface text-[13px] text-muted">
+				<thead className="bg-surface text-muted">
 					<tr>
 						{headers.map((key, i) => (
 							<th
@@ -268,8 +268,8 @@ function Disputes({ game }: { game: GameResult }) {
 		type: "conjunction",
 	});
 	return (
-		<section className="bg-panel px-4 py-3 short:py-2.5">
-			<h2 className="font-bold font-display text-[19px] leading-tight tracking-heading">
+		<section className="bg-panel px-4 py-3 text-[clamp(14px,0.95vw,20px)] short:py-2.5">
+			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.decisive.title")}
 			</h2>
 			<ol
@@ -280,8 +280,11 @@ function Disputes({ game }: { game: GameResult }) {
 					const team = teamName(options, game[event.side]);
 					const causes = topCauses(event).map((key) => causePhrase(t, key));
 					return (
-						// biome-ignore lint/suspicious/noArrayIndexKey: the core's order is the identity
-						<li key={i} className="flex gap-3 py-1.5 leading-5 short:py-1">
+						<li
+							// biome-ignore lint/suspicious/noArrayIndexKey: the core's order is the identity
+							key={i}
+							className="flex gap-3 py-[clamp(6px,1.2vh,16px)] leading-[1.4] short:py-1"
+						>
 							<time className="w-15 shrink-0 font-bold font-display text-action tabular-nums">
 								{clock(event.minute * 60 + event.second)}
 							</time>
@@ -291,7 +294,7 @@ function Disputes({ game }: { game: GameResult }) {
 									{t(`draft.result.event.${event.kind}`, { team })}
 								</h3>
 								{causes.length > 0 && (
-									<p className="mt-0.5 text-[13px] text-muted leading-[18px]">
+									<p className="mt-0.5 text-[0.93em] text-muted leading-[1.4]">
 										{t("draft.result.because", {
 											team,
 											causes: list.format(causes),
@@ -318,9 +321,10 @@ export function GameReport(props: {
 	const options = useSeriesOptions();
 	const { game } = props;
 	return (
-		<div className="grid min-w-0 grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
+		// #876: the report fills the rest of the window; the stats rows share its height.
+		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} />
-			<div className="grid grid-rows-[auto_1fr] gap-3">
+			<div className="grid min-h-0 grid-rows-[auto_1fr] gap-3">
 				<GapsTable
 					gaps={gapsOfGame(game, props.summary)}
 					options={options}

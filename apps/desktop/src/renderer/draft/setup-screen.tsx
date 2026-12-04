@@ -82,9 +82,8 @@ function TeamCard(props: {
 }) {
 	const { t } = useTranslation();
 	const color = props.side === "blue" ? "text-side-blue" : "text-side-red";
-	const border = props.side === "blue" ? "border-side-blue" : "border-side-red";
 	return (
-		<section className={`border-t-[3px] bg-panel ${border}`}>
+		<section className="bg-panel">
 			<div
 				className={`flex h-[clamp(96px,14vh,150px)] items-center justify-between gap-4 bg-panel px-6 py-[18px] ${color}`}
 			>

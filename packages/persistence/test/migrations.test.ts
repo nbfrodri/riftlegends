@@ -97,11 +97,10 @@ describe("migrations (P7)", () => {
 		).toEqual({ name: "Forge" });
 		// Facts, content and series rows are not touched.
 		const after = dump(path);
-		const rowsOf = (file: ReturnType<typeof dump>, table: string) =>
+		const rowsOf = (file: typeof before, table: string) =>
 			file.rows[file.tables.findIndex(({ name }) => name === table)];
-		for (const table of ["facts", "content", "series"]) {
+		for (const table of ["facts", "content", "series"])
 			expect(rowsOf(after, table)).toEqual(rowsOf(before, table));
-		}
 	});
 
 	it("does nothing when it migrates twice", () => {

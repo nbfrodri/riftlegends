@@ -68,7 +68,7 @@ function TeamLineup(props: {
 	return (
 		<section
 			aria-labelledby={title}
-			className={`min-w-0 border-t-[3px] bg-panel p-3 ${blue ? "border-side-blue" : "border-side-red"}`}
+			className="flex min-h-0 min-w-0 flex-col bg-panel p-3"
 		>
 			<p
 				className={`text-xs font-semibold uppercase ${blue ? "text-side-blue" : "text-side-red"}`}
@@ -107,11 +107,11 @@ function TeamLineup(props: {
 								? () => props.onSwap?.(role)
 								: undefined
 						}
-						className={`flex items-center gap-3 border-line border-t py-1.5 px-1 transition-colors ${selected ? `bg-action/10 ring-2 ring-inset ring-action ${reduced ? "" : "swap-pulse"}` : ""} ${target ? "cursor-pointer hover:bg-action/5 hover:ring-1 hover:ring-inset hover:ring-action/60" : ""}`}
+						className={`flex min-h-0 flex-1 items-center gap-[clamp(12px,1vw,20px)] border-line border-t py-1.5 px-1 transition-colors ${selected ? `bg-action/10 ring-2 ring-inset ring-action ${reduced ? "" : "swap-pulse"}` : ""} ${target ? "cursor-pointer hover:bg-action/5 hover:ring-1 hover:ring-inset hover:ring-action/60" : ""}`}
 					>
 						<div
 							ref={props.portrait?.(role)}
-							className="relative z-10 size-[clamp(48px,7.5vh,84px)] shrink-0"
+							className="relative z-10 size-[clamp(48px,10vh,150px)] shrink-0"
 						>
 							<ChampionPortrait id={champion} size="tile" label={name} />
 						</div>
@@ -119,21 +119,23 @@ function TeamLineup(props: {
 							<PlayerPortrait
 								id={player.id}
 								handle={player.handle}
-								size="h-[clamp(48px,7.5vh,84px)] aspect-[4/5]"
+								size="h-[clamp(48px,10vh,150px)] aspect-[4/5]"
 							/>
 						)}
 						<div className="min-w-0 flex-1">
-							<div className="flex items-center gap-1.5 text-xs text-muted">
+							<div className="flex items-center gap-1.5 text-[clamp(12px,0.8vw,17px)] text-muted">
 								<GameRoleIcon role={role} size={16} />
 								{roleName}
 							</div>
 							<div className="flex items-center gap-1.5">
 								<CountryFlag country={player?.nationality} />
-								<strong className="truncate font-display text-lg leading-tight">
+								<strong className="truncate font-display text-[clamp(18px,1.4vw,32px)] leading-tight">
 									{player?.handle}
 								</strong>
 							</div>
-							<p className="truncate text-sm text-muted">{name}</p>
+							<p className="truncate text-[clamp(14px,0.95vw,20px)] text-muted">
+								{name}
+							</p>
 						</div>
 						{record && (
 							<PickRecordFigures
@@ -224,7 +226,8 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 
 	return (
 		<>
-			<div className="grid grid-cols-2 items-start gap-3">
+			{/* #876: the two lineups fill the window, like the draft board (#503). */}
+			<div className="grid min-h-0 flex-[1_1_0px] grid-cols-2 gap-3">
 				<TeamLineup
 					side={side}
 					team={view[side].team}

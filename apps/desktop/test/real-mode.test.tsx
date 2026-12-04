@@ -211,18 +211,33 @@ describe("real champions on the board (R4, A3)", () => {
 			(p) => p.team === team?.id && p.role === "mid" && !p.sub,
 		);
 		const card = screen.getByRole("group", { name: /Player card/ });
-		const marks = card.querySelectorAll("dd.italic");
-		expect(marks).toHaveLength(mid?.estimated?.length ?? 0);
-		expect(marks.length).toBeGreaterThan(0);
+		const stars = [
+			...card.querySelectorAll('[data-slot="estimated-mark"]'),
+		] as HTMLElement[];
+		expect(stars).toHaveLength(mid?.estimated?.length ?? 0);
+		expect(stars.length).toBeGreaterThan(0);
 		// #398: no fixed legend; the number's tooltip explains it.
 		expect(within(card).queryByText(/cannot be measured/)).toBeNull();
+		const marks = stars.map((star) => star.closest("dd") as HTMLElement);
 		const first = marks[0] as HTMLElement;
 		expect(first.textContent).toMatch(/Estimated$/);
-		// #558: an estimated value's bar stays muted, without the level color.
-		for (const mark of marks) {
+		// #858: an estimated value has the level color of a measured one, number
+		// and bar; only a small asterisk, hidden from the reader, sets it apart.
+		const level = (value: number) =>
+			value >= 75 ? "good" : value <= 45 ? "bad" : null;
+		for (const [index, mark] of marks.entries()) {
+			const star = stars[index] as HTMLElement;
+			expect(star.textContent).toBe("*");
+			expect(star.getAttribute("aria-hidden")).toBe("true");
+			expect(mark.className).not.toContain("italic");
+			const value = Number(mark.textContent?.match(/^\d+/)?.[0]);
 			const fill = mark.querySelector('[data-slot="level-bar"] > *');
-			expect(fill?.className).toContain("bg-muted/40");
-			expect(fill?.className).not.toMatch(/bg-(good|bad)/);
+			expect(fill?.className).not.toContain("bg-muted/40");
+			const color = level(value);
+			if (color) {
+				expect(mark.className).toContain(`text-${color}`);
+				expect(fill?.className).toContain(`bg-${color}`);
+			}
 		}
 		await user.hover(first.firstElementChild as HTMLElement);
 		const tooltip = await screen.findByRole("tooltip");

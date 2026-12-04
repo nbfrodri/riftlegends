@@ -148,6 +148,20 @@ function add(db: DatabaseSync, { honours, players, headToHead }: Projections) {
 		pair.run(year, ...teams, ...series, ...games);
 }
 
+/** Whether `table` is one of the projections' tables, of any version. */
+export const isProjection = (table: string) => table.startsWith("projections_");
+
+/** Drops every projection table, of any version, so the next open rebuilds them. */
+export function dropProjections(db: DatabaseSync) {
+	const tables = db
+		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
+		.all()
+		.map(({ name }) => String(name))
+		.filter(isProjection);
+	for (const name of tables)
+		db.exec(`DROP TABLE "${name.replaceAll('"', '""')}"`);
+}
+
 /**
  * Makes the tables of an opened career current: without them, or with
  * another version, they are dropped and every fact is folded again. Then it
@@ -168,15 +182,10 @@ export function syncProjections(db: DatabaseSync) {
 		.prepare("SELECT position FROM state")
 		.get() as Row;
 	if (current && meta?.position === end) return;
-	const tables = db
-		.prepare(
-			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name LIKE 'projections\\_%' ESCAPE '\\'",
-		)
-		.all();
 	db.exec("BEGIN IMMEDIATE");
 	try {
 		if (!current) {
-			for (const { name } of tables) db.exec(`DROP TABLE "${name}"`);
+			dropProjections(db);
 			createProjections(db);
 		}
 		const { position: from } = db

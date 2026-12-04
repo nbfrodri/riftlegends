@@ -1,4 +1,4 @@
-import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type DisplaySettings,
@@ -13,8 +13,10 @@ import {
 	scalesThatFit,
 	type UiScale,
 } from "@rift-legends/contracts";
+import { writeAtomic } from "@rift-legends/persistence/atomic";
 import type { BrowserWindow, IpcMain } from "electron";
 import { settingsChannels } from "../shared/bridge";
+import { revealWindow } from "./window";
 
 // Plan 32: what Electron needs before the page loads lives in main, in
 // `userData/settings.json`. The file is tiny, so it is read and written
@@ -35,15 +37,11 @@ export function loadSettings(file: string): MainSettings {
 	}
 }
 
-/** Writes a temporary file and renames it, so a crash never leaves half a file. */
+/** Written atomically (#973), so a crash never leaves half a file. */
 export function saveSettings(file: string, settings: MainSettings): void {
-	const temporary = `${file}.tmp`;
-	try {
-		writeFileSync(temporary, JSON.stringify(settings));
-		renameSync(temporary, file);
-	} finally {
-		rmSync(temporary, { force: true });
-	}
+	writeAtomic(file, (temporary) =>
+		writeFileSync(temporary, JSON.stringify(settings)),
+	);
 }
 
 type SettingsWindow = Pick<
@@ -53,6 +51,9 @@ type SettingsWindow = Pick<
 	| "isMaximized"
 	| "maximize"
 	| "unmaximize"
+	| "isVisible"
+	| "isDestroyed"
+	| "show"
 	| "getNormalBounds"
 	| "getSize"
 	| "setSize"
@@ -71,7 +72,8 @@ type SettingsWindow = Pick<
  * screen, the interface scale, and the settings saved on every change and on
  * close. `workArea` is the work area of the screen the window is on. On a
  * `tiling` desktop the compositor's tiling looks maximized, so maximized is
- * neither saved nor restored there (#787).
+ * neither saved nor restored there (#787). A window that opened hidden shows
+ * once its page has painted (#933).
  */
 export function registerSettings(
 	window: SettingsWindow,
@@ -88,7 +90,7 @@ export function registerSettings(
 		tiling?: boolean;
 	},
 ) {
-	if (settings.window.maximized && !tiling) window.maximize();
+	revealWindow(window, settings.window.maximized && !tiling);
 	let scale = settings.zoom;
 
 	const display = (): DisplaySettings => ({

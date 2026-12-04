@@ -3,7 +3,6 @@ import {
 	ROLES,
 	type Role,
 	type SeriesOptions,
-	type Side,
 } from "@rift-legends/contracts";
 import { Ban, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useId, useState } from "react";
@@ -255,7 +254,6 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 	options,
 	rival,
 	picks,
-	side,
 	open,
 	onOpenChange,
 }: {
@@ -264,7 +262,6 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 	rival: string | null;
 	/** The rival's picks in player-row order: a pick's row is its player's role. */
 	picks: readonly string[];
-	side: Side | null;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
@@ -305,7 +302,6 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 			note={decisions[0] ? teamName(options, decisions[0].team) : undefined}
 			open={open}
 			onOpenChange={onOpenChange}
-			accent={side === "blue" ? "border-side-blue" : "border-side-red"}
 		>
 			{decisions.length > 0 ? (
 				<ol

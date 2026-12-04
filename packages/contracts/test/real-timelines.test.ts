@@ -23,6 +23,12 @@ const file = {
 			nexus: { games: 2, threeOrMore: 1, bp: 5000 },
 		},
 		k22: { deaths: 10, p10: 12, p50: 30, p90: 50 },
+		k35: {
+			firstDragon: { games: 3, p10: 330, p50: 420, p90: 600 },
+			firstBaron: { games: 2, p10: 1250, p50: 1300, p90: 1700 },
+			soul: { games: 1, bp: 3333 },
+			elder: { games: 0, bp: 0 },
+		},
 	},
 	levelCurve: {
 		top: [10, 20],
@@ -56,6 +62,21 @@ describe("realTimelinesSchema", () => {
 			realTimelinesSchema.parse({
 				...file,
 				bands: { ...file.bands, k22: { ...file.bands.k22, p50: -1 } },
+			}),
+		).toThrow();
+	});
+	it("requires K35 and rejects a share above 100 %", () => {
+		const { k35, ...older } = file.bands;
+		expect(() =>
+			realTimelinesSchema.parse({ ...file, bands: older }),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k35: { ...k35, soul: { games: 1, bp: 10_001 } },
+				},
 			}),
 		).toThrow();
 	});

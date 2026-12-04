@@ -41,6 +41,8 @@ beforeEach(async () => {
 			getVersion: () => "1.2.3",
 		},
 		utilityProcess: { fork: forkCore },
+		// Main's export and import dialogs (#810); startup opens none.
+		dialog: {},
 		BrowserWindow: class {
 			webContents = {
 				session,
@@ -50,6 +52,9 @@ beforeEach(async () => {
 			};
 			on = vi.fn();
 			once = vi.fn();
+			isVisible = () => false;
+			isDestroyed = () => false;
+			show = vi.fn();
 			getBounds = () => display;
 			loadFile = loadRenderer;
 			loadURL = loadRenderer;

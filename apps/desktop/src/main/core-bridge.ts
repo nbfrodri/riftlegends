@@ -15,7 +15,8 @@ type Listener = (facts: readonly Fact[]) => void;
 
 interface Pending {
 	resolve(result: HostResult): void;
-	timer: ReturnType<typeof setTimeout>;
+	timeoutMs: number;
+	timer?: ReturnType<typeof setTimeout>;
 }
 
 const failure = (code: CoreError["code"]): HostResult => ({
@@ -32,7 +33,10 @@ const failure = (code: CoreError["code"]): HostResult => ({
 export const createCoreBridge = (options: {
 	spawn: () => CoreProcess;
 	timeoutMs: number;
+	/** For exports and imports, which copy a whole career (#810). */
+	fileTimeoutMs?: number;
 }) => {
+	const { fileTimeoutMs = 60_000 } = options;
 	const pending = new Map<number, Pending>();
 	const listeners = new Set<Listener>();
 	let nextId = 1;
@@ -49,6 +53,19 @@ export const createCoreBridge = (options: {
 		entry.resolve(result);
 	};
 
+	// The host handles requests in send order. Only the head has a deadline,
+	// including while waiting for the process to spawn.
+	const watchHead = () => {
+		const head = pending.entries().next().value;
+		if (!head) return;
+		const [id, entry] = head;
+		entry.timer = setTimeout(() => {
+			settle(id, failure("core-timeout"));
+			// A stuck core blocks every session: replace it.
+			core.kill();
+		}, entry.timeoutMs);
+	};
+
 	const start = () => {
 		const current = options.spawn();
 		core = current;
@@ -61,8 +78,10 @@ export const createCoreBridge = (options: {
 		});
 		current.on("message", ({ id, result }) => {
 			if (core !== current || id === null) return;
-			if (!pending.has(id)) return;
+			const entry = pending.get(id);
+			if (!entry) return;
 			settle(id, result);
+			if (entry.timer !== undefined) watchHead();
 			if (result.ok && "facts" in result && result.facts.length > 0) {
 				for (const listener of [...listeners]) listener(result.facts);
 			}
@@ -76,14 +95,10 @@ export const createCoreBridge = (options: {
 		});
 	};
 
-	const request = (message: HostRequest) =>
+	const request = (message: HostRequest, timeoutMs = options.timeoutMs) =>
 		new Promise<HostResult>((resolve) => {
-			const timer = setTimeout(() => {
-				settle(message.id, failure("core-timeout"));
-				// A stuck core blocks every session: replace it.
-				core.kill();
-			}, options.timeoutMs);
-			pending.set(message.id, { resolve, timer });
+			pending.set(message.id, { resolve, timeoutMs });
+			if (pending.size === 1) watchHead();
 			if (ready) core.postMessage(message);
 			else queue.push(message);
 		});
@@ -98,6 +113,12 @@ export const createCoreBridge = (options: {
 		end: (sessionId: number) => request({ id: nextId++, op: "end", sessionId }),
 		/** A request of the career library (plan 28), as the renderer's text. */
 		library: (body: string) => request({ id: nextId++, op: "library", body }),
+		/** Exports the career `career` to `path`, from main's save dialog. */
+		exportCareer: (career: string, path: string) =>
+			request({ id: nextId++, op: "export", career, path }, fileTimeoutMs),
+		/** Imports the file at `path`, from main's open dialog. */
+		importCareer: (path: string) =>
+			request({ id: nextId++, op: "import", path }, fileTimeoutMs),
 		subscribe(listener: Listener) {
 			listeners.add(listener);
 			return () => {
