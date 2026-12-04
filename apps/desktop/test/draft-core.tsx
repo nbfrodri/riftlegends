@@ -23,6 +23,7 @@ import { vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
 import { CareersProvider } from "../src/renderer/careers/careers";
 import { CoreProvider } from "../src/renderer/core";
+import { type AiPace, aiPace } from "../src/renderer/settings/ai-pace";
 import type {
 	AssetsApi,
 	CoreApi,
@@ -120,7 +121,8 @@ export const namedDraft = {
 
 /**
  * Renders `ui` against a real draft core, in a locale (English by default).
- * With `assets`, the asset cache is that fake bridge.
+ * With `assets`, the asset cache is that fake bridge. The AI takes its short
+ * fixed pause, as in the end-to-end tests, unless `aiPace` says otherwise.
  */
 export async function renderWithDraftCore(
 	ui: ReactElement,
@@ -130,8 +132,14 @@ export async function renderWithDraftCore(
 	{
 		assets,
 		content = "fictional",
-	}: { assets?: AssetsApi; content?: "real" | "fictional" } = {},
+		aiPace: pace = "fast",
+	}: {
+		assets?: AssetsApi;
+		content?: "real" | "fictional";
+		aiPace?: AiPace;
+	} = {},
 ) {
+	aiPace.set(pace);
 	window.history.replaceState(
 		null,
 		"",

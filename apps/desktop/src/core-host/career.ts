@@ -3,8 +3,10 @@ import {
 	type CareerHeadToHead,
 	type CommandOf,
 	type CoreError,
+	type careerCommands,
 	careerSessionCommands,
 	careerSessionQueries,
+	checkSavedCareer,
 	parseCommand,
 	parseQuery,
 	type QueryOf,
@@ -18,6 +20,7 @@ import {
 	careerStateWith,
 	type Fact,
 	openSession,
+	parseCareer,
 	readCareer,
 	type Session,
 	saveCareer,
@@ -27,6 +30,7 @@ import {
 	CareerFileError,
 	type CareerLibrary,
 	type CareerStore,
+	CareerUnreadable,
 	persistCommand,
 	recordOf,
 	SCHEMA_VERSION,
@@ -87,10 +91,12 @@ class Refused extends Error {
 }
 
 /** The command as the core takes it: `career.create` without its label (N2). */
-const coreCommand = (command: CoreCommand): CoreCommand => {
+const coreCommand = (
+	command: CoreCommand,
+): CommandOf<typeof careerCommands.kinds> => {
 	if (command.kind !== "career.create") return command;
 	const { name: _name, ironman: _ironman, ...payload } = command.payload;
-	return { ...command, payload } as CoreCommand;
+	return { ...command, payload };
 };
 
 /**
@@ -134,6 +140,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 	 * cannot be one: `career-too-new` or `career-invalid` (#810).
 	 */
 	readable(id: string, store: CareerStore): void;
+	/** Ends the sessions that have the career file `id` open (#809). */
+	release(id: string): void;
 } {
 	const sessions = new Map<number, CareerSession>();
 	const setup = (): CareerSetup => ({
@@ -147,18 +155,39 @@ export function careerModule(options: CareerOptions): HostModule & {
 		return options.library;
 	};
 
-	/** A saved career read into session `id`, with this build's rules (P8). */
+	/**
+	 * A saved career read into session `id`, with this build's rules (P8). A
+	 * state, a series record or a row this build does not write is a damaged
+	 * career (#966, #972), refused before the core reads it.
+	 */
 	const readSaved = (id: number, store: CareerStore) => {
-		const saved = store.load();
+		const damaged = new Refused({ code: "career-damaged", params: {} });
+		let saved: ReturnType<CareerStore["load"]>;
+		try {
+			saved = store.load();
+		} catch (error) {
+			throw error instanceof CareerUnreadable ? damaged : error;
+		}
+		const checked = checkSavedCareer(parseCareer(saved));
+		if (!checked) throw damaged;
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
-			state: readCareer(setup(), saved),
+			state: readCareer(setup(), { ...checked, content: saved.content }),
 			last: saved.last,
 		};
 		const upgraded = upgradeCareer(read);
 		if (!upgraded.ok) throw new Refused(upgraded.error);
 		return { read, ...upgraded };
+	};
+
+	/** Ends the sessions that have the career file `id` open. */
+	const release = (id: string) => {
+		for (const [sessionId, open] of sessions)
+			if (open.file === id) {
+				open.store?.close();
+				sessions.delete(sessionId);
+			}
 	};
 
 	/**
@@ -174,11 +203,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		if (expectedPosition !== open.session.position)
 			return reject("stale-position", { expected: open.session.position });
 		// A career has one session: the last one that loads it.
-		for (const [sessionId, other] of sessions)
-			if (other.file === id) {
-				other.store?.close();
-				sessions.delete(sessionId);
-			}
+		release(id);
 		let loaded: ({ read: Session<CareerState> } & Upgraded) | undefined;
 		let store: CareerStore;
 		try {
@@ -287,6 +312,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			for (const { store } of sessions.values()) store?.close();
 			sessions.clear();
 		},
+		release,
 		readable: (id, store) => {
 			try {
 				readSaved(0, store);

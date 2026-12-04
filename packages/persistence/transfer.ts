@@ -11,7 +11,6 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
-import type { Row } from "./meta";
 import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
 
@@ -137,7 +136,8 @@ const schemaOf = (version: number) => {
 	const db = new DatabaseSync(":memory:");
 	try {
 		db.exec(SCHEMA_V1);
-		for (const { sql } of MIGRATIONS.slice(0, version - 1)) db.exec(sql);
+		for (const { sql } of MIGRATIONS.slice(0, version - 1))
+			if (sql) db.exec(sql);
 		return objectsOf(db);
 	} finally {
 		db.close();
@@ -182,11 +182,15 @@ export function checkImport(path: string): Checked {
 			!objects.some(({ type, name }) => type === "table" && name === "meta")
 		)
 			return invalid;
-		const rows = db.prepare("SELECT * FROM meta").all() as Row[];
+		const rows = db.prepare("SELECT * FROM meta").all();
 		const version = rows[0]?.schema_version;
-		if (rows.length !== 1 || !Number.isInteger(version)) return invalid;
-		if ((version as number) > SCHEMA_VERSION)
-			return { status: "career-too-new" };
+		if (
+			rows.length !== 1 ||
+			typeof version !== "number" ||
+			!Number.isInteger(version)
+		)
+			return invalid;
+		if (version > SCHEMA_VERSION) return { status: "career-too-new" };
 		const meta = metaRow.safeParse(rows[0]);
 		if (!meta.success || objectsOf(db) !== schemaOf(meta.data.schema_version))
 			return invalid;

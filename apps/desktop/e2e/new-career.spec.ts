@@ -44,7 +44,7 @@ test.describe("with the real content", () => {
 		seedAssetCache: true,
 	});
 
-	test("the LPL fits 1280×720 with the name, content, ironman and Empezar in view", async ({
+	test("the LPL fits 1280×720 with the name, ironman and Empezar in view, and no choice of content", async ({
 		appWindow,
 	}) => {
 		await appWindow.setViewportSize({ width: 1280, height: 720 });
@@ -65,13 +65,16 @@ test.describe("with the real content", () => {
 		await expect(lpl.getByRole("radio")).toHaveCount(14);
 		for (const control of [
 			appWindow.getByRole("textbox", { name: "Nombre" }),
-			appWindow.getByRole("radiogroup", { name: "Contenido" }),
 			lpl,
 			appWindow.getByRole("region", { name: "Lo que espera la directiva" }),
 			appWindow.getByRole("radiogroup", { name: "Ironman" }),
 			appWindow.getByRole("button", { name: "Empezar" }),
 		])
 			await expect(control).toBeInViewport({ ratio: 1 });
+		// #989: the player always plays the real content.
+		await expect(
+			appWindow.getByRole("radiogroup", { name: "Contenido" }),
+		).toHaveCount(0);
 		expect(
 			await appWindow
 				.getByRole("main")
