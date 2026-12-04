@@ -7,6 +7,7 @@ import {
 	profile,
 	snapshot,
 } from "./player-team-content.fixtures.ts";
+import { buildPlayerTeamContent } from "./player-team-content.ts";
 
 // N19 of plan 34: the five new attributes are estimated from their formulas.
 const NEW = [
@@ -76,4 +77,45 @@ test("a long career adds to matchup knowledge and teamwork only", () => {
 	expect(veteran.teamwork).toBe(rookie.teamwork + 4);
 	for (const key of ["lanePressure", "skirmishing", "workEthic"] as const)
 		expect(veteran[key], key).toBe(rookie[key]);
+});
+
+// N20 of plan 34: lane pressure measured from the timelines (#903).
+const measured = (bp: number, league = "LCK") =>
+	buildPlayerTeamContent(
+		[snapshot(season(), league)],
+		undefined,
+		undefined,
+		undefined,
+		undefined,
+		[{ league: "LCK", role: "bot", player: "Starter", games: 24, bp }],
+	).players.find((player) => player.id === "Starter");
+
+test("measured lane pressure replaces the estimate: its percentile in the band", () => {
+	const high = measured(9000);
+	const low = measured(1000);
+	expect(high?.estimated).not.toContain("lanePressure");
+	// 0.9 and 0.1 of the band: 26.4 points apart, give or take the rounding.
+	const gap =
+		(high?.attributes.lanePressure ?? 0) - (low?.attributes.lanePressure ?? 0);
+	expect(gap).toBeGreaterThanOrEqual(26);
+	expect(gap).toBeLessThanOrEqual(27);
+	// Players without timeline games keep the estimate.
+	expect(
+		buildPlayerTeamContent(
+			[snapshot(season())],
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			[],
+		).players.find((player) => player.id === "Starter")?.estimated,
+	).toContain("lanePressure");
+});
+
+test("LPL has no timelines: its lane pressure stays estimated", () => {
+	const lpl = measured(9000, "LPL");
+	expect(lpl?.estimated).toContain("lanePressure");
+	expect(lpl?.attributes.lanePressure).toBe(
+		profile(snapshot(season(), "LPL"), "Starter").attributes.lanePressure,
+	);
 });
