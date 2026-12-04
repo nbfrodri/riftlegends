@@ -65,6 +65,10 @@ describe("schedule (U4, #593)", () => {
 		// The week shows every series of its days (the month, one per day).
 		const all = blocks().length;
 		await user.click(screen.getByRole("combobox", { name: "Team" }));
+		// #1018: the chosen team is framed, not filled: its logo keeps its colours.
+		expect(
+			(await screen.findByRole("option", { name: "All teams" })).classList,
+		).toContain("data-selected:text-action");
 		await user.click(await screen.findByRole("option", { name: "Forge" }));
 		await waitFor(() => expect(blocks().length).toBeLessThan(all));
 		for (const block of blocks()) expect(block.textContent).toContain("Forge");
