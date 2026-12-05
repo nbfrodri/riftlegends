@@ -5,6 +5,6 @@
 	"devDependencies": {
 		"@rift-legends/contracts": "workspace:*",
 		"fast-check": "4.11.0",
-		"vitest": "5.1.1"
+		"vitest": "5.1.2"
 	}
 }
