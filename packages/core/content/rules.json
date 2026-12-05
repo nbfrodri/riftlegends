@@ -10,7 +10,7 @@
 		},
 		"herald": {
 			"first": 900,
-			"respawn": 360
+			"despawn": 1185
 		},
 		"baron": {
 			"first": 1200,
@@ -22,6 +22,7 @@
 		}
 	},
 	"inhibitorRespawn": 300,
+	"nexusTowerRespawn": 180,
 	"deathTimer": {
 		"brw": [
 			100, 100, 120, 120, 140, 160, 200, 250, 280, 325, 350, 375, 400, 425, 450,
@@ -161,6 +162,7 @@
 		"kill": 100,
 		"assist": 50,
 		"tower": 1500,
+		"rebuiltNexusTower": 250,
 		"inhibitor": 500,
 		"grub": 150,
 		"dragon": 400,

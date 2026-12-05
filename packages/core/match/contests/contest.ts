@@ -12,6 +12,12 @@ export interface Contest {
 	readonly id: number;
 	readonly due: (state: MatchState) => boolean;
 	/**
+	 * Seconds `[from, to)` of the minute the contest can happen in, when it is
+	 * due: an objective that spawns or leaves within the minute (#904). None
+	 * is the whole minute.
+	 */
+	readonly window?: (state: MatchState) => Window;
+	/**
 	 * `second` of the minute is the first draw of `rng`, taken by the loop to
 	 * order the minute's contests; state already holds the earlier ones.
 	 */
@@ -20,6 +26,19 @@ export interface Contest {
 		rng: Rng,
 		second: number,
 	) => ContestEvent[];
+}
+
+/** Seconds `[from, to)` of a minute. */
+export type Window = readonly [from: number, to: number];
+
+/**
+ * The second of the minute a contest happens at, from the first draw of its
+ * stream (0–59) taken into its `window` (plan 35, O6): no new draw, and the
+ * whole minute keeps the draw as it is.
+ */
+export function windowSecond(draw: number, [from, to]: Window) {
+	const scaled = draw * (to - from);
+	return from + (scaled - (scaled % 60)) / 60;
 }
 
 /** True with `chance` per 10,000. */

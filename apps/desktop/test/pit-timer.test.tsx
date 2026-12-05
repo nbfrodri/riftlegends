@@ -80,6 +80,7 @@ const side = {
 	kills: 0,
 	towers: { top: 0, mid: 0, bot: 0 },
 	nexusTowers: 0,
+	nexusRespawns: [],
 	inhibitors: { top: null, mid: null, bot: null },
 	dragons: 0,
 	soul: false,

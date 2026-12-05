@@ -13,8 +13,8 @@ const games = lazy(() =>
 	),
 );
 const { rules } = fictionalMatchContent;
-const minutes = (seconds: number) =>
-	(seconds + 59 - ((seconds + 59) % 60)) / 60;
+/** Second of the game an event happens at. */
+const secondOf = (e: MatchEvent) => (e.minute - 1) * 60 + e.second;
 const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
 type Lane = "top" | "mid" | "bot";
 const laneOf = (event: MatchEvent) => event.zone.slice(5) as Lane;
@@ -74,15 +74,19 @@ describe("M3 · map rules", () => {
 				blue: { top: 0, mid: 0, bot: 0 },
 				red: { top: 0, mid: 0, bot: 0 },
 			};
+			// Second of the game each fallen structure is back (#883, #904).
 			const inhibitors = {
-				blue: { top: -1, mid: -1, bot: -1 },
-				red: { top: -1, mid: -1, bot: -1 },
+				blue: { top: 0, mid: 0, bot: 0 },
+				red: { top: 0, mid: 0, bot: 0 },
 			};
-			const nexusTowers = { blue: 0, red: 0 };
-			const inhibitorDown = (owner: Side, minute: number) =>
-				Object.values(inhibitors[owner]).some((back) => back > minute);
+			const nexusTowers: Record<Side, number[]> = { blue: [], red: [] };
+			const inhibitorDown = (owner: Side, at: number) =>
+				Object.values(inhibitors[owner]).some((back) => back > at);
+			const nexusDown = (owner: Side, at: number) =>
+				nexusTowers[owner].filter((back) => back > at).length;
 			for (const e of events) {
 				const owner = other(e.side);
+				const at = secondOf(e);
 				if (e.kind === "tower" && e.tier !== 4) {
 					const lane = laneOf(e);
 					expect(e.tier).toBe(towers[owner][lane] + 1);
@@ -91,42 +95,83 @@ describe("M3 · map rules", () => {
 				if (e.kind === "inhibitor") {
 					const lane = laneOf(e);
 					expect(towers[owner][lane]).toBe(3);
-					expect(inhibitors[owner][lane]).toBeLessThanOrEqual(e.minute);
-					inhibitors[owner][lane] = e.minute + minutes(rules.inhibitorRespawn);
+					expect(inhibitors[owner][lane]).toBeLessThanOrEqual(at);
+					inhibitors[owner][lane] = at + rules.inhibitorRespawn;
 				}
 				if (e.kind === "tower" && e.tier === 4) {
-					expect(inhibitorDown(owner, e.minute)).toBe(true);
-					expect(nexusTowers[owner]).toBeLessThan(2);
-					nexusTowers[owner] += 1;
+					expect(inhibitorDown(owner, at)).toBe(true);
+					expect(nexusDown(owner, at)).toBeLessThan(2);
+					nexusTowers[owner] = [
+						...nexusTowers[owner].filter((back) => back > at),
+						at + rules.nexusTowerRespawn,
+					];
 				}
 				if (e.kind === "nexus") {
-					expect(nexusTowers[owner]).toBe(2);
-					expect(inhibitorDown(owner, e.minute)).toBe(true);
+					expect(nexusDown(owner, at)).toBe(2);
+					expect(inhibitorDown(owner, at)).toBe(true);
 				}
 			}
 		}
 	});
 
-	it("respects when each objective spawns and respawns", () => {
+	it("rebuilds nexus towers three minutes after they fall, and nothing changes if the nexus falls first", () => {
+		// Without the respawn (#883) a game plays as before: its draws stay put.
+		const never = {
+			...fictionalMatchContent,
+			rules: { ...rules, nexusTowerRespawn: 60 * 600 },
+		};
+		let before = 0;
+		let changed = 0;
+		games().forEach(({ events }, seed) => {
+			const without = playMatch(
+				matchSetup({ seed, match: never }),
+				MATCH_CONTESTS,
+			);
+			const end = secondOf(events.at(-1) as MatchEvent);
+			const rebuilt = events.some(
+				(e) =>
+					e.kind === "tower" &&
+					e.tier === 4 &&
+					secondOf(e) + rules.nexusTowerRespawn <= end,
+			);
+			if (rebuilt) {
+				if (JSON.stringify(without.events) !== JSON.stringify(events))
+					changed++;
+				return;
+			}
+			before++;
+			expect(without.events).toEqual(events);
+		});
+		expect(before).toBeGreaterThan(0);
+		expect(changed).toBeGreaterThan(0);
+	}, 60_000);
+
+	it("O1–O3 · each objective spawns, respawns and leaves at its exact second (#904)", () => {
+		const { objectives } = rules;
 		for (const { events } of games()) {
 			const last: Record<string, number> = {};
 			const dragons = { blue: 0, red: 0 };
+			let heralds = 0;
 			for (const e of events) {
-				const timer =
-					e.kind === "dragon" ||
-					e.kind === "herald" ||
-					e.kind === "baron" ||
-					e.kind === "elder"
-						? rules.objectives[e.kind]
-						: null;
-				if (!timer) continue;
+				const at = secondOf(e);
+				if (e.kind === "grub") {
+					expect(at).toBeGreaterThanOrEqual(objectives.grub.first);
+					expect(at).toBeLessThan(objectives.grub.despawn);
+				}
+				if (e.kind === "herald") {
+					heralds++;
+					expect(at).toBeGreaterThanOrEqual(objectives.herald.first);
+					expect(at).toBeLessThan(objectives.herald.despawn);
+				}
+				if (e.kind !== "dragon" && e.kind !== "baron" && e.kind !== "elder") {
+					continue;
+				}
+				const timer = objectives[e.kind];
 				const previous = last[e.kind];
-				expect(e.minute).toBeGreaterThanOrEqual(
-					previous === undefined
-						? minutes(timer.first)
-						: previous + minutes(timer.respawn),
+				expect(at).toBeGreaterThanOrEqual(
+					previous === undefined ? timer.first : previous + timer.respawn,
 				);
-				last[e.kind] = e.minute;
+				last[e.kind] = at;
 				if (e.kind === "dragon") {
 					expect(dragons.blue < 4 && dragons.red < 4).toBe(true);
 					dragons[e.side] += 1;
@@ -134,16 +179,17 @@ describe("M3 · map rules", () => {
 				if (e.kind === "elder") {
 					expect(dragons.blue === 4 || dragons.red === 4).toBe(true);
 				}
-				if (e.kind === "herald") {
-					expect(e.minute).toBeLessThan(minutes(rules.objectives.baron.first));
-				}
 			}
+			expect(heralds).toBeLessThanOrEqual(1);
 		}
 	});
 
 	it("pays each structure and objective to the side that takes it", () => {
 		const { economy } = rules;
 		for (const { events } of games()) {
+			// Seconds each side's nexus towers fell at: one back pays the bounty
+			// of a nexus turret when it falls again (#904).
+			const fell: Record<Side, number[]> = { blue: [], red: [] };
 			for (const e of events) {
 				const pay: Record<string, number> = {
 					tower: economy.tower,
@@ -155,13 +201,22 @@ describe("M3 · map rules", () => {
 				};
 				const amount = pay[e.kind];
 				if (amount === undefined) continue;
-				expect(e.gold[e.side]).toBe(amount);
+				if (e.kind === "tower" && e.tier === 4) {
+					const owner = other(e.side);
+					const at = secondOf(e);
+					const back = fell[owner].some(
+						(second) => second + rules.nexusTowerRespawn <= at,
+					);
+					if (e.gold[e.side] === economy.rebuiltNexusTower)
+						expect(back).toBe(true);
+					else expect(e.gold[e.side]).toBe(economy.tower);
+					fell[owner].push(at);
+				} else expect(e.gold[e.side]).toBe(amount);
 				expect(e.gold[other(e.side)]).toBe(0);
 			}
 		}
 	});
 });
-
 describe("kills go to the killer's side", () => {
 	it("even in fights where both sides score", () => {
 		const roster = (team: string) =>

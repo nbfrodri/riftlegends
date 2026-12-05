@@ -1,4 +1,5 @@
 import type { MatchContent, MatchEvent, Side } from "@rift-legends/contracts";
+import { gameSecond } from "./player-state";
 
 /** Minutes each buff lasts after its objective falls. */
 const BUFF_MINUTES = { herald: 2, baron: 3, elder: 2 } as const;
@@ -25,9 +26,13 @@ export interface SideObjectives {
 	readonly buffs: Readonly<Record<keyof typeof BUFF_MINUTES, number>>;
 }
 
+/**
+ * Second of the game from which each objective can be taken (#904): its
+ * spawn, then the second it was taken plus its respawn.
+ */
 export type ObjectiveTimers = Readonly<Record<Objective | "grub", number>>;
 
-/** The minute in which `seconds` falls: an objective at 5:00 is up in minute 5. */
+/** The minute in which `seconds` ends: 61 seconds of play are 2 minutes. */
 export const minuteOf = (seconds: number) =>
 	(seconds + 59 - ((seconds + 59) % 60)) / 60;
 
@@ -35,11 +40,11 @@ export function startObjectives(
 	objectives: MatchContent["rules"]["objectives"],
 ): ObjectiveTimers {
 	return {
-		grub: minuteOf(objectives.grub.first),
-		dragon: minuteOf(objectives.dragon.first),
-		herald: minuteOf(objectives.herald.first),
-		baron: minuteOf(objectives.baron.first),
-		elder: minuteOf(objectives.elder.first),
+		grub: objectives.grub.first,
+		dragon: objectives.dragon.first,
+		herald: objectives.herald.first,
+		baron: objectives.baron.first,
+		elder: objectives.elder.first,
 	};
 }
 
@@ -51,9 +56,10 @@ export function markObjective<T extends SideObjectives>(
 	loserSide: Side,
 	rules: MatchContent["rules"]["objectives"],
 ) {
-	const respawn = (kind: Objective) => ({
+	// Back from the second it was taken, not from its minute (#904).
+	const respawn = (kind: "dragon" | "baron" | "elder") => ({
 		...objectives,
-		[kind]: e.minute + minuteOf(rules[kind].respawn),
+		[kind]: gameSecond(e.minute, e.second) + rules[kind].respawn,
 	});
 	const buff = (kind: keyof typeof BUFF_MINUTES) => ({
 		...won.buffs,
@@ -78,7 +84,8 @@ export function markObjective<T extends SideObjectives>(
 				[TAKEN[e.kind]]: won[TAKEN[e.kind]] + 1,
 				buffs: buff(e.kind),
 			};
-			objectives = respawn(e.kind);
+			// The herald comes once: taken, it is gone.
+			if (e.kind !== "herald") objectives = respawn(e.kind);
 			break;
 	}
 	return { won, lost, objectives };

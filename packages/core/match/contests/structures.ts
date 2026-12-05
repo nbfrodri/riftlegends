@@ -1,6 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
+import { felledNexusTower, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	GRUBS,
@@ -8,6 +9,7 @@ import {
 	LANES,
 	type Lane,
 	type MatchState,
+	nexusTowersDown,
 	other,
 } from "../state";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
@@ -22,10 +24,11 @@ const INHIBITOR_PERCENT = 58;
 /**
  * A push of the minute takes the nexus with this share, in percent, of the
  * chance, plus a share more per minute after the 30th. Most games end in the
- * window after a won fight instead (plan 08, #530).
+ * window after a won fight instead (plan 08, #530). The ramp went from 3 to 6
+ * when nexus towers began to rebuild: a push rarely finds both down (#883).
  */
 const NEXUS_PERCENT = 2;
-const NEXUS_RAMP = 3;
+const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
 /** Extra chance per grub stack, and for the voidmites of the third. */
@@ -43,24 +46,23 @@ export type Target =
 	| { readonly kind: "nexus" };
 
 /**
- * The next structure of `loser` the push in `lane` reaches, if any. The nexus
- * is reached only when `closing`: a push of the minute never ends the game,
- * only a window after a won fight does (plan 08, #530).
+ * The next structure of `loser` the push in `lane` reaches at second `at` of
+ * the game, if any. The nexus is reached only when `closing`: a push of the
+ * minute never ends the game, only a window after a won fight does (plan 08,
+ * #530).
  */
 export function target(
 	loser: Loss,
 	lane: Lane,
-	minute: number,
+	at: number,
 	closing = false,
 ): Target | null {
 	if (loser.towers[lane] < 3) {
 		return { kind: "tower", tier: (loser.towers[lane] + 1) as 1 | 2 | 3 };
 	}
-	if (loser.inhibitors[lane] <= minute) return { kind: "inhibitor" };
-	if (loser.nexusTowers < 2) return { kind: "tower", tier: 4 };
-	if (closing && inhibitorDown(loser as MatchState["blue"], minute)) {
-		return { kind: "nexus" };
-	}
+	if (loser.inhibitors[lane] <= at) return { kind: "inhibitor" };
+	if (nexusTowersDown(loser, at) < 2) return { kind: "tower", tier: 4 };
+	if (closing && inhibitorDown(loser, at)) return { kind: "nexus" };
 	return null;
 }
 
@@ -78,6 +80,9 @@ export function structureEvent(
 	base: Pick<ContestEvent, "side" | "second" | "kills" | "chance" | "causes">,
 ): { event: ContestEvent; loss: Loss } {
 	const atBase = `base-${other(winner)}` as const;
+	// Down for the rest of the minute; the state sets its respawn.
+	const fell = gameSecond(minute, base.second);
+	const rest = gameSecond(minute + 1, 0);
 	if (next.kind === "nexus") {
 		return {
 			event: { ...base, kind: "nexus", zone: atBase, gold: paid(winner, 0) },
@@ -92,11 +97,16 @@ export function structureEvent(
 				zone: `lane-${lane}`,
 				gold: paid(winner, economy.inhibitor),
 			},
-			// Down from now on; the state sets its respawn.
-			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: minute + 1 } },
+			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: rest } },
 		};
 	}
-	const gold = paid(winner, economy.tower);
+	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
+	const gold = paid(
+		winner,
+		next.tier === 4 && rebuiltNexusTower(loss.nexusTowers, fell)
+			? economy.rebuiltNexusTower
+			: economy.tower,
+	);
 	return next.tier < 4
 		? {
 				event: {
@@ -110,7 +120,10 @@ export function structureEvent(
 			}
 		: {
 				event: { ...base, kind: "tower", tier: 4, zone: atBase, gold },
-				loss: { ...loss, nexusTowers: loss.nexusTowers + 1 },
+				loss: {
+					...loss,
+					nexusTowers: felledNexusTower(loss.nexusTowers, fell, rest),
+				},
 			};
 }
 
@@ -138,7 +151,8 @@ function pushChance(state: MatchState, winner: Side, next: Target) {
 /**
  * Each minute, each lane is pushed by whoever wins it; a push may take the
  * next structure in order: three towers, the inhibitor, two nexus towers and
- * the nexus, which can only fall while one of its inhibitors is down.
+ * the nexus, which can only fall while one of its inhibitors and both nexus
+ * towers are down.
  */
 const push: Contest = {
 	id: CONTEST_IDS.push,
@@ -162,10 +176,12 @@ const push: Contest = {
 			);
 			const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 			const loser = other(winner);
+			// The second this lane's structure would fall at.
+			const second = seconds[events.length] ?? 59;
 			const next = target(
 				lost[loser],
 				lane,
-				state.minute,
+				gameSecond(state.minute, second),
 				state.minute >= state.context.rules.conversion.nexusFrom,
 			);
 			if (!next || !roll(rng, pushChance(state, winner, next))) continue;
@@ -178,7 +194,7 @@ const push: Contest = {
 				economy,
 				{
 					side: winner,
-					second: seconds[events.length] ?? 59,
+					second,
 					kills: [],
 					...outcome(result, winner),
 				},
