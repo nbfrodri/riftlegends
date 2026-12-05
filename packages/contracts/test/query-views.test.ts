@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 import type {
-	careerQueries,
+	careerSessionQueries,
 	competitionQueries,
 	DraftView,
 	debugQueries,
@@ -17,7 +17,7 @@ describe("QueryViews", () => {
 			| Kinds<typeof draftQueries>
 			| Kinds<typeof competitionQueries>
 			| Kinds<typeof debugQueries>
-			| Kinds<typeof careerQueries>
+			| Kinds<typeof careerSessionQueries>
 		>();
 	});
 
