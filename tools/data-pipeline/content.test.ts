@@ -13,6 +13,7 @@ import {
 import { bandValue, playerLevel, type Role } from "./attributes.ts";
 import { buildContent } from "./content.ts";
 import { parseHistory } from "./history.ts";
+import { parseLanePressure } from "./lane-pressure.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { leagues } from "./scope.ts";
 
@@ -28,7 +29,15 @@ test("career history improves ratings and leaves players without history unchang
 			realSnapshotSchema.parse(await read(`${id.toLowerCase()}.json`)),
 		),
 	);
-	const { players: baseline } = buildPlayerTeamContent(snapshots);
+	const { players: baseline } = buildPlayerTeamContent(
+		snapshots,
+		undefined,
+		undefined,
+		undefined,
+		undefined,
+		parseLanePressure(await readFile(`${dir}lane-pressure.json`, "utf8"))
+			.players,
+	);
 	const careers = new Set(
 		parseHistory(await readFile(`${dir}history.json`, "utf8")).players.map(
 			({ id }) => id,
@@ -297,5 +306,28 @@ test("the level by league moves 1 point at most with the five attributes of plan
 		after.forEach((value, i) => {
 			expect(Math.abs(value - (before[i] ?? 0)), id).toBeLessThanOrEqual(1);
 		});
+	}
+});
+
+test("lane pressure is measured in the leagues with timelines and estimated in LPL (N20)", async () => {
+	const players: {
+		team: string;
+		placeholder?: true;
+		estimated?: string[];
+	}[] = await read("players.json");
+	const league = new Map(
+		((await read("teams.json")) as { id: string; league: string }[]).map(
+			({ id, league }) => [id, league],
+		),
+	);
+	for (const { id } of leagues) {
+		const inLeague = players.filter(
+			(p) => !p.placeholder && league.get(p.team) === id,
+		);
+		const share =
+			inLeague.filter((p) => !p.estimated?.includes("lanePressure")).length /
+			inLeague.length;
+		if (id === "LPL") expect(share, id).toBe(0);
+		else expect(share, id).toBeGreaterThanOrEqual(0.9);
 	}
 });
