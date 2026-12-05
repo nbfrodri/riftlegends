@@ -148,6 +148,8 @@ Inventario basado en DraftSim, que ya validó que estos sistemas funcionan y apo
 - **Entrenamiento con coste de oportunidad**: no se puede preparar todo a la vez.
 - **Scrims** (partidos de práctica):
   - **Cómo se consiguen:** bloques semanales automáticos o peticiones a un equipo concreto en un hueco del calendario. El otro equipo acepta o no según nivel, reputación, relación y si os enfrentáis pronto. La IA también pide scrims y scrimea entre sí.
+  - **Con quién (decisión del usuario, 04-12-2026):** en la temporada, solo con equipos de tu región. En un internacional, con los clasificados para ese torneo y con los equipos de la región que lo acoge, aunque no vayan. La sede de cada internacional es una región al azar, con la semilla de la carrera.
+  - **Desde dónde:** en Entrenamiento (calendario semanal de bloques y huecos) y con «Pedir scrim» en la ficha de un equipo.
   - **Qué mejoran:** forma y química, dominio de los campeones practicados, preparación contra un estilo de rival y lectura del meta del parche.
   - **Información en ambos sentidos:** ves parte del pool y las tendencias del rival, y él ve las tuyas. Hay que decidir si practicar las estrategias buenas o esconderlas.
   - **Presentación:** resultado y resumen del staff (victorias, picks probados, notas); opcionalmente, jugar tú el draft del scrim.
