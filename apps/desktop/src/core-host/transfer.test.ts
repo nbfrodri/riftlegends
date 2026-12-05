@@ -117,10 +117,15 @@ describe("exporting and importing through the host (X1 to X4)", () => {
 		second.send("career.load", { id: copy });
 		// Loading the original again closes only the original's session.
 		client(core).send("career.load", { id });
-		const { day } = second.query("season.overview", {}) as { day: number };
-		expect(second.attempt("season.playDay", { day, maxSeries: 1 })).toEqual(
-			expect.objectContaining({ ok: true }),
-		);
+		// The user's series opens the first day (#1035): the copy simulates it.
+		const schedule = second.query("competition.schedule", {
+			team: forge.team,
+		}) as unknown as { id: string; status: string }[];
+		const pending = schedule.find(({ status }) => status !== "played")?.id;
+		expect(pending).toBeDefined();
+		expect(
+			second.attempt("season.simulateSeries", { series: pending }),
+		).toEqual(expect.objectContaining({ ok: true }));
 	});
 
 	it("answers each message after the ones sent before it", async () => {

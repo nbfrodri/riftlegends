@@ -244,8 +244,14 @@ test("E2: restores a monthly backup and an ironman career has no «Copias»", as
 				month((await careerNamed(page, "Normal")).gameDate) !==
 				month(start.gameDate),
 		);
-		const copy = `month-${month((await careerNamed(page, "Normal")).gameDate)}`;
-		await play(app, start.id);
+		const crossed = (await careerNamed(page, "Normal")).gameDate;
+		const copy = `month-${month(crossed)}`;
+		// One more day: the user's series may leave the rest of it to play (#1035).
+		await play(
+			app,
+			start.id,
+			async () => (await careerNamed(page, "Normal")).gameDate !== crossed,
+		);
 		const current = await careerNamed(page, "Normal");
 		// The copy is written in steps after the command that crossed the month.
 		await expect

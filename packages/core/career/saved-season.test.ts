@@ -159,6 +159,17 @@ function expectReadBack(current: CareerSeason, read: CareerSeason) {
 	expectStrictEqual(comparable(read), comparable(current));
 }
 
+/**
+ * Day 0 up to the user's series, which opens it (#1035), and that series
+ * played by the coaches: the season has records.
+ */
+function playUntilRecorded(game: Core) {
+	const pending = game
+		.send("season.playDay", { day: 0 })
+		.find(({ type }) => type === "competition.seriesPending");
+	if (pending) game.send("season.simulateSeries", { series: pending.series });
+}
+
 describe("saved season", () => {
 	it("P5: reads back every state of a season played in any order", () => {
 		fc.assert(
@@ -240,7 +251,7 @@ describe("saved season", () => {
 		const first = saveSeason(kept(game.state()));
 		expect(first.series).toEqual([]);
 		const before = kept(game.state());
-		game.send("season.playDay", { day: 0 });
+		playUntilRecorded(game);
 		const after = kept(game.state());
 		const played = [...(after.season?.records.keys() ?? [])];
 		expect(played.length).toBeGreaterThan(0);
@@ -260,7 +271,7 @@ describe("saved season", () => {
 	it("does not read a state whose series records are missing", () => {
 		const game = core();
 		game.send("season.create", season);
-		game.send("season.playDay", { day: 0 });
+		playUntilRecorded(game);
 		const current = kept(game.state());
 		const saved = saveSeason(current);
 		const content = current.season?.content;

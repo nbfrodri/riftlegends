@@ -17,9 +17,10 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 });
 
 /**
- * Plays the series of a day, at most `maxSeries` of them per command. The
- * partial log waits in the session; the day closes with its last series, and
- * the facts of all the batches together are those of the whole day.
+ * Plays the series of a day, at most `maxSeries` of them per command, up to
+ * the user's series, which waits pending. The partial log waits in the
+ * session; the day closes with its last series before the user's or of the
+ * day, and the facts of all the batches together are those of that stretch.
  */
 export function playDay(
 	state: SeasonSession,
@@ -37,21 +38,19 @@ export function playDay(
 	const before = log.facts.length;
 	let waiting: Slot | undefined;
 	let playing = 0;
-	const todo = schedule.filter((slot) => slot.day === day);
-	for (const [index, slot] of todo.entries()) {
+	for (const slot of schedule.filter((slot) => slot.day === day)) {
 		if (log.records.has(slot.id)) continue;
 		const { competition, stage } = slot;
 		const series = slotSeries(season, slot);
 		if (!series) return reject("invalid-stage-ref", { competition, stage });
+		// The user's series is a stop: nothing after it that day plays before
+		// it does; the next playDay of the day plays the rest (#1035).
 		if (season.humanTeam && series.fixture.teams.includes(season.humanTeam)) {
 			waiting = slot;
-			continue;
+			break;
 		}
-		if (maxSeries !== undefined && playing >= maxSeries) {
-			const rest = todo.slice(index);
-			if (rest.some((s) => !log.records.has(s.id) && s.id !== waiting?.id))
-				return partial(state, day, log, before);
-		}
+		if (maxSeries !== undefined && playing >= maxSeries)
+			return partial(state, day, log, before);
 		const played = playSeasonSeries(
 			season.content,
 			series.fixture,

@@ -14,9 +14,12 @@ export function seasonOverview(season: RunningSeason | undefined) {
 			{ startDay, endDay },
 		]),
 	);
-	const next = projectSchedule(season).find(
-		({ status }) => status !== "played",
-	);
+	const schedule = projectSchedule(season);
+	const next = schedule.find(({ status }) => status !== "played");
+	// The user's series may open its stage's first day: the day has begun, so
+	// the stage is live with nothing played yet (#1035).
+	const waiting = schedule.find(({ id }) => id === season.pending);
+	const started = waiting && stageKey(waiting);
 	const competitions = season.formats.map(({ id }) => {
 		const nodes = [...season.graph.nodes.entries()]
 			.filter(([, node]) => node.ref.competition === id)
@@ -25,7 +28,7 @@ export function seasonOverview(season: RunningSeason | undefined) {
 			const progress = season.stages.get(key);
 			const status: Status = progress?.done
 				? "finished"
-				: progress?.played.length
+				: progress?.played.length || key === started
 					? "live"
 					: "pending";
 			return {

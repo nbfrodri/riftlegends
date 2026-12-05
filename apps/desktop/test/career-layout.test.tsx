@@ -298,6 +298,11 @@ test("K1: an AI series of the career that cannot be replayed says so in text", a
 	const game = client(apis.host);
 	game.send("career.load", { id: id as string });
 	const { day } = game.query("season.overview", {}) as { day: number };
+	// Forge's series opens the day (#1035): the coach plays it, then the rest.
+	const pending = game
+		.send("season.playDay", { day })
+		.find(({ type }) => type === "competition.seriesPending");
+	game.send("season.simulateSeries", { series: pending?.series });
 	game.send("season.playDay", { day });
 	const schedule = game.query("competition.schedule", {}) as unknown as {
 		id: string;

@@ -38,6 +38,8 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Tu serie | La previa |
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
 
+Tu serie para el día en su sitio: las series de ese día que van detrás de la tuya no se juegan hasta que juegues la tuya o la delegues; el siguiente «Continuar» las juega.
+
 Mientras avanza, el botón dice «Parar». Si no se puede avanzar, dice por qué («Tu serie contra T1 está pendiente»).
 
 ## Tu serie
