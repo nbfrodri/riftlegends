@@ -317,7 +317,8 @@ function Disputes({ game }: { game: GameResult }) {
 		type: "conjunction",
 	});
 	return (
-		<section className="bg-panel px-4 py-3 text-[clamp(14px,0.95vw,20px)] short:py-2.5">
+		// #1065: steals beyond the three disputes scroll here, not the page.
+		<section className="min-h-0 scroll-edge-4 bg-panel px-4 py-3 text-[clamp(14px,0.95vw,20px)] short:py-2.5">
 			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.decisive.title")}
 			</h2>
@@ -396,8 +397,10 @@ export function GameReport(props: {
 		// #876: the report fills the rest of the window; the stats rows share its height.
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} />
-			{/* #1016: the differences take the height the disputes leave. */}
-			<div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3">
+			{/* #1016: the differences take the height the disputes leave, down to
+			    their 190 px; past that the disputes scroll (#1065). Its content never
+			    sets the height: the stats do (#380). */}
+			<div className="grid min-h-0 contain-size grid-rows-[minmax(190px,1fr)_minmax(0,auto)] gap-3">
 				<GapsTable
 					gaps={gapsOfGame(game, props.summary)}
 					options={options}
