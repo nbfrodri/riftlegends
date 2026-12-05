@@ -125,6 +125,25 @@ describe("Market with the real players", () => {
 		);
 	});
 
+	test("#1018: filters by league, and the team list keeps only its teams", async () => {
+		const user = await open();
+		await user.click(panel().getByRole("combobox", { name: "League" }));
+		await user.click(await screen.findByRole("option", { name: /^LEC/ }));
+		const teamsOf = new Set(
+			real.match.teams.filter((t) => t.league === "LEC").map((t) => t.id),
+		);
+		const lec = players.filter((p) => teamsOf.has(p.team));
+		expect(status()).toBe(`${lec.length} of ${total} players`);
+		expect(
+			within(screen.getByRole("list", { name: "Active filters" }))
+				.getAllByRole("listitem")
+				.map((chip) => chip.textContent),
+		).toEqual(["League: LEC"]);
+		await user.click(panel().getByRole("combobox", { name: "Team" }));
+		expect(screen.queryByRole("option", { name: "Gen.G" })).toBeNull();
+		expect(screen.getByRole("option", { name: "G2 Esports" })).toBeTruthy();
+	});
+
 	test("Young narrows the age slider and leaves out unknown ages", async () => {
 		const user = await open();
 		const known = players.map(ageOf).filter((age) => age !== undefined);
