@@ -53,6 +53,16 @@ const slots: ScheduleSlot[] = [
 	}),
 	slot({ id: "lec", day: 40, competition: "lec", teams: ["g2", "fnc"] }),
 	slot({ id: "later", day: 44, teams: ["hle", "geng"] }),
+	// A busy day with two leagues: five LPL series and three LEC ones.
+	...[0, 1, 2, 3, 4, 5, 6, 7].map((index) =>
+		slot({
+			id: `busy-day-${index}`,
+			day: 47,
+			competition: index < 5 ? "lpl" : "lec",
+			teams: ["t1", "geng"],
+			order: { index: (index % 5) + 1, count: index < 5 ? 5 : 3 },
+		}),
+	),
 	...["a", "b", "c", "d"].map((id, index) =>
 		slot({
 			id: `busy-${id}`,
@@ -210,8 +220,8 @@ describe("month view", () => {
 			"Monday, January 26, no series",
 		);
 		const busy = cell(50) as HTMLElement;
-		expect(within(busy).getAllByText("GEN").length).toBe(1);
-		await user.click(within(busy).getByRole("button", { name: "3 more" }));
+		expect(within(busy).getAllByText("GEN").length).toBe(2);
+		await user.click(within(busy).getByRole("button", { name: "2 more" }));
 		expect(title().textContent).toBe("Friday, February 20, 2026");
 		expect(screen.getAllByRole("listitem").length).toBe(4);
 	});
@@ -339,14 +349,14 @@ describe("series detail", () => {
 		expect(within(msi).getByText("Semifinal 1")).toBeTruthy();
 	});
 
-	it("in the month, the first group of the day with its first series", async () => {
+	it("in the month, one line per series: where it is played stays in its tooltip", async () => {
 		await show({ mode: "month" });
-		const shown = group(seriesIn(39, "played"));
-		expect(within(shown).getByRole("img", { name: "LCK" })).toBeTruthy();
-		expect(within(shown).getByText("LCK")).toBeTruthy();
-		expect(within(shown).getByText("Rounds 1-2")).toBeTruthy();
-		expect(within(shown).getByText("Matchday 4")).toBeTruthy();
-		expect(within(shown).getByText("Bo3")).toBeTruthy();
+		const played = seriesIn(39, "played") as HTMLElement;
+		expect(within(played).getByText("1–2")).toBeTruthy();
+		expect(played.getAttribute("data-tooltip-heading")).toBe(
+			"LCK, Winter Split, Rounds 1-2, matchday 4",
+		);
+		expect(grid().textContent).not.toMatch(/Rounds 1-2|Matchday|Bo\d/);
 		expect(grid().textContent).not.toMatch(/\d+ of \d+/);
 	});
 
@@ -395,6 +405,79 @@ describe("series detail", () => {
 		expect(
 			within(seriesIn(40, "msi") as HTMLElement).getByText("vs"),
 		).toBeTruthy();
+	});
+});
+
+// #990: the month shows as many series of each day as fit its row, the
+// leagues that play that day and «N more» for the rest. The grid's height
+// is the one it gets at 1280×720 (473 px) and at 1920×1080 (784 px).
+describe("month view, the series and leagues of each day", () => {
+	const showMonth = async (height: number) => {
+		vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+			height,
+		);
+		await show({ mode: "month" });
+	};
+	const seriesOf = (day: number) =>
+		[...(cell(day) as HTMLElement).querySelectorAll("[data-series]")].map(
+			(series) => series.getAttribute("data-series"),
+		);
+	const leaguesOf = (day: number) =>
+		within(
+			within(cell(day) as HTMLElement).getByRole("list", { name: "Leagues" }),
+		)
+			.getAllByRole("img")
+			.map(
+				(logo) => logo.getAttribute("aria-label") ?? logo.getAttribute("alt"),
+			);
+	const more = (day: number) =>
+		within(cell(day) as HTMLElement).queryByRole("button", { name: /more$/ })
+			?.textContent ?? null;
+
+	afterEach(() => vi.restoreAllMocks());
+
+	it("at 1280×720, two series a day and «N more» for the rest", async () => {
+		await showMonth(473);
+		expect(seriesOf(39)).toEqual(["played"]);
+		expect(more(39)).toBeNull();
+		expect(seriesOf(40)).toEqual(["today", "msi"]);
+		expect(more(40)).toBe("1 more");
+		expect(seriesOf(47)).toEqual(["busy-day-0", "busy-day-1"]);
+		expect(more(47)).toBe("6 more");
+	});
+
+	it("at 1920×1080, five series a day", async () => {
+		await showMonth(784);
+		expect(seriesOf(40)).toEqual(["today", "msi", "lec"]);
+		expect(more(40)).toBeNull();
+		expect(seriesOf(47)).toEqual([
+			"busy-day-0",
+			"busy-day-1",
+			"busy-day-2",
+			"busy-day-3",
+			"busy-day-4",
+		]);
+		expect(more(47)).toBe("3 more");
+	});
+
+	it("names every league that plays that day, also the hidden ones", async () => {
+		await showMonth(473);
+		expect(leaguesOf(39)).toEqual(["LCK"]);
+		expect(leaguesOf(40)).toEqual(["LCK", "MSI", "LEC"]);
+		expect(leaguesOf(47)).toEqual(["LPL", "LEC"]);
+		const msi = within(cell(40) as HTMLElement)
+			.getByRole("img", { name: "MSI" })
+			.closest("li");
+		expect(msi?.getAttribute("data-tooltip")).toBe("MSI");
+	});
+
+	it("inside one competition, without the leagues and one series more", async () => {
+		vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(473);
+		await show({ mode: "month", showCompetition: false });
+		expect(
+			within(cell(40) as HTMLElement).queryByRole("list", { name: "Leagues" }),
+		).toBeNull();
+		expect(seriesOf(40)).toEqual(["today", "msi", "lec"]);
 	});
 });
 
