@@ -324,12 +324,14 @@ export function GameReport(props: {
 		// #876: the report fills the rest of the window; the stats rows share its height.
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} />
-			<div className="grid min-h-0 grid-rows-[auto_1fr] gap-3">
+			{/* #1016: the differences take the height the disputes leave. */}
+			<div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3">
 				<GapsTable
 					gaps={gapsOfGame(game, props.summary)}
 					options={options}
 					sideOf={(team) => (team === game.blue ? "blue" : "red")}
 					name={t("draft.result.gaps.name")}
+					className="min-h-[190px]"
 				/>
 				<Disputes game={game} />
 			</div>
