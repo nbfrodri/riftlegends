@@ -148,16 +148,12 @@ function TurnBar(props: {
  */
 export function DraftBoard() {
 	const { t } = useTranslation();
-	const { view, options, mine, send } = useDraftSession();
+	const { view, options, mine, send, aiTurn } = useDraftSession();
 	const [selected, setSelected] = useState<string | null>(null);
-	// `undefined` shows the user's mid until a click; `null` is a cleared card.
-	const [player, setPlayer] = useState<PlayerRef | null | undefined>();
+	// No player is selected until a click (user request, 03-12).
+	const [player, setPlayer] = useState<PlayerRef | null>(null);
 	const [cardOpen, setCardOpen] = useState(false);
 	const [aiOpen, setAiOpen] = useAiPanelOpen();
-	const myMid = useMemo<PlayerRef | null>(
-		() => (mine ? { team: mine, role: "mid" } : null),
-		[mine],
-	);
 	if (!view) throw new Error("The draft board needs a series");
 	const pool = usePool(view, options);
 	const teams = useMemo(
@@ -177,7 +173,7 @@ export function DraftBoard() {
 		setCardOpen(true);
 	}, []);
 
-	const shown = player === undefined ? myMid : player;
+	const shown = player;
 
 	// The board handles dismissal and selection clearing for all tiles (S1).
 	const clear = () => {
@@ -211,8 +207,10 @@ export function DraftBoard() {
 
 	const column = (side: Side) => {
 		const team = view[side];
+		// The AI's hover shows like the user's selection (#1010).
+		const aiHover = aiTurn?.side === side ? aiTurn.hover : null;
 		const picking =
-			myTurn && turn.action === "pick" && turn.side === side
+			(myTurn || aiHover) && turn?.action === "pick" && turn.side === side
 				? team.picks.length
 				: null;
 		return (
@@ -224,7 +222,8 @@ export function DraftBoard() {
 				current={picking}
 				banning={turn?.action === "ban" && turn.side === side}
 				// The selection previews in the picking row or the active ban slot.
-				preview={myTurn && turn.side === side ? (choice?.id ?? null) : null}
+				preview={myTurn && turn.side === side ? (choice?.id ?? null) : aiHover}
+				aiHover={aiHover}
 				selected={shown?.team === team.team ? shown.role : null}
 				onPlayer={showPlayer}
 			/>
@@ -249,6 +248,7 @@ export function DraftBoard() {
 				onCardOpen={setCardOpen}
 				aiOpen={aiOpen}
 				onAiOpen={setAiOpen}
+				shownBefore={aiTurn?.from ?? null}
 			/>
 			<ChampionInspection>
 				<TurnTimer />
@@ -316,6 +316,8 @@ const Inspection = memo(function Inspection(props: {
 	onCardOpen: (open: boolean) => void;
 	aiOpen: boolean;
 	onAiOpen: (open: boolean) => void;
+	/** Facts from this position on are not on the board yet (#1010). */
+	shownBefore: number | null;
 }) {
 	const { t } = useTranslation();
 	const { options, player } = props;
@@ -379,6 +381,7 @@ const Inspection = memo(function Inspection(props: {
 				picks={props.rivalPicks}
 				open={props.aiOpen}
 				onOpenChange={props.onAiOpen}
+				shownBefore={props.shownBefore}
 			/>
 		</div>
 	);
