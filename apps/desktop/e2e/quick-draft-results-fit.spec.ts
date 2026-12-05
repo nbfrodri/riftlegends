@@ -298,8 +298,9 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 						const heading = [...document.querySelectorAll("h2")].find((h) =>
 							/disputas decisivas/i.test(h.textContent ?? ""),
 						);
+						// The column's grid fills a box beside the stats (#1067).
 						const column = heading?.closest("section")?.parentElement;
-						const stats = column?.previousElementSibling;
+						const stats = column?.parentElement?.previousElementSibling;
 						if (!column || !stats) return null;
 						const a = stats.getBoundingClientRect();
 						const b = column.getBoundingClientRect();

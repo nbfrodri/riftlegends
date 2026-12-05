@@ -318,7 +318,7 @@ function Disputes({ game }: { game: GameResult }) {
 	});
 	return (
 		// #1065: steals beyond the three disputes scroll here, not the page.
-		<section className="min-h-0 scroll-edge-4 bg-panel px-4 py-3 text-[clamp(14px,0.95vw,20px)] short:py-2.5">
+		<section className="min-h-0 scroll-edge bg-panel px-4 py-3 text-[clamp(14px,0.95vw,20px)] short:py-2.5">
 			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.decisive.title")}
 			</h2>
@@ -398,17 +398,21 @@ export function GameReport(props: {
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} />
 			{/* #1016: the differences take the height the disputes leave, down to
-			    their 190 px; past that the disputes scroll (#1065). Its content never
-			    sets the height: the stats do (#380). */}
-			<div className="grid min-h-0 contain-size grid-rows-[minmax(190px,1fr)_minmax(0,auto)] gap-3">
-				<GapsTable
-					gaps={gapsOfGame(game, props.summary)}
-					options={options}
-					sideOf={(team) => (team === game.blue ? "blue" : "red")}
-					name={t("draft.result.gaps.name")}
-					className="min-h-[190px]"
-				/>
-				<Disputes game={game} />
+			    200 px; past that the disputes scroll (#1065). At their smallest
+			    scale they take 190 px, one more with some fonts (#1067). Its
+			    content never sets the height: the stats do (#380). The grid fills
+			    a box of its own, so its rows know the height they share. */}
+			<div className="relative min-h-0">
+				<div className="absolute inset-0 grid grid-rows-[minmax(200px,1fr)_minmax(0,auto)] gap-3">
+					<GapsTable
+						gaps={gapsOfGame(game, props.summary)}
+						options={options}
+						sideOf={(team) => (team === game.blue ? "blue" : "red")}
+						name={t("draft.result.gaps.name")}
+						className="min-h-[200px]"
+					/>
+					<Disputes game={game} />
+				</div>
 			</div>
 		</div>
 	);
