@@ -241,6 +241,15 @@ Las dos reuniones son el mismo diálogo: al empezar, la lista de objetivos; tras
 | Visto | Sin hecho nuevo: la sesión lo guarda en la caché de consultas. Al reabrir, la temporada empezada y los veredictos anteriores cuentan como vistos |
 | Textos | Inicio y la reunión comparten cómo se dice cada objetivo (`careers/objective-text.ts`) |
 
+### Salida de la fase
+
+**Hecho en #818:**
+
+| Test | Cómo |
+| --- | --- |
+| X1 y A5 | `career/split-reopen.test.ts` (grupo lento, unos 25 s): T1 con contenido real juega la LCK Cup hasta el final del día de su veredicto. Draftea su primera serie, para poder cerrar a mitad del draft, y delega las demás. La referencia juega días enteros sin cerrar; fast-check (3 muestras) elige lotes de 1 a 4 series y puntos de cierre, y siempre cierra en la reunión inicial, la primera previa, el primer punto a mitad del draft y la reunión del veredicto. Cerrar es `saveCareer` y `readCareer` sin contenido empaquetado. Mismos hechos, mismo estado guardado y mismo `career.overview` |
+| X2 | `e2e/career-split.spec.ts` (unos 20 s), a 1280×720: carrera ficticia con la semilla fijada en `career.create`, una serie con el draft y el resto con «Simular» hasta la reunión del veredicto de la Liga Rift (su único split). Tras cerrar y abrir la app, «Continuar» muestra la misma clasificación de Inicio, el mismo campeón y las mismas clasificaciones de playoffs y fase regular |
+
 ### Efectos
 
 | Tema | Efecto |
