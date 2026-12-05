@@ -396,22 +396,22 @@ test.each([
 			/>,
 			locale,
 		);
-		const summary = document.querySelector("summary") as HTMLElement;
-		expect(summary.textContent).toBe(text.split(". ")[0]?.concat("."));
+		// #1014: short tags; the whole sentence is the name and the tooltip.
+		const causes = screen.getByRole("img", { name: text });
+		expect(causes.getAttribute("data-tooltip")).toBe(text);
 		const spells = [
-			...document.querySelectorAll<HTMLElement>("[data-cause-spell]"),
-		];
-		expect(spells.map((s) => s.dataset.causeSpell)).toEqual(["flash", "smite"]);
-		for (const spell of spells) {
-			const icon = spell.querySelector("[aria-hidden=true]");
+			...causes.querySelectorAll<HTMLElement>("[data-cause-tag]"),
+		].map((tag) => tag.parentElement as HTMLElement);
+		expect(spells).toHaveLength(3);
+		for (const spell of [spells[0], spells[2]]) {
+			const icon = spell?.querySelector("[aria-hidden=true]");
 			expect(icon).toBeTruthy();
 			// #876: as tall as the line's text and more, never a 14 px speck.
 			expect(icon?.getAttribute("class")).toMatch(/size-\[1\.4em\]/);
-			expect(spell.className).toMatch(/\bwhitespace-nowrap\b/);
+			expect(spell?.className).toMatch(/\bwhitespace-nowrap\b/);
 		}
+		expect(spells[1]?.querySelector("svg, img")).toBeNull();
 		expect(spells[0]?.textContent).toMatch(/flash/i);
-		const details = summary.closest("details") as HTMLElement;
-		expect(details.textContent).toBe(text.replace(". ", "."));
 	},
 );
 
