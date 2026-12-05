@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  # A Dependabot auto-merge pushes with `github.token`, which starts no
+  # workflow: its CI on main is run by hand (#1071).
+  workflow_dispatch:
 
 permissions:
   contents: read
