@@ -55,6 +55,7 @@ const swiss: Swiss = {
 				{
 					teams: ["a", "b"],
 					record: [0, 0],
+					bestOf: 1,
 					winner: "a",
 					score: [1, 0],
 					series: "s-1",
@@ -62,6 +63,7 @@ const swiss: Swiss = {
 				{
 					teams: ["c", "d"],
 					record: [0, 0],
+					bestOf: 1,
 					winner: "d",
 					score: [0, 1],
 					series: "s-2",
@@ -75,6 +77,7 @@ const swiss: Swiss = {
 				{
 					teams: ["a", "d"],
 					record: [1, 0],
+					bestOf: 3,
 					winner: "a",
 					score: [1, 0],
 					series: "s-3",
@@ -82,6 +85,7 @@ const swiss: Swiss = {
 				{
 					teams: ["b", "c"],
 					record: [0, 1],
+					bestOf: 1,
 					winner: "c",
 					score: [0, 1],
 					series: "s-4",
@@ -91,7 +95,7 @@ const swiss: Swiss = {
 		{
 			round: 3,
 			relaxed: ["rematch"],
-			series: [{ teams: ["d", "c"], record: [1, 1] }],
+			series: [{ teams: ["d", "c"], record: [1, 1], bestOf: 3 }],
 		},
 	],
 	teams: [
@@ -102,9 +106,13 @@ const swiss: Swiss = {
 	],
 };
 
-const show = (onOpenSeries?: (series: string) => void, locale = "en-US") =>
+const show = (
+	onOpenSeries?: (series: string) => void,
+	locale = "en-US",
+	view: Swiss = swiss,
+) =>
 	renderInLocale(
-		<SwissRounds swiss={swiss} team={team} onOpenSeries={onOpenSeries} />,
+		<SwissRounds swiss={view} team={team} onOpenSeries={onOpenSeries} />,
 		locale,
 	);
 const round = (name: string) => screen.getByRole("region", { name });
@@ -153,6 +161,45 @@ describe("U7: Swiss by balance", () => {
 		expect(delta?.firstElementChild?.getAttribute("src")).toBe(logos.d);
 		expect(played.dataset.tooltip).toBe(played.getAttribute("aria-label"));
 		expectWinnerMarker(played);
+	});
+
+	test("a round whose series share a format shows it next to its name", async () => {
+		await show();
+		const head = (name: string) =>
+			within(round(name)).getByRole("heading", { level: 3 });
+		expect(head("Round 1").textContent).toBe("Round 1 Bo1");
+		// Its pools do not repeat it.
+		expect(
+			within(round("Round 1")).getByRole("group", { name: "0-0" })
+				.textContent,
+		).not.toContain("Bo1");
+	});
+
+	test("a round that mixes formats shows each pool's own", async () => {
+		await show();
+		const head = within(round("Round 2")).getByRole("heading", { level: 3 });
+		expect(head.textContent).toBe("Round 2");
+		const tag = (balance: string) =>
+			within(within(round("Round 2")).getByRole("group", { name: balance }))
+				.getByText(/^Bo\d$/)
+				.textContent;
+		expect(tag("1-0")).toBe("Bo3");
+		expect(tag("0-1")).toBe("Bo1");
+	});
+
+	test("a Swiss played entirely at Bo3 says Bo3 on every round", async () => {
+		const all = {
+			...swiss,
+			rounds: swiss.rounds.map((r) => ({
+				...r,
+				series: r.series.map((x) => ({ ...x, bestOf: 3 as const })),
+			})),
+		};
+		await show(undefined, "en-US", all);
+		for (const name of ["Round 1", "Round 2", "Round 3"])
+			expect(
+				within(round(name)).getByRole("heading", { level: 3 }).textContent,
+			).toBe(`${name} Bo3`);
 	});
 
 	test("block headers are centred", async () => {
