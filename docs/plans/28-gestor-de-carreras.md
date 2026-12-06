@@ -1,6 +1,6 @@
 # Plan 28: gestor de carreras
 
-- **Estado:** aprobado (01-12-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-01-12-2026).
+- **Estado:** hecho; aprobado (01-12-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-01-12-2026).
 - **Fase:** 5, Carrera v1 ([plan general](00-plan-general.md#fase-5--carrera-v1)).
 - **Depende de:** [plan 13](13-persistencia.md) (un SQLite por carrera, #725; guardar y reabrir con `career.load`, #729; migraciones, #730) y [plan 14](14-carrera.md) (menú principal y selector de equipo).
 

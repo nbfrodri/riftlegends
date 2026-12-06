@@ -1,6 +1,6 @@
 # Plan 11 — Datos reales: Leaguepedia, campeones reales y atributos de jugadores
 
-- **Estado:** aprobado (22-11-2026), troceado en #247–#253 y #265–#267.
+- **Estado:** hecho (Fase 3 cerrada el 28-11-2026); aprobado el 22-11-2026 y troceado en #247–#253 y #265–#267. Queda abierto #357 solo por la calibración de la Fase 3.5.
 - **Fase:** 3 · Pipeline de contenido real ([plan general](00-plan-general.md)).
 
 ## Objetivo

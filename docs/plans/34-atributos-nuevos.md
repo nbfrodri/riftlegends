@@ -1,6 +1,6 @@
 # Plan 34: cinco atributos nuevos de jugador
 
-- **Estado:** propuesta (02-12-2026). Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Los cinco atributos y los descartes los aprobó el usuario el 02-12; el diseño espera sus [respuestas](#7-preguntas-para-el-usuario).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901) y presión de línea medida (#903). Pendientes: las cuatro disputas en la partida (#906, #907, #908 y #909, de uno en uno por `SIM_VERSION`).
 - **Fase:** 3.5 (simulación) y 5 (carreras guardadas). Ética de trabajo actúa en la Fase 7 ([plan 20](00-plan-general.md#fase-7--profundidad-de-gestión)).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#atributos-de-jugador) (atributos y regla de los vivos), [plan 11](11-datos-reales.md#diseño) (atributos reales), [plan 13](13-persistencia.md) y PR #850 (migraciones, #730), #858 (radar por área).
 
@@ -70,7 +70,7 @@ Guía: [cómo se decide una partida](../guia/partida.md#atributos).
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | N19 | Cada atributo nuevo sale de su fórmula documentada, dentro de la banda 55–88 más los puntos de liga | Muestra pequeña: se acerca a la media de su rol y liga |
-| N20 | Presión de línea medida (si se aprueba la [pregunta 1](#7-preguntas-para-el-usuario)): percentil por rol y liga de la ventaja de oro al minuto 14 frente a su rival de línea y de las placas tomadas, desde las timelines; solo se publica el atributo, nunca datos por partida | LPL (sin timelines): estimado y marcado |
+| N20 | Presión de línea medida (aprobada, [decisión 1](#7-decisiones-del-usuario-02-12-2026)): percentil por rol y liga de la ventaja de oro al minuto 14 frente a su rival de línea y de las placas tomadas, desde las timelines; solo se publica el atributo, nunca datos por partida | LPL (sin timelines): estimado y marcado |
 | N21 | **El nivel no se mueve por añadir atributos:** media, P10 y P90 del nivel por liga cambian como mucho 1 punto | Jugador con 7 atributos de foco |
 
 ### Carreras guardadas (`packages/persistence`)
@@ -198,7 +198,7 @@ Medias redondeadas a entero, mitad hacia par. El nivel no se recalcula. La migra
 - **Cuatro subidas de `SIM_VERSION`** seguidas: goldens y repeticiones de la temporada real cambian cuatro veces.
 - **Nivel:** sin recalibrar, añadir cinco atributos casi constantes estrecha el nivel de todos los jugadores reales.
 
-## 5. Troceado en issues (propuesto, sin crear)
+## 5. Troceado en issues
 
 | # | Issue | Área | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- |

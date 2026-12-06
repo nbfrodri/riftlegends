@@ -1,6 +1,6 @@
 # Plan 18: meta, estilos regionales y la lectura de cada equipo
 
-- **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002.
+- **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002: hechos los datos (#992, #996); siguen #993 a #995 y #997 a #1002.
 - **Fase:** 7 (profundidad de gestión).
 - **Parte de:** la decisión «Meta propio de cada carrera» del [registro](../decisions/README.md#producto-y-alcance) (22-11) y la petición del usuario del 22-11 en la [Fase 7 del plan general](00-plan-general.md#fase-7--profundidad-de-gestión).
 - **Depende de:** IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y carrera ([plan 14](14-carrera.md)). Se conecta con el staff (plan 29), los scrims (plan 20) y el scouting (plan 19), que aún no tienen plan: este define la interfaz que usarán.

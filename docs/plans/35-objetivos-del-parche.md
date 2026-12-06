@@ -1,6 +1,6 @@
 # Plan 35: objetivos que siguen el parche actual
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934); siguen #905, #910, #911, #912 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-03-12-2026).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** #888 (temporizadores de los fosos), #883 (torres del nexo) y el [plan 34](34-atributos-nuevos.md) (comparten `SIM_VERSION` y goldens).
 
