@@ -59,7 +59,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| A1 | «Continuar» juega día a día, en lotes como hoy, hasta la siguiente parada: un sorteo, una reunión de la directiva, tu serie o el fin de la temporada | Varias paradas el mismo día: sorteo, después directiva, después tu serie. Las series del día que van detrás de la tuya esperan a que la juegues (#1035) |
+| A1 | «Continuar» juega día a día, en lotes como hoy, hasta la siguiente parada: un sorteo, una reunión de la directiva, tu serie o el fin de la temporada | Varias paradas el mismo día: sorteo, después directiva, después tu serie. Las series del día que van detrás de la tuya esperan a que la juegues (#1035). «Un día» (#1074), bajo «Continuar», juega solo el día actual con el modo `day` y para en tu serie igual |
 | A2 | Mientras avanza, la fecha de la cabecera sube y el botón pasa a «Parar», que detiene al acabar el lote en curso | Cerrar la app durante el avance: al reabrir, la carrera está en el último lote guardado (plan 13, P2) |
 | A3 | Con «Al llegar tu serie: Simular» (plan 32), tu serie no para el avance: la juega el coach | El resultado sale en Inicio |
 | A4 | Tras la última serie del año, parada «Temporada terminada» con el resumen de objetivos; «Continuar» queda desactivado y su tooltip dice por qué ([P3](#5-decisiones-del-usuario-01-12-2026)) | Reabrir una carrera terminada lleva a ese resumen |
