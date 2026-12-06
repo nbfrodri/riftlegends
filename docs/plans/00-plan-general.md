@@ -4,13 +4,7 @@
 
 La decisión de stack está en el [ADR 0001](../decisions/0001-stack-tecnologico.md): **Electron + núcleo TypeScript + React**, con Godot + C# como plan B si el draft broadcast resulta demasiado caro de producir. El estilo visual es **Caja**, con barra lateral e icono Corte · Puntera ([ADR 0002](../decisions/0002-estilo-visual.md)). Este plan es el **mapa maestro**: fija la estructura, la arquitectura, las fases, sus criterios de salida y el índice de los **planes específicos** que se escribirán después, uno por sistema o función. No detalla la implementación de cada sistema; eso corresponde a cada plan específico.
 
-Al aprobarse, este plan se copia a `docs/plans/00-plan-general.md` en la rama `docs/stack-decision` y se hace commit (`docs(plan): add general roadmap`).
-
-### Paso previo: ordenar la documentación existente (en la misma rama)
-- **Mover** `reports/` y `research_notes/` a `docs/research/stack-2026-11/` (con `git mv`), añadir un `README.md` breve que indique que es un archivo histórico del 19-11-2026 y que la decisión vigente es el ADR 0001, y actualizar los enlaces del ADR. No se borran, porque son la evidencia del ADR y la base si se activa el plan B. Commit: `docs: move stack research to docs/research`.
-- **Actualizar `IDEA.md`:** cambiar el estado a "Idea; stack decidido (ADR 0001)"; en el §11, añadir la cláusula de Riot que prohíbe usar su PI en juegos, la coincidencia del nombre con la ERL polaca y la postura adoptada (riesgo asumido, sin assets de Riot en el repo ni en los binarios, descarga en tiempo de ejecución); en el §12, marcar como resueltas las preguntas de liga inicial (top primero, menores después), jugadores (reales con regens), visualización de partida (timeline y después minimapa), despido (no por ahora), draft local (no por ahora) y stack (ADR 0001); añadir que la UI tendrá i18n ES/EN. Commit: `docs(idea): update with stack and scope decisions`.
-
-Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido; el nombre se mantiene; repo privado con documentación en español y código en inglés; releases en un repo público aparte; UI con i18n ES+EN desde el inicio; PC gaming medio; pruebas en Arch Wayland y Windows; primer hito = draft rápido completo; primero las ligas top y después las menores; jugadores reales al inicio y regens después; sin despido ni draft local para dos jugadores por ahora; timeline de partida primero y minimapa después; DraftSim solo como fuente de ideas.
+Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido; el nombre se mantiene; repo público (desde el 22-11-2026) con documentación en español y código en inglés; releases en un repo público aparte; UI con i18n ES+EN desde el inicio; PC gaming medio; pruebas en Arch Wayland y Windows; primer hito = draft rápido completo; primero las ligas top y después las menores; jugadores reales al inicio y regens después; sin despido ni draft local para dos jugadores por ahora; timeline de partida primero y minimapa después; DraftSim solo como fuente de ideas.
 
 ## Principios transversales
 
@@ -58,7 +52,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 
 ### Fase 0 — Cimientos ✅ (terminada el 20-11-2026: planes 01 y 02, issues #12–#18 y #38–#45)
 - Monorepo, tooling, `verify`, CI en GitHub Actions (Linux en cada push; matriz con Windows solo en `main` y en tags), AGENTS.md, glosario de dominio (draft, pick, ban, fearless, split, serie…), plantilla de ADR, LICENSE MIT/Apache y aviso de Riot.
-- GitHub (pendiente al existir `package.json` y el CI): `.github/dependabot.yml` (npm y github-actions, semanal y agrupado), un workflow de auto-merge para los PRs patch/minor de Dependabot con el CI en verde, y añadir el check `verify` como obligatorio en el ruleset `protect-main`. Ya configurado: solo squash, borrado de ramas al fusionar, alertas y security updates de Dependabot, ruleset (sin borrado, sin force-push, historial lineal), labels, milestones por fase y plantillas.
+- GitHub, hecho: Dependabot semanal con auto-merge de patch y minor, ruleset `protect-main` (PR obligatorio, solo squash, historial lineal, sin force-push y los checks de CI obligatorios), borrado de ramas al fusionar, labels, milestones por fase y plantillas. Los checks y el flujo vigentes están en [AGENTS.md](../../AGENTS.md) y en el [registro](../decisions/README.md#repositorio-y-proceso).
 - Estilo visual elegido: **Caja** ([ADR 0002](../decisions/0002-estilo-visual.md)), con barra lateral izquierda de navegación → tokens en `packages/ui-kit`.
 - **Salida:** `pnpm verify` en verde en CI; app Electron vacía que arranca en Windows y en Arch Wayland; ADR 0002 aceptado.
 
@@ -68,7 +62,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **S7+S8 reducido:** NSIS y AppImage en máquinas limpias; draft ficticio sin red; descarga de Data Dragon interrumpida y reanudada.
 - **Salida:** se cumplen los criterios de descarte del ADR 0001, o se activa el plan B (A · Godot) con un ADR nuevo. El código de los spikes se tira o se rehace limpio.
 
-### Fase 2 — Hito 1: Draft rápido completo (vertical slice)
+### Fase 2 — Hito 1: Draft rápido completo (vertical slice) ✅ (terminada el 25-11-2026: planes 04 a 10)
 - Reglas de draft (fases de pick y ban, lados, fearless, series Bo1/Bo3/Bo5, elección de lado del perdedor).
 - IA de draft explicable (utility AI con desglose por factor; personalidades como vectores de pesos; dificultad como ruido derivado del RNG).
 - Simulación de partida v1 (timeline por fases: líneas, objetivos, peleas, cierre; pivote estratégico) y pantalla de resultado con estadísticas básicas.
@@ -76,16 +70,17 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - Contenido: dataset ficticio y modo LoL real con la caché de Data Dragon.
 - **Salida:** jugar una serie Bo5 fearless contra la IA de principio a fin; golden tests de draft y partida; E2E Playwright del flujo.
 
-### Fase 3 — Pipeline de contenido real
+### Fase 3 — Pipeline de contenido real ✅ (terminada el 28-11-2026: plan 11)
 - `tools/data-pipeline`: snapshot de Leaguepedia (equipos, plantillas y ligas top de 2026) en JSON versionado, con atribución CC BY-SA; sync de Data Dragon por parche; atributos de jugadores derivados de estadísticas (Oracle's Elixir o gol.gg cuando estén disponibles).
 - Gestión de la caché de assets (integridad, reanudación, versión).
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
+- **Estado:** en curso (paso 0 del orden de trabajo hecho).
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
-- Nivel, objetos simplificados y ultis con enfriamientos reales (#338, #339); head2head en la partida (#337).
+- Nivel y objetos simplificados (#338, pendiente); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
 - **Salida:** bandas Monte Carlo del plan 08 en verde y goldens con `SIM_VERSION` subida.
 
 #### Orden de trabajo (aprobado el 03-12-2026)
@@ -96,7 +91,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 
 | # | Issue | Qué | Depende de |
 | --- | --- | --- | --- |
-| 0 | #883, #904 | Torres del nexo y objetivos a su segundo (PR #922 y #934, en cola) | — |
+| 0 | #883, #904 | Torres del nexo y objetivos a su segundo (hecho en #934; el #922 se cerró sin fusionar) | — |
 | 1 | #935 | Recalibrar K20, K16 y K6 | #904 |
 | 2 | #326 | Estadísticas por rol y nota por rol | — |
 | 3 | #905 | Anciano seis minutos tras el alma | #904 |
@@ -124,7 +119,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | 25 | #410 | Víctimas del bot por rol | — |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
 
-**En paralelo** (sin `SIM_VERSION`)
+**En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903 y #916; el resto sigue abierto.
 
 | Issue | Qué | Cuándo |
 | --- | --- | --- |
@@ -141,6 +136,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | #358 | UI de identidades, causas, ultis y estadísticas por rol | al final |
 
 ### Fase 4 — Competición
+- **Estado:** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA), #661, #670, #773 y #1075 (UI, tests y reglas).
 - Formatos: liga, grupos, Swiss propio (restricciones de región, sin revanchas) y eliminatorias simple y doble; calendario y ligas top; First Stand, MSI y Worlds.
 - **Formatos como datos, configurables al crear la carrera** (decisión del 22-11-2026): por defecto, el formato real de la temporada de cada competición (p. ej. tres splits con round robin y playoffs de doble eliminación; Swiss en Worlds). Al crear la carrera, el usuario puede cambiar por competición: número de splits, vueltas del round robin, Bo1/Bo3/Bo5 por fase, grupos o Swiss, eliminación simple o doble y plazas internacionales por región. Queda fijo durante la carrera salvo para temporadas futuras. Los mismos bloques sirven al modo Torneo.
 - Modo **Torneo** (IDEA §6) como primer consumidor ([plan 31](../archive/plans/31-competicion-y-torneo.md)).
@@ -154,6 +150,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
+- **Estado:** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar y el E2E de un split reabierto. Quedan tests de persistencia, medidas y detalles de UI ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
@@ -234,20 +231,20 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 02 | Estilo visual y `ui-kit` (ADR 0002) | 0 |
 | 03 | Spikes S1+S2, S3 y S7+S8 | 1 |
 | 04 | [Contratos de IPC, comandos y hechos](../archive/plans/04-contratos-ipc.md) (hecho) | 2 |
-| 05 | [RNG, determinismo y golden tests](05-rng-determinismo.md) | 2 |
+| 05 | [RNG, determinismo y golden tests](05-rng-determinismo.md) (hecho) | 2 |
 | 06 | [Reglas de draft y series (fearless)](../archive/plans/06-reglas-de-draft.md) (hecho) | 2 |
 | 07 | [IA de draft explicable y personalidades](../archive/plans/07-ia-de-draft.md) (hecho) | 2 |
-| 08 | [Simulación de partida v1 y timeline](08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (propuesta) · [Tiempos de muerte y disponibilidad por jugador](08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (propuesta) y [Definitivas y hechizos como recursos](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada) y [Atributos por jugador](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762) (aprobada) | 2–3 |
+| 08 | [Simulación de partida v1 y timeline](08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (aprobada, en curso) · [Tiempos de muerte y disponibilidad por jugador](08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (aprobada, en curso) y [Definitivas y hechizos como recursos](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada; definitivas y hechizos, hechos) y [Atributos por jugador](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762) (aprobada) | 2–3 |
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
-| 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) | 3 |
-| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) | 4 |
-| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (aprobado) | 5 |
+| 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
+| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho en lo esencial) | 4 |
+| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho; quedan #968, #975, #981 y #982) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens | 6 |
 | 17 | Mercado, contratos y offseason | 6 |
-| 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado) | 7 |
+| 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | Scouting e información imperfecta | 7 |
 | 20 | Entrenamiento y scrims | 7 |
 | 21 | Moral y química | 7 |
@@ -257,15 +254,15 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 25 | Empaquetado y repo de releases | 11 |
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
-| 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (aprobado) | 5 |
+| 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
 | 29 | Staff: contratación, roles y draft delegado | 6 |
 | 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
-| 32 | [Ajustes con pestañas](32-ajustes.md) (aprobado) | 4 y 11 |
-| 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (aprobado) | 4 |
-| 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (propuesta) | 3.5 y 5 |
-| 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado) | 3.5 |
-| 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado) | 3.5 |
+| 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
+| 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |
+| 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (aprobado, en curso) | 3.5 y 5 |
+| 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado, en curso) | 3.5 |
+| 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado, en curso) | 3.5 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 
 ## Riesgos y dependencias clave
@@ -278,6 +275,5 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 
 ## Verificación de este plan
 
-- Copiado a `docs/plans/00-plan-general.md` y commit en `docs/stack-decision`.
 - Cada fase define su salida como un criterio comprobable (test, E2E o prueba manual en Windows y Arch Wayland) y cada plan específico la refina.
 - Revisión periódica: al terminar cada fase se actualiza este documento (estado, desviaciones y ADR nuevos).
