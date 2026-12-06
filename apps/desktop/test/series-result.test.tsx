@@ -240,7 +240,7 @@ test("each role pairs the blue and the red player, blue on the left", async () =
 	roles.forEach((role, i) => {
 		const names = within(blocks[i] as HTMLElement)
 			.getAllByRole("rowheader")
-			.map((h) => h.textContent);
+			.map((h) => h.querySelector(".truncate")?.textContent);
 		// Map 2: Shoal is blue.
 		expect(names).toEqual([handles[`s-${role}`], handles[`f-${role}`]]);
 	});

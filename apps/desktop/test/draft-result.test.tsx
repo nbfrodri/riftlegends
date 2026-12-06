@@ -169,7 +169,7 @@ describe("game result (U9)", () => {
 			const block = blocks.find((b) =>
 				within(b)
 					.getAllByRole("rowheader")
-					.some((h) => h.textContent === handleOf(p.player)),
+					.some((h) => within(h).queryByText(handleOf(p.player) as string)),
 			) as HTMLElement;
 			const cells = within(block).getAllByRole("cell");
 			const blue = block.querySelectorAll("[data-side=blue]");

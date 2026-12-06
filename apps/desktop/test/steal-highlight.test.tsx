@@ -170,19 +170,25 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 				game: 1,
 				winner: "forge",
 				duration: 1800,
-				players: ["b-top", "b-jungle", "r-top", "r-jungle"].map((id) => ({
-					player: id,
-					champion: "c1",
-					team: id.startsWith("b") ? "forge" : "shoal",
-					kills: 0,
-					deaths: 0,
-					assists: 0,
-					gold: 0,
-					damage: 0,
-					participation: 0,
-					vision: 0,
-					rating: 50,
-				})),
+				players: ["b", "r"]
+					.flatMap((side) =>
+						["top", "jungle", "mid", "bot", "support"].map(
+							(role) => `${side}-${role}`,
+						),
+					)
+					.map((id) => ({
+						player: id,
+						champion: "c1",
+						team: id.startsWith("b") ? "forge" : "shoal",
+						kills: 0,
+						deaths: 0,
+						assists: 0,
+						gold: 0,
+						damage: 0,
+						participation: 0,
+						vision: 0,
+						rating: 50,
+					})),
 				decisive: [],
 			},
 		],
@@ -198,10 +204,10 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(within(steals).getByText("Robo").tagName).toBe("STRONG");
 	expect(steals.textContent).toContain("25:30");
 	expect(steals.textContent).toContain("Bluejungle roba el barón a Shoal");
-	const row = screen.getByText("Bluejungle").closest("tr") as HTMLElement;
+	const row = screen.getByText("Bluejungle").closest("th") as HTMLElement;
 	expect(smite(within(row).getByLabelText("1 robo de objetivo"))).toBe(true);
 	expect(smite(within(steals).getByText("Robo"))).toBe(true);
-	const red = screen.getByText("Redjungle").closest("tr") as HTMLElement;
+	const red = screen.getByText("Redjungle").closest("th") as HTMLElement;
 	expect(within(red).queryByLabelText(/robo/)).toBeNull();
 	// #1065, #1067: with steals beyond the three disputes the section scrolls in its
 	// column instead of pushing the page past the window; the E2E
