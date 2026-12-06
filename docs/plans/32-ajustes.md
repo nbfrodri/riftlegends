@@ -1,6 +1,6 @@
 # Plan 32 — Ajustes con pestañas
 
-- **Estado:** aprobado (29-11-2026), troceado en #691 a #703 con las [decisiones del usuario](#5-decisiones-del-usuario-29-11-2026). Issue #681.
+- **Estado:** hecho salvo las actualizaciones dentro de la app (#703, Fase 11); aprobado (29-11-2026) y troceado en #691 a #703 con las [decisiones del usuario](#5-decisiones-del-usuario-29-11-2026). Issue #681.
 - **Fase:** transversal. Las pestañas y los ajustes de juego entran ya; las actualizaciones necesitan además el empaquetado de la Fase 11 ([plan general](00-plan-general.md#fase-11--distribución)).
 - **Depende de:** nada para las pestañas. Las actualizaciones dependen del plan 25 (empaquetado y publicación de releases), que aún no existe.
 
