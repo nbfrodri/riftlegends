@@ -226,7 +226,11 @@ export function SwissRounds({
 								<div
 									key={pool.id}
 									role="group"
-									aria-label={record(pool.wins, pool.losses)}
+									aria-label={
+										!uniform && pool.series
+											? `${record(pool.wins, pool.losses)} ${formatName(formatsOf(pool.series))}`
+											: record(pool.wins, pool.losses)
+									}
 									className="absolute inset-x-0 rounded-control border border-line bg-panel/40"
 									style={{ top: pool.y, height: pool.height }}
 								>
