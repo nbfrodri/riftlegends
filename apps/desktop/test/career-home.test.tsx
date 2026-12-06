@@ -271,6 +271,85 @@ test("the English home and Continue", async () => {
 	expect(sidebar.getByRole("button", { name: "Continue" })).toBeTruthy();
 });
 
+test("One day plays only today's series: the career stops at the next day with series", async () => {
+	mySeries.set("simulate");
+	careers.create({ name: "Forge 2026" });
+	const { user, sidebar, ask } = await openCareer();
+	const date = () =>
+		screen.getByRole("complementary").querySelector("time")?.dateTime;
+	const today = ((await ask("career.overview")) as Overview).day as number;
+	const dateBefore = date();
+	await next(user, sidebar, "Un día");
+	const tomorrow = ((await ask("career.overview")) as Overview).day as number;
+	expect(tomorrow).toBeGreaterThan(today);
+	expect(date()).not.toBe(dateBefore);
+	// Today's series are played, nothing between and nothing after.
+	const slots = (await ask("competition.schedule", {
+		fromDay: today,
+		toDay: tomorrow + 30,
+	})) as { day: number; status: string }[];
+	for (const { day, status } of slots) {
+		if (day === today) expect(status).toBe("played");
+		else expect(status).not.toBe("played");
+		expect(day < tomorrow && day > today).toBe(false);
+	}
+	await next(user, sidebar, "Un día");
+	expect(((await ask("career.overview")) as Overview).day).toBeGreaterThan(
+		tomorrow,
+	);
+});
+
+test("One day stops at the user's series like Continuar, and says why it is off", async () => {
+	careers.create({ name: "Forge 2026" });
+	const { user, sidebar, ask, teamName } = await openCareer();
+	const { next: first } = (await ask("career.overview")) as Overview;
+	const rival = await teamName(first?.opponent as string);
+	const target = first?.day as number;
+	// Day by day until the user's series is the day's: its pre-series opens.
+	for (let guard = 0; guard < 120; guard++) {
+		if (screen.queryByRole("dialog", { name: /^Tu serie contra / })) break;
+		await next(user, sidebar, "Un día");
+	}
+	await screen.findByRole("dialog", { name: `Tu serie contra ${rival}` });
+	expect(((await ask("career.overview")) as Overview).day).toBe(target);
+	await user.click(
+		within(await screen.findByRole("dialog")).getByRole("button", {
+			name: "Cerrar",
+		}),
+	);
+	const description = `Tu serie contra ${rival} está pendiente.`;
+	// Like Continuar, it reopens the waiting series and says why.
+	await user.click(
+		sidebar.getByRole("button", { name: "Un día", description }),
+	);
+	expect(
+		await screen.findByRole("dialog", { name: `Tu serie contra ${rival}` }),
+	).toBeTruthy();
+});
+
+test("while a run plays, One day is off; the English name and the collapsed icon", async () => {
+	mySeries.set("simulate");
+	careers.create({ name: "Forge 2026" });
+	const apis = careers.apis();
+	const send = apis.core.send;
+	apis.core.send = (async (command) => {
+		await new Promise((resolve) => setTimeout(resolve, 15));
+		return send(command);
+	}) as typeof send;
+	const { user, sidebar } = await openCareer("en-US", apis);
+	const day = sidebar.getByRole("button", { name: "One day" });
+	await user.click(sidebar.getByRole("button", { name: "Continue" }));
+	await sidebar.findByRole("button", { name: "Stop" });
+	expect(day.getAttribute("aria-disabled")).toBe("true");
+	await user.click(sidebar.getByRole("button", { name: "Stop" }));
+	await sidebar.findByRole("button", { name: "Continue" });
+	await user.click(sidebar.getByRole("button", { name: "Collapse" }));
+	const collapsed = sidebar.getByRole("button", { name: "One day" });
+	expect(collapsed.textContent).toBe("");
+	expect(collapsed.getAttribute("data-tooltip")).toBe("One day");
+	await user.click(sidebar.getByRole("button", { name: "Expand" }));
+});
+
 test("collapsed, Continuar keeps its name in an icon button", async () => {
 	careers.create({ name: "Forge 2026" });
 	const { user, sidebar } = await openCareer();

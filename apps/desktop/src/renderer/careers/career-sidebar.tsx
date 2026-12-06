@@ -5,6 +5,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	ArrowLeftRight,
 	CalendarDays,
+	CalendarPlus,
 	Database,
 	Dumbbell,
 	History,
@@ -116,6 +117,8 @@ export interface CareerContinue {
 	/** From the click until the run's state is known. */
 	readonly busy: boolean;
 	readonly onContinue: () => void;
+	/** «Un día»: plays only today's series, then stops (#1074). */
+	readonly onDay: () => void;
 	readonly onStop: () => void;
 }
 
@@ -346,13 +349,22 @@ function ContinueButton({
 	blockedId: string;
 }) {
 	const { t } = useTranslation();
-	const { running, blocked, waiting, busy, onContinue, onStop } = advance;
+	const { running, blocked, waiting, busy, onContinue, onDay, onStop } =
+		advance;
 	const label = t(running ? "competition.advance.stop" : "career.continue");
 	const off = !running && (blocked !== null || busy);
 	const reason = running ? null : (blocked ?? waiting ?? null);
 	const Icon = running ? Square : Play;
+	// «Un día» is off for the same reasons, and while a run plays (#1074).
+	const dayLabel = t("career.oneDay");
+	const dayOff = running || off;
 	return (
-		<div className={cn("pb-2.5", expanded ? "px-3" : "grid px-1.5")}>
+		<div
+			className={cn(
+				"flex flex-col gap-1 pb-2.5",
+				expanded ? "px-3" : "items-center px-1.5",
+			)}
+		>
 			{reason && (
 				<span id={blockedId} hidden>
 					{reason}
@@ -379,6 +391,32 @@ function ContinueButton({
 						label
 					) : (
 						<Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+					)}
+				</Button>
+			</Tooltip>
+			<Tooltip
+				side="right"
+				disabled={expanded && (running || !reason)}
+				heading={expanded || !reason ? undefined : dayLabel}
+				content={running ? dayLabel : (reason ?? dayLabel)}
+			>
+				<Button
+					variant="secondary"
+					aria-label={expanded ? undefined : dayLabel}
+					aria-describedby={reason && !running ? blockedId : undefined}
+					disabled={dayOff}
+					focusableWhenDisabled
+					onClick={onDay}
+					className={
+						expanded
+							? "w-full py-1 text-[13px]"
+							: "size-[42px] justify-self-center p-0"
+					}
+				>
+					{expanded ? (
+						dayLabel
+					) : (
+						<CalendarPlus aria-hidden="true" size={18} strokeWidth={1.8} />
 					)}
 				</Button>
 			</Tooltip>

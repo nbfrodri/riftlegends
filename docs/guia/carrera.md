@@ -53,6 +53,8 @@ Tu serie para el día en su sitio: las series de ese día que van detrás de la 
 
 Mientras avanza, el botón dice «Parar». Si no se puede avanzar, dice por qué («Tu serie contra T1 está pendiente»).
 
+Debajo de «Continuar» está «Un día»: juega solo las series del día de la fecha y para, aunque no pase nada. Si ese día toca tu serie, para en ella y abre su previa, como «Continuar». Si toca un sorteo, abre su ceremonia y, al cerrarla, para sin jugar el día. Está desactivado por los mismos motivos y mientras avanza.
+
 ## Tu serie
 
 Antes de cada serie eliges:
@@ -70,7 +72,7 @@ En camino: la previa con la forma de los dos equipos y el cara a cara (#816) y l
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego y «Continuar». Inicio, Calendario, Mercado, Competición, Campeones y Base de datos; Plantilla, Entrenamiento, Noticias e Historial, «Próximamente» |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, Mercado, Competición, Campeones y Base de datos; Plantilla, Entrenamiento, Noticias e Historial, «Próximamente» |
 | Inicio | Próxima serie (clic para ver al rival), objetivos con su estado y puesto, últimas 5 series y tu clasificación |
 | Fin de temporada | La segunda temporada llega con la offseason (Fase 6) |
 

@@ -174,7 +174,7 @@ export function RunProgress({
 	const goal =
 		run.mode === "season"
 			? t(`competition.advance.until.${scope}`)
-			: run.mode === "day"
+			: run.mode === "day" || run.mode === "step"
 				? t("competition.advance.until.day")
 				: t("competition.advance.until.stage", {
 						competition: competitionName(t, run.target?.competition ?? ""),
