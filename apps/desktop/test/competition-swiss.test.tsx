@@ -182,8 +182,9 @@ describe("U7: Swiss by balance", () => {
 			within(
 				within(round("Round 2")).getByRole("group", { name: balance }),
 			).getByText(/^Bo\d$/).textContent;
-		expect(tag("1-0")).toBe("Bo3");
-		expect(tag("0-1")).toBe("Bo1");
+		// Each pool's name carries its format for screen readers too.
+		expect(tag("1-0 Bo3")).toBe("Bo3");
+		expect(tag("0-1 Bo1")).toBe("Bo1");
 	});
 
 	test("a Swiss played entirely at Bo3 says Bo3 on every round", async () => {
