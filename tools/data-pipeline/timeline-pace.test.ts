@@ -14,11 +14,10 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	goldEnd: null,
 	...fields,
 });
-const tower = (second: number, team: Team): GameDigest["objectives"][number] => [
-	second,
-	"tower",
-	team,
-];
+const tower = (
+	second: number,
+	team: Team,
+): GameDigest["objectives"][number] => [second, "tower", team];
 const inhibitor = (
 	second: number,
 	team: Team,
@@ -70,8 +69,9 @@ test("a mark stops being published where fewer than 30 games reach it", () => {
 			goldEnd: [1, 1],
 		}),
 	);
-	expect(paceAggregate([...long, ...longer]).gold.minutes.map((m) => m.minute))
-		.toEqual([5]);
+	expect(
+		paceAggregate([...long, ...longer]).gold.minutes.map((m) => m.minute),
+	).toEqual([5]);
 	const { gold } = paceAggregate([...long, ...longer, ...longer.slice(0, 1)]);
 	expect(gold.minutes.map((m) => m.minute)).toEqual([5, 10]);
 });
