@@ -103,11 +103,11 @@ test.each([
 		careers.create({ name: "Forge 2026" });
 		const { sidebar } = await openCareer(locale);
 		const buttons = sidebar.getAllByRole("button");
-		// The collapse button and «Continuar» head the sidebar; the sections follow.
+		// The collapse button, «Continuar» and «Un día» head the sidebar; the sections follow.
 		expect(buttons[1]?.textContent).toBe(
 			locale === "es-ES" ? "Continuar" : "Continue",
 		);
-		expect(buttons.slice(2).map((b) => b.getAttribute("aria-label"))).toEqual(
+		expect(buttons.slice(3).map((b) => b.getAttribute("aria-label"))).toEqual(
 			names,
 		);
 		const disabled = buttons
