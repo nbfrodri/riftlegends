@@ -1,7 +1,7 @@
 import { type MatchEvent, mapSnapshot } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { matchSetup } from "./fixtures/setup";
-import { type Contest, MATCH_CONTESTS, playMatch } from "./loop";
+import { type Contest, MATCH_CONTESTS, matchDuration, playMatch } from "./loop";
 import { playGame } from "./play";
 
 const SEEDS = [1, 2, 3, 7, 11, 42, 99, 123];
@@ -205,16 +205,20 @@ describe("map snapshots (Q4)", () => {
 	it("shows a fallen inhibitor with the second it is back until then (#904)", () => {
 		let seen = 0;
 		for (const seed of SEEDS) {
-			const { snapshots } = playGame(matchSetup({ seed }));
+			const { snapshots, events } = playGame(matchSetup({ seed }));
+			// The last snapshot is the map as the nexus falls (#1073).
+			const end = matchDuration(events.at(-1));
+			const readAt = (s: (typeof snapshots)[number]) =>
+				s === snapshots.at(-1) ? end : s.minute * 60;
 			for (const snapshot of snapshots) {
 				for (const side of ["blue", "red"] as const) {
 					for (const lane of LANES) {
 						const back = snapshot[side].inhibitors[lane];
 						if (back === null) continue;
 						seen++;
-						expect(back).toBeGreaterThan(snapshot.minute * 60);
+						expect(back).toBeGreaterThan(readAt(snapshot));
 						// Down at the end of every minute until it is back, then null.
-						const up = snapshots.find((s) => s.minute * 60 >= back);
+						const up = snapshots.find((s) => readAt(s) >= back);
 						if (up) expect(up[side].inhibitors[lane]).not.toBe(back);
 					}
 				}

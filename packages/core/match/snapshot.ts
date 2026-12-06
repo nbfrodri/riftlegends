@@ -31,13 +31,19 @@ const ROLE_ZONE: Record<Role, MatchEvent["zone"] | null> = {
 	support: "lane-bot",
 };
 
-const side = (state: MatchState, which: Side): MapSnapshot["blue"] => {
+/**
+ * One side of the map at second `end` of the game: as the minute ends, or as
+ * the nexus falls in the last snapshot. Nothing rebuilds after it (#1073).
+ */
+const side = (
+	state: MatchState,
+	which: Side,
+	end: number,
+): MapSnapshot["blue"] => {
 	const s = state[which];
 	/** The minute a buff ends, or null once it has ended. */
 	const until = (minute: number) => (minute > state.minute ? minute : null);
-	// Structures are back at a second of the game (#904); the snapshot is the
-	// map as the minute ends.
-	const end = state.minute * 60;
+	// Structures are back at a second of the game (#904).
 	const back = (second: number) => (second > end ? second : null);
 	const nexusRespawns = s.nexusTowers
 		.filter((second) => second > end)
@@ -95,8 +101,8 @@ export function trackSnapshots(initial: MatchState, content: MatchContent) {
 		}
 		return {
 			minute: state.minute,
-			blue: side(state, "blue"),
-			red: side(state, "red"),
+			blue: side(state, "blue", elapsed),
+			red: side(state, "red", elapsed),
 			pits: pitTimers(state),
 			players: stats.at(
 				minuteOf(elapsed),
