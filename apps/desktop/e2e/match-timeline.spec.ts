@@ -196,7 +196,7 @@ async function expectHeaderIconsCentred(page: Page) {
  * centred in a wide cell fails.
  */
 async function expectColumnsAligned(page: Page) {
-	const edges = await page.evaluate(() => {
+	const { width, edges } = await page.evaluate(() => {
 		const table = document.querySelector("table[aria-label='Cara a cara']");
 		if (!table) throw new Error("Missing face to face");
 		/** Painted extent of an element's text and icons, clipped to its box. */
@@ -229,30 +229,85 @@ async function expectColumnsAligned(page: Page) {
 			const edge = side === "blue" ? "left" : "right";
 			const header = headers[index];
 			if (!header) throw new Error(`Missing header ${index}`);
-			const cells = rows.map((row) => {
+			const headerBox = header.getBoundingClientRect();
+			const cells = rows.map((row, rowIndex) => {
 				const cell = row.children[index];
+				if (!cell) throw new Error(`Missing cell ${index}`);
 				const target =
 					index === 0 || index === 8
-						? cell?.querySelector("[data-part=name] > span")
+						? cell.querySelector("[data-part=name] > span")
 						: cell;
 				if (!target) throw new Error(`Missing cell ${index}`);
-				return Math.round(extent(target)[edge]);
+				const box = cell.getBoundingClientRect();
+				const figure =
+					index === 0 || index === 8 ? null : cell.firstElementChild;
+				let overflow = 0;
+				let numericStyle: string | undefined;
+				if (figure) {
+					numericStyle = getComputedStyle(figure).fontVariantNumeric;
+					// Include a late-game value alongside the simulation's actual figures.
+					const sample =
+						index === 1 || index === 7
+							? "12/10/18"
+							: index === 2 || index === 6
+								? "427"
+								: "28.914";
+					const nodes = [...figure.childNodes];
+					if (rowIndex === 0) figure.textContent = sample;
+					const range = document.createRange();
+					range.selectNodeContents(figure);
+					const text = range.getBoundingClientRect();
+					const content = figure.getBoundingClientRect();
+					overflow = Math.max(
+						content.left - text.left,
+						text.right - content.right,
+					);
+					if (rowIndex === 0) figure.replaceChildren(...nodes);
+				}
+				return {
+					textEdge: extent(target)[edge],
+					leftOffset: box.left - headerBox.left,
+					rightOffset: box.right - headerBox.right,
+					overflow,
+					numericStyle,
+				};
 			});
 			// The header's edge is its label's: its icon is centred over it (#589).
-			return { header: Math.round(extent(header, false)[edge]), cells };
+			return { index, header: extent(header, false)[edge], cells };
 		};
-		return [
-			...[0, 1, 2, 3].map((i) => column(i, "blue")),
-			...[5, 6, 7, 8].map((i) => column(i, "red")),
-		];
+		return {
+			width: innerWidth,
+			edges: [
+				...[0, 1, 2, 3].map((i) => column(i, "blue")),
+				...[5, 6, 7, 8].map((i) => column(i, "red")),
+			],
+		};
 	});
-	for (const { header, cells } of edges) {
+	for (const { index, header, cells } of edges) {
 		expect(cells).toHaveLength(5);
-		for (const cell of cells)
+		for (const {
+			textEdge,
+			leftOffset,
+			rightOffset,
+			overflow,
+			numericStyle,
+		} of cells) {
+			const label = `Column ${index} at ${width}px`;
+			expect(Math.abs(leftOffset), `${label} left edge`).toBeLessThanOrEqual(1);
+			expect(Math.abs(rightOffset), `${label} right edge`).toBeLessThanOrEqual(
+				1,
+			);
 			expect(
-				Math.abs(cell - header),
-				JSON.stringify(edges),
+				Math.abs(textEdge - header),
+				`${label} text edge`,
 			).toBeLessThanOrEqual(1);
+			expect(
+				overflow,
+				`${label} figure overflows its column`,
+			).toBeLessThanOrEqual(1);
+			if (numericStyle !== undefined)
+				expect(numericStyle, `${label} figures`).toContain("tabular-nums");
+		}
 	}
 }
 
@@ -321,6 +376,22 @@ test("replays a drafted game and continues to its result", async ({
 		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
 		await expect(faceToFace).toBeInViewport({ ratio: 1 });
 		await expect(faceToFace.getByRole("row")).toHaveCount(7);
+		for (const size of [
+			{ width: 1280, height: 720 },
+			{ width: 1366, height: 768 },
+			{ width: 1920, height: 1080 },
+		]) {
+			await page.setViewportSize(size);
+			await expect(faceToFace).toBeInViewport({ ratio: 1 });
+			await expectColumnsAligned(page);
+			if (size.width !== 1366)
+				await page.screenshot({
+					path: testInfo.outputPath(
+						`face-to-face-${size.width}x${size.height}.png`,
+					),
+				});
+		}
+		await page.setViewportSize({ width: 1280, height: 720 });
 		// #450: each stat header (icon and label) keeps clear of its neighbours.
 		const headerGaps = await faceToFace.evaluate((table) => {
 			const boxes = [...table.querySelectorAll("thead th[scope=col]")]
