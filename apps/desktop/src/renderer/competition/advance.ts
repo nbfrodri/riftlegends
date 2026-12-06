@@ -21,8 +21,11 @@ type ScheduleSlot = ReturnType<typeof competitionViews.schedule.parse>[number];
 /** Series per request: a busy day of a real season takes seconds (#584). */
 const BATCH_SERIES = 2;
 
-/** `stop`: the career's «Continuar», until the next stop (plan 14, A1). */
-export type AdvanceMode = "day" | "stage" | "season" | "stop";
+/**
+ * `stop`: the career's «Continuar», until the next stop (plan 14, A1). `step`:
+ * the career's «Un día» (#1074), one day, with a draw as a stop like `stop`.
+ */
+export type AdvanceMode = "day" | "stage" | "season" | "stop" | "step";
 
 /**
  * Where a run stopped, in the order the screen shows them: a draw's ceremony,
@@ -230,7 +233,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 						: null;
 				const toDay = resumed
 					? resumed.toDay
-					: mode === "day"
+					: mode === "day" || mode === "step"
 						? fromDay + 1
 						: (target?.endDay ?? seasonEnd(current));
 				const plan = {
@@ -315,7 +318,9 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					if (
 						stopped.current ||
 						(closed &&
-							(mode === "day" || (target && finished(current, target))))
+							(mode === "day" ||
+								mode === "step" ||
+								(target && finished(current, target))))
 					)
 						break;
 					// A draw known today stops the run once the day is closed (SV20).
@@ -330,7 +335,10 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 					// The run goes on after the ceremonies if only a draw stopped
 					// it, except in a career, where the draw is a stop (A1).
 					resume.current =
-						reason === "draw" && current.day !== null && mode !== "stop"
+						reason === "draw" &&
+						current.day !== null &&
+						mode !== "stop" &&
+						mode !== "step"
 							? { ...plan, day: current.day }
 							: null;
 					if (resume.current) handedOff = true;

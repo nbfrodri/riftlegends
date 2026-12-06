@@ -42,7 +42,7 @@ Tu serie para el día en su sitio: las series de ese día que van detrás de la 
 
 Mientras avanza, el botón dice «Parar». Si no se puede avanzar, dice por qué («Tu serie contra T1 está pendiente»).
 
-Debajo de «Continuar» está «Un día»: juega solo las series del día de la fecha y para, aunque no pase nada. Si ese día toca tu serie, para en ella y abre su previa, como «Continuar». Está desactivado por los mismos motivos y mientras avanza.
+Debajo de «Continuar» está «Un día»: juega solo las series del día de la fecha y para, aunque no pase nada. Si ese día toca tu serie, para en ella y abre su previa, como «Continuar». Si toca un sorteo, abre su ceremonia y, al cerrarla, para sin jugar el día. Está desactivado por los mismos motivos y mientras avanza.
 
 ## Tu serie
 
