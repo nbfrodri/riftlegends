@@ -29,11 +29,14 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 ## Despido y ofertas (próximamente)
 
-En camino (plan 14, §6, #1059). Al crear la carrera hay una casilla, «Despido y cambios de club», **activada por defecto**.
+En camino (plan 14, §6, #1059). Al crear la carrera hay una casilla, «Despido y cambios de club», **activada por defecto**; no se cambia después.
 
-- **Con ella:** si incumples los objetivos de forma grave, la directiva te despide al acabar la temporada. Otros clubes pueden ofrecerte banquillo, mejor cuanto mayor sea tu reputación; si aceptas, cambias de club y la carrera sigue con todo su historial.
-- **Despedido y sin ofertas:** esperas unas semanas del juego a que lleguen; pueden venir de equipos peores. Si acaba el plazo sin aceptar ninguna, la carrera termina y queda en solo lectura.
-- **Sin ella:** los veredictos solo informan, como ahora.
+- **Confianza de la directiva:** un medidor en Inicio. Sube con cada objetivo cumplido y baja con cada incumplido. A cero, te despiden. Solo llega a cero con un fallo grave (todos los objetivos de una temporada) o repetido (más de la mitad dos temporadas seguidas). No hay despido en tu primera temporada ni en la primera con un club nuevo.
+- **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. A mitad de temporada solo llegan de clubes que acaban de despedir a su manager. En otra región, el idioma de trabajo cuenta. Con club, puedes ignorarlas.
+- **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta. Si entonces no tienes club, la carrera termina y queda en solo lectura.
+- **Reputación:** de 0 a 10.000; pesan tus puestos de las últimas 3 temporadas (40 %), tus títulos e internacionales (30 %) y el nivel de la liga donde los lograste (30 %).
+- **Tu trayectoria:** la ficha del manager, que no tiene atributos propios (las mejoras vienen del staff). Una página con tus clubes y fechas, resultados por temporada, trofeos, despidos y reputación.
+- **Sin la casilla:** los veredictos solo informan, como ahora. Las carreras anteriores abren sin despido y pueden activarlo una vez.
 
 ## Avanzar con «Continuar»
 

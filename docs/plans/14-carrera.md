@@ -293,20 +293,22 @@ El usuario aceptó las seis recomendaciones.
 
 ## 6. Ampliación: despido y cambios de club (#1059)
 
-- **Estado:** propuesta, a la espera de que el usuario apruebe las [preguntas abiertas](#64-preguntas-abiertas).
+- **Estado:** decisiones del usuario del 06-12-2026 recogidas en [§6.4](#64-decisiones-del-usuario-06-12-2026); pendiente de troceado en issues.
 - **Fase:** 6 (necesita la offseason y la segunda temporada, y los veredictos de la Fase 5).
-- **Decidido por el usuario (05-12-2026):** opción **«Despido y cambios de club»** al crear la carrera, **activada por defecto**. Con ella, la directiva puede despedirte si incumples los objetivos de forma grave; otros clubes te ofrecen banquillo al acabar la temporada o tras un despido, según tu reputación; aceptar cambia de club y conserva la carrera. Despedido y sin ofertas, **esperas ofertas** unas semanas del juego (pueden venir de equipos peores); si se acaba el plazo, fin de la carrera. Sin la opción, los veredictos solo informan, como en la Fase 5.
+- **Decidido por el usuario (05-12-2026):** opción **«Despido y cambios de club»** al crear la carrera, **activada por defecto**. Con ella, la directiva puede despedirte si incumples los objetivos de forma grave; otros clubes te ofrecen banquillo según tu reputación; aceptar cambia de club y conserva la carrera. Despedido y sin ofertas, **esperas ofertas**; si se acaba el plazo, fin de la carrera. Sin la opción, los veredictos solo informan, como en la Fase 5.
 
 ### 6.1 Cómo se le explica al jugador
 
-Al crear la carrera decides si la directiva puede despedirte («Despido y cambios de club», activada por defecto). Si lo está, un mal año tiene consecuencias: tras el veredicto del último split, la directiva puede despedirte. También puedes recibir ofertas de otros clubes, y cuanto mejor sea tu reputación, mejores serán. Si aceptas una oferta, cambias de club y tu historial se conserva. Si te despiden y nadie te llama, esperas ofertas unas semanas del juego, aunque vengan de equipos peores; si pasa el plazo sin aceptar ninguna, la carrera termina.
+Al crear la carrera decides si la directiva puede despedirte («Despido y cambios de club», activada por defecto). Si lo está, en Inicio ves la **confianza de la directiva**: sube con cada objetivo cumplido, baja con cada incumplido y, si llega a cero, te despiden. Otros clubes te ofrecen banquillo, sobre todo en la pretemporada, y mejores cuanto mayor sea tu reputación; si aceptas, cambias de club y tu historial se conserva. Si te despiden y nadie te llama, esperas ofertas hasta el inicio de la próxima temporada, aunque vengan de equipos peores; si entonces no tienes club, la carrera termina. «Tu trayectoria» reúne tus clubes, resultados, trofeos, despidos y reputación.
 
 | Dónde | Qué ve |
 | --- | --- |
 | Nueva carrera | La casilla «Despido y cambios de club», marcada, con una frase de lo que implica |
-| Reunión de la directiva | Tras el veredicto, «Seguirás en el cargo» o «La directiva te despide» con los objetivos que lo motivan |
-| Ofertas | Lista de clubes con su liga, puesto y plazo para responder; «Aceptar» y «Rechazar». Tu reputación, con el desglose de lo que la forma |
-| Espera | Tras un despido sin ofertas: días que quedan y «Continuar» para esperar; «Continuar» se desactiva con una oferta pendiente que hay que responder |
+| Inicio | El medidor de confianza de la directiva, con lo que la subió o bajó |
+| Reunión de la directiva | Tras el veredicto, «Seguirás en el cargo» o «La directiva te despide» y los objetivos que lo motivan |
+| Ofertas | Club, liga, puesto, idioma de trabajo y plazo; «Aceptar» y «Rechazar». La reputación, con su desglose |
+| Espera | Tras un despido sin ofertas, «Continuar» avanza hasta la siguiente oferta y se para en ella |
+| Tu trayectoria | Clubes y fechas, resultados por temporada, trofeos, despidos y reputación |
 | Fin de la carrera | Resumen del historial; la carrera se abre en solo lectura |
 
 Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas-próximamente).
@@ -318,101 +320,131 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas-próximamente)
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | D1 | `career.create` acepta `sacking: boolean`, `true` por defecto; queda en el hecho de creación y en el estado | Campo ausente: `true`. Valor que no es booleano: `invalid-format` |
-| D2 | **Sin la opción nunca hay despido ni ofertas**: ninguna temporada, con cualquier semilla y objetivos incumplidos, produce hechos `career.sacked` ni `career.offer*` (propiedad, fast-check) | Todos los objetivos incumplidos, cinco temporadas seguidas |
+| D2 | **Sin la opción nunca hay despido ni ofertas**: ninguna temporada, con cualquier semilla y objetivos incumplidos, produce hechos `career.sacked` ni `career.offer*` | Todos los objetivos incumplidos, cinco temporadas seguidas (propiedad, fast-check) |
 | D3 | La opción no cambia la simulación: con y sin ella, mismos hechos de temporada hasta el primer veredicto que cambie algo | Misma semilla y equipo |
-| D4 | La pantalla «Nueva carrera» muestra la casilla marcada y manda su valor; el texto dice qué implica | ES y EN; teclado completo |
+| D4 | «Nueva carrera» muestra la casilla marcada y manda su valor; el texto dice qué implica | ES y EN; teclado completo |
+| D11 | La opción es fija durante la carrera: no hay comando para cambiarla | Excepción: una carrera anterior a la opción puede activarla una sola vez (I6) |
 
-#### Despido
-
-| ID | Comportamiento | Caso límite |
-| --- | --- | --- |
-| D5 | El despido es una función pura de los veredictos de la temporada (`career/sacking.ts`, sin RNG): mismos veredictos y umbrales, misma decisión con cualquier semilla (propiedad) | Sin veredictos (liga sin splits y sin objetivo de temporada): no hay despido |
-| D6 | Con los umbrales de [S1](#64-preguntas-abiertas), un incumplimiento grave despide y uno leve no | Justo en el umbral: no despide un objetivo menos, sí uno más |
-| D7 | La decisión se toma una vez, al resolverse el último objetivo de la temporada, en el mismo bloque de hechos, y la reunión muestra el veredicto y el despido juntos | Objetivo de temporada que se resuelve después del último split: se espera a él |
-| D8 | Despedido, `career.sacked { season, missed, reason }` deja al usuario sin club hasta que acepte una oferta; no se puede avanzar la temporada ni jugar series | Cerrar y reabrir tras el despido: sigue despedido |
-| D9 | Una racha de temporadas con incumplimientos leves se acumula según [S1](#64-preguntas-abiertas) | Una temporada cumplida entre medias reinicia la cuenta |
-| D10 | El despido no ocurre en la primera temporada si [S2](#64-preguntas-abiertas) lo protege | Carrera que empieza a mitad de contenido: cuenta desde su primera temporada |
-
-#### Reputación y ofertas
+#### Confianza de la directiva y despido
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| R1 | `reputation(career)` es una función pura de los hechos (puestos finales, títulos, internacionales y nivel de la liga) en punto fijo (escala 10.000) y da el desglose por conceptos | Primera temporada: parte del puesto del equipo en su liga |
-| R2 | La reputación no se guarda: se recalcula desde los hechos y es la misma al reabrir (como las proyecciones) | Carrera de cinco temporadas reabierta en un punto cualquiera |
-| R3 | Más reputación nunca da peores ofertas: el nivel máximo de club ofrecible no baja al subir la reputación (propiedad) | Reputación en el mínimo y en el máximo |
-| O7 | Al acabar cada temporada, con la opción, el núcleo genera 0 a N ofertas con un flujo de RNG propio (`career.offers`, derivado de la semilla, la temporada y el día); mismas entradas, mismas ofertas | Otra semilla: otras ofertas. Misma semilla con y sin cerrar la app en medio: las mismas |
-| O8 | Cada oferta es de un club distinto del tuyo, de una liga que existe en el contenido y con plaza posible por las reglas de importados (plan 21) | Liga con plazas de importados llenas; contenido ficticio con una sola liga |
-| O9 | Una oferta lleva `club`, `expires` (día) y `offerId`; solo puede haber una por club | Dos ofertas del mismo club el mismo día: una |
-| O10 | Un equipo que no tiene sentido ofrecer (el actual, o uno que acaba de despedirte) no sale | El único otro club posible: sale una oferta |
-| O11 | Una oferta caduca en su día: `career.offerExpired` y desaparece de la lista | Caduca el mismo día que llega otra |
+| T1 | `boardTrust(career)` es una función pura de los veredictos (`career/sacking.ts`, sin RNG): sube con cada objetivo cumplido y baja con cada incumplido, con el desglose por objetivo. Misma entrada, mismo valor con cualquier semilla (propiedad) | Sin objetivos (liga sin splits y sin objetivo de temporada): no cambia |
+| T2 | **Calibración:** la confianza solo llega a cero con un fallo grave (todos los objetivos de una temporada incumplidos) o repetido (más de la mitad incumplidos dos temporadas seguidas); un fallo aislado, nunca (propiedad sobre todas las combinaciones de veredictos de una y dos temporadas) | Justo en el umbral: un incumplimiento menos no despide, uno más sí |
+| T3 | Una temporada cumplida entre dos malas no las suma como seguidas | Cumplir solo el objetivo de temporada |
+| T4 | Inicio muestra el medidor y lo que lo movió; el lector anuncia el valor | Opción desactivada: no hay medidor |
+| D7 | Con confianza a cero, `career.sacked { season, reason }` se emite una vez, al resolverse el último objetivo de la temporada, en el mismo bloque de hechos; la reunión muestra veredicto y despido juntos | Objetivo de temporada que se resuelve después del último split: se espera a él |
+| D8 | Despedido, el usuario no tiene club: no se puede jugar series ni avanzar la temporada sin su club hasta aceptar una oferta o acabar la espera | Cerrar y reabrir tras el despido: sigue despedido |
+| D10 | **Sin despido en tu primera temporada de la carrera ni en la primera con un club nuevo**, aunque la confianza llegue a cero | Cambio de club a mitad de temporada: esa temporada también cuenta como primera |
+
+#### Reputación
+
+| ID | Comportamiento | Caso límite |
+| --- | --- | --- |
+| R1 | `reputation(career)` va de 0 a 10.000 en punto fijo: 40 % puestos de las últimas 3 temporadas, 30 % títulos e internacionales y 30 % nivel de la liga donde se lograron; da el desglose | Menos de 3 temporadas: pesa lo que hay |
+| R2 | El valor inicial sale del club con el que arrancas (su puesto y el nivel de su liga) | Equipo último de una liga menor: valor bajo, nunca negativo |
+| R3 | No se guarda: se recalcula desde los hechos y es la misma al reabrir en cualquier punto | Carrera de cinco temporadas |
+| R4 | Más reputación nunca da peores ofertas: el nivel máximo de club ofrecible no baja al subir (propiedad) | Reputación en el mínimo y en el máximo |
+| R5 | Un título en una liga fuerte pesa más que el mismo puesto en una débil | Mismo puesto en dos ligas |
+
+#### Ofertas
+
+| ID | Comportamiento | Caso límite |
+| --- | --- | --- |
+| O7 | La ventana principal es la **pretemporada**, tengas club o no: el núcleo genera 0 a N ofertas con un flujo de RNG propio (`career.offers`, derivado de semilla, temporada y día); mismas entradas, mismas ofertas | Otra semilla: otras ofertas. Con y sin cerrar la app en medio: las mismas |
+| O12 | **A mitad de temporada** solo llegan ofertas de clubes con la vacante abierta, es decir, que acaban de despedir a su manager (`career.vacancyOpened`); con la opción desactivada no hay vacantes que ofrecer | Liga sin ningún despido de la IA: ninguna oferta |
+| O13 | La calidad de los clubes ofrecidos depende de la reputación y baja cuanto más esperas despedido | Reputación máxima tras mucha espera: sigue habiendo ofertas |
+| O8 | Cualquier liga y región del contenido, también segunda división; nunca el club actual ni el que acaba de despedirte | Contenido ficticio con una sola liga |
+| O14 | En otra región, la oferta lleva el idioma de trabajo del club y aplica la regla ya decidida (IDEA §7): quien no lo habla, comunica peor hasta aprenderlo | Mismo idioma: sin penalización |
+| O15 | Oferta de un equipo de segunda división: solo con ascensos activados en la carrera (decisión del 23-11) hay camino de ascenso; por defecto (franquicias), sigue en su liga | Carrera con franquicias: sin ascenso |
+| O9 | Una oferta lleva `offerId`, `team`, `expires` y `kind` (`preseason` o `vacancy`); solo una por club | Dos del mismo club el mismo día: una |
+| O11 | Una oferta caduca en su día (`career.offerExpired`) y sale de la lista | Caduca el mismo día que llega otra |
+| C6 | **Con club, las ofertas se pueden ignorar** y caducan; «Continuar» no se para en ellas | Oferta que vence antes de la siguiente parada |
 
 #### Cambiar de club
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| C1 | `career.acceptOffer { offerId }` cambia el equipo de la carrera, rechaza las demás ofertas (`career.offerExpired`) y fija los objetivos del club nuevo (O1) al empezar su temporada | Aceptar durante la temporada o tras un despido: mismos hechos |
-| C2 | **La carrera se conserva**: mismo fichero, mismo id, misma fecha, palmarés y proyecciones anteriores; el historial lleva el club de cada temporada | Volver a un club en el que ya estuviste |
-| C3 | Con el cambio, el club anterior pasa a ser un equipo de la IA y el nuevo deja de serlo en el mismo bloque de hechos; sus series pendientes las juega el usuario | Cambio con una serie del club anterior a medias: no se permite, la oferta espera a que acabe |
-| C4 | Comandos idempotentes por `expectedPosition` (plan 04): aceptar dos veces no cambia dos veces | Aceptar una oferta ya caducada: `offer-expired` |
-| C5 | `career.declineOffer` quita la oferta; rechazarlas todas con club propio sigue la carrera | Rechazar estando despedido: sigue la espera |
-| C6 | Quien tiene un club y recibe una oferta puede ignorarla; la carrera no se para en una oferta que no vence | Oferta que vence antes de la siguiente parada |
+| C1 | `career.acceptOffer { offerId }` cambia el equipo de la carrera y rechaza las demás ofertas (`career.offerExpired`) | Aceptar en pretemporada, a mitad de temporada o tras un despido: mismos hechos de cambio |
+| C7 | **A mitad de temporada** sigues la temporada del club nuevo desde ese punto (sus series ya jugadas son de la IA) y su directiva te fija objetivos al llegar (`career.objectivesSet`), contando solo lo que queda | Llegar con un split a medias: el objetivo se calcula sobre lo que queda |
+| C2 | **La carrera se conserva**: mismo fichero, id, fecha, palmarés y proyecciones; el historial lleva el club de cada temporada | Volver a un club en el que ya estuviste |
+| C3 | El club anterior pasa a la IA y el nuevo deja de serlo en el mismo bloque de hechos | Serie del club anterior a medias: la oferta espera a que acabe |
+| C4 | Comandos idempotentes por `expectedPosition`: aceptar dos veces no cambia dos veces | Oferta caducada: `offer-expired` |
+| C5 | `career.declineOffer` quita la oferta; despedido, la espera sigue | Rechazar todas con club propio: la carrera sigue |
 
 #### Espera tras el despido
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| W1 | Despedido y con alguna oferta, hay que responderla; sin ofertas empieza la espera: `career.waitingStarted { until }`, con el plazo de [S3](#64-preguntas-abiertas) | Ofertas que llegan el mismo día del despido: no hay espera |
-| W2 | Durante la espera, «Continuar» avanza los días; cada día puede traer una oferta con su RNG | El plazo acaba el mismo día que llega una oferta: la oferta cuenta |
-| W3 | Con la espera, el nivel de los clubes ofrecibles baja a medida que pasan los días ([S4](#64-preguntas-abiertas)), así que las ofertas pueden venir de equipos peores que el anterior | Reputación máxima: sigue habiendo ofertas, de mejor nivel |
-| W4 | Si acaba el plazo sin aceptar, `career.ended { reason: "unemployed" }`: la carrera pasa a solo lectura (historial, palmarés, base de datos) y no admite comandos de temporada | Reabrir una carrera terminada lleva al resumen (como A4) |
-| W5 | Mientras se espera, la temporada del contenido sigue avanzando sin el usuario (la IA juega todo) y la espera nunca cruza el inicio de la temporada siguiente salvo que [S3](#64-preguntas-abiertas) lo permita | Plazo que acaba en pleno año |
-| W6 | Una oferta aceptada el último día del plazo evita el fin | Aceptar el día siguiente: `career-ended` |
+| W1 | Despedido sin ofertas, `career.waitingStarted { until }` con `until` = inicio de la próxima temporada | Despido con la pretemporada ya abierta: espera a la de la temporada siguiente |
+| W2 | Durante la espera, «Continuar» avanza hasta la siguiente oferta y se para en ella; **tras un despido se para en cada oferta hasta responderla** | Varias ofertas el mismo día: una sola parada |
+| W3 | Si al llegar `until` no tienes club, `career.ended { reason: "unemployed" }`: la carrera pasa a solo lectura (historial, palmarés, base de datos) | Aceptar una oferta el último día evita el fin; al día siguiente, `career-ended` |
+| W4 | Mientras esperas, la temporada sigue sin ti (la IA juega todo) y pueden llegar vacantes de mitad de temporada y ofertas de pretemporada (O12, O7) | Pretemporada sin ninguna oferta: fin al inicio |
+| W5 | Reabrir una carrera terminada lleva al resumen y a «Tu trayectoria» (como A4) | Ironman: igual |
+
+#### Tu trayectoria
+
+| ID | Comportamiento | Caso límite |
+| --- | --- | --- |
+| Y1 | `career.trajectory` (consulta del módulo `career`, proyección de los hechos) da por temporada el club, las fechas de llegada y salida, los resultados (puestos, objetivos cumplidos), los trofeos, los despidos y la reputación | Carrera sin cambios de club: un solo tramo |
+| Y2 | Cambios de club a mitad de temporada: dos tramos en la misma temporada, cada uno con sus fechas y resultados | Cambio el mismo día de empezar la temporada |
+| Y3 | La página enlaza con el historial del [plan 27](00-plan-general.md) (palmarés, partidos y perfiles) y funciona en carreras terminadas | Plan 27 sin implementar: sin enlaces rotos, solo la trayectoria |
+| Y4 | La página cabe en 1280×720 y 1366×768; ES y EN; la reputación con su desglose | Cinco clubes en la lista: scroll solo de la lista |
+
+#### Perfil del manager (posterior: se trocea aparte, no bloquea esta ampliación)
+
+| ID | Comportamiento | Caso límite |
+| --- | --- | --- |
+| P1 | `career.create` acepta nombre, nacionalidad e idioma del manager, que se guardan en el hecho de creación y encabezan «Tu trayectoria»; el manager no tiene estadísticas ni atributos | Campos ausentes: valores por defecto; idioma o nacionalidad que no existen: `invalid-format` |
+| P2 | El idioma del manager entra en la regla de idioma de trabajo de un club nuevo (O14) | Mismo idioma que el club: sin penalización |
 
 #### Ironman, copias y carreras anteriores
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| I4 | Con ironman, despido y fin de la carrera valen igual: no se restaura una copia para evitarlos, salvo para recuperar un fichero dañado (plan 28). Sin ironman, se puede restaurar la copia de antes del despido | Copia mensual anterior al despido |
-| I5 | Una carrera terminada se puede exportar, importar y borrar; importar crea una carrera nueva, también terminada | Ironman: exportar sigue permitido |
-| I6 | Una carrera guardada antes de la opción abre con `sacking` = valor de [S5](#64-preguntas-abiertas) por una migración numerada (plan 13, M1) y no cambia sus hechos | Migración aplicada dos veces: sin efecto; carrera con `sim_version` anterior: sube sin tocar hechos |
-| I7 | Una carrera con la opción, abierta en una versión que no la conoce, da `career-too-new`: no se pierden los hechos nuevos | Versión intermedia sin el despido pero con el esquema nuevo |
+| I4 | Con ironman, despido y fin valen igual: no se restaura una copia para evitarlos, salvo para recuperar un fichero dañado (plan 28). Sin ironman se puede restaurar la de antes del despido | Copia mensual anterior al despido |
+| I5 | Una carrera terminada se puede exportar, importar y borrar; importar crea una nueva, también terminada | Ironman: exportar sigue permitido |
+| I6 | Una carrera guardada antes de la opción abre con `sacking = false` por una migración numerada (plan 13, M1) sin tocar sus hechos, y puede activarla **una sola vez** | Migración aplicada dos veces: sin efecto. Activada, no se vuelve a desactivar |
+| I7 | Una carrera con la opción, abierta en una versión que no la conoce, da `career-too-new` | Versión intermedia con el esquema nuevo |
 
 #### Pantallas
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | La reunión muestra el despido junto al veredicto y el lector lo anuncia | Despido y objetivos cumplidos a la vez: no puede pasar (D6) |
-| U2 | La pantalla de ofertas muestra el club, su liga y puesto, el plazo y la reputación con su desglose; «Aceptar» pide confirmación | 1280×720 y 1366×768 sin scroll con 5 ofertas; ES y EN |
-| U3 | «Continuar» no avanza con una oferta obligatoria sin responder y su tooltip dice por qué | Espera sin ofertas: «Continuar» avanza |
-| U4 | E2E (`_electron`): carrera ficticia con semilla fija e incumplimiento forzado, despido, espera, oferta aceptada, cerrar y abrir muestra el club nuevo y el historial del anterior | Variante sin ofertas hasta el plazo: fin de la carrera |
+| U1 | La reunión muestra el despido junto al veredicto y el lector lo anuncia | Despido y objetivos cumplidos a la vez: imposible (T2) |
+| U2 | Ofertas: club, liga, puesto, idioma de trabajo, plazo y reputación con su desglose; «Aceptar» pide confirmación | 5 ofertas en 1280×720 y 1366×768 sin scroll de página; ES y EN |
+| U3 | Tras un despido, «Continuar» se para en cada oferta pendiente y su tooltip lo dice | Espera sin ofertas: avanza |
+| U4 | E2E (`_electron`): carrera ficticia con semilla fija e incumplimiento forzado, despido, espera, oferta aceptada; al reabrir se ve el club nuevo y «Tu trayectoria» con el anterior | Variante sin ofertas hasta el inicio de la temporada: fin de la carrera |
 
 ### 6.3 Diseño
 
 | Tema | Diseño |
 | --- | --- |
-| Opción | `sacking: boolean` en `career.create` y en el hecho de creación; también en `meta` de la carrera para que `careers.list` no tenga que leer hechos. Valor por defecto `true` en el comando, no en el estado |
-| Núcleo | Submódulos puros de `packages/core/career`: `sacking.ts` (decisión desde los veredictos, sin RNG), `reputation.ts` (desde los hechos) y `offers.ts` (ofertas con el flujo `career.offers`, derivado por hash de semilla, temporada y día, como el resto de flujos del plan 05). Sin DOM, `fs` ni reloj; enteros o punto fijo |
-| Hechos nuevos | `career.sacked { season, missed, reason }`, `career.offerReceived { offerId, team, expires }`, `career.offerExpired { offerId }`, `career.offerDeclined { offerId }`, `career.offerAccepted { offerId, from, to }`, `career.waitingStarted { until }` y `career.ended { reason }`. Claves con nombre y forma canónica (plan 04) |
-| Comandos | `career.acceptOffer { offerId }` y `career.declineOffer { offerId }`, idempotentes por `expectedPosition` |
-| Estado | El equipo actual, las ofertas abiertas, el plazo de espera y `ended` salen de plegar los hechos; el equipo deja de ser constante de la carrera. La reputación se recalcula y no se guarda |
+| Opción | `sacking: boolean` en `career.create`, el hecho de creación y `meta` (para que `careers.list` no lea hechos). Por defecto `true` en el comando |
+| Núcleo | Submódulos puros de `packages/core/career`: `sacking.ts` (confianza y despido desde los veredictos, sin RNG), `reputation.ts` (desde los hechos), `offers.ts` (ofertas y vacantes con el flujo `career.offers`, derivado por hash de semilla, temporada y día, plan 05) y `trajectory.ts` (proyección). Sin DOM, `fs` ni reloj; enteros o punto fijo |
+| Hechos nuevos | `career.sacked { season, reason }`, `career.vacancyOpened { team }`, `career.offerReceived { offerId, team, expires, kind }`, `career.offerExpired`, `career.offerDeclined`, `career.offerAccepted { offerId, from, to }`, `career.waitingStarted { until }` y `career.ended { reason }`. Claves con nombre y forma canónica (plan 04) |
+| Comandos | `career.acceptOffer` y `career.declineOffer`, idempotentes por `expectedPosition`; `career.enableSacking` (una vez, solo carreras anteriores) |
+| Estado | El equipo actual, las ofertas abiertas, la espera y `ended` salen de plegar los hechos. Confianza y reputación se recalculan y no se guardan. Trayectoria: proyección `projections_trajectory` (caché, se rehace al abrir si falta, plan 13) |
 | Despido y reuniones | El despido va en el mismo bloque que el último `career.objectiveResolved` (D7); la reunión (O6) muestra las dos cosas |
-| Cambio de club | Un solo hecho cambia el equipo; los objetivos del club nuevo (O1) se fijan al empezar su temporada. Las proyecciones guardan el club por temporada |
-| Migración | Una migración numerada añade `sacking` a `meta` y al estado con el valor de S5; sin tocar los hechos |
-| Pantallas | `careers/offers.tsx` (diálogo modal como la reunión) y la casilla de «Nueva carrera»; la espera reutiliza «Continuar» con un modo nuevo de parada («Oferta» y «Fin de la carrera») |
-| Fase | 6. Depende de la offseason y la segunda temporada, de las reglas de importados (plan 21) y de que exista el presupuesto (plan 30) para no solapar consecuencias: el despido es la primera consecuencia de los objetivos y el presupuesto, otra aparte |
+| Cambio de club | Un solo hecho cambia el equipo, también a mitad de temporada; sus objetivos se fijan al llegar (C7). Las proyecciones guardan el club por tramo de temporada |
+| Idioma y ascensos | Reutiliza las reglas de idioma de trabajo (IDEA §7, plan 17) y de ascensos de la carrera (decisión del 23-11), sin reglas nuevas |
+| Pantallas | `careers/offers.tsx` (diálogo modal como la reunión), el medidor en Inicio, la casilla de «Nueva carrera» y `careers/trajectory.tsx`; «Continuar» gana las paradas «Oferta» y «Fin de la carrera» |
+| Fase | 6, tras la offseason y la segunda temporada, las reglas de importados (plan 21) y el presupuesto (plan 30): el despido es la primera consecuencia de los objetivos y el presupuesto, otra aparte |
 | `SIM_VERSION` y goldens | Sin cambios: la simulación de partidas no cambia. Los flujos nuevos no se mezclan con los de la temporada |
-| Efectos en otros planes | Plan 28 (casilla, `careers.list`, estado «terminada», ironman); plan 13 (migración); plan 17 (el club anterior pasa a la IA); plan 21 (plazas) |
+| Efectos en otros planes | Plan 28 (casilla, `careers.list`, estado «terminada», ironman); plan 13 (migración y proyección); plan 17 (club anterior a la IA, idioma); plan 21 (plazas); plan 27 (historial) |
 
-**Issues propuestos** (se crean al aprobar el plan, milestone de la Fase 6): `feat(career): sacking option stored with the career`, `feat(career): decide sacking from the season verdicts`, `feat(career): derive reputation from the facts`, `feat(career): club offers with their own RNG stream`, `feat(career): accept an offer and change club`, `feat(career): wait for offers after sacking and end the career`, `feat(desktop): sacking checkbox, offers dialog and end of career` y `test(career): sacked, wait and change of club survive reopen`.
+**Issues propuestos** (se crean al aprobar el plan, milestone de la Fase 6): `feat(career): sacking option stored with the career`, `feat(career): board trust and sacking from the season verdicts`, `feat(career): derive reputation from the facts`, `feat(career): preseason and vacancy offers with their own RNG stream`, `feat(career): accept an offer and change club, also mid-season`, `feat(career): wait for offers after sacking and end the career`, `feat(career): manager trajectory projection`, `feat(desktop): sacking checkbox, trust meter, offers dialog and trajectory page` y `test(career): sacked, wait and change of club survive reopen`.
 
-### 6.4 Preguntas abiertas
+### 6.4 Decisiones del usuario (06-12-2026)
 
-| # | Pregunta | Recomendación |
+| # | Tema | Decisión |
 | --- | --- | --- |
-| S1 | **Umbrales del despido.** Qué es «grave» | Despedir si incumples **todos** los objetivos de split de la temporada y el de temporada (si lo hay); o si incumples más de la mitad dos temporadas seguidas. Un incumplimiento aislado, nunca. Solo se despide con una función pura de los veredictos |
-| S2 | ¿Protección en la primera temporada? | No hay despido en la primera temporada del equipo, ni al cambiar de club: ganas un año de margen. Evita despidos por un equipo recién heredado |
-| S3 | **Duración de la espera** | 28 días del juego desde el despido, sin pasar del inicio de la siguiente temporada; con uno de menos de 28 días, el resto. Pasado el plazo, fin de la carrera |
-| S4 | **Qué clubes pueden ofrecerte** | El tope de nivel baja con la espera: al día 0 hasta el nivel que da tu reputación; cada semana sin aceptar, un cuarto de la tabla menos. Ofertas por temporada: 0 a 3 con club y 1 a 3 tras el despido |
-| S5 | **Reputación** y valor para las carreras anteriores | Reputación de 0 a 10.000: 40 % puestos finales de las últimas 3 temporadas, 30 % títulos e internacionales, 30 % nivel de la liga del club; solo hechos, con desglose visible. Las carreras anteriores a la opción abren con `sacking = false`: se crearon sin ese riesgo y el usuario puede activarlo al cargarlas, una vez |
-| S6 | ¿Se puede cambiar la opción durante la carrera? | No, salvo activar la de una carrera anterior (S5). Fijarla al crear evita que se use para esquivar un despido |
-| S7 | Si hay una oferta con club, ¿es obligatorio responder? | No: se puede ignorar hasta que caduque. Solo es obligatorio responder tras el despido |
+| S1 | Despido | **Confianza de la directiva**, visible en Inicio: sube con cada objetivo cumplido, baja con cada incumplido y a cero hay despido. Calibrada para llegar a cero solo con un fallo grave (todos los objetivos de una temporada) o repetido (más de la mitad dos temporadas seguidas); uno aislado, nunca. Determinista, sin RNG |
+| S2 | Protección | Sin despido en tu primera temporada de la carrera ni en la primera con un club nuevo |
+| S3 | Espera | Tras un despido sin ofertas, esperas **hasta el inicio de la próxima temporada**; si entonces no tienes club, fin de la carrera (solo lectura). Mientras esperas, «Continuar» avanza hasta la siguiente oferta |
+| S4 | Ofertas | Ventana principal: la **pretemporada**, tengas club o no. A mitad de temporada, solo de clubes que acaban de despedir a su manager. Calidad según reputación, más baja cuanto más esperas. Se puede cambiar de club a mitad de temporada y su directiva te fija objetivos al llegar. Cualquier liga y región, también segunda división; en otra región aplica el idioma de trabajo (IDEA §7). El ascenso desde segunda, solo con ascensos activados (23-11); por defecto, franquicias |
+| S5 | Reputación | 0 a 10.000: 40 % puestos de las últimas 3 temporadas, 30 % títulos e internacionales, 30 % nivel de la liga donde se lograron; valor inicial según el club con el que arrancas. Las carreras anteriores a la opción abren con `sacking = false` |
+| S6 | Opción fija | No cambia durante la carrera (como el ironman); las carreras antiguas abren sin despido y pueden activarla una sola vez |
+| S7 | Responder ofertas | Con club, se pueden ignorar y caducan; tras un despido, «Continuar» se para en cada oferta hasta responder |
+| S8 | Tu trayectoria | Página del manager, enlazada con el historial del plan 27: clubes y fechas, resultados por temporada, trofeos, despidos y reputación |
+| S9 | Perfil del manager | Sin estadísticas ni atributos propios: las mejoras vienen del staff (22-11). Como mucho, al crear la carrera, nombre, nacionalidad e idioma; el idioma cuenta para el idioma de trabajo (IDEA §7). «Tu trayectoria» es su ficha |
