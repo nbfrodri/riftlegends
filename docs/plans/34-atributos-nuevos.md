@@ -70,7 +70,7 @@ Guía: [cómo se decide una partida](../guia/partida.md#atributos).
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | N19 | Cada atributo nuevo sale de su fórmula documentada, dentro de la banda 55–88 más los puntos de liga | Muestra pequeña: se acerca a la media de su rol y liga |
-| N20 | Presión de línea medida (si se aprueba la [pregunta 1](#7-preguntas-para-el-usuario)): percentil por rol y liga de la ventaja de oro al minuto 14 frente a su rival de línea y de las placas tomadas, desde las timelines; solo se publica el atributo, nunca datos por partida | LPL (sin timelines): estimado y marcado |
+| N20 | Presión de línea medida (aprobada, [decisión 1](#7-decisiones-del-usuario-02-12-2026)): percentil por rol y liga de la ventaja de oro al minuto 14 frente a su rival de línea y de las placas tomadas, desde las timelines; solo se publica el atributo, nunca datos por partida | LPL (sin timelines): estimado y marcado |
 | N21 | **El nivel no se mueve por añadir atributos:** media, P10 y P90 del nivel por liga cambian como mucho 1 punto | Jugador con 7 atributos de foco |
 
 ### Carreras guardadas (`packages/persistence`)
