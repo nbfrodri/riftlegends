@@ -1113,6 +1113,7 @@
 	"draft.result.game.winner": "Ganador del mapa {{game}}",
 	"draft.result.game.label": "Mapa {{game}}, {{duration}}, {{blue}}–{{red}} bajas",
 	"draft.result.series.winner": "Ganador de la serie",
+	"draft.result.series.score": "Serie: {{left}} {{leftWins}}, {{right}} {{rightWins}}",
 	"draft.result.stats.name": "Estadísticas del mapa {{game}}",
 	"draft.result.stats.player": "Jugador",
 	"draft.result.stats.champion": "Campeón",
