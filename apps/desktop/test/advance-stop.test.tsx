@@ -197,6 +197,28 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		expect(hook.result.current.busy).toBe(false);
 	});
 
+	test("«Un día» with a draw already known opens its ceremony and, closed, does not play the day", async () => {
+		const { api, played } = scriptedCore({
+			draws: { "msi/bracket": { day: 0, batch: 0 } },
+		});
+		const hook = advance(api);
+		let stops: readonly string[] = [];
+		await act(async () => {
+			stops = await hook.result.current.start("step");
+		});
+		expect(stops).toEqual(["draw"]);
+		expect(hook.result.current.draw).not.toBeNull();
+		act(() => hook.result.current.closeDraw());
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(played()).toEqual([]);
+		// The next «Un día» plays that day and stops.
+		await act(async () => {
+			stops = await hook.result.current.start("step");
+		});
+		expect(played()).toEqual([0, 0]);
+		expect(stops).toEqual([]);
+	});
+
 	test("the user's series stops it and waits", async () => {
 		const { api, played } = scriptedCore({ mine: 3 });
 		const hook = advance(api);
