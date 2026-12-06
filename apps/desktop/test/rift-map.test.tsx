@@ -225,12 +225,16 @@ test("active effects sit by the pit they come from, in their team's colour", asy
 	const baron = at("baron");
 	const dragon = at("dragon");
 	if (!baron || !dragon) throw new Error("Each pit lists its effects");
-	const item = within(baron).getByText(/Barón/).closest("li");
-	expect(item?.textContent).toBe("Barón 02:00");
-	expect(item?.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
+	const item = within(baron).getByLabelText("Buff de Barón");
+	expect(item.textContent).toBe("Buff 02:00");
+	expect(item.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
 	const items = within(dragon).getAllByRole("listitem");
+	expect(items.map((li) => li.getAttribute("aria-label"))).toEqual([
+		"Buff de Dragón anciano",
+		null,
+	]);
 	expect(items.map((li) => li.textContent)).toEqual([
-		"Dragón anciano 01:00",
+		"Buff 01:00",
 		"Alma de dragón",
 	]);
 	expect(
@@ -278,7 +282,7 @@ test("a pit never names its objective twice: the buff reads as a buff", async ()
 		const mark = document.querySelector<HTMLElement>(`[data-pit=${pit}]`);
 		const name = pit === "baron" ? "Barón" : "Dragón anciano";
 		const times = mark?.textContent?.split(name).length;
-		// Once in the timer; the buff says «Buff de …», not the name again.
+		// Once, in the timer: the buff reads «Buff», its name is for screen readers.
 		expect(times, mark?.textContent ?? "").toBe(2);
 	}
 });

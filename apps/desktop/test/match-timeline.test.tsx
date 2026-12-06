@@ -510,9 +510,9 @@ test("reveals facts at their second and updates the map and gold from the comple
 	expect(forge.getByText("3 de 4")).toBeTruthy();
 	// #876: the baron buff sits by its pit on the map, in Forge's colour.
 	const effects = screen.getByRole("list", { name: "Efectos activos" });
-	const baron = within(effects).getByText(/Barón/).closest("li");
-	expect(baron?.textContent).toBe("Barón 02:00");
-	expect(baron?.getAttribute("data-side")).toBe("blue");
+	const baron = within(effects).getByLabelText("Buff de Barón");
+	expect(baron.textContent).toBe("Buff 02:00");
+	expect(baron.getAttribute("data-side")).toBe("blue");
 });
 
 test("each team's column shows its objectives, and its structures stand on the map in its colour", async () => {

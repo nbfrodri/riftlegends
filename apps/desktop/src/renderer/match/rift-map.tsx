@@ -88,6 +88,13 @@ function PitMark({
 				<li
 					key={`${side}-${kind}`}
 					data-side={side}
+					aria-label={
+						kind === "soul"
+							? undefined
+							: t("draft.match.buffOf", {
+									name: t(`draft.match.kind.${kind}`),
+								})
+					}
 					className={`${chip} flex items-center gap-1 font-bold text-(--side)`}
 				>
 					<MapIcon
@@ -96,7 +103,7 @@ function PitMark({
 					/>
 					{kind === "soul"
 						? t("draft.match.soul")
-						: t(`draft.match.kind.${kind}`)}
+						: t("draft.match.buff")}
 					{time !== null && " "}
 					{time !== null && (
 						<span className="font-normal text-text tabular-nums">

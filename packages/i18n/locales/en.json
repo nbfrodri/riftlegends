@@ -590,6 +590,8 @@
 	"draft.match.faceToFace.seconds_one": "{{count}} second",
 	"draft.match.faceToFace.seconds_other": "{{count}} seconds",
 	"draft.match.dragonCount": "{{count}} of 4",
+	"draft.match.buff": "Buff",
+	"draft.match.buffOf": "{{name}} buff",
 	"draft.match.soul": "Dragon soul",
 	"draft.match.killVerb": "kills",
 	"draft.match.assistedBy": "Assisted by",
