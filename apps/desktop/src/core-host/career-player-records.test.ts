@@ -36,7 +36,7 @@ function simulateFirstSeries(game: Client) {
 
 interface Line {
 	team: string;
-	id: string;
+	player: string;
 	champion: string;
 }
 
@@ -64,12 +64,12 @@ describe("career.playerRecords (#764)", () => {
 		expect(games.length).toBeGreaterThan(0);
 		const expected = new Map<string, { won: number; lost: number }>();
 		for (const { won, lines } of games)
-			for (const { id, champion } of lines) {
+			for (const { player: id, champion } of lines) {
 				const row = expected.get(`${id}|${champion}`) ?? { won: 0, lost: 0 };
 				row[won ? "won" : "lost"] += 1;
 				expected.set(`${id}|${champion}`, row);
 			}
-		const players = [...new Set(games.flatMap((g) => g.lines.map((l) => l.id)))];
+		const players = [...new Set(games.flatMap((g) => g.lines.map((l) => l.player)))];
 		const answer = records(game, players);
 		if (!answer.ok || !("view" in answer)) throw new Error("no view");
 		const view = answer.view as { player: string; champion: string; won: number; lost: number }[];
@@ -81,7 +81,7 @@ describe("career.playerRecords (#764)", () => {
 	it("only answers for the players asked, and the same after reopening", () => {
 		const { game, id } = newCareer();
 		const games = gamesOf(simulateFirstSeries(game));
-		const first = games[0]?.lines[0]?.id as string;
+		const first = games[0]?.lines[0]?.player as string;
 		const view = records(game, [first]);
 		expect(view).toMatchObject({ ok: true });
 		const rows = (view as { view: { player: string }[] }).view;
