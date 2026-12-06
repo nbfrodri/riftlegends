@@ -87,18 +87,12 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		blue: teamName(options, start.blue),
 		red: teamName(options, start.red),
 	};
-	// The loser's nexus falls with the last event.
+	// The loser's nexus falls with the last event, and the game is over.
+	const result = (team: string) =>
+		player.ended ? (end.winner === team ? "won" : "lost") : undefined;
 	const views = {
-		blue: teamMap(
-			snapshot.blue,
-			player.second,
-			player.ended && end.winner !== start.blue,
-		),
-		red: teamMap(
-			snapshot.red,
-			player.second,
-			player.ended && end.winner !== start.red,
-		),
+		blue: teamMap(snapshot.blue, player.second, result(start.blue)),
+		red: teamMap(snapshot.red, player.second, result(start.red)),
 	};
 	// On reopening a played game the series score already includes this win.
 	const wins: [number, number] = [...entry.wins];
