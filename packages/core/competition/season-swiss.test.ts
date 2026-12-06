@@ -132,7 +132,10 @@ test("each series carries its format: decisive ones at decisiveBestOf, the rest 
 					stages: [
 						{
 							...stage,
-							play: { ...swiss.competitions[0]?.stages[0]?.play, decisiveBestOf: 3 },
+							play: {
+								...swiss.competitions[0]?.stages[0]?.play,
+								decisiveBestOf: 3,
+							},
 						},
 					],
 				},

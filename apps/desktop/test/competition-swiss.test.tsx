@@ -170,8 +170,7 @@ describe("U7: Swiss by balance", () => {
 		expect(head("Round 1").textContent).toBe("Round 1 Bo1");
 		// Its pools do not repeat it.
 		expect(
-			within(round("Round 1")).getByRole("group", { name: "0-0" })
-				.textContent,
+			within(round("Round 1")).getByRole("group", { name: "0-0" }).textContent,
 		).not.toContain("Bo1");
 	});
 
@@ -180,9 +179,9 @@ describe("U7: Swiss by balance", () => {
 		const head = within(round("Round 2")).getByRole("heading", { level: 3 });
 		expect(head.textContent).toBe("Round 2");
 		const tag = (balance: string) =>
-			within(within(round("Round 2")).getByRole("group", { name: balance }))
-				.getByText(/^Bo\d$/)
-				.textContent;
+			within(
+				within(round("Round 2")).getByRole("group", { name: balance }),
+			).getByText(/^Bo\d$/).textContent;
 		expect(tag("1-0")).toBe("Bo3");
 		expect(tag("0-1")).toBe("Bo1");
 	});
