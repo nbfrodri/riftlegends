@@ -63,6 +63,12 @@ function useColumnWidth(columns: number) {
 	return { ref, column: width ? Math.min(200, Math.max(136, fit)) : 160 };
 }
 
+type Format = SwissSeries["bestOf"];
+
+/** The distinct formats of some series, shortest first. */
+const formatsOf = (series: readonly { bestOf: Format }[] | undefined) =>
+	[...new Set(series?.map(({ bestOf }) => bestOf))].sort((a, b) => a - b);
+
 export function SwissRounds({
 	swiss,
 	team,
@@ -81,6 +87,8 @@ export function SwissRounds({
 		t("competition.record", { wins, losses });
 	const roundName = (round: number) =>
 		t("competition.bracket.round.round", { n: round });
+	const formatName = (formats: readonly Format[]) =>
+		formats.map((n) => t(`draft.setup.format.bo${n}`)).join("/");
 
 	const roundColumns = layout.columns.filter(
 		(column): column is typeof column & { round: number } =>
@@ -176,86 +184,111 @@ export function SwissRounds({
 						/>
 					))}
 				</svg>
-				{roundColumns.map((placed, index) => (
-					<section
-						key={placed.round}
-						aria-label={roundName(placed.round)}
-						className="absolute top-0"
-						style={{ left: placed.x, width: column, height: layout.height }}
-					>
-						<h3
-							className="font-semibold text-[11px] text-text uppercase tracking-heading"
-							style={{ lineHeight: `${ROUND_HEAD}px` }}
+				{roundColumns.map((placed, index) => {
+					// One format for the whole round goes by its name; a mix goes by pool.
+					const roundFormats = formatsOf(
+						placed.pools.flatMap((pool) => pool.series ?? []),
+					);
+					const uniform = roundFormats.length === 1;
+					return (
+						<section
+							key={placed.round}
+							aria-label={roundName(placed.round)}
+							className="absolute top-0"
+							style={{ left: placed.x, width: column, height: layout.height }}
 						>
-							{roundName(placed.round)}
-						</h3>
-						{placed.relaxed.length > 0 && (
-							<div
-								className="absolute flex flex-col text-[11px] text-muted leading-tight"
-								style={{ top: ROUND_HEAD, height: NOTE_H }}
+							<h3
+								className="font-semibold text-[11px] text-text uppercase tracking-heading"
+								style={{ lineHeight: `${ROUND_HEAD}px` }}
 							>
-								{placed.relaxed.map((rule) => (
-									<p key={rule}>{t(`competition.swiss.relaxed.${rule}`)}</p>
-								))}
-							</div>
-						)}
-						{placed.pools.map((pool) => (
-							// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not a pool of series.
-							<div
-								key={pool.id}
-								role="group"
-								aria-label={record(pool.wins, pool.losses)}
-								className="absolute inset-x-0 rounded-control border border-line bg-panel/40"
-								style={{ top: pool.y, height: pool.height }}
-							>
-								<span
-									aria-hidden="true"
-									data-block-header
-									className="block text-center font-semibold text-[12px] text-muted tabular-nums"
-									style={{
-										lineHeight: `${POOL_HEAD}px`,
-										paddingInline: BLOCK_PAD,
-									}}
+								{roundName(placed.round)}
+								{uniform && (
+									<>
+										{" "}
+										<span className="font-normal text-muted">
+											{formatName(roundFormats)}
+										</span>
+									</>
+								)}
+							</h3>
+							{placed.relaxed.length > 0 && (
+								<div
+									className="absolute flex flex-col text-[11px] text-muted leading-tight"
+									style={{ top: ROUND_HEAD, height: NOTE_H }}
 								>
-									{record(pool.wins, pool.losses)}
-								</span>
-								{pool.series ? (
-									(cards[index] ?? [])
-										.filter((card) => card.key.startsWith(`${pool.id}-`))
-										.map((card, at) => (
-											<Tooltip key={card.key} content={card.label}>
-												<SwissCard
-													card={card}
-													team={team}
-													top={cardTop(at)}
-													focusable={card.key === active}
-													onOpen={
-														card.series.series && onOpenSeries
-															? () => onOpenSeries(card.series.series as string)
-															: undefined
-													}
-													onFocus={() => setFocused(card.key)}
-													onKeyDown={move(card)}
-												/>
-											</Tooltip>
-										))
-								) : (
-									<p
-										className="absolute flex items-center justify-center rounded-control border border-line border-dashed text-[12px] text-muted"
+									{placed.relaxed.map((rule) => (
+										<p key={rule}>{t(`competition.swiss.relaxed.${rule}`)}</p>
+									))}
+								</div>
+							)}
+							{placed.pools.map((pool) => (
+								// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not a pool of series.
+								<div
+									key={pool.id}
+									role="group"
+									aria-label={
+										!uniform && pool.series
+											? `${record(pool.wins, pool.losses)} ${formatName(formatsOf(pool.series))}`
+											: record(pool.wins, pool.losses)
+									}
+									className="absolute inset-x-0 rounded-control border border-line bg-panel/40"
+									style={{ top: pool.y, height: pool.height }}
+								>
+									<span
+										aria-hidden="true"
+										data-block-header
+										className="block text-center font-semibold text-[12px] text-muted tabular-nums"
 										style={{
-											top: POOL_HEAD,
-											height: CARD_H,
-											left: BLOCK_PAD,
-											right: BLOCK_PAD,
+											lineHeight: `${POOL_HEAD}px`,
+											paddingInline: BLOCK_PAD,
 										}}
 									>
-										{t("competition.swiss.toPair")}
-									</p>
-								)}
-							</div>
-						))}
-					</section>
-				))}
+										{record(pool.wins, pool.losses)}
+										{!uniform && pool.series && (
+											<span className="ml-2 font-normal">
+												{formatName(formatsOf(pool.series))}
+											</span>
+										)}
+									</span>
+									{pool.series ? (
+										(cards[index] ?? [])
+											.filter((card) => card.key.startsWith(`${pool.id}-`))
+											.map((card, at) => (
+												<Tooltip key={card.key} content={card.label}>
+													<SwissCard
+														card={card}
+														team={team}
+														top={cardTop(at)}
+														focusable={card.key === active}
+														onOpen={
+															card.series.series && onOpenSeries
+																? () =>
+																		onOpenSeries(card.series.series as string)
+																: undefined
+														}
+														onFocus={() => setFocused(card.key)}
+														onKeyDown={move(card)}
+													/>
+												</Tooltip>
+											))
+									) : (
+										<p
+											className="absolute flex items-center justify-center rounded-control border border-line border-dashed text-[12px] text-muted"
+											style={{
+												top: POOL_HEAD,
+												height: CARD_H,
+												left: BLOCK_PAD,
+												right: BLOCK_PAD,
+											}}
+										>
+											{t("competition.swiss.toPair")}
+										</p>
+									)}
+								</div>
+							))}
+						</section>
+					);
+				})}
 				{layout.columns.flatMap((placed) =>
 					placed.boxes.map((box) => (
 						<OutcomeBox
