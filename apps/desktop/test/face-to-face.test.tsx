@@ -190,28 +190,23 @@ test("#502 #876: a bigger face to face, with photo and champion badge grown from
 			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.6\)\]/,
 		);
 	}
-	// Stat tracks never narrower than the 1280×720 fit, mirrored around the lane.
-	const widths = [
-		...document.querySelectorAll<HTMLElement>("colgroup col"),
-	].map((col) => col.className.match(/clamp\((\d+px)/)?.[1] ?? "");
-	expect(widths).toEqual([
-		"",
-		"66px",
-		"44px",
-		"60px",
-		"80px",
-		"60px",
-		"44px",
-		"66px",
-		"",
-	]);
+	// Stat tracks scale with the figures and repeat in reverse across the lane.
+	const table = screen.getByRole("table", { name: "Face to face" });
+	const widths = [...table.querySelectorAll("colgroup col")].map(
+		(col) => col.className,
+	);
+	expect(widths).toHaveLength(9);
+	expect(widths.slice(0, 4)).toEqual(widths.slice(5).reverse());
+	for (const width of widths.slice(1, 4)) {
+		expect(width).toContain("var(--stat-size)");
+	}
 });
 
 test("#502: K/D/A, CS and gold are tabular numbers of 15 px or more", async () => {
 	await render();
-	const body = within(screen.getByRole("table", { name: "Face to face" }))
-		.getAllByRole("row")
-		.slice(2);
+	const table = screen.getByRole("table", { name: "Face to face" });
+	expect(table.className).toContain("[--stat-size:clamp(15px,");
+	const body = within(table).getAllByRole("row").slice(2);
 	for (const row of body) {
 		const stats = [...row.querySelectorAll("td")].filter(
 			(cell) => !cell.querySelector("[data-lane-player]"),
@@ -219,7 +214,7 @@ test("#502: K/D/A, CS and gold are tabular numbers of 15 px or more", async () =
 		expect(stats).toHaveLength(6);
 		for (const cell of stats) {
 			expect(cell.className).toMatch(/\btabular-nums\b/);
-			expect(cell.className).toMatch(/\btext-\[clamp\(15px,/);
+			expect(cell.className).toContain("text-(length:--stat-size)");
 		}
 	}
 });

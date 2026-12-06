@@ -227,9 +227,8 @@ function Player({
 }
 
 /**
- * A body number: 15 px (more on big windows) in the normal text colour, like
- * every other figure (#502). Flex keeps its start edge even when a wide number overflows the
- * column: the overflow goes towards the lane, never past the header (#548).
+ * A body number: the font size also sets the column width. Flex anchors
+ * the number to the same edge as its header, mirrored for red (#548).
  */
 function Figure({
 	side,
@@ -242,7 +241,7 @@ function Figure({
 }) {
 	return (
 		<td
-			className={`${statCellAlign[side]} text-[clamp(15px,1.05vw,23px)] text-text ${bold ? "font-bold" : ""}`}
+			className={`${statCellAlign[side]} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""}`}
 		>
 			<span
 				className={`flex whitespace-nowrap ${side === "blue" ? "justify-start" : "justify-end"}`}

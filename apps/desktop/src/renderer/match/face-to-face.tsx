@@ -11,6 +11,14 @@ export type { LanePlayer } from "./face-to-face-row";
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 
+// Size the shared tracks for 12/10/18, 427 and 28.914 respectively,
+// including the stat cells' 12 px of horizontal padding.
+const statColumns = {
+	kda: "w-[calc(4.25*var(--stat-size)+0.75rem)]",
+	cs: "w-[calc(2*var(--stat-size)+0.75rem)]",
+	gold: "w-[calc(3.25*var(--stat-size)+0.75rem)]",
+};
+
 /** Lane by lane, blue's player on the left and red's on the right, mirrored around the role. */
 export function FaceToFace({
 	snapshot,
@@ -50,18 +58,18 @@ export function FaceToFace({
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table
 				aria-label={t("draft.match.faceToFace")}
-				className={`${panelTable} h-full`}
+				className={`${panelTable} h-full [--stat-size:clamp(15px,1.05vw,23px)]`}
 			>
-				{/* Stat columns 16 px apart (#450), wider on big windows; the players take the rest. */}
+				{/* The stat tracks grow with the figures; the player columns share the remaining width. */}
 				<colgroup>
 					<col />
-					<col className="w-[clamp(66px,4.4vw,110px)]" />
-					<col className="w-[clamp(44px,3vw,76px)]" />
-					<col className="w-[clamp(60px,4vw,100px)]" />
+					<col className={statColumns.kda} />
+					<col className={statColumns.cs} />
+					<col className={statColumns.gold} />
 					<col className="w-[clamp(80px,6vw,150px)]" />
-					<col className="w-[clamp(60px,4vw,100px)]" />
-					<col className="w-[clamp(44px,3vw,76px)]" />
-					<col className="w-[clamp(66px,4.4vw,110px)]" />
+					<col className={statColumns.gold} />
+					<col className={statColumns.cs} />
+					<col className={statColumns.kda} />
 					<col />
 				</colgroup>
 				<FaceToFaceHeaders names={names} />

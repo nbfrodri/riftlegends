@@ -36,12 +36,12 @@ function PlayerHeader({ side }: { side: Side }) {
 
 const columns = ["kda", "cs", "gold"] as const;
 /**
- * Stat cells: 8 px each side, so neighbouring columns stay 16 px apart (#450).
- * Header and figures start at the same edge, the player's side (#548).
+ * Header and figures share the same 8 px inset on the player's side (#548).
+ * The opposite inset is 4 px, leaving more room for figures and names.
  */
 export const statCellAlign = {
-	blue: "px-2! tabular-nums text-left!",
-	red: "px-2! tabular-nums text-right!",
+	blue: "pr-1! pl-2! tabular-nums text-left!",
+	red: "pr-2! pl-1! tabular-nums text-right!",
 } as const;
 function StatHeader({
 	column,
