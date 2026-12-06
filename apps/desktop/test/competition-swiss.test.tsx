@@ -139,10 +139,10 @@ describe("U7: Swiss by balance", () => {
 				.getAllByRole("group")
 				.map((group) => group.getAttribute("aria-label"));
 		expect(pools("Round 1")).toEqual(["0-0"]);
-		expect(pools("Round 2")).toEqual(["1-0", "0-1"]);
+		expect(pools("Round 2")).toEqual(["1-0 Bo3", "0-1 Bo1"]);
 		expect(pools("Round 3")).toEqual(["1-1"]);
 		expect(
-			within(within(round("Round 2")).getByRole("group", { name: "0-1" }))
+			within(within(round("Round 2")).getByRole("group", { name: "0-1 Bo1" }))
 				.getAllByRole("button")
 				.map((button) => button.getAttribute("aria-label")),
 		).toEqual(["Round 2, 0-1: Bravo 0–1 Charlie"]);
