@@ -178,12 +178,12 @@ function Career({
 		: null;
 
 	/**
-	 * Plays to the next stop; any but a draw shows the career's home (A1). The
+	 * Plays to the next stop, or only today's series with `day`; any but a draw shows the career's home (A1). The
 	 * user's series opens its pre-series, also when it was already waiting. A
 	 * meeting the board owes comes first: the season's start, or a verdict of
 	 * the user's own series (O6).
 	 */
-	async function onContinue() {
+	async function onContinue(mode: "stop" | "day" = "stop") {
 		if (rival) {
 			setPreSeries(true);
 			return;
@@ -192,7 +192,7 @@ function Career({
 			await navigate({ to: "/carrera" });
 			return;
 		}
-		const stops = await advance.start("stop");
+		const stops = await advance.start(mode);
 		const meeting = await board.open();
 		if (meeting || stops.some((stop) => stop !== "draw"))
 			await navigate({ to: "/carrera" });
@@ -266,6 +266,7 @@ function Career({
 						busy:
 							advance.busy || advance.draw !== null || board.meeting !== null,
 						onContinue: () => void onContinue(),
+						onDay: () => void onContinue("day"),
 						onStop: advance.stop,
 					}
 				}

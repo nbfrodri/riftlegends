@@ -271,25 +271,32 @@ test("the English home and Continue", async () => {
 	expect(sidebar.getByRole("button", { name: "Continue" })).toBeTruthy();
 });
 
-test("collapsed, Continuar keeps its name in an icon button", async () => {
-	careers.create({ name: "Forge 2026" });
-	const { user, sidebar } = await openCareer();
-	await user.click(sidebar.getByRole("button", { name: "Contraer" }));
-	const button = sidebar.getByRole("button", { name: "Continuar" });
-	expect(button.textContent).toBe("");
-	expect(button.getAttribute("data-tooltip")).toBe("Continuar");
-});
-
-test("One day plays only today's series: the date goes up by one and the career stops", async () => {
+test("One day plays only today's series: the career stops at the next day with series", async () => {
 	mySeries.set("simulate");
 	careers.create({ name: "Forge 2026" });
 	const { user, sidebar, ask } = await openCareer();
-	const before = ((await ask("career.overview")) as Overview).day as number;
+	const date = () =>
+		screen.getByRole("complementary").querySelector("time")?.dateTime;
+	const today = ((await ask("career.overview")) as Overview).day as number;
+	const dateBefore = date();
 	await next(user, sidebar, "Un día");
-	const after = ((await ask("career.overview")) as Overview).day;
-	expect(after).toBe(before + 1);
+	const tomorrow = ((await ask("career.overview")) as Overview).day as number;
+	expect(tomorrow).toBeGreaterThan(today);
+	expect(date()).not.toBe(dateBefore);
+	// Today's series are played, nothing between and nothing after.
+	const slots = (await ask("competition.schedule", {
+		fromDay: today,
+		toDay: tomorrow + 30,
+	})) as { day: number; status: string }[];
+	for (const { day, status } of slots) {
+		if (day === today) expect(status).toBe("played");
+		else expect(status).not.toBe("played");
+		expect(day < tomorrow && day > today).toBe(false);
+	}
 	await next(user, sidebar, "Un día");
-	expect(((await ask("career.overview")) as Overview).day).toBe(before + 2);
+	expect(((await ask("career.overview")) as Overview).day).toBeGreaterThan(
+		tomorrow,
+	);
 });
 
 test("One day stops at the user's series like Continuar, and says why it is off", async () => {
@@ -311,12 +318,13 @@ test("One day stops at the user's series like Continuar, and says why it is off"
 		}),
 	);
 	const description = `Tu serie contra ${rival} está pendiente.`;
-	for (const name of ["Continuar", "Un día"])
-		expect(
-			sidebar
-				.getByRole("button", { name, description })
-				.getAttribute("aria-disabled"),
-		).toBe("true");
+	// Like Continuar, it reopens the waiting series and says why.
+	await user.click(
+		sidebar.getByRole("button", { name: "Un día", description }),
+	);
+	expect(
+		await screen.findByRole("dialog", { name: `Tu serie contra ${rival}` }),
+	).toBeTruthy();
 });
 
 test("while a run plays, One day is off; the English name and the collapsed icon", async () => {
@@ -339,4 +347,14 @@ test("while a run plays, One day is off; the English name and the collapsed icon
 	const collapsed = sidebar.getByRole("button", { name: "One day" });
 	expect(collapsed.textContent).toBe("");
 	expect(collapsed.getAttribute("data-tooltip")).toBe("One day");
+	await user.click(sidebar.getByRole("button", { name: "Expand" }));
+});
+
+test("collapsed, Continuar keeps its name in an icon button", async () => {
+	careers.create({ name: "Forge 2026" });
+	const { user, sidebar } = await openCareer();
+	await user.click(sidebar.getByRole("button", { name: "Contraer" }));
+	const button = sidebar.getByRole("button", { name: "Continuar" });
+	expect(button.textContent).toBe("");
+	expect(button.getAttribute("data-tooltip")).toBe("Continuar");
 });
