@@ -1,4 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SeriesRules } from "./session-facts";
 
@@ -53,16 +54,18 @@ function Lane({
 /**
  * The series score as two opposed segmented lanes (#986): each team gets as
  * many segments as the wins it needs, filled from the centre outwards with its
- * side colour. No number is shown; screen readers hear the score in words.
+ * side colour. The final result also shows the number and the team crests.
  */
 export function SeriesWins({
 	format,
 	left,
 	right,
+	resultCrests,
 }: {
 	format: SeriesRules["format"];
 	left: SeriesWinsTeam;
 	right: SeriesWinsTeam;
+	resultCrests?: { left: ReactNode; right: ReactNode };
 }) {
 	const { t } = useTranslation();
 	return (
@@ -77,8 +80,18 @@ export function SeriesWins({
 				bestOf: BEST_OF[format],
 			})}
 		>
+			{resultCrests?.left}
 			<Lane team={left} needed={NEEDED[format]} leftLane />
+			{resultCrests && (
+				<strong
+					aria-hidden="true"
+					className="whitespace-nowrap font-display text-[28px] tabular-nums"
+				>
+					{left.wins}–{right.wins}
+				</strong>
+			)}
 			<Lane team={right} needed={NEEDED[format]} leftLane={false} />
+			{resultCrests?.right}
 		</span>
 	);
 }

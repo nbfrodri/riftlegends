@@ -124,7 +124,9 @@ export async function playQuickDraftBo5(
 		});
 		await expect(winnerHeading).toBeVisible();
 		const winner =
-			(await winnerHeading.textContent()) === `Victoria de ${mine}` ? 0 : 1;
+			(await winnerHeading.getAttribute("aria-label")) === `Victoria de ${mine}`
+				? 0
+				: 1;
 		wins[winner]++;
 
 		if (wins[winner] === 3) {
