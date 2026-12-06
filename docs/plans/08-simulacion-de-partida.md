@@ -1225,6 +1225,7 @@ Petición del usuario del 02-12. Desde la temporada 2025 (parche 25.S1.1) las to
 | Snapshot | `nexusTowers` pasa a ser las caídas al acabar el minuto y `nexusRespawns`, el segundo de partida en que vuelve cada una (la primera, antes), como `inhibitors` desde #904. La UI de #896 lo usa para el tiempo junto a cada torre. |
 | Azar (J4) | Sin flujos nuevos. Con `nexusTowerRespawn` enorme, la partida es la de antes byte a byte (C1 de `neutral.test.ts` y el test de M3 en `map.test.ts`). |
 | Calibración | Se hace con #904 (decisión del usuario del 02-12). Ver [Tiempos al segundo y recalibración](#tiempos-al-segundo-y-recalibración-904-02-12-2026). |
+| Fin de partida (#1073) | Al caer el nexo no vuelve nada. El último snapshot es el mapa en el segundo del nexo, no al acabar el minuto: antes, una torre del nexo o un inhibidor que volvía entre el nexo y el fin del minuto salía en pie. Con la partida acabada, el mapa no muestra tiempos de reaparición. Los hechos no cambian (sin subir `SIM_VERSION`). |
 
 Efecto medido (1.000 partidas por pool, mismas semillas; «antes» es la misma rama sin reaparición):
 
