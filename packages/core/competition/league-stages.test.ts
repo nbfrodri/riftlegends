@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import lcp from "../content/real/formats/lcp.json";
+import lcs from "../content/real/formats/lcs.json";
 import { buildStageGraph, stageKey } from "../index";
 import { computeStageStandings, type SeriesResult } from "./standings";
 
@@ -56,5 +57,67 @@ describe("LCP Swiss standings (#734)", () => {
 		expect(others).toHaveLength(lcp.stages.length - 1);
 		for (const node of others) expect(node.tiebreak).toEqual(lcp.tiebreak);
 		expect(lcp.tiebreak).not.toContain("seriesLosses");
+	});
+});
+
+describe("LCS Lock-In Swiss standings (#773)", () => {
+	// Rules: https://lolesports.com/en-US/news/lcs-2026-updates. Three rounds,
+	// so the record is wins-losses with 3 games each: 3-0 first, 0-3 last and
+	// "among the 1-2 teams, the one with the best game record" takes seed 5.
+	const lcsEntrants = lcs.stages[0]?.entrants as { teams: string[] };
+	const lcsTeams = lcsEntrants.teams;
+	const lcsRoster = lcsTeams.map((id, i) => ({
+		id,
+		competition: "LCS",
+		region: "LCS",
+		rank: i + 1,
+	}));
+
+	it("ranks 3-0, then 2-1, then the 1-2 teams by game record, then 0-3", () => {
+		const built = buildStageGraph([{ ...lcs, slots: [] }], lcsRoster);
+		if (!built.ok) throw new Error(JSON.stringify(built.error));
+		const node = built.graph.nodes.get(
+			stageKey({ competition: "LCS", stage: "lock-in-swiss" }),
+		);
+		if (!node) throw new Error("No Lock-In Swiss stage");
+		const [a, b, c, d, e, f, g, h] = lcsTeams as [
+			string,
+			string,
+			string,
+			string,
+			string,
+			string,
+			string,
+			string,
+		];
+		const s = (x: string, y: string, winsX: number, winsY: number) =>
+			({ a: x, b: y, winsA: winsX, winsB: winsY }) satisfies SeriesResult;
+		// E, F and G finish 1-2 with game differences -3, 0 and -2.
+		const results = [
+			s(a, h, 2, 0),
+			s(a, b, 2, 0),
+			s(a, c, 2, 1),
+			s(b, d, 2, 0),
+			s(b, e, 2, 0),
+			s(c, f, 2, 0),
+			s(c, g, 2, 1),
+			s(d, h, 2, 0),
+			s(d, g, 2, 0),
+			s(e, h, 2, 1),
+			s(f, e, 2, 0),
+			s(g, f, 2, 1),
+		];
+		const { rows } = computeStageStandings(node, new Map(), {
+			teams: [h, g, f, e, d, c, b, a],
+			results,
+			cuts: [],
+			rootSeed: 7,
+			season: 2026,
+		});
+		const order = rows.map((row) => row.team);
+		expect(order[0]).toBe(a);
+		expect(new Set(order.slice(1, 4))).toEqual(new Set([b, c, d]));
+		expect(order.slice(4, 7)).toEqual([f, g, e]);
+		expect(order[7]).toBe(h);
 	});
 });
