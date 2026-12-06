@@ -13,6 +13,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { CoreProvider } from "../src/renderer/core";
 import type * as PickRecordModule from "../src/renderer/draft/pick-record";
 import {
+	type CareerRecords,
+	careerRecordsFrom,
 	type PickRecords,
 	pickRecordsFrom,
 } from "../src/renderer/draft/pick-record";
@@ -27,10 +29,15 @@ import { namedDraft, renderWithDraftCore } from "./draft-core";
 // The records the Roles screen reads; the season query is tested apart below.
 const store = vi.hoisted(() => ({
 	records: null as PickRecords | null,
+	career: null as CareerRecords | null,
 	listeners: new Set<() => void>(),
 }));
-const setRecords = (records: PickRecords | null) => {
+const setRecords = (
+	records: PickRecords | null,
+	career: CareerRecords | null = null,
+) => {
 	store.records = records;
+	store.career = career;
 	for (const listener of store.listeners) listener();
 };
 vi.mock("../src/renderer/draft/pick-record", async (original) => {
@@ -46,11 +53,20 @@ vi.mock("../src/renderer/draft/pick-record", async (original) => {
 				},
 				() => store.records,
 			),
+		useCareerRecords: () =>
+			useSyncExternalStore(
+				(listener) => {
+					store.listeners.add(listener);
+					return () => store.listeners.delete(listener);
+				},
+				() => store.career,
+			),
 	};
 });
-const { usePickRecords } = await vi.importActual<typeof PickRecordModule>(
-	"../src/renderer/draft/pick-record",
-);
+const { usePickRecords, useCareerRecords: realCareerRecords } =
+	await vi.importActual<typeof PickRecordModule>(
+		"../src/renderer/draft/pick-record",
+	);
 
 vi.mock("../src/renderer/sound", () => ({
 	playSound: vi.fn(),
@@ -253,6 +269,120 @@ describe("#763: the records come from the season only", () => {
 
 	test("the quick draft asks nothing", async () => {
 		const query = await renderProbe(null);
+		await act(async () => {});
+		expect(screen.getByText("none")).toBeTruthy();
+		expect(query).not.toHaveBeenCalled();
+	});
+});
+
+/** Shoal's top has played the first pick 41-20 in the career, the third 3-0. */
+function careerFor(view: DraftView) {
+	const [first, , third] = view.red.picks as string[];
+	return careerRecordsFrom([
+		{ player: "shoal-top", champion: first as string, won: 41, lost: 20 },
+		{ player: "shoal-top", champion: third as string, won: 0, lost: 0 },
+		{ player: "forge-top", champion: view.blue.roles?.top ?? "", won: 3, lost: 0 },
+	]);
+}
+
+describe("#764: the career record of the player with the champion in Roles", () => {
+	test("each row with career games shows it, with its win rate, and none shows a 0-0", async () => {
+		const view = await renderRoles();
+		act(() => setRecords(recordsFor(view), careerFor(view)));
+		const own = rows(/^Shoal/);
+		expect(figures(own[0] as HTMLElement)).toBe(
+			"Champion10-2, 83%Player5-1Career41-20, 67%",
+		);
+		// Without a competition record the career one still shows.
+		expect(figures(own[2] as HTMLElement)).toBe("Champion12-2, 86%");
+		expect(figures(rows(/^Forge/)[0] as HTMLElement)).toBe(
+			"Champion3-3, 50%Player2-0Career3-0, 100%",
+		);
+		const name = championName(view.red.picks[0] as string);
+		expect(
+			within(own[0] as HTMLElement).getByText(
+				new RegExp(`${handleOf(own[0] as HTMLElement)} on ${name} in the career: 41 wins and 20 losses, 67% win rate\\.`),
+			),
+		).toBeTruthy();
+		expect(document.body.textContent).not.toContain("0-0");
+	});
+
+	test("a swap recalculates it with the new champion, and a pair without history shows none", async () => {
+		const user = userEvent.setup();
+		const view = await renderRoles();
+		act(() => setRecords(recordsFor(view), careerFor(view)));
+		const swap = (row: HTMLElement) =>
+			within(row).getByRole("button", { name: /^Swap/ });
+		await user.click(swap(rows(/^Shoal/)[0] as HTMLElement));
+		await user.click(swap(rows(/^Shoal/)[1] as HTMLElement));
+		expect(figures(rows(/^Shoal/)[0] as HTMLElement)).not.toContain("Career");
+		expect(figures(rows(/^Shoal/)[1] as HTMLElement)).toContain("Career");
+	});
+
+	test("with career games only, the row shows just the career line", async () => {
+		const view = await renderRoles();
+		act(() => setRecords(null, careerFor(view)));
+		expect(figures(rows(/^Shoal/)[0] as HTMLElement)).toBe("Career41-20, 67%");
+	});
+
+	test("in Spanish", async () => {
+		const view = await renderRoles("es-ES");
+		act(() => setRecords(recordsFor(view), careerFor(view)));
+		expect(figures(rows(/Shoal/)[0] as HTMLElement)).toBe(
+			"Campeón10-2, 83 %Jugador5-1Carrera41-20, 67 %",
+		);
+	});
+});
+
+function CareerProbe({
+	enabled,
+	players,
+}: {
+	enabled: boolean;
+	players: readonly string[];
+}) {
+	const records = realCareerRecords(1, enabled, players);
+	return <output>{records ? `rows ${records.size}` : "none"}</output>;
+}
+
+describe("#764: the career records come from a career only", () => {
+	async function renderProbe(enabled: boolean) {
+		const query = vi.fn(async () => ({
+			ok: true as const,
+			view: [{ player: "a", champion: "x", won: 2, lost: 1 }],
+		}));
+		const api = {
+			open: vi.fn(),
+			send: vi.fn(),
+			query,
+			subscribe: () => () => {},
+		} as unknown as CoreApi;
+		const i18n = await createI18n("en-US");
+		render(
+			<I18nextProvider i18n={i18n}>
+				<QueryClientProvider client={new QueryClient()}>
+					<CoreProvider api={api}>
+						<CareerProbe enabled={enabled} players={["b", "a"]} />
+					</CoreProvider>
+				</QueryClientProvider>
+			</I18nextProvider>,
+		);
+		return query;
+	}
+
+	test("a career asks for the players of the two lineups", async () => {
+		const query = await renderProbe(true);
+		expect(await screen.findByText("rows 1")).toBeTruthy();
+		expect(query).toHaveBeenCalledWith(
+			expect.objectContaining({
+				kind: "career.playerRecords",
+				params: { players: ["a", "b"] },
+			}),
+		);
+	});
+
+	test("a season without a career, or the quick draft, asks nothing", async () => {
+		const query = await renderProbe(false);
 		await act(async () => {});
 		expect(screen.getByText("none")).toBeTruthy();
 		expect(query).not.toHaveBeenCalled();
