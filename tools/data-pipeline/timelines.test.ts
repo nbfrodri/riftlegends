@@ -5,7 +5,7 @@ import {
 	type RealTimelines,
 	realTimelinesSchema,
 } from "@rift-legends/contracts/real-timelines";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
 import {
 	acquireTimelines,
@@ -113,6 +113,9 @@ test("a timeline is reduced to deaths, level-ups, objectives and the end", () =>
 		// It ended after 14:00, but has no frame there.
 		gold14: null,
 		plates: [],
+		// The timeline has no participant frames: no team gold.
+		gold5: [],
+		goldEnd: null,
 	});
 	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|armor/);
 });
@@ -177,6 +180,25 @@ test("the digest keeps each participant's gold at 14:00 and the plates by lane a
 	expect(JSON.stringify(digest)).not.toMatch(/currentGold|killerId/);
 });
 
+test("the digest keeps each team's gold every 5 minutes and at the last frame", () => {
+	const digest = digestTimeline(laneTimeline(23));
+	// Team total: 5 x (500 + 300 x minute) plus 10 x (0 + ... + 4) for blue and 10 x (5 + ... + 9) for red.
+	const team = (minute: number): [number, number] => [
+		5 * (500 + minute * 300) + 100,
+		5 * (500 + minute * 300) + 350,
+	];
+	expect(digest.gold5).toEqual([5, 10, 15, 20].map(team));
+	// The last frame is the one of the end of the game.
+	expect(digest.goldEnd).toEqual(team(23));
+	expect(JSON.stringify(digest)).not.toMatch(/currentGold/);
+});
+
+test("a game shorter than five minutes has no 5-minute gold, a timeline without participant frames none at all", () => {
+	expect(digestTimeline(laneTimeline(4)).gold5).toEqual([]);
+	expect(digestTimeline(laneTimeline(4)).goldEnd).not.toBeNull();
+	expect(digestTimeline(rawTimeline).goldEnd).toBeNull();
+});
+
 test("a game that ends before 14:00 has no gold at 14", () => {
 	expect(digestTimeline(laneTimeline(13)).gold14).toBeNull();
 });
@@ -194,6 +216,8 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	objectives: [],
 	gold14: null,
 	plates: [],
+	gold5: [],
+	goldEnd: null,
 	...fields,
 });
 // Without level-ups everybody is level 1: a death lasts 10 s before 15:00.
@@ -531,7 +555,7 @@ test("K35 is the same whatever the order of the games", () => {
 });
 
 test("an empty input aggregates to zero without dividing by zero", () => {
-	const { bands, levelCurve } = aggregate([]);
+	const { bands, levelCurve, pace } = aggregate([]);
 	expect(bands.k19.baron.moreBp).toBe(0);
 	expect(bands.k22.deaths).toBe(0);
 	expect(bands.k35.firstDragon).toEqual({ games: 0, p10: 0, p50: 0, p90: 0 });
@@ -543,6 +567,8 @@ test("an empty input aggregates to zero without dividing by zero", () => {
 		untouchedLosers: { games: 0, bp: 0 },
 	});
 	expect(levelCurve.top).toEqual([]);
+	expect(pace.gold.minutes).toEqual([]);
+	expect(pace.firstTower.games).toBe(0);
 });
 
 test("the published JSON is deterministic, small and validates", () => {
@@ -560,7 +586,7 @@ test("the published JSON is deterministic, small and validates", () => {
 	};
 	const a = serializeTimelines(file);
 	expect(serializeTimelines(file)).toBe(a);
-	expect(a.length).toBeLessThan(10_000);
+	expect(a.length).toBeLessThan(20_000);
 	expect(a.endsWith("\n")).toBe(true);
 	expect(realTimelinesSchema.parse(JSON.parse(a))).toEqual(file);
 });
@@ -611,7 +637,15 @@ test("the real file in the repo validates and covers the five leagues without LP
 	expect(file.bands.k38.fewWinners.games).toBeLessThanOrEqual(
 		file.bands.k38.fewer.games,
 	);
-	expect(text.length).toBeLessThan(10_000);
+	expect(text.length).toBeLessThan(20_000);
+	// #1113: team gold every 5 minutes and structure pace, as aggregates.
+	const { pace } = file;
+	expect(pace.gold.minutes[0]?.minute).toBe(5);
+	expect(pace.gold.minutes.length).toBeGreaterThan(5);
+	expect(pace.gold.end.games).toBeGreaterThan(total * 0.95);
+	expect(pace.towers.games).toBe(total);
+	expect(pace.firstTower.games).toBeGreaterThan(total * 0.95);
+	expect(pace.spans).toHaveLength(8);
 });
 
 test("timelines are fetched once per page, politely, and cached reduced", async () => {
@@ -700,7 +734,7 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 	}
 });
 
-test("a digest cached before the lane fields (#903) is refused, not read as empty", async () => {
+describe("a digest cached before the team gold (#1113)", () => {
 	const url = wikiUrl({
 		action: "query",
 		prop: "revisions",
@@ -708,31 +742,61 @@ test("a digest cached before the lane fields (#903) is refused, not read as empt
 		rvslots: "main",
 		titles: "V5 data:A/Timeline",
 	});
-	const old: Partial<GameDigest> = { ...game() };
-	delete old.gold14;
-	delete old.plates;
-	await writeFile(
-		cacheFile(dir, url),
-		JSON.stringify({
-			retrievedAt: "2026-11-25T00:00:00Z",
-			body: { digest: old },
-		}),
-	);
-	const fetch = vi.fn<typeof globalThis.fetch>(async () =>
-		Response.json({
-			cargoquery: [
-				{
-					title: {
-						League: "LoL Champions Korea",
-						Page: "V5 data:A/Timeline",
-						Game: "Game A",
+	const oldCache = async () => {
+		const old: Partial<GameDigest> = { ...game() };
+		delete old.gold5;
+		delete old.goldEnd;
+		await writeFile(
+			cacheFile(dir, url),
+			JSON.stringify({
+				retrievedAt: "2026-11-25T00:00:00Z",
+				body: { digest: old },
+			}),
+		);
+	};
+	const respond = () =>
+		vi.fn<typeof globalThis.fetch>(async (input) => {
+			const asked = new URL(String(input));
+			if (asked.searchParams.get("action") === "cargoquery")
+				return Response.json({
+					cargoquery: [
+						{
+							title: {
+								League: "LoL Champions Korea",
+								Page: "V5 data:A/Timeline",
+								Game: "Game A",
+							},
+						},
+					],
+				});
+			return Response.json({
+				query: {
+					pages: {
+						"1": {
+							revisions: [
+								{
+									slots: {
+										main: { "*": JSON.stringify(laneTimeline(12)) },
+									},
+								},
+							],
+						},
 					},
 				},
-			],
-		}),
-	);
-	const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
-	await expect(acquireTimelines(client, 2026, "2026-11-26")).rejects.toThrow(
-		/stale/i,
-	);
+			});
+		});
+
+	test("is stale: it is requested again and replaced, not read as empty", async () => {
+		await oldCache();
+		const fetch = respond();
+		const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
+		const { games } = await acquireTimelines(client, 2026, "2026-11-26");
+		expect(games[0]?.digest.gold5).toHaveLength(2);
+		expect(
+			fetch.mock.calls.filter(([input]) => String(input).includes("titles=")),
+		).toHaveLength(1);
+		// The next run is served from the new cache.
+		await acquireTimelines(client, 2026, "2026-11-26");
+		expect(fetch).toHaveBeenCalledTimes(2);
+	});
 });
