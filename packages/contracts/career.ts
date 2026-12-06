@@ -120,6 +120,10 @@ export const careerSessionQueries = defineQueries({
 	...careerQueries.kinds,
 	/** The season's series and games of the user's team against `opponent` (S1). */
 	"career.headToHead": z.strictObject({ opponent: teamId }),
+	/** The career record of each of `players` with each champion they played (#764). */
+	"career.playerRecords": z.strictObject({
+		players: z.array(teamId).max(10),
+	}),
 });
 
 const count = z.int().min(0);
@@ -172,6 +176,15 @@ export const careerViews = {
 		series: z.tuple([count, count]),
 		games: z.tuple([count, count]),
 	}),
+	/** Wins and losses in every season, one row per player and champion. */
+	playerRecords: z.array(
+		z.strictObject({
+			player: teamId,
+			champion: teamId,
+			won: count,
+			lost: count,
+		}),
+	),
 	teams: z.strictObject({
 		/** The year the career's first season plays, which names a new career. */
 		year: z.int(),
@@ -196,6 +209,7 @@ export const careerViews = {
 };
 export type CareerOverview = z.infer<typeof careerViews.overview>;
 export type CareerHeadToHead = z.infer<typeof careerViews.headToHead>;
+export type CareerPlayerRecords = z.infer<typeof careerViews.playerRecords>;
 export type CareerTeams = z.infer<typeof careerViews.teams>;
 
 const factCatalog = defineFacts({

@@ -1287,13 +1287,52 @@ Resultado (mediana y P95 de duración, en minutos):
 | K6, P10 de la cuota de bajas del jungla (real) | a 7,69 pp | ≤ 7,5 |
 | K6, P10 de la participación del top (real) | a 9,09 pp | ≤ 9 |
 
-K20 sube porque con las torres del nexo en pie siempre queda algo que tomar: tras una pelea ganada por 2 al final de la partida, la ventana tira torres del nexo (que cuentan como conversión) antes del nexo, que no cuenta. Antes de #883 esas ventanas iban directas al nexo. La medida es la misma que la del pipeline pro (`tools/data-pipeline/timelines.ts`): torres (también las del nexo y las reconstruidas), inhibidores, barón, heraldo y dragón, con el anciano incluido desde #904 (Riot lo da como `DRAGON`); ni el nexo ni las larvas. Los dos límites de K6 son escalones de 1/13 y 1/11 de las bajas de un equipo.
+K20 sube porque con las torres del nexo en pie siempre queda algo que tomar: tras una pelea ganada por 2 al final de la partida, la ventana tira torres del nexo (que cuentan como conversión) antes del nexo, que no cuenta. Antes de #883 esas ventanas iban directas al nexo. La medida es la misma que la del pipeline pro (`tools/data-pipeline/timelines.ts`): torres (también las del nexo y las reconstruidas), inhibidores, barón, heraldo y dragón, con el anciano incluido desde #904 (Riot lo da como `DRAGON`); ni el nexo ni las larvas. Los dos límites de K6 son escalones de 1/13 y 1/11 de las bajas de un equipo. Esto explica solo una parte: ver [#935](#recalibración-de-k20-k16-y-k6-sin-ensanchar-no-sale-935-06-12-2026).
 
 K35 (#923, llegó a `main` en paralelo): con los tiempos al segundo, el P10 del primer barón ya queda a ≤ 2 min del pro y deja de ser fallo esperado. Las demás bandas de K35 siguen en `test.fails` hasta el plan 35.
 
 Temporizadores de los fosos (#888, en `main` en paralelo): `pitTimers` da el segundo exacto en que aparece y se va cada objetivo, con la misma comprobación que la disputa (`objectiveUp` y `despawnOf`), no el inicio de su minuto.
 
 C1 (`neutral.test.ts`): las partidas de referencia se regeneran con este código y los interruptores apagados, no portando el cambio al código anterior a #339 y #374. Los tiempos al segundo y las torres reconstruidas no leen definitivas ni hechizos.
+
+### Recalibración de K20, K16 y K6 sin ensanchar: no sale (#935, 06-12-2026)
+
+**Conclusión: no se puede sin tocar las bandas.** Las torres del nexo explican poco de K20; el exceso está en las peleas de los minutos 10 a 20, en los tres márgenes. Las cuatro comprobaciones siguen como `test.fails` y la simulación no cambia.
+
+K20, margen 2, por minuto de la pelea: % convertidas (peleas). Pro: las 1.721 timelines de 2026 en caché, con la definición de `timelines.ts` (da el 58,4 % de la banda). Simulación: pool real, 1.000 partidas.
+
+| Minuto | Pro | Antes de #883 | Ahora |
+| --- | --- | --- | --- |
+| 10–15 | 30,9 (514) | 70,6 (269) | 68,4 (269) |
+| 15–20 | 64,2 (636) | 92,7 (357) | 92,3 (362) |
+| 20–25 | 75,5 (732) | 75,9 (323) | 80,5 (339) |
+| 25–30 | 78,0 (672) | 60,7 (234) | 81,7 (241) |
+| 30–35 | 76,4 (420) | 52,1 (142) | 83,1 (160) |
+| 35+ | 72,4 (246) | 45,3 (86) | 81,1 (95) |
+| Total | 58,4 | 61,7 | 70,3 |
+
+- Antes de #883, el exceso de los minutos 10 a 20 se compensaba con una conversión tardía muy por debajo del pro. #883 la sube a su nivel (unos 5 pp por encima) y el exceso queda a la vista.
+- **Cota:** con la conversión desde el minuto 25 igual a la del pro y el resto como ahora, el margen 2 da 68,7 %, por encima del límite (68,42). Ningún ajuste de las torres del nexo basta.
+- El margen 1 cumple por casualidad: la simulación tiene 4,9 peleas de margen 1 antes del minuto 10 por partida (pro 1,9), que casi nunca convierten, y convierte de más después (45,7 % frente a 25,5 % en 10–15; 78,5 % frente a 56,5 % en 15–20).
+- La causa de fondo es el ritmo de las estructuras: mediana de 19 torres por partida (pro 12; K11 ya es fallo esperado, #357) y bases abiertas pronto. Entre los minutos 15 y 20, las ventanas con 2 de ventaja toman 63 inhibidores y 58 torres del nexo en 373 tomas; en el pro, un inhibidor es la primera toma en 9 de 1.149 conversiones antes del minuto 25.
+- Las torres del nexo son la primera toma en el 32 % de las conversiones desde el minuto 25 en la simulación y en torno al 3 % en el pro (décima torre o más del perdedor).
+
+Probado y descartado (pool real, 1.000 partidas, mismas semillas):
+
+| Prueba | Razón de juego | Margen 2 | Otras bandas |
+| --- | --- | --- | --- |
+| Una toma de la ventana tiene que acabar antes de que vuelva el rival | La estructura cae cuando acaba el asedio | 72,3 | K16, por detrás: 5,5 % |
+| Lo anterior y coste por vida de la torre del parche 26.01 (exterior 9.000, interior 5.000, de inhibidor 4.750, del nexo 3.500): 20 / 11 / 10 / 8 s | Torres exteriores con casi el doble de vida desde 26.01 | 70,7 | 10–15: 62,1 % (pro 30,9) |
+| La ventana no tira torres del nexo si no puede cerrar | El pro casi nunca lo hace; vuelven a los 3 min | 72,1 | Más peleas tardías; K16, por detrás: 4,5 % |
+| La primera caída de una torre del nexo paga 250, como la reconstruida | Recompensa de la wiki: 50 de oro global por jugador | 70,3 | K16: por detrás 6,4 % y P10 de la ventaja 1.648 (< 2.000) |
+
+K16 (5,3 %) y los dos de K6 (escalones de 1/13 y 1/11) dependen de la duración y de las bajas por equipo. Ninguna prueba los mueve en la buena dirección sin cambiar el ritmo de las estructuras.
+
+Opciones para el usuario:
+
+1. **Esperar a la cadena del plan 35** (#905–#912), como se decidió el 02-12. No toca el ritmo de las torres, así que es poco probable que arregle K20.
+2. **Un issue para el ritmo de las estructuras** (K11 de #357 y K20 por minuto) con las torres del parche 26.01: exteriores con 9.000 de vida, Bulwark y resistencias que bajan de 11:00 a 15:00. Ataca la causa, pero mueve muchas bandas (K2, K4, K19, K21).
+3. **Medir K20 también por tramos de minutos** frente al pro, para que dos errores no se compensen. Cambia las bandas, así que lo decide el usuario.
 
 ### Ritmo de las estructuras del parche 26.01: no sale sin tocar la economía (#1109, 07-12-2026)
 
@@ -1370,6 +1409,7 @@ En negrita, lo que pasa a verde (K11 y K20) o se rompe (K16 y K21). K6 del top s
 3. **No tocar la simulación** y dejar K11 y K20 como fallos esperados hasta la opción 1.
 
 **Decisión del usuario (07-12): opción 1**, en el [plan 38](38-estructuras-economia-y-cierre.md).
+
 
 ## Detalle movido del registro de decisiones
 

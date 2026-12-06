@@ -73,6 +73,8 @@ export interface AiDecided {
 interface InSeason {
 	/** The schedule id of the series, for its competition's records (#763). */
 	readonly series: string;
+	/** True in a career, whose files keep the records of each player (#764). */
+	readonly career?: true;
 	/** The breadcrumb root, in place of «Draft rápido». */
 	readonly crumb: string;
 	/** The result screen's way out, in place of a new series. */

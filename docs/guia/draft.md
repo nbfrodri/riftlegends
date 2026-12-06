@@ -32,7 +32,7 @@ Quien tiene prioridad elige **una** cosa: el lado del mapa (azul o rojo) o el or
 | Roles | Cada equipo reparte sus 5 campeones entre Top, Jungla, Mid, ADC y Support |
 
 - Un veto puede quedar vacío; un pick, no.
-- En **Roles** puedes intercambiar campeones entre tus titulares («Intercambiar» y clic en el otro). En las series de temporada cada fila muestra el balance del campeón en la competición y el del jugador con él.
+- En **Roles** puedes intercambiar campeones entre tus titulares («Intercambiar» y clic en el otro). En las series de temporada cada fila muestra el balance del campeón en la competición y el del jugador con él. En una carrera suma «Carrera»: el balance del jugador con ese campeón en todas las temporadas (por ejemplo, 41-20, 67 %), que se recalcula al intercambiar y no sale si nunca lo ha jugado.
 
 ## Fearless
 

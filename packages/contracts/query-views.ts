@@ -1,5 +1,10 @@
 import type { z } from "zod";
-import type { CareerHeadToHead, CareerOverview, CareerTeams } from "./career";
+import type {
+	CareerHeadToHead,
+	CareerOverview,
+	CareerPlayerRecords,
+	CareerTeams,
+} from "./career";
 import type {
 	BracketView,
 	competitionCommands,
@@ -77,4 +82,6 @@ export interface QueryViews {
 	"career.teams": CareerTeams;
 	/** `null` before `career.create`. */
 	"career.headToHead": CareerHeadToHead | null;
+	/** `null` before `career.create`. */
+	"career.playerRecords": CareerPlayerRecords | null;
 }
