@@ -64,7 +64,8 @@ describe("LCS Lock-In Swiss standings (#773)", () => {
 	// Rules: https://lolesports.com/en-US/news/lcs-2026-updates. Three rounds,
 	// so the record is wins-losses with 3 games each: 3-0 first, 0-3 last and
 	// "among the 1-2 teams, the one with the best game record" takes seed 5.
-	const lcsTeams = (lcs.stages[0]?.entrants as { teams: string[] }).teams;
+	const lcsEntrants = lcs.stages[0]?.entrants as { teams: string[] };
+	const lcsTeams = lcsEntrants.teams;
 	const lcsRoster = lcsTeams.map((id, i) => ({
 		id,
 		competition: "LCS",
