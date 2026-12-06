@@ -81,6 +81,7 @@ export function CareerSeries({
 	const inSeason = useMemo(
 		() => ({
 			series: playing.series,
+			career: true as const,
 			crumb: t("menu.career"),
 			exit: t("career.preSeries.backHome"),
 			onExit,
