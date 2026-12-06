@@ -361,7 +361,7 @@ function ContinueButton({
 	return (
 		<div
 			className={cn(
-				"flex flex-col gap-1.5 pb-2.5",
+				"flex flex-col gap-1 pb-2.5",
 				expanded ? "px-3" : "items-center px-1.5",
 			)}
 		>
@@ -408,7 +408,9 @@ function ContinueButton({
 					focusableWhenDisabled
 					onClick={onDay}
 					className={
-						expanded ? "w-full" : "size-[42px] justify-self-center p-0"
+						expanded
+							? "w-full py-1 text-[13px]"
+							: "size-[42px] justify-self-center p-0"
 					}
 				>
 					{expanded ? (
