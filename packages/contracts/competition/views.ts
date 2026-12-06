@@ -272,6 +272,8 @@ const standings = z.strictObject({
 							teams: z.tuple([id, id]),
 							/** Wins and losses of the first team before the series. */
 							record: z.tuple([count, count]),
+							/** Games the series is played to: Bo1, Bo3 or Bo5. */
+							bestOf: z.union([z.literal(1), z.literal(3), z.literal(5)]),
 							winner: id.optional(),
 							/** Games won by each team, in the order of `teams`. */
 							score: z.tuple([count, count]).optional(),
