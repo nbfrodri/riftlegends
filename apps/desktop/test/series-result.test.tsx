@@ -195,18 +195,96 @@ test("the banner shows the final score as segmented lanes when it knows the form
 	).toMatch(/\d – \d/);
 });
 
-test("the map table marks the top and bottom teams with their logos after a side swap", async () => {
+test("the map table heads its two halves with the team logos, blue on the left", async () => {
 	await renderInLocale(
 		<GameReport game={game(2, "forge", "lux")} summary={summary} showWinner />,
 	);
 	const table = within(screen.getByRole("table", { name: "Map 2 stats" }));
-	const [top, bottom] = table.getAllByRole("rowgroup").slice(1);
-	expect(top?.getAttribute("aria-label")).toBe("Shoal");
-	expect(top?.querySelector("[data-crest] svg")).toBeTruthy();
-	expect(bottom?.getAttribute("aria-label")).toBe("Forge");
-	expect(bottom?.querySelector("[data-crest] img")?.getAttribute("src")).toBe(
+	// Map 2: Shoal is blue, Forge red.
+	const [left, right] = table.getAllByRole("columnheader", {
+		name: /^(Shoal|Forge)$/,
+	});
+	expect(left?.textContent).toBe("Shoal");
+	expect(left?.querySelector("[data-crest] svg")).toBeTruthy();
+	expect(right?.textContent).toBe("Forge");
+	expect(right?.querySelector("[data-crest] img")?.getAttribute("src")).toBe(
 		logos.forge,
 	);
+});
+
+// #1079: player, role and champion icon are enough: no flag, no champion name.
+test("a map player shows no flag and no champion name, only the champion icon", async () => {
+	await renderInLocale(
+		<GameReport game={game(1, "forge", "ahri")} summary={summary} showWinner />,
+	);
+	const table = screen.getByRole("table", { name: "Map 1 stats" });
+	expect(table.querySelector("svg[aria-label='Spain']")).toBeNull();
+	expect(within(table).queryByText("Ahri")).toBeNull();
+	expect(within(table).getAllByRole("img", { name: "Ahri" })).toHaveLength(1);
+});
+
+// #1080: one block per role, the blue player on the left and the red on the right.
+test("each role pairs the blue and the red player, blue on the left", async () => {
+	await renderInLocale(
+		<GameReport game={game(2, "forge", "lux")} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Map 2 stats" }));
+	const blocks = table.getAllByRole("rowgroup").slice(1);
+	expect(blocks.map((b) => b.getAttribute("aria-label"))).toEqual([
+		"Top",
+		"Jungle",
+		"Mid",
+		"ADC",
+		"Support",
+	]);
+	roles.forEach((role, i) => {
+		const names = within(blocks[i] as HTMLElement)
+			.getAllByRole("rowheader")
+			.map((h) => h.textContent);
+		// Map 2: Shoal is blue.
+		expect(names).toEqual([handles[`s-${role}`], handles[`f-${role}`]]);
+	});
+});
+
+test("each stat puts the blue value on the left of the red one and bolds the higher", async () => {
+	const base = game(1, "forge", "ahri");
+	const tuned: GameResult = {
+		...base,
+		lines: base.lines.map((line) =>
+			line.player === "f-mid"
+				? {
+						...line,
+						kills: 5,
+						deaths: 1,
+						assists: 7,
+						gold: 13500,
+						damage: 9000,
+					}
+				: line.player === "s-mid"
+					? {
+							...line,
+							kills: 2,
+							deaths: 4,
+							assists: 3,
+							gold: 12000,
+							damage: 15000,
+						}
+					: line,
+		),
+	};
+	await renderInLocale(
+		<GameReport game={tuned} summary={summary} showWinner />,
+	);
+	const mid = within(
+		screen.getByRole("table", { name: "Map 1 stats" }),
+	).getByRole("rowgroup", { name: "Mid" });
+	const [kda, gold, damage] = within(mid).getAllByRole("cell");
+	// Map 1: Forge is blue.
+	expect(kda?.textContent).toBe("5/1/72/4/3");
+	expect(gold?.textContent).toBe("13,50012,000");
+	expect(damage?.textContent).toBe("9,00015,000");
+	expect(gold?.querySelector("[data-lead]")?.textContent).toBe("13,500");
+	expect(damage?.querySelector("[data-lead]")?.textContent).toBe("15,000");
 });
 
 test.each(["forge", "shoal"])(

@@ -161,24 +161,28 @@ describe("game result (U9)", () => {
 		expect(
 			vision.querySelector<HTMLElement>("[data-tooltip]")?.dataset.tooltip,
 		).toBe("Vision");
-		const rows = within(table)
-			.getAllByRole("row")
-			.filter((row) => within(row).queryAllByRole("cell").length > 0);
-		expect(rows).toHaveLength(10);
+		// #1080: a block per role, blue left and red right, each stat paired.
+		const blocks = within(table).getAllByRole("rowgroup").slice(1);
+		expect(blocks).toHaveLength(5);
 		ended.players.forEach((p, i) => {
-			const row = rows[i] as HTMLElement;
-			expect(within(row).getByRole("rowheader").textContent).toBe(
-				handleOf(p.player),
-			);
-			const name = namedDraft.champions.find((c) => c.id === p.champion)?.name;
-			if (!name) throw new Error(`Unknown champion: ${p.champion}`);
-			expect(within(row).getByRole("cell", { name })).toBeTruthy();
-			expect(
-				within(row)
-					.getAllByRole("cell")
-					.slice(1)
-					.map((c) => c.textContent),
-			).toEqual([
+			const side = i < 5 ? "blue" : "red";
+			const block = blocks.find((b) =>
+				within(b)
+					.getAllByRole("rowheader")
+					.some((h) => h.textContent === handleOf(p.player)),
+			) as HTMLElement;
+			const cells = within(block).getAllByRole("cell");
+			const blue = block.querySelectorAll("[data-side=blue]");
+			const red = block.querySelectorAll("[data-side=red]");
+			expect(blue.length).toBeGreaterThan(0);
+			expect(red.length).toBeGreaterThan(0);
+			const mine = (c: HTMLElement) =>
+				[...c.querySelectorAll("[data-value]")].find(
+					(v) =>
+						(v.closest("[data-half]") as HTMLElement | null)?.dataset.half ===
+						side,
+				)?.textContent;
+			expect(cells.map((c) => mine(c))).toEqual([
 				`${p.kills}/${p.deaths}/${p.assists}`,
 				grouped(p.gold),
 				grouped(p.damage),
