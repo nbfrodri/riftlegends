@@ -152,18 +152,20 @@ test("the series winner shows its logo, and its own crest without one", async ()
 	await renderInLocale(<SeriesBanner games={games} />);
 	const banner = screen.getByRole("region", { name: "Series winner" });
 	expect(within(banner).getByText("Victory for Forge")).toBeTruthy();
-	const logo = banner.querySelector("[data-crest] img");
+	const crest = banner.querySelector("[data-crest]");
+	const logo = crest?.querySelector("img");
 	expect(logo?.getAttribute("src")).toBe(logos.forge);
 	fireEvent.error(logo as Element);
-	expect(banner.querySelector("[data-crest] img")).toBeNull();
-	expect(banner.querySelector("[data-crest] svg")).toBeTruthy();
+	expect(crest?.querySelector("img")).toBeNull();
+	expect(crest?.querySelector("svg")).toBeTruthy();
 	cleanup();
 	await renderInLocale(
 		<SeriesBanner games={games.map((g) => ({ ...g, winner: "shoal" }))} />,
 	);
 	const other = screen.getByRole("region", { name: "Series winner" });
-	expect(other.querySelector("[data-crest] img")).toBeNull();
-	expect(other.querySelector("[data-crest] svg")).toBeTruthy();
+	const otherCrest = other.querySelector("[data-crest]");
+	expect(otherCrest?.querySelector("img")).toBeNull();
+	expect(otherCrest?.querySelector("svg")).toBeTruthy();
 });
 
 // #873: in the draft's result the final score is segmented lanes in the order and

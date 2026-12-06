@@ -1110,6 +1110,7 @@
 	"draft.result.game.winner": "Winner of map {{game}}",
 	"draft.result.game.label": "Map {{game}}, {{duration}}, {{blue}}–{{red}} kills",
 	"draft.result.series.winner": "Series winner",
+	"draft.result.series.score": "Series: {{left}} {{leftWins}}, {{right}} {{rightWins}}",
 	"draft.result.stats.name": "Map {{game}} stats",
 	"draft.result.stats.player": "Player",
 	"draft.result.stats.champion": "Champion",

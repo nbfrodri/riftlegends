@@ -9,6 +9,7 @@ import {
 	useCoreQueries,
 	useCoreQuery,
 } from "../core";
+import { ResultCrest } from "./result-crest";
 import { type GameResult, readGame } from "./result-data";
 import { GameReport, Victory } from "./result-game";
 import { SeriesBanner, SeriesReport } from "./result-series";
@@ -130,13 +131,21 @@ function GameResultScreen(props: {
 	const { present } = useDraftSession();
 	const options = useSeriesOptions();
 	const { game } = props;
+	const victory = t("draft.result.victory", {
+		team: teamName(options, game.winner),
+	});
 	return (
 		<>
 			<Victory
 				label={t("draft.result.game.winner", { game: game.game })}
-				title={t("draft.result.victory", {
-					team: teamName(options, game.winner),
-				})}
+				title={victory}
+				titleCrest={
+					<ResultCrest
+						team={game.winner}
+						className="h-8 w-12"
+						label={victory}
+					/>
+				}
 				side={game.winner === game.blue ? "blue" : "red"}
 			>
 				<Button onClick={() => present(null)}>
