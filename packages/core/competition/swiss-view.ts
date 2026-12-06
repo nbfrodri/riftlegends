@@ -18,6 +18,7 @@ interface SwissSeries {
 	winner?: string;
 	score?: [number, number];
 	series?: string;
+	bestOf: 1 | 3 | 5;
 }
 
 export function swissView(
@@ -69,6 +70,7 @@ export function swissView(
 		roundOf(fixture).series.push({
 			teams: fixture.teams,
 			record: recordOf(fixture.round, a),
+			bestOf: fixture.bestOf,
 			winner,
 			score:
 				games.a === a ? [games.winsA, games.winsB] : [games.winsB, games.winsA],
@@ -79,6 +81,7 @@ export function swissView(
 		roundOf(fixture).series.push({
 			teams: fixture.teams,
 			record: recordOf(fixture.round, fixture.teams[0]),
+			bestOf: fixture.bestOf,
 		});
 	const standing = swissStandings(teams, [played.map(result)], play);
 	return {
