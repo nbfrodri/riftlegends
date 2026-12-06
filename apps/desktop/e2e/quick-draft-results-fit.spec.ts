@@ -226,9 +226,10 @@ async function expectCenteredColumns(page: Page) {
 				const right = Math.max(...rects.map((r) => r.right));
 				return { left, right, x: left, width: right - left };
 			};
-			const rows = [...table.querySelectorAll("tr")].map((row) =>
-				[...row.children].map(box),
-			);
+			// Team headings span the table and do not belong to a stats column.
+			const rows = [...table.querySelectorAll("tr")]
+				.filter((row) => row.children.length > 1)
+				.map((row) => [...row.children].map(box));
 			const [header = [], ...body] = rows;
 			const offCentre: string[] = [];
 			for (const [r, row] of body.entries())

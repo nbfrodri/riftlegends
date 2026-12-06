@@ -148,7 +148,7 @@ describe("game result (U9)", () => {
 		if (ended?.type !== "match.ended") throw new Error("no match.ended");
 
 		expect(
-			screen.getByText(`Victory for ${capital(ended.winner)}`),
+			screen.getByRole("img", { name: `Victory for ${capital(ended.winner)}` }),
 		).toBeTruthy();
 		// #510: vision uses the scoreboard's eye (Lucide's without the cache);
 		// its header is the icon alone, named and in the Caja tooltip, so the
@@ -161,7 +161,9 @@ describe("game result (U9)", () => {
 		expect(
 			vision.querySelector<HTMLElement>("[data-tooltip]")?.dataset.tooltip,
 		).toBe("Vision");
-		const rows = within(table).getAllByRole("row").slice(1);
+		const rows = within(table)
+			.getAllByRole("row")
+			.filter((row) => within(row).queryAllByRole("cell").length > 0);
 		expect(rows).toHaveLength(10);
 		ended.players.forEach((p, i) => {
 			const row = rows[i] as HTMLElement;
