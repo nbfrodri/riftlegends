@@ -279,3 +279,64 @@ test("collapsed, Continuar keeps its name in an icon button", async () => {
 	expect(button.textContent).toBe("");
 	expect(button.getAttribute("data-tooltip")).toBe("Continuar");
 });
+
+test("One day plays only today's series: the date goes up by one and the career stops", async () => {
+	mySeries.set("simulate");
+	careers.create({ name: "Forge 2026" });
+	const { user, sidebar, ask } = await openCareer();
+	const before = ((await ask("career.overview")) as Overview).day as number;
+	await next(user, sidebar, "Un día");
+	const after = ((await ask("career.overview")) as Overview).day;
+	expect(after).toBe(before + 1);
+	await next(user, sidebar, "Un día");
+	expect(((await ask("career.overview")) as Overview).day).toBe(before + 2);
+});
+
+test("One day stops at the user's series like Continuar, and says why it is off", async () => {
+	careers.create({ name: "Forge 2026" });
+	const { user, sidebar, ask, teamName } = await openCareer();
+	const { next: first } = (await ask("career.overview")) as Overview;
+	const rival = await teamName(first?.opponent as string);
+	const target = first?.day as number;
+	// Day by day until the user's series is the day's: its pre-series opens.
+	for (let guard = 0; guard < 120; guard++) {
+		if (screen.queryByRole("dialog", { name: /^Tu serie contra / })) break;
+		await next(user, sidebar, "Un día");
+	}
+	await screen.findByRole("dialog", { name: `Tu serie contra ${rival}` });
+	expect(((await ask("career.overview")) as Overview).day).toBe(target);
+	await user.click(
+		within(await screen.findByRole("dialog")).getByRole("button", {
+			name: "Cerrar",
+		}),
+	);
+	const description = `Tu serie contra ${rival} está pendiente.`;
+	for (const name of ["Continuar", "Un día"])
+		expect(
+			sidebar
+				.getByRole("button", { name, description })
+				.getAttribute("aria-disabled"),
+		).toBe("true");
+});
+
+test("while a run plays, One day is off; the English name and the collapsed icon", async () => {
+	mySeries.set("simulate");
+	careers.create({ name: "Forge 2026" });
+	const apis = careers.apis();
+	const send = apis.core.send;
+	apis.core.send = (async (command) => {
+		await new Promise((resolve) => setTimeout(resolve, 15));
+		return send(command);
+	}) as typeof send;
+	const { user, sidebar } = await openCareer("en-US", apis);
+	const day = sidebar.getByRole("button", { name: "One day" });
+	await user.click(sidebar.getByRole("button", { name: "Continue" }));
+	await sidebar.findByRole("button", { name: "Stop" });
+	expect(day.getAttribute("aria-disabled")).toBe("true");
+	await user.click(sidebar.getByRole("button", { name: "Stop" }));
+	await sidebar.findByRole("button", { name: "Continue" });
+	await user.click(sidebar.getByRole("button", { name: "Collapse" }));
+	const collapsed = sidebar.getByRole("button", { name: "One day" });
+	expect(collapsed.textContent).toBe("");
+	expect(collapsed.getAttribute("data-tooltip")).toBe("One day");
+});
