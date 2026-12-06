@@ -68,8 +68,16 @@ test("U7: before any series, round 1 pairs everyone at 0-0 and relaxes nothing w
 				round: 1,
 				relaxed: [],
 				series: [
-					{ teams: [expect.any(String), expect.any(String)], record: [0, 0] },
-					{ teams: [expect.any(String), expect.any(String)], record: [0, 0] },
+					{
+						teams: [expect.any(String), expect.any(String)],
+						record: [0, 0],
+						bestOf: 1,
+					},
+					{
+						teams: [expect.any(String), expect.any(String)],
+						record: [0, 0],
+						bestOf: 1,
+					},
 				],
 			},
 		],
@@ -111,6 +119,39 @@ test("U7: once played, each round pools its series by balance and every team end
 		["qualified", 2, 0],
 		["qualified", 2, 1],
 	]);
+});
+
+test("each series carries its format: decisive ones at decisiveBestOf, the rest at bestOf", () => {
+	const core = client();
+	accepted(
+		core.send("season.create", {
+			...swiss,
+			competitions: [
+				{
+					...league,
+					stages: [
+						{
+							...stage,
+							play: { ...swiss.competitions[0]?.stages[0]?.play, decisiveBestOf: 3 },
+						},
+					],
+				},
+			],
+		}),
+	);
+	playAll(core);
+	const formats = standings(core).swiss?.rounds.map(({ series }) =>
+		series.map(({ record, bestOf }) => [record.join("-"), bestOf]),
+	);
+	// Round 1 has nothing decisive yet; later rounds do.
+	expect(formats?.[0]).toEqual([
+		["0-0", 1],
+		["0-0", 1],
+	]);
+	expect(
+		formats?.flat().every(([, bestOf]) => bestOf === 1 || bestOf === 3),
+	).toBe(true);
+	expect(formats?.flat().some(([, bestOf]) => bestOf === 3)).toBe(true);
 });
 
 test("U7: a league stage has no Swiss rounds", () => {
