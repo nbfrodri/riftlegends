@@ -9,6 +9,7 @@ import { type Stat, StatIcon } from "../assets/stat-icon";
 import { StealTag } from "../match/steal-note";
 import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
+import { ResultCrest } from "./result-crest";
 import {
 	clock,
 	eventClock,
@@ -25,13 +26,15 @@ import {
 	useSeriesOptions,
 } from "./session";
 
-/** Banner with the winner's name, as in the approved mockup. */
+/** Winner banner shared by map and series results. */
 export function Victory(props: {
 	label: string;
 	title: string;
 	side: "blue" | "red";
-	/** The winner's logo, before the title. */
+	/** Decorative logo alongside the title. */
 	crest?: React.ReactNode;
+	/** The winner's named logo in place of the title text. */
+	titleCrest?: React.ReactNode;
 	children?: React.ReactNode;
 }) {
 	return (
@@ -46,9 +49,10 @@ export function Victory(props: {
 						{props.label}
 					</p>
 					<h2
+						aria-label={props.title}
 						className={`font-bold font-display text-[32px] leading-none tracking-heading short:text-[28px] ${props.side === "blue" ? "text-side-blue" : "text-side-red"}`}
 					>
-						{props.title}
+						{props.titleCrest ?? props.title}
 					</h2>
 				</div>
 			</div>
@@ -139,6 +143,9 @@ function Stats({
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
 	const grouped = new Intl.NumberFormat(i18n.language);
+	const victory = t("draft.result.victory", {
+		team: teamName(options, game.winner),
+	});
 	const headers = [
 		"player",
 		"champion",
@@ -149,8 +156,8 @@ function Stats({
 		"share",
 	] as const;
 	return (
-		<section className="flex min-h-0 flex-col bg-panel px-3 py-3">
-			<div className="flex flex-wrap items-baseline justify-between gap-x-4">
+		<section className="flex min-h-0 flex-col bg-panel px-3 py-3 short:py-2">
+			<div className="flex flex-wrap items-center justify-between gap-x-4">
 				<p className="font-semibold text-[12px] text-muted uppercase tracking-[0.055em]">
 					{t("draft.result.game.label", {
 						game: game.game,
@@ -160,10 +167,17 @@ function Stats({
 					})}
 				</p>
 				{showWinner && (
-					<h2 className="font-bold font-display text-[19px] tracking-heading">
-						{t("draft.result.victory", {
-							team: teamName(options, game.winner),
-						})}
+					<h2
+						aria-label={victory}
+						className={
+							game.winner === game.blue ? "text-side-blue" : "text-side-red"
+						}
+					>
+						<ResultCrest
+							team={game.winner}
+							className="h-6 w-9"
+							label={victory}
+						/>
 					</h2>
 				)}
 			</div>
@@ -219,62 +233,80 @@ function Stats({
 						</th>
 					</tr>
 				</thead>
-				<tbody>
-					{game.lines.map((line, i) => {
-						const player = playerProfile(options, line.player);
-						return (
-							<tr
-								key={line.player}
-								className={`border-line border-b ${i === 5 ? "border-t-2 border-t-muted" : ""}`}
+				{(["blue", "red"] as const).map((side) => (
+					<tbody key={side} aria-label={teamName(options, game[side])}>
+						<tr className="h-0 border-line border-b bg-surface">
+							<th
+								scope="rowgroup"
+								colSpan={8}
+								className="px-1.5 py-0.5 text-left"
 							>
-								<th scope="row" className="px-1.5 py-1 text-left font-semibold">
-									<span
-										className={`flex items-center gap-1 whitespace-nowrap ${line.side === "blue" ? "text-side-blue" : "text-side-red"}`}
-									>
-										<GameRoleIcon role={line.role} size={16} />
-										<span className="flex w-[18px] shrink-0">
-											<CountryFlag country={player?.nationality} />
-										</span>
-										<Tooltip content={t(`draft.roles.role.${line.role}`)}>
-											<span>{player?.handle ?? line.player}</span>
-										</Tooltip>
-										<MultikillBadge
-											streaks={game.multikills}
-											player={line.player}
-										/>
-										<StealBadge game={game} player={line.player} />
-									</span>
-								</th>
-								<td className="px-1.5 py-1 text-left">
-									<span className="flex items-center gap-1">
-										<ChampionPortrait id={line.champion} size="compact" />
-										<span>{championLabel(options, line.champion)}</span>
-									</span>
-								</td>
-								<td className="px-1.5 py-1 text-center">
-									{line.kills}/{line.deaths}/{line.assists}
-								</td>
-								<td className="px-1.5 py-1 text-center">
-									{grouped.format(line.gold)}
-								</td>
-								<td className="px-1.5 py-1 text-center">
-									{grouped.format(line.damage)}
-								</td>
-								<td className="px-1.5 py-1 text-center">
-									{grouped.format(line.vision)}
-								</td>
-								<td className="px-1.5 py-1 text-center">
-									{t("draft.result.percent", {
-										value: percent(line.participation),
-									})}
-								</td>
-								<td className="px-1.5 py-1 text-center font-bold">
-									{line.rating}
-								</td>
-							</tr>
-						);
-					})}
-				</tbody>
+								<span
+									className={`flex items-center gap-2 ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
+								>
+									<ResultCrest team={game[side]} className="h-5 w-7" />
+									{teamName(options, game[side])}
+								</span>
+							</th>
+						</tr>
+						{game.lines
+							.filter((line) => line.side === side)
+							.map((line) => {
+								const player = playerProfile(options, line.player);
+								return (
+									<tr key={line.player} className="border-line border-b">
+										<th
+											scope="row"
+											className="px-1.5 py-1 text-left font-semibold"
+										>
+											<span
+												className={`flex items-center gap-1 whitespace-nowrap ${line.side === "blue" ? "text-side-blue" : "text-side-red"}`}
+											>
+												<GameRoleIcon role={line.role} size={16} />
+												<span className="flex w-[18px] shrink-0">
+													<CountryFlag country={player?.nationality} />
+												</span>
+												<Tooltip content={t(`draft.roles.role.${line.role}`)}>
+													<span>{player?.handle ?? line.player}</span>
+												</Tooltip>
+												<MultikillBadge
+													streaks={game.multikills}
+													player={line.player}
+												/>
+												<StealBadge game={game} player={line.player} />
+											</span>
+										</th>
+										<td className="px-1.5 py-1 text-left">
+											<span className="flex items-center gap-1">
+												<ChampionPortrait id={line.champion} size="compact" />
+												<span>{championLabel(options, line.champion)}</span>
+											</span>
+										</td>
+										<td className="px-1.5 py-1 text-center">
+											{line.kills}/{line.deaths}/{line.assists}
+										</td>
+										<td className="px-1.5 py-1 text-center">
+											{grouped.format(line.gold)}
+										</td>
+										<td className="px-1.5 py-1 text-center">
+											{grouped.format(line.damage)}
+										</td>
+										<td className="px-1.5 py-1 text-center">
+											{grouped.format(line.vision)}
+										</td>
+										<td className="px-1.5 py-1 text-center">
+											{t("draft.result.percent", {
+												value: percent(line.participation),
+											})}
+										</td>
+										<td className="px-1.5 py-1 text-center font-bold">
+											{line.rating}
+										</td>
+									</tr>
+								);
+							})}
+					</tbody>
+				))}
 			</table>
 		</section>
 	);
