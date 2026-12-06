@@ -398,3 +398,23 @@ describe("#764: the career records come from a career only", () => {
 		expect(query).not.toHaveBeenCalled();
 	});
 });
+
+describe("#764: the records go under the champion name", () => {
+	test("in both columns they share the name's block, after it, so no name is cut", async () => {
+		const view = await renderRoles();
+		act(() => setRecords(recordsFor(view), careerFor(view)));
+		for (const row of [...rows(/^Shoal/), ...rows(/^Forge/)]) {
+			const figs = row.querySelector("[data-pick-record]");
+			if (!figs) continue;
+			const block = figs.parentElement as HTMLElement;
+			const name = block.querySelector("p") as HTMLElement;
+			expect(name.textContent).toBeTruthy();
+			expect(
+				name.compareDocumentPosition(figs) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			expect(block.querySelector("strong")?.textContent).toBe(
+				row.querySelector("strong")?.textContent,
+			);
+		}
+	});
+});
