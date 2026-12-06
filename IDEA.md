@@ -1,6 +1,6 @@
 # Rift Legends — Documento de idea
 
-> Estado: idea. Stack decidido en el [ADR 0001](docs/decisions/0001-stack-tecnologico.md) (Electron + TypeScript + React). Hoja de ruta en [docs/plans/00-plan-general.md](docs/plans/00-plan-general.md).
+> Estado: en desarrollo (visión del juego; el avance de cada fase está en el plan general). Stack decidido en el [ADR 0001](docs/decisions/0001-stack-tecnologico.md) (Electron + TypeScript + React). Hoja de ruta en [docs/plans/00-plan-general.md](docs/plans/00-plan-general.md).
 
 ## 1. Qué es
 
@@ -122,8 +122,9 @@ Inventario basado en DraftSim, que ya validó que estos sistemas funcionan y apo
 - Las **plazas de importados** de cada liga (y la residencia que convierte a un importado en local) son datos de la liga y limitan el mercado.
 
 ### Meta
-- Tiers de campeones con evolución durante torneos (lo que domina se prioriza o se banea).
+- Tiers de campeones que cambian con los parches: lo que domina se prioriza o se banea.
 - **Parches entre splits** con notas generadas, que obligan a adaptarse.
+- Cada carrera tiene su propio meta, y cada equipo draftea con su lectura de él ([plan 18](docs/plans/18-meta-y-parches.md)).
 
 ### Historial
 - Hall of Fame, récords, palmarés, perfiles de jugadores y equipos, head-to-head.

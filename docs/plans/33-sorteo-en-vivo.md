@@ -1,6 +1,6 @@
 # Plan 33: sorteo en vivo
 
-- **Estado:** aprobado por el usuario el 29-11-2026 ([decisiones](#5-decisiones-del-usuario-29-11-2026)). Issue #705.
+- **Estado:** hecho; aprobado por el usuario el 29-11-2026 ([decisiones](#5-decisiones-del-usuario-29-11-2026)). Issue #705.
 - **Fase:** 4, Competición ([plan general](00-plan-general.md#fase-4--competición)).
 - **Depende de:** [plan 12 §6](12-formatos-de-competicion.md#6-sorteos-reales-de-los-internacionales-27-11-2026) (sorteos #626, #627, #628 y #631) y del hub del [plan 31](../archive/plans/31-competicion-y-torneo.md). Relacionado con #677 (el cuadro ya no muestra niveles) y #648 (bombos de First Stand en tooltip y lector).
 
