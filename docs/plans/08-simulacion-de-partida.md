@@ -1410,7 +1410,6 @@ En negrita, lo que pasa a verde (K11 y K20) o se rompe (K16 y K21). K6 del top s
 
 **Decisión del usuario (07-12): opción 1**, en el [plan 38](38-estructuras-economia-y-cierre.md).
 
-
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
