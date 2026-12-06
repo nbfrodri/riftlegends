@@ -282,7 +282,12 @@ function careerFor(view: DraftView) {
 		{ player: "shoal-top", champion: first as string, won: 41, lost: 20 },
 		{ player: "shoal-top", champion: second as string, won: 7, lost: 3 },
 		{ player: "shoal-top", champion: third as string, won: 0, lost: 0 },
-		{ player: "forge-top", champion: view.blue.roles?.top ?? "", won: 3, lost: 0 },
+		{
+			player: "forge-top",
+			champion: view.blue.roles?.top ?? "",
+			won: 3,
+			lost: 0,
+		},
 	]);
 }
 
@@ -302,7 +307,9 @@ describe("#764: the career record of the player with the champion in Roles", () 
 		const name = championName(view.red.picks[0] as string);
 		expect(
 			within(own[0] as HTMLElement).getByText(
-				new RegExp(`${handleOf(own[0] as HTMLElement)} on ${name} in the career: 41 wins and 20 losses, 67% win rate\\.`),
+				new RegExp(
+					`${handleOf(own[0] as HTMLElement)} on ${name} in the career: 41 wins and 20 losses, 67% win rate\\.`,
+				),
 			),
 		).toBeTruthy();
 		expect(document.body.textContent).not.toContain("0-0");
@@ -319,9 +326,7 @@ describe("#764: the career record of the player with the champion in Roles", () 
 		expect(figures(rows(/^Shoal/)[0] as HTMLElement)).toBe(
 			"Champion11-2, 85%Player1-4Career7-3, 70%",
 		);
-		expect(figures(rows(/^Shoal/)[1] as HTMLElement)).toBe(
-			"Champion10-2, 83%",
-		);
+		expect(figures(rows(/^Shoal/)[1] as HTMLElement)).toBe("Champion10-2, 83%");
 	});
 
 	test("with career games only, the row shows just the career line", async () => {

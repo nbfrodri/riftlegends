@@ -1,6 +1,6 @@
 import {
-	CONTRACT_VERSION,
 	type CareerPlayerRecords,
+	CONTRACT_VERSION,
 	type PickRecordsView,
 } from "@rift-legends/contracts";
 import { useMemo } from "react";
@@ -59,7 +59,10 @@ export type CareerRecords = ReadonlyMap<string, WinLoss>;
 
 export const careerRecordsFrom = (rows: CareerPlayerRecords): CareerRecords =>
 	new Map(
-		rows.map(({ player, champion, ...wl }) => [playerKey(player, champion), wl]),
+		rows.map(({ player, champion, ...wl }) => [
+			playerKey(player, champion),
+			wl,
+		]),
 	);
 
 /** The career record of a player with a champion; `null` without games, never a 0-0. */

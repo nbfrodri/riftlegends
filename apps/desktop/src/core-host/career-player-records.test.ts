@@ -69,10 +69,17 @@ describe("career.playerRecords (#764)", () => {
 				row[won ? "won" : "lost"] += 1;
 				expected.set(`${id}|${champion}`, row);
 			}
-		const players = [...new Set(games.flatMap((g) => g.lines.map((l) => l.player)))];
+		const players = [
+			...new Set(games.flatMap((g) => g.lines.map((l) => l.player))),
+		];
 		const answer = records(game, players);
 		if (!answer.ok || !("view" in answer)) throw new Error("no view");
-		const view = answer.view as { player: string; champion: string; won: number; lost: number }[];
+		const view = answer.view as {
+			player: string;
+			champion: string;
+			won: number;
+			lost: number;
+		}[];
 		expect(view).toHaveLength(expected.size);
 		for (const { player, champion, won, lost } of view)
 			expect({ won, lost }).toEqual(expected.get(`${player}|${champion}`));
