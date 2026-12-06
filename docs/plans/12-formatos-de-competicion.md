@@ -1,6 +1,6 @@
 # Plan 12 — Formatos de competición y Swiss propio
 
-- **Estado:** aprobado (24-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-24-11-2026).
+- **Estado:** hecho en lo esencial; aprobado (24-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-24-11-2026). Abierto: #429 (golden y presupuesto de tiempo de un año IA contra IA) y #584 (rendimiento de un día).
 - **Fase:** 4 · Competición ([plan general](00-plan-general.md#fase-4--competición)).
 
 ## 1. Objetivo y alcance

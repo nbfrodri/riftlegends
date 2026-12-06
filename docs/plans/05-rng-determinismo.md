@@ -1,6 +1,6 @@
 # Plan 05 — RNG, determinismo y golden tests
 
-- **Estado:** aprobado (20-11-2026). Redactado por Claude y aprobado por el usuario con las cinco decisiones propuestas.
+- **Estado:** hecho (Fase 2 cerrada el 25-11-2026; aprobado el 20-11-2026). Redactado por Claude y aprobado por el usuario con las cinco decisiones propuestas.
 - **Fase:** 2 · Draft rápido completo ([plan general](00-plan-general.md)).
 - **Objetivo:** que la misma semilla y los mismos comandos produzcan los mismos hechos, byte a byte, en Windows y Linux y entre versiones, salvo un cambio intencionado y declarado. También fija cómo se protegen esos resultados: goldens, propiedades y umbral de mutación.
 

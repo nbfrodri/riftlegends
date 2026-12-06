@@ -1,6 +1,6 @@
 # Plan 13: persistencia, hechos, proyecciones y migraciones
 
-- **Estado:** aprobado (29-11-2026) con las [decisiones del usuario](#6-decisiones-del-usuario-29-11-2026) (#657).
+- **Estado:** hecho; aprobado (29-11-2026) con las [decisiones del usuario](#6-decisiones-del-usuario-29-11-2026) (#657). Abiertos, de refuerzo: #968, #975, #981 y #982.
 - **Fase:** 5, Carrera v1 ([plan general](00-plan-general.md#fase-5--carrera-v1)).
 - **Entradas:** [ADR 0001](../decisions/0001-stack-tecnologico.md), [ADR 0003](../decisions/0003-go-no-go-fase1.md#decisiones-que-salen-de-los-spikes), [plan 04](../archive/plans/04-contratos-ipc.md), [plan 05](05-rng-determinismo.md) y el [hallazgo 8 de la auditoría del 28-11](../audits/2026-11-28-improvement-proyecto.md#8-enrutado-del-host-y-carrera).
 
