@@ -257,3 +257,28 @@ test("draws the cached minimap, or its own ground without it", async () => {
 	);
 	expect(ready.container.querySelector("[data-ground]")).toBeNull();
 });
+
+// #1087: after a Baron or an elder falls, the pit's timer already names the
+// next one («Barón en 06:00»); the buff beside it must not say «Barón» again.
+test("a pit never names its objective twice: the buff reads as a buff", async () => {
+	await renderMap(
+		{
+			blue: teamMap({ ...intact, buffs: { ...intact.buffs, baron: 3 } }, 60),
+			red: teamMap({ ...intact, buffs: { ...intact.buffs, elder: 2 } }, 60),
+		},
+		{
+			pits: {
+				dragon: { objective: "elder", at: 400, until: null },
+				baron: { objective: "baron", at: 420, until: null },
+			},
+			second: 60,
+		},
+	);
+	for (const pit of ["baron", "dragon"]) {
+		const mark = document.querySelector<HTMLElement>(`[data-pit=${pit}]`);
+		const name = pit === "baron" ? "Barón" : "Dragón anciano";
+		const times = mark?.textContent?.split(name).length;
+		// Once in the timer; the buff says «Buff de …», not the name again.
+		expect(times, mark?.textContent ?? "").toBe(2);
+	}
+});
