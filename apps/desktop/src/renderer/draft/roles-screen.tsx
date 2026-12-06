@@ -8,7 +8,14 @@ import { Button } from "@rift-legends/ui-kit/components/button";
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { Check } from "lucide-react";
 import { animate } from "motion/mini";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { playSound } from "../sound";
@@ -16,8 +23,10 @@ import { PlayerPortrait } from "./board/player-card";
 import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
 import {
+	careerOf,
 	PickRecordFigures,
 	recordOf,
+	useCareerRecords,
 	usePickRecordSentence,
 	usePickRecords,
 } from "./pick-record";
@@ -63,6 +72,11 @@ function TeamLineup(props: {
 	const sentence = usePickRecordSentence();
 	const title = useId();
 	const players = options.teams.find((team) => team.id === props.team)?.players;
+	const careerRecords = useCareerRecords(
+		sessionId,
+		inSeason?.career ?? false,
+		useMemo(() => players?.map(({ id }) => id) ?? [], [players]),
+	);
 	const blue = props.side === "blue";
 	const reduced = useReducedMotion();
 	return (
@@ -88,6 +102,7 @@ function TeamLineup(props: {
 				const name = championLabel(options, champion);
 				// The player's record follows the champion through a swap.
 				const record = records && recordOf(records, champion, player?.id);
+				const career = careerOf(careerRecords, player?.id, champion);
 				const roleName = t(`draft.roles.role.${role}`);
 				const selected = role === props.pending;
 				const target = Boolean(props.pending) && !selected;
@@ -137,10 +152,11 @@ function TeamLineup(props: {
 								{name}
 							</p>
 						</div>
-						{record && (
+						{(record || career) && (
 							<PickRecordFigures
 								record={record}
-								sentence={sentence(record, {
+								career={career}
+								sentence={sentence(record, career, {
 									champion: name,
 									player: player?.handle,
 								})}

@@ -275,11 +275,12 @@ describe("#763: the records come from the season only", () => {
 	});
 });
 
-/** Shoal's top has played the first pick 41-20 in the career, the third 3-0. */
+/** Shoal's top is 41-20 with the first pick and 7-3 with the second; 0-0 with the third. */
 function careerFor(view: DraftView) {
-	const [first, , third] = view.red.picks as string[];
+	const [first, second, third] = view.red.picks as string[];
 	return careerRecordsFrom([
 		{ player: "shoal-top", champion: first as string, won: 41, lost: 20 },
+		{ player: "shoal-top", champion: second as string, won: 7, lost: 3 },
 		{ player: "shoal-top", champion: third as string, won: 0, lost: 0 },
 		{ player: "forge-top", champion: view.blue.roles?.top ?? "", won: 3, lost: 0 },
 	]);
@@ -315,8 +316,12 @@ describe("#764: the career record of the player with the champion in Roles", () 
 			within(row).getByRole("button", { name: /^Swap/ });
 		await user.click(swap(rows(/^Shoal/)[0] as HTMLElement));
 		await user.click(swap(rows(/^Shoal/)[1] as HTMLElement));
-		expect(figures(rows(/^Shoal/)[0] as HTMLElement)).not.toContain("Career");
-		expect(figures(rows(/^Shoal/)[1] as HTMLElement)).toContain("Career");
+		expect(figures(rows(/^Shoal/)[0] as HTMLElement)).toBe(
+			"Champion11-2, 85%Player1-4Career7-3, 70%",
+		);
+		expect(figures(rows(/^Shoal/)[1] as HTMLElement)).toBe(
+			"Champion10-2, 83%",
+		);
 	});
 
 	test("with career games only, the row shows just the career line", async () => {
@@ -329,7 +334,7 @@ describe("#764: the career record of the player with the champion in Roles", () 
 		const view = await renderRoles("es-ES");
 		act(() => setRecords(recordsFor(view), careerFor(view)));
 		expect(figures(rows(/Shoal/)[0] as HTMLElement)).toBe(
-			"Campeón10-2, 83 %Jugador5-1Carrera41-20, 67 %",
+			"Campeón10-2, 83\u00a0%Jugador5-1Carrera41-20, 67\u00a0%",
 		);
 	});
 });

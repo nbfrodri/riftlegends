@@ -1,5 +1,6 @@
 import {
 	CONTRACT_VERSION,
+	type CareerPlayerRecords,
 	type PickRecordsView,
 } from "@rift-legends/contracts";
 import { useMemo } from "react";
@@ -53,6 +54,24 @@ export function recordOf(
 	return { champion: own, player: line?.won || line?.lost ? line : null };
 }
 
+/** The career record of each player with each champion, by player and champion. */
+export type CareerRecords = ReadonlyMap<string, WinLoss>;
+
+export const careerRecordsFrom = (rows: CareerPlayerRecords): CareerRecords =>
+	new Map(
+		rows.map(({ player, champion, ...wl }) => [playerKey(player, champion), wl]),
+	);
+
+/** The career record of a player with a champion; `null` without games, never a 0-0. */
+export function careerOf(
+	records: CareerRecords | null,
+	player: string | undefined,
+	champion: string,
+): WinLoss | null {
+	const line = player ? records?.get(playerKey(player, champion)) : null;
+	return line && line.won + line.lost > 0 ? line : null;
+}
+
 const recorded = (fact: CoreFact) => fact.type === "competition.seriesRecorded";
 
 /** The records of `series`' competition; `null` outside a season (the quick draft). */
@@ -76,6 +95,33 @@ export function usePickRecords(
 	);
 }
 
+const played = (fact: CoreFact) => fact.type === "match.ended";
+
+/**
+ * The career records of `players`, in a career only (#764); `null` elsewhere
+ * (the quick draft, a tournament) and while they load.
+ */
+export function useCareerRecords(
+	sessionId: number,
+	career: boolean,
+	players: readonly string[],
+): CareerRecords | null {
+	const ids = useMemo(() => [...new Set(players)].sort(), [players]);
+	const { data } = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.playerRecords",
+			sessionId,
+			params: { players: ids },
+		},
+		{ affectedBy: played, enabled: career && ids.length > 0 },
+	);
+	return useMemo(
+		() => (career && data ? careerRecordsFrom(data) : null),
+		[career, data],
+	);
+}
+
 function useFormat() {
 	const { t, i18n } = useTranslation();
 	return useMemo(() => {
@@ -95,24 +141,37 @@ function useFormat() {
 export function usePickRecordSentence() {
 	const { t, rate } = useFormat();
 	return (
-		record: PickRecord,
+		record: PickRecord | null,
+		career: WinLoss | null,
 		names: { champion: string; player: string | undefined },
 	) => {
 		const results = ({ won, lost }: WinLoss) => ({
 			wins: t("draft.roles.record.wins", { count: won }),
 			losses: t("draft.roles.record.losses", { count: lost }),
 		});
-		const champion = t("draft.roles.record.spokenChampion", {
-			champion: names.champion,
-			percent: rate(record.champion),
-			...results(record.champion),
-		});
-		if (!record.player || !names.player) return champion;
-		return `${champion} ${t("draft.roles.record.spokenPlayer", {
-			champion: names.champion,
-			player: names.player,
-			...results(record.player),
-		})}`;
+		const spoken = (key: string, { player }: { player: WinLoss }) =>
+			t(key, {
+				champion: names.champion,
+				player: names.player,
+				...results(player),
+				percent: rate(player),
+			});
+		return [
+			record &&
+				t("draft.roles.record.spokenChampion", {
+					champion: names.champion,
+					percent: rate(record.champion),
+					...results(record.champion),
+				}),
+			record?.player &&
+				names.player &&
+				spoken("draft.roles.record.spokenPlayer", { player: record.player }),
+			career &&
+				names.player &&
+				spoken("draft.roles.record.spokenCareer", { player: career }),
+		]
+			.filter(Boolean)
+			.join(" ");
 	};
 }
 
@@ -123,9 +182,11 @@ export function usePickRecordSentence() {
  */
 export function PickRecordFigures({
 	record,
+	career,
 	sentence,
 }: {
-	record: PickRecord;
+	record: PickRecord | null;
+	career: WinLoss | null;
 	sentence: string;
 }) {
 	const { t, score, rate } = useFormat();
@@ -137,16 +198,28 @@ export function PickRecordFigures({
 				aria-hidden="true"
 				className="grid shrink-0 justify-items-end gap-0.5 text-xs leading-tight tabular-nums"
 			>
-				<span className="flex items-baseline gap-1">
-					<span className="text-muted">{t("draft.roles.record.champion")}</span>
-					<strong className="font-semibold">
-						{`${score(record.champion)}, ${rate(record.champion)}`}
-					</strong>
-				</span>
-				{record.player && (
+				{record && (
+					<span className="flex items-baseline gap-1">
+						<span className="text-muted">
+							{t("draft.roles.record.champion")}
+						</span>
+						<strong className="font-semibold">
+							{`${score(record.champion)}, ${rate(record.champion)}`}
+						</strong>
+					</span>
+				)}
+				{record?.player && (
 					<span className="flex items-baseline gap-1">
 						<span className="text-muted">{t("draft.roles.record.player")}</span>
 						<strong className="font-semibold">{score(record.player)}</strong>
+					</span>
+				)}
+				{career && (
+					<span className="flex items-baseline gap-1">
+						<span className="text-muted">{t("draft.roles.record.career")}</span>
+						<strong className="font-semibold">
+							{`${score(career)}, ${rate(career)}`}
+						</strong>
 					</span>
 				)}
 			</div>
