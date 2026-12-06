@@ -152,13 +152,12 @@ export function usePickRecordSentence() {
 			wins: t("draft.roles.record.wins", { count: won }),
 			losses: t("draft.roles.record.losses", { count: lost }),
 		});
-		const spoken = (key: string, { player }: { player: WinLoss }) =>
-			t(key, {
-				champion: names.champion,
-				player: names.player,
-				...results(player),
-				percent: rate(player),
-			});
+		const own = (player: WinLoss) => ({
+			champion: names.champion,
+			player: names.player,
+			percent: rate(player),
+			...results(player),
+		});
 		return [
 			record &&
 				t("draft.roles.record.spokenChampion", {
@@ -168,10 +167,10 @@ export function usePickRecordSentence() {
 				}),
 			record?.player &&
 				names.player &&
-				spoken("draft.roles.record.spokenPlayer", { player: record.player }),
+				t("draft.roles.record.spokenPlayer", own(record.player)),
 			career &&
 				names.player &&
-				spoken("draft.roles.record.spokenCareer", { player: career }),
+				t("draft.roles.record.spokenCareer", own(career)),
 		]
 			.filter(Boolean)
 			.join(" ");
