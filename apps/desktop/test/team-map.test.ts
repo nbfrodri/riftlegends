@@ -130,6 +130,29 @@ test("active buffs list their remaining seconds; expired ones are left out", () 
 	expect(view.effects).toEqual([{ kind: "baron", remaining: 150 }]);
 });
 
-test("the nexus can be marked as destroyed", () => {
-	expect(teamMap(intact, 0, true).nexus.standing).toBe(false);
+test("the loser's nexus is destroyed once the game is over", () => {
+	expect(teamMap(intact, 0, "lost").nexus.standing).toBe(false);
+	expect(teamMap(intact, 0, "won").nexus.standing).toBe(true);
+});
+
+test("once the game is over nothing counts down to a respawn (#1073)", () => {
+	// The last snapshot is the map as the nexus falls: what is down stays down.
+	const fallen = {
+		...intact,
+		towers: { top: 3, mid: 0, bot: 0 },
+		nexusTowers: 2,
+		nexusRespawns: [30 * 60 + 10, 31 * 60],
+		inhibitors: { top: 32 * 60, mid: null, bot: null },
+	};
+	for (const result of ["won", "lost"] as const) {
+		const view = teamMap(fallen, 29 * 60 + 40, result);
+		expect(view.nexus.towers).toEqual([
+			{ standing: false, respawnIn: null },
+			{ standing: false, respawnIn: null },
+		]);
+		expect(view.lanes[0]?.inhibitor).toEqual({
+			standing: false,
+			respawnIn: null,
+		});
+	}
 });

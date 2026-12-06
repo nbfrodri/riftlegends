@@ -572,7 +572,10 @@ const lanesBack = z.strictObject({
 	bot: position.nullable(),
 });
 
-/** One side of the map at the end of a minute (plan 09, Q4). */
+/**
+ * One side of the map at the end of a minute (plan 09, Q4); the last snapshot
+ * is the map at the second the nexus falls (#1073).
+ */
 const mapSide = z.strictObject({
 	gold: position,
 	kills: position,
