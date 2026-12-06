@@ -180,7 +180,8 @@ function unearned(
 
 /**
  * Plays a whole game: it ends when a nexus falls, never at a set minute.
- * `snapshots` is the map at the start and after each minute (plan 09, Q4).
+ * `snapshots` is the map at the start and after each minute (plan 09, Q4);
+ * the last one is the map as the nexus falls: nothing rebuilds after (#1073).
  */
 export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
 	let state = createMatch(setup);
