@@ -49,12 +49,17 @@ const nexusBack = (map: MapSnapshot[Side], index: number, second: number) => {
 	return back === undefined ? null : until(back, second);
 };
 
-/** A side's view of `map` at `second` of the game; `nexusDown` once its nexus falls. */
+/**
+ * A side's view of `map` at `second` of the game. Once the game is over, with
+ * the side's `result`, its nexus is down if it lost and nothing counts down to
+ * a respawn: the game ended before anything came back (#1073).
+ */
 export function teamMap(
 	map: MapSnapshot[Side],
 	second: number,
-	nexusDown = false,
+	result?: "won" | "lost",
 ): TeamMap {
+	const over = result !== undefined;
 	const lanes = LANES.map((lane) => {
 		const back = map.inhibitors[lane];
 		return {
@@ -65,7 +70,7 @@ export function teamMap(
 			})),
 			inhibitor: {
 				standing: back === null,
-				respawnIn: back === null ? null : until(back, second),
+				respawnIn: back === null || over ? null : until(back, second),
 			},
 		};
 	});
@@ -76,11 +81,13 @@ export function teamMap(
 		towers: { standing: TOTAL_TOWERS - lost, total: TOTAL_TOWERS },
 		lanes,
 		nexus: {
-			standing: !nexusDown,
+			standing: result !== "lost",
 			towers: Array.from({ length: NEXUS_TOWERS }, (_, index) => ({
 				standing: map.nexusTowers <= index,
 				respawnIn:
-					index < map.nexusTowers ? nexusBack(map, index, second) : null,
+					index < map.nexusTowers && !over
+						? nexusBack(map, index, second)
+						: null,
 			})),
 		},
 		objectives: {
