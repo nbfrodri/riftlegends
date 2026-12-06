@@ -75,7 +75,8 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - Gestión de la caché de assets (integridad, reanudación, versión).
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
-### Fase 3.5 — Simulación por composiciones (en curso)
+### Fase 3.5 — Simulación por composiciones
+- **Estado:** en curso (paso 0 del orden de trabajo hecho).
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -134,7 +135,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | #352, #364 | IA de draft: cruces, orden de pick y lado | al final (tras #351 y #363) |
 | #358 | UI de identidades, causas, ultis y estadísticas por rol | al final |
 
-### Fase 4 — Competición (hecha en lo esencial; abiertos #429, #584, #661, #670, #773 y #1075: golden y presupuesto de tiempo del año IA contra IA, tests y UI)
+### Fase 4 — Competición
+- **Estado:** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA), #661, #670, #773 y #1075 (UI, tests y reglas).
 - Formatos: liga, grupos, Swiss propio (restricciones de región, sin revanchas) y eliminatorias simple y doble; calendario y ligas top; First Stand, MSI y Worlds.
 - **Formatos como datos, configurables al crear la carrera** (decisión del 22-11-2026): por defecto, el formato real de la temporada de cada competición (p. ej. tres splits con round robin y playoffs de doble eliminación; Swiss en Worlds). Al crear la carrera, el usuario puede cambiar por competición: número de splits, vueltas del round robin, Bo1/Bo3/Bo5 por fase, grupos o Swiss, eliminación simple o doble y plazas internacionales por región. Queda fijo durante la carrera salvo para temporadas futuras. Los mismos bloques sirven al modo Torneo.
 - Modo **Torneo** (IDEA §6) como primer consumidor ([plan 31](../archive/plans/31-competicion-y-torneo.md)).
@@ -147,7 +149,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 - **Todas las partidas con el mismo motor** (decisión del 22-11-2026): las de otras regiones y equipos se juegan con el draft de la IA y la simulación por minuto, pero sin animación. Así sus picks, resultados y estadísticas son reales y alimentan el meta y el historial. La partida solo se ve animada si el usuario la abre. El presupuesto de tiempo de esta fase lo comprueba. Si no se cumple, se optimiza el motor antes que inventar un modo «rápido» que falsee los datos.
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
-### Fase 5 — Carrera v1 (casi cerrada: menú principal, «Continuar», directiva, copias, exportar e importar y el E2E de un split reabierto están hechos; quedan tests de persistencia, medidas y detalles de UI, ver el [milestone](https://github.com/nbfrodri/riftlegends/milestone/6))
+### Fase 5 — Carrera v1
+- **Estado:** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar y el E2E de un split reabierto. Quedan tests de persistencia, medidas y detalles de UI ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
