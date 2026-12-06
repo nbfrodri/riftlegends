@@ -2,6 +2,7 @@ import type { SeriesOptions, SeriesSummary } from "@rift-legends/contracts";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { GameResult } from "../src/renderer/draft/result-data";
+import { GameReport } from "../src/renderer/draft/result-game";
 import {
 	SeriesBanner,
 	SeriesReport,
@@ -178,7 +179,11 @@ test("the banner shows the final score as segmented lanes when it knows the form
 			name: `Series: ${left}, ${right}, best of 3`,
 		}),
 	).toBeTruthy();
-	expect(banner.textContent).not.toMatch(/\d – \d/);
+	expect(within(banner).getByText("2–1")).toBeTruthy();
+	const score = within(banner).getByRole("img", { name: /^Series:/ });
+	expect(score.querySelector("img")?.getAttribute("src")).toBe(logos.forge);
+	expect(score.querySelector("[data-crest] svg")).toBeTruthy();
+	expect(score.textContent).not.toMatch(/Forge|Shoal/);
 	const won = banner.querySelectorAll("[data-wins] [data-won]");
 	expect(won).toHaveLength(3);
 	cleanup();
@@ -187,6 +192,40 @@ test("the banner shows the final score as segmented lanes when it knows the form
 		screen.getByRole("region", { name: "Series winner" }).textContent,
 	).toMatch(/\d – \d/);
 });
+
+test("the map table marks the top and bottom teams with their logos after a side swap", async () => {
+	await renderInLocale(
+		<GameReport game={game(2, "forge", "lux")} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Map 2 stats" }));
+	const [top, bottom] = table.getAllByRole("rowgroup").slice(1);
+	expect(top?.getAttribute("aria-label")).toBe("Shoal");
+	expect(top?.querySelector("[data-crest] svg")).toBeTruthy();
+	expect(bottom?.getAttribute("aria-label")).toBe("Forge");
+	expect(bottom?.querySelector("[data-crest] img")?.getAttribute("src")).toBe(
+		logos.forge,
+	);
+});
+
+test.each(["forge", "shoal"])(
+	"the map winner %s is named through its crest",
+	async (team) => {
+		await renderInLocale(
+			<GameReport game={game(1, team, "ahri")} summary={summary} showWinner />,
+		);
+		const name = team === "forge" ? "Forge" : "Shoal";
+		const victory = screen.getByRole("heading", {
+			name: `Victory for ${name}`,
+		});
+		expect(
+			within(victory).getByRole("img", { name: `Victory for ${name}` }),
+		).toBeTruthy();
+		expect(victory.textContent).not.toContain(`Victory for ${name}`);
+		expect(
+			victory.querySelector(team === "forge" ? "img" : "svg"),
+		).toBeTruthy();
+	},
+);
 
 test("the MVP shows the player's photo and the champion they played most", async () => {
 	await renderInLocale(
