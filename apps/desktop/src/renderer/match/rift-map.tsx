@@ -101,9 +101,7 @@ function PitMark({
 						kind={kind === "soul" ? "dragon" : kind}
 						size="size-[1.1em]"
 					/>
-					{kind === "soul"
-						? t("draft.match.soul")
-						: t("draft.match.buff")}
+					{kind === "soul" ? t("draft.match.soul") : t("draft.match.buff")}
 					{time !== null && " "}
 					{time !== null && (
 						<span className="font-normal text-text tabular-nums">
