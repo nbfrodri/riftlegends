@@ -44,7 +44,7 @@ Split regional → playoffs → torneos internacionales → offseason (mercado, 
 
 ### Bucle de carrera
 
-Construir un proyecto a largo plazo: subir de nivel competitivo, ganar títulos, crear una dinastía o reconstruir tras un fracaso. Posible riesgo de despido si no se cumplen las expectativas.
+Construir un proyecto a largo plazo: subir de nivel competitivo, ganar títulos, crear una dinastía o reconstruir tras un fracaso. Riesgo de despido si no se cumplen las expectativas, como opción al crear la carrera ([plan 14 §6](docs/plans/14-carrera.md)).
 
 ## 5. Rol del jugador
 
@@ -65,7 +65,7 @@ No controla directamente las mecánicas dentro de la partida: el resultado se si
 | Modo | Descripción |
 |---|---|
 | **Carrera** | Modo principal. Eliges un equipo (o empiezas en una liga menor) y juegas temporadas indefinidamente. |
-| **Draft rápido** | Una partida o serie de draft contra la IA o contra otro jugador local. Ideal para practicar. |
+| **Draft rápido** | Una partida o serie de draft contra la IA. Ideal para practicar. El draft local entre dos personas queda para más adelante. |
 | **Torneo** | Configura y juega un torneo suelto: Worlds, MSI o uno personalizado. |
 | **Sandbox / Realidades** | Heredado de DraftSim: simula temporadas IA contra IA, historias alternativas, edición libre de meta y plantillas. |
 
@@ -112,7 +112,7 @@ Inventario basado en DraftSim, que ya validó que estos sistemas funcionan y apo
 - **Gastos:** sueldos de jugadores y staff, primas, academia, instalaciones y bootcamps, viajes a internacionales, y traspasos y buyouts pagados.
 - **Contratos:** duración (hasta un split o año concreto), sueldo, primas por títulos y **buyout**. Con contrato en vigor se negocia el traspaso con el club; si se paga el buyout, el club no puede negarse. Al acabar el contrato, agente libre.
 - **Reglas por liga como datos:** límite salarial e impuesto de lujo donde existan (p. ej. LCK), tamaño de plantilla y academia.
-- **Directiva:** fija el presupuesto de cada temporada y los objetivos. Sin despido; si las cuentas van mal, limita fichajes u obliga a vender.
+- **Directiva:** fija el presupuesto de cada temporada y los objetivos. Con la opción de despido activa (por defecto), su confianza baja con los objetivos incumplidos y a cero te despide ([plan 14 §6](docs/plans/14-carrera.md)); si las cuentas van mal, limita fichajes u obliga a vender.
 - Dinero en enteros y como hechos append-only (cada movimiento queda en el historial y en un informe mensual).
 
 ### Nacionalidad e idioma
@@ -194,7 +194,7 @@ Resueltas (19-11-2026):
 - ~~¿Se empieza en una liga top o se puede subir desde ligas menores?~~ Primero ligas top; ligas menores y ascensos en una fase posterior.
 - ~~¿Jugadores reales, ficticios o ambos?~~ Reales al inicio y regens ficticios con el paso de los años. Desde el 23-11-2026, también segundas divisiones reales y leyendas históricas como agentes libres (§8).
 - ~~¿Cuánto detalle tiene la visualización de partidas?~~ Primero timeline de eventos; minimapa animado 2D después.
-- ~~¿Existe el despido o la carrera es infinita?~~ Sin despido por ahora (los objetivos de directiva sí existen).
+- ~~¿Existe el despido o la carrera es infinita?~~ Despido opcional al crear la carrera, activado por defecto, con ofertas de otros clubes (decidido el 05-12 y el 06-12, [plan 14 §6](docs/plans/14-carrera.md)).
 - ~~¿Draft local entre dos personas desde el inicio?~~ No por ahora.
 - ~~Stack tecnológico y arquitectura~~ Ver el [ADR 0001](docs/decisions/0001-stack-tecnologico.md).
 
