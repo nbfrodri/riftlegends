@@ -25,7 +25,15 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 - **Puesto en el split:** va delante quien llegó más lejos; en la misma fase, su puesto en ella.
 - **Clasificación:** cumplido al conseguir plaza; no cumplido cuando tu liga ya repartió todas las plazas.
-- **Consecuencias:** por ahora solo hay veredicto (Cumplido o No cumplido) en la reunión y en Inicio. Sin despido. El presupuesto llegará con las finanzas (plan 30).
+- **Consecuencias:** por ahora solo hay veredicto (Cumplido o No cumplido) en la reunión y en Inicio. Por ahora no hay despido (llega con la opción de abajo). El presupuesto llegará con las finanzas (plan 30).
+
+## Despido y ofertas (próximamente)
+
+En camino (plan 14, §6, #1059). Al crear la carrera hay una casilla, «Despido y cambios de club», **activada por defecto**.
+
+- **Con ella:** si incumples los objetivos de forma grave, la directiva te despide al acabar la temporada. Otros clubes pueden ofrecerte banquillo, mejor cuanto mayor sea tu reputación; si aceptas, cambias de club y la carrera sigue con todo su historial.
+- **Despedido y sin ofertas:** esperas unas semanas del juego a que lleguen; pueden venir de equipos peores. Si acaba el plazo sin aceptar ninguna, la carrera termina y queda en solo lectura.
+- **Sin ella:** los veredictos solo informan, como ahora.
 
 ## Avanzar con «Continuar»
 
