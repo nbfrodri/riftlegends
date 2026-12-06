@@ -16,7 +16,7 @@ Diriges un equipo profesional: preparas el draft, gestionas la plantilla y compi
 </div>
 
 > [!NOTE]
-> Fan project gratuito y no oficial, sin afiliación con Riot Games ([aviso legal](NOTICE.md)). Ya se juega un **draft rápido Bo5 fearless** contra la IA, con contenido ficticio o con el **modo LoL real**: los 173 campeones, 397 jugadores y los equipos de las seis ligas top de 2026. El proyecto está cerrando la **Fase 3** (datos reales) y prepara la **Fase 3.5** (simulación por composiciones).
+> Fan project gratuito y no oficial, sin afiliación con Riot Games ([aviso legal](NOTICE.md)). Hoy se juega, con contenido ficticio o con el **modo LoL real** (173 campeones, 385 jugadores y los equipos de las seis ligas top de 2026): el **draft rápido** Bo5 fearless contra la IA, el **Torneo** y una **carrera v1** (elegir equipo, avanzar con «Continuar», directiva, varias carreras con copias, exportar e importar). Se está cerrando la Fase 5 y se trabaja en la **Fase 3.5** (simulación por composiciones); el estado de cada fase está en el [plan general](docs/plans/00-plan-general.md).
 
 ## El juego
 
@@ -72,13 +72,11 @@ flowchart LR
 
 | Fase | Hito |
 | --- | --- |
-| 0 · Cimientos | Monorepo, CI y estilo visual |
-| 1 · Spikes | Validar el draft *broadcast*, las tablas densas y el determinismo |
-| 2 · Draft rápido | Primer hito jugable: serie Bo5 fearless contra la IA (hecho) |
-| **3 · Datos reales** | **Equipos, jugadores y campeones reales de 2026; counters, sinergias y tier por reglas y datos pro (cerrando)** |
-| 3.5 · Simulación por composiciones | Estadísticas por rol, identidades de composición que deciden las jugadas, oro por jugador, nivel, objetos y ultis |
-| 4–5 | Formatos de competición configurables y carrera |
-| 6–8 | Staff, finanzas, mercado y regens, meta, scouting, moral y narrativa |
+| 0–3 · Cimientos, spikes, draft rápido y datos reales | Hechas: monorepo y CI, stack validado, serie Bo5 fearless contra la IA, y equipos, jugadores y campeones reales de 2026 |
+| **3.5 · Simulación por composiciones** | **En curso:** estadísticas por rol, identidades de composición que deciden las jugadas, oro por jugador, nivel, objetos y ultis |
+| 4 · Competición | Hecha en lo esencial: formatos como datos, temporada de las seis ligas, internacionales y Torneo; quedan tests y rendimiento |
+| 5 · Carrera v1 | Casi cerrada: menú principal, «Continuar», directiva, guardado con copias, exportar e importar; quedan tests y medidas |
+| 6–8 | Staff, finanzas, mercado y regens, meta por parches, scouting, moral y narrativa (algunos planes ya aprobados) |
 | 9–11 | Minimapa, ligas menores, Sandbox y releases |
 
 El detalle está en el [plan general](docs/plans/00-plan-general.md), y el trabajo en curso en el [tablero](https://github.com/users/nbfrodri/projects/1).
