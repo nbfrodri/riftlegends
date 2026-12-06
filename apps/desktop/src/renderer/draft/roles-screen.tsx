@@ -151,17 +151,17 @@ function TeamLineup(props: {
 							<p className="truncate text-[clamp(14px,0.95vw,20px)] text-muted">
 								{name}
 							</p>
+							{(record || career) && (
+								<PickRecordFigures
+									record={record}
+									career={career}
+									sentence={sentence(record, career, {
+										champion: name,
+										player: player?.handle,
+									})}
+								/>
+							)}
 						</div>
-						{(record || career) && (
-							<PickRecordFigures
-								record={record}
-								career={career}
-								sentence={sentence(record, career, {
-									champion: name,
-									player: player?.handle,
-								})}
-							/>
-						)}
 						{props.onSwap && (
 							<Button
 								// #1011: outlined, and filled on the row being swapped.

@@ -408,9 +408,7 @@ describe("#764: the records go under the champion name", () => {
 			if (!figs) continue;
 			const block = figs.parentElement as HTMLElement;
 			expect(block.tagName).not.toBe("ARTICLE");
-			expect(within(row).getByText(handleOf(row)).closest("div")).toBe(
-				block.querySelector("div"),
-			);
+			expect(block.textContent).toContain(handleOf(row));
 			const name = block.querySelector("p") as HTMLElement;
 			expect(name.textContent).toBeTruthy();
 			expect(

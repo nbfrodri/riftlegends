@@ -198,7 +198,7 @@ export function PickRecordFigures({
 			<div
 				data-pick-record
 				aria-hidden="true"
-				className="grid shrink-0 justify-items-end gap-0.5 text-xs leading-tight tabular-nums"
+				className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0 text-xs leading-tight tabular-nums"
 			>
 				{record && (
 					<span className="flex items-baseline gap-1">
