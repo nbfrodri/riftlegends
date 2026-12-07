@@ -148,7 +148,7 @@ test.describe("with the fictional set (test seam)", () => {
 		).toBeHidden();
 		// The axis tooltip shows over the modal card too, even when the pointer
 		// gets there while the list still closes and gives focus back (#894).
-		const tooltip = await hoverTooltip(
+		await hoverTooltip(
 			electronApp,
 			card.locator('[data-slot="radar-axis"]').first(),
 			"Average of",
