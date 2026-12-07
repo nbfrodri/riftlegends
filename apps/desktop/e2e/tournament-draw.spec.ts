@@ -349,27 +349,25 @@ for (const [width, height] of SIZES) {
 		await expect(group.getByText(/bombo/i)).toHaveCount(0);
 		await expect(page.getByText(/Sorteo por bombos/)).toHaveCount(0);
 		// By lines, under the card: it never covers the stage selector.
-		const tooltip = await hoverTooltip(
-			electronApp,
-			potted.first(),
-			async (tip) => {
-				await expect(tip).toContainText(/^[^,]+ contra [^,]+/);
-				await expect(tip.getByRole("row")).toHaveCount(2);
-				await expect(tip.getByRole("row").first()).toContainText(/Bombo [1-4]/);
-			},
-		);
-		const [cardBox, tipBox, stageBox] = await Promise.all([
-			potted.first().boundingBox(),
-			tooltip.boundingBox(),
-			page.getByRole("combobox", { name: "Fase" }).boundingBox(),
-		]);
-		expect(tipBox?.y).toBeGreaterThan(
-			(cardBox?.y ?? 0) + (cardBox?.height ?? 0),
-		);
-		expect(tipBox?.y).toBeGreaterThan(
-			(stageBox?.y ?? 0) + (stageBox?.height ?? 0),
-		);
-		await shot(page, `gsl-pot-tooltip-${width}x${height}.png`);
+		// All of it runs while the tooltip is open, inside the hover retry: a
+		// tooltip that closes midway is a lost hover, not a failure (#1123).
+		await hoverTooltip(electronApp, potted.first(), async (tip) => {
+			await expect(tip).toContainText(/^[^,]+ contra [^,]+/);
+			await expect(tip.getByRole("row")).toHaveCount(2);
+			await expect(tip.getByRole("row").first()).toContainText(/Bombo [1-4]/);
+			const [cardBox, tipBox, stageBox] = await Promise.all([
+				potted.first().boundingBox(),
+				tip.boundingBox({ timeout: 5_000 }),
+				page.getByRole("combobox", { name: "Fase" }).boundingBox(),
+			]);
+			expect(tipBox?.y).toBeGreaterThan(
+				(cardBox?.y ?? 0) + (cardBox?.height ?? 0),
+			);
+			expect(tipBox?.y).toBeGreaterThan(
+				(stageBox?.y ?? 0) + (stageBox?.height ?? 0),
+			);
+			await shot(page, `gsl-pot-tooltip-${width}x${height}.png`);
+		});
 		await page.mouse.move(0, 0);
 
 		// The last stage: the champion right of the final, level with it. A
