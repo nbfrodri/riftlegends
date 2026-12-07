@@ -8,7 +8,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, test } from "vitest";
-import en from "../../../packages/i18n/locales/en.json";
+import enCatalog from "../../../packages/i18n/locales/en.json";
 import { AssetsProvider } from "../src/renderer/assets";
 import {
 	DraftSessionProvider,
@@ -17,6 +17,8 @@ import {
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
 import { renderWithDraftCore } from "./draft-core";
 import { fakeAssets } from "./fake-assets";
+
+const en: Record<string, string> = enCatalog;
 
 afterEach(cleanup);
 
