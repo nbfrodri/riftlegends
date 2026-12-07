@@ -209,14 +209,15 @@ function KeyMoment({ game }: { game: GameResult }) {
 /** Map by map: the winner with its logo, the running score, the key moment and the length. */
 function Recap(props: {
 	games: readonly GameResult[];
-	teamA: string;
 	onOpen: (game: number) => void;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const { games, teamA } = props;
-	const teamB =
-		games[0]?.blue === teamA ? games[0].red : (games[0]?.blue ?? "");
+	const { games } = props;
+	// The header's order: the last map's blue team on the left, in every row.
+	const last = games.at(-1);
+	const teamA = last?.blue ?? "";
+	const teamB = last?.red ?? "";
 	let winsA = 0;
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
@@ -322,7 +323,7 @@ export function SeriesReport(props: {
 				<Mvp mvp={props.summary.mvp} games={props.games} />
 			)}
 			<div className="grid min-h-0 flex-[1_0_auto] grid-cols-2 items-stretch gap-3">
-				<Recap games={props.games} teamA={teamA} onOpen={props.onOpen} />
+				<Recap games={props.games} onOpen={props.onOpen} />
 				<GapsTable
 					gaps={gapsOfSeries(props.games, props.summary)}
 					options={options}
