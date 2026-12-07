@@ -11,6 +11,7 @@
 					"vitest.config.ts",
 					"vitest.goldens.config.ts",
 					"vitest.calibration.config.ts",
+					"vitest.calibration-match.config.ts",
 					"vitest.stryker.config.ts"
 				]
 			},
@@ -31,7 +32,11 @@
 			"ignoreIssues": { "package.json": ["subpaths"] }
 		},
 		"packages/core": {
-			"entry": ["test/update-goldens.script.ts", "test/calibrate.script.ts"],
+			"entry": [
+				"test/update-goldens.script.ts",
+				"test/calibrate.script.ts",
+				"test/calibrate-match.script.ts"
+			],
 			"ignoreIssues": {
 				"test/fixtures/forbidden.ts": ["unlisted"]
 			}
