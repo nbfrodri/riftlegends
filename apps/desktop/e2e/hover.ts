@@ -8,9 +8,15 @@ import { expect } from "./fixtures";
  * hover away and the tooltip closes or never opens (#780, #828). So the window
  * first moves to just below and right of the pointer, which is then outside
  * it. Playwright drives and captures the renderer, not the X screen, so the
- * part of the window off screen still works and still shows.
+ * part of the window off screen still works and still shows. With `ready`,
+ * its checks run inside the retry: a tooltip that is visible and then closes
+ * is a lost hover, not a wrong text (#961, #1123).
  */
-export async function hoverTooltip(app: ElectronApplication, trigger: Locator) {
+export async function hoverTooltip(
+	app: ElectronApplication,
+	trigger: Locator,
+	ready?: (tooltip: Locator) => Promise<void>,
+) {
 	// Only Xvfb needs it: on Windows the move itself sometimes loses the hover.
 	if (process.platform === "linux") {
 		await app.evaluate(({ BrowserWindow, screen }) => {
@@ -19,6 +25,30 @@ export async function hoverTooltip(app: ElectronApplication, trigger: Locator) {
 		});
 	}
 	const tooltip = trigger.page().getByRole("tooltip");
+	// A trigger that is still being laid out or animated (a bracket card, a
+	// radar label) moves from under the pointer and never gets the hover
+	// (#961, #1123): wait until it is visible and has not moved for two
+	// frames.
+	await expect(trigger).toBeVisible();
+	await trigger.evaluate(
+		(el) =>
+			new Promise<void>((resolve) => {
+				const key = () => {
+					const { x, y, width, height } = el.getBoundingClientRect();
+					return `${x},${y},${width},${height}`;
+				};
+				let last = key();
+				let still = 0;
+				const frame = () => {
+					const now = key();
+					still = now === last ? still + 1 : 0;
+					last = now;
+					if (still >= 2) resolve();
+					else requestAnimationFrame(frame);
+				};
+				requestAnimationFrame(frame);
+			}),
+	);
 	// On Windows the OS pointer can still move the hover away right after
 	// Playwright's, and the tooltip closes or never opens (#961). A user just
 	// moves the mouse again: so does the test, up to three times, each with
@@ -27,6 +57,7 @@ export async function hoverTooltip(app: ElectronApplication, trigger: Locator) {
 		await trigger.hover();
 		try {
 			await expect(tooltip).toBeVisible();
+			await ready?.(tooltip);
 			return tooltip;
 		} catch (error) {
 			if (attempt === 3) throw error;
