@@ -126,7 +126,7 @@ function Player({
 	const { t } = useTranslation();
 	const inRow = showVision && vision !== undefined;
 	const dead = respawnIn !== undefined;
-	const dim = `${fade} ${dead ? "grayscale opacity-40" : ""}`;
+	const dim = `${fade} ${dead ? "grayscale opacity-40 brightness-50" : ""}`;
 	// The champion badge greys without fading: see-through it looked odd (04-12).
 	const greyed = `${fade} ${dead ? "grayscale brightness-75" : ""}`;
 	const parts = player && [
@@ -138,23 +138,23 @@ function Player({
 			<span data-dim className={`flex ${dim}`}>
 				<PlayerPortrait id={id} handle={player.handle} size="size-(--photo)" />
 			</span>
-			{/* Beside the photo, on its inner side, in a track reserved in every row. */}
+			{/* Centred on the darkened photo: plain text, readable on it (#1086). */}
 			{dead && (
 				<span
 					data-respawn
 					aria-hidden="true"
-					className={`absolute top-1/2 w-(--respawn-track) -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums ${side === "blue" ? "right-0" : "left-0"}`}
+					className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
 				>
 					{respawnIn}
 				</span>
 			)}
 		</span>,
-		// A small champion badge in the photo's lower inner corner: the face stays visible (#450, #502, #1086).
+		// A small champion badge on the photo's lower inner corner, hanging below it: face and countdown stay clear (#450, #502, #1086).
 		<span
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
+			className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}

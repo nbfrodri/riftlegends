@@ -10,8 +10,8 @@ import type { TeamNames } from "./scoreboard";
  * shares its centre with the player header.
  */
 export const playerTracks = {
-	blue: "grid grid-cols-[calc(var(--photo)+var(--respawn-track))_var(--spell-track)_minmax(0,1fr)] items-center",
-	red: "grid grid-cols-[minmax(0,1fr)_var(--spell-track)_calc(var(--photo)+var(--respawn-track))] items-center",
+	blue: "grid grid-cols-[var(--photo)_var(--spell-track)_minmax(0,1fr)] items-center",
+	red: "grid grid-cols-[minmax(0,1fr)_var(--spell-track)_var(--photo)] items-center",
 } as const;
 /** The player name and header share the same track and centre. */
 export const nameAlign = {

@@ -52,9 +52,9 @@ export function FaceToFace({
 	return (
 		// #876: the table fills the panel and its rows share the height; photos,
 		// spells and figures grow with the window. Keep room for the spell
-		// timers and for the respawn countdown beside the portrait.
+		// timers and for the respawn countdown over the portrait.
 		<section
-			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:clamp(24px,3.4vh,46px)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)] [--respawn-track:calc(var(--respawn-size)*1.3)]`}
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:clamp(24px,3.4vh,46px)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
 		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table

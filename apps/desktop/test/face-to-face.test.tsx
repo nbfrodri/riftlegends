@@ -360,7 +360,7 @@ const pictures = (cell: HTMLElement) => {
 	return dimmed.map((el) => el.className);
 };
 
-test("#531: a dead player's photo and champion are greyed, with the seconds to respawn below the photo", async () => {
+test("#531: a dead player's photo and champion are greyed, with the seconds to respawn centred over the photo", async () => {
 	await renderDown();
 	const [, , blueMid] = playerCells("blue");
 	const [redTop, redJungle] = playerCells("red");
