@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
+import { createAssetCache } from "./cache";
 import {
 	champion,
 	etag,
@@ -13,7 +14,6 @@ import {
 	useCacheFixture,
 	versions,
 } from "./cache-test-kit";
-import { createAssetCache } from "./cache";
 import { serveAsset } from "./protocol";
 
 describe("main asset cache", () => {
