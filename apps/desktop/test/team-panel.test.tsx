@@ -41,8 +41,13 @@ test("the team panel lists its active buffs and the soul", async () => {
 		screen.getByRole("region", { name: "Estructuras y objetivos de Forge" }),
 	).getByRole("list", { name: "Efectos activos" });
 	const items = within(list).getAllByRole("listitem");
-	expect(items.map((li) => li.textContent)).toEqual(["Barón 02:00", "Alma de dragón"]);
-	expect(within(list).getByLabelText("Efecto del Barón, 02:00 restantes")).toBeTruthy();
+	expect(items.map((li) => li.textContent)).toEqual([
+		"Barón 02:00",
+		"Alma de dragón",
+	]);
+	expect(
+		within(list).getByLabelText("Efecto del Barón, 02:00 restantes"),
+	).toBeTruthy();
 	expect(within(list).getByLabelText("Alma de dragón")).toBeTruthy();
 });
 

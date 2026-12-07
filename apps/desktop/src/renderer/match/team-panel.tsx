@@ -2,6 +2,7 @@ import type { Side } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
+import { clockTime } from "./playback";
 import type { TeamMap } from "./team-map";
 
 const objectives = ["grub", "dragon", "herald", "baron", "elder"] as const;
@@ -41,6 +42,15 @@ export function TeamPanel({
 		kind === "dragon"
 			? t("draft.match.dragonCount", { count: view.objectives.dragons })
 			: view.objectives[`${kind}s`];
+	const effects: {
+		kind: "baron" | "herald" | "elder" | "soul";
+		remaining: number | null;
+	}[] = [
+		...view.effects,
+		...(view.objectives.soul
+			? [{ kind: "soul" as const, remaining: null }]
+			: []),
+	];
 	const align = side === "red" ? "text-right" : "";
 	return (
 		<section
@@ -62,6 +72,46 @@ export function TeamPanel({
 					})}
 				</b>
 			</p>
+			{effects.length > 0 && (
+				<ul
+					aria-label={t("draft.match.effects")}
+					className={`flex flex-col gap-1 ${side === "red" ? "items-end" : "items-start"}`}
+				>
+					{effects.map(({ kind, remaining }) => {
+						const label =
+							kind === "soul"
+								? t("draft.match.soul")
+								: t(`draft.match.kind.${kind}`);
+						return (
+							<li
+								key={kind}
+								aria-label={
+									kind === "soul" || remaining === null
+										? label
+										: t("draft.match.effectLabel", {
+												name: label,
+												time: clockTime(remaining),
+											})
+								}
+								className={`flex items-center gap-1.5 font-bold text-(--side) ${side === "red" ? "flex-row-reverse" : ""}`}
+							>
+								<MapIcon
+									kind={kind === "soul" ? "dragon" : kind}
+									size="size-[1.3em]"
+								/>
+								<span aria-hidden="true">
+									{label}
+									{remaining !== null && (
+										<span className="font-normal text-text tabular-nums">
+											{` ${clockTime(remaining)}`}
+										</span>
+									)}
+								</span>
+							</li>
+						);
+					})}
+				</ul>
+			)}
 			{/* The rows share out the column's height: no gap pools under them. */}
 			<dl className="grid flex-1 content-evenly gap-y-1">
 				{objectives.map((kind) => {
