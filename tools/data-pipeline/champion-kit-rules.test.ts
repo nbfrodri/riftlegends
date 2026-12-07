@@ -218,14 +218,7 @@ it("scores dashes, blinks and ultimate dashes higher, with diminishing returns",
 // Hybrid champions the tooltip rule cannot classify (#1047). Sources: the
 // League of Legends Wiki ability pages (CC BY-SA, https://wiki.leagueoflegends.com).
 it("pins the damage type of the known hybrids with a manual source", () => {
-	for (const id of [
-		"Kaisa",
-		"Varus",
-		"Corki",
-		"Kayle",
-		"Katarina",
-		"KogMaw",
-	]) {
+	for (const id of ["Kaisa", "Varus", "Corki", "Kayle", "Katarina", "KogMaw"]) {
 		const result = kitTraits(id, ["marksman"], kit("Jinx"));
 		expect(result.profile.damage, id).toBe("mixed");
 		expect(result.sources.damage, id).toBe("manual");

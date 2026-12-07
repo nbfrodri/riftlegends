@@ -3,6 +3,7 @@
 // replaced by the curated estimate; only the traits it cannot decide are kept
 // from the table and listed for review.
 
+import { manualDamage } from "./champion-kit-manual.ts";
 import {
 	ccLevel,
 	damageOf,
@@ -10,7 +11,6 @@ import {
 	mobilityOf,
 	needsAirborne,
 } from "./champion-kit-profile.ts";
-import { manualDamage } from "./champion-kit-manual.ts";
 import type { ChampionKit, KitSlot } from "./champion-kit-source.ts";
 import { estimatedTraits, type Kit } from "./champion-traits.ts";
 
