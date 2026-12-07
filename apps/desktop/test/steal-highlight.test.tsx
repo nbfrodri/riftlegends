@@ -144,6 +144,22 @@ test("#1015: the map marks the pit of a steal for a short while", async () => {
 	expect(smite(mark)).toBe(true);
 });
 
+const sideAt = (gold: number): MapSnapshot["blue"] => ({
+	gold,
+	kills: 0,
+	towers: { top: 0, mid: 0, bot: 0 },
+	nexusTowers: 0,
+	nexusRespawns: [],
+	inhibitors: { top: null, mid: null, bot: null },
+	dragons: 0,
+	soul: false,
+	grubs: 0,
+	heralds: 0,
+	barons: 0,
+	elders: 0,
+	buffs: { herald: null, baron: null, elder: null },
+});
+
 test("#1015: the result lists the steal among the key moments and counts it for the jungler", async () => {
 	const view: MatchView = {
 		game: 1,
@@ -192,7 +208,12 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 				decisive: [],
 			},
 		],
-		snapshots: [],
+		snapshots: [0, 1].map((minute) => ({
+			minute,
+			blue: { ...sideAt(minute * 500) },
+			red: { ...sideAt(0) },
+			players: [],
+		})),
 	};
 	const game = readGame(view);
 	if (!game) throw new Error("missing game result");
@@ -209,14 +230,13 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(smite(within(steals).getByText("Robo"))).toBe(true);
 	const red = screen.getByText("Redjungle").closest("li") as HTMLElement;
 	expect(within(red).queryByLabelText(/robo/)).toBeNull();
-	// #1065, #1067: with steals beyond the three disputes the section scrolls in its
-	// column instead of pushing the page past the window; the E2E
-	// `quick-draft-results-fit` measures it.
+	// #1065, #1067, #1082: the steals share a panel with the gold chart; with
+	// more of them it scrolls in its column instead of pushing the page past
+	// the window; the E2E `quick-draft-results-fit` measures it.
 	const disputes = steals.closest("section") as HTMLElement;
 	expect(disputes.className).toMatch(/(^| )min-h-0( |$)/);
-	// `scroll-edge`: the section is its own panel. `scroll-edge-4` was no
-	// utility at all, so the disputes never scrolled (#1067).
 	expect(disputes.className).toMatch(/(^| )scroll-edge( |$)/);
+	expect(within(disputes).getByRole("figure")).toBeTruthy();
 	const column = disputes.parentElement?.className ?? "";
 	expect(column).toContain("grid-rows-[minmax(200px,1fr)_minmax(0,auto)]");
 	// Its content does not set the report's height; the stats do (#380). The

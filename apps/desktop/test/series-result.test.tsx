@@ -548,3 +548,23 @@ test("each row of the differences by role mirrors the two players of that role, 
 		within(mid).getByText("Forgemid, 800 gold more than Shoalmid"),
 	).toBeTruthy();
 });
+
+// #1081: the recap is as tall as its maps, so a Bo1 is one row, not one row
+// stretched over the whole panel (the E2E `quick-draft-recap-fit` measures it).
+test.each([1, 2, 3])(
+	"the recap of %i maps takes the height of its rows, not the height of the report",
+	async (count) => {
+		await renderInLocale(
+			<SeriesReport
+				games={games.slice(0, count)}
+				summary={summary}
+				onOpen={vi.fn()}
+			/>,
+		);
+		const recap = screen.getByRole("table", { name: "Series recap" });
+		expect(within(recap).getAllByRole("row")).toHaveLength(count + 1);
+		const panel = recap.closest("section") as HTMLElement;
+		expect(panel.className).toMatch(/(^| )self-start( |$)/);
+		expect(recap.className).not.toMatch(/(^| )(flex-1|h-full)( |$)/);
+	},
+);
