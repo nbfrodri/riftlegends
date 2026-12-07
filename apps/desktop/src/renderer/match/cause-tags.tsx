@@ -53,6 +53,8 @@ function CauseDetails({
 		.flatMap(({ items }) => items)
 		.reduce((sum, { points }) => sum + Math.abs(points), 0);
 	const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
+	const share = (part: number) =>
+		part < 0.005 ? t("draft.match.causes.small") : percent.format(part);
 	const sections: {
 		key: "favored" | "against" | "contest";
 		points: { text: string; weight: string | null }[];
@@ -62,7 +64,7 @@ function CauseDetails({
 			key: sign,
 			points: items.slice(0, LISTED).map(({ key, points }) => ({
 				text: t(`draft.match.cause.${key}`, { defaultValue: key }),
-				weight: percent.format(Math.abs(points) / total),
+				weight: share(Math.abs(points) / total),
 			})),
 			more: Math.max(0, items.length - LISTED),
 		})),

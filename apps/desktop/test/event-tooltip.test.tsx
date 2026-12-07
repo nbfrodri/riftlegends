@@ -132,3 +132,16 @@ test("#1050: a long list shows its heaviest causes and says how many more there 
 	expect(items).toHaveLength(6);
 	expect(items.at(-1)).toBe("and 1 more");
 });
+
+test("#1050: a cause under 1 % of the total reads as less than 1 %", async () => {
+	const tip = await openTooltip("en-US", {
+		...nexus,
+		down: undefined,
+		onCooldown: undefined,
+		causes: [
+			{ key: "numbers", points: 5000 },
+			{ key: "vision", points: 1 },
+		],
+	});
+	expect(sections(tip).Helped).toEqual(["The players alive100%", "Vision<1%"]);
+});
