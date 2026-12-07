@@ -457,7 +457,7 @@ describe("D8 · closing the game after an ace (#530)", () => {
 			);
 		const fresh = take([0, 0]);
 		expect(fresh.events[0]).toMatchObject({ kind: "tower", tier: 4 });
-		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.towers.nexus);
+		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.tower);
 		expect(fresh.window?.at).toBe(window.at + seconds(4, window.at));
 		const rebuilt = take([at(25, 0), 0]);
 		expect(rebuilt.events[0]).toMatchObject({ kind: "tower", tier: 4 });

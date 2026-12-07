@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
-import { withRebuildingNexusTowers, withTowerGoldByLevel } from "../rules";
+import { withRebuildingNexusTowers, withTowerGold } from "../rules";
 import { tempDir } from "./toy";
 
 // The v4 migration of a career's content copy (#904, #883): the rules of a
@@ -114,49 +114,40 @@ const V4_RULES = {
 };
 
 describe("the content copy with the gold of #1115", () => {
-	const migrated = () => rulesOf(withTowerGoldByLevel(copy(V4_RULES))).economy;
+	const migrated = () => rulesOf(withTowerGold(copy(V4_RULES))).economy;
+	const { economy: packaged } = packagedMatchContent.rules;
 
-	it("replaces the one tower bounty with one for each level", () => {
+	it("sets the gold of this build: farm, towers and inhibitors", () => {
 		const economy = migrated();
-		expect(economy.tower).toBeUndefined();
-		expect(Object.keys(economy.towers)).toEqual([
-			"outer",
-			"inner",
-			"inhibitor",
-			"nexus",
-		]);
-		const { outer, inner, inhibitor, nexus } = economy.towers;
-		expect(outer).toBeGreaterThan(nexus);
-		expect(nexus).toBeGreaterThan(inner);
-		expect(inhibitor).toBe(inner);
+		expect(economy.passive).toBe(packaged.passive);
+		expect(economy.tower).toBe(packaged.tower);
+		expect(economy.inhibitor).toBe(packaged.inhibitor);
 	});
 
-	it("sets the farm gold of this build, whatever the copy had", () => {
-		expect(migrated().passive).toBeGreaterThan(1230);
+	it("sets it whatever the copy had", () => {
 		const own = {
 			...V4_RULES,
-			economy: { ...V4_RULES.economy, passive: 999 },
+			economy: { ...V4_RULES.economy, passive: 999, tower: 1, inhibitor: 2 },
 		};
-		expect(rulesOf(withTowerGoldByLevel(copy(own))).economy.passive).toBe(
-			migrated().passive,
-		);
+		expect(rulesOf(withTowerGold(copy(own))).economy).toEqual(migrated());
 	});
 
 	it("keeps the rest of the economy and of the rules", () => {
-		const { passive: _, tower: __, towers: ___, ...rest } = migrated();
-		const { passive: ____, tower: _____, ...kept } = V4_RULES.economy;
+		const { passive: _, tower: __, inhibitor: ___, ...rest } = migrated();
+		const { passive: ____, tower: _____, inhibitor: ______, ...kept } =
+			V4_RULES.economy;
 		expect(rest).toEqual(kept);
-		expect(rulesOf(withTowerGoldByLevel(copy(V4_RULES))).blueSide).toBe(80000);
+		expect(rulesOf(withTowerGold(copy(V4_RULES))).blueSide).toBe(80000);
 	});
 
-	it("does nothing to a copy that has it (P2)", () => {
-		const once = withTowerGoldByLevel(copy(V4_RULES));
-		expect(withTowerGoldByLevel(once)).toBe(once);
+	it("does the same twice (P2)", () => {
+		const once = withTowerGold(copy(V4_RULES));
+		expect(withTowerGold(once)).toBe(once);
 	});
 
 	it("leaves a copy without rules as it is", () => {
 		const json = JSON.stringify({ content: { players: [] } });
-		expect(withTowerGoldByLevel(json)).toBe(json);
+		expect(withTowerGold(json)).toBe(json);
 	});
 });
 

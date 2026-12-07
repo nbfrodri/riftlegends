@@ -15,8 +15,8 @@ import { effectiveHealth, siegeSeconds } from "./turrets";
 
 // Plan 38 (#1115): a siege has to finish before the rival is level again (E3),
 // goes only to the nexus towers when the window can close (E6), closes with
-// one defender more under a baron or elder (C1), and every tower pays the
-// gold of its level (G1).
+// one defender more under a baron or elder (C1), keeps closing while its
+// winner has more players up (C3), and every tower pays the same gold (G1).
 
 const base = lazy(() => createMatch(matchSetup()));
 const { rules } = fictionalMatchContent;
@@ -60,6 +60,7 @@ const window = (
 	until: at(minute, second) + length,
 	lead: 5,
 	started: true,
+	closing: false,
 });
 
 describe("E3 · a siege that does not finish before the rival is level is not started", () => {
@@ -249,7 +250,7 @@ describe("C1 · with a baron or an elder the window closes with one defender mor
 	});
 });
 
-describe("G1 · each tower pays the gold of its level (plan 38)", () => {
+describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
 	const { economy } = rules;
 	const fell = (
 		tier: 1 | 2 | 3 | 4,
@@ -269,26 +270,75 @@ describe("G1 · each tower pays the gold of its level (plan 38)", () => {
 			{ side: "blue", second: 10, kills: [], chance: 5000, causes: [] },
 		).event.gold.blue;
 
-	it("pays the outer, inner, inhibitor and nexus tower of the rules", () => {
-		expect(fell(1)).toBe(economy.towers.outer);
-		expect(fell(2)).toBe(economy.towers.inner);
-		expect(fell(3)).toBe(economy.towers.inhibitor);
-		expect(fell(4)).toBe(economy.towers.nexus);
-	});
-
-	it("the outer tower pays the most, in the proportions of patch 26.01", () => {
-		const { outer, inner, inhibitor, nexus } = economy.towers;
-		expect(outer).toBeGreaterThan(nexus);
-		expect(nexus).toBeGreaterThan(inner);
-		expect(inner).toBe(inhibitor);
-		// 850, 125, 125 and 250 at one scale: the outer is 6.8 times the inner.
-		expect(outer * 125).toBeGreaterThanOrEqual(inner * 850 - 125);
-		expect(outer * 125).toBeLessThanOrEqual(inner * 850 + 125);
-		expect(nexus).toBe(inner * 2);
+	it("pays the tower gold of the rules at every level", () => {
+		for (const tier of [1, 2, 3, 4] as const) {
+			expect(fell(tier)).toBe(economy.tower);
+		}
 	});
 
 	it("a nexus tower that falls again pays the rebuilt bounty, the first time the level's", () => {
-		expect(fell(4, [0, 0])).toBe(economy.towers.nexus);
+		expect(fell(4, [0, 0])).toBe(economy.tower);
 		expect(fell(4, [at(25, 0), 0])).toBe(economy.rebuiltNexusTower);
+	});
+});
+
+describe("C3 · a window that was closing keeps closing while its winner has more players up (#1115)", () => {
+	/** Red's base is open at minute 30: every tower down, an inhibitor down, both nexus towers up. */
+	const open = (alive: number, closing: boolean) => {
+		const state = base();
+		const length = 400;
+		const start = at(30, 5);
+		return defended(
+			{
+				...state,
+				minute: 30,
+				objectives: NEVER,
+				window: { ...window(30, 5, length), closing },
+				red: {
+					...state.red,
+					towers: { top: 3, mid: 3, bot: 3 },
+					inhibitors: { top: at(45, 0), mid: at(45, 0), bot: at(45, 0) },
+					nexusTowers: [0, 0],
+				},
+			},
+			alive,
+			start + length,
+		);
+	};
+	const steps = (state: MatchState) =>
+		Array.from({ length: 60 }, (_, i) => stepWindow(state, createRng(i + 1)));
+	const kinds = (state: MatchState) =>
+		steps(state)
+			.flatMap(({ events }) => events)
+			.map((e) => `${e.kind}${e.tier ?? ""}`);
+
+	it("goes on to the nexus towers when the defenders are back but fewer than its players", () => {
+		expect(kinds(open(closeWithUp + 1, true))).toContain("tower4");
+		expect(kinds(open(closeWithUp + 1, false))).toEqual([]);
+	});
+
+	it("does so against as many defenders as it has players less one", () => {
+		expect(kinds(open(ROLES.length - 1, true))).toContain("tower4");
+	});
+
+	it("stops when the defenders are as many as its players", () => {
+		expect(kinds(open(ROLES.length, true))).toEqual([]);
+	});
+
+	it("marks the window it leaves as closing when the step closed by the defenders up", () => {
+		const left = steps(open(closeWithUp, false)).filter((s) => s.window);
+		expect(left.length).toBeGreaterThan(0);
+		for (const { window: kept } of left) expect(kept?.closing).toBe(true);
+	});
+
+	it("marks it as not closing when it went for something else", () => {
+		const state = open(closeWithUp + 1, false);
+		const lane = {
+			...state,
+			red: { ...state.red, towers: { top: 1, mid: 3, bot: 3 } },
+		};
+		const left = steps(lane).filter((s) => s.window);
+		expect(left.length).toBeGreaterThan(0);
+		for (const { window: kept } of left) expect(kept?.closing).toBe(false);
 	});
 });
