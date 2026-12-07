@@ -77,8 +77,8 @@ test.describe("with the fictional set (test seam)", () => {
 		const button = panel.getByRole("combobox", { name: "Nationality" });
 		await button.click();
 		const options = appWindow.getByRole("option");
+		await expect(options.nth(2)).toBeVisible();
 		const total = await options.count();
-		expect(total).toBeGreaterThan(2);
 		for (let i = 1; i < total; i++)
 			await expect(
 				options.nth(i).locator("svg[aria-hidden='true']"),
