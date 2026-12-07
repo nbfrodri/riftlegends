@@ -56,7 +56,10 @@ export function Stats({
 						</h2>
 					)}
 					<AlertDialog>
-						<AlertDialogTrigger variant="secondary">
+						<AlertDialogTrigger
+							variant="secondary"
+							className="min-h-0 px-3 py-1"
+						>
 							{t("draft.result.stats.open")}
 						</AlertDialogTrigger>
 						<AlertDialogContent

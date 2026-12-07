@@ -67,7 +67,7 @@ export function TeamSummary({ game }: { game: GameResult }) {
 	);
 	const value = (side: Side, mine: number, theirs: number) => (
 		<td
-			className={`px-2 py-0 text-[1.15em] leading-tight ${side === "blue" ? "text-right" : "text-left"}`}
+			className={`px-2 py-0 text-[1.1em] leading-tight ${side === "blue" ? "text-right" : "text-left"}`}
 		>
 			<span
 				{...(mine > theirs ? { "data-lead": "" } : {})}
