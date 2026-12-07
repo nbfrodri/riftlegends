@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { flushSync } from "react-dom";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { ButtonClickSound } from "../src/renderer/sound/button-click";
