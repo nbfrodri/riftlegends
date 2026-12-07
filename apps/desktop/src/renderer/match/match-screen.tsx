@@ -138,15 +138,26 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 						className={`${panelBox} grid min-h-0 min-w-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,4fr)_minmax(9.5rem,1fr)] gap-[clamp(10px,1.2vw,24px)] [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
 						inert={panel !== "map"}
 					>
-						<TeamPanel side="blue" name={names.blue} view={views.blue} />
+						<TeamPanel
+							side="blue"
+							id={start.blue}
+							name={names.blue}
+							view={views.blue}
+						/>
 						<RiftMap
 							names={names}
+							ids={start}
 							views={views}
 							pits={pits}
 							second={player.second}
 							stolen={stealAt(match.facts, player.second)}
 						/>
-						<TeamPanel side="red" name={names.red} view={views.red} />
+						<TeamPanel
+							side="red"
+							id={start.red}
+							name={names.red}
+							view={views.red}
+						/>
 					</section>
 					<div
 						className={`min-w-0 [grid-area:1/1] ${panel === "faceToFace" ? "" : "invisible"}`}

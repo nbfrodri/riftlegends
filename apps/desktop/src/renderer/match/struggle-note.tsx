@@ -92,7 +92,7 @@ export function StruggleNote({
 		(a, b) => count(b) - count(a) || (a === event.side ? -1 : 1),
 	) as [Side, Side];
 	return (
-		<p className="text-muted [&_b]:text-text">
+		<p className="text-muted">
 			{sentence("lead", first)}
 			{count(second) > 0 && <> {sentence("rivals", second)}</>}
 		</p>

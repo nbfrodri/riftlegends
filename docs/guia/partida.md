@@ -127,7 +127,7 @@ Pasa en torno al 1 % de las partidas (entre el 0,3 y el 1,5 %). Una buena Macro 
 
 | Dónde | Qué ves | Cómo usarlo |
 | --- | --- | --- |
-| Registro de eventos | «Ventaja por…» y «Desventaja por…» con las causas principales | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
+| Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla», «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
 | Cara a cara | K/D/A, CS, oro, visión; ulti y hechizos a color si están listos o con los segundos que faltan | Antes de un objetivo, mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
@@ -136,6 +136,7 @@ Pasa en torno al 1 % de las partidas (entre el 0,3 y el 1,5 %). Una buena Macro 
 | Tres disputas decisivas | Las tres jugadas del ganador que más cambiaron la partida y «la ganó por…» | El porqué del resultado |
 
 - **Nota:** escala común por rol; 0 y 100 son los percentiles 10 y 90 de los pros y 60 es una partida media. Cada rol pesa lo suyo: el ADC y el mid, daño, bajas y muertes; el support, participación, asistencias, muertes y visión.
+- En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado.
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.
 - **Disputas decisivas:** cuentan más las improbables y las grandes. Una pelea, un barón o un anciano pesan 1; un asedio 0,7; un dragón 0,6; una línea 0,2.
 

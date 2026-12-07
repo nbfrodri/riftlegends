@@ -179,7 +179,7 @@ function Player({
 			extra={vision === undefined ? undefined : <VisionScore value={vision} />}
 		>
 			<span data-part="name" className={nameAlign[side]}>
-				<span className="inline-block max-w-full truncate text-left align-top font-bold text-[clamp(15px,1.05vw,23px)] text-text">
+				<span className="inline-block max-w-full truncate text-left align-top font-bold text-(--side) text-[clamp(15px,1.05vw,23px)]">
 					{player.handle}
 				</span>
 				<span
