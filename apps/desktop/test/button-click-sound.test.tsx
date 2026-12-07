@@ -25,6 +25,20 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+function SelfDisabling() {
+	const [off, setOff] = useState(false);
+	return (
+		<button
+			type="button"
+			disabled={off} // React commits a discrete event right away; flushSync does the same
+			// inside act, where updates are otherwise deferred.
+			onClick={() => flushSync(() => setOff(true))}
+		>
+			Start
+		</button>
+	);
+}
+
 const played = () => sound.play.mock.calls.map(([id]) => id);
 
 describe("button click sound (#493)", () => {
@@ -83,19 +97,6 @@ describe("button click sound (#493)", () => {
 	});
 
 	test("a button that disables itself on click still plays the click once (#956)", async () => {
-		function SelfDisabling() {
-			const [off, setOff] = useState(false);
-			return (
-				<button
-					type="button"
-					disabled={off} // React commits a discrete event right away; flushSync does the same
-					// inside act, where updates are otherwise deferred.
-					onClick={() => flushSync(() => setOff(true))}
-				>
-					Start
-				</button>
-			);
-		}
 		const user = userEvent.setup();
 		render(
 			<>
