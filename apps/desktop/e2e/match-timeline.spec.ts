@@ -394,16 +394,21 @@ test("replays a drafted game and continues to its result", async ({
 		await expect(
 			page.getByRole("heading", { level: 1, name: "Resultado" }),
 		).toBeVisible();
-		// #510: the stats table gains the vision column and still fits whole.
-		const stats = page.getByRole("table", { name: "Estadísticas del mapa 1" });
-		await expect(
-			stats.getByRole("columnheader", { name: "Visión" }),
-		).toBeVisible();
+		// #510, #1079: the full stats table, in its dialog, has the vision column and fits whole.
 		for (const size of [
 			{ width: 1280, height: 720 },
 			{ width: 1366, height: 768 },
 		]) {
 			await page.setViewportSize(size);
+			await page
+				.getByRole("button", { name: "Todas las estadísticas" })
+				.click();
+			const stats = page.getByRole("table", {
+				name: "Estadísticas del mapa 1",
+			});
+			await expect(
+				stats.getByRole("columnheader", { name: "Visión" }),
+			).toBeVisible();
 			await expect(stats).toBeInViewport({ ratio: 1 });
 			expect(
 				await stats.evaluate((table) => {
@@ -411,6 +416,7 @@ test("replays a drafted game and continues to its result", async ({
 					return box ? box.scrollWidth - box.clientWidth : 0;
 				}),
 			).toBeLessThanOrEqual(0);
+			await page.getByRole("button", { name: "Cerrar" }).click();
 		}
 	} finally {
 		await app.close();
