@@ -92,7 +92,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | # | Issue | Qué | Depende de |
 | --- | --- | --- | --- |
 | 0 | #883, #904 | Torres del nexo y objetivos a su segundo (hecho en #934; el #922 se cerró sin fusionar) | — |
-| 1 | #935 | Recalibrar K20, K16 y K6 | #904 |
+| 1 | #1115 | Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cierra #935 y #1109 | #1113, #1114 |
 | 2 | #326 | Estadísticas por rol y nota por rol | — |
 | 3 | #905 | Anciano seis minutos tras el alma | #904 |
 | 4 | #338 | Nivel y objetos por jugador | #326 |
@@ -128,6 +128,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | #902 | Tiempos de objetivos pro (PR #923) | antes de #912 |
 | #903 | Presión de línea medida (PR #932) | — |
 | #916 | Caídas del nexo pro (PR #936) | antes de #918 |
+| #1113 | Oro por minuto y ritmo de las estructuras pro (plan 38) | antes de #1115 |
+| #1114 | Informe de diagnóstico de la calibración (plan 38) | antes de #1115 |
 | #913 | Tipo de dragón en la UI | después de #910 |
 | #917 | Backdoor, apagado por defecto | después de #922 y #932; antes de #918 |
 | #919 | Backdoor en la UI | después de #917 |
@@ -264,6 +266,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado, en curso) | 3.5 |
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado, en curso) | 3.5 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
+| 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
 
 ## Riesgos y dependencias clave
 

@@ -5,7 +5,6 @@ import { useAssetSrc } from "../assets";
 import { MapIcon } from "../assets/map-icon";
 import { SpellIcon } from "../assets/spell-icon";
 import { PitTimer } from "./pit-timer";
-import { clockTime } from "./playback";
 import { PITS } from "./rift-layout";
 import {
 	At,
@@ -19,53 +18,24 @@ import type { TeamMap } from "./team-map";
 
 type Pit = keyof typeof PITS;
 type Views = Record<Side, TeamMap>;
-interface Effect {
-	side: Side;
-	kind: "baron" | "herald" | "elder" | "soul";
-	/** Seconds left; the dragon soul lasts the whole game. */
-	time: number | null;
-}
-
 const sides = ["blue", "red"] as const;
-/** The buffs each pit gives; the dragon soul comes from the dragon pit too. */
-const buffsOf: Record<Pit, readonly Effect["kind"][]> = {
-	baron: ["herald", "baron"],
-	dragon: ["elder"],
-};
-function effectsAt(pit: Pit, views: Views): Effect[] {
-	const buffs = sides.flatMap((side) =>
-		views[side].effects
-			.filter(({ kind }) => buffsOf[pit].includes(kind))
-			.map(({ kind, remaining }) => ({ side, kind, time: remaining })),
-	);
-	if (pit !== "dragon") return buffs;
-	return [
-		...buffs,
-		...sides
-			.filter((side) => views[side].objectives.soul)
-			.map((side) => ({ side, kind: "soul" as const, time: null })),
-	];
-}
 
 const chip = "whitespace-nowrap rounded-sm bg-bg/85 px-1.5 py-0.5";
 
 /**
  * A pit (#876): the icon of its next objective (#886) sits exactly on the
- * pit's centre; the timer and the buffs it gave hang beside it, out of the
- * flow, so they never move the icon. Baron's timer goes right and its buffs
- * above; dragon's timer and buffs go below, clear of blue's mid inner tower
+ * pit's centre; the timer hangs beside it, out of the
+ * flow, so they never move the icon. Baron's timer goes right; dragon's timer goes below, clear of blue's mid inner tower
  * on its left and red's bot outer tower on its right.
  */
 function PitMark({
 	pit,
-	views,
 	timers,
 	second,
 	names,
 	stolen,
 }: {
 	pit: Pit;
-	views: Views;
 	timers: PitTimers | undefined;
 	second: number;
 	names: TeamNames;
@@ -73,39 +43,10 @@ function PitMark({
 	stolen: Side | undefined;
 }) {
 	const { t } = useTranslation();
-	const effects = effectsAt(pit, views);
 	const baron = pit === "baron";
 	const objective = timers ? timers[pit].objective : pit;
 	const timer = timers && (
 		<PitTimer pit={pit} timer={timers[pit]} second={second} icon={false} />
-	);
-	const list = effects.length > 0 && (
-		<ul
-			aria-label={t("draft.match.effects")}
-			className="flex flex-col items-center gap-0.5"
-		>
-			{effects.map(({ side, kind, time }) => (
-				<li
-					key={`${side}-${kind}`}
-					data-side={side}
-					className={`${chip} flex items-center gap-1 font-bold text-(--side)`}
-				>
-					<MapIcon
-						kind={kind === "soul" ? "dragon" : kind}
-						size="size-[1.1em]"
-					/>
-					{kind === "soul"
-						? t("draft.match.soul")
-						: t(`draft.match.kind.${kind}`)}
-					{time !== null && " "}
-					{time !== null && (
-						<span className="font-normal text-text tabular-nums">
-							{clockTime(time)}
-						</span>
-					)}
-				</li>
-			))}
-		</ul>
 	);
 	// Opposite the timer: left of Baron, above the dragon.
 	const steal = stolen && (
@@ -139,17 +80,11 @@ function PitMark({
 								{timer}
 							</span>
 						)}
-						{list && (
-							<span className="absolute bottom-[calc(100%+3px)] left-1/2 flex -translate-x-1/2">
-								{list}
-							</span>
-						)}
 					</>
 				) : (
-					(timer || list) && (
+					timer && (
 						<span className="absolute top-[calc(100%+3px)] left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5">
-							{timer && <span className={`${chip} flex`}>{timer}</span>}
-							{list}
+							<span className={`${chip} flex`}>{timer}</span>
 						</span>
 					)
 				)}
@@ -259,7 +194,6 @@ export function RiftMap({
 					<PitMark
 						key={pit}
 						pit={pit}
-						views={views}
 						timers={pits}
 						second={second}
 						names={names}

@@ -517,11 +517,15 @@ test("reveals facts at their second and updates the map and gold from the comple
 	);
 	expect(forge.getByText("11 de 11")).toBeTruthy();
 	expect(forge.getByText("3 de 4")).toBeTruthy();
-	// #876: the baron buff sits by its pit on the map, in Forge's colour.
-	const effects = screen.getByRole("list", { name: "Efectos activos" });
-	const baron = within(effects).getByText(/Barón/).closest("li");
-	expect(baron?.textContent).toBe("Barón 02:00");
-	expect(baron?.getAttribute("data-side")).toBe("blue");
+	// #1087: the baron buff is listed in Forge's panel, not by its pit.
+	const effects = within(
+		screen.getByRole("region", { name: "Estructuras y objetivos de Forge" }),
+	).getByRole("list", { name: "Efectos activos" });
+	const baron = within(effects).getByLabelText(
+		"Efecto del Barón, 02:00 restantes",
+	);
+	expect(baron.textContent).toBe("Barón 02:00");
+	expect(baron.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
 });
 
 test("each team's column shows its objectives, and its structures stand on the map in its colour", async () => {

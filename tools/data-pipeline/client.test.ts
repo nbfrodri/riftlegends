@@ -1,8 +1,8 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { Client } from "./client.ts";
+import { Client, cacheFile, StaleCache } from "./client.ts";
 
 let cacheDir: string;
 beforeEach(async () => {
@@ -83,4 +83,31 @@ it("P2 retries recorded ratelimited, synthetic maxlag and 429 with Retry-After",
 		client.cargo("ScoreboardGames", "GameId", "", "GameId"),
 	).resolves.toEqual([{ GameId: "game" }]);
 	expect(waits).toEqual([11000, 22000, 130000]);
+});
+
+it("requests again a cached entry its reader calls stale, and refuses it offline", async () => {
+	const url = "https://lol.fandom.com/api.php?format=json&stale=1";
+	await writeFile(
+		cacheFile(cacheDir, url),
+		JSON.stringify({ retrievedAt: "2026-11-25T00:00:00Z", body: { v: 1 } }),
+	);
+	const read = (body: unknown) => {
+		const { v } = body as { v: number };
+		if (v < 2) throw new StaleCache("old shape");
+		return v;
+	};
+	const offline = new Client({
+		cacheDir,
+		offline: true,
+		fetch: vi.fn<typeof globalThis.fetch>(),
+		sleep: async () => {},
+	});
+	await expect(offline.get(url, read)).rejects.toThrow(StaleCache);
+	const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+		Response.json({ v: 2 }),
+	);
+	const client = new Client({ cacheDir, fetch, sleep: async () => {} });
+	await expect(client.get(url, read)).resolves.toBe(2);
+	await expect(client.get(url, read)).resolves.toBe(2);
+	expect(fetch).toHaveBeenCalledTimes(1);
 });

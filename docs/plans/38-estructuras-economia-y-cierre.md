@@ -1,0 +1,220 @@
+# Plan 38: estructuras, economía y cierre del parche 26.01
+
+- **Estado:** aprobado por el usuario (07-12-2026; [decisiones](#8-decisiones-del-usuario-07-12-2026)). Opción 1 tras [#1109](https://github.com/nbfrodri/riftlegends/issues/1109): ritmo de las estructuras, oro y cierre se calibran a la vez. Issues [#1113](https://github.com/nbfrodri/riftlegends/issues/1113), [#1114](https://github.com/nbfrodri/riftlegends/issues/1114) y [#1115](https://github.com/nbfrodri/riftlegends/issues/1115).
+- **Fase:** 3.5 (simulación).
+- **Depende de:** el [plan 08](08-simulacion-de-partida.md) (bandas K1–K22 y la [prueba de #1109](08-simulacion-de-partida.md#ritmo-de-las-estructuras-del-parche-2601-no-sale-sin-tocar-la-economía-1109-07-12-2026)), el [plan 13](13-persistencia.md) (migraciones de la copia del contenido) y el [plan 35](35-objetivos-del-parche.md) (objetivos al segundo). Absorbe [#935](https://github.com/nbfrodri/riftlegends/issues/935).
+
+## 1. Objetivo y alcance
+
+Hoy las torres caen el doble de rápido que en el pro y la base se abre hacia el minuto 19. Eso infla K11 (19 torres por partida frente a 12) y K20 (conversión tras pelea ganada por 2: 70 % frente a ≤ 68 %). La prueba de #1109 arregla las dos con las torres del parche 26.01, pero rompe K16: el oro de la simulación salía de tirar muchas torres a 1.500 cada una. Y deja a la vista un cierre lento: con la base abierta, el pro acaba en 0,7 min y la simulación en 4,9.
+
+| Entra | Queda fuera |
+| --- | --- |
+| Ritmo de las torres (vida, resistencias, Bulwark y empujes desde el 15:00) | Oro de los objetivos de 26.1: sigue en [#893](https://github.com/nbfrodri/riftlegends/issues/893), después de este plan |
+| Oro de las torres por nivel y oro de farmeo | Placas como hecho propio de la partida |
+| Cierre rápido con la base abierta | Backdoor ([plan 36](36-backdoor.md)) y torres del nexo con cualquier inhibidor ([#915](https://github.com/nbfrodri/riftlegends/issues/915)) |
+| Migración de las reglas de las carreras guardadas | Más bandas nuevas que las dos estimadas de la [decisión 4](#8-decisiones-del-usuario-07-12-2026) |
+| Agregados pro de ritmo y de oro por minuto | Cambiar la UI: la partida se ve igual |
+
+## Cómo se le explica al jugador
+
+Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: antes casi nunca caen, ni empujando ni tras ganar una pelea. Una pelea ganada solo tira una torre si al equipo le da tiempo antes de que vuelvan los rivales, y cada torre tarda según su vida; más tarde en la partida, con más daño, los asedios son más rápidos. Cuando un equipo rompe la base, normalmente acaba enseguida. El oro sale sobre todo de farmear; una torre da menos que antes, y la exterior, más que las demás.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Registro y resultado | Lo mismo de siempre: menos torres por partida (unas 12) y la primera hacia el minuto 15 |
+| Guía | [Oro, objetivos y estructuras](../guia/partida.md#oro-objetivos-y-estructuras): ritmo de las torres, oro por torre y cierre |
+
+## 2. Reglas del parche, con fuentes
+
+[Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret), consultada el 06-12-2026 (V26.01).
+
+| Regla | Valor |
+| --- | --- |
+| Vida | Exterior 9.000, interior 5.000, de inhibidor 4.750, del nexo 3.500 |
+| Resistencias | 60 de armadura y 60 de resistencia mágica |
+| Decadencia de la exterior | Del 11:00 al 15:00 pierde 10 de armadura y 15 de resistencia mágica por minuto (quedan 20 y 0) |
+| Bulwark (torres de calle) | Una pila al bajar al 90, 75, 55 y 30 % de vida, 20 s; cada pila da 30–50 de armadura y de resistencia mágica según los rivales cerca (hasta 200) |
+| Placas | 5 placas de 120 de oro local en las torres de calle; desde V26.01 ya no se quitan en el 14:00 |
+| Recompensa global | 50 de oro por jugador (exterior y del nexo), 25 (interior y de inhibidor) |
+| Torres del nexo | Vuelven a los 3 min con el 40 % de vida (ya en el sim: #883, #904) |
+
+**Dudas de la fuente:** la página da 0 de oro local en las cuatro y no dice si las torres interiores y de inhibidor tienen placas. El historial dice que V25.S1.1 quitó los 300 de oro de la primera torre, pero el texto aún los cita. Se resuelven con el [#1113](https://github.com/nbfrodri/riftlegends/issues/1113) (oro pro por minuto) y la [decisión 1](#8-decisiones-del-usuario-07-12-2026).
+
+## 3. Datos pro
+
+Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de K19–K22).
+
+| Medida | Pro | Sim hoy (pool real) |
+| --- | --- | --- |
+| Torres por partida (P10 / P50 / P90) | 9 / 12 / 15 | — / 19 / — |
+| Torres por partida y tramo: 10–15 / 15–20 / 20–25 / 25–30 / 30–35 / 35+ | 0,46 / 2,61 / 2,52 / 2,87 / 2,09 / 1,28 | 3,31 / 5,52 / 4,78 / 2,70 / 1,44 / 0,94 |
+| Inhibidores por partida y tramo: 20–25 / 25–30 / 30–35 / 35+ | 0,15 / 0,53 / 0,58 / 0,42 | 1,10 / 1,01 / 0,76 / 0,64 (y 0,64 en 15–20) |
+| Primera torre (P10 / P50 / P90) | 12:50 / 15:46 / 18:20 | 11:11 / 11:52 / 13:44 |
+| Primer inhibidor (P10 / P50 / P90) | 24:43 / 30:19 / 36:47 | 16:03 / 19:23 / 24:57 |
+| Del primer inhibidor del ganador al final (P50 / P90) | 0,7 / 5,1 min | 4,9 / 14,6 min (con la candidata de #1109) |
+| Torres del ganador / del perdedor (media) | 9,1 / 2,7 | — |
+| K20 margen 2 por tramo: 10–15 / 15–20 / 20–25 / 25–30 / 30–35 / 35+ | 30,9 / 64,2 / 75,5 / 78,0 / 76,4 / 72,4 | 68,4 / 92,3 / 80,5 / 81,7 / 83,1 / 81,1 |
+| Duración (P5 / P50 / P95) | 25,0 / 32,0 / 42,8 min | 22 / 31 / 44 |
+
+**Oro por equipo y minuto (#1113, hecho el 07-12):** el resumen guarda el oro de cada equipo cada 5 min y al final, y `timelines.json` publica `pace` (solo agregados, ver el [pipeline](../../tools/data-pipeline/README.md#timelines-de-partida)). Se volvieron a pedir las 1.721 timelines (58 min). Oro de un equipo, mediana: 8.567 / 16.877 / 26.294 / 36.383 / 46.087 / 56.127 a 5 / 10 / 15 / 20 / 25 / 30 min; al final, 62.763 (ganador 67.307, perdedor 56.669). Las cifras de torres y primera torre de la tabla coinciden con `pace`.
+
+## 4. Lista de tests
+
+### Torres y asedios (`packages/core/match`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| E1 | **Vida efectiva** de cada torre: vida × (1 + resistencias / 100), con la decadencia de la exterior por minuto entero desde el 11:00 y Bulwark completo en las de calle; la del nexo sin Bulwark. Valores de la tabla de §2 | 10:59, 11:00, 14:59 y 15:00. Torre del nexo reconstruida: el 40 % |
+| E2 | **Segundos de asedio** en la ventana: proporcionales a la vida efectiva, con `cost.tower` como la torre del nexo; más minuto de partida nunca los sube (fast-check) | Redondeo hacia abajo. Inhibidor y nexo también escalan con el minuto |
+| E3 | **Un asedio que no acaba** antes de que el rival vuelva a estar igualado (`until`) no se empieza y la ventana se cierra sin hecho | Acaba justo en `until`: no se empieza |
+| E4 | **Empujes desde el 15:00:** ningún hecho de empuje antes del minuto 16 (propiedad sobre semillas) | Minuto 16, segundo 0 |
+| E5 | **Probabilidad del empuje** inversa a la vida efectiva: con lo demás igual, la exterior cae menos que la interior y una torre del nexo reconstruida más que una entera (fast-check) | Probabilidad tope de 10.000 |
+| E6 | **Torres del nexo solo si se puede cerrar:** una ventana que no cierra no elige una torre del nexo; sí el resto | Base abierta con el rival en 3 vivos |
+| E7 | **J4, sin desplazar tiradas:** cada disputa consume las mismas tiradas en el mismo orden que hoy; un asedio que no se empieza (E3) no tira la disputa | Golden de la semilla 42 |
+
+### Oro (`packages/core/match`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| G1 | Cada torre paga el oro de su nivel (`economy.towers`); la del nexo reconstruida, `rebuiltNexusTower` como hoy | Torre del nexo que cae por primera vez y por segunda |
+| G2 | El farmeo de cada minuto es el nuevo `economy.passive`, repartido por rol como hoy y descontando los segundos muerto (#528) | Jugador muerto todo el minuto |
+| G3 | Estado, oro y estadísticas cuadran con los hechos (M4) | Partida que acaba en el segundo 0 de un minuto |
+
+### Cierre (`packages/core/match`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| C1 | Con barón o anciano activo, la ventana cierra con un defensor vivo más (`closeWithUp` + 1); sin buff, como hoy ([decisión 2](#8-decisiones-del-usuario-07-12-2026)) | El buff acaba en mitad de la ventana: desde ese segundo, sin el vivo más |
+| C2 | Un empuje sigue sin tirar el nexo salvo por la válvula de siempre (`NEXUS_PERCENT` y su rampa) | Minuto 30 y 31 |
+
+### Persistencia (`packages/persistence`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| P1 | **Migración v5** de la copia del contenido, como la v4 (`rules.ts`): `economy.tower` pasa a `economy.towers` por nivel y `economy.passive` al valor nuevo, siempre ([decisión 5](#8-decisiones-del-usuario-07-12-2026)), con constantes congeladas en la migración | Copia de v4 congelada en `test/fixtures/schema-v4.sql` |
+| P2 | Migrar dos veces no cambia nada | Copia ya migrada |
+| P3 | Una carrera migrada juega con las reglas nuevas: misma semilla, mismos hechos que una carrera nueva | Serie empezada antes de migrar: sus hechos guardados no cambian |
+
+### Calibración (Monte Carlo)
+
+Límites de hoy, **sin ensanchar ninguno**; 1.000 partidas por pool salvo donde se indica. Valores pro en el [plan 08](08-simulacion-de-partida.md) y en `content/real/timelines.json`.
+
+| Banda | Límite | Hoy | Objetivo del plan |
+| --- | --- | --- | --- |
+| K11 torres (mediana, real) | 8–15 | 19 (`test.fails`) | Verde: pasa a `test` |
+| K20 margen 1 / 2 / 3+ | A ≤ 10 pp del pro (38,8 / 58,4 / 81,2) y creciente con el margen | Margen 2: 70,3–72,0 (`test.fails`) | Los tres en verde en los 4 pools |
+| K16 oro total a 30–34 min | ≤ 10 % del pro (123.359): 111.023–135.695 | 113–115 mil | Verde |
+| K16 ventaja del ganador a 30–34 min | Mediana 7.500–13.000; P90 ≤ 20.000; P10 ≥ 2.000 | En verde | Verde |
+| K16 ganadores por detrás en oro | ≤ 5 % | Real 5,3 % (`test.fails`) | Verde en los 4 pools |
+| K21 cierre tras ace tardío / 3+ muertos al caer el nexo | ± 12 pp de 61,8 / ± 10 pp de 79,1 | En verde | Verde |
+| K2 duración | Mediana 28–34; P5 ≥ 22; P95 ≤ 45 | P95 44–45 | Verde |
+| K4 remontadas desde −3.000 en el minuto 20 | 15–30 % (4 pools y el pool ficticio de 4.000 partidas) | 16–18 % | Verde |
+| K19 tomas con menos vivos / con más vivos | ≤ 10 % / ± 10 pp de 61,8 / 67,7 / 44,9 (barón, inhibidor, torre) | En verde | Verde |
+| K6 cuota de bajas y participación por rol | Media ± 3,5 / ± 6 pp; P10 y P90 ± 6,5 pp (jungla 7,5) / ± 9 pp; 2,0–2,6 asistencias por baja | Real: P10 del jungla y del top (`test.fails`) | Verde; las dos pasan a `test` |
+| Regresión | K1, K3, K5, K7, K8, K17, K18, K22, K23–K27, K35 y los demás como estén | — | Ninguna empeora; las `test.fails` no aumentan |
+
+### Bandas nuevas (estimadas, decisión 4)
+
+Entran con #1115, después de calibrar las de arriba:
+
+| Banda | Qué mide | Límite |
+| --- | --- | --- |
+| K39 Primera torre | P50 del segundo de la primera torre, pool real | A ≤ 2 min del pro (15:46) |
+| K40 Cierre con la base abierta | P50 de los minutos del primer inhibidor del ganador al final, pool real | ≤ 2 min (pro 0,7) |
+
+### Diagnóstico (no son bandas)
+
+Un informe con el ritmo frente al pro de §3, para guiar la calibración: torres e inhibidores por tramo de 5 min, primera torre y primer inhibidor (P10 / P50 / P90), minutos del primer inhibidor del ganador al final, torres del ganador y del perdedor, torres del nexo por partida, K20 margen 2 por tramo y oro por equipo cada 5 min. Va en el plan 08 con cada calibración.
+
+## 5. Diseño
+
+### Ritmo de las estructuras
+
+Lo probado en #1109, con su razón de juego:
+
+| Cambio | Razón de juego | Dónde |
+| --- | --- | --- |
+| Asedio en la ventana: segundos ∝ vida efectiva (E1–E2), con `cost.tower` (11 s) como la torre del nexo. Exterior 50 s antes del 11:00 y 41 s desde el 15:00; interior 27 s; de inhibidor 26 s | Las torres de calle de 26.01 aguantan mucho más que la del nexo, y más si las asedia el equipo entero (Bulwark) | `match/turrets.ts` (nuevo), `contests/conversion.ts` |
+| Los segundos de todo asedio (también inhibidor y nexo) se multiplican por `SIEGE_MINUTE / minuto` (9 en la prueba; [decisión 3](#8-decisiones-del-usuario-07-12-2026)) | El daño de los campeones crece con niveles y objetos; la vida de las torres no. Por minuto y no por oro: el oro del equipo no mejoró K16 y premia de más al que va delante | `turrets.ts` |
+| Un asedio que no acaba antes de `until` no se empieza (E3) | Los defensores vuelven y paran el asedio | `contests/conversion.ts` |
+| Empujes desde el 15:00 (`PUSH_FROM` 16) y probabilidad ∝ 1 / vida efectiva, con la interior de referencia; `TAKE` a calibrar (2.000 en la prueba) | La exterior tiene sus resistencias enteras hasta el 15:00; la primera torre pro cae a las 15:46 | `contests/structures.ts` |
+| La ventana solo va a las torres del nexo si puede cerrar (E6) | Vuelven a los 3 min: el pro no las tira si no va a acabar | `contests/conversion.ts` |
+
+### Oro
+
+- `economy.tower` (1.500 para todas) pasa a `economy.towers`: `{ outer, inner, inhibitor, nexus }` por equipo. Las proporciones siguen al parche (§2: 850, 125, 125 y 250; la exterior paga su recompensa más las placas) y una sola escala se calibra con K16 ([decisión 1](#8-decisiones-del-usuario-07-12-2026)).
+- `economy.passive` sube lo que pierden las torres, para que el oro total y su curva por minuto se acerquen al pro (#1113). El reparto por rol (`farmed`) no cambia.
+- `rebuiltNexusTower` (250) se queda.
+
+### Cierre con la base abierta
+
+Hoy el nexo solo cae en una ventana con el rival en 2 vivos o menos (`closeWithUp`) desde el minuto 21, o por la válvula del empuje. Probado en #1109 sin éxito: cerrar con 3 o 5 vivos (K21 de muertos al final −30 a −35 pp), supersúbditos en el empuje (K2 −1 min, K21 de muertos al final fuera), menos inhibidores por empuje y empujes sin torres del nexo. **Regla aprobada (decisión 2):** con barón o anciano activo, la ventana cierra con un defensor vivo más (`closeWithUp` + 1). Razón de juego: la Mano del Barón potencia a los súbditos y el anciano ejecuta; es cómo suele acabar el pro.
+
+### Orden de aplicación
+
+Se calibra en una sola rama, midiendo cada paso con el informe de diagnóstico; solo se fusiona el resultado final.
+
+1. Ritmo de las estructuras (la candidata de #1109): K11 y K20 en verde.
+2. Oro de las torres por nivel y farmeo: K16 total y P90 en verde.
+3. Cierre: K2, K21, K16 P10 y ganadores por detrás en verde.
+4. Repaso de K4, K19 y K6; ajuste fino de `TAKE`, `SIEGE_MINUTE`, `passive` y la escala de `towers`, sin ajustar a una semilla.
+
+### Riesgo por banda
+
+| Banda | Riesgo | Qué lo mueve |
+| --- | --- | --- |
+| K16 | Alto: P10 y ganadores por detrás no entraron en ninguna prueba | Menos oro de torres hace la ventaja más pequeña; el cierre rápido la corta antes |
+| K21 | Alto: el cierre tras ace tardío se pasó (+12,3 a +13,2) en tres pools | Asedios rápidos al final y la regla de cierre |
+| K2 | Medio: P95 en el límite (44–45) | El cierre lento la alarga; uno muy rápido baja la mediana |
+| K4 | Medio: subió de 16–18 % a 22–26 % | Bases que se abren más tarde dejan más remontadas |
+| K19 | Bajo | Más tomas en ventanas sube «con más vivos» |
+| K6 | Bajo: la participación del top bajó a 5,8 de 6 en el pool real | Menos empujes, menos peleas en su calle |
+
+### `SIM_VERSION`, goldens y RNG
+
+- El issue de simulación sube `SIM_VERSION` a la siguiente libre al fusionar (hoy 31) y regenera goldens, el digest de la temporada y las capturas con `pnpm goldens:update`. Va solo en la cadena en serie.
+- Sin flujos ni tiradas nuevas (E7). Cambia `content_version` por `rules.json`.
+- Las series guardadas conservan sus hechos; con otro `sim_version`, `career.load` emite `career.upgraded` como siempre.
+
+### Dónde vive cada cosa
+
+| Pieza | Ubicación |
+| --- | --- |
+| Vida efectiva y segundos de asedio | `packages/core/match/turrets.ts` (nuevo) |
+| Ventana y cierre | `packages/core/match/contests/conversion.ts` |
+| Empujes | `packages/core/match/contests/structures.ts` |
+| Reglas y esquema | `packages/core/content/rules.json`, `packages/contracts/draft/match.ts` |
+| Migración v5 | `packages/persistence/rules.ts`, `schema.ts`, `test/fixtures/schema-v4.sql` |
+| Agregados pro | `tools/data-pipeline/timelines.ts`, `content/real/timelines.json` |
+| Bandas | `packages/core/match/calibration/` |
+
+## 6. Riesgos
+
+- **K16 puede no entrar:** el sim genera la ventaja de oro sobre todo con estructuras. Si con el cierre elegido P10 y ganadores por detrás siguen fuera, se para y se vuelve al usuario, como en #1109.
+- **Datos de oro incompletos:** sin el oro pro por minuto, el reparto entre farmeo y torres se calibra solo con K16 a 30–34 min (#1113).
+- **Carreras guardadas:** la migración cambia el oro de las partidas que se jueguen después; los resultados ya jugados no cambian.
+- **#893 detrás:** el oro de los objetivos de 26.1 se calibra después, con estas bandas ya en verde.
+
+## 7. Troceado en issues
+
+| # | Issue | Área | Test que lo cierra | Depende de |
+| --- | --- | --- | --- | --- |
+| 1 | [#1113](https://github.com/nbfrodri/riftlegends/issues/1113) data: team gold every 5 minutes and structure pace from the 2026 pro timelines | `area:data-pipeline` | Agregados reproducibles desde la caché (el resumen guarda el oro por equipo cada 5 min y al final), sin datos por partida | — |
+| 2 | [#1114](https://github.com/nbfrodri/riftlegends/issues/1114) test(match): pace diagnostics report for the calibration | `area:match` | Un comando (`pnpm calibrate:match`) imprime las bandas de §4 y el diagnóstico; no cambia la simulación | #1113 |
+| 3 | [#1115](https://github.com/nbfrodri/riftlegends/issues/1115) sim: structures, gold and closing at the pace of patch 26.01 | `area:match` | E1–E7, G1–G3, C1–C2, P1–P3; bandas de §4 en verde y las `test.fails` de K11, K20, K16 y K6 a `test`; después K39 y K40; `SIM_VERSION`; guía y plan 08 al día. Cierra #1109 y #935 | #1113, #1114 |
+
+#1113 y #1114 van en paralelo a la cadena (sin `SIM_VERSION`). #1115 entra en la cadena en serie en el sitio de #935 (paso 1). #893 queda después de #1115.
+
+## 8. Decisiones del usuario (07-12-2026)
+
+Plan aprobado con las recomendaciones.
+
+| # | Decisión |
+| --- | --- |
+| 1 | **Oro por torre:** las proporciones de 26.01 (850, 125, 125 y 250) con una escala calibrada con K16, no los valores exactos |
+| 2 | **Cierre:** con barón o anciano activo se cierra con un defensor vivo más (`closeWithUp` + 1) |
+| 3 | **El asedio se acelera con el minuto de partida**, no con el oro del equipo |
+| 4 | **Dos bandas nuevas estimadas** tras calibrar las de hoy: K39 (primera torre, P50 a ≤ 2 min del pro) y K40 (del primer inhibidor del ganador al final, P50 ≤ 2 min) |
+| 5 | **Carreras guardadas:** la migración v5 las pasa siempre al oro nuevo |
+| 6 | **Se vuelven a pedir las 1.721 timelines** para guardar el oro por equipo y minuto |

@@ -590,6 +590,7 @@
 	"draft.match.faceToFace.seconds_one": "{{count}} segundo",
 	"draft.match.faceToFace.seconds_other": "{{count}} segundos",
 	"draft.match.dragonCount": "{{count}} de 4",
+	"draft.match.effectLabel": "Efecto del {{name}}, {{time}} restantes",
 	"draft.match.soul": "Alma de dragón",
 	"draft.match.killVerb": "elimina a",
 	"draft.match.assistedBy": "Asistencias de",

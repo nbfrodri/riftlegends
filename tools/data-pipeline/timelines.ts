@@ -6,10 +6,17 @@ import rules from "../../packages/core/content/rules.json" with {
 	type: "json",
 };
 import { respawnTime } from "../../packages/core/match/death-timer.ts";
-import { type Client, type ClientOptions, wikiUrl } from "./client.ts";
+import {
+	type Client,
+	type ClientOptions,
+	StaleCache,
+	wikiUrl,
+} from "./client.ts";
 import { lanePressureRows, serializeLanePressure } from "./lane-pressure.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
+import { paceAggregate } from "./timeline-pace.ts";
+import { bp, percentile, spread } from "./timeline-stats.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
@@ -38,6 +45,13 @@ export interface GameDigest {
 	gold14: number[] | null;
 	/** Turret plates as `[lane, team that took it]`; they only fall before 14:00. */
 	plates: [Lane, Team][];
+	/**
+	 * Total gold of the blue and the red team at the first frame at or after
+	 * each 5 minutes (5:00, 10:00, ...) up to the end of the game (#1113).
+	 */
+	gold5: [number, number][];
+	/** Total gold of both teams in the last frame; null without participant frames. */
+	goldEnd: [number, number] | null;
 }
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
@@ -84,6 +98,37 @@ function goldAt14(frames: unknown[]): number[] | null {
 		: null;
 }
 
+const goldMark = 5 * 60;
+
+/** Blue and red total gold in `frame`; null when a participant lacks it. */
+function teamGold(frame: unknown): [number, number] | null {
+	const { participantFrames } = (frame ?? {}) as {
+		participantFrames?: Record<string, { totalGold?: unknown }>;
+	};
+	const gold = Array.from(
+		{ length: 10 },
+		(_, index) => participantFrames?.[String(index + 1)]?.totalGold,
+	);
+	if (!gold.every((value) => Number.isSafeInteger(value))) return null;
+	const sum = (list: unknown[]) =>
+		(list as number[]).reduce((total, value) => total + value, 0);
+	return [sum(gold.slice(0, 5)), sum(gold.slice(5))];
+}
+
+/** Team gold every 5 minutes, in the first frame at or after each mark. */
+function goldEvery5(frames: unknown[]): [number, number][] {
+	const marks: [number, number][] = [];
+	for (const frame of frames) {
+		const stamp = (frame as { timestamp?: unknown })?.timestamp;
+		if (typeof stamp !== "number") continue;
+		if (seconds(stamp) < (marks.length + 1) * goldMark) continue;
+		const gold = teamGold(frame);
+		if (!gold) break;
+		marks.push(gold);
+	}
+	return marks;
+}
+
 interface RawEvent {
 	type?: string;
 	timestamp?: number;
@@ -109,6 +154,8 @@ export function digestTimeline(raw: unknown): GameDigest {
 		objectives: [],
 		gold14: null,
 		plates: [],
+		gold5: [],
+		goldEnd: null,
 	};
 	for (const frame of frames) {
 		for (const event of (frame?.events ?? []) as RawEvent[]) {
@@ -150,6 +197,8 @@ export function digestTimeline(raw: unknown): GameDigest {
 	}
 	if (digest.end < 0) throw new Error("Timeline without GAME_END");
 	digest.gold14 = goldAt14(frames);
+	digest.gold5 = goldEvery5(frames);
+	digest.goldEnd = teamGold(frames.at(-1));
 	const byTime = (a: [number, ...unknown[]], b: [number, ...unknown[]]) =>
 		a[0] - b[0];
 	digest.deaths.sort(byTime);
@@ -173,16 +222,6 @@ function absences(digest: GameDigest) {
 		from: second,
 		to: second + deathSeconds(levelAt(digest, pid, second), second),
 	}));
-}
-
-const bp = (part: number, whole: number) =>
-	whole ? Math.round((part * 10_000) / whole) : 0;
-
-function percentile(sorted: number[], percent: number) {
-	if (!sorted.length) return 0;
-	return sorted[
-		Math.max(0, Math.ceil((percent * sorted.length) / 100) - 1)
-	] as number;
 }
 
 const fightGap = 15;
@@ -213,16 +252,6 @@ type Bands = RealTimelines["bands"];
 
 /** A side's dragons that give its soul; after it, the pit only spawns elders. */
 const soulDragons = 4;
-
-function spread(seconds: number[]) {
-	const sorted = [...seconds].sort((a, b) => a - b);
-	return {
-		games: sorted.length,
-		p10: percentile(sorted, 10),
-		p50: percentile(sorted, 50),
-		p90: percentile(sorted, 90),
-	};
-}
 
 /**
  * K35 (plan 35): second of the first dragon and the first baron, and games
@@ -261,6 +290,7 @@ function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
 export function aggregate(games: readonly GameDigest[]): {
 	bands: Bands;
 	levelCurve: RealTimelines["levelCurve"];
+	pace: RealTimelines["pace"];
 } {
 	const k19 = {
 		baron: { taken: 0, more: 0, fewer: 0 },
@@ -356,6 +386,7 @@ export function aggregate(games: readonly GameDigest[]): {
 			k38: nexusFall(games),
 		},
 		levelCurve: levelCurve(games),
+		pace: paceAggregate(games),
 	};
 }
 
@@ -446,10 +477,8 @@ interface Page {
 
 function readPage(body: unknown): Page {
 	const cached = (body as { digest?: GameDigest | null } | null)?.digest;
-	if (cached && !("gold14" in cached && "plates" in cached))
-		throw new Error(
-			"Stale timeline cache without gold at 14 and plates (#903): delete it and fetch again",
-		);
+	if (cached && !("gold5" in cached && "goldEnd" in cached))
+		throw new StaleCache("Timeline digest without team gold (#1113)");
 	if (cached !== undefined) return { digest: cached };
 	const pages = (body as { query?: { pages?: Record<string, unknown> } })?.query
 		?.pages;
