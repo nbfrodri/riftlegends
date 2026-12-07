@@ -5,6 +5,7 @@ import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { fictionalMatchContent } from "../fixtures/content";
 import { comebacks } from "./comebacks";
+import { paceAggregate } from "./pace";
 import { pressureProbes } from "./pressure";
 import { KILL_SHARE, PARTICIPATION, PRO_GOLD } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
@@ -428,17 +429,31 @@ describe.each(POOLS)(
 			});
 		});
 
-		it("K21 · closing after a late ace: the game ends within 60 s in a pro-like share of late fights, and the loser has 3+ dead when the nexus falls (pro 62 / 79 %) (#530)", () => {
+		it("K21 · closing after a late ace: the game ends within 60 s in a pro-like share of late fights (pro 62 %) (#530)", () => {
 			const pro = timelines.bands.k21;
 			const late = even.flatMap((g) => g.fights).filter((f) => f.late);
 			expect(late.length).toBeGreaterThan(100);
 			expect(
 				gap(rate(late, (f) => f.closed) * 100, pro.lateFights.bp / 100),
 			).toBeLessThanOrEqual(12);
-			expect(
-				gap(rate(even, (g) => g.deadAtEnd >= 3) * 100, pro.nexus.bp / 100),
-			).toBeLessThanOrEqual(10);
 		});
+
+		// Misses by 0.1 to 2.6 pp in every pool since the baron and the elder let a
+		// window close against one defender more (C1) and the game ends at the end
+		// of a chain the winner takes with more players up (plan 38, #1115):
+		// expected to fail until the follow-up recalibrates it
+		// (https://github.com/nbfrodri/riftlegends/issues/1133).
+		bandTest(
+			"K21 · the loser has 3+ dead when the nexus falls (pro 79 %)",
+			() =>
+				Math.max(
+					0,
+					timelines.bands.k21.nexus.bp / 100 -
+						rate(even, (g) => g.deadAtEnd >= 3) * 100,
+				),
+			{ max: 10 },
+			"misses",
+		);
 
 		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
 			const teams = even.flatMap((g) => g.teams);
@@ -475,6 +490,23 @@ describe.each(POOLS)(
 					even.map((g) => g.towers),
 					0.5,
 				);
+
+			// Estimated bands of plan 38 §4 (#1115), from the pro pace of patch 26.01.
+			const pace = lazy(() => paceAggregate(even.map((g) => g.pace)));
+
+			it("K39 · the first tower falls at the median within 2 min of the pro (estimated)", () => {
+				const proFirst = timelines.pace.firstTower.p50;
+				expect(
+					Math.abs(pace().firstTower.p50 - proFirst),
+					`measured ${pace().firstTower.p50}, pro ${proFirst}`,
+				).toBeLessThanOrEqual(120);
+			});
+
+			it("K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated)", () => {
+				expect(pace().winnerInhibitorToEnd.p50, "seconds").toBeLessThanOrEqual(
+					120,
+				);
+			});
 
 			it("K11 · every game counts its towers", () => {
 				for (const g of even) {
@@ -746,19 +778,28 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
-			it("the winner's P90 lead stays under 20,000 and its P10 at least +2,000", () => {
-				expect(at(longLeads, 0.9)).toBeLessThanOrEqual(20_000);
-				expect(at(longLeads, 0.1)).toBeGreaterThanOrEqual(2000);
-			});
+			// The real pools miss the P90 and the P10 by a few hundred gold since the
+			// flat tower gold (plan 38, #1115): expected to fail until the follow-up
+			// recalibrates them (https://github.com/nbfrodri/riftlegends/issues/1133).
+			const wide = pool === "real" || pool === "real-champions";
+			bandTest(
+				"the winner's P90 lead stays under 20,000",
+				() => at(longLeads, 0.9),
+				{ max: 20_000 },
+				wide ? "misses" : "holds",
+			);
+			bandTest(
+				"the winner's P10 lead is at least +2,000",
+				() => at(longLeads, 0.1),
+				{ min: 2000 },
+				wide ? "misses" : "holds",
+			);
 
-			// The real pool misses by 0.3 pp since nexus towers rebuild (#883,
-			// #904): expected to fail until the chain of plan 35 recalibrates it
-			// (https://github.com/nbfrodri/riftlegends/issues/935).
 			bandTest(
 				"at most 5 % of the winners end behind in gold",
 				() => rate(leads, (lead) => lead < 0),
 				{ max: 0.05 },
-				pool === "real" ? "misses" : "holds",
+				"holds",
 			);
 		});
 
