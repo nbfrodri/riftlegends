@@ -20,8 +20,10 @@ gh() {
 }
 
 # wait_for TRIES CMD... : run CMD every 15 s until it prints something; fail after TRIES tries.
+# RIFT_WAIT_MAX_TRIES lowers TRIES (the tests use it to skip the long waits).
 wait_for() {
 	local n=$1 out
+	[ -n "${RIFT_WAIT_MAX_TRIES:-}" ] && [ "$RIFT_WAIT_MAX_TRIES" -lt "$n" ] && n=$RIFT_WAIT_MAX_TRIES
 	shift
 	for _ in $(seq "$n"); do
 		out=$("$@")

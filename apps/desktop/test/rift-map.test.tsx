@@ -208,34 +208,35 @@ test("without timers each pit still shows one icon on its centre", async () => {
 	).toEqual(["dragon"]);
 });
 
-test("active effects sit by the pit they come from, in their team's colour", async () => {
-	await renderMap({
-		blue: teamMap(
-			{ ...intact, soul: true, buffs: { ...intact.buffs, baron: 3 } },
-			60,
-		),
-		red: teamMap({ ...intact, buffs: { ...intact.buffs, elder: 2 } }, 60),
-	});
-	const at = (pit: string) =>
-		screen
-			.getAllByRole("list", { name: "Efectos activos" })
-			.find(
-				(list) => list.closest("[data-pit]")?.getAttribute("data-pit") === pit,
-			);
-	const baron = at("baron");
-	const dragon = at("dragon");
-	if (!baron || !dragon) throw new Error("Each pit lists its effects");
-	const item = within(baron).getByText(/Barón/).closest("li");
-	expect(item?.textContent).toBe("Barón 02:00");
-	expect(item?.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
-	const items = within(dragon).getAllByRole("listitem");
-	expect(items.map((li) => li.textContent)).toEqual([
-		"Dragón anciano 01:00",
-		"Alma de dragón",
-	]);
-	expect(
-		items.map((li) => li.closest("[data-side]")?.getAttribute("data-side")),
-	).toEqual(["red", "blue"]);
+// #1087: the buffs live in their team's panel; the pit only has its timer.
+test("a pit shows only its timer, never the buffs", async () => {
+	await renderMap(
+		{
+			blue: teamMap(
+				{ ...intact, soul: true, buffs: { ...intact.buffs, baron: 3 } },
+				60,
+			),
+			red: teamMap({ ...intact, buffs: { ...intact.buffs, elder: 2 } }, 60),
+		},
+		{
+			pits: {
+				dragon: { objective: "elder", at: 400, until: null },
+				baron: { objective: "baron", at: 420, until: null },
+			},
+			second: 60,
+		},
+	);
+	expect(screen.queryByRole("list", { name: "Efectos activos" })).toBeNull();
+	for (const [pit, name] of [
+		["baron", "Barón"],
+		["dragon", "Dragón anciano"],
+	] as const) {
+		const mark = document.querySelector<HTMLElement>(`[data-pit=${pit}]`);
+		expect(mark?.textContent?.split(name).length, mark?.textContent ?? "").toBe(
+			2,
+		);
+		expect(mark?.textContent).not.toMatch(/Alma|Buff/);
+	}
 });
 
 test("draws the cached minimap, or its own ground without it", async () => {

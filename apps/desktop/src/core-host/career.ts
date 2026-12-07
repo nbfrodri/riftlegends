@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
 	type CareerHeadToHead,
+	type CareerPlayerRecords,
 	type CommandOf,
 	type CoreError,
 	type careerCommands,
@@ -125,6 +126,29 @@ function headToHead(
 		series: [row.series[mine] ?? 0, row.series[theirs] ?? 0],
 		games: [row.games[mine] ?? 0, row.games[theirs] ?? 0],
 	};
+}
+
+/**
+ * `career.playerRecords` (#764): wins and losses of each of `players` with
+ * each champion, over every season, from the player projection (#731).
+ */
+function playerRecords(
+	{ session, store }: CareerSession,
+	players: readonly string[],
+): CareerPlayerRecords | null {
+	if (!session.state.career || !store) return null;
+	const rows = new Map<string, CareerPlayerRecords[number]>();
+	for (const { player, champion, games, wins } of store.projections().players) {
+		if (!players.includes(player)) continue;
+		const key = `${player}\u0000${champion}`;
+		const row = rows.get(key) ?? { player, champion, won: 0, lost: 0 };
+		rows.set(key, {
+			...row,
+			won: row.won + wins,
+			lost: row.lost + games - wins,
+		});
+	}
+	return [...rows.values()];
 }
 
 const reject = (
@@ -294,9 +318,11 @@ export function careerModule(options: CareerOptions): HostModule & {
 			const query: Query = parsed.query;
 			const open = sessions.get(query.sessionId);
 			if (!open) return unknownSession(query.sessionId);
-			return query.kind === "career.headToHead"
-				? { ok: true, view: headToHead(open, query.params.opponent) }
-				: careerDispatcher.query(open.session, query);
+			if (query.kind === "career.headToHead")
+				return { ok: true, view: headToHead(open, query.params.opponent) };
+			if (query.kind === "career.playerRecords")
+				return { ok: true, view: playerRecords(open, query.params.players) };
+			return careerDispatcher.query(open.session, query);
 		},
 		send: (raw) => {
 			const parsed = parseCommand(careerSessionCommands, raw);

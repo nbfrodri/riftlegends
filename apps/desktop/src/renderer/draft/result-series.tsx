@@ -8,6 +8,7 @@ import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { PlayerPortrait } from "./board/player-card";
 import { ChampionPortrait } from "./champion-portrait";
 import { CountryFlag } from "./country-flag";
+import { ResultCrest } from "./result-crest";
 import {
 	clock,
 	eventClock,
@@ -26,21 +27,6 @@ import {
 	useSeriesOptions,
 } from "./session";
 import type { SeriesRules } from "./session-facts";
-import { TeamCrest } from "./team-crest";
-
-/** A team's logo (its own crest without one) in a fixed box. */
-function Crest(props: { team: string; className: string }) {
-	const options = useSeriesOptions();
-	return (
-		<span data-crest className="flex shrink-0">
-			<TeamCrest
-				id={props.team}
-				name={teamName(options, props.team)}
-				className={props.className}
-			/>
-		</span>
-	);
-}
 
 /** The series banner: the winner with its logo and the final score (#437). */
 export function SeriesBanner(props: {
@@ -67,35 +53,44 @@ export function SeriesBanner(props: {
 				team: teamName(options, last.winner),
 			})}
 			side={last.winner === last.blue ? "blue" : "red"}
-			crest={<Crest team={last.winner} className="h-12 w-16" />}
+			crest={<ResultCrest team={last.winner} className="h-12 w-16" />}
 		>
 			<div className="flex items-center gap-6">
 				{props.format ? (
-					<p className="flex items-center gap-4 font-bold">
-						{teamName(options, last.blue)}
-						<SeriesWins
-							format={props.format}
-							left={{
-								name: teamName(options, last.blue),
-								wins: winsOf(last.blue),
-								side: "blue",
-							}}
-							right={{
-								name: teamName(options, last.red),
-								wins: winsOf(last.red),
-								side: "red",
-							}}
-						/>
-						{teamName(options, last.red)}
-					</p>
+					<SeriesWins
+						format={props.format}
+						left={{
+							name: teamName(options, last.blue),
+							wins: winsOf(last.blue),
+							side: "blue",
+						}}
+						right={{
+							name: teamName(options, last.red),
+							wins: winsOf(last.red),
+							side: "red",
+						}}
+						resultCrests={{
+							left: <ResultCrest team={last.blue} className="h-8 w-10" />,
+							right: <ResultCrest team={last.red} className="h-8 w-10" />,
+						}}
+					/>
 				) : (
-					<p className="font-bold">
-						{teamName(options, first.blue)}{" "}
-						<strong className="mx-2 whitespace-nowrap font-display text-[28px]">
+					<span
+						role="img"
+						aria-label={t("draft.result.series.score", {
+							left: teamName(options, first.blue),
+							leftWins: winsOf(first.blue),
+							right: teamName(options, first.red),
+							rightWins: winsOf(first.red),
+						})}
+						className="inline-flex items-center gap-3.5"
+					>
+						<ResultCrest team={first.blue} className="h-8 w-10" />
+						<strong className="whitespace-nowrap font-display text-[28px] tabular-nums">
 							{winsOf(first.blue)} – {winsOf(first.red)}
-						</strong>{" "}
-						{teamName(options, first.red)}
-					</p>
+						</strong>
+						<ResultCrest team={first.red} className="h-8 w-10" />
+					</span>
 				)}
 				{props.action}
 			</div>
@@ -269,7 +264,7 @@ function Recap(props: {
 								</th>
 								<td className={cell}>
 									<span className="flex min-w-0 items-center gap-2">
-										<Crest team={game.winner} className="h-5 w-7" />
+										<ResultCrest team={game.winner} className="h-5 w-7" />
 										<Tooltip content={winner}>
 											<span className="min-w-0 truncate font-bold">
 												{winner}
