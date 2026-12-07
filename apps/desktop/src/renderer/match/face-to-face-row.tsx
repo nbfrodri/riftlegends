@@ -139,7 +139,7 @@ function Player({
 				<PlayerPortrait
 					id={id}
 					handle={player.handle}
-					size="h-(--photo) w-[calc(var(--photo)*0.85)]"
+					size="h-(--photo) w-[calc(var(--photo)*1.8)]"
 				/>
 			</span>
 			{/* The space below the photo is reserved in every row. */}
@@ -158,7 +158,7 @@ function Player({
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.4)] row-start-1 ${side === "blue" ? "col-start-1 justify-self-end" : "col-start-3 justify-self-start"} ${greyed}`}
+			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] row-start-1 ${side === "blue" ? "col-start-1 justify-self-end" : "col-start-3 justify-self-start"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}

@@ -287,6 +287,15 @@ async function expectPhotoVisible(page: Page) {
 				.querySelector("[data-part=champion]")
 				?.getBoundingClientRect();
 			if (!photo || !badge) throw new Error("Missing photo or badge");
+			const initials = cell.querySelector("[data-part=champion] [role=img]");
+			if (initials?.textContent?.trim()) {
+				const range = document.createRange();
+				range.selectNodeContents(initials);
+				const text = range.getBoundingClientRect();
+				const frame = initials.getBoundingClientRect();
+				if (text.left < frame.left - 0.5 || text.right > frame.right + 0.5)
+					return { width: innerWidth, share: 1 };
+			}
 			const w =
 				Math.min(photo.right, badge.right) - Math.max(photo.left, badge.left);
 			const h =
