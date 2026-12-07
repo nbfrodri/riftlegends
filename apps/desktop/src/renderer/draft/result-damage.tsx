@@ -44,7 +44,6 @@ export function DamageBars({
 					const blue = side === "blue";
 					const color = blue ? "text-side-blue" : "text-side-red";
 					return [
-						// biome-ignore lint/a11y/useSemanticElements: a group header inside the list, not an item
 						<li
 							key={`head-${side}`}
 							role="presentation"

@@ -159,7 +159,7 @@ export function GameReport(props: {
 	/** Name the winner in the stats panel; the game's own banner already does it. */
 	showWinner: boolean;
 	/** The team on the left, as the series header puts it; without it, blue. */
-	leftTeam?: string;
+	leftTeam?: string | undefined;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
