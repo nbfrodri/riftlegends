@@ -69,13 +69,14 @@ const sections = (tip: HTMLElement) =>
 test("#1050: the tooltip of an event has a section for what helped, what held back and the contest", async () => {
 	const tip = await openTooltip("es-ES", nexus);
 	expect(sections(tip)).toEqual({
+		// Each weight is its share of everything that decided the event.
 		"Le ayudó": [
-			"Los jugadores vivos40",
-			"Las peleas de equipo12",
-			"La visión5",
-			"El oro del equipo3",
+			"Los jugadores vivos59\u00a0%",
+			"Las peleas de equipo18\u00a0%",
+			"La visión7\u00a0%",
+			"El oro del equipo4\u00a0%",
 		],
-		"Le frenó": ["Las estructuras enemigas destruidas8"],
+		"Le frenó": ["Las estructuras enemigas destruidas12\u00a0%"],
 		Disputa: [
 			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
 			"Disputaron sin la ulti de su support. Los rivales no tenían la ulti de su jungla.",
@@ -110,4 +111,24 @@ test("#1050: the event's accessible name keeps the whole sentence", async () => 
 			name: "Ventaja por los jugadores vivos, las peleas de equipo, la visión y el oro del equipo. Desventaja por las estructuras enemigas destruidas.",
 		}),
 	).toBeTruthy();
+});
+
+test("#1050: a long list shows its heaviest causes and says how many more there are", async () => {
+	const keys = [
+		"numbers",
+		"teamfight",
+		"vision",
+		"gold",
+		"macro",
+		"structures",
+	];
+	const tip = await openTooltip("en-US", {
+		...nexus,
+		down: undefined,
+		onCooldown: undefined,
+		causes: keys.map((key, i) => ({ key, points: 60 - i * 10 })),
+	});
+	const items = sections(tip).Helped ?? [];
+	expect(items).toHaveLength(6);
+	expect(items.at(-1)).toBe("and 1 more");
 });

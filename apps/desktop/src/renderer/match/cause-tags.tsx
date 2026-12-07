@@ -31,9 +31,12 @@ const GROUPS = {
 
 type Contest = Pick<MatchEvent, "kind" | "side" | "down" | "onCooldown">;
 
+/** Causes listed per section; the rest are counted. */
+const LISTED = 5;
+
 /**
  * The tooltip of the tags (#1050): a section for what helped, one for what
- * held back (each cause with its weight) and one for the contest (who was
+ * held back (each cause with its share of the total weight) and one for the contest (who was
  * alive and who went without an ultimate or a spell). A section with nothing
  * to say is left out.
  */
@@ -45,20 +48,28 @@ function CauseDetails({
 	contest: readonly string[];
 }) {
 	const { t, i18n } = useTranslation();
+	// The raw points are huge and mean nothing alone: show each cause's share.
+	const total = groups
+		.flatMap(({ items }) => items)
+		.reduce((sum, { points }) => sum + Math.abs(points), 0);
+	const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
 	const sections: {
 		key: "favored" | "against" | "contest";
-		points: { text: string; weight: number | null }[];
+		points: { text: string; weight: string | null }[];
+		more: number;
 	}[] = [
 		...groups.map(({ sign, items }) => ({
 			key: sign,
-			points: items.map(({ key, points }) => ({
+			points: items.slice(0, LISTED).map(({ key, points }) => ({
 				text: t(`draft.match.cause.${key}`, { defaultValue: key }),
-				weight: Math.abs(points),
+				weight: percent.format(Math.abs(points) / total),
 			})),
+			more: Math.max(0, items.length - LISTED),
 		})),
 		{
 			key: "contest" as const,
 			points: contest.map((text) => ({ text, weight: null })),
+			more: 0,
 		},
 	].filter(({ points }) => points.length > 0);
 	const titles = {
@@ -70,7 +81,7 @@ function CauseDetails({
 		text.charAt(0).toLocaleUpperCase(i18n.language) + text.slice(1);
 	return (
 		<span className="block space-y-1.5 text-left">
-			{sections.map(({ key, points }) => (
+			{sections.map(({ key, points, more }) => (
 				// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not tooltip sections.
 				<span key={key} role="group" aria-label={key} className="block">
 					<h3
@@ -87,6 +98,11 @@ function CauseDetails({
 								)}
 							</li>
 						))}
+						{more > 0 && (
+							<li className="text-muted">
+								{t("draft.match.moreCauses", { count: more })}
+							</li>
+						)}
 					</ul>
 				</span>
 			))}
