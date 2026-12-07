@@ -123,19 +123,31 @@ async function expectGapsAligned(page: Page) {
 	const spread = await page
 		.getByRole("table", { name: "Diferencias por rol" })
 		.evaluate((table) => {
-			const edges = (selector: string, edge: "left" | "right") => {
-				const xs = [...table.querySelectorAll(selector)].map(
-					(el) => el.getBoundingClientRect()[edge],
-				);
+			// The teams may swap places (the series order), so the groups are by
+			// position: the bars of the left half end at the same edge, those of
+			// the right half start at the same edge.
+			const middle =
+				table.getBoundingClientRect().left +
+				table.getBoundingClientRect().width / 2;
+			const edges = (selector: string, half: "left" | "right") => {
+				const xs = [...table.querySelectorAll(selector)]
+					.filter((el) => {
+						const box = el.getBoundingClientRect();
+						return (box.left + box.right) / 2 < middle === (half === "left");
+					})
+					.map(
+						(el) =>
+							el.getBoundingClientRect()[half === "left" ? "right" : "left"],
+					);
 				return xs.length > 0
 					? Math.round(Math.max(...xs) - Math.min(...xs))
 					: -1;
 			};
 			return {
-				blueBars: edges("[data-bar][data-side=blue]", "right"),
-				redBars: edges("[data-bar][data-side=red]", "left"),
-				blueAmounts: edges("[data-amount][data-side=blue]", "right"),
-				redAmounts: edges("[data-amount][data-side=red]", "left"),
+				leftBars: edges("[data-bar]", "left"),
+				rightBars: edges("[data-bar]", "right"),
+				leftAmounts: edges("[data-amount]", "left"),
+				rightAmounts: edges("[data-amount]", "right"),
 			};
 		});
 	// A side with no lead in any row has nothing to align (-1).
@@ -147,12 +159,13 @@ async function expectGapsAligned(page: Page) {
 	expect(Math.max(...Object.values(spread))).toBeGreaterThanOrEqual(0);
 }
 
-/** #366: no name, champion or badge in the stats table is cut short. */
+/** #366: no name, figure or badge in the map's summary and damage bars is cut short. */
 async function expectNoTruncation(page: Page) {
 	const cut = await page
-		.getByRole("table", { name: /^Estadísticas/ })
-		.evaluate((table) =>
-			[...table.querySelectorAll("td, th, td *, th *")]
+		.getByRole("table", { name: "Resumen de equipo" })
+		.locator("xpath=..")
+		.evaluate((section) =>
+			[...section.querySelectorAll("td, th, li, li *, th *, td *")]
 				// Visually hidden labels are clipped on purpose.
 				.filter((el) => !el.closest(".sr-only"))
 				.filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -193,68 +206,188 @@ async function expectKeyMomentsWhole(page: Page) {
 	).toEqual([]);
 }
 
-/** Narrowest room left between two columns' contents, in pixels (#534). */
-const MIN_COLUMN_GAP = 12;
+/**
+ * #1080: in the team summary each label sits between the two values of its
+ * row, blue on the left, and rows and damage bars stay inside the panel.
+ */
+async function expectSummaryFacing(page: Page) {
+	const problems = await page
+		.getByRole("table", { name: "Resumen de equipo" })
+		.evaluate((table) => {
+			const panel = table.closest("section")?.getBoundingClientRect();
+			const out: string[] = [];
+			for (const row of table.querySelectorAll("tbody tr")) {
+				const [blue, label, red] = [...row.children].map((c) =>
+					c.getBoundingClientRect(),
+				);
+				if (!blue || !label || !red || !panel) continue;
+				if (!(blue.right <= label.left + 1 && label.right <= red.left + 1))
+					out.push(`row ${row.textContent} is not blue, label, red`);
+				if (red.right > panel.right + 1 || blue.left < panel.left - 1)
+					out.push(`row ${row.textContent} leaves the panel`);
+			}
+			const list = table.parentElement?.querySelector("ol");
+			for (const bar of list?.querySelectorAll("[data-bar]") ?? []) {
+				const box = bar.getBoundingClientRect();
+				if (panel && (box.right > panel.right || box.left < panel.left))
+					out.push("a damage bar leaves the panel");
+			}
+			return out;
+		});
+	expect(problems).toEqual([]);
+}
 
 /**
- * #534: the figures sit centred under their centred headers, and neighbouring
- * columns keep at least {@link MIN_COLUMN_GAP} between their contents.
+ * The K/D/A, damage and DPM columns of the damage block are centred: in each
+ * team group the label and its values share one centre line (1 px), and each
+ * value sits on the centre of its row, like the bar and the name.
  */
-async function expectCenteredColumns(page: Page) {
-	const { offCentre, gaps } = await page
-		.getByRole("table", { name: /^Estadísticas/ })
-		.evaluate((table) => {
-			// The visible ink of a cell: its text, pictures and badges, not hidden labels.
-			const box = (cell: Element) => {
-				const rects: DOMRect[] = [];
-				const walker = document.createTreeWalker(cell, NodeFilter.SHOW_ALL);
-				for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-					const element = node instanceof Element ? node : node.parentElement;
-					if (element?.closest(".sr-only")) continue;
-					if (node instanceof Text && node.data.trim()) {
-						const range = document.createRange();
-						range.selectNodeContents(node);
-						rects.push(range.getBoundingClientRect());
-					} else if (
-						node instanceof SVGSVGElement ||
-						node instanceof HTMLImageElement ||
-						(node instanceof HTMLElement && node.matches("[role=img]"))
-					)
-						rects.push(node.getBoundingClientRect());
-				}
-				const left = Math.min(...rects.map((r) => r.left));
-				const right = Math.max(...rects.map((r) => r.right));
-				return { left, right, x: left, width: right - left };
+async function expectDamageColumnsCentred(page: Page) {
+	const problems = await page
+		.getByRole("list", { name: "Daño a campeones" })
+		.evaluate((list) => {
+			const centre = (el: Element) => {
+				const range = document.createRange();
+				range.selectNodeContents(el);
+				const box = range.getBoundingClientRect();
+				return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
 			};
-			// Team headings span the table and do not belong to a stats column.
-			const rows = [...table.querySelectorAll("tr")]
-				.filter((row) => row.children.length > 1)
-				.map((row) => [...row.children].map(box));
-			const [header = [], ...body] = rows;
-			const offCentre: string[] = [];
-			for (const [r, row] of body.entries())
-				for (let c = 2; c < row.length; c++) {
-					const cell = row[c];
-					const head = header[c];
-					if (!cell || !head) continue;
-					const diff = cell.x + cell.width / 2 - (head.x + head.width / 2);
-					if (Math.abs(diff) > 1)
-						offCentre.push(`row ${r} col ${c}: ${diff.toFixed(1)}`);
+			const out: string[] = [];
+			const heads = [...list.querySelectorAll("[data-team-head]")];
+			if (heads.length !== 2) out.push(`${heads.length} team headers`);
+			for (const head of heads) {
+				const rows: Element[] = [];
+				for (
+					let next = head.nextElementSibling;
+					next && !next.hasAttribute("data-team-head");
+					next = next.nextElementSibling
+				)
+					rows.push(next);
+				if (rows.length !== 5) out.push(`${rows.length} rows in a group`);
+				for (const col of ["kda", "damage", "dpm"]) {
+					const label = head.querySelector(`[data-col=${col}]`);
+					if (!label) {
+						out.push(`no ${col} label`);
+						continue;
+					}
+					const labelX = centre(label).x;
+					for (const row of rows) {
+						const value = row.querySelector(`[data-col=${col}]`);
+						const bar = row.querySelector("[data-bar]");
+						if (!value || !bar) {
+							out.push(`no ${col} value or bar`);
+							continue;
+						}
+						const at = centre(value);
+						if (Math.abs(at.x - labelX) > 1)
+							out.push(
+								`${col} off by ${Math.round(Math.abs(at.x - labelX))} px`,
+							);
+						const barBox = bar.getBoundingClientRect();
+						const barY = (barBox.top + barBox.bottom) / 2;
+						if (Math.abs(at.y - barY) > 1)
+							out.push(
+								`${col} is ${Math.round(Math.abs(at.y - barY))} px off its row`,
+							);
+					}
 				}
-			const gaps = header.slice(1).map((_, c) =>
-				Math.min(
-					...rows.map((row) => {
-						const left = row[c];
-						const right = row[c + 1];
-						return left && right ? right.left - left.right : Infinity;
-					}),
-				),
-			);
-			return { offCentre, gaps: gaps.map((gap) => Math.round(gap * 10) / 10) };
+			}
+			return out;
 		});
-	console.log(`column gaps at ${page.viewportSize()?.width}px`, gaps.join(" "));
-	expect(offCentre).toEqual([]);
-	expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_COLUMN_GAP);
+	expect(problems, `damage columns at ${page.viewportSize()?.width}px`).toEqual(
+		[],
+	);
+}
+
+/**
+ * Vertical centring of what a row holds (runs in the page): the content of
+ * every cell, and its icon next to its text, share the centre line of the
+ * row (1 px). `summary` reads the team summary rows, `dialog` the label row
+ * of each team of the full table.
+ */
+function centringProblems(table: Element, kind: string) {
+	const mid = (box: DOMRect) => (box.top + box.bottom) / 2;
+	const boxOf = (el: Node) => {
+		const range = document.createRange();
+		range.selectNodeContents(el);
+		return range.getBoundingClientRect();
+	};
+	// Text and icons only: visually hidden labels do not count.
+	const parts = (el: Element) => {
+		const boxes: { box: DOMRect; icon: boolean }[] = [];
+		const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+			if (n.textContent?.trim() && !n.parentElement?.closest(".sr-only"))
+				boxes.push({ box: boxOf(n), icon: false });
+		}
+		for (const icon of el.querySelectorAll("svg, img"))
+			boxes.push({ box: icon.getBoundingClientRect(), icon: true });
+		return boxes;
+	};
+	const rows =
+		kind === "summary"
+			? [...table.querySelectorAll("tbody tr")]
+			: [...table.querySelectorAll("tbody")].flatMap((group) =>
+					group.firstElementChild ? [group.firstElementChild] : [],
+				);
+	const out: string[] = [];
+	for (const row of rows) {
+		const box = row.getBoundingClientRect();
+		const edge =
+			Number.parseFloat(getComputedStyle(row).borderBottomWidth) || 0;
+		const centre = (box.top + box.bottom - edge) / 2;
+		for (const cell of row.children) {
+			const name = cell.textContent?.trim() ?? "";
+			const found = parts(cell);
+			if (found.length === 0) continue;
+			const top = Math.min(...found.map(({ box }) => box.top));
+			const bottom = Math.max(...found.map(({ box }) => box.bottom));
+			const at = (top + bottom) / 2;
+			if (Math.abs(at - centre) > 1)
+				out.push(
+					`${name} is ${(at - centre).toFixed(1)} px off the row centre`,
+				);
+			const icon = found.find((part) => part.icon);
+			const text = found.find((part) => !part.icon);
+			if (icon && text) {
+				const gap = Math.abs(mid(icon.box) - mid(text.box));
+				if (gap > 1)
+					out.push(`${name} icon and text differ by ${gap.toFixed(1)} px`);
+			}
+		}
+	}
+	return out;
+}
+
+/** The rows of the team summary have their values, label and icon centred. */
+async function expectSummaryCentred(page: Page) {
+	const problems = await page
+		.getByRole("table", { name: "Resumen de equipo" })
+		.evaluate(centringProblems, "summary");
+	expect(problems, `summary rows at ${page.viewportSize()?.width}px`).toEqual(
+		[],
+	);
+}
+
+/** #1079: the full table opens in a dialog that fits the window. */
+async function expectDialogToFit(page: Page) {
+	await page.getByRole("button", { name: "Todas las estadísticas" }).click();
+	const popup = page.locator("[data-slot=alert-dialog]");
+	await expect(popup).toBeVisible();
+	await expect(
+		popup.getByRole("table", { name: /^Estadísticas/ }),
+	).toBeVisible();
+	await expect(popup).toBeInViewport({ ratio: 1 });
+	// The label row of each team: labels, icons, logo and name on one centre line.
+	const problems = await popup
+		.getByRole("table", { name: /^Estadísticas/ })
+		.evaluate(centringProblems, "dialog");
+	expect(
+		problems,
+		`dialog header rows at ${page.viewportSize()?.width}px`,
+	).toEqual([]);
+	await page.getByRole("button", { name: "Cerrar" }).click();
+	await expect(popup).toBeHidden();
 }
 
 test("#259 #310 #524: the setup, match and results fit the supported test sizes", async ({
@@ -293,7 +426,10 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
-					await expectCenteredColumns(appWindow);
+					await expectSummaryFacing(appWindow);
+					await expectDamageColumnsCentred(appWindow);
+					await expectSummaryCentred(appWindow);
+					await expectDialogToFit(appWindow);
 					// #380: the right column spans exactly the stats table's height.
 					const edges = await appWindow.evaluate(() => {
 						const heading = [...document.querySelectorAll("h2")].find((h) =>
@@ -337,7 +473,10 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
-					await expectCenteredColumns(appWindow);
+					await expectSummaryFacing(appWindow);
+					await expectDamageColumnsCentred(appWindow);
+					await expectSummaryCentred(appWindow);
+					await expectDialogToFit(appWindow);
 				}
 			}
 			checked++;

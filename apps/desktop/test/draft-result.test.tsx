@@ -7,6 +7,7 @@ import { packagedDraftContent } from "@rift-legends/core";
 import {
 	cleanup,
 	configure,
+	fireEvent,
 	screen,
 	waitFor,
 	within,
@@ -124,36 +125,53 @@ const grouped = (n: number) => n.toLocaleString("en-US");
 describe("game result (U9)", () => {
 	test("shows the winner and every player's stats from match.view", async () => {
 		const core = await renderResult("game1");
+		const banner = await screen.findByRole("heading", {
+			level: 2,
+			name: /^Victory for/,
+		});
+		fireEvent.click(await screen.findByRole("button", { name: "All stats" }));
 		const table = await screen.findByRole("table", { name: "Map 1 stats" });
+		// Each team's header row carries the labels over its own players, no global header.
+		expect(
+			within(table).queryByRole("columnheader", { name: "Player" }),
+		).toBeNull();
 		for (const name of ["K/D/A", "Gold", "Damage", "Vision"]) {
 			expect(
 				within(table)
-					.getByRole("columnheader", { name })
-					.querySelector("svg")
+					.getAllByRole("columnheader", { name })[0]
+					?.querySelector("svg")
 					?.getAttribute("width"),
 			).toBe("16");
 		}
 		// #680: no footnote on the rating; out of 100 is evident.
 		expect(
-			within(table).getByRole("columnheader", { name: "Rating" }).textContent,
+			within(table).getAllByRole("columnheader", { name: "Rating" })[0]
+				?.textContent,
 		).toBe("Rating");
 		expect(screen.queryByText(/out of 100/)).toBeNull();
 		// #524: "KP" on screen; screen readers keep the full name.
 		expect(
-			within(table).getByRole("columnheader", { name: "Participation" })
-				.textContent,
+			within(table).getAllByRole("columnheader", { name: "Participation" })[0]
+				?.textContent,
 		).toContain("KP");
 		const match = await ask<MatchView>(core, "match.view", { game: 1 });
 		const ended = match.facts.find((f) => f.type === "match.ended");
 		if (ended?.type !== "match.ended") throw new Error("no match.ended");
 
+		// The map banner names the winner next to its crest (#1107).
+		expect(banner.textContent).toContain(capital(ended.winner));
 		expect(
-			screen.getByRole("img", { name: `Victory for ${capital(ended.winner)}` }),
+			within(banner).getByRole("img", {
+				name: `Victory for ${capital(ended.winner)}`,
+				hidden: true,
+			}),
 		).toBeTruthy();
 		// #510: vision uses the scoreboard's eye (Lucide's without the cache);
 		// its header is the icon alone, named and in the Caja tooltip, so the
 		// champion keeps its room at 1280×720.
-		const vision = within(table).getByRole("columnheader", { name: "Vision" });
+		const vision = within(table).getAllByRole("columnheader", {
+			name: "Vision",
+		})[0] as HTMLElement;
 		expect(vision.querySelector("svg")?.getAttribute("class")).toMatch(
 			/\blucide-eye\b/,
 		);
@@ -167,21 +185,25 @@ describe("game result (U9)", () => {
 		expect(rows).toHaveLength(10);
 		ended.players.forEach((p, i) => {
 			const row = rows[i] as HTMLElement;
-			expect(within(row).getByRole("rowheader").textContent).toBe(
-				handleOf(p.player),
-			);
+			expect(
+				within(within(row).getByRole("rowheader")).getByText(
+					handleOf(p.player) as string,
+				),
+			).toBeTruthy();
 			const name = namedDraft.champions.find((c) => c.id === p.champion)?.name;
-			if (!name) throw new Error(`Unknown champion: ${p.champion}`);
-			expect(within(row).getByRole("cell", { name })).toBeTruthy();
+			expect(
+				within(row).getByRole("img", { name: name as string }),
+			).toBeTruthy();
+			expect(within(row).queryByText(name as string)).toBeNull();
 			expect(
 				within(row)
 					.getAllByRole("cell")
-					.slice(1)
 					.map((c) => c.textContent),
 			).toEqual([
 				`${p.kills}/${p.deaths}/${p.assists}`,
 				grouped(p.gold),
 				grouped(p.damage),
+				grouped(Math.round((p.damage * 60) / ended.duration)),
 				grouped(p.vision),
 				`${Math.round(p.participation / 100)} %`,
 				String(p.rating),
@@ -312,7 +334,7 @@ describe("series result (U10)", () => {
 		expect(first.getAttribute("aria-selected")).toBe("true");
 		expect(document.activeElement).toBe(first);
 		expect(
-			await screen.findByRole("table", { name: "Map 1 stats" }),
+			await screen.findByRole("table", { name: "Team summary" }),
 		).toBeTruthy();
 
 		await user.keyboard("{End}");

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { GameResult } from "../src/renderer/draft/result-data";
 import { GameReport } from "../src/renderer/draft/result-game";
+import { SeriesResult } from "../src/renderer/draft/result-screen";
 import {
 	SeriesBanner,
 	SeriesReport,
@@ -195,22 +196,125 @@ test("the banner shows the final score as segmented lanes when it knows the form
 	).toMatch(/\d – \d/);
 });
 
-test("the map table marks the top and bottom teams with their logos after a side swap", async () => {
+const objectives = {
+	blue: { towers: 9, dragons: 3, barons: 1 },
+	red: { towers: 4, dragons: 1, barons: 0 },
+};
+
+/** Map 1 with some numbers worth comparing: Forge is blue. */
+const tuned = (): GameResult => {
+	const base = game(1, "forge", "ahri");
+	return {
+		...base,
+		objectives,
+		lines: base.lines.map((line, i) => ({
+			...line,
+			kills: i,
+			deaths: 1,
+			assists: 2,
+			gold: 10000 + i * 100,
+			damage: i === 7 ? 30000 : 10000 + i * 1000,
+		})),
+	};
+};
+
+// #1080: the team summary of the broadcasts, the two values of each label face to face.
+test("the team summary faces the teams' totals with their logos, blue on the left", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Team summary" }));
+	const [left, right] = table.getAllByRole("columnheader");
+	expect(left?.textContent).toBe("Forge");
+	expect(left?.querySelector("[data-crest] img")?.getAttribute("src")).toBe(
+		logos.forge,
+	);
+	expect(right?.textContent).toBe("Shoal");
+	expect(right?.querySelector("[data-crest] svg")).toBeTruthy();
+	const row = (label: string) =>
+		within(table.getByRole("row", { name: new RegExp(label) }));
+	const values = (label: string) =>
+		row(label)
+			.getAllByRole("cell")
+			.map((c) => c.textContent);
+	expect(values("Kills")).toEqual(["10", "5"]);
+	expect(values("Gold")).toEqual(["51,000", "53,500"]);
+	expect(values("Towers")).toEqual(["9", "4"]);
+	expect(values("Dragons")).toEqual(["3", "1"]);
+	expect(values("Barons")).toEqual(["1", "0"]);
+	// The higher value stands out; a tie highlights none.
+	expect(
+		row("Towers").getAllByRole("cell")[0]?.querySelector("[data-lead]"),
+	).toBeTruthy();
+	expect(
+		row("Towers").getAllByRole("cell")[1]?.querySelector("[data-lead]"),
+	).toBeNull();
+});
+
+test("without objective counts, the summary keeps kills and gold", async () => {
+	await renderInLocale(
+		<GameReport game={game(1, "forge", "ahri")} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Team summary" }));
+	expect(table.getByRole("row", { name: /Kills/ })).toBeTruthy();
+	expect(table.queryByRole("row", { name: /Towers/ })).toBeNull();
+});
+
+// #1080: damage to champions, a bar per player grouped by team.
+test("damage to champions has a bar per player, the biggest filling the track", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const list = screen.getByRole("list", { name: "Damage to champions" });
+	const items = within(list).getAllByRole("listitem");
+	expect(items).toHaveLength(10);
+	// Forge (blue) first, then Shoal.
+	expect(items[0]?.textContent).toContain("Forgetop");
+	expect(items[5]?.textContent).toContain("Shoaltop");
+	// Map 1, index 7 deals the most: 30,000.
+	const bars = items.map((item) =>
+		item.querySelector<HTMLElement>("[data-bar]"),
+	);
+	expect(bars[7]?.style.width).toBe("100%");
+	expect(bars[0]?.style.width).toBe("33%");
+	expect(items[7]?.textContent).toContain("30,000");
+	expect(items[0]?.textContent).toContain("0/1/2");
+	expect(bars[0]?.getAttribute("data-side")).toBe("blue");
+	expect(bars[5]?.getAttribute("data-side")).toBe("red");
+	// The champion is an icon, never its name or a flag.
+	expect(
+		within(items[0] as HTMLElement).getByRole("img", { name: "forge-top" }),
+	).toBeTruthy();
+	expect(items[0]?.querySelector("svg[aria-label='Spain']")).toBeNull();
+});
+
+// #1079: the full table has the player, role and champion icon, no flag, no champion name.
+test("All stats opens the table by team, with no flag and no champion name", async () => {
 	await renderInLocale(
 		<GameReport game={game(2, "forge", "lux")} summary={summary} showWinner />,
 	);
-	const table = within(screen.getByRole("table", { name: "Map 2 stats" }));
-	const [top, bottom] = table.getAllByRole("rowgroup").slice(1);
+	expect(screen.queryByRole("table", { name: "Map 2 stats" })).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "All stats" }));
+	const table = within(
+		await screen.findByRole("table", { name: "Map 2 stats" }),
+	);
+	// Map 2: Shoal is blue, so it comes first.
+	const [top, bottom] = table.getAllByRole("rowgroup");
 	expect(top?.getAttribute("aria-label")).toBe("Shoal");
 	expect(top?.querySelector("[data-crest] svg")).toBeTruthy();
 	expect(bottom?.getAttribute("aria-label")).toBe("Forge");
 	expect(bottom?.querySelector("[data-crest] img")?.getAttribute("src")).toBe(
 		logos.forge,
 	);
+	expect(table.queryByText("Ahri")).toBeNull();
+	expect(table.queryByText("Lux")).toBeNull();
+	expect(table.getByText("Forgemid")).toBeTruthy();
+	expect(table.getAllByRole("img", { name: "Lux" })).toHaveLength(1);
+	fireEvent.click(screen.getByRole("button", { name: "Close" }));
 });
 
 test.each(["forge", "shoal"])(
-	"the map winner %s is named through its crest",
+	"the map winner %s is named in words, with its logo, in its colour",
 	async (team) => {
 		await renderInLocale(
 			<GameReport game={game(1, team, "ahri")} summary={summary} showWinner />,
@@ -219,15 +323,119 @@ test.each(["forge", "shoal"])(
 		const victory = screen.getByRole("heading", {
 			name: `Victory for ${name}`,
 		});
-		expect(
-			within(victory).getByRole("img", { name: `Victory for ${name}` }),
-		).toBeTruthy();
-		expect(victory.textContent).not.toContain(`Victory for ${name}`);
+		expect(victory.textContent).toContain(`Victory for ${name}`);
 		expect(
 			victory.querySelector(team === "forge" ? "img" : "svg"),
 		).toBeTruthy();
+		// Map 1: Forge is blue.
+		expect(victory.className).toContain(
+			team === "forge" ? "text-side-blue" : "text-side-red",
+		);
 	},
 );
+
+// The series header puts the teams in a fixed order; every map follows it.
+test("with a left team, every part of the map puts it on the left", async () => {
+	// Map 2: Shoal is blue, but Forge heads the series.
+	const two = game(2, "forge", "lux");
+	await renderInLocale(
+		<GameReport game={two} summary={summary} showWinner leftTeam="forge" />,
+	);
+	const summaryHeads = within(
+		screen.getByRole("table", { name: "Team summary" }),
+	).getAllByRole("columnheader");
+	expect(summaryHeads.map((h) => h.textContent)).toEqual(["Forge", "Shoal"]);
+	// Each team keeps its own colour.
+	expect(summaryHeads[0]?.className).toContain("text-side-red");
+	const items = within(
+		screen.getByRole("list", { name: "Damage to champions" }),
+	).getAllByRole("listitem");
+	expect(items.filter((i) => i.querySelector("[data-bar]"))).toHaveLength(10);
+	expect(
+		items.find((i) => i.querySelector("[data-bar]"))?.textContent,
+	).toContain("Forgetop");
+	const heads = screen
+		.getAllByRole("columnheader", { hidden: true })
+		.filter((h) => h.hasAttribute("data-side"));
+	expect(heads.map((h) => h.textContent)).toEqual(["Forge", "Shoal"]);
+	fireEvent.click(screen.getByRole("button", { name: "All stats" }));
+	const groups = within(
+		await screen.findByRole("table", { name: "Map 2 stats" }),
+	).getAllByRole("rowgroup");
+	expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual([
+		"Forge",
+		"Shoal",
+	]);
+});
+
+// The map tabs follow the order of the banner: the last map's blue with the
+// format (the lanes), the first map's without.
+test.each([
+	["bo3", ["Shoal", "Forge"]],
+	[undefined, ["Forge", "Shoal"]],
+] as const)(
+	"a map tab of a series (format %s) keeps the banner's order",
+	async (format, order) => {
+		await renderInLocale(
+			<SeriesResult
+				games={games.slice(0, 2)}
+				summary={summary}
+				format={format}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("tab", { name: "Map 1" }));
+		const heads = within(
+			screen.getByRole("table", { name: "Team summary" }),
+		).getAllByRole("columnheader");
+		expect(heads.map((h) => h.textContent)).toEqual(order);
+	},
+);
+
+// DPM: damage per minute, whole numbers, next to the damage.
+test("the damage block and the table give each player's DPM", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const items = within(
+		screen.getByRole("list", { name: "Damage to champions" }),
+	)
+		.getAllByRole("listitem")
+		.filter((i) => i.querySelector("[data-bar]"));
+	// 30,000 damage in 26 minutes.
+	expect(items[7]?.textContent).toContain("1,154");
+	expect(items[0]?.textContent).toContain("385");
+	fireEvent.click(screen.getByRole("button", { name: "All stats" }));
+	const table = within(
+		await screen.findByRole("table", { name: "Map 1 stats" }),
+	);
+	expect(table.getAllByRole("columnheader", { name: "DPM" })).toHaveLength(2);
+	expect(table.getByText("1,154")).toBeTruthy();
+});
+
+// Each team heads its own group, with the labels over its own players.
+test("the damage block groups the teams under a header with logo, name and labels", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const list = screen.getByRole("list", { name: "Damage to champions" });
+	const heads = Array.from(list.querySelectorAll("[data-team-head]"));
+	expect(heads.map((h) => h.textContent)).toEqual([
+		expect.stringContaining("Forge"),
+		expect.stringContaining("Shoal"),
+	]);
+	for (const head of heads) {
+		expect(head.querySelector("[data-crest]")).toBeTruthy();
+		expect(head.textContent).toContain("K/D/A");
+		expect(head.textContent).toContain("Damage");
+		expect(head.textContent).toContain("DPM");
+	}
+	// A role icon per player.
+	const rows = Array.from(list.querySelectorAll("li")).filter((i) =>
+		i.querySelector("[data-bar]"),
+	);
+	for (const row of rows)
+		expect(row.firstElementChild?.querySelector("svg, img")).toBeTruthy();
+});
 
 test("the MVP shows the player's photo and the champion they played most", async () => {
 	await renderInLocale(

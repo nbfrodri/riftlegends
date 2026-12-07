@@ -29,8 +29,12 @@ test("E1: plays a Bo5 against the AI from setup to the series result", async ({
 		}
 		if (screen === "roles") await expect(flags.first()).toBeVisible();
 		if (screen === "game-result")
+			// #1079: the result names each player, with no flag; nationality is
+			// still checked in the draft and roles screens above.
 			await expect(
-				appWindow.getByRole("rowheader").filter({ has: flags }).first(),
-			).toBeVisible();
+				appWindow
+					.getByRole("list", { name: "Daño a campeones" })
+					.getByRole("listitem"),
+			).toHaveCount(10);
 	});
 });
