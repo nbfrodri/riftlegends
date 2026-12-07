@@ -43,3 +43,19 @@ export function areaAverages(
 		value: areaAverage(attributes, keys),
 	}));
 }
+
+/**
+ * Attributes whose name is too long for one line in the card's narrow columns
+ * (#1039). The card shows a short label (`draft.board.attrShort.*`); the full
+ * name stays in the tooltip and for the screen reader.
+ */
+export const SHORT_ATTRIBUTES = [
+	"waves",
+	"lanePressure",
+	"objectiveControl",
+	"resilience",
+	"positioning",
+	"shotcalling",
+	"workEthic",
+	"teamwork",
+] as const satisfies readonly PlayerAttribute[];
