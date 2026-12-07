@@ -144,9 +144,7 @@ async function expectBigFaceToFace(page: Page) {
 				// #1088: names take their team's colour; the text colour is for K/D/A.
 				const handle = c.querySelector("[data-part=name] > span");
 				const side = c.closest("[data-side]");
-				return handle && side
-					? getComputedStyle(handle).color !== text
-					: false;
+				return handle && side ? getComputedStyle(handle).color !== text : false;
 			}),
 			// #510: the final vision score, only in the jungle and support rows.
 			vision: [...table.querySelectorAll("tbody tr")].map(
