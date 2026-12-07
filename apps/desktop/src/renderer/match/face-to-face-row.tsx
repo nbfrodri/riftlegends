@@ -158,7 +158,7 @@ function Player({
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] row-start-1 ${side === "blue" ? "col-start-1 justify-self-end" : "col-start-3 justify-self-start"} ${greyed}`}
+			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] [&_[role=img]]:text-[length:calc(var(--photo)*0.26)] row-start-1 ${side === "blue" ? "col-start-1 justify-self-end" : "col-start-3 justify-self-start"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
