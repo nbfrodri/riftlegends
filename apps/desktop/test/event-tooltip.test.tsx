@@ -1,0 +1,113 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test } from "vitest";
+import { EventFeed } from "../src/renderer/match/event-feed";
+import { renderInLocale } from "./render-in-locale";
+
+afterEach(cleanup);
+
+const teams = { blue: "Forge", red: "Shoal" };
+const nexus = {
+	type: "match.event",
+	game: 1,
+	minute: 30,
+	second: 18,
+	kind: "nexus",
+	side: "red",
+	zone: "base-blue",
+	kills: [],
+	gold: { blue: 0, red: 0 },
+	chance: 5000,
+	causes: [
+		{ key: "numbers", points: 40 },
+		{ key: "teamfight", points: 12 },
+		{ key: "vision", points: 5 },
+		{ key: "gold", points: 3 },
+		{ key: "structures", points: -8 },
+	],
+	down: { blue: ["top", "jungle", "mid", "bot"], red: ["top"] },
+	onCooldown: {
+		blue: [{ role: "jungle", resource: "ult" }],
+		red: [{ role: "support", resource: "ult" }],
+	},
+};
+
+async function openTooltip(locale: string, event: object) {
+	await renderInLocale(
+		<EventFeed
+			facts={[event] as never}
+			second={30 * 60}
+			names={teams}
+			ids={teams}
+			players={new Map()}
+			ended
+		/>,
+		locale,
+	);
+	const user = userEvent.setup();
+	await user.hover(
+		within(screen.getByRole("listitem")).getByRole("img", {
+			name: /^Ventaja|^Helped/,
+		}),
+	);
+	return await screen.findByRole("tooltip");
+}
+
+/** The points of each section, by its title. */
+const sections = (tip: HTMLElement) =>
+	Object.fromEntries(
+		within(tip)
+			.getAllByRole("group")
+			.map((group) => [
+				within(group).getByRole("heading").textContent,
+				within(group)
+					.getAllByRole("listitem")
+					.map((item) => item.textContent),
+			]),
+	);
+
+test("#1050: the tooltip of an event has a section for what helped, what held back and the contest", async () => {
+	const tip = await openTooltip("es-ES", nexus);
+	expect(sections(tip)).toEqual({
+		"Le ayudó": [
+			"Los jugadores vivos40",
+			"Las peleas de equipo12",
+			"La visión5",
+			"El oro del equipo3",
+		],
+		"Le frenó": ["Las estructuras enemigas destruidas8"],
+		Disputa: [
+			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
+			"Disputaron sin la ulti de su jungla. Los rivales no tenían la ulti de su support.",
+		],
+	});
+});
+
+test("#1050: sections without points are left out", async () => {
+	const tip = await openTooltip("es-ES", {
+		...nexus,
+		causes: [{ key: "teamfight", points: 12 }],
+		down: undefined,
+		onCooldown: undefined,
+	});
+	expect(Object.keys(sections(tip))).toEqual(["Le ayudó"]);
+});
+
+test("#1050: the tooltip reads in English and has no middle dot", async () => {
+	const tip = await openTooltip("en-US", nexus);
+	expect(Object.keys(sections(tip))).toEqual([
+		"Helped",
+		"Held back",
+		"Contest",
+	]);
+	expect(tip.textContent).not.toContain("·");
+});
+
+test("#1050: the event's accessible name keeps the whole sentence", async () => {
+	await openTooltip("es-ES", nexus);
+	expect(
+		screen.getByRole("img", {
+			name: "Ventaja por los jugadores vivos, las peleas de equipo, la visión y el oro del equipo. Desventaja por las estructuras enemigas destruidas.",
+		}),
+	).toBeTruthy();
+});
