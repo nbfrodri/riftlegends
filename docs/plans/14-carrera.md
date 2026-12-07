@@ -419,6 +419,8 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas-próximamente)
 
 ### 6.3 Diseño
 
+**Hecho en #1097 (D1, D11, I6):** `sacking` en `career.create` (por defecto `true`), en `career.created` (opcional: las carreras antiguas no lo llevan) y en el estado guardado, junto a `sackingChosen` (falso en las carreras anteriores a la opción, que pueden llamar una vez a `career.enableSacking`; emite `career.sackingEnabled`). La migración v6 pone `sacking = false` y `sackingChosen = false` sin tocar los hechos. La columna de `meta` para `careers.list` se añade con la casilla y el estado «terminada» (#1104 y plan 28), cuando algo la lea.
+
 | Tema | Diseño |
 | --- | --- |
 | Opción | `sacking: boolean` en `career.create`, el hecho de creación y `meta` (para que `careers.list` no lea hechos). Por defecto `true` en el comando |
