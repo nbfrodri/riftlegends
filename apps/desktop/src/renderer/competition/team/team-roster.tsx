@@ -137,7 +137,7 @@ export function TeamRoster({
 			},
 			{
 				id: "dpm",
-				header: t("competition.team.column.dpm"),
+				header: t("draft.result.stats.dpm"),
 				value: (row) => (row.line && dpmOf(row.line)) ?? -1,
 				cell: (row) => (row.line && dpmOf(row.line)) ?? "–",
 				numeric: true,
