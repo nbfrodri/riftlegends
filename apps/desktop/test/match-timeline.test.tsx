@@ -246,8 +246,17 @@ const multikillView = () => {
 	};
 	const ended = match.facts.find((fact) => fact.type === "match.ended");
 	if (!ended) throw new Error("missing result fixture");
+	// A full lineup, five roles a side, as the core plays it.
+	const lineup = ["b", "r"].flatMap((side) =>
+		["top", "jungle", "mid", "bot", "support"].map((role) => `${side}-${role}`),
+	);
 	const result = {
 		...ended,
+		players: lineup.map((player) => ({
+			...(ended.players[0] as (typeof ended.players)[number]),
+			player,
+			team: player.startsWith("b") ? "forge" : "shoal",
+		})),
 		multikills: [{ event: 0, killer: "b-top", count: 2 as const }],
 	};
 	return {
@@ -301,7 +310,7 @@ test.each([
 		expect(
 			screen.queryByRole("list", { name: /ultikill|múltiples/ }),
 		).toBeNull();
-		const row = screen.getByText("Bluetop").closest("tr");
+		const row = screen.getByText("Bluetop").closest("li");
 		const badge = within(row as HTMLElement).getByLabelText(
 			new RegExp(summary.split(",")[0] as string),
 		);
@@ -310,7 +319,7 @@ test.each([
 		);
 		expect(badge.getAttribute("data-badge")).toBe("3");
 		expect(label).toBeTruthy();
-		const other = screen.getAllByRole("row").filter((r) => r !== row);
+		const other = screen.getAllByRole("listitem").filter((r) => r !== row);
 		for (const r of other)
 			expect(within(r).queryByLabelText(/Triple/)).toBeNull();
 	},
@@ -329,7 +338,7 @@ test("a repeated best streak shows its count in the chip", async () => {
 	await renderInLocale(
 		<GameReport game={game} summary={undefined} showWinner />,
 	);
-	const row = screen.getByText("Bluetop").closest("tr") as HTMLElement;
+	const row = screen.getByText("Bluetop").closest("li") as HTMLElement;
 	const badge = within(row).getByLabelText(/Double ×3/);
 	expect(badge.getAttribute("data-badge")).toBe("2 ×3");
 });

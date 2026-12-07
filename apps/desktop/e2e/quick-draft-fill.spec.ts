@@ -168,7 +168,7 @@ test("#876: side and order, roles, game plan and results fill the window at ever
 		],
 		"game-plan": () => [appWindow.getByRole("group", { name: "Riesgo" })],
 		"game-result": () => [
-			appWindow.getByRole("table", { name: /^Estadísticas/ }),
+			appWindow.getByRole("table", { name: "Resumen de equipo" }),
 			appWindow.getByRole("heading", { name: "Tres disputas decisivas" }),
 		],
 		"series-result": () => [
