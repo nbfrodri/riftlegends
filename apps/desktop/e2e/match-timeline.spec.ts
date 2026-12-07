@@ -84,12 +84,30 @@ function prepareDraft() {
 	};
 }
 
-/** Both team panels are whole on screen. */
+/**
+ * Both team panels are whole on screen, each titled by its logo alone (#1049):
+ * the logo is whole inside its panel and no cut-off name is left.
+ */
 async function expectTeamPanelsInView(page: Page) {
-	for (const team of ["Forge", "Shoal"])
-		await expect(
-			page.getByRole("region", { name: `Estructuras y objetivos de ${team}` }),
-		).toBeInViewport({ ratio: 1 });
+	for (const team of ["Forge", "Shoal"]) {
+		const panel = page.getByRole("region", {
+			name: `Estructuras y objetivos de ${team}`,
+		});
+		await expect(panel).toBeInViewport({ ratio: 1 });
+		const logo = panel.getByRole("img", { name: team });
+		await expect(logo).toBeInViewport({ ratio: 1 });
+		const [box, area] = await Promise.all([
+			logo.boundingBox(),
+			panel.boundingBox(),
+		]);
+		if (!box || !area) throw new Error(`Missing ${team} panel`);
+		expect(box.x).toBeGreaterThanOrEqual(area.x - 1);
+		expect(box.x + box.width).toBeLessThanOrEqual(area.x + area.width + 1);
+		expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+			0,
+		);
+		await expect(panel).not.toContainText(team);
+	}
 }
 
 /**

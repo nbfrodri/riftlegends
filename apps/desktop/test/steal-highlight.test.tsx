@@ -145,7 +145,7 @@ test("#1015: the map marks the pit of a steal for a short while", async () => {
 	expect(mark.getAttribute("data-tooltip")).toBe("Forge");
 	expect(mark.closest("[data-pit]")?.getAttribute("data-pit")).toBe("baron");
 	expect(mark.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
-	expect(smite(mark)).toBe(true);
+	expect(smite(mark.closest("[data-steal]") as HTMLElement)).toBe(true);
 });
 
 test("#1015: the result lists the steal among the key moments and counts it for the jungler", async () => {

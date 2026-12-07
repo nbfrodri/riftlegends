@@ -234,7 +234,6 @@ describe("objective events in the feed", () => {
 				facts={[event("dragon", 10), event("tower", 20), event("kill", 30)]}
 				second={60}
 				names={{ blue: "Blue", red: "Red" }}
-					ids={{ blue: "blue", red: "red" }}
 				ids={{ blue: "blue", red: "red" }}
 				players={new Map()}
 				ended
@@ -259,7 +258,6 @@ describe("objective events in the feed", () => {
 				facts={[event("grub", 10)]}
 				second={60}
 				names={{ blue: "Blue", red: "Red" }}
-					ids={{ blue: "blue", red: "red" }}
 				ids={{ blue: "blue", red: "red" }}
 				players={new Map()}
 				ended
@@ -536,14 +534,12 @@ describe("match stat headers", () => {
 				<FaceToFace
 					snapshot={snapshot}
 					names={{ blue: "Blue", red: "Red" }}
-					ids={{ blue: "blue", red: "red" }}
 					lineup={new Map()}
 				/>
 				<GoldChart
 					snapshots={[snapshot]}
 					index={0}
 					names={{ blue: "Blue", red: "Red" }}
-					ids={{ blue: "blue", red: "red" }}
 					duration={60}
 				/>
 			</AssetsProvider>,

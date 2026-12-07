@@ -250,11 +250,11 @@ test("draws the cached minimap, or its own ground without it", async () => {
 	const ready = await renderInLocale(
 		<AssetsProvider api={api}>
 			<RiftMap
-			names={names}
-			ids={{ blue: "forge", red: "shoal" }}
-			views={views}
-			second={0}
-		/>
+				names={names}
+				ids={{ blue: "forge", red: "shoal" }}
+				views={views}
+				second={0}
+			/>
 		</AssetsProvider>,
 	);
 	await waitFor(() =>
