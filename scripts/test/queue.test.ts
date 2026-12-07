@@ -15,7 +15,7 @@ import {
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const scripts = join(import.meta.dirname, "..");
 const shots = "apps/desktop/e2e/visual/__screenshots__";
@@ -111,13 +111,13 @@ function sandbox() {
 			: "";
 	const status = (pr: number) => join(tmp, `mainci-${pr}.status`);
 	/** Waits for main's CI status of a PR, written in the background. */
-	const waitStatus = async (pr: number) => {
-		// Up to 30 s: Windows starts the detached main-ci.sh slowly.
-		for (let i = 0; i < 600 && !existsSync(status(pr)); i++) {
-			await new Promise((r) => setTimeout(r, 50));
-		}
-		return readFileSync(status(pr), "utf8").trim();
-	};
+	const waitStatus = (pr: number) =>
+		// main-ci.sh writes the status whole (temporary file and rename), so once
+		// it exists it is complete. Up to 30 s: Windows starts it slowly.
+		vi.waitFor(() => readFileSync(status(pr), "utf8").trim(), {
+			timeout: 30_000,
+			interval: 50,
+		});
 	return {
 		dir,
 		root,
