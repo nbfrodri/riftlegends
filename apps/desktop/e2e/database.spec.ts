@@ -187,6 +187,9 @@ test.describe("with the fictional set (test seam)", () => {
 				.fill("Brinejack");
 			await appWindow.getByRole("option", { name: /^Brinejack/ }).click();
 			await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
+			// The list is gone from the page once it has closed, so nothing
+			// paints over the legend or the radar.
+			await expect(appWindow.getByRole("option")).toHaveCount(0);
 			const fit = await measureCard(card);
 			expect(fit.brokenNames).toEqual([]);
 			expect(new Set(fit.rowHeights).size).toBe(1);
