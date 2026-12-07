@@ -132,13 +132,17 @@ test("#1015: the map marks the pit of a steal for a short while", async () => {
 	await renderInLocale(
 		<RiftMap
 			names={teams}
+			ids={{ blue: "forge", red: "shoal" }}
 			views={views}
 			second={at}
 			stolen={{ pit: "baron", side: "blue" }}
 		/>,
 		"es-ES",
 	);
-	const mark = screen.getByText("Robo de Forge");
+	// #1049: the thief is its logo, not its name as text.
+	const mark = screen.getByRole("img", { name: "Robo de Forge" });
+	expect(mark.textContent).not.toContain("Forge");
+	expect(mark.getAttribute("data-tooltip")).toBe("Forge");
 	expect(mark.closest("[data-pit]")?.getAttribute("data-pit")).toBe("baron");
 	expect(mark.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
 	expect(smite(mark)).toBe(true);

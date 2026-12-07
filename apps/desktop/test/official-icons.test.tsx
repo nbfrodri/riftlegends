@@ -234,6 +234,7 @@ describe("objective events in the feed", () => {
 				facts={[event("dragon", 10), event("tower", 20), event("kill", 30)]}
 				second={60}
 				names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 				ids={{ blue: "blue", red: "red" }}
 				players={new Map()}
 				ended
@@ -258,6 +259,7 @@ describe("objective events in the feed", () => {
 				facts={[event("grub", 10)]}
 				second={60}
 				names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 				ids={{ blue: "blue", red: "red" }}
 				players={new Map()}
 				ended
@@ -404,7 +406,7 @@ describe("team panel", () => {
 	test("draws structures and objectives with the official icons, never as a silhouette", async () => {
 		await renderInLocale(
 			<AssetsProvider api={fakeAssets(ready).api}>
-				<TeamPanel side="blue" name="Blue" view={teamMap(side, 60)} />
+				<TeamPanel side="blue" id="blue" name="Blue" view={teamMap(side, 60)} />
 			</AssetsProvider>,
 		);
 		const panel = await waitFor(() => {
@@ -441,6 +443,7 @@ describe("team panel", () => {
 			<AssetsProvider api={fakeAssets(ready).api}>
 				<RiftMap
 					names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 					views={{
 						blue: teamMap({ ...side, towers: { top: 1, mid: 0, bot: 0 } }, 60),
 						red: teamMap(side, 60),
@@ -478,6 +481,7 @@ describe("#871 #876: structure icons tinted with the side colour", () => {
 			<AssetsProvider api={fakeAssets(ready).api}>
 				<RiftMap
 					names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 					views={{
 						blue: teamMap(emptySide, 60),
 						red: teamMap(
@@ -532,12 +536,14 @@ describe("match stat headers", () => {
 				<FaceToFace
 					snapshot={snapshot}
 					names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 					lineup={new Map()}
 				/>
 				<GoldChart
 					snapshots={[snapshot]}
 					index={0}
 					names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 					duration={60}
 				/>
 			</AssetsProvider>,
