@@ -53,6 +53,10 @@ function sandbox() {
 		PATH: `${bin}:${process.env.PATH}`,
 		BASH_ENV: fastSleep.replaceAll("\\", "/"),
 		FAKE: fake,
+		// main-ci.sh runs on after its test, and with no-op sleeps its waits are
+		// busy loops: every sandbox bounds them, or they slow the tests that
+		// follow, which on Windows reach the time limit (#1122).
+		RIFT_WAIT_MAX_TRIES: "8",
 		RIFT_TMP: tmp,
 		HOME: dir,
 		GIT_CONFIG_GLOBAL: "/dev/null",
@@ -207,6 +211,8 @@ describe("ship.sh", () => {
 
 	it("pushes an empty commit when the PR reports no CI checks", () => {
 		const t = sandbox();
+		// Waits for more tries than the sandbox's cap.
+		t.env.RIFT_WAIT_MAX_TRIES = "120";
 		t.setFake("dispatch.out", runUrl);
 		t.setFake("checks.seq", `${"0\n".repeat(30)}1\n`);
 		const r = shipOne(t);
@@ -252,6 +258,8 @@ describe("ship.sh", () => {
 		"main's CI check survives when the queue's process group is killed",
 		async () => {
 			const t = sandbox();
+			// The check keeps waiting while the run is in progress.
+			t.env.RIFT_WAIT_MAX_TRIES = "1440";
 			t.setFake("dispatch.out", runUrl);
 			t.setFake("ci.seq", "777\n");
 			t.setFake("status.777", "in_progress\n");

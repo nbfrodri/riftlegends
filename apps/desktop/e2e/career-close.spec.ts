@@ -32,6 +32,8 @@ const corePid = (app: ElectronApplication) =>
 /** A career session through main's bridge, which tracks its position. */
 async function careerSession(app: ElectronApplication) {
 	const opened = await app.evaluate(() => riftCore.open("career"));
+	// A failed open must show its error, not an undefined session id (#1124).
+	expect(opened.ok, `open: ${JSON.stringify(opened)}`).toBe(true);
 	const sessionId = opened.sessionId as number;
 	let position = 0;
 	const body = (message: object) =>
@@ -75,6 +77,7 @@ test("a career outlives a killed core and closes cleanly with the app", async ({
 			name: "Forge 2026",
 			ironman: false,
 		});
+		expect(created.ok, `career.create: ${JSON.stringify(created)}`).toBe(true);
 		id = created.facts?.find(({ type }) => type === "career.created")?.id;
 		expect(id).toBeDefined();
 		await game.send("season.playDay", { day: await game.day() });
