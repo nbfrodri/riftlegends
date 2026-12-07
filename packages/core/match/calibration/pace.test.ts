@@ -2,8 +2,8 @@ import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
-import { fightOutcomes } from "./takes";
 import { type PaceGame, paceAggregate, paceOf } from "./pace";
+import { fightOutcomes } from "./takes";
 
 // Diagnostics of the pace of structures and gold against the pro (plan 38,
 // #1114): they only read the facts of a game, never change them.
@@ -106,7 +106,9 @@ describe("paceAggregate", () => {
 	const pace = paceAggregate(games);
 
 	it("counts towers and inhibitors per 100 games in 5-minute spans, the last one open", () => {
-		expect(pace.spans.map((s) => [s.from, s.towers100, s.inhibitors100])).toEqual([
+		expect(
+			pace.spans.map((s) => [s.from, s.towers100, s.inhibitors100]),
+		).toEqual([
 			[0, 0, 0],
 			[5, 0, 0],
 			[10, 50, 0],

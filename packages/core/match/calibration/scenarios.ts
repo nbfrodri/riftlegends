@@ -17,6 +17,7 @@ import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
+import { paceOf } from "./pace";
 import { fightOutcomes, objectiveTimes, structureTakes } from "./takes";
 
 const POOL = Array.from({ length: 10 }, (_, i) => `c${i}`);
@@ -169,7 +170,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 	return Array.from({ length: games }, (_, index) => {
 		const seed = from + index;
 		const setup = scenario(edge, seed, pool);
-		const { state, events } = playMatch(setup, MATCH_CONTESTS);
+		const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
 		const at20 = { blue: 0, red: 0 };
 		for (const e of events) {
 			if (e.minute <= 20)
@@ -269,6 +270,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		);
 		return {
 			takes: structureTakes(state, events),
+			pace: paceOf(state, events, snapshots),
 			objectives: objectiveTimes(state, events),
 			...fightOutcomes(state, events),
 			deaths,

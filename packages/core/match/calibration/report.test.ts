@@ -25,7 +25,9 @@ describe("bandRows", () => {
 		const k2 = bandRows(games).filter((row) => row.band.startsWith("K2 "));
 		expect(k2.every((row) => row.holds)).toBe(true);
 		const slow = bandRows(games.map((g) => ({ ...g, minutes: 50 })));
-		expect(slow.filter((row) => row.band.startsWith("K2 ")).some((r) => !r.holds)).toBe(true);
+		expect(
+			slow.filter((row) => row.band.startsWith("K2 ")).some((r) => !r.holds),
+		).toBe(true);
 	});
 });
 
