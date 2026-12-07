@@ -54,9 +54,12 @@ function openBase(minutes: readonly number[]): MatchState {
 /** Second of the game of `second` in `minute`; minute 1 starts at 0. */
 const at = (minute: number, second: number) => (minute - 1) * 60 + second;
 
+/** A push that can close the game. */
+const CLOSING = { closing: true, pressing: true };
+
 /** What a push reaches at second 10 of `minute`, when a tower would fall. */
 const next = (state: MatchState, minute: number) =>
-	target(state.red, "top", at(minute, 10), true);
+	target(state.red, "top", at(minute, 10), CLOSING);
 
 describe("nexus towers rebuild three minutes after falling (#883)", () => {
 	it("the rules give them a respawn of three minutes", () => {
@@ -89,10 +92,10 @@ describe("nexus towers rebuild three minutes after falling (#883)", () => {
 
 	it("they are back at the second they fell plus three minutes (#904)", () => {
 		const state = openBase([20, 21]);
-		expect(target(state.red, "top", at(23, 9), true)).toEqual({
+		expect(target(state.red, "top", at(23, 9), CLOSING)).toEqual({
 			kind: "nexus",
 		});
-		expect(target(state.red, "top", at(23, 10), true)).toEqual({
+		expect(target(state.red, "top", at(23, 10), CLOSING)).toEqual({
 			kind: "tower",
 			tier: 4,
 		});

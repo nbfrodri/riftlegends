@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
-import { withRebuildingNexusTowers } from "../rules";
+import { withRebuildingNexusTowers, withStructurePace } from "../rules";
 import { tempDir } from "./toy";
 
 // The v4 migration of a career's content copy (#904, #883): the rules of a
@@ -91,5 +92,131 @@ describe("a saved career of schema v3", () => {
 		expect(rules.nexusTowerRespawn).toBe(180);
 		expect(rules.economy.rebuiltNexusTower).toBe(250);
 		expect(rules.objectives.herald).toEqual({ first: 900, despawn: 1185 });
+	});
+});
+
+// The v5 migration (plan 38, #1115): a career saved with the old gold plays
+// with the rules of this build, always: the gold, the weight of the gold lead
+// and the commit of a win by one player are part of the calibration of the
+// whole simulation.
+
+const V4_RULES = {
+	...OLD_RULES,
+	nexusTowerRespawn: 180,
+	conversion: { commit: [6000, 9000, 10000, 10000, 10000], closeWithUp: 2 },
+	goldLeadPoints: 300000,
+	goldMaxPoints: 250000,
+	economy: {
+		passive: 1230,
+		kill: 100,
+		assist: 50,
+		tower: 1500,
+		rebuiltNexusTower: 250,
+		inhibitor: 500,
+		grub: 150,
+	},
+};
+
+describe("the content copy with the rules of #1115", () => {
+	const migrated = () => rulesOf(withStructurePace(copy(V4_RULES)));
+	const packaged = packagedMatchContent.rules;
+
+	it("sets the gold of this build: farm, towers and inhibitors", () => {
+		const { economy } = migrated();
+		expect(economy.passive).toBe(packaged.economy.passive);
+		expect(economy.tower).toBe(packaged.economy.tower);
+		expect(economy.inhibitor).toBe(packaged.economy.inhibitor);
+	});
+
+	it("sets the weight of the gold lead and the commit of a win by one player", () => {
+		const rules = migrated();
+		expect(rules.goldLeadPoints).toBe(packaged.goldLeadPoints);
+		expect(rules.goldMaxPoints).toBe(packaged.goldMaxPoints);
+		expect(rules.conversion.commit).toEqual(packaged.conversion.commit);
+	});
+
+	it("sets it whatever the copy had", () => {
+		const own = {
+			...V4_RULES,
+			goldLeadPoints: 1,
+			goldMaxPoints: 2,
+			conversion: { ...V4_RULES.conversion, commit: [1, 9000, 10000] },
+			economy: { ...V4_RULES.economy, passive: 999, tower: 1, inhibitor: 2 },
+		};
+		const rules = rulesOf(withStructurePace(copy(own)));
+		expect(rules.economy).toEqual(migrated().economy);
+		expect(rules.goldLeadPoints).toBe(migrated().goldLeadPoints);
+		expect(rules.conversion.commit[0]).toBe(migrated().conversion.commit[0]);
+	});
+
+	it("keeps the rest of the economy and of the rules", () => {
+		const {
+			passive: _,
+			tower: __,
+			inhibitor: ___,
+			...rest
+		} = migrated().economy;
+		const {
+			passive: ____,
+			tower: _____,
+			inhibitor: ______,
+			...kept
+		} = V4_RULES.economy;
+		expect(rest).toEqual(kept);
+		expect(migrated().blueSide).toBe(80000);
+		expect(migrated().conversion.closeWithUp).toBe(2);
+		expect(migrated().conversion.commit.slice(1)).toEqual([
+			9000, 10000, 10000, 10000,
+		]);
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withStructurePace(copy(V4_RULES));
+		expect(withStructurePace(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withStructurePace(json)).toBe(json);
+	});
+});
+
+describe("a saved career of schema v4", () => {
+	const open = () => {
+		const path = join(dir(), "v4.sqlite");
+		const db = new DatabaseSync(path);
+		db.exec(
+			readFileSync(
+				join(import.meta.dirname, "fixtures", "schema-v4.sql"),
+				"utf8",
+			),
+		);
+		const facts = () =>
+			db
+				.prepare("SELECT position, type, fact FROM facts ORDER BY position")
+				.all();
+		const before = facts();
+		db.close();
+		openCareer(path).close();
+		const saved = new DatabaseSync(path);
+		const { json } = saved.prepare("SELECT json FROM content").get() as {
+			json: string;
+		};
+		const after = saved
+			.prepare("SELECT position, type, fact FROM facts ORDER BY position")
+			.all();
+		saved.close();
+		return { rules: rulesOf(json), before, after };
+	};
+
+	it("opens with the gold of this build, the same as a new career (P3)", () => {
+		const { rules } = open();
+		expect(rules.economy).toEqual(packagedMatchContent.rules.economy);
+	});
+
+	it("keeps the facts it saved, the series it had started included (P3)", () => {
+		const { before, after } = open();
+		expect(before.length).toBeGreaterThan(100);
+		expect(after).toEqual(before);
 	});
 });
