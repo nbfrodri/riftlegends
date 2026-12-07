@@ -290,13 +290,29 @@ async function expectPhotoVisible(page: Page) {
 			const countdown = cell
 				.querySelector("[data-respawn]")
 				?.getBoundingClientRect();
-			// Square, tall enough for a portrait, with the countdown beside it.
+			// Square, tall enough for a portrait, with the countdown centred inside it, clear of the badge.
 			const shape = {
 				ratio: photo.width / photo.height,
 				height: photo.height,
 				beside: countdown
-					? countdown.top + countdown.height / 2 >= photo.top &&
-						countdown.top + countdown.height / 2 <= photo.bottom
+					? countdown.left >= photo.left - 1 &&
+						countdown.right <= photo.right + 1 &&
+						countdown.top >= photo.top - 1 &&
+						countdown.bottom <= photo.bottom + 1 &&
+						Math.abs(
+							countdown.left +
+								countdown.width / 2 -
+								(photo.left + photo.width / 2),
+						) <= 3 &&
+						Math.abs(
+							countdown.top +
+								countdown.height / 2 -
+								(photo.top + photo.height / 2),
+						) <= 3 &&
+						(Math.min(countdown.right, badge.right) <=
+							Math.max(countdown.left, badge.left) ||
+							Math.min(countdown.bottom, badge.bottom) <=
+								Math.max(countdown.top, badge.top))
 					: true,
 			};
 			const initials = cell.querySelector("[data-part=champion] [role=img]");
@@ -326,7 +342,10 @@ async function expectPhotoVisible(page: Page) {
 			`Photo is square at ${width}px`,
 		).toBeLessThanOrEqual(0.05);
 		expect(height, `Photo height at ${width}px`).toBeGreaterThanOrEqual(40);
-		expect(beside, `Countdown beside the photo at ${width}px`).toBe(true);
+		expect(
+			beside,
+			`Countdown centred inside the photo, clear of the badge at ${width}px`,
+		).toBe(true);
 	}
 	for (const { width, share } of shares)
 		expect(share, `Badge covers the photo at ${width}px`).toBeLessThanOrEqual(
@@ -614,24 +633,6 @@ test("replays a drafted game and continues to its result", async ({
 			await expectSpellTextAndChampionClear(page);
 			await expectPhotoVisible(page);
 			await expectRightColumnFits(page);
-			const overlaps = await countdowns.evaluateAll((badges) =>
-				badges.map((badge) => {
-					const photo = badge
-						.closest("[data-lane-player]")
-						?.querySelector("[data-part=photo] [data-dim]");
-					if (!photo) throw new Error("Missing portrait");
-					const a = badge.getBoundingClientRect();
-					const b = photo.getBoundingClientRect();
-					return (
-						Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
-						Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)
-					);
-				}),
-			);
-			for (const overlap of overlaps)
-				expect(overlap, `Respawn overlaps portrait at ${size.width}px`).toBe(
-					false,
-				);
 			if (size.width !== 1366)
 				await page.screenshot({
 					path: testInfo.outputPath(
