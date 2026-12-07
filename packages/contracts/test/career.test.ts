@@ -72,6 +72,7 @@ describe("career.create (C1)", () => {
 			team: "T1",
 			content: "real",
 			seed: 9,
+			sacking: true,
 		});
 		expect(create({ team: "forge", content: "fictional", seed: 0 }).ok).toBe(
 			true,
@@ -86,6 +87,80 @@ describe("career.create (C1)", () => {
 		["a field it does not know", { team: "T1", seed: 1, year: 2027 }],
 	])("rejects %s", (_case, payload) => {
 		expect(create(payload).ok).toBe(false);
+	});
+});
+
+describe("the sacking option (plan 14 §6, D1 and D11)", () => {
+	it("is on when the command leaves it out, and can be turned off", () => {
+		const off = create({ team: "T1", seed: 1, sacking: false });
+		expect(off.ok && off.command.payload).toMatchObject({ sacking: false });
+	});
+
+	it.each([
+		["a number", 1],
+		["a string", "true"],
+		["null", null],
+	])("rejects %s", (_case, sacking) => {
+		expect(create({ team: "T1", seed: 1, sacking })).toEqual({
+			ok: false,
+			error: { code: "invalid-command", params: { path: "payload.sacking" } },
+		});
+	});
+
+	it("reaches the session's career.create too", () => {
+		const parsed = parseCommand(careerSessionCommands, {
+			v: 1,
+			kind: "career.create",
+			sessionId: 1,
+			expectedPosition: 0,
+			payload: { team: "T1", seed: 1, name: "A", ironman: false },
+		});
+		expect(parsed.ok && parsed.command.payload).toMatchObject({
+			sacking: true,
+		});
+	});
+
+	it("has one command to turn it on, for careers saved before it, and none to turn it off", () => {
+		const kinds = Object.keys(careerCommands.kinds);
+		expect(kinds).toContain("career.enableSacking");
+		expect(kinds.filter((kind) => /sacking/i.test(kind))).toEqual([
+			"career.enableSacking",
+		]);
+		const enable = parseCommand(careerCommands, {
+			v: 1,
+			kind: "career.enableSacking",
+			sessionId: 1,
+			expectedPosition: 3,
+			payload: {},
+		});
+		expect(enable.ok).toBe(true);
+	});
+
+	it("is recorded in career.created, which older careers do not have", () => {
+		const fact = {
+			type: "career.created",
+			position: 0,
+			id: "c1",
+			team: "T1",
+			content: "real",
+			seed: 1,
+			gameVersion: "0.1.0",
+			contentVersion: 1,
+			simVersion: 1,
+			schemaVersion: 1,
+		};
+		expect(careerFacts.schema.safeParse(fact).success).toBe(true);
+		expect(
+			careerFacts.schema.safeParse({ ...fact, sacking: false }).success,
+		).toBe(true);
+		expect(
+			careerFacts.schema.safeParse({ ...fact, sacking: "no" }).success,
+		).toBe(false);
+	});
+
+	it("records turning it on as a fact", () => {
+		const fact = { type: "career.sackingEnabled", position: 9 };
+		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
 	});
 });
 

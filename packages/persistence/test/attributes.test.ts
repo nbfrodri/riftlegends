@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { withTwentyFiveAttributes } from "../attributes";
-import { openCareer } from "../index";
+import { openCareer, SCHEMA_VERSION } from "../index";
 import { peek, tempDir } from "./toy";
 
 // Plan 34, N22 (#901): a career saved with twenty attributes per player opens
@@ -213,7 +213,7 @@ describe("a saved career of schema v2 (N22)", () => {
 			),
 		).toEqual(kept);
 		expect(table(path, "SELECT schema_version FROM meta")).toEqual([
-			{ schema_version: 5 },
+			{ schema_version: SCHEMA_VERSION },
 		]);
 	});
 

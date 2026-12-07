@@ -144,3 +144,59 @@ describe("one state and one position (C2)", () => {
 		expect(game.query("competition.schedule", {})).toEqual([]);
 	});
 });
+
+describe("the sacking option (plan 14 §6, D1 and D11)", () => {
+	it("is on by default, in the creation fact and in the state", () => {
+		const game = careerCore();
+		const [created] = game.send("career.create", forge);
+		expect(created).toMatchObject({ sacking: true });
+		expect(game.session().state.career?.sacking).toBe(true);
+	});
+
+	it("can start off", () => {
+		const game = careerCore();
+		const [created] = game.send("career.create", { ...forge, sacking: false });
+		expect(created).toMatchObject({ sacking: false });
+		expect(game.session().state.career?.sacking).toBe(false);
+	});
+
+	it("cannot be turned on later in a career that chose it (D11)", () => {
+		const game = careerCore();
+		game.send("career.create", { ...forge, sacking: false });
+		const before = game.session();
+		expect(game.attempt("career.enableSacking", {})).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action" },
+		});
+		expect(game.session()).toBe(before);
+	});
+
+	it("needs a career to be turned on", () => {
+		expect(careerCore().attempt("career.enableSacking", {})).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action" },
+		});
+	});
+
+	it("is turned on once in a career saved before the option (I6)", () => {
+		const game = careerCore();
+		game.send("career.create", { ...forge, sacking: false });
+		const { state } = game.session();
+		const { career } = state;
+		if (!career) throw new Error("no career");
+		game.restore({
+			...game.session(),
+			state: { ...state, career: { ...career, sackingChosen: false } },
+		});
+		expect(game.send("career.enableSacking", {})).toMatchObject([
+			{ type: "career.sackingEnabled" },
+		]);
+		expect(game.session().state.career?.sacking).toBe(true);
+		// Once on, it stays on and does not repeat.
+		expect(game.attempt("career.enableSacking", {})).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action" },
+		});
+		expect(game.session().state.career?.sacking).toBe(true);
+	});
+});
