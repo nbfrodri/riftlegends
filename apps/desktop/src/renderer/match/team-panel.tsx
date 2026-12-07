@@ -1,8 +1,8 @@
 import type { Side } from "@rift-legends/contracts";
-import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
 import { clockTime } from "./playback";
+import { TeamLogo } from "./team-logo";
 import type { TeamMap } from "./team-map";
 
 const objectives = ["grub", "dragon", "herald", "baron", "elder"] as const;
@@ -24,16 +24,18 @@ const row = {
 } as const;
 
 /**
- * One team's column beside the map (#876): its name, the towers it keeps and
+ * One team's column beside the map (#876): its logo (#1049), the towers it keeps and
  * the objectives it took, in its side colour. The structures themselves stand
  * on the map.
  */
 export function TeamPanel({
 	side,
+	id,
 	name,
 	view,
 }: {
 	side: Side;
+	id: string;
 	name: string;
 	view: TeamMap;
 }) {
@@ -58,11 +60,13 @@ export function TeamPanel({
 			data-side={side}
 			className={`flex min-h-0 min-w-0 flex-col gap-[clamp(6px,1.4vh,16px)] text-[clamp(13px,0.95vw,19px)] ${align}`}
 		>
-			<Tooltip content={name}>
-				<h2 className="truncate font-bold font-display text-(--side) text-[clamp(16px,1.35vw,28px)] leading-[1.1] tracking-[-0.045em]">
-					{name}
-				</h2>
-			</Tooltip>
+			<div className={`flex ${side === "red" ? "justify-end" : ""}`}>
+				<TeamLogo
+					id={id}
+					name={name}
+					className="h-[clamp(34px,5vh,56px)] w-auto max-w-full"
+				/>
+			</div>
 			<p className="text-muted">
 				{t("draft.match.towersStanding")}{" "}
 				<b className="whitespace-nowrap text-text">

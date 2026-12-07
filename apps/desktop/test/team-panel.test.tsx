@@ -29,6 +29,7 @@ test("the team panel lists its active buffs and the soul", async () => {
 	await renderInLocale(
 		<TeamPanel
 			side="blue"
+			id="forge"
 			name="Forge"
 			view={teamMap(
 				{ ...intact, soul: true, buffs: { ...intact.buffs, baron: 3 } },
@@ -53,8 +54,29 @@ test("the team panel lists its active buffs and the soul", async () => {
 
 test("a team without buffs lists none", async () => {
 	await renderInLocale(
-		<TeamPanel side="red" name="Shoal" view={teamMap(intact, 60)} />,
+		<TeamPanel side="red" id="shoal" name="Shoal" view={teamMap(intact, 60)} />,
 		"es-ES",
 	);
 	expect(screen.queryByRole("list", { name: "Efectos activos" })).toBeNull();
+});
+
+// #1049: a long name was cut off; the panel shows only the team's logo, with
+// its name as the accessible name and in the tooltip, and no name as text.
+test("the team panel is titled by its logo, not by the team's name as text", async () => {
+	await renderInLocale(
+		<TeamPanel
+			side="red"
+			id="hanwha"
+			name="Hanwha Life Esports"
+			view={teamMap(intact, 60)}
+		/>,
+		"es-ES",
+	);
+	const panel = screen.getByRole("region", {
+		name: "Estructuras y objetivos de Hanwha Life Esports",
+	});
+	expect(panel.textContent).not.toContain("Hanwha");
+	const logo = within(panel).getByRole("img", { name: "Hanwha Life Esports" });
+	expect(logo.getAttribute("data-tooltip")).toBe("Hanwha Life Esports");
+	expect(within(panel).queryByRole("heading", { level: 2 })).toBeNull();
 });
