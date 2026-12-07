@@ -1,3 +1,4 @@
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
@@ -40,20 +41,20 @@ export function TeamSummary({
 	}[] = [
 		{
 			key: "kills",
-			icon: <StatIcon stat="kda" size={16} />,
+			icon: <StatIcon stat="kda" size={18} />,
 			blue: game.kills.blue,
 			red: game.kills.red,
 		},
 		{
 			key: "gold",
-			icon: <StatIcon stat="gold" size={16} />,
+			icon: <StatIcon stat="gold" size={18} />,
 			blue: sum(game, "blue"),
 			red: sum(game, "red"),
 		},
 		...(objectives
 			? (["towers", "dragons", "barons"] as const).map((key) => ({
 					key,
-					icon: <MapIcon kind={icons[key]} size="size-4" />,
+					icon: <MapIcon kind={icons[key]} size="size-[18px]" />,
 					blue: objectives.blue[key],
 					red: objectives.red[key],
 				}))
@@ -113,12 +114,26 @@ export function TeamSummary({
 							scope="row"
 							className="px-1 py-0.5 text-center align-middle font-normal text-muted leading-none"
 						>
-							<span className="flex items-center justify-center gap-1">
-								{row.icon}
-								{row.key === "gold"
-									? t("draft.result.stats.gold")
-									: t(`draft.result.summary.${row.key}`)}
-							</span>
+							<Tooltip
+								content={
+									row.key === "gold"
+										? t("draft.result.stats.gold")
+										: t(`draft.result.summary.${row.key}`)
+								}
+							>
+								<span
+									// biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip opens on keyboard focus.
+									tabIndex={0}
+									className="flex items-center justify-center"
+								>
+									{row.icon}
+									<span className="sr-only">
+										{row.key === "gold"
+											? t("draft.result.stats.gold")
+											: t(`draft.result.summary.${row.key}`)}
+									</span>
+								</span>
+							</Tooltip>
 						</th>
 						{value(second, false, row[second], row[first])}
 					</tr>
