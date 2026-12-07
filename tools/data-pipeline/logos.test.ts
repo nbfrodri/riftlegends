@@ -192,6 +192,48 @@ describe("buildLogos", () => {
 		expect(result.unmatched[0]?.reason).toBe("no usable logo URL");
 	});
 
+	it("keeps the previous logo of a team the API no longer lists", async () => {
+		const { client } = setup(() => new Response(png));
+		const previous = {
+			team: "Nobody",
+			url: "https://static.lolesports.com/teams/nobody.png",
+			sha256: sha(png),
+			size: png.length,
+			mime: "image/png" as const,
+		};
+		const result = await buildLogos(client, teams, [previous]);
+		expect(result.logos.map((logo) => logo.team)).toEqual([
+			"KT Rolster",
+			"Nobody",
+			"T1",
+			"Team Liquid",
+		]);
+		expect(result.logos.find((logo) => logo.team === "Nobody")).toEqual(
+			previous,
+		);
+		expect(result.unmatched).toEqual([
+			{
+				team: "Nobody",
+				league: "LCK",
+				reason: "no team in the league (kept the previous logo)",
+			},
+		]);
+	});
+
+	it("keeps the previous logo when the new image fails", async () => {
+		const { client } = setup(() => new Response("", { status: 403 }));
+		const previous = {
+			team: "T1",
+			url: "https://static.lolesports.com/teams/old-t1.png",
+			sha256: sha(png),
+			size: png.length,
+			mime: "image/png" as const,
+		};
+		const result = await buildLogos(client, teams.slice(0, 1), [previous]);
+		expect(result.logos).toEqual([previous]);
+		expect(result.unmatched[0]?.reason).toMatch(/kept the previous logo/);
+	});
+
 	it("reuses the cache offline", async () => {
 		const first = setup(() => new Response(png));
 		await buildLogos(first.client, teams.slice(0, 1));
@@ -242,5 +284,42 @@ describe("writeLogos", () => {
 		expect(first.unmatched.length + first.logos).toBe(first.teams.length);
 		await run();
 		expect(await readFile(join(out, "logos.json"), "utf8")).toBe(text);
+	});
+
+	it("keeps the logos of the last snapshot when the images fail", async () => {
+		const out = join(cacheDir, "real");
+		await mkdir(out);
+		const read = (file: string) =>
+			readFile(
+				new URL(`../../packages/core/content/real/${file}`, import.meta.url),
+				"utf8",
+			);
+		await writeFile(join(out, "lck.json"), await read("lck.json"));
+		const previous = realLogosSchema.parse(
+			JSON.parse(await read("logos.json")),
+		);
+		await writeFile(join(out, "logos.json"), JSON.stringify(previous));
+		await writeLogos({
+			cacheDir: join(cacheDir, "raw"),
+			outputDir: out,
+			fetch: async (input) =>
+				String(input) === teamsUrl
+					? Response.json(fixture)
+					: new Response("", { status: 403 }),
+			now: () => 1000,
+			sleep: async () => {},
+		});
+		const written = realLogosSchema.parse(
+			JSON.parse(await readFile(join(out, "logos.json"), "utf8")),
+		);
+		const lck = new Set(
+			JSON.parse(await read("lck.json")).teams.map(
+				({ id }: { id: string }) => id,
+			),
+		);
+		expect(written.logos).toEqual(
+			previous.logos.filter(({ team }) => lck.has(team)),
+		);
+		expect(written.logos.length).toBeGreaterThan(0);
 	});
 });
