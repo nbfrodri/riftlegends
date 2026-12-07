@@ -23,10 +23,14 @@ export const measureCard = (card: Locator): Promise<CardFit> =>
 			.filter((dt) => {
 				const range = document.createRange();
 				range.selectNodeContents(dt);
-				return range.getClientRects().length > 1 || dt.scrollWidth > dt.clientWidth;
+				return (
+					range.getClientRects().length > 1 || dt.scrollWidth > dt.clientWidth
+				);
 			})
 			.map((dt) => dt.textContent ?? "");
-		const rowHeights = names.map((dt) => Math.round(rect(dt.parentElement ?? dt).height));
+		const rowHeights = names.map((dt) =>
+			Math.round(rect(dt.parentElement ?? dt).height),
+		);
 		const chart = root.querySelector('[data-slot="radar-chart"]');
 		if (!chart) throw new Error("no radar");
 		const box = rect(chart);
@@ -48,7 +52,10 @@ export const measureCard = (card: Locator): Promise<CardFit> =>
 		// The radar sits to the right of the stats: the gap is horizontal
 		// unless a stat block is beside it vertically, then it is vertical.
 		const gaps = stats.map((s) => {
-			const dx = Math.max(left - s.right, s.left - Math.max(...shapes.map((r) => r.right)));
+			const dx = Math.max(
+				left - s.right,
+				s.left - Math.max(...shapes.map((r) => r.right)),
+			);
 			const top = Math.min(...shapes.map((r) => r.top));
 			const bottom = Math.max(...shapes.map((r) => r.bottom));
 			const dy = Math.max(top - s.bottom, s.top - bottom);

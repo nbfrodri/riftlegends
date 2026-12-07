@@ -214,13 +214,7 @@ describe("player card (U5)", () => {
 	test("plan 34 (N5): each area lists five attributes; work ethic says it counts in training and scrims", async () => {
 		const card = await kilnaraCard();
 		const areas = {
-			Lane: [
-				"Laning",
-				"Farming",
-				"Wave management",
-				"Lane pressure",
-				"Matchups",
-			],
+			Lane: ["Laning", "Farming", "Waves", "Pressure", "Matchups"],
 			Fight: [
 				"Teamfights",
 				"Mechanics",
@@ -243,7 +237,11 @@ describe("player card (U5)", () => {
 			expect(
 				within(section)
 					.getAllByRole("term")
-					.map((term) => term.textContent),
+					.map(
+						(term) =>
+							term.querySelector("[aria-hidden]")?.textContent ??
+							term.textContent,
+					),
 			).toEqual(labels);
 		}
 		// The short label keeps the full name in its tooltip (user, 02-12).

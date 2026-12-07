@@ -9,7 +9,11 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerPhotoSrc } from "../../assets";
-import { ATTRIBUTE_AREAS, areaAverage } from "../../attribute-areas";
+import {
+	ATTRIBUTE_AREAS,
+	areaAverage,
+	SHORT_ATTRIBUTES,
+} from "../../attribute-areas";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
 import { useDraftContent } from "../session";
@@ -166,6 +170,40 @@ export function InspectionPanel(props: {
 	);
 }
 
+type TFunction = ReturnType<typeof useTranslation>["t"];
+
+/** The short label of an attribute, when it has one different from its name. */
+function shortLabel(attribute: PlayerAttribute, t: TFunction) {
+	if (!(SHORT_ATTRIBUTES as readonly PlayerAttribute[]).includes(attribute))
+		return undefined;
+	const short = t(
+		`draft.board.attrShort.${attribute as (typeof SHORT_ATTRIBUTES)[number]}`,
+	);
+	return short === t(`draft.board.attr.${attribute}`) ? undefined : short;
+}
+
+/** What an attribute means; behind a short label it starts with the full name. */
+function attributeHelp(attribute: PlayerAttribute, t: TFunction) {
+	const help = t(`draft.board.attrHelp.${attribute}`);
+	return shortLabel(attribute, t)
+		? `${t(`draft.board.attr.${attribute}`)}. ${help}`
+		: help;
+}
+
+/** An attribute's short label, with its full name for the screen reader (#1039). */
+function AttributeName({ attribute }: { attribute: PlayerAttribute }) {
+	const { t } = useTranslation();
+	const full = t(`draft.board.attr.${attribute}`);
+	const short = shortLabel(attribute, t);
+	if (!short) return full;
+	return (
+		<>
+			<span aria-hidden="true">{short}</span>
+			<span className="sr-only">{full}</span>
+		</>
+	);
+}
+
 /** The average of an area next to its title (#858), on the level scale. */
 function AreaAverage({ value }: { value: number }) {
 	const { t } = useTranslation();
@@ -278,10 +316,10 @@ export function PlayerAttributes({
 													? t("draft.board.lowRelevance")
 													: undefined
 											}
-											content={t(`draft.board.attrHelp.${key}`)}
+											content={attributeHelp(key, t)}
 										>
-											<dt className="text-muted">
-												{t(`draft.board.attr.${key}`)}
+											<dt className="min-w-0 whitespace-nowrap text-muted">
+												<AttributeName attribute={key} />
 											</dt>
 										</Tooltip>
 										<dd
