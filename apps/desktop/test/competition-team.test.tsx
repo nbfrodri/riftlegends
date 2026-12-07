@@ -147,15 +147,13 @@ describe("team page (U8)", () => {
 		// K/D/A as the average of a game, with one decimal (#1077).
 		const perGame = /^\d+\.\d\/\d+\.\d\/\d+\.\d$/;
 		expect(within(first).getByText(perGame)).toBeTruthy();
-		// The KDA ratio and DPM follow: whole number, damage x 60 / seconds.
+		// DPM follows: whole number, damage x 60 / seconds.
 		const headers = within(roster).getAllByRole("columnheader");
 		const kda = headers.findIndex((h) => h.textContent?.includes("K/D/A"));
 		const cells = within(first).getAllByRole("cell");
 		expect(cells[kda]?.textContent).toMatch(perGame);
-		expect(cells[kda + 1]?.textContent).toMatch(/^\d+\.\d\d$/);
-		expect(headers[kda + 1]?.textContent).toContain("KDA");
-		expect(headers[kda + 2]?.textContent).toContain("DPM");
-		expect(cells[kda + 2]?.textContent).toMatch(/^\d+$/);
+		expect(headers[kda + 1]?.textContent).toContain("DPM");
+		expect(cells[kda + 1]?.textContent).toMatch(/^\d+$/);
 		expect(
 			within(
 				screen.getByRole("list", { name: "Most played champions" }),

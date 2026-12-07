@@ -56,7 +56,7 @@ export function TeamSummary({ profile }: { profile: TeamProfile }) {
 				<Item label={t("competition.team.killsPerGame")}>{kills}</Item>
 			)}
 			{kda !== null && games > 0 && (
-				<Item label={t("competition.team.column.ratio")}>{kda}</Item>
+				<Item label={t("competition.team.kda")}>{kda}</Item>
 			)}
 			{stats.averageDuration !== null && (
 				<Item label={t("competition.team.duration")}>

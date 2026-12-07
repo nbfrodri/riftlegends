@@ -19,7 +19,7 @@ import { useContentDatabase } from "../season";
 import { average, dpmOf, type TeamProfile } from "./team-text";
 
 // The roster with each player's season: photo (silhouette without one), flag,
-// role, level on the shared color scale, games, K/D/A per game, KDA and DPM.
+// role, level on the shared color scale, games, K/D/A per game and DPM.
 
 type Player = TeamProfile["players"][number];
 type Line = TeamProfile["stats"]["players"][number];
@@ -137,23 +137,7 @@ export function TeamRoster({
 						: "—";
 				},
 				numeric: true,
-				width: "9rem",
-			},
-			{
-				id: "ratio",
-				header: t("competition.team.column.ratio"),
-				value: (row) => (row.line ? kdaRatio(row.line) : -1),
-				cell: (row) =>
-					row.line
-						? average(
-								row.line.kills + row.line.assists,
-								Math.max(row.line.deaths, 1),
-								i18n.language,
-								2,
-							)
-						: "—",
-				numeric: true,
-				width: "5rem",
+				width: "8rem",
 			},
 			{
 				id: "dpm",

@@ -1626,7 +1626,7 @@
 	"competition.team.column.player": "Player",
 	"competition.team.column.rating": "Rating",
 	"competition.team.column.kda": "K/D/A",
-	"competition.team.column.ratio": "KDA",
+	"competition.team.kda": "KDA",
 	"competition.team.winRate": "Games won",
 	"competition.team.killsPerGame": "Kills per game",
 	"competition.team.form": "Form",

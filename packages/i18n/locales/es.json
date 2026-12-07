@@ -1626,7 +1626,7 @@
 	"competition.team.column.player": "Jugador",
 	"competition.team.column.rating": "Nivel",
 	"competition.team.column.kda": "K/D/A",
-	"competition.team.column.ratio": "KDA",
+	"competition.team.kda": "KDA",
 	"competition.team.winRate": "Partidas ganadas",
 	"competition.team.killsPerGame": "Kills por partida",
 	"competition.team.form": "Forma",
