@@ -273,6 +273,24 @@ export function PlayerDialog({
 						<X size={20} aria-hidden />
 					</button>
 				</header>
+				{/* "Compare with" has a row of its own, above the stats and over the radar's column (#1076). */}
+				<div className="-mb-[clamp(4px,1vh,16px)] grid grid-cols-[minmax(0,1fr)_clamp(240px,19vw,360px)] gap-[clamp(24px,2.4vw,44px)]">
+					<div className="col-start-2 flex items-center gap-2 text-[clamp(13px,2vh,17px)]">
+						<span aria-hidden="true" className="shrink-0 text-muted">
+							{t("playerRadar.compare")}
+						</span>
+						<SearchSelect
+							label={t("playerRadar.compare")}
+							searchLabel={t("playerRadar.search")}
+							empty={t("database.filters.noMatch")}
+							groups={options.groups}
+							suggestions={options.suggestions}
+							value={compareId}
+							onChange={setCompareId}
+							className="min-w-0 flex-1"
+						/>
+					</div>
+				</div>
 				<div className="grid flex-1 grid-cols-[minmax(0,1fr)_clamp(240px,19vw,360px)] gap-[clamp(24px,2.4vw,44px)]">
 					<div className="flex flex-col justify-between gap-[clamp(12px,2.2vh,32px)]">
 						<PlayerAttributes
@@ -291,25 +309,8 @@ export function PlayerDialog({
 					{/* The radar takes the height of the attributes and pool beside it,
 					    never more, so the card still fits without scrolling (#858). */}
 					<div className="relative min-h-[clamp(220px,36vh,420px)]">
-						<div className="absolute inset-0 flex flex-col gap-[clamp(4px,1vh,10px)] pt-[clamp(6px,1.1vh,14px)]">
-							<div className="flex items-center gap-2 text-[clamp(13px,2vh,17px)]">
-								<span aria-hidden="true" className="shrink-0 text-muted">
-									{t("playerRadar.compare")}
-								</span>
-								<SearchSelect
-									label={t("playerRadar.compare")}
-									searchLabel={t("playerRadar.search")}
-									empty={t("database.filters.noMatch")}
-									groups={options.groups}
-									suggestions={options.suggestions}
-									value={compareId}
-									onChange={setCompareId}
-									className="min-w-0 flex-1"
-								/>
-							</div>
-							<div className="min-h-0 flex-1">
-								<AttributeRadar player={player} compare={compared} />
-							</div>
+						<div className="absolute inset-0">
+							<AttributeRadar player={player} compare={compared} />
 						</div>
 					</div>
 				</div>
