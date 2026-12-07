@@ -25,6 +25,30 @@ export async function hoverTooltip(
 		});
 	}
 	const tooltip = trigger.page().getByRole("tooltip");
+	// A trigger that is still being laid out or animated (a bracket card, a
+	// radar label) moves from under the pointer and never gets the hover
+	// (#961, #1123): wait until it is visible and has not moved for two
+	// frames.
+	await expect(trigger).toBeVisible();
+	await trigger.evaluate(
+		(el) =>
+			new Promise<void>((resolve) => {
+				const key = () => {
+					const { x, y, width, height } = el.getBoundingClientRect();
+					return `${x},${y},${width},${height}`;
+				};
+				let last = key();
+				let still = 0;
+				const frame = () => {
+					const now = key();
+					still = now === last ? still + 1 : 0;
+					last = now;
+					if (still >= 2) resolve();
+					else requestAnimationFrame(frame);
+				};
+				requestAnimationFrame(frame);
+			}),
+	);
 	// On Windows the OS pointer can still move the hover away right after
 	// Playwright's, and the tooltip closes or never opens (#961). A user just
 	// moves the mouse again: so does the test, up to three times, each with
