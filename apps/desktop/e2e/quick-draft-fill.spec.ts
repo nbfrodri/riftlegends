@@ -169,10 +169,10 @@ test("#876: side and order, roles, game plan and results fill the window at ever
 		"game-plan": () => [appWindow.getByRole("group", { name: "Riesgo" })],
 		"game-result": () => [
 			appWindow.getByRole("table", { name: "Resumen de equipo" }),
-			appWindow.getByRole("heading", { name: "Tres disputas decisivas" }),
+			appWindow.getByRole("img", { name: /^Ventaja de oro por minuto/ }),
 		],
 		"series-result": () => [
-			appWindow.getByRole("table", { name: "Recorrido de la serie" }),
+			// #1081: the recap is as tall as its maps, so only the differences fill.
 			appWindow.getByRole("table", { name: "Diferencias por rol" }),
 		],
 	};
