@@ -138,13 +138,21 @@ test.describe("with the fictional set (test seam)", () => {
 		const option = appWindow.getByRole("option", { name: /^Tidewren/ });
 		await expect(option).toBeVisible();
 		await option.click();
+		// The radar draws the second player after the click; hovering before
+		// that lands on an axis label that is about to be replaced, and its
+		// tooltip closes with it (#961).
+		await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
+		await expect(chart.locator(".recharts-radar")).toHaveCount(2);
+		await expect(
+			appWindow.getByRole("group", { name: "Similar level" }),
+		).toBeHidden();
 		// The axis tooltip shows over the modal card too, even when the pointer
 		// gets there while the list still closes and gives focus back (#894).
-		const tooltip = await hoverTooltip(
+		await hoverTooltip(
 			electronApp,
 			card.locator('[data-slot="radar-axis"]').first(),
+			(tip) => expect(tip).toContainText("Average of"),
 		);
-		await expect(tooltip).toContainText("Average of");
 		await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
 		await expect(
 			card.getByRole("list", { name: "Profile by area: Kilnara and Tidewren" }),

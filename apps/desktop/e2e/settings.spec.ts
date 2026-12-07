@@ -8,8 +8,14 @@ test("T9: opens a new window while the previous process is still quitting", asyn
 	const first = await launchApp({ playwright }, options);
 	try {
 		await first.firstWindow();
+		// The app holds its first quit while its core closes, then quits again
+		// (plan 28). Holding every quit, not just the first, keeps this process
+		// alive and still quitting until the test lets it go (#963); holding
+		// only the first lets it exit at any moment while the test polls it.
 		await first.evaluate(({ app, BrowserWindow }) => {
-			app.once("before-quit", (event) => event.preventDefault());
+			app.on("before-quit", (event) => {
+				if (!Reflect.get(globalThis, "allowQuit")) event.preventDefault();
+			});
 			BrowserWindow.getAllWindows()[0]?.close();
 		});
 		await expect
@@ -27,6 +33,7 @@ test("T9: opens a new window while the previous process is still quitting", asyn
 			await second.close();
 		}
 	} finally {
+		await first.evaluate(() => Reflect.set(globalThis, "allowQuit", true));
 		await first.close();
 	}
 });
