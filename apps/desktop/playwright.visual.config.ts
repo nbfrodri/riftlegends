@@ -5,6 +5,8 @@ import { defineConfig } from "@playwright/test";
 // e2e/visual/README.md. The path has no platform suffix on purpose, because the
 // tests skip on every other platform.
 export default defineConfig({
+	// Local Linux runs go to a virtual display (#1129).
+	globalSetup: "./e2e/virtual-display.ts",
 	testDir: "e2e/visual",
 	snapshotPathTemplate: "{testDir}/__screenshots__/{testFilePath}/{arg}{ext}",
 	expect: {

@@ -7,6 +7,7 @@ import {
 
 import { withLaunchRetry } from "./launch-retry";
 import { installTestCache } from "./test-cache";
+import { onDisplay, VIRTUAL_DISPLAY } from "./virtual-display";
 
 export { expect } from "@playwright/test";
 
@@ -25,9 +26,15 @@ export async function emulateFocus(page: Page): Promise<void> {
 // cold runner that failed start lasts seconds and dies with the first window
 // of each worker already open, and once in a while that window stops
 // painting. Starting in software gives the same pixels (the visual baselines
-// pass) without the failed start. Local runs keep the GPU, which S1 measures.
+// pass) without the failed start. Local runs on the desktop keep the GPU,
+// which S1 measures; on the local virtual display (#1129) they start in
+// software, as on CI.
+const display = process.env[VIRTUAL_DISPLAY];
 const gpuArgs =
-	process.platform === "linux" && process.env.CI ? ["--disable-gpu"] : [];
+	process.platform === "linux" && (process.env.CI || display)
+		? ["--disable-gpu"]
+		: [];
+const baseEnv = display ? onDisplay(process.env, display) : process.env;
 
 // Chromium's --lang sets app.getLocale() on every platform, so the UI
 // language does not depend on the machine running the tests.
@@ -53,9 +60,7 @@ export function launchApp(
 			chromiumSandbox: true,
 			env: {
 				...(Object.fromEntries(
-					Object.entries(process.env).filter(
-						([, value]) => value !== undefined,
-					),
+					Object.entries(baseEnv).filter(([, value]) => value !== undefined),
 				) as Record<string, string>),
 				RIFT_E2E_CONTENT: "fictional",
 				// The AI's short fixed pause unless a test asks otherwise (#1010).
