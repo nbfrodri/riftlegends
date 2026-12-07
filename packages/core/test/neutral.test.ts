@@ -56,7 +56,10 @@ describe("C1 · neutral switches", () => {
 					spells: noSpells,
 				},
 				// The tower gold of K16 (#339) goes back to what it was.
-				economy: { ...rules.economy, tower: 1600 },
+				economy: {
+					...rules.economy,
+					towers: { outer: 1600, inner: 1600, inhibitor: 1600, nexus: 1600 },
+				},
 			},
 		};
 		expect(played(neutral)).toBe(golden("neutral-42.golden"));

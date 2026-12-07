@@ -1,0 +1,150 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { lazy } from "../test/lazy";
+import {
+	pushChance,
+	STRUCTURE_CONTESTS,
+	takeChance,
+} from "./contests/structures";
+import { matchSetup } from "./fixtures/setup";
+import { playMinute } from "./loop";
+import { gameSecond } from "./player-state";
+import { createMatch, type MatchState } from "./state";
+
+// Plan 38, E4, E5 and C2 (#1115): the pushes of the minute start when the
+// outer towers lose their plating, go for what is weakest and still close
+// the game only through the old valve.
+
+const base = lazy(() => createMatch(matchSetup()));
+const [push] = STRUCTURE_CONTESTS;
+if (!push) throw new Error("The structure contests have no push");
+
+const at = (minute: number, second = 0) => gameSecond(minute, second);
+
+describe("E4 · pushes start at 15:00", () => {
+	it("is due from the 16th minute of the game, not before", () => {
+		expect(push.due({ ...base(), minute: 15 })).toBe(false);
+		expect(push.due({ ...base(), minute: 16 })).toBe(true);
+	});
+
+	it("takes no structure before then, whatever the seed (property)", () => {
+		fc.assert(
+			fc.property(fc.integer({ min: 1, max: 5000 }), (seed) => {
+				const state = createMatch(matchSetup({ seed }));
+				const { events } = playMinute(
+					{ ...state, minute: 14 },
+					STRUCTURE_CONTESTS,
+				);
+				expect(events).toEqual([]);
+			}),
+			{ numRuns: 60 },
+		);
+	});
+
+	it("takes structures from the minute 16", () => {
+		let taken = 0;
+		for (let seed = 1; seed <= 80; seed++) {
+			const state = createMatch(matchSetup({ seed }));
+			const { events } = playMinute(
+				{ ...state, minute: 15 },
+				STRUCTURE_CONTESTS,
+			);
+			taken += events.length;
+		}
+		expect(taken).toBeGreaterThan(0);
+	});
+});
+
+/** Red's base open, with its nexus towers back or down as `nexusTowers` says. */
+const withBase = (nexusTowers: readonly [number, number]): MatchState => ({
+	...base(),
+	minute: 30,
+	red: {
+		...base().red,
+		towers: { top: 3, mid: 3, bot: 3 },
+		inhibitors: { top: at(40, 0), mid: 0, bot: 0 },
+		nexusTowers,
+	},
+});
+
+describe("E5 · the chance of a push goes down with the health of the tower", () => {
+	const chance = (state: MatchState, tier: 1 | 2 | 3 | 4, second = at(20, 0)) =>
+		pushChance(state, "blue", { kind: "tower", tier }, second);
+
+	it("the outer tower falls less than the inner one, and the inhibitor tower more", () => {
+		const state = { ...base(), minute: 20 };
+		expect(chance(state, 1)).toBeLessThan(chance(state, 2));
+		expect(chance(state, 3)).toBeGreaterThan(chance(state, 2));
+		expect(chance(state, 4)).toBeGreaterThan(chance(state, 3));
+	});
+
+	it("the inner tower is the reference: it falls at the take chance of the side", () => {
+		const state = { ...base(), minute: 20 };
+		expect(chance(state, 2)).toBe(takeChance(state, "blue"));
+	});
+
+	it("the outer tower is easier to take as its plating decays, until 15:00", () => {
+		const state = { ...base(), minute: 16 };
+		expect(chance(state, 1, at(12, 0))).toBeLessThan(
+			chance(state, 1, at(14, 0)),
+		);
+		expect(chance(state, 1, at(15, 0))).toBe(chance(state, 1, at(30, 0)));
+	});
+
+	it("a rebuilt nexus tower falls more than a whole one", () => {
+		const whole = chance(withBase([0, 0]), 4, at(30, 0));
+		const rebuilt = chance(withBase([at(25, 0), 0]), 4, at(30, 0));
+		expect(rebuilt).toBeGreaterThan(whole);
+	});
+
+	it("never goes over 10,000, however many buffs the side has (property)", () => {
+		fc.assert(
+			fc.property(
+				fc.constantFrom(1, 2, 3, 4) as fc.Arbitrary<1 | 2 | 3 | 4>,
+				fc.integer({ min: at(16), max: at(60) }),
+				(tier, second) => {
+					const buffed: MatchState = {
+						...withBase([at(25, 0), at(25, 0)]),
+						blue: {
+							...base().blue,
+							grubs: 3,
+							buffs: { herald: 99, baron: 99, elder: 99 },
+						},
+					};
+					const value = pushChance(
+						buffed,
+						"blue",
+						{ kind: "tower", tier },
+						second,
+					);
+					expect(value).toBeLessThanOrEqual(10_000);
+					expect(value).toBeGreaterThan(0);
+				},
+			),
+		);
+		const buffed: MatchState = {
+			...withBase([at(25, 0), at(25, 0)]),
+			blue: { ...base().blue, buffs: { herald: 99, baron: 99, elder: 99 } },
+		};
+		expect(
+			pushChance(buffed, "blue", { kind: "tower", tier: 4 }, at(30, 0)),
+		).toBe(10_000);
+	});
+});
+
+describe("C2 · a push takes the nexus only through the valve", () => {
+	const chance = (minute: number) =>
+		pushChance(
+			{ ...withBase([0, 0]), minute },
+			"blue",
+			{ kind: "nexus" },
+			at(minute, 0),
+		);
+
+	it("is a small share of the take chance at minute 30 and grows after it", () => {
+		const state = { ...withBase([0, 0]), minute: 30 };
+		expect(chance(30)).toBe(takeChance(state, "blue") / 50);
+		expect(chance(31)).toBe(chance(30) * 4);
+		expect(chance(32)).toBeGreaterThan(chance(31));
+	});
+});

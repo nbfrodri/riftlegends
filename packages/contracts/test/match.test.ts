@@ -494,7 +494,7 @@ describe("MatchContent", () => {
 				passive: 1200,
 				kill: 300,
 				assist: 150,
-				tower: 550,
+				towers: { outer: 850, inner: 125, inhibitor: 125, nexus: 250 },
 				rebuiltNexusTower: 250,
 				inhibitor: 50,
 				grub: 150,

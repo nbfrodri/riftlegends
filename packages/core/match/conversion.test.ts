@@ -20,6 +20,7 @@ import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
 import { gameSecond, startPlayers } from "./player-state";
 import { applyEvents, createMatch, type MatchState, other } from "./state";
+import { effectiveHealth, siegeSeconds, structureSeconds } from "./turrets";
 
 const base = lazy(() => createMatch(matchSetup()));
 const { rules } = fictionalMatchContent;
@@ -64,6 +65,10 @@ function fight(
 }
 
 const at = (minute: number, second: number) => gameSecond(minute, second);
+
+/** Seconds the siege of a tower of `tier` takes at second `now` of the game (plan 38). */
+const seconds = (tier: 1 | 2 | 3 | 4, now: number, rebuilt = false) =>
+	siegeSeconds(COST.tower, effectiveHealth(tier, now, rebuilt), now);
 
 /** The state with the rival of the window down until it ends, as a won fight leaves it. */
 const dead = (state: MatchState): MatchState => {
@@ -185,7 +190,10 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			side: "blue",
 			second: 5,
 		});
-		expect(window).toMatchObject({ at: open.at + COST.tower, started: true });
+		expect(window).toMatchObject({
+			at: open.at + seconds(1, open.at),
+			started: true,
+		});
 	});
 
 	it("goes for a baron that is up before the towers", () => {
@@ -233,7 +241,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		const open: ConversionWindow = {
 			side: "blue",
 			at: at(31, 10),
-			until: at(31, 10) + COST.tower + 1,
+			until: at(31, 10) + seconds(1, at(31, 10)) + seconds(2, at(31, 10)) + 1,
 			lead: 5,
 			started: false,
 		};
@@ -246,7 +254,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		const next = playMinute(dead(state), []);
 		expect(next.events.map((e) => [e.minute, e.kind, e.second])).toEqual([
 			[31, "tower", 10],
-			[31, "tower", 10 + COST.tower],
+			[31, "tower", 10 + seconds(1, at(31, 10))],
 		]);
 		expect(next.state.window).toBeNull();
 	});
@@ -369,7 +377,10 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		expect(end.winner).toBe("blue");
 		const short = chain({
 			...closed,
-			window: { ...long, until: at(30, 0) + COST.inhibitor },
+			window: {
+				...long,
+				until: at(30, 0) + structureSeconds(COST.inhibitor, at(30, 0)) + 1,
+			},
 		});
 		expect(short.kinds).toEqual(["inhibitor"]);
 	});
@@ -379,7 +390,7 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		const short: ConversionWindow = {
 			side: "blue",
 			at: at(30, 0),
-			until: at(30, 0) + COST.tower + 1,
+			until: at(30, 0) + 2 * seconds(4, at(30, 0)) + 1,
 			lead: 5,
 			started: false,
 		};
@@ -446,14 +457,14 @@ describe("D8 · closing the game after an ace (#530)", () => {
 			);
 		const fresh = take([0, 0]);
 		expect(fresh.events[0]).toMatchObject({ kind: "tower", tier: 4 });
-		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.tower);
-		expect(fresh.window?.at).toBe(window.at + COST.tower);
+		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.towers.nexus);
+		expect(fresh.window?.at).toBe(window.at + seconds(4, window.at));
 		const rebuilt = take([at(25, 0), 0]);
 		expect(rebuilt.events[0]).toMatchObject({ kind: "tower", tier: 4 });
 		expect(rebuilt.events[0]?.gold.blue).toBe(rules.economy.rebuiltNexusTower);
 		expect(rules.economy.rebuiltNexusTower).toBe(250);
-		// 40 % of the tower's seconds, rounded down.
-		const part = COST.tower * 40;
-		expect(rebuilt.window?.at).toBe(window.at + (part - (part % 100)) / 100);
+		// 40 % of the health, so about 40 % of the seconds.
+		expect(rebuilt.window?.at).toBe(window.at + seconds(4, window.at, true));
+		expect(seconds(4, window.at, true)).toBeLessThan(seconds(4, window.at));
 	});
 });

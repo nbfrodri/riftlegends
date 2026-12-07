@@ -192,7 +192,12 @@ describe("M3 · map rules", () => {
 			const fell: Record<Side, number[]> = { blue: [], red: [] };
 			for (const e of events) {
 				const pay: Record<string, number> = {
-					tower: economy.tower,
+					tower: [
+						economy.towers.outer,
+						economy.towers.inner,
+						economy.towers.inhibitor,
+						economy.towers.nexus,
+					][(e.tier ?? 1) - 1] as number,
 					inhibitor: economy.inhibitor,
 					dragon: economy.dragon,
 					herald: economy.herald,
@@ -209,7 +214,7 @@ describe("M3 · map rules", () => {
 					);
 					if (e.gold[e.side] === economy.rebuiltNexusTower)
 						expect(back).toBe(true);
-					else expect(e.gold[e.side]).toBe(economy.tower);
+					else expect(e.gold[e.side]).toBe(economy.towers.nexus);
 					fell[owner].push(at);
 				} else expect(e.gold[e.side]).toBe(amount);
 				expect(e.gold[other(e.side)]).toBe(0);
