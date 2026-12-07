@@ -15,15 +15,15 @@ export const playerTracks = {
 } as const;
 /** The player name and header share the same track and centre. */
 export const nameAlign = {
-	blue: "col-start-4 ml-1 min-w-0 text-center",
-	red: "col-start-1 row-start-1 mr-1 min-w-0 text-center",
+	blue: "col-start-4 min-w-0 text-center",
+	red: "col-start-1 row-start-1 min-w-0 text-center",
 } as const;
 
 /** «Player» header, aligned like the names below it (#548). */
 function PlayerHeader({ side }: { side: Side }) {
 	const { t } = useTranslation();
 	return (
-		<th scope="col" className="px-1!">
+		<th scope="col" className="px-0.5!">
 			<span className={playerTracks[side]}>
 				<span className={`truncate ${nameAlign[side]}`}>
 					{t("draft.match.faceToFace.player")}
@@ -34,7 +34,7 @@ function PlayerHeader({ side }: { side: Side }) {
 }
 
 const columns = ["kda", "cs", "gold"] as const;
-export const statCellAlign = "px-1.5 tabular-nums text-center";
+export const statCellAlign = "px-1 tabular-nums text-center";
 function StatHeader({ column }: { column: (typeof columns)[number] }) {
 	const { t } = useTranslation();
 	return (
