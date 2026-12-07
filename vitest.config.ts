@@ -61,6 +61,8 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/attributes.test.ts",
 		// Opens a v3 career with the real content: 4 to 5 s on Linux (#934).
 		"packages/persistence/test/rules.test.ts",
+		// Opens a v2 and a v3 career with the real content: 2 s each on an idle Linux (#1119).
+		"packages/persistence/test/migrations.test.ts",
 	],
 	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
 	"desktop-dom": [
