@@ -406,9 +406,8 @@ test.each([
 			/>,
 			locale,
 		);
-		// #1014: short tags; the whole sentence is the name and the tooltip.
+		// #1014: short tags; the whole sentence is the name (#1050: the tooltip has sections).
 		const causes = screen.getByRole("img", { name: text });
-		expect(causes.getAttribute("data-tooltip")).toBe(text);
 		const spells = [
 			...causes.querySelectorAll<HTMLElement>("[data-cause-tag]"),
 		].map((tag) => tag.parentElement as HTMLElement);

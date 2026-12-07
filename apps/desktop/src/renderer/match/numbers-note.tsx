@@ -18,15 +18,33 @@ const SIDES = ["blue", "red"] as const;
  * each team's role icons and the dead ones dimmed (#1014); the sentence is the
  * accessible name and the tooltip.
  */
-export function NumbersNote({
-	event,
-}: {
-	event: Pick<MatchEvent, "kind" | "side" | "down">;
-}) {
-	const { t, i18n } = useTranslation();
+type NumbersEvent = Pick<MatchEvent, "kind" | "side" | "down">;
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+/** The side with fewer players up first; on a tie, the event's own side. */
+function byPlayersUp(
+	event: NumbersEvent,
+	down: NonNullable<MatchEvent["down"]>,
+) {
+	const up = (side: Side) => 5 - down[side].length;
+	const [first, second] = [...SIDES].sort(
+		(a, b) => up(a) - up(b) || (a === event.side ? -1 : 1),
+	) as [Side, Side];
+	return { first, second, up };
+}
+
+/**
+ * The sentence of a contest's numbers, «Contested 1 against 4: …», or none
+ * when the event records no deaths. It names the marker and, in the event's
+ * tooltip, one of its points (#1050).
+ */
+export function numbersSentence(
+	event: NumbersEvent,
+	t: Translate,
+	list: Intl.ListFormat,
+) {
 	const { down } = event;
 	if (!down) return null;
-	const list = new Intl.ListFormat(i18n.language);
 	const roles = (items: readonly Role[]) =>
 		list.format(
 			items.map((role) =>
@@ -40,7 +58,36 @@ export function NumbersNote({
 			count: items.length,
 			roles: roles(items),
 		});
-	const marker = (sentence: string, children: ReactNode) => (
+	if (event.kind === "lane") {
+		const short = SIDES.find((side) => down[side].length > 0) as Side;
+		return t("draft.match.numbers.lane", { down: missing(down[short]) });
+	}
+	const { first, second, up } = byPlayersUp(event, down);
+	const text = t(
+		event.kind === "fight"
+			? "draft.match.numbers.fight"
+			: "draft.match.numbers.contest",
+		{
+			short: up(first),
+			long: up(second),
+			down: missing(down[first]),
+		},
+	);
+	return down[first].length > 0 && down[second].length > 0
+		? `${text} ${t("draft.match.numbers.rivals", { roles: roles(down[second]) })}`
+		: text;
+}
+
+export function NumbersNote({ event }: { event: NumbersEvent }) {
+	const { t, i18n } = useTranslation();
+	const { down } = event;
+	const sentence = numbersSentence(
+		event,
+		t,
+		new Intl.ListFormat(i18n.language),
+	);
+	if (!down || sentence === null) return null;
+	const marker = (children: ReactNode) => (
 		<Tooltip content={sentence}>
 			<p
 				role="img"
@@ -54,7 +101,6 @@ export function NumbersNote({
 	if (event.kind === "lane") {
 		const short = SIDES.find((side) => down[side].length > 0) as Side;
 		return marker(
-			t("draft.match.numbers.lane", { down: missing(down[short]) }),
 			<>
 				<span className="font-normal text-muted">
 					{t("draft.match.numbers.noContest")}
@@ -63,26 +109,8 @@ export function NumbersNote({
 			</>,
 		);
 	}
-	const up = (side: Side) => 5 - down[side].length;
-	const [first, second] = [...SIDES].sort(
-		(a, b) => up(a) - up(b) || (a === event.side ? -1 : 1),
-	) as [Side, Side];
-	const text = t(
-		event.kind === "fight"
-			? "draft.match.numbers.fight"
-			: "draft.match.numbers.contest",
-		{
-			short: up(first),
-			long: up(second),
-			down: missing(down[first]),
-		},
-	);
-	const sentence =
-		down[first].length > 0 && down[second].length > 0
-			? `${text} ${t("draft.match.numbers.rivals", { roles: roles(down[second]) })}`
-			: text;
+	const { first, second, up } = byPlayersUp(event, down);
 	return marker(
-		sentence,
 		<>
 			<TeamRoles side={first} roles={ROLES} dead={down[first]} />
 			<span data-side={first} className="text-(--side)">
