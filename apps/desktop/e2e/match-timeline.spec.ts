@@ -93,8 +93,8 @@ async function expectTeamPanelsInView(page: Page) {
 }
 
 /**
- * #502: the face to face fits whole without page scroll, with 48 px photos,
- * 28 px champion badges, rows of 56 px or more, white names and K/D/A, and
+ * The face to face fits whole without page scroll, with compact portraits,
+ * rows of 56 px or more, white names and K/D/A, and
  * the long handle set above never moves a column.
  */
 async function expectBigFaceToFace(page: Page) {
@@ -148,8 +148,8 @@ async function expectBigFaceToFace(page: Page) {
 	expect(measure.scroll).toBeLessThanOrEqual(0);
 	expect(measure.rows).toHaveLength(5);
 	for (const row of measure.rows) expect(row).toBeGreaterThanOrEqual(56);
-	for (const photo of measure.photos) expect(photo).toBeGreaterThanOrEqual(48);
-	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(28);
+	for (const photo of measure.photos) expect(photo).toBeGreaterThanOrEqual(32);
+	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(19);
 	expect(measure.names).toEqual(Array(10).fill(true));
 	expect(measure.kda).toEqual(Array(10).fill(true));
 	expect(measure.vision).toEqual([0, 2, 0, 0, 2]);
@@ -190,13 +190,214 @@ async function expectHeaderIconsCentred(page: Page) {
 }
 
 /**
- * #548: every column of the face to face starts where its header starts:
- * the left edge on blue's side, the right edge on red's (mirrored). Edges
- * come from the painted text and icons, not from the cells, so a label
- * centred in a wide cell fails.
+ * Every player name shows at least its first 10 characters (#1086): the
+ * widest sample of that length is measured in the name's own font against
+ * its real room. The full handle stays in the tooltip.
  */
+async function expectNameRoom(page: Page) {
+	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	const rooms = await page.evaluate(() => {
+		const canvas = document.createElement("canvas").getContext("2d");
+		if (!canvas) throw new Error("Missing canvas context");
+		const names = document.querySelectorAll(
+			"table[aria-label='Cara a cara'] [data-part=name] > span:first-child",
+		);
+		return [...names].map((name) => {
+			const style = getComputedStyle(name);
+			canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+			return {
+				width: innerWidth,
+				available: (name.parentElement ?? name).getBoundingClientRect().width,
+				needed: canvas.measureText("Emberjawxy").width,
+			};
+		});
+	});
+	expect(rooms).toHaveLength(10);
+	for (const { width, available, needed } of rooms)
+		expect(
+			available + 1,
+			`10 characters of a name at ${width}px`,
+		).toBeGreaterThanOrEqual(needed);
+}
+
+/**
+ * The cooldown text never covers its spell icon or the champion badge, and
+ * the champion name under every player shows whole, vision score included
+ * (#1086).
+ */
+async function expectSpellTextAndChampionClear(page: Page) {
+	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	const found = await page.evaluate(() => {
+		const table = document.querySelector("table[aria-label='Cara a cara']");
+		if (!table) throw new Error("Missing face to face");
+		const hit = (a: DOMRect, b: DOMRect) =>
+			Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+			Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+		const clocks = [...table.querySelectorAll("[data-cooldown]")].map(
+			(clock) => {
+				const text = document.createRange();
+				text.selectNodeContents(clock);
+				const box = text.getBoundingClientRect();
+				const icon = clock
+					.closest("[data-spell]")
+					?.querySelector("[data-dim]")
+					?.getBoundingClientRect();
+				const badge = clock
+					.closest("[data-lane-player]")
+					?.querySelector("[data-part=champion]")
+					?.getBoundingClientRect();
+				if (!icon || !badge) throw new Error("Missing icon or badge");
+				return { icon: hit(box, icon), badge: hit(box, badge) };
+			},
+		);
+		const champions = [
+			...table.querySelectorAll(
+				"[data-part=name] > span[aria-hidden]:not([data-vision]) > span:first-child",
+			),
+		].map((name) => ({
+			text: name.textContent,
+			cut: name.scrollWidth > name.clientWidth,
+		}));
+		return { width: innerWidth, clocks, champions };
+	});
+	expect(found.clocks.length).toBeGreaterThan(0);
+	for (const { icon, badge } of found.clocks) {
+		expect(icon, `Cooldown text covers its icon at ${found.width}px`).toBe(
+			false,
+		);
+		expect(badge, `Cooldown text touches the badge at ${found.width}px`).toBe(
+			false,
+		);
+	}
+	expect(found.champions).toHaveLength(10);
+	for (const { text, cut } of found.champions)
+		expect(cut, `Champion ${text} cut at ${found.width}px`).toBe(false);
+}
+
+/** The champion badge covers at most 20 % of the player's photo (#1086). */
+async function expectPhotoVisible(page: Page) {
+	const shares = await page.evaluate(() => {
+		const table = document.querySelector("table[aria-label='Cara a cara']");
+		if (!table) throw new Error("Missing face to face");
+		return [...table.querySelectorAll("[data-lane-player]")].map((cell) => {
+			const photo = cell
+				.querySelector("[data-part=photo] [data-dim]")
+				?.getBoundingClientRect();
+			const badge = cell
+				.querySelector("[data-part=champion]")
+				?.getBoundingClientRect();
+			if (!photo || !badge) throw new Error("Missing photo or badge");
+			const countdown = cell
+				.querySelector("[data-respawn]")
+				?.getBoundingClientRect();
+			// Square, tall enough for a portrait, with the countdown centred inside it, clear of the badge.
+			const shape = {
+				ratio: photo.width / photo.height,
+				height: photo.height,
+				beside: countdown
+					? countdown.left >= photo.left - 1 &&
+						countdown.right <= photo.right + 1 &&
+						countdown.top >= photo.top - 1 &&
+						countdown.bottom <= photo.bottom + 1 &&
+						Math.abs(
+							countdown.left +
+								countdown.width / 2 -
+								(photo.left + photo.width / 2),
+						) <= 3 &&
+						Math.abs(
+							countdown.top +
+								countdown.height / 2 -
+								(photo.top + photo.height / 2),
+						) <= 3 &&
+						(Math.min(countdown.right, badge.right) <=
+							Math.max(countdown.left, badge.left) ||
+							Math.min(countdown.bottom, badge.bottom) <=
+								Math.max(countdown.top, badge.top))
+					: true,
+			};
+			const initials = cell.querySelector("[data-part=champion] [role=img]");
+			if (initials?.textContent?.trim()) {
+				const range = document.createRange();
+				range.selectNodeContents(initials);
+				const text = range.getBoundingClientRect();
+				const frame = initials.getBoundingClientRect();
+				if (text.left < frame.left - 0.5 || text.right > frame.right + 0.5)
+					return { width: innerWidth, share: 1, ...shape };
+			}
+			const w =
+				Math.min(photo.right, badge.right) - Math.max(photo.left, badge.left);
+			const h =
+				Math.min(photo.bottom, badge.bottom) - Math.max(photo.top, badge.top);
+			return {
+				...shape,
+				width: innerWidth,
+				share: (Math.max(0, w) * Math.max(0, h)) / (photo.width * photo.height),
+			};
+		});
+	});
+	expect(shares).toHaveLength(10);
+	for (const { width, ratio, height, beside } of shares) {
+		expect(
+			Math.abs(ratio - 1),
+			`Photo is square at ${width}px`,
+		).toBeLessThanOrEqual(0.05);
+		expect(height, `Photo height at ${width}px`).toBeGreaterThanOrEqual(40);
+		expect(
+			beside,
+			`Countdown centred inside the photo, clear of the badge at ${width}px`,
+		).toBe(true);
+	}
+	for (const { width, share } of shares)
+		expect(share, `Badge covers the photo at ${width}px`).toBeLessThanOrEqual(
+			0.2,
+		);
+}
+
+/**
+ * The right column keeps working when the face to face takes width from it
+ * (#1086): the gold chart's texts stay inside its panel and the events list
+ * does not scroll sideways.
+ */
+async function expectRightColumnFits(page: Page) {
+	const found = await page.evaluate(() => {
+		const figure = document.querySelector("figure");
+		const list = document.querySelector(
+			"ol[aria-label='Eventos de la partida']",
+		);
+		if (!figure || !list) throw new Error("Missing right column");
+		const box = figure.getBoundingClientRect();
+		const outside: string[] = [];
+		const walker = document.createTreeWalker(figure, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			if (!node.textContent?.trim()) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			const r = range.getBoundingClientRect();
+			if (r.left < box.left - 1 || r.right > box.right + 1)
+				outside.push(node.textContent.trim());
+		}
+		const panel = list.closest("section");
+		return {
+			width: innerWidth,
+			outside,
+			eventsOverflow: list.scrollWidth - list.clientWidth,
+			panelOverflow: panel ? panel.scrollWidth - panel.clientWidth : 0,
+		};
+	});
+	expect(found.outside, `Chart texts clipped at ${found.width}px`).toEqual([]);
+	expect(
+		found.eventsOverflow,
+		`Events overflow at ${found.width}px`,
+	).toBeLessThanOrEqual(0);
+	expect(
+		found.panelOverflow,
+		`Events panel overflow at ${found.width}px`,
+	).toBeLessThanOrEqual(0);
+}
+
+/** Cell edges stay fixed and the visible content shares the header's centre. */
 async function expectColumnsAligned(page: Page) {
-	const edges = await page.evaluate(() => {
+	const { width, edges } = await page.evaluate(() => {
 		const table = document.querySelector("table[aria-label='Cara a cara']");
 		if (!table) throw new Error("Missing face to face");
 		/** Painted extent of an element's text and icons, clipped to its box. */
@@ -225,34 +426,102 @@ async function expectColumnsAligned(page: Page) {
 		const headers = [...table.querySelectorAll("thead tr:last-child th")];
 		const rows = [...table.querySelectorAll("tbody tr")];
 		// Columns: player, K/D/A, CS, gold, lane, gold, CS, K/D/A, player.
-		const column = (index: number, side: "blue" | "red") => {
-			const edge = side === "blue" ? "left" : "right";
+		const centre = ({ left, right }: { left: number; right: number }) =>
+			(left + right) / 2;
+		const column = (index: number) => {
 			const header = headers[index];
 			if (!header) throw new Error(`Missing header ${index}`);
-			const cells = rows.map((row) => {
+			const headerBox = header.getBoundingClientRect();
+			const player = index === 0 || index === 8;
+			const lane = index === 4;
+			const cells = rows.map((row, rowIndex) => {
 				const cell = row.children[index];
-				const target =
-					index === 0 || index === 8
-						? cell?.querySelector("[data-part=name] > span")
+				if (!cell) throw new Error(`Missing cell ${index}`);
+				const target = player
+					? cell.querySelector("[data-part=name] > span")
+					: lane
+						? cell.firstElementChild?.firstElementChild
 						: cell;
 				if (!target) throw new Error(`Missing cell ${index}`);
-				return Math.round(extent(target)[edge]);
+				const box = cell.getBoundingClientRect();
+				const figure = player || lane ? null : cell.firstElementChild;
+				let overflow = 0;
+				let numericStyle: string | undefined;
+				if (figure) {
+					numericStyle = getComputedStyle(figure).fontVariantNumeric;
+					// Include a late-game value alongside the simulation's actual figures.
+					const sample =
+						index === 1 || index === 7
+							? "12/10/18"
+							: index === 2 || index === 6
+								? "427"
+								: "28.914";
+					const nodes = [...figure.childNodes];
+					if (rowIndex === 0) figure.textContent = sample;
+					const range = document.createRange();
+					range.selectNodeContents(figure);
+					const text = range.getBoundingClientRect();
+					const content = figure.getBoundingClientRect();
+					overflow = Math.max(
+						content.left - text.left,
+						text.right - content.right,
+					);
+					if (rowIndex === 0) figure.replaceChildren(...nodes);
+				}
+				return {
+					contentCentre: centre(
+						lane ? target.getBoundingClientRect() : extent(target),
+					),
+					leftOffset: box.left - headerBox.left,
+					rightOffset: box.right - headerBox.right,
+					trackCentre: centre(
+						player && target.parentElement
+							? target.parentElement.getBoundingClientRect()
+							: box,
+					),
+					overflow,
+					numericStyle,
+				};
 			});
-			// The header's edge is its label's: its icon is centred over it (#589).
-			return { header: Math.round(extent(header, false)[edge]), cells };
+			// The header's label and icon share a centre (#589).
+			return { index, header: centre(extent(header, false)), cells };
 		};
-		return [
-			...[0, 1, 2, 3].map((i) => column(i, "blue")),
-			...[5, 6, 7, 8].map((i) => column(i, "red")),
-		];
+		return {
+			width: innerWidth,
+			edges: headers.map((_, index) => column(index)),
+		};
 	});
-	for (const { header, cells } of edges) {
+	expect(edges).toHaveLength(9);
+	for (const { index, header, cells } of edges) {
 		expect(cells).toHaveLength(5);
-		for (const cell of cells)
+		for (const {
+			contentCentre,
+			leftOffset,
+			rightOffset,
+			trackCentre,
+			overflow,
+			numericStyle,
+		} of cells) {
+			const label = `Column ${index} at ${width}px`;
+			expect(Math.abs(leftOffset), `${label} left edge`).toBeLessThanOrEqual(1);
+			expect(Math.abs(rightOffset), `${label} right edge`).toBeLessThanOrEqual(
+				1,
+			);
 			expect(
-				Math.abs(cell - header),
-				JSON.stringify(edges),
+				Math.abs(contentCentre - header),
+				`${label} visible content centre`,
 			).toBeLessThanOrEqual(1);
+			expect(
+				Math.abs(trackCentre - header),
+				`${label} header centred in its track`,
+			).toBeLessThanOrEqual(1);
+			expect(
+				overflow,
+				`${label} figure overflows its column`,
+			).toBeLessThanOrEqual(1);
+			if (numericStyle !== undefined)
+				expect(numericStyle, `${label} figures`).toContain("tabular-nums");
+		}
 	}
 }
 
@@ -321,6 +590,57 @@ test("replays a drafted game and continues to its result", async ({
 		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
 		await expect(faceToFace).toBeInViewport({ ratio: 1 });
 		await expect(faceToFace.getByRole("row")).toHaveCount(7);
+		await page.evaluate(() => document.fonts.ready.then(() => undefined));
+		const handles = await faceToFace
+			.locator("[data-part=name] > span:first-child")
+			.evaluateAll((names) => {
+				const canvas = document.createElement("canvas").getContext("2d");
+				if (!canvas) throw new Error("Missing canvas context");
+				return names.map((name) => {
+					const handle = name.textContent ?? "";
+					const prefix = [...handle].slice(0, 9).join("");
+					const style = getComputedStyle(name);
+					canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+					const minimum = canvas.measureText(
+						prefix + (prefix === handle ? "" : "…"),
+					).width;
+					return {
+						handle,
+						available: (name.parentElement ?? name).getBoundingClientRect()
+							.width,
+						minimum,
+					};
+				});
+			});
+		expect(handles).toHaveLength(10);
+		for (const { handle, available, minimum } of handles)
+			expect(
+				available + 1,
+				`Visible prefix of ${handle} at 1280px`,
+			).toBeGreaterThanOrEqual(minimum);
+		const countdowns = faceToFace.locator("[data-respawn]");
+		await expect(countdowns.first()).toBeVisible();
+		await page.mouse.move(0, 0);
+		for (const size of [
+			{ width: 1280, height: 720 },
+			{ width: 1366, height: 768 },
+			{ width: 1920, height: 1080 },
+		]) {
+			await page.setViewportSize(size);
+			await expect(faceToFace).toBeInViewport({ ratio: 1 });
+			await expectColumnsAligned(page);
+			await expectNameRoom(page);
+			await expectSpellTextAndChampionClear(page);
+			await expectPhotoVisible(page);
+			await expectRightColumnFits(page);
+			if (size.width !== 1366)
+				await page.screenshot({
+					path: testInfo.outputPath(
+						`face-to-face-${size.width}x${size.height}.png`,
+					),
+				});
+		}
+		await page.setViewportSize({ width: 1280, height: 720 });
 		// #450: each stat header (icon and label) keeps clear of its neighbours.
 		const headerGaps = await faceToFace.evaluate((table) => {
 			const boxes = [...table.querySelectorAll("thead th[scope=col]")]
@@ -513,7 +833,7 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 						const box = badge.getBoundingClientRect();
 						const photo = badge
 							.closest("[data-lane-player]")
-							?.querySelector("[data-part=photo]")
+							?.querySelector("[data-part=photo] [data-dim]")
 							?.getBoundingClientRect();
 						if (!photo) return true;
 						const left = Math.max(box.left, photo.left);
