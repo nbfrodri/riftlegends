@@ -409,6 +409,21 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 				await expectToFit(appWindow);
 				checked++;
 			}
+			if (screen === "game-plan") {
+				// #1085: the readable «Por qué este plan» still fits, whole.
+				for (const size of sizes) {
+					await appWindow.setViewportSize(size);
+					await expectToFit(appWindow);
+					await expect(
+						appWindow.getByRole("heading", { name: "Por qué este plan" }),
+					).toBeInViewport({ ratio: 1 });
+					await expect(
+						appWindow.getByRole("button", { name: "Jugar" }),
+					).toBeInViewport({ ratio: 1 });
+				}
+				await appWindow.setViewportSize({ width: 1366, height: 768 });
+				checked++;
+			}
 			if (screen === "match") {
 				await expectToFit(appWindow);
 				for (const team of ["Forge", "Shoal"])
@@ -488,7 +503,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 			}
 		},
 	);
-	expect(checked).toBe(4);
+	expect(checked).toBe(5);
 	expect([...seen]).toEqual(expect.arrayContaining(championNames));
 });
 
