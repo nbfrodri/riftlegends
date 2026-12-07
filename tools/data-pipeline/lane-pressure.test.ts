@@ -32,6 +32,8 @@ const digest = (
 	objectives: [],
 	gold14,
 	plates,
+	gold5: [],
+	goldEnd: null,
 });
 const even = Array.from({ length: 10 }, () => 5000);
 /** Gold at 14 with `blue[i]` for participant i + 1 and `red[i]` for i + 6. */

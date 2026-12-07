@@ -36,6 +36,38 @@ const file = {
 			untouchedLosers: { games: 1, bp: 3333 },
 		},
 	},
+	pace: {
+		gold: {
+			minutes: [
+				{
+					minute: 5,
+					games: 3,
+					team: { p10: 2400, p50: 2500, p90: 2600 },
+					winner: { p10: 2500, p50: 2550, p90: 2600 },
+					loser: { p10: 2400, p50: 2450, p90: 2500 },
+				},
+			],
+			end: {
+				games: 3,
+				team: { p10: 50000, p50: 60000, p90: 70000 },
+				winner: { p10: 60000, p50: 65000, p90: 70000 },
+				loser: { p10: 50000, p50: 55000, p90: 60000 },
+			},
+		},
+		spans: [
+			{ from: 0, towers100: 5, inhibitors100: 0 },
+			{ from: 5, towers100: 50, inhibitors100: 0 },
+		],
+		towers: {
+			games: 3,
+			perGame: { games: 3, p10: 9, p50: 12, p90: 15 },
+			winner100: 910,
+			loser100: 270,
+		},
+		firstTower: { games: 3, p10: 770, p50: 946, p90: 1100 },
+		firstInhibitor: { games: 3, p10: 1480, p50: 1819, p90: 2200 },
+		winnerInhibitorToEnd: { games: 3, p10: 0, p50: 42, p90: 306 },
+	},
 	levelCurve: {
 		top: [10, 20],
 		jungle: [10, 20],
@@ -98,6 +130,22 @@ describe("realTimelinesSchema", () => {
 					...file.bands,
 					k38: { ...k38, fewer: { games: 1, bp: 10_001 } },
 				},
+			}),
+		).toThrow();
+	});
+	it("requires the pace aggregates and rejects per-game gold", () => {
+		const { pace, ...older } = file;
+		expect(() => realTimelinesSchema.parse(older)).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				pace: { ...pace, gold: { ...pace.gold, perGame: [[1, 2]] } },
+			}),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				pace: { ...pace, firstTower: { ...pace.firstTower, p50: -1 } },
 			}),
 		).toThrow();
 	});
