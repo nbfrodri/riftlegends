@@ -189,12 +189,7 @@ async function expectHeaderIconsCentred(page: Page) {
 		expect(Math.abs(offset), JSON.stringify(offsets)).toBeLessThanOrEqual(1);
 }
 
-/**
- * #548: every column of the face to face starts where its header starts:
- * the left edge on blue's side, the right edge on red's (mirrored). Edges
- * come from the painted text and icons, not from the cells, so a label
- * centred in a wide cell fails.
- */
+/** Cell edges stay fixed and the visible content shares the header's centre. */
 async function expectColumnsAligned(page: Page) {
 	const { width, edges } = await page.evaluate(() => {
 		const table = document.querySelector("table[aria-label='Cara a cara']");
@@ -225,22 +220,25 @@ async function expectColumnsAligned(page: Page) {
 		const headers = [...table.querySelectorAll("thead tr:last-child th")];
 		const rows = [...table.querySelectorAll("tbody tr")];
 		// Columns: player, K/D/A, CS, gold, lane, gold, CS, K/D/A, player.
-		const column = (index: number, side: "blue" | "red") => {
-			const edge = side === "blue" ? "left" : "right";
+		const centre = ({ left, right }: { left: number; right: number }) =>
+			(left + right) / 2;
+		const column = (index: number) => {
 			const header = headers[index];
 			if (!header) throw new Error(`Missing header ${index}`);
 			const headerBox = header.getBoundingClientRect();
+			const player = index === 0 || index === 8;
+			const lane = index === 4;
 			const cells = rows.map((row, rowIndex) => {
 				const cell = row.children[index];
 				if (!cell) throw new Error(`Missing cell ${index}`);
-				const target =
-					index === 0 || index === 8
-						? cell.querySelector("[data-part=name] > span")
+				const target = player
+					? cell.querySelector("[data-part=name] > span")
+					: lane
+						? cell.firstElementChild?.firstElementChild
 						: cell;
 				if (!target) throw new Error(`Missing cell ${index}`);
 				const box = cell.getBoundingClientRect();
-				const figure =
-					index === 0 || index === 8 ? null : cell.firstElementChild;
+				const figure = player || lane ? null : cell.firstElementChild;
 				let overflow = 0;
 				let numericStyle: string | undefined;
 				if (figure) {
@@ -265,28 +263,28 @@ async function expectColumnsAligned(page: Page) {
 					if (rowIndex === 0) figure.replaceChildren(...nodes);
 				}
 				return {
-					textEdge: extent(target)[edge],
+					contentCentre: centre(
+						lane ? target.getBoundingClientRect() : extent(target),
+					),
 					leftOffset: box.left - headerBox.left,
 					rightOffset: box.right - headerBox.right,
 					overflow,
 					numericStyle,
 				};
 			});
-			// The header's edge is its label's: its icon is centred over it (#589).
-			return { index, header: extent(header, false)[edge], cells };
+			// The header's label and icon share a centre (#589).
+			return { index, header: centre(extent(header, false)), cells };
 		};
 		return {
 			width: innerWidth,
-			edges: [
-				...[0, 1, 2, 3].map((i) => column(i, "blue")),
-				...[5, 6, 7, 8].map((i) => column(i, "red")),
-			],
+			edges: headers.map((_, index) => column(index)),
 		};
 	});
+	expect(edges).toHaveLength(9);
 	for (const { index, header, cells } of edges) {
 		expect(cells).toHaveLength(5);
 		for (const {
-			textEdge,
+			contentCentre,
 			leftOffset,
 			rightOffset,
 			overflow,
@@ -298,8 +296,8 @@ async function expectColumnsAligned(page: Page) {
 				1,
 			);
 			expect(
-				Math.abs(textEdge - header),
-				`${label} text edge`,
+				Math.abs(contentCentre - header),
+				`${label} visible content centre`,
 			).toBeLessThanOrEqual(1);
 			expect(
 				overflow,
@@ -376,6 +374,35 @@ test("replays a drafted game and continues to its result", async ({
 		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
 		await expect(faceToFace).toBeInViewport({ ratio: 1 });
 		await expect(faceToFace.getByRole("row")).toHaveCount(7);
+		const handles = await faceToFace
+			.locator("[data-part=name] > span:first-child")
+			.evaluateAll((names) => {
+				const canvas = document.createElement("canvas").getContext("2d");
+				if (!canvas) throw new Error("Missing canvas context");
+				return names.map((name) => {
+					const handle = name.textContent ?? "";
+					const prefix = [...handle].slice(0, 9).join("");
+					const style = getComputedStyle(name);
+					canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+					const minimum = canvas.measureText(
+						prefix + (prefix === handle ? "" : "…"),
+					).width;
+					return {
+						handle,
+						available: name.getBoundingClientRect().width,
+						minimum,
+					};
+				});
+			});
+		expect(handles).toHaveLength(10);
+		for (const { handle, available, minimum } of handles)
+			expect(
+				available + 1,
+				`Visible prefix of ${handle} at 1280px`,
+			).toBeGreaterThanOrEqual(minimum);
+		const countdowns = faceToFace.locator("[data-respawn]");
+		await expect(countdowns.first()).toBeVisible();
+		await page.mouse.move(0, 0);
 		for (const size of [
 			{ width: 1280, height: 720 },
 			{ width: 1366, height: 768 },
@@ -384,6 +411,24 @@ test("replays a drafted game and continues to its result", async ({
 			await page.setViewportSize(size);
 			await expect(faceToFace).toBeInViewport({ ratio: 1 });
 			await expectColumnsAligned(page);
+			const overlaps = await countdowns.evaluateAll((badges) =>
+				badges.map((badge) => {
+					const photo = badge
+						.closest("[data-lane-player]")
+						?.querySelector("[data-part=photo] [data-dim]");
+					if (!photo) throw new Error("Missing portrait");
+					const a = badge.getBoundingClientRect();
+					const b = photo.getBoundingClientRect();
+					return (
+						Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+						Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)
+					);
+				}),
+			);
+			for (const overlap of overlaps)
+				expect(overlap, `Respawn overlaps portrait at ${size.width}px`).toBe(
+					false,
+				);
 			if (size.width !== 1366)
 				await page.screenshot({
 					path: testInfo.outputPath(
