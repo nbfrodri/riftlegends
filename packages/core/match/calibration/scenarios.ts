@@ -256,8 +256,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const allKills = events.flatMap((e) => e.kills);
 		const firstKill = events.find((e) => e.kills.length > 0);
 		const opening = allKills.find((k) => k.firstBlood);
-		const objectives = events.filter((e) => e.steal);
-		/** Seconds each victim stays down (K22, plan 08 #528). */
 		const deaths = events.flatMap((e) =>
 			e.kills.flatMap((k) =>
 				k.respawnAt === undefined
@@ -287,7 +285,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 					(top, k) => ((k.spree ?? 0) > top ? (k.spree ?? 0) : top),
 					0,
 				),
-				steals: objectives.length,
+				steals: events.filter((e) => e.steal).length,
 			},
 			teams,
 			winner: state.winner as Side,
