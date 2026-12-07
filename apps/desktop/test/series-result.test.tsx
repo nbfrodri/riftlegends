@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { GameResult } from "../src/renderer/draft/result-data";
 import { GameReport } from "../src/renderer/draft/result-game";
+import { SeriesResult } from "../src/renderer/draft/result-screen";
 import {
 	SeriesBanner,
 	SeriesReport,
@@ -366,6 +367,29 @@ test("with a left team, every part of the map puts it on the left", async () => 
 		"Shoal",
 	]);
 });
+
+// The map tabs follow the order of the banner: the last map's blue with the
+// format (the lanes), the first map's without.
+test.each([
+	["bo3", ["Shoal", "Forge"]],
+	[undefined, ["Forge", "Shoal"]],
+] as const)(
+	"a map tab of a series (format %s) keeps the banner's order",
+	async (format, order) => {
+		await renderInLocale(
+			<SeriesResult
+				games={games.slice(0, 2)}
+				summary={summary}
+				format={format}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("tab", { name: "Map 1" }));
+		const heads = within(
+			screen.getByRole("table", { name: "Team summary" }),
+		).getAllByRole("columnheader");
+		expect(heads.map((h) => h.textContent)).toEqual(order);
+	},
+);
 
 // DPM: damage per minute, whole numbers, next to the damage.
 test("the damage block and the table give each player's DPM", async () => {

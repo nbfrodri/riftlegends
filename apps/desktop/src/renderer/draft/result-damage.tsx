@@ -49,7 +49,7 @@ export function DamageBars({
 							key={`head-${side}`}
 							role="presentation"
 							data-team-head
-							className={`${COLUMNS} border-line border-b pb-0.5 text-[0.85em] ${group === 1 ? "mt-3 short:mt-1.5" : ""}`}
+							className={`${COLUMNS} border-line border-b pb-0.5 text-[0.85em] ${group === 1 ? "mt-3 short:mt-1" : ""}`}
 						>
 							<span
 								className={`col-span-3 flex min-w-0 items-center gap-2 text-[1.1em] font-semibold ${color}`}
@@ -81,11 +81,14 @@ export function DamageBars({
 										<span className={`flex ${color}`}>
 											<GameRoleIcon role={line.role} size={16} />
 										</span>
-										<ChampionPortrait
-											id={line.champion}
-											label={championLabel(options, line.champion)}
-											size="compact"
-										/>
+										{/* Smaller on short windows, to keep the block in the height. */}
+										<span className="flex short:[&_[role=img]]:size-5">
+											<ChampionPortrait
+												id={line.champion}
+												label={championLabel(options, line.champion)}
+												size="compact"
+											/>
+										</span>
 										<span
 											className={`flex min-w-0 items-center gap-1 font-semibold ${color}`}
 										>

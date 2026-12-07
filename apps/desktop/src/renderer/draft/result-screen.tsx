@@ -113,7 +113,10 @@ export function SeriesResult(props: {
 							game={game}
 							summary={props.summary}
 							showWinner
-							leftTeam={props.games[0]?.blue}
+							// The banner puts the last map's blue first with the format, the first map's without.
+							leftTeam={
+								(props.format ? props.games.at(-1) : props.games[0])?.blue
+							}
 						/>
 					) : (
 						<SeriesReport
