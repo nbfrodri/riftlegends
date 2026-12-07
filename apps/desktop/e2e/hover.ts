@@ -8,9 +8,15 @@ import { expect } from "./fixtures";
  * hover away and the tooltip closes or never opens (#780, #828). So the window
  * first moves to just below and right of the pointer, which is then outside
  * it. Playwright drives and captures the renderer, not the X screen, so the
- * part of the window off screen still works and still shows.
+ * part of the window off screen still works and still shows. With `text`,
+ * the tooltip must also show it before it counts as open: a tooltip that is
+ * visible and then closes is a lost hover, not a wrong text (#961).
  */
-export async function hoverTooltip(app: ElectronApplication, trigger: Locator) {
+export async function hoverTooltip(
+	app: ElectronApplication,
+	trigger: Locator,
+	text?: string,
+) {
 	// Only Xvfb needs it: on Windows the move itself sometimes loses the hover.
 	if (process.platform === "linux") {
 		await app.evaluate(({ BrowserWindow, screen }) => {
@@ -27,6 +33,7 @@ export async function hoverTooltip(app: ElectronApplication, trigger: Locator) {
 		await trigger.hover();
 		try {
 			await expect(tooltip).toBeVisible();
+			if (text !== undefined) await expect(tooltip).toContainText(text);
 			return tooltip;
 		} catch (error) {
 			if (attempt === 3) throw error;
