@@ -151,7 +151,7 @@ test.describe("with the fictional set (test seam)", () => {
 		await hoverTooltip(
 			electronApp,
 			card.locator('[data-slot="radar-axis"]').first(),
-			"Average of",
+			(tip) => expect(tip).toContainText("Average of"),
 		);
 		await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
 		await expect(

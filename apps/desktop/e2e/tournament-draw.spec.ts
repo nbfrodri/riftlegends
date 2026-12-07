@@ -349,10 +349,15 @@ for (const [width, height] of SIZES) {
 		await expect(group.getByText(/bombo/i)).toHaveCount(0);
 		await expect(page.getByText(/Sorteo por bombos/)).toHaveCount(0);
 		// By lines, under the card: it never covers the stage selector.
-		const tooltip = await hoverTooltip(electronApp, potted.first());
-		await expect(tooltip).toContainText(/^[^,]+ contra [^,]+/);
-		await expect(tooltip.getByRole("row")).toHaveCount(2);
-		await expect(tooltip.getByRole("row").first()).toContainText(/Bombo [1-4]/);
+		const tooltip = await hoverTooltip(
+			electronApp,
+			potted.first(),
+			async (tip) => {
+				await expect(tip).toContainText(/^[^,]+ contra [^,]+/);
+				await expect(tip.getByRole("row")).toHaveCount(2);
+				await expect(tip.getByRole("row").first()).toContainText(/Bombo [1-4]/);
+			},
+		);
 		const [cardBox, tipBox, stageBox] = await Promise.all([
 			potted.first().boundingBox(),
 			tooltip.boundingBox(),
