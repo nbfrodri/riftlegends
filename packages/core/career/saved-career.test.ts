@@ -83,6 +83,34 @@ describe("a saved career (P5, P6)", () => {
 		expect(read.setup).toBe(noPackagedContent);
 	});
 
+	it("keeps the sacking option and whether it was chosen (D1, I6)", () => {
+		const game = careerCore();
+		game.send("career.create", { ...forge, sacking: false });
+		const state = game.session().state;
+		const read = reread(state);
+		expect(read.career).toMatchObject({ sacking: false, sackingChosen: true });
+		const { career } = state;
+		if (!career) throw new Error("no career");
+		const legacy = { ...state, career: { ...career, sackingChosen: false } };
+		expect(reread(legacy).career).toMatchObject({
+			sacking: false,
+			sackingChosen: false,
+		});
+	});
+
+	it("is not a career of this build without the option", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const saved = saveCareer(game.session().state);
+		const { sacking: _, ...old } = JSON.parse(saved.state);
+		const parsed = parseCareer({
+			content: careerContent(game.session().state),
+			state: JSON.stringify(old),
+			series: saved.series,
+		});
+		expect(checkSavedCareer(parsed)).toBeUndefined();
+	});
+
 	it("goes on as if it had never been saved", () => {
 		const game = midSeries();
 		const session = game.session();

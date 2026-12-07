@@ -39,10 +39,10 @@ describe("schema v1", () => {
 		store.close();
 		// v2 adds what the career manager lists (plan 28, #804); v3, the five
 		// attributes of plan 34 (#901); v4, the rules of #904 in the content copy;
-		// v5, the gold of #1115 in it.
-		expect(SCHEMA_VERSION).toBe(5);
+		// v5, the gold of #1115 in it; v6, the sacking option in the state (#1097).
+		expect(SCHEMA_VERSION).toBe(6);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 5,
+			schemaVersion: 6,
 			...meta,
 			gameDate: "2026-01-02",
 		});
