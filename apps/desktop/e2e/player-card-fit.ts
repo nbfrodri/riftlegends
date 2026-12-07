@@ -10,6 +10,8 @@ export interface CardFit {
 	radarGap: number;
 	/** Radar labels that stick out of the radar's own box. */
 	labelsOutside: string[];
+	/** What shares a row with the "Compare with" control, by what it is. */
+	compareRowMates: string[];
 	/** Pixels the card scrolls vertically or horizontally. */
 	overflow: number;
 }
@@ -60,7 +62,37 @@ export const measureCard = (card: Locator): Promise<CardFit> =>
 			const dy = Math.max(top - s.bottom, s.top - bottom);
 			return Math.max(dx, dy);
 		});
+		// #1076: "Compare with" has its own row; nothing else overlaps its band.
+		const compare = root.querySelector('[role="combobox"]');
+		if (!compare) throw new Error("no compare control");
+		const label = [...root.querySelectorAll("span")].find((el) =>
+			el.textContent?.startsWith("Compare with"),
+		);
+		const bandTop = Math.min(
+			rect(compare).top,
+			label ? rect(label).top : Infinity,
+		);
+		const bandBottom = Math.max(
+			rect(compare).bottom,
+			label ? rect(label).bottom : 0,
+		);
+		const others: [string, Element][] = [
+			...[...root.querySelectorAll("section")].map((el): [string, Element] => [
+				"stats",
+				el,
+			]),
+			["radar", chart],
+			...[...root.querySelectorAll('[aria-label="Legend"]')].map(
+				(el): [string, Element] => ["legend", el],
+			),
+		];
+		const compareRowMates = others
+			.filter(
+				([, el]) => rect(el).bottom > bandTop && rect(el).top < bandBottom,
+			)
+			.map(([name]) => name);
 		return {
+			compareRowMates,
 			brokenNames,
 			rowHeights,
 			radarGap: Math.min(...gaps),

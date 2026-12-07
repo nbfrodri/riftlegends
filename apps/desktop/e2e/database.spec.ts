@@ -190,6 +190,7 @@ test.describe("with the fictional set (test seam)", () => {
 			const fit = await measureCard(card);
 			expect(fit.brokenNames).toEqual([]);
 			expect(new Set(fit.rowHeights).size).toBe(1);
+			expect(fit.compareRowMates).toEqual([]);
 			expect(fit.labelsOutside).toEqual([]);
 			expect(fit.radarGap).toBeGreaterThanOrEqual(12);
 			expect(fit.overflow).toBeLessThanOrEqual(0);
