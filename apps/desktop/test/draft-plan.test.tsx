@@ -152,6 +152,20 @@ describe("game plan (U12)", () => {
 		}
 	});
 
+	test("«Why this plan» reads well: a title like the levers and full-contrast reasons (#1085)", async () => {
+		await render();
+		await screen.findByRole("button", { name: "Play" });
+		const title = screen.getByRole("heading", { name: "Why this plan" });
+		const leverTitle = screen.getByRole("heading", { name: "Tempo" });
+		expect(title.className).toBe(leverTitle.className);
+		for (const item of screen.getAllByRole("listitem")) {
+			// At least 16 px, readable line height, no muted colour.
+			expect(item.className).toMatch(/text-\[clamp\((1[6-9]|2\d)px/);
+			expect(item.className).toContain("leading-snug");
+			expect(item.className).not.toContain("text-muted");
+		}
+	});
+
 	test("dragon and baron show their official icons, or the own ones without the cache", async () => {
 		const option = (name: string) =>
 			choice("objectives")
