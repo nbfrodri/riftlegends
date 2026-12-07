@@ -220,6 +220,60 @@ async function expectNameRoom(page: Page) {
 		).toBeGreaterThanOrEqual(needed);
 }
 
+/**
+ * The cooldown text never covers its spell icon or the champion badge, and
+ * the champion name under every player shows whole, vision score included
+ * (#1086).
+ */
+async function expectSpellTextAndChampionClear(page: Page) {
+	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	const found = await page.evaluate(() => {
+		const table = document.querySelector("table[aria-label='Cara a cara']");
+		if (!table) throw new Error("Missing face to face");
+		const hit = (a: DOMRect, b: DOMRect) =>
+			Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+			Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+		const clocks = [...table.querySelectorAll("[data-cooldown]")].map(
+			(clock) => {
+				const text = document.createRange();
+				text.selectNodeContents(clock);
+				const box = text.getBoundingClientRect();
+				const icon = clock
+					.closest("[data-spell]")
+					?.querySelector("[data-dim]")
+					?.getBoundingClientRect();
+				const badge = clock
+					.closest("[data-lane-player]")
+					?.querySelector("[data-part=champion]")
+					?.getBoundingClientRect();
+				if (!icon || !badge) throw new Error("Missing icon or badge");
+				return { icon: hit(box, icon), badge: hit(box, badge) };
+			},
+		);
+		const champions = [
+			...table.querySelectorAll(
+				"[data-part=name] > span[aria-hidden] > span:first-child",
+			),
+		].map((name) => ({
+			text: name.textContent,
+			cut: name.scrollWidth > name.clientWidth,
+		}));
+		return { width: innerWidth, clocks, champions };
+	});
+	expect(found.clocks.length).toBeGreaterThan(0);
+	for (const { icon, badge } of found.clocks) {
+		expect(icon, `Cooldown text covers its icon at ${found.width}px`).toBe(
+			false,
+		);
+		expect(badge, `Cooldown text touches the badge at ${found.width}px`).toBe(
+			false,
+		);
+	}
+	expect(found.champions).toHaveLength(10);
+	for (const { text, cut } of found.champions)
+		expect(cut, `Champion ${text} cut at ${found.width}px`).toBe(false);
+}
+
 /** Cell edges stay fixed and the visible content shares the header's centre. */
 async function expectColumnsAligned(page: Page) {
 	const { width, edges } = await page.evaluate(() => {
@@ -455,6 +509,7 @@ test("replays a drafted game and continues to its result", async ({
 			await expect(faceToFace).toBeInViewport({ ratio: 1 });
 			await expectColumnsAligned(page);
 			await expectNameRoom(page);
+			await expectSpellTextAndChampionClear(page);
 			const overlaps = await countdowns.evaluateAll((badges) =>
 				badges.map((badge) => {
 					const photo = badge
