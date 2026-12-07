@@ -1410,6 +1410,51 @@ En negrita, lo que pasa a verde (K11 y K20) o se rompe (K16 y K21). K6 del top s
 
 **Decisión del usuario (07-12): opción 1**, en el [plan 38](38-estructuras-economia-y-cierre.md).
 
+### Estructuras, oro y cierre de 26.01: resultado (#1115, 07-12-2026)
+
+**Conclusión: la mecánica del [plan 38](38-estructuras-economia-y-cierre.md) entra con la opción B del usuario. K2, K4, K6, K11, K16, K19, K20 y K40 quedan en banda en los cuatro pools; solo K21 «3+ muertos al final» se sale (0,8 a 2,6 pp), como `test.fails` hasta el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133).** `SIM_VERSION` 32 y carreras guardadas migradas (v5).
+
+Lo implementado:
+
+- Vida efectiva por torre y segundos de asedio (`match/turrets.ts`); un asedio que no acaba antes de `until` no se empieza (E3).
+- Empujes desde el 15:00 con probabilidad ∝ 1 / vida efectiva.
+- Torres del nexo solo si la ventana cierra; con barón o anciano cierra contra un defensor más (C1).
+- Opción B: el primer inhibidor solo cae con a lo sumo los defensores de cierre vivos (en un empuje) o uno más (en una ventana); con uno ya caído, el resto caen sin esa condición. Así el ganador acaba más rápido tras su primer inhibidor.
+- Oro plano por torre y más peso del oro en la ventaja de la pelea; pesos de farmeo por rol recalibrados (K7).
+
+Pool real, 1.000 partidas (antes = `main`; después = esta rama):
+
+| Medida | Límite o pro | Antes | Después |
+| --- | --- | --- | --- |
+| K2 mediana / P95 | 28–34 / ≤ 45 | 31 / 44 | 29 / 44 |
+| K4 remontadas | 15–30 | 16,0 | 21,2 |
+| K6 participación del top, P10 | ≤ 9 pp | 9,1 | 8,0 |
+| K6 muertes de la jungla, P10 | ≤ 7,5 pp | 7,7 | 6,7 |
+| K11 torres (mediana) | 8–15 | 19 | 12 |
+| K16 oro total 30–34 min | 111.023–135.695 | 113.430 | 116.550 |
+| K16 ventaja del ganador: mediana / P90 / P10 | 7.500–13.000 / ≤ 20.000 / ≥ 2.000 | 12.468 / 19.468 / 3.697 | 10.137 / 19.566 / 2.113 |
+| K16 ganadores por detrás | ≤ 5 % | 5,3 | 3,9 |
+| K19 inhibidor con más vivos | 67,7 ± 10 | 61,4 | 74,6 |
+| K20 margen 1 / 2 / 3+ | 28,8–48,8 / 48,4–68,4 / 71,2–91,2 | 38,9 / 70,3 / 86,0 | 29,6 / 64,3 / 83,4 |
+| K21 cierre tras ace tardío | 61,8 ± 12 | 59,3 | 70,8 |
+| **K21 3+ muertos al final** | 79,1 ± 10 | 76,7 | **68,3** |
+| Primera torre P50 / primer inhibidor P50 | 15:46 / 30:19 | 11:52 / 19:21 | 16:00 / 24:37 |
+| Del primer inhibidor del ganador al final, P50 (min) | 0,7 | 9,3 | 1,8 |
+
+K21 «3+ muertos al final» en los cuatro pools: 66,5 / 67,1 / 67,1 / 68,3 (suelo 69,1). El cierre con un defensor más con barón o anciano (C1) acaba la partida con más vivos del lado perdedor. Seguimos en el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133). El anciano del pool real queda 0,04 pp fuera de K35 y también es `test.fails`.
+
+Qué se aprendió (pool real, una palanca cada vez):
+
+| Prueba | Efecto |
+| --- | --- |
+| Oro de torres por nivel con las proporciones de 26.01 | Ganadores por detrás 7,6 a 10,5 %: el oro lo decide quién tira más torres exteriores, no quien gana |
+| Oro plano por torre y más peso del oro en la pelea | Ganadores por detrás 3,9 %, K16 en banda |
+| `TAKE` de 600 a 4.000 | Por detrás 8 a 11 %; menos empujes empeoran la correlación |
+| `SIEGE_MINUTE` 5 a 9 | Del primer inhibidor al final no se mueve; con 5, K21 de cierre se sale |
+| Cierre pegajoso tras abrir la ventana | Rompe K21 |
+| Empujes sin límite de defensores para el primer inhibidor | K19 con más vivos 95 % (pro 67,7) |
+| Oro del pasivo repartido por rol sin recalibrar | K7: la jungla +2,4 pp y top / mid −1,3 pp |
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
