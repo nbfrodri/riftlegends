@@ -521,9 +521,8 @@ test("#374: a spell on cooldown is dimmed with the time left over it in m:ss, in
 	expect(countdown?.textContent).toBe("4:30");
 	expect(countdown?.getAttribute("aria-hidden")).toBe("true");
 	expect(countdown?.closest("[data-dim]")).toBeNull();
-	expect(countdown?.className).toMatch(/\babsolute\b/);
-	// Above the champion badge (z-10), which would hide «4:30» on red.
-	expect(countdown?.className).toMatch(/\bz-20\b/);
+	// Beside the icon, never over it (#1086).
+	expect(countdown?.className).not.toMatch(/\babsolute\b/);
 	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|shadow|ring)/);
 	// A ready spell keeps its colour and shows no number.
 	expect(teleport?.querySelector("[data-dim]")?.className).not.toMatch(
