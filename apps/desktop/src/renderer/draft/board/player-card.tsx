@@ -83,9 +83,9 @@ const CARD = {
 	},
 	dialog: {
 		grid: "mt-[clamp(6px,1.1vh,14px)] gap-[clamp(8px,1vw,16px)]",
-		card: "px-[clamp(10px,1vw,18px)] py-[clamp(6px,1.1vh,14px)]",
+		card: "px-[clamp(10px,0.8vw,14px)] py-[clamp(6px,1.1vh,14px)]",
 		heading: "mb-[clamp(2px,0.5vh,8px)] text-[clamp(14px,2.2vh,19px)]",
-		rows: "text-[clamp(13px,2vh,17px)] leading-[1.2]",
+		rows: "text-[clamp(13px,2vh,16px)] leading-[1.2]",
 		row: "pb-[clamp(8px,1.2vh,15px)]",
 		bar: "bottom-[clamp(3px,0.5vh,7px)] h-[clamp(3px,0.5vh,5px)]",
 		pool: "",
@@ -286,7 +286,7 @@ export function PlayerAttributes({
 	return (
 		<>
 			<div
-				className={`${style.grid} grid grid-cols-[1.24fr_1.04fr_1fr_1.12fr_1.2fr]`}
+				className={`${style.grid} grid grid-cols-[minmax(0,1.24fr)_minmax(0,1.04fr)_minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1.2fr)]`}
 			>
 				{ATTRIBUTE_AREAS.map(([area, keys]) => (
 					<section

@@ -21,10 +21,9 @@ export const measureCard = (card: Locator): Promise<CardFit> =>
 		const names = [...root.querySelectorAll("dt")];
 		const brokenNames = names
 			.filter((dt) => {
-				const range = document.createRange();
-				range.selectNodeContents(dt);
+				const lineHeight = Number.parseFloat(getComputedStyle(dt).lineHeight);
 				return (
-					range.getClientRects().length > 1 || dt.scrollWidth > dt.clientWidth
+					rect(dt).height > lineHeight * 1.5 || dt.scrollWidth > dt.clientWidth
 				);
 			})
 			.map((dt) => dt.textContent ?? "");

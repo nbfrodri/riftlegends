@@ -273,7 +273,7 @@ export function PlayerDialog({
 						<X size={20} aria-hidden />
 					</button>
 				</header>
-				<div className="grid flex-1 grid-cols-[minmax(0,1fr)_clamp(240px,22vw,400px)] gap-[clamp(16px,2vw,36px)]">
+				<div className="grid flex-1 grid-cols-[minmax(0,1fr)_clamp(240px,19vw,360px)] gap-[clamp(24px,2.4vw,44px)]">
 					<div className="flex flex-col justify-between gap-[clamp(12px,2.2vh,32px)]">
 						<PlayerAttributes
 							attributes={player.attributes}
