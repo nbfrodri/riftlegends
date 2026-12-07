@@ -53,12 +53,15 @@ test("Quit in the main menu closes the app", async ({
 	try {
 		const page = await app.firstWindow();
 		const child = app.process();
-		const closed = app.waitForEvent("close");
-		await page
-			.getByRole("navigation", { name: "Main menu" })
-			.getByRole("button", { name: "Quit" })
-			.click();
-		await closed;
+		// The click ends the app, so Playwright must not wait for the page after
+		// it: the close event is what proves the click worked (#1113).
+		await Promise.all([
+			app.waitForEvent("close"),
+			page
+				.getByRole("navigation", { name: "Main menu" })
+				.getByRole("button", { name: "Quit" })
+				.click({ noWaitAfter: true }),
+		]);
 		await expect.poll(() => child.exitCode).toBe(0);
 	} finally {
 		await app.close();
