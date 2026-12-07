@@ -3,10 +3,11 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
-import { REBUILT_HEALTH, rebuiltNexusTower } from "../map-state";
+import { rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
 import { LANES, type Lane, type MatchState, other } from "../state";
+import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
@@ -34,7 +35,7 @@ const progress = (next: Target) =>
 function structure(loser: Loss, at: number, closing: boolean) {
 	let best: { lane: Lane; next: Target } | null = null;
 	for (const lane of LANES) {
-		const next = target(loser, lane, at, closing);
+		const next = target(loser, lane, at, closing, true);
 		if (next && (!best || progress(next) > progress(best.next))) {
 			best = { lane, next };
 		}
@@ -64,8 +65,10 @@ function goal(
 }
 
 /**
- * Seconds `taken` costs; a rebuilt nexus tower takes the share of its health
- * it is back with (#904).
+ * Seconds the siege of `taken` takes at second `at` (E2): a tower by its
+ * effective health, a rebuilt nexus tower with the share of it it is back
+ * with (#904); an inhibitor and the nexus by their base seconds, all of them
+ * faster as the game goes. An objective costs what the rules say.
  */
 function costOf(
 	cost: Conversion["cost"],
@@ -74,11 +77,21 @@ function costOf(
 	at: number,
 ) {
 	if (taken.kind === "objective") return cost[taken.objective];
-	const full = cost[taken.next.kind];
-	if (taken.next.kind !== "tower" || !rebuiltNexusTower(loser.nexusTowers, at))
-		return full;
-	const part = full * REBUILT_HEALTH;
-	return (part - (part % 100)) / 100;
+	const { next } = taken;
+	if (next.kind !== "tower") return structureSeconds(cost[next.kind], at);
+	const rebuilt = next.tier === 4 && rebuiltNexusTower(loser.nexusTowers, at);
+	return siegeSeconds(cost.tower, effectiveHealth(next.tier, at, rebuilt), at);
+}
+
+/**
+ * Defenders a window closes against: the rules' `closeWithUp`, and one more
+ * while its winner has the baron's or the elder's buff, which makes its
+ * minions and its execution too much to stop (C1).
+ */
+function closeWith(state: MatchState, side: Side) {
+	const { buffs } = state[side];
+	const buffed = buffs.baron > state.minute || buffs.elder > state.minute;
+	return state.context.rules.conversion.closeWithUp + (buffed ? 1 : 0);
 }
 
 /**
@@ -109,10 +122,16 @@ export function stepWindow(
 	}
 	const side = open.side;
 	const closing =
-		upAt(state, now)[other(side)].length <= rules.closeWithUp &&
+		upAt(state, now)[other(side)].length <= closeWith(state, side) &&
 		state.minute >= rules.nexusFrom;
 	const aim = goal(state, side, closing, now);
 	if (!aim) return { events: [], window: null };
+	// A siege that does not end before the rival is level again is not started:
+	// the defenders are back and stop it. It draws nothing.
+	const takes = costOf(rules.cost, aim, state[other(side)], now);
+	if (aim.kind === "structure" && now + takes >= open.until) {
+		return { events: [], window: null };
+	}
 	// One draw is kept apart: the contest below starts at the next one.
 	rng.next();
 	const result = edge(
@@ -152,7 +171,7 @@ export function stepWindow(
 					economy,
 					base,
 				).event;
-	const next = now + costOf(rules.cost, aim, state[other(side)], now);
+	const next = now + takes;
 	return {
 		events: [event],
 		window:

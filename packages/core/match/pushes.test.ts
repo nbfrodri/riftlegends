@@ -8,7 +8,6 @@ import {
 } from "./contests/structures";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
-import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
 
 // Plan 38, E4, E5 and C2 (#1115): the pushes of the minute start when the
@@ -19,7 +18,8 @@ const base = lazy(() => createMatch(matchSetup()));
 const [push] = STRUCTURE_CONTESTS;
 if (!push) throw new Error("The structure contests have no push");
 
-const at = (minute: number, second = 0) => gameSecond(minute, second);
+/** Seconds of the game at `minute`:`second` on the clock. */
+const at = (minute: number, second = 0) => minute * 60 + second;
 
 describe("E4 · pushes start at 15:00", () => {
 	it("is due from the 16th minute of the game, not before", () => {
@@ -144,7 +144,8 @@ describe("C2 · a push takes the nexus only through the valve", () => {
 	it("is a small share of the take chance at minute 30 and grows after it", () => {
 		const state = { ...withBase([0, 0]), minute: 30 };
 		expect(chance(30)).toBe(takeChance(state, "blue") / 50);
-		expect(chance(31)).toBe(chance(30) * 4);
-		expect(chance(32)).toBeGreaterThan(chance(31));
+		expect(chance(31)).toBeGreaterThan(chance(30));
+		// The ramp is the same every minute.
+		expect(chance(32) - chance(31)).toBe(chance(31) - chance(30));
 	});
 });

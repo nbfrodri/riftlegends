@@ -40,7 +40,11 @@ const defended = (state: MatchState, alive: number, until: number) => ({
 		players: Object.fromEntries(
 			ROLES.map((role, i) => [
 				role,
-				{ respawnAt: i < alive ? 0 : until, diedAt: 0, busyUntil: 0 },
+				{
+					...state.red.players[role],
+					respawnAt: i < alive ? 0 : until,
+					diedAt: 0,
+				},
 			]),
 		) as typeof state.red.players,
 	},

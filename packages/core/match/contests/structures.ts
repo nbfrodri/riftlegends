@@ -1,4 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
+import { SCALE } from "../../math";
+import { idiv, min } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { felledNexusTower, rebuiltNexusTower } from "../map-state";
@@ -12,13 +14,22 @@ import {
 	nexusTowersDown,
 	other,
 } from "../state";
+import { effectiveHealth } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 
-/** First minute teams push for structures, once the lanes are over. */
-const PUSH_FROM = 12;
-/** Chance, per 10,000, that a won push takes a structure. Balance constants. */
-const TAKE = 2200;
+/**
+ * First minute teams push for structures: the 16th, from 15:00, when the
+ * outer towers have lost their plating and the first one falls (plan 38).
+ */
+const PUSH_FROM = 16;
+/**
+ * Chance, per 10,000, that a won push takes an inner tower; the rest go up or
+ * down with their health (E5). A balance constant.
+ */
+const TAKE = 1800;
+/** The structure a push chance is scaled from: the inner tower, in tier 2. */
+const REFERENCE_TIER = 2;
 /** Share of that chance, in percent, that a push takes an inhibitor. */
 const INHIBITOR_PERCENT = 58;
 /**
@@ -28,12 +39,23 @@ const INHIBITOR_PERCENT = 58;
  * when nexus towers began to rebuild: a push rarely finds both down (#883).
  */
 const NEXUS_PERCENT = 2;
-const NEXUS_RAMP = 6;
+const NEXUS_RAMP = 3;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
 /** Extra chance per grub stack, and for the voidmites of the third. */
 const GRUB_TAKE = 100;
 const VOIDMITES_TAKE = 150;
+
+/** What a tower of each tier pays, from the rules' gold by level. */
+const TOWER_GOLD: Record<
+	1 | 2 | 3 | 4,
+	(towers: MatchState["context"]["rules"]["economy"]["towers"]) => number
+> = {
+	1: (t) => t.outer,
+	2: (t) => t.inner,
+	3: (t) => t.inhibitor,
+	4: (t) => t.nexus,
+};
 
 export type Loss = Pick<
 	MatchState["blue"],
@@ -49,19 +71,24 @@ export type Target =
  * The next structure of `loser` the push in `lane` reaches at second `at` of
  * the game, if any. The nexus is reached only when `closing`: a push of the
  * minute never ends the game, only a window after a won fight does (plan 08,
- * #530).
+ * #530). A window also goes to the nexus towers only when it `closes`
+ * (E6): they are back in three minutes, so taking one that does not end the
+ * game is worth nothing.
  */
 export function target(
 	loser: Loss,
 	lane: Lane,
 	at: number,
 	closing = false,
+	closes = false,
 ): Target | null {
 	if (loser.towers[lane] < 3) {
 		return { kind: "tower", tier: (loser.towers[lane] + 1) as 1 | 2 | 3 };
 	}
 	if (loser.inhibitors[lane] <= at) return { kind: "inhibitor" };
-	if (nexusTowersDown(loser, at) < 2) return { kind: "tower", tier: 4 };
+	if (nexusTowersDown(loser, at) < 2) {
+		return closes && !closing ? null : { kind: "tower", tier: 4 };
+	}
 	if (closing && inhibitorDown(loser, at)) return { kind: "nexus" };
 	return null;
 }
@@ -100,12 +127,14 @@ export function structureEvent(
 			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: rest } },
 		};
 	}
-	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
+	// A rebuilt nexus tower pays the bounty of a nexus turret (#904); the rest
+	// pay the gold of their level.
+	const { towers } = economy;
 	const gold = paid(
 		winner,
 		next.tier === 4 && rebuiltNexusTower(loss.nexusTowers, fell)
 			? economy.rebuiltNexusTower
-			: economy.tower,
+			: TOWER_GOLD[next.tier](towers),
 	);
 	return next.tier < 4
 		? {
@@ -138,11 +167,29 @@ export function takeChance(state: MatchState, winner: Side) {
 	return chance;
 }
 
-/** Chance, per 10,000, that a push won by `winner` takes `next`. */
-function pushChance(state: MatchState, winner: Side, next: Target) {
+/**
+ * Chance, per 10,000, that a push won by `winner` takes `next` at second `at`
+ * of the game: a tower's goes with the inverse of its effective health (E5)
+ * and none goes over 10,000.
+ */
+export function pushChance(
+	state: MatchState,
+	winner: Side,
+	next: Target,
+	at: number,
+) {
 	const chance = takeChance(state, winner);
 	if (next.kind === "inhibitor") return (chance * INHIBITOR_PERCENT) / 100;
-	if (next.kind !== "nexus") return chance;
+	if (next.kind === "tower") {
+		const rebuilt =
+			next.tier === 4 &&
+			rebuiltNexusTower(state[other(winner)].nexusTowers, at);
+		const reference = effectiveHealth(REFERENCE_TIER, at);
+		return min(
+			SCALE,
+			idiv(chance * reference, effectiveHealth(next.tier, at, rebuilt)),
+		);
+	}
 	const late =
 		state.minute > NEXUS_RAMP_FROM ? state.minute - NEXUS_RAMP_FROM : 0;
 	return (chance * (NEXUS_PERCENT + NEXUS_RAMP * late)) / 100;
@@ -178,13 +225,14 @@ const push: Contest = {
 			const loser = other(winner);
 			// The second this lane's structure would fall at.
 			const second = seconds[events.length] ?? 59;
+			const fall = gameSecond(state.minute, second);
 			const next = target(
 				lost[loser],
 				lane,
-				gameSecond(state.minute, second),
+				fall,
 				state.minute >= state.context.rules.conversion.nexusFrom,
 			);
-			if (!next || !roll(rng, pushChance(state, winner, next))) continue;
+			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
 			const taken = structureEvent(
 				next,
 				lane,

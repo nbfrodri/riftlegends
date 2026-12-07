@@ -1410,6 +1410,41 @@ En negrita, lo que pasa a verde (K11 y K20) o se rompe (K16 y K21). K6 del top s
 
 **Decisión del usuario (07-12): opción 1**, en el [plan 38](38-estructuras-economia-y-cierre.md).
 
+### Estructuras, oro y cierre de 26.01: calibración que no cierra K16 ni K21 (#1115, 07-12-2026)
+
+**Conclusión: la mecánica del [plan 38](38-estructuras-economia-y-cierre.md) está implementada y K11 y K20 (margen 2) entran en banda, pero K16 (P10 y ganadores por detrás), K21 (muertos al final) y K20 margen 1 no, con ninguna combinación de las palancas aprobadas.** No se ha subido `SIM_VERSION` ni regenerado goldens; la rama queda sin PR.
+
+Implementado: vida efectiva por torre y segundos de asedio (`match/turrets.ts`), asedio que no acaba antes de `until` no se empieza, empujes desde el 15:00 con probabilidad ∝ 1 / vida efectiva, torres del nexo solo si la ventana cierra, cierre con un defensor más con barón o anciano, `economy.towers` por nivel y migración v5.
+
+Pool real, 1.000 partidas (antes = `main`; después = escala 3 de 26.01, `passive` 1.350, `TAKE` 1.800, `SIEGE_MINUTE` 8, `NEXUS_RAMP` 3):
+
+| Medida | Límite o pro | Antes | Después |
+| --- | --- | --- | --- |
+| K11 torres (mediana) | 8–15 | 19 | 13 |
+| K20 margen 1 / 2 / 3+ | 28,8–48,8 / 48,4–68,4 / 71,2–91,2 | 38,9 / 70,3 / 86,0 | 28,7 / 62,8 / 79,1 |
+| K16 oro total 30–34 min | 111.023–135.695 | 113.430 | 109.410 |
+| K16 ventaja del ganador: mediana / P90 / P10 | 7.500–13.000 / ≤ 20.000 / ≥ 2.000 | 12.468 / 19.468 / 3.697 | 7.398 / 14.881 / 133 |
+| K16 ganadores por detrás | ≤ 5 % | 5,3 | 8,7 |
+| K21 cierre tras ace tardío / 3+ muertos al final | 61,8 ± 12 / 79,1 ± 10 | 59,3 / 76,7 | 72,7 / 68,5 |
+| K2 mediana / P95 | 28–34 / ≤ 45 | 31 / 44 | 30 / 43 |
+| K4 remontadas | 15–30 | 16,0 | 27,4 |
+| Primera torre P50 / primer inhibidor P50 | 15:46 / 30:19 | 11:52 / 19:21 | 16:03 / 23:57 |
+| Del primer inhibidor del ganador al final, P50 (min) | 0,7 | 9,3 | 3,8 |
+
+Qué se aprendió (pool real, una palanca cada vez):
+
+| Prueba | Efecto |
+| --- | --- |
+| Oro de torres con las proporciones de 26.01, escala 2 a 6 | Ganadores por detrás 7,6 a 10,5 %: el oro lo decide quién tira más torres exteriores (el 85 % del oro de torres), no quien gana |
+| Oro plano por torre (800, 1.100, 1.500; fuera de la decisión 1) | Ganadores por detrás 6,2 / 6,1 / 6,3 %: mejora, pero tampoco entra |
+| `TAKE` de 600 a 4.000 | Por detrás 8 a 11 %; menos empujes empeoran la correlación |
+| `SIEGE_MINUTE` 5 a 9 | Del primer inhibitor al final no se mueve (3,8 a 3,9 min); con 5, K21 de cierre se sale |
+| `goldLeadPoints` ×4 | Por detrás 6,3 a 5,7 %, solo con oro plano de 1.500 |
+| Sin el defensor de más con barón (decisión 2) | K21 de muertos al final 84,1 %, pero K2 P95 46 y por detrás igual |
+| `NEXUS_RAMP` 6 a 3 | K21 de muertos al final 66,3 a 68,4 % |
+
+La causa común es el cierre: la cadena inhibidor, dos torres del nexo y nexo se corta porque los defensores reaparecen a mitad de la ventana (con 4 vivos ya no cierra). El 24 % de los primeros inhibidores del ganador caen en un empuje y el 30 % en una ventana que no cierra, y esas partidas tardan una mediana de 5 min en acabar.
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.

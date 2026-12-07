@@ -158,10 +158,10 @@
 		]
 	},
 	"economy": {
-		"passive": 1230,
+		"passive": 1350,
 		"kill": 100,
 		"assist": 50,
-		"tower": 1500,
+		"towers": { "outer": 2550, "inner": 375, "inhibitor": 375, "nexus": 750 },
 		"rebuiltNexusTower": 250,
 		"inhibitor": 500,
 		"grub": 150,

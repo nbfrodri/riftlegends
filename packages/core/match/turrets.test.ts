@@ -1,7 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules } from "../content/data";
-import { effectiveHealth, siegeSeconds, structureSeconds } from "./turrets";
+import {
+	effectiveHealth,
+	SIEGE_MINUTE,
+	siegeSeconds,
+	structureSeconds,
+} from "./turrets";
 
 // Plan 38, E1 and E2 (#1115): what a tower is worth in health and how long
 // its siege takes, with the health, resistances and Bulwark of patch 26.01.
@@ -54,13 +59,21 @@ describe("E1 · effective health of a tower (patch 26.01)", () => {
 describe("E2 · seconds of a siege", () => {
 	it("the nexus tower of the game's 9th minute is the base cost of a tower", () => {
 		expect(
-			siegeSeconds(NEXUS_TOWER_SECONDS, effectiveHealth(4, at(9)), at(9)),
+			siegeSeconds(
+				NEXUS_TOWER_SECONDS,
+				effectiveHealth(4, at(SIEGE_MINUTE)),
+				at(SIEGE_MINUTE),
+			),
 		).toBe(NEXUS_TOWER_SECONDS);
 	});
 
 	it("is proportional to the effective health, rounded down", () => {
 		const seconds = (tier: 1 | 2 | 3 | 4) =>
-			siegeSeconds(11, effectiveHealth(tier, at(9)), at(9));
+			siegeSeconds(
+				11,
+				effectiveHealth(tier, at(SIEGE_MINUTE)),
+				at(SIEGE_MINUTE),
+			);
 		// 11 x 25,200 / 5,600 = 49.5; 11 x 14,000 / 5,600 = 27.5; 11 x 13,300 / 5,600 = 26.1.
 		expect(seconds(1)).toBe(49);
 		expect(seconds(2)).toBe(27);
@@ -69,7 +82,13 @@ describe("E2 · seconds of a siege", () => {
 	});
 
 	it("a rebuilt nexus tower takes 40 % of the time, rounded down", () => {
-		expect(siegeSeconds(11, effectiveHealth(4, at(9), true), at(9))).toBe(4);
+		expect(
+			siegeSeconds(
+				11,
+				effectiveHealth(4, at(SIEGE_MINUTE), true),
+				at(SIEGE_MINUTE),
+			),
+		).toBe(4);
 	});
 
 	it("goes faster with the minute of the game, never slower (property)", () => {
@@ -105,7 +124,7 @@ describe("E2 · seconds of a siege", () => {
 			expect(structureSeconds(base, at(21))).toBeGreaterThanOrEqual(1);
 			expect(structureSeconds(base, at(90))).toBeGreaterThanOrEqual(1);
 		}
-		expect(structureSeconds(9, at(9))).toBe(9);
+		expect(structureSeconds(9, at(SIEGE_MINUTE))).toBe(9);
 	});
 
 	it("a tower siege never takes 0 s either", () => {
