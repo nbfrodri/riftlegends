@@ -36,7 +36,7 @@ function ColumnLabel({ column }: { column: (typeof COLUMNS)[number] }) {
 		// The icon alone, named for screen readers and in the tooltip (#510).
 		return (
 			<Tooltip content={t("draft.result.stats.vision")}>
-				<span className="inline-flex items-center">
+				<span className="flex items-center justify-center">
 					<StatIcon stat="vision" size={16} />
 					<span className="sr-only">{t("draft.result.stats.vision")}</span>
 				</span>
@@ -53,7 +53,7 @@ function ColumnLabel({ column }: { column: (typeof COLUMNS)[number] }) {
 			</Tooltip>
 		);
 	return (
-		<span className="inline-flex items-center gap-0.5">
+		<span className="flex items-center justify-center gap-0.5 leading-none">
 			{column in statIcons && (
 				<StatIcon
 					stat={statIcons[column as keyof typeof statIcons]}
@@ -89,7 +89,7 @@ export function StatsTable({
 			{sides.map((side) => (
 				<tbody key={side} aria-label={teamName(options, game[side])}>
 					<tr className="border-line border-b bg-surface">
-						<th scope="rowgroup" className="px-1.5 py-0.5 text-left">
+						<th scope="rowgroup" className="px-1.5 py-1 text-left align-middle">
 							<span
 								className={`flex items-center gap-2 ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
 							>
@@ -101,7 +101,7 @@ export function StatsTable({
 							<th
 								key={column}
 								scope="col"
-								className="px-1.5 py-0.5 text-center font-normal text-muted"
+								className="px-1.5 py-1 text-center align-middle font-normal text-muted"
 							>
 								<ColumnLabel column={column} />
 							</th>

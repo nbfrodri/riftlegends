@@ -312,13 +312,17 @@ function centringProblems(table: Element, kind: "summary" | "dialog") {
 		range.selectNodeContents(el);
 		return range.getBoundingClientRect();
 	};
-	const firstText = (el: Element) => {
+	// Text and icons only: visually hidden labels do not count.
+	const parts = (el: Element) => {
+		const boxes: { box: DOMRect; icon: boolean }[] = [];
 		const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
 			if (n.textContent?.trim() && !n.parentElement?.closest(".sr-only"))
-				return boxOf(n);
+				boxes.push({ box: boxOf(n), icon: false });
 		}
-		return undefined;
+		for (const icon of el.querySelectorAll("svg, img"))
+			boxes.push({ box: icon.getBoundingClientRect(), icon: true });
+		return boxes;
 	};
 	const rows =
 		kind === "summary"
@@ -334,16 +338,19 @@ function centringProblems(table: Element, kind: "summary" | "dialog") {
 		const centre = (box.top + box.bottom - edge) / 2;
 		for (const cell of row.children) {
 			const name = cell.textContent?.trim() ?? "";
-			const icon = cell.querySelector("svg, img");
-			if (!name && !icon) continue;
-			const at = mid(boxOf(cell));
+			const found = parts(cell);
+			if (found.length === 0) continue;
+			const top = Math.min(...found.map(({ box }) => box.top));
+			const bottom = Math.max(...found.map(({ box }) => box.bottom));
+			const at = (top + bottom) / 2;
 			if (Math.abs(at - centre) > 1)
 				out.push(
 					`${name} is ${(at - centre).toFixed(1)} px off the row centre`,
 				);
-			const text = firstText(cell);
+			const icon = found.find((part) => part.icon);
+			const text = found.find((part) => !part.icon);
 			if (icon && text) {
-				const gap = Math.abs(mid(icon.getBoundingClientRect()) - mid(text));
+				const gap = Math.abs(mid(icon.box) - mid(text.box));
 				if (gap > 1)
 					out.push(`${name} icon and text differ by ${gap.toFixed(1)} px`);
 			}

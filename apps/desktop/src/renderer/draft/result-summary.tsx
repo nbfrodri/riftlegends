@@ -74,7 +74,7 @@ export function TeamSummary({
 	);
 	const value = (side: Side, left: boolean, mine: number, theirs: number) => (
 		<td
-			className={`px-2 py-0 text-[1.1em] leading-tight ${left ? "text-right" : "text-left"}`}
+			className={`px-2 py-0.5 align-middle text-[1.1em] leading-none ${left ? "text-right" : "text-left"}`}
 		>
 			<span
 				{...(mine > theirs ? { "data-lead": "" } : {})}
@@ -111,9 +111,9 @@ export function TeamSummary({
 						{value(first, true, row[first], row[second])}
 						<th
 							scope="row"
-							className="px-1 py-0 text-center font-normal text-muted"
+							className="px-1 py-0.5 text-center align-middle font-normal text-muted leading-none"
 						>
-							<span className="inline-flex items-center gap-1">
+							<span className="flex items-center justify-center gap-1">
 								{row.icon}
 								{row.key === "gold"
 									? t("draft.result.stats.gold")

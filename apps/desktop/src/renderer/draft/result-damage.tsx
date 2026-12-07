@@ -58,12 +58,14 @@ export function DamageBars({
 									{teamName(options, game[side])}
 								</span>
 							</span>
-							<span className="text-muted">{t("draft.result.stats.kda")}</span>
+							<span data-col="kda" className="text-center text-muted">
+								{t("draft.result.stats.kda")}
+							</span>
 							<span />
-							<span className="text-right text-muted">
+							<span data-col="damage" className="text-center text-muted">
 								{t("draft.result.stats.damage")}
 							</span>
-							<span className="text-right text-muted">
+							<span data-col="dpm" className="text-center text-muted">
 								{t("draft.result.stats.dpm")}
 							</span>
 						</li>,
@@ -98,7 +100,10 @@ export function DamageBars({
 											/>
 											<StealBadge game={game} player={line.player} />
 										</span>
-										<span className="text-[0.85em] text-muted">
+										<span
+											data-col="kda"
+											className="text-center text-[0.85em] text-muted"
+										>
 											{line.kills}/{line.deaths}/{line.assists}
 										</span>
 										<span className="flex">
@@ -111,10 +116,16 @@ export function DamageBars({
 												className={`h-[0.7em] ${blue ? "bg-side-blue" : "bg-side-red"}`}
 											/>
 										</span>
-										<span className="text-right font-semibold tabular-nums">
+										<span
+											data-col="damage"
+											className="text-center font-semibold tabular-nums"
+										>
 											{grouped.format(line.damage)}
 										</span>
-										<span className="text-right text-muted tabular-nums">
+										<span
+											data-col="dpm"
+											className="text-center text-muted tabular-nums"
+										>
 											{grouped.format(dpm(line.damage, game.duration))}
 										</span>
 									</li>
