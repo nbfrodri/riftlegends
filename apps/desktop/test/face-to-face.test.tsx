@@ -129,10 +129,9 @@ test("each lane player sits in fixed tracks: photo and champion at the outer edg
 		grids[0],
 		grids[5],
 	]);
-	for (const [i, cell] of [...blue, ...red].entries()) {
+	for (const cell of [...blue, ...red]) {
 		const name = cell.querySelector<HTMLElement>("[data-part=name]");
-		// #548: next to the pictures, mirrored on red.
-		expect(name?.className).toMatch(i < 5 ? /\btext-left\b/ : /\btext-right\b/);
+		expect(name?.className).toMatch(/\btext-center\b/);
 		expect(name?.className).toMatch(/\bmin-w-0\b/);
 		for (const line of name?.children ?? [])
 			expect(line.className).toMatch(/\btruncate\b/);
@@ -184,34 +183,29 @@ test("#502 #876: a bigger face to face, with photo and champion badge grown from
 		const photo = cell.querySelector<HTMLElement>(
 			"[data-part=photo] [role=img], [data-part=photo] img",
 		);
-		expect(photo?.getAttribute("class")).toMatch(/\bh-\(--photo\)/);
+		expect(photo?.getAttribute("class")).toMatch(/\bsize-\(--photo\)/);
 		const badge = cell.querySelector<HTMLElement>("[data-part=champion]");
 		expect(badge?.className).toMatch(
-			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.6\)\]/,
+			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.44\)\]/,
 		);
 	}
-	// Stat tracks never narrower than the 1280×720 fit, mirrored around the lane.
-	const widths = [
-		...document.querySelectorAll<HTMLElement>("colgroup col"),
-	].map((col) => col.className.match(/clamp\((\d+px)/)?.[1] ?? "");
-	expect(widths).toEqual([
-		"",
-		"66px",
-		"44px",
-		"60px",
-		"80px",
-		"60px",
-		"44px",
-		"66px",
-		"",
-	]);
+	// Stat tracks scale with the figures and repeat in reverse across the lane.
+	const table = screen.getByRole("table", { name: "Face to face" });
+	const widths = [...table.querySelectorAll("colgroup col")].map(
+		(col) => col.className,
+	);
+	expect(widths).toHaveLength(9);
+	expect(widths.slice(0, 4)).toEqual(widths.slice(5).reverse());
+	for (const width of widths.slice(1, 4)) {
+		expect(width).toContain("var(--stat-size)");
+	}
 });
 
 test("#502: K/D/A, CS and gold are tabular numbers of 15 px or more", async () => {
 	await render();
-	const body = within(screen.getByRole("table", { name: "Face to face" }))
-		.getAllByRole("row")
-		.slice(2);
+	const table = screen.getByRole("table", { name: "Face to face" });
+	expect(table.className).toContain("[--stat-size:clamp(15px,");
+	const body = within(table).getAllByRole("row").slice(2);
 	for (const row of body) {
 		const stats = [...row.querySelectorAll("td")].filter(
 			(cell) => !cell.querySelector("[data-lane-player]"),
@@ -219,7 +213,7 @@ test("#502: K/D/A, CS and gold are tabular numbers of 15 px or more", async () =
 		expect(stats).toHaveLength(6);
 		for (const cell of stats) {
 			expect(cell.className).toMatch(/\btabular-nums\b/);
-			expect(cell.className).toMatch(/\btext-\[clamp\(15px,/);
+			expect(cell.className).toContain("text-(length:--stat-size)");
 		}
 	}
 });
@@ -258,12 +252,9 @@ test("#509: stat headers give the icon room above its label, with even padding o
 		expect(stack.className).toMatch(/\bflex-col\b/);
 		expect(stack.className).toMatch(/\bgap-1\b/);
 	}
-	// #548: each side's headers start at the player's edge, like their figures.
-	const classes = headers.map((th) => th.className);
-	expect(new Set(classes.slice(0, 3)).size).toBe(1);
-	expect(new Set(classes.slice(3)).size).toBe(1);
-	expect(classes[0]).toMatch(/\btext-left!/);
-	expect(classes[3]).toMatch(/\btext-right!/);
+	expect(new Set(headers.map((th) => th.className)).size).toBe(1);
+	for (const header of headers)
+		expect(header.className).toMatch(/\btext-center\b/);
 	const body = within(screen.getByRole("table", { name: "Face to face" }))
 		.getAllByRole("row")
 		.slice(2);
@@ -271,8 +262,8 @@ test("#509: stat headers give the icon room above its label, with even padding o
 		const stats = [...row.querySelectorAll("td")].filter(
 			(cell) => !cell.querySelector("[data-lane-player]"),
 		);
-		for (const [i, cell] of stats.entries())
-			expect(cell.className).toMatch(i < 3 ? /\btext-left!/ : /\btext-right!/);
+		for (const cell of stats)
+			expect(cell.firstElementChild?.className).toMatch(/\bjustify-center\b/);
 	}
 });
 
@@ -369,7 +360,7 @@ const pictures = (cell: HTMLElement) => {
 	return dimmed.map((el) => el.className);
 };
 
-test("#531: a dead player's photo and champion are greyed, with the seconds to respawn over the photo", async () => {
+test("#531: a dead player's photo and champion are greyed, with the seconds to respawn centred over the photo", async () => {
 	await renderDown();
 	const [, , blueMid] = playerCells("blue");
 	const [redTop, redJungle] = playerCells("red");
@@ -432,7 +423,7 @@ test("#531: being dead changes no track, so nothing moves", async () => {
 		"champion",
 		"photo",
 	]);
-	// The countdown sits over the photo, out of the flow.
+	// The countdown sits below the photo, in the space reserved even when alive.
 	expect(redTop?.querySelector("[data-respawn]")?.className).toMatch(
 		/\babsolute\b/,
 	);
@@ -530,9 +521,8 @@ test("#374: a spell on cooldown is dimmed with the time left over it in m:ss, in
 	expect(countdown?.textContent).toBe("4:30");
 	expect(countdown?.getAttribute("aria-hidden")).toBe("true");
 	expect(countdown?.closest("[data-dim]")).toBeNull();
-	expect(countdown?.className).toMatch(/\babsolute\b/);
-	// Above the champion badge (z-10), which would hide «4:30» on red.
-	expect(countdown?.className).toMatch(/\bz-20\b/);
+	// Beside the icon, never over it (#1086).
+	expect(countdown?.className).not.toMatch(/\babsolute\b/);
 	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|shadow|ring)/);
 	// A ready spell keeps its colour and shows no number.
 	expect(teleport?.querySelector("[data-dim]")?.className).not.toMatch(
@@ -688,5 +678,5 @@ test("#876: spells are big, set apart from the champion, and their cooldown read
 	const countdown = spellIcons(
 		blueTop as HTMLElement,
 	)[0]?.querySelector<HTMLElement>("[data-cooldown]");
-	expect(countdown?.className).toMatch(/text-\[max\(12px,/);
+	expect(countdown?.className).toMatch(/text-\[clamp\(12px,/);
 });

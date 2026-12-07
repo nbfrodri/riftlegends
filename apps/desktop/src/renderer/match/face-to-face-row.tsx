@@ -46,7 +46,7 @@ const feminine = new Set<string>(["barrier"]);
  * One summoner spell: dimmed with the seconds left over it while on cooldown,
  * like a dead player's photo (#531). Screen readers hear its name and state.
  */
-function SpellSlot({ spell }: { spell: SpellTimer }) {
+function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 	const { t } = useTranslation();
 	const name = t(`draft.match.faceToFace.spell.${spell.id}`);
 	const cooling = spell.readyIn !== undefined;
@@ -76,7 +76,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 				data-spell={spell.id}
 				role="img"
 				aria-label={label}
-				className="relative flex"
+				className={`flex items-center gap-0.5 ${side === "blue" ? "" : "flex-row-reverse"}`}
 			>
 				<span
 					data-dim
@@ -88,7 +88,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 					<span
 						data-cooldown
 						aria-hidden="true"
-						className="absolute inset-0 z-20 grid place-items-center font-bold text-[max(12px,calc(var(--spell)*0.42))] text-text leading-none tracking-tighter tabular-nums"
+						className="w-[2.05em] text-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums"
 					>
 						{clock}
 					</span>
@@ -126,35 +126,35 @@ function Player({
 	const { t } = useTranslation();
 	const inRow = showVision && vision !== undefined;
 	const dead = respawnIn !== undefined;
-	const dim = `${fade} ${dead ? "grayscale opacity-40" : ""}`;
+	const dim = `${fade} ${dead ? "grayscale opacity-40 brightness-50" : ""}`;
 	// The champion badge greys without fading: see-through it looked odd (04-12).
 	const greyed = `${fade} ${dead ? "grayscale brightness-75" : ""}`;
 	const parts = player && [
-		<span key="photo" data-part="photo" className="relative flex">
+		<span
+			key="photo"
+			data-part="photo"
+			className={`relative row-start-1 flex ${side === "blue" ? "col-start-1 justify-start" : "col-start-3 justify-end"}`}
+		>
 			<span data-dim className={`flex ${dim}`}>
-				<PlayerPortrait
-					id={id}
-					handle={player.handle}
-					size="h-(--photo) w-[calc(var(--photo)*0.8)]"
-				/>
+				<PlayerPortrait id={id} handle={player.handle} size="size-(--photo)" />
 			</span>
-			{/* Plain text over the dimmed photo: it never takes a track of its own. */}
+			{/* Centred on the darkened photo: plain text, readable on it (#1086). */}
 			{dead && (
 				<span
 					data-respawn
 					aria-hidden="true"
-					className="absolute inset-0 grid place-items-center font-bold text-[max(17px,calc(var(--photo)*0.34))] text-text tabular-nums"
+					className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
 				>
 					{respawnIn}
 				</span>
 			)}
 		</span>,
-		// The champion badge over the photo's lower inner corner leaves the name more room (#450, #502).
+		// A small champion badge on the photo's lower inner corner, hanging below it: face and countdown stay clear (#450, #502, #1086).
 		<span
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${greyed}`}
+			className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -166,10 +166,10 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-1.5" : "mr-1.5"}`}
+			className={`col-start-2 row-start-1 flex flex-col gap-0.5 ${side === "blue" ? "ml-px items-start" : "mr-px items-end"}`}
 		>
 			{spells?.map((spell) => (
-				<SpellSlot key={spell.id} spell={spell} />
+				<SpellSlot key={spell.id} spell={spell} side={side} />
 			))}
 		</span>,
 		<Tooltip
@@ -178,26 +178,27 @@ function Player({
 			content={player.championName}
 			extra={vision === undefined ? undefined : <VisionScore value={vision} />}
 		>
-			<span data-part="name" className={`min-w-0 ${nameAlign[side]}`}>
-				<span className="block truncate font-bold text-[clamp(15px,1.05vw,23px)] text-text">
+			<span data-part="name" className={nameAlign[side]}>
+				<span className="inline-block max-w-full truncate text-left align-top font-bold text-[clamp(15px,1.05vw,23px)] text-text">
 					{player.handle}
 				</span>
-				{/* The vision score shares the champion's line: the row keeps its height (#510). */}
 				<span
 					aria-hidden="true"
-					className={`flex min-w-0 items-center gap-1.5 truncate text-[clamp(12px,0.8vw,17px)] text-muted ${side === "blue" ? "justify-start" : "justify-end"}`}
+					className="flex min-w-0 items-center justify-center truncate text-[clamp(12px,0.8vw,17px)] text-muted"
 				>
 					<span className="truncate">{player.championName}</span>
-					{inRow && (
-						<span
-							data-vision
-							className="inline-flex shrink-0 items-center gap-0.5 font-bold text-text tabular-nums"
-						>
-							<StatIcon stat="vision" size={12} />
-							{vision}
-						</span>
-					)}
 				</span>
+				{/* The vision score has its own line, so the champion's name shows whole (#1086). */}
+				{inRow && (
+					<span
+						data-vision
+						aria-hidden="true"
+						className="inline-flex items-center justify-center gap-0.5 text-[clamp(12px,0.8vw,17px)] font-bold text-text tabular-nums"
+					>
+						<StatIcon stat="vision" size={12} />
+						{vision}
+					</span>
+				)}
 				{inRow && (
 					<span className="sr-only">
 						{t("draft.match.faceToFace.vision", { value: vision })}
@@ -212,7 +213,7 @@ function Player({
 		</Tooltip>,
 	];
 	return (
-		<td data-side={side} className="px-1!">
+		<td data-side={side} className="px-0!">
 			{parts && (
 				<span
 					data-lane-player
@@ -227,35 +228,27 @@ function Player({
 }
 
 /**
- * A body number: 15 px (more on big windows) in the normal text colour, like
- * every other figure (#502). Flex keeps its start edge even when a wide number overflows the
- * column: the overflow goes towards the lane, never past the header (#548).
+ * A body number: the font size also sets the column width.
  */
 function Figure({
-	side,
 	bold = false,
 	children,
 }: {
-	side: Side;
 	bold?: boolean;
 	children: ReactNode;
 }) {
 	return (
 		<td
-			className={`${statCellAlign[side]} text-[clamp(15px,1.05vw,23px)] text-text ${bold ? "font-bold" : ""}`}
+			className={`${statCellAlign} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""}`}
 		>
-			<span
-				className={`flex whitespace-nowrap ${side === "blue" ? "justify-start" : "justify-end"}`}
-			>
-				{children}
-			</span>
+			<span className="flex justify-center whitespace-nowrap">{children}</span>
 		</td>
 	);
 }
 
-function Kda({ line, side }: { line: Line; side: Side }) {
+function Kda({ line }: { line: Line }) {
 	return (
-		<Figure side={side} bold>
+		<Figure bold>
 			{line.kills}/{line.deaths}/{line.assists}
 		</Figure>
 	);
@@ -299,9 +292,9 @@ export function FaceToFaceRow({
 				respawnIn={down?.get(blue.player)}
 				spells={spells?.get(blue.player)}
 			/>
-			<Kda line={blue} side="blue" />
-			<Figure side="blue">{blue.cs}</Figure>
-			<Figure side="blue">{format.format(blue.gold)}</Figure>
+			<Kda line={blue} />
+			<Figure>{blue.cs}</Figure>
+			<Figure>{format.format(blue.gold)}</Figure>
 			<th scope="row">
 				<span className="flex flex-col items-center gap-1.5">
 					<span className="inline-flex items-center gap-1.5">
@@ -312,9 +305,9 @@ export function FaceToFaceRow({
 					<LeadText blue={blue} red={red} names={names} />
 				</span>
 			</th>
-			<Figure side="red">{format.format(red.gold)}</Figure>
-			<Figure side="red">{red.cs}</Figure>
-			<Kda line={red} side="red" />
+			<Figure>{format.format(red.gold)}</Figure>
+			<Figure>{red.cs}</Figure>
+			<Kda line={red} />
 			<Player
 				id={red.player}
 				player={lineup.get(red.player)}

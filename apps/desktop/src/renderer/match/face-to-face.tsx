@@ -11,6 +11,14 @@ export type { LanePlayer } from "./face-to-face-row";
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 
+// Size the shared tracks for 12/10/18, 427 and 28.914 respectively,
+// including the stat cells' 4 px of horizontal padding.
+const statColumns = {
+	kda: "w-[calc(4.6*var(--stat-size)+0.25rem)]",
+	cs: "w-[calc(2.2*var(--stat-size)+0.25rem)]",
+	gold: "w-[calc(3.55*var(--stat-size)+0.25rem)]",
+};
+
 /** Lane by lane, blue's player on the left and red's on the right, mirrored around the role. */
 export function FaceToFace({
 	snapshot,
@@ -43,25 +51,26 @@ export function FaceToFace({
 	);
 	return (
 		// #876: the table fills the panel and its rows share the height; photos,
-		// spells and figures grow with the window from these two sizes.
+		// spells and figures grow with the window. Keep room for the spell
+		// timers and for the respawn countdown over the portrait.
 		<section
-			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(48px,6.6vh,100px)] [--spell:clamp(24px,3.4vh,46px)]`}
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:clamp(24px,3.4vh,46px)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
 		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table
 				aria-label={t("draft.match.faceToFace")}
-				className={`${panelTable} h-full`}
+				className={`${panelTable} h-full [--stat-size:clamp(15px,1.05vw,23px)]`}
 			>
-				{/* Stat columns 16 px apart (#450), wider on big windows; the players take the rest. */}
+				{/* The stat tracks grow with the figures; the player columns share the remaining width. */}
 				<colgroup>
 					<col />
-					<col className="w-[clamp(66px,4.4vw,110px)]" />
-					<col className="w-[clamp(44px,3vw,76px)]" />
-					<col className="w-[clamp(60px,4vw,100px)]" />
-					<col className="w-[clamp(80px,6vw,150px)]" />
-					<col className="w-[clamp(60px,4vw,100px)]" />
-					<col className="w-[clamp(44px,3vw,76px)]" />
-					<col className="w-[clamp(66px,4.4vw,110px)]" />
+					<col className={statColumns.kda} />
+					<col className={statColumns.cs} />
+					<col className={statColumns.gold} />
+					<col className="w-[clamp(60px,4.7vw,150px)]" />
+					<col className={statColumns.gold} />
+					<col className={statColumns.cs} />
+					<col className={statColumns.kda} />
 					<col />
 				</colgroup>
 				<FaceToFaceHeaders names={names} />
