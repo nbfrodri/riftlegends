@@ -13,6 +13,7 @@ import {
 	useCacheFixture,
 	versions,
 } from "./cache-test-kit";
+import { createAssetCache } from "./cache";
 import { serveAsset } from "./protocol";
 
 describe("main asset cache", () => {
@@ -41,15 +42,18 @@ describe("main asset cache", () => {
 
 	it("makes the installed catalog available while startup checks for an update", async () => {
 		await create().sync();
-		const cache = create();
 		let release = () => {};
 		const hold = new Promise<void>((resolve) => {
 			release = resolve;
 		});
-		t.override = async () => {
-			await hold;
-			return response(JSON.stringify(t.versionsList));
-		};
+		// Only this cache waits: it never touches what the fixture shares.
+		const cache = createAssetCache(t.profile, {
+			transport: async (url, headers, signal) => {
+				if (url.pathname !== versions) return t.transport(url, headers, signal);
+				await hold;
+				return response(JSON.stringify(t.versionsList));
+			},
+		});
 		const pending = cache.sync(true);
 		try {
 			await vi.waitFor(() =>

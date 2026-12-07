@@ -106,6 +106,9 @@ async function skipFsync(): Promise<MockInstance> {
 
 export function useCacheFixture(): CacheFixture {
 	let fsync: MockInstance | undefined;
+	// A test that passes its time limit keeps running in the background. Its
+	// requests must not reach the fixture the next test already reset (#1120).
+	let generation = 0;
 	const fixture: CacheFixture = {
 		profile: "",
 		version: "16.23",
@@ -135,13 +138,21 @@ export function useCacheFixture(): CacheFixture {
 			if (url.pathname.endsWith(".jpg")) return response(jpeg);
 			return response(png);
 		},
-		create: () =>
-			createAssetCache(fixture.profile, { transport: fixture.transport }),
+		create: () => {
+			const mine = generation;
+			return createAssetCache(fixture.profile, {
+				transport: async (url, headers, signal) => {
+					if (mine !== generation) throw networkError("ECONNRESET");
+					return fixture.transport(url, headers, signal);
+				},
+			});
+		},
 		source: (...parts: string[]) =>
 			join(fixture.profile, "assets", "cdragon", ...parts),
 	};
 
 	beforeEach(async () => {
+		generation++;
 		fsync = await skipFsync();
 		fixture.profile = await mkdtemp(join(tmpdir(), "rift-assets-"));
 		fixture.version = "16.23";
