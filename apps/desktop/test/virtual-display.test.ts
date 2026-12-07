@@ -16,9 +16,9 @@ describe("wantsVirtualDisplay", () => {
 	});
 
 	it("leaves CI, other systems, a missing Xvfb and RIFT_E2E_SHOW alone", () => {
-		expect(wantsVirtualDisplay({ ...hyprland, CI: "true" }, "linux", true)).toBe(
-			false,
-		);
+		expect(
+			wantsVirtualDisplay({ ...hyprland, CI: "true" }, "linux", true),
+		).toBe(false);
 		expect(wantsVirtualDisplay(hyprland, "win32", true)).toBe(false);
 		expect(wantsVirtualDisplay(hyprland, "linux", false)).toBe(false);
 		expect(
