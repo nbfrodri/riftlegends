@@ -109,7 +109,15 @@ export function SeriesResult(props: {
 					className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col"
 				>
 					{game ? (
-						<GameReport game={game} summary={props.summary} showWinner />
+						<GameReport
+							game={game}
+							summary={props.summary}
+							showWinner
+							// The banner puts the last map's blue first with the format, the first map's without.
+							leftTeam={
+								(props.format ? props.games.at(-1) : props.games[0])?.blue
+							}
+						/>
 					) : (
 						<SeriesReport
 							games={props.games}
@@ -140,11 +148,14 @@ function GameResultScreen(props: {
 				label={t("draft.result.game.winner", { game: game.game })}
 				title={victory}
 				titleCrest={
-					<ResultCrest
-						team={game.winner}
-						className="h-8 w-12"
-						label={victory}
-					/>
+					<span className="flex items-center gap-3">
+						<ResultCrest
+							team={game.winner}
+							className="h-8 w-12"
+							label={victory}
+						/>
+						{teamName(options, game.winner)}
+					</span>
 				}
 				side={game.winner === game.blue ? "blue" : "red"}
 			>
