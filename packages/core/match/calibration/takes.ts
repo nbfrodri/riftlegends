@@ -113,6 +113,8 @@ export function fightOutcomes(
 	const last = end ? at(end) : 0;
 	const results: {
 		margin: 1 | 2 | 3;
+		/** Second of the game the fight ends and its window opens. */
+		at: number;
 		converted: boolean;
 		late: boolean;
 		closed: boolean;
@@ -127,6 +129,7 @@ export function fightOutcomes(
 		const late = fight.first >= LATE_FROM && lost >= 4;
 		results.push({
 			margin: margin > 3 ? 3 : (margin as 1 | 2 | 3),
+			at: fight.last,
 			converted: taken.some(
 				(t) =>
 					t.side === winner &&

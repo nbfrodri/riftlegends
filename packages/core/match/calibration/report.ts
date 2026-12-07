@@ -1,0 +1,117 @@
+import timelines from "../../content/real/timelines.json";
+import { idiv } from "../../math/int";
+import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
+import { paceAggregate } from "./pace";
+
+const pro = timelines.pace;
+const clock = (seconds: number) =>
+	`${idiv(seconds, 60)}:${String(seconds % 60).padStart(2, "0")}`;
+const one = (value: number) => (value / 100).toFixed(2);
+const table = (head: string[], lines: string[][]) =>
+	[head, head.map(() => "---"), ...lines]
+		.map((cells) => `| ${cells.join(" | ")} |`)
+		.join("\n");
+const spreadClock = (s: { p10: number; p50: number; p90: number }) =>
+	`${clock(s.p10)} / ${clock(s.p50)} / ${clock(s.p90)}`;
+const spreadMinutes = (s: { p10: number; p50: number; p90: number }) =>
+	[s.p10, s.p50, s.p90].map((v) => (v / 60).toFixed(1)).join(" / ");
+
+const bandTable = (rows: readonly BandRow[]) =>
+	table(
+		["Band", "Measured", "Limit", "Holds"],
+		rows.map((r) => [r.band, r.measured, r.limit, r.holds ? "yes" : "NO"]),
+	);
+
+/**
+ * The report of `pnpm calibrate:match` for one pool: the bands of plan 38 §4
+ * and the pace against the pro (#1114). The same games give the same text.
+ */
+export function formatPaceReport(pool: string, games: readonly Game[]) {
+	const pace = paceAggregate(games.map((g) => g.pace));
+	const proSpan = (from: number) => pro.spans.find((s) => s.from === from);
+	const proGold = new Map(pro.gold.minutes.map((m) => [m.minute, m]));
+	const out = [
+		`## Pool ${pool} (${games.length} games)`,
+		bandTable(bandRows(games)),
+		"### Towers per 5 min (per game, sim / pro)",
+		table(
+			["From minute", "Towers", "Pro towers"],
+			pace.spans.map(({ from, towers100 }) => [
+				String(from),
+				one(towers100),
+				one(proSpan(from)?.towers100 ?? 0),
+			]),
+		),
+		"### Inhibitors per 5 min (per game, sim / pro)",
+		table(
+			["From minute", "Inhibitors", "Pro inhibitors"],
+			pace.spans.map(({ from, inhibitors100 }) => [
+				String(from),
+				one(inhibitors100),
+				one(proSpan(from)?.inhibitors100 ?? 0),
+			]),
+		),
+		"### Pace (P10 / P50 / P90, sim / pro)",
+		table(
+			["Measure", "Sim", "Pro"],
+			[
+				[
+					"First tower",
+					spreadClock(pace.firstTower),
+					spreadClock(pro.firstTower),
+				],
+				[
+					"First inhibitor",
+					spreadClock(pace.firstInhibitor),
+					spreadClock(pro.firstInhibitor),
+				],
+				[
+					"Winner's first inhibitor to the end, minutes",
+					spreadMinutes(pace.winnerInhibitorToEnd),
+					spreadMinutes(pro.winnerInhibitorToEnd),
+				],
+				[
+					"Towers per game",
+					`${pace.towers.perGame.p10} / ${pace.towers.perGame.p50} / ${pace.towers.perGame.p90}`,
+					`${pro.towers.perGame.p10} / ${pro.towers.perGame.p50} / ${pro.towers.perGame.p90}`,
+				],
+				[
+					"Towers of the winner / of the loser (mean)",
+					`${one(pace.towers.winner100)} / ${one(pace.towers.loser100)}`,
+					`${one(pro.towers.winner100)} / ${one(pro.towers.loser100)}`,
+				],
+				[
+					"Nexus towers per game (mean)",
+					one(pace.towers.nexusPer100),
+					"no pro value",
+				],
+			],
+		),
+		"### K20 margin 2 by span of the fight (conversion in 60 s, %)",
+		table(
+			["From minute", "Fights", "Sim", "Pro"],
+			k20Spans(games).map((s) => [
+				String(s.from),
+				String(s.fights),
+				s.fights ? s.converted.toFixed(1) : "-",
+				s.pro.toFixed(1),
+			]),
+		),
+		"### Gold per team (P10 / P50 / P90, sim / pro)",
+		table(
+			["Minute", "Games", "Sim", "Pro"],
+			pace.gold
+				.filter((m) => m.games >= 30)
+				.map((m) => {
+					const p = proGold.get(m.minute);
+					return [
+						String(m.minute),
+						String(m.games),
+						`${m.p10} / ${m.p50} / ${m.p90}`,
+						p ? `${p.team.p10} / ${p.team.p50} / ${p.team.p90}` : "-",
+					];
+				}),
+		),
+	];
+	return out.join("\n\n");
+}
