@@ -149,7 +149,7 @@ async function expectBigFaceToFace(page: Page) {
 	expect(measure.rows).toHaveLength(5);
 	for (const row of measure.rows) expect(row).toBeGreaterThanOrEqual(56);
 	for (const photo of measure.photos) expect(photo).toBeGreaterThanOrEqual(32);
-	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(12);
+	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(19);
 	expect(measure.names).toEqual(Array(10).fill(true));
 	expect(measure.kda).toEqual(Array(10).fill(true));
 	expect(measure.vision).toEqual([0, 2, 0, 0, 2]);
@@ -302,6 +302,48 @@ async function expectPhotoVisible(page: Page) {
 		expect(share, `Badge covers the photo at ${width}px`).toBeLessThanOrEqual(
 			0.2,
 		);
+}
+
+/**
+ * The right column keeps working when the face to face takes width from it
+ * (#1086): the gold chart's texts stay inside its panel and the events list
+ * does not scroll sideways.
+ */
+async function expectRightColumnFits(page: Page) {
+	const found = await page.evaluate(() => {
+		const figure = document.querySelector("figure");
+		const list = document.querySelector(
+			"ol[aria-label='Eventos de la partida']",
+		);
+		if (!figure || !list) throw new Error("Missing right column");
+		const box = figure.getBoundingClientRect();
+		const outside: string[] = [];
+		const walker = document.createTreeWalker(figure, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			if (!node.textContent?.trim()) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			const r = range.getBoundingClientRect();
+			if (r.left < box.left - 1 || r.right > box.right + 1)
+				outside.push(node.textContent.trim());
+		}
+		const panel = list.closest("section");
+		return {
+			width: innerWidth,
+			outside,
+			eventsOverflow: list.scrollWidth - list.clientWidth,
+			panelOverflow: panel ? panel.scrollWidth - panel.clientWidth : 0,
+		};
+	});
+	expect(found.outside, `Chart texts clipped at ${found.width}px`).toEqual([]);
+	expect(
+		found.eventsOverflow,
+		`Events overflow at ${found.width}px`,
+	).toBeLessThanOrEqual(0);
+	expect(
+		found.panelOverflow,
+		`Events panel overflow at ${found.width}px`,
+	).toBeLessThanOrEqual(0);
 }
 
 /** Cell edges stay fixed and the visible content shares the header's centre. */
@@ -541,6 +583,7 @@ test("replays a drafted game and continues to its result", async ({
 			await expectNameRoom(page);
 			await expectSpellTextAndChampionClear(page);
 			await expectPhotoVisible(page);
+			await expectRightColumnFits(page);
 			const overlaps = await countdowns.evaluateAll((badges) =>
 				badges.map((badge) => {
 					const photo = badge
