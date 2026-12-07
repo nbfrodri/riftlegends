@@ -88,7 +88,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 					<span
 						data-cooldown
 						aria-hidden="true"
-						className="absolute inset-0 z-20 grid place-items-center font-bold text-[max(12px,calc(var(--spell)*0.42))] text-text leading-none tracking-tighter tabular-nums"
+						className="absolute inset-y-0 left-1/2 z-20 grid -translate-x-1/2 place-items-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tracking-tighter tabular-nums"
 					>
 						{clock}
 					</span>
@@ -130,7 +130,11 @@ function Player({
 	// The champion badge greys without fading: see-through it looked odd (04-12).
 	const greyed = `${fade} ${dead ? "grayscale brightness-75" : ""}`;
 	const parts = player && [
-		<span key="photo" data-part="photo" className="relative flex">
+		<span
+			key="photo"
+			data-part="photo"
+			className="relative flex pb-[calc(var(--respawn-size)+2px)]"
+		>
 			<span data-dim className={`flex ${dim}`}>
 				<PlayerPortrait
 					id={id}
@@ -138,12 +142,12 @@ function Player({
 					size="h-(--photo) w-[calc(var(--photo)*0.8)]"
 				/>
 			</span>
-			{/* Plain text over the dimmed photo: it never takes a track of its own. */}
+			{/* The space below the photo is reserved in every row. */}
 			{dead && (
 				<span
 					data-respawn
 					aria-hidden="true"
-					className="absolute inset-0 grid place-items-center font-bold text-[max(17px,calc(var(--photo)*0.34))] text-text tabular-nums"
+					className="absolute inset-x-0 bottom-0 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
 				>
 					{respawnIn}
 				</span>
@@ -154,7 +158,7 @@ function Player({
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${greyed}`}
+			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -166,7 +170,7 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-1.5" : "mr-1.5"}`}
+			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-0.5" : "mr-0.5"}`}
 		>
 			{spells?.map((spell) => (
 				<SpellSlot key={spell.id} spell={spell} />
@@ -178,14 +182,14 @@ function Player({
 			content={player.championName}
 			extra={vision === undefined ? undefined : <VisionScore value={vision} />}
 		>
-			<span data-part="name" className={`min-w-0 ${nameAlign[side]}`}>
-				<span className="block truncate font-bold text-[clamp(15px,1.05vw,23px)] text-text">
+			<span data-part="name" className={nameAlign[side]}>
+				<span className="inline-block max-w-full truncate text-left align-top font-bold text-[clamp(15px,1.05vw,23px)] text-text">
 					{player.handle}
 				</span>
 				{/* The vision score shares the champion's line: the row keeps its height (#510). */}
 				<span
 					aria-hidden="true"
-					className={`flex min-w-0 items-center gap-1.5 truncate text-[clamp(12px,0.8vw,17px)] text-muted ${side === "blue" ? "justify-start" : "justify-end"}`}
+					className="flex min-w-0 items-center justify-center gap-1.5 truncate text-[clamp(12px,0.8vw,17px)] text-muted"
 				>
 					<span className="truncate">{player.championName}</span>
 					{inRow && (
@@ -227,34 +231,27 @@ function Player({
 }
 
 /**
- * A body number: the font size also sets the column width. Flex anchors
- * the number to the same edge as its header, mirrored for red (#548).
+ * A body number: the font size also sets the column width.
  */
 function Figure({
-	side,
 	bold = false,
 	children,
 }: {
-	side: Side;
 	bold?: boolean;
 	children: ReactNode;
 }) {
 	return (
 		<td
-			className={`${statCellAlign[side]} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""}`}
+			className={`${statCellAlign} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""}`}
 		>
-			<span
-				className={`flex whitespace-nowrap ${side === "blue" ? "justify-start" : "justify-end"}`}
-			>
-				{children}
-			</span>
+			<span className="flex justify-center whitespace-nowrap">{children}</span>
 		</td>
 	);
 }
 
-function Kda({ line, side }: { line: Line; side: Side }) {
+function Kda({ line }: { line: Line }) {
 	return (
-		<Figure side={side} bold>
+		<Figure bold>
 			{line.kills}/{line.deaths}/{line.assists}
 		</Figure>
 	);
@@ -298,9 +295,9 @@ export function FaceToFaceRow({
 				respawnIn={down?.get(blue.player)}
 				spells={spells?.get(blue.player)}
 			/>
-			<Kda line={blue} side="blue" />
-			<Figure side="blue">{blue.cs}</Figure>
-			<Figure side="blue">{format.format(blue.gold)}</Figure>
+			<Kda line={blue} />
+			<Figure>{blue.cs}</Figure>
+			<Figure>{format.format(blue.gold)}</Figure>
 			<th scope="row">
 				<span className="flex flex-col items-center gap-1.5">
 					<span className="inline-flex items-center gap-1.5">
@@ -311,9 +308,9 @@ export function FaceToFaceRow({
 					<LeadText blue={blue} red={red} names={names} />
 				</span>
 			</th>
-			<Figure side="red">{format.format(red.gold)}</Figure>
-			<Figure side="red">{red.cs}</Figure>
-			<Kda line={red} side="red" />
+			<Figure>{format.format(red.gold)}</Figure>
+			<Figure>{red.cs}</Figure>
+			<Kda line={red} />
 			<Player
 				id={red.player}
 				player={lineup.get(red.player)}

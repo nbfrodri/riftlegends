@@ -129,10 +129,9 @@ test("each lane player sits in fixed tracks: photo and champion at the outer edg
 		grids[0],
 		grids[5],
 	]);
-	for (const [i, cell] of [...blue, ...red].entries()) {
+	for (const cell of [...blue, ...red]) {
 		const name = cell.querySelector<HTMLElement>("[data-part=name]");
-		// #548: next to the pictures, mirrored on red.
-		expect(name?.className).toMatch(i < 5 ? /\btext-left\b/ : /\btext-right\b/);
+		expect(name?.className).toMatch(/\btext-center\b/);
 		expect(name?.className).toMatch(/\bmin-w-0\b/);
 		for (const line of name?.children ?? [])
 			expect(line.className).toMatch(/\btruncate\b/);
@@ -253,12 +252,9 @@ test("#509: stat headers give the icon room above its label, with even padding o
 		expect(stack.className).toMatch(/\bflex-col\b/);
 		expect(stack.className).toMatch(/\bgap-1\b/);
 	}
-	// #548: each side's headers start at the player's edge, like their figures.
-	const classes = headers.map((th) => th.className);
-	expect(new Set(classes.slice(0, 3)).size).toBe(1);
-	expect(new Set(classes.slice(3)).size).toBe(1);
-	expect(classes[0]).toMatch(/\btext-left!/);
-	expect(classes[3]).toMatch(/\btext-right!/);
+	expect(new Set(headers.map((th) => th.className)).size).toBe(1);
+	for (const header of headers)
+		expect(header.className).toMatch(/\btext-center\b/);
 	const body = within(screen.getByRole("table", { name: "Face to face" }))
 		.getAllByRole("row")
 		.slice(2);
@@ -266,8 +262,8 @@ test("#509: stat headers give the icon room above its label, with even padding o
 		const stats = [...row.querySelectorAll("td")].filter(
 			(cell) => !cell.querySelector("[data-lane-player]"),
 		);
-		for (const [i, cell] of stats.entries())
-			expect(cell.className).toMatch(i < 3 ? /\btext-left!/ : /\btext-right!/);
+		for (const cell of stats)
+			expect(cell.firstElementChild?.className).toMatch(/\bjustify-center\b/);
 	}
 });
 
@@ -364,7 +360,7 @@ const pictures = (cell: HTMLElement) => {
 	return dimmed.map((el) => el.className);
 };
 
-test("#531: a dead player's photo and champion are greyed, with the seconds to respawn over the photo", async () => {
+test("#531: a dead player's photo and champion are greyed, with the seconds to respawn below the photo", async () => {
 	await renderDown();
 	const [, , blueMid] = playerCells("blue");
 	const [redTop, redJungle] = playerCells("red");
@@ -427,7 +423,7 @@ test("#531: being dead changes no track, so nothing moves", async () => {
 		"champion",
 		"photo",
 	]);
-	// The countdown sits over the photo, out of the flow.
+	// The countdown sits below the photo, in the space reserved even when alive.
 	expect(redTop?.querySelector("[data-respawn]")?.className).toMatch(
 		/\babsolute\b/,
 	);
@@ -683,5 +679,5 @@ test("#876: spells are big, set apart from the champion, and their cooldown read
 	const countdown = spellIcons(
 		blueTop as HTMLElement,
 	)[0]?.querySelector<HTMLElement>("[data-cooldown]");
-	expect(countdown?.className).toMatch(/text-\[max\(12px,/);
+	expect(countdown?.className).toMatch(/text-\[clamp\(12px,/);
 });

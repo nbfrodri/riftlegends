@@ -93,8 +93,8 @@ async function expectTeamPanelsInView(page: Page) {
 }
 
 /**
- * #502: the face to face fits whole without page scroll, with 48 px photos,
- * 28 px champion badges, rows of 56 px or more, white names and K/D/A, and
+ * The face to face fits whole without page scroll, with compact portraits,
+ * rows of 56 px or more, white names and K/D/A, and
  * the long handle set above never moves a column.
  */
 async function expectBigFaceToFace(page: Page) {
@@ -148,8 +148,8 @@ async function expectBigFaceToFace(page: Page) {
 	expect(measure.scroll).toBeLessThanOrEqual(0);
 	expect(measure.rows).toHaveLength(5);
 	for (const row of measure.rows) expect(row).toBeGreaterThanOrEqual(56);
-	for (const photo of measure.photos) expect(photo).toBeGreaterThanOrEqual(48);
-	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(28);
+	for (const photo of measure.photos) expect(photo).toBeGreaterThanOrEqual(32);
+	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(19);
 	expect(measure.names).toEqual(Array(10).fill(true));
 	expect(measure.kda).toEqual(Array(10).fill(true));
 	expect(measure.vision).toEqual([0, 2, 0, 0, 2]);
@@ -268,6 +268,11 @@ async function expectColumnsAligned(page: Page) {
 					),
 					leftOffset: box.left - headerBox.left,
 					rightOffset: box.right - headerBox.right,
+					trackCentre: centre(
+						player && target.parentElement
+							? target.parentElement.getBoundingClientRect()
+							: box,
+					),
 					overflow,
 					numericStyle,
 				};
@@ -287,6 +292,7 @@ async function expectColumnsAligned(page: Page) {
 			contentCentre,
 			leftOffset,
 			rightOffset,
+			trackCentre,
 			overflow,
 			numericStyle,
 		} of cells) {
@@ -298,6 +304,10 @@ async function expectColumnsAligned(page: Page) {
 			expect(
 				Math.abs(contentCentre - header),
 				`${label} visible content centre`,
+			).toBeLessThanOrEqual(1);
+			expect(
+				Math.abs(trackCentre - header),
+				`${label} header centred in its track`,
 			).toBeLessThanOrEqual(1);
 			expect(
 				overflow,
@@ -374,6 +384,7 @@ test("replays a drafted game and continues to its result", async ({
 		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
 		await expect(faceToFace).toBeInViewport({ ratio: 1 });
 		await expect(faceToFace.getByRole("row")).toHaveCount(7);
+		await page.evaluate(() => document.fonts.ready.then(() => undefined));
 		const handles = await faceToFace
 			.locator("[data-part=name] > span:first-child")
 			.evaluateAll((names) => {
@@ -623,7 +634,7 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 						const box = badge.getBoundingClientRect();
 						const photo = badge
 							.closest("[data-lane-player]")
-							?.querySelector("[data-part=photo]")
+							?.querySelector("[data-part=photo] [data-dim]")
 							?.getBoundingClientRect();
 						if (!photo) return true;
 						const left = Math.max(box.left, photo.left);
