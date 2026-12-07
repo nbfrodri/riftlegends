@@ -435,7 +435,7 @@ describe.each(POOLS)(
 			).toBeLessThanOrEqual(12);
 		});
 
-		// Misses by 0.1 to 2.6 pp in every pool since the baron and the elder let a
+		// Misses by 0.8 to 2.6 pp in every pool since the baron and the elder let a
 		// window close against one defender more (C1) and the game ends at the end
 		// of a chain the winner takes with more players up (plan 38, #1115):
 		// expected to fail until the follow-up recalibrates it
