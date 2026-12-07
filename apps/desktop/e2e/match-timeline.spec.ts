@@ -431,7 +431,8 @@ test("replays a drafted game and continues to its result", async ({
 					).width;
 					return {
 						handle,
-						available: (name.parentElement ?? name).getBoundingClientRect().width,
+						available: (name.parentElement ?? name).getBoundingClientRect()
+							.width,
 						minimum,
 					};
 				});
