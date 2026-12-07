@@ -21,6 +21,7 @@ interface GameLine {
 	readonly deaths: number;
 	readonly assists: number;
 	readonly gold: number;
+	readonly damage: number;
 	readonly participation: number;
 	readonly rating: number;
 }
