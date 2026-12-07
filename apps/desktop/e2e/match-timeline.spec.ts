@@ -287,6 +287,18 @@ async function expectPhotoVisible(page: Page) {
 				.querySelector("[data-part=champion]")
 				?.getBoundingClientRect();
 			if (!photo || !badge) throw new Error("Missing photo or badge");
+			const countdown = cell
+				.querySelector("[data-respawn]")
+				?.getBoundingClientRect();
+			// Square, tall enough for a portrait, with the countdown beside it.
+			const shape = {
+				ratio: photo.width / photo.height,
+				height: photo.height,
+				beside: countdown
+					? countdown.top + countdown.height / 2 >= photo.top &&
+						countdown.top + countdown.height / 2 <= photo.bottom
+					: true,
+			};
 			const initials = cell.querySelector("[data-part=champion] [role=img]");
 			if (initials?.textContent?.trim()) {
 				const range = document.createRange();
@@ -294,19 +306,28 @@ async function expectPhotoVisible(page: Page) {
 				const text = range.getBoundingClientRect();
 				const frame = initials.getBoundingClientRect();
 				if (text.left < frame.left - 0.5 || text.right > frame.right + 0.5)
-					return { width: innerWidth, share: 1 };
+					return { width: innerWidth, share: 1, ...shape };
 			}
 			const w =
 				Math.min(photo.right, badge.right) - Math.max(photo.left, badge.left);
 			const h =
 				Math.min(photo.bottom, badge.bottom) - Math.max(photo.top, badge.top);
 			return {
+				...shape,
 				width: innerWidth,
 				share: (Math.max(0, w) * Math.max(0, h)) / (photo.width * photo.height),
 			};
 		});
 	});
 	expect(shares).toHaveLength(10);
+	for (const { width, ratio, height, beside } of shares) {
+		expect(
+			Math.abs(ratio - 1),
+			`Photo is square at ${width}px`,
+		).toBeLessThanOrEqual(0.05);
+		expect(height, `Photo height at ${width}px`).toBeGreaterThanOrEqual(40);
+		expect(beside, `Countdown beside the photo at ${width}px`).toBe(true);
+	}
 	for (const { width, share } of shares)
 		expect(share, `Badge covers the photo at ${width}px`).toBeLessThanOrEqual(
 			0.2,
