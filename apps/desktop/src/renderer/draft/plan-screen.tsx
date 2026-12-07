@@ -215,19 +215,27 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 				))}
 			</div>
 			<footer className="flex items-start justify-between gap-6 border-line border-t pt-[14px]">
-				<section className="max-w-[70ch] bg-panel px-[18px] py-[13px]">
-					<h3 className="flex items-center gap-2 font-bold">
-						<Lightbulb aria-hidden="true" className="size-4 text-action" />
+				<section className="max-w-[72ch] bg-panel px-[20px] py-[16px]">
+					<h3 className="flex items-center gap-2 font-bold font-display text-[clamp(18px,1.4vw,30px)]">
+						<Lightbulb
+							aria-hidden="true"
+							className="size-[1.1em] text-action"
+						/>
 						{t("draft.plan.why")}
 					</h3>
 					{plan.causes.length > 0 ? (
-						<ul className="mt-2 grid gap-1 text-[clamp(14px,0.95vw,19px)]">
+						<ul className="mt-3 grid gap-2">
 							{plan.causes.map((cause) => (
-								<li key={cause.key}>{reason(cause)}</li>
+								<li
+									key={cause.key}
+									className="text-[clamp(16px,1.15vw,24px)] leading-snug"
+								>
+									{reason(cause)}
+								</li>
 							))}
 						</ul>
 					) : (
-						<p className="mt-2 text-[clamp(14px,0.95vw,19px)]">
+						<p className="mt-3 text-[clamp(16px,1.15vw,24px)] leading-snug">
 							{t("draft.plan.noReasons")}
 						</p>
 					)}
