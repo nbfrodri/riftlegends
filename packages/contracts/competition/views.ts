@@ -115,6 +115,10 @@ const teamProfile = z.strictObject({
 				kills: count,
 				deaths: count,
 				assists: count,
+				/** Damage to champions in the season. */
+				damage: count,
+				/** Seconds of the games the player played. */
+				seconds: count,
 			}),
 		),
 		/** The five most played, most first. */

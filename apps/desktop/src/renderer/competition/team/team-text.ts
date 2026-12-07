@@ -30,6 +30,16 @@ export function minutes(seconds: number) {
 	return `${Math.floor(seconds / 60)}:${String(rest).padStart(2, "0")}`;
 }
 
+/** Damage to champions per minute, rounded; `null` before any second played. */
+export const dpmOf = ({
+	damage,
+	seconds,
+}: {
+	damage: number;
+	seconds: number;
+}) =>
+	seconds > 0 ? Math.floor((damage * 120 + seconds) / (2 * seconds)) : null;
+
 type Overview = Parameters<typeof stageRowOf>[0];
 type NameTranslate = Parameters<typeof competitionName>[0] &
 	Parameters<typeof stageText>[0];
