@@ -209,26 +209,27 @@ function KeyMoment({ game }: { game: GameResult }) {
 /** Map by map: the winner with its logo, the running score, the key moment and the length. */
 function Recap(props: {
 	games: readonly GameResult[];
-	teamA: string;
 	onOpen: (game: number) => void;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const { games, teamA } = props;
-	const teamB =
-		games[0]?.blue === teamA ? games[0].red : (games[0]?.blue ?? "");
+	const { games } = props;
+	// The header's order: the last map's blue team on the left, in every row.
+	const last = games.at(-1);
+	const teamA = last?.blue ?? "";
+	const teamB = last?.red ?? "";
 	let winsA = 0;
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
 	return (
-		<section className="flex flex-col bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
+		<section className="flex flex-col self-start bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
 			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.recap.title")}
 			</h2>
-			{/* #1016: the rows share the panel's height. */}
+			{/* #1081: the panel is as tall as its rows, whatever the number of maps. */}
 			<table
 				aria-label={t("draft.result.recap.name")}
-				className="mt-1 w-full flex-1 table-fixed leading-[1.45] tabular-nums"
+				className="mt-1 w-full table-fixed leading-[1.45] tabular-nums"
 			>
 				<thead className="text-left text-muted">
 					<tr className="h-0">
@@ -322,7 +323,7 @@ export function SeriesReport(props: {
 				<Mvp mvp={props.summary.mvp} games={props.games} />
 			)}
 			<div className="grid min-h-0 flex-[1_0_auto] grid-cols-2 items-stretch gap-3">
-				<Recap games={props.games} teamA={teamA} onOpen={props.onOpen} />
+				<Recap games={props.games} onOpen={props.onOpen} />
 				<GapsTable
 					gaps={gapsOfSeries(props.games, props.summary)}
 					options={options}

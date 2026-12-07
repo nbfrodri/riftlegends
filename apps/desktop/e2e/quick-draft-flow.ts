@@ -29,13 +29,24 @@ export async function seedNextSeries(app: ElectronApplication, seed: number) {
 	}, seed);
 }
 
-export async function playQuickDraftBo5(
+export const playQuickDraftBo5 = (
 	app: ElectronApplication,
 	page: Page,
 	capture?: (screen: QuickDraftScreen) => Promise<void>,
 	inspectChoices?: () => Promise<void>,
+	names: readonly [string, string] = ["Forge", "Shoal"],
+) => playQuickDraft(app, page, 5, capture, inspectChoices, names);
+
+/** Plays a whole quick-draft series of 1, 3 or 5 maps with the real core. */
+export async function playQuickDraft(
+	app: ElectronApplication,
+	page: Page,
+	bestOf: 1 | 3 | 5,
+	capture?: (screen: QuickDraftScreen) => Promise<void>,
+	inspectChoices?: () => Promise<void>,
 	[mine, theirs]: readonly [string, string] = ["Forge", "Shoal"],
 ) {
+	const needed = (bestOf + 1) / 2;
 	await seedNextSeries(app, 198);
 
 	const heading = (name: string) =>
@@ -47,7 +58,7 @@ export async function playQuickDraftBo5(
 
 	await button("Draft rápido").click();
 	await expect(heading("Configurar serie")).toBeVisible();
-	await page.getByRole("radio", { name: "Bo5" }).check({ force: true });
+	await page.getByRole("radio", { name: `Bo${bestOf}` }).check({ force: true });
 	// Fearless hard is the default: champions played earlier are locked.
 	await expect(
 		page.getByRole("radio", { name: "Hard", exact: true }),
@@ -60,7 +71,7 @@ export async function playQuickDraftBo5(
 		name.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 	const ownPattern = escapePattern(mine);
 	const rivalPattern = escapePattern(theirs);
-	for (let game = 1; game <= 5; game++) {
+	for (let game = 1; game <= bestOf; game++) {
 		await expect(heading("Lado y orden")).toBeVisible();
 		await expect(choices.first()).toBeVisible();
 		await inspectChoices?.();
@@ -129,7 +140,7 @@ export async function playQuickDraftBo5(
 				: 1;
 		wins[winner]++;
 
-		if (wins[winner] === 3) {
+		if (wins[winner] === needed) {
 			await expect(
 				page.getByText("Ganador de la serie", { exact: true }),
 			).toBeVisible();
@@ -138,8 +149,12 @@ export async function playQuickDraftBo5(
 					.getByRole("region", { name: "Ganador de la serie" })
 					.getByRole("img", { name: `Serie: ${text}`, exact: true });
 			await expect(
-				score(`${mine} ${wins[0]}, ${theirs} ${wins[1]}, al mejor de 5`).or(
-					score(`${theirs} ${wins[1]}, ${mine} ${wins[0]}, al mejor de 5`),
+				score(
+					`${mine} ${wins[0]}, ${theirs} ${wins[1]}, al mejor de ${bestOf}`,
+				).or(
+					score(
+						`${theirs} ${wins[1]}, ${mine} ${wins[0]}, al mejor de ${bestOf}`,
+					),
 				),
 			).toBeAttached();
 			const recap = page.getByRole("table", { name: "Recorrido de la serie" });
@@ -157,7 +172,7 @@ export async function playQuickDraftBo5(
 		if (game === 1) await capture?.("game-result");
 		await button("Siguiente mapa").click();
 	}
-	throw new Error("The Bo5 should end after one team wins three games");
+	throw new Error(`The Bo${bestOf} should end once a team wins ${needed}`);
 }
 
 export async function makeDraftMoves(

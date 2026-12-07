@@ -211,61 +211,35 @@ describe("game result (U9)", () => {
 		});
 	});
 
-	test("a decisive objective shows its icon next to its title", async () => {
+	// #1082: the gold chart of the map replaces the three decisive disputes.
+	test("shows the gold chart of the map, with each team named, instead of the decisive disputes", async () => {
 		const core = await renderResult("game1");
-		const real = core.api.query.getMockImplementation();
-		core.api.query.mockImplementation(async (query) => {
-			const answer = (await real?.(query)) as { ok: boolean; view: MatchView };
-			if (query.kind === "match.view" && answer.ok) {
-				for (const fact of answer.view.facts) {
-					if (fact.type === "match.event") fact.kind = "baron";
-				}
-			}
-			return answer as never;
+		const chart = await screen.findByRole("img", {
+			name: /^Gold lead over time/,
 		});
-		const list = await screen.findByRole("list", { name: "Decisive disputes" });
-		for (const item of within(list).getAllByRole("listitem")) {
-			expect(item.textContent).toContain("Baron for");
-			expect(item.querySelector("h3 svg")).toBeTruthy();
-		}
-	});
-
-	test("lists the decisive disputes with their causes in words, and unknown keys as they are", async () => {
-		const core = await renderResult("game1");
-		const real = core.api.query.getMockImplementation();
-		core.api.query.mockImplementation(async (query) => {
-			const answer = (await real?.(query)) as {
-				ok: boolean;
-				view: MatchView;
-			};
-			if (query.kind === "match.view" && answer.ok) {
-				for (const fact of answer.view.facts) {
-					if (fact.type === "match.event") {
-						fact.causes = [
-							{ key: "zzz-unknown", points: 99999 },
-							{ key: "teamfight", points: 88888 },
-						];
-					}
-				}
-			}
-			return answer as never;
-		});
-		const list = await screen.findByRole("list", {
-			name: "Decisive disputes",
-		});
-		const items = within(list).getAllByRole("listitem");
-		expect(items.length).toBeGreaterThan(0);
-		expect(items.length).toBeLessThanOrEqual(3);
-		// The decisive disputes are the winner's, read by index from match.view.
+		expect(screen.queryByText("Three decisive disputes")).toBeNull();
+		expect(
+			screen.queryByRole("list", { name: "Decisive disputes" }),
+		).toBeNull();
 		const match = await ask<MatchView>(core, "match.view", { game: 1 });
-		const ended = match.facts.find((f) => f.type === "match.ended");
-		const winner = capital(ended?.type === "match.ended" ? ended.winner : "");
-		for (const item of items) {
-			expect(item.textContent).toContain(winner);
-			expect(within(item).getByText(/^\d+:\d{2}$/)).toBeTruthy();
-			expect(item.textContent).toContain("zzz-unknown");
-			expect(item.textContent).toContain("better teamfighting");
-		}
+		const started = match.facts.find((f) => f.type === "match.started");
+		if (started?.type !== "match.started") throw new Error("no match.started");
+		const figure = chart.closest("figure") as HTMLElement;
+		// Each team is named on its half of the chart, in its side's colour.
+		const blue = within(figure).getByText(capital(started.blue));
+		const red = within(figure).getByText(capital(started.red));
+		expect(blue.getAttribute("data-side")).toBe("blue");
+		expect(red.getAttribute("data-side")).toBe("red");
+		// The caption is the lead at the end of the map, from its last snapshot.
+		const last = match.snapshots.at(-1);
+		if (!last) throw new Error("no snapshots");
+		const lead = last.blue.gold - last.red.gold;
+		expect(figure.querySelector("figcaption")?.textContent).toContain(
+			lead < 0
+				? `${capital(started.red)} gold lead`
+				: `${capital(started.blue)} gold lead`,
+		);
+		expect(figure.querySelector("path[data-lead-line]")).toBeTruthy();
 	});
 
 	test("says who leads each role and by how much, highlighting gaps only over the threshold", async () => {
