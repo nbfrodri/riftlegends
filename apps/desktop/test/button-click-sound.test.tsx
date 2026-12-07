@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { flushSync } from "react-dom";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -78,6 +80,35 @@ describe("button click sound (#493)", () => {
 		await user.click(screen.getByRole("button", { name: "Silent" }));
 		await user.click(screen.getByText("Text"));
 		expect(played()).toEqual([]);
+	});
+
+	test("a button that disables itself on click still plays the click once (#956)", async () => {
+		function SelfDisabling() {
+			const [off, setOff] = useState(false);
+			return (
+				<button
+					type="button"
+					disabled={off} // React commits a discrete event right away; flushSync does the same
+					// inside act, where updates are otherwise deferred.
+					onClick={() => flushSync(() => setOff(true))}
+				>
+					Start
+				</button>
+			);
+		}
+		const user = userEvent.setup();
+		render(
+			<>
+				<ButtonClickSound />
+				<SelfDisabling />
+			</>,
+		);
+		const button = screen.getByRole("button", { name: "Start" });
+		await user.click(button);
+		expect(button.disabled).toBe(true);
+		expect(played()).toEqual(["click"]);
+		await user.click(button);
+		expect(played()).toEqual(["click"]);
 	});
 
 	test("it preloads the sounds for the whole app", () => {
