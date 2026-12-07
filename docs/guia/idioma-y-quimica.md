@@ -13,7 +13,7 @@ Cada equipo tiene química en tres parejas: **top y jungla**, **mid y jungla**, 
 | Valor de cada pareja | De 40 a 80. Con jugadores reales sale de los mapas que han jugado juntos en 2026: sin ninguno, 40; con 20, 60; con muchos, cerca de 80 |
 | Efecto | La media de las tres parejas por encima o por debajo de 50 suma o resta en todas las disputas |
 | Dónde pesa más | Peleas y objetivos; menos en líneas y asedios |
-| En pantalla | La causa «la química del equipo» en el registro y «una mejor química» en las disputas decisivas |
+| En pantalla | La causa «la química del equipo» en el registro de eventos |
 
 **Ejemplo:** fichar un jungla nuevo rompe dos parejas (top y mid con jungla): el equipo pierde química aunque el jungla sea mejor.
 

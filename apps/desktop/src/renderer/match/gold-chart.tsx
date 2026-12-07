@@ -25,11 +25,16 @@ export function GoldChart({
 	index,
 	names,
 	duration,
+	teamLabels = false,
+	className = "h-full",
 }: {
-	snapshots: MapSnapshot[];
+	snapshots: readonly MapSnapshot[];
 	index: number;
 	names: TeamNames;
 	duration: number;
+	/** Name each team on its half of the plot, in its side's colour (#1082). */
+	teamLabels?: boolean;
+	className?: string;
 }) {
 	const { t } = useTranslation();
 	const goldDiff = useGoldDiff();
@@ -62,7 +67,9 @@ export function GoldChart({
 		{ side: "red", y: ZERO },
 	] as const;
 	return (
-		<figure className="flex h-full min-w-0 flex-col bg-panel px-3.5 py-[9px]">
+		<figure
+			className={`flex min-w-0 flex-col bg-panel px-3.5 py-[9px] [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)] ${className}`}
+		>
 			<figcaption className="flex items-center justify-between gap-2 font-bold text-[13px]">
 				<Tooltip content={t("draft.match.lead", { team: names[leader] })}>
 					<span className="flex min-w-0 items-center gap-1.5">
@@ -80,56 +87,70 @@ export function GoldChart({
 				</strong>
 			</figcaption>
 			<div className="mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
-				<svg
-					viewBox={`0 0 ${WIDTH} 100`}
-					preserveAspectRatio="none"
-					role="img"
-					className="h-full min-h-5 w-full"
-					aria-label={t("draft.match.chart", {
-						blue: names.blue,
-						red: names.red,
-						lead: amount,
-					})}
-				>
-					<defs>
-						{halves.map(({ side, y }) => (
-							<clipPath key={side} id={`${id}-${side}`}>
-								<rect y={y} width={WIDTH} height={ZERO} />
-							</clipPath>
+				<div className="relative min-h-0">
+					<svg
+						viewBox={`0 0 ${WIDTH} 100`}
+						preserveAspectRatio="none"
+						role="img"
+						className="absolute inset-0 h-full w-full"
+						aria-label={t("draft.match.chart", {
+							blue: names.blue,
+							red: names.red,
+							lead: amount,
+						})}
+					>
+						<defs>
+							{halves.map(({ side, y }) => (
+								<clipPath key={side} id={`${id}-${side}`}>
+									<rect y={y} width={WIDTH} height={ZERO} />
+								</clipPath>
+							))}
+						</defs>
+						<path
+							d={`M0 25H${WIDTH} M0 75H${WIDTH}`}
+							fill="none"
+							stroke="var(--color-line)"
+							strokeDasharray="3 5"
+							vectorEffect="non-scaling-stroke"
+						/>
+						{halves.map(({ side }) => (
+							<g
+								key={side}
+								clipPath={`url(#${id}-${side})`}
+								color={`var(--color-side-${side})`}
+							>
+								<path d={chart.area} fill="currentColor" opacity=".3" />
+								<path
+									data-lead-line={side === "blue" ? "" : undefined}
+									d={chart.line}
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2"
+									vectorEffect="non-scaling-stroke"
+									strokeLinejoin="round"
+								/>
+							</g>
 						))}
-					</defs>
-					<path
-						d={`M0 25H${WIDTH} M0 75H${WIDTH}`}
-						fill="none"
-						stroke="var(--color-line)"
-						strokeDasharray="3 5"
-						vectorEffect="non-scaling-stroke"
-					/>
-					{halves.map(({ side }) => (
-						<g
-							key={side}
-							clipPath={`url(#${id}-${side})`}
-							color={`var(--color-side-${side})`}
-						>
-							<path d={chart.area} fill="currentColor" opacity=".3" />
-							<path
-								data-lead-line={side === "blue" ? "" : undefined}
-								d={chart.line}
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-								vectorEffect="non-scaling-stroke"
-								strokeLinejoin="round"
-							/>
-						</g>
-					))}
-					<path
-						d={`M0 ${ZERO}H${WIDTH}`}
-						stroke="var(--color-muted)"
-						strokeWidth="1"
-						vectorEffect="non-scaling-stroke"
-					/>
-				</svg>
+						<path
+							d={`M0 ${ZERO}H${WIDTH}`}
+							stroke="var(--color-muted)"
+							strokeWidth="1"
+							vectorEffect="non-scaling-stroke"
+						/>
+					</svg>
+					{teamLabels &&
+						halves.map(({ side }) => (
+							<Tooltip key={side} content={names[side]}>
+								<span
+									data-team-label=""
+									data-side={side}
+									className={`absolute left-1 max-w-[60%] truncate font-semibold text-(--side) text-[12px] leading-none ${side === "blue" ? "top-1" : "bottom-1"}`}
+								>
+									{names[side]}
+								</span>
+							</Tooltip>
+						))}
+				</div>
 				<div
 					aria-hidden="true"
 					className="flex flex-col justify-between text-right text-[11px] leading-none"
