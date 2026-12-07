@@ -305,7 +305,7 @@ async function expectDamageColumnsCentred(page: Page) {
  * row (1 px). `summary` reads the team summary rows, `dialog` the label row
  * of each team of the full table.
  */
-function centringProblems(table: Element, kind: "summary" | "dialog") {
+function centringProblems(table: Element, kind: string) {
 	const mid = (box: DOMRect) => (box.top + box.bottom) / 2;
 	const boxOf = (el: Node) => {
 		const range = document.createRange();
