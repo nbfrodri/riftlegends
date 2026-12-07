@@ -204,10 +204,10 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(within(steals).getByText("Robo").tagName).toBe("STRONG");
 	expect(steals.textContent).toContain("25:30");
 	expect(steals.textContent).toContain("Bluejungle roba el barón a Shoal");
-	const row = screen.getByText("Bluejungle").closest("th") as HTMLElement;
+	const row = screen.getByText("Bluejungle").closest("li") as HTMLElement;
 	expect(smite(within(row).getByLabelText("1 robo de objetivo"))).toBe(true);
 	expect(smite(within(steals).getByText("Robo"))).toBe(true);
-	const red = screen.getByText("Redjungle").closest("th") as HTMLElement;
+	const red = screen.getByText("Redjungle").closest("li") as HTMLElement;
 	expect(within(red).queryByLabelText(/robo/)).toBeNull();
 	// #1065, #1067: with steals beyond the three disputes the section scrolls in its
 	// column instead of pushing the page past the window; the E2E

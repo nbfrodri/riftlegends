@@ -310,7 +310,7 @@ test.each([
 		expect(
 			screen.queryByRole("list", { name: /ultikill|múltiples/ }),
 		).toBeNull();
-		const row = screen.getByText("Bluetop").closest("th");
+		const row = screen.getByText("Bluetop").closest("li");
 		const badge = within(row as HTMLElement).getByLabelText(
 			new RegExp(summary.split(",")[0] as string),
 		);
@@ -319,7 +319,7 @@ test.each([
 		);
 		expect(badge.getAttribute("data-badge")).toBe("3");
 		expect(label).toBeTruthy();
-		const other = screen.getAllByRole("rowheader").filter((r) => r !== row);
+		const other = screen.getAllByRole("listitem").filter((r) => r !== row);
 		for (const r of other)
 			expect(within(r).queryByLabelText(/Triple/)).toBeNull();
 	},
@@ -338,7 +338,7 @@ test("a repeated best streak shows its count in the chip", async () => {
 	await renderInLocale(
 		<GameReport game={game} summary={undefined} showWinner />,
 	);
-	const row = screen.getByText("Bluetop").closest("th") as HTMLElement;
+	const row = screen.getByText("Bluetop").closest("li") as HTMLElement;
 	const badge = within(row).getByLabelText(/Double ×3/);
 	expect(badge.getAttribute("data-badge")).toBe("2 ×3");
 });

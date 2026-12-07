@@ -7,6 +7,7 @@ import { packagedDraftContent } from "@rift-legends/core";
 import {
 	cleanup,
 	configure,
+	fireEvent,
 	screen,
 	waitFor,
 	within,
@@ -124,6 +125,11 @@ const grouped = (n: number) => n.toLocaleString("en-US");
 describe("game result (U9)", () => {
 	test("shows the winner and every player's stats from match.view", async () => {
 		const core = await renderResult("game1");
+		const banner = await screen.findByRole("heading", {
+			level: 2,
+			name: /^Victory for/,
+		});
+		fireEvent.click(await screen.findByRole("button", { name: "All stats" }));
 		const table = await screen.findByRole("table", { name: "Map 1 stats" });
 		for (const name of ["K/D/A", "Gold", "Damage", "Vision"]) {
 			expect(
@@ -147,8 +153,13 @@ describe("game result (U9)", () => {
 		const ended = match.facts.find((f) => f.type === "match.ended");
 		if (ended?.type !== "match.ended") throw new Error("no match.ended");
 
+		// The map banner names the winner next to its crest (#1107).
+		expect(banner.textContent).toContain(capital(ended.winner));
 		expect(
-			screen.getByRole("img", { name: `Victory for ${capital(ended.winner)}` }),
+			within(banner).getByRole("img", {
+				name: `Victory for ${capital(ended.winner)}`,
+				hidden: true,
+			}),
 		).toBeTruthy();
 		// #510: vision uses the scoreboard's eye (Lucide's without the cache);
 		// its header is the icon alone, named and in the Caja tooltip, so the
@@ -161,28 +172,25 @@ describe("game result (U9)", () => {
 		expect(
 			vision.querySelector<HTMLElement>("[data-tooltip]")?.dataset.tooltip,
 		).toBe("Vision");
-		// #1080: a block per role, blue left and red right, each stat paired.
-		const blocks = within(table).getAllByRole("rowgroup").slice(1);
-		expect(blocks).toHaveLength(5);
+		const rows = within(table)
+			.getAllByRole("row")
+			.filter((row) => within(row).queryAllByRole("cell").length > 0);
+		expect(rows).toHaveLength(10);
 		ended.players.forEach((p, i) => {
-			const side = i < 5 ? "blue" : "red";
-			const block = blocks.find((b) =>
-				within(b)
-					.getAllByRole("rowheader")
-					.some((h) => within(h).queryByText(handleOf(p.player) as string)),
-			) as HTMLElement;
-			const cells = within(block).getAllByRole("cell");
-			const blue = block.querySelectorAll("[data-side=blue]");
-			const red = block.querySelectorAll("[data-side=red]");
-			expect(blue.length).toBeGreaterThan(0);
-			expect(red.length).toBeGreaterThan(0);
-			const mine = (c: HTMLElement) =>
-				[...c.querySelectorAll("[data-value]")].find(
-					(v) =>
-						(v.closest("[data-half]") as HTMLElement | null)?.dataset.half ===
-						side,
-				)?.textContent;
-			expect(cells.map((c) => mine(c))).toEqual([
+			const row = rows[i] as HTMLElement;
+			expect(
+				within(within(row).getByRole("rowheader")).getByText(
+					handleOf(p.player) as string,
+				),
+			).toBeTruthy();
+			const name = namedDraft.champions.find((c) => c.id === p.champion)?.name;
+			expect(within(row).getByRole("img", { name })).toBeTruthy();
+			expect(within(row).queryByText(name as string)).toBeNull();
+			expect(
+				within(row)
+					.getAllByRole("cell")
+					.map((c) => c.textContent),
+			).toEqual([
 				`${p.kills}/${p.deaths}/${p.assists}`,
 				grouped(p.gold),
 				grouped(p.damage),
