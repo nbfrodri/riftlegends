@@ -125,7 +125,7 @@ Entran con #1115, después de calibrar las de arriba:
 
 ### Diagnóstico (no son bandas)
 
-Un informe con el ritmo frente al pro de §3, para guiar la calibración: torres e inhibidores por tramo de 5 min, primera torre y primer inhibidor (P10 / P50 / P90), minutos del primer inhibidor del ganador al final, torres del ganador y del perdedor, torres del nexo por partida, K20 margen 2 por tramo y oro por equipo cada 5 min. Va en el plan 08 con cada calibración.
+Hecho en [#1114](https://github.com/nbfrodri/riftlegends/issues/1114): `pnpm calibrate:match` juega las semillas de la calibración (0 a 999 por pool, lados equilibrados) y imprime, por pool, las bandas K2, K4, K6, K11, K16, K19, K20 y K21 con su límite y si cumplen, y el ritmo frente al pro de §3: torres e inhibidores por tramo de 5 min, primera torre y primer inhibidor (P10 / P50 / P90), minutos del primer inhibidor del ganador al final, torres del ganador y del perdedor, torres del nexo por partida, K20 margen 2 por tramo y oro por equipo cada 5 min. `CALIBRATION_GAMES` y `CALIBRATION_POOLS` (lista separada por comas) lo acortan para iterar. No cambia la simulación (sin `SIM_VERSION`, goldens intactos). El K20 por tramo agrupa cada pelea por el segundo en que acaba. Va en el plan 08 con cada calibración.
 
 ## 5. Diseño
 
