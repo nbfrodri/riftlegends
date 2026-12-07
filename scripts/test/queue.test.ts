@@ -162,13 +162,15 @@ describe("ship.sh", () => {
 
 	it("fails with a message when the captures run never appears", () => {
 		const t = sandbox();
+		t.env.RIFT_WAIT_MAX_TRIES = "3";
 		t.setFake("vis.seq", "\n");
 		const r = shipOne(t);
 		expect(r.error).toBeUndefined();
 		expect(r.status).not.toBe(0);
 		expect(r.stdout).toContain("1 no captures run");
 		const lists = t.calls().match(/run list --workflow visual-baselines/g);
-		expect(lists?.length).toBeLessThanOrEqual(125);
+		// One list before the dispatch plus one per try.
+		expect(lists?.length).toBe(4);
 		expect(t.calls()).not.toContain("pr merge");
 	});
 
@@ -187,9 +189,11 @@ describe("ship.sh", () => {
 		const t = sandbox();
 		t.setFake("dispatch.out", runUrl);
 		t.setFake("ci.seq", "\n");
+		t.env.RIFT_WAIT_MAX_TRIES = "3";
 		shipOne(t);
 		expect(await t.waitStatus(1)).toMatch(/^1 main CI missing/);
-	}, 40_000);
+		expect(t.calls().match(/run list --workflow ci.yml/g)).toHaveLength(3);
+	});
 
 	it("drops an old main CI status of the same PR when it starts", () => {
 		const t = sandbox();
