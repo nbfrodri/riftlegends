@@ -237,6 +237,131 @@ async function expectSummaryFacing(page: Page) {
 	expect(problems).toEqual([]);
 }
 
+/**
+ * The K/D/A, damage and DPM columns of the damage block are centred: in each
+ * team group the label and its values share one centre line (1 px), and each
+ * value sits on the centre of its row, like the bar and the name.
+ */
+async function expectDamageColumnsCentred(page: Page) {
+	const problems = await page
+		.getByRole("list", { name: "Daño a campeones" })
+		.evaluate((list) => {
+			const centre = (el: Element) => {
+				const range = document.createRange();
+				range.selectNodeContents(el);
+				const box = range.getBoundingClientRect();
+				return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+			};
+			const out: string[] = [];
+			const heads = [...list.querySelectorAll("[data-team-head]")];
+			if (heads.length !== 2) out.push(`${heads.length} team headers`);
+			for (const head of heads) {
+				const rows: Element[] = [];
+				for (
+					let next = head.nextElementSibling;
+					next && !next.hasAttribute("data-team-head");
+					next = next.nextElementSibling
+				)
+					rows.push(next);
+				if (rows.length !== 5) out.push(`${rows.length} rows in a group`);
+				for (const col of ["kda", "damage", "dpm"]) {
+					const label = head.querySelector(`[data-col=${col}]`);
+					if (!label) {
+						out.push(`no ${col} label`);
+						continue;
+					}
+					const labelX = centre(label).x;
+					for (const row of rows) {
+						const value = row.querySelector(`[data-col=${col}]`);
+						const bar = row.querySelector("[data-bar]");
+						if (!value || !bar) {
+							out.push(`no ${col} value or bar`);
+							continue;
+						}
+						const at = centre(value);
+						if (Math.abs(at.x - labelX) > 1)
+							out.push(
+								`${col} off by ${Math.round(Math.abs(at.x - labelX))} px`,
+							);
+						const barBox = bar.getBoundingClientRect();
+						const barY = (barBox.top + barBox.bottom) / 2;
+						if (Math.abs(at.y - barY) > 1)
+							out.push(
+								`${col} is ${Math.round(Math.abs(at.y - barY))} px off its row`,
+							);
+					}
+				}
+			}
+			return out;
+		});
+	expect(problems, `damage columns at ${page.viewportSize()?.width}px`).toEqual(
+		[],
+	);
+}
+
+/**
+ * Vertical centring of what a row holds (runs in the page): the content of
+ * every cell, and its icon next to its text, share the centre line of the
+ * row (1 px). `summary` reads the team summary rows, `dialog` the label row
+ * of each team of the full table.
+ */
+function centringProblems(table: Element, kind: "summary" | "dialog") {
+	const mid = (box: DOMRect) => (box.top + box.bottom) / 2;
+	const boxOf = (el: Node) => {
+		const range = document.createRange();
+		range.selectNodeContents(el);
+		return range.getBoundingClientRect();
+	};
+	const firstText = (el: Element) => {
+		const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+			if (n.textContent?.trim() && !n.parentElement?.closest(".sr-only"))
+				return boxOf(n);
+		}
+		return undefined;
+	};
+	const rows =
+		kind === "summary"
+			? [...table.querySelectorAll("tbody tr")]
+			: [...table.querySelectorAll("tbody")].flatMap((group) =>
+					group.firstElementChild ? [group.firstElementChild] : [],
+				);
+	const out: string[] = [];
+	for (const row of rows) {
+		const box = row.getBoundingClientRect();
+		const edge =
+			Number.parseFloat(getComputedStyle(row).borderBottomWidth) || 0;
+		const centre = (box.top + box.bottom - edge) / 2;
+		for (const cell of row.children) {
+			const name = cell.textContent?.trim() ?? "";
+			const icon = cell.querySelector("svg, img");
+			if (!name && !icon) continue;
+			const at = mid(boxOf(cell));
+			if (Math.abs(at - centre) > 1)
+				out.push(
+					`${name} is ${(at - centre).toFixed(1)} px off the row centre`,
+				);
+			const text = firstText(cell);
+			if (icon && text) {
+				const gap = Math.abs(mid(icon.getBoundingClientRect()) - mid(text));
+				if (gap > 1)
+					out.push(`${name} icon and text differ by ${gap.toFixed(1)} px`);
+			}
+		}
+	}
+	return out;
+}
+
+/** The rows of the team summary have their values, label and icon centred. */
+async function expectSummaryCentred(page: Page) {
+	const problems = await page
+		.getByRole("table", { name: "Resumen de equipo" })
+		.evaluate(centringProblems, "summary");
+	expect(problems, `summary rows at ${page.viewportSize()?.width}px`).toEqual(
+		[],
+	);
+}
+
 /** #1079: the full table opens in a dialog that fits the window. */
 async function expectDialogToFit(page: Page) {
 	await page.getByRole("button", { name: "Todas las estadísticas" }).click();
@@ -246,6 +371,14 @@ async function expectDialogToFit(page: Page) {
 		popup.getByRole("table", { name: /^Estadísticas/ }),
 	).toBeVisible();
 	await expect(popup).toBeInViewport({ ratio: 1 });
+	// The label row of each team: labels, icons, logo and name on one centre line.
+	const problems = await popup
+		.getByRole("table", { name: /^Estadísticas/ })
+		.evaluate(centringProblems, "dialog");
+	expect(
+		problems,
+		`dialog header rows at ${page.viewportSize()?.width}px`,
+	).toEqual([]);
 	await page.getByRole("button", { name: "Cerrar" }).click();
 	await expect(popup).toBeHidden();
 }
@@ -287,6 +420,8 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
+					await expectDamageColumnsCentred(appWindow);
+					await expectSummaryCentred(appWindow);
 					await expectDialogToFit(appWindow);
 					// #380: the right column spans exactly the stats table's height.
 					const edges = await appWindow.evaluate(() => {
@@ -332,6 +467,8 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
+					await expectDamageColumnsCentred(appWindow);
+					await expectSummaryCentred(appWindow);
 					await expectDialogToFit(appWindow);
 				}
 			}
