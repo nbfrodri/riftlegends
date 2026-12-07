@@ -192,6 +192,48 @@ describe("buildLogos", () => {
 		expect(result.unmatched[0]?.reason).toBe("no usable logo URL");
 	});
 
+	it("keeps the previous logo of a team the API no longer lists", async () => {
+		const { client } = setup(() => new Response(png));
+		const previous = {
+			team: "Nobody",
+			url: "https://static.lolesports.com/teams/nobody.png",
+			sha256: sha(png),
+			size: png.length,
+			mime: "image/png" as const,
+		};
+		const result = await buildLogos(client, teams, [previous]);
+		expect(result.logos.map((logo) => logo.team)).toEqual([
+			"KT Rolster",
+			"Nobody",
+			"T1",
+			"Team Liquid",
+		]);
+		expect(result.logos.find((logo) => logo.team === "Nobody")).toEqual(
+			previous,
+		);
+		expect(result.unmatched).toEqual([
+			{
+				team: "Nobody",
+				league: "LCK",
+				reason: "no team in the league (kept the previous logo)",
+			},
+		]);
+	});
+
+	it("keeps the previous logo when the new image fails", async () => {
+		const { client } = setup(() => new Response("", { status: 403 }));
+		const previous = {
+			team: "T1",
+			url: "https://static.lolesports.com/teams/old-t1.png",
+			sha256: sha(png),
+			size: png.length,
+			mime: "image/png" as const,
+		};
+		const result = await buildLogos(client, teams.slice(0, 1), [previous]);
+		expect(result.logos).toEqual([previous]);
+		expect(result.unmatched[0]?.reason).toMatch(/kept the previous logo/);
+	});
+
 	it("reuses the cache offline", async () => {
 		const first = setup(() => new Response(png));
 		await buildLogos(first.client, teams.slice(0, 1));
