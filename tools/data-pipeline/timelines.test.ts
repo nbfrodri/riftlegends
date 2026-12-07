@@ -586,7 +586,7 @@ test("the published JSON is deterministic, small and validates", () => {
 	};
 	const a = serializeTimelines(file);
 	expect(serializeTimelines(file)).toBe(a);
-	expect(a.length).toBeLessThan(20_000);
+	expect(a.length).toBeLessThan(7_000);
 	expect(a.endsWith("\n")).toBe(true);
 	expect(realTimelinesSchema.parse(JSON.parse(a))).toEqual(file);
 });
@@ -637,7 +637,7 @@ test("the real file in the repo validates and covers the five leagues without LP
 	expect(file.bands.k38.fewWinners.games).toBeLessThanOrEqual(
 		file.bands.k38.fewer.games,
 	);
-	expect(text.length).toBeLessThan(20_000);
+	expect(text.length).toBeLessThan(7_000);
 	// #1113: team gold every 5 minutes and structure pace, as aggregates.
 	const { pace } = file;
 	expect(pace.gold.minutes[0]?.minute).toBe(5);
