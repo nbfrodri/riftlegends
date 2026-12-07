@@ -32,7 +32,7 @@ const TAKE = 1800;
 /** The structure a push chance is scaled from: the inner tower, in tier 2. */
 const REFERENCE_TIER = 2;
 /** Share of that chance, in percent, that a push takes an inhibitor. */
-const INHIBITOR_PERCENT = 100;
+const INHIBITOR_PERCENT = 250;
 /**
  * A push of the minute takes the nexus with this share, in percent, of the
  * chance, plus a share more per minute after the 30th. Most games end in the
@@ -214,7 +214,12 @@ const push: Contest = {
 			// The second this lane's structure would fall at.
 			const second = seconds[events.length] ?? 59;
 			const fall = gameSecond(state.minute, second);
-			const next = target(lost[loser], lane, fall, reach(state, winner, fall));
+			const next = target(
+				lost[loser],
+				lane,
+				fall,
+				reach(state, winner, fall, 0),
+			);
 			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
 			const taken = structureEvent(
 				next,

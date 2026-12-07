@@ -63,16 +63,16 @@ export function withRebuildingNexusTowers(json: string): string {
 // is pressed. Frozen like the migration.
 
 /** Farm gold of a team per minute (decision 5 of plan 38: always the new one). */
-const PASSIVE = 1500;
+const PASSIVE = 1520;
 /** What every tower pays its team, calibrated with K16. */
-const TOWER = 900;
+const TOWER = 850;
 /** What an inhibitor pays its team. */
-const INHIBITOR = 2500;
+const INHIBITOR = 1300;
 /** Chance, per 10,000, that a window won by one player is pressed. */
 const COMMIT_BY_ONE = 8500;
 /** Points the gold lead is worth at most, and for a full one. */
-const GOLD_LEAD_POINTS = 6_000_000;
-const GOLD_MAX_POINTS = 5_000_000;
+const GOLD_LEAD_POINTS = 10_000_000;
+const GOLD_MAX_POINTS = 8_000_000;
 
 const structurePaceSchema = z.looseObject({
 	match: z

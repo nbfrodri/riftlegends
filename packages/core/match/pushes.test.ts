@@ -1,3 +1,4 @@
+import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
@@ -152,7 +153,7 @@ describe("C2 · a push takes the nexus only through the valve", () => {
 	});
 });
 
-describe("E8 · a push takes an inhibitor only when it nearly closes (#1115)", () => {
+describe("E8 · a push takes the first inhibitor only when it closes (#1115)", () => {
 	const { closeWithUp, nexusFrom } = content.conversion;
 	/** Red's three towers are down in every lane and its inhibitors stand. */
 	const open = (seed: number, alive: number, minute: number): MatchState => {
@@ -186,13 +187,33 @@ describe("E8 · a push takes an inhibitor only when it nearly closes (#1115)", (
 		return taken;
 	};
 
-	it("takes it against as many defenders as it closes with, and one more", () => {
+	it("takes it against as many defenders as it closes with", () => {
 		expect(inhibitors(closeWithUp)).toBeGreaterThan(0);
-		expect(inhibitors(closeWithUp + 1)).toBeGreaterThan(0);
 	});
 
-	it("leaves it against two more", () => {
-		expect(inhibitors(closeWithUp + 2)).toBe(0);
+	it("leaves it against one more: a push needs more than a window", () => {
+		expect(inhibitors(closeWithUp + 1)).toBe(0);
+	});
+
+	it("takes the next one against any number of defenders once one is down", () => {
+		let taken = 0;
+		for (let seed = 1; seed <= 150; seed++) {
+			const state = open(seed, ROLES.length, 30);
+			const { events } = playMinute(
+				{
+					...state,
+					red: {
+						...state.red,
+						inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+					},
+				},
+				STRUCTURE_CONTESTS,
+			);
+			taken += events.filter(
+				(e) => e.kind === "inhibitor" && e.side === "blue",
+			).length;
+		}
+		expect(taken).toBeGreaterThan(0);
 	});
 
 	it("takes none before the nexus can fall", () => {

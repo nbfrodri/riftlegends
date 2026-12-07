@@ -158,12 +158,12 @@
 		]
 	},
 	"economy": {
-		"passive": 1500,
+		"passive": 1520,
 		"kill": 100,
 		"assist": 50,
-		"tower": 900,
+		"tower": 850,
 		"rebuiltNexusTower": 250,
-		"inhibitor": 2500,
+		"inhibitor": 1300,
 		"grub": 150,
 		"dragon": 400,
 		"herald": 500,
@@ -172,7 +172,7 @@
 	},
 	"fullBuildGold": 17000,
 	"goldOverflow": 1000,
-	"goldLeadPoints": 6000000,
-	"goldMaxPoints": 5000000,
+	"goldLeadPoints": 10000000,
+	"goldMaxPoints": 8000000,
 	"blueSide": 80000
 }

@@ -265,7 +265,7 @@ describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
 	});
 });
 
-describe("E8 · the window takes an inhibitor only when it nearly closes (#1115)", () => {
+describe("E8 · the window takes the first inhibitor only when it nearly closes (#1115)", () => {
 	/** Red's three towers are down in every lane and its inhibitors stand. */
 	const open = (alive: number, minute = 30) => {
 		const state = base();
@@ -313,6 +313,18 @@ describe("E8 · the window takes an inhibitor only when it nearly closes (#1115)
 			blue: { ...state.blue, buffs: { herald: 0, baron: 33, elder: 0 } },
 		};
 		expect(kinds(buffed)).toContain("inhibitor");
+	});
+
+	it("takes the next one against any number of defenders once one is down", () => {
+		const state = open(ROLES.length);
+		const down = {
+			...state,
+			red: {
+				...state.red,
+				inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+			},
+		};
+		expect(kinds(down)).toContain("inhibitor");
 	});
 
 	it("takes none before the nexus can fall, with nobody defending", () => {

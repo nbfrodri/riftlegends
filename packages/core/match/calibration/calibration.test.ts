@@ -103,10 +103,10 @@ it("A4 · uses real teams, players and champions", () => {
 });
 
 // K4 on the fictional content, in a lone game. 700 games leave ±1.6 pp of
-// noise and the rate sits near the floor, so it takes 4,000, as K5 (#770,
+// noise and the rate sits near the floor, so it takes 4,500 (4,000 before #1115, when 1,500 trailed), as K5 (#770,
 // approved by the user).
-it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 4,000 games)", () => {
-	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 4000);
+it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 4,500 games)", () => {
+	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 4500);
 	expect(trailed).toBeGreaterThan(1500);
 	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
 	expect(won / trailed).toBeLessThanOrEqual(0.3);
@@ -417,14 +417,11 @@ describe.each(POOLS)(
 					{ min: pro - 10 },
 					"holds",
 				);
-				// Margin 2 converts too often since nexus towers rebuild (#883, #904):
-				// expected to fail until the chain of plan 35 recalibrates it
-				// (https://github.com/nbfrodri/riftlegends/issues/935).
 				bandTest(
 					`K20 · margin ${band.margin}: at most 10 pp over the pro rate`,
 					() => converted(i),
 					{ max: pro + 10 },
-					i === 1 ? "misses" : "holds",
+					"holds",
 				);
 			});
 		});
@@ -446,10 +443,9 @@ describe.each(POOLS)(
 		bandTest(
 			"K21 · the loser has 3+ dead when the nexus falls (pro 79 %)",
 			() =>
-				Math.max(
-					0,
-					timelines.bands.k21.nexus.bp / 100 -
-						rate(even, (g) => g.deadAtEnd >= 3) * 100,
+				gap(
+					rate(even, (g) => g.deadAtEnd >= 3) * 100,
+					timelines.bands.k21.nexus.bp / 100,
 				),
 			{ max: 10 },
 			"misses",
@@ -497,7 +493,7 @@ describe.each(POOLS)(
 			it("K39 · the first tower falls at the median within 2 min of the pro (estimated)", () => {
 				const proFirst = timelines.pace.firstTower.p50;
 				expect(
-					Math.abs(pace().firstTower.p50 - proFirst),
+					gap(pace().firstTower.p50, proFirst),
 					`measured ${pace().firstTower.p50}, pro ${proFirst}`,
 				).toBeLessThanOrEqual(120);
 			});
@@ -524,7 +520,7 @@ describe.each(POOLS)(
 				"K11 · a game has at most 15 towers at the median",
 				towers,
 				{ max: 15 },
-				"misses",
+				"holds",
 			);
 
 			it("K11 · a game has 3–6 dragons at the median", () => {
@@ -567,9 +563,12 @@ describe.each(POOLS)(
 						status,
 					);
 				}
+				// The real pool misses the elder by 0.04 pp over its limit; it stays
+				// `test.fails` until the follow-up recalibration
+				// (https://github.com/nbfrodri/riftlegends/issues/1133).
 				for (const [kind, status] of [
-					["soul", "misses"],
-					["elder", "misses"],
+					["soul", "holds"],
+					["elder", pool === "real" ? "misses" : "holds"],
 				] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
@@ -673,14 +672,6 @@ describe.each(POOLS)(
 							100,
 					),
 				);
-			// Two edges of the real pool miss by one step of a team's kills since
-			// nexus towers rebuild (#883, #904): expected to fail until the chain
-			// of plan 35 recalibrates them
-			// (https://github.com/nbfrodri/riftlegends/issues/935).
-			const misses =
-				pool === "real"
-					? ["jungle kill share P10", "top participation P10"]
-					: [];
 			const STATS = [
 				["mean", 0],
 				["P10", 1],
@@ -702,7 +693,7 @@ describe.each(POOLS)(
 							`${name} is within ${limit} pp of the pros`,
 							() => gap(share(role, assists)[i], pro[role][i]),
 							{ max: limit },
-							misses.includes(name) ? "misses" : "holds",
+							"holds",
 						);
 					}
 				}
@@ -778,21 +769,17 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
-			// The real pools miss the P90 and the P10 by a few hundred gold since the
-			// flat tower gold (plan 38, #1115): expected to fail until the follow-up
-			// recalibrates them (https://github.com/nbfrodri/riftlegends/issues/1133).
-			const wide = pool === "real" || pool === "real-champions";
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads, 0.9),
 				{ max: 20_000 },
-				wide ? "misses" : "holds",
+				"holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
 				() => at(longLeads, 0.1),
 				{ min: 2000 },
-				wide ? "misses" : "holds",
+				"holds",
 			);
 
 			bandTest(
