@@ -109,6 +109,9 @@ export function Mvp(props: {
 	const player = playerProfile(options, mvp.player);
 	const role = props.games[0]?.lines.find((l) => l.player === mvp.player)?.role;
 	const champion = mostPlayed(props.games, mvp.player);
+	// The series' colours are the last map's: the MVP plays for its winner (#437).
+	const last = props.games.at(-1);
+	const side = last && last.winner === last.red ? "red" : "blue";
 	const stats = [
 		{
 			label: t("draft.result.mvp.rating"),
@@ -153,7 +156,12 @@ export function Mvp(props: {
 						</span>
 					)}
 					<CountryFlag country={player?.nationality} />
-					{player?.handle ?? mvp.player}
+					<span
+						data-side={side}
+						className={side === "blue" ? "text-side-blue" : "text-side-red"}
+					>
+						{player?.handle ?? mvp.player}
+					</span>
 				</h2>
 				<p className="mt-1 text-[14px] text-muted">
 					{new Intl.ListFormat(i18n.language, {
@@ -258,6 +266,7 @@ function Recap(props: {
 						if (game.winner === teamA) winsA += 1;
 						else winsB += 1;
 						const winner = teamName(options, game.winner);
+						const side = game.winner === teamA ? "blue" : "red";
 						return (
 							<tr key={game.game} className="border-line border-t">
 								<th scope="row" className={`text-left ${cell}`}>
@@ -267,7 +276,11 @@ function Recap(props: {
 									<span className="flex min-w-0 items-center gap-2">
 										<ResultCrest team={game.winner} className="h-5 w-7" />
 										<Tooltip content={winner}>
-											<span className="min-w-0 truncate font-bold">
+											<span
+												data-winner
+												data-side={side}
+												className={`min-w-0 truncate font-bold ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
+											>
 												{winner}
 											</span>
 										</Tooltip>
