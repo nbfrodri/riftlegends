@@ -12,7 +12,7 @@ import {
 } from "./session";
 
 const COLUMNS =
-	"grid grid-cols-[1.1rem_1.4rem_minmax(0,11rem)_4.2rem_minmax(0,1fr)_3.8rem_3.4rem] items-center gap-x-2";
+	"grid grid-cols-[1.1rem_1.5rem_minmax(0,12rem)_3.8rem_minmax(0,1fr)_3.8rem_3.4rem] items-center gap-x-2";
 
 /**
  * Damage to champions (#1080): a group per team, each under its logo and name
@@ -81,7 +81,7 @@ export function DamageBars({
 											<GameRoleIcon role={line.role} size={16} />
 										</span>
 										{/* Smaller on short windows, to keep the block in the height. */}
-										<span className="flex short:[&_[role=img]]:size-5">
+										<span className="flex short:[&_[role=img]]:size-5 short:[&_[role=img]]:text-[8px]">
 											<ChampionPortrait
 												id={line.champion}
 												label={championLabel(options, line.champion)}

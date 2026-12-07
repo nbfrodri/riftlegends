@@ -123,19 +123,31 @@ async function expectGapsAligned(page: Page) {
 	const spread = await page
 		.getByRole("table", { name: "Diferencias por rol" })
 		.evaluate((table) => {
-			const edges = (selector: string, edge: "left" | "right") => {
-				const xs = [...table.querySelectorAll(selector)].map(
-					(el) => el.getBoundingClientRect()[edge],
-				);
+			// The teams may swap places (the series order), so the groups are by
+			// position: the bars of the left half end at the same edge, those of
+			// the right half start at the same edge.
+			const middle =
+				table.getBoundingClientRect().left +
+				table.getBoundingClientRect().width / 2;
+			const edges = (selector: string, half: "left" | "right") => {
+				const xs = [...table.querySelectorAll(selector)]
+					.filter((el) => {
+						const box = el.getBoundingClientRect();
+						return (box.left + box.right) / 2 < middle === (half === "left");
+					})
+					.map(
+						(el) =>
+							el.getBoundingClientRect()[half === "left" ? "right" : "left"],
+					);
 				return xs.length > 0
 					? Math.round(Math.max(...xs) - Math.min(...xs))
 					: -1;
 			};
 			return {
-				blueBars: edges("[data-bar][data-side=blue]", "right"),
-				redBars: edges("[data-bar][data-side=red]", "left"),
-				blueAmounts: edges("[data-amount][data-side=blue]", "right"),
-				redAmounts: edges("[data-amount][data-side=red]", "left"),
+				leftBars: edges("[data-bar]", "left"),
+				rightBars: edges("[data-bar]", "right"),
+				leftAmounts: edges("[data-amount]", "left"),
+				rightAmounts: edges("[data-amount]", "right"),
 			};
 		});
 	// A side with no lead in any row has nothing to align (-1).

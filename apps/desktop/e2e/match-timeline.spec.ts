@@ -407,7 +407,7 @@ test("replays a drafted game and continues to its result", async ({
 				name: "Estadísticas del mapa 1",
 			});
 			await expect(
-				stats.getByRole("columnheader", { name: "Visión" }),
+				stats.getByRole("columnheader", { name: "Visión" }).first(),
 			).toBeVisible();
 			await expect(stats).toBeInViewport({ ratio: 1 });
 			expect(
