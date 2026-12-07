@@ -226,19 +226,22 @@ async function expectCenteredColumns(page: Page) {
 				const right = Math.max(...rects.map((r) => r.right));
 				return { left, right, x: left, width: right - left };
 			};
-			// Team headings span the table and do not belong to a stats column.
-			const rows = [...table.querySelectorAll("tr")]
-				.filter((row) => row.children.length > 1)
-				.map((row) => [...row.children].map(box));
-			const [header = [], ...body] = rows;
+			// The team and player rows span the table; only the stat rows have a cell per column.
+			const statRows = [...table.querySelectorAll("tr")].filter(
+				(row) => row.children.length === 6,
+			);
+			const rows = statRows.map((row) => [...row.children].map(box));
+			const [header = []] = rows;
+			// #1080: each cell pairs blue and red around a divider, which sits under the header's centre.
 			const offCentre: string[] = [];
-			for (const [r, row] of body.entries())
-				for (let c = 2; c < row.length; c++) {
-					const cell = row[c];
+			for (const [r, row] of statRows.slice(1).entries())
+				for (let c = 0; c < row.children.length; c++) {
 					const head = header[c];
-					if (!cell || !head) continue;
-					const diff = cell.x + cell.width / 2 - (head.x + head.width / 2);
-					if (Math.abs(diff) > 1)
+					const red = row.children[c]?.querySelector("[data-half=red]");
+					if (!red || !head) continue;
+					const diff =
+						red.getBoundingClientRect().left - (head.x + head.width / 2);
+					if (Math.abs(diff) > 2)
 						offCentre.push(`row ${r} col ${c}: ${diff.toFixed(1)}`);
 				}
 			const gaps = header.slice(1).map((_, c) =>

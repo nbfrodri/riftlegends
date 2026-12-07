@@ -170,14 +170,14 @@ const leader = (blue: number, red: number): Side | "tie" =>
 
 /** Column widths, so every role lines its pairs up under the same icon. */
 const COLUMNS = ["kda", "gold", "damage", "vision", "share", "rating"] as const;
-const WIDTHS = [
-	"w-[22%]",
-	"w-[17%]",
-	"w-[17%]",
-	"w-[12%]",
-	"w-[16%]",
-	"w-[16%]",
-];
+const WIDTHS = {
+	kda: "w-[19%]",
+	gold: "w-[19%]",
+	damage: "w-[19%]",
+	vision: "w-[11%]",
+	share: "w-[16%]",
+	rating: "w-[16%]",
+} as const satisfies Record<(typeof COLUMNS)[number], string>;
 
 function ColumnHeader({ column }: { column: (typeof COLUMNS)[number] }) {
 	const { t } = useTranslation();
@@ -282,8 +282,8 @@ export function Stats({
 				className="mt-2 w-full flex-1 table-fixed whitespace-nowrap text-[clamp(13px,0.85vw,18px)] tabular-nums"
 			>
 				<colgroup>
-					{WIDTHS.map((width) => (
-						<col key={width} className={width} />
+					{COLUMNS.map((column) => (
+						<col key={column} className={WIDTHS[column]} />
 					))}
 				</colgroup>
 				<thead className="bg-surface text-muted">
