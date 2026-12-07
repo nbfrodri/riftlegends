@@ -435,11 +435,6 @@ describe.each(POOLS)(
 			).toBeLessThanOrEqual(12);
 		});
 
-		// Misses by 0.8 to 2.6 pp in every pool since the baron and the elder let a
-		// window close against one defender more (C1) and the game ends at the end
-		// of a chain the winner takes with more players up (plan 38, #1115):
-		// expected to fail until the follow-up recalibrates it
-		// (https://github.com/nbfrodri/riftlegends/issues/1133).
 		bandTest(
 			"K21 · the loser has 3+ dead when the nexus falls (pro 79 %)",
 			() =>
@@ -448,7 +443,7 @@ describe.each(POOLS)(
 					timelines.bands.k21.nexus.bp / 100,
 				),
 			{ max: 10 },
-			"misses",
+			"holds",
 		);
 
 		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
@@ -563,13 +558,7 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// The real pool misses the elder by 0.04 pp over its limit; it stays
-				// `test.fails` until the follow-up recalibration
-				// (https://github.com/nbfrodri/riftlegends/issues/1133).
-				for (const [kind, status] of [
-					["soul", "holds"],
-					["elder", pool === "real" ? "misses" : "holds"],
-				] as const) {
+				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
 						() =>
@@ -578,7 +567,7 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						status,
+						"holds",
 					);
 				}
 			});
