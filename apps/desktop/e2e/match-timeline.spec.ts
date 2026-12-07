@@ -149,7 +149,7 @@ async function expectBigFaceToFace(page: Page) {
 	expect(measure.rows).toHaveLength(5);
 	for (const row of measure.rows) expect(row).toBeGreaterThanOrEqual(56);
 	for (const photo of measure.photos) expect(photo).toBeGreaterThanOrEqual(32);
-	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(19);
+	for (const badge of measure.badges) expect(badge).toBeGreaterThanOrEqual(12);
 	expect(measure.names).toEqual(Array(10).fill(true));
 	expect(measure.kda).toEqual(Array(10).fill(true));
 	expect(measure.vision).toEqual([0, 2, 0, 0, 2]);

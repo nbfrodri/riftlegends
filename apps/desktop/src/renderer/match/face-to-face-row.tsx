@@ -133,13 +133,13 @@ function Player({
 		<span
 			key="photo"
 			data-part="photo"
-			className="relative flex pb-[calc(var(--respawn-size)+2px)]"
+			className={`relative row-start-1 flex pb-[calc(var(--respawn-size)+2px)] ${side === "blue" ? "col-start-1" : "col-start-3"}`}
 		>
 			<span data-dim className={`flex ${dim}`}>
 				<PlayerPortrait
 					id={id}
 					handle={player.handle}
-					size="h-(--photo) w-[calc(var(--photo)*0.72)]"
+					size="h-(--photo) w-[calc(var(--photo)*0.85)]"
 				/>
 			</span>
 			{/* The space below the photo is reserved in every row. */}
@@ -153,12 +153,12 @@ function Player({
 				</span>
 			)}
 		</span>,
-		// The champion badge over the photo's lower inner corner leaves the name more room (#450, #502).
+		// A small champion badge in the photo's lower inner corner: the face stays visible (#450, #502, #1086).
 		<span
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.36)]" : "-mr-[calc(var(--photo)*0.36)]"} ${greyed}`}
+			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.4)] row-start-1 ${side === "blue" ? "col-start-1 justify-self-end" : "col-start-3 justify-self-start"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -170,7 +170,7 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className={`flex flex-col gap-0.5 ${side === "blue" ? "ml-px items-start" : "mr-px items-end"}`}
+			className={`col-start-2 row-start-1 flex flex-col gap-0.5 ${side === "blue" ? "ml-px items-start" : "mr-px items-end"}`}
 		>
 			{spells?.map((spell) => (
 				<SpellSlot key={spell.id} spell={spell} side={side} />

@@ -5,17 +5,17 @@ import type { TeamNames } from "./scoreboard";
 
 /**
  * The player column's tracks, shared by its header and every row: photo,
- * the visible part of the champion badge, the two summoner spells (#374),
+ * the two summoner spells (#374),
  * then the name. The portraits and spells keep fixed tracks so every name
  * shares its centre with the player header.
  */
 export const playerTracks = {
-	blue: "grid grid-cols-[calc(var(--photo)*0.72)_calc(var(--photo)*0.24)_var(--spell-track)_minmax(0,1fr)] items-center",
-	red: "grid grid-cols-[minmax(0,1fr)_var(--spell-track)_calc(var(--photo)*0.24)_calc(var(--photo)*0.72)] items-center",
+	blue: "grid grid-cols-[calc(var(--photo)*0.85)_var(--spell-track)_minmax(0,1fr)] items-center",
+	red: "grid grid-cols-[minmax(0,1fr)_var(--spell-track)_calc(var(--photo)*0.85)] items-center",
 } as const;
 /** The player name and header share the same track and centre. */
 export const nameAlign = {
-	blue: "col-start-4 min-w-0 text-center",
+	blue: "col-start-3 row-start-1 min-w-0 text-center",
 	red: "col-start-1 row-start-1 min-w-0 text-center",
 } as const;
 
