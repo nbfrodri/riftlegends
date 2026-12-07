@@ -12,11 +12,11 @@ export type { LanePlayer } from "./face-to-face-row";
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 
 // Size the shared tracks for 12/10/18, 427 and 28.914 respectively,
-// including the stat cells' 8 px of horizontal padding.
+// including the stat cells' 4 px of horizontal padding.
 const statColumns = {
-	kda: "w-[calc(4.4*var(--stat-size)+0.5rem)]",
-	cs: "w-[calc(2*var(--stat-size)+0.5rem)]",
-	gold: "w-[calc(3.4*var(--stat-size)+0.5rem)]",
+	kda: "w-[calc(4.6*var(--stat-size)+0.25rem)]",
+	cs: "w-[calc(2.2*var(--stat-size)+0.25rem)]",
+	gold: "w-[calc(3.55*var(--stat-size)+0.25rem)]",
 };
 
 /** Lane by lane, blue's player on the left and red's on the right, mirrored around the role. */
@@ -54,7 +54,7 @@ export function FaceToFace({
 		// spells and figures grow with the window. Keep room for the spell
 		// timers and for the respawn countdown below the portrait.
 		<section
-			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(32px,4.4vh,68px)] [--spell:clamp(24px,3.4vh,46px)] [--spell-track:calc(var(--spell)+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(32px,4.4vh,68px)] [--spell:clamp(24px,3.4vh,46px)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
 		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table
@@ -67,7 +67,7 @@ export function FaceToFace({
 					<col className={statColumns.kda} />
 					<col className={statColumns.cs} />
 					<col className={statColumns.gold} />
-					<col className="w-[clamp(80px,6vw,150px)]" />
+					<col className="w-[clamp(60px,4.7vw,150px)]" />
 					<col className={statColumns.gold} />
 					<col className={statColumns.cs} />
 					<col className={statColumns.kda} />

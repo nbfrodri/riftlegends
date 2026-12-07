@@ -252,7 +252,7 @@ async function expectSpellTextAndChampionClear(page: Page) {
 		);
 		const champions = [
 			...table.querySelectorAll(
-				"[data-part=name] > span[aria-hidden] > span:first-child",
+				"[data-part=name] > span[aria-hidden]:not([data-vision]) > span:first-child",
 			),
 		].map((name) => ({
 			text: name.textContent,

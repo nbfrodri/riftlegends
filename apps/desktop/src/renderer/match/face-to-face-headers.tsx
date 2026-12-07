@@ -10,8 +10,8 @@ import type { TeamNames } from "./scoreboard";
  * shares its centre with the player header.
  */
 export const playerTracks = {
-	blue: "grid grid-cols-[calc(var(--photo)*0.8)_calc(var(--photo)*0.32)_var(--spell-track)_minmax(0,1fr)] items-center",
-	red: "grid grid-cols-[minmax(0,1fr)_var(--spell-track)_calc(var(--photo)*0.32)_calc(var(--photo)*0.8)] items-center",
+	blue: "grid grid-cols-[calc(var(--photo)*0.72)_calc(var(--photo)*0.24)_var(--spell-track)_minmax(0,1fr)] items-center",
+	red: "grid grid-cols-[minmax(0,1fr)_var(--spell-track)_calc(var(--photo)*0.24)_calc(var(--photo)*0.72)] items-center",
 } as const;
 /** The player name and header share the same track and centre. */
 export const nameAlign = {
@@ -23,7 +23,7 @@ export const nameAlign = {
 function PlayerHeader({ side }: { side: Side }) {
 	const { t } = useTranslation();
 	return (
-		<th scope="col" className="px-0.5!">
+		<th scope="col" className="px-0!">
 			<span className={playerTracks[side]}>
 				<span className={`truncate ${nameAlign[side]}`}>
 					{t("draft.match.faceToFace.player")}
@@ -34,7 +34,7 @@ function PlayerHeader({ side }: { side: Side }) {
 }
 
 const columns = ["kda", "cs", "gold"] as const;
-export const statCellAlign = "px-1 tabular-nums text-center";
+export const statCellAlign = "px-0.5 tabular-nums text-center";
 function StatHeader({ column }: { column: (typeof columns)[number] }) {
 	const { t } = useTranslation();
 	return (

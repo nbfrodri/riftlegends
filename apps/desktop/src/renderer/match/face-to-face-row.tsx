@@ -46,7 +46,7 @@ const feminine = new Set<string>(["barrier"]);
  * One summoner spell: dimmed with the seconds left over it while on cooldown,
  * like a dead player's photo (#531). Screen readers hear its name and state.
  */
-function SpellSlot({ spell }: { spell: SpellTimer }) {
+function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 	const { t } = useTranslation();
 	const name = t(`draft.match.faceToFace.spell.${spell.id}`);
 	const cooling = spell.readyIn !== undefined;
@@ -76,7 +76,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 				data-spell={spell.id}
 				role="img"
 				aria-label={label}
-				className="relative flex"
+				className={`flex items-center gap-0.5 ${side === "blue" ? "" : "flex-row-reverse"}`}
 			>
 				<span
 					data-dim
@@ -88,7 +88,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 					<span
 						data-cooldown
 						aria-hidden="true"
-						className="absolute inset-y-0 left-1/2 z-20 grid -translate-x-1/2 place-items-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tracking-tighter tabular-nums"
+						className="w-[2.05em] text-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums"
 					>
 						{clock}
 					</span>
@@ -139,7 +139,7 @@ function Player({
 				<PlayerPortrait
 					id={id}
 					handle={player.handle}
-					size="h-(--photo) w-[calc(var(--photo)*0.8)]"
+					size="h-(--photo) w-[calc(var(--photo)*0.72)]"
 				/>
 			</span>
 			{/* The space below the photo is reserved in every row. */}
@@ -158,7 +158,7 @@ function Player({
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.28)]" : "-mr-[calc(var(--photo)*0.28)]"} ${greyed}`}
+			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] ${side === "blue" ? "-ml-[calc(var(--photo)*0.36)]" : "-mr-[calc(var(--photo)*0.36)]"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -170,10 +170,10 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-0.5" : "mr-0.5"}`}
+			className={`flex flex-col gap-0.5 ${side === "blue" ? "ml-px items-start" : "mr-px items-end"}`}
 		>
 			{spells?.map((spell) => (
-				<SpellSlot key={spell.id} spell={spell} />
+				<SpellSlot key={spell.id} spell={spell} side={side} />
 			))}
 		</span>,
 		<Tooltip
@@ -186,22 +186,23 @@ function Player({
 				<span className="inline-block max-w-full truncate text-left align-top font-bold text-[clamp(15px,1.05vw,23px)] text-text">
 					{player.handle}
 				</span>
-				{/* The vision score shares the champion's line: the row keeps its height (#510). */}
 				<span
 					aria-hidden="true"
-					className="flex min-w-0 items-center justify-center gap-1.5 truncate text-[clamp(12px,0.8vw,17px)] text-muted"
+					className="flex min-w-0 items-center justify-center truncate text-[clamp(12px,0.8vw,17px)] text-muted"
 				>
 					<span className="truncate">{player.championName}</span>
-					{inRow && (
-						<span
-							data-vision
-							className="inline-flex shrink-0 items-center gap-0.5 font-bold text-text tabular-nums"
-						>
-							<StatIcon stat="vision" size={12} />
-							{vision}
-						</span>
-					)}
 				</span>
+				{/* The vision score has its own line, so the champion's name shows whole (#1086). */}
+				{inRow && (
+					<span
+						data-vision
+						aria-hidden="true"
+						className="inline-flex items-center justify-center gap-0.5 text-[clamp(12px,0.8vw,17px)] font-bold text-text tabular-nums"
+					>
+						<StatIcon stat="vision" size={12} />
+						{vision}
+					</span>
+				)}
 				{inRow && (
 					<span className="sr-only">
 						{t("draft.match.faceToFace.vision", { value: vision })}
@@ -216,7 +217,7 @@ function Player({
 		</Tooltip>,
 	];
 	return (
-		<td data-side={side} className="px-0.5!">
+		<td data-side={side} className="px-0!">
 			{parts && (
 				<span
 					data-lane-player
