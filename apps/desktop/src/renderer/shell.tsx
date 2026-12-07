@@ -6,7 +6,7 @@ import {
 	useRouter,
 	useRouterState,
 } from "@tanstack/react-router";
-import { House } from "lucide-react";
+import { PanelsTopLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 // Each mode's page bar, under the window title bar (#833): the first row of
@@ -80,7 +80,7 @@ export function Shell() {
 									: void navigate({ to: "/", replace: true })
 							}
 						>
-							{!settings && <House aria-hidden="true" size={15} />}
+							{!settings && <PanelsTopLeft aria-hidden="true" size={15} />}
 							{t(settings ? "menu.back" : "menu.title")}
 						</button>
 						{active && (
