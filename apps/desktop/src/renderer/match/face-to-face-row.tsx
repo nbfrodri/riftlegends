@@ -170,7 +170,7 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className={`flex flex-col items-center gap-0.5 `}
+			className={`flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-0.5" : "mr-0.5"}`}
 		>
 			{spells?.map((spell) => (
 				<SpellSlot key={spell.id} spell={spell} />
