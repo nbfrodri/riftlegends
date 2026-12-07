@@ -131,23 +131,28 @@ describe("game result (U9)", () => {
 		});
 		fireEvent.click(await screen.findByRole("button", { name: "All stats" }));
 		const table = await screen.findByRole("table", { name: "Map 1 stats" });
+		// Each team's header row carries the labels over its own players, no global header.
+		expect(
+			within(table).queryByRole("columnheader", { name: "Player" }),
+		).toBeNull();
 		for (const name of ["K/D/A", "Gold", "Damage", "Vision"]) {
 			expect(
 				within(table)
-					.getByRole("columnheader", { name })
-					.querySelector("svg")
+					.getAllByRole("columnheader", { name })[0]
+					?.querySelector("svg")
 					?.getAttribute("width"),
 			).toBe("16");
 		}
 		// #680: no footnote on the rating; out of 100 is evident.
 		expect(
-			within(table).getByRole("columnheader", { name: "Rating" }).textContent,
+			within(table).getAllByRole("columnheader", { name: "Rating" })[0]
+				?.textContent,
 		).toBe("Rating");
 		expect(screen.queryByText(/out of 100/)).toBeNull();
 		// #524: "KP" on screen; screen readers keep the full name.
 		expect(
-			within(table).getByRole("columnheader", { name: "Participation" })
-				.textContent,
+			within(table).getAllByRole("columnheader", { name: "Participation" })[0]
+				?.textContent,
 		).toContain("KP");
 		const match = await ask<MatchView>(core, "match.view", { game: 1 });
 		const ended = match.facts.find((f) => f.type === "match.ended");
@@ -164,7 +169,9 @@ describe("game result (U9)", () => {
 		// #510: vision uses the scoreboard's eye (Lucide's without the cache);
 		// its header is the icon alone, named and in the Caja tooltip, so the
 		// champion keeps its room at 1280×720.
-		const vision = within(table).getByRole("columnheader", { name: "Vision" });
+		const vision = within(table).getAllByRole("columnheader", {
+			name: "Vision",
+		})[0] as HTMLElement;
 		expect(vision.querySelector("svg")?.getAttribute("class")).toMatch(
 			/\blucide-eye\b/,
 		);
@@ -196,6 +203,7 @@ describe("game result (U9)", () => {
 				`${p.kills}/${p.deaths}/${p.assists}`,
 				grouped(p.gold),
 				grouped(p.damage),
+				grouped(Math.round((p.damage * 60) / ended.duration)),
 				grouped(p.vision),
 				`${Math.round(p.participation / 100)} %`,
 				String(p.rating),
