@@ -218,7 +218,7 @@ test("#502: K/D/A, CS and gold are tabular numbers of 15 px or more", async () =
 	}
 });
 
-test("#502: player names and K/D/A use the normal text colour, never the side colour", async () => {
+test("#502, #1088: K/D/A use the normal text colour; player names take their team's colour", async () => {
 	await render();
 	const body = within(screen.getByRole("table", { name: "Face to face" }))
 		.getAllByRole("row")
@@ -230,11 +230,14 @@ test("#502: player names and K/D/A use the normal text colour, never the side co
 		expect(kda).toHaveLength(2);
 		for (const cell of kda) expect(cell.className).not.toMatch(/--side/);
 	}
-	for (const cell of [...playerCells("blue"), ...playerCells("red")]) {
-		const name = cell.querySelector<HTMLElement>("[data-part=name]");
-		expect(name?.outerHTML).not.toMatch(/--side/);
-		expect(name?.firstElementChild?.className).toMatch(/\btext-text\b/);
-	}
+	// The side colours meet AA on the panel (tokens test T2).
+	for (const side of ["blue", "red"] as const)
+		for (const cell of playerCells(side)) {
+			const name = cell.querySelector<HTMLElement>("[data-part=name]");
+			expect(cell.getAttribute("data-side")).toBe(side);
+			expect(name?.firstElementChild?.className).toMatch(/\btext-\(--side\)/);
+			expect(name?.firstElementChild?.className).not.toMatch(/\btext-text\b/);
+		}
 });
 
 test("#509: stat headers give the icon room above its label, with even padding on both sides", async () => {
