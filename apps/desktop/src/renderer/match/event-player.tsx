@@ -10,7 +10,10 @@ export interface EventPlayer extends LanePlayer {
 	side: Side;
 }
 
-/** Role icon, player handle and champion portrait; the handle is the name. */
+/**
+ * Role icon, player handle and champion portrait; the handle is the name, in
+ * its team's colour (#1088).
+ */
 export function Participant({
 	player,
 	id,
@@ -32,7 +35,9 @@ export function Participant({
 				label={player.championName}
 				size="compact"
 			/>
-			<b>{player.handle}</b>
+			<b data-side={player.side} className="text-(--side)">
+				{player.handle}
+			</b>
 		</span>
 	);
 }

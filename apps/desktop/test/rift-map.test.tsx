@@ -48,6 +48,7 @@ function renderMap(
 	return renderInLocale(
 		<RiftMap
 			names={names}
+			ids={{ blue: "forge", red: "shoal" }}
 			views={views}
 			pits={extra.pits}
 			second={extra.second ?? 0}
@@ -248,7 +249,12 @@ test("draws the cached minimap, or its own ground without it", async () => {
 	const { api } = fakeAssets({ state: "ready", version: "16.23" });
 	const ready = await renderInLocale(
 		<AssetsProvider api={api}>
-			<RiftMap names={names} views={views} second={0} />
+			<RiftMap
+				names={names}
+				ids={{ blue: "forge", red: "shoal" }}
+				views={views}
+				second={0}
+			/>
 		</AssetsProvider>,
 	);
 	await waitFor(() =>

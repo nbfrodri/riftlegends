@@ -70,9 +70,8 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 	expect(
 		causes.querySelector("[data-sign=against]")?.getAttribute("class"),
 	).toMatch(/\btext-bad\b/);
-	expect(causes.getAttribute("data-tooltip")).toBe(
-		causes.getAttribute("aria-label"),
-	);
+	// The tooltip lists the causes by section instead (#1050).
+	expect(causes.getAttribute("data-tooltip")).toBe("");
 
 	// Who contested: the numbers and every role icon, the dead ones dimmed.
 	const numbers = within(row).getByRole("img", {

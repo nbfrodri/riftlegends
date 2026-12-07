@@ -3,6 +3,8 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
+import { numbersSentence } from "./numbers-note";
+import { resourcesSentence } from "./resources-note";
 
 type Cause = MatchEvent["causes"][number];
 
@@ -27,14 +29,103 @@ const GROUPS = {
 	against: { Icon: TrendingDown, color: "text-bad" },
 } as const;
 
+type Contest = Pick<MatchEvent, "kind" | "side" | "down" | "onCooldown">;
+
+/** Causes listed per section; the rest are counted. */
+const LISTED = 5;
+
+/**
+ * The tooltip of the tags (#1050): a section for what helped, one for what
+ * held back (each cause with its share of the total weight) and one for the contest (who was
+ * alive and who went without an ultimate or a spell). A section with nothing
+ * to say is left out.
+ */
+function CauseDetails({
+	groups,
+	contest,
+}: {
+	groups: readonly { sign: "favored" | "against"; items: readonly Cause[] }[];
+	contest: readonly string[];
+}) {
+	const { t, i18n } = useTranslation();
+	// The raw points are huge and mean nothing alone: show each cause's share.
+	const total = groups
+		.flatMap(({ items }) => items)
+		.reduce((sum, { points }) => sum + Math.abs(points), 0);
+	const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
+	const share = (part: number) =>
+		part < 0.005 ? t("draft.match.causes.small") : percent.format(part);
+	const sections: {
+		key: "favored" | "against" | "contest";
+		points: { text: string; weight: string | null }[];
+		more: number;
+	}[] = [
+		...groups.map(({ sign, items }) => ({
+			key: sign,
+			points: items.slice(0, LISTED).map(({ key, points }) => ({
+				text: t(`draft.match.cause.${key}`, { defaultValue: key }),
+				weight: share(Math.abs(points) / total),
+			})),
+			more: Math.max(0, items.length - LISTED),
+		})),
+		{
+			key: "contest" as const,
+			points: contest.map((text) => ({ text, weight: null })),
+			more: 0,
+		},
+	].filter(({ points }) => points.length > 0);
+	const titles = {
+		favored: t("draft.match.causes.favored"),
+		against: t("draft.match.causes.against"),
+		contest: t("draft.match.causes.contest"),
+	};
+	const sentence = (text: string) =>
+		text.charAt(0).toLocaleUpperCase(i18n.language) + text.slice(1);
+	return (
+		<span className="block space-y-1.5 text-left">
+			{sections.map(({ key, points, more }) => (
+				// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not tooltip sections.
+				<span key={key} role="group" aria-label={key} className="block">
+					<h3
+						className={`block font-bold text-[13px] ${key === "favored" ? "text-good" : key === "against" ? "text-bad" : ""}`}
+					>
+						{titles[key]}
+					</h3>
+					<ul className="list-disc pl-4">
+						{points.map(({ text, weight }) => (
+							<li key={text} className="marker:text-muted">
+								{sentence(text)}
+								{weight !== null && (
+									<b className="ml-1.5 font-bold tabular-nums">{weight}</b>
+								)}
+							</li>
+						))}
+						{more > 0 && (
+							<li className="text-muted">
+								{t("draft.match.moreCauses", { count: more })}
+							</li>
+						)}
+					</ul>
+				</span>
+			))}
+		</span>
+	);
+}
+
 /**
  * Why an event went its way, at a glance (#1014): short tags in the colour of
  * their sign («Vivos», «Peleas» in green, «Estructuras» in red). The whole
  * sentence («Helped by the players alive and teamfighting. Held back by …»)
- * is the accessible name and the tooltip. `causes` come weightiest first: only
+ * is the accessible name; the tooltip lists them by section (#1050). `causes` come weightiest first: only
  * the first three get a tag, and «and 4 more» says the sentence has the rest.
  */
-export function CauseTags({ causes }: { causes: readonly Cause[] }) {
+export function CauseTags({
+	causes,
+	event,
+}: {
+	causes: readonly Cause[];
+	event: Contest;
+}) {
 	const { t, i18n } = useTranslation();
 	const list = new Intl.ListFormat(i18n.language);
 	const bySign = (items: readonly Cause[]) =>
@@ -60,8 +151,12 @@ export function CauseTags({ causes }: { causes: readonly Cause[] }) {
 			}),
 		)
 		.join(" ");
+	const contest = [
+		numbersSentence(event, t, list),
+		resourcesSentence(event, t, list),
+	].filter((text): text is string => text !== null);
 	return (
-		<Tooltip content={sentence}>
+		<Tooltip extra={<CauseDetails groups={groups} contest={contest} />}>
 			<p
 				role="img"
 				aria-label={sentence}
