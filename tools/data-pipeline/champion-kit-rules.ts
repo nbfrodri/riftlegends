@@ -10,10 +10,11 @@ import {
 	mobilityOf,
 	needsAirborne,
 } from "./champion-kit-profile.ts";
+import { manualDamage } from "./champion-kit-manual.ts";
 import type { ChampionKit, KitSlot } from "./champion-kit-source.ts";
 import { estimatedTraits, type Kit } from "./champion-traits.ts";
 
-type TraitSource = "source" | "rule" | "estimated";
+type TraitSource = "source" | "rule" | "estimated" | "manual";
 interface TraitSources {
 	range: TraitSource;
 	sustain: TraitSource;
@@ -228,7 +229,9 @@ export function kitTraits(
 			estimatedKit: [...estimate.kit],
 		};
 	}
-	const split = splitOf(kit, classes);
+	const manual = Object.hasOwn(manualDamage, id) ? manualDamage[id] : undefined;
+	const ruleSplit = splitOf(kit, classes);
+	const split = manual?.split ?? ruleSplit;
 	const derived = derivedKit(kit, classes);
 	const kept = estimate.kit.filter((trait) => !decided.has(trait));
 	const merged = new Set<Kit>([...derived, ...kept]);
@@ -240,7 +243,11 @@ export function kitTraits(
 		kit: kitOrder.filter((trait) => merged.has(trait)),
 		estimate: estimate.estimate,
 		profile: {
-			damage: split ? damageOf(split, derived.has("enchanter")) : undefined,
+			damage: manual
+				? ("mixed" as const)
+				: split
+					? damageOf(split, derived.has("enchanter"))
+					: undefined,
 			cc: ccLevel(kit),
 			mobility: mobilityOf(kit),
 		} as {
@@ -252,9 +259,9 @@ export function kitTraits(
 			range: "source",
 			sustain: "rule",
 			cc: "rule",
-			split: split ? "rule" : "estimated",
+			split: manual?.split ? "manual" : split ? "rule" : "estimated",
 			kit: "rule",
-			damage: split ? "rule" : "estimated",
+			damage: manual ? "manual" : split ? "rule" : "estimated",
 			ccLevel: "rule",
 			mobility: "rule",
 			frontline: "estimated",
