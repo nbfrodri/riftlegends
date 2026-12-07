@@ -577,3 +577,38 @@ test("each row of the differences by role mirrors the two players of that role, 
 		within(mid).getByText("Forgemid, 800 gold more than Shoalmid"),
 	).toBeTruthy();
 });
+
+// #1081: the recap is as tall as its maps, so a Bo1 is one row, not one row
+// stretched over the whole panel (the E2E `quick-draft-recap-fit` measures it).
+test.each([1, 2, 3])(
+	"the recap of %i maps takes the height of its rows, not the height of the report",
+	async (count) => {
+		await renderInLocale(
+			<SeriesReport
+				games={games.slice(0, count)}
+				summary={summary}
+				onOpen={vi.fn()}
+			/>,
+		);
+		const recap = screen.getByRole("table", { name: "Series recap" });
+		expect(within(recap).getAllByRole("row")).toHaveLength(count + 1);
+		const panel = recap.closest("section") as HTMLElement;
+		expect(panel.className).toMatch(/(^| )self-start( |$)/);
+		expect(recap.className).not.toMatch(/(^| )(flex-1|h-full)( |$)/);
+	},
+);
+
+// The running score follows the header's team order (the last map's blue on the
+// left), not the side each team had in every map.
+test("the recap's running score reads in the header's team order, whatever the sides", async () => {
+	// Shoal wins both maps; it is blue in the last one, so it is on the left.
+	const crossed = [game(1, "shoal", "ahri"), game(2, "shoal", "lux")];
+	await renderInLocale(
+		<SeriesReport games={crossed} summary={summary} onOpen={vi.fn()} />,
+	);
+	const rows = within(screen.getByRole("table", { name: "Series recap" }))
+		.getAllByRole("row")
+		.slice(1);
+	expect(rows[0]?.textContent).toContain("1 – 0");
+	expect(rows[1]?.textContent).toContain("2 – 0");
+});
