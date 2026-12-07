@@ -31,6 +31,8 @@ export interface GameResult {
 	multikills?: Ended["multikills"];
 	/** Objectives taken from the pit by the opposing jungler (#1015). */
 	steals?: Event[];
+	/** The map's minute-by-minute snapshots, for the gold chart (#1082). */
+	snapshots?: readonly MapSnapshot[];
 	/** What each side took, from the map at the second the nexus fell; unknown without snapshots. */
 	objectives?: Record<"blue" | "red", Objectives>;
 }
@@ -89,6 +91,7 @@ export function readGame(view: MatchView): GameResult | null {
 		kills: { blue: killsOf("blue"), red: killsOf("red") },
 		multikills: ended.multikills,
 		steals: events.filter((e) => e.steal),
+		snapshots: view.snapshots,
 		...(last && { objectives: objectivesOf(last) }),
 		disputes: ended.decisive.flatMap(({ event }) => {
 			const found = events[event];
@@ -123,14 +126,6 @@ export const sidesOf = (
 	leftTeam !== undefined && game.red === leftTeam && game.blue !== leftTeam
 		? ["red", "blue"]
 		: ["blue", "red"];
-
-/** The positive causes of an event, the biggest first, as the core named them. */
-export const topCauses = (event: Event, count = 3) =>
-	event.causes
-		.filter((cause) => cause.points > 0)
-		.sort((a, b) => b.points - a.points)
-		.slice(0, count)
-		.map((cause) => cause.key);
 
 /** One role of a comparison: who leads and by how much, as plain numbers. */
 export interface RoleGap {

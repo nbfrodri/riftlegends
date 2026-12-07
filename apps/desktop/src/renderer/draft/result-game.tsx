@@ -1,14 +1,13 @@
 import type { SeriesSummary } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
+import { GoldChart } from "../match/gold-chart";
 import { StealTag } from "../match/steal-note";
 import {
-	clock,
 	eventClock,
 	type GameResult,
 	gapsOfGame,
 	sidesOf,
-	topCauses,
 } from "./result-data";
 import { GapsTable } from "./result-gaps";
 import { Stats } from "./result-stats";
@@ -49,12 +48,6 @@ export function Victory(props: {
 	);
 }
 
-/** Cause keys are the core's: a known one reads as a phrase, any other as it is. */
-const causePhrase = (t: ReturnType<typeof useTranslation>["t"], key: string) =>
-	t(`draft.result.cause.${key}` as "draft.result.cause.macro", {
-		defaultValue: key,
-	});
-
 type Event = GameResult["disputes"][number];
 const STEAL_KINDS = ["dragon", "herald", "baron"] as const;
 const isStealKind = (kind: string): kind is (typeof STEAL_KINDS)[number] =>
@@ -77,68 +70,44 @@ function StealLine({ event, game }: { event: Event; game: GameResult }) {
 	);
 }
 
-function Disputes({ game }: { game: GameResult }) {
-	const { t, i18n } = useTranslation();
+/**
+ * The gold lead of the map over time (#1082), then the objectives stolen from
+ * the pit (#1015, #1065) when there are any; those scroll here, not the page.
+ */
+function GoldPanel({ game }: { game: GameResult }) {
+	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const extra = (game.steals ?? []).filter((e) => !game.disputes.includes(e));
-	const list = new Intl.ListFormat(i18n.language, {
-		style: "long",
-		type: "conjunction",
-	});
+	const steals = game.steals ?? [];
+	const snapshots = game.snapshots ?? [];
+	if (snapshots.length < 2 && steals.length === 0) return null;
 	return (
-		// #1065: steals beyond the three disputes scroll here, not the page.
-		<section className="min-h-0 scroll-edge bg-panel px-4 py-3 text-[clamp(14px,0.95vw,20px)] short:py-2.5">
-			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
-				{t("draft.result.decisive.title")}
-			</h2>
-			<ol
-				aria-label={t("draft.result.decisive.name")}
-				className="mt-1 divide-y divide-line"
-			>
-				{game.disputes.map((event, i) => {
-					const team = teamName(options, game[event.side]);
-					const causes = topCauses(event).map((key) => causePhrase(t, key));
-					return (
-						<li
-							// biome-ignore lint/suspicious/noArrayIndexKey: the core's order is the identity
-							key={i}
-							className="flex gap-3 py-[clamp(6px,1.2vh,16px)] leading-[1.4] short:py-1"
-						>
-							<time className="w-15 shrink-0 font-bold font-display text-action tabular-nums">
-								{eventClock(event)}
-							</time>
-							<div>
-								<h3 className="flex items-center gap-1.5 font-semibold">
-									{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
-									{t(`draft.result.event.${event.kind}`, { team })}
-								</h3>
-								<StealLine event={event} game={game} />
-								{causes.length > 0 && (
-									<p className="mt-0.5 text-[0.93em] text-muted leading-[1.4]">
-										{t("draft.result.because", {
-											team,
-											causes: list.format(causes),
-										})}
-									</p>
-								)}
-							</div>
-						</li>
-					);
-				})}
-			</ol>
-			{extra.length > 0 && (
+		<section className="min-h-0 scroll-edge bg-panel text-[clamp(14px,0.95vw,20px)]">
+			{snapshots.length > 1 && (
+				<GoldChart
+					snapshots={snapshots}
+					index={snapshots.length - 1}
+					names={{
+						blue: teamName(options, game.blue),
+						red: teamName(options, game.red),
+					}}
+					duration={game.duration}
+					teamLabels
+					className="h-[clamp(150px,24vh,280px)]"
+				/>
+			)}
+			{steals.length > 0 && (
 				<ol
 					aria-label={t("draft.result.steals.name")}
-					className="divide-y divide-line border-line border-t"
+					className="divide-y divide-line border-line border-t px-4"
 				>
-					{extra.map((event, i) => (
+					{steals.map((event, i) => (
 						<li
 							// biome-ignore lint/suspicious/noArrayIndexKey: the events keep the core's order
 							key={i}
 							className="flex gap-3 py-[clamp(6px,1.2vh,16px)] leading-[1.4] short:py-1"
 						>
 							<time className="w-15 shrink-0 font-bold font-display text-action tabular-nums">
-								{clock((event.minute - 1) * 60 + event.second)}
+								{eventClock(event)}
 							</time>
 							<div className="flex items-center gap-1.5 font-semibold">
 								{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
@@ -152,7 +121,7 @@ function Disputes({ game }: { game: GameResult }) {
 	);
 }
 
-/** One played game: stats of the ten players, differences by role and the decisive disputes. */
+/** One played game: stats of the ten players, differences by role and the gold chart. */
 export function GameReport(props: {
 	game: GameResult;
 	summary: SeriesSummary | undefined;
@@ -177,8 +146,8 @@ export function GameReport(props: {
 		// #876: the report fills the rest of the window; the stats rows share its height.
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} sides={sides} />
-			{/* #1016: the differences take the height the disputes leave, down to
-			    200 px; past that the disputes scroll (#1065). At their smallest
+			{/* #1016: the differences take the height the gold panel leaves, down to
+			    200 px; past that the gold panel scrolls (#1065). At their smallest
 			    scale they take 190 px, one more with some fonts (#1067). Its
 			    content never sets the height: the stats do (#380). The grid fills
 			    a box of its own, so its rows know the height they share. */}
@@ -192,7 +161,7 @@ export function GameReport(props: {
 						name={t("draft.result.gaps.name")}
 						className="min-h-[200px]"
 					/>
-					<Disputes game={game} />
+					<GoldPanel game={game} />
 				</div>
 			</div>
 		</div>

@@ -221,14 +221,14 @@ function Recap(props: {
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
 	return (
-		<section className="flex flex-col bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
+		<section className="flex flex-col self-start bg-panel px-4 py-2 text-[clamp(14px,0.95vw,20px)]">
 			<h2 className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
 				{t("draft.result.recap.title")}
 			</h2>
-			{/* #1016: the rows share the panel's height. */}
+			{/* #1081: the panel is as tall as its rows, whatever the number of maps. */}
 			<table
 				aria-label={t("draft.result.recap.name")}
-				className="mt-1 w-full flex-1 table-fixed leading-[1.45] tabular-nums"
+				className="mt-1 w-full table-fixed leading-[1.45] tabular-nums"
 			>
 				<thead className="text-left text-muted">
 					<tr className="h-0">
