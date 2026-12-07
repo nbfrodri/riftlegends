@@ -406,9 +406,8 @@ test.each([
 			/>,
 			locale,
 		);
-		// #1014: short tags; the whole sentence is the name and the tooltip.
+		// #1014: short tags; the whole sentence is the name (#1050: the tooltip has sections).
 		const causes = screen.getByRole("img", { name: text });
-		expect(causes.getAttribute("data-tooltip")).toBe(text);
 		const spells = [
 			...causes.querySelectorAll<HTMLElement>("[data-cause-tag]"),
 		].map((tag) => tag.parentElement as HTMLElement);
@@ -540,7 +539,8 @@ test("each team's column shows its objectives, and its structures stand on the m
 			name: `${team} structures and objectives`,
 		});
 		expect(column.getAttribute("data-side")).toBe(side);
-		expect(within(column).getByRole("heading", { name: team })).toBeTruthy();
+		// #1049: the team is its logo, not a heading.
+		expect(within(column).getByRole("img", { name: team })).toBeTruthy();
 		const structures = within(map).getByRole("group", {
 			name: `${team} structures`,
 		});

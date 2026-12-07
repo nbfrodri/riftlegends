@@ -178,7 +178,7 @@ const EventRow = memo(function EventRow({
 						</div>
 					);
 				})}
-				<CauseTags causes={causes} />
+				<CauseTags causes={causes} event={event} />
 				<NumbersNote event={event} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote event={event} />
