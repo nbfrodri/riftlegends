@@ -404,10 +404,9 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		expect(late.until - late.at).toBeGreaterThan(early.until - early.at);
 		const run = (minute: number, window: ConversionWindow) =>
 			chain({ ...openBase(base(), minute - 1), window }).kinds;
-		expect(run(15, early).length).toBeGreaterThan(0);
-		expect(run(40, late).length).toBeGreaterThan(run(15, early).length);
+		// Before the nexus can fall nobody enters the base (E8).
+		expect(run(15, early)).toEqual([]);
 		expect(run(40, late)).toContain("nexus");
-		expect(run(15, early)).not.toContain("nexus");
 	});
 
 	it("the nexus falls only in a window: a won push never takes it", () => {

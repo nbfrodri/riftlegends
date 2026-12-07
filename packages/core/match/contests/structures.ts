@@ -5,7 +5,6 @@ import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { felledNexusTower, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
-import { upAt } from "../presence";
 import {
 	GRUBS,
 	inhibitorDown,
@@ -18,6 +17,7 @@ import {
 import { effectiveHealth } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
+import { type Reach, reach, SHORT } from "./reach";
 
 /**
  * First minute teams push for structures: the 16th, from 15:00, when the
@@ -39,8 +39,8 @@ const INHIBITOR_PERCENT = 100;
  * window after a won fight instead (plan 08, #530). The ramp went from 3 to 6
  * when nexus towers began to rebuild: a push rarely finds both down (#883).
  */
-const NEXUS_PERCENT = 25;
-const NEXUS_RAMP = 3;
+const NEXUS_PERCENT = 2;
+const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
 /** Extra chance per grub stack, and for the voidmites of the third. */
@@ -59,30 +59,27 @@ export type Target =
 
 /**
  * The next structure of `loser` the push in `lane` reaches at second `at` of
- * the game, if any. The nexus is reached only when `closing`: a push of the
- * minute never ends the game, only a window after a won fight does (plan 08,
- * #530). A window also goes to the nexus towers only when it `closes`
- * (E6): they are back in three minutes, so taking one that does not end the
- * game is worth nothing.
+ * the game, if any, as far as its `reach` goes: the inhibitor only when
+ * `pressing` (E8) and the nexus towers and the nexus only when `closing`
+ * (E6), so a push of the minute never ends the game by itself (plan 08,
+ * #530).
  */
-export const NEAR = { value: false };
 export function target(
 	loser: Loss,
 	lane: Lane,
 	at: number,
-	closing = false,
-	closes = false,
+	reach: Reach = SHORT,
 ): Target | null {
 	if (loser.towers[lane] < 3) {
 		return { kind: "tower", tier: (loser.towers[lane] + 1) as 1 | 2 | 3 };
 	}
 	if (loser.inhibitors[lane] <= at) {
-		return closes && !closing && !NEAR.value ? null : { kind: "inhibitor" };
+		return reach.pressing ? { kind: "inhibitor" } : null;
 	}
 	if (nexusTowersDown(loser, at) < 2) {
-		return closes && !closing ? null : { kind: "tower", tier: 4 };
+		return reach.closing ? { kind: "tower", tier: 4 } : null;
 	}
-	if (closing && inhibitorDown(loser, at)) return { kind: "nexus" };
+	if (reach.closing && inhibitorDown(loser, at)) return { kind: "nexus" };
 	return null;
 }
 
@@ -217,14 +214,7 @@ const push: Contest = {
 			// The second this lane's structure would fall at.
 			const second = seconds[events.length] ?? 59;
 			const fall = gameSecond(state.minute, second);
-			const closeWith = state.context.rules.conversion.closeWithUp;
-			const closing =
-				state.minute >= state.context.rules.conversion.nexusFrom &&
-				upAt(state, fall)[loser].length <= closeWith;
-			NEAR.value =
-				state.minute >= state.context.rules.conversion.nexusFrom &&
-				upAt(state, fall)[loser].length <= closeWith + 1;
-			const next = target(lost[loser], lane, fall, closing, true);
+			const next = target(lost[loser], lane, fall, reach(state, winner, fall));
 			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
 			const taken = structureEvent(
 				next,

@@ -57,33 +57,46 @@ export function withRebuildingNexusTowers(json: string): string {
 	return JSON.stringify(copy);
 }
 
-// The v5 migration (plan 38, #1115): the gold of the farm, the towers and the
-// inhibitors of this build. Frozen like the migration.
+// The v5 migration (plan 38, #1115): what the rules of this build changed for
+// the pace of patch 26.01: the gold of the farm, the towers and the
+// inhibitors, how much the gold lead weighs and how often a win by one player
+// is pressed. Frozen like the migration.
 
 /** Farm gold of a team per minute (decision 5 of plan 38: always the new one). */
 const PASSIVE = 1500;
 /** What every tower pays its team, calibrated with K16. */
-const TOWER = 1000;
+const TOWER = 900;
 /** What an inhibitor pays its team. */
-const INHIBITOR = 2000;
+const INHIBITOR = 2500;
+/** Chance, per 10,000, that a window won by one player is pressed. */
+const COMMIT_BY_ONE = 8500;
+/** Points the gold lead is worth at most, and for a full one. */
+const GOLD_LEAD_POINTS = 6_000_000;
+const GOLD_MAX_POINTS = 5_000_000;
 
-const goldSchema = z.looseObject({
+const structurePaceSchema = z.looseObject({
 	match: z
 		.looseObject({
 			rules: z
-				.looseObject({ economy: z.looseObject({ passive: z.number() }) })
+				.looseObject({
+					economy: z.looseObject({ passive: z.number() }),
+					conversion: z.looseObject({ commit: z.array(z.number()) }),
+				})
 				.optional(),
 		})
 		.optional(),
 });
 
-/** The content copy with the gold of #1115, whatever it had. */
-export function withTowerGold(json: string): string {
-	const copy = goldSchema.parse(JSON.parse(json));
-	const economy = copy.match?.rules?.economy;
-	if (!economy) return json;
-	economy.passive = PASSIVE;
-	economy.tower = TOWER;
-	economy.inhibitor = INHIBITOR;
+/** The content copy with the rules of #1115, whatever it had. */
+export function withStructurePace(json: string): string {
+	const copy = structurePaceSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	rules.economy.passive = PASSIVE;
+	rules.economy.tower = TOWER;
+	rules.economy.inhibitor = INHIBITOR;
+	rules.conversion.commit[0] = COMMIT_BY_ONE;
+	rules.goldLeadPoints = GOLD_LEAD_POINTS;
+	rules.goldMaxPoints = GOLD_MAX_POINTS;
 	return JSON.stringify(copy);
 }

@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
-import { withRebuildingNexusTowers, withTowerGold } from "../rules";
+import { withRebuildingNexusTowers, withStructurePace } from "../rules";
 import { tempDir } from "./toy";
 
 // The v4 migration of a career's content copy (#904, #883): the rules of a
@@ -95,13 +95,17 @@ describe("a saved career of schema v3", () => {
 	});
 });
 
-// The v5 migration (plan 38, #1115): a career saved with one bounty for every
-// tower plays with the gold of this build, always: the gold of the structures
-// and of the farm is part of the calibration of the whole simulation.
+// The v5 migration (plan 38, #1115): a career saved with the old gold plays
+// with the rules of this build, always: the gold, the weight of the gold lead
+// and the commit of a win by one player are part of the calibration of the
+// whole simulation.
 
 const V4_RULES = {
 	...OLD_RULES,
 	nexusTowerRespawn: 180,
+	conversion: { commit: [6000, 9000, 10000, 10000, 10000], closeWithUp: 2 },
+	goldLeadPoints: 300000,
+	goldMaxPoints: 250000,
 	economy: {
 		passive: 1230,
 		kill: 100,
@@ -113,41 +117,67 @@ const V4_RULES = {
 	},
 };
 
-describe("the content copy with the gold of #1115", () => {
-	const migrated = () => rulesOf(withTowerGold(copy(V4_RULES))).economy;
-	const { economy: packaged } = packagedMatchContent.rules;
+describe("the content copy with the rules of #1115", () => {
+	const migrated = () => rulesOf(withStructurePace(copy(V4_RULES)));
+	const packaged = packagedMatchContent.rules;
 
 	it("sets the gold of this build: farm, towers and inhibitors", () => {
-		const economy = migrated();
-		expect(economy.passive).toBe(packaged.passive);
-		expect(economy.tower).toBe(packaged.tower);
-		expect(economy.inhibitor).toBe(packaged.inhibitor);
+		const { economy } = migrated();
+		expect(economy.passive).toBe(packaged.economy.passive);
+		expect(economy.tower).toBe(packaged.economy.tower);
+		expect(economy.inhibitor).toBe(packaged.economy.inhibitor);
+	});
+
+	it("sets the weight of the gold lead and the commit of a win by one player", () => {
+		const rules = migrated();
+		expect(rules.goldLeadPoints).toBe(packaged.goldLeadPoints);
+		expect(rules.goldMaxPoints).toBe(packaged.goldMaxPoints);
+		expect(rules.conversion.commit).toEqual(packaged.conversion.commit);
 	});
 
 	it("sets it whatever the copy had", () => {
 		const own = {
 			...V4_RULES,
+			goldLeadPoints: 1,
+			goldMaxPoints: 2,
+			conversion: { ...V4_RULES.conversion, commit: [1, 9000, 10000] },
 			economy: { ...V4_RULES.economy, passive: 999, tower: 1, inhibitor: 2 },
 		};
-		expect(rulesOf(withTowerGold(copy(own))).economy).toEqual(migrated());
+		const rules = rulesOf(withStructurePace(copy(own)));
+		expect(rules.economy).toEqual(migrated().economy);
+		expect(rules.goldLeadPoints).toBe(migrated().goldLeadPoints);
+		expect(rules.conversion.commit[0]).toBe(migrated().conversion.commit[0]);
 	});
 
 	it("keeps the rest of the economy and of the rules", () => {
-		const { passive: _, tower: __, inhibitor: ___, ...rest } = migrated();
-		const { passive: ____, tower: _____, inhibitor: ______, ...kept } =
-			V4_RULES.economy;
+		const {
+			passive: _,
+			tower: __,
+			inhibitor: ___,
+			...rest
+		} = migrated().economy;
+		const {
+			passive: ____,
+			tower: _____,
+			inhibitor: ______,
+			...kept
+		} = V4_RULES.economy;
 		expect(rest).toEqual(kept);
-		expect(rulesOf(withTowerGold(copy(V4_RULES))).blueSide).toBe(80000);
+		expect(migrated().blueSide).toBe(80000);
+		expect(migrated().conversion.closeWithUp).toBe(2);
+		expect(migrated().conversion.commit.slice(1)).toEqual([
+			9000, 10000, 10000, 10000,
+		]);
 	});
 
 	it("does the same twice (P2)", () => {
-		const once = withTowerGold(copy(V4_RULES));
-		expect(withTowerGold(once)).toBe(once);
+		const once = withStructurePace(copy(V4_RULES));
+		expect(withStructurePace(once)).toBe(once);
 	});
 
 	it("leaves a copy without rules as it is", () => {
 		const json = JSON.stringify({ content: { players: [] } });
-		expect(withTowerGold(json)).toBe(json);
+		expect(withStructurePace(json)).toBe(json);
 	});
 });
 

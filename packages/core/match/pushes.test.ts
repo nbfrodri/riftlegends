@@ -1,11 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { rules as content } from "../content/data";
 import { lazy } from "../test/lazy";
 import {
 	pushChance,
 	STRUCTURE_CONTESTS,
 	takeChance,
 } from "./contests/structures";
+import { defended } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
 import { createMatch, type MatchState } from "./state";
@@ -147,5 +149,54 @@ describe("C2 · a push takes the nexus only through the valve", () => {
 		expect(chance(31)).toBeGreaterThan(chance(30));
 		// The ramp is the same every minute.
 		expect(chance(32) - chance(31)).toBe(chance(31) - chance(30));
+	});
+});
+
+describe("E8 · a push takes an inhibitor only when it nearly closes (#1115)", () => {
+	const { closeWithUp, nexusFrom } = content.conversion;
+	/** Red's three towers are down in every lane and its inhibitors stand. */
+	const open = (seed: number, alive: number, minute: number): MatchState => {
+		const state = createMatch(matchSetup({ seed }));
+		return defended(
+			{
+				...state,
+				minute,
+				red: {
+					...state.red,
+					towers: { top: 3, mid: 3, bot: 3 },
+					inhibitors: { top: 0, mid: 0, bot: 0 },
+				},
+			},
+			alive,
+			at(minute + 1, 0),
+		);
+	};
+	/** Inhibitors blue takes from red in the push of the minute after `minute`, over many seeds. */
+	const inhibitors = (alive: number, minute = 30) => {
+		let taken = 0;
+		for (let seed = 1; seed <= 150; seed++) {
+			const { events } = playMinute(
+				open(seed, alive, minute),
+				STRUCTURE_CONTESTS,
+			);
+			taken += events.filter(
+				(e) => e.kind === "inhibitor" && e.side === "blue",
+			).length;
+		}
+		return taken;
+	};
+
+	it("takes it against as many defenders as it closes with, and one more", () => {
+		expect(inhibitors(closeWithUp)).toBeGreaterThan(0);
+		expect(inhibitors(closeWithUp + 1)).toBeGreaterThan(0);
+	});
+
+	it("leaves it against two more", () => {
+		expect(inhibitors(closeWithUp + 2)).toBe(0);
+	});
+
+	it("takes none before the nexus can fall", () => {
+		expect(inhibitors(0, nexusFrom - 2)).toBe(0);
+		expect(inhibitors(0, nexusFrom - 1)).toBeGreaterThan(0);
 	});
 });

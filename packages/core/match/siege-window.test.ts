@@ -8,15 +8,17 @@ import { stepWindow } from "./contests/conversion";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 import { fictionalMatchContent } from "./fixtures/content";
+import { defended } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
 import { effectiveHealth, siegeSeconds } from "./turrets";
 
 // Plan 38 (#1115): a siege has to finish before the rival is level again (E3),
-// goes only to the nexus towers when the window can close (E6), closes with
-// one defender more under a baron or elder (C1), keeps closing while its
-// winner has more players up (C3), and every tower pays the same gold (G1).
+// goes only to the nexus towers when the window can close (E6) and to an
+// inhibitor when it nearly can (E8), closes with
+// one defender more under a baron or elder (C1), and every tower pays
+// the same gold (G1).
 
 const base = lazy(() => createMatch(matchSetup()));
 const { rules } = fictionalMatchContent;
@@ -32,24 +34,6 @@ const NEVER = {
 	elder: 99_999,
 };
 
-/** Red with `alive` players up through the whole window and the rest down. */
-const defended = (state: MatchState, alive: number, until: number) => ({
-	...state,
-	red: {
-		...state.red,
-		players: Object.fromEntries(
-			ROLES.map((role, i) => [
-				role,
-				{
-					...state.red.players[role],
-					respawnAt: i < alive ? 0 : until,
-					diedAt: 0,
-				},
-			]),
-		) as typeof state.red.players,
-	},
-});
-
 const window = (
 	minute: number,
 	second: number,
@@ -60,7 +44,6 @@ const window = (
 	until: at(minute, second) + length,
 	lead: 5,
 	started: true,
-	closing: false,
 });
 
 describe("E3 · a siege that does not finish before the rival is level is not started", () => {
@@ -282,63 +265,59 @@ describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
 	});
 });
 
-describe("C3 · a window that was closing keeps closing while its winner has more players up (#1115)", () => {
-	/** Red's base is open at minute 30: every tower down, an inhibitor down, both nexus towers up. */
-	const open = (alive: number, closing: boolean) => {
+describe("E8 · the window takes an inhibitor only when it nearly closes (#1115)", () => {
+	/** Red's three towers are down in every lane and its inhibitors stand. */
+	const open = (alive: number, minute = 30) => {
 		const state = base();
 		const length = 400;
-		const start = at(30, 5);
+		const start = at(minute, 5);
 		return defended(
 			{
 				...state,
-				minute: 30,
+				minute,
 				objectives: NEVER,
-				window: { ...window(30, 5, length), closing },
+				window: {
+					...window(minute, 5, length),
+					at: start,
+					until: start + length,
+				},
 				red: {
 					...state.red,
 					towers: { top: 3, mid: 3, bot: 3 },
-					inhibitors: { top: at(45, 0), mid: at(45, 0), bot: at(45, 0) },
-					nexusTowers: [0, 0],
+					inhibitors: { top: 0, mid: 0, bot: 0 },
 				},
 			},
 			alive,
 			start + length,
 		);
 	};
-	const steps = (state: MatchState) =>
-		Array.from({ length: 60 }, (_, i) => stepWindow(state, createRng(i + 1)));
 	const kinds = (state: MatchState) =>
-		steps(state)
+		Array.from({ length: 60 }, (_, i) => stepWindow(state, createRng(i + 1)))
 			.flatMap(({ events }) => events)
-			.map((e) => `${e.kind}${e.tier ?? ""}`);
+			.map((e) => e.kind);
 
-	it("goes on to the nexus towers when the defenders are back but fewer than its players", () => {
-		expect(kinds(open(closeWithUp + 1, true))).toContain("tower4");
-		expect(kinds(open(closeWithUp + 1, false))).toEqual([]);
+	it("takes it against as many defenders as it closes with, and one more", () => {
+		expect(kinds(open(closeWithUp))).toContain("inhibitor");
+		expect(kinds(open(closeWithUp + 1))).toContain("inhibitor");
 	});
 
-	it("does so against as many defenders as it has players less one", () => {
-		expect(kinds(open(ROLES.length - 1, true))).toContain("tower4");
+	it("leaves it against two more, however many players it has up", () => {
+		expect(kinds(open(closeWithUp + 2))).toEqual([]);
+		expect(kinds(open(ROLES.length))).toEqual([]);
 	});
 
-	it("stops when the defenders are as many as its players", () => {
-		expect(kinds(open(ROLES.length, true))).toEqual([]);
-	});
-
-	it("marks the window it leaves as closing when the step closed by the defenders up", () => {
-		const left = steps(open(closeWithUp, false)).filter((s) => s.events.length > 0 && s.window);
-		expect(left.length).toBeGreaterThan(0);
-		for (const { window: kept } of left) expect(kept?.closing).toBe(true);
-	});
-
-	it("marks it as not closing when it went for something else", () => {
-		const state = open(closeWithUp + 1, false);
-		const lane = {
+	it("a baron or elder moves the limit by one, as it does for closing", () => {
+		const state = open(closeWithUp + 2);
+		const buffed = {
 			...state,
-			red: { ...state.red, towers: { top: 1, mid: 3, bot: 3 } },
+			blue: { ...state.blue, buffs: { herald: 0, baron: 33, elder: 0 } },
 		};
-		const left = steps(lane).filter((s) => s.events.length > 0 && s.window);
-		expect(left.length).toBeGreaterThan(0);
-		for (const { window: kept } of left) expect(kept?.closing).toBe(false);
+		expect(kinds(buffed)).toContain("inhibitor");
+	});
+
+	it("takes none before the nexus can fall, with nobody defending", () => {
+		const { nexusFrom } = content.conversion;
+		expect(kinds(open(0, nexusFrom - 1))).toEqual([]);
+		expect(kinds(open(0, nexusFrom))).toContain("inhibitor");
 	});
 });

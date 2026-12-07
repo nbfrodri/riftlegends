@@ -17,8 +17,6 @@ export interface ConversionWindow {
 	readonly lead: number;
 	/** Whether the first attempt, where the winner decides to go, was made. */
 	readonly started: boolean;
-	/** Whether its last attempt could close the game: it keeps on while it has more players up (#1115). */
-	readonly closing?: boolean;
 }
 
 const upAt = (players: SidePlayers, second: number) =>

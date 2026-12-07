@@ -5,13 +5,13 @@ import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
 import { rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
-import { upAt } from "../presence";
 import { LANES, type Lane, type MatchState, other } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
-import { type Loss, NEAR, structureEvent, type Target, target } from "./structures";
+import { type Reach, reach } from "./reach";
+import { type Loss, structureEvent, type Target, target } from "./structures";
 
 type Conversion = MatchContent["rules"]["conversion"];
 
@@ -32,10 +32,10 @@ const progress = (next: Target) =>
 				: next.tier;
 
 /** The structure of `loser` that is furthest along, by lane order on a tie. */
-function structure(loser: Loss, at: number, closing: boolean) {
+function structure(loser: Loss, at: number, how: Reach) {
 	let best: { lane: Lane; next: Target } | null = null;
 	for (const lane of LANES) {
-		const next = target(loser, lane, at, closing, true);
+		const next = target(loser, lane, at, how);
 		if (next && (!best || progress(next) > progress(best.next))) {
 			best = { lane, next };
 		}
@@ -54,10 +54,10 @@ type Goal =
 function goal(
 	state: MatchState,
 	side: Side,
-	closing: boolean,
+	how: Reach,
 	at: number,
 ): Goal | null {
-	const found = structure(state[other(side)], at, closing);
+	const found = structure(state[other(side)], at, how);
 	if (found?.next.kind === "nexus") return { kind: "structure", ...found };
 	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind, at));
 	if (objective) return { kind: "objective", objective };
@@ -81,33 +81,6 @@ function costOf(
 	if (next.kind !== "tower") return structureSeconds(cost[next.kind], at);
 	const rebuilt = next.tier === 4 && rebuiltNexusTower(loser.nexusTowers, at);
 	return siegeSeconds(cost.tower, effectiveHealth(next.tier, at, rebuilt), at);
-}
-
-/**
- * Defenders a window closes against: the rules' `closeWithUp`, and one more
- * while its winner has the baron's or the elder's buff, which makes its
- * minions and its execution too much to stop (C1).
- */
-function closeWith(state: MatchState, side: Side) {
-	const { buffs } = state[side];
-	const buffed = buffs.baron > state.minute || buffs.elder > state.minute;
-	return state.context.rules.conversion.closeWithUp + (buffed ? 1 : 0);
-}
-
-/**
- * Whether a window can close the game at second `at`: the rival has the
- * defenders up its rules allow, or the window was closing in its last attempt
- * and its winner still has more players up than the rival, so a defender that
- * respawns in the middle of the chain does not break it (#1115).
- */
-function closes(state: MatchState, side: Side, at: number, kept: boolean) {
-	if (state.minute < state.context.rules.conversion.nexusFrom) return false;
-	const up = upAt(state, at);
-	const defenders = up[other(side)].length;
-	return (
-		defenders <= closeWith(state, side) ||
-		(false && kept && defenders < up[side].length)
-	);
 }
 
 /**
@@ -137,11 +110,7 @@ export function stepWindow(
 		return { events: [], window: null };
 	}
 	const side = open.side;
-	const closing = closes(state, side, now, open.closing === true);
-	NEAR.value =
-		state.minute >= rules.nexusFrom &&
-		upAt(state, now)[other(side)].length <= closeWith(state, side) + 1;
-	const aim = goal(state, side, closing, now);
+	const aim = goal(state, side, reach(state, side, now), now);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.
@@ -194,6 +163,6 @@ export function stepWindow(
 		window:
 			event.kind === "nexus" || next >= open.until
 				? null
-				: { ...open, at: next, started: true, closing },
+				: { ...open, at: next, started: true },
 	};
 }

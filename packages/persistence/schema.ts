@@ -1,5 +1,5 @@
 import { withTwentyFiveAttributes } from "./attributes";
-import { withRebuildingNexusTowers, withTowerGold } from "./rules";
+import { withRebuildingNexusTowers, withStructurePace } from "./rules";
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
@@ -82,9 +82,10 @@ UPDATE meta SET
 	// v4 (#904, #883): the rules of the content copy, with the herald's despawn,
 	// the nexus towers' respawn and the rebuilt nexus tower's bounty.
 	{ content: withRebuildingNexusTowers },
-	// v5 (plan 38, #1115): the gold of the farm, the towers and the inhibitors
-	// of this build in the rules of the content copy, always.
-	{ content: withTowerGold },
+	// v5 (plan 38, #1115): the gold, the weight of the gold lead and the
+	// commit of a win by one player of this build in the rules of the content
+	// copy, always.
+	{ content: withStructurePace },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
