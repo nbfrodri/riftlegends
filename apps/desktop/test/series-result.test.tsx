@@ -583,3 +583,56 @@ test("the recap's running score reads in the header's team order, whatever the s
 	expect(rows[0]?.textContent).toContain("1 – 0");
 	expect(rows[1]?.textContent).toContain("2 – 0");
 });
+
+// #1088: the names of the results are read in the colour of their team's side
+// (AA on the panel, tokens test T2). In a series the sides are the last map's.
+test("#1088: the MVP is named in the colour of its team's side in the last map", async () => {
+	await renderInLocale(
+		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+	);
+	const mvp = screen.getByRole("region", { name: "Series MVP" });
+	const heading = within(mvp).getByRole("heading", { name: /Forgemid/ });
+	const name = within(heading).getByText("Forgemid");
+	// Forge is blue in the last map.
+	expect(name.getAttribute("data-side")).toBe("blue");
+	expect(name.className).toMatch(/\btext-side-blue\b/);
+});
+
+test("#1088: the recap names each map's winner in its colour", async () => {
+	await renderInLocale(
+		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+	);
+	const recap = within(screen.getByRole("table", { name: "Series recap" }));
+	const winners = recap
+		.getAllByRole("row")
+		.slice(1)
+		.map((row) => {
+			const name = row.querySelector("[data-winner]");
+			return [name?.textContent, name?.getAttribute("data-side")];
+		});
+	expect(winners).toEqual([
+		["Forge", "blue"],
+		["Shoal", "red"],
+		["Forge", "blue"],
+	]);
+});
+
+test("#1088: a steal names the jungler in the colour of their side", async () => {
+	const base = game(1, "forge", "ahri");
+	const stolen = {
+		...base.disputes[0],
+		kind: "dragon",
+		steal: { jungler: "s-jungle", controllingSide: "blue" },
+	};
+	await renderInLocale(
+		<GameReport
+			game={{ ...base, steals: [stolen] } as GameResult}
+			summary={summary}
+			showWinner
+		/>,
+	);
+	const list = screen.getByRole("list", { name: /steal/i });
+	const name = within(list).getByText("Shoaljungle");
+	expect(name.getAttribute("data-side")).toBe("red");
+	expect(name.className).toMatch(/\btext-side-red\b/);
+});
