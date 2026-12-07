@@ -112,7 +112,7 @@ async function expectTeamPanelsInView(page: Page) {
 
 /**
  * The face to face fits whole without page scroll, with compact portraits,
- * rows of 56 px or more, white names and K/D/A, and
+ * rows of 56 px or more, names in their team's colour (#1088), white K/D/A, and
  * the long handle set above never moves a column.
  */
 async function expectBigFaceToFace(page: Page) {
@@ -141,8 +141,12 @@ async function expectBigFaceToFace(page: Page) {
 					box(c.querySelector("[data-part=champion] [role=img]"))?.height ?? 0,
 			),
 			names: cells.map((c) => {
+				// #1088: names take their team's colour; the text colour is for K/D/A.
 				const handle = c.querySelector("[data-part=name] > span");
-				return handle ? getComputedStyle(handle).color === text : false;
+				const side = c.closest("[data-side]");
+				return handle && side
+					? getComputedStyle(handle).color !== text
+					: false;
 			}),
 			// #510: the final vision score, only in the jungle and support rows.
 			vision: [...table.querySelectorAll("tbody tr")].map(
