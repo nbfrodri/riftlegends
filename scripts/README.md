@@ -9,7 +9,7 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `ship.sh` | Fusiona un PR: trae a la rama las ramas de abajo ya fusionadas (si está apilada) y `origin/main` (merge, sin rebase), regenera las capturas visuales en el CI, espera el CI del PR, fusiona con squash, borra worktree y rama, y lanza `main-ci.sh`. |
 | `main-ci.sh` | Espera el CI de `main` en el commit fusionado y deja el resultado en `$RIFT_TMP/mainci-PR.status`. `ship.sh` lo lanza en su propia sesión (`setsid`), así que termina aunque la cola pare o se mate. |
 | `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
-| `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for`. |
+| `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
 
 Los archivos temporales van a `$RIFT_TMP` (por defecto `~/.cache/rift-tmp`). Los PR fusionados por la cola dejan su último commit en `$RIFT_TMP/merged-heads` (ver [Ramas apiladas](#conflictos-al-traer-main)). Los tests de `ship.sh` y `queue.sh` están en [`test/queue.test.ts`](test/queue.test.ts): usan repos git reales y un `gh` simulado ([`test/fake-gh.sh`](test/fake-gh.sh)).

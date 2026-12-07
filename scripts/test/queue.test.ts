@@ -15,7 +15,7 @@ import {
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const scripts = join(import.meta.dirname, "..");
 const shots = "apps/desktop/e2e/visual/__screenshots__";
@@ -111,13 +111,13 @@ function sandbox() {
 			: "";
 	const status = (pr: number) => join(tmp, `mainci-${pr}.status`);
 	/** Waits for main's CI status of a PR, written in the background. */
-	const waitStatus = async (pr: number) => {
-		// Up to 30 s: Windows starts the detached main-ci.sh slowly.
-		for (let i = 0; i < 600 && !existsSync(status(pr)); i++) {
-			await new Promise((r) => setTimeout(r, 50));
-		}
-		return readFileSync(status(pr), "utf8").trim();
-	};
+	const waitStatus = (pr: number) =>
+		// main-ci.sh writes the status whole (temporary file and rename), so once
+		// it exists it is complete. Up to 30 s: Windows starts it slowly.
+		vi.waitFor(() => readFileSync(status(pr), "utf8").trim(), {
+			timeout: 30_000,
+			interval: 50,
+		});
 	return {
 		dir,
 		root,
@@ -162,13 +162,15 @@ describe("ship.sh", () => {
 
 	it("fails with a message when the captures run never appears", () => {
 		const t = sandbox();
+		t.env.RIFT_WAIT_MAX_TRIES = "3";
 		t.setFake("vis.seq", "\n");
 		const r = shipOne(t);
 		expect(r.error).toBeUndefined();
 		expect(r.status).not.toBe(0);
 		expect(r.stdout).toContain("1 no captures run");
 		const lists = t.calls().match(/run list --workflow visual-baselines/g);
-		expect(lists?.length).toBeLessThanOrEqual(125);
+		// One list before the dispatch plus one per try.
+		expect(lists?.length).toBe(4);
 		expect(t.calls()).not.toContain("pr merge");
 	});
 
@@ -187,9 +189,11 @@ describe("ship.sh", () => {
 		const t = sandbox();
 		t.setFake("dispatch.out", runUrl);
 		t.setFake("ci.seq", "\n");
+		t.env.RIFT_WAIT_MAX_TRIES = "3";
 		shipOne(t);
 		expect(await t.waitStatus(1)).toMatch(/^1 main CI missing/);
-	}, 40_000);
+		expect(t.calls().match(/run list --workflow ci.yml/g)).toHaveLength(3);
+	});
 
 	it("drops an old main CI status of the same PR when it starts", () => {
 		const t = sandbox();
