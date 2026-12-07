@@ -4,17 +4,22 @@ import {
 	type TeamStrategy,
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { LucideIcon } from "lucide-react";
 import {
+	Clock,
+	Crosshair,
 	Crown,
 	Dices,
 	Flame,
 	Gauge,
-	Lightbulb,
+	Hourglass,
 	Play,
 	Rabbit,
 	Scale,
 	ShieldCheck,
+	Split,
+	Sunrise,
 	Swords,
 	Target,
 	Turtle,
@@ -156,6 +161,52 @@ function Option(props: {
 	);
 }
 
+const reasonIcons: Record<string, LucideIcon> = {
+	early: Sunrise,
+	mid: Clock,
+	late: Hourglass,
+	engage: Swords,
+	poke: Crosshair,
+	splitpush: Split,
+};
+
+/**
+ * Why a lever is suggested: one chip per reason with a keyword and an icon
+ * (the icon comes from the id's last part, e.g. `tempo.own.early`). The full
+ * sentence is in the tooltip and, hidden, for screen readers.
+ */
+function Reasons(props: {
+	label: string;
+	items: { key: string; keyword: string; sentence: string }[];
+}) {
+	if (props.items.length === 0) return null;
+	return (
+		<ul
+			aria-label={props.label}
+			className="mt-2 flex flex-wrap gap-x-2 gap-y-1.5"
+		>
+			{props.items.map((item) => {
+				const Icon = reasonIcons[item.key.split(".").pop() ?? ""] ?? Gauge;
+				return (
+					<li key={item.key}>
+						<Tooltip content={item.sentence} side="bottom">
+							<span
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip opens on keyboard focus.
+								tabIndex={0}
+								className="inline-flex items-center gap-1.5 bg-panel px-2 py-1 text-[clamp(13px,0.95vw,18px)] leading-tight"
+							>
+								<Icon aria-hidden="true" className="size-[1.1em] text-action" />
+								{item.keyword}
+								<span className="sr-only">{item.sentence}</span>
+							</span>
+						</Tooltip>
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
+
 function PlanEditor({ plan }: { plan: MatchPlan }) {
 	const { t, i18n } = useTranslation();
 	const { present, setStrategy } = useDraftSession();
@@ -163,10 +214,17 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 	const [playing, setPlaying] = useState(false);
 	const strategy: TeamStrategy = { ...plan.strategy, ...changes };
 
-	const reason = (cause: MatchPlan["causes"][number]) => {
-		const key = `draft.plan.cause.${cause.key}.${cause.points > 0 ? "up" : "down"}`;
+	/** Looks up a reason's text by its id and direction; the id itself if the catalog lacks it. */
+	const text = (
+		kind: "cause" | "keyword",
+		cause: MatchPlan["causes"][number],
+	) => {
+		const key = `draft.plan.${kind}.${cause.key}.${cause.points > 0 ? "up" : "down"}`;
 		return i18n.exists(key) ? t(key as never) : String(cause.key);
 	};
+	/** The reasons of a lever are the causes whose id starts with its name. */
+	const reasonsOf = (lever: string) =>
+		plan.causes.filter((cause) => cause.key.startsWith(`${lever}.`));
 
 	return (
 		<>
@@ -176,13 +234,21 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 					<fieldset
 						key={lever}
 						aria-label={t(`draft.plan.${lever}`)}
-						className="m-0 grid min-w-0 grid-cols-[minmax(180px,1fr)_3fr] items-stretch gap-x-6 border-0 p-0"
+						className="m-0 grid min-w-0 grid-cols-[minmax(240px,1.3fr)_3fr] items-stretch gap-x-6 border-0 p-0"
 					>
-						<div>
+						<div className="min-w-0">
 							<h3 className="flex items-center gap-2 font-bold font-display text-[clamp(18px,1.4vw,30px)]">
 								<Icon aria-hidden="true" className="size-[1.1em] text-action" />
 								{t(`draft.plan.${lever}`)}
 							</h3>
+							<Reasons
+								label={t("draft.plan.why")}
+								items={reasonsOf(lever).map((cause) => ({
+									key: cause.key,
+									keyword: text("keyword", cause),
+									sentence: text("cause", cause),
+								}))}
+							/>
 						</div>
 						<div
 							role="radiogroup"
@@ -214,32 +280,14 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 					</fieldset>
 				))}
 			</div>
-			<footer className="flex items-start justify-between gap-6 border-line border-t pt-[14px]">
-				<section className="min-w-0 flex-1 bg-panel px-[20px] py-[16px]">
-					<h3 className="flex items-center gap-2 font-bold font-display text-[clamp(18px,1.4vw,30px)]">
-						<Lightbulb
-							aria-hidden="true"
-							className="size-[1.1em] text-action"
-						/>
-						{t("draft.plan.why")}
-					</h3>
-					{plan.causes.length > 0 ? (
-						<ul className="mt-3 grid grid-cols-2 gap-x-8 gap-y-2">
-							{plan.causes.map((cause) => (
-								<li
-									key={cause.key}
-									className="text-[clamp(16px,1.15vw,24px)] leading-snug"
-								>
-									{reason(cause)}
-								</li>
-							))}
-						</ul>
-					) : (
-						<p className="mt-3 text-[clamp(16px,1.15vw,24px)] leading-snug">
-							{t("draft.plan.noReasons")}
-						</p>
-					)}
-				</section>
+			<footer className="flex items-center justify-between gap-6 border-line border-t pt-[14px]">
+				{plan.causes.length === 0 ? (
+					<p className="text-[clamp(16px,1.15vw,24px)] leading-snug">
+						{t("draft.plan.noReasons")}
+					</p>
+				) : (
+					<span />
+				)}
 				<Button
 					disabled={playing}
 					onClick={() => {

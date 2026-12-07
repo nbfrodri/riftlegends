@@ -410,13 +410,16 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 				checked++;
 			}
 			if (screen === "game-plan") {
-				// #1085: the readable «Por qué este plan» still fits, whole.
+				// #1085: every lever's reasons (keyword chips) fit, whole.
 				for (const size of sizes) {
 					await appWindow.setViewportSize(size);
 					await expectToFit(appWindow);
-					await expect(
-						appWindow.getByRole("heading", { name: "Por qué este plan" }),
-					).toBeInViewport({ ratio: 1 });
+					const lists = appWindow.getByRole("list", {
+						name: "Por qué este plan",
+					});
+					expect(await lists.count()).toBeGreaterThan(0);
+					for (const list of await lists.all())
+						await expect(list).toBeInViewport({ ratio: 1 });
 					await expect(
 						appWindow.getByRole("button", { name: "Jugar" }),
 					).toBeInViewport({ ratio: 1 });
