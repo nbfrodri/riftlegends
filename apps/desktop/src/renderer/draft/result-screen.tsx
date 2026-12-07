@@ -109,7 +109,12 @@ export function SeriesResult(props: {
 					className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col"
 				>
 					{game ? (
-						<GameReport game={game} summary={props.summary} showWinner />
+						<GameReport
+							game={game}
+							summary={props.summary}
+							showWinner
+							leftTeam={props.games[0]?.blue}
+						/>
 					) : (
 						<SeriesReport
 							games={props.games}

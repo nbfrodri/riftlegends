@@ -1121,6 +1121,7 @@
 	"draft.result.stats.kda": "K/D/A",
 	"draft.result.stats.gold": "Oro",
 	"draft.result.stats.damage": "Daño",
+	"draft.result.stats.dpm": "DPM",
 	"draft.result.stats.vision": "Visión",
 	"draft.result.stats.share": "Participación",
 	"draft.result.stats.shareShort": "KP",

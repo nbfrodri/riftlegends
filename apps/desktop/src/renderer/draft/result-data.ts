@@ -108,6 +108,22 @@ export const eventClock = (event: { minute: number; second: number }) =>
 /** Per 10,000, as a whole percentage. */
 export const percent = (share: number) => Math.round(share / 100);
 
+/** Damage per minute of a player in a game, whole numbers. */
+export const dpm = (damage: number, duration: number) =>
+	duration > 0 ? Math.round((damage * 60) / duration) : 0;
+
+/**
+ * The sides of a game from left to right: blue first, unless the series puts
+ * the other team on the left, so a series reads the same in every map.
+ */
+export const sidesOf = (
+	game: GameResult,
+	leftTeam?: string,
+): readonly ["blue" | "red", "blue" | "red"] =>
+	leftTeam !== undefined && game.red === leftTeam && game.blue !== leftTeam
+		? ["red", "blue"]
+		: ["blue", "red"];
+
 /** The positive causes of an event, the biggest first, as the core named them. */
 export const topCauses = (event: Event, count = 3) =>
 	event.causes

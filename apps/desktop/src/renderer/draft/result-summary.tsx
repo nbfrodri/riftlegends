@@ -20,7 +20,14 @@ const sum = (game: GameResult, side: Side) =>
  */
 const icons = { towers: "tower", dragons: "dragon", barons: "baron" } as const;
 
-export function TeamSummary({ game }: { game: GameResult }) {
+export function TeamSummary({
+	game,
+	sides,
+}: {
+	game: GameResult;
+	sides: readonly [Side, Side];
+}) {
+	const [first, second] = sides;
 	const { objectives } = game;
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
@@ -52,22 +59,22 @@ export function TeamSummary({ game }: { game: GameResult }) {
 				}))
 			: []),
 	];
-	const head = (side: Side) => (
+	const head = (side: Side, left: boolean) => (
 		<th
 			scope="col"
-			className={`px-1.5 py-0.5 font-semibold ${side === "blue" ? "text-left text-side-blue" : "text-right text-side-red"}`}
+			className={`px-1.5 py-0.5 font-semibold ${left ? "text-left" : "text-right"} ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
 		>
 			<span
-				className={`flex items-center gap-2 ${side === "blue" ? "" : "flex-row-reverse"}`}
+				className={`flex items-center gap-2 ${left ? "" : "flex-row-reverse"}`}
 			>
 				<ResultCrest team={game[side]} className="h-5 w-7" />
 				{teamName(options, game[side])}
 			</span>
 		</th>
 	);
-	const value = (side: Side, mine: number, theirs: number) => (
+	const value = (side: Side, left: boolean, mine: number, theirs: number) => (
 		<td
-			className={`px-2 py-0 text-[1.1em] leading-tight ${side === "blue" ? "text-right" : "text-left"}`}
+			className={`px-2 py-0 text-[1.1em] leading-tight ${left ? "text-right" : "text-left"}`}
 		>
 			<span
 				{...(mine > theirs ? { "data-lead": "" } : {})}
@@ -93,15 +100,15 @@ export function TeamSummary({ game }: { game: GameResult }) {
 			</colgroup>
 			<thead className="bg-surface">
 				<tr>
-					{head("blue")}
+					{head(first, true)}
 					<td />
-					{head("red")}
+					{head(second, false)}
 				</tr>
 			</thead>
 			<tbody>
 				{rows.map((row) => (
 					<tr key={row.key} className="border-line border-b">
-						{value("blue", row.blue, row.red)}
+						{value(first, true, row[first], row[second])}
 						<th
 							scope="row"
 							className="px-1 py-0 text-center font-normal text-muted"
@@ -113,7 +120,7 @@ export function TeamSummary({ game }: { game: GameResult }) {
 									: t(`draft.result.summary.${row.key}`)}
 							</span>
 						</th>
-						{value("red", row.red, row.blue)}
+						{value(second, false, row[second], row[first])}
 					</tr>
 				))}
 			</tbody>

@@ -87,19 +87,22 @@ function Lead(props: {
 	metric: "rating" | "gold";
 	icon: ReactNode;
 	side: Side | null;
+	/** The side shown on the left. */
+	left: Side;
 	/** Bar width, 0 to 100. */
 	width: number;
 	text: string;
 	spoken: string;
 }) {
 	const { t } = useTranslation();
+	const right: Side = props.left === "blue" ? "red" : "blue";
 	const amount = (side: Side) =>
 		props.side === side ? (
 			<span
 				aria-hidden="true"
 				data-amount={props.metric}
 				data-side={side}
-				className={`truncate font-bold text-(--side) ${side === "blue" ? "text-right" : "text-left"}`}
+				className={`truncate font-bold text-(--side) ${side === props.left ? "text-right" : "text-left"}`}
 			>
 				{props.text}
 			</span>
@@ -107,7 +110,9 @@ function Lead(props: {
 			<span />
 		);
 	const track = (side: Side) => (
-		<span className={`flex h-[0.45em] ${side === "blue" ? "justify-end" : ""}`}>
+		<span
+			className={`flex h-[0.45em] ${side === props.left ? "justify-end" : ""}`}
+		>
 			{props.side === side && (
 				<span
 					data-bar={props.metric}
@@ -120,17 +125,17 @@ function Lead(props: {
 	);
 	return (
 		<span className="grid grid-cols-[minmax(0,1fr)_var(--track)_1.3em_var(--track)_minmax(0,1fr)] items-center gap-x-[0.35em] leading-[1.3]">
-			{amount("blue")}
-			{track("blue")}
+			{amount(props.left)}
+			{track(props.left)}
 			<span
 				aria-hidden="true"
 				className="flex justify-center [&_img]:size-[1.15em] [&_svg]:size-[1.15em]"
 			>
 				{props.icon}
 			</span>
-			{track("red")}
+			{track(right)}
 			{props.side ? (
-				amount("red")
+				amount(right)
 			) : (
 				<span aria-hidden="true" className="truncate text-left text-muted">
 					{t("draft.result.gaps.even")}
@@ -156,6 +161,8 @@ export function GapsTable(props: {
 	options: SeriesOptions;
 	/** Colour of a team: a side in a game, the first or second team in a series. */
 	sideOf: (team: string) => Side;
+	/** The side on the left, blue unless the series puts the other team there. */
+	leftSide?: Side;
 	name: string;
 	/** Layout classes from the screen; the panel takes the height it is given. */
 	className?: string;
@@ -182,6 +189,7 @@ export function GapsTable(props: {
 							role: roleLabel((calm[0] as RoleGap).role),
 						})
 					: t("draft.result.gaps.call", { roles });
+	const left = props.leftSide ?? "blue";
 	const scale = {
 		rating: Math.max(MIN_SCALE.rating, ...props.gaps.map((g) => g.points)),
 		gold: Math.max(MIN_SCALE.gold, ...props.gaps.map((g) => Math.abs(g.gold))),
@@ -289,6 +297,7 @@ export function GapsTable(props: {
 									</span>
 									<span className="grid gap-[0.2em]">
 										<Lead
+											left={left}
 											metric="rating"
 											icon={<GameRoleIcon role={gap.role} size={16} />}
 											side={sideOf(ratingLeader)}
@@ -309,6 +318,7 @@ export function GapsTable(props: {
 											}
 										/>
 										<Lead
+											left={left}
 											metric="gold"
 											icon={<StatIcon stat="gold" size={12} />}
 											side={sideOf(goldLeader)}

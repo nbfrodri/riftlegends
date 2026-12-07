@@ -5,7 +5,7 @@ import { type Stat, StatIcon } from "../assets/stat-icon";
 import { ChampionPortrait } from "./champion-portrait";
 import { MultikillBadge, StealBadge } from "./result-badges";
 import { ResultCrest } from "./result-crest";
-import { type GameResult, percent } from "./result-data";
+import { dpm, type GameResult, percent } from "./result-data";
 import {
 	championLabel,
 	playerProfile,
@@ -19,14 +19,65 @@ const statIcons = {
 	damage: "damage",
 } as const satisfies Record<string, Stat>;
 
-const HEADERS = ["player", "kda", "gold", "damage", "vision", "share"] as const;
+const COLUMNS = [
+	"kda",
+	"gold",
+	"damage",
+	"dpm",
+	"vision",
+	"share",
+	"rating",
+] as const;
+
+/** The label of a column, heading each team's group (#510, #524). */
+function ColumnLabel({ column }: { column: (typeof COLUMNS)[number] }) {
+	const { t } = useTranslation();
+	if (column === "vision")
+		// The icon alone, named for screen readers and in the tooltip (#510).
+		return (
+			<Tooltip content={t("draft.result.stats.vision")}>
+				<span className="inline-flex items-center">
+					<StatIcon stat="vision" size={16} />
+					<span className="sr-only">{t("draft.result.stats.vision")}</span>
+				</span>
+			</Tooltip>
+		);
+	if (column === "share")
+		// Short, with the full name in the tooltip (#524).
+		return (
+			<Tooltip content={t("draft.result.stats.share")}>
+				<span>
+					<span aria-hidden="true">{t("draft.result.stats.shareShort")}</span>
+					<span className="sr-only">{t("draft.result.stats.share")}</span>
+				</span>
+			</Tooltip>
+		);
+	return (
+		<span className="inline-flex items-center gap-0.5">
+			{column in statIcons && (
+				<StatIcon
+					stat={statIcons[column as keyof typeof statIcons]}
+					size={16}
+				/>
+			)}
+			{t(`draft.result.stats.${column}`)}
+		</span>
+	);
+}
 
 /**
- * Every figure of the map (#1079): the ten players by team, blue first, with
- * role, champion icon and the game's numbers. The summary and the damage bars
- * hold the quick read; this holds the rest.
+ * Every figure of the map (#1079): the ten players by team, with role,
+ * champion icon and the game's numbers. Each team's header row names the
+ * columns over its own players. The summary and the damage bars hold the
+ * quick read; this holds the rest.
  */
-export function StatsTable({ game }: { game: GameResult }) {
+export function StatsTable({
+	game,
+	sides,
+}: {
+	game: GameResult;
+	sides: readonly ["blue" | "red", "blue" | "red"];
+}) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
 	const grouped = new Intl.NumberFormat(i18n.language);
@@ -35,62 +86,10 @@ export function StatsTable({ game }: { game: GameResult }) {
 			aria-label={t("draft.result.stats.name", { game: game.game })}
 			className="w-full whitespace-nowrap text-[clamp(13px,0.85vw,18px)] tabular-nums"
 		>
-			<thead className="bg-surface text-muted">
-				<tr>
-					{HEADERS.map((key, i) => (
-						<th
-							key={key}
-							scope="col"
-							className={`px-1.5 py-1 font-normal ${i === 0 ? "text-left" : "text-center"}`}
-						>
-							{key === "vision" ? (
-								// The icon alone, named for screen readers and in the tooltip (#510).
-								<Tooltip content={t("draft.result.stats.vision")}>
-									<span className="inline-flex items-center">
-										<StatIcon stat="vision" size={16} />
-										<span className="sr-only">
-											{t("draft.result.stats.vision")}
-										</span>
-									</span>
-								</Tooltip>
-							) : key === "share" ? (
-								// Short, with the full name in the tooltip (#524).
-								<Tooltip content={t("draft.result.stats.share")}>
-									<span>
-										<span aria-hidden="true">
-											{t("draft.result.stats.shareShort")}
-										</span>
-										<span className="sr-only">
-											{t("draft.result.stats.share")}
-										</span>
-									</span>
-								</Tooltip>
-							) : (
-								<span className="inline-flex items-center gap-0.5">
-									{key in statIcons && (
-										<StatIcon
-											stat={statIcons[key as keyof typeof statIcons]}
-											size={16}
-										/>
-									)}
-									{t(`draft.result.stats.${key}`)}
-								</span>
-							)}
-						</th>
-					))}
-					<th scope="col" className="px-1.5 py-1 text-center font-normal">
-						{t("draft.result.stats.rating")}
-					</th>
-				</tr>
-			</thead>
-			{(["blue", "red"] as const).map((side) => (
+			{sides.map((side) => (
 				<tbody key={side} aria-label={teamName(options, game[side])}>
 					<tr className="border-line border-b bg-surface">
-						<th
-							scope="rowgroup"
-							colSpan={7}
-							className="px-1.5 py-0.5 text-left"
-						>
+						<th scope="rowgroup" className="px-1.5 py-0.5 text-left">
 							<span
 								className={`flex items-center gap-2 ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
 							>
@@ -98,6 +97,15 @@ export function StatsTable({ game }: { game: GameResult }) {
 								{teamName(options, game[side])}
 							</span>
 						</th>
+						{COLUMNS.map((column) => (
+							<th
+								key={column}
+								scope="col"
+								className="px-1.5 py-0.5 text-center font-normal text-muted"
+							>
+								<ColumnLabel column={column} />
+							</th>
+						))}
 					</tr>
 					{game.lines
 						.filter((line) => line.side === side)
@@ -136,6 +144,9 @@ export function StatsTable({ game }: { game: GameResult }) {
 								</td>
 								<td className="px-1.5 py-1 text-center">
 									{grouped.format(line.damage)}
+								</td>
+								<td className="px-1.5 py-1 text-center">
+									{grouped.format(dpm(line.damage, game.duration))}
 								</td>
 								<td className="px-1.5 py-1 text-center">
 									{grouped.format(line.vision)}

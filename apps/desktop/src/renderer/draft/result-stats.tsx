@@ -20,9 +20,11 @@ import { teamName, useSeriesOptions } from "./session";
 export function Stats({
 	game,
 	showWinner,
+	sides,
 }: {
 	game: GameResult;
 	showWinner: boolean;
+	sides: readonly ["blue" | "red", "blue" | "red"];
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
@@ -48,11 +50,10 @@ export function Stats({
 								game.winner === game.blue ? "text-side-blue" : "text-side-red"
 							}
 						>
-							<ResultCrest
-								team={game.winner}
-								className="h-6 w-9"
-								label={victory}
-							/>
+							<span className="flex items-center gap-2 font-bold font-display text-[1.25em] leading-none">
+								<ResultCrest team={game.winner} className="h-6 w-9" />
+								{victory}
+							</span>
 						</h2>
 					)}
 					<AlertDialog>
@@ -70,7 +71,7 @@ export function Stats({
 							})}
 							body={
 								<div className="mt-3 max-h-[60vh] overflow-y-auto">
-									<StatsTable game={game} />
+									<StatsTable game={game} sides={sides} />
 								</div>
 							}
 							className="w-[min(820px,calc(100vw-32px))]"
@@ -82,8 +83,8 @@ export function Stats({
 					</AlertDialog>
 				</div>
 			</div>
-			<TeamSummary game={game} />
-			<DamageBars game={game} />
+			<TeamSummary game={game} sides={sides} />
+			<DamageBars game={game} sides={sides} />
 		</section>
 	);
 }

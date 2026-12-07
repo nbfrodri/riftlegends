@@ -409,7 +409,8 @@ test("the damage block groups the teams under a header with logo, name and label
 	const rows = Array.from(list.querySelectorAll("li")).filter((i) =>
 		i.querySelector("[data-bar]"),
 	);
-	for (const row of rows) expect(row.querySelector("svg")).toBeTruthy();
+	for (const row of rows)
+		expect(row.firstElementChild?.querySelector("svg, img")).toBeTruthy();
 });
 
 test("the MVP shows the player's photo and the champion they played most", async () => {

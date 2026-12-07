@@ -7,6 +7,7 @@ import {
 	eventClock,
 	type GameResult,
 	gapsOfGame,
+	sidesOf,
 	topCauses,
 } from "./result-data";
 import { GapsTable } from "./result-gaps";
@@ -157,14 +158,25 @@ export function GameReport(props: {
 	summary: SeriesSummary | undefined;
 	/** Name the winner in the stats panel; the game's own banner already does it. */
 	showWinner: boolean;
+	/** The team on the left, as the series header puts it; without it, blue. */
+	leftTeam?: string;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
 	const { game } = props;
+	const sides = sidesOf(game, props.leftTeam);
+	const gaps = gapsOfGame(game, props.summary).map((gap) =>
+		sides[0] === "red"
+			? {
+					...gap,
+					players: [gap.players[1], gap.players[0]] as typeof gap.players,
+				}
+			: gap,
+	);
 	return (
 		// #876: the report fills the rest of the window; the stats rows share its height.
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
-			<Stats game={game} showWinner={props.showWinner} />
+			<Stats game={game} showWinner={props.showWinner} sides={sides} />
 			{/* #1016: the differences take the height the disputes leave, down to
 			    200 px; past that the disputes scroll (#1065). At their smallest
 			    scale they take 190 px, one more with some fonts (#1067). Its
@@ -173,9 +185,10 @@ export function GameReport(props: {
 			<div className="relative min-h-0">
 				<div className="absolute inset-0 grid grid-rows-[minmax(200px,1fr)_minmax(0,auto)] gap-3">
 					<GapsTable
-						gaps={gapsOfGame(game, props.summary)}
+						gaps={gaps}
 						options={options}
 						sideOf={(team) => (team === game.blue ? "blue" : "red")}
+						leftSide={sides[0]}
 						name={t("draft.result.gaps.name")}
 						className="min-h-[200px]"
 					/>
