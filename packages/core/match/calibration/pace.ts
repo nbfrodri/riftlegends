@@ -63,7 +63,7 @@ const nearest = (sorted: readonly number[], percent: number) =>
 		: 0;
 
 /** Games, P10, P50 and P90 of `values`, in any order. */
-export function spreadOf(values: readonly number[]) {
+function spreadOf(values: readonly number[]) {
 	const sorted = [...values].sort((a, b) => a - b);
 	return {
 		games: sorted.length,

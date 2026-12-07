@@ -22,7 +22,7 @@ export type BandRow = {
 // The same definitions as the tests of `calibration.test.ts`, so the report
 // and the suite agree on every number.
 const sorted = (values: readonly number[]) => [...values].sort((a, b) => a - b);
-export const at = (values: readonly number[], share: number) =>
+const at = (values: readonly number[], share: number) =>
 	sorted(values)[(values.length * share - ((values.length * share) % 1)) | 0] ??
 	0;
 const gap = (a: number, b: number) => (a > b ? a - b : b - a);
@@ -39,7 +39,7 @@ const row = (
 ): BandRow => ({ band, measured: f(value, digits), limit, holds });
 
 /** K20 conversion by margin, in %, over the fights of a sample. */
-export function k20Margins(games: readonly Game[]) {
+function k20Margins(games: readonly Game[]) {
 	const fights = games.flatMap((g) => g.fights);
 	return timelines.bands.k20.map((band, i) => {
 		const own = fights.filter((fight) => fight.margin === i + 1);

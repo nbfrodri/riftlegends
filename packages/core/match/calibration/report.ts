@@ -8,7 +8,9 @@ const clock = (seconds: number) =>
 	`${idiv(seconds, 60)}:${String(seconds % 60).padStart(2, "0")}`;
 const one = (value: number) => (value / 100).toFixed(2);
 const table = (head: string[], lines: string[][]) =>
-	[head, ...lines].map((cells) => `| ${cells.join(" | ")} |`).join("\n");
+	[head, head.map(() => "---"), ...lines]
+		.map((cells) => `| ${cells.join(" | ")} |`)
+		.join("\n");
 const spreadClock = (s: { p10: number; p50: number; p90: number }) =>
 	`${clock(s.p10)} / ${clock(s.p50)} / ${clock(s.p90)}`;
 const spreadMinutes = (s: { p10: number; p50: number; p90: number }) =>
