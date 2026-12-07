@@ -141,6 +141,13 @@ describe("team page (U8)", () => {
 		).toBeNull();
 		const first = within(roster).getAllByRole("row")[1] as HTMLElement;
 		expect(within(first).getByText(/^\d+\/\d+\/\d+$/)).toBeTruthy();
+		// DPM sits right after K/D/A: whole number, damage x 60 / seconds.
+		const headers = within(roster).getAllByRole("columnheader");
+		const kda = headers.findIndex((h) => h.textContent?.includes("K/D/A"));
+		expect(headers[kda + 1]?.textContent).toContain("DPM");
+		const cells = within(first).getAllByRole("cell");
+		expect(cells[kda]?.textContent).toMatch(/^\d+\/\d+\/\d+$/);
+		expect(cells[kda + 1]?.textContent).toMatch(/^\d+$/);
 		expect(
 			within(
 				screen.getByRole("list", { name: "Most played champions" }),

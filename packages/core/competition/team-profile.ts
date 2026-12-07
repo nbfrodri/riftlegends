@@ -22,8 +22,10 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 	while (length < series.length && series[length]?.won === series[0]?.won)
 		length++;
 	const games = records.flatMap(({ games }) => games);
-	const lines = games.flatMap(({ lines }) =>
-		lines.filter((line) => line.team === team),
+	const lines = games.flatMap(({ lines, duration }) =>
+		lines
+			.filter((line) => line.team === team)
+			.map((line) => ({ ...line, duration })),
 	);
 	const players = new Map<
 		string,
@@ -33,6 +35,8 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 			kills: number;
 			deaths: number;
 			assists: number;
+			damage: number;
+			seconds: number;
 		}
 	>();
 	const champions = new Map<string, number>();
@@ -43,11 +47,15 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 			kills: 0,
 			deaths: 0,
 			assists: 0,
+			damage: 0,
+			seconds: 0,
 		};
 		row.games += 1;
 		row.kills += line.kills;
 		row.deaths += line.deaths;
 		row.assists += line.assists;
+		row.damage += line.damage;
+		row.seconds += line.duration;
 		players.set(line.player, row);
 		champions.set(line.champion, (champions.get(line.champion) ?? 0) + 1);
 	}
