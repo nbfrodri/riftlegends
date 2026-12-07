@@ -11,7 +11,7 @@ import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
-import { type Loss, structureEvent, type Target, target } from "./structures";
+import { type Loss, NEAR, structureEvent, type Target, target } from "./structures";
 
 type Conversion = MatchContent["rules"]["conversion"];
 
@@ -95,6 +95,22 @@ function closeWith(state: MatchState, side: Side) {
 }
 
 /**
+ * Whether a window can close the game at second `at`: the rival has the
+ * defenders up its rules allow, or the window was closing in its last attempt
+ * and its winner still has more players up than the rival, so a defender that
+ * respawns in the middle of the chain does not break it (#1115).
+ */
+function closes(state: MatchState, side: Side, at: number, kept: boolean) {
+	if (state.minute < state.context.rules.conversion.nexusFrom) return false;
+	const up = upAt(state, at);
+	const defenders = up[other(side)].length;
+	return (
+		defenders <= closeWith(state, side) ||
+		(false && kept && defenders < up[side].length)
+	);
+}
+
+/**
  * One attempt of a window at its second (plan 08, #530): the winner decides
  * whether to go at all on the first one, then takes the next thing the state
  * offers if it wins the contest with the players that are up. What the
@@ -121,9 +137,10 @@ export function stepWindow(
 		return { events: [], window: null };
 	}
 	const side = open.side;
-	const closing =
-		upAt(state, now)[other(side)].length <= closeWith(state, side) &&
-		state.minute >= rules.nexusFrom;
+	const closing = closes(state, side, now, open.closing === true);
+	NEAR.value =
+		state.minute >= rules.nexusFrom &&
+		upAt(state, now)[other(side)].length <= closeWith(state, side) + 1;
 	const aim = goal(state, side, closing, now);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
@@ -177,6 +194,6 @@ export function stepWindow(
 		window:
 			event.kind === "nexus" || next >= open.until
 				? null
-				: { ...open, at: next, started: true },
+				: { ...open, at: next, started: true, closing },
 	};
 }

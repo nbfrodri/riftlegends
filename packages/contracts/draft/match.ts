@@ -512,17 +512,7 @@ export const matchContent = z
 				passive: position,
 				kill: position,
 				assist: position,
-				/**
-				 * What each tower pays its team by level, in the proportions of
-				 * patch 26.01 (850, 125, 125 and 250) at one scale calibrated by
-				 * K16 (plan 38, #1115). The outer one pays its plates too.
-				 */
-				towers: z.strictObject({
-					outer: position,
-					inner: position,
-					inhibitor: position,
-					nexus: position,
-				}),
+				tower: position,
 				/**
 				 * A nexus tower that has rebuilt and falls again pays the bounty of
 				 * a nexus turret: 50 gold to each player (#904).

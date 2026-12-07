@@ -5,6 +5,7 @@ import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { felledNexusTower, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
+import { upAt } from "../presence";
 import {
 	GRUBS,
 	inhibitorDown,
@@ -31,31 +32,20 @@ const TAKE = 1800;
 /** The structure a push chance is scaled from: the inner tower, in tier 2. */
 const REFERENCE_TIER = 2;
 /** Share of that chance, in percent, that a push takes an inhibitor. */
-const INHIBITOR_PERCENT = 58;
+const INHIBITOR_PERCENT = 100;
 /**
  * A push of the minute takes the nexus with this share, in percent, of the
  * chance, plus a share more per minute after the 30th. Most games end in the
  * window after a won fight instead (plan 08, #530). The ramp went from 3 to 6
  * when nexus towers began to rebuild: a push rarely finds both down (#883).
  */
-const NEXUS_PERCENT = 2;
+const NEXUS_PERCENT = 25;
 const NEXUS_RAMP = 3;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
 /** Extra chance per grub stack, and for the voidmites of the third. */
 const GRUB_TAKE = 100;
 const VOIDMITES_TAKE = 150;
-
-/** What a tower of each tier pays, from the rules' gold by level. */
-const TOWER_GOLD: Record<
-	1 | 2 | 3 | 4,
-	(towers: MatchState["context"]["rules"]["economy"]["towers"]) => number
-> = {
-	1: (t) => t.outer,
-	2: (t) => t.inner,
-	3: (t) => t.inhibitor,
-	4: (t) => t.nexus,
-};
 
 export type Loss = Pick<
 	MatchState["blue"],
@@ -75,6 +65,7 @@ export type Target =
  * (E6): they are back in three minutes, so taking one that does not end the
  * game is worth nothing.
  */
+export const NEAR = { value: false };
 export function target(
 	loser: Loss,
 	lane: Lane,
@@ -85,7 +76,9 @@ export function target(
 	if (loser.towers[lane] < 3) {
 		return { kind: "tower", tier: (loser.towers[lane] + 1) as 1 | 2 | 3 };
 	}
-	if (loser.inhibitors[lane] <= at) return { kind: "inhibitor" };
+	if (loser.inhibitors[lane] <= at) {
+		return closes && !closing && !NEAR.value ? null : { kind: "inhibitor" };
+	}
 	if (nexusTowersDown(loser, at) < 2) {
 		return closes && !closing ? null : { kind: "tower", tier: 4 };
 	}
@@ -127,14 +120,12 @@ export function structureEvent(
 			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: rest } },
 		};
 	}
-	// A rebuilt nexus tower pays the bounty of a nexus turret (#904); the rest
-	// pay the gold of their level.
-	const { towers } = economy;
+	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
 	const gold = paid(
 		winner,
 		next.tier === 4 && rebuiltNexusTower(loss.nexusTowers, fell)
 			? economy.rebuiltNexusTower
-			: TOWER_GOLD[next.tier](towers),
+			: economy.tower,
 	);
 	return next.tier < 4
 		? {
@@ -226,12 +217,14 @@ const push: Contest = {
 			// The second this lane's structure would fall at.
 			const second = seconds[events.length] ?? 59;
 			const fall = gameSecond(state.minute, second);
-			const next = target(
-				lost[loser],
-				lane,
-				fall,
-				state.minute >= state.context.rules.conversion.nexusFrom,
-			);
+			const closeWith = state.context.rules.conversion.closeWithUp;
+			const closing =
+				state.minute >= state.context.rules.conversion.nexusFrom &&
+				upAt(state, fall)[loser].length <= closeWith;
+			NEAR.value =
+				state.minute >= state.context.rules.conversion.nexusFrom &&
+				upAt(state, fall)[loser].length <= closeWith + 1;
+			const next = target(lost[loser], lane, fall, closing, true);
 			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
 			const taken = structureEvent(
 				next,

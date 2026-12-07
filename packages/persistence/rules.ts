@@ -57,40 +57,33 @@ export function withRebuildingNexusTowers(json: string): string {
 	return JSON.stringify(copy);
 }
 
-// The v5 migration (plan 38, #1115): the gold of the structures and of the
-// farm of this build. Frozen like the migration.
+// The v5 migration (plan 38, #1115): the gold of the farm, the towers and the
+// inhibitors of this build. Frozen like the migration.
 
 /** Farm gold of a team per minute (decision 5 of plan 38: always the new one). */
-const PASSIVE = 1350;
-/** What each tower pays its team by level, at the scale K16 calibrated. */
-const TOWERS = { outer: 2550, inner: 375, inhibitor: 375, nexus: 750 };
+const PASSIVE = 1500;
+/** What every tower pays its team, calibrated with K16. */
+const TOWER = 1000;
+/** What an inhibitor pays its team. */
+const INHIBITOR = 2000;
 
 const goldSchema = z.looseObject({
 	match: z
 		.looseObject({
 			rules: z
-				.looseObject({
-					economy: z.looseObject({
-						passive: z.number(),
-						tower: z.number().optional(),
-						towers: z.unknown().optional(),
-					}),
-				})
+				.looseObject({ economy: z.looseObject({ passive: z.number() }) })
 				.optional(),
 		})
 		.optional(),
 });
 
-/** The content copy with the tower gold by level and the farm gold of #1115. */
-export function withTowerGoldByLevel(json: string): string {
+/** The content copy with the gold of #1115, whatever it had. */
+export function withTowerGold(json: string): string {
 	const copy = goldSchema.parse(JSON.parse(json));
 	const economy = copy.match?.rules?.economy;
 	if (!economy) return json;
-	if (economy.towers !== undefined && economy.tower === undefined) return json;
-	const { tower: _, ...kept } = economy;
-	const rules = copy.match?.rules;
-	if (rules) {
-		rules.economy = { ...kept, passive: PASSIVE, towers: { ...TOWERS } };
-	}
+	economy.passive = PASSIVE;
+	economy.tower = TOWER;
+	economy.inhibitor = INHIBITOR;
 	return JSON.stringify(copy);
 }

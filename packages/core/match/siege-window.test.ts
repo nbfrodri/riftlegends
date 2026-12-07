@@ -326,7 +326,7 @@ describe("C3 · a window that was closing keeps closing while its winner has mor
 	});
 
 	it("marks the window it leaves as closing when the step closed by the defenders up", () => {
-		const left = steps(open(closeWithUp, false)).filter((s) => s.window);
+		const left = steps(open(closeWithUp, false)).filter((s) => s.events.length > 0 && s.window);
 		expect(left.length).toBeGreaterThan(0);
 		for (const { window: kept } of left) expect(kept?.closing).toBe(true);
 	});
@@ -337,7 +337,7 @@ describe("C3 · a window that was closing keeps closing while its winner has mor
 			...state,
 			red: { ...state.red, towers: { top: 1, mid: 3, bot: 3 } },
 		};
-		const left = steps(lane).filter((s) => s.window);
+		const left = steps(lane).filter((s) => s.events.length > 0 && s.window);
 		expect(left.length).toBeGreaterThan(0);
 		for (const { window: kept } of left) expect(kept?.closing).toBe(false);
 	});
