@@ -45,9 +45,13 @@ for (const [width, height] of [
 		await progress.evaluate(
 			(bar) =>
 				new Promise<void>((resolve) => {
+					// The season may already be over: the bar is gone and no mutation
+					// will come, so there is nothing left to stop.
+					if (!bar.isConnected) return resolve();
 					const first = bar.getAttribute("aria-valuenow");
 					const watch = new MutationObserver(() => {
-						if (bar.getAttribute("aria-valuenow") === first) return;
+						if (bar.isConnected && bar.getAttribute("aria-valuenow") === first)
+							return;
 						watch.disconnect();
 						document
 							.querySelector<HTMLElement>('[aria-label="Advance"] button')
@@ -55,6 +59,9 @@ for (const [width, height] of [
 						resolve();
 					});
 					watch.observe(bar, { attributes: true });
+					watch.observe(bar.parentElement ?? document.body, {
+						childList: true,
+					});
 				}),
 		);
 		await expect(progress).toBeHidden({ timeout: 30_000 });
@@ -78,6 +85,7 @@ for (const [width, height] of [
 						watch.disconnect();
 						resolve({ values, frame });
 					};
+
 					const watch = new MutationObserver(() => {
 						if (!bar.isConnected) return done();
 						values.push(Number(bar.getAttribute("aria-valuenow")));
@@ -92,6 +100,8 @@ for (const [width, height] of [
 					watch.observe(bar.parentElement ?? document.body, {
 						childList: true,
 					});
+					// Already over before the observer exists: no mutation will come.
+					if (!bar.isConnected) done();
 				}),
 		);
 		expect(new Set(values).size).toBeGreaterThanOrEqual(3);
