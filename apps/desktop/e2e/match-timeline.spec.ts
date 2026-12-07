@@ -274,6 +274,36 @@ async function expectSpellTextAndChampionClear(page: Page) {
 		expect(cut, `Champion ${text} cut at ${found.width}px`).toBe(false);
 }
 
+/** The champion badge covers at most 20 % of the player's photo (#1086). */
+async function expectPhotoVisible(page: Page) {
+	const shares = await page.evaluate(() => {
+		const table = document.querySelector("table[aria-label='Cara a cara']");
+		if (!table) throw new Error("Missing face to face");
+		return [...table.querySelectorAll("[data-lane-player]")].map((cell) => {
+			const photo = cell
+				.querySelector("[data-part=photo] [data-dim]")
+				?.getBoundingClientRect();
+			const badge = cell
+				.querySelector("[data-part=champion]")
+				?.getBoundingClientRect();
+			if (!photo || !badge) throw new Error("Missing photo or badge");
+			const w =
+				Math.min(photo.right, badge.right) - Math.max(photo.left, badge.left);
+			const h =
+				Math.min(photo.bottom, badge.bottom) - Math.max(photo.top, badge.top);
+			return {
+				width: innerWidth,
+				share: (Math.max(0, w) * Math.max(0, h)) / (photo.width * photo.height),
+			};
+		});
+	});
+	expect(shares).toHaveLength(10);
+	for (const { width, share } of shares)
+		expect(share, `Badge covers the photo at ${width}px`).toBeLessThanOrEqual(
+			0.2,
+		);
+}
+
 /** Cell edges stay fixed and the visible content shares the header's centre. */
 async function expectColumnsAligned(page: Page) {
 	const { width, edges } = await page.evaluate(() => {
@@ -510,6 +540,7 @@ test("replays a drafted game and continues to its result", async ({
 			await expectColumnsAligned(page);
 			await expectNameRoom(page);
 			await expectSpellTextAndChampionClear(page);
+			await expectPhotoVisible(page);
 			const overlaps = await countdowns.evaluateAll((badges) =>
 				badges.map((badge) => {
 					const photo = badge
