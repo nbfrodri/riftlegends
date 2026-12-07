@@ -189,6 +189,37 @@ async function expectHeaderIconsCentred(page: Page) {
 		expect(Math.abs(offset), JSON.stringify(offsets)).toBeLessThanOrEqual(1);
 }
 
+/**
+ * Every player name shows at least its first 10 characters (#1086): the
+ * widest sample of that length is measured in the name's own font against
+ * its real room. The full handle stays in the tooltip.
+ */
+async function expectNameRoom(page: Page) {
+	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	const rooms = await page.evaluate(() => {
+		const canvas = document.createElement("canvas").getContext("2d");
+		if (!canvas) throw new Error("Missing canvas context");
+		const names = document.querySelectorAll(
+			"table[aria-label='Cara a cara'] [data-part=name] > span:first-child",
+		);
+		return [...names].map((name) => {
+			const style = getComputedStyle(name);
+			canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+			return {
+				width: innerWidth,
+				available: (name.parentElement ?? name).getBoundingClientRect().width,
+				needed: canvas.measureText("Emberjawxy").width,
+			};
+		});
+	});
+	expect(rooms).toHaveLength(10);
+	for (const { width, available, needed } of rooms)
+		expect(
+			available + 1,
+			`10 characters of a name at ${width}px`,
+		).toBeGreaterThanOrEqual(needed);
+}
+
 /** Cell edges stay fixed and the visible content shares the header's centre. */
 async function expectColumnsAligned(page: Page) {
 	const { width, edges } = await page.evaluate(() => {
@@ -400,7 +431,7 @@ test("replays a drafted game and continues to its result", async ({
 					).width;
 					return {
 						handle,
-						available: name.getBoundingClientRect().width,
+						available: (name.parentElement ?? name).getBoundingClientRect().width,
 						minimum,
 					};
 				});
@@ -422,6 +453,7 @@ test("replays a drafted game and continues to its result", async ({
 			await page.setViewportSize(size);
 			await expect(faceToFace).toBeInViewport({ ratio: 1 });
 			await expectColumnsAligned(page);
+			await expectNameRoom(page);
 			const overlaps = await countdowns.evaluateAll((badges) =>
 				badges.map((badge) => {
 					const photo = badge
