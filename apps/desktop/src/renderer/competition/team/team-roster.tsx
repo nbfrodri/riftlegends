@@ -16,7 +16,7 @@ import { CountryFlag } from "../../draft/country-flag";
 import { useSeriesOptions } from "../../draft/session";
 import { levelColor, levelOf } from "../../level-scale";
 import { useContentDatabase } from "../season";
-import type { TeamProfile } from "./team-text";
+import { dpmOf, type TeamProfile } from "./team-text";
 
 // The roster with each player's season: photo (silhouette without one), flag,
 // role, level on the shared color scale, games and K/D/A.
@@ -134,6 +134,14 @@ export function TeamRoster({
 						: "—",
 				numeric: true,
 				width: "7rem",
+			},
+			{
+				id: "dpm",
+				header: t("competition.team.column.dpm"),
+				value: (row) => (row.line && dpmOf(row.line)) ?? -1,
+				cell: (row) => (row.line && dpmOf(row.line)) ?? "–",
+				numeric: true,
+				width: "5rem",
 			},
 		],
 		[t],

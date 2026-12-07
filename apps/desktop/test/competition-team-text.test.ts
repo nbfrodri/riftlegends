@@ -38,7 +38,7 @@ describe("where a series of the team page was played", () => {
 describe("dpmOf", () => {
 	it("is the damage to champions per minute, rounded", () => {
 		expect(dpmOf({ damage: 10_000, seconds: 1_800 })).toBe(333);
-		expect(dpmOf({ damage: 10_001, seconds: 1_800 })).toBe(334);
+		expect(dpmOf({ damage: 10_250, seconds: 1_800 })).toBe(342);
 	});
 
 	it("is null without seconds played, with no division", () => {

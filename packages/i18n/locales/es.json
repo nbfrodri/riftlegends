@@ -1615,6 +1615,7 @@
 	"competition.team.column.player": "Jugador",
 	"competition.team.column.rating": "Nivel",
 	"competition.team.column.kda": "K/D/A",
+	"competition.team.column.dpm": "DPM",
 	"competition.team.form": "Forma",
 	"competition.team.short.won": "V",
 	"competition.team.short.lost": "D",
