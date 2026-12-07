@@ -72,6 +72,6 @@ Cuando se conocen los equipos, el avance se para y se abre la **ceremonia**: bol
 | Clasificación | Una tabla por grupo, con «Destino» y el desempate en palabras |
 | Calendario | Vistas de día, semana y mes; series agrupadas por competición y fase |
 | Cuadro | Columnas por ronda (superior arriba, inferior abajo) o, en un Swiss, columnas por balance, con el formato (Bo1, Bo3) de cada ronda junto a su nombre o, si la ronda mezcla formatos, en cada grupo de balance |
-| Página de equipo | Forma de las 5 últimas series, plantilla, campeones más jugados y sus series |
+| Página de equipo | Forma de las 5 últimas series, racha, porcentaje de partidas ganadas, kills por partida, KDA y duración media; plantilla con K/D/A medio por partida y DPM; campeones más jugados y sus series |
 
 Siguiente: [carrera y directiva](carrera.md).
