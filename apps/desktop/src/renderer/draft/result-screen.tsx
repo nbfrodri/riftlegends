@@ -140,11 +140,14 @@ function GameResultScreen(props: {
 				label={t("draft.result.game.winner", { game: game.game })}
 				title={victory}
 				titleCrest={
-					<ResultCrest
-						team={game.winner}
-						className="h-8 w-12"
-						label={victory}
-					/>
+					<span className="flex items-center gap-3">
+						<ResultCrest
+							team={game.winner}
+							className="h-8 w-12"
+							label={victory}
+						/>
+						{teamName(options, game.winner)}
+					</span>
 				}
 				side={game.winner === game.blue ? "blue" : "red"}
 			>

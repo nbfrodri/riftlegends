@@ -184,7 +184,9 @@ describe("game result (U9)", () => {
 				),
 			).toBeTruthy();
 			const name = namedDraft.champions.find((c) => c.id === p.champion)?.name;
-			expect(within(row).getByRole("img", { name })).toBeTruthy();
+			expect(
+				within(row).getByRole("img", { name: name as string }),
+			).toBeTruthy();
 			expect(within(row).queryByText(name as string)).toBeNull();
 			expect(
 				within(row)
@@ -324,7 +326,7 @@ describe("series result (U10)", () => {
 		expect(first.getAttribute("aria-selected")).toBe("true");
 		expect(document.activeElement).toBe(first);
 		expect(
-			await screen.findByRole("table", { name: "Map 1 stats" }),
+			await screen.findByRole("table", { name: "Team summary" }),
 		).toBeTruthy();
 
 		await user.keyboard("{End}");

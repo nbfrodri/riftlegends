@@ -147,12 +147,13 @@ async function expectGapsAligned(page: Page) {
 	expect(Math.max(...Object.values(spread))).toBeGreaterThanOrEqual(0);
 }
 
-/** #366: no name, champion or badge in the stats table is cut short. */
+/** #366: no name, figure or badge in the map's summary and damage bars is cut short. */
 async function expectNoTruncation(page: Page) {
 	const cut = await page
-		.getByRole("table", { name: /^Estadísticas/ })
-		.evaluate((table) =>
-			[...table.querySelectorAll("td, th, td *, th *")]
+		.getByRole("table", { name: "Resumen de equipo" })
+		.locator("xpath=..")
+		.evaluate((section) =>
+			[...section.querySelectorAll("td, th, li, li *, th *, td *")]
 				// Visually hidden labels are clipped on purpose.
 				.filter((el) => !el.closest(".sr-only"))
 				.filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -193,71 +194,48 @@ async function expectKeyMomentsWhole(page: Page) {
 	).toEqual([]);
 }
 
-/** Narrowest room left between two columns' contents, in pixels (#534). */
-const MIN_COLUMN_GAP = 12;
-
 /**
- * #534: the figures sit centred under their centred headers, and neighbouring
- * columns keep at least {@link MIN_COLUMN_GAP} between their contents.
+ * #1080: in the team summary each label sits between the two values of its
+ * row, blue on the left, and rows and damage bars stay inside the panel.
  */
-async function expectCenteredColumns(page: Page) {
-	const { offCentre, gaps } = await page
-		.getByRole("table", { name: /^Estadísticas/ })
+async function expectSummaryFacing(page: Page) {
+	const problems = await page
+		.getByRole("table", { name: "Resumen de equipo" })
 		.evaluate((table) => {
-			// The visible ink of a cell: its text, pictures and badges, not hidden labels.
-			const box = (cell: Element) => {
-				const rects: DOMRect[] = [];
-				const walker = document.createTreeWalker(cell, NodeFilter.SHOW_ALL);
-				for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-					const element = node instanceof Element ? node : node.parentElement;
-					if (element?.closest(".sr-only")) continue;
-					if (node instanceof Text && node.data.trim()) {
-						const range = document.createRange();
-						range.selectNodeContents(node);
-						rects.push(range.getBoundingClientRect());
-					} else if (
-						node instanceof SVGSVGElement ||
-						node instanceof HTMLImageElement ||
-						(node instanceof HTMLElement && node.matches("[role=img]"))
-					)
-						rects.push(node.getBoundingClientRect());
-				}
-				const left = Math.min(...rects.map((r) => r.left));
-				const right = Math.max(...rects.map((r) => r.right));
-				return { left, right, x: left, width: right - left };
-			};
-			// The team and player rows span the table; only the stat rows have a cell per column.
-			const statRows = [...table.querySelectorAll("tr")].filter(
-				(row) => row.children.length === 6,
-			);
-			const rows = statRows.map((row) => [...row.children].map(box));
-			const [header = []] = rows;
-			// #1080: each cell pairs blue and red around a divider, which sits under the header's centre.
-			const offCentre: string[] = [];
-			for (const [r, row] of statRows.slice(1).entries())
-				for (let c = 0; c < row.children.length; c++) {
-					const head = header[c];
-					const red = row.children[c]?.querySelector("[data-half=red]");
-					if (!red || !head) continue;
-					const diff =
-						red.getBoundingClientRect().left - (head.x + head.width / 2);
-					if (Math.abs(diff) > 2)
-						offCentre.push(`row ${r} col ${c}: ${diff.toFixed(1)}`);
-				}
-			const gaps = header.slice(1).map((_, c) =>
-				Math.min(
-					...rows.map((row) => {
-						const left = row[c];
-						const right = row[c + 1];
-						return left && right ? right.left - left.right : Infinity;
-					}),
-				),
-			);
-			return { offCentre, gaps: gaps.map((gap) => Math.round(gap * 10) / 10) };
+			const panel = table.closest("section")?.getBoundingClientRect();
+			const out: string[] = [];
+			for (const row of table.querySelectorAll("tbody tr")) {
+				const [blue, label, red] = [...row.children].map((c) =>
+					c.getBoundingClientRect(),
+				);
+				if (!blue || !label || !red || !panel) continue;
+				if (!(blue.right <= label.left + 1 && label.right <= red.left + 1))
+					out.push(`row ${row.textContent} is not blue, label, red`);
+				if (red.right > panel.right + 1 || blue.left < panel.left - 1)
+					out.push(`row ${row.textContent} leaves the panel`);
+			}
+			const list = table.parentElement?.querySelector("ol");
+			for (const bar of list?.querySelectorAll("[data-bar]") ?? []) {
+				const box = bar.getBoundingClientRect();
+				if (panel && (box.right > panel.right || box.left < panel.left))
+					out.push("a damage bar leaves the panel");
+			}
+			return out;
 		});
-	console.log(`column gaps at ${page.viewportSize()?.width}px`, gaps.join(" "));
-	expect(offCentre).toEqual([]);
-	expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_COLUMN_GAP);
+	expect(problems).toEqual([]);
+}
+
+/** #1079: the full table opens in a dialog that fits the window. */
+async function expectDialogToFit(page: Page) {
+	await page.getByRole("button", { name: "Todas las estadísticas" }).click();
+	const popup = page.locator("[data-slot=alert-dialog]");
+	await expect(popup).toBeVisible();
+	await expect(
+		popup.getByRole("table", { name: /^Estadísticas/ }),
+	).toBeVisible();
+	await expect(popup).toBeInViewport({ ratio: 1 });
+	await page.getByRole("button", { name: "Cerrar" }).click();
+	await expect(popup).toBeHidden();
 }
 
 test("#259 #310 #524: the setup, match and results fit the supported test sizes", async ({
@@ -296,7 +274,8 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
-					await expectCenteredColumns(appWindow);
+					await expectSummaryFacing(appWindow);
+					await expectDialogToFit(appWindow);
 					// #380: the right column spans exactly the stats table's height.
 					const edges = await appWindow.evaluate(() => {
 						const heading = [...document.querySelectorAll("h2")].find((h) =>
@@ -340,7 +319,8 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
-					await expectCenteredColumns(appWindow);
+					await expectSummaryFacing(appWindow);
+					await expectDialogToFit(appWindow);
 				}
 			}
 			checked++;

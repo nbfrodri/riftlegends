@@ -1,5 +1,6 @@
 import {
 	GAP_RATING,
+	type MapSnapshot,
 	type MatchView,
 	ROLES,
 	type Role,
@@ -30,7 +31,37 @@ export interface GameResult {
 	multikills?: Ended["multikills"];
 	/** Objectives taken from the pit by the opposing jungler (#1015). */
 	steals?: Event[];
+	/** What each side took, from the map at the second the nexus fell; unknown without snapshots. */
+	objectives?: Record<"blue" | "red", Objectives>;
 }
+
+/** Structures destroyed and objectives taken by one side. */
+interface Objectives {
+	towers: number;
+	dragons: number;
+	barons: number;
+}
+
+type MapSide = MapSnapshot["blue"];
+
+/** Towers a side took: the ones its rival lost, nexus towers included. */
+const towersLost = (side: MapSide) =>
+	side.towers.top + side.towers.mid + side.towers.bot + side.nexusTowers;
+
+const objectivesOf = (
+	last: MapSnapshot,
+): Record<"blue" | "red", Objectives> => ({
+	blue: {
+		towers: towersLost(last.red),
+		dragons: last.blue.dragons,
+		barons: last.blue.barons,
+	},
+	red: {
+		towers: towersLost(last.blue),
+		dragons: last.red.dragons,
+		barons: last.red.barons,
+	},
+});
 
 /** `match.ended` lists blue's five in role order, then red's. */
 export function readGame(view: MatchView): GameResult | null {
@@ -45,6 +76,7 @@ export function readGame(view: MatchView): GameResult | null {
 		role: ROLES[i % ROLES.length] as Role,
 	}));
 	const events = view.facts.filter((f) => f.type === "match.event");
+	const last = view.snapshots.at(-1);
 	const killsOf = (side: "blue" | "red") =>
 		lines.filter((l) => l.side === side).reduce((n, l) => n + l.kills, 0);
 	return {
@@ -57,6 +89,7 @@ export function readGame(view: MatchView): GameResult | null {
 		kills: { blue: killsOf("blue"), red: killsOf("red") },
 		multikills: ended.multikills,
 		steals: events.filter((e) => e.steal),
+		...(last && { objectives: objectivesOf(last) }),
 		disputes: ended.decisive.flatMap(({ event }) => {
 			const found = events[event];
 			return found ? [found] : [];
