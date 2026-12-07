@@ -1,6 +1,6 @@
 import { createI18n } from "@rift-legends/i18n";
 import { describe, expect, it } from "vitest";
-import { whereText } from "../src/renderer/competition/team/team-text";
+import { dpmOf, whereText } from "../src/renderer/competition/team/team-text";
 
 // Plan 31, U8: a series of the team page names its competition and its stage
 // with the real names of the format (#597), in the UI language.
@@ -32,5 +32,16 @@ describe("where a series of the team page was played", () => {
 		expect(
 			whereText(i18n.t, overview, { competition: "LCK", stage: "playoffs" }),
 		).toBe("LCK, Playoffs");
+	});
+});
+
+describe("dpmOf", () => {
+	it("is the damage to champions per minute, rounded", () => {
+		expect(dpmOf({ damage: 10_000, seconds: 1_800 })).toBe(333);
+		expect(dpmOf({ damage: 10_001, seconds: 1_800 })).toBe(334);
+	});
+
+	it("is null without seconds played, with no division", () => {
+		expect(dpmOf({ damage: 0, seconds: 0 })).toBeNull();
 	});
 });

@@ -300,9 +300,11 @@ test("Q5: the profile aggregates the recorded series, in the order they were pla
 			durations.length,
 		),
 	);
-	type Line = { team: string; player: string; kills: number };
-	const lines = ended.flatMap(({ players }) =>
-		(players as Line[]).filter(({ team }) => team === "forge"),
+	type Line = { team: string; player: string; kills: number; damage: number };
+	const lines = ended.flatMap(({ players, duration }) =>
+		(players as Line[])
+			.filter(({ team }) => team === "forge")
+			.map((line) => ({ ...line, duration: duration as number })),
 	);
 	const kills = (player: string) =>
 		lines
@@ -310,6 +312,14 @@ test("Q5: the profile aggregates the recorded series, in the order they were pla
 			.reduce((sum, line) => sum + line.kills, 0);
 	for (const line of profile.stats.players)
 		expect(line.kills).toBe(kills(line.player));
+	// DPM needs the damage to champions and the seconds the player played.
+	for (const line of profile.stats.players) {
+		const own = lines.filter(({ player }) => player === line.player);
+		expect(line.damage).toBe(own.reduce((sum, { damage }) => sum + damage, 0));
+		expect(line.seconds).toBe(
+			own.reduce((sum, { duration }) => sum + duration, 0),
+		);
+	}
 	expect(profile.stats.players.reduce((sum, line) => sum + line.games, 0)).toBe(
 		lines.length,
 	);
