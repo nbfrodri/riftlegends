@@ -66,7 +66,7 @@ describe("a saved career of schema v5 (I6)", () => {
 	});
 
 	it("leaves a state that already has the option as it is", () => {
-		const migrate = MIGRATIONS[5]?.state;
+		const migrate = MIGRATIONS[4]?.state;
 		const state = JSON.stringify({
 			id: "c",
 			sacking: true,

@@ -28,6 +28,7 @@ describe("career.create (C1)", () => {
 			team: "forge",
 			content: "fictional",
 			seed: 7,
+			sacking: true,
 			gameVersion: GAME_VERSION,
 			contentVersion: CONTENT_VERSION,
 			simVersion: SIM_VERSION,

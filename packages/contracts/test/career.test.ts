@@ -27,7 +27,9 @@ const create = (payload: object) =>
 
 describe("the career catalog", () => {
 	const shared = (kinds: object) =>
-		Object.keys(kinds).filter((kind) => kind !== "career.create");
+		Object.keys(kinds).filter(
+			(kind) => kind !== "career.create" && kind !== "career.enableSacking",
+		);
 
 	it.each(shared(careerCommands.kinds))("%s is the season's schema", (kind) => {
 		const career: Record<string, unknown> = careerCommands.kinds;

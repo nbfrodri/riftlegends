@@ -170,7 +170,7 @@ describe("a saved career of schema v2 (N22)", () => {
 	it("opens with twenty-five attributes per player, the five estimated", () => {
 		const path = fixture();
 		const before = contentOf(path);
-		const kept = ["facts", "state", "series"].map((name) =>
+		const kept = ["facts", "series"].map((name) =>
 			table(path, `SELECT * FROM ${name} ORDER BY 1`),
 		);
 
@@ -208,7 +208,7 @@ describe("a saved career of schema v2 (N22)", () => {
 			match: null,
 		});
 		expect(
-			["facts", "state", "series"].map((name) =>
+			["facts", "series"].map((name) =>
 				table(path, `SELECT * FROM ${name} ORDER BY 1`),
 			),
 		).toEqual(kept);
