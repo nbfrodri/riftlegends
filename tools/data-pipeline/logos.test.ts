@@ -285,4 +285,41 @@ describe("writeLogos", () => {
 		await run();
 		expect(await readFile(join(out, "logos.json"), "utf8")).toBe(text);
 	});
+
+	it("keeps the logos of the last snapshot when the images fail", async () => {
+		const out = join(cacheDir, "real");
+		await mkdir(out);
+		const read = (file: string) =>
+			readFile(
+				new URL(`../../packages/core/content/real/${file}`, import.meta.url),
+				"utf8",
+			);
+		await writeFile(join(out, "lck.json"), await read("lck.json"));
+		const previous = realLogosSchema.parse(
+			JSON.parse(await read("logos.json")),
+		);
+		await writeFile(join(out, "logos.json"), JSON.stringify(previous));
+		await writeLogos({
+			cacheDir: join(cacheDir, "raw"),
+			outputDir: out,
+			fetch: async (input) =>
+				String(input) === teamsUrl
+					? Response.json(fixture)
+					: new Response("", { status: 403 }),
+			now: () => 1000,
+			sleep: async () => {},
+		});
+		const written = realLogosSchema.parse(
+			JSON.parse(await readFile(join(out, "logos.json"), "utf8")),
+		);
+		const lck = new Set(
+			JSON.parse(await read("lck.json")).teams.map(
+				({ id }: { id: string }) => id,
+			),
+		);
+		expect(written.logos).toEqual(
+			previous.logos.filter(({ team }) => lck.has(team)),
+		);
+		expect(written.logos.length).toBeGreaterThan(0);
+	});
 });
