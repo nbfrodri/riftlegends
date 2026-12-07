@@ -18,7 +18,7 @@ export function DamageBars({ game }: { game: GameResult }) {
 	];
 	const max = Math.max(1, ...lines.map((line) => line.damage));
 	return (
-		<section className="mt-2 min-h-0">
+		<section className="mt-1.5 min-h-0">
 			<h3 className="font-semibold text-[12px] text-muted uppercase tracking-[0.055em]">
 				{t("draft.result.damage.title")}
 			</h3>
@@ -30,7 +30,7 @@ export function DamageBars({ game }: { game: GameResult }) {
 					return (
 						<li
 							key={line.player}
-							className={`grid grid-cols-[1.4rem_minmax(0,9.5rem)_4.2rem_minmax(0,1fr)_3.6rem] items-center gap-x-2 py-px ${i === 5 ? "mt-1.5" : ""}`}
+							className={`grid grid-cols-[1.4rem_minmax(0,9.5rem)_4.2rem_minmax(0,1fr)_3.6rem] items-center gap-x-2 py-0 leading-[1.35] ${i === 5 ? "mt-1" : ""}`}
 						>
 							<ChampionPortrait
 								id={line.champion}

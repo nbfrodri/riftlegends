@@ -60,14 +60,14 @@ export function TeamSummary({ game }: { game: GameResult }) {
 			<span
 				className={`flex items-center gap-2 ${side === "blue" ? "" : "flex-row-reverse"}`}
 			>
-				<ResultCrest team={game[side]} className="h-6 w-8" />
+				<ResultCrest team={game[side]} className="h-5 w-7" />
 				{teamName(options, game[side])}
 			</span>
 		</th>
 	);
 	const value = (side: Side, mine: number, theirs: number) => (
 		<td
-			className={`px-2 py-0.5 text-[1.35em] leading-tight ${side === "blue" ? "text-right" : "text-left"}`}
+			className={`px-2 py-0 text-[1.15em] leading-tight ${side === "blue" ? "text-right" : "text-left"}`}
 		>
 			<span
 				{...(mine > theirs ? { "data-lead": "" } : {})}
@@ -104,7 +104,7 @@ export function TeamSummary({ game }: { game: GameResult }) {
 						{value("blue", row.blue, row.red)}
 						<th
 							scope="row"
-							className="px-1 py-0.5 text-center font-normal text-muted"
+							className="px-1 py-0 text-center font-normal text-muted"
 						>
 							<span className="inline-flex items-center gap-1">
 								{row.icon}
