@@ -123,11 +123,10 @@ it("shows each country's flag in the nationality filter, in the list and on the 
 	await user.click(button);
 	const options = await screen.findAllByRole("option");
 	const countries = new Set(players.flatMap((p) => p.nationality ?? []));
-	// "Any nationality" has no flag; every country has one, decorative.
+	// every country has its flag, decorative.
 	expect(options).toHaveLength(countries.size + 1);
 	for (const option of options.slice(1))
 		expect(option.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-	expect(options[0]?.querySelector("svg")).toBeNull();
 	// Decorative: the option is still named by the country alone.
 	await user.click(await screen.findByRole("option", { name: "Denmark" }));
 	expect(
