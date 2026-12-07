@@ -1,6 +1,6 @@
 # Plan 38: estructuras, economía y cierre del parche 26.01
 
-- **Estado:** aprobado por el usuario (07-12-2026; [decisiones](#8-decisiones-del-usuario-07-12-2026)). Opción 1 tras [#1109](https://github.com/nbfrodri/riftlegends/issues/1109): ritmo de las estructuras, oro y cierre se calibran a la vez. Issues [#1113](https://github.com/nbfrodri/riftlegends/issues/1113), [#1114](https://github.com/nbfrodri/riftlegends/issues/1114) y [#1115](https://github.com/nbfrodri/riftlegends/issues/1115).
+- **Estado:** aprobado por el usuario (07-12-2026; [decisiones](#8-decisiones-del-usuario-07-12-2026)). Opción 1 tras [#1109](https://github.com/nbfrodri/riftlegends/issues/1109): ritmo de las estructuras, oro y cierre se calibran a la vez. Issues [#1113](https://github.com/nbfrodri/riftlegends/issues/1113), [#1114](https://github.com/nbfrodri/riftlegends/issues/1114) y [#1115](https://github.com/nbfrodri/riftlegends/issues/1115). Hecho en #1115 (`SIM_VERSION` 32); lo que queda fuera de banda va al [#1133](https://github.com/nbfrodri/riftlegends/issues/1133).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** el [plan 08](08-simulacion-de-partida.md) (bandas K1–K22 y la [prueba de #1109](08-simulacion-de-partida.md#ritmo-de-las-estructuras-del-parche-2601-no-sale-sin-tocar-la-economía-1109-07-12-2026)), el [plan 13](13-persistencia.md) (migraciones de la copia del contenido) y el [plan 35](35-objetivos-del-parche.md) (objetivos al segundo). Absorbe [#935](https://github.com/nbfrodri/riftlegends/issues/935).
 
@@ -18,7 +18,7 @@ Hoy las torres caen el doble de rápido que en el pro y la base se abre hacia el
 
 ## Cómo se le explica al jugador
 
-Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: antes casi nunca caen, ni empujando ni tras ganar una pelea. Una pelea ganada solo tira una torre si al equipo le da tiempo antes de que vuelvan los rivales, y cada torre tarda según su vida; más tarde en la partida, con más daño, los asedios son más rápidos. Cuando un equipo rompe la base, normalmente acaba enseguida. El oro sale sobre todo de farmear; una torre da menos que antes, y la exterior, más que las demás.
+Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: antes casi nunca caen, ni empujando ni tras ganar una pelea. Una pelea ganada solo tira una torre si al equipo le da tiempo antes de que vuelvan los rivales, y cada torre tarda según su vida; más tarde en la partida, con más daño, los asedios son más rápidos. Un inhibidor solo cae cuando el equipo está cerca de cerrar la partida, y cuando un equipo rompe la base, normalmente acaba enseguida. El oro sale sobre todo de farmear; una torre da menos que antes y todas dan lo mismo, y el inhibidor da mucho: lo cobra casi siempre quien acaba la partida.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -77,7 +77,7 @@ Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de 
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| G1 | Cada torre paga el oro de su nivel (`economy.towers`); la del nexo reconstruida, `rebuiltNexusTower` como hoy | Torre del nexo que cae por primera vez y por segunda |
+| G1 | Cada torre paga el mismo oro plano (`economy.tower`, [decisión 7](#8-decisiones-del-usuario-07-12-2026)); la del nexo reconstruida, `rebuiltNexusTower` como hoy | Torre del nexo que cae por primera vez y por segunda |
 | G2 | El farmeo de cada minuto es el nuevo `economy.passive`, repartido por rol como hoy y descontando los segundos muerto (#528) | Jugador muerto todo el minuto |
 | G3 | Estado, oro y estadísticas cuadran con los hechos (M4) | Partida que acaba en el segundo 0 de un minuto |
 
@@ -87,12 +87,13 @@ Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de 
 | --- | --- | --- |
 | C1 | Con barón o anciano activo, la ventana cierra con un defensor vivo más (`closeWithUp` + 1); sin buff, como hoy ([decisión 2](#8-decisiones-del-usuario-07-12-2026)) | El buff acaba en mitad de la ventana: desde ese segundo, sin el vivo más |
 | C2 | Un empuje sigue sin tirar el nexo salvo por la válvula de siempre (`NEXUS_PERCENT` y su rampa) | Minuto 30 y 31 |
+| E8 | **Inhibidor solo si se está cerca de cerrar** ([decisión 8](#8-decisiones-del-usuario-07-12-2026)): una ventana lo toma con como mucho `closeWithUp` + 1 defensores vivos y un empuje con como mucho `closeWithUp` (con barón o anciano, uno más en los dos); con un inhibidor ya caído, el siguiente cae sin esa condición; ninguno antes del minuto 21 | Con `closeWithUp` + 2 vivos (ventana) o + 1 (empuje) no cae; con uno caído sí; minutos 20 y 21 |
 
 ### Persistencia (`packages/persistence`)
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| P1 | **Migración v5** de la copia del contenido, como la v4 (`rules.ts`): `economy.tower` pasa a `economy.towers` por nivel y `economy.passive` al valor nuevo, siempre ([decisión 5](#8-decisiones-del-usuario-07-12-2026)), con constantes congeladas en la migración | Copia de v4 congelada en `test/fixtures/schema-v4.sql` |
+| P1 | **Migración v5** de la copia del contenido, como la v4 (`rules.ts`): `economy.passive`, `economy.tower`, `economy.inhibitor`, `goldLeadPoints`, `goldMaxPoints` y `conversion.commit[0]` pasan a los valores nuevos, siempre ([decisión 5](#8-decisiones-del-usuario-07-12-2026)), con constantes congeladas en la migración | Copia de v4 congelada en `test/fixtures/schema-v4.sql` |
 | P2 | Migrar dos veces no cambia nada | Copia ya migrada |
 | P3 | Una carrera migrada juega con las reglas nuevas: misma semilla, mismos hechos que una carrera nueva | Serie empezada antes de migrar: sus hechos guardados no cambian |
 
@@ -136,20 +137,22 @@ Lo probado en #1109, con su razón de juego:
 | Cambio | Razón de juego | Dónde |
 | --- | --- | --- |
 | Asedio en la ventana: segundos ∝ vida efectiva (E1–E2), con `cost.tower` (11 s) como la torre del nexo. Exterior 50 s antes del 11:00 y 41 s desde el 15:00; interior 27 s; de inhibidor 26 s | Las torres de calle de 26.01 aguantan mucho más que la del nexo, y más si las asedia el equipo entero (Bulwark) | `match/turrets.ts` (nuevo), `contests/conversion.ts` |
-| Los segundos de todo asedio (también inhibidor y nexo) se multiplican por `SIEGE_MINUTE / minuto` (9 en la prueba; [decisión 3](#8-decisiones-del-usuario-07-12-2026)) | El daño de los campeones crece con niveles y objetos; la vida de las torres no. Por minuto y no por oro: el oro del equipo no mejoró K16 y premia de más al que va delante | `turrets.ts` |
+| Los segundos de todo asedio (también inhibidor y nexo) se multiplican por `SIEGE_MINUTE / minuto` (8; [decisión 3](#8-decisiones-del-usuario-07-12-2026)) | El daño de los campeones crece con niveles y objetos; la vida de las torres no. Por minuto y no por oro: el oro del equipo no mejoró K16 y premia de más al que va delante | `turrets.ts` |
 | Un asedio que no acaba antes de `until` no se empieza (E3) | Los defensores vuelven y paran el asedio | `contests/conversion.ts` |
 | Empujes desde el 15:00 (`PUSH_FROM` 16) y probabilidad ∝ 1 / vida efectiva, con la interior de referencia; `TAKE` a calibrar (2.000 en la prueba) | La exterior tiene sus resistencias enteras hasta el 15:00; la primera torre pro cae a las 15:46 | `contests/structures.ts` |
 | La ventana solo va a las torres del nexo si puede cerrar (E6) | Vuelven a los 3 min: el pro no las tira si no va a acabar | `contests/conversion.ts` |
 
 ### Oro
 
-- `economy.tower` (1.500 para todas) pasa a `economy.towers`: `{ outer, inner, inhibitor, nexus }` por equipo. Las proporciones siguen al parche (§2: 850, 125, 125 y 250; la exterior paga su recompensa más las placas) y una sola escala se calibra con K16 ([decisión 1](#8-decisiones-del-usuario-07-12-2026)).
-- `economy.passive` sube lo que pierden las torres, para que el oro total y su curva por minuto se acerquen al pro (#1113). El reparto por rol (`farmed`) no cambia.
-- `rebuiltNexusTower` (250) se queda.
+- **Oro plano por torre** ([decisión 7](#8-decisiones-del-usuario-07-12-2026), que sustituye a la 1): `economy.tower` es el mismo para todas, 850 en vez de 1.500. Las proporciones de 26.01 (la exterior paga seis veces la interior) hacían que el oro siguiera a las torres exteriores y no al ganador: K16 no cerraba con ninguna escala.
+- `economy.inhibitor` sube a 1.300 (antes 500): lo cobra casi siempre el que cierra, así que asegura que el ganador acabe por delante. `economy.passive` sube a 1.520 para mantener el oro total (#1113) y el oro del equipo pesa más en las peleas (`goldLeadPoints` y `goldMaxPoints`). Los pesos de farmeo por rol (`FARM_SHARE`) se recalibran con K7.
+- `rebuiltNexusTower` (250) se queda. El reparto por rol (`farmed`) no cambia.
 
 ### Cierre con la base abierta
 
 Hoy el nexo solo cae en una ventana con el rival en 2 vivos o menos (`closeWithUp`) desde el minuto 21, o por la válvula del empuje. Probado en #1109 sin éxito: cerrar con 3 o 5 vivos (K21 de muertos al final −30 a −35 pp), supersúbditos en el empuje (K2 −1 min, K21 de muertos al final fuera), menos inhibidores por empuje y empujes sin torres del nexo. **Regla aprobada (decisión 2):** con barón o anciano activo, la ventana cierra con un defensor vivo más (`closeWithUp` + 1). Razón de juego: la Mano del Barón potencia a los súbditos y el anciano ejecuta; es cómo suele acabar el pro.
+
+**Opción B ([decisión 8](#8-decisiones-del-usuario-07-12-2026)):** con solo lo anterior el P50 del primer inhibidor del ganador al final era 2,2 min (pro 0,7), porque los inhibidores caían en empujes y ventanas que no podían cerrar. Ahora el primer inhibidor solo cae con el rival a `closeWithUp` + 1 vivos o menos en una ventana, y a `closeWithUp` en un empuje; el resto caen sin esa condición (módulo `contests/reach.ts`). Sin cambio en el resto: los empujes no tiran el nexo salvo por la válvula, y con la base cerrada el equipo derriba las torres de calle como hoy. Probado y descartado: que la ventana siga cerrando cuando reaparecen defensores si el ganador sigue con más vivos (K21 de muertos al final cae a 60 %, sin acelerar K40).
 
 ### Orden de aplicación
 
@@ -218,3 +221,6 @@ Plan aprobado con las recomendaciones.
 | 4 | **Dos bandas nuevas estimadas** tras calibrar las de hoy: K39 (primera torre, P50 a ≤ 2 min del pro) y K40 (del primer inhibidor del ganador al final, P50 ≤ 2 min) |
 | 5 | **Carreras guardadas:** la migración v5 las pasa siempre al oro nuevo |
 | 6 | **Se vuelven a pedir las 1.721 timelines** para guardar el oro por equipo y minuto |
+| 7 | **Oro plano por torre** (opción B, 07-12 tras la primera calibración): sustituye a la decisión 1; el peso del oro del equipo en las peleas y el oro del inhibidor se calibran con K16 |
+| 8 | **Cierre más rápido tras el primer inhibidor** (opción B): el inhibidor solo cae con el rival cerca de cerrar (E8) |
+| 9 | **Bandas que se quedan en `test.fails`** (opción 1 del usuario, 07-12): K21 «3+ muertos al caer el nexo» en los 4 pools (y el anciano de K35 en el pool real, 0,04 pp fuera), con [#1133](https://github.com/nbfrodri/riftlegends/issues/1133) para recalibrarlas. C1 se mantiene como está |

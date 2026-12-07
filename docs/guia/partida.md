@@ -82,8 +82,11 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 ## Oro, objetivos y estructuras
 
 - **Oro:** la ventaja de oro es **relativa** y se satura: con el build completo, más oro apenas ayuda. Con 3.000 de oro en contra en el minuto 20, aún se gana entre el 15 y el 30 % de las partidas (banda K4).
-- **Tras una pelea ganada con más vivos** se abre una ventana para tomar el mejor objetivo libre (barón, torres, base). Cuantos más vivos de ventaja, más probable que el equipo vaya: 60 % con uno más, 90 % con dos y siempre con tres o más.
+- **Tras una pelea ganada con más vivos** se abre una ventana para tomar el mejor objetivo libre (barón, torres, base). Cuantos más vivos de ventaja, más probable que el equipo vaya: 85 % con uno más, 90 % con dos y siempre con tres o más.
 - **El nexo** cae sobre todo tras un exterminio (los cinco rivales muertos), desde el minuto 21.
+- **Torres** ([plan 38](../plans/38-estructuras-economia-y-cierre.md)): las exteriores aguantan hasta el minuto 15, como en el parche 26.01, y la primera cae hacia el 16:00. Cada torre tarda según su vida y sus resistencias, y los asedios se acortan según avanza la partida. Un asedio que no acaba antes de que vuelvan los defensores no se empieza.
+- **Cerrar:** el inhibidor solo cae con el rival a tres defensores vivos o menos, y las torres del nexo y el nexo con dos o menos; con barón o anciano activos, uno más en ambos casos. Antes del minuto 21 no cae ninguno. Por eso, cuando un equipo rompe la base, la partida suele acabar en menos de dos minutos.
+- **Oro de las estructuras:** todas las torres dan el mismo oro, y el inhibidor mucho más; lo cobra casi siempre el que acaba la partida, así que el ganador casi nunca termina por detrás en oro.
 - **Tiempo de muerte:** la fórmula real del juego según el nivel y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
 
 ### Objetivos

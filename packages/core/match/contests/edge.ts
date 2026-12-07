@@ -44,7 +44,7 @@ const DRAGON_POINTS = 20_000;
  * side that opened it decides the game, so equal tower trades end with the
  * leader ahead in gold too (K16).
  */
-const STRUCTURE_POINTS = 1_300_000;
+const STRUCTURE_POINTS = 9_000_000;
 /**
  * Share, in percent, a rebuilt nexus tower still counts of a fallen one: the
  * base stays open, since it is back at 40 % of its health and falls again

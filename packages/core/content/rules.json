@@ -59,7 +59,7 @@
 			"baron": 14,
 			"elder": 14
 		},
-		"commit": [6000, 9000, 10000, 10000, 10000],
+		"commit": [8500, 9000, 10000, 10000, 10000],
 		"closeWithUp": 2,
 		"nexusFrom": 21
 	},
@@ -158,12 +158,12 @@
 		]
 	},
 	"economy": {
-		"passive": 1230,
+		"passive": 1520,
 		"kill": 100,
 		"assist": 50,
-		"tower": 1500,
+		"tower": 850,
 		"rebuiltNexusTower": 250,
-		"inhibitor": 500,
+		"inhibitor": 1300,
 		"grub": 150,
 		"dragon": 400,
 		"herald": 500,
@@ -172,7 +172,7 @@
 	},
 	"fullBuildGold": 17000,
 	"goldOverflow": 1000,
-	"goldLeadPoints": 300000,
-	"goldMaxPoints": 250000,
+	"goldLeadPoints": 10000000,
+	"goldMaxPoints": 8000000,
 	"blueSide": 80000
 }

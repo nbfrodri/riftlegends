@@ -3,13 +3,14 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
-import { REBUILT_HEALTH, rebuiltNexusTower } from "../map-state";
+import { rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
-import { upAt } from "../presence";
 import { LANES, type Lane, type MatchState, other } from "../state";
+import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
+import { type Reach, reach } from "./reach";
 import { type Loss, structureEvent, type Target, target } from "./structures";
 
 type Conversion = MatchContent["rules"]["conversion"];
@@ -31,10 +32,10 @@ const progress = (next: Target) =>
 				: next.tier;
 
 /** The structure of `loser` that is furthest along, by lane order on a tie. */
-function structure(loser: Loss, at: number, closing: boolean) {
+function structure(loser: Loss, at: number, how: Reach) {
 	let best: { lane: Lane; next: Target } | null = null;
 	for (const lane of LANES) {
-		const next = target(loser, lane, at, closing);
+		const next = target(loser, lane, at, how);
 		if (next && (!best || progress(next) > progress(best.next))) {
 			best = { lane, next };
 		}
@@ -53,10 +54,10 @@ type Goal =
 function goal(
 	state: MatchState,
 	side: Side,
-	closing: boolean,
+	how: Reach,
 	at: number,
 ): Goal | null {
-	const found = structure(state[other(side)], at, closing);
+	const found = structure(state[other(side)], at, how);
 	if (found?.next.kind === "nexus") return { kind: "structure", ...found };
 	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind, at));
 	if (objective) return { kind: "objective", objective };
@@ -64,8 +65,10 @@ function goal(
 }
 
 /**
- * Seconds `taken` costs; a rebuilt nexus tower takes the share of its health
- * it is back with (#904).
+ * Seconds the siege of `taken` takes at second `at` (E2): a tower by its
+ * effective health, a rebuilt nexus tower with the share of it it is back
+ * with (#904); an inhibitor and the nexus by their base seconds, all of them
+ * faster as the game goes. An objective costs what the rules say.
  */
 function costOf(
 	cost: Conversion["cost"],
@@ -74,11 +77,10 @@ function costOf(
 	at: number,
 ) {
 	if (taken.kind === "objective") return cost[taken.objective];
-	const full = cost[taken.next.kind];
-	if (taken.next.kind !== "tower" || !rebuiltNexusTower(loser.nexusTowers, at))
-		return full;
-	const part = full * REBUILT_HEALTH;
-	return (part - (part % 100)) / 100;
+	const { next } = taken;
+	if (next.kind !== "tower") return structureSeconds(cost[next.kind], at);
+	const rebuilt = next.tier === 4 && rebuiltNexusTower(loser.nexusTowers, at);
+	return siegeSeconds(cost.tower, effectiveHealth(next.tier, at, rebuilt), at);
 }
 
 /**
@@ -108,11 +110,14 @@ export function stepWindow(
 		return { events: [], window: null };
 	}
 	const side = open.side;
-	const closing =
-		upAt(state, now)[other(side)].length <= rules.closeWithUp &&
-		state.minute >= rules.nexusFrom;
-	const aim = goal(state, side, closing, now);
+	const aim = goal(state, side, reach(state, side, now), now);
 	if (!aim) return { events: [], window: null };
+	// A siege that does not end before the rival is level again is not started:
+	// the defenders are back and stop it. It draws nothing.
+	const takes = costOf(rules.cost, aim, state[other(side)], now);
+	if (aim.kind === "structure" && now + takes >= open.until) {
+		return { events: [], window: null };
+	}
 	// One draw is kept apart: the contest below starts at the next one.
 	rng.next();
 	const result = edge(
@@ -152,7 +157,7 @@ export function stepWindow(
 					economy,
 					base,
 				).event;
-	const next = now + costOf(rules.cost, aim, state[other(side)], now);
+	const next = now + takes;
 	return {
 		events: [event],
 		window:
