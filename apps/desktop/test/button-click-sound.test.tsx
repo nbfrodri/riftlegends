@@ -104,7 +104,9 @@ describe("button click sound (#493)", () => {
 				<SelfDisabling />
 			</>,
 		);
-		const button = screen.getByRole("button", { name: "Start" });
+		const button = screen.getByRole<HTMLButtonElement>("button", {
+			name: "Start",
+		});
 		await user.click(button);
 		expect(button.disabled).toBe(true);
 		expect(played()).toEqual(["click"]);
