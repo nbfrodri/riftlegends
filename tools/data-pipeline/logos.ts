@@ -147,14 +147,24 @@ export const httpsOf = (image: string) =>
 export async function buildLogos(
 	client: Client,
 	teams: readonly SnapshotTeam[],
+	previous: readonly RealLogo[] = [],
 ): Promise<{ logos: RealLogo[]; unmatched: Unmatched[]; retrievedAt: string }> {
 	const apiTeams = await client.get(teamsUrl, parseApiTeams);
 	const retrievedAt = client.queries.get(teamsUrl) as string;
 	const logos: RealLogo[] = [];
 	const unmatched: Unmatched[] = [];
 	for (const team of [...teams].sort((a, b) => compare(a.id, b.id))) {
-		const fail = (reason: string) =>
-			unmatched.push({ team: team.id, league: team.league, reason });
+		// A team the API stops listing, or whose image fails, keeps the logo of
+		// the last snapshot, and is still reported.
+		const kept = previous.find((logo) => logo.team === team.id);
+		const fail = (reason: string) => {
+			if (kept) logos.push(kept);
+			unmatched.push({
+				team: team.id,
+				league: team.league,
+				reason: kept ? `${reason} (kept the previous logo)` : reason,
+			});
+		};
 		const match = matchTeam(team, apiTeams);
 		if (typeof match === "string") {
 			fail(match);
@@ -195,6 +205,19 @@ async function readTeams(outputDir: string): Promise<SnapshotTeam[]> {
 	return teams;
 }
 
+/** The logos of the last snapshot; none when it is missing or invalid. */
+async function readPreviousLogos(outputDir: string): Promise<RealLogo[]> {
+	const text = await readFile(join(outputDir, logosFile), "utf8").catch(
+		() => "null",
+	);
+	try {
+		const previous = realLogosSchema.safeParse(JSON.parse(text));
+		return previous.success ? previous.data.logos : [];
+	} catch {
+		return [];
+	}
+}
+
 const withoutDate = (file: { provenance: RealLogos["provenance"] }) =>
 	JSON.stringify({
 		...file,
@@ -211,6 +234,7 @@ export async function writeLogos(options: LogosOptions) {
 	const { logos, unmatched, retrievedAt } = await buildLogos(
 		new Client(options),
 		teams,
+		await readPreviousLogos(options.outputDir),
 	);
 	const file = realLogosSchema.parse({
 		provenance: {
