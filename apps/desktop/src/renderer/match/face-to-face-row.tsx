@@ -133,21 +133,17 @@ function Player({
 		<span
 			key="photo"
 			data-part="photo"
-			className={`relative row-start-1 flex pb-[calc(var(--respawn-size)+2px)] ${side === "blue" ? "col-start-1" : "col-start-3"}`}
+			className={`relative row-start-1 flex ${side === "blue" ? "col-start-1 justify-start" : "col-start-3 justify-end"}`}
 		>
 			<span data-dim className={`flex ${dim}`}>
-				<PlayerPortrait
-					id={id}
-					handle={player.handle}
-					size="h-(--photo) w-[calc(var(--photo)*1.8)]"
-				/>
+				<PlayerPortrait id={id} handle={player.handle} size="size-(--photo)" />
 			</span>
-			{/* The space below the photo is reserved in every row. */}
+			{/* Beside the photo, on its inner side, in a track reserved in every row. */}
 			{dead && (
 				<span
 					data-respawn
 					aria-hidden="true"
-					className="absolute inset-x-0 bottom-0 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
+					className={`absolute top-1/2 w-(--respawn-track) -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums ${side === "blue" ? "right-0" : "left-0"}`}
 				>
 					{respawnIn}
 				</span>
@@ -158,7 +154,7 @@ function Player({
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 mb-[calc(var(--respawn-size)+2px)] flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.6)] [&_[role=img]]:text-[length:calc(var(--photo)*0.26)] row-start-1 ${side === "blue" ? "col-start-1 justify-self-end" : "col-start-3 justify-self-start"} ${greyed}`}
+			className={`relative z-10 flex self-end ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
