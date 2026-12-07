@@ -57,7 +57,7 @@ Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de 
 | K20 margen 2 por tramo: 10–15 / 15–20 / 20–25 / 25–30 / 30–35 / 35+ | 30,9 / 64,2 / 75,5 / 78,0 / 76,4 / 72,4 | 68,4 / 92,3 / 80,5 / 81,7 / 83,1 / 81,1 |
 | Duración (P5 / P50 / P95) | 25,0 / 32,0 / 42,8 min | 22 / 31 / 44 |
 
-Falta el **oro por equipo y minuto**: la caché solo guarda el oro del 14:00. #1113 lo añade (cada 5 min y al final), como referencia para repartir el oro entre farmeo y torres.
+**Oro por equipo y minuto (#1113, hecho el 07-12):** el resumen guarda el oro de cada equipo cada 5 min y al final, y `timelines.json` publica `pace` (solo agregados, ver el [pipeline](../../tools/data-pipeline/README.md#timelines-de-partida)). Se volvieron a pedir las 1.721 timelines (58 min). Oro de un equipo, mediana: 8.567 / 16.877 / 26.294 / 36.383 / 46.087 / 56.127 a 5 / 10 / 15 / 20 / 25 / 30 min; al final, 62.763 (ganador 67.307, perdedor 56.669). Las cifras de torres y primera torre de la tabla coinciden con `pace`.
 
 ## 4. Lista de tests
 

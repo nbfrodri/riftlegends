@@ -30,6 +30,16 @@ const spread = z.strictObject({
 /** Games where it happened, and their share of all games. */
 const share = z.strictObject({ games: count, bp });
 
+/** Gold of one team in a game: P10, P50 and P90 over the games that reached the mark. */
+const goldSpread = z.strictObject({ p10: count, p50: count, p90: count });
+const goldMark = {
+	games: count,
+	/** Both teams of every game. */
+	team: goldSpread,
+	winner: goldSpread,
+	loser: goldSpread,
+};
+
 const minuteLevels = z.array(z.number().int().min(10).max(200));
 
 /**
@@ -94,6 +104,36 @@ export const realTimelinesSchema = z
 				fewWinners: share,
 				untouchedLosers: share,
 			}),
+		}),
+		/**
+		 * Gold and structure pace (plan 38, #1113): only spreads and means over
+		 * many games. Gold per team at 5, 10, ... minutes (while 30 games reach
+		 * it) and at the last frame; per 5-minute span (0, 5, ..., 35 and
+		 * later) the towers and inhibitors taken per 100 games; towers per
+		 * game; seconds of the first tower, the first inhibitor and from the
+		 * winner's first inhibitor to the end.
+		 */
+		pace: z.strictObject({
+			gold: z.strictObject({
+				minutes: z.array(z.strictObject({ minute: count, ...goldMark })),
+				end: z.strictObject(goldMark),
+			}),
+			spans: z.array(
+				z.strictObject({
+					from: count,
+					towers100: count,
+					inhibitors100: count,
+				}),
+			),
+			towers: z.strictObject({
+				games: count,
+				perGame: spread,
+				winner100: count,
+				loser100: count,
+			}),
+			firstTower: spread,
+			firstInhibitor: spread,
+			winnerInhibitorToEnd: spread,
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(

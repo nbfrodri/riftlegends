@@ -41,6 +41,12 @@ const lolesportsHosts = new Set([
 
 export class OfflineCacheMiss extends Error {}
 
+/**
+ * A reader throws it when a cached entry has an older shape than it needs:
+ * online the entry is requested again and replaced, offline it is an error.
+ */
+export class StaleCache extends Error {}
+
 function requestHeaders(url: string): Record<string, string> {
 	return new URL(url).hostname === "esports-api.lolesports.com"
 		? { "User-Agent": userAgent, "x-api-key": lolesportsKey }
@@ -214,9 +220,14 @@ export class Client {
 			) {
 				throw new Error(`Invalid cache timestamp for ${url}`);
 			}
-			const result = parse(body);
-			this.queries.set(url, retrievedAt);
-			return result;
+			try {
+				const result = parse(body);
+				this.queries.set(url, retrievedAt);
+				return result;
+			} catch (error) {
+				if (!(error instanceof StaleCache) || this.#options.offline)
+					throw error;
+			}
 		}
 		if (this.#options.offline)
 			throw new OfflineCacheMiss(`Offline cache miss: ${url}`);
