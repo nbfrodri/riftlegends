@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
 	average,
 	dpmOf,
-	winPercent,
 	whereText,
+	winPercent,
 } from "../src/renderer/competition/team/team-text";
 
 // Plan 31, U8: a series of the team page names its competition and its stage

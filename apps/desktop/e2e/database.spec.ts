@@ -65,6 +65,33 @@ test.describe("with the fictional set (test seam)", () => {
 		});
 	}
 
+	test("the nationality filter shows the flag of each country in the list and on the button", async ({
+		appWindow,
+	}) => {
+		await appWindow.setViewportSize({ width: 1280, height: 720 });
+		await appWindow
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Database" })
+			.click();
+		const panel = appWindow.getByRole("complementary", { name: "Filters" });
+		const button = panel.getByRole("combobox", { name: "Nationality" });
+		await button.click();
+		const options = appWindow.getByRole("option");
+		const total = await options.count();
+		expect(total).toBeGreaterThan(2);
+		for (let i = 1; i < total; i++)
+			await expect(
+				options.nth(i).locator("svg[aria-hidden='true']"),
+			).toHaveCount(1);
+		await options.nth(1).click();
+		await expect(button.locator("svg[aria-hidden='true']")).not.toHaveCount(0);
+		expect(
+			await appWindow
+				.getByRole("main")
+				.evaluate((el) => el.scrollWidth <= el.clientWidth),
+		).toBe(true);
+	});
+
 	for (const [width, height] of [
 		[1280, 720],
 		[1366, 768],

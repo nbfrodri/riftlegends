@@ -40,6 +40,31 @@ export const dpmOf = ({
 }) =>
 	seconds > 0 ? Math.floor((damage * 120 + seconds) / (2 * seconds)) : null;
 
+/**
+ * `total / count` rounded half up to `digits` decimals, written in the
+ * language; `null` without a game to divide by.
+ */
+export function average(
+	total: number,
+	count: number,
+	language: string,
+	digits = 1,
+) {
+	if (count <= 0) return null;
+	const scale = 10 ** digits;
+	const scaled = Math.floor((total * scale * 2 + count) / (2 * count));
+	return new Intl.NumberFormat(language, {
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits,
+	}).format(scaled / scale);
+}
+
+/** Share of games won, a whole number; `null` before the first game. */
+export const winPercent = (won: number, lost: number) =>
+	won + lost > 0
+		? Math.floor((won * 200 + won + lost) / (2 * (won + lost)))
+		: null;
+
 type Overview = Parameters<typeof stageRowOf>[0];
 type NameTranslate = Parameters<typeof competitionName>[0] &
 	Parameters<typeof stageText>[0];
