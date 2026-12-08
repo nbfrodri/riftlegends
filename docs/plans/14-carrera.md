@@ -294,7 +294,7 @@ El usuario aceptó las seis recomendaciones.
 
 ## 6. Ampliación: despido y cambios de club (#1059)
 
-- **Estado:** decisiones del usuario del 06-12-2026 recogidas en [§6.4](#64-decisiones-del-usuario-06-12-2026); troceado en issues; en curso (#1097 y #1098 hechos).
+- **Estado:** decisiones del usuario del 06-12-2026 recogidas en [§6.4](#64-decisiones-del-usuario-06-12-2026); troceado en issues; en curso (#1097, #1098 y #1099 hechos). **Hecho en #1099:** reputación derivada de los hechos (`career/reputation.ts`, R1 a R5), sin estado guardado ni migración; el nivel de liga sale de los sembrados de sus equipos y el techo de ofertas (`maxOfferLevel`) es la propia reputación en la escala de nivel.
 - **Fase:** 6 (necesita la offseason y la segunda temporada, y los veredictos de la Fase 5).
 - **Decidido por el usuario (05-12-2026):** opción **«Despido y cambios de club»** al crear la carrera, **activada por defecto**. Con ella, la directiva puede despedirte si incumples los objetivos de forma grave; otros clubes te ofrecen banquillo según tu reputación; aceptar cambia de club y conserva la carrera. Despedido y sin ofertas, **esperas ofertas**; si se acaba el plazo, fin de la carrera. Sin la opción, los veredictos solo informan, como en la Fase 5.
 
