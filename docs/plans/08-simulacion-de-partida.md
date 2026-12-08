@@ -565,11 +565,11 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 
 | Causa | Disputas | Qué sustituye |
 | --- | --- | --- |
-| `damage` (perfil de daño) | Pelea, objetivo y asedio | El factor genérico de daño mixto (+4 con físico y mágico, −4 sin ellos), que sale del perfil. Misma clave y textos, así que los logs antiguos se leen igual |
+| `damage` (perfil de daño) | Pelea, objetivo y asedio | El factor genérico de daño mixto (+4 con físico y mágico, −4 sin ellos), que sale del perfil (aprobado por el usuario el 08-12-2026). Misma clave y textos, así que los logs antiguos se leen igual |
 | `lockdown` (control) | Pelea | Nada: es causa nueva. El factor `cc` del perfil sigue |
 
 - **Peso por rol.** La cuota de daño de cada campeón es la de su rol y tipo de campeón en el pro (`damageShareOf`, #326).
-- **Protector** (no lo fijaba la tabla): arquetipo `peel` o rasgo `disengage` o `enchanter`, como en front-to-back.
+- **Protector** (no lo fijaba la tabla; aprobado por el usuario el 08-12-2026): arquetipo `peel` o rasgo `disengage` o `enchanter`, como en front-to-back.
 - **Tope global de 8.** Con solo estos dos factores no se alcanza (máximo 6); llega con los cruces y la coherencia (#351).
 - **Pendiente.** La evidencia en `match.event.causes` y el texto «Tu equipo hace casi solo daño mágico…» van con C10.
 
