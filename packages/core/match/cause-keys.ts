@@ -27,6 +27,7 @@ export const MATCH_CAUSE_KEYS = [
 	"ignite",
 	"jungler",
 	"killingSpree",
+	"lanePressure",
 	"lanes",
 	"macro",
 	"mastery",

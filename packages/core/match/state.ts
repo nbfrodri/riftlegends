@@ -17,6 +17,7 @@ import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
 import { type Form, rollForm } from "./form";
+import { type LanePriority, markPriority, NO_PRIORITY } from "./lane-pressure";
 import { markStructure, type SideMap } from "./map-state";
 import type { MentalEdge } from "./mental";
 import {
@@ -69,6 +70,8 @@ interface SideContext {
 	readonly players: Readonly<Record<Role, string>>;
 	/** The `vision` attribute of each role's player (issue #499). */
 	readonly vision: Readonly<Record<Role, number>>;
+	/** The `lanePressure` attribute of each role's player (#907). */
+	readonly lanePressure: Readonly<Record<Role, number>>;
 	/** Mechanics and objective control of the jungler, combined for Smite. */
 	readonly smite: number;
 	/** Weight of each role to score and to assist a kill (issue #346). */
@@ -115,6 +118,8 @@ export interface MatchState {
 	readonly plays: MatchPlays;
 	/** What a won fight lets its winner take before the rival is level (#530). */
 	readonly window: ConversionWindow | null;
+	/** Who won the last contest of each lane (#907). */
+	readonly priority: LanePriority;
 }
 
 export const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
@@ -164,6 +169,13 @@ export function createMatch(setup: MatchSetup): MatchState {
 		});
 		const jungler = roster[ROLES.indexOf("jungle")];
 		if (!jungler) throw new Error(`No jungler for ${lineup.team}`);
+		const byRole = (key: "vision" | "lanePressure") =>
+			Object.fromEntries(
+				ROLES.map((role, i) => [
+					role,
+					(roster[i] as (typeof roster)[number])[key],
+				]),
+			) as Record<Role, number>;
 		const average = (key: "aggression" | "positioning") =>
 			toInt(
 				((roster.reduce((sum, p) => sum + p[key], 0) * SCALE) /
@@ -177,12 +189,8 @@ export function createMatch(setup: MatchSetup): MatchState {
 			profile,
 			players: ids,
 			smite: jungler.mechanics + jungler.objectiveControl,
-			vision: Object.fromEntries(
-				ROLES.map((role, i) => [
-					role,
-					(roster[i] as { vision: number }).vision,
-				]),
-			) as SideContext["vision"],
+			vision: byRole("vision"),
+			lanePressure: byRole("lanePressure"),
 			attribution: Object.fromEntries(
 				ROLES.map((role, i) => [
 					role,
@@ -247,6 +255,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		winner: null,
 		plays: startPlays(),
 		window: null,
+		priority: NO_PRIORITY,
 	};
 }
 
@@ -287,6 +296,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 				? openWindow(players, e, rules.conversion.delay)
 				: state.window,
 		winner: e.kind === "nexus" ? e.side : state.winner,
+		priority: markPriority(state.priority, e),
 	};
 }
 

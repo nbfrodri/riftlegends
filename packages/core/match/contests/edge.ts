@@ -8,6 +8,7 @@ import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
+import { priorityPoints } from "../lane-pressure";
 import { nexusTowersDown, rebuiltNexusTowers } from "../map-state";
 import {
 	type LivingMental,
@@ -107,6 +108,10 @@ function strength(
 		for (const { key, points } of scored?.causes ?? []) add(key, points);
 	}
 	for (const { key, points } of mind.causes) add(key, points);
+	// Priority of the lanes, to move before minute 14 (#907).
+	const priority =
+		phase === "early" ? priorityPoints(state, side, contest, weights, up) : 0;
+	if (priority > 0) add("lanePressure", priority);
 	const players = state.context[side].players;
 	const involved =
 		contest === "lane" && lane
