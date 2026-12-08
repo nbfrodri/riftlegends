@@ -12,6 +12,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { roleWeights } from "./attribution/weights";
+import { type ChampionKind, championKind } from "./champion-kind";
 import type { ConversionWindow } from "./conversion-window";
 import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
@@ -71,6 +72,8 @@ interface SideContext {
 	readonly vision: Readonly<Record<Role, number>>;
 	/** Mechanics and objective control of the jungler, combined for Smite. */
 	readonly smite: number;
+	/** The kind of each role's champion, for its kills and damage (#326). */
+	readonly kinds: Readonly<Record<Role, ChampionKind | null>>;
 	/** Weight of each role to score and to assist a kill (issue #346). */
 	readonly attribution: Readonly<
 		Record<Role, { kill: number; assist: number }>
@@ -164,6 +167,12 @@ export function createMatch(setup: MatchSetup): MatchState {
 		});
 		const jungler = roster[ROLES.indexOf("jungle")];
 		if (!jungler) throw new Error(`No jungler for ${lineup.team}`);
+		const kinds = Object.fromEntries(
+			ROLES.map((role) => [
+				role,
+				championKind(champions.get(lineup.roles[role])),
+			]),
+		) as SideContext["kinds"];
 		const average = (key: "aggression" | "positioning") =>
 			toInt(
 				((roster.reduce((sum, p) => sum + p[key], 0) * SCALE) /
@@ -183,6 +192,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 					(roster[i] as { vision: number }).vision,
 				]),
 			) as SideContext["vision"],
+			kinds,
 			attribution: Object.fromEntries(
 				ROLES.map((role, i) => [
 					role,
@@ -190,6 +200,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 						role,
 						champions.get(lineup.roles[role])?.archetypes ?? [],
 						roster[i] as (typeof roster)[number],
+						kinds[role],
 					),
 				]),
 			) as SideContext["attribution"],

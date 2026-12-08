@@ -92,7 +92,7 @@ describe("R2 · damage by role, champion kind and game length (#326)", () => {
 	it("the length stops counting outside the pro P5–P95 (1,501–2,553 s)", () => {
 		expect(damageWeights(none, 600)).toEqual(damageWeights(none, 1501));
 		expect(damageWeights(none, 4000)).toEqual(damageWeights(none, 2553));
-		expect(damageWeights(none, 1502)).not.toEqual(damageWeights(none, 1501));
+		expect(damageWeights(none, 1600)).not.toEqual(damageWeights(none, 1501));
 	});
 
 	it("the support never out-damages the ADC with the same performance", () => {

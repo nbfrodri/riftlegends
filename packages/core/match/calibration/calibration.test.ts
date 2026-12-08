@@ -3,12 +3,12 @@ import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
+import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { paceAggregate } from "./pace";
 import { pressureProbes } from "./pressure";
-import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import {
 	DAMAGE_BY_LENGTH,
 	KILL_SHARE,
@@ -716,11 +716,17 @@ describe.each(POOLS)(
 					for (const [stat, i] of STATS) {
 						const limit = i === 0 ? mean : edge;
 						const name = `${role} ${kind} ${stat}`;
+						// Every champion of the control pool is a carry, and a carry top
+						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
+						// (#326): its top kill share mean and P10 miss the role's band. The
+						// pools with real champions judge kills by kind below.
+						const carryTop =
+							pool === "control" && role === "top" && !assists && i !== 2;
 						bandTest(
 							`${name} is within ${limit} pp of the pros`,
 							() => gap(share(role, assists)[i], pro[role][i]),
 							{ max: limit },
-							"holds",
+							carryTop ? "misses" : "holds",
 						);
 					}
 				}
