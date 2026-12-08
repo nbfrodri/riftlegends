@@ -74,6 +74,8 @@ const savedCareerState = z.strictObject({
 		z.strictObject({
 			season: z.int(),
 			objectives: z.array(z.strictObject({ id: z.string(), met: z.boolean() })),
+			/** The board could not sack in it (D10); it does not count for the trust. */
+			protected: z.boolean().optional(),
 		}),
 	),
 	/** Set when the board sacked the user: they have no club to play with. */

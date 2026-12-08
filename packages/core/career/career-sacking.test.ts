@@ -144,6 +144,35 @@ describe("D8 a sacked user has no club to play with", () => {
 	});
 });
 
+describe("D10 a protected earlier season in the history", () => {
+	const protectedEarlier = [
+		{
+			season: 2025,
+			objectives: [{ id: "x", met: false }],
+			protected: true,
+		},
+	];
+
+	it("is saved and read back, and does not count for the trust", () => {
+		const game = careerCore();
+		game.send("career.create", met);
+		withHistory(game, protectedEarlier);
+		const { state } = game.session();
+		const content = careerContent(state);
+		const checked = checkSavedCareer(
+			parseCareer({ content, ...saveCareer(state) }),
+		);
+		if (!checked) throw new Error("not a career this build writes");
+		const back = readCareer({ ...state.setup }, { ...checked, content });
+		expect(back.career?.history).toEqual(protectedEarlier);
+		expect(
+			play(game, "forge")
+				.flat()
+				.some(({ type }) => type === "career.sacked"),
+		).toBe(false);
+	});
+});
+
 describe("T4 the trust meter in the overview", () => {
 	it("shows the trust and what moved it", () => {
 		const game = careerCore();
