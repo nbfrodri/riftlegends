@@ -89,7 +89,7 @@ function playSplit(options: {
 		);
 		if (!checked)
 			throw new Error("The saved career is not one this build writes");
-		const state = readCareer(setup, { ...checked, content });
+		const state = readCareer(setup, checked);
 		game.restore({ id: session.id, position: session.position, state });
 		for (const key of ["preSeries", "midDraft", "meeting"] as const)
 			if (at[key]) closes[key]++;

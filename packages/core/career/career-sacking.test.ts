@@ -138,7 +138,7 @@ describe("D8 a sacked user has no club to play with", () => {
 		);
 		if (!checked) throw new Error("not a career this build writes");
 		const setup = { ...state.setup };
-		const back: CareerState = readCareer(setup, { ...checked, content });
+		const back: CareerState = readCareer(setup, checked);
 		expect(back.career?.sacked).toEqual({ season: 2026, reason: "grave" });
 		expect(back.career?.history).toEqual(earlier);
 	});
@@ -163,7 +163,7 @@ describe("D10 a protected earlier season in the history", () => {
 			parseCareer({ content, ...saveCareer(state) }),
 		);
 		if (!checked) throw new Error("not a career this build writes");
-		const back = readCareer({ ...state.setup }, { ...checked, content });
+		const back = readCareer({ ...state.setup }, checked);
 		expect(back.career?.history).toEqual(protectedEarlier);
 		expect(
 			play(game, "forge")
