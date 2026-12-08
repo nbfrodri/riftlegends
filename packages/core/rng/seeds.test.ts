@@ -87,6 +87,7 @@ describe("SCOPES", () => {
 			competition: 6,
 			schedule: 9,
 			stageDraw: 10,
+			offers: 11,
 		});
 	});
 });
