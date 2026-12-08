@@ -69,8 +69,11 @@ const KIT_TRAITS = [
 /** Hard crowd control kinds of a kit; `targeted` is point and click. */
 const CC_KINDS = ["targeted", "skillshot", "area", "knockup"] as const;
 
-/** Where a published trait comes from: game data, a named rule or an estimate. */
-const traitSource = z.enum(["source", "rule", "estimated"]);
+/**
+ * Where a published trait comes from: game data, a named rule, an estimate or
+ * a sourced manual correction.
+ */
+const traitSource = z.enum(["source", "rule", "estimated", "manual"]);
 
 /**
  * Optional kit facts of a champion. A missing `kit` or `ccKinds` means the kit
@@ -113,6 +116,7 @@ const kitFacts = {
 		.strictObject({
 			ccKinds: traitSource.optional(),
 			split: traitSource.optional(),
+			damage: traitSource.optional(),
 			kit: traitSource.optional(),
 			ultCooldownTenths: traitSource.optional(),
 		})
