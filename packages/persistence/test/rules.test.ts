@@ -191,8 +191,10 @@ describe("the content copy with the rules of #1133", () => {
 			packagedMatchContent.rules.economy.inhibitor,
 		);
 		expect(
-			migrated({ ...V4_RULES, economy: { ...V4_RULES.economy, inhibitor: 1300 } })
-				.economy.inhibitor,
+			migrated({
+				...V4_RULES,
+				economy: { ...V4_RULES.economy, inhibitor: 1300 },
+			}).economy.inhibitor,
 		).toBe(packagedMatchContent.rules.economy.inhibitor);
 	});
 
@@ -215,10 +217,13 @@ describe("the content copy with the rules of #1133", () => {
 	});
 });
 
-describe("a saved career of schema v4", () => {
+describe.each([
+	["schema-v4.sql", "v4"],
+	["schema-v7.sql", "v7"],
+])("a saved career of %s", (file, name) => {
 	const open = () => {
-		const path = join(dir(), "v4.sqlite");
-		const db = new DatabaseSync(writeFrozen(path, "schema-v4.sql"));
+		const path = join(dir(), `${name}.sqlite`);
+		const db = new DatabaseSync(writeFrozen(path, file));
 		const facts = () =>
 			db
 				.prepare("SELECT position, type, fact FROM facts ORDER BY position")

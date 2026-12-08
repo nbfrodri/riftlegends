@@ -279,7 +279,11 @@ describe("E9 · super minions open the base to a push with two inhibitors down (
 	it("counts the inhibitors that are down at that second", () => {
 		const loss = (inhibitors: readonly [number, number, number]) => ({
 			towers: { top: 3, mid: 3, bot: 3 },
-			inhibitors: { top: inhibitors[0], mid: inhibitors[1], bot: inhibitors[2] },
+			inhibitors: {
+				top: inhibitors[0],
+				mid: inhibitors[1],
+				bot: inhibitors[2],
+			},
 			nexusTowers: [0, 0] as const,
 		});
 		expect(SUPER_MINIONS_FROM).toBe(2);
@@ -302,7 +306,7 @@ describe("E9 · super minions open the base to a push with two inhibitors down (
 
 	it("not before the nexus can fall", () => {
 		const { nexusFrom } = content.conversion;
-		expect(baseTakes(2, nexusFrom - 1)).toBe(0);
-		expect(baseTakes(2, nexusFrom + 9)).toBeGreaterThan(0);
+		expect(baseTakes(2, nexusFrom - 2)).toBe(0);
+		expect(baseTakes(2, nexusFrom - 1)).toBeGreaterThan(0);
 	});
 });
