@@ -96,7 +96,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | 2 | #326 | Estadísticas por rol y nota por rol | — |
 | 3 | #905 | Anciano seis minutos tras el alma | #904 |
 | 4 | #338 | Nivel y objetos por jugador | #326 |
-| 5 | #906 | Conocimiento del matchup | #900, #905 |
+| 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |
 | 7 | #907 | Presión de línea | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
