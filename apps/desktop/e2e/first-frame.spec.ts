@@ -11,13 +11,43 @@ import { installTestCache } from "./test-cache";
 
 /** Records how the window opens and the first frame it shows. */
 const mainHook = `
-const { app, session } = require("electron");
+const { app, ipcMain, net, protocol, session } = require("electron");
 const { writeFileSync } = require("node:fs");
 const record = (globalThis.firstFrame = {});
+// #1203: the HTML parser can stop right after <body> (on a busy CI runner),
+// and the page then paints frames before the loading screen is parsed. To
+// test that case every time, index.html stops there until the page has
+// sampled a frame.
+const sampled = new Promise((resolve) =>
+	ipcMain.once("first-frame-sampled", resolve),
+);
+const heldAfterBody = async (request) => {
+	const original = await net.fetch(request, { bypassCustomProtocolHandlers: true });
+	const html = await original.text();
+	const at = html.indexOf("<body>") + "<body>".length;
+	const encoder = new TextEncoder();
+	const body = new ReadableStream({
+		async start(controller) {
+			controller.enqueue(encoder.encode(html.slice(0, at)));
+			await sampled;
+			controller.enqueue(encoder.encode(html.slice(at)));
+			controller.close();
+		},
+	});
+	return new Response(body, {
+		headers: { "content-type": "text/html; charset=utf-8" },
+	});
+};
 app.whenReady().then(() => {
 	session.defaultSession.registerPreloadScript({
 		type: "frame",
 		filePath: process.env.RIFT_E2E_FRAMES_PRELOAD,
+	});
+	protocol.handle("file", (request) => {
+		if (!new URL(request.url).pathname.endsWith("/renderer/index.html"))
+			return net.fetch(request, { bypassCustomProtocolHandlers: true });
+		protocol.unhandle("file");
+		return heldAfterBody(request);
 	});
 });
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -80,7 +110,7 @@ app.on("browser-window-created", (_event, window) => {
 
 /** Samples what each frame of the page shows, until the menu. */
 const framesPreload = `
-const { contextBridge } = require("electron");
+const { contextBridge, ipcRenderer } = require("electron");
 const frames = [];
 contextBridge.exposeInMainWorld("startupFrames", () => frames.slice());
 const shown = (element) =>
@@ -93,6 +123,7 @@ const sample = () => {
 		...document.querySelectorAll(".startup-screen"),
 	].some(shown);
 	frames.push(loading ? "loading" : "empty");
+	ipcRenderer.send("first-frame-sampled");
 	requestAnimationFrame(sample);
 };
 requestAnimationFrame(sample);
