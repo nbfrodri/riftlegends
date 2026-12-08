@@ -1,6 +1,6 @@
 {
 	"$schema": "./node_modules/knip/schema.json",
-	"ignoreBinaries": ["Xvfb"],
+	"ignoreBinaries": ["Xvfb", "magick"],
 	"includeEntryExports": true,
 	"includeSubpathExports": true,
 	"tags": ["-knipignore"],
