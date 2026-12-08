@@ -50,11 +50,23 @@ export const tile = `/16.23/${gameData}/default/assets/characters/ahri/skins/bas
 export const splash = `/16.23/${gameData}/default/assets/characters/ahri/skins/base/images/ahri_splash_centered_0.jpg`;
 const ahriSplash =
 	"/lol-game-data/assets/ASSETS/Characters/Ahri/Skins/Base/Images/ahri_splash_centered_0.jpg";
-export const ahriData = (tilePath: unknown, splashPath: unknown = ahriSplash) =>
+/** Ahri's R icon (#1183): the game data names it under the HUD icons. */
+export const ultimate = `/16.23/${gameData}/default/assets/characters/ahri/hud/icons2d/icons_ahri_r.png`;
+const ahriUltimate =
+	"/lol-game-data/assets/ASSETS/Characters/Ahri/HUD/Icons2D/Icons_Ahri_R.png";
+export const ahriData = (
+	tilePath: unknown,
+	splashPath: unknown = ahriSplash,
+	ultimatePath: unknown = ahriUltimate,
+) =>
 	JSON.stringify({
 		id: 103,
 		alias: "Ahri",
 		skins: [{ id: 103000, isBase: true, tilePath, splashPath }],
+		spells: [
+			{ spellKey: "q", abilityIconPath: "/x/q.png" },
+			{ spellKey: "r", abilityIconPath: ultimatePath },
+		],
 	});
 const ahriTile =
 	"/lol-game-data/assets/ASSETS/Characters/Ahri/Skins/Base/Images/ahri_splash_tile_0.jpg";

@@ -6,7 +6,7 @@ import {
 	FaceToFace,
 	type LanePlayer,
 } from "../src/renderer/match/face-to-face";
-import type { SpellTimer } from "../src/renderer/match/spell-timers";
+import type { SpellTimer, UltTimer } from "../src/renderer/match/spell-timers";
 import { renderInLocale } from "./render-in-locale";
 
 const photos: Record<string, string> = {
@@ -682,4 +682,83 @@ test("#876: spells are big, set apart from the champion, and their cooldown read
 		blueTop as HTMLElement,
 	)[0]?.querySelector<HTMLElement>("[data-cooldown]");
 	expect(countdown?.className).toMatch(/text-\[clamp\(12px,/);
+});
+
+/** #1183: blue top's ultimate is back in 1:30; everybody else's is ready. */
+const ults = new Map<string, UltTimer>(
+	ids.map((id, i) => [id, i === 0 ? { readyIn: 90 } : {}]),
+);
+const renderUlts = (locale = "en-US", timers = ults) =>
+	renderInLocale(
+		<FaceToFace
+			snapshot={snapshot}
+			lineup={lineup}
+			names={{ blue: "Forge", red: "Shoal" }}
+			spells={spells}
+			ults={timers}
+		/>,
+		locale,
+	);
+const ultOf = (cell: HTMLElement) =>
+	cell.querySelector<HTMLElement>("[data-part=spells] [data-ult]");
+
+test("#1183: each player shows the champion's ultimate with the spells, and no track changes", async () => {
+	await renderSpells();
+	const without = playerCells("blue").map(
+		(cell) => cell.querySelector("[data-lane-player]")?.className,
+	);
+	cleanup();
+	await renderUlts();
+	for (const cell of [...playerCells("blue"), ...playerCells("red")]) {
+		expect(ultOf(cell)).not.toBeNull();
+		expect(spellIcons(cell)).toHaveLength(2);
+	}
+	expect(
+		playerCells("blue").map(
+			(cell) => cell.querySelector("[data-lane-player]")?.className,
+		),
+	).toEqual(without);
+});
+
+test("#1183: an ultimate on cooldown is greyed with its time in m:ss, like a spell", async () => {
+	await renderUlts();
+	const [top, jungle] = playerCells("blue");
+	const slot = ultOf(top as HTMLElement);
+	expect(slot?.querySelector("[data-dim]")?.className).toMatch(/\bgrayscale\b/);
+	expect(slot?.querySelector("[data-cooldown]")?.textContent).toBe("1:30");
+	expect(slot?.getAttribute("aria-label")).toBe(
+		"Champ 0's ultimate on cooldown, 1 minute 30 seconds",
+	);
+	const ready = ultOf(jungle as HTMLElement);
+	expect(ready?.querySelector("[data-dim]")?.className).not.toMatch(
+		/\bgrayscale\b/,
+	);
+	expect(ready?.querySelector("[data-cooldown]")).toBeNull();
+	expect(ready?.getAttribute("aria-label")).toBe("Champ 1's ultimate ready");
+});
+
+test("#1183: it uses the cached icon of the champion, or the word Ult without it", async () => {
+	cache.stats = true;
+	await renderUlts();
+	expect(
+		ultOf(playerCells("blue")[0] as HTMLElement)
+			?.querySelector("img")
+			?.getAttribute("src"),
+	).toBe("rift-asset://cdragon/ults/c0.png");
+	cleanup();
+	cache.stats = false;
+	await renderUlts();
+	expect(ultOf(playerCells("blue")[0] as HTMLElement)?.textContent).toContain(
+		"Ult",
+	);
+});
+
+test("#1183: without ultimate data no slot is drawn, and it reads in Spanish", async () => {
+	await renderSpells();
+	expect(document.querySelector("[data-ult]")).toBeNull();
+	cleanup();
+	await renderUlts("es-ES");
+	expect(
+		ultOf(playerCells("blue")[0] as HTMLElement)?.getAttribute("aria-label"),
+	).toBe("Definitiva de Champ 0 en recarga, 1 minuto 30 segundos");
 });
