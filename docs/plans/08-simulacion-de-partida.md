@@ -1412,7 +1412,7 @@ En negrita, lo que pasa a verde (K11 y K20) o se rompe (K16 y K21). K6 del top s
 
 ### Estructuras, oro y cierre de 26.01: resultado (#1115, 07-12-2026)
 
-**Conclusión: la mecánica del [plan 38](38-estructuras-economia-y-cierre.md) entra con la opción B del usuario. K2, K4, K6, K11, K16, K19, K20 y K40 quedan en banda en los cuatro pools; solo K21 «3+ muertos al final» se sale (0,8 a 2,6 pp), como `test.fails` hasta el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133).** `SIM_VERSION` 32 y carreras guardadas migradas (v5).
+**Conclusión: la mecánica del [plan 38](38-estructuras-economia-y-cierre.md) entra con la opción B del usuario. K2, K4, K6, K11, K16, K19, K20 y K40 quedan en banda en los cuatro pools; solo K21 «3+ muertos al final» se sale (0,8 a 2,6 pp), como `test.fails` hasta el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133) (resuelto en `SIM_VERSION` 33).** `SIM_VERSION` 32 y carreras guardadas migradas (v5).
 
 Lo implementado:
 
@@ -1484,4 +1484,46 @@ Decisión del usuario (opción 2 de #1133): con 1.000 partidas por pool, las ban
 
 Con una tasa del 70 %, 1.000 partidas dan un error típico de 1,4 pp (2,9 pp en el intervalo del 95 %), y las bandas de K21 tienen 0–3 pp de margen. K16 P10 y P90 salen de unas 260 partidas de 30–34 min y se mueven una partida con cualquier cambio. Con 4.000 el error típico baja a 0,7 pp y K16 sale de unas 1.000 partidas. K2 P95, K16, K21 y K35 usan ahora esa muestra (las semillas 0–3999, que K5 ya jugaba), compartida por pool.
 
-Resultado con 4.000 partidas, sin tocar la simulación, las bandas ni las constantes: K2 P95, K16 y K35 (también el anciano del pool real) pasan en los cuatro pools. K21 «3+ muertos» falla en control, packaged y real-champions (11,2 a 11,9 pp de distancia al pro, límite 10) y pasa en el real; K21 «cierre tras ace» falla en control (12,5 frente a 12). Esas cuatro siguen como `test.fails` hasta recalibrarlas en el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133).
+Resultado con 4.000 partidas, sin tocar la simulación, las bandas ni las constantes: K2 P95, K16 y K35 (también el anciano del pool real) pasan en los cuatro pools. K21 «3+ muertos» falla en control, packaged y real-champions (11,2 a 11,9 pp de distancia al pro, límite 10) y pasa en el real; K21 «cierre tras ace» falla en control (12,5 frente a 12). Esas cuatro quedaron como `test.fails` hasta la [recalibración del mismo issue](#recalibración-de-k21-y-k16-1133-08-12-2026), que las devuelve a `test`.
+
+### Recalibración de K21 y K16 (#1133, 08-12-2026)
+
+Plan 38, [recalibración de #1133](38-estructuras-economia-y-cierre.md#recalibración-de-1133). `SIM_VERSION` 33, goldens regenerados y migración v8 de la copia de las reglas (`economy.inhibitor` 1.300 a 1.400).
+
+**Causa.** C1 hacía acabar el 22 % de las partidas con tres defensores vivos (barón y un solo jugador más): el pro tiene 3+ muertos al caer el nexo en el 79 % y el sim, en el 67 %. Quitar C1 del todo arregla K21 (80 %) pero rompe K40 (del primer inhibidor al final: 181 s, límite 120) y K6 (participación del top, P10 a 9,1 pp, límite 9). Probado y descartado: barón solo con dos jugadores más (K2 49 min), anciano solo, más peleas con un inhibidor caído (K19 y K21 «ace» fuera), más letalidad al final (K16 P10 cae 500 en otros bloques), ir a la base antes que al objetivo (K21 «ace» a 79 %), la válvula del nexo con súbditos o abrir la ventana con súbditos (K21 «3+ muertos» a 40 a 65 %) y un retraso mayor al abrir la ventana (K2 y anciano se disparan). K21 «3+ muertos» y K40 se mueven juntos con cualquier palanca que cierre con defensores vivos: la salida fue sumar reglas que no tiran de lo mismo (plan 38, C1, E8, E9 y E10).
+
+**Antes y después (4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real):**
+
+| Medida | Límite | Antes | Después |
+| --- | --- | --- | --- |
+| K2 mediana (min) | 28 a 34 | 30 / 30 / 29 / 29 | 31 / 31 / 30 / 30 |
+| K2 P95 (min) | ≤ 45 | 45 / 45 / 44 / 44 | 44 / 44 / 43 / 42 |
+| K11 torres, mediana | 8 a 15 | 12 / 12 / 12 / 12 | 14 / 14 / 14 / 13 |
+| K16 ventaja del ganador, P90 | ≤ 20.000 | 18.649 / 18.789 / 18.791 / 19.340 | 19.413 / 19.728 / 19.503 / 19.458 |
+| K16 ventaja del ganador, P10 | ≥ 2.000 | 2.273 / 2.174 / 2.397 / 2.337 | 2.189 / 2.227 / 2.260 / 2.647 |
+| K16 ganadores por detrás (%) | ≤ 5 | 3,9 / 3,8 / 3,9 / 3,8 | 4,5 / 4,4 / 4,2 / 4,2 |
+| K19 inhibidor con más vivos (%) | 67,7 ± 10 | 74,5 / 74,6 / 75,7 / 74,8 | 77,0 / 76,7 / 76,4 / 76,4 |
+| K19 inhibidor con menos vivos (%) | ≤ 10 | 4,5 / 4,7 / 4,9 / 5,2 | 6,4 / 6,7 / 7,0 / 7,4 |
+| K19 torre con más vivos (%) | 44,9 ± 10 | 50,9 / 51,2 / 52,1 / 52,1 | 46,1 / 46,3 / 47,4 / 47,3 |
+| K20 margen 3+ (%) | 81,2 ± 10 | 82,6 / 82,6 / 81,9 / 82,2 | 78,9 / 78,9 / 78,4 / 78,8 |
+| K21 cierre tras ace (%) | 61,8 ± 12 (≤ 73,8) | 74,3 `!` / 73,4 / 73,5 / 72,9 | 72,8 / 71,4 / 72,7 / 73,4 |
+| K21 3+ muertos al final (%) | 79,1 ± 10 (≥ 69,1) | 67,2 `!` / 67,6 `!` / 67,8 `!` / 70,2 | 72,3 / 72,4 / 73,6 / 77,0 |
+| K40 del primer inhibidor al final, P50 (s, pool real, 1.000) | ≤ 120 | 110 | 95 |
+
+El resto de las bandas de `pnpm calibrate:match` (K4, K6, K19 barón, K20 márgenes 1 y 2) se mueve menos de 2 pp y sigue en banda; K2 P5 sube de 23 a 24 min en control y packaged.
+
+**Tres bloques de semillas** (4.000 partidas cada uno, control / packaged / real-champions / real; el bloque 0 es el de los tests):
+
+| Medida | Bloque | Antes | Después |
+| --- | --- | --- | --- |
+| K21 3+ muertos | 0 | 67,2 / 67,6 / 67,8 / 70,2 | 72,3 / 72,4 / 73,6 / 77,0 |
+| | 4.000 | 66,0 / 65,8 / 66,5 / 69,9 | 72,7 / 72,6 / 73,6 / 77,5 |
+| | 8.000 | 65,9 / 66,5 / 67,8 / 69,2 | 73,0 / 73,6 / 74,0 / 76,0 |
+| K21 cierre tras ace | 0 | 74,3 / 73,4 / 73,5 / 72,9 | 72,8 / 71,4 / 72,7 / 73,4 |
+| | 4.000 | 74,5 / 74,4 / 75,4 / 73,6 | 73,6 / 73,2 / 74,3 / 73,3 |
+| | 8.000 | 74,1 / 74,1 / 77,1 / 72,6 | 72,9 / 72,2 / 75,8 / 73,1 |
+| K16 P10 | 0 | 2.273 / 2.174 / 2.397 / 2.337 | 2.189 / 2.227 / 2.260 / 2.647 |
+| | 4.000 | 2.043 / 2.048 / 2.551 / 2.684 | 2.028 / 2.123 / 2.493 / 2.417 |
+| | 8.000 | 2.609 / 2.199 / 2.136 / 2.309 | 2.188 / 1.959 / 2.146 / 2.066 |
+
+Fuera de banda después, en los bloques 4.000 y 8.000 (el 0 pasa entero): K21 «cierre tras ace» en real-champions (74,3 y 75,8 frente a 73,8; la base daba 75,4 y 77,1), K16 P90 en real-champions y real del bloque 4.000 (20.472 y 20.816) y en el real del 8.000 (20.246); la base ya daba 20.298 en el real del bloque 4.000 y K16 P10 en packaged del bloque 8.000 (1.959). Son las dos bandas de K16 y el ace de real-champions, que ya estaban al borde con la base. Las bandas K18 y K19 se miden ahora con las 4.000 partidas (como K2 P95, K5, K16, K21 y K35): con 1.000 salían unas 25 pentakills y unas pocas tomas de inhibidor, y un solo hecho cambiaba el veredicto.

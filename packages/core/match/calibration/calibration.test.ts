@@ -150,7 +150,9 @@ describe.each(POOLS)(
 		// The bands that sit near their limit are measured on 4,000 games: 1,000
 		// leave ±1.6 pp on a rate, and on P95 of the duration, P10 and P90 of the
 		// winner's lead and the closing rates the 1,000 seeds decided the verdict
-		// (#1133). Shared by K2 P95, K5, K16, K21 and K35.
+		// (#1133). Shared by K2 P95, K5, K16, K18, K19, K21 and K35. K18 counts a
+		// pentakill in 2 % of games (about 25 of 1,000) and K19 an inhibitor in a
+		// few hundred takes: one event moved their verdict.
 		const big = lazy(() => [...even, ...sample(3000, 0, pool, 1000)]);
 
 		it("K5 · with balanced sides, blue wins 50–54 % over 4,000 games", () => {
@@ -189,10 +191,10 @@ describe.each(POOLS)(
 		});
 
 		it("K18 · pentakills: 1.2–3 % of games, mostly the ADC, the support almost never (pro 2,0 %)", () => {
-			const pentas = even.flatMap((g) =>
+			const pentas = big().flatMap((g) =>
 				g.streaks.filter((s) => s.count === 5),
 			);
-			const perGame = rate(even, (g) => g.streaks.some((s) => s.count === 5));
+			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
 			expect(perGame).toBeGreaterThanOrEqual(0.012);
 			expect(perGame).toBeLessThanOrEqual(0.03);
 			const share = (role: Role) =>
@@ -387,7 +389,7 @@ describe.each(POOLS)(
 		});
 
 		it("K19 · alive when taking: the side with fewer players up takes a baron, an inhibitor or a tower at most 10 % of the time (#529)", () => {
-			const takes = even.flatMap((g) => g.takes);
+			const takes = big().flatMap((g) => g.takes);
 			for (const kind of ["baron", "inhibitor", "tower"] as const) {
 				const own = takes.filter((t) => t.kind === kind);
 				expect(own.length, kind).toBeGreaterThan(100);
@@ -400,7 +402,7 @@ describe.each(POOLS)(
 
 		it("K19 · alive when taking: with more players up than the rival, within 10 pp of the pro rate (pro 62 / 68 / 45 %)", () => {
 			const pro = timelines.bands.k19;
-			const takes = even.flatMap((g) => g.takes);
+			const takes = big().flatMap((g) => g.takes);
 			for (const kind of ["baron", "inhibitor", "tower"] as const) {
 				const own = takes.filter((t) => t.kind === kind);
 				const more = rate(own, (t) => t.ours > t.theirs) * 100;
@@ -440,11 +442,7 @@ describe.each(POOLS)(
 		});
 
 		// K21 on 4,000 games (#1133): on 1,000 seeds the two rates below moved by
-		// up to 5 pp from one block of seeds to the next, so 1,000 hid that the
-		// 3+ dead rate sits 1.2 to 1.9 pp under its floor in three pools and the
-		// closing after an ace 0.5 pp over its limit in one. The misses stay
-		// `test.fails` until the recalibration of #1133
-		// (https://github.com/nbfrodri/riftlegends/issues/1133).
+		// up to 5 pp from one block of seeds to the next.
 		it("K21 · the 4,000 games have enough late fights", () => {
 			expect(
 				big()
@@ -466,7 +464,7 @@ describe.each(POOLS)(
 					timelines.bands.k21.lateFights.bp / 100,
 				),
 			{ max: 12 },
-			pool === "control" ? "misses" : "holds",
+			"holds",
 		);
 
 		bandTest(
@@ -477,7 +475,7 @@ describe.each(POOLS)(
 					timelines.bands.k21.nexus.bp / 100,
 				),
 			{ max: 10 },
-			pool === "real" ? "holds" : "misses",
+			"holds",
 		);
 
 		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
