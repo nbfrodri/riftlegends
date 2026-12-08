@@ -78,6 +78,25 @@ test("the match shows each champion's ultimate icon, in the face to face and in 
 				.locator("tbody tr")
 				.evaluateAll((all) => all.map((r) => r.getBoundingClientRect().height));
 			for (const row of rows) expect(row).toBeGreaterThanOrEqual(56);
+			// The badge never covers a dead player's respawn number.
+			const overlaps = await table.evaluate((root) =>
+				[...root.querySelectorAll("[data-respawn]")].map((number) => {
+					const a = number.getBoundingClientRect();
+					const badge = number
+						.closest("[data-lane-player]")
+						?.querySelector("[data-ult]");
+					if (!badge) return true;
+					const b = badge.getBoundingClientRect();
+					return !(
+						a.right <= b.left ||
+						b.right <= a.left ||
+						a.bottom <= b.top ||
+						b.bottom <= a.top
+					);
+				}),
+			);
+			expect(overlaps.length).toBeGreaterThan(0);
+			expect(overlaps.some(Boolean)).toBe(false);
 			await page.mouse.move(0, 0);
 			await page.screenshot({
 				path: testInfo.outputPath(
