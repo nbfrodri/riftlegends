@@ -67,3 +67,30 @@ describe("reputation from the facts (R1)", () => {
 	});
 });
 
+describe("starting reputation (R2)", () => {
+	it("comes from the club's place and its league level before any season", () => {
+		const top = reputation({ start: club, seasons: [] });
+		const middle = reputation({
+			start: { level: strong, placement: 5, teams: 10 },
+			seasons: [],
+		});
+		expect(top.seasons).toBe(0);
+		expect(top.value).toBeGreaterThan(middle.value);
+		expect(middle.value).toBeGreaterThan(0);
+	});
+
+	it("is low and never negative for the last team of a minor league", () => {
+		const last = reputation({
+			start: { level: 0, placement: 10, teams: 10 },
+			seasons: [],
+		});
+		expect(last.value).toBe(0);
+		const nearly = reputation({
+			start: { level: 500, placement: 10, teams: 10 },
+			seasons: [],
+		});
+		expect(nearly.value).toBeGreaterThanOrEqual(0);
+		expect(nearly.value).toBeLessThan(1000);
+	});
+});
+
