@@ -175,3 +175,23 @@ describe("reputation is not saved (R3)", () => {
 	});
 });
 
+describe("offers by reputation (R4)", () => {
+	it("never offers a lower club level to a higher reputation", () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: 0, max: REPUTATION_MAX }),
+				fc.integer({ min: 0, max: REPUTATION_MAX }),
+				(a, b) => {
+					const [low, high] = a < b ? [a, b] : [b, a];
+					expect(maxOfferLevel(high)).toBeGreaterThanOrEqual(maxOfferLevel(low));
+				},
+			),
+		);
+	});
+
+	it("has an offer ceiling at the minimum and the maximum", () => {
+		expect(maxOfferLevel(0)).toBeGreaterThanOrEqual(0);
+		expect(maxOfferLevel(REPUTATION_MAX)).toBeGreaterThan(maxOfferLevel(0));
+	});
+});
+
