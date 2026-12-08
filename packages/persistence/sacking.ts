@@ -11,3 +11,18 @@ export const withSackingOption = (state: string): string => {
 	if ("sacking" in saved) return state;
 	return JSON.stringify({ ...saved, sacking: false, sackingChosen: false });
 };
+
+// The v7 migration (plan 14 §6, #1098): the board keeps the verdicts of the
+// seasons before this one and, once it sacks the user, why. A career saved
+// before has no history and nobody sacked. A state that has them is returned
+// as it is, so it does nothing twice.
+
+/** The state's JSON with `history` and `sacked`, which it lacked. */
+export const withBoardHistory = (state: string): string => {
+	if (state === "") return state;
+	const saved: unknown = JSON.parse(state);
+	if (typeof saved !== "object" || saved === null || Array.isArray(saved))
+		return state;
+	if ("history" in saved) return state;
+	return JSON.stringify({ ...saved, history: [], sacked: null });
+};

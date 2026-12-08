@@ -1,6 +1,6 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import { withRebuildingNexusTowers, withStructurePace } from "./rules";
-import { withSackingOption } from "./sacking";
+import { withBoardHistory, withSackingOption } from "./sacking";
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
@@ -91,6 +91,9 @@ UPDATE meta SET
 	// career saved before it has it off and not chosen, so it can turn it on
 	// once. Frozen: it does not read the core's state type.
 	{ state: withSackingOption },
+	// v7 (plan 14 §6, #1098): the board's history and the sacking in the
+	// state. A career saved before has no history and nobody sacked. Frozen.
+	{ state: withBoardHistory },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

@@ -15,6 +15,7 @@ import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
+import type { SackingReason, SeasonResult } from "./sacking";
 
 // The career module (plan 13, P1): one state and one position that compose the
 // season, and in Phase 6 the market, the staff and the finances.
@@ -62,6 +63,13 @@ export interface Career {
 	readonly objectives: readonly BoardObjective[];
 	/** The board's verdicts, in the order they came (plan 14, O3). */
 	readonly verdicts: readonly ObjectiveVerdict[];
+	/** The earlier seasons' verdicts, oldest first; the offseason fills it (plan 14 §6). */
+	readonly history: readonly SeasonResult[];
+	/** Set once the board sacked the user: no club to play with (D8). */
+	readonly sacked: {
+		readonly season: number;
+		readonly reason: SackingReason;
+	} | null;
 }
 
 export interface CareerState {
@@ -144,6 +152,8 @@ export function createCareer(
 				season: created.state,
 				objectives: board.objectives,
 				verdicts: [],
+				history: [],
+				sacked: null,
 			},
 		},
 		facts: [

@@ -7,8 +7,10 @@ import { seasonBody } from "../competition/exhibition";
 import { seasonOverview } from "../competition/season-overview";
 import { projectSchedule } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
-import type { CareerState } from "./career";
+import type { Career, CareerState } from "./career";
 import { boardObjectives } from "./objectives";
+import { boardTrust } from "./sacking";
+import { currentSeason } from "./sacking-state";
 
 // The career's own queries (plan 14): its home, and the teams to pick from
 // before it exists.
@@ -36,6 +38,22 @@ function nextSeries(
 	};
 }
 
+/** The board's trust and what moved it, from the verdicts so far (T4). */
+function boardOf(career: Career) {
+	const current = currentSeason(career);
+	const { trust, steps } = boardTrust([
+		...career.history,
+		...(current ? [current] : []),
+	]);
+	return {
+		trust,
+		steps: steps.map((step) => ({
+			...step,
+			objectives: step.objectives.map(({ id, met }) => ({ id, met })),
+		})),
+	};
+}
+
 /** The `career.overview` query: `null` before `career.create` (I1). */
 export function careerOverview({ career }: CareerState): CareerOverview | null {
 	if (!career) return null;
@@ -59,6 +77,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 			};
 		}),
 		recent: "recent" in profile ? profile.recent : [],
+		...(career.sacking && { board: boardOf(career) }),
 	};
 }
 
