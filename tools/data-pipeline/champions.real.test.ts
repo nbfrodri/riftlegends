@@ -235,3 +235,19 @@ it("M1: in every role, sorting the published power by quota gives the published 
 		);
 	}
 });
+
+it("publishes the hybrids as mixed, with a manual source (#1047)", () => {
+	const published = read("champions") as {
+		id: string;
+		damage: string;
+		split: number[];
+		traitSources: Record<string, string>;
+	}[];
+	const byId = new Map(published.map((champion) => [champion.id, champion]));
+	for (const id of ["Kaisa", "Varus", "Corki", "Kayle", "Katarina", "KogMaw"]) {
+		expect(byId.get(id)?.damage, id).toBe("mixed");
+		expect(byId.get(id)?.traitSources.damage, id).toBe("manual");
+	}
+	expect(byId.get("Kaisa")?.split).toEqual([60, 40, 0]);
+	expect(byId.get("Yasuo")?.traitSources.damage).toBeUndefined();
+});
