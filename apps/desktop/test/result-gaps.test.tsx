@@ -192,3 +192,18 @@ test.each([
 		expect(screen.getByText(call)).toBeTruthy();
 	},
 );
+
+test("photos, text and bar tracks share one size unit (#1083)", async () => {
+	await renderGaps();
+	const table = screen.getByRole("table", { name: "Diferencias por rol" });
+	const panel = table.closest("section")?.className ?? "";
+	// One unit, set once; photo and tracks are fixed multiples of it, so they
+	// grow in the same proportion as the text at every window size.
+	expect(panel).toMatch(/\[--u:clamp\(/);
+	expect(panel).toMatch(/\[--photo:calc\(var\(--u\)\*[\d.]+\)\]/);
+	expect(panel).toMatch(/\[--track:calc\(var\(--u\)\*[\d.]+\)\]/);
+	expect(table.className).toContain("text-(length:--u)");
+	// No pixel constant in the gap between photo and name.
+	const gap = table.querySelector("tr[data-role] td span.grid")?.className;
+	expect(gap).not.toMatch(/\+\s*\d+px/);
+});

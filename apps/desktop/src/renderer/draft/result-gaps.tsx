@@ -68,7 +68,7 @@ function Player(props: {
 	return (
 		<td className="px-0.5 py-0">
 			<span
-				className={`grid items-center gap-[calc(var(--photo)*0.25+4px)] ${left ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_auto]"}`}
+				className={`grid items-center gap-[calc(var(--u)*1.05)] ${left ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_auto]"}`}
 			>
 				{left ? parts : parts.reverse()}
 			</span>
@@ -217,9 +217,10 @@ export function GapsTable(props: {
 
 	return (
 		// #1016: a size container; its height shares out the five rows and its
-		// width keeps the names whole, so photos, text and bars follow the panel.
+		// width keeps the names whole. #1083: one unit (--u) sizes the text, and
+		// photos and bar tracks are multiples of it, so all three scale together.
 		<section
-			className={`flex min-h-0 flex-col bg-panel px-3 py-3 [container-type:size] short:py-2 [--photo:clamp(26px,min(14cqh,6.5cqw),72px)] [--track:clamp(20px,4.5cqw,64px)] [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)] ${props.className ?? ""}`}
+			className={`flex min-h-0 flex-col bg-panel px-3 py-3 [container-type:size] short:py-2 [--u:clamp(12px,min(5cqh,2.3cqw),30px)] [--photo:calc(var(--u)*2.5)] [--track:calc(var(--u)*1.9)] [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)] ${props.className ?? ""}`}
 		>
 			<div className="flex items-baseline justify-between gap-2">
 				<h2 className="whitespace-nowrap font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading">
@@ -233,7 +234,7 @@ export function GapsTable(props: {
 			</div>
 			<table
 				aria-label={props.name}
-				className="mt-0.5 w-full flex-1 table-fixed text-[clamp(12px,min(5cqh,2.3cqw),21px)] tabular-nums"
+				className="mt-0.5 w-full flex-1 table-fixed text-(length:--u) tabular-nums"
 			>
 				{/* Percentages, so the centre column keeps its place in every row. */}
 				<colgroup>

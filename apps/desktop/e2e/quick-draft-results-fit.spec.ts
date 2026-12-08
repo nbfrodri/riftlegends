@@ -425,6 +425,24 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 				await expectToFit(appWindow);
 				checked++;
 			}
+			if (screen === "game-plan") {
+				// #1085: every lever's reasons (keyword chips) fit, whole.
+				for (const size of sizes) {
+					await appWindow.setViewportSize(size);
+					await expectToFit(appWindow);
+					const lists = appWindow.getByRole("list", {
+						name: "Por qué este plan",
+					});
+					expect(await lists.count()).toBeGreaterThan(0);
+					for (const list of await lists.all())
+						await expect(list).toBeInViewport({ ratio: 1 });
+					await expect(
+						appWindow.getByRole("button", { name: "Jugar" }),
+					).toBeInViewport({ ratio: 1 });
+				}
+				await appWindow.setViewportSize({ width: 1366, height: 768 });
+				checked++;
+			}
 			if (screen === "match") {
 				await expectToFit(appWindow);
 				for (const team of ["Forge", "Shoal"])
@@ -505,7 +523,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 			}
 		},
 	);
-	expect(checked).toBe(4);
+	expect(checked).toBe(5);
 	expect([...seen]).toEqual(expect.arrayContaining(championNames));
 });
 
