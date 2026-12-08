@@ -1,6 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
 import { upAt } from "../presence";
-import { inhibitorDown, LANES, type MatchState, other } from "../state";
+import { inhibitorDown, type MatchState, other } from "../state";
 
 /**
  * How far a push or a window of `side` can go at a second of the game,
@@ -20,46 +20,46 @@ export const SHORT: Reach = { closing: false, pressing: false };
 const OPEN: Reach = { closing: true, pressing: true };
 
 /**
- * Inhibitors down that put super minions in enough lanes to end the game
- * without anyone fighting: the defenders cannot clear them all (E9, #1133).
+ * Players more than the defenders that a side needs up to go past what it
+ * closes with: five against three (C1, E8, #1133).
  */
-export const SUPER_MINIONS_FROM = 2;
-
-/** Whether `loser` has the inhibitors down at `at` that bring the super minions. */
-export function superMinions(
-	loser: Pick<MatchState["blue"], "inhibitors">,
-	at: number,
-) {
-	return (
-		LANES.filter((lane) => loser.inhibitors[lane] > at).length >=
-		SUPER_MINIONS_FROM
-	);
-}
+const LEAD = 2;
 
 /**
  * The reach of `side` at second `at`: from the 21st minute on, it closes
- * against `closeWithUp` defenders up and takes a first inhibitor against one
- * more; with one down already, the base is open and the rest fall as they come.
+ * against `closeWithUp` defenders up. A first inhibitor falls against one
+ * more, and so does the nexus with the baron's buff (C1), but only to a side
+ * that has a lead of two players: five against three. With one inhibitor down
+ * already, the base is open and the rest fall as they come.
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
- * are worth nothing to a team that cannot press on. A baron or an elder gives
- * no defender more: the games it ended with defenders up were not the ones the
- * pros end (K21, #1133).
+ * are worth nothing to a team that cannot press on.
+ *
+ * The baron's buff counts until its last minute: games a four-against-three
+ * or a spent buff ended were not the ones the pros end (K21, K40, #1133).
  */
 export function reach(state: MatchState, side: Side, at: number): Reach {
 	if (state.minute < state.context.rules.conversion.nexusFrom) return SHORT;
 	const rival = other(side);
-	const defenders = upAt(state, at)[rival].length;
+	const up = upAt(state, at);
+	const defenders = up[rival].length;
+	const ahead = up[side].length - defenders >= LEAD;
 	const { closeWithUp } = state.context.rules.conversion;
+	const buffed = state[side].buffs.baron > state.minute + 1;
+	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
 	return {
-		closing: defenders <= closeWithUp,
-		pressing: defenders <= closeWithUp + 1 || inhibitorDown(state[rival], at),
+		closing: defenders <= closes,
+		pressing:
+			defenders <= closes ||
+			(ahead && defenders <= closeWithUp + 1) ||
+			inhibitorDown(state[rival], at),
 	};
 }
 
 /**
  * The reach of a push of `side` at second `at` against `loser`, as the
- * minute's pushes have left it: with the super minions of two lanes at its
- * walls, the base is open whoever defends it (E9, #1133).
+ * minute's pushes have left it: with an inhibitor of the rival down, its
+ * super minions are at the walls of the base and nobody who defends it stops
+ * them (E9, #1133).
  */
 export function pushReach(
 	state: MatchState,
@@ -67,8 +67,8 @@ export function pushReach(
 	loser: Pick<MatchState["blue"], "inhibitors">,
 	at: number,
 ): Reach {
-	const { nexusFrom } = state.context.rules.conversion;
-	return state.minute >= nexusFrom && superMinions(loser, at)
+	return state.minute >= state.context.rules.conversion.nexusFrom &&
+		inhibitorDown(loser, at)
 		? OPEN
 		: reach(state, side, at);
 }

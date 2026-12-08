@@ -102,12 +102,12 @@ export function withStructurePace(json: string): string {
 }
 
 // The v8 migration (plan 38, #1133): an inhibitor pays what this build says.
-// Two inhibitors down end the game by themselves now (super minions, E9), so
-// the gold of an inhibitor no longer has to carry the winner's lead (K16).
-// Frozen like the migration.
+// The games the closing rules of #1133 end earlier leave the winner a smaller
+// lead, and the gold of an inhibitor is what puts it back in K16. Frozen like
+// the migration.
 
 /** What an inhibitor pays its team. */
-const INHIBITOR_GOLD = 700;
+const INHIBITOR_GOLD = 1400;
 
 const inhibitorGoldSchema = z.looseObject({
 	match: z

@@ -3,13 +3,12 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import { lazy } from "../test/lazy";
-import { SUPER_MINIONS_FROM, superMinions } from "./contests/reach";
 import {
 	pushChance,
 	STRUCTURE_CONTESTS,
 	takeChance,
 } from "./contests/structures";
-import { defended } from "./fixtures/defended";
+import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
 import { createMatch, type MatchState } from "./state";
@@ -157,9 +156,14 @@ describe("C2 · a push takes the nexus only through the valve", () => {
 describe("E8 · a push takes the first inhibitor only when it nearly closes (#1115, #1133)", () => {
 	const { closeWithUp, nexusFrom } = content.conversion;
 	/** Red's three towers are down in every lane and its inhibitors stand. */
-	const open = (seed: number, alive: number, minute: number): MatchState => {
+	const open = (
+		seed: number,
+		alive: number,
+		minute: number,
+		blueDown = 0,
+	): MatchState => {
 		const state = createMatch(matchSetup({ seed }));
-		return defended(
+		const sieged = defended(
 			{
 				...state,
 				minute,
@@ -172,13 +176,14 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 			alive,
 			at(minute + 1, 0),
 		);
+		return outnumbered(sieged, blueDown, at(minute + 1, 0));
 	};
 	/** Inhibitors blue takes from red in the push of the minute after `minute`, over many seeds. */
-	const inhibitors = (alive: number, minute = 30) => {
+	const inhibitors = (alive: number, minute = 30, blueDown = 0) => {
 		let taken = 0;
 		for (let seed = 1; seed <= 150; seed++) {
 			const { events } = playMinute(
-				open(seed, alive, minute),
+				open(seed, alive, minute, blueDown),
 				STRUCTURE_CONTESTS,
 			);
 			taken += events.filter(
@@ -190,10 +195,12 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 
 	it("takes it against as many defenders as it closes with", () => {
 		expect(inhibitors(closeWithUp)).toBeGreaterThan(0);
+		expect(inhibitors(closeWithUp, 30, 1)).toBeGreaterThan(0);
 	});
 
-	it("takes it against one more, as a window does", () => {
+	it("takes it against one more only with a lead of two players: five against three", () => {
 		expect(inhibitors(closeWithUp + 1)).toBeGreaterThan(0);
+		expect(inhibitors(closeWithUp + 1, 30, 1)).toBe(0);
 	});
 
 	it("leaves it against two more", () => {
@@ -227,10 +234,10 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 	});
 });
 
-// Plan 38, E9 (#1133): two inhibitors down put super minions in two lanes, and
-// they end the game on their own: the nexus towers and the nexus are open to a
-// push however many defenders are up.
-describe("E9 · super minions open the base to a push with two inhibitors down (#1133)", () => {
+// Plan 38, E9 (#1133): an inhibitor down puts super minions at the walls of the
+// base, and they end the game on their own: the nexus towers and the nexus are
+// open to a push however many defenders are up.
+describe("E9 · super minions open the base to a push with an inhibitor down (#1133)", () => {
 	const fell = at(60, 0);
 	/** Red with all its towers down, its nexus towers standing and `down` inhibitors down. */
 	const sieged = (
@@ -276,37 +283,19 @@ describe("E9 · super minions open the base to a push with two inhibitors down (
 		return taken;
 	};
 
-	it("counts the inhibitors that are down at that second", () => {
-		const loss = (inhibitors: readonly [number, number, number]) => ({
-			towers: { top: 3, mid: 3, bot: 3 },
-			inhibitors: {
-				top: inhibitors[0],
-				mid: inhibitors[1],
-				bot: inhibitors[2],
-			},
-			nexusTowers: [0, 0] as const,
-		});
-		expect(SUPER_MINIONS_FROM).toBe(2);
-		expect(superMinions(loss([fell, 0, 0]), at(40, 0))).toBe(false);
-		expect(superMinions(loss([fell, fell, 0]), at(40, 0))).toBe(true);
-		expect(superMinions(loss([fell, fell, fell]), at(40, 0))).toBe(true);
-		// One of the two is back by then.
-		expect(superMinions(loss([fell, at(40, 0), 0]), at(40, 0))).toBe(false);
-	});
-
-	it("takes nexus towers and the nexus against five defenders", () => {
+	it("takes nexus towers and the nexus against five defenders with one or more inhibitors down", () => {
+		expect(baseTakes(1)).toBeGreaterThan(0);
 		expect(baseTakes(2)).toBeGreaterThan(0);
 		expect(baseTakes(3)).toBeGreaterThan(0);
 	});
 
-	it("does not with one inhibitor down: five defenders hold the base", () => {
-		expect(baseTakes(1)).toBe(0);
+	it("does not with the inhibitors up: five defenders hold the base", () => {
 		expect(baseTakes(0)).toBe(0);
 	});
 
 	it("not before the nexus can fall", () => {
 		const { nexusFrom } = content.conversion;
-		expect(baseTakes(2, nexusFrom - 2)).toBe(0);
-		expect(baseTakes(2, nexusFrom - 1)).toBeGreaterThan(0);
+		expect(baseTakes(1, nexusFrom - 2)).toBe(0);
+		expect(baseTakes(1, nexusFrom - 1)).toBeGreaterThan(0);
 	});
 });

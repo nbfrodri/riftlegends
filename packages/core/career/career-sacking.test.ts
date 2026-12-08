@@ -14,7 +14,7 @@ import {
 // and a sacked user has no club to play with.
 
 // In this seed the fictional league's only objective is missed (a grave failure).
-const missed = { team: "forge", content: "fictional", seed: 2 } as const;
+const missed = { team: "forge", content: "fictional", seed: 4 } as const;
 const met = { team: "forge", content: "fictional", seed: 1 } as const;
 
 /** A career whose earlier season history is `history`. */
