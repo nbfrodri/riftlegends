@@ -1527,3 +1527,39 @@ El resto de las bandas de `pnpm calibrate:match` (K4, K6, K19 barón, K20 márge
 | | 8.000 | 2.609 / 2.199 / 2.136 / 2.309 | 2.188 / 1.959 / 2.146 / 2.066 |
 
 Fuera de banda después, en los bloques 4.000 y 8.000 (el 0 pasa entero): K21 «cierre tras ace» en real-champions (74,3 y 75,8 frente a 73,8; la base daba 75,4 y 77,1), K16 P90 en real-champions y real del bloque 4.000 (20.472 y 20.816) y en el real del 8.000 (20.246); la base ya daba 20.298 en el real del bloque 4.000 y K16 P10 en packaged del bloque 8.000 (1.959). Son las dos bandas de K16 y el ace de real-champions, que ya estaban al borde con la base. Las bandas K18 y K19 se miden ahora con las 4.000 partidas (como K2 P95, K5, K16, K21 y K35): con 1.000 salían unas 25 pentakills y unas pocas tomas de inhibidor, y un solo hecho cambiaba el veredicto.
+
+### Anciano tras el alma (#905, 08-12-2026)
+
+Plan 35, issue 2. El anciano sale **6 min después del segundo del dragón del alma** y reaparece 6 min después de tomarlo; sin alma no hay anciano.
+
+| Tema | Qué quedó |
+| --- | --- |
+| Temporizador | `markObjective` fija el del anciano al marcar el cuarto dragón de un lado: segundo de la toma + `elder.respawn` (360). Antes del alma no se lee. |
+| Reglas | `elder.first` (2100) sale de `rules.json` y del contrato: el anciano solo tiene `respawn`. Cambia `content_version`. |
+| Carreras guardadas | Migración v9 (`withElderAfterSoul`): quita `elder.first` de la copia de las reglas y deja su `respawn`. Carrera congelada `schema-v8.sql`. |
+| Fosos | `pitTimers` no cambia: con alma, el foso del dragón dice «Anciano» y su segundo exacto. |
+| Versión | `SIM_VERSION` **34**; goldens regenerados. |
+
+**Antes y después (4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real):**
+
+| Medida | Límite | Antes | Después |
+| --- | --- | --- | --- |
+| K35 partidas con alma (%) | 47,8 ± 8 | 55,1 / 54,9 / 53,6 / 52,2 | igual |
+| K35 partidas con anciano (%) | 9,1 ± 8 (≤ 17,1) | 20,0 / 19,5 / 18,0 / 16,1 | 27,8 / 27,7 / 25,9 / 23,6 `!` (fallo esperado) |
+| K16 ventaja del ganador, P90 | ≤ 20.000 | 19.413 / 19.728 / 19.503 / 19.458 | 19.575 / 19.755 / 19.575 / 19.603 |
+| K21 cierre tras ace (%) | ≤ 73,8 | 72,8 / 71,4 / 72,7 / 73,4 | 71,6 / 70,8 / 72,0 / 73,6 |
+
+El resto de las bandas de `pnpm calibrate:match` se mueve menos de 0,5 pp (K16, menos de 400 de oro) y sigue en banda. K35 solo se comprueba en el pool real.
+
+**Por qué sube el anciano** (pool real, 2.000 partidas, frente a las 1.721 timelines pro):
+
+| Medida | Sim | Pro |
+| --- | --- | --- |
+| Minuto del alma (P10 / P50 / P90) | 20:55 / 25:58 / 30:59 | 23:12 / 28:37 / 36:09 |
+| Del alma al final, s (P10 / P50 / P90) | 66 / 339 / 902 | 85 / 254 / 547 |
+| Partidas con alma que duran 6 min más | 47 % | 33 % |
+| Anciano tomado si llega a salir | 92 % | 57 % |
+
+Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min y eso tapaba que el sim toma los dragones antes que el pro (K35, primer dragón P50, ya es fallo esperado). Con la regla del parche, el alma llega 2,5 min antes que en el pro y la partida sigue más tiempo tras ella.
+
+**Decisión del usuario (08-12):** se mantiene la regla del parche. K35 anciano (pool real) pasa a `test.fails`, sin tocar su límite, hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197) (los dragones no siempre se disputan al salir, la causa) y la cadena de dragones (#910 a #912). K6 participación del top P10 (pool real) estaba en el escalón de 1/11 de su límite: con 1.000 partidas daba 9,09 frente a 9 y con 4.000 da 7,7, así que se mide con las 4.000, como K2 P95, K5, K16, K18, K19, K21 y K35.
