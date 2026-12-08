@@ -94,3 +94,84 @@ describe("starting reputation (R2)", () => {
 	});
 });
 
+const fact = (type: string, body: object) => ({ type, ...body });
+const standing = (teams: string[]) =>
+	teams.map((team, index) => ({ team, rank: index + 1 }));
+
+/** A season of `lck` (strong) and `lta` (weak) where "me" plays in `lck`. */
+function season(year: number, finish: string[], title: boolean) {
+	const others = ["a", "b", "c"];
+	return [
+		fact("season.created", {
+			year,
+			humanTeam: "me",
+			competitions: [
+				{ id: "lck", kind: "league", stages: [{ id: "split" }] },
+				{ id: "lta", kind: "league", stages: [{ id: "split" }] },
+				{ id: "msi", kind: "international", stages: [{ id: "bracket" }] },
+			],
+			teams: [
+				{ id: "me", competition: "lck", rank: 1 },
+				{ id: "a", competition: "lck", rank: 2 },
+				{ id: "b", competition: "lta", rank: 8 },
+				{ id: "c", competition: "lta", rank: 9 },
+			],
+		}),
+		fact("match.ended", { winner: "me" }),
+		fact("competition.stageFinished", {
+			competition: "lta",
+			stage: "split",
+			standings: standing(["b", "c"]),
+		}),
+		fact("competition.stageFinished", {
+			competition: "lck",
+			stage: "split",
+			standings: standing(finish),
+		}),
+		fact("competition.stageFinished", {
+			competition: "msi",
+			stage: "bracket",
+			standings: standing(title ? ["me", ...others] : [...others, "me"]),
+		}),
+	];
+}
+
+const created = fact("career.created", { team: "me" });
+
+describe("reputation is not saved (R3)", () => {
+	it("is the same after any season when reopened from the facts", () => {
+		const facts = [
+			created,
+			...[0, 1, 2, 3, 4].flatMap((index) =>
+				season(2026 + index, index % 2 ? ["a", "me"] : ["me", "a"], index === 2),
+			),
+		];
+		const records = seasonRecords(facts);
+		expect(records).toHaveLength(5);
+		const per = 5;
+		for (let seasons = 0; seasons <= 5; seasons++) {
+			const prefix = facts.slice(0, 1 + seasons * per);
+			expect(reputationOfFacts(prefix).value).toBe(
+				reputationOfFacts([...prefix]).value,
+			);
+		}
+		// Reopening in the middle of a season changes nothing until it ends.
+		const middle = facts.slice(0, 1 + 4 * per + 2);
+		expect(reputationOfFacts(middle)).toEqual(
+			reputationOfFacts(facts.slice(0, 1 + 4 * per)),
+		);
+		expect(reputationOfFacts(facts).seasons).toBe(3);
+	});
+
+	it("reads titles, places and league levels from the facts", () => {
+		const [one] = seasonRecords([created, ...season(2026, ["me", "a"], true)]);
+		expect(one).toMatchObject({
+			season: 2026,
+			placement: 1,
+			teams: 2,
+		});
+		expect(one?.titles).toHaveLength(2);
+		expect(one?.level).toBeGreaterThan(5000);
+	});
+});
+
