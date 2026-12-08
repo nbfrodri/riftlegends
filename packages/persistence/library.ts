@@ -38,6 +38,7 @@ import {
 	exportCareer,
 	forgetProjections,
 	MAX_IMPORT_BYTES,
+	unpackImport,
 	uniqueName,
 } from "./transfer";
 
@@ -413,7 +414,8 @@ export function careerLibrary(
 			const part = `${path}.part`;
 			const invalid = () => new CareerFileError("career-invalid", id);
 			try {
-				if (!copyImport(from, part, maxBytes)) throw invalid();
+				if (!copyImport(from, part, maxBytes) || !unpackImport(part, maxBytes))
+					throw invalid();
 				const checked = checkImport(part);
 				if (checked.status !== "ok")
 					throw new CareerFileError(checked.status, id);

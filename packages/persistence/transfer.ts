@@ -1,21 +1,29 @@
 import {
 	closeSync,
+	createReadStream,
+	createWriteStream,
 	fsyncSync,
 	openSync,
+	readFileSync,
 	readSync,
+	rmSync,
 	statSync,
+	writeFileSync,
 	writeSync,
 } from "node:fs";
 import { isAbsolute } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
+import { pipeline } from "node:stream/promises";
+import { createGzip, gunzipSync } from "node:zlib";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
 import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
 
-// Exporting and importing a career file (plan 28, #810). The export is a
-// consistent copy made with SQLite's backup. An imported file is the user's
+// Exporting and importing a career file (plan 28, #810, #981). The export is a
+// consistent copy made with SQLite's backup, without the projections (a cache
+// that opening the career rebuilds) and gzipped. An imported file is the user's
 // and nothing trusts it: it is copied first, and the copy is read only as
 // data, with its schema compared to the ones this build writes (X5).
 
@@ -24,28 +32,47 @@ export const MAX_IMPORT_BYTES = 1024 ** 3;
 
 const HEADER = "SQLite format 3\0";
 
+/** The two bytes a gzip file starts with: the export since #981. */
+const GZIP_MAGIC = [0x1f, 0x8b];
+
 /**
  * Writes a consistent copy of the career at `path` to `to`, which main's save
- * dialog chose, as one file that needs no journal beside it. It is written
- * atomically (#973), so a failed export never leaves half a file nor removes
- * the one the user chose to write over, nor any other file of that folder.
+ * dialog chose: its SQLite without the projections tables, gzipped, as one
+ * file that needs no journal beside it (#981). It is written atomically
+ * (#973), so a failed export never leaves half a file nor removes the one the
+ * user chose to write over, nor any other file of that folder.
  */
 export async function exportCareer(path: string, to: string) {
 	await writeAtomic(to, async (part) => {
-		const db = new DatabaseSync(path);
+		// The plain copy lives next to the temporary and goes away with it.
+		const plain = `${part}.plain`;
 		try {
-			db.exec("PRAGMA query_only = ON");
-			await backup(db, part);
+			const db = new DatabaseSync(path);
+			try {
+				db.exec("PRAGMA query_only = ON");
+				await backup(db, plain);
+			} finally {
+				// As in `inspect`: the last connection removes the career's `-wal`.
+				db.exec("PRAGMA query_only = OFF");
+				db.close();
+			}
+			const copy = new DatabaseSync(plain);
+			try {
+				copy.exec("PRAGMA journal_mode = DELETE");
+				dropProjections(copy);
+				// Frees the pages the projections held.
+				copy.exec("VACUUM");
+			} finally {
+				copy.close();
+			}
+			await pipeline(
+				createReadStream(plain),
+				createGzip(),
+				createWriteStream(part),
+			);
 		} finally {
-			// As in `inspect`: the last connection removes the career's `-wal`.
-			db.exec("PRAGMA query_only = OFF");
-			db.close();
-		}
-		const copy = new DatabaseSync(part);
-		try {
-			copy.exec("PRAGMA journal_mode = DELETE");
-		} finally {
-			copy.close();
+			for (const suffix of ["", "-wal", "-shm", "-journal"])
+				rmSync(`${plain}${suffix}`, { force: true });
 		}
 	});
 }
@@ -91,6 +118,24 @@ export function copyImport(from: string, to: string, max: number): boolean {
 		closeSync(source);
 	}
 	return true;
+}
+
+/**
+ * Unpacks the gzip file at `path` in place when that is what it is (the
+ * export since #981); a SQLite file of the previous format stays as it is.
+ * False when it does not unpack, or past `max` bytes, which stops a file
+ * that is small but expands without end. The unpacked copy is read, as the
+ * file of the user is, only as data by `checkImport`.
+ */
+export function unpackImport(path: string, max: number): boolean {
+	try {
+		const bytes = readFileSync(path);
+		if (!GZIP_MAGIC.every((byte, i) => bytes[i] === byte)) return true;
+		writeFileSync(path, gunzipSync(bytes, { maxOutputLength: max }));
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /** The meta row of a career this build reads; v1 has no label columns. */

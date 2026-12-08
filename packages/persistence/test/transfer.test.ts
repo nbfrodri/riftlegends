@@ -1,5 +1,6 @@
 import {
 	chmodSync,
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
@@ -10,6 +11,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import fc from "fast-check";
@@ -114,9 +116,23 @@ const exported = async (careers: CareerLibrary, name = "c1.rlcareer") => {
 	return to;
 };
 
+/** The SQLite inside an exported file, written next to it as `<file>.sqlite`. */
+const unpacked = (path: string) => {
+	const plain = `${path}.sqlite`;
+	writeFileSync(plain, gunzipSync(readFileSync(path)));
+	return plain;
+};
+
+/** An export in the previous format (#810): the SQLite as is, not compressed. */
+const legacy = async (careers: CareerLibrary, name = "legacy.rlcareer") => {
+	const to = await exported(careers, name);
+	writeFileSync(to, gunzipSync(readFileSync(to)));
+	return to;
+};
+
 /** A copy of an exported career that `change` alters, as an attacker would. */
 const forged = async (change: (db: DatabaseSync) => void) => {
-	const from = await exported(saved(), "forged.rlcareer");
+	const from = await legacy(saved(), "forged.rlcareer");
 	const db = new DatabaseSync(from);
 	try {
 		change(db);
@@ -129,19 +145,45 @@ const forged = async (change: (db: DatabaseSync) => void) => {
 const notPosixRoot = process.platform === "win32" || process.getuid?.() === 0;
 
 describe("exporting a career (X1)", () => {
-	it("writes the career as one SQLite file with the same contents", async () => {
+	it("writes the career as one gzip file holding a SQLite with the same contents", async () => {
 		const careers = saved();
 		const to = await exported(careers);
-		expect(readFileSync(to).subarray(0, 16).toString()).toBe(
+		const bytes = readFileSync(to);
+		expect([...bytes.subarray(0, 2)]).toEqual([0x1f, 0x8b]);
+		expect(gunzipSync(bytes).subarray(0, 16).toString()).toBe(
 			"SQLite format 3\0",
 		);
-		expect(contents(to)).toEqual(contents(file("c1")));
-		expect(metaOf(to)).toEqual(metaOf(file("c1")));
+		const plain = unpacked(to);
+		expect(contents(plain)).toEqual(contents(file("c1")));
+		expect(metaOf(plain)).toEqual(metaOf(file("c1")));
 		// A standalone file: opening it does not need a `-wal` next to it.
-		expect(peek(to, (db) => db.prepare("PRAGMA journal_mode").get())).toEqual({
-			journal_mode: "delete",
-		});
-		expect(readdirSync(outside())).toEqual(["c1.rlcareer"]);
+		expect(peek(plain, (db) => db.prepare("PRAGMA journal_mode").get())).toEqual(
+			{ journal_mode: "delete" },
+		);
+		expect(readdirSync(outside()).sort()).toEqual([
+			"c1.rlcareer",
+			"c1.rlcareer.sqlite",
+		]);
+	});
+
+	it("leaves out the projections, which opening the career rebuilds (#981)", async () => {
+		const careers = saved();
+		const plain = unpacked(await exported(careers));
+		const tables = peek(plain, (db) =>
+			db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'").all(),
+		).map(({ name }) => String(name));
+		expect(tables.filter((name) => name.startsWith("projections_"))).toEqual(
+			[],
+		);
+		expect(tables).toEqual(expect.arrayContaining(["meta", "facts", "state"]));
+		// The career itself keeps its projections.
+		expect(Object.keys(projections(file("c1")))).toHaveLength(5);
+	});
+
+	it("is smaller than the career's SQLite", async () => {
+		const careers = saved();
+		const to = await exported(careers);
+		expect(statSync(to).size).toBeLessThan(statSync(file("c1")).size);
 	});
 
 	it("copies what an open career has only in its write-ahead log", async () => {
@@ -151,7 +193,7 @@ describe("exporting a career (X1)", () => {
 		persistCommand(store, toy.handle, session, add(session, 5), snapshot);
 		const to = join(outside(), "open.rlcareer");
 		await careers.export("c1", to);
-		expect(contents(to)).toEqual(contents(file("c1")));
+		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
 		expect(store.load().position).toBe(4);
 		store.close();
 	});
@@ -160,7 +202,7 @@ describe("exporting a career (X1)", () => {
 		const to = join(outside(), "c1.rlcareer");
 		writeFileSync(to, "an older file");
 		await saved().export("c1", to);
-		expect(contents(to)).toEqual(contents(file("c1")));
+		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
 	});
 
 	it("never touches a file of the user named like a temporary copy (#964)", async () => {
@@ -168,7 +210,7 @@ describe("exporting a career (X1)", () => {
 		const user = ["c1.rlcareer.part", "c1.rlcareer.part-journal"];
 		for (const name of user) writeFileSync(join(outside(), name), name);
 		const to = await exported(careers);
-		expect(contents(to)).toEqual(contents(file("c1")));
+		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
 		// A failed export: a folder where the file goes cannot be replaced.
 		const folderThere = join(outside(), "dir.rlcareer");
 		mkdirSync(folderThere);
@@ -177,7 +219,7 @@ describe("exporting a career (X1)", () => {
 			expect(readFileSync(join(outside(), name), "utf8")).toBe(name);
 		expect(readdirSync(folderThere)).toEqual([]);
 		expect(readdirSync(outside()).sort()).toEqual(
-			["c1.rlcareer", "dir.rlcareer", ...user].sort(),
+			["c1.rlcareer", "c1.rlcareer.sqlite", "dir.rlcareer", ...user].sort(),
 		);
 	});
 
@@ -488,7 +530,9 @@ describe("importing a career (X2, X3)", () => {
 	// never trusted, whatever their rows or their tables' shape.
 	it("rebuilds the projections of an imported file from its facts", async () => {
 		const careers = saved();
-		const from = await exported(careers);
+		// A file of the previous format, which still carried its projections.
+		const from = join(outside(), "old.rlcareer");
+		copyFileSync(file("c1"), from);
 		const db = new DatabaseSync(from);
 		db.exec(
 			"INSERT INTO projections_honours VALUES (2026, 'lec', 'forged');" +
@@ -502,9 +546,29 @@ describe("importing a career (X2, X3)", () => {
 		expect(projections(file("n1"))).toEqual(projections(file("c1")));
 	});
 
-	it("imports a file without projection tables", async () => {
+	it("imports the compressed export without projections as the same career", async () => {
 		const careers = saved();
-		const from = await exported(careers);
+		careers.import("n1", await exported(careers));
+		expect(contents(file("n1"))).toEqual(contents(file("c1")));
+		expect(projections(file("n1"))).toEqual(projections(file("c1")));
+		expect(careers.open("n1").load()).toEqual(careers.open("c1").load());
+	});
+
+	it("still imports a file of the previous format, not compressed", async () => {
+		const careers = saved();
+		const from = await legacy(careers);
+		expect(readFileSync(from).subarray(0, 16).toString()).toBe(
+			"SQLite format 3\0",
+		);
+		careers.import("n1", from);
+		expect(contents(file("n1"))).toEqual(contents(file("c1")));
+		expect(projections(file("n1"))).toEqual(projections(file("c1")));
+		expect(careers.open("n1").load()).toEqual(careers.open("c1").load());
+	});
+
+	it("imports a file of the previous format that has no projection tables", async () => {
+		const careers = saved();
+		const from = await legacy(careers);
 		const db = new DatabaseSync(from);
 		for (const name of [
 			"meta",
@@ -513,7 +577,7 @@ describe("importing a career (X2, X3)", () => {
 			"head_to_head",
 			"trajectory",
 		])
-			db.exec(`DROP TABLE projections_${name}`);
+			db.exec(`DROP TABLE IF EXISTS projections_${name}`);
 		db.close();
 
 		careers.import("n1", from);
@@ -577,13 +641,47 @@ describe("refusing a file that is not a career of this build (X2, X5)", () => {
 	});
 
 	it("refuses a truncated career", async () => {
-		const from = await exported(saved());
+		const from = await legacy(saved());
 		truncateSync(from, Math.floor(statSync(from).size / 2) + 100);
 		expect(await refusal(from)).toBe("career-invalid");
 	});
 
-	it("refuses a file larger than the limit before reading it as SQLite", async () => {
+	it("refuses a truncated or corrupt compressed career and writes nothing", async () => {
 		const from = await exported(saved());
+		const bytes = readFileSync(from);
+		const cut = join(outside(), "cut.rlcareer");
+		writeFileSync(cut, bytes.subarray(0, Math.floor(bytes.length / 2)));
+		expect(await refusal(cut)).toBe("career-invalid");
+		const flipped = join(outside(), "flipped.rlcareer");
+		const damaged = Buffer.from(bytes);
+		damaged[Math.floor(damaged.length / 2)] ^= 0xff;
+		writeFileSync(flipped, damaged);
+		expect(await refusal(flipped)).toBe("career-invalid");
+		const header = join(outside(), "header.rlcareer");
+		writeFileSync(header, bytes.subarray(0, 2));
+		expect(await refusal(header)).toBe("career-invalid");
+		const notSqlite = join(outside(), "text.rlcareer");
+		writeFileSync(notSqlite, gzipSync("not a database"));
+		expect(await refusal(notSqlite)).toBe("career-invalid");
+	});
+
+	it("refuses a compressed file that unpacks past the limit", async () => {
+		const from = join(outside(), "bomb.rlcareer");
+		writeFileSync(from, gzipSync(Buffer.alloc(2_000_000)));
+		expect(statSync(from).size).toBeLessThan(10_000);
+		expect(await refusal(from, 1_000_000)).toBe("career-invalid");
+	});
+
+	it("refuses a compressed career of a newer schema", async () => {
+		const from = await forged((db) =>
+			db.exec(`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`),
+		);
+		writeFileSync(from, gzipSync(readFileSync(from)));
+		expect(await refusal(from)).toBe("career-too-new");
+	});
+
+	it("refuses a file larger than the limit before reading it as SQLite", async () => {
+		const from = await legacy(saved());
 		expect(await refusal(from, statSync(from).size - 1)).toBe("career-invalid");
 	});
 
