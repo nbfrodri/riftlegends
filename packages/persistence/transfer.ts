@@ -58,6 +58,8 @@ export async function exportCareer(path: string, to: string) {
 			}
 			const copy = new DatabaseSync(plain);
 			try {
+				// A throwaway copy: nothing to sync until it is gzipped.
+				copy.exec("PRAGMA synchronous = OFF");
 				copy.exec("PRAGMA journal_mode = DELETE");
 				// Freed pages are zeroed, which gzip folds: no need for a VACUUM.
 				copy.exec("PRAGMA secure_delete = ON");
