@@ -288,10 +288,10 @@ function Recap(props: {
 									<KeyMoment game={game} />
 								</td>
 								<td className={`text-muted ${cell}`}>{clock(game.duration)}</td>
-								<td className={`text-right ${cell}`}>
+								<td className="px-1.5 py-1.5">
 									<Button
 										variant="secondary"
-										className="px-3 py-[3px] align-middle"
+										className="ml-auto flex px-3 py-[3px]"
 										aria-label={t("draft.result.recap.view", {
 											game: game.game,
 										})}
