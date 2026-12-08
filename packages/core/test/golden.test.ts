@@ -19,7 +19,7 @@ import {
 	writeGoldens,
 } from "./golden";
 import { goldenCases } from "./golden-cases";
-import { seasonGoldenCase } from "./season-golden";
+import { seasonGoldenCase, seasonYearGoldenCase } from "./season-golden";
 
 const V1 = { sim: 1, content: 0 };
 const V2 = { sim: 2, content: 0 };
@@ -189,7 +189,7 @@ describe("committed goldens", () => {
 
 	test("are coherent with SIM_VERSION and CONTENT_VERSION", () => {
 		expect(
-			coherenceProblems(GOLDENS_DIR, undefined, [seasonGoldenCase]),
+			coherenceProblems(GOLDENS_DIR, undefined, [seasonGoldenCase, seasonYearGoldenCase]),
 		).toEqual([]);
 	});
 
