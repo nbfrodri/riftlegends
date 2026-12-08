@@ -126,6 +126,7 @@ describe("a career saved with other rules (P8)", () => {
 			upgraded(position + 1, sim - 1, sim),
 		]);
 	});
+
 	// #1160: a disk that cannot take the copy before the upgrade is
 	// `save-failed`, as for any other save, and the next load tries again.
 	it.runIf(process.platform !== "win32")(
