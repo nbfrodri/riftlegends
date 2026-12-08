@@ -146,8 +146,9 @@ describe("N6 · an even matchup changes nothing", () => {
 				"shoal-bot": 100,
 				"shoal-support": 100,
 			});
-			expect(play(0)).toEqual(play(100));
-			expect(facts(split, even, seed)).toEqual(play(0));
+			const none = play(0);
+			expect(play(100)).toEqual(none);
+			expect(facts(split, even, seed)).toEqual(none);
 		},
 	);
 });
