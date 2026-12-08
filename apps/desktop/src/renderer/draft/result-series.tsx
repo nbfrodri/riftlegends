@@ -14,6 +14,7 @@ import {
 	eventClock,
 	type GameResult,
 	gapsOfSeries,
+	leftTeamOf,
 	mostPlayed,
 	percent,
 } from "./result-data";
@@ -52,7 +53,9 @@ export function SeriesBanner(props: {
 			title={t("draft.result.victory", {
 				team: teamName(options, last.winner),
 			})}
-			side={last.winner === last.blue ? "blue" : "red"}
+			side={
+				last.winner === leftTeamOf(props.games, props.format) ? "blue" : "red"
+			}
 			crest={<ResultCrest team={last.winner} className="h-12 w-16" />}
 		>
 			<div className="flex items-center gap-6">
@@ -102,16 +105,17 @@ export function SeriesBanner(props: {
 export function Mvp(props: {
 	mvp: NonNullable<SeriesSummary["mvp"]>;
 	games: readonly GameResult[];
+	/** The colour of the MVP's team on this screen; by default its side in the last map. */
+	side?: "blue" | "red";
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
 	const { mvp } = props;
+	const side =
+		props.side ?? (props.games.at(-1)?.blue === mvp.team ? "blue" : "red");
 	const player = playerProfile(options, mvp.player);
 	const role = props.games[0]?.lines.find((l) => l.player === mvp.player)?.role;
 	const champion = mostPlayed(props.games, mvp.player);
-	// The series' colours are the last map's: the MVP plays for its winner (#437).
-	const last = props.games.at(-1);
-	const side = last && last.winner === last.red ? "red" : "blue";
 	const stats = [
 		{
 			label: t("draft.result.mvp.rating"),
@@ -216,14 +220,15 @@ function KeyMoment({ game }: { game: GameResult }) {
 function Recap(props: {
 	games: readonly GameResult[];
 	onOpen: (game: number) => void;
+	leftTeam: string;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
 	const { games } = props;
-	// The header's order: the last map's blue team on the left, in every row.
-	const last = games.at(-1);
-	const teamA = last?.blue ?? "";
-	const teamB = last?.red ?? "";
+	// The header's order: its first team on the left, in every row.
+	const teamA = props.leftTeam;
+	const teamB =
+		games[0]?.blue === teamA ? games[0].red : (games[0]?.blue ?? "");
 	let winsA = 0;
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
@@ -323,20 +328,26 @@ export function SeriesReport(props: {
 	games: readonly GameResult[];
 	summary: SeriesSummary | undefined;
 	onOpen: (game: number) => void;
+	/** The banner's first team, in blue; by default the last map's blue team. */
+	leftTeam?: string | undefined;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const teamA = props.games[0]?.blue ?? "";
+	const teamA = props.leftTeam ?? props.games.at(-1)?.blue ?? "";
 	const sideOf = (team: string) => (team === teamA ? "blue" : "red");
 	return (
 		<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-3">
 			{props.summary?.mvp && (
-				<Mvp mvp={props.summary.mvp} games={props.games} />
+				<Mvp
+					mvp={props.summary.mvp}
+					games={props.games}
+					side={sideOf(props.summary.mvp.team)}
+				/>
 			)}
 			<div className="grid min-h-0 flex-[1_0_auto] grid-cols-2 items-stretch gap-3">
-				<Recap games={props.games} onOpen={props.onOpen} />
+				<Recap games={props.games} onOpen={props.onOpen} leftTeam={teamA} />
 				<GapsTable
-					gaps={gapsOfSeries(props.games, props.summary)}
+					gaps={gapsOfSeries(props.games, props.summary, teamA)}
 					options={options}
 					sideOf={sideOf}
 					name={t("draft.result.gaps.name")}
