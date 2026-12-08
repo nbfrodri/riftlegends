@@ -20,7 +20,7 @@ test("restricts the renderer to local resources, cached asset images and the bun
 		"default-src 'none'",
 		"font-src 'self'",
 		"form-action 'none'",
-		"img-src 'self' rl-asset: rift-asset:",
+		"img-src 'self' rift-asset:",
 		// The background music plays from its bundled files (#835).
 		"media-src 'self'",
 		"script-src 'self'",

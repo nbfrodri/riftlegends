@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { expect, test } from "./fixtures";
 import { waitForCaptureAssets } from "./visual/capture";
 
@@ -13,7 +15,7 @@ test("preserves the exact CSP in the distributed renderer", async ({
 		appWindow.locator('meta[http-equiv="Content-Security-Policy"]'),
 	).toHaveAttribute(
 		"content",
-		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rl-asset: rift-asset:; media-src 'self'; base-uri 'none'; form-action 'none'",
+		"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' rift-asset:; media-src 'self'; base-uri 'none'; form-action 'none'",
 	);
 });
 
@@ -130,7 +132,17 @@ test("exposes only ping, the system locale, the window controls, assets, display
 
 test("T3: loads both bundled Caja fonts while offline", async ({
 	appWindow,
-}) => {
+}, testInfo) => {
+	const source = join(testInfo.outputPath("profile"), "assets", "cdragon");
+	await mkdir(join(source, "1.2", "champions"), { recursive: true });
+	await writeFile(
+		join(source, "1.2", "champions", "Ahri.png"),
+		Buffer.from(
+			"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=",
+			"base64",
+		),
+	);
+	await writeFile(join(source, "current.json"), '{"version":"1.2"}');
 	const context = appWindow.context();
 	const requests: string[] = [];
 	context.on("request", (request) => requests.push(request.url()));
@@ -138,6 +150,15 @@ test("T3: loads both bundled Caja fonts while offline", async ({
 	await appWindow.reload();
 	await expect(appWindow.getByRole("main")).toBeAttached();
 	await waitForCaptureAssets(appWindow);
+	// An image from the app's own cache is not an external request.
+	expect(
+		await appWindow.evaluate(async () => {
+			const image = new Image();
+			image.src = "rift-asset://cdragon/champions/Ahri.png";
+			await image.decode();
+			return image.naturalWidth;
+		}),
+	).toBe(1);
 	const loaded = await appWindow.evaluate(() => {
 		return [...document.fonts]
 			.filter((face) => face.status === "loaded")
@@ -146,7 +167,7 @@ test("T3: loads both bundled Caja fonts while offline", async ({
 	expect(loaded).toEqual(
 		expect.arrayContaining(["Unbounded Variable", "Archivo Variable"]),
 	);
-	expect(requests.filter((url) => !/^(file:|rl-asset:)/.test(url))).toEqual([]);
+	expect(requests.filter((url) => !/^(file:|rift-asset:)/.test(url))).toEqual([]);
 });
 
 test("visual readiness rejects missing Caja fonts even when the font set is ready", async ({
