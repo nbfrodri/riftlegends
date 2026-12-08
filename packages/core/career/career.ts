@@ -50,6 +50,13 @@ export interface Career {
 	/** The set the career copied, and its copy: later loads never change it. */
 	readonly set: ContentSet;
 	readonly content: SeasonContent;
+	/** Whether the board can sack the user: fixed, but for `enableSacking` (plan 14 §6). */
+	readonly sacking: boolean;
+	/**
+	 * Whether the user chose `sacking` when creating the career. A career saved
+	 * before the option has not, and can turn it on once.
+	 */
+	readonly sackingChosen: boolean;
 	readonly season: SeasonSession;
 	/** The board's objectives for the season (plan 14, O1). */
 	readonly objectives: readonly BoardObjective[];
@@ -99,7 +106,8 @@ export function createCareer(
 		team,
 		content: set,
 		seed,
-	}: { team: string; content: ContentSet; seed: number },
+		sacking,
+	}: { team: string; content: ContentSet; seed: number; sacking: boolean },
 ): Outcome<CareerState> {
 	if (state.career) return reject("wrong-action");
 	const content = state.setup.content[set]();
@@ -131,6 +139,8 @@ export function createCareer(
 				versions,
 				set,
 				content,
+				sacking,
+				sackingChosen: true,
 				season: created.state,
 				objectives: board.objectives,
 				verdicts: [],
@@ -143,6 +153,7 @@ export function createCareer(
 				team,
 				content: set,
 				seed,
+				sacking,
 				gameVersion: versions.game,
 				contentVersion: versions.content,
 				simVersion: versions.sim,
@@ -151,5 +162,20 @@ export function createCareer(
 			...created.facts,
 			{ type: "career.objectivesSet", ...board },
 		],
+	};
+}
+
+/**
+ * The `career.enableSacking` command (plan 14 §6, I6): only a career saved
+ * before the option, and only once. The option is fixed otherwise (D11).
+ */
+export function enableSacking(state: CareerState): Outcome<CareerState> {
+	const { career } = state;
+	if (!career || career.sacking || career.sackingChosen)
+		return reject("wrong-action");
+	return {
+		ok: true,
+		state: { ...state, career: { ...career, sacking: true } },
+		facts: [{ type: "career.sackingEnabled" }],
 	};
 }

@@ -1,5 +1,6 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import { withRebuildingNexusTowers, withStructurePace } from "./rules";
+import { withSackingOption } from "./sacking";
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
@@ -86,6 +87,10 @@ UPDATE meta SET
 	// commit of a win by one player of this build in the rules of the content
 	// copy, always.
 	{ content: withStructurePace },
+	// v6 (plan 14 §6, #1097): the sacking option in the career's state. A
+	// career saved before it has it off and not chosen, so it can turn it on
+	// once. Frozen: it does not read the core's state type.
+	{ state: withSackingOption },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

@@ -63,6 +63,10 @@ const savedCareerState = z.strictObject({
 		schema: z.int().min(1),
 	}),
 	set: contentSet,
+	/** Whether the board can sack the user (plan 14 §6, D1). */
+	sacking: z.boolean(),
+	/** False in a career saved before the option, which can turn it on once. */
+	sackingChosen: z.boolean(),
 	objectives: z.array(boardObjective),
 	verdicts: z.array(verdict),
 	season: z.strictObject({

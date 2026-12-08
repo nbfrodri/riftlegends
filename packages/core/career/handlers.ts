@@ -5,7 +5,7 @@ import {
 	seasonStateWith,
 } from "../competition/handlers";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
-import { type CareerState, createCareer } from "./career";
+import { type CareerState, createCareer, enableSacking } from "./career";
 import { resolveObjectives } from "./objectives";
 import { careerOverview, careerTeams } from "./overview";
 
@@ -72,6 +72,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 	{
 		commands: {
 			"career.create": createCareer,
+			"career.enableSacking": enableSacking,
 			"season.playDay": inSeason(commands["season.playDay"]),
 			"season.playSeries": inSeason(commands["season.playSeries"]),
 			"season.simulateSeries": inSeason(commands["season.simulateSeries"]),

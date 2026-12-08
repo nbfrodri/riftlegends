@@ -59,6 +59,7 @@ describe("career.create in a career session (N1, N2)", () => {
 		expect(parsed.ok && parsed.command.payload).toEqual({
 			...career,
 			content: "real",
+			sacking: true,
 		});
 	});
 
