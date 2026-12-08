@@ -19,6 +19,16 @@ const season = (met: number, total: number, year = 1): SeasonResult => ({
 	})),
 });
 
+/** A season in which the board could not sack (D10, or the option was off). */
+const protectedSeason = (
+	met: number,
+	total: number,
+	year = 1,
+): SeasonResult => ({
+	...season(met, total, year),
+	protected: true,
+});
+
 /** Every number of met objectives of a season of 1 to 5 objectives. */
 const shapes = fc.integer({ min: 1, max: 5 }).chain((total) =>
 	fc.record({
@@ -92,7 +102,8 @@ describe("T2 calibration", () => {
 			fc.property(shapes, shapes, (first, second) => {
 				const a = season(first.met, first.total, 1);
 				const b = season(second.met, second.total, 2);
-				// A grave first season has already sacked the user at its own end.
+				// An unprotected grave season sacked at its own end, so no second
+				// season follows; a protected one is the next property.
 				fc.pre(!grave(a));
 				const one = boardTrust([b]).trust === 0;
 				expect(one).toBe(grave(b));
@@ -101,6 +112,31 @@ describe("T2 calibration", () => {
 			}),
 			{ numRuns: 500 },
 		);
+	});
+
+	it("a season the board could not sack never leaves the trust at zero for the next (D10, property)", () => {
+		fc.assert(
+			fc.property(shapes, shapes, (first, second) => {
+				const a = protectedSeason(first.met, first.total, 1);
+				const b = season(second.met, second.total, 2);
+				// A grave first season stays unsacked; the next one sacks only if grave.
+				expect(boardTrust([a, b]).trust === 0).toBe(grave(b));
+				expect(sackingReason([a, b])).toBe(grave(b) ? "grave" : null);
+			}),
+			{ numRuns: 500 },
+		);
+	});
+
+	it("a protected season with everything missed does not make half missed a repeat", () => {
+		expect(boardTrust([protectedSeason(0, 3, 1), season(2, 4, 2)]).trust).toBe(
+			boardTrust([season(2, 4, 2)]).trust,
+		);
+		expect(
+			sackingReason([protectedSeason(0, 3, 1), season(2, 4, 2)]),
+		).toBeNull();
+		expect(
+			sackingReason([protectedSeason(0, 3, 1), season(2, 5, 2)]),
+		).toBeNull();
 	});
 
 	it("an isolated failure never sacks, and the threshold sits one miss apart", () => {
