@@ -1139,6 +1139,8 @@
 	"draft.result.stats.player": "Player",
 	"draft.result.stats.champion": "Champion",
 	"draft.result.stats.kda": "K/D/A",
+	"draft.result.stats.cs": "CS",
+	"draft.result.stats.csm": "CS/min",
 	"draft.result.stats.gold": "Gold",
 	"draft.result.stats.damage": "Damage",
 	"draft.result.stats.dpm": "DPM",
