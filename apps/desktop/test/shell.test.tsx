@@ -125,6 +125,17 @@ test.each([
 	await screen.findByRole("navigation", { name: "Menú principal" });
 });
 
+test("#1038: the mode bar's Menú principal uses the menu icon, not the house", async () => {
+	const user = await openMenu();
+	await user.click(await screen.findByRole("button", { name: "Sandbox" }));
+	const bar = await modeBar();
+	const icon = within(bar)
+		.getByRole("button", { name: "Menú principal" })
+		.querySelector("svg");
+	expect(icon?.classList.contains("lucide-panels-top-left")).toBe(true);
+	expect(icon?.classList.contains("lucide-house")).toBe(false);
+});
+
 test("#862: Salir closes the window as its X does, with no confirmation", async () => {
 	vi.mocked(controls.close).mockClear();
 	const user = await openMenu();
