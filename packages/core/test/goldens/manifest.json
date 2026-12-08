@@ -7,6 +7,7 @@
 		"draft/2026.golden": "db0d6ecda1ecc746d40a02791c262fa6fd2369c2f34873822015ab8b6180d48e",
 		"draft-ai/7.golden": "6a88e2fa7ddd2138d91dd824f8c6a4178e589692b349aa3d886faef5048e2bf9",
 		"match/42.golden": "99bbda5c9cfc4991f22972b674e2b3db203478627c2e9effb4109c32c9c318dd",
-		"season/9.golden": "30bc4b23781df40d61b3e17d7242bf4be1769d6a370ee787c45b5a9fe8aade9f"
+		"season/9.golden": "30bc4b23781df40d61b3e17d7242bf4be1769d6a370ee787c45b5a9fe8aade9f",
+		"season-year/9.golden": "f02e8e0f4aec9edaf0fb58ae2fd32d45057983840f5b44c46436b13c3264d1d9"
 	}
 }

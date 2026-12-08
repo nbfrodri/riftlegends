@@ -46,6 +46,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/draft/properties.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
+		// A whole year played once (#429).
+		"packages/core/competition/season-year.test.ts",
 		// A season played and each AI series replayed twice (#852).
 		"packages/core/competition/season-compact.test.ts",
 		"packages/core/competition/season-standings.test.ts",
