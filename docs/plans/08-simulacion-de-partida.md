@@ -1545,7 +1545,7 @@ Plan 35, issue 2. El anciano sale **6 min después del segundo del dragón del a
 | Medida | Límite | Antes | Después |
 | --- | --- | --- | --- |
 | K35 partidas con alma (%) | 47,8 ± 8 | 55,1 / 54,9 / 53,6 / 52,2 | igual |
-| K35 partidas con anciano (%) | 9,1 ± 8 (≤ 17,1) | 20,0 / 19,5 / 18,0 / 16,1 | 27,8 / 27,7 / 25,9 / 23,6 `!` |
+| K35 partidas con anciano (%) | 9,1 ± 8 (≤ 17,1) | 20,0 / 19,5 / 18,0 / 16,1 | 27,8 / 27,7 / 25,9 / 23,6 `!` (fallo esperado) |
 | K16 ventaja del ganador, P90 | ≤ 20.000 | 19.413 / 19.728 / 19.503 / 19.458 | 19.575 / 19.755 / 19.575 / 19.603 |
 | K21 cierre tras ace (%) | ≤ 73,8 | 72,8 / 71,4 / 72,7 / 73,4 | 71,6 / 70,8 / 72,0 / 73,6 |
 
@@ -1561,3 +1561,5 @@ El resto de las bandas de `pnpm calibrate:match` se mueve menos de 0,5 pp (K16, 
 | Anciano tomado si llega a salir | 92 % | 57 % |
 
 Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min y eso tapaba que el sim toma los dragones antes que el pro (K35, primer dragón P50, ya es fallo esperado). Con la regla del parche, el alma llega 2,5 min antes que en el pro y la partida sigue más tiempo tras ella.
+
+**Decisión del usuario (08-12):** se mantiene la regla del parche. K35 anciano (pool real) pasa a `test.fails`, sin tocar su límite, hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197) (los dragones no siempre se disputan al salir, la causa) y la cadena de dragones (#910 a #912). K6 participación del top P10 (pool real) estaba en el escalón de 1/11 de su límite: con 1.000 partidas daba 9,09 frente a 9 y con 4.000 da 7,7, así que se mide con las 4.000, como K2 P95, K5, K16, K18, K19, K21 y K35.
