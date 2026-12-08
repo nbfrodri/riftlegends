@@ -62,6 +62,19 @@ const invalid = (path: string): HostResult => ({
 	error: { code: "invalid-command", params: { path } },
 });
 
+/** What a request whose handler threw answers: a bug, not a refusal (#1160). */
+const internalError: HostResult = {
+	ok: false,
+	error: { code: "internal-error", params: {} },
+};
+
+/** Logs a request whose handler threw, by its kind, with the error's stack. */
+export type Report = (kind: string, error: unknown) => void;
+
+const reportToLog: Report = (kind, error) => {
+	console.error(`The core failed to handle ${kind}`, error);
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -138,12 +151,14 @@ const createHost = (
 		library,
 		files,
 		close,
+		report,
 	}: {
 		/** The career library's operation, on files rather than sessions. */
 		library: (raw: unknown) => Promise<HostResult>;
 		/** Main's exports and imports, with the paths of its dialogs. */
 		files: ReturnType<typeof careerFiles>;
 		close: () => void;
+		report: Report;
 	},
 ) => {
 	let nextSessionId: number | undefined;
@@ -232,6 +247,31 @@ const createHost = (
 		return receive(message);
 	};
 
+	/** A request's op and, when its body names one, its kind or action. */
+	const kindOf = (message: unknown) => {
+		if (!isRecord(message)) return "a message";
+		const op = String(message.op);
+		try {
+			const raw = readBody(message.body);
+			const kind = isRecord(raw) ? (raw.kind ?? raw.action) : undefined;
+			return typeof kind === "string" ? `${op} ${kind}` : op;
+		} catch {
+			return op;
+		}
+	};
+
+	/** Every request gets one answer, even if its handler throws (#1160). */
+	const answer = async (message: unknown): Promise<HostReply> => {
+		try {
+			return await handleOne(message);
+		} catch (error) {
+			report(kindOf(message), error);
+			const id =
+				isRecord(message) && isSafeInteger(message.id) ? message.id : null;
+			return { id, result: internalError };
+		}
+	};
+
 	let queue: Promise<unknown> = Promise.resolve();
 
 	return {
@@ -239,11 +279,12 @@ const createHost = (
 		/**
 		 * Any message, exports and imports too. Each one is handled after the
 		 * ones that came before it, as `receive` does, even while an export
-		 * waits for its copy.
+		 * waits for its copy. It never rejects: a handler that throws answers
+		 * `internal-error`.
 		 */
 		handle(message: unknown): Promise<HostReply> {
-			const reply = queue.then(() => handleOne(message));
-			queue = reply.catch(() => {});
+			const reply = queue.then(() => answer(message));
+			queue = reply;
 			return reply;
 		},
 		/** Closes the files the sessions hold. */
@@ -287,11 +328,14 @@ export const createCoreHost = ({
 	careers,
 	gameVersion = "0.0.0",
 	content = packagedSets,
+	report = reportToLog,
 }: {
 	/** Folder of the career files; without it, a career cannot be saved. */
 	careers?: string | undefined;
 	gameVersion?: string | undefined;
 	content?: CareerOptions["content"];
+	/** Where a request whose handler threw is logged; the core's log by default. */
+	report?: Report;
 } = {}) => {
 	const library = careers === undefined ? undefined : careerLibrary(careers);
 	// An import that a closed or killed core did not finish (#810).
@@ -319,6 +363,7 @@ export const createCoreHost = ({
 			library: careersOperation(library, career.release),
 			files,
 			close: career.close,
+			report,
 		},
 	);
 };
