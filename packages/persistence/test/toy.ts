@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -186,4 +186,18 @@ export const tempDir = (): (() => string) => {
 		dir ??= mkdtempSync(join(tmpdir(), "rift-persistence-"));
 		return dir;
 	};
+};
+
+/**
+ * Writes the frozen career of a SQL file (`fixtures/<name>`) to `path`. The
+ * files of the old schemas insert row by row outside a transaction, and each
+ * insert would wait for the disk (2 s of the 5 s of a test on Windows), so the
+ * file is written without syncing: it is closed before anything reads it.
+ */
+export const writeFrozen = (path: string, name: string): string => {
+	const db = new DatabaseSync(path);
+	db.exec("PRAGMA synchronous = OFF");
+	db.exec(readFileSync(join(import.meta.dirname, "fixtures", name), "utf8"));
+	db.close();
+	return path;
 };

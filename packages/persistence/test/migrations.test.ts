@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
 	CareerTooNew,
@@ -10,7 +9,16 @@ import {
 	recordOf,
 	SCHEMA_VERSION,
 } from "../index";
-import { add, content, meta, peek, snapshot, tempDir, toy } from "./toy";
+import {
+	add,
+	content,
+	meta,
+	peek,
+	snapshot,
+	tempDir,
+	toy,
+	writeFrozen,
+} from "./toy";
 
 // Plan 13, P7 (#730): a career of an earlier schema is migrated when it is
 // opened, in one transaction, and a career of a newer schema is not opened.
@@ -21,10 +29,7 @@ const fixtures = join(import.meta.dirname, "fixtures");
 
 /** Writes the frozen career of `name` (a SQL file) to the test's file. */
 function fixture(name = "schema-v1.sql") {
-	const db = new DatabaseSync(file());
-	db.exec(readFileSync(join(fixtures, name), "utf8"));
-	db.close();
-	return file();
+	return writeFrozen(file(), name);
 }
 
 /** Everything the file holds, table by table, and its schema. */
