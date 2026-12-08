@@ -195,3 +195,22 @@ describe("offers by reputation (R4)", () => {
 	});
 });
 
+describe("league strength weighs in (R5)", () => {
+	it("gives a title in a strong league more than in a weak one", () => {
+		const finish = (level: number) =>
+			reputation({
+				start: { ...club, level },
+				seasons: [record({ level, placement: 1, titles: [level] })],
+			});
+		expect(finish(strong).value).toBeGreaterThan(finish(weak).value);
+	});
+
+	it("gives the same place more in a strong league than in a weak one", () => {
+		const place = (level: number) =>
+			reputation({
+				start: club,
+				seasons: [record({ level, placement: 3 })],
+			});
+		expect(place(strong).value).toBeGreaterThan(place(weak).value);
+	});
+});
