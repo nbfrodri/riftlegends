@@ -1,6 +1,6 @@
 # Plan 39: cierre y peleas tardías
 
-- **Estado:** propuesto, pendiente de aprobación. Sale del diagnóstico de [#1192](https://github.com/nbfrodri/riftlegends/issues/1192) (09-12-2026, decisión del usuario: plan propio antes de implementar).
+- **Estado:** aprobado por el usuario (09-12-2026): el plan, los tres cambios de decisión de §5 y las bandas K44–K46. Sale del diagnóstico de [#1192](https://github.com/nbfrodri/riftlegends/issues/1192).
 - **Fase:** 3.5 (simulación). Paso de la cadena en serie justo después de #906 ([PR #1215](https://github.com/nbfrodri/riftlegends/pull/1215)).
 - **Depende de:** el [plan 08](08-simulacion-de-partida.md) (bandas K1–K22 y la [recalibración de #1133](08-simulacion-de-partida.md#recalibración-de-k21-y-k16-1133-08-12-2026)) y el [plan 38](38-estructuras-economia-y-cierre.md) (asedios, empujes y cierre). Cambia las decisiones 3 y 10 del plan 38 y la fórmula de bajas de la pelea (#366, #529).
 
@@ -19,7 +19,7 @@ Arreglar 1 y 2 sin 3 no sirve. Con las dos primeras juntas, K2 P95 sube a 53–5
 | Segundos de asedio de las torres del nexo y del nexo | Ritmo de las torres de calle y del inhibidor (cuadran con el pro) |
 | Empujes contra la base con defensores vivos (sustituye a E9) | Backdoor ([plan 36](36-backdoor.md)) |
 | Bajas de cada lado según el margen de la pelea, y frecuencia de peleas desde el minuto 14 | Autor, asistentes y víctimas de cada baja: siguen como hoy (#346) |
-| Agregados pro nuevos y bandas K41–K43 (a aprobar) | Posiciones en el mapa y tiempo de viaje |
+| Agregados pro nuevos y bandas K44–K46 | Posiciones en el mapa y tiempo de viaje |
 | Migración de la copia de las reglas de las carreras guardadas | Cambios de UI: la partida se ve igual |
 
 ## Cómo se le explica al jugador
@@ -109,13 +109,13 @@ Una pelea son las muertes separadas por 15 s como mucho (la definición de K20 y
 | K6 cuota de bajas, participación, asistencias por baja | Plan 08 | En verde | 3 |
 | K3, K4, K22, K35 | Plan 08 y plan 35 | Como estén (anciano de K35 en `test.fails` desde #905) | Vigilar: ninguna empeora |
 
-### Bandas nuevas (propuestas, a aprobar)
+### Bandas nuevas (aprobadas el 09-12)
 
-| Banda | Qué mide | Límite propuesto |
+| Banda | Qué mide | Límite |
 | --- | --- | --- |
-| K41 Forma de las peleas | Peleas desde el minuto 25: limpias y con 4+ muertos, pool real | A ≤ 10 pp del pro (67 / 23 %) |
-| K42 Línea del nexo | P50 del último inhibidor al nexo con dos torres del nexo después, pool real | A ≤ 5 s del pro (≈ 25 s) |
-| K43 Final con la base defendida | Partidas en que el perdedor acaba con 0 o 1 muertos | A ≤ 3 pp del pro (7,7 %) |
+| K44 Forma de las peleas | Peleas desde el minuto 25: limpias y con 4+ muertos, pool real | A ≤ 10 pp del pro (67 / 23 %) |
+| K45 Línea del nexo | P50 del último inhibidor al nexo con dos torres del nexo después, pool real | A ≤ 5 s del pro (≈ 25 s) |
+| K46 Final con la base defendida | Partidas en que el perdedor acaba con 0 o 1 muertos | A ≤ 3 pp del pro (7,7 %) |
 
 ## 4. Diseño
 
@@ -154,6 +154,8 @@ Una pelea son las muertes separadas por 15 s como mucho (la definición de K20 y
 
 ## 5. Decisiones aprobadas que cambian
 
+Los tres cambios, aprobados por el usuario (09-12-2026).
+
 | Decisión | Antes → después |
 | --- | --- |
 | Plan 38, decisión 3 (asedio por minuto) | Todo asedio se acelera con el minuto → todos menos las torres del nexo y el nexo, que tardan lo mismo a cualquier minuto (pro ≈ 25 s) |
@@ -182,8 +184,8 @@ Las demás se quedan: C1 (barón con cinco contra tres), E8 (primer inhibidor ce
 
 | # | Issue | Área | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- |
-| 1 | data: fight shape, nexus line and loser dead at the end from the 2026 pro timelines | `area:data-pipeline` | Agregados de K41–K43 en `timelines.json`, reproducibles desde la caché, sin datos por partida | — |
-| 2 | [#1192](https://github.com/nbfrodri/riftlegends/issues/1192) sim: close-out and late fight kills | `area:match` | N1–N3, D1–D3, F1–F6, P1–P2; bandas de §3 en verde en los bloques 0, 4.000 y 8.000 de los cuatro pools; K41–K43 si se aprueban; `SIM_VERSION`; guía y plan 08 al día | 1, #906 |
+| 1 | data: fight shape, nexus line and loser dead at the end from the 2026 pro timelines | `area:data-pipeline` | Agregados de K44–K46 en `timelines.json`, reproducibles desde la caché, sin datos por partida | — |
+| 2 | [#1192](https://github.com/nbfrodri/riftlegends/issues/1192) sim: close-out and late fight kills | `area:match` | N1–N3, D1–D3, F1–F6, P1–P2; bandas de §3 en verde en los bloques 0, 4.000 y 8.000 de los cuatro pools; K44–K46; `SIM_VERSION`; guía y plan 08 al día | 1, #906 |
 
 El issue 1 va en paralelo (sin `SIM_VERSION`). El 2 es el paso de la cadena justo después de #906 ([PR #1215](https://github.com/nbfrodri/riftlegends/pull/1215)) y antes de #338. Dentro de la rama se aplica en este orden, midiendo cada paso: causa 3 (peleas), causa 2 (súbditos) y causa 1 (línea del nexo). Las dos últimas solas rompen K2 y K40.
 
