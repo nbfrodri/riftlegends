@@ -133,6 +133,19 @@ describe("S1: the pre-series", { timeout: 60_000 }, () => {
 		).toBeTruthy();
 	});
 
+	test("«Cerrar» is a bordered secondary button, like «Que lo juegue el coach» (#1175)", async () => {
+		careers.create({ name: "Forge 2026" });
+		const opened = await openCareer();
+		const dialog = await toPreSeries(opened);
+		const close = dialog.getByRole("button", { name: "Cerrar" });
+		const delegate = dialog.getByRole("button", {
+			name: "Que lo juegue el coach",
+		});
+		expect(close.className).toContain("border-2");
+		expect(close.className).toContain("border-line");
+		expect(close.className).toBe(delegate.className);
+	});
+
 	test("says the season's head-to-head when they have met", async () => {
 		careers.create({ name: "Forge 2026" });
 		const apis = careers.apis();

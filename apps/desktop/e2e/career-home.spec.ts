@@ -97,4 +97,36 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		home.getByRole("region", { name: "Latest series" }).getByRole("button"),
 	).toHaveCount(5);
 	expect(await fits(appWindow)).toBe(true);
+
+	// #1169: a gap between the opponent and the stage lines, and the
+	// competition's logo (or the trophy) before its name, at both sizes.
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1920, height: 1080 },
+	]) {
+		await appWindow.setViewportSize(size);
+		const rows = home
+			.getByRole("region", { name: "Latest series" })
+			.getByRole("button");
+		const measured = await rows.evaluateAll((buttons) =>
+			buttons.map((button) => {
+				const [name, place] = [
+					button.querySelector("span.truncate.font-semibold"),
+					button.querySelector("span.truncate.text-muted"),
+				].map((el) => el?.getBoundingClientRect());
+				const logo = button
+					.querySelector('span[aria-hidden="true"] :is([role="img"], img)')
+					?.getBoundingClientRect();
+				return {
+					gap: name && place ? place.top - name.bottom : -99,
+					logoBeforeText: logo && place ? logo.right <= place.left + 1 : false,
+				};
+			}),
+		);
+		for (const { gap, logoBeforeText } of measured) {
+			expect(gap, `gap at ${size.width}px`).toBeGreaterThanOrEqual(4);
+			expect(logoBeforeText, `logo at ${size.width}px`).toBe(true);
+		}
+		expect(await fits(appWindow)).toBe(true);
+	}
 });

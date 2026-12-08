@@ -185,7 +185,7 @@ function Dialog({
 				{failure && <CoreErrorMessage error={failure} />}
 			</div>
 			<footer className="flex items-center gap-2 border-line border-t px-[clamp(20px,2.4vw,36px)] py-[clamp(12px,2vh,18px)]">
-				<Button variant="ghost" disabled={sending} onClick={onClose}>
+				<Button variant="secondary" disabled={sending} onClick={onClose}>
 					{t("career.preSeries.close")}
 				</Button>
 				<span className="flex-1" />

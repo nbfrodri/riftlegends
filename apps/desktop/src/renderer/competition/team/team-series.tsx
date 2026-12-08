@@ -1,9 +1,10 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { LeagueLogo } from "../../assets/league-logo";
 import { teamName, useSeriesOptions } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
-import { dayDate } from "../names";
+import { competitionLogoId, dayDate } from "../names";
 import { resultText, type TeamSeries } from "./team-text";
 
 // Every series of the season, newest first. Each one opens the read-only
@@ -58,7 +59,7 @@ export function TeamSeriesList({
 								className="press grid w-full cursor-pointer grid-cols-[4rem_minmax(0,1fr)_3rem_5.5rem] items-center gap-3 border-canvas border-b px-3 py-[clamp(8px,1.6vh,14px)] text-left text-[14px] outline-offset-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
 							>
 								<span className="text-muted tabular-nums">{date}</span>
-								<span className="flex min-w-0 flex-col leading-tight">
+								<span className="flex min-w-0 flex-col gap-1 leading-tight">
 									<span className="flex min-w-0 items-center gap-2">
 										<TeamCrest
 											id={entry.opponent}
@@ -67,8 +68,15 @@ export function TeamSeriesList({
 										/>
 										<span className="truncate font-semibold">{opponent}</span>
 									</span>
-									<span className="truncate text-[12px] text-muted">
-										{place}
+									<span className="flex min-w-0 items-center gap-1.5 text-[12px]">
+										<span aria-hidden="true" className="flex shrink-0">
+											<LeagueLogo
+												id={competitionLogoId(entry.competition)}
+												name={place}
+												className="size-4"
+											/>
+										</span>
+										<span className="truncate text-muted">{place}</span>
 									</span>
 								</span>
 								<span className="text-center font-display tabular-nums">
