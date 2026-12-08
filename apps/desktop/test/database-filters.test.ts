@@ -1,17 +1,3 @@
-import { threadCpuUsage } from "node:process";
-import {
-	CONTRACT_VERSION,
-	type ContentDatabase,
-	contentDatabase,
-} from "@rift-legends/contracts";
-import {
-	draftDispatcher,
-	draftStateWith,
-	loadRealContent,
-	openSession,
-	packagedDraftContent,
-	packagedMatchContent,
-} from "@rift-legends/core";
 import { describe, expect, test } from "vitest";
 import {
 	activeDatabaseFilters,
@@ -23,24 +9,8 @@ import {
 	isDatabasePresetOn,
 	toggleDatabasePreset,
 } from "../src/renderer/database/database-filters";
-
-function realDatabase(): ContentDatabase {
-	const { draft, match } = loadRealContent();
-	const session = openSession(
-		1,
-		draftStateWith(packagedDraftContent, packagedMatchContent, {
-			real: () => ({ content: draft, match }),
-		}),
-	);
-	const result = draftDispatcher.query(session, {
-		v: CONTRACT_VERSION,
-		kind: "content.database",
-		sessionId: 1,
-		params: { content: "real" },
-	});
-	if (!result.ok) throw new Error(JSON.stringify(result));
-	return contentDatabase.parse(result.view);
-}
+import { realDatabase } from "./real-database";
+import { watchedReads } from "./watched-reads";
 
 const database = realDatabase();
 const all = databasePlayers(database);
@@ -104,21 +74,17 @@ describe("filterDatabasePlayers", () => {
 		expect(filters).toEqual({ ...EMPTY_DATABASE_FILTERS, status: "starter" });
 	});
 
-	// Spike S2: a frame is 16.7 ms; filtering and sorting every player fits.
-	test("filters and sorts the whole list within a frame", () => {
-		const run = () =>
-			[...where({ roles: ["mid", "top"], rating: { min: 60 } })].sort(
-				(a, b) => b.level - a.level,
-			);
-		run();
-		// The CPU time of this thread, not the wall clock: a busy machine pauses
-		// the test, but the code does the same work (#852, #941). The CPU clock
-		// counts in ticks of 1 to 16 ms, so it times a batch of runs.
-		const runs = 21;
-		const before = threadCpuUsage();
-		for (let index = 0; index < runs; index++) run();
-		const { user, system } = threadCpuUsage(before);
-		// Mean of 21 runs, in ms.
-		expect((user + system) / 1000 / runs).toBeLessThan(16.7);
+	test("filters the whole list in one pass, reading each field once", () => {
+		// The work, not the time (#1206): each player once, in order, and no
+		// field read twice. The time, under a frame (spike S2), is in
+		// filters.bench.test.ts.
+		const watch = watchedReads(all);
+		filterDatabasePlayers(watch.items, {
+			...EMPTY_DATABASE_FILTERS,
+			roles: ["mid", "top"],
+			rating: { min: 60 },
+		});
+		expect(watch.visits()).toEqual(all.map((_, index) => index));
+		expect(watch.mostReadsOfOneField()).toBe(1);
 	});
 });
