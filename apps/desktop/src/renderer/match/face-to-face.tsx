@@ -5,7 +5,7 @@ import { MIN_LEAD_SCALE } from "./face-to-face-gold-lead";
 import { FaceToFaceHeaders } from "./face-to-face-headers";
 import { FaceToFaceRow, type LanePlayer } from "./face-to-face-row";
 import { type TeamNames, useGoldFormat } from "./scoreboard";
-import type { SpellTimer } from "./spell-timers";
+import type { SpellTimer, UltTimer } from "./spell-timers";
 
 export type { LanePlayer } from "./face-to-face-row";
 
@@ -27,6 +27,7 @@ export function FaceToFace({
 	vision,
 	down,
 	spells,
+	ults,
 }: {
 	snapshot: MapSnapshot;
 	lineup: ReadonlyMap<string, LanePlayer>;
@@ -37,6 +38,8 @@ export function FaceToFace({
 	down?: ReadonlyMap<string, number> | undefined;
 	/** Each player's two summoner spells and their cooldowns (#374). */
 	spells?: ReadonlyMap<string, readonly SpellTimer[]> | undefined;
+	/** Each player's ultimate and its cooldown (#1183). */
+	ults?: ReadonlyMap<string, UltTimer> | undefined;
 }) {
 	const { t } = useTranslation();
 	const format = useGoldFormat();
@@ -85,6 +88,7 @@ export function FaceToFace({
 							vision={vision}
 							down={down}
 							spells={spells}
+							ults={ults}
 							names={names}
 							scale={scale}
 							format={format}

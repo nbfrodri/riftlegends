@@ -1,10 +1,22 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import type { EventPlayer } from "../src/renderer/match/event-player";
 import { ResourcesNote } from "../src/renderer/match/resources-note";
 import { renderInLocale } from "./render-in-locale";
 
-afterEach(cleanup);
+/** Whether the ultimate icons are cached (#1183); off by default. */
+const cache = vi.hoisted(() => ({ icons: false }));
+vi.mock("../src/renderer/assets", async (original) => ({
+	...(await original<typeof import("../src/renderer/assets")>()),
+	useAssetSrc: (source: string, path: string) =>
+		cache.icons ? `rift-asset://${source}/${path}` : undefined,
+}));
+
+afterEach(() => {
+	cleanup();
+	cache.icons = false;
+});
 
 /** The whole sentence is the marker's accessible name (#1014). */
 const said = (sentence: string) => screen.getByRole("img", { name: sentence });
@@ -197,4 +209,59 @@ test("never says the rivals were missing it too, nor uses the middle dot (#374)"
 	expect(
 		said("Contested without the Teleports of their top and their mid."),
 	).toBeTruthy();
+});
+
+/** #1183: who plays each role, so each ultimate shows its champion's icon. */
+const players = new Map<string, EventPlayer>(
+	(["top", "jungle", "mid", "bot", "support"] as const).flatMap((role) =>
+		(["blue", "red"] as const).map((side) => [
+			`${side}-${role}`,
+			{
+				role,
+				side,
+				handle: `${side} ${role}`,
+				champion: `${side}${role}`,
+				championName: `${role} of ${side}`,
+			},
+		]),
+	),
+);
+const withIcons = (blue: Role[], red: Role[]) => (
+	<ResourcesNote
+		event={{
+			kind: "fight",
+			side: "red",
+			onCooldown: { blue: blue.map(ult), red: red.map(ult) },
+		}}
+		players={players}
+	/>
+);
+
+test("#1183: each missing ultimate shows its champion's icon next to the role", async () => {
+	cache.icons = true;
+	const { container } = await renderInLocale(withIcons(["mid"], ["jungle"]));
+	const group = container.querySelector("[data-resource=ult]");
+	expect(
+		[...(group?.querySelectorAll("img") ?? [])]
+			.map((img) => img.getAttribute("src"))
+			.filter((src) => src?.includes("/ults/")),
+	).toEqual([
+		"rift-asset://cdragon/ults/redjungle.png",
+		"rift-asset://cdragon/ults/bluemid.png",
+	]);
+	expect(group?.textContent).not.toContain("Ult");
+	// The sentence stays the accessible name.
+	expect(
+		said(
+			"Fought without the ultimate of their jungle. The other side was missing the ultimate of their mid.",
+		),
+	).toBeTruthy();
+});
+
+test("#1183: without icons the word Ult stays, as before", async () => {
+	const { container } = await renderInLocale(withIcons(["mid"], []));
+	expect(container.querySelector("img")).toBeNull();
+	expect(container.querySelector("[data-resource=ult]")?.textContent).toContain(
+		"Ult",
+	);
 });
