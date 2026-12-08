@@ -80,6 +80,7 @@ Nada entra en `main` sin PR: el ruleset `protect-main` exige PR, solo admite squ
 - Núcleo, contratos, contenido y persistencia: tests unitarios y de propiedades (fast-check), golden tests por semilla y SQLite real en los tests de integración.
 - UI: tests de comportamiento de componentes antes de implementar, y un E2E con Playwright `_electron` para cada flujo de hito.
 - Bugs: primero un test de regresión que reproduzca el fallo.
+- **Ningún test intermitente.** Sin presupuestos medidos en tiempo de reloj en una máquina compartida ni esperas fijas: se espera a un evento o a un estado, y las simulaciones pesadas van al grupo lento. Un test nuevo o cambiado se ejecuta varias veces con la CPU cargada (`--repeat-each` o Vitest repetido) antes de abrir el PR. Un test intermitente se arregla en su causa, nunca subiendo su límite.
 - Excepción: los spikes desechables de la Fase 1.
 
 ## Reglas del núcleo (`packages/core`)
