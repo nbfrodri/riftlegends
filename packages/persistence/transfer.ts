@@ -59,9 +59,9 @@ export async function exportCareer(path: string, to: string) {
 			const copy = new DatabaseSync(plain);
 			try {
 				copy.exec("PRAGMA journal_mode = DELETE");
+				// Freed pages are zeroed, which gzip folds: no need for a VACUUM.
+				copy.exec("PRAGMA secure_delete = ON");
 				dropProjections(copy);
-				// Frees the pages the projections held.
-				copy.exec("VACUUM");
 			} finally {
 				copy.close();
 			}
