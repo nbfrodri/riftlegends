@@ -7,7 +7,7 @@ import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { pitTimers } from "./pits";
 import { gameSecond } from "./player-state";
-import { createMatch, type MatchState } from "./state";
+import { applyEvents, createMatch, type MatchState } from "./state";
 
 type Kind = PitTimers[keyof PitTimers]["objective"];
 
@@ -53,8 +53,9 @@ function minutesOf(seed: number) {
 
 // The packaged rules: dragon 300 s and every 300 s from its take, grubs 480 s
 // until 885 s, herald 900 s until 1185 s and only once, baron 1200 s and
-// elder 2100 s, both every 360 s from their take. Each counts to its exact
-// second (#904); minute m plays from second (m - 1) × 60.
+// every 360 s from its take, the elder 360 s after the soul and after each
+// take (#905). Each counts to its exact second (#904); minute m plays from
+// second (m - 1) × 60.
 const start = createMatch(matchSetup());
 const at = (minute: number, change: Partial<MatchState> = {}): MatchState => ({
 	...start,
@@ -90,20 +91,45 @@ describe("pit timers (#886)", () => {
 		});
 	});
 
-	it("with a soul the dragons end and the elder comes at its own timer", () => {
-		const soul = side({ dragons: 4 });
-		expect(pitTimers(at(26, soul)).dragon).toEqual({
+	it("with a soul the dragons end and the elder comes six minutes after it (#905)", () => {
+		// Blue's fourth dragon at 18:20: the elder at 24:20.
+		const soul = applyEvents(at(19, side({ dragons: 3 })), [
+			{
+				game: 1,
+				minute: 19,
+				second: 20,
+				kind: "dragon",
+				side: "blue",
+				zone: "dragon-pit",
+				kills: [],
+				gold: { blue: 0, red: 0 },
+				chance: 5000,
+				causes: [],
+			},
+		]);
+		expect(pitTimers({ ...soul, minute: 19 }).dragon).toEqual({
 			objective: "elder",
-			at: 2100,
+			at: 1460,
 			until: null,
 		});
-		expect(pitTimers(at(40, soul)).dragon).toMatchObject({
+		expect(pitTimers({ ...soul, minute: 26 }).dragon).toMatchObject({
 			objective: "elder",
-			at: 2400,
+			at: 1560,
 		});
+		// Taken at 31:30: back at 37:30.
 		expect(
-			pitTimers(at(45, { ...soul, ...timers({ elder: 2790 }) })).dragon,
-		).toMatchObject({ objective: "elder", at: 2790 });
+			pitTimers({ ...soul, minute: 32, ...timers({ elder: 2250 }) }).dragon,
+		).toMatchObject({ objective: "elder", at: 2250 });
+	});
+
+	it("with three dragons each the dragons go on and no elder comes", () => {
+		const level = {
+			...side({ dragons: 3 }),
+			red: { ...start.red, dragons: 3 },
+		};
+		expect(pitTimers(at(50, level)).dragon).toMatchObject({
+			objective: "dragon",
+		});
 	});
 
 	it("the grubs give way to the herald once taken or gone", () => {
@@ -177,20 +203,14 @@ describe("pit timers (#886)", () => {
 							});
 						}
 					}
-					events.filter(isObjective).forEach((e, i, taken) => {
+					events.filter(isObjective).forEach((e) => {
 						const timer = pits[PIT[e.kind]];
-						if (timer.objective === e.kind) {
-							expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(
-								timer.at,
-							);
-						} else {
-							// Only the soul changes a pit within a minute: its dragon
-							// lets the window after a fight go for the elder.
-							expect(e.kind).toBe("elder");
-							expect(taken.slice(0, i).some((t) => t.kind === "dragon")).toBe(
-								true,
-							);
-						}
+						// Nothing changes a pit within a minute: the elder comes six
+						// minutes after the soul (#905).
+						expect(timer.objective).toBe(e.kind);
+						expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(
+							timer.at,
+						);
 					});
 				});
 				expect(snapshots.at(-1)?.pits).toEqual(pitTimers(end));
