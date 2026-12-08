@@ -1,12 +1,16 @@
 import type { Fact } from "../server/dispatcher";
 
 // Projections of a career (plan 13, R1 and R2, #731): honours, player stats
-// per season and head-to-head, as a fold of its facts. The store adds the
+// per season, head-to-head and the manager's trajectory, as a fold of its facts. The store adds the
 // rows of each command to its `projections_*` tables, and can drop them and
 // fold every fact again.
 
 /** The only facts that change a projection; the store reads just these. */
 export const PROJECTED_FACTS = [
+	"career.created",
+	"career.objectiveResolved",
+	"career.offerAccepted",
+	"career.sacked",
 	"season.created",
 	"match.ended",
 	"competition.seriesRecorded",
@@ -15,7 +19,12 @@ export const PROJECTED_FACTS = [
 
 /** What the fold keeps between commands: the season being played. */
 export interface ProjectionContext {
-	readonly year: number;
+	/** The club the career manages, `null` for a season with no career. */
+	readonly team: string | null;
+	/** The day of the season reached by the last series recorded. */
+	readonly day: number;
+	/** `null` between `career.created` and the first season. */
+	readonly year: number | null;
 	/** The last stage of each competition: its first place wins the title. */
 	readonly finals: Readonly<Record<string, string>>;
 }
@@ -55,10 +64,45 @@ interface HeadToHead {
 	readonly games: readonly [number, number];
 }
 
+/**
+ * One step of the manager's trajectory (plan 14 §6, Y1): arriving at a club,
+ * a stage the club finished, an objective resolved or a sacking. `day` is the
+ * season day reached. Appended in the order of the facts.
+ */
+export type TrajectoryRow =
+	| {
+			readonly kind: "arrived";
+			readonly year: number;
+			readonly team: string;
+			readonly day: number;
+	  }
+	| {
+			readonly kind: "result";
+			readonly year: number;
+			readonly team: string;
+			readonly competition: string;
+			readonly stage: string;
+			readonly rank: number;
+	  }
+	| {
+			readonly kind: "objective";
+			readonly year: number;
+			readonly team: string;
+			readonly met: boolean;
+	  }
+	| {
+			readonly kind: "sacked";
+			readonly year: number;
+			readonly team: string;
+			readonly day: number;
+			readonly reason: string;
+	  };
+
 export interface Projections {
 	readonly honours: readonly Honour[];
 	readonly players: readonly PlayerStats[];
 	readonly headToHead: readonly HeadToHead[];
+	readonly trajectory: readonly TrajectoryRow[];
 }
 
 type Pair<T> = readonly [T, T];
@@ -80,6 +124,7 @@ interface MatchEnded {
 	})[];
 }
 interface SeriesRecorded {
+	day: number;
 	teams: Pair<string>;
 	score: Pair<number>;
 }
@@ -105,29 +150,70 @@ export function projectFacts(
 	facts: readonly Fact[],
 ): { context: ProjectionContext | null; rows: Projections } {
 	let current = context;
+	// The club of the career, which a season created before it cannot know.
+	let team = context?.team ?? null;
+	const trajectory: TrajectoryRow[] = [];
 	const honours: Honour[] = [];
 	const players = new Map<string, PlayerStats>();
 	const headToHead = new Map<string, HeadToHead>();
 	for (const fact of facts) {
+		if (fact.type === "career.created") {
+			team = String((fact as unknown as { team: string }).team);
+			// Kept in the context, so a batch that ends before the first season
+			// still hands the club on.
+			current = current
+				? { ...current, team }
+				: { team, day: 0, year: null, finals: {} };
+			continue;
+		}
 		if (fact.type === "season.created") {
 			const { year, competitions } = fact as unknown as SeasonCreated;
 			const finals = Object.fromEntries(
 				competitions.map(({ id, stages }) => [id, stages.at(-1)?.id ?? ""]),
 			);
-			current = { year, finals };
+			current = { team, day: 0, year, finals };
+			if (team) trajectory.push({ kind: "arrived", year, team, day: 0 });
 			continue;
 		}
 		// A quick-draft series belongs to no season.
-		if (!current) continue;
-		if (fact.type === "competition.stageFinished") {
-			const { year, finals } = current;
+		if (!current || current.year === null) continue;
+		const { year } = current as ProjectionContext & { year: number };
+		if (fact.type === "career.offerAccepted") {
+			const { to } = fact as unknown as { to: string };
+			team = to;
+			current = { ...current, team };
+			trajectory.push({ kind: "arrived", year, team, day: current.day });
+		} else if (fact.type === "career.sacked") {
+			const { reason } = fact as unknown as { reason: string };
+			if (team)
+				trajectory.push({
+					kind: "sacked",
+					year,
+					team,
+					day: current.day,
+					reason,
+				});
+		} else if (fact.type === "career.objectiveResolved") {
+			const { met } = fact as unknown as { met: boolean };
+			if (team) trajectory.push({ kind: "objective", year, team, met });
+		} else if (fact.type === "competition.stageFinished") {
+			const { finals } = current;
 			const { competition, stage, standings } =
 				fact as unknown as StageFinished;
 			const first = standings.find(({ rank }) => rank === 1);
 			if (finals[competition] === stage && first)
 				honours.push({ year, competition, team: first.team });
+			const own = standings.find((row) => row.team === team);
+			if (team && own)
+				trajectory.push({
+					kind: "result",
+					year,
+					team,
+					competition,
+					stage,
+					rank: own.rank,
+				});
 		} else if (fact.type === "match.ended") {
-			const { year } = current;
 			const {
 				winner,
 				duration,
@@ -149,8 +235,8 @@ export function projectFacts(
 				players.set(key, row as unknown as PlayerStats);
 			}
 		} else if (fact.type === "competition.seriesRecorded") {
-			const { year } = current;
 			const recorded = fact as unknown as SeriesRecorded;
+			current = { ...current, day: recorded.day };
 			const flip = recorded.teams[0] > recorded.teams[1];
 			const order = <T>([a, b]: Pair<T>): Pair<T> => (flip ? [b, a] : [a, b]);
 			const teams = order(recorded.teams);
@@ -174,6 +260,7 @@ export function projectFacts(
 			honours,
 			players: [...players.values()],
 			headToHead: [...headToHead.values()],
+			trajectory,
 		},
 	};
 }

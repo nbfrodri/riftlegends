@@ -1,0 +1,204 @@
+import { describe, expect, it } from "vitest";
+import type { Fact } from "../server/dispatcher";
+import { careerCore, playToTheEnd } from "./career.fixtures";
+import { projectFacts } from "./projections";
+import { trajectory } from "./trajectory";
+
+// Plan 14 §6.2, Y1 to Y3 (#1103): the manager's trajectory is a projection of
+// the career's facts: the club of each stretch of each season, its dates, the
+// results, the objectives, the titles and the sackings.
+
+let position = 0;
+const fact = (type: string, body: object = {}): Fact => ({
+	type,
+	position: position++,
+	...body,
+});
+
+const created = (team: string) => fact("career.created", { team });
+const season = (year: number) =>
+	fact("season.created", {
+		year,
+		competitions: [
+			{ id: "lck", stages: [{ id: "split" }, { id: "playoffs" }] },
+		],
+	});
+const played = (day: number) =>
+	fact("competition.seriesRecorded", {
+		day,
+		teams: ["a", "b"],
+		score: [2, 0],
+	});
+const finished = (stage: string, teams: string[]) =>
+	fact("competition.stageFinished", {
+		competition: "lck",
+		stage,
+		standings: teams.map((team, index) => ({ team, rank: index + 1 })),
+	});
+const resolved = (objective: string, met: boolean) =>
+	fact("career.objectiveResolved", { objective, met, placement: 1 });
+const accepted = (from: string, to: string) =>
+	fact("career.offerAccepted", { offerId: "o1", from, to });
+
+/** The trajectory of a career whose facts are `facts`. */
+const of = (...facts: Fact[]) => {
+	const { rows } = projectFacts(null, facts);
+	return trajectory(rows);
+};
+
+describe("career.trajectory (Y1)", () => {
+	it("gives one stretch for a career that never changes club", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			played(3),
+			resolved("split-1", true),
+			resolved("qualify", false),
+			finished("split", ["forge", "ember"]),
+			finished("playoffs", ["forge", "ember"]),
+		);
+		expect(stints).toEqual([
+			{
+				year: 2026,
+				team: "forge",
+				from: 0,
+				to: null,
+				results: [
+					{ competition: "lck", stage: "split", rank: 1 },
+					{ competition: "lck", stage: "playoffs", rank: 1 },
+				],
+				objectives: { met: 1, missed: 1 },
+				trophies: ["lck"],
+				sacked: null,
+			},
+		]);
+	});
+
+	it("keeps a stretch per season, in order", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			finished("playoffs", ["ember", "forge"]),
+			season(2027),
+			finished("split", ["forge", "ember"]),
+		);
+		expect(stints.map(({ year, team }) => [year, team])).toEqual([
+			[2026, "forge"],
+			[2027, "forge"],
+		]);
+		expect(stints[0]?.trophies).toEqual([]);
+		expect(stints[1]?.results).toEqual([
+			{ competition: "lck", stage: "split", rank: 1 },
+		]);
+	});
+
+	it("records a sacking in the stretch where it happened", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			resolved("split-1", false),
+			fact("career.sacked", { season: 2026, reason: "trust" }),
+		);
+		expect(stints[0]?.sacked).toEqual({ reason: "trust" });
+		expect(stints[0]?.objectives).toEqual({ met: 0, missed: 1 });
+	});
+
+	it("is empty for a quick draft with no career", () => {
+		expect(of(season(2026), played(1)).stints).toEqual([]);
+	});
+});
+
+describe("changing club mid-season (Y2)", () => {
+	it("splits the season in two stretches, each with its dates and results", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			played(10),
+			finished("split", ["forge", "ember"]),
+			accepted("forge", "ember"),
+			played(12),
+			resolved("playoffs", true),
+			finished("playoffs", ["ember", "forge"]),
+		);
+		expect(stints).toHaveLength(2);
+		expect(stints[0]).toMatchObject({
+			team: "forge",
+			from: 0,
+			to: 10,
+			results: [{ stage: "split", rank: 1 }],
+			objectives: { met: 0, missed: 0 },
+			trophies: [],
+		});
+		expect(stints[1]).toMatchObject({
+			team: "ember",
+			from: 10,
+			to: null,
+			results: [{ stage: "playoffs", rank: 1 }],
+			objectives: { met: 1, missed: 0 },
+			trophies: ["lck"],
+		});
+	});
+
+	it("keeps both stretches when the change is on the first day", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			accepted("forge", "ember"),
+		);
+		expect(stints.map(({ team, from, to }) => [team, from, to])).toEqual([
+			["forge", 0, 0],
+			["ember", 0, null],
+		]);
+	});
+
+	it("starts the next season with the new club", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			accepted("forge", "ember"),
+			season(2027),
+		);
+		expect(stints.at(-1)).toMatchObject({ year: 2027, team: "ember", from: 0 });
+	});
+});
+
+describe("an ended career (Y3)", () => {
+	it("keeps its trajectory after the sacking and the end", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			fact("career.sacked", { season: 2026, reason: "trust" }),
+			fact("career.waitingStarted", { until: "2027" }),
+			fact("career.ended", { reason: "unemployed" }),
+		);
+		expect(stints).toHaveLength(1);
+		expect(stints[0]?.sacked).toEqual({ reason: "trust" });
+	});
+});
+
+describe("on a played career", () => {
+	it("folds the same in one go and in two", () => {
+		const core = careerCore();
+		const facts = [
+			...core.send("career.create", {
+				team: "forge",
+				content: "fictional",
+				seed: 7,
+			}),
+			...playToTheEnd(core, "forge"),
+		] as Fact[];
+		const whole = projectFacts(null, facts);
+		const half = facts.length >> 1;
+		const first = projectFacts(null, facts.slice(0, half));
+		const second = projectFacts(first.context, facts.slice(half));
+		expect([...first.rows.trajectory, ...second.rows.trajectory]).toEqual(
+			whole.rows.trajectory,
+		);
+		const { stints } = trajectory(whole.rows);
+		expect(stints).toHaveLength(1);
+		expect(stints[0]?.team).toBe("forge");
+		expect(stints[0]?.results.length).toBeGreaterThan(0);
+		const { met, missed } = stints[0]?.objectives ?? { met: 0, missed: 0 };
+		expect(met + missed).toBeGreaterThan(0);
+	}, 60_000);
+});

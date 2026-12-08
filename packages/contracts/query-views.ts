@@ -4,6 +4,7 @@ import type {
 	CareerOverview,
 	CareerPlayerRecords,
 	CareerTeams,
+	CareerTrajectory,
 } from "./career";
 import type {
 	BracketView,
@@ -84,4 +85,6 @@ export interface QueryViews {
 	"career.headToHead": CareerHeadToHead | null;
 	/** `null` before `career.create`. */
 	"career.playerRecords": CareerPlayerRecords | null;
+	/** `null` before `career.create`. */
+	"career.trajectory": CareerTrajectory | null;
 }
