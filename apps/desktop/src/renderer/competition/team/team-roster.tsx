@@ -16,10 +16,10 @@ import { CountryFlag } from "../../draft/country-flag";
 import { useSeriesOptions } from "../../draft/session";
 import { levelColor, levelOf } from "../../level-scale";
 import { useContentDatabase } from "../season";
-import { dpmOf, type TeamProfile } from "./team-text";
+import { average, dpmOf, type TeamProfile } from "./team-text";
 
 // The roster with each player's season: photo (silhouette without one), flag,
-// role, level on the shared color scale, games and K/D/A.
+// role, level on the shared color scale, games, K/D/A per game and DPM.
 
 type Player = TeamProfile["players"][number];
 type Line = TeamProfile["stats"]["players"][number];
@@ -128,12 +128,16 @@ export function TeamRoster({
 				id: "kda",
 				header: t("competition.team.column.kda"),
 				value: (row) => (row.line ? kdaRatio(row.line) : -1),
-				cell: (row) =>
-					row.line
-						? `${row.line.kills}/${row.line.deaths}/${row.line.assists}`
-						: "—",
+				cell: (row) => {
+					const { line } = row;
+					return line
+						? [line.kills, line.deaths, line.assists]
+								.map((total) => average(total, line.games, i18n.language))
+								.join("/")
+						: "—";
+				},
 				numeric: true,
-				width: "7rem",
+				width: "8rem",
 			},
 			{
 				id: "dpm",
@@ -144,7 +148,7 @@ export function TeamRoster({
 				width: "5rem",
 			},
 		],
-		[t],
+		[t, i18n.language],
 	);
 	return (
 		<>

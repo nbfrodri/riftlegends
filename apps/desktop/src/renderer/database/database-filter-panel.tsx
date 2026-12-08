@@ -6,6 +6,7 @@ import {
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
+import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
 import {
 	ANY,
@@ -173,8 +174,13 @@ export function DatabaseFilterPanel(props: {
 				label={t("database.column.nationality")}
 				searchLabel={t("database.filters.nationalitySearch")}
 				anyLabel={t("database.filters.anyNationality")}
-				items={options.nationalities}
+				items={options.nationalities.map((item) => ({
+					...item,
+					icon: <CountryFlag country={item.value} decorative />,
+				}))}
 				value={filters.nationality}
+				// Framed, not filled: the flags keep their colours (#1041).
+				selection="outline"
 				onChange={(nationality) => set("nationality", nationality)}
 			/>
 		</FilterPanel>

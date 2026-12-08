@@ -24,3 +24,11 @@ test.each([undefined, "ZZ", "xx", "XK"])(
 		expect(screen.queryByRole("img")).toBeNull();
 	},
 );
+
+test("decorative flag is hidden from assistive tech and has no tooltip", async () => {
+	const { container } = await renderWithDraftCore(
+		<CountryFlag country="KR" decorative />,
+	);
+	expect(screen.queryByRole("img")).toBeNull();
+	expect(container.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+});

@@ -231,6 +231,7 @@ export function deriveChampionContent(
 					: "estimated",
 				ccKinds: profile.sources.cc,
 				split: profile.sources.split,
+				...(profile.sources.damage === "manual" ? { damage: "manual" } : {}),
 				kit: profile.sources.kit,
 			},
 		};
