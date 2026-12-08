@@ -1,0 +1,90 @@
+import { clamp, idiv } from "../math/int";
+
+// The board's trust and the sacking (plan 14 §6, S1 and S2). Pure and without
+// dice: the trust is a function of the seasons' verdicts, in fixed point, and
+// it reaches zero only after a grave failure (every objective of a season
+// missed) or a repeated one (more than half missed two seasons running).
+
+/** Full trust, which the board has at the start; the scale of the meter. */
+export const TRUST_MAX = 10000;
+
+/** What a season in which most objectives are met gives back, at most. */
+const GAIN = 1000;
+/** The share of the trust a season of more than half missed takes at least. */
+const REPEATED_LOSS = TRUST_MAX / 2;
+
+export interface SeasonResult {
+	readonly season: number;
+	/** The verdicts of the season's objectives, in the order they came. */
+	readonly objectives: readonly {
+		readonly id: string;
+		readonly met: boolean;
+	}[];
+}
+
+export interface TrustStep extends SeasonResult {
+	/** What the season added to the trust (negative: took away). */
+	readonly delta: number;
+	/** The trust after the season. */
+	readonly trust: number;
+}
+
+export interface BoardTrust {
+	readonly trust: number;
+	/** The seasons that count (the last two), each with what it moved. */
+	readonly steps: TrustStep[];
+}
+
+export type SackingReason = "grave" | "repeated";
+
+const missedOf = ({ objectives }: SeasonResult) =>
+	objectives.filter(({ met }) => !met).length;
+
+/** A season of more than half of its objectives missed. */
+const mostlyMissed = (result: SeasonResult) =>
+	missedOf(result) * 2 > result.objectives.length;
+
+/** A season with every one of its objectives missed. */
+const grave = (result: SeasonResult) =>
+	result.objectives.length > 0 && missedOf(result) === result.objectives.length;
+
+/**
+ * What one season does to the trust. Every missed objective costs more, and
+ * every met one gives back more. A grave season takes everything; a season of
+ * more than half missed takes at least half, so two in a row take all of it;
+ * a smaller failure takes at most a sixth, so it never adds up to a sacking
+ * with a failure that was not grave or repeated.
+ */
+function seasonDelta(result: SeasonResult): number {
+	const total = result.objectives.length;
+	if (total === 0) return 0;
+	if (grave(result)) return -TRUST_MAX;
+	const share = idiv(missedOf(result) * TRUST_MAX, total);
+	if (mostlyMissed(result))
+		return -(REPEATED_LOSS + idiv((share - REPEATED_LOSS) * 4, 5));
+	return idiv(GAIN * (TRUST_MAX - share), TRUST_MAX) - idiv(share, 6);
+}
+
+/**
+ * The board's trust after `seasons` (oldest first): only the last two count,
+ * so a failure is forgotten after a season in between (T3), and the trust
+ * never goes over full (a good season only repairs).
+ */
+export function boardTrust(seasons: readonly SeasonResult[]): BoardTrust {
+	let trust = TRUST_MAX;
+	const steps = seasons.slice(-2).map((result): TrustStep => {
+		const delta = seasonDelta(result);
+		trust = clamp(trust + delta, 0, TRUST_MAX);
+		return { ...result, delta, trust };
+	});
+	return { trust, steps };
+}
+
+/** Why the board would sack the user after `seasons`, or `null` (T2). */
+export function sackingReason(
+	seasons: readonly SeasonResult[],
+): SackingReason | null {
+	if (boardTrust(seasons).trust > 0) return null;
+	const last = seasons.at(-1);
+	return last && grave(last) ? "grave" : "repeated";
+}

@@ -294,7 +294,7 @@ El usuario aceptó las seis recomendaciones.
 
 ## 6. Ampliación: despido y cambios de club (#1059)
 
-- **Estado:** decisiones del usuario del 06-12-2026 recogidas en [§6.4](#64-decisiones-del-usuario-06-12-2026); pendiente de troceado en issues.
+- **Estado:** decisiones del usuario del 06-12-2026 recogidas en [§6.4](#64-decisiones-del-usuario-06-12-2026); troceado en issues; en curso (#1097 y #1098 hechos).
 - **Fase:** 6 (necesita la offseason y la segunda temporada, y los veredictos de la Fase 5).
 - **Decidido por el usuario (05-12-2026):** opción **«Despido y cambios de club»** al crear la carrera, **activada por defecto**. Con ella, la directiva puede despedirte si incumples los objetivos de forma grave; otros clubes te ofrecen banquillo según tu reputación; aceptar cambia de club y conserva la carrera. Despedido y sin ofertas, **esperas ofertas**; si se acaba el plazo, fin de la carrera. Sin la opción, los veredictos solo informan, como en la Fase 5.
 
@@ -420,6 +420,8 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas-próximamente)
 ### 6.3 Diseño
 
 **Hecho en #1097 (D1, D11, I6):** `sacking` en `career.create` (por defecto `true`), en `career.created` (opcional: las carreras antiguas no lo llevan) y en el estado guardado, junto a `sackingChosen` (falso en las carreras anteriores a la opción, que pueden llamar una vez a `career.enableSacking`; emite `career.sackingEnabled`). La migración v6 pone `sacking = false` y `sackingChosen = false` sin tocar los hechos. La columna de `meta` para `careers.list` se añade con la casilla y el estado «terminada» (#1104 y plan 28), cuando algo la lea.
+
+**Hecho en #1098 (T1 a T4, D7, D8, D10):** `career/sacking.ts` calcula la confianza (0 a 10.000, empieza llena) con enteros y sin RNG, solo con las dos últimas temporadas: una temporada con todos los objetivos incumplidos la vacía; una con más de la mitad incumplidos quita al menos la mitad, así que dos seguidas la vacían; una peor-que-nada pero menor quita como mucho una sexta parte; una buena solo repara. `Career.history` (veredictos de las temporadas anteriores, que llenará la offseason) y `Career.sacked` van en el estado guardado (migración v7, congelada en `schema-v6.sql`). `career.sacked { season, reason: "grave" | "repeated" }` sale en el mismo bloque que el último `career.objectiveResolved`; con la opción apagada o sin historial (primera temporada) no hay despido. Despedido, los comandos de la temporada dan `wrong-action`. `career.overview` lleva `board { trust, steps }` solo con la opción activa. **Pendiente de otros issues:** la protección de la primera temporada con un club nuevo (la fijará `career.acceptOffer`, #C1) y la UI (medidor, reunión).
 
 | Tema | Diseño |
 | --- | --- |
