@@ -53,7 +53,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | N1 | «Nueva carrera» pide nombre, equipo (selector del plan 14) e ironman (apagado), sin elegir contenido: siempre el real (#989); «Empezar» crea el fichero, manda `career.create` y abre el Inicio | Nombre vacío: «Equipo Año». Más de 60 caracteres: no deja escribir más. Dos carreras con el mismo nombre: válido, el id las distingue |
 | N2 | Nombre e ironman viven en `meta`, no en el estado del núcleo: no cambian hechos ni simulación | |
 | N3 | Ironman se elige solo al crear y una línea dice qué cambia ([P3](#5-decisiones-del-usuario-01-12-2026)) | No aparece en Ajustes ni en la carrera |
-| N4 | Si crear falla (disco lleno, `career.create` rechazado), no queda ningún fichero a medias | ES y EN. Proceso matado al crear: la carrera queda completa (con nombre e ironman) o no existe, porque etiqueta y primer comando van en una sola transacción (#967) |
+| N4 | Si crear falla (disco lleno, `career.create` rechazado), no queda ningún fichero a medias | ES y EN. Proceso matado al crear: la carrera queda completa (con nombre e ironman) o no existe, porque etiqueta y primer comando van en una sola transacción (#967). #975 corta el proceso en cada escritura de crear, guardar, copiar, exportar, restaurar, importar y migrar (`crash.test.ts`, `crash-migrate.test.ts`); encontró que entre abrir la conexión y confirmar quedaba un fichero vacío listado como dañado, así que crear escribe en `<id>.sqlite.part` y lo renombra al confirmar, ya sincronizado |
 
 ### Guardado continuo
 
