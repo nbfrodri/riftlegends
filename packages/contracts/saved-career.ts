@@ -69,6 +69,20 @@ const savedCareerState = z.strictObject({
 	sackingChosen: z.boolean(),
 	objectives: z.array(boardObjective),
 	verdicts: z.array(verdict),
+	/** The seasons before this one, with what each objective gave (plan 14 §6). */
+	history: z.array(
+		z.strictObject({
+			season: z.int(),
+			objectives: z.array(z.strictObject({ id: z.string(), met: z.boolean() })),
+		}),
+	),
+	/** Set when the board sacked the user: they have no club to play with. */
+	sacked: z
+		.strictObject({
+			season: z.int(),
+			reason: z.enum(["grave", "repeated"]),
+		})
+		.nullable(),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),

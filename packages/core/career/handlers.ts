@@ -5,16 +5,25 @@ import {
 	seasonStateWith,
 } from "../competition/handlers";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
-import { type CareerState, createCareer, enableSacking } from "./career";
+import {
+	type Career,
+	type CareerState,
+	createCareer,
+	enableSacking,
+} from "./career";
 import { resolveObjectives } from "./objectives";
 import { careerOverview, careerTeams } from "./overview";
+import { sackingReason } from "./sacking";
+import { currentSeason } from "./sacking-state";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
 
 /**
  * A season command on the career's season; before the career, `wrong-action`.
- * The board's verdicts that its results allow close the same block (plan 14, O3).
+ * The board's verdicts that its results allow close the same block (plan 14,
+ * O3), and the sacking they bring with the last one (§6, D7). A sacked user
+ * has no club to play with (D8).
  */
 const inSeason =
 	<P>(
@@ -23,6 +32,8 @@ const inSeason =
 	(state, payload) => {
 		const { career } = state;
 		if (!career)
+			return { ok: false, error: { code: "wrong-action", params: {} } };
+		if (career.sacked)
 			return { ok: false, error: { code: "wrong-action", params: {} } };
 		const outcome = handler(career.season, payload);
 		if (!outcome.ok) return outcome;
@@ -35,17 +46,18 @@ const inSeason =
 					career.verdicts.map(({ objective }) => objective),
 				)
 			: [];
+		const resolved = verdicts.length
+			? [...career.verdicts, ...verdicts]
+			: career.verdicts;
+		const sacked = sackedBy(
+			{ ...career, season, verdicts: resolved },
+			verdicts,
+		);
 		return {
 			ok: true,
 			state: {
 				...state,
-				career: {
-					...career,
-					season,
-					verdicts: verdicts.length
-						? [...career.verdicts, ...verdicts]
-						: career.verdicts,
-				},
+				career: { ...career, season, verdicts: resolved, sacked },
 			},
 			facts: [
 				...outcome.facts,
@@ -53,9 +65,27 @@ const inSeason =
 					type: "career.objectiveResolved",
 					...verdict,
 				})),
+				...(sacked && !career.sacked
+					? [{ type: "career.sacked", ...sacked }]
+					: []),
 			],
 		};
 	};
+
+/**
+ * The sacking the verdicts of this block bring: when the last objective of the
+ * season is resolved, the option is on, the trust is zero and it is not the
+ * first season (D10).
+ */
+function sackedBy(career: Career, fresh: readonly unknown[]): Career["sacked"] {
+	const { objectives, verdicts, history, sacking, sacked } = career;
+	if (sacked || !sacking || !fresh.length || history.length === 0)
+		return sacked;
+	if (verdicts.length < objectives.length) return sacked;
+	const season = currentSeason(career);
+	const reason = season && sackingReason([...history, season]);
+	return season && reason ? { season: season.season, reason } : null;
+}
 
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
