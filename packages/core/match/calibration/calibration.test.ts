@@ -7,6 +7,7 @@ import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { matchupProbes } from "./knowledge";
+import { lanePressureProbes } from "./lane-pressure";
 import { paceAggregate } from "./pace";
 import { pressureProbes } from "./pressure";
 import { KILL_SHARE, PARTICIPATION, PRO_GOLD } from "./pro-bands";
@@ -157,6 +158,29 @@ describe("K32 · matchup knowledge (#906)", () => {
 
 	it("K32 · with an even matchup, nothing changes", () => {
 		expect(matchupProbes(100, 0)).toEqual({ gain: 0, same: 100 });
+	}, 60_000);
+});
+
+// Estimated band of plan 34 (#907): equal control teams, team a's mid with
+// lane pressure 40 against the same mid at 80, 600 pairs of the same seed
+// (300 per side).
+describe("K31 · lane pressure (#907)", () => {
+	const probes = lazy(() => lanePressureProbes(600));
+
+	it("K31 · the mid at 80 has 150–500 more gold at minute 14 than at 40 (estimated)", () => {
+		const { gold } = probes();
+		expect(gold, `measured ${gold}`).toBeGreaterThanOrEqual(150);
+		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
+	}, 60_000);
+
+	it("K31 · his team wins 1–5 pp more (estimated)", () => {
+		const { gain } = probes();
+		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
+		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
+	}, 60_000);
+
+	it("K31 · the first mid lane contest is the same", () => {
+		expect(probes().sameFirst).toBe(600);
 	}, 60_000);
 });
 
