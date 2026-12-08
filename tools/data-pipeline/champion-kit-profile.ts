@@ -39,8 +39,11 @@ export function damageOf(
 	enchanter: boolean,
 ) {
 	if (enchanter) return "utility" as const;
-	if (split[0] >= 70) return "physical" as const;
-	if (split[1] >= 70) return "magic" as const;
+	// True damage counts for the larger of the other two types (#1148).
+	const [physical, magic, trueDamage] = split;
+	const side = physical >= magic ? trueDamage : 0;
+	if (physical + side >= 70) return "physical" as const;
+	if (magic + trueDamage - side >= 70) return "magic" as const;
 	return "mixed" as const;
 }
 

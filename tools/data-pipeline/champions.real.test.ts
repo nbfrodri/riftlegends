@@ -251,3 +251,57 @@ it("publishes the hybrids as mixed, with a manual source (#1047)", () => {
 	expect(byId.get("Kaisa")?.split).toEqual([60, 40, 0]);
 	expect(byId.get("Yasuo")?.traitSources.damage).toBeUndefined();
 });
+
+// Damage type of the champions whose kit the rule marked as mixed (#1148).
+// The source of each is the "Adaptive type" in the infobox of its League of
+// Legends Wiki page (community data, CC BY-SA); the rule fixes the ones whose
+// true damage was left out, and manualDamage the rest.
+it("publishes the damage type the wiki gives for the champions the rule marked as mixed (#1148)", () => {
+	const published = read("champions") as {
+		id: string;
+		damage: string;
+		traitSources: Record<string, string>;
+	}[];
+	const byId = new Map(published.map((champion) => [champion.id, champion]));
+	const physical = ["Fiora", "Gangplank", "Belveth"];
+	const magic = [
+		"Syndra",
+		"Chogath",
+		"Locke",
+		"Fizz",
+		"Sylas",
+		"Teemo",
+		"Viktor",
+		"Kassadin",
+		"Nidalee",
+		"Evelynn",
+		"Gwen",
+	];
+	for (const id of physical) expect(byId.get(id)?.damage, id).toBe("physical");
+	for (const id of magic) expect(byId.get(id)?.damage, id).toBe("magic");
+	for (const id of ["Fizz", "Teemo", "Gwen"]) {
+		expect(byId.get(id)?.traitSources.damage, id).toBe("manual");
+	}
+	expect(byId.get("Fiora")?.traitSources.damage).toBeUndefined();
+	expect(byId.get("Kaisa")?.damage).toBe("mixed");
+});
+
+it("publishes a damage type that agrees with the split, true damage counting for the larger type (#1148)", () => {
+	const published = read("champions") as {
+		id: string;
+		damage: string;
+		split: [number, number, number];
+	}[];
+	for (const { id, damage, split } of published) {
+		if (damage === "utility") continue;
+		const [physical, magic, trueDamage] = split;
+		const side = physical >= magic ? trueDamage : 0;
+		const expected =
+			physical + side >= 70
+				? "physical"
+				: magic + trueDamage - side >= 70
+					? "magic"
+					: "mixed";
+		expect(damage, `${id} ${split.join("/")}`).toBe(expected);
+	}
+});
