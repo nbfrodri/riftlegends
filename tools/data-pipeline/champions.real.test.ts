@@ -263,7 +263,7 @@ it("publishes the damage type the wiki gives for the champions the rule marked a
 		traitSources: Record<string, string>;
 	}[];
 	const byId = new Map(published.map((champion) => [champion.id, champion]));
-	const physical = ["Fiora", "Gangplank", "Belveth", "Irelia", "Tristana"];
+	const physical = ["Fiora", "Gangplank", "Belveth"];
 	const magic = [
 		"Syndra",
 		"Chogath",
@@ -279,9 +279,29 @@ it("publishes the damage type the wiki gives for the champions the rule marked a
 	];
 	for (const id of physical) expect(byId.get(id)?.damage, id).toBe("physical");
 	for (const id of magic) expect(byId.get(id)?.damage, id).toBe("magic");
-	for (const id of ["Irelia", "Tristana", "Fizz", "Teemo", "Gwen"]) {
+	for (const id of ["Fizz", "Teemo", "Gwen"]) {
 		expect(byId.get(id)?.traitSources.damage, id).toBe("manual");
 	}
 	expect(byId.get("Fiora")?.traitSources.damage).toBeUndefined();
 	expect(byId.get("Kaisa")?.damage).toBe("mixed");
+});
+
+it("publishes a damage type that agrees with the split, true damage counting for the larger type (#1148)", () => {
+	const published = read("champions") as {
+		id: string;
+		damage: string;
+		split: [number, number, number];
+	}[];
+	for (const { id, damage, split } of published) {
+		if (damage === "utility") continue;
+		const [physical, magic, trueDamage] = split;
+		const side = physical >= magic ? trueDamage : 0;
+		const expected =
+			physical + side >= 70
+				? "physical"
+				: magic + trueDamage - side >= 70
+					? "magic"
+					: "mixed";
+		expect(damage, `${id} ${split.join("/")}`).toBe(expected);
+	}
 });
