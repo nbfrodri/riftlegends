@@ -205,6 +205,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 						damageShare: 0,
 						rating: 0,
 						vision: 0,
+						csPerMinute: 0,
 					},
 				]),
 			) as Record<
@@ -217,6 +218,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 					rating: number;
 					/** Vision score per 30 minutes. */
 					vision: number;
+					/** CS per minute, from the map at the nexus' second (#1174). */
+					csPerMinute: number;
 				}
 			>;
 			let kills = 0;
@@ -245,6 +248,10 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				line[role].damageShare = (mine.damage / damage) * 100;
 				line[role].rating = mine.rating;
 				line[role].vision = (mine.vision * 1800) / matchDuration(events.at(-1));
+				const cs =
+					snapshots.at(-1)?.players.find((p) => p.player === mine.player)?.cs ??
+					0;
+				line[role].csPerMinute = (cs * 60) / matchDuration(events.at(-1));
 			}
 			return { kills, line, kinds: state.context[side].kinds };
 		});
