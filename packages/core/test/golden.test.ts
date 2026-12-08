@@ -189,7 +189,10 @@ describe("committed goldens", () => {
 
 	test("are coherent with SIM_VERSION and CONTENT_VERSION", () => {
 		expect(
-			coherenceProblems(GOLDENS_DIR, undefined, [seasonGoldenCase, seasonYearGoldenCase]),
+			coherenceProblems(GOLDENS_DIR, undefined, [
+				seasonGoldenCase,
+				seasonYearGoldenCase,
+			]),
 		).toEqual([]);
 	});
 
