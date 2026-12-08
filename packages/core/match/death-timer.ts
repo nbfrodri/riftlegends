@@ -1,5 +1,5 @@
-import type { MatchContent, Role } from "@rift-legends/contracts";
-import { ceilDiv, clamp, idiv, min, roundHalfEven } from "../math/int.ts";
+import type { MatchContent } from "@rift-legends/contracts";
+import { ceilDiv, clamp, min, roundHalfEven } from "../math/int.ts";
 
 type Rules = MatchContent["rules"];
 
@@ -29,18 +29,4 @@ export function respawnTime(
 	const brw = timer.brw[clamp(level, 1, MAX_LEVEL) - 1] as number;
 	const tenths = brw + roundHalfEven(brw * increase(timer, second), WHOLE);
 	return second + ceilDiv(tenths, 10);
-}
-
-/**
- * Level of a role at a second of the game: the median of the pro timelines
- * (#527) until #338 levels each player. The last minute serves longer games.
- */
-export function levelAt(
-	curve: Rules["levelCurve"],
-	role: Role,
-	second: number,
-): number {
-	const minutes = curve[role];
-	const tenths = minutes[min(idiv(second, 60), minutes.length - 1)];
-	return clamp(roundHalfEven(tenths as number, 10), 1, MAX_LEVEL);
 }

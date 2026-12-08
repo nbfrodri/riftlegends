@@ -42,10 +42,11 @@ describe("schema v1", () => {
 		// attributes of plan 34 (#901); v4, the rules of #904 in the content copy;
 		// v5, the gold of #1115 in it; v6, the sacking option in the state (#1097);
 		// v7, the board history and the sacking in it (#1098); v8, the gold of an
-		// inhibitor in the content copy (#1133).
-		expect(SCHEMA_VERSION).toBe(8);
+		// inhibitor in the content copy (#1133); v9, the levels and items of each
+		// player in it (#338).
+		expect(SCHEMA_VERSION).toBe(9);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 8,
+			schemaVersion: 9,
 			...meta,
 			gameDate: "2026-01-02",
 		});

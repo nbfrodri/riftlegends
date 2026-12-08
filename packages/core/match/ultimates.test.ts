@@ -3,8 +3,10 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
 import { edge } from "./contests/edge";
-import { levelAt } from "./death-timer";
+import { levelIn } from "./experience";
+import { leveled } from "./fixtures/progress";
 import { matchSetup } from "./fixtures/setup";
+import { hasteOf, itemsIn } from "./items";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
 import { numbersPoints, upAt, weightsOf } from "./presence";
@@ -24,7 +26,8 @@ const MINUTE = 20;
 const AT = gameSecond(MINUTE, 0);
 const CONTESTS = ["lane", "jungle", "fight", "objective", "siege"] as const;
 const base = createMatch(matchSetup());
-const at20: MatchState = { ...base, minute: MINUTE };
+// Everyone at a mid-game level: ranks come from each player's level (#338).
+const at20: MatchState = leveled({ ...base, minute: MINUTE }, 12);
 
 /** `state` with the ultimates of `roles` of `side` ready again at `readyAt`. */
 const cooling = (
@@ -147,8 +150,9 @@ describe("U2 · more ultimates ready never lower a side's chance (#339)", () => 
 			matchSetup({ red: { ...matchSetup().blue, team: "shoal" } }),
 		);
 		const cooled = ["mid", "top", "jungle"] as const;
-		const state = cooling({ ...mirror, minute: MINUTE }, "red", cooled);
-		const swapped = cooling({ ...mirror, minute: MINUTE }, "blue", cooled);
+		const level = leveled({ ...mirror, minute: MINUTE }, 12);
+		const state = cooling(level, "red", cooled);
+		const swapped = cooling(level, "blue", cooled);
 		expect(inContest(state, "fight").points).toBeGreaterThan(0);
 		for (const contest of CONTESTS) {
 			const points = inContest(state, contest).points;
@@ -160,7 +164,9 @@ describe("U2 · more ultimates ready never lower a side's chance (#339)", () => 
 		const mirror = createMatch(
 			matchSetup({ red: { ...matchSetup().blue, team: "shoal" } }),
 		);
-		expect(inContest({ ...mirror, minute: MINUTE }, "fight").points).toBe(0);
+		expect(
+			inContest(leveled({ ...mirror, minute: MINUTE }, 12), "fight").points,
+		).toBe(0);
 	});
 });
 
@@ -233,11 +239,13 @@ describe("U5 · only the players in a contest count and spend (#339)", () => {
 	it("sets readyAt from the rank and haste at the second of use", () => {
 		const state = cooling(at20, "red", ROLES);
 		const spent = inContest(state, "fight").spent?.blue ?? [];
-		const { ultHaste } = state.context.rules;
-		const haste = ultHaste[min(MINUTE - 1, ultHaste.length - 1)] as number;
 		expect(spent.length).toBeGreaterThan(0);
 		for (const { role, readyAt } of spent) {
-			const rank = ultRank(levelAt(state.context.rules.levelCurve, role, AT));
+			const haste = hasteOf(
+				itemsIn(state, "blue", role),
+				state.context.rules.items,
+			);
+			const rank = ultRank(levelIn(state, "blue", role));
 			expect(rank).toBeGreaterThan(0);
 			expect(readyAt).toBe(
 				AT + ultCooldown(ESTIMATED_ULT, rank as 1 | 2 | 3, haste),

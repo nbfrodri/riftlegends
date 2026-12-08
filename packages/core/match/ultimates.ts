@@ -1,7 +1,8 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { min } from "../math";
 import { roundHalfEven } from "../math/int";
-import { levelAt } from "./death-timer";
+import { levelIn } from "./experience";
+import { hasteOf, itemsIn } from "./items";
 import { isAlive } from "./player-state";
 import { playerPoints, type Weights } from "./presence";
 import type { Contest } from "./profile";
@@ -51,16 +52,17 @@ export const ultRank = (level: number) =>
 export const ultCooldown = (tenths: Tenths, rank: 1 | 2 | 3, haste: number) =>
 	roundHalfEven((tenths[rank - 1] as number) * 100, (100 + haste) * 10);
 
-const rankAt = (state: MatchState, role: Role, second: number) =>
-	ultRank(levelAt(state.context.rules.levelCurve, role, second));
+/** The player's rank now: his own level (#338). */
+const rankOf = (state: MatchState, side: Side, role: Role) =>
+	ultRank(levelIn(state, side, role));
 
-/** Second of the game an ultimate used at `second` is back. */
+/**
+ * Second of the game an ultimate used at `second` is back: the player's rank
+ * and the haste of the items he owns then (#338).
+ */
 function readyAfter(state: MatchState, side: Side, role: Role, second: number) {
-	const { rules } = state.context;
-	const haste = rules.ultHaste[
-		min((second - (second % 60)) / 60, rules.ultHaste.length - 1)
-	] as number;
-	const rank = rankAt(state, role, second) as 1 | 2 | 3;
+	const haste = hasteOf(itemsIn(state, side, role), state.context.rules.items);
+	const rank = rankOf(state, side, role) as 1 | 2 | 3;
 	return (
 		second +
 		ultCooldown(state.context[side].ultimates[role].tenths, rank, haste)
@@ -75,7 +77,7 @@ export function ultStatus(
 	role: Role,
 	second: number,
 ): UltStatus {
-	if (rankAt(state, role, second) === 0) return "locked";
+	if (rankOf(state, side, role) === 0) return "locked";
 	return state[side].players[role].ultReadyAt <= second ? "ready" : "cooldown";
 }
 
@@ -113,8 +115,6 @@ export function ultimatesIn(
 	const limit = TEAM_CONTESTS.has(contest) ? rules.team : rules.local;
 	const share = (points: number, part: number) =>
 		(points * part - ((points * part) % 10_000)) / 10_000;
-	// Levels go by role, so a rank is the same on both sides.
-	const ranks = ROLES.map((role) => rankAt(state, role, at));
 	let top = 0;
 	for (const role of ROLES) {
 		const points = playerPoints(contest, weights[role]);
@@ -128,7 +128,7 @@ export function ultimatesIn(
 		const onCooldown: Cooling[] = [];
 		for (const role of up[which]) {
 			const order = ROLES.indexOf(role);
-			if (weights[role] === 0 || ranks[order] === 0) continue;
+			if (weights[role] === 0 || rankOf(state, which, role) === 0) continue;
 			if (players[role].ultReadyAt > at) {
 				onCooldown.push({ role, resource: "ult" });
 				continue;

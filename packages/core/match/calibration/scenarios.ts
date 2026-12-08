@@ -17,8 +17,14 @@ import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
+import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
-import { fightOutcomes, objectiveTimes, structureTakes } from "./takes";
+import {
+	deathTimes,
+	fightOutcomes,
+	objectiveTimes,
+	structureTakes,
+} from "./takes";
 
 const POOL = Array.from({ length: 10 }, (_, i) => `c${i}`);
 const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
@@ -256,22 +262,13 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const allKills = events.flatMap((e) => e.kills);
 		const firstKill = events.find((e) => e.kills.length > 0);
 		const opening = allKills.find((k) => k.firstBlood);
-		const deaths = events.flatMap((e) =>
-			e.kills.flatMap((k) =>
-				k.respawnAt === undefined
-					? []
-					: [
-							k.respawnAt -
-								((e.minute - 1) * 60 + e.second + (k.fightSecond ?? 0)),
-						],
-			),
-		);
 		return {
 			takes: structureTakes(state, events),
 			pace: paceOf(state, events, snapshots),
 			objectives: objectiveTimes(state, events),
 			...fightOutcomes(state, events),
-			deaths,
+			deaths: deathTimes(events),
+			levels: levelsAt(snapshots),
 			streaks,
 			plays: {
 				/** Minute of the opening kill, and whether it had assistants. */

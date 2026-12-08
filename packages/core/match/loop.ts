@@ -15,6 +15,7 @@ import { LANE_CONTESTS } from "./contests/lane";
 import { OBJECTIVE_CONTESTS } from "./contests/objectives";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { recordPlays } from "./events";
+import { earnFarm } from "./experience";
 import { recordMultikills } from "./multikills";
 import { gameSecond, timeDeaths } from "./player-state";
 import { trackSnapshots } from "./snapshot";
@@ -150,6 +151,13 @@ export function playMinute(
 			schedule();
 		} else if (current.window !== before) schedule();
 	}
+	// Each player farms his experience for the seconds he was up (#338).
+	const xp = earnFarm(state, current, events, minute, end);
+	current = {
+		...current,
+		blue: { ...current.blue, xp: xp.blue },
+		red: { ...current.red, xp: xp.red },
+	};
 	// A nexus at second 0 ends the game as the minute begins: nobody earned
 	// that minute's passive income, as the players' stats count it.
 	if (end === 0) current = unearned(current, state, earned);
