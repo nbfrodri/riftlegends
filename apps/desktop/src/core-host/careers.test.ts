@@ -146,6 +146,10 @@ describe("career.load through the library (L6)", () => {
 			"UPDATE series SET record = '{}'",
 		],
 		[
+			"a content copy with a player without attributes",
+			"UPDATE content SET json = json_remove(json, '$.match.players[0].attributes')",
+		],
+		[
 			"a last command whose facts are not facts",
 			"UPDATE facts SET fact = '[]' WHERE position >= (SELECT last_expected FROM state)",
 		],
