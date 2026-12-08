@@ -182,8 +182,10 @@ export const storedFacts = (path: string) =>
 export const tempRoot = ({
 	shm = existsSync("/dev/shm"),
 	disk = false,
-}: { shm?: boolean; disk?: boolean } = {}) =>
-	shm && !disk ? "/dev/shm" : tmpdir();
+}: {
+	shm?: boolean;
+	disk?: boolean;
+} = {}) => (shm && !disk ? "/dev/shm" : tmpdir());
 
 /** A fresh directory per test, removed after it; `disk` as in `tempRoot`. */
 export const tempDir = ({ disk = false } = {}): (() => string) => {
