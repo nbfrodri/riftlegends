@@ -83,10 +83,12 @@ const contents = (path: string) =>
 const projections = (path: string) =>
 	peek(path, (db) =>
 		Object.fromEntries(
-			["meta", "honours", "players", "head_to_head"].map((name) => [
-				name,
-				db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
-			]),
+			["meta", "honours", "players", "head_to_head", "trajectory"].map(
+				(name) => [
+					name,
+					db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
+				],
+			),
 		),
 	);
 
@@ -474,7 +476,13 @@ describe("importing a career (X2, X3)", () => {
 		const careers = saved();
 		const from = await exported(careers);
 		const db = new DatabaseSync(from);
-		for (const name of ["meta", "honours", "players", "head_to_head"])
+		for (const name of [
+			"meta",
+			"honours",
+			"players",
+			"head_to_head",
+			"trajectory",
+		])
 			db.exec(`DROP TABLE projections_${name}`);
 		db.close();
 

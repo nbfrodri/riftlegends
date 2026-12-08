@@ -27,6 +27,7 @@ describe("schema v1", () => {
 			"projections_honours",
 			"projections_meta",
 			"projections_players",
+			"projections_trajectory",
 			"series",
 			"state",
 		]);

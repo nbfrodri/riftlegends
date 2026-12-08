@@ -7,6 +7,7 @@ export { careerDispatcher } from "./career/handlers";
 export * from "./career/projections";
 export * from "./career/saved-career";
 export * from "./career/saved-season";
+export * from "./career/trajectory";
 export { upgradeCareer } from "./career/upgrade";
 export { buildCalendar } from "./competition/calendar";
 export {
