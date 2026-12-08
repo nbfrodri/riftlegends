@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { playQuickDraftBo5 } from "../quick-draft-flow";
+import { playQuickDraftBo5, seedNextSeries } from "../quick-draft-flow";
 import { onDisplay, VIRTUAL_DISPLAY } from "../virtual-display";
 
 // Captures for the README (#1177), with the real content and the real asset
@@ -53,7 +53,6 @@ test("README screenshots with the real content", async ({ playwright }) => {
 			await optimise(path);
 		};
 		const names = {
-			draft: "hero",
 			match: "match",
 			"game-result": "map",
 			"series-result": "series",
@@ -70,6 +69,37 @@ test("README screenshots with the real content", async ({ playwright }) => {
 		await expect(carryOn.or(menu).first()).toBeVisible({ timeout: 60_000 });
 		if (!(await menu.isVisible())) await carryOn.click();
 		await expect(menu).toBeVisible({ timeout: 30_000 });
+
+		// The hero: a Bo1 draft up to the user's last pick, left unfinished.
+		await seedNextSeries(app, 198);
+		await button("Draft rápido").click();
+		await button("Empezar serie").click();
+		await page.getByRole("radiogroup").getByRole("radio").last().check({
+			force: true,
+		});
+		await button("Confirmar decisión").click();
+		await button("Ir al draft").click();
+		const pick = page
+			.getByRole("group", { name: "Campeones", exact: true })
+			.getByRole("button", { disabled: false })
+			.first();
+		const confirm = page.getByRole("button", {
+			name: /^Confirmar (veto|elección)$/,
+		});
+		for (let turn = 0; turn < 10; turn++) {
+			await expect(
+				page.getByRole("heading", { name: "Elige un campeón" }),
+			).toBeVisible();
+			if (turn === 9) {
+				await pick.click();
+				await shot("hero");
+				break;
+			}
+			await pick.click();
+			await confirm.click();
+		}
+		await button("Menú principal").click();
+		await expect(menu).toBeVisible();
 
 		await playQuickDraftBo5(
 			app,
@@ -99,6 +129,35 @@ test("README screenshots with the real content", async ({ playwright }) => {
 				.getByRole("row")
 				.first(),
 		).toBeVisible();
+		// A few days with the user's series simulated, for results to show.
+		const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
+		await sidebar.getByRole("button", { name: "Ajustes" }).click();
+		await page.getByRole("tab", { name: "Partida" }).click();
+		await page
+			.getByRole("radiogroup", { name: "Al llegar tu serie" })
+			.getByText("Simular", { exact: true })
+			.click();
+		await button("Volver").click();
+		const meeting = page.getByRole("dialog", {
+			name: "Reunión con la directiva",
+		});
+		const latest = page
+			.getByRole("main")
+			.getByRole("region", { name: "Últimas series" })
+			.getByRole("button");
+		for (let day = 0; day < 20 && (await latest.count()) < 3; day++) {
+			if (await meeting.isVisible())
+				await meeting.getByRole("button", { name: "Cerrar" }).click();
+			const oneDay = sidebar.getByRole("button", { name: "Un día" });
+			await oneDay.click();
+			await expect(sidebar.getByRole("button", { name: "Parar" })).toHaveCount(
+				0,
+				{ timeout: 60_000 },
+			);
+		}
+		if (await meeting.isVisible())
+			await meeting.getByRole("button", { name: "Cerrar" }).click();
+		await expect(latest.first()).toBeVisible();
 		await shot("career");
 
 		await button("Base de datos").click();
