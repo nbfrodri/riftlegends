@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { careerId } from "./career";
+import { careerId } from "./career/index";
 import type { CoreError } from "./errors";
 
 // The career library (plan 28): the host's `library` operation, which works

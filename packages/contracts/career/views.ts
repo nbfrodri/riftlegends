@@ -1,0 +1,137 @@
+import { z } from "zod";
+import { competitionViews } from "../competition/views";
+import { contentSet } from "../draft/index";
+import {
+	boardObjective,
+	competitionId,
+	placementObjective,
+	qualifyObjective,
+	teamId,
+} from "./schemas";
+
+const count = z.int().min(0);
+const status = z.enum(["pending", "met", "missed"]);
+const scheduleSlot = competitionViews.schedule.element.shape;
+
+/** What `career.overview` and `career.teams` answer (plan 14, I1 and E1). */
+export const careerViews = {
+	overview: z.strictObject({
+		team: teamId,
+		/** The content set the career copied; its screens read that copy (K2). */
+		content: contentSet,
+		year: z.int(),
+		/** The next day the season plays, or `null` once it is over. */
+		day: count.nullable(),
+		/** The team's next series; `null` when it has none left to play. */
+		next: z
+			.strictObject({
+				/** The id of `competition.schedule`. */
+				series: scheduleSlot.id,
+				competition: competitionId,
+				stage: scheduleSlot.stage,
+				day: count,
+				bestOf: scheduleSlot.bestOf,
+				round: scheduleSlot.round,
+				/** The fearless mode of its competition (#816). */
+				fearless: z.enum(["hard", "soft", "off"]),
+				/** `null` while the rival is not known yet. */
+				opponent: teamId.nullable(),
+			})
+			.nullable(),
+		objectives: z.array(
+			z.discriminatedUnion("kind", [
+				placementObjective.extend({
+					status,
+					placement: z.int().min(1).optional(),
+				}),
+				qualifyObjective.extend({
+					status,
+					qualified: competitionId.nullable().optional(),
+				}),
+			]),
+		),
+		/** The five latest series, newest first. */
+		recent: competitionViews.teamProfile.shape.recent,
+		/**
+		 * The board's trust, from 0 to 10,000, and the seasons that moved it
+		 * (plan 14 §6, T4); absent with the sacking option off.
+		 */
+		board: z
+			.strictObject({
+				trust: z.int().min(0).max(10000),
+				steps: z.array(
+					z.strictObject({
+						season: z.int(),
+						objectives: z.array(
+							z.strictObject({ id: z.string(), met: z.boolean() }),
+						),
+						delta: z.int(),
+						trust: z.int().min(0).max(10000),
+					}),
+				),
+			})
+			.optional(),
+	}),
+	/** Won by the user's team first, then by the rival, in the season `year`. */
+	headToHead: z.strictObject({
+		year: z.int(),
+		series: z.tuple([count, count]),
+		games: z.tuple([count, count]),
+	}),
+	/** Wins and losses in every season, one row per player and champion. */
+	playerRecords: z.array(
+		z.strictObject({
+			player: teamId,
+			champion: teamId,
+			won: count,
+			lost: count,
+		}),
+	),
+	trajectory: z.strictObject({
+		stints: z.array(
+			z.strictObject({
+				year: z.int(),
+				team: teamId,
+				/** Season day the manager arrived, and the day the next club took over. */
+				from: count,
+				to: count.nullable(),
+				results: z.array(
+					z.strictObject({
+						competition: teamId,
+						stage: teamId,
+						rank: z.int().min(1),
+					}),
+				),
+				objectives: z.strictObject({ met: count, missed: count }),
+				trophies: z.array(teamId),
+				sacked: z.strictObject({ reason: z.string() }).nullable(),
+			}),
+		),
+	}),
+	teams: z.strictObject({
+		/** The year the career's first season plays, which names a new career. */
+		year: z.int(),
+		/** The leagues with teams, in the order of the content's formats. */
+		leagues: z.array(
+			z.strictObject({
+				id: competitionId,
+				/** By rank in the league, the best first. */
+				teams: z.array(
+					z.strictObject({
+						id: teamId,
+						name: z.string(),
+						short: teamId.optional(),
+						leagueRank: z.int().min(1),
+						leagueSize: z.int().min(1),
+						objectives: z.array(boardObjective),
+					}),
+				),
+			}),
+		),
+	}),
+};
+export type CareerOverview = z.infer<typeof careerViews.overview>;
+export type CareerHeadToHead = z.infer<typeof careerViews.headToHead>;
+export type CareerPlayerRecords = z.infer<typeof careerViews.playerRecords>;
+export type CareerTrajectory = z.infer<typeof careerViews.trajectory>;
+export type CareerTeams = z.infer<typeof careerViews.teams>;
