@@ -229,7 +229,11 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(within(steals).getByText("Robo").tagName).toBe("STRONG");
 	expect(steals.textContent).toContain("25:30");
 	expect(steals.textContent).toContain("Bluejungle roba el barón a Shoal");
-	const row = screen.getByText("Bluejungle").closest("li") as HTMLElement;
+	// The jungler is named in the steal line too (#1088): take their row.
+	const row = screen
+		.getAllByText("Bluejungle")
+		.find((name) => !steals.contains(name))
+		?.closest("li") as HTMLElement;
 	expect(smite(within(row).getByLabelText("1 robo de objetivo"))).toBe(true);
 	expect(smite(within(steals).getByText("Robo"))).toBe(true);
 	const red = screen.getByText("Redjungle").closest("li") as HTMLElement;

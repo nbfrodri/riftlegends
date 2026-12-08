@@ -612,3 +612,108 @@ test("the recap's running score reads in the header's team order, whatever the s
 	expect(rows[0]?.textContent).toContain("1 – 0");
 	expect(rows[1]?.textContent).toContain("2 – 0");
 });
+
+// #1088: the names of the results are read in the colour of their team's side
+// (AA on the panel, tokens test T2). In a series the sides are the last map's.
+test("#1088: the MVP is named in the colour of its team's side in the last map", async () => {
+	await renderInLocale(
+		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+	);
+	const mvp = screen.getByRole("region", { name: "Series MVP" });
+	const name = within(mvp).getByRole("heading", { name: /Forgemid/ });
+	// Forge is blue in the last map.
+	expect(name.getAttribute("data-side")).toBe("blue");
+	expect(name.className).toMatch(/\btext-side-blue\b/);
+});
+
+test("#1088: the recap names each map's winner in its colour", async () => {
+	await renderInLocale(
+		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+	);
+	const recap = within(screen.getByRole("table", { name: "Series recap" }));
+	const winners = recap
+		.getAllByRole("row")
+		.slice(1)
+		.map((row) => {
+			const name = row.querySelector("[data-winner]");
+			return [name?.textContent, name?.getAttribute("data-side")];
+		});
+	expect(winners).toEqual([
+		["Forge", "blue"],
+		["Shoal", "red"],
+		["Forge", "blue"],
+	]);
+});
+
+test("#1088: a steal names the jungler in the colour of their side", async () => {
+	const base = game(1, "forge", "ahri");
+	const stolen = {
+		...base.disputes[0],
+		kind: "dragon",
+		steal: { jungler: "s-jungle", controllingSide: "blue" },
+	};
+	await renderInLocale(
+		<GameReport
+			game={{ ...base, steals: [stolen] } as GameResult}
+			summary={summary}
+			showWinner
+		/>,
+	);
+	const list = screen.getByRole("list", { name: /steal/i });
+	const name = within(list).getByText("Shoaljungle");
+	expect(name.getAttribute("data-side")).toBe("red");
+	expect(name.className).toMatch(/\btext-side-red\b/);
+});
+
+// #1088: on the series tab a team has one colour everywhere: the banner's
+// (with the format the last map's blue team is blue, without it the first's).
+test.each([
+	["bo3", "red"],
+	[undefined, "blue"],
+] as const)(
+	"#1088: the series tab colours Forge the same in the MVP, the recap and the differences (format %s)",
+	async (format, forge) => {
+		await renderInLocale(
+			<SeriesResult
+				games={games.slice(0, 2)}
+				summary={summary}
+				format={format}
+			/>,
+		);
+		const mvp = within(screen.getByRole("region", { name: "Series MVP" }));
+		expect(
+			mvp.getByRole("heading", { name: /Forgemid/ }).getAttribute("data-side"),
+		).toBe(forge);
+		const recap = within(screen.getByRole("table", { name: "Series recap" }));
+		expect(
+			recap
+				.getAllByText("Forge")[0]
+				?.closest("[data-winner]")
+				?.getAttribute("data-side") ??
+				recap.getByText("Forge").getAttribute("data-side"),
+		).toBe(forge);
+		const gaps = within(
+			screen.getByRole("table", { name: "Differences by role" }),
+		);
+		expect(gaps.getByText("Forgemid").getAttribute("data-side")).toBe(forge);
+		const other = forge === "blue" ? "red" : "blue";
+		expect(gaps.getByText("Shoalmid").getAttribute("data-side")).toBe(other);
+	},
+);
+
+// Review of #1152: each team's logo and name sit centred over its own column of
+// values (jsdom has no layout; the results-fit E2E measures the centres).
+test("the team summary centres each team's header and its values in their column", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Team summary" }));
+	for (const head of table.getAllByRole("columnheader")) {
+		expect(head.className).toMatch(/\btext-center\b/);
+		expect(head.firstElementChild?.className).toMatch(/\bjustify-center\b/);
+		expect(head.firstElementChild?.className).not.toMatch(/flex-row-reverse/);
+	}
+	const row = table.getByRole("row", { name: /Kills/ });
+	for (const cell of within(row).getAllByRole("cell"))
+		expect(cell.className).toMatch(/\btext-center\b/);
+});
