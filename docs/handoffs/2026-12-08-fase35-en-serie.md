@@ -14,7 +14,7 @@ Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [
 | Fase 4 | Quedan #429, #584 y #670 |
 | Fase 5 | Quedan los tests y medidas de persistencia (#968, #974, #975, #981, #982), #948 y los arreglos de la auditoría (#1160, #1163 a #1166) |
 | Fase 6 | En espera hasta cerrar la 3.5. Queda el despido: #1101, #1102, #1104 y #1105 |
-| Pruebas del usuario en Windows (05-12) | #1073 a #1088: cerradas |
+| Pruebas del usuario en Windows (05-12) | #1073 a #1088 cerradas, salvo #1084 (volumen de la música, Fase 9) |
 
 ## Avisos
 
