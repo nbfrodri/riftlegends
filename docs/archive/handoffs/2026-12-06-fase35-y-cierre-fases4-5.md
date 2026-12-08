@@ -1,8 +1,8 @@
 # Handoff: Fase 3.5 en curso y cierre de las Fases 4 y 5
 
-Estado: en curso. Sustituye a [2026-12-01-fase4-a-fase5.md](../archive/handoffs/2026-12-01-fase4-a-fase5.md).
+Estado: archivado. Sustituido por [2026-12-08-fase35-en-serie.md](../../handoffs/2026-12-08-fase35-en-serie.md). Sustituye a [2026-12-01-fase4-a-fase5.md](2026-12-01-fase4-a-fase5.md).
 
-Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [plan general](../plans/00-plan-general.md). Cómo se fusiona: [scripts/README.md](../../scripts/README.md).
+Decisiones en el [registro](../../decisions/README.md); estado de cada fase en el [plan general](../../plans/00-plan-general.md). Cómo se fusiona: [scripts/README.md](../../../scripts/README.md).
 
 ## ▶ Estado para retomar (06-12)
 
