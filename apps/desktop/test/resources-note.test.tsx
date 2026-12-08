@@ -253,7 +253,7 @@ test("#1183: each missing ultimate shows its champion's icon next to the role", 
 	// The sentence stays the accessible name.
 	expect(
 		said(
-			"Fought without the ultimate of their mid. The other side was missing the ultimate of their jungle.",
+			"Fought without the ultimate of their jungle. The other side was missing the ultimate of their mid.",
 		),
 	).toBeTruthy();
 });
