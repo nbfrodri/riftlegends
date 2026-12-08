@@ -5,6 +5,7 @@ import {
 	type ProjectionContext,
 	type Projections,
 	projectFacts,
+	type TrajectoryRow,
 } from "@rift-legends/core";
 import { z } from "zod";
 import { factOf, position } from "./rows";
@@ -16,7 +17,7 @@ import { factOf, position } from "./rows";
 // again. They are a cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
-const PROJECTIONS_VERSION = 1;
+const PROJECTIONS_VERSION = 2;
 
 const TABLES = `
 CREATE TABLE projections_meta (
@@ -61,6 +62,11 @@ CREATE TABLE projections_head_to_head (
 	games_b INTEGER NOT NULL,
 	PRIMARY KEY (year, team_a, team_b)
 ) STRICT;
+
+CREATE TABLE projections_trajectory (
+	seq INTEGER PRIMARY KEY,
+	row TEXT NOT NULL
+) STRICT;
 `;
 
 const STATS = [
@@ -81,6 +87,8 @@ const metaRow = z.object({ position: z.int(), context: z.string().nullable() });
 const contextOf = (json: string): ProjectionContext =>
 	z
 		.strictObject({
+			team: z.string().nullable(),
+			day: z.int(),
 			year: z.int(),
 			finals: z.record(z.string(), z.string()),
 		})
@@ -115,6 +123,38 @@ const pairRow = z.object({
 	games_a: z.int(),
 	games_b: z.int(),
 });
+
+const trajectoryRow = z.discriminatedUnion("kind", [
+	z.strictObject({
+		kind: z.literal("arrived"),
+		year: z.int(),
+		team: z.string(),
+		day: z.int(),
+	}),
+	z.strictObject({
+		kind: z.literal("result"),
+		year: z.int(),
+		team: z.string(),
+		competition: z.string(),
+		stage: z.string(),
+		rank: z.int(),
+	}),
+	z.strictObject({
+		kind: z.literal("objective"),
+		year: z.int(),
+		team: z.string(),
+		met: z.boolean(),
+	}),
+	z.strictObject({
+		kind: z.literal("sacked"),
+		year: z.int(),
+		team: z.string(),
+		day: z.int(),
+		reason: z.string(),
+	}),
+]);
+const trajectoryOf = (json: string): TrajectoryRow =>
+	trajectoryRow.parse(JSON.parse(json));
 
 /** Creates the empty tables of a career with no facts projected yet. */
 export function createProjections(db: DatabaseSync) {
@@ -151,7 +191,10 @@ export function project(
 	);
 }
 
-function add(db: DatabaseSync, { honours, players, headToHead }: Projections) {
+function add(
+	db: DatabaseSync,
+	{ honours, players, headToHead, trajectory }: Projections,
+) {
 	const honour = db.prepare(
 		"INSERT INTO projections_honours (year, competition, team) VALUES (?, ?, ?)",
 	);
@@ -182,6 +225,10 @@ function add(db: DatabaseSync, { honours, players, headToHead }: Projections) {
 	);
 	for (const { year, teams, series, games } of headToHead)
 		pair.run(year, ...teams, ...series, ...games);
+	const step = db.prepare(
+		"INSERT INTO projections_trajectory (row) VALUES (?)",
+	);
+	for (const row of trajectory) step.run(JSON.stringify(row));
 }
 
 /** Whether `table` is one of the projections' tables, of any version. */
@@ -262,5 +309,8 @@ export function readProjections(db: DatabaseSync): Projections {
 				games: [pair.games_a, pair.games_b],
 			};
 		}),
+		trajectory: all("SELECT row FROM projections_trajectory ORDER BY seq").map(
+			(row) => trajectoryOf(String(row.row)),
+		),
 	};
 }

@@ -19,7 +19,9 @@ const created = (team: string) => fact("career.created", { team });
 const season = (year: number) =>
 	fact("season.created", {
 		year,
-		competitions: [{ id: "lck", stages: [{ id: "split" }, { id: "playoffs" }] }],
+		competitions: [
+			{ id: "lck", stages: [{ id: "split" }, { id: "playoffs" }] },
+		],
 	});
 const played = (day: number) =>
 	fact("competition.seriesRecorded", {
@@ -196,6 +198,8 @@ describe("on a played career", () => {
 		expect(stints).toHaveLength(1);
 		expect(stints[0]?.team).toBe("forge");
 		expect(stints[0]?.results.length).toBeGreaterThan(0);
-		expect(stints[0]?.objectives.met + (stints[0]?.objectives.missed ?? 0)).toBeGreaterThan(0);
+		expect(
+			stints[0]?.objectives.met + (stints[0]?.objectives.missed ?? 0),
+		).toBeGreaterThan(0);
 	}, 60_000);
 });

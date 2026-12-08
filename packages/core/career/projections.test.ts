@@ -77,8 +77,11 @@ describe("projections of the career's facts (R1)", () => {
 			{ year: 2026, competition: "msi", team: "blg" },
 		]);
 		expect(context).toEqual({
+			team: null,
+			day: 0,
 			year: 2026,
 			finals: { lck: "playoffs", msi: "bracket" },
+		});
 		});
 	});
 
@@ -160,7 +163,12 @@ describe("projections of the career's facts (R1)", () => {
 			fact("draft.picked", { team: "t1", champion: "ahri" }),
 		]);
 		expect(context).toBeNull();
-		expect(rows).toEqual({ honours: [], players: [], headToHead: [] });
+		expect(rows).toEqual({
+			honours: [],
+			players: [],
+			headToHead: [],
+			trajectory: [],
+		});
 	});
 
 	// A quick-draft series belongs to no season, and so to no projection.
@@ -171,7 +179,12 @@ describe("projections of the career's facts (R1)", () => {
 			finished("lck", "playoffs", ["t1"]),
 		]);
 		expect(context).toBeNull();
-		expect(rows).toEqual({ honours: [], players: [], headToHead: [] });
+		expect(rows).toEqual({
+			honours: [],
+			players: [],
+			headToHead: [],
+			trajectory: [],
+		});
 	});
 
 	it("matches the season it projects, played to its end", () => {
