@@ -1,5 +1,5 @@
 import type { AiContent, Personality } from "@rift-legends/contracts";
-import { DRAFT_ORDER } from "../draft/order";
+import { DRAFT_ORDER } from "../draft-rules/order";
 import type { ProDraft } from "./bank";
 import { type Resolve, rankOf } from "./metric";
 import { turnAt } from "./replay";

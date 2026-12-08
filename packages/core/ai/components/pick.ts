@@ -3,7 +3,7 @@ import {
 	type Champion,
 	indexContent,
 	selectedChampions,
-} from "../content-index";
+} from "../../content/content-index";
 import { type AiContext, type Component, nonzeroComponents } from "../context";
 import { fixedParts } from "../fixed-parts";
 import { flexFor } from "./flex";

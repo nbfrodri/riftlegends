@@ -2,8 +2,8 @@ import type { AiContent, Personality } from "@rift-legends/contracts";
 import { scoreBan } from "../ai/components/ban";
 import { scorePick } from "../ai/components/pick";
 import type { AiContext } from "../ai/context";
-import { availability } from "../draft/availability";
-import { DRAFT_ORDER, phaseAt } from "../draft/order";
+import { availability } from "../draft-rules/availability";
+import { DRAFT_ORDER, phaseAt } from "../draft-rules/order";
 import type { ProDraft } from "./bank";
 
 /** Every component the pick and ban scorers can emit, in matrix column order. */

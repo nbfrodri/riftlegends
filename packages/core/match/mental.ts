@@ -7,7 +7,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { indexContent } from "../ai/content-index";
+import { indexContent } from "../content/content-index";
 import { type Fixed, max, min, mul, SCALE } from "../math";
 import type { MatchCause, MatchCauseKey } from "./cause-keys";
 import type { Contest, Lineup, Scored } from "./profile";

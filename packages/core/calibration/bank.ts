@@ -1,6 +1,10 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
-import type { Fearless } from "../draft/availability";
-import { DRAFT_ORDER, type DraftAction, type Order } from "../draft/order";
+import type { Fearless } from "../draft-rules/availability";
+import {
+	DRAFT_ORDER,
+	type DraftAction,
+	type Order,
+} from "../draft-rules/order";
 import { max } from "../math";
 import { deriveSeed } from "../rng/seeds";
 

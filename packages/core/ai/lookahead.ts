@@ -1,9 +1,9 @@
-import { DRAFT_ORDER, type Order } from "../draft/order";
+import { indexContent, selectedChampions } from "../content/content-index";
+import { DRAFT_ORDER, type Order } from "../draft-rules/order";
 import { SCALE } from "../math/fixed";
 import { min } from "../math/int";
 import type { Scored } from "./choose";
 import { pickScorer, pickTotal } from "./components/pick";
-import { indexContent, selectedChampions } from "./content-index";
 import type { AiContext } from "./context";
 import { canAssign } from "./positions";
 import { replyScorer } from "./reply-scorer";

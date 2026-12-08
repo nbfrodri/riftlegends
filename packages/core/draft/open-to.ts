@@ -1,4 +1,7 @@
-import { type AvailabilityInput, availability } from "./availability";
+import {
+	type AvailabilityInput,
+	availability,
+} from "../draft-rules/availability";
 
 const opened = new WeakMap<
 	readonly string[],

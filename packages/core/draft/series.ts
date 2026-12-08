@@ -7,13 +7,6 @@ import type {
 	SideChoice,
 	TeamStrategy,
 } from "@rift-legends/contracts";
-import type { SeriesStage } from "../match/mental";
-import type { Contest } from "../match/profile";
-import { pick } from "../rng/helpers";
-import { SCOPES } from "../rng/scopes";
-import { deriveSeed } from "../rng/seeds";
-import { createRng } from "../rng/streams";
-import type { CommandHandler, Emitted, Outcome } from "../server/dispatcher";
 import {
 	type AvailabilityInput,
 	availability,
@@ -21,7 +14,14 @@ import {
 	type Fearless,
 	type Format,
 	requiredPool,
-} from "./availability";
+} from "../draft-rules/availability";
+import type { SeriesStage } from "../match/mental";
+import type { Contest } from "../match/profile";
+import { pick } from "../rng/helpers";
+import { SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { createRng } from "../rng/streams";
+import type { CommandHandler, Emitted, Outcome } from "../server/dispatcher";
 import { act, assignRoles, type GameDraft, type Roles, turn } from "./game";
 import { done, fail } from "./outcome";
 import { playResult } from "./result";

@@ -1,5 +1,5 @@
 import type { CoreError, Role, Side } from "@rift-legends/contracts";
-import { DRAFT_ORDER, type DraftAction } from "./order";
+import { DRAFT_ORDER, type DraftAction } from "../draft-rules/order";
 
 export type Roles = Readonly<Record<Role, string>>;
 

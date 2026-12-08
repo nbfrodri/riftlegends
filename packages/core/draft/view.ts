@@ -1,7 +1,7 @@
 import type { DraftView } from "@rift-legends/contracts";
-import { availability } from "./availability";
+import { availability } from "../draft-rules/availability";
+import { phaseAt } from "../draft-rules/order";
 import { turn } from "./game";
-import { phaseAt } from "./order";
 import { availabilityInput, type SeriesState } from "./series";
 import { sideOptions } from "./sides";
 
