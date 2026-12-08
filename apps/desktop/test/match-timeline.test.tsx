@@ -219,6 +219,7 @@ const session = {
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
 	cleanup();
+	delete document.documentElement.dataset.motion;
 	delete served.view;
 	delete served.pending;
 	vi.useRealTimers();
@@ -237,6 +238,8 @@ test.each([
 	"shows the teams and map while a replay is loading in %s",
 	async (locale, game, loading) => {
 		served.pending = true;
+		document.documentElement.dataset.motion = "reduce";
+		const animate = vi.spyOn(Element.prototype, "animate");
 		await renderInLocale(<Match />, locale);
 		act(() => vi.runOnlyPendingTimers());
 
@@ -247,6 +250,7 @@ test.each([
 			expect(screen.getByRole("img", { name: team })).toBeTruthy();
 		}
 		expect(screen.getByRole("progressbar", { name: loading })).toBeTruthy();
+		expect(animate).not.toHaveBeenCalled();
 	},
 );
 

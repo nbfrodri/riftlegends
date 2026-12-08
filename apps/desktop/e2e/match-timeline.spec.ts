@@ -4,6 +4,7 @@ import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, launchApp, test } from "./fixtures";
 
 declare const riftCore: CoreBridge;
+declare const releaseMatchPlay: () => void;
 
 // Until the entire draft is playable here, let the coach draft for both sides
 // on the real bridge and play the user's own turns with the first legal move.
@@ -564,7 +565,54 @@ test("replays a drafted game and continues to its result", async ({
 			.click();
 		await app.evaluate(prepareDraft);
 		await page.getByRole("button", { name: "Empezar serie" }).click();
-		await page.getByRole("button", { name: "Jugar", exact: true }).click();
+		const play = page.getByRole("button", { name: "Jugar", exact: true });
+		await expect(play).toBeVisible();
+		// Keep the simulation pending until the loading layout has been checked.
+		await app.evaluate(() => {
+			const { send } = riftCore;
+			const canPlayMatch = new Promise<void>((resolve) => {
+				Object.assign(globalThis, { releaseMatchPlay: resolve });
+			});
+			riftCore.send = async (request) => {
+				if (JSON.parse(request).kind === "match.play") await canPlayMatch;
+				return send(request);
+			};
+		});
+		await play.click();
+		const loading = page.getByRole("progressbar", {
+			name: "Cargando la partida…",
+		});
+		await expect(loading).toBeVisible();
+		for (const size of [
+			{ width: 1280, height: 720 },
+			{ width: 1366, height: 768 },
+			{ width: 1920, height: 1080 },
+		]) {
+			await page.setViewportSize(size);
+			await expect(loading).toBeInViewport({ ratio: 1 });
+			await expect(
+				page.getByRole("heading", { name: "Mapa 1" }),
+			).toBeInViewport();
+			for (const team of ["Forge", "Shoal"])
+				await expect(
+					page.getByRole("img", { name: team, exact: true }),
+				).toBeInViewport({
+					ratio: 1,
+				});
+			expect(
+				await page.evaluate(() => {
+					const main = document.querySelector("main");
+					return Math.max(
+						document.documentElement.scrollHeight - innerHeight,
+						document.documentElement.scrollWidth - innerWidth,
+						main ? main.scrollHeight - main.clientHeight : 0,
+						main ? main.scrollWidth - main.clientWidth : 0,
+					);
+				}),
+			).toBeLessThanOrEqual(0);
+		}
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await app.evaluate(() => releaseMatchPlay());
 		await expect(page.getByRole("timer")).toBeVisible();
 		await page.getByRole("button", { name: "Pausar" }).click();
 		await page.getByRole("radio", { name: "×16" }).check({ force: true });
