@@ -129,3 +129,31 @@ export function withInhibitorGold(json: string): string {
 	rules.economy.inhibitor = INHIBITOR_GOLD;
 	return JSON.stringify(copy);
 }
+
+// The v9 migration (plan 35, #905): the elder comes six minutes after the
+// soul, so it has no time of its own and the rules of a copy lose it. Its
+// respawn stays as the copy had it. Frozen like the migration.
+
+const elderSchema = z.looseObject({
+	match: z
+		.looseObject({
+			rules: z
+				.looseObject({
+					objectives: z.looseObject({
+						elder: z.looseObject({ first: z.number().optional() }),
+					}),
+				})
+				.optional(),
+		})
+		.optional(),
+});
+
+/** The content copy with the elder of #905, if it has a time of its own. */
+export function withElderAfterSoul(json: string): string {
+	const copy = elderSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules || rules.objectives.elder.first === undefined) return json;
+	const { first: _, ...kept } = rules.objectives.elder;
+	rules.objectives.elder = kept;
+	return JSON.stringify(copy);
+}
