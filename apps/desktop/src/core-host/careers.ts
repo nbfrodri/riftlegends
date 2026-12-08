@@ -28,7 +28,7 @@ export const refusalOf = (error: unknown): { ok: false; error: CoreError } => {
 };
 
 /** A disk that cannot write is `save-failed`; a refused career, its code. */
-const failureOf = (error: unknown): { ok: false; error: CoreError } => {
+export const failureOf = (error: unknown): { ok: false; error: CoreError } => {
 	const reason = saveFailure(error);
 	if (reason)
 		return { ok: false, error: { code: "save-failed", params: { reason } } };
