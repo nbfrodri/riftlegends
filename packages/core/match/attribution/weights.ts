@@ -1,10 +1,12 @@
-import type {
-	ARCHETYPES,
-	PlayerAttribute,
-	Role,
+import {
+	type AiContent,
+	type ARCHETYPES,
+	type PlayerAttribute,
+	ROLES,
+	type Role,
 } from "@rift-legends/contracts";
 import { clamp } from "../../math/int";
-import { type ChampionKind, killFactor } from "../champion-kind";
+import { type ChampionKind, championKind, killFactor } from "../champion-kind";
 
 type Archetype = (typeof ARCHETYPES)[number];
 
@@ -81,4 +83,30 @@ export function roleWeights(
 			archetypeFactor(archetypes, ASSIST_FAVOURS, ASSIST_OPPOSES) *
 			attributeFactor(attributes.communication, attributes.teamfight),
 	};
+}
+
+/**
+ * The kind of each role's champion and the weights of each role to score and
+ * to assist a kill, for one side (#326, #346).
+ */
+export function sideWeights(
+	champions: ReadonlyMap<string, AiContent["champions"][number]>,
+	roles: Readonly<Record<Role, string>>,
+	roster: readonly Attributes[],
+) {
+	const per = <T>(of: (role: Role, i: number) => T) =>
+		Object.fromEntries(ROLES.map((role, i) => [role, of(role, i)])) as Record<
+			Role,
+			T
+		>;
+	const kinds = per((role) => championKind(champions.get(roles[role])));
+	const attribution = per((role, i) =>
+		roleWeights(
+			role,
+			champions.get(roles[role])?.archetypes ?? [],
+			roster[i] as Attributes,
+			kinds[role],
+		),
+	);
+	return { kinds, attribution };
 }

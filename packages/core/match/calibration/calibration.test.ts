@@ -778,8 +778,8 @@ describe.each(POOLS)(
 				g.teams.flatMap((t) =>
 					ROLES.map((role) => ({
 						role,
-						seconds: g.seconds,
-						kind: t.line[role].kind,
+						seconds: g.pace.end,
+						kind: t.kinds[role],
 						kills: t.kills,
 						killShare:
 							t.kills > 0 ? (t.line[role].kills / t.kills) * 100 : null,

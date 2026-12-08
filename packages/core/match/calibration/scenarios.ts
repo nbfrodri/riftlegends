@@ -13,7 +13,6 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { syntheticContent } from "../../test/synthetic-content";
-import type { ChampionKind } from "../champion-kind";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
@@ -194,7 +193,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				ROLES.map((role) => [
 					role,
 					{
-						kind: state.context[side].kinds[role],
 						kills: 0,
 						assists: 0,
 						goldShare: 0,
@@ -206,8 +204,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			) as Record<
 				Role,
 				{
-					/** The kind of the role's champion (#326). */
-					kind: ChampionKind | null;
 					kills: number;
 					assists: number;
 					goldShare: number;
@@ -244,7 +240,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				line[role].rating = mine.rating;
 				line[role].vision = (mine.vision * 1800) / matchDuration(events.at(-1));
 			}
-			return { kills, line };
+			return { kills, line, kinds: state.context[side].kinds };
 		});
 		const roleOfPlayer = new Map(
 			(["blue", "red"] as const).flatMap((side) =>
@@ -294,7 +290,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			teams,
 			winner: state.winner as Side,
 			minutes: state.minute,
-			seconds: matchDuration(events.at(-1)),
 			kills: state.blue.kills + state.red.kills,
 			towers: events.filter((event) => event.kind === "tower").length,
 			dragons: state.blue.dragons + state.red.dragons,

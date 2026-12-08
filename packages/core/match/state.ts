@@ -11,8 +11,8 @@ import { type Fixed, SCALE, toInt } from "../math";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import { roleWeights } from "./attribution/weights";
-import { type ChampionKind, championKind } from "./champion-kind";
+import { sideWeights } from "./attribution/weights";
+import type { ChampionKind } from "./champion-kind";
 import type { ConversionWindow } from "./conversion-window";
 import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
@@ -167,12 +167,6 @@ export function createMatch(setup: MatchSetup): MatchState {
 		});
 		const jungler = roster[ROLES.indexOf("jungle")];
 		if (!jungler) throw new Error(`No jungler for ${lineup.team}`);
-		const kinds = Object.fromEntries(
-			ROLES.map((role) => [
-				role,
-				championKind(champions.get(lineup.roles[role])),
-			]),
-		) as SideContext["kinds"];
 		const average = (key: "aggression" | "positioning") =>
 			toInt(
 				((roster.reduce((sum, p) => sum + p[key], 0) * SCALE) /
@@ -192,18 +186,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 					(roster[i] as { vision: number }).vision,
 				]),
 			) as SideContext["vision"],
-			kinds,
-			attribution: Object.fromEntries(
-				ROLES.map((role, i) => [
-					role,
-					roleWeights(
-						role,
-						champions.get(lineup.roles[role])?.archetypes ?? [],
-						roster[i] as (typeof roster)[number],
-						kinds[role],
-					),
-				]),
-			) as SideContext["attribution"],
+			...sideWeights(champions, lineup.roles, roster),
 			ultimates: Object.fromEntries(
 				ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),
 			) as SideContext["ultimates"],
