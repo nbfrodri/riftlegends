@@ -50,6 +50,19 @@ Fases de la partida: **temprana** hasta el minuto 14, **media** del 14 al 25 y *
 | **Desgaste temprano** | Desde el minuto 20, cada campeón de pico temprano resta si su equipo no ha sacado al menos un 5 % de ventaja de oro, más cada minuto hasta el 30 | Una composición temprana tiene que convertir pronto |
 | **Counters de línea** | Además del cruce de equipo, cada línea tiene su matchup | Se ven en la ficha del campeón |
 
+**Ejemplos de mezcla de daño y control** (en puntos internos):
+
+| Situación | Efecto |
+| --- | ---: |
+| 50 % físico y 50 % mágico, contra cualquier rival | 0 |
+| 70 % físico contra cinco tanques | −0,43 en pelea, objetivo y asedio |
+| Todo mágico contra cinco tanques | −3 en pelea, objetivo y asedio |
+| Todo mágico contra un rival sin primera línea | 0 |
+| Dos campeones con CC fiable contra dos carries inmóviles sin protector | +3 en pelea |
+| Lo mismo, con un protector rival | +2,25 en pelea |
+
+Cada campeón cuenta según el daño que suele hacer su rol: el daño del ADC pesa más que el del support.
+
 ## Cuánto pesa (no se ve en pantalla)
 
 Los efectos de composición tienen topes para que el draft importe sin decidir solo la partida. En puntos internos del plan 08:
@@ -68,6 +81,6 @@ Los efectos de composición tienen topes para que el draft importe sin decidir s
 | --- | --- |
 | Ficha de campeón (clic derecho o I) | Daño, curva de poder, arquetipos, CC, movilidad, primera línea los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
 | Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas» |
-| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño» |
+| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles» |
 
 Siguiente: [cómo se decide una partida](partida.md).

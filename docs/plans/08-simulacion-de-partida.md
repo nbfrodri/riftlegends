@@ -561,6 +561,18 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 
 Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valoración roja de la azul, acotar el margen a una unidad de punto fijo por sentido y multiplicar por 3. Si la suma de magnitudes de los cuatro factores supera **8 puntos** (80.000), reducirlas proporcionalmente y redondear el margen neto antes de repartir los restos por clave. Las causas aplicadas deben sumar ese margen sin superar el tope. El tope global de 8 y el de 3 para perfil de daño recogen la decisión del 23-11-2026.
 
+**Implementado (#350).** [`compDamageProfile`](../../packages/core/match/composition/damage-profile.ts) y [`compLockdown`](../../packages/core/match/composition/lockdown.ts) siguen las fórmulas de arriba y devuelven su evidencia por lado (cuotas, concentración, primera línea rival, controladores, carries expuestos y protectores). [`compositionCauses`](../../packages/core/match/composition/causes.ts) los calcula una vez al crear la partida y `edge` los suma antes del riesgo:
+
+| Causa | Disputas | Qué sustituye |
+| --- | --- | --- |
+| `damage` (perfil de daño) | Pelea, objetivo y asedio | El factor genérico de daño mixto (+4 con físico y mágico, −4 sin ellos), que sale del perfil. Misma clave y textos, así que los logs antiguos se leen igual |
+| `lockdown` (control) | Pelea | Nada: es causa nueva. El factor `cc` del perfil sigue |
+
+- **Peso por rol.** La cuota de daño de cada campeón es la de su rol y tipo de campeón en el pro (`damageShareOf`, #326).
+- **Protector** (no lo fijaba la tabla): arquetipo `peel` o rasgo `disengage` o `enchanter`, como en front-to-back.
+- **Tope global de 8.** Con solo estos dos factores no se alcanza (máximo 6); llega con los cruces y la coherencia (#351).
+- **Pendiente.** La evidencia en `match.event.causes` y el texto «Tu equipo hace casi solo daño mágico…» van con C10.
+
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
 - **Contrato de #321.** Publicar en contenido real y ficticio `split`, `frontline`, los rasgos de `kit` usados en las tablas, `ccKinds` y su procedencia (los datos salen de #340, ver [Procedencia de los rasgos](#procedencia-de-los-rasgos-340)). Si faltan los datos de juego, `split` se estima como fallback con la categoría actual (tipo único, mitad física y mitad mágica para mixto, sin peso para utilidad). Si falta `frontline`, usar el mínimo de `tank` o cero. Mantener distinguible un kit desconocido de uno conocido sin un rasgo.
