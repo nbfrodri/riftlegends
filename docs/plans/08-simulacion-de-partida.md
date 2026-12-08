@@ -15,7 +15,7 @@
 
 ## Cómo se le explica al jugador
 
-La partida se juega sola, minuto a minuto, hasta que cae un nexo: nadie decide el ganador de antemano. Cada jugada (línea, gank, pelea, dragón, torre) es una disputa que gana un lado con cierta probabilidad. Esa probabilidad sale de los jugadores vivos y sus atributos, del draft, de la maestría, del oro y de la forma del día. Tú decides antes de empezar: el draft, el reparto de roles y el plan de partida (ritmo, objetivos y riesgo). Ir por delante ayuda, pero no asegura nada: un equipo de late puede remontar y un plan arriesgado puede tirar una ventaja.
+La partida se juega sola, minuto a minuto, hasta que cae un nexo: nadie decide el ganador de antemano. Cada jugada (línea, gank, pelea, dragón, torre) es una disputa que gana un lado con cierta probabilidad. Esa probabilidad sale de los jugadores vivos y sus atributos, del draft, de la maestría, del oro y de la forma del día. Tú decides antes de empezar: el draft, el reparto de roles y el plan de partida (ritmo, objetivos y riesgo). Ir por delante ayuda, pero no asegura nada: un equipo de late puede remontar y un plan arriesgado puede tirar una ventaja. Quién remata y cuánto daño hace cada uno dependen del rol y del tipo de campeón, como en el pro: un tanque remata poco, un support mago hace más daño que un enchanter y el ADC pesa más cuanto más dura la partida.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -399,8 +399,12 @@ Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque 
 | Pieza | Diseño |
 | --- | --- |
 | Remate | El factor de arquetipo de remate (0,75 / 1 / 1,25) pasa a ser el del tipo: cuota pro de bajas del tipo entre la del rol (top tanque 0,74; apoyo asesino 2,40). Los atributos y el peso de asistencia no cambian. Como cambia quién cobra cada baja, cambian el oro por jugador, la ventaja de oro y las rachas: sube `SIM_VERSION` y se recalibran todas las bandas |
+| Base de remate | El factor de tipo vale 1 de media en el pro; el de arquetipo no (top 1,048, jungla 1,195, mid 1,045, ADC 1,192, apoyo 0,830, media pro por rol). La base de cada rol se multiplica por esa media para conservar el reparto entre roles ya calibrado con K6, y pasa a décimas: 377 / 406 / 523 / 763 / 83 |
+| Remate en duelo | En un duelo de top o mid solo puede rematar el laner, así que el peso no cuenta. La probabilidad de que una línea ganada acabe en baja (25 %) se multiplica por el factor de tipo del ganador: un tanque top remata en el 18,5 % de sus líneas ganadas. La tirada es la misma, así que la secuencia de azar no cambia |
 | Daño | El 90 % del total del equipo se reparte por la cuota pro del rol y tipo, movida por la duración (pendiente del rol, con la duración acotada a P5–P95 del pro: 1.501–2.553 s); el 10 % sigue a lo que hizo cada jugador. El total del equipo no cambia. Solo cambian `damage` y `rating` de `match.ended`: el daño no decide disputas |
 | Sin azar nuevo | El tipo sale de los datos del campeón; ninguna tirada nueva |
+| Nota | Los pesos y los anclajes P10 y P90 no cambian. La referencia (el 60) de las métricas que este cambio mueve en el pool real se vuelve a fijar con el método de #348 (donde la media de la simulación puntúa 60; 800 partidas de los pools real y de control): daño del ADC 2.615 (antes 2.740), bajas del mid 1.789 (antes 2.035) y del ADC 2.598 (antes 2.570). El daño de top y mid no se mueve en el pool real y conserva su referencia |
+| Pool de control | Todos sus campeones son `carry`, y un top carry remata el 23,8 % de las bajas en el pro, no el 18,3 % del rol. La media y el P10 de bajas del top en ese pool quedan como fallo esperado de K6 por rol; las bandas por tipo juzgan las bajas en los pools con campeones reales |
 
 **Bandas nuevas (1.000 partidas por pool, solo pools con campeones reales):**
 
@@ -410,6 +414,21 @@ Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque 
 | K7 por tipo | Igual con la cuota de daño, a ≤ 2 pp (la de K7 por rol). El apoyo mago hace más daño que el enchanter |
 | K7 duración | Por rol, la diferencia de cuota de daño entre partidas de 34 min o más y de menos de 28, a ≤ 1,5 pp de la del pro |
 | Apoyo y ADC | En cada pool, de media el apoyo remata menos y hace menos daño que el ADC; los pesos lo garantizan para cualquier tipo, atributos y duración (test de propiedades) |
+
+**Resultado (`SIM_VERSION` 34, 1.000 partidas por pool).** Todas las bandas por tipo y de duración en verde en los pools real y de campeones reales; K6, K7 y K8 por rol siguen en verde en los cuatro pools, salvo la media y el P10 de bajas del top en el de control (fallo esperado, ver arriba). Pool real, antes → después (pro):
+
+| Celda | Bajas % | Daño % |
+| --- | --- | --- |
+| Top tanque | 18,38 → 15,72 (13,54) | 22,21 → 19,47 (18,53) |
+| Top carry | 22,02 → 23,13 (23,77) | 22,27 → 23,43 (23,76) |
+| Jungla engage | 22,47 → 21,71 (22,49) | 17,12 → 15,75 (14,78) |
+| Mid tanque | 21,43 → 16,62 (14,77) | 24,26 → 20,41 (19,38) |
+| Mid mago | 24,49 → 25,78 (27,82) | 24,33 → 24,52 (24,77) |
+| Apoyo enchanter | 3,53 → 2,54 (3,54) | 8,85 → 8,00 (6,68) |
+| Apoyo mago | 4,16 → 3,94 (5,89) | 8,86 → 10,27 (9,25) |
+| Apoyo engage | 3,68 → 4,19 (6,78) | 8,85 → 11,01 (10,18) |
+
+Daño de 34 min o más menos el de menos de 28 (pool real): top −0,03 → −1,59 (pro −1,57), jungla −0,04 → −0,56 (−0,76), mid −0,04 → −0,24 (−0,30), ADC +0,03 → +3,50 (+4,08), apoyo +0,08 → −1,10 (−1,45). Nota media por rol (K8, pool real): top 57,1 → 56,4, jungla 58,9 → 58,8, mid 57,1 → 57,2, ADC 57,3 → 58,1, apoyo 60,7 → 60,6.
 
 ```sh
 # Cuota de bajas y daño por rol y tipo (desde la raíz, con jq).
