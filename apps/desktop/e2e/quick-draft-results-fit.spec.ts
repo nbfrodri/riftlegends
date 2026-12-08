@@ -369,6 +369,22 @@ async function expectSummaryCentred(page: Page) {
 	);
 }
 
+/** #1082: the gold chart of the map is whole in the window, both teams named. */
+async function expectGoldChart(page: Page) {
+	const chart = page.getByRole("img", { name: /^Ventaja de oro por minuto/ });
+	await expect(chart).toBeInViewport({ ratio: 1 });
+	const figure = page.locator("figure").filter({ has: chart });
+	await expect(figure).toBeInViewport({ ratio: 1 });
+	const box = await chart.boundingBox();
+	// Tall enough to read: the plot is never squashed flat.
+	expect(
+		box?.height ?? 0,
+		`gold chart at ${page.viewportSize()?.width}px`,
+	).toBeGreaterThanOrEqual(60);
+	await expect(figure.locator("[data-team-label]")).toHaveCount(2);
+	await expect(page.getByText("Disputas decisivas")).toHaveCount(0);
+}
+
 /** #1079: the full table opens in a dialog that fits the window. */
 async function expectDialogToFit(page: Page) {
 	await page.getByRole("button", { name: "Todas las estadísticas" }).click();
@@ -429,14 +445,15 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectSummaryFacing(appWindow);
 					await expectDamageColumnsCentred(appWindow);
 					await expectSummaryCentred(appWindow);
+					await expectGoldChart(appWindow);
 					await expectDialogToFit(appWindow);
 					// #380: the right column spans exactly the stats table's height.
 					const edges = await appWindow.evaluate(() => {
-						const heading = [...document.querySelectorAll("h2")].find((h) =>
-							/disputas decisivas/i.test(h.textContent ?? ""),
+						const chart = document.querySelector(
+							'figure [role="img"][aria-label^="Ventaja de oro por minuto"]',
 						);
 						// The column's grid fills a box beside the stats (#1067).
-						const column = heading?.closest("section")?.parentElement;
+						const column = chart?.closest("section")?.parentElement;
 						const stats = column?.parentElement?.previousElementSibling;
 						if (!column || !stats) return null;
 						const a = stats.getBoundingClientRect();
