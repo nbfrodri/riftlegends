@@ -22,7 +22,7 @@ export interface SeasonResult {
 	}[];
 }
 
-export interface TrustStep extends SeasonResult {
+interface TrustStep extends SeasonResult {
 	/** What the season added to the trust (negative: took away). */
 	readonly delta: number;
 	/** The trust after the season. */
