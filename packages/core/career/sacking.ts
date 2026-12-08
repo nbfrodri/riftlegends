@@ -25,7 +25,7 @@ export interface SeasonResult {
 	 * career or of the club, or played with the option off). It is a closed
 	 * season the board forgave, so it never counts towards the trust.
 	 */
-	readonly protected?: boolean;
+	readonly protected?: boolean | undefined;
 }
 
 interface TrustStep extends SeasonResult {
