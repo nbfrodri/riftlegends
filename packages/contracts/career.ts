@@ -181,6 +181,25 @@ export const careerViews = {
 		),
 		/** The five latest series, newest first. */
 		recent: competitionViews.teamProfile.shape.recent,
+		/**
+		 * The board's trust, from 0 to 10,000, and the seasons that moved it
+		 * (plan 14 §6, T4); absent with the sacking option off.
+		 */
+		board: z
+			.strictObject({
+				trust: z.int().min(0).max(10000),
+				steps: z.array(
+					z.strictObject({
+						season: z.int(),
+						objectives: z.array(
+							z.strictObject({ id: z.string(), met: z.boolean() }),
+						),
+						delta: z.int(),
+						trust: z.int().min(0).max(10000),
+					}),
+				),
+			})
+			.optional(),
 	}),
 	/** Won by the user's team first, then by the rival, in the season `year`. */
 	headToHead: z.strictObject({
@@ -262,6 +281,14 @@ const factCatalog = defineFacts({
 		simVersion: version,
 		/** Version of the career's tables (`packages/persistence`). */
 		schemaVersion: version,
+	},
+	/**
+	 * The board sacks the user (plan 14 §6, D7): in the block that resolves the
+	 * last objective of `season`, and only once.
+	 */
+	"career.sacked": {
+		season: z.int(),
+		reason: z.enum(["grave", "repeated"]),
 	},
 	/** The user turned the sacking option on (plan 14 §6, I6). */
 	"career.sackingEnabled": {},

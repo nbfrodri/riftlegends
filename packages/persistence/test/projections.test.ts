@@ -120,12 +120,9 @@ describe("projections saved with each command (R1)", () => {
 		expect(expected.players.length).toBeGreaterThan(0);
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
-		// `career.create` is one command: the club of the career and its first
-		// season are never saved apart.
-		const created = log.findIndex(({ type }) => type === "season.created");
 		fc.assert(
 			fc.property(
-				fc.uniqueArray(fc.integer({ min: created + 1, max: log.length - 1 }), {
+				fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 }), {
 					maxLength: 40,
 				}),
 				fc.array(fc.boolean(), { maxLength: 40 }),

@@ -53,6 +53,9 @@ describe("a saved career of schema v5 (I6)", () => {
 			...before.state,
 			sacking: false,
 			sackingChosen: false,
+			// And the later v7 migration, which this build also applies (#1098).
+			history: [],
+			sacked: null,
 		});
 		expect(after.facts).toEqual(before.facts);
 	});
