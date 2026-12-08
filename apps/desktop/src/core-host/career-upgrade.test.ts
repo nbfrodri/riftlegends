@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
@@ -126,6 +126,34 @@ describe("a career saved with other rules (P8)", () => {
 			upgraded(position + 1, sim - 1, sim),
 		]);
 	});
+
+	// #1160: a disk that cannot take the copy before the upgrade is
+	// `save-failed`, as for any other save, and the next load tries again.
+	it.runIf(process.platform !== "win32")(
+		"answers save-failed when the copy before the upgrade cannot be written",
+		() => {
+			const { id, sim, position } = savedCareer();
+			saveWithRules(id, sim - 2);
+			const backups = join(folder(), "backups");
+			mkdirSync(backups, { recursive: true });
+			chmodSync(backups, 0o555);
+			let failed: ReturnType<typeof load>;
+			try {
+				failed = load(id);
+			} finally {
+				chmodSync(backups, 0o755);
+			}
+			expect(failed.loaded).toEqual({
+				ok: false,
+				error: { code: "save-failed", params: { reason: "read-only" } },
+			});
+			expect(failed.game.attempt("career.load", { id })).toEqual({
+				ok: true,
+				position: position + 1,
+				facts: [upgraded(position, sim - 2, sim)],
+			});
+		},
+	);
 });
 
 describe("a career newer than the app (P7, P8)", () => {

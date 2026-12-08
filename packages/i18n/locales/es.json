@@ -449,6 +449,7 @@
 	"errors.stale-position": "El estado cambió mientras enviabas la orden. Vuelve a intentarlo.",
 	"errors.core-restarted": "El núcleo se ha reiniciado y la orden no se aplicó.",
 	"errors.core-timeout": "El núcleo no respondió a tiempo.",
+	"errors.internal-error": "El núcleo falló al atender la orden. Vuelve a intentarlo.",
 	"errors.not-your-turn": "No es el turno de ese equipo.",
 	"errors.wrong-action": "Esa acción no toca en esta fase del draft.",
 	"errors.champion-unavailable": "{{champion}} no está disponible.",

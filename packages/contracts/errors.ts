@@ -11,6 +11,8 @@ export const ERROR_CODES = [
 	"stale-position",
 	"core-restarted",
 	"core-timeout",
+	// A handler threw: a bug, answered so the request does not wait (#1160)
+	"internal-error",
 	// Draft rules (plan 06)
 	"not-your-turn",
 	"wrong-action",
