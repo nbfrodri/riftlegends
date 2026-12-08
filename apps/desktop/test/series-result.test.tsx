@@ -664,3 +664,39 @@ test("#1088: a steal names the jungler in the colour of their side", async () =>
 	expect(name.getAttribute("data-side")).toBe("red");
 	expect(name.className).toMatch(/\btext-side-red\b/);
 });
+
+// #1088: on the series tab a team has one colour everywhere: the banner's
+// (with the format the last map's blue team is blue, without it the first's).
+test.each([
+	["bo3", "red"],
+	[undefined, "blue"],
+] as const)(
+	"#1088: the series tab colours Forge the same in the MVP, the recap and the differences (format %s)",
+	async (format, forge) => {
+		await renderInLocale(
+			<SeriesResult
+				games={games.slice(0, 2)}
+				summary={summary}
+				format={format}
+			/>,
+		);
+		const mvp = within(screen.getByRole("region", { name: "Series MVP" }));
+		expect(
+			mvp.getByRole("heading", { name: /Forgemid/ }).getAttribute("data-side"),
+		).toBe(forge);
+		const recap = within(screen.getByRole("table", { name: "Series recap" }));
+		expect(
+			recap
+				.getAllByText("Forge")[0]
+				?.closest("[data-winner]")
+				?.getAttribute("data-side") ??
+				recap.getByText("Forge").getAttribute("data-side"),
+		).toBe(forge);
+		const gaps = within(
+			screen.getByRole("table", { name: "Differences by role" }),
+		);
+		expect(gaps.getByText("Forgemid").getAttribute("data-side")).toBe(forge);
+		const other = forge === "blue" ? "red" : "blue";
+		expect(gaps.getByText("Shoalmid").getAttribute("data-side")).toBe(other);
+	},
+);
