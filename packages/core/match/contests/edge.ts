@@ -26,7 +26,8 @@ import {
 	weightsOf,
 } from "../presence";
 import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
-import { spellsIn } from "../spells";
+import { joined, spellsIn } from "../spells";
+import { spikesIn } from "../spikes";
 import { LANES, type Lane, type MatchState, SOUL } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
@@ -242,7 +243,7 @@ export function edge(
 		causes.push({ key: "ultimates", points: ultimates.points });
 	}
 	const spells = spellsIn(state, contest, weights, up, at, lane);
-	causes.push(...spells.causes);
+	causes.push(...spells.causes, ...spikesIn(state, contest, weights, up));
 	const total = causes.reduce((sum, c) => sum + c.points, 0);
 	// Both teams affect how decisive the contest is, independently of who leads.
 	const risk = (side: Side) => {
@@ -263,16 +264,6 @@ export function edge(
 			onCooldown: joined(ultimates.onCooldown, spells.onCooldown),
 		}),
 	};
-}
-
-/** The ultimates' list and the spells' of each side, or nothing when both are empty. */
-function joined<T, U>(
-	ults: Record<Side, T[]> | undefined,
-	spells: Record<Side, U[]>,
-): Record<Side, (T | U)[]> | undefined {
-	const blue = [...(ults?.blue ?? []), ...spells.blue];
-	const red = [...(ults?.red ?? []), ...spells.red];
-	return blue.length + red.length > 0 ? { blue, red } : undefined;
 }
 
 /** The fields of an event about the resources of a contest, when it has any. */

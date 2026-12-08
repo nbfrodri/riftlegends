@@ -77,6 +77,26 @@ export const SPELLS = [
 export type Spell = (typeof SPELLS)[number];
 const spell = z.enum(SPELLS);
 
+/**
+ * Generic items a player buys with his gold (#338): one per kind of champion,
+ * boots and three that answer the rival. Not the whole shop.
+ */
+export const ITEMS = [
+	"boots",
+	"crit",
+	"fighter",
+	"mage",
+	"tank",
+	"utility",
+	"armor",
+	"magicResist",
+	"antiHeal",
+] as const;
+export type Item = (typeof ITEMS)[number];
+/** Levels of a champion and the items he can carry. */
+const level = z.int().min(1).max(18);
+const carried = z.array(z.enum(ITEMS)).max(6);
+
 /** Mental attributes that count per player in a contest (#767). */
 export const MENTAL_CAUSES = [
 	"composure",
@@ -282,6 +302,10 @@ export const matchEndedFact = {
 			/** Simulated vision score of the game. */
 			vision: position,
 			rating: z.int().min(0).max(100),
+			/** Level at the end of the game (#338); absent in older logs. */
+			level: level.optional(),
+			/** Items at the end of the game, in the order bought (#338). */
+			items: carried.optional(),
 		}),
 	),
 	/** Events that swung the chance the most, by their index among this game's `match.event` facts. */
@@ -298,7 +322,59 @@ const rating = z.int().min(0).max(100);
 const stat = z.int().min(0).max(10);
 const seconds = position;
 const timer = z.strictObject({ first: seconds, respawn: seconds });
-const roleLevels = z.array(z.int().min(10).max(200)).min(1);
+const perRole = <T extends z.ZodType>(item: T) =>
+	z.strictObject({
+		top: item,
+		jungle: item,
+		mid: item,
+		bot: item,
+		support: item,
+	});
+
+/**
+ * Experience of a game (#338): what each player earns and the total that
+ * takes him to each level.
+ */
+const experience = z.strictObject({
+	/** Total experience to reach levels 2 to 18, growing. */
+	levels: z
+		.array(z.int().positive())
+		.length(17)
+		.refine(
+			(levels) => levels.every((xp, i) => i === 0 || xp > (levels[i - 1] ?? 0)),
+			"each level takes more experience than the one before",
+		),
+	/** What each role farms in a minute alive. */
+	farm: perRole(position),
+	/** What the killer earns per level of the victim. */
+	kill: position,
+	/** What the assistants share per level of the victim. */
+	assist: position,
+	/** What each player of the side that takes an objective earns. */
+	objectives: z.strictObject({
+		grub: position,
+		dragon: position,
+		herald: position,
+		baron: position,
+		elder: position,
+	}),
+});
+
+/** Price and ability haste of each generic item (#338). */
+const items = z.strictObject(
+	Object.fromEntries(
+		ITEMS.map((id) => [
+			id,
+			z.strictObject({
+				cost: z.int().min(1),
+				haste: z.int().min(0).max(100),
+			}),
+		]),
+	) as Record<
+		Item,
+		z.ZodObject<{ cost: z.ZodInt; haste: z.ZodInt }, z.core.$strict>
+	>,
+);
 
 /**
  * Death time of the wiki (issue #528): `BRW + BRW × TIF`. `brw` is the base
@@ -449,11 +525,13 @@ export const matchContent = z
 				objective: presenceTable,
 				siege: presenceTable,
 			}),
+			experience,
+			items,
 			/**
-			 * Ultimate haste per minute of the game, estimated until #338 brings
-			 * item builds (plan 08, #339). The last minute serves longer games.
+			 * What a level and an item more than the rival of the same role are
+			 * worth in a contest, per 10,000 of one player of that role (#338).
 			 */
-			ultHaste: z.array(z.int().min(0).max(500)).min(1),
+			spikes: z.strictObject({ level: share, item: share }),
 			/**
 			 * What a resource ready is worth in a contest (plan 08, #339). Points
 			 * are per 10,000 of one player up of the carrier's role in that contest.
@@ -493,20 +571,6 @@ export const matchContent = z
 			}),
 			/** The usual two spells of each role; a champion may bring his own (#374). */
 			summoners: rolePairs(true),
-			/** Median level per role and minute, in tenths, until #338 levels players. */
-			levelCurve: z
-				.strictObject({
-					top: roleLevels,
-					jungle: roleLevels,
-					mid: roleLevels,
-					bot: roleLevels,
-					support: roleLevels,
-				})
-				.refine(
-					(curve) =>
-						new Set(Object.values(curve).map((list) => list.length)).size === 1,
-					"every role needs the same number of minutes",
-				),
 			economy: z.strictObject({
 				/** Per team and minute. */
 				passive: position,
@@ -650,6 +714,9 @@ export const mapSnapshot = z.strictObject({
 					z.strictObject({ id: spell, readyAt: position }),
 				])
 				.optional(),
+			/** The player's level and items, in the order bought (#338). */
+			level: level.optional(),
+			items: carried.optional(),
 		}),
 	),
 });

@@ -6,6 +6,8 @@ import type {
 	Side,
 } from "@rift-legends/contracts";
 import { SCALE } from "../math";
+import { levelIn } from "./experience";
+import { itemsIn } from "./items";
 import { pitTimers } from "./pits";
 import { type MatchState, minuteOf, SOUL } from "./state";
 import { trackPlayerStats } from "./stats";
@@ -125,6 +127,8 @@ export function trackSnapshots(initial: MatchState, content: MatchContent) {
 						respawnAt,
 						ultReadyAt,
 						spells: [{ ...spells[0] }, { ...spells[1] }] as const,
+						level: levelIn(state, side, role),
+						items: [...itemsIn(state, side, role)],
 					};
 				},
 			),

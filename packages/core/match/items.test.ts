@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { packagedMatchContent } from "../content";
 import {
 	type BuildChampion,
+	buildsAgainst,
 	hasteOf,
 	type Lineup,
 	ownedItems,
-	teamBuilds,
 } from "./items";
 
 const catalog = packagedMatchContent.rules.items;
@@ -44,7 +44,7 @@ const twice = (core: Item): Item[] => [core, "boots", core, core, core, core];
 
 describe("O1 · the build of each kind of champion (#338)", () => {
 	it("buys the main item of its kind first, boots second and the main item after", () => {
-		const builds = teamBuilds(standard, neutral);
+		const builds = buildsAgainst(standard, neutral);
 		expect(builds.top).toEqual(twice("fighter"));
 		expect(builds.jungle).toEqual(twice("tank"));
 		expect(builds.mid).toEqual(twice("mage"));
@@ -53,7 +53,7 @@ describe("O1 · the build of each kind of champion (#338)", () => {
 	});
 
 	it("gives a magic carry mage items and an enchanter utility", () => {
-		const builds = teamBuilds(
+		const builds = buildsAgainst(
 			lineup(fighter, fighter, magicCarry, marksman, enchanter),
 			neutral,
 		);
@@ -62,7 +62,7 @@ describe("O1 · the build of each kind of champion (#338)", () => {
 	});
 
 	it("gives a champion without data the usual item of its role", () => {
-		const builds = teamBuilds(
+		const builds = buildsAgainst(
 			lineup(undefined, undefined, undefined, undefined, undefined),
 			neutral,
 		);
@@ -81,7 +81,7 @@ describe("O2 · the rival changes the build (#338)", () => {
 	const magic = lineup(mage, tank, mage, magicCarry, mage);
 
 	it("buys armor against a physical team: last, or third for a tank", () => {
-		const builds = teamBuilds(standard, physical);
+		const builds = buildsAgainst(standard, physical);
 		expect(builds.mid).toEqual([
 			"mage",
 			"boots",
@@ -101,7 +101,7 @@ describe("O2 · the rival changes the build (#338)", () => {
 	});
 
 	it("buys magic resist against a magic team", () => {
-		const builds = teamBuilds(standard, magic);
+		const builds = buildsAgainst(standard, magic);
 		expect(builds.bot.at(-1)).toBe("magicResist");
 		expect(builds.support[2]).toBe("magicResist");
 	});
@@ -115,7 +115,7 @@ describe("O2 · the rival changes the build (#338)", () => {
 			champion("physical", ["carry"], [100, 0, 0]),
 			champion("mixed", ["tank"], [0, 100, 0]),
 		);
-		expect(teamBuilds(standard, at60).bot.at(-1)).toBe("armor");
+		expect(buildsAgainst(standard, at60).bot.at(-1)).toBe("armor");
 		const at59 = lineup(
 			fighter,
 			fighter,
@@ -123,12 +123,12 @@ describe("O2 · the rival changes the build (#338)", () => {
 			champion("physical", ["carry"], [95, 5, 0]),
 			champion("mixed", ["tank"], [0, 100, 0]),
 		);
-		expect(teamBuilds(standard, at59).bot.at(-1)).toBe("crit");
+		expect(buildsAgainst(standard, at59).bot.at(-1)).toBe("crit");
 	});
 
 	it("buys one anti-heal against an enchanter: the first damage dealer, fourth", () => {
 		const healing = lineup(fighter, tank, mage, marksman, enchanter);
-		const builds = teamBuilds(standard, healing);
+		const builds = buildsAgainst(standard, healing);
 		expect(builds.top).toEqual([
 			"fighter",
 			"boots",
@@ -141,7 +141,7 @@ describe("O2 · the rival changes the build (#338)", () => {
 			builds[role].includes("antiHeal"),
 		);
 		expect(buyers).toEqual(["top"]);
-		const tanksUp = teamBuilds(
+		const tanksUp = buildsAgainst(
 			lineup(tank, tank, mage, marksman, tank),
 			healing,
 		);
@@ -149,7 +149,7 @@ describe("O2 · the rival changes the build (#338)", () => {
 	});
 
 	it("buys neither against a balanced team without enchanter", () => {
-		const builds = teamBuilds(standard, neutral);
+		const builds = buildsAgainst(standard, neutral);
 		for (const role of ROLES) {
 			for (const answer of ["armor", "magicResist", "antiHeal"] as const)
 				expect(builds[role]).not.toContain(answer);

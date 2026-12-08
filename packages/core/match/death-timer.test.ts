@@ -1,10 +1,8 @@
-import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { packagedMatchContent } from "../content/match";
-import timelines from "../content/real/timelines.json";
-import { levelAt, respawnTime } from "./death-timer";
+import { respawnTime } from "./death-timer";
 
-const { deathTimer, levelCurve } = packagedMatchContent.rules;
+const { deathTimer } = packagedMatchContent.rules;
 
 /** Seconds of the game at m:ss. */
 const at = (minute: number, second: number) => minute * 60 + second;
@@ -56,26 +54,5 @@ describe("D1 · death time follows the wiki formula (#528)", () => {
 	it("clamps levels outside 1 to 18", () => {
 		expect(respawnTime(deathTimer, 0, 0)).toBe(respawnTime(deathTimer, 1, 0));
 		expect(respawnTime(deathTimer, 25, 0)).toBe(respawnTime(deathTimer, 18, 0));
-	});
-});
-
-describe("level curve (until #338 computes each player's level)", () => {
-	it("is the median level of the timelines of #527", () => {
-		expect(levelCurve).toEqual(timelines.levelCurve);
-	});
-
-	it("gives a whole level per role and game second", () => {
-		for (const role of ROLES) {
-			expect(levelAt(levelCurve, role, at(0, 30))).toBe(1);
-			expect(levelAt(levelCurve, role, at(40, 0))).toBeGreaterThanOrEqual(15);
-			expect(levelAt(levelCurve, role, at(40, 0))).toBeLessThanOrEqual(18);
-		}
-	});
-
-	it("keeps the last minute of the curve for longer games", () => {
-		const last = levelCurve.top.length;
-		expect(levelAt(levelCurve, "top", at(last + 20, 0))).toBe(
-			levelAt(levelCurve, "top", at(last - 1, 30)),
-		);
 	});
 });

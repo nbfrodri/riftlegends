@@ -136,8 +136,8 @@ describe("L4 · the death timer and the ultimate follow each player's level (#33
 		const build = rich.context.blue.builds.mid;
 		const spent = ultimatesIn(
 			rich,
-			"fight",
-			weightsOf(rich.context.rules, "fight"),
+			"lane",
+			weightsOf(rich.context.rules, "lane", "mid"),
 			upAt(rich, AT),
 			AT,
 		).spent?.blue.find(({ role }) => role === "mid");

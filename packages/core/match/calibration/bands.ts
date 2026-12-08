@@ -1,5 +1,6 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
+import { levelRows } from "./levels";
 import {
 	K20_MARGIN2_SPANS,
 	KILL_SHARE,
@@ -244,6 +245,14 @@ export function bandRows(games: readonly Game[]): BandRow[] {
 			holds: gap(dead, k21.nexus.bp / 100) <= 10,
 		},
 	);
+	for (const level of levelRows(games)) {
+		rows.push({
+			band: `K41 ${level.role} level at ${level.minute} min (pro ${level.pro})`,
+			measured: String(level.sim),
+			limit: "pro within 1",
+			holds: gap(level.sim, level.pro) <= 1,
+		});
+	}
 	return rows;
 }
 
