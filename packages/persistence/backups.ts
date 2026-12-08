@@ -3,7 +3,6 @@ import {
 	existsSync,
 	mkdirSync,
 	readdirSync,
-	renameSync,
 	rmSync,
 	statSync,
 } from "node:fs";
@@ -157,13 +156,10 @@ export function restoreCopy(
 	refuse: () => Error,
 ) {
 	if (!COPY.test(copy)) throw refuse();
-	// Named like an unfinished import, so a crash leaves nothing at startup.
-	const part = `${path}.part`;
-	const drop = () => {
-		for (const journal of ["", "-wal", "-shm", "-journal"])
-			rmSync(`${part}${journal}`, { force: true });
-	};
-	try {
+	// The career's file is replaced as every other write is (#973): the copy
+	// is synced before it is renamed into place, and a failure leaves the
+	// career as it was.
+	writeAtomic(path, (part) => {
 		copyFileSync(join(dir, `${copy}.sqlite`), part);
 		if (!inspect(part, (db) => passes(db) && readMeta(db) !== undefined))
 			throw refuse();
@@ -172,9 +168,5 @@ export function restoreCopy(
 		// A journal left by the career would be read into the copy.
 		for (const journal of ["-wal", "-shm", "-journal"])
 			rmSync(`${path}${journal}`, { force: true });
-		renameSync(part, path);
-	} catch (error) {
-		drop();
-		throw error;
-	}
+	});
 }
