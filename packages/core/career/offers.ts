@@ -1,16 +1,18 @@
-import { clamp, idiv } from "../math/int";
+import { clamp, idiv, min } from "../math/int";
 import { int, weighted } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import type { Fact } from "../server/dispatcher";
 import { maxOfferLevel, REPUTATION_MAX } from "./reputation";
 
 // The offers other clubs make the manager (plan 14 §6, S4, S7 and O7 to O15).
 // Pure: the dice are the `career.offers` stream, derived from the seed, the
 // season and the day, and the open offers are a fold of the facts.
 
-export type OfferKind = "preseason" | "vacancy";
+/** A fact before it is recorded: the dispatcher gives it its position. */
+export type NewFact = Record<string, unknown> & { type: string };
+
+type OfferKind = "preseason" | "vacancy";
 
 /** The most offers a preseason brings. */
 const MAX_PRESEASON = 3;
@@ -105,7 +107,10 @@ function eligible(context: OfferContext, taken: readonly string[]) {
 function withinCeiling(clubs: readonly OfferClub[], ceiling: number) {
 	const fit = clubs.filter(({ level }) => level <= ceiling);
 	if (fit.length || !clubs.length) return fit;
-	const weakest = Math.min(...clubs.map(({ level }) => level));
+	const weakest = clubs.reduce(
+		(low, { level }) => min(low, level),
+		REPUTATION_MAX,
+	);
 	return clubs.filter(({ level }) => level === weakest);
 }
 
@@ -146,7 +151,7 @@ export function preseasonOffers(context: OfferContext): Offer[] {
 			maxOfferLevel(context.reputation, context.waitedDays),
 		),
 	];
-	const count = Math.min(int(rng, 0, MAX_PRESEASON), pool.length);
+	const count = min(int(rng, 0, MAX_PRESEASON), pool.length);
 	const offers: Offer[] = [];
 	for (let n = 0; n < count; n++) {
 		const [club] = pool.splice(
@@ -188,7 +193,7 @@ export const receivedFact = ({
 	team,
 	expires,
 	kind,
-}: OpenOffer): Fact => ({
+}: OpenOffer): NewFact => ({
 	type: "career.offerReceived",
 	offerId,
 	team,
@@ -197,13 +202,16 @@ export const receivedFact = ({
 });
 
 /** `career.offerExpired` for every open offer whose day is `day` or before (O11). */
-export const expiredFacts = (open: readonly OpenOffer[], day: number): Fact[] =>
+export const expiredFacts = (
+	open: readonly OpenOffer[],
+	day: number,
+): NewFact[] =>
 	open
 		.filter(({ expires }) => expires <= day)
 		.map(({ offerId }) => ({ type: "career.offerExpired", offerId }));
 
 /** The offers still open: what the facts received minus what expired. */
-export function openOffers(facts: readonly Fact[]): OpenOffer[] {
+export function openOffers(facts: readonly NewFact[]): OpenOffer[] {
 	const open = new Map<string, OpenOffer>();
 	for (const fact of facts) {
 		if (fact.type === "career.offerReceived") {

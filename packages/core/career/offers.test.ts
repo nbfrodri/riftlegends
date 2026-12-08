@@ -1,8 +1,9 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { Fact } from "../server/dispatcher";
+import { max, min } from "../math/int";
 import {
 	expiredFacts,
+	type NewFact,
 	type OfferClub,
 	type OfferContext,
 	type OpenOffer,
@@ -71,9 +72,9 @@ describe("preseason offers from their own stream (O7)", () => {
 			{ length: 60 },
 			(_, seed) => preseasonOffers(context({ seed })).length,
 		);
-		expect(Math.min(...counts)).toBe(0);
-		expect(Math.max(...counts)).toBeLessThanOrEqual(3);
-		expect(Math.max(...counts)).toBeGreaterThan(0);
+		expect(counts.reduce(min)).toBe(0);
+		expect(counts.reduce(max)).toBeLessThanOrEqual(3);
+		expect(counts.reduce(max)).toBeGreaterThan(0);
 	});
 
 	it("depends on the season and the day only through its stream", () => {
@@ -178,7 +179,7 @@ describe("the quality follows the reputation and the wait (O13)", () => {
 				preseasonOffers(context({ seed, waitedDays: 10_000, current: null }))
 					.length,
 		);
-		expect(Math.max(...waited)).toBeGreaterThan(0);
+		expect(waited.reduce(max)).toBeGreaterThan(0);
 	});
 });
 
@@ -325,7 +326,7 @@ describe("expiry (O11)", () => {
 		expect(expiredFacts(open, 10)).toEqual([
 			{ type: "career.offerExpired", offerId: "a" },
 		]);
-		const facts: Fact[] = [
+		const facts: NewFact[] = [
 			...open.map((offer) => receivedFact(offer)),
 			...expiredFacts(open, 10),
 		];
@@ -337,7 +338,7 @@ describe("expiry (O11)", () => {
 	});
 
 	it("expires one the day another arrives", () => {
-		const facts: Fact[] = [
+		const facts: NewFact[] = [
 			...open.map((offer) => receivedFact(offer)),
 			...expiredFacts(open, 10),
 			receivedFact({
@@ -365,7 +366,7 @@ describe("ignoring offers with a club (C6)", () => {
 	});
 
 	it("lets an offer that expires before the next stop go", () => {
-		const facts: Fact[] = [receivedFact(open[0] as OpenOffer)];
+		const facts: NewFact[] = [receivedFact(open[0] as OpenOffer)];
 		const later = [...facts, ...expiredFacts(openOffers(facts), 11)];
 		expect(openOffers(later)).toEqual([]);
 		expect(offersToAnswer(openOffers(later), true)).toEqual([]);
