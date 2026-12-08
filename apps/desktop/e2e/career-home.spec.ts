@@ -115,7 +115,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 					button.querySelector("span.truncate.text-muted"),
 				].map((el) => el?.getBoundingClientRect());
 				const logo = button
-					.querySelector('span[aria-hidden="true"] [role="img"]')
+					.querySelector('span[aria-hidden="true"] :is([role="img"], img)')
 					?.getBoundingClientRect();
 				return {
 					gap: name && place ? place.top - name.bottom : -99,
