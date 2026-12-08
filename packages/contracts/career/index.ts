@@ -1,0 +1,103 @@
+import { z } from "zod";
+import { competitionCommands, competitionQueries } from "../competition/index";
+import { contentSet } from "../draft/index";
+import { defineCommands, defineQueries } from "../envelope";
+import { careerId, teamId, uint32 } from "./schemas";
+
+export * from "./facts";
+export {
+	type BoardObjective,
+	boardObjective,
+	careerId,
+	teamId,
+} from "./schemas";
+export * from "./views";
+
+// Catalog of the career module (plan 13, P1): one state and one position that
+// compose the season. The season's kinds and the draft flow keep their own
+// schemas, so the competition hub and the draft screens work unchanged.
+
+// A career creates its own season: it neither starts another one nor a tournament.
+const {
+	"season.create": _season,
+	"tournament.create": _tournament,
+	...seasonCommands
+} = competitionCommands.kinds;
+
+export const careerCommands = defineCommands({
+	/**
+	 * Starts the career with `team`: copies the content set and creates the
+	 * season of its real formats, with `team` as the user's (plan 13, C1).
+	 */
+	"career.create": z.strictObject({
+		team: teamId,
+		content: contentSet.default("real"),
+		/** Root seed of the career's RNG (plan 05). */
+		seed: uint32,
+		/**
+		 * Whether the board can sack the user (plan 14 §6, D1). It is fixed
+		 * for the career, and on unless the user turns it off.
+		 */
+		sacking: z.boolean().default(true),
+	}),
+	/**
+	 * Turns the sacking option on in a career saved before it existed, once
+	 * (plan 14 §6, D11 and I6). No command turns it off.
+	 */
+	"career.enableSacking": z.strictObject({}),
+	...seasonCommands,
+});
+
+// Queries that only make sense outside a career.
+const {
+	"season.exhibition": _exhibition,
+	"tournament.preset": _preset,
+	"tournament.check": _check,
+	...seasonQueries
+} = competitionQueries.kinds;
+
+/**
+ * What a career session takes: the core's commands plus `career.load`, which
+ * the host answers by reading the career's file (plan 13, P9), and the name
+ * and ironman of `career.create`.
+ */
+export const careerSessionCommands = defineCommands({
+	...careerCommands.kinds,
+	/**
+	 * The core's `career.create` plus what the career manager shows, which the
+	 * host keeps in the file's `meta` and the core never sees (plan 28, N2).
+	 */
+	"career.create": careerCommands.kinds["career.create"].extend({
+		name: z.string().trim().min(1).max(60),
+		ironman: z.boolean(),
+	}),
+	/** Reopens the saved career `id` in a session that has none. */
+	"career.load": z.strictObject({ id: careerId }),
+});
+
+export const careerQueries = defineQueries({
+	...seasonQueries,
+	/** The career's home: date, next series, objectives and latest series (I1). */
+	"career.overview": z.strictObject({}),
+	/**
+	 * The teams of the top leagues of a content set, with what their board
+	 * would ask; it needs no career (E1).
+	 */
+	"career.teams": z.strictObject({ content: contentSet.default("real") }),
+});
+
+/**
+ * The core's queries plus what the host answers from the career's file,
+ * which the core never sees (plan 13, #731).
+ */
+export const careerSessionQueries = defineQueries({
+	...careerQueries.kinds,
+	/** The season's series and games of the user's team against `opponent` (S1). */
+	"career.headToHead": z.strictObject({ opponent: teamId }),
+	/** The career record of each of `players` with each champion they played (#764). */
+	"career.playerRecords": z.strictObject({
+		players: z.array(teamId).max(10),
+	}),
+	/** The manager's clubs, results, titles and sackings (plan 14 §6, Y1). */
+	"career.trajectory": z.strictObject({}),
+});
