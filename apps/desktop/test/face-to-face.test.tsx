@@ -700,9 +700,9 @@ const renderUlts = (locale = "en-US", timers = ults) =>
 		locale,
 	);
 const ultOf = (cell: HTMLElement) =>
-	cell.querySelector<HTMLElement>("[data-part=spells] [data-ult]");
+	cell.querySelector<HTMLElement>("[data-part=photo] [data-ult]");
 
-test("#1183: each player shows the champion's ultimate with the spells, and no track changes", async () => {
+test("#1183: each player shows the champion's ultimate on the photo, and no track changes", async () => {
 	await renderSpells();
 	const without = playerCells("blue").map(
 		(cell) => cell.querySelector("[data-lane-player]")?.className,
@@ -720,12 +720,14 @@ test("#1183: each player shows the champion's ultimate with the spells, and no t
 	).toEqual(without);
 });
 
-test("#1183: an ultimate on cooldown is greyed with its time in m:ss, like a spell", async () => {
+test("#1183: an ultimate on cooldown is greyed, with its time in m:ss in its tooltip and name", async () => {
 	await renderUlts();
 	const [top, jungle] = playerCells("blue");
 	const slot = ultOf(top as HTMLElement);
 	expect(slot?.querySelector("[data-dim]")?.className).toMatch(/\bgrayscale\b/);
-	expect(slot?.querySelector("[data-cooldown]")?.textContent).toBe("1:30");
+	expect(slot?.dataset.readyIn).toBe("1:30");
+	// There is no room for a number beside it: the time is not drawn.
+	expect(slot?.textContent).not.toContain("1:30");
 	expect(slot?.getAttribute("aria-label")).toBe(
 		"Champ 0's ultimate on cooldown, 1 minute 30 seconds",
 	);
@@ -733,7 +735,7 @@ test("#1183: an ultimate on cooldown is greyed with its time in m:ss, like a spe
 	expect(ready?.querySelector("[data-dim]")?.className).not.toMatch(
 		/\bgrayscale\b/,
 	);
-	expect(ready?.querySelector("[data-cooldown]")).toBeNull();
+	expect(ready?.dataset.readyIn).toBeUndefined();
 	expect(ready?.getAttribute("aria-label")).toBe("Champ 1's ultimate ready");
 });
 

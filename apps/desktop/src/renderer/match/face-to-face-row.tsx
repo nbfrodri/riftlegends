@@ -107,10 +107,12 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 }
 
 /**
- * The champion's ultimate (#1183), under the two spells: greyed with the time
- * left in m:ss while on cooldown, as they are. Screen readers hear its state.
+ * The champion's ultimate (#1183): a small badge on the photo's upper inner
+ * corner, hanging over its top edge, the mirror of the champion's badge. There is no room beside the
+ * spells for a countdown, so on cooldown it greys like them and the time left
+ * is in its tooltip and its accessible name.
  */
-function UltSlot({
+function UltBadge({
 	timer,
 	champion,
 	championName,
@@ -138,9 +140,10 @@ function UltSlot({
 		<Tooltip heading={name} content={state}>
 			<span
 				data-ult
+				data-ready-in={cooling ? clock : undefined}
 				role="img"
 				aria-label={label}
-				className={`flex items-center gap-0.5 ${side === "blue" ? "" : "flex-row-reverse"}`}
+				className={`absolute top-0 z-10 flex size-[calc(var(--photo)*0.44)] -translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "right-0" : "left-0"}`}
 			>
 				<span
 					data-dim
@@ -149,25 +152,16 @@ function UltSlot({
 					<UltIcon
 						champion={champion}
 						name={championName}
-						size="size-(--spell)"
+						size="size-[calc(var(--photo)*0.44)]"
 					/>
 				</span>
-				{cooling && (
-					<span
-						data-cooldown
-						aria-hidden="true"
-						className="w-[2.05em] text-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums"
-					>
-						{clock}
-					</span>
-				)}
 			</span>
 		</Tooltip>
 	);
 }
 
 /**
- * Photo, champion portrait, the two spells (#374) and the name block, in fixed tracks with the
+ * Photo, champion portrait, the two spells (#374), and the name block, in fixed tracks with the
  * pictures on the outer edge: a long name is cut, it never moves them (#433).
  */
 function Player({
@@ -209,6 +203,14 @@ function Player({
 			<span data-dim className={`flex ${dim}`}>
 				<PlayerPortrait id={id} handle={player.handle} size="size-(--photo)" />
 			</span>
+			{ult && (
+				<UltBadge
+					timer={ult}
+					champion={player.champion}
+					championName={player.championName}
+					side={side}
+				/>
+			)}
 			{/* Centred on the darkened photo: plain text, readable on it (#1086). */}
 			{dead && (
 				<span
@@ -242,14 +244,6 @@ function Player({
 			{spells?.map((spell) => (
 				<SpellSlot key={spell.id} spell={spell} side={side} />
 			))}
-			{ult && (
-				<UltSlot
-					timer={ult}
-					champion={player.champion}
-					championName={player.championName}
-					side={side}
-				/>
-			)}
 		</span>,
 		<Tooltip
 			key="name"
