@@ -6,7 +6,10 @@ import { z } from "zod";
 import {
 	createProjections,
 	project,
+	readHeadToHead,
+	readPlayerStats,
 	readProjections,
+	readTrajectoryRows,
 	syncProjections,
 } from "./projections";
 import { factOf, position as positionRow } from "./rows";
@@ -59,6 +62,16 @@ export interface CareerStore {
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
 	projections(): Projections;
+	/** The head-to-head of `year` between two teams, from its own row (#1166). */
+	headToHead(
+		year: number,
+		a: string,
+		b: string,
+	): Projections["headToHead"][number] | undefined;
+	/** The player projection rows of `players` only (#1166). */
+	playerStats(players: readonly string[]): Projections["players"];
+	/** The rows a trajectory is told from, without the player tables (#1166). */
+	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/**
 	 * Writes a consistent copy of the career to `path` with SQLite's backup,
 	 * a few pages at a time, so the commands that come meanwhile do not wait
@@ -277,6 +290,9 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 		transaction(db, () => apply(db));
 	},
 	projections: () => readProjections(db),
+	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
+	playerStats: (players) => readPlayerStats(db, players),
+	trajectoryRows: () => readTrajectoryRows(db),
 	copy: async (path) => {
 		await backup(db, path, { rate: COPY_RATE });
 	},
