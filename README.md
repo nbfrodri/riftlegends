@@ -12,7 +12,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232a?style=flat-square&logo=react&logoColor=61dafb)
 
-<img src="https://github.com/user-attachments/assets/README-HERO" alt="El draft de Rift Legends con presentación de retransmisión" width="100%">
+<img src="https://github.com/user-attachments/assets/3041b26d-44cf-4ba2-b4e8-2355670d81b7" alt="El draft de Rift Legends con presentación de retransmisión" width="100%">
 
 </div>
 
@@ -26,15 +26,15 @@ Diriges un equipo profesional: preparas el draft, gestionas la plantilla y compi
 
 <table>
 <tr>
-<td><img src="https://github.com/user-attachments/assets/README-MATCH" alt="Partida en directo con minimapa, oro y eventos"></td>
-<td><img src="https://github.com/user-attachments/assets/README-MAP" alt="Resultado de un mapa"></td>
+<td><img src="https://github.com/user-attachments/assets/141a0aa8-6a6a-4ab2-ace4-6fa3ecbe6e77" alt="Partida en directo con minimapa, oro y eventos"></td>
+<td><img src="https://github.com/user-attachments/assets/3548dbec-347d-4068-9b06-6b2d9fd98bc3" alt="Resultado de un mapa"></td>
 </tr>
 <tr>
-<td><img src="https://github.com/user-attachments/assets/README-SERIES" alt="Resultado de una serie al mejor de cinco"></td>
-<td><img src="https://github.com/user-attachments/assets/README-CAREER" alt="Inicio de una carrera"></td>
+<td><img src="https://github.com/user-attachments/assets/3dd868b2-9a4b-4ba7-8b23-8e65e3888f56" alt="Resultado de una serie al mejor de cinco"></td>
+<td><img src="https://github.com/user-attachments/assets/d4199721-ec3f-4ecf-9562-81095c423397" alt="Inicio de una carrera"></td>
 </tr>
 <tr>
-<td colspan="2"><img src="https://github.com/user-attachments/assets/README-DB" alt="Base de datos de jugadores"></td>
+<td colspan="2"><img src="https://github.com/user-attachments/assets/635e3709-ef63-4d14-bc6f-bc41bacc5e49" alt="Base de datos de jugadores"></td>
 </tr>
 </table>
 
