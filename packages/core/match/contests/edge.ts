@@ -1,9 +1,4 @@
-import {
-	type MatchEvent,
-	ROLES,
-	type Role,
-	type Side,
-} from "@rift-legends/contracts";
+import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
@@ -32,11 +27,9 @@ import { LANES, type Lane, type MatchState, SOUL } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
+import { joined, type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
-
-/** The resources of the players of a contest, as the event records them. */
-type Resources = Pick<MatchEvent, "spent" | "onCooldown">;
 
 /** Points of each buff in the contests it helps. Balance constants. */
 const DRAGON_POINTS = 20_000;
@@ -269,28 +262,6 @@ export function edge(
 		}),
 	};
 }
-
-/** The ultimates' list and the spells' of each side, or nothing when both are empty. */
-function joined<T, U>(
-	ults: Record<Side, T[]> | undefined,
-	spells: Record<Side, U[]>,
-): Record<Side, (T | U)[]> | undefined {
-	const blue = [...(ults?.blue ?? []), ...spells.blue];
-	const red = [...(ults?.red ?? []), ...spells.red];
-	return blue.length + red.length > 0 ? { blue, red } : undefined;
-}
-
-/** The fields of an event about the resources of a contest, when it has any. */
-export const used = ({
-	spent,
-	onCooldown,
-}: {
-	readonly spent?: Resources["spent"] | undefined;
-	readonly onCooldown?: Resources["onCooldown"] | undefined;
-}) => ({
-	...(spent ? { spent } : {}),
-	...(onCooldown ? { onCooldown } : {}),
-});
 
 /** The winner's chance and causes, seen from the winner. */
 export function outcome(result: Edge, winner: Side) {
