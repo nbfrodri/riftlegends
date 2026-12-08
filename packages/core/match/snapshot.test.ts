@@ -112,7 +112,16 @@ describe("map snapshots (Q4)", () => {
 		}
 	});
 
-	const csAtTen = (farming: number, laneGold = 0) => {
+	/** The players at 9:30 of a game with only a lane trade at 9:10 and the nexus. */
+	const csAtTen = ({
+		farming = 50,
+		laneGold = 0,
+		topDies = false,
+	}: {
+		farming?: number;
+		laneGold?: number;
+		topDies?: boolean;
+	} = {}) => {
 		const setup = matchSetup();
 		const match = {
 			...setup.match,
@@ -131,7 +140,24 @@ describe("map snapshots (Q4)", () => {
 					chance: 10_000,
 					causes: [],
 				} satisfies Partial<MatchEvent>;
+				const death = {
+					...base,
+					side: "red",
+					kind: "kill",
+					zone: "lane-top",
+					second: 5,
+					gold: { blue: 0, red: 0 },
+					kills: [
+						{
+							killer: "shoal-top",
+							victim: "forge-top",
+							assists: [],
+							respawnAt: 600,
+						},
+					],
+				} satisfies Partial<MatchEvent>;
 				return [
+					...(topDies ? [death] : []),
 					{
 						...base,
 						kind: "lane",
@@ -153,24 +179,25 @@ describe("map snapshots (Q4)", () => {
 			?.players;
 	};
 
-	it("estimates more CS with higher farming and less for jungle and support", () => {
-		const high = csAtTen(100);
-		const low = csAtTen(0);
-		expect(high).toHaveLength(10);
-		if (!high?.[0] || !high[1] || !high[4] || !low?.[0]) {
-			throw new Error("missing player snapshots");
-		}
-		expect(high[0].cs).toBeGreaterThan(low[0].cs);
-		expect(high[0].cs).toBeGreaterThanOrEqual(80);
-		expect(high[0].cs).toBeLessThanOrEqual(90);
-		expect(high[1].cs).toBeLessThan(high[0].cs);
-		expect(high[4].cs).toBeGreaterThanOrEqual(10);
-		expect(high[4].cs).toBeLessThanOrEqual(20);
+	// #1174: ten minutes of a role's farm are ten minutes of its pro CS (85.3,
+	// 70.4, 90, 99.5 and 10.9), whatever the farming attribute.
+	it.each([0, 100])(
+		"derives CS from farm gold alone (farming %i)",
+		(farming) => {
+			const cs = csAtTen({ farming })?.map((line) => line.cs);
+			expect(cs).toEqual([85, 70, 90, 100, 11, 85, 70, 90, 100, 11]);
+		},
+	);
+
+	it("takes the CS a player does not farm while he is down", () => {
+		const cs = csAtTen({ topDies: true })?.map((line) => line.cs);
+		expect(cs?.[0]).toBeLessThan(85);
+		expect(cs?.slice(1)).toEqual([70, 90, 100, 11, 85, 70, 90, 100, 11]);
 	});
 
 	it("increases CS for the role and side that won lane gold", () => {
-		const baseline = csAtTen(100);
-		const withWin = csAtTen(100, 150);
+		const baseline = csAtTen();
+		const withWin = csAtTen({ laneGold: 150 });
 		expect(withWin).toHaveLength(10);
 		expect(withWin?.[0]?.cs).toBeGreaterThan(baseline?.[0]?.cs ?? 0);
 		expect(withWin?.slice(1).map((line) => line.cs)).toEqual(
