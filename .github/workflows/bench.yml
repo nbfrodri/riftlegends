@@ -1,0 +1,44 @@
+name: Bench
+
+# Weekly (and manual) check of the career budgets that no PR run measures:
+# a real year <= 64 MB, save p95 <= 50 ms, backup and list delays, and the
+# whole-season time (docs/plans/13-persistencia.md, section 7). The benches
+# assert their own budgets; this workflow only turns them on with RIFT_BENCH.
+# Not a required check, so it never slows a PR.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RIFT_BENCH: "1"
+      # Plan 12: a real AI-vs-AI year in <= 60 s of CPU (#584).
+      RIFT_BENCH_BUDGET_MS: "60000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - name: Locate pnpm store
+        id: store
+        shell: bash
+        run: |
+          store_path=$(pnpm store path)
+          echo "path=$store_path" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Run the benches
+        run: >
+          pnpm exec vitest run --maxWorkers=1 --silent=false
+          --project desktop --project persistence --project core
+          season-size.bench library.bench backups.bench season-year.bench

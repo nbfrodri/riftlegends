@@ -308,7 +308,7 @@ El usuario acepta las seis recomendaciones.
 
 ## 7. Medidas (#720)
 
-Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false` (unos 75 s con la carrera; `--silent=false` muestra las cifras).
+Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false` (unos 75 s con la carrera; `--silent=false` muestra las cifras). Desde #1161 los corre solos el workflow `bench.yml`, cada semana.
 
 | Medida | Con timeline (opción A) | Sin timeline (opción C) |
 | --- | --- | --- |
