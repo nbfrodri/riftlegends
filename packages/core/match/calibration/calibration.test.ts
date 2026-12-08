@@ -790,27 +790,26 @@ describe.each(POOLS)(
 			const mean = (values: readonly number[]) =>
 				values.reduce((a, b) => a + b, 0) / values.length;
 			// Only the pools with real champions have the pro kinds; a cell needs
-			// 100 pro lines and 100 sampled ones.
+			// 100 pro lines and 100 sampled ones (see MIN_LINES). Teams without
+			// kills have no kill share, so the kill band counts only the rows its
+			// mean uses.
 			if (pool === "real" || pool === "real-champions")
 				for (const role of ROLES)
 					for (const kind of CHAMPION_KINDS) {
 						const pro = PRO_BY_KIND[role][kind];
+						if (pro.lines < 100) continue;
 						const own = lines.filter((l) => l.role === role && l.kind === kind);
-						if (pro.lines < 100 || own.length < 100) continue;
-						bandTest(
-							`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
-							() =>
-								gap(
-									mean(
-										own.flatMap((l) =>
-											l.killShare === null ? [] : [l.killShare],
-										),
-									),
-									pro.kill / 100,
-								),
-							{ max: 3.5 },
-							"holds",
+						const shares = own.flatMap((l) =>
+							l.killShare === null ? [] : [l.killShare],
 						);
+						if (shares.length >= 100)
+							bandTest(
+								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
+								() => gap(mean(shares), pro.kill / 100),
+								{ max: 3.5 },
+								"holds",
+							);
+						if (own.length < 100) continue;
 						bandTest(
 							`${role} ${kind} damage share is within 2 pp of the pros (${pro.damage / 100} %)`,
 							() => gap(mean(own.map((l) => l.damageShare)), pro.damage / 100),
