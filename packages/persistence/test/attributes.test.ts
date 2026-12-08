@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { withTwentyFiveAttributes } from "../attributes";
 import { openCareer, SCHEMA_VERSION } from "../index";
-import { peek, tempDir } from "./toy";
+import { peek, tempDir, writeFrozen } from "./toy";
 
 // Plan 34, N22 (#901): a career saved with twenty attributes per player opens
 // with the twenty-five. The five new ones come from the player's own
@@ -148,16 +146,7 @@ describe("a saved career of schema v2 (N22)", () => {
 
 	/** The frozen career of the build before plan 34, in a file of its own. */
 	const fixture = () => {
-		const path = join(dir(), "career.sqlite");
-		const db = new DatabaseSync(path);
-		db.exec(
-			readFileSync(
-				join(import.meta.dirname, "fixtures", "schema-v2.sql"),
-				"utf8",
-			),
-		);
-		db.close();
-		return path;
+		return writeFrozen(join(dir(), "career.sqlite"), "schema-v2.sql");
 	};
 
 	const table = (path: string, sql: string) =>
