@@ -40,7 +40,7 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
-import { refusalOf } from "./careers";
+import { failureOf } from "./careers";
 import type { HostModule, HostResult } from "./host";
 
 // The career sessions of the host (plan 13, #729): each career lives in
@@ -247,9 +247,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 				loaded = readSaved(open.session.id, opened);
 			});
 		} catch (error) {
+			// A disk that cannot take the copy before an upgrade (#1160).
 			return error instanceof Refused
 				? { ok: false, error: error.error }
-				: refusalOf(error);
+				: failureOf(error);
 		}
 		if (!loaded) throw new Error("The library opened a career it did not read");
 		const { read, session, facts } = loaded;
@@ -258,7 +259,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 				store.save(recordOf(session, careerSnapshot, read.state));
 		} catch (error) {
 			store.close();
-			throw error;
+			return failureOf(error);
 		}
 		open.session = session;
 		open.store = store;
