@@ -3,7 +3,11 @@ import { DatabaseSync } from "node:sqlite";
 import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
-import { withRebuildingNexusTowers, withStructurePace } from "../rules";
+import {
+	withInhibitorGold,
+	withRebuildingNexusTowers,
+	withStructurePace,
+} from "../rules";
 import { tempDir, writeFrozen } from "./toy";
 
 // The v4 migration of a career's content copy (#904, #883): the rules of a
@@ -117,7 +121,8 @@ describe("the content copy with the rules of #1115", () => {
 		const { economy } = migrated();
 		expect(economy.passive).toBe(packaged.economy.passive);
 		expect(economy.tower).toBe(packaged.economy.tower);
-		expect(economy.inhibitor).toBe(packaged.economy.inhibitor);
+		// Frozen: a later build changed the inhibitor again (v8).
+		expect(economy.inhibitor).toBe(1300);
 	});
 
 	it("sets the weight of the gold lead and the commit of a win by one player", () => {
@@ -173,10 +178,52 @@ describe("the content copy with the rules of #1115", () => {
 	});
 });
 
-describe("a saved career of schema v4", () => {
+// The v8 migration (plan 38, #1133): an inhibitor pays what this build says,
+// since two of them down end the game now and the lead no longer needs them to
+// be worth so much.
+
+describe("the content copy with the rules of #1133", () => {
+	const migrated = (rules: object = V4_RULES) =>
+		rulesOf(withInhibitorGold(copy(rules)));
+
+	it("sets what an inhibitor pays, whatever the copy had", () => {
+		expect(migrated().economy.inhibitor).toBe(
+			packagedMatchContent.rules.economy.inhibitor,
+		);
+		expect(
+			migrated({
+				...V4_RULES,
+				economy: { ...V4_RULES.economy, inhibitor: 1300 },
+			}).economy.inhibitor,
+		).toBe(packagedMatchContent.rules.economy.inhibitor);
+	});
+
+	it("keeps the rest of the economy and of the rules", () => {
+		const { inhibitor: _, ...rest } = migrated().economy;
+		const { inhibitor: __, ...kept } = V4_RULES.economy;
+		expect(rest).toEqual(kept);
+		expect(migrated().goldLeadPoints).toBe(V4_RULES.goldLeadPoints);
+		expect(migrated().conversion).toEqual(V4_RULES.conversion);
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withInhibitorGold(copy(V4_RULES));
+		expect(withInhibitorGold(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withInhibitorGold(json)).toBe(json);
+	});
+});
+
+describe.each([
+	["schema-v4.sql", "v4"],
+	["schema-v7.sql", "v7"],
+])("a saved career of %s", (file, name) => {
 	const open = () => {
-		const path = join(dir(), "v4.sqlite");
-		const db = new DatabaseSync(writeFrozen(path, "schema-v4.sql"));
+		const path = join(dir(), `${name}.sqlite`);
+		const db = new DatabaseSync(writeFrozen(path, file));
 		const facts = () =>
 			db
 				.prepare("SELECT position, type, fact FROM facts ORDER BY position")
