@@ -10,7 +10,7 @@ Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [
 
 | Frente | Dónde está |
 | --- | --- |
-| Fase 3.5 | Cadena en serie, de uno en uno: hechos los pasos 0 y 1 (#1115). Sigue #326; el orden completo, en el [plan general](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-03-12-2026). #352 y #364 van al final, tras #350, #351 y #363 |
+| Fase 3.5 | Cadena en serie, de uno en uno: hechos los pasos 0 y 1 (#1115). En curso #1133 (K21); después #326; el orden completo, en el [plan general](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-03-12-2026). #352 y #364 van al final, tras #350, #351 y #363 |
 | Fase 4 | Quedan #429, #584 y #670 |
 | Fase 5 | Quedan los tests y medidas de persistencia (#968, #974, #975, #981, #982), #948 y los arreglos de la auditoría (#1160, #1163 a #1166) |
 | Fase 6 | En espera hasta cerrar la 3.5. Queda el despido: #1101, #1102, #1104 y #1105 |
@@ -38,5 +38,6 @@ Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [
 - Vigilar el CI de cada PR y el de `main` tras cada fusión; diagnosticar cada fallo.
 - No ensanchar bandas, no subir límites de tests ni reducir muestras; no ajustar constantes a la semilla.
 - Subagentes: como máximo 4 a la vez y solo con 6 GB libres (portátil de 16 GB); la cola con `systemd-run --user ... -p MemoryMax=3G`.
+- Modelo de los subagentes: Opus high para la cadena `sim:`, la calibración y las reglas del núcleo; Sonnet medium para arreglos de UI, tests y refactors pequeños. El diseño visual va a Codex, con el modelo y effort que elija el usuario.
 - Modelos: Opus con effort alto para simulación y núcleo; Sonnet con effort medio para UI pequeña y tests.
 - Diseño visual: a Codex, con el modelo y el effort que elija el usuario entre las opciones que se le presentan.
