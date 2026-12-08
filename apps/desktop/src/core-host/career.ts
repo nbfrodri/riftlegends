@@ -114,12 +114,7 @@ function headToHead(
 	const year = career?.season.season?.year;
 	if (!career || !store || year === undefined) return null;
 	const { team } = career;
-	const row = store
-		.projections()
-		.headToHead.find(
-			({ year: season, teams }) =>
-				season === year && teams.includes(team) && teams.includes(opponent),
-		);
+	const row = store.headToHead(year, team, opponent);
 	if (!row) return { year, series: [0, 0], games: [0, 0] };
 	const mine = row.teams.indexOf(team);
 	const theirs = 1 - mine;
@@ -140,8 +135,7 @@ function playerRecords(
 ): CareerPlayerRecords | null {
 	if (!session.state.career || !store) return null;
 	const rows = new Map<string, CareerPlayerRecords[number]>();
-	for (const { player, champion, games, wins } of store.projections().players) {
-		if (!players.includes(player)) continue;
+	for (const { player, champion, games, wins } of store.playerStats(players)) {
 		const key = `${player}\u0000${champion}`;
 		const row = rows.get(key) ?? { player, champion, won: 0, lost: 0 };
 		rows.set(key, {
@@ -159,7 +153,7 @@ function careerTrajectory({
 	store,
 }: CareerSession): CareerTrajectory | null {
 	if (!session.state.career || !store) return null;
-	return trajectory(store.projections());
+	return trajectory(store.trajectoryRows());
 }
 
 const reject = (

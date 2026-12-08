@@ -37,7 +37,10 @@ type Draft = {
 };
 
 /** The trajectory the rows of the projection tell, in the order of the facts. */
-export function trajectory({ trajectory: rows, honours }: Projections) {
+export function trajectory({
+	trajectory: rows,
+	honours,
+}: Pick<Projections, "trajectory" | "honours">) {
 	const stints: Draft[] = [];
 	for (const row of rows as readonly TrajectoryRow[]) {
 		if (row.kind === "arrived") {

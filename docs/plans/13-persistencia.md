@@ -215,6 +215,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - **Fuera de las migraciones:** son una caché de los hechos. Al abrir, si faltan (un fichero de #729) o su versión no es la del código, se borran y se rehacen desde `facts`. Cambiar el pliegue es subir `PROJECTIONS_VERSION`, sin migración.
 - **Copias, exportar e importar:** la copia mensual y la exportación las llevan tal cual. Al importar no se comparan con el esquema ni se fían: se borran en la copia ya comprobada y se rehacen al abrirla.
 - Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
+- **Lecturas selectivas (#1166):** `career.headToHead`, `career.playerRecords` y `career.trajectory` leen solo sus filas (`store.headToHead`, `store.playerStats`, `store.trajectoryRows`), con `WHERE` por año y equipos o por jugador. Índice `projections_players_by_player` (la caché, sin migración: `PROJECTIONS_VERSION` pasa a 3 y se rehacen al abrir). Antes cada consulta leía y validaba las cuatro tablas enteras.
 
 ## 4. Entregables
 
