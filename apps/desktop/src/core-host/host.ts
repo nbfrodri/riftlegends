@@ -1,32 +1,27 @@
 import {
 	type CareersResult,
-	type Catalog,
 	CONTRACT_VERSION,
 	type CoreError,
 	type CoreModule,
-	parseCommand,
-	parseQuery,
 	type Response,
 } from "@rift-legends/contracts";
 import {
 	CONTENT_VERSION,
-	type Dispatcher,
 	debugDispatcher,
 	draftDispatcher,
 	draftStateWith,
 	type Fact,
 	initialDebugState,
 	loadRealContent,
-	openSession,
 	packagedDraftContent,
 	packagedMatchContent,
-	type Session,
 	seasonDispatcher,
 	seasonStateWith,
 } from "@rift-legends/core";
 import { careerLibrary } from "@rift-legends/persistence";
 import { type CareerOptions, careerModule } from "./career";
 import { careerFiles, careersOperation } from "./careers";
+import { type HostModule, hostModule, unknownSession } from "./module";
 
 /** Larger messages are rejected before parsing (plan 04, P2). */
 export const MAX_MESSAGE_BYTES = 1024 * 1024;
@@ -88,55 +83,6 @@ const readBody = (body: unknown): unknown => {
 		throw new Error("size");
 	}
 	return JSON.parse(body);
-};
-
-/** A module as the host sees it: its catalogs, run on its own sessions. */
-export interface HostModule {
-	open(sessionId: number): void;
-	/** Forgets the session and closes what it holds, such as a career's file. */
-	end(sessionId: number): void;
-	query(raw: unknown): HostResult;
-	send(raw: unknown): HostResult;
-}
-
-const unknownSession = (sessionId: number): HostResult => ({
-	ok: false,
-	error: { code: "unknown-session", params: { sessionId } },
-});
-
-/** A dispatcher with the state each new session of the module starts from. */
-const hostModule = <S, CC extends Catalog, QC extends Catalog>(
-	dispatcher: Dispatcher<S, CC, QC>,
-	initialState: () => S,
-): HostModule => {
-	const sessions = new Map<number, Session<S>>();
-	return {
-		open: (sessionId) => {
-			sessions.set(sessionId, openSession(sessionId, initialState()));
-		},
-		end: (sessionId) => {
-			sessions.delete(sessionId);
-		},
-		query: (raw) => {
-			const parsed = parseQuery(dispatcher.catalogs.queries, raw);
-			if (!parsed.ok) return parsed;
-			const session = sessions.get(parsed.query.sessionId);
-			if (!session) return unknownSession(parsed.query.sessionId);
-			return dispatcher.query(session, parsed.query);
-		},
-		send: (raw) => {
-			const parsed = parseCommand(dispatcher.catalogs.commands, raw);
-			if (!parsed.ok) return parsed;
-			const session = sessions.get(parsed.command.sessionId);
-			if (!session) return unknownSession(parsed.command.sessionId);
-			const { session: next, response } = dispatcher.handle(
-				session,
-				parsed.command,
-			);
-			sessions.set(session.id, next);
-			return response;
-		},
-	};
 };
 
 /**

@@ -6,6 +6,7 @@ import { season } from "../../../../packages/core/competition/season.fixtures";
 import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
 import {
 	measureCareer,
+	measureGrowth,
 	measureSeason,
 	type SizeReport,
 } from "./season-size.fixtures";
@@ -59,6 +60,26 @@ test("measures every series of a small season, without its timeline", () => {
 	expect(report.saves).toHaveLength(report.commands);
 	expect(report.state.bytes).toBeGreaterThan(0);
 	expect(report.state.series).toBeGreaterThan(0);
+});
+
+test("chains seasons in one file: it grows, every fact is kept and tables add up", () => {
+	const report = measureGrowth(
+		(n) => ({ ...season, seed: 10 + n }),
+		2,
+		scratch(),
+	);
+
+	expect(report.seasons).toHaveLength(2);
+	const [first, second] = report.seasons;
+	if (!first || !second) throw new Error("two seasons");
+	expect(second.file).toBeGreaterThan(first.file);
+	expect(second.rows).toBeGreaterThan(first.rows);
+	expect(second.tables.facts).toBeGreaterThan(first.tables.facts ?? 0);
+	expect(second.tables.series).toBeGreaterThan(first.tables.series ?? 0);
+	expect(second.tables.state).toBeGreaterThan(0);
+	expect(second.copy).toBe(second.file);
+	expect(second.openMs).toBeGreaterThan(0);
+	expect(second.saveP95).toBeGreaterThan(0);
 });
 
 const print = (report: SizeReport) => {
@@ -129,6 +150,46 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			expect.arrayContaining(["draft", "mid-day", "day", "series"]),
 		);
 		for (const { p95 } of lines) expect(p95).toBeLessThan(SAVE_P95_BUDGET_MS);
+	},
+	3_600_000,
+);
+
+// #982: how a career file grows over several seasons, to decide later whether
+// closed seasons get compacted. Plan 13 sets no budget for it, so the bench
+// reports the table and only checks that the file keeps growing. Seasons are
+// real years with seeds 9 to 13, chained in one file (the core cannot chain
+// them before Phase 6). Backups hold up to 5 copies: 3 monthly, the one before
+// restoring and the one before migrating.
+const GROWTH_SEASONS = 5;
+const BACKUP_COPIES = 5;
+
+test.skipIf(!process.env.RIFT_BENCH)(
+	"reports how a career file grows over five real seasons",
+	() => {
+		const { seasons } = measureGrowth(
+			(n) => realSeason(8 + n),
+			GROWTH_SEASONS,
+			scratch(),
+		);
+		const mb = (bytes: number) => (bytes / MB).toFixed(1);
+		const names = [...new Set(seasons.flatMap((s) => Object.keys(s.tables)))];
+		console.log(
+			[
+				`career growth, ${GROWTH_SEASONS} real seasons AI against AI (seeds 9 to ${8 + GROWTH_SEASONS})`,
+				"season | file MB | fact rows | " +
+					names.map((name) => `${name} MB`).join(" | ") +
+					` | backups MB (x${BACKUP_COPIES}) | save p95 ms | open ms`,
+				...seasons.map(
+					(s) =>
+						`${s.season} | ${mb(s.file)} | ${s.rows} | ` +
+						names.map((name) => mb(s.tables[name] ?? 0)).join(" | ") +
+						` | ${mb(s.copy * BACKUP_COPIES)} | ${s.saveP95.toFixed(1)} | ${s.openMs.toFixed(0)}`,
+				),
+			].join("\n"),
+		);
+		expect(seasons).toHaveLength(GROWTH_SEASONS);
+		for (const [i, point] of seasons.entries())
+			if (i > 0) expect(point.file).toBeGreaterThan(seasons[i - 1]?.file ?? 0);
 	},
 	3_600_000,
 );
