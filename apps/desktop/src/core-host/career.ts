@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
 	type CareerHeadToHead,
 	type CareerPlayerRecords,
+	type CareerTrajectory,
 	type CommandOf,
 	type CoreError,
 	type careerCommands,
@@ -25,6 +26,7 @@ import {
 	readCareer,
 	type Session,
 	saveCareer,
+	trajectory,
 	upgradeCareer,
 } from "@rift-legends/core";
 import {
@@ -38,7 +40,7 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
-import { refusalOf } from "./careers";
+import { failureOf } from "./careers";
 import type { HostModule, HostResult } from "./host";
 
 // The career sessions of the host (plan 13, #729): each career lives in
@@ -151,6 +153,15 @@ function playerRecords(
 	return [...rows.values()];
 }
 
+/** `career.trajectory` (plan 14 §6, Y1): from the trajectory projection. */
+function careerTrajectory({
+	session,
+	store,
+}: CareerSession): CareerTrajectory | null {
+	if (!session.state.career || !store) return null;
+	return trajectory(store.projections());
+}
+
 const reject = (
 	code: CoreError["code"],
 	params: CoreError["params"] = {},
@@ -197,7 +208,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
-			state: readCareer(setup(), { ...checked, content: saved.content }),
+			state: readCareer(setup(), checked),
 			last: saved.last,
 		};
 		const upgraded = upgradeCareer(read);
@@ -236,9 +247,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 				loaded = readSaved(open.session.id, opened);
 			});
 		} catch (error) {
+			// A disk that cannot take the copy before an upgrade (#1160).
 			return error instanceof Refused
 				? { ok: false, error: error.error }
-				: refusalOf(error);
+				: failureOf(error);
 		}
 		if (!loaded) throw new Error("The library opened a career it did not read");
 		const { read, session, facts } = loaded;
@@ -247,7 +259,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 				store.save(recordOf(session, careerSnapshot, read.state));
 		} catch (error) {
 			store.close();
-			throw error;
+			return failureOf(error);
 		}
 		open.session = session;
 		open.store = store;
@@ -322,6 +334,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 				return { ok: true, view: headToHead(open, query.params.opponent) };
 			if (query.kind === "career.playerRecords")
 				return { ok: true, view: playerRecords(open, query.params.players) };
+			if (query.kind === "career.trajectory")
+				return { ok: true, view: careerTrajectory(open) };
 			return careerDispatcher.query(open.session, query);
 		},
 		send: (raw) => {

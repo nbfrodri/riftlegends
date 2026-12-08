@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { boardObjective, careerId, teamId } from "./career";
-import { contentSet } from "./draft/index";
+import { aiContent, contentSet, matchContent } from "./draft/index";
 
 // What a career's file must hold before the core reads it (#966): its state as
 // `saveCareer` writes it and the series records of its own rows. A file is the
@@ -24,6 +24,15 @@ const savedSeriesRecord = z.looseObject({
 	seed: z.int(),
 });
 type SavedSeriesRecord = z.infer<typeof savedSeriesRecord>;
+
+/** A career's own copy of its content set (#1165), as `SeasonContent` is. */
+const savedContent = z.strictObject({
+	season: z.int().exactOptional(),
+	content: aiContent,
+	match: matchContent,
+	version: z.int(),
+});
+type SavedContent = z.infer<typeof savedContent>;
 
 /** The running season without its content, which the career keeps apart. */
 const runningSeason = z.looseObject({
@@ -74,6 +83,8 @@ const savedCareerState = z.strictObject({
 		z.strictObject({
 			season: z.int(),
 			objectives: z.array(z.strictObject({ id: z.string(), met: z.boolean() })),
+			/** The board could not sack in it (D10); it does not count for the trust. */
+			protected: z.boolean().optional(),
 		}),
 	),
 	/** Set when the board sacked the user: they have no club to play with. */
@@ -100,12 +111,14 @@ type SavedCareerState = z.infer<typeof savedCareerState>;
 
 /** A career's state and series records once read from their JSON. */
 export interface ParsedCareer {
+	readonly content: unknown;
 	readonly state: unknown;
 	readonly records: ReadonlyMap<string, unknown>;
 }
 
 /** A career's state and series records that `checkSavedCareer` accepted. */
 export interface CheckedCareer {
+	readonly content: SavedContent;
 	readonly state: SavedCareerState;
 	readonly records: ReadonlyMap<string, SavedSeriesRecord>;
 }
@@ -113,20 +126,25 @@ export interface CheckedCareer {
 const isState = (value: unknown): value is SavedCareerState =>
 	savedCareerState.safeParse(value).success;
 
+const isContent = (value: unknown): value is SavedContent =>
+	savedContent.safeParse(value).success;
+
 const isRecord = (value: unknown): value is SavedSeriesRecord =>
 	savedSeriesRecord.safeParse(value).success;
 
 /**
- * The career if its state and records are what this build writes, and every
+ * The career if its state, content and records are what this build writes, and every
  * series the season names has its own record; otherwise nothing. It keeps the
  * values it was given, so their keys keep their order: a career read back
  * writes the same bytes.
  */
 export function checkSavedCareer({
+	content,
 	state,
 	records,
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isState(state)) return undefined;
+	if (!isContent(content)) return undefined;
 	const checked = new Map<string, SavedSeriesRecord>();
 	for (const [id, record] of records) {
 		if (!isRecord(record) || record.id !== id) return undefined;
@@ -134,5 +152,5 @@ export function checkSavedCareer({
 	}
 	const named = state.season.season?.records ?? [];
 	if (!named.every((id) => checked.has(id))) return undefined;
-	return { state, records: checked };
+	return { content, state, records: checked };
 }

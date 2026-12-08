@@ -244,6 +244,47 @@ export function splashFile(
 	};
 }
 
+export function ultPath(champion: Pick<LocalizedChampionAsset, "id">) {
+	return `ults/${champion.id}.png`;
+}
+
+const ultPattern =
+	/^\/lol-game-data\/assets\/assets\/characters\/([a-z0-9]{1,64})\/hud\/icons2d\/([a-z0-9_]{1,64})\.png$/;
+
+/**
+ * The champion's R icon (64×64 PNG, #1183) named by its untrusted game data,
+ * or undefined when the data does not match the shape CommunityDragon serves.
+ * Same folder rule and size cap as the tile.
+ */
+export function ultFile(
+	version: string,
+	champion: Pick<LocalizedChampionAsset, "id" | "key">,
+	data: unknown,
+): AssetFile | undefined {
+	if (!isRecord(data) || data.id !== champion.key) return undefined;
+	const spell = Array.isArray(data.spells)
+		? data.spells.find((entry) => isRecord(entry) && entry.spellKey === "r")
+		: undefined;
+	if (
+		!isRecord(spell) ||
+		typeof spell.abilityIconPath !== "string" ||
+		spell.abilityIconPath.length > 256
+	)
+		return undefined;
+	const match = ultPattern.exec(spell.abilityIconPath.toLowerCase());
+	if (!match || match[1] !== champion.id.toLowerCase()) return undefined;
+	const [, folder, name] = match;
+	return {
+		path: ultPath(champion),
+		url: new URL(
+			`/${version}/${gameData}/default/assets/characters/${folder}/hud/icons2d/${name}.png`,
+			communityDragon,
+		),
+		limit: maxImageBytes,
+		check: (bytes) => sniffImageMime(bytes) === "image/png",
+	};
+}
+
 export function parseChampionSummary(
 	catalog: unknown,
 ): LocalizedChampionAsset[] {

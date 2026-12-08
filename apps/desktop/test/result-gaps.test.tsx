@@ -207,3 +207,17 @@ test("photos, text and bar tracks share one size unit (#1083)", async () => {
 	const gap = table.querySelector("tr[data-role] td span.grid")?.className;
 	expect(gap).not.toMatch(/\+\s*\d+px/);
 });
+
+// #1088: each player's handle is read in the colour of their team's side.
+test("#1088: the handles take the colour of their team's side", async () => {
+	const row = await renderGaps();
+	const top = row("top");
+	for (const [handle, side] of [
+		["Kelpo", "blue"],
+		["Slagwick", "red"],
+	] as const) {
+		const name = within(top).getByText(handle);
+		expect(name.getAttribute("data-side")).toBe(side);
+		expect(name.className).toMatch(/\btext-\(--side\)/);
+	}
+});

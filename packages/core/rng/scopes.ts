@@ -20,6 +20,8 @@ export const SCOPES = {
 	schedule: 9,
 	/** First-round draws of elimination brackets (plan 12 §6, #626). */
 	stageDraw: 10,
+	/** Preseason and vacancy offers of the career, by season and day (plan 14 §6, O7). */
+	offers: 11,
 } as const;
 
 /**

@@ -2,10 +2,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
-import rules from "../../packages/core/content/rules.json" with {
-	type: "json",
-};
-import { respawnTime } from "../../packages/core/match/death-timer.ts";
+import {
+	respawnTime,
+	coreRules as rules,
+} from "../../packages/core/pipeline.ts";
 import {
 	type Client,
 	type ClientOptions,

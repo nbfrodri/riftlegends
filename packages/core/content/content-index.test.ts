@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
+import { fictionalContent } from "../ai/fixtures/content";
 import { indexContent } from "./content-index";
-import { fictionalContent } from "./fixtures/content";
 
 const [first] = fictionalContent.players;
 if (!first) throw new Error("fixture without players");

@@ -1,7 +1,7 @@
 import { aiContent, matchContent, ROLES } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
-import { indexContent } from "../ai/content-index";
 import { CONTENT_VERSION } from "../version";
+import { indexContent } from "./content-index";
 import { loadRealContent } from "./real";
 import counters from "./real/champions/counters.json";
 

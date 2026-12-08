@@ -7,11 +7,24 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { renderWithDraftCore, seedNextSeries } from "./draft-core";
 
-afterEach(cleanup);
+/** Whether the ultimate icons are cached (#1183); off by default. */
+const cache = vi.hoisted(() => ({ icons: false }));
+vi.mock("../src/renderer/assets", async (original) => ({
+	...(await original<typeof import("../src/renderer/assets")>()),
+	useAssetSrc: (source: string, path: string) =>
+		path.startsWith("ults/") && cache.icons
+			? `rift-asset://${source}/${path}`
+			: undefined,
+}));
+
+afterEach(() => {
+	cleanup();
+	cache.icons = false;
+});
 const queryCard = () => screen.queryByRole("region", { name: /Champion card/ });
 async function board() {
 	const fixture: typeof packagedDraftContent = {
@@ -230,4 +243,25 @@ it("shows no filler text for a relation without reasons", async () => {
 	);
 	expect(synergies.getByText("Waxblade")).toBeTruthy();
 	expect(card.queryByText("No specific interaction listed.")).toBeNull();
+});
+
+it("#1183: the card shows the champion's ultimate icon, and nothing without it", async () => {
+	cache.icons = true;
+	const { tile } = await board();
+	fireEvent.contextMenu(tile);
+	const card = within(
+		await screen.findByRole("region", { name: "Champion card: Rimefoil" }),
+	);
+	const ult = card.getByRole("img", { name: "Rimefoil's ultimate" });
+	expect(ult.querySelector("img")?.getAttribute("src")).toBe(
+		"rift-asset://cdragon/ults/rimefoil.png",
+	);
+	cleanup();
+	cache.icons = false;
+	const again = await board();
+	fireEvent.contextMenu(again.tile);
+	const plain = within(
+		await screen.findByRole("region", { name: "Champion card: Rimefoil" }),
+	);
+	expect(plain.queryByRole("img", { name: "Rimefoil's ultimate" })).toBeNull();
 });

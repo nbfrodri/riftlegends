@@ -134,6 +134,8 @@ export const careerSessionQueries = defineQueries({
 	"career.playerRecords": z.strictObject({
 		players: z.array(teamId).max(10),
 	}),
+	/** The manager's clubs, results, titles and sackings (plan 14 §6, Y1). */
+	"career.trajectory": z.strictObject({}),
 });
 
 const count = z.int().min(0);
@@ -214,6 +216,27 @@ export const careerViews = {
 			lost: count,
 		}),
 	),
+	trajectory: z.strictObject({
+		stints: z.array(
+			z.strictObject({
+				year: z.int(),
+				team: teamId,
+				/** Season day the manager arrived, and the day the next club took over. */
+				from: count,
+				to: count.nullable(),
+				results: z.array(
+					z.strictObject({
+						competition: teamId,
+						stage: teamId,
+						rank: z.int().min(1),
+					}),
+				),
+				objectives: z.strictObject({ met: count, missed: count }),
+				trophies: z.array(teamId),
+				sacked: z.strictObject({ reason: z.string() }).nullable(),
+			}),
+		),
+	}),
 	teams: z.strictObject({
 		/** The year the career's first season plays, which names a new career. */
 		year: z.int(),
@@ -239,6 +262,7 @@ export const careerViews = {
 export type CareerOverview = z.infer<typeof careerViews.overview>;
 export type CareerHeadToHead = z.infer<typeof careerViews.headToHead>;
 export type CareerPlayerRecords = z.infer<typeof careerViews.playerRecords>;
+export type CareerTrajectory = z.infer<typeof careerViews.trajectory>;
 export type CareerTeams = z.infer<typeof careerViews.teams>;
 
 const factCatalog = defineFacts({
@@ -266,6 +290,18 @@ const factCatalog = defineFacts({
 		season: z.int(),
 		reason: z.enum(["grave", "repeated"]),
 	},
+	/** A club let its manager go: it can offer the user the bench (plan 14 §6, O12). */
+	"career.vacancyOpened": { team: teamId },
+	/** A club offers the user its bench (plan 14 §6, O9). */
+	"career.offerReceived": {
+		offerId: z.string().min(1).max(64),
+		team: teamId,
+		/** The day it lapses, counted from the season start. */
+		expires: z.int().min(0),
+		kind: z.enum(["preseason", "vacancy"]),
+	},
+	/** An offer lapsed on its day and leaves the list (plan 14 §6, O11). */
+	"career.offerExpired": { offerId: z.string().min(1).max(64) },
 	/** The user turned the sacking option on (plan 14 §6, I6). */
 	"career.sackingEnabled": {},
 	/**

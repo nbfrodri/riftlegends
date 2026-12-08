@@ -1,8 +1,8 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import { indexContent } from "../../content/content-index";
 import { loadRealContent } from "../../content/real";
 import { SCALE } from "../../math";
-import { indexContent } from "../content-index";
 import { fictionalContent } from "../fixtures/content";
 import { synergyWith } from "./synergy";
 

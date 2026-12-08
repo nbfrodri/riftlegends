@@ -6,7 +6,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { indexContent } from "../ai/content-index";
+import { indexContent } from "../content/content-index";
 import { type Fixed, SCALE, toInt } from "../math";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";

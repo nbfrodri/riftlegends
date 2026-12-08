@@ -1,10 +1,10 @@
 import { type AiOfTeam, ROLES } from "@rift-legends/contracts";
 import { fictionalContent } from "../ai/fixtures/content";
+import { DRAFT_ORDER } from "../draft-rules/order";
 import { fictionalMatchContent } from "../match/fixtures/content";
 import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { takeSides } from "../test/take-sides";
 import { type GameDraft, type Turn, turn } from "./game";
-import { DRAFT_ORDER } from "./order";
 import { initialSeries, type SeriesState, seriesCommands } from "./series";
 
 export type Accepted = Extract<Outcome<SeriesState>, { ok: true }>;

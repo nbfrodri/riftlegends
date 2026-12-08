@@ -10,7 +10,7 @@ import {
 	useCoreQuery,
 } from "../core";
 import { ResultCrest } from "./result-crest";
-import { type GameResult, readGame } from "./result-data";
+import { type GameResult, leftTeamOf, readGame } from "./result-data";
 import { GameReport, Victory } from "./result-game";
 import { SeriesBanner, SeriesReport } from "./result-series";
 import { teamName, useDraftSession, useSeriesOptions } from "./session";
@@ -113,16 +113,14 @@ export function SeriesResult(props: {
 							game={game}
 							summary={props.summary}
 							showWinner
-							// The banner puts the last map's blue first with the format, the first map's without.
-							leftTeam={
-								(props.format ? props.games.at(-1) : props.games[0])?.blue
-							}
+							leftTeam={leftTeamOf(props.games, props.format)}
 						/>
 					) : (
 						<SeriesReport
 							games={props.games}
 							summary={props.summary}
 							onOpen={setSelected}
+							leftTeam={leftTeamOf(props.games, props.format)}
 						/>
 					)}
 				</section>

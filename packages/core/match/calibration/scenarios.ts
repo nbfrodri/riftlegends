@@ -4,8 +4,8 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { indexContent } from "../../ai/content-index";
 import { packagedDraftContent, packagedMatchContent } from "../../content";
+import { indexContent } from "../../content/content-index";
 import { loadRealContent } from "../../content/real";
 import { clamp } from "../../math/int";
 import { shuffle } from "../../rng/helpers";

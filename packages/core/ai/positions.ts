@@ -1,5 +1,5 @@
 import type { Role } from "@rift-legends/contracts";
-import type { Champion } from "./content-index";
+import type { Champion } from "../content/content-index";
 
 /** Can all prior picks occupy distinct lanes while the candidate takes this role? */
 export function canAssign(

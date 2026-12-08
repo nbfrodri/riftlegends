@@ -76,7 +76,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado:** en curso (paso 0 del orden de trabajo hecho).
+- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 32. Hechos los pasos 0 y 1 de la cadena (#1115, con #1113 y #1114). Sigue el paso 2 (#326). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -91,8 +91,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 
 | # | Issue | Qué | Depende de |
 | --- | --- | --- | --- |
-| 0 | #883, #904 | Torres del nexo y objetivos a su segundo (hecho en #934; el #922 se cerró sin fusionar) | — |
-| 1 | #1115 | Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cierra #935 y #1109 | #1113, #1114 |
+| 0 | #883, #904 | Hecho. Torres del nexo y objetivos a su segundo (#934; el #922 se cerró sin fusionar) | — |
+| 1 | #1115 | Hecho (07-12). Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cerró #935 y #1109 | #1113, #1114 |
 | 2 | #326 | Estadísticas por rol y nota por rol | — |
 | 3 | #905 | Anciano seis minutos tras el alma | #904 |
 | 4 | #338 | Nivel y objetos por jugador | #326 |
@@ -119,7 +119,9 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | 25 | #410 | Víctimas del bot por rol | — |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
 
-**En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903 y #916; el resto sigue abierto.
+Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1132, #1133 y #1174.
+
+**En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903, #916, #1113 y #1114; el resto sigue abierto.
 
 | Issue | Qué | Cuándo |
 | --- | --- | --- |
@@ -130,15 +132,15 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | #916 | Caídas del nexo pro (PR #936) | antes de #918 |
 | #1113 | Oro por minuto y ritmo de las estructuras pro (plan 38) | antes de #1115 |
 | #1114 | Informe de diagnóstico de la calibración (plan 38) | antes de #1115 |
-| #913 | Tipo de dragón en la UI | después de #910 |
+| #913 | Tipo de dragón en la UI | después de #910 (espera a la cadena) |
 | #917 | Backdoor, apagado por defecto | después de #922 y #932; antes de #918 |
-| #919 | Backdoor en la UI | después de #917 |
+| #919 | Backdoor en la UI | después de #917 (espera a la cadena) |
 | #532 | Rendimiento con tiempos de muerte | junto a #523 |
-| #352, #364 | IA de draft: cruces, orden de pick y lado | al final (tras #351 y #363) |
-| #358 | UI de identidades, causas, ultis y estadísticas por rol | al final |
+| #352, #364 | IA de draft: cruces, orden de pick y lado | al final, tras #350, #351 y #363 |
+| #358 | UI de identidades, causas, ultis y estadísticas por rol | al final (espera a sus dependencias de simulación) |
 
 ### Fase 4 — Competición
-- **Estado:** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA), #661, #670, #773 y #1075 (UI, tests y reglas).
+- **Estado (08-12-2026):** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA) y #670 (mutación del sorteo, grupos y calendario). #661, #773 y #1075 están cerrados.
 - Formatos: liga, grupos, Swiss propio (restricciones de región, sin revanchas) y eliminatorias simple y doble; calendario y ligas top; First Stand, MSI y Worlds.
 - **Formatos como datos, configurables al crear la carrera** (decisión del 22-11-2026): por defecto, el formato real de la temporada de cada competición (p. ej. tres splits con round robin y playoffs de doble eliminación; Swiss en Worlds). Al crear la carrera, el usuario puede cambiar por competición: número de splits, vueltas del round robin, Bo1/Bo3/Bo5 por fase, grupos o Swiss, eliminación simple o doble y plazas internacionales por región. Queda fijo durante la carrera salvo para temporadas futuras. Los mismos bloques sirven al modo Torneo.
 - Modo **Torneo** (IDEA §6) como primer consumidor ([plan 31](../archive/plans/31-competicion-y-torneo.md)).
@@ -152,7 +154,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
-- **Estado:** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar y el E2E de un split reabierto. Quedan tests de persistencia, medidas y detalles de UI ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
+- **Estado (08-12-2026):** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, el E2E de un split reabierto, #1074 y #764. Quedan tests y medidas de persistencia (#968, #974, #975, #981, #982), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) (#1160, #1163 a #1166) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
@@ -165,6 +167,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 - **Salida:** jugar un split completo y playoffs; cerrar y reabrir la carrera con un resultado idéntico al de continuar sin cerrar.
 
 ### Fase 6 — Jugadores, mercado y temporadas
+- **Estado (08-12-2026):** en espera hasta que cierre la Fase 3.5 (decisión del 08-12). Hecho el despido: opción, confianza, reputación, ofertas y trayectoria (#1097 a #1100, #1103). Quedan #1101, #1102, #1104 y #1105 y los planes por escribir (#1057, #1060, #1061, #1062 y #1089).
 - Evolución por edad y forma, pools de campeones, contratos, renovaciones, agentes libres, academias, **regens**, offseason y bucle de varias temporadas.
 - **Segundas divisiones y leyendas (23-11-2026):** jugadores de LCK CL, LDL, ERL, NACL y Circuito Desafiante en el snapshot (plan 11), que sirven también de liga de academias; **leyendas** históricas como agentes libres al empezar la carrera, con atributos que mezclan su prime y su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - **Staff** (plan 29): head coach, assistant coach, analistas, coaches por posición y psicólogo, con mercado y contratos. Cada rol mejora un solo sistema y su efecto se ve en el desglose. El usuario es el manager: draftea él (con sugerencias del assistant coach) o delega en el head coach.

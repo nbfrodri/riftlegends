@@ -1,4 +1,4 @@
-import type { indexContent } from "../content-index";
+import type { indexContent } from "../../content/content-index";
 
 /**
  * Synergy points of every champion with the picks that are not banned: the

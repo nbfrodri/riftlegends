@@ -1,22 +1,45 @@
 <div align="center">
 
-<img src="design/brand/icon/icon-256.png" alt="Icono de Rift Legends" width="128" height="128">
+<img src="design/brand/icon/icon-256.png" alt="Icono de Rift Legends" width="96" height="96">
 
 # Rift Legends
 
 **Gestión de esports de League of Legends para escritorio**
 
-Diriges un equipo profesional: preparas el draft, gestionas la plantilla y compites temporada tras temporada.
-
-![Estado](https://img.shields.io/badge/estado-preproducción-8a63d2?style=flat-square)
-![Plataformas](https://img.shields.io/badge/plataformas-Windows%20·%20Linux-2b2d42?style=flat-square&logo=linux&logoColor=white)
 ![Licencia](https://img.shields.io/badge/licencia-MIT%20o%20Apache--2.0-2b2d42?style=flat-square)
-![TDD](https://img.shields.io/badge/desarrollo-TDD-c2185b?style=flat-square)
+![Plataformas](https://img.shields.io/badge/plataformas-Windows%20y%20Linux-2b2d42?style=flat-square&logo=linux&logoColor=white)
+![Electron](https://img.shields.io/badge/Electron-2b2e3a?style=flat-square&logo=electron&logoColor=9feaf9)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232a?style=flat-square&logo=react&logoColor=61dafb)
+
+<img src="https://github.com/user-attachments/assets/3041b26d-44cf-4ba2-b4e8-2355670d81b7" alt="El draft de Rift Legends con presentación de retransmisión" width="100%">
 
 </div>
 
+Diriges un equipo profesional: preparas el draft, gestionas la plantilla y compites temporada tras temporada.
+
+> **In English:** Rift Legends is a free, offline desktop management game about professional League of Legends esports (Windows and Linux). You run a team: draft with a broadcast-style presentation against an explainable AI, manage the roster and staff, and play whole seasons across the six top leagues. Spanish and English UI. Unofficial fan project.
+
+**Estado:** en desarrollo, con el draft rápido, el Torneo y una carrera v1 ya jugables; el avance de cada fase está en el [plan general](docs/plans/00-plan-general.md).
+
+**Descarga:** aún no hay release. Aquí irá el botón de descarga cuando se publique la primera.
+
+<table>
+<tr>
+<td><img src="https://github.com/user-attachments/assets/141a0aa8-6a6a-4ab2-ace4-6fa3ecbe6e77" alt="Partida en directo con minimapa, oro y eventos"></td>
+<td><img src="https://github.com/user-attachments/assets/3548dbec-347d-4068-9b06-6b2d9fd98bc3" alt="Resultado de un mapa"></td>
+</tr>
+<tr>
+<td><img src="https://github.com/user-attachments/assets/3dd868b2-9a4b-4ba7-8b23-8e65e3888f56" alt="Resultado de una serie al mejor de cinco"></td>
+<td><img src="https://github.com/user-attachments/assets/d4199721-ec3f-4ecf-9562-81095c423397" alt="Inicio de una carrera"></td>
+</tr>
+<tr>
+<td colspan="2"><img src="https://github.com/user-attachments/assets/635e3709-ef63-4d14-bc6f-bc41bacc5e49" alt="Base de datos de jugadores"></td>
+</tr>
+</table>
+
 > [!NOTE]
-> Fan project gratuito y no oficial, sin afiliación con Riot Games ([aviso legal](NOTICE.md)). Hoy se juega, con contenido ficticio o con el **modo LoL real** (173 campeones, 385 jugadores y los equipos de las seis ligas top de 2026): el **draft rápido** Bo5 fearless contra la IA, el **Torneo** y una **carrera v1** (elegir equipo, avanzar con «Continuar», directiva, varias carreras con copias, exportar e importar). Se está cerrando la Fase 5 y se trabaja en la **Fase 3.5** (simulación por composiciones); el estado de cada fase está en el [plan general](docs/plans/00-plan-general.md).
+> Fan project gratuito y no oficial, sin afiliación con Riot Games ([aviso legal](NOTICE.md)). Se juega con contenido ficticio o con el **modo LoL real**; las capturas son del modo real.
 
 ## El juego
 
@@ -35,20 +58,6 @@ La visión completa está en [IDEA.md](IDEA.md).
 
 App de escritorio instalable que funciona sin conexión: no es una web ni tiene servidor.
 
-![Electron](https://img.shields.io/badge/Electron-2b2e3a?style=for-the-badge&logo=electron&logoColor=9feaf9)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=for-the-badge&logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React_19-20232a?style=for-the-badge&logo=react&logoColor=61dafb)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-0f172a?style=for-the-badge&logo=tailwindcss&logoColor=38bdf8)
-![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge&logo=shadcnui&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-003b57?style=for-the-badge&logo=sqlite&logoColor=white)
-![Vite](https://img.shields.io/badge/electron--vite-1a1a2e?style=for-the-badge&logo=vite&logoColor=ffd62e)
-![TanStack](https://img.shields.io/badge/TanStack-ff4154?style=for-the-badge&logo=reactquery&logoColor=white)
-![Zod](https://img.shields.io/badge/Zod-3e67b1?style=for-the-badge&logo=zod&logoColor=white)
-![i18next](https://img.shields.io/badge/i18next_ES·EN-26a69a?style=for-the-badge&logo=i18next&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-1a1a2e?style=for-the-badge&logo=vitest&logoColor=6e9f18)
-![Biome](https://img.shields.io/badge/Biome-60a5fa?style=for-the-badge&logo=biome&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-1a1a2e?style=for-the-badge&logo=pnpm&logoColor=f69220)
-
 | Capa | Tecnología |
 | --- | --- |
 | Núcleo | TypeScript puro y determinista (PRNG con semilla), en un proceso aparte |
@@ -61,23 +70,23 @@ El motivo de cada elección está en el [ADR 0001](docs/decisions/0001-stack-tec
 
 ```mermaid
 flowchart LR
-  UI["Renderer<br/>React · PixiJS"] -- comandos --> Main["Electron main"]
+  UI["Renderer<br/>React y PixiJS"] -- comandos --> Main["Electron main"]
   Main --> Core["Núcleo TS<br/>utilityProcess"]
   Core -- hechos y vistas --> UI
   Core <--> DB[("SQLite<br/>por carrera")]
-  Core -. contenido validado .-> Content["Datos<br/>Leaguepedia · CommunityDragon"]
+  Core -. contenido validado .-> Content["Datos<br/>Leaguepedia y CommunityDragon"]
 ```
 
 ## Hoja de ruta
 
 | Fase | Hito |
 | --- | --- |
-| 0–3 · Cimientos, spikes, draft rápido y datos reales | Hechas: monorepo y CI, stack validado, serie Bo5 fearless contra la IA, y equipos, jugadores y campeones reales de 2026 |
-| **3.5 · Simulación por composiciones** | **En curso:** estadísticas por rol, identidades de composición que deciden las jugadas, oro por jugador, nivel, objetos y ultis |
-| 4 · Competición | Hecha en lo esencial: formatos como datos, temporada de las seis ligas, internacionales y Torneo; quedan tests y rendimiento |
-| 5 · Carrera v1 | Casi cerrada: menú principal, «Continuar», directiva, guardado con copias, exportar e importar; quedan tests y medidas |
-| 6–8 | Staff, finanzas, mercado y regens, meta por parches, scouting, moral y narrativa (algunos planes ya aprobados) |
-| 9–11 | Minimapa, ligas menores, Sandbox y releases |
+| 0 a 3: cimientos, spikes, draft rápido y datos reales | Hechas: monorepo y CI, stack validado, serie Bo5 fearless contra la IA, y equipos, jugadores y campeones reales de 2026 |
+| **3.5: simulación por composiciones** | **En curso:** estadísticas por rol, identidades de composición que deciden las jugadas, oro por jugador, nivel, objetos y ultis |
+| 4: competición | Hecha en lo esencial: formatos como datos, temporada de las seis ligas, internacionales y Torneo; quedan tests y rendimiento |
+| 5: carrera v1 | Casi cerrada: menú principal, «Continuar», directiva, guardado con copias, exportar e importar; quedan tests y medidas |
+| 6 a 8 | Staff, finanzas, mercado y regens, meta por parches, scouting, moral y narrativa (algunos planes ya aprobados) |
+| 9 a 11 | Minimapa, ligas menores, Sandbox y releases |
 
 El detalle está en el [plan general](docs/plans/00-plan-general.md), y el trabajo en curso en el [tablero](https://github.com/users/nbfrodri/projects/1).
 
@@ -85,7 +94,7 @@ El detalle está en el [plan general](docs/plans/00-plan-general.md), y el traba
 
 ```mermaid
 flowchart LR
-  P["Plan específico"] --> I["Issues<br/>Tarea de plan"] --> B["Tablero"] --> R["Rama + TDD"] --> PR["PR · Closes #NN"] --> M["main"]
+  P["Plan específico"] --> I["Issues<br/>Tarea de plan"] --> B["Tablero"] --> R["Rama + TDD"] --> PR["PR con Closes #NN"] --> M["main"]
 ```
 
 Rojo → verde → refactor en todo el código de producción. Commits Conventional y squash a `main` mediante PR. Las reglas completas están en [AGENTS.md](AGENTS.md).

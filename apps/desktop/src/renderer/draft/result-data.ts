@@ -127,6 +127,13 @@ export const sidesOf = (
 		? ["red", "blue"]
 		: ["blue", "red"];
 
+/**
+ * The team the series screen shows first, in blue, everywhere: with the format
+ * the banner puts the last map's blue team there, without it the first map's.
+ */
+export const leftTeamOf = (games: readonly GameResult[], format?: unknown) =>
+	(format ? games.at(-1) : games[0])?.blue;
+
 /** One role of a comparison: who leads and by how much, as plain numbers. */
 export interface RoleGap {
 	role: Role;
@@ -155,7 +162,7 @@ export interface LanePlayer {
  * The champion a player played most in these games; on a tie, the one of
  * their best-rated game (#437).
  */
-export function mostPlayed(
+function mostPlayed(
 	games: readonly GameResult[],
 	player: string,
 ): string | undefined {
@@ -213,11 +220,13 @@ export function gapsOfGame(
 export function gapsOfSeries(
 	games: readonly GameResult[],
 	summary: SeriesSummary | undefined,
+	/** The team shown first and in blue: the banner's (#1088); by default the first map's blue. */
+	leftTeam?: string,
 ): RoleGap[] {
 	const first = games[0];
 	if (!first || !summary) return [];
-	const teamA = first.blue;
-	const teamB = first.red;
+	const teamA = leftTeam ?? first.blue;
+	const teamB = teamA === first.blue ? first.red : first.blue;
 	return ROLES.map((role) => {
 		let rating = 0;
 		let gold = 0;

@@ -81,6 +81,7 @@ function folded(): Projections {
 		headToHead: [...rows.headToHead].sort(
 			by(({ year, teams }) => `${year} ${teams.join(" ")}`),
 		),
+		trajectory: rows.trajectory,
 	};
 }
 
@@ -118,6 +119,7 @@ describe("projections saved with each command (R1)", () => {
 		expect(expected.honours.length).toBeGreaterThan(0);
 		expect(expected.players.length).toBeGreaterThan(0);
 		expect(expected.headToHead.length).toBeGreaterThan(0);
+		expect(expected.trajectory.length).toBeGreaterThan(0);
 		fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 }), {
@@ -131,6 +133,11 @@ describe("projections saved with each command (R1)", () => {
 			{ numRuns: 15 },
 		);
 	}, 60_000);
+
+	it("do not depend on the batch: the club survives a cut right after career.created", () => {
+		const cut = log.findIndex(({ type }) => type === "season.created");
+		expect(projections(save(file(), [cut], [true]))).toEqual(folded());
+	});
 
 	it("are rebuilt from the facts on opening a career saved without them", () => {
 		const path = save(file(), [10, 200, 1000]);
@@ -153,6 +160,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_honours",
 			"projections_meta",
 			"projections_players",
+			"projections_trajectory",
 		]);
 	});
 
@@ -162,6 +170,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			path,
 			`UPDATE projections_meta SET version = version + 1;
 			DELETE FROM projections_honours;
+			DELETE FROM projections_trajectory;
 			UPDATE projections_players SET games = 0;`,
 		);
 		expect(projections(path)).toEqual(folded());

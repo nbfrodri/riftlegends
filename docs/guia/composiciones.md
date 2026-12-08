@@ -66,7 +66,7 @@ Los efectos de composición tienen topes para que el draft importe sin decidir s
 
 | Dónde | Qué |
 | --- | --- |
-| Ficha de campeón (clic derecho o I) | Daño, curva de poder, arquetipos, CC, movilidad, primera línea y los planes a los que aporta |
+| Ficha de campeón (clic derecho o I) | Daño, curva de poder, arquetipos, CC, movilidad, primera línea los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
 | Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas» |
 | Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño» |
 

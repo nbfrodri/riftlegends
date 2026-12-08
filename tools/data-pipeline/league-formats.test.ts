@@ -5,8 +5,10 @@ import {
 	competitionSchema,
 } from "@rift-legends/contracts/competition-format";
 import { describe, expect, it } from "vitest";
-import { buildCalendar } from "../../packages/core/competition/calendar";
-import { buildStageGraph } from "../../packages/core/competition/stage-graph";
+import {
+	buildCalendar,
+	buildStageGraph,
+} from "../../packages/core/pipeline-checks.ts";
 
 const content = new URL("../../packages/core/content/real/", import.meta.url);
 const leagues = ["LCK", "LPL", "LEC", "LCP", "LCS", "CBLOL"] as const;

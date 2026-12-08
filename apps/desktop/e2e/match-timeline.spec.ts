@@ -1,88 +1,10 @@
 import type { Page } from "@playwright/test";
-import type { DraftView } from "@rift-legends/contracts";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, launchApp, test } from "./fixtures";
+import { prepareDraft } from "./match-draft";
 
 declare const riftCore: CoreBridge;
-
-// Until the entire draft is playable here, let the coach draft for both sides
-// on the real bridge and play the user's own turns with the first legal move.
-// The renderer then starts at the game plan screen.
-function prepareDraft() {
-	const { send, query } = riftCore;
-	const draft = async (body: string) => {
-		const start = JSON.parse(body);
-		start.payload.ai = [null, "coach"];
-		start.payload.seed = 7;
-		const human = start.payload.teams[0];
-		let result = await send(JSON.stringify(start));
-		while (result.ok && "facts" in result) {
-			const read = (await query(
-				JSON.stringify({
-					v: start.v,
-					sessionId: start.sessionId,
-					kind: "draft.view",
-					params: {},
-				}),
-			)) as unknown as {
-				ok: boolean;
-				view: DraftView;
-			};
-			if (!read.ok) break;
-			const view = read.view;
-			if (view.phase === "result") return result;
-			const turn = view.turn;
-			let kind = "draft.ai";
-			let payload: object = {};
-			if (turn && turn.team === human) {
-				if (turn.action === "side") {
-					kind = "side.choose";
-					payload = { team: human, choice: "blue" };
-				} else if (turn.action === "ban") {
-					kind = "draft.ban";
-					payload = { team: human, champion: null };
-				} else if (turn.action === "pick") {
-					kind = "draft.pick";
-					const free = view.availability.find((a) => a.status === "free");
-					payload = { team: human, champion: free?.champion };
-				} else {
-					const picks = (view.blue.team === human ? view.blue : view.red).picks;
-					const roles = ["top", "jungle", "mid", "bot", "support"];
-					kind = "draft.roles";
-					payload = {
-						team: human,
-						roles: Object.fromEntries(roles.map((r, i) => [r, picks[i]])),
-					};
-				}
-			}
-			result = await send(
-				JSON.stringify({
-					v: start.v,
-					sessionId: start.sessionId,
-					expectedPosition: result.position,
-					kind,
-					payload,
-				}),
-			);
-		}
-		throw new Error(JSON.stringify(result));
-	};
-	// Intermediate draft facts invalidate draft.view. Hold that read until
-	// the seeded draft is complete so the UI starts at the match boundary.
-	riftCore.send = async (body) => {
-		riftCore.send = send;
-		const seeded = draft(body);
-		riftCore.query = async (request) => {
-			await seeded;
-			return query(request);
-		};
-		try {
-			return await seeded;
-		} finally {
-			riftCore.query = query;
-		}
-	};
-}
+declare const releaseMatchPlay: () => void;
 
 /**
  * Both team panels are whole on screen, each titled by its logo alone (#1049):
@@ -564,7 +486,54 @@ test("replays a drafted game and continues to its result", async ({
 			.click();
 		await app.evaluate(prepareDraft);
 		await page.getByRole("button", { name: "Empezar serie" }).click();
-		await page.getByRole("button", { name: "Jugar", exact: true }).click();
+		const play = page.getByRole("button", { name: "Jugar", exact: true });
+		await expect(play).toBeVisible();
+		// Keep the simulation pending until the loading layout has been checked.
+		await app.evaluate(() => {
+			const { send } = riftCore;
+			const canPlayMatch = new Promise<void>((resolve) => {
+				Object.assign(globalThis, { releaseMatchPlay: resolve });
+			});
+			riftCore.send = async (request) => {
+				if (JSON.parse(request).kind === "match.play") await canPlayMatch;
+				return send(request);
+			};
+		});
+		await play.click();
+		const loading = page.getByRole("progressbar", {
+			name: "Cargando la partida…",
+		});
+		await expect(loading).toBeVisible();
+		for (const size of [
+			{ width: 1280, height: 720 },
+			{ width: 1366, height: 768 },
+			{ width: 1920, height: 1080 },
+		]) {
+			await page.setViewportSize(size);
+			await expect(loading).toBeInViewport({ ratio: 1 });
+			await expect(
+				page.getByRole("heading", { name: "Mapa 1" }),
+			).toBeInViewport();
+			for (const team of ["Forge", "Shoal"])
+				await expect(
+					page.getByRole("img", { name: team, exact: true }),
+				).toBeInViewport({
+					ratio: 1,
+				});
+			expect(
+				await page.evaluate(() => {
+					const main = document.querySelector("main");
+					return Math.max(
+						document.documentElement.scrollHeight - innerHeight,
+						document.documentElement.scrollWidth - innerWidth,
+						main ? main.scrollHeight - main.clientHeight : 0,
+						main ? main.scrollWidth - main.clientWidth : 0,
+					);
+				}),
+			).toBeLessThanOrEqual(0);
+		}
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await app.evaluate(() => releaseMatchPlay());
 		await expect(page.getByRole("timer")).toBeVisible();
 		await page.getByRole("button", { name: "Pausar" }).click();
 		await page.getByRole("radio", { name: "×16" }).check({ force: true });

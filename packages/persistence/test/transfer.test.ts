@@ -83,10 +83,12 @@ const contents = (path: string) =>
 const projections = (path: string) =>
 	peek(path, (db) =>
 		Object.fromEntries(
-			["meta", "honours", "players", "head_to_head"].map((name) => [
-				name,
-				db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
-			]),
+			["meta", "honours", "players", "head_to_head", "trajectory"].map(
+				(name) => [
+					name,
+					db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
+				],
+			),
 		),
 	);
 
@@ -315,6 +317,36 @@ describe("leftovers of an import the app did not finish", () => {
 		},
 	);
 
+	it("removes the temporaries a killed core left, and only those (#1164)", () => {
+		const careers = saved();
+		const hex = "0123456789abcdef";
+		const backups = join(folder(), "backups", "c1");
+		mkdirSync(backups, { recursive: true });
+		const leftovers = [
+			join(backups, `.month-2026-02.sqlite.${hex}.tmp`),
+			join(backups, `.month-2026-02.sqlite.${hex}.tmp-wal`),
+			join(backups, `.safety.sqlite.${hex}.tmp`),
+			join(backups, `.safety-migrate.sqlite.${hex}.tmp-journal`),
+			join(folder(), `.c1.sqlite.${hex}.tmp`),
+			join(folder(), `.c1.sqlite.${hex}.tmp-shm`),
+		];
+		const kept = [
+			join(backups, "month-2026-02.sqlite"),
+			join(backups, "month-2026-02.sqlite.tmp"),
+			join(backups, ".month-2026-02.sqlite.tmp"),
+			join(backups, `.notes.sqlite.${hex}.tmp`),
+			join(backups, `.month-2026-02.sqlite.${hex}.tmp.bak`),
+			join(backups, `month-2026-02.sqlite.${hex}.tmp`),
+			join(backups, "mine.tmp"),
+			join(folder(), `.no id!.sqlite.${hex}.tmp`),
+			join(folder(), `.c1.sqlite.${hex}.txt`),
+		];
+		for (const path of [...leftovers, ...kept]) writeFileSync(path, "x");
+		careers.removeLeftovers();
+		for (const path of leftovers) expect(existsSync(path)).toBe(false);
+		for (const path of kept) expect(existsSync(path)).toBe(true);
+	});
+
 	it("does nothing without a careers folder", () => {
 		library().removeLeftovers();
 		expect(existsSync(folder())).toBe(false);
@@ -474,7 +506,13 @@ describe("importing a career (X2, X3)", () => {
 		const careers = saved();
 		const from = await exported(careers);
 		const db = new DatabaseSync(from);
-		for (const name of ["meta", "honours", "players", "head_to_head"])
+		for (const name of [
+			"meta",
+			"honours",
+			"players",
+			"head_to_head",
+			"trajectory",
+		])
 			db.exec(`DROP TABLE projections_${name}`);
 		db.close();
 

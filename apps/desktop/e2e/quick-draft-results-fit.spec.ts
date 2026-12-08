@@ -238,6 +238,45 @@ async function expectSummaryFacing(page: Page) {
 }
 
 /**
+ * Review of #1152: each team's logo and name are centred over its own column of
+ * values: the centre of the header's content is the centre of every value
+ * below it (2 px), blue on the left and red on the right.
+ */
+async function expectSummaryHeadersCentred(page: Page) {
+	const problems = await page
+		.getByRole("table", { name: "Resumen de equipo" })
+		.evaluate((table) => {
+			const centre = (el: Element) => {
+				const range = document.createRange();
+				range.selectNodeContents(el);
+				const box = range.getBoundingClientRect();
+				return (box.left + box.right) / 2;
+			};
+			const heads = [...table.querySelectorAll("thead th")];
+			const out: string[] = [];
+			if (heads.length !== 2) out.push(`${heads.length} headers`);
+			heads.forEach((head, i) => {
+				const at = centre(head);
+				for (const row of table.querySelectorAll("tbody tr")) {
+					const value = row.children[i === 0 ? 0 : 2];
+					const text = value?.firstElementChild;
+					if (!text) continue;
+					const off = Math.abs(centre(text) - at);
+					if (off > 2)
+						out.push(
+							`${head.textContent} is ${Math.round(off)} px off ${text.textContent}`,
+						);
+				}
+			});
+			return out;
+		});
+	expect(
+		problems,
+		`summary headers at ${page.viewportSize()?.width}px`,
+	).toEqual([]);
+}
+
+/**
  * The K/D/A, damage and DPM columns of the damage block are centred: in each
  * team group the label and its values share one centre line (1 px), and each
  * value sits on the centre of its row, like the bar and the name.
@@ -461,6 +500,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
+					await expectSummaryHeadersCentred(appWindow);
 					await expectDamageColumnsCentred(appWindow);
 					await expectSummaryCentred(appWindow);
 					await expectGoldChart(appWindow);
@@ -509,6 +549,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectGapsToFit(appWindow, seen);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
+					await expectSummaryHeadersCentred(appWindow);
 					await expectDamageColumnsCentred(appWindow);
 					await expectSummaryCentred(appWindow);
 					await expectDialogToFit(appWindow);

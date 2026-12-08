@@ -1,7 +1,9 @@
 import type { Competition } from "@rift-legends/contracts/competition-format";
-import { stageFixtures } from "../../packages/core/competition/calendar-fixtures.ts";
-import { buildStageGraph } from "../../packages/core/competition/stage-graph.ts";
-import { stageKey } from "../../packages/core/competition/stage-model.ts";
+import { stageKey } from "../../packages/core/pipeline.ts";
+import {
+	buildStageGraph,
+	stageFixtures,
+} from "../../packages/core/pipeline-checks.ts";
 import { type LeagueId, leagueSource } from "./league-formats.ts";
 import type { LeagueSeries } from "./league-series.ts";
 

@@ -26,6 +26,8 @@ import {
 	splashPath,
 	tileFile,
 	tilePath,
+	ultFile,
+	ultPath,
 } from "./catalog";
 import {
 	cachePath,
@@ -57,6 +59,8 @@ interface VerifiedCatalog {
 	splashes: boolean;
 	/** False for a cache made before the match minimap (#876, #1013). */
 	minimap: boolean;
+	/** False for a cache made before the ultimate icons (#1183). */
+	ults: boolean;
 }
 
 async function verifyCatalog(
@@ -105,6 +109,7 @@ async function verifyCatalog(
 		...english.map(
 			(champion) => [splashPath(champion), maxImageBytes] as const,
 		),
+		...english.map((champion) => [ultPath(champion), maxImageBytes] as const),
 		// Optional too (#876): the match map draws its own ground without it.
 		[minimapPath, maxImageBytes] as const,
 	]);
@@ -121,6 +126,7 @@ async function verifyCatalog(
 		tiles: manifest.tiles === true,
 		splashes: manifest.splashes === true,
 		minimap: manifest.minimap === true,
+		ults: manifest.ults === true,
 	};
 }
 
@@ -196,6 +202,8 @@ export async function prepareVersion(
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
 	if (existing?.tiles && existing.splashes) {
 		if (!existing.minimap) await addMinimap(target, version, transport);
+		if (!existing.ults)
+			await addUltimates(target, version, existing.catalog, transport);
 		return existing.catalog;
 	}
 	const staging = await cachePath(
@@ -264,6 +272,7 @@ export async function prepareVersion(
 		const art = await downloadArt(stageRoot, version, champion, transport);
 		if (art.tile) manifest[tilePath(champion)] = art.tile;
 		if (art.splash) manifest[splashPath(champion)] = art.splash;
+		if (art.ult) manifest[ultPath(champion)] = art.ult;
 		progress(++completed, total);
 	}
 	const minimap = await downloadOptional(
@@ -277,6 +286,7 @@ export async function prepareVersion(
 		tiles: true,
 		splashes: true,
 		minimap: true,
+		ults: true,
 		files: manifest,
 	});
 	const verified = await verifyCatalog(stageRoot, version);
@@ -314,12 +324,45 @@ async function addMinimap(
 	await syncDirectory(target);
 }
 
+/**
+ * Adds the ultimate icons to a complete cache made before them (#1183): the
+ * champions' game data is read again and the manifest marks them as tried,
+ * even for a champion without one, so they are not asked for on every start.
+ * Without network nothing is marked and the next start tries again.
+ */
+async function addUltimates(
+	target: string,
+	version: string,
+	catalog: ChampionCatalog,
+	transport: AssetTransport,
+) {
+	const path = await cachePath(target, "manifest.json");
+	const manifest = await readJson(path, manifestLimit);
+	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
+	const files: Record<string, Digest> = {};
+	try {
+		for (const champion of catalog) {
+			const ult = await downloadUltimate(target, version, champion, transport);
+			if (ult) files[ultPath(champion)] = ult;
+		}
+	} finally {
+		await rm(join(target, "upstream"), { recursive: true, force: true });
+	}
+	await writeJson(path, {
+		...manifest,
+		ults: true,
+		files: { ...manifest.files, ...files },
+	});
+	await syncDirectory(target);
+}
+
 /** An image the UI can do without: missing or unverifiable, it is skipped. */
 async function downloadOptional(
 	stageRoot: string,
-	file: AssetFile,
+	file: AssetFile | undefined,
 	transport: AssetTransport,
 ): Promise<Digest | undefined> {
+	if (!file) return undefined;
 	try {
 		return await downloadFile(stageRoot, file, transport);
 	} catch (error) {
@@ -337,7 +380,11 @@ async function downloadArt(
 	version: string,
 	champion: LocalizedChampionAsset,
 	transport: AssetTransport,
-): Promise<{ tile?: Digest | undefined; splash?: Digest | undefined }> {
+): Promise<{
+	tile?: Digest | undefined;
+	splash?: Digest | undefined;
+	ult?: Digest | undefined;
+}> {
 	const missing = (error: unknown) => {
 		if (error instanceof AssetHttpError && error.status === 404)
 			return undefined;
@@ -355,7 +402,37 @@ async function downloadArt(
 	return {
 		tile: await download(tileFile(version, champion, json)),
 		splash: await download(splashFile(version, champion, json)),
+		ult: await downloadOptional(
+			stageRoot,
+			ultFile(version, champion, json),
+			transport,
+		),
 	};
+}
+
+/** One champion's R icon: missing, wrong or unexpected data leaves it without. */
+async function downloadUltimate(
+	stageRoot: string,
+	version: string,
+	champion: Pick<LocalizedChampionAsset, "id" | "key">,
+	transport: AssetTransport,
+) {
+	const data = championDataFile(version, champion);
+	try {
+		await downloadFile(stageRoot, data, transport);
+	} catch (error) {
+		if (error instanceof NetworkUnavailable) throw error;
+		return undefined;
+	}
+	const json = await readJson(
+		await cachePath(stageRoot, data.path),
+		maxChampionDataBytes,
+	).catch(() => undefined);
+	return downloadOptional(
+		stageRoot,
+		ultFile(version, champion, json),
+		transport,
+	);
 }
 
 export async function activateVersion(
