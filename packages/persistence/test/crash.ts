@@ -40,11 +40,25 @@ export function disarm<W>(): Image<W>[] {
 	return images as Image<W>[];
 }
 
+/**
+ * Copies a folder without its `-shm` files, which a process killed leaves
+ * for the next start to rebuild and which Windows keeps locked while open.
+ */
+function copyTree(from: string, to: string) {
+	fs.mkdirSync(to, { recursive: true });
+	for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+		const source = join(from, entry.name);
+		if (entry.isDirectory()) copyTree(source, join(to, entry.name));
+		else if (!entry.name.endsWith("-shm"))
+			fs.writeFileSync(join(to, entry.name), fs.readFileSync(source));
+	}
+}
+
 /** The hook: copies the armed folder, if there is one. */
 export function image() {
 	if (!state.root) return;
 	const dir = join(state.into, String(state.images.length));
-	fs.cpSync(state.root, dir, { recursive: true });
+	copyTree(state.root, dir);
 	state.images.push({ dir, want: state.want() });
 }
 
