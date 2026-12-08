@@ -9,7 +9,11 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerPhotoSrc } from "../../assets";
-import { ATTRIBUTE_AREAS, areaAverage } from "../../attribute-areas";
+import {
+	ATTRIBUTE_AREAS,
+	areaAverage,
+	SHORT_ATTRIBUTES,
+} from "../../attribute-areas";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
 import { useDraftContent } from "../session";
@@ -79,9 +83,9 @@ const CARD = {
 	},
 	dialog: {
 		grid: "mt-[clamp(6px,1.1vh,14px)] gap-[clamp(8px,1vw,16px)]",
-		card: "px-[clamp(10px,1vw,18px)] py-[clamp(6px,1.1vh,14px)]",
+		card: "px-[clamp(10px,0.8vw,14px)] py-[clamp(6px,1.1vh,14px)]",
 		heading: "mb-[clamp(2px,0.5vh,8px)] text-[clamp(14px,2.2vh,19px)]",
-		rows: "text-[clamp(13px,2vh,17px)] leading-[1.2]",
+		rows: "text-[clamp(13px,2vh,16px)] leading-[1.2]",
 		row: "pb-[clamp(8px,1.2vh,15px)]",
 		bar: "bottom-[clamp(3px,0.5vh,7px)] h-[clamp(3px,0.5vh,5px)]",
 		pool: "",
@@ -163,6 +167,40 @@ export function InspectionPanel(props: {
 				{props.children}
 			</div>
 		</details>
+	);
+}
+
+type TFunction = ReturnType<typeof useTranslation>["t"];
+
+/** The short label of an attribute, when it has one different from its name. */
+function shortLabel(attribute: PlayerAttribute, t: TFunction) {
+	if (!(SHORT_ATTRIBUTES as readonly PlayerAttribute[]).includes(attribute))
+		return undefined;
+	const short = t(
+		`draft.board.attrShort.${attribute as (typeof SHORT_ATTRIBUTES)[number]}`,
+	);
+	return short === t(`draft.board.attr.${attribute}`) ? undefined : short;
+}
+
+/** What an attribute means; behind a short label it starts with the full name. */
+function attributeHelp(attribute: PlayerAttribute, t: TFunction) {
+	const help = t(`draft.board.attrHelp.${attribute}`);
+	return shortLabel(attribute, t)
+		? `${t(`draft.board.attr.${attribute}`)}. ${help}`
+		: help;
+}
+
+/** An attribute's short label, with its full name for the screen reader (#1039). */
+function AttributeName({ attribute }: { attribute: PlayerAttribute }) {
+	const { t } = useTranslation();
+	const full = t(`draft.board.attr.${attribute}`);
+	const short = shortLabel(attribute, t);
+	if (!short) return full;
+	return (
+		<>
+			<span aria-hidden="true">{short}</span>
+			<span className="sr-only">{full}</span>
+		</>
 	);
 }
 
@@ -248,7 +286,7 @@ export function PlayerAttributes({
 	return (
 		<>
 			<div
-				className={`${style.grid} grid grid-cols-[1.24fr_1.04fr_1fr_1.12fr_1.2fr]`}
+				className={`${style.grid} grid grid-cols-[minmax(0,1.24fr)_minmax(0,1.04fr)_minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1.2fr)]`}
 			>
 				{ATTRIBUTE_AREAS.map(([area, keys]) => (
 					<section
@@ -278,10 +316,10 @@ export function PlayerAttributes({
 													? t("draft.board.lowRelevance")
 													: undefined
 											}
-											content={t(`draft.board.attrHelp.${key}`)}
+											content={attributeHelp(key, t)}
 										>
-											<dt className="text-muted">
-												{t(`draft.board.attr.${key}`)}
+											<dt className="min-w-0 whitespace-nowrap text-muted">
+												<AttributeName attribute={key} />
 											</dt>
 										</Tooltip>
 										<dd
