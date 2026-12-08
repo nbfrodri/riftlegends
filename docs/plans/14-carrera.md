@@ -421,6 +421,8 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas-próximamente)
 
 **Hecho en #1097 (D1, D11, I6):** `sacking` en `career.create` (por defecto `true`), en `career.created` (opcional: las carreras antiguas no lo llevan) y en el estado guardado, junto a `sackingChosen` (falso en las carreras anteriores a la opción, que pueden llamar una vez a `career.enableSacking`; emite `career.sackingEnabled`). La migración v6 pone `sacking = false` y `sackingChosen = false` sin tocar los hechos. La columna de `meta` para `careers.list` se añade con la casilla y el estado «terminada» (#1104 y plan 28), cuando algo la lea.
 
+**Hecho en #1103 (Y1 a Y3):** proyección `projections_trajectory` (caché de los hechos, versión 2 de las proyecciones: se rehace al abrir): filas «llegada a un club», «puesto en una fase», «objetivo resuelto» y «despido», con el día de la temporada, de `career.created`, `season.created`, `career.objectiveResolved`, `career.offerAccepted` y `career.sacked`. `trajectory(proyecciones)` (`career/trajectory.ts`) las une en tramos por temporada y club, con fechas, resultados, objetivos, trofeos (del palmarés) y despido; los hechos de ofertas y despido aún no existen, así que solo los cubren los tests de la proyección. La consulta `career.trajectory` la responde el host desde la proyección (`null` antes de la carrera). La reputación no va: se recalcula de los hechos (R3, #1099). Y4 (página) es de #1104.
+
 | Tema | Diseño |
 | --- | --- |
 | Opción | `sacking: boolean` en `career.create`, el hecho de creación y `meta` (para que `careers.list` no lea hechos). Por defecto `true` en el comando |
