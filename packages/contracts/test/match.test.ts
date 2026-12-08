@@ -161,13 +161,29 @@ const presence = {
 	objective: { top: 1500, jungle: 3000, mid: 2000, bot: 2000, support: 1500 },
 	siege: { top: 2000, jungle: 1500, mid: 2000, bot: 2500, support: 2000 },
 };
-const curve = [10, 20, 30];
-const levelCurve = {
-	top: curve,
-	jungle: curve,
-	mid: curve,
-	bot: curve,
-	support: curve,
+/** Experience of a game (#338): the table of levels 2 to 18 and its sources. */
+const experience = {
+	levels: [
+		280, 660, 1140, 1720, 2400, 3180, 4060, 5040, 6120, 7300, 8580, 9960, 11440,
+		13020, 14700, 16480, 18360,
+	],
+	farm: { top: 500, jungle: 420, mid: 500, bot: 400, support: 260 },
+	kill: 55,
+	assist: 25,
+	objectives: { grub: 25, dragon: 100, herald: 100, baron: 300, elder: 200 },
+};
+const item = (cost: number, haste = 0) => ({ cost, haste });
+/** The generic items of #338, with their price and ability haste. */
+const items = {
+	boots: item(1100),
+	crit: item(3100),
+	fighter: item(3100, 15),
+	mage: item(3000, 15),
+	tank: item(2800, 10),
+	utility: item(2300, 20),
+	armor: item(2700),
+	magicResist: item(2800, 10),
+	antiHeal: item(2900),
 };
 
 describe("match.event", () => {
@@ -365,12 +381,32 @@ describe("match.ended", () => {
 	it("round-trips with player stats and the decisive contests", () =>
 		roundTrips(fact));
 
+	it("stores each player's final level and items, and reads logs without them (#338)", () => {
+		roundTrips({
+			...fact,
+			players: [{ ...line, level: 16, items: ["mage", "boots", "mage"] }],
+		});
+		roundTrips(fact);
+	});
+
 	it.each([
 		[
 			"a participation above 100 %",
 			{ players: [{ ...line, participation: 10001 }] },
 		],
 		["a rating above 100", { players: [{ ...line, rating: 101 }] }],
+		["a level above 18 (#338)", { players: [{ ...line, level: 19 }] }],
+		["a level below 1 (#338)", { players: [{ ...line, level: 0 }] }],
+		[
+			"more than six items (#338)",
+			{
+				players: [{ ...line, items: Array.from({ length: 7 }, () => "mage") }],
+			},
+		],
+		[
+			"an item out of the list (#338)",
+			{ players: [{ ...line, items: ["trinity"] }] },
+		],
 		[
 			"more than three decisive contests",
 			{ decisive: Array.from({ length: 4 }, () => fact.decisive[0]) },
@@ -460,8 +496,9 @@ describe("MatchContent", () => {
 			deathTimer,
 			conversion,
 			presence,
-			levelCurve,
-			ultHaste: [0, 0, 10, 20],
+			experience,
+			items,
+			spikes: { level: 100, item: 200 },
 			cooldowns: {
 				ult: {
 					points: 200,
@@ -694,13 +731,47 @@ describe("MatchContent", () => {
 			},
 		],
 		[
-			"level curves of different length",
+			"a level table without the seventeen levels from 2 to 18 (#338)",
 			{
 				...content,
 				rules: {
 					...content.rules,
-					levelCurve: { ...levelCurve, top: [10, 20] },
+					experience: { ...experience, levels: experience.levels.slice(1) },
 				},
+			},
+		],
+		[
+			"a level table that does not grow (#338)",
+			{
+				...content,
+				rules: {
+					...content.rules,
+					experience: {
+						...experience,
+						levels: [280, 280, ...experience.levels.slice(2)],
+					},
+				},
+			},
+		],
+		[
+			"rules without the generic items (#338)",
+			{
+				...content,
+				rules: (({ items: _, ...rest }) => rest)(content.rules),
+			},
+		],
+		[
+			"a free item (#338)",
+			{
+				...content,
+				rules: { ...content.rules, items: { ...items, boots: item(0) } },
+			},
+		],
+		[
+			"the level curve of the pro timelines, which levels no longer use (#338)",
+			{
+				...content,
+				rules: { ...content.rules, levelCurve: { top: [10] } },
 			},
 		],
 		[
@@ -711,8 +782,8 @@ describe("MatchContent", () => {
 			},
 		],
 		[
-			"an empty haste curve",
-			{ ...content, rules: { ...content.rules, ultHaste: [] } },
+			"the haste curve that items replace (#338)",
+			{ ...content, rules: { ...content.rules, ultHaste: [0, 10] } },
 		],
 		[
 			"more ultimates per side than players",
@@ -910,6 +981,28 @@ describe("match.view", () => {
 				snapshots: [{ ...snapshot, players: [{ ...player, respawnAt: -1 }] }],
 			}).success,
 		).toBe(false);
+	});
+
+	it("stores each player's level and items, and reads snapshots without them (#338)", () => {
+		const leveled = {
+			...snapshot,
+			players: [{ ...player, level: 7, items: ["crit", "boots"] }],
+		};
+		expect(
+			matchView.parse({ game: 1, facts: [], snapshots: [leveled, snapshot] }),
+		).toEqual({ game: 1, facts: [], snapshots: [leveled, snapshot] });
+		for (const bad of [
+			{ ...player, level: 19 },
+			{ ...player, items: ["crit", "dagger"] },
+		]) {
+			expect(
+				matchView.safeParse({
+					game: 1,
+					facts: [],
+					snapshots: [{ ...snapshot, players: [bad] }],
+				}).success,
+			).toBe(false);
+		}
 	});
 
 	it("stores the two summoner spells of each player and rejects a third (#374)", () => {
