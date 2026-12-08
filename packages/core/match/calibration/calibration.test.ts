@@ -11,6 +11,7 @@ import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureProbes } from "./pressure";
 import {
+	CS_PER_MINUTE,
 	DAMAGE_BY_LENGTH,
 	KILL_SHARE,
 	PARTICIPATION,
@@ -522,6 +523,20 @@ describe.each(POOLS)(
 					.toBeLessThanOrEqual(0.08);
 				expect.soft(at(scores, 0.1), `${role} P10`).toBeGreaterThanOrEqual(p10);
 				expect.soft(at(scores, 0.9), `${role} P90`).toBeLessThanOrEqual(p90);
+			}
+		});
+
+		it("K42 · CS per minute: mean within 5 % of the pro one, P10–P90 inside the pro range (#1174)", () => {
+			const teams = even.flatMap((g) => g.teams);
+			for (const role of ROLES) {
+				const [mean, p10, p90] = CS_PER_MINUTE[role];
+				const values = teams.map((team) => team.line[role].csPerMinute);
+				const got = values.reduce((a, b) => a + b, 0) / values.length;
+				expect
+					.soft(gap(got, mean) / mean, `${role} mean ${got}`)
+					.toBeLessThanOrEqual(0.05);
+				expect.soft(at(values, 0.1), `${role} P10`).toBeGreaterThanOrEqual(p10);
+				expect.soft(at(values, 0.9), `${role} P90`).toBeLessThanOrEqual(p90);
 			}
 		});
 

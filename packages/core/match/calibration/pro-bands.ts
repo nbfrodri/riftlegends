@@ -32,6 +32,18 @@ export const DAMAGE_BY_LENGTH: Record<Role, number> = {
 };
 
 /**
+ * Pro CS per minute (plan 08, K42, #1174): Leaguepedia, 4,756 lines per role
+ * of six leagues, `CS × 60 / lengthSeconds`. [mean, P10, P90].
+ */
+export const CS_PER_MINUTE: Record<Role, readonly [number, number, number]> = {
+	top: [8.53, 7.29, 9.74],
+	jungle: [7.04, 5.97, 8.11],
+	mid: [9.0, 7.78, 10.21],
+	bot: [9.95, 8.78, 11.11],
+	support: [1.09, 0.78, 1.42],
+};
+
+/**
  * Pro gold at the end of a game (plan 08, K16): Leaguepedia, 2,378 games of six
  * leagues; the 781 that last 30–34 min give the total and the winner's lead.
  * [P10, P50, P90]; the share of winners that end behind in gold was 0.8 %.
