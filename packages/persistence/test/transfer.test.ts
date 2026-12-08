@@ -551,7 +551,10 @@ describe("importing a career (X2, X3)", () => {
 		careers.import("n1", await exported(careers));
 		expect(contents(file("n1"))).toEqual(contents(file("c1")));
 		expect(projections(file("n1"))).toEqual(projections(file("c1")));
-		expect(careers.open("n1").load()).toEqual(careers.open("c1").load());
+		const [imported, original] = [careers.open("n1"), careers.open("c1")];
+		expect(imported.load()).toEqual(original.load());
+		imported.close();
+		original.close();
 	});
 
 	it("still imports a file of the previous format, not compressed", async () => {
@@ -563,7 +566,10 @@ describe("importing a career (X2, X3)", () => {
 		careers.import("n1", from);
 		expect(contents(file("n1"))).toEqual(contents(file("c1")));
 		expect(projections(file("n1"))).toEqual(projections(file("c1")));
-		expect(careers.open("n1").load()).toEqual(careers.open("c1").load());
+		const [imported, original] = [careers.open("n1"), careers.open("c1")];
+		expect(imported.load()).toEqual(original.load());
+		imported.close();
+		original.close();
 	});
 
 	it("imports a file of the previous format that has no projection tables", async () => {
