@@ -149,19 +149,17 @@ export function Mvp(props: {
 				<p className="font-semibold text-[12px] text-muted uppercase tracking-[0.055em]">
 					{t("draft.result.mvp.label")}
 				</p>
-				<h2 className="mt-2 flex items-baseline gap-2.5 font-bold font-display text-[28px] leading-none tracking-heading">
+				<h2
+					data-side={side}
+					className={`mt-2 flex items-baseline gap-2.5 font-bold font-display text-[28px] leading-none tracking-heading ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
+				>
 					{role && (
 						<span className="flex self-center">
 							<GameRoleIcon role={role} size={24} />
 						</span>
 					)}
 					<CountryFlag country={player?.nationality} />
-					<span
-						data-side={side}
-						className={side === "blue" ? "text-side-blue" : "text-side-red"}
-					>
-						{player?.handle ?? mvp.player}
-					</span>
+					{player?.handle ?? mvp.player}
 				</h2>
 				<p className="mt-1 text-[14px] text-muted">
 					{new Intl.ListFormat(i18n.language, {

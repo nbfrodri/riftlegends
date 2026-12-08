@@ -620,8 +620,7 @@ test("#1088: the MVP is named in the colour of its team's side in the last map",
 		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
 	);
 	const mvp = screen.getByRole("region", { name: "Series MVP" });
-	const heading = within(mvp).getByRole("heading", { name: /Forgemid/ });
-	const name = within(heading).getByText("Forgemid");
+	const name = within(mvp).getByRole("heading", { name: /Forgemid/ });
 	// Forge is blue in the last map.
 	expect(name.getAttribute("data-side")).toBe("blue");
 	expect(name.className).toMatch(/\btext-side-blue\b/);
