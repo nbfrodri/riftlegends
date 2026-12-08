@@ -133,6 +133,20 @@ test.each([
 	},
 );
 
+test("#1038: the career's Inicio keeps the house and Menú principal has its own icon", async () => {
+	careers.create({ name: "Forge 2026" });
+	const { sidebar } = await openCareer();
+	const icon = (name: string) =>
+		sidebar.getByRole("button", { name }).querySelector("svg");
+	expect(icon("Inicio")?.classList.contains("lucide-house")).toBe(true);
+	expect(icon("Menú principal")?.classList.contains("lucide-house")).toBe(
+		false,
+	);
+	expect(
+		icon("Menú principal")?.classList.contains("lucide-panels-top-left"),
+	).toBe(true);
+});
+
 test("M3: Calendario and Competición open their screens inside the career", async () => {
 	careers.create({ name: "Forge 2026" });
 	const { user, sidebar, router, session } = await openCareer();
