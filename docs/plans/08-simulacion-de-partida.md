@@ -1572,7 +1572,7 @@ Cada jugador gana experiencia farmeando, con sus bajas y asistencias y con los o
 | Fuente | Regla |
 | --- | --- |
 | Tabla | `levels`: experiencia total para los niveles 2 a 18 (280, 660, …, 18.360; cada nivel cuesta 100 más que el anterior). |
-| Farmeo | `farm`: por minuto y rol, al empezar el minuto, como el oro pasivo. Un muerto pierde la parte de los segundos muerto (`lostInMinute`). Se calibra con K41. |
+| Farmeo | `farm`: por minuto y rol, al acabar el minuto y solo por los segundos vivo en él. Así el nivel nunca baja: no se cobra por adelantado algo que una muerte quite después. Se calibra con K41. |
 | Baja | El autor gana `kill` × nivel de la víctima antes del evento. |
 | Asistencia | Una bolsa de `assist` × nivel de la víctima, repartida entre los asistentes; el primero se lleva el resto. |
 | Objetivos | `objectives`: cada jugador del lado que lo toma (larva, dragón, heraldo, barón y anciano). |
@@ -1596,13 +1596,29 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 - **Aceleración.** La ulti usa la suma de la aceleración de los objetos que tiene al usarla: `recarga = round(base × 100 / (100 + aceleración))`, como en #339.
 - **`fullBuildGold`** sigue en 17.000: el build de un tirador cuesta 16.600.
 
-**Picos de poder (`rules.spikes`).** Por cada rol con peso en la disputa y vivo en los dos lados: `puntos del jugador × diferencia × spikes.level / 10.000` (igual con objetos y `spikes.item`). `puntos del jugador` es lo que vale en `numbers` (`playerPoints`). Las dos causas, `levels` e `items`, van en el desglose. Un rival muerto ya cuenta en `numbers`, así que no suma aquí. Valores iniciales: un nivel, el 1 % de un jugador; un objeto, el 2 %.
+**Picos de poder (`rules.spikes`).** Por cada rol con peso en la disputa y vivo en los dos lados: `puntos del jugador × diferencia × spikes.level / 10.000` (igual con objetos y `spikes.item`). `puntos del jugador` es lo que vale en `numbers` (`playerPoints`). Las dos causas, `levels` e `items`, van en el desglose. Un rival muerto ya cuenta en `numbers`, así que no suma aquí. Valores: un nivel, el 0,25 % de un jugador; un objeto, el 0,5 % (ver el resultado).
 
 **Hechos y contrato.** Los hechos de los eventos no cambian de forma; nivel y objetos se derivan del estado. El snapshot y `match.ended` añaden por jugador `level` y `items` (opcionales: los logs antiguos no los tienen). Sin flujos de azar nuevos.
 
 **Carreras guardadas.** La copia de las reglas cambia de forma: migración `withLevelsAndItems` que quita `levelCurve` y `ultHaste` y pone `experience`, `items` y `spikes` de esta versión, congelados. Carrera congelada del esquema que deja.
 
 **UI.** El cara a cara y el resultado leen los campos nuevos en un issue aparte (diseño visual).
+
+### Resultado (`SIM_VERSION` 35, 4.000 partidas por pool)
+
+- **K41 en verde en los cuatro pools.** Con `farm` por minuto de 540 (top), 420 (jungla), 500 (mid), 400 (ADC) y 260 (support), 25 de las 30 medianas del pool real coinciden con la pro y las otras cinco están a un nivel: el top, uno por detrás en los minutos 15, 20 y 25; la jungla, uno por delante en el 30, y el support, uno por delante en el 15. En los minutos 35 y 40 (fuera de la banda) también cuadran: support 13 y 14 (pro 14 y 15), el resto 17 o 18.
+- **Picos de poder a la cuarta parte de lo previsto.** Con el 1 % y el 2 % (y también con la mitad) la ventaja final de oro del ganador pasa del P90 pro: los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos. Sin picos, el resto de la mecánica (muertes y ultis por nivel propio, aceleración por objetos) sí cabe.
+
+| Banda (límite) | Antes (`SIM_VERSION` 34) | 1 % y 2 % | 0,5 % y 1 % | **0,25 % y 0,5 %** |
+| --- | --- | --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.451 | 20.764 | 20.289 | **19.947** |
+| K16 P90, los otros tres pools | 19.549 a 19.655 | 20.100 a 20.811 | 19.589 a 20.083 | **19.236 a 19.708** |
+| K4 remontadas, pool real (15 a 30 %) | 23,5 | 19,2 | 22,7 | **24,6** |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 | 78,0 | 77,7 | **77,4** |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,1 | 74,0 | 73,8 | **73,7** |
+
+- **Bandas al límite.** K16 P90 del pool real (19.947) y K21 del pool empaquetado (73,7 %) quedan a menos de 0,1 de su límite; ya estaban cerca antes (19.451 y 72,9 %). Con 4.000 partidas, K21 se mueve hasta unos 2 pp entre bloques de semillas.
+- **Resto de bandas** igual que antes, en verde en los cuatro pools; el único fallo es el ya aprobado de las bajas del top en el pool de control (K6).
 
 ## Detalle movido del registro de decisiones
 
