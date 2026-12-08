@@ -1,8 +1,5 @@
 import { randomUUID } from "node:crypto";
 import {
-	type CareerHeadToHead,
-	type CareerPlayerRecords,
-	type CareerTrajectory,
 	type CommandOf,
 	type CoreError,
 	type careerCommands,
@@ -23,7 +20,6 @@ import {
 	readCareer,
 	type Session,
 	saveCareer,
-	trajectory,
 	upgradeCareer,
 } from "@rift-legends/core";
 import {
@@ -37,6 +33,7 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
+import { careerTrajectory, headToHead, playerRecords } from "./career-views";
 import { failureOf } from "./careers";
 import type { HostResult } from "./host";
 import { type HostModule, sessionModule } from "./module";
@@ -98,60 +95,6 @@ const coreCommand = (
 	const { name: _name, ironman: _ironman, ...payload } = command.payload;
 	return { ...command, payload };
 };
-
-/**
- * `career.headToHead` (plan 14, S1): the season's series and games of the
- * user's team against `opponent`, from the projection the file keeps (#731).
- */
-function headToHead(
-	{ session, store }: CareerSession,
-	opponent: string,
-): CareerHeadToHead | null {
-	const career = session.state.career;
-	const year = career?.season.season?.year;
-	if (!career || !store || year === undefined) return null;
-	const { team } = career;
-	const row = store.headToHead(year, team, opponent);
-	if (!row) return { year, series: [0, 0], games: [0, 0] };
-	const mine = row.teams.indexOf(team);
-	const theirs = 1 - mine;
-	return {
-		year,
-		series: [row.series[mine] ?? 0, row.series[theirs] ?? 0],
-		games: [row.games[mine] ?? 0, row.games[theirs] ?? 0],
-	};
-}
-
-/**
- * `career.playerRecords` (#764): wins and losses of each of `players` with
- * each champion, over every season, from the player projection (#731).
- */
-function playerRecords(
-	{ session, store }: CareerSession,
-	players: readonly string[],
-): CareerPlayerRecords | null {
-	if (!session.state.career || !store) return null;
-	const rows = new Map<string, CareerPlayerRecords[number]>();
-	for (const { player, champion, games, wins } of store.playerStats(players)) {
-		const key = `${player}\u0000${champion}`;
-		const row = rows.get(key) ?? { player, champion, won: 0, lost: 0 };
-		rows.set(key, {
-			...row,
-			won: row.won + wins,
-			lost: row.lost + games - wins,
-		});
-	}
-	return [...rows.values()];
-}
-
-/** `career.trajectory` (plan 14 §6, Y1): from the trajectory projection. */
-function careerTrajectory({
-	session,
-	store,
-}: CareerSession): CareerTrajectory | null {
-	if (!session.state.career || !store) return null;
-	return trajectory(store.trajectoryRows());
-}
 
 const reject = (
 	code: CoreError["code"],
