@@ -10,7 +10,7 @@ import {
 // machine (#584). Skipped by default: run it with
 //   RIFT_BENCH=1 pnpm exec vitest run --project core season-year.bench
 // It reports CPU time, which is what stays comparable on a busy machine; set
-// RIFT_BENCH_BUDGET_MS to make it fail above a budget.
+// RIFT_BENCH_BUDGET_MS to make it fail above a budget (bench.yml sets 60000).
 
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a whole real season plays within the budget",
