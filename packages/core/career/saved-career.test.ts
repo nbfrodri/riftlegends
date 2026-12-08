@@ -67,7 +67,7 @@ const reread = (state: CareerState) => {
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, { ...checked, content });
+	return readCareer(noPackagedContent, checked);
 };
 
 describe("a saved career (P5, P6)", () => {
