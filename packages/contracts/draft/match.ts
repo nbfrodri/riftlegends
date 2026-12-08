@@ -81,7 +81,7 @@ const spell = z.enum(SPELLS);
  * Generic items a player buys with his gold (#338): one per kind of champion,
  * boots and three that answer the rival. Not the whole shop.
  */
-export const ITEMS = [
+const ITEMS = [
 	"boots",
 	"crit",
 	"fighter",

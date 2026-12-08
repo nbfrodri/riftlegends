@@ -95,7 +95,7 @@ export const levelIn = (state: MatchState, side: Side, role: Role): number =>
 	);
 
 /** Level of each player by id, as the state has it now. */
-export const levelsOf =
+const levelsOf =
 	(state: MatchState) =>
 	(player: string): number => {
 		const slot = state.context.slots.get(player);

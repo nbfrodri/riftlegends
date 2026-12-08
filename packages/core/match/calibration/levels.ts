@@ -2,7 +2,7 @@ import { type MapSnapshot, ROLES, type Role } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 
 /** Minutes K41 compares the level of each role at (#338). */
-export const LEVEL_MINUTES = [5, 10, 15, 20, 25, 30] as const;
+const LEVEL_MINUTES = [5, 10, 15, 20, 25, 30] as const;
 
 /** The highest level the game models; the pro top reaches 20 by his role quest. */
 const MAX_LEVEL = 18;
@@ -22,7 +22,7 @@ export function levelsAt(
 }
 
 /** Median pro level of a role at a minute (#527), capped at 18. */
-export const proLevel = (role: Role, minute: number) => {
+const proLevel = (role: Role, minute: number) => {
 	const tenths = timelines.levelCurve[role][minute] ?? 0;
 	const level = (tenths - (tenths % 10)) / 10;
 	return level > MAX_LEVEL ? MAX_LEVEL : level;
