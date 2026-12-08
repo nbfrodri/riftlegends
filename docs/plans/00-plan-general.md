@@ -98,7 +98,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | 4 | #338 | Nivel y objetos por jugador | #326 |
 | 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |
-| 7 | #907 | Presión de línea | #906 |
+| 7 | #907 | Hecho (08-12). Presión de línea | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
 | 9 | #908 | Escaramuzas | #907 |
 | 10 | #354 | Curvas de poder | #351 |
