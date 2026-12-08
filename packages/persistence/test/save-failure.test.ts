@@ -97,6 +97,16 @@ describe("saveFailure: the reason of a failed write (G2)", () => {
 		]);
 	});
 
+	// Windows answers EBUSY for a career file another program holds, as when
+	// deleting or restoring it (#1160). Linux has no way to cause it here.
+	it("says a file another program holds cannot be written", () => {
+		const busy = Object.assign(
+			new Error("EBUSY: resource busy or locked, unlink 'career.sqlite'"),
+			{ code: "EBUSY", errno: -4082, syscall: "unlink" },
+		);
+		expect(saveFailure(busy)).toBe("read-only");
+	});
+
 	it("is not the disk's for a broken rule or a bug: those still throw", () => {
 		const db = new DatabaseSync(":memory:");
 		db.exec("CREATE TABLE t (x INTEGER PRIMARY KEY)");
