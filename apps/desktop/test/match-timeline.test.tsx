@@ -15,7 +15,7 @@ import { renderInLocale } from "./render-in-locale";
 
 const present = vi.fn();
 /** The game `match.view` answers; the shared fixture unless a test sets one. */
-const served: { view?: MatchView } = {};
+const served: { view?: MatchView; pending?: boolean } = {};
 const side = {
 	gold: 0,
 	kills: 0,
@@ -172,7 +172,9 @@ const match: MatchView = {
 };
 vi.mock("../src/renderer/core", async (original) => ({
 	...(await original<typeof import("../src/renderer/core")>()),
-	useCoreQuery: () => ({ data: served.view ?? match }),
+	useCoreQuery: () => ({
+		data: served.pending ? undefined : (served.view ?? match),
+	}),
 }));
 vi.mock("../src/renderer/draft/session", async (original) => ({
 	...(await original<typeof import("../src/renderer/draft/session")>()),
@@ -218,6 +220,7 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
 	cleanup();
 	delete served.view;
+	delete served.pending;
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 });
@@ -226,6 +229,44 @@ const click = (name: string) =>
 	fireEvent.click(screen.getByRole("button", { name }));
 const clock = () => screen.getByRole("timer").textContent;
 const Match = draftStages.match;
+
+test.each([
+	["en-US", "Game 1", "Loading the match…"],
+	["es-ES", "Mapa 1", "Cargando la partida…"],
+])(
+	"shows the teams and map while a replay is loading in %s",
+	async (locale, game, loading) => {
+		served.pending = true;
+		await renderInLocale(<Match />, locale);
+		act(() => vi.runOnlyPendingTimers());
+
+		expect(screen.getByRole("status").textContent).toBe(loading);
+		expect(screen.getByText(game)).toBeTruthy();
+		for (const team of ["Forge", "Shoal"]) {
+			expect(screen.getByText(team)).toBeTruthy();
+			expect(screen.getByRole("img", { name: team })).toBeTruthy();
+		}
+		expect(screen.getByRole("progressbar", { name: loading })).toBeTruthy();
+	},
+);
+
+test("a replay that is ready before the delay skips the loading screen", async () => {
+	served.pending = true;
+	const { rerender } = await renderInLocale(<Match />);
+	expect(screen.queryByText("Game 1")).toBeNull();
+	expect(screen.queryByRole("progressbar")).toBeNull();
+	const status = screen.getByRole("status");
+	expect(status.textContent).toBe("Loading the match…");
+	expect(status.classList.contains("sr-only")).toBe(true);
+
+	served.pending = false;
+	rerender(<Match />);
+	act(() => vi.runOnlyPendingTimers());
+
+	expect(screen.getByRole("timer")).toBeTruthy();
+	expect(screen.queryByRole("status")).toBeNull();
+	expect(screen.queryByRole("progressbar")).toBeNull();
+});
 
 const multikillView = () => {
 	const finishingKill = {
