@@ -238,3 +238,39 @@ export function layoutSwiss(swiss: Swiss, columnWidth: number) {
 		height: top + body,
 	};
 }
+
+type Direction = "up" | "down" | "left" | "right";
+
+/**
+ * The card an arrow key moves to from card `key` in `columns[column]` (one
+ * list per round, each card with the centre `y` it was drawn at). Up and
+ * down walk the column and stop at its ends; left and right go to the
+ * nearest card by height in the closest round that has series that way, and
+ * stay put when there is none. `undefined` for an unknown card.
+ */
+export function swissNeighbour(
+	columns: readonly (readonly { key: string; y: number }[])[],
+	column: number,
+	key: string,
+	direction: Direction,
+) {
+	const own = columns[column] ?? [];
+	const from = own.find((card) => card.key === key);
+	if (!from) return undefined;
+	if (direction === "up" || direction === "down") {
+		const index = own.indexOf(from) + (direction === "up" ? -1 : 1);
+		return own[Math.min(own.length - 1, Math.max(0, index))]?.key;
+	}
+	const step = direction === "left" ? -1 : 1;
+	let target = column + step;
+	while (columns[target] && columns[target]?.length === 0) target += step;
+	let best = from;
+	let found = false;
+	for (const other of columns[target] ?? []) {
+		if (!found || Math.abs(other.y - from.y) < Math.abs(best.y - from.y)) {
+			best = other;
+			found = true;
+		}
+	}
+	return best.key;
+}

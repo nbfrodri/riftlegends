@@ -4,7 +4,8 @@ import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import { TeamCrest } from "../../draft/team-crest";
-import { resultStyle } from "../series-result";
+import { SeriesCardButton } from "../series-card-button";
+import { resultOf, resultStyle } from "../series-result";
 import { CARD_H, CARD_W } from "./bracket-layout";
 
 type Match = BracketView["matches"][number];
@@ -164,38 +165,30 @@ export function BracketCard({
 	onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 	/** The `data-tooltip*` props of the Caja tooltip that wraps the card. */
 } & Record<`data-${string}`, string | undefined>) {
-	const resultOf = (team: string | null) =>
-		match.winner === null ? undefined : team === match.winner ? "won" : "lost";
 	return (
-		<button
+		<SeriesCardButton
 			{...tooltip}
-			type="button"
 			data-match={match.id}
-			aria-label={label}
-			aria-disabled={onOpen ? undefined : "true"}
-			tabIndex={focusable ? 0 : -1}
-			onClick={onOpen}
+			label={label}
+			focusable={focusable}
+			onOpen={onOpen}
 			onFocus={onFocus}
 			onKeyDown={onKeyDown}
 			style={{ left: x, top: y, width: CARD_W, height: CARD_H }}
-			className={cn(
-				"press absolute flex cursor-pointer flex-col divide-y divide-line overflow-hidden rounded-control border border-line bg-panel py-0 text-left text-text outline-none focus-visible:ring-2 focus-visible:ring-action aria-disabled:cursor-default",
-				onOpen && "hover:border-muted hover:bg-surface",
-				match.status === "waiting" && "border-dashed",
-			)}
+			className={cn("py-0", match.status === "waiting" && "border-dashed")}
 		>
 			<TeamRow
 				team={match.teamA}
 				slot={slots[0]}
 				score={match.score?.[0]}
-				result={resultOf(match.teamA)}
+				result={resultOf(match.winner, match.teamA)}
 			/>
 			<TeamRow
 				team={match.teamB}
 				slot={slots[1]}
 				score={match.score?.[1]}
-				result={resultOf(match.teamB)}
+				result={resultOf(match.winner, match.teamB)}
 			/>
-		</button>
+		</SeriesCardButton>
 	);
 }
