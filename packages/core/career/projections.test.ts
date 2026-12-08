@@ -82,7 +82,6 @@ describe("projections of the career's facts (R1)", () => {
 			year: 2026,
 			finals: { lck: "playoffs", msi: "bracket" },
 		});
-		});
 	});
 
 	it("adds up each player's games with each champion in the season", () => {

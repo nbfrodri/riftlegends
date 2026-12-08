@@ -6,7 +6,7 @@ import type { Projections, TrajectoryRow } from "./projections";
 // in it: it is recomputed from the facts, never stored (R3).
 
 /** A stretch of a season with one club; a change of club starts another. */
-export interface TrajectoryStint {
+interface TrajectoryStint {
 	readonly year: number;
 	readonly team: string;
 	/** The season day the manager arrived. */
@@ -24,7 +24,7 @@ export interface TrajectoryStint {
 	readonly sacked: { readonly reason: string } | null;
 }
 
-export interface Trajectory {
+interface Trajectory {
 	readonly stints: readonly TrajectoryStint[];
 }
 
@@ -67,9 +67,9 @@ export function trajectory({ trajectory: rows, honours }: Projections) {
 		}
 	}
 	for (const { year, competition, team } of honours) {
-		const stint = stints.findLast(
-			(entry) => entry.year === year && entry.team === team,
-		);
+		const stint = [...stints]
+			.reverse()
+			.find((entry) => entry.year === year && entry.team === team);
 		stint?.trophies.push(competition);
 	}
 	return { stints } satisfies Trajectory;

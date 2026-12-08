@@ -188,7 +188,7 @@ describe("on a played career", () => {
 			...playToTheEnd(core, "forge"),
 		] as Fact[];
 		const whole = projectFacts(null, facts);
-		const half = Math.floor(facts.length / 2);
+		const half = facts.length >> 1;
 		const first = projectFacts(null, facts.slice(0, half));
 		const second = projectFacts(first.context, facts.slice(half));
 		expect([...first.rows.trajectory, ...second.rows.trajectory]).toEqual(
@@ -198,8 +198,7 @@ describe("on a played career", () => {
 		expect(stints).toHaveLength(1);
 		expect(stints[0]?.team).toBe("forge");
 		expect(stints[0]?.results.length).toBeGreaterThan(0);
-		expect(
-			stints[0]?.objectives.met + (stints[0]?.objectives.missed ?? 0),
-		).toBeGreaterThan(0);
+		const { met, missed } = stints[0]?.objectives ?? { met: 0, missed: 0 };
+		expect(met + missed).toBeGreaterThan(0);
 	}, 60_000);
 });
