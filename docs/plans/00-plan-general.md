@@ -76,7 +76,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 34. Hechos los pasos 0, 1 y 2 de la cadena (#1115, con #1113 y #1114; #1133; #326). Sigue el paso 3 (#905). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
+- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 35. Hechos los pasos 0 a 3 de la cadena (#1115, con #1113 y #1114; #1133; #905; #326). Sigue el paso 4 (#338). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -94,7 +94,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 0 | #883, #904 | Hecho. Torres del nexo y objetivos a su segundo (#934; el #922 se cerró sin fusionar) | — |
 | 1 | #1115 | Hecho (07-12). Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cerró #935 y #1109 | #1113, #1114 |
 | 2 | #326 | Hecho (08-12). Bajas y daño por tipo de campeón y duración; la nota por rol ya estaba (#348) | — |
-| 3 | #905 | Anciano seis minutos tras el alma | #904 |
+| 3 | #905 | Hecho (08-12). Anciano seis minutos tras el alma | #904 |
 | 4 | #338 | Nivel y objetos por jugador | #326 |
 | 5 | #906 | Conocimiento del matchup | #900, #905 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |
