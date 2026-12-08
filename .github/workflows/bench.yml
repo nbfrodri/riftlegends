@@ -1,8 +1,9 @@
 name: Bench
 
 # Weekly (and manual) check of the career budgets that no PR run measures:
-# a real year <= 64 MB, save p95 <= 50 ms, backup and list delays, and the
-# whole-season time (docs/plans/13-persistencia.md, section 7). The benches
+# a real year <= 64 MB, save p95 <= 50 ms, backup and list delays, the
+# whole-season time (docs/plans/13-persistencia.md, section 7) and the
+# database and market filters within a frame (#1206). The benches
 # assert their own budgets; this workflow only turns them on with RIFT_BENCH.
 # Not a required check, so it never slows a PR.
 on:
@@ -42,3 +43,4 @@ jobs:
           pnpm exec vitest run --maxWorkers=1 --silent=false
           --project desktop --project persistence --project core
           season-size.bench library.bench backups.bench season-year.bench
+          filters.bench
