@@ -15,3 +15,12 @@ export function resultStyle(result: SeriesResult) {
 		return { row: "text-muted/75", score: "text-muted/75" };
 	return { row: "", score: "" };
 }
+
+/** A team's result in a series: no winner yet gives none; otherwise the winner won and any other slot lost. */
+export function resultOf(
+	winner: string | null | undefined,
+	team: string | null | undefined,
+): SeriesResult {
+	if (winner === null || winner === undefined) return undefined;
+	return team === winner ? "won" : "lost";
+}

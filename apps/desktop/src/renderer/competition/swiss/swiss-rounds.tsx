@@ -11,6 +11,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../../draft/team-crest";
 import { type TeamNames, TeamRow } from "../bracket/bracket-card";
+import { SeriesCardButton } from "../series-card-button";
+import { resultOf } from "../series-result";
 import {
 	BLOCK_PAD,
 	CARD_H,
@@ -24,6 +26,7 @@ import {
 	ROW_H,
 	rowTop,
 	type SwissSeries,
+	swissNeighbour,
 } from "./swiss-layout";
 
 // A Swiss stage in columns by balance, as the Worlds broadcast shows it (plan
@@ -44,8 +47,12 @@ interface Card {
 	y: number;
 }
 
-const STEP = { ArrowUp: -1, ArrowDown: 1 } as const;
-const SIDE = { ArrowLeft: -1, ArrowRight: 1 } as const;
+const DIRECTION = {
+	ArrowUp: "up",
+	ArrowDown: "down",
+	ArrowLeft: "left",
+	ArrowRight: "right",
+} as const;
 
 /** Columns share the width they have, within readable bounds. */
 function useColumnWidth(columns: number) {
@@ -125,31 +132,11 @@ export function SwissRounds({
 	const active = all.some(({ key }) => key === focused) ? focused : all[0]?.key;
 
 	const move = (card: Card) => (event: KeyboardEvent<HTMLButtonElement>) => {
-		const column = card.round - 1;
-		const own = cards[column] ?? [];
-		let next: Card | undefined;
-		if (event.key in STEP) {
-			const index = own.indexOf(card) + STEP[event.key as keyof typeof STEP];
-			next = own[Math.min(own.length - 1, Math.max(0, index))];
-		} else if (event.key in SIDE) {
-			const step = SIDE[event.key as keyof typeof SIDE];
-			// The nearest round with series that way; none: stay.
-			let target = column + step;
-			while (cards[target] && cards[target]?.length === 0) target += step;
-			const candidates = cards[target] ?? [];
-			next =
-				candidates.reduce<Card | undefined>(
-					(best, other) =>
-						!best || Math.abs(other.y - card.y) < Math.abs(best.y - card.y)
-							? other
-							: best,
-					undefined,
-				) ?? card;
-		} else return;
+		const direction = DIRECTION[event.key as keyof typeof DIRECTION];
+		if (!direction) return;
 		event.preventDefault();
-		ref.current
-			?.querySelector<HTMLElement>(`[data-swiss="${next?.key}"]`)
-			?.focus();
+		const next = swissNeighbour(cards, card.round - 1, card.key, direction);
+		ref.current?.querySelector<HTMLElement>(`[data-swiss="${next}"]`)?.focus();
 	};
 
 	return (
@@ -424,21 +411,15 @@ function SwissCard({
 } & Record<`data-${string}`, string | undefined>) {
 	const { series } = card;
 	return (
-		<button
+		<SeriesCardButton
 			{...tooltip}
-			type="button"
 			data-swiss={card.key}
-			aria-label={card.label}
-			aria-disabled={onOpen ? undefined : "true"}
-			tabIndex={focusable ? 0 : -1}
-			onClick={onOpen}
+			label={card.label}
+			focusable={focusable}
+			onOpen={onOpen}
 			onFocus={onFocus}
 			onKeyDown={onKeyDown}
 			style={{ top, height: CARD_H, left: BLOCK_PAD, right: BLOCK_PAD }}
-			className={cn(
-				"press absolute flex cursor-pointer flex-col divide-y divide-line overflow-hidden rounded-control border border-line bg-panel text-left text-text outline-none focus-visible:ring-2 focus-visible:ring-action aria-disabled:cursor-default",
-				onOpen && "hover:border-muted hover:bg-surface",
-			)}
 		>
 			{series.teams.map((id, index) => (
 				<TeamRow
@@ -451,15 +432,9 @@ function SwissCard({
 						bye: false,
 					}}
 					score={series.score?.[index]}
-					result={
-						series.winner === undefined
-							? undefined
-							: series.winner === id
-								? "won"
-								: "lost"
-					}
+					result={resultOf(series.winner, id)}
 				/>
 			))}
-		</button>
+		</SeriesCardButton>
 	);
 }
