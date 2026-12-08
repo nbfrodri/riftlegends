@@ -14,6 +14,7 @@ import {
 } from "./rift-structures";
 import type { TeamNames } from "./scoreboard";
 import type { Stolen } from "./steals";
+import { TeamLogo } from "./team-logo";
 import type { TeamMap } from "./team-map";
 
 type Pit = keyof typeof PITS;
@@ -33,12 +34,14 @@ function PitMark({
 	timers,
 	second,
 	names,
+	ids,
 	stolen,
 }: {
 	pit: Pit;
 	timers: PitTimers | undefined;
 	second: number;
 	names: TeamNames;
+	ids: TeamNames;
 	/** Who just stole this pit's objective, for a short while (#1015). */
 	stolen: Side | undefined;
 }) {
@@ -56,7 +59,12 @@ function PitMark({
 			className={`${chip} absolute flex items-center gap-1 font-bold text-(--side) ${baron ? "top-1/2 right-[calc(100%+4px)] -translate-y-1/2" : "bottom-[calc(100%+3px)] left-1/2 -translate-x-1/2"}`}
 		>
 			<SpellIcon spell="smite" size="size-[1.1em]" />
-			{t("draft.match.stolenBy", { team: names[stolen] })}
+			<TeamLogo
+				id={ids[stolen]}
+				name={names[stolen]}
+				label={t("draft.match.stolenBy", { team: names[stolen] })}
+				className="h-[1.6em] w-auto"
+			/>
 		</span>
 	);
 	return (
@@ -158,12 +166,14 @@ function Minimap() {
  */
 export function RiftMap({
 	names,
+	ids,
 	views,
 	pits,
 	second,
 	stolen,
 }: {
 	names: TeamNames;
+	ids: TeamNames;
 	views: Views;
 	/** When each pit's next objective spawns; absent in older games. */
 	pits?: PitTimers | undefined;
@@ -197,6 +207,7 @@ export function RiftMap({
 						timers={pits}
 						second={second}
 						names={names}
+						ids={ids}
 						stolen={stolen?.pit === pit ? stolen.side : undefined}
 					/>
 				))}

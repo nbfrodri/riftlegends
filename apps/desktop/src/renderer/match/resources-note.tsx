@@ -30,21 +30,18 @@ type Missing = NonNullable<MatchEvent["onCooldown"]>["blue"][number];
  * the spell's icon) with the role icons of each team that missed it. The
  * sentence is the accessible name and the tooltip.
  */
-export function ResourcesNote({
-	event,
-}: {
-	event: Pick<MatchEvent, "kind" | "side" | "onCooldown">;
-}) {
-	const { t, i18n } = useTranslation();
+type ResourcesEvent = Pick<MatchEvent, "kind" | "side" | "onCooldown">;
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+/** What each side was missing, the side that missed more first (#339, #374). */
+function missingBySide(event: ResourcesEvent) {
 	const { onCooldown } = event;
-	if (!onCooldown) return null;
-	const list = new Intl.ListFormat(i18n.language);
 	const same = (a: Missing, b: Missing) =>
 		a.role === b.role && a.resource === b.resource;
 	const missing = (side: Side) =>
-		onCooldown[side].filter(
+		(onCooldown?.[side] ?? []).filter(
 			(item) =>
-				!onCooldown[side === "blue" ? "red" : "blue"].some((other) =>
+				!onCooldown?.[side === "blue" ? "red" : "blue"].some((other) =>
 					same(item, other),
 				),
 		);
@@ -52,6 +49,26 @@ export function ResourcesNote({
 		missing(side)
 			.filter((item) => item.resource === resource)
 			.map(({ role }) => role as Role);
+	const count = (side: Side) => missing(side).length;
+	const [first, second] = [...SIDES].sort(
+		(a, b) => count(b) - count(a) || (a === event.side ? -1 : 1),
+	) as [Side, Side];
+	return { first, second, rolesOf, count };
+}
+
+/**
+ * The sentence of who went without an ultimate or a spell, or none when
+ * nobody did. It names the icons' marker and, in the event's tooltip, one of
+ * its points (#1050).
+ */
+export function resourcesSentence(
+	event: ResourcesEvent,
+	t: Translate,
+	list: Intl.ListFormat,
+) {
+	if (!event.onCooldown) return null;
+	const { first, second, rolesOf, count } = missingBySide(event);
+	if (count(first) === 0) return null;
 	const phrase = (side: Side) =>
 		list.format(
 			RESOURCES.flatMap((resource) => {
@@ -71,21 +88,26 @@ export function ResourcesNote({
 				];
 			}),
 		);
-	const count = (side: Side) => missing(side).length;
-	const [first, second] = [...SIDES].sort(
-		(a, b) => count(b) - count(a) || (a === event.side ? -1 : 1),
-	) as [Side, Side];
-	if (count(first) === 0) return null;
 	const lead =
 		event.kind === "fight"
 			? "draft.match.resources.fight"
 			: event.kind === "gank"
 				? "draft.match.resources.gank"
 				: "draft.match.resources.contest";
-	const sentence =
-		count(second) > 0
-			? `${t(lead, { missing: phrase(first) })} ${t("draft.match.resources.rivals", { missing: phrase(second) })}`
-			: t(lead, { missing: phrase(first) });
+	return count(second) > 0
+		? `${t(lead, { missing: phrase(first) })} ${t("draft.match.resources.rivals", { missing: phrase(second) })}`
+		: t(lead, { missing: phrase(first) });
+}
+
+export function ResourcesNote({ event }: { event: ResourcesEvent }) {
+	const { t, i18n } = useTranslation();
+	const sentence = resourcesSentence(
+		event,
+		t,
+		new Intl.ListFormat(i18n.language),
+	);
+	if (sentence === null) return null;
+	const { first, second, rolesOf } = missingBySide(event);
 	return (
 		<Tooltip content={sentence}>
 			<p

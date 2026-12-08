@@ -404,7 +404,7 @@ describe("team panel", () => {
 	test("draws structures and objectives with the official icons, never as a silhouette", async () => {
 		await renderInLocale(
 			<AssetsProvider api={fakeAssets(ready).api}>
-				<TeamPanel side="blue" name="Blue" view={teamMap(side, 60)} />
+				<TeamPanel side="blue" id="blue" name="Blue" view={teamMap(side, 60)} />
 			</AssetsProvider>,
 		);
 		const panel = await waitFor(() => {
@@ -441,6 +441,7 @@ describe("team panel", () => {
 			<AssetsProvider api={fakeAssets(ready).api}>
 				<RiftMap
 					names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 					views={{
 						blue: teamMap({ ...side, towers: { top: 1, mid: 0, bot: 0 } }, 60),
 						red: teamMap(side, 60),
@@ -478,6 +479,7 @@ describe("#871 #876: structure icons tinted with the side colour", () => {
 			<AssetsProvider api={fakeAssets(ready).api}>
 				<RiftMap
 					names={{ blue: "Blue", red: "Red" }}
+					ids={{ blue: "blue", red: "red" }}
 					views={{
 						blue: teamMap(emptySide, 60),
 						red: teamMap(
