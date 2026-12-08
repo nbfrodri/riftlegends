@@ -244,7 +244,9 @@ export function kitTraits(
 		estimate: estimate.estimate,
 		profile: {
 			damage: manual
-				? ("mixed" as const)
+				? manual.split
+					? damageOf(manual.split, false)
+					: ("mixed" as const)
 				: split
 					? damageOf(split, derived.has("enchanter"))
 					: undefined,
