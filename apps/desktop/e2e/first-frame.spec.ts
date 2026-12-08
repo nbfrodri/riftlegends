@@ -36,13 +36,27 @@ app.on("browser-window-created", (_event, window) => {
 	window.once("show", () => {
 		record.paintedBeforeShow = record.ready === true;
 	});
-	// The first frame the page paints.
-	window.webContents.once("dom-ready", async () => {
-		let image = await window.webContents.capturePage();
-		while (image.isEmpty()) {
+	// The first frame the page paints. A hidden window can give no capture (it
+	// comes back empty or fails, and on Windows it may never settle), so it is
+	// taken once the window is shown: the loading screen stays up until released.
+	const firstFrame = async () => {
+		while (true) {
+			try {
+				const image = await window.webContents.capturePage();
+				if (!image.isEmpty()) return image;
+			} catch {
+				// Not capturable yet: ask again on the next turn.
+			}
 			await new Promise((resolve) => setTimeout(resolve, 10));
-			image = await window.webContents.capturePage();
 		}
+	};
+	const captured = new Promise((resolve) => {
+		if (window.isVisible()) resolve();
+		else window.once("show", resolve);
+	});
+	window.webContents.once("dom-ready", async () => {
+		await captured;
+		const image = await firstFrame();
 		writeFileSync(process.env.RIFT_E2E_FIRST_FRAME, image.toPNG());
 		const bitmap = image.toBitmap();
 		const canvas = rgb(process.env.RIFT_E2E_CANVAS);
