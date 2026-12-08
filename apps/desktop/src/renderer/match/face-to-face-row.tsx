@@ -107,8 +107,8 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 }
 
 /**
- * The champion's ultimate (#1183): a small badge on the photo's upper inner
- * corner, hanging over its top edge, the mirror of the champion's badge. There is no room beside the
+ * The champion's ultimate (#1183): a small badge on the photo's lower outer
+ * corner, hanging over its bottom edge beside the champion's badge, away from the respawn number. There is no room beside the
  * spells for a countdown, so on cooldown it greys like them and the time left
  * is in its tooltip and its accessible name.
  */
@@ -143,7 +143,7 @@ function UltBadge({
 				data-ready-in={cooling ? clock : undefined}
 				role="img"
 				aria-label={label}
-				className={`absolute top-0 z-10 flex size-[calc(var(--photo)*0.44)] -translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "right-0" : "left-0"}`}
+				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
 			>
 				<span
 					data-dim
