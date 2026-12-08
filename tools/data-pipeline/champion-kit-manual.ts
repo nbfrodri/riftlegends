@@ -6,9 +6,7 @@
 interface ManualDamage {
 	/** Why the rule gets it wrong, with the wiki page it comes from. */
 	reason: string;
-	/** Forces physical or magic when the wiki's adaptive type says so; hybrids stay mixed. */
-	damage?: "physical" | "magic";
-	/** Replaces the rule's split (physical, magic, true) when it is far off. */
+	/** Replaces the rule's split (physical, magic, true) when it is far off. Each damaging ability weighs 12, shared by the damage types the wiki lists; basic attacks add 24 for marksmen, typed by the wiki, and nothing for mages. A split that reaches 70 % of a type labels the champion with it, otherwise mixed. */
 	split?: readonly [number, number, number];
 }
 
@@ -24,7 +22,8 @@ export const manualDamage: Readonly<Record<string, ManualDamage>> = {
 	},
 	Corki: {
 		reason:
-			"basic attacks deal 80 % magic and 20 % true damage, Q and R magic, the package physical (wiki: Corki)",
+			"basic attacks are physical plus true damage equal to 20 % AD, Q and W are magic, E and R physical; adaptive type physical, split from the ability weights (wiki: Corki)",
+		split: [60, 33, 7],
 	},
 	Kayle: {
 		reason:
@@ -38,51 +37,41 @@ export const manualDamage: Readonly<Record<string, ManualDamage>> = {
 		reason:
 			"basic attacks are physical, W on-hit and Q, E and R are magic (wiki: Kog'Maw)",
 	},
-	Irelia: {
-		damage: "physical",
-		reason:
-			"passive, E and R deal magic damage but her Q and W are physical; adaptive type physical (wiki: Irelia)",
-	},
-	Tristana: {
-		damage: "physical",
-		reason:
-			"W, R and the E detonation deal magic damage, Q is a buff and E is physical; adaptive type physical (wiki: Tristana)",
-	},
 	Fizz: {
-		damage: "magic",
 		reason:
 			"Q deals physical and magic damage, W, E and R are magic; adaptive type magic (wiki: Fizz)",
+		split: [13, 87, 0],
 	},
 	Sylas: {
-		damage: "magic",
 		reason: "passive, Q, W and E are magic; adaptive type magic (wiki: Sylas)",
+		split: [0, 100, 0],
 	},
 	Teemo: {
-		damage: "magic",
 		reason:
 			"Q, E and R are magic, so the marksman attack weight misleads the rule; adaptive type magic (wiki: Teemo)",
+		split: [0, 100, 0],
 	},
 	Viktor: {
-		damage: "magic",
 		reason: "Q, E and R are magic; adaptive type magic (wiki: Viktor)",
+		split: [0, 100, 0],
 	},
 	Kassadin: {
-		damage: "magic",
 		reason: "Q, W, E and R are magic; adaptive type magic (wiki: Kassadin)",
+		split: [0, 100, 0],
 	},
 	Nidalee: {
-		damage: "magic",
 		reason:
 			"spear, traps and the cougar abilities are magic; adaptive type magic (wiki: Nidalee)",
+		split: [0, 100, 0],
 	},
 	Evelynn: {
-		damage: "magic",
 		reason:
 			"Q, W and E are magic and R is true; adaptive type magic (wiki: Evelynn)",
+		split: [0, 75, 25],
 	},
 	Gwen: {
-		damage: "magic",
 		reason:
 			"passive, Q, E and R are magic and Q adds true damage; adaptive type magic (wiki: Gwen)",
+		split: [0, 88, 12],
 	},
 };
