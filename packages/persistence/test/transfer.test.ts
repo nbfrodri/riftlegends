@@ -654,7 +654,8 @@ describe("refusing a file that is not a career of this build (X2, X5)", () => {
 		expect(await refusal(cut)).toBe("career-invalid");
 		const flipped = join(outside(), "flipped.rlcareer");
 		const damaged = Buffer.from(bytes);
-		damaged[Math.floor(damaged.length / 2)] ^= 0xff;
+		const at = Math.floor(damaged.length / 2);
+		damaged.writeUInt8(damaged.readUInt8(at) ^ 0xff, at);
 		writeFileSync(flipped, damaged);
 		expect(await refusal(flipped)).toBe("career-invalid");
 		const header = join(outside(), "header.rlcareer");
