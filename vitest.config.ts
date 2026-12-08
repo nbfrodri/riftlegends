@@ -74,6 +74,10 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/rules.test.ts",
 		// Opens a v2 and a v3 career with the real content: 2 s each on an idle Linux (#1119).
 		"packages/persistence/test/migrations.test.ts",
+		// Kills a career at each of its writes, over random runs of saves, copies, exports and restores (#975).
+		"packages/persistence/test/crash.test.ts",
+		// Kills a migration of each frozen career at each of its writes (#975).
+		"packages/persistence/test/crash-migrate.test.ts",
 	],
 	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
 	"desktop-dom": [

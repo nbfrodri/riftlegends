@@ -57,7 +57,7 @@ const claimTemporary = (target: string) => {
 	return path;
 };
 
-const finish = (temporary: string, target: string) => {
+export const finish = (temporary: string, target: string) => {
 	const fd = openSync(temporary, "r+");
 	try {
 		fsyncSync(fd);
