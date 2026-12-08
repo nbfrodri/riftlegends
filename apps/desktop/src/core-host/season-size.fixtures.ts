@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { copyFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
@@ -71,6 +71,9 @@ interface Written {
  * the state in its own, with one row per series record (#727).
  */
 function openCareerFile(path: string) {
+	/** Chained seasons share one file: positions and series ids continue. */
+	let base = 0;
+	let prefix = "";
 	const db = new DatabaseSync(path);
 	db.exec(`
 		PRAGMA journal_mode = WAL;
@@ -92,11 +95,34 @@ function openCareerFile(path: string) {
 			const started = performance.now();
 			db.exec("BEGIN IMMEDIATE");
 			for (const { fact, line } of facts)
-				insert.run(fact.position, fact.type, line);
-			save.run(position, saved.state);
-			for (const { id, record } of saved.series) series.run(id, record);
+				insert.run(base + fact.position, fact.type, line);
+			save.run(base + position, saved.state);
+			for (const { id, record } of saved.series)
+				series.run(prefix + id, record);
 			db.exec("COMMIT");
 			return performance.now() - started;
+		},
+		/** The next season of the same career. */
+		startSeason(nextBase: number, nextPrefix: string) {
+			base = nextBase;
+			prefix = nextPrefix;
+		},
+		/** Bytes of each table and index (`dbstat`), after a checkpoint. */
+		tables() {
+			db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+			const rows = db
+				.prepare("SELECT name, SUM(pgsize) AS bytes FROM dbstat GROUP BY name")
+				.all();
+			const tables: Record<string, number> = {};
+			for (const { name, bytes } of rows) {
+				if (typeof name !== "string" || typeof bytes !== "number") continue;
+				// An index counts for its table: `sqlite_autoindex_series_1`.
+				const table = name
+					.replace(/^sqlite_autoindex_/, "")
+					.replace(/_\d+$/, "");
+				tables[table] = (tables[table] ?? 0) + bytes;
+			}
+			return { tables, file: statSync(path).size };
 		},
 		close() {
 			db.close();
@@ -105,12 +131,19 @@ function openCareerFile(path: string) {
 	};
 }
 
+type CareerFile = ReturnType<typeof openCareerFile>;
+
 /**
  * Plays a whole season AI against AI through the season dispatcher, as the
  * host does, and writes every command to a career file.
  */
-export function measureSeason(body: object, dir: string): SizeReport {
-	const file = openCareerFile(join(dir, "career.sqlite"));
+export function measureSeason(
+	body: object,
+	dir: string,
+	/** An open file to add this season to (see `measureGrowth`). */
+	into?: CareerFile,
+): SizeReport {
+	const file = into ?? openCareerFile(join(dir, "career.sqlite"));
 	const facts: Written = { bytes: 0, rows: 0, gzip: 0, file: 0 };
 	const byType: Record<string, number> = {};
 	const series: SizeReport["series"] = [];
@@ -195,7 +228,7 @@ export function measureSeason(body: object, dir: string): SizeReport {
 		send("season.playDay", { day });
 		days++;
 	}
-	facts.file = file.close();
+	facts.file = into ? file.tables().file : file.close();
 	return {
 		days,
 		commands: saves.length,
@@ -209,6 +242,70 @@ export function measureSeason(body: object, dir: string): SizeReport {
 			content: Buffer.byteLength(JSON.stringify(session.state.season?.content)),
 		},
 	};
+}
+
+/** One closed season of a chained career (plan 13, #982). */
+export interface GrowthPoint {
+	readonly season: number;
+	/** Career file after this season, checkpointed. */
+	readonly file: number;
+	/** Fact rows in the file so far. */
+	readonly rows: number;
+	/** Bytes of each table and its indexes (`dbstat`). */
+	readonly tables: Record<string, number>;
+	/** One copy of the file, as `backups/<id>/` keeps it. */
+	readonly copy: number;
+	/** p95 of saving a command of this season, serialize plus write. */
+	readonly saveP95: number;
+	/** Opening the file and reading its state, series and fact count. */
+	readonly openMs: number;
+}
+
+/**
+ * Plays `seasons` real seasons AI against AI one after another into the same
+ * career file (the core cannot chain seasons before Phase 6, so each one is a
+ * new season with its own seed whose facts and series follow the previous
+ * ones). The state row holds only the open season, as it would without
+ * compaction of closed ones. Returns the file after each season.
+ */
+export function measureGrowth(
+	body: (season: number) => object,
+	seasons: number,
+	dir: string,
+): { seasons: GrowthPoint[] } {
+	const path = join(dir, "career.sqlite");
+	const file = openCareerFile(path);
+	const points: GrowthPoint[] = [];
+	let rows = 0;
+	for (let n = 1; n <= seasons; n++) {
+		file.startSeason(rows, `s${n}:`);
+		const report = measureSeason(body(n), dir, file);
+		rows += report.facts.rows;
+		const { tables, file: size } = file.tables();
+		const copyPath = join(dir, `copy-${n}.sqlite`);
+		copyFileSync(path, copyPath);
+		const saves = report.saves
+			.map((save) => save.serialize + save.write)
+			.sort((a, b) => a - b);
+		const started = performance.now();
+		const reopened = new DatabaseSync(path);
+		reopened.prepare("SELECT state FROM state").all();
+		reopened.prepare("SELECT id, record FROM series").all();
+		reopened.prepare("SELECT COUNT(*) FROM facts").all();
+		reopened.close();
+		points.push({
+			season: n,
+			file: size,
+			rows,
+			tables,
+			copy: statSync(copyPath).size,
+			saveP95:
+				saves[Math.min(saves.length - 1, Math.floor(saves.length * 0.95))] ?? 0,
+			openMs: performance.now() - started,
+		});
+	}
+	file.close();
+	return { seasons: points };
 }
 
 /** Why a career saved: the kind of command, as the app sends them. */
