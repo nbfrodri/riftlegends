@@ -37,6 +37,9 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/grubs.test.ts",
 		"packages/core/match/map.test.ts",
 		"packages/core/match/snapshot.test.ts",
+		// Whole games: 150 with their snapshots, and the pits over seeded games (#1205).
+		"packages/core/match/nexus-fallen.test.ts",
+		"packages/core/match/pits.test.ts",
 		"packages/core/match/attribution/played.test.ts",
 		// A hundred matches for the steal property (#852).
 		"packages/core/match/events.test.ts",
@@ -54,6 +57,12 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/saved-season.test.ts",
 		"packages/core/career/objectives-real.test.ts",
 		"packages/core/career/split-reopen.test.ts",
+		// Careers played to the end of their season (#1205).
+		"packages/core/career/career-sacking.test.ts",
+		"packages/core/career/career-season.test.ts",
+		"packages/core/career/career-objectives.test.ts",
+		"packages/core/career/projections.test.ts",
+		"packages/core/career/trajectory.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).
