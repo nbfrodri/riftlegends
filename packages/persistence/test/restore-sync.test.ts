@@ -17,7 +17,10 @@ const root = tempDir();
 const folder = () => join(root(), "careers");
 
 const withCopy = () => {
-	const careers = careerLibrary(folder(), () => new Date(Date.UTC(2026, 11, 1)));
+	const careers = careerLibrary(
+		folder(),
+		() => new Date(Date.UTC(2026, 11, 1)),
+	);
 	const { career } = firstCareer();
 	careers.create("c1", { ...career, label }).close();
 	const path = join(folder(), "c1.sqlite");
@@ -32,9 +35,9 @@ describe("restoring a copy writes atomically (#1163)", () => {
 		const { careers, path } = withCopy();
 		vi.mocked(atomic.writeAtomic).mockClear();
 		await careers.restore("c1", "month-2026-01");
-		expect(vi.mocked(atomic.writeAtomic).mock.calls.map(([to]) => to)).toContain(
-			path,
-		);
+		expect(
+			vi.mocked(atomic.writeAtomic).mock.calls.map(([to]) => to),
+		).toContain(path);
 		expect(readdirSync(folder()).sort()).toEqual(["backups", "c1.sqlite"]);
 	});
 
