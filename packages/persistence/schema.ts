@@ -1,5 +1,9 @@
 import { withTwentyFiveAttributes } from "./attributes";
-import { withRebuildingNexusTowers, withStructurePace } from "./rules";
+import {
+	withInhibitorGold,
+	withRebuildingNexusTowers,
+	withStructurePace,
+} from "./rules";
 import { withBoardHistory, withSackingOption } from "./sacking";
 
 /**
@@ -94,6 +98,9 @@ UPDATE meta SET
 	// v7 (plan 14 §6, #1098): the board's history and the sacking in the
 	// state. A career saved before has no history and nobody sacked. Frozen.
 	{ state: withBoardHistory },
+	// v8 (plan 38, #1133): the gold of an inhibitor in the rules of the content
+	// copy, always.
+	{ content: withInhibitorGold },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
