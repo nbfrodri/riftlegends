@@ -208,7 +208,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
-			state: readCareer(setup(), { ...checked, content: saved.content }),
+			state: readCareer(setup(), checked),
 			last: saved.last,
 		};
 		const upgraded = upgradeCareer(read);
