@@ -115,6 +115,16 @@ export const hookFs = (fs: typeof import("node:fs")) => ({
 	copyFileSync: before(fs.copyFileSync),
 	rmSync: before(fs.rmSync),
 	writeSync: before(fs.writeSync),
+	// The gzip of an export is written by a stream: an image before each chunk.
+	createWriteStream: ((...args: Parameters<typeof fs.createWriteStream>) => {
+		const stream = fs.createWriteStream(...args);
+		const write = stream.write.bind(stream);
+		stream.write = ((...chunk: Parameters<typeof write>) => {
+			image();
+			return write(...chunk);
+		}) as typeof stream.write;
+		return stream;
+	}) as typeof fs.createWriteStream,
 });
 
 /** `node:fs/promises` with an image before each rename. */

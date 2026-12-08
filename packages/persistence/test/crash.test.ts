@@ -1,8 +1,15 @@
-import { mkdirSync, mkdtempSync, readdirSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { gunzipSync } from "node:zlib";
 import { openSession, type Session } from "@rift-legends/core";
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
@@ -56,7 +63,12 @@ interface Want {
 const COPY = /^(safety|safety-migrate|month-\d{4}-(0[1-9]|1[0-2]))\.sqlite$/;
 
 /** The facts and the state a career file holds, whole or `undefined`. */
-function read(path: string) {
+function read(file: string) {
+	// An export is gzipped (#981): it is read from a plain copy of its own.
+	const bytes = readFileSync(file);
+	const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b;
+	const path = gzipped ? `${file}.plain` : file;
+	if (gzipped) writeFileSync(path, gunzipSync(bytes));
 	const db = new DatabaseSync(path);
 	try {
 		const check = db.prepare("PRAGMA quick_check").all();
