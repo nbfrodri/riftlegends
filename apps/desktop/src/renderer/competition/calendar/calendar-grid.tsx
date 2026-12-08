@@ -14,6 +14,7 @@ import { LeagueLogo } from "../../assets/league-logo";
 import { TeamCrest } from "../../draft/team-crest";
 import { competitionLogoId } from "../names";
 import type { ScheduleSlot } from "../schedule-view";
+import { resultOf } from "../series-result";
 import {
 	type CalendarMode,
 	clampDay,
@@ -472,7 +473,7 @@ function MatchLine({
 	const side = (index: 0 | 1) => {
 		const id = slot.teams[index];
 		const name = sideName(t, names, slot, index, true);
-		const won = slot.winner !== undefined && slot.winner === id;
+		const result = resultOf(slot.winner, id);
 		return (
 			<span
 				className={cn(
@@ -481,13 +482,13 @@ function MatchLine({
 				)}
 			>
 				{id && <TeamCrest id={id} name={name} className="h-3.5 w-3.5" />}
-				{won ? (
+				{result === "won" ? (
 					<strong className="truncate font-bold">{name}</strong>
 				) : (
 					<span
 						className={cn(
 							"truncate",
-							(slot.winner !== undefined || !id) && "text-muted",
+							(result === "lost" || !id) && "text-muted",
 						)}
 					>
 						{name}
