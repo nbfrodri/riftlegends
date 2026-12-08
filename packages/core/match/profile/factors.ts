@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { indexContent } from "../../content/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
+import { compositionFactors } from "../composition/factors";
 import { weakLink } from "../weak-link";
 
 /** A team's champion in each role. */
@@ -96,10 +97,6 @@ function draftFactors(draft: AiContent, us: Lineup, them: Lineup) {
 	);
 	const count = (test: (c: (typeof ours)[number]["champion"]) => boolean) =>
 		ours.filter(({ champion }) => test(champion)).length;
-	const physical = count(
-		(c) => c.damage === "physical" || c.damage === "mixed",
-	);
-	const magic = count((c) => c.damage === "magic" || c.damage === "mixed");
 	const peel = count((c) => c.archetypes.includes("peel"));
 	return {
 		meta: fixed(meta),
@@ -108,7 +105,6 @@ function draftFactors(draft: AiContent, us: Lineup, them: Lineup) {
 		"power.early": fixed(2 * count((c) => c.power === "early")),
 		"power.mid": fixed(2 * count((c) => c.power === "mid")),
 		"power.late": fixed(2 * count((c) => c.power === "late")),
-		damage: fixed(physical > 0 && magic > 0 ? 4 : -4),
 		peel: fixed(2 * (peel < 2 ? peel : 2)),
 	};
 }
@@ -197,6 +193,7 @@ export function teamFactors(
 		jungler: ((jungler.macro + jungler.mechanics - 100) * (SCALE / 2)) as Fixed,
 		mastery: centred(mastery),
 		...draftFactors(draft, us, them),
+		...compositionFactors(draft, match, us, them),
 		frontline: centred(frontline, 4),
 		cc: centred(cc, 4),
 		chemistry,

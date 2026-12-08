@@ -28,6 +28,7 @@ export const MATCH_CAUSE_KEYS = [
 	"jungler",
 	"killingSpree",
 	"lanes",
+	"lockdown",
 	"macro",
 	"mastery",
 	"matchup",

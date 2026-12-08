@@ -128,7 +128,7 @@ const split = fc.tuple(fc.nat(100), fc.nat(100)).map(([a, b]): Split => {
 const champion = fc.record({
 	damage: fc.constantFrom("physical", "magic", "mixed", "utility" as const),
 	archetypes: fc.subarray(["tank", "carry", "hypercarry", "peel"] as const),
-	kit: fc.constant([]),
+	kit: fc.constant<NonNullable<DamageChampion["kit"]>>([]),
 	frontline: fc.nat(10),
 	split: fc.option(split, { nil: undefined }),
 });
@@ -179,16 +179,13 @@ describe("C8 · monotony, mirror and cap of the damage profile (#350)", () => {
 				team,
 				team,
 				fc.constantFrom(...ROLES),
-				fc.boolean(),
-				(blue, red, role, tank) => {
+				fc.integer({ min: 1, max: 10 }),
+				(blue, red, role, more) => {
 					const theirs = red[role];
 					if (!theirs) return;
 					const stronger = {
 						...theirs,
-						frontline: min(10, theirs.frontline + 3),
-						archetypes: tank
-							? [...new Set([...theirs.archetypes, "tank" as const])]
-							: theirs.archetypes,
+						frontline: min(10, theirs.frontline + more),
 					};
 					const before = compDamageProfile(blue, red).points;
 					const after = compDamageProfile(blue, {
@@ -198,6 +195,25 @@ describe("C8 · monotony, mirror and cap of the damage profile (#350)", () => {
 					expect(after).toBeLessThanOrEqual(before);
 				},
 			),
+		);
+	});
+
+	it("a rival tank never lowers the attacker's penalty", () => {
+		// A tank also deals less damage than its role's mean (#326), which moves
+		// the rival's own profile: only the attacker's penalty is at equal rest.
+		fc.assert(
+			fc.property(team, team, fc.constantFrom(...ROLES), (blue, red, role) => {
+				const theirs = red[role];
+				if (!theirs || theirs.archetypes.includes("tank")) return;
+				const tank = {
+					...theirs,
+					archetypes: [...theirs.archetypes, "tank" as const],
+				};
+				const before = compDamageProfile(blue, red).blue.penalty;
+				const after = compDamageProfile(blue, { ...red, [role]: tank }).blue
+					.penalty;
+				expect(after).toBeGreaterThanOrEqual(before);
+			}),
 		);
 	});
 

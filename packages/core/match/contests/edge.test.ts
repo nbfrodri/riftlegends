@@ -95,18 +95,22 @@ describe("C7 · the composition's own causes in each contest (#350)", () => {
 		split: _,
 		...c
 	}: (typeof draft.champions)[number]) => ({
-		...c,
+		...withoutTank(c),
 		damage: "physical" as const,
+	});
+	/** A tank counts as frontline 6 at least. */
+	const withoutTank = (c: (typeof draft.champions)[number]) => ({
+		...c,
+		archetypes: c.archetypes.filter((a) => a !== "tank"),
 	});
 
 	it("drops the generic mixed-damage factor: a single type alone is neutral", () => {
-		const plain = createMatch(matchSetup());
 		const physical = createMatch(
 			matchSetup({
 				draft: {
 					...draft,
 					champions: draft.champions.map((c) =>
-						ours.has(c.id) ? physicalOnly(c) : c,
+						ours.has(c.id) ? physicalOnly(c) : withoutTank(c),
 					),
 				},
 				match: {
@@ -115,12 +119,12 @@ describe("C7 · the composition's own causes in each contest (#350)", () => {
 				},
 			}),
 		);
-		const damage = (s: MatchState) =>
-			s.context.blue.profile.contests.fight.causes.find(
+		for (const side of ["blue", "red"] as const) {
+			const damage = physical.context[side].profile.contests.fight.causes.find(
 				(c) => c.key === "damage",
 			);
-		expect(damage(plain)).toBeUndefined();
-		expect(damage(physical)).toBeUndefined();
+			expect(damage?.points ?? 0).toBe(0);
+		}
 		expect(
 			edge(physical, "fight").causes.find((c) => c.key === "damage"),
 		).toBeUndefined();

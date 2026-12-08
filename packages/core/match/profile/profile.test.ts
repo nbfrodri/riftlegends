@@ -277,11 +277,28 @@ describe("F4 · composition in fights", () => {
 			),
 		});
 
-	it("the damage type alone does not move the profile: the damage profile weighs it against the rival frontline (#350)", () => {
-		const physical = ours(champions((c) => ({ ...c, damage: "physical" })));
-		for (const part of CONTESTS) {
-			expect(contest(physical, part)).toBe(contest(ours(), part));
-		}
+	it("a single damage type loses fights only against a rival frontline (#350)", () => {
+		const typed = (damage: "physical" | "mixed", frontline: number): Setup => ({
+			...base,
+			draft: {
+				...base.draft,
+				champions: base.draft.champions.map(({ split: _, ...c }) => ({
+					...c,
+					archetypes: c.archetypes.filter((a) => a !== "tank"),
+					...(Object.values(forge.roles).includes(c.id) ? { damage } : {}),
+				})),
+			},
+			match: {
+				...base.match,
+				champions: base.match.champions.map((c) =>
+					Object.values(shoal.roles).includes(c.id) ? { ...c, frontline } : c,
+				),
+			},
+		});
+		const fight = (damage: "physical" | "mixed", frontline: number) =>
+			contest(ours(typed(damage, frontline)), "fight");
+		expect(fight("physical", 0)).toBe(fight("mixed", 0));
+		expect(fight("physical", 10)).toBeLessThan(fight("mixed", 10));
 	});
 
 	it.each([["frontline"], ["cc"]] as const)(
