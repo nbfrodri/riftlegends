@@ -3,12 +3,14 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
+	readFileSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { gunzipSync } from "node:zlib";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -154,6 +156,8 @@ describe("files the core refuses to import (X2, X5)", () => {
 		const { core, id } = play();
 		const path = join(outside(), "forged.rlcareer");
 		await exportCareer(core, id, path);
+		// Changed as the SQLite it is: the previous format, not compressed.
+		writeFileSync(path, gunzipSync(readFileSync(path)));
 		const db = new DatabaseSync(path);
 		db.exec(sql);
 		db.close();
