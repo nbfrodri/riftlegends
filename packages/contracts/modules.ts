@@ -1,5 +1,8 @@
 import type { z } from "zod";
-import type { careerSessionCommands, careerSessionQueries } from "./career";
+import type {
+	careerSessionCommands,
+	careerSessionQueries,
+} from "./career/index";
 import type {
 	competitionCommands,
 	competitionQueries,
