@@ -108,7 +108,12 @@ app.on("browser-window-created", (_event, window) => {
 });
 `;
 
-/** Samples what each frame of the page shows, until the menu. */
+/**
+ * Samples what each frame of the page shows, until the menu. Until the parser
+ * puts the first element in the body, a frame shows only the canvas colour of
+ * the page, as the window does before it (checked apart), so sampling starts
+ * there: with the loading screen first in the body, that frame shows it.
+ */
 const framesPreload = `
 const { contextBridge, ipcRenderer } = require("electron");
 const frames = [];
@@ -117,12 +122,14 @@ const shown = (element) =>
 	!!element &&
 	element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 const sample = () => {
-	if (shown(document.querySelector("nav"))) return frames.push("menu");
-	const loading = [
-		document.getElementById("startup-splash"),
-		...document.querySelectorAll(".startup-screen"),
-	].some(shown);
-	frames.push(loading ? "loading" : "empty");
+	if (document.body?.firstElementChild) {
+		if (shown(document.querySelector("nav"))) return frames.push("menu");
+		const loading = [
+			document.getElementById("startup-splash"),
+			...document.querySelectorAll(".startup-screen"),
+		].some(shown);
+		frames.push(loading ? "loading" : "empty");
+	}
 	ipcRenderer.send("first-frame-sampled");
 	requestAnimationFrame(sample);
 };
