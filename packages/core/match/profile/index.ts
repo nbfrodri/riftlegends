@@ -52,6 +52,7 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		mechanics: 60,
 		mastery: 60,
 		matchup: 100,
+		matchupKnowledge: 300,
 		meta: 60,
 		chemistry: 30,
 	},
@@ -273,11 +274,11 @@ export function profiles(
 	return {
 		us: profile(
 			teamFactors(draft, match, us, them),
-			playerFactors(draft, match, us),
+			playerFactors(draft, match, us, them),
 		),
 		them: profile(
 			teamFactors(draft, match, them, us),
-			playerFactors(draft, match, them),
+			playerFactors(draft, match, them, us),
 		),
 	};
 }

@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { indexContent } from "../../content/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
+import { roundHalfEven } from "../../math/int";
 import { weakLink } from "../weak-link";
 
 /** A team's champion in each role. */
@@ -34,6 +35,13 @@ const AREAS = [
 	"positioning",
 	"communication",
 ] as const;
+
+/**
+ * Size of a role's matchup at which a laner's matchup knowledge counts in
+ * full: the net of two matchups of −7 to 7, the range of the real content
+ * (plan 34). The contract allows up to 10, so a larger one counts as 14.
+ */
+const FULL_MATCHUP = 14;
 
 const fixed = (n: number) => (n * SCALE) as Fixed;
 /** A player's value of an area: communication after the weak-link curve (#768). */
@@ -67,8 +75,33 @@ function combat(match: MatchContent, ids: readonly string[]) {
 	return { frontline: total("frontline"), cc: total("cc") };
 }
 
+/** How much `us` wins the matchup of `role` by: its edge minus the rival's, −20 to 20. */
+function netMatchup(draft: AiContent, us: Lineup, them: Lineup, role: Role) {
+	const { matchups } = indexContent(draft);
+	const edge = (a: string, b: string) =>
+		matchups.get(a)?.get(role)?.get(b) ?? 0;
+	return (
+		edge(us.roles[role], them.roles[role]) -
+		edge(them.roles[role], us.roles[role])
+	);
+}
+
+/**
+ * A laner's matchup knowledge, as it counts in his lane (plan 34, #906):
+ * `50 + (knowledge − 50) × |net| / 14`. An even matchup gives 50 whatever he
+ * knows, so it adds nothing; an uneven one goes to who knows it better, wins
+ * he the matchup or not. Between 0 and 100. The jungler has no lane: 50.
+ */
+function knowledgeOf(role: Role, knowledge: number, net: number): Fixed {
+	if (role === "jungle") return fixed(50);
+	const size = net < 0 ? -net : net;
+	const counted = size < FULL_MATCHUP ? size : FULL_MATCHUP;
+	return (50 * SCALE +
+		roundHalfEven((knowledge - 50) * counted * SCALE, FULL_MATCHUP)) as Fixed;
+}
+
 function draftFactors(draft: AiContent, us: Lineup, them: Lineup) {
-	const { champions, matchups, synergies } = indexContent(draft);
+	const { champions, synergies } = indexContent(draft);
 	const ours = ROLES.map((role) => {
 		const champion = champions.get(us.roles[role]);
 		if (!champion) throw new Error(`Unknown champion ${us.roles[role]}`);
@@ -85,13 +118,8 @@ function draftFactors(draft: AiContent, us: Lineup, them: Lineup) {
 			synergy += synergies.get(a)?.get(ours[j]?.champion.id ?? "") ?? 0;
 		}
 	}
-	const edge = (a: string, b: string, role: Role) =>
-		matchups.get(a)?.get(role)?.get(b) ?? 0;
 	const matchup = ROLES.reduce(
-		(sum, role) =>
-			sum +
-			edge(us.roles[role], them.roles[role], role) -
-			edge(them.roles[role], us.roles[role], role),
+		(sum, role) => sum + netMatchup(draft, us, them, role),
 		0,
 	);
 	const count = (test: (c: (typeof ours)[number]["champion"]) => boolean) =>
@@ -118,6 +146,7 @@ export const ATTRIBUTE_FACTORS: ReadonlySet<string> = new Set([
 	...AREAS,
 	"jungler",
 	"mastery",
+	"matchupKnowledge",
 ]);
 
 /** What each role brings to the attribute factors, in fixed point and never negative. */
@@ -127,12 +156,14 @@ export type PlayerFactors = Readonly<Record<string, Fixed>>;
  * Per role, the raw (not centred) value of every attribute factor. A team's
  * factor is the mean of these over the players that are up, minus 50: with all
  * five up it is the old team average, and a player who is down adds nothing
- * (plan 08, #529). The jungler's factor is his own macro and mechanics.
+ * (plan 08, #529). The jungler's factor is his own macro and mechanics, and
+ * a laner's matchup knowledge depends on his matchup against `them` (#906).
  */
 export function playerFactors(
 	draft: AiContent,
 	match: MatchContent,
 	lineup: Lineup,
+	them: Lineup,
 ): Record<Role, PlayerFactors> {
 	const roster = players(draft, match, lineup);
 	return Object.fromEntries(
@@ -147,6 +178,11 @@ export function playerFactors(
 			// A champion the player has never shown: versatility softens it.
 			factors.mastery = ((p.mastery.find((m) => m.champion === p.champion)
 				?.value ?? p.attributes.versatility / 2) * SCALE) as Fixed;
+			factors.matchupKnowledge = knowledgeOf(
+				p.role,
+				p.attributes.matchupKnowledge,
+				netMatchup(draft, lineup, them, p.role),
+			);
 			return [p.role, factors];
 		}),
 	) as Record<Role, PlayerFactors>;
@@ -191,11 +227,23 @@ export function teamFactors(
 					fromInt(pairs.length),
 				);
 	const tempo = TEMPO[team.strategy.tempo];
+	const knowledge = roster.reduce(
+		(sum, p) =>
+			sum +
+			knowledgeOf(
+				p.role,
+				p.attributes.matchupKnowledge,
+				netMatchup(draft, us, them, p.role),
+			),
+		0,
+	);
 	return {
 		...area,
 		/** The jungler's macro and mechanics, averaged and centred on 50. */
 		jungler: ((jungler.macro + jungler.mechanics - 100) * (SCALE / 2)) as Fixed,
 		mastery: centred(mastery),
+		/** The five laners' matchup knowledge, averaged and centred on 50. */
+		matchupKnowledge: roundHalfEven(knowledge - 5 * 50 * SCALE, 5) as Fixed,
 		...draftFactors(draft, us, them),
 		frontline: centred(frontline, 4),
 		cc: centred(cc, 4),
