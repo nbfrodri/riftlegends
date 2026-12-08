@@ -7,4 +7,5 @@ import { seasonGoldenCase, seasonYearGoldenCase } from "./season-golden";
 // not match `*.test.ts`, so `pnpm test` never regenerates anything.
 test("regenerate goldens", () => {
 	writeGoldens([...goldenCases, seasonGoldenCase, seasonYearGoldenCase]);
-});
+	// Playing the whole year takes about a minute (#429).
+}, 600_000);
