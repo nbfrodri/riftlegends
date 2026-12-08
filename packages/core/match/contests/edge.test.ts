@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch, type MatchState } from "../state";
 import { edge } from "./edge";
@@ -31,4 +31,98 @@ it("weighs the same gap less when both teams are complete", () => {
 	const early = goldPoints(withGold(10, 3000, 1000));
 	const late = goldPoints(withGold(35, 20_000, 18_000));
 	expect(late).toBeLessThan(early);
+});
+
+describe("C7 · the composition's own causes in each contest (#350)", () => {
+	const { draft, match, blue, red } = matchSetup();
+	const ours = new Set(Object.values(blue.roles));
+	const theirs = new Set(Object.values(red.roles));
+	/** Blue deals only magic damage and locks red's carries down; red is mixed, a wall of frontline and immobile carries. */
+	const state = createMatch(
+		matchSetup({
+			draft: {
+				...draft,
+				champions: draft.champions.map((c) =>
+					ours.has(c.id)
+						? {
+								...c,
+								split: [0, 100, 0],
+								ccKinds: ["targeted"],
+								archetypes: ["engage"],
+							}
+						: theirs.has(c.id)
+							? { ...c, split: [50, 50, 0], archetypes: ["carry"], kit: [] }
+							: c,
+				),
+			},
+			match: {
+				...match,
+				champions: match.champions.map((c) =>
+					ours.has(c.id)
+						? { ...c, cc: 9, frontline: 0, mobility: 5 }
+						: theirs.has(c.id)
+							? { ...c, frontline: 10, mobility: 1 }
+							: c,
+				),
+			},
+		}),
+	);
+	const causeOf = (contest: Parameters<typeof edge>[1], key: string) =>
+		edge(
+			state,
+			contest,
+			{},
+			contest === "lane" ? "mid" : undefined,
+		).causes.find((c) => c.key === key)?.points;
+
+	it("scores the damage profile in fights, objectives and sieges", () => {
+		for (const contest of ["fight", "objective", "siege"] as const) {
+			expect(causeOf(contest, "damage")).toBe(-30_000);
+		}
+		expect(causeOf("lane", "damage")).toBeUndefined();
+		expect(causeOf("jungle", "damage")).toBeUndefined();
+	});
+
+	it("scores the lockdown on immobile carries in fights only", () => {
+		expect(causeOf("fight", "lockdown")).toBe(30_000);
+		for (const contest of ["objective", "siege", "lane", "jungle"] as const) {
+			expect(causeOf(contest, "lockdown")).toBeUndefined();
+		}
+	});
+
+	/** Physical damage by type, with no split: no frontline anywhere to punish it. */
+	const physicalOnly = ({
+		split: _,
+		...c
+	}: (typeof draft.champions)[number]) => ({
+		...c,
+		damage: "physical" as const,
+	});
+
+	it("drops the generic mixed-damage factor: a single type alone is neutral", () => {
+		const plain = createMatch(matchSetup());
+		const physical = createMatch(
+			matchSetup({
+				draft: {
+					...draft,
+					champions: draft.champions.map((c) =>
+						ours.has(c.id) ? physicalOnly(c) : c,
+					),
+				},
+				match: {
+					...match,
+					champions: match.champions.map((c) => ({ ...c, frontline: 0 })),
+				},
+			}),
+		);
+		const damage = (s: MatchState) =>
+			s.context.blue.profile.contests.fight.causes.find(
+				(c) => c.key === "damage",
+			);
+		expect(damage(plain)).toBeUndefined();
+		expect(damage(physical)).toBeUndefined();
+		expect(
+			edge(physical, "fight").causes.find((c) => c.key === "damage"),
+		).toBeUndefined();
+	});
 });

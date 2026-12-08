@@ -277,11 +277,11 @@ describe("F4 · composition in fights", () => {
 			),
 		});
 
-	it("mixed damage beats a single damage type", () => {
+	it("the damage type alone does not move the profile: the damage profile weighs it against the rival frontline (#350)", () => {
 		const physical = ours(champions((c) => ({ ...c, damage: "physical" })));
-		expect(contest(ours(), "fight")).toBeGreaterThan(
-			contest(physical, "fight"),
-		);
+		for (const part of CONTESTS) {
+			expect(contest(physical, part)).toBe(contest(ours(), part));
+		}
 	});
 
 	it.each([["frontline"], ["cc"]] as const)(
