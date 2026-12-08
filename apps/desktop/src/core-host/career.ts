@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
 	type CareerHeadToHead,
 	type CareerPlayerRecords,
+	type CareerTrajectory,
 	type CommandOf,
 	type CoreError,
 	type careerCommands,
@@ -25,6 +26,7 @@ import {
 	readCareer,
 	type Session,
 	saveCareer,
+	trajectory,
 	upgradeCareer,
 } from "@rift-legends/core";
 import {
@@ -149,6 +151,15 @@ function playerRecords(
 		});
 	}
 	return [...rows.values()];
+}
+
+/** `career.trajectory` (plan 14 §6, Y1): from the trajectory projection. */
+function careerTrajectory({
+	session,
+	store,
+}: CareerSession): CareerTrajectory | null {
+	if (!session.state.career || !store) return null;
+	return trajectory(store.projections());
 }
 
 const reject = (
@@ -322,6 +333,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 				return { ok: true, view: headToHead(open, query.params.opponent) };
 			if (query.kind === "career.playerRecords")
 				return { ok: true, view: playerRecords(open, query.params.players) };
+			if (query.kind === "career.trajectory")
+				return { ok: true, view: careerTrajectory(open) };
 			return careerDispatcher.query(open.session, query);
 		},
 		send: (raw) => {
