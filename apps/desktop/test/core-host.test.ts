@@ -341,3 +341,82 @@ describe("sessions of one module (plan 13, E1, E2, E6)", () => {
 		).toMatchObject({ ok: true, position: 1 });
 	});
 });
+
+// #1160: every request gets one answer. A handler that throws or rejects
+// answers `internal-error` with the request's id, logs the request's kind,
+// and the next request is handled as usual.
+describe("a request whose handler fails (#1160)", () => {
+	const internalError = {
+		ok: false,
+		error: { code: "internal-error", params: {} },
+	};
+
+	/** A host without a careers folder, whose career requests fail. */
+	const failing = () => {
+		const logged: { kind: string; error: unknown }[] = [];
+		const host = createCoreHost({
+			report: (kind, error) => logged.push({ kind, error }),
+		});
+		return { host, logged };
+	};
+
+	it("answers a handler that throws, and the session stays usable", async () => {
+		const { host, logged } = failing();
+		const opened = (await host.handle({ id: 1, op: "open", module: "career" }))
+			.result;
+		if (!opened.ok || !("sessionId" in opened)) throw new Error("no session");
+		const { sessionId } = opened;
+		const command = (id: number, kind: string, payload: object) =>
+			host.handle({
+				id,
+				op: "send",
+				body: JSON.stringify({
+					v: CONTRACT_VERSION,
+					kind,
+					sessionId,
+					expectedPosition: 0,
+					payload,
+				}),
+			});
+
+		const load = await command(2, "career.load", {
+			id: "00000000-0000-4000-8000-000000000000",
+		});
+		expect(load).toEqual({ id: 2, result: internalError });
+		expect(logged).toEqual([
+			{ kind: "send career.load", error: expect.any(Error) },
+		]);
+
+		const view = await host.handle({
+			id: 3,
+			op: "query",
+			body: JSON.stringify({
+				v: CONTRACT_VERSION,
+				kind: "season.overview",
+				sessionId,
+				params: {},
+			}),
+		});
+		expect(view).toMatchObject({ id: 3, result: { ok: true } });
+	});
+
+	it("answers a handler that rejects, and the next request is handled", async () => {
+		const { host, logged } = failing();
+		const list = host.handle({
+			id: 1,
+			op: "library",
+			body: JSON.stringify({ action: "list" }),
+		});
+		const next = host.handle({ id: 2, op: "open", module: "debug" });
+
+		expect(await list).toEqual({ id: 1, result: internalError });
+		expect(logged).toEqual([
+			{ kind: "library list", error: expect.any(Error) },
+		]);
+		const opened = (await next).result;
+		if (!opened.ok || !("sessionId" in opened)) throw new Error("no session");
+		expect(
+			await host.handle({ id: 3, op: "send", body: tick(opened.sessionId, 0) }),
+		).toMatchObject({ id: 3, result: { ok: true, position: 1 } });
+	});
+});

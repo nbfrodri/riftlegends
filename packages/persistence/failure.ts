@@ -27,6 +27,8 @@ const system = new Map<unknown, SaveFailure>([
 	["EPERM", "read-only"],
 	["EROFS", "read-only"],
 	["EIO", "disk-error"],
+	// Windows: another program holds the file, as when deleting it (#1160).
+	["EBUSY", "read-only"],
 ]);
 
 /**
