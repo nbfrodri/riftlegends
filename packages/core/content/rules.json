@@ -131,7 +131,7 @@
 		"magicResist": { "cost": 2800, "haste": 10 },
 		"antiHeal": { "cost": 2900, "haste": 0 }
 	},
-	"spikes": { "level": 100, "item": 200 },
+	"spikes": { "level": 25, "item": 50 },
 	"cooldowns": {
 		"ult": {
 			"points": 400,

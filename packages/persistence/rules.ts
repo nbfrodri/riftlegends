@@ -158,7 +158,7 @@ const ITEMS = {
 	antiHeal: { cost: 2900, haste: 0 },
 };
 /** What a level and an item over the rival of the same role are worth. */
-const SPIKES = { level: 100, item: 200 };
+const SPIKES = { level: 25, item: 50 };
 
 const levelsSchema = z.looseObject({
 	match: z.looseObject({ rules: z.looseObject({}).optional() }).optional(),
