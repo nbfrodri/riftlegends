@@ -16,10 +16,11 @@ import {
 	teamName,
 	useDraftSession,
 } from "../draft/session";
-import { panel as panelBox } from "./classes";
+import { panel as panelBox, sideColors } from "./classes";
 import { EventFeed } from "./event-feed";
 import { FaceToFace } from "./face-to-face";
 import { GoldChart } from "./gold-chart";
+import { MatchLoading } from "./match-loading";
 import { pitsAt } from "./pit-timers";
 import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns } from "./respawns";
@@ -119,7 +120,9 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					</time>
 				</div>
 			</PageHeader>
-			<div className="grid flex-1 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] max-[1400px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] grid-rows-[clamp(78px,11.5vh,100px)_clamp(36px,8vh,80px)_1fr] gap-3 text-[14px] short:gap-y-2 leading-[1.3] tabular-nums [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]">
+			<div
+				className={`grid flex-1 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] max-[1400px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] grid-rows-[clamp(78px,11.5vh,100px)_clamp(36px,8vh,80px)_1fr] gap-3 text-[14px] short:gap-y-2 leading-[1.3] tabular-nums ${sideColors}`}
+			>
 				<TeamTotals snapshot={snapshot} names={names} ids={start} />
 				{/* The chart takes a row from the event feed, so leads read at a glance. */}
 				<div className="row-span-2 min-h-0">
@@ -228,20 +231,19 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 	);
 }
 
-function RecordedGame({ entry }: { entry: DraftView }) {
+function RecordedGame({ entry, ready }: { entry: DraftView; ready: boolean }) {
 	const { sessionId } = useDraftSession();
 	const game = entry.phase === "side" ? entry.game - 1 : entry.game;
 	const query = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "match.view", sessionId, params: { game } },
-		{ affectedBy: () => false },
+		{ affectedBy: () => false, enabled: ready },
 	);
-	if (query.error) return <CoreErrorMessage error={query.error} />;
-	return query.data ? <Replay match={query.data} entry={entry} /> : <Loading />;
-}
-
-function Loading() {
-	const { t } = useTranslation();
-	return <p role="status">{t("draft.match.loading")}</p>;
+	if (ready && query.error) return <CoreErrorMessage error={query.error} />;
+	return ready && query.data ? (
+		<Replay match={query.data} entry={entry} />
+	) : (
+		<MatchLoading entry={entry} game={game} />
+	);
 }
 
 export function MatchScreen() {
@@ -269,5 +271,5 @@ export function MatchScreen() {
 		return (
 			<Button onClick={() => setFailed(false)}>{t("draft.match.retry")}</Button>
 		);
-	return ready ? <RecordedGame entry={entry} /> : <Loading />;
+	return <RecordedGame entry={entry} ready={ready} />;
 }
