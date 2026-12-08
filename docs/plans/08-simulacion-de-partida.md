@@ -376,7 +376,73 @@ Código en `packages/core/match/economy.ts`, usado por `stats.ts` (estadísticas
 - **Oro.** El oro de cada jugador sale de los hechos, sin tiradas nuevas: bajas y asistencias como antes; el oro de un duelo de línea, al laner (bot: 80 % ADC, 20 % apoyo); una torre de línea, mitad a los roles de su línea y mitad a los cinco; objetivos, inhibidores y el resto, a los cinco. El pasivo se reparte por rol (top 19,5 %, jungla 21 %, mid 20,5 %, ADC 25,5 %, apoyo 13,5 %), calibrado con K7. Los restos van a los mayores residuos, con desempate por `ROLES`. La suma de los cinco es el oro del lado en cada snapshot.
 - **Daño.** El total del equipo es el de la fórmula anterior; se reparte 90 % por la cuota de daño de su rol (tabla de competición) y 10 % por lo que hizo cada jugador (bajas, asistencias, peleas).
 - **K7 (1.000 partidas por pool).** Oro por rol: media a ≤ 1,5 pp del pro y P10/P90 a ≤ 2 pp; apoyo entre 13 y 15 % y siempre por debajo del ADC. Daño por rol: media a ≤ 2 pp. Los extremos de daño (P10/P90 a 4 pp) no se cumplen: la simulación no tiene la dispersión de un pro, y se quedan sin banda.
-- **Pendiente.** Los multiplicadores de fase y arquetipo del daño; el dato `playerGold` en los hechos (el oro por jugador se deriva de los hechos, así que los logs antiguos se leen igual); el CS del snapshot sigue siendo cosmético.
+- **Pendiente.** El dato `playerGold` en los hechos (el oro por jugador se deriva de los hechos, así que los logs antiguos se leen igual); el CS del snapshot sigue siendo cosmético. El arquetipo y la duración del daño, en la sección siguiente (#326).
+
+#### Bajas y daño por tipo de campeón (#326, 08-12-2026)
+
+Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque remata poco y hace poco daño aunque juegue top; un asesino remata mucho. Las cifras salen del snapshot de Leaguepedia (las mismas 4.756 líneas por rol de la [tabla de competición](#bandas-observadas-en-competición)), no de ajustar la simulación.
+
+**Tipo de campeón.** Cada campeón tiene un solo tipo, por este orden: `enchanter` (daño `utility` o rasgo `enchanter`), `tank` (arquetipo tanque), `carry` (`carry` o `hypercarry`), `engage`, `mage` (daño mágico) y `assassin` (el resto: luchadores y asesinos). Una celda rol y tipo con menos de **100 líneas** pro usa la media del rol.
+
+| Rol | Tipo | Líneas | Bajas % | Daño % |
+| --- | --- | ---: | ---: | ---: |
+| Top | tank / carry / engage / mage / assassin | 1.160 / 188 / 1.157 / 251 / 2.000 | 13,54 / 23,77 / 18,65 / 22,18 / 19,78 | 18,53 / 23,76 / 24,98 / 25,46 / 23,02 |
+| Jungla | tank / engage / assassin | 1.197 / 995 / 2.518 | 17,32 / 22,49 / 25,13 | 16,18 / 14,78 / 17,71 |
+| Mid | tank / carry / engage / mage / assassin | 212 / 1.551 / 731 / 1.993 / 269 | 14,77 / 24,40 / 21,75 / 27,82 / 22,84 | 19,38 / 25,59 / 24,93 / 24,77 / 22,54 |
+| ADC | carry | 4.612 | 29,17 | 28,22 |
+| Apoyo | enchanter / tank / engage / mage / assassin | 1.172 / 1.463 / 1.050 / 928 / 141 | 3,54 / 4,06 / 6,78 / 5,89 / 12,31 | 6,68 / 6,16 / 10,18 / 9,25 / 10,18 |
+
+**Duración.** El ADC escala: su cuota de daño sube con la partida y la del resto baja. Regresión de la cuota sobre la duración (media 1.959 s), en centésimas de punto por cada 10 minutos: top −137, jungla −51, mid −38, ADC +320, apoyo −95. Entre partidas de menos de 28 min y de 34 o más, el pro cambia: top −1,57 pp, jungla −0,76, mid −0,30, ADC +4,08 y apoyo −1,45.
+
+**Curva de poder: sin efecto medible.** Con la etiqueta `power` (temprano, medio, tardío), la cuota de daño de cada grupo cae o sube igual con la duración; por ejemplo, en top los tempranos pasan de 23,49 a 22,59 % y los tardíos de 22,14 a 21,02 % entre partidas de menos de 28 min y de 33 o más. No hay dato que sostenga los multiplicadores 1,25 / 0,75 por fase del diseño inicial, así que no se aplican. La duración pesa por rol, como mide el pro.
+
+| Pieza | Diseño |
+| --- | --- |
+| Remate | El factor de arquetipo de remate (0,75 / 1 / 1,25) pasa a ser el del tipo: cuota pro de bajas del tipo entre la del rol (top tanque 0,74; apoyo asesino 2,40). Los atributos y el peso de asistencia no cambian. Como cambia quién cobra cada baja, cambian el oro por jugador, la ventaja de oro y las rachas: sube `SIM_VERSION` y se recalibran todas las bandas |
+| Daño | El 90 % del total del equipo se reparte por la cuota pro del rol y tipo, movida por la duración (pendiente del rol, con la duración acotada a P5–P95 del pro: 1.501–2.553 s); el 10 % sigue a lo que hizo cada jugador. El total del equipo no cambia. Solo cambian `damage` y `rating` de `match.ended`: el daño no decide disputas |
+| Sin azar nuevo | El tipo sale de los datos del campeón; ninguna tirada nueva |
+
+**Bandas nuevas (1.000 partidas por pool, solo pools con campeones reales):**
+
+| Banda | Comprobación |
+| --- | --- |
+| K6 por tipo | En cada celda con al menos 100 líneas pro y 100 en la muestra, la cuota media de bajas a ≤ 3,5 pp del pro (la tolerancia de K6 por rol) |
+| K7 por tipo | Igual con la cuota de daño, a ≤ 2 pp (la de K7 por rol). El apoyo mago hace más daño que el enchanter |
+| K7 duración | Por rol, la diferencia de cuota de daño entre partidas de 34 min o más y de menos de 28, a ≤ 1,5 pp de la del pro |
+| Apoyo y ADC | En cada pool, de media el apoyo remata menos y hace menos daño que el ADC; los pesos lo garantizan para cualquier tipo, atributos y duración (test de propiedades) |
+
+```sh
+# Cuota de bajas y daño por rol y tipo (desde la raíz, con jq).
+TMPDIR=/home/phobos/.cache/rift-tmp jq -n --slurpfile champs packages/core/content/real/champions/champions.json '
+  def norm: ascii_downcase | gsub("[^a-z]"; "");
+  def class: if (.kit // [] | index("enchanter")) or .damage == "utility" then "enchanter"
+    elif (.archetypes | index("tank")) then "tank"
+    elif (.archetypes | index("carry")) or (.archetypes | index("hypercarry")) then "carry"
+    elif (.archetypes | index("engage")) then "engage"
+    elif .damage == "magic" then "mage" else "assassin" end;
+  ($champs[0] | map({key: (.name | norm), value: class}) | from_entries) as $cls
+  | [inputs.games[] | (.lines | group_by(.team)) as $teams
+    | select(($teams|length)==2 and all($teams[]; (map(.role)|sort)==["bot","jungle","mid","support","top"]))
+    | $teams[] | (map(.kills)|add) as $k | (map(.damageToChampions)|add) as $d
+    | .[] | {role, class: $cls[.champion | norm], kill: (if $k > 0 then .kills / $k else null end), damage: (.damageToChampions / $d)}]
+  | group_by(.role)[] | .[0].role as $role
+  | group_by(.class) | map({role: $role, class: .[0].class, n: length,
+      kill: ([.[].kill | select(. != null)] | add / length * 10000 | round),
+      damage: ([.[].damage] | add / length * 10000 | round)})[]
+' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+
+# Pendiente de la cuota de daño sobre la duración, por 10 minutos.
+TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
+  [.[].games[] | select(.lengthSeconds != null) | .lengthSeconds as $s | (.lines | group_by(.team)) as $teams
+    | select(($teams|length)==2 and all($teams[]; (map(.role)|sort)==["bot","jungle","mid","support","top"]))
+    | $teams[] | (map(.damageToChampions)|add) as $d
+    | .[] | {role, s: $s, y: (.damageToChampions / $d * 10000)}]
+  | group_by(.role) | map(.[0].role as $role | length as $n
+    | (map(.s)|add/$n) as $ms | (map(.y)|add/$n) as $my
+    | {role: $role, meanSeconds: ($ms|round), mean: ($my|round),
+       per10min: ((map((.s - $ms) * (.y - $my))|add) / (map((.s - $ms) * (.s - $ms))|add) * 600 | round)})
+' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+```
 
 ### Bandas observadas en competición
 

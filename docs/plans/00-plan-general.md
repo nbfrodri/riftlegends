@@ -85,7 +85,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 
 #### Orden de trabajo (aprobado el 03-12-2026)
 
-Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena de simulación va de uno en uno**: no se empieza el siguiente hasta fusionar el anterior. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
+Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisión del usuario) **la cadena se prepara en paralelo y se fusiona en serie**: cada paso trabaja en una rama apilada sobre la del anterior y abre su PR cuando el anterior entra en `main`. Al fusionarse el anterior, trae `main`, sube `SIM_VERSION` a uno más que la de `main`, regenera los goldens y recalibra. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
 
 **Cadena en serie**
 
