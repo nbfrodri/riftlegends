@@ -125,6 +125,8 @@ Pasa en torno al 1 % de las partidas (entre el 0,3 y el 1,5 %). Una buena Macro 
 
 ## El desglose: qué ves y cómo leerlo
 
+Si la partida tarda en cargar, verás el número de mapa de la serie, los escudos y los nombres de ambos equipos en el color de su lado, y una barra de carga. Con movimiento reducido, la barra se queda fija.
+
 | Dónde | Qué ves | Cómo usarlo |
 | --- | --- | --- |
 | Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |

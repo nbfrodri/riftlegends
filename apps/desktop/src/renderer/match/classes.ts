@@ -8,6 +8,9 @@ export const panel =
 export const panelTitle =
 	"font-bold font-display text-[clamp(16px,1.45vw,23px)] leading-[1.1] tracking-[-0.045em]";
 
+export const sideColors =
+	"[&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]";
+
 /** Centred cells with a bottom rule; muted headers, team headers in their colour. */
 export const panelTable =
 	"mt-1.5 w-full table-fixed border-collapse [&_:is(th,td)]:border-line [&_:is(th,td)]:border-b [&_:is(th,td)]:px-1.5 [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:text-center [&_:is(th,td)]:align-middle [&_thead]:text-muted [&_th[scope=colgroup]]:bg-surface [&_th[scope=colgroup]]:text-(--side)";
