@@ -1,5 +1,5 @@
 import type { SeriesSummary } from "@rift-legends/contracts";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { GoldChart } from "../match/gold-chart";
 import { StealTag } from "../match/steal-note";
@@ -59,13 +59,27 @@ function StealLine({ event, game }: { event: Event; game: GameResult }) {
 	const options = useSeriesOptions();
 	if (!event.steal || !isStealKind(event.kind)) return null;
 	const jungler = event.steal.jungler;
+	// The thief plays on the side that was not holding the objective.
+	const side = event.steal.controllingSide === "blue" ? "red" : "blue";
 	return (
 		<p className="flex flex-wrap items-center gap-x-1.5">
 			<StealTag />
-			{t(`draft.result.steal.${event.kind}`, {
-				player: playerProfile(options, jungler)?.handle ?? jungler,
-				team: teamName(options, game[event.steal.controllingSide]),
-			})}
+			<Trans
+				t={t}
+				i18nKey={`draft.result.steal.${event.kind}`}
+				values={{
+					player: playerProfile(options, jungler)?.handle ?? jungler,
+					team: teamName(options, game[event.steal.controllingSide]),
+				}}
+				components={{
+					player: (
+						<b
+							data-side={side}
+							className={side === "blue" ? "text-side-blue" : "text-side-red"}
+						/>
+					),
+				}}
+			/>
 		</p>
 	);
 }

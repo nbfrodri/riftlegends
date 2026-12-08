@@ -23,13 +23,14 @@ const MIN_SCALE = { rating: 10, gold: 1000 };
 
 /**
  * Photo (silhouette without one) with the champion as a badge on its inner
- * corner, then the handle in white: pictures on the outer edge, mirrored on
+ * corner, then the handle in its team's colour (#1088): pictures on the outer edge, mirrored on
  * the right, as in the face-to-face (#433).
  */
 function Player(props: {
 	lane: LanePlayer;
 	options: SeriesOptions;
 	edge: "left" | "right";
+	side: Side;
 }) {
 	const handle = handleOf(props.options, props.lane.player);
 	const champion = championLabel(props.options, props.lane.champion);
@@ -53,7 +54,10 @@ function Player(props: {
 		</span>,
 		<Tooltip key="name" heading={handle} content={champion}>
 			<span className={`min-w-0 ${left ? "text-left" : "text-right"}`}>
-				<span className="block truncate font-bold leading-[1.25]">
+				<span
+					data-side={props.side}
+					className="block truncate font-bold text-(--side) leading-[1.25]"
+				>
 					{handle}
 				</span>
 				<span
@@ -285,7 +289,12 @@ export function GapsTable(props: {
 								data-biggest={isBiggest || undefined}
 								className={`border-line border-t ${isBiggest ? "bg-surface outline outline-action -outline-offset-1" : ""}`}
 							>
-								<Player lane={a} options={props.options} edge="left" />
+								<Player
+									lane={a}
+									options={props.options}
+									edge="left"
+									side={props.sideOf(a.team)}
+								/>
 								<td
 									className={`px-0.5 text-center text-[1.2em] ${ratingLeader === a ? "font-bold" : "text-muted"}`}
 								>
@@ -342,7 +351,12 @@ export function GapsTable(props: {
 								>
 									{format.format(b.rating)}
 								</td>
-								<Player lane={b} options={props.options} edge="right" />
+								<Player
+									lane={b}
+									options={props.options}
+									edge="right"
+									side={props.sideOf(b.team)}
+								/>
 							</tr>
 						);
 					})}
