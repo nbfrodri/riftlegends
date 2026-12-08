@@ -181,7 +181,7 @@ const EventRow = memo(function EventRow({
 				<CauseTags causes={causes} event={event} />
 				<NumbersNote event={event} />
 				<StruggleNote event={event} players={players} />
-				<ResourcesNote event={event} />
+				<ResourcesNote event={event} players={players} />
 				{event.causes.some(({ key }) => key === "ace") && (
 					<p className="text-muted">{t("draft.match.cause.ace")}</p>
 				)}

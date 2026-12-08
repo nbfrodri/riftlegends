@@ -5,12 +5,13 @@ import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { SpellIcon } from "../assets/spell-icon";
 import { StatIcon } from "../assets/stat-icon";
+import { UltIcon } from "../assets/ult-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { ChampionPortrait } from "../draft/champion-portrait";
 import { GoldLead, LeadText } from "./face-to-face-gold-lead";
 import { nameAlign, playerTracks, statCellAlign } from "./face-to-face-headers";
 import type { TeamNames } from "./scoreboard";
-import type { SpellTimer } from "./spell-timers";
+import type { SpellTimer, UltTimer } from "./spell-timers";
 
 type Line = MapSnapshot["players"][number];
 
@@ -42,6 +43,22 @@ function VisionScore({ value }: { value: number }) {
 /** Spanish names these spells in the feminine: «Barrera lista». */
 const feminine = new Set<string>(["barrier"]);
 
+/** «4 minutos 30 segundos» and «4:30» for the seconds left on a cooldown. */
+function useClock(readyIn: number | undefined) {
+	const { t } = useTranslation();
+	const minutes = Math.floor((readyIn ?? 0) / 60);
+	const seconds = (readyIn ?? 0) % 60;
+	return {
+		clock: `${minutes}:${String(seconds).padStart(2, "0")}`,
+		words: [
+			minutes > 0 && t("draft.match.faceToFace.minutes", { count: minutes }),
+			seconds > 0 && t("draft.match.faceToFace.seconds", { count: seconds }),
+		]
+			.filter(Boolean)
+			.join(" "),
+	};
+}
+
 /**
  * One summoner spell: dimmed with the seconds left over it while on cooldown,
  * like a dead player's photo (#531). Screen readers hear its name and state.
@@ -50,22 +67,13 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 	const { t } = useTranslation();
 	const name = t(`draft.match.faceToFace.spell.${spell.id}`);
 	const cooling = spell.readyIn !== undefined;
-	const minutes = Math.floor((spell.readyIn ?? 0) / 60);
-	const seconds = (spell.readyIn ?? 0) % 60;
-	// «4 minutos 30 segundos»: only the parts that are not zero.
-	const time = [
-		minutes > 0 && t("draft.match.faceToFace.minutes", { count: minutes }),
-		seconds > 0 && t("draft.match.faceToFace.seconds", { count: seconds }),
-	]
-		.filter(Boolean)
-		.join(" ");
+	const { clock, words: time } = useClock(spell.readyIn);
 	const label = cooling
 		? t("draft.match.faceToFace.spellCooldown", { spell: name, time })
 		: t("draft.match.faceToFace.spellReady", {
 				spell: name,
 				...(feminine.has(spell.id) && { context: "female" }),
 			});
-	const clock = `${minutes}:${String(seconds).padStart(2, "0")}`;
 	// #875: the tooltip says the state too, with the time left in m:ss.
 	const state = cooling
 		? t("draft.match.faceToFace.spellTooltip.cooldown", { time: clock })
@@ -99,6 +107,66 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 }
 
 /**
+ * The champion's ultimate (#1183), under the two spells: greyed with the time
+ * left in m:ss while on cooldown, as they are. Screen readers hear its state.
+ */
+function UltSlot({
+	timer,
+	champion,
+	championName,
+	side,
+}: {
+	timer: UltTimer;
+	champion: string;
+	championName: string;
+	side: Side;
+}) {
+	const { t } = useTranslation();
+	const name = t("draft.match.ultimate.of", { champion: championName });
+	const cooling = timer.readyIn !== undefined;
+	const { clock, words: time } = useClock(timer.readyIn);
+	const label = cooling
+		? t("draft.match.faceToFace.spellCooldown", { spell: name, time })
+		: t("draft.match.faceToFace.spellReady", {
+				spell: name,
+				context: "female",
+			});
+	const state = cooling
+		? t("draft.match.faceToFace.spellTooltip.cooldown", { time: clock })
+		: t("draft.match.faceToFace.spellTooltip.ready");
+	return (
+		<Tooltip heading={name} content={state}>
+			<span
+				data-ult
+				role="img"
+				aria-label={label}
+				className={`flex items-center gap-0.5 ${side === "blue" ? "" : "flex-row-reverse"}`}
+			>
+				<span
+					data-dim
+					className={`flex ${fade} ${cooling ? "grayscale opacity-40" : ""}`}
+				>
+					<UltIcon
+						champion={champion}
+						name={championName}
+						size="size-(--spell)"
+					/>
+				</span>
+				{cooling && (
+					<span
+						data-cooldown
+						aria-hidden="true"
+						className="w-[2.05em] text-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums"
+					>
+						{clock}
+					</span>
+				)}
+			</span>
+		</Tooltip>
+	);
+}
+
+/**
  * Photo, champion portrait, the two spells (#374) and the name block, in fixed tracks with the
  * pictures on the outer edge: a long name is cut, it never moves them (#433).
  */
@@ -110,10 +178,13 @@ function Player({
 	showVision,
 	respawnIn,
 	spells,
+	ult,
 }: {
 	id: string;
 	/** The two summoner spells and their cooldowns; unknown in older logs (#374). */
 	spells: readonly SpellTimer[] | undefined;
+	/** The ultimate and its cooldown; unknown in older logs (#1183). */
+	ult: UltTimer | undefined;
 	player: LanePlayer | undefined;
 	side: Side;
 	/** Seconds until the player respawns; undefined while alive or unknown (#531). */
@@ -171,6 +242,14 @@ function Player({
 			{spells?.map((spell) => (
 				<SpellSlot key={spell.id} spell={spell} side={side} />
 			))}
+			{ult && (
+				<UltSlot
+					timer={ult}
+					champion={player.champion}
+					championName={player.championName}
+					side={side}
+				/>
+			)}
 		</span>,
 		<Tooltip
 			key="name"
@@ -262,6 +341,7 @@ export function FaceToFaceRow({
 	vision,
 	down,
 	spells,
+	ults,
 	names,
 	scale,
 	format,
@@ -275,6 +355,8 @@ export function FaceToFaceRow({
 	down: ReadonlyMap<string, number> | undefined;
 	/** Each player's two summoner spells (#374). */
 	spells: ReadonlyMap<string, readonly SpellTimer[]> | undefined;
+	/** Each player's ultimate (#1183). */
+	ults: ReadonlyMap<string, UltTimer> | undefined;
 	names: TeamNames;
 	scale: number;
 	format: Intl.NumberFormat;
@@ -291,6 +373,7 @@ export function FaceToFaceRow({
 				showVision={visionRoles.has(role)}
 				respawnIn={down?.get(blue.player)}
 				spells={spells?.get(blue.player)}
+				ult={ults?.get(blue.player)}
 			/>
 			<Kda line={blue} />
 			<Figure>{blue.cs}</Figure>
@@ -316,6 +399,7 @@ export function FaceToFaceRow({
 				showVision={visionRoles.has(role)}
 				respawnIn={down?.get(red.player)}
 				spells={spells?.get(red.player)}
+				ult={ults?.get(red.player)}
 			/>
 		</tr>
 	);

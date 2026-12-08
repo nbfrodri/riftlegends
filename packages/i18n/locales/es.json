@@ -721,6 +721,7 @@
 	"draft.match.resources.contest": "Disputaron sin {{missing}}.",
 	"draft.match.resources.without": "Sin",
 	"draft.match.resources.ultShort": "Ulti",
+	"draft.match.ultimate.of": "Definitiva de {{champion}}",
 	"draft.match.resources.gank": "Llegaron al gank sin {{missing}}.",
 	"draft.match.resources.rivals": "Los rivales no tenían {{missing}}.",
 	"draft.match.resources.ult_one": "la ulti de {{roles}}",
