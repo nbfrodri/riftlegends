@@ -1636,7 +1636,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 | C2 | Propiedad: más oro de farmeo nunca da menos CS. | Cualquier rol y farmeo por minuto. |
 | C3 | Diez minutos vivo sin disputas de línea son diez minutos del CS pro de cada rol, sea cual sea el atributo de farmeo. Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner. | Muerte que cruza el minuto; nexo a mitad de minuto. |
 | C4 | El resultado lee el CS de cada jugador del último snapshot (el segundo del nexo) y la tabla muestra CS y CS/min con una cifra decimal, en ES y EN. Sin CS, una raya. Cabe en 1280×720. | Partida de 26 min; jugador sin snapshot. |
-| K42 | CS por minuto de cada rol: media a ≤ 5 % de la pro y P10–P90 dentro del rango pro. | Cuatro pools, 1.000 partidas. |
+| K42 | CS por minuto de cada rol. La media está anclada a la pro por construcción (≤ 5 %: solo vigila que muertes y líneas no la desplacen). Lo que de verdad mide: P10–P90 dentro del rango pro; quien gana más disputas de su línea farmea más por minuto que su rival (top, mid, ADC y support), y quien muere menos que la mediana de su rol farmea más que quien muere más. | Cuatro pools, 1.000 partidas; más de 100 pares o jugadores por grupo. |
 
 ### Diseño
 
@@ -1657,7 +1657,17 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 
 ### Resultado (1.000 partidas por pool)
 
-K42 en verde en los cuatro pools. Medias del pool real: top 8,44, jungla 6,84, mid 8,90, ADC 9,74 y apoyo 1,08 (a ≤ 3 % de la pro; las muertes quitan algo más de lo que suman las líneas). La dispersión es más estrecha que la pro (top P10–P90 7,95–8,93 frente a 7,29–9,74): como en K17, el oro de farmeo no recoge toda la variación de un jugador entre partidas. Los otros pools dan lo mismo a ±0,02. Goldens, `SIM_VERSION` y el resto de bandas, sin cambios.
+K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,44, jungla 6,84, mid 8,90, ADC 9,74 y apoyo 1,08, a ≤ 3 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
+
+| Rol | Gana su línea / la pierde | Muere menos / más que la mediana |
+| --- | --- | --- |
+| Top | 8,70 / 8,18 | 8,80 / 8,14 |
+| Jungla | — | 7,04 / 6,60 |
+| Mid | 9,17 / 8,65 | 9,26 / 8,59 |
+| ADC | 9,93 / 9,56 | 10,09 / 9,44 |
+| Apoyo | 1,09 / 1,07 | 1,11 / 1,05 |
+
+ La dispersión es más estrecha que la pro (top P10–P90 7,95–8,93 frente a 7,29–9,74): como en K17, el oro de farmeo no recoge toda la variación de un jugador entre partidas. Los otros pools dan lo mismo a ±0,02. Goldens, `SIM_VERSION` y el resto de bandas, sin cambios.
 
 ## Detalle movido del registro de decisiones
 
