@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
 import { withRebuildingNexusTowers, withStructurePace } from "../rules";
-import { tempDir } from "./toy";
+import { tempDir, writeFrozen } from "./toy";
 
 // The v4 migration of a career's content copy (#904, #883): the rules of a
 // copy saved before them get what this build's match reads. Without them the
@@ -72,14 +71,7 @@ describe("the content copy with the rules of #904", () => {
 describe("a saved career of schema v3", () => {
 	it("opens with the rules of #904 in its content copy", () => {
 		const path = join(dir(), "v3.sqlite");
-		const db = new DatabaseSync(path);
-		db.exec(
-			readFileSync(
-				join(import.meta.dirname, "fixtures", "schema-v3.sql"),
-				"utf8",
-			),
-		);
-		db.close();
+		writeFrozen(path, "schema-v3.sql");
 
 		openCareer(path).close();
 
@@ -184,13 +176,7 @@ describe("the content copy with the rules of #1115", () => {
 describe("a saved career of schema v4", () => {
 	const open = () => {
 		const path = join(dir(), "v4.sqlite");
-		const db = new DatabaseSync(path);
-		db.exec(
-			readFileSync(
-				join(import.meta.dirname, "fixtures", "schema-v4.sql"),
-				"utf8",
-			),
-		);
+		const db = new DatabaseSync(writeFrozen(path, "schema-v4.sql"));
 		const facts = () =>
 			db
 				.prepare("SELECT position, type, fact FROM facts ORDER BY position")
