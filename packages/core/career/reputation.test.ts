@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import type { Fact } from "../server/dispatcher";
 import {
 	maxOfferLevel,
 	REPUTATION_MAX,
@@ -99,7 +100,12 @@ describe("starting reputation (R2)", () => {
 	});
 });
 
-const fact = (type: string, body: object) => ({ type, ...body });
+let position = 0;
+const fact = (type: string, body: object): Fact => ({
+	type,
+	position: position++,
+	...body,
+});
 const standing = (teams: string[]) =>
 	teams.map((team, index) => ({ team, rank: index + 1 }));
 
