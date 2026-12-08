@@ -93,7 +93,10 @@ describe("preseason offers from their own stream (O7)", () => {
 			fc.property(seeds, (seed) => {
 				expect(preseasonOffers(context({ seed, enabled: false }))).toEqual([]);
 				expect(
-					vacancyOffers({ ...context({ seed, enabled: false }), vacancies: ["t1"] }),
+					vacancyOffers({
+						...context({ seed, enabled: false }),
+						vacancies: ["t1"],
+					}),
 				).toEqual([]);
 			}),
 		);
@@ -172,9 +175,8 @@ describe("the quality follows the reputation and the wait (O13)", () => {
 		const waited = Array.from(
 			{ length: 40 },
 			(_, seed) =>
-				preseasonOffers(
-					context({ seed, waitedDays: 10_000, current: null }),
-				).length,
+				preseasonOffers(context({ seed, waitedDays: 10_000, current: null }))
+					.length,
 		);
 		expect(Math.max(...waited)).toBeGreaterThan(0);
 	});
@@ -298,7 +300,10 @@ describe("the offer itself (O9)", () => {
 				for (const offer of preseasonOffers(context({ seed, open })))
 					expect(offer.team).not.toBe("t1");
 				expect(
-					vacancyOffers({ ...context({ seed, open }), vacancies: ["t1", "t1"] }),
+					vacancyOffers({
+						...context({ seed, open }),
+						vacancies: ["t1", "t1"],
+					}),
 				).toEqual([]);
 			}),
 		);
@@ -335,7 +340,12 @@ describe("expiry (O11)", () => {
 		const facts: Fact[] = [
 			...open.map((offer) => receivedFact(offer)),
 			...expiredFacts(open, 10),
-			receivedFact({ offerId: "c", team: "t3", expires: 20, kind: "preseason" }),
+			receivedFact({
+				offerId: "c",
+				team: "t3",
+				expires: 20,
+				kind: "preseason",
+			}),
 		];
 		expect(openOffers(facts).map(({ offerId }) => offerId)).toEqual(["b", "c"]);
 	});

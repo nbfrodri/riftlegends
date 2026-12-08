@@ -266,6 +266,18 @@ const factCatalog = defineFacts({
 		season: z.int(),
 		reason: z.enum(["grave", "repeated"]),
 	},
+	/** A club let its manager go: it can offer the user the bench (plan 14 §6, O12). */
+	"career.vacancyOpened": { team: teamId },
+	/** A club offers the user its bench (plan 14 §6, O9). */
+	"career.offerReceived": {
+		offerId: z.string().min(1).max(64),
+		team: teamId,
+		/** The day it lapses, counted from the season start. */
+		expires: z.int().min(0),
+		kind: z.enum(["preseason", "vacancy"]),
+	},
+	/** An offer lapsed on its day and leaves the list (plan 14 §6, O11). */
+	"career.offerExpired": { offerId: z.string().min(1).max(64) },
 	/** The user turned the sacking option on (plan 14 §6, I6). */
 	"career.sackingEnabled": {},
 	/**
