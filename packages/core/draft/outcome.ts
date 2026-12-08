@@ -1,6 +1,6 @@
 import type { CoreError } from "@rift-legends/contracts";
+import type { Format } from "../draft-rules/availability";
 import type { Emitted, Outcome } from "../server/dispatcher";
-import type { Format } from "./availability";
 import type { SeriesConfig, SeriesState } from "./series";
 
 export const WINS_NEEDED: Record<Format, number> = { bo1: 1, bo3: 2, bo5: 3 };

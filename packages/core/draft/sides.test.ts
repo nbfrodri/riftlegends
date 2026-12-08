@@ -1,6 +1,7 @@
 import { CONTRACT_VERSION, draftView } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
+import { DRAFT_ORDER } from "../draft-rules/order";
 import { fictionalMatchContent } from "../match/fixtures/content";
 import { pick } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
@@ -11,7 +12,6 @@ import { openSession, type Session } from "../server/dispatcher";
 import type { DraftCommand } from "../test/envelopes";
 import { turn } from "./game";
 import { draftDispatcher, draftStateWith } from "./index";
-import { DRAFT_ORDER } from "./order";
 import {
 	finishGame,
 	initialSeries,

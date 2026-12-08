@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRAFT_ORDER } from "../draft/order";
+import { DRAFT_ORDER } from "../draft-rules/order";
 import { type BankGame, inferFearless, proDrafts, splitOf } from "./bank";
 
 // Recorded from the LCK snapshot (Leaguepedia, CC BY-SA): Gen.G vs BNK FEARX.

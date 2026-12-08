@@ -1,10 +1,10 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import { indexContent } from "../content/content-index";
 import { loadRealContent } from "../content/real";
-import { DRAFT_ORDER } from "../draft/order";
+import { DRAFT_ORDER } from "../draft-rules/order";
 import { banScores } from "./components/ban";
 import { pickScorer } from "./components/pick";
-import { indexContent } from "./content-index";
 import type { AiContext } from "./context";
 import { replyScorer } from "./reply-scorer";
 

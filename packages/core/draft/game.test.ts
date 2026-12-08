@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { DRAFT_ORDER, type DraftStep } from "../draft-rules/order";
 import { act, assignRoles, type GameDraft, newGame, turn } from "./game";
-import { DRAFT_ORDER, type DraftStep } from "./order";
 
 /** With the default draft, blue has first pick. */
 const sideOf = (step: DraftStep) => (step.order === "first" ? "blue" : "red");

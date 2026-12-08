@@ -1,15 +1,15 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
+import {
+	type Champion,
+	indexContent,
+	selectedChampions,
+} from "../content/content-index";
 import { SCALE } from "../math/fixed";
 import { compositionFor } from "./components/composition";
 import { fearlessReserveFor } from "./components/fearless-reserve";
 import { identityFor } from "./components/identity";
 import { orderPlan, securePoints } from "./components/side";
 import { synergyWith } from "./components/synergy";
-import {
-	type Champion,
-	indexContent,
-	selectedChampions,
-} from "./content-index";
 import type { AiContext } from "./context";
 import { type Lane, openLanesFor, roleMask } from "./lanes";
 import { canAssign } from "./positions";

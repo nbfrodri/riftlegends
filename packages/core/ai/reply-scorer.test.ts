@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
+import { indexContent } from "../content/content-index";
 import { pickScorer, pickTotal } from "./components/pick";
-import { indexContent } from "./content-index";
 import type { AiContext } from "./context";
 import { scenario } from "./fixtures/scenario";
 import { replyScorer } from "./reply-scorer";

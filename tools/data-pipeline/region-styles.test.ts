@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts/region-styles";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { detectIdentities } from "../../packages/core/match/composition/identities.ts";
+import { detectIdentities } from "../../packages/core/pipeline.ts";
 import {
 	buildRegionStyles,
 	deriveRegionStyles,

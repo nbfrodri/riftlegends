@@ -1,8 +1,8 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
+import type { indexContent } from "../content/content-index";
 import { SCALE } from "../math/fixed";
 import { comfort } from "./components/comfort";
 import { meta } from "./components/meta";
-import type { indexContent } from "./content-index";
 
 /** What a champion is worth in one lane for a team, whatever the picks are. */
 export interface Lane {

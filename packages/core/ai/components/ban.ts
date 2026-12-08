@@ -1,5 +1,9 @@
-import { phaseAt } from "../../draft/order";
-import { indexContent, type Roster, selectedChampions } from "../content-index";
+import {
+	indexContent,
+	type Roster,
+	selectedChampions,
+} from "../../content/content-index";
+import { phaseAt } from "../../draft-rules/order";
 import { type AiContext, type Component, nonzeroComponents } from "../context";
 import { type OpenLanes, openLanesFor, roleMask } from "../lanes";
 import { canAssign } from "../positions";

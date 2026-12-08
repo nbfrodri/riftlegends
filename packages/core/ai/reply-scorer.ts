@@ -1,4 +1,10 @@
 import type { Role } from "@rift-legends/contracts";
+import {
+	type Champion,
+	indexContent,
+	type Roster,
+	selectedChampions,
+} from "../content/content-index";
 import { flexFor } from "./components/flex";
 import { rivalsInRole, worstMatchup } from "./components/matchup";
 import {
@@ -8,12 +14,6 @@ import {
 	orderPlan,
 	securePoints,
 } from "./components/side";
-import {
-	type Champion,
-	indexContent,
-	type Roster,
-	selectedChampions,
-} from "./content-index";
 import type { AiContext } from "./context";
 import { type FixedPart, fixedParts } from "./fixed-parts";
 import { highestFirst } from "./heap";

@@ -1,9 +1,13 @@
 import { ROLES as ALL, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import {
+	type Champion,
+	indexContent,
+	type Roster,
+} from "../../content/content-index";
 import { loadRealContent } from "../../content/real";
 import { SCALE } from "../../math";
-import { type Champion, indexContent, type Roster } from "../content-index";
 import { canAssign } from "../positions";
 import { comfort } from "./comfort";
 import { flexFor } from "./flex";

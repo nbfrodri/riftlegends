@@ -9,7 +9,7 @@ import {
 	detectIdentities,
 	type IdentityChampion,
 	type IdentityPick,
-} from "../../packages/core/match/composition/identities.ts";
+} from "../../packages/core/pipeline.ts";
 import { rankTiers, roles, type Tier } from "./champion-presence.ts";
 import { leagues as mainLeagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
