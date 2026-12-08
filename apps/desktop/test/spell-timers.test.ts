@@ -1,6 +1,6 @@
 import type { MapSnapshot, MatchView } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
-import { spellTimers } from "../src/renderer/match/spell-timers";
+import { spellTimers, ultTimers } from "../src/renderer/match/spell-timers";
 
 type Fact = MatchView["facts"][number];
 type Event = Extract<Fact, { type: "match.event" }>;
@@ -104,4 +104,33 @@ test("#374: a spell is ready again at its second", () => {
 test("#374: older logs without spells show none", () => {
 	const old = { ...snapshot, players: ids.map(line) };
 	expect(spellTimers(old, facts, 140)).toEqual(new Map());
+});
+
+/** #1183: the ultimate has its own second, and a cast spends it like a spell. */
+const withUlt = (readyAt: Record<string, number | undefined>): MapSnapshot => ({
+	...snapshot,
+	players: snapshot.players.map((p) => ({
+		...p,
+		...(readyAt[p.player] !== undefined && { ultReadyAt: readyAt[p.player] }),
+	})),
+});
+
+test("#1183: each player's ultimate with the seconds left, and none in older logs", () => {
+	const timers = ultTimers(withUlt({ "b-mid": 200, "b-top": 0 }), [], 130);
+	expect(timers.get("b-mid")).toEqual({ readyIn: 70 });
+	expect(timers.get("b-top")).toEqual({});
+	expect(timers.has("r-top")).toBe(false);
+});
+
+test("#1183: an ultimate cast later in the minute goes on cooldown at its event", () => {
+	const cast = [
+		gank(3, 20, {
+			blue: [{ role: "jungle", resource: "ult", readyAt: 420 }],
+			red: [],
+		}),
+	];
+	const all = withUlt(Object.fromEntries(ids.map((id) => [id, 0])));
+	expect(ultTimers(all, cast, 139).get("b-jungle")).toEqual({});
+	expect(ultTimers(all, cast, 140).get("b-jungle")).toEqual({ readyIn: 280 });
+	expect(ultTimers(all, cast, 140).get("r-jungle")).toEqual({});
 });

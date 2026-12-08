@@ -2,6 +2,8 @@ import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
+import { UltIcon } from "../assets/ult-icon";
+import type { EventPlayer } from "./event-player";
 import { TeamRoles } from "./team-roles";
 
 const SIDES = ["blue", "red"] as const;
@@ -99,7 +101,14 @@ export function resourcesSentence(
 		: t(lead, { missing: phrase(first) });
 }
 
-export function ResourcesNote({ event }: { event: ResourcesEvent }) {
+export function ResourcesNote({
+	event,
+	players,
+}: {
+	event: ResourcesEvent;
+	/** Who plays each role, to show each ultimate with its champion's icon (#1183). */
+	players?: ReadonlyMap<string, EventPlayer>;
+}) {
 	const { t, i18n } = useTranslation();
 	const sentence = resourcesSentence(
 		event,
@@ -108,6 +117,10 @@ export function ResourcesNote({ event }: { event: ResourcesEvent }) {
 	);
 	if (sentence === null) return null;
 	const { first, second, rolesOf } = missingBySide(event);
+	const championOf = (side: Side, role: Role) =>
+		[...(players?.values() ?? [])].find(
+			(player) => player.side === side && player.role === role,
+		);
 	return (
 		<Tooltip content={sentence}>
 			<p
@@ -124,22 +137,48 @@ export function ResourcesNote({ event }: { event: ResourcesEvent }) {
 						data-resource={resource}
 						className="inline-flex items-center gap-1"
 					>
-						{resource === "ult" ? (
-							<span className="font-bold text-muted">
-								{t("draft.match.resources.ultShort")}
-							</span>
+						{resource === "ult" && players ? (
+							// Each ultimate is its champion's own icon (#1183).
+							[first, second].flatMap((side) =>
+								rolesOf(side, resource).map((role) => {
+									const champion = championOf(side, role);
+									return (
+										<span
+											key={`${side}-${role}`}
+											className="inline-flex items-center gap-1"
+										>
+											{champion && (
+												<UltIcon
+													champion={champion.champion}
+													name={champion.championName}
+													small
+												/>
+											)}
+											<TeamRoles side={side} roles={[role]} />
+										</span>
+									);
+								}),
+							)
 						) : (
-							<SpellIcon spell={resource} small />
+							<>
+								{resource === "ult" ? (
+									<span className="font-bold text-muted">
+										{t("draft.match.resources.ultShort")}
+									</span>
+								) : (
+									<SpellIcon spell={resource} small />
+								)}
+								{[first, second]
+									.filter((side) => rolesOf(side, resource).length > 0)
+									.map((side) => (
+										<TeamRoles
+											key={side}
+											side={side}
+											roles={rolesOf(side, resource)}
+										/>
+									))}
+							</>
 						)}
-						{[first, second]
-							.filter((side) => rolesOf(side, resource).length > 0)
-							.map((side) => (
-								<TeamRoles
-									key={side}
-									side={side}
-									roles={rolesOf(side, resource)}
-								/>
-							))}
 					</span>
 				))}
 			</p>

@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
+import { UltIcon } from "../../assets/ult-icon";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { ChampionPortrait } from "../champion-portrait";
 import { championLabel, useDraftSession } from "../session";
@@ -134,6 +135,13 @@ export function ChampionCard({
 						{name}
 					</h3>
 				</div>
+				{/* The champion's own ultimate icon (#1183); nothing without it. */}
+				<UltIcon
+					champion={id}
+					name={name}
+					size={large ? "size-10" : "size-8"}
+					fallback="none"
+				/>
 				<button
 					type="button"
 					aria-label={t("draft.card.close")}
