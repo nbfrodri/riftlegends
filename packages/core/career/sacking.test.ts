@@ -1,0 +1,150 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+	boardTrust,
+	type SeasonResult,
+	sackingReason,
+	TRUST_MAX,
+} from "./sacking";
+
+// Plan 14 §6.2, T1 to T3 and D10: the board's trust is a pure function of the
+// verdicts, and it reaches zero only after a grave or a repeated failure.
+
+/** A season with `met` objectives met out of `total`. */
+const season = (met: number, total: number, year = 1): SeasonResult => ({
+	season: year,
+	objectives: Array.from({ length: total }, (_, index) => ({
+		id: `o${index}`,
+		met: index < met,
+	})),
+});
+
+/** Every number of met objectives of a season of 1 to 5 objectives. */
+const shapes = fc.integer({ min: 1, max: 5 }).chain((total) =>
+	fc.record({
+		total: fc.constant(total),
+		met: fc.integer({ min: 0, max: total }),
+	}),
+);
+
+const grave = ({ objectives }: SeasonResult) =>
+	objectives.length > 0 && objectives.every(({ met }) => !met);
+const mostlyMissed = ({ objectives }: SeasonResult) =>
+	objectives.filter(({ met }) => !met).length * 2 > objectives.length;
+
+describe("T1 board trust from the verdicts", () => {
+	it("starts full, and a season without objectives changes nothing", () => {
+		expect(boardTrust([]).trust).toBe(TRUST_MAX);
+		expect(boardTrust([season(0, 0)]).trust).toBe(TRUST_MAX);
+		const hurt = [season(1, 4, 1)];
+		expect(boardTrust([...hurt, season(0, 0, 2)]).trust).toBe(
+			boardTrust(hurt).trust,
+		);
+	});
+
+	it("rises with each objective met and falls with each one missed", () => {
+		for (const total of [2, 3, 4, 5]) {
+			for (let met = 0; met < total; met++) {
+				const worse = boardTrust([season(met, total)]).trust;
+				const better = boardTrust([season(met + 1, total)]).trust;
+				expect(better).toBeGreaterThanOrEqual(worse);
+			}
+		}
+		// After a bad season, a good one repairs part of the damage.
+		const bad = boardTrust([season(1, 3, 1)]).trust;
+		expect(
+			boardTrust([season(1, 3, 1), season(3, 3, 2)]).trust,
+		).toBeGreaterThan(bad);
+		expect(bad).toBeLessThan(TRUST_MAX);
+	});
+
+	it("explains each season of its window objective by objective", () => {
+		const result = boardTrust([season(3, 3, 1), season(1, 3, 2)]);
+		expect(result.steps.map(({ season: year }) => year)).toEqual([1, 2]);
+		expect(result.steps[1]?.objectives).toEqual([
+			{ id: "o0", met: true },
+			{ id: "o1", met: false },
+			{ id: "o2", met: false },
+		]);
+		expect(result.steps[1]?.delta).toBeLessThan(0);
+		expect(result.trust).toBe(result.steps.at(-1)?.trust);
+	});
+
+	it("is the same value for the same verdicts (property)", () => {
+		fc.assert(
+			fc.property(fc.array(shapes, { maxLength: 4 }), (list) => {
+				const seasons = list.map(({ met, total }, index) =>
+					season(met, total, index + 1),
+				);
+				const once = boardTrust(seasons);
+				expect(boardTrust(structuredClone(seasons))).toEqual(once);
+				expect(once.trust).toBeGreaterThanOrEqual(0);
+				expect(once.trust).toBeLessThanOrEqual(TRUST_MAX);
+				expect(Number.isInteger(once.trust)).toBe(true);
+			}),
+		);
+	});
+});
+
+describe("T2 calibration", () => {
+	it("is zero only after a grave or a repeated failure, over every pair of seasons", () => {
+		fc.assert(
+			fc.property(shapes, shapes, (first, second) => {
+				const a = season(first.met, first.total, 1);
+				const b = season(second.met, second.total, 2);
+				// A grave first season has already sacked the user at its own end.
+				fc.pre(!grave(a));
+				const one = boardTrust([b]).trust === 0;
+				expect(one).toBe(grave(b));
+				const two = boardTrust([a, b]).trust === 0;
+				expect(two).toBe(grave(b) || (mostlyMissed(a) && mostlyMissed(b)));
+			}),
+			{ numRuns: 500 },
+		);
+	});
+
+	it("an isolated failure never sacks, and the threshold sits one miss apart", () => {
+		// Four objectives: three missed twice running sack; two missed do not.
+		expect(boardTrust([season(1, 4, 1), season(1, 4, 2)]).trust).toBe(0);
+		expect(
+			boardTrust([season(1, 4, 1), season(2, 4, 2)]).trust,
+		).toBeGreaterThan(0);
+		expect(
+			boardTrust([season(2, 4, 1), season(1, 4, 2)]).trust,
+		).toBeGreaterThan(0);
+		// One miss short of all of a season: not grave.
+		expect(boardTrust([season(1, 3)]).trust).toBeGreaterThan(0);
+		expect(boardTrust([season(0, 3)]).trust).toBe(0);
+	});
+
+	it("names why: grave when the last season missed everything, else repeated", () => {
+		expect(sackingReason([season(0, 2)])).toBe("grave");
+		expect(sackingReason([season(1, 4, 1), season(1, 4, 2)])).toBe("repeated");
+		expect(sackingReason([season(2, 2)])).toBeNull();
+		expect(sackingReason([season(1, 4)])).toBeNull();
+	});
+});
+
+describe("T3 a met season between two bad ones", () => {
+	it("does not add them up as consecutive", () => {
+		const bad = (year: number) => season(1, 3, year);
+		expect(boardTrust([bad(1), bad(2)]).trust).toBe(0);
+		expect(boardTrust([bad(1), season(3, 3, 2), bad(3)]).trust).toBeGreaterThan(
+			0,
+		);
+	});
+
+	it("also when it only met the season objective (half missed is not bad)", () => {
+		// Two objectives, only the season one met: exactly half, not more than half.
+		const middle: SeasonResult = {
+			season: 2,
+			objectives: [
+				{ id: "split", met: false },
+				{ id: "worlds", met: true },
+			],
+		};
+		const bad = (year: number) => season(1, 3, year);
+		expect(boardTrust([bad(1), middle, bad(3)]).trust).toBeGreaterThan(0);
+		expect(sackingReason([bad(1), middle, bad(3)])).toBeNull();
+	});
+});
