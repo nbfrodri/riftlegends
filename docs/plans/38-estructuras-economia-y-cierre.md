@@ -1,6 +1,6 @@
 # Plan 38: estructuras, economía y cierre del parche 26.01
 
-- **Estado:** aprobado por el usuario (07-12-2026; [decisiones](#8-decisiones-del-usuario-07-12-2026)). Opción 1 tras [#1109](https://github.com/nbfrodri/riftlegends/issues/1109): ritmo de las estructuras, oro y cierre se calibran a la vez. Issues [#1113](https://github.com/nbfrodri/riftlegends/issues/1113), [#1114](https://github.com/nbfrodri/riftlegends/issues/1114) y [#1115](https://github.com/nbfrodri/riftlegends/issues/1115). Hecho en #1115 (`SIM_VERSION` 32); lo que queda fuera de banda va al [#1133](https://github.com/nbfrodri/riftlegends/issues/1133).
+- **Estado:** aprobado por el usuario (07-12-2026; [decisiones](#8-decisiones-del-usuario-07-12-2026)). Opción 1 tras [#1109](https://github.com/nbfrodri/riftlegends/issues/1109): ritmo de las estructuras, oro y cierre se calibran a la vez. Issues [#1113](https://github.com/nbfrodri/riftlegends/issues/1113), [#1114](https://github.com/nbfrodri/riftlegends/issues/1114) y [#1115](https://github.com/nbfrodri/riftlegends/issues/1115). Hecho en #1115 (`SIM_VERSION` 32); lo que quedó fuera de banda se recalibró en el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133) (`SIM_VERSION` 33; [«Recalibración de #1133»](#recalibración-de-1133)).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** el [plan 08](08-simulacion-de-partida.md) (bandas K1–K22 y la [prueba de #1109](08-simulacion-de-partida.md#ritmo-de-las-estructuras-del-parche-2601-no-sale-sin-tocar-la-economía-1109-07-12-2026)), el [plan 13](13-persistencia.md) (migraciones de la copia del contenido) y el [plan 35](35-objetivos-del-parche.md) (objetivos al segundo). Absorbe [#935](https://github.com/nbfrodri/riftlegends/issues/935).
 
@@ -85,9 +85,11 @@ Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de 
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| C1 | Con barón o anciano activo, la ventana cierra con un defensor vivo más (`closeWithUp` + 1); sin buff, como hoy ([decisión 2](#8-decisiones-del-usuario-07-12-2026)) | El buff acaba en mitad de la ventana: desde ese segundo, sin el vivo más |
+| C1 | Con el **barón** activo (con más de un minuto de buff) y cinco jugadores contra tres, la ventana cierra con un defensor vivo más (`closeWithUp` + 1); sin buff o con el anciano, no ([decisión 2](#8-decisiones-del-usuario-07-12-2026), recortada por la [10](#8-decisiones-del-usuario-07-12-2026)) | Con barón y cuatro contra tres no cierra; en el último minuto del buff, tampoco |
 | C2 | Un empuje sigue sin tirar el nexo salvo por la válvula de siempre (`NEXUS_PERCENT` y su rampa) | Minuto 30 y 31 |
-| E8 | **Inhibidor solo si se está cerca de cerrar** ([decisión 8](#8-decisiones-del-usuario-07-12-2026)): una ventana lo toma con como mucho `closeWithUp` + 1 defensores vivos y un empuje con como mucho `closeWithUp` (con barón o anciano, uno más en los dos); con un inhibidor ya caído, el siguiente cae sin esa condición; ninguno antes del minuto 21 | Con `closeWithUp` + 2 vivos (ventana) o + 1 (empuje) no cae; con uno caído sí; minutos 20 y 21 |
+| E8 | **Inhibidor solo si se está cerca de cerrar** ([decisión 8](#8-decisiones-del-usuario-07-12-2026)): una ventana **y un empuje** lo toman con como mucho `closeWithUp` defensores vivos, y con `closeWithUp` + 1 solo con cinco jugadores contra tres ([decisión 10](#8-decisiones-del-usuario-07-12-2026)); con un inhibidor ya caído, el siguiente cae sin esa condición; ninguno antes del minuto 21 | Con `closeWithUp` + 1 y cuatro jugadores o con `closeWithUp` + 2 no cae; con uno caído sí; minutos 20 y 21 |
+| E9 | **Súbditos grandes** ([decisión 10](#8-decisiones-del-usuario-07-12-2026)): con un inhibidor del rival caído en ese segundo y desde el minuto 21, un empuje puede tomar las torres del nexo y el nexo con cualquier número de defensores vivos (con la probabilidad de siempre del empuje y su rampa). Una ventana no cambia | Con los inhibidores en pie no; con uno ya de vuelta, no; minutos 20 y 21 |
+| E10 | **La ventana sigue con la base abierta** ([decisión 10](#8-decisiones-del-usuario-07-12-2026)): con un inhibidor del rival caído, el ganador siempre sigue (no tira el compromiso de su ventaja) | Con la base cerrada, tira el compromiso de siempre |
 
 ### Persistencia (`packages/persistence`)
 
@@ -95,6 +97,7 @@ Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de 
 | --- | --- | --- |
 | P1 | **Migración v5** de la copia del contenido, como la v4 (`rules.ts`): `economy.passive`, `economy.tower`, `economy.inhibitor`, `goldLeadPoints`, `goldMaxPoints` y `conversion.commit[0]` pasan a los valores nuevos, siempre ([decisión 5](#8-decisiones-del-usuario-07-12-2026)), con constantes congeladas en la migración | Copia de v4 congelada en `test/fixtures/schema-v4.sql` |
 | P2 | Migrar dos veces no cambia nada | Copia ya migrada |
+| P4 | **Migración v8** (#1133): `economy.inhibitor` pasa a 1.400 (antes 1.300), siempre, con la constante congelada; carrera de v7 congelada en `test/fixtures/schema-v7.sql` | Copia ya migrada y copia sin reglas: no cambian |
 | P3 | Una carrera migrada juega con las reglas nuevas: misma semilla, mismos hechos que una carrera nueva | Serie empezada antes de migrar: sus hechos guardados no cambian |
 
 ### Calibración (Monte Carlo)
@@ -150,9 +153,9 @@ Lo probado en #1109, con su razón de juego:
 
 ### Cierre con la base abierta
 
-Hoy el nexo solo cae en una ventana con el rival en 2 vivos o menos (`closeWithUp`) desde el minuto 21, o por la válvula del empuje. Probado en #1109 sin éxito: cerrar con 3 o 5 vivos (K21 de muertos al final −30 a −35 pp), supersúbditos en el empuje (K2 −1 min, K21 de muertos al final fuera), menos inhibidores por empuje y empujes sin torres del nexo. **Regla aprobada (decisión 2):** con barón o anciano activo, la ventana cierra con un defensor vivo más (`closeWithUp` + 1). Razón de juego: la Mano del Barón potencia a los súbditos y el anciano ejecuta; es cómo suele acabar el pro.
+Hoy el nexo solo cae en una ventana con el rival en 2 vivos o menos (`closeWithUp`) desde el minuto 21, o por la válvula del empuje. Probado en #1109 sin éxito: cerrar con 3 o 5 vivos (K21 de muertos al final −30 a −35 pp), supersúbditos en el empuje (K2 −1 min, K21 de muertos al final fuera), menos inhibidores por empuje y empujes sin torres del nexo. **Regla aprobada (decisión 2):** con barón o anciano activo, la ventana cierra con un defensor vivo más (`closeWithUp` + 1). Razón de juego: la Mano del Barón potencia a los súbditos y el anciano ejecuta; es cómo suele acabar el pro. **Recortada en #1133** (decisión 10): solo el barón, solo con cinco contra tres y no en el último minuto del buff.
 
-**Opción B ([decisión 8](#8-decisiones-del-usuario-07-12-2026)):** con solo lo anterior el P50 del primer inhibidor del ganador al final era 2,2 min (pro 0,7), porque los inhibidores caían en empujes y ventanas que no podían cerrar. Ahora el primer inhibidor solo cae con el rival a `closeWithUp` + 1 vivos o menos en una ventana, y a `closeWithUp` en un empuje; el resto caen sin esa condición (módulo `contests/reach.ts`). Sin cambio en el resto: los empujes no tiran el nexo salvo por la válvula, y con la base cerrada el equipo derriba las torres de calle como hoy. Probado y descartado: que la ventana siga cerrando cuando reaparecen defensores si el ganador sigue con más vivos (K21 de muertos al final cae a 60 %, sin acelerar K40).
+**Opción B ([decisión 8](#8-decisiones-del-usuario-07-12-2026)):** con solo lo anterior el P50 del primer inhibidor del ganador al final era 2,2 min (pro 0,7), porque los inhibidores caían en empujes y ventanas que no podían cerrar. Ahora el primer inhibidor solo cae con el rival a `closeWithUp` vivos o menos, o a `closeWithUp` + 1 con cinco contra tres, en una ventana y en un empuje (#1133); el resto caen sin esa condición (módulo `contests/reach.ts`). Sin cambio en el resto: los empujes no tiran el nexo salvo por la válvula, y con la base cerrada el equipo derriba las torres de calle como hoy. Probado y descartado: que la ventana siga cerrando cuando reaparecen defensores si el ganador sigue con más vivos (K21 de muertos al final cae a 60 %, sin acelerar K40).
 
 ### Orden de aplicación
 
@@ -223,4 +226,23 @@ Plan aprobado con las recomendaciones.
 | 6 | **Se vuelven a pedir las 1.721 timelines** para guardar el oro por equipo y minuto |
 | 7 | **Oro plano por torre** (opción B, 07-12 tras la primera calibración): sustituye a la decisión 1; el peso del oro del equipo en las peleas y el oro del inhibidor se calibran con K16 |
 | 8 | **Cierre más rápido tras el primer inhibidor** (opción B): el inhibidor solo cae con el rival cerca de cerrar (E8) |
-| 9 | **Bandas que se quedan en `test.fails`** (opción 1 del usuario, 07-12): K21 «3+ muertos al caer el nexo» y el anciano de K35 en el pool real, con [#1133](https://github.com/nbfrodri/riftlegends/issues/1133) para recalibrarlas. C1 se mantiene como está. Después (opción 2 del usuario) esas bandas pasan a medirse con 4.000 partidas ([plan 08](08-simulacion-de-partida.md#muestra-de-las-bandas-cercanas-al-limite-1133-07-12-2026)): el anciano entra en banda y quedan en `test.fails` K21 «3+ muertos» (control, packaged y real-champions) y K21 «cierre tras ace» (control) |
+| 9 | **Bandas en `test.fails`** (opción 1 del usuario, 07-12): K21 «3+ muertos» y el anciano de K35 hasta el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133); después (opción 2) se miden con 4.000 partidas ([plan 08](08-simulacion-de-partida.md#muestra-de-las-bandas-cercanas-al-limite-1133-07-12-2026)). Superada por la 10: K21 pasa a `test` en los cuatro pools |
+| 10 | **Recalibración de K21 y K16 (#1133)**, propuesta tras medir con 4.000 partidas y pendiente de la revisión del usuario (recorta la decisión 2): barón solo con cinco contra tres, primer inhibidor con un defensor más solo con cinco contra tres, súbditos grandes con un inhibidor caído, ventana que sigue con la base abierta e inhibidor a 1.400 de oro |
+
+## Recalibración de #1133
+
+Con 4.000 partidas por pool, K21 «3+ muertos al caer el nexo» quedaba en 67 a 68 % (suelo 69,1) y K21 «cierre tras ace» en 74,3 % en control (límite 73,8). Causa: C1 hacía que una de cada tres partidas acabase con tres defensores vivos (barón y un solo jugador más), y el pro acaba así una de cada cinco.
+
+Quitar C1 del todo arregla K21 (80 % de partidas con 3+ muertos) pero rompe otras dos bandas: del primer inhibidor al final (K40) pasa de 110 a 181 s (límite 120), y la participación del top (K6, P10) pasa de 8,0 a 9,1 pp (límite 9). Las dos dependen de que la partida acabe pronto con ventaja, justo lo que C1 daba. Cualquier palanca que solo acorte K40 con defensores vivos baja K21, y al revés; hay que sumar varias que no tiren de lo mismo.
+
+| Regla | Razón de juego | Efecto medido (pool real, 1.000 partidas) |
+| --- | --- | --- |
+| C1 solo con el barón, cinco contra tres y no en su último minuto | La Mano del Barón ayuda cuando se tiene toda la ventaja, no con cuatro contra tres, y se agota | K21 «3+ muertos» 80,5 a 69,4 %, K40 181 a 123 s |
+| E8: un defensor más para el primer inhibidor solo con cinco contra tres | Un equipo no tira un inhibidor con tres rivales en pie si no los supera por dos | K40 181 a 140 s, K21 «3+ muertos» +2 pp |
+| E9: con un inhibidor caído, los empujes abren el nexo | Los súbditos grandes del carril, sin que nadie los pare | Sin ella, K2 P95 52 min y anciano 26 % |
+| E10: con un inhibidor caído, la ventana siempre sigue | Con la base abierta, el ganador no se para | K40 −13 s, K21 «3+ muertos» +1 pp |
+| Inhibidor a 1.400 de oro | Partidas más cortas dejan menos ventaja al ganador; K16 P10 lo pedía | K16 P10 +130 por cada 100 de oro |
+
+Probado y descartado: exigir dos jugadores más para el barón (K2 49 min), más peleas con un inhibidor caído (K19 y K21 «ace» fuera), más letalidad al final (K16 P10 cae 500 en otros bloques), ir antes a la base que al objetivo (K21 «ace» sube a 79), la válvula del nexo con súbditos (K19 y K21 fuera), abrir la ventana con súbditos (K21 «3+ muertos» a 40 a 53 %) y un retraso mayor al abrir la ventana (K2 y anciano se disparan).
+
+`SIM_VERSION` 33 y migración v8 de la copia de las reglas de las carreras guardadas (solo `economy.inhibitor`, constante congelada). Resultados con 4.000 partidas en el [plan 08](08-simulacion-de-partida.md#recalibración-de-k21-y-k16-1133-08-12-2026).
