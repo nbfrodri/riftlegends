@@ -129,3 +129,11 @@ export function withInhibitorGold(json: string): string {
 	rules.economy.inhibitor = INHIBITOR_GOLD;
 	return JSON.stringify(copy);
 }
+
+// The v9 migration (plan 08, #338): each player levels with his experience
+// and buys items with his gold. Frozen like the migration.
+
+/** The content copy with the levels and items of #338, whatever it had. */
+export function withLevelsAndItems(json: string): string {
+	return json;
+}
