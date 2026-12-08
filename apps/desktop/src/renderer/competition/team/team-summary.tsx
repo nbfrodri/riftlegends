@@ -4,18 +4,31 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { teamName, useSeriesOptions } from "../../draft/session";
 import {
+	average,
 	minutes,
 	resultText,
 	type TeamProfile,
 	type TeamSeries,
+	winPercent,
 } from "./team-text";
 
 // One line of the season so far: form (the latest first), streak, series and
-// games won and lost, and the average game. Plain text and numbers.
+// games won and lost, share of games won, kills per game, KDA and the average game. Plain text and numbers.
 
 export function TeamSummary({ profile }: { profile: TeamProfile }) {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { stats, streak } = profile;
+	const games = stats.gamesWon + stats.gamesLost;
+	const sum = (key: "kills" | "deaths" | "assists") =>
+		stats.players.reduce((total, line) => total + line[key], 0);
+	const winRate = winPercent(stats.gamesWon, stats.gamesLost);
+	const kills = average(sum("kills"), games, i18n.language);
+	const kda = average(
+		sum("kills") + sum("assists"),
+		Math.max(sum("deaths"), 1),
+		i18n.language,
+		2,
+	);
 	const record = (wins: number, losses: number) =>
 		t("competition.record", { wins, losses });
 	return (
@@ -36,6 +49,15 @@ export function TeamSummary({ profile }: { profile: TeamProfile }) {
 			<Item label={t("competition.standings.column.games")}>
 				{record(stats.gamesWon, stats.gamesLost)}
 			</Item>
+			{winRate !== null && (
+				<Item label={t("competition.team.winRate")}>{winRate}%</Item>
+			)}
+			{kills !== null && (
+				<Item label={t("competition.team.killsPerGame")}>{kills}</Item>
+			)}
+			{kda !== null && games > 0 && (
+				<Item label={t("competition.team.kda")}>{kda}</Item>
+			)}
 			{stats.averageDuration !== null && (
 				<Item label={t("competition.team.duration")}>
 					{minutes(stats.averageDuration)}

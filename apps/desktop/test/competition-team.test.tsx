@@ -128,6 +128,10 @@ describe("team page (U8)", () => {
 		expect(screen.getByText(won ? "1 win" : "1 loss")).toBeTruthy();
 		expect(term("Series")).toBe(won ? "1-0" : "0-1");
 		expect(term("Average game")).toMatch(/^\d+:\d\d$/);
+		// Key stats (#1077): share of games won and the team's game on average.
+		expect(term("Games won")).toMatch(/^\d+%$/);
+		expect(term("Kills per game")).toMatch(/^\d+\.\d$/);
+		expect(term("KDA")).toMatch(/^\d+\.\d\d$/);
 		expect(screen.queryByText("Has not played yet")).toBeNull();
 
 		// Per-player stats of the season in the roster.
@@ -140,13 +144,15 @@ describe("team page (U8)", () => {
 			within(roster).queryByRole("columnheader", { name: "Level" }),
 		).toBeNull();
 		const first = within(roster).getAllByRole("row")[1] as HTMLElement;
-		expect(within(first).getByText(/^\d+\/\d+\/\d+$/)).toBeTruthy();
-		// DPM sits right after K/D/A: whole number, damage x 60 / seconds.
+		// K/D/A as the average of a game, with one decimal (#1077).
+		const perGame = /^\d+\.\d\/\d+\.\d\/\d+\.\d$/;
+		expect(within(first).getByText(perGame)).toBeTruthy();
+		// DPM follows: whole number, damage x 60 / seconds.
 		const headers = within(roster).getAllByRole("columnheader");
 		const kda = headers.findIndex((h) => h.textContent?.includes("K/D/A"));
-		expect(headers[kda + 1]?.textContent).toContain("DPM");
 		const cells = within(first).getAllByRole("cell");
-		expect(cells[kda]?.textContent).toMatch(/^\d+\/\d+\/\d+$/);
+		expect(cells[kda]?.textContent).toMatch(perGame);
+		expect(headers[kda + 1]?.textContent).toContain("DPM");
 		expect(cells[kda + 1]?.textContent).toMatch(/^\d+$/);
 		expect(
 			within(
