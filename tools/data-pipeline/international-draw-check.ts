@@ -1,8 +1,10 @@
 import type { BracketDraw, Competition } from "@rift-legends/contracts";
-import { seedOrder } from "../../packages/core/competition/bracket.ts";
-import { brokenRules } from "../../packages/core/competition/bracket-draw.ts";
-import { sourcesOf } from "../../packages/core/competition/stage-model.ts";
-import { potOf } from "../../packages/core/competition/swiss.ts";
+import { sourcesOf } from "../../packages/core/pipeline.ts";
+import {
+	brokenRules,
+	potOf,
+	seedOrder,
+} from "../../packages/core/pipeline-checks.ts";
 
 // Plan 12 §6, SO13: R1 accepts the real first round of a drawn bracket when
 // some way of seating the real teams in the entry places keeps the tiers,

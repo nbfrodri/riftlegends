@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { DRAFT_ORDER } from "../draft-rules/order";
 import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { takeSides } from "../test/take-sides";
 import { type GameDraft, turn } from "./game";
-import { DRAFT_ORDER } from "./order";
 import {
 	finishGame,
 	initialSeries,

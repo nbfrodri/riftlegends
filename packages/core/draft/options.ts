@@ -1,5 +1,5 @@
 import type { ContentSet, SeriesOptions } from "@rift-legends/contracts";
-import { indexContent } from "../ai/content-index";
+import { indexContent } from "../content/content-index";
 import { QueryRejection } from "../server/dispatcher";
 import type { LoadedContent, SeriesState } from "./series";
 

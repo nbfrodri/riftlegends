@@ -3,8 +3,8 @@ import type { InternationalMatch } from "@rift-legends/contracts/real-internatio
 import {
 	buildDoubleElim,
 	buildSingleElim,
-} from "../../packages/core/competition/bracket.ts";
-import { resolveBracket } from "../../packages/core/competition/bracket-state.ts";
+	resolveBracket,
+} from "../../packages/core/pipeline.ts";
 import {
 	checkDraw,
 	checkGroupDraw,

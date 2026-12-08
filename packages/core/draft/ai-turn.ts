@@ -13,11 +13,12 @@ import { banScores } from "../ai/components/ban";
 import { comfort } from "../ai/components/comfort";
 import { meta } from "../ai/components/meta";
 import { pickScorer } from "../ai/components/pick";
-import { indexContent } from "../ai/content-index";
 import { type AiContext, nonzeroComponents } from "../ai/context";
 import { lookahead } from "../ai/lookahead";
 import { PROFILES } from "../ai/profiles";
 import { decideSide } from "../ai/side-choice";
+import { indexContent } from "../content/content-index";
+import type { Order } from "../draft-rules/order";
 import { type Fixed, mul, SCALE } from "../math/fixed";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
@@ -25,7 +26,6 @@ import { createRng } from "../rng/streams";
 import type { CommandHandler } from "../server/dispatcher";
 import { type GameDraft, turn } from "./game";
 import { openTo } from "./open-to";
-import type { Order } from "./order";
 import {
 	apply,
 	availabilityInput,

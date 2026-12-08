@@ -1,6 +1,6 @@
 import type { AiContent } from "@rift-legends/contracts";
-import type { Fearless } from "../draft/availability";
-import type { Order } from "../draft/order";
+import type { Fearless } from "../draft-rules/availability";
+import type { Order } from "../draft-rules/order";
 
 export interface AiContext {
 	readonly content: AiContent;

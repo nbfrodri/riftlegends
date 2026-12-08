@@ -1,0 +1,19 @@
+// What `tools/data-pipeline` uses from the core when it runs under plain node.
+// Node cannot load the extensionless `index.ts` or the modules that import
+// through it, so this entry lists only modules that load as they are. A guard
+// keeps the pipeline from importing anything else (see `pipeline-checks.ts`).
+export {
+	buildDoubleElim,
+	buildSingleElim,
+} from "./competition/bracket.ts";
+export { resolveBracket } from "./competition/bracket-state.ts";
+export { sourcesOf, stageKey } from "./competition/stage-model.ts";
+export { default as coreRules } from "./content/rules.json" with {
+	type: "json",
+};
+export {
+	detectIdentities,
+	type IdentityChampion,
+	type IdentityPick,
+} from "./match/composition/identities.ts";
+export { respawnTime } from "./match/death-timer.ts";

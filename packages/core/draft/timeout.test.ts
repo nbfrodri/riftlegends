@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DRAFT_ORDER } from "../draft-rules/order";
 import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { takeSides } from "../test/take-sides";
-import { DRAFT_ORDER } from "./order";
 import { initialSeries, type SeriesState, seriesCommands } from "./series";
 
 const POOL = Array.from({ length: 40 }, (_, i) => `c${i}`);

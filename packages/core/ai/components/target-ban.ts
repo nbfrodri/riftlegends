@@ -1,6 +1,6 @@
 import type { Role } from "@rift-legends/contracts";
+import type { Roster } from "../../content/content-index";
 import { max } from "../../math/int";
-import type { Roster } from "../content-index";
 import { comfort } from "./comfort";
 
 export function targetBan(

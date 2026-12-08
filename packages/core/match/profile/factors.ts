@@ -4,7 +4,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
-import { indexContent } from "../../ai/content-index";
+import { indexContent } from "../../content/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
 import { weakLink } from "../weak-link";
 
