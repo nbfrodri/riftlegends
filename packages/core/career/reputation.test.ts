@@ -29,7 +29,12 @@ describe("reputation from the facts (R1)", () => {
 	it("goes from 0 to 10,000 and gives its breakdown", () => {
 		const best = reputation({
 			start: club,
-			seasons: [record({ titles: [REPUTATION_MAX, REPUTATION_MAX] })],
+			seasons: [
+				record({
+					level: REPUTATION_MAX,
+					titles: [REPUTATION_MAX, REPUTATION_MAX],
+				}),
+			],
 		});
 		const worst = reputation({
 			start: club,
@@ -143,7 +148,11 @@ describe("reputation is not saved (R3)", () => {
 		const facts = [
 			created,
 			...[0, 1, 2, 3, 4].flatMap((index) =>
-				season(2026 + index, index % 2 ? ["a", "me"] : ["me", "a"], index === 2),
+				season(
+					2026 + index,
+					index % 2 ? ["a", "me"] : ["me", "a"],
+					index === 2,
+				),
 			),
 		];
 		const records = seasonRecords(facts);
@@ -183,7 +192,9 @@ describe("offers by reputation (R4)", () => {
 				fc.integer({ min: 0, max: REPUTATION_MAX }),
 				(a, b) => {
 					const [low, high] = a < b ? [a, b] : [b, a];
-					expect(maxOfferLevel(high)).toBeGreaterThanOrEqual(maxOfferLevel(low));
+					expect(maxOfferLevel(high)).toBeGreaterThanOrEqual(
+						maxOfferLevel(low),
+					);
 				},
 			),
 		);
