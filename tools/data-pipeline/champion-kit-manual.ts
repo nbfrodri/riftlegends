@@ -55,8 +55,7 @@ export const manualDamage: Readonly<Record<string, ManualDamage>> = {
 	},
 	Sylas: {
 		damage: "magic",
-		reason:
-			"passive, Q, W and E are magic; adaptive type magic (wiki: Sylas)",
+		reason: "passive, Q, W and E are magic; adaptive type magic (wiki: Sylas)",
 	},
 	Teemo: {
 		damage: "magic",
@@ -65,13 +64,11 @@ export const manualDamage: Readonly<Record<string, ManualDamage>> = {
 	},
 	Viktor: {
 		damage: "magic",
-		reason:
-			"Q, E and R are magic; adaptive type magic (wiki: Viktor)",
+		reason: "Q, E and R are magic; adaptive type magic (wiki: Viktor)",
 	},
 	Kassadin: {
 		damage: "magic",
-		reason:
-			"Q, W, E and R are magic; adaptive type magic (wiki: Kassadin)",
+		reason: "Q, W, E and R are magic; adaptive type magic (wiki: Kassadin)",
 	},
 	Nidalee: {
 		damage: "magic",
