@@ -88,7 +88,31 @@ export function paidByRole(
 	slots: ReadonlyMap<string, Slot>,
 	economy: MatchContent["rules"]["economy"],
 ): Record<Side, number[]> {
+	return payEvent(event, slots, economy).paid;
+}
+
+/**
+ * Lane farm of one event, by side and role (#1174): what a lane trade pays
+ * its laners beyond its kills. Any other event farms nothing.
+ */
+export function laneFarmByRole(
+	event: MatchEvent,
+	slots: ReadonlyMap<string, Slot>,
+	economy: MatchContent["rules"]["economy"],
+): Record<Side, number[]> {
+	if (event.kind !== "lane")
+		return { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
+	return payEvent(event, slots, economy).rest;
+}
+
+/** `paidByRole`, with `rest` the part that `restOfEvent` pays. */
+function payEvent(
+	event: MatchEvent,
+	slots: ReadonlyMap<string, Slot>,
+	economy: MatchContent["rules"]["economy"],
+) {
 	const paid = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
+	const rest = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
 	const left = { blue: event.gold.blue, red: event.gold.red };
 	const pay = (side: Side, slot: Slot, amount: number) => {
 		const given = amount < left[side] ? amount : left[side];
@@ -122,9 +146,10 @@ export function paidByRole(
 	for (const side of ["blue", "red"] as const) {
 		restOfEvent(event, left[side]).forEach((gold, i) => {
 			paid[side][i] = (paid[side][i] as number) + gold;
+			rest[side][i] = gold;
 		});
 	}
-	return paid;
+	return { paid, rest };
 }
 
 /** Passive income of one minute, by role. */

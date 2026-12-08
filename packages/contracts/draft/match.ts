@@ -694,7 +694,7 @@ export const mapSnapshot = z.strictObject({
 	blue: mapSide,
 	red: mapSide,
 	pits: pitTimers.optional(),
-	/** Blue then red, each in role order. CS is a cosmetic estimate. */
+	/** Blue then red, each in role order. CS comes from the gold farmed (#1174). */
 	players: z.array(
 		z.strictObject({
 			player: id,
