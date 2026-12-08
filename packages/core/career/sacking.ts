@@ -20,6 +20,12 @@ export interface SeasonResult {
 		readonly id: string;
 		readonly met: boolean;
 	}[];
+	/**
+	 * Set when the board could not sack in this season (D10: the first of the
+	 * career or of the club, or played with the option off). It is a closed
+	 * season the board forgave, so it never counts towards the trust.
+	 */
+	readonly protected?: boolean;
 }
 
 interface TrustStep extends SeasonResult {
@@ -68,15 +74,20 @@ function seasonDelta(result: SeasonResult): number {
 /**
  * The board's trust after `seasons` (oldest first): only the last two count,
  * so a failure is forgotten after a season in between (T3), and the trust
- * never goes over full (a good season only repairs).
+ * never goes over full (a good season only repairs). A protected season is
+ * left out first: the board could not sack in it, so its failure cannot add up
+ * to a sacking in the next one (an isolated failure never sacks, T2).
  */
 export function boardTrust(seasons: readonly SeasonResult[]): BoardTrust {
 	let trust = TRUST_MAX;
-	const steps = seasons.slice(-2).map((result): TrustStep => {
-		const delta = seasonDelta(result);
-		trust = clamp(trust + delta, 0, TRUST_MAX);
-		return { ...result, delta, trust };
-	});
+	const steps = seasons
+		.filter((result) => !result.protected)
+		.slice(-2)
+		.map((result): TrustStep => {
+			const delta = seasonDelta(result);
+			trust = clamp(trust + delta, 0, TRUST_MAX);
+			return { ...result, delta, trust };
+		});
 	return { trust, steps };
 }
 

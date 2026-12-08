@@ -102,6 +102,9 @@ describe("T2 calibration", () => {
 			fc.property(shapes, shapes, (first, second) => {
 				const a = season(first.met, first.total, 1);
 				const b = season(second.met, second.total, 2);
+				// An unprotected grave season sacked at its own end, so no second
+				// season follows; a protected one is the next property.
+				fc.pre(!grave(a));
 				const one = boardTrust([b]).trust === 0;
 				expect(one).toBe(grave(b));
 				const two = boardTrust([a, b]).trust === 0;
