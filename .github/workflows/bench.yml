@@ -9,8 +9,6 @@ on:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
-  push:
-    branches: [ci/1161-scheduled-benches]
 
 permissions:
   contents: read
