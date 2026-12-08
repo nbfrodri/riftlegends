@@ -119,8 +119,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 					?.getBoundingClientRect();
 				return {
 					gap: name && place ? place.top - name.bottom : -99,
-					logoBeforeText:
-						logo && place ? logo.right <= place.left + 1 : false,
+					logoBeforeText: logo && place ? logo.right <= place.left + 1 : false,
 				};
 			}),
 		);
