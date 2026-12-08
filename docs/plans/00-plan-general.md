@@ -154,7 +154,7 @@ Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1132, #1133 
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
-- **Estado (08-12-2026):** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, el E2E de un split reabierto, #1074 y #764. Quedan tests y medidas de persistencia (#968, #974, #975, #981, #982), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) (#1160, #1163 a #1166) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
+- **Estado (08-12-2026):** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, el E2E de un split reabierto, #1074 y #764. Quedan tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) (#1160, #1163 a #1166) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
@@ -244,7 +244,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
 | 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho en lo esencial) | 4 |
-| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho; quedan #968, #975, #981 y #982) | 5 |
+| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho; quedan #968, #975 y #981) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens | 6 |

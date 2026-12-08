@@ -43,6 +43,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/draft/properties.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
+		// A whole year played once (#429).
+		"packages/core/competition/season-year.test.ts",
 		// A season played and each AI series replayed twice (#852).
 		"packages/core/competition/season-compact.test.ts",
 		"packages/core/competition/season-standings.test.ts",
@@ -63,6 +65,10 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/rules.test.ts",
 		// Opens a v2 and a v3 career with the real content: 2 s each on an idle Linux (#1119).
 		"packages/persistence/test/migrations.test.ts",
+		// Kills a career at each of its writes, over random runs of saves, copies, exports and restores (#975).
+		"packages/persistence/test/crash.test.ts",
+		// Kills a migration of each frozen career at each of its writes (#975).
+		"packages/persistence/test/crash-migrate.test.ts",
 	],
 	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
 	"desktop-dom": [

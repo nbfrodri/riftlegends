@@ -53,7 +53,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | N1 | «Nueva carrera» pide nombre, equipo (selector del plan 14) e ironman (apagado), sin elegir contenido: siempre el real (#989); «Empezar» crea el fichero, manda `career.create` y abre el Inicio | Nombre vacío: «Equipo Año». Más de 60 caracteres: no deja escribir más. Dos carreras con el mismo nombre: válido, el id las distingue |
 | N2 | Nombre e ironman viven en `meta`, no en el estado del núcleo: no cambian hechos ni simulación | |
 | N3 | Ironman se elige solo al crear y una línea dice qué cambia ([P3](#5-decisiones-del-usuario-01-12-2026)) | No aparece en Ajustes ni en la carrera |
-| N4 | Si crear falla (disco lleno, `career.create` rechazado), no queda ningún fichero a medias | ES y EN. Proceso matado al crear: la carrera queda completa (con nombre e ironman) o no existe, porque etiqueta y primer comando van en una sola transacción (#967) |
+| N4 | Si crear falla (disco lleno, `career.create` rechazado), no queda ningún fichero a medias | ES y EN. Proceso matado al crear: la carrera queda completa (con nombre e ironman) o no existe, porque etiqueta y primer comando van en una sola transacción (#967). #975 corta el proceso en cada escritura de crear, guardar, copiar, exportar, restaurar, importar y migrar (`crash.test.ts`, `crash-migrate.test.ts`); encontró que entre abrir la conexión y confirmar quedaba un fichero vacío listado como dañado, así que crear escribe en `<id>.sqlite.part` y lo renombra al confirmar, ya sincronizado |
 
 ### Guardado continuo
 
@@ -200,8 +200,8 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 ### Hecho en #810
 
 - **Canales:** `window.riftlegends.careers.export(id)` e `import()`, sin rutas. Main comprueba el marco emisor y el id, busca la carrera en la lista (sin diálogo si no existe o está dañada) y abre su diálogo en Documentos con el filtro `.rlcareer`. Cancelar responde `{ ok: true, canceled: true }`. Solo main manda al core las operaciones `export` e `import`, con la ruta del diálogo; el core exige una ruta absoluta.
-- **Exportar:** `backup()` a un temporal con nombre único junto a la ruta elegida, modo de diario `DELETE` (un solo fichero, sin `-wal`), `fsync` y renombrado. Solo se borra lo que creó la exportación: ningún otro fichero de esa carpeta, aunque se llame `<ruta>.part` (#964). Si no se puede escribir, `export-failed` con `reason` (`exportFailed.reason.*` en los catálogos). Dentro de la carpeta de carreras o de sus subcarpetas, con la ruta real (enlaces resueltos), no se exporta: `reason` `careers-folder` (decisión del usuario del 02-12).
-- **Importar:** el fichero del usuario no se abre con SQLite. Se copia (solo si es un fichero normal de hasta 1 GB, leído como mucho hasta ese límite) a `<id>.sqlite.part`, con un id nuevo del host. En la copia: cabecera SQLite, `quick_check` con `trusted_schema=OFF`, sin disparadores ni vistas, las tablas e índices **idénticos** a los de un esquema que la app conoce y `meta` validada con Zod. Después se migra, el host valida con Zod el estado guardado, la copia del contenido (#1165; unos 70 ms con el contenido real) y las series ([`saved-career.ts`](../../packages/contracts/saved-career.ts), #966), el núcleo la lee como en `career.load` y solo entonces se renombra a `<id>.sqlite`. Al abrir una carrera se hace la misma validación; si falla, `career-damaged`. Cualquier fallo borra la copia: `career-invalid`, `career-too-new` (esquema o reglas) o `save-failed` si falla el disco.
+- **Exportar:** `backup()` a una copia plana junto al temporal, modo de diario `DELETE` (un solo fichero, sin `-wal`), sin las tablas `projections_*` (se rehacen al abrir, #731), con las páginas liberadas puestas a cero (`secure_delete`); esa copia se comprime con gzip (`node:zlib`) al temporal con nombre único, que se sincroniza (`fsync`) y se renombra. La copia plana se borra siempre (#981). Solo se borra lo que creó la exportación: ningún otro fichero de esa carpeta, aunque se llame `<ruta>.part` (#964). Si no se puede escribir, `export-failed` con `reason` (`exportFailed.reason.*` en los catálogos). Dentro de la carpeta de carreras o de sus subcarpetas, con la ruta real (enlaces resueltos), no se exporta: `reason` `careers-folder` (decisión del usuario del 02-12).
+- **Importar:** el fichero del usuario no se abre con SQLite. Se copia (solo si es un fichero normal de hasta 1 GB, leído como mucho hasta ese límite) a `<id>.sqlite.part`, con un id nuevo del host. Si empieza por la firma de gzip (el formato desde #981) se descomprime en la copia, con 1 GB como máximo de salida, y si no descomprime (truncado, dañado o que se expande de más) es `career-invalid`; si no, es el formato anterior y se deja tal cual. En la copia: cabecera SQLite, `quick_check` con `trusted_schema=OFF`, sin disparadores ni vistas, las tablas e índices **idénticos** a los de un esquema que la app conoce y `meta` validada con Zod. Después se migra, el host valida con Zod el estado guardado, la copia del contenido (#1165; unos 70 ms con el contenido real) y las series ([`saved-career.ts`](../../packages/contracts/saved-career.ts), #966), el núcleo la lee como en `career.load` y solo entonces se renombra a `<id>.sqlite`. Al abrir una carrera se hace la misma validación; si falla, `career-damaged`. Cualquier fallo borra la copia: `career-invalid`, `career-too-new` (esquema o reglas) o `save-failed` si falla el disco.
 - **Restos:** al arrancar, el host borra las copias de importaciones sin terminar: ficheros normales `<id>.sqlite.part` (id válido) y sus diarios, sin seguir enlaces (decisión del usuario del 02-12). También los temporales del escritor atómico que dejó un núcleo matado: `.<id>.sqlite.<16 hex>.tmp` en la carpeta de carreras y `.<copia>.sqlite.<16 hex>.tmp` en `backups/<id>/`, con sus diarios; ningún otro nombre (#1164).
 - La importada conserva nombre e ironman; con nombre repetido, « (2)», « (3)»… sin pasar de 60 caracteres. `last_opened` es la hora de la importación, así que sale primera (el usuario lo aprobó el 02-12).
 - **Sesiones:** el host identifica la carrera abierta por el id de su fichero, no por el del estado: una copia importada comparte el id interno con su original.
@@ -250,5 +250,17 @@ El usuario aceptó las cinco recomendaciones.
 | P1 | Cuándo se copia | Al empezar cada mes del juego, guardando las 3 últimas, más una copia de seguridad antes de migrar o restaurar |
 | P2 | Qué hace «Restaurar» | Reemplaza la carrera y guarda la actual como copia de seguridad, así que se puede deshacer |
 | P3 | Qué cambia el ironman | No se pueden restaurar copias, salvo para recuperar un fichero dañado; exportar e importar siguen |
-| P4 | Formato del fichero exportado | El SQLite tal cual, con extensión `.rlcareer` |
+| P4 | Formato del fichero exportado | El SQLite comprimido con gzip y sin las tablas `projections_*`, con extensión `.rlcareer`; se importa también el formato anterior, el SQLite tal cual (cambiado en #981, aprobado por el usuario el 03-12) |
 | P5 | Guardados manuales | No hay: todo se guarda solo y «Exportar» hace de copia manual |
+
+### Hecho en #981
+
+Carrera de un año real (contenido real, equipo T1, semilla 9):
+
+| Fichero | Tamaño |
+| --- | --- |
+| SQLite de la carrera (formato anterior) | 71,4 MiB (74,9 MB) |
+| SQLite con proyecciones, comprimido con gzip | 10,1 MiB |
+| **`.rlcareer` nuevo (sin proyecciones y comprimido)** | **9,8 MiB (10,3 MB)** |
+
+Un 86 % menos. Las proyecciones apenas pesan una vez comprimidas (unos 0,3 MiB). Un `VACUUM` además de `secure_delete` bajaba a 9,1 MiB, pero tardaba más y no compensa. Exportar tarda unos 7 s con esa carrera.

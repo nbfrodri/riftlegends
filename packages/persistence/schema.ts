@@ -1,5 +1,6 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import {
+	withElderAfterSoul,
 	withInhibitorGold,
 	withRebuildingNexusTowers,
 	withStructurePace,
@@ -101,6 +102,9 @@ UPDATE meta SET
 	// v8 (plan 38, #1133): the gold of an inhibitor in the rules of the content
 	// copy, always.
 	{ content: withInhibitorGold },
+	// v9 (plan 35, #905): the elder of the rules of the content copy without a
+	// time of its own: it comes after the soul.
+	{ content: withElderAfterSoul },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

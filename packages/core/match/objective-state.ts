@@ -28,7 +28,8 @@ export interface SideObjectives {
 
 /**
  * Second of the game from which each objective can be taken (#904): its
- * spawn, then the second it was taken plus its respawn.
+ * spawn, then the second it was taken plus its respawn. The elder has no spawn
+ * of its own: the soul sets it (#905), and without a soul it is never read.
  */
 export type ObjectiveTimers = Readonly<Record<Objective | "grub", number>>;
 
@@ -44,7 +45,7 @@ export function startObjectives(
 		dragon: objectives.dragon.first,
 		herald: objectives.herald.first,
 		baron: objectives.baron.first,
-		elder: objectives.elder.first,
+		elder: 0,
 	};
 }
 
@@ -57,9 +58,11 @@ export function markObjective<T extends SideObjectives>(
 	rules: MatchContent["rules"]["objectives"],
 ) {
 	// Back from the second it was taken, not from its minute (#904).
+	const back = (kind: "dragon" | "baron" | "elder") =>
+		gameSecond(e.minute, e.second) + rules[kind].respawn;
 	const respawn = (kind: "dragon" | "baron" | "elder") => ({
 		...objectives,
-		[kind]: gameSecond(e.minute, e.second) + rules[kind].respawn,
+		[kind]: back(kind),
 	});
 	const buff = (kind: keyof typeof BUFF_MINUTES) => ({
 		...won.buffs,
@@ -75,6 +78,10 @@ export function markObjective<T extends SideObjectives>(
 		case "dragon":
 			won = { ...won, dragons: won.dragons + 1 };
 			objectives = respawn("dragon");
+			// The soul ends the dragons; the elder comes as long after it as
+			// after an elder taken (#905).
+			if (won.dragons === SOUL)
+				objectives = { ...objectives, elder: back("elder") };
 			break;
 		case "herald":
 		case "baron":
