@@ -382,7 +382,7 @@ Código en `packages/core/match/economy.ts`, usado por `stats.ts` (estadísticas
 
 Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque remata poco y hace poco daño aunque juegue top; un asesino remata mucho. Las cifras salen del snapshot de Leaguepedia (las mismas 4.756 líneas por rol de la [tabla de competición](#bandas-observadas-en-competición)), no de ajustar la simulación.
 
-**Tipo de campeón.** Cada campeón tiene un solo tipo, por este orden: `enchanter` (daño `utility` o rasgo `enchanter`), `tank` (arquetipo tanque), `carry` (`carry` o `hypercarry`), `engage`, `mage` (daño mágico) y `assassin` (el resto: luchadores y asesinos). Una celda rol y tipo con menos de **100 líneas** pro usa la media del rol.
+**Tipo de campeón.** Cada campeón tiene un solo tipo, por este orden: `enchanter` (daño `utility` o rasgo `enchanter`), `tank` (arquetipo tanque), `carry` (`carry` o `hypercarry`), `engage`, `mage` (daño mágico) y `assassin` (el resto: luchadores y asesinos). Una celda rol y tipo con menos de **100 líneas** pro usa la media del rol. Motivo: la cuota de una línea varía hasta 16,9 pp en bajas y 6,4 pp en daño (desviación típica), así que con 100 líneas el error típico de la media de la celda es como mucho 1,7 y 0,64 pp, menos de la mitad de las bandas (3,5 y 2 pp). La celda más pequeña que se usa tiene 141 líneas y la mayor que se descarta, 84 (ADC mago): cualquier corte entre 85 y 141 da las mismas celdas. Las bandas por tipo piden también 100 filas en la muestra, contando para las bajas solo los equipos con alguna baja, que son los que entran en la media.
 
 | Rol | Tipo | Líneas | Bajas % | Daño % |
 | --- | --- | ---: | ---: | ---: |
