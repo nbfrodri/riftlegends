@@ -700,3 +700,20 @@ test.each([
 		expect(gaps.getByText("Shoalmid").getAttribute("data-side")).toBe(other);
 	},
 );
+
+// Review of #1152: each team's logo and name sit centred over its own column of
+// values (jsdom has no layout; the results-fit E2E measures the centres).
+test("the team summary centres each team's header and its values in their column", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Team summary" }));
+	for (const head of table.getAllByRole("columnheader")) {
+		expect(head.className).toMatch(/\btext-center\b/);
+		expect(head.firstElementChild?.className).toMatch(/\bjustify-center\b/);
+		expect(head.firstElementChild?.className).not.toMatch(/flex-row-reverse/);
+	}
+	const row = table.getByRole("row", { name: /Kills/ });
+	for (const cell of within(row).getAllByRole("cell"))
+		expect(cell.className).toMatch(/\btext-center\b/);
+});
