@@ -92,14 +92,12 @@ function whole(path: string) {
 }
 
 /** The careers of an image, which `list` and `open` read as the app does. */
-function checkCareers(dir: string, want: Want, creating = false) {
+function checkCareers(dir: string, want: Want) {
 	const careers = join(dir, "careers");
 	const library = careerLibrary(careers);
 	const listed = library.list();
 	for (const entry of listed) {
 		if (entry.status === "damaged") {
-			// The window of `connect` is judged by its own test, apart.
-			if (creating && !want.created) continue;
 			expect.fail(`${entry.id} is listed but damaged`);
 		}
 		expect(entry.team).toBe(label.team);
@@ -143,12 +141,12 @@ const safeList = (dir: string) => {
 };
 
 /** Everything an app start sweeps away is gone after `removeLeftovers`. */
-function checkRecovery(dir: string, want: Want, creating = false) {
+function checkRecovery(dir: string, want: Want) {
 	const careers = join(dir, "careers");
 	careerLibrary(careers).removeLeftovers();
 	const left = readdirSync(careers, { recursive: true }).map(String);
 	expect(left.filter((name) => /\.tmp|\.part/.test(name))).toEqual([]);
-	checkCareers(dir, want, creating);
+	checkCareers(dir, want);
 }
 
 type Op =
@@ -268,8 +266,8 @@ describe("a career killed at any write (#975)", () => {
 						const played = await play(root, ops);
 						into = played.into;
 						for (const { dir, want } of played.images) {
-							checkCareers(dir, want, true);
-							checkRecovery(dir, want, true);
+							checkCareers(dir, want);
+							checkRecovery(dir, want);
 						}
 						points += played.images.length;
 						expect(played.images.length).toBeGreaterThan(0);
@@ -285,18 +283,16 @@ describe("a career killed at any write (#975)", () => {
 		expect(points).toBeGreaterThan(100);
 	}, 120_000);
 
-	// KNOWN BUG, reported on #975: `connect` creates `c1.sqlite` empty before
-	// the transaction that fills it, so a process killed in between leaves a
-	// listed, damaged career. It fails now; when it is fixed, `it.fails` turns
-	// red and this becomes a plain `it` and `creating` goes from the checks.
-	it.fails("lists no damaged career when it dies while creating", async () => {
+	// #975: `connect` created `c1.sqlite` empty before the transaction that
+	// fills it, so a process killed in between left a listed, damaged career.
+	it("lists no damaged career when it dies while creating", async () => {
 		const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
 		let into: string | undefined;
 		try {
 			const played = await play(root, []);
 			into = played.into;
 			for (const { dir, want } of played.images)
-				if (!want.created) checkCareers(dir, want);
+				if (!want.created) checkRecovery(dir, want);
 		} finally {
 			await rm(root, { recursive: true, force: true, maxRetries: 10 });
 			if (into)
