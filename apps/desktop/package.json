@@ -6,7 +6,8 @@
 		"build": "electron-vite build",
 		"dev": "electron-vite dev",
 		"e2e": "playwright test",
-		"e2e:visual": "playwright test -c playwright.visual.config.ts"
+		"e2e:visual": "playwright test -c playwright.visual.config.ts",
+		"readme:shots": "playwright test -c playwright.readme.config.ts"
 	},
 	"dependencies": {
 		"@rift-legends/core": "workspace:*",

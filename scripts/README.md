@@ -12,6 +12,19 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
 
+## Capturas del README
+
+Las capturas del README llevan assets de Riot (modo LoL real), así que **no se commitean**: se suben como adjuntos de GitHub y el README las enlaza. Las genera un script reproducible, en español a 1920×1080:
+
+```sh
+mise exec -- pnpm readme:shots
+```
+
+- Compila la app, la abre en un Xvfb propio con el contenido real y la descarga de assets de siempre (necesita red solo para eso), y juega un Bo5 de draft rápido, una carrera nueva y la base de datos.
+- Guarda `hero`, `match`, `map`, `series`, `career` y `database` en `$RIFT_TMP/readme-shots/` (por defecto `~/.cache/rift-tmp/readme-shots/`), fuera del repo. Las reduce con ImageMagick (`magick`) a PNG de menos de 400 KB. `README_SHOTS_DIR` cambia la carpeta.
+- La caché de assets queda en `$RIFT_TMP/readme-profile/`, así que las siguientes veces no descarga. Cada ejecución crea una carrera nueva.
+- El test está en [`apps/desktop/e2e/readme-shots/`](../apps/desktop/e2e/readme-shots/readme-shots.spec.ts), fuera de `pnpm e2e`. Para actualizar el README: ejecuta el script, sube las imágenes a un issue o PR (arrastrar y soltar) y pega las URLs `user-attachments` en lugar de los marcadores `README-*`.
+
 Los archivos temporales van a `$RIFT_TMP` (por defecto `~/.cache/rift-tmp`). Los PR fusionados por la cola dejan su último commit en `$RIFT_TMP/merged-heads` (ver [Ramas apiladas](#conflictos-al-traer-main)). Los tests de `ship.sh` y `queue.sh` están en [`test/queue.test.ts`](test/queue.test.ts): usan repos git reales y un `gh` simulado ([`test/fake-gh.sh`](test/fake-gh.sh)).
 
 ## Fusionar
