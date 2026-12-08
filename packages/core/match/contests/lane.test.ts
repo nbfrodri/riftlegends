@@ -55,9 +55,7 @@ describe("R1 · a won lane ends in a kill as often as the winner's kind scores (
 		expect(neutral().rate).toBeLessThan(27);
 		expect(tank).toBeLessThan(neutral().rate);
 		expect(assassin).toBeGreaterThan(neutral().rate);
-		expect(
-			Math.abs(tank - (25 * killFactor("top", "tank")) / 1000),
-		).toBeLessThan(2);
+		expect(tank).toBeCloseTo((25 * killFactor("top", "tank")) / 1000, -0.5);
 	});
 
 	it("the mid lane follows its kind too; the bot lane, a pair, does not", () => {
