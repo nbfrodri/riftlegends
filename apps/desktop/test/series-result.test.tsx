@@ -466,36 +466,18 @@ test("the damage block groups the teams under a header with logo, name and label
 		expect(row.firstElementChild?.querySelector("svg, img")).toBeTruthy();
 });
 
-test("the MVP shows the player's photo and the champion they played most", async () => {
+test("the MVP shows the player's photo and the champions per map, with no champion icon (#1172)", async () => {
 	await renderInLocale(
 		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
 	);
 	const mvp = screen.getByRole("region", { name: "Series MVP" });
 	const photo = within(mvp).getByRole("img", { name: "Portrait of Forgemid" });
 	expect(photo.getAttribute("src")).toBe(photos["f-mid"]);
-	const champion = within(mvp).getByRole("img", { name: "Ahri" });
-	expect(champion.querySelector("img")?.getAttribute("src")).toBe(
-		"rift-asset://cdragon/tiles/ahri.jpg",
-	);
-	// Without art, the drawn placeholder keeps the champion's name.
-	for (const img of champion.querySelectorAll("img")) fireEvent.error(img);
-	expect(within(mvp).getByRole("img", { name: "Ahri" }).textContent).toBe("AH");
-});
-
-test("on a tie in games played, the MVP's champion is the one of their best game", async () => {
-	const tied = games.slice(0, 2);
-	await renderInLocale(
-		<SeriesReport
-			games={tied}
-			summary={{
-				...summary,
-				mvp: summary.mvp && { ...summary.mvp, champions: ["ahri", "lux"] },
-			}}
-			onOpen={vi.fn()}
-		/>,
-	);
-	const mvp = screen.getByRole("region", { name: "Series MVP" });
-	expect(within(mvp).getByRole("img", { name: "Lux" })).toBeTruthy();
+	// A player can play several champions in a series: no single icon.
+	expect(within(mvp).queryByRole("img", { name: "Ahri" })).toBeNull();
+	expect(within(mvp).queryByRole("img", { name: "Lux" })).toBeNull();
+	// The per-map line stays.
+	expect(mvp.textContent).toContain("Ahri");
 });
 
 test("the recap gives each map's winner with its logo, the running score and the key moment", async () => {
