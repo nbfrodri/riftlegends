@@ -227,7 +227,7 @@ Plan aprobado con las recomendaciones.
 | 7 | **Oro plano por torre** (opción B, 07-12 tras la primera calibración): sustituye a la decisión 1; el peso del oro del equipo en las peleas y el oro del inhibidor se calibran con K16 |
 | 8 | **Cierre más rápido tras el primer inhibidor** (opción B): el inhibidor solo cae con el rival cerca de cerrar (E8) |
 | 9 | **Bandas en `test.fails`** (opción 1 del usuario, 07-12): K21 «3+ muertos» y el anciano de K35 hasta el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133); después (opción 2) se miden con 4.000 partidas ([plan 08](08-simulacion-de-partida.md#muestra-de-las-bandas-cercanas-al-limite-1133-07-12-2026)). Superada por la 10: K21 pasa a `test` en los cuatro pools |
-| 10 | **Recalibración de K21 y K16 (#1133)**, propuesta tras medir con 4.000 partidas y pendiente de la revisión del usuario (recorta la decisión 2): barón solo con cinco contra tres, primer inhibidor con un defensor más solo con cinco contra tres, súbditos grandes con un inhibidor caído, ventana que sigue con la base abierta e inhibidor a 1.400 de oro |
+| 10 | **Recalibración de K21 y K16 (#1133)**, aprobada por el usuario el 08-12 tras medir con 4.000 partidas (recorta la decisión 2): barón solo con cinco contra tres, primer inhibidor con un defensor más solo con cinco contra tres, súbditos grandes con un inhibidor caído, ventana que sigue con la base abierta e inhibidor a 1.400 de oro |
 
 ## Recalibración de #1133
 
