@@ -100,3 +100,32 @@ export function withStructurePace(json: string): string {
 	rules.goldMaxPoints = GOLD_MAX_POINTS;
 	return JSON.stringify(copy);
 }
+
+// The v8 migration (plan 38, #1133): an inhibitor pays what this build says.
+// The games the closing rules of #1133 end earlier leave the winner a smaller
+// lead, and the gold of an inhibitor is what puts it back in K16. Frozen like
+// the migration.
+
+/** What an inhibitor pays its team. */
+const INHIBITOR_GOLD = 1400;
+
+const inhibitorGoldSchema = z.looseObject({
+	match: z
+		.looseObject({
+			rules: z
+				.looseObject({
+					economy: z.looseObject({ inhibitor: z.number().optional() }),
+				})
+				.optional(),
+		})
+		.optional(),
+});
+
+/** The content copy with the inhibitor gold of #1133, whatever it had. */
+export function withInhibitorGold(json: string): string {
+	const copy = inhibitorGoldSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	rules.economy.inhibitor = INHIBITOR_GOLD;
+	return JSON.stringify(copy);
+}

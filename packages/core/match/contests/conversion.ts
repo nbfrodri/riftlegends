@@ -5,7 +5,13 @@ import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
 import { rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
-import { LANES, type Lane, type MatchState, other } from "../state";
+import {
+	inhibitorDown,
+	LANES,
+	type Lane,
+	type MatchState,
+	other,
+} from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
@@ -106,10 +112,16 @@ export function stepWindow(
 		return { events: [], window: null };
 	}
 	if (now >= start + 60) return { events: [], window: open };
-	if (!open.started && !roll(rng, rules.commit[open.lead - 1] ?? 0)) {
+	const side = open.side;
+	// With an inhibitor down the winner always goes on: the base is open (#1133).
+	const opened = inhibitorDown(state[other(side)], now);
+	if (
+		!open.started &&
+		!opened &&
+		!roll(rng, rules.commit[open.lead - 1] ?? 0)
+	) {
 		return { events: [], window: null };
 	}
-	const side = open.side;
 	const aim = goal(state, side, reach(state, side, now), now);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
