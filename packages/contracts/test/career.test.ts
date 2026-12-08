@@ -166,6 +166,22 @@ describe("the sacking option (plan 14 §6, D1 and D11)", () => {
 	});
 });
 
+describe("career.sacked (plan 14 §6, D7)", () => {
+	it("records the season and why, and round-trips", () => {
+		const fact = {
+			type: "career.sacked",
+			position: 9,
+			season: 2027,
+			reason: "repeated",
+		};
+		expect(careerFacts.schema.safeParse(fact).success).toBe(true);
+		expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
+		expect(
+			careerFacts.schema.safeParse({ ...fact, reason: "bored" }).success,
+		).toBe(false);
+	});
+});
+
 describe("career.load (P9)", () => {
 	const load = (id: unknown) =>
 		parseCommand(careerSessionCommands, {
