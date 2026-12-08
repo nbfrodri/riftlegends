@@ -87,7 +87,10 @@ describe("the careers of every earlier format (#968)", () => {
 
 		// What an earlier build wrote is not rewritten, only added to.
 		expect(
-			rows(id, "SELECT position, type, fact FROM facts").slice(0, before.length),
+			rows(id, "SELECT position, type, fact FROM facts").slice(
+				0,
+				before.length,
+			),
 		).toEqual(before);
 		expect(rows(id, "SELECT schema_version FROM meta")).toEqual([
 			{ schema_version: SCHEMA_VERSION },

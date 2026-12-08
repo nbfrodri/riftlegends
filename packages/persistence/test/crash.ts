@@ -1,0 +1,110 @@
+import { join } from "node:path";
+import { vi } from "vitest";
+
+// #975: a process killed at any point leaves on disk what its last write put
+// there, and nothing else. The tests that model a crash (`crash.test.ts`,
+// `crash-migrate.test.ts`) hook every write of the persistence code, a
+// statement of SQLite or a file operation, and copy the folder just before it
+// runs. Each copy, an image, is the disk of a process killed there: the main
+// file and its `-wal`, with no `-shm`, as the next start finds them.
+
+/** The real `node:fs`: the hooks wrap the mocked module, never this. */
+const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
+
+export interface Image<W> {
+	readonly dir: string;
+	/** What the model allowed at that point, for the checks to compare. */
+	readonly want: W;
+}
+
+const state = {
+	root: undefined as string | undefined,
+	into: "",
+	want: (() => undefined) as () => unknown,
+	images: [] as Image<unknown>[],
+};
+
+/** Starts copying `root` before every write, as `want` says at that point. */
+export function arm<W>(root: string, into: string, want: () => W) {
+	state.root = root;
+	state.into = into;
+	state.want = want;
+	state.images = [];
+}
+
+/** Stops copying and returns the images taken since `arm`. */
+export function disarm<W>(): Image<W>[] {
+	state.root = undefined;
+	const images = state.images;
+	state.images = [];
+	return images as Image<W>[];
+}
+
+/** The hook: copies the armed folder, if there is one. */
+export function image() {
+	if (!state.root) return;
+	const dir = join(state.into, String(state.images.length));
+	fs.cpSync(state.root, dir, { recursive: true });
+	state.images.push({ dir, want: state.want() });
+}
+
+/** `run` as it is, preceded by an image. */
+export const before =
+	<A extends unknown[], R>(run: (...args: A) => R) =>
+	(...args: A): R => {
+		image();
+		return run(...args);
+	};
+
+/** `node:sqlite` with an image before each statement that writes and each step of a copy. */
+export function hookSqlite(sqlite: typeof import("node:sqlite")) {
+	class DatabaseSync extends sqlite.DatabaseSync {
+		override exec(sql: string) {
+			image();
+			return super.exec(sql);
+		}
+		override prepare(sql: string) {
+			const statement = super.prepare(sql);
+			return new Proxy(statement, {
+				get(target, property) {
+					if (property === "run")
+						return (...args: Parameters<typeof target.run>) => {
+							image();
+							return target.run(...args);
+						};
+					const value = Reflect.get(target, property, target);
+					return typeof value === "function" ? value.bind(target) : value;
+				},
+			});
+		}
+	}
+	return {
+		...sqlite,
+		DatabaseSync,
+		backup: (...[db, path, options]: Parameters<typeof sqlite.backup>) => {
+			image();
+			return sqlite.backup(db, path, {
+				...options,
+				progress: (progress) => {
+					image();
+					options?.progress?.(progress);
+				},
+			});
+		},
+	};
+}
+
+/** `node:fs` with an image before each file operation that changes the disk. */
+export const hookFs = (fs: typeof import("node:fs")) => ({
+	...fs,
+	renameSync: before(fs.renameSync),
+	copyFileSync: before(fs.copyFileSync),
+	rmSync: before(fs.rmSync),
+	writeSync: before(fs.writeSync),
+});
+
+/** `node:fs/promises` with an image before each rename. */
+export const hookFsPromises = (fs: typeof import("node:fs/promises")) => ({
+	...fs,
+	rename: before(fs.rename),
+});

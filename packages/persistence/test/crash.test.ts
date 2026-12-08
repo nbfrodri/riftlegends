@@ -1,0 +1,306 @@
+import { mkdirSync, mkdtempSync, readdirSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { openSession, type Session } from "@rift-legends/core";
+import fc from "fast-check";
+import { describe, expect, it, vi } from "vitest";
+import {
+	type CareerFile,
+	type CareerLibrary,
+	careerLibrary,
+	recordOf,
+	type Snapshot,
+} from "../index";
+import { arm, disarm, type Image } from "./crash";
+import { add, content, label, meta, type Toy, toy } from "./toy";
+
+// #975: a career survives a process killed at any point of creating it,
+// saving a command, copying it each month, exporting it, restoring a copy and
+// importing it. Every write the code makes is a crash point (see `crash.ts`):
+// whatever the disk holds there must be a whole career (every fact, and a
+// state that is their sum), one of those the operation could leave, and
+// nothing a start of the app would not clean up. Real SQLite files.
+
+vi.mock("node:sqlite", async (importOriginal) =>
+	(await import("./crash")).hookSqlite(await importOriginal()),
+);
+vi.mock("node:fs", async (importOriginal) =>
+	(await import("./crash")).hookFs(await importOriginal()),
+);
+vi.mock("node:fs/promises", async (importOriginal) =>
+	(await import("./crash")).hookFsPromises(await importOriginal()),
+);
+
+/** A month every two days, so a save now and then starts a monthly copy. */
+const monthly: Snapshot<Toy> = (state) => ({
+	state: JSON.stringify(state),
+	gameDate: `2026-${String(1 + Math.min(11, Math.floor(state.day / 2))).padStart(2, "0")}-01`,
+});
+
+/** What an image may hold, set by the model before each write it makes. */
+interface Want {
+	/** `c1` exists once its creation returned; before, it may be absent. */
+	created: boolean;
+	/** The positions the career may be at. */
+	career: readonly number[];
+	/** The positions of the file `out/c1.rlcareer`; none if never exported. */
+	exported: readonly number[] | undefined;
+	/** The first export returned: the file is there from then on. */
+	exportDone: boolean;
+	/** The first import (`c2`) and the positions it may have. */
+	imported: readonly number[] | undefined;
+}
+
+const COPY = /^(safety|safety-migrate|month-\d{4}-(0[1-9]|1[0-2]))\.sqlite$/;
+
+/** The facts and the state a career file holds, whole or `undefined`. */
+function read(path: string) {
+	const db = new DatabaseSync(path);
+	try {
+		const check = db.prepare("PRAGMA quick_check").all();
+		if (check.length !== 1 || check[0]?.quick_check !== "ok") return undefined;
+		const facts = db
+			.prepare("SELECT position, type, fact FROM facts ORDER BY position")
+			.all();
+		const saved = db.prepare("SELECT position, state FROM state").get();
+		return { facts, saved };
+	} finally {
+		db.close();
+	}
+}
+
+/** Fails unless the file is a career whose state is the sum of its facts. */
+function whole(path: string) {
+	const found = read(path);
+	expect(found, path).toBeDefined();
+	if (!found?.saved) throw new Error("no state");
+	const { facts, saved } = found;
+	expect(facts.map(({ position }) => position)).toEqual(
+		facts.map((_, index) => index),
+	);
+	expect(saved.position).toBe(facts.length);
+	const state = JSON.parse(String(saved.state)) as Toy;
+	const added = facts.filter(({ type }) => type === "toy.added");
+	const last = added.at(-1);
+	expect(state).toEqual({
+		total: last ? (JSON.parse(String(last.fact)) as Toy).total : 0,
+		day: facts.filter(({ type }) => type === "toy.dayEnded").length,
+	});
+	return facts.length;
+}
+
+/** The careers of an image, which `list` and `open` read as the app does. */
+function checkCareers(dir: string, want: Want, creating = false) {
+	const careers = join(dir, "careers");
+	const library = careerLibrary(careers);
+	const listed = library.list();
+	for (const entry of listed) {
+		if (entry.status === "damaged") {
+			// The window of `connect` is judged by its own test, apart.
+			if (creating && !want.created) continue;
+			expect.fail(`${entry.id} is listed but damaged`);
+		}
+		expect(entry.team).toBe(label.team);
+		expect(entry.contentLabel).toBe(label.contentLabel);
+		expect(entry.ironman).toBe(false);
+		const allowed = entry.id === "c1" ? want.career : want.imported;
+		expect(["c1", "c2"]).toContain(entry.id);
+		expect(allowed, `${entry.id} should not exist yet`).toBeDefined();
+		const store = library.open(entry.id);
+		try {
+			expect(allowed).toContain(store.load().position);
+		} finally {
+			store.close();
+		}
+		whole(join(careers, `${entry.id}.sqlite`));
+	}
+	const ids = listed.map(({ id }) => id);
+	if (want.created) expect(ids).toContain("c1");
+	const c1 = listed.find(({ id }) => id === "c1");
+	if (c1?.status === "ok") expect(c1.name).toBe(label.name);
+
+	const copies = join(careers, "backups", "c1");
+	for (const name of safeList(copies))
+		if (COPY.test(name)) whole(join(copies, name));
+
+	const out = join(dir, "out", "c1.rlcareer");
+	const exported = safeList(join(dir, "out")).includes("c1.rlcareer");
+	if (want.exported) {
+		if (want.exportDone)
+			expect(exported, "the exported file went missing").toBe(true);
+		if (exported) expect(want.exported).toContain(whole(out));
+	} else expect(exported).toBe(false);
+}
+
+const safeList = (dir: string) => {
+	try {
+		return readdirSync(dir);
+	} catch {
+		return [];
+	}
+};
+
+/** Everything an app start sweeps away is gone after `removeLeftovers`. */
+function checkRecovery(dir: string, want: Want, creating = false) {
+	const careers = join(dir, "careers");
+	careerLibrary(careers).removeLeftovers();
+	const left = readdirSync(careers, { recursive: true }).map(String);
+	expect(left.filter((name) => /\.tmp|\.part/.test(name))).toEqual([]);
+	checkCareers(dir, want, creating);
+}
+
+type Op =
+	| { kind: "save"; n: number }
+	| { kind: "reopen" }
+	| { kind: "export" }
+	| { kind: "restore"; pick: number }
+	| { kind: "import" };
+
+const op: fc.Arbitrary<Op> = fc.oneof(
+	{
+		weight: 4,
+		arbitrary: fc
+			.integer({ min: 1, max: 5 })
+			.map((n) => ({ kind: "save" as const, n })),
+	},
+	{ weight: 1, arbitrary: fc.constant({ kind: "reopen" as const }) },
+	{ weight: 2, arbitrary: fc.constant({ kind: "export" as const }) },
+	{
+		weight: 2,
+		arbitrary: fc.nat(3).map((pick) => ({ kind: "restore" as const, pick })),
+	},
+	{ weight: 1, arbitrary: fc.constant({ kind: "import" as const }) },
+);
+
+/** Plays `ops`, with a crash image before every write, and returns them. */
+async function play(root: string, ops: readonly Op[]) {
+	const careers = join(root, "careers");
+	const out = join(root, "out");
+	mkdirSync(out);
+	const library: CareerLibrary = careerLibrary(careers, () => new Date(0));
+	const want: Want = {
+		created: false,
+		career: [],
+		exported: undefined,
+		exportDone: false,
+		imported: undefined,
+	};
+	const into = mkdtempSync(join(tmpdir(), "rift-crash-"));
+	arm(root, into, () => ({ ...want }));
+	let images: Image<Want>[];
+	try {
+		const start = openSession(1, { total: 0, day: 0 });
+		const first = toy.handle(start, add(start, 1)).session;
+		want.career = [first.position];
+		let file: CareerFile = library.create("c1", {
+			meta,
+			content,
+			record: recordOf(first, monthly),
+			label,
+		});
+		want.created = true;
+		let session: Session<Toy> = first;
+		const exportFile = join(out, "c1.rlcareer");
+
+		for (const next of ops) {
+			if (next.kind === "save") {
+				const handled = toy.handle(session, add(session, next.n)).session;
+				want.career = [session.position, handled.position];
+				file.save(recordOf(handled, monthly, session.state));
+				session = handled;
+				want.career = [session.position];
+				await file.backedUp();
+			} else if (next.kind === "reopen") {
+				file.close();
+				file = library.open("c1");
+			} else if (next.kind === "export") {
+				want.exported = [...(want.exported ?? []), session.position];
+				await library.export("c1", exportFile);
+				want.exported = [session.position];
+				want.exportDone = true;
+			} else if (next.kind === "restore") {
+				await file.backedUp();
+				file.close();
+				const copies = library.backups("c1");
+				const copy = copies[next.pick % Math.max(1, copies.length)];
+				if (copy) {
+					const copied = read(
+						join(careers, "backups", "c1", `${copy.copy}.sqlite`),
+					);
+					want.career = [session.position, Number(copied?.saved?.position)];
+					await library.restore("c1", copy.copy);
+				}
+				file = library.open("c1");
+				const loaded = file.load();
+				session = {
+					id: 1,
+					position: loaded.position,
+					state: JSON.parse(loaded.state) as Toy,
+					last: loaded.last,
+				};
+				want.career = [session.position];
+			} else if (want.exported && want.imported === undefined) {
+				want.imported = want.exported;
+				library.import("c2", exportFile);
+			}
+		}
+		file.close();
+		images = disarm<Want>();
+	} catch (error) {
+		disarm();
+		throw error;
+	}
+	return { images, into };
+}
+
+describe("a career killed at any write (#975)", () => {
+	it("is whole, or absent, wherever the process dies", async () => {
+		let points = 0;
+		await fc.assert(
+			fc.asyncProperty(
+				fc.array(op, { minLength: 1, maxLength: 8 }),
+				async (ops) => {
+					const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
+					let into: string | undefined;
+					try {
+						const played = await play(root, ops);
+						into = played.into;
+						for (const { dir, want } of played.images) {
+							checkCareers(dir, want, true);
+							checkRecovery(dir, want, true);
+						}
+						points += played.images.length;
+						expect(played.images.length).toBeGreaterThan(0);
+					} finally {
+						await rm(root, { recursive: true, force: true, maxRetries: 10 });
+						if (into)
+							await rm(into, { recursive: true, force: true, maxRetries: 10 });
+					}
+				},
+			),
+			{ numRuns: 6 },
+		);
+		expect(points).toBeGreaterThan(100);
+	}, 120_000);
+
+	// KNOWN BUG, reported on #975: `connect` creates `c1.sqlite` empty before
+	// the transaction that fills it, so a process killed in between leaves a
+	// listed, damaged career. It fails now; when it is fixed, `it.fails` turns
+	// red and this becomes a plain `it` and `creating` goes from the checks.
+	it.fails("lists no damaged career when it dies while creating", async () => {
+		const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
+		let into: string | undefined;
+		try {
+			const played = await play(root, []);
+			into = played.into;
+			for (const { dir, want } of played.images)
+				if (!want.created) checkCareers(dir, want);
+		} finally {
+			await rm(root, { recursive: true, force: true, maxRetries: 10 });
+			if (into)
+				await rm(into, { recursive: true, force: true, maxRetries: 10 });
+		}
+	});
+});
