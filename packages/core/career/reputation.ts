@@ -106,11 +106,22 @@ export function reputation({
 	return { value, seasons: seasons.slice(-WINDOW).length, parts };
 }
 
+/** What a day without a club takes off the ceiling of the offers. */
+const WAIT_DROP_PER_DAY = 50;
+/** The ceiling never goes under this, so there are always some offers. */
+const MIN_OFFER_LEVEL = 2500;
+
 /**
  * The best club level (same 0 to 10,000 scale as a league's) that may be
- * offered to `value` (R4): it never goes down as the reputation goes up.
+ * offered to `value` after `waitedDays` sacked (R4, O13): it never goes down
+ * as the reputation goes up, and goes down the longer the user waits.
  */
-export const maxOfferLevel = (value: number) => clamp(value, 0, REPUTATION_MAX);
+export const maxOfferLevel = (value: number, waitedDays = 0) =>
+	clamp(
+		clamp(value, 0, REPUTATION_MAX) - waitedDays * WAIT_DROP_PER_DAY,
+		MIN_OFFER_LEVEL,
+		REPUTATION_MAX,
+	);
 
 // What the facts say (R3).
 
