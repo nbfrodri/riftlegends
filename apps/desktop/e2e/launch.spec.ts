@@ -167,7 +167,9 @@ test("T3: loads both bundled Caja fonts while offline", async ({
 	expect(loaded).toEqual(
 		expect.arrayContaining(["Unbounded Variable", "Archivo Variable"]),
 	);
-	expect(requests.filter((url) => !/^(file:|rift-asset:)/.test(url))).toEqual([]);
+	expect(requests.filter((url) => !/^(file:|rift-asset:)/.test(url))).toEqual(
+		[],
+	);
 });
 
 test("visual readiness rejects missing Caja fonts even when the font set is ready", async ({
