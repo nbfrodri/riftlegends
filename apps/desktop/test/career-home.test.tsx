@@ -241,6 +241,12 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 	const recent = within(screen.getByRole("region", { name: "Últimas series" }));
 	const played = recent.getAllByRole("button");
 	expect(played).toHaveLength(5);
+	// #1169: each competition carries its league logo, decorative, or the
+	// generic trophy; the row keeps its accessible name (the button's label).
+	for (const row of played) {
+		const logo = row.querySelector('span[aria-hidden="true"] [role="img"]');
+		expect(logo, row.getAttribute("aria-label") ?? "").toBeTruthy();
+	}
 	await user.click(played[0] as HTMLElement);
 	expect(router.state.location.pathname).toMatch(/^\/carrera\/serie\//);
 

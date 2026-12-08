@@ -162,7 +162,7 @@ export interface LanePlayer {
  * The champion a player played most in these games; on a tie, the one of
  * their best-rated game (#437).
  */
-export function mostPlayed(
+function mostPlayed(
 	games: readonly GameResult[],
 	player: string,
 ): string | undefined {

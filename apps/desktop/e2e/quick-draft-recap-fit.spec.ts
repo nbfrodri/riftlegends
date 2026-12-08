@@ -34,7 +34,16 @@ async function expectRecapSizedToMaps(page: Page, maps: number) {
 			row.getBoundingClientRect(),
 		);
 		const last = rows.at(-1);
+		// #1170: space above and under each row's «Ver» button.
+		const buttons = [...el.querySelectorAll("tbody tr")].map((row) => {
+			const box = row.getBoundingClientRect();
+			const button = row.querySelector("button")?.getBoundingClientRect();
+			return button
+				? { top: button.top - box.top, bottom: box.bottom - button.bottom }
+				: { top: -1, bottom: -1 };
+		});
 		return {
+			buttons,
 			heights: rows.map((box) => Math.round(box.height)),
 			below: section && last ? Math.round(section.bottom - last.bottom) : -1,
 		};
@@ -47,6 +56,17 @@ async function expectRecapSizedToMaps(page: Page, maps: number) {
 		Math.max(...measured.heights) - Math.min(...measured.heights),
 		`rows differ, ${where}`,
 	).toBeLessThanOrEqual(2);
+	// #1170: «Ver» sits in the middle of its row, with room above and under it.
+	for (const { top, bottom } of measured.buttons) {
+		const gaps = `above ${top} and under ${bottom}, ${where}`;
+		expect(Math.min(top, bottom), `«Ver» gap ${gaps}`).toBeGreaterThanOrEqual(
+			5,
+		);
+		expect(
+			Math.abs(top - bottom),
+			`«Ver» not centred, ${gaps}`,
+		).toBeLessThanOrEqual(2);
+	}
 	// Nothing empty under the rows: only the panel's own padding.
 	expect(measured.below, `space under the rows, ${where}`).toBeLessThanOrEqual(
 		16,
