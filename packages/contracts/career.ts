@@ -42,7 +42,17 @@ export const careerCommands = defineCommands({
 		content: contentSet.default("real"),
 		/** Root seed of the career's RNG (plan 05). */
 		seed: uint32,
+		/**
+		 * Whether the board can sack the user (plan 14 §6, D1). It is fixed
+		 * for the career, and on unless the user turns it off.
+		 */
+		sacking: z.boolean().default(true),
 	}),
+	/**
+	 * Turns the sacking option on in a career saved before it existed, once
+	 * (plan 14 §6, D11 and I6). No command turns it off.
+	 */
+	"career.enableSacking": z.strictObject({}),
 	...seasonCommands,
 });
 
@@ -220,6 +230,8 @@ const factCatalog = defineFacts({
 		team: teamId,
 		content: contentSet,
 		seed: uint32,
+		/** Absent in the careers created before the option (plan 14 §6). */
+		sacking: z.boolean().optional(),
 		/** Version of the app that created the career. */
 		gameVersion: z.string().min(1).max(64),
 		contentVersion: uint32,
@@ -227,6 +239,8 @@ const factCatalog = defineFacts({
 		/** Version of the career's tables (`packages/persistence`). */
 		schemaVersion: version,
 	},
+	/** The user turned the sacking option on (plan 14 §6, I6). */
+	"career.sackingEnabled": {},
 	/**
 	 * The career saved with other rules goes on with this app's (plan 13,
 	 * P8): its earlier facts stay as they were played.
