@@ -5,7 +5,7 @@ import type {
 	CareerPlayerRecords,
 	CareerTeams,
 	CareerTrajectory,
-} from "./career";
+} from "./career/index";
 import type {
 	BracketView,
 	competitionCommands,

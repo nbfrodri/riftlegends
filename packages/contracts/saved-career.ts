@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { boardObjective, careerId, teamId } from "./career";
+import { boardObjective, careerId, teamId } from "./career/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
 
 // What a career's file must hold before the core reads it (#966): its state as
