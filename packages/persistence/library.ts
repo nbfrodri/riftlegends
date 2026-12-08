@@ -40,6 +40,7 @@ import {
 	forgetProjections,
 	MAX_IMPORT_BYTES,
 	uniqueName,
+	unpackImport,
 } from "./transfer";
 
 // The career library (plan 28, #804): the careers of one folder, each in
@@ -419,7 +420,8 @@ export function careerLibrary(
 			const part = `${path}.part`;
 			const invalid = () => new CareerFileError("career-invalid", id);
 			try {
-				if (!copyImport(from, part, maxBytes)) throw invalid();
+				if (!copyImport(from, part, maxBytes) || !unpackImport(part, maxBytes))
+					throw invalid();
 				const checked = checkImport(part);
 				if (checked.status !== "ok")
 					throw new CareerFileError(checked.status, id);
