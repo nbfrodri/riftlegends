@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -173,8 +173,22 @@ export const storedFacts = (path: string) =>
 			.all(),
 	) as { position: number; type: string; fact: string }[];
 
-/** A fresh directory per test, removed after it. */
-export const tempDir = (): (() => string) => {
+/**
+ * Where the tests' folders go (#1207). A career write waits for fsync, which
+ * on a shared runner's disk can take seconds, and no test checks what fsync
+ * leaves on a real disk: where Linux has /dev/shm (memory), they go there.
+ * The benches time the disk, so they keep the system's temporary folder.
+ */
+export const tempRoot = ({
+	shm = existsSync("/dev/shm"),
+	disk = false,
+}: {
+	shm?: boolean;
+	disk?: boolean;
+} = {}) => (shm && !disk ? "/dev/shm" : tmpdir());
+
+/** A fresh directory per test, removed after it; `disk` as in `tempRoot`. */
+export const tempDir = ({ disk = false } = {}): (() => string) => {
 	let dir: string | undefined;
 	afterEach(async () => {
 		// On Windows a copy dropped by a close holds its file until the event
@@ -183,7 +197,7 @@ export const tempDir = (): (() => string) => {
 		dir = undefined;
 	});
 	return () => {
-		dir ??= mkdtempSync(join(tmpdir(), "rift-persistence-"));
+		dir ??= mkdtempSync(join(tempRoot({ disk }), "rift-persistence-"));
 		return dir;
 	};
 };
