@@ -36,6 +36,7 @@ const dragon = contestOf(CONTEST_IDS.dragon);
 const herald = contestOf(CONTEST_IDS.herald);
 const baron = contestOf(CONTEST_IDS.baron);
 const grub = contestOf(CONTEST_IDS.grub);
+const elder = contestOf(CONTEST_IDS.elder);
 
 /** `kind` taken by blue at `second` of `minute`. */
 const taken = (
@@ -159,5 +160,75 @@ describe("objectives at their exact second (#904)", () => {
 		]);
 		expect(nexusTowersDown(fell.red, at(28, 39))).toBe(1);
 		expect(nexusTowersDown(fell.red, at(28, 40))).toBe(0);
+	});
+});
+
+// The elder dragon comes six minutes after the second of the dragon that gave
+// a side its soul, and six minutes after it is taken; without a soul there is
+// none, and it has no time of its own (plan 35, #905).
+describe("the elder after the soul (#905)", () => {
+	/** Blue with three dragons and red with `red`, at `minute`. */
+	const threeDrakes = (minute: number, red = 0): MatchState => {
+		const state = inMinute(minute);
+		return {
+			...state,
+			blue: { ...state.blue, dragons: 3 },
+			red: { ...state.red, dragons: red },
+		};
+	};
+	/** Blue's soul taken at `second` of `minute`. */
+	const soulAt = (minute: number, second: number) =>
+		applyEvents(threeDrakes(minute), [taken("dragon", minute, second)]);
+
+	it("O15 · the rules give the elder a respawn and no time of its own", () => {
+		expect(rules.objectives.elder).toEqual({ respawn: 360 });
+	});
+
+	it("O5 · a soul at 18:00 brings the elder at 24:00, one at 40:00 at 46:00", () => {
+		const early = soulAt(19, 0);
+		expect(early.blue.dragons).toBe(4);
+		expect(early.objectives.elder).toBe(at(25, 0));
+		expect(objectiveUp(inMinute(25, early), "elder", at(24, 59))).toBe(false);
+		expect(objectiveUp(inMinute(25, early), "elder", at(25, 0))).toBe(true);
+		expect(soulAt(41, 0).objectives.elder).toBe(at(47, 0));
+	});
+
+	it("O5 · the elder is contested from the second it spawns, inside its minute", () => {
+		const soul = soulAt(19, 20);
+		for (let minute = 19; minute <= 24; minute++) {
+			expect(elder.due(inMinute(minute, soul))).toBe(false);
+		}
+		expect(elder.due(inMinute(25, soul))).toBe(true);
+		expect(elder.window?.(inMinute(25, soul))).toEqual([20, 60]);
+		expect(elder.window?.(inMinute(26, soul))).toEqual([0, 60]);
+	});
+
+	it("O5 · a taken elder is back six minutes after the second it fell", () => {
+		const soul = soulAt(19, 0);
+		const fell = applyEvents(inMinute(26, soul), [taken("elder", 26, 30)]);
+		expect(fell.objectives.elder).toBe(at(32, 30));
+		expect(objectiveUp(inMinute(32, fell), "elder", at(32, 29))).toBe(false);
+		expect(objectiveUp(inMinute(32, fell), "elder", at(32, 30))).toBe(true);
+	});
+
+	it("O5 · without a soul there is no elder, whatever the minute: three dragons each, dragons all game", () => {
+		const level = threeDrakes(30, 3);
+		for (let minute = 30; minute <= 70; minute += 5) {
+			const state = inMinute(minute, level);
+			expect(elder.due(state)).toBe(false);
+			expect(objectiveUp(state, "elder", at(minute, 30))).toBe(false);
+			expect(dragon.due(state)).toBe(true);
+		}
+	});
+
+	it("O5 · a dragon that is not the soul leaves the elder as it was", () => {
+		const third = applyEvents(inMinute(19), [taken("dragon", 19, 0)]);
+		expect(third.objectives.elder).toBe(base().objectives.elder);
+		expect(elder.due(inMinute(60, third))).toBe(false);
+	});
+
+	it("O5 · the soul stops the dragons", () => {
+		const soul = soulAt(19, 0);
+		expect(dragon.due(inMinute(25, soul))).toBe(false);
 	});
 });
