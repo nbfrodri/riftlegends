@@ -40,10 +40,11 @@ describe("schema v1", () => {
 		// v2 adds what the career manager lists (plan 28, #804); v3, the five
 		// attributes of plan 34 (#901); v4, the rules of #904 in the content copy;
 		// v5, the gold of #1115 in it; v6, the sacking option in the state (#1097);
-		// v7, the board history and the sacking in it (#1098).
-		expect(SCHEMA_VERSION).toBe(7);
+		// v7, the board history and the sacking in it (#1098); v8, the gold of an
+		// inhibitor in the content copy (#1133).
+		expect(SCHEMA_VERSION).toBe(8);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 7,
+			schemaVersion: 8,
 			...meta,
 			gameDate: "2026-01-02",
 		});

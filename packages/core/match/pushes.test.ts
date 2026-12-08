@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import { lazy } from "../test/lazy";
+import { SUPER_MINIONS_FROM, superMinions } from "./contests/reach";
 import {
 	pushChance,
 	STRUCTURE_CONTESTS,
@@ -153,7 +154,7 @@ describe("C2 · a push takes the nexus only through the valve", () => {
 	});
 });
 
-describe("E8 · a push takes the first inhibitor only when it closes (#1115)", () => {
+describe("E8 · a push takes the first inhibitor only when it nearly closes (#1115, #1133)", () => {
 	const { closeWithUp, nexusFrom } = content.conversion;
 	/** Red's three towers are down in every lane and its inhibitors stand. */
 	const open = (seed: number, alive: number, minute: number): MatchState => {
@@ -191,8 +192,12 @@ describe("E8 · a push takes the first inhibitor only when it closes (#1115)", (
 		expect(inhibitors(closeWithUp)).toBeGreaterThan(0);
 	});
 
-	it("leaves it against one more: a push needs more than a window", () => {
-		expect(inhibitors(closeWithUp + 1)).toBe(0);
+	it("takes it against one more, as a window does", () => {
+		expect(inhibitors(closeWithUp + 1)).toBeGreaterThan(0);
+	});
+
+	it("leaves it against two more", () => {
+		expect(inhibitors(closeWithUp + 2)).toBe(0);
 	});
 
 	it("takes the next one against any number of defenders once one is down", () => {
@@ -219,5 +224,85 @@ describe("E8 · a push takes the first inhibitor only when it closes (#1115)", (
 	it("takes none before the nexus can fall", () => {
 		expect(inhibitors(0, nexusFrom - 2)).toBe(0);
 		expect(inhibitors(0, nexusFrom - 1)).toBeGreaterThan(0);
+	});
+});
+
+// Plan 38, E9 (#1133): two inhibitors down put super minions in two lanes, and
+// they end the game on their own: the nexus towers and the nexus are open to a
+// push however many defenders are up.
+describe("E9 · super minions open the base to a push with two inhibitors down (#1133)", () => {
+	const fell = at(60, 0);
+	/** Red with all its towers down, its nexus towers standing and `down` inhibitors down. */
+	const sieged = (
+		seed: number,
+		down: number,
+		minute: number,
+		alive = ROLES.length,
+	): MatchState => {
+		const state = createMatch(matchSetup({ seed }));
+		return defended(
+			{
+				...state,
+				minute,
+				red: {
+					...state.red,
+					towers: { top: 3, mid: 3, bot: 3 },
+					inhibitors: {
+						top: down > 0 ? fell : 0,
+						mid: down > 1 ? fell : 0,
+						bot: down > 2 ? fell : 0,
+					},
+					nexusTowers: [0, 0],
+				},
+			},
+			alive,
+			at(minute + 1, 0),
+		);
+	};
+	/** Nexus towers and nexus blue takes from red in the push of `minute`, over many seeds. */
+	const baseTakes = (down: number, minute = 40, alive = ROLES.length) => {
+		let taken = 0;
+		for (let seed = 1; seed <= 200; seed++) {
+			const { events } = playMinute(
+				sieged(seed, down, minute, alive),
+				STRUCTURE_CONTESTS,
+			);
+			taken += events.filter(
+				(e) =>
+					e.side === "blue" &&
+					(e.kind === "nexus" || (e.kind === "tower" && e.tier === 4)),
+			).length;
+		}
+		return taken;
+	};
+
+	it("counts the inhibitors that are down at that second", () => {
+		const loss = (inhibitors: readonly [number, number, number]) => ({
+			towers: { top: 3, mid: 3, bot: 3 },
+			inhibitors: { top: inhibitors[0], mid: inhibitors[1], bot: inhibitors[2] },
+			nexusTowers: [0, 0] as const,
+		});
+		expect(SUPER_MINIONS_FROM).toBe(2);
+		expect(superMinions(loss([fell, 0, 0]), at(40, 0))).toBe(false);
+		expect(superMinions(loss([fell, fell, 0]), at(40, 0))).toBe(true);
+		expect(superMinions(loss([fell, fell, fell]), at(40, 0))).toBe(true);
+		// One of the two is back by then.
+		expect(superMinions(loss([fell, at(40, 0), 0]), at(40, 0))).toBe(false);
+	});
+
+	it("takes nexus towers and the nexus against five defenders", () => {
+		expect(baseTakes(2)).toBeGreaterThan(0);
+		expect(baseTakes(3)).toBeGreaterThan(0);
+	});
+
+	it("does not with one inhibitor down: five defenders hold the base", () => {
+		expect(baseTakes(1)).toBe(0);
+		expect(baseTakes(0)).toBe(0);
+	});
+
+	it("not before the nexus can fall", () => {
+		const { nexusFrom } = content.conversion;
+		expect(baseTakes(2, nexusFrom - 1)).toBe(0);
+		expect(baseTakes(2, nexusFrom + 9)).toBeGreaterThan(0);
 	});
 });

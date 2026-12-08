@@ -440,11 +440,7 @@ describe.each(POOLS)(
 		});
 
 		// K21 on 4,000 games (#1133): on 1,000 seeds the two rates below moved by
-		// up to 5 pp from one block of seeds to the next, so 1,000 hid that the
-		// 3+ dead rate sits 1.2 to 1.9 pp under its floor in three pools and the
-		// closing after an ace 0.5 pp over its limit in one. The misses stay
-		// `test.fails` until the recalibration of #1133
-		// (https://github.com/nbfrodri/riftlegends/issues/1133).
+		// up to 5 pp from one block of seeds to the next.
 		it("K21 · the 4,000 games have enough late fights", () => {
 			expect(
 				big()
@@ -466,7 +462,7 @@ describe.each(POOLS)(
 					timelines.bands.k21.lateFights.bp / 100,
 				),
 			{ max: 12 },
-			pool === "control" ? "misses" : "holds",
+			"holds",
 		);
 
 		bandTest(
@@ -477,7 +473,7 @@ describe.each(POOLS)(
 					timelines.bands.k21.nexus.bp / 100,
 				),
 			{ max: 10 },
-			pool === "real" ? "holds" : "misses",
+			"holds",
 		);
 
 		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
