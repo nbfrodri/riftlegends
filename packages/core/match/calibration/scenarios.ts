@@ -39,6 +39,7 @@ const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
 	) as MatchSetup["blue"]["roles"],
 });
 type Pool = "control" | "packaged" | "real-champions" | "real";
+const laneOf = (role: Role) => (role === "support" ? "bot" : role);
 const primaryPools = (draft: typeof packagedDraftContent) =>
 	ROLES.map((role) =>
 		draft.champions
@@ -199,20 +200,28 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			);
 			const empty = {
 				kills: 0,
+				deaths: 0,
 				assists: 0,
+				/** Lane trades won in the role's lane (the bot's, for the support). */
+				laneWins: 0,
 				goldShare: 0,
 				damageShare: 0,
 				rating: 0,
 				/** Vision score per 30 minutes. */
 				vision: 0,
-				/** CS per minute, from the map at the nexus' second (#1174). */
-				csPerMinute: 0,
+				csPerMinute: 0, // From the map at the nexus' second (#1174).
 			};
 			const line = Object.fromEntries(
 				ROLES.map((role) => [role, { ...empty }]),
 			) as Record<Role, typeof empty>;
 			let kills = 0;
+			for (const e of events.filter((e) => e.kind === "lane"))
+				for (const role of ROLES)
+					if (e.side === side && e.zone === `lane-${laneOf(role)}`)
+						line[role].laneWins++;
 			for (const k of events.flatMap((e) => e.kills)) {
+				const victim = roleOf.get(k.victim);
+				if (victim) line[victim].deaths++;
 				const killer = roleOf.get(k.killer);
 				if (!killer) continue;
 				kills++;
