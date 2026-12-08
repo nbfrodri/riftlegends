@@ -60,22 +60,21 @@ export function TeamSummary({
 				}))
 			: []),
 	];
-	const head = (side: Side, left: boolean) => (
+	// The logo and name sit centred over the team's column of values.
+	const head = (side: Side) => (
 		<th
 			scope="col"
-			className={`px-1.5 py-0.5 font-semibold ${left ? "text-left" : "text-right"} ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
+			className={`px-1.5 py-0.5 text-center font-semibold ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
 		>
-			<span
-				className={`flex items-center gap-2 ${left ? "" : "flex-row-reverse"}`}
-			>
+			<span className="flex items-center justify-center gap-2">
 				<ResultCrest team={game[side]} className="h-5 w-7" />
 				{teamName(options, game[side])}
 			</span>
 		</th>
 	);
-	const value = (side: Side, left: boolean, mine: number, theirs: number) => (
+	const value = (side: Side, mine: number, theirs: number) => (
 		<td
-			className={`px-2 py-0.5 align-middle text-[1.1em] leading-none ${left ? "text-right" : "text-left"}`}
+			className={`px-2 py-0.5 text-center align-middle text-[1.1em] leading-none`}
 		>
 			<span
 				{...(mine > theirs ? { "data-lead": "" } : {})}
@@ -101,15 +100,15 @@ export function TeamSummary({
 			</colgroup>
 			<thead className="bg-surface">
 				<tr>
-					{head(first, true)}
+					{head(first)}
 					<td />
-					{head(second, false)}
+					{head(second)}
 				</tr>
 			</thead>
 			<tbody>
 				{rows.map((row) => (
 					<tr key={row.key} className="border-line border-b">
-						{value(first, true, row[first], row[second])}
+						{value(first, row[first], row[second])}
 						<th
 							scope="row"
 							className="px-1 py-0.5 text-center align-middle font-normal text-muted leading-none"
@@ -135,7 +134,7 @@ export function TeamSummary({
 								</span>
 							</Tooltip>
 						</th>
-						{value(second, false, row[second], row[first])}
+						{value(second, row[second], row[first])}
 					</tr>
 				))}
 			</tbody>
