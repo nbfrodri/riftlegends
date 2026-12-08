@@ -214,3 +214,27 @@ it("scores dashes, blinks and ultimate dashes higher, with diminishing returns",
 	// A blink as the second movement ability: 2 for the second + 2 for the blink.
 	expect(two - one).toBe(4);
 });
+
+// Hybrid champions the tooltip rule cannot classify (#1047). Sources: the
+// League of Legends Wiki ability pages (CC BY-SA, https://wiki.leagueoflegends.com).
+it("pins the damage type of the known hybrids with a manual source", () => {
+	for (const id of ["Kaisa", "Varus", "Corki", "Kayle", "Katarina", "KogMaw"]) {
+		const result = kitTraits(id, ["marksman"], kit("Jinx"));
+		expect(result.profile.damage, id).toBe("mixed");
+		expect(result.sources.damage, id).toBe("manual");
+	}
+});
+
+it("corrects the split of Kai'Sa, whose passive, W and evolved Q/E scale with AP", () => {
+	const kaisa = kitTraits("Kaisa", ["marksman"], kit("Jinx"));
+	expect(kaisa.split).toEqual([60, 40, 0]);
+	expect(kaisa.sources.split).toBe("manual");
+});
+
+it("leaves the champions the rule gets right on the rule", () => {
+	for (const id of ["Yasuo", "Jinx", "Galio"]) {
+		expect(traits(id, ["marksman"]).sources.damage, id).toBe("rule");
+	}
+	expect(traits("Yasuo").profile.damage).toBe("physical");
+	expect(traits("Galio").profile.damage).toBe("magic");
+});
