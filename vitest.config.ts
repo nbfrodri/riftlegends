@@ -69,7 +69,7 @@ const slow: Record<string, string[]> = {
 	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
 	"desktop-dom": [
 		...realCoreScreens,
-		// Imports the whole renderer, router and every screen, cold (#852).
+		// Imports the renderer's entry and its providers, cold (#852, #940).
 		"apps/desktop/test/startup.test.tsx",
 	],
 };
