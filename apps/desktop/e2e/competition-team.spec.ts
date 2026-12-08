@@ -38,3 +38,58 @@ test("the roster opens the player card and Escape gives the focus back", async (
 	await expect(card).toBeHidden();
 	await expect(row).toBeFocused();
 });
+
+// #1077: with games played, the roster shows per-game averages and the
+// summary its key stats; the page still fits without scrolling.
+for (const [width, height] of [
+	[1280, 720],
+	[1366, 768],
+] as const) {
+	test(`the team page with averages fits at ${width}x${height}`, async ({
+		appWindow,
+	}) => {
+		await appWindow.setViewportSize({ width, height });
+		await appWindow
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Sandbox" })
+			.click();
+		await appWindow
+			.getByRole("group", { name: "Advance" })
+			.getByRole("button", { name: "Play day" })
+			.click();
+		await expect(appWindow.getByText(/^Matchday 1 of \d+$/)).toBeVisible({
+			timeout: 30_000,
+		});
+		await appWindow
+			.getByRole("list", { name: "Competitions" })
+			.getByRole("button", { name: /Rift League/ })
+			.click();
+		await appWindow
+			.getByRole("table", { name: "Standings: Regular" })
+			.locator('tr[data-row-id="forge"]')
+			.click();
+		await expect(
+			appWindow.getByRole("heading", { level: 1, name: "Forge" }),
+		).toBeVisible();
+		const roster = appWindow.getByRole("table", { name: "Roster" });
+		await expect(
+			roster.getByRole("cell", { name: /^\d+\.\d\/\d+\.\d\/\d+\.\d$/ }),
+		).toHaveCount(5);
+		for (const label of ["Games won", "Kills per game", "KDA"])
+			await expect(
+				appWindow.getByText(label, { exact: true }).first(),
+			).toBeVisible();
+		// Nothing scrolls sideways: not the page, not the roster.
+		expect(
+			await appWindow
+				.getByRole("main")
+				.evaluate((el) => el.scrollWidth <= el.clientWidth),
+		).toBe(true);
+		expect(
+			await roster.evaluate((el) => {
+				const box = el.closest("[class*='overflow']") ?? el;
+				return box.scrollWidth <= box.clientWidth;
+			}),
+		).toBe(true);
+	});
+}
