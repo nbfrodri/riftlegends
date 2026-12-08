@@ -161,7 +161,8 @@ describe("projections of the career's facts (R1)", () => {
 			fact("career.created", { team: "t1" }),
 			fact("draft.picked", { team: "t1", champion: "ahri" }),
 		]);
-		expect(context).toBeNull();
+		// `career.created` is projected since #1103: the club waits for its season.
+		expect(context).toEqual({ team: "t1", day: 0, year: null, finals: {} });
 		expect(rows).toEqual({
 			honours: [],
 			players: [],

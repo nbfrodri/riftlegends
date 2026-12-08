@@ -23,7 +23,8 @@ export interface ProjectionContext {
 	readonly team: string | null;
 	/** The day of the season reached by the last series recorded. */
 	readonly day: number;
-	readonly year: number;
+	/** `null` between `career.created` and the first season. */
+	readonly year: number | null;
 	/** The last stage of each competition: its first place wins the title. */
 	readonly finals: Readonly<Record<string, string>>;
 }
@@ -158,6 +159,11 @@ export function projectFacts(
 	for (const fact of facts) {
 		if (fact.type === "career.created") {
 			team = String((fact as unknown as { team: string }).team);
+			// Kept in the context, so a batch that ends before the first season
+			// still hands the club on.
+			current = current
+				? { ...current, team }
+				: { team, day: 0, year: null, finals: {} };
 			continue;
 		}
 		if (fact.type === "season.created") {
@@ -170,33 +176,28 @@ export function projectFacts(
 			continue;
 		}
 		// A quick-draft series belongs to no season.
-		if (!current) continue;
+		if (!current || current.year === null) continue;
+		const { year } = current as ProjectionContext & { year: number };
 		if (fact.type === "career.offerAccepted") {
 			const { to } = fact as unknown as { to: string };
 			team = to;
 			current = { ...current, team };
-			trajectory.push({
-				kind: "arrived",
-				year: current.year,
-				team,
-				day: current.day,
-			});
+			trajectory.push({ kind: "arrived", year, team, day: current.day });
 		} else if (fact.type === "career.sacked") {
 			const { reason } = fact as unknown as { reason: string };
 			if (team)
 				trajectory.push({
 					kind: "sacked",
-					year: current.year,
+					year,
 					team,
 					day: current.day,
 					reason,
 				});
 		} else if (fact.type === "career.objectiveResolved") {
 			const { met } = fact as unknown as { met: boolean };
-			if (team)
-				trajectory.push({ kind: "objective", year: current.year, team, met });
+			if (team) trajectory.push({ kind: "objective", year, team, met });
 		} else if (fact.type === "competition.stageFinished") {
-			const { year, finals } = current;
+			const { finals } = current;
 			const { competition, stage, standings } =
 				fact as unknown as StageFinished;
 			const first = standings.find(({ rank }) => rank === 1);
@@ -213,7 +214,6 @@ export function projectFacts(
 					rank: own.rank,
 				});
 		} else if (fact.type === "match.ended") {
-			const { year } = current;
 			const {
 				winner,
 				duration,
@@ -235,7 +235,6 @@ export function projectFacts(
 				players.set(key, row as unknown as PlayerStats);
 			}
 		} else if (fact.type === "competition.seriesRecorded") {
-			const { year } = current;
 			const recorded = fact as unknown as SeriesRecorded;
 			current = { ...current, day: recorded.day };
 			const flip = recorded.teams[0] > recorded.teams[1];

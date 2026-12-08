@@ -89,7 +89,7 @@ const contextOf = (json: string): ProjectionContext =>
 		.strictObject({
 			team: z.string().nullable(),
 			day: z.int(),
-			year: z.int(),
+			year: z.int().nullable(),
 			finals: z.record(z.string(), z.string()),
 		})
 		.parse(JSON.parse(json));
