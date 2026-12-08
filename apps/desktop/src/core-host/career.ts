@@ -41,7 +41,8 @@ import {
 	saveFailure,
 } from "@rift-legends/persistence";
 import { failureOf } from "./careers";
-import type { HostModule, HostResult } from "./host";
+import type { HostResult } from "./host";
+import type { HostModule } from "./module";
 
 // The career sessions of the host (plan 13, #729): each career lives in
 // `<folder>/<id>.sqlite`, every accepted command is on disk before the answer,
