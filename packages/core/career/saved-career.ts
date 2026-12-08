@@ -1,5 +1,4 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
-import type { SeasonContent } from "../competition/handlers";
 import {
 	type Career,
 	type CareerSetup,
@@ -79,7 +78,7 @@ export function saveCareer(
 
 /** What a saved career's JSON gives back, before the host checks it (#966). */
 export const parseCareer = ({ content, state, series }: SavedCareer) => ({
-	content,
+	content: readState(content),
 	state: readState(state),
 	records: readRecords(series),
 });
@@ -90,9 +89,9 @@ export const parseCareer = ({ content, state, series }: SavedCareer) => ({
  */
 export function readCareer(
 	setup: CareerSetup,
-	saved: CheckedCareer & { readonly content: string },
+	saved: CheckedCareer,
 ): CareerState {
-	const content = readState(saved.content) as SeasonContent;
+	const { content } = saved;
 	const { season, ...career } = saved.state;
 	return {
 		setup,

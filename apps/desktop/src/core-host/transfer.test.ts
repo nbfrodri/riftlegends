@@ -212,6 +212,10 @@ describe("files the core refuses to import (X2, X5)", () => {
 			"UPDATE series SET record = '{}'",
 		],
 		[
+			"a content copy with a player without attributes",
+			"UPDATE content SET json = json_remove(json, '$.match.players[0].attributes')",
+		],
+		[
 			"a saved series that names another series",
 			"UPDATE series SET record = json_set(record, '$.id', 'other')",
 		],
