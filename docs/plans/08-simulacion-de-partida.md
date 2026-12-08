@@ -415,7 +415,7 @@ Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque 
 | K7 duración | Por rol, la diferencia de cuota de daño entre partidas de 34 min o más y de menos de 28, a ≤ 1,5 pp de la del pro |
 | Apoyo y ADC | En cada pool, de media el apoyo remata menos y hace menos daño que el ADC; los pesos lo garantizan para cualquier tipo, atributos y duración (test de propiedades) |
 
-**Resultado (`SIM_VERSION` 34, 1.000 partidas por pool).** Todas las bandas por tipo y de duración en verde en los pools real y de campeones reales; K6, K7 y K8 por rol siguen en verde en los cuatro pools, salvo la media y el P10 de bajas del top en el de control (fallo esperado, ver arriba). Pool real, antes → después (pro):
+**Resultado (`SIM_VERSION` 34, 1.000 partidas por pool).** Todas las bandas por tipo y de duración en verde en los pools real y de campeones reales; K6, K7 y K8 por rol siguen en verde en los cuatro pools, salvo la media y el P10 de bajas del top en el de control (fallo esperado, ver arriba). Tras traer #905 (`SIM_VERSION` 35), la calibración completa da el mismo veredicto en cada banda; el único fallo esperado nuevo es el del anciano de #905. Pool real, antes → después (pro), medido con la 34:
 
 | Celda | Bajas % | Daño % |
 | --- | --- | --- |
