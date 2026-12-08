@@ -188,3 +188,105 @@ describe("projections of a copy of the career (#859)", () => {
 		expect(projections(copy)).toEqual(folded());
 	});
 });
+
+describe("queries that read only their rows (#1166)", () => {
+	/** Replaces `table` with one row of NULLs, which a read that parses it refuses. */
+	const unconstrained = (path: string, table: string) => {
+		edit(
+			path,
+			`CREATE TABLE ${table}_bad AS SELECT * FROM ${table} WHERE 0;
+			DROP TABLE ${table}; ALTER TABLE ${table}_bad RENAME TO ${table};
+			INSERT INTO ${table} DEFAULT VALUES;`,
+		);
+	};
+
+	it("headToHead gives the pair's row, as the full read does, in either order", () => {
+		const path = save(file(), [100]);
+		const expected = folded().headToHead;
+		const store = openCareer(path);
+		try {
+			for (const row of expected) {
+				const [a, b] = row.teams;
+				expect(store.headToHead(row.year, a, b)).toEqual(row);
+				expect(store.headToHead(row.year, b, a)).toEqual(row);
+			}
+			expect(store.headToHead(1900, "nobody", "else")).toBeUndefined();
+		} finally {
+			store.close();
+		}
+	});
+
+	it("playerStats gives the rows of the players asked, as the full read does", () => {
+		const path = save(file(), [100]);
+		const all = folded().players;
+		const names = [...new Set(all.map(({ player }) => player))];
+		const some = names.slice(0, 2);
+		expect(some.length).toBe(2);
+		const store = openCareer(path);
+		try {
+			expect(store.playerStats(some)).toEqual(
+				all.filter(({ player }) => some.includes(player)),
+			);
+			expect(store.playerStats([])).toEqual([]);
+			expect(store.playerStats(["nobody"])).toEqual([]);
+		} finally {
+			store.close();
+		}
+	});
+
+	it("trajectoryRows gives the trajectory and honours, as the full read does", () => {
+		const path = save(file(), [100]);
+		const { trajectory, honours } = folded();
+		const store = openCareer(path);
+		try {
+			expect(store.trajectoryRows()).toEqual({ trajectory, honours });
+		} finally {
+			store.close();
+		}
+	});
+
+	it("headToHead does not read the player or trajectory tables", () => {
+		const path = save(file(), [100]);
+		const row = folded().headToHead[0];
+		if (!row) throw new Error("no head-to-head");
+		unconstrained(path, "projections_players");
+		unconstrained(path, "projections_trajectory");
+		const store = openCareer(path);
+		try {
+			const [a, b] = row.teams;
+			expect(store.headToHead(row.year, a, b)).toEqual(row);
+		} finally {
+			store.close();
+		}
+	});
+
+	it("playerStats does not read the head-to-head, honours or trajectory tables", () => {
+		const path = save(file(), [100]);
+		const [first] = folded().players;
+		if (!first) throw new Error("no players");
+		for (const table of [
+			"projections_head_to_head",
+			"projections_honours",
+			"projections_trajectory",
+		])
+			unconstrained(path, table);
+		const store = openCareer(path);
+		try {
+			expect(store.playerStats([first.player]).length).toBeGreaterThan(0);
+		} finally {
+			store.close();
+		}
+	});
+
+	it("trajectoryRows does not read the player or head-to-head tables", () => {
+		const path = save(file(), [100]);
+		unconstrained(path, "projections_players");
+		unconstrained(path, "projections_head_to_head");
+		const store = openCareer(path);
+		try {
+			expect(store.trajectoryRows().trajectory.length).toBeGreaterThan(0);
+		} finally {
+			store.close();
+		}
+	});
+});

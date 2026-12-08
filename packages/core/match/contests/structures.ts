@@ -17,7 +17,7 @@ import {
 import { effectiveHealth } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
-import { type Reach, reach, SHORT } from "./reach";
+import { pushReach, type Reach, SHORT } from "./reach";
 
 /**
  * First minute teams push for structures: the 16th, from 15:00, when the
@@ -218,7 +218,7 @@ const push: Contest = {
 				lost[loser],
 				lane,
 				fall,
-				reach(state, winner, fall, 0),
+				pushReach(state, winner, lost[loser], fall),
 			);
 			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
 			const taken = structureEvent(
