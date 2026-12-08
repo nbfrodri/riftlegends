@@ -134,6 +134,11 @@ describe("projections saved with each command (R1)", () => {
 		);
 	}, 60_000);
 
+	it("do not depend on the batch: the club survives a cut right after career.created", () => {
+		const cut = log.findIndex(({ type }) => type === "season.created");
+		expect(projections(save(file(), [cut], [true]))).toEqual(folded());
+	});
+
 	it("are rebuilt from the facts on opening a career saved without them", () => {
 		const path = save(file(), [10, 200, 1000]);
 		const facts = storedFacts(path);
