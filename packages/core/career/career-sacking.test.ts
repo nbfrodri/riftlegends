@@ -1,0 +1,173 @@
+import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import type { Career, CareerState } from "./career";
+import { careerCore, type Fact, playToTheEnd } from "./career.fixtures";
+import {
+	careerContent,
+	parseCareer,
+	readCareer,
+	saveCareer,
+} from "./saved-career";
+
+// Plan 14 §6.2, D7, D8, D10 and the data of T4: the verdicts move the board's
+// trust, a zero sacks the user in the block that resolves the last objective,
+// and a sacked user has no club to play with.
+
+// In this seed the fictional league's only objective is missed (a grave failure).
+const missed = { team: "forge", content: "fictional", seed: 2 } as const;
+const met = { team: "forge", content: "fictional", seed: 1 } as const;
+
+/** A career whose earlier season history is `history`. */
+const withHistory = (game: ReturnType<typeof careerCore>, history: unknown) => {
+	const { state } = game.session();
+	const { career } = state;
+	if (!career) throw new Error("no career");
+	game.restore({
+		...game.session(),
+		state: { ...state, career: { ...career, history } as Career },
+	});
+};
+
+const earlier = [{ season: 2025, objectives: [{ id: "x", met: true }] }];
+
+/** Plays the season and returns each block of facts. */
+const play = (game: ReturnType<typeof careerCore>, team: string) => {
+	const blocks: Fact[][] = [];
+	playToTheEnd(
+		{
+			...game,
+			send: (kind, payload) => {
+				const facts = game.send(kind, payload);
+				blocks.push(facts);
+				return facts;
+			},
+		},
+		team,
+	);
+	return blocks;
+};
+
+describe("D7 sacked with the last verdict", () => {
+	it("emits career.sacked once, after the verdict in the same block", () => {
+		const game = careerCore();
+		game.send("career.create", missed);
+		withHistory(game, earlier);
+		const blocks = play(game, "forge");
+		const withVerdict = blocks.filter((facts) =>
+			facts.some(({ type }) => type === "career.objectiveResolved"),
+		);
+		expect(withVerdict).toHaveLength(1);
+		const types = withVerdict[0]?.map(({ type }) => type) ?? [];
+		expect(types.at(-1)).toBe("career.sacked");
+		expect(types.indexOf("career.objectiveResolved")).toBe(types.length - 2);
+		const sacked = blocks.flat().filter(({ type }) => type === "career.sacked");
+		expect(sacked).toHaveLength(1);
+		expect(sacked[0]).toMatchObject({ season: 2026, reason: "grave" });
+		expect(careerFacts.schema.safeParse(sacked[0]).success).toBe(true);
+		expect(game.session().state.career?.sacked).toEqual({
+			season: 2026,
+			reason: "grave",
+		});
+	});
+
+	it("does not sack when the objective is met", () => {
+		const game = careerCore();
+		game.send("career.create", met);
+		withHistory(game, earlier);
+		const facts = play(game, "forge").flat();
+		expect(facts.some(({ type }) => type === "career.sacked")).toBe(false);
+	});
+
+	it("does not sack with the option off, whatever the verdicts", () => {
+		const game = careerCore();
+		game.send("career.create", { ...missed, sacking: false });
+		withHistory(game, earlier);
+		const facts = play(game, "forge").flat();
+		expect(facts.some(({ type }) => type === "career.objectiveResolved")).toBe(
+			true,
+		);
+		expect(facts.some(({ type }) => type === "career.sacked")).toBe(false);
+	});
+});
+
+describe("D10 no sacking in the first season", () => {
+	it("keeps the user in the first season of the career, trust zero or not", () => {
+		const game = careerCore();
+		game.send("career.create", missed);
+		const facts = play(game, "forge").flat();
+		expect(facts.some(({ type }) => type === "career.objectiveResolved")).toBe(
+			true,
+		);
+		expect(facts.some(({ type }) => type === "career.sacked")).toBe(false);
+		expect(game.session().state.career?.sacked).toBeNull();
+		// The meter does show zero: the protection is not a gentler verdict.
+		expect(game.query("career.overview", {}).board).toMatchObject({ trust: 0 });
+	});
+});
+
+describe("D8 a sacked user has no club to play with", () => {
+	const sackedGame = () => {
+		const game = careerCore();
+		game.send("career.create", missed);
+		withHistory(game, earlier);
+		play(game, "forge");
+		return game;
+	};
+
+	it("cannot play series or advance the season", () => {
+		const game = sackedGame();
+		for (const [kind, payload] of [
+			["season.playDay", { day: 1, maxSeries: 1 }],
+			["season.simulateSeries", { series: "any" }],
+			["season.playSeries", { series: "any" }],
+			["draft.ai", {}],
+			["match.play", {}],
+		] as const)
+			expect(game.attempt(kind, payload)).toMatchObject({
+				ok: false,
+				error: { code: "wrong-action" },
+			});
+	});
+
+	it("is still sacked after saving and reading the career back", () => {
+		const game = sackedGame();
+		const { state } = game.session();
+		const content = careerContent(state);
+		const checked = checkSavedCareer(
+			parseCareer({ content, ...saveCareer(state) }),
+		);
+		if (!checked) throw new Error("not a career this build writes");
+		const setup = { ...state.setup };
+		const back: CareerState = readCareer(setup, { ...checked, content });
+		expect(back.career?.sacked).toEqual({ season: 2026, reason: "grave" });
+		expect(back.career?.history).toEqual(earlier);
+	});
+});
+
+describe("T4 the trust meter in the overview", () => {
+	it("shows the trust and what moved it", () => {
+		const game = careerCore();
+		game.send("career.create", missed);
+		expect(game.query("career.overview", {}).board).toMatchObject({
+			trust: 10000,
+			steps: [],
+		});
+		play(game, "forge");
+		const { board } = game.query("career.overview", {}) as {
+			board: {
+				trust: number;
+				steps: { season: number; objectives: unknown[] }[];
+			};
+		};
+		expect(board.trust).toBe(0);
+		expect(board.steps).toMatchObject([
+			{ season: 2026, objectives: [{ id: "rift-league", met: false }] },
+		]);
+	});
+
+	it("has no meter with the option off", () => {
+		const game = careerCore();
+		game.send("career.create", { ...missed, sacking: false });
+		expect(game.query("career.overview", {}).board).toBeUndefined();
+	});
+});
