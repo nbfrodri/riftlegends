@@ -38,8 +38,8 @@ import {
 	exportCareer,
 	forgetProjections,
 	MAX_IMPORT_BYTES,
-	unpackImport,
 	uniqueName,
+	unpackImport,
 } from "./transfer";
 
 // The career library (plan 28, #804): the careers of one folder, each in

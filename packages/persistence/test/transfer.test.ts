@@ -11,8 +11,8 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -157,9 +157,9 @@ describe("exporting a career (X1)", () => {
 		expect(contents(plain)).toEqual(contents(file("c1")));
 		expect(metaOf(plain)).toEqual(metaOf(file("c1")));
 		// A standalone file: opening it does not need a `-wal` next to it.
-		expect(peek(plain, (db) => db.prepare("PRAGMA journal_mode").get())).toEqual(
-			{ journal_mode: "delete" },
-		);
+		expect(
+			peek(plain, (db) => db.prepare("PRAGMA journal_mode").get()),
+		).toEqual({ journal_mode: "delete" });
 		expect(readdirSync(outside()).sort()).toEqual([
 			"c1.rlcareer",
 			"c1.rlcareer.sqlite",
