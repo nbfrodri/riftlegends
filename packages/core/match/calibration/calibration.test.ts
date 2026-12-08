@@ -4,6 +4,7 @@ import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { fictionalMatchContent } from "../fixtures/content";
+import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { paceAggregate } from "./pace";
 import { pressureProbes } from "./pressure";
@@ -146,25 +147,37 @@ describe.each(POOLS)(
 	"C6: calibration with the %s pool",
 	(pool) => {
 		const even = sample(1000, 0, pool);
+		// The bands that sit near their limit are measured on 4,000 games: 1,000
+		// leave ±1.6 pp on a rate, and on P95 of the duration, P10 and P90 of the
+		// winner's lead and the closing rates the 1,000 seeds decided the verdict
+		// (#1133). Shared by K2 P95, K5, K16, K21 and K35.
+		const big = lazy(() => [...even, ...sample(3000, 0, pool, 1000)]);
 
 		it("K5 · with balanced sides, blue wins 50–54 % over 4,000 games", () => {
 			// 1,000 games leave ±1.6 pp of noise, close to half the band, so the
 			// side rate takes 3,000 more (#339).
-			const blue = rate(
-				[...even, ...sample(3000, 0, pool, 1000)],
-				(g) => g.winner === "blue",
-			);
+			const blue = rate(big(), (g) => g.winner === "blue");
 			expect(blue).toBeGreaterThanOrEqual(0.5);
 			expect(blue).toBeLessThanOrEqual(0.54);
 		}, 600_000);
 
-		it("K2 · games last 28–34 min at the median, 90 % within 22–45", () => {
+		it("K2 · games last 28–34 min at the median, 95 % reach at least minute 22", () => {
 			const minutes = even.map((g) => g.minutes);
 			expect(at(minutes, 0.5)).toBeGreaterThanOrEqual(28);
 			expect(at(minutes, 0.5)).toBeLessThanOrEqual(34);
 			expect(at(minutes, 0.05)).toBeGreaterThanOrEqual(22);
-			expect(at(minutes, 0.95)).toBeLessThanOrEqual(45);
 		});
+
+		bandTest(
+			"K2 · 95 % of the games end by minute 45 (4,000 games)",
+			() =>
+				at(
+					big().map((g) => g.minutes),
+					0.95,
+				),
+			{ max: 45 },
+			"holds",
+		);
 
 		it("K3 · a game has 15–30 kills at the median", () => {
 			const kills = at(
@@ -426,29 +439,45 @@ describe.each(POOLS)(
 			});
 		});
 
-		it("K21 · closing after a late ace: the game ends within 60 s in a pro-like share of late fights (pro 62 %) (#530)", () => {
-			const pro = timelines.bands.k21;
-			const late = even.flatMap((g) => g.fights).filter((f) => f.late);
-			expect(late.length).toBeGreaterThan(100);
+		// K21 on 4,000 games (#1133): on 1,000 seeds the two rates below moved by
+		// up to 5 pp from one block of seeds to the next, so 1,000 hid that the
+		// 3+ dead rate sits 1.2 to 1.9 pp under its floor in three pools and the
+		// closing after an ace 0.5 pp over its limit in one. The misses stay
+		// `test.fails` until the recalibration of #1133
+		// (https://github.com/nbfrodri/riftlegends/issues/1133).
+		it("K21 · the 4,000 games have enough late fights", () => {
 			expect(
-				gap(rate(late, (f) => f.closed) * 100, pro.lateFights.bp / 100),
-			).toBeLessThanOrEqual(12);
+				big()
+					.flatMap((g) => g.fights)
+					.filter((f) => f.late).length,
+			).toBeGreaterThan(100);
 		});
 
-		// Misses by 0.8 to 2.6 pp in every pool since the baron and the elder let a
-		// window close against one defender more (C1) and the game ends at the end
-		// of a chain the winner takes with more players up (plan 38, #1115):
-		// expected to fail until the follow-up recalibrates it
-		// (https://github.com/nbfrodri/riftlegends/issues/1133).
 		bandTest(
-			"K21 · the loser has 3+ dead when the nexus falls (pro 79 %)",
+			"K21 · closing after a late ace: the game ends within 60 s in a pro-like share of late fights (pro 62 %), over 4,000 games (#530)",
 			() =>
 				gap(
-					rate(even, (g) => g.deadAtEnd >= 3) * 100,
+					rate(
+						big()
+							.flatMap((g) => g.fights)
+							.filter((f) => f.late),
+						(f) => f.closed,
+					) * 100,
+					timelines.bands.k21.lateFights.bp / 100,
+				),
+			{ max: 12 },
+			pool === "control" ? "misses" : "holds",
+		);
+
+		bandTest(
+			"K21 · the loser has 3+ dead when the nexus falls (pro 79 %), over 4,000 games",
+			() =>
+				gap(
+					rate(big(), (g) => g.deadAtEnd >= 3) * 100,
 					timelines.bands.k21.nexus.bp / 100,
 				),
 			{ max: 10 },
-			"misses",
+			pool === "real" ? "holds" : "misses",
 		);
 
 		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
@@ -540,7 +569,7 @@ describe.each(POOLS)(
 				const clock = (s: number) =>
 					`${(s - (s % 60)) / 60}:${String(s % 60).padStart(2, "0")}`;
 				const firsts = (kind: "firstDragon" | "firstBaron") =>
-					even.flatMap((g) => g.objectives[kind] ?? []);
+					big().flatMap((g) => g.objectives[kind] ?? []);
 				const timing: [
 					"firstDragon" | "firstBaron",
 					"p10" | "p50" | "p90",
@@ -563,22 +592,16 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// The real pool misses the elder by 0.04 pp over its limit; it stays
-				// `test.fails` until the follow-up recalibration
-				// (https://github.com/nbfrodri/riftlegends/issues/1133).
-				for (const [kind, status] of [
-					["soul", "holds"],
-					["elder", pool === "real" ? "misses" : "holds"],
-				] as const) {
+				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
 						() =>
 							gap(
-								rate(even, (g) => g.objectives[kind]) * 100,
+								rate(big(), (g) => g.objectives[kind]) * 100,
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						status,
+						"holds",
 					);
 				}
 			});
@@ -741,50 +764,48 @@ describe.each(POOLS)(
 		});
 
 		describe("K16 · gold lead at the end of the game", () => {
-			const long = even.filter((g) => g.minutes >= 30 && g.minutes <= 34);
-			const leads = even.map(
-				(g) =>
-					g.finalGold[g.winner] -
-					g.finalGold[g.winner === "blue" ? "red" : "blue"],
+			// On 4,000 games, since the P10 and P90 of ~260 games moved by ±1 game.
+			const lead = (g: Game) =>
+				g.finalGold[g.winner] -
+				g.finalGold[g.winner === "blue" ? "red" : "blue"];
+			const long = lazy(() =>
+				big().filter((g) => g.minutes >= 30 && g.minutes <= 34),
 			);
-			const longLeads = long.map(
-				(g) =>
-					g.finalGold[g.winner] -
-					g.finalGold[g.winner === "blue" ? "red" : "blue"],
-			);
+			const leads = lazy(() => big().map(lead));
+			const longLeads = lazy(() => long().map(lead));
 
 			it("the total gold at 30–34 min is within 10 % of the pros", () => {
 				const total = at(
-					long.map((g) => g.finalGold.blue + g.finalGold.red),
+					long().map((g) => g.finalGold.blue + g.finalGold.red),
 					0.5,
 				);
-				expect(long.length).toBeGreaterThan(200);
+				expect(long().length).toBeGreaterThan(200);
 				expect(total).toBeGreaterThanOrEqual(PRO_GOLD.total[1] * 0.9);
 				expect(total).toBeLessThanOrEqual(PRO_GOLD.total[1] * 1.1);
 			});
 
 			it("the winner's median lead at 30–34 min is 7,500–13,000", () => {
-				const median = at(longLeads, 0.5);
+				const median = at(longLeads(), 0.5);
 				expect(median).toBeGreaterThanOrEqual(7500);
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
-				() => at(longLeads, 0.9),
+				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
 				"holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
-				() => at(longLeads, 0.1),
+				() => at(longLeads(), 0.1),
 				{ min: 2000 },
 				"holds",
 			);
 
 			bandTest(
 				"at most 5 % of the winners end behind in gold",
-				() => rate(leads, (lead) => lead < 0),
+				() => rate(leads(), (lead) => lead < 0),
 				{ max: 0.05 },
 				"holds",
 			);
