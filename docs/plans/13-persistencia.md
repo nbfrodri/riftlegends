@@ -369,16 +369,16 @@ Presupuestos que comprueba `season-size.bench`:
 
 ### Crecimiento en varias temporadas (#982)
 
-`season-size.bench` encadena 5 temporadas reales IA contra IA (semillas 9 a 13) en un mismo fichero, con las mismas tablas de arriba. Lo corre `bench.yml` cada semana. El núcleo aún no encadena temporadas (Fase 6), así que cada una es una temporada nueva cuyos hechos y series siguen a los anteriores; el estado guarda solo la abierta, como si las cerradas no se compactaran. No incluye las proyecciones ni la copia del contenido (3,5 MB). Medido el 08-12-2026 (`SIM_VERSION` 32) con el portátil cargado (carga 18), así que las columnas de tiempo solo dan el orden de magnitud.
+`season-size.bench` encadena 5 temporadas reales IA contra IA (semillas 9 a 13) en un mismo fichero, con las mismas tablas de arriba. Lo corre `bench.yml` cada semana. El núcleo aún no encadena temporadas (Fase 6), así que cada una es una temporada nueva cuyos hechos y series siguen a los anteriores; el estado guarda solo la abierta, como si las cerradas no se compactaran. No incluye las proyecciones ni la copia del contenido (3,5 MB). Medido el 08-12-2026 (`SIM_VERSION` 32) en el runner de `bench.yml`, sin carga; los tiempos del portátil, cargado (carga 18), salieron de 112 a 193 ms al guardar y no valen.
 
 | Temporadas | Fichero | Hechos | Series | Estado | Copias (×5) | Guardar, p95 | Abrir |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 53,9 MB | 45,9 MB | 5,7 MB | 1,2 MB | 270 MB | 137 ms | 32 ms |
-| 2 | 105,8 MB | 92,0 MB | 11,4 MB | 1,2 MB | 529 MB | 112 ms | 52 ms |
-| 3 | 158,3 MB | 138,8 MB | 17,2 MB | 1,2 MB | 792 MB | 119 ms | 116 ms |
-| 4 | 210,0 MB | 184,8 MB | 22,9 MB | 1,2 MB | 1,05 GB | 139 ms | 316 ms |
-| 5 | 262,0 MB | 231,0 MB | 28,6 MB | 1,2 MB | 1,31 GB | 193 ms | 187 ms |
+| 1 | 53,9 MB | 45,9 MB | 5,7 MB | 1,2 MB | 270 MB | 20,6 ms | 16 ms |
+| 2 | 105,8 MB | 92,0 MB | 11,4 MB | 1,2 MB | 529 MB | 23,8 ms | 27 ms |
+| 3 | 158,3 MB | 138,8 MB | 17,2 MB | 1,2 MB | 792 MB | 24,4 ms | 40 ms |
+| 4 | 210,0 MB | 184,8 MB | 22,9 MB | 1,2 MB | 1,05 GB | 22,9 ms | 55 ms |
+| 5 | 262,0 MB | 231,0 MB | 28,6 MB | 1,2 MB | 1,31 GB | 20,7 ms | 68 ms |
 
 - **Crece en línea recta: unos 52 MB por temporada.** Los hechos son el 88 % del fichero; las series, el 11 %; el estado no crece. Extrapolando, 10 temporadas son unos 520 MB y, con las 5 copias (3 mensuales, la de antes de restaurar y la de antes de migrar), unos 2,6 GB en disco.
-- **Abrir y guardar:** no hay presupuesto decidido para abrir. El p95 de guardar, medido con el portátil cargado, no es comparable con el de 50 ms de arriba; se repite con poca carga antes de sacar conclusiones.
+- **Guardar no depende del tamaño** (p95 de 21 a 24 ms, dentro del límite de 50 ms): cada comando escribe solo sus hechos y el estado. **Abrir crece con las filas**, de 16 a 68 ms en 5 temporadas, porque la medida lee las series y cuenta los hechos.
 - **Sin presupuesto en el bench:** el plan no fija un límite para el crecimiento, así que el bench solo comprueba que el fichero crece. Pendiente del usuario: decidir si se compactan las temporadas cerradas en resúmenes (con las proyecciones de #855) y si se comprimen las copias. Una opción para decidir: límite de unos 64 MB por temporada cerrada que queda en el fichero (hoy 52 MB).
