@@ -13,6 +13,9 @@ const disabled = (button: Element) =>
  * One listener on the document plays the click for every button in the app
  * (#493), so no button mounts anything of its own (S1). Disabled buttons and
  * those marked `data-silent-click` stay quiet: they play their own sound.
+ * It listens in the capture phase, before React runs the button's handler:
+ * a button that disables itself on click (#956) is already disabled by the
+ * time a bubbling listener sees the event.
  */
 export function ButtonClickSound() {
 	const sounds = useOptionalAssets()?.sounds;
@@ -23,8 +26,8 @@ export function ButtonClickSound() {
 			if (button && !disabled(button) && !button.matches(SILENT))
 				playSound("click");
 		};
-		document.addEventListener("click", onClick);
-		return () => document.removeEventListener("click", onClick);
+		document.addEventListener("click", onClick, true);
+		return () => document.removeEventListener("click", onClick, true);
 	}, []);
 	return null;
 }

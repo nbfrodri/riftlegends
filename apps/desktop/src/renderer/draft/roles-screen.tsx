@@ -172,6 +172,9 @@ function TeamLineup(props: {
 									{ champion: name },
 								)}
 								disabled={props.disabled}
+								// Swapping plays its own sound; stopPropagation no longer
+								// hides the click from the sound layer (#956).
+								data-silent-click
 								onClick={(event) => {
 									event.stopPropagation();
 									props.onSwap?.(role);
