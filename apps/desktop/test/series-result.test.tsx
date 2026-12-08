@@ -1,5 +1,6 @@
 import type { SeriesOptions, SeriesSummary } from "@rift-legends/contracts";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { GameResult } from "../src/renderer/draft/result-data";
 import { GameReport } from "../src/renderer/draft/result-game";
@@ -249,6 +250,34 @@ test("the team summary faces the teams' totals with their logos, blue on the lef
 	expect(
 		row("Towers").getAllByRole("cell")[1]?.querySelector("[data-lead]"),
 	).toBeNull();
+});
+
+test("each summary row shows only its icon, named and with a tooltip (#1083)", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Team summary" }));
+	const user = userEvent.setup();
+	for (const label of ["Kills", "Gold", "Towers", "Dragons", "Barons"]) {
+		const header = table
+			.getByRole("row", { name: new RegExp(label) })
+			.querySelector("th") as HTMLElement;
+		// The name stays for screen readers, hidden; nothing else is written.
+		const visible = [...header.querySelectorAll("*")]
+			.filter((el) => el.children.length === 0 && el.textContent)
+			.filter((el) => !el.closest(".sr-only"));
+		expect(visible, `${label} has no visible text`).toEqual([]);
+		expect(header.querySelector(".sr-only")?.textContent).toBe(label);
+		const trigger = header.querySelector("[data-tooltip]") as HTMLElement;
+		expect(trigger.dataset.tooltip).toBe(label);
+		expect(trigger.getAttribute("tabindex")).toBe("0");
+		expect(trigger.querySelector("svg, img")).toBeTruthy();
+	}
+	const trigger = table
+		.getByRole("row", { name: /Towers/ })
+		.querySelector("[data-tooltip]") as HTMLElement;
+	await user.hover(trigger);
+	expect((await screen.findByRole("tooltip")).textContent).toBe("Towers");
 });
 
 test("without objective counts, the summary keeps kills and gold", async () => {

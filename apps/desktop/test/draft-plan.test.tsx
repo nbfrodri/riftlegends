@@ -8,6 +8,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, test } from "vitest";
+import enCatalog from "../../../packages/i18n/locales/en.json";
 import { AssetsProvider } from "../src/renderer/assets";
 import {
 	DraftSessionProvider,
@@ -16,6 +17,8 @@ import {
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
 import { renderWithDraftCore } from "./draft-core";
 import { fakeAssets } from "./fake-assets";
+
+const en: Record<string, string> = enCatalog;
 
 afterEach(cleanup);
 
@@ -135,7 +138,6 @@ describe("game plan (U12)", () => {
 			expect(radio.closest("label")?.textContent).toContain("Suggested");
 			expect(choice(lever).getAllByText("Suggested")).toHaveLength(1);
 		}
-		expect(screen.getByText("Why this plan")).toBeTruthy();
 		// #680: no second title, intro or lever hints; each option explains itself.
 		expect(screen.queryByRole("heading", { name: /: game plan$/ })).toBeNull();
 		for (const text of [
@@ -145,11 +147,54 @@ describe("game plan (U12)", () => {
 			/^How much your team gambles/,
 		])
 			expect(screen.queryByText(text)).toBeNull();
-		expect(screen.getAllByRole("listitem").length).toBe(plan.causes.length);
-		// Every reason is a sentence, not a raw key.
-		for (const item of screen.getAllByRole("listitem")) {
-			expect(item.textContent).not.toMatch(/^(tempo|objectives|risk)\./);
+	});
+
+	test("each lever lists its reasons as keyword chips; the sentence is in a tooltip (#1085)", async () => {
+		const core = await render();
+		await screen.findByRole("button", { name: "Play" });
+		const plan = await suggestion(core);
+		expect(screen.queryByRole("heading", { name: "Why this plan" })).toBeNull();
+		const user = userEvent.setup();
+		let chips = 0;
+		for (const lever of ["tempo", "objectives", "risk"] as const) {
+			const mine = plan.causes.filter((cause) =>
+				cause.key.startsWith(`${lever}.`),
+			);
+			const fieldset = screen.getByRole("group", { name: group[lever] });
+			const list = within(fieldset).queryByRole("list", {
+				name: "Why this plan",
+			});
+			if (mine.length === 0) {
+				expect(list).toBeNull();
+				continue;
+			}
+			const items = within(list as HTMLElement).getAllByRole("listitem");
+			expect(items).toHaveLength(mine.length);
+			mine.forEach((cause, i) => {
+				const direction = cause.points > 0 ? "up" : "down";
+				const keyword = en[`draft.plan.keyword.${cause.key}.${direction}`];
+				const sentence = en[`draft.plan.cause.${cause.key}.${direction}`];
+				expect(keyword, `keyword for ${cause.key}`).toBeTruthy();
+				const item = items[i] as HTMLElement;
+				// A short keyword with an icon; the sentence is only for the tooltip and screen readers.
+				expect(item.textContent).toContain(keyword);
+				expect(keyword?.length).toBeLessThan(30);
+				expect(keyword).not.toMatch(/[:.]/);
+				expect(item.querySelector("svg[aria-hidden=true]")).toBeTruthy();
+				expect(within(item).getByText(sentence as string).className).toContain(
+					"sr-only",
+				);
+				chips++;
+			});
+			await user.hover(items[0]?.querySelector("[data-tooltip]") as Element);
+			const first = mine[0] as (typeof mine)[number];
+			const tip = await screen.findByRole("tooltip");
+			expect(tip.textContent).toBe(
+				en[`draft.plan.cause.${first.key}.${first.points > 0 ? "up" : "down"}`],
+			);
+			await user.unhover(items[0]?.querySelector("[data-tooltip]") as Element);
 		}
+		expect(chips).toBe(plan.causes.length);
 	});
 
 	test("dragon and baron show their official icons, or the own ones without the cache", async () => {
