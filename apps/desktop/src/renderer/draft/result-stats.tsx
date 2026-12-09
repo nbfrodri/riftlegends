@@ -1,8 +1,8 @@
 import {
-	AlertDialog,
 	AlertDialogCancel,
 	AlertDialogContent,
-	AlertDialogTrigger,
+	Dialog,
+	DialogTrigger,
 } from "@rift-legends/ui-kit/components/alert-dialog";
 import { useTranslation } from "react-i18next";
 import { ResultCrest } from "./result-crest";
@@ -56,13 +56,10 @@ export function Stats({
 							</span>
 						</h2>
 					)}
-					<AlertDialog>
-						<AlertDialogTrigger
-							variant="secondary"
-							className="min-h-0 px-3 py-1"
-						>
+					<Dialog>
+						<DialogTrigger variant="secondary" className="min-h-0 px-3 py-1">
 							{t("draft.result.stats.open")}
-						</AlertDialogTrigger>
+						</DialogTrigger>
 						<AlertDialogContent
 							title={t("draft.result.stats.open")}
 							description={t("draft.result.stats.description", {
@@ -80,7 +77,7 @@ export function Stats({
 								{t("draft.result.stats.close")}
 							</AlertDialogCancel>
 						</AlertDialogContent>
-					</AlertDialog>
+					</Dialog>
 				</div>
 			</div>
 			<TeamSummary game={game} sides={sides} />

@@ -841,6 +841,15 @@ test("the team summary centres each team's header and its values in their column
 // #1202 review: «All stats» also closes on a click outside it, like Escape and
 // Close, and focus returns to its button.
 test("All stats closes on a click on the backdrop and gives focus back to its button", async () => {
+	// Base UI gives focus back after an outside press only where `focus()`
+	// reads `preventScroll`, as Chromium does; jsdom's ignores it.
+	const focus = HTMLElement.prototype.focus;
+	const spy = vi
+		.spyOn(HTMLElement.prototype, "focus")
+		.mockImplementation(function (this: HTMLElement, options) {
+			void options?.preventScroll;
+			focus.call(this, options);
+		});
 	const user = userEvent.setup();
 	await renderInLocale(
 		<GameReport game={tuned()} summary={summary} showWinner />,
@@ -858,4 +867,5 @@ test("All stats closes on a click on the backdrop and gives focus back to its bu
 		expect(screen.queryByRole("dialog", { name: "All stats" })).toBeNull(),
 	);
 	await waitFor(() => expect(document.activeElement).toBe(trigger));
+	spy.mockRestore();
 });
