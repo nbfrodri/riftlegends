@@ -80,7 +80,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
-- Nivel y objetos simplificados (#338, pendiente); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
+- Nivel y objetos simplificados (#338, hecho); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
 - **Salida:** bandas Monte Carlo del plan 08 en verde y goldens con `SIM_VERSION` subida.
 
 #### Orden de trabajo (aprobado el 03-12-2026)
@@ -95,7 +95,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 1 | #1115 | Hecho (07-12). Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cerró #935 y #1109 | #1113, #1114 |
 | 2 | #326 | Hecho (08-12). Bajas y daño por tipo de campeón y duración; la nota por rol ya estaba (#348) | — |
 | 3 | #905 | Hecho (08-12). Anciano seis minutos tras el alma | #904 |
-| 4 | #338 | Nivel y objetos por jugador | #326 |
+| 4 | #338 | Hecho (08-12). Nivel y objetos por jugador; picos pequeños por K16 | #326 |
 | 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |

@@ -8,6 +8,7 @@ import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { matchupProbes } from "./knowledge";
+import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
 import {
@@ -406,6 +407,18 @@ describe.each(POOLS)(
 				{ max: 0.5 },
 				"holds",
 			);
+		});
+
+		it("K41 · each role's median level at minutes 5 to 30 is within 1 of the pro median (#338)", () => {
+			const rows = levelRows(even);
+			expect(rows.length).toBe(30);
+			for (const row of rows) {
+				expect(row.players).toBeGreaterThan(100);
+				expect(
+					gap(row.sim, row.pro),
+					`${row.role} at ${row.minute}: ${row.sim} (pro ${row.pro})`,
+				).toBeLessThanOrEqual(1);
+			}
 		});
 
 		it("K22 · death time: P50 within 5 s of the pros, P10 and P90 within 8 s (#528)", () => {

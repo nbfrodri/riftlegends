@@ -1540,6 +1540,99 @@ Qué se aprendió (pool real, una palanca cada vez):
 | Empujes sin límite de defensores para el primer inhibidor | K19 con más vivos 95 % (pro 67,7) |
 | Oro del pasivo repartido por rol sin recalibrar | K7: la jungla +2,4 pp y top / mid −1,3 pp |
 
+## Ampliación 08-12: nivel y objetos por jugador (#338)
+
+Fase 2 de 3 del cara a cara. Cada jugador sube de nivel con su experiencia y compra objetos genéricos con su oro. Sustituye a la curva de nivel por rol (`rules.levelCurve`, #527) y a la aceleración estimada por minuto (`rules.ultHaste`, #339). El nivel y los objetos pesan poco en las disputas: son picos de poder, no una segunda ventaja de oro.
+
+### Cómo se le explica al jugador
+
+Cada jugador gana experiencia farmeando, con sus bajas y asistencias y con los objetivos de su equipo, y sube de nivel hasta el 18. Morir le hace perder la experiencia de esos segundos, así que quien muere mucho se queda atrás. Con su oro compra objetos de una lista corta según su campeón, y uno defensivo o antisanación según el rival. Ir uno o dos niveles por delante de su rival de rol, o con un objeto más, da una ventaja pequeña en las disputas; los objetos también acortan la recarga de la ulti. En la partida se ven el nivel y los objetos de cada jugador en el cara a cara; en el resultado, los finales.
+
+### Lista de tests
+
+| # | Comportamiento | Casos límite |
+| --- | --- | --- |
+| L1 | El nivel sale de la experiencia acumulada con la tabla del juego (`rules.experience.levels`) y nunca pasa de 18. | 0 de experiencia (nivel 1), umbral exacto y 1 por debajo, más de la del 18. |
+| L2 | Cada jugador gana experiencia por minuto según su rol, por sus bajas y asistencias (según el nivel de la víctima) y por los objetivos de su lado. Un muerto pierde la experiencia de los segundos que está muerto. | Baja sin asistentes, asistentes que se reparten la bolsa con restos, muerte que cruza el minuto, nexo en el segundo 0. |
+| L3 | Propiedad: la experiencia y el nivel nunca bajan a lo largo de una partida. | Muertes, objetivos del rival y partidas largas. |
+| L4 | El tiempo de muerte usa el nivel de la víctima y la ulti sube de rango con el nivel del jugador, no con la curva por rol. | Dos jugadores del mismo rol con distinto nivel; nivel 5 y 6 exactos. |
+| O1 | Cada campeón tiene un build de seis objetos: el principal de su tipo (crítico, luchador, mago, tanque o utilidad), botas en segundo lugar y el resto del principal. | Campeón sin datos (el de su rol), daño mixto, carry mágico. |
+| O2 | El rival cambia el build: armadura contra un equipo de daño físico, resistencia mágica contra uno mágico y un antisanación contra un rival con enchanter. | Reparto justo en el umbral y 1 por debajo; un solo antisanación por equipo; tanques que compran la defensa antes. |
+| O3 | Un jugador tiene los objetos de su build cuyo precio acumulado cubre su oro ganado. Propiedad: más oro nunca da menos objetos. | Oro 0, precio exacto y 1 por debajo, más oro que el build entero. |
+| O4 | La aceleración de la ulti es la suma de la de sus objetos al usarla. | Sin objetos (0) y build completo. |
+| P1 | En una disputa, cada rol vivo en los dos lados suma puntos por los niveles y los objetos que saca a su rival del mismo rol, en proporción a lo que vale ese jugador en la disputa (causas `levels` e `items`). A igual nivel y objetos, cero. | Rival del rol muerto (cuenta en `numbers`, no aquí), lados invertidos, rol con peso 0. |
+| P2 | El snapshot de cada minuto y `match.ended` traen el nivel y los objetos de cada jugador. Los logs antiguos, sin ellos, se leen igual. | Último snapshot al caer el nexo. |
+| K41 | La mediana del nivel de cada rol en los minutos 5, 10, 15, 20, 25 y 30 está a ≤ 1 nivel de la mediana pro (`levelCurve` de las timelines, con el top acotado a 18). | Cuatro pools, 1.000 partidas. |
+| R | Goldens con `SIM_VERSION` subida; K1–K5 y el resto de bandas vigentes en verde sin ensanchar. Carreras guardadas migradas. | Migración repetida, copia sin reglas. |
+
+### Diseño
+
+**Experiencia (`rules.experience`).** En el estado, como el oro (`paid`), una cuenta por jugador (`xp`).
+
+| Fuente | Regla |
+| --- | --- |
+| Tabla | `levels`: experiencia total para los niveles 2 a 18 (280, 660, …, 18.360; cada nivel cuesta 100 más que el anterior). |
+| Farmeo | `farm`: por minuto y rol, al acabar el minuto y solo por los segundos vivo en él. Así el nivel nunca baja: no se cobra por adelantado algo que una muerte quite después. Se calibra con K41. |
+| Baja | El autor gana `kill` × nivel de la víctima antes del evento. |
+| Asistencia | Una bolsa de `assist` × nivel de la víctima, repartida entre los asistentes; el primero se lleva el resto. |
+| Objetivos | `objectives`: cada jugador del lado que lo toma (larva, dragón, heraldo, barón y anciano). |
+
+Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top llega a 19 y 20 desde el minuto 35 por su misión de rol; no se modela, y K41 compara con el top acotado a 18. `kill`, `assist` y `objectives` son estimaciones; `farm` se calibra con K41.
+
+**Objetos (`rules.items`).** Un catálogo corto de objetos genéricos con precio y aceleración de habilidad. La elección es una regla fija del código, sin azar:
+
+| Objeto | Para quién |
+| --- | --- |
+| `crit` | Daño físico con tipo `carry` (tiradores) |
+| `fighter` | El resto del daño físico (luchadores y asesinos) |
+| `mage` | Daño mágico (más mágico que físico en su reparto) |
+| `tank` | Tipos `tank` y `engage` |
+| `utility` | Tipo `enchanter` |
+| `boots` | Todos, el segundo objeto |
+| `armor` / `magicResist` | Contra un rival con al menos el 60 % de su daño físico o mágico (media del reparto de sus cinco campeones). El último objeto; el tanque, el tercero |
+| `antiHeal` | Contra un rival con un enchanter (aproximación hasta que el contenido publique la curación de cada campeón). Uno por equipo: el primer jugador de daño por orden de rol, como cuarto objeto |
+
+- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que había ganado al acabar el último minuto (`banked`). El bucle abona el farmeo de un minuto al empezarlo y una muerte en él quita una parte, así que ese oro aún no compra: un objeto nunca aparece y desaparece (revisión del PR #1224). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
+- **Aceleración.** La ulti usa la suma de la aceleración de los objetos que tiene al usarla: `recarga = round(base × 100 / (100 + aceleración))`, como en #339.
+- **`fullBuildGold`** sigue en 17.000: el build de un tirador cuesta 16.600.
+
+**Picos de poder (`rules.spikes`).** Por cada rol con peso en la disputa y vivo en los dos lados: `puntos del jugador × diferencia × spikes.level / 10.000` (igual con objetos y `spikes.item`). `puntos del jugador` es lo que vale en `numbers` (`playerPoints`). Las dos causas, `levels` e `items`, van en el desglose. Un rival muerto ya cuenta en `numbers`, así que no suma aquí. Valores: un nivel, el 0,25 % de un jugador; un objeto, el 0,5 % (ver el resultado).
+
+**Hechos y contrato.** Los hechos de los eventos no cambian de forma; nivel y objetos se derivan del estado. El snapshot y `match.ended` añaden por jugador `level` y `items` (opcionales: los logs antiguos no los tienen). Sin flujos de azar nuevos.
+
+**Carreras guardadas.** La copia de las reglas cambia de forma: migración `withLevelsAndItems` que quita `levelCurve` y `ultHaste` y pone `experience`, `items` y `spikes` de esta versión, congelados. Carrera congelada del esquema que deja.
+
+**UI.** El cara a cara y el resultado leen los campos nuevos en un issue aparte (diseño visual).
+
+### Resultado (`SIM_VERSION` 37, 4.000 partidas por pool)
+
+- **K41 en verde en los cuatro pools.** Con `farm` por minuto de 540 (top), 420 (jungla), 500 (mid), 400 (ADC) y 260 (support), 25 de las 30 medianas del pool real coinciden con la pro y las otras cinco están a un nivel: el top, uno por detrás en los minutos 15, 20 y 25; la jungla, uno por delante en el 30, y el support, uno por delante en el 15. En los minutos 35 y 40 (fuera de la banda) también cuadran: support 13 y 14 (pro 14 y 15), el resto 17 o 18.
+- **Picos de poder a la cuarta parte de lo previsto** (aprobado por el usuario el 08-12). Con el 1 % y el 2 %, y también con la mitad, la ventaja final de oro del ganador pasaba del P90 pro (K16 P90 del pool real: 20.764 y 20.289, medido sobre `SIM_VERSION` 34): los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos.
+
+Bloque 0 (las semillas de los tests), frente a `main` con `SIM_VERSION` 36 (#906):
+
+| Banda (límite) | Antes (36) | Después (37) |
+| --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.605 | 19.997 |
+| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.236 a 19.737 |
+| K4 remontadas, pool real (15 a 30 %) | 23,5 | 23,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,6 | 76,9 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,8 |
+
+**Tres bloques de semillas** (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), con las mismas medidas en `main`:
+
+| Banda | `main` (36) | Rama (37) |
+| --- | --- | --- |
+| K16 P90, pool real, bloques 4.000 y 8.000 | 20.899 y 20.357 | 20.832 y 20.197 |
+| K16 P90, real-champions, bloques 4.000 y 8.000 | 20.477 y 20.273 | 20.741 y 19.977 |
+| K16 P90, control y packaged, bloque 4.000 | 20.044 y 20.096 | 20.129 y 20.070 |
+| K21 cierre tras exterminio, peor pool y bloque | 74,4 (fuera) | 72,8 |
+| K19 inhibidor con más vivos, peor pool y bloque | 76,9 | 77,3 |
+
+- **K16 P90 al límite.** Pasa en el bloque de los tests (el pool real, a 3 de su límite) y sale fuera en los bloques 4.000 y 8.000, igual que en `main`, que ya lo hacía; se sigue en #1192.
+- **K6 bajas del mid, pool de control.** El test lo juzga con 1.000 partidas y pasa. Con 4.000, el P90 queda a 6,6 pp de la pro en el bloque 0 (límite 6,5; `main` da 5,5) y a 5,5 en los bloques 4.000 y 8.000. Es un escalón de 1/16 de las bajas del equipo, en un pool en que todos los campeones son `carry`.
+- **Resto de bandas** igual que en `main`. Los únicos fallos son los ya aprobados: las bajas del top en el pool de control (K6), las partidas con anciano (K35, #905; en el pool real, del 23,6 al 25,1 %) y las partidas con alma en un bloque de control o de packaged, según la semilla (también fallan en `main`).
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.

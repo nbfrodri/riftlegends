@@ -6,6 +6,7 @@ import { openCareer } from "../index";
 import {
 	withElderAfterSoul,
 	withInhibitorGold,
+	withLevelsAndItems,
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "../rules";
@@ -277,10 +278,54 @@ describe("a saved career of schema v8", () => {
 	});
 });
 
+// The v10 migration (plan 08, #338): each player levels with his own
+// experience and buys items with his gold, so the copy drops the level curve
+// and the haste curve and takes the experience, the items and the spikes of
+// this build.
+
+describe("the content copy with the levels and items of #338", () => {
+	const V9_RULES = {
+		...V4_RULES,
+		levelCurve: { top: [10, 20], jungle: [10, 20] },
+		ultHaste: [0, 0, 10],
+	};
+	const migrated = (rules: object = V9_RULES) =>
+		rulesOf(withLevelsAndItems(copy(rules)));
+	const packaged = packagedMatchContent.rules;
+
+	it("drops the level curve and the haste curve", () => {
+		expect(migrated()).not.toHaveProperty("levelCurve");
+		expect(migrated()).not.toHaveProperty("ultHaste");
+	});
+
+	it("takes the experience, the items and the spikes of this build", () => {
+		expect(migrated().experience).toEqual(packaged.experience);
+		expect(migrated().items).toEqual(packaged.items);
+		expect(migrated().spikes).toEqual(packaged.spikes);
+	});
+
+	it("keeps the rest of the rules", () => {
+		const { experience: _, items: __, spikes: ___, ...rest } = migrated();
+		const { levelCurve: ____, ultHaste: _____, ...kept } = V9_RULES;
+		expect(rest).toEqual(kept);
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withLevelsAndItems(copy(V9_RULES));
+		expect(withLevelsAndItems(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withLevelsAndItems(json)).toBe(json);
+	});
+});
+
 describe.each([
 	["schema-v4.sql", "v4"],
 	["schema-v7.sql", "v7"],
 	["schema-v8.sql", "v8"],
+	["schema-v9.sql", "v9"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
@@ -306,6 +351,15 @@ describe.each([
 	it("opens with the gold of this build, the same as a new career (P3)", () => {
 		const { rules } = open();
 		expect(rules.economy).toEqual(packagedMatchContent.rules.economy);
+	});
+
+	it("opens with the levels and items of this build (#338)", () => {
+		const { rules } = open();
+		expect(rules).not.toHaveProperty("levelCurve");
+		expect(rules).not.toHaveProperty("ultHaste");
+		expect(rules.experience).toEqual(packagedMatchContent.rules.experience);
+		expect(rules.items).toEqual(packagedMatchContent.rules.items);
+		expect(rules.spikes).toEqual(packagedMatchContent.rules.spikes);
 	});
 
 	it("keeps the facts it saved, the series it had started included (P3)", () => {

@@ -165,3 +165,16 @@ function deadAt(
 	}
 	return [...back.values()].filter((at) => at > second).length;
 }
+
+/** Seconds each victim of a game stays down (K22). */
+export const deathTimes = (events: readonly MatchEvent[]) =>
+	events.flatMap((e) =>
+		e.kills.flatMap((k) =>
+			k.respawnAt === undefined
+				? []
+				: [
+						k.respawnAt -
+							((e.minute - 1) * 60 + e.second + (k.fightSecond ?? 0)),
+					],
+		),
+	);

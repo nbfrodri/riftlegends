@@ -157,3 +157,50 @@ export function withElderAfterSoul(json: string): string {
 	rules.objectives.elder = kept;
 	return JSON.stringify(copy);
 }
+
+// The v10 migration (plan 08, #338): each player levels with his experience
+// and buys items with his gold, so the level curve by role and the estimated
+// haste curve leave the rules. Frozen like the migration.
+
+/** Experience of a game: the table of levels 2 to 18 and its sources. */
+const EXPERIENCE = {
+	levels: [
+		280, 660, 1140, 1720, 2400, 3180, 4060, 5040, 6120, 7300, 8580, 9960, 11440,
+		13020, 14700, 16480, 18360,
+	],
+	farm: { top: 540, jungle: 420, mid: 500, bot: 400, support: 260 },
+	kill: 55,
+	assist: 25,
+	objectives: { grub: 25, dragon: 100, herald: 100, baron: 300, elder: 200 },
+};
+/** Price and ability haste of each generic item. */
+const ITEMS = {
+	boots: { cost: 1100, haste: 0 },
+	crit: { cost: 3100, haste: 0 },
+	fighter: { cost: 3100, haste: 15 },
+	mage: { cost: 3000, haste: 15 },
+	tank: { cost: 2800, haste: 10 },
+	utility: { cost: 2300, haste: 20 },
+	armor: { cost: 2700, haste: 0 },
+	magicResist: { cost: 2800, haste: 10 },
+	antiHeal: { cost: 2900, haste: 0 },
+};
+/** What a level and an item over the rival of the same role are worth. */
+const SPIKES = { level: 25, item: 50 };
+
+const levelsSchema = z.looseObject({
+	match: z.looseObject({ rules: z.looseObject({}).optional() }).optional(),
+});
+
+/** The content copy with the levels and items of #338, whatever it had. */
+export function withLevelsAndItems(json: string): string {
+	const copy = levelsSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	delete rules.levelCurve;
+	delete rules.ultHaste;
+	rules.experience = EXPERIENCE;
+	rules.items = ITEMS;
+	rules.spikes = SPIKES;
+	return JSON.stringify(copy);
+}

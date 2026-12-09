@@ -1,5 +1,6 @@
 import {
 	type AiContent,
+	type Item,
 	type MatchContent,
 	type MatchEvent,
 	ROLES,
@@ -17,7 +18,10 @@ import type { ConversionWindow } from "./conversion-window";
 import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
+import { farmExperience, markExperience } from "./experience";
 import { type Form, rollForm } from "./form";
+import { teamBuilds } from "./items";
+import { rosterIds, teamStrategy } from "./lineup";
 import { markStructure, type SideMap } from "./map-state";
 import type { MentalEdge } from "./mental";
 import {
@@ -82,6 +86,8 @@ interface SideContext {
 	readonly ultimates: Readonly<Record<Role, UltKit>>;
 	/** What each role's champion is for the rival's spells (#374). */
 	readonly threats: Readonly<Record<Role, SpellThreat>>;
+	/** The six items each role buys, in order, fixed for the game (#338). */
+	readonly builds: Readonly<Record<Role, readonly Item[]>>;
 }
 
 /** What stays fixed during a game. */
@@ -97,6 +103,8 @@ interface MatchContext {
 	readonly slots: ReadonlyMap<string, Slot>;
 	/** Passive income each role farms in a minute. */
 	readonly farm: readonly number[];
+	/** Experience each role farms in a minute alive (#338). */
+	readonly farmXp: readonly number[];
 }
 
 type SideState = SideEconomy &
@@ -104,6 +112,14 @@ type SideState = SideEconomy &
 	SideMap & {
 		/** Who is down and until when, by role (plan 08, #528). */
 		readonly players: SidePlayers;
+		/** Experience of each player, by role (#338). */
+		readonly xp: readonly number[];
+		/**
+		 * Gold each player has for items, by role: what he had earned when the
+		 * last minute ended. The farm of the minute being played is credited as
+		 * it begins and a death takes part back, so it buys nothing yet (#338).
+		 */
+		readonly banked: readonly number[];
 	};
 
 export interface MatchState {
@@ -122,28 +138,6 @@ export interface MatchState {
 
 export const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
 
-function strategy(match: MatchContent, team: string) {
-	const found = match.teams.find((t) => t.id === team);
-	if (!found) throw new Error(`No match data for team ${team}`);
-	return found.strategy;
-}
-
-function players(draft: AiContent, team: string) {
-	const roster = indexContent(draft).rosters.get(team);
-	const id = (role: Role) => {
-		const player = roster?.get(role);
-		if (!player) throw new Error(`No player for ${team} in ${role}`);
-		return player.id;
-	};
-	return {
-		top: id("top"),
-		jungle: id("jungle"),
-		mid: id("mid"),
-		bot: id("bot"),
-		support: id("support"),
-	};
-}
-
 export function createMatch(setup: MatchSetup): MatchState {
 	const { us, them } = profiles(
 		setup.draft,
@@ -153,12 +147,17 @@ export function createMatch(setup: MatchSetup): MatchState {
 	);
 	// No contest plays minute 0: the form of the day has that stream.
 	const rng = createRng(deriveSeed(setup.seed, SCOPES.match, setup.game, 0, 0));
-	const side = (lineup: Lineup, profile: Profile, which: Side): SideContext => {
+	const { champions } = indexContent(setup.draft);
+	const side = (
+		lineup: Lineup,
+		rival: Lineup,
+		profile: Profile,
+		which: Side,
+	): SideContext => {
 		const mental = setup.mental?.[which] ?? null;
 		// Each player's consistency widens or narrows his roll (F10, #770).
 		const form = rollForm(rng, mental?.variance);
-		const ids = players(setup.draft, lineup.team);
-		const { champions } = indexContent(setup.draft);
+		const ids = rosterIds(setup.draft, lineup.team);
 		const roster = ROLES.map((role) => {
 			const id = ids[role];
 			const player = setup.match.players.find((p) => p.id === id);
@@ -176,7 +175,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 			team: lineup.team,
 			form,
 			mental,
-			strategy: strategy(setup.match, lineup.team),
+			strategy: teamStrategy(setup.match, lineup.team),
 			profile,
 			players: ids,
 			smite: jungler.mechanics + jungler.objectiveControl,
@@ -191,6 +190,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 				ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),
 			) as SideContext["ultimates"],
 			threats: spellThreats(champions, lineup.roles),
+			builds: teamBuilds(champions, lineup.roles, rival.roles),
 			aggression: average("aggression"),
 			positioning: average("positioning"),
 		};
@@ -198,6 +198,8 @@ export function createMatch(setup: MatchSetup): MatchState {
 	const start: Omit<SideState, "players"> = {
 		gold: 0,
 		paid: ROLES.map(() => 0),
+		xp: ROLES.map(() => 0),
+		banked: ROLES.map(() => 0),
 		kills: 0,
 		dragons: 0,
 		grubs: 0,
@@ -212,8 +214,8 @@ export function createMatch(setup: MatchSetup): MatchState {
 	const carried = (lineup: Lineup) =>
 		startPlayers(spellPairs(setup.match, lineup.roles));
 	const { objectives } = setup.match.rules;
-	const blue = side(setup.blue, us, "blue");
-	const red = side(setup.red, them, "red");
+	const blue = side(setup.blue, setup.red, us, "blue");
+	const red = side(setup.red, setup.blue, them, "red");
 	const slots = new Map<string, Slot>();
 	for (const [which, team] of [
 		["blue", blue],
@@ -233,6 +235,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 			red,
 			slots,
 			farm: farmed(setup.match.rules.economy.passive),
+			farmXp: farmExperience(setup.match.rules.experience),
 		},
 		minute: 0,
 		blue: { ...start, players: carried(setup.blue) },
@@ -271,10 +274,11 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 			break;
 	}
 	const players = markSpent(markDeaths(state, e), e);
+	const xp = markExperience(state, e);
 	return {
 		...state,
-		[e.side]: { ...won, players: players[e.side] },
-		[loserSide]: { ...lost, players: players[loserSide] },
+		[e.side]: { ...won, players: players[e.side], xp: xp[e.side] },
+		[loserSide]: { ...lost, players: players[loserSide], xp: xp[loserSide] },
 		objectives,
 		window:
 			e.kind === "fight"

@@ -2,6 +2,7 @@ import { withTwentyFiveAttributes } from "./attributes";
 import {
 	withElderAfterSoul,
 	withInhibitorGold,
+	withLevelsAndItems,
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "./rules";
@@ -105,6 +106,9 @@ UPDATE meta SET
 	// v9 (plan 35, #905): the elder of the rules of the content copy without a
 	// time of its own: it comes after the soul.
 	{ content: withElderAfterSoul },
+	// v10 (plan 08, #338): the experience, items and power spikes of each player
+	// in the rules of the content copy, without the level and haste curves.
+	{ content: withLevelsAndItems },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
