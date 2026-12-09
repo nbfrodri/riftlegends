@@ -246,9 +246,7 @@ test("#502 #876: a bigger face to face, with photo and champion badge grown from
 		);
 		expect(photo?.getAttribute("class")).toMatch(/\bsize-\(--photo\)/);
 		const badge = cell.querySelector<HTMLElement>("[data-part=champion]");
-		expect(badge?.className).toMatch(
-			/\[&_\[role=img\]\]:size-\[calc\(var\(--photo\)\*0\.44\)\]/,
-		);
+		expect(badge?.className).toMatch(/\[&_\[role=img\]\]:size-\(--badge\)/);
 	}
 	// Stat tracks scale with the figures and repeat in reverse across the lane.
 	const table = screen.getByRole("table", { name: "Face to face" });

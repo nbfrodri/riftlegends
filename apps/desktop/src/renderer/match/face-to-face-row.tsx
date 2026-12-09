@@ -144,7 +144,7 @@ function UltBadge({
 				data-ready-in={cooling ? clock : undefined}
 				role="img"
 				aria-label={label}
-				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
+				className={`absolute bottom-0 z-10 flex size-(--badge) translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
 			>
 				<span
 					data-dim
@@ -153,7 +153,7 @@ function UltBadge({
 					<UltIcon
 						champion={champion}
 						name={championName}
-						size="size-[calc(var(--photo)*0.44)]"
+						size="size-(--badge)"
 					/>
 				</span>
 			</span>
@@ -199,47 +199,48 @@ function Player({
 		<span
 			key="photo"
 			data-part="photo"
-			className={`relative row-start-1 flex ${side === "blue" ? "col-start-1 justify-start" : "col-start-3 justify-end"}`}
+			className={`row-start-1 flex flex-col items-center ${side === "blue" ? "col-start-1" : "col-start-3"}`}
 		>
-			<span data-dim className={`flex ${dim}`}>
-				<PlayerPortrait
-					id={line.player}
-					handle={player.handle}
-					size="size-(--photo)"
-				/>
-			</span>
+			{/* Above the photo, never over it (#1202 review). */}
 			{line.level !== undefined && (
-				<span
-					className={`absolute top-0 z-10 flex ${side === "blue" ? "right-0" : "left-0"}`}
-				>
+				<span data-level className="flex h-3 items-center">
 					<ChampionLevel level={line.level} />
 				</span>
 			)}
-			{ult && (
-				<UltBadge
-					timer={ult}
-					champion={player.champion}
-					championName={player.championName}
-					side={side}
-				/>
-			)}
-			{/* Centred on the darkened photo: plain text, readable on it (#1086). */}
-			{dead && (
-				<span
-					data-respawn
-					aria-hidden="true"
-					className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
-				>
-					{respawnIn}
+			<span className="relative flex">
+				<span data-dim className={`flex ${dim}`}>
+					<PlayerPortrait
+						id={line.player}
+						handle={player.handle}
+						size="size-(--photo)"
+					/>
 				</span>
-			)}
+				{ult && (
+					<UltBadge
+						timer={ult}
+						champion={player.champion}
+						championName={player.championName}
+						side={side}
+					/>
+				)}
+				{/* Centred on the darkened photo: plain text, readable on it (#1086). */}
+				{dead && (
+					<span
+						data-respawn
+						aria-hidden="true"
+						className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
+					>
+						{respawnIn}
+					</span>
+				)}
+			</span>
 		</span>,
 		// A small champion badge on the photo's lower inner corner, hanging below it: face and countdown stay clear (#450, #502, #1086).
 		<span
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
+			className={`relative z-10 flex ${line.level === undefined ? "translate-y-[calc(var(--photo)*0.48)]" : "translate-y-[calc(var(--photo)*0.48+6px)]"} self-center ring-2 ring-panel [&_[role=img]]:size-(--badge) [&_[role=img]]:text-[length:calc(var(--badge)*0.43)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)-var(--badge))] justify-self-start" : "col-start-3 mr-[calc(var(--photo)-var(--badge))] justify-self-end"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -270,18 +271,12 @@ function Player({
 				<span className="inline-block max-w-full truncate text-left align-top font-bold text-(--side) text-[clamp(15px,1.05vw,23px)]">
 					{player.handle}
 				</span>
-				<span
-					aria-hidden="true"
-					className="flex min-w-0 items-center justify-center truncate text-[clamp(12px,0.8vw,17px)] text-muted"
-				>
-					<span className="truncate">{player.championName}</span>
-				</span>
-				{/* The vision score has its own line, so the champion's name shows whole (#1086). */}
+				{/* The champion is named by its badge and the tooltip, not again here (#1202 review); the vision score has its own line (#1086). */}
 				{inRow && (
 					<span
 						data-vision
 						aria-hidden="true"
-						className="inline-flex items-center justify-center gap-0.5 text-[clamp(12px,0.8vw,17px)] font-bold text-text tabular-nums"
+						className="flex items-center justify-center gap-0.5 text-[clamp(12px,0.8vw,17px)] font-bold text-text tabular-nums"
 					>
 						<StatIcon stat="vision" size={12} />
 						{vision}
@@ -293,7 +288,7 @@ function Player({
 					</span>
 				)}
 				{line.items !== undefined && (
-					<span className="mt-0.5 flex justify-center">
+					<span className="mt-1 flex justify-center">
 						<ChampionItems items={line.items} />
 					</span>
 				)}

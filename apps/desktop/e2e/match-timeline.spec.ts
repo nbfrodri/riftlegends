@@ -56,7 +56,8 @@ async function expectBigFaceToFace(page: Page) {
 				(row) => row.getBoundingClientRect().height,
 			),
 			photos: cells.map(
-				(c) => box(c.querySelector("[data-part=photo] > *"))?.height ?? 0,
+				(c) =>
+					box(c.querySelector("[data-part=photo] [data-dim]"))?.height ?? 0,
 			),
 			badges: cells.map(
 				(c) =>
@@ -192,15 +193,27 @@ async function expectSpellTextAndChampionClear(page: Page) {
 				return { icon: hit(box, icon), badge: hit(box, badge) };
 			},
 		);
-		const champions = [
-			...table.querySelectorAll(
-				"[data-part=name] > span[aria-hidden]:not([data-vision]) > span:first-child",
-			),
-		].map((name) => ({
-			text: name.textContent,
-			cut: name.scrollWidth > name.clientWidth,
-		}));
-		return { width: innerWidth, clocks, champions };
+		// #1202 review: the champion is named by its badge, not again as text.
+		const champions = table.querySelectorAll(
+			"[data-part=name] > span[aria-hidden]:not([data-vision])",
+		).length;
+		// The level sits above the photo and touches no badge, its own row's or the one above.
+		const badges = [
+			...table.querySelectorAll("[data-part=champion], [data-ult]"),
+		].map((badge) => badge.getBoundingClientRect());
+		const levels = [...table.querySelectorAll("[data-level]")].map((level) => {
+			const box = level.getBoundingClientRect();
+			const photo = level
+				.closest("[data-part=photo]")
+				?.querySelector("[data-dim]")
+				?.getBoundingClientRect();
+			if (!photo) throw new Error("Missing photo");
+			return {
+				above: box.bottom <= photo.top + 0.5,
+				clear: badges.every((badge) => !hit(box, badge)),
+			};
+		});
+		return { width: innerWidth, clocks, champions, levels };
 	});
 	expect(found.clocks.length).toBeGreaterThan(0);
 	for (const { icon, badge } of found.clocks) {
@@ -211,9 +224,12 @@ async function expectSpellTextAndChampionClear(page: Page) {
 			false,
 		);
 	}
-	expect(found.champions).toHaveLength(10);
-	for (const { text, cut } of found.champions)
-		expect(cut, `Champion ${text} cut at ${found.width}px`).toBe(false);
+	expect(found.champions).toBe(0);
+	expect(found.levels).toHaveLength(10);
+	for (const { above, clear } of found.levels) {
+		expect(above, `Level over the photo at ${found.width}px`).toBe(true);
+		expect(clear, `Level touches a badge at ${found.width}px`).toBe(true);
+	}
 }
 
 /** The champion badge covers at most 20 % of the player's photo (#1086). */

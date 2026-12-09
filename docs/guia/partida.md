@@ -142,7 +142,7 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 | --- | --- | --- |
 | Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
-| Cara a cara | K/D/A, CS, oro y visión. El nivel del campeón va sobre la foto y los objetos comprados, debajo de su nombre. Los hechizos y la ulti muestran si están listos o en recarga | Antes de un objetivo, compara niveles y objetos y mira quién tiene ultis y Flash |
+| Cara a cara | K/D/A, CS, oro y visión. El nivel del campeón va encima de la foto y los objetos comprados, debajo del nombre del jugador; el campeón se reconoce por su retrato. Los hechizos y la ulti muestran si están listos o en recarga | Antes de un objetivo, compara niveles y objetos y mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
 | Resultado | «Todas las estadísticas» reúne K/D/A, CS y CS por minuto, oro, daño, visión, participación, **nota** de 0 a 100 y el nivel y los objetos finales de cada jugador | Quién rindió |
 | Diferencias por rol | Puntos de nota y oro de cada rol frente a su rival | Qué línea perdiste |
