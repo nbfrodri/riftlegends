@@ -280,13 +280,13 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Pieza | Qué se hizo |
 | --- | --- |
 | Factor | `matchupKnowledge` en `playerFactors`, una vez por game: `50 + (conocimiento − 50) × tamaño / 14`, con el tamaño del neto de su rol (sin signo) y redondeo mitad hacia par. El contrato admite matchups de ±10 (neto ±20): por encima de 14 cuenta como 14, así que el valor queda en 0–100. El jungla vale 50 (no tiene línea). En el perfil del equipo, la media de los cinco menos 50 (solo cambia los totales de `match.started`) |
-| Peso | **300 %** en la disputa de línea, con la regla de los vivos. Con un neto de 14/3 ≈ 4,7 pesa como Líneas (100 %), y el neto medio del contenido real es 4,8. El factor `matchup` del equipo no cambia |
+| Peso | **300 %** en la disputa de línea, con la regla de los vivos, salvo que un laner muerto cuenta como 50: no tiene matchup que conocer y `numbers` ya lo cuenta, así que un matchup igualado no suma nada aunque falte alguien (revisión del PR). Con un neto de 14/3 ≈ 4,7 pesa como Líneas (100 %), y el neto medio del contenido real es 4,8. El factor `matchup` del equipo no cambia |
 | Desglose | Causa `matchupKnowledge`: «el conocimiento del matchup» / «matchup knowledge», etiqueta «Matchups» / «Matchup know-how» |
-| K32 | Sondas pareadas en `calibration/knowledge.ts`: **+4,4 pp** de disputas de mid ganadas (600 pares; 4,7 con 2.000). Con matchup 0, los 100 pares dan las mismas partidas evento a evento |
-| Regresión | K1–K30 y K35 sin tocar bandas ni otras constantes. Con 4.000 partidas por pool, ninguna banda cambia de veredicto; lo que más se mueve es el P10 de la ventaja del ganador en K16 real (2.657 → 2.706) y el P10 de la cuota de bajas del top en K6 real (5,6 → 5,9 pp, tope 6,5). El control casi no cambia: sus jugadores tienen el mismo conocimiento y cada línea queda igualada |
+| K32 | Sondas pareadas en `calibration/knowledge.ts`: **+4,3 pp** de disputas de mid ganadas (600 pares; 4,7 con 2.000), medido sobre #1199. Con matchup 0, los 100 pares dan las mismas partidas evento a evento |
+| Regresión | K1–K30 y K35 sin tocar bandas ni otras constantes. Con 4.000 partidas por pool, comparado con `main` tras #1199, ninguna banda cambia de veredicto; solo se mueven cifras del pool real, como el P10 de la ventaja del ganador en K16 (2.635 → 2.666) y el P90 de la participación del ADC en K6 (2,5 → 3,3 pp, tope 9). Control, empaquetado y campeones reales no cambian: en ellos los cinco jugadores de cada equipo tienen el mismo conocimiento |
 | Neutrales | Los dos ficheros de C1 se regeneran con los interruptores apagados; con el peso nuevo a 0 dan los bytes de antes |
 | Rendimiento | 600 partidas reales: 2,24 s antes y 2,17 s después (mejor de 5, portátil compartido); sin coste medible (N18) |
-| Versión | `SIM_VERSION` **35**; goldens regenerados |
+| Versión | `SIM_VERSION` **36** (tras #1199); goldens regenerados |
 
 ## Registro: presión de línea (#907)
 

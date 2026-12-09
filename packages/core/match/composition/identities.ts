@@ -35,7 +35,7 @@ const IDENTITY_IDS = [
 	"sidelanes",
 	"siege",
 ] as const;
-type IdentityId = (typeof IDENTITY_IDS)[number];
+export type IdentityId = (typeof IDENTITY_IDS)[number];
 
 interface IdentityPlan {
 	readonly id: IdentityId;

@@ -8,12 +8,19 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
+import { compositionTable } from "./composition/table";
 import { type Edge, edge } from "./contests/edge";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { type MentalEdge, mentalEdge, type SeriesContext } from "./mental";
 import { createMatch, type MatchState } from "./state";
+
+/** Blue's composition against itself. */
+const mirrored = lazy(() => {
+	const setup = matchSetup();
+	return compositionTable({ ...setup, red: setup.blue });
+});
 
 // Per-player mental of plan 08 (#762, #767): P1–P6, P8 and P9.
 
@@ -375,7 +382,12 @@ describe("P6 · monotonicity with mental values (D5)", () => {
 			(): MatchState => ({
 				...base(),
 				red: { ...base().blue },
-				context: { ...base().context, red: base().context.blue },
+				context: {
+					...base().context,
+					red: base().context.blue,
+					// The same composition on both sides is worth nothing (#351).
+					composition: mirrored(),
+				},
 			}),
 		);
 		fc.assert(

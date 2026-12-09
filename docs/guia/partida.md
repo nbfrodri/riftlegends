@@ -24,6 +24,7 @@ Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tip
 | Estado | Oro, dragones y alma, heraldo, barón, anciano, estructuras caídas, rachas |
 | Vivos | Solo cuentan los vivos: un muerto aporta 0 y un lado sin nadie pierde sin tirada |
 | Recursos | Ultis y hechizos listos de quien participa; al usarlos entran en recarga |
+| Nivel y objetos | Cada nivel y cada objeto de más sobre el rival de tu mismo rol suman un poco (ver [nivel y objetos](#nivel-y-objetos)) |
 | Mental y equipo | Temple, experiencia, resistencia, concentración, comunicación, shotcalling, inercia, adaptación y lado |
 | Plan | Ritmo, objetivos y riesgo |
 
@@ -89,7 +90,16 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 - **Torres** ([plan 38](../plans/38-estructuras-economia-y-cierre.md)): las exteriores aguantan hasta el minuto 15, como en el parche 26.01, y la primera cae hacia el 16:00. Cada torre tarda según su vida y sus resistencias, y los asedios se acortan según avanza la partida. Un asedio que no acaba antes de que vuelvan los defensores no se empieza.
 - **Cerrar:** las torres del nexo y el nexo solo caen con el rival a dos defensores vivos o menos; con el barón activo (menos en su último minuto) y cinco jugadores contra tres, también a tres. El primer inhibidor cae con el rival a dos vivos o menos, y a tres solo con cinco contra tres. Antes del minuto 21 no cae ninguno. Con un inhibidor caído, el ganador siempre sigue a por la base y los súbditos grandes dejan que sus empujes abran el nexo aunque haya defensores. Por eso, cuando un equipo rompe la base, la partida suele acabar en pocos minutos.
 - **Oro de las estructuras:** todas las torres dan el mismo oro, y el inhibidor, algo menos que una torre; lo cobra casi siempre el que acaba la partida, así que el ganador casi nunca termina por detrás en oro.
-- **Tiempo de muerte:** la fórmula real del juego según el nivel y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
+- **Tiempo de muerte:** la fórmula real del juego según el nivel del caído y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
+
+### Nivel y objetos
+
+Cada jugador sube de nivel con su experiencia, hasta el 18, y compra objetos con su oro.
+
+- **Experiencia:** la gana cada minuto que está vivo, más en las calles que en la jungla y mucho menos el support. Las bajas y asistencias dan más cuanto más nivel tiene el caído, y cada objetivo da experiencia a los cinco del equipo que lo toma. El top suele ir el primero y el support, el último.
+- **Objetos:** seis por jugador, elegidos al empezar según su campeón: el de su clase (crítico, luchador, mago, tanque o apoyo) y botas. Armadura o resistencia mágica si el rival hace el 60 % de su daño de un tipo, y un antisanación, el del primer carry, contra un encantador. Tiene los que ya ha pagado con el oro ganado hasta el último minuto completo.
+- **En la disputa:** cada nivel de más sobre el rival de su rol suma el 0,25 % de lo que vale ese jugador, y cada objeto de más, el 0,5 %. Salen como «Niveles» y «Objetos» en el desglose. Es poco a propósito: la ventaja de oro ya cuenta aparte, y con más la ventaja final de oro pasaría de la de los pros.
+- **Ulti:** se desbloquea en el nivel 6 y sube de rango en el 11 y el 16; sus objetos acortan la recarga.
 
 ### Objetivos
 
@@ -140,6 +150,7 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 | Gráfico de oro | La ventaja de oro minuto a minuto, con cada equipo nombrado en su mitad (azul arriba, rojo abajo), y los robos de objetivo si los hubo | Cuándo se decidió el mapa: una subida brusca es una pelea o un objetivo ganado |
 
 - **Nota:** escala común por rol; 0 y 100 son los percentiles 10 y 90 de los pros y 60 es una partida media. Cada rol pesa lo suyo: el ADC y el mid, daño, bajas y muertes; el support, participación, asistencias, muertes y visión.
+- **Bajas y daño:** dependen del rol y del tipo de campeón, con las cifras de los pros. Un tanque remata poco y hace poco daño aunque juegue top (13,5 % de las bajas de su equipo frente al 18,3 % de la media del top); un asesino o un carry rematan más; un support mago hace más daño que un enchanter (9,3 % frente a 6,7 %). En línea, un tanque gana la línea sin rematar más a menudo. El ADC gana cuota de daño cuanto más dura la partida (unos 4 puntos más en partidas de 34 min que en las de menos de 28); el top y el support la pierden.
 - En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado, también en el resultado del mapa y de la serie.
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.
 - **Disputas decisivas:** cuentan más las improbables y las grandes. Una pelea, un barón o un anciano pesan 1; un asedio 0,7; un dragón 0,6; una línea 0,2. Elegen la jugada clave de cada mapa en «Recorrido de la serie».

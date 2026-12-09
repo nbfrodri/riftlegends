@@ -146,10 +146,41 @@ describe("N6 · an even matchup changes nothing", () => {
 				"shoal-bot": 100,
 				"shoal-support": 100,
 			});
-			expect(play(0)).toEqual(play(100));
-			expect(facts(split, even, seed)).toEqual(play(0));
+			const none = play(0);
+			expect(play(100)).toEqual(none);
+			expect(facts(split, even, seed)).toEqual(none);
 		},
 	);
+
+	it("with a laner of the bot lane down on one side, it is still no cause", () => {
+		// A player who is down has no matchup to know: he counts as 50, so an
+		// even matchup adds nothing whoever is up (the `numbers` cause says it).
+		fc.assert(
+			fc.property(
+				fc.array(fc.integer({ min: 0, max: 100 }), {
+					minLength: 4,
+					maxLength: 4,
+				}),
+				fc.constantFrom<Role>("bot", "support"),
+				fc.boolean(),
+				([fb, fs, sb, ss], role, forBlue) => {
+					const match = knowing({
+						"forge-bot": fb ?? 0,
+						"forge-support": fs ?? 0,
+						"shoal-bot": sb ?? 0,
+						"shoal-support": ss ?? 0,
+					});
+					const state = without(
+						stateOf(match, withMatchups([])),
+						forBlue ? "blue" : "red",
+						[role],
+					);
+					expect(pointsIn(state, "bot")).toBe(0);
+				},
+			),
+			{ numRuns: 60 },
+		);
+	});
 });
 
 describe("N7 · an uneven matchup goes to who knows it better", () => {

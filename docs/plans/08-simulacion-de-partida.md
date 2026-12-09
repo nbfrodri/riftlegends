@@ -15,7 +15,7 @@
 
 ## Cómo se le explica al jugador
 
-La partida se juega sola, minuto a minuto, hasta que cae un nexo: nadie decide el ganador de antemano. Cada jugada (línea, gank, pelea, dragón, torre) es una disputa que gana un lado con cierta probabilidad. Esa probabilidad sale de los jugadores vivos y sus atributos, del draft, de la maestría, del oro y de la forma del día. Tú decides antes de empezar: el draft, el reparto de roles y el plan de partida (ritmo, objetivos y riesgo). Ir por delante ayuda, pero no asegura nada: un equipo de late puede remontar y un plan arriesgado puede tirar una ventaja.
+La partida se juega sola, minuto a minuto, hasta que cae un nexo: nadie decide el ganador de antemano. Cada jugada (línea, gank, pelea, dragón, torre) es una disputa que gana un lado con cierta probabilidad. Esa probabilidad sale de los jugadores vivos y sus atributos, del draft, de la maestría, del oro y de la forma del día. Tú decides antes de empezar: el draft, el reparto de roles y el plan de partida (ritmo, objetivos y riesgo). Ir por delante ayuda, pero no asegura nada: un equipo de late puede remontar y un plan arriesgado puede tirar una ventaja. Quién remata y cuánto daño hace cada uno dependen del rol y del tipo de campeón, como en el pro: un tanque remata poco, un support mago hace más daño que un enchanter y el ADC pesa más cuanto más dura la partida.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -376,7 +376,92 @@ Código en `packages/core/match/economy.ts`, usado por `stats.ts` (estadísticas
 - **Oro.** El oro de cada jugador sale de los hechos, sin tiradas nuevas: bajas y asistencias como antes; el oro de un duelo de línea, al laner (bot: 80 % ADC, 20 % apoyo); una torre de línea, mitad a los roles de su línea y mitad a los cinco; objetivos, inhibidores y el resto, a los cinco. El pasivo se reparte por rol (top 19,5 %, jungla 21 %, mid 20,5 %, ADC 25,5 %, apoyo 13,5 %), calibrado con K7. Los restos van a los mayores residuos, con desempate por `ROLES`. La suma de los cinco es el oro del lado en cada snapshot.
 - **Daño.** El total del equipo es el de la fórmula anterior; se reparte 90 % por la cuota de daño de su rol (tabla de competición) y 10 % por lo que hizo cada jugador (bajas, asistencias, peleas).
 - **K7 (1.000 partidas por pool).** Oro por rol: media a ≤ 1,5 pp del pro y P10/P90 a ≤ 2 pp; apoyo entre 13 y 15 % y siempre por debajo del ADC. Daño por rol: media a ≤ 2 pp. Los extremos de daño (P10/P90 a 4 pp) no se cumplen: la simulación no tiene la dispersión de un pro, y se quedan sin banda.
-- **Pendiente.** Los multiplicadores de fase y arquetipo del daño; el dato `playerGold` en los hechos (el oro por jugador se deriva de los hechos, así que los logs antiguos se leen igual); el CS del snapshot sigue siendo cosmético.
+- **Pendiente.** El dato `playerGold` en los hechos (el oro por jugador se deriva de los hechos, así que los logs antiguos se leen igual); el CS del snapshot sigue siendo cosmético. El arquetipo y la duración del daño, en la sección siguiente (#326).
+
+#### Bajas y daño por tipo de campeón (#326, 08-12-2026)
+
+Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque remata poco y hace poco daño aunque juegue top; un asesino remata mucho. Las cifras salen del snapshot de Leaguepedia (las mismas 4.756 líneas por rol de la [tabla de competición](#bandas-observadas-en-competición)), no de ajustar la simulación.
+
+**Tipo de campeón.** Cada campeón tiene un solo tipo, por este orden: `enchanter` (daño `utility` o rasgo `enchanter`), `tank` (arquetipo tanque), `carry` (`carry` o `hypercarry`), `engage`, `mage` (daño mágico) y `assassin` (el resto: luchadores y asesinos). Una celda rol y tipo con menos de **100 líneas** pro usa la media del rol. Motivo: la cuota de una línea varía hasta 16,9 pp en bajas y 6,4 pp en daño (desviación típica), así que con 100 líneas el error típico de la media de la celda es como mucho 1,7 y 0,64 pp, menos de la mitad de las bandas (3,5 y 2 pp). La celda más pequeña que se usa tiene 141 líneas y la mayor que se descarta, 84 (ADC mago): cualquier corte entre 85 y 141 da las mismas celdas. Las bandas por tipo piden también 100 filas en la muestra, contando para las bajas solo los equipos con alguna baja, que son los que entran en la media.
+
+| Rol | Tipo | Líneas | Bajas % | Daño % |
+| --- | --- | ---: | ---: | ---: |
+| Top | tank / carry / engage / mage / assassin | 1.160 / 188 / 1.157 / 251 / 2.000 | 13,54 / 23,77 / 18,65 / 22,18 / 19,78 | 18,53 / 23,76 / 24,98 / 25,46 / 23,02 |
+| Jungla | tank / engage / assassin | 1.197 / 995 / 2.518 | 17,32 / 22,49 / 25,13 | 16,18 / 14,78 / 17,71 |
+| Mid | tank / carry / engage / mage / assassin | 212 / 1.551 / 731 / 1.993 / 269 | 14,77 / 24,40 / 21,75 / 27,82 / 22,84 | 19,38 / 25,59 / 24,93 / 24,77 / 22,54 |
+| ADC | carry | 4.612 | 29,17 | 28,22 |
+| Apoyo | enchanter / tank / engage / mage / assassin | 1.172 / 1.463 / 1.050 / 928 / 141 | 3,54 / 4,06 / 6,78 / 5,89 / 12,31 | 6,68 / 6,16 / 10,18 / 9,25 / 10,18 |
+
+**Duración.** El ADC escala: su cuota de daño sube con la partida y la del resto baja. Regresión de la cuota sobre la duración (media 1.959 s), en centésimas de punto por cada 10 minutos: top −137, jungla −51, mid −38, ADC +320, apoyo −95. Entre partidas de menos de 28 min y de 34 o más, el pro cambia: top −1,57 pp, jungla −0,76, mid −0,30, ADC +4,08 y apoyo −1,45.
+
+**Curva de poder: sin efecto medible.** Con la etiqueta `power` (temprano, medio, tardío), la cuota de daño de cada grupo cae o sube igual con la duración; por ejemplo, en top los tempranos pasan de 23,49 a 22,59 % y los tardíos de 22,14 a 21,02 % entre partidas de menos de 28 min y de 33 o más. No hay dato que sostenga los multiplicadores 1,25 / 0,75 por fase del diseño inicial, así que no se aplican. La duración pesa por rol, como mide el pro.
+
+| Pieza | Diseño |
+| --- | --- |
+| Remate | El factor de arquetipo de remate (0,75 / 1 / 1,25) pasa a ser el del tipo: cuota pro de bajas del tipo entre la del rol (top tanque 0,74; apoyo asesino 2,40). Los atributos y el peso de asistencia no cambian. Como cambia quién cobra cada baja, cambian el oro por jugador, la ventaja de oro y las rachas: sube `SIM_VERSION` y se recalibran todas las bandas |
+| Base de remate | El factor de tipo vale 1 de media en el pro; el de arquetipo no (top 1,048, jungla 1,195, mid 1,045, ADC 1,192, apoyo 0,830, media pro por rol). La base de cada rol se multiplica por esa media para conservar el reparto entre roles ya calibrado con K6, y pasa a décimas: 377 / 406 / 523 / 763 / 83 |
+| Remate en duelo | En un duelo de top o mid solo puede rematar el laner, así que el peso no cuenta. La probabilidad de que una línea ganada acabe en baja (25 %) se multiplica por el factor de tipo del ganador: un tanque top remata en el 18,5 % de sus líneas ganadas. La tirada es la misma, así que la secuencia de azar no cambia |
+| Daño | El 90 % del total del equipo se reparte por la cuota pro del rol y tipo, movida por la duración (pendiente del rol, con la duración acotada a P5–P95 del pro: 1.501–2.553 s); el 10 % sigue a lo que hizo cada jugador. El total del equipo no cambia. Solo cambian `damage` y `rating` de `match.ended`: el daño no decide disputas |
+| Sin azar nuevo | El tipo sale de los datos del campeón; ninguna tirada nueva |
+| Nota | Los pesos y los anclajes P10 y P90 no cambian. La referencia (el 60) de las métricas que este cambio mueve en el pool real se vuelve a fijar con el método de #348, aprobado por el usuario el 08-12 (donde la media de la simulación puntúa 60; 800 partidas de los pools real y de control): daño del ADC 2.615 (antes 2.740), bajas del mid 1.789 (antes 2.035) y del ADC 2.598 (antes 2.570). El daño de top y mid no se mueve en el pool real y conserva su referencia |
+| Pool de control | Todos sus campeones son `carry`, y un top carry remata el 23,8 % de las bajas en el pro, no el 18,3 % del rol. La media y el P10 de bajas del top en ese pool quedan como fallo esperado de K6 por rol (aprobado por el usuario el 08-12); las bandas por tipo juzgan las bajas en los pools con campeones reales |
+
+**Bandas nuevas (1.000 partidas por pool, solo pools con campeones reales):**
+
+| Banda | Comprobación |
+| --- | --- |
+| K6 por tipo | En cada celda con al menos 100 líneas pro y 100 en la muestra, la cuota media de bajas a ≤ 3,5 pp del pro (la tolerancia de K6 por rol) |
+| K7 por tipo | Igual con la cuota de daño, a ≤ 2 pp (la de K7 por rol). El apoyo mago hace más daño que el enchanter |
+| K7 duración | Por rol, la diferencia de cuota de daño entre partidas de 34 min o más y de menos de 28, a ≤ 1,5 pp de la del pro |
+| Apoyo y ADC | En cada pool, de media el apoyo remata menos y hace menos daño que el ADC; los pesos lo garantizan para cualquier tipo, atributos y duración (test de propiedades) |
+
+**Resultado (`SIM_VERSION` 34, 1.000 partidas por pool).** Todas las bandas por tipo y de duración en verde en los pools real y de campeones reales; K6, K7 y K8 por rol siguen en verde en los cuatro pools, salvo la media y el P10 de bajas del top en el de control (fallo esperado, ver arriba). Tras traer #905 (`SIM_VERSION` 35), la calibración completa da el mismo veredicto en cada banda; el único fallo esperado nuevo es el del anciano de #905. Pool real, antes → después (pro), medido con la 34:
+
+| Celda | Bajas % | Daño % |
+| --- | --- | --- |
+| Top tanque | 18,38 → 15,72 (13,54) | 22,21 → 19,47 (18,53) |
+| Top carry | 22,02 → 23,13 (23,77) | 22,27 → 23,43 (23,76) |
+| Jungla engage | 22,47 → 21,71 (22,49) | 17,12 → 15,75 (14,78) |
+| Mid tanque | 21,43 → 16,62 (14,77) | 24,26 → 20,41 (19,38) |
+| Mid mago | 24,49 → 25,78 (27,82) | 24,33 → 24,52 (24,77) |
+| Apoyo enchanter | 3,53 → 2,54 (3,54) | 8,85 → 8,00 (6,68) |
+| Apoyo mago | 4,16 → 3,94 (5,89) | 8,86 → 10,27 (9,25) |
+| Apoyo engage | 3,68 → 4,19 (6,78) | 8,85 → 11,01 (10,18) |
+
+Daño de 34 min o más menos el de menos de 28 (pool real): top −0,03 → −1,59 (pro −1,57), jungla −0,04 → −0,56 (−0,76), mid −0,04 → −0,24 (−0,30), ADC +0,03 → +3,50 (+4,08), apoyo +0,08 → −1,10 (−1,45). Nota media por rol (K8, pool real): top 57,1 → 56,4, jungla 58,9 → 58,8, mid 57,1 → 57,2, ADC 57,3 → 58,1, apoyo 60,7 → 60,6.
+
+```sh
+# Cuota de bajas y daño por rol y tipo (desde la raíz, con jq).
+TMPDIR=/home/phobos/.cache/rift-tmp jq -n --slurpfile champs packages/core/content/real/champions/champions.json '
+  def norm: ascii_downcase | gsub("[^a-z]"; "");
+  def class: if (.kit // [] | index("enchanter")) or .damage == "utility" then "enchanter"
+    elif (.archetypes | index("tank")) then "tank"
+    elif (.archetypes | index("carry")) or (.archetypes | index("hypercarry")) then "carry"
+    elif (.archetypes | index("engage")) then "engage"
+    elif .damage == "magic" then "mage" else "assassin" end;
+  ($champs[0] | map({key: (.name | norm), value: class}) | from_entries) as $cls
+  | [inputs.games[] | (.lines | group_by(.team)) as $teams
+    | select(($teams|length)==2 and all($teams[]; (map(.role)|sort)==["bot","jungle","mid","support","top"]))
+    | $teams[] | (map(.kills)|add) as $k | (map(.damageToChampions)|add) as $d
+    | .[] | {role, class: $cls[.champion | norm], kill: (if $k > 0 then .kills / $k else null end), damage: (.damageToChampions / $d)}]
+  | group_by(.role)[] | .[0].role as $role
+  | group_by(.class) | map({role: $role, class: .[0].class, n: length,
+      kill: ([.[].kill | select(. != null)] | add / length * 10000 | round),
+      damage: ([.[].damage] | add / length * 10000 | round)})[]
+' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+
+# Pendiente de la cuota de daño sobre la duración, por 10 minutos.
+TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
+  [.[].games[] | select(.lengthSeconds != null) | .lengthSeconds as $s | (.lines | group_by(.team)) as $teams
+    | select(($teams|length)==2 and all($teams[]; (map(.role)|sort)==["bot","jungle","mid","support","top"]))
+    | $teams[] | (map(.damageToChampions)|add) as $d
+    | .[] | {role, s: $s, y: (.damageToChampions / $d * 10000)}]
+  | group_by(.role) | map(.[0].role as $role | length as $n
+    | (map(.s)|add/$n) as $ms | (map(.y)|add/$n) as $my
+    | {role: $role, meanSeconds: ($ms|round), mean: ($my|round),
+       per10min: ((map((.s - $ms) * (.y - $my))|add) / (map((.s - $ms) * (.s - $ms))|add) * 600 | round)})
+' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+```
 
 ### Bandas observadas en competición
 
@@ -475,6 +560,55 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 **Primera línea.** Sumar `frontline` de los campeones rivales (0–10 por perfil), con un mínimo de 6 para cada campeón `tank`. Multiplicar la suma por 300 y acotar a 10.000. La penalización de cada atacante es el producto en punto fijo de su concentración, la fuerza de la primera línea rival y **3 puntos** (30.000). Comparar ambas penalizaciones desde la perspectiva azul. Un rival sin primera línea da penalización cero.
 
 Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valoración roja de la azul, acotar el margen a una unidad de punto fijo por sentido y multiplicar por 3. Si la suma de magnitudes de los cuatro factores supera **8 puntos** (80.000), reducirlas proporcionalmente y redondear el margen neto antes de repartir los restos por clave. Las causas aplicadas deben sumar ese margen sin superar el tope. El tope global de 8 y el de 3 para perfil de daño recogen la decisión del 23-11-2026.
+
+**Implementado (#350).** [`compDamageProfile`](../../packages/core/match/composition/damage-profile.ts) y [`compLockdown`](../../packages/core/match/composition/lockdown.ts) siguen las fórmulas de arriba y devuelven su evidencia por lado (cuotas, concentración, primera línea rival, controladores, carries expuestos y protectores). [`compositionTable`](../../packages/core/match/composition/table.ts) (desde #351) los calcula una vez al crear la partida y `edge` los suma antes del riesgo:
+
+| Causa | Disputas | Qué sustituye |
+| --- | --- | --- |
+| `damage` (perfil de daño) | Pelea, objetivo y asedio | El factor genérico de daño mixto (+4 con físico y mágico, −4 sin ellos), que sale del perfil (aprobado por el usuario el 08-12-2026). Misma clave y textos, así que los logs antiguos se leen igual |
+| `lockdown` (control) | Pelea | Nada: es causa nueva. El factor `cc` del perfil sigue |
+
+- **Peso por rol.** La cuota de daño de cada campeón es la de su rol y tipo de campeón en el pro (`damageShareOf`, #326).
+- **Protector** (no lo fijaba la tabla; aprobado por el usuario el 08-12-2026): arquetipo `peel` o rasgo `disengage` o `enchanter`, como en front-to-back.
+- **Pendiente.** La evidencia en `match.event.causes` y el texto «Tu equipo hace casi solo daño mágico…» van con C10.
+
+**Calibración (#350, `SIM_VERSION` 38).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` con `SIM_VERSION` 37 (#338). Los pools de calibración enfrentan alineaciones equilibradas, así que el perfil de daño y el control apenas mueven las bandas; el que más cambia es el empaquetado.
+
+| Banda (límite) | Bloque 0 (tests): `main` → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 19.997 → 19.997 | 20.832 → 20.832 (fuera en ambas) | 20.197 → 20.197 (fuera en ambas) |
+| K16 P90, empaquetado | 19.596 → 19.520 | 20.070 → 20.070 (fuera en ambas) | 19.967 → **20.110** (sale fuera) |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,9 → 76,9 | 77,3 → 77,3 | 76,0 → 75,9 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,8 | 72,0 → 71,8 | 72,8 → 72,8 |
+
+- **K21 del empaquetado** queda en 72,1 % en el bloque de los tests (antes de #1192 salía en 74,05 %), así que no hace falta marcarlo como fallo esperado.
+- **K16 P90** sigue al límite como en `main` (#1192). El único veredicto que cambia es el del empaquetado en el bloque 8.000; en ese mismo bloque, K35 con alma pasa a cumplir (55,9 → 55,7 %, límite 55,8).
+- **Resto de bandas** igual que en `main`, con los mismos fallos ya aprobados (K6 del pool de control y K35).
+
+**Implementado (#351).** [`compIdentity` y `compCoherence`](../../packages/core/match/composition/crossings.ts) siguen las tablas de arriba con el detector de #349, y [`capComposition`](../../packages/core/match/composition/cap.ts) aplica el tope global. [`compositionTable`](../../packages/core/match/composition/table.ts) calcula al crear la partida, por disputa (pelea, objetivo y asedio) y fase, el margen azul de los cuatro factores ya acotado; `edge` lo suma antes del riesgo.
+
+| Causa | Disputas | Clave |
+| --- | --- | --- |
+| Cruce de identidades | Según su fila y fase | `identity` |
+| Coherencia | Pelea, objetivo y asedio | `coherence` |
+| Perfil de daño y control | Los de #350 | `damage`, `lockdown` |
+
+- **Fuera del perfil.** Los cuatro factores son un margen entre los dos equipos y el cruce depende de la fase, así que salen del perfil de cada lado: `match.started` ya no los suma en sus totales.
+- **Filas que se solapan.** Manda la primera fila de la tabla que se cumple: pick contra split vale 3 aunque el rival también esté ciego.
+- **Ciego.** Los cinco kits rivales conocidos y ninguno con `vision`. Protector: arquetipo `peel` o rasgo `disengage` o `enchanter`, como en #350. Laterales cubiertos: top y mid rivales con `splitpush` o `duel`.
+- **Tope.** Si los cuatro superan 8 puntos de tamaño, el margen neto se redondea primero y las unidades que faltan van a los mayores restos, por clave en empate. Ningún factor cambia de signo ni crece.
+- **K9.** [`crossings.ts`](../../packages/core/match/calibration/crossings.ts) monta una composición de plantilla por identidad sobre el pool de control y juega cada fila con 300 semillas por lado favorecido, con la fila activa y a cero en `edge`.
+
+**Resultado (`SIM_VERSION` 37, 4.000 partidas por pool).** La calibración completa pasa; los fallos esperados son los mismos de #338.
+
+| Banda (límite) | Antes (#350) | Después (#351) |
+| --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.966 | 19.966 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 | 77,0 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 72,8 | 72,9 |
+| K5 azul gana, pools (50 a 54 %) | 51,6 a 52,5 | 51,3 a 52,4 |
+
+- **K9 en verde, pero con efecto casi nulo:** la fila sube la victoria del favorecido entre 0 y 0,5 pp (engage contra poke y pick contra ciego, 0). Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026; la escala de los cruces se revisa en [#1228](https://github.com/nbfrodri/riftlegends/issues/1228).
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
@@ -1098,7 +1232,7 @@ Por qué así: el formato no marca la final, pero el cuadro sí sabe qué serie 
 
 | Banda | Comprobación |
 | --- | --- |
-| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular, la diferencia es 0. |
+| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
 
 ### Diseño
 
@@ -1454,6 +1588,99 @@ Qué se aprendió (pool real, una palanca cada vez):
 | Cierre pegajoso tras abrir la ventana | Rompe K21 |
 | Empujes sin límite de defensores para el primer inhibidor | K19 con más vivos 95 % (pro 67,7) |
 | Oro del pasivo repartido por rol sin recalibrar | K7: la jungla +2,4 pp y top / mid −1,3 pp |
+
+## Ampliación 08-12: nivel y objetos por jugador (#338)
+
+Fase 2 de 3 del cara a cara. Cada jugador sube de nivel con su experiencia y compra objetos genéricos con su oro. Sustituye a la curva de nivel por rol (`rules.levelCurve`, #527) y a la aceleración estimada por minuto (`rules.ultHaste`, #339). El nivel y los objetos pesan poco en las disputas: son picos de poder, no una segunda ventaja de oro.
+
+### Cómo se le explica al jugador
+
+Cada jugador gana experiencia farmeando, con sus bajas y asistencias y con los objetivos de su equipo, y sube de nivel hasta el 18. Morir le hace perder la experiencia de esos segundos, así que quien muere mucho se queda atrás. Con su oro compra objetos de una lista corta según su campeón, y uno defensivo o antisanación según el rival. Ir uno o dos niveles por delante de su rival de rol, o con un objeto más, da una ventaja pequeña en las disputas; los objetos también acortan la recarga de la ulti. En la partida se ven el nivel y los objetos de cada jugador en el cara a cara; en el resultado, los finales.
+
+### Lista de tests
+
+| # | Comportamiento | Casos límite |
+| --- | --- | --- |
+| L1 | El nivel sale de la experiencia acumulada con la tabla del juego (`rules.experience.levels`) y nunca pasa de 18. | 0 de experiencia (nivel 1), umbral exacto y 1 por debajo, más de la del 18. |
+| L2 | Cada jugador gana experiencia por minuto según su rol, por sus bajas y asistencias (según el nivel de la víctima) y por los objetivos de su lado. Un muerto pierde la experiencia de los segundos que está muerto. | Baja sin asistentes, asistentes que se reparten la bolsa con restos, muerte que cruza el minuto, nexo en el segundo 0. |
+| L3 | Propiedad: la experiencia y el nivel nunca bajan a lo largo de una partida. | Muertes, objetivos del rival y partidas largas. |
+| L4 | El tiempo de muerte usa el nivel de la víctima y la ulti sube de rango con el nivel del jugador, no con la curva por rol. | Dos jugadores del mismo rol con distinto nivel; nivel 5 y 6 exactos. |
+| O1 | Cada campeón tiene un build de seis objetos: el principal de su tipo (crítico, luchador, mago, tanque o utilidad), botas en segundo lugar y el resto del principal. | Campeón sin datos (el de su rol), daño mixto, carry mágico. |
+| O2 | El rival cambia el build: armadura contra un equipo de daño físico, resistencia mágica contra uno mágico y un antisanación contra un rival con enchanter. | Reparto justo en el umbral y 1 por debajo; un solo antisanación por equipo; tanques que compran la defensa antes. |
+| O3 | Un jugador tiene los objetos de su build cuyo precio acumulado cubre su oro ganado. Propiedad: más oro nunca da menos objetos. | Oro 0, precio exacto y 1 por debajo, más oro que el build entero. |
+| O4 | La aceleración de la ulti es la suma de la de sus objetos al usarla. | Sin objetos (0) y build completo. |
+| P1 | En una disputa, cada rol vivo en los dos lados suma puntos por los niveles y los objetos que saca a su rival del mismo rol, en proporción a lo que vale ese jugador en la disputa (causas `levels` e `items`). A igual nivel y objetos, cero. | Rival del rol muerto (cuenta en `numbers`, no aquí), lados invertidos, rol con peso 0. |
+| P2 | El snapshot de cada minuto y `match.ended` traen el nivel y los objetos de cada jugador. Los logs antiguos, sin ellos, se leen igual. | Último snapshot al caer el nexo. |
+| K41 | La mediana del nivel de cada rol en los minutos 5, 10, 15, 20, 25 y 30 está a ≤ 1 nivel de la mediana pro (`levelCurve` de las timelines, con el top acotado a 18). | Cuatro pools, 1.000 partidas. |
+| R | Goldens con `SIM_VERSION` subida; K1–K5 y el resto de bandas vigentes en verde sin ensanchar. Carreras guardadas migradas. | Migración repetida, copia sin reglas. |
+
+### Diseño
+
+**Experiencia (`rules.experience`).** En el estado, como el oro (`paid`), una cuenta por jugador (`xp`).
+
+| Fuente | Regla |
+| --- | --- |
+| Tabla | `levels`: experiencia total para los niveles 2 a 18 (280, 660, …, 18.360; cada nivel cuesta 100 más que el anterior). |
+| Farmeo | `farm`: por minuto y rol, al acabar el minuto y solo por los segundos vivo en él. Así el nivel nunca baja: no se cobra por adelantado algo que una muerte quite después. Se calibra con K41. |
+| Baja | El autor gana `kill` × nivel de la víctima antes del evento. |
+| Asistencia | Una bolsa de `assist` × nivel de la víctima, repartida entre los asistentes; el primero se lleva el resto. |
+| Objetivos | `objectives`: cada jugador del lado que lo toma (larva, dragón, heraldo, barón y anciano). |
+
+Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top llega a 19 y 20 desde el minuto 35 por su misión de rol; no se modela, y K41 compara con el top acotado a 18. `kill`, `assist` y `objectives` son estimaciones; `farm` se calibra con K41.
+
+**Objetos (`rules.items`).** Un catálogo corto de objetos genéricos con precio y aceleración de habilidad. La elección es una regla fija del código, sin azar:
+
+| Objeto | Para quién |
+| --- | --- |
+| `crit` | Daño físico con tipo `carry` (tiradores) |
+| `fighter` | El resto del daño físico (luchadores y asesinos) |
+| `mage` | Daño mágico (más mágico que físico en su reparto) |
+| `tank` | Tipos `tank` y `engage` |
+| `utility` | Tipo `enchanter` |
+| `boots` | Todos, el segundo objeto |
+| `armor` / `magicResist` | Contra un rival con al menos el 60 % de su daño físico o mágico (media del reparto de sus cinco campeones). El último objeto; el tanque, el tercero |
+| `antiHeal` | Contra un rival con un enchanter (aproximación hasta que el contenido publique la curación de cada campeón). Uno por equipo: el primer jugador de daño por orden de rol, como cuarto objeto |
+
+- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que había ganado al acabar el último minuto (`banked`). El bucle abona el farmeo de un minuto al empezarlo y una muerte en él quita una parte, así que ese oro aún no compra: un objeto nunca aparece y desaparece (revisión del PR #1224). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
+- **Aceleración.** La ulti usa la suma de la aceleración de los objetos que tiene al usarla: `recarga = round(base × 100 / (100 + aceleración))`, como en #339.
+- **`fullBuildGold`** sigue en 17.000: el build de un tirador cuesta 16.600.
+
+**Picos de poder (`rules.spikes`).** Por cada rol con peso en la disputa y vivo en los dos lados: `puntos del jugador × diferencia × spikes.level / 10.000` (igual con objetos y `spikes.item`). `puntos del jugador` es lo que vale en `numbers` (`playerPoints`). Las dos causas, `levels` e `items`, van en el desglose. Un rival muerto ya cuenta en `numbers`, así que no suma aquí. Valores: un nivel, el 0,25 % de un jugador; un objeto, el 0,5 % (ver el resultado).
+
+**Hechos y contrato.** Los hechos de los eventos no cambian de forma; nivel y objetos se derivan del estado. El snapshot y `match.ended` añaden por jugador `level` y `items` (opcionales: los logs antiguos no los tienen). Sin flujos de azar nuevos.
+
+**Carreras guardadas.** La copia de las reglas cambia de forma: migración `withLevelsAndItems` que quita `levelCurve` y `ultHaste` y pone `experience`, `items` y `spikes` de esta versión, congelados. Carrera congelada del esquema que deja.
+
+**UI.** El cara a cara y el resultado leen los campos nuevos en un issue aparte (diseño visual).
+
+### Resultado (`SIM_VERSION` 37, 4.000 partidas por pool)
+
+- **K41 en verde en los cuatro pools.** Con `farm` por minuto de 540 (top), 420 (jungla), 500 (mid), 400 (ADC) y 260 (support), 25 de las 30 medianas del pool real coinciden con la pro y las otras cinco están a un nivel: el top, uno por detrás en los minutos 15, 20 y 25; la jungla, uno por delante en el 30, y el support, uno por delante en el 15. En los minutos 35 y 40 (fuera de la banda) también cuadran: support 13 y 14 (pro 14 y 15), el resto 17 o 18.
+- **Picos de poder a la cuarta parte de lo previsto** (aprobado por el usuario el 08-12). Con el 1 % y el 2 %, y también con la mitad, la ventaja final de oro del ganador pasaba del P90 pro (K16 P90 del pool real: 20.764 y 20.289, medido sobre `SIM_VERSION` 34): los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos.
+
+Bloque 0 (las semillas de los tests), frente a `main` con `SIM_VERSION` 36 (#906):
+
+| Banda (límite) | Antes (36) | Después (37) |
+| --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.605 | 19.997 |
+| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.236 a 19.737 |
+| K4 remontadas, pool real (15 a 30 %) | 23,5 | 23,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,6 | 76,9 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,8 |
+
+**Tres bloques de semillas** (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), con las mismas medidas en `main`:
+
+| Banda | `main` (36) | Rama (37) |
+| --- | --- | --- |
+| K16 P90, pool real, bloques 4.000 y 8.000 | 20.899 y 20.357 | 20.832 y 20.197 |
+| K16 P90, real-champions, bloques 4.000 y 8.000 | 20.477 y 20.273 | 20.741 y 19.977 |
+| K16 P90, control y packaged, bloque 4.000 | 20.044 y 20.096 | 20.129 y 20.070 |
+| K21 cierre tras exterminio, peor pool y bloque | 74,4 (fuera) | 72,8 |
+| K19 inhibidor con más vivos, peor pool y bloque | 76,9 | 77,3 |
+
+- **K16 P90 al límite.** Pasa en el bloque de los tests (el pool real, a 3 de su límite) y sale fuera en los bloques 4.000 y 8.000, igual que en `main`, que ya lo hacía; se sigue en #1192.
+- **K6 bajas del mid, pool de control.** El test lo juzga con 1.000 partidas y pasa. Con 4.000, el P90 queda a 6,6 pp de la pro en el bloque 0 (límite 6,5; `main` da 5,5) y a 5,5 en los bloques 4.000 y 8.000. Es un escalón de 1/16 de las bajas del equipo, en un pool en que todos los campeones son `carry`.
+- **Resto de bandas** igual que en `main`. Los únicos fallos son los ya aprobados: las bajas del top en el pool de control (K6), las partidas con anciano (K35, #905; en el pool real, del 23,6 al 25,1 %) y las partidas con alma en un bloque de control o de packaged, según la semilla (también fallan en `main`).
 
 ## Detalle movido del registro de decisiones
 

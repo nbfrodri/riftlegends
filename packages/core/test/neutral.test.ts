@@ -45,7 +45,8 @@ describe("C1 · neutral switches", () => {
 		// #768 in objectives and ganks (the content has none under 50) and the
 		// per-player form of #770. Nexus towers do not rebuild (#883). Since
 		// #904 the reference is this code with the switches off: the exact
-		// timing and the rebuilt nexus towers read no ultimate or spell.
+		// timing and the rebuilt nexus towers read no ultimate or spell; since
+		// #338, the spikes of levels and items are off too.
 		const neutral = {
 			...fictionalMatchContent,
 			rules: {
@@ -57,6 +58,8 @@ describe("C1 · neutral switches", () => {
 				},
 				// The tower gold of K16 (#339) goes back to what it was.
 				economy: { ...rules.economy, tower: 1600 },
+				// No power spikes for levels and items (#338).
+				spikes: { level: 0, item: 0 },
 			},
 		};
 		expect(played(neutral)).toBe(golden("neutral-42.golden"));
@@ -73,6 +76,7 @@ describe("C1 · neutral switches", () => {
 				...rules,
 				nexusTowerRespawn: NEVER_REBUILT,
 				cooldowns: { ...rules.cooldowns, spells: noSpells },
+				spikes: { level: 0, item: 0 },
 			},
 		};
 		expect(played(neutral)).toBe(golden("neutral-374-42.golden"));

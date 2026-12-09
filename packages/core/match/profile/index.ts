@@ -72,7 +72,6 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		communication: 50,
 		mastery: 40,
 		synergy: 100,
-		damage: 100,
 		frontline: 100,
 		cc: 100,
 		peel: 100,
@@ -94,7 +93,6 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		waves: 80,
 		teamfight: 60,
 		frontline: 50,
-		damage: 50,
 		mastery: 20,
 		meta: 20,
 		chemistry: 30,
@@ -121,7 +119,6 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		objectiveControl: 40,
 		jungler: 30,
 		synergy: 60,
-		damage: 50,
 		mastery: 40,
 		meta: 40,
 		chemistry: 40,
@@ -133,7 +130,6 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		positioning: 50,
 		communication: 40,
 		synergy: 60,
-		damage: 100,
 		frontline: 50,
 		mastery: 40,
 		meta: 40,
@@ -144,6 +140,8 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 };
 
 const PERCENT = (SCALE / 100) as Fixed;
+/** The middle of an attribute factor, in fixed point: it adds nothing. */
+const NEUTRAL = 50 * SCALE;
 
 function score(factors: Factors, weights: Weights): Scored {
 	const causes = Object.entries(weights).map(([factor, weight]) => ({
@@ -256,11 +254,15 @@ function live(
 			for (const role of ROLES) {
 				if (up.includes(role)) {
 					value += weights[role] * (profile.players[role][key] ?? 0);
+				} else if (key === "matchupKnowledge") {
+					// A player who is down has no matchup to know: 50 adds nothing,
+					// and `numbers` already counts him (#906).
+					value += weights[role] * NEUTRAL;
 				}
 			}
 			value = (value - (value % SCALE)) / SCALE;
 		}
-		return { key, points: mul((value - 50 * SCALE) as Fixed, share) };
+		return { key, points: mul((value - NEUTRAL) as Fixed, share) };
 	});
 }
 
