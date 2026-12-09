@@ -14,6 +14,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { sideWeights } from "./attribution/weights";
 import type { ChampionKind } from "./champion-kind";
+import { type CompositionTable, compositionTable } from "./composition/table";
 import type { ConversionWindow } from "./conversion-window";
 import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
@@ -105,6 +106,7 @@ interface MatchContext {
 	readonly farm: readonly number[];
 	/** Experience each role farms in a minute alive (#338). */
 	readonly farmXp: readonly number[];
+	readonly composition: CompositionTable;
 }
 
 type SideState = SideEconomy &
@@ -236,6 +238,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 			slots,
 			farm: farmed(setup.match.rules.economy.passive),
 			farmXp: farmExperience(setup.match.rules.experience),
+			composition: compositionTable(setup),
 		},
 		minute: 0,
 		blue: { ...start, players: carried(setup.blue) },

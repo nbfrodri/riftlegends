@@ -2,6 +2,7 @@ import type { AiContent, MatchContent, Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../../ai/fixtures/content";
+import { compositionTable } from "../composition/table";
 import { fictionalMatchContent } from "../fixtures/content";
 import {
 	CONTESTS,
@@ -296,8 +297,15 @@ describe("F4 · composition in fights", () => {
 				),
 			},
 		});
-		const fight = (damage: "physical" | "mixed", frontline: number) =>
-			contest(ours(typed(damage, frontline)), "fight");
+		// The composition's edge in a mid-game fight, apart from the profile (#351).
+		const fight = (damage: "physical" | "mixed", frontline: number) => {
+			const setup = typed(damage, frontline);
+			return compositionTable({
+				...setup,
+				blue: setup.us,
+				red: setup.them,
+			}).fight.mid.reduce((sum, c) => sum + c.points, 0);
+		};
 		expect(fight("physical", 0)).toBe(fight("mixed", 0));
 		expect(fight("physical", 10)).toBeLessThan(fight("mixed", 10));
 	});

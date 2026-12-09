@@ -561,7 +561,7 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 
 Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valoración roja de la azul, acotar el margen a una unidad de punto fijo por sentido y multiplicar por 3. Si la suma de magnitudes de los cuatro factores supera **8 puntos** (80.000), reducirlas proporcionalmente y redondear el margen neto antes de repartir los restos por clave. Las causas aplicadas deben sumar ese margen sin superar el tope. El tope global de 8 y el de 3 para perfil de daño recogen la decisión del 23-11-2026.
 
-**Implementado (#350).** [`compDamageProfile`](../../packages/core/match/composition/damage-profile.ts) y [`compLockdown`](../../packages/core/match/composition/lockdown.ts) siguen las fórmulas de arriba y devuelven su evidencia por lado (cuotas, concentración, primera línea rival, controladores, carries expuestos y protectores). [`compositionCauses`](../../packages/core/match/composition/causes.ts) los calcula una vez al crear la partida y `edge` los suma antes del riesgo:
+**Implementado (#350).** [`compDamageProfile`](../../packages/core/match/composition/damage-profile.ts) y [`compLockdown`](../../packages/core/match/composition/lockdown.ts) siguen las fórmulas de arriba y devuelven su evidencia por lado (cuotas, concentración, primera línea rival, controladores, carries expuestos y protectores). [`compositionTable`](../../packages/core/match/composition/table.ts) (desde #351) los calcula una vez al crear la partida y `edge` los suma antes del riesgo:
 
 | Causa | Disputas | Qué sustituye |
 | --- | --- | --- |
@@ -570,7 +570,6 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 
 - **Peso por rol.** La cuota de daño de cada campeón es la de su rol y tipo de campeón en el pro (`damageShareOf`, #326).
 - **Protector** (no lo fijaba la tabla; aprobado por el usuario el 08-12-2026): arquetipo `peel` o rasgo `disengage` o `enchanter`, como en front-to-back.
-- **Tope global de 8.** Con solo estos dos factores no se alcanza (máximo 6); llega con los cruces y la coherencia (#351).
 - **Pendiente.** La evidencia en `match.event.causes` y el texto «Tu equipo hace casi solo daño mágico…» van con C10.
 
 **Calibración (#350, `SIM_VERSION` 38).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` con `SIM_VERSION` 37 (#338). Los pools de calibración enfrentan alineaciones equilibradas, así que el perfil de daño y el control apenas mueven las bandas; el que más cambia es el empaquetado.
@@ -585,6 +584,35 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 - **K21 del empaquetado** queda en 72,1 % en el bloque de los tests (antes de #1192 salía en 74,05 %), así que no hace falta marcarlo como fallo esperado.
 - **K16 P90** sigue al límite como en `main` (#1192). El único veredicto que cambia es el del empaquetado en el bloque 8.000; en ese mismo bloque, K35 con alma pasa a cumplir (55,9 → 55,7 %, límite 55,8).
 - **Resto de bandas** igual que en `main`, con los mismos fallos ya aprobados (K6 del pool de control y K35).
+
+**Implementado (#351).** [`compIdentity` y `compCoherence`](../../packages/core/match/composition/crossings.ts) siguen las tablas de arriba con el detector de #349, y [`capComposition`](../../packages/core/match/composition/cap.ts) aplica el tope global. [`compositionTable`](../../packages/core/match/composition/table.ts) calcula al crear la partida, por disputa (pelea, objetivo y asedio) y fase, el margen azul de los cuatro factores ya acotado; `edge` lo suma antes del riesgo.
+
+| Causa | Disputas | Clave |
+| --- | --- | --- |
+| Cruce de identidades | Según su fila y fase | `identity` |
+| Coherencia | Pelea, objetivo y asedio | `coherence` |
+| Perfil de daño y control | Los de #350 | `damage`, `lockdown` |
+
+- **Fuera del perfil.** Los cuatro factores son un margen entre los dos equipos y el cruce depende de la fase, así que salen del perfil de cada lado: `match.started` ya no los suma en sus totales.
+- **Filas que se solapan.** Manda la primera fila de la tabla que se cumple: pick contra split vale 3 aunque el rival también esté ciego.
+- **Ciego.** Los cinco kits rivales conocidos y ninguno con `vision`. Protector: arquetipo `peel` o rasgo `disengage` o `enchanter`, como en #350. Laterales cubiertos: top y mid rivales con `splitpush` o `duel`.
+- **Tope.** Si los cuatro superan 8 puntos de tamaño, el margen neto se redondea primero y las unidades que faltan van a los mayores restos, por clave en empate. Ningún factor cambia de signo ni crece.
+- **K9.** [`crossings.ts`](../../packages/core/match/calibration/crossings.ts) monta una composición de plantilla por identidad sobre el pool de control y juega cada fila con 300 semillas por lado favorecido, con la fila activa y a cero en `edge`.
+
+**Calibración (#351, `SIM_VERSION` 39).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` con `SIM_VERSION` 38 (#350). Los pools enfrentan alineaciones equilibradas y el pool de control no tiene identidades, así que las bandas apenas se mueven.
+
+| Banda (límite) | Bloque 0 (tests): `main` → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 19.997 → **20.122** (sale) | 20.832 → 20.834 (fuera en ambas) | 20.197 → 20.186 (fuera en ambas) |
+| K16 P90, empaquetado | 19.520 → 19.579 | 20.070 → 20.058 (fuera en ambas) | 20.110 → 20.110 (fuera en ambas) |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,9 → 77,0 | 77,3 → 77,3 | 75,9 → 75,9 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,8 | 71,8 → 71,9 | 72,8 → 72,8 |
+
+- **Dos fallos esperados nuevos**, aprobados por el usuario el 09-12-2026, sin tocar límites ni muestras:
+  - **K16 P90 del pool real**, hasta [#1192](https://github.com/nbfrodri/riftlegends/issues/1192). En `main` ya estaba a 3 del límite y fuera en los otros dos bloques; los cruces cambian qué partida cae en el P90.
+  - **K9 engage contra poke**, hasta [#1228](https://github.com/nbfrodri/riftlegends/issues/1228): −0,17 pp, una partida neta de 600.
+- **K9, efecto casi nulo:** las filas suben la victoria del favorecido entre 0 y 0,5 pp. Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026 y la escala se revisa en #1228.
+- **Resto de bandas** con el mismo veredicto que en `main`.
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 

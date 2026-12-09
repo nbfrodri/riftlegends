@@ -37,7 +37,11 @@ describe("C7 · the composition's own causes in each contest (#350)", () => {
 	const { draft, match, blue, red } = matchSetup();
 	const ours = new Set(Object.values(blue.roles));
 	const theirs = new Set(Object.values(red.roles));
-	/** Blue deals only magic damage and locks red's carries down; red is mixed, a wall of frontline and immobile carries. */
+	/**
+	 * Blue deals only magic damage and locks red's carries down; red is mixed, a
+	 * wall of frontline and immobile carries. Neither has a game plan, so the
+	 * coherence and the crossings stay out of it (#351).
+	 */
 	const state = createMatch(
 		matchSetup({
 			draft: {
@@ -49,6 +53,7 @@ describe("C7 · the composition's own causes in each contest (#350)", () => {
 								split: [0, 100, 0],
 								ccKinds: ["targeted"],
 								archetypes: ["engage"],
+								kit: [],
 							}
 						: theirs.has(c.id)
 							? { ...c, split: [50, 50, 0], archetypes: ["carry"], kit: [] }

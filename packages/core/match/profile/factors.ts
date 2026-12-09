@@ -7,7 +7,6 @@ import {
 import { indexContent } from "../../content/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
 import { roundHalfEven } from "../../math/int";
-import { compositionFactors } from "../composition/factors";
 import { weakLink } from "../weak-link";
 
 /** A team's champion in each role. */
@@ -241,7 +240,6 @@ export function teamFactors(
 		/** The five laners' matchup knowledge, averaged and centred on 50. */
 		matchupKnowledge: roundHalfEven(knowledge - 5 * 50 * SCALE, 5) as Fixed,
 		...draftFactors(draft, us, them),
-		...compositionFactors(draft, match, us, them),
 		frontline: centred(frontline, 4),
 		cc: centred(cc, 4),
 		chemistry,
