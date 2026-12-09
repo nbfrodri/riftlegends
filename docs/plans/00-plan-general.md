@@ -22,7 +22,7 @@ Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido;
   - *Bugs:* primero un test de regresión que lo reproduzca y después el arreglo.
 - **Cada plan específico empieza por su lista de tests** (comportamientos y casos límite) antes del diseño de implementación, y cada ticket define el test que lo cierra.
 - **Cada plan de un sistema que ve el jugador lleva «Cómo se le explica al jugador»**, tras el objetivo: 3–5 frases de lo que ve y decide (no de la implementación) y qué ve en pantalla. La [guía del jugador](../guia/README.md) se escribe a partir de esas secciones y se actualiza en el mismo PR; será la base del tutorial (Fase 10b) y de la ayuda en el juego.
-- **Calidad de los tests:** mutation testing con Stryker sobre `packages/core` al cerrar cada fase (umbral en el [plan 05](05-rng-determinismo.md#mutación): 70 % mínimo, 80 % objetivo); la cobertura se informa, pero no es el objetivo.
+- **Calidad de los tests:** Stryker al cerrar cada fase sobre el núcleo, la persistencia y el host del núcleo, con los umbrales y mediciones del [plan 05](05-rng-determinismo.md#mutación).
 - **Definición de hecho:** test rojo visto, verde, refactor, `pnpm verify` en verde y commit Conventional (preferiblemente `test:` + `feat:` o un único `feat:` con sus tests).
 
 ## Estructura del repositorio (monorepo pnpm)
@@ -96,8 +96,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 2 | #326 | Hecho (08-12). Bajas y daño por tipo de campeón y duración; la nota por rol ya estaba (#348) | — |
 | 3 | #905 | Hecho (08-12). Anciano seis minutos tras el alma | #904 |
 | 4 | #338 | Hecho (08-12). Nivel y objetos por jugador; picos pequeños por K16 | #326 |
-| 5 | #906 | Conocimiento del matchup | #900, #905 |
-| 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen | #906 |
+| 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
+| 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |
 | 7 | #907 | Presión de línea | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
@@ -271,7 +271,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado, en curso) | 3.5 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
-| 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192) | 3.5 |
+| 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 
 ## Riesgos y dependencias clave
 

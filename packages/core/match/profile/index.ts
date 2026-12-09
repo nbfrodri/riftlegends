@@ -52,6 +52,7 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		mechanics: 60,
 		mastery: 60,
 		matchup: 100,
+		matchupKnowledge: 300,
 		meta: 60,
 		chemistry: 30,
 	},
@@ -71,8 +72,7 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		communication: 50,
 		mastery: 40,
 		synergy: 100,
-		// The damage profile against the rival frontline and the lockdown on
-		// its immobile carries, at full weight (plan 08, #350).
+		// Damage profile and lockdown of the composition (plan 08, #350).
 		damage: 100,
 		lockdown: 100,
 		frontline: 100,
@@ -145,6 +145,8 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 };
 
 const PERCENT = (SCALE / 100) as Fixed;
+/** The middle of an attribute factor, in fixed point: it adds nothing. */
+const NEUTRAL = 50 * SCALE;
 
 function score(factors: Factors, weights: Weights): Scored {
 	const causes = Object.entries(weights).map(([factor, weight]) => ({
@@ -257,11 +259,15 @@ function live(
 			for (const role of ROLES) {
 				if (up.includes(role)) {
 					value += weights[role] * (profile.players[role][key] ?? 0);
+				} else if (key === "matchupKnowledge") {
+					// A player who is down has no matchup to know: 50 adds nothing,
+					// and `numbers` already counts him (#906).
+					value += weights[role] * NEUTRAL;
 				}
 			}
 			value = (value - (value % SCALE)) / SCALE;
 		}
-		return { key, points: mul((value - 50 * SCALE) as Fixed, share) };
+		return { key, points: mul((value - NEUTRAL) as Fixed, share) };
 	});
 }
 
@@ -275,11 +281,11 @@ export function profiles(
 	return {
 		us: profile(
 			teamFactors(draft, match, us, them),
-			playerFactors(draft, match, us),
+			playerFactors(draft, match, us, them),
 		),
 		them: profile(
 			teamFactors(draft, match, them, us),
-			playerFactors(draft, match, them),
+			playerFactors(draft, match, them, us),
 		),
 	};
 }
