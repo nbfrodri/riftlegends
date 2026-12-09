@@ -570,8 +570,21 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 
 - **Peso por rol.** La cuota de daño de cada campeón es la de su rol y tipo de campeón en el pro (`damageShareOf`, #326).
 - **Protector** (no lo fijaba la tabla; aprobado por el usuario el 08-12-2026): arquetipo `peel` o rasgo `disengage` o `enchanter`, como en front-to-back.
-- **Tope global de 8.** Con solo estos dos factores no se alcanza (máximo 6); llega con los cruces y la coherencia (#351).
 - **Pendiente.** La evidencia en `match.event.causes` y el texto «Tu equipo hace casi solo daño mágico…» van con C10.
+
+**Implementado (#351).** [`compIdentity` y `compCoherence`](../../packages/core/match/composition/crossings.ts) siguen las tablas de arriba con el detector de #349, y [`capComposition`](../../packages/core/match/composition/cap.ts) aplica el tope global. [`compositionTable`](../../packages/core/match/composition/table.ts) calcula al crear la partida, por disputa (pelea, objetivo y asedio) y fase, el margen azul de los cuatro factores ya acotado; `edge` lo suma antes del riesgo.
+
+| Causa | Disputas | Clave |
+| --- | --- | --- |
+| Cruce de identidades | Según su fila y fase | `identity` |
+| Coherencia | Pelea, objetivo y asedio | `coherence` |
+| Perfil de daño y control | Los de #350 | `damage`, `lockdown` |
+
+- **Fuera del perfil.** Los cuatro factores son un margen entre los dos equipos y el cruce depende de la fase, así que salen del perfil de cada lado: `match.started` ya no los suma en sus totales.
+- **Filas que se solapan.** Manda la primera fila de la tabla que se cumple: pick contra split vale 3 aunque el rival también esté ciego.
+- **Ciego.** Los cinco kits rivales conocidos y ninguno con `vision`. Protector: arquetipo `peel` o rasgo `disengage` o `enchanter`, como en #350. Laterales cubiertos: top y mid rivales con `splitpush` o `duel`.
+- **Tope.** Si los cuatro superan 8 puntos de tamaño, el margen neto se redondea primero y las unidades que faltan van a los mayores restos, por clave en empate. Ningún factor cambia de signo ni crece.
+- **K9.** [`crossings.ts`](../../packages/core/match/calibration/crossings.ts) monta una composición de plantilla por identidad sobre el pool de control y juega cada fila con 300 semillas por lado favorecido, con la fila activa y a cero en `edge`.
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
