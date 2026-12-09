@@ -870,3 +870,46 @@ test("#1183: without ultimate data no slot is drawn, and it reads in Spanish", a
 		ultOf(playerCells("blue")[0] as HTMLElement)?.getAttribute("aria-label"),
 	).toBe("Definitiva de Champ 0 en recarga, 1 minuto 30 segundos");
 });
+
+test("#1202 review: the ultimate reads as a badge, with a full fine border", async () => {
+	await renderUlts();
+	for (const cell of [...playerCells("blue"), ...playerCells("red")]) {
+		const slot = ultOf(cell);
+		expect(slot?.className).toMatch(/(^|\s)border(\s|$)/);
+		expect(slot?.className).toMatch(/\bborder-line\b/);
+		expect(slot?.className).not.toMatch(
+			/\bborder-[trblxy]-|\bborder-[trblxy]\b/,
+		);
+	}
+});
+
+test("#1202 review: the ultimate's and the champion's tooltips name the champion, then the ultimate and its state", async () => {
+	await renderUlts();
+	const [top, jungle] = playerCells("blue");
+	for (const [cell, champion, state] of [
+		[top, "Champ 0", "Ultimate: on cooldown, back in 1:30"],
+		[jungle, "Champ 1", "Ultimate: available"],
+	] as const) {
+		const ult = ultOf(cell as HTMLElement);
+		const badge = (cell as HTMLElement).querySelector<HTMLElement>(
+			"[data-part=champion]",
+		);
+		for (const target of [ult, badge]) {
+			expect(target?.dataset.tooltipHeading).toBe(champion);
+			expect(target?.dataset.tooltip).toBe(state);
+		}
+	}
+	cleanup();
+	await renderUlts("es-ES");
+	expect(ultOf(playerCells("blue")[1] as HTMLElement)?.dataset.tooltip).toBe(
+		"Definitiva: disponible",
+	);
+});
+
+test("#1202 review: without ultimate data the champion's tooltip is just its name", async () => {
+	await renderSpells();
+	const badge = playerCells("blue")[0]?.querySelector<HTMLElement>(
+		"[data-part=champion]",
+	);
+	expect(badge?.dataset.tooltip).toBe("Champ 0");
+});
