@@ -1183,7 +1183,7 @@ Por qué así: el formato no marca la final, pero el cuadro sí sabe qué serie 
 
 | Banda | Comprobación |
 | --- | --- |
-| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
+| K30: presión individual (nueva, estimada) | 4.600 pares con la misma semilla, la mitad por lado (600 hasta #1227): game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
 
 ### Diseño
 
@@ -1715,7 +1715,7 @@ En las peleas y los ganks la víctima ya no se sortea por igual: cada rol muere 
 | Pelea | Las víctimas, sin repetir, con el peso de las muertes pro desde el 14:00: top 7.689, jungla 8.173, mid 7.120, ADC 6.597 y apoyo 7.653 |
 | Duelo de línea | Sin cambios: muere el de la línea (en el bot, el ADC o el apoyo, #410) |
 | Azar | El flujo `matchVictim` de #410. El barajado que elegía las víctimas de la pelea se sigue tirando y se descarta, así que las demás tiradas no se mueven |
-| Nota | Las referencias de muertes (el 60) se vuelven a fijar con el método de #348 (800 partidas de cada pool, real y de control), aprobado por el usuario el 09-12. El P10 y el P90 de muertes de la jungla y el apoyo salían de lo que jugaba la simulación en #348 (1,1 muertes por 30 min); ahora son los pro de las 4.756 líneas de Leaguepedia, porque con los viejos la referencia de la jungla quedaba en 392 junto al P10 de 393 y la escala daba un salto |
+| Nota | Las referencias de muertes (el 60) se vuelven a fijar con el método de #348 (800 partidas de cada pool, real y de control). El P10 y el P90 de muertes de la jungla y el apoyo salían de lo que jugaba la simulación en #348 (1,1 muertes por 30 min); ahora son los pro de las 4.756 líneas de Leaguepedia, porque con los viejos la referencia de la jungla quedaba en 392 junto al P10 de 393 y la escala daba un salto. Las dos cosas, aprobadas por el usuario el 09-12 |
 | Versión | `SIM_VERSION` 37 sobre la base de #410; al fusionar, la de `main` más uno |
 
 **Referencias de muertes** (centésimas por 30 min; P10 / referencia / P90):
@@ -1746,8 +1746,8 @@ En las peleas y los ganks la víctima ya no se sortea por igual: cada rol muere 
 
 Las 12 bandas de muertes de top, jungla y mid pasan a verde y pierden su `test.fails`. K8 vuelve a quedar como en la base.
 
-**Pendiente (en este bloque, sin tocar bandas):**
+**Lo que falla en este bloque:**
 
-- **K18.** El campeón de una racha se sortea con la cuota pro (ADC 66,8 %) por los factores de baja del equipo, y eso deja la cuota esperada del ADC en 0,49–0,54 en la base y en la rama (sondeo de las rachas 5-0 de las semillas 0 a 3.999). El sorteo usa un flujo fijo por semilla y minuto y entran unas 60–80 rachas por pool, así que el veredicto depende de qué peleas lo alcanzan. #1227 no cambia el mecanismo: la banda estaba en el límite antes.
-- **K30.** Con 600 parejas, cada partida cambia la medida en 0,17 pp. En bloques de 600 semillas la base da 2,0 / 0,7 / 1,7 / 0,8 / 2,2 (media 1,5) y la rama 0,2 / 1,7 / 1,3 / 1,0 / 1,8 (media 1,2). La base también baja de 1 en dos de cinco bloques.
+- **K18.** El autor de una racha se sortea con la cuota pro (ADC 66,8 %) por los factores de baja del equipo, y eso deja la cuota esperada del ADC en 0,49–0,54 en la base y en la rama (sondeo de las rachas 5-0 de las semillas 0 a 3.999). El sorteo usa un flujo fijo por semilla y minuto y entran unas 60–80 rachas por pool, así que el veredicto depende de qué peleas llegan a racha. #1227 no cambia el mecanismo: la banda ya estaba en el límite. Decisión del usuario (09-12): la cuota del ADC pasa a fallo esperado, con su propio test y el mismo límite, hasta [#1261](https://github.com/nbfrodri/riftlegends/issues/1261); el resto de K18 se sigue comprobando.
+- **K30.** Con 600 parejas, cada partida cambia la medida en 0,17 pp. En bloques de 600 semillas la base da 2,0 / 0,7 / 1,7 / 0,8 / 2,2 (media 1,5) y la rama 0,2 / 1,7 / 1,3 / 1,0 / 1,8 (media 1,2): la base también baja de 1 en dos de cinco bloques. Decisión del usuario (09-12): se mide con 4.600 pares (como K31 en #363) y el mismo límite de 1–6 pp. Resultado abajo.
 - **K16 y K6 bajas del mid P90.** Ya fallaban en la base en los bloques 4.000 u 8.000 (ver #410).

@@ -121,13 +121,19 @@ it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 
 }, 600_000);
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
-// against the same mid at 60, in the decisive game 5 of a final.
-// The first test to run plays the 1,200 games: about 1 s alone, over 5 s with
-// the slow group in parallel.
+// against the same mid at 60, in the decisive game 5 of a final. A pair that
+// changes winner moves 600 pairs by 0.17 pp, and blocks of 600 seeds gave
+// 0.2 to 2.2 pp around an effect of 1.2 to 1.5 pp, so 4,600 pairs measure it
+// with the same limit (#1227, user 09-12). They are played once, while the
+// file is collected, so each test only reads them.
+const K30_PAIRS = 4600;
 describe("K30 · individual pressure (#767)", () => {
-	const final = lazy(() =>
-		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
-	);
+	const measured = pressureProbes(K30_PAIRS, 30, {
+		game: 5,
+		decisive: true,
+		stage: "final",
+	});
+	const final = () => measured;
 
 	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
 		const { loss } = final();
@@ -203,19 +209,29 @@ describe.each(POOLS)(
 			expect(kills).toBeLessThanOrEqual(30);
 		});
 
-		it("K18 · pentakills: 1.2–3 % of games, mostly the ADC, the support almost never (pro 2,0 %)", () => {
-			const pentas = big().flatMap((g) =>
-				g.streaks.filter((s) => s.count === 5),
-			);
+		const pentas = () =>
+			big().flatMap((g) => g.streaks.filter((s) => s.count === 5));
+		const pentaShare = (role: Role) =>
+			pentas().filter((s) => s.role === role).length / pentas().length;
+
+		it("K18 · pentakills: 1.2–3 % of games, the support almost never (pro 2,0 %)", () => {
 			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
 			expect(perGame).toBeGreaterThanOrEqual(0.012);
 			expect(perGame).toBeLessThanOrEqual(0.03);
-			const share = (role: Role) =>
-				pentas.filter((s) => s.role === role).length / pentas.length;
-			expect(share("bot")).toBeGreaterThanOrEqual(0.5);
-			expect(share("bot")).toBeLessThanOrEqual(0.9);
-			expect(share("support")).toBeLessThanOrEqual(0.05);
+			expect(pentaShare("bot")).toBeLessThanOrEqual(0.9);
+			expect(pentaShare("support")).toBeLessThanOrEqual(0.05);
 		});
+
+		// The rampage's author is drawn with the pro share by role (the ADC 66.8 %)
+		// bent by the team's kill factors, which leaves the ADC's expected share
+		// at 0.49–0.54, on the limit; 60–80 rampages per pool decide the verdict
+		// (#1227). Expected failure until #1261 (approved by the user, 09-12).
+		bandTest(
+			"K18 · pentakills are mostly the ADC's (4,000 games)",
+			() => pentaShare("bot"),
+			{ min: 0.5 },
+			"misses",
+		);
 
 		it("K18 · quadras are at least as common as pentas, and triples more than quadras", () => {
 			const games = (count: number) =>
