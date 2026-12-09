@@ -1648,3 +1648,30 @@ El resto de las bandas de `pnpm calibrate:match` se mueve menos de 0,5 pp (K16, 
 Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min y eso tapaba que el sim toma los dragones antes que el pro (K35, primer dragón P50, ya es fallo esperado). Con la regla del parche, el alma llega 2,5 min antes que en el pro y la partida sigue más tiempo tras ella.
 
 **Decisión del usuario (08-12):** se mantiene la regla del parche. K35 anciano (pool real) pasa a `test.fails`, sin tocar su límite, hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197) (los dragones no siempre se disputan al salir, la causa) y la cadena de dragones (#910 a #912). K6 participación del top P10 (pool real) estaba en el escalón de 1/11 de su límite: con 1.000 partidas daba 9,09 frente a 9 y con 4.000 da 7,7, así que se mide con las 4.000, como K2 P95, K5, K16, K18, K19, K21 y K35.
+
+### Víctimas de la línea inferior por rol (#410, 09-12-2026)
+
+En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
+
+| Pieza | Valor |
+| --- | --- |
+| Pesos | ADC 2.271 y apoyo 2.589: sus muertes pro antes del 14:00 (Leaguepedia, 1.721 timelines de Riot de 2026). El apoyo muere en el 53 % de las bajas. En toda la partida el reparto es casi el mismo (12.538 y 14.451, 4.756 equipos) |
+| Quién puede morir | Solo un vivo. Con el ADC muerto puede morir el apoyo; antes no había baja |
+| Azar | Ámbito nuevo `matchVictim = 12` (semilla, game, minuto, disputa, evento y baja). Las tiradas de la disputa y de la atribución no cambian |
+| Banda K6 de muertes | Cuota media de las muertes del equipo por rol a 3,5 pp o menos del pro, como la de bajas. Pro (4.756 equipos de 2026): top 20,25, jungla 21,28, mid 18,68, ADC 18,43, apoyo 21,35 |
+| Nota | Referencia de muertes (método de #348, 800 partidas de los pools real y de control): ADC 300 → 269, apoyo 110 → 338. La del apoyo seguía en lo que moría en #348 (1,1 por 30 min); hoy muere 2,55 |
+| Versión | `SIM_VERSION` 36 |
+
+**Cuota de muertes por rol (1.000 partidas; control / packaged / real-champions / real; pro entre paréntesis):**
+
+| Rol | Antes | Después |
+| --- | --- | --- |
+| ADC (18,43) | 24,7 / 24,9 / 24,9 / 24,5 | 18,8 / 19,0 / 19,0 / 18,9 |
+| Apoyo (21,35) | 12,8 / 12,9 / 13,1 / 13,2 | 18,9 / 19,0 / 19,1 / 19,0 |
+| Top (20,25) | 25,1 / 24,4 / 24,2 / 24,4 | 25,1 / 24,3 / 24,1 / 24,3 |
+| Jungla (21,28) | 13,2 / 13,4 / 13,5 / 13,6 | 13,2 / 13,4 / 13,5 / 13,5 |
+| Mid (18,68) | 24,1 / 24,5 / 24,3 / 24,3 | 24,1 / 24,4 / 24,3 / 24,3 |
+
+**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks. No depende de este issue.
+
+**K8 fuera de banda (por decidir).** Con la referencia del apoyo refijada, la distancia entre notas medias pasa de 5 en dos pools: packaged 5,3 (ADC 61,6, mid 56,2) y real 6,4 (apoyo 62,8, top 56,4). Con la referencia antigua (110) el apoyo de control queda en 53,2, bajo el 56.
