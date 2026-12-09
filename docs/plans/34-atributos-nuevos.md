@@ -1,6 +1,6 @@
 # Plan 34: cinco atributos nuevos de jugador
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901) y presión de línea medida (#903). Pendientes: las cuatro disputas en la partida (#906, #907, #908 y #909, de uno en uno por `SIM_VERSION`).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903) y conocimiento de matchups en la partida (#906). Pendientes: las otras tres disputas en la partida (#907, #908 y #909, de uno en uno por `SIM_VERSION`).
 - **Fase:** 3.5 (simulación) y 5 (carreras guardadas). Ética de trabajo actúa en la Fase 7 ([plan 20](00-plan-general.md#fase-7--profundidad-de-gestión)).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#atributos-de-jugador) (atributos y regla de los vivos), [plan 11](11-datos-reales.md#diseño) (atributos reales), [plan 13](13-persistencia.md) y PR #850 (migraciones, #730), #858 (radar por área).
 
@@ -272,3 +272,18 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Atributo | El percentil va a la banda 55–88 con los puntos de liga y de resultados; deja de estar en `estimated`. LPL y jugadores sin timelines siguen con el proxy estimado |
 | Nivel (N21) | 38 de 385 jugadores reales cambian 1 punto; la media por liga se mueve 0,05 como mucho y el P10 y el P90 no cambian |
 | Goldens | Sin subir `SIM_VERSION`. El de la temporada real cambia hechos porque el draft de la IA lee el nivel: cambio de datos con la excepción de #656, como en #900 |
+
+## Registro: conocimiento de matchups (#906)
+
+08-12-2026. Issue 3 del troceado (N6, N7, N15–N18 y K32).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Factor | `matchupKnowledge` en `playerFactors`, una vez por game: `50 + (conocimiento − 50) × tamaño / 14`, con el tamaño del neto de su rol (sin signo) y redondeo mitad hacia par. El contrato admite matchups de ±10 (neto ±20): por encima de 14 cuenta como 14, así que el valor queda en 0–100. El jungla vale 50 (no tiene línea). En el perfil del equipo, la media de los cinco menos 50 (solo cambia los totales de `match.started`) |
+| Peso | **300 %** en la disputa de línea, con la regla de los vivos, salvo que un laner muerto cuenta como 50: no tiene matchup que conocer y `numbers` ya lo cuenta, así que un matchup igualado no suma nada aunque falte alguien (revisión del PR). Con un neto de 14/3 ≈ 4,7 pesa como Líneas (100 %), y el neto medio del contenido real es 4,8. El factor `matchup` del equipo no cambia |
+| Desglose | Causa `matchupKnowledge`: «el conocimiento del matchup» / «matchup knowledge», etiqueta «Matchups» / «Matchup know-how» |
+| K32 | Sondas pareadas en `calibration/knowledge.ts`: **+4,3 pp** de disputas de mid ganadas (600 pares; 4,7 con 2.000), medido sobre #1199. Con matchup 0, los 100 pares dan las mismas partidas evento a evento |
+| Regresión | K1–K30 y K35 sin tocar bandas ni otras constantes. Con 4.000 partidas por pool, comparado con `main` tras #1199, ninguna banda cambia de veredicto; solo se mueven cifras del pool real, como el P10 de la ventaja del ganador en K16 (2.635 → 2.666) y el P90 de la participación del ADC en K6 (2,5 → 3,3 pp, tope 9). Control, empaquetado y campeones reales no cambian: en ellos los cinco jugadores de cada equipo tienen el mismo conocimiento |
+| Neutrales | Los dos ficheros de C1 se regeneran con los interruptores apagados; con el peso nuevo a 0 dan los bytes de antes |
+| Rendimiento | 600 partidas reales: 2,24 s antes y 2,17 s después (mejor de 5, portátil compartido); sin coste medible (N18) |
+| Versión | `SIM_VERSION` **36** (tras #1199); goldens regenerados |

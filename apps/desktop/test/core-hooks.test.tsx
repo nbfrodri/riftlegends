@@ -17,6 +17,22 @@ import type { CoreApi, CoreFact } from "../src/shared/bridge";
 
 afterEach(cleanup);
 
+test.each([
+	["no error", undefined],
+	["an error without core details", new Error("Request failed")],
+])("shows the generic core message with %s", async (_case, error) => {
+	const i18n = await createI18n("en-US");
+	render(
+		<I18nextProvider i18n={i18n}>
+			<CoreErrorMessage error={error} />
+		</I18nextProvider>,
+	);
+
+	expect(screen.getByRole("alert").textContent).toBe(
+		"The core failed to handle the command. Try again.",
+	);
+});
+
 /** An in-memory core with the debug catalog. */
 function fakeCore() {
 	const listeners = new Set<(facts: readonly CoreFact[]) => void>();

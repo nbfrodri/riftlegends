@@ -35,6 +35,49 @@ const file = {
 			fewWinners: { games: 0, bp: 0 },
 			untouchedLosers: { games: 1, bp: 3333 },
 		},
+		k44: [
+			{
+				from: 14,
+				fights: 8,
+				per100Minutes: 46,
+				cleanBp: 7500,
+				tradeBp: 1250,
+				evenBp: 1250,
+				fourPlusBp: 1250,
+				fiveBp: 0,
+			},
+			{
+				from: 25,
+				fights: 6,
+				per100Minutes: 52,
+				cleanBp: 6667,
+				tradeBp: 3333,
+				evenBp: 0,
+				fourPlusBp: 3333,
+				fiveBp: 1667,
+			},
+		],
+		k45: {
+			all: { games: 3, p10: 17, p50: 25, p90: 96 },
+			byDuration: [
+				{ from: 0, games: 1, p10: 28, p50: 28, p90: 28 },
+				{ from: 25, games: 1, p10: 25, p50: 25, p90: 25 },
+				{ from: 30, games: 1, p10: 24, p50: 24, p90: 24 },
+				{ from: 35, games: 0, p10: 0, p50: 0, p90: 0 },
+				{ from: 40, games: 0, p10: 0, p50: 0, p90: 0 },
+			],
+		},
+		k46: {
+			games: 3,
+			loserDead: [
+				{ games: 0, bp: 0 },
+				{ games: 1, bp: 3333 },
+				{ games: 0, bp: 0 },
+				{ games: 1, bp: 3333 },
+				{ games: 0, bp: 0 },
+				{ games: 1, bp: 3333 },
+			],
+		},
 	},
 	pace: {
 		gold: {
@@ -67,6 +110,47 @@ const file = {
 		firstTower: { games: 3, p10: 770, p50: 946, p90: 1100 },
 		firstInhibitor: { games: 3, p10: 1480, p50: 1819, p90: 2200 },
 		winnerInhibitorToEnd: { games: 3, p10: 0, p50: 42, p90: 306 },
+	},
+	base: {
+		laneTowers: {
+			minutes: Array.from({ length: 12 }, (_, index) => ({
+				minute: 14 + index,
+				games: 3,
+				towers100: 30,
+				winner100: 20,
+			})),
+			winner: [20, 22, 25].map((minute) => ({
+				minute,
+				games: 3,
+				p25: 1,
+				p50: 2,
+				p75: 3,
+			})),
+		},
+		baron: {
+			barons: 4,
+			per100Games: 133,
+			inhibitor: 2,
+			inhibitorBp: 5000,
+			win: 1,
+			winBp: 2500,
+		},
+		nexusLine: {
+			toFirstTower: { games: 2, p10: 5, p50: 9, p90: 20 },
+			toSecondTower: { games: 2, p10: 2, p50: 4, p90: 8 },
+			toNexus: { games: 2, p10: 6, p50: 10, p90: 30 },
+		},
+		firstInhibitor: {
+			games: 3,
+			byAlive: [
+				{ games: 1, bp: 3333, end30Bp: 10000, end60Bp: 10000 },
+				{ games: 0, bp: 0, end30Bp: 0, end60Bp: 0 },
+				{ games: 0, bp: 0, end30Bp: 0, end60Bp: 0 },
+				{ games: 1, bp: 3333, end30Bp: 0, end60Bp: 10000 },
+				{ games: 0, bp: 0, end30Bp: 0, end60Bp: 0 },
+				{ games: 1, bp: 3333, end30Bp: 0, end60Bp: 0 },
+			],
+		},
 	},
 	levelCurve: {
 		top: [10, 20],
@@ -133,6 +217,52 @@ describe("realTimelinesSchema", () => {
 			}),
 		).toThrow();
 	});
+	it("requires K44 to K46 with their fixed lengths", () => {
+		for (const band of ["k44", "k45", "k46"] as const) {
+			const { [band]: _, ...older } = file.bands;
+			expect(() =>
+				realTimelinesSchema.parse({ ...file, bands: older }),
+			).toThrow();
+		}
+		const { k44, k45, k46 } = file.bands;
+		// Two spans of fights, five duration buckets, zero to five dead.
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: { ...file.bands, k44: [k44[0]] },
+			}),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k45: { ...k45, byDuration: k45.byDuration.slice(1) },
+				},
+			}),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k46: { ...k46, loserDead: [...k46.loserDead, { games: 0, bp: 0 }] },
+				},
+			}),
+		).toThrow();
+	});
+	it("rejects a K44 share above 100 %", () => {
+		const [early, late] = file.bands.k44;
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k44: [{ ...early, cleanBp: 10_001 }, late],
+				},
+			}),
+		).toThrow();
+	});
 	it("requires the pace aggregates and rejects per-game gold", () => {
 		const { pace, ...older } = file;
 		expect(() => realTimelinesSchema.parse(older)).toThrow();
@@ -146,6 +276,56 @@ describe("realTimelinesSchema", () => {
 			realTimelinesSchema.parse({
 				...file,
 				pace: { ...pace, firstTower: { ...pace.firstTower, p50: -1 } },
+			}),
+		).toThrow();
+	});
+	it("requires the base aggregates with their fixed lengths", () => {
+		const { base, ...older } = file;
+		expect(() => realTimelinesSchema.parse(older)).toThrow();
+		const broken = [
+			// One lane-tower minute short of 14 to 25.
+			{
+				...base,
+				laneTowers: {
+					...base.laneTowers,
+					minutes: base.laneTowers.minutes.slice(1),
+				},
+			},
+			// Minutes 20, 22 and 25 for the winner's towers.
+			{
+				...base,
+				laneTowers: {
+					...base.laneTowers,
+					winner: base.laneTowers.winner.slice(1),
+				},
+			},
+			// Zero to five defenders alive.
+			{
+				...base,
+				firstInhibitor: {
+					...base.firstInhibitor,
+					byAlive: base.firstInhibitor.byAlive.slice(1),
+				},
+			},
+			{ ...base, baron: { ...base.baron, inhibitorBp: 10_001 } },
+			{
+				...base,
+				nexusLine: {
+					...base.nexusLine,
+					toNexus: { ...base.nexusLine.toNexus, p50: -1 },
+				},
+			},
+		];
+		for (const candidate of broken)
+			expect(() =>
+				realTimelinesSchema.parse({ ...file, base: candidate }),
+			).toThrow();
+	});
+	it("rejects per-game data in the base aggregates", () => {
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				base: { ...file.base, baron: { ...file.base.baron, seconds: [1500] } },
 			}),
 		).toThrow();
 	});

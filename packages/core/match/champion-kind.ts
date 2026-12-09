@@ -108,7 +108,14 @@ export const PRO_BY_KIND: Readonly<
 	},
 };
 
-/** Fewer pro lines than this and the cell keeps the role's mean. */
+/**
+ * Fewer pro lines than this and the cell keeps the role's mean. One line's
+ * share varies by up to 16.9 pp (kills) and 6.4 pp (damage), so at 100 lines
+ * the cell's mean has a standard error of at most 1.7 and 0.64 pp: under half
+ * the 3.5 and 2 pp bands. The smallest kept cell has 141 lines and the largest
+ * dropped one 84 (bot mage, 1.8 pp), so any cutoff from 85 to 141 keeps the
+ * same cells.
+ */
 const MIN_LINES = 100;
 
 const proOf = (role: Role, kind: ChampionKind | null) => {

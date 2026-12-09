@@ -97,7 +97,7 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 
 ### Atributos de jugador
 
-25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Los cinco nuevos aún no cuentan en la partida: los leen #906 a #909 (Ética de trabajo, el plan 20).
+25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Conocimiento de matchups cuenta en la línea desde #906 ([registro](34-atributos-nuevos.md#registro-conocimiento-de-matchups-906)); los otros cuatro los leen #907 a #909 (Ética de trabajo, el plan 20).
 
 | Área | Atributo (clave) | Qué decide |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 | Línea | Farming (`farming`) | Oro de línea por minuto, aunque no gane duelos |
 | Línea | Gestión de oleadas (`waves`) | Presión de oleadas, splitpush y torres sin pelea |
 | Línea | Presión de línea (`lanePressure`) | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (plan 34) |
-| Línea | Conocimiento de matchups (`matchupKnowledge`) | Cuánto aprovecha un matchup favorable o mitiga uno malo (plan 34) |
+| Línea | Conocimiento de matchups (`matchupKnowledge`) | Cuánto aprovecha un matchup favorable o mitiga uno malo, en su línea; con matchup igualado no cuenta (plan 34, #906) |
 | Mapa | Macro (`macro`) | Decisiones de objetivos y rotaciones |
 | Mapa | Roaming (`roaming`) | Influencia de mid y support en otras líneas y en los ganks |
 | Mapa | Visión (`vision`) | Picks y disputas de objetivos |
@@ -382,7 +382,7 @@ Código en `packages/core/match/economy.ts`, usado por `stats.ts` (estadísticas
 
 Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque remata poco y hace poco daño aunque juegue top; un asesino remata mucho. Las cifras salen del snapshot de Leaguepedia (las mismas 4.756 líneas por rol de la [tabla de competición](#bandas-observadas-en-competición)), no de ajustar la simulación.
 
-**Tipo de campeón.** Cada campeón tiene un solo tipo, por este orden: `enchanter` (daño `utility` o rasgo `enchanter`), `tank` (arquetipo tanque), `carry` (`carry` o `hypercarry`), `engage`, `mage` (daño mágico) y `assassin` (el resto: luchadores y asesinos). Una celda rol y tipo con menos de **100 líneas** pro usa la media del rol.
+**Tipo de campeón.** Cada campeón tiene un solo tipo, por este orden: `enchanter` (daño `utility` o rasgo `enchanter`), `tank` (arquetipo tanque), `carry` (`carry` o `hypercarry`), `engage`, `mage` (daño mágico) y `assassin` (el resto: luchadores y asesinos). Una celda rol y tipo con menos de **100 líneas** pro usa la media del rol. Motivo: la cuota de una línea varía hasta 16,9 pp en bajas y 6,4 pp en daño (desviación típica), así que con 100 líneas el error típico de la media de la celda es como mucho 1,7 y 0,64 pp, menos de la mitad de las bandas (3,5 y 2 pp). La celda más pequeña que se usa tiene 141 líneas y la mayor que se descarta, 84 (ADC mago): cualquier corte entre 85 y 141 da las mismas celdas. Las bandas por tipo piden también 100 filas en la muestra, contando para las bajas solo los equipos con alguna baja, que son los que entran en la media.
 
 | Rol | Tipo | Líneas | Bajas % | Daño % |
 | --- | --- | ---: | ---: | ---: |
@@ -415,7 +415,7 @@ Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque 
 | K7 duración | Por rol, la diferencia de cuota de daño entre partidas de 34 min o más y de menos de 28, a ≤ 1,5 pp de la del pro |
 | Apoyo y ADC | En cada pool, de media el apoyo remata menos y hace menos daño que el ADC; los pesos lo garantizan para cualquier tipo, atributos y duración (test de propiedades) |
 
-**Resultado (`SIM_VERSION` 34, 1.000 partidas por pool).** Todas las bandas por tipo y de duración en verde en los pools real y de campeones reales; K6, K7 y K8 por rol siguen en verde en los cuatro pools, salvo la media y el P10 de bajas del top en el de control (fallo esperado, ver arriba). Pool real, antes → después (pro):
+**Resultado (`SIM_VERSION` 34, 1.000 partidas por pool).** Todas las bandas por tipo y de duración en verde en los pools real y de campeones reales; K6, K7 y K8 por rol siguen en verde en los cuatro pools, salvo la media y el P10 de bajas del top en el de control (fallo esperado, ver arriba). Tras traer #905 (`SIM_VERSION` 35), la calibración completa da el mismo veredicto en cada banda; el único fallo esperado nuevo es el del anciano de #905. Pool real, antes → después (pro), medido con la 34:
 
 | Celda | Bajas % | Daño % |
 | --- | --- | --- |
@@ -1183,7 +1183,7 @@ Por qué así: el formato no marca la final, pero el cuadro sí sabe qué serie 
 
 | Banda | Comprobación |
 | --- | --- |
-| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular, la diferencia es 0. |
+| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
 
 ### Diseño
 
@@ -1592,7 +1592,7 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 | `armor` / `magicResist` | Contra un rival con al menos el 60 % de su daño físico o mágico (media del reparto de sus cinco campeones). El último objeto; el tanque, el tercero |
 | `antiHeal` | Contra un rival con un enchanter (aproximación hasta que el contenido publique la curación de cada campeón). Uno por equipo: el primer jugador de daño por orden de rol, como cuarto objeto |
 
-- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que ha ganado (`paid`). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
+- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que había ganado al acabar el último minuto (`banked`). El bucle abona el farmeo de un minuto al empezarlo y una muerte en él quita una parte, así que ese oro aún no compra: un objeto nunca aparece y desaparece (revisión del PR #1224). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
 - **Aceleración.** La ulti usa la suma de la aceleración de los objetos que tiene al usarla: `recarga = round(base × 100 / (100 + aceleración))`, como en #339.
 - **`fullBuildGold`** sigue en 17.000: el build de un tirador cuesta 16.600.
 
@@ -1604,21 +1604,34 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 
 **UI.** El cara a cara y el resultado leen los campos nuevos en un issue aparte (diseño visual).
 
-### Resultado (`SIM_VERSION` 35, 4.000 partidas por pool)
+### Resultado (`SIM_VERSION` 37, 4.000 partidas por pool)
 
 - **K41 en verde en los cuatro pools.** Con `farm` por minuto de 540 (top), 420 (jungla), 500 (mid), 400 (ADC) y 260 (support), 25 de las 30 medianas del pool real coinciden con la pro y las otras cinco están a un nivel: el top, uno por detrás en los minutos 15, 20 y 25; la jungla, uno por delante en el 30, y el support, uno por delante en el 15. En los minutos 35 y 40 (fuera de la banda) también cuadran: support 13 y 14 (pro 14 y 15), el resto 17 o 18.
-- **Picos de poder a la cuarta parte de lo previsto.** Con el 1 % y el 2 % (y también con la mitad) la ventaja final de oro del ganador pasa del P90 pro: los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos. Sin picos, el resto de la mecánica (muertes y ultis por nivel propio, aceleración por objetos) sí cabe.
+- **Picos de poder a la cuarta parte de lo previsto** (aprobado por el usuario el 08-12). Con el 1 % y el 2 %, y también con la mitad, la ventaja final de oro del ganador pasaba del P90 pro (K16 P90 del pool real: 20.764 y 20.289, medido sobre `SIM_VERSION` 34): los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos.
 
-| Banda (límite) | Antes (`SIM_VERSION` 34) | 1 % y 2 % | 0,5 % y 1 % | **0,25 % y 0,5 %** |
-| --- | --- | --- | --- | --- |
-| K16 P90 del ganador, pool real (≤ 20.000) | 19.451 | 20.764 | 20.289 | **19.947** |
-| K16 P90, los otros tres pools | 19.549 a 19.655 | 20.100 a 20.811 | 19.589 a 20.083 | **19.236 a 19.708** |
-| K4 remontadas, pool real (15 a 30 %) | 23,5 | 19,2 | 22,7 | **24,6** |
-| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 | 78,0 | 77,7 | **77,4** |
-| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,1 | 74,0 | 73,8 | **73,7** |
+Bloque 0 (las semillas de los tests), frente a `main` con `SIM_VERSION` 36 (#906):
 
-- **Bandas al límite.** K16 P90 del pool real (19.947) y K21 del pool empaquetado (73,7 %) quedan a menos de 0,1 de su límite; ya estaban cerca antes (19.451 y 72,9 %). Con 4.000 partidas, K21 se mueve hasta unos 2 pp entre bloques de semillas.
-- **Resto de bandas** igual que antes, en verde en los cuatro pools; el único fallo es el ya aprobado de las bajas del top en el pool de control (K6).
+| Banda (límite) | Antes (36) | Después (37) |
+| --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.605 | 19.997 |
+| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.236 a 19.737 |
+| K4 remontadas, pool real (15 a 30 %) | 23,5 | 23,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,6 | 76,9 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,8 |
+
+**Tres bloques de semillas** (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), con las mismas medidas en `main`:
+
+| Banda | `main` (36) | Rama (37) |
+| --- | --- | --- |
+| K16 P90, pool real, bloques 4.000 y 8.000 | 20.899 y 20.357 | 20.832 y 20.197 |
+| K16 P90, real-champions, bloques 4.000 y 8.000 | 20.477 y 20.273 | 20.741 y 19.977 |
+| K16 P90, control y packaged, bloque 4.000 | 20.044 y 20.096 | 20.129 y 20.070 |
+| K21 cierre tras exterminio, peor pool y bloque | 74,4 (fuera) | 72,8 |
+| K19 inhibidor con más vivos, peor pool y bloque | 76,9 | 77,3 |
+
+- **K16 P90 al límite.** Pasa en el bloque de los tests (el pool real, a 3 de su límite) y sale fuera en los bloques 4.000 y 8.000, igual que en `main`, que ya lo hacía; se sigue en #1192.
+- **K6 bajas del mid, pool de control.** El test lo juzga con 1.000 partidas y pasa. Con 4.000, el P90 queda a 6,6 pp de la pro en el bloque 0 (límite 6,5; `main` da 5,5) y a 5,5 en los bloques 4.000 y 8.000. Es un escalón de 1/16 de las bajas del equipo, en un pool en que todos los campeones son `carry`.
+- **Resto de bandas** igual que en `main`. Los únicos fallos son los ya aprobados: las bajas del top en el pool de control (K6), las partidas con anciano (K35, #905; en el pool real, del 23,6 al 25,1 %) y las partidas con alma en un bloque de control o de packaged, según la semilla (también fallan en `main`).
 
 ## Ampliación 08-12: CS y CS por minuto (#1174)
 
@@ -1741,3 +1754,39 @@ El resto de las bandas de `pnpm calibrate:match` (K4, K6, K19 barón, K20 márge
 | | 8.000 | 2.609 / 2.199 / 2.136 / 2.309 | 2.188 / 1.959 / 2.146 / 2.066 |
 
 Fuera de banda después, en los bloques 4.000 y 8.000 (el 0 pasa entero): K21 «cierre tras ace» en real-champions (74,3 y 75,8 frente a 73,8; la base daba 75,4 y 77,1), K16 P90 en real-champions y real del bloque 4.000 (20.472 y 20.816) y en el real del 8.000 (20.246); la base ya daba 20.298 en el real del bloque 4.000 y K16 P10 en packaged del bloque 8.000 (1.959). Son las dos bandas de K16 y el ace de real-champions, que ya estaban al borde con la base. Las bandas K18 y K19 se miden ahora con las 4.000 partidas (como K2 P95, K5, K16, K21 y K35): con 1.000 salían unas 25 pentakills y unas pocas tomas de inhibidor, y un solo hecho cambiaba el veredicto.
+
+### Anciano tras el alma (#905, 08-12-2026)
+
+Plan 35, issue 2. El anciano sale **6 min después del segundo del dragón del alma** y reaparece 6 min después de tomarlo; sin alma no hay anciano.
+
+| Tema | Qué quedó |
+| --- | --- |
+| Temporizador | `markObjective` fija el del anciano al marcar el cuarto dragón de un lado: segundo de la toma + `elder.respawn` (360). Antes del alma no se lee. |
+| Reglas | `elder.first` (2100) sale de `rules.json` y del contrato: el anciano solo tiene `respawn`. Cambia `content_version`. |
+| Carreras guardadas | Migración v9 (`withElderAfterSoul`): quita `elder.first` de la copia de las reglas y deja su `respawn`. Carrera congelada `schema-v8.sql`. |
+| Fosos | `pitTimers` no cambia: con alma, el foso del dragón dice «Anciano» y su segundo exacto. |
+| Versión | `SIM_VERSION` **34**; goldens regenerados. |
+
+**Antes y después (4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real):**
+
+| Medida | Límite | Antes | Después |
+| --- | --- | --- | --- |
+| K35 partidas con alma (%) | 47,8 ± 8 | 55,1 / 54,9 / 53,6 / 52,2 | igual |
+| K35 partidas con anciano (%) | 9,1 ± 8 (≤ 17,1) | 20,0 / 19,5 / 18,0 / 16,1 | 27,8 / 27,7 / 25,9 / 23,6 `!` (fallo esperado) |
+| K16 ventaja del ganador, P90 | ≤ 20.000 | 19.413 / 19.728 / 19.503 / 19.458 | 19.575 / 19.755 / 19.575 / 19.603 |
+| K21 cierre tras ace (%) | ≤ 73,8 | 72,8 / 71,4 / 72,7 / 73,4 | 71,6 / 70,8 / 72,0 / 73,6 |
+
+El resto de las bandas de `pnpm calibrate:match` se mueve menos de 0,5 pp (K16, menos de 400 de oro) y sigue en banda. K35 solo se comprueba en el pool real.
+
+**Por qué sube el anciano** (pool real, 2.000 partidas, frente a las 1.721 timelines pro):
+
+| Medida | Sim | Pro |
+| --- | --- | --- |
+| Minuto del alma (P10 / P50 / P90) | 20:55 / 25:58 / 30:59 | 23:12 / 28:37 / 36:09 |
+| Del alma al final, s (P10 / P50 / P90) | 66 / 339 / 902 | 85 / 254 / 547 |
+| Partidas con alma que duran 6 min más | 47 % | 33 % |
+| Anciano tomado si llega a salir | 92 % | 57 % |
+
+Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min y eso tapaba que el sim toma los dragones antes que el pro (K35, primer dragón P50, ya es fallo esperado). Con la regla del parche, el alma llega 2,5 min antes que en el pro y la partida sigue más tiempo tras ella.
+
+**Decisión del usuario (08-12):** se mantiene la regla del parche. K35 anciano (pool real) pasa a `test.fails`, sin tocar su límite, hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197) (los dragones no siempre se disputan al salir, la causa) y la cadena de dragones (#910 a #912). K6 participación del top P10 (pool real) estaba en el escalón de 1/11 de su límite: con 1.000 partidas daba 9,09 frente a 9 y con 4.000 da 7,7, así que se mide con las 4.000, como K2 P95, K5, K16, K18, K19, K21 y K35.

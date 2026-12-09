@@ -1,6 +1,6 @@
 # Plan 12 — Formatos de competición y Swiss propio
 
-- **Estado:** hecho en lo esencial; aprobado (24-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-24-11-2026). Abierto: #429 (golden y presupuesto de tiempo de un año IA contra IA) y #584 (rendimiento de un día).
+- **Estado:** hecho en lo esencial; aprobado (24-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-24-11-2026). Abierto: #584 (rendimiento de un día).
 - **Fase:** 4 · Competición ([plan general](00-plan-general.md#fase-4--competición)).
 
 ## 1. Objetivo y alcance
@@ -298,7 +298,7 @@ Los detalles de cálculo de LEC y el desempate entre grupos de la LCK Cup quedan
 
 **Calendario.** Con el tope de 4 series diarias por competición, cada fase empieza en su semana real de 2026. El test C3 exige una diferencia de 7 días como máximo entre el primer día de cada fase y el real. Los mayores desvíos medidos son 6 días en LCK, 6 en LPL, 4 en LEC, 2 en LCP, 4 en LCS y 4 en CBLOL.
 
-Volumen de un año real: unas **2.400 partidas** de liga en el snapshot, más unas 200 internacionales. El test de calibración simula del orden de miles de partidas en unos 5 s (sin la IA de draft), así que un año entero debería caber en menos de un minuto; el entregable 11 lo mide.
+Volumen de un año real: unas **2.400 partidas** de liga en el snapshot, más unas 200 internacionales. El test de calibración simula del orden de miles de partidas en unos 5 s (sin la IA de draft), así que un año entero debería caber en menos de un minuto; el entregable 11 lo mide (#429: golden `season-year/9.golden`, una línea por día, y `season-year.bench` cada semana en `bench.yml`).
 
 ## 4. Entregables (un issue por fila · milestone «Fase 4 — Competición»)
 

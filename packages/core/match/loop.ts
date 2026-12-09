@@ -161,6 +161,12 @@ export function playMinute(
 	// A nexus at second 0 ends the game as the minute begins: nobody earned
 	// that minute's passive income, as the players' stats count it.
 	if (end === 0) current = unearned(current, state, earned);
+	// What the minute earned is now the players' to spend on items.
+	current = {
+		...current,
+		blue: { ...current.blue, banked: current.blue.paid },
+		red: { ...current.red, banked: current.red.paid },
+	};
 	// Stable: events of the same second keep the order they resolved in.
 	return { state: current, events: events.sort((a, b) => a.second - b.second) };
 }

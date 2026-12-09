@@ -146,7 +146,7 @@ describe("M3 · map rules", () => {
 		expect(changed).toBeGreaterThan(0);
 	}, 60_000);
 
-	it("O1–O3 · each objective spawns, respawns and leaves at its exact second (#904)", () => {
+	it("O1–O3, O5 · each objective spawns, respawns and leaves at its exact second (#904, #905)", () => {
 		const { objectives } = rules;
 		for (const { events } of games()) {
 			const last: Record<string, number> = {};
@@ -166,18 +166,24 @@ describe("M3 · map rules", () => {
 				if (e.kind !== "dragon" && e.kind !== "baron" && e.kind !== "elder") {
 					continue;
 				}
-				const timer = objectives[e.kind];
 				const previous = last[e.kind];
-				expect(at).toBeGreaterThanOrEqual(
-					previous === undefined ? timer.first : previous + timer.respawn,
-				);
+				if (e.kind === "elder") {
+					// Six minutes after the soul, then after each elder (#905).
+					expect(previous).toBeDefined();
+					expect(at).toBeGreaterThanOrEqual(
+						(previous ?? 0) + objectives.elder.respawn,
+					);
+				} else {
+					const timer = objectives[e.kind];
+					expect(at).toBeGreaterThanOrEqual(
+						previous === undefined ? timer.first : previous + timer.respawn,
+					);
+				}
 				last[e.kind] = at;
 				if (e.kind === "dragon") {
 					expect(dragons.blue < 4 && dragons.red < 4).toBe(true);
 					dragons[e.side] += 1;
-				}
-				if (e.kind === "elder") {
-					expect(dragons.blue === 4 || dragons.red === 4).toBe(true);
+					if (dragons[e.side] === 4) last.elder = at;
 				}
 			}
 			expect(heralds).toBeLessThanOrEqual(1);

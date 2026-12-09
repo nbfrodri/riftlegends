@@ -1,7 +1,7 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import type { MatchState } from "../state";
 
-/** `state` with the experience and the gold of one player set (#338). */
+/** `state` with the experience and the gold (earned and banked) of one player set (#338). */
 export function progressed(
 	state: MatchState,
 	side: Side,
@@ -18,6 +18,9 @@ export function progressed(
 				i === index && xp !== undefined ? xp : value,
 			),
 			paid: own.paid.map((value, i) =>
+				i === index && gold !== undefined ? gold : value,
+			),
+			banked: own.banked.map((value, i) =>
 				i === index && gold !== undefined ? gold : value,
 			),
 		},

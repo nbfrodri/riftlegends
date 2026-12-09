@@ -502,7 +502,8 @@ export const matchContent = z
 				/** Up from `first` until `despawn`, once: it does not respawn (#904). */
 				herald: z.strictObject({ first: seconds, despawn: seconds }),
 				baron: timer,
-				elder: timer,
+				/** Up `respawn` after the soul and after each take; no time of its own (#905). */
+				elder: z.strictObject({ respawn: seconds }),
 			}),
 			inhibitorRespawn: seconds,
 			/** Nexus towers are back this long after they fall (#883). */

@@ -37,12 +37,17 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/grubs.test.ts",
 		"packages/core/match/map.test.ts",
 		"packages/core/match/snapshot.test.ts",
+		// Whole games: 150 with their snapshots, and the pits over seeded games (#1205).
+		"packages/core/match/nexus-fallen.test.ts",
+		"packages/core/match/pits.test.ts",
 		"packages/core/match/attribution/played.test.ts",
 		// A hundred matches for the steal property (#852).
 		"packages/core/match/events.test.ts",
 		"packages/core/draft/properties.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
+		// A whole year played once (#429).
+		"packages/core/competition/season-year.test.ts",
 		// A season played and each AI series replayed twice (#852).
 		"packages/core/competition/season-compact.test.ts",
 		"packages/core/competition/season-standings.test.ts",
@@ -52,6 +57,12 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/saved-season.test.ts",
 		"packages/core/career/objectives-real.test.ts",
 		"packages/core/career/split-reopen.test.ts",
+		// Careers played to the end of their season (#1205).
+		"packages/core/career/career-sacking.test.ts",
+		"packages/core/career/career-season.test.ts",
+		"packages/core/career/career-objectives.test.ts",
+		"packages/core/career/projections.test.ts",
+		"packages/core/career/trajectory.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).
@@ -63,11 +74,15 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/rules.test.ts",
 		// Opens a v2 and a v3 career with the real content: 2 s each on an idle Linux (#1119).
 		"packages/persistence/test/migrations.test.ts",
+		// Kills a career at each of its writes, over random runs of saves, copies, exports and restores (#975).
+		"packages/persistence/test/crash.test.ts",
+		// Kills a migration of each frozen career at each of its writes (#975).
+		"packages/persistence/test/crash-migrate.test.ts",
 	],
 	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
 	"desktop-dom": [
 		...realCoreScreens,
-		// Imports the whole renderer, router and every screen, cold (#852).
+		// Imports the renderer's entry and its providers, cold (#852, #940).
 		"apps/desktop/test/startup.test.tsx",
 	],
 };
