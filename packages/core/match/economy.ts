@@ -6,8 +6,8 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { idiv, max, min } from "../math/int";
-import { SOLO_GOLD } from "./events";
 import { deadNow, lostInMinute } from "./dead-passive";
+import { SOLO_GOLD } from "./events";
 import type { MatchState } from "./state";
 
 /**
