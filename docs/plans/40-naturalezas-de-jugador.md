@@ -1,6 +1,6 @@
 # Plan 40: naturalezas de jugador
 
-- **Estado:** propuesto (09-12-2026). Ya decidido por el usuario el 09-12 ([§10](#10-decisiones)): una naturaleza principal con efecto completo y, en algunos jugadores, una secundaria a medio efecto; nunca dos opuestas; 10 naturalezas (las de reserva, solo si pasan la prueba de datos); insignia en el perfil y en la ficha rápida. El resto del plan espera su aprobación.
+- **Estado:** aprobado por el usuario (09-12-2026): el plan y todas sus decisiones ([§10](#10-decisiones)).
 - **Fase:** 3.5, **después de la cadena en serie** (decisión del usuario del 09-12). Ningún issue de este plan entra en la cadena.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (atribución, oro por jugador, daño y nota), [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (datos reales), [plan 13](13-persistencia.md) (migraciones) y la IA de draft del [plan 07](../archive/plans/07-ia-de-draft.md).
 
@@ -11,22 +11,23 @@ Cada jugador tiene una **naturaleza**: un rasgo innato y estable que dice **cóm
 | Entra | Queda fuera |
 | --- | --- |
 | Catálogo de 10 naturalezas, roles en los que existen y reglas para asignarlas | Química por pares de naturalezas (los datos no la justifican, §5) |
-| Naturalezas de los jugadores reales desde Leaguepedia; estimadas para quien tiene pocas partidas | Cambiar de naturaleza durante la carrera (propuesta en §6, decisión pendiente) |
+| Naturalezas de los jugadores reales desde Leaguepedia; estimadas para quien tiene pocas partidas | Cambiar de naturaleza durante la carrera: es fija (§6) |
 | Efectos en la partida, con causas en el desglose y bandas K48–K58 | Palancas nuevas del usuario en la partida (Fase 7) |
 | Peso en la IA de draft | Regens y leyendas: solo la regla; se generan en los planes 16 y de la Fase 6 |
-| Insignia en perfil y ficha rápida, filtro en Mercado y Base de datos | Scouting de la naturaleza de un rival (plan 19): hoy se ve siempre (pregunta 6) |
+| Insignia en perfil y ficha rápida, filtro en Mercado y Base de datos | Scouting de la naturaleza de un rival (plan 19): se ve siempre (D11) |
 | Migración de las carreras guardadas | |
 
 ## Cómo se le explica al jugador
 
-Cada jugador tiene una naturaleza que dice cómo juega: si pide los recursos del equipo (Estrella) o aguanta con pocos (Lado débil), si arriesga (Agresivo) o no (Calculador), si busca jugadas por el mapa (Playmaker), se luce en las peleas grandes (Teamfighter), farmea para llegar fuerte al final (Escalado), protege a su ADC (Protector), o si domina pocos campeones (Especialista) o muchos (Comodín). Algunos tienen además una secundaria, que cuenta la mitad. Ninguna es mejor: cada una gana algo y cede algo, y lo dice su tooltip. Tú decides a quién fichar y cómo combinar a tus cinco: dos Estrellas se reparten la atención de la jungla, y un Especialista sufre si le banean sus campeones. En la partida, las jugadas que salen de una naturaleza lo dicen en el registro, y en su ficha ves sus estadísticas de la temporada frente a la media de su rol.
+Cada jugador tiene una naturaleza que dice cómo juega: si pide los recursos del equipo (Estrella) o aguanta con pocos (Lado débil), si arriesga (Agresivo) o no (Calculador), si busca jugadas por el mapa (Playmaker), se luce en las peleas grandes (Teamfighter), farmea para llegar fuerte al final (Escalado), protege a su ADC (Protector), o si domina pocos campeones (Especialista) o muchos (Comodín). Algunos tienen además una secundaria, que cuenta la mitad. Ninguna es mejor: cada una gana algo y cede algo. Al pasar el ratón por cualquier insignia o causa, un tooltip explica con palabras sencillas qué es, qué cambia en la partida (con su cifra frente a la media de su rol) y qué cede; en la secundaria, que cuenta la mitad. Tú decides a quién fichar y cómo combinar a tus cinco: dos Estrellas se reparten la atención de la jungla, y un Especialista sufre si le banean sus campeones. En la partida, las jugadas que salen de una naturaleza lo dicen en el registro, y en su ficha ves sus estadísticas de la temporada frente a la media de su rol.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Perfil y ficha rápida del jugador | Insignia con icono y nombre; la secundaria, más pequeña al lado. Tooltip con el efecto y la contrapartida |
+| Perfil y ficha rápida del jugador | Insignia con icono y nombre; la secundaria, más pequeña al lado |
+| Tooltip de cada insignia y causa | Qué es la naturaleza, qué cambia en la partida con su cifra frente a la media del rol (p. ej. «Se lleva el 31 % de las bajas de su equipo; un mid medio, el 25 %») y qué cede. En la secundaria: «Cuenta la mitad» |
 | Perfil, estadísticas | La cifra de su naturaleza frente a la media del rol (p. ej. «Cuota de bajas 31 %; media de los mid 25 %») |
-| Mercado y Base de datos | Columna y filtro por naturaleza |
-| Registro de la partida | Causas como «Jugaron para su estrella» o «Protegió a su ADC» |
+| Mercado y Base de datos | Columna (insignia con tooltip) y filtro por naturaleza |
+| Registro de la partida | Causas como «Jugaron para su estrella» o «Protegió a su ADC», con el mismo tooltip de la naturaleza |
 | Draft | La insignia junto al jugador; la IA la tiene en cuenta y lo dice en su desglose |
 | Guía | Una página nueva, `docs/guia/naturalezas.md`, con cada naturaleza, su efecto, su contrapartida y sus números |
 
@@ -76,10 +77,11 @@ Cada jugador tiene una naturaleza que dice cómo juega: si pide los recursos del
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | Perfil y ficha rápida: insignia con icono y nombre; la secundaria, más pequeña; tooltip con efecto y contrapartida (ui-kit `Tooltip`) | Sin secundaria; naturaleza estimada; nombre accesible |
+| U1 | Perfil y ficha rápida: insignia con icono y nombre; la secundaria, más pequeña | Sin secundaria; naturaleza estimada |
 | U2 | Mercado y Base de datos: columna de ancho fijo y filtro por naturaleza (principal o secundaria) | Filtro sin resultados; 1280×720 sin scroll horizontal |
 | U3 | El perfil muestra la cifra de su naturaleza frente a la media del rol en la temporada | Sin partidas en la temporada: «—» |
 | U4 | E2E: abrir un perfil, leer la insignia y el tooltip, filtrar el Mercado por Estrella | ES y EN |
+| U5 | **Tooltip Caja en cada insignia y causa** (perfil, ficha rápida, columna del Mercado y la Base de datos, causa del desglose), con el `Tooltip` del ui-kit y sin `title` nativo: test de comportamiento que comprueba el texto (qué es, qué cambia con la cifra del jugador frente a la media del rol, y qué cede) y que el disparador conserva su nombre accesible | Secundaria: dice «Cuenta la mitad». Sin partidas en la temporada: sin cifra. ES y EN |
 
 ### Carreras guardadas (`packages/persistence`)
 
@@ -177,7 +179,7 @@ Diferencia del grupo frente al resto de su rol: en toda la temporada / en las pa
 
 **Victorias:** ningún grupo gana claramente más (de −8 a +7 pp según rol, sin signo constante). Por eso K58.
 
-**Solape con los atributos** (correlación del eje con el atributo, jugadores reales): Recursos con Líneas, Farming y Oleadas 0,47–0,48; Riesgo con Posicionamiento −0,44; Daño por oro con Mecánicas 0,50; Jugadas con Roaming 0,39; **Pool con Versatilidad 0,68** (Versatilidad ya se mide con la variedad de campeones). Comparten dato, pero no papel: el atributo dice cuánto rinde; la naturaleza, a qué dedica la partida (pregunta 8).
+**Solape con los atributos** (correlación del eje con el atributo, jugadores reales): Recursos con Líneas, Farming y Oleadas 0,47–0,48; Riesgo con Posicionamiento −0,44; Daño por oro con Mecánicas 0,50; Jugadas con Roaming 0,39; **Pool con Versatilidad 0,68** (Versatilidad ya se mide con la variedad de campeones). Comparten dato, pero no papel: el atributo dice cuánto rinde; la naturaleza, a qué dedica la partida (D13).
 
 ### Jugadores sin datos suficientes
 
@@ -230,11 +232,7 @@ Diferencia del grupo frente al resto de su rol: en toda la temporada / en las pa
 
 ## 6. Carrera
 
-| Opción | Qué pasa |
-| --- | --- |
-| **A (recomendada): fija** | La naturaleza no cambia en toda la carrera. Es lo que la define como innata y lo más simple |
-| B: cambia con la edad | P. ej., de Agresivo a Calculador pasados los 27, en la evolución del plan 16 |
-| C: secundaria entrenable | El coach puede desarrollar una secundaria con el entrenamiento del plan 20 |
+**Fija** (D9): la naturaleza no cambia en toda la carrera, porque es innata. Cambiarla con la edad (plan 16) o entrenar una secundaria (plan 20) se puede plantear en esos planes.
 
 ## 7. Persistencia y migración
 
@@ -250,30 +248,30 @@ Diferencia del grupo frente al resto de su rol: en toda la temporada / en las pa
 
 | # | Issue | Área | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- |
-| 1 | data: early kills, first blood and assists per player from the timelines (aggregates only) | `area:data-pipeline` | Autor y asistentes de cada baja en el digest; agregados por jugador reproducibles sin red; confirma o descarta la ganancia de Agresivo (R2) | — |
-| 2 | feat(contracts): player natures in contracts, fictional content and catalogs | `area:content` | C1–C5 | — |
-| 3 | data: player natures from Leaguepedia stats | `area:data-pipeline` | P1–P5; reparto como en §3 (±3 jugadores por naturaleza) | 2 |
-| 4 | feat(persistence): natures in saved careers | `area:core` | M1, M2 | 2 |
-| 5 | feat(desktop): nature badges, tooltip, market and database filter, player guide | `area:ui` | U1–U4; `docs/guia/naturalezas.md` | 2 |
-| 6 | sim: star and weakside (gold and jungle attention) | `area:match` | S1–S7 y K48, K49, K58; regresión K1–K47 | 3 |
-| 7 | sim: aggressive and calculated (risk) | `area:match` | S1–S7 y K50, K51, K58 | 1, 6 |
-| 8 | sim: playmaker, scaling and protector | `area:match` | S1–S7 y K52–K54, K58 | 7 |
-| 9 | sim: teamfighter in big fights | `area:match` | S1–S7 y K55, K58 | 8 |
-| 10 | sim: specialist and versatile (mastery) | `area:match` | S1–S7 y K56, K57, K58 | 9 |
-| 11 | feat(ai): natures in draft picks and bans | `area:draft` | A1–A3 | 10 |
+| 1 | [#1230](https://github.com/nbfrodri/riftlegends/issues/1230) data: early kills, first blood and assists per player from the timelines | `area:data-pipeline` | Autor y asistentes de cada baja en el digest; agregados por jugador reproducibles sin red; confirma o descarta la ganancia de Agresivo (R2) | — |
+| 2 | [#1231](https://github.com/nbfrodri/riftlegends/issues/1231) feat(contracts): player natures in contracts, fictional content and catalogs | `area:content` | C1–C5 | — |
+| 3 | [#1232](https://github.com/nbfrodri/riftlegends/issues/1232) data: player natures from Leaguepedia stats | `area:data-pipeline` | P1–P5; reparto como en §3 (±3 jugadores por naturaleza) | 2 |
+| 4 | [#1233](https://github.com/nbfrodri/riftlegends/issues/1233) feat(persistence): natures in saved careers | `area:persistence` | M1, M2 | 2 |
+| 5 | [#1234](https://github.com/nbfrodri/riftlegends/issues/1234) feat(desktop): nature badges with tooltips, market and database filter, player guide | `area:ui` | U1–U5; `docs/guia/naturalezas.md` | 2 |
+| 6 | [#1235](https://github.com/nbfrodri/riftlegends/issues/1235) sim: star and weakside natures (gold and jungle attention) | `area:match` | S1–S7 y K48, K49, K58; regresión K1–K47 | 3 |
+| 7 | [#1236](https://github.com/nbfrodri/riftlegends/issues/1236) sim: aggressive and calculated natures (risk) | `area:match` | S1–S7 y K50, K51, K58 | 1, 6 |
+| 8 | [#1237](https://github.com/nbfrodri/riftlegends/issues/1237) sim: playmaker, scaling and protector natures | `area:match` | S1–S7 y K52–K54, K58 | 7 |
+| 9 | [#1238](https://github.com/nbfrodri/riftlegends/issues/1238) sim: teamfighter nature in big fights | `area:match` | S1–S7 y K55, K58 | 8 |
+| 10 | [#1239](https://github.com/nbfrodri/riftlegends/issues/1239) sim: specialist and versatile natures (mastery) | `area:match` | S1–S7 y K56, K57, K58 | 9 |
+| 11 | [#1240](https://github.com/nbfrodri/riftlegends/issues/1240) feat(ai): natures in draft picks and bans | `area:draft` | A1–A3 | 10 |
 
 Los issues 1 a 5 van en paralelo; del 6 al 11, en serie, porque cada uno sube `SIM_VERSION`. Todos empiezan cuando la cadena de la Fase 3.5 esté en `main`. Cada uno actualiza el plan 08, la guía y el registro de decisiones que deje inexactos.
 
 ## 9. Riesgos
 
-- **Efectos pequeños en una partida.** En el pro, las naturalezas se notan en una temporada, no en un game: +0,3 muertes por partida o +3 pp de bajas. Por eso el perfil compara con la media del rol y las bandas tienen suelo (pregunta 3).
+- **Efectos pequeños en una partida.** En el pro, las naturalezas se notan en una temporada, no en un game: +0,3 muertes por partida o +3 pp de bajas. Por eso el perfil compara con la media del rol y las bandas tienen suelo (D8).
 - **La ganancia de Agresivo no se ve en el pro:** muere más y no mata más. Su efecto en bajas tempranas del equipo (K50) se confirma con los datos del issue 1 antes del issue 7; si no aparece, se vuelve al usuario.
 - **Cuatro naturalezas comunes:** Agresivo, Calculador, Teamfighter y Estrella son el 70 % de las principales; Escalado y Protector, menos del 3 % cada una. Es el reparto del pro, no un ajuste.
 - **K6, K7 y K18** se mueven con los pesos de remate, víctima y pasivo. Se recalibran dentro de las bandas K48–K57, sin ensanchar.
 
 ## 10. Decisiones
 
-### Del usuario (09-12-2026)
+Todas del usuario, el 09-12-2026.
 
 | # | Decisión |
 | --- | --- |
@@ -282,16 +280,11 @@ Los issues 1 a 5 van en paralelo; del 6 al 11, en serie, porque cada uno sube `S
 | D3 | 10 naturalezas; las de reserva solo si pasan la prueba de datos |
 | D4 | Se ven como insignia (icono y nombre) en el perfil y en la ficha rápida, con tooltip de efecto y contrapartida; la secundaria, más pequeña |
 | D5 | Se implementa después de la cadena de la Fase 3.5 |
-
-### Pendientes, con recomendación
-
-| # | Pregunta | Recomendación |
-| --- | --- | --- |
-| 1 | ¿Se acepta la lista de §3: Splitpusher fusionado en Escalado y Protector en su lugar? | **Sí:** los datos no separan Splitpusher de Escalado, y Protector pasa la prueba |
-| 2 | En los roles donde el dato no distingue (Agresivo y Calculador en top; Playmaker en jungla y mid; pool en jungla, ADC y support), ¿se asignan estimadas o no existen? | **No existen** en esos roles. Asignarlas sería inventar |
-| 3 | Tamaño del efecto: ¿el rango del pro (suelo y techo de §2) o hasta el doble para que se note más? | **Rango del pro**, con la comparación con la media del rol en el perfil para que se vea |
-| 4 | Carrera: ¿fija, cambia con la edad o secundaria entrenable? (§6) | **Fija** (A); se revisa con los planes 16 y 20 |
-| 5 | ¿Se espera al issue 1 (bajas tempranas por jugador) antes de dar a Agresivo su ganancia? | **Sí:** sin ese dato, su ganancia es una suposición |
-| 6 | ¿La naturaleza de un rival se ve siempre o depende del scouting (plan 19)? | **Siempre:** es su estilo público, como su rol |
-| 7 | ¿Química entre naturalezas? | **No:** el pro no la muestra (§5) |
-| 8 | Especialista y Comodín miden lo mismo que Versatilidad (r 0,68). ¿Se quedan? | **Sí,** con efectos distintos: el atributo rebaja la penalización fuera del pool; la naturaleza mueve la maestría y los baneos |
+| D6 | La lista de §3: Splitpusher se fusiona en Escalado y Protector entra en su lugar |
+| D7 | En los roles donde el dato no distingue (Agresivo y Calculador en top; Playmaker en jungla y mid; Especialista y Comodín en jungla, ADC y support) esas naturalezas no existen |
+| D8 | Efectos del tamaño del pro (suelo y techo de §2), con la cifra frente a la media del rol visible en el perfil |
+| D9 | La naturaleza es fija en toda la carrera |
+| D10 | La ganancia de Agresivo en bajas tempranas espera al issue 1 |
+| D11 | La naturaleza de un rival se ve siempre, sin scouting |
+| D12 | Sin química entre naturalezas |
+| D13 | Especialista y Comodín se quedan, con efectos distintos de Versatilidad: el atributo rebaja la penalización fuera del pool; la naturaleza mueve la maestría y los baneos |
