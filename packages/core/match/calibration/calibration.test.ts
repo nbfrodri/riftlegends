@@ -214,26 +214,29 @@ describe("K32 · matchup knowledge (#906)", () => {
 });
 
 // Estimated band of plan 34 (#907): equal control teams, team a's mid with
-// lane pressure 40 against the same mid at 80, 600 pairs of the same seed
-// (300 per side).
+// lane pressure 40 against the same mid at 80, pairs of the same seed (half
+// per side). Only 1 pair in 40 changes winner, so 600 pairs left the verdict
+// to 9–15 of them (standard error 0.5–0.65 pp); 4,600 measure it (#363, user
+// 09-12).
+const K31_PAIRS = 4600;
 describe("K31 · lane pressure (#907)", () => {
-	const probes = lazy(() => lanePressureProbes(600));
+	const probes = lazy(() => lanePressureProbes(K31_PAIRS));
 
 	it("K31 · the mid at 80 has 150–500 more gold at minute 14 than at 40 (estimated)", () => {
 		const { gold } = probes();
 		expect(gold, `measured ${gold}`).toBeGreaterThanOrEqual(150);
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
-	}, 60_000);
+	}, 600_000);
 
 	it("K31 · his team wins 1–5 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
-	}, 60_000);
+	}, 600_000);
 
 	it("K31 · the first mid lane contest is the same", () => {
-		expect(probes().sameFirst).toBe(600);
-	}, 60_000);
+		expect(probes().sameFirst).toBe(K31_PAIRS);
+	}, 600_000);
 });
 
 describe.each(POOLS)(
