@@ -32,6 +32,19 @@ export const DAMAGE_BY_LENGTH: Record<Role, number> = {
 };
 
 /**
+ * Pro damage to champions per minute by role (plan 08, K47, #1132):
+ * Leaguepedia, the 4,756 lines per role of six leagues in 2026,
+ * `damageToChampions × 60 / lengthSeconds`. [P10, P50, P90].
+ */
+export const PRO_DPM: Record<Role, readonly [number, number, number]> = {
+	top: [347, 590, 876],
+	jungle: [248, 428, 686],
+	mid: [410, 640, 935],
+	bot: [454, 732, 1104],
+	support: [112, 195, 334],
+};
+
+/**
  * Pro gold at the end of a game (plan 08, K16): Leaguepedia, 2,378 games of six
  * leagues; the 781 that last 30–34 min give the total and the winner's lead.
  * [P10, P50, P90]; the share of winners that end behind in gold was 0.8 %.

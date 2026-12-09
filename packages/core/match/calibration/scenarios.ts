@@ -197,6 +197,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 						assists: 0,
 						goldShare: 0,
 						damageShare: 0,
+						dpm: 0,
 						rating: 0,
 						vision: 0,
 					},
@@ -208,6 +209,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 					assists: number;
 					goldShare: number;
 					damageShare: number;
+					/** Damage to champions per minute (#1132). */
+					dpm: number;
 					rating: number;
 					/** Vision score per 30 minutes. */
 					vision: number;
@@ -237,6 +240,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				if (!mine) throw new Error(`Missing calibration stats for ${role}`);
 				line[role].goldShare = (mine.gold / gold) * 100;
 				line[role].damageShare = (mine.damage / damage) * 100;
+				line[role].dpm = (mine.damage * 60) / matchDuration(events.at(-1));
 				line[role].rating = mine.rating;
 				line[role].vision = (mine.vision * 1800) / matchDuration(events.at(-1));
 			}

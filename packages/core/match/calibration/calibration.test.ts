@@ -13,6 +13,7 @@ import {
 	DAMAGE_BY_LENGTH,
 	KILL_SHARE,
 	PARTICIPATION,
+	PRO_DPM,
 	PRO_GOLD,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
@@ -874,6 +875,28 @@ describe.each(POOLS)(
 					mean(own.flatMap((l) => (l.killShare === null ? [] : [l.killShare])));
 				expect(kills(support)).toBeLessThan(kills(bot));
 			});
+		});
+
+		// K47 (#1132): damage to champions per minute of each role against the
+		// pro lines, median within 5 % and P10 and P90 within 10 %.
+		describe("K47 · damage per minute by role", () => {
+			const dpm = (role: Role) =>
+				even.flatMap((g) => g.teams.map((t) => t.line[role].dpm));
+			const QUANTILES = [
+				["P10", 0.1, 10],
+				["median", 0.5, 5],
+				["P90", 0.9, 10],
+			] as const;
+			for (const role of ROLES)
+				QUANTILES.forEach(([name, share, limit], i) => {
+					const pro = PRO_DPM[role][i] as number;
+					bandTest(
+						`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})`,
+						() => (gap(at(dpm(role), share), pro) / pro) * 100,
+						{ max: limit },
+						"holds",
+					);
+				});
 		});
 
 		describe("K16 · gold lead at the end of the game", () => {
