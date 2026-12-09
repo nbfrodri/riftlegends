@@ -864,7 +864,9 @@ describe.each(POOLS)(
 			const teams = withKills(even);
 			// The top's participation P10 sits on its limit, a step of 1/11 of a
 			// team's kills: on 1,000 games the seeds decided it (#905), so it is
-			// measured on the 4,000, approved by the user (08-12).
+			// measured on the 4,000, approved by the user (08-12). So is the
+			// jungle's kill share P10, a step of 1/13 to 1/14 of a team's kills
+			// that the 1,000 seeds decided in the packaged pool (#363, user 09-12).
 			const bigTeams = lazy(() => withKills(big()));
 			const percent = (values: number[]) => {
 				const list = sorted(values);
@@ -903,7 +905,9 @@ describe.each(POOLS)(
 						// pools with real champions judge kills by kind below.
 						const carryTop =
 							pool === "control" && role === "top" && !assists && i !== 2;
-						const large = role === "top" && assists && stat === "P10";
+						const large =
+							stat === "P10" &&
+							((role === "top" && assists) || (role === "jungle" && !assists));
 						bandTest(
 							`${name} is within ${limit} pp of the pros${large ? " (4,000 games)" : ""}`,
 							() =>
