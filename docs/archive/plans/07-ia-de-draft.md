@@ -33,6 +33,7 @@
 | B2 | **Amenaza:** banear lo que castiga la composición propia suma, más en la fase 2 | |
 | B3 | **Reserva fearless:** guardar un campeón S para otro game resta al usarlo pronto | Desaparece si el game puede cerrar o eliminar la serie |
 | B4 | **Orden de draft** (#364): first pick asegura campeones S o S+ y flex en la primera fase; last pick guarda una línea con el rival aún oculto y la counterea en su último pick | Sin línea oculta que guardar, o con una sola línea libre: sin coste |
+| B5 | **Lado del mapa** (#364): con su lado, la IA prefiere los campeones del plan de objetivos que ese lado favorece; la elección de lado (`decideSide`) busca el lado de su propio plan | Coach con el otro plan: sin puntos en el draft. Sin plan propio: en la elección de lado solo cuenta la ventaja del azul |
 
 ### Elección y dificultad
 
@@ -170,7 +171,27 @@ El orden de draft (no el lado del mapa, desde #305) cambia lo que busca cada pic
 | `lastPick` | Último pick del equipo con last pick | El counter de su línea, solo si gana el enfrentamiento (como antes) |
 | `lastPick` | Picks anteriores del equipo con last pick | −2 puntos si llena la última línea libre cuyo rival aún puede ocultarse, cuando otra línea la habría guardado |
 
-Una línea está oculta si el rival puede repartir sus picks sin usarla. El coste entra en la elección de línea de los campeones flex. Con el cambio se aplicó la búsqueda de `pnpm calibrate` a `matchup`, `fearlessReserve`, `lastPick` y la personalidad meta. Su propuesta para laterales (identidad ×1,19) no se aplica porque rompe D1. Validación: top 1 igual (7,00 %) y top 3 de 17,52 % a 17,99 %. La parte del **lado del mapa** (plan de objetivos y `decideSide`) espera a #363.
+Una línea está oculta si el rival puede repartir sus picks sin usarla. El coste entra en la elección de línea de los campeones flex. Con el cambio se aplicó la búsqueda de `pnpm calibrate` a `matchup`, `fearlessReserve`, `lastPick` y la personalidad meta. Su propuesta para laterales (identidad ×1,19) no se aplica porque rompe D1. Validación: top 1 igual (7,00 %) y top 3 de 17,52 % a 17,99 %. La parte del **lado del mapa** está [más abajo](#plan-por-lado-del-mapa-364-parte-2).
+
+## Plan por lado del mapa (#364, parte 2)
+
+Desde #363 cada lado favorece unos fosos: según el pro de 2026 (K47), el azul las larvas y el heraldo y el rojo el dragón. El plan de objetivos de un lado es la prioridad de estrategia que cubre sus fosos (`dragon` o `baron`, como `strategy.objectives`); sale de la tabla de #363 (`PIT_SIDE`), no se repite.
+
+| Pieza | Qué hace |
+| --- | --- |
+| Plan propio | La prioridad de objetivos del coach; si es `balanced`, la de su personalidad: inicio fuerte, dragón; escalado y laterales, barón. El resto no tiene |
+| `sideObjectives` en picks (`ai.decided`) | Encaje del campeón con el plan de su lado, un punto por rasgo: dragón, fase `early` y engage o dive; barón, fase `mid`, poke y splitpush (los rasgos que lee el plan sugerido). Si el plan propio es el otro, 0 |
+| `planSide` en la elección (`ai.sideDecided`) | El lado cuyo plan es el propio suma 1,6 puntos, además de la ventaja del azul. Sin plan propio, nada. Clave propia: el peso de `sideObjectives` sale de los drafts pro, que no dicen nada de la elección de lado |
+
+- La réplica prevista usa al rival en el otro lado y sin plan propio, porque la IA no conoce su coach.
+- La partida no cambia: la estrategia de cada equipo en el mapa sigue siendo la de su coach, así que el sesgo de los fosos de #363 no se cuenta dos veces.
+- Calibración (`pnpm calibrate`, validación, 13.398 turnos): se aplicó la búsqueda a la base (`sideObjectives` ×0,275, `firstPick` ×0,81, `lastPick` ×0,3, `matchup`, `composition`, `identity`, `flex` y `fearlessReserve` con pasos cortos) y a la personalidad comfort (meta ×0,675). Su propuesta para arquitecto no se aplica porque rompe D1.
+
+| Pesos | Top 1 | Top 3 | Top 3 en picks2 |
+| --- | --- | --- | --- |
+| `main` | 7,00 % | 18,16 % | 20,11 % |
+| Con el plan de lado y los pesos de `main` | 7,15 % | 18,30 % | 21,04 % |
+| **Con los pesos recalibrados** | **7,17 %** | **18,45 %** | **21,08 %** |
 
 ## Detalle movido del registro de decisiones
 
