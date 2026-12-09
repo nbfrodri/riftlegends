@@ -761,8 +761,9 @@ describe.each(POOLS)(
 			}
 
 			// Deaths by role against the pros' mean (#410), with the limit of the
-			// kill share. The jungler and the support only die in fights, where
-			// victims are drawn alike, so top, jungle and mid miss it: pending.
+			// kill share. The jungler only dies in fights, where victims are drawn
+			// alike, so top, jungle and mid miss it until #1227 (approved by the
+			// user, 09-12).
 			const dying = even
 				.flatMap((g) => g.teams)
 				.map(({ line }) => ({

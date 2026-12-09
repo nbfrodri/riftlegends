@@ -1659,7 +1659,7 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Quién puede morir | Solo un vivo. Con el ADC muerto puede morir el apoyo; antes no había baja |
 | Azar | Ámbito nuevo `matchVictim = 12` (semilla, game, minuto, disputa, evento y baja). Las tiradas de la disputa y de la atribución no cambian |
 | Banda K6 de muertes | Cuota media de las muertes del equipo por rol a 3,5 pp o menos del pro, como la de bajas. Pro (4.756 equipos de 2026): top 20,25, jungla 21,28, mid 18,68, ADC 18,43, apoyo 21,35 |
-| Nota | Referencia de muertes (método de #348, 800 partidas de los pools real y de control): ADC 300 → 269, apoyo 110 → 338. La del apoyo seguía en lo que moría en #348 (1,1 por 30 min); hoy muere 2,55 |
+| Nota | Referencias refijadas con el método de #348 (800 partidas de los pools real y de control), opción (a) del usuario del 09-12: muertes del ADC 300 → 269; del apoyo, KP 6.630 → 6.270, asistencias 565 → 817 y muertes 110 → 338. Las del apoyo seguían en lo que jugaba en #348 (1,1 muertes por 30 min; hoy 2,55) |
 | Versión | `SIM_VERSION` 36 |
 
 **Cuota de muertes por rol (1.000 partidas; control / packaged / real-champions / real; pro entre paréntesis):**
@@ -1672,6 +1672,15 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Jungla (21,28) | 13,2 / 13,4 / 13,5 / 13,6 | 13,2 / 13,4 / 13,5 / 13,5 |
 | Mid (18,68) | 24,1 / 24,5 / 24,3 / 24,3 | 24,1 / 24,4 / 24,3 / 24,3 |
 
-**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks. No depende de este issue.
+**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`, aprobado por el usuario el 09-12) hasta [#1227](https://github.com/nbfrodri/riftlegends/issues/1227): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks.
 
-**K8 fuera de banda (por decidir).** Con la referencia del apoyo refijada, la distancia entre notas medias pasa de 5 en dos pools: packaged 5,3 (ADC 61,6, mid 56,2) y real 6,4 (apoyo 62,8, top 56,4). Con la referencia antigua (110) el apoyo de control queda en 53,2, bajo el 56.
+**K8 fuera de banda (por decidir).** Nota media por rol (1.000 partidas; top / jungla / mid / ADC / apoyo) y distancia (límite 5):
+
+| Pool | Referencias de `main` (apoyo, distancia) | Solo muertes refijadas | Opción (a) |
+| --- | --- | --- | --- |
+| control | 53,5 (6,9) | 59,3 / 56,9 / 58,7 / 59,7 / 58,6 (2,7) | 59,3 / 56,9 / 58,7 / 59,7 / 57,3 (2,7) |
+| packaged | 54,0 (8,4) | 57,6 / 57,8 / 56,2 / 61,6 / 59,1 (5,3) | 57,6 / 57,8 / 56,2 / 61,6 / 57,7 (**5,3**) |
+| real-champions | 54,4 (7,7) | 57,0 / 57,6 / 57,6 / 61,2 / 59,5 (4,3) | 57,0 / 57,6 / 57,6 / 61,2 / 58,3 (4,3) |
+| real | 57,5 (5,03) | 56,4 / 58,7 / 57,2 / 60,7 / 62,8 (6,4) | 56,4 / 58,7 / 57,2 / 60,7 / 61,7 (**5,3**) |
+
+Causa: ADC y apoyo vuelven a puntuar 60 de media en sus partes refijadas, mientras top y mid siguen en 56–57 con referencias anteriores; la distancia la marcan esos dos.
