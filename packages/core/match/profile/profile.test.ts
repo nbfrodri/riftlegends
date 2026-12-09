@@ -278,11 +278,28 @@ describe("F4 · composition in fights", () => {
 			),
 		});
 
-	it("mixed damage beats a single damage type", () => {
-		const physical = ours(champions((c) => ({ ...c, damage: "physical" })));
-		expect(contest(ours(), "fight")).toBeGreaterThan(
-			contest(physical, "fight"),
-		);
+	it("a single damage type loses fights only against a rival frontline (#350)", () => {
+		const typed = (damage: "physical" | "mixed", frontline: number): Setup => ({
+			...base,
+			draft: {
+				...base.draft,
+				champions: base.draft.champions.map(({ split: _, ...c }) => ({
+					...c,
+					archetypes: c.archetypes.filter((a) => a !== "tank"),
+					...(Object.values(forge.roles).includes(c.id) ? { damage } : {}),
+				})),
+			},
+			match: {
+				...base.match,
+				champions: base.match.champions.map((c) =>
+					Object.values(shoal.roles).includes(c.id) ? { ...c, frontline } : c,
+				),
+			},
+		});
+		const fight = (damage: "physical" | "mixed", frontline: number) =>
+			contest(ours(typed(damage, frontline)), "fight");
+		expect(fight("physical", 0)).toBe(fight("mixed", 0));
+		expect(fight("physical", 10)).toBeLessThan(fight("mixed", 10));
 	});
 
 	it.each([["frontline"], ["cc"]] as const)(

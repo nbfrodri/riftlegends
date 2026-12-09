@@ -30,6 +30,7 @@ export const MATCH_CAUSE_KEYS = [
 	"killingSpree",
 	"lanes",
 	"levels",
+	"lockdown",
 	"macro",
 	"mastery",
 	"matchup",
