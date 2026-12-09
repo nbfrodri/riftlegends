@@ -2,9 +2,10 @@ import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
-import { idiv } from "../math/int";
+import { idiv, min } from "../math/int";
 import { lazy } from "../test/lazy";
 import {
+	ANOTHER_INHIBITOR,
 	basePushChance,
 	pushChance,
 	STRUCTURE_CONTESTS,
@@ -230,7 +231,9 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 			}
 			return taken;
 		};
-		expect(second(closeWithUp + 2)).toBeGreaterThan(0);
+		// D (plan 39 §9): only as the first one falls, five against three at most.
+		expect(second(closeWithUp)).toBeGreaterThan(0);
+		expect(second(closeWithUp + 2)).toBe(0);
 		expect(second(ROLES.length)).toBe(0);
 	});
 
@@ -292,11 +295,7 @@ describe("D1 · the defenders up hold the super minions of an open base (#1192)"
 		}
 		return taken;
 	};
-	const BASE = [
-		{ kind: "tower", tier: 4 },
-		{ kind: "nexus" },
-		{ kind: "inhibitor" },
-	] as const;
+	const BASE = [{ kind: "tower", tier: 4 }, { kind: "nexus" }] as const;
 
 	it("scales the chance against the base by the share of defenders down (property)", () => {
 		fc.assert(
@@ -316,6 +315,40 @@ describe("D1 · the defenders up hold the super minions of an open base (#1192)"
 			),
 			{ numRuns: 80 },
 		);
+	});
+
+	// D (plan 39 §9, #1192): another inhibitor falls to a push only as the
+	// first one would (E8), at the share of defenders down, and never faster
+	// than the pro rate after the first one: 0.32 a minute over the two other
+	// lanes, 1,600 per 10,000 a push.
+	it("takes another inhibitor only as the first, at most at the pro rate (D)", () => {
+		const { closeWithUp } = content.conversion;
+		const second = at(40, 30);
+		const inhibitor = { kind: "inhibitor" } as const;
+		for (let seed = 1; seed <= 40; seed++) {
+			for (let alive = 0; alive <= ROLES.length; alive++) {
+				const state = sieged(seed, 1, 40, alive);
+				const chance = basePushChance(
+					state,
+					"blue",
+					state.red,
+					inhibitor,
+					second,
+				);
+				const usual = pushChance(state, "blue", inhibitor, second);
+				const share = idiv(usual * (ROLES.length - alive), ROLES.length);
+				expect(chance).toBe(
+					alive <= closeWithUp + 1 ? min(share, ANOTHER_INHIBITOR) : 0,
+				);
+			}
+			const four = outnumbered(
+				sieged(seed, 1, 40, closeWithUp + 1),
+				1,
+				at(41, 0),
+			);
+			expect(basePushChance(four, "blue", four.red, inhibitor, second)).toBe(0);
+		}
+		expect(ANOTHER_INHIBITOR).toBe(1600);
 	});
 
 	it("takes nothing of the base against five defenders, and some against fewer", () => {
