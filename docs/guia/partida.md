@@ -81,6 +81,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | La confianza en la serie | Ganar el game anterior |
 | La adaptación | Tras perder, el coach que mejor se adapta reduce lo que le funcionó al rival |
 | El lado del mapa | Siempre: el azul tiene una ventaja pequeña |
+| El foso de su lado del mapa | En las larvas y el heraldo, el azul; en el dragón, el rojo. El barón y el anciano no favorecen a nadie |
 
 ## Oro, objetivos y estructuras
 
