@@ -10,7 +10,18 @@ permissions:
 
 jobs:
   mutation:
+    name: Mutation (${{ matrix.scope }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: core
+            config: stryker.config.json
+          - scope: persistence
+            config: stryker.persistence.config.mjs
+          - scope: core-host
+            config: stryker.core-host.config.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,11 +38,13 @@ jobs:
           path: ${{ steps.store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm mutation
+      - run: pnpm mutation "$STRYKER_CONFIG"
+        env:
+          STRYKER_CONFIG: ${{ matrix.config }}
       - name: Upload mutation report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-report
-          path: reports/mutation/mutation.html
+          name: mutation-report-${{ matrix.scope }}
+          path: reports/mutation/
           retention-days: 30
