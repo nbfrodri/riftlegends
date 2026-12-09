@@ -668,7 +668,7 @@ test("#374: a spell on cooldown is dimmed with the time left over it in m:ss, in
 	// Centred over the dimmed icon, so it takes no row width (#1202 review;
 	// it went beside the icon since #1086).
 	expect(countdown?.className).toMatch(/\babsolute\b/);
-	expect(countdown?.className).toMatch(/\bplace-items-center\b/);
+	expect(countdown?.className).toMatch(/-translate-x-1\/2/);
 	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|ring)/);
 	// A ready spell keeps its colour and shows no number.
 	expect(teleport?.querySelector("[data-dim]")?.className).not.toMatch(

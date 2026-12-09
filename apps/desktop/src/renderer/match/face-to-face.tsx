@@ -63,7 +63,7 @@ export function FaceToFace({
 		// spells and figures grow with the window. Keep room for the spell
 		// timers and for the respawn countdown over the portrait.
 		<section
-			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:calc((var(--photo)-2px)/2)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:calc((var(--photo)-2px)/2)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:max(var(--spell),calc(var(--clock)*2.2))] [--respawn-size:clamp(17px,2.244vh,34px)]`}
 		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table

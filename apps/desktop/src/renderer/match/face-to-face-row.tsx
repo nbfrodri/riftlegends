@@ -64,7 +64,7 @@ function useClock(readyIn: number | undefined) {
  * One summoner spell: dimmed with the seconds left over it while on cooldown,
  * like a dead player's photo (#531). Screen readers hear its name and state.
  */
-function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
+function SpellSlot({ spell }: { spell: SpellTimer }) {
 	const { t } = useTranslation();
 	const name = t(`draft.match.faceToFace.spell.${spell.id}`);
 	const cooling = spell.readyIn !== undefined;
@@ -85,7 +85,7 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 				data-spell={spell.id}
 				role="img"
 				aria-label={label}
-				className={`flex items-center gap-0.5 ${side === "blue" ? "" : "flex-row-reverse"}`}
+				className="relative flex"
 			>
 				<span
 					data-dim
@@ -93,11 +93,12 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 				>
 					<SpellIcon spell={spell.id} size="size-(--spell)" />
 				</span>
+				{/* Over the dimmed icon, like the respawn over the photo: it takes no row width (#1202 review). */}
 				{cooling && (
 					<span
 						data-cooldown
 						aria-hidden="true"
-						className="w-[2.05em] text-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums"
+						className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums [text-shadow:0_0_3px_var(--color-canvas),0_0_2px_var(--color-canvas)]"
 					>
 						{clock}
 					</span>
@@ -170,7 +171,7 @@ function UltBadge({
 				data-ready-in={cooling ? clock : undefined}
 				role="img"
 				aria-label={label}
-				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 overflow-hidden rounded-[3px] border border-line bg-canvas ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
+				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 overflow-hidden rounded-[3px] border border-line bg-canvas ring-2 ring-panel [&_[role=img]]:border-0 [&_[role=img]]:text-[length:calc(var(--photo)*0.2)] ${side === "blue" ? "left-0" : "right-0"}`}
 			>
 				<span
 					data-dim
@@ -287,10 +288,10 @@ function Player({
 		<span
 			key="spells"
 			data-part="spells"
-			className={`col-start-2 row-start-1 flex flex-col gap-0.5 ${side === "blue" ? "ml-px items-start" : "mr-px items-end"}`}
+			className={`col-start-2 row-start-1 flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-px" : "mr-px"}`}
 		>
 			{spells?.map((spell) => (
-				<SpellSlot key={spell.id} spell={spell} side={side} />
+				<SpellSlot key={spell.id} spell={spell} />
 			))}
 		</span>,
 		<Tooltip
@@ -301,7 +302,7 @@ function Player({
 		>
 			<span
 				data-part="name"
-				className={`${nameAlign[side]}${line.items === undefined ? "" : " leading-none"}`}
+				className={`${nameAlign[side]} px-2${line.items === undefined ? "" : " leading-none"}`}
 			>
 				<span className="inline-block max-w-full truncate text-left align-top font-bold text-(--side) text-[clamp(15px,1.05vw,23px)]">
 					{player.handle}
@@ -324,7 +325,7 @@ function Player({
 				)}
 				{line.items !== undefined && (
 					// With the level column the name track is about 85 px at 1280x720: the six slots shrink to fit it (#1202).
-					<span className="mt-1 flex justify-center [--item-gap:1px] [--item-slot:clamp(12px,1vw,16px)]">
+					<span className="mt-1 flex justify-center [--item-gap:1px] [--item-slot:clamp(12px,1.15vw,16px)]">
 						<ChampionItems items={line.items} />
 					</span>
 				)}

@@ -149,7 +149,16 @@ async function expectNameRoom(page: Page) {
 			canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 			return {
 				width: innerWidth,
-				available: (name.parentElement ?? name).getBoundingClientRect().width,
+				// The name block's content box: its padding is not room for text (#1202).
+				available: (() => {
+					const block = name.parentElement ?? name;
+					const pad = getComputedStyle(block);
+					return (
+						block.getBoundingClientRect().width -
+						Number.parseFloat(pad.paddingLeft) -
+						Number.parseFloat(pad.paddingRight)
+					);
+				})(),
 				needed: canvas.measureText("Emberjawxy").width,
 			};
 		});
@@ -188,8 +197,24 @@ async function expectSpellTextAndChampionClear(page: Page) {
 					.closest("[data-lane-player]")
 					?.querySelector("[data-part=champion]")
 					?.getBoundingClientRect();
-				if (!icon || !badge) throw new Error("Missing icon or badge");
-				return { icon: hit(box, icon), badge: hit(box, badge) };
+				const track = clock
+					.closest("[data-part=spells]")
+					?.getBoundingClientRect();
+				if (!icon || !badge || !track)
+					throw new Error("Missing icon, badge or track");
+				// #1202 review: centred over its icon, inside the spell track.
+				return {
+					centred:
+						Math.abs(
+							(box.left + box.right) / 2 - (icon.left + icon.right) / 2,
+						) <= 1 &&
+						Math.abs(
+							(box.top + box.bottom) / 2 - (icon.top + icon.bottom) / 2,
+						) <= 1,
+					inside:
+						box.left >= track.left - 0.5 && box.right <= track.right + 0.5,
+					badge: hit(box, badge),
+				};
 			},
 		);
 		// #1202 review: the champion is named by its badge, not again as text.
@@ -209,12 +234,55 @@ async function expectSpellTextAndChampionClear(page: Page) {
 			if (!name) throw new Error("Missing name");
 			return box.left >= name.left - 0.5 && box.right <= name.right + 0.5;
 		});
-		return { width: innerWidth, clocks, champions, levels, items };
+		// #1202 review: 8 px or more between the name block's text or items
+		// and the spell column, and between them and the level column.
+		const gaps = [...table.querySelectorAll("[data-lane-player]")].flatMap(
+			(cell) => {
+				const blue =
+					cell.closest("[data-side]")?.getAttribute("data-side") === "blue";
+				const spells = cell
+					.querySelector("[data-part=spells]")
+					?.getBoundingClientRect();
+				const row = cell.closest("tr");
+				const cells = [...(row?.children ?? [])];
+				const td = cell.closest("td");
+				const level = td
+					? cells[cells.indexOf(td) + (blue ? 1 : -1)]?.getBoundingClientRect()
+					: undefined;
+				const parts = [
+					cell.querySelector("[data-part=name] > span"),
+					cell.querySelector("[data-part=name] [role=group]"),
+				].flatMap((el) => {
+					if (!el) return [];
+					// The painted text, cut to its box when a long name is truncated.
+					const range = document.createRange();
+					range.selectNodeContents(el);
+					const text = range.getBoundingClientRect();
+					const own = el.getBoundingClientRect();
+					return [
+						{
+							left: Math.max(text.left, own.left),
+							right: Math.min(text.right, own.right),
+						},
+					];
+				});
+				if (!spells || !level) throw new Error("Missing spells or level");
+				return parts.map((box) =>
+					blue
+						? Math.min(box.left - spells.right, level.left - box.right)
+						: Math.min(spells.left - box.right, box.left - level.right),
+				);
+			},
+		);
+		return { width: innerWidth, clocks, champions, levels, items, gaps };
 	});
 	expect(found.clocks.length).toBeGreaterThan(0);
-	for (const { icon, badge } of found.clocks) {
-		expect(icon, `Cooldown text covers its icon at ${found.width}px`).toBe(
-			false,
+	for (const { centred, inside, badge } of found.clocks) {
+		expect(centred, `Cooldown text off its icon at ${found.width}px`).toBe(
+			true,
+		);
+		expect(inside, `Cooldown text out of its track at ${found.width}px`).toBe(
+			true,
 		);
 		expect(badge, `Cooldown text touches the badge at ${found.width}px`).toBe(
 			false,
@@ -222,6 +290,11 @@ async function expectSpellTextAndChampionClear(page: Page) {
 	}
 	expect(found.champions).toBe(0);
 	expect(found.levels).toBe(0);
+	expect(found.gaps.length).toBeGreaterThanOrEqual(10);
+	for (const gap of found.gaps)
+		expect(gap, `Name block gap at ${found.width}px`).toBeGreaterThanOrEqual(
+			7.5,
+		);
 	expect(found.items, `Items outside the name at ${found.width}px`).toEqual(
 		Array(10).fill(true),
 	);
@@ -647,8 +720,16 @@ test("replays a drafted game and continues to its result", async ({
 					).width;
 					return {
 						handle,
-						available: (name.parentElement ?? name).getBoundingClientRect()
-							.width,
+						// Content box only: the block's padding holds no text (#1202).
+						available: (() => {
+							const block = name.parentElement ?? name;
+							const pad = getComputedStyle(block);
+							return (
+								block.getBoundingClientRect().width -
+								Number.parseFloat(pad.paddingLeft) -
+								Number.parseFloat(pad.paddingRight)
+							);
+						})(),
 						minimum,
 					};
 				});
