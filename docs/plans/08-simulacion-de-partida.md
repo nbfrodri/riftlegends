@@ -1648,3 +1648,59 @@ El resto de las bandas de `pnpm calibrate:match` se mueve menos de 0,5 pp (K16, 
 Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min y eso tapaba que el sim toma los dragones antes que el pro (K35, primer dragón P50, ya es fallo esperado). Con la regla del parche, el alma llega 2,5 min antes que en el pro y la partida sigue más tiempo tras ella.
 
 **Decisión del usuario (08-12):** se mantiene la regla del parche. K35 anciano (pool real) pasa a `test.fails`, sin tocar su límite, hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197) (los dragones no siempre se disputan al salir, la causa) y la cadena de dragones (#910 a #912). K6 participación del top P10 (pool real) estaba en el escalón de 1/11 de su límite: con 1.000 partidas daba 9,09 frente a 9 y con 4.000 da 7,7, así que se mide con las 4.000, como K2 P95, K5, K16, K18, K19, K21 y K35.
+
+### Dragón sin pelea (#1197, 09-12-2026)
+
+Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197). Cada minuto que un dragón está vivo, su disputa empieza con la probabilidad de las timelines pro (`timelines.json`, K35 `dragonWait`): **29,01 %** el primero y **71,33 %** los siguientes, en proporción a los segundos vivo de ese minuto y con el aumento por definitivas listas del barón (#339). Si no empieza, el dragón sigue en su foso. `SIM_VERSION` **36**; goldens y fixtures neutros regenerados. Las reglas no cambian, así que no hay migración.
+
+**Antes y después (4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real):**
+
+| Medida | Límite | Antes | Después |
+| --- | --- | --- | --- |
+| K35 primer dragón P50 (s) | pro 437 ± 60 | 329 / 330 / 329 / 329 | 422 / 422 / 418 / 418 |
+| K35 primer dragón P90 (s) | pro 659 ± 120 | 353 / 353 / 353 / 353 | 688 / 687 / 651 / 654 |
+| K35 partidas con alma (%) | 47,8 ± 8 | 55,0 / 54,8 / 53,6 / 52,1 | 36,8 / 36,4 / 35,7 / 35,7 `!` (fallo esperado) |
+| K35 partidas con anciano (%) | 9,1 ± 8 | 27,9 / 27,5 / 25,8 / 23,6 `!` | 13,9 / 14,3 / 13,3 / 12,7 |
+| K2 mediana / P95 (min) | 28 a 34 / ≤ 45 | 31 / 31 / 30 / 30 y 44 / 44 / 43 / 42 | 31 / 31 / 31 / 30 y 44 / 44 / 44 / 43 |
+| K16 ventaja del ganador, P90 | ≤ 20.000 | 19.625 / 19.728 / 19.563 / 19.617 | 19.647 / 19.699 / 19.749 / 19.961 |
+| K16 ventaja del ganador, P10 | ≥ 2.000 | 2.156 / 2.255 / 2.387 / 2.635 | 2.521 / 2.696 / 2.851 / 2.844 |
+| K20 margen 1 / 2 / 3+ (%, real) | pro ± 10 | 30,0 / 61,0 / 78,8 | 31,9 / 62,9 / 79,8 |
+| K21 cierre tras ace (%) | ≤ 73,8 | 71,9 / 71,0 / 72,1 / 73,2 | 70,5 / 70,4 / 70,7 / 70,6 |
+| K21 3+ muertos al final (%) | ≥ 69,1 | 72,5 / 72,5 / 73,3 / 76,6 | 72,2 / 72,4 / 74,3 / 76,1 |
+
+El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve menos de 2 pp y sigue en banda. K35 primer dragón P50 y P90 y K35 anciano dejan de ser `test.fails`; K35 primer barón sigue igual.
+
+**Por qué cae el alma** (pool real, 4.000 partidas, frente a las 1.721 timelines pro):
+
+| Medida | Antes | Después | Pro |
+| --- | --- | --- | --- |
+| Dragones por partida hasta el alma (4 / 5 / 6) | 38 / 40 / 18 % | 45 / 29 / 9 % | 42 / 32 / 12 % |
+| Minuto del alma (P10 / P50 / P90) | 20:55 / 25:58 / 30:59 | 22:41 / 28:29 / 36:16 | 23:12 / 28:37 / 36:09 |
+| Dragones del ganador de la partida | 55 % | 58 % | 68 % |
+| Dragón para el mismo equipo que el anterior | 53 % | 52 % | 60 % |
+
+El sim ya toma tantos dragones como el pro y al mismo ritmo, pero los reparte más entre los dos equipos, así que menos partidas llegan al alma. Antes lo tapaba tomándolos antes. **Decisión del usuario (09-12):** K35 alma (pool real) pasa a `test.fails`, sin tocar su límite, hasta el efecto de cada dragón y del alma ([#911](https://github.com/nbfrodri/riftlegends/issues/911)).
+
+**Tres bloques de semillas** (4.000 partidas cada uno; control / packaged / real-champions / real; el bloque 0 es el de los tests):
+
+| Medida | Bloque | Antes | Después |
+| --- | --- | --- | --- |
+| K35 primer dragón P50 (s) | 0 | 329 en los cuatro | 422 / 422 / 418 / 418 |
+| | 4.000 | 330 en los cuatro | 426 / 426 / 419 / 420 |
+| | 8.000 | 329 en los cuatro | 418 / 418 / 414 / 414 |
+| K35 anciano (%) | 0 | 27,9 / 27,5 / 25,8 / 23,6 | 13,9 / 14,3 / 13,3 / 12,7 |
+| | 4.000 | 26,9 / 26,4 / 24,9 / 23,5 | 14,0 / 14,1 / 13,3 / 12,5 |
+| | 8.000 | 26,7 / 26,4 / 24,3 / 23,8 | 15,1 / 14,6 / 14,1 / 13,0 |
+| K35 alma (%) | 0 | 55,0 / 54,8 / 53,6 / 52,1 | 36,8 / 36,4 / 35,7 / 35,7 |
+| | 4.000 | 55,8 / 55,9 / 53,6 / 52,2 | 36,0 / 36,6 / 35,4 / 34,3 |
+| | 8.000 | 56,1 / 55,4 / 54,1 / 53,5 | 37,8 / 37,5 / 36,1 / 35,8 |
+| K16 P90 | 4.000 | 20.044 / 20.096 / 20.477 / 20.915 | 19.616 / 19.596 / 20.032 / 20.495 |
+| | 8.000 | 19.797 / 19.743 / 20.273 / 20.349 | 19.941 / 19.933 / 19.844 / 20.299 |
+| K16 P10 | 4.000 | 2.353 / 2.426 / 2.645 / 2.434 | 1.926 / 2.138 / 2.337 / 2.281 |
+| K21 cierre tras ace | 8.000 | 71,7 / 70,8 / 74,4 / 72,4 | 70,1 / 71,0 / 71,4 / 70,5 |
+
+El test de calibración completo pasa entero en el bloque 0. En los bloques 4.000 y 8.000, frente a `main` en los mismos bloques:
+
+- **Entran en banda:** K16 P90 en control y packaged (4.000) y en real-champions (8.000), y K21 «cierre tras ace» en real-champions (8.000).
+- **Salen, en el borde:** K16 P10 en control (4.000; 1.926 frente a 2.000), K6 cuota de bajas de la jungla P10 en real-champions (8.000; 7,69 frente a 7,5) y K5 en el real (8.000; azul gana el 49,5 %, suelo 50).
+- **Igual que en `main`:** K18 (4.000) y K6 cuota del mid P90 en control (4.000), K16 P90 en real-champions (4.000) y en real (los dos bloques) y K6 jungla P10 en real (8.000). K25 «al menos un shutdown en el 90 % de las partidas» llega a su banda en el real del bloque 4.000, pero sigue siendo fallo esperado en el 0.
