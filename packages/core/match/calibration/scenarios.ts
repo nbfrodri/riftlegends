@@ -19,6 +19,7 @@ import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
+import { pitCounts } from "./sides";
 import {
 	deathTimes,
 	fightOutcomes,
@@ -269,6 +270,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			takes: structureTakes(state, events),
 			pace: paceOf(state, events, snapshots),
 			objectives: objectiveTimes(state, events),
+			pits: pitCounts(events),
 			...fightOutcomes(state, events),
 			deaths: deathTimes(events),
 			levels: levelsAt(snapshots),
