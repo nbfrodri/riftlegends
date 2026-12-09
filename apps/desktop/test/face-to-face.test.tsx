@@ -195,6 +195,28 @@ test("#1202 review (round 2): the portrait keeps its 44 px floor at 1280x720", a
 	expect(section?.className).toContain("[--photo:clamp(44px,6.1vh,94px)]");
 });
 
+test("#1202 review: the spell track is as wide as a timer, not an icon and a timer side by side", async () => {
+	await renderSpells();
+	const section = screen
+		.getByRole("table", { name: "Face to face" })
+		.closest("section");
+	expect(section?.className).toContain(
+		"[--spell-track:max(var(--spell),calc(var(--clock)*2.2))]",
+	);
+	for (const cell of playerCells("blue"))
+		expect(
+			cell.querySelector<HTMLElement>("[data-part=spells]")?.className,
+		).toMatch(/\bitems-center\b/);
+});
+
+test("#1202 review: the name block keeps 8 px from the spells and from the level", async () => {
+	await renderSpells();
+	for (const cell of [...playerCells("blue"), ...playerCells("red")])
+		expect(
+			cell.querySelector<HTMLElement>("[data-part=name]")?.className,
+		).toMatch(/\bpx-2\b/);
+});
+
 test("#1202 review: the two spells stacked are as tall as the photo, so they read as one block", async () => {
 	await renderSpells();
 	const section = screen
@@ -643,9 +665,11 @@ test("#374: a spell on cooldown is dimmed with the time left over it in m:ss, in
 	expect(countdown?.textContent).toBe("4:30");
 	expect(countdown?.getAttribute("aria-hidden")).toBe("true");
 	expect(countdown?.closest("[data-dim]")).toBeNull();
-	// Beside the icon, never over it (#1086).
-	expect(countdown?.className).not.toMatch(/\babsolute\b/);
-	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|shadow|ring)/);
+	// Centred over the dimmed icon, so it takes no row width (#1202 review;
+	// it went beside the icon since #1086).
+	expect(countdown?.className).toMatch(/\babsolute\b/);
+	expect(countdown?.className).toMatch(/\bplace-items-center\b/);
+	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|ring)/);
 	// A ready spell keeps its colour and shows no number.
 	expect(teleport?.querySelector("[data-dim]")?.className).not.toMatch(
 		/\bgrayscale\b/,
@@ -883,6 +907,18 @@ test("#1183: without ultimate data no slot is drawn, and it reads in Spanish", a
 	expect(
 		ultOf(playerCells("blue")[0] as HTMLElement)?.getAttribute("aria-label"),
 	).toBe("Definitiva de Champ 0 en recarga, 1 minuto 30 segundos");
+});
+
+test("#1202 review: without its icon, the ultimate's word fits inside the badge border", async () => {
+	cache.stats = false;
+	await renderUlts("es-ES");
+	const slot = ultOf(playerCells("blue")[0] as HTMLElement);
+	expect(slot?.textContent).toContain("Ulti");
+	// One border, the badge's; the word shrinks with the photo.
+	expect(slot?.className).toContain("[&_[role=img]]:border-0");
+	expect(slot?.className).toMatch(
+		/\[&_\[role=img\]\]:text-\[length:calc\(var\(--photo\)\*0\.\d+\)\]/,
+	);
 });
 
 test("#1202 review: the ultimate reads as a badge, with a full fine border", async () => {
