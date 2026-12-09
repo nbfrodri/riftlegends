@@ -34,7 +34,7 @@ function Assister({
 		<Tooltip content={player.handle}>
 			<span
 				data-assister
-				className="relative inline-flex shrink-0 items-center gap-1"
+				className="relative inline-flex shrink-0 items-center gap-0.5"
 			>
 				<GameRoleIcon
 					role={player.role}
@@ -170,7 +170,7 @@ const EventRow = memo(function EventRow({
 							{assists.length > 0 && (
 								<p
 									data-assists
-									className={`flex flex-nowrap items-center gap-x-1.5 ${feedLine}`}
+									className={`flex flex-nowrap items-center gap-x-1 ${feedLine}`}
 								>
 									<span className="shrink-0 text-muted">
 										{t("draft.match.assistedBy")}
