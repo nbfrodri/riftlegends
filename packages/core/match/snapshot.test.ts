@@ -112,15 +112,22 @@ describe("map snapshots (Q4)", () => {
 		}
 	});
 
-	/** The players at 9:30 of a game with only a lane trade at 9:10 and the nexus. */
+	/**
+	 * The players at 9:30 of a game with only a lane trade at 9:10 and the
+	 * nexus. With `scores`, blue's laner kills his rival in the trade, alone.
+	 */
 	const csAtTen = ({
 		farming = 50,
 		laneGold = 0,
 		topDies = false,
+		lane = "top",
+		scores = false,
 	}: {
 		farming?: number;
 		laneGold?: number;
 		topDies?: boolean;
+		lane?: "top" | "bot";
+		scores?: boolean;
 	} = {}) => {
 		const setup = matchSetup();
 		const match = {
@@ -161,9 +168,18 @@ describe("map snapshots (Q4)", () => {
 					{
 						...base,
 						kind: "lane",
-						zone: "lane-top",
+						zone: `lane-${lane}`,
 						second: 10,
 						gold: { blue: laneGold, red: 0 },
+						kills: scores
+							? [
+									{
+										killer: `forge-${lane}`,
+										victim: `shoal-${lane}`,
+										assists: [],
+									},
+								]
+							: [],
 					},
 					{
 						...base,
@@ -179,21 +195,38 @@ describe("map snapshots (Q4)", () => {
 			?.players;
 	};
 
-	// #1174: ten minutes of a role's farm are ten minutes of its pro CS (85.3,
-	// 70.4, 90, 99.5 and 10.9), whatever the farming attribute.
+	// #1174: 9:30 of a role's farm are 9.5 minutes of its pro CS (81.0, 66.9,
+	// 85.5, 94.5 and 10.4), whatever the farming attribute. The economy pays
+	// the whole last minute; the CS counts only the seconds played.
 	it.each([0, 100])(
 		"derives CS from farm gold alone (farming %i)",
 		(farming) => {
 			const cs = csAtTen({ farming })?.map((line) => line.cs);
-			expect(cs).toEqual([85, 70, 90, 100, 11, 85, 70, 90, 100, 11]);
+			expect(cs).toEqual([81, 67, 86, 95, 10, 81, 67, 86, 95, 10]);
 		},
 	);
 
 	it("takes the CS a player does not farm while he is down", () => {
 		const cs = csAtTen({ topDies: true })?.map((line) => line.cs);
-		expect(cs?.[0]).toBeLessThan(85);
-		expect(cs?.slice(1)).toEqual([70, 90, 100, 11, 85, 70, 90, 100, 11]);
+		expect(cs?.[0]).toBeLessThan(81);
+		expect(cs?.slice(1)).toEqual([67, 86, 95, 10, 81, 67, 86, 95, 10]);
 	});
+
+	// The gold of a kill in a lane trade is not farm: the kill, the solo
+	// bonus and an assist bag nobody took (#1174).
+	it.each([
+		["top", 150 + 100],
+		["bot", 150 + 100 + 50],
+	] as const)(
+		"a kill in a %s lane trade adds no CS to the winner's lane",
+		(lane, laneGold) => {
+			const farm = csAtTen({ lane, laneGold: 150 });
+			const killed = csAtTen({ lane, laneGold, scores: true });
+			const blue = (players: typeof farm) =>
+				players?.slice(0, 5).map((line) => line.cs);
+			expect(blue(killed)).toEqual(blue(farm));
+		},
+	);
 
 	it("increases CS for the role and side that won lane gold", () => {
 		const baseline = csAtTen();
