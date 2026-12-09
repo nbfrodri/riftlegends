@@ -58,8 +58,16 @@ function Champion({
 		},
 		{ affectedBy: never },
 	);
+	// Only a deciding series is a final: a league or a group stage has none, and
+	// its last matchday is not the series that made the champion.
 	const final = schedule.data
-		?.filter(({ status }) => status === "played")
+		?.filter(
+			({ status, round }) =>
+				status === "played" &&
+				(round?.kind === "final" ||
+					round?.kind === "grandFinal" ||
+					round?.kind === "reset"),
+		)
 		.at(-1);
 	const summary = useCoreQuery(
 		{
