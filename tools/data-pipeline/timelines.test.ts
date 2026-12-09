@@ -540,6 +540,48 @@ test("K35 counts the games with a soul and infers the elder: a dragon after a so
 	expect(result.bands.k35.elder).toEqual({ games: 1, bp: 2500 });
 });
 
+test("K35 measures how long each dragon is up before it falls, the first apart from the rest (#1197)", () => {
+	// The packaged rules: the dragon spawns at 300 s and 300 s after each take.
+	const result = aggregate([
+		// Up 60 s, then 30 s and 90 s; the game ends before the next one.
+		game({
+			end: 1100,
+			objectives: [
+				[360, "dragon", 100],
+				[690, "dragon", 200],
+				[1080, "dragon", 100],
+			],
+		}),
+		// Up 120 s; the next one is up from 720 s until the game ends at 900 s.
+		game({ end: 900, objectives: [[420, "dragon", 200]] }),
+		// No dragon in 400 s: the first one is up for 100 s and never falls.
+		game({ end: 400 }),
+		// Blue's soul at its fourth dragon: what comes after is the elder.
+		game({
+			objectives: [
+				[300, "dragon", 100],
+				[600, "dragon", 100],
+				[900, "dragon", 100],
+				[1200, "dragon", 100],
+				[1800, "dragon", 100],
+			],
+		}),
+	]);
+	// First: 3 taken in 60 + 120 + 100 + 0 s up. Later: 5 taken in
+	// 30 + 90 + 180 + 0 + 0 + 0 s up; the elder does not count.
+	expect(result.bands.k35.dragonWait).toEqual({
+		first: { taken: 3, upSeconds: 280, perMinuteBp: 4742 },
+		later: { taken: 5, upSeconds: 300, perMinuteBp: 6321 },
+	});
+});
+
+test("K35 dragon waits are zero without a dragon taken", () => {
+	expect(aggregate([]).bands.k35.dragonWait).toEqual({
+		first: { taken: 0, upSeconds: 0, perMinuteBp: 0 },
+		later: { taken: 0, upSeconds: 0, perMinuteBp: 0 },
+	});
+});
+
 test("K35 is the same whatever the order of the games", () => {
 	const games = Array.from({ length: 12 }, (_, index) =>
 		game({
