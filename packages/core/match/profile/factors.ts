@@ -34,6 +34,7 @@ const AREAS = [
 	"mechanics",
 	"positioning",
 	"communication",
+	"skirmishing",
 ] as const;
 
 /**

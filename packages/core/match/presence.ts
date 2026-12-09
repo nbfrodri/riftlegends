@@ -1,5 +1,6 @@
 import type { MatchContent, Role, Side } from "@rift-legends/contracts";
 import { ROLES } from "@rift-legends/contracts";
+import { min } from "../math";
 import { aliveRoles } from "./player-state";
 import type { Contest } from "./profile";
 import type { Lane, MatchState } from "./state";
@@ -56,3 +57,15 @@ export const numbersPoints = (contest: Contest, blue: number, red: number) => {
 	// Whole division toward zero, so that mirrored sides give mirrored points.
 	return (scaled - (scaled % 10_000)) / 10_000;
 };
+
+/**
+ * Players up on the shorter side of a fight at or below which it is small:
+ * skirmishing counts instead of teamfight (decision 2 of plan 34, #908).
+ */
+const SMALL_FIGHT = 3;
+
+/** Whether a contest is a small fight: a rule on who is up, with no roll. */
+export const smallFight = (
+	contest: Contest,
+	up: Readonly<Record<Side, readonly Role[]>>,
+) => contest === "fight" && min(up.blue.length, up.red.length) <= SMALL_FIGHT;

@@ -127,7 +127,10 @@ describe("N10 · skirmishing counts in ganks", () => {
 		const down = (value: number) =>
 			without(gank({ "forge-jungle": value }), "blue", ["jungle"]);
 		expect(chanceIn(down(100), "jungle")).toBe(chanceIn(down(0), "jungle"));
-		expect(pointsOf(down(100), "jungle", "skirmishing")).toBe(0);
+		// The jungler's share of the presence still counts as 0 for his side.
+		expect(pointsOf(down(100), "jungle", "skirmishing")).toBe(
+			pointsOf(down(0), "jungle", "skirmishing"),
+		);
 	});
 
 	it("does not count in lanes, objectives or sieges", () => {
@@ -167,6 +170,7 @@ describe("N11 · a small fight counts skirmishing instead of teamfight", () => {
 	const forge = (value: number) =>
 		Object.fromEntries(ROLES.map((role) => [`forge-${role}`, value]));
 	const small = [
+		{ blue: ["bot", "support"], red: ["bot", "support"] },
 		{ blue: ["top"], red: ["top", "jungle", "mid"] },
 		{ blue: ["top", "jungle"], red: ["bot", "support"] },
 		{ red: ["top", "jungle", "mid", "bot"] },
@@ -186,10 +190,11 @@ describe("N11 · a small fight counts skirmishing instead of teamfight", () => {
 				expect(chanceIn(fight(down, forge(80), {}, minute), "fight")).toBe(
 					chanceIn(fight(down, forge(80), forge(0), minute), "fight"),
 				);
+				// Four against two is won on numbers alone: read the cause.
 				expect(
-					chanceIn(fight(down, forge(80), {}, minute), "fight"),
+					pointsOf(fight(down, forge(80), {}, minute), "fight", "skirmishing"),
 				).toBeGreaterThan(
-					chanceIn(fight(down, forge(40), {}, minute), "fight"),
+					pointsOf(fight(down, forge(40), {}, minute), "fight", "skirmishing"),
 				);
 			}
 		}
