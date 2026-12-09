@@ -200,7 +200,7 @@ function unearned(
 export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
 	let state = createMatch(setup);
 	const events: MatchEvent[] = [];
-	const capture = trackSnapshots(state, setup.match);
+	const capture = trackSnapshots(state);
 	const snapshots = [capture(state, [], 0)];
 	while (state.winner === null) {
 		if (state.minute >= RUNAWAY) {
