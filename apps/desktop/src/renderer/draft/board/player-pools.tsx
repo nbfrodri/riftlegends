@@ -53,7 +53,7 @@ const PoolEntry = memo(function PoolEntry(props: {
 				aria-disabled={unavailable ? true : undefined}
 				aria-label={reason ? `${label}. ${reason}` : label}
 				onClick={() => !unavailable && props.onSelect(id)}
-				className={`press group relative flex size-[clamp(40px,5.9vh,64px)] shrink-0 [&_[role=img]]:text-[clamp(14px,2.3vh,22px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+				className={`press group relative flex size-[clamp(40px,5.4vh,64px)] shrink-0 [&_[role=img]]:text-[clamp(14px,2.3vh,22px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
 			>
 				<ChampionPortrait
 					id={id}
@@ -100,26 +100,32 @@ export const PlayerPools = memo(function PlayerPools(props: {
 	const head = "font-bold text-[11px] text-muted uppercase";
 	return (
 		<div className="mb-[9px] min-h-0 flex-1 scroll-edge-[15px]">
-			<div className="grid h-full min-h-fit grid-cols-2 gap-x-3">
-				{props.teams.map((team) => (
+			<div className="grid h-full min-h-fit grid-cols-2 gap-x-4">
+				{props.teams.map((team, index) => (
 					<div
 						key={team.id}
 						role="table"
 						aria-label={team.name}
-						className="flex min-w-0 flex-col"
+						className="flex min-w-0 flex-col border border-line bg-surface/25 p-1"
 					>
-						<div className="flex items-center gap-2 pb-1">
+						<div className="flex items-center gap-2 pb-0.5">
 							<TeamCrest
 								id={team.id}
 								name={team.name}
 								className="size-5 shrink-0"
 							/>
-							<span aria-hidden className="truncate font-bold text-[13px]">
+							<span aria-hidden className="truncate font-bold text-[14px]">
 								{team.name}
+							</span>
+							<span
+								aria-hidden
+								className={`ml-auto shrink-0 font-bold text-[11px] uppercase ${index === 0 ? "text-side-blue" : "text-side-red"}`}
+							>
+								{t(index === 0 ? "draft.side.blue" : "draft.side.red")}
 							</span>
 						</div>
 						<div role="rowgroup" className="contents">
-							<div role="row" className="grid grid-cols-2 gap-x-2 px-2 pb-1">
+							<div role="row" className="grid grid-cols-2 gap-x-2 px-2 pb-0.5">
 								<span role="columnheader" className="sr-only">
 									{t("draft.board.pools.player")}
 								</span>
@@ -130,17 +136,14 @@ export const PlayerPools = memo(function PlayerPools(props: {
 								))}
 							</div>
 						</div>
-						<div
-							role="rowgroup"
-							className="flex min-h-0 flex-1 flex-col gap-px"
-						>
+						<div role="rowgroup" className="flex min-h-0 flex-1 flex-col gap-1">
 							{[...team.players]
 								.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
 								.map((player) => (
 									<div
 										key={player.id}
 										role="row"
-										className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr] content-center gap-x-2 bg-surface/50 px-2 py-0.5"
+										className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr] content-center gap-x-2 border border-line bg-surface/50 px-2 py-px"
 									>
 										<div
 											role="rowheader"
@@ -157,8 +160,8 @@ export const PlayerPools = memo(function PlayerPools(props: {
 												aria-hidden
 												className="flex min-w-0 items-center gap-1.5"
 											>
-												<GameRoleIcon role={player.role} size={16} />
-												<span className="truncate font-semibold text-[13px] text-text">
+												<GameRoleIcon role={player.role} size={18} />
+												<span className="truncate font-semibold text-[13px] text-text leading-none">
 													{player.handle}
 												</span>
 											</span>
