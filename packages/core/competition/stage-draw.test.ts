@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildSingleElim } from "./bracket";
+import { buildDoubleElim, buildSingleElim } from "./bracket";
 import {
 	clashing,
 	drawStageGroup,
@@ -32,6 +32,16 @@ const node: StageNode = {
 	stageIndex: 0,
 	tiebreak: [],
 	bracket: undefined,
+};
+
+const sixTeamDraw: StageNode = {
+	...node,
+	stage: {
+		...node.stage,
+		entrants: { kind: "fixed", teams: ["0", "1", "2", "3", "4", "5"] },
+		play: { ...groupPlay, size: 6 },
+		draw: { pots: 3, avoidSameLeague: true },
+	},
 };
 
 const entry = (team: string, league: string, region: string, pot: number) => ({
@@ -191,7 +201,7 @@ describe("stage draw", () => {
 									.filter((team) => !ids.includes(team)),
 							),
 					);
-					const { groups, relaxed } = seedGroups(node, teams);
+					const { groups, relaxed } = seedGroups(sixTeamDraw, teams);
 					expect(groups?.flat().sort()).toEqual(["0", "1", "2", "3", "4", "5"]);
 					expect(
 						groups?.map((ids) => ids.map((id) => teams[Number(id)]?.pot)),
@@ -229,7 +239,7 @@ describe("stage draw", () => {
 			entry("e", "lck", "kr", 3),
 			entry("f", "lec", "eu", 3),
 		];
-		const drawn = seedGroups(node, teams);
+		const drawn = seedGroups(sixTeamDraw, teams);
 		expect(drawn.relaxed).toEqual(["league"]);
 		expect(drawn.groups?.flat().sort()).toEqual(["a", "b", "c", "d", "e", "f"]);
 		const byTeam = new Map(teams.map((team) => [team.team, team]));
@@ -280,5 +290,63 @@ describe("stage draw", () => {
 			openingPairs({ ...node, bracket }, ["top", "second", "third"]),
 		).toEqual([["second", "third"]]);
 		expect(openingPairs(node, ["top", "second", "third"])).toEqual([]);
+	});
+
+	it("keeps a lower-bracket play-in out of the opening draw", () => {
+		const bracket = buildDoubleElim({
+			type: "doubleElim",
+			size: 6,
+			upper: [3],
+			lower: [3, 3, 3, 5],
+			drop: [[3]],
+			lowerSeeds: [2, 1, 1, 0],
+			grandFinal: 5,
+			reset: false,
+		});
+		const teams = ["a", "b", "c", "d", "e", "f"];
+
+		expect(openingPairs({ ...node, bracket }, teams)).toEqual([["a", "b"]]);
+	});
+
+	it("replays the seeded pot ordering and sibling group draw from the saved competition and season", () => {
+		const teams = ["a", "b", "c", "d", "e", "f", "g", "h"].map((team) => ({
+			team,
+			league: team,
+			region: team,
+		}));
+		const potted: StageNode = {
+			...node,
+			stageIndex: 2,
+			stage: {
+				...node.stage,
+				entrants: { kind: "fixed", teams: teams.map(({ team }) => team) },
+				play: { ...groupPlay, size: 8, count: 4 },
+			},
+		};
+		const sibling: StageNode = {
+			...potted,
+			stage: {
+				...potted.stage,
+				entrants: {
+					kind: "fixed",
+					teams: teams.map(({ team }) => team),
+					group: { index: 3, count: 4 },
+				},
+				play: { type: "singleElim", size: 2, bestOf: [3] },
+			},
+		};
+		const replay = [2026, 2027].map((season) => ({
+			potOrder: seedStage(potted, teams, 670, season)
+				.map(({ team }) => team)
+				.join(""),
+			group: drawStageGroup(sibling, teams, { index: 3, count: 4 }, 670, season)
+				.entrants.map(({ team }) => team)
+				.join(""),
+		}));
+
+		expect(replay).toEqual([
+			{ potOrder: "bcdaegfh", group: "ch" },
+			{ potOrder: "dacbfegh", group: "ae" },
+		]);
 	});
 });
