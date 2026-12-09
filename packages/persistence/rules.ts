@@ -157,3 +157,34 @@ export function withElderAfterSoul(json: string): string {
 	rules.objectives.elder = kept;
 	return JSON.stringify(copy);
 }
+
+// The v10 migration (plan 39 §9, #1192): a nexus tower takes seconds of its
+// own, the same at any minute: 8, from the pro line of the nexus (26 s from
+// the last inhibitor to the nexus, 10 of them for the nexus). Frozen like the
+// migration.
+
+/** Seconds a whole nexus tower takes (plan 39 §9). */
+const NEXUS_TOWER_SECONDS = 8;
+
+const nexusTowerSchema = z.looseObject({
+	match: z
+		.looseObject({
+			rules: z
+				.looseObject({
+					conversion: z.looseObject({
+						cost: z.looseObject({ nexusTower: z.number().optional() }),
+					}),
+				})
+				.optional(),
+		})
+		.optional(),
+});
+
+/** The content copy with the nexus tower of #1192, if it lacks it. */
+export function withNexusTowerSeconds(json: string): string {
+	const copy = nexusTowerSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules || rules.conversion.cost.nexusTower !== undefined) return json;
+	rules.conversion.cost.nexusTower = NEXUS_TOWER_SECONDS;
+	return JSON.stringify(copy);
+}

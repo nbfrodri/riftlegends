@@ -117,7 +117,9 @@ describe("E6 · the window goes to the nexus towers only if it can close", () =>
 				...state,
 				minute: 30,
 				objectives: NEVER,
-				window: window(30, 5, 400),
+				// Its first attempt: a close already started goes on against one
+				// defender more (R1, plan 39 §9).
+				window: { ...window(30, 5, 400), started: false },
 				blue: {
 					...state.blue,
 					buffs: { herald: 0, baron: 0, elder: 0, ...buffs },
@@ -144,6 +146,18 @@ describe("E6 · the window goes to the nexus towers only if it can close", () =>
 
 	it("leaves them with one defender more: the window would not close", () => {
 		expect(taken(open(closeWithUp + 1))).toEqual([]);
+	});
+
+	it("takes them with one defender more once the close has started (R1, plan 39 §9)", () => {
+		const state = open(closeWithUp + 1);
+		const started = {
+			...state,
+			window: { ...window(30, 5, 400), started: true },
+		};
+		expect(taken(started)).toContain("tower4");
+		expect(taken({ ...open(closeWithUp + 2), window: started.window })).toEqual(
+			[],
+		);
 	});
 
 	it("still takes the rest of the structures with the defenders up", () => {
@@ -180,10 +194,12 @@ describe("C1 · the baron lets the window close with one defender more, with fiv
 				...state,
 				minute: 30,
 				objectives: NEVER,
+				// Its first attempt, as in E6.
 				window: {
 					...window(30, 5, length),
 					at: start,
 					until: start + length,
+					started: false,
 				},
 				blue: {
 					...state.blue,

@@ -51,6 +51,7 @@
 		"delay": 15,
 		"cost": {
 			"tower": 11,
+			"nexusTower": 8,
 			"inhibitor": 9,
 			"nexus": 9,
 			"dragon": 11,

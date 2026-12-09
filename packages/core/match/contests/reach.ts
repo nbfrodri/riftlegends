@@ -56,6 +56,27 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 }
 
 /**
+ * The reach of a conversion window of `side` at second `at`: once it has
+ * started with the rival's base open, it closes against one defender more
+ * than `closeWithUp`. Pro teams take the base in one go as the third
+ * defender comes back (R1, plan 39 §9, #1192).
+ */
+export function windowReach(
+	state: MatchState,
+	side: Side,
+	at: number,
+	started: boolean,
+): Reach {
+	const usual = reach(state, side, at);
+	if (usual.closing || !started) return usual;
+	const { closeWithUp, nexusFrom } = state.context.rules.conversion;
+	if (state.minute < nexusFrom || !inhibitorDown(state[other(side)], at)) {
+		return usual;
+	}
+	return upAt(state, at)[other(side)].length <= closeWithUp + 1 ? OPEN : usual;
+}
+
+/**
  * With an inhibitor of `loss` down from the 21st minute on, its super
  * minions are at the walls of the base (E9, #1133).
  */

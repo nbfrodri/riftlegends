@@ -21,7 +21,7 @@ import {
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
-import { type Reach, reach } from "./reach";
+import { type Reach, windowReach } from "./reach";
 import { type Loss, structureEvent, type Target, target } from "./structures";
 
 type Conversion = MatchContent["rules"]["conversion"];
@@ -109,7 +109,7 @@ export function structureCost(
 		return siegeSeconds(cost.tower, effectiveHealth(next.tier, at), at);
 	}
 	const rebuilt = rebuiltNexusTower(loser.nexusTowers, at);
-	return nexusTowerSeconds(cost.tower, effectiveHealth(4, at, rebuilt));
+	return nexusTowerSeconds(cost.nexusTower, effectiveHealth(4, at, rebuilt));
 }
 
 /**
@@ -145,7 +145,12 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now);
+	const aim = goal(
+		state,
+		side,
+		windowReach(state, side, now, open.started),
+		now,
+	);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.

@@ -250,7 +250,7 @@ describe("D1 · the defenders up hold the super minions of an open base (#1192)"
 		seed: number,
 		down: number,
 		minute: number,
-		alive = ROLES.length,
+		alive: number = ROLES.length,
 	): MatchState => {
 		const state = createMatch(matchSetup({ seed }));
 		return defended(
@@ -273,7 +273,11 @@ describe("D1 · the defenders up hold the super minions of an open base (#1192)"
 		);
 	};
 	/** Nexus towers and nexus blue takes from red in the push of `minute`, over many seeds. */
-	const baseTakes = (down: number, minute = 40, alive = ROLES.length) => {
+	const baseTakes = (
+		down: number,
+		minute = 40,
+		alive: number = ROLES.length,
+	) => {
 		let taken = 0;
 		for (let seed = 1; seed <= 200; seed++) {
 			const { events } = playMinute(

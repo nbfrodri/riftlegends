@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { exchangeChances } from "./contests/fights";
+import { exchangeChances } from "./contests/exchange";
 import { matchSetup } from "./fixtures/setup";
 import { createMatch } from "./state";
 

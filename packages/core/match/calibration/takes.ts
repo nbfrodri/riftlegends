@@ -62,7 +62,7 @@ export function structureTakes(
  * the second of its first death and the deaths of the side that lost more
  * and of the other (K44, plan 39).
  */
-export function fightShapes(state: MatchState, events: readonly MatchEvent[]) {
+function fightShapes(state: MatchState, events: readonly MatchEvent[]) {
 	const sideOf = new Map(
 		(["blue", "red"] as const).flatMap((side) =>
 			ROLES.map((role) => [state.context[side].players[role], side] as const),
@@ -183,7 +183,11 @@ export function fightOutcomes(
 		});
 	}
 	const loser = state.winner === "blue" ? "red" : "blue";
-	return { fights: results, deadAtEnd: deadAt(state, events, loser, last) };
+	return {
+		fights: results,
+		deadAtEnd: deadAt(state, events, loser, last),
+		shapes: fightShapes(state, events),
+	};
 }
 
 /** Players of `side` still down at `second`, from the respawn seconds of the facts. */

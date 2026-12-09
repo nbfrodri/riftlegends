@@ -2,6 +2,7 @@ import { withTwentyFiveAttributes } from "./attributes";
 import {
 	withElderAfterSoul,
 	withInhibitorGold,
+	withNexusTowerSeconds,
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "./rules";
@@ -105,6 +106,9 @@ UPDATE meta SET
 	// v9 (plan 35, #905): the elder of the rules of the content copy without a
 	// time of its own: it comes after the soul.
 	{ content: withElderAfterSoul },
+	// v10 (plan 39 §9, #1192): the seconds of a nexus tower in the rules of the
+	// content copy, the same at any minute.
+	{ content: withNexusTowerSeconds },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

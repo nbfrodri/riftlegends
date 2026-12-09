@@ -346,7 +346,10 @@ const conversion = z.strictObject({
 	delay: seconds,
 	/** What each thing taken costs the winner in seconds. */
 	cost: z.strictObject({
+		/** A tower of the lanes at minute 8, scaled by its health and the minute (E2). */
 		tower: seconds,
+		/** A whole nexus tower, at any minute (plan 39 §9, #1192). */
+		nexusTower: seconds,
 		inhibitor: seconds,
 		nexus: seconds,
 		dragon: seconds,
