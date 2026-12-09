@@ -1143,6 +1143,8 @@
 	"draft.result.stats.player": "Jugador",
 	"draft.result.stats.champion": "Campeón",
 	"draft.result.stats.kda": "K/D/A",
+	"draft.result.stats.cs": "CS",
+	"draft.result.stats.csm": "CS/min",
 	"draft.result.stats.gold": "Oro",
 	"draft.result.stats.damage": "Daño",
 	"draft.result.stats.dpm": "DPM",

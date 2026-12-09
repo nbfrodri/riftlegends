@@ -39,6 +39,7 @@ const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
 	) as MatchSetup["blue"]["roles"],
 });
 type Pool = "control" | "packaged" | "real-champions" | "real";
+const laneOf = (role: Role) => (role === "support" ? "bot" : role);
 const primaryPools = (draft: typeof packagedDraftContent) =>
 	ROLES.map((role) =>
 		draft.champions
@@ -182,6 +183,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			if (e.minute <= 20)
 				for (const s of ["blue", "red"] as const) at20[s] += e.gold[s];
 		}
+		const seconds = matchDuration(events.at(-1));
+		const ended = snapshots.at(-1)?.players ?? [];
 		const stats = playerStats(
 			events.map((e, i) => ({ ...e, position: i + 1 })),
 			{
@@ -189,38 +192,36 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				red: { ...state.context.red, champions: setup.red.roles },
 			},
 			state.context.rules,
-			matchDuration(events.at(-1)),
+			seconds,
 		);
 		const teams = (["blue", "red"] as const).map((side) => {
 			const roleOf = new Map(
 				ROLES.map((role) => [state.context[side].players[role], role]),
 			);
+			const empty = {
+				kills: 0,
+				deaths: 0,
+				assists: 0,
+				/** Lane trades won in the role's lane (the bot's, for the support). */
+				laneWins: 0,
+				goldShare: 0,
+				damageShare: 0,
+				rating: 0,
+				/** Vision score per 30 minutes. */
+				vision: 0,
+				csPerMinute: 0, // From the map at the nexus' second (#1174).
+			};
 			const line = Object.fromEntries(
-				ROLES.map((role) => [
-					role,
-					{
-						kills: 0,
-						assists: 0,
-						goldShare: 0,
-						damageShare: 0,
-						rating: 0,
-						vision: 0,
-					},
-				]),
-			) as Record<
-				Role,
-				{
-					kills: number;
-					assists: number;
-					goldShare: number;
-					damageShare: number;
-					rating: number;
-					/** Vision score per 30 minutes. */
-					vision: number;
-				}
-			>;
+				ROLES.map((role) => [role, { ...empty }]),
+			) as Record<Role, typeof empty>;
 			let kills = 0;
+			for (const e of events.filter((e) => e.kind === "lane"))
+				for (const role of ROLES)
+					if (e.side === side && e.zone === `lane-${laneOf(role)}`)
+						line[role].laneWins++;
 			for (const k of events.flatMap((e) => e.kills)) {
+				const victim = roleOf.get(k.victim);
+				if (victim) line[victim].deaths++;
 				const killer = roleOf.get(k.killer);
 				if (!killer) continue;
 				kills++;
@@ -244,7 +245,9 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				line[role].goldShare = (mine.gold / gold) * 100;
 				line[role].damageShare = (mine.damage / damage) * 100;
 				line[role].rating = mine.rating;
-				line[role].vision = (mine.vision * 1800) / matchDuration(events.at(-1));
+				line[role].vision = (mine.vision * 1800) / seconds;
+				const cs = ended.find((p) => p.player === mine.player)?.cs ?? 0;
+				line[role].csPerMinute = (cs * 60) / seconds;
 			}
 			return { kills, line, kinds: state.context[side].kinds };
 		});

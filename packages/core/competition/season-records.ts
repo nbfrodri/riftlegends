@@ -2,10 +2,11 @@ import type { MapSnapshot } from "@rift-legends/contracts";
 import { viewMatch } from "../draft/match-view";
 import { summarizeGames } from "../draft/summary";
 import type { SeriesStage } from "../match/mental";
+import { recountCs } from "../match/recount-cs";
 import type { Emitted } from "../server/dispatcher";
 import { QueryRejection } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
-import type { SeasonSession } from "./handlers";
+import type { SeasonContent, SeasonSession } from "./handlers";
 import {
 	type Fearless,
 	playSeasonSeries,
@@ -98,7 +99,7 @@ function timelineOf(state: SeasonSession, series: string) {
 	const found = recordOf(state, series);
 	if (found instanceof QueryRejection) return found;
 	const { season, record } = found;
-	if (record.timeline) return record.timeline;
+	if (record.timeline) return recounted(record.timeline, season.content);
 	if (
 		record.versions.sim !== SIM_VERSION ||
 		record.versions.content !== season.content.version
@@ -118,6 +119,20 @@ function timelineOf(state: SeasonSession, series: string) {
 		return new QueryRejection({ code: played.error.code, params: {} });
 	return played.state;
 }
+
+/**
+ * A stored timeline with the CS of each snapshot counted again from its facts:
+ * one saved before #1174 kept a cosmetic CS (plan 08).
+ */
+const recounted = (
+	timeline: SeriesTimeline,
+	content: SeasonContent,
+): SeriesTimeline => ({
+	matches: timeline.matches,
+	maps: timeline.maps.map((snapshots, game) =>
+		recountCs(timeline.matches[game] ?? [], snapshots, content.match.rules),
+	),
+});
 
 /** The summary of a played series, from its record: nothing is played again. */
 export function seriesSummary(

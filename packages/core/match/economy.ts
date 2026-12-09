@@ -5,7 +5,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { idiv } from "../math/int";
+import { idiv, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import type { MatchState } from "./state";
 
@@ -125,6 +125,25 @@ export function paidByRole(
 		});
 	}
 	return paid;
+}
+
+/**
+ * Gold for winning a lane contest without a kill: plates, farm and pressure.
+ * Its kills pay on top (plan 08, R4).
+ */
+export const LANE_GOLD = 150;
+
+/**
+ * Lane farm of one event, by side and role (#1174): the farm of a lane trade,
+ * to its winner's laners. The gold of its kills (the kill, a solo bonus or an
+ * assist bag nobody took) is not farm. Any other event farms nothing.
+ */
+export function laneFarmByRole(event: MatchEvent): Record<Side, number[]> {
+	const farm = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
+	const lane = LANE_SHARE[event.zone];
+	if (event.kind !== "lane" || !lane) return farm;
+	farm[event.side] = split(min(LANE_GOLD, event.gold[event.side]), lane);
+	return farm;
 }
 
 /** Passive income of one minute, by role. */
