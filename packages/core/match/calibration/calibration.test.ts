@@ -19,10 +19,12 @@ import {
 	DEATH_SHARE,
 	KILL_SHARE,
 	PARTICIPATION,
+	PIT_SIDE_PRO,
 	PRO_DPM,
 	PRO_GOLD,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
+import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -274,6 +276,18 @@ describe.each(POOLS)(
 			const blue = rate(big(), (g) => g.winner === "blue");
 			expect(blue).toBeGreaterThanOrEqual(0.5);
 			expect(blue).toBeLessThanOrEqual(0.54);
+		}, 600_000);
+
+		it("K47 · the map side favours its objectives as in the pro, within 4 pp (4,000 games)", () => {
+			// Blue's edge in each pit, cleared of who is stronger: half the gap of
+			// the winner's share when blue wins and when red wins (#363).
+			const edge = sideEdge(big());
+			for (const pit of PITS) {
+				expect(
+					gap(edge[pit], PIT_SIDE_PRO[pit]),
+					`${pit}: ${edge[pit].toFixed(1)} pp, pro ${PIT_SIDE_PRO[pit]}`,
+				).toBeLessThanOrEqual(4);
+			}
 		}, 600_000);
 
 		it("K2 · games last 28–34 min at the median, 95 % reach at least minute 22", () => {

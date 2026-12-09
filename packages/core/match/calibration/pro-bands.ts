@@ -91,3 +91,16 @@ export const K20_MARGIN2_SPANS = [
 	[30, 76.4],
 	[35, 72.4],
 ] as const;
+
+/**
+ * Blue's edge in each pit's objectives, in pp (plan 08, K47, #363):
+ * Leaguepedia `ScoreboardGames`, 2,396 games of 2026 in the six leagues. Half
+ * the gap of the winner's share of them when blue wins and when red wins, so
+ * the stronger team's choice of side cancels out. Negative favours red.
+ */
+export const PIT_SIDE_PRO = {
+	grub: 13.2,
+	dragon: -5.2,
+	herald: 12.5,
+	baron: 0.4,
+} as const;
