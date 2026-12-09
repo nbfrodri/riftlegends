@@ -6,6 +6,10 @@ import { fakeSettings } from "./fake-settings";
 vi.mock("react-dom/client", () => ({
 	createRoot: vi.fn(() => ({ render: vi.fn() })),
 }));
+// Nothing renders (`render` is a mock), so the router and its screens are not
+// needed: importing them cold took the test past 5 s under load (#940). The
+// router has its own tests.
+vi.mock("../src/renderer/router", () => ({ createAppRouter: vi.fn() }));
 
 afterEach(() => {
 	document.body.replaceChildren();
