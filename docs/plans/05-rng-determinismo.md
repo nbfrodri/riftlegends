@@ -82,6 +82,7 @@
   | 21-11-2026 (cierre del plan 07) | **85,17 %** (1.367 muertos, 194 supervivientes) | `server` 68,9 % (`debug.ts` sin tests), `ai/components/pick.ts` 67,7 %, `flex.ts` 71,0 % |
   | 22-11-2026 (cierre de la Fase 2) | **90,32 %** (2.854 muertos, 240 supervivientes, 67 sin cubrir) | `server/debug.ts` 0 % (sin tests, solo depuración), `calibration/scenarios.ts` 51,9 % (apoyo de los tests de calibración) |
   | 28-11-2026 (cierre de la Fase 3) | **78,44 %** (8.563 muertos, 389 por tiempo, 1.304 supervivientes, 1.156 sin cubrir) | `competition` 71,8 % (`group-standings.ts` 38,3 %, `stage-draw.ts` 44,5 %, `calendar-windows.ts` 52,9 %, `calendar.ts` 54,3 %), `server` 73,3 %; el apoyo de la calibración (794 mutantes) cuenta como sin cubrir |
+  | 09-12-2026 ([#670](https://github.com/nbfrodri/riftlegends/issues/670), cuatro archivos de competición y sus pruebas relacionadas) | **45,50 % → 87,00 %** sobre 600 mutantes (264 → 513 muertos, 9 por tiempo en ambas mediciones) | `group-standings.ts` 33,33 % → 80,00 %, `stage-draw.ts` 44,71 % → 88,24 %, `calendar-windows.ts` 52,86 % → 85,00 %, `calendar.ts` 44,83 % → 89,66 % |
 
 - **Cómo se mide desde el 28-11 (#650):**
   - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.
