@@ -120,7 +120,9 @@ test("the header score fills the map winner's lane in its side colour after ever
 		)
 			await page
 				.locator("header")
-				.first()
+				.filter({
+					has: page.getByRole("group", { name: "Marcador de la serie" }),
+				})
 				.screenshot({ path: test.info().outputPath(`red-leads-${game}.png`) });
 		if (wins.get(winner) === 2) break;
 		await button(page, "Siguiente mapa").click();
