@@ -53,7 +53,7 @@ const PHASES = ["early", "mid", "late"] as const;
 const PHASED = new Set<CrossingRow>(["tempoVsScaling", "scalingVsTempo"]);
 
 /** Rows that apply, their weights and the favoured side of a lineup pair. */
-export function crossingsOf(blue: CrossingSide, red: CrossingSide) {
+function crossingsOf(blue: CrossingSide, red: CrossingSide) {
 	const rows = new Map<ProRow, { side: Side; weight: number }>();
 	const points = new Map<string, number>();
 	for (const contest of CONTESTS) {

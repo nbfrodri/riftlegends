@@ -20,7 +20,7 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
  * Blue's chance in each game from both teams' season rate without that game
  * (with the prior) and the blue side's rate, in logits.
  */
-export function expectedBlue(lines: readonly ProLine[]): number[] {
+function expectedBlue(lines: readonly ProLine[]): number[] {
 	const record = new Map<string, { wins: number; games: number }>();
 	for (const { teams, winner } of lines) {
 		for (const side of ["blue", "red"] as const) {
