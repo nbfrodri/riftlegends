@@ -26,10 +26,12 @@ function picks(ctx: AiContext): string[] {
 	});
 }
 
-const fitting = (ctx: AiContext, plan: "dragon" | "baron") => (id: string) => {
-	const champion = ctx.content.champions.find((c) => c.id === id);
-	return champion ? planFit(champion, plan) > 0 : false;
-};
+/** How well the picks fit `plan`, summed over the seeds. */
+const fitOf = (ctx: AiContext, plan: "dragon" | "baron") =>
+	picks(ctx).reduce((sum, id) => {
+		const champion = ctx.content.champions.find((c) => c.id === id);
+		return sum + (champion ? planFit(champion, plan) : 0);
+	}, 0);
 
 describe("the map side's objective plan (issue #364)", () => {
 	it("follows the pits #363 favours: blue the grubs and herald, red the dragons", () => {
@@ -59,22 +61,16 @@ describe("the map side's objective plan (issue #364)", () => {
 });
 
 describe("the AI drafts for its map side (issue #364)", () => {
-	it("on the red side it picks champions of the dragon plan more often than on blue", () => {
-		const red = scenario({ side: "red" });
-		const blue = scenario({ side: "blue" });
-		const dragon = fitting(red, "dragon");
-		expect(picks(red).filter(dragon).length).toBeGreaterThan(
-			picks(blue).filter(dragon).length,
-		);
+	// The second pick phase, before either team has shown a champion.
+	const red = scenario({ side: "red", step: 17 });
+	const blue = scenario({ side: "blue", step: 17 });
+
+	it("on the red side its picks fit the dragon plan better than on blue", () => {
+		expect(fitOf(red, "dragon")).toBeGreaterThan(fitOf(blue, "dragon"));
 	});
 
-	it("on the blue side it picks champions of the baron plan more often than on red", () => {
-		const red = scenario({ side: "red" });
-		const blue = scenario({ side: "blue" });
-		const baron = fitting(blue, "baron");
-		expect(picks(blue).filter(baron).length).toBeGreaterThan(
-			picks(red).filter(baron).length,
-		);
+	it("on the blue side its picks fit the baron plan better than on red", () => {
+		expect(fitOf(blue, "baron")).toBeGreaterThan(fitOf(red, "baron"));
 	});
 
 	it("explains it with its own component, and drops it when its own plan is the other one", () => {
@@ -131,8 +127,6 @@ describe("the AI's side choice weighs its objective plan (issue #364)", () => {
 		const rng = createRng(deriveSeed(1, SCOPES.side, 1, 0));
 		const decision = decideSide(rng, SIDES, hard("early"), "dragon");
 		expect(decision.choice).toBe("red");
-		expect(points([...decision.components], "sideObjectives")).toBeGreaterThan(
-			0,
-		);
+		expect(points([...decision.components], "planSide")).toBeGreaterThan(0);
 	});
 });
