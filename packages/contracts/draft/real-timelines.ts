@@ -29,6 +29,15 @@ const spread = z.strictObject({
 });
 /** Games where it happened, and their share of all games. */
 const share = z.strictObject({ games: count, bp });
+/**
+ * Dragons taken and the seconds they were up before they fell (or the game
+ * ended), and the chance per minute up that one falls (#1197).
+ */
+const dragonWait = z.strictObject({
+	taken: count,
+	upSeconds: count,
+	perMinuteBp: bp,
+});
 /** A spread over the games that last from `from` minutes up to the next bucket. */
 const durationSpread = z.strictObject({ from: count, ...spread.shape });
 
@@ -99,12 +108,17 @@ export const realTimelinesSchema = z
 				p50: count,
 				p90: count,
 			}),
-			/** K35 (plan 35): first dragon and baron, games with a soul and an elder. */
+			/**
+			 * K35 (plan 35): first dragon and baron, games with a soul and an
+			 * elder, and how long the first dragon and the rest are up before
+			 * they fall (#1197).
+			 */
 			k35: z.strictObject({
 				firstDragon: spread,
 				firstBaron: spread,
 				soul: share,
 				elder: share,
+				dragonWait: z.strictObject({ first: dragonWait, later: dragonWait }),
 			}),
 			/**
 			 * K38 (plan 36): players alive when the nexus falls. `fewer` is the
