@@ -303,7 +303,7 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Rendimiento | 600 partidas reales: 10,1 s antes y 8,0 s después (mejor de 5, con el portátil muy cargado); sin coste medible (N18) |
 | Versión | `SIM_VERSION` **40** (tras #351); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
 
-**Calibración (#907, `SIM_VERSION` 40).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a la rama de #351 (`SIM_VERSION` 39). Ninguna banda de C6 cambia de veredicto en ningún bloque. Lo que más se mueve es el P90 de K16 del pool real, que ya era fallo esperado (#1192).
+**Calibración (#907, `SIM_VERSION` 40).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` tras #351 (`SIM_VERSION` 39). Ninguna banda de C6 cambia de veredicto en ningún bloque. Lo que más se mueve es el P90 de K16 del pool real, que ya era fallo esperado (#1192).
 
 | Banda (límite) | Bloque 0 (tests): #351 → rama | Bloque 4.000 | Bloque 8.000 |
 | --- | --- | --- | --- |
@@ -314,7 +314,9 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 → 77,2 | 77,3 → 77,1 | 75,9 → 76,1 |
 | K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,1 | 71,9 → 72,0 | 72,8 → 72,7 |
 | K35 con alma, empaquetado (≤ 55,8 %) | 54,9 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 55,8 → 56,3 (fuera en ambas) |
+| K42 CS/min medio del top, control (≥ 8,10, pro 8,53 − 5 %) | 8,31 → 8,21 | 8,31 → 8,22 | 8,31 → 8,22 |
 
+- **K42 baja unas 0,1 CS/min** en los pools con presión 60 (control, empaquetado y campeones reales): una línea ganada paga 102 y farmea eso. En el pool real (mediana 72) casi no cambia: 8,30 → 8,28 en el top.
 - **K9 (#351):** engage contra poke pasa de −0,17 a +0,17 pp y split contra engage, de +0,5 a −0,17 pp (una partida neta de 600). Por decisión del usuario, las filas nulas se apartan del test hasta #1228 ([plan 08](08-simulacion-de-partida.md)).
 
 ## Registro: escaramuzas (#908)
