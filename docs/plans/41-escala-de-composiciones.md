@@ -1,6 +1,6 @@
 # Plan 41: escala de los cruces de composición
 
-- **Estado:** propuesta, pendiente del usuario (decisiones de [§7](#7-decisiones-abiertas)). Sale de [#1228](https://github.com/nbfrodri/riftlegends/issues/1228).
+- **Estado:** aprobado por el usuario (09-12-2026): el plan y todas las recomendaciones de [§7](#7-decisiones), con *k* = 8. Sale de [#1228](https://github.com/nbfrodri/riftlegends/issues/1228).
 - **Fase:** 3.5 (simulación). Sube `SIM_VERSION`, así que entra en la cadena en serie.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#cruces-de-identidades) (tabla de cruces, coherencia y tope global; #351 en `main`) y K9 sin las filas nulas (#907, `NULL_UNTIL_1228`).
 
@@ -197,26 +197,28 @@ Ningún veredicto cambia y los valores apenas se mueven: los pools enfrentan ali
 
 ## 5. Troceado en issues
 
-Un solo issue de simulación, en la cadena en serie, porque sube `SIM_VERSION`:
+El issue 1 es el paso de la cadena en serie después de #908, porque sube `SIM_VERSION`. El 2 va fuera de la ruta crítica de la cadena.
 
 | # | Issue | Área | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- |
-| 1 | #1228 sim: composition crossing scale (this plan) | `area:match` | E1–E5, P1–P2, K9 con las bandas de §4.3, K59, R1 y R2 | #907 en `main` |
-| 2 | (si D7 sale «sí») data: vision and area damage traits that separate compositions | `area:data-pipeline` | Reparto de identidades del pro más repartido y menos del 84 % de ciegos; se repite §3 | — |
+| 1 | [#1228](https://github.com/nbfrodri/riftlegends/issues/1228) sim: scale composition crossings | `area:match` | E1–E5, P1–P2, K9 con las bandas de §4.3, K59, R1 y R2 | #907 en `main` |
+| 2 | [#1251](https://github.com/nbfrodri/riftlegends/issues/1251) data: vision and area damage traits that separate compositions | `area:data-pipeline` | Reparto de identidades del pro más repartido y menos del 84 % de ciegos; se repite §3 | — |
 
-El issue 1 actualiza en el mismo PR el plan 08 (tabla de cruces y K9), la [guía de composiciones](../guia/composiciones.md) («Quién gana a quién» con las partidas de cada 100 y «Cuánto pesa») y el [registro de decisiones](../decisions/simulacion.md).
+La [guía de composiciones](../guia/composiciones.md) y el [registro de decisiones](../decisions/simulacion.md) ya se actualizan en el PR de este plan. El issue 1 actualiza el plan 08 (tabla de cruces y K9) y corrige la guía si las cifras medidas cambian.
 
 ## 6. Riesgos
 
-- **El pro no confirma el efecto, solo lo acota.** La escala es una elección de diseño dentro de los techos del pro, no una medida. Si el usuario prefiere ceñirse al punto medio del pro, *k* = 2 y las filas no se distinguen del ruido (D1).
+- **El pro no confirma el efecto, solo lo acota.** La escala es una elección de diseño dentro de los techos del pro, no una medida. Ceñirse al punto medio del pro sería *k* = 2, y las filas no se distinguirían del ruido (D1, D8).
 - **Front-to-back contra engage roza su techo.** Con 1,5 puntos mide unos 1,1 pp y el techo es 1,7: un cambio futuro de la partida puede sacarla. Si pasa, se baja la fila, no se sube el techo.
 - **Las filas casi nulas siguen casi nulas.** Pick contra ciego y tempo contra escalado no se notan con ninguna escala razonable. El jugador las ve en la guía; el desglose las sigue mostrando como causa pequeña.
 - **K16 P90 está al límite** desde #1192 (fallo esperado del pool real). Más peso del cruce cambia qué partida cae en el P90; §4.4 fija qué hacer si cambia un veredicto.
 - **Muestra pro de 2026.** Un snapshot nuevo cambia los números de §3; el golden de P2 lo hace visible y las bandas solo se tocan con decisión del usuario.
 
-## 7. Decisiones abiertas
+## 7. Decisiones
 
-| # | Pregunta | Opciones | Recomendación |
+Todas aprobadas por el usuario el 09-12-2026, como se recomendaban (columna «Decisión»).
+
+| # | Pregunta | Opciones | Decisión |
 | --- | --- | --- | --- |
 | D1 | Qué cierra #1228, si el pro no da un suelo por fila | a) Bandas de §4.3 (suelo de diseño, techo del pro donde lo hay) más K59. b) Esperar a más datos (D6) antes de cambiar la escala. c) Dejar la escala y quitar las filas de K9 | **a**: es lo único que el pro permite comprobar hoy |
 | D2 | Dónde se aplica la escala | a) Multiplicador del cruce tras el tope, con los topes en puntos base. b) Multiplicar los puntos de cada fila y subir los topes de 4,5 y 8 en la misma proporción. c) Multiplicar los cuatro factores de composición | **a**: una constante, y coherencia, perfil de daño y control (#350) no cambian. b obliga a decidir topes nuevos; c cambia factores que el pro no mide |
