@@ -160,7 +160,7 @@ export const PlayerPools = memo(function PlayerPools(props: {
 												aria-hidden
 												className="flex min-w-0 items-center gap-1.5"
 											>
-												<GameRoleIcon role={player.role} size={18} />
+												<GameRoleIcon role={player.role} size={16} />
 												<span className="truncate font-semibold text-[13px] text-text leading-none">
 													{player.handle}
 												</span>
