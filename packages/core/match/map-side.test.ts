@@ -118,12 +118,16 @@ describe("the map side favours its objectives (#363)", () => {
 		// contests it with three up.
 		const start = gameSecond(MINUTE.dragon, 5);
 		const state = upState("dragon");
-		const down = { respawnAt: start + 30, diedAt: start - 5, busyUntil: 0 };
+		const dead = (role: "top" | "mid") => ({
+			...state.red.players[role],
+			respawnAt: start + 30,
+			diedAt: start - 5,
+		});
 		const contested: MatchState = {
 			...state,
 			red: {
 				...state.red,
-				players: { ...state.red.players, top: down, mid: down },
+				players: { ...state.red.players, top: dead("top"), mid: dead("mid") },
 			},
 			window: {
 				side: "blue",
