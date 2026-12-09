@@ -29,6 +29,20 @@ const spread = z.strictObject({
 });
 /** Games where it happened, and their share of all games. */
 const share = z.strictObject({ games: count, bp });
+/** A spread over the games that last from `from` minutes up to the next bucket. */
+const durationSpread = z.strictObject({ from: count, ...spread.shape });
+
+/** Fights that start in a span of the game, from minute `from`. */
+const fightSpan = z.strictObject({
+	from: count,
+	fights: count,
+	per100Minutes: count,
+	cleanBp: bp,
+	tradeBp: bp,
+	evenBp: bp,
+	fourPlusBp: bp,
+	fiveBp: bp,
+});
 
 /** Gold of one team in a game: P10, P50 and P90 over the games that reached the mark. */
 const goldSpread = z.strictObject({ p10: count, p50: count, p90: count });
@@ -103,6 +117,34 @@ export const realTimelinesSchema = z
 				fewer: share,
 				fewWinners: share,
 				untouchedLosers: share,
+			}),
+			/**
+			 * K44 (plan 39): shape of the fights (deaths at most 15 s apart, as
+			 * in K20) that start from minute 14 to 25 and from 25 on. Fights per
+			 * 100 minutes of game in the span; clean, one side loses nobody;
+			 * trade, both lose players but not as many; even, both the same;
+			 * 4+ and 5, the side that loses more loses at least four or five.
+			 */
+			k44: z.tuple([fightSpan, fightSpan]),
+			/**
+			 * K45 (plan 39): seconds from the winner's last inhibitor to the
+			 * nexus when only two of its towers fall in between, in all games
+			 * and by duration (under 25, 25-29, 30-34, 35-39 and 40+ minutes).
+			 */
+			k45: z.strictObject({
+				all: spread,
+				byDuration: z.tuple([
+					durationSpread,
+					durationSpread,
+					durationSpread,
+					durationSpread,
+					durationSpread,
+				]),
+			}),
+			/** K46 (plan 39): games by the loser's players dead (0 to 5) when the nexus falls. */
+			k46: z.strictObject({
+				games: count,
+				loserDead: z.tuple([share, share, share, share, share, share]),
 			}),
 		}),
 		/**
