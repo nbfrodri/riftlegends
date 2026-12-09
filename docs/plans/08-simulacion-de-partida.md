@@ -1696,7 +1696,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 
 **UI.** En «Todas las estadísticas», tras K/D/A: «CS» con el icono de súbditos y «CS/min» con una cifra decimal (como DPM), con su nombre en la cabecera de cada equipo.
 
-### Resultado (`SIM_VERSION` 37, 1.000 partidas por pool, tras la revisión del PR)
+### Resultado (`SIM_VERSION` 38, 1.000 partidas por pool, tras la revisión del PR)
 
 K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,31, jungla 6,75, mid 8,77, ADC 9,61 y apoyo 1,07, a ≤ 4 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
 
