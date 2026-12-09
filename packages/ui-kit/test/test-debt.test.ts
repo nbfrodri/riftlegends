@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs";
+import { globSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
@@ -19,6 +19,7 @@ import { expect, test } from "vitest";
 // What does not: `skipIf`, `runIf` and `test.skip(condition, reason)`, which
 // depend on the machine (Windows, root, Xvfb, `RIFT_BENCH`) and run elsewhere.
 const root = fileURLToPath(new URL("../../../", import.meta.url));
+const ownPath = "packages/ui-kit/test/test-debt.test.ts";
 const inventoryPath = "docs/audits/2026-12-09-fallos-esperados.md";
 
 // Keeps strings whole and drops comments, so a quoted `//` stays code and a
@@ -63,6 +64,8 @@ function counted() {
 	expect(files.length).toBeGreaterThan(100);
 	const byFile = new Map<string, number>();
 	for (const file of files.map((f) => f.replaceAll("\\", "/")).sort()) {
+		// Playwright keeps its screenshots in folders named like the spec.
+		if (file === ownPath || statSync(join(root, file)).isDirectory()) continue;
 		const count = total(countSites(readFileSync(join(root, file), "utf8")));
 		if (count > 0) byFile.set(file, count);
 	}
