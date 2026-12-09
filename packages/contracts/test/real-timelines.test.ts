@@ -35,6 +35,49 @@ const file = {
 			fewWinners: { games: 0, bp: 0 },
 			untouchedLosers: { games: 1, bp: 3333 },
 		},
+		k44: [
+			{
+				from: 14,
+				fights: 8,
+				per100Minutes: 46,
+				cleanBp: 7500,
+				tradeBp: 1250,
+				evenBp: 1250,
+				fourPlusBp: 1250,
+				fiveBp: 0,
+			},
+			{
+				from: 25,
+				fights: 6,
+				per100Minutes: 52,
+				cleanBp: 6667,
+				tradeBp: 3333,
+				evenBp: 0,
+				fourPlusBp: 3333,
+				fiveBp: 1667,
+			},
+		],
+		k45: {
+			all: { games: 3, p10: 17, p50: 25, p90: 96 },
+			byDuration: [
+				{ from: 0, games: 1, p10: 28, p50: 28, p90: 28 },
+				{ from: 25, games: 1, p10: 25, p50: 25, p90: 25 },
+				{ from: 30, games: 1, p10: 24, p50: 24, p90: 24 },
+				{ from: 35, games: 0, p10: 0, p50: 0, p90: 0 },
+				{ from: 40, games: 0, p10: 0, p50: 0, p90: 0 },
+			],
+		},
+		k46: {
+			games: 3,
+			loserDead: [
+				{ games: 0, bp: 0 },
+				{ games: 1, bp: 3333 },
+				{ games: 0, bp: 0 },
+				{ games: 1, bp: 3333 },
+				{ games: 0, bp: 0 },
+				{ games: 1, bp: 3333 },
+			],
+		},
 	},
 	pace: {
 		gold: {
@@ -129,6 +172,52 @@ describe("realTimelinesSchema", () => {
 				bands: {
 					...file.bands,
 					k38: { ...k38, fewer: { games: 1, bp: 10_001 } },
+				},
+			}),
+		).toThrow();
+	});
+	it("requires K44 to K46 with their fixed lengths", () => {
+		for (const band of ["k44", "k45", "k46"] as const) {
+			const { [band]: _, ...older } = file.bands;
+			expect(() =>
+				realTimelinesSchema.parse({ ...file, bands: older }),
+			).toThrow();
+		}
+		const { k44, k45, k46 } = file.bands;
+		// Two spans of fights, five duration buckets, zero to five dead.
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: { ...file.bands, k44: [k44[0]] },
+			}),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k45: { ...k45, byDuration: k45.byDuration.slice(1) },
+				},
+			}),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k46: { ...k46, loserDead: [...k46.loserDead, { games: 0, bp: 0 }] },
+				},
+			}),
+		).toThrow();
+	});
+	it("rejects a K44 share above 100 %", () => {
+		const [early, late] = file.bands.k44;
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				bands: {
+					...file.bands,
+					k44: [{ ...early, cleanBp: 10_001 }, late],
 				},
 			}),
 		).toThrow();

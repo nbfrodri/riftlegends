@@ -489,7 +489,7 @@ describe("MatchContent", () => {
 				dragon: { first: 300, respawn: 300 },
 				herald: { first: 900, despawn: 1185 },
 				baron: { first: 1200, respawn: 360 },
-				elder: { first: 2100, respawn: 360 },
+				elder: { respawn: 360 },
 			},
 			inhibitorRespawn: 300,
 			nexusTowerRespawn: 180,
@@ -619,6 +619,20 @@ describe("MatchContent", () => {
 		expect(
 			matchContent.safeParse(herald({ first: 900, despawn: 1185 })).success,
 		).toBe(true);
+	});
+
+	it("gives the elder a respawn and no time of its own: it follows the soul (#905)", () => {
+		const elder = (timer: object) => ({
+			...content,
+			rules: {
+				...content.rules,
+				objectives: { ...content.rules.objectives, elder: timer },
+			},
+		});
+		expect(
+			matchContent.safeParse(elder({ first: 2100, respawn: 360 })).success,
+		).toBe(false);
+		expect(matchContent.safeParse(elder({ respawn: 360 })).success).toBe(true);
 	});
 
 	it.each([

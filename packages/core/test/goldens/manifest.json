@@ -4,9 +4,10 @@
 		"rng/0.golden": "cebebdf879cdd1aec32cd3ff4be8783db7872de4d4ffe06d09dc52bf0a205a99",
 		"rng/2.golden": "dbe9beb2ed95786aadc8ed25de8e11190ce97dc6f01c119063b794397ed6e103",
 		"rng/4294967295.golden": "6b491d8775754ac8686f0e8d47debe02e3adb75c0791ba234ae22953ef77a060",
-		"draft/2026.golden": "c842a58f089b5fd8ce0ec78b896413c4039acbee7061000a602e76a9ee2fa6f5",
-		"draft-ai/7.golden": "fdb37026e516309acb80fb8dcb8e02e75f915860de3facff5df69bede40ad952",
-		"match/42.golden": "ce5df17de8ffb626aaf8ec232ffa77097b75fd04a258da27aeea5ddc2271da2e",
-		"season/9.golden": "964cac18cd8a9524f2b84757d23e4bbc30ee59aaf48ef5e4eba6a56604faacc9"
+		"draft/2026.golden": "b98b7eeb914d55e3cbb8493bc03e0171389273ab8d29a1546ad9e6a3546f6161",
+		"draft-ai/7.golden": "64d6df2b3061b889342351fb82a7af5006b6211078650fa57e8647b0b3c1bd75",
+		"match/42.golden": "cac7b531549e568de4bec1fd6ab7ed1d6511a4d5330cd7645b5883a13ede4ec7",
+		"season/9.golden": "6d48ca502228b3823475472e56e71316e4d3de643cca566557900d2be4b81c94",
+		"season-year/9.golden": "2afecd8532908cdd71f7d2953942fb7e83c27f172905f4a4fdc475217c46431a"
 	}
 }

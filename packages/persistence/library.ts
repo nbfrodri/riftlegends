@@ -16,6 +16,7 @@ import {
 	careerId,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
+import { finish } from "./atomic";
 import {
 	copiesIn,
 	monthlyCopies,
@@ -39,6 +40,7 @@ import {
 	forgetProjections,
 	MAX_IMPORT_BYTES,
 	uniqueName,
+	unpackImport,
 } from "./transfer";
 
 // The career library (plan 28, #804): the careers of one folder, each in
@@ -315,15 +317,20 @@ export function careerLibrary(
 			// A journal left with no career would be read into the new one.
 			unused(path);
 			mkdirSync(folder, { recursive: true });
-			let store: CareerStore | undefined;
+			// Built under a name no listing reads and renamed once whole and
+			// synced (#975): a process killed meanwhile leaves no career. The
+			// connection is closed before the rename, as Windows requires.
+			const part = `${path}.part`;
+			removeFiles(part);
 			try {
-				store = createCareer(path, {
+				createCareer(part, {
 					...career,
 					label: { ...label, lastOpened: now().toISOString() },
-				});
-				return tracked(id, store, career.record.gameDate);
+				}).close();
+				finish(part, path);
+				return tracked(id, openCareer(path), career.record.gameDate);
 			} catch (error) {
-				store?.close();
+				removeFiles(part);
 				removeFiles(path);
 				throw error;
 			}
@@ -413,7 +420,8 @@ export function careerLibrary(
 			const part = `${path}.part`;
 			const invalid = () => new CareerFileError("career-invalid", id);
 			try {
-				if (!copyImport(from, part, maxBytes)) throw invalid();
+				if (!copyImport(from, part, maxBytes) || !unpackImport(part, maxBytes))
+					throw invalid();
 				const checked = checkImport(part);
 				if (checked.status !== "ok")
 					throw new CareerFileError(checked.status, id);

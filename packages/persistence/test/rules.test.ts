@@ -4,6 +4,7 @@ import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
 import {
+	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
 	withRebuildingNexusTowers,
@@ -218,18 +219,77 @@ describe("the content copy with the rules of #1133", () => {
 	});
 });
 
-// The v9 migration (plan 08, #338): each player levels with his own
+// The v9 migration (plan 35, #905): the elder comes six minutes after the
+// soul, so its rules lose the time of their own the match no longer reads.
+
+describe("the content copy with the elder of #905", () => {
+	const migrated = (rules: object = V4_RULES) =>
+		rulesOf(withElderAfterSoul(copy(rules)));
+
+	it("leaves the elder its respawn and no time of its own", () => {
+		expect(migrated().objectives.elder).toEqual({ respawn: 360 });
+		expect(migrated().objectives.elder).toEqual(
+			packagedMatchContent.rules.objectives.elder,
+		);
+	});
+
+	it("keeps a respawn of its own and the rest of the rules", () => {
+		const own = {
+			...V4_RULES,
+			objectives: {
+				...V4_RULES.objectives,
+				elder: { first: 2000, respawn: 300 },
+			},
+		};
+		const rules = migrated(own);
+		expect(rules.objectives).toEqual({
+			...V4_RULES.objectives,
+			elder: { respawn: 300 },
+		});
+		const { objectives: _, ...rest } = rules;
+		const { objectives: __, ...kept } = V4_RULES;
+		expect(rest).toEqual(kept);
+	});
+
+	it("does nothing to a copy that has it (P2)", () => {
+		const once = withElderAfterSoul(copy(V4_RULES));
+		expect(withElderAfterSoul(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withElderAfterSoul(json)).toBe(json);
+	});
+});
+
+describe("a saved career of schema v8", () => {
+	it("opens with the elder of #905 in its content copy", () => {
+		const path = join(dir(), "v8-elder.sqlite");
+		writeFrozen(path, "schema-v8.sql");
+
+		openCareer(path).close();
+
+		const saved = new DatabaseSync(path);
+		const { json } = saved.prepare("SELECT json FROM content").get() as {
+			json: string;
+		};
+		saved.close();
+		expect(rulesOf(json).objectives.elder).toEqual({ respawn: 360 });
+	});
+});
+
+// The v10 migration (plan 08, #338): each player levels with his own
 // experience and buys items with his gold, so the copy drops the level curve
 // and the haste curve and takes the experience, the items and the spikes of
 // this build.
 
 describe("the content copy with the levels and items of #338", () => {
-	const V8_RULES = {
+	const V9_RULES = {
 		...V4_RULES,
 		levelCurve: { top: [10, 20], jungle: [10, 20] },
 		ultHaste: [0, 0, 10],
 	};
-	const migrated = (rules: object = V8_RULES) =>
+	const migrated = (rules: object = V9_RULES) =>
 		rulesOf(withLevelsAndItems(copy(rules)));
 	const packaged = packagedMatchContent.rules;
 
@@ -246,12 +306,12 @@ describe("the content copy with the levels and items of #338", () => {
 
 	it("keeps the rest of the rules", () => {
 		const { experience: _, items: __, spikes: ___, ...rest } = migrated();
-		const { levelCurve: ____, ultHaste: _____, ...kept } = V8_RULES;
+		const { levelCurve: ____, ultHaste: _____, ...kept } = V9_RULES;
 		expect(rest).toEqual(kept);
 	});
 
 	it("does the same twice (P2)", () => {
-		const once = withLevelsAndItems(copy(V8_RULES));
+		const once = withLevelsAndItems(copy(V9_RULES));
 		expect(withLevelsAndItems(once)).toBe(once);
 	});
 
@@ -265,6 +325,7 @@ describe.each([
 	["schema-v4.sql", "v4"],
 	["schema-v7.sql", "v7"],
 	["schema-v8.sql", "v8"],
+	["schema-v9.sql", "v9"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

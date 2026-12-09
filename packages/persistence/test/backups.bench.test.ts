@@ -15,7 +15,7 @@ import { add, emit, firstCareer, label, type Toy, tempDir, toy } from "./toy";
 const CAREER_BYTES = 64 * 1024 * 1024;
 const DELAY_BUDGET_MS = 100;
 
-const dir = tempDir();
+const dir = tempDir({ disk: true });
 
 /** One command that saves `gameDate`, and how long it took. */
 const timed = (store: CareerFile, session: Session<Toy>, gameDate: string) => {

@@ -12,7 +12,17 @@ describe("bandRows", () => {
 	it("measures the bands of plan 38 §4, each with a finite value", () => {
 		const rows = bandRows(small());
 		const bands = new Set(rows.map((row) => row.band.split(" ")[0]));
-		for (const band of ["K2", "K4", "K6", "K11", "K16", "K19", "K20", "K21"])
+		for (const band of [
+			"K2",
+			"K4",
+			"K6",
+			"K11",
+			"K16",
+			"K19",
+			"K20",
+			"K21",
+			"K35",
+		])
 			expect(bands, band).toContain(band);
 		for (const row of rows) {
 			expect(row.measured, row.band).not.toMatch(/NaN|undefined|Infinity/);
