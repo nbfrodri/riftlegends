@@ -45,7 +45,7 @@
 
 | # | Comportamiento |
 | --- | --- |
-| Q1 | Stryker sobre `packages/core` alcanza la puntuación de mutación acordada al cerrar cada fase |
+| Q1 | Stryker alcanza el umbral acordado en el núcleo, la persistencia y el host al cerrar cada fase |
 
 ## Diseño
 
@@ -73,21 +73,35 @@
 
 ### Mutación
 
-- Stryker (`@stryker-mutator/core` 10.1, ya en el catálogo) sobre `packages/core`, ejecutado a mano o en un workflow manual al cerrar cada fase, no en cada PR, por su coste.
-- **Umbral:** `break` en 70 % y objetivo de 80 %. Los mutantes que sobreviven se revisan y se cubren o se justifican.
-- **Ejecuciones:**
+- El [workflow manual de mutación](../../.github/workflows/mutation.yml) ejecuta Stryker al cerrar cada fase sobre tres ámbitos. En local se usa `pnpm mutation` para `packages/core`, `pnpm mutation stryker.persistence.config.mjs` para persistencia y `pnpm mutation stryker.core-host.config.mjs` para el host.
+- **Umbral por ámbito:** `break` en 70 % y objetivo de 80 %. Los mutantes que sobreviven se revisan y se cubren o se justifican.
+- **Ejecuciones del núcleo:**
 
   | Fecha | Puntuación | Más bajos |
   | --- | --- | --- |
   | 21-11-2026 (cierre del plan 07) | **85,17 %** (1.367 muertos, 194 supervivientes) | `server` 68,9 % (`debug.ts` sin tests), `ai/components/pick.ts` 67,7 %, `flex.ts` 71,0 % |
   | 22-11-2026 (cierre de la Fase 2) | **90,32 %** (2.854 muertos, 240 supervivientes, 67 sin cubrir) | `server/debug.ts` 0 % (sin tests, solo depuración), `calibration/scenarios.ts` 51,9 % (apoyo de los tests de calibración) |
   | 28-11-2026 (cierre de la Fase 3) | **78,44 %** (8.563 muertos, 389 por tiempo, 1.304 supervivientes, 1.156 sin cubrir) | `competition` 71,8 % (`group-standings.ts` 38,3 %, `stage-draw.ts` 44,5 %, `calendar-windows.ts` 52,9 %, `calendar.ts` 54,3 %), `server` 73,3 %; el apoyo de la calibración (794 mutantes) cuenta como sin cubrir |
+  | 09-12-2026 ([#670](https://github.com/nbfrodri/riftlegends/issues/670), cuatro archivos de competición y sus pruebas relacionadas) | **45,50 % → 87,00 %** sobre 600 mutantes (264 → 513 muertos, 9 por tiempo en ambas mediciones) | `group-standings.ts` 33,33 % → 80,00 %, `stage-draw.ts` 44,71 % → 88,24 %, `calendar-windows.ts` 52,86 % → 85,00 %, `calendar.ts` 44,83 % → 89,66 % |
 
-- **Cómo se mide desde el 28-11 (#650):**
+- **Cómo se midió el núcleo el 28-11 (#650):**
   - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.
   - Quedan fuera de la mutación los tests de calibración Monte Carlo, `risk.test.ts`, los `*.bench` y `season-replay.test.ts`. Su código de apoyo sigue en `mutate` y cuenta como sin cubrir.
   - Los tests construyen sus partidas dentro de un test (`packages/core/test/lazy.ts`), no al cargar el fichero: los mutantes estáticos bajan de 2.844 a 502 y el run incremental de 3.325 mutantes tarda 4 h 41 min en vez de más de 30 h. `ignoreStatic` sigue apagado.
   - La medida del 28-11 se hizo sobre `main` en #642; no incluye #641, #647 ni #646.
+
+- **Año real del núcleo (#974):** `objectives-real.test.ts` alcanza el límite de tiempo al simular el año instrumentado. Este test queda en la suite lenta de Vitest. Los demás tests de objetivos de carrera y los módulos que ejercita el año real siguen en la campaña.
+
+- **Persistencia y host (#974):** los bancos de rendimiento, las propiedades que copian la base en cada escritura, la guarda de sintaxis y la repetición de temporadas completas quedan fuera de estas campañas. Los tests siguen en sus suites habituales y los módulos que ejercitan siguen incluidos en el cálculo de Stryker.
+
+  | Primera medición (09-12-2026) | Puntuación | Muertos | Por tiempo | Supervivientes | Sin cubrir | Error de ejecución |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | [Persistencia](https://github.com/nbfrodri/riftlegends/actions/runs/48202832092/job/147959248010) | **75,05 %** | 1.098 | 15 | 321 | 49 | 6 |
+  | [Host del núcleo](https://github.com/nbfrodri/riftlegends/actions/runs/48202832092/job/147959247685) | **85,45 %** | 462 | 8 | 54 | 26 | 0 |
+
+  Persistencia supera el mínimo del 70 % y queda por debajo del objetivo del 80 %. Entre los supervivientes están el límite de tamaño y el chequeo de integridad al importar, los reintentos de renombrado atómico y la clasificación de errores de disco.
+
+  En el host sobreviven cambios en el cálculo de la fecha desde los días jugados, en los marcadores del rival en el cara a cara y en la validación de mensajes IPC mal formados. El arranque del proceso de Electron (`index.ts`) aporta 13 mutantes sin cubrir.
 
 ## Troceado en issues (Tarea de plan · milestone «Fase 2 — Draft rápido completo»)
 

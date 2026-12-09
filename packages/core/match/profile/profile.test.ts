@@ -159,6 +159,7 @@ describe("F1 · attributes by area", () => {
 			"positioning",
 			"communication",
 			"versatility",
+			"matchupKnowledge",
 		] as const;
 		fc.assert(
 			fc.property(

@@ -13,7 +13,7 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 | Desde el 26 (tardía) | Barón, anciano, peleas grandes y asedios |
 | Final | Cae un nexo; duración, bajas y estadísticas son consecuencia |
 
-Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
+Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, Matchups, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
 
 ## Qué decide una disputa
 
@@ -42,7 +42,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | | Farming | Oro de línea aunque no gane duelos |
 | | Gestión de oleadas | Presión, splitpush y torres sin pelea |
 | | Presión de línea | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (en camino, #907) |
-| | Matchups | Cuánto aprovecha un matchup bueno o mitiga uno malo; en uno igualado no cuenta (en camino, #906) |
+| | Matchups | Cuánto aprovecha un matchup bueno o mitiga uno malo, en su línea; en uno igualado no cuenta |
 | Mapa | Macro | Objetivos y rotaciones |
 | | Roaming | Influencia de mid y support en otras líneas |
 | | Visión | Cazadas y disputas de objetivos |
@@ -67,6 +67,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 - **Eslabón débil:** por debajo de 50, la comunicación cuenta el doble de lo que falta: un 30 cuenta como 10.
 - **Por jugador:** el temple del mid decide su duelo, no el del top. En jungla y ganks pesa sobre todo el jungla.
 - **Ejemplo:** un mid con temple 30 en un game decisivo pierde en su duelo lo mismo que si tuviera unos 8 puntos menos de Líneas.
+- **Matchups:** cuenta más cuanto más desigual es el matchup de su campeón. Con un matchup igualado no hace nada; con uno muy desigual, gana la línea quien mejor lo conoce, vaya ganando el matchup o perdiéndolo. **Ejemplo:** en un matchup claro (6 de un máximo de 14), un mid con 80 en Matchups gana 4 o 5 disputas de línea más de cada 100 que con 40. En el registro de la partida sale como «el conocimiento del matchup».
 
 ## Mental y serie
 
@@ -95,7 +96,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 Cada jugador sube de nivel con su experiencia, hasta el 18, y compra objetos con su oro.
 
 - **Experiencia:** la gana cada minuto que está vivo, más en las calles que en la jungla y mucho menos el support. Las bajas y asistencias dan más cuanto más nivel tiene el caído, y cada objetivo da experiencia a los cinco del equipo que lo toma. El top suele ir el primero y el support, el último.
-- **Objetos:** seis por jugador, elegidos al empezar según su campeón: el de su clase (crítico, luchador, mago, tanque o apoyo) y botas. Armadura o resistencia mágica si el rival hace el 60 % de su daño de un tipo, y un antisanación, el del primer carry, contra un encantador. Tiene los que ya ha pagado con su oro.
+- **Objetos:** seis por jugador, elegidos al empezar según su campeón: el de su clase (crítico, luchador, mago, tanque o apoyo) y botas. Armadura o resistencia mágica si el rival hace el 60 % de su daño de un tipo, y un antisanación, el del primer carry, contra un encantador. Tiene los que ya ha pagado con el oro ganado hasta el último minuto completo.
 - **En la disputa:** cada nivel de más sobre el rival de su rol suma el 0,25 % de lo que vale ese jugador, y cada objeto de más, el 0,5 %. Salen como «Niveles» y «Objetos» en el desglose. Es poco a propósito: la ventaja de oro ya cuenta aparte, y con más la ventaja final de oro pasaría de la de los pros.
 - **Ulti:** se desbloquea en el nivel 6 y sube de rango en el 11 y el 16; sus objetos acortan la recarga.
 

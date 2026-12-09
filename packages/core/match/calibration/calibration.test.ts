@@ -8,6 +8,7 @@ import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS } from "./crossings";
+import { matchupProbes } from "./knowledge";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
@@ -169,6 +170,22 @@ describe("K9 · identity crossings (#351)", () => {
 		},
 		600_000,
 	);
+});
+
+// Estimated band of plan 34 (#906): equal control teams, team a's mid with
+// matchup knowledge 40 against the same mid at 80, 600 pairs of the same seed
+// (300 per side), the mid matchup at +6 for a on half of them and -6 on the
+// other half: knowledge counts whether he wins the matchup or loses it.
+describe("K32 · matchup knowledge (#906)", () => {
+	it("K32 · the mid at 80 wins 3–10 pp more mid lane contests than at 40 with a matchup of ±6 (estimated)", () => {
+		const { gain } = matchupProbes(600, 6);
+		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(3);
+		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(10);
+	}, 60_000);
+
+	it("K32 · with an even matchup, nothing changes", () => {
+		expect(matchupProbes(100, 0)).toEqual({ gain: 0, same: 100 });
+	}, 60_000);
 });
 
 describe.each(POOLS)(

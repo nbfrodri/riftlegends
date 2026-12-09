@@ -127,7 +127,10 @@ export function ownedItems(
 export const hasteOf = (items: readonly Item[], catalog: Catalog): number =>
 	items.reduce((sum, item) => sum + catalog[item].haste, 0);
 
-/** The items a player owns now: his build as far as his gold goes (#338). */
+/**
+ * The items a player owns now: his build as far as the gold he had earned
+ * when the last minute ended goes (#338), so an item never comes and goes.
+ */
 export const itemsIn = (
 	state: MatchState,
 	side: Side,
@@ -135,6 +138,6 @@ export const itemsIn = (
 ): readonly Item[] =>
 	ownedItems(
 		state.context[side].builds[role],
-		state[side].paid[ROLES.indexOf(role)] ?? 0,
+		state[side].banked[ROLES.indexOf(role)] ?? 0,
 		state.context.rules.items,
 	);

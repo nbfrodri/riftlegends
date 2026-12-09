@@ -97,7 +97,7 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 
 ### Atributos de jugador
 
-25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Los cinco nuevos aún no cuentan en la partida: los leen #906 a #909 (Ética de trabajo, el plan 20).
+25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Conocimiento de matchups cuenta en la línea desde #906 ([registro](34-atributos-nuevos.md#registro-conocimiento-de-matchups-906)); los otros cuatro los leen #907 a #909 (Ética de trabajo, el plan 20).
 
 | Área | Atributo (clave) | Qué decide |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 | Línea | Farming (`farming`) | Oro de línea por minuto, aunque no gane duelos |
 | Línea | Gestión de oleadas (`waves`) | Presión de oleadas, splitpush y torres sin pelea |
 | Línea | Presión de línea (`lanePressure`) | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (plan 34) |
-| Línea | Conocimiento de matchups (`matchupKnowledge`) | Cuánto aprovecha un matchup favorable o mitiga uno malo (plan 34) |
+| Línea | Conocimiento de matchups (`matchupKnowledge`) | Cuánto aprovecha un matchup favorable o mitiga uno malo, en su línea; con matchup igualado no cuenta (plan 34, #906) |
 | Mapa | Macro (`macro`) | Decisiones de objetivos y rotaciones |
 | Mapa | Roaming (`roaming`) | Influencia de mid y support en otras líneas y en los ganks |
 | Mapa | Visión (`vision`) | Picks y disputas de objetivos |
@@ -571,6 +571,19 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 - **Peso por rol.** La cuota de daño de cada campeón es la de su rol y tipo de campeón en el pro (`damageShareOf`, #326).
 - **Protector** (no lo fijaba la tabla; aprobado por el usuario el 08-12-2026): arquetipo `peel` o rasgo `disengage` o `enchanter`, como en front-to-back.
 - **Pendiente.** La evidencia en `match.event.causes` y el texto «Tu equipo hace casi solo daño mágico…» van con C10.
+
+**Calibración (#350, `SIM_VERSION` 38).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` con `SIM_VERSION` 37 (#338). Los pools de calibración enfrentan alineaciones equilibradas, así que el perfil de daño y el control apenas mueven las bandas; el que más cambia es el empaquetado.
+
+| Banda (límite) | Bloque 0 (tests): `main` → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 19.997 → 19.997 | 20.832 → 20.832 (fuera en ambas) | 20.197 → 20.197 (fuera en ambas) |
+| K16 P90, empaquetado | 19.596 → 19.520 | 20.070 → 20.070 (fuera en ambas) | 19.967 → **20.110** (sale fuera) |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,9 → 76,9 | 77,3 → 77,3 | 76,0 → 75,9 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,8 | 72,0 → 71,8 | 72,8 → 72,8 |
+
+- **K21 del empaquetado** queda en 72,1 % en el bloque de los tests (antes de #1192 salía en 74,05 %), así que no hace falta marcarlo como fallo esperado.
+- **K16 P90** sigue al límite como en `main` (#1192). El único veredicto que cambia es el del empaquetado en el bloque 8.000; en ese mismo bloque, K35 con alma pasa a cumplir (55,9 → 55,7 %, límite 55,8).
+- **Resto de bandas** igual que en `main`, con los mismos fallos ya aprobados (K6 del pool de control y K35).
 
 **Implementado (#351).** [`compIdentity` y `compCoherence`](../../packages/core/match/composition/crossings.ts) siguen las tablas de arriba con el detector de #349, y [`capComposition`](../../packages/core/match/composition/cap.ts) aplica el tope global. [`compositionTable`](../../packages/core/match/composition/table.ts) calcula al crear la partida, por disputa (pelea, objetivo y asedio) y fase, el margen azul de los cuatro factores ya acotado; `edge` lo suma antes del riesgo.
 
@@ -1628,7 +1641,7 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 | `armor` / `magicResist` | Contra un rival con al menos el 60 % de su daño físico o mágico (media del reparto de sus cinco campeones). El último objeto; el tanque, el tercero |
 | `antiHeal` | Contra un rival con un enchanter (aproximación hasta que el contenido publique la curación de cada campeón). Uno por equipo: el primer jugador de daño por orden de rol, como cuarto objeto |
 
-- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que ha ganado (`paid`). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
+- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que había ganado al acabar el último minuto (`banked`). El bucle abona el farmeo de un minuto al empezarlo y una muerte en él quita una parte, así que ese oro aún no compra: un objeto nunca aparece y desaparece (revisión del PR #1224). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
 - **Aceleración.** La ulti usa la suma de la aceleración de los objetos que tiene al usarla: `recarga = round(base × 100 / (100 + aceleración))`, como en #339.
 - **`fullBuildGold`** sigue en 17.000: el build de un tirador cuesta 16.600.
 
@@ -1640,21 +1653,34 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 
 **UI.** El cara a cara y el resultado leen los campos nuevos en un issue aparte (diseño visual).
 
-### Resultado (`SIM_VERSION` 36, 4.000 partidas por pool)
+### Resultado (`SIM_VERSION` 37, 4.000 partidas por pool)
 
 - **K41 en verde en los cuatro pools.** Con `farm` por minuto de 540 (top), 420 (jungla), 500 (mid), 400 (ADC) y 260 (support), 25 de las 30 medianas del pool real coinciden con la pro y las otras cinco están a un nivel: el top, uno por detrás en los minutos 15, 20 y 25; la jungla, uno por delante en el 30, y el support, uno por delante en el 15. En los minutos 35 y 40 (fuera de la banda) también cuadran: support 13 y 14 (pro 14 y 15), el resto 17 o 18.
 - **Picos de poder a la cuarta parte de lo previsto** (aprobado por el usuario el 08-12). Con el 1 % y el 2 %, y también con la mitad, la ventaja final de oro del ganador pasaba del P90 pro (K16 P90 del pool real: 20.764 y 20.289, medido sobre `SIM_VERSION` 34): los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos.
 
-| Banda (límite) | Antes (`SIM_VERSION` 35) | Después (36) |
-| --- | --- | --- |
-| K16 P90 del ganador, pool real (≤ 20.000) | 19.617 | 19.966 |
-| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.275 a 19.553 |
-| K4 remontadas, pool real (15 a 30 %) | 23,5 | 24,0 |
-| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,6 | 77,0 |
-| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,9 |
+Bloque 0 (las semillas de los tests), frente a `main` con `SIM_VERSION` 36 (#906):
 
-- **Banda al límite.** K16 P90 del pool real queda a 34 de su límite; se sigue en #1192.
-- **Resto de bandas** igual que antes. Los únicos fallos son los ya aprobados: las bajas del top en el pool de control (K6) y las partidas con anciano (K35, #905), que pasa del 23,6 al 25,0 % en el pool real.
+| Banda (límite) | Antes (36) | Después (37) |
+| --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.605 | 19.997 |
+| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.236 a 19.737 |
+| K4 remontadas, pool real (15 a 30 %) | 23,5 | 23,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,6 | 76,9 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,8 |
+
+**Tres bloques de semillas** (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), con las mismas medidas en `main`:
+
+| Banda | `main` (36) | Rama (37) |
+| --- | --- | --- |
+| K16 P90, pool real, bloques 4.000 y 8.000 | 20.899 y 20.357 | 20.832 y 20.197 |
+| K16 P90, real-champions, bloques 4.000 y 8.000 | 20.477 y 20.273 | 20.741 y 19.977 |
+| K16 P90, control y packaged, bloque 4.000 | 20.044 y 20.096 | 20.129 y 20.070 |
+| K21 cierre tras exterminio, peor pool y bloque | 74,4 (fuera) | 72,8 |
+| K19 inhibidor con más vivos, peor pool y bloque | 76,9 | 77,3 |
+
+- **K16 P90 al límite.** Pasa en el bloque de los tests (el pool real, a 3 de su límite) y sale fuera en los bloques 4.000 y 8.000, igual que en `main`, que ya lo hacía; se sigue en #1192.
+- **K6 bajas del mid, pool de control.** El test lo juzga con 1.000 partidas y pasa. Con 4.000, el P90 queda a 6,6 pp de la pro en el bloque 0 (límite 6,5; `main` da 5,5) y a 5,5 en los bloques 4.000 y 8.000. Es un escalón de 1/16 de las bajas del equipo, en un pool en que todos los campeones son `carry`.
+- **Resto de bandas** igual que en `main`. Los únicos fallos son los ya aprobados: las bajas del top en el pool de control (K6), las partidas con anciano (K35, #905; en el pool real, del 23,6 al 25,1 %) y las partidas con alma en un bloque de control o de packaged, según la semilla (también fallan en `main`).
 
 ## Detalle movido del registro de decisiones
 

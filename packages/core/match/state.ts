@@ -117,6 +117,12 @@ type SideState = SideEconomy &
 		readonly players: SidePlayers;
 		/** Experience of each player, by role (#338). */
 		readonly xp: readonly number[];
+		/**
+		 * Gold each player has for items, by role: what he had earned when the
+		 * last minute ended. The farm of the minute being played is credited as
+		 * it begins and a death takes part back, so it buys nothing yet (#338).
+		 */
+		readonly banked: readonly number[];
 	};
 
 export interface MatchState {
@@ -196,6 +202,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		gold: 0,
 		paid: ROLES.map(() => 0),
 		xp: ROLES.map(() => 0),
+		banked: ROLES.map(() => 0),
 		kills: 0,
 		dragons: 0,
 		grubs: 0,

@@ -1,6 +1,5 @@
 import { mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
@@ -11,6 +10,7 @@ import {
 } from "@rift-legends/core";
 import { afterEach } from "vitest";
 import { draftTurn } from "../../../../packages/core/career/career.fixtures";
+import { tempRoot } from "../../../../packages/persistence/test/toy";
 import { createCoreHost } from "./host";
 
 // Career sessions driven through the host's messages, as the renderer sends
@@ -52,7 +52,7 @@ export function careerFolder() {
 		dir = undefined;
 	});
 	const folder = () => {
-		dir ??= mkdtempSync(join(tmpdir(), "rift-careers-"));
+		dir ??= mkdtempSync(join(tempRoot(), "rift-careers-"));
 		return dir;
 	};
 	/** A host on the folder; `packaged: false` gives it no content to load. */
