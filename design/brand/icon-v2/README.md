@@ -1,4 +1,6 @@
-# Icono de Rift Legends
+# Icono de Rift Legends: exploración
+
+**Elegido por el usuario: P1 en cian y magenta neón** ([`pulso-neon.svg`](pulso-neon.svg)), ya en [`../icon/`](../icon/README.md) (#1245). Lo de abajo es la exploración que llevó a él.
 
 **La dirección elegida es D5, Pulso. Recomiendo la variante P1, Suave.** A 256 px, las dos muescas redondeadas parecen encajar. En la barra de título a 24 px y en el PNG de 16 px, la grieta sigue separando con claridad a los dos rivales.
 
