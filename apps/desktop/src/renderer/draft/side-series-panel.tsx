@@ -27,19 +27,21 @@ function SideCells({
 		const name = teamName(options, team);
 		return (
 			<td key={side} className={cell}>
-				<span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-					<NamedCrest id={team} name={name} className="h-5 w-7" />
+				<span className="flex min-w-0 flex-col items-start gap-0.5">
+					<span className="flex items-center gap-1.5">
+						<NamedCrest id={team} name={name} className="h-5 w-7" />
+						{sideChoosers[map.game] === team && (
+							<MousePointer2
+								role="img"
+								aria-label={t("draft.side.choseSide")}
+								className="size-3.5 shrink-0 text-muted"
+							/>
+						)}
+					</span>
 					{first && (
-						<span className="text-[0.8em] text-muted">
+						<span className="whitespace-nowrap text-[0.8em] text-muted">
 							{t(team === first ? "draft.side.first" : "draft.side.last")}
 						</span>
-					)}
-					{sideChoosers[map.game] === team && (
-						<MousePointer2
-							role="img"
-							aria-label={t("draft.side.choseSide")}
-							className="size-3.5 shrink-0 text-muted"
-						/>
 					)}
 				</span>
 			</td>
