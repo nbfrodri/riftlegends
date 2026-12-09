@@ -95,7 +95,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 Cada jugador sube de nivel con su experiencia, hasta el 18, y compra objetos con su oro.
 
 - **Experiencia:** la gana cada minuto que está vivo, más en las calles que en la jungla y mucho menos el support. Las bajas y asistencias dan más cuanto más nivel tiene el caído, y cada objetivo da experiencia a los cinco del equipo que lo toma. El top suele ir el primero y el support, el último.
-- **Objetos:** seis por jugador, elegidos al empezar según su campeón: el de su clase (crítico, luchador, mago, tanque o apoyo) y botas. Armadura o resistencia mágica si el rival hace el 60 % de su daño de un tipo, y un antisanación, el del primer carry, contra un encantador. Tiene los que ya ha pagado con su oro.
+- **Objetos:** seis por jugador, elegidos al empezar según su campeón: el de su clase (crítico, luchador, mago, tanque o apoyo) y botas. Armadura o resistencia mágica si el rival hace el 60 % de su daño de un tipo, y un antisanación, el del primer carry, contra un encantador. Tiene los que ya ha pagado con el oro ganado hasta el último minuto completo.
 - **En la disputa:** cada nivel de más sobre el rival de su rol suma el 0,25 % de lo que vale ese jugador, y cada objeto de más, el 0,5 %. Salen como «Niveles» y «Objetos» en el desglose. Es poco a propósito: la ventaja de oro ya cuenta aparte, y con más la ventaja final de oro pasaría de la de los pros.
 - **Ulti:** se desbloquea en el nivel 6 y sube de rango en el 11 y el 16; sus objetos acortan la recarga.
 
