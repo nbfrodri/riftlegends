@@ -89,6 +89,8 @@
   - Los tests construyen sus partidas dentro de un test (`packages/core/test/lazy.ts`), no al cargar el fichero: los mutantes estáticos bajan de 2.844 a 502 y el run incremental de 3.325 mutantes tarda 4 h 41 min en vez de más de 30 h. `ignoreStatic` sigue apagado.
   - La medida del 28-11 se hizo sobre `main` en #642; no incluye #641, #647 ni #646.
 
+- **Año real del núcleo (#974):** `objectives-real.test.ts` alcanza el límite de tiempo al simular el año instrumentado. Este test queda en la suite lenta de Vitest. Los demás tests de objetivos de carrera y los módulos que ejercita el año real siguen en la campaña.
+
 - **Persistencia y host (#974):** los bancos de rendimiento, las propiedades que copian la base en cada escritura, la guarda de sintaxis y la repetición de temporadas completas quedan fuera de estas campañas. Los tests siguen en sus suites habituales y los módulos que ejercitan siguen incluidos en el cálculo de Stryker.
 
   | Primera medición (09-12-2026) | Puntuación | Muertos | Por tiempo | Supervivientes | Sin cubrir | Error de ejecución |
