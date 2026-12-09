@@ -786,6 +786,35 @@ test.each([
 	},
 );
 
+// #1202 review: the summary header shows only the logos; the name stays for
+// screen readers and in the logo's Caja tooltip.
+test("the team summary header shows each team's logo without its name", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Team summary" }));
+	const heads = table.getAllByRole("columnheader");
+	expect(heads.map((head) => head.textContent)).toEqual(["Forge", "Shoal"]);
+	for (const [head, name] of [
+		[heads[0], "Forge"],
+		[heads[1], "Shoal"],
+	] as const) {
+		if (!head) throw new Error("missing header");
+		const walker = document.createTreeWalker(head, NodeFilter.SHOW_TEXT);
+		const visible: string[] = [];
+		for (let node = walker.nextNode(); node; node = walker.nextNode())
+			if (node.textContent?.trim() && !node.parentElement?.closest(".sr-only"))
+				visible.push(node.textContent);
+		expect(visible, `${name} has no visible text`).toEqual([]);
+		expect(head?.querySelector(".sr-only")?.textContent).toBe(name);
+		expect(
+			head?.querySelector<HTMLElement>("[data-crest]")?.dataset.tooltip,
+		).toBe(name);
+	}
+	// The player subheaders below keep their team names.
+	expect(screen.getAllByText("Forge").length).toBeGreaterThan(1);
+});
+
 // Review of #1152: each team's logo and name sit centred over its own column of
 // values (jsdom has no layout; the results-fit E2E measures the centres).
 test("the team summary centres each team's header and its values in their column", async () => {
