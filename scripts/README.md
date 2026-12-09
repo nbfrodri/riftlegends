@@ -12,6 +12,18 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
 
+## Calibración de la simulación
+
+La calibración de tres bloques se ejecuta en [GitHub Actions](../.github/workflows/calibrate.yml). En local se usa `verify:fast` y los tests del módulo que se toca.
+
+```sh
+mise exec -- scripts/calibration-diff.sh main mi-rama > calibration-diff.md
+```
+
+El script resuelve las dos referencias en GitHub, reutiliza los artefactos `calibration-<sha>` mientras estén vigentes y lanza y espera las calibraciones que falten. Escribe la comparación en Markdown. Requiere `gh` autenticado, `jq` y Node.js.
+
+El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
+
 ## Capturas del README
 
 Las capturas del README llevan assets de Riot (modo LoL real), así que **no se commitean**: se suben como adjuntos de GitHub y el README las enlaza. Las genera un script reproducible, en español a 1920×1080:

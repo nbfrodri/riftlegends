@@ -22,10 +22,17 @@ const report = pools
 	.join("\n");
 
 function run(args: string[], input?: string) {
-	return spawnSync(process.execPath, [script, ...args], {
-		encoding: "utf8",
-		input,
-	});
+	const dir = mkdtempSync(join(tmpdir(), "rift-calibration-input-"));
+	try {
+		if (input !== undefined) {
+			const path = join(dir, "run.log");
+			writeFileSync(path, input);
+			args = [...args, path];
+		}
+		return spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
 }
 
 test("exports the band table of each pool and rejects an incomplete block", () => {
