@@ -586,6 +586,17 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 - **Tope.** Si los cuatro superan 8 puntos de tamaño, el margen neto se redondea primero y las unidades que faltan van a los mayores restos, por clave en empate. Ningún factor cambia de signo ni crece.
 - **K9.** [`crossings.ts`](../../packages/core/match/calibration/crossings.ts) monta una composición de plantilla por identidad sobre el pool de control y juega cada fila con 300 semillas por lado favorecido, con la fila activa y a cero en `edge`.
 
+**Resultado (`SIM_VERSION` 37, 4.000 partidas por pool).** La calibración completa pasa; los fallos esperados son los mismos de #338.
+
+| Banda (límite) | Antes (#350) | Después (#351) |
+| --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.966 | 19.966 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 | 77,0 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 72,8 | 72,9 |
+| K5 azul gana, pools (50 a 54 %) | 51,6 a 52,5 | 51,3 a 52,4 |
+
+- **K9 en verde, pero con efecto casi nulo:** la fila sube la victoria del favorecido entre 0 y 0,5 pp (engage contra poke y pick contra ciego, 0). Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp.
+
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
 - **Contrato de #321.** Publicar en contenido real y ficticio `split`, `frontline`, los rasgos de `kit` usados en las tablas, `ccKinds` y su procedencia (los datos salen de #340, ver [Procedencia de los rasgos](#procedencia-de-los-rasgos-340)). Si faltan los datos de juego, `split` se estima como fallback con la categoría actual (tipo único, mitad física y mitad mágica para mixto, sin peso para utilidad). Si falta `frontline`, usar el mínimo de `tank` o cero. Mantener distinguible un kit desconocido de uno conocido sin un rasgo.
