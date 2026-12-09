@@ -21,6 +21,7 @@ import {
 	PRO_GOLD,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
+import { skirmishingProbes } from "./skirmishing";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
 
@@ -231,6 +232,26 @@ describe("K31 · lane pressure (#907)", () => {
 
 	it("K31 · the first mid lane contest is the same", () => {
 		expect(probes().sameFirst).toBe(600);
+	}, 60_000);
+});
+
+// Estimated band of plan 34 (#908): equal control teams, team a's jungler with
+// skirmishing 40 against the same jungler at 80, 600 pairs of the same seed
+// (300 per side). It also measures the share of small fights: 3 or fewer up on
+// the shorter side, or in the jungle before 20:00 (decision 2 of plan 34,
+// approved by the user on 09-12 when the first rule alone gave 2.3 %).
+describe("K33 · skirmishing (#908)", () => {
+	const probes = lazy(() => skirmishingProbes(600));
+
+	it("K33 · the jungler at 80 wins 2–8 pp more ganks than at 40 (estimated)", () => {
+		const { gain } = probes();
+		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(2);
+		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(8);
+	}, 60_000);
+
+	it("K33 · at least 10 % of the fights are small (decision 2)", () => {
+		const { small } = probes();
+		expect(small, `measured ${small}`).toBeGreaterThanOrEqual(10);
 	}, 60_000);
 });
 
