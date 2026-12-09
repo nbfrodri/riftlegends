@@ -1,9 +1,14 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import timelines from "../content/real/timelines.json";
 import { CONTEST_IDS } from "../rng/scopes";
 import { lazy } from "../test/lazy";
 import { type Contest, windowSecond } from "./contests/contest";
-import { OBJECTIVE_CONTESTS, objectiveUp } from "./contests/objectives";
+import {
+	OBJECTIVE_CONTESTS,
+	objectiveUp,
+	UNFORCED_DRAGON,
+} from "./contests/objectives";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
@@ -131,17 +136,23 @@ describe("objectives at their exact second (#904)", () => {
 	});
 
 	it("O6 · the loop plays a respawned dragon inside its window", () => {
+		// Not every minute: a dragon is not always contested as it spawns (#1197).
 		const drake = applyEvents(inMinute(10), [taken("dragon", 10, 50)]);
-		for (let seed = 0; seed < 20; seed++) {
+		let fell = 0;
+		for (let seed = 0; seed < 200; seed++) {
 			const state = {
 				...inMinute(14, drake),
 				context: { ...drake.context, seed },
 			};
 			const { events } = playMinute(state, [dragon]);
 			const played = events.filter((e) => e.kind === "dragon");
-			expect(played).toHaveLength(1);
-			expect(played[0]?.second).toBeGreaterThanOrEqual(50);
+			expect(played.length).toBeLessThanOrEqual(1);
+			if (played[0]) {
+				fell++;
+				expect(played[0].second).toBeGreaterThanOrEqual(50);
+			}
 		}
+		expect(fell).toBeGreaterThan(0);
 	});
 
 	it("O5b · an inhibitor is back five minutes after the second it fell", () => {
@@ -230,5 +241,64 @@ describe("the elder after the soul (#905)", () => {
 	it("O5 · the soul stops the dragons", () => {
 		const soul = soulAt(19, 0);
 		expect(dragon.due(inMinute(25, soul))).toBe(false);
+	});
+});
+
+describe("a dragon is not always contested as it spawns (#1197)", () => {
+	/** Share of `seeds` games in which the dragon falls in the minute after `state`. */
+	const takenShare = (state: MatchState, seeds = 400) => {
+		let fell = 0;
+		for (let seed = 0; seed < seeds; seed++) {
+			const { events } = playMinute(
+				{ ...state, context: { ...state.context, seed } },
+				[dragon],
+			);
+			if (events.some((e) => e.kind === "dragon")) fell++;
+		}
+		return fell / seeds;
+	};
+	// A dragon taken at 9:00 is back at 14:00, one taken at 9:50 at 14:50.
+	const second = applyEvents(inMinute(10), [taken("dragon", 10, 0)]);
+	const lateSecond = applyEvents(inMinute(10), [taken("dragon", 10, 50)]);
+
+	it("O16 · the chances per minute are the pro ones, the first dragon apart from the rest", () => {
+		const { dragonWait } = timelines.bands.k35;
+		expect(UNFORCED_DRAGON).toEqual({
+			first: dragonWait.first.perMinuteBp,
+			later: dragonWait.later.perMinuteBp,
+		});
+	});
+
+	it("O16 · the first dragon falls in its first minute in about three games of ten", () => {
+		const share = takenShare(inMinute(5));
+		expect(share).toBeGreaterThan(0.2);
+		expect(share).toBeLessThan(0.4);
+	});
+
+	it("O16 · a later dragon falls in its first whole minute in about seven games of ten", () => {
+		const share = takenShare(inMinute(14, second));
+		expect(share).toBeGreaterThan(0.6);
+		expect(share).toBeLessThan(0.85);
+	});
+
+	it("O16 · a dragon up for the last 10 s of a minute falls in that minute a sixth as often", () => {
+		const whole = takenShare(inMinute(14, second));
+		const tail = takenShare(inMinute(14, lateSecond));
+		expect(tail).toBeGreaterThan(0);
+		expect(tail).toBeLessThan(whole / 3);
+	});
+
+	it("O16 · a dragon not taken stays up, and the next minute is contested again", () => {
+		const state = inMinute(5);
+		const missed = Array.from({ length: 20 }, (_, seed) =>
+			playMinute({ ...state, context: { ...state.context, seed } }, [dragon]),
+		).filter(({ events }) => events.length === 0);
+		expect(missed.length).toBeGreaterThan(0);
+		for (const { state: after } of missed) {
+			const next = inMinute(after.minute + 1, after);
+			expect(after.objectives.dragon).toBe(rules.objectives.dragon.first);
+			expect(dragon.due(next)).toBe(true);
+			expect(dragon.window?.(next)).toEqual([0, 60]);
+		}
 	});
 });

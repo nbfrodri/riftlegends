@@ -587,8 +587,8 @@ describe.each(POOLS)(
 					Status,
 				][] = [
 					["firstDragon", "p10", 2, "holds"],
-					["firstDragon", "p50", 1, "misses"],
-					["firstDragon", "p90", 2, "misses"],
+					["firstDragon", "p50", 1, "holds"],
+					["firstDragon", "p90", 2, "holds"],
 					["firstBaron", "p10", 2, "holds"],
 					["firstBaron", "p50", 1, "misses"],
 					["firstBaron", "p90", 2, "misses"],
@@ -602,15 +602,14 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// The elder comes six minutes after the soul since #905, and the
-				// sim takes its dragons earlier than the pros: the soul comes
-				// 2.5 min sooner and the game lasts longer after it, so too many
-				// elders spawn (23.6 % against 9.1 %). Expected to fail, approved by
-				// the user (08-12), until drakes are not always contested on spawn
-				// (#1197) and the dragon chain (#910 to #912) lands.
-				const elderStatus: Record<"soul" | "elder", Status> = {
-					soul: "holds",
-					elder: "misses",
+				// Dragons are taken at the pros' pace since #1197, as many as the
+				// pros take, but the sim shares them out more evenly (the winner
+				// takes 57 % of them against 68 %), so fewer games reach a soul
+				// (35.7 % against 47.8 %). Expected to fail, approved by the user
+				// (09-12), until the effect of each dragon and of the soul (#911).
+				const k35Status: Record<"soul" | "elder", Status> = {
+					soul: "misses",
+					elder: "holds",
 				};
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
@@ -621,7 +620,7 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						elderStatus[kind],
+						k35Status[kind],
 					);
 				}
 			});
