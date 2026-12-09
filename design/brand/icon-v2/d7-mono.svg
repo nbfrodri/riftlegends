@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+	<title id="name">Incisión</title>
+	<rect width="64" height="64" rx="12" fill="#101420"/>
+	<path fill="#f4f6ff" d="M9 12 H47 L55 20 V51 L38 34 L47 25 L39 17 H18 V45 H25 V24 H36 L28 32 V37 L44 53 H9 Z"/>
+</svg>
