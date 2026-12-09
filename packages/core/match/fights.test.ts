@@ -117,13 +117,15 @@ it("#1227 · fight victims follow the pros' deaths by role: the jungler dies mor
 		Role,
 		number
 	>;
+	const base = { ...createMatch(matchSetup()), minute: 20 };
+	const roleOf = new Map(
+		(["blue", "red"] as const).flatMap((side) =>
+			ROLES.map((role) => [base.context[side].players[role], role] as const),
+		),
+	);
 	for (let seed = 0; seed < 8000; seed++) {
-		const state = { ...createMatch(matchSetup({ seed })), minute: 20 };
-		const roleOf = new Map(
-			(["blue", "red"] as const).flatMap((side) =>
-				ROLES.map((role) => [state.context[side].players[role], role] as const),
-			),
-		);
+		// Victims draw from the game's seed, so each draw needs its own.
+		const state = { ...base, context: { ...base.context, seed } };
 		const rng = createRng(
 			deriveSeed(seed, SCOPES.match, 1, 20, FIGHT_CONTEST.id),
 		);
