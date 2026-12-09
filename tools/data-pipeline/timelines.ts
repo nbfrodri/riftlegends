@@ -383,7 +383,9 @@ export function aggregate(games: readonly GameDigest[]): {
 				p90: percentile(durations, 90),
 			},
 			k35: objectiveTimings(games),
-			k38: nexusFall(games),
+			k44: fightShape(games),
+			k45: nexusLine(games),
+			...nexusFall(games),
 		},
 		levelCurve: levelCurve(games),
 		pace: paceAggregate(games),
@@ -394,13 +396,15 @@ export function aggregate(games: readonly GameDigest[]): {
 const lastMinute = 60;
 
 /**
- * K38 (plan 36): players alive on each side when the nexus falls, with the
- * simulation's death timer. Only a share of games: no game is kept.
+ * K38 (plan 36) and K46 (plan 39): players alive on each side when the nexus
+ * falls, with the simulation's death timer. Only shares of games: no game is
+ * kept.
  */
-function nexusFall(games: readonly GameDigest[]): Bands["k38"] {
+function nexusFall(games: readonly GameDigest[]): Pick<Bands, "k38" | "k46"> {
 	let fewer = 0;
 	let fewWinners = 0;
 	let untouchedLosers = 0;
+	const loserDead = [0, 0, 0, 0, 0, 0];
 	for (const game of games) {
 		const away = absences(game);
 		const loser = other(game.winner);
@@ -412,6 +416,8 @@ function nexusFall(games: readonly GameDigest[]): Bands["k38"] {
 			).length;
 		const winners = alive(game.winner);
 		const losers = alive(loser);
+		const dead = 5 - Math.max(0, losers);
+		loserDead[dead] = (loserDead[dead] ?? 0) + 1;
 		if (winners < losers) fewer++;
 		if (winners <= 3 && losers >= 4) fewWinners++;
 		if (
@@ -425,10 +431,96 @@ function nexusFall(games: readonly GameDigest[]): Bands["k38"] {
 	}
 	const share = (part: number) => ({ games: part, bp: bp(part, games.length) });
 	return {
-		games: games.length,
-		fewer: share(fewer),
-		fewWinners: share(fewWinners),
-		untouchedLosers: share(untouchedLosers),
+		k38: {
+			games: games.length,
+			fewer: share(fewer),
+			fewWinners: share(fewWinners),
+			untouchedLosers: share(untouchedLosers),
+		},
+		k46: {
+			games: games.length,
+			loserDead: loserDead.map(share) as Bands["k46"]["loserDead"],
+		},
+	};
+}
+
+/** Start of each K44 span, in minutes; the last one is open. */
+const fightSpans = [14, 25] as const;
+
+/**
+ * K44 (plan 39): fights per 100 minutes of game in each span and their shape,
+ * by the span of their first death.
+ */
+function fightShape(games: readonly GameDigest[]): Bands["k44"] {
+	return fightSpans.map((from, index) => {
+		const start = from * 60;
+		const next = fightSpans[index + 1];
+		const stop = next === undefined ? Number.POSITIVE_INFINITY : next * 60;
+		const shape = { clean: 0, trade: 0, even: 0, fourPlus: 0, five: 0 };
+		let count = 0;
+		let seconds = 0;
+		for (const game of games) {
+			seconds += Math.max(0, Math.min(game.end, stop) - start);
+			for (const { first, lost } of fights(game)) {
+				if (first < start || first >= stop) continue;
+				count++;
+				const fewer = Math.min(lost[100], lost[200]);
+				const more = Math.max(lost[100], lost[200]);
+				if (!fewer) shape.clean++;
+				else if (fewer < more) shape.trade++;
+				else shape.even++;
+				if (more >= 4) shape.fourPlus++;
+				if (more >= 5) shape.five++;
+			}
+		}
+		return {
+			from,
+			fights: count,
+			per100Minutes: seconds ? Math.round((count * 6000) / seconds) : 0,
+			cleanBp: bp(shape.clean, count),
+			tradeBp: bp(shape.trade, count),
+			evenBp: bp(shape.even, count),
+			fourPlusBp: bp(shape.fourPlus, count),
+			fiveBp: bp(shape.five, count),
+		};
+	}) as Bands["k44"];
+}
+
+/** Start of each K45 duration bucket, in minutes; the last one is open. */
+const lineBuckets = [0, 25, 30, 35, 40] as const;
+
+/**
+ * K45 (plan 39): seconds from the winner's last inhibitor to the nexus, in
+ * the games where only two of the winner's towers (the nexus towers) fall in
+ * between: nothing else, from either team.
+ */
+function nexusLine(games: readonly GameDigest[]): Bands["k45"] {
+	const all: number[] = [];
+	const byDuration = lineBuckets.map(() => [] as number[]);
+	for (const { objectives, winner, end } of games) {
+		let last = -1;
+		objectives.forEach(([, kind, team], index) => {
+			if (kind === "inhibitor" && team === winner) last = index;
+		});
+		const inhibitor = objectives[last];
+		if (!inhibitor) continue;
+		const between = objectives.slice(last + 1);
+		if (
+			between.length !== 2 ||
+			!between.every(([, kind, team]) => kind === "tower" && team === winner)
+		)
+			continue;
+		const seconds = end - inhibitor[0];
+		all.push(seconds);
+		const bucket = lineBuckets.filter((from) => end >= from * 60).length - 1;
+		byDuration[bucket]?.push(seconds);
+	}
+	return {
+		all: spread(all),
+		byDuration: byDuration.map((values, index) => ({
+			from: lineBuckets[index] as number,
+			...spread(values),
+		})) as Bands["k45"]["byDuration"],
 	};
 }
 
