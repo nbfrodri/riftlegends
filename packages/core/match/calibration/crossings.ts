@@ -7,9 +7,9 @@ import {
 	withIdentities,
 } from "../fixtures/identities";
 import { MATCH_CONTESTS, playMinute } from "../loop";
-import { createMatch, type MatchState } from "../state";
+import { createMatch, type MatchSetup, type MatchState } from "../state";
 import { proLines } from "./pro-crossings";
-import { draftScenario, scenario } from "./scenarios";
+import { scenario, setup } from "./scenarios";
 
 /** Each row of the crossing table with a favoured and a rival team that meet it, and its K9 band. */
 export const K9_ROWS: readonly {
@@ -143,6 +143,25 @@ export function crossingGain(entry: (typeof K9_ROWS)[number], pairs: number) {
 		}
 	}
 	return (gain * 100) / (2 * pairs);
+}
+
+/**
+ * The real-champions pool with equal players and the given lineups (K59, plan
+ * 41): a pro draft played without the pros.
+ */
+function draftScenario(
+	seed: number,
+	blue: MatchSetup["blue"]["roles"],
+	red: MatchSetup["red"]["roles"],
+): MatchSetup {
+	const base = scenario(0, seed, "real-champions");
+	return setup(
+		seed,
+		base.draft,
+		base.match,
+		{ ...base.blue, roles: blue },
+		{ ...base.red, roles: red },
+	);
 }
 
 /**

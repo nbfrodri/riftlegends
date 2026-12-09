@@ -54,7 +54,7 @@ const opening = {
 	results: [],
 } as const;
 
-function setup(
+export function setup(
 	seed: number,
 	draft: MatchSetup["draft"],
 	match: MatchContent,
@@ -170,25 +170,6 @@ export function scenario(edge: number, seed: number, pool: Pool): MatchSetup {
 		pairs.map(([, second]) => second),
 	);
 	return setup(seed, draft, boosted, blue, red);
-}
-
-/**
- * The real-champions pool with equal players and the given lineups (K59, plan
- * 41): a pro draft played without the pros.
- */
-export function draftScenario(
-	seed: number,
-	blue: MatchSetup["blue"]["roles"],
-	red: MatchSetup["red"]["roles"],
-): MatchSetup {
-	const base = scenario(0, seed, "real-champions");
-	return setup(
-		seed,
-		base.draft,
-		base.match,
-		{ ...base.blue, roles: blue },
-		{ ...base.red, roles: red },
-	);
 }
 
 /** Many games of a scenario, with what the calibration bands read. */
