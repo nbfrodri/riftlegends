@@ -258,31 +258,87 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		).toBeTruthy();
 	});
 
-	test("a league has no final: the champion screen shows no «Final» line nor MVP of its last matchday", async () => {
-		const api = hostCore();
-		await renderWithCore(
-			<RouterProvider router={createAppRouter("/torneo")} />,
-			api,
-		);
-		const user = userEvent.setup();
-		await user.click(
+	describe("the champion screen's final (#1295)", () => {
+		/** A custom tournament of `teams` teams, played to its champion. */
+		async function playToChampion(
+			teams: number,
+			setup: (user: User) => Promise<void> = async () => {},
+		) {
+			const api = hostCore();
+			await renderWithCore(
+				<RouterProvider router={createAppRouter("/torneo")} />,
+				api,
+			);
+			const user = userEvent.setup();
 			await screen.findByRole(
-				"button",
-				{ name: "Start tournament" },
+				"group",
+				{ name: "Stage 1" },
 				{ timeout: 10_000 },
-			),
-		);
-		await screen.findByRole(
-			"heading",
-			{ level: 1, name: "Custom tournament" },
-			{ timeout: 10_000 },
-		);
-		await user.click(
-			within(advance()).getByRole("button", { name: "Whole tournament" }),
-		);
-		await screen.findByText(/^Champion of /, {}, { timeout: 60_000 });
-		expect(screen.queryByText(/^Final: /)).toBeNull();
-		expect(screen.queryByRole("region", { name: "Series MVP" })).toBeNull();
+			);
+			for (let n = 8; n > teams; n--)
+				await user.click(
+					await screen.findByRole("button", { name: `Remove team ${n}` }),
+				);
+			await setup(user);
+			const start = screen.getByRole("button", { name: "Start tournament" });
+			await waitFor(() => expect(start.hasAttribute("disabled")).toBe(false));
+			await user.click(start);
+			await screen.findByRole(
+				"heading",
+				{ level: 1, name: "Custom tournament" },
+				{ timeout: 10_000 },
+			);
+			await user.click(
+				within(advance()).getByRole("button", { name: "Whole tournament" }),
+			);
+			await screen.findByText(/^Champion of /, {}, { timeout: 10_000 });
+			return api;
+		}
+
+		const finalLine = () => screen.queryByText(/^Final: /);
+		const mvpPanel = () => screen.queryByRole("region", { name: "Series MVP" });
+
+		test("a league has no final: no «Final» line nor MVP of its last matchday", async () => {
+			await playToChampion(4);
+			expect(finalLine()).toBeNull();
+			expect(mvpPanel()).toBeNull();
+		});
+
+		test("a two-team knockout is one series, and it is the final", async () => {
+			await playToChampion(2, async (user) => {
+				await choose(
+					user,
+					within(screen.getByRole("group", { name: "Stage 1" })).getByRole(
+						"combobox",
+						{ name: "Block" },
+					),
+					"Single elimination",
+				);
+			});
+			const champion = screen.getAllByRole("heading", { level: 2 })[0]
+				?.textContent;
+			expect(finalLine()?.textContent).toContain(champion);
+			expect(mvpPanel()).toBeTruthy();
+		});
+
+		test("groups into a two-team knockout: the final is the knockout's series", async () => {
+			await playToChampion(4, async (user) => {
+				await choose(
+					user,
+					within(screen.getByRole("group", { name: "Stage 1" })).getByRole(
+						"combobox",
+						{ name: "Block" },
+					),
+					"Groups",
+				);
+				await user.click(screen.getByRole("radio", { name: "Single" }));
+				await user.click(screen.getByRole("radio", { name: "2" }));
+			});
+			const champion = screen.getAllByRole("heading", { level: 2 })[0]
+				?.textContent;
+			expect(finalLine()?.textContent).toContain(champion);
+			expect(mvpPanel()).toBeTruthy();
+		});
 	});
 
 	test("the champion screen shows the final's MVP, from the champion team, with the final's figures (#624)", async () => {
@@ -311,9 +367,13 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			kind: "competition.schedule",
 			sessionId,
 			params: {},
-		})) as { view: { id: string; status: string }[] };
+		})) as {
+			view: { id: string; status: string; round?: { kind: string } }[];
+		};
 		const final = schedule.view
-			.filter(({ status }) => status === "played")
+			.filter(
+				({ status, round }) => status === "played" && round?.kind === "final",
+			)
 			.at(-1);
 		const summary = (await api.query({
 			v: CONTRACT_VERSION,
