@@ -13,9 +13,9 @@ export const PIT_SIDE: Record<
 	Pit,
 	{ readonly side: Side; readonly points: number } | undefined
 > = {
-	grub: { side: "blue", points: 1_000_000 },
-	dragon: { side: "red", points: 400_000 },
-	herald: { side: "blue", points: 1_000_000 },
+	grub: { side: "blue", points: 1_800_000 },
+	dragon: { side: "red", points: 800_000 },
+	herald: { side: "blue", points: 2_100_000 },
 	baron: undefined,
 	elder: undefined,
 };
