@@ -263,7 +263,10 @@ function Player({
 			content={player.championName}
 			extra={vision === undefined ? undefined : <VisionScore value={vision} />}
 		>
-			<span data-part="name" className={nameAlign[side]}>
+			<span
+				data-part="name"
+				className={`${nameAlign[side]}${line.items === undefined ? "" : " leading-none"}`}
+			>
 				<span className="inline-block max-w-full truncate text-left align-top font-bold text-(--side) text-[clamp(15px,1.05vw,23px)]">
 					{player.handle}
 				</span>
@@ -290,7 +293,7 @@ function Player({
 					</span>
 				)}
 				{line.items !== undefined && (
-					<span className="flex justify-center">
+					<span className="mt-0.5 flex justify-center">
 						<ChampionItems items={line.items} />
 					</span>
 				)}
