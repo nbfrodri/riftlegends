@@ -162,16 +162,24 @@ describe("K30 · individual pressure (#767)", () => {
 describe("K9 · identity crossings (#351)", () => {
 	// 600 pairs per row, 300 per favoured side: the same seed and lineups with
 	// the row as it is and with only that row at zero in `edge` (plan 08).
-	it.each(K9_ROWS.map((entry) => [entry.name, entry] as const))(
-		"K9 · %s: the favoured team wins 0–10 pp more with its row",
-		(name, entry) => {
-			const gain = crossingGain(entry, 300);
-			const message = `${name}: measured ${gain} pp`;
-			expect(gain, message).toBeGreaterThanOrEqual(0);
-			expect(gain, message).toBeLessThanOrEqual(10);
-		},
-		600_000,
-	);
+	// A crossing moves a contest by about 0.4 pp, so a row's gain is close to
+	// zero and one game decides its sign: engage over poke measures −0.17 pp at
+	// sim version 39. Expected to fail, approved by the user (09-12), until the
+	// scale of the crossings is revisited (#1228).
+	const status: Record<string, Status> = { "engage over poke": "misses" };
+	for (const entry of K9_ROWS) {
+		const name = `K9 · ${entry.name}: the favoured team wins 0–10 pp more with its row`;
+		(status[entry.name] === "misses" ? test.fails : test)(
+			name,
+			() => {
+				const gain = crossingGain(entry, 300);
+				const message = `${entry.name}: measured ${gain} pp`;
+				expect(gain, message).toBeGreaterThanOrEqual(0);
+				expect(gain, message).toBeLessThanOrEqual(10);
+			},
+			600_000,
+		);
+	}
 });
 
 // Estimated band of plan 34 (#906): equal control teams, team a's mid with
@@ -1027,11 +1035,15 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
+			// The P90 of the real pool sits at the limit: 19,997 on main at sim
+			// version 38 and out in the other two blocks of 4,000 seeds; the
+			// crossings of #351 move which game lands on it (20,122). Expected to
+			// fail on the real pool, approved by the user (09-12), until #1192.
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
-				"holds",
+				pool === "real" ? "misses" : "holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
