@@ -13,6 +13,7 @@ import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
 import {
+	CS_PER_MINUTE,
 	DAMAGE_BY_LENGTH,
 	KILL_SHARE,
 	PARTICIPATION,
@@ -570,6 +571,60 @@ describe.each(POOLS)(
 				expect.soft(at(scores, 0.1), `${role} P10`).toBeGreaterThanOrEqual(p10);
 				expect.soft(at(scores, 0.9), `${role} P90`).toBeLessThanOrEqual(p90);
 			}
+		});
+
+		describe("K42 · CS per minute by role (#1174)", () => {
+			const lines = even.flatMap((g) => g.teams);
+			const mean = (values: readonly number[]) =>
+				values.reduce((a, b) => a + b, 0) / (values.length || 1);
+			const csm = (role: Role) =>
+				lines.map((team) => team.line[role].csPerMinute);
+
+			// A full minute of a role's farm is worth its pro CS per minute, so the
+			// mean is anchored to the pros by construction: this only guards that
+			// deaths and lane trades do not pull it away.
+			it.each(ROLES)("%s mean stays within 5 % of the pro one", (role) => {
+				const pro = CS_PER_MINUTE[role][0];
+				expect(gap(mean(csm(role)), pro) / pro).toBeLessThanOrEqual(0.05);
+			});
+
+			// What K42 really checks: the spread and the direction of each cause.
+			it.each(ROLES)("%s P10 and P90 sit inside the pro range", (role) => {
+				const [, p10, p90] = CS_PER_MINUTE[role];
+				expect(at(csm(role), 0.1)).toBeGreaterThanOrEqual(p10);
+				expect(at(csm(role), 0.9)).toBeLessThanOrEqual(p90);
+			});
+
+			it.each(["top", "mid", "bot", "support"] as const)(
+				"the %s who won more trades of his lane farms more a minute than his rival",
+				(role) => {
+					const pairs = even.flatMap((g) => {
+						const [a, b] = g.teams;
+						if (!a || !b) return [];
+						const diff = a.line[role].laneWins - b.line[role].laneWins;
+						if (diff === 0) return [];
+						return [diff > 0 ? [a, b] : [b, a]];
+					});
+					expect(pairs.length).toBeGreaterThan(100);
+					const won = mean(pairs.map(([w]) => w?.line[role].csPerMinute ?? 0));
+					const lost = mean(
+						pairs.map(([, l]) => l?.line[role].csPerMinute ?? 0),
+					);
+					expect(won).toBeGreaterThan(lost);
+				},
+			);
+
+			it.each(ROLES)("a %s who dies less farms more a minute", (role) => {
+				const deaths = lines.map((t) => t.line[role].deaths);
+				const middle = at(deaths, 0.5);
+				const few = lines.filter((t) => t.line[role].deaths < middle);
+				const many = lines.filter((t) => t.line[role].deaths > middle);
+				expect(few.length).toBeGreaterThan(100);
+				expect(many.length).toBeGreaterThan(100);
+				expect(mean(few.map((t) => t.line[role].csPerMinute))).toBeGreaterThan(
+					mean(many.map((t) => t.line[role].csPerMinute)),
+				);
+			});
 		});
 
 		if (pool === "real") {

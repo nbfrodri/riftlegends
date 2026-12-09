@@ -10,7 +10,7 @@ import { clamp, idiv } from "../math/int";
 import type { ChampionKind } from "./champion-kind";
 import { damageWeights, splitDamage } from "./damage";
 import { trackDown } from "./dead-passive";
-import { farmed, paidByRole, type Slot } from "./economy";
+import { farmed, laneFarmByRole, paidByRole, type Slot } from "./economy";
 import { per30, rate, share } from "./rating";
 import { minuteOf } from "./state";
 import { visionScore } from "./vision";
@@ -98,7 +98,14 @@ export function trackPlayerStats(
 		blue: ROLES.map(() => 0),
 		red: ROLES.map(() => 0),
 	};
-	const down = trackDown(slotOf, farmed(rules.economy.passive));
+	// What lane trades paid each laner beyond kills: farm, for the CS (#1174).
+	const laneFarm = {
+		blue: ROLES.map(() => 0),
+		red: ROLES.map(() => 0),
+	};
+	// The same passive income every minute, as the loop pays it.
+	const farmPerMinute = farmed(rules.economy.passive);
+	const down = trackDown(slotOf, farmPerMinute);
 	const teamKills = { blue: 0, red: 0 };
 	// What each side won of the objectives, top-lane and jungle contests (R3).
 	const chances = Object.fromEntries(
@@ -126,10 +133,14 @@ export function trackPlayerStats(
 			contest("pressure", winner);
 		if (isVisionZone(event.zone)) contest("vision", winner);
 		const paid = paidByRole(event, slotOf, rules.economy);
+		const farmedInLane = laneFarmByRole(event);
 		down.add(event);
 		for (const side of SIDES) {
 			paid[side].forEach((gold, i) => {
 				rest[side][i] = (rest[side][i] as number) + gold;
+			});
+			farmedInLane[side].forEach((gold, i) => {
+				laneFarm[side][i] = (laneFarm[side][i] as number) + gold;
 			});
 		}
 		for (const k of event.kills) {
@@ -168,15 +179,20 @@ export function trackPlayerStats(
 			line: Readonly<Line>,
 			gold: number,
 			damage: number,
+			/**
+			 * Gold farmed through `seconds`: the role's passive income while up
+			 * and lane trades (#1174).
+			 */
+			farmGold: number,
 		) => T,
 		/** How long the game has lasted, for the damage split (#326). */
 		seconds = minutes * 60,
 	): T[] => {
-		// The same passive income every minute, as the loop pays it.
-		const farm = farmed(rules.economy.passive);
-		const income = farm.map((gold) => gold * minutes);
+		const income = farmPerMinute.map((gold) => gold * minutes);
 		// What a victim does not farm while he is down (plan 08, #528).
 		const lost = down.through(minutes);
+		// The economy pays the whole last minute; the farm counts what was played.
+		const unplayed = down.upIn(seconds, minutes * 60);
 		const bySide = Object.fromEntries(
 			SIDES.map((side) => [
 				side,
@@ -193,15 +209,20 @@ export function trackPlayerStats(
 		return slots.map((slot) => {
 			const i = ROLES.indexOf(slot.role);
 			const line = lines.get(slot.player) as Line;
-			const gold =
-				(rest[slot.side][i] as number) +
-				(income[i] as number) -
-				(lost[slot.side][i] as number);
-			return project(slot, line, gold, bySide[slot.side][i] as number);
+			const passive = (income[i] as number) - (lost[slot.side][i] as number);
+			return project(
+				slot,
+				line,
+				(rest[slot.side][i] as number) + passive,
+				bySide[slot.side][i] as number,
+				passive +
+					(laneFarm[slot.side][i] as number) -
+					(unplayed[slot.side][i] as number),
+			);
 		});
 	};
 
-	return { record, at, teamKills, chances };
+	return { record, at, teamKills, chances, farmPerMinute };
 }
 
 /** Per-player stats of a game, from its events (`match.ended`, plan 08). */
