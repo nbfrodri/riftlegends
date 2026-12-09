@@ -327,20 +327,31 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(kinds(open(ROLES.length))).toEqual([]);
 	});
 
-	it("takes the next one against any number of defenders once one is down", () => {
-		const state = open(ROLES.length);
-		const down = {
+	it("takes the next one only as it took the first, unless the close has started (plan 39 §9)", () => {
+		// A window takes a second or third inhibitor under E8's rule or R1's,
+		// not against any number of defenders (#1133 changed, #1192).
+		const down = (state: MatchState): MatchState => ({
 			...state,
 			red: {
 				...state.red,
 				inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
 			},
-		};
-		expect(kinds(down)).toContain("inhibitor");
+		});
+		const first = (state: MatchState): MatchState => ({
+			...state,
+			window: state.window && { ...state.window, started: false },
+		});
+		expect(kinds(first(down(open(ROLES.length))))).toEqual([]);
+		expect(kinds(first(down(open(closeWithUp + 2))))).toEqual([]);
+		expect(kinds(first(down(open(closeWithUp + 1, 30, 1))))).toEqual([]);
+		expect(kinds(first(down(open(closeWithUp + 1))))).toContain("inhibitor");
+		// Started, R1 closes against one more: it goes for the nexus towers.
+		expect(kinds(down(open(ROLES.length)))).toEqual([]);
+		expect(kinds(down(open(closeWithUp + 1, 30, 1)))).not.toEqual([]);
 	});
 
 	it("goes on for sure with an inhibitor down, whatever the lead says", () => {
-		const state = open(ROLES.length);
+		const state = open(closeWithUp + 1);
 		const { conversion } = state.context.rules;
 		const never = {
 			...state,
