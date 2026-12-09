@@ -41,3 +41,15 @@ export const K20_MARGIN2_SPANS = [
 	[30, 76.4],
 	[35, 72.4],
 ] as const;
+
+/**
+ * Pro shape of the fights from minute 25 (plan 39, K44), in %: fights where
+ * the side that lost more took no loss of its own ("clean") and fights with 4
+ * or more dead on one side. The 1,721 timelines of 2026, deaths at most 15 s
+ * apart; #1217 publishes it in `timelines.json`.
+ */
+export const LATE_FIGHTS = {
+	from: 25 * 60,
+	clean: 67.4,
+	fourPlus: 22.9,
+} as const;

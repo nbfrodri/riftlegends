@@ -57,6 +57,45 @@ export function structureTakes(
 	return found;
 }
 
+/**
+ * Every fight of a game with the pro grouping (deaths at most 15 s apart):
+ * the second of its first death and the deaths of the side that lost more
+ * and of the other (K44, plan 39).
+ */
+export function fightShapes(state: MatchState, events: readonly MatchEvent[]) {
+	const sideOf = new Map(
+		(["blue", "red"] as const).flatMap((side) =>
+			ROLES.map((role) => [state.context[side].players[role], side] as const),
+		),
+	);
+	const deaths = events
+		.flatMap((e) =>
+			e.kills.map((k) => ({
+				second: (e.minute - 1) * 60 + e.second + (k.fightSecond ?? 0),
+				side: sideOf.get(k.victim),
+			})),
+		)
+		.sort((a, b) => a.second - b.second);
+	const shapes: { first: number; last: number; blue: number; red: number }[] =
+		[];
+	for (const { second, side } of deaths) {
+		if (!side) continue;
+		const current = shapes.at(-1);
+		if (current && second - current.last <= FIGHT_GAP) {
+			current.last = second;
+			current[side]++;
+		} else {
+			shapes.push({ first: second, last: second, blue: 0, red: 0 });
+			(shapes.at(-1) as (typeof shapes)[number])[side]++;
+		}
+	}
+	return shapes.map(({ first, blue, red }) => ({
+		first,
+		more: blue > red ? blue : red,
+		fewer: blue > red ? red : blue,
+	}));
+}
+
 /** Pro grouping of deaths into a fight (tools/data-pipeline/timelines.ts). */
 const FIGHT_GAP = 15;
 const CONVERSION_WINDOW = 60;

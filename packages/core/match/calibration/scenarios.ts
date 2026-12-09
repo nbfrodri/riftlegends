@@ -18,7 +18,12 @@ import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
 import { paceOf } from "./pace";
-import { fightOutcomes, objectiveTimes, structureTakes } from "./takes";
+import {
+	fightOutcomes,
+	fightShapes,
+	objectiveTimes,
+	structureTakes,
+} from "./takes";
 
 const POOL = Array.from({ length: 10 }, (_, i) => `c${i}`);
 const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
@@ -271,6 +276,9 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			pace: paceOf(state, events, snapshots),
 			objectives: objectiveTimes(state, events),
 			...fightOutcomes(state, events),
+			shapes: fightShapes(state, events),
+			/** Second the nexus fell. */
+			end: matchDuration(events.at(-1)),
 			deaths,
 			streaks,
 			plays: {

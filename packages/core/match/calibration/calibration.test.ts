@@ -8,7 +8,7 @@ import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
-import { KILL_SHARE, PARTICIPATION, PRO_GOLD } from "./pro-bands";
+import { KILL_SHARE, LATE_FIGHTS, PARTICIPATION, PRO_GOLD } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -536,6 +536,28 @@ describe.each(POOLS)(
 					120,
 				);
 			});
+
+			// K44 (plan 39, #1192): the fights from minute 25 against the pro
+			// shape, on the 4,000 games.
+			const late = lazy(() =>
+				big().flatMap((g) =>
+					g.shapes.filter((f) => f.first >= LATE_FIGHTS.from),
+				),
+			);
+			it("K44 · fights from minute 25 are clean as often as the pro's, within 10 pp", () => {
+				const clean = rate(late(), (f) => f.fewer === 0) * 100;
+				expect(
+					gap(clean, LATE_FIGHTS.clean),
+					`clean ${clean}`,
+				).toBeLessThanOrEqual(10);
+			}, 600_000);
+			it("K44 · fights from minute 25 leave 4+ dead as often as the pro's, within 10 pp", () => {
+				const big4 = rate(late(), (f) => f.more >= 4) * 100;
+				expect(
+					gap(big4, LATE_FIGHTS.fourPlus),
+					`4+ dead ${big4}`,
+				).toBeLessThanOrEqual(10);
+			}, 600_000);
 
 			it("K11 · every game counts its towers", () => {
 				for (const g of even) {
