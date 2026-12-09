@@ -22,7 +22,7 @@ Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido;
   - *Bugs:* primero un test de regresión que lo reproduzca y después el arreglo.
 - **Cada plan específico empieza por su lista de tests** (comportamientos y casos límite) antes del diseño de implementación, y cada ticket define el test que lo cierra.
 - **Cada plan de un sistema que ve el jugador lleva «Cómo se le explica al jugador»**, tras el objetivo: 3–5 frases de lo que ve y decide (no de la implementación) y qué ve en pantalla. La [guía del jugador](../guia/README.md) se escribe a partir de esas secciones y se actualiza en el mismo PR; será la base del tutorial (Fase 10b) y de la ayuda en el juego.
-- **Calidad de los tests:** mutation testing con Stryker sobre `packages/core` al cerrar cada fase (umbral en el [plan 05](05-rng-determinismo.md#mutación): 70 % mínimo, 80 % objetivo); la cobertura se informa, pero no es el objetivo.
+- **Calidad de los tests:** Stryker al cerrar cada fase sobre el núcleo, la persistencia y el host del núcleo, con los umbrales y mediciones del [plan 05](05-rng-determinismo.md#mutación).
 - **Definición de hecho:** test rojo visto, verde, refactor, `pnpm verify` en verde y commit Conventional (preferiblemente `test:` + `feat:` o un único `feat:` con sus tests).
 
 ## Estructura del repositorio (monorepo pnpm)
@@ -76,16 +76,16 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 32. Hechos los pasos 0 y 1 de la cadena (#1115, con #1113 y #1114). Sigue el paso 2 (#326). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
+- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 35. Hechos los pasos 0 a 3 de la cadena (#1115, con #1113 y #1114; #1133; #905; #326). Sigue el paso 4 (#338). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
-- Nivel y objetos simplificados (#338, pendiente); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
+- Nivel y objetos simplificados (#338, hecho); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
 - **Salida:** bandas Monte Carlo del plan 08 en verde y goldens con `SIM_VERSION` subida.
 
 #### Orden de trabajo (aprobado el 03-12-2026)
 
-Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena de simulación va de uno en uno**: no se empieza el siguiente hasta fusionar el anterior. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
+Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisión del usuario) **la cadena se prepara en paralelo y se fusiona en serie**: cada paso trabaja en una rama apilada sobre la del anterior y abre su PR cuando el anterior entra en `main`. Al fusionarse el anterior, trae `main`, sube `SIM_VERSION` a uno más que la de `main`, regenera los goldens y recalibra. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
 
 **Cadena en serie**
 
@@ -93,12 +93,13 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | --- | --- | --- | --- |
 | 0 | #883, #904 | Hecho. Torres del nexo y objetivos a su segundo (#934; el #922 se cerró sin fusionar) | — |
 | 1 | #1115 | Hecho (07-12). Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cerró #935 y #1109 | #1113, #1114 |
-| 2 | #326 | Estadísticas por rol y nota por rol | — |
-| 3 | #905 | Anciano seis minutos tras el alma | #904 |
-| 4 | #338 | Nivel y objetos por jugador | #326 |
+| 2 | #326 | Hecho (08-12). Bajas y daño por tipo de campeón y duración; la nota por rol ya estaba (#348) | — |
+| 3 | #905 | Hecho (08-12). Anciano seis minutos tras el alma | #904 |
+| 4 | #338 | Hecho (08-12). Nivel y objetos por jugador; picos pequeños por K16 | #326 |
 | 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
-| 6 | #350 | Perfil de daño contra frontline y CC | #338 |
-| 7 | #907 | Hecho (08-12). Presión de línea | #906 |
+| 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
+| 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
+| 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
 | 9 | #908 | En curso. Escaramuzas | #907 |
 | 10 | #354 | Curvas de poder | #351 |
@@ -154,7 +155,7 @@ Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1132, #1133 
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
-- **Estado (08-12-2026):** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, el E2E de un split reabierto, #1074 y #764. Quedan tests y medidas de persistencia (#968, #974, #975, #981, #982), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) (#1160, #1163 a #1166) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
+- **Estado (08-12-2026):** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, el E2E de un split reabierto, #1074 y #764. Quedan tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) (#1160, #1163 a #1166) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
@@ -244,7 +245,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
 | 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho en lo esencial) | 4 |
-| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho; quedan #968, #975, #981 y #982) | 5 |
+| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho; quedan #968, #975 y #981) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens | 6 |
@@ -270,6 +271,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado, en curso) | 3.5 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
+| 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
+| 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; se implementa tras la cadena de la Fase 3.5) | 3.5 |
 
 ## Riesgos y dependencias clave
 

@@ -14,7 +14,7 @@ const CAREERS = 20;
 const YEAR_BYTES = 58 * 1024 * 1024;
 const LIST_BUDGET_MS = 500;
 
-const dir = tempDir();
+const dir = tempDir({ disk: true });
 
 test.skipIf(!process.env.RIFT_BENCH)(
 	"lists 20 careers of a year in under 500 ms",

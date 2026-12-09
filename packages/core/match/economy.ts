@@ -5,8 +5,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { SCALE } from "../math";
-import { idiv } from "../math/int";
+import { idiv, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import type { MatchState } from "./state";
 
@@ -128,41 +127,28 @@ export function paidByRole(
 	return paid;
 }
 
+/**
+ * Farm of a won lane contest, the lane gold up to this much: what lane
+ * pressure pays above it is plates, not farm (#907, #1174).
+ */
+const LANE_FARM = 150;
+
+/**
+ * Lane farm of one event, by side and role (#1174): the farm of a lane trade,
+ * to its winner's laners. The gold of its kills (the kill, a solo bonus or an
+ * assist bag nobody took) is not farm. Any other event farms nothing.
+ */
+export function laneFarmByRole(event: MatchEvent): Record<Side, number[]> {
+	const farm = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
+	const lane = LANE_SHARE[event.zone];
+	if (event.kind !== "lane" || !lane) return farm;
+	farm[event.side] = split(min(LANE_FARM, event.gold[event.side]), lane);
+	return farm;
+}
+
 /** Passive income of one minute, by role. */
 export const farmed = (income: number): number[] =>
 	split(income, weightsOf(FARM_SHARE));
-
-/**
- * Damage dealt to champions by role, per 10,000 (plan 08 table, Leaguepedia):
- * the base of the team split, before the performance of each player.
- */
-export const DAMAGE_SHARE: Record<Role, number> = {
-	top: 2256,
-	jungle: 1672,
-	mid: 2470,
-	bot: 2812,
-	support: 790,
-};
-/** Parts of the damage split that follow the role and the performance (of 10). */
-const ROLE_PART = 9;
-const PERFORMANCE_PART = 1;
-
-/**
- * Splits the team's damage: 90 % by the damage of its role and 10 % by what
- * each player did (kills, assists, fights, farm), so a carry that snowballs
- * deals more and the sum stays the team's damage.
- */
-export function splitDamage(own: readonly number[]): number[] {
-	const team = own.reduce((a, b) => a + b, 0);
-	return split(
-		team,
-		ROLES.map(
-			(role, i) =>
-				ROLE_PART * DAMAGE_SHARE[role] * team +
-				PERFORMANCE_PART * SCALE * (own[i] as number),
-		),
-	);
-}
 
 export interface SideEconomy {
 	readonly gold: number;

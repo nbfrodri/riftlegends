@@ -211,9 +211,12 @@ function reasonOf({ code, params }: CoreError) {
 }
 
 /** The translated text of a core error (plan 04, R3), with its reason. */
-export function CoreErrorMessage({ error }: { error: CoreRequestError }) {
+export function CoreErrorMessage({ error }: { error?: Error | undefined }) {
 	const { t } = useTranslation();
-	const reason = reasonOf(error.error);
-	const message = t(`errors.${error.error.code}`, error.error.params);
+	const coreError = error instanceof CoreRequestError ? error.error : undefined;
+	if (!coreError) return <p role="alert">{t("errors.internal-error")}</p>;
+
+	const reason = reasonOf(coreError);
+	const message = t(`errors.${coreError.code}`, coreError.params);
 	return <p role="alert">{reason ? `${message} ${t(reason)}` : message}</p>;
 }

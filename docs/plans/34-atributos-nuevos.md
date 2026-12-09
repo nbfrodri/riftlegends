@@ -280,13 +280,13 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Pieza | Qué se hizo |
 | --- | --- |
 | Factor | `matchupKnowledge` en `playerFactors`, una vez por game: `50 + (conocimiento − 50) × tamaño / 14`, con el tamaño del neto de su rol (sin signo) y redondeo mitad hacia par. El contrato admite matchups de ±10 (neto ±20): por encima de 14 cuenta como 14, así que el valor queda en 0–100. El jungla vale 50 (no tiene línea). En el perfil del equipo, la media de los cinco menos 50 (solo cambia los totales de `match.started`) |
-| Peso | **300 %** en la disputa de línea, con la regla de los vivos. Con un neto de 14/3 ≈ 4,7 pesa como Líneas (100 %), y el neto medio del contenido real es 4,8. El factor `matchup` del equipo no cambia |
+| Peso | **300 %** en la disputa de línea, con la regla de los vivos, salvo que un laner muerto cuenta como 50: no tiene matchup que conocer y `numbers` ya lo cuenta, así que un matchup igualado no suma nada aunque falte alguien (revisión del PR). Con un neto de 14/3 ≈ 4,7 pesa como Líneas (100 %), y el neto medio del contenido real es 4,8. El factor `matchup` del equipo no cambia |
 | Desglose | Causa `matchupKnowledge`: «el conocimiento del matchup» / «matchup knowledge», etiqueta «Matchups» / «Matchup know-how» |
-| K32 | Sondas pareadas en `calibration/knowledge.ts`: **+4,4 pp** de disputas de mid ganadas (600 pares; 4,7 con 2.000). Con matchup 0, los 100 pares dan las mismas partidas evento a evento |
-| Regresión | K1–K30 y K35 sin tocar bandas ni otras constantes. Con 4.000 partidas por pool, ninguna banda cambia de veredicto; lo que más se mueve es el P10 de la ventaja del ganador en K16 real (2.657 → 2.706) y el P10 de la cuota de bajas del top en K6 real (5,6 → 5,9 pp, tope 6,5). El control casi no cambia: sus jugadores tienen el mismo conocimiento y cada línea queda igualada |
+| K32 | Sondas pareadas en `calibration/knowledge.ts`: **+4,3 pp** de disputas de mid ganadas (600 pares; 4,7 con 2.000), medido sobre #1199. Con matchup 0, los 100 pares dan las mismas partidas evento a evento |
+| Regresión | K1–K30 y K35 sin tocar bandas ni otras constantes. Con 4.000 partidas por pool, comparado con `main` tras #1199, ninguna banda cambia de veredicto; solo se mueven cifras del pool real, como el P10 de la ventaja del ganador en K16 (2.635 → 2.666) y el P90 de la participación del ADC en K6 (2,5 → 3,3 pp, tope 9). Control, empaquetado y campeones reales no cambian: en ellos los cinco jugadores de cada equipo tienen el mismo conocimiento |
 | Neutrales | Los dos ficheros de C1 se regeneran con los interruptores apagados; con el peso nuevo a 0 dan los bytes de antes |
 | Rendimiento | 600 partidas reales: 2,24 s antes y 2,17 s después (mejor de 5, portátil compartido); sin coste medible (N18) |
-| Versión | `SIM_VERSION` **35**; goldens regenerados |
+| Versión | `SIM_VERSION` **36** (tras #1199); goldens regenerados |
 
 ## Registro: presión de línea (#907)
 
@@ -298,9 +298,24 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | `LANE_GOLD` | Baja de 150 a **62**: con la presión mediana del contenido real (72), una línea ganada paga los 150 de antes, así que la economía de K7 y K16 no cambia en el pool real. En el control (todos a 60) paga 102 |
 | Prioridad | El estado guarda quién ganó la última disputa de cada línea. En la fase temprana (antes del minuto 14), los ganks, el dragón y las larvas suman la causa `lanePressure`: la presión de cada laner vivo con prioridad × su peso en la disputa × 20.000 / 10.000. Con las tres líneas y laners a 72, suma de 8 a 10 pp en un gank o un dragón. Nunca resta |
 | Desglose | Causa `lanePressure`: «la presión de línea» / «lane pressure», etiqueta «Presión» / «Lane pressure» |
-| K31 | Sondas pareadas en `calibration/lane-pressure.ts` (600 pares): el mid a 80 lleva **+333** de oro en el minuto 14 y su equipo gana **+1,0 pp** (1,3 con 2.000 pares); la primera disputa de mid es la misma en los 600 pares |
+| K31 | Sondas pareadas en `calibration/lane-pressure.ts` (600 pares): el mid a 80 lleva **+332** de oro en el minuto 14 y su equipo gana **+2,2 pp**, medido sobre #351 (antes de #350 y #351: +333 y +1,0 pp); la primera disputa de mid es la misma en los 600 pares |
+| Farmeo (CS) | El CS de #1174 cuenta el oro de una línea ganada hasta 150; lo que la presión paga por encima son placas. K42 sigue en verde |
 | Rendimiento | 600 partidas reales: 10,1 s antes y 8,0 s después (mejor de 5, con el portátil muy cargado); sin coste medible (N18) |
-| Versión | Sin tiradas nuevas (N17) |
+| Versión | `SIM_VERSION` **40** (tras #351); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
+
+**Calibración (#907, `SIM_VERSION` 40).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a la rama de #351 (`SIM_VERSION` 39). Ninguna banda de C6 cambia de veredicto en ningún bloque. Lo que más se mueve es el P90 de K16 del pool real, que ya era fallo esperado (#1192).
+
+| Banda (límite) | Bloque 0 (tests): #351 → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 20.122 → 20.705 (fallo esperado, #1192) | 20.834 → 21.342 (fuera en ambas) | 20.186 → 20.580 (fuera en ambas) |
+| K16 P90, empaquetado | 19.579 → 19.742 | 20.058 → 20.040 (fuera en ambas) | 20.110 → 20.156 (fuera en ambas) |
+| K16 P90, campeones reales | 19.668 → 19.765 | 20.740 → 20.742 (fuera en ambas) | 19.977 → 19.922 |
+| K16 ganadores por detrás en oro, pool real (≤ 5 %) | 4,5 → 4,8 | 4,2 → 4,6 | 4,4 → 4,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 → 77,2 | 77,3 → 77,1 | 75,9 → 76,1 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,1 | 71,9 → 72,0 | 72,8 → 72,7 |
+| K35 con alma, empaquetado (≤ 55,8 %) | 54,9 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 55,8 → 56,3 (fuera en ambas) |
+
+- **K9 (#351) cambia de fila nula que falla:** engage contra poke pasa de −0,17 a +0,17 pp y split contra engage, de +0,5 a −0,17 pp (una partida neta de 600). Son las filas de efecto casi nulo de #1228; pendiente de decisión del usuario.
 
 ## Registro: escaramuzas (#908)
 

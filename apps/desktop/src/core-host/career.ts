@@ -1,17 +1,11 @@
 import { randomUUID } from "node:crypto";
 import {
-	type CareerHeadToHead,
-	type CareerPlayerRecords,
-	type CareerTrajectory,
 	type CommandOf,
 	type CoreError,
 	type careerCommands,
 	careerSessionCommands,
 	careerSessionQueries,
 	checkSavedCareer,
-	parseCommand,
-	parseQuery,
-	type QueryOf,
 	type Response,
 } from "@rift-legends/contracts";
 import {
@@ -26,7 +20,6 @@ import {
 	readCareer,
 	type Session,
 	saveCareer,
-	trajectory,
 	upgradeCareer,
 } from "@rift-legends/core";
 import {
@@ -40,8 +33,10 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
+import { careerTrajectory, headToHead, playerRecords } from "./career-views";
 import { failureOf } from "./careers";
-import type { HostModule, HostResult } from "./host";
+import type { HostResult } from "./host";
+import { type HostModule, sessionModule } from "./module";
 
 // The career sessions of the host (plan 13, #729): each career lives in
 // `<folder>/<id>.sqlite`, every accepted command is on disk before the answer,
@@ -82,7 +77,6 @@ interface CareerSession {
 }
 
 type Command = CommandOf<typeof careerSessionCommands.kinds>;
-type Query = QueryOf<typeof careerSessionQueries.kinds>;
 type CoreCommand = Exclude<Command, { kind: "career.load" }>;
 type Upgraded = Extract<ReturnType<typeof upgradeCareer>, { ok: true }>;
 
@@ -101,60 +95,6 @@ const coreCommand = (
 	const { name: _name, ironman: _ironman, ...payload } = command.payload;
 	return { ...command, payload };
 };
-
-/**
- * `career.headToHead` (plan 14, S1): the season's series and games of the
- * user's team against `opponent`, from the projection the file keeps (#731).
- */
-function headToHead(
-	{ session, store }: CareerSession,
-	opponent: string,
-): CareerHeadToHead | null {
-	const career = session.state.career;
-	const year = career?.season.season?.year;
-	if (!career || !store || year === undefined) return null;
-	const { team } = career;
-	const row = store.headToHead(year, team, opponent);
-	if (!row) return { year, series: [0, 0], games: [0, 0] };
-	const mine = row.teams.indexOf(team);
-	const theirs = 1 - mine;
-	return {
-		year,
-		series: [row.series[mine] ?? 0, row.series[theirs] ?? 0],
-		games: [row.games[mine] ?? 0, row.games[theirs] ?? 0],
-	};
-}
-
-/**
- * `career.playerRecords` (#764): wins and losses of each of `players` with
- * each champion, over every season, from the player projection (#731).
- */
-function playerRecords(
-	{ session, store }: CareerSession,
-	players: readonly string[],
-): CareerPlayerRecords | null {
-	if (!session.state.career || !store) return null;
-	const rows = new Map<string, CareerPlayerRecords[number]>();
-	for (const { player, champion, games, wins } of store.playerStats(players)) {
-		const key = `${player}\u0000${champion}`;
-		const row = rows.get(key) ?? { player, champion, won: 0, lost: 0 };
-		rows.set(key, {
-			...row,
-			won: row.won + wins,
-			lost: row.lost + games - wins,
-		});
-	}
-	return [...rows.values()];
-}
-
-/** `career.trajectory` (plan 14 §6, Y1): from the trajectory projection. */
-function careerTrajectory({
-	session,
-	store,
-}: CareerSession): CareerTrajectory | null {
-	if (!session.state.career || !store) return null;
-	return trajectory(store.trajectoryRows());
-}
 
 const reject = (
 	code: CoreError["code"],
@@ -305,43 +245,36 @@ export function careerModule(options: CareerOptions): HostModule & {
 		return handled.response;
 	};
 
-	const unknownSession = (sessionId: number) =>
-		reject("unknown-session", { sessionId });
-
 	return {
-		open: (sessionId) => {
-			sessions.set(sessionId, {
-				session: openSession(sessionId, careerStateWith(setup())),
-			});
-		},
-		end: (sessionId) => {
-			sessions.get(sessionId)?.store?.close();
-			sessions.delete(sessionId);
-		},
-		query: (raw) => {
-			const parsed = parseQuery(careerSessionQueries, raw);
-			if (!parsed.ok) return parsed;
-			const query: Query = parsed.query;
-			const open = sessions.get(query.sessionId);
-			if (!open) return unknownSession(query.sessionId);
-			if (query.kind === "career.headToHead")
-				return { ok: true, view: headToHead(open, query.params.opponent) };
-			if (query.kind === "career.playerRecords")
-				return { ok: true, view: playerRecords(open, query.params.players) };
-			if (query.kind === "career.trajectory")
-				return { ok: true, view: careerTrajectory(open) };
-			return careerDispatcher.query(open.session, query);
-		},
-		send: (raw) => {
-			const parsed = parseCommand(careerSessionCommands, raw);
-			if (!parsed.ok) return parsed;
-			const { command } = parsed;
-			const open = sessions.get(command.sessionId);
-			if (!open) return unknownSession(command.sessionId);
-			return command.kind === "career.load"
-				? load(open, command)
-				: run(open, command);
-		},
+		...sessionModule(
+			{
+				catalogs: {
+					commands: careerSessionCommands,
+					queries: careerSessionQueries,
+				},
+				open: (sessionId): CareerSession => ({
+					session: openSession(sessionId, careerStateWith(setup())),
+				}),
+				end: (open) => open.store?.close(),
+				query: (open, query) => {
+					if (query.kind === "career.headToHead")
+						return { ok: true, view: headToHead(open, query.params.opponent) };
+					if (query.kind === "career.playerRecords")
+						return {
+							ok: true,
+							view: playerRecords(open, query.params.players),
+						};
+					if (query.kind === "career.trajectory")
+						return { ok: true, view: careerTrajectory(open) };
+					return careerDispatcher.query(open.session, query);
+				},
+				send: (open, command) =>
+					command.kind === "career.load"
+						? load(open, command)
+						: run(open, command),
+			},
+			sessions,
+		),
 		close: () => {
 			for (const { store } of sessions.values()) store?.close();
 			sessions.clear();

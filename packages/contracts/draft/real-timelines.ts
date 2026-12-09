@@ -29,6 +29,20 @@ const spread = z.strictObject({
 });
 /** Games where it happened, and their share of all games. */
 const share = z.strictObject({ games: count, bp });
+/** A spread over the games that last from `from` minutes up to the next bucket. */
+const durationSpread = z.strictObject({ from: count, ...spread.shape });
+
+/** Fights that start in a span of the game, from minute `from`. */
+const fightSpan = z.strictObject({
+	from: count,
+	fights: count,
+	per100Minutes: count,
+	cleanBp: bp,
+	tradeBp: bp,
+	evenBp: bp,
+	fourPlusBp: bp,
+	fiveBp: bp,
+});
 
 /** Gold of one team in a game: P10, P50 and P90 over the games that reached the mark. */
 const goldSpread = z.strictObject({ p10: count, p50: count, p90: count });
@@ -39,6 +53,29 @@ const goldMark = {
 	winner: goldSpread,
 	loser: goldSpread,
 };
+
+/** Towers that fall in one minute, per 100 games that reach it (#1220). */
+const towerMinute = z.strictObject({
+	minute: count,
+	games: count,
+	towers100: count,
+	winner100: count,
+});
+/** The winner's towers before a minute: quartiles over the games that reach it. */
+const towerQuartiles = z.strictObject({
+	minute: count,
+	games: count,
+	p25: count,
+	p50: count,
+	p75: count,
+});
+/** Games of the winner's first inhibitor with this many defenders alive. */
+const defenders = z.strictObject({
+	games: count,
+	bp,
+	end30Bp: bp,
+	end60Bp: bp,
+});
 
 const minuteLevels = z.array(z.number().int().min(10).max(200));
 
@@ -104,6 +141,34 @@ export const realTimelinesSchema = z
 				fewWinners: share,
 				untouchedLosers: share,
 			}),
+			/**
+			 * K44 (plan 39): shape of the fights (deaths at most 15 s apart, as
+			 * in K20) that start from minute 14 to 25 and from 25 on. Fights per
+			 * 100 minutes of game in the span; clean, one side loses nobody;
+			 * trade, both lose players but not as many; even, both the same;
+			 * 4+ and 5, the side that loses more loses at least four or five.
+			 */
+			k44: z.tuple([fightSpan, fightSpan]),
+			/**
+			 * K45 (plan 39): seconds from the winner's last inhibitor to the
+			 * nexus when only two of its towers fall in between, in all games
+			 * and by duration (under 25, 25-29, 30-34, 35-39 and 40+ minutes).
+			 */
+			k45: z.strictObject({
+				all: spread,
+				byDuration: z.tuple([
+					durationSpread,
+					durationSpread,
+					durationSpread,
+					durationSpread,
+					durationSpread,
+				]),
+			}),
+			/** K46 (plan 39): games by the loser's players dead (0 to 5) when the nexus falls. */
+			k46: z.strictObject({
+				games: count,
+				loserDead: z.tuple([share, share, share, share, share, share]),
+			}),
 		}),
 		/**
 		 * Gold and structure pace (plan 38, #1113): only spreads and means over
@@ -134,6 +199,47 @@ export const realTimelinesSchema = z
 			firstTower: spread,
 			firstInhibitor: spread,
 			winnerInhibitorToEnd: spread,
+		}),
+		/**
+		 * Base pace (plan 39, §9; #1220): references, not bands. Towers per
+		 * 100 games in each minute from 14 to 25 (all of them: the digest does
+		 * not tell lane towers apart), both teams and the winner's, and the
+		 * winner's towers before minutes 20, 22 and 25. Barons per 100 games
+		 * and the share after which the baron's team takes an inhibitor or
+		 * wins within 180 s. K45's nexus lines by stretch: last inhibitor to
+		 * the first nexus tower, to the second and to the nexus. The
+		 * winner's first inhibitor by the loser's players alive (0 to 5), and
+		 * the share of those games that end within 30 and 60 s.
+		 */
+		base: z.strictObject({
+			laneTowers: z.strictObject({
+				minutes: z.array(towerMinute).length(12),
+				winner: z.tuple([towerQuartiles, towerQuartiles, towerQuartiles]),
+			}),
+			baron: z.strictObject({
+				barons: count,
+				per100Games: count,
+				inhibitor: count,
+				inhibitorBp: bp,
+				win: count,
+				winBp: bp,
+			}),
+			nexusLine: z.strictObject({
+				toFirstTower: spread,
+				toSecondTower: spread,
+				toNexus: spread,
+			}),
+			firstInhibitor: z.strictObject({
+				games: count,
+				byAlive: z.tuple([
+					defenders,
+					defenders,
+					defenders,
+					defenders,
+					defenders,
+					defenders,
+				]),
+			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(

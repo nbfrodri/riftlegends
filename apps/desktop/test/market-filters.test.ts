@@ -1,4 +1,3 @@
-import { threadCpuUsage } from "node:process";
 import { describe, expect, test } from "vitest";
 import type { DatabasePlayer } from "../src/renderer/database/database-filters";
 import {
@@ -11,6 +10,7 @@ import {
 	PRESETS,
 	togglePreset,
 } from "../src/renderer/market-filters";
+import { watchedReads } from "./watched-reads";
 
 // The market filters over the players of the content (#719). Outside a career
 // the game date is 18 Jun 2027.
@@ -98,7 +98,7 @@ describe("filterPlayers", () => {
 		).toEqual(["Rookie"]);
 	});
 
-	test("filters and sorts 5,000 players well inside a frame", () => {
+	test("filters 5,000 players in one pass, reading each field once", () => {
 		const many = Array.from({ length: 5000 }, (_, index) => ({
 			...(players[index % players.length] as DatabasePlayer),
 			id: `p${index}`,
@@ -110,18 +110,13 @@ describe("filterPlayers", () => {
 			rating: { min: 60 },
 			team: "T1",
 		};
-		const run = () =>
-			[...filterPlayers(many, filters)].sort((a, b) => a.level - b.level);
-		run();
-		// The CPU time of this thread, not the wall clock: a busy machine pauses
-		// the test, but the code does the same work (#852). The CPU clock counts
-		// in ticks of 1 to 16 ms, so it times a batch of runs.
-		const runs = 21;
-		const before = threadCpuUsage();
-		for (let index = 0; index < runs; index++) run();
-		const { user, system } = threadCpuUsage(before);
-		// Mean of 21 runs, in ms; a frame at 60 FPS is 16 ms.
-		expect((user + system) / 1000 / runs).toBeLessThan(16);
+		// The work, not the time (#1206): each player once, in order, and no
+		// field (the birth date the age comes from included) read twice. The
+		// time, under a frame, is in filters.bench.test.ts.
+		const watch = watchedReads(many);
+		filterPlayers(watch.items, filters);
+		expect(watch.visits()).toEqual(many.map((_, index) => index));
+		expect(watch.mostReadsOfOneField()).toBe(1);
 	});
 });
 

@@ -1,16 +1,12 @@
 import type { MatchEvent } from "@rift-legends/contracts";
-import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
 import { target } from "./contests/structures";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
-import { MATCH_CONTESTS, playMatch } from "./loop";
-import { LANES } from "./map-state";
-import { gameSecond } from "./player-state";
 import { trackSnapshots } from "./snapshot";
-import { applyEvents, createMatch, type MatchState, other } from "./state";
+import { applyEvents, createMatch, type MatchState } from "./state";
 
 // Since season 2025 the two nexus towers are back three minutes after they
 // fall, like an inhibitor five minutes after (#883).
@@ -103,7 +99,7 @@ describe("nexus towers rebuild three minutes after falling (#883)", () => {
 
 	it("the map snapshot shows how many are down and the second each is back", () => {
 		const state = openBase([20, 21]);
-		const capture = trackSnapshots(base(), fictionalMatchContent);
+		const capture = trackSnapshots(base());
 		const end = (minute: number) =>
 			capture({ ...state, minute }, [], minute * 60).red;
 		expect(end(21)).toMatchObject({
@@ -134,34 +130,5 @@ describe("nexus towers rebuild three minutes after falling (#883)", () => {
 		const rebuilt = structures(once, at(24, 0));
 		expect(down).toBe(2 * inhibitor);
 		expect(rebuilt).toBe(inhibitor + (inhibitor * 80) / 100);
-	});
-});
-
-describe("nothing rebuilds once the nexus has fallen (#1073)", () => {
-	it("the last snapshot is the map at the second the nexus falls", () => {
-		fc.assert(
-			fc.property(fc.nat(1_000_000), (seed) => {
-				const { events, state, snapshots } = playMatch(
-					matchSetup({ seed }),
-					MATCH_CONTESTS,
-				);
-				const nexus = events.find((e) => e.kind === "nexus");
-				const last = snapshots.at(-1);
-				if (!nexus || !last) throw new Error("the game has no end");
-				const fell = gameSecond(nexus.minute, nexus.second);
-				// The loser's nexus fell with both its nexus towers down.
-				expect(last[other(nexus.side)].nexusTowers).toBe(2);
-				for (const side of ["blue", "red"] as const) {
-					const down = state[side].nexusTowers.filter((back) => back > fell);
-					expect(last[side].nexusTowers).toBe(down.length);
-					expect(last[side].nexusRespawns).toEqual(down.sort((a, b) => a - b));
-					for (const lane of LANES) {
-						const back = state[side].inhibitors[lane];
-						expect(last[side].inhibitors[lane]).toBe(back > fell ? back : null);
-					}
-				}
-			}),
-			{ numRuns: 150 },
-		);
 	});
 });

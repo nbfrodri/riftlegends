@@ -40,6 +40,8 @@ export interface Profile {
 }
 
 const PERCENT = (SCALE / 100) as Fixed;
+/** The middle of an attribute factor, in fixed point: it adds nothing. */
+const NEUTRAL = 50 * SCALE;
 
 function score(factors: Factors, weights: Weights): Scored {
 	const causes = Object.entries(weights).map(([factor, weight]) => ({
@@ -175,11 +177,15 @@ function live(
 			for (const role of ROLES) {
 				if (up.includes(role)) {
 					value += weights[role] * (profile.players[role][key] ?? 0);
+				} else if (key === "matchupKnowledge") {
+					// A player who is down has no matchup to know: 50 adds nothing,
+					// and `numbers` already counts him (#906).
+					value += weights[role] * NEUTRAL;
 				}
 			}
 			value = (value - (value % SCALE)) / SCALE;
 		}
-		return { key, points: mul((value - 50 * SCALE) as Fixed, share) };
+		return { key, points: mul((value - NEUTRAL) as Fixed, share) };
 	});
 }
 

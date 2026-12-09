@@ -1,15 +1,13 @@
-import type {
-	AiContent,
-	MatchContent,
-	Role,
-	Side,
-} from "@rift-legends/contracts";
+import type { Item, MatchContent, Role, Side } from "@rift-legends/contracts";
 import { ROLES } from "@rift-legends/contracts";
 import { indexContent } from "../content/content-index";
 import { type Fixed, SCALE, toInt } from "../math";
 import type { Rng } from "../rng/streams";
-import { roleWeights } from "./attribution/weights";
+import { sideWeights } from "./attribution/weights";
+import type { ChampionKind } from "./champion-kind";
 import { type Form, rollForm } from "./form";
+import { teamBuilds } from "./items";
+import { rosterIds, teamStrategy } from "./lineup";
 import type { MentalEdge } from "./mental";
 import type { Lineup, Profile } from "./profile";
 import { type SpellThreat, spellThreats } from "./spells";
@@ -34,6 +32,8 @@ export interface SideContext {
 	readonly lanePressure: Readonly<Record<Role, number>>;
 	/** Mechanics and objective control of the jungler, combined for Smite. */
 	readonly smite: number;
+	/** The kind of each role's champion, for its kills and damage (#326). */
+	readonly kinds: Readonly<Record<Role, ChampionKind | null>>;
 	/** Weight of each role to score and to assist a kill (issue #346). */
 	readonly attribution: Readonly<
 		Record<Role, { kill: number; assist: number }>
@@ -42,28 +42,8 @@ export interface SideContext {
 	readonly ultimates: Readonly<Record<Role, UltKit>>;
 	/** What each role's champion is for the rival's spells (#374). */
 	readonly threats: Readonly<Record<Role, SpellThreat>>;
-}
-
-function strategy(match: MatchContent, team: string) {
-	const found = match.teams.find((t) => t.id === team);
-	if (!found) throw new Error(`No match data for team ${team}`);
-	return found.strategy;
-}
-
-function players(draft: AiContent, team: string) {
-	const roster = indexContent(draft).rosters.get(team);
-	const id = (role: Role) => {
-		const player = roster?.get(role);
-		if (!player) throw new Error(`No player for ${team} in ${role}`);
-		return player.id;
-	};
-	return {
-		top: id("top"),
-		jungle: id("jungle"),
-		mid: id("mid"),
-		bot: id("bot"),
-		support: id("support"),
-	};
+	/** The six items each role buys, in order, fixed for the game (#338). */
+	readonly builds: Readonly<Record<Role, readonly Item[]>>;
 }
 
 /**
@@ -74,13 +54,14 @@ export function sideContext(
 	setup: Pick<MatchSetup, "draft" | "match" | "mental">,
 	rng: Rng,
 	lineup: Lineup,
+	rival: Lineup,
 	profile: Profile,
 	which: Side,
 ): SideContext {
 	const mental = setup.mental?.[which] ?? null;
 	// Each player's consistency widens or narrows his roll (F10, #770).
 	const form = rollForm(rng, mental?.variance);
-	const ids = players(setup.draft, lineup.team);
+	const ids = rosterIds(setup.draft, lineup.team);
 	const { champions } = indexContent(setup.draft);
 	const roster = ROLES.map((role) => {
 		const id = ids[role];
@@ -106,26 +87,18 @@ export function sideContext(
 		team: lineup.team,
 		form,
 		mental,
-		strategy: strategy(setup.match, lineup.team),
+		strategy: teamStrategy(setup.match, lineup.team),
 		profile,
 		players: ids,
 		smite: jungler.mechanics + jungler.objectiveControl,
 		vision: byRole("vision"),
 		lanePressure: byRole("lanePressure"),
-		attribution: Object.fromEntries(
-			ROLES.map((role, i) => [
-				role,
-				roleWeights(
-					role,
-					champions.get(lineup.roles[role])?.archetypes ?? [],
-					roster[i] as (typeof roster)[number],
-				),
-			]),
-		) as SideContext["attribution"],
+		...sideWeights(champions, lineup.roles, roster),
 		ultimates: Object.fromEntries(
 			ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),
 		) as SideContext["ultimates"],
 		threats: spellThreats(champions, lineup.roles),
+		builds: teamBuilds(champions, lineup.roles, rival.roles),
 		aggression: average("aggression"),
 		positioning: average("positioning"),
 	};

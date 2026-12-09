@@ -23,12 +23,13 @@ import {
 	weightsOf,
 } from "../presence";
 import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
-import { spellsIn } from "../spells";
+import { joined, spellsIn } from "../spells";
+import { spikesIn } from "../spikes";
 import { LANES, type Lane, type MatchState, SOUL } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
-import { joined, type Resources, used } from "./resources";
+import { type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
 
@@ -93,16 +94,10 @@ function strength(
 	for (const part of [profile.contests[contest], profile.phases[phase]]) {
 		for (const { key, points } of staticCauses(part)) add(key, points);
 	}
+	const live = (part: Contest | typeof phase) =>
+		liveCauses(profile, part, weights, up, small);
 	for (const part of [contest, phase] as const) {
-		for (const { key, points } of liveCauses(
-			profile,
-			part,
-			weights,
-			up,
-			small,
-		)) {
-			add(key, points);
-		}
+		for (const { key, points } of live(part)) add(key, points);
 	}
 	const { form, mental } = state.context[side];
 	add("form", formIn(form, weights, up));
@@ -248,6 +243,10 @@ export function edge(
 		const points = (blue.get(key) ?? 0) - (red.get(key) ?? 0);
 		if (points !== 0) causes.push({ key, points });
 	}
+	// Both compositions, already a margin and under their cap (#350, #351).
+	if (contest !== "lane" && contest !== "jungle") {
+		causes.push(...state.context.composition[contest][phaseOf(state.minute)]);
+	}
 	const gold = goldLead(state.blue.paid, state.red.paid, state.context.rules);
 	const experience =
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;
@@ -262,7 +261,7 @@ export function edge(
 		causes.push({ key: "ultimates", points: ultimates.points });
 	}
 	const spells = spellsIn(state, contest, weights, up, at, lane);
-	causes.push(...spells.causes);
+	causes.push(...spells.causes, ...spikesIn(state, contest, weights, up));
 	const total = causes.reduce((sum, c) => sum + c.points, 0);
 	// Both teams affect how decisive the contest is, independently of who leads.
 	const risk = (side: Side) => {

@@ -1,7 +1,9 @@
 import type { Role, Side } from "@rift-legends/contracts";
+import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
+import { killFactor } from "../champion-kind";
 import { laneGold } from "../lane-pressure";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
@@ -14,8 +16,19 @@ type Lane = "top" | "mid" | "bot";
 const LANE_MINUTES = new Set([3, 6, 9, 12]);
 const GANK_LANES = ["top", "mid", "bot"] as const;
 const GANK_MINUTES = new Set([4, 6, 8, 10, 12, 14]);
-/** Chance, per 10,000, that a won lane contest ends in a kill. */
+/**
+ * Chance, per 10,000, that a won lane contest ends in a kill. In a duel it
+ * moves with the winner's kind, as often as the pros of that kind score:
+ * a tank rarely finishes his laner (plan 08, #326).
+ */
 const SOLO_KILL = 2500;
+const soloKill = (state: MatchState, winner: Side, lane: Lane) =>
+	lane === "bot"
+		? SOLO_KILL
+		: idiv(
+				SOLO_KILL * killFactor(lane, state.context[winner].kinds[lane]),
+				1000,
+			);
 
 export function kill(
 	state: MatchState,
@@ -67,7 +80,7 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 		const mine = aliveRoles(state, winner, at);
 		// The kill needs the loser's laner up and someone of the winner's lane.
 		const scored =
-			roll(rng, SOLO_KILL) &&
+			roll(rng, soloKill(state, winner, lane)) &&
 			aliveRoles(state, other(winner), at).includes(lane) &&
 			(duo
 				? mine.includes("bot") || mine.includes("support")

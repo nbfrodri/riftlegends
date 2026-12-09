@@ -125,10 +125,6 @@ function draftFactors(draft: AiContent, us: Lineup, them: Lineup) {
 	);
 	const count = (test: (c: (typeof ours)[number]["champion"]) => boolean) =>
 		ours.filter(({ champion }) => test(champion)).length;
-	const physical = count(
-		(c) => c.damage === "physical" || c.damage === "mixed",
-	);
-	const magic = count((c) => c.damage === "magic" || c.damage === "mixed");
 	const peel = count((c) => c.archetypes.includes("peel"));
 	return {
 		meta: fixed(meta),
@@ -137,7 +133,6 @@ function draftFactors(draft: AiContent, us: Lineup, them: Lineup) {
 		"power.early": fixed(2 * count((c) => c.power === "early")),
 		"power.mid": fixed(2 * count((c) => c.power === "mid")),
 		"power.late": fixed(2 * count((c) => c.power === "late")),
-		damage: fixed(physical > 0 && magic > 0 ? 4 : -4),
 		peel: fixed(2 * (peel < 2 ? peel : 2)),
 	};
 }

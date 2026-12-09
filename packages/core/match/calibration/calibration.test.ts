@@ -3,14 +3,23 @@ import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
+import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
+import { crossingGain, K9_ROWS } from "./crossings";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
+import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
-import { pressureProbes } from "./pressure";
-import { KILL_SHARE, PARTICIPATION, PRO_GOLD } from "./pro-bands";
+import { pressureProbes, pressureSetups } from "./pressure";
+import {
+	CS_PER_MINUTE,
+	DAMAGE_BY_LENGTH,
+	KILL_SHARE,
+	PARTICIPATION,
+	PRO_GOLD,
+} from "./pro-bands";
 import { sample, scenario } from "./scenarios";
 import { skirmishingProbes } from "./skirmishing";
 import { flashProbes, usesPer30 } from "./spells";
@@ -137,13 +146,41 @@ describe("K30 · individual pressure (#767)", () => {
 	}, 60_000);
 
 	it("K30 · in game 1 of the regular stage, nothing changes", () => {
-		const opening = pressureProbes(100, 30, {
-			game: 1,
-			decisive: false,
-			stage: "regular",
-		});
-		expect(opening).toEqual({ loss: 0, probed: 0, mates: 0 });
+		// Composure only enters a game through the mental edge, so a low one
+		// that leaves the edge as it is changes nothing. The two cases above
+		// play the whole path, from the edge to the result (#1205).
+		for (let seed = 0; seed < 100; seed++) {
+			const [low, base] = pressureSetups(seed, 30, {
+				game: 1,
+				decisive: false,
+				stage: "regular",
+			});
+			expect(low.mental).toEqual(base.mental);
+		}
 	});
+});
+
+describe("K9 · identity crossings (#351)", () => {
+	// 600 pairs per row, 300 per favoured side: the same seed and lineups with
+	// the row as it is and with only that row at zero in `edge` (plan 08).
+	// A crossing moves a contest by about 0.4 pp, so a row's gain is close to
+	// zero and one game decides its sign: engage over poke measures −0.17 pp at
+	// sim version 39. Expected to fail, approved by the user (09-12), until the
+	// scale of the crossings is revisited (#1228).
+	const status: Record<string, Status> = { "engage over poke": "misses" };
+	for (const entry of K9_ROWS) {
+		const name = `K9 · ${entry.name}: the favoured team wins 0–10 pp more with its row`;
+		(status[entry.name] === "misses" ? test.fails : test)(
+			name,
+			() => {
+				const gain = crossingGain(entry, 300);
+				const message = `${entry.name}: measured ${gain} pp`;
+				expect(gain, message).toBeGreaterThanOrEqual(0);
+				expect(gain, message).toBeLessThanOrEqual(10);
+			},
+			600_000,
+		);
+	}
 });
 
 // Estimated band of plan 34 (#906): equal control teams, team a's mid with
@@ -442,6 +479,18 @@ describe.each(POOLS)(
 			);
 		});
 
+		it("K41 · each role's median level at minutes 5 to 30 is within 1 of the pro median (#338)", () => {
+			const rows = levelRows(even);
+			expect(rows.length).toBe(30);
+			for (const row of rows) {
+				expect(row.players).toBeGreaterThan(100);
+				expect(
+					gap(row.sim, row.pro),
+					`${row.role} at ${row.minute}: ${row.sim} (pro ${row.pro})`,
+				).toBeLessThanOrEqual(1);
+			}
+		});
+
 		it("K22 · death time: P50 within 5 s of the pros, P10 and P90 within 8 s (#528)", () => {
 			const pro = timelines.bands.k22;
 			const times = even.flatMap((g) => g.deaths);
@@ -569,6 +618,60 @@ describe.each(POOLS)(
 			}
 		});
 
+		describe("K42 · CS per minute by role (#1174)", () => {
+			const lines = even.flatMap((g) => g.teams);
+			const mean = (values: readonly number[]) =>
+				values.reduce((a, b) => a + b, 0) / (values.length || 1);
+			const csm = (role: Role) =>
+				lines.map((team) => team.line[role].csPerMinute);
+
+			// A full minute of a role's farm is worth its pro CS per minute, so the
+			// mean is anchored to the pros by construction: this only guards that
+			// deaths and lane trades do not pull it away.
+			it.each(ROLES)("%s mean stays within 5 % of the pro one", (role) => {
+				const pro = CS_PER_MINUTE[role][0];
+				expect(gap(mean(csm(role)), pro) / pro).toBeLessThanOrEqual(0.05);
+			});
+
+			// What K42 really checks: the spread and the direction of each cause.
+			it.each(ROLES)("%s P10 and P90 sit inside the pro range", (role) => {
+				const [, p10, p90] = CS_PER_MINUTE[role];
+				expect(at(csm(role), 0.1)).toBeGreaterThanOrEqual(p10);
+				expect(at(csm(role), 0.9)).toBeLessThanOrEqual(p90);
+			});
+
+			it.each(["top", "mid", "bot", "support"] as const)(
+				"the %s who won more trades of his lane farms more a minute than his rival",
+				(role) => {
+					const pairs = even.flatMap((g) => {
+						const [a, b] = g.teams;
+						if (!a || !b) return [];
+						const diff = a.line[role].laneWins - b.line[role].laneWins;
+						if (diff === 0) return [];
+						return [diff > 0 ? [a, b] : [b, a]];
+					});
+					expect(pairs.length).toBeGreaterThan(100);
+					const won = mean(pairs.map(([w]) => w?.line[role].csPerMinute ?? 0));
+					const lost = mean(
+						pairs.map(([, l]) => l?.line[role].csPerMinute ?? 0),
+					);
+					expect(won).toBeGreaterThan(lost);
+				},
+			);
+
+			it.each(ROLES)("a %s who dies less farms more a minute", (role) => {
+				const deaths = lines.map((t) => t.line[role].deaths);
+				const middle = at(deaths, 0.5);
+				const few = lines.filter((t) => t.line[role].deaths < middle);
+				const many = lines.filter((t) => t.line[role].deaths > middle);
+				expect(few.length).toBeGreaterThan(100);
+				expect(many.length).toBeGreaterThan(100);
+				expect(mean(few.map((t) => t.line[role].csPerMinute))).toBeGreaterThan(
+					mean(many.map((t) => t.line[role].csPerMinute)),
+				);
+			});
+		});
+
 		if (pool === "real") {
 			// https://github.com/nbfrodri/riftlegends/issues/357 — calibrate the play mix and game totals.
 			const towers = () =>
@@ -678,7 +781,6 @@ describe.each(POOLS)(
 			});
 
 			// https://github.com/nbfrodri/riftlegends/issues/320
-			test.todo("K9 · advantages from composition matchups");
 			test.todo("K10 · play mix by composition");
 			test.todo("K15 · power curves and early fade");
 
@@ -789,6 +891,12 @@ describe.each(POOLS)(
 					for (const [stat, i] of STATS) {
 						const limit = i === 0 ? mean : edge;
 						const name = `${role} ${kind} ${stat}`;
+						// Every champion of the control pool is a carry, and a carry top
+						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
+						// (#326): its top kill share mean and P10 miss the role's band. The
+						// pools with real champions judge kills by kind below.
+						const carryTop =
+							pool === "control" && role === "top" && !assists && i !== 2;
 						const large = role === "top" && assists && stat === "P10";
 						bandTest(
 							`${name} is within ${limit} pp of the pros${large ? " (4,000 games)" : ""}`,
@@ -798,7 +906,7 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							"holds",
+							carryTop ? "misses" : "holds",
 						);
 					}
 				}
@@ -845,6 +953,82 @@ describe.each(POOLS)(
 			});
 		});
 
+		describe("K6–K7 · kills and damage by champion kind (#326)", () => {
+			const lines = even.flatMap((g) =>
+				g.teams.flatMap((t) =>
+					ROLES.map((role) => ({
+						role,
+						seconds: g.pace.end,
+						kind: t.kinds[role],
+						kills: t.kills,
+						killShare:
+							t.kills > 0 ? (t.line[role].kills / t.kills) * 100 : null,
+						damageShare: t.line[role].damageShare,
+					})),
+				),
+			);
+			const mean = (values: readonly number[]) =>
+				values.reduce((a, b) => a + b, 0) / values.length;
+			// Only the pools with real champions have the pro kinds; a cell needs
+			// 100 pro lines and 100 sampled ones (see MIN_LINES). Teams without
+			// kills have no kill share, so the kill band counts only the rows its
+			// mean uses.
+			if (pool === "real" || pool === "real-champions")
+				for (const role of ROLES)
+					for (const kind of CHAMPION_KINDS) {
+						const pro = PRO_BY_KIND[role][kind];
+						if (pro.lines < 100) continue;
+						const own = lines.filter((l) => l.role === role && l.kind === kind);
+						const shares = own.flatMap((l) =>
+							l.killShare === null ? [] : [l.killShare],
+						);
+						if (shares.length >= 100)
+							bandTest(
+								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
+								() => gap(mean(shares), pro.kill / 100),
+								{ max: 3.5 },
+								"holds",
+							);
+						if (own.length < 100) continue;
+						bandTest(
+							`${role} ${kind} damage share is within 2 pp of the pros (${pro.damage / 100} %)`,
+							() => gap(mean(own.map((l) => l.damageShare)), pro.damage / 100),
+							{ max: 2 },
+							"holds",
+						);
+					}
+
+			for (const role of ROLES)
+				bandTest(
+					`${role} damage share moves from games under 28 min to 34+ within 1.5 pp of the pros (${DAMAGE_BY_LENGTH[role]} pp)`,
+					() => {
+						const own = lines.filter((l) => l.role === role);
+						const of = (keep: (s: number) => boolean) =>
+							mean(
+								own.filter((l) => keep(l.seconds)).map((l) => l.damageShare),
+							);
+						return gap(
+							of((s) => s >= 34 * 60) - of((s) => s < 28 * 60),
+							DAMAGE_BY_LENGTH[role],
+						);
+					},
+					{ max: 1.5 },
+					"holds",
+				);
+
+			it("on average the support scores less and deals less damage than the ADC", () => {
+				const of = (role: Role) => lines.filter((l) => l.role === role);
+				const support = of("support");
+				const bot = of("bot");
+				expect(mean(support.map((l) => l.damageShare))).toBeLessThan(
+					mean(bot.map((l) => l.damageShare)),
+				);
+				const kills = (own: typeof lines) =>
+					mean(own.flatMap((l) => (l.killShare === null ? [] : [l.killShare])));
+				expect(kills(support)).toBeLessThan(kills(bot));
+			});
+		});
+
 		describe("K16 · gold lead at the end of the game", () => {
 			// On 4,000 games, since the P10 and P90 of ~260 games moved by ±1 game.
 			const lead = (g: Game) =>
@@ -872,11 +1056,15 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
+			// The P90 of the real pool sits at the limit: 19,997 on main at sim
+			// version 38 and out in the other two blocks of 4,000 seeds; the
+			// crossings of #351 move which game lands on it (20,122). Expected to
+			// fail on the real pool, approved by the user (09-12), until #1192.
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
-				"holds",
+				pool === "real" ? "misses" : "holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
