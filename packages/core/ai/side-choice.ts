@@ -21,7 +21,11 @@ const WORTH: Record<SideChoice, readonly Component[]> = {
 	last: [{ key: "matchup", points: 13_000 }],
 };
 
-/** What a map side whose pits suit the team's objective plan adds (issue #364). */
+/**
+ * What a map side whose pits suit the team's objective plan adds (issue #364).
+ * Its own key: the pick weight of `sideObjectives` comes from the pro drafts,
+ * which say nothing about the side choice.
+ */
 const PLAN_SIDE = 16_000;
 
 const worthOf = (
@@ -29,7 +33,7 @@ const worthOf = (
 	plan: ObjectivePlan | undefined,
 ): readonly Component[] =>
 	(choice === "blue" || choice === "red") && plan && sidePlan(choice) === plan
-		? [...WORTH[choice], { key: "sideObjectives", points: PLAN_SIDE }]
+		? [...WORTH[choice], { key: "planSide", points: PLAN_SIDE }]
 		: WORTH[choice];
 
 export interface SideDecision {

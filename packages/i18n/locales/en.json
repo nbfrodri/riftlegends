@@ -1111,6 +1111,7 @@
 	"draft.aiPanel.factor.firstPick": "Securing it with first pick",
 	"draft.aiPanel.factor.lastPick": "Last-pick counter",
 	"draft.aiPanel.factor.sideObjectives": "Objectives of its map side",
+	"draft.aiPanel.factor.planSide": "Side of its objective plan",
 	"draft.aiPanel.factor.targetBan": "Rival player’s best champions",
 	"draft.aiPanel.factor.threatBan": "Threat to the team",
 	"draft.aiPanel.factor.lookahead": "Impact of the expected reply",
