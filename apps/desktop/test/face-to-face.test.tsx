@@ -775,9 +775,10 @@ test("#876: the face to face fills its panel, and its rows share the height", as
 	expect(table.className).toMatch(/\bh-full\b/);
 	const section = table.closest("section") as HTMLElement;
 	expect(section.className).toMatch(/\bflex-col\b/);
-	// Photo and spell sizes grow with the window, from one place.
+	// Photo and spell sizes grow with the window, from one place; the spells
+	// follow the photo (#1202 review).
 	expect(section.className).toMatch(/\[--photo:clamp\(/);
-	expect(section.className).toMatch(/\[--spell:clamp\(/);
+	expect(section.className).toMatch(/\[--spell:calc\(\(var\(--photo\)/);
 	for (const row of within(table).getAllByRole("row").slice(2))
 		expect(row.className).not.toMatch(/\bh-\[/);
 });

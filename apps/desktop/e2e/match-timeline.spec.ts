@@ -227,6 +227,38 @@ async function expectSpellTextAndChampionClear(page: Page) {
 	);
 }
 
+/** #1202 review: the photo and the two spells stacked share top and bottom (±1 px). */
+async function expectPhotoMatchesSpells(page: Page) {
+	const found = await page.evaluate(() => {
+		const table = document.querySelector("table[aria-label='Cara a cara']");
+		if (!table) throw new Error("Missing face to face");
+		return [...table.querySelectorAll("[data-lane-player]")].map((cell) => {
+			const photo = cell
+				.querySelector("[data-part=photo] [data-dim]")
+				?.getBoundingClientRect();
+			const spells = [
+				...cell.querySelectorAll("[data-part=spells] [data-spell] [data-dim]"),
+			].map((icon) => icon.getBoundingClientRect());
+			const first = spells[0];
+			const last = spells.at(-1);
+			if (!photo || !first || !last || spells.length !== 2)
+				throw new Error("Missing photo or spells");
+			return {
+				top: Math.abs(photo.top - first.top),
+				bottom: Math.abs(photo.bottom - last.bottom),
+			};
+		});
+	});
+	const width = page.viewportSize()?.width;
+	expect(found).toHaveLength(10);
+	for (const { top, bottom } of found) {
+		expect(top, `Photo top vs spells at ${width}px`).toBeLessThanOrEqual(1);
+		expect(bottom, `Photo bottom vs spells at ${width}px`).toBeLessThanOrEqual(
+			1,
+		);
+	}
+}
+
 /** The champion badge covers at most 20 % of the player's photo (#1086). */
 async function expectPhotoVisible(page: Page) {
 	const shares = await page.evaluate(() => {
@@ -641,6 +673,7 @@ test("replays a drafted game and continues to its result", async ({
 			await expectNameRoom(page);
 			await expectSpellTextAndChampionClear(page);
 			await expectPhotoVisible(page);
+			await expectPhotoMatchesSpells(page);
 			await expectRightColumnFits(page);
 			if (size.width !== 1366)
 				await page.screenshot({
@@ -751,7 +784,16 @@ test("replays a drafted game and continues to its result", async ({
 					return box ? box.scrollWidth - box.clientWidth : 0;
 				}),
 			).toBeLessThanOrEqual(0);
-			await page.getByRole("button", { name: "Cerrar" }).click();
+			if (size.width === 1280) {
+				await page.getByRole("button", { name: "Cerrar" }).click();
+				continue;
+			}
+			// #1202 review: a click outside closes it too and focus goes back.
+			await page.mouse.click(4, size.height - 4);
+			await expect(stats).toHaveCount(0);
+			await expect(
+				page.getByRole("button", { name: "Todas las estadísticas" }),
+			).toBeFocused();
 		}
 	} finally {
 		await app.close();

@@ -356,14 +356,17 @@ function Player({
  */
 function Figure({
 	bold = false,
+	tight = false,
 	children,
 }: {
 	bold?: boolean;
+	/** Without side padding: the level's two digits fill their narrow column (#1202). */
+	tight?: boolean;
 	children: ReactNode;
 }) {
 	return (
 		<td
-			className={`${statCellAlign} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""}`}
+			className={`${statCellAlign} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""} ${tight ? "px-0!" : ""}`}
 		>
 			<span className="flex justify-center whitespace-nowrap">{children}</span>
 		</td>
@@ -372,7 +375,7 @@ function Figure({
 
 /** The champion's level, in its own column beside K/D/A (#1202); empty in older logs. */
 function Level({ line }: { line: Line }) {
-	return <Figure>{line.level}</Figure>;
+	return <Figure tight>{line.level}</Figure>;
 }
 
 function Kda({ line }: { line: Line }) {

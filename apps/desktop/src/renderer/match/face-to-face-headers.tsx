@@ -54,7 +54,11 @@ function LevelHeader() {
 	const { t } = useTranslation();
 	const name = t("draft.match.faceToFace.levelName");
 	return (
-		<th scope="col" aria-label={name} className={`py-1! ${statCellAlign}`}>
+		<th
+			scope="col"
+			aria-label={name}
+			className={`py-1! px-0! ${statCellAlign}`}
+		>
 			<Tooltip content={name}>
 				<span aria-hidden="true">{t("draft.match.faceToFace.level")}</span>
 			</Tooltip>

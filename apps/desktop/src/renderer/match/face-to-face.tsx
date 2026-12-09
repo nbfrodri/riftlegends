@@ -17,8 +17,8 @@ const statColumns = {
 	kda: "w-[calc(4.6*var(--stat-size)+0.25rem)]",
 	cs: "w-[calc(2.2*var(--stat-size)+0.25rem)]",
 	gold: "w-[calc(3.55*var(--stat-size)+0.25rem)]",
-	// Two digits (#1202).
-	level: "w-[calc(1.5*var(--stat-size)+0.25rem)]",
+	// Two digits with no padding, so the names keep 10 characters at 1280 px (#1202).
+	level: "w-[calc(1.6*var(--stat-size))]",
 };
 
 /** Lane by lane, blue's player on the left and red's on the right, mirrored around the role. */
@@ -63,7 +63,7 @@ export function FaceToFace({
 		// spells and figures grow with the window. Keep room for the spell
 		// timers and for the respawn countdown over the portrait.
 		<section
-			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:clamp(24px,3.4vh,46px)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:calc((var(--photo)-2px)/2)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
 		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table
