@@ -595,7 +595,7 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 | K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 72,8 | 72,9 |
 | K5 azul gana, pools (50 a 54 %) | 51,6 a 52,5 | 51,3 a 52,4 |
 
-- **K9 en verde, pero con efecto casi nulo:** la fila sube la victoria del favorecido entre 0 y 0,5 pp (engage contra poke y pick contra ciego, 0). Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp.
+- **K9 en verde, pero con efecto casi nulo:** la fila sube la victoria del favorecido entre 0 y 0,5 pp (engage contra poke y pick contra ciego, 0). Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026; la escala de los cruces se revisa en [#1228](https://github.com/nbfrodri/riftlegends/issues/1228).
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
