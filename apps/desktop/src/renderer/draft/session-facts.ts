@@ -28,6 +28,7 @@ export function useSeriesFacts() {
 	const [timer, setTimer] = useState(false);
 	const [rules, setRules] = useState<SeriesRules | null>(null);
 	const [sideChoosers, setSideChoosers] = useState<Record<number, string>>({});
+	const [firstPickers, setFirstPickers] = useState<Record<number, string>>({});
 	const [lock, setLock] = useState<DraftLock | null>(null);
 	// Each series starts at the speed in Settings; a change in the match lasts
 	// for the rest of the series (plan 32, E3).
@@ -43,6 +44,14 @@ export function useSeriesFacts() {
 			) {
 				const { game, team } = fact;
 				setSideChoosers((previous) => ({ ...previous, [game]: team }));
+			}
+			if (
+				fact.type === "game.started" &&
+				typeof fact.game === "number" &&
+				typeof fact.first === "string"
+			) {
+				const { game, first } = fact;
+				setFirstPickers((previous) => ({ ...previous, [game]: first }));
 			}
 			if (fact.type === "series.started") {
 				setTimer(fact.timer === true);
@@ -69,5 +78,14 @@ export function useSeriesFacts() {
 		}
 	}, []);
 
-	return { timer, rules, sideChoosers, lock, speed, setSpeed, applyFacts };
+	return {
+		timer,
+		rules,
+		sideChoosers,
+		firstPickers,
+		lock,
+		speed,
+		setSpeed,
+		applyFacts,
+	};
 }
