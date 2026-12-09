@@ -38,7 +38,10 @@ describe("side choice (U2)", () => {
 		const user = userEvent.setup();
 		const core = await renderWithDraftCore(<DraftScreen />);
 		await startAs(user, "Forge");
-		expect(screen.getByText(/Forge won the draw/)).toBeTruthy();
+		// #1264: the team is a logo named after it, not a name in the text.
+		const status = screen.getByRole("status");
+		expect(within(status).getByRole("img", { name: "Forge" })).toBeTruthy();
+		expect(status.textContent?.trim()).toBe("won the draw and chooses first.");
 		expect(screen.getAllByRole("radio")).toHaveLength(4);
 		const crumb = screen.getByRole("navigation", { name: "You are here" });
 		expect(within(crumb).getByText("Side and order")).toBeTruthy();
@@ -61,9 +64,14 @@ describe("side choice (U2)", () => {
 		const choices = within(
 			screen.getByRole("list", { name: "Decisions" }),
 		).getAllByRole("listitem");
-		expect(choices[0]?.textContent).toContain("Forge");
-		expect(choices[0]?.textContent).toContain("First pick");
-		expect(choices[1]?.textContent).toMatch(/Shoal.*(Blue|Red) side/);
+		const mine = choices[0] as HTMLElement;
+		const rival = choices[1] as HTMLElement;
+		expect(within(mine).getByRole("img", { name: "Forge" })).toBeTruthy();
+		expect(mine.textContent).not.toContain("Forge");
+		expect(mine.textContent).toContain("First pick");
+		expect(within(rival).getByRole("img", { name: "Shoal" })).toBeTruthy();
+		expect(rival.textContent).not.toContain("Shoal");
+		expect(rival.textContent).toMatch(/(Blue|Red) side/);
 		expect(core.sent.find((c) => c.kind === "side.choose")?.payload).toEqual({
 			team: "forge",
 			choice: "first",
@@ -130,7 +138,9 @@ describe("side choice (U2)", () => {
 		const first = within(
 			screen.getByRole("list", { name: "Decisions" }),
 		).getAllByRole("listitem")[0];
-		expect(first?.textContent).toContain("Forge");
+		expect(
+			within(first as HTMLElement).getByRole("img", { name: "Forge" }),
+		).toBeTruthy();
 		const remaining = first?.textContent?.includes("side")
 			? ["First pick", "Last pick"]
 			: ["Blue side", "Red side"];
