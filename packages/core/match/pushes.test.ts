@@ -2,6 +2,7 @@ import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
+import { idiv } from "../math/int";
 import { lazy } from "../test/lazy";
 import {
 	basePushChance,
@@ -302,10 +303,10 @@ describe("D1 · the defenders up hold the super minions of an open base (#1192)"
 				fc.constantFrom(...BASE),
 				(seed, alive, down, next) => {
 					const state = sieged(seed, down, 40, alive);
-					const second = at(41, 0);
+					const second = at(40, 30);
 					const usual = pushChance(state, "blue", next, second);
 					expect(basePushChance(state, "blue", state.red, next, second)).toBe(
-						Math.trunc((usual * (ROLES.length - alive)) / ROLES.length),
+						idiv(usual * (ROLES.length - alive), ROLES.length),
 					);
 				},
 			),
@@ -322,7 +323,7 @@ describe("D1 · the defenders up hold the super minions of an open base (#1192)"
 
 	it("leaves the first inhibitor and the towers of the lanes as they were (D2)", () => {
 		const state = sieged(7, 0, 40, 3);
-		const second = at(41, 0);
+		const second = at(40, 30);
 		for (const next of [
 			{ kind: "inhibitor" },
 			{ kind: "tower", tier: 3 },

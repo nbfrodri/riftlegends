@@ -56,10 +56,25 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 }
 
 /**
+ * With an inhibitor of `loss` down from the 21st minute on, its super
+ * minions are at the walls of the base (E9, #1133).
+ */
+export function minionsAtTheWalls(
+	state: MatchState,
+	loss: Pick<MatchState["blue"], "inhibitors">,
+	at: number,
+) {
+	return (
+		state.minute >= state.context.rules.conversion.nexusFrom &&
+		inhibitorDown(loss, at)
+	);
+}
+
+/**
  * The reach of a push of `side` at second `at` against `loser`, as the
- * minute's pushes have left it: with an inhibitor of the rival down, its
- * super minions are at the walls of the base and nobody who defends it stops
- * them (E9, #1133).
+ * minute's pushes have left it: with the super minions at the walls, the
+ * whole base is in reach, and the defenders up decide how likely it falls
+ * (`basePushChance`, D1, #1192).
  */
 export function pushReach(
 	state: MatchState,
@@ -67,8 +82,5 @@ export function pushReach(
 	loser: Pick<MatchState["blue"], "inhibitors">,
 	at: number,
 ): Reach {
-	return state.minute >= state.context.rules.conversion.nexusFrom &&
-		inhibitorDown(loser, at)
-		? OPEN
-		: reach(state, side, at);
+	return minionsAtTheWalls(state, loser, at) ? OPEN : reach(state, side, at);
 }

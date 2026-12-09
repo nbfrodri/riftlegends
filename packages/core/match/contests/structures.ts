@@ -1,10 +1,11 @@
-import type { Side } from "@rift-legends/contracts";
+import { ROLES, type Side } from "@rift-legends/contracts";
 import { SCALE } from "../../math";
 import { idiv, min } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { felledNexusTower, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
+import { upAt } from "../presence";
 import {
 	GRUBS,
 	inhibitorDown,
@@ -17,7 +18,7 @@ import {
 import { effectiveHealth } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
-import { pushReach, type Reach, SHORT } from "./reach";
+import { minionsAtTheWalls, pushReach, type Reach, SHORT } from "./reach";
 
 /**
  * First minute teams push for structures: the 16th, from 15:00, when the
@@ -184,6 +185,28 @@ export function pushChance(
 }
 
 /**
+ * Chance, per 10,000, that a push of `winner` takes `next` from `loss` at
+ * second `at`: with an inhibitor of the rival down, the super minions reach
+ * the nexus towers, the nexus and the other inhibitors, but the defenders up
+ * clear them. Its chance is `pushChance` times the share of defenders down
+ * (D1, plan 39, #1192). The first inhibitor and the towers of the lanes keep
+ * theirs.
+ */
+export function basePushChance(
+	state: MatchState,
+	winner: Side,
+	loss: Pick<Loss, "inhibitors">,
+	next: Target,
+	at: number,
+) {
+	const chance = pushChance(state, winner, next, at);
+	const lane = next.kind === "tower" && next.tier < 4;
+	if (lane || !minionsAtTheWalls(state, loss, at)) return chance;
+	const defenders = upAt(state, at)[other(winner)].length;
+	return idiv(chance * (ROLES.length - defenders), ROLES.length);
+}
+
+/**
  * Each minute, each lane is pushed by whoever wins it; a push may take the
  * next structure in order: three towers, the inhibitor, two nexus towers and
  * the nexus, which can only fall while one of its inhibitors and both nexus
@@ -220,7 +243,11 @@ const push: Contest = {
 				fall,
 				pushReach(state, winner, lost[loser], fall),
 			);
-			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
+			if (
+				!next ||
+				!roll(rng, basePushChance(state, winner, lost[loser], next, fall))
+			)
+				continue;
 			const taken = structureEvent(
 				next,
 				lane,
