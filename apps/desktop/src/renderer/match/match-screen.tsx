@@ -35,7 +35,7 @@ import { TeamPanel } from "./team-panel";
 const eventRoles = ["top", "jungle", "mid", "bot", "support"] as const;
 
 function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
-	const { options, present, mine, speed, setSpeed } = useDraftSession();
+	const { options, present, rules, speed, setSpeed } = useDraftSession();
 	const { t } = useTranslation();
 	const start = match.facts[0];
 	const last = match.facts.at(-1);
@@ -96,8 +96,13 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		red: teamMap(snapshot.red, player.second, result(start.red)),
 	};
 	// On reopening a played game the series score already includes this win.
-	const wins: [number, number] = [...entry.wins];
-	if (entry.phase !== "result") wins[end.winner === mine ? 0 : 1]--;
+	// `wins` follows the series' teams, which need not put the user's first.
+	const won = (index: 0 | 1) =>
+		entry.phase !== "result" && rules?.teams[index] === end.winner ? 1 : 0;
+	const wins: [number, number] = [
+		entry.wins[0] - won(0),
+		entry.wins[1] - won(1),
+	];
 	const score = {
 		game: match.game,
 		wins,
