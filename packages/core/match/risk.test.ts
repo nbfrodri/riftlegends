@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { comebacks } from "./calibration/comebacks";
+import { compositionTable } from "./composition/table";
 import { edge } from "./contests/edge";
 import { matchSetup } from "./fixtures/setup";
 import { createMatch } from "./state";
@@ -79,6 +80,13 @@ it("scales either team's edge symmetrically and explains the adjustment", () => 
 				...riskyContext,
 				blue: riskyContext.red,
 				red: riskyContext.blue,
+				// The compositions swap sides too (#351).
+				composition: compositionTable(
+					matchSetup().draft,
+					matchSetup().match,
+					matchSetup().red,
+					matchSetup().blue,
+				),
 			},
 		},
 		"fight",
