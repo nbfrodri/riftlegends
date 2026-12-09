@@ -1674,6 +1674,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 | C2 | Propiedad: más oro de farmeo nunca da menos CS. | Cualquier rol y farmeo por minuto. |
 | C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
 | C4 | El resultado lee el CS de cada jugador del último snapshot (el segundo del nexo) y la tabla muestra CS y CS/min con una cifra decimal, en ES y EN. Sin CS, una raya. Cabe en 1280×720. | Partida de 26 min; jugador sin snapshot. |
+| C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
 | K42 | CS por minuto de cada rol. La media está anclada a la pro por construcción (≤ 5 %: solo vigila que muertes y líneas no la desplacen). Lo que de verdad mide: P10–P90 dentro del rango pro; quien gana más disputas de su línea farmea más por minuto que su rival (top, mid, ADC y support), y quien muere menos que la mediana de su rol farmea más que quien muere más. | Cuatro pools, 1.000 partidas; más de 100 pares o jugadores por grupo. |
 
 ### Diseño
@@ -1690,6 +1691,8 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 **Por qué un valor por rol y no el oro de un súbdito.** El issue proponía dividir por el oro medio de un súbdito y de un monstruo. No cuadra con el oro de la simulación: el farmeo de cada rol incluye también el oro pasivo del juego y, en el apoyo, el de su objeto de apoyo, y sus pesos se calibraron con la cuota de oro (K7), no con el CS. Con un valor único por súbdito (unos 21 de oro) y quitando el pasivo, el top y el mid dan 8–9 CS/min, pero el ADC daría unos 13 y el apoyo más de 3. Por eso cada rol tiene su valor: su farmeo de un minuto entre su CSM pro (top unos 34 de oro por CS, jungla 46, mid 34, ADC 40 y apoyo 182). Si cambia `passive`, el valor se mueve con él.
 
 **Contrato.** Sin campos nuevos: el CS ya iba en cada snapshot (`players[].cs`, antes una estimación cosmética por el atributo de farmeo); ahora sale del oro de farmeo. `match.ended` no cambia, así que los goldens y los logs guardados no se tocan. El resultado lee el CS del último snapshot.
+
+**Series guardadas** (decisión del usuario del 09-12). Una serie del usuario guarda su timeline con el CS de cada snapshot; las guardadas antes de este cambio llevan el CS estético. Al verla (`season.matchView`), el CS de cada snapshot se cuenta otra vez desde sus hechos `match.event` con `recountCs`, igual que en la partida. No depende de la versión del contenido: el farmeo pasivo entre el de un minuto son los minutos vivo. Sin migración ni cambio de contrato.
 
 **UI.** En «Todas las estadísticas», tras K/D/A: «CS» con el icono de súbditos y «CS/min» con una cifra decimal (como DPM), con su nombre en la cabecera de cada equipo.
 
