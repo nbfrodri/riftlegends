@@ -116,7 +116,7 @@ test("#1270: kills and multikills use the official feed icon from the asset cach
 		multikill.querySelector('img[src="rift-asset://cdragon/feed/kill.png"]'),
 	).toBeTruthy();
 	// The verb is still read aloud.
-	expect(row.textContent).toContain("killed");
+	expect(row.textContent).toContain("kills");
 });
 
 test("#1270: a shutdown shows the gold icon", async () => {

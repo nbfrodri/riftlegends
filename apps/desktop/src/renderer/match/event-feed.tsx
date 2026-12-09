@@ -5,12 +5,13 @@ import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { animate as fade } from "motion/mini";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FeedIcon } from "../assets/feed-icon";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { ChampionPortrait } from "../draft/champion-portrait";
 import { TeamCrest } from "../draft/team-crest";
 import { CauseTags } from "./cause-tags";
-import { panelTitle } from "./classes";
+import { feedLine, panelTitle } from "./classes";
 import { type EventPlayer, Participant } from "./event-player";
 import { NumbersNote } from "./numbers-note";
 import { clockTime } from "./playback";
@@ -37,13 +38,13 @@ function Assister({
 			>
 				<GameRoleIcon
 					role={player.role}
-					size={16}
+					size={20}
 					label={t(`draft.roles.role.${player.role}`)}
 				/>
 				<ChampionPortrait
 					id={player.champion}
 					label={player.championName}
-					size="compact"
+					size="line"
 				/>
 				<b className="sr-only">{player.handle}</b>
 			</span>
@@ -72,7 +73,8 @@ function PlayLabels({
 				<strong>{t(`draft.match.play.spree.${kill.spree}`)}</strong>
 			)}
 			{kill.shutdown && (
-				<strong>
+				<strong data-shutdown className="inline-flex items-center gap-1">
+					<FeedIcon kind="gold" />
 					{t(`draft.match.play.shutdown.${variant}`, { gold: kill.shutdown })}
 				</strong>
 			)}
@@ -144,12 +146,19 @@ const EventRow = memo(function EventRow({
 							key={index}
 							data-kill
 						>
-							<p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+							<p
+								className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${feedLine}`}
+							>
 								<Participant player={players.get(killer)} id={killer} />
-								{t("draft.match.killVerb")}
+								<FeedIcon kind="kill" />
+								<span className="sr-only">{t("draft.match.killVerb")}</span>
 								<Participant player={players.get(victim)} id={victim} />
 								{multikill && (
-									<strong className="text-action">
+									<strong
+										data-multikill
+										className="inline-flex items-center gap-1 text-action"
+									>
+										<FeedIcon kind="kill" />
 										{t(`draft.match.multikill.${multikill}`)}
 									</strong>
 								)}
@@ -161,7 +170,7 @@ const EventRow = memo(function EventRow({
 							{assists.length > 0 && (
 								<p
 									data-assists
-									className="flex flex-nowrap items-center gap-x-1.5 text-[12px]"
+									className={`flex flex-nowrap items-center gap-x-1.5 ${feedLine}`}
 								>
 									<span className="shrink-0 text-muted">
 										{t("draft.match.assistedBy")}
