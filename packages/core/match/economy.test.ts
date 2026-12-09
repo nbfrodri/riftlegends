@@ -1,14 +1,7 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import {
-	DAMAGE_SHARE,
-	FARM_SHARE,
-	farmed,
-	restOfEvent,
-	split,
-	splitDamage,
-} from "./economy";
+import { FARM_SHARE, farmed, restOfEvent, split } from "./economy";
 import { matchSetup } from "./fixtures/setup";
 import { playGame } from "./play";
 
@@ -38,9 +31,8 @@ describe("G1 · every gold has an owner (#347)", () => {
 		expect(split(5, [0, 0])).toEqual([0, 0]);
 	});
 
-	it("farm shares and damage shares are the 100 % of the team", () => {
+	it("farm shares are the 100 % of the team", () => {
 		expect(sum(Object.values(FARM_SHARE))).toBe(10_000);
-		expect(sum(Object.values(DAMAGE_SHARE))).toBe(10_000);
 	});
 
 	it("the passive income goes by role and the support farms the least", () => {
@@ -93,23 +85,6 @@ describe("G1 · every gold has an owner (#347)", () => {
 		expect(
 			by(restOfEvent({ kind: "tower", zone: "base-red", tier: 4 }, 550)),
 		).toMatchObject({ top: 110, support: 110 });
-	});
-
-	it("the damage split keeps the team total and follows the role", () => {
-		fc.assert(
-			fc.property(
-				fc.array(fc.nat(30_000), { minLength: 5, maxLength: 5 }),
-				(own) => {
-					const parts = splitDamage(own);
-					expect(sum(parts)).toBe(sum(own));
-				},
-			),
-		);
-		const even = by(splitDamage([10_000, 10_000, 10_000, 10_000, 10_000]));
-		expect(even.bot).toBeGreaterThan(even.mid);
-		expect(even.mid).toBeGreaterThan(even.top);
-		expect(even.top).toBeGreaterThan(even.jungle);
-		expect(even.jungle).toBeGreaterThan(even.support);
 	});
 });
 

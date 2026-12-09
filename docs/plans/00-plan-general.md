@@ -76,7 +76,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 32. Hechos los pasos 0 y 1 de la cadena (#1115, con #1113 y #1114). Sigue el paso 2 (#326). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
+- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 35. Hechos los pasos 0 a 3 de la cadena (#1115, con #1113 y #1114; #1133; #905; #326). Sigue el paso 4 (#338). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -85,7 +85,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 
 #### Orden de trabajo (aprobado el 03-12-2026)
 
-Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena de simulación va de uno en uno**: no se empieza el siguiente hasta fusionar el anterior. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
+Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisión del usuario) **la cadena se prepara en paralelo y se fusiona en serie**: cada paso trabaja en una rama apilada sobre la del anterior y abre su PR cuando el anterior entra en `main`. Al fusionarse el anterior, trae `main`, sube `SIM_VERSION` a uno más que la de `main`, regenera los goldens y recalibra. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
 
 **Cadena en serie**
 
@@ -93,8 +93,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | --- | --- | --- | --- |
 | 0 | #883, #904 | Hecho. Torres del nexo y objetivos a su segundo (#934; el #922 se cerró sin fusionar) | — |
 | 1 | #1115 | Hecho (07-12). Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cerró #935 y #1109 | #1113, #1114 |
-| 2 | #326 | Estadísticas por rol y nota por rol | — |
-| 3 | #905 | Anciano seis minutos tras el alma | #904 |
+| 2 | #326 | Hecho (08-12). Bajas y daño por tipo de campeón y duración; la nota por rol ya estaba (#348) | — |
+| 3 | #905 | Hecho (08-12). Anciano seis minutos tras el alma | #904 |
 | 4 | #338 | Nivel y objetos por jugador | #326 |
 | 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen | #906 |

@@ -3,13 +3,19 @@ import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
+import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { matchupProbes } from "./knowledge";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
-import { KILL_SHARE, PARTICIPATION, PRO_GOLD } from "./pro-bands";
+import {
+	DAMAGE_BY_LENGTH,
+	KILL_SHARE,
+	PARTICIPATION,
+	PRO_GOLD,
+} from "./pro-bands";
 import { sample, scenario } from "./scenarios";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -749,6 +755,12 @@ describe.each(POOLS)(
 					for (const [stat, i] of STATS) {
 						const limit = i === 0 ? mean : edge;
 						const name = `${role} ${kind} ${stat}`;
+						// Every champion of the control pool is a carry, and a carry top
+						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
+						// (#326): its top kill share mean and P10 miss the role's band. The
+						// pools with real champions judge kills by kind below.
+						const carryTop =
+							pool === "control" && role === "top" && !assists && i !== 2;
 						const large = role === "top" && assists && stat === "P10";
 						bandTest(
 							`${name} is within ${limit} pp of the pros${large ? " (4,000 games)" : ""}`,
@@ -758,7 +770,7 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							"holds",
+							carryTop ? "misses" : "holds",
 						);
 					}
 				}
@@ -802,6 +814,82 @@ describe.each(POOLS)(
 				expect(
 					teams.every((t) => t.line.support.goldShare < t.line.bot.goldShare),
 				).toBe(true);
+			});
+		});
+
+		describe("K6–K7 · kills and damage by champion kind (#326)", () => {
+			const lines = even.flatMap((g) =>
+				g.teams.flatMap((t) =>
+					ROLES.map((role) => ({
+						role,
+						seconds: g.pace.end,
+						kind: t.kinds[role],
+						kills: t.kills,
+						killShare:
+							t.kills > 0 ? (t.line[role].kills / t.kills) * 100 : null,
+						damageShare: t.line[role].damageShare,
+					})),
+				),
+			);
+			const mean = (values: readonly number[]) =>
+				values.reduce((a, b) => a + b, 0) / values.length;
+			// Only the pools with real champions have the pro kinds; a cell needs
+			// 100 pro lines and 100 sampled ones (see MIN_LINES). Teams without
+			// kills have no kill share, so the kill band counts only the rows its
+			// mean uses.
+			if (pool === "real" || pool === "real-champions")
+				for (const role of ROLES)
+					for (const kind of CHAMPION_KINDS) {
+						const pro = PRO_BY_KIND[role][kind];
+						if (pro.lines < 100) continue;
+						const own = lines.filter((l) => l.role === role && l.kind === kind);
+						const shares = own.flatMap((l) =>
+							l.killShare === null ? [] : [l.killShare],
+						);
+						if (shares.length >= 100)
+							bandTest(
+								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
+								() => gap(mean(shares), pro.kill / 100),
+								{ max: 3.5 },
+								"holds",
+							);
+						if (own.length < 100) continue;
+						bandTest(
+							`${role} ${kind} damage share is within 2 pp of the pros (${pro.damage / 100} %)`,
+							() => gap(mean(own.map((l) => l.damageShare)), pro.damage / 100),
+							{ max: 2 },
+							"holds",
+						);
+					}
+
+			for (const role of ROLES)
+				bandTest(
+					`${role} damage share moves from games under 28 min to 34+ within 1.5 pp of the pros (${DAMAGE_BY_LENGTH[role]} pp)`,
+					() => {
+						const own = lines.filter((l) => l.role === role);
+						const of = (keep: (s: number) => boolean) =>
+							mean(
+								own.filter((l) => keep(l.seconds)).map((l) => l.damageShare),
+							);
+						return gap(
+							of((s) => s >= 34 * 60) - of((s) => s < 28 * 60),
+							DAMAGE_BY_LENGTH[role],
+						);
+					},
+					{ max: 1.5 },
+					"holds",
+				);
+
+			it("on average the support scores less and deals less damage than the ADC", () => {
+				const of = (role: Role) => lines.filter((l) => l.role === role);
+				const support = of("support");
+				const bot = of("bot");
+				expect(mean(support.map((l) => l.damageShare))).toBeLessThan(
+					mean(bot.map((l) => l.damageShare)),
+				);
+				const kills = (own: typeof lines) =>
+					mean(own.flatMap((l) => (l.killShare === null ? [] : [l.killShare])));
+				expect(kills(support)).toBeLessThan(kills(bot));
 			});
 		});
 

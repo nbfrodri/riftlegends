@@ -20,6 +20,18 @@ export const PARTICIPATION: Record<Role, readonly [number, number, number]> = {
 };
 
 /**
+ * Pro change of each role's damage share between games of 34 min or more and
+ * games under 28 min, in pp (plan 08, #326): Leaguepedia, 1,652 and 896 teams.
+ */
+export const DAMAGE_BY_LENGTH: Record<Role, number> = {
+	top: -1.57,
+	jungle: -0.76,
+	mid: -0.3,
+	bot: 4.08,
+	support: -1.45,
+};
+
+/**
  * Pro gold at the end of a game (plan 08, K16): Leaguepedia, 2,378 games of six
  * leagues; the 781 that last 30–34 min give the total and the winner's lead.
  * [P10, P50, P90]; the share of winners that end behind in gold was 0.8 %.
