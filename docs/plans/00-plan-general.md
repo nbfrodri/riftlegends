@@ -287,3 +287,13 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 
 - Cada fase define su salida como un criterio comprobable (test, E2E o prueba manual en Windows y Arch Wayland) y cada plan específico la refina.
 - Revisión periódica: al terminar cada fase se actualiza este documento (estado, desviaciones y ADR nuevos).
+- **Cierre de cada fase:** además de actualizar este documento, se ejecutan el Stryker de los tres ámbitos ([plan 05](05-rng-determinismo.md#mutación)) y una **auditoría rotativa** de dos áreas, en solo lectura, con su informe en `docs/audits/` y un issue por hallazgo. Las áreas van por turnos:
+
+  | Turno | Áreas |
+  | --- | --- |
+  | 1 | Seguridad (IPC, Electron, ficheros importados) y datos y persistencia |
+  | 2 | Rendimiento y arquitectura |
+  | 3 | Interfaz y accesibilidad, e i18n y textos |
+  | 4 | Tests y deuda (fallos esperados, tests intermitentes) y dependencias |
+
+  Después del turno 4 se vuelve al 1. El cierre de la Fase 5 hace el turno 1. Cada informe dice qué turno fue, para que el siguiente cierre sepa cuál le toca.
