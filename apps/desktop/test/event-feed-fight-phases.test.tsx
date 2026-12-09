@@ -32,13 +32,13 @@ const players = new Map<string, EventPlayer>([
 ]);
 
 const base = {
-	type: "match.event",
+	type: "match.event" as const,
 	game: 1,
-	zone: "baron-pit",
+	zone: "baron-pit" as const,
 	gold: { blue: 0, red: 0 },
 	chance: 5000,
 	causes: [],
-} as const;
+};
 
 // Blue wins a fight at 24:00 (game second 1380): blue picks Chovy, red trades
 // back on Zeus, blue answers, and blue then cleans up the last two.
