@@ -13,13 +13,13 @@ import {
 	Map as MapIcon,
 } from "lucide-react";
 import { useId, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
 import { type GameResult, readGame } from "./result-data";
 import { championLabel, teamName, useDraftSession } from "./session";
 import { SideSeriesPanel } from "./side-series-panel";
-import { TeamCrest } from "./team-crest";
+import { NamedCrest } from "./team-crest";
 
 const panel = "flex flex-col gap-2 bg-panel p-3";
 const panelTitle = "font-bold font-display text-lg tracking-heading";
@@ -230,9 +230,19 @@ export function SideScreen() {
 	return (
 		<>
 			<p role="status" className="font-semibold">
-				{t(view.game === 1 ? "draft.side.byDraw" : "draft.side.byLoss", {
-					team: teamName(options, priority),
-				})}
+				<Trans
+					t={t}
+					i18nKey={view.game === 1 ? "draft.side.byDraw" : "draft.side.byLoss"}
+					components={{
+						team: (
+							<NamedCrest
+								id={priority}
+								name={teamName(options, priority)}
+								className="h-6 w-8"
+							/>
+						),
+					}}
+				/>
 			</p>
 			{/* #876: like the draft board (#503), the screen fills the window. */}
 			<div className="grid min-h-0 flex-[1_1_0px] grid-cols-[2fr_1fr] gap-gap">
@@ -254,12 +264,11 @@ export function SideScreen() {
 										)}
 									</p>
 									<span className="flex min-w-0 items-center gap-[0.5em]">
-										<TeamCrest
+										<NamedCrest
 											id={team}
 											name={teamName(options, team)}
 											className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
 										/>
-										<b className="truncate">{teamName(options, team)}</b>
 									</span>
 									<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
 										{taken

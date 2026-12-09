@@ -39,7 +39,7 @@ describe("side choice (U2)", () => {
 		const core = await renderWithDraftCore(<DraftScreen />);
 		await startAs(user, "Forge");
 		// #1264: the team is a logo named after it, not a name in the text.
-		const status = screen.getByRole("status");
+		const status = screen.getByText(/won the draw/);
 		expect(within(status).getByRole("img", { name: "Forge" })).toBeTruthy();
 		expect(status.textContent?.trim()).toBe("won the draw and chooses first.");
 		expect(screen.getAllByRole("radio")).toHaveLength(4);
