@@ -142,6 +142,25 @@ test("the current snapshot shows each player's level and items in purchase order
 	expect(legacy.queryByRole("group", { name: /items/i })).toBeNull();
 	expect(legacy.queryByText(/^Lv\./)).toBeNull();
 	expect(legacy.getByText("P1")).toBeTruthy();
+	// #1202 review: the level sits above the photo, in the flow, not over it.
+	const photo = blueTop.querySelector<HTMLElement>("[data-part=photo]");
+	const level = photo?.firstElementChild as HTMLElement | null;
+	expect(level?.hasAttribute("data-level")).toBe(true);
+	expect(level?.className).not.toMatch(/\babsolute\b/);
+	expect(level?.nextElementSibling?.querySelector("[data-dim]")).toBeTruthy();
+});
+
+test("#1202 review: the champion is not named again under the player; its badge and the tooltip name it", async () => {
+	await render();
+	for (const [index, cell] of playerCells("blue").entries()) {
+		const name = cell.querySelector<HTMLElement>("[data-part=name]");
+		if (!name) throw new Error("missing name");
+		expect(within(name).queryByText(`Champ ${index}`)).toBeNull();
+		expect(name.dataset.tooltip).toBe(`Champ ${index}`);
+		expect(
+			within(cell).getByRole("img", { name: `Champ ${index}` }),
+		).toBeTruthy();
+	}
 });
 
 test("each lane player sits in fixed tracks: photo and champion at the outer edge, name next to them", async () => {
