@@ -463,6 +463,47 @@ TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
 ' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
 ```
 
+#### Daño por minuto por rol (#1132, 09-12-2026)
+
+Pedido por el usuario el 07-12. El daño por minuto (DPM) del sim se alejaba del pro en dos cosas: el support hacía un 14 % de más y la dispersión de todos los roles era estrecha. Dos causas: el 10 % «por actuación» del reparto arrastraba cada cuota hacia el 20 % (más al support, menos al ADC), y el daño del equipo bajaba con la duración (2.655 por minuto en partidas de menos de 25 min y 2.279 en las de más de 38; el pro, de 2.515 a 2.945), porque casi todo salía de las bajas y las peleas.
+
+Todo sale del mismo snapshot de Leaguepedia (4.756 equipos de seis ligas, 2026), sin ajustar a la semilla:
+
+| Pieza | Diseño |
+| --- | --- |
+| Daño del equipo | Regresión pro por mínimos cuadrados sobre el marcador: 360,69 por minuto + 36,847 por minuto² + 1.443 por baja + 468 por muerte + 278 por asistencia. Explica el 56 % de la varianza del DPM del equipo y su subida con la duración. Sustituye a la fórmula anterior (bajas, asistencias, muertes, peleas y 150 por minuto y jugador) |
+| Día del equipo | Lo que el marcador no explica (composición, el día) va del −18,7 % al +19,8 % (P10–P90). Lo pone la tirada de forma del equipo (`Form.team`): ±24,08 % en el borde de la tirada |
+| Reparto | La cuota de cada jugador es el peso de su rol y tipo (#326) por su **actuación**, y se normaliza para que la suma sea el daño del equipo. Sustituye al 90 / 10 de #347 |
+| Actuación | 1 + pendiente de bajas × (su cuota de bajas − la pro de su rol y tipo) + pendiente de asistencias × (sus asistencias por baja del equipo − la pro de su rol y tipo) + el día. Pendientes del mismo ajuste por rol: bajas 0,63 / 0,84 / 0,64 / 0,62 / 0,91 y asistencias 0,25 / 0,25 / 0,28 / 0,24 / 0,07 (top, jungla, mid, ADC, support). Nunca baja del 10 % (la línea pro más baja hace el 13,5 % de lo esperado) |
+| Día del jugador | Bajas y asistencias explican solo el 6–20 % de la varianza de la cuota pro; el resto (campeón, matchup, el día) va del −24 al −33 % al +25 a +37 % según el rol. Lo pone la tirada de forma de cada jugador (#770), ya ensanchada o estrechada por su constancia. Cada factor (de 0,49 a 0,58 en el borde de una tirada normal) da ese P10–P90 a la cuota ya normalizada, con las tiradas de los titulares reales del rol (constancia media 72) |
+| Asistencias por tipo | La pro de cada rol y tipo, como las bajas: un mid tanque asiste en el 52 % de las bajas y uno mago en el 37 %. Con la media del rol, el tanque contaba dos veces lo que ya trae su cuota |
+| Sin azar nuevo | Las dos tiradas de forma ya existían; el daño no decide disputas. Solo cambian `damage` y `rating` de `match.ended` |
+| Nota | Con la cuota más abierta, la escala cóncava baja la media: las referencias del daño de top, mid y ADC se vuelven a fijar con el método de #348 (800 partidas de los pools real y de control): 2.175 (antes 2.215), 2.275 (2.425) y 2.412 (2.615) |
+
+**Banda nueva K47** (1.000 partidas por pool, pools real y de campeones reales, como las bandas por tipo: el pro es el de sus tipos y los demás pools draftean campeones ficticios): por rol, la mediana del DPM a ≤ 5 % del pro y P10 y P90 a ≤ 10 %.
+
+| DPM P10 / mediana / P90 | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- |
+| Pro | 347 / 590 / 876 | 248 / 428 / 686 | 410 / 640 / 935 | 454 / 732 / 1.104 | 112 / 195 / 334 |
+| Antes, pool real (`SIM_VERSION` 35) | 399 / 554 / 760 | 315 / 431 / 577 | 442 / 608 / 816 | 498 / 677 / 894 | 153 / 225 / 320 |
+| Después, pool real | 376 / 596 / 856 | 261 / 427 / 653 | 414 / 631 / 922 | 463 / 707 / 1.033 | 116 / 202 / 326 |
+
+Desviación frente al pro, P10 / mediana / P90, en el pool real: top +8,4 / +1,0 / −2,3 %; jungla +5,2 / −0,2 / −4,8; mid +1,0 / −1,4 / −1,4; ADC +2,0 / −3,4 / −6,4; support +3,6 / +3,6 / −2,4. En el de campeones reales, todo a ≤ 5,4 %. El DPM del equipo queda en 1.978 / 2.613 / 3.375 (pro 1.909 / 2.658 / 3.478) y sube con la duración: 2.474 de mediana en partidas de menos de 25 min y 2.881 en las de más de 38. El support ya no hace más daño que el pro: su cuota media es del 7,7 % (pro 7,9 %; antes 8,7 %).
+
+El resto de la calibración da el mismo veredicto que antes (4.000 partidas en las bandas cercanas al límite): el daño no decide disputas, así que ganador, duración, bajas, oro y objetivos no cambian. K7 por rol y por tipo, K7 duración y K8 siguen en verde en los cuatro pools.
+
+```sh
+# DPM por rol (P10, mediana, P90) y regresión del daño del equipo (desde la raíz).
+TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
+  def pct($v; $p): $v[(($v|length) * $p) | floor];
+  [.[].games[] | select(.lengthSeconds > 0) | .lengthSeconds as $s | (.lines | group_by(.team)) as $teams
+    | select(($teams|length)==2 and all($teams[]; (map(.role)|sort)==["bot","jungle","mid","support","top"]))
+    | $teams[][] | {role, dpm: (.damageToChampions * 60 / $s)}]
+  | group_by(.role) | map((map(.dpm)|sort) as $v | {role: .[0].role,
+      p10: (pct($v; 0.1)|round), p50: (pct($v; 0.5)|round), p90: (pct($v; 0.9)|round)})
+' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+```
+
 ### Bandas observadas en competición
 
 Leaguepedia (CC BY-SA 3.0), [snapshot versionado](../../packages/core/content/real/LICENSE) del commit `e0c27bd`. CBLOL, LCK, LCP, LCS, LEC y LPL aportan **2.378 partidas distintas** del 14 de enero al 10 de octubre de 2026 y **4.756 equipos-partida** con cinco roles completos. Cada equipo-partida pesa igual. Los cuatro campos de `ScoreboardPlayers` están completos (`Kills`, `Assists`, `DamageToChampions`, `Gold`). Se excluyen 13 equipos con cero bajas al calcular cuota de bajas y KP. KP es (bajas + asistencias) dividido por bajas del equipo.
