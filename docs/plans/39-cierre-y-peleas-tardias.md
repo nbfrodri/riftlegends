@@ -70,7 +70,7 @@ Una pelea son las muertes separadas por 15 s como mucho (la definición de K20 y
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | D1 | **Sustituye a E9.** Con un inhibidor del rival caído y desde el minuto 21, un empuje puede tomar torres del nexo, el nexo y otro inhibidor. Su probabilidad es la de siempre multiplicada por la parte de defensores que no están vivos: (5 − vivos) / 5 | Con los cinco vivos, nada cae; con cero, la probabilidad de siempre |
-| D2 | **El primer inhibidor no cambia** (E8): solo cae cerca de cerrar, como hoy | Minutos 20 y 21 |
+| D2 | **El primer inhibidor no cambia sin barón** (E8): solo cae cerca de cerrar, como hoy. Con barón, lo cambia R4 (§9) | Minutos 20 y 21 |
 | D3 | **Sin tiradas nuevas:** un empuje consume las mismas tiradas que hoy; solo cambia la probabilidad (E7) | Golden de la semilla 42 regenerado, mismo número de tiradas |
 
 ### Peleas (`packages/core/match/contests/fights.ts`)
@@ -214,7 +214,7 @@ Momento de referencia: cae el primer inhibidor del ganador. «Rama» es `sim/119
 | Defensores vivos: 0–2 / 3 / 4–5 | 53 / 12 / 35 % | 61 / 36 / 3 % | 52 / 46 / 2 % |
 | Acaba en ≤ 30 s con 0 / 1 / 2 / 3 defensores vivos | 90 / 77 / 44 / 18 % | 83 / 71 / 59 / 9 % | 37 / 20 / 10 / 2 % |
 | Con 4 muertos, segundos hasta tener 3 defensores vivos (P50) | 22 | 19 | 19 |
-| Primer inhibidor contra 4–5 defensores con barón | 82 % | — | — |
+| De los primeros inhibidores contra 4–5 defensores (35 % del total en el pro), los tomados con barón | 82 % | — | — |
 | Barón que acaba en inhibidor antes de perder el buff | 51 % | 34 % | 38 % |
 | Acaba en 60 s con ventaja de oro < 3.000 / ≥ 10.000 | 49 / 73 % | 46 / 48 % | 14 / 8 % |
 
@@ -248,7 +248,7 @@ Lo que **no** se propone:
 
 | Decisión | Antes → después |
 | --- | --- |
-| Plan 38, E6 y C1 (alcance del cierre) | Cerrar exige 2 defensores vivos o menos en cada intento → un cierre empezado con la base abierta sigue contra 3 (R1) |
+| Plan 38, E6 y C1 (alcance del cierre) | Cerrar exige 2 defensores vivos o menos en cada intento, o 3 con barón, cinco atacantes vivos y más de un minuto de buff (C1) → C1 sigue igual y puede empezar un cierre; además, un cierre empezado con la base abierta sigue contra 3 aunque no haya barón (R1) |
 | Plan 39, N2 | Las torres del nexo usan `cost.tower` → regla propia de 8 s (R2) |
 | Plan 38, E4 y E5 (ritmo de los empujes) | `TAKE` calibrada con K39 y K11 → además, con las torres por minuto pro de los minutos 16–25 (R3) |
 | Plan 38, E8, y plan 39, D1 (con barón) | Ni con barón cae un inhibidor contra 4–5 defensores → con barón, sí, al ritmo pro (R4) |
