@@ -1672,7 +1672,7 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Jungla (21,28) | 13,2 / 13,4 / 13,5 / 13,6 | 13,2 / 13,4 / 13,5 / 13,5 |
 | Mid (18,68) | 24,1 / 24,5 / 24,3 / 24,3 | 24,1 / 24,4 / 24,3 / 24,3 |
 
-**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`, aprobado por el usuario el 09-12) hasta [#1227](https://github.com/nbfrodri/riftlegends/issues/1227): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks.
+**Cerrado en #1227.** Top, jungla y mid quedaban fuera de la banda de muertes: el jungla solo moría en peleas, donde las víctimas se sorteaban por igual, y top y mid además en su duelo y en los ganks. Ver [Víctimas de peleas y ganks por rol](#víctimas-de-peleas-y-ganks-por-rol-1227-09-12-2026).
 
 **Referencias de la nota** (método de #348: la media de la simulación puntúa 60 en cada métrica; 800 partidas de los pools real y de control). Las de muertes del apoyo y la jungla seguían en lo que se moría en #348 (1,1 por 30 min; hoy 2,55 y 1,81). #1132 rehace las de daño en otra rama:
 
@@ -1704,3 +1704,50 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | real | 57,5 (5,03) | 58,5 / 60,4 / 59,4 / 60,6 / 61,7 (3,2) |
 
 **Calibración completa en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; `main` frente a esta rama). Bloque 0: todo en verde en los dos. Los bloques 4.000 y 8.000 dan el mismo veredicto que `main` en cada banda: K16 P90 ya se salía en `main` (bloque 4.000, 20.044 a 20.915; en la rama, 20.082 a 20.920), y lo mismo K18 en tres pools y K21 «cierre tras ace» en real-champions (bloque 8.000: 12,7 en `main` y 12,5 en la rama, límite 12). Única diferencia: en el pool real del bloque 4.000, las muertes del top caen dentro de la banda, y su `test.fails` avisa.
+
+### Víctimas de peleas y ganks por rol (#1227, 09-12-2026)
+
+En las peleas y los ganks la víctima ya no se sortea por igual: cada rol muere con el peso de sus muertes pro. Cierra la banda de muertes por rol de #410 para top, jungla y mid. Aprobado por el usuario el 09-12.
+
+| Pieza | Valor |
+| --- | --- |
+| Gank | Muere un jugador de la línea atacada o el jungla del que pierde. Pesos: muertes pro antes del 14:00 a 15 s o menos de otra muerte (gank o escaramuza, no un solo kill): top 812, jungla 1.639, mid 1.041, ADC 1.405 y apoyo 1.702 (1.721 timelines de 2026). El jungla puede morir en las tres líneas y cada jugador de línea solo en la suya, así que cada jugador de línea cuenta tres veces. El jungla muere en el 40 % de los ganks a top, el 34 % a mid y el 15 % al bot |
+| Pelea | Las víctimas, sin repetir, con el peso de las muertes pro desde el 14:00: top 7.689, jungla 8.173, mid 7.120, ADC 6.597 y apoyo 7.653 |
+| Duelo de línea | Sin cambios: muere el de la línea (en el bot, el ADC o el apoyo, #410) |
+| Azar | El flujo `matchVictim` de #410. El barajado que elegía las víctimas de la pelea se sigue tirando y se descarta, así que las demás tiradas no se mueven |
+| Nota | Las referencias de muertes (el 60) se vuelven a fijar con el método de #348 (800 partidas de cada pool, real y de control), aprobado por el usuario el 09-12. El P10 y el P90 de muertes de la jungla y el apoyo salían de lo que jugaba la simulación en #348 (1,1 muertes por 30 min); ahora son los pro de las 4.756 líneas de Leaguepedia, porque con los viejos la referencia de la jungla quedaba en 392 junto al P10 de 393 y la escala daba un salto |
+| Versión | `SIM_VERSION` 37 sobre la base de #410; al fusionar, la de `main` más uno |
+
+**Referencias de muertes** (centésimas por 30 min; P10 / referencia / P90):
+
+| Rol | Antes | Después |
+| --- | --- | --- |
+| Top | 500 / 427 / 14 | 500 / 361 / 14 |
+| Jungla | 393 / 196 / 0 | 551 / 305 / 72 |
+| Mid | 503 / 415 / 30 | 503 / 346 / 30 |
+| ADC | 515 / 269 / 37 | 515 / 228 / 37 |
+| Apoyo | 389 / 338 / 0 | 542 / 252 / 74 |
+
+**Bloque 0** (1.000 partidas por pool; 4.000 en las bandas marcadas así; control / packaged / real-champions / real; base #410 → esta rama):
+
+| Banda | Base #410 | #1227 |
+| --- | --- | --- |
+| K6 muertes top (pro 20,25; distancia ≤ 3,5) | 4,8 / 4,0 / 3,8 / 4,1 | 2,3 / 1,5 / 1,3 / 1,3 |
+| K6 muertes jungla (21,28) | 8,1 / 7,9 / 7,8 / 7,8 | 0,2 / 0,1 / 0,1 / 0,0 |
+| K6 muertes mid (18,68) | 5,4 / 5,7 / 5,6 / 5,6 | 2,6 / 2,9 / 2,8 / 2,8 |
+| K6 muertes ADC (18,43) | 0,4 / 0,6 / 0,6 / 0,5 | 1,9 / 1,8 / 1,7 / 1,7 |
+| K6 muertes apoyo (21,35) | 2,5 / 2,4 / 2,3 / 2,4 | 2,7 / 2,6 / 2,5 / 2,4 |
+| K8 nota de la jungla (56–64) | 58,6 / 59,5 / 59,2 / 60,3 | 58,3 / 59,0 / 58,9 / 60,1 |
+| K18 % de pentas del ADC (≥ 50; 4.000) | 51 / 55 / 55 / 61 | 46 / 43 / 40 / 39 |
+| K16 P10 de la ventaja (≥ 2.000; 4.000) | 2.109 / 2.153 / 2.420 / 2.476 | 2.106 / 1.940 / 2.063 / 2.459 |
+| K16 P90 de la ventaja (≤ 20.000; 4.000) | 19.563 / 19.759 / 19.603 / 19.522 | 19.532 / 19.360 / 19.310 / 20.413 |
+| K6 bajas del mid P90 (distancia ≤ 6,5) | 5,5 / 3,8 / 2,6 / 2,6 | 6,6 / 3,8 / 3,3 / 3,3 |
+| K30 presión (1–6 pp, estimada) | 2,0 | 0,17 |
+
+Las 12 bandas de muertes de top, jungla y mid pasan a verde y pierden su `test.fails`. K8 vuelve a quedar como en la base.
+
+**Pendiente (en este bloque, sin tocar bandas):**
+
+- **K18.** El campeón de una racha se sortea con la cuota pro (ADC 66,8 %) por los factores de baja del equipo, y eso deja la cuota esperada del ADC en 0,49–0,54 en la base y en la rama (sondeo de las rachas 5-0 de las semillas 0 a 3.999). El sorteo usa un flujo fijo por semilla y minuto y entran unas 60–80 rachas por pool, así que el veredicto depende de qué peleas lo alcanzan. #1227 no cambia el mecanismo: la banda estaba en el límite antes.
+- **K30.** Con 600 parejas, cada partida cambia la medida en 0,17 pp. En bloques de 600 semillas la base da 2,0 / 0,7 / 1,7 / 0,8 / 2,2 (media 1,5) y la rama 0,2 / 1,7 / 1,3 / 1,0 / 1,8 (media 1,2). La base también baja de 1 en dos de cinco bloques.
+- **K16 y K6 bajas del mid P90.** Ya fallaban en la base en los bloques 4.000 u 8.000 (ver #410).
