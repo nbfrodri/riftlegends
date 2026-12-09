@@ -89,7 +89,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 			>
 				<span
 					data-dim
-					className={`flex ${fade} ${cooling ? "grayscale opacity-40" : ""}`}
+					className={`flex ${fade} ${cooling ? "grayscale brightness-75" : ""}`}
 				>
 					<SpellIcon spell={spell.id} size="size-(--spell)" />
 				</span>
@@ -175,7 +175,7 @@ function UltBadge({
 			>
 				<span
 					data-dim
-					className={`flex ${fade} ${cooling ? "grayscale opacity-40" : ""}`}
+					className={`flex ${fade} ${cooling ? "grayscale brightness-75" : ""}`}
 				>
 					<UltIcon champion={champion} name={championName} size="size-full" />
 				</span>
