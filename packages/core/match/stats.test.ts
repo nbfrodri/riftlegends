@@ -24,6 +24,11 @@ const ids = (prefix: string) =>
 		Role,
 		string
 	>;
+/** No champion data: each role keeps its pro damage share (#326). */
+const noKinds = Object.fromEntries(ROLES.map((r) => [r, null])) as Record<
+	Role,
+	null
+>;
 const visionOf = (value: number) =>
 	Object.fromEntries(ROLES.map((r) => [r, value])) as Record<Role, number>;
 const teams: Teams = {
@@ -31,12 +36,14 @@ const teams: Teams = {
 		team: "forge",
 		players: ids("b"),
 		champions: ids("bc"),
+		kinds: noKinds,
 		vision: visionOf(60),
 	},
 	red: {
 		team: "shoal",
 		players: ids("r"),
 		champions: ids("rc"),
+		kinds: noKinds,
 		vision: visionOf(60),
 	},
 };
@@ -176,12 +183,14 @@ function playGame(seed: number) {
 			team: blue.team,
 			players: blue.players,
 			champions: champions(blue.players),
+			kinds: blue.kinds,
 			vision: blue.vision,
 		},
 		red: {
 			team: red.team,
 			players: red.players,
 			champions: champions(red.players),
+			kinds: red.kinds,
 			vision: red.vision,
 		},
 	};

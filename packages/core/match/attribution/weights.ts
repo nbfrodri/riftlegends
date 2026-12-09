@@ -1,19 +1,28 @@
-import type {
-	ARCHETYPES,
-	PlayerAttribute,
-	Role,
+import {
+	type AiContent,
+	type ARCHETYPES,
+	type PlayerAttribute,
+	ROLES,
+	type Role,
 } from "@rift-legends/contracts";
 import { clamp } from "../../math/int";
+import { type ChampionKind, championKind, killFactor } from "../champion-kind";
 
 type Archetype = (typeof ARCHETYPES)[number];
 
-/** Base weights per role, in order top, jungle, mid, bot, support (plan 08, R1). */
+/**
+ * Base weights per role, in order top, jungle, mid, bot, support (plan 08,
+ * R1), in tenths. Since #326 they carry the pros' mean of the archetype
+ * factor they had before (top 36 × 1.048, jungle 34 × 1.195, mid 50 × 1.045,
+ * bot 64 × 1.192, support 10 × 0.830): the kind factor that replaced it
+ * averages 1 over the pros.
+ */
 export const KILL_BASE: Readonly<Record<Role, number>> = {
-	top: 36,
-	jungle: 34,
-	mid: 50,
-	bot: 64,
-	support: 10,
+	top: 377,
+	jungle: 406,
+	mid: 523,
+	bot: 763,
+	support: 83,
 };
 export const ASSIST_BASE: Readonly<Record<Role, number>> = {
 	top: 8,
@@ -23,8 +32,6 @@ export const ASSIST_BASE: Readonly<Record<Role, number>> = {
 	support: 400,
 };
 
-const KILL_FAVOURS: readonly Archetype[] = ["carry", "hypercarry", "dive"];
-const KILL_OPPOSES: readonly Archetype[] = ["utility", "peel"];
 const ASSIST_FAVOURS: readonly Archetype[] = ["engage", "peel", "utility"];
 const ASSIST_OPPOSES: readonly Archetype[] = ["carry", "hypercarry"];
 
@@ -56,21 +63,50 @@ const attributeFactor = (a: number, b: number) =>
 
 /**
  * Integer weights of a role to score or to help a kill: the role's base times
- * the archetype and attribute factors (each in thousandths).
+ * a champion and an attribute factor (each in thousandths). To score, the
+ * champion counts by its kind, as often as the pros of that kind score
+ * (#326); to assist, by its archetypes.
  */
 export function roleWeights(
 	role: Role,
 	archetypes: readonly Archetype[],
 	attributes: Attributes,
+	kind: ChampionKind | null = null,
 ) {
 	return {
 		kill:
 			KILL_BASE[role] *
-			archetypeFactor(archetypes, KILL_FAVOURS, KILL_OPPOSES) *
+			killFactor(role, kind) *
 			attributeFactor(attributes.mechanics, attributes.positioning),
 		assist:
 			ASSIST_BASE[role] *
 			archetypeFactor(archetypes, ASSIST_FAVOURS, ASSIST_OPPOSES) *
 			attributeFactor(attributes.communication, attributes.teamfight),
 	};
+}
+
+/**
+ * The kind of each role's champion and the weights of each role to score and
+ * to assist a kill, for one side (#326, #346).
+ */
+export function sideWeights(
+	champions: ReadonlyMap<string, AiContent["champions"][number]>,
+	roles: Readonly<Record<Role, string>>,
+	roster: readonly Attributes[],
+) {
+	const per = <T>(of: (role: Role, i: number) => T) =>
+		Object.fromEntries(ROLES.map((role, i) => [role, of(role, i)])) as Record<
+			Role,
+			T
+		>;
+	const kinds = per((role) => championKind(champions.get(roles[role])));
+	const attribution = per((role, i) =>
+		roleWeights(
+			role,
+			champions.get(roles[role])?.archetypes ?? [],
+			roster[i] as Attributes,
+			kinds[role],
+		),
+	);
+	return { kinds, attribution };
 }
