@@ -153,6 +153,18 @@ describe("side choice (U2)", () => {
 		expect(
 			within(history).getByRole("img", { name: "Chose side" }),
 		).toBeTruthy();
+		// The decided map says who has first and who has last pick.
+		const row = within(history).getByRole("row", { name: /Game 1/ });
+		const [blue, red] = within(row).getAllByRole("cell");
+		const teams = [blue, red].map((cell) => ({
+			text: cell?.textContent ?? "",
+		}));
+		expect(
+			teams.filter(({ text }) => text.includes("First pick")),
+		).toHaveLength(1);
+		expect(teams.filter(({ text }) => text.includes("Last pick"))).toHaveLength(
+			1,
+		);
 	});
 });
 
@@ -302,8 +314,13 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 		const cells = within(row).getAllByRole("cell");
 		for (const [index, side] of (["blue", "red"] as const).entries()) {
 			const cell = within(cells[index] as HTMLElement);
+			// #1264: the team is a logo named after it, and each cell says who
+			// had first and last pick (blue in both maps with this seed).
+			const name = started[side] === "forge" ? "Forge" : "Shoal";
+			expect(cell.getByRole("img", { name })).toBeTruthy();
+			expect(cells[index]?.textContent).not.toContain(name);
 			expect(
-				cell.getByText(started[side] === "forge" ? "Forge" : "Shoal"),
+				cell.getByText(side === "blue" ? "First pick" : "Last pick"),
 			).toBeTruthy();
 			expect(Boolean(cell.queryByRole("img", { name: "Winner" }))).toBe(
 				started[side] === ended.winner,
