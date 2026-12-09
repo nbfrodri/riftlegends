@@ -102,13 +102,21 @@ function PlayedBy(props: {
 }) {
 	const { t } = useTranslation();
 	const { options } = useDraftSession();
-	const id = useId();
 	return (
 		<div className="flex min-w-0 flex-col gap-1.5 short:gap-1">
-			<h3 id={id} className="font-bold">
-				{t("draft.side.playedBy", { team: teamName(options, props.team) })}
+			<h3 className="font-bold">
+				<NamedCrest
+					id={props.team}
+					name={teamName(options, props.team)}
+					className="h-6 w-8"
+				/>
 			</h3>
-			<ul aria-labelledby={id} className="flex flex-col gap-1 short:gap-0">
+			<ul
+				aria-label={t("draft.side.playedBy", {
+					team: teamName(options, props.team),
+				})}
+				className="flex flex-col gap-1 short:gap-0"
+			>
 				{props.games.map(({ game, champions }) => {
 					const playedIn = t("draft.side.playedIn", { game });
 					return (

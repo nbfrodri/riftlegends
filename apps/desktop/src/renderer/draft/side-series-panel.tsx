@@ -1,5 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
-import { MousePointer2, Trophy } from "lucide-react";
+import { MousePointer2 } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { GameResult } from "./result-data";
@@ -41,13 +41,6 @@ function SideCells({
 							className="size-3.5 shrink-0 text-muted"
 						/>
 					)}
-					{map.winner === team && (
-						<Trophy
-							role="img"
-							aria-label={t("draft.result.recap.winner")}
-							className="ml-auto size-4 shrink-0 text-action"
-						/>
-					)}
 				</span>
 			</td>
 		);
@@ -63,7 +56,7 @@ export function SideSeriesPanel(props: {
 	games: readonly GameResult[];
 }) {
 	const { t } = useTranslation();
-	const { view, firstPickers } = useDraftSession();
+	const { view, firstPickers, options } = useDraftSession();
 	const id = useId();
 	if (!view) return null;
 	const { rules, games } = props;
@@ -117,7 +110,7 @@ export function SideSeriesPanel(props: {
 			>
 				<thead>
 					<tr className="text-muted">
-						<th scope="col" className={`w-[30%] font-medium ${cell}`}>
+						<th scope="col" className={`w-[22%] font-medium ${cell}`}>
 							{t("draft.result.recap.map")}
 						</th>
 						<th scope="col" className={`text-side-blue ${cell}`}>
@@ -125,6 +118,9 @@ export function SideSeriesPanel(props: {
 						</th>
 						<th scope="col" className={`text-side-red ${cell}`}>
 							{t("draft.side.column.red")}
+						</th>
+						<th scope="col" className={`font-medium ${cell}`}>
+							{t("draft.result.recap.winner")}
 						</th>
 					</tr>
 				</thead>
@@ -135,6 +131,13 @@ export function SideSeriesPanel(props: {
 								{t("draft.score.game", { game: map.game })}
 							</th>
 							<SideCells map={map} first={firstPickers[map.game]} />
+							<td className={cell}>
+								<NamedCrest
+									id={map.winner}
+									name={teamName(options, map.winner)}
+									className="h-5 w-7"
+								/>
+							</td>
 						</tr>
 					))}
 					<tr aria-current="step" className="border-line border-t bg-surface">
@@ -154,6 +157,7 @@ export function SideSeriesPanel(props: {
 								first={currentFirst}
 							/>
 						)}
+						<td className={cell} />
 					</tr>
 				</tbody>
 			</table>
@@ -162,10 +166,6 @@ export function SideSeriesPanel(props: {
 					<span className="inline-flex items-center gap-1.5">
 						<MousePointer2 aria-hidden="true" className="size-3.5" />
 						{t("draft.side.choseSide")}
-					</span>
-					<span className="inline-flex items-center gap-1.5">
-						<Trophy aria-hidden="true" className="size-3.5 text-action" />
-						{t("draft.result.recap.winner")}
 					</span>
 				</p>
 			)}
