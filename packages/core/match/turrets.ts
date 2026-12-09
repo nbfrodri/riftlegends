@@ -62,6 +62,15 @@ export const SIEGE_MINUTE = 8;
 const minuteOf = (at: number) => max(1, idiv(at, 60));
 
 /**
+ * Seconds the siege of a nexus tower of effective `health` takes at any
+ * minute, with `base` those of a whole one (N1, plan 39, #1192): rounded
+ * down and never under 1.
+ */
+export function nexusTowerSeconds(base: number, health: number) {
+	return max(1, idiv(base * health, REFERENCE));
+}
+
+/**
  * Seconds a siege of effective `health` takes at second `at` of the game
  * (E2), with `base` the seconds of a nexus tower at minute `SIEGE_MINUTE`,
  * rounded down and never under 1.

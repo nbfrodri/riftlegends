@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import { createRng } from "../rng/streams";
-import { stepWindow } from "./contests/conversion";
+import { stepWindow, structureCost } from "./contests/conversion";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 
@@ -20,7 +20,7 @@ import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
 import { gameSecond, startPlayers } from "./player-state";
 import { applyEvents, createMatch, type MatchState, other } from "./state";
-import { effectiveHealth, siegeSeconds, structureSeconds } from "./turrets";
+import { structureSeconds } from "./turrets";
 
 const base = lazy(() => createMatch(matchSetup()));
 const { rules } = fictionalMatchContent;
@@ -66,9 +66,14 @@ function fight(
 
 const at = (minute: number, second: number) => gameSecond(minute, second);
 
-/** Seconds the siege of a tower of `tier` takes at second `now` of the game (plan 38). */
+/** Seconds the siege of a tower of `tier` takes at second `now` of the game (plans 38 and 39). */
 const seconds = (tier: 1 | 2 | 3 | 4, now: number, rebuilt = false) =>
-	siegeSeconds(COST.tower, effectiveHealth(tier, now, rebuilt), now);
+	structureCost(
+		COST,
+		{ kind: "tower", tier },
+		{ nexusTowers: [rebuilt ? 1 : 0, 0] },
+		now,
+	);
 
 /** The state with the rival of the window down until it ends, as a won fight leaves it. */
 const dead = (state: MatchState): MatchState => {

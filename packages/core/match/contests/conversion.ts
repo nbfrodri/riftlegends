@@ -12,7 +12,12 @@ import {
 	type MatchState,
 	other,
 } from "../state";
-import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
+import {
+	effectiveHealth,
+	nexusTowerSeconds,
+	siegeSeconds,
+	structureSeconds,
+} from "../turrets";
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
@@ -83,10 +88,28 @@ function costOf(
 	at: number,
 ) {
 	if (taken.kind === "objective") return cost[taken.objective];
-	const { next } = taken;
-	if (next.kind !== "tower") return structureSeconds(cost[next.kind], at);
-	const rebuilt = next.tier === 4 && rebuiltNexusTower(loser.nexusTowers, at);
-	return siegeSeconds(cost.tower, effectiveHealth(next.tier, at, rebuilt), at);
+	return structureCost(cost, taken.next, loser, at);
+}
+
+/**
+ * Seconds the siege of `next` takes at second `at` of the game. The towers of
+ * the lanes and the inhibitor go faster with the minute (E2); the nexus
+ * towers and the nexus do not: in pro games the last inhibitor to the nexus
+ * takes about 25 s at any game length (N1, plan 39, #1192).
+ */
+export function structureCost(
+	cost: Conversion["cost"],
+	next: Target,
+	loser: Pick<Loss, "nexusTowers">,
+	at: number,
+) {
+	if (next.kind === "nexus") return cost.nexus;
+	if (next.kind === "inhibitor") return structureSeconds(cost.inhibitor, at);
+	if (next.tier < 4) {
+		return siegeSeconds(cost.tower, effectiveHealth(next.tier, at), at);
+	}
+	const rebuilt = rebuiltNexusTower(loser.nexusTowers, at);
+	return nexusTowerSeconds(cost.tower, effectiveHealth(4, at, rebuilt));
 }
 
 /**
