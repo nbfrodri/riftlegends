@@ -38,7 +38,10 @@ export const WEIGHTS: Record<Role, Partial<Record<Metric, number>>> = {
  * the simulated mean would score under 60 on a bent scale (more room above the
  * reference than below it), so it is set where the mean of the simulation
  * scores 60 (#348; all of them refitted with 800 games of the real and the
- * control pools on 2026-12-09, #410, except vision, the pros' mean).
+ * control pools on 2026-12-09, #410, except vision, the pros' mean; the
+ * deaths again once fights and ganks pick their victims by role, #1227).
+ * The jungle's and the support's death P10 and P90 came from what the sim of
+ * #348 played; they are the pros' since #1227, now that both die like them.
  * Shares are per 10,000 of the team (or of the chances); assists and deaths
  * are hundredths per 30 minutes; vision is the vision score per 30 minutes.
  */
@@ -46,28 +49,28 @@ export const ANCHORS: Record<Role, Partial<Record<Metric, Anchors>>> = {
 	top: {
 		damage: { low: 1469, mid: 2252, high: 3054 },
 		pressure: { low: 0, mid: 4479, high: 10_000 },
-		deaths: { low: 500, mid: 427, high: 14 },
+		deaths: { low: 500, mid: 361, high: 14 },
 	},
 	jungle: {
 		kp: { low: 5000, mid: 6683, high: 9333 },
 		objectives: { low: 0, mid: 4472, high: 10_000 },
-		deaths: { low: 393, mid: 196, high: 0 },
+		deaths: { low: 551, mid: 305, high: 72 },
 		vision: { low: 40, mid: 54, high: 69 },
 	},
 	mid: {
 		damage: { low: 1755, mid: 2430, high: 3231 },
 		kills: { low: 417, mid: 1780, high: 4545 },
-		deaths: { low: 503, mid: 415, high: 30 },
+		deaths: { low: 503, mid: 346, high: 30 },
 	},
 	bot: {
 		damage: { low: 2003, mid: 2614, high: 3650 },
 		kills: { low: 833, mid: 2636, high: 5000 },
-		deaths: { low: 515, mid: 269, high: 37 },
+		deaths: { low: 515, mid: 228, high: 37 },
 	},
 	support: {
 		kp: { low: 5000, mid: 6270, high: 9444 },
 		assists: { low: 107, mid: 817, high: 1478 },
-		deaths: { low: 389, mid: 338, high: 0 },
+		deaths: { low: 542, mid: 252, high: 74 },
 		vision: { low: 103, mid: 127, high: 151 },
 	},
 };
