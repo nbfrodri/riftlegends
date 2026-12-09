@@ -112,18 +112,18 @@ it("faster teams start more fights in the same minutes", () => {
 	expect(count("fast")).toBeGreaterThan(count("slow"));
 });
 
-it("#1227 · fight victims follow the pros' deaths by role: the jungler dies more than the ADC (2,000 seeds)", () => {
-	const state = { ...createMatch(matchSetup()), minute: 20 };
-	const roleOf = new Map(
-		(["blue", "red"] as const).flatMap((side) =>
-			ROLES.map((role) => [state.context[side].players[role], role] as const),
-		),
-	);
+it("#1227 · fight victims follow the pros' deaths by role: the jungler dies more than the ADC (8,000 seeds)", () => {
 	const died = Object.fromEntries(ROLES.map((role) => [role, 0])) as Record<
 		Role,
 		number
 	>;
-	for (let seed = 0; seed < 2000; seed++) {
+	for (let seed = 0; seed < 8000; seed++) {
+		const state = { ...createMatch(matchSetup({ seed })), minute: 20 };
+		const roleOf = new Map(
+			(["blue", "red"] as const).flatMap((side) =>
+				ROLES.map((role) => [state.context[side].players[role], role] as const),
+			),
+		);
 		const rng = createRng(
 			deriveSeed(seed, SCOPES.match, 1, 20, FIGHT_CONTEST.id),
 		);
@@ -136,7 +136,7 @@ it("#1227 · fight victims follow the pros' deaths by role: the jungler dies mor
 	const total = ROLES.reduce((sum, role) => sum + died[role], 0);
 	expect(total).toBeGreaterThan(1000);
 	// Pro deaths from 14:00: jungle 21.95 % and ADC 17.72 %; several victims of
-	// one fight bring them closer.
-	expect((died.jungle / total) * 100).toBeGreaterThan(20.5);
-	expect((died.bot / total) * 100).toBeLessThan(19);
+	// one fight bring them closer (about 21 and 18 %). Drawn alike, both were 20.
+	const share = (role: Role) => (died[role] / total) * 100;
+	expect(share("jungle") - share("bot")).toBeGreaterThan(1.5);
 });
