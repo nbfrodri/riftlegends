@@ -1647,13 +1647,13 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 | --- | --- | --- |
 | C1 | CS = oro de farmeo × CS pro por minuto del rol / farmeo del rol en un minuto, redondeado a par. | Cero sin farmeo o con un rol que no farmea; medio exacto (0,5 y 1,5). |
 | C2 | Propiedad: más oro de farmeo nunca da menos CS. | Cualquier rol y farmeo por minuto. |
-| C3 | Diez minutos vivo sin disputas de línea son diez minutos del CS pro de cada rol, sea cual sea el atributo de farmeo. Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner. | Muerte que cruza el minuto; nexo a mitad de minuto. |
+| C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
 | C4 | El resultado lee el CS de cada jugador del último snapshot (el segundo del nexo) y la tabla muestra CS y CS/min con una cifra decimal, en ES y EN. Sin CS, una raya. Cabe en 1280×720. | Partida de 26 min; jugador sin snapshot. |
 | K42 | CS por minuto de cada rol. La media está anclada a la pro por construcción (≤ 5 %: solo vigila que muertes y líneas no la desplacen). Lo que de verdad mide: P10–P90 dentro del rango pro; quien gana más disputas de su línea farmea más por minuto que su rival (top, mid, ADC y support), y quien muere menos que la mediana de su rol farmea más que quien muere más. | Cuatro pools, 1.000 partidas; más de 100 pares o jugadores por grupo. |
 
 ### Diseño
 
-**Oro de farmeo.** Por jugador: su parte del ingreso pasivo (`FARM_SHARE`) por los minutos jugados, menos lo que no farmea muerto (#528), más lo que le pagan las disputas de su línea aparte de las bajas (top, mid y bot: 80 % ADC y 20 % apoyo). Lo lleva el mismo libro que el oro de cada jugador (`trackPlayerStats`).
+**Oro de farmeo.** Por jugador: su parte del ingreso pasivo (`FARM_SHARE`) por los minutos jugados, menos lo que no farmea muerto (#528), más el farmeo de las disputas de su línea que gana (150 de oro; en bot, 80 % ADC y 20 % apoyo). El oro de una baja (la baja, el extra en solitario o la bolsa de asistencia que nadie se lleva) no es farmeo. La economía paga entero el último minuto; el CS solo cuenta los segundos jugados. Lo lleva el mismo libro que el oro de cada jugador (`trackPlayerStats`).
 
 **De oro a CS (`creep-score.ts`).** `CS = oro de farmeo × CSM pro del rol / farmeo del rol en un minuto`, en enteros y redondeo a par. El CSM pro (centésimas) sale de Leaguepedia, 4.756 líneas por rol de seis ligas (`CS × 60 / lengthSeconds`):
 
@@ -1668,19 +1668,19 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 
 **UI.** En «Todas las estadísticas», tras K/D/A: «CS» con el icono de súbditos y «CS/min» con una cifra decimal (como DPM), con su nombre en la cabecera de cada equipo.
 
-### Resultado (`SIM_VERSION` 37, 1.000 partidas por pool)
+### Resultado (`SIM_VERSION` 37, 1.000 partidas por pool, tras la revisión del PR)
 
-K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,44, jungla 6,84, mid 8,90, ADC 9,74 y apoyo 1,08, a ≤ 3 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
+K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,31, jungla 6,75, mid 8,77, ADC 9,61 y apoyo 1,07, a ≤ 4 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
 
 | Rol | Gana su línea / la pierde | Muere menos / más que la mediana |
 | --- | --- | --- |
-| Top | 8,69 / 8,18 | 8,80 / 8,14 |
-| Jungla | — | 7,04 / 6,60 |
-| Mid | 9,17 / 8,65 | 9,26 / 8,59 |
-| ADC | 9,92 / 9,56 | 10,09 / 9,44 |
-| Apoyo | 1,09 / 1,07 | 1,11 / 1,05 |
+| Top | 8,55 / 8,07 | 8,64 / 8,02 |
+| Jungla | — | 6,93 / 6,52 |
+| Mid | 9,02 / 8,52 | 9,10 / 8,47 |
+| ADC | 9,79 / 9,44 | 9,94 / 9,32 |
+| Apoyo | 1,08 / 1,06 | 1,09 / 1,04 |
 
- La dispersión es más estrecha que la pro (top P10–P90 7,94–8,92 frente a 7,29–9,74): como en K17, el oro de farmeo no recoge toda la variación de un jugador entre partidas. Los otros pools dan lo mismo a ±0,02. Goldens, `SIM_VERSION` y el resto de bandas, sin cambios.
+ La dispersión es más estrecha que la pro (top P10–P90 7,85–8,75 frente a 7,29–9,74): como en K17, el oro de farmeo no recoge toda la variación de un jugador entre partidas. Los otros pools dan lo mismo a ±0,02. Antes de la revisión del PR, la baja de una disputa de línea contaba como farmeo y el último minuto entero como jugado: las medias eran 0,1–0,13 más altas. Goldens, `SIM_VERSION` y el resto de bandas, sin cambios.
 
 ## Detalle movido del registro de decisiones
 
