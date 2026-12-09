@@ -1,8 +1,8 @@
 -- A fictional career as schema v8 wrote it (#1133): the career of
--- `schema-v7.sql` opened by this build before the v9 migration, so the rules
--- of its content copy pay 1,400 gold for an inhibitor and still have the
--- level curve and the haste curve that #338 replaces. Frozen: it must open
--- with every later build, migrated to the build's schema.
+-- `schema-v7.sql` opened by this build before the v9 migration, so its content
+-- copy pays 1,400 gold for an inhibitor and its rules still give the elder a
+-- time of its own (2100 s). Frozen: it must open with every later build,
+-- migrated to the build's schema.
 PRAGMA foreign_keys=OFF;
 BEGIN TRANSACTION;
 CREATE TABLE meta (

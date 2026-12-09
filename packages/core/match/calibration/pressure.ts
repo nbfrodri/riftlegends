@@ -32,11 +32,54 @@ function play(setup: MatchSetup) {
 }
 
 /**
- * Paired games of two equal control teams (K30, plan 08 #767): with the same
- * seed, team `a` plays once with its mid at `composure` and once at the
- * baseline of the pool (60), in `context` for both teams. Team `a` plays blue
- * on even seeds and red on odd ones.
+ * The paired setups of one seed (K30, plan 08 #767): with the same seed, team
+ * `a` plays once with its mid at `composure` and once at the baseline of the
+ * pool (60), in `context` for both teams. Team `a` plays blue on even seeds
+ * and red on odd ones.
  */
+export function pressureSetups(
+	seed: number,
+	composure: number,
+	context: Pick<SeriesContext, "game" | "decisive" | "stage">,
+): [low: MatchSetup, base: MatchSetup] {
+	const base = scenario(0, seed, "control");
+	const low = {
+		...base.match,
+		players: base.match.players.map((p) =>
+			p.id === `a-${PROBED}`
+				? { ...p, attributes: { ...p.attributes, composure } }
+				: p,
+		),
+	};
+	const swap = seed % 2 === 1;
+	const setup = (match: MatchSetup["match"]): MatchSetup => {
+		const blue = swap ? base.red : base.blue;
+		const red = swap ? base.blue : base.red;
+		// Team a lost the last game and b won it in a game 5; the reverse
+		// on half the seeds would only add noise to equal teams.
+		const results = (team: string) =>
+			team === "a"
+				? (["win", "loss", "win", "loss"] as const)
+				: (["loss", "win", "loss", "win"] as const);
+		const series = (team: string): SeriesContext => ({
+			...context,
+			results: results(team).slice(0, context.game - 1),
+		});
+		return {
+			...base,
+			match,
+			blue,
+			red,
+			mental: {
+				blue: mentalEdge(base.draft, match, blue, "blue", series(blue.team)),
+				red: mentalEdge(base.draft, match, red, "red", series(red.team)),
+			},
+		};
+	};
+	return [setup(low), setup(base.match)];
+}
+
+/** Paired games of two equal control teams (K30), from `pressureSetups`. */
 export function pressureProbes(
 	pairs: number,
 	composure: number,
@@ -46,40 +89,7 @@ export function pressureProbes(
 	const probed: number[] = [];
 	const mates: number[] = [];
 	for (let seed = 0; seed < pairs; seed++) {
-		const base = scenario(0, seed, "control");
-		const low = {
-			...base.match,
-			players: base.match.players.map((p) =>
-				p.id === `a-${PROBED}`
-					? { ...p, attributes: { ...p.attributes, composure } }
-					: p,
-			),
-		};
-		const swap = seed % 2 === 1;
-		const games = [low, base.match].map((match) => {
-			const blue = swap ? base.red : base.blue;
-			const red = swap ? base.blue : base.red;
-			// Team a lost the last game and b won it in a game 5; the reverse
-			// on half the seeds would only add noise to equal teams.
-			const results = (team: string) =>
-				team === "a"
-					? (["win", "loss", "win", "loss"] as const)
-					: (["loss", "win", "loss", "win"] as const);
-			const series = (team: string): SeriesContext => ({
-				...context,
-				results: results(team).slice(0, context.game - 1),
-			});
-			return play({
-				...base,
-				match,
-				blue,
-				red,
-				mental: {
-					blue: mentalEdge(base.draft, match, blue, "blue", series(blue.team)),
-					red: mentalEdge(base.draft, match, red, "red", series(red.team)),
-				},
-			});
-		});
+		const games = pressureSetups(seed, composure, context).map(play);
 		const [lowGame, baseGame] = games as [
 			ReturnType<typeof play>,
 			ReturnType<typeof play>,

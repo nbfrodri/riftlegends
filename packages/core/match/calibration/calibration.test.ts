@@ -9,7 +9,7 @@ import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
-import { pressureProbes } from "./pressure";
+import { pressureProbes, pressureSetups } from "./pressure";
 import {
 	DAMAGE_BY_LENGTH,
 	KILL_SHARE,
@@ -141,12 +141,17 @@ describe("K30 · individual pressure (#767)", () => {
 	}, 60_000);
 
 	it("K30 · in game 1 of the regular stage, nothing changes", () => {
-		const opening = pressureProbes(100, 30, {
-			game: 1,
-			decisive: false,
-			stage: "regular",
-		});
-		expect(opening).toEqual({ loss: 0, probed: 0, mates: 0 });
+		// Composure only enters a game through the mental edge, so a low one
+		// that leaves the edge as it is changes nothing. The two cases above
+		// play the whole path, from the edge to the result (#1205).
+		for (let seed = 0; seed < 100; seed++) {
+			const [low, base] = pressureSetups(seed, 30, {
+				game: 1,
+				decisive: false,
+				stage: "regular",
+			});
+			expect(low.mental).toEqual(base.mental);
+		}
 	});
 });
 
@@ -157,9 +162,10 @@ describe.each(POOLS)(
 		// The bands that sit near their limit are measured on 4,000 games: 1,000
 		// leave ±1.6 pp on a rate, and on P95 of the duration, P10 and P90 of the
 		// winner's lead and the closing rates the 1,000 seeds decided the verdict
-		// (#1133). Shared by K2 P95, K5, K16, K18, K19, K21 and K35. K18 counts a
-		// pentakill in 2 % of games (about 25 of 1,000) and K19 an inhibitor in a
-		// few hundred takes: one event moved their verdict.
+		// (#1133). Shared by K2 P95, K5, K6 top participation P10, K16, K18, K19,
+		// K21 and K35. K18 counts a pentakill in 2 % of games (about 25 of 1,000)
+		// and K19 an inhibitor in a few hundred takes: one event moved their
+		// verdict.
 		const big = lazy(() => [...even, ...sample(3000, 0, pool, 1000)]);
 
 		it("K5 · with balanced sides, blue wins 50–54 % over 4,000 games", () => {
@@ -609,6 +615,16 @@ describe.each(POOLS)(
 						status,
 					);
 				}
+				// The elder comes six minutes after the soul since #905, and the
+				// sim takes its dragons earlier than the pros: the soul comes
+				// 2.5 min sooner and the game lasts longer after it, so too many
+				// elders spawn (23.6 % against 9.1 %). Expected to fail, approved by
+				// the user (08-12), until drakes are not always contested on spawn
+				// (#1197) and the dragon chain (#910 to #912) lands.
+				const elderStatus: Record<"soul" | "elder", Status> = {
+					soul: "holds",
+					elder: "misses",
+				};
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
@@ -618,7 +634,7 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						"holds",
+						elderStatus[kind],
 					);
 				}
 			});
@@ -697,15 +713,21 @@ describe.each(POOLS)(
 		});
 
 		describe("K6 · kills and participation by role", () => {
-			const teams = even.flatMap((g) => g.teams).filter((t) => t.kills > 0);
+			const withKills = (games: typeof even) =>
+				games.flatMap((g) => g.teams).filter((t) => t.kills > 0);
+			const teams = withKills(even);
+			// The top's participation P10 sits on its limit, a step of 1/11 of a
+			// team's kills: on 1,000 games the seeds decided it (#905), so it is
+			// measured on the 4,000, approved by the user (08-12).
+			const bigTeams = lazy(() => withKills(big()));
 			const percent = (values: number[]) => {
 				const list = sorted(values);
 				const mean = list.reduce((a, b) => a + b, 0) / list.length;
 				return [mean, at(list, 0.1), at(list, 0.9)] as const;
 			};
-			const share = (role: Role, assists: boolean) =>
+			const share = (role: Role, assists: boolean, sample = teams) =>
 				percent(
-					teams.map(
+					sample.map(
 						(t) =>
 							((t.line[role].kills + (assists ? t.line[role].assists : 0)) /
 								t.kills) *
@@ -735,9 +757,14 @@ describe.each(POOLS)(
 						// pools with real champions judge kills by kind below.
 						const carryTop =
 							pool === "control" && role === "top" && !assists && i !== 2;
+						const large = role === "top" && assists && stat === "P10";
 						bandTest(
-							`${name} is within ${limit} pp of the pros`,
-							() => gap(share(role, assists)[i], pro[role][i]),
+							`${name} is within ${limit} pp of the pros${large ? " (4,000 games)" : ""}`,
+							() =>
+								gap(
+									share(role, assists, large ? bigTeams() : teams)[i],
+									pro[role][i],
+								),
 							{ max: limit },
 							carryTop ? "misses" : "holds",
 						);
@@ -803,27 +830,26 @@ describe.each(POOLS)(
 			const mean = (values: readonly number[]) =>
 				values.reduce((a, b) => a + b, 0) / values.length;
 			// Only the pools with real champions have the pro kinds; a cell needs
-			// 100 pro lines and 100 sampled ones.
+			// 100 pro lines and 100 sampled ones (see MIN_LINES). Teams without
+			// kills have no kill share, so the kill band counts only the rows its
+			// mean uses.
 			if (pool === "real" || pool === "real-champions")
 				for (const role of ROLES)
 					for (const kind of CHAMPION_KINDS) {
 						const pro = PRO_BY_KIND[role][kind];
+						if (pro.lines < 100) continue;
 						const own = lines.filter((l) => l.role === role && l.kind === kind);
-						if (pro.lines < 100 || own.length < 100) continue;
-						bandTest(
-							`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
-							() =>
-								gap(
-									mean(
-										own.flatMap((l) =>
-											l.killShare === null ? [] : [l.killShare],
-										),
-									),
-									pro.kill / 100,
-								),
-							{ max: 3.5 },
-							"holds",
+						const shares = own.flatMap((l) =>
+							l.killShare === null ? [] : [l.killShare],
 						);
+						if (shares.length >= 100)
+							bandTest(
+								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
+								() => gap(mean(shares), pro.kill / 100),
+								{ max: 3.5 },
+								"holds",
+							);
+						if (own.length < 100) continue;
 						bandTest(
 							`${role} ${kind} damage share is within 2 pp of the pros (${pro.damage / 100} %)`,
 							() => gap(mean(own.map((l) => l.damageShare)), pro.damage / 100),

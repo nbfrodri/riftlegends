@@ -1,5 +1,6 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import {
+	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
 	withRebuildingNexusTowers,
@@ -102,7 +103,10 @@ UPDATE meta SET
 	// v8 (plan 38, #1133): the gold of an inhibitor in the rules of the content
 	// copy, always.
 	{ content: withInhibitorGold },
-	// v9 (plan 08, #338): the experience, items and power spikes of each player
+	// v9 (plan 35, #905): the elder of the rules of the content copy without a
+	// time of its own: it comes after the soul.
+	{ content: withElderAfterSoul },
+	// v10 (plan 08, #338): the experience, items and power spikes of each player
 	// in the rules of the content copy, without the level and haste curves.
 	{ content: withLevelsAndItems },
 ];

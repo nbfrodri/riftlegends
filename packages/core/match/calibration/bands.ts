@@ -53,7 +53,7 @@ function k20Margins(games: readonly Game[]) {
 	});
 }
 
-/** The bands of plan 38 §4 (K2, K4, K6, K11, K16, K19, K20, K21) on a sample. */
+/** The bands of plan 38 §4 (K2, K4, K6, K11, K16, K19, K20, K21) and K35's soul and elder on a sample. */
 export function bandRows(games: readonly Game[]): BandRow[] {
 	const rows: BandRow[] = [];
 	const minutes = games.map((g) => g.minutes);
@@ -245,6 +245,16 @@ export function bandRows(games: readonly Game[]): BandRow[] {
 			holds: gap(dead, k21.nexus.bp / 100) <= 10,
 		},
 	);
+	const k35 = timelines.bands.k35;
+	for (const kind of ["soul", "elder"] as const) {
+		const share = rate(games, (g) => g.objectives[kind]) * 100;
+		rows.push({
+			band: `K35 games with ${kind === "soul" ? "a soul" : "an elder"}, % (pro ${f(k35[kind].bp / 100)})`,
+			measured: f(share),
+			limit: "pro within 8 pp",
+			holds: gap(share, k35[kind].bp / 100) <= 8,
+		});
+	}
 	for (const level of levelRows(games)) {
 		rows.push({
 			band: `K41 ${level.role} level at ${level.minute} min (pro ${level.pro})`,
