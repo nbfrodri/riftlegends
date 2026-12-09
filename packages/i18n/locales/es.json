@@ -1029,7 +1029,7 @@
 	"draft.board.attrHelp.mechanics": "Ejecuta bien en duelos y en las peleas.",
 	"draft.board.attrHelp.positioning": "Muere menos en las peleas.",
 	"draft.board.attrHelp.aggression": "Busca más kills y también muere más, así que sus partidas son menos previsibles.",
-	"draft.board.attrHelp.skirmishing": "Rinde en ganks y en peleas pequeñas, con tres o menos vivos en un lado.",
+	"draft.board.attrHelp.skirmishing": "Rinde en ganks y en peleas pequeñas: en la jungla antes del 20:00 o con tres o menos vivos en un lado.",
 	"draft.board.attrHelp.composure": "Rinde bajo presión en los games decisivos.",
 	"draft.board.attrHelp.resilience": "Se recupera tras dos derrotas seguidas.",
 	"draft.board.attrHelp.experience": "Aguanta la presión de las fases importantes.",

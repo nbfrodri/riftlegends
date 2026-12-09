@@ -1029,7 +1029,7 @@
 	"draft.board.attrHelp.mechanics": "Executes well in duels and fights.",
 	"draft.board.attrHelp.positioning": "Dies less in fights.",
 	"draft.board.attrHelp.aggression": "Goes for more kills and dies more, so their games are less predictable.",
-	"draft.board.attrHelp.skirmishing": "Performs in ganks and small fights, with three or fewer up on one side.",
+	"draft.board.attrHelp.skirmishing": "Performs in ganks and small fights: in the jungle before 20:00 or with three or fewer up on one side.",
 	"draft.board.attrHelp.composure": "Performs under pressure in deciding games.",
 	"draft.board.attrHelp.resilience": "Bounces back after two losses in a row.",
 	"draft.board.attrHelp.experience": "Handles the pressure of big stages.",
