@@ -8,6 +8,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
 import { createRng } from "../rng/streams";
+import { compositionTable } from "./composition/table";
 import { edge } from "./contests/edge";
 import { FIGHT_CONTEST } from "./contests/fights";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -482,7 +483,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 				contest,
 				minute,
 				(skirmishing, teamfight, downBlue, downRed, name, when) => {
-					const base = stateOf(valued(skirmishing, teamfight), when);
+					const match = valued(skirmishing, teamfight);
+					const base = stateOf(match, when);
 					const twins = (state: MatchState, from: Side): MatchState => ({
 						...state,
 						blue: state[from],
@@ -491,6 +493,11 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 							...state.context,
 							blue: state.context[from],
 							red: state.context[from],
+							// The same composition on both sides is worth nothing (#351).
+							composition: compositionTable({
+								...matchSetup({ match }),
+								red: matchSetup().blue,
+							}),
 						},
 					});
 					const play = (from: Side, blue: Role[], red: Role[]) =>
