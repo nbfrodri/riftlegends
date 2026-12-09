@@ -1,6 +1,6 @@
 # Plan 34: cinco atributos nuevos de jugador
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903), conocimiento de matchups (#906) y presión de línea (#907) en la partida. Pendientes: las otras dos disputas en la partida (#908 y #909, de uno en uno por `SIM_VERSION`).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903), conocimiento de matchups (#906), presión de línea (#907) y escaramuzas (#908, con la pregunta 2 abierta) en la partida. Pendiente: trabajo en equipo (#909).
 - **Fase:** 3.5 (simulación) y 5 (carreras guardadas). Ética de trabajo actúa en la Fase 7 ([plan 20](00-plan-general.md#fase-7--profundidad-de-gestión)).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#atributos-de-jugador) (atributos y regla de los vivos), [plan 11](11-datos-reales.md#diseño) (atributos reales), [plan 13](13-persistencia.md) y PR #850 (migraciones, #730), #858 (radar por área).
 
@@ -301,4 +301,19 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | K31 | Sondas pareadas en `calibration/lane-pressure.ts` (600 pares): el mid a 80 lleva **+333** de oro en el minuto 14 y su equipo gana **+1,0 pp** (1,3 con 2.000 pares); la primera disputa de mid es la misma en los 600 pares |
 | Rendimiento | 600 partidas reales: 10,1 s antes y 8,0 s después (mejor de 5, con el portátil muy cargado); sin coste medible (N18) |
 | Versión | Sin tiradas nuevas (N17) |
+
+## Registro: escaramuzas (#908)
+
+09-12-2026. Issue 5 del troceado (N10, N11, N15–N18 y K33).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Ganks | `skirmishing` pesa **250 %** en la disputa de jungla, con la regla de los vivos. El jungla pesa 4.000 de 10.000, así que sus escaramuzas cuentan como su factor `jungler` (100 %) |
+| Peleas pequeñas | Si el lado con menos vivos tiene 3 o menos, la pelea cuenta `skirmishing` con todo el peso de `teamfight`, el de la disputa y el de la fase (60 % en la media, 100 % en la tardía). Con 4 o 5, `teamfight` como antes. Los asedios siguen con `teamfight`. Sin tiradas nuevas |
+| Desglose | Causa `skirmishing`: «las escaramuzas» / «skirmishing», etiqueta «Escaramuzas» / «Skirmishes». El tooltip del atributo dice «con tres o menos vivos en un lado», como la regla |
+| K33 | Sondas pareadas en `calibration/skirmishing.ts` (600 pares): el jungla a 80 gana **+3,25 pp** de ganks |
+| Peleas pequeñas, cuántas | **2,3 %** de las peleas (control y real, 1.000 partidas). Por vivos en el lado más corto: 5, 93 %; 4, 4,8 %; 3, 1,7 %; 2 o menos, 0,6 %. Menos del 10 %: queda abierta la [pregunta 2](#7-decisiones-del-usuario-02-12-2026) (la jungla antes del 20). Contar también las peleas en jungla antes del minuto 20 las subiría al 24–26 % |
+| Regresión | 4.000 partidas por pool, bloques 0, 4.000 y 8.000 con el test de calibración completo: ninguna banda cambia de veredicto. El bloque 0 pasa entero; los fallos de los bloques 4.000 y 8.000 (K16 P90, K6 jungla P10 en control, K18 en packaged y K21 «cierre tras ace» en real-champions) ya estaban en la base, con los mismos valores. Lo que más se mueve: K16 P90 en el bloque 0, +21 y +25 en control y packaged |
+| Por qué se mueve tan poco | Las escaramuzas reales son estimadas y parecidas entre equipos, y las peleas pequeñas son raras: en el pool real, semillas 4.000 a 4.299, solo 3 de 300 partidas cambian algún evento y ninguna cambia de ganador |
+| Código | Los pesos del perfil pasan a `profile/weights.ts` para que `profile/index.ts` no pase de 300 líneas |
 
