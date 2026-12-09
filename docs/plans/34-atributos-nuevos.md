@@ -315,5 +315,6 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Peleas pequeñas, cuántas | **2,3 %** de las peleas (control y real, 1.000 partidas). Por vivos en el lado más corto: 5, 93 %; 4, 4,8 %; 3, 1,7 %; 2 o menos, 0,6 %. Menos del 10 %: queda abierta la [pregunta 2](#7-decisiones-del-usuario-02-12-2026) (la jungla antes del 20). Contar también las peleas en jungla antes del minuto 20 las subiría al 24–26 % |
 | Regresión | 4.000 partidas por pool, bloques 0, 4.000 y 8.000 con el test de calibración completo: ninguna banda cambia de veredicto. El bloque 0 pasa entero; los fallos de los bloques 4.000 y 8.000 (K16 P90, K6 jungla P10 en control, K18 en packaged y K21 «cierre tras ace» en real-champions) ya estaban en la base, con los mismos valores. Lo que más se mueve: K16 P90 en el bloque 0, +21 y +25 en control y packaged |
 | Por qué se mueve tan poco | Las escaramuzas reales son estimadas y parecidas entre equipos, y las peleas pequeñas son raras: en el pool real, semillas 4.000 a 4.299, solo 3 de 300 partidas cambian algún evento y ninguna cambia de ganador |
+| Rendimiento | 600 partidas reales: 3,1 s con el peso a 0 y 2,8 a 3,0 s con él (mejor de 5, portátil compartido); sin coste medible (N18) |
 | Código | Los pesos del perfil pasan a `profile/weights.ts` para que `profile/index.ts` no pase de 300 líneas |
 
