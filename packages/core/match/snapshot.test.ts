@@ -207,8 +207,16 @@ describe("map snapshots (Q4)", () => {
 	);
 
 	it("takes the CS a player does not farm while he is down", () => {
-		const cs = csAtTen({ topDies: true })?.map((line) => line.cs);
-		expect(cs?.[0]).toBeLessThan(81);
+		const players = csAtTen({ topDies: true });
+		const cs = players?.map((line) => line.cs);
+		// Down from 9:05 until his timer is up, within the 9:30 played.
+		const back = players?.[0]?.respawnAt ?? 0;
+		expect(back).toBeGreaterThan(545);
+		expect(back).toBeLessThanOrEqual(570);
+		// Gold is paid in whole units, so it can round to either side.
+		const exact = ((570 - (back - 545)) * 8.53) / 60;
+		expect(cs?.[0]).toBeGreaterThan(exact - 1);
+		expect(cs?.[0]).toBeLessThan(exact + 1);
 		expect(cs?.slice(1)).toEqual([67, 86, 95, 10, 81, 67, 86, 95, 10]);
 	});
 

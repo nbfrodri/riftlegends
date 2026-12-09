@@ -97,6 +97,7 @@ export function trackSnapshots(initial: MatchState) {
 						items: [...itemsIn(state, side, role)],
 					};
 				},
+				elapsed,
 			),
 		};
 	};

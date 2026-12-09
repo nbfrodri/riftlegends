@@ -5,7 +5,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { idiv } from "../math/int";
+import { idiv, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import type { MatchState } from "./state";
 
@@ -88,31 +88,7 @@ export function paidByRole(
 	slots: ReadonlyMap<string, Slot>,
 	economy: MatchContent["rules"]["economy"],
 ): Record<Side, number[]> {
-	return payEvent(event, slots, economy).paid;
-}
-
-/**
- * Lane farm of one event, by side and role (#1174): what a lane trade pays
- * its laners beyond its kills. Any other event farms nothing.
- */
-export function laneFarmByRole(
-	event: MatchEvent,
-	slots: ReadonlyMap<string, Slot>,
-	economy: MatchContent["rules"]["economy"],
-): Record<Side, number[]> {
-	if (event.kind !== "lane")
-		return { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
-	return payEvent(event, slots, economy).rest;
-}
-
-/** `paidByRole`, with `rest` the part that `restOfEvent` pays. */
-function payEvent(
-	event: MatchEvent,
-	slots: ReadonlyMap<string, Slot>,
-	economy: MatchContent["rules"]["economy"],
-) {
 	const paid = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
-	const rest = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
 	const left = { blue: event.gold.blue, red: event.gold.red };
 	const pay = (side: Side, slot: Slot, amount: number) => {
 		const given = amount < left[side] ? amount : left[side];
@@ -146,10 +122,28 @@ function payEvent(
 	for (const side of ["blue", "red"] as const) {
 		restOfEvent(event, left[side]).forEach((gold, i) => {
 			paid[side][i] = (paid[side][i] as number) + gold;
-			rest[side][i] = gold;
 		});
 	}
-	return { paid, rest };
+	return paid;
+}
+
+/**
+ * Gold for winning a lane contest without a kill: plates, farm and pressure.
+ * Its kills pay on top (plan 08, R4).
+ */
+export const LANE_GOLD = 150;
+
+/**
+ * Lane farm of one event, by side and role (#1174): the farm of a lane trade,
+ * to its winner's laners. The gold of its kills (the kill, a solo bonus or an
+ * assist bag nobody took) is not farm. Any other event farms nothing.
+ */
+export function laneFarmByRole(event: MatchEvent): Record<Side, number[]> {
+	const farm = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
+	const lane = LANE_SHARE[event.zone];
+	if (event.kind !== "lane" || !lane) return farm;
+	farm[event.side] = split(min(LANE_GOLD, event.gold[event.side]), lane);
+	return farm;
 }
 
 /** Passive income of one minute, by role. */

@@ -133,7 +133,7 @@ export function trackPlayerStats(
 			contest("pressure", winner);
 		if (isVisionZone(event.zone)) contest("vision", winner);
 		const paid = paidByRole(event, slotOf, rules.economy);
-		const farmedInLane = laneFarmByRole(event, slotOf, rules.economy);
+		const farmedInLane = laneFarmByRole(event);
 		down.add(event);
 		for (const side of SIDES) {
 			paid[side].forEach((gold, i) => {
@@ -179,7 +179,10 @@ export function trackPlayerStats(
 			line: Readonly<Line>,
 			gold: number,
 			damage: number,
-			/** Gold farmed: the role's passive income while up and lane trades (#1174). */
+			/**
+			 * Gold farmed through `seconds`: the role's passive income while up
+			 * and lane trades (#1174).
+			 */
 			farmGold: number,
 		) => T,
 		/** How long the game has lasted, for the damage split (#326). */
@@ -188,6 +191,8 @@ export function trackPlayerStats(
 		const income = farmPerMinute.map((gold) => gold * minutes);
 		// What a victim does not farm while he is down (plan 08, #528).
 		const lost = down.through(minutes);
+		// The economy pays the whole last minute; the farm counts what was played.
+		const unplayed = down.upIn(seconds, minutes * 60);
 		const bySide = Object.fromEntries(
 			SIDES.map((side) => [
 				side,
@@ -210,7 +215,9 @@ export function trackPlayerStats(
 				line,
 				(rest[slot.side][i] as number) + passive,
 				bySide[slot.side][i] as number,
-				passive + (laneFarm[slot.side][i] as number),
+				passive +
+					(laneFarm[slot.side][i] as number) -
+					(unplayed[slot.side][i] as number),
 			);
 		});
 	};
