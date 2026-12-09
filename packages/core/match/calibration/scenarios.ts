@@ -189,40 +189,21 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			const roleOf = new Map(
 				ROLES.map((role) => [state.context[side].players[role], role]),
 			);
+			const zero = {
+				kills: 0,
+				assists: 0,
+				deaths: 0,
+				goldShare: 0,
+				damageShare: 0,
+				rating: 0,
+				/** Vision score per 30 minutes. */
+				vision: 0,
+			};
 			const line = Object.fromEntries(
-				ROLES.map((role) => [
-					role,
-					{
-						kills: 0,
-						assists: 0,
-						deaths: 0,
-						goldShare: 0,
-						damageShare: 0,
-						rating: 0,
-						vision: 0,
-					},
-				]),
-			) as Record<
-				Role,
-				{
-					kills: number;
-					assists: number;
-					deaths: number;
-					goldShare: number;
-					damageShare: number;
-					rating: number;
-					/** Vision score per 30 minutes. */
-					vision: number;
-				}
-			>;
+				ROLES.map((role) => [role, { ...zero }]),
+			) as Record<Role, typeof zero>;
 			let kills = 0;
-			let deaths = 0;
 			for (const k of events.flatMap((e) => e.kills)) {
-				const victim = roleOf.get(k.victim);
-				if (victim) {
-					deaths++;
-					line[victim].deaths++;
-				}
 				const killer = roleOf.get(k.killer);
 				if (!killer) continue;
 				kills++;
@@ -246,9 +227,10 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				line[role].goldShare = (mine.gold / gold) * 100;
 				line[role].damageShare = (mine.damage / damage) * 100;
 				line[role].rating = mine.rating;
+				line[role].deaths = mine.deaths;
 				line[role].vision = (mine.vision * 1800) / matchDuration(events.at(-1));
 			}
-			return { kills, deaths, line, kinds: state.context[side].kinds };
+			return { kills, line, kinds: state.context[side].kinds };
 		});
 		const roleOfPlayer = new Map(
 			(["blue", "red"] as const).flatMap((side) =>

@@ -3,6 +3,7 @@ import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
+import { laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
@@ -79,23 +80,29 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 		const duo = lane === "bot";
 		const mine = aliveRoles(state, winner, at);
-		// The kill needs the loser's laner up and someone of the winner's lane.
-		const scored =
+		const slot = { contest: id, event: 0, kill: 0 };
+		// The kill needs a laner of the loser up (the ADC or the support in the
+		// bot lane, #410) and someone of the winner's lane.
+		const victim =
 			roll(rng, soloKill(state, winner, lane)) &&
-			aliveRoles(state, other(winner), at).includes(lane) &&
 			(duo
 				? mine.includes("bot") || mine.includes("support")
-				: mine.includes(lane));
-		const { killer, assists } = scored
-			? attribute(
-					state,
-					winner,
-					duo ? { kind: "duo" } : { kind: "duel", lane },
-					{ contest: id, event: 0, kill: 0 },
-					mine,
-				)
-			: { killer: lane, assists: [] as Role[] };
-		const kills = scored ? [kill(state, winner, killer, lane, assists)] : [];
+				: mine.includes(lane))
+				? laneVictim(state, lane, slot, aliveRoles(state, other(winner), at))
+				: undefined;
+		const kills =
+			victim === undefined
+				? []
+				: (() => {
+						const { killer, assists } = attribute(
+							state,
+							winner,
+							duo ? { kind: "duo" } : { kind: "duel", lane },
+							slot,
+							mine,
+						);
+						return [kill(state, winner, killer, victim, assists)];
+					})();
 		return [
 			{
 				kind: "lane",
@@ -125,21 +132,24 @@ const gank: Contest = {
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 		const lane = pick(rng, GANK_LANES);
 		const mine = aliveRoles(state, winner, at);
-		// A gank needs the winner's jungler and the loser's laner up.
+		const slot = { contest: CONTEST_IDS.gank, event: 0, kill: 0 };
+		// A gank needs the winner's jungler and a laner of the loser up.
+		const victim = mine.includes("jungle")
+			? laneVictim(state, lane, slot, aliveRoles(state, other(winner), at))
+			: undefined;
 		const kills =
-			mine.includes("jungle") &&
-			aliveRoles(state, other(winner), at).includes(lane)
-				? (() => {
+			victim === undefined
+				? []
+				: (() => {
 						const { killer, assists } = attribute(
 							state,
 							winner,
 							{ kind: "gank", lane },
-							{ contest: CONTEST_IDS.gank, event: 0, kill: 0 },
+							slot,
 							mine,
 						);
-						return [kill(state, winner, killer, lane, assists)];
-					})()
-				: [];
+						return [kill(state, winner, killer, victim, assists)];
+					})();
 		return [
 			{
 				kind: "gank",

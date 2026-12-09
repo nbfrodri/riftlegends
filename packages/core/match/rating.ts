@@ -39,9 +39,9 @@ export const WEIGHTS: Record<Role, Partial<Record<Metric, number>>> = {
  * reference than below it), so it is set where the mean of the simulation
  * scores 60 (calibration of 2026-11-25, K8; the ADC's damage and
  * the mid's and ADC's kills refitted the same way on 2026-12-08, when #326
- * moved them). Shares are per 10,000 of the team
- * (or of the chances); assists and deaths are hundredths per 30 minutes;
- * vision is the vision score per 30 minutes.
+ * moved them; the ADC's and the support's deaths on 2026-12-09, #410).
+ * Shares are per 10,000 of the team (or of the chances); assists and deaths
+ * are hundredths per 30 minutes; vision is the vision score per 30 minutes.
  */
 export const ANCHORS: Record<Role, Partial<Record<Metric, Anchors>>> = {
 	top: {
@@ -63,12 +63,12 @@ export const ANCHORS: Record<Role, Partial<Record<Metric, Anchors>>> = {
 	bot: {
 		damage: { low: 2003, mid: 2615, high: 3650 },
 		kills: { low: 833, mid: 2598, high: 5000 },
-		deaths: { low: 515, mid: 300, high: 37 },
+		deaths: { low: 515, mid: 269, high: 37 },
 	},
 	support: {
 		kp: { low: 5000, mid: 6630, high: 9444 },
 		assists: { low: 107, mid: 565, high: 1478 },
-		deaths: { low: 389, mid: 110, high: 0 },
+		deaths: { low: 389, mid: 338, high: 0 },
 		vision: { low: 103, mid: 127, high: 151 },
 	},
 };

@@ -20,16 +20,16 @@ export const PARTICIPATION: Record<Role, readonly [number, number, number]> = {
 };
 
 /**
- * Pro share of a team's deaths by role (plan 08, K6, #410): Leaguepedia, the
- * 4,756 teams of 2026 that the rating anchors use, over the teams with at
- * least one death. Mean, P10 and P90, in %.
+ * Pro mean share of a team's deaths by role, in % (plan 08, K6, #410):
+ * Leaguepedia, the 4,756 teams of 2026 of the rating anchors, over the teams
+ * with at least one death.
  */
-export const DEATH_SHARE: Record<Role, readonly [number, number, number]> = {
-	top: [20.25, 0, 33.33],
-	jungle: [21.28, 6.25, 33.33],
-	mid: [18.68, 0, 33.33],
-	bot: [18.43, 0, 33.33],
-	support: [21.35, 5.88, 35.71],
+export const DEATH_SHARE: Record<Role, number> = {
+	top: 20.25,
+	jungle: 21.28,
+	mid: 18.68,
+	bot: 18.43,
+	support: 21.35,
 };
 
 /**

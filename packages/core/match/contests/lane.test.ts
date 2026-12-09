@@ -108,7 +108,8 @@ function botVictims(state: MatchState, seeds: Iterable<number>) {
 		const contest = LANE_CONTESTS.find((c) => c.id === id);
 		for (const seed of seeds) {
 			const rng = createRng(deriveSeed(seed, SCOPES.match, 1, 3, id));
-			for (const event of contest?.resolve(state, rng, 30) ?? []) {
+			const game = { ...state, context: { ...state.context, seed } };
+			for (const event of contest?.resolve(game, rng, 30) ?? []) {
 				if (event.zone !== "lane-bot") continue;
 				for (const { victim } of event.kills) {
 					const of = roleOf.get(victim);
