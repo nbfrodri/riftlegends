@@ -86,3 +86,25 @@ test("compares the same band when the number of qualifying fights changes", () =
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("keeps the paired K9 measurements separate from the four match pools", () => {
+	const result = run(
+		["parse", sha, "4000"],
+		`${report}
+## K9 identity crossings (300 pairs per side)
+
+| Band | Measured | Limit | Holds |
+| --- | --- | --- | --- |
+| K9 engage over poke | -0.17 | 0 to 10 pp | NO |
+`,
+	);
+	expect(result.status, result.stderr).toBe(0);
+	expect(JSON.parse(result.stdout).crossings).toEqual([
+		{
+			band: "K9 engage over poke",
+			measured: "-0.17",
+			limit: "0 to 10 pp",
+			holds: false,
+		},
+	]);
+});
