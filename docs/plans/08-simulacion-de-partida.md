@@ -573,6 +573,19 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 - **Tope global de 8.** Con solo estos dos factores no se alcanza (máximo 6); llega con los cruces y la coherencia (#351).
 - **Pendiente.** La evidencia en `match.event.causes` y el texto «Tu equipo hace casi solo daño mágico…» van con C10.
 
+**Calibración (#350, `SIM_VERSION` 38).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` con `SIM_VERSION` 37 (#338). Los pools de calibración enfrentan alineaciones equilibradas, así que el perfil de daño y el control apenas mueven las bandas; el que más cambia es el empaquetado.
+
+| Banda (límite) | Bloque 0 (tests): `main` → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 19.997 → 19.997 | 20.832 → 20.832 (fuera en ambas) | 20.197 → 20.197 (fuera en ambas) |
+| K16 P90, empaquetado | 19.596 → 19.520 | 20.070 → 20.070 (fuera en ambas) | 19.967 → **20.110** (sale fuera) |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,9 → 76,9 | 77,3 → 77,3 | 76,0 → 75,9 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,8 | 72,0 → 71,8 | 72,8 → 72,8 |
+
+- **K21 del empaquetado** queda en 72,1 % en el bloque de los tests (antes de #1192 salía en 74,05 %), así que no hace falta marcarlo como fallo esperado.
+- **K16 P90** sigue al límite como en `main` (#1192). El único veredicto que cambia es el del empaquetado en el bloque 8.000; en ese mismo bloque, K35 con alma pasa a cumplir (55,9 → 55,7 %, límite 55,8).
+- **Resto de bandas** igual que en `main`, con los mismos fallos ya aprobados (K6 del pool de control y K35).
+
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
 - **Contrato de #321.** Publicar en contenido real y ficticio `split`, `frontline`, los rasgos de `kit` usados en las tablas, `ccKinds` y su procedencia (los datos salen de #340, ver [Procedencia de los rasgos](#procedencia-de-los-rasgos-340)). Si faltan los datos de juego, `split` se estima como fallback con la categoría actual (tipo único, mitad física y mitad mágica para mixto, sin peso para utilidad). Si falta `frontline`, usar el mínimo de `tank` o cero. Mantener distinguible un kit desconocido de uno conocido sin un rasgo.
