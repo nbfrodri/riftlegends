@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import { lazy } from "../test/lazy";
 import {
+	basePushChance,
 	pushChance,
 	STRUCTURE_CONTESTS,
 	takeChance,
@@ -207,25 +208,29 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(inhibitors(closeWithUp + 2)).toBe(0);
 	});
 
-	it("takes the next one against any number of defenders once one is down", () => {
-		let taken = 0;
-		for (let seed = 1; seed <= 150; seed++) {
-			const state = open(seed, ROLES.length, 30);
-			const { events } = playMinute(
-				{
-					...state,
-					red: {
-						...state.red,
-						inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+	it("takes the next one once one is down, but not against five defenders (D1, plan 39)", () => {
+		const second = (alive: number) => {
+			let taken = 0;
+			for (let seed = 1; seed <= 150; seed++) {
+				const state = open(seed, alive, 30);
+				const { events } = playMinute(
+					{
+						...state,
+						red: {
+							...state.red,
+							inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+						},
 					},
-				},
-				STRUCTURE_CONTESTS,
-			);
-			taken += events.filter(
-				(e) => e.kind === "inhibitor" && e.side === "blue",
-			).length;
-		}
-		expect(taken).toBeGreaterThan(0);
+					STRUCTURE_CONTESTS,
+				);
+				taken += events.filter(
+					(e) => e.kind === "inhibitor" && e.side === "blue",
+				).length;
+			}
+			return taken;
+		};
+		expect(second(closeWithUp + 2)).toBeGreaterThan(0);
+		expect(second(ROLES.length)).toBe(0);
 	});
 
 	it("takes none before the nexus can fall", () => {
@@ -234,10 +239,10 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 	});
 });
 
-// Plan 38, E9 (#1133): an inhibitor down puts super minions at the walls of the
-// base, and they end the game on their own: the nexus towers and the nexus are
-// open to a push however many defenders are up.
-describe("E9 · super minions open the base to a push with an inhibitor down (#1133)", () => {
+// Plan 39, D1 (#1192), replaces E9: an inhibitor down puts super minions at
+// the walls of the base, but the defenders up clear them. A push takes the
+// base at its usual chance times the share of the defenders who are down.
+describe("D1 · the defenders up hold the super minions of an open base (#1192)", () => {
 	const fell = at(60, 0);
 	/** Red with all its towers down, its nexus towers standing and `down` inhibitors down. */
 	const sieged = (
@@ -282,20 +287,59 @@ describe("E9 · super minions open the base to a push with an inhibitor down (#1
 		}
 		return taken;
 	};
+	const BASE = [
+		{ kind: "tower", tier: 4 },
+		{ kind: "nexus" },
+		{ kind: "inhibitor" },
+	] as const;
 
-	it("takes nexus towers and the nexus against five defenders with one or more inhibitors down", () => {
-		expect(baseTakes(1)).toBeGreaterThan(0);
-		expect(baseTakes(2)).toBeGreaterThan(0);
-		expect(baseTakes(3)).toBeGreaterThan(0);
+	it("scales the chance against the base by the share of defenders down (property)", () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: 1, max: 5000 }),
+				fc.integer({ min: 0, max: ROLES.length }),
+				fc.integer({ min: 1, max: 3 }),
+				fc.constantFrom(...BASE),
+				(seed, alive, down, next) => {
+					const state = sieged(seed, down, 40, alive);
+					const second = at(41, 0);
+					const usual = pushChance(state, "blue", next, second);
+					expect(basePushChance(state, "blue", state.red, next, second)).toBe(
+						Math.trunc((usual * (ROLES.length - alive)) / ROLES.length),
+					);
+				},
+			),
+			{ numRuns: 80 },
+		);
 	});
 
-	it("does not with the inhibitors up: five defenders hold the base", () => {
-		expect(baseTakes(0)).toBe(0);
+	it("takes nothing of the base against five defenders, and some against fewer", () => {
+		for (const down of [1, 2, 3]) {
+			expect(baseTakes(down)).toBe(0);
+			expect(baseTakes(down, 40, 2)).toBeGreaterThan(0);
+		}
+	});
+
+	it("leaves the first inhibitor and the towers of the lanes as they were (D2)", () => {
+		const state = sieged(7, 0, 40, 3);
+		const second = at(41, 0);
+		for (const next of [
+			{ kind: "inhibitor" },
+			{ kind: "tower", tier: 3 },
+		] as const) {
+			expect(basePushChance(state, "blue", state.red, next, second)).toBe(
+				pushChance(state, "blue", next, second),
+			);
+		}
+	});
+
+	it("does not with the inhibitors up: the base is still closed", () => {
+		expect(baseTakes(0, 40, 2)).toBe(0);
 	});
 
 	it("not before the nexus can fall", () => {
 		const { nexusFrom } = content.conversion;
-		expect(baseTakes(1, nexusFrom - 2)).toBe(0);
-		expect(baseTakes(1, nexusFrom - 1)).toBeGreaterThan(0);
+		expect(baseTakes(1, nexusFrom - 2, 0)).toBe(0);
+		expect(baseTakes(1, nexusFrom - 1, 0)).toBeGreaterThan(0);
 	});
 });
