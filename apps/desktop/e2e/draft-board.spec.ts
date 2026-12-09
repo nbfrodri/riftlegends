@@ -454,7 +454,9 @@ test("centres the player name on the role icon in the 10 slots", async ({
 				return box.top + box.height / 2;
 			};
 			return [...document.querySelectorAll("li > div > button, li button")]
-				.filter((row) => row.querySelector("strong") && row.querySelector("svg"))
+				.filter(
+					(row) => row.querySelector("strong") && row.querySelector("svg"),
+				)
 				.map((row) => {
 					const icon = row.querySelector("svg");
 					const name = row.querySelector("strong");
