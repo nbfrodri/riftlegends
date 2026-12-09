@@ -74,7 +74,7 @@ export function Stats({
 									<StatsTable game={game} sides={sides} />
 								</div>
 							}
-							className="w-[min(820px,calc(100vw-32px))]"
+							className="w-[min(960px,calc(100vw-32px))]"
 						>
 							<AlertDialogCancel>
 								{t("draft.result.stats.close")}

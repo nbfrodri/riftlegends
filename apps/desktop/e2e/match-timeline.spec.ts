@@ -579,6 +579,9 @@ test("replays a drafted game and continues to its result", async ({
 		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
 		await expect(faceToFace).toBeInViewport({ ratio: 1 });
 		await expect(faceToFace.getByRole("row")).toHaveCount(7);
+		await expect(
+			faceToFace.getByRole("group", { name: "Objetos", exact: true }),
+		).toHaveCount(10);
 		await page.evaluate(() => document.fonts.ready.then(() => undefined));
 		const handles = await faceToFace
 			.locator("[data-part=name] > span:first-child")
@@ -718,6 +721,12 @@ test("replays a drafted game and continues to its result", async ({
 			await expect(
 				stats.getByRole("columnheader", { name: "Visión" }).first(),
 			).toBeVisible();
+			await expect(
+				stats.getByRole("columnheader", { name: "Nivel y objetos" }),
+			).toHaveCount(2);
+			await expect(
+				stats.getByRole("group", { name: "Objetos", exact: true }),
+			).toHaveCount(10);
 			await expect(stats).toBeInViewport({ ratio: 1 });
 			expect(
 				await stats.evaluate((table) => {

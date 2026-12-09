@@ -2,6 +2,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { type Stat, StatIcon } from "../assets/stat-icon";
+import { ChampionItems, ChampionLevel } from "../match/champion-progress";
 import { ChampionPortrait } from "./champion-portrait";
 import { MultikillBadge, StealBadge } from "./result-badges";
 import { ResultCrest } from "./result-crest";
@@ -83,6 +84,9 @@ export function StatsTable({
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
+	const hasProgress = game.lines.some(
+		(line) => line.level !== undefined || line.items !== undefined,
+	);
 	const grouped = new Intl.NumberFormat(i18n.language);
 	const tenths = new Intl.NumberFormat(i18n.language, {
 		minimumFractionDigits: 1,
@@ -113,6 +117,14 @@ export function StatsTable({
 								<ColumnLabel column={column} />
 							</th>
 						))}
+						{hasProgress && (
+							<th
+								scope="col"
+								className="px-1.5 py-1 text-center align-middle font-normal text-muted"
+							>
+								{t("draft.result.stats.progress")}
+							</th>
+						)}
 					</tr>
 					{game.lines
 						.filter((line) => line.side === side)
@@ -174,6 +186,20 @@ export function StatsTable({
 								<td className="px-1.5 py-1 text-center font-bold">
 									{line.rating}
 								</td>
+								{hasProgress && (
+									<td className="px-1.5 py-1">
+										<span className="grid grid-cols-[2.4rem_auto] items-center justify-center gap-2">
+											<span className="text-center">
+												{line.level !== undefined && (
+													<ChampionLevel level={line.level} />
+												)}
+											</span>
+											{line.items !== undefined && (
+												<ChampionItems items={line.items} />
+											)}
+										</span>
+									</td>
+								)}
 							</tr>
 						))}
 				</tbody>

@@ -132,14 +132,11 @@ test("the current snapshot shows each player's level and items in purchase order
 	const legacy = within(blueJungle);
 	expect(blue.getByText("Lv. 18")).toBeTruthy();
 	const inventory = within(blue.getByRole("group", { name: "Items" }));
-	expect(inventory.getAllByRole("img").map((item) => item.ariaLabel)).toEqual([
-		"Mage",
-		"Boots",
-		"Mage",
-		"Anti-heal",
-		"Mage",
-		"Armor",
-	]);
+	expect(
+		inventory
+			.getAllByRole("img")
+			.map((item) => item.getAttribute("aria-label")),
+	).toEqual(["Mage", "Boots", "Mage", "Anti-heal", "Mage", "Armor"]);
 	expect(red.getByText("Lv. 1")).toBeTruthy();
 	expect(red.getByRole("group", { name: "No items" })).toBeTruthy();
 	expect(legacy.queryByRole("group", { name: /items/i })).toBeNull();

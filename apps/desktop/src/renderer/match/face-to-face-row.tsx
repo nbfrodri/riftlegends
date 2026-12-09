@@ -8,6 +8,7 @@ import { StatIcon } from "../assets/stat-icon";
 import { UltIcon } from "../assets/ult-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { ChampionPortrait } from "../draft/champion-portrait";
+import { ChampionItems, ChampionLevel } from "./champion-progress";
 import { GoldLead, LeadText } from "./face-to-face-gold-lead";
 import { nameAlign, playerTracks, statCellAlign } from "./face-to-face-headers";
 import type { TeamNames } from "./scoreboard";
@@ -165,7 +166,7 @@ function UltBadge({
  * pictures on the outer edge: a long name is cut, it never moves them (#433).
  */
 function Player({
-	id,
+	line,
 	player,
 	side,
 	vision,
@@ -174,7 +175,7 @@ function Player({
 	spells,
 	ult,
 }: {
-	id: string;
+	line: Line;
 	/** The two summoner spells and their cooldowns; unknown in older logs (#374). */
 	spells: readonly SpellTimer[] | undefined;
 	/** The ultimate and its cooldown; unknown in older logs (#1183). */
@@ -201,8 +202,19 @@ function Player({
 			className={`relative row-start-1 flex ${side === "blue" ? "col-start-1 justify-start" : "col-start-3 justify-end"}`}
 		>
 			<span data-dim className={`flex ${dim}`}>
-				<PlayerPortrait id={id} handle={player.handle} size="size-(--photo)" />
+				<PlayerPortrait
+					id={line.player}
+					handle={player.handle}
+					size="size-(--photo)"
+				/>
 			</span>
+			{line.level !== undefined && (
+				<span
+					className={`absolute top-0 z-10 flex ${side === "blue" ? "right-0" : "left-0"}`}
+				>
+					<ChampionLevel level={line.level} />
+				</span>
+			)}
 			{ult && (
 				<UltBadge
 					timer={ult}
@@ -275,6 +287,11 @@ function Player({
 				{inRow && (
 					<span className="sr-only">
 						{t("draft.match.faceToFace.vision", { value: vision })}
+					</span>
+				)}
+				{line.items !== undefined && (
+					<span className="flex justify-center">
+						<ChampionItems items={line.items} />
 					</span>
 				)}
 				{dead && (
@@ -360,7 +377,7 @@ export function FaceToFaceRow({
 		// Rows share the table's height, which fills the panel (#502, #876).
 		<tr className="[&>*]:py-0.5!">
 			<Player
-				id={blue.player}
+				line={blue}
 				player={lineup.get(blue.player)}
 				side="blue"
 				vision={vision?.get(blue.player)}
@@ -386,7 +403,7 @@ export function FaceToFaceRow({
 			<Figure>{red.cs}</Figure>
 			<Kda line={red} />
 			<Player
-				id={red.player}
+				line={red}
 				player={lineup.get(red.player)}
 				side="red"
 				vision={vision?.get(red.player)}
