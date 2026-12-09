@@ -1702,3 +1702,5 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | packaged | 54,0 (8,4) | 59,6 / 59,5 / 58,4 / 61,5 / 57,7 (3,8) |
 | real-champions | 54,4 (7,7) | 59,1 / 59,2 / 59,9 / 61,1 / 58,3 (2,9) |
 | real | 57,5 (5,03) | 58,5 / 60,4 / 59,4 / 60,6 / 61,7 (3,2) |
+
+**Calibración completa en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; `main` frente a esta rama). Bloque 0: todo en verde en los dos. Los bloques 4.000 y 8.000 dan el mismo veredicto que `main` en cada banda: K16 P90 ya se salía en `main` (bloque 4.000, 20.044 a 20.915; en la rama, 20.082 a 20.920), y lo mismo K18 en tres pools y K21 «cierre tras ace» en real-champions (bloque 8.000: 12,7 en `main` y 12,5 en la rama, límite 12). Única diferencia: en el pool real del bloque 4.000, las muertes del top caen dentro de la banda, y su `test.fails` avisa.
