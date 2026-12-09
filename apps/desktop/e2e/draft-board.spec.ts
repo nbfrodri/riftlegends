@@ -428,3 +428,46 @@ test("the pool's scrollbar sits at the panel edge, a grid gap from the tiles", a
 		expect(filtered.tileWidth).toBeCloseTo(full.tileWidth, 1);
 	}
 });
+
+// #1277: the Pools tab fills the central panel: the table takes its whole
+// height (or scrolls), the champion cards are big enough to read, nothing is
+// cut and there is no horizontal scroll.
+test("the Pools tab uses the whole central panel", async ({
+	appWindow,
+	electronApp,
+}) => {
+	await seedNextSeries(electronApp, 7);
+	await appWindow.getByRole("button", { name: "Start series" }).click();
+	await appWindow.getByRole("button", { name: "Confirm choice" }).click();
+	await appWindow.getByRole("button", { name: "Go to draft" }).click();
+	await expect(appWindow.getByText("Forge ban 1")).toBeVisible();
+	await appWindow.getByRole("tab", { name: "Pools" }).click();
+	const panel = appWindow.getByRole("tabpanel", { name: "Pools" });
+	await expect(panel.getByRole("table").first()).toBeVisible();
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
+	]) {
+		await appWindow.setViewportSize(size);
+		const m = await panel.evaluate((el) => {
+			const scroller = el.firstElementChild as HTMLElement;
+			const table = scroller.firstElementChild as HTMLElement;
+			const box = scroller.getBoundingClientRect();
+			const tiles = [...el.querySelectorAll("button")].map((b) => {
+				const r = b.getBoundingClientRect();
+				return { w: r.width, inside: r.right <= box.right + 1 };
+			});
+			return {
+				horizontal: scroller.scrollWidth - scroller.clientWidth,
+				fill: table.getBoundingClientRect().height / scroller.clientHeight,
+				minTile: Math.min(...tiles.map((t) => t.w)),
+				cut: tiles.filter((t) => !t.inside).length,
+			};
+		});
+		const where = `${size.width}x${size.height}: ${JSON.stringify(m)}`;
+		expect(m.horizontal, where).toBeLessThanOrEqual(0);
+		expect(m.cut, where).toBe(0);
+		expect(m.fill, where).toBeGreaterThanOrEqual(0.95);
+		expect(m.minTile, where).toBeGreaterThanOrEqual(40);
+	}
+});
