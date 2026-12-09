@@ -258,6 +258,33 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		).toBeTruthy();
 	});
 
+	test("a league has no final: the champion screen shows no «Final» line nor MVP of its last matchday", async () => {
+		const api = hostCore();
+		await renderWithCore(
+			<RouterProvider router={createAppRouter("/torneo")} />,
+			api,
+		);
+		const user = userEvent.setup();
+		await user.click(
+			await screen.findByRole(
+				"button",
+				{ name: "Start tournament" },
+				{ timeout: 10_000 },
+			),
+		);
+		await screen.findByRole(
+			"heading",
+			{ level: 1, name: "Custom tournament" },
+			{ timeout: 10_000 },
+		);
+		await user.click(
+			within(advance()).getByRole("button", { name: "Whole tournament" }),
+		);
+		await screen.findByText(/^Champion of /, {}, { timeout: 60_000 });
+		expect(screen.queryByText(/^Final: /)).toBeNull();
+		expect(screen.queryByRole("region", { name: "Series MVP" })).toBeNull();
+	});
+
 	test("the champion screen shows the final's MVP, from the champion team, with the final's figures (#624)", async () => {
 		const { api, user } = await startTournament(true);
 		await user.click(
