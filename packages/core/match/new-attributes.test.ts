@@ -12,8 +12,13 @@ const NEW = [
 	"teamwork",
 ] as const;
 
-/** The ones the game does not read yet: matchup knowledge counts since #906. */
-const UNREAD = NEW.filter((key) => key !== "matchupKnowledge");
+/**
+ * The ones the game does not read yet: matchup knowledge counts since #906
+ * and lane pressure since #907.
+ */
+const UNREAD = NEW.filter(
+	(key) => key !== "matchupKnowledge" && key !== "lanePressure",
+);
 
 /** The fictional content with the unread attributes of every player at `value`. */
 const withNew = (value: number): MatchContent => {

@@ -5,7 +5,8 @@ import { gameSecond } from "../player-state";
 import { GRUBS, type MatchState, SOUL } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, paid, roll, type Window } from "./contest";
-import { edge, outcome, used } from "./edge";
+import { edge, outcome } from "./edge";
+import { used } from "./resources";
 import { trySteal } from "./steal";
 
 export type Objective = "dragon" | "herald" | "baron" | "elder";

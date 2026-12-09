@@ -5,8 +5,9 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { idiv, min } from "../math/int";
+import { idiv, max, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
+import { SOLO_GOLD } from "./events";
 import type { MatchState } from "./state";
 
 /**
@@ -128,21 +129,38 @@ export function paidByRole(
 }
 
 /**
- * Gold for winning a lane contest without a kill: plates, farm and pressure.
- * Its kills pay on top (plan 08, R4).
+ * Farm of a won lane contest, the lane gold up to this much: what lane
+ * pressure pays above it is plates, not farm (#907, #1174).
  */
-export const LANE_GOLD = 150;
+const LANE_FARM = 150;
 
 /**
  * Lane farm of one event, by side and role (#1174): the farm of a lane trade,
- * to its winner's laners. The gold of its kills (the kill, a solo bonus or an
- * assist bag nobody took) is not farm. Any other event farms nothing.
+ * to its winner's laners. The gold of its kills (the kill, its first blood or
+ * shutdown, a solo bonus or the assist bag of the bot lane) is not farm: the
+ * rest is the lane gold, which farms up to `LANE_FARM`. Any other event farms
+ * nothing.
  */
-export function laneFarmByRole(event: MatchEvent): Record<Side, number[]> {
+export function laneFarmByRole(
+	event: MatchEvent,
+	economy: MatchContent["rules"]["economy"],
+): Record<Side, number[]> {
 	const farm = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
 	const lane = LANE_SHARE[event.zone];
 	if (event.kind !== "lane" || !lane) return farm;
-	farm[event.side] = split(min(LANE_GOLD, event.gold[event.side]), lane);
+	const bag = event.zone === "lane-bot" ? economy.assist : 0;
+	const kills = event.kills.reduce(
+		(sum, k) =>
+			sum +
+			economy.kill +
+			bag +
+			(k.shutdown ?? 0) +
+			(k.firstBlood ? k.firstBlood.killerGold + k.firstBlood.assistGold : 0) +
+			(k.soloKill ? SOLO_GOLD : 0),
+		0,
+	);
+	const laneGold = max(0, event.gold[event.side] - kills);
+	farm[event.side] = split(min(LANE_FARM, laneGold), lane);
 	return farm;
 }
 
