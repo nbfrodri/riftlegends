@@ -20,6 +20,9 @@ export default defineConfig({
 			// Replays days of the real season: competition mutants timed out there (884 of 4,472). The
 			// season engine keeps its behavioural tests in the other season*.test.ts files.
 			"packages/core/competition/season-replay.test.ts",
+			// Plays a full real year. The career objective tests still cover the board in Stryker,
+			// and pnpm test runs this replay with the slow project.
+			"packages/core/career/objectives-real.test.ts",
 		],
 		// Under perTest coverage every statement is counted, so search-heavy tests (the bracket draw's SO8 takes 1 s
 		// plain) run 25 times slower or more. This limit only applies to Stryker's runs.
