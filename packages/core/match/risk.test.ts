@@ -81,12 +81,11 @@ it("scales either team's edge symmetrically and explains the adjustment", () => 
 				blue: riskyContext.red,
 				red: riskyContext.blue,
 				// The compositions swap sides too (#351).
-				composition: compositionTable(
-					matchSetup().draft,
-					matchSetup().match,
-					matchSetup().red,
-					matchSetup().blue,
-				),
+				composition: compositionTable({
+					...matchSetup(),
+					blue: matchSetup().red,
+					red: matchSetup().blue,
+				}),
 			},
 		},
 		"fight",

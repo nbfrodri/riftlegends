@@ -300,12 +300,11 @@ describe("F4 · composition in fights", () => {
 		// The composition's edge in a mid-game fight, apart from the profile (#351).
 		const fight = (damage: "physical" | "mixed", frontline: number) => {
 			const setup = typed(damage, frontline);
-			return compositionTable(
-				setup.draft,
-				setup.match,
-				setup.us,
-				setup.them,
-			).fight.mid.reduce((sum, c) => sum + c.points, 0);
+			return compositionTable({
+				...setup,
+				blue: setup.us,
+				red: setup.them,
+			}).fight.mid.reduce((sum, c) => sum + c.points, 0);
 		};
 		expect(fight("physical", 0)).toBe(fight("mixed", 0));
 		expect(fight("physical", 10)).toBeLessThan(fight("mixed", 10));

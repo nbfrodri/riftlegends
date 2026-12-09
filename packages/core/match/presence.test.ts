@@ -181,12 +181,10 @@ describe("D5 · monotonicity (#529)", () => {
 				...at20().context,
 				red: at20().context.blue,
 				// The same composition on both sides is worth nothing (#351).
-				composition: compositionTable(
-					matchSetup().draft,
-					matchSetup().match,
-					matchSetup().blue,
-					matchSetup().blue,
-				),
+				composition: compositionTable({
+					...matchSetup(),
+					red: matchSetup().blue,
+				}),
 			},
 		}),
 	);

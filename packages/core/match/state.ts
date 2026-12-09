@@ -106,7 +106,6 @@ interface MatchContext {
 	readonly farm: readonly number[];
 	/** Experience each role farms in a minute alive (#338). */
 	readonly farmXp: readonly number[];
-	/** Blue's edge from both compositions by contest and phase (#350, #351). */
 	readonly composition: CompositionTable;
 }
 
@@ -239,12 +238,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 			slots,
 			farm: farmed(setup.match.rules.economy.passive),
 			farmXp: farmExperience(setup.match.rules.experience),
-			composition: compositionTable(
-				setup.draft,
-				setup.match,
-				setup.blue,
-				setup.red,
-			),
+			composition: compositionTable(setup),
 		},
 		minute: 0,
 		blue: { ...start, players: carried(setup.blue) },

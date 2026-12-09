@@ -117,13 +117,7 @@ export function crossingGain(entry: (typeof K9_ROWS)[number], pairs: number) {
 				...active,
 				context: {
 					...active.context,
-					composition: compositionTable(
-						setup.draft,
-						setup.match,
-						setup.blue,
-						setup.red,
-						entry.row,
-					),
+					composition: compositionTable(setup, entry.row),
 				},
 			};
 			gain +=

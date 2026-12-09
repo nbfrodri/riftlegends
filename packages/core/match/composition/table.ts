@@ -17,6 +17,13 @@ import { compLockdown, type LockdownChampion } from "./lockdown";
 
 type Champion = DamageChampion & LockdownChampion & IdentityChampion;
 type Team = Readonly<Record<Role, Champion>>;
+/** The content and both lineups of a game. */
+interface Game {
+	readonly draft: AiContent;
+	readonly match: MatchContent;
+	readonly blue: Lineup;
+	readonly red: Lineup;
+}
 
 /** The contests the composition plays in (plan 08). */
 const COMPOSED = ["fight", "objective", "siege"] as const;
@@ -63,10 +70,7 @@ function team(draft: AiContent, match: MatchContent, lineup: Lineup): Team {
  * one crossing row at zero, for K9.
  */
 export function compositionTable(
-	draft: AiContent,
-	match: MatchContent,
-	blue: Lineup,
-	red: Lineup,
+	{ draft, match, blue, red }: Game,
 	without?: CrossingRow,
 ): CompositionTable {
 	const ours = team(draft, match, blue);

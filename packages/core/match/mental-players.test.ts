@@ -18,8 +18,8 @@ import { createMatch, type MatchState } from "./state";
 
 /** Blue's composition against itself. */
 const mirrored = lazy(() => {
-	const { draft, match, blue } = matchSetup();
-	return compositionTable(draft, match, blue, blue);
+	const setup = matchSetup();
+	return compositionTable({ ...setup, red: setup.blue });
 });
 
 // Per-player mental of plan 08 (#762, #767): P1–P6, P8 and P9.
