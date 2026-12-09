@@ -20,6 +20,13 @@ La calibración de tres bloques se ejecuta en [GitHub Actions](../.github/workfl
 mise exec -- scripts/calibration-diff.sh main mi-rama > calibration-diff.md
 ```
 
+Cómo la usa un agente en un PR `sim:` (o en cualquiera que mueva bandas):
+
+1. En local, solo `verify:fast` y `vitest run <ruta>` de los módulos que toca. Ni `test:slow` ni `calibrate:match` de tres bloques.
+2. Sube la rama (`git push`): el workflow calibra lo que está en GitHub.
+3. Ejecuta `scripts/calibration-diff.sh <rama-base> <rama>`. La base suele estar ya calibrada y se reutiliza; lo que falta tarda unos 4 min.
+4. Pega en el PR las filas que cambian o salen de banda y enlaza el resumen del run.
+
 El script resuelve las dos referencias en GitHub, reutiliza los artefactos `calibration-<sha>` mientras estén vigentes y lanza y espera las calibraciones que falten. Escribe la comparación en Markdown. Requiere `gh` autenticado, `jq` y Node.js.
 
 El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool y 300 pares por lado para cada cruce de K9. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
