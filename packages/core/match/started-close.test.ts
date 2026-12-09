@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import { reach, windowReach } from "./contests/reach";
-import { defended } from "./fixtures/defended";
+import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
@@ -74,5 +74,16 @@ describe("R1 · a close that has started goes on against one defender more", () 
 		expect(windowReach(early, "blue", second, true)).toEqual(
 			reach(early, "blue", second),
 		);
+	});
+
+	it("needs a lead of two players, as the baron's and the first inhibitor's: five against three (E, plan 39 §9)", () => {
+		// Pro closes after a late ace fall with the winner's own dead: 76, 61,
+		// 37 and 18 % with 0, 1, 2 and 3 of them (1,593 fights from minute 25).
+		const state = sieged(closeWithUp + 1, true);
+		const fourUp = outnumbered(state, 1, gameSecond(32, 0));
+		expect(windowReach(fourUp, "blue", now, true)).toEqual(
+			reach(fourUp, "blue", now),
+		);
+		expect(windowReach(fourUp, "blue", now, true).closing).toBe(false);
 	});
 });

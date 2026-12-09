@@ -345,9 +345,11 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(kinds(first(down(open(closeWithUp + 2))))).toEqual([]);
 		expect(kinds(first(down(open(closeWithUp + 1, 30, 1))))).toEqual([]);
 		expect(kinds(first(down(open(closeWithUp + 1))))).toContain("inhibitor");
-		// Started, R1 closes against one more: it goes for the nexus towers.
+		// Started, R1 closes against one more with five against three: it goes
+		// for the nexus towers. Four against three is no lead (E).
 		expect(kinds(down(open(ROLES.length)))).toEqual([]);
-		expect(kinds(down(open(closeWithUp + 1, 30, 1)))).not.toEqual([]);
+		expect(kinds(down(open(closeWithUp + 1)))).toContain("tower");
+		expect(kinds(down(open(closeWithUp + 1, 30, 1)))).toEqual([]);
 	});
 
 	it("goes on for sure with an inhibitor down, whatever the lead says", () => {
