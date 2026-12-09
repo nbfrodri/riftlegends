@@ -330,13 +330,13 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Desglose | Causa `skirmishing`: «las escaramuzas» / «skirmishing», etiqueta «Escaramuzas» / «Skirmishes». El tooltip del atributo nombra las dos reglas |
 | K33 | Sondas pareadas en `calibration/skirmishing.ts` (600 pares): el jungla a 80 gana **+3,3 pp** de ganks; el **28,8 %** de las peleas es pequeño |
 | Peleas pequeñas, cuántas | Solo con la regla de los vivos salían el 2,3 % (por vivos en el lado más corto: 5, 93 %; 4, 4,8 %; 3, 1,7 %; 2 o menos, 0,6 %), porque la simulación mete en cada pelea a todos los vivos. Por debajo del 10 %, la pregunta 2 se resolvió el 09-12: el usuario aprobó sumar las peleas en la jungla antes del 20:00 |
-| Regresión | Frente a #907 (`SIM_VERSION` 40), tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool), con el test de calibración completo: **ninguna banda cambia de veredicto** en ningún bloque. Las filas casi nulas de K9 siguen apartadas como en #907 (#1228) |
+| Regresión | Frente a `main` tras #907 (`SIM_VERSION` 40), tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool), con el test de calibración completo: **ninguna banda cambia de veredicto** en ningún bloque. Las filas casi nulas de K9 siguen apartadas como en #907 (#1228) |
 | Por qué se mueve tan poco | Las escaramuzas reales son estimadas y parecidas entre equipos: en el pool real, semillas 4.000 a 4.299, solo 3 de 300 partidas cambian algún evento y ninguna cambia de ganador (medido con la regla de los vivos) |
 | Rendimiento | 600 partidas reales: 3,1 s con el peso a 0 y 2,8 a 3,0 s con él (mejor de 5, portátil compartido); sin coste medible (N18) |
 | Versión | `SIM_VERSION` **41** (tras #907); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
 | Código | Los pesos del perfil pasan a `profile/weights.ts` para que `profile/index.ts` no pase de 300 líneas |
 
-**Calibración (#908, `SIM_VERSION` 41).** Frente a la rama de #907 (`SIM_VERSION` 40), mismos tres bloques. Pools: control / empaquetado / campeones reales / real.
+**Calibración (#908, `SIM_VERSION` 41).** Frente a `main` tras #907 (`SIM_VERSION` 40), mismos tres bloques. Pools: control / empaquetado / campeones reales / real.
 
 | Banda (límite) | Bloque 0 (tests): #907 → rama | Bloque 4.000 | Bloque 8.000 |
 | --- | --- | --- | --- |
@@ -344,6 +344,7 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | K16 ganadores por detrás en oro, real (≤ 5 %) | 4,8 → 4,9 | 4,6 → 4,7 | 4,6 → 4,7 |
 | K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,2 → 77,2 | 77,1 → 77,1 | 76,1 → 76,1 |
 | K35 con alma, empaquetado (≤ 55,8 %) | 55,1 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 56,3 → 56,3 (fuera en ambas) |
+| K42 CS/min medio del top, control (≥ 8,10) | 8,21 → 8,21 | 8,22 → 8,22 | 8,22 → 8,22 |
 
 - En el bloque 4.000, K6 «cuota de bajas del mid, P90» en control pasa de 6,56 a 6,99 pp (límite 6,5): ya estaba fuera con #907. El resto de los fallos de los bloques 4.000 y 8.000 (K18 en tres pools y K6 jungla P10 en real del 8.000) son los de #907, con los mismos valores.
 
