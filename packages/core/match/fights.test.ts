@@ -1,6 +1,10 @@
-import type { Side } from "@rift-legends/contracts";
+import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
+import { SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { createRng } from "../rng/streams";
 import { edge } from "./contests/edge";
+import { FIGHT_CONTEST } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
 import { createMatch, other } from "./state";
@@ -106,4 +110,33 @@ it("faster teams start more fights in the same minutes", () => {
 		return fights;
 	};
 	expect(count("fast")).toBeGreaterThan(count("slow"));
+});
+
+it("#1227 · fight victims follow the pros' deaths by role: the jungler dies more than the ADC (2,000 seeds)", () => {
+	const state = { ...createMatch(matchSetup()), minute: 20 };
+	const roleOf = new Map(
+		(["blue", "red"] as const).flatMap((side) =>
+			ROLES.map((role) => [state.context[side].players[role], role] as const),
+		),
+	);
+	const died = Object.fromEntries(ROLES.map((role) => [role, 0])) as Record<
+		Role,
+		number
+	>;
+	for (let seed = 0; seed < 2000; seed++) {
+		const rng = createRng(
+			deriveSeed(seed, SCOPES.match, 1, 20, FIGHT_CONTEST.id),
+		);
+		for (const event of FIGHT_CONTEST.resolve(state, rng, 30))
+			for (const { victim } of event.kills) {
+				const role = roleOf.get(victim);
+				if (role) died[role]++;
+			}
+	}
+	const total = ROLES.reduce((sum, role) => sum + died[role], 0);
+	expect(total).toBeGreaterThan(1000);
+	// Pro deaths from 14:00: jungle 21.95 % and ADC 17.72 %; several victims of
+	// one fight bring them closer.
+	expect((died.jungle / total) * 100).toBeGreaterThan(20.5);
+	expect((died.bot / total) * 100).toBeLessThan(19);
 });

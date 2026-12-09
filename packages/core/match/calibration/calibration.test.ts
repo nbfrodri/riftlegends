@@ -761,9 +761,8 @@ describe.each(POOLS)(
 			}
 
 			// Deaths by role against the pros' mean (#410), with the limit of the
-			// kill share. The jungler only dies in fights, where victims are drawn
-			// alike, so top, jungle and mid miss it until #1227 (approved by the
-			// user, 09-12).
+			// kill share. Fight and gank victims by role close it for top, jungle
+			// and mid (#1227).
 			const dying = even
 				.flatMap((g) => g.teams)
 				.map(({ line }) => ({
@@ -782,7 +781,7 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					role === "bot" || role === "support" ? "holds" : "misses",
+					"holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
