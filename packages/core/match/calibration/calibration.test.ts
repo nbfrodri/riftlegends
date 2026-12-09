@@ -172,16 +172,12 @@ describe("K9 · identity crossings (#351, plan 41)", () => {
 	for (const entry of K9_ROWS) {
 		const { band } = entry;
 		if (!band) continue;
-		test(
-			`K9 · ${entry.name}: the favoured team wins ${band.min}–${band.max} pp more with its row`,
-			() => {
-				const gain = crossingGain(entry, 1000);
-				const message = `${entry.name}: measured ${gain} pp`;
-				expect(gain, message).toBeGreaterThanOrEqual(band.min);
-				expect(gain, message).toBeLessThanOrEqual(band.max);
-			},
-			600_000,
-		);
+		test(`K9 · ${entry.name}: the favoured team wins ${band.min}–${band.max} pp more with its row`, () => {
+			const gain = crossingGain(entry, 1000);
+			const message = `${entry.name}: measured ${gain} pp`;
+			expect(gain, message).toBeGreaterThanOrEqual(band.min);
+			expect(gain, message).toBeLessThanOrEqual(band.max);
+		}, 600_000);
 	}
 });
 
