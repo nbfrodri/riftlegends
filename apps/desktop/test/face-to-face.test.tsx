@@ -195,6 +195,19 @@ test("#1202 review (round 2): the portrait keeps its 44 px floor at 1280x720", a
 	expect(section?.className).toContain("[--photo:clamp(44px,6.1vh,94px)]");
 });
 
+test("#1202 review: the two spells stacked are as tall as the photo, so they read as one block", async () => {
+	await renderSpells();
+	const section = screen
+		.getByRole("table", { name: "Face to face" })
+		.closest("section");
+	// Two icons and their 2 px gap make the photo's height.
+	expect(section?.className).toContain("[--spell:calc((var(--photo)-2px)/2)]");
+	for (const cell of playerCells("blue"))
+		expect(
+			cell.querySelector<HTMLElement>("[data-part=spells]")?.className,
+		).toMatch(/\bgap-0\.5\b/);
+});
+
 test("#1202 review: the champion is not named again under the player; its badge and the tooltip name it", async () => {
 	await render();
 	for (const [index, cell] of playerCells("blue").entries()) {
