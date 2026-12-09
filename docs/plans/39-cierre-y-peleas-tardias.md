@@ -1,5 +1,7 @@
 # Plan 39: cierre y peleas tardías
 
+> **Aparcado hasta terminar la cadena (09-12):** se retoma cuando #338, #907, #350 y #1174 estén en `main`, midiendo de nuevo. Lo probado y medido, en [este comentario de #1192](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784).
+
 - **Estado:** aprobado por el usuario (09-12-2026): el plan, los tres cambios de decisión de §5 y las bandas K44–K46. Sale del diagnóstico de [#1192](https://github.com/nbfrodri/riftlegends/issues/1192).
 - **Fase:** 3.5 (simulación). Paso de la cadena en serie justo después de #906 ([PR #1215](https://github.com/nbfrodri/riftlegends/pull/1215)).
 - **Depende de:** el [plan 08](08-simulacion-de-partida.md) (bandas K1–K22 y la [recalibración de #1133](08-simulacion-de-partida.md#recalibración-de-k21-y-k16-1133-08-12-2026)) y el [plan 38](38-estructuras-economia-y-cierre.md) (asedios, empujes y cierre). Cambia las decisiones 3 y 10 del plan 38 y la fórmula de bajas de la pelea (#366, #529).
@@ -70,7 +72,7 @@ Una pelea son las muertes separadas por 15 s como mucho (la definición de K20 y
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | D1 | **Sustituye a E9.** Con un inhibidor del rival caído y desde el minuto 21, un empuje puede tomar torres del nexo, el nexo y otro inhibidor. Su probabilidad es la de siempre multiplicada por la parte de defensores que no están vivos: (5 − vivos) / 5 | Con los cinco vivos, nada cae; con cero, la probabilidad de siempre |
-| D2 | **El primer inhibidor no cambia** (E8): solo cae cerca de cerrar, como hoy | Minutos 20 y 21 |
+| D2 | **El primer inhibidor no cambia sin barón** (E8): solo cae cerca de cerrar, como hoy. Con barón, lo cambia R4 (§9) | Minutos 20 y 21 |
 | D3 | **Sin tiradas nuevas:** un empuje consume las mismas tiradas que hoy; solo cambia la probabilidad (E7) | Golden de la semilla 42 regenerado, mismo número de tiradas |
 
 ### Peleas (`packages/core/match/contests/fights.ts`)
@@ -194,3 +196,82 @@ El issue 1 va en paralelo (sin `SIM_VERSION`). El 2 es el paso de la cadena just
 - **K2 P95 y K40 dependen de la causa 3.** Si las peleas por margen no bastan para acabar las partidas, se para y se vuelve al usuario con las medidas, sin ensanchar bandas.
 - **K21 «3+ muertos» puede pasarse por arriba** (techo 89,1).
 - **La fórmula de bajas toca K6, K18 y K20,** calibradas desde la Fase 3. Si una se sale, se busca la causa en la forma pro de las peleas, no se ajusta una constante a la banda.
+
+## 9. Ampliación 09-12: por qué la base se queda abierta
+
+- **Estado:** aprobada por el usuario (09-12-2026): R1–R4 y el issue de datos.
+- **De dónde sale:** con los tres cambios de §4 (rama `sim/1192-close-out`, seis commits), K21 ace queda en 63–65. Pero K40 sube a 170–182 s y K16 P90 a 21.800–24.200, con un P50 de 13.600–15.000. La mejora de las peleas y los súbditos no compensa la línea del nexo más lenta (§8, primer riesgo).
+- **Datos:** 1.721 partidas pro de 2026 y 4.000 partidas por configuración del sim (pool real, bloque 4.000; control en el bloque 0 da lo mismo).
+
+### Hallazgos
+
+Momento de referencia: cae el primer inhibidor del ganador. «Rama» es `sim/1192-close-out`.
+
+| Qué se mide | Pro | Sim `main` | Rama |
+| --- | --- | --- | --- |
+| La partida acaba en ≤ 30 s / ≤ 60 s | 41 / 60 % | 41 / 44 % | 9 / 12 % |
+| Minuto del primer inhibidor, P10 / P50 | 24 / 30 | 21 / 25 | 21 / 24 |
+| Primer inhibidor en el minuto 22 o antes | 2,5 % | 24 % | 30 % |
+| Torres del ganador en el minuto 25, P50 / P75 | 3 / 4 | 5 / 7 | 6 / 8 |
+| Defensores vivos: 0–2 / 3 / 4–5 | 53 / 12 / 35 % | 61 / 36 / 3 % | 52 / 46 / 2 % |
+| Acaba en ≤ 30 s con 0 / 1 / 2 / 3 defensores vivos | 90 / 77 / 44 / 18 % | 83 / 71 / 59 / 9 % | 37 / 20 / 10 / 2 % |
+| Con 4 muertos, segundos hasta tener 3 defensores vivos (P50) | 22 | 19 | 19 |
+| De los primeros inhibidores contra 4–5 defensores (35 % del total en el pro), los tomados con barón | 82 % | — | — |
+| Barón que acaba en inhibidor antes de perder el buff | 51 % | 34 % | 38 % |
+| Acaba en 60 s con ventaja de oro < 3.000 / ≥ 10.000 | 49 / 73 % | 46 / 48 % | 14 / 8 % |
+
+Dos datos del pro que fijan las reglas de abajo:
+
+- **Línea del nexo** (P50 entre caídas): inhibidor → 1.ª torre del nexo 9 s, 1.ª → 2.ª torre 4 s, 2.ª torre → nexo 10 s. En total, 26 s.
+- **Defensores vivos cuando cae el nexo:** 3 vivos en el 13 % de las partidas y 4–5 en el 7,7 % (K46).
+
+En la rama, de los primeros inhibidores que caen con 0–1 defensores vivos, solo el 34 % acaba en 30 s:
+
+- **26 %:** la ventana se corta porque han vuelto 3–4 defensores (cerrar exige 2 o menos en cada intento).
+- **33 %:** el inhibidor lo tomó un empuje, y la ventana no estaba abierta o fue a otras estructuras.
+
+**Conclusión:** el pro tira la base de un tirón aunque vaya volviendo el tercer defensor. El sim tumba inhibidores pronto y lejos del cierre: torres de calle a casi el doble de ritmo y primeros inhibidores de 5 contra 3. Después se para en cuanto vuelve un defensor.
+
+### Reglas propuestas (de los datos pro, no de las bandas)
+
+| # | Regla | Dato pro | Experimento (2.000 partidas, real y control) |
+| --- | --- | --- | --- |
+| R1 | **Un cierre empezado sigue.** Si la ventana ya va contra la base abierta (inhibidor caído y ventana empezada), sigue hacia el nexo contra 3 defensores vivos como mucho (`closeWithUp` + 1), no solo 2. E3 no cambia | Cierra el 77–90 % con 0–1 vivos aunque a los 22 s haya 3 vivos; el nexo cae con 3 vivos en el 13 % | Con R2: K40 92–103 s ✓, 3+ muertos 70–71 ✓, ace 73,5–75,2 (límite 73,8), K16 P90 19.100–21.400 (real ✗), K2 P95 40–45 ✓ |
+| R2 | **Torre del nexo de 8 s**, regla nueva `cost.nexusTower`, sin el factor del minuto. `cost.tower` (11) se queda para las torres de calle | (26 − 10) / 2 = 8; dos torres y el nexo suman 2 × 8 + 9 = 25 s | Sola: K40 138–146 s; K16 P50 12.600–13.900 |
+| R3 | **Torres de calle al ritmo pro entre los minutos 16 y 25.** Se recalibra la probabilidad de toma del empuje (`TAKE`, E4 y E5) contra el agregado pro de torres por minuto, no contra K16 | Antes del minuto 25 caen 5,4 torres en el pro y 9,1 en la rama (5,7 de empujes y 3,3 de ventanas) | Sin medir. Retrasa el primer inhibidor y quita oro de torres (850 cada una): es la palanca que falta para K16 P90 |
+| R4 | **Asedio con barón.** Con el buff del barón, el empuje puede tomar el primer inhibidor y la base contra más defensores. Su probabilidad se ajusta para que «barón → inhibidor en el buff» dé el 51 % pro | 35 % de los primeros inhibidores son contra 4–5 defensores, el 82 % con barón; el 7,7 % de los nexos cae con 4–5 vivos | Sin medir. Sin R4, K46 queda en el 0,1 % (pro 7,7 %) |
+
+Lo que **no** se propone:
+
+- **Quitar el 5 contra 3 de E8.** El sim toma el 46 % de los primeros inhibidores con 3 defensores vivos (pro 12 %). Pero el experimento sin él sube K2 P95 a 46–51. Se vuelve a medir después de R3.
+- **Una regla por ventaja de oro.** El sim no tiene un mecanismo claro para ella.
+
+### Decisiones aprobadas que cambiarían
+
+| Decisión | Antes → después |
+| --- | --- |
+| Plan 38, E6 y C1 (alcance del cierre) | Cerrar exige 2 defensores vivos o menos en cada intento, o 3 con barón, cinco atacantes vivos y más de un minuto de buff (C1) → C1 sigue igual y puede empezar un cierre; además, un cierre empezado con la base abierta sigue contra 3 aunque no haya barón (R1) |
+| Plan 39, N2 | Las torres del nexo usan `cost.tower` → regla propia de 8 s (R2) |
+| Plan 38, E4 y E5 (ritmo de los empujes) | `TAKE` calibrada con K39 y K11 → además, con las torres por minuto pro de los minutos 16–25 (R3) |
+| Plan 38, E8, y plan 39, D1 (con barón) | Ni con barón cae un inhibidor contra 4–5 defensores → con barón, sí, al ritmo pro (R4) |
+
+Las constantes de las peleas (causa 3) se repasan al final. Con la base abierta, las peleas desde el minuto 25 con 4+ muertos subieron al 40,6 % (K44 pide 22,9 ± 10).
+
+### Efecto esperado
+
+| Banda | Rama hoy | Con R1–R4 |
+| --- | --- | --- |
+| K40 | 170–182 s | ≤ 110 s (R1 y R2 ya dan 92–103) |
+| K16 P90 / P50 | 21.800–24.200 / 13.600–15.000 | ≤ 20.000 / ≤ 13.000, sobre todo por R3 |
+| K21 ace | 63–65 | 68–74: **al límite** (R1 lo sube) |
+| K21 3+ muertos | 94 | 70–80 (R1 y R4 lo bajan) |
+| K46 (0–1 muertos al final) | 0,1 % | Cerca del 7,7 % por R4 |
+| K2 P95 | 41–45 | ≤ 45; vigilar |
+| K11 y K39 | En verde | **Riesgo** por R3 |
+
+### Riesgos y orden
+
+- **K21 ace al límite con R1.** Si se pasa, se mide en el pro qué cierres tras ace sobran; no se toca el límite de 3 defensores para encajarlo.
+- **R3 toca todo el ritmo de estructuras** (K11, K19 y K39) y se mide sobre la cadena ya fusionada (#1199, #1215, #338, #907, #350 y #1174).
+- **Datos:** las torres por minuto de los minutos 14–25, el barón → inhibidor, el desglose de la línea del nexo y los defensores en el primer inhibidor del ganador están en `timelines.json` (`base`, #1220). Son referencias, sin bandas nuevas salvo que el usuario las apruebe.
+- **Orden en la rama:** R2 + R1, R3 y R4, midiendo cada paso en los bloques 0, 4.000 y 8.000 de los cuatro pools, como en §3.

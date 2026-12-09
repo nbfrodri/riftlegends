@@ -97,7 +97,7 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 
 ### Atributos de jugador
 
-25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Los cinco nuevos aún no cuentan en la partida: los leen #906 a #909 (Ética de trabajo, el plan 20).
+25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Conocimiento de matchups cuenta en la línea desde #906 ([registro](34-atributos-nuevos.md#registro-conocimiento-de-matchups-906)); los otros cuatro los leen #907 a #909 (Ética de trabajo, el plan 20).
 
 | Área | Atributo (clave) | Qué decide |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 | Línea | Farming (`farming`) | Oro de línea por minuto, aunque no gane duelos |
 | Línea | Gestión de oleadas (`waves`) | Presión de oleadas, splitpush y torres sin pelea |
 | Línea | Presión de línea (`lanePressure`) | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (plan 34) |
-| Línea | Conocimiento de matchups (`matchupKnowledge`) | Cuánto aprovecha un matchup favorable o mitiga uno malo (plan 34) |
+| Línea | Conocimiento de matchups (`matchupKnowledge`) | Cuánto aprovecha un matchup favorable o mitiga uno malo, en su línea; con matchup igualado no cuenta (plan 34, #906) |
 | Mapa | Macro (`macro`) | Decisiones de objetivos y rotaciones |
 | Mapa | Roaming (`roaming`) | Influencia de mid y support en otras líneas y en los ganks |
 | Mapa | Visión (`vision`) | Picks y disputas de objetivos |
