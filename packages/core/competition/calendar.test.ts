@@ -479,6 +479,16 @@ describe("calendar bounds and replanning", () => {
 			new Set([key("left"), key("right")]),
 		);
 		expect(result.absences).toEqual(new Map());
+		const calendar = scheduled(
+			buildCalendar(graph([league("league", stages)], teams), options),
+		);
+		expect(
+			calendar.map(({ ref, series }) => [ref.stage, series[0]?.day]),
+		).toEqual([
+			["left", 0],
+			["right", 7],
+			["next", 8],
+		]);
 	});
 
 	it("reserves the potential qualifiers until the source standings determine the actual teams", () => {
@@ -621,24 +631,26 @@ describe("calendar bounds and replanning", () => {
 		]);
 	});
 
-	it("explains when a chain of otherwise disjoint tiebreakers exceeds the available days", () => {
-		const teams = roster(8);
+	it("reports the minimum length of a chain of otherwise disjoint tiebreakers", () => {
+		const teams = roster(10);
 		const formats = [
 			league("league", [
 				leagueStage(teams.slice(0, 2), { weeks: 1, matchDays: 2 }),
 			]),
 		];
 		const key = stageKey({ competition: "league", stage: "split" });
-		const fixtures = ["first", "second", "third"].map((id, index, ids) => {
-			const a = `league-${3 + index * 2}`;
-			const b = `league-${4 + index * 2}`;
-			return {
-				id,
-				teams: [a, b] as const,
-				entrants: [a, b],
-				after: index === 0 ? [] : ids.slice(index - 1, index),
-			};
-		});
+		const fixtures = ["first", "second", "third", "fourth"].map(
+			(id, index, ids) => {
+				const a = `league-${3 + index * 2}`;
+				const b = `league-${4 + index * 2}`;
+				return {
+					id,
+					teams: [a, b] as const,
+					entrants: [a, b],
+					after: index === 0 ? [] : ids.slice(index - 1, index),
+				};
+			},
+		);
 		expect(
 			buildCalendar(graph(formats, teams), {
 				...options,
@@ -651,8 +663,63 @@ describe("calendar bounds and replanning", () => {
 				params: {
 					competition: "league",
 					stage: "split",
-					needed: 3,
+					needed: 4,
 					available: 2,
+				},
+			},
+		});
+	});
+
+	it("reports how many distinct days each team needs when a double round robin cannot fit", () => {
+		const teams = roster(3);
+		const formats = [
+			league("league", [leagueStage(teams, { weeks: 1, matchDays: 1 }, 2)]),
+		];
+
+		expect(buildCalendar(graph(formats, teams), options)).toMatchObject({
+			ok: false,
+			error: { code: "format-too-long", params: { needed: 4, available: 1 } },
+		});
+	});
+
+	it("allows the exact competition capacity on the last day of the year", () => {
+		const teams = roster(8);
+		const stages = Array.from({ length: 4 }, (_, pair) => ({
+			...leagueStage(
+				teams.slice(pair * 2, pair * 2 + 2),
+				{ startWeek: 52 },
+				1,
+				`pair-${pair}`,
+			),
+			parallelGroup: "pairs",
+		}));
+		const result = scheduled(
+			buildCalendar(graph([league("league", stages)], teams), options),
+		);
+
+		expect(
+			result.flatMap(({ series }) => series.map(({ day }) => day)),
+		).toEqual([364, 364, 364, 364]);
+	});
+
+	it("reports the last competing stage when their combined demand exceeds the final day's capacity", () => {
+		const teams = roster(2);
+		const stages = Array.from({ length: 5 }, (_, pair) => ({
+			...leagueStage(teams, { startWeek: 52 }, 1, `pair-${pair}`),
+			parallelGroup: "pairs",
+		}));
+
+		expect(
+			buildCalendar(graph([league("league", stages)], teams), options),
+		).toEqual({
+			ok: false,
+			error: {
+				code: "format-too-long",
+				params: {
+					competition: "league",
+					stage: "pair-4",
+					needed: 2,
+					available: 1,
 				},
 			},
 		});
