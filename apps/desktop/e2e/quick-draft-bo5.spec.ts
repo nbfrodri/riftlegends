@@ -25,11 +25,10 @@ async function expectObjectivesAligned(page: Page) {
 	);
 	expect(blue).toHaveLength(5);
 	expect(red).toHaveLength(5);
-	blue.forEach((centre, index) =>
+	for (const [index, centre] of blue.entries())
 		expect(Math.abs(centre - (red[index] ?? Number.NaN))).toBeLessThanOrEqual(
 			1,
-		),
-	);
+		);
 }
 
 test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
