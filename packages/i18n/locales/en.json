@@ -709,6 +709,8 @@
 	"draft.match.numbers.fight": "Fought {{short}} against {{long}}: {{down}}.",
 	"draft.match.numbers.contest": "Contested {{short}} against {{long}}: {{down}}.",
 	"draft.match.numbers.versus": "against",
+	"draft.match.numbers.outnumbered": "{{team}} was outnumbered.",
+	"draft.match.numbers.outnumberedTag": "Outnumbered",
 	"draft.match.numbers.noContest": "No contest",
 	"draft.match.numbers.lane": "No contest: {{down}}.",
 	"draft.match.numbers.down_one": "{{roles}} was dead",

@@ -7,6 +7,8 @@ import {
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { TeamCrest } from "../draft/team-crest";
+import type { TeamNames } from "./scoreboard";
 import { TeamRoles } from "./team-roles";
 
 const SIDES = ["blue", "red"] as const;
@@ -78,27 +80,90 @@ export function numbersSentence(
 		: text;
 }
 
-export function NumbersNote({ event }: { event: NumbersEvent }) {
+/**
+ * One side of the marker (#1273): its crest, its role icons with the dead
+ * dimmed and how many were up; the side in numbers disadvantage says so.
+ */
+function ContestSide({
+	side,
+	id,
+	name,
+	up,
+	dead,
+	outnumbered,
+	mirror = false,
+}: {
+	/** The second side reads from its number outwards: «3 against 5 [icons] [crest]». */
+	mirror?: boolean;
+	side: Side;
+	id: string;
+	name: string;
+	up: number;
+	dead: readonly Role[];
+	outnumbered: boolean;
+}) {
+	const { t } = useTranslation();
+	const parts = [
+		outnumbered && (
+			<span
+				key="tag"
+				className="font-semibold text-[12px] text-bad uppercase tracking-[0.04em]"
+			>
+				{t("draft.match.numbers.outnumberedTag")}
+			</span>
+		),
+		<span key="crest" data-crest={id} className="flex">
+			<TeamCrest id={id} name={name} className="h-5 w-6 object-contain" />
+		</span>,
+		<TeamRoles key="roles" side={side} roles={ROLES} dead={dead} />,
+		<span key="up" data-up data-side={side} className="text-(--side)">
+			{up}
+		</span>,
+	];
+	return (
+		<span
+			data-contest-team={side}
+			data-outnumbered={outnumbered ? "" : undefined}
+			className="inline-flex items-center gap-1.5"
+		>
+			{mirror ? [...parts].reverse() : parts}
+		</span>
+	);
+}
+
+export function NumbersNote({
+	event,
+	names,
+	ids,
+}: {
+	event: NumbersEvent;
+	names: TeamNames;
+	ids: TeamNames;
+}) {
 	const { t, i18n } = useTranslation();
 	const { down } = event;
-	const sentence = numbersSentence(
-		event,
-		t,
-		new Intl.ListFormat(i18n.language),
-	);
-	if (!down || sentence === null) return null;
+	const contest = numbersSentence(event, t, new Intl.ListFormat(i18n.language));
+	if (!down || contest === null) return null;
+	const order = event.kind === "lane" ? null : byPlayersUp(event, down);
+	const outnumbered =
+		order && order.up(order.first) < order.up(order.second)
+			? order.first
+			: null;
+	const sentence = outnumbered
+		? `${contest} ${t("draft.match.numbers.outnumbered", { team: names[outnumbered] })}`
+		: contest;
 	const marker = (children: ReactNode) => (
 		<Tooltip content={sentence}>
 			<p
 				role="img"
 				aria-label={sentence}
-				className="flex items-center gap-1.5 font-bold text-[13px]"
+				className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-[13px]"
 			>
 				{children}
 			</p>
 		</Tooltip>
 	);
-	if (event.kind === "lane") {
+	if (!order) {
 		const short = SIDES.find((side) => down[side].length > 0) as Side;
 		return marker(
 			<>
@@ -109,20 +174,25 @@ export function NumbersNote({ event }: { event: NumbersEvent }) {
 			</>,
 		);
 	}
-	const { first, second, up } = byPlayersUp(event, down);
+	const { first, second, up } = order;
+	const part = (side: Side, mirror = false) => (
+		<ContestSide
+			side={side}
+			id={ids[side]}
+			name={names[side]}
+			up={up(side)}
+			dead={down[side]}
+			outnumbered={side === outnumbered}
+			mirror={mirror}
+		/>
+	);
 	return marker(
 		<>
-			<TeamRoles side={first} roles={ROLES} dead={down[first]} />
-			<span data-side={first} className="text-(--side)">
-				{up(first)}
-			</span>
+			{part(first)}
 			<span className="font-normal text-muted">
 				{t("draft.match.numbers.versus")}
 			</span>
-			<span data-side={second} className="text-(--side)">
-				{up(second)}
-			</span>
-			<TeamRoles side={second} roles={ROLES} dead={down[second]} />
+			{part(second, true)}
 		</>,
 	);
 }
