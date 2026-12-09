@@ -239,7 +239,9 @@ export async function responses(
 	]);
 }
 
-export async function seedCache(options?: Parameters<typeof responses>[0]) {
+export async function recordSnapshot(
+	options?: Parameters<typeof responses>[0],
+) {
 	const bodies = await responses(options);
 	let now = Date.parse(pointInTime);
 	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
@@ -262,6 +264,10 @@ export async function seedCache(options?: Parameters<typeof responses>[0]) {
 			now += ms;
 		},
 	});
+}
+
+export async function seedCache(options?: Parameters<typeof responses>[0]) {
+	await recordSnapshot(options);
 	await rm(outputDir, { recursive: true, force: true });
 }
 
