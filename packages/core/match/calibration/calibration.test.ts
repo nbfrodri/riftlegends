@@ -8,7 +8,7 @@ import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { paceAggregate } from "./pace";
-import { pressureProbes } from "./pressure";
+import { pressureProbes, pressureSetups } from "./pressure";
 import {
 	DAMAGE_BY_LENGTH,
 	KILL_SHARE,
@@ -140,12 +140,17 @@ describe("K30 · individual pressure (#767)", () => {
 	}, 60_000);
 
 	it("K30 · in game 1 of the regular stage, nothing changes", () => {
-		const opening = pressureProbes(100, 30, {
-			game: 1,
-			decisive: false,
-			stage: "regular",
-		});
-		expect(opening).toEqual({ loss: 0, probed: 0, mates: 0 });
+		// Composure only enters a game through the mental edge, so a low one
+		// that leaves the edge as it is changes nothing. The two cases above
+		// play the whole path, from the edge to the result (#1205).
+		for (let seed = 0; seed < 100; seed++) {
+			const [low, base] = pressureSetups(seed, 30, {
+				game: 1,
+				decisive: false,
+				stage: "regular",
+			});
+			expect(low.mental).toEqual(base.mental);
+		}
 	});
 });
 
