@@ -10,9 +10,12 @@ El test lee el código fuente; no ejecuta nada. Cuenta como una unidad cada siti
 
 - un `test.fails` o `it.fails` escrito tal cual;
 - un `"misses"`: el estado que convierte un límite de la calibración en `test.fails` (en un mapa de estados, en una llamada de banda o en un ternario). No cuentan el tipo ni el `=== "misses"` que lo lee;
+- cada nombre de un conjunto `NOMBRE_UNTIL_<issue>`: las filas que un bucle de tests aparta con `(NOMBRE_UNTIL_1228.has(fila) ? test.skip : test)(...)`;
 - un `.skip(` incondicional (su primer argumento es un título) y `xit`, `xtest` o `xdescribe`.
 
 No cuentan los apartados por la máquina o el entorno, que se ejecutan en otro sitio: `skipIf`, `runIf` y `test.skip(condición, motivo)` (Windows, root, Xvfb, el `RIFT_BENCH` de los benches, la pantalla pequeña del E2E).
+
+El selector en sí, `(cond ? test.skip : test)` o `(cond ? test.fails : test)`, no es un sitio: cuenta lo que lo alimenta (los `"misses"` y los conjuntos `_UNTIL_`). Un selector en un fichero sin nada que lo alimente falla.
 
 Un sitio puede dar varios tests: un `"misses"` dentro de `describe.each(POOLS)` es un fallo esperado por pool. El tope cuenta sitios, no tests.
 
@@ -23,11 +26,11 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | Fichero | Issue | Sitios | Qué |
 | --- | --- | --- | --- |
 | `packages/core/match/calibration/calibration.test.ts` | #1228 | 1 | K9, «engage over poke»: −0,17 pp. Se revisa la escala de los cruces |
-| `packages/core/match/calibration/calibration.test.ts` | #1197 | 1 | K35, anciano: demasiados ancianos porque los dragones no siempre se disputan al salir |
+| `packages/core/match/calibration/calibration.test.ts` | #1197 | 2 | K35, primer dragón P50 y anciano: la simulación toma los dragones antes que el pro y salen demasiados ancianos |
+| `packages/core/match/calibration/calibration.test.ts` | #1254 | 3 | K35, primer dragón P90 y primer barón P50 y P90 |
 | `packages/core/match/calibration/calibration.test.ts` | #1192 | 1 | P90 de la ventaja del ganador, pool real: 19.997 frente al límite de 20.000 |
-| `packages/core/match/calibration/calibration.test.ts` | #902 | 4 | K35, primer dragón y primer barón (P50 y P90): hasta que el plan 35 mueve los objetivos a su parche (cadena #910 a #912). El issue está cerrado y no hay otro abierto para esto |
-| `packages/core/match/calibration/calibration.test.ts` | #326 | 1 | K6, top del pool control: todos los campeones son carry y su cuota de bajas sube al 23,8 %. El issue está cerrado y el límite es el del rol entero |
-| `packages/core/match/calibration/calibration.test.ts` | #508 | 10 | K23 a K27, jugadas especiales contra las timelines pro. Pendientes de calibrar; el issue está cerrado y no hay otro abierto |
+| `packages/core/match/calibration/calibration.test.ts` | #1255 | 1 | K6, top del pool control: todos los campeones son carry y su cuota de bajas sube al 23,8 % |
+| `packages/core/match/calibration/calibration.test.ts` | #540 | 10 | K23 a K27, jugadas especiales contra las timelines pro |
 
 ## Cómo cambia
 

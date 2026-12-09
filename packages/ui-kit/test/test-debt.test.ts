@@ -14,8 +14,13 @@ import { expect, test } from "vitest";
 //   - `"misses"`, the status that turns a calibration limit into a `test.fails`
 //     (a literal in a status map, band call or ternary; not the type, not the
 //     `=== "misses"` that reads it);
-//   - an unconditional `.skip(` (its first argument is a title), `.todo`-free,
-//     and `xit`, `xtest` or `xdescribe`.
+//   - every name in a `NAME_UNTIL_<issue>` set, the rows a test loop sets
+//     aside with `(NAME_UNTIL_1228.has(row) ? test.skip : test)(...)`;
+//   - an unconditional `.skip(` (its first argument is a title), and `xit`,
+//     `xtest` or `xdescribe`.
+// The selector itself, `(cond ? test.skip : test)` or `(cond ? test.fails : test)`,
+// is not a site: what feeds it is (the `"misses"` entries, the `_UNTIL_` sets).
+// A selector in a file with no feed is a hole, and fails.
 // What does not: `skipIf`, `runIf` and `test.skip(condition, reason)`, which
 // depend on the machine (Windows, root, Xvfb, `RIFT_BENCH`) and run elsewhere.
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -36,6 +41,8 @@ const sites: [string, RegExp][] = [
 	["skip", /\b(?:it|test|describe)\.skip\(\s*["'`]/g],
 	["x", /\b(?:xit|xtest|xdescribe)\(/g],
 ];
+const untilSet = /\b\w+_UNTIL_\d+\s*=\s*new Set\(\[([^\]]*)\]/g;
+const selector = /\?\s*(?:it|test)\.(?:skip|fails)\s*:/g;
 
 /** The sites in one source file, by kind. */
 function countSites(source: string) {
@@ -50,6 +57,14 @@ function countSites(source: string) {
 		}
 		if (count > 0) found[kind] = count;
 	}
+	const aside = [...code.matchAll(untilSet)].reduce(
+		(sum, [, names = ""]) =>
+			sum + (names.match(/"[^"]+"|'[^']+'/g)?.length ?? 0),
+		0,
+	);
+	if (aside > 0) found.until = aside;
+	if ((code.match(selector)?.length ?? 0) > 0 && total(found) === 0)
+		found.unfed = 1;
 	return found;
 }
 
@@ -63,12 +78,19 @@ function counted() {
 	);
 	expect(files.length).toBeGreaterThan(100);
 	const byFile = new Map<string, number>();
+	const unfed: string[] = [];
 	for (const file of files.map((f) => f.replaceAll("\\", "/")).sort()) {
 		// Playwright keeps its screenshots in folders named like the spec.
 		if (file === ownPath || statSync(join(root, file)).isDirectory()) continue;
-		const count = total(countSites(readFileSync(join(root, file), "utf8")));
+		const found = countSites(readFileSync(join(root, file), "utf8"));
+		if (found.unfed) unfed.push(file);
+		const count = total(found);
 		if (count > 0) byFile.set(file, count);
 	}
+	expect(
+		unfed,
+		"a test.skip or test.fails selector with nothing feeding it",
+	).toEqual([]);
 	return byFile;
 }
 
@@ -112,13 +134,20 @@ test("the guard counts expected failures, skips and misses, and nothing else", (
 		test.skip(process.platform !== "linux", "Linux CI baseline");
 		test.skip(true, "too small");
 		test.todo("i");
+		const NULL_UNTIL_1228 = new Set(["p", "q", "r"]);
+		(NULL_UNTIL_1228.has(name) ? test.skip : test)("row", () => {});
+		const OTHER = new Set(["not", "counted"]);
 	`;
 	expect(countSites(source)).toEqual({
 		fails: 3,
 		misses: 1,
 		skip: 2,
 		x: 1,
+		until: 3,
 	});
+	expect(
+		countSites('(rows.has(n) ? test.skip : test)("a", () => {});'),
+	).toEqual({ unfed: 1 });
 });
 
 test("the inventory has a ceiling and entries", () => {
