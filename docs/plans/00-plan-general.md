@@ -97,6 +97,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens, así que **la cadena d
 | 3 | #905 | Anciano seis minutos tras el alma | #904 |
 | 4 | #338 | Nivel y objetos por jugador | #326 |
 | 5 | #906 | Conocimiento del matchup | #900, #905 |
+| 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen | #906 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |
 | 7 | #907 | Presión de línea | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
@@ -270,6 +271,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado, en curso) | 3.5 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
+| 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192) | 3.5 |
 
 ## Riesgos y dependencias clave
 
