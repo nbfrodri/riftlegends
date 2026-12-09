@@ -465,7 +465,7 @@ TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
 
 #### Daño por minuto por rol (#1132, 09-12-2026)
 
-Pedido por el usuario el 07-12. El daño por minuto (DPM) del sim se alejaba del pro en dos cosas: el support hacía un 14 % de más y la dispersión de todos los roles era estrecha. Dos causas: el 10 % «por actuación» del reparto arrastraba cada cuota hacia el 20 % (más al support, menos al ADC), y el daño del equipo bajaba con la duración (2.655 por minuto en partidas de menos de 25 min y 2.279 en las de más de 38; el pro, de 2.515 a 2.945), porque casi todo salía de las bajas y las peleas.
+Pedido por el usuario el 07-12; diseño, banda K47 y sus pools aprobados el 09-12. El daño por minuto (DPM) del sim se alejaba del pro en dos cosas: el support hacía un 14 % de más y la dispersión de todos los roles era estrecha. Dos causas: el 10 % «por actuación» del reparto arrastraba cada cuota hacia el 20 % (más al support, menos al ADC), y el daño del equipo bajaba con la duración (2.655 por minuto en partidas de menos de 25 min y 2.279 en las de más de 38; el pro, de 2.515 a 2.945), porque casi todo salía de las bajas y las peleas.
 
 Todo sale del mismo snapshot de Leaguepedia (4.756 equipos de seis ligas, 2026), sin ajustar a la semilla:
 

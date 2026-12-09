@@ -99,6 +99,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 5 | #906 | Conocimiento del matchup | #900, #905 |
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |
+| 6b | #1132 | Daño por minuto por rol como el pro: daño del equipo por su marcador y reparto por bajas, asistencias y forma del día (banda K47). Mide las bajas de #338 y #350 | #350, #1174 |
 | 7 | #907 | Presión de línea | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
 | 9 | #908 | Escaramuzas | #907 |
@@ -120,7 +121,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 25 | #410 | Víctimas del bot por rol | — |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
 
-Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1132, #1133 y #1174.
+Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1133 y #1174.
 
 **En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903, #916, #1113 y #1114; el resto sigue abierto.
 
