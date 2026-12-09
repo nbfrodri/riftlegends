@@ -610,8 +610,9 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 
 - **Dos fallos esperados nuevos**, aprobados por el usuario el 09-12-2026, sin tocar límites ni muestras:
   - **K16 P90 del pool real**, hasta [#1192](https://github.com/nbfrodri/riftlegends/issues/1192). En `main` ya estaba a 3 del límite y fuera en los otros dos bloques; los cruces cambian qué partida cae en el P90.
-  - **K9 engage contra poke**, hasta [#1228](https://github.com/nbfrodri/riftlegends/issues/1228): −0,17 pp, una partida neta de 600.
+  - **K9 engage contra poke**, hasta [#1228](https://github.com/nbfrodri/riftlegends/issues/1228): −0,17 pp, una partida neta de 600. Desde #907 ya no es fallo esperado: sale del test con las demás filas nulas (abajo).
 - **K9, efecto casi nulo:** las filas suben la victoria del favorecido entre 0 y 0,5 pp. Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026 y la escala se revisa en #1228.
+- **K9 sin filas nulas en el test (#907, decisión del usuario del 09-12-2026):** con #907 el signo de dos filas cambió con una sola partida (engage contra poke pasa a +0,17 pp; split contra engage, a −0,17). Las filas que quedan entre −0,5 y +0,5 pp, hoy las 11, se apartan con `test.skip` (`NULL_UNTIL_1228`) en vez de marcarse como fallo esperado; #1228 las vuelve a comprobar. Una fila con efecto real se comprueba. Sin cambiar límites ni muestras.
 - **Resto de bandas** con el mismo veredicto que en `main`.
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
@@ -1707,7 +1708,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 
 ### Diseño
 
-**Oro de farmeo.** Por jugador: su parte del ingreso pasivo (`FARM_SHARE`) por los minutos jugados, menos lo que no farmea muerto (#528), más el farmeo de las disputas de su línea que gana (su oro de línea hasta 150, porque lo que la presión de línea paga por encima son placas, #907; en bot, 80 % ADC y 20 % apoyo). El oro de una baja (la baja, el extra en solitario o la bolsa de asistencia que nadie se lleva) no es farmeo. La economía paga entero el último minuto; el CS solo cuenta los segundos jugados. Lo lleva el mismo libro que el oro de cada jugador (`trackPlayerStats`).
+**Oro de farmeo.** Por jugador: su parte del ingreso pasivo (`FARM_SHARE`) por los minutos jugados, menos lo que no farmea muerto (#528), más el farmeo de las disputas de su línea que gana (su oro de línea hasta 150: lo que pagó la disputa menos el de sus bajas, así que una línea que pagó menos farmea menos, con baja o sin ella; lo que la presión de línea paga por encima de 150 son placas, #907; en bot, 80 % ADC y 20 % apoyo). El oro de una baja (la baja, el extra en solitario o la bolsa de asistencia que nadie se lleva) no es farmeo. La economía paga entero el último minuto; el CS solo cuenta los segundos jugados. Lo lleva el mismo libro que el oro de cada jugador (`trackPlayerStats`).
 
 **De oro a CS (`creep-score.ts`).** `CS = oro de farmeo × CSM pro del rol / farmeo del rol en un minuto`, en enteros y redondeo a par. El CSM pro (centésimas) sale de Leaguepedia, 4.756 líneas por rol de seis ligas (`CS × 60 / lengthSeconds`):
 
