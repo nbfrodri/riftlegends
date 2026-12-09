@@ -98,6 +98,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 4 | #338 | Nivel y objetos por jugador | #326 |
 | 5 | #906 | Conocimiento del matchup | #900, #905 |
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
+| 5c | #1197 | Dragón sin pelea: los dragones se disputan al ritmo pro, no siempre al salir ([plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197)); K35 alma, fallo esperado hasta #911 | #905 |
 | 6 | #350 | Perfil de daño contra frontline y CC | #338 |
 | 7 | #907 | Presión de línea | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |

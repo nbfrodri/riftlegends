@@ -112,6 +112,8 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En ca
 
 El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente.
 
+**Un dragón no siempre se disputa al salir**, como en las partidas pro: el primero cae de mediana a las 7:17 (en su primer minuto, solo en 3 de cada 10 partidas) y los siguientes caen en su primer minuto en 7 de cada 10. Mientras nadie lo toma, sigue en su foso; una pelea ganada cerca también lo da.
+
 ## Backdoor
 
 En camino ([plan 36](../plans/36-backdoor.md), #917). Un splitpusher vivo puede tirar el nexo solo mientras el rival convierte una pelea ganada. Es una carrera en segundos:
