@@ -187,9 +187,9 @@ describe("K31 · lane pressure (#907)", () => {
 
 // Estimated band of plan 34 (#908): equal control teams, team a's jungler with
 // skirmishing 40 against the same jungler at 80, 600 pairs of the same seed
-// (300 per side). It also measures the share of small fights (3 or fewer up on
-// the shorter side): under 10 % the user decides on the jungle before minute
-// 20 (decision 2 of plan 34).
+// (300 per side). It also measures the share of small fights: 3 or fewer up on
+// the shorter side, or in the jungle before 20:00 (decision 2 of plan 34,
+// approved by the user on 09-12 when the first rule alone gave 2.3 %).
 describe("K33 · skirmishing (#908)", () => {
 	const probes = lazy(() => skirmishingProbes(600));
 

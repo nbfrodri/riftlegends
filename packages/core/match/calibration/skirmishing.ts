@@ -1,6 +1,7 @@
 import type { MatchContent } from "@rift-legends/contracts";
 import { MATCH_CONTESTS, playMatch } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
+import { gameSecond } from "../player-state";
 import type { MatchSetup } from "../state";
 import { scenario } from "./scenarios";
 
@@ -13,6 +14,8 @@ const opening: SeriesContext = {
 
 /** Up to this many players up on the shorter side, a fight is small (plan 34). */
 const SMALL = 3;
+/** A fight in a jungle quadrant before 20:00 is small too (decision 2, #908). */
+const JUNGLE_UNTIL = 20 * 60;
 
 /** Team `a`'s ganks in one game, and how many of its fights were small. */
 function ganks(setup: MatchSetup) {
@@ -24,7 +27,10 @@ function ganks(setup: MatchSetup) {
 	const small = fights.filter((e) => {
 		const blue = up(e.down?.blue);
 		const red = up(e.down?.red);
-		return (blue < red ? blue : red) <= SMALL;
+		const jungle =
+			e.zone.startsWith("jungle-") &&
+			gameSecond(e.minute, e.second) < JUNGLE_UNTIL;
+		return (blue < red ? blue : red) <= SMALL || jungle;
 	});
 	return {
 		played: played.length,
@@ -86,7 +92,7 @@ export function skirmishingProbes(pairs: number, low = 40, high = 80) {
 	return {
 		/** Percentage points more ganks team `a` wins with `high`. */
 		gain: rate(totals.high) - rate(totals.low),
-		/** Percent of the fights of both games with 3 or fewer up on a side. */
+		/** Percent of the fights of both games that are small: 3 or fewer up on a side, or in the jungle before 20:00. */
 		small: fights === 0 ? 0 : (small / fights) * 100,
 	};
 }

@@ -7,7 +7,9 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
+import { createRng } from "../rng/streams";
 import { edge } from "./contests/edge";
+import { FIGHT_CONTEST } from "./contests/fights";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { playGame } from "./play";
@@ -262,6 +264,102 @@ describe("N11 · a small fight counts skirmishing instead of teamfight", () => {
 	});
 });
 
+/** 20:00, in seconds of the game: a jungle fight before it is small (decision 2). */
+const JUNGLE_UNTIL = 20 * 60;
+const JUNGLE_ZONES = [
+	"jungle-blue-top",
+	"jungle-blue-bot",
+	"jungle-red-top",
+	"jungle-red-bot",
+] as const;
+
+describe("decision 2 · a fight in the jungle before 20:00 is small (#908)", () => {
+	const forge = (value: number) =>
+		Object.fromEntries(ROLES.map((role) => [`forge-${role}`, value]));
+	/** Blue's edge in a fight at `second` of the game in `zone`, all ten up. */
+	const fightAt = (second: number, zone: string, skirmish = 80, team = 30) => {
+		const minute = (second - (second % 60)) / 60 + 1;
+		const state = stateOf(content(forge(skirmish), forge(team)), minute);
+		return edge(state, "fight", {}, undefined, second, zone);
+	};
+	const keys = (result: ReturnType<typeof fightAt>) =>
+		result.causes.map((c) => c.key);
+
+	it("counts skirmishing instead of teamfight in a jungle quadrant up to 19:59", () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: 14 * 60, max: JUNGLE_UNTIL - 1 }),
+				fc.constantFrom(...JUNGLE_ZONES),
+				(second, zone) => {
+					expect(keys(fightAt(second, zone))).toContain("skirmishing");
+					expect(keys(fightAt(second, zone))).not.toContain("teamfight");
+					expect(fightAt(second, zone, 80, 0).blue).toBe(
+						fightAt(second, zone, 80, 100).blue,
+					);
+				},
+			),
+			{ numRuns: 100 },
+		);
+	});
+
+	it("is a big fight again from 20:00, with everyone up", () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: JUNGLE_UNTIL, max: 45 * 60 }),
+				fc.constantFrom(...JUNGLE_ZONES),
+				(second, zone) => {
+					expect(keys(fightAt(second, zone))).toContain("teamfight");
+					expect(keys(fightAt(second, zone))).not.toContain("skirmishing");
+					expect(fightAt(second, zone, 0).blue).toBe(
+						fightAt(second, zone, 100).blue,
+					);
+				},
+			),
+			{ numRuns: 100 },
+		);
+	});
+
+	it("leaves the river pits and the lanes as they were", () => {
+		for (const zone of ["dragon-pit", "baron-pit", "lane-mid", "lane-bot"]) {
+			for (const second of [14 * 60, JUNGLE_UNTIL - 1]) {
+				expect(keys(fightAt(second, zone))).toContain("teamfight");
+				expect(keys(fightAt(second, zone))).not.toContain("skirmishing");
+			}
+		}
+	});
+
+	it("reads the fight's own zone before the roll, and no draw moves", () => {
+		/** The fight events at 18:30 over the first seeds. */
+		const fights = (skirmish: number) =>
+			Array.from({ length: 300 }, (_, seed) =>
+				FIGHT_CONTEST.resolve(
+					stateOf(content(forge(skirmish), forge(30)), 19),
+					createRng(seed),
+					30,
+				),
+			);
+		const low = fights(0);
+		const high = fights(100);
+		let jungle = 0;
+		low.forEach((events, seed) => {
+			const other = high[seed] ?? [];
+			expect(other.length).toBe(events.length);
+			const [event] = events;
+			if (!event) return;
+			// The zone is drawn after the winner, whoever wins it.
+			expect(other[0]?.zone).toBe(event.zone);
+			const small = event.zone.startsWith("jungle-");
+			if (small) jungle++;
+			for (const e of [event, other[0]]) {
+				const names = e?.causes.map((c) => c.key) ?? [];
+				expect(names).toContain(small ? "skirmishing" : "teamfight");
+				expect(names).not.toContain(small ? "teamfight" : "skirmishing");
+			}
+		});
+		expect(jungle).toBeGreaterThan(0);
+	});
+});
+
 describe("N15 · monotonicity and symmetry (D5)", () => {
 	const values = fc.array(fc.integer({ min: 0, max: 100 }), {
 		minLength: 10,
@@ -430,7 +528,10 @@ describe("N16 · the breakdown names it", () => {
 		}
 		for (const event of events.filter((e) => e.kind === "fight")) {
 			const up = (side: Side) => 5 - (event.down?.[side].length ?? 0);
-			const small = min(up("blue"), up("red")) <= 3;
+			const jungle =
+				event.zone.startsWith("jungle-") &&
+				gameSecond(event.minute, event.second) < JUNGLE_UNTIL;
+			const small = min(up("blue"), up("red")) <= 3 || jungle;
 			const keys = event.causes.map((c) => c.key);
 			if (!small) expect(keys).not.toContain("skirmishing");
 			else expect(keys).not.toContain("teamfight");
