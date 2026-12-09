@@ -1812,7 +1812,7 @@ El resto de bandas de `calibrate:match` no cambia de veredicto. K16 P90 del pool
 
 - **No hay saturación:** con el lado del foso, la presión del mid gana igual o más larvas, dragones y ganks antes del minuto 14 (larvas +0,06 frente a +0,03 por partida en las semillas del test).
 - **El ruido sí:** solo en 1 de cada 40 pares cambia el ganador, así que 600 pares son unos 15 pares que deciden; el error típico es de 0,5–0,65 pp. La propia base da +0,7 pp en las semillas 2.600–4.599, fuera del 1–5.
-- K31 queda a decidir: ver el informe de #363.
+- **Decisión del usuario (09-12):** K31 se mide con **4.600 pares** (antes 600), con el mismo límite de 1–5 pp. Con 600 pares, 9–15 pares decidían el veredicto (error típico 0,5–0,65 pp); el efecto con todas las semillas es de unos 1,3 pp. En el test, con #363: **+1,33 pp** ([plan 34](34-atributos-nuevos.md#registro-presión-de-línea-907)).
 
 ## Detalle movido del registro de decisiones
 
