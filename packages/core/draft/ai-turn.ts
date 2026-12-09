@@ -139,12 +139,8 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 		const settings = settingsOf(state, config, team);
 		if (!settings) return fail("wrong-action", { expected: "human" });
 		const rng = createRng(sideSeed(config, state));
-		const decision = decideSide(
-			rng,
-			sideOptions(state),
-			settings,
-			planFor(state, team, settings),
-		);
+		const plan = planFor(state, team, settings);
+		const decision = decideSide(rng, sideOptions(state), settings, plan);
 		const chosen = seriesCommands["side.choose"](state, {
 			team,
 			choice: decision.choice,
