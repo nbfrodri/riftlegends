@@ -2,12 +2,13 @@ import type { Role } from "@rift-legends/contracts";
 import { ROLES } from "@rift-legends/contracts/roles";
 import { describe, expect, it } from "vitest";
 import { loadRealContent } from "../../content/real";
+import { abs } from "../../math";
 import { assertGolden } from "../../test/golden";
+import { proCrossingFacts } from "../../test/pro-golden";
+import { proTable, summary } from "../../test/pro-table";
 import { SIM_VERSION } from "../../version";
 import type { IdentityChampion } from "../composition/identities";
 import { classify, type ProGame, proLines } from "./pro-crossings";
-import { proCrossingFacts } from "./pro-golden";
-import { proTable, summary } from "./pro-table";
 
 type Traits = Partial<IdentityChampion>;
 const champion = (id: string, traits: Traits = {}): IdentityChampion => ({
@@ -30,6 +31,11 @@ const SIEGE = {
 	mid: { archetypes: ["poke"], kit: ["siege"] },
 	bot: { archetypes: ["poke", "carry"] },
 	support: { archetypes: ["poke"] },
+} as const satisfies Partial<Record<Role, Traits>>;
+
+const PICK = {
+	jungle: { archetypes: ["pick"] },
+	support: { kit: ["hook"], ccKinds: ["targeted"] },
 } as const satisfies Partial<Record<Role, Traits>>;
 
 const game = (
@@ -61,6 +67,7 @@ const champions = new Map(
 		...team("engage", COLLAPSE),
 		...team("poke", SIEGE),
 		...team("plain"),
+		...team("pick", PICK),
 	].map((c) => [c.id, c]),
 );
 
@@ -83,6 +90,17 @@ describe("P1 · the pro measure classifies games with the match's detector (plan
 		const { lines } = classify([game("g", "B", "poke", "engage")], champions);
 		expect(lines[0]?.rows.get("collapseVsSiege")?.side).toBe("red");
 		expect(lines[0]?.favoured).toBe("red");
+	});
+
+	it("does not count a row both sides have: it cancels out", () => {
+		const { lines } = classify([game("g", "A", "pick", "pick")], champions);
+		expect(lines[0]?.rows.has("ambushVsBlind")).toBe(false);
+		expect(lines[0]?.favoured).toBeNull();
+	});
+
+	it("finds pick over a blind team when only one side has it", () => {
+		const { lines } = classify([game("g", "B", "plain", "pick")], champions);
+		expect(lines[0]?.rows.get("ambushVsBlind")?.side).toBe("red");
 	});
 
 	it("leaves out and counts a game with an unknown champion or a role nobody played", () => {
@@ -114,7 +132,7 @@ describe("P1 · the pro measure classifies games with the match's detector (plan
 		expect(pooled.wins).toBe(2);
 		expect(rows.get("collapseVsSiege")?.primary.games).toBe(4);
 		// Even teams on both sides: the excess is about zero.
-		expect(Math.abs(summary(pooled).excess)).toBeLessThan(10);
+		expect(abs(summary(pooled).excess)).toBeLessThan(10);
 	});
 
 	it("gives the Wilson interval of the rate and the normal one of the excess", () => {
