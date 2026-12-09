@@ -1,3 +1,5 @@
+// biome-ignore-all lint/a11y/useSemanticElements: the grid layout needs divs; the table roles are explicit.
+// biome-ignore-all lint/a11y/useFocusableInteractive: rows and cells are not interactive; the buttons inside are.
 import { ROLES, type SeriesOptions } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { memo, useMemo } from "react";
@@ -51,7 +53,7 @@ const PoolEntry = memo(function PoolEntry(props: {
 				aria-disabled={unavailable ? true : undefined}
 				aria-label={reason ? `${label}. ${reason}` : label}
 				onClick={() => !unavailable && props.onSelect(id)}
-				className={`press group relative flex size-8 shrink-0 overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+				className={`press group relative flex size-[clamp(40px,5.9vh,64px)] shrink-0 overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
 			>
 				<ChampionPortrait
 					id={id}
@@ -95,57 +97,78 @@ export const PlayerPools = memo(function PlayerPools(props: {
 		() => new Map(props.champions.map((c) => [c.id, c])),
 		[props.champions],
 	);
-	const head = "pb-1.5 text-left font-bold text-[11px] text-muted uppercase";
+	const head = "font-bold text-[11px] text-muted uppercase";
 	return (
 		<div className="mb-[9px] min-h-0 flex-1 scroll-edge-[15px]">
-			<table className="w-full border-separate border-spacing-y-px">
-				<thead className="sticky top-0 z-1 bg-panel">
-					<tr>
-						<th scope="col" className={`${head} pl-2`}>
-							{t("draft.board.pools.player")}
-						</th>
-						{KINDS.map((kind) => (
-							<th key={kind} scope="col" className={`${head} px-2`}>
-								{t(`draft.board.pool.${kind}`)}
-							</th>
-						))}
-					</tr>
-				</thead>
-				<tbody>
-					{props.teams.flatMap((team) =>
-						[...team.players]
-							.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
-							.map((player) => (
-								<tr key={player.id} className="bg-surface/50">
-									<th
-										scope="row"
-										className="w-[38%] max-w-0 py-px pr-2 pl-2 text-left font-normal"
+			<div className="grid h-full min-h-fit grid-cols-2 gap-x-3">
+				{props.teams.map((team) => (
+					<div
+						key={team.id}
+						role="table"
+						aria-label={team.name}
+						className="flex min-w-0 flex-col"
+					>
+						<div className="flex items-center gap-2 pb-1">
+							<TeamCrest
+								id={team.id}
+								name={team.name}
+								className="size-5 shrink-0"
+							/>
+							<span aria-hidden className="truncate font-bold text-[13px]">
+								{team.name}
+							</span>
+						</div>
+						<div role="rowgroup" className="contents">
+							<div role="row" className="grid grid-cols-2 gap-x-2 px-2 pb-1">
+								<span role="columnheader" className="sr-only">
+									{t("draft.board.pools.player")}
+								</span>
+								{KINDS.map((kind) => (
+									<span key={kind} role="columnheader" className={head}>
+										{t(`draft.board.pool.${kind}`)}
+									</span>
+								))}
+							</div>
+						</div>
+						<div
+							role="rowgroup"
+							className="flex min-h-0 flex-1 flex-col gap-px"
+						>
+							{[...team.players]
+								.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
+								.map((player) => (
+									<div
+										key={player.id}
+										role="row"
+										className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr] content-center gap-x-2 bg-surface/50 px-2 py-0.5"
 									>
-										<span className="sr-only">
-											{t("draft.board.player", {
-												handle: player.handle,
-												team: team.name,
-												role: t(`market.role.${player.role}`),
-											})}
-										</span>
-										<span
-											aria-hidden
-											className="flex min-w-0 items-center gap-2"
+										<div
+											role="rowheader"
+											className="col-span-2 min-w-0 text-left"
 										>
-											<TeamCrest
-												id={team.id}
-												name={team.name}
-												className="size-5 shrink-0"
-											/>
-											<GameRoleIcon role={player.role} size={16} />
-											<span className="truncate font-semibold text-[13px] text-text">
-												{player.handle}
+											<span className="sr-only">
+												{t("draft.board.player", {
+													handle: player.handle,
+													team: team.name,
+													role: t(`market.role.${player.role}`),
+												})}
 											</span>
-										</span>
-									</th>
-									{KINDS.map((kind) => (
-										<td key={kind} className="px-2 py-px">
-											<span className="flex flex-wrap gap-1">
+											<span
+												aria-hidden
+												className="flex min-w-0 items-center gap-1.5"
+											>
+												<GameRoleIcon role={player.role} size={16} />
+												<span className="truncate font-semibold text-[13px] text-text">
+													{player.handle}
+												</span>
+											</span>
+										</div>
+										{KINDS.map((kind) => (
+											<div
+												key={kind}
+												role="cell"
+												className="flex flex-wrap content-center gap-1"
+											>
 												{player.pool.map(({ champion, kind: of, mastery }) => {
 													const known = byId.get(champion);
 													// Only champions this draft offers.
@@ -164,14 +187,14 @@ export const PlayerPools = memo(function PlayerPools(props: {
 														)
 													);
 												})}
-											</span>
-										</td>
-									))}
-								</tr>
-							)),
-					)}
-				</tbody>
-			</table>
+											</div>
+										))}
+									</div>
+								))}
+						</div>
+					</div>
+				))}
+			</div>
 		</div>
 	);
 });

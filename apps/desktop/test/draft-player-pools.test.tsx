@@ -76,7 +76,9 @@ async function renderPools(onSelect = vi.fn()) {
 }
 
 const rowOf = (name: string) =>
-	screen.getByRole("rowheader", { name }).closest("tr") as HTMLElement;
+	screen
+		.getByRole("rowheader", { name })
+		.closest('[role="row"]') as HTMLElement;
 
 describe("pools tab (#868)", () => {
 	test("lists the 10 players by team and role, with their team and position", async () => {
@@ -96,7 +98,7 @@ describe("pools tab (#868)", () => {
 		).toBeTruthy();
 		expect(
 			screen.getAllByRole("columnheader").map((cell) => cell.textContent),
-		).toEqual(["Player", "Mains", "Secondary"]);
+		).toEqual(["Player", "Mains", "Secondary", "Player", "Mains", "Secondary"]);
 	});
 
 	test("shows mains and secondary champions as portraits with their mastery, never the weak ones", async () => {
