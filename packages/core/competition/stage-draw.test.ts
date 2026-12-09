@@ -75,8 +75,12 @@ describe("stage draw", () => {
 	it("shuffles within pots and gives each entrant its place in the drawn seed order", () => {
 		const teams = field.map(({ pot: _, ...team }) => team);
 		const draw = seedStage(node, teams, 42, 2026);
-		expect(draw.map(({ seed }) => seed)).toEqual([1, 2, 3, 4]);
-		expect(draw.map(({ pot }) => pot)).toEqual([1, 1, 2, 2]);
+		expect(draw).toMatchObject([
+			{ seed: 1, pot: 1 },
+			{ seed: 2, pot: 1 },
+			{ seed: 3, pot: 2 },
+			{ seed: 4, pot: 2 },
+		]);
 		expect(
 			draw
 				.slice(0, 2)
