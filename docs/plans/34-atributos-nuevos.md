@@ -1,6 +1,6 @@
 # Plan 34: cinco atributos nuevos de jugador
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903) y conocimiento de matchups en la partida (#906). Pendientes: las otras tres disputas en la partida (#907, #908 y #909, de uno en uno por `SIM_VERSION`).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903), conocimiento de matchups (#906) y presión de línea (#907) en la partida. Pendientes: las otras dos disputas en la partida (#908 y #909, de uno en uno por `SIM_VERSION`).
 - **Fase:** 3.5 (simulación) y 5 (carreras guardadas). Ética de trabajo actúa en la Fase 7 ([plan 20](00-plan-general.md#fase-7--profundidad-de-gestión)).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#atributos-de-jugador) (atributos y regla de los vivos), [plan 11](11-datos-reales.md#diseño) (atributos reales), [plan 13](13-persistencia.md) y PR #850 (migraciones, #730), #858 (radar por área).
 
@@ -287,3 +287,35 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Neutrales | Los dos ficheros de C1 se regeneran con los interruptores apagados; con el peso nuevo a 0 dan los bytes de antes |
 | Rendimiento | 600 partidas reales: 2,24 s antes y 2,17 s después (mejor de 5, portátil compartido); sin coste medible (N18) |
 | Versión | `SIM_VERSION` **36** (tras #1199); goldens regenerados |
+
+## Registro: presión de línea (#907)
+
+08-12-2026. Issue 4 del troceado (N8, N9, N15–N18 y K31).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Oro | Una línea ganada paga `LANE_GOLD + (presión − 50) × 4`, nunca negativo, aparte de la baja. La presión es la de los laners vivos del ganador, ponderada por su peso en la línea (en bot, 6.000 el ADC y 4.000 el support). No cambia quién gana la disputa |
+| `LANE_GOLD` | Baja de 150 a **62**: con la presión mediana del contenido real (72), una línea ganada paga los 150 de antes, así que la economía de K7 y K16 no cambia en el pool real. En el control (todos a 60) paga 102 |
+| Prioridad | El estado guarda quién ganó la última disputa de cada línea. En la fase temprana (antes del minuto 14), los ganks, el dragón y las larvas suman la causa `lanePressure`: la presión de cada laner vivo con prioridad × su peso en la disputa × 20.000 / 10.000. Con las tres líneas y laners a 72, suma de 8 a 10 pp en un gank o un dragón. Nunca resta |
+| Desglose | Causa `lanePressure`: «la presión de línea» / «lane pressure», etiqueta «Presión» / «Lane pressure» |
+| K31 | Sondas pareadas en `calibration/lane-pressure.ts` (600 pares): el mid a 80 lleva **+332** de oro en el minuto 14 y su equipo gana **+2,2 pp**, medido sobre #351 (antes de #350 y #351: +333 y +1,0 pp); la primera disputa de mid es la misma en los 600 pares |
+| Farmeo (CS) | El CS de #1174 cuenta el oro de línea de la disputa ganada (lo que pagó menos el de sus bajas) hasta 150; lo que la presión paga por encima son placas. Con presión baja, una baja no sube el farmeo a 150 |
+| Rendimiento | 600 partidas reales: 10,1 s antes y 8,0 s después (mejor de 5, con el portátil muy cargado); sin coste medible (N18) |
+| Versión | `SIM_VERSION` **40** (tras #351); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
+
+**Calibración (#907, `SIM_VERSION` 40).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` tras #351 (`SIM_VERSION` 39). Ninguna banda de C6 cambia de veredicto en ningún bloque. Lo que más se mueve es el P90 de K16 del pool real, que ya era fallo esperado (#1192).
+
+| Banda (límite) | Bloque 0 (tests): #351 → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 20.122 → 20.705 (fallo esperado, #1192) | 20.834 → 21.342 (fuera en ambas) | 20.186 → 20.580 (fuera en ambas) |
+| K16 P90, empaquetado | 19.579 → 19.742 | 20.058 → 20.040 (fuera en ambas) | 20.110 → 20.156 (fuera en ambas) |
+| K16 P90, campeones reales | 19.668 → 19.765 | 20.740 → 20.742 (fuera en ambas) | 19.977 → 19.922 |
+| K16 ganadores por detrás en oro, pool real (≤ 5 %) | 4,5 → 4,8 | 4,2 → 4,6 | 4,4 → 4,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 → 77,2 | 77,3 → 77,1 | 75,9 → 76,1 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,1 | 71,9 → 72,0 | 72,8 → 72,7 |
+| K35 con alma, empaquetado (≤ 55,8 %) | 54,9 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 55,8 → 56,3 (fuera en ambas) |
+| K42 CS/min medio del top, control (≥ 8,10, pro 8,53 − 5 %) | 8,31 → 8,21 | 8,31 → 8,22 | 8,31 → 8,22 |
+
+- **K42 baja unas 0,1 CS/min** en los pools con presión 60 (control, empaquetado y campeones reales): una línea ganada paga 102 y farmea eso. En el pool real (mediana 72) casi no cambia: 8,30 → 8,28 en el top.
+- **K9 (#351):** engage contra poke pasa de −0,17 a +0,17 pp y split contra engage, de +0,5 a −0,17 pp (una partida neta de 600). Por decisión del usuario, las filas nulas se apartan del test hasta #1228 ([plan 08](08-simulacion-de-partida.md)).
+
