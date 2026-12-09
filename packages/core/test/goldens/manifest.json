@@ -1,13 +1,13 @@
 {
-	"sim_version": 38,
+	"sim_version": 39,
 	"goldens": {
 		"rng/0.golden": "cebebdf879cdd1aec32cd3ff4be8783db7872de4d4ffe06d09dc52bf0a205a99",
 		"rng/2.golden": "dbe9beb2ed95786aadc8ed25de8e11190ce97dc6f01c119063b794397ed6e103",
 		"rng/4294967295.golden": "6b491d8775754ac8686f0e8d47debe02e3adb75c0791ba234ae22953ef77a060",
-		"draft/2026.golden": "1397769df2f89d09fcd89f5ce92110d945793eb0162dcecfd4a1ae95b343e33f",
-		"draft-ai/7.golden": "d6593627c58067ba21a6ee881120070a4c6941725242ceba21b77aeec036fd49",
-		"match/42.golden": "c732209387be14ee3e8b8cde41e462087819aa2a824aafbf81e698f2176f5c21",
-		"season/9.golden": "2ff1addb4456e69923629e27c51ba16e6d0f894d0d0469581bc89eb8ad981f6d",
-		"season-year/9.golden": "5f465e4e9c70673e377b66b135ac59f1ec094622fe44d26ac86aa81b9ea05dbe"
+		"draft/2026.golden": "6056df635b083c154d03b10c6c8c712a91b0629ace3341efa6e8694e28a6ad8f",
+		"draft-ai/7.golden": "75b41e2f1ab74fa4cdb45d21c5204805764c50e28b9007f214584ebd253a2192",
+		"match/42.golden": "be42d1025ba106dec36dd643e843c8aba0477d9ebdd3697bb7f75eadaaa907f2",
+		"season/9.golden": "6ee5233991ea5f64a2a59b57ab383a1db396bc49973fd30314766aeefa900761",
+		"season-year/9.golden": "b8b1778a00dbb1069223639a127196b43c60a041e0b4809b82acab19cabee6ab"
 	}
 }
