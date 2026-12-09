@@ -43,10 +43,11 @@ export function ChampionLevel({ level }: { level: number }) {
 	);
 }
 
+/** 16 px slots; a tight track narrows them with `--item-slot` and `--item-gap`. */
 export function ChampionItems({ items }: { items: readonly Item[] }) {
 	const { t } = useTranslation();
 	const slot =
-		"flex size-4 shrink-0 items-center justify-center rounded-control border";
+		"flex size-(--item-slot,1rem) shrink-0 items-center justify-center rounded-control border";
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: these slots are read-only, with no form controls.
 		<span
@@ -56,7 +57,7 @@ export function ChampionItems({ items }: { items: readonly Item[] }) {
 					? "draft.match.progress.items"
 					: "draft.match.progress.noItems",
 			)}
-			className="inline-flex gap-0.5 align-middle"
+			className="inline-flex gap-(--item-gap,0.125rem) align-middle"
 		>
 			{slots.map((index) => {
 				const item = items[index];
@@ -77,7 +78,12 @@ export function ChampionItems({ items }: { items: readonly Item[] }) {
 							aria-label={label}
 							className={`${slot} border-line bg-surface text-action`}
 						>
-							<Icon aria-hidden="true" size={12} strokeWidth={2} />
+							<Icon
+								aria-hidden="true"
+								size={12}
+								strokeWidth={2}
+								className="size-[calc(var(--item-slot,1rem)*0.75)]"
+							/>
 						</span>
 					</Tooltip>
 				);

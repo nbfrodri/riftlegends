@@ -200,7 +200,16 @@ async function expectSpellTextAndChampionClear(page: Page) {
 		const levels = table.querySelectorAll(
 			"[data-lane-player] [data-level]",
 		).length;
-		return { width: innerWidth, clocks, champions, levels };
+		// The six item slots stay inside the name track (#1202).
+		const items = [
+			...table.querySelectorAll("[data-part=name] [role=group]"),
+		].map((group) => {
+			const box = group.getBoundingClientRect();
+			const name = group.closest("[data-part=name]")?.getBoundingClientRect();
+			if (!name) throw new Error("Missing name");
+			return box.left >= name.left - 0.5 && box.right <= name.right + 0.5;
+		});
+		return { width: innerWidth, clocks, champions, levels, items };
 	});
 	expect(found.clocks.length).toBeGreaterThan(0);
 	for (const { icon, badge } of found.clocks) {
@@ -213,6 +222,9 @@ async function expectSpellTextAndChampionClear(page: Page) {
 	}
 	expect(found.champions).toBe(0);
 	expect(found.levels).toBe(0);
+	expect(found.items, `Items outside the name at ${found.width}px`).toEqual(
+		Array(10).fill(true),
+	);
 }
 
 /** The champion badge covers at most 20 % of the player's photo (#1086). */

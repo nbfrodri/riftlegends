@@ -1,6 +1,6 @@
 import type { MapSnapshot, Role, Side } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { SpellIcon } from "../assets/spell-icon";
@@ -108,6 +108,35 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 }
 
 /**
+ * The ultimate's state for the tooltips of its badge and the champion's
+ * (#1202). The content has no names for the ultimates, so it says «Ultimate».
+ */
+function useUltState(timer: UltTimer) {
+	const { t } = useTranslation();
+	const { clock } = useClock(timer.readyIn);
+	return timer.readyIn === undefined
+		? t("draft.match.faceToFace.ultTooltip.ready")
+		: t("draft.match.faceToFace.ultTooltip.cooldown", { time: clock });
+}
+
+/** The champion's name, then its ultimate and its state when known (#1202). */
+function ChampionBadgeTooltip({
+	championName,
+	ult,
+	children,
+}: {
+	championName: string;
+	ult: UltTimer;
+	children: ReactElement;
+}) {
+	return (
+		<Tooltip heading={championName} content={useUltState(ult)}>
+			{children}
+		</Tooltip>
+	);
+}
+
+/**
  * The champion's ultimate (#1183): a small badge on the photo's lower outer
  * corner, hanging over its bottom edge beside the champion's badge, away from the respawn number. There is no room beside the
  * spells for a countdown, so on cooldown it greys like them and the time left
@@ -134,27 +163,20 @@ function UltBadge({
 				spell: name,
 				context: "female",
 			});
-	const state = cooling
-		? t("draft.match.faceToFace.spellTooltip.cooldown", { time: clock })
-		: t("draft.match.faceToFace.spellTooltip.ready");
 	return (
-		<Tooltip heading={name} content={state}>
+		<Tooltip heading={championName} content={useUltState(timer)}>
 			<span
 				data-ult
 				data-ready-in={cooling ? clock : undefined}
 				role="img"
 				aria-label={label}
-				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
+				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 overflow-hidden rounded-[3px] border border-line bg-canvas ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
 			>
 				<span
 					data-dim
 					className={`flex ${fade} ${cooling ? "grayscale opacity-40" : ""}`}
 				>
-					<UltIcon
-						champion={champion}
-						name={championName}
-						size="size-[calc(var(--photo)*0.44)]"
-					/>
+					<UltIcon champion={champion} name={championName} size="size-full" />
 				</span>
 			</span>
 		</Tooltip>
@@ -228,18 +250,39 @@ function Player({
 			)}
 		</span>,
 		// A small champion badge on the photo's lower inner corner, hanging below it: face and countdown stay clear (#450, #502, #1086).
-		<span
-			key="champion"
-			data-part="champion"
-			data-dim
-			className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
-		>
-			<ChampionPortrait
-				id={player.champion}
-				label={player.championName}
-				size="compact"
-			/>
-		</span>,
+		ult ? (
+			<ChampionBadgeTooltip
+				key="champion"
+				championName={player.championName}
+				ult={ult}
+			>
+				<span
+					data-part="champion"
+					data-dim
+					className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
+				>
+					<ChampionPortrait
+						id={player.champion}
+						label={player.championName}
+						size="compact"
+					/>
+				</span>
+			</ChampionBadgeTooltip>
+		) : (
+			<Tooltip key="champion" content={player.championName}>
+				<span
+					data-part="champion"
+					data-dim
+					className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
+				>
+					<ChampionPortrait
+						id={player.champion}
+						label={player.championName}
+						size="compact"
+					/>
+				</span>
+			</Tooltip>
+		),
 		// Stacked like the client's scoreboard; the track is there even without data.
 		<span
 			key="spells"
@@ -280,7 +323,8 @@ function Player({
 					</span>
 				)}
 				{line.items !== undefined && (
-					<span className="mt-1 flex justify-center">
+					// With the level column the name track is about 85 px at 1280x720: the six slots shrink to fit it (#1202).
+					<span className="mt-1 flex justify-center [--item-gap:1px] [--item-slot:clamp(12px,1vw,16px)]">
 						<ChampionItems items={line.items} />
 					</span>
 				)}

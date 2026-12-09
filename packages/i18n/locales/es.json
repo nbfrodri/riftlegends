@@ -601,6 +601,8 @@
 	"draft.match.faceToFace.spellCooldown": "{{spell}} en recarga, {{time}}",
 	"draft.match.faceToFace.spellTooltip.cooldown": "En recarga, vuelve en {{time}}",
 	"draft.match.faceToFace.spellTooltip.ready": "Disponible",
+	"draft.match.faceToFace.ultTooltip.ready": "Definitiva: disponible",
+	"draft.match.faceToFace.ultTooltip.cooldown": "Definitiva: en recarga, vuelve en {{time}}",
 	"draft.match.faceToFace.minutes_one": "{{count}} minuto",
 	"draft.match.faceToFace.minutes_other": "{{count}} minutos",
 	"draft.match.faceToFace.seconds_one": "{{count}} segundo",

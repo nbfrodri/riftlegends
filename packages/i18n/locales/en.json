@@ -601,6 +601,8 @@
 	"draft.match.faceToFace.spellCooldown": "{{spell}} on cooldown, {{time}}",
 	"draft.match.faceToFace.spellTooltip.cooldown": "On cooldown, back in {{time}}",
 	"draft.match.faceToFace.spellTooltip.ready": "Available",
+	"draft.match.faceToFace.ultTooltip.ready": "Ultimate: available",
+	"draft.match.faceToFace.ultTooltip.cooldown": "Ultimate: on cooldown, back in {{time}}",
 	"draft.match.faceToFace.minutes_one": "{{count}} minute",
 	"draft.match.faceToFace.minutes_other": "{{count}} minutes",
 	"draft.match.faceToFace.seconds_one": "{{count}} second",
