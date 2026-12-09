@@ -59,6 +59,7 @@ const reasonLabels: Record<string, string> = {
 	side: "Impact of draft side",
 	firstPick: "Securing it with first pick",
 	lastPick: "Last-pick counter",
+	sideObjectives: "Objectives of its map side",
 	blueSide: "Blue map advantage",
 	targetBan: "Rival player’s best champions",
 	threatBan: "Threat to the team",

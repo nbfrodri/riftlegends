@@ -78,6 +78,10 @@ const FAVOURED_BY: Record<Objective, "dragon" | "baron"> = {
 	baron: "baron",
 };
 
+/** The objective priority of a strategy that puts the pit of `kind` first. */
+export const priorityOf = (kind: Pit) =>
+	FAVOURED_BY[kind === "grub" ? "herald" : kind];
+
 /**
  * Chance, per 10,000, that a spawned baron or elder is contested at `at`
  * without a fight: more often for the side with more ultimates ready (#339).
@@ -92,7 +96,7 @@ export function pitChance(state: MatchState, at: number) {
  * puts it first and the side of the map the pit is on (#363).
  */
 function bonuses(state: MatchState, kind: Pit) {
-	const favoured = FAVOURED_BY[kind === "grub" ? "herald" : kind];
+	const favoured = priorityOf(kind);
 	const side = pitSide(kind);
 	const of = (team: Side): MatchCause[] => [
 		...(state.context[team].strategy.objectives === favoured

@@ -1,6 +1,7 @@
 import type { AiSettings, SideChoice } from "@rift-legends/contracts";
 import type { Rng } from "../rng/streams";
 import { choose, difficultyOf } from "./choose";
+import { type ObjectivePlan, sidePlan } from "./components/map-side";
 import type { Component } from "./context";
 import { PROFILES } from "./profiles";
 
@@ -8,7 +9,7 @@ import { PROFILES } from "./profiles";
  * What each side choice is worth before the personality weighs it (fixed
  * point, plan 05). First pick secures a flexible or top-tier champion; last
  * pick answers the rival's final pick; blue is the map side the match rules
- * favour. Red is only what is left.
+ * favour. Red is only what is left, unless its pits suit the team's plan.
  */
 const WORTH: Record<SideChoice, readonly Component[]> = {
 	blue: [{ key: "blueSide", points: 12_000 }],
@@ -19,6 +20,17 @@ const WORTH: Record<SideChoice, readonly Component[]> = {
 	],
 	last: [{ key: "matchup", points: 13_000 }],
 };
+
+/** What a map side whose pits suit the team's objective plan adds (issue #364). */
+const PLAN_SIDE = 16_000;
+
+const worthOf = (
+	choice: SideChoice,
+	plan: ObjectivePlan | undefined,
+): readonly Component[] =>
+	(choice === "blue" || choice === "red") && plan && sidePlan(choice) === plan
+		? [...WORTH[choice], { key: "sideObjectives", points: PLAN_SIDE }]
+		: WORTH[choice];
 
 export interface SideDecision {
 	readonly choice: SideChoice;
@@ -34,16 +46,21 @@ export interface SideDecision {
 /**
  * The AI's side choice (issue #305): the same draw as a draft decision
  * (plan 07), so the personality weighs each option and the difficulty sets
- * how surely it takes its favourite.
+ * how surely it takes its favourite. A team with its own objective plan
+ * (issue #364) also values the map side whose pits suit it.
  */
 export const decideSide = (
 	rng: Rng,
 	options: readonly SideChoice[],
 	settings: AiSettings,
+	plan?: ObjectivePlan,
 ): SideDecision => {
 	const decision = choose(
 		rng,
-		options.map((choice) => ({ champion: choice, components: WORTH[choice] })),
+		options.map((choice) => ({
+			champion: choice,
+			components: worthOf(choice, plan),
+		})),
 		PROFILES[settings.personality],
 		difficultyOf(settings),
 	);

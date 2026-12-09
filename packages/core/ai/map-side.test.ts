@@ -46,10 +46,10 @@ describe("the map side's objective plan (issue #364)", () => {
 	});
 
 	it("fits the dragon plan with early power and engage, the baron plan with mid power, poke and splitpush", () => {
-		const champion = {
+		const champion: Parameters<typeof planFit>[0] = {
 			power: "early",
 			archetypes: ["engage", "dive"],
-		} as const;
+		};
 		expect(planFit(champion, "dragon")).toBeGreaterThan(0);
 		expect(planFit(champion, "baron")).toBe(0);
 		expect(

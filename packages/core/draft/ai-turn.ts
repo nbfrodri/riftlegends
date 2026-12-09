@@ -11,6 +11,7 @@ import {
 } from "../ai/choose";
 import { banScores } from "../ai/components/ban";
 import { comfort } from "../ai/components/comfort";
+import { planOf } from "../ai/components/map-side";
 import { meta } from "../ai/components/meta";
 import { pickScorer } from "../ai/components/pick";
 import { type AiContext, nonzeroComponents } from "../ai/context";
@@ -58,6 +59,13 @@ const settingsOf = (
 		? { personality: coach.personality, coachRating: coach.rating }
 		: DEFAULT_AI;
 };
+
+/** The team's own objective plan: its coach's priority, or its personality's (#364). */
+const planFor = (state: SeriesState, team: string, settings: AiSettings) =>
+	planOf(
+		settings.personality,
+		state.match?.teams.find((t) => t.id === team)?.strategy.objectives,
+	);
 
 /** The five picks in the roles that best fit tier and comfort; ties keep `ROLES` order. */
 const bestRoles = (
@@ -131,7 +139,12 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 		const settings = settingsOf(state, config, team);
 		if (!settings) return fail("wrong-action", { expected: "human" });
 		const rng = createRng(sideSeed(config, state));
-		const decision = decideSide(rng, sideOptions(state), settings);
+		const decision = decideSide(
+			rng,
+			sideOptions(state),
+			settings,
+			planFor(state, team, settings),
+		);
 		const chosen = seriesCommands["side.choose"](state, {
 			team,
 			choice: decision.choice,
@@ -167,6 +180,8 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 		team: next.team,
 		rival,
 		order: (draft.first === next.side ? "first" : "last") as Order,
+		side: next.side,
+		plan: planFor(state, next.team, settings),
 		step: draft.step,
 		picks: input.picks,
 		bans: input.bans,
