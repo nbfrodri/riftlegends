@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-labelledby="name">
+	<title id="name">Pulso ascenso</title>
+	<rect width="16" height="16" rx="3" fill="#101420"/>
+	<defs>
+		<path id="piece" d="M2 6 L6 2 H10 L8 7 H6 L4 13 L2 11 Z"/>
+	</defs>
+	<use href="#piece" fill="#88d6ff"/>
+	<use href="#piece" fill="#ff9eab" transform="rotate(180 8 8)"/>
+</svg>
