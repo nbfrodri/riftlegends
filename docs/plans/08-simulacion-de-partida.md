@@ -1659,7 +1659,7 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Quién puede morir | Solo un vivo. Con el ADC muerto puede morir el apoyo; antes no había baja |
 | Azar | Ámbito nuevo `matchVictim = 12` (semilla, game, minuto, disputa, evento y baja). Las tiradas de la disputa y de la atribución no cambian |
 | Banda K6 de muertes | Cuota media de las muertes del equipo por rol a 3,5 pp o menos del pro, como la de bajas. Pro (4.756 equipos de 2026): top 20,25, jungla 21,28, mid 18,68, ADC 18,43, apoyo 21,35 |
-| Nota | Referencias refijadas con el método de #348 (800 partidas de los pools real y de control), opción (a) del usuario del 09-12: muertes del ADC 300 → 269; del apoyo, KP 6.630 → 6.270, asistencias 565 → 817 y muertes 110 → 338. Las del apoyo seguían en lo que jugaba en #348 (1,1 muertes por 30 min; hoy 2,55) |
+| Nota | Todas las referencias (el 60) refijadas con el método de #348 (800 partidas de los pools real y de control), decisión del usuario del 09-12; ver la tabla de abajo. La visión conserva la media pro (decisión del 25-11) |
 | Versión | `SIM_VERSION` 36 |
 
 **Cuota de muertes por rol (1.000 partidas; control / packaged / real-champions / real; pro entre paréntesis):**
@@ -1674,13 +1674,31 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 
 **Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`, aprobado por el usuario el 09-12) hasta [#1227](https://github.com/nbfrodri/riftlegends/issues/1227): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks.
 
-**K8 fuera de banda (por decidir).** Nota media por rol (1.000 partidas; top / jungla / mid / ADC / apoyo) y distancia (límite 5):
+**Referencias de la nota** (método de #348: la media de la simulación puntúa 60 en cada métrica; 800 partidas de los pools real y de control). Las de muertes del apoyo y la jungla seguían en lo que se moría en #348 (1,1 por 30 min; hoy 2,55 y 1,81). #1132 rehace las de daño en otra rama:
 
-| Pool | Referencias de `main` (apoyo, distancia) | Solo muertes refijadas | Opción (a) |
-| --- | --- | --- | --- |
-| control | 53,5 (6,9) | 59,3 / 56,9 / 58,7 / 59,7 / 58,6 (2,7) | 59,3 / 56,9 / 58,7 / 59,7 / 57,3 (2,7) |
-| packaged | 54,0 (8,4) | 57,6 / 57,8 / 56,2 / 61,6 / 59,1 (5,3) | 57,6 / 57,8 / 56,2 / 61,6 / 57,7 (**5,3**) |
-| real-champions | 54,4 (7,7) | 57,0 / 57,6 / 57,6 / 61,2 / 59,5 (4,3) | 57,0 / 57,6 / 57,6 / 61,2 / 58,3 (4,3) |
-| real | 57,5 (5,03) | 56,4 / 58,7 / 57,2 / 60,7 / 62,8 (6,4) | 56,4 / 58,7 / 57,2 / 60,7 / 61,7 (**5,3**) |
+| Rol | Métrica | Antes | Después |
+| --- | --- | ---: | ---: |
+| Top | Daño | 2.215 | 2.252 |
+| Top | Presión | 4.675 | 4.479 |
+| Top | Muertes | 325 | 427 |
+| Jungla | KP | 6.490 | 6.683 |
+| Jungla | Objetivos | 4.600 | 4.472 |
+| Jungla | Muertes | 105 | 196 |
+| Mid | Daño | 2.425 | 2.430 |
+| Mid | Bajas | 1.789 | 1.780 |
+| Mid | Muertes | 315 | 415 |
+| ADC | Daño | 2.615 | 2.614 |
+| ADC | Bajas | 2.598 | 2.636 |
+| ADC | Muertes | 300 | 269 |
+| Apoyo | KP | 6.630 | 6.270 |
+| Apoyo | Asistencias | 565 | 817 |
+| Apoyo | Muertes | 110 | 338 |
 
-Causa: ADC y apoyo vuelven a puntuar 60 de media en sus partes refijadas, mientras top y mid siguen en 56–57 con referencias anteriores; la distancia la marcan esos dos.
+**K8** (1.000 partidas; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5):
+
+| Pool | Referencias de `main` (apoyo, distancia) | Después |
+| --- | --- | --- |
+| control | 53,5 (6,9) | 61,4 / 58,7 / 60,9 / 59,5 / 57,3 (4,1) |
+| packaged | 54,0 (8,4) | 59,6 / 59,5 / 58,4 / 61,5 / 57,7 (3,8) |
+| real-champions | 54,4 (7,7) | 59,1 / 59,2 / 59,9 / 61,1 / 58,3 (2,9) |
+| real | 57,5 (5,03) | 58,5 / 60,4 / 59,4 / 60,6 / 61,7 (3,2) |

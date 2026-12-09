@@ -37,33 +37,31 @@ export const WEIGHTS: Record<Role, Partial<Record<Metric, number>>> = {
  * 4,756 teams of six leagues; plan 08). `mid` is the reference that scores 60:
  * the simulated mean would score under 60 on a bent scale (more room above the
  * reference than below it), so it is set where the mean of the simulation
- * scores 60 (calibration of 2026-11-25, K8; the ADC's damage and
- * the mid's and ADC's kills refitted the same way on 2026-12-08, when #326
- * moved them; the ADC's deaths and the support's KP, assists and deaths
- * on 2026-12-09, when #410 moved them).
+ * scores 60 (#348; all of them refitted with 800 games of the real and the
+ * control pools on 2026-12-09, #410, except vision, the pros' mean).
  * Shares are per 10,000 of the team (or of the chances); assists and deaths
  * are hundredths per 30 minutes; vision is the vision score per 30 minutes.
  */
 export const ANCHORS: Record<Role, Partial<Record<Metric, Anchors>>> = {
 	top: {
-		damage: { low: 1469, mid: 2215, high: 3054 },
-		pressure: { low: 0, mid: 4675, high: 10_000 },
-		deaths: { low: 500, mid: 325, high: 14 },
+		damage: { low: 1469, mid: 2252, high: 3054 },
+		pressure: { low: 0, mid: 4479, high: 10_000 },
+		deaths: { low: 500, mid: 427, high: 14 },
 	},
 	jungle: {
-		kp: { low: 5000, mid: 6490, high: 9333 },
-		objectives: { low: 0, mid: 4600, high: 10_000 },
-		deaths: { low: 393, mid: 105, high: 0 },
+		kp: { low: 5000, mid: 6683, high: 9333 },
+		objectives: { low: 0, mid: 4472, high: 10_000 },
+		deaths: { low: 393, mid: 196, high: 0 },
 		vision: { low: 40, mid: 54, high: 69 },
 	},
 	mid: {
-		damage: { low: 1755, mid: 2425, high: 3231 },
-		kills: { low: 417, mid: 1789, high: 4545 },
-		deaths: { low: 503, mid: 315, high: 30 },
+		damage: { low: 1755, mid: 2430, high: 3231 },
+		kills: { low: 417, mid: 1780, high: 4545 },
+		deaths: { low: 503, mid: 415, high: 30 },
 	},
 	bot: {
-		damage: { low: 2003, mid: 2615, high: 3650 },
-		kills: { low: 833, mid: 2598, high: 5000 },
+		damage: { low: 2003, mid: 2614, high: 3650 },
+		kills: { low: 833, mid: 2636, high: 5000 },
 		deaths: { low: 515, mid: 269, high: 37 },
 	},
 	support: {
