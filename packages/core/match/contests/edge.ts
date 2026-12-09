@@ -1,13 +1,9 @@
-import {
-	type MatchEvent,
-	ROLES,
-	type Role,
-	type Side,
-} from "@rift-legends/contracts";
+import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
+import { priorityPoints } from "../lane-pressure";
 import { nexusTowersDown, rebuiltNexusTowers } from "../map-state";
 import {
 	type LivingMental,
@@ -32,11 +28,9 @@ import { LANES, type Lane, type MatchState, SOUL } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
+import { type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
-
-/** The resources of the players of a contest, as the event records them. */
-type Resources = Pick<MatchEvent, "spent" | "onCooldown">;
 
 /** Points of each buff in the contests it helps. Balance constants. */
 const DRAGON_POINTS = 20_000;
@@ -108,6 +102,10 @@ function strength(
 		for (const { key, points } of scored?.causes ?? []) add(key, points);
 	}
 	for (const { key, points } of mind.causes) add(key, points);
+	// Priority of the lanes, to move before minute 14 (#907).
+	const priority =
+		phase === "early" ? priorityPoints(state, side, contest, weights, up) : 0;
+	if (priority > 0) add("lanePressure", priority);
 	const players = state.context[side].players;
 	const involved =
 		contest === "lane" && lane
@@ -269,18 +267,6 @@ export function edge(
 		}),
 	};
 }
-
-/** The fields of an event about the resources of a contest, when it has any. */
-export const used = ({
-	spent,
-	onCooldown,
-}: {
-	readonly spent?: Resources["spent"] | undefined;
-	readonly onCooldown?: Resources["onCooldown"] | undefined;
-}) => ({
-	...(spent ? { spent } : {}),
-	...(onCooldown ? { onCooldown } : {}),
-});
 
 /** The winner's chance and causes, seen from the winner. */
 export function outcome(result: Edge, winner: Side) {

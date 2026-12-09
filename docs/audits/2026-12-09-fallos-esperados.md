@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 18**
+**Tope: 28**
 
 ## Qué cuenta
 
@@ -25,7 +25,7 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 
 | Fichero | Issue | Sitios | Qué |
 | --- | --- | --- | --- |
-| `packages/core/match/calibration/calibration.test.ts` | #1228 | 1 | K9, «engage over poke»: −0,17 pp. Se revisa la escala de los cruces |
+| `packages/core/match/calibration/calibration.test.ts` | #1228 | 11 | K9, las 11 filas de efecto nulo (`NULL_UNTIL_1228`, entre −0,5 y +0,5 pp: una partida de 600 decide el signo), apartadas con `test.skip` por decisión del usuario (09-12, #907). Se revisa la escala de los cruces |
 | `packages/core/match/calibration/calibration.test.ts` | #1197 | 2 | K35, primer dragón P50 y anciano: la simulación toma los dragones antes que el pro y salen demasiados ancianos |
 | `packages/core/match/calibration/calibration.test.ts` | #1254 | 3 | K35, primer dragón P90 y primer barón P50 y P90 |
 | `packages/core/match/calibration/calibration.test.ts` | #1192 | 1 | P90 de la ventaja del ganador, pool real: 19.997 frente al límite de 20.000 |

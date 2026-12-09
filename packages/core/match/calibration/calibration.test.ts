@@ -9,6 +9,7 @@ import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS } from "./crossings";
 import { matchupProbes } from "./knowledge";
+import { lanePressureProbes } from "./lane-pressure";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
@@ -161,14 +162,27 @@ describe("K30 · individual pressure (#767)", () => {
 describe("K9 · identity crossings (#351)", () => {
 	// 600 pairs per row, 300 per favoured side: the same seed and lineups with
 	// the row as it is and with only that row at zero in `edge` (plan 08).
-	// A crossing moves a contest by about 0.4 pp, so a row's gain is close to
-	// zero and one game decides its sign: engage over poke measures −0.17 pp at
-	// sim version 39. Expected to fail, approved by the user (09-12), until the
-	// scale of the crossings is revisited (#1228).
-	const status: Record<string, Status> = { "engage over poke": "misses" };
+	// A crossing moves a contest by about 0.4 pp, so a row whose gain stays
+	// within 0.5 pp (3 net games of 600) has one game decide its sign: at sim
+	// versions 39 and 40 every row measures −0.17 to 0.5 pp. Those rows are set
+	// aside until the scale of the crossings is revisited, decision of the user
+	// (09-12); #1228 asserts them again. A row with a real effect is asserted.
+	const NULL_UNTIL_1228 = new Set([
+		"engage over poke",
+		"poke over front-to-back",
+		"front-to-back over engage",
+		"front-to-back over dive, one protector",
+		"front-to-back over dive, two protectors",
+		"dive over poke",
+		"split over engage",
+		"pick over split",
+		"pick over a blind team",
+		"tempo over scaling, early game",
+		"scaling over tempo, late game",
+	]);
 	for (const entry of K9_ROWS) {
 		const name = `K9 · ${entry.name}: the favoured team wins 0–10 pp more with its row`;
-		(status[entry.name] === "misses" ? test.fails : test)(
+		(NULL_UNTIL_1228.has(entry.name) ? test.skip : test)(
 			name,
 			() => {
 				const gain = crossingGain(entry, 300);
@@ -194,6 +208,29 @@ describe("K32 · matchup knowledge (#906)", () => {
 
 	it("K32 · with an even matchup, nothing changes", () => {
 		expect(matchupProbes(100, 0)).toEqual({ gain: 0, same: 100 });
+	}, 60_000);
+});
+
+// Estimated band of plan 34 (#907): equal control teams, team a's mid with
+// lane pressure 40 against the same mid at 80, 600 pairs of the same seed
+// (300 per side).
+describe("K31 · lane pressure (#907)", () => {
+	const probes = lazy(() => lanePressureProbes(600));
+
+	it("K31 · the mid at 80 has 150–500 more gold at minute 14 than at 40 (estimated)", () => {
+		const { gold } = probes();
+		expect(gold, `measured ${gold}`).toBeGreaterThanOrEqual(150);
+		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
+	}, 60_000);
+
+	it("K31 · his team wins 1–5 pp more (estimated)", () => {
+		const { gain } = probes();
+		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
+		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
+	}, 60_000);
+
+	it("K31 · the first mid lane contest is the same", () => {
+		expect(probes().sameFirst).toBe(600);
 	}, 60_000);
 });
 

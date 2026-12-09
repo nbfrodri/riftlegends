@@ -30,6 +30,7 @@ export const MATCH_CAUSE_KEYS = [
 	"items",
 	"jungler",
 	"killingSpree",
+	"lanePressure",
 	"lanes",
 	"levels",
 	"lockdown",
