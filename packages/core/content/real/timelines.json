@@ -493,5 +493,175 @@
 			"p50": 40,
 			"p90": 304
 		}
+	},
+	"base": {
+		"laneTowers": {
+			"minutes": [
+				{
+					"minute": 14,
+					"games": 1721,
+					"towers100": 22,
+					"winner100": 15
+				},
+				{
+					"minute": 15,
+					"games": 1721,
+					"towers100": 32,
+					"winner100": 21
+				},
+				{
+					"minute": 16,
+					"games": 1721,
+					"towers100": 52,
+					"winner100": 35
+				},
+				{
+					"minute": 17,
+					"games": 1721,
+					"towers100": 63,
+					"winner100": 43
+				},
+				{
+					"minute": 18,
+					"games": 1721,
+					"towers100": 59,
+					"winner100": 37
+				},
+				{
+					"minute": 19,
+					"games": 1721,
+					"towers100": 54,
+					"winner100": 35
+				},
+				{
+					"minute": 20,
+					"games": 1721,
+					"towers100": 45,
+					"winner100": 30
+				},
+				{
+					"minute": 21,
+					"games": 1720,
+					"towers100": 43,
+					"winner100": 28
+				},
+				{
+					"minute": 22,
+					"games": 1720,
+					"towers100": 53,
+					"winner100": 36
+				},
+				{
+					"minute": 23,
+					"games": 1707,
+					"towers100": 52,
+					"winner100": 39
+				},
+				{
+					"minute": 24,
+					"games": 1683,
+					"towers100": 60,
+					"winner100": 46
+				},
+				{
+					"minute": 25,
+					"games": 1637,
+					"towers100": 61,
+					"winner100": 50
+				}
+			],
+			"winner": [
+				{
+					"minute": 20,
+					"games": 1721,
+					"p25": 1,
+					"p50": 2,
+					"p75": 3
+				},
+				{
+					"minute": 22,
+					"games": 1720,
+					"p25": 2,
+					"p50": 3,
+					"p75": 3
+				},
+				{
+					"minute": 25,
+					"games": 1637,
+					"p25": 3,
+					"p50": 3,
+					"p75": 4
+				}
+			]
+		},
+		"baron": {
+			"barons": 2402,
+			"per100Games": 140,
+			"inhibitor": 1224,
+			"inhibitorBp": 5096,
+			"win": 706,
+			"winBp": 2939
+		},
+		"nexusLine": {
+			"toFirstTower": {
+				"games": 1275,
+				"p10": 5,
+				"p50": 9,
+				"p90": 28
+			},
+			"toSecondTower": {
+				"games": 1275,
+				"p10": 1,
+				"p50": 4,
+				"p90": 11
+			},
+			"toNexus": {
+				"games": 1275,
+				"p10": 7,
+				"p50": 10,
+				"p90": 17
+			}
+		},
+		"firstInhibitor": {
+			"games": 1721,
+			"byAlive": [
+				{
+					"games": 304,
+					"bp": 1766,
+					"end30Bp": 9046,
+					"end60Bp": 9441
+				},
+				{
+					"games": 341,
+					"bp": 1981,
+					"end30Bp": 7683,
+					"end60Bp": 8475
+				},
+				{
+					"games": 266,
+					"bp": 1546,
+					"end30Bp": 4398,
+					"end60Bp": 6391
+				},
+				{
+					"games": 201,
+					"bp": 1168,
+					"end30Bp": 1841,
+					"end60Bp": 4726
+				},
+				{
+					"games": 239,
+					"bp": 1389,
+					"end30Bp": 586,
+					"end60Bp": 3180
+				},
+				{
+					"games": 370,
+					"bp": 2150,
+					"end30Bp": 108,
+					"end60Bp": 2946
+				}
+			]
+		}
 	}
 }

@@ -9,6 +9,7 @@ export {
 export { resolveBracket } from "./competition/bracket-state.ts";
 export { sourcesOf, stageKey } from "./competition/stage-model.ts";
 export { default as coreRules } from "./content/rules.json" with {
+	// Stryker disable next-line StringLiteral: import attributes require a literal.
 	type: "json",
 };
 export {
