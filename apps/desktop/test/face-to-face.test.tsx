@@ -130,24 +130,69 @@ test("the current snapshot shows each player's level and items in purchase order
 	const blue = within(blueTop);
 	const red = within(redTop);
 	const legacy = within(blueJungle);
-	expect(blue.getByText("Lv. 18")).toBeTruthy();
 	const inventory = within(blue.getByRole("group", { name: "Items" }));
 	expect(
 		inventory
 			.getAllByRole("img")
 			.map((item) => item.getAttribute("aria-label")),
 	).toEqual(["Mage", "Boots", "Mage", "Anti-heal", "Mage", "Armor"]);
-	expect(red.getByText("Lv. 1")).toBeTruthy();
 	expect(red.getByRole("group", { name: "No items" })).toBeTruthy();
 	expect(legacy.queryByRole("group", { name: /items/i })).toBeNull();
-	expect(legacy.queryByText(/^Lv\./)).toBeNull();
 	expect(legacy.getByText("P1")).toBeTruthy();
-	// #1202 review: the level sits above the photo, in the flow, not over it.
-	const photo = blueTop.querySelector<HTMLElement>("[data-part=photo]");
-	const level = photo?.firstElementChild as HTMLElement | null;
-	expect(level?.hasAttribute("data-level")).toBe(true);
-	expect(level?.className).not.toMatch(/\babsolute\b/);
-	expect(level?.nextElementSibling?.querySelector("[data-dim]")).toBeTruthy();
+	// #1202 review (round 2): the level has its own column beside K/D/A on
+	// each side, mirrored, away from the portrait.
+	const table = screen.getByRole("table", { name: "Face to face" });
+	const headers = within(table)
+		.getAllByRole("columnheader")
+		.slice(-11)
+		.map((header) => header.textContent);
+	expect(headers).toEqual([
+		"Player",
+		"Lv",
+		"K/D/A",
+		"CS",
+		"Gold",
+		"Lane",
+		"Gold",
+		"CS",
+		"K/D/A",
+		"Lv",
+		"Player",
+	]);
+	expect(
+		within(table).getAllByRole("columnheader", { name: "Champion level" }),
+	).toHaveLength(2);
+	const cells = (cell: HTMLElement) => [
+		...(cell.closest("tr")?.querySelectorAll(":scope > th, :scope > td") ?? []),
+	];
+	const top = cells(blueTop);
+	expect(top).toHaveLength(11);
+	expect(top[1]?.textContent).toBe("18");
+	expect(top[1]?.className).toMatch(/\btabular-nums\b/);
+	expect(top[9]?.textContent).toBe("1");
+	expect(cells(blueJungle)[1]?.textContent).toBe("");
+	for (const player of [blueTop, redTop]) {
+		expect(player.querySelector("[data-level]")).toBeNull();
+		expect(within(player).queryByText(/^(Lv\. )?(18|1)$/)).toBeNull();
+	}
+	expect(table.querySelectorAll("colgroup col")).toHaveLength(11);
+});
+
+test("#1202: older logs without levels keep the face to face without the level column", async () => {
+	await render();
+	const table = screen.getByRole("table", { name: "Face to face" });
+	expect(
+		within(table).queryByRole("columnheader", { name: "Champion level" }),
+	).toBeNull();
+	expect(table.querySelectorAll("colgroup col")).toHaveLength(9);
+});
+
+test("#1202 review (round 2): the portrait keeps its 44 px floor at 1280x720", async () => {
+	await render();
+	const section = screen
+		.getByRole("table", { name: "Face to face" })
+		.closest("section");
+	expect(section?.className).toContain("[--photo:clamp(44px,6.1vh,94px)]");
 });
 
 test("#1202 review: the champion is not named again under the player; its badge and the tooltip name it", async () => {
