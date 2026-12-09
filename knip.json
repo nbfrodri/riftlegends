@@ -13,10 +13,18 @@
 					"vitest.goldens.config.ts",
 					"vitest.calibration.config.ts",
 					"vitest.calibration-match.config.ts",
-					"vitest.stryker.config.ts"
+					"vitest.stryker.config.ts",
+					"vitest.stryker-persistence.config.ts",
+					"vitest.stryker-core-host.config.ts"
 				]
 			},
-			"stryker": { "config": ["stryker.config.json"] },
+			"stryker": {
+				"config": [
+					"stryker.config.json",
+					"stryker.persistence.config.mjs",
+					"stryker.core-host.config.mjs"
+				]
+			},
 			"ignoreDependencies": ["lefthook"]
 		},
 		"apps/desktop": {
