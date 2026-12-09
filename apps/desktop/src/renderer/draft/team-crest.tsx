@@ -69,7 +69,7 @@ export function NamedCrest({
 }: {
 	id: string;
 	name: string;
-	className?: string;
+	className: string;
 }) {
 	return (
 		<Tooltip content={name}>
