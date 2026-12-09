@@ -91,6 +91,15 @@
 
 - **Persistencia y host (#974):** los bancos de rendimiento, las propiedades que copian la base en cada escritura, la guarda de sintaxis y la repetición de temporadas completas quedan fuera de estas campañas. Los tests siguen en sus suites habituales y los módulos que ejercitan siguen incluidos en el cálculo de Stryker.
 
+  | Primera medición (09-12-2026) | Puntuación | Muertos | Por tiempo | Supervivientes | Sin cubrir | Error de ejecución |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | [Persistencia](https://github.com/nbfrodri/riftlegends/actions/runs/48202832092/job/147959248010) | **75,05 %** | 1.098 | 15 | 321 | 49 | 6 |
+  | [Host del núcleo](https://github.com/nbfrodri/riftlegends/actions/runs/48202832092/job/147959247685) | **85,45 %** | 462 | 8 | 54 | 26 | 0 |
+
+  Persistencia supera el mínimo del 70 % y queda por debajo del objetivo del 80 %. Entre los supervivientes están el límite de tamaño y el chequeo de integridad al importar, los reintentos de renombrado atómico y la clasificación de errores de disco.
+
+  En el host sobreviven cambios en el cálculo de la fecha desde los días jugados, en los marcadores del rival en el cara a cara y en la validación de mensajes IPC mal formados. El arranque del proceso de Electron (`index.ts`) aporta 13 mutantes sin cubrir.
+
 ## Troceado en issues (Tarea de plan · milestone «Fase 2 — Draft rápido completo»)
 
 | Orden | Issue | Labels | Test que lo cierra |
