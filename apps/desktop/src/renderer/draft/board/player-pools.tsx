@@ -53,11 +53,11 @@ const PoolEntry = memo(function PoolEntry(props: {
 				aria-disabled={unavailable ? true : undefined}
 				aria-label={reason ? `${label}. ${reason}` : label}
 				onClick={() => !unavailable && props.onSelect(id)}
-				className={`press group relative flex size-[clamp(40px,5.9vh,64px)] shrink-0 overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+				className={`press group relative flex size-[clamp(40px,5.9vh,64px)] shrink-0 [&_[role=img]]:text-[clamp(14px,2.3vh,22px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
 			>
 				<ChampionPortrait
 					id={id}
-					size="ban"
+					size="tile"
 					unavailable={unavailable !== null}
 				/>
 				<PortraitFrame glow={!unavailable} />
