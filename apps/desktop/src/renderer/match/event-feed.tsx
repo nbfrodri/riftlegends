@@ -115,7 +115,7 @@ const EventRow = memo(function EventRow({
 		<li
 			ref={row}
 			data-side={event.side}
-			className="grid min-h-[clamp(78px,12vh,120px)] grid-cols-[auto_minmax(0,1fr)] content-center gap-3.5 border-line border-t py-[9px]"
+			className="relative grid min-h-[clamp(78px,12vh,120px)] grid-cols-[auto_minmax(0,1fr)] content-center gap-3.5 border-line border-t py-[9px]"
 		>
 			<time className="font-bold text-(--side) text-[16px]">
 				{clockTime(when(event))}
