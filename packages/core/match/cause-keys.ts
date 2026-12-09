@@ -31,6 +31,7 @@ export const MATCH_CAUSE_KEYS = [
 	"macro",
 	"mastery",
 	"matchup",
+	"matchupKnowledge",
 	"mechanics",
 	"meta",
 	"momentum",
