@@ -56,8 +56,7 @@ async function expectBigFaceToFace(page: Page) {
 				(row) => row.getBoundingClientRect().height,
 			),
 			photos: cells.map(
-				(c) =>
-					box(c.querySelector("[data-part=photo] [data-dim]"))?.height ?? 0,
+				(c) => box(c.querySelector("[data-part=photo] > *"))?.height ?? 0,
 			),
 			badges: cells.map(
 				(c) =>
@@ -197,22 +196,10 @@ async function expectSpellTextAndChampionClear(page: Page) {
 		const champions = table.querySelectorAll(
 			"[data-part=name] > span[aria-hidden]:not([data-vision])",
 		).length;
-		// The level sits above the photo and touches no badge, its own row's or the one above.
-		const badges = [
-			...table.querySelectorAll("[data-part=champion], [data-ult]"),
-		].map((badge) => badge.getBoundingClientRect());
-		const levels = [...table.querySelectorAll("[data-level]")].map((level) => {
-			const box = level.getBoundingClientRect();
-			const photo = level
-				.closest("[data-part=photo]")
-				?.querySelector("[data-dim]")
-				?.getBoundingClientRect();
-			if (!photo) throw new Error("Missing photo");
-			return {
-				above: box.bottom <= photo.top + 0.5,
-				clear: badges.every((badge) => !hit(box, badge)),
-			};
-		});
+		// #1202: the level has its own column, nothing of it by the portrait.
+		const levels = table.querySelectorAll(
+			"[data-lane-player] [data-level]",
+		).length;
 		return { width: innerWidth, clocks, champions, levels };
 	});
 	expect(found.clocks.length).toBeGreaterThan(0);
@@ -225,11 +212,7 @@ async function expectSpellTextAndChampionClear(page: Page) {
 		);
 	}
 	expect(found.champions).toBe(0);
-	expect(found.levels).toHaveLength(10);
-	for (const { above, clear } of found.levels) {
-		expect(above, `Level over the photo at ${found.width}px`).toBe(true);
-		expect(clear, `Level touches a badge at ${found.width}px`).toBe(true);
-	}
+	expect(found.levels).toBe(0);
 }
 
 /** The champion badge covers at most 20 % of the player's photo (#1086). */
@@ -383,15 +366,16 @@ async function expectColumnsAligned(page: Page) {
 		};
 		const headers = [...table.querySelectorAll("thead tr:last-child th")];
 		const rows = [...table.querySelectorAll("tbody tr")];
-		// Columns: player, K/D/A, CS, gold, lane, gold, CS, K/D/A, player.
+		// Columns: player, level (#1202), K/D/A, CS, gold, lane, and mirrored.
 		const centre = ({ left, right }: { left: number; right: number }) =>
 			(left + right) / 2;
 		const column = (index: number) => {
 			const header = headers[index];
 			if (!header) throw new Error(`Missing header ${index}`);
 			const headerBox = header.getBoundingClientRect();
-			const player = index === 0 || index === 8;
-			const lane = index === 4;
+			const player = index === 0 || index === headers.length - 1;
+			const lane = index === (headers.length - 1) / 2;
+			const label = header.textContent;
 			const cells = rows.map((row, rowIndex) => {
 				const cell = row.children[index];
 				if (!cell) throw new Error(`Missing cell ${index}`);
@@ -409,11 +393,13 @@ async function expectColumnsAligned(page: Page) {
 					numericStyle = getComputedStyle(figure).fontVariantNumeric;
 					// Include a late-game value alongside the simulation's actual figures.
 					const sample =
-						index === 1 || index === 7
+						label === "K/D/A"
 							? "12/10/18"
-							: index === 2 || index === 6
+							: label === "CS"
 								? "427"
-								: "28.914";
+								: label === "Nv"
+									? "18"
+									: "28.914";
 					const nodes = [...figure.childNodes];
 					if (rowIndex === 0) figure.textContent = sample;
 					const range = document.createRange();
@@ -449,7 +435,7 @@ async function expectColumnsAligned(page: Page) {
 			edges: headers.map((_, index) => column(index)),
 		};
 	});
-	expect(edges).toHaveLength(9);
+	expect(edges).toHaveLength(11);
 	for (const { index, header, cells } of edges) {
 		expect(cells).toHaveLength(5);
 		for (const {
@@ -598,6 +584,9 @@ test("replays a drafted game and continues to its result", async ({
 		await expect(
 			faceToFace.getByRole("group", { name: "Objetos", exact: true }),
 		).toHaveCount(10);
+		await expect(
+			faceToFace.getByRole("columnheader", { name: "Nivel del campeón" }),
+		).toHaveCount(2);
 		await page.evaluate(() => document.fonts.ready.then(() => undefined));
 		const handles = await faceToFace
 			.locator("[data-part=name] > span:first-child")

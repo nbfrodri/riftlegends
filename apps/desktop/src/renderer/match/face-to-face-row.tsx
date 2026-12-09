@@ -8,7 +8,7 @@ import { StatIcon } from "../assets/stat-icon";
 import { UltIcon } from "../assets/ult-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { ChampionPortrait } from "../draft/champion-portrait";
-import { ChampionItems, ChampionLevel } from "./champion-progress";
+import { ChampionItems } from "./champion-progress";
 import { GoldLead, LeadText } from "./face-to-face-gold-lead";
 import { nameAlign, playerTracks, statCellAlign } from "./face-to-face-headers";
 import type { TeamNames } from "./scoreboard";
@@ -144,7 +144,7 @@ function UltBadge({
 				data-ready-in={cooling ? clock : undefined}
 				role="img"
 				aria-label={label}
-				className={`absolute bottom-0 z-10 flex size-(--badge) translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
+				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
 			>
 				<span
 					data-dim
@@ -153,7 +153,7 @@ function UltBadge({
 					<UltIcon
 						champion={champion}
 						name={championName}
-						size="size-(--badge)"
+						size="size-[calc(var(--photo)*0.44)]"
 					/>
 				</span>
 			</span>
@@ -199,48 +199,40 @@ function Player({
 		<span
 			key="photo"
 			data-part="photo"
-			className={`row-start-1 flex flex-col items-center ${side === "blue" ? "col-start-1" : "col-start-3"}`}
+			className={`relative row-start-1 flex ${side === "blue" ? "col-start-1 justify-start" : "col-start-3 justify-end"}`}
 		>
-			{/* Above the photo, never over it (#1202 review). */}
-			{line.level !== undefined && (
-				<span data-level className="flex h-3 items-center">
-					<ChampionLevel level={line.level} />
+			<span data-dim className={`flex ${dim}`}>
+				<PlayerPortrait
+					id={line.player}
+					handle={player.handle}
+					size="size-(--photo)"
+				/>
+			</span>
+			{ult && (
+				<UltBadge
+					timer={ult}
+					champion={player.champion}
+					championName={player.championName}
+					side={side}
+				/>
+			)}
+			{/* Centred on the darkened photo: plain text, readable on it (#1086). */}
+			{dead && (
+				<span
+					data-respawn
+					aria-hidden="true"
+					className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
+				>
+					{respawnIn}
 				</span>
 			)}
-			<span className="relative flex">
-				<span data-dim className={`flex ${dim}`}>
-					<PlayerPortrait
-						id={line.player}
-						handle={player.handle}
-						size="size-(--photo)"
-					/>
-				</span>
-				{ult && (
-					<UltBadge
-						timer={ult}
-						champion={player.champion}
-						championName={player.championName}
-						side={side}
-					/>
-				)}
-				{/* Centred on the darkened photo: plain text, readable on it (#1086). */}
-				{dead && (
-					<span
-						data-respawn
-						aria-hidden="true"
-						className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center font-bold text-(length:--respawn-size) text-text leading-none tabular-nums"
-					>
-						{respawnIn}
-					</span>
-				)}
-			</span>
 		</span>,
 		// A small champion badge on the photo's lower inner corner, hanging below it: face and countdown stay clear (#450, #502, #1086).
 		<span
 			key="champion"
 			data-part="champion"
 			data-dim
-			className={`relative z-10 flex ${line.level === undefined ? "translate-y-[calc(var(--photo)*0.48)]" : "translate-y-[calc(var(--photo)*0.48+6px)]"} self-center ring-2 ring-panel [&_[role=img]]:size-(--badge) [&_[role=img]]:text-[length:calc(var(--badge)*0.43)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)-var(--badge))] justify-self-start" : "col-start-3 mr-[calc(var(--photo)-var(--badge))] justify-self-end"} ${greyed}`}
+			className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
 		>
 			<ChampionPortrait
 				id={player.champion}
@@ -334,6 +326,11 @@ function Figure({
 	);
 }
 
+/** The champion's level, in its own column beside K/D/A (#1202); empty in older logs. */
+function Level({ line }: { line: Line }) {
+	return <Figure>{line.level}</Figure>;
+}
+
 function Kda({ line }: { line: Line }) {
 	return (
 		<Figure bold>
@@ -354,6 +351,7 @@ export function FaceToFaceRow({
 	names,
 	scale,
 	format,
+	showLevel,
 }: {
 	role: Role;
 	blue: Line;
@@ -369,6 +367,8 @@ export function FaceToFaceRow({
 	names: TeamNames;
 	scale: number;
 	format: Intl.NumberFormat;
+	/** Some player has a level: older logs have none, and no column (#1202). */
+	showLevel: boolean;
 }) {
 	const { t } = useTranslation();
 	return (
@@ -384,6 +384,7 @@ export function FaceToFaceRow({
 				spells={spells?.get(blue.player)}
 				ult={ults?.get(blue.player)}
 			/>
+			{showLevel && <Level line={blue} />}
 			<Kda line={blue} />
 			<Figure>{blue.cs}</Figure>
 			<Figure>{format.format(blue.gold)}</Figure>
@@ -400,6 +401,7 @@ export function FaceToFaceRow({
 			<Figure>{format.format(red.gold)}</Figure>
 			<Figure>{red.cs}</Figure>
 			<Kda line={red} />
+			{showLevel && <Level line={red} />}
 			<Player
 				line={red}
 				player={lineup.get(red.player)}

@@ -17,6 +17,8 @@ const statColumns = {
 	kda: "w-[calc(4.6*var(--stat-size)+0.25rem)]",
 	cs: "w-[calc(2.2*var(--stat-size)+0.25rem)]",
 	gold: "w-[calc(3.55*var(--stat-size)+0.25rem)]",
+	// Two digits (#1202).
+	level: "w-[calc(1.5*var(--stat-size)+0.25rem)]",
 };
 
 /** Lane by lane, blue's player on the left and red's on the right, mirrored around the role. */
@@ -48,6 +50,10 @@ export function FaceToFace({
 		const red = snapshot.players[i + roles.length];
 		return blue && red ? [{ role, blue, red }] : [];
 	});
+	// Older logs have no levels: no column for them (#1202).
+	const showLevel = lines.some(
+		({ blue, red }) => blue.level !== undefined || red.level !== undefined,
+	);
 	const scale = Math.max(
 		MIN_LEAD_SCALE,
 		...lines.map(({ blue, red }) => Math.abs(blue.gold - red.gold)),
@@ -57,7 +63,7 @@ export function FaceToFace({
 		// spells and figures grow with the window. Keep room for the spell
 		// timers and for the respawn countdown over the portrait.
 		<section
-			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(40px,calc(6.1vh-4px),90px)] [--badge:max(19px,calc(var(--photo)*0.44))] [--spell:clamp(24px,3.4vh,46px)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
+			className={`${panel} flex h-full min-h-0 flex-col [--photo:clamp(44px,6.1vh,94px)] [--spell:clamp(24px,3.4vh,46px)] [--clock:clamp(12px,1.428vh,19.32px)] [--spell-track:calc(var(--spell)+var(--clock)*2.05+2px)] [--respawn-size:clamp(17px,2.244vh,34px)]`}
 		>
 			<h2 className={panelTitle}>{t("draft.match.faceToFace")}</h2>
 			<table
@@ -67,6 +73,7 @@ export function FaceToFace({
 				{/* The stat tracks grow with the figures; the player columns share the remaining width. */}
 				<colgroup>
 					<col />
+					{showLevel && <col className={statColumns.level} />}
 					<col className={statColumns.kda} />
 					<col className={statColumns.cs} />
 					<col className={statColumns.gold} />
@@ -74,9 +81,10 @@ export function FaceToFace({
 					<col className={statColumns.gold} />
 					<col className={statColumns.cs} />
 					<col className={statColumns.kda} />
+					{showLevel && <col className={statColumns.level} />}
 					<col />
 				</colgroup>
-				<FaceToFaceHeaders names={names} />
+				<FaceToFaceHeaders names={names} showLevel={showLevel} />
 				<tbody>
 					{lines.map(({ role, blue, red }) => (
 						<FaceToFaceRow
@@ -92,6 +100,7 @@ export function FaceToFace({
 							names={names}
 							scale={scale}
 							format={format}
+							showLevel={showLevel}
 						/>
 					))}
 				</tbody>

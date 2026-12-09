@@ -574,6 +574,8 @@
 	"draft.match.progress.item.armor": "Armor",
 	"draft.match.progress.item.magicResist": "Magic resistance",
 	"draft.match.progress.item.antiHeal": "Anti-heal",
+	"draft.match.faceToFace.level": "Lv",
+	"draft.match.faceToFace.levelName": "Champion level",
 	"draft.match.faceToFace.kda": "K/D/A",
 	"draft.match.faceToFace.player": "Player",
 	"draft.match.faceToFace.cs": "CS",

@@ -33,7 +33,7 @@ export function ChampionLevel({ level }: { level: number }) {
 	const label = t("draft.match.progress.level", { level });
 	return (
 		<Tooltip content={label}>
-			<span className="inline-flex whitespace-nowrap rounded-control border border-line bg-canvas px-1 font-semibold text-[10px] text-text leading-none tabular-nums">
+			<span className="inline-flex whitespace-nowrap rounded-control border border-line bg-canvas px-1 py-px font-semibold text-[10px] text-text leading-none tabular-nums">
 				<span aria-hidden="true">
 					{t("draft.match.progress.levelShort", { level })}
 				</span>
