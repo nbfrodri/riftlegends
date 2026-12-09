@@ -1,7 +1,9 @@
 name: Calibrate
-run-name: Calibrate ${{ inputs.ref }} (${{ inputs.blocks }})
+run-name: Calibrate ${{ inputs.ref || 'main' }} (${{ inputs.blocks || '0,4000,8000' }})
 
 on:
+  push:
+    branches: [ci/1253-calibrate-on-actions]
   workflow_dispatch:
     inputs:
       ref:
@@ -37,8 +39,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_REF: ${{ inputs.ref }}
-          BLOCKS: ${{ inputs.blocks }}
+          TARGET_REF: ${{ github.event_name == 'push' && 'main' || inputs.ref }}
+          BLOCKS: ${{ github.event_name == 'push' && '0,4000,8000' || inputs.blocks }}
         run: |
           source scripts/calibration-cache.sh
           sha=$(calibration_sha "$TARGET_REF")
