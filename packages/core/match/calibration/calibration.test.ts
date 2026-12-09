@@ -7,6 +7,7 @@ import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
+import { crossingGain, K9_ROWS } from "./crossings";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
@@ -153,6 +154,21 @@ describe("K30 · individual pressure (#767)", () => {
 			expect(low.mental).toEqual(base.mental);
 		}
 	});
+});
+
+describe("K9 · identity crossings (#351)", () => {
+	// 600 pairs per row, 300 per favoured side: the same seed and lineups with
+	// the row as it is and with only that row at zero in `edge` (plan 08).
+	it.each(K9_ROWS.map((entry) => [entry.name, entry] as const))(
+		"K9 · %s: the favoured team wins 0–10 pp more with its row",
+		(name, entry) => {
+			const gain = crossingGain(entry, 300);
+			const message = `${name}: measured ${gain} pp`;
+			expect(gain, message).toBeGreaterThanOrEqual(0);
+			expect(gain, message).toBeLessThanOrEqual(10);
+		},
+		600_000,
+	);
 });
 
 describe.each(POOLS)(
@@ -640,7 +656,6 @@ describe.each(POOLS)(
 			});
 
 			// https://github.com/nbfrodri/riftlegends/issues/320
-			test.todo("K9 · advantages from composition matchups");
 			test.todo("K10 · play mix by composition");
 			test.todo("K15 · power curves and early fade");
 
