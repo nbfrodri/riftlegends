@@ -55,11 +55,18 @@ export function useSeriesFacts() {
 				const { game, team } = fact;
 				setSideChoosers((previous) => ({ ...previous, [game]: team }));
 			}
-			if (fact.type === "series.started") {
+			if (
+				fact.type === "series.started" &&
+				Array.isArray(fact.teams) &&
+				fact.teams.length === 2 &&
+				typeof fact.teams[0] === "string" &&
+				typeof fact.teams[1] === "string"
+			) {
+				const teams: [string, string] = [fact.teams[0], fact.teams[1]];
 				setTimer(fact.timer === true);
 				setSpeed(matchSpeed.get());
 				setRules({
-					teams: fact.teams as SeriesRules["teams"],
+					teams,
 					format: fact.format as SeriesRules["format"],
 					fearless: fact.fearless as SeriesRules["fearless"],
 				});

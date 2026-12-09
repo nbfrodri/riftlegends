@@ -26,20 +26,13 @@ async function userTeamSecond(app: ElectronApplication) {
 	});
 }
 
-/** Each lane of the header score: its team, its map side and its filled segments. */
-async function lanes(page: Page) {
-	const score = page.getByRole("group", { name: "Marcador de la serie" });
-	const lane = (index: number) => score.locator("[data-wins]").nth(index);
-	const read = async (index: number, side: "blue" | "red") => ({
-		team: (await lane(index).getAttribute("data-wins")) ?? "",
-		side,
-		filled: await lane(index)
-			.locator("[data-won]")
-			.evaluateAll((segments) => segments.map((s) => s.className)),
-	});
-	// On a map's result the header keeps that map's sides: blue on the left.
-	return [await read(0, "blue"), await read(1, "red")] as const;
-}
+/** The header score's lanes: on a map's result, that map's blue on the left. */
+const lanes = (page: Page) => {
+	const lane = page
+		.getByRole("group", { name: "Marcador de la serie" })
+		.locator("[data-wins]");
+	return { blue: lane.nth(0), red: lane.nth(1) } as const;
+};
 
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
@@ -97,33 +90,28 @@ test("the header score fills the map winner's lane in its side colour after ever
 			"",
 		);
 		wins.set(winner, (wins.get(winner) ?? 0) + 1);
-		const [blue, red] = await lanes(page);
-		blueTeams.push(blue.team);
-		sidesWon.push(winner === blue.team ? "blue" : "red");
+		const lane = lanes(page);
+		const team = {
+			blue: (await lane.blue.getAttribute("data-wins")) ?? "",
+			red: (await lane.red.getAttribute("data-wins")) ?? "",
+		};
+		blueTeams.push(team.blue);
+		sidesWon.push(winner === team.blue ? "blue" : "red");
 		await expect(
 			page
 				.getByRole("group", { name: "Marcador de la serie" })
 				.getByRole("img", {
-					name: `Serie: ${blue.team} ${wins.get(blue.team) ?? 0}, ${red.team} ${wins.get(red.team) ?? 0}, al mejor de 3`,
+					name: `Serie: ${team.blue} ${wins.get(team.blue) ?? 0}, ${team.red} ${wins.get(team.red) ?? 0}, al mejor de 3`,
 					exact: true,
 				}),
 		).toBeVisible();
 		// Each lane shows its own team's wins, in that team's side colour.
-		for (const lane of [blue, red]) {
-			expect(lane.filled).toHaveLength(wins.get(lane.team) ?? 0);
-			for (const segment of lane.filled)
-				expect(segment).toMatch(new RegExp(`\\bbg-side-${lane.side}\\b`));
+		for (const side of ["blue", "red"] as const) {
+			const won = lane[side].locator("[data-won]");
+			await expect(won).toHaveCount(wins.get(team[side]) ?? 0);
+			for (const segment of await won.all())
+				await expect(segment).toHaveClass(new RegExp(`\\bbg-side-${side}\\b`));
 		}
-		if (
-			sidesWon.at(-1) === "red" &&
-			(wins.get(red.team) ?? 0) > (wins.get(blue.team) ?? 0)
-		)
-			await page
-				.locator("header")
-				.filter({
-					has: page.getByRole("group", { name: "Marcador de la serie" }),
-				})
-				.screenshot({ path: test.info().outputPath(`red-leads-${game}.png`) });
 		if (wins.get(winner) === 2) break;
 		await button(page, "Siguiente mapa").click();
 	}
