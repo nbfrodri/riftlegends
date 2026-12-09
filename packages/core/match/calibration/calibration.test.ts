@@ -306,7 +306,7 @@ describe.each(POOLS)(
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines, 317 games of
 		// LCK, LEC, LCS, LCP and CBLOL. Bands are the pro value ± sampling noise.
 		// The sim misses several of them; each missed limit stays `test.fails` until
-		// it is calibrated (https://github.com/nbfrodri/riftlegends/issues/508).
+		// it is calibrated (#540).
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -719,7 +719,8 @@ describe.each(POOLS)(
 
 			// K35 (plan 35, #902): objective timings against the 2026 pro
 			// timelines. Times are game seconds; a limit the sim misses stays
-			// `test.fails` until plan 35 moves the objectives to their patch.
+			// `test.fails`: the first dragon P50 until #1197, and the first dragon
+			// P90 and the baron P50 and P90 until #1254.
 			describe("K35 · objective timings against the pros", () => {
 				const pro = timelines.bands.k35;
 				const clock = (s: number) =>
@@ -885,8 +886,8 @@ describe.each(POOLS)(
 						const name = `${role} ${kind} ${stat}`;
 						// Every champion of the control pool is a carry, and a carry top
 						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
-						// (#326): its top kill share mean and P10 miss the role's band. The
-						// pools with real champions judge kills by kind below.
+						// (#326): its top kill share mean and P10 miss the role's band until
+						// #1255. The pools with real champions judge kills by kind below.
 						const carryTop =
 							pool === "control" && role === "top" && !assists && i !== 2;
 						const large = role === "top" && assists && stat === "P10";
