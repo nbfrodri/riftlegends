@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+	<title id="name">Remonte</title>
+	<rect width="64" height="64" rx="12" fill="#101420"/>
+	<path fill="#88d6ff" d="M7 52 L18 12 H56 L54 20 Q44 19 35 28 L37 21 H25 L16 52 Z"/>
+	<path fill="#ff9eab" d="M26 52 L30 38 Q34 28 52 27 L45 52 Z"/>
+</svg>

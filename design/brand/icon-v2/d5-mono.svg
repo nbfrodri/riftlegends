@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+	<title id="name">Pulso</title>
+	<rect width="64" height="64" rx="12" fill="#101420"/>
+	<path fill="#f4f6ff" d="M7 26 L23 10 H40 L25 28 H32 L13 51 L7 45 Z"/>
+	<path fill="#f4f6ff" d="M57 38 L41 54 H24 L39 36 H32 L51 13 L57 19 Z"/>
+</svg>
