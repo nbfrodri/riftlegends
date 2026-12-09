@@ -1069,23 +1069,15 @@ test("#374: each player's two spells in the face to face, dimmed with a countdow
 				const found = el.querySelector(selector);
 				return found ? getComputedStyle(found) : undefined;
 			};
-			// #1202 review: an ultimate on cooldown greys the same way.
-			const ult = document.querySelector(
-				"table[aria-label='Cara a cara'] [data-ult][data-ready-in] [data-dim]",
-			);
-			const ultStyle = ult ? getComputedStyle(ult) : undefined;
 			return {
 				filter: style("[data-dim]")?.filter,
 				opacity: Number(style("[data-dim]")?.opacity),
 				countdown: Number(style("[data-cooldown]")?.opacity),
-				ult: { filter: ultStyle?.filter, opacity: Number(ultStyle?.opacity) },
 			};
 		});
 		// Grey but solid, like a dead player's champion badge (#1202 review).
 		expect(paint.filter).toContain("grayscale");
 		expect(paint.opacity).toBe(1);
-		expect(paint.ult.filter).toContain("grayscale");
-		expect(paint.ult.opacity).toBe(1);
 		expect(paint.countdown).toBe(1);
 		// The countdown follows the playback, second by second.
 		await page.getByRole("button", { name: "Reanudar" }).click();
@@ -1123,6 +1115,18 @@ test("#374: each player's two spells in the face to face, dimmed with a countdow
 			expect(layout.overflow).toBe(false);
 			expect(layout.scroll).toBeLessThanOrEqual(0);
 		}
+		// #1202 review: an ultimate on cooldown greys the same way, solid.
+		await page.getByRole("radio", { name: "×16" }).check({ force: true });
+		await page.getByRole("button", { name: "Reanudar" }).click();
+		const ult = faceToFace.locator("[data-ult][data-ready-in]").first();
+		await expect(ult).toBeAttached({ timeout: 60_000 });
+		const ultPaint = await ult.evaluate((slot) => {
+			const dim = slot.querySelector("[data-dim]");
+			const style = dim ? getComputedStyle(dim) : undefined;
+			return { filter: style?.filter, opacity: Number(style?.opacity) };
+		});
+		expect(ultPaint.filter).toContain("grayscale");
+		expect(ultPaint.opacity).toBe(1);
 	} finally {
 		await app.close();
 	}
