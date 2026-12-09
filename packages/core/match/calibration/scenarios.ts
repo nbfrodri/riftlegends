@@ -240,7 +240,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				line[role].rating = mine.rating;
 				line[role].vision = (mine.vision * 1800) / matchDuration(events.at(-1));
 			}
-			return { kills, line };
+			return { kills, line, kinds: state.context[side].kinds };
 		});
 		const roleOfPlayer = new Map(
 			(["blue", "red"] as const).flatMap((side) =>
