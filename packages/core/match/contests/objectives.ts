@@ -6,6 +6,7 @@ import { GRUBS, type MatchState, SOUL } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, paid, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
+import { pitSide } from "./pit-side";
 import { used } from "./resources";
 import { trySteal } from "./steal";
 
@@ -86,6 +87,22 @@ export function pitChance(state: MatchState, at: number) {
 	return (UNFORCED_PIT * (100 + boost.blue + boost.red)) / 100;
 }
 
+/**
+ * What a pit's contest adds on top, by side: the priority of a strategy that
+ * puts it first and the side of the map the pit is on (#363).
+ */
+function bonuses(state: MatchState, kind: Pit) {
+	const favoured = FAVOURED_BY[kind === "grub" ? "herald" : kind];
+	const side = pitSide(kind);
+	const of = (team: Side): MatchCause[] => [
+		...(state.context[team].strategy.objectives === favoured
+			? [{ key: "strategy", points: PRIORITY_POINTS } as const]
+			: []),
+		...(side[team] ? [side[team]] : []),
+	];
+	return { blue: of("blue"), red: of("red") };
+}
+
 /** The opening contest decides who controls the pit and starts the objective. */
 const objective = (kind: Objective, id: number): Contest => ({
 	id,
@@ -99,17 +116,10 @@ const objective = (kind: Objective, id: number): Contest => ({
 			!roll(rng, pitChance(state, at))
 		)
 			return [];
-		const priority = (side: Side): MatchCause | undefined =>
-			state.context[side].strategy.objectives === FAVOURED_BY[kind]
-				? { key: "strategy", points: PRIORITY_POINTS }
-				: undefined;
 		const result = edge(
 			state,
 			"objective",
-			{
-				blue: priority("blue"),
-				red: priority("red"),
-			},
+			bonuses(state, kind),
 			undefined,
 			at,
 		);
@@ -152,17 +162,10 @@ const grub: Contest = {
 	id: CONTEST_IDS.grub,
 	...inPit("grub"),
 	resolve(state, rng, second) {
-		const priority = (side: Side): MatchCause | undefined =>
-			state.context[side].strategy.objectives === FAVOURED_BY.herald
-				? { key: "strategy", points: PRIORITY_POINTS }
-				: undefined;
 		const result = edge(
 			state,
 			"objective",
-			{
-				blue: priority("blue"),
-				red: priority("red"),
-			},
+			bonuses(state, "grub"),
 			undefined,
 			gameSecond(state.minute, second),
 		);

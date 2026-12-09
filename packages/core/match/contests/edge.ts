@@ -169,7 +169,7 @@ export function edge(
 	state: MatchState,
 	contest: Contest,
 	/** Points a contest adds on top, by side. */
-	extra: Partial<Record<Side, MatchCause | undefined>> = {},
+	extra: Partial<Record<Side, readonly MatchCause[]>> = {},
 	lane?: Lane,
 	at = gameSecond(state.minute > 0 ? state.minute : 1, 0),
 ): Edge {
@@ -219,8 +219,8 @@ export function edge(
 		["blue", blue],
 		["red", red],
 	] as const) {
-		const bonus = extra[side];
-		if (bonus) map.set(bonus.key, (map.get(bonus.key) ?? 0) + bonus.points);
+		for (const bonus of extra[side] ?? [])
+			map.set(bonus.key, (map.get(bonus.key) ?? 0) + bonus.points);
 	}
 	const causes: MatchCause[] = [];
 	for (const key of new Set([...blue.keys(), ...red.keys()])) {
