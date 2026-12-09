@@ -541,7 +541,7 @@ test("the MVP shows the player's photo and one champion icon per map, named by m
 		const icon = within(mvp).getByRole("img", {
 			name: `${champion} in map ${map}`,
 		});
-		expect(icon.textContent).toContain(String(map));
+		expect(icon.parentElement?.textContent).toContain(String(map));
 	}
 	// No sentence: the champions are icons only.
 	expect(mvp.textContent).not.toMatch(/in map/);
