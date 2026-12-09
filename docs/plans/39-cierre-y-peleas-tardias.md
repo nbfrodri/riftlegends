@@ -1,5 +1,7 @@
 # Plan 39: cierre y peleas tardías
 
+> **Aparcado hasta terminar la cadena (09-12):** se retoma cuando #338, #907, #350 y #1174 estén en `main`, midiendo de nuevo. Lo probado y medido, en [este comentario de #1192](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784).
+
 - **Estado:** aprobado por el usuario (09-12-2026): el plan, los tres cambios de decisión de §5 y las bandas K44–K46. Sale del diagnóstico de [#1192](https://github.com/nbfrodri/riftlegends/issues/1192).
 - **Fase:** 3.5 (simulación). Paso de la cadena en serie justo después de #906 ([PR #1215](https://github.com/nbfrodri/riftlegends/pull/1215)).
 - **Depende de:** el [plan 08](08-simulacion-de-partida.md) (bandas K1–K22 y la [recalibración de #1133](08-simulacion-de-partida.md#recalibración-de-k21-y-k16-1133-08-12-2026)) y el [plan 38](38-estructuras-economia-y-cierre.md) (asedios, empujes y cierre). Cambia las decisiones 3 y 10 del plan 38 y la fórmula de bajas de la pelea (#366, #529).
