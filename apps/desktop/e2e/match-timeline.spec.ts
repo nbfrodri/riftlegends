@@ -1069,14 +1069,23 @@ test("#374: each player's two spells in the face to face, dimmed with a countdow
 				const found = el.querySelector(selector);
 				return found ? getComputedStyle(found) : undefined;
 			};
+			// #1202 review: an ultimate on cooldown greys the same way.
+			const ult = document.querySelector(
+				"table[aria-label='Cara a cara'] [data-ult][data-ready-in] [data-dim]",
+			);
+			const ultStyle = ult ? getComputedStyle(ult) : undefined;
 			return {
 				filter: style("[data-dim]")?.filter,
 				opacity: Number(style("[data-dim]")?.opacity),
 				countdown: Number(style("[data-cooldown]")?.opacity),
+				ult: { filter: ultStyle?.filter, opacity: Number(ultStyle?.opacity) },
 			};
 		});
+		// Grey but solid, like a dead player's champion badge (#1202 review).
 		expect(paint.filter).toContain("grayscale");
-		expect(paint.opacity).toBeLessThan(1);
+		expect(paint.opacity).toBe(1);
+		expect(paint.ult.filter).toContain("grayscale");
+		expect(paint.ult.opacity).toBe(1);
 		expect(paint.countdown).toBe(1);
 		// The countdown follows the playback, second by second.
 		await page.getByRole("button", { name: "Reanudar" }).click();

@@ -659,7 +659,9 @@ test("#374: a spell on cooldown is dimmed with the time left over it in m:ss, in
 	const [flash, teleport] = spellIcons(playerCells("blue")[0] as HTMLElement);
 	const picture = flash?.querySelector<HTMLElement>("[data-dim]");
 	expect(picture?.className).toMatch(/\bgrayscale\b/);
-	expect(picture?.className).toMatch(/\bopacity-40\b/);
+	// Grey but solid, like the badge of a dead player's champion (#1202 review).
+	expect(picture?.className).not.toMatch(/\bopacity-/);
+	expect(picture?.className).toMatch(/\bbrightness-75\b/);
 	expect(picture?.className).toMatch(/\bmotion-reduce:transition-none\b/);
 	const countdown = flash?.querySelector<HTMLElement>("[data-cooldown]");
 	expect(countdown?.textContent).toBe("4:30");
@@ -869,6 +871,13 @@ test("#1183: an ultimate on cooldown is greyed, with its time in m:ss in its too
 	const [top, jungle] = playerCells("blue");
 	const slot = ultOf(top as HTMLElement);
 	expect(slot?.querySelector("[data-dim]")?.className).toMatch(/\bgrayscale\b/);
+	// Grey but solid, like the badge of a dead player's champion (#1202 review).
+	expect(slot?.querySelector("[data-dim]")?.className).not.toMatch(
+		/\bopacity-/,
+	);
+	expect(slot?.querySelector("[data-dim]")?.className).toMatch(
+		/\bbrightness-75\b/,
+	);
 	expect(slot?.dataset.readyIn).toBe("1:30");
 	// There is no room for a number beside it: the time is not drawn.
 	expect(slot?.textContent).not.toContain("1:30");
