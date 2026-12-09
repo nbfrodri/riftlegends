@@ -56,8 +56,10 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 /**
  * The reach of a conversion window of `side` at second `at`: once it has
  * started with the rival's base open, it closes against one defender more
- * than `closeWithUp`. Pro teams take the base in one go as the third
- * defender comes back (R1, plan 39 §9, #1192).
+ * than `closeWithUp` with a lead of two players: five against three. Pro
+ * teams take the base in one go as the third defender comes back (R1), less
+ * the more of their own they lost: 76, 61, 37 and 18 % with 0 to 3 dead
+ * (E, plan 39 §9, #1192).
  */
 export function windowReach(
 	state: MatchState,
@@ -71,7 +73,10 @@ export function windowReach(
 	if (state.minute < nexusFrom || !inhibitorDown(state[other(side)], at)) {
 		return usual;
 	}
-	return upAt(state, at)[other(side)].length <= closeWithUp + 1 ? OPEN : usual;
+	const up = upAt(state, at);
+	const defenders = up[other(side)].length;
+	const ahead = up[side].length - defenders >= LEAD;
+	return ahead && defenders <= closeWithUp + 1 ? OPEN : usual;
 }
 
 /**
