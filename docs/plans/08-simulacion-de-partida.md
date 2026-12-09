@@ -1604,21 +1604,21 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 
 **UI.** El cara a cara y el resultado leen los campos nuevos en un issue aparte (diseño visual).
 
-### Resultado (`SIM_VERSION` 35, 4.000 partidas por pool)
+### Resultado (`SIM_VERSION` 36, 4.000 partidas por pool)
 
 - **K41 en verde en los cuatro pools.** Con `farm` por minuto de 540 (top), 420 (jungla), 500 (mid), 400 (ADC) y 260 (support), 25 de las 30 medianas del pool real coinciden con la pro y las otras cinco están a un nivel: el top, uno por detrás en los minutos 15, 20 y 25; la jungla, uno por delante en el 30, y el support, uno por delante en el 15. En los minutos 35 y 40 (fuera de la banda) también cuadran: support 13 y 14 (pro 14 y 15), el resto 17 o 18.
-- **Picos de poder a la cuarta parte de lo previsto.** Con el 1 % y el 2 % (y también con la mitad) la ventaja final de oro del ganador pasa del P90 pro: los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos. Sin picos, el resto de la mecánica (muertes y ultis por nivel propio, aceleración por objetos) sí cabe.
+- **Picos de poder a la cuarta parte de lo previsto** (aprobado por el usuario el 08-12). Con el 1 % y el 2 %, y también con la mitad, la ventaja final de oro del ganador pasaba del P90 pro (K16 P90 del pool real: 20.764 y 20.289, medido sobre `SIM_VERSION` 34): los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos.
 
-| Banda (límite) | Antes (`SIM_VERSION` 34) | 1 % y 2 % | 0,5 % y 1 % | **0,25 % y 0,5 %** |
-| --- | --- | --- | --- | --- |
-| K16 P90 del ganador, pool real (≤ 20.000) | 19.451 | 20.764 | 20.289 | **19.947** |
-| K16 P90, los otros tres pools | 19.549 a 19.655 | 20.100 a 20.811 | 19.589 a 20.083 | **19.236 a 19.708** |
-| K4 remontadas, pool real (15 a 30 %) | 23,5 | 19,2 | 22,7 | **24,6** |
-| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 | 78,0 | 77,7 | **77,4** |
-| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,1 | 74,0 | 73,8 | **73,7** |
+| Banda (límite) | Antes (`SIM_VERSION` 35) | Después (36) |
+| --- | --- | --- |
+| K16 P90 del ganador, pool real (≤ 20.000) | 19.617 | 19.966 |
+| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.275 a 19.553 |
+| K4 remontadas, pool real (15 a 30 %) | 23,5 | 24,0 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,6 | 77,0 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,9 |
 
-- **Bandas al límite.** K16 P90 del pool real (19.947) y K21 del pool empaquetado (73,7 %) quedan a menos de 0,1 de su límite; ya estaban cerca antes (19.451 y 72,9 %). Con 4.000 partidas, K21 se mueve hasta unos 2 pp entre bloques de semillas.
-- **Resto de bandas** igual que antes, en verde en los cuatro pools; el único fallo es el ya aprobado de las bajas del top en el pool de control (K6).
+- **Banda al límite.** K16 P90 del pool real queda a 34 de su límite; se sigue en #1192.
+- **Resto de bandas** igual que antes. Los únicos fallos son los ya aprobados: las bajas del top en el pool de control (K6) y las partidas con anciano (K35, #905), que pasa del 23,6 al 25,0 % en el pool real.
 
 ## Detalle movido del registro de decisiones
 
