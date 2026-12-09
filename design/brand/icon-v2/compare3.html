@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Rift Legends — Variantes de Pulso</title>
+	<style>
+		* { box-sizing: border-box; }
+		:root { color: #101420; background: #e7e8e4; font-family: Archivo, Arial, sans-serif; }
+		body { max-inline-size: 1760px; margin: auto; padding: 28px clamp(12px, 2.8vw, 46px) 36px; }
+		h1, h2, p, figure { margin: 0; }
+		header { border-block: 1px solid #101420; padding-block: 14px 26px; }
+		.masthead, .label, .id, figcaption, .mono span {
+			font: 500 0.75rem/1.3 "IBM Plex Mono", "Liberation Mono", monospace;
+		}
+		.masthead, .label, .mono { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+		.masthead, .label, .id, .mono span { letter-spacing: 0.07em; text-transform: uppercase; }
+		h1 { margin-block-start: 18px; font-size: clamp(2.6rem, 6vw, 5.75rem); line-height: 0.98; letter-spacing: -0.065em; }
+		main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr)); gap: 26px 8px; }
+		article { grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; }
+		.intro { padding: 24px 12px 20px; }
+		.id { display: block; color: #4a505b; }
+		h2 { margin-block: 6px 9px; font-size: 2rem; line-height: 1; letter-spacing: -0.045em; }
+		.intro p { font-size: 0.975rem; line-height: 1.4; max-inline-size: 35ch; text-wrap: pretty; }
+		.specimen { padding: 14px 12px 18px; }
+		.dark { background: #101420; color: #f4f6ff; }
+		.light { background: #f4f6ff; color: #101420; }
+		.label { font-size: 0.68rem; }
+		.label span:last-child { letter-spacing: 0; text-transform: none; }
+		img { display: block; }
+		.hero { margin: 6px auto 10px; }
+		.sizes { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; border-block-start: 1px solid; }
+		.dark .sizes { border-color: #394051; }
+		.light .sizes { border-color: #d3d6e1; }
+		.sizes img { margin: 12px auto 0; }
+		figcaption { margin-top: 6px; text-align: center; }
+		.mono { padding: 16px 12px 0; }
+		.context { padding: 0 0 14px; }
+		.context figcaption {
+			display: flex; justify-content: space-between; margin: 0 12px 6px;
+			font-size: 0.68rem; letter-spacing: 0.07em;
+		}
+		.titlebar {
+			box-sizing: border-box; height: 32px; border-bottom: 1px solid #3c455b;
+			display: flex; align-items: center; padding-inline-start: 16px; gap: 8px;
+			background: #101420; color: #f4f6ff;
+			font: bold 12px/1 Unbounded, Archivo, Arial, sans-serif; letter-spacing: -0.02em;
+		}
+		.titlebar .controls { display: flex; height: 100%; margin-inline-start: auto; }
+		.controls span { width: 44px; display: grid; place-items: center; color: #b6c0d2; }
+		@media (max-width: 360px) {
+			body { padding-inline: 8px; }
+			.specimen { padding-inline: 4px; }
+		}
+	</style>
+</head>
+<body>
+	<header>
+		<div class="masthead"><strong>Rift Legends</strong><span>Aplicación de escritorio</span></div>
+		<h1>Variantes de Pulso</h1>
+	</header>
+	<main>
+		<article aria-labelledby="d5">
+			<div class="intro">
+				<span class="id">D5 de referencia</span>
+				<h2 id="d5">Original</h2>
+				<p>Las dos piezas de Pulso tienen el mismo peso y se enfrentan a través de una grieta diagonal.</p>
+			</div>
+			<figure class="context">
+				<figcaption><span>BARRA DE TÍTULO</span><span>24 px</span></figcaption>
+				<div class="titlebar">
+					<img src="d5.svg" width="24" height="24" alt="Original en la barra de título">
+					<span>Rift Legends</span>
+					<div class="controls" aria-hidden="true">
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14 M19 5 5 19"/></svg></span>
+					</div>
+				</div>
+			</figure>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="d5-256.png" width="256" height="256" alt="Original a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d5-16.png" width="16" height="16" alt="Original">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-32.png" width="32" height="32" alt="Original">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-64.png" width="64" height="64" alt="Original">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="d5-256.png" width="256" height="256" alt="Original a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d5-16.png" width="16" height="16" alt="Original">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-32.png" width="32" height="32" alt="Original">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-64.png" width="64" height="64" alt="Original">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="d5-mono.svg" width="64" height="64" alt="Original en una tinta">
+			</div>
+		</article>
+		<article aria-labelledby="p1">
+			<div class="intro">
+				<span class="id">P1</span>
+				<h2 id="p1">Suave</h2>
+				<p>El mismo radio redondea las puntas y los entrantes de cada pieza.</p>
+			</div>
+			<figure class="context">
+				<figcaption><span>BARRA DE TÍTULO</span><span>24 px</span></figcaption>
+				<div class="titlebar">
+					<img src="p1.svg" width="24" height="24" alt="Suave en la barra de título">
+					<span>Rift Legends</span>
+					<div class="controls" aria-hidden="true">
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14 M19 5 5 19"/></svg></span>
+					</div>
+				</div>
+			</figure>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="p1-256.png" width="256" height="256" alt="Suave a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p1-16.png" width="16" height="16" alt="Suave">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p1-32.png" width="32" height="32" alt="Suave">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p1-64.png" width="64" height="64" alt="Suave">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="p1-256.png" width="256" height="256" alt="Suave a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p1-16.png" width="16" height="16" alt="Suave">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p1-32.png" width="32" height="32" alt="Suave">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p1-64.png" width="64" height="64" alt="Suave">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="p1-mono.svg" width="64" height="64" alt="Suave en una tinta">
+			</div>
+		</article>
+		<article aria-labelledby="p2">
+			<div class="intro">
+				<span class="id">P2</span>
+				<h2 id="p2">Tenso</h2>
+				<p>Los chaflanes se acercan hasta dejar una franja oscura más estrecha.</p>
+			</div>
+			<figure class="context">
+				<figcaption><span>BARRA DE TÍTULO</span><span>24 px</span></figcaption>
+				<div class="titlebar">
+					<img src="p2.svg" width="24" height="24" alt="Tenso en la barra de título">
+					<span>Rift Legends</span>
+					<div class="controls" aria-hidden="true">
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14 M19 5 5 19"/></svg></span>
+					</div>
+				</div>
+			</figure>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="p2-256.png" width="256" height="256" alt="Tenso a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p2-16.png" width="16" height="16" alt="Tenso">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p2-32.png" width="32" height="32" alt="Tenso">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p2-64.png" width="64" height="64" alt="Tenso">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="p2-256.png" width="256" height="256" alt="Tenso a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p2-16.png" width="16" height="16" alt="Tenso">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p2-32.png" width="32" height="32" alt="Tenso">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p2-64.png" width="64" height="64" alt="Tenso">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="p2-mono.svg" width="64" height="64" alt="Tenso en una tinta">
+			</div>
+		</article>
+		<article aria-labelledby="p3">
+			<div class="intro">
+				<span class="id">P3</span>
+				<h2 id="p3">Ascenso</h2>
+				<p>Un solo escalón cambia el rumbo de la grieta y hace que suba casi en vertical.</p>
+			</div>
+			<figure class="context">
+				<figcaption><span>BARRA DE TÍTULO</span><span>24 px</span></figcaption>
+				<div class="titlebar">
+					<img src="p3.svg" width="24" height="24" alt="Ascenso en la barra de título">
+					<span>Rift Legends</span>
+					<div class="controls" aria-hidden="true">
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14 M19 5 5 19"/></svg></span>
+					</div>
+				</div>
+			</figure>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="p3-256.png" width="256" height="256" alt="Ascenso a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p3-16.png" width="16" height="16" alt="Ascenso">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p3-32.png" width="32" height="32" alt="Ascenso">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p3-64.png" width="64" height="64" alt="Ascenso">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="p3-256.png" width="256" height="256" alt="Ascenso a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p3-16.png" width="16" height="16" alt="Ascenso">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p3-32.png" width="32" height="32" alt="Ascenso">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p3-64.png" width="64" height="64" alt="Ascenso">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="p3-mono.svg" width="64" height="64" alt="Ascenso en una tinta">
+			</div>
+		</article>
+		<article aria-labelledby="p4">
+			<div class="intro">
+				<span class="id">P4</span>
+				<h2 id="p4">Inicial</h2>
+				<p>La curva interior de cada pieza insinúa el hombro de una r en el hueco central.</p>
+			</div>
+			<figure class="context">
+				<figcaption><span>BARRA DE TÍTULO</span><span>24 px</span></figcaption>
+				<div class="titlebar">
+					<img src="p4.svg" width="24" height="24" alt="Inicial en la barra de título">
+					<span>Rift Legends</span>
+					<div class="controls" aria-hidden="true">
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg></span>
+							<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14 M19 5 5 19"/></svg></span>
+					</div>
+				</div>
+			</figure>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="p4-256.png" width="256" height="256" alt="Inicial a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p4-16.png" width="16" height="16" alt="Inicial">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p4-32.png" width="32" height="32" alt="Inicial">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p4-64.png" width="64" height="64" alt="Inicial">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="p4-256.png" width="256" height="256" alt="Inicial a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="p4-16.png" width="16" height="16" alt="Inicial">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p4-32.png" width="32" height="32" alt="Inicial">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="p4-64.png" width="64" height="64" alt="Inicial">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="p4-mono.svg" width="64" height="64" alt="Inicial en una tinta">
+			</div>
+		</article>
+	</main>
+</body>
+</html>

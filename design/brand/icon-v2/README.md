@@ -1,6 +1,17 @@
-# Ocho iconos para Rift Legends
+# Icono de Rift Legends
 
-**Recomiendo D5, Pulso.** Las dos piezas tienen la misma forma, como dos rivales en igualdad de condiciones. A 16 px y en monocromo sigue viéndose la grieta diagonal que las enfrenta. Si se prefiere que la inicial sea explícita, D2 es la opción más legible.
+**La dirección elegida es D5, Pulso. Recomiendo la variante P1, Suave.** A 256 px, las dos muescas redondeadas parecen encajar. En la barra de título a 24 px y en el PNG de 16 px, la grieta sigue separando con claridad a los dos rivales.
+
+| Variante de Pulso | Cambio respecto a D5 |
+| --- | --- |
+| P1 Suave | Un radio de 3 unidades redondea las esquinas de ambas piezas en el maestro de 64. |
+| P2 Tenso | Los chaflanes se acercan y aprietan la diagonal. En el PNG de 16 px queda un píxel oscuro entre los colores en cada fila donde se enfrentan. |
+| P3 Ascenso | Un escalón sustituye al diente. Los tramos a ambos lados de ese descanso acentúan la subida. |
+| P4 Inicial | El borde interior se curva para insinuar una «r» en el hueco. La pieza opuesta repite la curva con media vuelta. |
+
+La [lámina de Pulso](compare3.png) y la [comparativa a tamaño real](compare3.html) incluyen D5 como referencia. Las cinco maquetas reproducen la barra de título de 32 px de alto con el icono a 24 px.
+
+## Exploración inicial
 
 | Propuesta | Geometría y concepto |
 | --- | --- |
