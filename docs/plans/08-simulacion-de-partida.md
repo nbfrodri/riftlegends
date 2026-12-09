@@ -1668,19 +1668,19 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 
 **UI.** En «Todas las estadísticas», tras K/D/A: «CS» con el icono de súbditos y «CS/min» con una cifra decimal (como DPM), con su nombre en la cabecera de cada equipo.
 
-### Resultado (1.000 partidas por pool)
+### Resultado (`SIM_VERSION` 37, 1.000 partidas por pool)
 
 K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,44, jungla 6,84, mid 8,90, ADC 9,74 y apoyo 1,08, a ≤ 3 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
 
 | Rol | Gana su línea / la pierde | Muere menos / más que la mediana |
 | --- | --- | --- |
-| Top | 8,70 / 8,18 | 8,80 / 8,14 |
+| Top | 8,69 / 8,18 | 8,80 / 8,14 |
 | Jungla | — | 7,04 / 6,60 |
 | Mid | 9,17 / 8,65 | 9,26 / 8,59 |
-| ADC | 9,93 / 9,56 | 10,09 / 9,44 |
+| ADC | 9,92 / 9,56 | 10,09 / 9,44 |
 | Apoyo | 1,09 / 1,07 | 1,11 / 1,05 |
 
- La dispersión es más estrecha que la pro (top P10–P90 7,95–8,93 frente a 7,29–9,74): como en K17, el oro de farmeo no recoge toda la variación de un jugador entre partidas. Los otros pools dan lo mismo a ±0,02. Goldens, `SIM_VERSION` y el resto de bandas, sin cambios.
+ La dispersión es más estrecha que la pro (top P10–P90 7,94–8,92 frente a 7,29–9,74): como en K17, el oro de farmeo no recoge toda la variación de un jugador entre partidas. Los otros pools dan lo mismo a ±0,02. Goldens, `SIM_VERSION` y el resto de bandas, sin cambios.
 
 ## Detalle movido del registro de decisiones
 
