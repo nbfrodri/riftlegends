@@ -1,5 +1,49 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { playQuickDraftBo5 } from "./quick-draft-flow";
+
+/**
+ * #1273: «[logo][roles] 2 contra 3 [roles][logo]» stays on one line in the
+ * event log at 1280×720 and 1366×768, without overflowing its row; the
+ * outnumbered tag goes on a line of its own.
+ */
+async function expectMatchupsOnOneLine(page: Page) {
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
+	]) {
+		await page.setViewportSize(size);
+		const rows = page.locator(":has(> [data-contest-team])");
+		await expect(rows.first()).toBeVisible();
+		const found = await rows.evaluateAll((items) =>
+			items.map((row) => {
+				const box = row.getBoundingClientRect();
+				const parts = [...row.children].map((child) =>
+					child.getBoundingClientRect(),
+				);
+				const top = Math.min(...parts.map((part) => part.top));
+				const bottom = Math.max(...parts.map((part) => part.bottom));
+				const tallest = Math.max(...parts.map((part) => part.height));
+				const list = row.closest("li")?.getBoundingClientRect();
+				return {
+					lines: bottom - top <= tallest + 1 ? 1 : 2,
+					inside: !list || box.right <= list.right + 1,
+					overflow: row.scrollWidth - row.clientWidth,
+				};
+			}),
+		);
+		expect(found.length).toBeGreaterThan(0);
+		for (const row of found)
+			expect(row, `matchup at ${size.width}px`).toEqual({
+				lines: 1,
+				inside: true,
+				overflow: 0,
+			});
+		await page.screenshot({
+			path: test.info().outputPath(`matchup-${size.width}.png`),
+		});
+	}
+}
 
 test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
@@ -28,6 +72,7 @@ test("E1: plays a Bo5 against the AI from setup to the series result", async ({
 			).toBeHidden();
 		}
 		if (screen === "roles") await expect(flags.first()).toBeVisible();
+		if (screen === "match") await expectMatchupsOnOneLine(appWindow);
 		if (screen === "game-result")
 			// #1079: the result names each player, with no flag; nationality is
 			// still checked in the draft and roles screens above.
