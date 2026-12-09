@@ -43,12 +43,14 @@ export function playGame(setup: MatchSetup) {
 			team: context.blue.team,
 			players: context.blue.players,
 			champions: setup.blue.roles,
+			kinds: context.blue.kinds,
 			vision: context.blue.vision,
 		},
 		red: {
 			team: context.red.team,
 			players: context.red.players,
 			champions: setup.red.roles,
+			kinds: context.red.kinds,
 			vision: context.red.vision,
 		},
 	};

@@ -1,5 +1,7 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { CHAMPION_KINDS, killFactor } from "../champion-kind";
 import { ASSIST_BASE, KILL_BASE, roleWeights } from "./weights";
 
 const neutral = {
@@ -18,20 +20,22 @@ describe("R1: attribution weights", () => {
 		}
 	});
 
-	it("favour carries and dives for kills and engage, peel and utility for assists", () => {
+	it("scale the kill weight by the pro share of the champion's kind (#326)", () => {
+		const base = roleWeights("top", [], neutral).kill;
+		expect(roleWeights("top", [], neutral, "tank").kill).toBe(
+			(base * killFactor("top", "tank")) / 1000,
+		);
+		expect(roleWeights("top", [], neutral, "tank").kill).toBeLessThan(base);
+		expect(roleWeights("top", [], neutral, "carry").kill).toBeGreaterThan(base);
+		expect(
+			roleWeights("support", [], neutral, "assassin").kill,
+		).toBeGreaterThan(roleWeights("support", [], neutral).kill);
+	});
+
+	it("leave the archetypes to the assists: carries and dives no longer score more", () => {
 		const base = roleWeights("mid", [], neutral);
-		expect(roleWeights("mid", ["carry"], neutral).kill).toBeGreaterThan(
-			base.kill,
-		);
-		expect(roleWeights("mid", ["hypercarry"], neutral).kill).toBeGreaterThan(
-			base.kill,
-		);
-		expect(roleWeights("mid", ["dive"], neutral).kill).toBeGreaterThan(
-			base.kill,
-		);
-		expect(roleWeights("mid", ["utility"], neutral).kill).toBeLessThan(
-			base.kill,
-		);
+		for (const archetype of ["carry", "hypercarry", "dive", "utility"] as const)
+			expect(roleWeights("mid", [archetype], neutral).kill).toBe(base.kill);
 		for (const archetype of ["engage", "peel", "utility"] as const) {
 			expect(roleWeights("mid", [archetype], neutral).assist).toBeGreaterThan(
 				base.assist,
@@ -40,11 +44,8 @@ describe("R1: attribution weights", () => {
 		expect(roleWeights("mid", ["carry"], neutral).assist).toBeLessThan(
 			base.assist,
 		);
-	});
-
-	it("opposed and favoured archetypes cancel out", () => {
-		expect(roleWeights("mid", ["carry", "utility"], neutral).kill).toBe(
-			roleWeights("mid", [], neutral).kill,
+		expect(roleWeights("mid", ["carry", "utility"], neutral).assist).toBe(
+			base.assist,
 		);
 	});
 
@@ -71,12 +72,15 @@ describe("R1: attribution weights", () => {
 		});
 		expect(vocal.assist).toBeGreaterThan(base.assist);
 		expect(vocal.assist).toBeLessThanOrEqual((base.assist * 125) / 100);
-		const worst = roleWeights("bot", ["carry", "hypercarry"], {
-			...neutral,
-			mechanics: 100,
-			positioning: 100,
-		});
-		expect(worst.kill).toBeLessThanOrEqual((base.kill * 125 * 125) / 10_000);
+		const worst = roleWeights(
+			"bot",
+			["carry", "hypercarry"],
+			{ ...neutral, mechanics: 100, positioning: 100 },
+			"carry",
+		);
+		expect(worst.kill).toBeLessThanOrEqual(
+			(base.kill * killFactor("bot", "carry") * 125) / 100_000,
+		);
 	});
 
 	it("leave the support the smallest kill weight and the largest assist weight", () => {
@@ -85,5 +89,33 @@ describe("R1: attribution weights", () => {
 			expect(of("support").kill).toBeLessThan(of(role).kill);
 			expect(of("support").assist).toBeGreaterThan(of(role).assist);
 		}
+	});
+
+	it("never give the support a kill weight as high as the ADC's (#326)", () => {
+		const attribute = fc.integer({ min: 0, max: 100 });
+		const kind = fc.option(fc.constantFrom(...CHAMPION_KINDS), { nil: null });
+		fc.assert(
+			fc.property(
+				kind,
+				kind,
+				fc.record({
+					mechanics: attribute,
+					positioning: attribute,
+					communication: attribute,
+					teamfight: attribute,
+				}),
+				fc.record({
+					mechanics: attribute,
+					positioning: attribute,
+					communication: attribute,
+					teamfight: attribute,
+				}),
+				(support, bot, a, b) => {
+					expect(roleWeights("support", [], a, support).kill).toBeLessThan(
+						roleWeights("bot", [], b, bot).kill,
+					);
+				},
+			),
+		);
 	});
 });
