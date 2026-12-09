@@ -18,7 +18,13 @@ import {
 import { effectiveHealth } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
-import { minionsAtTheWalls, pushReach, type Reach, SHORT } from "./reach";
+import {
+	minionsAtTheWalls,
+	pushReach,
+	type Reach,
+	reach,
+	SHORT,
+} from "./reach";
 
 /**
  * First minute teams push for structures: the 16th, from 15:00, when the
@@ -185,6 +191,13 @@ export function pushChance(
 }
 
 /**
+ * Most chance, per 10,000, that a push takes another inhibitor once one is
+ * down: in pro games 0.32 more fall a minute after the first, over the two
+ * other lanes, so 0.16 a lane and minute (D, plan 39 §9, #1192).
+ */
+export const ANOTHER_INHIBITOR = 1600;
+
+/**
  * Chance, per 10,000, that a push of `winner` takes `next` from `loss` at
  * second `at`: with an inhibitor of the rival down, the super minions reach
  * the nexus towers, the nexus and the other inhibitors, but the defenders up
@@ -203,7 +216,11 @@ export function basePushChance(
 	const lane = next.kind === "tower" && next.tier < 4;
 	if (lane || !minionsAtTheWalls(state, loss, at)) return chance;
 	const defenders = upAt(state, at)[other(winner)].length;
-	return idiv(chance * (ROLES.length - defenders), ROLES.length);
+	const share = idiv(chance * (ROLES.length - defenders), ROLES.length);
+	if (next.kind !== "inhibitor") return share;
+	// Another inhibitor falls only as the first one would (E8), and never
+	// faster than in pro games (D, plan 39 §9).
+	return reach(state, winner, at).pressing ? min(share, ANOTHER_INHIBITOR) : 0;
 }
 
 /**
