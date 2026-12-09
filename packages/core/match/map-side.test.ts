@@ -1,5 +1,6 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
@@ -57,7 +58,11 @@ function pitEvent(kind: Pit): MatchEvent {
 	const contest = OBJECTIVE_CONTESTS[CONTEST[kind]];
 	if (!contest) throw new Error(`No contest for ${kind}`);
 	for (let seed = 1; seed < 200; seed++) {
-		const [event] = contest.resolve(upState(kind), createRng(seed), 20);
+		const [event] = contest.resolve(
+			upState(kind),
+			createRng(deriveSeed(seed, 0)),
+			20,
+		);
 		if (event) return { ...event, game: 1, minute: MINUTE[kind] };
 	}
 	throw new Error(`No ${kind} event`);
