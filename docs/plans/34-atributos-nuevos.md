@@ -298,7 +298,22 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | `LANE_GOLD` | Baja de 150 a **62**: con la presión mediana del contenido real (72), una línea ganada paga los 150 de antes, así que la economía de K7 y K16 no cambia en el pool real. En el control (todos a 60) paga 102 |
 | Prioridad | El estado guarda quién ganó la última disputa de cada línea. En la fase temprana (antes del minuto 14), los ganks, el dragón y las larvas suman la causa `lanePressure`: la presión de cada laner vivo con prioridad × su peso en la disputa × 20.000 / 10.000. Con las tres líneas y laners a 72, suma de 8 a 10 pp en un gank o un dragón. Nunca resta |
 | Desglose | Causa `lanePressure`: «la presión de línea» / «lane pressure», etiqueta «Presión» / «Lane pressure» |
-| K31 | Sondas pareadas en `calibration/lane-pressure.ts` (600 pares): el mid a 80 lleva **+333** de oro en el minuto 14 y su equipo gana **+1,0 pp** (1,3 con 2.000 pares); la primera disputa de mid es la misma en los 600 pares |
+| K31 | Sondas pareadas en `calibration/lane-pressure.ts` (600 pares): el mid a 80 lleva **+332** de oro en el minuto 14 y su equipo gana **+2,2 pp**, medido sobre #351 (antes de #350 y #351: +333 y +1,0 pp); la primera disputa de mid es la misma en los 600 pares |
+| Farmeo (CS) | El CS de #1174 cuenta el oro de una línea ganada hasta 150; lo que la presión paga por encima son placas. K42 sigue en verde |
 | Rendimiento | 600 partidas reales: 10,1 s antes y 8,0 s después (mejor de 5, con el portátil muy cargado); sin coste medible (N18) |
-| Versión | Sin tiradas nuevas (N17) |
+| Versión | `SIM_VERSION` **40** (tras #351); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
+
+**Calibración (#907, `SIM_VERSION` 40).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a la rama de #351 (`SIM_VERSION` 39). Ninguna banda de C6 cambia de veredicto en ningún bloque. Lo que más se mueve es el P90 de K16 del pool real, que ya era fallo esperado (#1192).
+
+| Banda (límite) | Bloque 0 (tests): #351 → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 20.122 → 20.705 (fallo esperado, #1192) | 20.834 → 21.342 (fuera en ambas) | 20.186 → 20.580 (fuera en ambas) |
+| K16 P90, empaquetado | 19.579 → 19.742 | 20.058 → 20.040 (fuera en ambas) | 20.110 → 20.156 (fuera en ambas) |
+| K16 P90, campeones reales | 19.668 → 19.765 | 20.740 → 20.742 (fuera en ambas) | 19.977 → 19.922 |
+| K16 ganadores por detrás en oro, pool real (≤ 5 %) | 4,5 → 4,8 | 4,2 → 4,6 | 4,4 → 4,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 → 77,2 | 77,3 → 77,1 | 75,9 → 76,1 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,1 | 71,9 → 72,0 | 72,8 → 72,7 |
+| K35 con alma, empaquetado (≤ 55,8 %) | 54,9 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 55,8 → 56,3 (fuera en ambas) |
+
+- **K9 (#351) cambia de fila nula que falla:** engage contra poke pasa de −0,17 a +0,17 pp y split contra engage, de +0,5 a −0,17 pp (una partida neta de 600). Son las filas de efecto casi nulo de #1228; pendiente de decisión del usuario.
 
