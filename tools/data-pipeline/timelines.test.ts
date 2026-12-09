@@ -751,8 +751,57 @@ test("K46 counts the loser's players dead when the nexus falls, from zero to fiv
 	});
 });
 
+test("the winner's first inhibitor: defenders alive and games that end within 30 and 60 s", () => {
+	const deadAt = (second: number, ...pids: number[]) =>
+		pids.map((pid) => [second, pid] as [number, number]);
+	const { firstInhibitor } = aggregate([
+		// Two defenders alive; it ends 30 s later. A second inhibitor does not count.
+		game({
+			end: 1830,
+			deaths: deadAt(1799, 6, 7, 8),
+			objectives: [
+				[1800, "inhibitor", 100],
+				[1830, "inhibitor", 100],
+			],
+		}),
+		// Five alive; it ends 31 s later.
+		game({ end: 1831, objectives: [[1800, "inhibitor", 100]] }),
+		// Red wins with blue all dead; it ends 60 s later. Blue's own
+		// inhibitor before does not count.
+		game({
+			end: 1860,
+			winner: 200,
+			deaths: deadAt(1799, 1, 2, 3, 4, 5),
+			objectives: [
+				[1700, "inhibitor", 100],
+				[1800, "inhibitor", 200],
+			],
+		}),
+		// The winner's own dead do not count: five alive; 61 s later.
+		game({
+			end: 1861,
+			deaths: deadAt(1799, 1, 2),
+			objectives: [[1800, "inhibitor", 100]],
+		}),
+		// Without an inhibitor of the winner: not counted.
+		game({ end: 1900, objectives: [[1800, "inhibitor", 200]] }),
+	]).base;
+	const none = { games: 0, bp: 0, end30Bp: 0, end60Bp: 0 };
+	expect(firstInhibitor).toEqual({
+		games: 4,
+		byAlive: [
+			{ games: 1, bp: 2500, end30Bp: 0, end60Bp: 10000 },
+			none,
+			{ games: 1, bp: 2500, end30Bp: 10000, end60Bp: 10000 },
+			none,
+			none,
+			{ games: 2, bp: 5000, end30Bp: 0, end60Bp: 5000 },
+		],
+	});
+});
+
 test("an empty input aggregates to zero without dividing by zero", () => {
-	const { bands, levelCurve, pace } = aggregate([]);
+	const { bands, levelCurve, pace, base } = aggregate([]);
 	expect(bands.k19.baron.moreBp).toBe(0);
 	expect(bands.k22.deaths).toBe(0);
 	expect(bands.k35.firstDragon).toEqual({ games: 0, p10: 0, p50: 0, p90: 0 });
@@ -773,6 +822,9 @@ test("an empty input aggregates to zero without dividing by zero", () => {
 	expect(levelCurve.top).toEqual([]);
 	expect(pace.gold.minutes).toEqual([]);
 	expect(pace.firstTower.games).toBe(0);
+	expect(base.firstInhibitor.games).toBe(0);
+	expect(base.firstInhibitor.byAlive.every(({ bp }) => !bp)).toBe(true);
+	expect(base.baron.barons).toBe(0);
 });
 
 test("the published JSON is deterministic, small and validates", () => {
@@ -790,7 +842,7 @@ test("the published JSON is deterministic, small and validates", () => {
 	};
 	const a = serializeTimelines(file);
 	expect(serializeTimelines(file)).toBe(a);
-	expect(a.length).toBeLessThan(10_000);
+	expect(a.length).toBeLessThan(14_000);
 	expect(a.endsWith("\n")).toBe(true);
 	expect(realTimelinesSchema.parse(JSON.parse(a))).toEqual(file);
 });
@@ -841,7 +893,7 @@ test("the real file in the repo validates and covers the five leagues without LP
 	expect(file.bands.k38.fewWinners.games).toBeLessThanOrEqual(
 		file.bands.k38.fewer.games,
 	);
-	expect(text.length).toBeLessThan(10_000);
+	expect(text.length).toBeLessThan(14_000);
 	// Plan 39: K44 spans from minute 14 and 25, K45 the clean nexus lines
 	// and K46 every game by the loser's dead.
 	expect(file.bands.k44.map(({ from }) => from)).toEqual([14, 25]);
@@ -862,6 +914,19 @@ test("the real file in the repo validates and covers the five leagues without LP
 	expect(pace.towers.games).toBe(total);
 	expect(pace.firstTower.games).toBeGreaterThan(total * 0.95);
 	expect(pace.spans).toHaveLength(8);
+	// #1220: lane towers from minute 14 to 25, barons, the nexus line by
+	// stretches over K45's games and the winner's first inhibitor.
+	const { base } = file;
+	expect(base.laneTowers.minutes.map(({ minute }) => minute)).toEqual(
+		Array.from({ length: 12 }, (_, index) => 14 + index),
+	);
+	expect(base.laneTowers.minutes[0]?.games).toBeGreaterThan(total * 0.95);
+	expect(base.baron.barons).toBeGreaterThan(total / 2);
+	expect(base.nexusLine.toNexus.games).toBe(file.bands.k45.all.games);
+	expect(base.firstInhibitor.games).toBeGreaterThan(total * 0.9);
+	expect(
+		base.firstInhibitor.byAlive.reduce((sum, { games }) => sum + games, 0),
+	).toBe(base.firstInhibitor.games);
 });
 
 test("timelines are fetched once per page, politely, and cached reduced", async () => {
