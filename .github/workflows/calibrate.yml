@@ -67,6 +67,7 @@ jobs:
     env:
       CALIBRATION_FROM: ${{ matrix.block }}
       CALIBRATION_GAMES: "4000"
+      CALIBRATION_K9: "1"
       TARGET_SHA: ${{ needs.prepare.outputs.sha }}
       NO_COLOR: "1"
     steps:
@@ -93,17 +94,23 @@ jobs:
       - name: Run the calibration block
         working-directory: target
         run: |
-          # Older refs have the seed-offset sampler, but do not pass it an offset.
+          # Older refs do not pass the seed offset or report the paired K9 bands.
           runner=packages/core/test/calibrate-match.script.ts
-          if ! grep -q 'process.env.CALIBRATION_FROM' "$runner"; then
+          crossings=packages/core/match/calibration/crossings.ts
+          if ! grep -q 'process.env.CALIBRATION_K9' "$runner"; then
             cp "../$runner" "$runner"
+          fi
+          if ! grep -Fq 'seed < from + pairs' "$crossings"; then
+            sed -i -e 's/pairs: number) {/pairs: number, from = 0) {/' \
+              -e 's/let seed = 0; seed < pairs/let seed = from; seed < from + pairs/' "$crossings"
+            grep -Fq 'seed < from + pairs' "$crossings"
           fi
           pnpm calibrate:match --silent=false | tee "$RUNNER_TEMP/calibration.log"
           node ../scripts/calibration-report.mjs parse "$TARGET_SHA" "$CALIBRATION_FROM" \
             "$RUNNER_TEMP/calibration.log" > "../block-$CALIBRATION_FROM.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: calibration-block-${{ matrix.block }}
+          name: calibration-block-v2-${{ matrix.block }}
           path: block-${{ matrix.block }}.json
           if-no-files-found: error
           overwrite: true
@@ -131,7 +138,7 @@ jobs:
         if: needs.prepare.outputs.cached-run == ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: calibration-block-*
+          pattern: calibration-block-v2-*
           merge-multiple: true
           path: report
       - name: Build report

@@ -22,7 +22,7 @@ mise exec -- scripts/calibration-diff.sh main mi-rama > calibration-diff.md
 
 El script resuelve las dos referencias en GitHub, reutiliza los artefactos `calibration-<sha>` mientras estén vigentes y lanza y espera las calibraciones que falten. Escribe la comparación en Markdown. Requiere `gh` autenticado, `jq` y Node.js.
 
-El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
+El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool y 300 pares por lado para cada cruce de K9. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
 
 ## Capturas del README
 

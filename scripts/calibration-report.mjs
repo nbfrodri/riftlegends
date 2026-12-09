@@ -23,24 +23,38 @@ function parseBlocks(input) {
 
 function parseReport(report, sha, block) {
 	const bands = Object.fromEntries(pools.map((pool) => [pool, []]));
-	let pool;
+	const crossings = [];
+	let rows;
 	for (const line of report.split(/\r?\n/)) {
-		const heading = /^## Pool (\S+) \(4000 games\)$/.exec(line);
-		if (line.startsWith("#")) pool = heading?.[1];
-		if (!pools.includes(pool) || !line.startsWith("| ")) continue;
+		if (line.startsWith("#")) {
+			const pool = /^## Pool (\S+) \(4000 games\)$/.exec(line)?.[1];
+			rows = pools.includes(pool) ? bands[pool] : undefined;
+			if (line === "## K9 identity crossings (300 pairs per side)") {
+				rows = crossings;
+			}
+		}
+		if (!rows || !line.startsWith("| ")) continue;
 		const [band, measured, limit, verdict] = line
 			.slice(1, -1)
 			.split("|")
 			.map((cell) => cell.trim());
 		if (verdict === "yes" || verdict === "NO") {
-			bands[pool].push({ band, measured, limit, holds: verdict === "yes" });
+			rows.push({ band, measured, limit, holds: verdict === "yes" });
 		}
 	}
 	for (const pool of pools) {
 		if (!bands[pool].length)
 			throw new Error(`Missing band rows for pool ${pool}`);
 	}
-	return { sha, block, pools: bands };
+	if (process.env.CALIBRATION_K9 === "1" && !crossings.length) {
+		throw new Error("Missing band rows for K9 identity crossings");
+	}
+	return {
+		sha,
+		block,
+		pools: bands,
+		...(crossings.length ? { crossings } : {}),
+	};
 }
 
 function table(columns, rows) {
@@ -51,10 +65,13 @@ function table(columns, rows) {
 
 const verdict = (row) => (row.holds ? "yes" : "NO");
 const data = (file) => JSON.parse(readFileSync(file, "utf8"));
+const groups = [...pools, "crossings"];
+const rowsFor = (block, group) =>
+	group === "crossings" ? (block.crossings ?? []) : block.pools[group];
 
 function render(block) {
-	const rows = pools.flatMap((pool) =>
-		block.pools[pool].map((row) => [
+	const rows = groups.flatMap((pool) =>
+		rowsFor(block, pool).map((row) => [
 			pool,
 			row.band,
 			row.measured,
@@ -76,9 +93,9 @@ function compare(base, head) {
 				row,
 			]),
 		);
-	const rows = pools.flatMap((pool) => {
-		const previous = index(base.pools[pool]);
-		const next = index(head.pools[pool]);
+	const rows = groups.flatMap((pool) => {
+		const previous = index(rowsFor(base, pool));
+		const next = index(rowsFor(head, pool));
 		return [...new Set([...previous.keys(), ...next.keys()])].map((band) => [
 			pool,
 			band,

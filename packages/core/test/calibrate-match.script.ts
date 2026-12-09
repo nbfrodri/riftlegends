@@ -1,4 +1,5 @@
 import { test } from "vitest";
+import { crossingGain, K9_ROWS } from "../match/calibration/crossings";
 import { formatPaceReport } from "../match/calibration/report";
 import { sample } from "../match/calibration/scenarios";
 
@@ -20,4 +21,21 @@ test("report the match calibration bands and the pace against the pro", {
 			`\n${formatPaceReport(pool, sample(GAMES, 0, pool, FROM))}\n`,
 		);
 	}
+	if (process.env.CALIBRATION_K9 !== "1") return;
+	// Match the paired K9 test: 300 pairs per favoured side and a 0–10 pp gain.
+	const pairs = 300;
+	const rows = K9_ROWS.map((entry) => {
+		const gain = crossingGain(entry, pairs, FROM);
+		const holds = gain >= 0 && gain <= 10 ? "yes" : "NO";
+		return `| K9 ${entry.name} | ${gain.toFixed(2)} | 0 to 10 pp | ${holds} |`;
+	});
+	process.stdout.write(
+		[
+			`\n## K9 identity crossings (${pairs} pairs per side)\n`,
+			"| Band | Measured | Limit | Holds |",
+			"| --- | --- | --- | --- |",
+			...rows,
+			"",
+		].join("\n"),
+	);
 });
