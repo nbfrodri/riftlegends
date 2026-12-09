@@ -11,6 +11,7 @@ import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
 import {
 	DAMAGE_BY_LENGTH,
+	DEATH_SHARE,
 	KILL_SHARE,
 	PARTICIPATION,
 	PRO_GOLD,
@@ -757,6 +758,22 @@ describe.each(POOLS)(
 						);
 					}
 				}
+			}
+
+			// Deaths by role (#410), with the limits of the kill share: the mean
+			// within 3.5 pp of the pros and each extreme within 6.5 pp.
+			const dying = even.flatMap((g) => g.teams).filter((t) => t.deaths > 0);
+			for (const role of ROLES) {
+				const deaths = lazy(() =>
+					percent(dying.map((t) => (t.line[role].deaths / t.deaths) * 100)),
+				);
+				for (const [stat, i] of STATS)
+					bandTest(
+						`${role} death share ${stat} is within ${i === 0 ? 3.5 : 6.5} pp of the pros`,
+						() => gap(deaths()[i], DEATH_SHARE[role][i]),
+						{ max: i === 0 ? 3.5 : 6.5 },
+						"holds",
+					);
 			}
 
 			it("a kill has 2.0–2.6 assists on average", () => {
