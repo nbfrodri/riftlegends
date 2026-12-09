@@ -295,7 +295,7 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 		within(history)
 			.getAllByRole("columnheader")
 			.map((th) => th.textContent),
-	).toEqual(["Map", "Blue", "Red"]);
+	).toEqual(["Map", "Blue", "Red", "Winner"]);
 	for (const game of [1, 2]) {
 		const result = await core.api.query({
 			v: CONTRACT_VERSION,
@@ -322,17 +322,24 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 			expect(
 				cell.getByText(side === "blue" ? "First pick" : "Last pick"),
 			).toBeTruthy();
-			expect(Boolean(cell.queryByRole("img", { name: "Winner" }))).toBe(
-				started[side] === ended.winner,
-			);
+			expect(cell.queryByRole("img", { name: "Winner" })).toBeNull();
 			expect(Boolean(cell.queryByRole("img", { name: "Chose side" }))).toBe(
 				side === (game === 1 ? "red" : "blue"),
 			);
 		}
+		// The winner column carries the winner's logo and no text.
+		const winnerCell = cells[2] as HTMLElement;
+		expect(
+			within(winnerCell).getByRole("img", {
+				name: ended.winner === "forge" ? "Forge" : "Shoal",
+			}),
+		).toBeTruthy();
+		expect(winnerCell.textContent).toBe("");
 	}
-	expect(
-		within(history).getByRole("row", { name: /Game 3 Choosing sides/ }),
-	).toBeTruthy();
+	const pending = within(history).getByRole("row", {
+		name: /Game 3 Choosing sides/,
+	});
+	expect(within(pending).queryAllByRole("img")).toHaveLength(0);
 });
 
 describe("side choice with fearless", () => {
@@ -365,6 +372,14 @@ describe("side choice with fearless", () => {
 		);
 		if (ended?.type !== "match.ended") throw new Error("no match.ended");
 
+		// #1264: each team's heading is its logo, named after it.
+		const headings = within(locked).getAllByRole("heading", { level: 3 });
+		expect(headings.map((h) => h.textContent)).toEqual(["", ""]);
+		expect(
+			headings.map((h) =>
+				within(h).getByRole("img").getAttribute("aria-label"),
+			),
+		).toEqual(expect.arrayContaining(["Forge", "Shoal"]));
 		for (const team of ["Forge", "Shoal"]) {
 			const list = within(locked).getByRole("list", {
 				name: `Played by ${team}`,
