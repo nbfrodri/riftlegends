@@ -11,7 +11,8 @@ import { type Fixed, SCALE, toInt } from "../math";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import { roleWeights } from "./attribution/weights";
+import { sideWeights } from "./attribution/weights";
+import type { ChampionKind } from "./champion-kind";
 import type { ConversionWindow } from "./conversion-window";
 import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
@@ -71,6 +72,8 @@ interface SideContext {
 	readonly vision: Readonly<Record<Role, number>>;
 	/** Mechanics and objective control of the jungler, combined for Smite. */
 	readonly smite: number;
+	/** The kind of each role's champion, for its kills and damage (#326). */
+	readonly kinds: Readonly<Record<Role, ChampionKind | null>>;
 	/** Weight of each role to score and to assist a kill (issue #346). */
 	readonly attribution: Readonly<
 		Record<Role, { kill: number; assist: number }>
@@ -183,16 +186,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 					(roster[i] as { vision: number }).vision,
 				]),
 			) as SideContext["vision"],
-			attribution: Object.fromEntries(
-				ROLES.map((role, i) => [
-					role,
-					roleWeights(
-						role,
-						champions.get(lineup.roles[role])?.archetypes ?? [],
-						roster[i] as (typeof roster)[number],
-					),
-				]),
-			) as SideContext["attribution"],
+			...sideWeights(champions, lineup.roles, roster),
 			ultimates: Object.fromEntries(
 				ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),
 			) as SideContext["ultimates"],
