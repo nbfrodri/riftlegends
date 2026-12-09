@@ -5,7 +5,6 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { SCALE } from "../math";
 import { idiv } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import type { MatchState } from "./state";
@@ -131,38 +130,6 @@ export function paidByRole(
 /** Passive income of one minute, by role. */
 export const farmed = (income: number): number[] =>
 	split(income, weightsOf(FARM_SHARE));
-
-/**
- * Damage dealt to champions by role, per 10,000 (plan 08 table, Leaguepedia):
- * the base of the team split, before the performance of each player.
- */
-export const DAMAGE_SHARE: Record<Role, number> = {
-	top: 2256,
-	jungle: 1672,
-	mid: 2470,
-	bot: 2812,
-	support: 790,
-};
-/** Parts of the damage split that follow the role and the performance (of 10). */
-const ROLE_PART = 9;
-const PERFORMANCE_PART = 1;
-
-/**
- * Splits the team's damage: 90 % by the damage of its role and 10 % by what
- * each player did (kills, assists, fights, farm), so a carry that snowballs
- * deals more and the sum stays the team's damage.
- */
-export function splitDamage(own: readonly number[]): number[] {
-	const team = own.reduce((a, b) => a + b, 0);
-	return split(
-		team,
-		ROLES.map(
-			(role, i) =>
-				ROLE_PART * DAMAGE_SHARE[role] * team +
-				PERFORMANCE_PART * SCALE * (own[i] as number),
-		),
-	);
-}
 
 export interface SideEconomy {
 	readonly gold: number;
