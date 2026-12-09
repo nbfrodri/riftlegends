@@ -1456,7 +1456,7 @@
 	"competition.advance.stop": "Stop",
 	"competition.advance.progress": "Season progress",
 	"competition.advance.playing": "Playing day {{day}} of {{end}}",
-	"competition.advance.pending": "Your series: {{a}} vs {{b}}",
+	"competition.advance.pending": "Your series: <a/> vs <b/>",
 	"competition.advance.mySeries": "Play my series",
 	"competition.hub.back": "Back to Sandbox",
 	"competition.hub.backCareer": "Back to Competition",

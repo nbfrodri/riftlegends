@@ -36,17 +36,20 @@ describe("own-series notice", () => {
 	test.each([
 		["en-US", "Your series:", "vs"],
 		["es-ES", "Tu serie:", "contra"],
-	])("%s: two logos named after their teams and no team name as text", async (locale, lead, joint) => {
-		const group = await renderNotice(locale);
-		const first = within(group).getByRole("img", { name: "Forge" });
-		const second = within(group).getByRole("img", { name: "Shoal" });
-		expect(first.dataset.tooltip).toBe("Forge");
-		expect(second.dataset.tooltip).toBe("Shoal");
-		const notice = first.parentElement as HTMLElement;
-		expect(notice.contains(second)).toBe(true);
-		expect(notice.textContent?.replace(/\s+/g, " ").trim()).toBe(
-			`${lead} F ${joint} S`,
-		);
-		expect(notice.textContent).not.toMatch(/Forge|Shoal/);
-	});
+	])(
+		"%s: two logos named after their teams and no team name as text",
+		async (locale, lead, joint) => {
+			const group = await renderNotice(locale);
+			const first = within(group).getByRole("img", { name: "Forge" });
+			const second = within(group).getByRole("img", { name: "Shoal" });
+			expect(first.dataset.tooltip).toBe("Forge");
+			expect(second.dataset.tooltip).toBe("Shoal");
+			const notice = first.parentElement as HTMLElement;
+			expect(notice.contains(second)).toBe(true);
+			expect(notice.textContent?.replace(/\s+/g, " ").trim()).toBe(
+				`${lead} ${joint}`,
+			);
+			expect(notice.textContent).not.toMatch(/Forge|Shoal/);
+		},
+	);
 });

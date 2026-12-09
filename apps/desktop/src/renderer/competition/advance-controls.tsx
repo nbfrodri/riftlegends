@@ -2,7 +2,8 @@ import { Button } from "@rift-legends/ui-kit/components/button";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { TeamCrest } from "../draft/team-crest";
 import { draftTimer } from "../settings/draft-timer";
 import {
 	type AdvanceMode,
@@ -112,6 +113,21 @@ export function AdvanceControls({
 	);
 }
 
+/** A team's logo in the notice: the name is its accessible name and tooltip. */
+function SeriesLogo({ id, name }: { id: string; name: string }) {
+	return (
+		<Tooltip content={name}>
+			<span
+				role="img"
+				aria-label={name}
+				className="inline-flex items-center align-middle"
+			>
+				<TeamCrest id={id} name={name} className="h-5 w-7" />
+			</span>
+		</Tooltip>
+	);
+}
+
 /** Starts the user's series, with or without the turn timer. */
 export type PlayMySeries = (series: string, timer: boolean) => void;
 
@@ -133,10 +149,24 @@ function MySeries({
 	return (
 		<>
 			<span className="text-[14px]">
-				{t("competition.advance.pending", {
-					a: teamName(pending.teams[0]),
-					b: teamName(pending.teams[1]),
-				})}
+				<Trans
+					t={t}
+					i18nKey="competition.advance.pending"
+					components={{
+						a: (
+							<SeriesLogo
+								id={pending.teams[0]}
+								name={teamName(pending.teams[0])}
+							/>
+						),
+						b: (
+							<SeriesLogo
+								id={pending.teams[1]}
+								name={teamName(pending.teams[1])}
+							/>
+						),
+					}}
+				/>
 			</span>
 			<span className="text-[13px] text-muted">{t("draft.setup.timer")}</span>
 			<SegmentedControl
