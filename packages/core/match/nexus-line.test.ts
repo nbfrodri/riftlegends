@@ -22,7 +22,7 @@ const LANES = [
 	{ kind: "inhibitor" } as const,
 ];
 /** Pro P50, in seconds, from the last inhibitor to the nexus (plan 39, §2). */
-const PRO_NEXUS_LINE = 25;
+const PRO_NEXUS_LINE = 26;
 
 describe("N1 · the nexus line takes the same seconds at any minute", () => {
 	it("a nexus tower and the nexus cost the same at minute 21 as at 60 (property)", () => {
@@ -40,12 +40,12 @@ describe("N1 · the nexus line takes the same seconds at any minute", () => {
 		);
 	});
 
-	it("a whole nexus tower takes its base cost and a rebuilt one 40 % of it", () => {
+	it("a whole nexus tower takes its own seconds and a rebuilt one 40 % of them (R2)", () => {
 		const tower = { kind: "tower", tier: 4 } as const;
-		expect(structureCost(cost, tower, standing, at(45))).toBe(cost.tower);
+		expect(structureCost(cost, tower, standing, at(45))).toBe(cost.nexusTower);
 		const rebuilt = { nexusTowers: [at(40), 0] as const };
 		expect(structureCost(cost, tower, rebuilt, at(45))).toBe(
-			idiv(cost.tower * 40, 100),
+			idiv(cost.nexusTower * 40, 100),
 		);
 	});
 
@@ -58,17 +58,25 @@ describe("N1 · the nexus line takes the same seconds at any minute", () => {
 	});
 });
 
-describe("N2 · two nexus towers after the last inhibitor take the pro time", () => {
-	it("the inhibitor and two whole nexus towers add up to the pro P50 within 5 s", () => {
-		for (const minute of [25, 30, 35, 40]) {
+describe("N2 · two nexus towers and the nexus take the pro time (plan 39 §9, R2)", () => {
+	// Pro P50 between falls: inhibitor to the first nexus tower 9 s, first to
+	// second 4 s, second to the nexus 10 s; 26 s in all. A nexus tower takes
+	// (26 - 10) / 2 = 8 s.
+	it("two whole nexus towers and the nexus add up to the pro P50, give or take a rounding of 2 s", () => {
+		for (const minute of [22, 30, 40, 55]) {
 			const line =
-				structureCost(cost, { kind: "inhibitor" }, standing, at(minute)) +
 				2 *
-					structureCost(cost, { kind: "tower", tier: 4 }, standing, at(minute));
+					structureCost(
+						cost,
+						{ kind: "tower", tier: 4 },
+						standing,
+						at(minute),
+					) +
+				structureCost(cost, { kind: "nexus" }, standing, at(minute));
 			expect(
 				abs(line - PRO_NEXUS_LINE),
-				`minute ${minute}`,
-			).toBeLessThanOrEqual(5);
+				`minute ${minute}: ${line} s`,
+			).toBeLessThanOrEqual(2);
 		}
 	});
 });

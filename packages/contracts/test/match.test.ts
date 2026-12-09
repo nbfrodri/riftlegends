@@ -123,6 +123,7 @@ const conversion = {
 	delay: 15,
 	cost: {
 		tower: 11,
+		nexusTower: 8,
 		inhibitor: 9,
 		nexus: 9,
 		dragon: 11,
@@ -684,6 +685,19 @@ describe("MatchContent", () => {
 				rules: {
 					...content.rules,
 					conversion: { ...conversion, commit: conversion.commit.slice(0, 4) },
+				},
+			},
+		],
+		[
+			"a conversion window with no seconds of its own for a nexus tower (#1192)",
+			{
+				...content,
+				rules: {
+					...content.rules,
+					conversion: {
+						...conversion,
+						cost: (({ nexusTower: _, ...rest }) => rest)(conversion.cost),
+					},
 				},
 			},
 		],

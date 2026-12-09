@@ -6,6 +6,7 @@ import { openCareer } from "../index";
 import {
 	withElderAfterSoul,
 	withInhibitorGold,
+	withNexusTowerSeconds,
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "../rules";
@@ -258,6 +259,67 @@ describe("the content copy with the elder of #905", () => {
 	it("leaves a copy without rules as it is", () => {
 		const json = JSON.stringify({ content: { players: [] } });
 		expect(withElderAfterSoul(json)).toBe(json);
+	});
+});
+
+// The v10 migration (plan 39 §9, #1192): a nexus tower takes seconds of its
+// own, the same at any minute, and the rules of a copy get them.
+
+describe("the content copy with the nexus tower of #1192", () => {
+	const COST = {
+		tower: 11,
+		inhibitor: 9,
+		nexus: 9,
+		dragon: 11,
+		herald: 9,
+		baron: 14,
+		elder: 14,
+	};
+	const V9_RULES = {
+		...V4_RULES,
+		conversion: { ...V4_RULES.conversion, cost: COST },
+	};
+	const migrated = (rules: object = V9_RULES) =>
+		rulesOf(withNexusTowerSeconds(copy(rules)));
+
+	it("gives a nexus tower its 8 seconds and keeps the other costs", () => {
+		expect(migrated().conversion.cost).toEqual({ ...COST, nexusTower: 8 });
+		expect(migrated().conversion.cost.nexusTower).toBe(
+			packagedMatchContent.rules.conversion.cost.nexusTower,
+		);
+	});
+
+	it("keeps the rest of the rules", () => {
+		const { conversion: _, ...rest } = migrated();
+		const { conversion: __, ...kept } = V9_RULES;
+		expect(rest).toEqual(kept);
+		expect(migrated().conversion.commit).toEqual(V9_RULES.conversion.commit);
+	});
+
+	it("does nothing to a copy that has it (P2)", () => {
+		const once = withNexusTowerSeconds(copy(V9_RULES));
+		expect(withNexusTowerSeconds(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withNexusTowerSeconds(json)).toBe(json);
+	});
+});
+
+describe("a saved career of schema v9", () => {
+	it("opens with the nexus tower of #1192 in its content copy", () => {
+		const path = join(dir(), "v9-nexus-tower.sqlite");
+		writeFrozen(path, "schema-v9.sql");
+
+		openCareer(path).close();
+
+		const saved = new DatabaseSync(path);
+		const { json } = saved.prepare("SELECT json FROM content").get() as {
+			json: string;
+		};
+		saved.close();
+		expect(rulesOf(json).conversion.cost.nexusTower).toBe(8);
 	});
 });
 
