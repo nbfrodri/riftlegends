@@ -599,16 +599,20 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 - **Tope.** Si los cuatro superan 8 puntos de tamaño, el margen neto se redondea primero y las unidades que faltan van a los mayores restos, por clave en empate. Ningún factor cambia de signo ni crece.
 - **K9.** [`crossings.ts`](../../packages/core/match/calibration/crossings.ts) monta una composición de plantilla por identidad sobre el pool de control y juega cada fila con 300 semillas por lado favorecido, con la fila activa y a cero en `edge`.
 
-**Resultado (`SIM_VERSION` 37, 4.000 partidas por pool).** La calibración completa pasa; los fallos esperados son los mismos de #338.
+**Calibración (#351, `SIM_VERSION` 39).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` con `SIM_VERSION` 38 (#350). Los pools enfrentan alineaciones equilibradas y el pool de control no tiene identidades, así que las bandas apenas se mueven.
 
-| Banda (límite) | Antes (#350) | Después (#351) |
-| --- | --- | --- |
-| K16 P90 del ganador, pool real (≤ 20.000) | 19.966 | 19.966 |
-| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 | 77,0 |
-| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 72,8 | 72,9 |
-| K5 azul gana, pools (50 a 54 %) | 51,6 a 52,5 | 51,3 a 52,4 |
+| Banda (límite) | Bloque 0 (tests): `main` → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 19.997 → **20.122** (sale) | 20.832 → 20.834 (fuera en ambas) | 20.197 → 20.186 (fuera en ambas) |
+| K16 P90, empaquetado | 19.520 → 19.579 | 20.070 → 20.058 (fuera en ambas) | 20.110 → 20.110 (fuera en ambas) |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,9 → 77,0 | 77,3 → 77,3 | 75,9 → 75,9 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,8 | 71,8 → 71,9 | 72,8 → 72,8 |
 
-- **K9 en verde, pero con efecto casi nulo:** la fila sube la victoria del favorecido entre 0 y 0,5 pp (engage contra poke y pick contra ciego, 0). Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026; la escala de los cruces se revisa en [#1228](https://github.com/nbfrodri/riftlegends/issues/1228).
+- **Dos fallos esperados nuevos**, aprobados por el usuario el 09-12-2026, sin tocar límites ni muestras:
+  - **K16 P90 del pool real**, hasta [#1192](https://github.com/nbfrodri/riftlegends/issues/1192). En `main` ya estaba a 3 del límite y fuera en los otros dos bloques; los cruces cambian qué partida cae en el P90.
+  - **K9 engage contra poke**, hasta [#1228](https://github.com/nbfrodri/riftlegends/issues/1228): −0,17 pp, una partida neta de 600.
+- **K9, efecto casi nulo:** las filas suben la victoria del favorecido entre 0 y 0,5 pp. Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026 y la escala se revisa en #1228.
+- **Resto de bandas** con el mismo veredicto que en `main`.
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
