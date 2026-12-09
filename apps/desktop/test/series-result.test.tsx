@@ -441,6 +441,50 @@ test("the damage block and the table give each player's DPM", async () => {
 	expect(table.getByText("1,154")).toBeTruthy();
 });
 
+test("all stats shows each player's final level and generic items, with no invented legacy values", async () => {
+	const base = tuned();
+	const game: GameResult = {
+		...base,
+		lines: base.lines.map((line) =>
+			line.player === "f-top"
+				? { ...line, level: 17, items: ["fighter", "boots"] }
+				: line.player === "s-top"
+					? { ...line, level: 15, items: ["tank", "boots", "magicResist"] }
+					: line,
+		),
+	};
+	await renderInLocale(
+		<GameReport game={game} summary={summary} showWinner />,
+		"es-ES",
+	);
+	fireEvent.click(
+		screen.getByRole("button", { name: "Todas las estadísticas" }),
+	);
+	const table = within(
+		await screen.findByRole("table", { name: "Estadísticas del mapa 1" }),
+	);
+	const player = (handle: string) => {
+		const row = table
+			.getByRole("rowheader", { name: new RegExp(handle) })
+			.closest("tr");
+		if (!row) throw new Error("missing player row");
+		return within(row);
+	};
+
+	expect(player("Forgetop").getByText("Nv. 17")).toBeTruthy();
+	expect(
+		player("Forgetop").getByRole("img", { name: "Luchador" }),
+	).toBeTruthy();
+	expect(player("Shoaltop").getByText("Nv. 15")).toBeTruthy();
+	expect(
+		player("Shoaltop").getByRole("img", { name: "Resistencia mágica" }),
+	).toBeTruthy();
+	expect(
+		player("Forgemid").queryByRole("group", { name: /objetos/i }),
+	).toBeNull();
+	expect(player("Forgemid").queryByText(/^Nv\./)).toBeNull();
+});
+
 // #1174: CS and CS per minute of each player, as the broadcasts show them.
 test.each([
 	["en-US", "All stats", "Map 1 stats", ["8.5", "1.1"]],

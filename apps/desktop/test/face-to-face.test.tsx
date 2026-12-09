@@ -102,6 +102,51 @@ const parts = (cell: HTMLElement) =>
 		(part) => (part as HTMLElement).dataset.part,
 	);
 
+test("the current snapshot shows each player's level and items in purchase order", async () => {
+	const current: MapSnapshot = {
+		...snapshot,
+		players: snapshot.players.map((line) => {
+			if (line.player === "b-top")
+				return {
+					...line,
+					level: 18,
+					items: ["mage", "boots", "mage", "antiHeal", "mage", "armor"],
+				};
+			if (line.player === "r-top") return { ...line, level: 1, items: [] };
+			return line;
+		}),
+	};
+	await renderInLocale(
+		<FaceToFace
+			snapshot={current}
+			lineup={lineup}
+			names={{ blue: "Forge", red: "Shoal" }}
+		/>,
+	);
+
+	const [blueTop, blueJungle] = playerCells("blue");
+	const [redTop] = playerCells("red");
+	if (!blueTop || !redTop || !blueJungle) throw new Error("missing player");
+	const blue = within(blueTop);
+	const red = within(redTop);
+	const legacy = within(blueJungle);
+	expect(blue.getByText("Lv. 18")).toBeTruthy();
+	const inventory = within(blue.getByRole("group", { name: "Items" }));
+	expect(inventory.getAllByRole("img").map((item) => item.ariaLabel)).toEqual([
+		"Mage",
+		"Boots",
+		"Mage",
+		"Anti-heal",
+		"Mage",
+		"Armor",
+	]);
+	expect(red.getByText("Lv. 1")).toBeTruthy();
+	expect(red.getByRole("group", { name: "No items" })).toBeTruthy();
+	expect(legacy.queryByRole("group", { name: /items/i })).toBeNull();
+	expect(legacy.queryByText(/^Lv\./)).toBeNull();
+	expect(legacy.getByText("P1")).toBeTruthy();
+});
+
 test("each lane player sits in fixed tracks: photo and champion at the outer edge, name next to them", async () => {
 	await render();
 	const blue = playerCells("blue");
