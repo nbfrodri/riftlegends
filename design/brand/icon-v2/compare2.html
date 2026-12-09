@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Rift Legends — Estudio de iconos D5–D8</title>
+	<style>
+		* { box-sizing: border-box; }
+		:root { color: #101420; background: #e7e8e4; font-family: Archivo, Arial, sans-serif; }
+		body { max-inline-size: 1540px; margin: auto; padding: 28px clamp(12px, 2.8vw, 46px) 36px; }
+		h1, h2, p, figure { margin: 0; }
+		header { border-block: 1px solid #101420; padding-block: 14px 26px; }
+		.masthead, .label, .id, figcaption, .mono span {
+			font: 500 0.75rem/1.3 "IBM Plex Mono", "Liberation Mono", monospace;
+		}
+		.masthead, .label, .mono { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+		.masthead, .label, .id, .mono span { letter-spacing: 0.07em; text-transform: uppercase; }
+		h1 { margin-block-start: 18px; font-size: clamp(2.6rem, 6vw, 5.75rem); line-height: 0.98; letter-spacing: -0.065em; }
+		main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr)); gap: 26px 8px; }
+		article { grid-row: span 4; display: grid; grid-template-rows: subgrid; row-gap: 0; }
+		.intro { padding: 24px 12px 20px; }
+		.id { display: block; color: #4a505b; }
+		h2 { margin-block: 6px 9px; font-size: 2rem; line-height: 1; letter-spacing: -0.045em; }
+		.intro p { font-size: 0.975rem; line-height: 1.4; max-inline-size: 35ch; text-wrap: pretty; }
+		.specimen { padding: 14px 12px 18px; }
+		.dark { background: #101420; color: #f4f6ff; }
+		.light { background: #f4f6ff; color: #101420; }
+		.label { font-size: 0.68rem; }
+		.label span:last-child { letter-spacing: 0; text-transform: none; }
+		img { display: block; }
+		.hero { margin: 6px auto 10px; }
+		.sizes { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; border-block-start: 1px solid; }
+		.dark .sizes { border-color: #394051; }
+		.light .sizes { border-color: #d3d6e1; }
+		.sizes img { margin: 12px auto 0; }
+		figcaption { margin-top: 6px; text-align: center; }
+		.mono { padding: 16px 12px 0; }
+		@media (max-width: 360px) {
+			body { padding-inline: 8px; }
+			.specimen { padding-inline: 4px; }
+		}
+	</style>
+</head>
+<body>
+	<header>
+		<div class="masthead"><strong>Rift Legends</strong><span>Aplicación de escritorio</span></div>
+		<h1>Estudio de iconos D5–D8</h1>
+	</header>
+	<main>
+		<article aria-labelledby="d5">
+			<div class="intro">
+				<span class="id">D5</span>
+				<h2 id="d5">Pulso</h2>
+				<p>Dos piezas idénticas se enfrentan a través de una grieta diagonal y dan el mismo peso a cada lado del draft.</p>
+			</div>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="d5-256.png" width="256" height="256" alt="Pulso a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d5-16.png" width="16" height="16" alt="Pulso">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-32.png" width="32" height="32" alt="Pulso">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-64.png" width="64" height="64" alt="Pulso">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="d5-256.png" width="256" height="256" alt="Pulso a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d5-16.png" width="16" height="16" alt="Pulso">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-32.png" width="32" height="32" alt="Pulso">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d5-64.png" width="64" height="64" alt="Pulso">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="d5-mono.svg" width="64" height="64" alt="Pulso en una tinta">
+			</div>
+		</article>
+		<article aria-labelledby="d6">
+			<div class="intro">
+				<span class="id">D6</span>
+				<h2 id="d6">Brote</h2>
+				<p>Un bloque de extremos redondos cobija una semilla coral y el aire entre ambos forma una r minúscula.</p>
+			</div>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="d6-256.png" width="256" height="256" alt="Brote a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d6-16.png" width="16" height="16" alt="Brote">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d6-32.png" width="32" height="32" alt="Brote">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d6-64.png" width="64" height="64" alt="Brote">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="d6-256.png" width="256" height="256" alt="Brote a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d6-16.png" width="16" height="16" alt="Brote">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d6-32.png" width="32" height="32" alt="Brote">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d6-64.png" width="64" height="64" alt="Brote">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="d6-mono.svg" width="64" height="64" alt="Brote en una tinta">
+			</div>
+		</article>
+		<article aria-labelledby="d7">
+			<div class="intro">
+				<span class="id">D7</span>
+				<h2 id="d7">Incisión</h2>
+				<p>Un único corte entra por la esquina de un sello de tinta azul y dibuja una R en el hueco.</p>
+			</div>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="d7-256.png" width="256" height="256" alt="Incisión a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d7-16.png" width="16" height="16" alt="Incisión">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d7-32.png" width="32" height="32" alt="Incisión">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d7-64.png" width="64" height="64" alt="Incisión">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="d7-256.png" width="256" height="256" alt="Incisión a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d7-16.png" width="16" height="16" alt="Incisión">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d7-32.png" width="32" height="32" alt="Incisión">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d7-64.png" width="64" height="64" alt="Incisión">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="d7-mono.svg" width="64" height="64" alt="Incisión en una tinta">
+			</div>
+		</article>
+		<article aria-labelledby="d8">
+			<div class="intro">
+				<span class="id">D8</span>
+				<h2 id="d8">Papeleta</h2>
+				<p>Una papeleta de draft se parte en dos y el corte deja visible la marca de elección.</p>
+			</div>
+			<div class="specimen dark">
+				<p class="label"><span>Fondo oscuro</span><span>256 px</span></p>
+				<img class="hero" src="d8-256.png" width="256" height="256" alt="Papeleta a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d8-16.png" width="16" height="16" alt="Papeleta">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d8-32.png" width="32" height="32" alt="Papeleta">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d8-64.png" width="64" height="64" alt="Papeleta">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="specimen light">
+				<p class="label"><span>Fondo claro</span><span>256 px</span></p>
+				<img class="hero" src="d8-256.png" width="256" height="256" alt="Papeleta a 256 píxeles">
+				<div class="sizes">
+					<figure>
+						<img src="d8-16.png" width="16" height="16" alt="Papeleta">
+						<figcaption>16 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d8-32.png" width="32" height="32" alt="Papeleta">
+						<figcaption>32 px</figcaption>
+					</figure>
+					<figure>
+						<img src="d8-64.png" width="64" height="64" alt="Papeleta">
+						<figcaption>64 px</figcaption>
+					</figure>
+				</div>
+			</div>
+			<div class="mono">
+				<span>Monocromo</span>
+				<img src="d8-mono.svg" width="64" height="64" alt="Papeleta en una tinta">
+			</div>
+		</article>
+	</main>
+</body>
+</html>
