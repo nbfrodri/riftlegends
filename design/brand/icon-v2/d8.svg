@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+	<title id="name">Papeleta</title>
+	<rect width="64" height="64" rx="12" fill="#101420"/>
+	<path fill="#88d6ff" d="M12 7 H28 A4 4 0 0 0 36 7 H52 V13 L26 38 L12 28 Z"/>
+	<path fill="#ff9eab" d="M12 36 L26 46 L52 21 V57 H36 A4 4 0 0 0 28 57 H12 Z"/>
+</svg>

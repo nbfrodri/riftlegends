@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+	<title id="name">Escuadra</title>
+	<rect width="64" height="64" rx="12" fill="#101420"/>
+	<path fill="#ff9eab" d="M10 17 L21 28 V42 H29 L40 53 H10 Z"/>
+	<path fill="#88d6ff" d="M16 11 H43 L54 22 V29 L43 40 L55 53 H43 L26 36 L33 29 H39 L44 24 L40 20 H25 Z"/>
+</svg>

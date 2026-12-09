@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+	<title id="name">Pulso tenso</title>
+	<rect width="64" height="64" rx="12" fill="#101420"/>
+	<defs>
+		<path id="piece" d="M7 26 L23 10 H44 L29 26 H34 L14 51 L7 44 Z"/>
+	</defs>
+	<use href="#piece" fill="#88d6ff"/>
+	<use href="#piece" fill="#ff9eab" transform="rotate(180 32 32)"/>
+</svg>

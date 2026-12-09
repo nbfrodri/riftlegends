@@ -96,13 +96,14 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
 			<div className="mx-auto w-full max-w-[1600px]">
 				<header className="mb-[clamp(20px,5vh,60px)] flex items-center gap-5">
+					{/* Only the Pulso pieces, without the icon's dark tile: on the page's own dark it would vanish and shrink the mark. */}
 					<img
-						src="./icon.svg"
+						src="./mark.svg"
 						alt=""
-						className="size-[clamp(48px,5.6vw,92px)]"
+						className="h-auto w-[clamp(48px,5.6vw,92px)]"
 					/>
 					<div>
-						{/* The big R starts a little in from its box: the kicker starts where it does. */}
+						{/* The big R of the title starts a little in from its box: the kicker starts where it does. */}
 						<p className="pl-[clamp(1.3px,0.19vw,3.2px)] font-semibold text-action text-sm uppercase tracking-[0.16em]">
 							{t("menu.title")}
 						</p>

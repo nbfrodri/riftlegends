@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+	<title id="name">Pulso inicial</title>
+	<rect width="64" height="64" rx="12" fill="#101420"/>
+	<defs>
+		<path id="piece" d="M7 26 L23 10 H40 L30 22 Q35 20 39 23 L35 29 Q30 27 27 33 V30 A4 4 0 0 0 19 30 V44 L13 51 L7 45 Z"/>
+	</defs>
+	<use href="#piece" fill="#f4f6ff"/>
+	<use href="#piece" fill="#f4f6ff" transform="rotate(180 32 32)"/>
+</svg>
