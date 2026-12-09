@@ -9,20 +9,22 @@ import {
 	offline,
 	outputDir,
 	pointInTime,
+	recordSnapshot,
 	scope,
 	seedCache,
 } from "./snapshot.fixtures.ts";
 import { snapshot } from "./snapshot.ts";
 
 it("P5 keeps snapshot bytes when a refresh only changes retrieval timestamps", async () => {
-	await seedCache();
-	const first = await offline();
-	for (const file of await readdir(cacheDir)) {
-		const path = join(cacheDir, file);
-		const entry = JSON.parse(await readFile(path, "utf8"));
-		entry.retrievedAt = "2026-11-29T12:00:00.000Z";
-		await writeFile(path, JSON.stringify(entry));
-	}
+	await recordSnapshot();
+	const first = await readFile(join(outputDir, "lck.json"), "utf8");
+	const { provenance } = JSON.parse(first);
+	const path = cacheFile(cacheDir, provenance.queries[0].url);
+	const entry = JSON.parse(await readFile(path, "utf8"));
+	// A newer query timestamp also changes the overall retrieval date.
+	entry.retrievedAt = "2026-11-29T12:00:00.000Z";
+	await writeFile(path, JSON.stringify(entry));
+
 	expect(await offline()).toBe(first);
 });
 
