@@ -1,6 +1,7 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { min } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
@@ -35,7 +36,7 @@ describe("#1227 · fight victims by role, from the pros' deaths from 14:00", () 
 				fc.integer({ min: 0, max: 6 }),
 				(kill, alive, count) => {
 					const drawn = fightVictims(state(), slot(kill), alive, count);
-					expect(drawn).toHaveLength(Math.min(count, alive.length));
+					expect(drawn).toHaveLength(min(count, alive.length));
 					expect(new Set(drawn).size).toBe(drawn.length);
 					for (const role of drawn) expect(alive).toContain(role);
 					expect(fightVictims(state(), slot(kill), alive, count)).toEqual(
@@ -62,8 +63,7 @@ describe("#1227 · fight victims by role, from the pros' deaths from 14:00", () 
 			bot: 17.72,
 			support: 20.55,
 		};
-		for (const role of ROLES)
-			expect(Math.abs(got[role] - pro[role])).toBeLessThan(1);
+		for (const role of ROLES) expect(got[role]).toBeCloseTo(pro[role], 0);
 		expect(got.jungle).toBeGreaterThan(got.bot);
 	});
 });
