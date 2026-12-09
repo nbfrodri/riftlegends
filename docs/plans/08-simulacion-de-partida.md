@@ -561,7 +561,7 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 
 Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valoración roja de la azul, acotar el margen a una unidad de punto fijo por sentido y multiplicar por 3. Si la suma de magnitudes de los cuatro factores supera **8 puntos** (80.000), reducirlas proporcionalmente y redondear el margen neto antes de repartir los restos por clave. Las causas aplicadas deben sumar ese margen sin superar el tope. El tope global de 8 y el de 3 para perfil de daño recogen la decisión del 23-11-2026.
 
-**Implementado (#350).** [`compDamageProfile`](../../packages/core/match/composition/damage-profile.ts) y [`compLockdown`](../../packages/core/match/composition/lockdown.ts) siguen las fórmulas de arriba y devuelven su evidencia por lado (cuotas, concentración, primera línea rival, controladores, carries expuestos y protectores). [`compositionCauses`](../../packages/core/match/composition/causes.ts) los calcula una vez al crear la partida y `edge` los suma antes del riesgo:
+**Implementado (#350).** [`compDamageProfile`](../../packages/core/match/composition/damage-profile.ts) y [`compLockdown`](../../packages/core/match/composition/lockdown.ts) siguen las fórmulas de arriba y devuelven su evidencia por lado (cuotas, concentración, primera línea rival, controladores, carries expuestos y protectores). [`compositionTable`](../../packages/core/match/composition/table.ts) (desde #351) los calcula una vez al crear la partida y `edge` los suma antes del riesgo:
 
 | Causa | Disputas | Qué sustituye |
 | --- | --- | --- |
