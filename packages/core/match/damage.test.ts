@@ -233,6 +233,18 @@ describe("K47 · each player's line moves his damage (#1132)", () => {
 		);
 	});
 
+	it("a line like the pros' of its role and kind keeps the share", () => {
+		// A mid tank scores 14.77 % and assists 51.94 % of the team's kills.
+		expect(
+			performance("mid", "tank", {
+				kills: 1477,
+				assists: 5194,
+				teamKills: 10_000,
+				form: 0,
+			}),
+		).toBe(SCALE);
+	});
+
 	it("a better day deals more, the rest equal", () => {
 		for (const role of ROLES)
 			expect(
