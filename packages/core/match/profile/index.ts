@@ -71,10 +71,6 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		communication: 50,
 		mastery: 40,
 		synergy: 100,
-		// The damage profile against the rival frontline and the lockdown on
-		// its immobile carries, at full weight (plan 08, #350).
-		damage: 100,
-		lockdown: 100,
 		frontline: 100,
 		cc: 100,
 		peel: 100,
@@ -86,7 +82,6 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		jungler: 50,
 		vision: 60,
 		objectiveControl: 60,
-		damage: 100,
 		communication: 30,
 		mastery: 20,
 		meta: 20,
@@ -97,7 +92,6 @@ const WEIGHTS: Record<Contest | Phase, Weights> = {
 		waves: 80,
 		teamfight: 60,
 		frontline: 50,
-		damage: 100,
 		mastery: 20,
 		meta: 20,
 		chemistry: 30,

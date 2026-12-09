@@ -6,6 +6,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
+import { compositionTable } from "./composition/table";
 import { edge } from "./contests/edge";
 import { LANE_CONTESTS } from "./contests/lane";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -179,6 +180,13 @@ describe("D5 · monotonicity (#529)", () => {
 			context: {
 				...at20().context,
 				red: at20().context.blue,
+				// The same composition on both sides is worth nothing (#351).
+				composition: compositionTable(
+					matchSetup().draft,
+					matchSetup().match,
+					matchSetup().blue,
+					matchSetup().blue,
+				),
 			},
 		}),
 	);

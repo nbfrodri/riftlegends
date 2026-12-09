@@ -229,6 +229,10 @@ export function edge(
 		const points = (blue.get(key) ?? 0) - (red.get(key) ?? 0);
 		if (points !== 0) causes.push({ key, points });
 	}
+	// Both compositions, already a margin and under their cap (#350, #351).
+	if (contest !== "lane" && contest !== "jungle") {
+		causes.push(...state.context.composition[contest][phaseOf(state.minute)]);
+	}
 	const gold = goldLead(state.blue.paid, state.red.paid, state.context.rules);
 	const experience =
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;

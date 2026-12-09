@@ -6,7 +6,6 @@ import {
 } from "@rift-legends/contracts";
 import { indexContent } from "../../content/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
-import { compositionFactors } from "../composition/factors";
 import { weakLink } from "../weak-link";
 
 /** A team's champion in each role. */
@@ -193,7 +192,6 @@ export function teamFactors(
 		jungler: ((jungler.macro + jungler.mechanics - 100) * (SCALE / 2)) as Fixed,
 		mastery: centred(mastery),
 		...draftFactors(draft, us, them),
-		...compositionFactors(draft, match, us, them),
 		frontline: centred(frontline, 4),
 		cc: centred(cc, 4),
 		chemistry,

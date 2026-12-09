@@ -81,7 +81,7 @@ describe("C8 · the global cap of the composition: 8 points per contest (#351)",
 		fc.assert(
 			fc.property(points, points, points, points, (a, b, c, d) => {
 				const blue = capComposition(causes(a, b, c, d));
-				const red = capComposition(causes(-a, -b, -c, -d));
+				const red = capComposition(causes(-a || 0, -b || 0, -c || 0, -d || 0));
 				expect(red.map((x) => x.points)).toEqual(
 					blue.map((x) => -x.points || 0),
 				);
