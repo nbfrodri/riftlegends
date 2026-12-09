@@ -63,9 +63,22 @@ export const numbersPoints = (contest: Contest, blue: number, red: number) => {
  * skirmishing counts instead of teamfight (decision 2 of plan 34, #908).
  */
 const SMALL_FIGHT = 3;
+/**
+ * Second of the game (20:00) before which a fight in a jungle quadrant is
+ * small too, whoever is up (decision 2 of plan 34, approved on 09-12).
+ */
+const JUNGLE_UNTIL = 20 * 60;
 
-/** Whether a contest is a small fight: a rule on who is up, with no roll. */
+/**
+ * Whether a contest is a small fight: 3 or fewer up on the shorter side, or a
+ * fight in the jungle before 20:00. A rule on the state, with no roll.
+ */
 export const smallFight = (
 	contest: Contest,
 	up: Readonly<Record<Side, readonly Role[]>>,
-) => contest === "fight" && min(up.blue.length, up.red.length) <= SMALL_FIGHT;
+	at: number,
+	zone?: string,
+) =>
+	contest === "fight" &&
+	(min(up.blue.length, up.red.length) <= SMALL_FIGHT ||
+		(zone?.startsWith("jungle-") === true && at < JUNGLE_UNTIL));

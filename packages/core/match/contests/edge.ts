@@ -180,6 +180,8 @@ export function edge(
 	extra: Partial<Record<Side, MatchCause | undefined>> = {},
 	lane?: Lane,
 	at = gameSecond(state.minute > 0 ? state.minute : 1, 0),
+	/** Where a fight is played: the jungle makes it small before 20:00 (#908). */
+	zone?: string,
 ): Edge {
 	const weights = weightsOf(state.context.rules, contest, lane);
 	const up = upAt(state, at);
@@ -207,7 +209,7 @@ export function edge(
 		blue: livingMental(state.context.blue.mental, weights, up.blue),
 		red: livingMental(state.context.red.mental, weights, up.red),
 	};
-	const small = smallFight(contest, up);
+	const small = smallFight(contest, up, at, zone);
 	const strengthOf = (side: Side) =>
 		strength(
 			state,
