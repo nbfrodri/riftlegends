@@ -197,7 +197,7 @@ El issue 1 va en paralelo (sin `SIM_VERSION`). El 2 es el paso de la cadena just
 
 ## 9. Ampliación 09-12: por qué la base se queda abierta
 
-- **Estado:** propuesta, pendiente de aprobar. Hasta entonces no se implementa nada más.
+- **Estado:** aprobada por el usuario (09-12-2026): R1–R4 y el issue de datos.
 - **De dónde sale:** con los tres cambios de §4 (rama `sim/1192-close-out`, seis commits), K21 ace queda en 63–65. Pero K40 sube a 170–182 s y K16 P90 a 21.800–24.200, con un P50 de 13.600–15.000. La mejora de las peleas y los súbditos no compensa la línea del nexo más lenta (§8, primer riesgo).
 - **Datos:** 1.721 partidas pro de 2026 y 4.000 partidas por configuración del sim (pool real, bloque 4.000; control en el bloque 0 da lo mismo).
 
