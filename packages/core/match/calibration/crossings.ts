@@ -120,10 +120,14 @@ function winnerOf(start: MatchState): Side {
  * and lineups. Returns how much more often, in percentage points, the
  * favoured team wins with the row.
  */
-export function crossingGain(entry: (typeof K9_ROWS)[number], pairs: number) {
+export function crossingGain(
+	entry: (typeof K9_ROWS)[number],
+	pairs: number,
+	from = 0,
+) {
 	let gain = 0;
 	for (const favoured of ["blue", "red"] as const) {
-		for (let seed = 0; seed < pairs; seed++) {
+		for (let seed = from; seed < from + pairs; seed++) {
 			const base = scenario(0, seed, "control");
 			const setup =
 				favoured === "blue"
