@@ -2,6 +2,14 @@
 
 **La dirección elegida es D5, Pulso. Recomiendo la variante P1, Suave.** A 256 px, las dos muescas redondeadas parecen encajar. En la barra de título a 24 px y en el PNG de 16 px, la grieta sigue separando con claridad a los dos rivales.
 
+## Paleta
+
+**Recomiendo lima y blanco sobre casi negro para P1.** A 16 px, la pieza izquierda en lima y la derecha en blanco se distinguen a primera vista. Las dos conservan un brillo parecido y la grieta queda bien definida. [SVG recomendado](pulso-lima-blanco.svg)
+
+La lámina reúne las siete paletas en D5 y P1 con los mismos contornos. A y B identifican, respectivamente, la pieza superior izquierda y la inferior derecha. Cada cifra compara el color de la pieza con el fondo del icono mediante la luminancia relativa sRGB. [Lámina en PNG](palette.png) · [Comparativa a tamaño real y descarga de los siete SVG](palette.html)
+
+## Variantes de Pulso
+
 | Variante de Pulso | Cambio respecto a D5 |
 | --- | --- |
 | P1 Suave | Un radio de 3 unidades redondea las esquinas de ambas piezas en el maestro de 64. |
