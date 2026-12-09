@@ -1604,7 +1604,7 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 | `armor` / `magicResist` | Contra un rival con al menos el 60 % de su daño físico o mágico (media del reparto de sus cinco campeones). El último objeto; el tanque, el tercero |
 | `antiHeal` | Contra un rival con un enchanter (aproximación hasta que el contenido publique la curación de cada campeón). Uno por equipo: el primer jugador de daño por orden de rol, como cuarto objeto |
 
-- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que ha ganado (`paid`). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
+- **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que había ganado al acabar el último minuto (`banked`). El bucle abona el farmeo de un minuto al empezarlo y una muerte en él quita una parte, así que ese oro aún no compra: un objeto nunca aparece y desaparece (revisión del PR #1224). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
 - **Aceleración.** La ulti usa la suma de la aceleración de los objetos que tiene al usarla: `recarga = round(base × 100 / (100 + aceleración))`, como en #339.
 - **`fullBuildGold`** sigue en 17.000: el build de un tirador cuesta 16.600.
 
@@ -1616,20 +1616,21 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 
 **UI.** El cara a cara y el resultado leen los campos nuevos en un issue aparte (diseño visual).
 
-### Resultado (`SIM_VERSION` 36, 4.000 partidas por pool)
+### Resultado (`SIM_VERSION` 37, 4.000 partidas por pool)
 
 - **K41 en verde en los cuatro pools.** Con `farm` por minuto de 540 (top), 420 (jungla), 500 (mid), 400 (ADC) y 260 (support), 25 de las 30 medianas del pool real coinciden con la pro y las otras cinco están a un nivel: el top, uno por detrás en los minutos 15, 20 y 25; la jungla, uno por delante en el 30, y el support, uno por delante en el 15. En los minutos 35 y 40 (fuera de la banda) también cuadran: support 13 y 14 (pro 14 y 15), el resto 17 o 18.
 - **Picos de poder a la cuarta parte de lo previsto** (aprobado por el usuario el 08-12). Con el 1 % y el 2 %, y también con la mitad, la ventaja final de oro del ganador pasaba del P90 pro (K16 P90 del pool real: 20.764 y 20.289, medido sobre `SIM_VERSION` 34): los niveles y los objetos hacen que quien va por delante gane más disputas, y la ventaja de oro ya cuenta lo que valen los objetos.
 
-| Banda (límite) | Antes (`SIM_VERSION` 35) | Después (36) |
+| Banda (límite) | Antes (`SIM_VERSION` 35) | Después (37, objetos con el oro ya ganado) |
 | --- | --- | --- |
 | K16 P90 del ganador, pool real (≤ 20.000) | 19.617 | 19.966 |
-| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.275 a 19.553 |
-| K4 remontadas, pool real (15 a 30 %) | 23,5 | 24,0 |
+| K16 P90, los otros tres pools | 19.563 a 19.728 | 19.236 a 19.737 |
+| K4 remontadas, pool real (15 a 30 %) | 23,5 | 23,5 |
 | K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 76,6 | 77,0 |
-| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,9 |
+| K21 cierre tras exterminio tardío, peor pool (≤ 73,8 %) | 73,2 | 72,8 |
 
 - **Banda al límite.** K16 P90 del pool real queda a 34 de su límite; se sigue en #1192.
+- **K6 bajas del mid, pool de control.** El test lo juzga con 1.000 partidas y pasa; con 4.000, el P90 queda a 6,6 pp de la pro (límite 6,5; antes 5,5). Es un escalón de 1/16 de las bajas del equipo en un pool en que todos los campeones son `carry`.
 - **Resto de bandas** igual que antes. Los únicos fallos son los ya aprobados: las bajas del top en el pool de control (K6) y las partidas con anciano (K35, #905), que pasa del 23,6 al 25,0 % en el pool real.
 
 ## Detalle movido del registro de decisiones

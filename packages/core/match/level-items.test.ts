@@ -9,10 +9,11 @@ import { z } from "zod";
 import { lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
 import { respawnTime } from "./death-timer";
+import { earnPassive } from "./economy";
 import { levelOf } from "./experience";
 import { leveled, progressed } from "./fixtures/progress";
 import { matchSetup } from "./fixtures/setup";
-import { hasteOf } from "./items";
+import { hasteOf, itemsIn } from "./items";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { playGame } from "./play";
 import { gameSecond, timeDeaths } from "./player-state";
@@ -223,5 +224,27 @@ describe("P2 · level and items in the snapshots and the result (#338)", () => {
 				);
 			});
 		}
+	});
+});
+
+describe("O5 · items only with the gold already earned (#338)", () => {
+	it("the passive income of the minute being played buys nothing until the minute ends", () => {
+		// The loop credits a minute's farm as it begins and a death in it takes
+		// part back, so an item bought with it could count and then vanish.
+		const before = { ...base(), minute: 4 } as MatchState;
+		const first = before.context.blue.builds
+			.top[0] as keyof MatchState["context"]["rules"]["items"];
+		const cost = before.context.rules.items[first].cost;
+		const state = progressed(before, "blue", "top", { gold: cost - 1 });
+		const during = {
+			...state,
+			minute: 5,
+			blue: earnPassive(state, "blue", 5),
+		} as MatchState;
+		expect(during.blue.paid[0]).toBeGreaterThanOrEqual(cost);
+		expect(itemsIn(during, "blue", "top")).toEqual([]);
+		expect(itemsIn(playMinute(state, []).state, "blue", "top")).toEqual([
+			first,
+		]);
 	});
 });
