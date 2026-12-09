@@ -1,5 +1,11 @@
 import type { SeriesOptions, SeriesSummary } from "@rift-legends/contracts";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { GameResult } from "../src/renderer/draft/result-data";
@@ -830,4 +836,26 @@ test("the team summary centres each team's header and its values in their column
 	const row = table.getByRole("row", { name: /Kills/ });
 	for (const cell of within(row).getAllByRole("cell"))
 		expect(cell.className).toMatch(/\btext-center\b/);
+});
+
+// #1202 review: «All stats» also closes on a click outside it, like Escape and
+// Close, and focus returns to its button.
+test("All stats closes on a click on the backdrop and gives focus back to its button", async () => {
+	const user = userEvent.setup();
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const trigger = screen.getByRole("button", { name: "All stats" });
+	await user.click(trigger);
+	const dialog = await screen.findByRole("dialog", { name: "All stats" });
+	expect(dialog).toBeTruthy();
+	const backdrop = document.querySelector<HTMLElement>(
+		"[data-slot=dialog-backdrop]",
+	);
+	if (!backdrop) throw new Error("missing backdrop");
+	await user.click(backdrop);
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog", { name: "All stats" })).toBeNull(),
+	);
+	await waitFor(() => expect(document.activeElement).toBe(trigger));
 });
