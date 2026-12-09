@@ -317,8 +317,12 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			});
 			const champion = screen.getAllByRole("heading", { level: 2 })[0]
 				?.textContent;
-			expect(finalLine()?.textContent).toContain(champion);
-			expect(mvpPanel()).toBeTruthy();
+			expect((await screen.findByText(/^Final: /)).textContent).toContain(
+				champion,
+			);
+			expect(
+				await screen.findByRole("region", { name: "Series MVP" }),
+			).toBeTruthy();
 		});
 
 		test("groups into a two-team knockout: the final is the knockout's series", async () => {
@@ -336,8 +340,12 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			});
 			const champion = screen.getAllByRole("heading", { level: 2 })[0]
 				?.textContent;
-			expect(finalLine()?.textContent).toContain(champion);
-			expect(mvpPanel()).toBeTruthy();
+			expect((await screen.findByText(/^Final: /)).textContent).toContain(
+				champion,
+			);
+			expect(
+				await screen.findByRole("region", { name: "Series MVP" }),
+			).toBeTruthy();
 		});
 	});
 
