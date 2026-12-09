@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-labelledby="name">
+	<title id="name">Órbita</title>
+	<rect width="16" height="16" rx="3" fill="#101420"/>
+	<path fill="#88d6ff" d="M5 13 A6 6 0 1 1 13 11 L11 8 Q12 7 12 6 Q12 4 9 4 H5 Z"/>
+	<path fill="#ff9eab" d="M7 6 H9 Q10 6 10 7 Q10 8 9 8 H7 Z"/>
+	<path fill="#ff9eab" d="M7 9 H8 L12 13 Q10 15 7 14 Z"/>
+</svg>

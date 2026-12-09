@@ -36,5 +36,5 @@ Los tokens completos están en [`design/visual-style/caja/tokens.md`](../../desi
 ## Pendiente
 
 - **Paleta:** durante la exploración el usuario pidió colores de lado más intensos, y Caja conserva los tonos originales de Frecuencia. Se puede revisar en el spike S1 sin cambiar el resto del estilo.
-- ~~Icono del juego~~ Elegido: **Corte · Puntera** ([`design/brand/icon/`](../../design/brand/icon/README.md)).
+- ~~Icono del juego~~ Elegido: **Pulso**, que sustituye a Corte · Puntera (#1245) ([`design/brand/icon/`](../../design/brand/icon/README.md)).
 - Las variantes descartadas se quedan en la rama `archive/design-exploration-2026-11` como referencia; en `main` solo está lo elegido.
