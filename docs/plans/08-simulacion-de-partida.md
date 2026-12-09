@@ -1744,7 +1744,7 @@ K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farm
 
 Decisión del usuario del 23-11: el lado del mapa importa en los objetivos, con una ventaja explicada en el desglose. Con la elección dividida (#305), elegir lado tiene así un valor real.
 
-**El dato pro dice lo contrario que el issue.** El issue pedía el dragón para el azul y el heraldo, las larvas y el barón para el rojo. En las 2.396 partidas de 2026 de las seis ligas, el azul se lleva más las larvas y el heraldo y el rojo, los dragones; el barón no favorece a nadie. Se implementa con el dato; **pendiente del visto bueno del usuario** (invertirlo es cambiar el lado en la tabla `PIT_SIDE`).
+**El dato pro dice lo contrario que el issue.** El issue pedía el dragón para el azul y el heraldo, las larvas y el barón para el rojo. En las 2.396 partidas de 2026 de las seis ligas, el azul se lleva más las larvas y el heraldo y el rojo, los dragones; el barón no favorece a nadie. **Decisión del usuario (09-12):** se sigue el dato, con el tamaño del pro.
 
 ### Cómo se le explica al jugador
 
@@ -1784,23 +1784,35 @@ Las 1.721 timelines de 2026 lo confirman: el azul toma el primer dragón en el 3
 
 ### Resultado
 
-Medido en el bloque de semillas 0 (4.000 partidas por pool) frente a la cabeza de #907 (`SIM_VERSION` 40). Sin subir `SIM_VERSION` ni regenerar goldens: se hace al fusionar, en su turno de la cadena.
+Medido en el bloque de semillas 0 (4.000 partidas por pool) frente a la cabeza de #907 (`SIM_VERSION` 40). Goldens y neutrales de C1 regenerados en `SIM_VERSION` 41; al fusionar, en su turno de la cadena, se sube a la de `main` más uno.
 
-| Pool | K5 azul | K47 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
+| Pool | K5 azul: base → #363 | K47 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Control | 53,1 % | +11,9 | −4,7 | +13,3 | +0,4 |
-| Empaquetado | 53,3 % | +12,0 | −4,6 | +13,1 | +0,5 |
-| Campeones reales | 52,7 % | +12,0 | −4,6 | +12,7 | +0,7 |
-| Real | 52,3 % | +11,2 | −4,4 | +12,2 | +0,8 |
+| Control | 52,2 → 53,1 % | +11,9 | −4,7 | +13,3 | +0,4 |
+| Empaquetado | 52,3 → 53,3 % | +12,0 | −4,6 | +13,1 | +0,5 |
+| Campeones reales | 52,0 → 52,7 % | +12,0 | −4,6 | +12,7 | +0,7 |
+| Real | 51,3 → 52,3 % | +11,2 | −4,4 | +12,2 | +0,8 |
 
-Con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 400.000, heraldo 1.000.000) daba K47 de +7,8 / −2,3 / +5,4 y K5 entre 50,3 y 52,5 %.
+El azul gana alrededor de 1 pp más: las larvas y el heraldo valen algo más que los dragones que cede. K5 sigue en banda; el empaquetado queda a 0,7 pp del 54 %.
 
-**Dos bandas salen de su rango por este cambio** (en la base pasan, `calibration.test.ts` del 09-12):
-
-- **K31** (presión de línea, 1–5 pp): de +2,2 a **+0,5 pp**. Con el lado del foso, las disputas de dragón y larvas antes del minuto 14 quedan más cerca de la saturación y la prioridad de línea mueve menos.
-- **K6 kill share de la jungla, P10, pool empaquetado** (≤ 7,5 pp, 1.000 partidas): **7,7 pp**. El P10 salta de 1/14 a 1/13 de las bajas del equipo; con 4.000 partidas queda en 7,1 en la base y en la rama.
+Con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 400.000, heraldo 1.000.000) daba K47 de +7,8 / −2,3 / +5,4.
 
 El resto de bandas de `calibrate:match` no cambia de veredicto. K16 P90 del pool real (fallo esperado, #1192) baja de 20.705 a 20.194.
+
+**K6, kill share de la jungla, P10** (decisión del usuario del 09-12): se mide con las 4.000 partidas, como la participación del top, con el mismo límite. Con 1.000, el pool empaquetado saltaba de 1/14 a 1/13 de las bajas del equipo (7,7 frente a 7,5 pp); con 4.000 queda en 7,1 en la base y en la rama.
+
+**K31 no depende del lado del foso.** En el bloque de los tests (600 pares) bajaba de +2,2 a +0,5 pp, así que se midió con una sonda que apaga cada foso por separado (`PIT_SIDE` a nada) sobre las mismas semillas:
+
+| Semillas (pares) | Sin lado del foso | Con lado del foso | Pares con distinto ganador |
+| --- | ---: | ---: | ---: |
+| 0–599 (600, el test) | +2,2 pp | +0,5 pp | 15 / 9 |
+| 600–2.599 (2.000) | +1,8 pp | +2,1 pp | — |
+| 2.600–4.599 (2.000) | +0,7 pp | +0,8 pp | 42 / 36 |
+| Todas (4.600) | +1,4 pp | +1,3 pp | — |
+
+- **No hay saturación:** con el lado del foso, la presión del mid gana igual o más larvas, dragones y ganks antes del minuto 14 (larvas +0,06 frente a +0,03 por partida en las semillas del test).
+- **El ruido sí:** solo en 1 de cada 40 pares cambia el ganador, así que 600 pares son unos 15 pares que deciden; el error típico es de 0,5–0,65 pp. La propia base da +0,7 pp en las semillas 2.600–4.599, fuera del 1–5.
+- K31 queda a decidir: ver el informe de #363.
 
 ## Detalle movido del registro de decisiones
 
