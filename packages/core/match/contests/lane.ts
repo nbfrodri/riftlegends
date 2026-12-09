@@ -4,6 +4,7 @@ import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import { killFactor } from "../champion-kind";
+import { laneGold } from "../lane-pressure";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { type MatchState, other } from "../state";
@@ -15,8 +16,6 @@ type Lane = "top" | "mid" | "bot";
 const LANE_MINUTES = new Set([3, 6, 9, 12]);
 const GANK_LANES = ["top", "mid", "bot"] as const;
 const GANK_MINUTES = new Set([4, 6, 8, 10, 12, 14]);
-/** Gold for winning a lane contest without a kill: plates, farm and pressure. */
-const LANE_GOLD = 150;
 /**
  * Chance, per 10,000, that a won lane contest ends in a kill. In a duel it
  * moves with the winner's kind, as often as the pros of that kind score:
@@ -103,7 +102,13 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 				zone: `lane-${lane}`,
 				second,
 				kills,
-				gold: gold(state, winner, kills, duo, LANE_GOLD),
+				gold: gold(
+					state,
+					winner,
+					kills,
+					duo,
+					laneGold(state, winner, lane, at),
+				),
 				...outcome(result, winner),
 			},
 		];

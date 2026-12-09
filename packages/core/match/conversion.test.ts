@@ -14,8 +14,9 @@ import type { ConversionWindow } from "./conversion-window";
 const { cost: COST, delay: WINDOW_DELAY } = content.conversion;
 
 import { lazy } from "../test/lazy";
-import { levelAt, respawnTime } from "./death-timer";
+import { respawnTime } from "./death-timer";
 import { fictionalMatchContent } from "./fixtures/content";
+import { proLevel } from "./fixtures/pro-level";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
 import { gameSecond, startPlayers } from "./player-state";
@@ -332,7 +333,7 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		const second = 20;
 		const lost = ROLES.map((role, i) => {
 			const died = gameSecond(minute, second) + (seconds[i] as number);
-			const level = levelAt(rules.levelCurve, role, died);
+			const level = proLevel(role, died);
 			return [role, seconds[i], respawnTime(rules.deathTimer, level, died)] as [
 				Role,
 				number,

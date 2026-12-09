@@ -1,6 +1,6 @@
 # Plan 34: cinco atributos nuevos de jugador
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901) y presión de línea medida (#903). Pendientes: las cuatro disputas en la partida (#906, #907, #908 y #909, de uno en uno por `SIM_VERSION`).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903), conocimiento de matchups (#906), presión de línea (#907) y escaramuzas (#908) en la partida. Pendiente: trabajo en equipo (#909).
 - **Fase:** 3.5 (simulación) y 5 (carreras guardadas). Ética de trabajo actúa en la Fase 7 ([plan 20](00-plan-general.md#fase-7--profundidad-de-gestión)).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#atributos-de-jugador) (atributos y regla de los vivos), [plan 11](11-datos-reales.md#diseño) (atributos reales), [plan 13](13-persistencia.md) y PR #850 (migraciones, #730), #858 (radar por área).
 
@@ -231,7 +231,7 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | # | Decisión |
 | --- | --- |
 | 1 | Presión de línea **medida** con las timelines de Riot (ventaja de oro al 14 y placas, agregado por jugador); estimada en la LPL |
-| 2 | Pelea pequeña: **3 o menos vivos** en el lado más corto; la jungla antes del 20 solo si salen menos del 10 % (K33) |
+| 2 | Pelea pequeña: **3 o menos vivos** en el lado más corto; la jungla antes del 20 solo si salen menos del 10 % (K33). Salió el 2,3 % y el 09-12 el usuario aprobó sumar **las peleas en la jungla antes del 20:00** ([registro](#registro-escaramuzas-908)) |
 | 3 | Trabajo en equipo **cuenta ya** en la ventana de conversión con plan `balanced` |
 | 4 | Ética de trabajo **visible** en la ficha con su tooltip, sin efecto en la partida hasta el plan 20 |
 | 5 | Carreras guardadas: valores nuevos con la **fórmula** de sus propios atributos |
@@ -272,3 +272,79 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | Atributo | El percentil va a la banda 55–88 con los puntos de liga y de resultados; deja de estar en `estimated`. LPL y jugadores sin timelines siguen con el proxy estimado |
 | Nivel (N21) | 38 de 385 jugadores reales cambian 1 punto; la media por liga se mueve 0,05 como mucho y el P10 y el P90 no cambian |
 | Goldens | Sin subir `SIM_VERSION`. El de la temporada real cambia hechos porque el draft de la IA lee el nivel: cambio de datos con la excepción de #656, como en #900 |
+
+## Registro: conocimiento de matchups (#906)
+
+08-12-2026. Issue 3 del troceado (N6, N7, N15–N18 y K32).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Factor | `matchupKnowledge` en `playerFactors`, una vez por game: `50 + (conocimiento − 50) × tamaño / 14`, con el tamaño del neto de su rol (sin signo) y redondeo mitad hacia par. El contrato admite matchups de ±10 (neto ±20): por encima de 14 cuenta como 14, así que el valor queda en 0–100. El jungla vale 50 (no tiene línea). En el perfil del equipo, la media de los cinco menos 50 (solo cambia los totales de `match.started`) |
+| Peso | **300 %** en la disputa de línea, con la regla de los vivos, salvo que un laner muerto cuenta como 50: no tiene matchup que conocer y `numbers` ya lo cuenta, así que un matchup igualado no suma nada aunque falte alguien (revisión del PR). Con un neto de 14/3 ≈ 4,7 pesa como Líneas (100 %), y el neto medio del contenido real es 4,8. El factor `matchup` del equipo no cambia |
+| Desglose | Causa `matchupKnowledge`: «el conocimiento del matchup» / «matchup knowledge», etiqueta «Matchups» / «Matchup know-how» |
+| K32 | Sondas pareadas en `calibration/knowledge.ts`: **+4,3 pp** de disputas de mid ganadas (600 pares; 4,7 con 2.000), medido sobre #1199. Con matchup 0, los 100 pares dan las mismas partidas evento a evento |
+| Regresión | K1–K30 y K35 sin tocar bandas ni otras constantes. Con 4.000 partidas por pool, comparado con `main` tras #1199, ninguna banda cambia de veredicto; solo se mueven cifras del pool real, como el P10 de la ventaja del ganador en K16 (2.635 → 2.666) y el P90 de la participación del ADC en K6 (2,5 → 3,3 pp, tope 9). Control, empaquetado y campeones reales no cambian: en ellos los cinco jugadores de cada equipo tienen el mismo conocimiento |
+| Neutrales | Los dos ficheros de C1 se regeneran con los interruptores apagados; con el peso nuevo a 0 dan los bytes de antes |
+| Rendimiento | 600 partidas reales: 2,24 s antes y 2,17 s después (mejor de 5, portátil compartido); sin coste medible (N18) |
+| Versión | `SIM_VERSION` **36** (tras #1199); goldens regenerados |
+
+## Registro: presión de línea (#907)
+
+08-12-2026. Issue 4 del troceado (N8, N9, N15–N18 y K31).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Oro | Una línea ganada paga `LANE_GOLD + (presión − 50) × 4`, nunca negativo, aparte de la baja. La presión es la de los laners vivos del ganador, ponderada por su peso en la línea (en bot, 6.000 el ADC y 4.000 el support). No cambia quién gana la disputa |
+| `LANE_GOLD` | Baja de 150 a **62**: con la presión mediana del contenido real (72), una línea ganada paga los 150 de antes, así que la economía de K7 y K16 no cambia en el pool real. En el control (todos a 60) paga 102 |
+| Prioridad | El estado guarda quién ganó la última disputa de cada línea. En la fase temprana (antes del minuto 14), los ganks, el dragón y las larvas suman la causa `lanePressure`: la presión de cada laner vivo con prioridad × su peso en la disputa × 20.000 / 10.000. Con las tres líneas y laners a 72, suma de 8 a 10 pp en un gank o un dragón. Nunca resta |
+| Desglose | Causa `lanePressure`: «la presión de línea» / «lane pressure», etiqueta «Presión» / «Lane pressure» |
+| K31 | Sondas pareadas en `calibration/lane-pressure.ts` (600 pares): el mid a 80 lleva **+332** de oro en el minuto 14 y su equipo gana **+2,2 pp**, medido sobre #351 (antes de #350 y #351: +333 y +1,0 pp); la primera disputa de mid es la misma en los 600 pares |
+| Farmeo (CS) | El CS de #1174 cuenta el oro de línea de la disputa ganada (lo que pagó menos el de sus bajas) hasta 150; lo que la presión paga por encima son placas. Con presión baja, una baja no sube el farmeo a 150 |
+| Rendimiento | 600 partidas reales: 10,1 s antes y 8,0 s después (mejor de 5, con el portátil muy cargado); sin coste medible (N18) |
+| Versión | `SIM_VERSION` **40** (tras #351); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
+
+**Calibración (#907, `SIM_VERSION` 40).** Tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool cada uno), frente a `main` tras #351 (`SIM_VERSION` 39). Ninguna banda de C6 cambia de veredicto en ningún bloque. Lo que más se mueve es el P90 de K16 del pool real, que ya era fallo esperado (#1192).
+
+| Banda (límite) | Bloque 0 (tests): #351 → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90, pool real (≤ 20.000) | 20.122 → 20.705 (fallo esperado, #1192) | 20.834 → 21.342 (fuera en ambas) | 20.186 → 20.580 (fuera en ambas) |
+| K16 P90, empaquetado | 19.579 → 19.742 | 20.058 → 20.040 (fuera en ambas) | 20.110 → 20.156 (fuera en ambas) |
+| K16 P90, campeones reales | 19.668 → 19.765 | 20.740 → 20.742 (fuera en ambas) | 19.977 → 19.922 |
+| K16 ganadores por detrás en oro, pool real (≤ 5 %) | 4,5 → 4,8 | 4,2 → 4,6 | 4,4 → 4,6 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,0 → 77,2 | 77,3 → 77,1 | 75,9 → 76,1 |
+| K21 cierre tras exterminio, peor pool (≤ 73,8 %) | 72,8 → 72,1 | 71,9 → 72,0 | 72,8 → 72,7 |
+| K35 con alma, empaquetado (≤ 55,8 %) | 54,9 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 55,8 → 56,3 (fuera en ambas) |
+| K42 CS/min medio del top, control (≥ 8,10, pro 8,53 − 5 %) | 8,31 → 8,21 | 8,31 → 8,22 | 8,31 → 8,22 |
+
+- **K42 baja unas 0,1 CS/min** en los pools con presión 60 (control, empaquetado y campeones reales): una línea ganada paga 102 y farmea eso. En el pool real (mediana 72) casi no cambia: 8,30 → 8,28 en el top.
+- **K9 (#351):** engage contra poke pasa de −0,17 a +0,17 pp y split contra engage, de +0,5 a −0,17 pp (una partida neta de 600). Por decisión del usuario, las filas nulas se apartan del test hasta #1228 ([plan 08](08-simulacion-de-partida.md)).
+
+## Registro: escaramuzas (#908)
+
+09-12-2026. Issue 5 del troceado (N10, N11, N15–N18 y K33).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Ganks | `skirmishing` pesa **250 %** en la disputa de jungla, con la regla de los vivos. El jungla pesa 4.000 de 10.000, así que sus escaramuzas cuentan como su factor `jungler` (100 %) |
+| Peleas pequeñas | Una pelea es pequeña si el lado con menos vivos tiene 3 o menos, o si es en un cuadrante de jungla antes del 20:00 (decisión 2, aprobada el 09-12). Entonces cuenta `skirmishing` con todo el peso de `teamfight`, el de la disputa y el de la fase (60 % en la media, 100 % en la tardía). Si no, `teamfight` como antes. Los fosos, las líneas y los asedios no cambian. Sin tiradas nuevas: la zona sale después del ganador y se lee antes en una copia del flujo, como el gank lee su línea |
+| Desglose | Causa `skirmishing`: «las escaramuzas» / «skirmishing», etiqueta «Escaramuzas» / «Skirmishes». El tooltip del atributo nombra las dos reglas |
+| K33 | Sondas pareadas en `calibration/skirmishing.ts` (600 pares): el jungla a 80 gana **+3,3 pp** de ganks; el **28,8 %** de las peleas es pequeño |
+| Peleas pequeñas, cuántas | Solo con la regla de los vivos salían el 2,3 % (por vivos en el lado más corto: 5, 93 %; 4, 4,8 %; 3, 1,7 %; 2 o menos, 0,6 %), porque la simulación mete en cada pelea a todos los vivos. Por debajo del 10 %, la pregunta 2 se resolvió el 09-12: el usuario aprobó sumar las peleas en la jungla antes del 20:00 |
+| Regresión | Frente a `main` tras #907 (`SIM_VERSION` 40), tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool), con el test de calibración completo: **ninguna banda cambia de veredicto** en ningún bloque. Las filas casi nulas de K9 siguen apartadas como en #907 (#1228) |
+| Por qué se mueve tan poco | Las escaramuzas reales son estimadas y parecidas entre equipos: en el pool real, semillas 4.000 a 4.299, solo 3 de 300 partidas cambian algún evento y ninguna cambia de ganador (medido con la regla de los vivos) |
+| Rendimiento | 600 partidas reales: 3,1 s con el peso a 0 y 2,8 a 3,0 s con él (mejor de 5, portátil compartido); sin coste medible (N18) |
+| Versión | `SIM_VERSION` **41** (tras #907); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
+| Código | Los pesos del perfil pasan a `profile/weights.ts` para que `profile/index.ts` no pase de 300 líneas |
+
+**Calibración (#908, `SIM_VERSION` 41).** Frente a `main` tras #907 (`SIM_VERSION` 40), mismos tres bloques. Pools: control / empaquetado / campeones reales / real.
+
+| Banda (límite) | Bloque 0 (tests): #907 → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90 (≤ 20.000) | 19.491 / 19.742 / 19.765 / 20.705 → 19.435 / 19.742 / 19.708 / 20.550 (real: fallo esperado, #1192) | 20.240 / 20.040 / 20.742 / 21.342 → 20.287 / 20.040 / 20.742 / 21.315 (fuera en ambas) | 19.945 / 20.156 / 19.922 / 20.580 → 19.945 / 20.156 / 19.922 / 20.531 (empaquetado y real fuera en ambas) |
+| K16 ganadores por detrás en oro, real (≤ 5 %) | 4,8 → 4,9 | 4,6 → 4,7 | 4,6 → 4,7 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,2 → 77,2 | 77,1 → 77,1 | 76,1 → 76,1 |
+| K35 con alma, empaquetado (≤ 55,8 %) | 55,1 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 56,3 → 56,3 (fuera en ambas) |
+| K42 CS/min medio del top, control (≥ 8,10) | 8,21 → 8,21 | 8,22 → 8,22 | 8,22 → 8,22 |
+
+- En el bloque 4.000, K6 «cuota de bajas del mid, P90» en control pasa de 6,56 a 6,99 pp (límite 6,5): ya estaba fuera con #907. El resto de los fallos de los bloques 4.000 y 8.000 (K18 en tres pools y K6 jungla P10 en real del 8.000) son los de #907, con los mismos valores.
+

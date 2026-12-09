@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-labelledby="name">
+	<title id="name">Brote</title>
+	<rect width="16" height="16" rx="3" fill="#101420"/>
+	<path fill="#88d6ff" d="M2 7 Q2 3 6 3 H10 Q14 3 14 6 Q11 4 8 7 Q8 5 7 5 Q5 5 5 7 V12 Q5 13 3 13 Q2 13 2 12 Z"/>
+	<path fill="#ff9eab" d="M8 11 Q8 8 11 7 Q14 7 14 10 Q14 13 11 13 Q8 13 8 11 Z"/>
+</svg>

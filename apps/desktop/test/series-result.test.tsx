@@ -441,6 +441,65 @@ test("the damage block and the table give each player's DPM", async () => {
 	expect(table.getByText("1,154")).toBeTruthy();
 });
 
+// #1174: CS and CS per minute of each player, as the broadcasts show them.
+test.each([
+	["en-US", "All stats", "Map 1 stats", ["8.5", "1.1"]],
+	[
+		"es-ES",
+		"Todas las estadísticas",
+		"Estadísticas del mapa 1",
+		["8,5", "1,1"],
+	],
+])(
+	"the %s table gives each player's CS and CS per minute",
+	async (locale, open, name, perMinute) => {
+		const base = tuned();
+		// 26 minutes: 221 CS are 8.5 a minute and 28 are 1.08.
+		const game = {
+			...base,
+			lines: base.lines.map((line, i) => ({
+				...line,
+				cs: i === 0 ? 221 : i === 4 ? 28 : 200,
+			})),
+		};
+		await renderInLocale(
+			<GameReport game={game} summary={summary} showWinner />,
+			locale,
+		);
+		fireEvent.click(screen.getByRole("button", { name: open }));
+		const table = within(await screen.findByRole("table", { name }));
+		expect(table.getAllByRole("columnheader", { name: "CS" })).toHaveLength(2);
+		expect(table.getAllByRole("columnheader", { name: "CS/min" })).toHaveLength(
+			2,
+		);
+		const cells = (handle: string) =>
+			within(
+				table
+					.getByRole("rowheader", { name: new RegExp(handle) })
+					.closest("tr") as HTMLElement,
+			)
+				.getAllByRole("cell")
+				.map((cell) => cell.textContent);
+		expect(cells("Forgetop").slice(1, 3)).toEqual(["221", perMinute[0]]);
+		expect(cells("Forgesupport").slice(1, 3)).toEqual(["28", perMinute[1]]);
+	},
+);
+
+test("without a CS the table shows a dash", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "All stats" }));
+	const table = within(
+		await screen.findByRole("table", { name: "Map 1 stats" }),
+	);
+	const row = table.getByRole("rowheader", { name: /Forgetop/ }).closest("tr");
+	const cells = within(row as HTMLElement)
+		.getAllByRole("cell")
+		.map((cell) => cell.textContent);
+	expect(cells.slice(1, 3)).toEqual(["—", "—"]);
+});
+
 // Each team heads its own group, with the labels over its own players.
 test("the damage block groups the teams under a header with logo, name and labels", async () => {
 	await renderInLocale(

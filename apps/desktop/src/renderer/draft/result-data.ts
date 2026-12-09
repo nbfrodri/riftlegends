@@ -15,6 +15,8 @@ type Event = Extract<Fact, { type: "match.event" }>;
 type PlayerLine = Ended["players"][number] & {
 	side: "blue" | "red";
 	role: Role;
+	/** CS at the nexus' second, from the map's last snapshot (#1174). */
+	cs?: number;
 };
 
 /** A game read from `match.view`: nothing here is computed from the simulation. */
@@ -72,13 +74,18 @@ export function readGame(view: MatchView): GameResult | null {
 	if (started?.type !== "match.started" || ended?.type !== "match.ended") {
 		return null;
 	}
-	const lines = ended.players.map((player, i) => ({
-		...player,
-		side: i < ROLES.length ? ("blue" as const) : ("red" as const),
-		role: ROLES[i % ROLES.length] as Role,
-	}));
-	const events = view.facts.filter((f) => f.type === "match.event");
 	const last = view.snapshots.at(-1);
+	const csOf = new Map(last?.players.map((p) => [p.player, p.cs]));
+	const lines = ended.players.map((player, i) => {
+		const cs = csOf.get(player.player);
+		return {
+			...player,
+			side: i < ROLES.length ? ("blue" as const) : ("red" as const),
+			role: ROLES[i % ROLES.length] as Role,
+			...(cs !== undefined && { cs }),
+		};
+	});
+	const events = view.facts.filter((f) => f.type === "match.event");
 	const killsOf = (side: "blue" | "red") =>
 		lines.filter((l) => l.side === side).reduce((n, l) => n + l.kills, 0);
 	return {
@@ -110,6 +117,10 @@ export const eventClock = (event: { minute: number; second: number }) =>
 
 /** Per 10,000, as a whole percentage. */
 export const percent = (share: number) => Math.round(share / 100);
+
+/** CS per minute of a player in a game, with one decimal (#1174). */
+export const csPerMinute = (cs: number, duration: number) =>
+	duration > 0 ? Math.round((cs * 600) / duration) / 10 : 0;
 
 /** Damage per minute of a player in a game, whole numbers. */
 export const dpm = (damage: number, duration: number) =>

@@ -13,7 +13,7 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 | Desde el 26 (tardía) | Barón, anciano, peleas grandes y asedios |
 | Final | Cae un nexo; duración, bajas y estadísticas son consecuencia |
 
-Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
+Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, Matchups, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
 
 ## Qué decide una disputa
 
@@ -24,6 +24,7 @@ Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tip
 | Estado | Oro, dragones y alma, heraldo, barón, anciano, estructuras caídas, rachas |
 | Vivos | Solo cuentan los vivos: un muerto aporta 0 y un lado sin nadie pierde sin tirada |
 | Recursos | Ultis y hechizos listos de quien participa; al usarlos entran en recarga |
+| Nivel y objetos | Cada nivel y cada objeto de más sobre el rival de tu mismo rol suman un poco (ver [nivel y objetos](#nivel-y-objetos)) |
 | Mental y equipo | Temple, experiencia, resistencia, concentración, comunicación, shotcalling, inercia, adaptación y lado |
 | Plan | Ritmo, objetivos y riesgo |
 
@@ -40,8 +41,8 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | Línea | Líneas | Duelos y disputas de línea |
 | | Farming | Oro de línea aunque no gane duelos |
 | | Gestión de oleadas | Presión, splitpush y torres sin pelea |
-| | Presión de línea | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (en camino, #907) |
-| | Matchups | Cuánto aprovecha un matchup bueno o mitiga uno malo; en uno igualado no cuenta (en camino, #906) |
+| | Presión de línea | Oro de placas al ganar la línea y prioridad en ganks, dragón y larvas antes del minuto 14 |
+| | Matchups | Cuánto aprovecha un matchup bueno o mitiga uno malo, en su línea; en uno igualado no cuenta |
 | Mapa | Macro | Objetivos y rotaciones |
 | | Roaming | Influencia de mid y support en otras líneas |
 | | Visión | Cazadas y disputas de objetivos |
@@ -51,7 +52,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | | Mecánicas | Duelos y ejecución |
 | | Posicionamiento | Morir menos en las peleas |
 | | Agresividad | Más bajas a favor y en contra; más varianza |
-| | Escaramuzas | Ganks y peleas de 3 contra 3 o menos (en camino, #908) |
+| | Escaramuzas | Ganks y peleas pequeñas: con 3 o menos vivos en un lado o en la jungla antes del 20:00 |
 | Mental | Temple | Games decisivos y fases con presión |
 | | Resistencia mental | Tras dos derrotas seguidas |
 | | Experiencia | Presión de playoffs, finales e internacionales |
@@ -66,6 +67,9 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 - **Eslabón débil:** por debajo de 50, la comunicación cuenta el doble de lo que falta: un 30 cuenta como 10.
 - **Por jugador:** el temple del mid decide su duelo, no el del top. En jungla y ganks pesa sobre todo el jungla.
 - **Ejemplo:** un mid con temple 30 en un game decisivo pierde en su duelo lo mismo que si tuviera unos 8 puntos menos de Líneas.
+- **Presión de línea:** quien gana una disputa de línea cobra más oro cuanta más presión tiene: con 50, 62 de oro; cada punto por encima suma 4 y cada uno por debajo resta 4. Además, su línea le da prioridad hasta la siguiente disputa: antes del minuto 14, en ganks, dragón y larvas, cada laner vivo con prioridad suma según su presión. **Ejemplo:** un mid con 80 lleva unos 330 de oro más en el minuto 14 que con 40. En el registro de la partida sale como «la presión de línea».
+- **Matchups:** cuenta más cuanto más desigual es el matchup de su campeón. Con un matchup igualado no hace nada; con uno muy desigual, gana la línea quien mejor lo conoce, vaya ganando el matchup o perdiéndolo. **Ejemplo:** en un matchup claro (6 de un máximo de 14), un mid con 80 en Matchups gana 4 o 5 disputas de línea más de cada 100 que con 40. En el registro de la partida sale como «el conocimiento del matchup».
+- **Escaramuzas:** cuentan en los ganks, sobre todo las del jungla, y en las peleas pequeñas: si un lado tiene 3 o menos vivos, o si la pelea es en la jungla antes del 20:00, mira las Escaramuzas de los vivos en lugar de Peleas en equipo. En el resto de peleas, al revés. **Ejemplo:** un jungla con 80 gana unos 3 ganks más de cada 100 que con 40. En el registro de la partida sale como «las escaramuzas».
 
 ## Mental y serie
 
@@ -87,7 +91,16 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 - **Torres** ([plan 38](../plans/38-estructuras-economia-y-cierre.md)): las exteriores aguantan hasta el minuto 15, como en el parche 26.01, y la primera cae hacia el 16:00. Cada torre tarda según su vida y sus resistencias, y los asedios se acortan según avanza la partida. Un asedio que no acaba antes de que vuelvan los defensores no se empieza.
 - **Cerrar:** las torres del nexo y el nexo solo caen con el rival a dos defensores vivos o menos; con el barón activo (menos en su último minuto) y cinco jugadores contra tres, también a tres. El primer inhibidor cae con el rival a dos vivos o menos, y a tres solo con cinco contra tres. Antes del minuto 21 no cae ninguno. Con un inhibidor caído, el ganador siempre sigue a por la base y los súbditos grandes dejan que sus empujes abran el nexo aunque haya defensores. Por eso, cuando un equipo rompe la base, la partida suele acabar en pocos minutos.
 - **Oro de las estructuras:** todas las torres dan el mismo oro, y el inhibidor, algo menos que una torre; lo cobra casi siempre el que acaba la partida, así que el ganador casi nunca termina por detrás en oro.
-- **Tiempo de muerte:** la fórmula real del juego según el nivel y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
+- **Tiempo de muerte:** la fórmula real del juego según el nivel del caído y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
+
+### Nivel y objetos
+
+Cada jugador sube de nivel con su experiencia, hasta el 18, y compra objetos con su oro.
+
+- **Experiencia:** la gana cada minuto que está vivo, más en las calles que en la jungla y mucho menos el support. Las bajas y asistencias dan más cuanto más nivel tiene el caído, y cada objetivo da experiencia a los cinco del equipo que lo toma. El top suele ir el primero y el support, el último.
+- **Objetos:** seis por jugador, elegidos al empezar según su campeón: el de su clase (crítico, luchador, mago, tanque o apoyo) y botas. Armadura o resistencia mágica si el rival hace el 60 % de su daño de un tipo, y un antisanación, el del primer carry, contra un encantador. Tiene los que ya ha pagado con el oro ganado hasta el último minuto completo.
+- **En la disputa:** cada nivel de más sobre el rival de su rol suma el 0,25 % de lo que vale ese jugador, y cada objeto de más, el 0,5 %. Salen como «Niveles» y «Objetos» en el desglose. Es poco a propósito: la ventaja de oro ya cuenta aparte, y con más la ventaja final de oro pasaría de la de los pros.
+- **Ulti:** se desbloquea en el nivel 6 y sube de rango en el 11 y el 16; sus objetos acortan la recarga.
 
 ### Objetivos
 
@@ -135,11 +148,12 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
 | Cara a cara | K/D/A, CS, oro, visión; los hechizos a color si están listos o con los segundos que faltan, y el icono de la ulti del campeón sobre su foto (en gris si está en recarga; los segundos, al pasar el ratón) | Antes de un objetivo, mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
-| Resultado | K/D/A, oro, daño, visión, participación y **nota** de 0 a 100 | Quién rindió |
+| Resultado | K/D/A, CS y CS por minuto, oro, daño, visión, participación y **nota** de 0 a 100 | Quién rindió |
 | Diferencias por rol | Puntos de nota y oro de cada rol frente a su rival | Qué línea perdiste |
 | Gráfico de oro | La ventaja de oro minuto a minuto, con cada equipo nombrado en su mitad (azul arriba, rojo abajo), y los robos de objetivo si los hubo | Cuándo se decidió el mapa: una subida brusca es una pelea o un objetivo ganado |
 
 - **Nota:** escala común por rol; 0 y 100 son los percentiles 10 y 90 de los pros y 60 es una partida media. Cada rol pesa lo suyo: el ADC y el mid, daño, bajas y muertes; el support, participación, asistencias, muertes y visión.
+- **CS:** la simulación lleva el oro que farmea cada jugador y lo pasa a súbditos y monstruos. Un minuto de farmeo de su rol vale el CS por minuto medio de los pros: top 8,5, jungla 7, mid 9, ADC 10 y support 1,1. Morir quita el farmeo de esos segundos y ganar las disputas de la línea lo sube; las bajas dan oro, pero no CS. Un ADC que muere poco y gana su línea ronda los 10 por minuto; uno que muere mucho se queda en 9,3.
 - **Bajas y daño:** dependen del rol y del tipo de campeón, con las cifras de los pros. Un tanque remata poco y hace poco daño aunque juegue top (13,5 % de las bajas de su equipo frente al 18,3 % de la media del top); un asesino o un carry rematan más; un support mago hace más daño que un enchanter (9,3 % frente a 6,7 %). En línea, un tanque gana la línea sin rematar más a menudo. El ADC gana cuota de daño cuanto más dura la partida (unos 4 puntos más en partidas de 34 min que en las de menos de 28); el top y el support la pierden.
 - En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado, también en el resultado del mapa y de la serie.
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.

@@ -1,13 +1,9 @@
-import {
-	type MatchEvent,
-	ROLES,
-	type Role,
-	type Side,
-} from "@rift-legends/contracts";
+import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
+import { priorityPoints } from "../lane-pressure";
 import { nexusTowersDown, rebuiltNexusTowers } from "../map-state";
 import {
 	type LivingMental,
@@ -21,21 +17,21 @@ import {
 	downOf,
 	numbersPoints,
 	presenceOf,
+	smallFight,
 	upAt,
 	type Weights,
 	weightsOf,
 } from "../presence";
 import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
-import { spellsIn } from "../spells";
+import { joined, spellsIn } from "../spells";
+import { spikesIn } from "../spikes";
 import { LANES, type Lane, type MatchState, SOUL } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
+import { type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
-
-/** The resources of the players of a contest, as the event records them. */
-type Resources = Pick<MatchEvent, "spent" | "onCooldown">;
 
 /** Points of each buff in the contests it helps. Balance constants. */
 const DRAGON_POINTS = 20_000;
@@ -85,6 +81,8 @@ function strength(
 	/** Second of the game the contest is played at. */
 	at: number,
 	lane?: Lane,
+	/** A fight with 3 or fewer up on the shorter side (#908). */
+	small = false,
 ) {
 	const { profile } = state.context[side];
 	const phase = phaseOf(state.minute);
@@ -96,10 +94,10 @@ function strength(
 	for (const part of [profile.contests[contest], profile.phases[phase]]) {
 		for (const { key, points } of staticCauses(part)) add(key, points);
 	}
+	const live = (part: Contest | typeof phase) =>
+		liveCauses(profile, part, weights, up, small);
 	for (const part of [contest, phase] as const) {
-		for (const { key, points } of liveCauses(profile, part, weights, up)) {
-			add(key, points);
-		}
+		for (const { key, points } of live(part)) add(key, points);
 	}
 	const { form, mental } = state.context[side];
 	add("form", formIn(form, weights, up));
@@ -107,6 +105,10 @@ function strength(
 		for (const { key, points } of scored?.causes ?? []) add(key, points);
 	}
 	for (const { key, points } of mind.causes) add(key, points);
+	// Priority of the lanes, to move before minute 14 (#907).
+	const priority =
+		phase === "early" ? priorityPoints(state, side, contest, weights, up) : 0;
+	if (priority > 0) add("lanePressure", priority);
 	const players = state.context[side].players;
 	const involved =
 		contest === "lane" && lane
@@ -173,6 +175,8 @@ export function edge(
 	extra: Partial<Record<Side, MatchCause | undefined>> = {},
 	lane?: Lane,
 	at = gameSecond(state.minute > 0 ? state.minute : 1, 0),
+	/** Where a fight is played: the jungle makes it small before 20:00 (#908). */
+	zone?: string,
 ): Edge {
 	const weights = weightsOf(state.context.rules, contest, lane);
 	const up = upAt(state, at);
@@ -200,8 +204,19 @@ export function edge(
 		blue: livingMental(state.context.blue.mental, weights, up.blue),
 		red: livingMental(state.context.red.mental, weights, up.red),
 	};
+	const small = smallFight(contest, up, at, zone);
 	const strengthOf = (side: Side) =>
-		strength(state, side, contest, weights, up[side], minds[side], at, lane);
+		strength(
+			state,
+			side,
+			contest,
+			weights,
+			up[side],
+			minds[side],
+			at,
+			lane,
+			small,
+		);
 	const blue = strengthOf("blue");
 	const red = strengthOf("red");
 	// Communication counts in the contest and in the phase it is played in (#768).
@@ -228,6 +243,10 @@ export function edge(
 		const points = (blue.get(key) ?? 0) - (red.get(key) ?? 0);
 		if (points !== 0) causes.push({ key, points });
 	}
+	// Both compositions, already a margin and under their cap (#350, #351).
+	if (contest !== "lane" && contest !== "jungle") {
+		causes.push(...state.context.composition[contest][phaseOf(state.minute)]);
+	}
 	const gold = goldLead(state.blue.paid, state.red.paid, state.context.rules);
 	const experience =
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;
@@ -242,7 +261,7 @@ export function edge(
 		causes.push({ key: "ultimates", points: ultimates.points });
 	}
 	const spells = spellsIn(state, contest, weights, up, at, lane);
-	causes.push(...spells.causes);
+	causes.push(...spells.causes, ...spikesIn(state, contest, weights, up));
 	const total = causes.reduce((sum, c) => sum + c.points, 0);
 	// Both teams affect how decisive the contest is, independently of who leads.
 	const risk = (side: Side) => {
@@ -264,28 +283,6 @@ export function edge(
 		}),
 	};
 }
-
-/** The ultimates' list and the spells' of each side, or nothing when both are empty. */
-function joined<T, U>(
-	ults: Record<Side, T[]> | undefined,
-	spells: Record<Side, U[]>,
-): Record<Side, (T | U)[]> | undefined {
-	const blue = [...(ults?.blue ?? []), ...spells.blue];
-	const red = [...(ults?.red ?? []), ...spells.red];
-	return blue.length + red.length > 0 ? { blue, red } : undefined;
-}
-
-/** The fields of an event about the resources of a contest, when it has any. */
-export const used = ({
-	spent,
-	onCooldown,
-}: {
-	readonly spent?: Resources["spent"] | undefined;
-	readonly onCooldown?: Resources["onCooldown"] | undefined;
-}) => ({
-	...(spent ? { spent } : {}),
-	...(onCooldown ? { onCooldown } : {}),
-});
 
 /** The winner's chance and causes, seen from the winner. */
 export function outcome(result: Edge, winner: Side) {

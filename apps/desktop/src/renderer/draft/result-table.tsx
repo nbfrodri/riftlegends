@@ -5,7 +5,7 @@ import { type Stat, StatIcon } from "../assets/stat-icon";
 import { ChampionPortrait } from "./champion-portrait";
 import { MultikillBadge, StealBadge } from "./result-badges";
 import { ResultCrest } from "./result-crest";
-import { dpm, type GameResult, percent } from "./result-data";
+import { csPerMinute, dpm, type GameResult, percent } from "./result-data";
 import {
 	championLabel,
 	playerProfile,
@@ -15,12 +15,15 @@ import {
 
 const statIcons = {
 	kda: "kda",
+	cs: "cs",
 	gold: "gold",
 	damage: "damage",
 } as const satisfies Record<string, Stat>;
 
 const COLUMNS = [
 	"kda",
+	"cs",
+	"csm",
 	"gold",
 	"damage",
 	"dpm",
@@ -81,6 +84,10 @@ export function StatsTable({
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
 	const grouped = new Intl.NumberFormat(i18n.language);
+	const tenths = new Intl.NumberFormat(i18n.language, {
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+	});
 	return (
 		<table
 			aria-label={t("draft.result.stats.name", { game: game.game })}
@@ -138,6 +145,14 @@ export function StatsTable({
 								</th>
 								<td className="px-1.5 py-1 text-center">
 									{line.kills}/{line.deaths}/{line.assists}
+								</td>
+								<td className="px-1.5 py-1 text-center">
+									{line.cs === undefined ? "—" : grouped.format(line.cs)}
+								</td>
+								<td className="px-1.5 py-1 text-center">
+									{line.cs === undefined
+										? "—"
+										: tenths.format(csPerMinute(line.cs, game.duration))}
 								</td>
 								<td className="px-1.5 py-1 text-center">
 									{grouped.format(line.gold)}

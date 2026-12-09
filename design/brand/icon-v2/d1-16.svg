@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-labelledby="name">
+	<title id="name">Relevo</title>
+	<rect width="16" height="16" rx="3" fill="#101420"/>
+	<path fill="#88d6ff" d="M2 3 H10 C15 3 15 10 10 10 H9 L6 7 H10 Q12 6 10 5 H6 L2 9 Z"/>
+	<path fill="#ff9eab" d="M2 11 L5 8 L11 14 H7 L5 12 V14 H2 Z"/>
+</svg>

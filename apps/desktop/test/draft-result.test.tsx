@@ -183,8 +183,13 @@ describe("game result (U9)", () => {
 			.getAllByRole("row")
 			.filter((row) => within(row).queryAllByRole("cell").length > 0);
 		expect(rows).toHaveLength(10);
+		// #1174: CS comes from the map at the nexus' second, CS/min with a decimal.
+		const csOf = new Map(
+			match.snapshots.at(-1)?.players.map((p) => [p.player, p.cs]),
+		);
 		ended.players.forEach((p, i) => {
 			const row = rows[i] as HTMLElement;
+			const cs = csOf.get(p.player) ?? -1;
 			expect(
 				within(within(row).getByRole("rowheader")).getByText(
 					handleOf(p.player) as string,
@@ -201,6 +206,8 @@ describe("game result (U9)", () => {
 					.map((c) => c.textContent),
 			).toEqual([
 				`${p.kills}/${p.deaths}/${p.assists}`,
+				grouped(cs),
+				(Math.round((cs * 600) / ended.duration) / 10).toFixed(1),
 				grouped(p.gold),
 				grouped(p.damage),
 				grouped(Math.round((p.damage * 60) / ended.duration)),

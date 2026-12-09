@@ -25,18 +25,22 @@ En la ficha de campeón del draft, «Planes» dice a qué identidades aporta.
 
 Fases de la partida: **temprana** hasta el minuto 14, **media** del 14 al 25 y **tardía** desde el 26.
 
-| Gana | Contra | En qué jugadas y cuándo | Por qué |
-| --- | --- | --- | --- |
-| Engage / wombo | Poke / asedio | Pelea y objetivo | La entrada cierra la distancia antes del desgaste |
-| Poke / asedio | Front-to-back | Objetivo y asedio | El alcance desgasta la primera línea |
-| Front-to-back | Engage / wombo | Pelea y objetivo | Primera línea y protección frenan la iniciación |
-| Front-to-back | Dive | Pelea | El protector cubre al carry (el doble con dos protectores) |
-| Dive | Poke / asedio | Pelea | Varios atacantes alcanzan la retaguardia |
-| Split 1-3-1 | Engage, front-to-back o poke | Asedio | Obliga a dividirse; no vale si el top y el mid rivales cubren los dos laterales |
-| Pick | Split 1-3-1 | Pelea y objetivo, desde la fase media | Atrapa al campeón aislado |
-| Pick | Cualquiera sin visión | Objetivo, desde la fase media | Emboscada sin cobertura |
-| Tempo temprano | Escalado tardío | Objetivo y asedio, fase temprana | Sus picos llegan antes |
-| Escalado tardío | Tempo temprano | Objetivo y asedio, fase tardía | Toma el relevo; en la fase media, nadie |
+| Gana | Contra | En qué jugadas y cuándo | Por qué | Partidas más de cada 100 |
+| --- | --- | --- | --- | ---: |
+| Engage / wombo | Poke / asedio | Pelea y objetivo | La entrada cierra la distancia antes del desgaste | unas 3 |
+| Poke / asedio | Front-to-back | Objetivo y asedio | El alcance desgasta la primera línea | unas 2 |
+| Front-to-back | Engage / wombo | Pelea y objetivo | Primera línea y protección frenan la iniciación | 1 |
+| Front-to-back | Dive | Pelea | El protector cubre al carry (el doble con dos protectores) | 1; unas 2,5 con dos protectores |
+| Dive | Poke / asedio | Pelea | Varios atacantes alcanzan la retaguardia | unas 2 |
+| Split 1-3-1 | Engage, front-to-back o poke | Asedio | Obliga a dividirse; no vale si el top y el mid rivales cubren los dos laterales | unas 2 |
+| Pick | Split 1-3-1 | Pelea y objetivo, desde la fase media | Atrapa al campeón aislado | unas 2 |
+| Pick | Cualquiera sin visión | Objetivo, desde la fase media | Emboscada sin cobertura | casi nada |
+| Tempo temprano | Escalado tardío | Objetivo y asedio, fase temprana | Sus picos llegan antes | casi nada |
+| Escalado tardío | Tempo temprano | Objetivo y asedio, fase tardía | Toma el relevo; en la fase media, nadie | 1 |
+
+**Partidas más de cada 100:** a igualdad de jugadores, cuántas partidas más gana la composición favorecida que si el cruce no contara, con las dos identidades como principales. Es poco a propósito: en el pro, el estilo de la composición se nota mucho menos que los jugadores (2.378 partidas de 2026, [plan 41](../plans/41-escala-de-composiciones.md)). Los cruces de objetivo o de los primeros minutos deciden poco la partida.
+
+Cada cruce pesa según lo claro que sea el plan: una identidad principal sola cuenta entera; con secundaria, la principal cuenta el 75 % y la secundaria el 25 %. **Ejemplo en puntos internos:** engage contra poke vale 4,5 puntos base en pelea y objetivo, que la partida multiplica por 8 (+36); si tu engage es solo tu secundaria, +1,1 base (+9).
 
 **Ejemplo:** el rival ya tiene tres campeones de poke. Si cierras un engage con daño en área, ganas sus peleas por objetivo. Si en cambio armas un front-to-back, su poke te desgasta antes de cada dragón.
 
@@ -50,9 +54,22 @@ Fases de la partida: **temprana** hasta el minuto 14, **media** del 14 al 25 y *
 | **Desgaste temprano** | Desde el minuto 20, cada campeón de pico temprano resta si su equipo no ha sacado al menos un 5 % de ventaja de oro, más cada minuto hasta el 30 | Una composición temprana tiene que convertir pronto |
 | **Counters de línea** | Además del cruce de equipo, cada línea tiene su matchup | Se ven en la ficha del campeón |
 
+**Ejemplos de mezcla de daño y control** (en puntos internos):
+
+| Situación | Efecto |
+| --- | ---: |
+| 50 % físico y 50 % mágico, contra cualquier rival | 0 |
+| 70 % físico contra cinco tanques | −0,43 en pelea, objetivo y asedio |
+| Todo mágico contra cinco tanques | −3 en pelea, objetivo y asedio |
+| Todo mágico contra un rival sin primera línea | 0 |
+| Dos campeones con CC fiable contra dos carries inmóviles sin protector | +3 en pelea |
+| Lo mismo, con un protector rival | +2,25 en pelea |
+
+Cada campeón cuenta según el daño que suele hacer su rol: el daño del ADC pesa más que el del support.
+
 ## Cuánto pesa (no se ve en pantalla)
 
-Los efectos de composición tienen topes para que el draft importe sin decidir solo la partida. En puntos internos del plan 08:
+Los efectos de composición tienen topes para que el draft importe sin decidir solo la partida. En puntos base del plan 08; después de los topes, el cruce de identidades se multiplica por 8 ([plan 41](../plans/41-escala-de-composiciones.md)) y el resto queda igual:
 
 | Efecto | Tope |
 | --- | ---: |
@@ -68,6 +85,6 @@ Los efectos de composición tienen topes para que el draft importe sin decidir s
 | --- | --- |
 | Ficha de campeón (clic derecho o I) | Daño, curva de poder, arquetipos, CC, movilidad, primera línea los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
 | Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas» |
-| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño» |
+| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro» |
 
 Siguiente: [cómo se decide una partida](partida.md).

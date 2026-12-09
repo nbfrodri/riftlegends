@@ -206,3 +206,13 @@ export function spellsIn(
 		onCooldown: { blue: blue.onCooldown, red: red.onCooldown },
 	};
 }
+
+/** The ultimates' list and the spells' of each side, or nothing when both are empty. */
+export function joined<T, U>(
+	ults: Record<Side, T[]> | undefined,
+	spells: Record<Side, U[]>,
+): Record<Side, (T | U)[]> | undefined {
+	const blue = [...(ults?.blue ?? []), ...spells.blue];
+	const red = [...(ults?.red ?? []), ...spells.red];
+	return blue.length + red.length > 0 ? { blue, red } : undefined;
+}

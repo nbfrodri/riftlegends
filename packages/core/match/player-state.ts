@@ -5,8 +5,9 @@ import {
 	type Side,
 	type Spell,
 } from "@rift-legends/contracts";
-import { levelAt, respawnTime } from "./death-timer";
+import { respawnTime } from "./death-timer";
 import type { Slot } from "./economy";
+import { levelIn } from "./experience";
 import type { MatchState } from "./state";
 
 /**
@@ -95,11 +96,8 @@ export function timeDeaths(state: MatchState, event: MatchEvent): MatchEvent {
 			const slot = slots.get(kill.victim);
 			if (!slot) return kill;
 			const second = killSecond(event, kill);
-			const level = levelAt(
-				rules.levelCurve,
-				ROLES[slot.index] as Role,
-				second,
-			);
+			// The victim's own level as the event comes (#338).
+			const level = levelIn(state, slot.side, ROLES[slot.index] as Role);
 			return {
 				...kill,
 				respawnAt: respawnTime(rules.deathTimer, level, second),
