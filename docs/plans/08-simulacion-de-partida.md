@@ -111,11 +111,11 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 | Mapa | Visión (`vision`) | Picks y disputas de objetivos |
 | Mapa | Anticipación (`anticipation`) | Leer el mapa y al jungla rival: esquivar ganks y contragankear |
 | Mapa | Control de objetivos (`objectiveControl`) | Asegurar y robar dragones y barones |
-| Pelea | Peleas en equipo (`teamfight`) | Peleas grandes (4 o 5 vivos en cada lado) y asedios |
+| Pelea | Peleas en equipo (`teamfight`) | Peleas grandes y asedios |
 | Pelea | Mecánicas (`mechanics`) | Duelos y ejecución |
 | Pelea | Posicionamiento (`positioning`) | Morir menos en las peleas |
 | Pelea | Agresividad (`aggression`) | Más kills a favor y en contra; más varianza (#172) |
-| Pelea | Escaramuzas (`skirmishing`) | Ganks y peleas pequeñas: con 3 o menos vivos en el lado más corto, la pelea cuenta Escaramuzas en lugar de Peleas en equipo (plan 34, #908) |
+| Pelea | Escaramuzas (`skirmishing`) | Ganks y peleas pequeñas (3 o menos vivos en el lado más corto, o en la jungla antes del 20:00): ahí cuenta Escaramuzas en lugar de Peleas en equipo (plan 34, #908) |
 | Mental | Temple (`composure`) | Sus disputas en games decisivos y fases con presión (F7; por jugador desde #767) |
 | Mental | Resistencia mental (`resilience`) | Sus disputas tras dos derrotas seguidas (F8; por jugador desde #767) |
 | Mental | Experiencia (`experience`) | Sus disputas bajo la presión de la fase (F9; por jugador desde #767) |
