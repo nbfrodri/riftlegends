@@ -142,13 +142,15 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 
 - **Cómo:** la mensual, una instantánea tomada en un worker (`serialize()` de `node:sqlite`) y escrita en partes de 1 MB con `datasync` (#1200); la de seguridad, `VACUUM INTO`; exportar sigue con `backup()`.
 - **Cuándo:** al cruzar el primer día de un mes del juego (B1) y antes de cada operación que reemplaza el fichero (B2).
-- **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). Con varios años, el tamaño crece; se revisa en la Fase 6.
+- **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). Con varios años, el tamaño crece; se revisa en la Fase 6. La memoria de la copia mensual también crece con la carrera (unas 2 veces el fichero): [#1417](https://github.com/nbfrodri/riftlegends/issues/1417).
 
 **Hecho en #808** (`packages/persistence/backups.ts`):
 
 - **Mensuales:** las hace la carrera que abre o crea `CareerLibrary`. Tras cada `save`, si la fecha del juego guardada (la del estado, no el reloj) está en otro mes, empieza una copia `month-<AAAA-MM>` del mes al que llega. Un comando que cruza dos meses hace una sola. Se borran las que pasan de 3, por orden de nombre.
 - La copia (desde #1200, `snapshot.ts`): un worker abre la carrera con su propia conexión de solo lectura y la serializa (`serialize()`); después se escribe en partes de 1 MB, cada una con `datasync`, en el temporal del helper atómico, que la sincroniza y la renombra. Termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usa antes de restaurar.
 - **Por qué por partes (#1200):** con `backup()` la copia dejaba decenas de MB sin escribir y el `fsync` del siguiente comando esperaba detrás: de 200 a 650 ms en el runner de `bench.yml`. Escribiendo y sincronizando 1 MB cada vez, un comando espera como mucho una parte. Coste: mientras dura, la copia ocupa en memoria unas 2 veces el fichero (unos 140 MB con una carrera de un año, 64 MB).
+- **Si la carrera se cierra durante la copia**, la copia termina igual. Mientras el worker lee (lo que tarda `serialize()`, unos 50 ms con 64 MB), el checkpoint del cierre no puede vaciar el log, así que pueden quedar `-wal` y `-shm` junto a la carrera; se leen al reabrirla y el siguiente cierre los recoge.
+- **Si el worker no consigue leer en 5 s** (`SQLITE_BUSY`, otra conexión tiene la carrera bloqueada), la copia falla como cualquier otra: va a `onCopyError`, no queda temporal y el mes siguiente se copia otra vez. No es culpa del disco, así que no se avisa al jugador como fallo de guardado.
 - V2 lo mide `backups.bench` (cifras en el [plan 13, §7](13-persistencia.md#7-medidas-720)).
 - Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`).
 - **Copia de seguridad:** `open` la hace (desde #809 se llama `safety-migrate`) con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
