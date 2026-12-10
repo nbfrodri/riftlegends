@@ -89,7 +89,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | ID | Comportamiento |
 | --- | --- |
 | V1 | `careers.list` con 20 carreras de un año tarda menos de 500 ms |
-| V2 | Una copia mensual de una carrera de 64 MB no retrasa el siguiente comando más de 100 ms (copia por pasos, `rate` de `backup()`) |
+| V2 | Una copia mensual de una carrera de 64 MB no retrasa el siguiente comando más de 100 ms (instantánea en un worker y escritura en partes sincronizadas, #1200) |
 
 ### E2E (`_electron`)
 
@@ -140,14 +140,16 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 
 ### Copias
 
-- **Cómo:** `backup(db, path, { rate })` de `node:sqlite` (Node 22.16 o posterior; la app usa Node 26). Copia por pasos sin bloquear la base y sirve tal cual para exportar (consultado con Context7).
+- **Cómo:** la mensual, una instantánea tomada en un worker (`serialize()` de `node:sqlite`) y escrita en partes de 1 MB con `datasync` (#1200); la de seguridad, `VACUUM INTO`; exportar sigue con `backup()`.
 - **Cuándo:** al cruzar el primer día de un mes del juego (B1) y antes de cada operación que reemplaza el fichero (B2).
 - **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). Con varios años, el tamaño crece; se revisa en la Fase 6.
 
 **Hecho en #808** (`packages/persistence/backups.ts`):
 
 - **Mensuales:** las hace la carrera que abre o crea `CareerLibrary`. Tras cada `save`, si la fecha del juego guardada (la del estado, no el reloj) está en otro mes, empieza una copia `month-<AAAA-MM>` del mes al que llega. Un comando que cruza dos meses hace una sola. Se borran las que pasan de 3, por orden de nombre.
-- La copia es `backup()` con 256 páginas por paso (cerca de 1 MB) y termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usará antes de restaurar. V2 medido el 02-12 con 64 MB: la copia tarda 1,4-1,7 s y el peor comando durante la copia va 35-47 ms más lento.
+- La copia (desde #1200, `snapshot.ts`): un worker abre la carrera con su propia conexión de solo lectura y la serializa (`serialize()`); después se escribe en partes de 1 MB, cada una con `datasync`, en el temporal del helper atómico, que la sincroniza y la renombra. Termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usa antes de restaurar.
+- **Por qué por partes (#1200):** con `backup()` la copia dejaba decenas de MB sin escribir y el `fsync` del siguiente comando esperaba detrás: de 200 a 650 ms en el runner de `bench.yml`. Escribiendo y sincronizando 1 MB cada vez, un comando espera como mucho una parte. Coste: mientras dura, la copia ocupa en memoria unas 2 veces el fichero (unos 140 MB con una carrera de un año, 64 MB).
+- V2 lo mide `backups.bench` (cifras en el [plan 13, §7](13-persistencia.md#7-medidas-720)).
 - Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`).
 - **Copia de seguridad:** `open` la hace (desde #809 se llama `safety-migrate`) con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
 - Cada copia se escribe con la escritura atómica común (#973): un temporal con nombre único en la misma carpeta, `fsync` y renombrado. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
