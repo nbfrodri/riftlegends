@@ -316,13 +316,22 @@ async function addMinimap(
 	upscale: MinimapUpscale,
 ) {
 	const path = await cachePath(target, "manifest.json");
-	const manifest = await readJson(path, manifestLimit);
-	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
+	const read = await readJson(path, manifestLimit);
+	if (!isRecord(read) || !isRecord(read.files)) return;
+	// The manifest first forgets the old minimaps: each new one is written
+	// over its file, and a cut halfway must not leave a listed file whose
+	// digest no longer matches, which would invalidate the whole cache.
+	const { minimap: _old, ...manifest } = read;
+	const files = Object.fromEntries(
+		Object.entries(read.files).filter(([file]) => !file.startsWith("map/")),
+	);
+	await writeJson(path, { ...manifest, files });
+	await syncDirectory(target);
 	const minimaps = await downloadMinimaps(target, version, transport, upscale);
 	await writeJson(path, {
 		...manifest,
 		minimap: minimapGeneration,
-		files: { ...manifest.files, ...minimaps },
+		files: { ...files, ...minimaps },
 	});
 	await syncDirectory(target);
 }
