@@ -85,6 +85,14 @@ function unfilter(raw: Buffer, height: number, stride: number, bpp: number) {
 	return out;
 }
 
+/** Width and height from the header alone, without inflating anything. */
+export function pngSize(bytes: Buffer) {
+	for (const { type, data } of chunks(bytes))
+		if (type === "IHDR" && data.length === 13)
+			return { width: data.readUInt32BE(0), height: data.readUInt32BE(4) };
+	throw new Error("PNG without IHDR");
+}
+
 export function decodePng(bytes: Buffer): RgbaImage {
 	let header: Buffer | undefined;
 	let palette: Buffer | undefined;

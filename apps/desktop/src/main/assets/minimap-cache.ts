@@ -1,14 +1,27 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { maxImageBytes, minimapFiles } from "./catalog";
+import { maxImageBytes, maxMinimapBytes, minimapFiles } from "./catalog";
 import { cachePath, type Digest, readBytes, writeBytes } from "./disk";
 import { downloadFile } from "./download";
 import { upscaleMinimap } from "./minimap-upscale";
-import { decodePng, encodePng } from "./png";
+import { decodePng, encodePng, pngSize } from "./png";
 import { type AssetTransport, NetworkUnavailable } from "./transport";
 
 /** Turns a downloaded minimap PNG into the one the match map shows (#1310). */
 export type MinimapUpscale = (png: Buffer) => Promise<Buffer>;
+
+/** The upstream minimap is 512×512: anything larger is not enlarged. */
+const maxUpscaleSide = 512;
+
+/** True for a PNG the upscale may take: square, and no larger than the minimap. */
+const upscalable = (png: Buffer) => {
+	try {
+		const { width, height } = pngSize(png);
+		return width === height && width > 0 && width <= maxUpscaleSide;
+	} catch {
+		return false;
+	}
+};
 
 /** In this thread; main runs it in a worker so the window never stalls. */
 export const upscaleHere: MinimapUpscale = async (png) =>
@@ -39,7 +52,13 @@ export async function downloadMinimaps(
 				maxImageBytes,
 			);
 			if (!raw) continue;
-			const bytes = await upscale(raw).catch(() => raw);
+			// Only a minimap-sized image is enlarged, and only a result within
+			// the cache's limit is kept; otherwise the download stays as it is.
+			const enlarged = upscalable(raw)
+				? await upscale(raw).catch(() => undefined)
+				: undefined;
+			const bytes =
+				enlarged && enlarged.length <= maxMinimapBytes ? enlarged : raw;
 			files[path] = await writeBytes(await cachePath(root, path, true), bytes);
 		}
 	} finally {
