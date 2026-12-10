@@ -16,7 +16,7 @@ import {
 // 20+ games × the axis reliability in the role × n / (n + 12). The primary is
 // the highest; the secondary, the best of another axis from 0.5.
 
-export type Metric =
+type Metric =
 	| ScoreboardMetric
 	| "gold14Share"
 	| "earlyDeaths"
