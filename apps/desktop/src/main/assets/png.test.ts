@@ -1,6 +1,6 @@
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { decodePng, encodePng, type RgbaImage } from "./png";
+import { decodePng, encodePng, pngSize, type RgbaImage } from "./png";
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
 	let c = n;
@@ -108,6 +108,38 @@ describe("PNG codec of the minimap (#1310)", () => {
 		expect(() =>
 			decodePng(handPng(1, 1, 2, [[0, 1, 2, 3]], [], { interlace: 1 })),
 		).toThrow();
+	});
+
+	it("takes the header only as the first chunk, and only once", () => {
+		const header = (side: number) => {
+			const body = Buffer.alloc(13);
+			body.writeUInt32BE(side, 0);
+			body.writeUInt32BE(side, 4);
+			body.set([8, 2, 0, 0, 0], 8);
+			return chunk("IHDR", body);
+		};
+		const small = handPng(1, 1, 2, [[0, 1, 2, 3]]);
+		const signature = small.subarray(0, 8);
+		const rest = small.subarray(8);
+		// A second header after a small one: a size check must not see 1×1
+		// while the decoder reads 20000×20000.
+		const twice = Buffer.concat([
+			signature,
+			rest.subarray(0, 25),
+			header(20_000),
+			rest.subarray(25),
+		]);
+		// Another chunk before the header.
+		const late = Buffer.concat([
+			signature,
+			chunk("tEXt", Buffer.from("a\0b")),
+			rest,
+		]);
+		for (const png of [twice, late]) {
+			expect(() => pngSize(png)).toThrow();
+			expect(() => decodePng(png)).toThrow();
+		}
+		expect(pngSize(small)).toEqual({ width: 1, height: 1 });
 	});
 
 	it("writes an RGBA image that reads back the same", () => {

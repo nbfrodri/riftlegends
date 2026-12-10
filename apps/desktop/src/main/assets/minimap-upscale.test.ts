@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { upscaleMinimap } from "./minimap-upscale";
-import type { RgbaImage } from "./png";
+import { upscaleMinimap, upscaleMinimapPng } from "./minimap-upscale";
+import { encodePng, type RgbaImage } from "./png";
 
 const art = [180, 140, 90] as const;
 const luma = (r: number, g: number, b: number) =>
@@ -69,5 +69,21 @@ describe("the minimap upscale, option B (#1310)", () => {
 		const copy = keyedDisc();
 		expect(upscaleMinimap(copy)).toEqual(out);
 		expect(copy).toEqual(keyedDisc());
+	});
+
+	it("refuses an image larger than the minimap or not square, before any plane", () => {
+		const blank = (width: number, height: number) => ({
+			width,
+			height,
+			data: new Uint8Array(width * height * 4),
+		});
+		expect(() => upscaleMinimap(blank(513, 513))).toThrow(/minimap size/);
+		expect(() => upscaleMinimap(blank(16, 8))).toThrow(/minimap size/);
+		// From the PNG, the size is checked before the image is even decoded.
+		expect(() => upscaleMinimapPng(encodePng(blank(600, 600)))).toThrow(
+			/minimap size/,
+		);
+		const png = upscaleMinimapPng(encodePng(keyedDisc()));
+		expect(png.readUInt32BE(16)).toBe(48);
 	});
 });
