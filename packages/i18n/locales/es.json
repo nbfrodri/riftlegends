@@ -898,6 +898,7 @@
 	"draft.coach.levelValue": "{{value}} / 5",
 	"draft.side.byDraw": "{{team}} ganó el sorteo y elige primero.",
 	"draft.side.byLoss": "{{team}} perdió el mapa anterior y elige primero.",
+	"draft.side.bySeed": "{{team}} es el mejor sembrado y elige primero.",
 	"draft.side.label": "Elección de {{team}}",
 	"draft.side.first": "Primer pick",
 	"draft.side.last": "Último pick",

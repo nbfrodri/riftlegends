@@ -195,6 +195,12 @@ function usePlayedGames(count: number): GameResult[] {
 	});
 }
 
+const PRIORITY_TEXT = {
+	draw: "draft.side.byDraw",
+	seed: "draft.side.bySeed",
+	loss: "draft.side.byLoss",
+} as const;
+
 export function SideScreen() {
 	const { t, i18n } = useTranslation();
 	const { view, options, mine, rules, send, present } = useDraftSession();
@@ -230,7 +236,7 @@ export function SideScreen() {
 	return (
 		<>
 			<p role="status" className="font-semibold">
-				{t(view.game === 1 ? "draft.side.byDraw" : "draft.side.byLoss", {
+				{t(PRIORITY_TEXT[view.priorityBy], {
 					team: teamName(options, priority),
 				})}
 			</p>

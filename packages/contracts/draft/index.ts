@@ -224,6 +224,8 @@ export const draftView = z.strictObject({
 		.nullable(),
 	/** The side choices of the current game, in order: priority first. */
 	choices: z.array(z.strictObject({ team: teamId, choice: sideChoice })),
+	/** Why the first of `choices` has the priority: game 1's draw or seed, or the last loss (#1297). */
+	priorityBy: z.enum(["draw", "seed", "loss"]),
 	/** The map side with first pick, once the draft has started. */
 	first: side.nullable(),
 	blue: sideView,

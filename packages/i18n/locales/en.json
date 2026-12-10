@@ -898,6 +898,7 @@
 	"draft.coach.levelValue": "{{value}} / 5",
 	"draft.side.byDraw": "{{team}} won the draw and chooses first.",
 	"draft.side.byLoss": "{{team}} lost the last game and chooses first.",
+	"draft.side.bySeed": "{{team}} is the better seed and chooses first.",
 	"draft.side.label": "Choice for {{team}}",
 	"draft.side.first": "First pick",
 	"draft.side.last": "Last pick",
