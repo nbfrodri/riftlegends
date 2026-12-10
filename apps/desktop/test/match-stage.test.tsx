@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
 	DraftSessionProvider,
 	useDraftSession,
@@ -12,13 +12,19 @@ import {
 } from "../src/renderer/settings/match-speed";
 import { renderWithDraftCore } from "./draft-core";
 
+// These tests read replay state and controls. Happy DOM cancels native
+// animations when the replay is skipped or replaced.
+vi.mock("@rift-legends/ui-kit/lib/use-reduced-motion", () => ({
+	useReducedMotion: () => true,
+}));
+
 beforeEach(() => {
 	localStorage.clear();
 	matchSpeed.get({ reload: true });
 });
 afterEach(cleanup);
 
-// Drive both coaches through the unfinished draft screen using the same session as the UI.
+// The fixture finishes the draft before showing the replay.
 function Series() {
 	const { view, options, send, setMine, presentation, present } =
 		useDraftSession();
@@ -51,12 +57,26 @@ function Series() {
 	);
 }
 
-test("plays once, reads game one while the core prepares game two, and continues to result", async () => {
-	const { api, sent } = await renderWithDraftCore(
+function renderSeries() {
+	return renderWithDraftCore(
 		<DraftSessionProvider>
 			<Series />
 		</DraftSessionProvider>,
+		undefined,
+		undefined,
+		undefined,
+		{
+			advanceAfter: (kind) =>
+				kind === "series.start" || kind === "draft.ai"
+					? (view) =>
+							view.phase === "result" ? null : { kind: "draft.ai", payload: {} }
+					: undefined,
+		},
 	);
+}
+
+test("plays once, reads game one while the core prepares game two, and continues to result", async () => {
+	const { api, sent } = await renderSeries();
 	await screen.findByRole("timer", {}, { timeout: 2500 });
 	expect(sent.filter((c) => c.kind === "match.play")).toHaveLength(1);
 	// The map tells when each pit's next objective spawns (#886), by the pit
@@ -91,11 +111,7 @@ const speed = (value: string) =>
 test("a Bo3 starts at the setting speed and keeps a changed one in game two", async () => {
 	localStorage.setItem(MATCH_SPEED_STORAGE_KEY, "4");
 	matchSpeed.get({ reload: true });
-	await renderWithDraftCore(
-		<DraftSessionProvider>
-			<Series />
-		</DraftSessionProvider>,
-	);
+	await renderSeries();
 	await screen.findByRole("timer", {}, { timeout: 2500 });
 	expect(speed("×4")).toBe(true);
 	fireEvent.click(screen.getByRole("radio", { name: "×16" }));
