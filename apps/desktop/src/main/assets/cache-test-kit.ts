@@ -33,6 +33,11 @@ export const spellIcons = {
 	smite: `${icons2d}/summoner_smite.png`,
 	teleport: `${icons2d}/summoner_teleport_new.png`,
 };
+/** The kill and gold icons of the feed (#1270): match history and floating text. */
+export const feedIcons = {
+	kill: "plugins/rcp-fe-lol-match-history/global/default/kills.png",
+	gold: "game/assets/ux/floatingtext/goldicon.png",
+};
 export const svg = (label: string) =>
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>${label}</title></svg>`;
 export const champion = {
