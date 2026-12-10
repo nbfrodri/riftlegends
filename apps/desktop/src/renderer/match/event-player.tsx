@@ -1,4 +1,5 @@
 import type { Role, Side } from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { ChampionPortrait } from "../draft/champion-portrait";
@@ -17,14 +18,27 @@ export interface EventPlayer extends LanePlayer {
 export function Participant({
 	player,
 	id,
+	truncate = false,
 }: {
 	player: EventPlayer | undefined;
 	id: string;
+	/** Cut a long handle to the line, whole in the tooltip (#1272). */
+	truncate?: boolean;
 }) {
 	const { t } = useTranslation();
 	if (!player) return <b>{id}</b>;
+	const name = (
+		<b
+			data-side={player.side}
+			className={`text-(--side) ${truncate ? "min-w-0 truncate" : ""}`}
+		>
+			{player.handle}
+		</b>
+	);
 	return (
-		<span className="inline-flex items-center gap-1 align-middle">
+		<span
+			className={`inline-flex items-center gap-1 align-middle ${truncate ? "min-w-0 [&>:not(b)]:shrink-0" : ""}`}
+		>
 			<GameRoleIcon
 				role={player.role}
 				size={20}
@@ -35,9 +49,7 @@ export function Participant({
 				label={player.championName}
 				size="line"
 			/>
-			<b data-side={player.side} className="text-(--side)">
-				{player.handle}
-			</b>
+			{truncate ? <Tooltip content={player.handle}>{name}</Tooltip> : name}
 		</span>
 	);
 }

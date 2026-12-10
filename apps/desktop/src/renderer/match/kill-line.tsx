@@ -87,11 +87,19 @@ export function KillLine({
 			<p
 				className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${feedLine}`}
 			>
-				<time className="text-muted tabular-nums">{clockTime(at)}</time>
-				<Participant player={players.get(killer)} id={killer} />
-				<FeedIcon kind="kill" />
-				<span className="sr-only">{t("draft.match.killVerb")}</span>
-				<Participant player={players.get(victim)} id={victim} />
+				{/* One line at 1280 and 1366: long handles are cut (#1272). */}
+				<span
+					data-kill-core
+					className="flex min-w-0 max-w-full flex-nowrap items-center gap-1"
+				>
+					<time className="shrink-0 text-muted tabular-nums">
+						{clockTime(at)}
+					</time>
+					<Participant player={players.get(killer)} id={killer} truncate />
+					<FeedIcon kind="kill" />
+					<span className="sr-only">{t("draft.match.killVerb")}</span>
+					<Participant player={players.get(victim)} id={victim} truncate />
+				</span>
 				{multikill && (
 					<strong
 						data-multikill
