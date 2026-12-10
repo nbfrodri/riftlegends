@@ -38,7 +38,7 @@ parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
 /** The career at `path` as its bytes, read off the core's thread. */
-export const snapshot = (path: string) =>
+const snapshot = (path: string) =>
 	new Promise<Uint8Array>((resolve, reject) => {
 		const worker = new Worker(WORKER, {
 			eval: true,
@@ -52,7 +52,7 @@ export const snapshot = (path: string) =>
 	});
 
 /** Writes `bytes` to `path` a part at a time, each synced before the next. */
-export async function writePaced(path: string, bytes: Uint8Array) {
+async function writePaced(path: string, bytes: Uint8Array) {
 	const file = await open(path, "w");
 	try {
 		for (let at = 0; at < bytes.byteLength; at += PART) {
