@@ -51,6 +51,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/loop.test.ts",
 		"packages/core/match/presence.test.ts",
 		"packages/core/draft/properties.test.ts",
+		// 80 property runs of the AI over the real content (#1304).
+		"packages/core/ai/memo.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
 		// A whole year played once (#429).
@@ -64,7 +66,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/saved-season.test.ts",
 		"packages/core/career/objectives-real.test.ts",
 		"packages/core/career/split-reopen.test.ts",
-		// Careers played to the end of their season (#1205).
+		// Careers played to the end of their season (#1205, #1304).
+		"packages/core/career/career-queries.test.ts",
 		"packages/core/career/career-sacking.test.ts",
 		"packages/core/career/career-season.test.ts",
 		"packages/core/career/career-objectives.test.ts",
