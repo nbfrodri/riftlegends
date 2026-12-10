@@ -3,7 +3,6 @@ import {
 	mkdirSync,
 	readdirSync,
 	realpathSync,
-	renameSync,
 	rmSync,
 	statSync,
 } from "node:fs";
@@ -450,7 +449,8 @@ export function careerLibrary(
 				} finally {
 					store.close();
 				}
-				renameSync(part, path);
+				// Synced, retried while Windows holds it and its folder synced (#1365).
+				finish(part, path);
 			} catch (error) {
 				removeFiles(part);
 				throw error;

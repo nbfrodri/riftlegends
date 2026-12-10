@@ -57,25 +57,47 @@ const claimTemporary = (target: string) => {
 	return path;
 };
 
-export const finish = (temporary: string, target: string) => {
-	const fd = openSync(temporary, "r+");
+/** Syncs the file or folder at `path`, which is open only meanwhile. */
+const sync = (path: string, flags: string) => {
+	const fd = openSync(path, flags);
 	try {
 		fsyncSync(fd);
 	} finally {
 		closeSync(fd);
 	}
-	renameRetrying(temporary, target);
 };
 
-/** As `finish`, without holding the event loop while the disk syncs. */
-const finishAsync = async (temporary: string, target: string) => {
-	const file = await open(temporary, "r+");
+/**
+ * A rename is on disk once its folder is synced (#1365): a power cut could
+ * undo it otherwise. Windows cannot open a folder, and needs no sync for it.
+ */
+const syncsFolders = () => process.platform !== "win32";
+
+/**
+ * Publishes `temporary` as `target`: syncs it, renames it and syncs the
+ * folder, so a power cut leaves either file whole and under its name.
+ */
+export const finish = (temporary: string, target: string) => {
+	sync(temporary, "r+");
+	renameRetrying(temporary, target);
+	if (syncsFolders()) sync(dirname(target), "r");
+};
+
+/** As `sync`, without holding the event loop while the disk syncs. */
+const syncAsync = async (path: string, flags: string) => {
+	const file = await open(path, flags);
 	try {
 		await file.sync();
 	} finally {
 		await file.close();
 	}
+};
+
+/** As `finish`, without holding the event loop while the disk syncs. */
+const finishAsync = async (temporary: string, target: string) => {
+	await syncAsync(temporary, "r+");
 	await renameRetryingAsync(temporary, target);
+	if (syncsFolders()) await syncAsync(dirname(target), "r");
 };
 
 /** Removes the temporary and the journals SQLite may have made for it. */
