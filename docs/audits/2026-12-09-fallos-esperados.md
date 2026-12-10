@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 17**
+**Tope: 15**
 
 ## Qué cuenta
 
@@ -25,8 +25,8 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 
 | Fichero | Issue | Sitios | Qué |
 | --- | --- | --- | --- |
-| `packages/core/match/calibration/calibration.test.ts` | #1197 | 2 | K35, primer dragón P50 y anciano: la simulación toma los dragones antes que el pro y salen demasiados ancianos |
-| `packages/core/match/calibration/calibration.test.ts` | #1254 | 3 | K35, primer dragón P90 y primer barón P50 y P90 |
+| `packages/core/match/calibration/calibration.test.ts` | #911 | 1 | K35, partidas con alma: desde #1197 los dragones salen al ritmo pro, pero se reparten más que en el pro y menos partidas llegan al alma (aprobado por el usuario el 09-12) |
+| `packages/core/match/calibration/calibration.test.ts` | #1254 | 2 | K35, primer barón P50 y P90 |
 | `packages/core/match/calibration/calibration.test.ts` | #1192 | 1 | P90 de la ventaja del ganador, pool real: 19.997 frente al límite de 20.000 |
 | `packages/core/match/calibration/calibration.test.ts` | #1255 | 1 | K6, top del pool control: todos los campeones son carry y su cuota de bajas sube al 23,8 % |
 | `packages/core/match/calibration/calibration.test.ts` | #540 | 10 | K23 a K27, jugadas especiales contra las timelines pro |

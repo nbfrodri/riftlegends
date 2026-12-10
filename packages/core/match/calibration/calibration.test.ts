@@ -738,8 +738,8 @@ describe.each(POOLS)(
 
 			// K35 (plan 35, #902): objective timings against the 2026 pro
 			// timelines. Times are game seconds; a limit the sim misses stays
-			// `test.fails`: the first dragon P50 until #1197, and the first dragon
-			// P90 and the baron P50 and P90 until #1254.
+			// `test.fails`: the baron P50 and P90 until #1254. The first dragon
+			// holds since #1197.
 			describe("K35 · objective timings against the pros", () => {
 				const pro = timelines.bands.k35;
 				const clock = (s: number) =>
