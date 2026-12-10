@@ -19,6 +19,7 @@ export function Participant({
 	player,
 	id,
 	truncate = false,
+	victim = false,
 }: {
 	player: EventPlayer | undefined;
 	id: string;
@@ -27,6 +28,8 @@ export function Participant({
 	 * handle still too long is cut, whole in the tooltip.
 	 */
 	truncate?: boolean;
+	/** The one who dies in a kill line: greyscale portrait, struck name (#1317). */
+	victim?: boolean;
 }) {
 	const { t } = useTranslation();
 	if (!player) return <b>{id}</b>;
@@ -40,13 +43,15 @@ export function Participant({
 	const name = (
 		<b
 			data-side={player.side}
-			className={`text-(--side) ${truncate ? "min-w-0 truncate" : ""}`}
+			className={`${victim ? "text-muted line-through" : "text-(--side)"} ${truncate ? "min-w-0 truncate" : ""}`}
 		>
 			{player.handle}
 		</b>
 	);
 	return (
 		<span
+			data-participant
+			data-victim={victim || undefined}
 			className={`inline-flex items-center gap-1 align-middle ${truncate ? "min-w-0 [&>:not(b)]:shrink-0" : ""}`}
 		>
 			{truncate ? (
@@ -57,11 +62,13 @@ export function Participant({
 			) : (
 				role
 			)}
-			<ChampionPortrait
-				id={player.champion}
-				label={player.championName}
-				size="line"
-			/>
+			<span data-portrait className={`flex ${victim ? "grayscale" : ""}`}>
+				<ChampionPortrait
+					id={player.champion}
+					label={player.championName}
+					size="line"
+				/>
+			</span>
 			{truncate ? <Tooltip content={player.handle}>{name}</Tooltip> : name}
 		</span>
 	);

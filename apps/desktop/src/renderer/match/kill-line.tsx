@@ -98,7 +98,12 @@ export function KillLine({
 					<Participant player={players.get(killer)} id={killer} truncate />
 					<FeedIcon kind="kill" />
 					<span className="sr-only">{t("draft.match.killVerb")}</span>
-					<Participant player={players.get(victim)} id={victim} truncate />
+					<Participant
+						player={players.get(victim)}
+						id={victim}
+						truncate
+						victim
+					/>
 				</span>
 				{multikill && (
 					<strong
