@@ -8,6 +8,7 @@ import {
 	maxAssetChampions,
 	sniffImageMime,
 } from "@rift-legends/contracts";
+import { minimapPath, riftElements } from "../../shared/rift-elements";
 
 export const dataDragon = "https://ddragon.leagueoflegends.com";
 export const communityDragon = "https://raw.communitydragon.org";
@@ -127,18 +128,8 @@ export function championSummaryFile(
 // upstream, cached twice as large; optional: without them the map draws its
 // own ground or the base rift.
 const mapInfo = "game/assets/maps/info/map11";
-export const riftElements = [
-	"cloud",
-	"hextech",
-	"infernal",
-	"mountain",
-	"ocean",
-] as const;
-export type RiftElement = (typeof riftElements)[number];
 /** The enlarged minimap: 1024×1024 RGBA, about 0.5 MB. */
 export const maxMinimapBytes = 4 * 1024 * 1024;
-export const minimapPath = (element?: RiftElement) =>
-	`map/summoners-rift${element ? `-${element}` : ""}.png`;
 /** Each minimap as downloaded, before the upscale writes it to `minimapPath`. */
 export function minimapFiles(version: string) {
 	return [undefined, ...riftElements].map((element) => ({

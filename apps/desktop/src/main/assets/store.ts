@@ -5,6 +5,7 @@ import {
 	type LocalizedChampionAsset,
 	localizedChampionCatalogSchema,
 } from "@rift-legends/contracts";
+import { minimapPath, riftElements } from "../../shared/rift-elements";
 import {
 	type AssetFile,
 	type ChampionLocale,
@@ -19,10 +20,8 @@ import {
 	maxImageBytes,
 	maxMinimapBytes,
 	mergeChampionCatalogs,
-	minimapPath,
 	parseChampionSummary,
 	portraitFile,
-	riftElements,
 	splashFile,
 	splashPath,
 	tileFile,
