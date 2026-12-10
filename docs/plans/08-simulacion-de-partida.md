@@ -1870,7 +1870,7 @@ Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197).
 
 El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve menos de 2 pp y sigue en banda. K35 primer dragón P50 y P90 y K35 anciano dejan de ser `test.fails`; K35 primer barón sigue igual.
 
-**Sobre #1228 (`SIM_VERSION` 43, tres bloques frente a `main`, [run](https://github.com/nbfrodri/riftlegends/actions/runs/48540809788)):** mismo veredicto. K35 anciano entra en banda en los cuatro pools y los tres bloques (de 24,7–28,2 % a 13,4–15,2 %) y K35 alma sale (de 53,6–56,5 % a 35,6–38,9 %; fallo esperado hasta #911). El P90 de K16 vuelve a la banda en los pools que estaban fuera, salvo el real (#1192). En el informe de 300 pares, K9 tempo contra escalado (fila sin banda) baja a −0,17 pp en el bloque 0: una partida neta. El resto, igual.
+**Sobre #1228 (`SIM_VERSION` 43, tres bloques frente a `main`, [run](https://github.com/nbfrodri/riftlegends/actions/runs/48540809788)):** mismo veredicto. K35 anciano entra en banda en los cuatro pools y los tres bloques (de 24,7–28,2 % a 13,4–15,2 %) y K35 alma sale (de 53,6–56,5 % a 35,6–38,9 %; fallo esperado hasta #911). El P90 de K16 vuelve a la banda en los pools que estaban fuera, salvo el real (#1192). En el informe de 300 pares, K9 tempo contra escalado (fila sin banda) baja a −0,17 pp en el bloque 0: una partida neta. El resto, igual. K8 no está en el informe: con #1197 sola, la nota del pool real se separa 5,08 puntos (límite 5) y K8 falla; por eso #1197 se fusiona junto con #410, que la deja en 4,1 ([víctimas de la línea inferior](#víctimas-de-la-línea-inferior-por-rol-410-09-12-2026)).
 
 **Anciano tomado al salir** (objetivo del issue: bajar del 92 % hacia el 57 % pro): no se mide en este paso. La disputa sin pelea solo cambia el dragón; el anciano conserva la tirada «sin pelea» del barón. Queda para la cadena de dragones (#910 a #912). El reparto lineal de los minutos parciales y las tomas tras pelea contadas dos veces van en [#1347](https://github.com/nbfrodri/riftlegends/issues/1347).
 
@@ -1920,9 +1920,9 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Azar | Ámbito nuevo `matchVictim = 12` (semilla, game, minuto, disputa, evento y baja). Las tiradas de la disputa y de la atribución no cambian |
 | Banda K6 de muertes | Cuota media de las muertes del equipo por rol a 3,5 pp o menos del pro, como la de bajas. Pro (4.756 equipos de 2026): top 20,25, jungla 21,28, mid 18,68, ADC 18,43, apoyo 21,35 |
 | Nota | Todas las referencias (el 60) refijadas con el método de #348 (800 partidas de los pools real y de control), decisión del usuario del 09-12, sobre la base de entonces (`SIM_VERSION` 36); ver la tabla de abajo. Sobre #1197 no se refijan: K8 se cumple y no se ajusta a una semilla (decisión del usuario del 10-12). La visión conserva la media pro (decisión del 25-11) |
-| Versión | `SIM_VERSION` 44, sobre #1197 |
+| Versión | `SIM_VERSION` 43, en el mismo PR que #1197 (decisión del usuario del 10-12: #1197 sola rompía K8 en el pool real) |
 
-**Cuota de muertes por rol** (1.000 partidas, bloque 0; control / packaged / real-champions / real; pro entre paréntesis). Antes es la rama de #1197 (`SIM_VERSION` 43):
+**Cuota de muertes por rol** (1.000 partidas, bloque 0; control / packaged / real-champions / real; pro entre paréntesis). Antes es #1197 sola:
 
 | Rol | Antes | Después |
 | --- | --- | --- |
@@ -1954,7 +1954,7 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Apoyo | Asistencias | 565 | 817 |
 | Apoyo | Muertes | 110 | 338 |
 
-**K8** (1.000 partidas, bloque 0; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5). Antes es la rama de #1197 con las referencias de `main`:
+**K8** (1.000 partidas, bloque 0; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5). Antes es #1197 sola, con las referencias de `main`; en `main` los cuatro pools cumplen, y #1197 sola deja el real en 5,1 (fallo):
 
 | Pool | Antes | Después |
 | --- | --- | --- |
@@ -1963,7 +1963,7 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | real-champions | 56,6 / 57,6 / 57,9 / 59,0 / 57,6 (2,4) | 58,7 / 59,1 / 60,0 / 61,4 / 58,6 (2,8) |
 | real | 56,1 / 58,4 / 57,3 / 58,6 / 61,2 (5,1) | 58,2 / 59,9 / 59,4 / 61,0 / 62,3 (4,1) |
 
-**Calibración en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; rama de #1197 frente a esta rama; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48544054676)). Mismo veredicto en cada banda salvo:
+**Calibración en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; #1197 sola frente a #1197 con #410; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48544054676)). Mismo veredicto en cada banda salvo:
 
 - **K6 cuota de bajas del mid, P90, pool control:** de 6,3 a 6,6 en el bloque 0 y de 5,5 a 6,6 en el 8.000 (límite 6,5). Es el informe de 4.000 partidas; el test, con 1.000, pasa. `main` antes de #1197 ya daba 6,6 en el bloque 0. Aceptado por el usuario el 10-12 sin tocar la banda; el reparto por rol es de [#1227](https://github.com/nbfrodri/riftlegends/issues/1227).
 - **K9 tempo contra escalado** (fila sin banda, informe de 300 pares): vuelve de −0,17 a 0,00 en el bloque 0.
