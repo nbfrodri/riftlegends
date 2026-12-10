@@ -1,4 +1,4 @@
-# sim_version=41 content_version=3612749688
+# sim_version=42 content_version=3612749688
 {"day":null,"position":0,"sha256":"8ab819626569072b","type":"season.created"}
 {"day":null,"position":1,"sha256":"77b4424efa31d7e1","type":"competition.paired"}
 {"day":null,"position":2,"sha256":"5862178fa0ac974e","type":"competition.paired"}

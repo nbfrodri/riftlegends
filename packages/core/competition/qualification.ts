@@ -53,8 +53,20 @@ export function bracketOrder(bracket: BracketState): string[] | undefined {
 	// In a GSL group the winner of the lower final finishes second.
 	const last = matches[0];
 	if (last?.side === "lower" && last.winner !== null) teams.push(last.winner);
+	// Teams knocked out in the same round share it: their seed orders them
+	// (#1299). A team's last lost series comes first, so it counts there.
+	const rounds = new Map<string, { team: string; seed: number }[]>();
 	for (const match of matches) {
-		if (match.loser !== null) teams.push(match.loser);
+		if (match.loser === null) continue;
+		const key = `${match.side}:${match.round}`;
+		const seed =
+			match.priority?.team === match.loser
+				? match.priority.seed
+				: (match.priority?.otherSeed ?? 0);
+		rounds.set(key, [...(rounds.get(key) ?? []), { team: match.loser, seed }]);
+	}
+	for (const out of rounds.values()) {
+		teams.push(...out.sort((a, b) => a.seed - b.seed).map(({ team }) => team));
 	}
 	return [...new Set(teams)];
 }
