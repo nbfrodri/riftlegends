@@ -45,7 +45,15 @@ type FixtureView = Pick<DraftView, "game" | "phase"> & {
 	readonly choices: readonly unknown[];
 };
 
-type AdvanceDraft = (view: FixtureView) => {
+/** The core's draft view, as the fixture reads it after each command. */
+type CoreDraftView = NonNullable<
+	Exclude<
+		ReturnType<(typeof draftDispatcher.handlers.queries)["draft.view"]>,
+		QueryRejection
+	>
+>;
+
+type AdvanceDraft = (view: CoreDraftView) => {
 	kind: string;
 	payload: object;
 } | null;
