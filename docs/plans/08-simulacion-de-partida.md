@@ -1870,6 +1870,8 @@ Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197).
 
 El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve menos de 2 pp y sigue en banda. K35 primer dragón P50 y P90 y K35 anciano dejan de ser `test.fails`; K35 primer barón sigue igual.
 
+**Sobre #1228 (`SIM_VERSION` 43, tres bloques frente a `main`, [run](https://github.com/nbfrodri/riftlegends/actions/runs/48540809788)):** mismo veredicto. K35 anciano entra en banda en los cuatro pools y los tres bloques (de 24,7–28,2 % a 13,4–15,2 %) y K35 alma sale (de 53,6–56,5 % a 35,6–38,9 %; fallo esperado hasta #911). El P90 de K16 vuelve a la banda en los pools que estaban fuera, salvo el real (#1192). En el informe de 300 pares, K9 tempo contra escalado (fila sin banda) baja a −0,17 pp en el bloque 0: una partida neta. El resto, igual.
+
 **Por qué cae el alma** (pool real, 4.000 partidas, frente a las 1.721 timelines pro):
 
 | Medida | Antes | Después | Pro |
