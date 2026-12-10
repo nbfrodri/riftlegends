@@ -105,7 +105,7 @@ export function TitleBar({ controls }: { controls: WindowControls }) {
 			<div className="ms-4 flex items-center gap-2">
 				<img
 					className="block"
-					src="./icon-small.svg"
+					src="./mark-small.svg"
 					alt=""
 					width="16"
 					height="16"

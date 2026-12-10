@@ -207,7 +207,12 @@ export const FIGHT_CONTEST: Contest = {
 		const now = gameSecond(state.minute, second);
 		if (!roll(rng, fightChance(state, now))) return [];
 
-		const result = edge(state, "fight", {}, undefined, now);
+		// A fight in the jungle before 20:00 is small (#908), so the edge needs
+		// the zone, the draw after the winner's: read ahead on a copy, every
+		// draw stays where it was (C1).
+		const ahead = rng.clone();
+		roll(ahead, 0);
+		const result = edge(state, "fight", {}, undefined, now, pick(ahead, ZONES));
 		const winner = roll(rng, result.blue) ? "blue" : "red";
 		const loser = other(winner);
 		const zone = pick(rng, ZONES);
