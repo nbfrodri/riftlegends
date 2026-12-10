@@ -256,6 +256,30 @@ describe("schedule (U4, #593)", () => {
 		expect(screen.getByRole("region", { name: "Series MVP" })).toBeTruthy();
 	});
 
+	it("#1302: a map that fails outside the core says so instead of breaking the screen", async () => {
+		const api = hostCore();
+		const query = api.query.getMockImplementation();
+		if (!query) throw new Error("no query");
+		api.query.mockImplementation(async (request) =>
+			request.kind === "season.matchView"
+				? Promise.reject(new Error("requires the main frame"))
+				: query(request),
+		);
+		const { user } = await openSchedule(api);
+		await user.click(screen.getByRole("button", { name: "Play day" }));
+		await waitFor(() =>
+			expect(screen.getByText(/^Matchday 1 of \d+$/)).toBeTruthy(),
+		);
+		await toSchedule(user);
+		const [open] = within(cell(7) as HTMLElement).getAllByRole("button", {
+			name: /^Open series, /,
+		});
+		if (!open) throw new Error("no played series");
+		await user.click(open);
+		expect(await screen.findByRole("alert")).toBeTruthy();
+		expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+	});
+
 	it("a series that does not exist says so in words", async () => {
 		await renderWithCore(
 			<RouterProvider router={createAppRouter("/sandbox/serie/nope")} />,
