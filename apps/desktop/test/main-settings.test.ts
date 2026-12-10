@@ -164,6 +164,7 @@ function setup(
 		isVisible: () => visible,
 		isDestroyed: () => false,
 		show: vi.fn(),
+		close: vi.fn(),
 		unmaximize: vi.fn(() => {
 			state.maximized = false;
 		}),
@@ -371,7 +372,19 @@ describe("#1325: browser shortcuts in packaged builds", () => {
 		expect(key(input).preventDefault).not.toHaveBeenCalled();
 	});
 
-	test("fixes the visual zoom, so Ctrl+wheel and pinch do not zoom", () => {
+	test.each([
+		["Ctrl+Q", { key: "q", control: true }],
+		["Ctrl+W", { key: "w", control: true }],
+	])("%s closes the window, like its X", (_name, input) => {
+		const { key, window } = setup(defaultMainSettings, {
+			packaged: true,
+			devTools: false,
+		});
+		key(input);
+		expect(window.close).toHaveBeenCalledOnce();
+	});
+
+	test("fixes the visual zoom, so pinching does not zoom", () => {
 		const { window } = setup(defaultMainSettings, { packaged: true });
 		expect(window.webContents.setVisualZoomLevelLimits).toHaveBeenCalledWith(
 			1,
