@@ -18,7 +18,7 @@
 		"@tanstack/react-router": "1.170.46",
 		"country-flag-icons": "1.6.20",
 		"lucide-react": "1.85.0",
-		"motion": "14.14.0",
+		"motion": "15.0.1",
 		"pixi.js": "8.23.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
