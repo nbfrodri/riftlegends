@@ -175,7 +175,7 @@ Una línea está oculta si el rival puede repartir sus picks sin usarla. El cost
 
 ## Plan por lado del mapa (#364, parte 2)
 
-Desde #363 cada lado favorece unos fosos: según el pro de 2026 (K47), el azul las larvas y el heraldo y el rojo el dragón. El plan de objetivos de un lado es la prioridad de estrategia que cubre sus fosos (`dragon` o `baron`, como `strategy.objectives`); sale de la tabla de #363 (`PIT_SIDE`), no se repite.
+Desde #363 cada lado favorece unos fosos: según el pro de 2026 (K43), el azul las larvas y el heraldo y el rojo el dragón; el barón es neutral. El issue pedía lo contrario (azul, dragones; rojo, heraldo, larvas y barón); **el usuario confirmó el 10-12 que se sigue el dato pro**. El plan de objetivos de un lado es la prioridad de estrategia que cubre sus fosos (`dragon` o `baron`, como `strategy.objectives`); sale de la tabla de #363 (`PIT_SIDE`), no se repite.
 
 | Pieza | Qué hace |
 | --- | --- |
