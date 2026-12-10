@@ -52,9 +52,18 @@ test("#1310: the match map shows the enlarged minimap, never above its pixels", 
 	appWindow,
 }) => {
 	test.setTimeout(240_000);
-	await appWindow
-		.getByRole("button", { name: "Continuar", exact: true })
-		.click({ timeout: 15_000 });
+	// Without the official sounds the cache may ask to go on offline (#555).
+	const proceed = appWindow.getByRole("button", {
+		name: "Continuar",
+		exact: true,
+	});
+	const menu = appWindow.getByRole("navigation", {
+		name: "Menú principal",
+		exact: true,
+	});
+	await expect(proceed.or(menu).first()).toBeVisible({ timeout: 15_000 });
+	if (await proceed.isVisible()) await proceed.click();
+	await expect(menu).toBeVisible({ timeout: 15_000 });
 	let checked = false;
 	await playQuickDraftBo5(electronApp, appWindow, async (screen) => {
 		if (screen === "match" && !checked) {
