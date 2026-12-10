@@ -1,6 +1,7 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
+import { feedLine } from "./classes";
 import { type EventPlayer, Participant } from "./event-player";
 
 /** The tag that marks a steal, in the feed and in the result: Smite's icon and «Steal» (#1015). */
@@ -36,7 +37,10 @@ export function StealNote({
 			)
 		: undefined;
 	return (
-		<p data-steal className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+		<p
+			data-steal
+			className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${feedLine}`}
+		>
 			<StealTag />
 			<span aria-hidden="true" className="contents">
 				<Participant player={thief} id={steal.jungler} />
