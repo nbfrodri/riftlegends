@@ -133,7 +133,7 @@ export function trackPlayerStats(
 			contest("pressure", winner);
 		if (isVisionZone(event.zone)) contest("vision", winner);
 		const paid = paidByRole(event, slotOf, rules.economy);
-		const farmedInLane = laneFarmByRole(event);
+		const farmedInLane = laneFarmByRole(event, rules.economy);
 		down.add(event);
 		for (const side of SIDES) {
 			paid[side].forEach((gold, i) => {

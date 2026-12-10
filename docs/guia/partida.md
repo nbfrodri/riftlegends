@@ -41,7 +41,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | Línea | Líneas | Duelos y disputas de línea |
 | | Farming | Oro de línea aunque no gane duelos |
 | | Gestión de oleadas | Presión, splitpush y torres sin pelea |
-| | Presión de línea | Oro de placas y prioridad para moverse antes del minuto 14 tras ganar la línea (en camino, #907) |
+| | Presión de línea | Oro de placas al ganar la línea y prioridad en ganks, dragón y larvas antes del minuto 14 |
 | | Matchups | Cuánto aprovecha un matchup bueno o mitiga uno malo, en su línea; en uno igualado no cuenta |
 | Mapa | Macro | Objetivos y rotaciones |
 | | Roaming | Influencia de mid y support en otras líneas |
@@ -67,6 +67,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 - **Eslabón débil:** por debajo de 50, la comunicación cuenta el doble de lo que falta: un 30 cuenta como 10.
 - **Por jugador:** el temple del mid decide su duelo, no el del top. En jungla y ganks pesa sobre todo el jungla.
 - **Ejemplo:** un mid con temple 30 en un game decisivo pierde en su duelo lo mismo que si tuviera unos 8 puntos menos de Líneas.
+- **Presión de línea:** quien gana una disputa de línea cobra más oro cuanta más presión tiene: con 50, 62 de oro; cada punto por encima suma 4 y cada uno por debajo resta 4. Además, su línea le da prioridad hasta la siguiente disputa: antes del minuto 14, en ganks, dragón y larvas, cada laner vivo con prioridad suma según su presión. **Ejemplo:** un mid con 80 lleva unos 330 de oro más en el minuto 14 que con 40. En el registro de la partida sale como «la presión de línea».
 - **Matchups:** cuenta más cuanto más desigual es el matchup de su campeón. Con un matchup igualado no hace nada; con uno muy desigual, gana la línea quien mejor lo conoce, vaya ganando el matchup o perdiéndolo. **Ejemplo:** en un matchup claro (6 de un máximo de 14), un mid con 80 en Matchups gana 4 o 5 disputas de línea más de cada 100 que con 40. En el registro de la partida sale como «el conocimiento del matchup».
 
 ## Mental y serie

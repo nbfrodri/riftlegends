@@ -236,6 +236,22 @@ describe("map snapshots (Q4)", () => {
 		},
 	);
 
+	// Lane pressure can pay a won lane less than 150 (#907): its kill does not
+	// fill the farm up to 150.
+	it.each([
+		["top", 100],
+		["bot", 100 + 50],
+	] as const)(
+		"a %s lane trade that paid 60 farms the same with or without a kill",
+		(lane, kill) => {
+			const farm = csAtTen({ lane, laneGold: 60 });
+			const killed = csAtTen({ lane, laneGold: 60 + kill, scores: true });
+			const blue = (players: typeof farm) =>
+				players?.slice(0, 5).map((line) => line.cs);
+			expect(blue(killed)).toEqual(blue(farm));
+		},
+	);
+
 	it("increases CS for the role and side that won lane gold", () => {
 		const baseline = csAtTen();
 		const withWin = csAtTen({ laneGold: 150 });

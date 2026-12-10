@@ -4,7 +4,7 @@ import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import { killFactor } from "../champion-kind";
-import { LANE_GOLD } from "../economy";
+import { laneGold } from "../lane-pressure";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { type MatchState, other } from "../state";
@@ -102,7 +102,13 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 				zone: `lane-${lane}`,
 				second,
 				kills,
-				gold: gold(state, winner, kills, duo, LANE_GOLD),
+				gold: gold(
+					state,
+					winner,
+					kills,
+					duo,
+					laneGold(state, winner, lane, at),
+				),
 				...outcome(result, winner),
 			},
 		];
