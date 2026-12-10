@@ -49,7 +49,15 @@ test("the Pools tab fits the real teams' pools", async ({
 				).size;
 			});
 			const names = [...el.querySelectorAll("tbody th span.truncate")];
+			const rows = [...el.querySelectorAll("tbody tr")];
 			return {
+				rows: rows.length,
+				players: el.querySelectorAll('tbody th[scope="row"]').length,
+				scroll: scroller.scrollHeight - scroller.clientHeight,
+				lastBottom: Math.max(
+					...rows.map((r) => r.getBoundingClientRect().bottom),
+				),
+				bottom: box.bottom,
 				horizontal: scroller.scrollWidth - scroller.clientWidth,
 				outside: tiles.filter((r) => r.right > box.right + 1).length,
 				maxLines: Math.max(...lines),
@@ -68,6 +76,11 @@ test("the Pools tab fits the real teams' pools", async ({
 		expect(m.outside, where).toBe(0);
 		expect(m.clipped, where).toBe(0);
 		expect(m.maxLines, where).toBeLessThanOrEqual(2);
-		expect(m.tile, where).toBeGreaterThanOrEqual(40);
+		// One row per player, and all 10 are visible without scrolling.
+		expect(m.rows, where).toBe(10);
+		expect(m.players, where).toBe(10);
+		expect(m.scroll, where).toBeLessThanOrEqual(0);
+		expect(m.lastBottom, where).toBeLessThanOrEqual(m.bottom + 1);
+		expect(m.tile, where).toBeGreaterThanOrEqual(size.width === 1280 ? 32 : 40);
 	}
 });
