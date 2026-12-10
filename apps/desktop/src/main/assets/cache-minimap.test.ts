@@ -71,6 +71,35 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 		).rejects.toThrow();
 	});
 
+	it("#1310: an image larger than the minimap is kept as downloaded, not enlarged", async () => {
+		// 600×600, more than the 512×512 minimap: a wrong or unexpected file.
+		const large = encodePng({
+			width: 600,
+			height: 600,
+			data: new Uint8Array(600 * 600 * 4).fill(200),
+		});
+		const calls: number[] = [];
+		t.upscale = async (bytes) => {
+			calls.push(bytes.length);
+			return bytes;
+		};
+		t.override = async (url) =>
+			url.pathname === minimap ? response(large) : undefined;
+		await create().sync();
+		expect(calls).toEqual([]);
+		const image = await served(t.profile);
+		expect(Buffer.from(await image.arrayBuffer())).toEqual(large);
+	});
+
+	it("#1310: an enlarged image over the size limit is not cached: the download is kept", async () => {
+		t.upscale = async () => Buffer.alloc(5 * 1024 * 1024, 1);
+		t.override = async (url) =>
+			url.pathname === minimap ? response(art) : undefined;
+		await create().sync();
+		const image = await served(t.profile);
+		expect(Buffer.from(await image.arrayBuffer())).toEqual(art);
+	});
+
 	it("is optional: without it the cache is ready and the map draws its own ground", async () => {
 		t.override = async (url) =>
 			url.pathname === minimap ? response("", 404) : undefined;
