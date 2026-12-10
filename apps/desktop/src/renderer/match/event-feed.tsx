@@ -23,20 +23,21 @@ import { StruggleNote } from "./struggle-note";
 const EventRow = memo(function EventRow({
 	event,
 	after,
-	team,
-	teamId,
+	teams,
 	players,
 	animate,
 }: {
 	event: MatchEvent;
 	/** What the winner of a fight took after it (#1272). */
 	after: readonly MatchEvent[];
-	team: string;
-	teamId: string;
+	/** Both teams' names and ids; the event's side is its own. */
+	teams: { names: TeamNames; ids: TeamNames };
 	players: ReadonlyMap<string, EventPlayer>;
 	animate: boolean;
 }) {
 	const { t } = useTranslation();
+	const team = teams.names[event.side];
+	const teamId = teams.ids[event.side];
 	const row = useRef<HTMLLIElement>(null);
 	useEffect(() => {
 		if (!animate || !row.current) return;
@@ -80,7 +81,7 @@ const EventRow = memo(function EventRow({
 				)}
 				<FightKills event={event} after={after} players={players} />
 				<CauseTags causes={causes} event={event} />
-				<NumbersNote event={event} />
+				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote event={event} players={players} />
 				{event.causes.some(({ key }) => key === "ace") && (
@@ -119,6 +120,7 @@ export function EventFeed({
 				.sort((a, b) => b.at - a.at || b.index - a.index),
 		[facts],
 	);
+	const teams = useMemo(() => ({ names, ids }), [names, ids]);
 	const all = useMemo(() => events.map(({ event }) => event), [events]);
 	const sideOf = (id: string) => players.get(id)?.side;
 	const first = events.findIndex((e) => e.at <= second);
@@ -147,8 +149,7 @@ export function EventFeed({
 											: NONE
 									}
 									players={players}
-									team={names[event.side]}
-									teamId={ids[event.side]}
+									teams={teams}
 									animate={!ended && !reduceMotion}
 								/>
 							))}
