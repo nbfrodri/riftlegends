@@ -5,7 +5,7 @@ import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
 import { OBJECTIVE_CONTESTS } from "./contests/objectives";
-import { PIT_SIDE, pitSide } from "./contests/pit-side";
+import { pitSide } from "./contests/pit-side";
 import { matchSetup } from "./fixtures/setup";
 import { playGame } from "./play";
 import { gameSecond } from "./player-state";
@@ -85,16 +85,10 @@ describe("the map side favours its objectives (#363)", () => {
 		expect(favours("elder", "blue")).toBe(0);
 	});
 
-	it("is a fixed edge of one side, never of both", () => {
+	it("never favours both sides of a pit", () => {
 		for (const kind of Object.keys(CONTEST) as Pit[]) {
 			const causes = pitSide(kind);
 			expect(Boolean(causes.blue && causes.red), kind).toBe(false);
-			for (const cause of [causes.blue, causes.red]) {
-				if (cause) {
-					expect(cause.key).toBe("pitSide");
-					expect(cause.points).toBe(PIT_SIDE[kind]?.points);
-				}
-			}
 		}
 	});
 

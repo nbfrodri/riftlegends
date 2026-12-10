@@ -9,7 +9,7 @@ const take = (
 	grubs?: Record<Side, number>,
 ): Taken => ({ kind, side, ...(grubs ? { grubs } : {}) });
 
-describe("objectives by side (#363, K47)", () => {
+describe("objectives by side (#363, K43)", () => {
 	it("counts each pit's objectives by the side that took them, the grubs one by one", () => {
 		const counts = pitCounts([
 			take("grub", "blue", { blue: 2, red: 1 }),

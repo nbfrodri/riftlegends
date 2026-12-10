@@ -278,7 +278,7 @@ describe.each(POOLS)(
 			expect(blue).toBeLessThanOrEqual(0.54);
 		}, 600_000);
 
-		it("K47 · the map side favours its objectives as in the pro, within 4 pp (4,000 games)", () => {
+		it("K43 · the map side favours its objectives as in the pro, within 4 pp (4,000 games)", () => {
 			// Blue's edge in each pit, cleared of who is stronger: half the gap of
 			// the winner's share when blue wins and when red wins (#363).
 			const edge = sideEdge(big());
