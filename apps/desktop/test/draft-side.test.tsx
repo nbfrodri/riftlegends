@@ -3,6 +3,7 @@ import { cleanup, configure, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { useFacts } from "../src/renderer/core";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { PageHeader } from "../src/renderer/draft/page-header";
 import {
@@ -173,10 +174,13 @@ function Driver({
 	showResult = false,
 	stopAt = 2,
 	fearless = "hard",
+	redFirst = false,
 }: {
 	showResult?: boolean;
 	stopAt?: number;
 	fearless?: "hard" | "off";
+	/** The second decision of each map gives first pick to red (#1264). */
+	redFirst?: boolean;
 }) {
 	const { view, options, send, setMine, mine, present, presentation } =
 		useDraftSession();
@@ -205,7 +209,7 @@ function Driver({
 					await send("side.choose", {
 						team: view.turn.team,
 						choice: view.choices.length
-							? view.game === 1
+							? (view.game === 1) !== redFirst
 								? "first"
 								: "last"
 							: view.game === 1
@@ -222,6 +226,16 @@ function Driver({
 			busy.current = false;
 		};
 		void step();
+	});
+	return null;
+}
+
+/** Collects `game.started`, which says who has first pick in each game. */
+function FirstPickLog({ log }: { log: Record<number, string> }) {
+	useFacts((facts) => {
+		for (const fact of facts)
+			if (fact.type === "game.started")
+				log[fact.game as number] = fact.first as string;
 	});
 	return null;
 }
@@ -282,9 +296,11 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 });
 
 test("keeps both sides, the chooser and the winner for each map with fearless off", async () => {
+	const firstPicks: Record<number, string> = {};
 	const core = await renderWithDraftCore(
 		<DraftSessionProvider>
-			<Driver stopAt={3} fearless="off" />
+			<FirstPickLog log={firstPicks} />
+			<Driver stopAt={3} fearless="off" redFirst />
 			<Flow />
 		</DraftSessionProvider>,
 	);
@@ -315,13 +331,17 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 		for (const [index, side] of (["blue", "red"] as const).entries()) {
 			const cell = within(cells[index] as HTMLElement);
 			// #1264: the team is a logo named after it, and each cell says who
-			// had first and last pick (blue in both maps with this seed).
+			// had first and last pick, as `game.started` has it.
 			const name = started[side] === "forge" ? "Forge" : "Shoal";
 			expect(cell.getByRole("img", { name })).toBeTruthy();
 			expect(cells[index]?.textContent).not.toContain(name);
 			expect(
-				cell.getByText(side === "blue" ? "First pick" : "Last pick"),
+				cell.getByText(
+					firstPicks[game] === started[side] ? "First pick" : "Last pick",
+				),
 			).toBeTruthy();
+			// Red has first pick in both maps: a label read from the side fails.
+			expect(firstPicks[game]).toBe(started.red);
 			expect(cell.queryByRole("img", { name: "Winner" })).toBeNull();
 			expect(Boolean(cell.queryByRole("img", { name: "Chose side" }))).toBe(
 				side === (game === 1 ? "red" : "blue"),

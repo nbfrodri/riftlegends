@@ -75,19 +75,6 @@ export function SideSeriesPanel(props: {
 						red: taken.choice === "red" ? taken.team : rival,
 					}
 				: null;
-	// Before the draft starts, first pick is the order option taken so far.
-	const order = view.choices.find(
-		({ choice }) => choice === "first" || choice === "last",
-	);
-	const currentFirst =
-		firstPickers[view.game] ??
-		(order
-			? order.choice === "first"
-				? order.team
-				: order.team === view.blue.team
-					? view.red.team
-					: view.blue.team
-			: undefined);
 	return (
 		<section
 			aria-labelledby={id}
@@ -156,7 +143,7 @@ export function SideSeriesPanel(props: {
 									game: view.game,
 									...current,
 								}}
-								first={currentFirst}
+								first={firstPickers[view.game]}
 							/>
 						)}
 						<td className={cell} />
