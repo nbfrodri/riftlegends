@@ -133,7 +133,7 @@ Lee las timelines de Riot que Leaguepedia guarda por partida (`PostgameJsonMetad
 
 | Fichero | Clave | Qué suma |
 | --- | --- | --- |
-| `player-stats.json` | liga, jugador y rol | Las claves de `StatSums` ([stats.ts](../../packages/contracts/stats.ts)): K/D/A, oro, daño, visión y totales del equipo de los marcadores; CS de los marcadores (`csGames`); daño recibido, solo kills, primera sangre, guardianes y diferencias a 10 y 15 min de las timelines (`detailedGames`) |
+| `player-stats.json` | liga, jugador y rol | Las claves de `StatSums` (`packages/contracts/stats.ts`, #1330): K/D/A, oro, daño, visión y totales del equipo de los marcadores; CS de los marcadores (`csGames`); daño recibido, solo kills, primera sangre, guardianes y diferencias a 10 y 15 min de las timelines (`detailedGames`) |
 | `team-stats.json` | liga y equipo | Las claves de `TeamStatSums`: partidas, victorias, segundos; primeras (sangre, torre, dragón, heraldo y Barón) de las timelines; dragones de cada lado de `ScoreboardGames` (`Team1Dragons`, `Team2Dragons`, también en LPL; `dragonGames`) |
 
 - **Detalle de cada timeline:** oro, CS (súbditos más jungla) y experiencia de cada participante en el primer fotograma desde las 10:00 y las 15:00 (nada si la partida acaba antes); `WARD_PLACED`, `WARD_KILL` y guardianes de control puestos (sin dueño, `creatorId` o `killerId` 0, no cuentan); `damageStats.totalDamageTaken` del último fotograma; autor y asistentes de la primera baja (una ejecución no tiene autor) y bajas sin asistentes (solo kills). Las pausas no cambian nada.
