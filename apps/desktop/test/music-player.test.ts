@@ -433,8 +433,11 @@ describe("crossfade between tracks (#1036)", () => {
 		music.update();
 		expect(from.volume).toBeCloseTo(fromHalf / 2);
 		expect(to.volume).toBeCloseTo(toHalf / 2);
-		music.duck();
-		vi.advanceTimersByTime(CROSSFADE_MS);
+		// Effects keep coming until the fade ends: the music stays ducked.
+		for (let elapsed = 0; elapsed < CROSSFADE_MS; elapsed += DUCK_HOLD_MS / 2) {
+			music.duck();
+			vi.advanceTimersByTime(DUCK_HOLD_MS / 2);
+		}
 		expect(to.volume).toBeCloseTo(0.15 * DUCK_LEVEL);
 		expect(from.paused).toBe(true);
 	});
