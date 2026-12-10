@@ -1,6 +1,6 @@
 # Plan 34: cinco atributos nuevos de jugador
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903), conocimiento de matchups (#906) y presión de línea (#907) en la partida. Pendientes: las otras dos disputas en la partida (#908 y #909, de uno en uno por `SIM_VERSION`).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#7-decisiones-del-usuario-02-12-2026)), en curso. Issue [#861](https://github.com/nbfrodri/riftlegends/issues/861). Hechos: contratos, contenido y ficha (#900), migración de carreras (#901), presión de línea medida (#903), conocimiento de matchups (#906), presión de línea (#907) y escaramuzas (#908) en la partida. Pendiente: trabajo en equipo (#909).
 - **Fase:** 3.5 (simulación) y 5 (carreras guardadas). Ética de trabajo actúa en la Fase 7 ([plan 20](00-plan-general.md#fase-7--profundidad-de-gestión)).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#atributos-de-jugador) (atributos y regla de los vivos), [plan 11](11-datos-reales.md#diseño) (atributos reales), [plan 13](13-persistencia.md) y PR #850 (migraciones, #730), #858 (radar por área).
 
@@ -231,7 +231,7 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 | # | Decisión |
 | --- | --- |
 | 1 | Presión de línea **medida** con las timelines de Riot (ventaja de oro al 14 y placas, agregado por jugador); estimada en la LPL |
-| 2 | Pelea pequeña: **3 o menos vivos** en el lado más corto; la jungla antes del 20 solo si salen menos del 10 % (K33) |
+| 2 | Pelea pequeña: **3 o menos vivos** en el lado más corto; la jungla antes del 20 solo si salen menos del 10 % (K33). Salió el 2,3 % y el 09-12 el usuario aprobó sumar **las peleas en la jungla antes del 20:00** ([registro](#registro-escaramuzas-908)) |
 | 3 | Trabajo en equipo **cuenta ya** en la ventana de conversión con plan `balanced` |
 | 4 | Ética de trabajo **visible** en la ficha con su tooltip, sin efecto en la partida hasta el plan 20 |
 | 5 | Carreras guardadas: valores nuevos con la **fórmula** de sus propios atributos |
@@ -318,4 +318,33 @@ Plan aprobado. Las seis preguntas, con la opción recomendada:
 
 - **K42 baja unas 0,1 CS/min** en los pools con presión 60 (control, empaquetado y campeones reales): una línea ganada paga 102 y farmea eso. En el pool real (mediana 72) casi no cambia: 8,30 → 8,28 en el top.
 - **K9 (#351):** engage contra poke pasa de −0,17 a +0,17 pp y split contra engage, de +0,5 a −0,17 pp (una partida neta de 600). Por decisión del usuario, las filas nulas se apartan del test hasta #1228 ([plan 08](08-simulacion-de-partida.md)).
+
+## Registro: escaramuzas (#908)
+
+09-12-2026. Issue 5 del troceado (N10, N11, N15–N18 y K33).
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Ganks | `skirmishing` pesa **250 %** en la disputa de jungla, con la regla de los vivos. El jungla pesa 4.000 de 10.000, así que sus escaramuzas cuentan como su factor `jungler` (100 %) |
+| Peleas pequeñas | Una pelea es pequeña si el lado con menos vivos tiene 3 o menos, o si es en un cuadrante de jungla antes del 20:00 (decisión 2, aprobada el 09-12). Entonces cuenta `skirmishing` con todo el peso de `teamfight`, el de la disputa y el de la fase (60 % en la media, 100 % en la tardía). Si no, `teamfight` como antes. Los fosos, las líneas y los asedios no cambian. Sin tiradas nuevas: la zona sale después del ganador y se lee antes en una copia del flujo, como el gank lee su línea |
+| Desglose | Causa `skirmishing`: «las escaramuzas» / «skirmishing», etiqueta «Escaramuzas» / «Skirmishes». El tooltip del atributo nombra las dos reglas |
+| K33 | Sondas pareadas en `calibration/skirmishing.ts` (600 pares): el jungla a 80 gana **+3,3 pp** de ganks; el **28,8 %** de las peleas es pequeño |
+| Peleas pequeñas, cuántas | Solo con la regla de los vivos salían el 2,3 % (por vivos en el lado más corto: 5, 93 %; 4, 4,8 %; 3, 1,7 %; 2 o menos, 0,6 %), porque la simulación mete en cada pelea a todos los vivos. Por debajo del 10 %, la pregunta 2 se resolvió el 09-12: el usuario aprobó sumar las peleas en la jungla antes del 20:00 |
+| Regresión | Frente a `main` tras #907 (`SIM_VERSION` 40), tres bloques de semillas (0, 4.000 y 8.000; 4.000 partidas por pool), con el test de calibración completo: **ninguna banda cambia de veredicto** en ningún bloque. Las filas casi nulas de K9 siguen apartadas como en #907 (#1228) |
+| Por qué se mueve tan poco | Las escaramuzas reales son estimadas y parecidas entre equipos: en el pool real, semillas 4.000 a 4.299, solo 3 de 300 partidas cambian algún evento y ninguna cambia de ganador (medido con la regla de los vivos) |
+| Rendimiento | 600 partidas reales: 3,1 s con el peso a 0 y 2,8 a 3,0 s con él (mejor de 5, portátil compartido); sin coste medible (N18) |
+| Versión | `SIM_VERSION` **41** (tras #907); goldens y neutrales de C1 regenerados. Sin tiradas nuevas (N17) |
+| Código | Los pesos del perfil pasan a `profile/weights.ts` para que `profile/index.ts` no pase de 300 líneas |
+
+**Calibración (#908, `SIM_VERSION` 41).** Frente a `main` tras #907 (`SIM_VERSION` 40), mismos tres bloques. Pools: control / empaquetado / campeones reales / real.
+
+| Banda (límite) | Bloque 0 (tests): #907 → rama | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| K16 P90 (≤ 20.000) | 19.491 / 19.742 / 19.765 / 20.705 → 19.435 / 19.742 / 19.708 / 20.550 (real: fallo esperado, #1192) | 20.240 / 20.040 / 20.742 / 21.342 → 20.287 / 20.040 / 20.742 / 21.315 (fuera en ambas) | 19.945 / 20.156 / 19.922 / 20.580 → 19.945 / 20.156 / 19.922 / 20.531 (empaquetado y real fuera en ambas) |
+| K16 ganadores por detrás en oro, real (≤ 5 %) | 4,8 → 4,9 | 4,6 → 4,7 | 4,6 → 4,7 |
+| K19 inhibidor con más vivos, peor pool (≤ 77,7 %) | 77,2 → 77,2 | 77,1 → 77,1 | 76,1 → 76,1 |
+| K35 con alma, empaquetado (≤ 55,8 %) | 55,1 → 55,1 | 56,2 → 56,2 (fuera en ambas) | 56,3 → 56,3 (fuera en ambas) |
+| K42 CS/min medio del top, control (≥ 8,10) | 8,21 → 8,21 | 8,22 → 8,22 | 8,22 → 8,22 |
+
+- En el bloque 4.000, K6 «cuota de bajas del mid, P90» en control pasa de 6,56 a 6,99 pp (límite 6,5): ya estaba fuera con #907. El resto de los fallos de los bloques 4.000 y 8.000 (K18 en tres pools y K6 jungla P10 en real del 8.000) son los de #907, con los mismos valores.
 
