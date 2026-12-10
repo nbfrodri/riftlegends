@@ -1,0 +1,256 @@
+import type { StatSums, TeamStatSums } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import {
+	derivePlayerStats,
+	deriveTeamStats,
+	PLAYER_STATS,
+	TEAM_STATS,
+} from "./derive";
+
+const sums: StatSums = {
+	games: 10,
+	wins: 6,
+	seconds: 18_000,
+	kills: 30,
+	deaths: 20,
+	assists: 50,
+	gold: 120_000,
+	damage: 200_000,
+	vision: 400,
+	teamKills: 150,
+	teamDeaths: 120,
+	teamGold: 550_000,
+	teamDamage: 800_000,
+	detailedGames: 8,
+	detailedSeconds: 14_400,
+	cs: 2_400,
+	damageTaken: 150_000,
+	teamDamageTaken: 700_000,
+	soloKills: 3,
+	firstBloodKills: 1,
+	firstBloodAssists: 2,
+	wardsPlaced: 90,
+	wardsCleared: 30,
+	controlWards: 20,
+	games10: 8,
+	goldDiff10: -1_200,
+	csDiff10: -14,
+	xpDiff10: -300,
+	games15: 7,
+	goldDiff15: 2_500,
+	csDiff15: 21,
+	xpDiff15: 800,
+};
+
+/** Only games from before the detailed fields (R2): every detailed sum is 0. */
+const oldGamesOnly: StatSums = {
+	...sums,
+	detailedGames: 0,
+	detailedSeconds: 0,
+	cs: 0,
+	damageTaken: 0,
+	teamDamageTaken: 0,
+	soloKills: 0,
+	firstBloodKills: 0,
+	firstBloodAssists: 0,
+	wardsPlaced: 0,
+	wardsCleared: 0,
+	controlWards: 0,
+	games10: 0,
+	goldDiff10: 0,
+	csDiff10: 0,
+	xpDiff10: 0,
+	games15: 0,
+	goldDiff15: 0,
+	csDiff15: 0,
+	xpDiff15: 0,
+};
+
+const values = (stats: Record<string, { value: number | null }>) =>
+	Object.fromEntries(Object.entries(stats).map(([id, s]) => [id, s.value]));
+
+describe("derivePlayerStats (P1)", () => {
+	it("gives each stat of §3.4 as a whole number in its scale", () => {
+		expect(values(derivePlayerStats(sums))).toEqual({
+			// Per game: gold and experience whole, CS in tenths. -17.5 and -37.5
+			// are ties, so they go to the even neighbour.
+			gd10: -150,
+			csd10: -18,
+			xpd10: -38,
+			gd15: 357,
+			csd15: 30,
+			xpd15: 114,
+			// Per minute, in tenths.
+			gpm: 4_000,
+			cspm: 100,
+			dpm: 6_667,
+			vspm: 13,
+			wpm: 4,
+			wcpm: 1,
+			cwpm: 1,
+			// Shares and rates per 10,000.
+			goldShare: 2_182,
+			damageShare: 2_500,
+			damageTakenShare: 2_143,
+			killParticipation: 5_333,
+			deathShare: 1_667,
+			soloKillsPerGame: 3_750,
+			firstBloodRate: 3_750,
+			// KDA in tenths; solo kills as a plain total.
+			kda: 40,
+			soloKills: 3,
+		});
+	});
+
+	it("rounds a tie half to even, up and down", () => {
+		const derive = (goldDiff10: number) =>
+			derivePlayerStats({ ...sums, games10: 4, goldDiff10 }).gd10.value;
+		expect([derive(10), derive(14), derive(-10), derive(-14)]).toEqual([
+			2, 4, -2, -4,
+		]);
+	});
+
+	it("gives the games each stat is measured over as its sample", () => {
+		const stats = derivePlayerStats(sums);
+		expect([
+			stats.gd10.sample,
+			stats.gd15.sample,
+			stats.gpm.sample,
+			stats.cspm.sample,
+			stats.firstBloodRate.sample,
+		]).toEqual([8, 7, 10, 8, 8]);
+	});
+
+	it("gives no figure, never 0, when a divisor is 0", () => {
+		const stats = derivePlayerStats({ ...sums, teamKills: 0, teamGold: 0 });
+		expect(stats.killParticipation.value).toBeNull();
+		expect(stats.goldShare.value).toBeNull();
+	});
+
+	it("gives no figure at all without games", () => {
+		const empty = Object.fromEntries(
+			Object.keys(sums).map((key) => [key, 0]),
+		) as unknown as StatSums;
+		expect(
+			Object.values(derivePlayerStats(empty)).filter(
+				(stat) => stat.value !== null,
+			),
+		).toEqual([]);
+	});
+});
+
+describe("KDA (P2)", () => {
+	it("divides by 1 when the player never died", () => {
+		expect(derivePlayerStats({ ...sums, deaths: 0 }).kda.value).toBe(800);
+	});
+});
+
+describe("detailed and early stats (P3)", () => {
+	it("divides the early marks by their own games", () => {
+		const stats = derivePlayerStats({
+			...sums,
+			games10: 2,
+			goldDiff10: 600,
+			games15: 1,
+			goldDiff15: 900,
+		});
+		expect([stats.gd10.value, stats.gd15.value]).toEqual([300, 900]);
+	});
+
+	it("gives no early or detailed figure when only old games count", () => {
+		const stats = derivePlayerStats(oldGamesOnly);
+		const missing = Object.entries(stats)
+			.filter(([, stat]) => stat.value === null)
+			.map(([id]) => id)
+			.sort();
+		expect(missing).toEqual(
+			[
+				"gd10",
+				"csd10",
+				"xpd10",
+				"gd15",
+				"csd15",
+				"xpd15",
+				"cspm",
+				"damageTakenShare",
+				"soloKills",
+				"soloKillsPerGame",
+				"firstBloodRate",
+				"wpm",
+				"wcpm",
+				"cwpm",
+			].sort(),
+		);
+	});
+});
+
+describe("PLAYER_STATS", () => {
+	it("only deaths share is better low and damage taken share is neutral", () => {
+		const by = (better: string) =>
+			Object.entries(PLAYER_STATS)
+				.filter(([, stat]) => stat.better === better)
+				.map(([id]) => id);
+		expect(by("low")).toEqual(["deathShare"]);
+		expect(by("neutral")).toEqual(["damageTakenShare"]);
+	});
+
+	it("names the same stats derivePlayerStats gives", () => {
+		expect(Object.keys(derivePlayerStats(sums)).sort()).toEqual(
+			Object.keys(PLAYER_STATS).sort(),
+		);
+	});
+});
+
+describe("deriveTeamStats (P1)", () => {
+	const team: TeamStatSums = {
+		games: 10,
+		wins: 6,
+		seconds: 18_000,
+		firstBloods: 5,
+		firstTowers: 4,
+		firstDragons: 6,
+		heralds: 3,
+		firstBarons: 5,
+		dragons: 22,
+		dragonsAgainst: 14,
+		detailedGames: 8,
+	};
+
+	it("gives the firsts over detailed games, dragon control and duration", () => {
+		expect(values(deriveTeamStats(team))).toEqual({
+			firstBloodRate: 6_250,
+			firstTowerRate: 5_000,
+			firstDragonRate: 7_500,
+			heraldRate: 3_750,
+			firstBaronRate: 6_250,
+			dragonControl: 6_111,
+			averageDuration: 1_800,
+		});
+	});
+
+	it("gives no figure when a divisor is 0", () => {
+		const stats = deriveTeamStats({
+			...team,
+			detailedGames: 0,
+			firstBloods: 0,
+			firstTowers: 0,
+			firstDragons: 0,
+			heralds: 0,
+			firstBarons: 0,
+			dragons: 0,
+			dragonsAgainst: 0,
+		});
+		expect(
+			Object.entries(stats)
+				.filter(([, stat]) => stat.value !== null)
+				.map(([id]) => id),
+		).toEqual(["averageDuration"]);
+	});
+
+	it("names the same stats deriveTeamStats gives, duration being neutral", () => {
+		expect(Object.keys(deriveTeamStats(team)).sort()).toEqual(
+			Object.keys(TEAM_STATS).sort(),
+		);
+		expect(TEAM_STATS.averageDuration.better).toBe("neutral");
+	});
+});

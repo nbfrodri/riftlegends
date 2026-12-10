@@ -1,0 +1,209 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+	bestInRow,
+	type CohortEntry,
+	MIN_COHORT,
+	MIN_GAMES,
+	type Percentile,
+	percentiles,
+} from "./percentile";
+
+const ranked = (...values: number[]): CohortEntry[] =>
+	values.map((value) => ({ games: MIN_GAMES, value }));
+
+const shown = (results: readonly Percentile[]) =>
+	results.map((result) => result.percentile);
+
+/** A cohort where everyone qualifies, so only the values matter. */
+const qualified = fc.array(fc.integer({ min: -40, max: 40 }), {
+	minLength: MIN_COHORT,
+	maxLength: 14,
+});
+
+/** Any cohort: some players lack games or a figure. */
+const anyCohort = fc.array(
+	fc.record({
+		games: fc.integer({ min: 0, max: 16 }),
+		value: fc.option(fc.integer({ min: -40, max: 40 })),
+	}),
+	{ maxLength: 14 },
+);
+
+describe("percentiles", () => {
+	it("goes from 0 for the last to 100 for the first", () => {
+		expect(shown(percentiles("high", ranked(30, 10, 50, 20, 40)))).toEqual([
+			50, 0, 100, 25, 75,
+		]);
+	});
+
+	it("turns the order around when low is better", () => {
+		expect(shown(percentiles("low", ranked(30, 10, 50, 20, 40)))).toEqual([
+			50, 100, 0, 75, 25,
+		]);
+	});
+
+	it("gives 50 when everyone ties", () => {
+		expect(shown(percentiles("high", ranked(7, 7, 7, 7, 7)))).toEqual([
+			50, 50, 50, 50, 50,
+		]);
+	});
+
+	it("gives the size of the cohort it ranks against", () => {
+		const results = percentiles("high", [
+			...ranked(1, 2, 3, 4, 5),
+			{ games: 3, value: 9 },
+		]);
+		expect(results.map((result) => result.cohort)).toEqual([5, 5, 5, 5, 5, 5]);
+	});
+
+	it("stays between 0 and 100 and does not depend on the order (P4)", () => {
+		fc.assert(
+			fc.property(
+				anyCohort.chain((entries) =>
+					fc.tuple(
+						fc.constant(entries),
+						fc.shuffledSubarray(
+							entries.map((_, i) => i),
+							{ minLength: entries.length },
+						),
+					),
+				),
+				([entries, order]) => {
+					const results = percentiles("high", entries);
+					for (const result of results) {
+						if (result.percentile === null) continue;
+						expect(result.percentile).toBeGreaterThanOrEqual(0);
+						expect(result.percentile).toBeLessThanOrEqual(100);
+						expect(Number.isInteger(result.percentile)).toBe(true);
+					}
+					const shuffled = percentiles(
+						"high",
+						order.map((i) => entries[i] as CohortEntry),
+					);
+					expect(shuffled).toEqual(order.map((i) => results[i]));
+				},
+			),
+		);
+	});
+
+	it("never lowers a player for a better figure (P5)", () => {
+		fc.assert(
+			fc.property(
+				qualified,
+				fc.nat(),
+				fc.integer({ min: 1, max: 30 }),
+				(values, pick, raise) => {
+					const i = pick % values.length;
+					const before = percentiles("high", ranked(...values))[i];
+					const after = percentiles(
+						"high",
+						ranked(...values.map((v, j) => (j === i ? v + raise : v))),
+					)[i];
+					expect(after?.percentile).toBeGreaterThanOrEqual(
+						before?.percentile ?? Number.NaN,
+					);
+				},
+			),
+		);
+	});
+
+	it("never raises a player for a higher figure when low is better (P5)", () => {
+		fc.assert(
+			fc.property(
+				qualified,
+				fc.nat(),
+				fc.integer({ min: 1, max: 30 }),
+				(values, pick, raise) => {
+					const i = pick % values.length;
+					const before = percentiles("low", ranked(...values))[i];
+					const after = percentiles(
+						"low",
+						ranked(...values.map((v, j) => (j === i ? v + raise : v))),
+					)[i];
+					expect(after?.percentile).toBeLessThanOrEqual(
+						before?.percentile ?? Number.NaN,
+					);
+				},
+			),
+		);
+	});
+
+	it("gives the same percentile to a tie (P5)", () => {
+		fc.assert(
+			fc.property(qualified, (values) => {
+				const results = percentiles("high", ranked(...values));
+				values.forEach((value, i) => {
+					values.forEach((other, j) => {
+						if (value === other) expect(results[i]).toEqual(results[j]);
+					});
+				});
+			}),
+		);
+	});
+});
+
+describe("who gets a percentile (P6)", () => {
+	it("needs 8 games: 7 is too few and exactly 8 counts", () => {
+		const results = percentiles("high", [
+			...ranked(1, 2, 3, 4),
+			{ games: 7, value: 9 },
+			{ games: 8, value: 5 },
+		]);
+		expect(results[4]).toEqual({
+			percentile: null,
+			reason: "few-games",
+			cohort: 5,
+		});
+		expect(results[5]).toEqual({ percentile: 100, cohort: 5 });
+	});
+
+	it("needs a cohort of 5: 4 is too small and exactly 5 counts", () => {
+		expect(percentiles("high", ranked(1, 2, 3, 4))).toEqual(
+			Array.from({ length: 4 }, () => ({
+				percentile: null,
+				reason: "small-cohort",
+				cohort: 4,
+			})),
+		);
+		expect(shown(percentiles("high", ranked(1, 2, 3, 4, 5)))).toEqual([
+			0, 25, 50, 75, 100,
+		]);
+	});
+
+	it("leaves out a player without a figure, who gets none", () => {
+		const results = percentiles("high", [
+			...ranked(1, 2, 3, 4, 5),
+			{ games: 12, value: null },
+		]);
+		expect(results[5]).toEqual({
+			percentile: null,
+			reason: "no-data",
+			cohort: 5,
+		});
+		expect(shown(results.slice(0, 5))).toEqual([0, 25, 50, 75, 100]);
+	});
+});
+
+describe("bestInRow (P7)", () => {
+	it("marks the highest when high is better, every tie included", () => {
+		expect(bestInRow("high", [3, 5, null, 5])).toEqual([
+			false,
+			true,
+			false,
+			true,
+		]);
+	});
+
+	it("marks the lowest when low is better", () => {
+		expect(bestInRow("low", [1_200, 900, 1_500])).toEqual([false, true, false]);
+	});
+
+	it("marks nothing for a neutral stat", () => {
+		expect(bestInRow("neutral", [2_000, 2_500])).toEqual([false, false]);
+	});
+
+	it("marks nothing with fewer than 2 figures", () => {
+		expect(bestInRow("high", [7, null, null])).toEqual([false, false, false]);
+	});
+});
