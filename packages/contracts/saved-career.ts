@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { boardObjective, careerId, teamId } from "./career/index";
+import { boardObjective, careerId } from "./career/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
+import { competitionId, teamId } from "./ids";
 
 // What a career's file must hold before the core reads it (#966): its state as
 // `saveCareer` writes it and the series records of its own rows. A file is the
@@ -10,13 +11,14 @@ import { aiContent, contentSet, matchContent } from "./draft/index";
 // here; the core reads them as it wrote them.
 
 const count = z.int().min(0);
-const seriesId = z.string().min(1).max(256);
+// Wider than the command ids (D4 of plan 43, #1359): same brands, own limits.
+const seriesId = z.string().min(1).max(256).brand<"SeriesId">();
 
 /** A played series, as one row of the `series` table keeps it (#727). */
 const savedSeriesRecord = z.looseObject({
 	id: seriesId,
-	competition: z.string().min(1).max(64),
-	stage: z.string().min(1).max(256),
+	competition: competitionId,
+	stage: z.string().min(1).max(256).brand<"StageId">(),
 	day: count,
 	teams: z.tuple([teamId, teamId]),
 	score: z.tuple([count, count]),
@@ -24,6 +26,7 @@ const savedSeriesRecord = z.looseObject({
 	seed: z.int(),
 });
 type SavedSeriesRecord = z.infer<typeof savedSeriesRecord>;
+type SeriesId = SavedSeriesRecord["id"];
 
 /** A career's own copy of its content set (#1165), as `SeasonContent` is. */
 const savedContent = z.strictObject({
@@ -120,7 +123,7 @@ export interface ParsedCareer {
 export interface CheckedCareer {
 	readonly content: SavedContent;
 	readonly state: SavedCareerState;
-	readonly records: ReadonlyMap<string, SavedSeriesRecord>;
+	readonly records: ReadonlyMap<SeriesId, SavedSeriesRecord>;
 }
 
 const isState = (value: unknown): value is SavedCareerState =>
@@ -145,10 +148,10 @@ export function checkSavedCareer({
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isState(state)) return undefined;
 	if (!isContent(content)) return undefined;
-	const checked = new Map<string, SavedSeriesRecord>();
+	const checked = new Map<SeriesId, SavedSeriesRecord>();
 	for (const [id, record] of records) {
 		if (!isRecord(record) || record.id !== id) return undefined;
-		checked.set(id, record);
+		checked.set(record.id, record);
 	}
 	const named = state.season.season?.records ?? [];
 	if (!named.every((id) => checked.has(id))) return undefined;

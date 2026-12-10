@@ -2,6 +2,7 @@ import { z } from "zod";
 import { competitionCommands, competitionQueries } from "../competition/index";
 import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
+import { playerId, teamId as team } from "../ids";
 import { careerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
@@ -30,7 +31,7 @@ export const careerCommands = defineCommands({
 	 * season of its real formats, with `team` as the user's (plan 13, C1).
 	 */
 	"career.create": z.strictObject({
-		team: teamId,
+		team,
 		content: contentSet.default("real"),
 		/** Root seed of the career's RNG (plan 05). */
 		seed: uint32,
@@ -93,10 +94,10 @@ export const careerQueries = defineQueries({
 export const careerSessionQueries = defineQueries({
 	...careerQueries.kinds,
 	/** The season's series and games of the user's team against `opponent` (S1). */
-	"career.headToHead": z.strictObject({ opponent: teamId }),
+	"career.headToHead": z.strictObject({ opponent: team }),
 	/** The career record of each of `players` with each champion they played (#764). */
 	"career.playerRecords": z.strictObject({
-		players: z.array(teamId).max(10),
+		players: z.array(playerId).max(10),
 	}),
 	/** The manager's clubs, results, titles and sackings (plan 14 §6, Y1). */
 	"career.trajectory": z.strictObject({}),
