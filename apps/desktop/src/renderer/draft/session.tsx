@@ -50,7 +50,7 @@ import {
 export type Presentation = "side" | "match" | "result" | "roles";
 
 /** The plan chosen for a game, kept while the user changes the roles (#1283). */
-export interface PlanDraft {
+interface PlanDraft {
 	readonly game: number;
 	readonly strategy: TeamStrategy;
 }
