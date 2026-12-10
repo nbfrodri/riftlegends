@@ -623,7 +623,7 @@ function readPage(body: unknown): Page {
 	const cached = (body as { digest?: GameDigest | null } | null)?.digest;
 	if (cached && !("gold5" in cached && "goldEnd" in cached))
 		throw new StaleCache("Timeline digest without team gold (#1113)");
-	if (cached && !("players" in cached))
+	if (cached && !("csEnd" in (cached.players ?? {})))
 		throw new StaleCache("Timeline digest without player detail (#1329)");
 	if (cached !== undefined) return { digest: cached };
 	const pages = (body as { query?: { pages?: Record<string, unknown> } })?.query
@@ -762,5 +762,5 @@ export async function writeTimelines(
 		join(options.outputDir, "team-stats.json"),
 		serializeProStats({ provenance: statsProvenance, teams: stats.teams }),
 	);
-	return { games: games.length, counts };
+	return { games: games.length, counts, oddities: stats.oddities };
 }

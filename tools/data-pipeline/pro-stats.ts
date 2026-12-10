@@ -2,6 +2,7 @@ import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import type { Role } from "./attributes.ts";
 import { compare } from "./queries.ts";
+import { type RoleMap, rolesOf } from "./timeline-roles.ts";
 import { bp, spread } from "./timeline-stats.ts";
 import type { GameDigest, Team, TimelineGame } from "./timelines.ts";
 
@@ -100,24 +101,30 @@ function firstOf(
 function addPlayers(
 	row: (line: Line, role: Role) => PlayerStatRow,
 	game: Game,
-	sideIndex: number,
+	sideIndex: 0 | 1,
 	digest: GameDigest | undefined,
+	map: RoleMap | undefined,
 ) {
 	const seconds = game.lengthSeconds ?? 0;
 	const team = game.teams[sideIndex]?.id;
-	const mine = game.lines.filter((line) => line.team === team && line.role);
+	// The team's totals count every line, also one without a role (S3).
+	const all = game.lines.filter((line) => line.team === team);
 	const total = (pick: (line: Line) => number | undefined) =>
-		mine.reduce((sum, line) => sum + (pick(line) ?? 0), 0);
-	const pidOf = (side: number, role: Role) =>
-		side * 5 + roles.indexOf(role) + 1;
+		all.reduce((sum, line) => sum + (pick(line) ?? 0), 0);
 	const detail = digest?.players;
+	const own = map?.sides[sideIndex] ?? null;
+	const rivals = map?.sides[1 - sideIndex] ?? null;
 	const teamTaken = detail?.damageTaken
 		? detail.damageTaken
 				.slice(sideIndex * 5, sideIndex * 5 + 5)
 				.reduce((sum, value) => sum + value, 0)
 		: 0;
-	for (const line of mine) {
-		const role = line.role as Role;
+	// An execution is no first blood (S1).
+	const firstBlood =
+		detail?.firstBlood?.killer != null ? detail.firstBlood : null;
+	for (const line of all) {
+		if (!line.role) continue;
+		const role = line.role;
 		const sums = row(line, role);
 		sums.games++;
 		if (game.winner === team) sums.wins++;
@@ -137,31 +144,33 @@ function addPlayers(
 			sums.csSeconds += seconds;
 			sums.cs += line.cs;
 		}
-		if (!detail) continue;
-		const pid = pidOf(sideIndex, role);
-		const rival = pidOf(1 - sideIndex, role);
+		const pid = own?.[role];
+		if (!detail || pid === undefined) continue;
 		sums.detailedGames++;
 		sums.detailedSeconds += seconds;
 		sums.damageTaken += detail.damageTaken?.[pid - 1] ?? 0;
 		sums.teamDamageTaken += teamTaken;
 		sums.soloKills += detail.soloKills[pid - 1] ?? 0;
-		if (detail.firstBlood?.killer === pid) sums.firstBloodKills++;
-		if (detail.firstBlood?.assists.includes(pid)) sums.firstBloodAssists++;
+		if (firstBlood?.killer === pid) sums.firstBloodKills++;
+		if (firstBlood?.assists.includes(pid)) sums.firstBloodAssists++;
 		const [placed, cleared, control] = detail.wards[pid - 1] ?? [0, 0, 0];
 		sums.wardsPlaced += placed;
 		sums.wardsCleared += cleared;
 		sums.controlWards += control;
+		const rival = rivals?.[role];
+		if (rival === undefined) continue;
+		// The 15:00 mark only counts with the 10:00 one (I3).
 		for (const [marks, at] of [
 			[detail.at10, "10"],
 			[detail.at15, "15"],
 		] as const) {
-			const own = marks?.[pid - 1];
+			const mine = marks?.[pid - 1];
 			const theirs = marks?.[rival - 1];
-			if (!own || !theirs) continue;
+			if (!mine || !theirs) break;
 			sums[`games${at}`]++;
-			sums[`goldDiff${at}`] += own[0] - theirs[0];
-			sums[`csDiff${at}`] += own[1] - theirs[1];
-			sums[`xpDiff${at}`] += own[2] - theirs[2];
+			sums[`goldDiff${at}`] += mine[0] - theirs[0];
+			sums[`csDiff${at}`] += mine[1] - theirs[1];
+			sums[`xpDiff${at}`] += mine[2] - theirs[2];
 		}
 	}
 }
@@ -170,10 +179,10 @@ function addPlayers(
 function addTeam(
 	sums: TeamStatRow,
 	game: Game,
-	sideIndex: number,
+	sideIndex: 0 | 1,
 	digest: GameDigest | undefined,
 ) {
-	const side = teamOfSide[sides[sideIndex] as (typeof sides)[number]];
+	const side = teamOfSide[sides[sideIndex]];
 	sums.games++;
 	if (game.winner === sums.team) sums.wins++;
 	sums.seconds += game.lengthSeconds ?? 0;
@@ -186,23 +195,31 @@ function addTeam(
 	}
 	if (!digest) return;
 	sums.detailedGames++;
-	const victim = digest.deaths[0]?.[1];
-	if (victim !== undefined && (victim <= 5 ? 200 : 100) === side)
-		sums.firstBloods++;
+	// The side of the first kill's champion killer; an execution counts for nobody (S1).
+	const killer = digest.players.firstBlood?.killer;
+	if (killer != null && (killer <= 5 ? 100 : 200) === side) sums.firstBloods++;
 	if (firstOf(digest, "tower") === side) sums.firstTowers++;
 	if (firstOf(digest, "dragon") === side) sums.firstDragons++;
 	if (firstOf(digest, "herald") === side) sums.heralds++;
 	if (firstOf(digest, "baron") === side) sums.firstBarons++;
 }
 
-/** Player and team sums of the games of every snapshot (D6, D7, D9). */
+/**
+ * Player and team sums of the games of every snapshot (D6, D7, D9), and the
+ * timeline sides that had to be re-mapped or dropped by CS (I2).
+ */
 export function proStatRows(
 	timelines: readonly TimelineGame[],
 	snapshots: readonly RealSnapshot[],
-): { players: PlayerStatRow[]; teams: TeamStatRow[] } {
+): {
+	players: PlayerStatRow[];
+	teams: TeamStatRow[];
+	oddities: { remapped: number; dropped: number };
+} {
 	const digests = new Map(timelines.map(({ id, digest }) => [id, digest]));
 	const players = new Map<string, PlayerStatRow>();
 	const teams = new Map<string, TeamStatRow>();
+	const oddities = { remapped: 0, dropped: 0 };
 	for (const snapshot of snapshots) {
 		const league = snapshot.league.id;
 		const row = (line: Line, role: Role) => {
@@ -220,14 +237,20 @@ export function proStatRows(
 		};
 		for (const game of snapshot.games) {
 			const digest = digests.get(game.id);
+			const map = digest && rolesOf(game, digest);
+			if (map) {
+				oddities.remapped += map.remapped;
+				oddities.dropped += map.dropped;
+			}
 			for (const [sideIndex, team] of game.teams.entries()) {
-				addPlayers(row, game, sideIndex, digest);
+				const index = sideIndex === 0 ? 0 : 1;
+				addPlayers(row, game, index, digest, map);
 				const key = JSON.stringify([league, team.id]);
 				const sums =
 					teams.get(key) ??
 					({ league, team: team.id, ...zeros(teamSumKeys) } as TeamStatRow);
 				teams.set(key, sums);
-				addTeam(sums, game, sideIndex, digest);
+				addTeam(sums, game, index, digest);
 			}
 		}
 	}
@@ -241,6 +264,7 @@ export function proStatRows(
 		teams: [...teams.values()].sort(
 			(a, b) => compare(a.league, b.league) || compare(a.team, b.team),
 		),
+		oddities,
 	};
 }
 
@@ -265,18 +289,21 @@ export function roleReference(
 		gd15: [] as number[],
 	}));
 	for (const { id, digest } of timelines) {
+		const game = games.get(id);
+		if (!game) continue;
 		const { at15, wards } = digest.players;
+		const { sides: placed } = rolesOf(game, digest);
 		roles.forEach((role, index) => {
 			const entry = totals[index] as (typeof totals)[number];
-			for (const side of [0, 1]) {
-				const pid = side * 5 + index + 1;
-				const rival = (1 - side) * 5 + index + 1;
+			for (const side of [0, 1] as const) {
+				const pid = placed[side]?.[role];
+				if (pid === undefined) continue;
+				const rival = placed[1 - side]?.[role];
 				const own = at15?.[pid - 1];
-				const theirs = at15?.[rival - 1];
+				const theirs = rival === undefined ? undefined : at15?.[rival - 1];
 				if (own && theirs) entry.gd15.push(own[0] - theirs[0]);
-				const game = games.get(id);
-				const team = game?.teams[side]?.id;
-				const line = game?.lines.find(
+				const team = game.teams[side]?.id;
+				const line = game.lines.find(
 					(candidate) => candidate.team === team && candidate.role === role,
 				);
 				if (line?.visionScore === undefined) continue;

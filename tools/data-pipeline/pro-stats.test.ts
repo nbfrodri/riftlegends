@@ -275,7 +275,11 @@ test("D10: the pro ward split per vision point and the GD@15 spread, per role", 
 			id: "LCK-2",
 			league: "LCK",
 			digest: digest({
-				players: { ...emptyPlayers(), at15: at15(5600) },
+				players: {
+					...emptyPlayers(),
+					at15: at15(5600),
+					csEnd: pids.map(() => 220),
+				},
 			}),
 		},
 	];

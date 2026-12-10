@@ -1122,6 +1122,10 @@ test("data:timelines writes last season's player and team stats of the six leagu
 				snapshot([{ ...snapshotGame(0, lines), id: `${id} Game` }], id),
 			),
 		);
+	// Every scoreboard line has 220 CS: the last frame says the same.
+	const raw = laneTimeline(20);
+	for (const frame of Object.values(raw.frames.at(-1)?.participantFrames ?? {}))
+		Object.assign(frame, { minionsKilled: 200, jungleMinionsKilled: 20 });
 	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
 		const url = new URL(String(input));
 		if (url.searchParams.get("action") === "cargoquery")
@@ -1140,9 +1144,7 @@ test("data:timelines writes last season's player and team stats of the six leagu
 			query: {
 				pages: {
 					"1": {
-						revisions: [
-							{ slots: { main: { "*": JSON.stringify(laneTimeline(20)) } } },
-						],
+						revisions: [{ slots: { main: { "*": JSON.stringify(raw) } } }],
 					},
 				},
 			},
@@ -1153,7 +1155,7 @@ test("data:timelines writes last season's player and team stats of the six leagu
 		fetch,
 		sleep: async () => {},
 	});
-	await writeTimelines(
+	const result = await writeTimelines(
 		{ outputDir: out, cacheDir: join(dir, "cache") },
 		2026,
 		"2026-11-26",
@@ -1177,4 +1179,6 @@ test("data:timelines writes last season's player and team stats of the six leagu
 	expect(teams.teams).toHaveLength(12);
 	const timelines = realTimelinesSchema.parse(await read("timelines.json"));
 	expect(timelines.roles?.mid.games).toBe(2);
+	// The run reports the timeline sides that CS re-mapped or dropped (I2).
+	expect(result.oddities).toEqual({ remapped: 0, dropped: 0 });
 });

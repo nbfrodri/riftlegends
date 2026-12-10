@@ -14,6 +14,8 @@ export interface PlayerDetail {
 	at15: Mark[] | null;
 	/** Each participant's `totalDamageTaken` in the last frame; null if a frame lacks it. */
 	damageTaken: number[] | null;
+	/** Each participant's CS (minions and jungle) in the last frame, to check who played where. */
+	csEnd: number[] | null;
 	/** Each participant's `[wards placed, wards cleared, control wards placed]`. */
 	wards: [number, number, number][];
 	/** Each participant's kills without assistants. */
@@ -27,6 +29,7 @@ export function emptyPlayers(): PlayerDetail {
 		at10: null,
 		at15: null,
 		damageTaken: null,
+		csEnd: null,
 		wards: Array.from({ length: 10 }, () => [0, 0, 0]),
 		soloKills: Array.from({ length: 10 }, () => 0),
 		firstBlood: null,
@@ -70,6 +73,14 @@ function perParticipant<T>(
 	return values;
 }
 
+/** Ward types that count; Teemo's mushrooms and `UNDEFINED` do not. */
+const wardTypes = new Set([
+	"YELLOW_TRINKET",
+	"SIGHT_WARD",
+	"CONTROL_WARD",
+	"BLUE_TRINKET",
+]);
+
 const whole = (value: unknown) =>
 	Number.isSafeInteger(value) ? (value as number) : undefined;
 
@@ -105,14 +116,31 @@ export function digestPlayers(frames: readonly Frame[]): PlayerDetail {
 		const wards = detail.wards[pid - 1];
 		if (wards) wards[kind]++;
 	};
+	detail.csEnd = perParticipant(frames.at(-1), (stats) => {
+		const minions = whole(stats.minionsKilled);
+		const jungle = whole(stats.jungleMinionsKilled);
+		return minions === undefined || jungle === undefined
+			? undefined
+			: minions + jungle;
+	});
 	let firstSecond = Number.POSITIVE_INFINITY;
 	for (const frame of frames) {
 		const events = Array.isArray(frame?.events) ? frame.events : [];
 		for (const event of events as RawEvent[]) {
-			if (event.type === "WARD_PLACED" && isParticipant(event.creatorId)) {
+			const ward =
+				typeof event.wardType === "string" && wardTypes.has(event.wardType);
+			if (
+				event.type === "WARD_PLACED" &&
+				ward &&
+				isParticipant(event.creatorId)
+			) {
 				countWard(event.creatorId, 0);
 				if (event.wardType === "CONTROL_WARD") countWard(event.creatorId, 2);
-			} else if (event.type === "WARD_KILL" && isParticipant(event.killerId)) {
+			} else if (
+				event.type === "WARD_KILL" &&
+				ward &&
+				isParticipant(event.killerId)
+			) {
 				countWard(event.killerId, 1);
 			} else if (
 				event.type === "CHAMPION_KILL" &&
