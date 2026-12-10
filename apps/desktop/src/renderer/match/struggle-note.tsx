@@ -1,6 +1,7 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { feedLine } from "./classes";
 import { type EventPlayer, Participant } from "./event-player";
 
 const SIDES = ["blue", "red"] as const;
@@ -92,7 +93,7 @@ export function StruggleNote({
 		(a, b) => count(b) - count(a) || (a === event.side ? -1 : 1),
 	) as [Side, Side];
 	return (
-		<p className="text-muted">
+		<p className={`text-muted ${feedLine}`}>
 			{sentence("lead", first)}
 			{count(second) > 0 && <> {sentence("rivals", second)}</>}
 		</p>
