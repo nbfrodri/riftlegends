@@ -2,12 +2,17 @@ import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { loadRealContent } from "../content/real";
 import {
+	assistShareOf,
 	CHAMPION_KINDS,
 	championKind,
 	damageShareOf,
 	killFactor,
 	PRO_BY_KIND,
 } from "./champion-kind";
+
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
 
 const champion = (
 	damage: "physical" | "magic" | "mixed" | "utility",
@@ -34,7 +39,7 @@ describe("R1 · the kind of a champion (#326)", () => {
 	});
 
 	it("gives every real champion a kind", () => {
-		const { draft } = loadRealContent();
+		const { draft } = realContent;
 		for (const c of draft.champions)
 			expect(CHAMPION_KINDS).toContain(championKind(c));
 	});
@@ -66,5 +71,25 @@ describe("R1 · pro kill and damage shares by role and kind (#326)", () => {
 		for (const role of ROLES)
 			for (const kind of CHAMPION_KINDS)
 				expect(damageShareOf(role, kind)).toBeGreaterThan(0);
+	});
+});
+
+describe("K47 · pro assists per team kill by role and kind (#1132)", () => {
+	it("tanks assist more than their role and assassins less", () => {
+		expect(assistShareOf("mid", "tank")).toBe(5194);
+		expect(assistShareOf("jungle", "tank")).toBe(6011);
+		expect(assistShareOf("support", "enchanter")).toBe(7422);
+		expect(assistShareOf("support", "assassin")).toBe(4820);
+		expect(assistShareOf("top", "assassin")).toBe(3023);
+	});
+
+	it("a cell with fewer than 100 pro lines, or no kind, keeps the role's mean", () => {
+		expect(assistShareOf("jungle", "carry")).toBe(4932);
+		expect(assistShareOf("bot", "mage")).toBe(3640);
+		expect(assistShareOf("mid", null)).toBe(4010);
+		expect(assistShareOf("support", null)).toBe(6885);
+		for (const role of ROLES)
+			for (const kind of CHAMPION_KINDS)
+				expect(assistShareOf(role, kind)).toBeGreaterThan(0);
 	});
 });

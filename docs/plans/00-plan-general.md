@@ -100,6 +100,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
 | 5c | #1197 | Hecho (10-12, con #410). Dragón sin pelea: los dragones se disputan al ritmo pro, no siempre al salir ([plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197)); K35 alma, fallo esperado hasta #911 | #905 |
 | 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
+| 6b | #1132 | Hecho (10-12). Daño por minuto por rol como el pro: daño del equipo por su marcador y reparto por bajas, asistencias y forma del día (banda K47). Mide las bajas de #338 y #350 | #350, #1174 |
 | 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
 | 9 | #908 | En curso. Escaramuzas | #907 |
@@ -119,9 +120,15 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 23 | #357 | Calibrar la mezcla de jugadas y los totales | #354, #356 |
 | 24 | #540 | Calibrar K23–K27 | #523 |
 | 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
+| 25b | #1227 | Hecho (10-12). Víctimas de peleas y ganks por rol: cada rol muere con el peso de sus muertes pro; referencia de muertes refijada | #410 |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
-
-Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1132, #1133 y #1174.
+| 27 | #1395 | Ganks, líneas y larvas variables ([plan 45](45-variedad-de-eventos.md), E1) | #1227, #363, #1394 |
+| 28 | #1040 | Flash en línea, robos y objetivos (plan 45) | #1395 |
+| 29 | #1396 | Cazadas fuera de pelea (plan 45, E2) | #1040 |
+| 30 | #1397 | Asedios con placas y presión lateral (plan 45, E3) | #1396 |
+| 31 | #1398 | Dives (plan 45, E4) | #1397 |
+| 32 | #1399 | Invasiones, también a nivel 1 (plan 45, E5) | #1398 |
+| 33 | #1400 | Roams del mid (plan 45, E6) | #1399 |
 
 **En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903, #916, #1113 y #1114; el resto sigue abierto.
 
@@ -140,6 +147,8 @@ Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1132, #1133 
 | #532 | Rendimiento con tiempos de muerte | junto a #523 |
 | #352, #364 | IA de draft: cruces, orden de pick y lado | al final, tras #350, #351 y #363 |
 | #358 | UI de identidades, causas, ultis y estadísticas por rol | al final (espera a sus dependencias de simulación) |
+| #1394 | Resumen de las timelines con autor, posición, placas y larvas (plan 45, E0) | antes de #1395 |
+| #1401 | Marcas del minimapa de los tipos nuevos (plan 45) | desde #1396 |
 
 ### Fase 4 — Competición
 - **Estado (08-12-2026):** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA) y #670 (mutación del sorteo, grupos y calendario). #661, #773 y #1075 están cerrados.
@@ -275,6 +284,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; se implementa tras la cadena de la Fase 3.5) | 3.5 |
 | 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (aprobado, #1228) | 3.5 |
+| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado, #1318) | 3.5 |
+| 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado, #1391; troceado en #1394–#1401) | 3.5 |
 
 ## Riesgos y dependencias clave
 

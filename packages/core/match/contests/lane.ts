@@ -3,7 +3,7 @@ import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
-import { laneVictim } from "../attribution/victim";
+import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { laneGold } from "../lane-pressure";
 import { aliveRoles, gameSecond } from "../player-state";
@@ -138,9 +138,10 @@ const gank: Contest = {
 		const lane = pick(rng, GANK_LANES);
 		const mine = aliveRoles(state, winner, at);
 		const slot = { contest: CONTEST_IDS.gank, event: 0, kill: 0 };
-		// A gank needs the winner's jungler and a laner of the loser up.
+		// A gank needs the winner's jungler and, of the loser, a laner of the
+		// lane or the jungler up: either may die (#1227).
 		const victim = mine.includes("jungle")
-			? laneVictim(state, lane, slot, aliveRoles(state, other(winner), at))
+			? gankVictim(state, lane, slot, aliveRoles(state, other(winner), at))
 			: undefined;
 		const kills =
 			victim === undefined
