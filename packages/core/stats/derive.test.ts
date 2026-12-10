@@ -26,6 +26,8 @@ const sums: StatSums = {
 	cs: 2_400,
 	detailedGames: 8,
 	detailedSeconds: 14_400,
+	wardGames: 8,
+	wardSeconds: 14_400,
 	damageTaken: 150_000,
 	teamDamageTaken: 700_000,
 	soloKills: 3,
@@ -52,6 +54,8 @@ const oldGamesOnly: StatSums = {
 	cs: 0,
 	detailedGames: 0,
 	detailedSeconds: 0,
+	wardGames: 0,
+	wardSeconds: 0,
 	damageTaken: 0,
 	teamDamageTaken: 0,
 	soloKills: 0,
@@ -197,6 +201,28 @@ describe("CS apart from the timeline stats (R7)", () => {
 		const stats = derivePlayerStats(lpl);
 		expect(stats.cspm).toEqual({ value: 100, sample: 10 });
 		expect([stats.wpm.value, stats.firstBloodRate.value]).toEqual([null, null]);
+	});
+});
+
+describe("wards apart from the other detail (#1374)", () => {
+	it("gives no ward figure, never 0, for detailed games without ward data", () => {
+		const simulated = {
+			...sums,
+			wardGames: 0,
+			wardSeconds: 0,
+			wardsPlaced: 0,
+			wardsCleared: 0,
+			controlWards: 0,
+		};
+		const stats = derivePlayerStats(simulated);
+		for (const stat of [stats.wpm, stats.wcpm, stats.cwpm])
+			expect(stat).toEqual({ value: null, sample: 0 });
+		expect(stats.firstBloodRate.value).not.toBeNull();
+	});
+
+	it("divides the wards by the games that have them", () => {
+		const half = { ...sums, wardGames: 4, wardSeconds: 7_200 };
+		expect(derivePlayerStats(half).wpm).toEqual({ value: 75, sample: 4 });
 	});
 });
 

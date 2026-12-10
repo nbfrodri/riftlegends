@@ -25,6 +25,8 @@ const sums: StatSums = {
 	cs: 2_400,
 	detailedGames: 8,
 	detailedSeconds: 14_400,
+	wardGames: 8,
+	wardSeconds: 14_400,
 	damageTaken: 150_000,
 	teamDamageTaken: 700_000,
 	soloKills: 3,
@@ -88,6 +90,8 @@ describe("statSums (C2)", () => {
 		["games at 10 minutes than detailed games", { games10: 9, games15: 7 }],
 		["games at 15 than at 10", { games10: 6 }],
 		["detailed seconds", { detailedSeconds: 18_001 }],
+		["games with wards than detailed games", { wardGames: 9 }],
+		["seconds with wards than detailed seconds", { wardSeconds: 14_401 }],
 	] as const)("rejects more %s than it can have", (_, change) => {
 		expect(statSums.safeParse({ ...sums, ...change }).success).toBe(false);
 	});

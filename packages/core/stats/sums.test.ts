@@ -162,6 +162,48 @@ describe("the sums of one game (plan 42, §3.3)", () => {
 			expect(statSums.safeParse(sums).success).toBe(true);
 	});
 
+	it("counts no ward sample for a detailed line without ward data (#1374)", () => {
+		for (const { sums } of gameSums(detailedGame()).players) {
+			expect(sums.detailedGames).toBe(1);
+			expect(sums).toMatchObject({
+				wardGames: 0,
+				wardSeconds: 0,
+				wardsPlaced: 0,
+			});
+		}
+	});
+
+	it("adds the wards of a line that has them", () => {
+		const game = detailedGame();
+		const withWards = {
+			...game,
+			players: game.players.map((line) => ({
+				...line,
+				wardsPlaced: 12,
+				wardsCleared: 4,
+				controlWards: 3,
+			})),
+		};
+		expect(gameSums(withWards).players[0]?.sums).toMatchObject({
+			wardGames: 1,
+			wardSeconds: 1_800,
+			wardsPlaced: 12,
+			wardsCleared: 4,
+			controlWards: 3,
+		});
+	});
+
+	it("gives no role and no lane marks unless the game has its ten lines", () => {
+		const game = detailedGame();
+		const short = { ...game, players: game.players.slice(0, 9) };
+		const { players } = gameSums(short);
+		for (const { role, sums } of players) {
+			expect(role).toBe("");
+			expect(sums.games10).toBe(0);
+			expect(sums.detailedGames).toBe(1);
+		}
+	});
+
 	it("gives each team its firsts and the dragons of each side", () => {
 		const { teams } = gameSums(detailedGame());
 		expect(teams).toEqual([

@@ -160,7 +160,8 @@ describe("projections of the career's facts (R1)", () => {
 				year: 2026,
 				competition: "lck",
 				player: "faker",
-				role: "top",
+				// Games without their ten lines give no role (J3 needs all ten).
+				role: "",
 				champion: "ahri",
 				games: 2,
 				wins: 1,
@@ -179,7 +180,7 @@ describe("projections of the career's facts (R1)", () => {
 			}),
 			expect.objectContaining({
 				player: "chovy",
-				role: "jungle",
+				role: "",
 				champion: "azir",
 				games: 2,
 				wins: 1,
@@ -315,7 +316,7 @@ describe("projections of the career's facts (R1)", () => {
 	});
 
 	// A quick-draft series belongs to no season, and so to no projection.
-	it("ignores the results outside a season", () => {
+	it("ignores the results outside a season, like a quick draft (J7)", () => {
 		const { context, rows } = projectFacts(null, [
 			ended("t1", 1800, [line("faker", "t1", "ahri")]),
 			recorded(["t1", "gen"], [2, 0]),
