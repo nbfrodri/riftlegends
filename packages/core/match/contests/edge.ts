@@ -17,6 +17,7 @@ import {
 	downOf,
 	numbersPoints,
 	presenceOf,
+	smallFight,
 	upAt,
 	type Weights,
 	weightsOf,
@@ -80,6 +81,8 @@ function strength(
 	/** Second of the game the contest is played at. */
 	at: number,
 	lane?: Lane,
+	/** A fight with 3 or fewer up on the shorter side (#908). */
+	small = false,
 ) {
 	const { profile } = state.context[side];
 	const phase = phaseOf(state.minute);
@@ -91,10 +94,10 @@ function strength(
 	for (const part of [profile.contests[contest], profile.phases[phase]]) {
 		for (const { key, points } of staticCauses(part)) add(key, points);
 	}
+	const live = (part: Contest | typeof phase) =>
+		liveCauses(profile, part, weights, up, small);
 	for (const part of [contest, phase] as const) {
-		for (const { key, points } of liveCauses(profile, part, weights, up)) {
-			add(key, points);
-		}
+		for (const { key, points } of live(part)) add(key, points);
 	}
 	const { form, mental } = state.context[side];
 	add("form", formIn(form, weights, up));
@@ -172,6 +175,8 @@ export function edge(
 	extra: Partial<Record<Side, MatchCause | undefined>> = {},
 	lane?: Lane,
 	at = gameSecond(state.minute > 0 ? state.minute : 1, 0),
+	/** Where a fight is played: the jungle makes it small before 20:00 (#908). */
+	zone?: string,
 ): Edge {
 	const weights = weightsOf(state.context.rules, contest, lane);
 	const up = upAt(state, at);
@@ -199,8 +204,19 @@ export function edge(
 		blue: livingMental(state.context.blue.mental, weights, up.blue),
 		red: livingMental(state.context.red.mental, weights, up.red),
 	};
+	const small = smallFight(contest, up, at, zone);
 	const strengthOf = (side: Side) =>
-		strength(state, side, contest, weights, up[side], minds[side], at, lane);
+		strength(
+			state,
+			side,
+			contest,
+			weights,
+			up[side],
+			minds[side],
+			at,
+			lane,
+			small,
+		);
 	const blue = strengthOf("blue");
 	const red = strengthOf("red");
 	// Communication counts in the contest and in the phase it is played in (#768).

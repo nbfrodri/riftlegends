@@ -97,7 +97,7 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 
 ### Atributos de jugador
 
-25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Conocimiento de matchups cuenta en la línea desde #906 ([registro](34-atributos-nuevos.md#registro-conocimiento-de-matchups-906)) y Presión de línea en el oro de línea y la prioridad desde #907 ([registro](34-atributos-nuevos.md#registro-presión-de-línea-907)); los otros tres los leen #908 y #909 (Ética de trabajo, el plan 20).
+25 atributos de 0 a 100, cinco por área. Ampliados el 21-11 (#179) y el 02-12 ([plan 34](34-atributos-nuevos.md), #900). Conocimiento de matchups cuenta en la línea desde #906 ([registro](34-atributos-nuevos.md#registro-conocimiento-de-matchups-906)), Presión de línea en el oro de línea y la prioridad desde #907 ([registro](34-atributos-nuevos.md#registro-presión-de-línea-907)) y Escaramuzas en los ganks y las peleas pequeñas desde #908 ([registro](34-atributos-nuevos.md#registro-escaramuzas-908)); Trabajo en equipo lo lee #909 y Ética de trabajo, el plan 20.
 
 | Área | Atributo (clave) | Qué decide |
 | --- | --- | --- |
@@ -111,11 +111,11 @@ Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras 
 | Mapa | Visión (`vision`) | Picks y disputas de objetivos |
 | Mapa | Anticipación (`anticipation`) | Leer el mapa y al jungla rival: esquivar ganks y contragankear |
 | Mapa | Control de objetivos (`objectiveControl`) | Asegurar y robar dragones y barones |
-| Pelea | Peleas en equipo (`teamfight`) | Peleas y asedios |
+| Pelea | Peleas en equipo (`teamfight`) | Peleas grandes y asedios |
 | Pelea | Mecánicas (`mechanics`) | Duelos y ejecución |
 | Pelea | Posicionamiento (`positioning`) | Morir menos en las peleas |
 | Pelea | Agresividad (`aggression`) | Más kills a favor y en contra; más varianza (#172) |
-| Pelea | Escaramuzas (`skirmishing`) | Ganks y peleas pequeñas, de 3 contra 3 o menos (plan 34) |
+| Pelea | Escaramuzas (`skirmishing`) | Ganks y peleas pequeñas (3 o menos vivos en el lado más corto, o en la jungla antes del 20:00): ahí cuenta Escaramuzas en lugar de Peleas en equipo (plan 34, #908) |
 | Mental | Temple (`composure`) | Sus disputas en games decisivos y fases con presión (F7; por jugador desde #767) |
 | Mental | Resistencia mental (`resilience`) | Sus disputas tras dos derrotas seguidas (F8; por jugador desde #767) |
 | Mental | Experiencia (`experience`) | Sus disputas bajo la presión de la fase (F9; por jugador desde #767) |
