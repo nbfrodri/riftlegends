@@ -123,8 +123,9 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 			const image = await served(t.profile);
 			expect(Buffer.from(await image.arrayBuffer())).toEqual(bad);
 			expect(warn).toHaveBeenCalledWith(
-				expect.stringContaining("map/summoners-rift.png"),
-				expect.any(Error),
+				expect.stringMatching(
+					/^Minimap map\/summoners-rift\.png kept as downloaded: ./,
+				),
 			);
 			warn.mockRestore();
 		},
@@ -141,8 +142,7 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 		const image = await served(t.profile);
 		expect(Buffer.from(await image.arrayBuffer())).toEqual(art);
 		expect(warn).toHaveBeenCalledWith(
-			expect.stringContaining("map/summoners-rift.png"),
-			expect.objectContaining({ message: "Minimap upscale timed out" }),
+			"Minimap map/summoners-rift.png kept as downloaded: Minimap upscale timed out",
 		);
 		warn.mockRestore();
 	});

@@ -10,15 +10,19 @@ import { type AssetTransport, NetworkUnavailable } from "./transport";
 /** Turns a downloaded minimap PNG into the one the match map shows (#1310). */
 export type MinimapUpscale = (png: Buffer) => Promise<Buffer>;
 
-/** True for a PNG the upscale may take: square, and no larger than the minimap. */
-const upscalable = (png: Buffer) => {
-	try {
-		const { width, height } = pngHeader(png);
-		return width === height && width > 0 && width <= minimapSide;
-	} catch {
-		return false;
-	}
-};
+/**
+ * The enlarged minimap, only from a minimap-sized PNG and only within the
+ * cache's limit; otherwise it throws with the reason.
+ */
+async function enlarge(raw: Buffer, upscale: MinimapUpscale) {
+	const { width, height } = pngHeader(raw);
+	if (width !== height || width < 1 || width > minimapSide)
+		throw new Error(`Not a minimap size: ${width}×${height}`);
+	const enlarged = await upscale(raw);
+	if (enlarged.length > maxMinimapBytes)
+		throw new Error(`Enlarged minimap of ${enlarged.length} bytes`);
+	return enlarged;
+}
 
 /** In this thread; main runs it in a worker so the window never stalls. */
 export const upscaleHere: MinimapUpscale = async (png) =>
@@ -49,13 +53,12 @@ export async function downloadMinimaps(
 				maxImageBytes,
 			);
 			if (!raw) continue;
-			// Only a minimap-sized image is enlarged, and only a result within
-			// the cache's limit is kept; otherwise the download stays as it is.
-			const enlarged = upscalable(raw)
-				? await upscale(raw).catch(() => undefined)
-				: undefined;
-			const bytes =
-				enlarged && enlarged.length <= maxMinimapBytes ? enlarged : raw;
+			// The download stays as it is when it cannot be enlarged.
+			const bytes = await enlarge(raw, upscale).catch((error: unknown) => {
+				const reason = error instanceof Error ? error.message : String(error);
+				console.warn(`Minimap ${path} kept as downloaded: ${reason}`);
+				return raw;
+			});
 			files[path] = await writeBytes(await cachePath(root, path, true), bytes);
 		}
 	} finally {
