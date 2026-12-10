@@ -368,6 +368,8 @@ Presupuestos que comprueba `season-size.bench`:
 | Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
 | Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) y 44 ms en WAL el 03-12 (#845) |
 
+**Copia mensual (V2 del plan 28, `backups.bench`, #1200).** Con `backup()`, el peor comando durante la copia de 64 MB iba de 470 a 650 ms más lento en el runner de `bench.yml` (límite 100 ms): el `fsync` del comando esperaba a que el disco escribiera la copia. Con la instantánea del worker escrita en partes de 1 MB sincronizadas, 5 ejecuciones del 10-12 dieron 3,7, 6,0, 6,1, 63 y 114 ms; la de 114 ms coincidió con un disco tan lento que guardar sin copia tenía un p95 de 190 ms. Memoria extra mientras dura la copia: 143 MB con 64 MB de carrera (unas 2 veces el fichero). En el mismo runner, guardar varía de una ejecución a otra (p95 de 22 a 98 ms) sin copia de por medio: depende de su disco.
+
 ### Crecimiento en varias temporadas (#982)
 
 `season-size.bench` encadena 5 temporadas reales IA contra IA (semillas 9 a 13) en un mismo fichero, con las mismas tablas de arriba. Lo corre `bench.yml` cada semana. El núcleo aún no encadena temporadas (Fase 6), así que cada una es una temporada nueva cuyos hechos y series siguen a los anteriores; el estado guarda solo la abierta, como si las cerradas no se compactaran. No incluye las proyecciones ni la copia del contenido (3,5 MB). Medido el 08-12-2026 (`SIM_VERSION` 32) en el runner de `bench.yml`, sin carga; los tiempos del portátil, cargado (carga 18), salieron de 112 a 193 ms al guardar y no valen.
