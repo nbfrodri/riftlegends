@@ -158,5 +158,6 @@ test("#1014: only the three weightiest causes get a tag; the sentence keeps them
 	expect(
 		[...causes.querySelectorAll("[data-cause-tag]")].map((t) => t.textContent),
 	).toEqual(["Vivos", "Peleas", "Estructuras"]);
-	expect(causes.textContent).toMatch(/y 2 más$/);
+	// The rest unfold from a button beside the tags (#1271).
+	expect(screen.getByRole("button", { name: "y 2 más" })).toBeTruthy();
 });

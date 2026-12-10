@@ -637,6 +637,7 @@
 	"draft.match.favored": "Helped by {{factor}}.",
 	"draft.match.against": "Held back by {{factor}}.",
 	"draft.match.moreCauses": "and {{count}} more",
+	"draft.match.fewerCauses": "Show less",
 	"draft.match.causes.favored": "Helped",
 	"draft.match.causes.against": "Held back",
 	"draft.match.causes.contest": "Contest",
