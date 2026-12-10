@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { careerViews } from "@rift-legends/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
 	careerFolder,
@@ -60,10 +61,9 @@ describe("a monthly copy that fails (#1367)", () => {
 					expect(game.query("career.copyStatus", {}).copying).toBe(false),
 				);
 
-				expect(game.query("career.copyStatus", {})).toEqual({
-					copying: false,
-					failed: "read-only",
-				});
+				expect(
+					careerViews.copyStatus.parse(game.query("career.copyStatus", {})),
+				).toEqual({ copying: false, failed: "read-only" });
 				const before = game.position();
 				expect(step(game)).not.toBeNull();
 				expect(game.position()).toBeGreaterThan(before);
