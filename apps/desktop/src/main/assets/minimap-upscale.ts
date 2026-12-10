@@ -171,7 +171,7 @@ const level = (low: number, high: number) => (v: number) =>
 export const minimapSide = 512;
 
 /** Throws unless the size is the minimap's: square and at most 512 px. */
-export function assertMinimapSize(width: number, height: number) {
+function assertMinimapSize(width: number, height: number) {
 	if (width !== height || width < 1 || width > minimapSide)
 		throw new Error(`Not a minimap size: ${width}×${height}`);
 }
