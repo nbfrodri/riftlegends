@@ -1851,9 +1851,9 @@ Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min 
 
 ### Dragón sin pelea (#1197, 09-12-2026)
 
-Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197). Cada minuto que un dragón está vivo, su disputa empieza con la probabilidad de las timelines pro (`timelines.json`, K35 `dragonWait`): **29,01 %** el primero y **71,33 %** los siguientes, en proporción a los segundos vivo de ese minuto y con el aumento por definitivas listas del barón (#339). Si no empieza, el dragón sigue en su foso. `SIM_VERSION` **36**; goldens y fixtures neutros regenerados. Las reglas no cambian, así que no hay migración.
+Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197). Cada minuto que un dragón está vivo, su disputa empieza con la probabilidad de las timelines pro (`timelines.json`, K35 `dragonWait`): **29,01 %** el primero y **71,33 %** los siguientes, en proporción a los segundos vivo de ese minuto y con el aumento por definitivas listas del barón (#339). Si no empieza, el dragón sigue en su foso. `SIM_VERSION` **43** (sobre #1228); goldens y fixtures neutros regenerados. Las reglas no cambian, así que no hay migración.
 
-**Antes y después (4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real):**
+**Antes y después, medido sobre la base anterior** (`SIM_VERSION` 36, antes de los pasos de la cadena fusionados después; 4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real). La medida sobre #1228 va debajo de la tabla:
 
 | Medida | Límite | Antes | Después |
 | --- | --- | --- | --- |
@@ -1872,7 +1872,9 @@ El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve men
 
 **Sobre #1228 (`SIM_VERSION` 43, tres bloques frente a `main`, [run](https://github.com/nbfrodri/riftlegends/actions/runs/48540809788)):** mismo veredicto. K35 anciano entra en banda en los cuatro pools y los tres bloques (de 24,7–28,2 % a 13,4–15,2 %) y K35 alma sale (de 53,6–56,5 % a 35,6–38,9 %; fallo esperado hasta #911). El P90 de K16 vuelve a la banda en los pools que estaban fuera, salvo el real (#1192). En el informe de 300 pares, K9 tempo contra escalado (fila sin banda) baja a −0,17 pp en el bloque 0: una partida neta. El resto, igual.
 
-**Por qué cae el alma** (pool real, 4.000 partidas, frente a las 1.721 timelines pro):
+**Anciano tomado al salir** (objetivo del issue: bajar del 92 % hacia el 57 % pro): no se mide en este paso. La disputa sin pelea solo cambia el dragón; el anciano conserva la tirada «sin pelea» del barón. Queda para la cadena de dragones (#910 a #912). El reparto lineal de los minutos parciales y las tomas tras pelea contadas dos veces van en [#1347](https://github.com/nbfrodri/riftlegends/issues/1347).
+
+**Por qué cae el alma** (pool real, 4.000 partidas, frente a las 1.721 timelines pro; medido sobre la base anterior):
 
 | Medida | Antes | Después | Pro |
 | --- | --- | --- | --- |
@@ -1881,7 +1883,7 @@ El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve men
 | Dragones del ganador de la partida | 55 % | 58 % | 68 % |
 | Dragón para el mismo equipo que el anterior | 53 % | 52 % | 60 % |
 
-El sim ya toma tantos dragones como el pro y al mismo ritmo, pero los reparte más entre los dos equipos, así que menos partidas llegan al alma. Antes lo tapaba tomándolos antes. **Decisión del usuario (09-12):** K35 alma (pool real) pasa a `test.fails`, sin tocar su límite, hasta el efecto de cada dragón y del alma ([#911](https://github.com/nbfrodri/riftlegends/issues/911)).
+El sim ya toma tantos dragones como el pro y al mismo ritmo, pero los reparte más entre los dos equipos, así que menos partidas llegan al alma. Antes lo tapaba tomándolos antes. **Decisión del usuario (09-12):** K35 alma (los cuatro pools) pasa a `test.fails`, sin tocar su límite, hasta el efecto de cada dragón y del alma ([#911](https://github.com/nbfrodri/riftlegends/issues/911)).
 
 **Tres bloques de semillas** (4.000 partidas cada uno; control / packaged / real-champions / real; el bloque 0 es el de los tests):
 
