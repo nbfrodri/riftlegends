@@ -1,5 +1,35 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { playQuickDraftBo5 } from "./quick-draft-flow";
+
+/**
+ * #1275: with an active buff listed on one side (the seeded first map ends
+ * with one), each objective row of the two team panels stays level with its
+ * pair on the other side (±1 px).
+ */
+async function expectObjectivesAligned(page: Page) {
+	await expect(
+		page.getByRole("list", { name: "Efectos activos" }).first(),
+	).toBeVisible();
+	const [blue = [], red = []] = await page.evaluate(() =>
+		[
+			...document.querySelectorAll(
+				'section[aria-label^="Estructuras y objetivos de"]',
+			),
+		].map((panel) =>
+			[...panel.querySelectorAll("dl > div")].map((row) => {
+				const box = row.getBoundingClientRect();
+				return box.top + box.height / 2;
+			}),
+		),
+	);
+	expect(blue).toHaveLength(5);
+	expect(red).toHaveLength(5);
+	for (const [index, centre] of blue.entries())
+		expect(Math.abs(centre - (red[index] ?? Number.NaN))).toBeLessThanOrEqual(
+			1,
+		);
+}
 
 test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
@@ -28,6 +58,7 @@ test("E1: plays a Bo5 against the AI from setup to the series result", async ({
 			).toBeHidden();
 		}
 		if (screen === "roles") await expect(flags.first()).toBeVisible();
+		if (screen === "match") await expectObjectivesAligned(appWindow);
 		if (screen === "game-result")
 			// #1079: the result names each player, with no flag; nationality is
 			// still checked in the draft and roles screens above.
