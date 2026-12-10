@@ -922,15 +922,21 @@ describe.each(POOLS)(
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
-						// (10-12).
+						// (10-12). The mid's is still 6.56 there: expected to fail until
+						// #1402 (user, 10-12).
+						const midP90 =
+							pool === "control" &&
+							role === "mid" &&
+							!assists &&
+							stat === "P90";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
-							(!assists &&
-								((pool === "control" && role === "mid" && stat === "P90") ||
-									(pool === "real-champions" &&
-										role === "top" &&
-										stat === "P10")));
+							midP90 ||
+							(pool === "real-champions" &&
+								role === "top" &&
+								!assists &&
+								stat === "P10");
 						bandTest(
 							`${name} is within ${limit} pp of the pros${large ? " (4,000 games)" : ""}`,
 							() =>
@@ -939,7 +945,7 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							carryTop ? "misses" : "holds",
+							carryTop ? "misses" : midP90 ? "misses" : "holds",
 						);
 					}
 				}
@@ -1106,7 +1112,8 @@ describe.each(POOLS)(
 						const pro = PRO_DPM[role][i] as number;
 						// The top's P10 in the real pool lands on its edge since #1227
 						// (10.1 % on 1,000 games): measured on 4,000, approved by the
-						// user (10-12).
+						// user (10-12). It gives 10.8 % there, so the new victims move
+						// the top's damage: expected to fail until #1403 (user, 10-12).
 						const large = pool === "real" && role === "top" && name === "P10";
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
@@ -1114,7 +1121,7 @@ describe.each(POOLS)(
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							"holds",
+							large ? "misses" : "holds",
 						);
 					});
 			},
