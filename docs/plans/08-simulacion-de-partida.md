@@ -1872,7 +1872,7 @@ Las 1.721 timelines de 2026 lo confirman: el azul toma el primer dragón en el 3
 
 ### Resultado
 
-Medido en el bloque de semillas 0 (4.000 partidas por pool) frente a la cabeza de #907 (`SIM_VERSION` 40). Goldens y neutrales de C1 regenerados en `SIM_VERSION` 41; al fusionar, en su turno de la cadena, se sube a la de `main` más uno.
+Medido en el bloque de semillas 0 (4.000 partidas por pool) frente a la cabeza de #907 (`SIM_VERSION` 40). Sobre la cabeza de #1227, goldens y neutrales regenerados en `SIM_VERSION` 46; al fusionar, en su turno de la cadena, se sube a la de `main` más uno.
 
 | Pool | K5 azul: base → #363 | K47 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -1887,8 +1887,6 @@ Con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 4
 
 El resto de bandas de `calibrate:match` no cambia de veredicto. K16 P90 del pool real (fallo esperado, #1192) baja de 20.705 a 20.194.
 
-**K6, kill share de la jungla, P10** (decisión del usuario del 09-12): se mide con las 4.000 partidas, como la participación del top, con el mismo límite. Con 1.000, el pool empaquetado saltaba de 1/14 a 1/13 de las bajas del equipo (7,7 frente a 7,5 pp); con 4.000 queda en 7,1 en la base y en la rama.
-
 **K31 no depende del lado del foso.** En el bloque de los tests (600 pares) bajaba de +2,2 a +0,5 pp, así que se midió con una sonda que apaga cada foso por separado (`PIT_SIDE` a nada) sobre las mismas semillas:
 
 | Semillas (pares) | Sin lado del foso | Con lado del foso | Pares con distinto ganador |
@@ -1900,7 +1898,7 @@ El resto de bandas de `calibrate:match` no cambia de veredicto. K16 P90 del pool
 
 - **No hay saturación:** con el lado del foso, la presión del mid gana igual o más larvas, dragones y ganks antes del minuto 14 (larvas +0,06 frente a +0,03 por partida en las semillas del test).
 - **El ruido sí:** solo en 1 de cada 40 pares cambia el ganador, así que 600 pares son unos 15 pares que deciden; el error típico es de 0,5–0,65 pp. La propia base da +0,7 pp en las semillas 2.600–4.599, fuera del 1–5.
-- K31 queda a decidir: ver el informe de #363.
+- Sobre la base de #1227 (`SIM_VERSION` 46), K31 pasa con los 600 pares del test, así que su muestra no cambia.
 
 ## Detalle movido del registro de decisiones
 
