@@ -52,7 +52,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | | Mecánicas | Duelos y ejecución |
 | | Posicionamiento | Morir menos en las peleas |
 | | Agresividad | Más bajas a favor y en contra; más varianza |
-| | Escaramuzas | Ganks y peleas de 3 contra 3 o menos (en camino, #908) |
+| | Escaramuzas | Ganks y peleas pequeñas: con 3 o menos vivos en un lado o en la jungla antes del 20:00 |
 | Mental | Temple | Games decisivos y fases con presión |
 | | Resistencia mental | Tras dos derrotas seguidas |
 | | Experiencia | Presión de playoffs, finales e internacionales |
@@ -69,6 +69,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 - **Ejemplo:** un mid con temple 30 en un game decisivo pierde en su duelo lo mismo que si tuviera unos 8 puntos menos de Líneas.
 - **Presión de línea:** quien gana una disputa de línea cobra más oro cuanta más presión tiene: con 50, 62 de oro; cada punto por encima suma 4 y cada uno por debajo resta 4. Además, su línea le da prioridad hasta la siguiente disputa: antes del minuto 14, en ganks, dragón y larvas, cada laner vivo con prioridad suma según su presión. **Ejemplo:** un mid con 80 lleva unos 330 de oro más en el minuto 14 que con 40. En el registro de la partida sale como «la presión de línea».
 - **Matchups:** cuenta más cuanto más desigual es el matchup de su campeón. Con un matchup igualado no hace nada; con uno muy desigual, gana la línea quien mejor lo conoce, vaya ganando el matchup o perdiéndolo. **Ejemplo:** en un matchup claro (6 de un máximo de 14), un mid con 80 en Matchups gana 4 o 5 disputas de línea más de cada 100 que con 40. En el registro de la partida sale como «el conocimiento del matchup».
+- **Escaramuzas:** cuentan en los ganks, sobre todo las del jungla, y en las peleas pequeñas: si un lado tiene 3 o menos vivos, o si la pelea es en la jungla antes del 20:00, mira las Escaramuzas de los vivos en lugar de Peleas en equipo. En el resto de peleas, al revés. **Ejemplo:** un jungla con 80 gana unos 3 ganks más de cada 100 que con 40. En el registro de la partida sale como «las escaramuzas».
 
 ## Mental y serie
 
@@ -141,7 +142,7 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 
 | Dónde | Qué ves | Cómo usarlo |
 | --- | --- | --- |
-| Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
+| Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen. «y N más» las despliega todas en el propio registro | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
 | Cara a cara | K/D/A, CS, oro, visión; los hechizos a color si están listos o con los segundos que faltan, y el icono de la ulti del campeón sobre su foto (en gris si está en recarga; los segundos, al pasar el ratón) | Antes de un objetivo, mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
