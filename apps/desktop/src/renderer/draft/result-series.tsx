@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { PlayerPortrait } from "./board/player-card";
-import { CountryFlag } from "./country-flag";
+import { ChampionPortrait } from "./champion-portrait";
 import { ResultCrest } from "./result-crest";
 import {
 	clock,
@@ -148,22 +148,40 @@ export function Mvp(props: {
 							<GameRoleIcon role={role} size={24} />
 						</span>
 					)}
-					<CountryFlag country={player?.nationality} />
 					{player?.handle ?? mvp.player}
 				</h2>
-				<p className="mt-1 text-[14px] text-muted">
-					{new Intl.ListFormat(i18n.language, {
-						style: "long",
-						type: "conjunction",
-					}).format(
-						mvp.champions.map((champion, i) =>
-							t("draft.result.mvp.champion", {
-								champion: championLabel(options, champion),
-								game: props.games[i]?.game ?? i + 1,
-							}),
-						),
-					)}
-				</p>
+				<ul className="mt-2 flex gap-2">
+					{mvp.champions.map((champion, i) => {
+						const name = championLabel(options, champion);
+						const game = props.games[i]?.game ?? i + 1;
+						return (
+							// biome-ignore lint/suspicious/noArrayIndexKey: one icon per map, in map order.
+							<li key={i} className="flex">
+								<Tooltip
+									heading={name}
+									content={t("draft.score.game", { game })}
+								>
+									<span className="relative flex">
+										<ChampionPortrait
+											id={champion}
+											label={t("draft.result.mvp.champion", {
+												champion: name,
+												game,
+											})}
+											size="card"
+										/>
+										<span
+											aria-hidden="true"
+											className="absolute right-0 bottom-0 bg-canvas px-1 font-bold text-[11px] leading-tight"
+										>
+											{game}
+										</span>
+									</span>
+								</Tooltip>
+							</li>
+						);
+					})}
+				</ul>
 			</div>
 			<dl className="grid grid-cols-[repeat(3,auto)] gap-8 border-line border-l py-1 pl-8">
 				{stats.map((stat) => (
