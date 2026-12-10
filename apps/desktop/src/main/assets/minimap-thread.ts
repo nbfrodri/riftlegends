@@ -24,7 +24,7 @@ export const upscaleWith =
 		new Promise((resolve, reject) => {
 			const worker = start(png);
 			const timer = setTimeout(() => {
-				void worker.terminate();
+				void worker.terminate().catch(() => {});
 				reject(new Error("Minimap upscale timed out"));
 			}, minimapWorkerTimeout);
 			const settle = () => clearTimeout(timer);
