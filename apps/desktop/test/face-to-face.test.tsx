@@ -187,12 +187,12 @@ test("#1202: older logs without levels keep the face to face without the level c
 	expect(table.querySelectorAll("colgroup col")).toHaveLength(9);
 });
 
-test("#1202 review (round 2): the portrait keeps its 44 px floor at 1280x720", async () => {
+test("#1202 review (round 2): the portrait keeps a 50 px floor at 1280x720, so the stacked spells stay 24 px", async () => {
 	await render();
 	const section = screen
 		.getByRole("table", { name: "Face to face" })
 		.closest("section");
-	expect(section?.className).toContain("[--photo:clamp(44px,6.1vh,94px)]");
+	expect(section?.className).toContain("[--photo:clamp(50px,6.1vh,94px)]");
 });
 
 test("#1202 review: the spell track is as wide as a timer, not an icon and a timer side by side", async () => {
