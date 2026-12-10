@@ -118,6 +118,12 @@ describe("the AI's side choice weighs its objective plan (issue #364)", () => {
 		expect(counts.blue ?? 0).toBeGreaterThan(counts.red ?? 0);
 	});
 
+	it("the baron plan takes the blue side more often than no plan", () => {
+		const blue = (plan: "baron" | undefined) =>
+			tally(hard("scaling"), plan).blue ?? 0;
+		expect(blue("baron")).toBeGreaterThan(blue(undefined));
+	});
+
 	it("a coach without a plan keeps the blue side's general edge", () => {
 		const counts = tally(hard("balanced"), undefined);
 		expect(counts.blue ?? 0).toBeGreaterThan(counts.red ?? 0);
