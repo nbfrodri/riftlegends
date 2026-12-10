@@ -435,11 +435,13 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
+			// Since #1197 and #410 the real pool reaches it, at its edge (90.8 %
+			// of 1,000 games); the pools of fictional champions stay at 88 %.
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
 				{ min: 0.9 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
