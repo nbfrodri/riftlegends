@@ -485,6 +485,54 @@ test.each([
 	},
 );
 
+// #1300: gold difference at 15:00 and solo kills of each player, as pro play
+// shows them; a dash for a map that ended before 15:00.
+test.each([
+	["en-US", "All stats", "Map 1 stats", ["+500", "-500"]],
+	[
+		"es-ES",
+		"Todas las estadísticas",
+		"Estadísticas del mapa 1",
+		["+500", "-500"],
+	],
+])(
+	"the %s table gives each player's GD@15 and solo kills",
+	async (locale, open, name, gd) => {
+		const base = tuned();
+		const game = {
+			...base,
+			lines: base.lines.map((line, i) => ({
+				...line,
+				...(i === 0 && { gd15: 500, soloKills: 2 }),
+				...(i === 5 && { gd15: -500, soloKills: 0 }),
+			})),
+		};
+		await renderInLocale(
+			<GameReport game={game} summary={summary} showWinner />,
+			locale,
+		);
+		fireEvent.click(screen.getByRole("button", { name: open }));
+		const table = within(await screen.findByRole("table", { name }));
+		expect(table.getAllByRole("columnheader", { name: "GD@15" })).toHaveLength(
+			2,
+		);
+		expect(
+			table.getAllByRole("columnheader", { name: "Solo kills" }),
+		).toHaveLength(2);
+		const cells = (handle: string) =>
+			within(
+				table
+					.getByRole("rowheader", { name: new RegExp(handle) })
+					.closest("tr") as HTMLElement,
+			)
+				.getAllByRole("cell")
+				.map((cell) => cell.textContent);
+		expect(cells("Forgetop").slice(-3, -1)).toEqual([gd[0], "2"]);
+		expect(cells("Shoaltop").slice(-3, -1)).toEqual([gd[1], "0"]);
+		expect(cells("Forgejungle").slice(-3, -1)).toEqual(["—", "—"]);
+	},
+);
+
 test("without a CS the table shows a dash", async () => {
 	await renderInLocale(
 		<GameReport game={tuned()} summary={summary} showWinner />,
