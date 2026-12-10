@@ -71,7 +71,7 @@ La IA de cada equipo sale de su **coach**: su personalidad decide qué valora y 
 | Valor en mapas posteriores | En fearless, guardar un campeón fuerte para otro mapa |
 | Asegurarlo con el primer pick | Con primer pick: flex y tier S o S+ en la primera fase |
 | Counter del último pick | Con último pick: counter en su último pick y no cerrar antes una línea que el rival aún puede esconder |
-| Objetivos de su lado del mapa | El plan de objetivos que favorece su lado: en rojo, dragones (inicio fuerte, engage o dive); en azul, larvas, heraldo y barón (fase media, poke o splitpush). No cuenta si su coach tiene el otro plan |
+| Objetivos de su lado del mapa | El plan de objetivos que favorece su lado: en rojo, dragones (inicio fuerte, engage o dive); en azul, larvas y heraldo, con el plan de barón (fase media, poke o splitpush). No cuenta si su coach tiene el otro plan |
 | Mejores campeones del rival / Amenaza para el equipo | En los vetos: el comfort de un rival fuerte o lo que castiga su composición |
 | Efecto de la respuesta prevista | Si tu respuesta probable castiga ese pick |
 
