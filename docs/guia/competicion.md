@@ -35,7 +35,7 @@ El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada fase empiez
 - Algunas competiciones tienen los suyos (la LEC usa también el puesto en splits anteriores, la fuerza y el tiempo de sus victorias; el Swiss de Worlds y el de la LCP, menos series perdidas).
 - **Si el empate decide quién pasa**, se juega una serie de desempate (Bo3 por defecto). Si no, se sortea.
 - La tabla lo dice en palabras: «Lo decide el enfrentamiento directo: 2–1».
-- **En un cuadro**, el puesto sale de la ronda en que cae cada equipo. Los que caen en la misma ronda se ordenan por su sembrado: si caen los sembrados 1 y 3 en semifinales, el 1 queda 3.º y el 3 queda 4.º.
+- **En un cuadro**, el puesto sale de la ronda en que cae cada equipo. Los que caen en la misma ronda se ordenan por su sembrado: si caen los sembrados 1 y 3 en semifinales, el 1 queda 3.º y el 3 queda 4.º. Si el cuadro se sorteó (MSI, Worlds), primero cuenta el bombo y después el puesto con que se clasificó cada uno.
 
 ## Plazas internacionales
 
