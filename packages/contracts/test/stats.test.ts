@@ -20,9 +20,11 @@ const sums: StatSums = {
 	teamDeaths: 120,
 	teamGold: 550_000,
 	teamDamage: 800_000,
+	csGames: 9,
+	csSeconds: 16_200,
+	cs: 2_400,
 	detailedGames: 8,
 	detailedSeconds: 14_400,
-	cs: 2_400,
 	damageTaken: 150_000,
 	teamDamageTaken: 700_000,
 	soloKills: 3,
@@ -52,6 +54,7 @@ const team: TeamStatSums = {
 	firstBarons: 5,
 	dragons: 22,
 	dragonsAgainst: 14,
+	dragonGames: 9,
 	detailedGames: 8,
 };
 
@@ -80,7 +83,9 @@ describe("statSums (C2)", () => {
 	it.each([
 		["wins", { wins: 11 }],
 		["detailed games", { detailedGames: 11 }],
-		["games at 10 minutes", { games10: 11 }],
+		["games with CS", { csGames: 11 }],
+		["seconds with CS", { csSeconds: 18_001 }],
+		["games at 10 minutes than detailed games", { games10: 9, games15: 7 }],
 		["games at 15 than at 10", { games10: 6 }],
 		["detailed seconds", { detailedSeconds: 18_001 }],
 	] as const)("rejects more %s than it can have", (_, change) => {
@@ -107,6 +112,7 @@ describe("teamStatSums (C2)", () => {
 		["wins", { wins: 11 }],
 		["detailed games", { detailedGames: 11 }],
 		["first towers", { firstTowers: 9 }],
+		["games with dragons", { dragonGames: 11 }],
 	] as const)("rejects more %s than it can have", (_, change) => {
 		expect(teamStatSums.safeParse({ ...team, ...change }).success).toBe(false);
 	});

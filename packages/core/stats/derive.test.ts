@@ -21,9 +21,11 @@ const sums: StatSums = {
 	teamDeaths: 120,
 	teamGold: 550_000,
 	teamDamage: 800_000,
+	csGames: 9,
+	csSeconds: 16_200,
+	cs: 2_400,
 	detailedGames: 8,
 	detailedSeconds: 14_400,
-	cs: 2_400,
 	damageTaken: 150_000,
 	teamDamageTaken: 700_000,
 	soloKills: 3,
@@ -45,9 +47,11 @@ const sums: StatSums = {
 /** Only games from before the detailed fields (R2): every detailed sum is 0. */
 const oldGamesOnly: StatSums = {
 	...sums,
+	csGames: 0,
+	csSeconds: 0,
+	cs: 0,
 	detailedGames: 0,
 	detailedSeconds: 0,
-	cs: 0,
 	damageTaken: 0,
 	teamDamageTaken: 0,
 	soloKills: 0,
@@ -80,21 +84,24 @@ describe("derivePlayerStats (P1)", () => {
 			gd15: 357,
 			csd15: 30,
 			xpd15: 114,
-			// Per minute, in tenths.
+			// Per minute, in tenths; CS over the games that know it.
 			gpm: 4_000,
-			cspm: 100,
+			cspm: 89,
 			dpm: 6_667,
 			vspm: 13,
-			wpm: 4,
-			wcpm: 1,
-			cwpm: 1,
+			// Wards per minute in hundredths (user decision, 10-12): 37.5
+			// and 12.5 are ties.
+			wpm: 38,
+			wcpm: 12,
+			cwpm: 8,
+			// Solo kills per game in hundredths (37.5, a tie).
+			soloKillsPerGame: 38,
 			// Shares and rates per 10,000.
 			goldShare: 2_182,
 			damageShare: 2_500,
 			damageTakenShare: 2_143,
 			killParticipation: 5_333,
 			deathShare: 1_667,
-			soloKillsPerGame: 3_750,
 			firstBloodRate: 3_750,
 			// KDA in tenths; solo kills as a plain total.
 			kda: 40,
@@ -118,7 +125,7 @@ describe("derivePlayerStats (P1)", () => {
 			stats.gpm.sample,
 			stats.cspm.sample,
 			stats.firstBloodRate.sample,
-		]).toEqual([8, 7, 10, 8, 8]);
+		]).toEqual([8, 7, 10, 9, 8]);
 	});
 
 	it("gives no figure, never 0, when a divisor is 0", () => {
@@ -184,7 +191,25 @@ describe("detailed and early stats (P3)", () => {
 	});
 });
 
+describe("CS apart from the timeline stats (R7)", () => {
+	it("gives CSPM in LPL, which has CS but no timeline", () => {
+		const lpl = { ...oldGamesOnly, csGames: 10, csSeconds: 18_000, cs: 3_000 };
+		const stats = derivePlayerStats(lpl);
+		expect(stats.cspm).toEqual({ value: 100, sample: 10 });
+		expect([stats.wpm.value, stats.firstBloodRate.value]).toEqual([null, null]);
+	});
+});
+
 describe("PLAYER_STATS", () => {
+	it("keeps percentages per 10,000 and the rest in plain scales", () => {
+		expect([
+			PLAYER_STATS.wpm.scale,
+			PLAYER_STATS.cspm.scale,
+			PLAYER_STATS.soloKillsPerGame.scale,
+			PLAYER_STATS.firstBloodRate.scale,
+		]).toEqual([100, 10, 100, 10_000]);
+	});
+
 	it("only deaths share is better low and damage taken share is neutral", () => {
 		const by = (better: string) =>
 			Object.entries(PLAYER_STATS)
@@ -213,6 +238,7 @@ describe("deriveTeamStats (P1)", () => {
 		firstBarons: 5,
 		dragons: 22,
 		dragonsAgainst: 14,
+		dragonGames: 9,
 		detailedGames: 8,
 	};
 
@@ -228,6 +254,18 @@ describe("deriveTeamStats (P1)", () => {
 		});
 	});
 
+	it("measures dragon control over the games that know the dragons", () => {
+		expect(deriveTeamStats(team).dragonControl.sample).toBe(9);
+		expect(
+			deriveTeamStats({
+				...team,
+				dragonGames: 0,
+				dragons: 0,
+				dragonsAgainst: 0,
+			}).dragonControl,
+		).toEqual({ value: null, sample: 0 });
+	});
+
 	it("gives no figure when a divisor is 0", () => {
 		const stats = deriveTeamStats({
 			...team,
@@ -239,6 +277,7 @@ describe("deriveTeamStats (P1)", () => {
 			firstBarons: 0,
 			dragons: 0,
 			dragonsAgainst: 0,
+			dragonGames: 0,
 		});
 		expect(
 			Object.entries(stats)

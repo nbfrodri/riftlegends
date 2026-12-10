@@ -1,16 +1,16 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import type { DerivedStat } from "./derive";
 import {
 	bestInRow,
-	type CohortEntry,
 	MIN_COHORT,
 	MIN_GAMES,
 	type Percentile,
 	percentiles,
 } from "./percentile";
 
-const ranked = (...values: number[]): CohortEntry[] =>
-	values.map((value) => ({ games: MIN_GAMES, value }));
+const ranked = (...values: number[]): DerivedStat[] =>
+	values.map((value) => ({ value, sample: MIN_GAMES }));
 
 const shown = (results: readonly Percentile[]) =>
 	results.map((result) => result.percentile);
@@ -24,7 +24,7 @@ const qualified = fc.array(fc.integer({ min: -40, max: 40 }), {
 /** Any cohort: some players lack games or a figure. */
 const anyCohort = fc.array(
 	fc.record({
-		games: fc.integer({ min: 0, max: 16 }),
+		sample: fc.integer({ min: 0, max: 16 }),
 		value: fc.option(fc.integer({ min: -40, max: 40 })),
 	}),
 	{ maxLength: 14 },
@@ -52,7 +52,7 @@ describe("percentiles", () => {
 	it("gives the size of the cohort it ranks against", () => {
 		const results = percentiles("high", [
 			...ranked(1, 2, 3, 4, 5),
-			{ games: 3, value: 9 },
+			{ value: 9, sample: 3 },
 		]);
 		expect(results.map((result) => result.cohort)).toEqual([5, 5, 5, 5, 5, 5]);
 	});
@@ -79,7 +79,7 @@ describe("percentiles", () => {
 					}
 					const shuffled = percentiles(
 						"high",
-						order.map((i) => entries[i] as CohortEntry),
+						order.map((i) => entries[i] as DerivedStat),
 					);
 					expect(shuffled).toEqual(order.map((i) => results[i]));
 				},
@@ -144,11 +144,11 @@ describe("percentiles", () => {
 });
 
 describe("who gets a percentile (P6)", () => {
-	it("needs 8 games: 7 is too few and exactly 8 counts", () => {
+	it("needs 8 games in the stat's own sample: 7 is too few and exactly 8 counts", () => {
 		const results = percentiles("high", [
 			...ranked(1, 2, 3, 4),
-			{ games: 7, value: 9 },
-			{ games: 8, value: 5 },
+			{ value: 9, sample: 7 },
+			{ value: 5, sample: 8 },
 		]);
 		expect(results[4]).toEqual({
 			percentile: null,
@@ -174,7 +174,7 @@ describe("who gets a percentile (P6)", () => {
 	it("leaves out a player without a figure, who gets none", () => {
 		const results = percentiles("high", [
 			...ranked(1, 2, 3, 4, 5),
-			{ games: 12, value: null },
+			{ value: null, sample: 12 },
 		]);
 		expect(results[5]).toEqual({
 			percentile: null,
@@ -182,6 +182,18 @@ describe("who gets a percentile (P6)", () => {
 			cohort: 5,
 		});
 		expect(shown(results.slice(0, 5))).toEqual([0, 25, 50, 75, 100]);
+	});
+});
+
+describe("a neutral stat (user decision, 10-12)", () => {
+	it("gets no percentile, with the reason", () => {
+		expect(percentiles("neutral", ranked(1, 2, 3, 4, 5))).toEqual(
+			Array.from({ length: 5 }, () => ({
+				percentile: null,
+				reason: "neutral",
+				cohort: 5,
+			})),
+		);
 	});
 });
 
