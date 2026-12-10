@@ -105,7 +105,7 @@ export function goldDiffAt15(
 /** How many solo kills each player scored, from the map's events (#1300). */
 export function soloKillsOf(
 	events: readonly {
-		kills: readonly { killer: string; soloKill?: true }[];
+		kills: readonly { killer: string; soloKill?: boolean | undefined }[];
 	}[],
 ): Map<string, number> {
 	const counts = new Map<string, number>();
