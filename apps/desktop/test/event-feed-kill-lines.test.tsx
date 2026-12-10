@@ -139,3 +139,35 @@ test("#1270: without the cache the feed icons fall back to drawn ones", async ()
 	expect(row.querySelectorAll("[data-feed-icon=kill]")).toHaveLength(3);
 	expect(row.querySelectorAll("[data-feed-icon=gold]")).toHaveLength(1);
 });
+
+test("#1272: a kill keeps to one line, cutting long handles with the whole one in the tooltip", async () => {
+	const row = await renderFeed();
+	const core = row.querySelector("[data-kill] [data-kill-core]") as HTMLElement;
+	expect(core.className).toMatch(/\bflex-nowrap\b/);
+	const names = [...core.querySelectorAll("b[data-side]")];
+	expect(names.map((name) => name.textContent)).toEqual(["Faker", "Chovy"]);
+	for (const name of names) {
+		expect(name.className).toMatch(/\btruncate\b/);
+		expect(name.getAttribute("data-tooltip")).toBe(name.textContent);
+	}
+});
+
+test("#1317: the victim reads as dead, greyscale portrait and struck name, the killer as is", async () => {
+	const row = await renderFeed();
+	const core = row.querySelector("[data-kill] [data-kill-core]") as HTMLElement;
+	const [killer, victim] = [...core.querySelectorAll("[data-participant]")];
+	expect(victim?.getAttribute("data-victim")).not.toBeNull();
+	expect(victim?.querySelector("[data-portrait]")?.className).toMatch(
+		/\bgrayscale\b/,
+	);
+	expect(victim?.querySelector("[data-portrait]")?.className).not.toMatch(
+		/opacity/,
+	);
+	const struck = victim?.querySelector("b[data-side]");
+	expect(struck?.className).toMatch(/\bline-through\b/);
+	expect(struck?.className).toMatch(/\btext-muted\b/);
+	expect(struck?.getAttribute("data-tooltip")).toBe("Chovy");
+	expect(killer?.getAttribute("data-victim")).toBeNull();
+	expect(killer?.innerHTML).not.toMatch(/grayscale|line-through/);
+	expect(core.textContent).toContain("Chovy");
+});
