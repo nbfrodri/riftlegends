@@ -58,6 +58,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | --- | --- | --- |
 | S1 | Volumen general y de efectos con silencio: igual que hoy (#472) | Tests actuales, movidos |
 | S2 | Música de fondo (#835): volumen propio con silencio y selector de pista, «Todas (aleatorio)» por defecto; el cambio suena al momento y se guarda en `riftlegends.sound`. Con la ventana en segundo plano se pausa, como los efectos (usuario, 02-12) | Un ajuste guardado antes de la música conserva sus volúmenes y toma los valores por defecto de la música |
+| S3 | Cambio de pista con fundido cruzado de 3 s (#1036): al acabar una pista en «Todas (aleatorio)» y al elegir otra en Ajustes. Los efectos del draft bajan la música al 50 % con una rampa corta y la devuelven poco a poco (#1084) | En silencio, con volumen 0 o en segundo plano no hay fundido: la pista nueva empieza a su volumen. Elegir otra durante un fundido corta la más antigua |
 
 ### Partida
 
