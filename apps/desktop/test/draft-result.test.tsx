@@ -363,11 +363,14 @@ describe("series result (U10)", () => {
 		if (!mvp) throw new Error("no mvp");
 
 		const panel = await screen.findByRole("region", { name: "Series MVP" });
-		for (const id of mvp.champions) {
-			expect(panel.textContent).toContain(
-				namedDraft.champions.find((c) => c.id === id)?.name,
-			);
-		}
+		// #1295: an icon per map, named by champion and map; no flag.
+		mvp.champions.forEach((id, i) => {
+			const name = namedDraft.champions.find((c) => c.id === id)?.name;
+			expect(
+				within(panel).getByRole("img", { name: `${name} in map ${i + 1}` }),
+			).toBeTruthy();
+		});
+		expect(panel.textContent).not.toMatch(/ in map /);
 		expect(
 			within(panel).getByRole("heading", { level: 2 }).textContent,
 		).not.toContain(capital(mvp.team));
