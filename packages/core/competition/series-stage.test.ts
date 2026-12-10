@@ -19,9 +19,11 @@ import {
 	seasonDispatcher,
 	seasonStateWith,
 } from "./handlers";
+import { slotSeries } from "./season-play";
 import { startSeasonSeries } from "./season-series";
 import { projectSchedule } from "./season-views";
 import { seriesStage } from "./series-stage";
+import { stageKey } from "./stage-model";
 
 /** The stage a series of `fixture` in `stage` of a real format plays under. */
 const stageOf = (format: unknown, stage: string, fixture: string) => {
@@ -122,7 +124,7 @@ describe("the stage of a season series", () => {
 		],
 	};
 
-	it("records each series with the stage its mental layer played", () => {
+	const openSeason = () => {
 		let session = openSession<SeasonSession>(
 			1,
 			seasonStateWith(function* () {
@@ -148,6 +150,12 @@ describe("the stage of a season series", () => {
 			session = handled.session;
 		};
 		send("season.create", season);
+		return { send, get: () => session };
+	};
+
+	it("records each series with the stage its mental layer played", () => {
+		const { send, get } = openSeason();
+		let session = get();
 		for (let guard = 0; guard < 60; guard++) {
 			const running = session.state.season;
 			const next = running
@@ -155,6 +163,7 @@ describe("the stage of a season series", () => {
 				: undefined;
 			if (!next) break;
 			send("season.playDay", { day: next.day });
+			session = get();
 		}
 		const records = [...(session.state.season?.records.values() ?? [])];
 		const stages = records.map((r) => [r.stage, r.seriesStage]);
@@ -176,6 +185,36 @@ describe("the stage of a season series", () => {
 			);
 		expect(by("split")).toEqual(new Set(["draw"]));
 		expect(by("playoffs")).toEqual(new Set(["seed"]));
+	});
+
+	it("#1297: a bracket series saved without its priority origin still plays from the seed", () => {
+		const { send, get } = openSeason();
+		const pending = () => {
+			const running = get().state.season;
+			return running
+				? projectSchedule(running).find(({ status }) => status !== "played")
+				: undefined;
+		};
+		for (let next = pending(); next?.stage === "split"; next = pending())
+			send("season.playDay", { day: next.day });
+		const running = get().state.season;
+		const slot = pending();
+		if (!running || !slot) throw new Error("no playoffs");
+		expect(slot.stage).toBe("playoffs");
+		// A save from before #1297 stored its bracket fixtures without `priorityBy`.
+		const key = stageKey(slot);
+		const progress = running.stages.get(key);
+		if (!progress) throw new Error("no playoffs progress");
+		const stages = new Map(running.stages).set(key, {
+			...progress,
+			fixtures: progress.fixtures.map(
+				({ priorityBy: _, ...fixture }) => fixture,
+			),
+		});
+		const old = { ...running, stages };
+		expect(slotSeries(old, slot)?.fixture).toMatchObject({
+			priorityBy: "seed",
+		});
 	});
 
 	it("#1297: starts a bracket series with the seed as game 1's reason", () => {
