@@ -175,12 +175,15 @@ function Driver({
 	stopAt = 2,
 	fearless = "hard",
 	redFirst = false,
+	mineIsChooser = true,
 }: {
 	showResult?: boolean;
 	stopAt?: number;
 	fearless?: "hard" | "off";
 	/** The second decision of each map gives first pick to red (#1264). */
 	redFirst?: boolean;
+	/** Else the user's team is the other one, second in the series' teams. */
+	mineIsChooser?: boolean;
 }) {
 	const { view, options, send, setMine, mine, present, presentation } =
 		useDraftSession();
@@ -218,7 +221,10 @@ function Driver({
 					});
 				} else {
 					present(showResult ? "result" : null);
-					setMine(view.turn.team);
+					const other = [view.blue.team, view.red.team].find(
+						(team) => team !== view.turn?.team,
+					);
+					setMine(mineIsChooser ? view.turn.team : (other ?? view.turn.team));
 				}
 			} else {
 				await send("draft.ai", {});
@@ -486,4 +492,29 @@ test("#434: each locked champion says the game it was played in, grouped by game
 			}
 		}
 	}
+});
+
+test("fills the map winner's lane when the user's team is second in the series (career order)", async () => {
+	// A season fixture can list the user's team second: the core's wins follow
+	// the series' teams, not the user's team.
+	await renderWithDraftCore(
+		<DraftSessionProvider>
+			<Driver showResult mineIsChooser={false} />
+			<Flow />
+		</DraftSessionProvider>,
+	);
+	const score = await screen.findByRole("group", { name: "Series score" });
+	const { getByRole } = within(score);
+	// Shoal won game 1 on blue; Forge (red) has no win.
+	expect(
+		getByRole("img", { name: "Series: Shoal 1, Forge 0, best of 5" }),
+	).toBeTruthy();
+	const won = (team: string) =>
+		[
+			...(score
+				.querySelector(`[data-wins="${team}"]`)
+				?.querySelectorAll("[data-won]") ?? []),
+		].map((segment) => segment.className);
+	expect(won("Shoal")).toEqual([expect.stringMatching(/\bbg-side-blue\b/)]);
+	expect(won("Forge")).toEqual([]);
 });
