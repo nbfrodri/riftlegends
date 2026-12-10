@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import { emulateFocus, expect, launchApp, test } from "./fixtures";
+import { test as startupTest } from "./startup-fixtures";
+import { installTestCache } from "./test-cache";
 
 /** The tracks that really started playing, in order (see `music.ts`). */
 const played = (page: Page) =>
@@ -55,3 +57,45 @@ test("the music starts with the app, follows the chosen track and keeps it after
 		await second.close();
 	}
 });
+
+// #1326: the loading screen before the main menu stays quiet.
+startupTest(
+	"the music waits on the loading screen and starts with the main menu",
+	async ({ startup }) => {
+		const { page, profile, release } = startup;
+		await expect(page.getByRole("progressbar")).toBeVisible();
+		// Every media element that starts playing, from now on.
+		await page.evaluate(() => {
+			const plays: string[] = [];
+			const play = HTMLMediaElement.prototype.play;
+			HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+				plays.push(this.src);
+				return play.call(this);
+			};
+			Object.assign(window, { riftPlays: plays });
+		});
+		await focus(page);
+		// The music follows the window's focus. Going to the background and
+		// back pauses a playing track and plays it again, or starts one that
+		// waited for focus: a quiet page has no player to wake.
+		const plays = await page.evaluate(() => {
+			const hasFocus = document.hasFocus;
+			document.hasFocus = () => false;
+			window.dispatchEvent(new Event("blur"));
+			document.hasFocus = hasFocus;
+			window.dispatchEvent(new Event("focus"));
+			return (window as unknown as { riftPlays: string[] }).riftPlays;
+		});
+		expect(plays).toEqual([]);
+
+		await installTestCache(profile);
+		await release();
+		await page
+			.getByRole("button", { name: "Continue" })
+			.click({ timeout: 15000 });
+		await expect(
+			page.getByRole("navigation", { name: "Main menu" }),
+		).toBeVisible({ timeout: 15000 });
+		await expect.poll(() => played(page)).not.toEqual([]);
+	},
+);
