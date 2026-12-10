@@ -66,13 +66,15 @@ export function DraftPickRow({
 					<span className={sideText}>
 						<GameRoleIcon role={role} label={t(`market.role.${role}`)} />
 					</span>
-					<span className="min-w-0 max-w-3/5">
-						<small className="block text-[11px] text-muted">{slot}</small>
+					<span className="relative min-w-0 max-w-3/5">
+						<small className="absolute bottom-full left-0 whitespace-nowrap text-[11px] leading-none text-muted">
+							{slot}
+						</small>
 						<strong className="block truncate font-display text-[clamp(16px,1.4vw,23px)] leading-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.85)]">
 							{handle}
 						</strong>
 						{current && (
-							<small className="block text-[11px]">
+							<small className="absolute top-full left-0 whitespace-nowrap text-[11px] leading-none">
 								{t(pending ? "draft.board.choosing" : "draft.board.yourPick")}
 							</small>
 						)}
