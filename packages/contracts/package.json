@@ -14,7 +14,8 @@
 		"./real-timelines": "./draft/real-timelines.ts",
 		"./real-summoners": "./draft/real-summoners.ts",
 		"./region-styles": "./meta/region-styles.ts",
-		"./roles": "./roles.ts"
+		"./roles": "./roles.ts",
+		"./player-natures": "./draft/player-natures.ts"
 	},
 	"dependencies": {
 		"zod": "4.6.7"

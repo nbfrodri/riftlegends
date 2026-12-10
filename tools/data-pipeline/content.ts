@@ -6,6 +6,7 @@ import { parseBirthDates } from "./birthdate.ts";
 import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
 import { parseNationalities } from "./nationality.ts";
+import { type ChampionTraits, estimateNatures } from "./natures.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { leagues } from "./scope.ts";
 
@@ -64,8 +65,18 @@ export async function buildContent(inputDir = dir) {
 		new Map(birthDates.map(({ id, birthDate }) => [id, birthDate])),
 		laneData === undefined ? [] : parseLanePressure(laneData).players,
 	);
+	// Written by `pnpm data:champions`: the kinds of a support's mains.
+	const championData = await readFile(
+		join(inputDir, "champions/champions.json"),
+		"utf8",
+	).catch((error: NodeJS.ErrnoException) => {
+		if (error.code !== "ENOENT") throw error;
+	});
+	const champions: (ChampionTraits & { id: string })[] =
+		championData === undefined ? [] : JSON.parse(championData);
+	const traits = new Map(champions.map((champion) => [champion.id, champion]));
 	return {
-		"players.json": serializeRows(players),
+		"players.json": serializeRows(estimateNatures(players, traits)),
 		"teams.json": serializeRows(teams),
 		"provenance.json": `${JSON.stringify(provenance, null, "\t")}\n`,
 	};
