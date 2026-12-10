@@ -201,8 +201,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				kills: 0,
 				deaths: 0,
 				assists: 0,
-				/** Lane trades won in the role's lane (the bot's, for the support). */
-				laneWins: 0,
+				laneWins: 0, // Lane trades won in its lane (the support: the bot's).
 				goldShare: 0,
 				damageShare: 0,
 				dpm: 0, // Damage per minute (#1132).
