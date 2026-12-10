@@ -127,8 +127,17 @@ export const hookFs = (fs: typeof import("node:fs")) => ({
 	}) as typeof fs.createWriteStream,
 });
 
-/** `node:fs/promises` with an image before each rename. */
+/**
+ * `node:fs/promises` with an image before each rename and each write through
+ * a file it opens: the parts of a monthly copy (#1200), so a process killed
+ * in the middle of a copy is a crash point too.
+ */
 export const hookFsPromises = (fs: typeof import("node:fs/promises")) => ({
 	...fs,
 	rename: before(fs.rename),
+	open: async (...args: Parameters<typeof fs.open>) => {
+		const file = await fs.open(...args);
+		file.write = before(file.write.bind(file)) as typeof file.write;
+		return file;
+	},
 });
