@@ -271,7 +271,7 @@ Los issues 1 a 5 van en paralelo; del 6 al 11, en serie, porque cada uno sube `S
 
 ## 10. Decisiones
 
-Todas del usuario, el 09-12-2026.
+Todas del usuario: D1–D13 el 09-12-2026 y D14 el 10-12-2026.
 
 | # | Decisión |
 | --- | --- |
@@ -288,6 +288,7 @@ Todas del usuario, el 09-12-2026.
 | D11 | La naturaleza de un rival se ve siempre, sin scouting |
 | D12 | Sin química entre naturalezas |
 | D13 | Especialista y Comodín se quedan, con efectos distintos de Versatilidad: el atributo rebaja la penalización fuera del pool; la naturaleza mueve la maestría y los baneos |
+| D14 | La naturaleza estimada compara cada eje en z dentro del rol (centrado en la media y dividido por su dispersión), no en puntos: así el eje de support y Jugadas se comparan con los demás |
 
 ## Registro: contratos, contenido y catálogos (#1231)
 
@@ -297,7 +298,7 @@ Todas del usuario, el 09-12-2026.
 | --- | --- |
 | Contratos | `PLAYER_NATURES` (orden del catálogo) y `NATURE_RULES` (roles y opuestas; Playmaker tiene dos: Escalado y Protector). El jugador del contenido del draft lleva `nature: { primary, secondary? }`; el esquema rechaza una naturaleza fuera de su rol, una secundaria igual a la principal y una opuesta. `estimated` admite `nature` |
 | `nature` opcional en el esquema | Las carreras guardadas validan su copia del contenido con el mismo esquema y no la tienen hasta su migración (#1233). Mientras, un test exige naturaleza a todo jugador del contenido ficticio y del real (C3). #1233 la hace obligatoria |
-| Estimación | [natures.ts](../../tools/data-pipeline/natures.ts) con los atributos de §3, centrados en la media del rol y **divididos por su dispersión**: en puntos, el eje de support (de −1 a 1) y Jugadas (una resta) no se comparan con los demás. Sin secundaria |
+| Estimación | [natures.ts](../../tools/data-pipeline/natures.ts) con los atributos de §3, centrados en la media del rol y **divididos por su dispersión** (D14): en puntos, el eje de support (de −1 a 1) y Jugadas (una resta) no se comparan con los demás. Sin secundaria |
 | Reales | Todos estimados hasta #1232, que mide con Leaguepedia a quien tiene 8 partidas o más |
 | Ficticios | La estimación y ocho retoques con secundaria: Kilnara Estrella + Teamfighter, Brinejack Estrella + Especialista, Spokio Agresivo + Teamfighter, Yardle Protector + Calculador, Ruvo Escalado + Teamfighter, Temperin Playmaker + Agresivo, Mooro Comodín + Playmaker y Tallis Agresivo + Estrella. Sin `estimated` |
 | Textos | `player.nature.<clave>.name`, `.what` (qué hace) y `.tradeoff` (qué cede), ES y EN |
