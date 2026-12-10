@@ -51,7 +51,9 @@ async function expectMatchupsOnOneLine(page: Page) {
 /**
  * Each kill of the log (#1272) reads «29:03 [role][champion] Killer [kill]
  * [role][champion] Victim» on one line at 1280×720 and 1366×768, inside its
- * event; what the kill meant (multikill, shutdown) may follow below.
+ * event; what the kill meant (multikill, shutdown) may follow below. At 1280
+ * the role icons give way so names of up to 10 letters fit uncut; from 1366 up
+ * the role icons are back.
  */
 async function expectKillsOnOneLine(page: Page) {
 	for (const size of [
@@ -71,9 +73,21 @@ async function expectKillsOnOneLine(page: Page) {
 				const tallest = Math.max(...parts.map((part) => part.height));
 				const right = Math.max(...parts.map((part) => part.right));
 				const row = line.closest("li")?.getBoundingClientRect();
+				const cut = [...line.querySelectorAll("b[data-side]")]
+					.filter(
+						(name) =>
+							(name.textContent ?? "").length <= 10 &&
+							name.scrollWidth > name.clientWidth,
+					)
+					.map((name) => name.textContent);
+				const roles = [...line.querySelectorAll("[data-role-icon]")].filter(
+					(icon) => icon.getBoundingClientRect().width > 0,
+				).length;
 				return {
 					lines: bottom - top <= tallest + 1 ? 1 : 2,
 					inside: !row || right <= row.right + 1 ? true : right - row.right,
+					cut,
+					roles: roles > 0,
 				};
 			}),
 		);
@@ -82,6 +96,8 @@ async function expectKillsOnOneLine(page: Page) {
 			expect(line, `kill line at ${size.width}px`).toEqual({
 				lines: 1,
 				inside: true,
+				cut: [],
+				roles: size.width >= 1366,
 			});
 		await page.screenshot({
 			path: test.info().outputPath(`kills-${size.width}.png`),
