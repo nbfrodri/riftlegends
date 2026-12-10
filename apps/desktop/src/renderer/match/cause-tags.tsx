@@ -1,6 +1,7 @@
 import type { MatchEvent, Spell } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
 import { numbersSentence } from "./numbers-note";
@@ -43,9 +44,12 @@ const LISTED = 5;
 function CauseDetails({
 	groups,
 	contest,
+	listed = LISTED,
 }: {
 	groups: readonly { sign: "favored" | "against"; items: readonly Cause[] }[];
 	contest: readonly string[];
+	/** Causes listed per section; unfolded in the feed, all of them (#1271). */
+	listed?: number;
 }) {
 	const { t, i18n } = useTranslation();
 	// The raw points are huge and mean nothing alone: show each cause's share.
@@ -62,11 +66,11 @@ function CauseDetails({
 	}[] = [
 		...groups.map(({ sign, items }) => ({
 			key: sign,
-			points: items.slice(0, LISTED).map(({ key, points }) => ({
+			points: items.slice(0, listed).map(({ key, points }) => ({
 				text: t(`draft.match.cause.${key}`, { defaultValue: key }),
 				weight: share(Math.abs(points) / total),
 			})),
-			more: Math.max(0, items.length - LISTED),
+			more: Math.max(0, items.length - listed),
 		})),
 		{
 			key: "contest" as const,
@@ -127,6 +131,8 @@ export function CauseTags({
 	event: Contest;
 }) {
 	const { t, i18n } = useTranslation();
+	const [open, setOpen] = useState(false);
+	const id = useId();
 	const list = new Intl.ListFormat(i18n.language);
 	const bySign = (items: readonly Cause[]) =>
 		(["favored", "against"] as const)
@@ -155,45 +161,69 @@ export function CauseTags({
 		numbersSentence(event, t, list),
 		resourcesSentence(event, t, list),
 	].filter((text): text is string => text !== null);
+	const details = <CauseDetails groups={groups} contest={contest} />;
 	return (
-		<Tooltip extra={<CauseDetails groups={groups} contest={contest} />}>
-			<p
-				role="img"
-				aria-label={sentence}
-				className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-semibold text-[13px]"
-			>
-				{bySign(causes.slice(0, SHOWN)).map(({ sign, items }) => {
-					const { Icon, color } = GROUPS[sign];
-					return (
-						<span
-							key={sign}
-							data-sign={sign}
-							className={`inline-flex flex-wrap items-center gap-x-2 ${color}`}
-						>
-							<Icon aria-hidden className="size-4 shrink-0" />
-							{items.map(({ key }) => {
-								const spell = spells[key];
-								return (
-									<span
-										key={key}
-										className="inline-flex items-center gap-1 whitespace-nowrap"
-									>
-										{spell && <SpellIcon spell={spell} small />}
-										<span data-cause-tag>
-											{t(`draft.match.causeTag.${key}`, { defaultValue: key })}
-										</span>
-									</span>
-								);
-							})}
-						</span>
-					);
-				})}
+		<>
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+				<Tooltip extra={details}>
+					<p
+						role="img"
+						aria-label={sentence}
+						className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-semibold text-[13px]"
+					>
+						{bySign(causes.slice(0, SHOWN)).map(({ sign, items }) => {
+							const { Icon, color } = GROUPS[sign];
+							return (
+								<span
+									key={sign}
+									data-sign={sign}
+									className={`inline-flex flex-wrap items-center gap-x-2 ${color}`}
+								>
+									<Icon aria-hidden className="size-4 shrink-0" />
+									{items.map(({ key }) => {
+										const spell = spells[key];
+										return (
+											<span
+												key={key}
+												className="inline-flex items-center gap-1 whitespace-nowrap"
+											>
+												{spell && <SpellIcon spell={spell} small />}
+												<span data-cause-tag>
+													{t(`draft.match.causeTag.${key}`, {
+														defaultValue: key,
+													})}
+												</span>
+											</span>
+										);
+									})}
+								</span>
+							);
+						})}
+					</p>
+				</Tooltip>
 				{hidden > 0 && (
-					<span className="font-normal text-muted">
-						{t("draft.match.moreCauses", { count: hidden })}
-					</span>
+					<button
+						type="button"
+						aria-expanded={open}
+						aria-controls={id}
+						onClick={() => setOpen((value) => !value)}
+						className="press cursor-pointer rounded-control px-1 text-[13px] text-muted hover:bg-surface hover:text-text"
+					>
+						{open
+							? t("draft.match.fewerCauses")
+							: t("draft.match.moreCauses", { count: hidden })}
+					</button>
 				)}
-			</p>
-		</Tooltip>
+			</div>
+			{open && (
+				<div id={id} data-cause-details className="mt-1 text-[13px]">
+					<CauseDetails
+						groups={groups}
+						contest={contest}
+						listed={Number.POSITIVE_INFINITY}
+					/>
+				</div>
+			)}
+		</>
 	);
 }
