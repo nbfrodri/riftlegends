@@ -100,16 +100,20 @@ export function digestPlayers(frames: readonly Frame[]): PlayerDetail {
 				?.totalDamageTaken,
 		),
 	);
+	/** Kind 0 is placed, 1 cleared and 2 control wards placed. */
+	const countWard = (pid: number, kind: 0 | 1 | 2) => {
+		const wards = detail.wards[pid - 1];
+		if (wards) wards[kind]++;
+	};
 	let firstSecond = Number.POSITIVE_INFINITY;
 	for (const frame of frames) {
 		const events = Array.isArray(frame?.events) ? frame.events : [];
 		for (const event of events as RawEvent[]) {
 			if (event.type === "WARD_PLACED" && isParticipant(event.creatorId)) {
-				const wards = detail.wards[event.creatorId - 1] as number[];
-				wards[0]++;
-				if (event.wardType === "CONTROL_WARD") wards[2]++;
+				countWard(event.creatorId, 0);
+				if (event.wardType === "CONTROL_WARD") countWard(event.creatorId, 2);
 			} else if (event.type === "WARD_KILL" && isParticipant(event.killerId)) {
-				(detail.wards[event.killerId - 1] as number[])[1]++;
+				countWard(event.killerId, 1);
 			} else if (
 				event.type === "CHAMPION_KILL" &&
 				isParticipant(event.victimId)
