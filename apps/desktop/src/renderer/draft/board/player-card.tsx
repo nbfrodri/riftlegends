@@ -1,4 +1,5 @@
 import {
+	type EstimatedTrait,
 	LOW_RELEVANCE,
 	type PlayerAttribute,
 	type Role,
@@ -275,7 +276,7 @@ export function PlayerAttributes({
 }: {
 	attributes: Attributes;
 	role: Role;
-	estimated?: readonly PlayerAttribute[] | undefined;
+	estimated?: readonly EstimatedTrait[] | undefined;
 	size?: CardSize;
 	average?: AttributeAverage | undefined;
 }) {
