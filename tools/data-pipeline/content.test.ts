@@ -43,7 +43,10 @@ test("career history improves ratings and leaves players without history unchang
 			({ id }) => id,
 		),
 	);
-	const players: typeof baseline = await read("players.json");
+	const players: (Omit<(typeof baseline)[number], "estimated"> & {
+		nature: unknown;
+		estimated: string[];
+	})[] = await read("players.json");
 	const levels = new Map(baseline.map(({ id, level }) => [id, level]));
 	expect(
 		players.some(
@@ -57,10 +60,22 @@ test("career history improves ratings and leaves players without history unchang
 		).toBeGreaterThanOrEqual(80);
 	const withoutHistory = baseline.filter(({ id }) => !careers.has(id));
 	expect(withoutHistory.length).toBeGreaterThan(0);
+	// Natures come after, from the whole league (plan 40), so they are left out.
 	expect(
 		players
 			.filter(({ id }) => !careers.has(id))
-			.map(({ nationality: _n, birthDate: _b, ...player }) => player),
+			.map(
+				({
+					nationality: _n,
+					birthDate: _b,
+					nature: _nature,
+					estimated,
+					...player
+				}) => ({
+					...player,
+					estimated: estimated.filter((trait) => trait !== "nature"),
+				}),
+			),
 	).toEqual(
 		withoutHistory.map(
 			({ nationality: _n, birthDate: _b, ...player }) => player,
