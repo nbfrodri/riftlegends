@@ -10,6 +10,7 @@ import lec from "../content/real/formats/lec.json";
 import lpl from "../content/real/formats/lpl.json";
 import msi from "../content/real/formats/msi.json";
 import worlds from "../content/real/formats/worlds.json";
+import { seriesCommands } from "../draft/series";
 import { openSession } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
 import { bracketFor } from "./bracket";
@@ -166,6 +167,41 @@ describe("the stage of a season series", () => {
 			"playoffs",
 			"final",
 		]);
+		// #1297: game 1's priority is the better seed's in a bracket, drawn in a league.
+		const by = (stage: string) =>
+			new Set(
+				records
+					.filter((r) => r.stage === stage)
+					.map((r) => r.fixture.priorityBy ?? "draw"),
+			);
+		expect(by("split")).toEqual(new Set(["draw"]));
+		expect(by("playoffs")).toEqual(new Set(["seed"]));
+	});
+
+	it("#1297: starts a bracket series with the seed as game 1's reason", () => {
+		const started = startSeasonSeries(
+			{ content: packagedDraftContent, match: packagedMatchContent },
+			{
+				id: "U1-1",
+				teams: ["forge", "shoal"],
+				round: 1,
+				bestOf: 3,
+				priority: "forge",
+				priorityBy: "seed",
+			},
+			11,
+			{ fearless: "off", human: "forge", stage: "playoffs" },
+		);
+		if (!started.ok) throw new Error("not started");
+		const chosen = seriesCommands["side.choose"](started.state, {
+			team: "forge",
+			choice: "blue",
+		});
+		expect(chosen.ok && chosen.facts[0]).toMatchObject({
+			type: "side.chosen",
+			game: 1,
+			by: "seed",
+		});
 	});
 
 	it("starts the series with that stage", () => {
