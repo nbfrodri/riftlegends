@@ -1919,22 +1919,22 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Quién puede morir | Solo un vivo. Con el ADC muerto puede morir el apoyo; antes no había baja |
 | Azar | Ámbito nuevo `matchVictim = 12` (semilla, game, minuto, disputa, evento y baja). Las tiradas de la disputa y de la atribución no cambian |
 | Banda K6 de muertes | Cuota media de las muertes del equipo por rol a 3,5 pp o menos del pro, como la de bajas. Pro (4.756 equipos de 2026): top 20,25, jungla 21,28, mid 18,68, ADC 18,43, apoyo 21,35 |
-| Nota | Todas las referencias (el 60) refijadas con el método de #348 (800 partidas de los pools real y de control), decisión del usuario del 09-12; ver la tabla de abajo. La visión conserva la media pro (decisión del 25-11) |
-| Versión | `SIM_VERSION` 36 |
+| Nota | Todas las referencias (el 60) refijadas con el método de #348 (800 partidas de los pools real y de control), decisión del usuario del 09-12, sobre la base de entonces (`SIM_VERSION` 36); ver la tabla de abajo. Sobre #1197 no se refijan: K8 se cumple y no se ajusta a una semilla (decisión del usuario del 10-12). La visión conserva la media pro (decisión del 25-11) |
+| Versión | `SIM_VERSION` 44, sobre #1197 |
 
-**Cuota de muertes por rol (1.000 partidas; control / packaged / real-champions / real; pro entre paréntesis):**
+**Cuota de muertes por rol** (1.000 partidas, bloque 0; control / packaged / real-champions / real; pro entre paréntesis). Antes es la rama de #1197 (`SIM_VERSION` 43):
 
 | Rol | Antes | Después |
 | --- | --- | --- |
-| ADC (18,43) | 24,7 / 24,9 / 24,9 / 24,5 | 18,8 / 19,0 / 19,0 / 18,9 |
-| Apoyo (21,35) | 12,8 / 12,9 / 13,1 / 13,2 | 18,9 / 19,0 / 19,1 / 19,0 |
-| Top (20,25) | 25,1 / 24,4 / 24,2 / 24,4 | 25,1 / 24,3 / 24,1 / 24,3 |
-| Jungla (21,28) | 13,2 / 13,4 / 13,5 / 13,6 | 13,2 / 13,4 / 13,5 / 13,5 |
-| Mid (18,68) | 24,1 / 24,5 / 24,3 / 24,3 | 24,1 / 24,4 / 24,3 / 24,3 |
+| ADC (18,43) | 24,5 / 24,8 / 24,6 / 24,4 | 18,8 / 19,1 / 19,0 / 18,9 |
+| Apoyo (21,35) | 13,0 / 13,1 / 13,3 / 13,5 | 18,9 / 19,0 / 19,1 / 19,1 |
+| Top (20,25) | 25,1 / 24,4 / 24,2 / 24,2 | 25,0 / 24,4 / 24,2 / 24,2 |
+| Jungla (21,28) | 13,3 / 13,5 / 13,6 / 13,8 | 13,3 / 13,4 / 13,6 / 13,8 |
+| Mid (18,68) | 24,1 / 24,2 / 24,2 / 24,1 | 24,0 / 24,1 / 24,2 / 24,1 |
 
-**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`, aprobado por el usuario el 09-12) hasta [#1227](https://github.com/nbfrodri/riftlegends/issues/1227): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks.
+**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`, aprobado por el usuario el 09-12; el tope de fallos esperados sube de 15 a 16, aprobado el 10-12) hasta [#1227](https://github.com/nbfrodri/riftlegends/issues/1227): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks.
 
-**Referencias de la nota** (método de #348: la media de la simulación puntúa 60 en cada métrica; 800 partidas de los pools real y de control). Las de muertes del apoyo y la jungla seguían en lo que se moría en #348 (1,1 por 30 min; hoy 2,55 y 1,81). #1132 rehace las de daño en otra rama:
+**Referencias de la nota** (método de #348: la media de la simulación puntúa 60 en cada métrica; 800 partidas de los pools real y de control; medidas sobre la base de `SIM_VERSION` 36). Las de muertes del apoyo y la jungla seguían en lo que se moría en #348 (1,1 por 30 min; hoy 2,55 y 1,81). #1132 rehace las de daño en otra rama:
 
 | Rol | Métrica | Antes | Después |
 | --- | --- | ---: | ---: |
@@ -1954,13 +1954,16 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Apoyo | Asistencias | 565 | 817 |
 | Apoyo | Muertes | 110 | 338 |
 
-**K8** (1.000 partidas; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5):
+**K8** (1.000 partidas, bloque 0; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5). Antes es la rama de #1197 con las referencias de `main`:
 
-| Pool | Referencias de `main` (apoyo, distancia) | Después |
+| Pool | Antes | Después |
 | --- | --- | --- |
-| control | 53,5 (6,9) | 61,4 / 58,7 / 60,9 / 59,5 / 57,3 (4,1) |
-| packaged | 54,0 (8,4) | 59,6 / 59,5 / 58,4 / 61,5 / 57,7 (3,8) |
-| real-champions | 54,4 (7,7) | 59,1 / 59,2 / 59,9 / 61,1 / 58,3 (2,9) |
-| real | 57,5 (5,03) | 58,5 / 60,4 / 59,4 / 60,6 / 61,7 (3,2) |
+| control | 58,8 / 57,0 / 58,4 / 57,1 / 57,1 (1,9) | 61,0 / 58,5 / 60,6 / 59,5 / 58,1 (2,8) |
+| packaged | 57,2 / 57,8 / 56,4 / 59,1 / 57,4 (2,7) | 59,3 / 59,4 / 58,5 / 61,5 / 58,3 (3,1) |
+| real-champions | 56,6 / 57,6 / 57,9 / 59,0 / 57,6 (2,4) | 58,7 / 59,1 / 60,0 / 61,4 / 58,6 (2,8) |
+| real | 56,1 / 58,4 / 57,3 / 58,6 / 61,2 (5,1) | 58,2 / 59,9 / 59,4 / 61,0 / 62,3 (4,1) |
 
-**Calibración completa en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; `main` frente a esta rama). Bloque 0: todo en verde en los dos. Los bloques 4.000 y 8.000 dan el mismo veredicto que `main` en cada banda: K16 P90 ya se salía en `main` (bloque 4.000, 20.044 a 20.915; en la rama, 20.082 a 20.920), y lo mismo K18 en tres pools y K21 «cierre tras ace» en real-champions (bloque 8.000: 12,7 en `main` y 12,5 en la rama, límite 12). Única diferencia: en el pool real del bloque 4.000, las muertes del top caen dentro de la banda, y su `test.fails` avisa.
+**Calibración en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; rama de #1197 frente a esta rama; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48544054676)). Mismo veredicto en cada banda salvo:
+
+- **K6 cuota de bajas del mid, P90, pool control:** de 6,3 a 6,6 en el bloque 0 y de 5,5 a 6,6 en el 8.000 (límite 6,5). Es el informe de 4.000 partidas; el test, con 1.000, pasa. `main` antes de #1197 ya daba 6,6 en el bloque 0. Aceptado por el usuario el 10-12 sin tocar la banda; el reparto por rol es de [#1227](https://github.com/nbfrodri/riftlegends/issues/1227).
+- **K9 tempo contra escalado** (fila sin banda, informe de 300 pares): vuelve de −0,17 a 0,00 en el bloque 0.
