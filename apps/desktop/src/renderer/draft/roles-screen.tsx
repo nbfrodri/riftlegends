@@ -208,14 +208,17 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 	const nameAt = (role: Role) =>
 		championLabel(options, picks[ROLES.indexOf(role)] ?? "");
 
+	const again = presentation === "roles";
 	useEffect(() => {
-		if (!pending) return;
 		const cancel = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setPending(null);
+			if (event.key !== "Escape") return;
+			// First Escape drops a pending swap; then it leaves, from the plan.
+			if (pending) setPending(null);
+			else if (again) present(null);
 		};
 		window.addEventListener("keydown", cancel);
 		return () => window.removeEventListener("keydown", cancel);
-	}, [pending]);
+	}, [pending, again, present]);
 
 	const swap = (role: Role) => {
 		setSwapped(null);
@@ -242,11 +245,17 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 			: "";
 
 	const confirm = async () => {
-		setSending(true);
 		const roles = Object.fromEntries(ROLES.map((role, i) => [role, picks[i]]));
+		// Back from the plan with nothing changed: there is nothing to send.
+		if (
+			again &&
+			ROLES.every((role) => roles[role] === view[side].roles?.[role])
+		)
+			return present(null);
+		setSending(true);
 		if (!(await send("draft.roles", { team: view[side].team, roles })))
 			return setSending(false);
-		if (presentation === "roles") present(null);
+		if (again) present(null);
 	};
 
 	return (
@@ -274,10 +283,21 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 				<p role="status" className="text-sm text-muted">
 					{status}
 				</p>
-				<Button disabled={sending} onClick={() => void confirm()}>
-					<Check aria-hidden="true" className="size-4" />
-					{t("draft.roles.confirm")}
-				</Button>
+				<div className="flex items-center gap-3">
+					{again && (
+						<Button
+							variant="secondary"
+							disabled={sending}
+							onClick={() => present(null)}
+						>
+							{t("draft.roles.backToPlan")}
+						</Button>
+					)}
+					<Button disabled={sending} onClick={() => void confirm()}>
+						<Check aria-hidden="true" className="size-4" />
+						{t("draft.roles.confirm")}
+					</Button>
+				</div>
 			</footer>
 		</>
 	);
