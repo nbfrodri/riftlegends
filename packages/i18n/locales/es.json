@@ -650,6 +650,7 @@
 	"draft.match.favored": "Ventaja por {{factor}}.",
 	"draft.match.against": "Desventaja por {{factor}}.",
 	"draft.match.moreCauses": "y {{count}} más",
+	"draft.match.fewerCauses": "Ver menos",
 	"draft.match.causes.favored": "Le ayudó",
 	"draft.match.causes.against": "Le frenó",
 	"draft.match.causes.contest": "Disputa",

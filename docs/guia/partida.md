@@ -142,7 +142,7 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 
 | Dónde | Qué ves | Cómo usarlo |
 | --- | --- | --- |
-| Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
+| Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen. «y N más» las despliega todas en el propio registro | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
 | Cara a cara | Nivel del campeón («Nv»), K/D/A, CS, oro y visión. Los objetos comprados van debajo del nombre del jugador; el campeón se reconoce por su retrato. Los hechizos y la ulti muestran si están listos o en recarga; al pasar el ratón por la ulti o el campeón, su estado | Antes de un objetivo, compara niveles y objetos y mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
