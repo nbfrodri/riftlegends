@@ -4,6 +4,7 @@ import { createAssetCache } from "./cache";
 import {
 	champion,
 	etag,
+	feedIcons,
 	networkError,
 	png,
 	portrait,
@@ -99,7 +100,10 @@ describe("main asset cache", () => {
 			url.pathname.startsWith("/latest/"),
 		);
 		expect(icons).toHaveLength(
-			13 + Object.keys(statIcons).length + Object.keys(spellIcons).length,
+			13 +
+				Object.keys(statIcons).length +
+				Object.keys(spellIcons).length +
+				Object.keys(feedIcons).length,
 		);
 		expect(
 			t.requests.every(
