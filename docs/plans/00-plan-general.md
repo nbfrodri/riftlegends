@@ -273,6 +273,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; se implementa tras la cadena de la Fase 3.5) | 3.5 |
+| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (aprobado, #1228) | 3.5 |
 
 ## Riesgos y dependencias clave
 
