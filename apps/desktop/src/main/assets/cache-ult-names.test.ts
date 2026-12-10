@@ -38,7 +38,7 @@ describe("#1288: each champion's ultimate named in English and Spanish", () => {
 	});
 
 	it.each([
-		["no name", undefined],
+		["a null name", null],
 		["an empty name", ""],
 		["a name that is not text", 7],
 		["a name too long", "x".repeat(129)],
