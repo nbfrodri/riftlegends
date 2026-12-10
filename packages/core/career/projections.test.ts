@@ -1,7 +1,13 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Fact } from "../server/dispatcher";
 import { careerCore, playToTheEnd } from "./career.fixtures";
-import { PROJECTED_FACTS, projectFacts } from "./projections";
+import {
+	PROJECTED_FACTS,
+	type ProjectionContext,
+	type Projections,
+	projectFacts,
+} from "./projections";
 
 // Plan 13, R1 (#731): honours, player stats per season and head-to-head are
 // a fold of the career's facts. The store adds each command's rows to its
@@ -52,9 +58,13 @@ const line = (
 const ended = (winner: string, duration: number, players: object[]) =>
 	fact("match.ended", { game: 0, winner, duration, players, decisive: [] });
 
-const recorded = (teams: [string, string], score: [number, number]) =>
+const recorded = (
+	teams: [string, string],
+	score: [number, number],
+	competition = "lck",
+) =>
 	fact("competition.seriesRecorded", {
-		competition: "lck",
+		competition,
 		stage: "split",
 		day: 0,
 		round: 0,
@@ -63,6 +73,52 @@ const recorded = (teams: [string, string], score: [number, number]) =>
 		winner: score[0] > score[1] ? teams[0] : teams[1],
 		tiebreaker: false,
 	});
+
+/** The rows of `batches` added up by key, as the store's tables do. */
+function merged(batches: readonly Projections[]) {
+	const add = <T extends object>(
+		rows: readonly T[],
+		keys: readonly (keyof T)[],
+	) => {
+		const sums = new Map<string, Record<string, unknown>>();
+		for (const row of rows) {
+			const key = JSON.stringify(keys.map((k) => row[k]));
+			const before = sums.get(key);
+			const next: Record<string, unknown> = { ...row };
+			if (before)
+				for (const [field, value] of Object.entries(row))
+					if (!keys.includes(field as keyof T) && typeof value === "number")
+						next[field] = Number(before[field]) + value;
+			sums.set(key, next);
+		}
+		return [...sums.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+	};
+	const all = <K extends keyof Projections>(k: K) =>
+		batches.flatMap((rows) => rows[k] as Projections[K][number][]);
+	return {
+		honours: all("honours"),
+		trajectory: all("trajectory"),
+		players: add(all("players"), [
+			"year",
+			"competition",
+			"player",
+			"role",
+			"champion",
+		]),
+		teams: add(all("teams"), ["year", "competition", "team"]),
+		headToHead: add(
+			all("headToHead").map(({ year, teams, series, games }) => ({
+				year,
+				teams: teams.join(" "),
+				seriesA: series[0],
+				seriesB: series[1],
+				gamesA: games[0],
+				gamesB: games[1],
+			})),
+			["year", "teams"],
+		),
+	};
+}
 
 describe("projections of the career's facts (R1)", () => {
 	it("crowns the first of the last stage of each competition", () => {
@@ -84,7 +140,7 @@ describe("projections of the career's facts (R1)", () => {
 		});
 	});
 
-	it("adds up each player's games with each champion in the season", () => {
+	it("adds up each player's games per competition, role and champion", () => {
 		const { rows } = projectFacts(null, [
 			created,
 			ended("t1", 1800, [
@@ -95,12 +151,16 @@ describe("projections of the career's facts (R1)", () => {
 				line("faker", "t1", "ahri", { kills: 0, deaths: 4, rating: 40 }),
 				line("chovy", "gen", "azir", { kills: 7 }),
 			]),
+			recorded(["t1", "gen"], [1, 1]),
 			ended("t1", 1500, [line("faker", "t1", "sylas")]),
+			recorded(["t1", "gen"], [1, 0]),
 		]);
 		expect(rows.players).toEqual([
-			{
+			expect.objectContaining({
 				year: 2026,
+				competition: "lck",
 				player: "faker",
+				role: "top",
 				champion: "ahri",
 				games: 2,
 				wins: 1,
@@ -113,9 +173,13 @@ describe("projections of the career's facts (R1)", () => {
 				vision: 60,
 				rating: 110,
 				seconds: 3900,
-			},
+				// Faker's kills are his team's: no one else played for t1.
+				teamKills: 2,
+				detailedGames: 0,
+			}),
 			expect.objectContaining({
 				player: "chovy",
+				role: "jungle",
 				champion: "azir",
 				games: 2,
 				wins: 1,
@@ -129,6 +193,84 @@ describe("projections of the career's facts (R1)", () => {
 				seconds: 1500,
 			}),
 		]);
+		expect(rows.teams).toEqual([
+			expect.objectContaining({
+				year: 2026,
+				competition: "lck",
+				team: "t1",
+				games: 3,
+				wins: 2,
+				seconds: 5400,
+			}),
+			expect.objectContaining({ team: "gen", games: 2, wins: 1 }),
+		]);
+	});
+
+	it("counts each game in the competition of the series recorded after it (J2)", () => {
+		const { rows } = projectFacts(null, [
+			created,
+			ended("t1", 1800, [line("faker", "t1", "ahri")]),
+			recorded(["t1", "gen"], [1, 0], "lck"),
+			ended("t1", 1600, [line("faker", "t1", "ahri")]),
+			ended("t1", 1700, [line("faker", "t1", "ahri")]),
+			recorded(["t1", "blg"], [2, 0], "msi"),
+		]);
+		expect(
+			rows.players.map(({ competition, games }) => [competition, games]),
+		).toEqual([
+			["lck", 1],
+			["msi", 2],
+		]);
+		expect(rows.teams.map(({ competition, games }) => [competition, games])).toEqual(
+			[
+				["lck", 1],
+				["msi", 2],
+			],
+		);
+	});
+
+	it("gives the same rows however the facts are cut into commands (J1)", () => {
+		const games = (winner: string, competition: string) => [
+			ended(winner, 1800, [
+				line("faker", "t1", "ahri"),
+				line("chovy", "gen", "azir", { kills: 5 }),
+			]),
+			ended(winner, 2000, [
+				line("faker", "t1", "sylas"),
+				line("chovy", "gen", "azir"),
+			]),
+			recorded(["t1", "gen"], winner === "t1" ? [2, 0] : [0, 2], competition),
+		];
+		const facts = [
+			fact("career.created", { team: "t1" }),
+			created,
+			...games("t1", "lck"),
+			...games("gen", "msi"),
+			...games("gen", "lck"),
+			finished("lck", "playoffs", ["gen", "t1"]),
+		];
+		const whole = projectFacts(null, facts).rows;
+		fc.assert(
+			fc.property(
+				fc.uniqueArray(fc.integer({ min: 1, max: facts.length - 1 }), {
+					maxLength: facts.length,
+				}),
+				(cuts) => {
+					const bounds = [0, ...[...cuts].sort((a, b) => a - b), facts.length];
+					let context: ProjectionContext | null = null;
+					const batches: Projections[] = [];
+					for (let i = 1; i < bounds.length; i++) {
+						const next = projectFacts(
+							context,
+							facts.slice(bounds[i - 1], bounds[i]),
+						);
+						context = next.context;
+						batches.push(next.rows);
+					}
+					expect(merged(batches)).toEqual(merged([whole]));
+				},
+			),
+		);
 	});
 
 	it("keeps one head-to-head per pair of teams, whatever their order", () => {
@@ -166,6 +308,7 @@ describe("projections of the career's facts (R1)", () => {
 		expect(rows).toEqual({
 			honours: [],
 			players: [],
+			teams: [],
 			headToHead: [],
 			trajectory: [],
 		});
@@ -182,6 +325,7 @@ describe("projections of the career's facts (R1)", () => {
 		expect(rows).toEqual({
 			honours: [],
 			players: [],
+			teams: [],
 			headToHead: [],
 			trajectory: [],
 		});
@@ -226,6 +370,25 @@ describe("projections of the career's facts (R1)", () => {
 		);
 		expect(sum(rows.players.map(({ games }) => games))).toBe(games.length * 10);
 		expect(sum(rows.players.map(({ wins }) => wins))).toBe(games.length * 5);
+		expect(sum(rows.teams.map(({ games }) => games))).toBe(games.length * 2);
+		// Each game counts in the competition of its series (J2), AI or user's.
+		for (const { id } of overview.competitions) {
+			const played = sum(
+				records
+					.filter((record) => (record as unknown as { competition: string }).competition === id)
+					.map((record) => {
+						const { score } = record as unknown as { score: number[] };
+						return sum(score);
+					}),
+			);
+			expect(
+				sum(
+					rows.players
+						.filter(({ competition }) => competition === id)
+						.map(({ games }) => games),
+				),
+			).toBe(played * 10);
+		}
 
 		// The store reads only the facts that change a projection.
 		expect(

@@ -285,7 +285,10 @@ function saved(folder: string, id: string) {
 					"SELECT * FROM projections_honours ORDER BY year, competition",
 				),
 				players: rows(
-					"SELECT * FROM projections_players ORDER BY year, player, champion",
+					"SELECT * FROM projections_players ORDER BY year, competition, player, role, champion",
+				),
+				teams: rows(
+					"SELECT * FROM projections_teams ORDER BY year, competition, team",
 				),
 				headToHead: rows(
 					"SELECT * FROM projections_head_to_head ORDER BY year, team_a, team_b",

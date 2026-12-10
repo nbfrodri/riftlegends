@@ -76,7 +76,13 @@ function folded(): Projections {
 			by(({ year, competition }) => `${year} ${competition}`),
 		),
 		players: [...rows.players].sort(
-			by(({ year, player, champion }) => `${year} ${player} ${champion}`),
+			by(
+				({ year, competition, player, role, champion }) =>
+					`${year} ${competition} ${player} ${role} ${champion}`,
+			),
+		),
+		teams: [...rows.teams].sort(
+			by(({ year, competition, team }) => `${year} ${competition} ${team}`),
 		),
 		headToHead: [...rows.headToHead].sort(
 			by(({ year, teams }) => `${year} ${teams.join(" ")}`),
@@ -118,6 +124,7 @@ describe("projections saved with each command (R1)", () => {
 		const expected = folded();
 		expect(expected.honours.length).toBeGreaterThan(0);
 		expect(expected.players.length).toBeGreaterThan(0);
+		expect(expected.teams.length).toBeGreaterThan(0);
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
 		fc.assert(
@@ -160,6 +167,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_honours",
 			"projections_meta",
 			"projections_players",
+			"projections_teams",
 			"projections_trajectory",
 		]);
 	});
@@ -174,6 +182,22 @@ describe("projection tables apart from the facts (R2)", () => {
 			UPDATE projections_players SET games = 0;`,
 		);
 		expect(projections(path)).toEqual(folded());
+	});
+
+	// J5: the tables of version 3 had no competition, role or team rows.
+	it("rebuilds the tables of version 3 on open, with the team table", () => {
+		const path = save(file(), [50]);
+		edit(
+			path,
+			`UPDATE projections_meta SET version = 3;
+			DROP TABLE projections_teams;
+			DROP TABLE projections_players;
+			CREATE TABLE projections_players (year INTEGER, player TEXT, champion TEXT, games INTEGER);`,
+		);
+		expect(projections(path)).toEqual(folded());
+		expect(
+			peek(path, (db) => db.prepare("SELECT version FROM projections_meta").get()),
+		).toEqual({ version: 4 });
 	});
 });
 
@@ -216,6 +240,7 @@ describe("queries that read only their rows (#1166)", () => {
 		}
 	});
 
+	// J6: `career.playerRecords` (#764) sums these rows by player and champion.
 	it("playerStats gives the rows of the players asked, as the full read does", () => {
 		const path = save(file(), [100]);
 		const all = folded().players;
