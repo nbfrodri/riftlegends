@@ -122,7 +122,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
 
-Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
+Sin posición todavía (abiertos, por ordenar al tomarlos): #1040.
 
 **En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903, #916, #1113 y #1114; el resto sigue abierto.
 
