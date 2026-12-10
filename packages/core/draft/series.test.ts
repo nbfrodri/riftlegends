@@ -244,6 +244,29 @@ describe("roles after the draft (#1283)", () => {
 			team: T1,
 			roles: { top: "a", jungle: "b", mid: "c", bot: "d", support: "e" },
 		});
-		expect(outcome.ok).toBe(false);
+		expect(outcome).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action" },
+		});
+	});
+
+	it("does not let the user change the roles of a team the AI plays", () => {
+		const state = ready();
+		const draft = state.draft as GameDraft;
+		const side = draft.blue === GENG ? "blue" : "red";
+		const [top, jungle, mid, bot, support] = draft.picks[side];
+		const withAi = {
+			...state,
+			config: {
+				...(state.config as NonNullable<typeof state.config>),
+				ai: [null, "coach"] as const,
+			},
+		};
+		expect(
+			run(withAi, "draft.roles", {
+				team: GENG,
+				roles: { top: jungle, jungle: top, mid, bot, support },
+			}),
+		).toMatchObject({ ok: false, error: { code: "not-your-turn" } });
 	});
 });
