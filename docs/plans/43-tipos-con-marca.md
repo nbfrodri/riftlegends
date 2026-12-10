@@ -1,6 +1,6 @@
 # Plan 43: tipos con marca para ids, lados y unidades
 
-- **Estado:** propuesto, pendiente del visto bueno del usuario. Sale de [#1291](https://github.com/nbfrodri/riftlegends/issues/1291).
+- **Estado:** aprobado por el usuario (10-12-2026), con todas las recomendaciones de [§7](#7-decisiones-del-usuario-10-12-2026). Sale de [#1291](https://github.com/nbfrodri/riftlegends/issues/1291).
 - **Fase:** mantenimiento, transversal. No cambia comportamiento: ni `SIM_VERSION` ni goldens ni formato guardado.
 - **Por qué:** hoy los ids son `string` y las cantidades `number`, así que un id de jugador entra donde va uno de equipo, o un minuto donde va un segundo, y compila. El marcador de la serie (#1284) es el último fallo de esta familia.
 
@@ -173,12 +173,12 @@ Un issue «Tarea de plan» por paso, con `area:core` (o `area:ui` en 9 y 10), mi
 
 #1291 se cierra con el último.
 
-## 7. Decisiones para el usuario
+## 7. Decisiones del usuario (10-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| D1 | Mecanismo de marca de los ids | (a) `.brand()` de Zod; (b) marca propia con `unique symbol` y conversión a mano tras cada `parse` | (a): sin casts en las fronteras y sin librería nueva |
-| D2 | Puesto en la serie | (a) `SeriesSlot` + `bySlot` + regla de Biome contra `wins[n]`; (b) solo `SeriesSlot` y `bySlot`, sin regla; (c) cambiar `wins` a un objeto por equipo | (a). La (c) cambia el formato de un hecho congelado (`series.finished`) y obliga a migrar |
-| D3 | Probabilidades de la simulación | (a) Usar `Fixed` (misma escala 10.000); (b) un tipo aparte para probabilidades | (a): una sola escala, una sola marca |
-| D4 | Límites de longitud distintos (64 y 256) entre ids guardados y comandos | (a) Mantenerlos y abrir un issue aparte; (b) unificarlos aquí | (a): este plan no cambia comportamiento |
-| D5 | Pasos calientes (5–10) | (a) Esperar a que su cola se vacíe; (b) hacerlos ya y resolver conflictos en la cola | (a) |
+| # | Pregunta | Elegido |
+| --- | --- | --- |
+| D1 | Mecanismo de marca de los ids | `.brand()` de Zod: sin casts en las fronteras y sin librería nueva. Las unidades usan una marca propia con `unique symbol`, como `Fixed` |
+| D2 | Puesto en la serie | `SeriesSlot` + `slotOf` + `bySlot` y una regla de Biome contra `wins[n]` fuera de `series-slot.ts`. `wins` no cambia de forma, porque `series.finished` es un hecho congelado |
+| D3 | Probabilidades de la simulación | `Fixed`, con la misma escala 10.000 |
+| D4 | Límites de longitud distintos (64 y 256) entre ids guardados y comandos | Se mantienen; van a un issue aparte |
+| D5 | Pasos calientes (5–10) | Esperan a que su cola se vacíe |
