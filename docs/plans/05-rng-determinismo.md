@@ -88,6 +88,28 @@
   | 28-11-2026 (cierre de la Fase 3) | **78,44 %** (8.563 muertos, 389 por tiempo, 1.304 supervivientes, 1.156 sin cubrir) | `competition` 71,8 % (`group-standings.ts` 38,3 %, `stage-draw.ts` 44,5 %, `calendar-windows.ts` 52,9 %, `calendar.ts` 54,3 %), `server` 73,3 %; el apoyo de la calibración (794 mutantes) cuenta como sin cubrir |
   | 09-12-2026 ([#670](https://github.com/nbfrodri/riftlegends/issues/670), cuatro archivos de competición y sus pruebas relacionadas) | **45,50 % → 87,00 %** sobre 600 mutantes (264 → 513 muertos, 9 por tiempo en ambas mediciones) | `group-standings.ts` 33,33 % → 80,00 %, `stage-draw.ts` 44,71 % → 88,24 %, `calendar-windows.ts` 52,86 % → 85,00 %, `calendar.ts` 44,83 % → 89,66 % |
 
+- **Cierre de la Fase 5 por trozos (#1252):** el núcleo entero saca **79,04 %** (13.970 detectados, 896 supervivientes, 2.808 sin cubrir): pasa el `break` y queda justo por debajo del objetivo. Medido en dos runs sobre la misma rama: [48523972824](https://github.com/nbfrodri/riftlegends/actions/runs/48523972824) (11 trozos) y [48608313153](https://github.com/nbfrodri/riftlegends/actions/runs/48608313153) (los trozos de `ai` y `support` tras el cambio).
+
+  | Trozo | Puntuación | Detectados | Supervivientes | Sin cubrir | Duración |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | `ai-a` | 86,85 % | 218 | 32 | 1 | 1 h 15 min |
+  | `ai-b` | 89,96 % | 421 | 46 | 1 | 3 h 05 min |
+  | `ai-components` | 88,17 % | 447 | 56 | 4 | 4 h 20 min |
+  | `draft` | 86,98 % | 1.269 | 159 | 31 | 2 h 55 min |
+  | `career` | 89,24 % | 1.228 | 127 | 21 | 53 min |
+  | `match-a` | 91,53 % | 918 | 82 | 3 | 5 h 35 min |
+  | `match-b` | 95,46 % | 947 | 32 | 13 | 3 h 42 min |
+  | `match-c` | 97,82 % | 763 | 14 | 3 | 5 h 07 min |
+  | `match-contests` | 99,32 % | 1.161 | 1 | 7 | 4 h 24 min |
+  | `match-composition` | 96,67 % | 696 | 21 | 3 | 3 h 19 min |
+  | `competition-a` | 91,82 % | 1.818 | 104 | 58 | 3 h 20 min |
+  | `competition-b` | 90,67 % | 943 | 69 | 28 | 1 h 58 min |
+  | `competition-season` | 92,01 % | 1.474 | 80 | 48 | 3 h 18 min |
+  | `competition-stage` | 92,25 % | 1.202 | 42 | 59 | 2 h 10 min |
+  | `support` | **15,38 %** | 465 | 31 | 2.528 | 2 h 04 min |
+
+  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420). `match-a` (5 h 35 min) y `match-c` (5 h 07 min) son los que menos margen dejan sobre las 6 h.
+
 - **Cómo se midió el núcleo el 28-11 (#650):**
   - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.
   - Quedan fuera de la mutación los tests de calibración Monte Carlo, `risk.test.ts`, los `*.bench` y `season-replay.test.ts`. Su código de apoyo sigue en `mutate` y cuenta como sin cubrir.
