@@ -501,7 +501,7 @@ El resto de la calibración da el mismo veredicto que antes (4.000 partidas en l
 | Real, después | 381 / 600 / 862 | 267 / 435 / 658 | 425 / 644 / 930 | 480 / 728 / 1.067 | 117 / 203 / 327 |
 | Campeones reales, después | 364 / 585 / 872 | 242 / 425 / 673 | 406 / 637 / 947 | 460 / 719 / 1.076 | 109 / 194 / 337 |
 
-K47 se cumple en los dos pools. K8 (nota media top / jungla / mid / ADC / apoyo; distancia, límite 5): control 60,2 / 58,5 / 60,2 / 59,4 / 58,1 (2,1); packaged 59,4 / 59,4 / 58,8 / 61,1 / 58,3 (2,7); campeones reales 58,8 / 59,1 / 60,0 / 61,2 / 58,6 (2,6); real 58,9 / 59,9 / 59,8 / 61,4 / 62,3 (3,4). K7 y K6 en verde en los cuatro pools, salvo los fallos esperados. La calibración en tres bloques frente a #410 ([run](https://github.com/nbfrodri/riftlegends/actions/runs/48556153230)) no cambia ningún veredicto.
+K47 se cumple en los dos pools. K8 (nota media top / jungla / mid / ADC / apoyo; distancia, límite 5): control 60,2 / 58,5 / 60,2 / 59,4 / 58,1 (2,1); packaged 59,4 / 59,4 / 58,8 / 61,1 / 58,3 (2,7); campeones reales 58,8 / 59,1 / 60,0 / 61,2 / 58,6 (2,6); real 58,9 / 59,9 / 59,8 / 61,4 / 62,3 (3,4). K7 y K6 en verde en los cuatro pools, salvo los fallos esperados. La calibración en tres bloques frente a `main` (#1377, `SIM_VERSION` 43; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48606932294)) da los mismos valores en las 861 filas del informe.
 
 ```sh
 # DPM por rol (P10, mediana, P90) y regresión del daño del equipo (desde la raíz).
