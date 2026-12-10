@@ -169,17 +169,16 @@ export function performance(
 	kind: ChampionKind | null,
 	line: Performance,
 ): number {
-	const of = (n: number) =>
-		line.teamKills === 0 ? 0 : idiv(n * SCALE, line.teamKills);
-	const kills =
-		line.teamKills === 0 ? 0 : of(line.kills) - killShareOf(role, kind);
-	const assists =
-		line.teamKills === 0 ? 0 : of(line.assists) - assistShareOf(role, kind);
+	const day = roundHalfEven(ON_FORM[role] * line.form, PLAYER_FORM);
+	if (line.teamKills === 0) return max(SCALE + day, FLOOR);
+	const of = (n: number) => idiv(n * SCALE, line.teamKills);
+	const kills = of(line.kills) - killShareOf(role, kind);
+	const assists = of(line.assists) - assistShareOf(role, kind);
 	return max(
 		SCALE +
 			roundHalfEven(ON_KILLS[role] * kills, SCALE) +
 			roundHalfEven(ON_ASSISTS[role] * assists, SCALE) +
-			roundHalfEven(ON_FORM[role] * line.form, PLAYER_FORM),
+			day,
 		FLOOR,
 	);
 }

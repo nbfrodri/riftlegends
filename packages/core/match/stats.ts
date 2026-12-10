@@ -27,7 +27,7 @@ interface SideTeam {
 	/** The `vision` attribute (0–100) of each role's player. */
 	readonly vision: Readonly<Record<Role, number>>;
 	/** Each player's form of the day, for his damage (#1132). */
-	readonly form: Pick<Form, "team" | "players">;
+	readonly form: Form;
 }
 
 export interface Teams {
