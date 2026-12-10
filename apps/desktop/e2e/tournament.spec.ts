@@ -24,7 +24,6 @@ async function playMySeries(page: Page) {
 	await expect(
 		page.getByText(/ es el mejor sembrado y elige primero\.$/),
 	).toBeVisible();
-	await page.screenshot({ path: test.info().outputPath("side-seed.png") });
 	await page
 		.getByRole("radiogroup")
 		.getByRole("radio")
