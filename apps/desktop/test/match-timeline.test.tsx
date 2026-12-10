@@ -388,6 +388,16 @@ test("a repeated best streak shows its count in the chip", async () => {
 	expect(badge.getAttribute("data-badge")).toBe("2 ×3");
 });
 
+// #1174: the CS of each player is the one of the map at the nexus' second.
+test("the result takes each player's CS from the map's last snapshot", () => {
+	const game = readGame(match);
+	expect(game?.lines.map(({ player, cs }) => [player, cs])).toEqual([
+		["b-top", 50],
+		["r-top", 40],
+		["b-mid", 60],
+	]);
+});
+
 test("assisters stay on one line as icons, with their names only in words", async () => {
 	const teams = { blue: "Forge", red: "Shoal" };
 	const facts = [

@@ -2,6 +2,7 @@ import type { AiContent, MatchContent, Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../../ai/fixtures/content";
+import { compositionTable } from "../composition/table";
 import { fictionalMatchContent } from "../fixtures/content";
 import {
 	CONTESTS,
@@ -158,6 +159,7 @@ describe("F1 · attributes by area", () => {
 			"positioning",
 			"communication",
 			"versatility",
+			"matchupKnowledge",
 		] as const;
 		fc.assert(
 			fc.property(
@@ -277,11 +279,35 @@ describe("F4 · composition in fights", () => {
 			),
 		});
 
-	it("mixed damage beats a single damage type", () => {
-		const physical = ours(champions((c) => ({ ...c, damage: "physical" })));
-		expect(contest(ours(), "fight")).toBeGreaterThan(
-			contest(physical, "fight"),
-		);
+	it("a single damage type loses fights only against a rival frontline (#350)", () => {
+		const typed = (damage: "physical" | "mixed", frontline: number): Setup => ({
+			...base,
+			draft: {
+				...base.draft,
+				champions: base.draft.champions.map(({ split: _, ...c }) => ({
+					...c,
+					archetypes: c.archetypes.filter((a) => a !== "tank"),
+					...(Object.values(forge.roles).includes(c.id) ? { damage } : {}),
+				})),
+			},
+			match: {
+				...base.match,
+				champions: base.match.champions.map((c) =>
+					Object.values(shoal.roles).includes(c.id) ? { ...c, frontline } : c,
+				),
+			},
+		});
+		// The composition's edge in a mid-game fight, apart from the profile (#351).
+		const fight = (damage: "physical" | "mixed", frontline: number) => {
+			const setup = typed(damage, frontline);
+			return compositionTable({
+				...setup,
+				blue: setup.us,
+				red: setup.them,
+			}).fight.mid.reduce((sum, c) => sum + c.points, 0);
+		};
+		expect(fight("physical", 0)).toBe(fight("mixed", 0));
+		expect(fight("physical", 10)).toBeLessThan(fight("mixed", 10));
 	});
 
 	it.each([["frontline"], ["cc"]] as const)(

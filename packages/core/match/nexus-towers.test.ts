@@ -99,7 +99,7 @@ describe("nexus towers rebuild three minutes after falling (#883)", () => {
 
 	it("the map snapshot shows how many are down and the second each is back", () => {
 		const state = openBase([20, 21]);
-		const capture = trackSnapshots(base(), fictionalMatchContent);
+		const capture = trackSnapshots(base());
 		const end = (minute: number) =>
 			capture({ ...state, minute }, [], minute * 60).red;
 		expect(end(21)).toMatchObject({

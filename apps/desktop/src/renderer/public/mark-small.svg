@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Rift Legends">
+	<title>Rift Legends</title>
+	<!-- Solo las piezas de icon-small.svg, sin el fondo, para la barra de título. -->
+	<defs>
+		<path id="piece" d="M2 7 Q2 6 3 5 L5 3 Q6 2 7 2 H8 Q10 2 9 3 L7 6 Q6 7 7 7 Q8 7 7 8 L4 12 Q3 13 2 12 Z"/>
+	</defs>
+	<use href="#piece" fill="#00e5ff"/>
+	<use href="#piece" fill="#ff2e88" transform="rotate(180 8 8)"/>
+</svg>

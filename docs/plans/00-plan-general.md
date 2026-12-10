@@ -2,7 +2,7 @@
 
 ## Contexto
 
-La decisión de stack está en el [ADR 0001](../decisions/0001-stack-tecnologico.md): **Electron + núcleo TypeScript + React**, con Godot + C# como plan B si el draft broadcast resulta demasiado caro de producir. El estilo visual es **Caja**, con barra lateral e icono Corte · Puntera ([ADR 0002](../decisions/0002-estilo-visual.md)). Este plan es el **mapa maestro**: fija la estructura, la arquitectura, las fases, sus criterios de salida y el índice de los **planes específicos** que se escribirán después, uno por sistema o función. No detalla la implementación de cada sistema; eso corresponde a cada plan específico.
+La decisión de stack está en el [ADR 0001](../decisions/0001-stack-tecnologico.md): **Electron + núcleo TypeScript + React**, con Godot + C# como plan B si el draft broadcast resulta demasiado caro de producir. El estilo visual es **Caja**, con barra lateral e icono Pulso ([ADR 0002](../decisions/0002-estilo-visual.md)). Este plan es el **mapa maestro**: fija la estructura, la arquitectura, las fases, sus criterios de salida y el índice de los **planes específicos** que se escribirán después, uno por sistema o función. No detalla la implementación de cada sistema; eso corresponde a cada plan específico.
 
 Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido; el nombre se mantiene; repo público (desde el 22-11-2026) con documentación en español y código en inglés; releases en un repo público aparte; UI con i18n ES+EN desde el inicio; PC gaming medio; pruebas en Arch Wayland y Windows; primer hito = draft rápido completo; primero las ligas top y después las menores; jugadores reales al inicio y regens después; sin despido ni draft local para dos jugadores por ahora; timeline de partida primero y minimapa después; DraftSim solo como fuente de ideas.
 
@@ -22,7 +22,7 @@ Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido;
   - *Bugs:* primero un test de regresión que lo reproduzca y después el arreglo.
 - **Cada plan específico empieza por su lista de tests** (comportamientos y casos límite) antes del diseño de implementación, y cada ticket define el test que lo cierra.
 - **Cada plan de un sistema que ve el jugador lleva «Cómo se le explica al jugador»**, tras el objetivo: 3–5 frases de lo que ve y decide (no de la implementación) y qué ve en pantalla. La [guía del jugador](../guia/README.md) se escribe a partir de esas secciones y se actualiza en el mismo PR; será la base del tutorial (Fase 10b) y de la ayuda en el juego.
-- **Calidad de los tests:** mutation testing con Stryker sobre `packages/core` al cerrar cada fase (umbral en el [plan 05](05-rng-determinismo.md#mutación): 70 % mínimo, 80 % objetivo); la cobertura se informa, pero no es el objetivo.
+- **Calidad de los tests:** Stryker al cerrar cada fase sobre el núcleo, la persistencia y el host del núcleo, con los umbrales y mediciones del [plan 05](05-rng-determinismo.md#mutación).
 - **Definición de hecho:** test rojo visto, verde, refactor, `pnpm verify` en verde y commit Conventional (preferiblemente `test:` + `feat:` o un único `feat:` con sus tests).
 
 ## Estructura del repositorio (monorepo pnpm)
@@ -80,7 +80,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
-- Nivel y objetos simplificados (#338, pendiente); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
+- Nivel y objetos simplificados (#338, hecho); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
 - **Salida:** bandas Monte Carlo del plan 08 en verde y goldens con `SIM_VERSION` subida.
 
 #### Orden de trabajo (aprobado el 03-12-2026)
@@ -95,13 +95,14 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 1 | #1115 | Hecho (07-12). Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cerró #935 y #1109 | #1113, #1114 |
 | 2 | #326 | Hecho (08-12). Bajas y daño por tipo de campeón y duración; la nota por rol ya estaba (#348) | — |
 | 3 | #905 | Hecho (08-12). Anciano seis minutos tras el alma | #904 |
-| 4 | #338 | Nivel y objetos por jugador | #326 |
-| 5 | #906 | Conocimiento del matchup | #900, #905 |
+| 4 | #338 | Hecho (08-12). Nivel y objetos por jugador; picos pequeños por K16 | #326 |
+| 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
-| 6 | #350 | Perfil de daño contra frontline y CC | #338 |
-| 7 | #907 | Presión de línea | #906 |
+| 5c | #1197 | Dragón sin pelea: los dragones se disputan al ritmo pro, no siempre al salir ([plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197)); K35 alma, fallo esperado hasta #911 | #905 |
+| 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
+| 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
-| 9 | #908 | Escaramuzas | #907 |
+| 9 | #908 | En curso. Escaramuzas | #907 |
 | 10 | #354 | Curvas de poder | #351 |
 | 11 | #909 | Trabajo en equipo | #908 |
 | 12 | #355 | Planes de juego por identidad | #351 |
@@ -272,6 +273,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
+| 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; se implementa tras la cadena de la Fase 3.5) | 3.5 |
+| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (aprobado, #1228) | 3.5 |
 
 ## Riesgos y dependencias clave
 
@@ -285,3 +288,13 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 
 - Cada fase define su salida como un criterio comprobable (test, E2E o prueba manual en Windows y Arch Wayland) y cada plan específico la refina.
 - Revisión periódica: al terminar cada fase se actualiza este documento (estado, desviaciones y ADR nuevos).
+- **Cierre de cada fase:** además de actualizar este documento, se ejecutan el Stryker de los tres ámbitos ([plan 05](05-rng-determinismo.md#mutación)) y una **auditoría rotativa** de dos áreas, en solo lectura, con su informe en `docs/audits/` y un issue por hallazgo. Las áreas van por turnos:
+
+  | Turno | Áreas |
+  | --- | --- |
+  | 1 | Seguridad (IPC, Electron, ficheros importados) y datos y persistencia |
+  | 2 | Rendimiento y arquitectura |
+  | 3 | Interfaz y accesibilidad, e i18n y textos |
+  | 4 | Tests y deuda (fallos esperados, tests intermitentes) y dependencias |
+
+  Después del turno 4 se vuelve al 1. El cierre de la Fase 5 hace el turno 1. Cada informe dice qué turno fue, para que el siguiente cierre sepa cuál le toca.

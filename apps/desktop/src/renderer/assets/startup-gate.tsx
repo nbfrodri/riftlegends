@@ -65,7 +65,7 @@ function RealStartup({ children }: { children: ReactNode }) {
 			>
 				<section className="w-full max-w-md border border-line bg-panel p-8">
 					<div className="flex items-center gap-3">
-						<img src="./icon-small.svg" alt="" width="48" height="48" />
+						<img src="./mark.svg" alt="" width="54" height="48" />
 						<h1 className="font-display text-3xl font-bold tracking-heading">
 							{t("shell.title")}
 						</h1>

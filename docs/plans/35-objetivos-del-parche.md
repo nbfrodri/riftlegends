@@ -1,6 +1,6 @@
 # Plan 35: objetivos que siguen el parche actual
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934) y el anciano tras el alma (#905; K35 anciano es fallo esperado hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197)); siguen #910, #911, #912 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-03-12-2026).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934), el anciano tras el alma (#905) y el [dragón sin pelea](#dragón-sin-pelea-1197) (#1197; K35 alma es fallo esperado hasta #911); siguen #910, #911, #912 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-03-12-2026).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** #888 (temporizadores de los fosos), #883 (torres del nexo) y el [plan 34](34-atributos-nuevos.md) (comparten `SIM_VERSION` y goldens).
 
@@ -74,6 +74,7 @@ Efectos de cada tipo (página [Dragon Slayer](https://wiki.leagueoflegends.com/e
 | O5 | **Anciano tras el alma:** no hay anciano sin alma; sale 6 min después del segundo del dragón del alma y reaparece 6 min después de tomarlo; sin hora fija | Alma a las 18:00 (anciano a las 24:00) y a las 40:00 (46:00); 3 dragones cada uno: dragones toda la partida |
 | O5b | **Inhibidores:** reaparecen 5 min después del segundo en que cayeron (`inhibitorRespawn`), no al minuto | Inhibidor caído en el segundo 59 |
 | O6 | **J4, sin desplazar tiradas:** el segundo de cada disputa sigue siendo la primera tirada de su flujo; solo se reescala dentro de la ventana válida del minuto, sin tiradas nuevas. Una disputa sin ventana (líneas, peleas, asedios) da el mismo segundo que hoy | Ventana de un solo segundo |
+| O18 | **Dragón sin pelea** (#1197): un dragón vivo se disputa en cada minuto con la probabilidad pro, el primero aparte del resto, en proporción a los segundos que está vivo en ese minuto; si no, sigue en su foso y nadie tira por él. Las dos probabilidades son las de `timelines.json` | Dragón que reaparece en los últimos 10 s de un minuto |
 
 ### Tipos y efectos
 
@@ -124,6 +125,19 @@ K1 a K34 como están, **sin ensanchar ninguna banda**; las `test.fails` siguen i
 ### Anciano tras el alma
 
 Al marcar el dragón que da el alma (`markObjective`), `readyAt` del anciano = segundo de esa toma + `elder.respawn` (360). Los dragones dejan de salir, como hoy. Si nadie llega a 4, no hay anciano.
+
+### Dragón sin pelea (#1197)
+
+Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Cada minuto que está vivo, su disputa empieza con una probabilidad que sale de las timelines pro de 2026 (`timelines.json`, K35 `dragonWait`): la tasa de tomas por minuto vivo, `1 − exp(−tomados × 60 / segundos vivo)`.
+
+| Dragón | Pro: tomados, minutos vivo | Probabilidad por minuto | Espera pro (P10 / P50 / P90) |
+| --- | --- | --- | --- |
+| Primero | 1.720 en 5.019 | 29,01 % | 41 / 138 / 359 s |
+| Siguientes, hasta el alma | 6.068 en 4.857 | 71,33 % | 15 a 21 / 31 a 43 / 59 a 104 s |
+
+- En un minuto incompleto (el dragón reaparece a mitad), la probabilidad va en proporción a sus segundos vivo; con definitivas listas sube como la del barón (#339).
+- Si la disputa no empieza, no hay tirada de lado ni robo, y el dragón sigue en su foso. Una pelea ganada cerca también lo da (ventana de conversión).
+- El temporizador del foso no cambia: ya dice que el dragón está vivo desde su segundo.
 
 ### Tipos de dragón
 
@@ -180,6 +194,7 @@ En la disputa del dragón elemental (no en el anciano), cada lado suma `−VENGE
 | 4 | `feat(match)`: each drake and soul weighs in its own contests | `area:match` | O11–O13b, K12, K36, regresión; `SIM_VERSION` | 3 |
 | 4b | `feat(match)`: dragon vengeance makes the soul harder to reach | `area:match` | O13c, K35 (almas), K36, regresión; `SIM_VERSION` | 4, 5 |
 | 5 | `feat(data-pipeline)`: objective timings from the 2026 timelines (K35) | `area:data-pipeline` | Agregados reproducibles desde la caché; K35 en la calibración | — |
+| 5b | `sim`: drakes are not always contested the moment they spawn (#1197) | `area:match` | O18, K35 primer dragón y anciano; `SIM_VERSION` | 2, 5 |
 | 6 | `feat(desktop)`: drake type in the pit timer, log and result | `area:ui` | O16, O17; capturas | 3 |
 
 El 5 puede ir en paralelo. Después del plan va el oro de los objetivos (#893). Cada issue actualiza el plan 08 y el registro de decisiones que deje inexactos.

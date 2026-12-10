@@ -433,6 +433,19 @@ async function expectDialogToFit(page: Page) {
 		popup.getByRole("table", { name: /^Estadísticas/ }),
 	).toBeVisible();
 	await expect(popup).toBeInViewport({ ratio: 1 });
+	// #1174: CS and CS per minute fit without a horizontal scroll.
+	const table = popup.getByRole("table", { name: /^Estadísticas/ });
+	await expect(table.getByRole("columnheader", { name: "CS/min" })).toHaveCount(
+		2,
+	);
+	const overflow = await table.evaluate((el) => {
+		const box = el.parentElement;
+		return box ? box.scrollWidth - box.clientWidth : 0;
+	});
+	expect(
+		overflow,
+		`dialog table overflow at ${page.viewportSize()?.width}px`,
+	).toBeLessThanOrEqual(0);
 	// The label row of each team: labels, icons, logo and name on one centre line.
 	const problems = await popup
 		.getByRole("table", { name: /^Estadísticas/ })

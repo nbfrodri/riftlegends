@@ -50,7 +50,7 @@ describe("a saved career of schema v6", () => {
 		openCareer(path).close();
 		const after = read(path);
 		expect(after.schema).toBe(SCHEMA_VERSION);
-		expect(SCHEMA_VERSION).toBe(9);
+		expect(SCHEMA_VERSION).toBe(10);
 		expect(after.state).toEqual({ ...before.state, history: [], sacked: null });
 		expect(after.facts).toEqual(before.facts);
 	});

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadRealContent } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
@@ -185,6 +188,24 @@ test("C3: cleared without network, the kept catalog lets the player continue wit
 	expect(
 		await screen.findByRole("tab", { name: "Data" }, { timeout: 8000 }),
 	).toBeTruthy();
+});
+
+// The loading screen shows only the Pulso pieces, without the icon's dark tile,
+// so the logo sits on the panel's own colour. The HTML copy uses the same one.
+test("the loading screen shows the tile-less Pulso mark at 48 px, like its HTML copy", async () => {
+	const { container } = await open(
+		fakeAssets({ state: "syncing", progress: { completed: 0, total: 0 } }),
+	);
+	await screen.findByRole("progressbar");
+	const icon = container.querySelector('main img[height="48"]');
+	expect(icon?.getAttribute("src")).toBe("./mark.svg");
+	const html = readFileSync(
+		join(dirname(fileURLToPath(import.meta.url)), "../src/renderer/index.html"),
+		"utf8",
+	);
+	expect(html).toMatch(
+		/<img src="\.\/mark\.svg" alt="" width="54" height="48" \/>/,
+	);
 });
 
 // #933: index.html paints its own loading screen before React mounts. It stays

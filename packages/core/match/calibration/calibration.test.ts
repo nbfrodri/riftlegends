@@ -7,9 +7,14 @@ import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
+import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
+import { matchupProbes } from "./knowledge";
+import { lanePressureProbes } from "./lane-pressure";
+import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureProbes, pressureSetups } from "./pressure";
 import {
+	CS_PER_MINUTE,
 	DAMAGE_BY_LENGTH,
 	DEATH_SHARE,
 	KILL_SHARE,
@@ -17,6 +22,7 @@ import {
 	PRO_GOLD,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
+import { skirmishingProbes } from "./skirmishing";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
 
@@ -155,6 +161,99 @@ describe("K30 · individual pressure (#767)", () => {
 	});
 });
 
+describe("K9 · identity crossings (#351, plan 41)", () => {
+	// 2,000 pairs per row, 1,000 per favoured side: the same seed and lineups
+	// with the row as it is and with only that row at zero in `edge`. Few games
+	// change winner (under 5 % at a scale of 8), so the gain has a standard
+	// error of about 0.5 pp. Floors and ceilings of plan 41, §4.3: 0.5 pp for a
+	// row that measures 1.5 pp or more, 0 (it does not turn) for the rest, and
+	// the pro ceiling where the pro gives one. Pick over a blind team and tempo
+	// over scaling stay out: their effect is under what K9 tells (K59 covers
+	// the first; K15 will cover the second).
+	for (const entry of K9_ROWS) {
+		const { band } = entry;
+		if (!band) continue;
+		test(`K9 · ${entry.name}: the favoured team wins ${band.min}–${band.max} pp more with its row`, () => {
+			const gain = crossingGain(entry, 1000);
+			const message = `${entry.name}: measured ${gain} pp`;
+			expect(gain, message).toBeGreaterThanOrEqual(band.min);
+			expect(gain, message).toBeLessThanOrEqual(band.max);
+		}, 600_000);
+	}
+});
+
+describe("K59 · crossings in the pro drafts (plan 41)", () => {
+	// The 2026 pro drafts the crossing table favours, with the real champions
+	// and equal players, two seeds each, with the crossings and with every row
+	// at zero. The pro favoured side wins 0.9 pp over what its strength
+	// expected, at most 2.9 (95 %, plan 41, §3.3).
+	it("K59 · the side the table favours wins 0–2.9 pp more with the crossings", () => {
+		const { gain, games } = proDraftGain(2);
+		expect(games).toBeGreaterThan(3000);
+		expect(gain, `measured ${gain} pp`).toBeGreaterThanOrEqual(0);
+		expect(gain, `measured ${gain} pp`).toBeLessThanOrEqual(2.9);
+	}, 600_000);
+});
+
+// Estimated band of plan 34 (#906): equal control teams, team a's mid with
+// matchup knowledge 40 against the same mid at 80, 600 pairs of the same seed
+// (300 per side), the mid matchup at +6 for a on half of them and -6 on the
+// other half: knowledge counts whether he wins the matchup or loses it.
+describe("K32 · matchup knowledge (#906)", () => {
+	it("K32 · the mid at 80 wins 3–10 pp more mid lane contests than at 40 with a matchup of ±6 (estimated)", () => {
+		const { gain } = matchupProbes(600, 6);
+		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(3);
+		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(10);
+	}, 60_000);
+
+	it("K32 · with an even matchup, nothing changes", () => {
+		expect(matchupProbes(100, 0)).toEqual({ gain: 0, same: 100 });
+	}, 60_000);
+});
+
+// Estimated band of plan 34 (#907): equal control teams, team a's mid with
+// lane pressure 40 against the same mid at 80, 600 pairs of the same seed
+// (300 per side).
+describe("K31 · lane pressure (#907)", () => {
+	const probes = lazy(() => lanePressureProbes(600));
+
+	it("K31 · the mid at 80 has 150–500 more gold at minute 14 than at 40 (estimated)", () => {
+		const { gold } = probes();
+		expect(gold, `measured ${gold}`).toBeGreaterThanOrEqual(150);
+		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
+	}, 60_000);
+
+	it("K31 · his team wins 1–5 pp more (estimated)", () => {
+		const { gain } = probes();
+		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
+		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
+	}, 60_000);
+
+	it("K31 · the first mid lane contest is the same", () => {
+		expect(probes().sameFirst).toBe(600);
+	}, 60_000);
+});
+
+// Estimated band of plan 34 (#908): equal control teams, team a's jungler with
+// skirmishing 40 against the same jungler at 80, 600 pairs of the same seed
+// (300 per side). It also measures the share of small fights: 3 or fewer up on
+// the shorter side, or in the jungle before 20:00 (decision 2 of plan 34,
+// approved by the user on 09-12 when the first rule alone gave 2.3 %).
+describe("K33 · skirmishing (#908)", () => {
+	const probes = lazy(() => skirmishingProbes(600));
+
+	it("K33 · the jungler at 80 wins 2–8 pp more ganks than at 40 (estimated)", () => {
+		const { gain } = probes();
+		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(2);
+		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(8);
+	}, 60_000);
+
+	it("K33 · at least 10 % of the fights are small (decision 2)", () => {
+		const { small } = probes();
+		expect(small, `measured ${small}`).toBeGreaterThanOrEqual(10);
+	}, 60_000);
+});
+
 describe.each(POOLS)(
 	"C6: calibration with the %s pool",
 	(pool) => {
@@ -227,7 +326,7 @@ describe.each(POOLS)(
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines, 317 games of
 		// LCK, LEC, LCS, LCP and CBLOL. Bands are the pro value ± sampling noise.
 		// The sim misses several of them; each missed limit stays `test.fails` until
-		// it is calibrated (https://github.com/nbfrodri/riftlegends/issues/508).
+		// it is calibrated (#540).
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -392,6 +491,18 @@ describe.each(POOLS)(
 			);
 		});
 
+		it("K41 · each role's median level at minutes 5 to 30 is within 1 of the pro median (#338)", () => {
+			const rows = levelRows(even);
+			expect(rows.length).toBe(30);
+			for (const row of rows) {
+				expect(row.players).toBeGreaterThan(100);
+				expect(
+					gap(row.sim, row.pro),
+					`${row.role} at ${row.minute}: ${row.sim} (pro ${row.pro})`,
+				).toBeLessThanOrEqual(1);
+			}
+		});
+
 		it("K22 · death time: P50 within 5 s of the pros, P10 and P90 within 8 s (#528)", () => {
 			const pro = timelines.bands.k22;
 			const times = even.flatMap((g) => g.deaths);
@@ -519,6 +630,60 @@ describe.each(POOLS)(
 			}
 		});
 
+		describe("K42 · CS per minute by role (#1174)", () => {
+			const lines = even.flatMap((g) => g.teams);
+			const mean = (values: readonly number[]) =>
+				values.reduce((a, b) => a + b, 0) / (values.length || 1);
+			const csm = (role: Role) =>
+				lines.map((team) => team.line[role].csPerMinute);
+
+			// A full minute of a role's farm is worth its pro CS per minute, so the
+			// mean is anchored to the pros by construction: this only guards that
+			// deaths and lane trades do not pull it away.
+			it.each(ROLES)("%s mean stays within 5 % of the pro one", (role) => {
+				const pro = CS_PER_MINUTE[role][0];
+				expect(gap(mean(csm(role)), pro) / pro).toBeLessThanOrEqual(0.05);
+			});
+
+			// What K42 really checks: the spread and the direction of each cause.
+			it.each(ROLES)("%s P10 and P90 sit inside the pro range", (role) => {
+				const [, p10, p90] = CS_PER_MINUTE[role];
+				expect(at(csm(role), 0.1)).toBeGreaterThanOrEqual(p10);
+				expect(at(csm(role), 0.9)).toBeLessThanOrEqual(p90);
+			});
+
+			it.each(["top", "mid", "bot", "support"] as const)(
+				"the %s who won more trades of his lane farms more a minute than his rival",
+				(role) => {
+					const pairs = even.flatMap((g) => {
+						const [a, b] = g.teams;
+						if (!a || !b) return [];
+						const diff = a.line[role].laneWins - b.line[role].laneWins;
+						if (diff === 0) return [];
+						return [diff > 0 ? [a, b] : [b, a]];
+					});
+					expect(pairs.length).toBeGreaterThan(100);
+					const won = mean(pairs.map(([w]) => w?.line[role].csPerMinute ?? 0));
+					const lost = mean(
+						pairs.map(([, l]) => l?.line[role].csPerMinute ?? 0),
+					);
+					expect(won).toBeGreaterThan(lost);
+				},
+			);
+
+			it.each(ROLES)("a %s who dies less farms more a minute", (role) => {
+				const deaths = lines.map((t) => t.line[role].deaths);
+				const middle = at(deaths, 0.5);
+				const few = lines.filter((t) => t.line[role].deaths < middle);
+				const many = lines.filter((t) => t.line[role].deaths > middle);
+				expect(few.length).toBeGreaterThan(100);
+				expect(many.length).toBeGreaterThan(100);
+				expect(mean(few.map((t) => t.line[role].csPerMinute))).toBeGreaterThan(
+					mean(many.map((t) => t.line[role].csPerMinute)),
+				);
+			});
+		});
+
 		if (pool === "real") {
 			// https://github.com/nbfrodri/riftlegends/issues/357 — calibrate the play mix and game totals.
 			const towers = () =>
@@ -574,7 +739,8 @@ describe.each(POOLS)(
 
 			// K35 (plan 35, #902): objective timings against the 2026 pro
 			// timelines. Times are game seconds; a limit the sim misses stays
-			// `test.fails` until plan 35 moves the objectives to their patch.
+			// `test.fails`: the baron P50 and P90 until #1254. The first dragon
+			// holds since #1197.
 			describe("K35 · objective timings against the pros", () => {
 				const pro = timelines.bands.k35;
 				const clock = (s: number) =>
@@ -588,8 +754,8 @@ describe.each(POOLS)(
 					Status,
 				][] = [
 					["firstDragon", "p10", 2, "holds"],
-					["firstDragon", "p50", 1, "misses"],
-					["firstDragon", "p90", 2, "misses"],
+					["firstDragon", "p50", 1, "holds"],
+					["firstDragon", "p90", 2, "holds"],
 					["firstBaron", "p10", 2, "holds"],
 					["firstBaron", "p50", 1, "misses"],
 					["firstBaron", "p90", 2, "misses"],
@@ -603,15 +769,14 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// The elder comes six minutes after the soul since #905, and the
-				// sim takes its dragons earlier than the pros: the soul comes
-				// 2.5 min sooner and the game lasts longer after it, so too many
-				// elders spawn (23.6 % against 9.1 %). Expected to fail, approved by
-				// the user (08-12), until drakes are not always contested on spawn
-				// (#1197) and the dragon chain (#910 to #912) lands.
-				const elderStatus: Record<"soul" | "elder", Status> = {
-					soul: "holds",
-					elder: "misses",
+				// Dragons are taken at the pros' pace since #1197, as many as the
+				// pros take, but the sim shares them out more evenly (the winner
+				// takes 58 % of them against 68 %), so fewer games reach a soul
+				// (35.7 % against 47.8 %). Expected to fail, approved by the user
+				// (09-12), until the effect of each dragon and of the soul (#911).
+				const k35Status: Record<"soul" | "elder", Status> = {
+					soul: "misses",
+					elder: "holds",
 				};
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
@@ -622,13 +787,12 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						elderStatus[kind],
+						k35Status[kind],
 					);
 				}
 			});
 
 			// https://github.com/nbfrodri/riftlegends/issues/320
-			test.todo("K9 · advantages from composition matchups");
 			test.todo("K10 · play mix by composition");
 			test.todo("K15 · power curves and early fade");
 
@@ -741,8 +905,8 @@ describe.each(POOLS)(
 						const name = `${role} ${kind} ${stat}`;
 						// Every champion of the control pool is a carry, and a carry top
 						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
-						// (#326): its top kill share mean and P10 miss the role's band. The
-						// pools with real champions judge kills by kind below.
+						// (#326): its top kill share mean and P10 miss the role's band until
+						// #1255. The pools with real champions judge kills by kind below.
 						const carryTop =
 							pool === "control" && role === "top" && !assists && i !== 2;
 						const large = role === "top" && assists && stat === "P10";
@@ -929,11 +1093,15 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
+			// The P90 of the real pool sits at the limit: 19,997 on main at sim
+			// version 38 and out in the other two blocks of 4,000 seeds; the
+			// crossings of #351 move which game lands on it (20,122). Expected to
+			// fail on the real pool, approved by the user (09-12), until #1192.
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
-				"holds",
+				pool === "real" ? "misses" : "holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",

@@ -29,6 +29,15 @@ const spread = z.strictObject({
 });
 /** Games where it happened, and their share of all games. */
 const share = z.strictObject({ games: count, bp });
+/**
+ * Dragons taken and the seconds they were up before they fell (or the game
+ * ended), and the chance per minute up that one falls (#1197).
+ */
+const dragonWait = z.strictObject({
+	taken: count,
+	upSeconds: count,
+	perMinuteBp: bp,
+});
 /** A spread over the games that last from `from` minutes up to the next bucket. */
 const durationSpread = z.strictObject({ from: count, ...spread.shape });
 
@@ -53,6 +62,29 @@ const goldMark = {
 	winner: goldSpread,
 	loser: goldSpread,
 };
+
+/** Towers that fall in one minute, per 100 games that reach it (#1220). */
+const towerMinute = z.strictObject({
+	minute: count,
+	games: count,
+	towers100: count,
+	winner100: count,
+});
+/** The winner's towers before a minute: quartiles over the games that reach it. */
+const towerQuartiles = z.strictObject({
+	minute: count,
+	games: count,
+	p25: count,
+	p50: count,
+	p75: count,
+});
+/** Games of the winner's first inhibitor with this many defenders alive. */
+const defenders = z.strictObject({
+	games: count,
+	bp,
+	end30Bp: bp,
+	end60Bp: bp,
+});
 
 const minuteLevels = z.array(z.number().int().min(10).max(200));
 
@@ -99,12 +131,17 @@ export const realTimelinesSchema = z
 				p50: count,
 				p90: count,
 			}),
-			/** K35 (plan 35): first dragon and baron, games with a soul and an elder. */
+			/**
+			 * K35 (plan 35): first dragon and baron, games with a soul and an
+			 * elder, and how long the first dragon and the rest are up before
+			 * they fall (#1197).
+			 */
 			k35: z.strictObject({
 				firstDragon: spread,
 				firstBaron: spread,
 				soul: share,
 				elder: share,
+				dragonWait: z.strictObject({ first: dragonWait, later: dragonWait }),
 			}),
 			/**
 			 * K38 (plan 36): players alive when the nexus falls. `fewer` is the
@@ -176,6 +213,47 @@ export const realTimelinesSchema = z
 			firstTower: spread,
 			firstInhibitor: spread,
 			winnerInhibitorToEnd: spread,
+		}),
+		/**
+		 * Base pace (plan 39, §9; #1220): references, not bands. Towers per
+		 * 100 games in each minute from 14 to 25 (all of them: the digest does
+		 * not tell lane towers apart), both teams and the winner's, and the
+		 * winner's towers before minutes 20, 22 and 25. Barons per 100 games
+		 * and the share after which the baron's team takes an inhibitor or
+		 * wins within 180 s. K45's nexus lines by stretch: last inhibitor to
+		 * the first nexus tower, to the second and to the nexus. The
+		 * winner's first inhibitor by the loser's players alive (0 to 5), and
+		 * the share of those games that end within 30 and 60 s.
+		 */
+		base: z.strictObject({
+			laneTowers: z.strictObject({
+				minutes: z.array(towerMinute).length(12),
+				winner: z.tuple([towerQuartiles, towerQuartiles, towerQuartiles]),
+			}),
+			baron: z.strictObject({
+				barons: count,
+				per100Games: count,
+				inhibitor: count,
+				inhibitorBp: bp,
+				win: count,
+				winBp: bp,
+			}),
+			nexusLine: z.strictObject({
+				toFirstTower: spread,
+				toSecondTower: spread,
+				toNexus: spread,
+			}),
+			firstInhibitor: z.strictObject({
+				games: count,
+				byAlive: z.tuple([
+					defenders,
+					defenders,
+					defenders,
+					defenders,
+					defenders,
+					defenders,
+				]),
+			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(

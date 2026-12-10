@@ -273,5 +273,5 @@ Las constantes de las peleas (causa 3) se repasan al final. Con la base abierta,
 
 - **K21 ace al límite con R1.** Si se pasa, se mide en el pro qué cierres tras ace sobran; no se toca el límite de 3 defensores para encajarlo.
 - **R3 toca todo el ritmo de estructuras** (K11, K19 y K39) y se mide sobre la cadena ya fusionada (#1199, #1215, #338, #907, #350 y #1174).
-- **Datos que faltan:** las torres por minuto de los minutos 14–25, el barón → inhibidor y el desglose de la línea del nexo. Hace falta un issue de datos como #1217, sin bandas nuevas salvo que el usuario las apruebe.
+- **Datos:** las torres por minuto de los minutos 14–25, el barón → inhibidor, el desglose de la línea del nexo y los defensores en el primer inhibidor del ganador están en `timelines.json` (`base`, #1220). Son referencias, sin bandas nuevas salvo que el usuario las apruebe.
 - **Orden en la rama:** R2 + R1, R3 y R4, midiendo cada paso en los bloques 0, 4.000 y 8.000 de los cuatro pools, como en §3.

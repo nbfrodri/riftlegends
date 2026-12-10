@@ -112,6 +112,26 @@ export function trackDown(
 			}
 			return total;
 		},
+		/**
+		 * The farm each player is up for in `[from, to)`, seconds of one minute:
+		 * what the minute pays for seconds a game did not play (#1174).
+		 */
+		upIn(from: number, to: number): Record<Side, number[]> {
+			const up = emptyLoss();
+			if (to <= from) return up;
+			for (const side of ["blue", "red"] as const)
+				up[side] = farm.map((gold) => gold * (to - from));
+			for (const down of downs) {
+				const seconds = min(down.back, to) - max(down.died, from);
+				if (seconds <= 0) continue;
+				const gold = farm[down.index] as number;
+				up[down.side][down.index] =
+					(up[down.side][down.index] as number) - gold * seconds;
+			}
+			for (const side of ["blue", "red"] as const)
+				up[side] = up[side].map((total) => (total - (total % MINUTE)) / MINUTE);
+			return up;
+		},
 	};
 }
 
