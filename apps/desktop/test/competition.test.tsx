@@ -221,9 +221,7 @@ describe("advancing the season (U2)", () => {
 			name: "Play my series",
 		});
 		expect(play).toBeTruthy();
-		expect(
-			screen.getByText(/^Your series: (Forge vs \w+|\w+ vs Forge)$/),
-		).toBeTruthy();
+		expect(within(advance()).getByRole("img", { name: "Forge" })).toBeTruthy();
 		expect(days(api)).toBe(1);
 		for (const name of ["Play day", "Until end of stage", "Whole season"])
 			expect(button(name).hasAttribute("disabled")).toBe(true);
