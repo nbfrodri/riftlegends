@@ -1832,7 +1832,7 @@ K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farm
 
 Decisión del usuario del 23-11: el lado del mapa importa en los objetivos, con una ventaja explicada en el desglose. Con la elección dividida (#305), elegir lado tiene así un valor real.
 
-**El dato pro dice lo contrario que el issue.** El issue pedía el dragón para el azul y el heraldo, las larvas y el barón para el rojo. En las 2.396 partidas de 2026 de las seis ligas, el azul se lleva más las larvas y el heraldo y el rojo, los dragones; el barón no favorece a nadie. **Decisión del usuario (09-12):** se sigue el dato, con el tamaño del pro.
+**El dato pro dice lo contrario que el issue.** El issue pedía el dragón para el azul y el heraldo, las larvas y el barón para el rojo. En las 2.396 partidas de 2026 de las seis ligas, el azul se lleva más las larvas y el heraldo y el rojo, los dragones; el barón no favorece a nadie. **Decisión del usuario:** se sigue el dato, con el tamaño del pro (09-12; confirmada por el usuario el 10-12).
 
 ### Cómo se le explica al jugador
 
@@ -1872,20 +1872,31 @@ Las 1.721 timelines de 2026 lo confirman: el azul toma el primer dragón en el 3
 
 ### Resultado
 
-Medido en el bloque de semillas 0 (4.000 partidas por pool) frente a la cabeza de #907 (`SIM_VERSION` 40). Sobre la cabeza de #1227, goldens y neutrales regenerados en `SIM_VERSION` 46; al fusionar, en su turno de la cadena, se sube a la de `main` más uno.
+Medido sobre la cabeza de #1227 (`SIM_VERSION` 46), bloque de semillas 0, 4.000 partidas por pool. Al fusionar, en su turno de la cadena, se sube a la de `main` más uno.
 
-| Pool | K5 azul: base → #363 | K47 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
+| Pool | K5 azul | K47 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Control | 52,2 → 53,1 % | +11,9 | −4,7 | +13,3 | +0,4 |
-| Empaquetado | 52,3 → 53,3 % | +12,0 | −4,6 | +13,1 | +0,5 |
-| Campeones reales | 52,0 → 52,7 % | +12,0 | −4,6 | +12,7 | +0,7 |
-| Real | 51,3 → 52,3 % | +11,2 | −4,4 | +12,2 | +0,8 |
+| Control | 52,9 % | +12,2 | −4,1 | +13,0 | +0,9 |
+| Empaquetado | 52,1 % | +12,4 | −4,6 | +12,9 | +0,7 |
+| Campeones reales | 53,2 % | +11,9 | −4,4 | +12,5 | +0,6 |
+| Real | 52,1 % | +11,4 | −4,2 | +11,9 | +1,1 |
 
-El azul gana alrededor de 1 pp más: las larvas y el heraldo valen algo más que los dragones que cede. K5 sigue en banda; el empaquetado queda a 0,7 pp del 54 %.
+Frente a la cabeza de #907 (`SIM_VERSION` 40), el azul ganaba alrededor de 1 pp más con el lado del foso (de 52,2 a 53,1 % en control): las larvas y el heraldo valen algo más que los dragones que cede. K5 sigue en banda.
+
+**Calibración frente a #1227** (bloques 0, 4.000 y 8.000). Cambian de veredicto:
+
+| Banda | Pool y bloque | #1227 → #363 | Qué se hace |
+| --- | --- | --- | --- |
+| K16 P90 de la ventaja (≤ 20.000) | Control y empaquetado, bloque 4.000 | 19.953 → 20.100 y 19.926 → 20.106 | Nada: el test lee el bloque 0, que pasa (19.742 y 19.575), y el 8.000 también. No es banda nueva fuera de rango (usuario, 10-12) |
+| K6 cuota de bajas del mid P90 | Control, bloque 4.000 | 6,6 → 5,5 | Vuelve a la banda; el fallo esperado de #1402, con 4.000 partidas, sigue fallando |
+| K9 pick contra un equipo ciego | Bloque 8.000 | −0,17 → 0,17 | Nada: está por debajo de lo que K9 distingue ([plan 41](41-escala-de-composiciones.md)) |
+
+**Muestras mayores** (decisión del usuario del 10-12, como las bandas de borde de #1197 y #1227), con los mismos límites:
+
+- **K25 del pool real, al menos un shutdown en el 90 % de las partidas:** en el borde también en la base (#1227 da 0,900 con 1.000 partidas; #363, 0,899). Por bloques de 1.000, de 0,895 a 0,911. Se lee con 4.000: 0,901 en la base y en la rama.
+- **F13, el equipo arriesgado remonta más:** con 450 semillas, las remontadas iban a una o dos de distancia (#363: 16/53 frente a 19/61; base: 0,288 frente a 0,282). Con 1.800: 0,360 frente a 0,325 en la rama y 0,352 frente a 0,321 en la base.
 
 Con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 400.000, heraldo 1.000.000) daba K47 de +7,8 / −2,3 / +5,4.
-
-El resto de bandas de `calibrate:match` no cambia de veredicto. K16 P90 del pool real (fallo esperado, #1192) baja de 20.705 a 20.194.
 
 **K31 no depende del lado del foso.** En el bloque de los tests (600 pares) bajaba de +2,2 a +0,5 pp, así que se midió con una sonda que apaga cada foso por separado (`PIT_SIDE` a nada) sobre las mismas semillas:
 

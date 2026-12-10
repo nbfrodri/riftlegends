@@ -350,7 +350,10 @@ describe.each(POOLS)(
 				"assisted first blood share": () => share((p) => p.firstBloodAssisted),
 				"unassisted top or mid kills per game": () => mean((p) => p.soloKills),
 				"shutdowns per game": () => mean((p) => p.shutdowns),
-				"games with a shutdown": () => share((p) => p.shutdowns > 0),
+				// In the real pool it sits at its edge (0.899 or 0.900 of 1,000 games,
+				// #363), so it is read on the 4,000 (user, 10-12).
+				"games with a shutdown": () =>
+					rate(pool === "real" ? big() : even, (g) => g.plays.shutdowns > 0),
 				"aces per game": () => mean((p) => p.aces),
 				"games with an ace": () => share((p) => p.aces > 0),
 				"games with a streak of 5+": () => share((p) => p.topSpree >= 5),
@@ -444,8 +447,8 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
-			// Since #1197 and #410 the real pool reaches it, at its edge (90.8 %
-			// of 1,000 games); the pools of fictional champions stay at 88 %.
+			// Since #1197 and #410 the real pool reaches it, at its edge (90.1 %
+			// of 4,000 games); the pools of fictional champions stay at 88 %.
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
