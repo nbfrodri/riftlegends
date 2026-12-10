@@ -97,7 +97,8 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 		const { minimap: _flag, ...manifest } = JSON.parse(
 			await readFile(manifestPath, "utf8"),
 		);
-		delete manifest.files["map/summoners-rift.png"];
+		for (const path of Object.keys(manifest.files))
+			if (path.startsWith("map/")) delete manifest.files[path];
 		await writeFile(manifestPath, JSON.stringify(manifest));
 		await rm(source(t.version, "map"), { recursive: true });
 		t.requests = [];

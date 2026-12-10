@@ -96,7 +96,7 @@ export function decodePng(bytes: Buffer): RgbaImage {
 		else if (type === "tRNS") transparency = body;
 		else if (type === "IDAT") data.push(body);
 	}
-	if (!header || header.length !== 13) throw new Error("PNG without IHDR");
+	if (header?.length !== 13) throw new Error("PNG without IHDR");
 	const width = header.readUInt32BE(0);
 	const height = header.readUInt32BE(4);
 	const [depth, colourType, , , interlace] = header.subarray(8);

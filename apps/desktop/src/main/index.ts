@@ -17,6 +17,7 @@ import coreHostPath from "../core-host/index?modulePath";
 import { pingChannel } from "../shared/bridge";
 import { createAssetCache } from "./assets/cache";
 import { registerAssetIpc } from "./assets/ipc";
+import { upscaleInWorker } from "./assets/minimap-thread";
 import { assetScheme, serveAsset } from "./assets/protocol";
 import { championSelectSounds } from "./assets/sounds";
 import { registerCareerFiles } from "./career-files";
@@ -88,6 +89,7 @@ async function start() {
 		tiling: isTilingDesktop(process.platform, process.env),
 	});
 	const assets = createAssetCache(userData, {
+		upscale: upscaleInWorker,
 		logos: teamLogos.logos,
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
 		leagueLogos: leagueLogos.leagues,

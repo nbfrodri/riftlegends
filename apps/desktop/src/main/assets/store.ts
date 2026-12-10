@@ -17,11 +17,12 @@ import {
 	maxCatalogBytes,
 	maxChampionDataBytes,
 	maxImageBytes,
+	maxMinimapBytes,
 	mergeChampionCatalogs,
-	minimapFile,
 	minimapPath,
 	parseChampionSummary,
 	portraitFile,
+	riftElements,
 	splashFile,
 	splashPath,
 	tileFile,
@@ -40,6 +41,7 @@ import {
 	writeJson,
 } from "./disk";
 import { downloadFile } from "./download";
+import { downloadMinimaps, type MinimapUpscale } from "./minimap-cache";
 import {
 	AssetHttpError,
 	type AssetTransport,
@@ -50,6 +52,8 @@ type Progress = (completed: number, total: number) => void;
 // Room for an icon and a tile per champion, up to maxAssetChampions.
 const manifestLimit = 512 * 1024;
 const locales = ["en", "es"] as const;
+/** `minimap` in the manifest: 2 since the minimaps are enlarged (#1310). */
+const minimapGeneration = 2;
 
 interface VerifiedCatalog {
 	catalog: ChampionCatalog;
@@ -111,7 +115,9 @@ async function verifyCatalog(
 		),
 		...english.map((champion) => [ultPath(champion), maxImageBytes] as const),
 		// Optional too (#876): the match map draws its own ground without it.
-		[minimapPath, maxImageBytes] as const,
+		...[undefined, ...riftElements].map(
+			(element) => [minimapPath(element), maxMinimapBytes] as const,
+		),
 	]);
 	// A cleared cache (#748) keeps only the catalog: its images are downloaded again.
 	const images = manifest.images !== false;
@@ -125,7 +131,7 @@ async function verifyCatalog(
 		catalog,
 		tiles: manifest.tiles === true,
 		splashes: manifest.splashes === true,
-		minimap: manifest.minimap === true,
+		minimap: manifest.minimap === minimapGeneration,
 		ults: manifest.ults === true,
 	};
 }
@@ -197,11 +203,13 @@ export async function prepareVersion(
 	version: string,
 	transport: AssetTransport,
 	progress: Progress,
+	upscale: MinimapUpscale,
 ): Promise<ChampionCatalog | undefined> {
 	const target = join(root, version);
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
 	if (existing?.tiles && existing.splashes) {
-		if (!existing.minimap) await addMinimap(target, version, transport);
+		if (!existing.minimap)
+			await addMinimap(target, version, transport, upscale);
 		if (!existing.ults)
 			await addUltimates(target, version, existing.catalog, transport);
 		return existing.catalog;
@@ -275,17 +283,15 @@ export async function prepareVersion(
 		if (art.ult) manifest[ultPath(champion)] = art.ult;
 		progress(++completed, total);
 	}
-	const minimap = await downloadOptional(
-		stageRoot,
-		minimapFile(version),
-		transport,
+	Object.assign(
+		manifest,
+		await downloadMinimaps(stageRoot, version, transport, upscale),
 	);
-	if (minimap) manifest[minimapPath] = minimap;
 	await writeJson(staging, {
 		version,
 		tiles: true,
 		splashes: true,
-		minimap: true,
+		minimap: minimapGeneration,
 		ults: true,
 		files: manifest,
 	});
@@ -299,27 +305,25 @@ export async function prepareVersion(
 }
 
 /**
- * Adds the minimap to a complete cache made before it (#1013): only that file
- * is downloaded, and the manifest marks it as tried even if it is missing, so
- * a patch without it is not asked for again.
+ * Adds the minimaps to a complete cache made before them (#1013), or before
+ * they were enlarged with the elemental rifts (#1310): only those files are
+ * downloaded, and the manifest marks them as tried even if they are missing,
+ * so a patch without them is not asked for again.
  */
 async function addMinimap(
 	target: string,
 	version: string,
 	transport: AssetTransport,
+	upscale: MinimapUpscale,
 ) {
 	const path = await cachePath(target, "manifest.json");
 	const manifest = await readJson(path, manifestLimit);
 	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
-	const minimap = await downloadOptional(
-		target,
-		minimapFile(version),
-		transport,
-	);
+	const minimaps = await downloadMinimaps(target, version, transport, upscale);
 	await writeJson(path, {
 		...manifest,
-		minimap: true,
-		files: { ...manifest.files, ...(minimap && { [minimapPath]: minimap }) },
+		minimap: minimapGeneration,
+		files: { ...manifest.files, ...minimaps },
 	});
 	await syncDirectory(target);
 }
