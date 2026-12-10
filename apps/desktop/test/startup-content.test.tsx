@@ -190,21 +190,21 @@ test("C3: cleared without network, the kept catalog lets the player continue wit
 	).toBeTruthy();
 });
 
-// #1245: the pixel-tuned icon is for 16 and 32 px; at 48 px the master reads
-// better. The HTML copy of the loading screen uses the same one.
-test("#1245: the loading screen shows the master icon at 48 px, like its HTML copy", async () => {
+// The loading screen shows only the Pulso pieces, without the icon's dark tile,
+// so the logo sits on the panel's own colour. The HTML copy uses the same one.
+test("the loading screen shows the tile-less Pulso mark at 48 px, like its HTML copy", async () => {
 	const { container } = await open(
 		fakeAssets({ state: "syncing", progress: { completed: 0, total: 0 } }),
 	);
 	await screen.findByRole("progressbar");
 	const icon = container.querySelector('main img[height="48"]');
-	expect(icon?.getAttribute("src")).toBe("./icon.svg");
+	expect(icon?.getAttribute("src")).toBe("./mark.svg");
 	const html = readFileSync(
 		join(dirname(fileURLToPath(import.meta.url)), "../src/renderer/index.html"),
 		"utf8",
 	);
 	expect(html).toMatch(
-		/<img src="\.\/icon\.svg" alt="" width="48" height="48" \/>/,
+		/<img src="\.\/mark\.svg" alt="" width="54" height="48" \/>/,
 	);
 });
 
