@@ -9,6 +9,10 @@ import {
 	PRO_BY_KIND,
 } from "./champion-kind";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 const champion = (
 	damage: "physical" | "magic" | "mixed" | "utility",
 	archetypes: string[],
@@ -34,7 +38,7 @@ describe("R1 · the kind of a champion (#326)", () => {
 	});
 
 	it("gives every real champion a kind", () => {
-		const { draft } = loadRealContent();
+		const { draft } = realContent;
 		for (const c of draft.champions)
 			expect(CHAMPION_KINDS).toContain(championKind(c));
 	});
