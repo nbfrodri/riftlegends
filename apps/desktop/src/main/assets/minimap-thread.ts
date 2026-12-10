@@ -3,7 +3,7 @@ import type { MinimapUpscale } from "./minimap-cache";
 import workerPath from "./minimap-worker?modulePath";
 
 /**
- * About 1.5 s per minimap on the development laptop (decode, upscale and
+ * 1.5 to 3 s per minimap on the development laptop (decode, upscale and
  * encode, #1310): 20 times that, so a slow PC finishes and a stuck worker
  * does not hold the download for ever.
  */
@@ -39,7 +39,9 @@ export const upscaleWith =
 			worker.once("exit", (code) => {
 				settle();
 				// After a message this does nothing; without one it ends the wait.
-				reject(new Error(`Minimap worker exited with ${code} before answering`));
+				reject(
+					new Error(`Minimap worker exited with ${code} before answering`),
+				);
 			});
 		});
 

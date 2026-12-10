@@ -1,8 +1,9 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { png, response, useCacheFixture } from "./cache-test-kit";
+import { networkError, png, response, useCacheFixture } from "./cache-test-kit";
 import { decodePng, encodePng } from "./png";
 import { serveAsset } from "./protocol";
+import { activeCatalog } from "./store";
 
 const upstream = "/16.23/game/assets/maps/info/map11";
 const minimap = `${upstream}/2dlevelminimap_base_baron1.png`;
@@ -170,6 +171,38 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 		t.requests = [];
 		await create().sync();
 		expect(t.requests.map(({ url }) => url.pathname)).not.toContain(minimap);
+	});
+
+	it("#1310: losing the network halfway through the minimaps keeps the cache valid", async () => {
+		await create().sync();
+		const manifestPath = source(t.version, "manifest.json");
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		await writeFile(
+			manifestPath,
+			JSON.stringify({ ...manifest, minimap: true }),
+		);
+		// The base and the first rift are enlarged over the old files; the
+		// network goes at the second rift.
+		t.override = async (url) => {
+			if (url.pathname === variants[1]) throw networkError("ENETUNREACH");
+			return minimaps.includes(url.pathname) ? response(art) : undefined;
+		};
+		await create()
+			.sync()
+			.catch(() => undefined);
+		const active = await activeCatalog(source());
+		expect(active?.version).toBe(t.version);
+		expect(active?.minimap).toBe(false);
+
+		// Back online, the next start finishes them.
+		t.override = async (url) =>
+			minimaps.includes(url.pathname) ? response(art) : undefined;
+		await create().sync();
+		expect((await activeCatalog(source()))?.minimap).toBe(true);
+		const image = await served(t.profile, "summoners-rift-ocean");
+		expect(decodePng(Buffer.from(await image.arrayBuffer()), 4096).width).toBe(
+			16,
+		);
 	});
 
 	it("#1013: a patch without the minimap is not asked for again on every start", async () => {
