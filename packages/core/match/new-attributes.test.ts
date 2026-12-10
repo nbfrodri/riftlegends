@@ -13,11 +13,14 @@ const NEW = [
 ] as const;
 
 /**
- * The ones the game does not read yet: matchup knowledge counts since #906
- * and lane pressure since #907.
+ * The ones the game does not read yet: matchup knowledge counts since #906,
+ * lane pressure since #907 and skirmishing since #908.
  */
 const UNREAD = NEW.filter(
-	(key) => key !== "matchupKnowledge" && key !== "lanePressure",
+	(key) =>
+		key !== "matchupKnowledge" &&
+		key !== "lanePressure" &&
+		key !== "skirmishing",
 );
 
 /** The fictional content with the unread attributes of every player at `value`. */
