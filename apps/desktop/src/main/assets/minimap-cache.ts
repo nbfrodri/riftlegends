@@ -3,21 +3,18 @@ import { join } from "node:path";
 import { maxImageBytes, maxMinimapBytes, minimapFiles } from "./catalog";
 import { cachePath, type Digest, readBytes, writeBytes } from "./disk";
 import { downloadFile } from "./download";
-import { upscaleMinimap } from "./minimap-upscale";
-import { decodePng, encodePng, pngSize } from "./png";
+import { minimapSide, upscaleMinimapPng } from "./minimap-upscale";
+import { pngHeader } from "./png";
 import { type AssetTransport, NetworkUnavailable } from "./transport";
 
 /** Turns a downloaded minimap PNG into the one the match map shows (#1310). */
 export type MinimapUpscale = (png: Buffer) => Promise<Buffer>;
 
-/** The upstream minimap is 512×512: anything larger is not enlarged. */
-const maxUpscaleSide = 512;
-
 /** True for a PNG the upscale may take: square, and no larger than the minimap. */
 const upscalable = (png: Buffer) => {
 	try {
-		const { width, height } = pngSize(png);
-		return width === height && width > 0 && width <= maxUpscaleSide;
+		const { width, height } = pngHeader(png);
+		return width === height && width > 0 && width <= minimapSide;
 	} catch {
 		return false;
 	}
@@ -25,7 +22,7 @@ const upscalable = (png: Buffer) => {
 
 /** In this thread; main runs it in a worker so the window never stalls. */
 export const upscaleHere: MinimapUpscale = async (png) =>
-	encodePng(upscaleMinimap(decodePng(png)));
+	upscaleMinimapPng(png);
 
 /**
  * Downloads the minimap and each elemental rift into `root`, enlarged. Each is

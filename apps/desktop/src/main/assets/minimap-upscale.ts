@@ -1,5 +1,5 @@
 import { blur, erode, type Plane, plane, resize } from "./image-filters";
-import type { RgbaImage } from "./png";
+import { decodePng, encodePng, type RgbaImage } from "./png";
 
 // Option B of #1310, «idéntico ampliado»: the minimap ×2, made on the user's
 // PC when it is downloaded. The source is cut hard out of a colour key, its
@@ -167,8 +167,24 @@ function unmatte(rgb: Rgb, mask: Plane) {
 const level = (low: number, high: number) => (v: number) =>
 	Math.min(1, Math.max(0, (v - low) / (high - low)));
 
+/** The upstream minimap's side: nothing larger is enlarged. */
+export const minimapSide = 512;
+
+/** Throws unless the size is the minimap's: square and at most 512 px. */
+export function assertMinimapSize(width: number, height: number) {
+	if (width !== height || width < 1 || width > minimapSide)
+		throw new Error(`Not a minimap size: ${width}×${height}`);
+}
+
+/** Downloaded PNG in, enlarged PNG out; the size is checked before decoding. */
+export function upscaleMinimapPng(png: Buffer): Buffer {
+	return encodePng(upscaleMinimap(decodePng(png, minimapSide)));
+}
+
 export function upscaleMinimap(source: RgbaImage): RgbaImage {
 	const { width, height, data } = source;
+	// Before any plane: each one is width × height floats, several at ×4.
+	assertMinimapSize(width, height);
 	const channel = (k: number) => {
 		const p = plane(width, height);
 		for (let i = 0; i < p.data.length; i++)

@@ -62,7 +62,7 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 		]) {
 			const image = await served(t.profile, name);
 			expect(image.status).toBe(200);
-			const decoded = decodePng(Buffer.from(await image.arrayBuffer()));
+			const decoded = decodePng(Buffer.from(await image.arrayBuffer()), 4096);
 			expect([decoded.width, decoded.height]).toEqual([16, 16]);
 		}
 		// The download itself is not kept next to the result.
@@ -164,7 +164,9 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 			minimaps,
 		);
 		const image = await served(t.profile);
-		expect(decodePng(Buffer.from(await image.arrayBuffer())).width).toBe(16);
+		expect(decodePng(Buffer.from(await image.arrayBuffer()), 4096).width).toBe(
+			16,
+		);
 		t.requests = [];
 		await create().sync();
 		expect(t.requests.map(({ url }) => url.pathname)).not.toContain(minimap);

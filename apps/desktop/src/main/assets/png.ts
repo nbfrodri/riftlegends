@@ -1,9 +1,12 @@
-import { deflateSync, inflateSync } from "node:zlib";
+import { inflateSync } from "node:zlib";
+import { convertIndexedToRgb, decode, encode } from "fast-png";
 
-// A small PNG codec for the minimap upscale (#1310): main has no image
-// library, and the image never leaves the asset cache. It reads 8-bit,
-// non-interlaced grey, RGB, palette and RGBA images (with tRNS) and writes
-// 8-bit RGBA; anything else throws, and the caller keeps the original file.
+// PNG in and out for the minimap upscale (#1310), with fast-png. The file is
+// a download, so before fast-png reads it this module checks its structure:
+// one header as the first chunk, an end chunk with nothing after it, a size
+// within the caller's limit and image data that inflates to exactly that
+// size. fast-png allocates by the header and inflates without a limit, so
+// none of that is left to it. Anything else throws; the caller keeps the file.
 
 export interface RgbaImage {
 	readonly width: number;
@@ -12,206 +15,114 @@ export interface RgbaImage {
 	readonly data: Uint8Array;
 }
 
+export interface PngHeader {
+	readonly width: number;
+	readonly height: number;
+	readonly depth: number;
+	readonly colourType: number;
+	readonly interlace: number;
+}
+
 const signature = Buffer.from("89504e470d0a1a0a", "hex");
 /** Bytes per pixel of each 8-bit colour type. */
 const channels: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
-/** Far above the 512×512 minimap: guards the inflated size. */
-const maxPixels = 4096 * 4096;
 
-const crcTable = Array.from({ length: 256 }, (_, n) => {
-	let c = n;
-	for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-	return c >>> 0;
-});
+type Chunk = { type: string; data: Buffer };
 
-function crc32(bytes: Uint8Array) {
-	let c = 0xffffffff;
-	for (const byte of bytes) c = (crcTable[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
-	return (c ^ 0xffffffff) >>> 0;
-}
-
-function* chunks(bytes: Buffer) {
-	if (bytes.length < 8 || !bytes.subarray(0, 8).equals(signature))
+/** The chunks, by their lengths alone; nothing is inflated. */
+function chunks(bytes: Uint8Array): Chunk[] {
+	const view = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	if (view.length < 8 || !view.subarray(0, 8).equals(signature))
 		throw new Error("Not a PNG");
+	const found: Chunk[] = [];
 	let at = 8;
-	while (at + 12 <= bytes.length) {
-		const length = bytes.readUInt32BE(at);
+	while (at + 12 <= view.length) {
+		const length = view.readUInt32BE(at);
 		const end = at + 12 + length;
-		if (end > bytes.length) throw new Error("Truncated PNG chunk");
-		const type = bytes.toString("latin1", at + 4, at + 8);
-		yield { type, data: bytes.subarray(at + 8, at + 8 + length) };
-		if (type === "IEND") return;
+		if (end > view.length) throw new Error("Truncated PNG chunk");
+		const type = view.toString("latin1", at + 4, at + 8);
+		found.push({ type, data: view.subarray(at + 8, at + 8 + length) });
+		if (type === "IEND") {
+			if (end !== view.length) throw new Error("Data after the PNG end");
+			return found;
+		}
 		at = end;
 	}
 	throw new Error("PNG without IEND");
 }
 
-const paeth = (a: number, b: number, c: number) => {
-	const p = a + b - c;
-	const pa = Math.abs(p - a);
-	const pb = Math.abs(p - b);
-	const pc = Math.abs(p - c);
-	return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-};
-
-/** Undoes the row filters in place; `stride` bytes per row, `bpp` per pixel. */
-function unfilter(raw: Buffer, height: number, stride: number, bpp: number) {
-	const out = new Uint8Array(height * stride);
-	for (let y = 0; y < height; y++) {
-		const filter = raw[y * (stride + 1)];
-		const row = y * stride;
-		const source = y * (stride + 1) + 1;
-		for (let x = 0; x < stride; x++) {
-			const value = raw[source + x] ?? 0;
-			const a = x >= bpp ? (out[row + x - bpp] ?? 0) : 0;
-			const b = y > 0 ? (out[row - stride + x] ?? 0) : 0;
-			const c = x >= bpp && y > 0 ? (out[row - stride + x - bpp] ?? 0) : 0;
-			const predicted =
-				filter === 0
-					? 0
-					: filter === 1
-						? a
-						: filter === 2
-							? b
-							: filter === 3
-								? (a + b) >> 1
-								: filter === 4
-									? paeth(a, b, c)
-									: Number.NaN;
-			if (Number.isNaN(predicted)) throw new Error("Unknown PNG filter");
-			out[row + x] = (value + predicted) & 0xff;
-		}
-	}
-	return out;
+/** The header, which must be the first chunk and the only IHDR. */
+function header(found: Chunk[]): PngHeader {
+	const [first] = found;
+	if (first?.type !== "IHDR" || first.data.length !== 13)
+		throw new Error("PNG without a leading IHDR");
+	if (found.some(({ type }, i) => type === "IHDR" && i > 0))
+		throw new Error("PNG with two IHDR");
+	const { data } = first;
+	return {
+		width: data.readUInt32BE(0),
+		height: data.readUInt32BE(4),
+		depth: data[8] ?? 0,
+		colourType: data[9] ?? 0,
+		interlace: data[12] ?? 0,
+	};
 }
 
-/** Width and height from the header alone, without inflating anything. */
-export function pngSize(bytes: Buffer) {
-	for (const { type, data } of chunks(bytes))
-		if (type === "IHDR" && data.length === 13)
-			return { width: data.readUInt32BE(0), height: data.readUInt32BE(4) };
-	throw new Error("PNG without IHDR");
+/** The header of a well-formed PNG, without reading its pixels. */
+export function pngHeader(bytes: Uint8Array): PngHeader {
+	return header(chunks(bytes));
 }
 
-export function decodePng(bytes: Buffer): RgbaImage {
-	let header: Buffer | undefined;
-	let palette: Buffer | undefined;
-	let transparency: Buffer | undefined;
-	const data: Buffer[] = [];
-	for (const { type, data: body } of chunks(bytes)) {
-		if (type === "IHDR") header = body;
-		else if (type === "PLTE") palette = body;
-		else if (type === "tRNS") transparency = body;
-		else if (type === "IDAT") data.push(body);
-	}
-	if (header?.length !== 13) throw new Error("PNG without IHDR");
-	const width = header.readUInt32BE(0);
-	const height = header.readUInt32BE(4);
-	const [depth, colourType, , , interlace] = header.subarray(8);
-	const bpp = channels[colourType ?? -1];
+/**
+ * The image as RGBA, only if it is square, at most `maxSide` a side, 8-bit
+ * and not interlaced. Everything is checked before a pixel is allocated.
+ */
+export function decodePng(bytes: Uint8Array, maxSide: number): RgbaImage {
+	const found = chunks(bytes);
+	const { width, height, depth, colourType, interlace } = header(found);
+	const bpp = channels[colourType];
 	if (depth !== 8 || interlace !== 0 || !bpp)
 		throw new Error("Unsupported PNG format");
-	if (!width || !height || width * height > maxPixels)
-		throw new Error("Unsupported PNG size");
-	if (colourType === 3 && !palette) throw new Error("PNG without palette");
-	const stride = width * bpp;
-	const raw = inflateSync(Buffer.concat(data), {
-		maxOutputLength: height * (stride + 1),
-	});
-	if (raw.length !== height * (stride + 1)) throw new Error("Short PNG data");
-	const pixels = unfilter(raw, height, stride, bpp);
+	if (width < 1 || width !== height || width > maxSide)
+		throw new Error(`Unsupported PNG size: ${width}×${height}`);
+	const expected = height * (width * bpp + 1);
+	const idat = Buffer.concat(
+		found.filter(({ type }) => type === "IDAT").map(({ data }) => data),
+	);
+	// Bounded: a small file cannot inflate to gigabytes here or in fast-png.
+	if (inflateSync(idat, { maxOutputLength: expected }).length !== expected)
+		throw new Error("PNG data of the wrong size");
+	const png = decode(bytes, { checkCrc: true });
+	if (png.width !== width || png.height !== height || png.depth !== 8)
+		throw new Error("PNG read differently than its header");
+	const indexed = colourType === 3;
+	const rgb = indexed ? convertIndexedToRgb(png) : png.data;
+	const step = indexed ? (png.palette?.[0]?.length ?? 3) : bpp;
+	const grey = colourType === 0 || colourType === 4;
+	const key = indexed ? undefined : png.transparency;
 	const out = new Uint8Array(width * height * 4);
-	const key =
-		transparency && colourType === 2 && transparency.length >= 6
-			? [0, 2, 4].map((i) => transparency.readUInt16BE(i))
-			: transparency && colourType === 0 && transparency.length >= 2
-				? [transparency.readUInt16BE(0)]
-				: undefined;
 	for (let i = 0; i < width * height; i++) {
-		const p = i * bpp;
-		const o = i * 4;
-		let rgba: [number, number, number, number];
-		if (colourType === 3) {
-			const index = pixels[p] ?? 0;
-			rgba = [
-				palette?.[index * 3] ?? 0,
-				palette?.[index * 3 + 1] ?? 0,
-				palette?.[index * 3 + 2] ?? 0,
-				transparency?.[index] ?? 255,
-			];
-		} else {
-			const grey = colourType === 0 || colourType === 4;
-			const r = pixels[p] ?? 0;
-			const g = grey ? r : (pixels[p + 1] ?? 0);
-			const b = grey ? r : (pixels[p + 2] ?? 0);
-			const alpha =
-				colourType === 4
-					? (pixels[p + 1] ?? 255)
-					: colourType === 6
-						? (pixels[p + 3] ?? 255)
-						: key?.every((k, c) => k === [r, g, b][c])
-							? 0
-							: 255;
-			rgba = [r, g, b, alpha];
-		}
-		out.set(rgba, o);
+		const p = i * step;
+		const r = rgb[p] ?? 0;
+		const g = grey ? r : (rgb[p + 1] ?? 0);
+		const b = grey ? r : (rgb[p + 2] ?? 0);
+		const keyed = grey
+			? key?.[0] === r
+			: key?.[0] === r && key[1] === g && key[2] === b;
+		const alpha =
+			colourType === 4
+				? (rgb[p + 1] ?? 255)
+				: step === 4
+					? (rgb[p + 3] ?? 255)
+					: keyed
+						? 0
+						: 255;
+		out.set([r, g, b, alpha], i * 4);
 	}
 	return { width, height, data: out };
 }
 
-function chunk(type: string, data: Buffer) {
-	const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
-	const out = Buffer.alloc(body.length + 8);
-	out.writeUInt32BE(data.length, 0);
-	body.copy(out, 4);
-	out.writeUInt32BE(crc32(body), body.length + 4);
-	return out;
-}
-
-/** 8-bit RGBA, each row with the filter that leaves the smallest residue. */
+/** 8-bit RGBA PNG. */
 export function encodePng({ width, height, data }: RgbaImage): Buffer {
-	const stride = width * 4;
-	const raw = Buffer.alloc(height * (stride + 1));
-	const candidate = new Uint8Array(stride);
-	for (let y = 0; y < height; y++) {
-		const row = y * stride;
-		let best = Number.POSITIVE_INFINITY;
-		for (let filter = 0; filter <= 4; filter++) {
-			let cost = 0;
-			for (let x = 0; x < stride; x++) {
-				const a = x >= 4 ? (data[row + x - 4] as number) : 0;
-				const b = y > 0 ? (data[row - stride + x] as number) : 0;
-				const c = x >= 4 && y > 0 ? (data[row - stride + x - 4] as number) : 0;
-				const predicted =
-					filter === 0
-						? 0
-						: filter === 1
-							? a
-							: filter === 2
-								? b
-								: filter === 3
-									? (a + b) >> 1
-									: paeth(a, b, c);
-				const value = ((data[row + x] as number) - predicted) & 0xff;
-				candidate[x] = value;
-				cost += value < 128 ? value : 256 - value;
-				if (cost >= best) break;
-			}
-			if (cost < best) {
-				best = cost;
-				raw[y * (stride + 1)] = filter;
-				raw.set(candidate, y * (stride + 1) + 1);
-			}
-		}
-	}
-	const header = Buffer.alloc(13);
-	header.writeUInt32BE(width, 0);
-	header.writeUInt32BE(height, 4);
-	header.set([8, 6, 0, 0, 0], 8);
-	return Buffer.concat([
-		signature,
-		chunk("IHDR", header),
-		chunk("IDAT", deflateSync(raw)),
-		chunk("IEND", Buffer.alloc(0)),
-	]);
+	return Buffer.from(encode({ width, height, data, channels: 4, depth: 8 }));
 }

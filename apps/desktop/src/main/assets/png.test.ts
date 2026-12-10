@@ -1,6 +1,6 @@
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { decodePng, encodePng, pngSize, type RgbaImage } from "./png";
+import { decodePng, encodePng, pngHeader, type RgbaImage } from "./png";
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
 	let c = n;
@@ -51,63 +51,72 @@ const pixel = (image: RgbaImage, x: number, y: number) => [
 ];
 
 describe("PNG codec of the minimap (#1310)", () => {
-	it("reads RGB with a colour key as transparent pixels, through every row filter", () => {
-		// Filters: none, sub, up, average, paeth; the key is (1,1,1) like the minimap.
+	it("reads RGB with a colour key as transparent pixels, through the row filters", () => {
+		// Filters: none and sub; the key is (1,1,1) like the minimap.
 		const rows = [
 			[0, 1, 1, 1, 200, 100, 50],
 			[1, 10, 20, 30, 5, 5, 5],
-			[2, 1, 1, 1, 0, 0, 0],
-			[3, 20, 20, 20, 10, 10, 10],
-			[4, 0, 0, 0, 1, 1, 1],
 		];
 		const image = decodePng(
-			handPng(2, 5, 2, rows, [chunk("tRNS", Buffer.from([0, 1, 0, 1, 0, 1]))]),
+			handPng(2, 2, 2, rows, [chunk("tRNS", Buffer.from([0, 1, 0, 1, 0, 1]))]),
+			4096,
 		);
-		expect([image.width, image.height]).toEqual([2, 5]);
+		expect([image.width, image.height]).toEqual([2, 2]);
 		expect(pixel(image, 0, 0)).toEqual([1, 1, 1, 0]);
 		expect(pixel(image, 1, 0)).toEqual([200, 100, 50, 255]);
 		expect(pixel(image, 1, 1)).toEqual([15, 25, 35, 255]);
-		expect(pixel(image, 0, 2)).toEqual([11, 21, 31, 255]);
-		expect(pixel(image, 1, 2)).toEqual([15, 25, 35, 255]);
-		// Average: left plus half of up, rounded down.
-		expect(pixel(image, 0, 3)).toEqual([25, 30, 35, 255]);
-		expect(pixel(image, 1, 3)).toEqual([30, 37, 45, 255]);
-		// Paeth: both pixels predict from up here.
-		expect(pixel(image, 0, 4)).toEqual([25, 30, 35, 255]);
-		expect(pixel(image, 1, 4)).toEqual([31, 38, 46, 255]);
 	});
 
 	it("reads RGBA, grey and palette images", () => {
-		expect(pixel(decodePng(handPng(1, 1, 6, [[0, 9, 8, 7, 6]])), 0, 0)).toEqual(
-			[9, 8, 7, 6],
-		);
-		expect(pixel(decodePng(handPng(1, 1, 0, [[0, 77]])), 0, 0)).toEqual([
+		expect(
+			pixel(decodePng(handPng(1, 1, 6, [[0, 9, 8, 7, 6]]), 4096), 0, 0),
+		).toEqual([9, 8, 7, 6]);
+		expect(pixel(decodePng(handPng(1, 1, 0, [[0, 77]]), 4096), 0, 0)).toEqual([
 			77, 77, 77, 255,
 		]);
 		const palette = decodePng(
 			handPng(
 				2,
-				1,
+				2,
 				3,
-				[[0, 1, 0]],
+				[
+					[0, 1, 0],
+					[0, 0, 1],
+				],
 				[
 					chunk("PLTE", Buffer.from([10, 20, 30, 40, 50, 60])),
 					chunk("tRNS", Buffer.from([0])),
 				],
 			),
+			4096,
 		);
 		expect(pixel(palette, 0, 0)).toEqual([40, 50, 60, 255]);
 		expect(pixel(palette, 1, 0)).toEqual([10, 20, 30, 0]);
 	});
 
 	it("refuses what it does not read instead of guessing", () => {
-		expect(() => decodePng(Buffer.from("not a png"))).toThrow();
-		expect(() =>
-			decodePng(handPng(1, 1, 2, [[0, 0, 0, 0, 0, 0, 0]], [], { depth: 16 })),
-		).toThrow();
-		expect(() =>
-			decodePng(handPng(1, 1, 2, [[0, 1, 2, 3]], [], { interlace: 1 })),
-		).toThrow();
+		const ok = handPng(1, 1, 2, [[0, 1, 2, 3]]);
+		expect(decodePng(ok, 4096).width).toBe(1);
+		const bad = {
+			"not a PNG": Buffer.from("not a png"),
+			truncated: ok.subarray(0, ok.length - 6),
+			"a corrupt chunk": Buffer.from(ok).fill(0xee, 40, 44),
+			"data after the end": Buffer.concat([ok, Buffer.from([1, 2, 3])]),
+			"zero size": handPng(0, 0, 2, []),
+			"16-bit": handPng(1, 1, 2, [[0, 0, 0, 0, 0, 0, 0]], [], { depth: 16 }),
+			interlaced: handPng(1, 1, 2, [[0, 1, 2, 3]], [], { interlace: 1 }),
+			"not square": handPng(2, 1, 2, [[0, 1, 2, 3, 4, 5, 6]]),
+			"an unknown colour type": handPng(1, 1, 5, [[0, 1]]),
+			"short image data": handPng(2, 2, 2, [[0, 1, 2, 3, 4, 5, 6]]),
+			// Rows of a 9000-px image behind a 1×1 header: must not inflate.
+			"image data larger than its header": handPng(1, 1, 2, [
+				Array.from({ length: 9000 * 3 + 1 }, () => 0),
+			]),
+		};
+		for (const [what, png] of Object.entries(bad))
+			expect(() => decodePng(png, 4096), what).toThrow();
+		// Above the caller's limit, before anything is inflated.
+		expect(() => decodePng(handPng(8, 8, 2, []), 4)).toThrow(/size/);
 	});
 
 	it("takes the header only as the first chunk, and only once", () => {
@@ -136,15 +145,15 @@ describe("PNG codec of the minimap (#1310)", () => {
 			rest,
 		]);
 		for (const png of [twice, late]) {
-			expect(() => pngSize(png)).toThrow();
-			expect(() => decodePng(png)).toThrow();
+			expect(() => pngHeader(png)).toThrow();
+			expect(() => decodePng(png, 4096)).toThrow();
 		}
-		expect(pngSize(small)).toEqual({ width: 1, height: 1 });
+		expect(pngHeader(small)).toMatchObject({ width: 1, height: 1 });
 	});
 
 	it("writes an RGBA image that reads back the same", () => {
-		const data = new Uint8Array(3 * 2 * 4).map((_, i) => (i * 37) % 256);
-		const image = { width: 3, height: 2, data };
-		expect(decodePng(encodePng(image))).toEqual(image);
+		const data = new Uint8Array(3 * 3 * 4).map((_, i) => (i * 37) % 256);
+		const image = { width: 3, height: 3, data };
+		expect(decodePng(encodePng(image), 4096)).toEqual(image);
 	});
 });

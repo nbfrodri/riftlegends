@@ -81,7 +81,7 @@ describe("the minimap upscale, option B (#1310)", () => {
 		expect(() => upscaleMinimap(blank(16, 8))).toThrow(/minimap size/);
 		// From the PNG, the size is checked before the image is even decoded.
 		expect(() => upscaleMinimapPng(encodePng(blank(600, 600)))).toThrow(
-			/minimap size/,
+			/PNG size: 600×600/,
 		);
 		const png = upscaleMinimapPng(encodePng(keyedDisc()));
 		expect(png.readUInt32BE(16)).toBe(48);

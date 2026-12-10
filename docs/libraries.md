@@ -82,6 +82,7 @@ Todas las animaciones respetan `prefers-reduced-motion` y se pueden saltar sin a
 | PRNG | `pure-rand` | 8.4 | MIT | Algoritmo fijado; **nunca** `Math.random` ni `seedrandom` |
 | SQLite | `node:sqlite` (incluido en Electron; validado en el AppImage y el NSIS, [ADR 0003](decisions/0003-go-no-go-fase1.md)) | — | — | Solo el `utilityProcess` del núcleo escribe; sin módulos nativos |
 | Nombres para regens | `@faker-js/faker` | 10.6 | MIT | Siempre con semilla derivada del PRNG del núcleo; verificar que la salida es determinista |
+| Leer y escribir PNG (minimapa, #1310) | `fast-png` | 8.0 | MIT | JS puro (con `fflate` e `iobuffer`), sin módulos nativos ni sharp. Solo en el worker que amplía el minimapa en main. Antes de llamarla se comprueba la estructura del fichero: una cabecera, tamaño y datos acotados, porque reserva memoria según la cabecera e infla sin límite |
 
 ## Calidad
 
