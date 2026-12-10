@@ -100,6 +100,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
 | 5c | #1197 | Hecho (10-12, con #410). Dragón sin pelea: los dragones se disputan al ritmo pro, no siempre al salir ([plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197)); K35 alma, fallo esperado hasta #911 | #905 |
 | 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
+| 6b | #1132 | Hecho (10-12). Daño por minuto por rol como el pro: daño del equipo por su marcador y reparto por bajas, asistencias y forma del día (banda K47). Mide las bajas de #338 y #350 | #350, #1174 |
 | 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
 | 9 | #908 | En curso. Escaramuzas | #907 |
@@ -128,7 +129,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 32 | #1399 | Invasiones, también a nivel 1 (plan 45, E5) | #1398 |
 | 33 | #1400 | Roams del mid (plan 45, E6) | #1399 |
 
-Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1132, #1133 y #1174.
+Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
 
 **En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903, #916, #1113 y #1114; el resto sigue abierto.
 
