@@ -1,6 +1,6 @@
 # Plan 40: naturalezas de jugador
 
-- **Estado:** aprobado por el usuario (09-12-2026): el plan y todas sus decisiones ([§10](#10-decisiones)).
+- **Estado:** aprobado por el usuario (09-12-2026): el plan y todas sus decisiones ([§10](#10-decisiones)). En curso. Hecho: contratos, contenido y catálogos (#1231).
 - **Fase:** 3.5, **después de la cadena en serie** (decisión del usuario del 09-12). Ningún issue de este plan entra en la cadena.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (atribución, oro por jugador, daño y nota), [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (datos reales), [plan 13](13-persistencia.md) (migraciones) y la IA de draft del [plan 07](../archive/plans/07-ia-de-draft.md).
 
@@ -288,3 +288,17 @@ Todas del usuario, el 09-12-2026.
 | D11 | La naturaleza de un rival se ve siempre, sin scouting |
 | D12 | Sin química entre naturalezas |
 | D13 | Especialista y Comodín se quedan, con efectos distintos de Versatilidad: el atributo rebaja la penalización fuera del pool; la naturaleza mueve la maestría y los baneos |
+
+## Registro: contratos, contenido y catálogos (#1231)
+
+10-12-2026. Issue 2 del troceado.
+
+| Pieza | Qué se hizo |
+| --- | --- |
+| Contratos | `PLAYER_NATURES` (orden del catálogo) y `NATURE_RULES` (roles y opuestas; Playmaker tiene dos: Escalado y Protector). El jugador del contenido del draft lleva `nature: { primary, secondary? }`; el esquema rechaza una naturaleza fuera de su rol, una secundaria igual a la principal y una opuesta. `estimated` admite `nature` |
+| `nature` opcional en el esquema | Las carreras guardadas validan su copia del contenido con el mismo esquema y no la tienen hasta su migración (#1233). Mientras, un test exige naturaleza a todo jugador del contenido ficticio y del real (C3). #1233 la hace obligatoria |
+| Estimación | [natures.ts](../../tools/data-pipeline/natures.ts) con los atributos de §3, centrados en la media del rol y **divididos por su dispersión**: en puntos, el eje de support (de −1 a 1) y Jugadas (una resta) no se comparan con los demás. Sin secundaria |
+| Reales | Todos estimados hasta #1232, que mide con Leaguepedia a quien tiene 8 partidas o más |
+| Ficticios | La estimación y ocho retoques con secundaria: Kilnara Estrella + Teamfighter, Brinejack Estrella + Especialista, Spokio Agresivo + Teamfighter, Yardle Protector + Calculador, Ruvo Escalado + Teamfighter, Temperin Playmaker + Agresivo, Mooro Comodín + Playmaker y Tallis Agresivo + Estrella. Sin `estimated` |
+| Textos | `player.nature.<clave>.name`, `.what` (qué hace) y `.tradeoff` (qué cede), ES y EN |
+| C4 | Sin subir `SIM_VERSION`. Los goldens solo cambian la cabecera `content_version` y, en los de temporada, `season.created`, que la lleva. La partida no recibe la naturaleza y un draft de la IA da los mismos hechos con o sin ella |
