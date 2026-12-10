@@ -37,9 +37,9 @@ const monthOf = (gameDate: string) =>
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
  * copy. A copy that fails goes to `onError`, and `status` says why until a
- * later one is written; the saved command stays. Once
- * the career closes, a pending or running copy is dropped without an error:
- * the next month copies again.
+ * later one is written; the saved command stays. Once the career closes, a
+ * pending or running copy is dropped without an error: the next month copies
+ * again.
  */
 export function monthlyCopies(
 	dir: string,
