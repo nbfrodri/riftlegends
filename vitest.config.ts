@@ -17,13 +17,14 @@ type Project = NonNullable<TestProjectInlineConfiguration["test"]> & {
 const slowWorkers = Number(process.env.RIFT_SLOW_WORKERS ?? 2);
 const root = import.meta.dirname;
 
-// DOM tests that mount the real core through the draft or season harness.
+// DOM tests that mount the real core through the draft or season harness, or
+// through the core host itself (#1304).
 const realCoreScreens = globSync("apps/desktop/test/**/*.test.tsx", {
 	cwd: root,
 })
 	.map((path) => path.replaceAll("\\", "/"))
 	.filter((path) =>
-		/from "\.\/(draft|season)-core"/.test(
+		/from "\.\/(draft|season)-core"|from "\.\.\/src\/core-host\/host"/.test(
 			readFileSync(join(root, path), "utf8"),
 		),
 	);
