@@ -179,10 +179,9 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const setup = scenario(edge, seed, pool);
 		const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
 		const at20 = { blue: 0, red: 0 };
-		for (const e of events) {
+		for (const e of events)
 			if (e.minute <= 20)
 				for (const s of ["blue", "red"] as const) at20[s] += e.gold[s];
-		}
 		const seconds = matchDuration(events.at(-1));
 		const ended = snapshots.at(-1)?.players ?? [];
 		const stats = playerStats(
@@ -206,11 +205,9 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				laneWins: 0,
 				goldShare: 0,
 				damageShare: 0,
-				/** Damage per minute (#1132). */
-				dpm: 0,
+				dpm: 0, // Damage per minute (#1132).
 				rating: 0,
-				/** Vision score per 30 minutes. */
-				vision: 0,
+				vision: 0, // Vision score per 30 minutes.
 				csPerMinute: 0, // From the map at the nexus' second (#1174).
 			};
 			const line = Object.fromEntries(
