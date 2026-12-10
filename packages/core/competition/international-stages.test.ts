@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildStageGraph, resolveStage, stageKey } from "../index";
 import { buildDoubleElim } from "./bracket";
 import { resolveBracket } from "./bracket-state";
+import { bracketOrder, drawnPlaceKey } from "./qualification";
 import { computeStandings, type SeriesResult } from "./standings";
 import { pairSwissRound } from "./swiss";
 
@@ -177,6 +178,71 @@ describe("chained 2026 international formats", () => {
 			}
 		},
 	);
+});
+
+describe("#1299: places in a drawn bracket (MSI)", () => {
+	const msiBracket = (seed: number) => {
+		const { event, outcomes, resolve } = seasonFor("msi", [2, 2, 2, 2, 2, 1]);
+		const playin = resolve("playin", seed);
+		const playinPlay = event.stages.find((s) => s.id === "playin")?.play;
+		if (playin.status !== "ready" || playinPlay?.type !== "doubleElim")
+			throw new Error("Missing play-in");
+		const ids = playin.entrants.map((e) => e.team);
+		outcomes.set(stageKey({ competition: "msi", stage: "playin" }), {
+			bracket: replayBracket(buildDoubleElim(playinPlay), ids),
+		});
+		const ready = resolve("bracket", seed);
+		const play = event.stages.find((s) => s.id === "bracket")?.play;
+		if (ready.status !== "ready" || !ready.draw || play?.type !== "doubleElim")
+			throw new Error("Missing drawn bracket");
+		return { ready, draw: ready.draw, bracket: buildDoubleElim(play) };
+	};
+
+	it("ties within a round go by pot, then league standing, then bracket seed", () => {
+		let differs = false;
+		for (let seed = 0; seed < 12; seed++) {
+			const { ready, draw, bracket } = msiBracket(seed);
+			const teams = ready.entrants.map((e) => e.team);
+			const tier = new Map(draw.tiers.map((t) => [t.team, t.tier]));
+			const place = new Map(
+				ready.entrants.map((e) => [
+					e.team,
+					e.source.kind === "qualified" ? e.source.place : Infinity,
+				]),
+			);
+			// Lower seeds win odd series, so upsets reach every round.
+			let flip = seed;
+			const results: Record<string, string> = {};
+			for (;;) {
+				const state = resolveBracket(bracket, teams, results);
+				const next = state.matches.find((m) => m.status === "ready");
+				if (!next) break;
+				flip += 1;
+				results[next.id] = (flip % 3 ? next.teamA : next.teamB) as string;
+			}
+			const state = resolveBracket(bracket, teams, results);
+			const order =
+				bracketOrder(state, drawnPlaceKey(draw.tiers, ready.entrants)) ?? [];
+			const out = new Map<string, string>();
+			for (const m of state.matches)
+				if (m.loser !== null) out.set(m.loser, `${m.side}:${m.round}`);
+			const key = (team: string) => [
+				tier.get(team) as number,
+				place.get(team) as number,
+				teams.indexOf(team),
+			];
+			for (const [i, a] of order.entries())
+				for (const b of order.slice(i + 1)) {
+					if (i < 2 || out.get(a) !== out.get(b)) continue;
+					const [ka, kb] = [key(a), key(b)];
+					const first = ka.findIndex((v, k) => v !== kb[k]);
+					expect(ka[first] as number).toBeLessThan(kb[first] as number);
+					if (teams.indexOf(a) > teams.indexOf(b)) differs = true;
+				}
+		}
+		// The draw makes the pot differ from the bracket seed at least once.
+		expect(differs).toBe(true);
+	});
 });
 
 describe("First Stand groups (plan 12 §6, SO17)", () => {

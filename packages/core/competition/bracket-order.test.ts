@@ -7,7 +7,7 @@ import {
 	buildSingleElim,
 } from "./bracket";
 import { type BracketState, resolveBracket } from "./bracket-state";
-import { bracketOrder } from "./qualification";
+import { bracketOrder, drawnPlaceKey } from "./qualification";
 
 // #1299: teams knocked out in the same round of a bracket are placed by their
 // seed, whatever series they lost.
@@ -61,12 +61,12 @@ const play = (
 	}
 };
 
-/** The round each team went out in: the last series it lost. */
+/** The series each team went out in: the last one it lost. */
 const knockedOut = (state: BracketState) => {
-	const out = new Map<string, string>();
-	for (const m of state.matches) {
+	const out = new Map<string, { round: string; index: number }>();
+	for (const [index, m] of state.matches.entries()) {
 		if (m.status === "done" && m.loser !== null) {
-			out.set(m.loser, `${m.side}:${m.round}`);
+			out.set(m.loser, { round: `${m.side}:${m.round}`, index });
 		}
 	}
 	return out;
@@ -81,8 +81,12 @@ const expectSeedOrderWithinRounds = (state: BracketState, teams: string[]) => {
 	);
 	for (const [i, a] of placed.entries()) {
 		for (const b of placed.slice(i + 1)) {
-			if (out.get(a) === out.get(b)) {
+			const [outA, outB] = [out.get(a), out.get(b)];
+			if (outA?.round === outB?.round) {
 				expect(teams.indexOf(a)).toBeLessThan(teams.indexOf(b));
+			} else {
+				// Across rounds, whoever went out later places higher.
+				expect(outA?.index).toBeGreaterThan(outB?.index ?? 0);
 			}
 		}
 	}
@@ -111,6 +115,44 @@ describe("bracketOrder", () => {
 			[...quarters].sort((a, b) => teams.indexOf(a) - teams.indexOf(b)),
 		);
 		expect(order.slice(4)).toEqual(placed);
+	});
+
+	it("with a place key, ties go by the key and the bracket seed only last", () => {
+		const teams = teamsOf(4);
+		// t1 and t2 lose the semifinals.
+		const state = play(single(4), teams, (a, b) => a > b);
+		const key = (keys: Record<string, number[]>) =>
+			drawnPlaceKey(
+				Object.entries(keys).map(([team, [tier]]) => ({
+					team,
+					tier: tier as number,
+				})),
+				Object.entries(keys).map(([team, [, place]]) => ({
+					team,
+					source: { kind: "qualified" as const, place: place as number },
+				})),
+			);
+		// A better pot first, whatever the seed.
+		expect(
+			bracketOrder(state, key({ t1: [2, 1], t2: [1, 1] }))?.slice(2),
+		).toEqual(["t2", "t1"]);
+		// Same pot: the better standing in its league.
+		expect(
+			bracketOrder(state, key({ t1: [1, 2], t2: [1, 1] }))?.slice(2),
+		).toEqual(["t2", "t1"]);
+		// Same pot and standing: the bracket seed.
+		expect(
+			bracketOrder(state, key({ t1: [1, 1], t2: [1, 1] }))?.slice(2),
+		).toEqual(["t1", "t2"]);
+	});
+
+	it("a played series without priority is a bug and throws", () => {
+		const state = play(single(4), teamsOf(4), (a, b) => a < b);
+		const broken = {
+			...state,
+			matches: state.matches.map((m) => ({ ...m, priority: null })),
+		};
+		expect(() => bracketOrder(broken)).toThrow(RangeError);
 	});
 
 	const results = fc.array(fc.boolean(), { minLength: 64, maxLength: 64 });
