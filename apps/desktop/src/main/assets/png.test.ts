@@ -151,6 +151,22 @@ describe("PNG codec of the minimap (#1310)", () => {
 		expect(pngHeader(small)).toMatchObject({ width: 1, height: 1 });
 	});
 
+	it("never inflates a compressed colour profile or text chunk", () => {
+		// fast-png inflates an iCCP chunk without a limit: a few kB could be
+		// gigabytes. Here they hold data that is not even zlib, so reading the
+		// image shows they were dropped, not inflated.
+		const garbage = Buffer.from("not zlib at all, but long enough");
+		const extras = [
+			chunk("iCCP", Buffer.concat([Buffer.from("p\0\0"), garbage])),
+			chunk("zTXt", Buffer.concat([Buffer.from("k\0\0"), garbage])),
+			chunk("iTXt", Buffer.concat([Buffer.from("k\0\x01\0\0\0"), garbage])),
+		];
+		for (const extra of extras) {
+			const image = decodePng(handPng(1, 1, 2, [[0, 1, 2, 3]], [extra]), 4096);
+			expect(pixel(image, 0, 0)).toEqual([1, 2, 3, 255]);
+		}
+	});
+
 	it("writes an RGBA image that reads back the same", () => {
 		const data = new Uint8Array(3 * 3 * 4).map((_, i) => (i * 37) % 256);
 		const image = { width: 3, height: 3, data };
