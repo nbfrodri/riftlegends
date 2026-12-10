@@ -43,6 +43,13 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/attribution/played.test.ts",
 		// A hundred matches for the steal property (#852).
 		"packages/core/match/events.test.ts",
+		// Lane contests over 4,000 seeds per kind; 40 seeded games for the
+		// respawn timers; 150 seeds of lane contests; hundreds of property runs
+		// and 40 seeds of fights. Past 5 s with the CPU busy (#1304).
+		"packages/core/match/contests/lane.test.ts",
+		"packages/core/match/deaths.test.ts",
+		"packages/core/match/loop.test.ts",
+		"packages/core/match/presence.test.ts",
 		"packages/core/draft/properties.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
