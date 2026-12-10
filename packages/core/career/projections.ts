@@ -1,7 +1,18 @@
 import type { Fact } from "../server/dispatcher";
+import type { EndedGame } from "../stats/sums";
+import {
+	addGame,
+	addPlayer,
+	addTeam,
+	type PendingGames,
+	type PlayerStats,
+	playerKey,
+	type TeamStats,
+} from "./stat-rows";
 
-// Projections of a career (plan 13, R1 and R2, #731): honours, player stats
-// per season, head-to-head and the manager's trajectory, as a fold of its facts. The store adds the
+// Projections of a career (plan 13, R1 and R2, #731): honours, player and
+// team stat sums per season and competition (plan 42, E5), head-to-head and
+// the manager's trajectory, as a fold of its facts. The store adds the
 // rows of each command to its `projections_*` tables, and can drop them and
 // fold every fact again.
 
@@ -27,33 +38,18 @@ export interface ProjectionContext {
 	readonly year: number | null;
 	/** The last stage of each competition: its first place wins the title. */
 	readonly finals: Readonly<Record<string, string>>;
+	/**
+	 * The games of a series not recorded yet, summed: they count in the
+	 * competition of the `competition.seriesRecorded` that follows them (J2).
+	 * Absent when there are none.
+	 */
+	readonly pending?: PendingGames | undefined;
 }
 
 interface Honour {
 	readonly year: number;
 	readonly competition: string;
 	readonly team: string;
-}
-
-/** A player's games with one champion in one season; everything is a sum. */
-interface PlayerStats {
-	readonly year: number;
-	readonly player: string;
-	readonly champion: string;
-	readonly games: number;
-	readonly wins: number;
-	readonly kills: number;
-	readonly deaths: number;
-	readonly assists: number;
-	readonly gold: number;
-	readonly damage: number;
-	/** Sum of the shares, per 10,000 each game. */
-	readonly participation: number;
-	readonly vision: number;
-	/** Sum of the game ratings. */
-	readonly rating: number;
-	/** Sum of the game durations. */
-	readonly seconds: number;
 }
 
 /** Series and games two teams won against each other; `teams` in sorted order. */
@@ -101,6 +97,7 @@ export type TrajectoryRow =
 export interface Projections {
 	readonly honours: readonly Honour[];
 	readonly players: readonly PlayerStats[];
+	readonly teams: readonly TeamStats[];
 	readonly headToHead: readonly HeadToHead[];
 	readonly trajectory: readonly TrajectoryRow[];
 }
@@ -116,29 +113,12 @@ interface StageFinished {
 	stage: string;
 	standings: { team: string; rank: number }[];
 }
-interface MatchEnded {
-	winner: string;
-	duration: number;
-	players: (Omit<PlayerStats, "year" | "games" | "wins" | "seconds"> & {
-		team: string;
-	})[];
-}
 interface SeriesRecorded {
+	competition: string;
 	day: number;
 	teams: Pair<string>;
 	score: Pair<number>;
 }
-
-const SUMS = [
-	"kills",
-	"deaths",
-	"assists",
-	"gold",
-	"damage",
-	"participation",
-	"vision",
-	"rating",
-] as const;
 
 /**
  * Folds `facts` on from `context` (`null` before the first season). Returns
@@ -155,6 +135,7 @@ export function projectFacts(
 	const trajectory: TrajectoryRow[] = [];
 	const honours: Honour[] = [];
 	const players = new Map<string, PlayerStats>();
+	const teamRows = new Map<string, TeamStats>();
 	const headToHead = new Map<string, HeadToHead>();
 	for (const fact of facts) {
 		if (fact.type === "career.created") {
@@ -214,29 +195,25 @@ export function projectFacts(
 					rank: own.rank,
 				});
 		} else if (fact.type === "match.ended") {
-			const {
-				winner,
-				duration,
-				players: lines,
-			} = fact as unknown as MatchEnded;
-			for (const line of lines) {
-				const key = JSON.stringify([year, line.player, line.champion]);
-				const before = players.get(key);
-				const won = line.team === winner ? 1 : 0;
-				const row = {
-					year,
-					player: line.player,
-					champion: line.champion,
-					games: (before?.games ?? 0) + 1,
-					wins: (before?.wins ?? 0) + won,
-					seconds: (before?.seconds ?? 0) + duration,
-				} as Record<string, number | string>;
-				for (const sum of SUMS) row[sum] = (before?.[sum] ?? 0) + line[sum];
-				players.set(key, row as unknown as PlayerStats);
-			}
+			const game = fact as unknown as EndedGame;
+			current = { ...current, pending: addGame(current.pending, game) };
 		} else if (fact.type === "competition.seriesRecorded") {
 			const recorded = fact as unknown as SeriesRecorded;
-			current = { ...current, day: recorded.day };
+			const { pending, ...rest } = current;
+			current = { ...rest, day: recorded.day };
+			const { competition } = recorded;
+			for (const row of pending?.players ?? []) {
+				const key = JSON.stringify([year, competition, playerKey(row)]);
+				const before = players.get(key);
+				const next = { year, competition, ...row };
+				players.set(key, before ? addPlayer(before, next) : next);
+			}
+			for (const row of pending?.teams ?? []) {
+				const key = JSON.stringify([year, competition, row.team]);
+				const before = teamRows.get(key);
+				const next = { year, competition, ...row };
+				teamRows.set(key, before ? addTeam(before, next) : next);
+			}
 			const flip = recorded.teams[0] > recorded.teams[1];
 			const order = <T>([a, b]: Pair<T>): Pair<T> => (flip ? [b, a] : [a, b]);
 			const teams = order(recorded.teams);
@@ -259,6 +236,7 @@ export function projectFacts(
 		rows: {
 			honours,
 			players: [...players.values()],
+			teams: [...teamRows.values()],
 			headToHead: [...headToHead.values()],
 			trajectory,
 		},

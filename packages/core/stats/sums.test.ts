@@ -59,7 +59,12 @@ const detailedGame = () => {
 			...(index === 1 ? { firstBlood: "kill" as const } : {}),
 			...(index === 2 ? { firstBlood: "assist" as const } : {}),
 		})),
-		firsts: { tower: "red", dragon: "blue", herald: "blue", baron: null },
+		firsts: {
+			tower: "red" as const,
+			dragon: "blue" as const,
+			herald: "blue" as const,
+			baron: null,
+		},
 		dragons: { blue: 3, red: 1 },
 	};
 };

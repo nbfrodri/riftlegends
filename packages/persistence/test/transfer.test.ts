@@ -85,14 +85,7 @@ const contents = (path: string) =>
 const projections = (path: string) =>
 	peek(path, (db) =>
 		Object.fromEntries(
-			[
-				"meta",
-				"honours",
-				"players",
-				"teams",
-				"head_to_head",
-				"trajectory",
-			].map(
+			["meta", "honours", "players", "teams", "head_to_head", "trajectory"].map(
 				(name) => [
 					name,
 					db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),

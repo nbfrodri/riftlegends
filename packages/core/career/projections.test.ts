@@ -76,9 +76,9 @@ const recorded = (
 
 /** The rows of `batches` added up by key, as the store's tables do. */
 function merged(batches: readonly Projections[]) {
-	const add = <T extends object>(
+	const add = <T extends Record<string, unknown>>(
 		rows: readonly T[],
-		keys: readonly (keyof T)[],
+		keys: readonly (keyof T & string)[],
 	) => {
 		const sums = new Map<string, Record<string, unknown>>();
 		for (const row of rows) {
@@ -87,7 +87,7 @@ function merged(batches: readonly Projections[]) {
 			const next: Record<string, unknown> = { ...row };
 			if (before)
 				for (const [field, value] of Object.entries(row))
-					if (!keys.includes(field as keyof T) && typeof value === "number")
+					if (!keys.includes(field) && typeof value === "number")
 						next[field] = Number(before[field]) + value;
 			sums.set(key, next);
 		}
@@ -221,12 +221,12 @@ describe("projections of the career's facts (R1)", () => {
 			["lck", 1],
 			["msi", 2],
 		]);
-		expect(rows.teams.map(({ competition, games }) => [competition, games])).toEqual(
-			[
-				["lck", 1],
-				["msi", 2],
-			],
-		);
+		expect(
+			rows.teams.map(({ competition, games }) => [competition, games]),
+		).toEqual([
+			["lck", 1],
+			["msi", 2],
+		]);
 	});
 
 	it("gives the same rows however the facts are cut into commands (J1)", () => {
@@ -375,7 +375,10 @@ describe("projections of the career's facts (R1)", () => {
 		for (const { id } of overview.competitions) {
 			const played = sum(
 				records
-					.filter((record) => (record as unknown as { competition: string }).competition === id)
+					.filter(
+						(record) =>
+							(record as unknown as { competition: string }).competition === id,
+					)
 					.map((record) => {
 						const { score } = record as unknown as { score: number[] };
 						return sum(score);

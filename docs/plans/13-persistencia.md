@@ -179,7 +179,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 | `facts` | `position` (clave primaria), `type` y el hecho con los bytes de `encodeFact` |
 | `state` | Una fila: posición, estado serializado y último comando (`expectedPosition`, clave y hechos) para el reintento |
 | `series` | Una fila por registro de serie (id y registro), escrita al jugarse la serie; el estado guarda solo su orden (#727) |
-| `projections_*` | Palmarés, estadísticas y head-to-head; se rehacen desde `facts` |
+| `projections_*` | Palmarés, sumas de estadísticas de jugadores y equipos, head-to-head y trayectoria; se rehacen desde `facts` |
 
 - **Flujo de un comando:** dispatcher puro, después `BEGIN IMMEDIATE`, hechos, estado, `COMMIT` y por último la respuesta. Si la escritura falla, la sesión en memoria vuelve al estado anterior.
 - **Estado:** guardarlo entero en cada comando no cabía en 50 ms: al final del año eran 5,9 MB y 96 ms en el p95 ([medidas](#7-medidas-720)). Desde #727, los registros de las series, que son la mayor parte, van a la tabla `series` y se escriben solo al jugarse; el estado guarda la temporada sin el contenido ni los registros, y la serie del usuario sin su contenido. Al leerlo, la carrera pone su copia del contenido.
@@ -216,6 +216,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - **Copias, exportar e importar:** la copia mensual y la exportación las llevan tal cual. Al importar no se comparan con el esquema ni se fían: se borran en la copia ya comprobada y se rehacen al abrirla.
 - Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
 - **Lecturas selectivas (#1166):** `career.headToHead`, `career.playerRecords` y `career.trajectory` leen solo sus filas (`store.headToHead`, `store.playerStats`, `store.trajectoryRows`), con `WHERE` por año y equipos o por jugador. Índice `projections_players_by_player` (la caché, sin migración: `PROJECTIONS_VERSION` pasa a 3 y se rehacen al abrir). Antes cada consulta leía y validaba las cuatro tablas enteras.
+- **Estadísticas pro (plan 42, E5, #1333):** `projections_players` guarda las sumas `StatSums` por (año, competición, jugador, rol, campeón), más `participation` y `rating`; `projections_teams`, nueva, las `TeamStatSums` por (año, competición, equipo). El pliegue de cada `match.ended` está en `packages/core/stats/sums.ts`. El rol sale de la posición en `players` (azul en orden de rol, después rojo). Cada game cuenta en la competición del `competition.seriesRecorded` que lo sigue: hasta entonces sus sumas esperan en el contexto (`pending`), así que da igual cómo se corten los comandos. Un `match.ended` antiguo suma lo básico, pero no el detalle (`detailedGames`, línea, CS). Los guardianes simulados quedan a 0 hasta que el contenido traiga el reparto pro por rol (E1). `PROJECTIONS_VERSION` pasa a 4 y las tablas se rehacen al abrir.
 
 ## 4. Entregables
 

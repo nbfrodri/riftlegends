@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { statSums, teamStatSums } from "@rift-legends/contracts";
 import {
 	type Fact,
 	PROJECTED_FACTS,
@@ -10,14 +11,21 @@ import {
 import { z } from "zod";
 import { factOf, position } from "./rows";
 
-// The career's projections (plan 13, R1 and R2, #731): honours, player stats
-// and head-to-head, in tables of their own that only the facts fill. Each
+// The career's projections (plan 13, R1 and R2, #731): honours, player and
+// team stat sums per competition (plan 42, E5) and head-to-head, in tables of their own that only the facts fill. Each
 // save adds the rows of its facts; opening a file whose tables are missing or
 // come from another version of the fold drops them and folds every fact
 // again. They are a cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
-const PROJECTIONS_VERSION = 3;
+const PROJECTIONS_VERSION = 4;
+
+/** The sums of a player row (plan 42, §3.3), plus those of #731. */
+const STATS = [...Object.keys(statSums.shape), "participation", "rating"];
+/** The sums of a team row (plan 42, §3.3). */
+const TEAM_STATS = Object.keys(teamStatSums.shape);
+const columns = (names: readonly string[]) =>
+	names.map((name) => `${name} INTEGER NOT NULL`).join(",\n\t");
 
 const TABLES = `
 CREATE TABLE projections_meta (
@@ -36,23 +44,23 @@ CREATE TABLE projections_honours (
 
 CREATE TABLE projections_players (
 	year INTEGER NOT NULL,
+	competition TEXT NOT NULL,
 	player TEXT NOT NULL,
+	role TEXT NOT NULL,
 	champion TEXT NOT NULL,
-	games INTEGER NOT NULL,
-	wins INTEGER NOT NULL,
-	kills INTEGER NOT NULL,
-	deaths INTEGER NOT NULL,
-	assists INTEGER NOT NULL,
-	gold INTEGER NOT NULL,
-	damage INTEGER NOT NULL,
-	participation INTEGER NOT NULL,
-	vision INTEGER NOT NULL,
-	rating INTEGER NOT NULL,
-	seconds INTEGER NOT NULL,
-	PRIMARY KEY (year, player, champion)
+	${columns(STATS)},
+	PRIMARY KEY (year, competition, player, role, champion)
 ) STRICT;
 
 CREATE INDEX projections_players_by_player ON projections_players (player);
+
+CREATE TABLE projections_teams (
+	year INTEGER NOT NULL,
+	competition TEXT NOT NULL,
+	team TEXT NOT NULL,
+	${columns(TEAM_STATS)},
+	PRIMARY KEY (year, competition, team)
+) STRICT;
 
 CREATE TABLE projections_head_to_head (
 	year INTEGER NOT NULL,
@@ -71,21 +79,16 @@ CREATE TABLE projections_trajectory (
 ) STRICT;
 `;
 
-const STATS = [
-	"games",
-	"wins",
-	"kills",
-	"deaths",
-	"assists",
-	"gold",
-	"damage",
-	"participation",
-	"vision",
-	"rating",
-	"seconds",
-] as const;
-
 const metaRow = z.object({ position: z.int(), context: z.string().nullable() });
+const playerSums = {
+	player: z.string(),
+	role: z.string(),
+	champion: z.string(),
+	participation: z.int(),
+	rating: z.int(),
+	...statSums.shape,
+};
+const teamSums = { team: z.string(), ...teamStatSums.shape };
 const contextOf = (json: string): ProjectionContext =>
 	z
 		.strictObject({
@@ -93,6 +96,12 @@ const contextOf = (json: string): ProjectionContext =>
 			day: z.int(),
 			year: z.int().nullable(),
 			finals: z.record(z.string(), z.string()),
+			pending: z
+				.strictObject({
+					players: z.array(z.strictObject(playerSums)),
+					teams: z.array(z.strictObject(teamSums)),
+				})
+				.optional(),
 		})
 		.parse(JSON.parse(json));
 const honourRow = z.object({
@@ -100,22 +109,9 @@ const honourRow = z.object({
 	competition: z.string(),
 	team: z.string(),
 });
-const playerRow = z.object({
-	year: z.int(),
-	player: z.string(),
-	champion: z.string(),
-	games: z.int(),
-	wins: z.int(),
-	kills: z.int(),
-	deaths: z.int(),
-	assists: z.int(),
-	gold: z.int(),
-	damage: z.int(),
-	participation: z.int(),
-	vision: z.int(),
-	rating: z.int(),
-	seconds: z.int(),
-});
+const keys = { year: z.int(), competition: z.string() };
+const playerRow = z.object({ ...keys, ...playerSums });
+const teamRow = z.object({ ...keys, ...teamSums });
 const pairRow = z.object({
 	year: z.int(),
 	team_a: z.string(),
@@ -195,25 +191,40 @@ export function project(
 
 function add(
 	db: DatabaseSync,
-	{ honours, players, headToHead, trajectory }: Projections,
+	{ honours, players, teams, headToHead, trajectory }: Projections,
 ) {
 	const honour = db.prepare(
 		"INSERT INTO projections_honours (year, competition, team) VALUES (?, ?, ?)",
 	);
 	for (const { year, competition, team } of honours)
 		honour.run(year, competition, team);
-	const player = db.prepare(
-		`INSERT INTO projections_players (year, player, champion, ${STATS.join(", ")})
-		VALUES (?, ?, ?, ${STATS.map(() => "?").join(", ")})
-		ON CONFLICT (year, player, champion) DO UPDATE SET
-		${STATS.map((stat) => `${stat} = ${stat} + excluded.${stat}`).join(", ")}`,
+	const player = upsert(
+		db,
+		"projections_players",
+		["year", "competition", "player", "role", "champion"],
+		STATS,
 	);
 	for (const row of players)
 		player.run(
 			row.year,
+			row.competition,
 			row.player,
+			row.role,
 			row.champion,
-			...STATS.map((stat) => row[stat]),
+			...STATS.map((stat) => sumOf(row, stat)),
+		);
+	const team = upsert(
+		db,
+		"projections_teams",
+		["year", "competition", "team"],
+		TEAM_STATS,
+	);
+	for (const row of teams)
+		team.run(
+			row.year,
+			row.competition,
+			row.team,
+			...TEAM_STATS.map((stat) => sumOf(row, stat)),
 		);
 	const pair = db.prepare(
 		`INSERT INTO projections_head_to_head
@@ -231,6 +242,27 @@ function add(
 		"INSERT INTO projections_trajectory (row) VALUES (?)",
 	);
 	for (const row of trajectory) step.run(JSON.stringify(row));
+}
+
+/** Adds rows to `table`: a row whose key is there sums its `sums` to it. */
+const upsert = (
+	db: DatabaseSync,
+	table: string,
+	key: readonly string[],
+	sums: readonly string[],
+) =>
+	db.prepare(
+		`INSERT INTO ${table} (${[...key, ...sums].join(", ")})
+		VALUES (${[...key, ...sums].map(() => "?").join(", ")})
+		ON CONFLICT (${key.join(", ")}) DO UPDATE SET
+		${sums.map((sum) => `${sum} = ${sum} + excluded.${sum}`).join(", ")}`,
+	);
+
+/** The sum `name` of a row; the fold gives every one. */
+function sumOf(row: Readonly<Record<string, unknown>>, name: string): number {
+	const value = row[name];
+	if (typeof value !== "number") throw new Error(`No sum ${name} in the row`);
+	return value;
 }
 
 /** Whether `table` is one of the projections' tables, of any version. */
@@ -316,6 +348,8 @@ const readTrajectory = (db: DatabaseSync) =>
 		.all()
 		.map((row) => trajectoryOf(String(row.row)));
 
+const PLAYER_ORDER = "year, competition, player, role, champion";
+
 /** The rows of `players`, in the order of their keys (#1166). */
 export function readPlayerStats(
 	db: DatabaseSync,
@@ -325,9 +359,8 @@ export function readPlayerStats(
 	const marks = players.map(() => "?").join(", ");
 	return db
 		.prepare(
-			`SELECT year, player, champion, ${STATS.join(", ")}
-			FROM projections_players WHERE player IN (${marks})
-			ORDER BY year, player, champion`,
+			`SELECT * FROM projections_players WHERE player IN (${marks})
+			ORDER BY ${PLAYER_ORDER}`,
 		)
 		.all(...players)
 		.map((row) => playerRow.parse(row));
@@ -360,12 +393,15 @@ export function readProjections(db: DatabaseSync): Projections {
 	return {
 		...readTrajectoryRows(db),
 		players: db
-			.prepare(
-				`SELECT year, player, champion, ${STATS.join(", ")}
-				FROM projections_players ORDER BY year, player, champion`,
-			)
+			.prepare(`SELECT * FROM projections_players ORDER BY ${PLAYER_ORDER}`)
 			.all()
 			.map((row) => playerRow.parse(row)),
+		teams: db
+			.prepare(
+				"SELECT * FROM projections_teams ORDER BY year, competition, team",
+			)
+			.all()
+			.map((row) => teamRow.parse(row)),
 		headToHead: db
 			.prepare(
 				"SELECT * FROM projections_head_to_head ORDER BY year, team_a, team_b",

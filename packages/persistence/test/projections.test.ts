@@ -196,7 +196,9 @@ describe("projection tables apart from the facts (R2)", () => {
 		);
 		expect(projections(path)).toEqual(folded());
 		expect(
-			peek(path, (db) => db.prepare("SELECT version FROM projections_meta").get()),
+			peek(path, (db) =>
+				db.prepare("SELECT version FROM projections_meta").get(),
+			),
 		).toEqual({ version: 4 });
 	});
 });
