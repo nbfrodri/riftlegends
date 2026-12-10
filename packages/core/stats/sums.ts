@@ -13,7 +13,7 @@ type Side = "blue" | "red";
  * and are absent in older records (R2): their game counts in the base sums
  * only.
  */
-export interface EndedLine {
+interface EndedLine {
 	readonly player: string;
 	readonly team: string;
 	readonly champion: string;
