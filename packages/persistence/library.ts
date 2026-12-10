@@ -9,6 +9,7 @@ import {
 import { dirname, join, relative, sep } from "node:path";
 import {
 	type CareerBackup,
+	type CareerCopyStatus,
 	type CareerEntry,
 	type CareerLabel,
 	type CoreError,
@@ -84,6 +85,8 @@ interface NewCareer {
 export interface CareerFile extends CareerStore {
 	/** Settles when the copies started so far are written or have failed. */
 	backedUp(): Promise<void>;
+	/** Whether a monthly copy is being written, and why the last one failed (#1367). */
+	copyStatus(): CareerCopyStatus;
 }
 
 export interface CareerLibrary {
@@ -189,7 +192,8 @@ const byLastOpened = (a: CareerEntry, b: CareerEntry) => {
 /**
  * The library of the careers in `folder` (`userData/careers`). `now` is the
  * host's clock, for `last_opened`; the core never sees it. A monthly copy
- * that fails goes to `onCopyError` and the career goes on.
+ * that fails goes to `onCopyError` and the career goes on: its `copyStatus`
+ * says why.
  */
 export function careerLibrary(
 	folder: string,
@@ -232,6 +236,7 @@ export function careerLibrary(
 				months.saved(record.gameDate);
 			},
 			backedUp: months.settled,
+			copyStatus: months.status,
 			close: () => {
 				opened.delete(id);
 				months.close();

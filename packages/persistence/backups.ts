@@ -8,8 +8,13 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { CareerBackup } from "@rift-legends/contracts";
+import type {
+	CareerBackup,
+	CareerCopyStatus,
+	SaveFailure,
+} from "@rift-legends/contracts";
 import { writeAtomic } from "./atomic";
+import { saveFailure } from "./failure";
 import { inspect, readMeta } from "./meta";
 import type { CareerStore } from "./store";
 
@@ -31,29 +36,33 @@ const monthOf = (gameDate: string) =>
  * The monthly copies of an open career whose file is at the game date
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
- * copy. A copy that fails goes to `onError`; the saved command stays. Once
+ * copy. A copy that fails goes to `onError`, and `status` says why until a
+ * later one is written; the saved command stays. Once
  * the career closes, a pending or running copy is dropped without an error:
  * the next month copies again.
  */
 export function monthlyCopies(
 	dir: string,
-	store: CareerStore,
+	store: Pick<CareerStore, "copy">,
 	gameDate: string,
 	onError: (error: unknown) => void,
 ) {
 	let month = monthOf(gameDate);
 	let copying = Promise.resolve();
+	let pending = 0;
+	let failed: SaveFailure | null = null;
 	let closed = false;
 
+	/** Writes the copy of `to`; false if the career closed first. */
 	const copy = async (to: string) => {
-		if (closed) return;
+		if (closed) return false;
 		mkdirSync(dir, { recursive: true });
 		try {
 			await writeAtomic(join(dir, `month-${to}.sqlite`), (path) =>
 				store.copy(path),
 			);
 		} catch (error) {
-			if (closed) return;
+			if (closed) return false;
 			throw error;
 		}
 		const months = readdirSync(dir)
@@ -61,6 +70,7 @@ export function monthlyCopies(
 			.sort();
 		for (const old of months.slice(0, -MONTHS_KEPT))
 			rmSync(join(dir, old), { force: true });
+		return true;
 	};
 
 	return {
@@ -69,10 +79,27 @@ export function monthlyCopies(
 			const reached = monthOf(gameDate);
 			if (!reached || reached === month) return;
 			month = reached;
-			copying = copying.then(() => copy(reached)).catch(onError);
+			pending++;
+			copying = copying
+				.then(() => copy(reached))
+				.then(
+					(written) => {
+						if (written) failed = null;
+					},
+					(error: unknown) => {
+						// A failure that is not the disk's is still no copy.
+						failed = saveFailure(error) ?? "disk-error";
+						onError(error);
+					},
+				)
+				.finally(() => {
+					pending--;
+				});
 		},
 		/** Settles when the copies started so far are written or have failed. */
 		settled: () => copying,
+		/** Whether a copy is being written, and why the last one failed (#1367). */
+		status: (): CareerCopyStatus => ({ copying: pending > 0, failed }),
 		/** The career closed: copies not yet written are dropped. */
 		close: () => {
 			closed = true;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { competitionViews } from "../competition/views";
 import { contentSet } from "../draft/index";
+import type { SaveFailure } from "../errors";
 import {
 	boardObjective,
 	competitionId,
@@ -135,3 +136,12 @@ export type CareerHeadToHead = z.infer<typeof careerViews.headToHead>;
 export type CareerPlayerRecords = z.infer<typeof careerViews.playerRecords>;
 export type CareerTrajectory = z.infer<typeof careerViews.trajectory>;
 export type CareerTeams = z.infer<typeof careerViews.teams>;
+
+/**
+ * The monthly copies of an open career (plan 28, B1; #1367): whether one is
+ * being written, and why the last one failed, if it did.
+ */
+export interface CareerCopyStatus {
+	readonly copying: boolean;
+	readonly failed: SaveFailure | null;
+}

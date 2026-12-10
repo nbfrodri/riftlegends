@@ -3,12 +3,14 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { type Session, SIM_VERSION } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
+import { monthlyCopies } from "../backups";
 import {
 	type CareerFile,
 	careerLibrary,
@@ -190,6 +192,52 @@ describe("monthly copies (B1)", () => {
 		expect(store.load().position).toBe(next.position);
 		store.close();
 		expect(readFileSync(backups("c1"), "utf8")).toBe("x");
+	});
+
+	// #1367: the failure went only to the log, so the player believed there
+	// were copies. The career says why its last copy failed until one is made.
+	it("says while a copy is written and why the last one failed, until one is made", async () => {
+		const { store, session } = created(library(() => {}));
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		mkdirSync(join(folder(), "backups"));
+		writeFileSync(backups("c1"), "x");
+
+		const next = play(store, session, "2026-02-01");
+		expect(store.copyStatus().copying).toBe(true);
+		await store.backedUp();
+		expect(store.copyStatus()).toEqual({
+			copying: false,
+			failed: "disk-error",
+		});
+
+		rmSync(backups("c1"));
+		play(store, next, "2026-03-01");
+		await store.backedUp();
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		expect(copiesOf("c1")).toEqual(["month-2026-03.sqlite"]);
+		store.close();
+	});
+
+	it("tells a full disk from other failures", async () => {
+		const full = Object.assign(new Error("ENOSPC: no space left"), {
+			code: "ENOSPC",
+		});
+		const { store: real } = created();
+		const copies = monthlyCopies(
+			backups("c1"),
+			{
+				...real,
+				copy: async () => {
+					throw full;
+				},
+			},
+			"2026-01-02",
+			() => {},
+		);
+		copies.saved("2026-02-01");
+		await copies.settled();
+		expect(copies.status()).toEqual({ copying: false, failed: "disk-full" });
+		real.close();
 	});
 });
 
