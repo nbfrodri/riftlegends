@@ -1,10 +1,21 @@
 import { useCallback, useState } from "react";
 import { matchSpeed } from "../settings/match-speed";
 
-/** Format and fearless mode of the series, from its `series.started` fact. */
+/** Teams, format and fearless mode of the series, from its `series.started` fact. */
 export interface SeriesRules {
+	/** The order of the core's `wins`, which need not put the user's team first. */
+	teams: readonly [string, string];
 	format: "bo1" | "bo3" | "bo5";
 	fearless: "hard" | "soft" | "off";
+}
+
+/** A team's wins in a series: `wins` follows the series' teams, not the sides. */
+export function winsOf(
+	wins: readonly [number, number],
+	rules: Pick<SeriesRules, "teams">,
+	team: string,
+) {
+	return wins[rules.teams.indexOf(team)] ?? 0;
 }
 
 /** The last ban or pick the core accepted. */
@@ -44,10 +55,18 @@ export function useSeriesFacts() {
 				const { game, team } = fact;
 				setSideChoosers((previous) => ({ ...previous, [game]: team }));
 			}
-			if (fact.type === "series.started") {
+			if (
+				fact.type === "series.started" &&
+				Array.isArray(fact.teams) &&
+				fact.teams.length === 2 &&
+				typeof fact.teams[0] === "string" &&
+				typeof fact.teams[1] === "string"
+			) {
+				const teams: [string, string] = [fact.teams[0], fact.teams[1]];
 				setTimer(fact.timer === true);
 				setSpeed(matchSpeed.get());
 				setRules({
+					teams,
 					format: fact.format as SeriesRules["format"],
 					fearless: fact.fearless as SeriesRules["fearless"],
 				});
