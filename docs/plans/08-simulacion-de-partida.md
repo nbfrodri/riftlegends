@@ -65,7 +65,7 @@ Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../gu
 | K3 | Kills por partida: mediana entre 15 y 30 |
 | K4 | Remontadas: con 3.000 de oro en contra en el minuto 20, se gana entre el 15 y el 30 % |
 | K5 | Lado azul con equipos iguales: entre el 50 y el 54 % |
-| K47 | Objetivos por lado ([#363](#ampliación-09-12-el-lado-del-mapa-favorece-sus-objetivos-363)): la ventaja del azul en larvas, dragón, heraldo y barón, a 4 pp o menos de la del pro |
+| K43 | Objetivos por lado ([#363](#ampliación-09-12-el-lado-del-mapa-favorece-sus-objetivos-363)): la ventaja del azul en larvas, dragón, heraldo y barón, a 4 pp o menos de la del pro |
 
 ## Diseño
 
@@ -1845,16 +1845,16 @@ Cada foso queda más cerca de un lado del mapa. Como en el pro, el azul tiene m�
 | S1 | Las larvas y el heraldo dan la causa `pitSide` al azul; el dragón, al rojo; el barón y el anciano, a nadie. Un solo lado por foso, con puntos fijos. | Anciano con alma; barón |
 | S2 | La disputa de cada foso suma la causa al lado favorecido; el evento la muestra vista desde el ganador. | Gana el lado no favorecido (puntos en negativo) |
 | S3 | La ventana tras una pelea ganada que va a por el objetivo cuenta el mismo lado. | Rival con dos caídos que aún disputa |
-| K47 | Ventaja del azul en cada foso medida como en el pro, a ≤ 4 pp. 4.000 partidas por pool. | Barón (pro 0,4 pp) |
+| K43 | Ventaja del azul en cada foso medida como en el pro, a ≤ 4 pp. 4.000 partidas por pool. | Barón (pro 0,4 pp) |
 | K5 | Sigue entre el 50 y el 54 %. | — |
 
 ### Dato pro
 
 Leaguepedia, `ScoreboardGames` unida a `Tournaments` (`Year = 2026` y las seis ligas de `scope.ts`): `Team1VoidGrubs`, `Team1Dragons`, `Team1RiftHeralds`, `Team1Barons` y sus `Team2`, con `WinTeam`. `Team1` es el azul.
 
-El azul gana el 55,1 % de esas partidas, pero en parte porque el equipo más fuerte suele elegir azul. Por eso la cuota bruta del azul mezcla lado y nivel. K47 mide **la mitad de la diferencia** entre la cuota del ganador cuando gana el azul y cuando gana el rojo: el nivel se cancela y queda el lado.
+El azul gana el 55,1 % de esas partidas, pero en parte porque el equipo más fuerte suele elegir azul. Por eso la cuota bruta del azul mezcla lado y nivel. K43 mide **la mitad de la diferencia** entre la cuota del ganador cuando gana el azul y cuando gana el rojo: el nivel se cancela y queda el lado.
 
-| Objetivo | Cuota del ganador si gana el azul | Si gana el rojo | Ventaja del azul (K47) | Cuota bruta del azul |
+| Objetivo | Cuota del ganador si gana el azul | Si gana el rojo | Ventaja del azul (K43) | Cuota bruta del azul |
 | --- | ---: | ---: | ---: | ---: |
 | Larvas (7.071) | 65,4 % | 39,0 % | **+13,2 pp** | 63,4 % |
 | Dragones (11.003) | 63,7 % | 74,1 % | **−5,2 pp** | 46,5 % |
@@ -1865,23 +1865,23 @@ Las 1.721 timelines de 2026 lo confirman: el azul toma el primer dragón en el 3
 
 ### Diseño
 
-- **Tabla `PIT_SIDE`** (`contests/pit-side.ts`): lado favorecido y puntos de cada foso. Larvas, azul, 1.800.000; dragón, rojo, 800.000; heraldo, azul, 2.100.000; barón y anciano, ninguno. Constantes de equilibrio calibradas con K47; no van en las reglas del contenido, así que las carreras guardadas no cambian de forma.
+- **Tabla `PIT_SIDE`** (`contests/pit-side.ts`): lado favorecido y puntos de cada foso. Larvas, azul, 1.800.000; dragón, rojo, 800.000; heraldo, azul, 2.100.000; barón y anciano, ninguno. Constantes de equilibrio calibradas con K43; no van en las reglas del contenido, así que las carreras guardadas no cambian de forma.
 - **Dónde cuenta:** en la disputa de cada foso y en la ventana de conversión cuando va a por un objetivo. Se suma como la prioridad de la estrategia: los extras de una disputa pasan a ser una lista por lado. Sin tiradas nuevas.
 - **Desglose:** causa `pitSide`, «el foso de su lado del mapa» / «the pit on their side of the map»; etiqueta «Foso» / «Pit side».
 - **Tamaño.** Es grande por disputa (en el heraldo, unos 20 pp de probabilidad con equipos iguales) porque así sale en el pro. En la partida apenas mueve K5: el azul gana las larvas y el heraldo y el rojo, los dragones.
 
 ### Resultado
 
-Medido sobre la cabeza de #1227 (`SIM_VERSION` 46), bloque de semillas 0, 4.000 partidas por pool. Al fusionar, en su turno de la cadena, se sube a la de `main` más uno.
+Medido con #363 en `SIM_VERSION` 46 sobre la base #1227 (`SIM_VERSION` 45), bloque de semillas 0, 4.000 partidas por pool.
 
-| Pool | K5 azul | K47 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
+| Pool | K5 azul | K43 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Control | 52,9 % | +12,2 | −4,1 | +13,0 | +0,9 |
 | Empaquetado | 52,1 % | +12,4 | −4,6 | +12,9 | +0,7 |
 | Campeones reales | 53,2 % | +11,9 | −4,4 | +12,5 | +0,6 |
 | Real | 52,1 % | +11,4 | −4,2 | +11,9 | +1,1 |
 
-Frente a la cabeza de #907 (`SIM_VERSION` 40), el azul ganaba alrededor de 1 pp más con el lado del foso (de 52,2 a 53,1 % en control): las larvas y el heraldo valen algo más que los dragones que cede. K5 sigue en banda.
+*Historia (09-12, base #907 en `SIM_VERSION` 40):* el azul ganaba alrededor de 1 pp más con el lado del foso (de 52,2 a 53,1 % en control): las larvas y el heraldo valen algo más que los dragones que cede. K5 sigue en banda.
 
 **Calibración frente a #1227** (bloques 0, 4.000 y 8.000). Cambian de veredicto:
 
@@ -1894,11 +1894,11 @@ Frente a la cabeza de #907 (`SIM_VERSION` 40), el azul ganaba alrededor de 1 pp 
 **Muestras mayores** (decisión del usuario del 10-12, como las bandas de borde de #1197 y #1227), con los mismos límites:
 
 - **K25 del pool real, al menos un shutdown en el 90 % de las partidas:** en el borde también en la base (#1227 da 0,900 con 1.000 partidas; #363, 0,899). Por bloques de 1.000, de 0,895 a 0,911. Se lee con 4.000: 0,901 en la base y en la rama.
-- **F13, el equipo arriesgado remonta más:** con 450 semillas, las remontadas iban a una o dos de distancia (#363: 16/53 frente a 19/61; base: 0,288 frente a 0,282). Con 1.800: 0,360 frente a 0,325 en la rama y 0,352 frente a 0,321 en la base.
+- **F13, el equipo arriesgado remonta más:** con 450 semillas, las remontadas iban a una o dos de distancia (#363: 16/53 frente a 19/61; base: 0,288 frente a 0,282). Con 1.800: 0,360 frente a 0,325 en la rama y 0,352 frente a 0,321 en la base. Pasa por unos 0,8 errores típicos (diferencia 0,035, error 0,044), así que los pasos siguientes de la cadena deben vigilarlo.
 
-Con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 400.000, heraldo 1.000.000) daba K47 de +7,8 / −2,3 / +5,4.
+*Historia (09-12, base #907):* con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 400.000, heraldo 1.000.000) daba K43 de +7,8 / −2,3 / +5,4.
 
-**K31 no depende del lado del foso.** En el bloque de los tests (600 pares) bajaba de +2,2 a +0,5 pp, así que se midió con una sonda que apaga cada foso por separado (`PIT_SIDE` a nada) sobre las mismas semillas:
+**K31 no depende del lado del foso.** *Historia (09-12, base #907 en `SIM_VERSION` 40):* en el bloque de los tests (600 pares) bajaba de +2,2 a +0,5 pp, así que se midió con una sonda que apaga cada foso por separado (`PIT_SIDE` a nada) sobre las mismas semillas:
 
 | Semillas (pares) | Sin lado del foso | Con lado del foso | Pares con distinto ganador |
 | --- | ---: | ---: | ---: |
@@ -1909,7 +1909,7 @@ Con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 4
 
 - **No hay saturación:** con el lado del foso, la presión del mid gana igual o más larvas, dragones y ganks antes del minuto 14 (larvas +0,06 frente a +0,03 por partida en las semillas del test).
 - **El ruido sí:** solo en 1 de cada 40 pares cambia el ganador, así que 600 pares son unos 15 pares que deciden; el error típico es de 0,5–0,65 pp. La propia base da +0,7 pp en las semillas 2.600–4.599, fuera del 1–5.
-- Sobre la base de #1227 (`SIM_VERSION` 46), K31 pasa con los 600 pares del test, así que su muestra no cambia.
+- Con #363 en `SIM_VERSION` 46 sobre la base #1227 (45), K31 pasa con los 600 pares del test, así que su muestra no cambia.
 
 ## Detalle movido del registro de decisiones
 

@@ -1,6 +1,6 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 
-/** The pits whose objectives K47 counts by side (#363); the elder is apart. */
+/** The pits whose objectives K43 counts by side (#363); the elder is apart. */
 export const PITS = ["grub", "dragon", "herald", "baron"] as const;
 export type Pit = (typeof PITS)[number];
 export type PitCounts = Record<Pit, Record<Side, number>>;
@@ -26,7 +26,7 @@ export function pitCounts(
 }
 
 /**
- * Blue's edge in each pit, in pp, cleared of who is stronger (K47): half the
+ * Blue's edge in each pit, in pp, cleared of who is stronger (K43): half the
  * gap of the winner's share of its objectives when blue wins and when red
  * wins. The same measure as the pro's (`PIT_SIDE_PRO`); negative favours red.
  */
