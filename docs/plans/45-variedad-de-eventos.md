@@ -1,6 +1,6 @@
 # Plan 45 — Variedad de eventos de la partida
 
-- **Estado:** borrador, pendiente de aprobación. Issue [#1391](https://github.com/nbfrodri/riftlegends/issues/1391).
+- **Estado:** aprobado por el usuario (10-12-2026; [decisiones](#9-decisiones-del-usuario-10-12-2026)). Troceado en #1394–#1401. Issue [#1391](https://github.com/nbfrodri/riftlegends/issues/1391).
 - **Fase:** 3.5 (simulación). Amplía el [plan 08](08-simulacion-de-partida.md) y absorbe [#356](https://github.com/nbfrodri/riftlegends/issues/356) y [#1040](https://github.com/nbfrodri/riftlegends/issues/1040).
 - **Depende de:** la cadena `sim:` ya preparada (#1227, #363). El backdoor sigue en su [plan 36](36-backdoor.md) (#917–#919).
 
@@ -200,7 +200,7 @@ Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `
 | Heraldo | 1 siempre | Igual | Pro 98,3 %: no merece una banda propia |
 | Barones | 1,89 | Fuera de este plan | Conteo pro (1,40) a [#1254](https://github.com/nbfrodri/riftlegends/issues/1254) |
 
-Con 16 tipos el objetivo de 18–20 queda por debajo. Los dos que faltarían (robo y backdoor como filas propias) son una [pregunta abierta](#9-preguntas-para-el-usuario).
+Con 16 tipos el objetivo de 18–20 queda por debajo; el usuario lo aceptó ([decisión 5](#9-decisiones-del-usuario-10-12-2026)).
 
 ## 4. Cómo se le explica al jugador
 
@@ -342,31 +342,33 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 
 ## 8. Troceado
 
-Tras aprobar el plan, un issue «Tarea de plan» por fila, milestone «Fase 3.5 — Simulación por composiciones». Los `sim:` van a la cadena tras los ya preparados (#1227, #363), en este orden.
+Issues «Tarea de plan» del 10-12, milestone «Fase 3.5 — Simulación por composiciones». Los `sim:` van en serie en la cadena, tras #1227 y #363.
 
-| # | Issue | Área | Test que lo cierra |
-| --- | --- | --- | --- |
-| 1 | `data: keep kill authors, positions, plate seconds and grubs in the timeline digest` (E0) | `area:data-pipeline` | D1–D3; `variety` publicado |
-| 2 | `sim: variable ganks, lane timing and grubs` (E1) | `area:match` | V1–V11, K62, K63 (antes del 14), K65–K67. Tras 1 |
-| 3 | #1040 Flash en línea, robos y objetivos | `area:match` | V20. Tras 2 |
-| 4 | `sim: picks outside fights` (E2) | `area:match` | V12, V17, K63 (desde el 14), K64 |
-| 5 | `sim: sieges with plates and side-lane pressure` (E3) | `area:match` | V13, K66 |
-| 6 | `sim: tower dives` (E4) | `area:match` | V14, V18, K68. Tras 1 |
-| 7 | `sim: jungle invades, level 1 included` (E5) | `area:match` | V15, V19, K69. Tras 1 |
-| 8 | `sim: mid roams` (E6) | `area:match` | V16, V19, K70, K71. Tras 1 |
-| 9 | `ui: minimap marks for the new event kinds` | `area:ui` | V22. En paralelo, tras 4 |
+| # | Issue | Área | Test que lo cierra | Tras |
+| --- | --- | --- | --- | --- |
+| 1 | [#1394](https://github.com/nbfrodri/riftlegends/issues/1394) `data:` resumen de la timeline (E0) | `area:data-pipeline` | D1–D3; `variety` publicado | En paralelo |
+| 2 | [#1395](https://github.com/nbfrodri/riftlegends/issues/1395) ganks, líneas y larvas variables (E1) | `area:match` | V1–V11, K62, K63 (antes del 14), K65–K67 | #1227, #363, #1394 |
+| 3 | [#1040](https://github.com/nbfrodri/riftlegends/issues/1040) Flash en línea, robos y objetivos | `area:match` | V20 | #1395 |
+| 4 | [#1396](https://github.com/nbfrodri/riftlegends/issues/1396) cazadas (E2) | `area:match` | V12, V17, K63 (desde el 14), K64 | #1040 |
+| 5 | [#1397](https://github.com/nbfrodri/riftlegends/issues/1397) asedios con placas (E3) | `area:match` | V13, K66 | #1396 |
+| 6 | [#1398](https://github.com/nbfrodri/riftlegends/issues/1398) dives (E4) | `area:match` | V14, V18, K68 | #1397 |
+| 7 | [#1399](https://github.com/nbfrodri/riftlegends/issues/1399) invasiones (E5) | `area:match` | V15, V19, K69 | #1398 |
+| 8 | [#1400](https://github.com/nbfrodri/riftlegends/issues/1400) roams (E6) | `area:match` | V16, V19, K70, K71 | #1399 |
+| 9 | [#1401](https://github.com/nbfrodri/riftlegends/issues/1401) marcas del minimapa | `area:ui` | V22 | En paralelo, desde #1396 |
 
-#356 se cierra cuando entran 4 a 7 (cazada, asedio, dive e invasión).
+#356 se cierra cuando entran #1396 a #1399. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
 
-## 9. Preguntas para el usuario
+## 9. Decisiones del usuario (10-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| 1 | ¿Descargar otra vez las 1.721 timelines para E0? La caché solo guarda el resumen; sin E0, dive, roam, invasión (salvo nivel 1), ganks y larvas no tienen banda pro y fallan el filtro 3 | a) Todas, con `pnpm data:timelines`. b) Piloto de 100 y después todas. c) No: solo entran cazada, asedio y conteos variables | **a**: el pipeline ya sabe hacerlo y las bandas necesitan la muestra entera |
-| 2 | ¿Esperan E2–E5 a los planes por identidad (#355)? | a) No: tasas pro con identidades neutras, #355 mueve la mezcla después. b) Sí, como decía el plan 08 | **a**: la cadena no se para y los totales ya se calibran con el pro |
-| 3 | ¿Qué hace el registro con las 12 líneas cuando no pasa nada? | a) Mostrarlas todas. b) Mostrar solo las que tienen baja, placas o Flash; el resto, una fila por tramo («Líneas igualadas»). Los hechos no cambian | **b**: es la variedad que se ve, sin tocar la economía |
-| 4 | Robos de objetivo: no hay dato pro | a) Siguen como hoy (campo `steal`, 0,12 por partida) y #1040 añade el Flash, sin banda. b) Banda de diseño (por ejemplo, 1 de cada 50 objetivos) | **a**: el filtro 3 pide no inventar |
-| 5 | Quedan 16 tipos, por debajo de 18–20 | a) 16. b) 18: robo y backdoor como filas propias del registro | **a**: los dos ya se ven como nota de su evento |
-| 6 | Heraldo fijo (el pro lo toma en el 98,3 %) | a) Se queda fijo y K71 lo excluye. b) Hacerlo variable igualmente | **a** |
-| 7 | Barones de más (1,89 frente a 1,40) | a) Conteo pro como banda en #1254. b) Paso propio en este plan | **a**: es ritmo del barón, no variedad |
-| 8 | Asedio de poke y presión lateral | a) Un solo tipo `siege` con dos disparadores. b) Dos tipos | **a**: el jugador ve lo mismo, un asedio con placas |
+El usuario aprobó las ocho recomendaciones tal como estaban:
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| 1 | ¿Descargar otra vez las timelines para E0? | **Todas** (1.721) con `pnpm data:timelines`, sin piloto |
+| 2 | ¿Esperan E2–E5 a los planes por identidad (#355)? | **No**: tasas pro con identidades neutras; #355 mueve la mezcla después sin cambiar los totales |
+| 3 | Líneas sin nada que contar en el registro | Se muestran las que tienen baja, placas o Flash; el resto, **una fila por tramo** («Líneas igualadas»). Los hechos no cambian |
+| 4 | Robos de objetivo, sin dato pro | Siguen como hoy (campo `steal` con su nota), **sin banda**; #1040 añade el Flash |
+| 5 | ¿Cuántos tipos? | **16**; robo y backdoor siguen como nota de su evento |
+| 6 | Heraldo | Se queda **fijo** (el pro lo toma en el 98,3 %) y K71 lo excluye |
+| 7 | Barones de más (1,89 frente a 1,40) | Banda de conteo en **#1254** |
+| 8 | Asedio de poke y presión lateral | **Un solo tipo `siege`** con dos disparadores |
