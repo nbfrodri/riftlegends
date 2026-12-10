@@ -10,6 +10,7 @@ import {
 	playerFactors,
 	teamFactors,
 } from "./factors";
+import { WEIGHTS, type Weights } from "./weights";
 
 export type { Lineup } from "./factors";
 
@@ -37,107 +38,6 @@ export interface Profile {
 	/** What each player brings to the attribute factors (see `liveCauses`). */
 	readonly players: Readonly<Record<Role, PlayerFactors>>;
 }
-
-type FactorKey = MatchCauseKey | `${MatchCauseKey}.${Phase}`;
-type Weights = Partial<Record<FactorKey, number>>;
-
-/**
- * Percent of each factor in each contest and phase. A balance constant:
- * the calibration of plan 08 tunes it.
- */
-const WEIGHTS: Record<Contest | Phase, Weights> = {
-	lane: {
-		lanes: 100,
-		farming: 60,
-		mechanics: 60,
-		mastery: 60,
-		matchup: 100,
-		matchupKnowledge: 300,
-		meta: 60,
-		chemistry: 30,
-	},
-	jungle: {
-		jungler: 100,
-		roaming: 50,
-		anticipation: 50,
-		communication: 20,
-		mastery: 40,
-		meta: 40,
-		chemistry: 40,
-	},
-	fight: {
-		teamfight: 100,
-		mechanics: 40,
-		positioning: 60,
-		communication: 50,
-		mastery: 40,
-		synergy: 100,
-		frontline: 100,
-		cc: 100,
-		peel: 100,
-		meta: 40,
-		chemistry: 50,
-	},
-	objective: {
-		macro: 100,
-		jungler: 50,
-		vision: 60,
-		objectiveControl: 60,
-		communication: 30,
-		mastery: 20,
-		meta: 20,
-		chemistry: 50,
-	},
-	siege: {
-		macro: 60,
-		waves: 80,
-		teamfight: 60,
-		frontline: 50,
-		mastery: 20,
-		meta: 20,
-		chemistry: 30,
-	},
-	early: {
-		lanes: 80,
-		farming: 40,
-		mechanics: 60,
-		jungler: 60,
-		roaming: 40,
-		anticipation: 40,
-		matchup: 80,
-		mastery: 40,
-		meta: 40,
-		chemistry: 30,
-		"power.early": 100,
-		"tempo.early": 100,
-	},
-	mid: {
-		macro: 80,
-		teamfight: 60,
-		waves: 40,
-		vision: 40,
-		objectiveControl: 40,
-		jungler: 30,
-		synergy: 60,
-		mastery: 40,
-		meta: 40,
-		chemistry: 40,
-		"power.mid": 100,
-	},
-	late: {
-		teamfight: 100,
-		macro: 60,
-		positioning: 50,
-		communication: 40,
-		synergy: 60,
-		frontline: 50,
-		mastery: 40,
-		meta: 40,
-		chemistry: 40,
-		"power.late": 100,
-		"tempo.late": 100,
-	},
-};
 
 const PERCENT = (SCALE / 100) as Fixed;
 /** The middle of an attribute factor, in fixed point: it adds nothing. */
@@ -179,6 +79,11 @@ export function staticCauses(scored: Scored): readonly MatchCause[] {
 	return causes;
 }
 
+type Terms = Record<
+	Contest | Phase,
+	readonly { key: MatchCauseKey; share: Fixed }[]
+>;
+
 /** The attribute factors of each part, in the order of `WEIGHTS`, with their share. */
 const LIVE_TERMS = Object.fromEntries(
 	Object.entries(WEIGHTS).map(([part, weights]) => [
@@ -190,10 +95,21 @@ const LIVE_TERMS = Object.fromEntries(
 				: [];
 		}),
 	]),
-) as unknown as Record<
-	Contest | Phase,
-	readonly { key: MatchCauseKey; share: Fixed }[]
->;
+) as unknown as Terms;
+
+/**
+ * The same terms in a small fight: the whole share of teamfight goes to
+ * skirmishing, in the contest and in the phase (plan 34, #908).
+ */
+const SMALL_TERMS = Object.fromEntries(
+	Object.entries(LIVE_TERMS).map(([part, terms]) => [
+		part,
+		terms.map(({ key, share }) => ({
+			key: key === "teamfight" ? ("skirmishing" as const) : key,
+			share,
+		})),
+	]),
+) as unknown as Terms;
 
 /**
  * The attribute causes of a contest or phase for the players that are up, with
@@ -207,6 +123,8 @@ export function liveCauses(
 	part: Contest | Phase,
 	weights: Readonly<Record<Role, number>>,
 	up: readonly Role[],
+	/** A small fight: skirmishing counts instead of teamfight (#908). */
+	small = false,
 ): readonly MatchCause[] {
 	// A profile, its weights and who is up give the same causes every time.
 	let byWeights = liveOf.get(profile);
@@ -221,10 +139,15 @@ export function liveCauses(
 	}
 	let mask = 0;
 	for (const role of up) mask |= 1 << ROLES.indexOf(role);
-	const key = `${part}:${mask}`;
+	const key = `${part}:${mask}:${small ? 1 : 0}`;
 	let causes = byPart.get(key);
 	if (!causes) {
-		causes = live(profile, part, weights, up);
+		causes = live(
+			profile,
+			(small ? SMALL_TERMS : LIVE_TERMS)[part],
+			weights,
+			up,
+		);
 		byPart.set(key, causes);
 	}
 	return causes;
@@ -237,11 +160,11 @@ const liveOf = new WeakMap<
 
 function live(
 	profile: Profile,
-	part: Contest | Phase,
+	terms: Terms[Contest | Phase],
 	weights: Readonly<Record<Role, number>>,
 	up: readonly Role[],
 ): MatchCause[] {
-	return LIVE_TERMS[part].map(({ key, share }) => {
+	return terms.map(({ key, share }) => {
 		let value: number;
 		if (key === "jungler") {
 			// A contest that does not count the jungler (a lane) keeps his factor.

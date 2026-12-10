@@ -52,6 +52,7 @@ export const MATCH_CAUSE_KEYS = [
 	"shotcalling",
 	"shutdownRisk",
 	"side",
+	"skirmishing",
 	"soloExperience",
 	"soul",
 	"stealDefenders",

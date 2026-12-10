@@ -101,7 +101,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
 | 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
 | 8 | #351 | Cruces de identidades y tope global | #350 |
-| 9 | #908 | Escaramuzas | #907 |
+| 9 | #908 | En curso. Escaramuzas | #907 |
 | 10 | #354 | Curvas de poder | #351 |
 | 11 | #909 | Trabajo en equipo | #908 |
 | 12 | #355 | Planes de juego por identidad | #351 |
