@@ -195,6 +195,20 @@ Desde #363 cada lado favorece unos fosos: según el pro de 2026 (K43), el azul l
 
 Revalidado el 10-12 sobre #363 (`SIM_VERSION` 47): los pesos dan lo mismo en validación (7,17 / 18,45 / 21,08 %). Una búsqueda nueva no mejora el top 1 (7,10 %), así que no se cambian.
 
+**Pesos recalibrados, aprobados por el usuario el 10-12** (búsqueda habitual de `pnpm calibrate`). Cambian frente a `main`:
+
+| Peso | `main` | #364 |
+| --- | ---: | ---: |
+| `firstPick` | 12.000 | 8.100 |
+| `lastPick` | 6.000 | 3.000 |
+| `flex` | 5.000 | 4.875 |
+| `matchup` | 3.250 | 2.895 |
+| `fearlessReserve` | 2.750 | 2.500 |
+| `composition` | 2.500 | 2.750 |
+| `identity` | 2.500 | 2.632 |
+| `sideObjectives` (nuevo) | — | 2.750 |
+| `meta` de la personalidad comfort | 7.500 | 6.750 |
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
