@@ -1029,10 +1029,19 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 	}
 });
 
-describe.each([
-	["the team gold (#1113)", ["gold5", "goldEnd"]],
-	["the player detail (D5, #1329)", ["players"]],
-] as const)("a digest cached before %s", (_, missing) => {
+/** A cached digest of an older shape: `older` strips what it did not keep. */
+const olderDigests: [string, (digest: Partial<GameDigest>) => object][] = [
+	["the team gold (#1113)", ({ gold5, goldEnd, ...rest }) => rest],
+	["the player detail (D5, #1329)", ({ players, ...rest }) => rest],
+	[
+		"the final CS of each participant (#1329, review)",
+		({ players, ...rest }) => {
+			const { csEnd, ...detail } = players ?? emptyPlayers();
+			return { ...rest, players: detail };
+		},
+	],
+];
+describe.each(olderDigests)("a digest cached before %s", (_, older) => {
 	const url = wikiUrl({
 		action: "query",
 		prop: "revisions",
@@ -1041,8 +1050,7 @@ describe.each([
 		titles: "V5 data:A/Timeline",
 	});
 	const oldCache = async () => {
-		const old: Partial<GameDigest> = { ...game() };
-		for (const key of missing) delete old[key];
+		const old = older(game());
 		await writeFile(
 			cacheFile(dir, url),
 			JSON.stringify({

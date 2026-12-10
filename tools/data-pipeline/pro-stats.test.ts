@@ -66,6 +66,8 @@ const timelineDigest = digest({
 		wards: pids.map((pid) => (pid === 3 ? [10, 4, 2] : [0, 0, 0])),
 		soloKills: pids.map((pid) => (pid === 3 ? 1 : 0)),
 		firstBlood: { killer: 3, assists: [2] },
+		// Every line of the fixture has 220 CS: each side is in role order.
+		csEnd: pids.map(() => 220),
 	},
 });
 const timelines: TimelineGame[] = [
@@ -290,4 +292,214 @@ test("D10: the pro ward split per vision point and the GD@15 spread, per role", 
 	});
 	expect(reference.top.wardsPlacedBp).toBe(0);
 	expect(reference.top.gd15).toEqual({ games: 2, p10: 0, p50: 0, p90: 0 });
+});
+
+// Review of #1344.
+
+/** The sums of #1340 (`statSums`, `teamStatSums`): parts never exceed their whole. */
+const playerLimits = [
+	["wins", "games"],
+	["detailedGames", "games"],
+	["detailedSeconds", "seconds"],
+	["csGames", "games"],
+	["csSeconds", "seconds"],
+	["games10", "detailedGames"],
+	["games15", "games10"],
+] as const;
+const teamLimits = [
+	["wins", "games"],
+	["detailedGames", "games"],
+	["dragonGames", "games"],
+	["firstBloods", "detailedGames"],
+	["firstTowers", "detailedGames"],
+	["firstDragons", "detailedGames"],
+	["heralds", "detailedGames"],
+	["firstBarons", "detailedGames"],
+] as const;
+const signed = /^(goldDiff|csDiff|xpDiff)/;
+function broken(
+	row: Record<string, unknown>,
+	limits: readonly (readonly [string, string])[],
+	labels: readonly string[],
+) {
+	const problems = Object.entries(row)
+		.filter(([key]) => !labels.includes(key))
+		.filter(
+			([key, value]) =>
+				!Number.isSafeInteger(value) ||
+				(!signed.test(key) && (value as number) < 0),
+		)
+		.map(([key]) => key);
+	for (const [part, whole] of limits)
+		if ((row[part] as number) > (row[whole] as number))
+			problems.push(`${part} > ${whole}`);
+	return problems;
+}
+
+/** Distinct CS per role, so a side's order can be told from its CS. */
+const csOf = { top: 250, jungle: 180, mid: 270, bot: 320, support: 40 };
+const distinct = roles.flatMap((role) => [
+	line(`A-${role}`, { role, team: "Alpha", cs: csOf[role] }),
+	line(`B-${role}`, { role, team: "Beta", cs: csOf[role] }),
+]);
+const inOrder = roles.map((role) => csOf[role]);
+/** One LCK game with `distinct` lines and a timeline with `csEnd` and solo kills by participant. */
+function checked(
+	csEnd: number[] | null,
+	extra: Partial<GameDigest["players"]> = {},
+) {
+	const snap = snapshot([{ ...game(0, distinct), id: "G" }]);
+	const games: TimelineGame[] = [
+		{
+			id: "G",
+			league: "LCK",
+			digest: digest({
+				players: {
+					...emptyPlayers(),
+					csEnd,
+					soloKills: pids,
+					at10: pids.map((pid): Mark => [1000 * pid, 0, 0]),
+					...extra,
+				},
+			}),
+		},
+	];
+	return proStatRows(games, [snap]);
+}
+const of = (rows: ReturnType<typeof proStatRows>, player: string) =>
+	rows.players.find((row) => row.player === player);
+
+test("I2: a side in role order keeps its participants", () => {
+	const rows = checked([...inOrder, ...inOrder]);
+	expect(of(rows, "B-bot")?.soloKills).toBe(9);
+	expect(rows.oddities).toEqual({ remapped: 0, dropped: 0 });
+});
+
+test("I2: a side out of role order is re-mapped by CS", () => {
+	// Red's bot and support swapped places: participant 9 has 40 CS.
+	const rows = checked([...inOrder, 250, 180, 270, 40, 320]);
+	expect(of(rows, "B-bot")?.soloKills).toBe(10);
+	expect(of(rows, "B-support")?.soloKills).toBe(9);
+	// The lane rival follows the map: blue bot (4) against participant 10.
+	expect(of(rows, "A-bot")?.goldDiff10).toBe(4000 - 10_000);
+	expect(rows.oddities).toEqual({ remapped: 1, dropped: 0 });
+});
+
+test("I2: a side that CS cannot place loses its timeline detail, and its rivals their lane marks", () => {
+	// Red's numbers fit no line: its detail is dropped.
+	const rows = checked([...inOrder, 1, 2, 3, 4, 5]);
+	expect(of(rows, "B-mid")).toMatchObject({ detailedGames: 0, soloKills: 0 });
+	expect(of(rows, "B-mid")?.csGames).toBe(1);
+	expect(of(rows, "A-mid")).toMatchObject({
+		detailedGames: 1,
+		soloKills: 3,
+		games10: 0,
+	});
+	expect(rows.oddities).toEqual({ remapped: 0, dropped: 1 });
+});
+
+test("I2: two lines with the same CS out of order are ambiguous: dropped", () => {
+	const snap = snapshot([
+		{
+			...game(0, [
+				...distinct.filter((entry) => entry.team === "Alpha"),
+				...distinct
+					.filter((entry) => entry.team === "Beta")
+					.map((entry) => ({
+						...entry,
+						cs: entry.role === "top" || entry.role === "mid" ? 200 : entry.cs,
+					})),
+			]),
+			id: "G",
+		},
+	]);
+	// Red top and mid both have 200 CS, and red's order differs from the roles.
+	const rows = proStatRows(
+		[
+			{
+				id: "G",
+				league: "LCK",
+				digest: digest({
+					players: {
+						...emptyPlayers(),
+						csEnd: [...inOrder, 200, 180, 200, 40, 320],
+						soloKills: pids,
+					},
+				}),
+			},
+		],
+		[snap],
+	);
+	expect(rows.oddities).toEqual({ remapped: 0, dropped: 1 });
+});
+
+test("I2: without the final CS no side can be checked: both are dropped", () => {
+	const rows = checked(null);
+	expect(rows.players.every((row) => row.detailedGames === 0)).toBe(true);
+	expect(rows.oddities).toEqual({ remapped: 0, dropped: 2 });
+});
+
+test("I3: the 15:00 mark only counts with the 10:00 mark", () => {
+	const rows = checked([...inOrder, ...inOrder], {
+		at10: null,
+		at15: pids.map((): Mark => [5000, 100, 6000]),
+	});
+	expect(of(rows, "A-top")).toMatchObject({ games10: 0, games15: 0 });
+});
+
+test("I3: every row keeps the invariants of StatSums and TeamStatSums", () => {
+	const lpl = snapshot([played("LPL-1", "Alpha", [4, 2])], "LPL");
+	const results = [
+		proStatRows(timelines, [lck, lpl]),
+		checked([...inOrder, 250, 180, 270, 40, 320]),
+		checked([...inOrder, 1, 2, 3, 4, 5]),
+		checked(null),
+		checked([...inOrder, ...inOrder], {
+			at10: null,
+			at15: pids.map((): Mark => [5000, 100, 6000]),
+		}),
+	];
+	for (const { players, teams } of results) {
+		for (const row of players)
+			expect(broken(row, playerLimits, ["league", "player", "role"])).toEqual(
+				[],
+			);
+		for (const row of teams)
+			expect(broken(row, teamLimits, ["league", "team"])).toEqual([]);
+	}
+});
+
+test("S1: an execution is no first blood, for the team or its players", () => {
+	const executed = digest({
+		...timelineDigest,
+		deaths: [[200, 8]],
+		players: {
+			...timelineDigest.players,
+			firstBlood: { killer: null, assists: [2] },
+		},
+	});
+	const rows = proStatRows(
+		[{ id: "LCK-1", league: "LCK", digest: executed }],
+		[lck],
+	);
+	expect(rows.teams.map((row) => row.firstBloods)).toEqual([0, 0]);
+	expect(rows.players.every((row) => row.firstBloodAssists === 0)).toBe(true);
+});
+
+test("S1: the team's first blood is the side of the killer", () => {
+	const rows = proStatRows(timelines, [lck]);
+	expect(rows.teams.map((row) => [row.team, row.firstBloods])).toEqual([
+		["Alpha", 1],
+		["Beta", 0],
+	]);
+});
+
+test("S3: the team totals count every line of the team, also one without a role", () => {
+	const extra = line("A-sub", { team: "Alpha", kills: 5, gold: 1000 });
+	delete extra.role;
+	const snap = snapshot([{ ...game(0, [...lines, extra]), id: "G" }]);
+	const mid = proStatRows([], [snap]).players.find(
+		(row) => row.player === "A-mid",
+	);
+	expect([mid?.teamKills, mid?.teamGold]).toEqual([27, 57_000]);
 });

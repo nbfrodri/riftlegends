@@ -91,6 +91,31 @@ test("D2: wards placed, cleared and control wards placed per participant", () =>
 	expect(players.wards.flat().reduce((sum, n) => sum + n, 0)).toBe(6);
 });
 
+test("each participant's CS (minions and jungle) in the last frame, to check who played where", () => {
+	expect(digestTimeline(timeline(20)).players.csEnd).toEqual(
+		pids.map((pid) => 8 * 20 + 2 * pid),
+	);
+	const broken = timeline(20);
+	(
+		broken.frames.at(-1)?.participantFrames["4"] as { minionsKilled?: unknown }
+	).minionsKilled = "x";
+	expect(digestTimeline(broken).players.csEnd).toBeNull();
+});
+
+test("only wards count: no Teemo mushrooms or unknown types (review S2)", () => {
+	const events = ["TEEMO_MUSHROOM", "UNDEFINED", "BLUE_TRINKET"].flatMap(
+		(wardType) => [
+			{ type: "WARD_PLACED", creatorId: 2, wardType, timestamp: ms(100) },
+			{ type: "WARD_KILL", killerId: 9, wardType, timestamp: ms(200) },
+		],
+	);
+	const { players } = digestTimeline(timeline(20, events));
+	expect([players.wards[1], players.wards[8]]).toEqual([
+		[1, 0, 0],
+		[0, 1, 0],
+	]);
+});
+
 test("D3: damage taken is the last frame's totalDamageTaken", () => {
 	expect(digestTimeline(timeline(20)).players.damageTaken).toEqual(
 		pids.map((pid) => 1000 * pid),
