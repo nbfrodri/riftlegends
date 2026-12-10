@@ -4,6 +4,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	statSync,
 	symlinkSync,
 	truncateSync,
@@ -467,6 +468,47 @@ describe("deleting a career (B6)", () => {
 		store.close();
 		await careers.remove("c1");
 		expect(careers.list()).toEqual([]);
+	});
+
+	// #1366: deleting removes the career and then its copies; a process
+	// killed in between left copies that no list shows and nothing deleted.
+	it("removeLeftovers deletes the backups of a career that no longer exists", () => {
+		const careers = library();
+		withFiles(careers, "kept");
+		withFiles(careers, "gone");
+		const hex = "0123456789abcdef";
+		const gone = join(folder(), "backups", "gone");
+		for (const name of [
+			"month-2026-02.sqlite-wal",
+			`.month-2026-03.sqlite.${hex}.tmp`,
+		])
+			writeFileSync(join(gone, name), "x");
+		rmSync(file("gone"));
+		const kept = snapshotOf(folder()).filter(
+			([path]) => !path.startsWith("backups/gone"),
+		);
+
+		careers.removeLeftovers();
+
+		expect(snapshotOf(folder())).toEqual(kept);
+		expect(readdirSync(join(folder(), "backups"))).toEqual(["kept"]);
+	});
+
+	it("removeLeftovers keeps what the app did not write among those copies", () => {
+		const careers = library();
+		withFiles(careers, "gone");
+		rmSync(file("gone"));
+		const gone = join(folder(), "backups", "gone");
+		writeFileSync(join(gone, "notes.txt"), "mine");
+		mkdirSync(join(folder(), "backups", "not an id!"));
+
+		careers.removeLeftovers();
+
+		expect(readdirSync(gone)).toEqual(["notes.txt"]);
+		expect(readdirSync(join(folder(), "backups")).sort()).toEqual([
+			"gone",
+			"not an id!",
+		]);
 	});
 
 	it.skipIf(process.platform === "win32")(

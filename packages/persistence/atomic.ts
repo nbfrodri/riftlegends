@@ -1,5 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, fsyncSync, openSync, renameSync, rmSync } from "node:fs";
+import {
+	closeSync,
+	existsSync,
+	fsyncSync,
+	openSync,
+	readdirSync,
+	renameSync,
+	rmSync,
+} from "node:fs";
 import { open, rename } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
@@ -47,6 +55,9 @@ const renameRetryingAsync = async (from: string, to: string) => {
 
 /** The files SQLite may keep next to a database while it writes. */
 const JOURNALS = ["-wal", "-shm", "-journal"] as const;
+
+/** A temporary of `.<target>.<16 hex>.tmp`, or one of its journals. */
+const TEMPORARY = /^\.(.+)\.[0-9a-f]{16}\.tmp(?:-wal|-shm|-journal)?$/;
 
 /** Creates an empty file with a new name next to `target`, or throws. */
 const claimTemporary = (target: string) => {
@@ -139,4 +150,18 @@ export function writeAtomic(
 	} catch (error) {
 		fail(error);
 	}
+}
+
+/**
+ * Removes the temporaries of `target` a killed process left (#1366): regular
+ * files named as `writeAtomic` names them, and their journals. Call it before
+ * anything writes `target`, as at the start of the app.
+ */
+export function removeTemporaries(target: string) {
+	const dir = dirname(target);
+	if (!existsSync(dir)) return;
+	const ours = (name: string) => TEMPORARY.exec(name)?.[1] === basename(target);
+	// A `Dirent` of a link or a folder is not a file: it stays.
+	for (const entry of readdirSync(dir, { withFileTypes: true }))
+		if (entry.isFile() && ours(entry.name)) rmSync(join(dir, entry.name));
 }

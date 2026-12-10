@@ -18,6 +18,7 @@ import { createGzip, gunzipSync } from "node:zlib";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
+import { exportScratch } from "./leftovers";
 import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
 
@@ -40,12 +41,13 @@ const GZIP_MAGIC = [0x1f, 0x8b];
  * dialog chose: its SQLite without the projections tables, gzipped, as one
  * file that needs no journal beside it (#981). It is written atomically
  * (#973), so a failed export never leaves half a file nor removes the one the
- * user chose to write over, nor any other file of that folder.
+ * user chose to write over, nor any other file of that folder. The plain copy
+ * it gzips goes in `scratch`, the careers folder: if the process dies, the
+ * next start sweeps it (#1366).
  */
-export async function exportCareer(path: string, to: string) {
+export async function exportCareer(path: string, to: string, scratch: string) {
 	await writeAtomic(to, async (part) => {
-		// The plain copy lives next to the temporary and goes away with it.
-		const plain = `${part}.plain`;
+		const plain = exportScratch(scratch);
 		try {
 			const db = new DatabaseSync(path);
 			try {
