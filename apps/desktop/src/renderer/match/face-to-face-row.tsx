@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { SpellIcon } from "../assets/spell-icon";
 import { StatIcon } from "../assets/stat-icon";
-import { UltIcon } from "../assets/ult-icon";
+import { UltIcon, useUltimateName } from "../assets/ult-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { ChampionPortrait } from "../draft/champion-portrait";
 import { ChampionItems } from "./champion-progress";
@@ -110,28 +110,32 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 
 /**
  * The ultimate's state for the tooltips of its badge and the champion's
- * (#1202). The content has no names for the ultimates, so it says «Ultimate».
+ * (#1202), under its name from the cache (#1288); without one, «Ultimate».
  */
-function useUltState(timer: UltTimer) {
+function useUltState(timer: UltTimer, champion: string) {
 	const { t } = useTranslation();
 	const { clock } = useClock(timer.readyIn);
+	const ult =
+		useUltimateName(champion) ?? t("draft.match.faceToFace.ultGeneric");
 	return timer.readyIn === undefined
-		? t("draft.match.faceToFace.ultTooltip.ready")
-		: t("draft.match.faceToFace.ultTooltip.cooldown", { time: clock });
+		? t("draft.match.faceToFace.ultTooltip.ready", { ult })
+		: t("draft.match.faceToFace.ultTooltip.cooldown", { ult, time: clock });
 }
 
 /** The champion's name, then its ultimate and its state when known (#1202). */
 function ChampionBadgeTooltip({
+	champion,
 	championName,
 	ult,
 	children,
 }: {
+	champion: string;
 	championName: string;
 	ult: UltTimer;
 	children: ReactElement;
 }) {
 	return (
-		<Tooltip heading={championName} content={useUltState(ult)}>
+		<Tooltip heading={championName} content={useUltState(ult, champion)}>
 			{children}
 		</Tooltip>
 	);
@@ -165,7 +169,7 @@ function UltBadge({
 				context: "female",
 			});
 	return (
-		<Tooltip heading={championName} content={useUltState(timer)}>
+		<Tooltip heading={championName} content={useUltState(timer, champion)}>
 			<span
 				data-ult
 				data-ready-in={cooling ? clock : undefined}
@@ -254,6 +258,7 @@ function Player({
 		ult ? (
 			<ChampionBadgeTooltip
 				key="champion"
+				champion={player.champion}
 				championName={player.championName}
 				ult={ult}
 			>

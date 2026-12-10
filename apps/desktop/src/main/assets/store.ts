@@ -110,10 +110,7 @@ async function verifyCatalog(
 		if (!(await verifyFile(ultimateNamesPath, maxCatalogBytes)))
 			throw new Error("Invalid cached ultimate names digest");
 		ultimates = championUltimatesFileSchema.parse(
-			await readJson(
-				await cachePath(root, ultimateNamesPath),
-				maxCatalogBytes,
-			),
+			await readJson(await cachePath(root, ultimateNamesPath), maxCatalogBytes),
 		);
 	}
 	const catalog = mergeChampionCatalogs(english, spanish).map((champion) => {
@@ -309,8 +306,7 @@ export async function prepareVersion(
 		const es =
 			art.ultimate &&
 			(await downloadUltimateName(stageRoot, version, champion, transport));
-		if (art.ultimate && es)
-			ultimates[champion.id] = { en: art.ultimate, es };
+		if (art.ultimate && es) ultimates[champion.id] = { en: art.ultimate, es };
 		progress(++completed, total);
 	}
 	manifest[ultimateNamesPath] = await writeJson(
