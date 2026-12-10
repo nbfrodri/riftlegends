@@ -14,11 +14,17 @@ import { sample } from "./scenarios";
 
 const POOLS = ["control", "packaged", "real-champions", "real"] as const;
 
-it("reads the same pentakills as the calibration sample", () => {
+describe("pentakillRoles", () => {
+	// Played when the file loads, like the 1,000 games of calibration.test.ts:
+	// 600 games take seconds on a loaded runner.
 	const fromSample = sample(300, 0, "real", 0).flatMap((g) =>
 		g.streaks.filter((s) => s.count === 5).map((s) => s.role),
 	);
-	expect(pentakillRoles(300, "real", 0)).toEqual(fromSample);
+	const fromRoles = pentakillRoles(300, "real", 0);
+
+	it("reads the same pentakills as the calibration sample", () => {
+		expect(fromRoles).toEqual(fromSample);
+	});
 });
 
 describe.each(POOLS)("K18 · pentakills by role with the %s pool", (pool) => {
@@ -31,12 +37,12 @@ describe.each(POOLS)("K18 · pentakills by role with the %s pool", (pool) => {
 			0.5,
 		);
 		expect(share("bot"), `measured ${share("bot")}`).toBeLessThanOrEqual(0.9);
-	}, 1_800_000);
+	}, 600_000);
 
 	it("the support almost never: at most 5 % (12,000 games)", () => {
 		expect(
 			share("support"),
 			`measured ${share("support")}`,
 		).toBeLessThanOrEqual(0.05);
-	}, 1_800_000);
+	}, 600_000);
 });
