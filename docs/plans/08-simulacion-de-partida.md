@@ -492,6 +492,17 @@ Desviación frente al pro, P10 / mediana / P90, en el pool real: top +8,4 / +1,0
 
 El resto de la calibración da el mismo veredicto que antes (4.000 partidas en las bandas cercanas al límite): el daño no decide disputas, así que ganador, duración, bajas, oro y objetivos no cambian. K7 por rol y por tipo, K7 duración y K8 siguen en verde en los cuatro pools.
 
+**Sobre #1197 y #410** (`SIM_VERSION` 44; 1.000 partidas, bloque 0). Las referencias del daño de top, mid y ADC son las de #1132; el resto, las de #410 (sin refijar, decisión del usuario del 10-12). DPM P10 / mediana / P90:
+
+| Pool | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- |
+| Pro | 347 / 590 / 876 | 248 / 428 / 686 | 410 / 640 / 935 | 454 / 732 / 1.104 | 112 / 195 / 334 |
+| Real, antes (#410) | 405 / 563 / 773 | 319 / 434 / 587 | 450 / 620 / 837 | 509 / 690 / 910 | 154 / 227 / 327 |
+| Real, después | 381 / 600 / 862 | 267 / 435 / 658 | 425 / 644 / 930 | 480 / 728 / 1.067 | 117 / 203 / 327 |
+| Campeones reales, después | 364 / 585 / 872 | 242 / 425 / 673 | 406 / 637 / 947 | 460 / 719 / 1.076 | 109 / 194 / 337 |
+
+K47 se cumple en los dos pools. K8 (nota media top / jungla / mid / ADC / apoyo; distancia, límite 5): control 60,2 / 58,5 / 60,2 / 59,4 / 58,1 (2,1); packaged 59,4 / 59,4 / 58,8 / 61,1 / 58,3 (2,7); campeones reales 58,8 / 59,1 / 60,0 / 61,2 / 58,6 (2,6); real 58,9 / 59,9 / 59,8 / 61,4 / 62,3 (3,4). K7 y K6 en verde en los cuatro pools, salvo los fallos esperados. La calibración en tres bloques frente a #410 ([run](https://github.com/nbfrodri/riftlegends/actions/runs/48556153230)) no cambia ningún veredicto.
+
 ```sh
 # DPM por rol (P10, mediana, P90) y regresión del daño del equipo (desde la raíz).
 TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
