@@ -13,6 +13,7 @@ import {
 	wikiUrl,
 } from "./client.ts";
 import { lanePressureRows, serializeLanePressure } from "./lane-pressure.ts";
+import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
@@ -714,13 +715,9 @@ export async function writeTimelines(
 			"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
 		season,
 	} as const;
-	const file: RealTimelines = {
-		provenance,
-		games: counts,
-		...aggregate(games.map(({ digest }) => digest)),
-	};
+	// All six leagues: LPL has no timelines, but its scoreboard stats count.
 	const snapshots = await Promise.all(
-		withTimelines.map(async ({ id }) =>
+		leagues.map(async ({ id }) =>
 			realSnapshotSchema.parse(
 				JSON.parse(
 					await readFile(
@@ -731,6 +728,12 @@ export async function writeTimelines(
 			),
 		),
 	);
+	const file: RealTimelines = {
+		provenance,
+		games: counts,
+		...aggregate(games.map(({ digest }) => digest)),
+		roles: roleReference(games, snapshots),
+	};
 	await mkdir(options.outputDir, { recursive: true });
 	await writeFile(
 		join(options.outputDir, "timelines.json"),
@@ -743,6 +746,21 @@ export async function writeTimelines(
 			provenance,
 			players: lanePressureRows(games, snapshots),
 		}),
+	);
+	// Last season's stats (plan 42): sums per player and team, never a game.
+	const stats = proStatRows(games, snapshots);
+	const statsProvenance = {
+		...provenance,
+		attribution:
+			"Sumas por jugador y equipo de los marcadores y las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+	};
+	await writeFile(
+		join(options.outputDir, "player-stats.json"),
+		serializeProStats({ provenance: statsProvenance, players: stats.players }),
+	);
+	await writeFile(
+		join(options.outputDir, "team-stats.json"),
+		serializeProStats({ provenance: statsProvenance, teams: stats.teams }),
 	);
 	return { games: games.length, counts };
 }

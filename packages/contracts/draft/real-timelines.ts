@@ -84,6 +84,24 @@ const minuteLevels = z.array(z.number().int().min(10).max(200));
  * summarise many games: no game, team or player is stored. LPL has no
  * timelines, so it is not a key.
  */
+/**
+ * One role in the pro games with a timeline (plan 42, D10): wards placed,
+ * cleared and control wards placed per vision point, in basis points over
+ * `games` player-games, and the gold lead at 15:00 over the lane rival.
+ */
+const roleReference = z.strictObject({
+	games: count,
+	wardsPlacedBp: count,
+	wardsClearedBp: count,
+	controlWardsBp: count,
+	gd15: z.strictObject({
+		games: count,
+		p10: z.number().int(),
+		p50: z.number().int(),
+		p90: z.number().int(),
+	}),
+});
+
 export const realTimelinesSchema = z
 	.strictObject({
 		provenance: z.strictObject({
@@ -241,6 +259,18 @@ export const realTimelinesSchema = z
 				]),
 			}),
 		}),
+		/**
+		 * Per role (plan 42, D10): the pro ward split that estimates the wards
+		 * of a simulated game from its vision, and the GD@15 spread for #1301.
+		 * Optional until the next `pnpm data:timelines` run publishes it.
+		 */
+		roles: z
+			.strictObject(
+				Object.fromEntries(
+					ROLES.map((role) => [role, roleReference]),
+				) as Record<(typeof ROLES)[number], typeof roleReference>,
+			)
+			.optional(),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(
 			Object.fromEntries(ROLES.map((role) => [role, minuteLevels])) as Record<
