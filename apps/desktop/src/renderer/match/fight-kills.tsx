@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { feedLine } from "./classes";
 import type { EventPlayer } from "./event-player";
+import { EventTitle } from "./event-title";
 import { eventSecond, fightPhases, killSecond } from "./fight-phases";
 import { KillLine } from "./kill-line";
 import { clockTime } from "./playback";
@@ -61,7 +62,7 @@ export function FightKills({
 								{isObjectiveKind(taken.kind) && (
 									<MapIcon kind={taken.kind} size="size-5" />
 								)}
-								{t(`draft.match.kind.${taken.kind}`)}
+								<EventTitle event={taken} />
 							</li>
 						))}
 					</ul>
