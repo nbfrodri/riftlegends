@@ -5,7 +5,7 @@ import {
 	type Role,
 } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
-import { type ChampionTraits, estimateNatures } from "./natures.ts";
+import { assignNatures, type ChampionTraits } from "./natures.ts";
 
 // Plan 40 §3, «Jugadores sin datos suficientes»: a nature estimated from the
 // player's own attributes and mains, centered on the mean of the role.
@@ -28,6 +28,12 @@ const champions: ReadonlyMap<string, ChampionTraits> = new Map([
 	["lulu", { archetypes: ["peel", "utility"], kit: ["enchanter"] }],
 ]);
 
+/** Natures of players without games: all estimated. */
+const estimateNatures = (
+	players: Parameters<typeof assignNatures>[0],
+	traits: ReadonlyMap<string, ChampionTraits>,
+) => assignNatures(players, traits, new Map());
+
 const natureOf = (rows: ReturnType<typeof estimateNatures>, id: string) =>
 	rows.find((row) => row.id === id)?.nature;
 
@@ -46,7 +52,7 @@ test("each player gets an estimated primary of their role, with no secondary", (
 	for (const row of rows) {
 		expect(row.nature.secondary, row.id).toBeUndefined();
 		expect(NATURE_RULES[row.nature.primary].roles, row.id).toContain(row.role);
-		expect(row.estimated.at(-1), row.id).toBe("nature");
+		expect(row.estimated?.at(-1), row.id).toBe("nature");
 	}
 });
 
@@ -133,5 +139,33 @@ test("a tie goes to the first nature of the catalog", () => {
 		"star",
 		"star",
 		"aggressive",
+	]);
+});
+
+test("measures with 8 games or more; with fewer, estimates and marks it (P4)", () => {
+	const players = [
+		player("veteran", "mid", { lanes: 20, farming: 20 }),
+		player("rookie", "mid", { lanes: 20, farming: 20 }),
+		player("unseen", "mid", { lanes: 20, farming: 20 }),
+		player("unclear", "mid", { lanes: 20, farming: 20 }),
+		player("rest", "mid"),
+	];
+	const measured = new Map([
+		["veteran\u0000mid", { games: 8, nature: { primary: "star" as const } }],
+		["rookie\u0000mid", { games: 7, nature: { primary: "star" as const } }],
+		["unclear\u0000mid", { games: 30, nature: undefined }],
+	]);
+	const rows = assignNatures(players, champions, measured);
+	expect(
+		rows.map((row) => [
+			row.nature.primary,
+			"estimated" in row ? row.estimated : undefined,
+		]),
+	).toEqual([
+		["star", undefined],
+		["weakside", ["nature"]],
+		["weakside", ["nature"]],
+		["weakside", ["nature"]],
+		["star", ["nature"]],
 	]);
 });

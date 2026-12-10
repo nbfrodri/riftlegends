@@ -6,7 +6,9 @@ import { parseBirthDates } from "./birthdate.ts";
 import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
 import { parseNationalities } from "./nationality.ts";
-import { type ChampionTraits, estimateNatures } from "./natures.ts";
+import { realNatures } from "./nature-scores.ts";
+import { parseNatureTimelines } from "./nature-timelines.ts";
+import { assignNatures, type ChampionTraits } from "./natures.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { leagues } from "./scope.ts";
 
@@ -75,8 +77,18 @@ export async function buildContent(inputDir = dir) {
 	const champions: (ChampionTraits & { id: string })[] =
 		championData === undefined ? [] : JSON.parse(championData);
 	const traits = new Map(champions.map((champion) => [champion.id, champion]));
+	// Written by `pnpm data:timelines`: the 14:00 terms of the natures (plan 40).
+	const natureData = await readFile(
+		join(inputDir, "nature-timelines.json"),
+		"utf8",
+	).catch((error: NodeJS.ErrnoException) => {
+		if (error.code !== "ENOENT") throw error;
+	});
+	const natureTimelines =
+		natureData === undefined ? [] : parseNatureTimelines(natureData).players;
+	const measured = realNatures(snapshots, natureTimelines, traits);
 	return {
-		"players.json": serializeRows(estimateNatures(players, traits)),
+		"players.json": serializeRows(assignNatures(players, traits, measured)),
 		"teams.json": serializeRows(teams),
 		"provenance.json": `${JSON.stringify(provenance, null, "\t")}\n`,
 	};
