@@ -171,11 +171,20 @@ describe("back to roles (#1283)", () => {
 		expect(now?.jungle).toBe(first?.top);
 	});
 
-	test("there is no way back once the match has started", async () => {
+	test("goes back to the plan without confirming, with the button or Escape", async () => {
 		const user = userEvent.setup();
 		await render();
-		await user.click(await screen.findByRole("button", { name: "Play" }));
-		expect(screen.queryByRole("button", { name: "Back to roles" })).toBeNull();
+		await screen.findByRole("button", { name: "Play" });
+		for (const leave of [
+			() => user.click(screen.getByRole("button", { name: "Back to plan" })),
+			() => user.keyboard("{Escape}"),
+		]) {
+			await user.click(screen.getByRole("button", { name: "Back to roles" }));
+			expect(screen.getByTestId("stage").dataset.stage).toBe("roles");
+			await leave();
+			await screen.findByRole("button", { name: "Play" });
+			expect(screen.getByTestId("stage").dataset.stage).toBe("plan");
+		}
 	});
 });
 

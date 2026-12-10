@@ -28,6 +28,10 @@ export const rolesCommand = (
 	if (!state.config || (state.phase !== "draft" && !again)) {
 		return fail("wrong-action", { expected: "roles" });
 	}
+	// Only the user's team: the AI keeps the roles it assigned.
+	if (again && state.config.ai?.[state.config.teams.indexOf(team)]) {
+		return fail("not-your-turn", { team });
+	}
 	const draft = state.draft as GameDraft;
 	const next = again
 		? reassignRoles(draft, team, roles)
