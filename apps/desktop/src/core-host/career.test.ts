@@ -305,6 +305,8 @@ function latestSeriesGames(game: Client) {
 	});
 }
 
+// A guard, not #1302's regression: with the app's own versions every series
+// replays. A series from another version is in competition-schedule.test.
 describe("Home's latest series (#1302)", () => {
 	it("each opens every game it played, before and after reopening", () => {
 		const { game, id } = newCareer();

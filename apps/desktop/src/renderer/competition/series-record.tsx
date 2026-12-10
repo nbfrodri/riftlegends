@@ -21,12 +21,13 @@ export function SeriesRecord({
 	const options = useSeriesOptions();
 	const [a, b] = slot.teams;
 	const { winner, score } = slot;
-	if (!a || !b || !winner || !score) return null;
+	const reason = <p className="text-muted">{t("errors.replay-unavailable")}</p>;
+	if (!a || !b || !winner || !score) return reason;
 	// Without its maps there are no sides: the first team on the left, in blue.
 	const sideOf = (team: string) => (team === a ? "blue" : "red");
 	return (
 		<>
-			<p className="text-muted">{t("errors.replay-unavailable")}</p>
+			{reason}
 			<Victory
 				label={t("draft.result.series.winner")}
 				title={t("draft.result.victory", { team: teamName(options, winner) })}

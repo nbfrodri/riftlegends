@@ -4,7 +4,7 @@ import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
 	CoreErrorMessage,
-	type CoreRequestError,
+	CoreRequestError,
 	useCoreQueries,
 	useCoreQuery,
 } from "../core";
@@ -80,10 +80,14 @@ function LoadedSeries({
 		{ affectedBy: never },
 	);
 	const slot = schedule.data?.find(({ id }) => id === series);
-	const failure = (summary.error ??
-		queries.find((q) => q.error)?.error) as CoreRequestError | null;
+	const failure = summary.error ?? queries.find((q) => q.error)?.error ?? null;
 	// After an update an AI series' maps cannot be replayed; its record can.
-	if (failure?.error.code === "replay-unavailable" && summary.data && slot)
+	if (
+		failure instanceof CoreRequestError &&
+		failure.error.code === "replay-unavailable" &&
+		summary.data &&
+		slot
+	)
 		return (
 			<>
 				<Header sessionId={sessionId} slot={slot} games={[]} />
