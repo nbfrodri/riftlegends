@@ -1,5 +1,6 @@
 import {
 	CONTRACT_VERSION,
+	type DraftView,
 	draftCommands,
 	parseCommand,
 } from "@rift-legends/contracts";
@@ -10,6 +11,7 @@ import {
 	openSession,
 	packagedDraftContent,
 	packagedMatchContent,
+	QueryRejection,
 	type SeriesState,
 	type Session,
 } from "@rift-legends/core";
@@ -38,8 +40,39 @@ const real = () => {
 	return { content: draft, match, season };
 };
 
+type FixtureView = Pick<DraftView, "game" | "phase"> & {
+	readonly turn: Pick<NonNullable<DraftView["turn"]>, "team" | "action"> | null;
+	readonly choices: readonly unknown[];
+};
+
+type AdvanceDraft = (view: FixtureView) => {
+	kind: string;
+	payload: object;
+} | null;
+
+/** Choose fixture sides explicitly, then let the coaches draft. */
+export function nextDraftStep(
+	view: FixtureView,
+	side: "blue" | "red" = "blue",
+	order: "first" | "last" = "last",
+) {
+	return view.phase === "side" && view.turn
+		? {
+				kind: "side.choose",
+				payload: {
+					team: view.turn.team,
+					choice: view.choices.length ? order : side,
+				},
+			}
+		: { kind: "draft.ai", payload: {} };
+}
+
 /** The real draft dispatcher with the packaged content, behind the renderer's `CoreApi`. */
-function draftCore(match = packagedMatchContent, draft = packagedDraftContent) {
+function draftCore(
+	match = packagedMatchContent,
+	draft = packagedDraftContent,
+	advanceAfter?: (kind: CoreCommand["kind"]) => AdvanceDraft | undefined,
+) {
 	const listeners = new Set<(facts: readonly CoreFact[]) => void>();
 	const sent: CoreCommand[] = [];
 	let session: Session<SeriesState> | null = null;
@@ -64,6 +97,27 @@ function draftCore(match = packagedMatchContent, draft = packagedDraftContent) {
 			session = next.session;
 			if (next.response.ok) {
 				outside = 0;
+				const advance = advanceAfter?.(command.kind);
+				if (advance) {
+					const facts: CoreFact[] = [...next.response.facts];
+					for (;;) {
+						const view = draftDispatcher.handlers.queries["draft.view"](
+							session.state,
+							{},
+						);
+						if (view instanceof QueryRejection)
+							throw new Error(JSON.stringify(view.error));
+						const step = view && advance(view);
+						if (!step) break;
+						facts.push(...apply(step.kind, step.payload));
+					}
+					notify(facts);
+					return {
+						...next.response,
+						facts,
+						position: session.position,
+					} as never;
+				}
 				notify(next.response.facts);
 			}
 			return next.response as never;
@@ -84,7 +138,7 @@ function draftCore(match = packagedMatchContent, draft = packagedDraftContent) {
 	 * Applies a command as if someone else sent it (an AI turn before #193).
 	 * The renderer's next command is shifted by the facts it did not send.
 	 */
-	const act = (kind: string, payload: unknown) => {
+	const apply = (kind: string, payload: unknown) => {
 		if (!session) throw new Error("no session");
 		const parsed = parseCommand(draftCommands, {
 			v: CONTRACT_VERSION,
@@ -96,9 +150,13 @@ function draftCore(match = packagedMatchContent, draft = packagedDraftContent) {
 		if (!parsed.ok) throw new Error(JSON.stringify(parsed));
 		const next = draftDispatcher.handle(session, parsed.command);
 		if (!next.response.ok) throw new Error(JSON.stringify(next.response));
-		outside += next.response.facts.length;
 		session = next.session;
-		notify(next.response.facts);
+		return next.response.facts;
+	};
+	const act = (kind: string, payload: unknown) => {
+		const facts = apply(kind, payload);
+		outside += facts.length;
+		notify(facts);
 	};
 	return { api, sent, act };
 }
@@ -133,10 +191,12 @@ export async function renderWithDraftCore(
 		assets,
 		content = "fictional",
 		aiPace: pace = "fast",
+		advanceAfter,
 	}: {
 		assets?: AssetsApi;
 		content?: "real" | "fictional";
 		aiPace?: AiPace;
+		advanceAfter?: Parameters<typeof draftCore>[2];
 	} = {},
 ) {
 	aiPace.set(pace);
@@ -145,7 +205,7 @@ export async function renderWithDraftCore(
 		"",
 		content === "fictional" ? "?content=fictional" : "/",
 	);
-	const core = draftCore(match, draft);
+	const core = draftCore(match, draft, advanceAfter);
 	const i18n = await createI18n(locale);
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
