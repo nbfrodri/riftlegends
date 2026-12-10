@@ -210,15 +210,13 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 
 	const again = presentation === "roles";
 	useEffect(() => {
+		if (!pending) return;
 		const cancel = (event: KeyboardEvent) => {
-			if (event.key !== "Escape") return;
-			// First Escape drops a pending swap; then it leaves, from the plan.
-			if (pending) setPending(null);
-			else if (again) present(null);
+			if (event.key === "Escape") setPending(null);
 		};
 		window.addEventListener("keydown", cancel);
 		return () => window.removeEventListener("keydown", cancel);
-	}, [pending, again, present]);
+	}, [pending]);
 
 	const swap = (role: Role) => {
 		setSwapped(null);
@@ -283,21 +281,10 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 				<p role="status" className="text-sm text-muted">
 					{status}
 				</p>
-				<div className="flex items-center gap-3">
-					{again && (
-						<Button
-							variant="secondary"
-							disabled={sending}
-							onClick={() => present(null)}
-						>
-							{t("draft.roles.backToPlan")}
-						</Button>
-					)}
-					<Button disabled={sending} onClick={() => void confirm()}>
-						<Check aria-hidden="true" className="size-4" />
-						{t("draft.roles.confirm")}
-					</Button>
-				</div>
+				<Button disabled={sending} onClick={() => void confirm()}>
+					<Check aria-hidden="true" className="size-4" />
+					{t("draft.roles.confirm")}
+				</Button>
 			</footer>
 		</>
 	);

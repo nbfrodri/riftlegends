@@ -930,7 +930,6 @@
 	"draft.roles.swapWithOf": "Swap with {{champion}}",
 	"draft.roles.swapped": "Swapped {{a}} and {{b}}.",
 	"draft.roles.confirm": "Confirm lineup",
-	"draft.roles.backToPlan": "Back to plan",
 	"draft.roles.rivalAssigning": "{{team}} is assigning roles.",
 	"draft.roles.role.top": "Top",
 	"draft.roles.role.jungle": "Jungle",
