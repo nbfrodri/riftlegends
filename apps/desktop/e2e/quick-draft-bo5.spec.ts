@@ -27,7 +27,10 @@ async function expectMatchupsOnOneLine(page: Page) {
 				const list = row.closest("li")?.getBoundingClientRect();
 				return {
 					lines: bottom - top <= tallest + 1 ? 1 : 2,
-					inside: !list || box.right <= list.right + 1,
+					inside:
+						!list || box.right <= list.right + 1
+							? true
+							: box.right - list.right,
 					overflow: row.scrollWidth - row.clientWidth,
 				};
 			}),

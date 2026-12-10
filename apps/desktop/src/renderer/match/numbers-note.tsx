@@ -102,20 +102,11 @@ function ContestSide({
 	dead: readonly Role[];
 	outnumbered: boolean;
 }) {
-	const { t } = useTranslation();
 	const parts = [
-		outnumbered && (
-			<span
-				key="tag"
-				className="font-semibold text-[12px] text-bad uppercase tracking-[0.04em]"
-			>
-				{t("draft.match.numbers.outnumberedTag")}
-			</span>
-		),
 		<span key="crest" data-crest={id} className="flex">
-			<TeamCrest id={id} name={name} className="h-5 w-6 object-contain" />
+			<TeamCrest id={id} name={name} className="h-5 w-5 object-contain" />
 		</span>,
-		<TeamRoles key="roles" side={side} roles={ROLES} dead={dead} />,
+		<TeamRoles key="roles" side={side} roles={ROLES} dead={dead} tight />,
 		<span key="up" data-up data-side={side} className="text-(--side)">
 			{up}
 		</span>,
@@ -124,7 +115,7 @@ function ContestSide({
 		<span
 			data-contest-team={side}
 			data-outnumbered={outnumbered ? "" : undefined}
-			className="inline-flex items-center gap-1.5"
+			className="inline-flex items-center gap-0.5"
 		>
 			{mirror ? [...parts].reverse() : parts}
 		</span>
@@ -152,12 +143,15 @@ export function NumbersNote({
 	const sentence = outnumbered
 		? `${contest} ${t("draft.match.numbers.outnumbered", { team: names[outnumbered] })}`
 		: contest;
-	const marker = (children: ReactNode) => (
+	const marker = (
+		children: ReactNode,
+		layout = "flex flex-wrap items-center gap-x-1.5 gap-y-1",
+	) => (
 		<Tooltip content={sentence}>
 			<p
 				role="img"
 				aria-label={sentence}
-				className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-[13px]"
+				className={`${layout} font-bold text-[13px]`}
 			>
 				{children}
 			</p>
@@ -186,13 +180,28 @@ export function NumbersNote({
 			mirror={mirror}
 		/>
 	);
+	// One line for the matchup at 1280 and 1366 (#1273); the tag goes below it.
 	return marker(
 		<>
-			{part(first)}
-			<span className="font-normal text-muted">
-				{t("draft.match.numbers.versus")}
+			<span
+				data-matchup
+				className="flex flex-nowrap items-center gap-1 whitespace-nowrap"
+			>
+				{part(first)}
+				<span className="font-normal text-muted">
+					{t("draft.match.numbers.versus")}
+				</span>
+				{part(second, true)}
 			</span>
-			{part(second, true)}
+			{outnumbered && (
+				<span
+					data-outnumbered-tag
+					className="font-semibold text-[12px] text-bad uppercase tracking-[0.04em]"
+				>
+					{t("draft.match.numbers.outnumberedTag")}
+				</span>
+			)}
 		</>,
+		"flex flex-col items-start gap-0.5",
 	);
 }
