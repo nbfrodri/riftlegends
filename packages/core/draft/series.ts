@@ -22,16 +22,10 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { CommandHandler, Emitted, Outcome } from "../server/dispatcher";
-import {
-	act,
-	assignRoles,
-	type GameDraft,
-	type Roles,
-	reassignRoles,
-	turn,
-} from "./game";
+import { act, type GameDraft, turn } from "./game";
 import { done, fail } from "./outcome";
 import { playResult } from "./result";
+import { rolesCommand } from "./series-roles";
 import { type Choice, chooseSide, drawPriority } from "./sides";
 
 export interface SeriesConfig {
@@ -216,38 +210,6 @@ const timeout = during<Record<string, never>>(
 	},
 );
 
-type RolesPayload = { team: string; roles: Roles };
-
-const assign = (
-	state: SeriesState,
-	_config: SeriesConfig,
-	{ team, roles }: RolesPayload,
-): Outcome<SeriesState> => {
-	const next = assignRoles(state.draft as GameDraft, team, roles);
-	if (!next.ok) return next;
-	return done(
-		{
-			...state,
-			draft: next.value,
-			phase: turn(next.value) ? "draft" : "result",
-		},
-		{ type: "draft.rolesAssigned", game: state.game, team, roles },
-	);
-};
-
-const reassign = (
-	state: SeriesState,
-	_config: SeriesConfig,
-	{ team, roles }: RolesPayload,
-): Outcome<SeriesState> => {
-	const next = reassignRoles(state.draft as GameDraft, team, roles);
-	if (!next.ok) return next;
-	return done(
-		{ ...state, draft: next.value },
-		{ type: "draft.rolesAssigned", game: state.game, team, roles },
-	);
-};
-
 export const seriesCommands = {
 	"series.start": (current: SeriesState, config: SeriesConfig) => {
 		if (current.phase === "over") return fail("series-over");
@@ -300,12 +262,7 @@ export const seriesCommands = {
 	"draft.pick": draftAction("pick"),
 	"draft.timeout": timeout,
 
-	"draft.roles": (state: SeriesState, payload: RolesPayload) =>
-		// Once both teams have assigned, a team may still change its roles
-		// until the game is played (#1283).
-		state.phase === "result"
-			? during<RolesPayload>("result", "roles", reassign)(state, payload)
-			: during<RolesPayload>("draft", "roles", assign)(state, payload),
+	"draft.roles": rolesCommand,
 
 	/** Plays the game from the draft (plan 08); its winner comes out of play. */
 	"match.play": during<{ strategy?: TeamStrategy | undefined }>(
