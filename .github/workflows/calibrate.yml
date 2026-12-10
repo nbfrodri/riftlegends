@@ -1,0 +1,166 @@
+name: Calibrate
+run-name: Calibrate ${{ inputs.ref }} (${{ inputs.blocks }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to calibrate
+        required: true
+        default: main
+        type: string
+      blocks:
+        description: Comma-separated starting seeds
+        default: "0,4000,8000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      blocks: ${{ steps.plan.outputs.blocks }}
+      artifact: ${{ steps.plan.outputs.artifact }}
+      cached-run: ${{ steps.plan.outputs.cached-run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve commit and find its calibration
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REF: ${{ inputs.ref }}
+          BLOCKS: ${{ inputs.blocks }}
+        run: |
+          source scripts/calibration-cache.sh
+          sha=$(calibration_sha "$TARGET_REF")
+          blocks=$(node scripts/calibration-report.mjs blocks "$BLOCKS")
+          artifact=$(node scripts/calibration-report.mjs artifact "$sha" "$BLOCKS")
+          cached_run=$(calibration_cached_run "$artifact")
+          {
+            echo "sha=$sha"
+            echo "blocks=$blocks"
+            echo "artifact=$artifact"
+            echo "cached-run=$cached_run"
+          } >> "$GITHUB_OUTPUT"
+
+  calibrate:
+    needs: prepare
+    if: needs.prepare.outputs.cached-run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        block: ${{ fromJSON(needs.prepare.outputs.blocks) }}
+    env:
+      CALIBRATION_FROM: ${{ matrix.block }}
+      CALIBRATION_GAMES: "4000"
+      CALIBRATION_K9: "1"
+      TARGET_SHA: ${{ needs.prepare.outputs.sha }}
+      NO_COLOR: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          path: target
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - name: Locate pnpm store
+        id: store
+        run: |
+          store_path=$(pnpm store path)
+          echo "path=$store_path" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('target/mise.toml', 'target/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+        working-directory: target
+      - name: Run the calibration block
+        working-directory: target
+        run: |
+          # Older refs do not pass the seed offset or report the paired K9 bands.
+          runner=packages/core/test/calibrate-match.script.ts
+          crossings=packages/core/match/calibration/crossings.ts
+          if ! grep -q 'process.env.CALIBRATION_K9' "$runner"; then
+            cp "../$runner" "$runner"
+          fi
+          if ! grep -Fq 'seed < from + pairs' "$crossings"; then
+            sed -i -e 's/pairs: number) {/pairs: number, from = 0) {/' \
+              -e 's/let seed = 0; seed < pairs/let seed = from; seed < from + pairs/' "$crossings"
+            grep -Fq 'seed < from + pairs' "$crossings"
+          fi
+          pnpm calibrate:match --silent=false | tee "$RUNNER_TEMP/calibration.log"
+          node ../scripts/calibration-report.mjs parse "$TARGET_SHA" "$CALIBRATION_FROM" \
+            "$RUNNER_TEMP/calibration.log" > "../block-$CALIBRATION_FROM.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: calibration-block-v2-${{ matrix.block }}
+          path: block-${{ matrix.block }}.json
+          if-no-files-found: error
+          overwrite: true
+
+  report:
+    needs: [prepare, calibrate]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.calibrate.result == 'success' || needs.prepare.outputs.cached-run != '') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download cached report
+        if: needs.prepare.outputs.cached-run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+          run-id: ${{ needs.prepare.outputs.cached-run }}
+          github-token: ${{ github.token }}
+          path: report
+      - name: Download completed blocks
+        if: needs.prepare.outputs.cached-run == ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: calibration-block-v2-*
+          merge-multiple: true
+          path: report
+      - name: Build report
+        if: needs.prepare.outputs.cached-run == ''
+        shell: bash
+        env:
+          BLOCKS: ${{ needs.prepare.outputs.blocks }}
+          TARGET_SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          mapfile -t blocks < <(jq -r '.[] | "report/block-\(.).json"' <<< "$BLOCKS")
+          {
+            printf '# Calibration %s\n\n' "$TARGET_SHA"
+            node scripts/calibration-report.mjs render "${blocks[@]}"
+          } > report/calibration.md
+      - name: Publish job summary
+        shell: bash
+        run: cat report/calibration.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save combined report
+        if: needs.prepare.outputs.cached-run == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+          path: report
+          if-no-files-found: error
+          overwrite: true
