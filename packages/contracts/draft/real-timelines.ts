@@ -97,7 +97,7 @@ const perGame = z.strictObject({
 	p90: count,
 });
 /** Where a pick's victim died, from the victim's side (#1394). */
-export const PICK_ZONES = [
+const PICK_ZONES = [
 	"lane-top",
 	"lane-mid",
 	"lane-bot",

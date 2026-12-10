@@ -1,14 +1,23 @@
-import {
-	PICK_ZONES,
-	type RealTimelines,
-} from "@rift-legends/contracts/real-timelines";
+import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import { bp, fightsOf, levelAt, percentile } from "./timeline-stats.ts";
 import { turretsNear, type Zone, zoneAt } from "./timeline-zones.ts";
 import type { GameDigest, Kill, Team } from "./timelines.ts";
 
 /** Kinds of play per game (plan 45, #1394): aggregates only, no game is kept. */
 type Variety = RealTimelines["variety"];
-type PickZone = (typeof PICK_ZONES)[number];
+type PickZone = keyof Variety["single"]["from14Zones"];
+
+/** The contract's pick zones; the pipeline cannot load its values at run time. */
+const pickZones = [
+	"lane-top",
+	"lane-mid",
+	"lane-bot",
+	"own-jungle",
+	"enemy-jungle",
+	"river",
+	"pit",
+	"base",
+] as const satisfies readonly PickZone[];
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 /** The end of the laning phase, as the bands of plan 45 count it. */
@@ -114,7 +123,7 @@ function pickZone(kill: Kill): PickZone {
 
 function singles(games: readonly GameDigest[]): Variety["single"] {
 	const from14Roles = Object.fromEntries(roles.map((role) => [role, 0]));
-	const from14Zones = Object.fromEntries(PICK_ZONES.map((zone) => [zone, 0]));
+	const from14Zones = Object.fromEntries(pickZones.map((zone) => [zone, 0]));
 	const before14: number[] = [];
 	const from14: number[] = [];
 	for (const game of games) {
