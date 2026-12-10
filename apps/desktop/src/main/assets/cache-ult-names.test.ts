@@ -42,6 +42,8 @@ describe("#1288: each champion's ultimate named in English and Spanish", () => {
 		["an empty name", ""],
 		["a name that is not text", 7],
 		["a name too long", "x".repeat(129)],
+		["a control character", "Spirit\u0007Rush"],
+		["a bidi override", "Spirit\u202eRush"],
 	])(
 		"leaves the champion unnamed when one language has %s",
 		async (_problem, name) => {
@@ -57,6 +59,21 @@ describe("#1288: each champion's ultimate named in English and Spanish", () => {
 			expect(cache.getChampions()?.[0]).not.toHaveProperty("ultimates");
 		},
 	);
+
+	it("leaves the champion unnamed when its Spanish data is another champion's", async () => {
+		t.override = async (url) =>
+			url.pathname === spanishChampionData
+				? response(
+						ahriData(ahriTile, undefined, undefined, "Otro").replace(
+							'"id":103',
+							'"id":104',
+						),
+					)
+				: undefined;
+		const cache = create();
+		expect(await cache.sync()).toEqual({ state: "ready", version: t.version });
+		expect(cache.getChampions()?.[0]).not.toHaveProperty("ultimates");
+	});
 
 	it("leaves the champion unnamed when its Spanish data is missing", async () => {
 		t.override = async (url) =>
@@ -110,8 +127,65 @@ describe("#1288: each champion's ultimate named in English and Spanish", () => {
 		expect(kept?.catalog[0]).not.toHaveProperty("ultimates");
 
 		t.override = undefined;
+		t.requests = [];
 		const cache = create();
 		expect(await cache.sync()).toEqual({ state: "ready", version: t.version });
+		expect(cache.getChampions()?.[0]?.ultimates).toEqual(names);
+		// The English file finished before the cut: it is not downloaded again.
+		expect(t.requests.map(({ url }) => url.pathname)).not.toContain(
+			championData,
+		);
+	});
+
+	it.each([503, 429])(
+		"a server error (%i) on the Spanish file is retried on the next start, not taken as no name",
+		async (status) => {
+			const manifestPath = await oldCache();
+			t.override = async (url) =>
+				url.pathname === spanishChampionData
+					? response("busy", status)
+					: undefined;
+			expect(await create().sync(true)).toEqual({
+				state: "ready",
+				version: t.version,
+			});
+			const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+			expect(manifest.ultimateNames).toBeUndefined();
+
+			t.override = undefined;
+			const cache = create();
+			await cache.sync();
+			expect(cache.getChampions()?.[0]?.ultimates).toEqual(names);
+		},
+	);
+
+	it("a cache without the ultimate icons nor their names reads each champion's data once", async () => {
+		await oldCache();
+		const manifestPath = source(t.version, "manifest.json");
+		const { ults: _flag, ...manifest } = JSON.parse(
+			await readFile(manifestPath, "utf8"),
+		);
+		delete manifest.files["ults/Ahri.png"];
+		await rm(source(t.version, "ults"), { recursive: true });
+		await writeFile(manifestPath, JSON.stringify(manifest));
+		t.requests = [];
+		const cache = create();
+		await cache.sync();
+		expect(cache.getChampions()?.[0]?.ultimates).toEqual(names);
+		const paths = t.requests.map(({ url }) => url.pathname);
+		expect(paths.filter((path) => path === championData)).toHaveLength(1);
+		expect(paths.filter((path) => path.endsWith("_r.png"))).toHaveLength(1);
+	});
+
+	it("a damaged names file leaves the catalog valid without names, and the next sync repairs it", async () => {
+		await create().sync();
+		await writeFile(source(t.version, "catalog", "ultimates.json"), "{oops");
+		const kept = await activeCatalog(source());
+		expect(kept?.catalog[0]?.id).toBe("Ahri");
+		expect(kept?.catalog[0]).not.toHaveProperty("ultimates");
+		expect(kept?.ultimateNames).toBe(false);
+		const cache = create();
+		await cache.sync();
 		expect(cache.getChampions()?.[0]?.ultimates).toEqual(names);
 	});
 
