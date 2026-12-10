@@ -52,13 +52,13 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 | Roams | No | Bajas antes del 14:00 en otra línea con el mid (o el apoyo fuera del bot) como autor o asistente | Roams sin baja |
 | Dives | No: falta la posición | Bajas junto a una torre en pie del lado de la víctima; muertes del atacante con daño de torre | |
 | Invasiones | Solo las de nivel 1 | Bajas en la jungla de la víctima antes del 14:00 | Invasiones sin baja |
-| Larvas | No: el resumen no guarda `HORDE` | Reparto 3–0, 2–1 o sin tomar | |
+| Larvas | No: el resumen no guarda `HORDE` | Todas para un equipo, repartidas o sin tomar | |
 | Placas por minuto | Solo el total | Placas por tramo de 5 minutos | |
 | Robos de objetivo | — | — | Riot no los marca (ya visto en #508) |
 | Robos de campamento, cangrejo | — | — | Los campamentos normales y el cangrejo no son eventos de la timeline |
 | TP de flanco | — | — | La timeline no registra hechizos de invocador |
 
-**Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las bajas sin posición (ejecuciones de súbditos) solo cuentan para los momentos.
+**Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las ejecuciones (muertes sin campeón que mate; 98 en 2026) están en `kills` y cuentan para zonas, invasiones y dives. Solo quedaría fuera una muerte sin posición, y en 2026 no hay ninguna (48.687 muertes, todas con posición).
 
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
@@ -198,7 +198,7 @@ Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `
 | --- | --- | --- | --- |
 | Ganks | 6, minutos 4 a 14 pares | Cada minuto del 3 al 14, con una probabilidad por minuto | K62, K63 y K65 |
 | Línea | 12, minutos 3, 6, 9 y 12 a la vez | Cada línea, una vez por tramo de 3 minutos, en un minuto propio de ese tramo | K62 y K63; placas, K66 |
-| Larvas | 1 evento siempre, reparto 2–1 al 15 % | Se pueden quedar sin tomar; el reparto, del pro | K67 |
+| Larvas | 1 evento siempre, repartidas al 15 % | Se pueden quedar sin tomar; todas para un equipo o repartidas, como en el pro | K67 |
 | Heraldo | 1 siempre | Igual | Pro 98,3 %: no merece una banda propia |
 | Barones | 1,89 | Fuera de este plan | Conteo pro (1,40) a [#1254](https://github.com/nbfrodri/riftlegends/issues/1254) |
 
@@ -237,7 +237,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | V8 | Gank: solo con el jungla vivo, del minuto 3 al 14; el número varía de una partida a otra | Partida sin ganks; gank sin baja (se registra); dos minutos seguidos |
 | V9 | Línea: cada línea pelea una vez por tramo de 3 minutos y el oro esperado por línea no cambia | Los dos laners muertos: no hay disputa (como hoy) |
 | V10 | Placas: nunca más de 5 por torre ni de una torre ya caída | La torre cae con placas por tomar: dejan de contar |
-| V11 | Larvas: se pueden quedar sin tomar hasta que se van; reparto 3–0 o 2–1 | Nada después de su segundo de salida |
+| V11 | Larvas: se pueden quedar sin tomar hasta que se van; todas para un equipo o repartidas | Nada después de su segundo de salida |
 | V12 | Cazada: solo desde el 14:00, víctima y autor vivos; abre la ventana de conversión como una pelea ganada en número | Todos los rivales muertos: no hay cazada |
 | V13 | Asedio: solo sobre una torre en pie con placas o antes de un objetivo vivo | Torre sin placas y sin objetivo: no hay asedio |
 | V14 | Dive: solo con una torre del defensor en pie en esa línea; el defensor puede ganarlo y matar | Dive con la torre a punto de caer; atacante que muere por la torre |
@@ -315,7 +315,7 @@ Al final, **K71** (variedad) con todos los tipos.
 
 **Líneas variables (E1).** Cada línea pelea una vez en cada tramo (minutos 2–4, 5–7, 8–10 y 11–13); el flujo 50 elige el minuto. La probabilidad de baja en solitario baja hasta K63 y K24. Las placas salen del oro de presión que ya paga #907 (120 por placa), sin oro nuevo.
 
-**Larvas variables (E1).** El flujo 51 decide, cada minuto que están vivas, si se disputan, como el dragón de #1197; el reparto 3–0 o 2–1 sale de E0.
+**Larvas variables (E1).** El flujo 51 decide, cada minuto que están vivas, si se disputan, como el dragón de #1197; la parte de partidas con todas para un equipo o repartidas sale de E0.
 
 **Identidades.** Los pasos usan tasas base del pro con todas las identidades neutras. Cuando llegue #355, los planes por identidad mueven la mezcla (más cazadas con `pick`, más asedios con `poke`, más dives con `dive`) sin cambiar los totales pro. Sustituye a la tabla «Disputa nueva» del plan 08 donde difiera.
 
@@ -336,7 +336,7 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K64 | Víctimas de las cazadas por rol | Top 27,7, mid 21,5, jungla 20,7, apoyo 18,1, ADC 12,1 % | Cada rol a ±4 pp | E2 |
 | K65 | Bajas de gank por partida | 1,90 (0–4) | Media a ±15 % | E1 |
 | K66 | Placas por partida y por tramo de 5 minutos | 55,1 (44–69); por tramo de 5 min desde el 0: 0,8, 3,8, 7,7, 12,5, 10,4, 10,4, 6,4 y 3,1 (35 o más) | Media a ±5; P10 y P90 a ±6 | E1, E3 |
-| K67 | Larvas: 3–0, 2–1 y sin tomar | 75,6 %, 23,4 % y 1,0 %; 2,94 tomadas por partida | Cada reparto a ±5 pp | E1 |
+| K67 | Larvas: todas para un equipo, repartidas y sin tomar | 75,6 %, 23,4 % y 1,0 %; 2,94 tomadas por partida | Cada reparto a ±5 pp | E1 |
 | K68 | Bajas en dive por partida y éxito del atacante | 3,04 (1–6), 1,61 antes del 14:00; 0,35 muertes del atacante; éxito 89,7 % | Media a ±15 %; éxito a ±8 pp | E4 |
 | K69 | Partidas con muerte a nivel 1; bajas en la jungla rival antes del 14:00 | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
