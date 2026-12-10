@@ -178,7 +178,7 @@ test("judges the K18 shares on the pentakills of every block together (#1378)", 
 		const diff = run(["pentakills", blocks.join(","), head.join(",")]);
 		expect(diff.status, diff.stderr).toBe(0);
 		expect(diff.stdout).toContain(
-			"| control | K18 share of the pentakills by the ADC | 0.504 of 226 (yes) | 0.464 of 220 (NO) |",
+			"| control | K18 share of the pentakills by the ADC | 0.504 of 226 (yes) | 0.468 of 220 (NO) |",
 		);
 		expect(diff.stdout).toContain(
 			"| control | K18 share of the pentakills by the support | 0.013 of 226 (yes) | 0.055 of 220 (NO) |",

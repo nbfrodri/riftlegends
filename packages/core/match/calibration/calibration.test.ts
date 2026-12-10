@@ -302,8 +302,8 @@ describe.each(POOLS)(
 			expect(kills).toBeLessThanOrEqual(30);
 		});
 
-		// Who scores them is measured on 12,000 games in pentakills.test.ts
-		// (approved by the user, 10-12).
+		// Who scores them is judged on the three calibration blocks together
+		// (12,000 games), in the calibrate.yml report (#1378; user, 10-12).
 		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
 			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
 			expect(perGame).toBeGreaterThanOrEqual(0.012);
