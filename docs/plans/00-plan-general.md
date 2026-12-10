@@ -121,6 +121,13 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 24 | #540 | Calibrar K23–K27 | #523 |
 | 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
+| 27 | #1395 | Ganks, líneas y larvas variables ([plan 45](45-variedad-de-eventos.md), E1) | #1227, #363, #1394 |
+| 28 | #1040 | Flash en línea, robos y objetivos (plan 45) | #1395 |
+| 29 | #1396 | Cazadas fuera de pelea (plan 45, E2) | #1040 |
+| 30 | #1397 | Asedios con placas y presión lateral (plan 45, E3) | #1396 |
+| 31 | #1398 | Dives (plan 45, E4) | #1397 |
+| 32 | #1399 | Invasiones, también a nivel 1 (plan 45, E5) | #1398 |
+| 33 | #1400 | Roams del mid (plan 45, E6) | #1399 |
 
 Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
 
@@ -141,6 +148,8 @@ Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
 | #532 | Rendimiento con tiempos de muerte | junto a #523 |
 | #352, #364 | IA de draft: cruces, orden de pick y lado | al final, tras #350, #351 y #363 |
 | #358 | UI de identidades, causas, ultis y estadísticas por rol | al final (espera a sus dependencias de simulación) |
+| #1394 | Resumen de las timelines con autor, posición, placas y larvas (plan 45, E0) | antes de #1395 |
+| #1401 | Marcas del minimapa de los tipos nuevos (plan 45) | desde #1396 |
 
 ### Fase 4 — Competición
 - **Estado (08-12-2026):** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA) y #670 (mutación del sorteo, grupos y calendario). #661, #773 y #1075 están cerrados.
@@ -277,7 +286,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; se implementa tras la cadena de la Fase 3.5) | 3.5 |
 | 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (aprobado, #1228) | 3.5 |
 | 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado, #1318) | 3.5 |
-| 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (borrador, #1391) | 3.5 |
+| 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado, #1391; troceado en #1394–#1401) | 3.5 |
 
 ## Riesgos y dependencias clave
 
