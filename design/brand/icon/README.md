@@ -15,6 +15,8 @@
 | `icon-{16…1024}.png` | Lanzadores de Linux, AppImage y tienda; 16 y 32 salen de `icon-small.svg` |
 | `icon.ico` | Windows (16, 32, 48, 64, 128 y 256 px) |
 
+**Dentro de la app** (menú principal, pantalla de carga y barra de título) va solo la marca, sin el fondo, para que quede sobre el color de cada superficie: `apps/desktop/src/renderer/public/mark.svg` (desde 48 px) y `mark-small.svg` (16 px, misma rejilla que `icon-small.svg`). El fondo solo se usa en los iconos del sistema (barra de tareas, lanzadores e instalador).
+
 Las propuestas, las variantes de Pulso y las paletas están en [`icon-v2/`](../icon-v2/README.md). Sustituye a Corte · Puntera (#1245).
 
 Regenerar los PNG y el ICO:
