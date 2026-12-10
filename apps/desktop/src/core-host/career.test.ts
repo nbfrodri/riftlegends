@@ -279,3 +279,53 @@ describe("ending a career's session (plan 14, M5)", () => {
 		);
 	});
 });
+
+/** Every game of each of Home's latest series, as the series screen asks it (#1302). */
+function latestSeriesGames(game: Client) {
+	const { recent } = game.query("career.overview", {}) as {
+		recent: { series: string; score: [number, number] }[];
+	};
+	return recent.map(({ series, score }) => {
+		const summary = game.ask("season.seriesSummary", { series });
+		const lanes =
+			summary.ok && "view" in summary
+				? (summary.view as { lanes: unknown[] }).lanes.length
+				: 0;
+		const games = Array.from({ length: lanes }, (_, i) => {
+			const view = game.ask("season.matchView", { series, game: i + 1 });
+			if (!view.ok || !("view" in view)) return view;
+			const types = (view.view as { facts: { type: string }[] }).facts.map(
+				({ type }) => type,
+			);
+			return types.includes("match.started") && types.includes("match.ended")
+				? "whole"
+				: types;
+		});
+		return { series, played: score[0] + score[1], lanes, games };
+	});
+}
+
+describe("Home's latest series (#1302)", () => {
+	it("each opens every game it played, before and after reopening", () => {
+		const { game, id } = newCareer();
+		const play = player(forge.team);
+		const recent = (current: Client) =>
+			(current.query("career.overview", {}) as { recent: unknown[] }).recent;
+		playUntil(
+			game,
+			play,
+			(current) => !drafting(current) && recent(current).length >= 4,
+		);
+		const expected = (games: ReturnType<typeof latestSeriesGames>) =>
+			games.map(({ series, played }) => ({
+				series,
+				played,
+				lanes: played,
+				games: Array.from({ length: played }, () => "whole"),
+			}));
+		const before = latestSeriesGames(game);
+		expect(before).toEqual(expected(before));
+		const after = latestSeriesGames(reopen(id).game);
+		expect(after).toEqual(expected(after));
+	});
+});
