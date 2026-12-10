@@ -44,6 +44,9 @@ const slow: Record<string, string[]> = {
 		// A hundred matches for the steal property (#852).
 		"packages/core/match/events.test.ts",
 		"packages/core/draft/properties.test.ts",
+		// Whole series and seasons checked against their own facts (plan 42).
+		"packages/core/draft/consistency.test.ts",
+		"packages/core/competition/consistency.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
 		// A whole year played once (#429).
@@ -79,7 +82,11 @@ const slow: Record<string, string[]> = {
 		// Kills a migration of each frozen career at each of its writes (#975).
 		"packages/persistence/test/crash-migrate.test.ts",
 	],
-	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
+	desktop: [
+		"apps/desktop/src/core-host/career-reopen.test.ts",
+		// Whole series read as the result screen reads them (plan 42).
+		"apps/desktop/test/result-consistency.test.ts",
+	],
 	"desktop-dom": [
 		...realCoreScreens,
 		// Imports the renderer's entry and its providers, cold (#852, #940).
