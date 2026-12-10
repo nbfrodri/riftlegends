@@ -10,16 +10,19 @@ export function TeamRoles({
 	side,
 	roles,
 	dead = [],
+	tight = false,
 }: {
 	side: Side;
 	roles: readonly Role[];
 	dead?: readonly Role[];
+	/** No gaps between icons, for a matchup that must stay on one line (#1273). */
+	tight?: boolean;
 }) {
 	return (
 		<span
 			data-team={side}
 			data-side={side}
-			className="inline-flex items-center gap-0.5 rounded-control bg-[color-mix(in_oklab,var(--side)_16%,transparent)] px-1 py-0.5 text-(--side)"
+			className={`inline-flex items-center rounded-control bg-[color-mix(in_oklab,var(--side)_16%,transparent)] py-0.5 text-(--side) ${tight ? "px-0.5" : "gap-0.5 px-1"}`}
 		>
 			{roles.map((role) => {
 				const down = dead.includes(role);
