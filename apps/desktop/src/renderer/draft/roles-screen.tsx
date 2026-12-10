@@ -192,8 +192,12 @@ function TeamLineup(props: {
 
 function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 	const { t } = useTranslation();
-	const { send } = useDraftSession();
-	const [picks, setPicks] = useState(view[side].picks);
+	const { send, present, presentation } = useDraftSession();
+	// Back from the game plan (#1283): start from the roles already assigned.
+	const [picks, setPicks] = useState<readonly string[]>(() => {
+		const roles = presentation === "roles" ? view[side].roles : undefined;
+		return roles ? ROLES.map((role) => roles[role]) : view[side].picks;
+	});
 	const { options } = useDraftSession();
 	const [pending, setPending] = useState<Role | null>(null);
 	const [swapped, setSwapped] = useState<readonly [Role, Role] | null>(null);
@@ -241,7 +245,8 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 		setSending(true);
 		const roles = Object.fromEntries(ROLES.map((role, i) => [role, picks[i]]));
 		if (!(await send("draft.roles", { team: view[side].team, roles })))
-			setSending(false);
+			return setSending(false);
+		if (presentation === "roles") present(null);
 	};
 
 	return (
@@ -280,10 +285,11 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 
 export function RolesScreen() {
 	const { t } = useTranslation();
-	const { view, options, mine } = useDraftSession();
-	if (view?.phase !== "roles" || !mine) return null;
+	const { view, options, mine, presentation } = useDraftSession();
+	const again = presentation === "roles" && view?.phase === "result";
+	if ((view?.phase !== "roles" && !again) || !view || !mine) return null;
 	const side = view.blue.team === mine ? "blue" : "red";
-	if (view.turn?.team !== mine) {
+	if (!again && view.turn?.team !== mine) {
 		const rival = view[side === "blue" ? "red" : "blue"].team;
 		return (
 			<p role="status" className="text-muted">

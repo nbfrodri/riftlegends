@@ -113,7 +113,7 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 
 ## Plan de partida
 
-Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugiere uno y dice por qué («Tus campeones escalan al final de la partida, así que no hay prisa»).
+Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugiere uno y dice por qué («Tus campeones escalan al final de la partida, así que no hay prisa»). Con «Volver a roles» puedes cambiar el reparto de campeones antes de jugar; al volver al plan se conserva el que habías elegido.
 
 | Palanca | Opciones |
 | --- | --- |

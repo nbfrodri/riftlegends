@@ -45,8 +45,15 @@ import {
  * - `side`: the two confirmed choices, until the user continues.
  * - `match`: the game being replayed (the core has already played it).
  * - `result`: the finished game's result, shown until the user continues.
+ * - `roles`: the roles again, from the game plan and before the game is played (#1283).
  */
-export type Presentation = "side" | "match" | "result";
+export type Presentation = "side" | "match" | "result" | "roles";
+
+/** The plan chosen for a game, kept while the user changes the roles (#1283). */
+export interface PlanDraft {
+	readonly game: number;
+	readonly strategy: TeamStrategy;
+}
 
 /**
  * An AI ban or pick that the core has already made and the board is still
@@ -117,6 +124,9 @@ interface DraftSession {
 	/** The plan chosen on the plan screen, which the match screen sends with `match.play`. */
 	strategy: TeamStrategy | null;
 	setStrategy(strategy: TeamStrategy | null): void;
+	/** The plan being edited on the plan screen while the user is back on the roles (#1283). */
+	planDraft: PlanDraft | null;
+	setPlanDraft(draft: PlanDraft | null): void;
 	presentation: Presentation | null;
 	/** Shows a presentation stage over the core's phase; `null` goes back to it. */
 	present(stage: Presentation | null): void;
@@ -233,6 +243,7 @@ function LoadedSession(props: {
 	const inSeason = season?.inSeason ?? null;
 	const [presentation, present] = useState<Presentation | null>(null);
 	const [strategy, setStrategy] = useState<TeamStrategy | null>(null);
+	const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
 	const [held, setHeld] = useState<{
 		view: DraftView;
 		aiTurn: AiTurnShow | null;
@@ -336,6 +347,8 @@ function LoadedSession(props: {
 						setMine,
 						strategy,
 						setStrategy,
+						planDraft,
+						setPlanDraft,
 						send,
 						presentation,
 						present,
@@ -352,6 +365,7 @@ function LoadedSession(props: {
 			decideAi,
 			mine,
 			strategy,
+			planDraft,
 			send,
 			presentation,
 			onLost,
