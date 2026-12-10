@@ -8,9 +8,10 @@ import {
 import { SCALE } from "../math";
 import { clamp, idiv } from "../math/int";
 import type { ChampionKind } from "./champion-kind";
-import { damageWeights, splitDamage } from "./damage";
+import { damageWeights, performance, playerDamage, teamDamage } from "./damage";
 import { trackDown } from "./dead-passive";
 import { farmed, laneFarmByRole, paidByRole, type Slot } from "./economy";
+import type { Form } from "./form";
 import { per30, rate, share } from "./rating";
 import { minuteOf } from "./state";
 import { visionScore } from "./vision";
@@ -25,6 +26,8 @@ interface SideTeam {
 	readonly kinds: Readonly<Record<Role, ChampionKind | null>>;
 	/** The `vision` attribute (0–100) of each role's player. */
 	readonly vision: Readonly<Record<Role, number>>;
+	/** Each player's form of the day, for his damage (#1132). */
+	readonly form: Form;
 }
 
 export interface Teams {
@@ -48,12 +51,6 @@ export interface PlayerStats {
 	rating: number;
 }
 
-// Estimate damage from kills, assists, deaths, fights and sieges (more for
-// winners), plus a flat amount per minute for farm and objectives.
-const DAMAGE = { kill: 1500, assist: 600, death: 300, won: 500, lost: 250 };
-const DAMAGE_PER_MINUTE = 150;
-const FIGHTS = new Set(["fight", "siege"]);
-
 const OBJECTIVES = new Set(["dragon", "herald", "baron", "elder"]);
 const PRESSURE = new Set(["lane", "tower"]);
 const isVisionZone = (zone: string) =>
@@ -71,7 +68,6 @@ interface Line {
 	kills: number;
 	deaths: number;
 	assists: number;
-	damage: number;
 }
 
 /**
@@ -80,7 +76,7 @@ interface Line {
  * and the rest pay the five; the passive income goes by role farm share.
  */
 export function trackPlayerStats(
-	teams: Readonly<Record<Side, Pick<SideTeam, "players" | "kinds">>>,
+	teams: Readonly<Record<Side, Pick<SideTeam, "players" | "kinds" | "form">>>,
 	rules: MatchContent["rules"],
 ) {
 	const slots = SIDES.flatMap((side) =>
@@ -90,7 +86,7 @@ export function trackPlayerStats(
 	const slotOf = new Map<string, Slot>();
 	const sideOf = new Map<string, Side>();
 	for (const { player, side, role } of slots) {
-		lines.set(player, { kills: 0, deaths: 0, assists: 0, damage: 0 });
+		lines.set(player, { kills: 0, deaths: 0, assists: 0 });
 		sideOf.set(player, side);
 		slotOf.set(player, { side, index: ROLES.indexOf(role) });
 	}
@@ -147,27 +143,12 @@ export function trackPlayerStats(
 			// In a fight both sides can score: a kill is its killer's side's.
 			teamKills[sideOf.get(k.killer) ?? winner] += 1;
 			const killer = lines.get(k.killer);
-			if (killer) {
-				killer.kills += 1;
-				killer.damage += DAMAGE.kill;
-			}
+			if (killer) killer.kills += 1;
 			const victim = lines.get(k.victim);
-			if (victim) {
-				victim.deaths += 1;
-				victim.damage += DAMAGE.death;
-			}
+			if (victim) victim.deaths += 1;
 			for (const id of k.assists) {
 				const helper = lines.get(id);
-				if (helper) {
-					helper.assists += 1;
-					helper.damage += DAMAGE.assist;
-				}
-			}
-		}
-		if (FIGHTS.has(event.kind)) {
-			for (const { player, side } of slots) {
-				const line = lines.get(player) as Line;
-				line.damage += side === winner ? DAMAGE.won : DAMAGE.lost;
+				if (helper) helper.assists += 1;
 			}
 		}
 	};
@@ -193,18 +174,33 @@ export function trackPlayerStats(
 		const lost = down.through(minutes);
 		// The economy pays the whole last minute; the farm counts what was played.
 		const unplayed = down.upIn(seconds, minutes * 60);
+		// The team's pro damage for its box score, by each player's line (#1132).
 		const bySide = Object.fromEntries(
-			SIDES.map((side) => [
-				side,
-				splitDamage(
-					ROLES.map(
-						(role) =>
-							(lines.get(teams[side].players[role]) as Line).damage +
-							DAMAGE_PER_MINUTE * minutes,
+			SIDES.map((side) => {
+				const own = ROLES.map(
+					(role) => lines.get(teams[side].players[role]) as Line,
+				);
+				const box = {
+					kills: teamKills[side],
+					deaths: own.reduce((n, l) => n + l.deaths, 0),
+					assists: own.reduce((n, l) => n + l.assists, 0),
+				};
+				return [
+					side,
+					playerDamage(
+						teamDamage(seconds, box, teams[side].form.team),
+						damageWeights(teams[side].kinds, seconds),
+						ROLES.map((role, i) =>
+							performance(role, teams[side].kinds[role], {
+								kills: (own[i] as Line).kills,
+								assists: (own[i] as Line).assists,
+								teamKills: teamKills[side],
+								form: teams[side].form.players[role],
+							}),
+						),
 					),
-					damageWeights(teams[side].kinds, seconds),
-				),
-			]),
+				];
+			}),
 		) as Record<Side, number[]>;
 		return slots.map((slot) => {
 			const i = ROLES.indexOf(slot.role);
