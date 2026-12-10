@@ -12,7 +12,12 @@ import { Worker } from "node:worker_threads";
 /** Bytes per write of a copy; each is synced before the next. */
 const PART = 1024 * 1024;
 
-/** How long the worker's connection waits for a lock of the core's (ms). */
+/**
+ * How long the worker's connection waits for a lock of the core's (ms). Past
+ * it the copy fails with SQLITE_BUSY like any other failed copy: it goes to
+ * `onCopyError` and the next month copies again. The core is not to blame,
+ * nor the disk, so it is not a save failure the player is told about.
+ */
 const LOCK_TIMEOUT = 5_000;
 
 /**

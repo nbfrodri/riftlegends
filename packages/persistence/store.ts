@@ -292,10 +292,11 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 	playerStats: (players) => readPlayerStats(db, players),
 	trajectoryRows: () => readTrajectoryRows(db),
-	copy: (path) => {
+	// Async, so a career with no file rejects like any other failed copy.
+	copy: async (path) => {
 		const career = db.location();
 		if (career === null) throw new Error("The career has no file to copy");
-		return copyPaced(career, path);
+		await copyPaced(career, path);
 	},
 	close: () => close(db),
 });
