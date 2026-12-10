@@ -20,6 +20,9 @@ export interface PoolsTeam {
 
 const KINDS = ["main", "secondary"] as const;
 
+/** Mains and secondary champions differ by the tone of their cell. */
+const TONE = { main: "bg-surface", secondary: "bg-surface/40" } as const;
+
 /**
  * One champion of a player's pool: the pool tile's portrait, frame and
  * unavailable state (#417) at icon size, with its mastery. A click selects it
@@ -51,7 +54,7 @@ const PoolEntry = memo(function PoolEntry(props: {
 				aria-disabled={unavailable ? true : undefined}
 				aria-label={reason ? `${label}. ${reason}` : label}
 				onClick={() => !unavailable && props.onSelect(id)}
-				className={`press group relative flex size-[clamp(40px,5.4vh,64px)] shrink-0 [&_[role=img]]:text-[clamp(14px,2.3vh,22px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+				className={`press group relative flex size-(--pool-tile) shrink-0 [&_[role=img]]:text-[clamp(11px,calc(var(--pool-tile)*0.42),20px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
 			>
 				<ChampionPortrait
 					id={id}
@@ -95,9 +98,10 @@ export const PlayerPools = memo(function PlayerPools(props: {
 		() => new Map(props.champions.map((c) => [c.id, c])),
 		[props.champions],
 	);
-	const head = "font-bold text-[11px] text-muted uppercase";
 	return (
-		<div className="mb-[9px] min-h-0 flex-1 scroll-edge-[15px]">
+		// The tile fits two lines of champions per player in the height and three
+		// per line in the width.
+		<div className="mb-[9px] min-h-0 flex-1 scroll-edge-[15px] [--pool-tile:clamp(22px,min(calc((100cqh-114px)/10),calc(((100cqw-16px)/2-114px)/5)),44px)] [container-type:size]">
 			<div className="grid h-full min-h-fit grid-cols-2 gap-x-4">
 				{props.teams.map((team, index) => (
 					<section
@@ -120,35 +124,39 @@ export const PlayerPools = memo(function PlayerPools(props: {
 								{t(index === 0 ? "draft.side.blue" : "draft.side.red")}
 							</span>
 						</div>
+						<p
+							aria-hidden
+							className="flex items-center gap-3 px-1 pb-1 font-bold text-[10px] text-muted uppercase"
+						>
+							{KINDS.map((kind) => (
+								<span key={kind} className="flex items-center gap-1">
+									<span className={`size-2 ${TONE[kind]}`} />
+									{t(`draft.board.pool.${kind}`)}
+								</span>
+							))}
+						</p>
 						<table
 							aria-label={team.name}
-							className="w-full flex-1 border-separate border-spacing-0"
+							className="w-full flex-1 border-separate border-spacing-y-1"
 						>
-							<thead>
+							<thead className="sr-only">
 								<tr>
+									<th scope="col">{t("draft.board.pools.player")}</th>
 									{KINDS.map((kind) => (
-										<th
-											key={kind}
-											scope="col"
-											className={`${head} px-2 pb-0 text-left`}
-										>
+										<th key={kind} scope="col">
 											{t(`draft.board.pool.${kind}`)}
 										</th>
 									))}
 								</tr>
 							</thead>
-							{[...team.players]
-								.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
-								.map((player) => (
-									<tbody key={player.id}>
-										<tr aria-hidden>
-											<td colSpan={KINDS.length} className="h-1 p-0" />
-										</tr>
-										<tr>
+							<tbody>
+								{[...team.players]
+									.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
+									.map((player) => (
+										<tr key={player.id}>
 											<th
 												scope="row"
-												colSpan={KINDS.length}
-												className="bg-surface/50 px-2 pt-px text-left font-normal"
+												className="w-[82px] max-w-[82px] bg-surface/50 px-1.5 py-0.5 text-left font-normal"
 											>
 												<span className="sr-only">
 													{t("draft.board.player", {
@@ -162,19 +170,17 @@ export const PlayerPools = memo(function PlayerPools(props: {
 													className="flex min-w-0 items-center gap-1.5"
 												>
 													<GameRoleIcon role={player.role} size={16} />
-													<span className="truncate font-semibold text-[13px] text-text leading-none">
+													<span className="truncate font-semibold text-[12px] text-text leading-none">
 														{player.handle}
 													</span>
 												</span>
 											</th>
-										</tr>
-										<tr>
 											{KINDS.map((kind) => (
 												<td
 													key={kind}
-													className="bg-surface/50 px-2 pb-1 align-middle"
+													className={`${TONE[kind]} px-1 py-0.5 align-middle ${kind === "main" ? "w-px" : ""}`}
 												>
-													<span className="flex flex-wrap gap-1">
+													<span className="flex flex-wrap gap-0.5">
 														{player.pool.map(
 															({ champion, kind: of, mastery }) => {
 																const known = byId.get(champion);
@@ -199,8 +205,8 @@ export const PlayerPools = memo(function PlayerPools(props: {
 												</td>
 											))}
 										</tr>
-									</tbody>
-								))}
+									))}
+							</tbody>
 						</table>
 					</section>
 				))}

@@ -264,7 +264,7 @@ describe("pools tab on the board (#868)", () => {
 		expect(within(panel).getAllByRole("rowheader")).toHaveLength(10);
 		const row = within(panel)
 			.getByRole("rowheader", { name: /Shoal Mid$/ })
-			.closest("tbody") as HTMLElement;
+			.closest("tr") as HTMLElement;
 		const entry = () =>
 			within(row).getByRole("button", { name: new RegExp(`^${target.name},`) });
 		expect(entry().hasAttribute("aria-disabled")).toBe(false);

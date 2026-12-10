@@ -468,6 +468,6 @@ test("the Pools tab uses the whole central panel", async ({
 		expect(m.horizontal, where).toBeLessThanOrEqual(0);
 		expect(m.cut, where).toBe(0);
 		expect(m.fill, where).toBeGreaterThanOrEqual(0.95);
-		expect(m.minTile, where).toBeGreaterThanOrEqual(40);
+		expect(m.minTile, where).toBeGreaterThanOrEqual(26);
 	}
 });

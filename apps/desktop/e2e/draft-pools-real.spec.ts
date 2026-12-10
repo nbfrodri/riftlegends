@@ -81,6 +81,6 @@ test("the Pools tab fits the real teams' pools", async ({
 		expect(m.players, where).toBe(10);
 		expect(m.scroll, where).toBeLessThanOrEqual(0);
 		expect(m.lastBottom, where).toBeLessThanOrEqual(m.bottom + 1);
-		expect(m.tile, where).toBeGreaterThanOrEqual(size.width === 1280 ? 32 : 40);
+		expect(m.tile, where).toBeGreaterThanOrEqual(size.width === 1280 ? 26 : 30);
 	}
 });
