@@ -5,11 +5,12 @@ import { max, roundHalfEven } from "../math/int";
 export type StatBetter = "high" | "low" | "neutral";
 
 /**
- * How to read a derived stat. `scale` is what one unit is worth: 1 is a whole
- * number, 10 tenths and 10,000 a share (2,345 is 23.45 %).
+ * How to read a derived stat. `scale` is the units in 1: 1 is a whole number,
+ * 10 tenths and 100 hundredths, all shown as plain numbers. 10,000 is a share
+ * shown as a percentage (2,345 is 23.45 %).
  */
 export interface StatDefinition {
-	readonly scale: 1 | 10 | 10_000;
+	readonly scale: 1 | 10 | 100 | 10_000;
 	readonly better: StatBetter;
 }
 
@@ -24,6 +25,7 @@ export interface DerivedStat {
 
 const whole = { scale: 1, better: "high" } as const;
 const tenths = { scale: 10, better: "high" } as const;
+const hundredths = { scale: 100, better: "high" } as const;
 const share = { scale: 10_000, better: "high" } as const;
 
 /** The player stats of plan 42, §3.4. */
@@ -44,12 +46,13 @@ export const PLAYER_STATS = {
 	killParticipation: share,
 	deathShare: { scale: 10_000, better: "low" },
 	soloKills: whole,
-	soloKillsPerGame: share,
+	soloKillsPerGame: hundredths,
 	firstBloodRate: share,
 	vspm: tenths,
-	wpm: tenths,
-	wcpm: tenths,
-	cwpm: tenths,
+	// Wards per minute in hundredths (user decision, 10-12).
+	wpm: hundredths,
+	wcpm: hundredths,
+	cwpm: hundredths,
 } as const satisfies Record<string, StatDefinition>;
 
 export type PlayerStat = keyof typeof PLAYER_STATS;
@@ -91,8 +94,8 @@ export function derivePlayerStats(
 	const perGame = (n: number, scale: number, games: number) =>
 		ratio(n, scale, games, games);
 	const perMinute = (n: number) => ratio(n, 600, s.seconds, s.games);
-	const perDetailedMinute = (n: number) =>
-		ratio(n, 600, s.detailedSeconds, s.detailedGames);
+	const wardsPerMinute = (n: number) =>
+		ratio(n, 6_000, s.detailedSeconds, s.detailedGames);
 	const of = (n: number, total: number, sample = s.games) =>
 		ratio(n, 10_000, total, sample);
 	const takedowns = s.kills + s.assists;
@@ -104,7 +107,7 @@ export function derivePlayerStats(
 		csd15: perGame(s.csDiff15, 10, s.games15),
 		xpd15: perGame(s.xpDiff15, 1, s.games15),
 		gpm: perMinute(s.gold),
-		cspm: perDetailedMinute(s.cs),
+		cspm: ratio(s.cs, 600, s.csSeconds, s.csGames),
 		goldShare: of(s.gold, s.teamGold),
 		dpm: perMinute(s.damage),
 		damageShare: of(s.damage, s.teamDamage),
@@ -113,16 +116,16 @@ export function derivePlayerStats(
 		killParticipation: of(takedowns, s.teamKills),
 		deathShare: of(s.deaths, s.teamDeaths),
 		soloKills: ratio(s.soloKills, 1, 1, s.detailedGames),
-		soloKillsPerGame: perGame(s.soloKills, 10_000, s.detailedGames),
+		soloKillsPerGame: perGame(s.soloKills, 100, s.detailedGames),
 		firstBloodRate: perGame(
 			s.firstBloodKills + s.firstBloodAssists,
 			10_000,
 			s.detailedGames,
 		),
 		vspm: perMinute(s.vision),
-		wpm: perDetailedMinute(s.wardsPlaced),
-		wcpm: perDetailedMinute(s.wardsCleared),
-		cwpm: perDetailedMinute(s.controlWards),
+		wpm: wardsPerMinute(s.wardsPlaced),
+		wcpm: wardsPerMinute(s.wardsCleared),
+		cwpm: wardsPerMinute(s.controlWards),
 	};
 }
 
@@ -142,7 +145,7 @@ export function deriveTeamStats(
 			s.dragons,
 			10_000,
 			s.dragons + s.dragonsAgainst,
-			s.games,
+			s.dragonGames,
 		),
 		averageDuration: ratio(s.seconds, 1, s.games, s.games),
 	};

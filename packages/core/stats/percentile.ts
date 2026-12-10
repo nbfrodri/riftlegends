@@ -1,17 +1,13 @@
 import { idiv } from "../math/int";
-import type { StatBetter } from "./derive";
+import type { DerivedStat, StatBetter } from "./derive";
 
-/** Games a player needs to rank and to show in the leaders (plan 42, P3). */
+/**
+ * Games a stat's sample needs to rank and to show in the leaders (plan 42,
+ * P3). Each stat counts its own sample: CSPM needs 8 games with CS.
+ */
 export const MIN_GAMES = 8;
 /** Players with `MIN_GAMES` a cohort needs before anyone gets a percentile. */
 export const MIN_COHORT = 5;
-
-/** One player of a cohort: same role, league and season (plan 42, §3.4). */
-export interface CohortEntry {
-	readonly games: number;
-	/** The derived figure the player sees, or `null` if it has none. */
-	readonly value: number | null;
-}
 
 /**
  * Where a player ranks in a cohort of `cohort` players with `MIN_GAMES`, from
@@ -21,31 +17,33 @@ export type Percentile =
 	| { readonly percentile: number; readonly cohort: number }
 	| {
 			readonly percentile: null;
-			readonly reason: "no-data" | "few-games" | "small-cohort";
+			readonly reason: "neutral" | "no-data" | "few-games" | "small-cohort";
 			readonly cohort: number;
 	  };
 
 /**
- * The percentile of each entry, in the same order. A neutral stat ranks like
- * one that is better high. Ties share a percentile, and the order of the
- * entries does not matter (P4, P5):
+ * The percentile of each player of a cohort (same role, league and season),
+ * in the same order. A neutral stat has none (user decision, 10-12). Ties
+ * share a percentile, and the order of the entries does not matter (P4, P5):
  * `P = idiv(100 × (2 × below + equal − 1), 2 × (n − 1))`, `equal` counting the
  * player.
  */
 export function percentiles(
 	better: StatBetter,
-	entries: readonly CohortEntry[],
+	entries: readonly DerivedStat[],
 ): Percentile[] {
 	const sign = better === "low" ? -1 : 1;
 	const ranked: number[] = [];
-	for (const { games, value } of entries) {
-		if (value !== null && games >= MIN_GAMES) ranked.push(sign * value);
+	for (const { value, sample } of entries) {
+		if (value !== null && sample >= MIN_GAMES) ranked.push(sign * value);
 	}
 	const n = ranked.length;
-	return entries.map(({ games, value }): Percentile => {
+	return entries.map(({ value, sample }): Percentile => {
+		if (better === "neutral")
+			return { percentile: null, reason: "neutral", cohort: n };
 		if (value === null)
 			return { percentile: null, reason: "no-data", cohort: n };
-		if (games < MIN_GAMES)
+		if (sample < MIN_GAMES)
 			return { percentile: null, reason: "few-games", cohort: n };
 		if (n < MIN_COHORT)
 			return { percentile: null, reason: "small-cohort", cohort: n };

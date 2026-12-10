@@ -33,10 +33,13 @@ export const statSums = z
 		teamDeaths: total,
 		teamGold: total,
 		teamDamage: total,
-		// Detail: only games that carry the fields of plan 42 (R2).
+		// CS: games that know it. Real LPL games have CS but no timeline.
+		csGames: total,
+		csSeconds: total,
+		cs: total,
+		// Detail: games with the fields of plan 42 (R2) or a Riot timeline.
 		detailedGames: total,
 		detailedSeconds: total,
-		cs: total,
 		damageTaken: total,
 		teamDamageTaken: total,
 		soloKills: total,
@@ -60,7 +63,9 @@ export const statSums = z
 			["wins", "games"],
 			["detailedGames", "games"],
 			["detailedSeconds", "seconds"],
-			["games10", "games"],
+			["csGames", "games"],
+			["csSeconds", "seconds"],
+			["games10", "detailedGames"],
 			["games15", "games10"],
 		]),
 		LIMIT,
@@ -81,6 +86,8 @@ export const teamStatSums = z
 		firstBarons: total,
 		dragons: total,
 		dragonsAgainst: total,
+		/** Games that say how many dragons each side took. */
+		dragonGames: total,
 		/** Games that say who took each first; the rates divide by them. */
 		detailedGames: total,
 	})
@@ -88,6 +95,7 @@ export const teamStatSums = z
 		atMost([
 			["wins", "games"],
 			["detailedGames", "games"],
+			["dragonGames", "games"],
 			["firstBloods", "detailedGames"],
 			["firstTowers", "detailedGames"],
 			["firstDragons", "detailedGames"],
