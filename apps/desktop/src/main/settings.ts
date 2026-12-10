@@ -63,9 +63,30 @@ type SettingsWindow = Pick<
 > & {
 	webContents: Pick<
 		BrowserWindow["webContents"],
-		"mainFrame" | "send" | "on" | "setZoomFactor" | "reload"
+		| "mainFrame"
+		| "send"
+		| "on"
+		| "setZoomFactor"
+		| "reload"
+		| "setVisualZoomLevelLimits"
+		| "toggleDevTools"
 	>;
 };
+
+type KeyInput = Pick<
+	Electron.Input,
+	"key" | "shift" | "control" | "alt" | "meta"
+>;
+
+const isDevToolsKey = ({ key, control, meta, shift }: KeyInput) =>
+	key === "F12" ||
+	((control || meta) && shift && ["i", "j", "c"].includes(key.toLowerCase()));
+
+/** Reload and the browser zoom, which would skip the interface scale (#1325). */
+const isBrowserKey = ({ key, control, meta }: KeyInput) =>
+	key === "F5" ||
+	((control || meta) &&
+		(key.toLowerCase() === "r" || ["=", "+", "-", "_", "0"].includes(key)));
 
 /**
  * `settings:get` and `settings:set` for the main frame, F11 to switch full
@@ -73,7 +94,9 @@ type SettingsWindow = Pick<
  * close. `workArea` is the work area of the screen the window is on. On a
  * `tiling` desktop the compositor's tiling looks maximized, so maximized is
  * neither saved nor restored there (#787). A window that opened hidden shows
- * once its page has painted (#933).
+ * once its page has painted (#933). A `packaged` build blocks the browser
+ * shortcuts (reload, zoom and DevTools); with `devTools` its keys open them
+ * (#1325).
  */
 export function registerSettings(
 	window: SettingsWindow,
@@ -83,11 +106,15 @@ export function registerSettings(
 		settings,
 		workArea,
 		tiling = false,
+		packaged = false,
+		devTools = true,
 	}: {
 		file: string;
 		settings: MainSettings;
 		workArea: () => Rectangle;
 		tiling?: boolean;
+		packaged?: boolean;
+		devTools?: boolean;
 	},
 ) {
 	revealWindow(window, settings.window.maximized && !tiling);
@@ -176,7 +203,17 @@ export function registerSettings(
 		});
 	}
 
+	if (packaged) window.webContents.setVisualZoomLevelLimits(1, 1);
 	window.webContents.on("before-input-event", (event, input) => {
+		if (packaged && input.type === "keyDown" && isDevToolsKey(input)) {
+			event.preventDefault();
+			if (devTools && !input.isAutoRepeat) window.webContents.toggleDevTools();
+			return;
+		}
+		if (packaged && isBrowserKey(input)) {
+			event.preventDefault();
+			return;
+		}
 		if (
 			input.type !== "keyDown" ||
 			input.key !== "F11" ||
