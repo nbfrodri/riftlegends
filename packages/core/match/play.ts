@@ -1,13 +1,31 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import {
+	type MatchEvent,
+	ROLES,
+	type Role,
+	type Side,
+} from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
+import { levelIn } from "./experience";
 import { decisive } from "./explain";
+import { itemsIn } from "./items";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "./loop";
 import { multikillsOf } from "./multikills";
 import { type Contest, summarize } from "./profile";
-import { createMatch, type MatchSetup } from "./state";
+import { createMatch, type MatchSetup, type MatchState } from "./state";
 import { playerStats } from "./stats";
 
 const SIDES: readonly Side[] = ["blue", "red"];
+
+/** A player's level and items as the game ends (#338). */
+function progressOf(state: MatchState, player: string) {
+	const slot = state.context.slots.get(player);
+	if (!slot) return {};
+	const role = ROLES[slot.index] as Role;
+	return {
+		level: levelIn(state, slot.side, role),
+		items: [...itemsIn(state, slot.side, role)],
+	};
+}
 
 /** The contest each kind of event belongs to, for adaptation (F12). */
 const CONTEST_OF: Record<MatchEvent["kind"], Contest> = {
@@ -74,7 +92,9 @@ export function playGame(setup: MatchSetup) {
 			game: setup.game,
 			winner,
 			duration,
-			players: playerStats(indexed, teams, setup.match.rules, duration),
+			players: playerStats(indexed, teams, setup.match.rules, duration).map(
+				(line) => ({ ...line, ...progressOf(state, line.player) }),
+			),
 			decisive: swings,
 			multikills: multikillsOf(events),
 		},

@@ -107,3 +107,34 @@ test("#649: the user's series detail is the series the user played", () => {
 			client.query("match.view", { game }),
 		);
 });
+
+test("#1174: a stored series shows the CS of its facts, not the CS it saved", () => {
+	const client = core();
+	const { id } = playUserSeries(client);
+	const state = client.state();
+	const season = state.season;
+	const record = season?.records.get(id);
+	if (!season || !record?.timeline) throw new Error("record");
+	const views = record.games.map((_, i) =>
+		client.query("match.view", { game: i + 1 }),
+	);
+	// A career saved before #1174 kept a cosmetic CS in every snapshot.
+	const legacy = {
+		...record.timeline,
+		maps: record.timeline.maps.map((snapshots) =>
+			snapshots.map((snapshot) => ({
+				...snapshot,
+				players: snapshot.players.map((p) => ({ ...p, cs: p.cs + 7 })),
+			})),
+		),
+	};
+	const saved = {
+		...state,
+		season: {
+			...season,
+			records: new Map(season.records).set(id, { ...record, timeline: legacy }),
+		},
+	};
+	for (const [i, view] of views.entries())
+		expect(seriesMatch(saved, { series: id, game: i + 1 })).toEqual(view);
+});

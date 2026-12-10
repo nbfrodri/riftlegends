@@ -27,13 +27,13 @@ export function Participant({
 		<span className="inline-flex items-center gap-1 align-middle">
 			<GameRoleIcon
 				role={player.role}
-				size={16}
+				size={20}
 				label={t(`draft.roles.role.${player.role}`)}
 			/>
 			<ChampionPortrait
 				id={player.champion}
 				label={player.championName}
-				size="compact"
+				size="line"
 			/>
 			<b data-side={player.side} className="text-(--side)">
 				{player.handle}

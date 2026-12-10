@@ -1,4 +1,4 @@
-import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
@@ -8,7 +8,7 @@ import { lazy } from "../test/lazy";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { ASSIST_WINDOW } from "./contests/fights";
 import { kill } from "./contests/lane";
-import { levelAt, respawnTime } from "./death-timer";
+import { respawnTime } from "./death-timer";
 import { farmed } from "./economy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
@@ -39,14 +39,24 @@ describe("D2 · every kill sets when the victim comes back (#528)", () => {
 	it("is the wiki formula at the victim's level and second of death", () => {
 		let kills = 0;
 		for (const seed of SEEDS) {
-			const { state, events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
-			const roles = rolesOf(state);
+			const { events, snapshots } = playMatch(
+				matchSetup({ seed }),
+				MATCH_CONTESTS,
+			);
 			for (const event of events) {
+				// The victim's level is the one he had as the minute began, or
+				// more from the kills of that minute (#338).
+				const levels = (minute: number, player: string) =>
+					snapshots[minute]?.players.find((p) => p.player === player)?.level ??
+					1;
 				for (const k of event.kills) {
-					const role = roles.get(k.victim)?.role as Role;
 					const at = killSecond(event, k.fightSecond);
-					const level = levelAt(rules.levelCurve, role, at);
-					expect(k.respawnAt).toBe(respawnTime(rules.deathTimer, level, at));
+					const from = levels(event.minute - 1, k.victim);
+					const to = levels(event.minute, k.victim);
+					const times = Array.from({ length: to - from + 1 }, (_, i) =>
+						respawnTime(rules.deathTimer, from + i, at),
+					);
+					expect(times).toContain(k.respawnAt);
 					kills++;
 				}
 			}
@@ -95,8 +105,10 @@ describe("D3 · victims, killers and assistants are always alive (#528)", () => 
 			const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
 			// The span each player is down: from the death to the return.
 			const down = new Map<string, [number, number][]>();
+			const spanAt = (player: string, at: number) =>
+				(down.get(player) ?? []).find(([from, to]) => from <= at && at < to);
 			const isDown = (player: string, at: number) =>
-				(down.get(player) ?? []).some(([from, to]) => from <= at && at < to);
+				spanAt(player, at) !== undefined;
 			for (const event of events) {
 				for (const k of event.kills) {
 					const at = killSecond(event, k.fightSecond);
@@ -105,12 +117,14 @@ describe("D3 · victims, killers and assistants are always alive (#528)", () => 
 							false,
 						);
 					}
-					// An assistant who died up to ASSIST_WINDOW seconds ago still assists.
+					// An assistant who died up to ASSIST_WINDOW seconds ago still
+					// assists: the death he is in, if any, is that recent.
 					for (const who of k.assists) {
+						const [died] = spanAt(who, at) ?? [at];
 						expect(
-							isDown(who, at) && isDown(who, at - ASSIST_WINDOW - 1),
+							at - died,
 							`seed ${seed}, ${who} at ${at}`,
-						).toBe(false);
+						).toBeLessThanOrEqual(ASSIST_WINDOW);
 					}
 					down.set(k.victim, [
 						...(down.get(k.victim) ?? []),

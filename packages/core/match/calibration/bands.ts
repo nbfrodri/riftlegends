@@ -1,6 +1,8 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
+import { levelRows } from "./levels";
 import {
+	CS_PER_MINUTE,
 	K20_MARGIN2_SPANS,
 	KILL_SHARE,
 	PARTICIPATION,
@@ -52,7 +54,7 @@ function k20Margins(games: readonly Game[]) {
 	});
 }
 
-/** The bands of plan 38 §4 (K2, K4, K6, K11, K16, K19, K20, K21) and K35's soul and elder on a sample. */
+/** The bands of plan 38 §4 (K2, K4, K6, K11, K16, K19, K20, K21), K35's soul and elder, K41 and K42 on a sample. */
 export function bandRows(games: readonly Game[]): BandRow[] {
 	const rows: BandRow[] = [];
 	const minutes = games.map((g) => g.minutes);
@@ -244,7 +246,6 @@ export function bandRows(games: readonly Game[]): BandRow[] {
 			holds: gap(dead, k21.nexus.bp / 100) <= 10,
 		},
 	);
-
 	const k35 = timelines.bands.k35;
 	for (const kind of ["soul", "elder"] as const) {
 		const share = rate(games, (g) => g.objectives[kind]) * 100;
@@ -253,6 +254,30 @@ export function bandRows(games: readonly Game[]): BandRow[] {
 			measured: f(share),
 			limit: "pro within 8 pp",
 			holds: gap(share, k35[kind].bp / 100) <= 8,
+		});
+	}
+	const lines = games.flatMap((g) => g.teams);
+	for (const role of ROLES) {
+		const values = lines.map((t) => t.line[role].csPerMinute);
+		const mean = values.reduce((a, b) => a + b, 0) / (values.length || 1);
+		const [pro, p10, p90] = CS_PER_MINUTE[role];
+		const got = [mean, at(values, 0.1), at(values, 0.9)];
+		rows.push({
+			band: `K42 ${role} CS per minute (mean, P10, P90; pro ${pro})`,
+			measured: got.map((v) => f(v, 2)).join(" / "),
+			limit: `mean within 5 %, ${p10} to ${p90}`,
+			holds:
+				gap(mean, pro) / pro <= 0.05 &&
+				(got[1] ?? 0) >= p10 &&
+				(got[2] ?? 0) <= p90,
+		});
+	}
+	for (const level of levelRows(games)) {
+		rows.push({
+			band: `K41 ${level.role} level at ${level.minute} min (pro ${level.pro})`,
+			measured: String(level.sim),
+			limit: "pro within 1",
+			holds: gap(level.sim, level.pro) <= 1,
 		});
 	}
 	return rows;

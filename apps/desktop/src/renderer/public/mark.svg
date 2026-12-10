@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 9 52 46" width="52" height="46" role="img" aria-label="Rift Legends">
+	<title>Rift Legends</title>
+	<!-- Solo las piezas de Pulso, sin el fondo, para el menú principal y la pantalla de carga. -->
+	<defs>
+		<path id="piece" d="M7 27.24 A3 3 0 0 1 7.88 25.12 L22.12 10.88 A3 3 0 0 1 24.24 10 L32.76 10 A3 3 0 0 1 34.88 15.12 L26.94 23.06 A3 3 0 0 0 27.72 27.86 L28.47 28.23 A3 3 0 0 1 29.35 32.93 L15.12 48.66 A3 3 0 0 1 10.77 48.77 L7.88 45.88 A3 3 0 0 1 7 43.76 Z"/>
+	</defs>
+	<use href="#piece" fill="#00e5ff"/>
+	<use href="#piece" fill="#ff2e88" transform="rotate(180 32 32)"/>
+</svg>

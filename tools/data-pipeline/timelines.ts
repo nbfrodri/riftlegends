@@ -15,6 +15,7 @@ import {
 import { lanePressureRows, serializeLanePressure } from "./lane-pressure.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
+import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import { bp, percentile, spread } from "./timeline-stats.ts";
 
@@ -284,6 +285,52 @@ function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
 		firstBaron: spread(first.baron),
 		soul: { games: souls, bp: bp(souls, games.length) },
 		elder: { games: elders, bp: bp(elders, games.length) },
+		dragonWait: dragonWaits(games),
+	};
+}
+
+/**
+ * K35 (#1197): seconds each dragon is up, from its spawn (or respawn, the
+ * second the last one fell plus the rules' respawn) until it falls, or until
+ * the game ends if nobody takes it; the first dragon apart from the rest, up
+ * to the soul. `perMinuteBp` is the chance that an up dragon falls within a
+ * minute, `1 - exp(-taken × 60 / upSeconds)`, with a constant rate.
+ */
+function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
+	const { first, respawn } = rules.objectives.dragon;
+	const waits = {
+		first: { taken: 0, upSeconds: 0 },
+		later: { taken: 0, upSeconds: 0 },
+	};
+	for (const game of games) {
+		const dragons = { 100: 0, 200: 0 };
+		let spawn = first;
+		let soul = false;
+		let index = 0;
+		for (const [second, kind, team] of game.objectives) {
+			if (kind !== "dragon" || soul) continue;
+			const wait = index++ === 0 ? waits.first : waits.later;
+			wait.taken++;
+			wait.upSeconds += second > spawn ? second - spawn : 0;
+			spawn = second + respawn;
+			if (++dragons[team] === soulDragons) soul = true;
+		}
+		if (!soul && spawn < game.end)
+			(index === 0 ? waits.first : waits.later).upSeconds += game.end - spawn;
+	}
+	const chance = ({
+		taken,
+		upSeconds,
+	}: {
+		taken: number;
+		upSeconds: number;
+	}) =>
+		upSeconds > 0
+			? Math.round(10_000 * (1 - Math.exp((-taken * 60) / upSeconds)))
+			: 0;
+	return {
+		first: { ...waits.first, perMinuteBp: chance(waits.first) },
+		later: { ...waits.later, perMinuteBp: chance(waits.later) },
 	};
 }
 
@@ -291,6 +338,7 @@ export function aggregate(games: readonly GameDigest[]): {
 	bands: Bands;
 	levelCurve: RealTimelines["levelCurve"];
 	pace: RealTimelines["pace"];
+	base: RealTimelines["base"];
 } {
 	const k19 = {
 		baron: { taken: 0, more: 0, fewer: 0 },
@@ -389,6 +437,55 @@ export function aggregate(games: readonly GameDigest[]): {
 		},
 		levelCurve: levelCurve(games),
 		pace: paceAggregate(games),
+		base: {
+			...baseAggregate(games),
+			firstInhibitor: firstInhibitorDefenders(games),
+		},
+	};
+}
+
+/** Seconds after the winner's first inhibitor within which the game may end. */
+const endWithin = [30, 60] as const;
+
+/**
+ * The winner's first inhibitor (plan 39, §9; #1220): the loser's players
+ * alive when it falls, with the simulation's death timer, and the share of
+ * those games that end within 30 and 60 s.
+ */
+function firstInhibitorDefenders(
+	games: readonly GameDigest[],
+): RealTimelines["base"]["firstInhibitor"] {
+	const rows = Array.from({ length: 6 }, () => ({
+		games: 0,
+		end30: 0,
+		end60: 0,
+	}));
+	let total = 0;
+	for (const game of games) {
+		const taken = game.objectives.find(
+			([, kind, team]) => kind === "inhibitor" && team === game.winner,
+		);
+		if (!taken) continue;
+		const [second] = taken;
+		const loser = other(game.winner);
+		const dead = absences(game).filter(
+			({ pid, from, to }) =>
+				teamOf(pid) === loser && from <= second && second < to,
+		).length;
+		const row = rows[5 - Math.min(5, dead)] as (typeof rows)[number];
+		total++;
+		row.games++;
+		if (game.end - second <= endWithin[0]) row.end30++;
+		if (game.end - second <= endWithin[1]) row.end60++;
+	}
+	return {
+		games: total,
+		byAlive: rows.map((row) => ({
+			games: row.games,
+			bp: bp(row.games, total),
+			end30Bp: bp(row.end30, row.games),
+			end60Bp: bp(row.end60, row.games),
+		})) as RealTimelines["base"]["firstInhibitor"]["byAlive"],
 	};
 }
 
@@ -497,20 +594,11 @@ const lineBuckets = [0, 25, 30, 35, 40] as const;
 function nexusLine(games: readonly GameDigest[]): Bands["k45"] {
 	const all: number[] = [];
 	const byDuration = lineBuckets.map(() => [] as number[]);
-	for (const { objectives, winner, end } of games) {
-		let last = -1;
-		objectives.forEach(([, kind, team], index) => {
-			if (kind === "inhibitor" && team === winner) last = index;
-		});
-		const inhibitor = objectives[last];
-		if (!inhibitor) continue;
-		const between = objectives.slice(last + 1);
-		if (
-			between.length !== 2 ||
-			!between.every(([, kind, team]) => kind === "tower" && team === winner)
-		)
-			continue;
-		const seconds = end - inhibitor[0];
+	for (const game of games) {
+		const line = cleanNexusLine(game);
+		if (!line) continue;
+		const { end } = game;
+		const seconds = end - line[0];
 		all.push(seconds);
 		const bucket = lineBuckets.filter((from) => end >= from * 60).length - 1;
 		byDuration[bucket]?.push(seconds);

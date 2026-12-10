@@ -17,8 +17,14 @@ import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
+import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
-import { fightOutcomes, objectiveTimes, structureTakes } from "./takes";
+import {
+	deathTimes,
+	fightOutcomes,
+	objectiveTimes,
+	structureTakes,
+} from "./takes";
 
 const POOL = Array.from({ length: 10 }, (_, i) => `c${i}`);
 const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
@@ -33,6 +39,7 @@ const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
 	) as MatchSetup["blue"]["roles"],
 });
 type Pool = "control" | "packaged" | "real-champions" | "real";
+const laneOf = (role: Role) => (role === "support" ? "bot" : role);
 const primaryPools = (draft: typeof packagedDraftContent) =>
 	ROLES.map((role) =>
 		draft.champions
@@ -47,7 +54,7 @@ const opening = {
 	results: [],
 } as const;
 
-function setup(
+export function setup(
 	seed: number,
 	draft: MatchSetup["draft"],
 	match: MatchContent,
@@ -177,6 +184,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				for (const s of ["blue", "red"] as const) at20[s] += e.gold[s];
 		}
 		const seconds = matchDuration(events.at(-1));
+		const ended = snapshots.at(-1)?.players ?? [];
 		const stats = playerStats(
 			events.map((e, i) => ({ ...e, position: i + 1 })),
 			{
@@ -190,21 +198,32 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			const roleOf = new Map(
 				ROLES.map((role) => [state.context[side].players[role], role]),
 			);
-			// Damage per minute (#1132) and vision score per 30 minutes.
-			const zero = {
+			const empty = {
 				kills: 0,
+				deaths: 0,
 				assists: 0,
+				/** Lane trades won in the role's lane (the bot's, for the support). */
+				laneWins: 0,
 				goldShare: 0,
 				damageShare: 0,
+				/** Damage per minute (#1132). */
 				dpm: 0,
 				rating: 0,
+				/** Vision score per 30 minutes. */
 				vision: 0,
+				csPerMinute: 0, // From the map at the nexus' second (#1174).
 			};
 			const line = Object.fromEntries(
-				ROLES.map((role) => [role, { ...zero }]),
-			) as Record<Role, typeof zero>;
+				ROLES.map((role) => [role, { ...empty }]),
+			) as Record<Role, typeof empty>;
 			let kills = 0;
+			for (const e of events.filter((e) => e.kind === "lane"))
+				for (const role of ROLES)
+					if (e.side === side && e.zone === `lane-${laneOf(role)}`)
+						line[role].laneWins++;
 			for (const k of events.flatMap((e) => e.kills)) {
+				const victim = roleOf.get(k.victim);
+				if (victim) line[victim].deaths++;
 				const killer = roleOf.get(k.killer);
 				if (!killer) continue;
 				kills++;
@@ -230,6 +249,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				line[role].dpm = (mine.damage * 60) / seconds;
 				line[role].rating = mine.rating;
 				line[role].vision = (mine.vision * 1800) / seconds;
+				const cs = ended.find((p) => p.player === mine.player)?.cs ?? 0;
+				line[role].csPerMinute = (cs * 60) / seconds;
 			}
 			return { kills, line, kinds: state.context[side].kinds };
 		});
@@ -247,22 +268,13 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const allKills = events.flatMap((e) => e.kills);
 		const firstKill = events.find((e) => e.kills.length > 0);
 		const opening = allKills.find((k) => k.firstBlood);
-		const deaths = events.flatMap((e) =>
-			e.kills.flatMap((k) =>
-				k.respawnAt === undefined
-					? []
-					: [
-							k.respawnAt -
-								((e.minute - 1) * 60 + e.second + (k.fightSecond ?? 0)),
-						],
-			),
-		);
 		return {
 			takes: structureTakes(state, events),
 			pace: paceOf(state, events, snapshots),
 			objectives: objectiveTimes(state, events),
 			...fightOutcomes(state, events),
-			deaths,
+			deaths: deathTimes(events),
+			levels: levelsAt(snapshots),
 			streaks,
 			plays: {
 				/** Minute of the opening kill, and whether it had assistants. */

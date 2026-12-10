@@ -6,10 +6,12 @@ import worlds from "../content/real/formats/worlds.json";
 import internationals from "../content/real/internationals.json";
 import { buildCalendar } from "../index";
 import { abs } from "../math/int";
+import { stageWindows } from "./calendar-windows";
 import type { StageOutcomes } from "./qualification";
 import { type Fixture, roundRobin } from "./round-robin";
 import { buildStageGraph } from "./stage-graph";
 import { type SeasonTeam, type Stage, stageKey } from "./stage-model";
+import { computeStandings } from "./standings";
 
 const window = { startWeek: 0, weeks: 2, matchDays: 7, maxSeriesPerDay: 4 };
 const options = { year: 2026, seed: 42 };
@@ -353,5 +355,414 @@ describe("calendar properties", () => {
 				}
 			}),
 		);
+	});
+});
+
+describe("calendar bounds and replanning", () => {
+	it("reports a cycle formed by league stage order and cross-event qualification", () => {
+		const teams = roster(2);
+		const first = {
+			...leagueStage(teams, { weeks: 1 }, 1, "first"),
+			entrants: {
+				kind: "standing",
+				competition: "cup",
+				stage: "final",
+				from: 1,
+				to: 2,
+			},
+		} satisfies Stage;
+		const second = leagueStage(teams, { startWeek: 1 }, 1, "second");
+		const final = {
+			...leagueStage(teams, { startWeek: 3 }, 1, "final"),
+			entrants: {
+				kind: "standing",
+				competition: "league",
+				stage: "second",
+				from: 1,
+				to: 2,
+			},
+		} satisfies Stage;
+		const formats = [
+			league("league", [first, second]),
+			{ ...league("cup", [final]), kind: "international" },
+		];
+
+		expect(buildCalendar(graph(formats, teams), options)).toEqual({
+			ok: false,
+			error: {
+				code: "invalid-stage-ref",
+				params: { competition: "league", stage: "first" },
+			},
+		});
+	});
+
+	it("reserves each international's full span for its own participants", () => {
+		const teams = roster(4);
+		const cupTeams = teams.slice(0, 2);
+		const finalsTeams = teams.slice(2);
+		const origin = leagueStage(
+			cupTeams,
+			{ startWeek: 3, weeks: 2 },
+			1,
+			"qualifier",
+		);
+		const cup = {
+			...league("cup", [
+				origin,
+				{
+					...leagueStage(cupTeams, { startWeek: 6, weeks: 1 }, 1, "final"),
+					entrants: { kind: "standing", stage: "qualifier", from: 1, to: 2 },
+				},
+			]),
+			kind: "international",
+		};
+		const secondCup = {
+			...league("second-cup", [
+				leagueStage([teams[0] as SeasonTeam, ...finalsTeams], {
+					startWeek: 8,
+					weeks: 1,
+				}),
+			]),
+			kind: "international",
+		};
+
+		const result = stageWindows(
+			graph([cup, secondCup], teams),
+			options.year,
+			new Map(),
+		);
+		expect(
+			result.windows?.get(stageKey({ competition: "cup", stage: "final" })),
+		).toMatchObject({
+			after: new Set([stageKey({ competition: "cup", stage: "qualifier" })]),
+			possibleTeams: new Set(["league-1", "league-2"]),
+			separateQualifiers: false,
+		});
+		expect(result.absences).toEqual(
+			new Map([
+				[
+					"league-1",
+					[
+						{ startDay: 21, endDay: 49 },
+						{ startDay: 56, endDay: 63 },
+					],
+				],
+				["league-2", [{ startDay: 21, endDay: 49 }]],
+				["league-3", [{ startDay: 56, endDay: 63 }]],
+				["league-4", [{ startDay: 56, endDay: 63 }]],
+			]),
+		);
+	});
+
+	it("lets sibling stages run in parallel and makes the next league stage wait for both", () => {
+		const teams = roster(6);
+		const stages = [
+			{
+				...leagueStage(teams.slice(0, 2), {}, 1, "left"),
+				parallelGroup: "qualifiers",
+			},
+			{
+				...leagueStage(teams.slice(2, 4), { startWeek: 1 }, 1, "right"),
+				parallelGroup: "qualifiers",
+			},
+			leagueStage(teams.slice(4), {}, 1, "next"),
+		];
+		const result = stageWindows(
+			graph([league("league", stages)], teams),
+			options.year,
+			new Map(),
+		);
+		const key = (stage: string) => stageKey({ competition: "league", stage });
+
+		expect(result.windows?.get(key("right"))?.after).toEqual(new Set());
+		expect(result.windows?.get(key("next"))?.after).toEqual(
+			new Set([key("left"), key("right")]),
+		);
+		expect(result.absences).toEqual(new Map());
+		const calendar = scheduled(
+			buildCalendar(graph([league("league", stages)], teams), options),
+		);
+		expect(
+			calendar.map(({ ref, series }) => [ref.stage, series[0]?.day]),
+		).toEqual([
+			["left", 0],
+			["right", 7],
+			["next", 8],
+		]);
+	});
+
+	it("reserves the potential qualifiers until the source standings determine the actual teams", () => {
+		const teams = roster(3);
+		const domestic = {
+			...league("league", [leagueStage(teams)]),
+			slots: [
+				{
+					to: "cup",
+					rule: "standing",
+					count: 2,
+					stage: "split",
+					cascade: "next",
+				},
+			],
+		};
+		const cup = {
+			...league("cup", [
+				{
+					...leagueStage(teams.slice(0, 2), { startWeek: 2 }, 1, "opening"),
+					entrants: { kind: "pots", from: ["league"], pots: 2 },
+				},
+			]),
+			kind: "international",
+		};
+		const model = graph([domestic, cup], teams);
+		const key = stageKey({ competition: "cup", stage: "opening" });
+		const pending = stageWindows(model, options.year, new Map());
+		expect(pending.windows?.get(key)).toMatchObject({
+			possibleTeams: new Set(["league-1", "league-2", "league-3"]),
+			separateQualifiers: true,
+		});
+		expect(pending.absences?.has("league-1")).toBe(true);
+
+		const standings = computeStandings({
+			teams: teams.map(({ id }) => id),
+			results: [
+				{ a: "league-2", b: "league-1", winsA: 2, winsB: 0 },
+				{ a: "league-3", b: "league-1", winsA: 2, winsB: 0 },
+			],
+			criteria: ["seriesWins"],
+			cuts: [],
+			rootSeed: options.seed,
+			scope: { competition: 0, season: options.year, stage: 0 },
+		});
+		const resolved = stageWindows(
+			model,
+			options.year,
+			new Map([
+				[stageKey({ competition: "league", stage: "split" }), { standings }],
+			]),
+		);
+		expect(resolved.windows?.get(key)?.possibleTeams).toEqual(
+			new Set(["league-2", "league-3"]),
+		);
+		expect(resolved.absences?.has("league-1")).toBe(false);
+	});
+
+	it.each([1969, 10000, 2026.5, Number.NaN])(
+		"rejects an invalid season year (%s)",
+		(year) => {
+			const teams = roster(2);
+			expect(
+				buildCalendar(graph([league("league", [leagueStage(teams)])], teams), {
+					...options,
+					year,
+				}),
+			).toEqual({
+				ok: false,
+				error: { code: "invalid-format", params: { path: "year" } },
+			});
+		},
+	);
+
+	it.each([
+		[1970, 365],
+		[9999, 365],
+		[2024, 366],
+		[2000, 366],
+		[2100, 365],
+	])("clamps the final window to the Gregorian year %s", (year, endDay) => {
+		const teams = roster(2);
+		const formats = [
+			league("league", [leagueStage(teams, { startWeek: 52, weeks: 2 })]),
+		];
+		const [stage] = scheduled(
+			buildCalendar(graph(formats, teams), { ...options, year }),
+		);
+		expect(stage).toMatchObject({
+			startDay: 364,
+			endDay,
+			series: [{ day: 364 }],
+		});
+	});
+
+	it("preserves a played day, skips a cancelled fixture and schedules a new tiebreak after its feeder", () => {
+		const teams = roster(3);
+		const formats = [league("league", [leagueStage(teams)])];
+		const ref = { competition: "league", stage: "split" };
+		const key = (id: string) => JSON.stringify(["league", "split", id]);
+		const [stage] = scheduled(
+			buildCalendar(graph(formats, teams), {
+				...options,
+				fromDay: 4,
+				playedDays: new Map([
+					[key("round-1-1"), 2],
+					[key("tiebreak"), 7],
+				]),
+				skipFixture: (stageRef, id) =>
+					stageRef.stage === ref.stage && id === "round-2-1",
+				extraFixtures: new Map([
+					[
+						stageKey(ref),
+						[
+							{
+								id: "tiebreak",
+								teams: ["league-1", "league-2"],
+								entrants: ["league-1", "league-2"],
+								after: ["round-3-1"],
+								bestOf: 5,
+							},
+							{
+								id: "next-tiebreak",
+								teams: ["league-1", "league-3"],
+								entrants: ["league-1", "league-3"],
+								after: ["tiebreak"],
+							},
+						],
+					],
+				]),
+			}),
+		);
+		expect(
+			stage?.series.map(({ id, day, bestOf }) => [id, day, bestOf]),
+		).toEqual([
+			[key("round-1-1"), 2, undefined],
+			[key("round-3-1"), 4, undefined],
+			[key("tiebreak"), 7, 5],
+			[key("next-tiebreak"), 8, undefined],
+		]);
+	});
+
+	it("reports the minimum length of a chain of otherwise disjoint tiebreakers", () => {
+		const teams = roster(10);
+		const formats = [
+			league("league", [
+				leagueStage(teams.slice(0, 2), { weeks: 1, matchDays: 2 }),
+			]),
+		];
+		const key = stageKey({ competition: "league", stage: "split" });
+		const fixtures = ["first", "second", "third", "fourth"].map(
+			(id, index, ids) => {
+				const a = `league-${3 + index * 2}`;
+				const b = `league-${4 + index * 2}`;
+				return {
+					id,
+					teams: [a, b] as const,
+					entrants: [a, b],
+					after: index === 0 ? [] : ids.slice(index - 1, index),
+				};
+			},
+		);
+		expect(
+			buildCalendar(graph(formats, teams), {
+				...options,
+				extraFixtures: new Map([[key, fixtures]]),
+			}),
+		).toEqual({
+			ok: false,
+			error: {
+				code: "format-too-long",
+				params: {
+					competition: "league",
+					stage: "split",
+					needed: 4,
+					available: 2,
+				},
+			},
+		});
+	});
+
+	it("reports how many distinct days each team needs when a double round robin cannot fit", () => {
+		const teams = roster(3);
+		const formats = [
+			league("league", [leagueStage(teams, { weeks: 1, matchDays: 1 }, 2)]),
+		];
+
+		expect(buildCalendar(graph(formats, teams), options)).toMatchObject({
+			ok: false,
+			error: { code: "format-too-long", params: { needed: 4, available: 1 } },
+		});
+	});
+
+	it("allows the exact competition capacity on the last day of the year", () => {
+		const teams = roster(8);
+		const stages = Array.from({ length: 4 }, (_, pair) => ({
+			...leagueStage(
+				teams.slice(pair * 2, pair * 2 + 2),
+				{ startWeek: 52 },
+				1,
+				`pair-${pair}`,
+			),
+			parallelGroup: "pairs",
+		}));
+		const result = scheduled(
+			buildCalendar(graph([league("league", stages)], teams), options),
+		);
+
+		expect(
+			result.flatMap(({ series }) => series.map(({ day }) => day)),
+		).toEqual([364, 364, 364, 364]);
+	});
+
+	it("reports the last competing stage when their combined demand exceeds the final day's capacity", () => {
+		const teams = roster(2);
+		const stages = Array.from({ length: 5 }, (_, pair) => ({
+			...leagueStage(teams, { startWeek: 52 }, 1, `pair-${pair}`),
+			parallelGroup: "pairs",
+		}));
+
+		expect(
+			buildCalendar(graph([league("league", stages)], teams), options),
+		).toEqual({
+			ok: false,
+			error: {
+				code: "format-too-long",
+				params: {
+					competition: "league",
+					stage: "pair-4",
+					needed: 2,
+					available: 1,
+				},
+			},
+		});
+	});
+
+	it("returns the calendar in day order when preserved fixtures were played out of order", () => {
+		const teams = roster(4);
+		const formats = [league("league", [leagueStage(teams)])];
+		const first = JSON.stringify(["league", "split", "round-1-1"]);
+		const second = JSON.stringify(["league", "split", "round-1-2"]);
+		const [stage] = scheduled(
+			buildCalendar(graph(formats, teams), {
+				...options,
+				fromDay: 2,
+				playedDays: new Map([
+					[first, 1],
+					[second, 0],
+				]),
+			}),
+		);
+
+		expect(stage?.series.slice(0, 2).map(({ id, day }) => [id, day])).toEqual([
+			[second, 0],
+			[first, 1],
+		]);
+	});
+
+	it("reports when a valid format cannot be replanned inside its window", () => {
+		const teams = roster(2);
+		const formats = [league("league", [leagueStage(teams, { weeks: 1 })])];
+		expect(
+			buildCalendar(graph(formats, teams), { ...options, fromDay: 7 }),
+		).toEqual({
+			ok: false,
+			error: {
+				code: "format-too-long",
+				params: {
+					competition: "league",
+					stage: "split",
+					needed: 8,
+					available: 7,
+				},
+			},
+		});
 	});
 });

@@ -20,6 +20,19 @@ export const PARTICIPATION: Record<Role, readonly [number, number, number]> = {
 };
 
 /**
+ * Pro mean share of a team's deaths by role, in % (plan 08, K6, #410):
+ * Leaguepedia, the 4,756 teams of 2026 of the rating anchors, over the teams
+ * with at least one death.
+ */
+export const DEATH_SHARE: Record<Role, number> = {
+	top: 20.25,
+	jungle: 21.28,
+	mid: 18.68,
+	bot: 18.43,
+	support: 21.35,
+};
+
+/**
  * Pro change of each role's damage share between games of 34 min or more and
  * games under 28 min, in pp (plan 08, #326): Leaguepedia, 1,652 and 896 teams.
  */
@@ -42,6 +55,18 @@ export const PRO_DPM: Record<Role, readonly [number, number, number]> = {
 	mid: [410, 640, 935],
 	bot: [454, 732, 1104],
 	support: [112, 195, 334],
+};
+
+/**
+ * Pro CS per minute (plan 08, K42, #1174): Leaguepedia, 4,756 lines per role
+ * of six leagues, `CS × 60 / lengthSeconds`. [mean, P10, P90].
+ */
+export const CS_PER_MINUTE: Record<Role, readonly [number, number, number]> = {
+	top: [8.53, 7.29, 9.74],
+	jungle: [7.04, 5.97, 8.11],
+	mid: [9.0, 7.78, 10.21],
+	bot: [9.95, 8.78, 11.11],
+	support: [1.09, 0.78, 1.42],
 };
 
 /**
