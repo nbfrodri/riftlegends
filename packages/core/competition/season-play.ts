@@ -41,14 +41,20 @@ export function slotSeries(
 ): SlotSeries | undefined {
 	const key = stageKey(slot);
 	const node = season.graph.nodes.get(key);
-	const fixture = season.stages
+	const stored = season.stages
 		.get(key)
 		?.fixtures.find(({ id }) => id === localFixtureId(slot.id));
-	if (!node || !fixture) return undefined;
+	if (!node || !stored) return undefined;
 	// Series seeds are isolated from draws of priority and from the calendar day.
 	const fixtureIndex = node.bracket
-		? node.bracket.matches.findIndex(({ id }) => id === fixture.id)
-		: Number(fixture.id.split("-").at(-1));
+		? node.bracket.matches.findIndex(({ id }) => id === stored.id)
+		: Number(stored.id.split("-").at(-1));
+	// The better seed has a bracket's game-1 priority (#1297), also for a
+	// fixture a save from before #1297 stored without `priorityBy`.
+	const fixture =
+		node.bracket && fixtureIndex >= 0
+			? { ...stored, priorityBy: "seed" as const }
+			: stored;
 	const seed = deriveSeed(
 		season.seed,
 		SCOPES.competition,

@@ -10,6 +10,7 @@ import lec from "../content/real/formats/lec.json";
 import lpl from "../content/real/formats/lpl.json";
 import msi from "../content/real/formats/msi.json";
 import worlds from "../content/real/formats/worlds.json";
+import { seriesCommands } from "../draft/series";
 import { openSession } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
 import { bracketFor } from "./bracket";
@@ -18,9 +19,11 @@ import {
 	seasonDispatcher,
 	seasonStateWith,
 } from "./handlers";
+import { slotSeries } from "./season-play";
 import { startSeasonSeries } from "./season-series";
 import { projectSchedule } from "./season-views";
 import { seriesStage } from "./series-stage";
+import { stageKey } from "./stage-model";
 
 /** The stage a series of `fixture` in `stage` of a real format plays under. */
 const stageOf = (format: unknown, stage: string, fixture: string) => {
@@ -121,7 +124,7 @@ describe("the stage of a season series", () => {
 		],
 	};
 
-	it("records each series with the stage its mental layer played", () => {
+	const openSeason = () => {
 		let session = openSession<SeasonSession>(
 			1,
 			seasonStateWith(function* () {
@@ -147,6 +150,12 @@ describe("the stage of a season series", () => {
 			session = handled.session;
 		};
 		send("season.create", season);
+		return { send, get: () => session };
+	};
+
+	it("records each series with the stage its mental layer played", () => {
+		const { send, get } = openSeason();
+		let session = get();
 		for (let guard = 0; guard < 60; guard++) {
 			const running = session.state.season;
 			const next = running
@@ -154,6 +163,7 @@ describe("the stage of a season series", () => {
 				: undefined;
 			if (!next) break;
 			send("season.playDay", { day: next.day });
+			session = get();
 		}
 		const records = [...(session.state.season?.records.values() ?? [])];
 		const stages = records.map((r) => [r.stage, r.seriesStage]);
@@ -166,6 +176,71 @@ describe("the stage of a season series", () => {
 			"playoffs",
 			"final",
 		]);
+		// #1297: game 1's priority is the better seed's in a bracket, drawn in a league.
+		const by = (stage: string) =>
+			new Set(
+				records
+					.filter((r) => r.stage === stage)
+					.map((r) => r.fixture.priorityBy ?? "draw"),
+			);
+		expect(by("split")).toEqual(new Set(["draw"]));
+		expect(by("playoffs")).toEqual(new Set(["seed"]));
+	});
+
+	it("#1297: a bracket series saved without its priority origin still plays from the seed", () => {
+		const { send, get } = openSeason();
+		const pending = () => {
+			const running = get().state.season;
+			return running
+				? projectSchedule(running).find(({ status }) => status !== "played")
+				: undefined;
+		};
+		for (let next = pending(); next?.stage === "split"; next = pending())
+			send("season.playDay", { day: next.day });
+		const running = get().state.season;
+		const slot = pending();
+		if (!running || !slot) throw new Error("no playoffs");
+		expect(slot.stage).toBe("playoffs");
+		// A save from before #1297 stored its bracket fixtures without `priorityBy`.
+		const key = stageKey(slot);
+		const progress = running.stages.get(key);
+		if (!progress) throw new Error("no playoffs progress");
+		const stages = new Map(running.stages).set(key, {
+			...progress,
+			fixtures: progress.fixtures.map(
+				({ priorityBy: _, ...fixture }) => fixture,
+			),
+		});
+		const old = { ...running, stages };
+		expect(slotSeries(old, slot)?.fixture).toMatchObject({
+			priorityBy: "seed",
+		});
+	});
+
+	it("#1297: starts a bracket series with the seed as game 1's reason", () => {
+		const started = startSeasonSeries(
+			{ content: packagedDraftContent, match: packagedMatchContent },
+			{
+				id: "U1-1",
+				teams: ["forge", "shoal"],
+				round: 1,
+				bestOf: 3,
+				priority: "forge",
+				priorityBy: "seed",
+			},
+			11,
+			{ fearless: "off", human: "forge", stage: "playoffs" },
+		);
+		if (!started.ok) throw new Error("not started");
+		const chosen = seriesCommands["side.choose"](started.state, {
+			team: "forge",
+			choice: "blue",
+		});
+		expect(chosen.ok && chosen.facts[0]).toMatchObject({
+			type: "side.chosen",
+			game: 1,
+			by: "seed",
+		});
 	});
 
 	it("starts the series with that stage", () => {

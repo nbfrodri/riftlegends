@@ -3,7 +3,7 @@ import { availability } from "../draft-rules/availability";
 import { phaseAt } from "../draft-rules/order";
 import { turn } from "./game";
 import { availabilityInput, type SeriesState } from "./series";
-import { sideOptions } from "./sides";
+import { priorityReason, sideOptions } from "./sides";
 
 const nextTurn = (state: SeriesState): DraftView["turn"] => {
 	if (state.phase === "side" && state.chooser) {
@@ -39,6 +39,7 @@ export const viewDraft = (
 				: (state.phase as DraftView["phase"]),
 		turn: next,
 		choices: state.choices.map((c) => ({ ...c })),
+		priorityBy: priorityReason(config, state),
 		first: state.phase === "side" ? null : (draft?.first ?? null),
 		blue: side(draft?.blue ?? config.teams[0], "blue"),
 		red: side(draft?.red ?? config.teams[1], "red"),
