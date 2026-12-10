@@ -13,11 +13,21 @@ const note = (
 	kind: MatchEvent["kind"],
 	down: MatchEvent["down"],
 	side: MatchEvent["side"] = "red",
-) => <NumbersNote event={{ kind, side, down }} />;
+) => (
+	<NumbersNote
+		event={{ kind, side, down }}
+		names={{ blue: "Forge", red: "Shoal" }}
+		ids={{ blue: "forge", red: "shoal" }}
+	/>
+);
 
 test("says how many fought and who was missing, in Spanish", async () => {
 	await renderInLocale(note("fight", { blue: ["jungle"], red: [] }), "es-ES");
-	expect(said("Pelearon 4 contra 5: su jungla estaba muerto.")).toBeTruthy();
+	expect(
+		said(
+			"Pelearon 4 contra 5: su jungla estaba muerto. Forge estaba en inferioridad.",
+		),
+	).toBeTruthy();
 });
 
 test("starts with the short side and lists every one that was down", async () => {
@@ -26,13 +36,17 @@ test("starts with the short side and lists every one that was down", async () =>
 		"es-ES",
 	);
 	expect(
-		said("Pelearon 3 contra 5: su jungla y su mid estaban muertos."),
+		said(
+			"Pelearon 3 contra 5: su jungla y su mid estaban muertos. Shoal estaba en inferioridad.",
+		),
 	).toBeTruthy();
 });
 
 test("reads in English", async () => {
 	await renderInLocale(note("fight", { blue: ["bot"], red: [] }));
-	expect(said("Fought 4 against 5: their ADC was dead.")).toBeTruthy();
+	expect(
+		said("Fought 4 against 5: their ADC was dead. Forge was outnumbered."),
+	).toBeTruthy();
 });
 
 test("names the rivals' missing players too when both were short", async () => {
@@ -49,7 +63,11 @@ test("names the rivals' missing players too when both were short", async () => {
 
 test("an objective is disputed, not fought", async () => {
 	await renderInLocale(note("baron", { blue: ["jungle"], red: [] }), "es-ES");
-	expect(said("Disputaron 4 contra 5: su jungla estaba muerto.")).toBeTruthy();
+	expect(
+		said(
+			"Disputaron 4 contra 5: su jungla estaba muerto. Forge estaba en inferioridad.",
+		),
+	).toBeTruthy();
 });
 
 test("a lane without its laner has no contest", async () => {
