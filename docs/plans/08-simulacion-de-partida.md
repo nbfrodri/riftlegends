@@ -1967,3 +1967,5 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 
 - **K6 cuota de bajas del mid, P90, pool control:** de 6,3 a 6,6 en el bloque 0 y de 5,5 a 6,6 en el 8.000 (límite 6,5). Es el informe de 4.000 partidas; el test, con 1.000, pasa. `main` antes de #1197 ya daba 6,6 en el bloque 0. Aceptado por el usuario el 10-12 sin tocar la banda; el reparto por rol es de [#1227](https://github.com/nbfrodri/riftlegends/issues/1227).
 - **K9 tempo contra escalado** (fila sin banda, informe de 300 pares): vuelve de −0,17 a 0,00 en el bloque 0.
+
+**Las dos juntas frente a `main`** (`SIM_VERSION` 43; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48552534496)): K35 anciano entra en banda en los cuatro pools y los tres bloques (13,3–15,2 %); K35 alma sale (35,3–38,7 %, fallo esperado hasta #911); el P90 de K16 vuelve a la banda en los tres casos de pool y bloque que estaban fuera, salvo el pool real (#1192); K6 cuota de bajas del mid P90, control, sale en el bloque 8.000 (6,6, aceptado arriba). K8 en local, bloque 0: los cuatro pools cumplen. El resto, igual.
