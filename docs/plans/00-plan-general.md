@@ -298,3 +298,5 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
   | 4 | Tests y deuda (fallos esperados, tests intermitentes) y dependencias |
 
   Después del turno 4 se vuelve al 1. El cierre de la Fase 5 hace el turno 1. Cada informe dice qué turno fue, para que el siguiente cierre sepa cuál le toca.
+
+- **Issue de cierre por fase:** cada milestone de fase lleva un issue «chore: close phase N with mutation testing and the rotating audit», que se hace y se cierra el último. El milestone se cierra en GitHub solo cuando ese issue está cerrado. La Fase 5 usa #1252; la Fase 4 no tuvo campaña completa del núcleo y la cubre la de la Fase 5.
