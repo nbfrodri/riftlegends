@@ -4,6 +4,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	renameSync,
 	rmSync,
 	statSync,
 	symlinkSync,
@@ -470,44 +471,71 @@ describe("deleting a career (B6)", () => {
 		expect(careers.list()).toEqual([]);
 	});
 
-	// #1366: deleting removes the career and then its copies; a process
-	// killed in between left copies that no list shows and nothing deleted.
-	it("removeLeftovers deletes the backups of a career that no longer exists", () => {
+	// #1366: deleting removed the career and then its copies, so a process
+	// killed in between left copies no list shows. The copies are marked
+	// first; a start finishes a delete it finds marked.
+	it("marks the copies before it deletes the career", async () => {
 		const careers = library();
-		withFiles(careers, "kept");
 		withFiles(careers, "gone");
-		const hex = "0123456789abcdef";
-		const gone = join(folder(), "backups", "gone");
-		for (const name of [
-			"month-2026-02.sqlite-wal",
-			`.month-2026-03.sqlite.${hex}.tmp`,
-		])
-			writeFileSync(join(gone, name), "x");
+		// A folder where the career's file goes: its removal fails.
 		rmSync(file("gone"));
-		const kept = snapshotOf(folder()).filter(
-			([path]) => !path.startsWith("backups/gone"),
-		);
-
-		careers.removeLeftovers();
-
-		expect(snapshotOf(folder())).toEqual(kept);
-		expect(readdirSync(join(folder(), "backups"))).toEqual(["kept"]);
+		mkdirSync(join(file("gone"), "x"), { recursive: true });
+		await expect(careers.remove("gone")).rejects.toThrow();
+		expect(readdirSync(join(folder(), "backups"))).toEqual([".deleting-gone"]);
 	});
 
-	it("removeLeftovers keeps what the app did not write among those copies", () => {
+	it.each([
+		["the career's file is still there", true],
+		["the career's file is gone", false],
+	])(
+		"a delete cut between the mark and the final removal is finished at the next start (%s)",
+		(_case, careerLeft) => {
+			const careers = library();
+			withFiles(careers, "kept");
+			withFiles(careers, "gone");
+			const kept = snapshotOf(folder()).filter(
+				([path]) => !/^(backups\/)?gone\b/.test(path),
+			);
+			renameSync(
+				join(folder(), "backups", "gone"),
+				join(folder(), "backups", ".deleting-gone"),
+			);
+			if (!careerLeft)
+				for (const suffix of ["", "-wal", "-shm", "-journal"])
+					rmSync(`${file("gone")}${suffix}`);
+
+			careers.removeLeftovers();
+
+			expect(snapshotOf(folder())).toEqual(kept);
+			expect(careers.list().map(({ id }) => id)).toEqual(["kept"]);
+		},
+	);
+
+	// A file moved away, quarantined or unreadable is not a delete: its copies
+	// are the only way to rebuild it.
+	it("keeps the copies of a career whose file is gone for an outside reason", () => {
 		const careers = library();
-		withFiles(careers, "gone");
-		rmSync(file("gone"));
-		const gone = join(folder(), "backups", "gone");
-		writeFileSync(join(gone, "notes.txt"), "mine");
-		mkdirSync(join(folder(), "backups", "not an id!"));
-
+		withFiles(careers, "moved");
+		rmSync(file("moved"));
+		const before = snapshotOf(folder());
 		careers.removeLeftovers();
+		expect(snapshotOf(folder())).toEqual(before);
+	});
 
-		expect(readdirSync(gone)).toEqual(["notes.txt"]);
+	it("finishes no marked delete whose name is not an id", () => {
+		const careers = library();
+		withFiles(careers, "kept");
+		mkdirSync(join(folder(), "backups", ".deleting-not an id!"));
+		mkdirSync(join(folder(), "backups", ".deleting-"));
+		writeFileSync(join(folder(), "backups", ".deleting-x"), "a file");
+		const before = snapshotOf(folder());
+		careers.removeLeftovers();
+		expect(snapshotOf(folder())).toEqual(before);
 		expect(readdirSync(join(folder(), "backups")).sort()).toEqual([
-			"gone",
-			"not an id!",
+			".deleting-",
+			".deleting-not an id!",
+			".deleting-x",
+			"kept",
 		]);
 	});
 

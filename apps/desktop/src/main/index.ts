@@ -53,6 +53,7 @@ async function start() {
 	const userData = app.getPath("userData");
 	const file = settingsFile(userData);
 	// What a process killed while saving left (#1366); nothing writes yet.
+	// Best effort: a temporary it cannot remove never stops the window.
 	removeTemporaries(file);
 	const saved = loadSettings(file);
 	const { bounds } = saved.window;

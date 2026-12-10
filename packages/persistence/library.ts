@@ -25,7 +25,7 @@ import {
 	safetyCopy,
 } from "./backups";
 import { saveFailure } from "./failure";
-import { removeLeftovers } from "./leftovers";
+import { finishDelete, markDeleted, removeLeftovers } from "./leftovers";
 import { inspect, readMeta, setMeta } from "./meta";
 import {
 	type CareerMeta,
@@ -359,12 +359,11 @@ export function careerLibrary(
 
 		remove: async (id) => {
 			// A copy still being written could keep its folder (on Windows).
-			const path = await closed(id);
-			// The career file goes after its journals: if a delete fails, the
-			// career is still listed and can be deleted again.
-			removeFiles(path);
-			// `rmSync` deletes a link without following it.
-			rmSync(backupsOf(id), { recursive: true, force: true });
+			await closed(id);
+			// The copies are marked first, so a start finishes a delete a
+			// killed process cut, and never takes a missing file for one (#1366).
+			markDeleted(folder, id);
+			finishDelete(folder, id);
 		},
 
 		backups: (id) =>
