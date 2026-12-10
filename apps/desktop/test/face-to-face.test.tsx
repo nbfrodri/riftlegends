@@ -1,4 +1,4 @@
-import type { MapSnapshot } from "@rift-legends/contracts";
+import type { ChampionCatalog, MapSnapshot } from "@rift-legends/contracts";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
@@ -13,12 +13,17 @@ const photos: Record<string, string> = {
 	"b-top": "rift-asset://photos/players/b-top.png",
 };
 /** Whether the official stat icons are cached; off by default (Lucide fallback). */
-const cache = vi.hoisted(() => ({ stats: false }));
+const cache = vi.hoisted(() => ({
+	stats: false,
+	/** The champion catalog of the cache: with it, the ultimates' names (#1288). */
+	champions: null as ChampionCatalog | null,
+}));
 vi.mock("../src/renderer/assets", async (original) => ({
 	...(await original<typeof import("../src/renderer/assets")>()),
 	usePlayerPhotoSrc: (id: string) => photos[id],
 	useAssetSrc: (source: string, path: string) =>
 		cache.stats ? `rift-asset://${source}/${path}` : undefined,
+	useOptionalAssets: () => cache.champions && { champions: cache.champions },
 }));
 vi.mock("../src/renderer/draft/session", async (original) => ({
 	...(await original<typeof import("../src/renderer/draft/session")>()),
@@ -28,6 +33,7 @@ vi.mock("../src/renderer/draft/session", async (original) => ({
 afterEach(() => {
 	cleanup();
 	cache.stats = false;
+	cache.champions = null;
 });
 
 const side = {
@@ -962,6 +968,36 @@ test("#1202 review: the ultimate's and the champion's tooltips name the champion
 	await renderUlts("es-ES");
 	expect(ultOf(playerCells("blue")[1] as HTMLElement)?.dataset.tooltip).toBe(
 		"Definitiva: disponible",
+	);
+});
+
+test("#1288: the tooltips name the champion's own ultimate from the cache, in the UI's language", async () => {
+	cache.champions = ["c0", "c1"].map((id, key) => ({
+		id,
+		key: key + 1,
+		classes: ["mage"],
+		names: { en: id, es: id },
+		titles: { en: "t", es: "t" },
+		...(id === "c0" && {
+			ultimates: { en: "Spirit Rush", es: "Impulso espiritual" },
+		}),
+	}));
+	await renderUlts();
+	const [top, jungle] = playerCells("blue");
+	const badge = (cell: HTMLElement | undefined) =>
+		cell?.querySelector<HTMLElement>("[data-part=champion]");
+	for (const target of [ultOf(top as HTMLElement), badge(top)])
+		expect(target?.dataset.tooltip).toBe(
+			"Spirit Rush: on cooldown, back in 1:30",
+		);
+	// A champion the cache does not name keeps the generic word.
+	expect(ultOf(jungle as HTMLElement)?.dataset.tooltip).toBe(
+		"Ultimate: available",
+	);
+	cleanup();
+	await renderUlts("es-ES", new Map(ids.map((id) => [id, {}])));
+	expect(ultOf(playerCells("blue")[0] as HTMLElement)?.dataset.tooltip).toBe(
+		"Impulso espiritual: disponible",
 	);
 });
 
