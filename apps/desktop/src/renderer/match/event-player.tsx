@@ -22,11 +22,21 @@ export function Participant({
 }: {
 	player: EventPlayer | undefined;
 	id: string;
-	/** Cut a long handle to the line, whole in the tooltip (#1272). */
+	/**
+	 * Fit a kill line (#1272): below 1366 px the role icon gives way, and a
+	 * handle still too long is cut, whole in the tooltip.
+	 */
 	truncate?: boolean;
 }) {
 	const { t } = useTranslation();
 	if (!player) return <b>{id}</b>;
+	const role = (
+		<GameRoleIcon
+			role={player.role}
+			size={20}
+			label={t(`draft.roles.role.${player.role}`)}
+		/>
+	);
 	const name = (
 		<b
 			data-side={player.side}
@@ -39,11 +49,14 @@ export function Participant({
 		<span
 			className={`inline-flex items-center gap-1 align-middle ${truncate ? "min-w-0 [&>:not(b)]:shrink-0" : ""}`}
 		>
-			<GameRoleIcon
-				role={player.role}
-				size={20}
-				label={t(`draft.roles.role.${player.role}`)}
-			/>
+			{truncate ? (
+				// The narrow log at 1280 gives the role icon's room to the name.
+				<span data-role-icon className="hidden min-[1366px]:inline-flex">
+					{role}
+				</span>
+			) : (
+				role
+			)}
 			<ChampionPortrait
 				id={player.champion}
 				label={player.championName}
