@@ -1,4 +1,4 @@
-# Plan 42: invariantes de coherencia con fast-check
+# Plan 44: invariantes de coherencia con fast-check
 
 - **Estado:** en curso ([#1292](https://github.com/nbfrodri/riftlegends/issues/1292)). Plan corto que pide el issue; su contenido sale del issue.
 - **Por qué:** al usuario le preocupan los fallos tontos que no se ven (09-12), como el marcador que rellenaba el hueco del perdedor (#1284).

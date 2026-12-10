@@ -44,7 +44,7 @@ const slow: Record<string, string[]> = {
 		// A hundred matches for the steal property (#852).
 		"packages/core/match/events.test.ts",
 		"packages/core/draft/properties.test.ts",
-		// Whole series and seasons checked against their own facts (plan 42).
+		// Whole series and seasons checked against their own facts (plan 44).
 		"packages/core/draft/consistency.test.ts",
 		"packages/core/competition/consistency.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
@@ -84,7 +84,7 @@ const slow: Record<string, string[]> = {
 	],
 	desktop: [
 		"apps/desktop/src/core-host/career-reopen.test.ts",
-		// Whole series read as the result screen reads them (plan 42).
+		// Whole series read as the result screen reads them (plan 44).
 		"apps/desktop/test/result-consistency.test.ts",
 	],
 	"desktop-dom": [

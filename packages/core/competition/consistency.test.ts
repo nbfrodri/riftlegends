@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 import { packagedMatchContent } from "../content";
 import { accepted, client } from "./season.fixtures";
 
-// Plan 42, C1 to C8: whatever the seed, a season played to its end gives
+// Plan 44, C1 to C8: whatever the seed, a season played to its end gives
 // tables, brackets and a schedule that agree with the series it played.
 
 type Core = ReturnType<typeof client>;
@@ -367,7 +367,7 @@ function checkSeason(core: Core) {
 
 const seed = fc.integer({ min: 0, max: 2 ** 32 - 1 });
 
-describe("a season played to its end (plan 42)", () => {
+describe("a season played to its end (plan 44)", () => {
 	test("C1-C8: a round robin and its playoff agree with every series", () => {
 		fc.assert(
 			fc.property(seed, (s) => {

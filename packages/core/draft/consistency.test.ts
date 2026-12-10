@@ -12,7 +12,7 @@ import type { Fact } from "../server/dispatcher";
 import { playSeriesSession } from "../test/play-series";
 import { draftDispatcher } from "./index";
 
-// Plan 42: the series' facts, its board (`draft.view`) and its results
+// Plan 44: the series' facts, its board (`draft.view`) and its results
 // (`match.view`, `series.summary`) tell the same story, whatever the format,
 // the fearless mode, the sides taken and the order of the teams.
 
@@ -108,7 +108,7 @@ function checkLanes(
 	});
 }
 
-describe("a series' facts, board and results agree (plan 42)", () => {
+describe("a series' facts, board and results agree (plan 44)", () => {
 	it("S1, S2, D1, D2, T1, T2 for any format, fearless mode, sides and team order", () => {
 		fc.assert(
 			fc.property(options, ({ reversed, ...o }) => {

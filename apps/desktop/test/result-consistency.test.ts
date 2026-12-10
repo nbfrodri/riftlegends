@@ -11,7 +11,7 @@ import { playSeriesSession } from "../../../packages/core/test/play-series";
 import { readGame } from "../src/renderer/draft/result-data";
 import { winsOf } from "../src/renderer/draft/session-facts";
 
-// Plan 42: what the series header and the result screen read from the core
+// Plan 44: what the series header and the result screen read from the core
 // is what the core's facts say, whatever the format, the sides and the order
 // in which the series lists the teams.
 
@@ -79,7 +79,7 @@ function checkGame(view: MatchView, winner: unknown) {
 	}
 }
 
-describe("the series header and the result screen read the core's facts (plan 42)", () => {
+describe("the series header and the result screen read the core's facts (plan 44)", () => {
 	it("S3, R1, R2 for any format, sides and team order", () => {
 		fc.assert(
 			fc.property(options, ({ reversed, ...o }) => {
