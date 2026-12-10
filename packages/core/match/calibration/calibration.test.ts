@@ -303,18 +303,12 @@ describe.each(POOLS)(
 			expect(kills).toBeLessThanOrEqual(30);
 		});
 
-		it("K18 · pentakills: 1.2–3 % of games, mostly the ADC, the support almost never (pro 2,0 %)", () => {
-			const pentas = big().flatMap((g) =>
-				g.streaks.filter((s) => s.count === 5),
-			);
+		// Who scores them is measured on 12,000 games in pentakills.test.ts
+		// (approved by the user, 10-12).
+		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
 			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
 			expect(perGame).toBeGreaterThanOrEqual(0.012);
 			expect(perGame).toBeLessThanOrEqual(0.03);
-			const share = (role: Role) =>
-				pentas.filter((s) => s.role === role).length / pentas.length;
-			expect(share("bot")).toBeGreaterThanOrEqual(0.5);
-			expect(share("bot")).toBeLessThanOrEqual(0.9);
-			expect(share("support")).toBeLessThanOrEqual(0.05);
 		});
 
 		it("K18 · quadras are at least as common as pentas, and triples more than quadras", () => {
@@ -436,11 +430,13 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
+			// Since #1197 and #410 the real pool reaches it, at its edge (90.8 %
+			// of 1,000 games); the pools of fictional champions stay at 88 %.
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
 				{ min: 0.9 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
