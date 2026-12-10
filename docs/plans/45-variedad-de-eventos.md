@@ -58,6 +58,8 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 | Robos de campamento, cangrejo | — | — | Los campamentos normales y el cangrejo no son eventos de la timeline |
 | TP de flanco | — | — | La timeline no registra hechizos de invocador |
 
+**Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las bajas sin posición (ejecuciones de súbditos) solo cuentan para los momentos.
+
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
 Mismas definiciones (momento a 15 s, desde el segundo de cada baja).
@@ -196,7 +198,7 @@ Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `
 | --- | --- | --- | --- |
 | Ganks | 6, minutos 4 a 14 pares | Cada minuto del 3 al 14, con una probabilidad por minuto | K62, K63 y K65 |
 | Línea | 12, minutos 3, 6, 9 y 12 a la vez | Cada línea, una vez por tramo de 3 minutos, en un minuto propio de ese tramo | K62 y K63; placas, K66 |
-| Larvas | 1 evento siempre, reparto 2–1 al 15 % | Se pueden quedar sin tomar; el reparto, del pro | K67 (con E0) |
+| Larvas | 1 evento siempre, reparto 2–1 al 15 % | Se pueden quedar sin tomar; el reparto, del pro | K67 |
 | Heraldo | 1 siempre | Igual | Pro 98,3 %: no merece una banda propia |
 | Barones | 1,89 | Fuera de este plan | Conteo pro (1,40) a [#1254](https://github.com/nbfrodri/riftlegends/issues/1254) |
 
@@ -332,12 +334,12 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K62 | Momentos de bajas antes del 14:00 y en toda la partida | 4,25 (2–7); 13,3 (9–18) | Media a ±0,75; P10 y P90 a ±1 (toda la partida, ±2) | E1 |
 | K63 | Momentos de una sola muerte antes y desde el 14:00 | 2,8 (1–5); 4,2 (2–7) | Media a ±0,6 y ±0,8; P90 a ±1 | E1, E2 |
 | K64 | Víctimas de las cazadas por rol | Top 27,7, mid 21,5, jungla 20,7, apoyo 18,1, ADC 12,1 % | Cada rol a ±4 pp | E2 |
-| K65 | Bajas de gank por partida | E0 | Media a ±15 % | E1 |
-| K66 | Placas por partida y por tramo de 5 minutos | 55,1 (44–69); tramos con E0 | Media a ±5; P10 y P90 a ±6 | E1, E3 |
-| K67 | Larvas: 3–0, 2–1 y sin tomar | E0 | Cada reparto a ±5 pp | E1 |
-| K68 | Bajas en dive por partida y éxito del atacante | E0 | Media a ±15 %; éxito a ±8 pp | E4 |
-| K69 | Partidas con muerte a nivel 1; bajas en la jungla rival antes del 14:00 | 4,5 %; E0 | ±2 pp; media a ±15 % | E5 |
-| K70 | Bajas de roam antes del 14:00 | E0 | Media a ±15 % | E6 |
+| K65 | Bajas de gank por partida | 1,90 (0–4) | Media a ±15 % | E1 |
+| K66 | Placas por partida y por tramo de 5 minutos | 55,1 (44–69); por tramo de 5 min desde el 0: 0,8, 3,8, 7,7, 12,5, 10,4, 10,4, 6,4 y 3,1 (35 o más) | Media a ±5; P10 y P90 a ±6 | E1, E3 |
+| K67 | Larvas: 3–0, 2–1 y sin tomar | 75,6 %, 23,4 % y 1,0 %; 2,94 tomadas por partida | Cada reparto a ±5 pp | E1 |
+| K68 | Bajas en dive por partida y éxito del atacante | 3,04 (1–6), 1,61 antes del 14:00; 0,35 muertes del atacante; éxito 89,7 % | Media a ±15 %; éxito a ±8 pp | E4 |
+| K69 | Partidas con muerte a nivel 1; bajas en la jungla rival antes del 14:00 | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
+| K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
 | K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus` y `herald`; mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
 
 ## 8. Troceado
