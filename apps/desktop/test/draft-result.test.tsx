@@ -204,6 +204,9 @@ describe("game result (U9)", () => {
 				? "—"
 				: signed.format(mine - theirs);
 		};
+		// The seeded map passes 15:00, so the column has real values to check.
+		expect(ended.duration).toBeGreaterThanOrEqual(900);
+		expect(ended.players.some((_, i) => gd15(i) !== "—")).toBe(true);
 		const solo = (player: string) =>
 			String(
 				match.facts

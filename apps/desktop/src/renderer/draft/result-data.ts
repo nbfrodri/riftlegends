@@ -19,7 +19,7 @@ type PlayerLine = Ended["players"][number] & {
 	cs?: number;
 	/** Gold over the rival in the same role at 15:00; none if the map ended before (#1300). */
 	gd15?: number;
-	/** Kills with no help on either side (#1300). */
+	/** Lane kills in top or mid without assists, as the core flags them (#1300). */
 	soloKills?: number;
 };
 
