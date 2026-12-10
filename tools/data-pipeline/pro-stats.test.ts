@@ -1,5 +1,6 @@
 import { statSums, teamStatSums } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
+import { emptyDigest } from "./digest.fixtures.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
 import {
 	proStatRows,
@@ -35,19 +36,8 @@ function played(id: string, winner: string, dragons?: [number, number]) {
 }
 
 const pids = Array.from({ length: 10 }, (_, index) => index + 1);
-const digest = (fields: Partial<GameDigest> = {}): GameDigest => ({
-	end: 1800,
-	winner: 100,
-	deaths: [],
-	levels: Array.from({ length: 10 }, () => []),
-	objectives: [],
-	gold14: null,
-	plates: [],
-	gold5: [],
-	goldEnd: null,
-	players: emptyPlayers(),
-	...fields,
-});
+const digest = (fields: Partial<GameDigest> = {}) =>
+	emptyDigest({ end: 1800, ...fields });
 
 /** Game LCK-1 has a timeline; LCK-2 has none. */
 const timelineDigest = digest({

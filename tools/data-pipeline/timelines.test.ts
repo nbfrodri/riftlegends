@@ -7,6 +7,7 @@ import {
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
+import { emptyDigest } from "./digest.fixtures.ts";
 import {
 	line,
 	snapshot,
@@ -254,22 +255,7 @@ test("a malformed timeline is rejected", () => {
 	expect(() => digestTimeline("nope")).toThrow();
 });
 
-const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
-	end: 2000,
-	winner: 100,
-	deaths: [],
-	kills: [],
-	grubs: [],
-	turrets: [],
-	levels: Array.from({ length: 10 }, () => []),
-	objectives: [],
-	gold14: null,
-	plates: [],
-	gold5: [],
-	goldEnd: null,
-	players: emptyPlayers(),
-	...fields,
-});
+const game = emptyDigest;
 // Without level-ups everybody is level 1: a death lasts 10 s before 15:00.
 
 test("K19 counts living players on each side when an objective falls", () => {
