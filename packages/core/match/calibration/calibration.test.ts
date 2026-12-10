@@ -772,8 +772,9 @@ describe.each(POOLS)(
 				// Dragons are taken at the pros' pace since #1197, as many as the
 				// pros take, but the sim shares them out more evenly (the winner
 				// takes 58 % of them against 68 %), so fewer games reach a soul
-				// (35.7 % against 47.8 %). Expected to fail, approved by the user
-				// (09-12), until the effect of each dragon and of the soul (#911).
+				// (37.0 to 37.7 % against 47.8 % at sim version 43, block 0).
+				// Expected to fail, approved by the user (09-12), until the effect
+				// of each dragon and of the soul (#911).
 				const k35Status: Record<"soul" | "elder", Status> = {
 					soul: "misses",
 					elder: "holds",

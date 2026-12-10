@@ -18,8 +18,10 @@ const UNFORCED_PIT = 2500;
 /**
  * Chance, per 10,000 and whole minute, that a spawned dragon is contested:
  * the first one and the rest, from how long the 2026 pros leave each dragon
- * up (`timelines.json`, K35 `dragonWait`; #1197). The rest of the takes come
- * in the window after a won fight.
+ * up (`timelines.json`, K35 `dragonWait`; #1197). It is the pros' rate of
+ * every take, those after a won fight included, so the takes in the window
+ * after a won fight count on top of it. A minute the dragon is only partly
+ * up gets a linear share of it (`dragonChance`). Both are open in #1347.
  */
 export const UNFORCED_DRAGON = { first: 2901, later: 7133 } as const;
 
