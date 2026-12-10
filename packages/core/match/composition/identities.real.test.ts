@@ -8,6 +8,10 @@ import {
 	type IdentityPick,
 } from "./identities";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 const IDENTITIES = [
 	"ambush",
 	"backline",
@@ -75,7 +79,7 @@ function draftFor(champions: readonly IdentityChampion[], id: string) {
 
 describe("kit traits in the packaged content (#448)", () => {
 	it("publishes known kit traits, CC kinds and damage split on every real champion", () => {
-		for (const champion of loadRealContent().draft.champions) {
+		for (const champion of realContent.draft.champions) {
 			expect(champion.kit, champion.id).toBeDefined();
 			expect(champion.ccKinds, champion.id).toBeDefined();
 			expect(champion.split, champion.id).toBeDefined();
@@ -94,7 +98,7 @@ describe("kit traits in the packaged content (#448)", () => {
 	it.each(IDENTITIES)(
 		"activates %s in at least one draft of the real content",
 		(id) => {
-			const champions = loadRealContent().draft.champions.map(asChampion);
+			const champions = realContent.draft.champions.map(asChampion);
 			const picks = draftFor(champions, id);
 			const plan = detectIdentities(picks).plans.find((p) => p.id === id);
 			expect(picks).toHaveLength(ROLES.length);

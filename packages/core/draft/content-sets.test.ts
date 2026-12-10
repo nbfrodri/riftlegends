@@ -13,8 +13,12 @@ import { sideChoices } from "../test/take-sides";
 import { draftDispatcher, draftStateWith } from "./index";
 import type { SeriesState } from "./series";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 const real = () => {
-	const { draft, match } = loadRealContent();
+	const { draft, match } = realContent;
 	return { content: draft, match };
 };
 
@@ -53,7 +57,7 @@ const view = (s: Session<SeriesState>, params: object = {}): SeriesOptions => {
 };
 
 const realStart = () => {
-	const { draft, match } = loadRealContent();
+	const { draft, match } = realContent;
 	const [a, b] = match.teams;
 	return {
 		teams: [a?.id, b?.id],
@@ -77,7 +81,7 @@ describe("content sets (plan 11, #251)", () => {
 	it("A2: offers the real teams with their league when asked for them", () => {
 		const teams = view(withSets(), { content: "real" }).teams;
 		expect(teams.map(({ id }) => id)).toEqual(
-			loadRealContent().match.teams.map(({ id }) => id),
+			realContent.match.teams.map(({ id }) => id),
 		);
 		expect(new Set(teams.map((t) => t.league))).toEqual(
 			new Set(["LCK", "LPL", "LEC", "LCP", "LCS", "CBLOL"]),
@@ -96,7 +100,7 @@ describe("content sets (plan 11, #251)", () => {
 	});
 
 	it("gives one player per role, the starters, with the attributes that are estimated", () => {
-		const { draft } = loadRealContent();
+		const { draft } = realContent;
 		for (const team of view(withSets(), { content: "real" }).teams) {
 			expect(team.players.map((p) => p.role).sort()).toEqual(
 				["bot", "jungle", "mid", "support", "top"].sort(),
@@ -131,7 +135,7 @@ describe("content sets (plan 11, #251)", () => {
 			content: "real",
 		});
 		expect(view(started.session).teams.map(({ id }) => id)).toEqual(
-			loadRealContent().match.teams.map(({ id }) => id),
+			realContent.match.teams.map(({ id }) => id),
 		);
 
 		let s = started.session;
