@@ -120,6 +120,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 23 | #357 | Calibrar la mezcla de jugadas y los totales | #354, #356 |
 | 24 | #540 | Calibrar K23–K27 | #523 |
 | 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
+| 25b | #1227 | Hecho (10-12). Víctimas de peleas y ganks por rol: cada rol muere con el peso de sus muertes pro; referencia de muertes refijada | #410 |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
 | 27 | #1395 | Ganks, líneas y larvas variables ([plan 45](45-variedad-de-eventos.md), E1) | #1227, #363, #1394 |
 | 28 | #1040 | Flash en línea, robos y objetivos (plan 45) | #1395 |
@@ -128,8 +129,6 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 31 | #1398 | Dives (plan 45, E4) | #1397 |
 | 32 | #1399 | Invasiones, también a nivel 1 (plan 45, E5) | #1398 |
 | 33 | #1400 | Roams del mid (plan 45, E6) | #1399 |
-
-Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
 
 **En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903, #916, #1113 y #1114; el resto sigue abierto.
 

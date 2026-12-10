@@ -403,7 +403,7 @@ Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque 
 | Remate en duelo | En un duelo de top o mid solo puede rematar el laner, así que el peso no cuenta. La probabilidad de que una línea ganada acabe en baja (25 %) se multiplica por el factor de tipo del ganador: un tanque top remata en el 18,5 % de sus líneas ganadas. La tirada es la misma, así que la secuencia de azar no cambia |
 | Daño | El 90 % del total del equipo se reparte por la cuota pro del rol y tipo, movida por la duración (pendiente del rol, con la duración acotada a P5–P95 del pro: 1.501–2.553 s); el 10 % sigue a lo que hizo cada jugador. El total del equipo no cambia. Solo cambian `damage` y `rating` de `match.ended`: el daño no decide disputas |
 | Sin azar nuevo | El tipo sale de los datos del campeón; ninguna tirada nueva |
-| Nota | Los pesos y los anclajes P10 y P90 no cambian. La referencia (el 60) de las métricas que este cambio mueve en el pool real se vuelve a fijar con el método de #348, aprobado por el usuario el 08-12 (donde la media de la simulación puntúa 60; 800 partidas de los pools real y de control): daño del ADC 2.615 (antes 2.740), bajas del mid 1.789 (antes 2.035) y del ADC 2.598 (antes 2.570). El daño de top y mid no se mueve en el pool real y conserva su referencia |
+| Nota | Los pesos y los anclajes P10 y P90 no cambian aquí (los de muertes de jungla y apoyo pasan a los pro en [#1227](#víctimas-de-peleas-y-ganks-por-rol-1227-10-12-2026)). La referencia (el 60) de las métricas que este cambio mueve en el pool real se vuelve a fijar con el método de #348, aprobado por el usuario el 08-12 (donde la media de la simulación puntúa 60; 800 partidas de los pools real y de control): daño del ADC 2.615 (antes 2.740), bajas del mid 1.789 (antes 2.035) y del ADC 2.598 (antes 2.570). El daño de top y mid no se mueve en el pool real y conserva su referencia |
 | Pool de control | Todos sus campeones son `carry`, y un top carry remata el 23,8 % de las bajas en el pro, no el 18,3 % del rol. La media y el P10 de bajas del top en ese pool quedan como fallo esperado de K6 por rol (aprobado por el usuario el 08-12); las bandas por tipo juzgan las bajas en los pools con campeones reales |
 
 **Bandas nuevas (1.000 partidas por pool, solo pools con campeones reales):**
@@ -2019,7 +2019,7 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 | Jungla (21,28) | 13,3 / 13,5 / 13,6 / 13,8 | 13,3 / 13,4 / 13,6 / 13,8 |
 | Mid (18,68) | 24,1 / 24,2 / 24,2 / 24,1 | 24,0 / 24,1 / 24,2 / 24,1 |
 
-**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`, aprobado por el usuario el 09-12; el tope de fallos esperados sube de 15 a 16, aprobado el 10-12) hasta [#1227](https://github.com/nbfrodri/riftlegends/issues/1227): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks.
+**Cerrado en #1227.** Top, jungla y mid quedaban fuera de la banda de muertes: el jungla solo moría en peleas, donde las víctimas se sorteaban por igual, y top y mid además en su duelo y en los ganks. Ver [Víctimas de peleas y ganks por rol](#víctimas-de-peleas-y-ganks-por-rol-1227-10-12-2026).
 
 **Referencias de la nota** (método de #348: la media de la simulación puntúa 60 en cada métrica; 800 partidas de los pools real y de control; medidas sobre la base de `SIM_VERSION` 36). Las de muertes del apoyo y la jungla seguían en lo que se moría en #348 (1,1 por 30 min; hoy 2,55 y 1,81). #1132 rehace las de daño en otra rama:
 
@@ -2060,3 +2060,44 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 **K6 cuota de bajas de la jungla, P10, con 4.000 partidas** (decisión del usuario del 10-12, como la participación del top P10 en #905): con #1197, en el pool packaged y 1.000 partidas, el P10 cae en un escalón de 1/13 de las bajas del equipo (7,69 frente al límite de 7,5); con las 4.000 da de 6,7 a 7,1 en los tres bloques. El límite no cambia; solo la muestra, que crece.
 
 **K18 quién hace los pentakills, con 12.000 partidas** (decisión del usuario del 10-12, misma regla): hay unos 70 pentakills por 4.000 partidas, así que la cuota del ADC tiene un error típico de unos 6 puntos y las semillas decidían su veredicto cerca de 0,5. En el pool control, #1197 la dejaba en 0,486 (35 de 72; `main`, 0,529) y `main` mismo daba 0,452 en el bloque 4.000; con los tres bloques, 0,504 (`main`, 0,516). La cuota del ADC (0,5 a 0,9) y la del apoyo (hasta 0,05) se miden con las 12.000 partidas de los tres bloques en `pentakills.test.ts`, que juega las partidas sin el resto de la muestra. Los pentakills por partida siguen con 4.000. Mismos límites.
+
+### Víctimas de peleas y ganks por rol (#1227, 10-12-2026)
+
+En las peleas y los ganks la víctima ya no se sortea por igual: cada rol muere con el peso de sus muertes pro. Cierra la banda de muertes por rol de #410 para top, jungla y mid. Diseño aprobado por el usuario el 09-12; la referencia de muertes, refijada en #1227 (decisión del usuario del 10-12).
+
+| Pieza | Valor |
+| --- | --- |
+| Gank | Muere un jugador de la línea atacada o el jungla del que pierde. Pesos: muertes pro antes del 14:00 a 15 s o menos de otra muerte (gank o escaramuza, no un solo kill): top 812, jungla 1.639, mid 1.041, ADC 1.405 y apoyo 1.702 (1.721 timelines de 2026). El jungla puede morir en las tres líneas y cada jugador de línea solo en la suya, así que cada jugador de línea cuenta tres veces |
+| Pelea | Las víctimas, sin repetir, con el peso de las muertes pro desde el 14:00: top 7.689, jungla 8.173, mid 7.120, ADC 6.597 y apoyo 7.653 |
+| Duelo de línea | Sin cambios: muere el de la línea (en el bot, el ADC o el apoyo, #410) |
+| Azar | El flujo `matchVictim` de #410. El barajado que elegía las víctimas de la pelea se sigue tirando y se descarta, así que las demás tiradas no se mueven |
+| Nota | Referencia de muertes (el 60) refijada con el método de #348 sobre esta rama (`SIM_VERSION` 45; 800 partidas de los pools real y de control): top 427 → 372, jungla 196 → 312, mid 415 → 353, ADC 269 → 240 y apoyo 338 → 257. El P10 y el P90 de muertes de la jungla y el apoyo salían de lo que jugaba la simulación en #348; ahora son los pro (4.756 equipos de Leaguepedia): jungla 551 / 72 (antes 393 / 0) y apoyo 542 / 74 (antes 389 / 0). Es una decisión aparte de la referencia, aprobada de forma explícita por el usuario el 10-12. Sin la nueva referencia, K8 fallaba en los cuatro pools (jungla 54,3–55,0, distancia 7,7) |
+| Versión | `SIM_VERSION` 45 (`main` + 1) |
+
+**Cuota de muertes por rol** (1.000 partidas, bloque 0; control / packaged / real-champions / real; pro entre paréntesis). Antes es `main` (#410):
+
+| Rol | Antes | Después |
+| --- | --- | --- |
+| Top (20,25) | 25,0 / 24,4 / 24,2 / 24,2 | 22,4 / 21,7 / 21,5 / 21,5 |
+| Jungla (21,28) | 13,3 / 13,4 / 13,6 / 13,8 | 21,0 / 21,3 / 21,2 / 21,2 |
+| Mid (18,68) | 24,0 / 24,1 / 24,2 / 24,1 | 21,2 / 21,4 / 21,5 / 21,4 |
+| ADC (18,43) | 18,8 / 19,1 / 19,0 / 18,9 | 16,6 / 16,8 / 16,9 / 16,9 |
+| Apoyo (21,35) | 18,9 / 19,0 / 19,1 / 19,1 | 18,8 / 18,8 / 18,9 / 18,9 |
+
+Las 12 bandas de muertes de top, jungla y mid pasan a verde y pierden su fallo esperado.
+
+**K8** (1.000 partidas, bloque 0; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5): control 60,2 / 58,4 / 60,6 / 60,2 / 58,3 (2,3); packaged 59,5 / 59,1 / 58,9 / 62,0 / 58,6 (3,4); campeones reales 58,9 / 59,1 / 60,1 / 62,0 / 59,1 (3,1); real 59,2 / 60,3 / 60,0 / 61,8 / 62,3 (3,1).
+
+**Calibración en tres bloques frente a `main`** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48632957785)). Mismo veredicto en cada banda salvo:
+
+| Banda | Pool y bloque | `main` → #1227 | Qué se hace |
+| --- | --- | --- | --- |
+| K42 media de CS por minuto de la jungla (pro 7,04, ≤ 5 %) | Los cuatro, los tres bloques | 6,74–6,77 → 6,66–6,68 | Fallo esperado hasta [#1389](https://github.com/nbfrodri/riftlegends/issues/1389): el jungla muere como en el pro y pierde los campamentos de esos minutos |
+| K16 P90 de la ventaja (≤ 20.000) | Campeones reales, bloques 0 y 4.000 | 19.861 → 20.393 y 19.590 → 20.209 | Fallo esperado hasta [#1390](https://github.com/nbfrodri/riftlegends/issues/1390), junto a #1192 |
+| K6 cuota de bajas del mid P90 (≤ 6,5) | Control, bloque 4.000 (en el 8.000 vuelve a la banda, 6,6 → 6,3) | 5,5 → 6,6 | Con 4.000 partidas en el test da 6,56: fallo esperado hasta [#1402](https://github.com/nbfrodri/riftlegends/issues/1402). Es la del 10-12, que #1227 no arregla |
+| K6 participación del top P10 (≤ 9) | Real, bloque 4.000 | 8,4 → 9,1 | El test (4.000 partidas, bloque 0) pasa |
+| K9 «pick over a blind team» (informe de 300 pares) | Bloque 8.000 | 0,17 → −0,17 | El test pareado pasa |
+
+En los tests, con 1.000 partidas, tres bandas caían en su borde y pasan a 4.000 (decisión del usuario del 10-12, como la jungla P10): K6 cuota de bajas del mid P90 en control (6,99), K6 cuota de bajas del top P10 en campeones reales (6,67; con 4.000 pasa) y K47 P10 del daño por minuto del top en el pool real (10,10 %). Con 4.000, la del mid da 6,56 y la de K47 10,84 %: las víctimas nuevas mueven el daño del top. Las dos quedan como fallo esperado hasta #1402 y [#1403](https://github.com/nbfrodri/riftlegends/issues/1403) (decisión del usuario del 10-12). El tope de fallos esperados pasa de 16 a 19: #1227 quita 1 (muertes) y añade 4.
+
+K18 (quién hace los pentakills, 12.000 partidas) y K30 pasan sin cambios de muestra.
