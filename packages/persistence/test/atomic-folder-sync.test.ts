@@ -15,6 +15,22 @@ const platform = Object.getOwnPropertyDescriptor(process, "platform");
 const pretend = (value: NodeJS.Platform) =>
 	Object.defineProperty(process, "platform", { ...platform, value });
 
+/** The error a sync of a folder throws, if the disk refuses it. */
+const refusal = { code: undefined as string | undefined };
+const refuseFolder = async (path: string) => {
+	const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
+	if (refusal.code && fs.statSync(path).isDirectory())
+		throw Object.assign(new Error(`${refusal.code}: fsync`), {
+			code: refusal.code,
+		});
+};
+const refuseFolderSync = (path: string, fs: typeof import("node:fs")) => {
+	if (refusal.code && fs.statSync(path).isDirectory())
+		throw Object.assign(new Error(`${refusal.code}: fsync`), {
+			code: refusal.code,
+		});
+};
+
 /** `node:fs` that logs each sync and rename, with the path of each sync. */
 const loggingFs = async () => {
 	const real = await vi.importActual<typeof import("node:fs")>("node:fs");
@@ -28,6 +44,7 @@ const loggingFs = async () => {
 		},
 		fsyncSync: (fd: number) => {
 			steps.push(`sync ${paths.get(fd)}`);
+			refuseFolderSync(String(paths.get(fd)), real);
 			return real.fsyncSync(fd);
 		},
 		renameSync: (from: string, to: string) => {
@@ -51,6 +68,7 @@ const loggingFsPromises = async () => {
 			const sync = file.sync.bind(file);
 			file.sync = async () => {
 				steps.push(`sync ${String(args[0])}`);
+				await refuseFolder(String(args[0]));
 				return sync();
 			};
 			return file;
@@ -67,6 +85,7 @@ describe("publishing a file with a rename (#1365)", () => {
 	// `./toy` already loaded `../atomic` with the real fs: each test loads its own.
 	beforeEach(() => {
 		steps.length = 0;
+		refusal.code = undefined;
 		vi.resetModules();
 	});
 	afterEach(() => {
@@ -114,6 +133,53 @@ describe("publishing a file with a rename (#1365)", () => {
 		fs.writeFileSync(`${target}.part`, "{}");
 		finish(`${target}.part`, target);
 		await writeAtomic(join(root(), "c1.rlcareer"), async () => {});
+		expect(steps.filter((step) => step.startsWith("rename"))).toEqual([
+			`rename ${target}`,
+			`rename ${join(root(), "c1.rlcareer")}`,
+		]);
 		expect(steps.filter((step) => step === `sync ${root()}`)).toEqual([]);
+	});
+
+	// A disk or a file system that cannot sync a folder: the file is already
+	// in place, so the write did succeed and must not be reported as failed.
+	it.each(["EINVAL", "EACCES", "ENOTSUP"])(
+		"a folder the disk cannot sync (%s) does not fail a write that is done",
+		async (code) => {
+			const fs = await loggingFs();
+			await loggingFsPromises();
+			const { finish, writeAtomic } = await import("../atomic");
+			refusal.code = code;
+			const target = join(root(), "c1.sqlite");
+			fs.writeFileSync(`${target}.part`, "career");
+			expect(() => finish(`${target}.part`, target)).not.toThrow();
+			await writeAtomic(join(root(), "c1.rlcareer"), async (path) =>
+				fs.writeFileSync(path, "exported"),
+			);
+			expect(readFileSync(target, "utf8")).toBe("career");
+			expect(readFileSync(join(root(), "c1.rlcareer"), "utf8")).toBe(
+				"exported",
+			);
+			expect(steps).toContain(`sync ${root()}`);
+		},
+	);
+
+	it("an import whose folder the disk cannot sync is listed and reported as done", async () => {
+		const fs = await loggingFs();
+		const dir = root();
+		const { careerLibrary } = await import("../library");
+		const { firstCareer, label } = await import("./toy");
+		const { career } = firstCareer();
+		careerLibrary(join(dir, "made"))
+			.create("c1", { ...career, label })
+			.close();
+		const from = join(dir, "c1.rlcareer");
+		fs.copyFileSync(join(dir, "made", "c1.sqlite"), from);
+		refusal.code = "EINVAL";
+
+		const careers = careerLibrary(join(dir, "careers"));
+		expect(() => careers.import("n1", from)).not.toThrow();
+		expect(careers.list()).toEqual([
+			expect.objectContaining({ id: "n1", status: "ok" }),
+		]);
 	});
 });

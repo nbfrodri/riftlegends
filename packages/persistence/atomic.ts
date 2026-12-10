@@ -85,13 +85,27 @@ const sync = (path: string, flags: string) => {
 const syncsFolders = () => process.platform !== "win32";
 
 /**
+ * Syncs the folder of a file just renamed into place, if the disk can. The
+ * file is already published, so a folder the disk cannot sync (`EINVAL`,
+ * `EACCES`, `ENOTSUP` on some file systems) never fails the write.
+ */
+const syncFolder = (target: string) => {
+	if (!syncsFolders()) return;
+	try {
+		sync(dirname(target), "r");
+	} catch {
+		// Best effort: the rename is done.
+	}
+};
+
+/**
  * Publishes `temporary` as `target`: syncs it, renames it and syncs the
  * folder, so a power cut leaves either file whole and under its name.
  */
 export const finish = (temporary: string, target: string) => {
 	sync(temporary, "r+");
 	renameRetrying(temporary, target);
-	if (syncsFolders()) sync(dirname(target), "r");
+	syncFolder(target);
 };
 
 /** As `sync`, without holding the event loop while the disk syncs. */
@@ -108,7 +122,9 @@ const syncAsync = async (path: string, flags: string) => {
 const finishAsync = async (temporary: string, target: string) => {
 	await syncAsync(temporary, "r+");
 	await renameRetryingAsync(temporary, target);
-	if (syncsFolders()) await syncAsync(dirname(target), "r");
+	if (syncsFolders())
+		// Best effort, as `syncFolder`: the rename is done.
+		await syncAsync(dirname(target), "r").catch(() => {});
 };
 
 /** Removes the temporary and the journals SQLite may have made for it. */
@@ -155,13 +171,26 @@ export function writeAtomic(
 /**
  * Removes the temporaries of `target` a killed process left (#1366): regular
  * files named as `writeAtomic` names them, and their journals. Call it before
- * anything writes `target`, as at the start of the app.
+ * anything writes `target`, as at the start of the app. It never throws: a
+ * temporary it cannot remove is logged and stays, and the start goes on.
  */
 export function removeTemporaries(target: string) {
 	const dir = dirname(target);
-	if (!existsSync(dir)) return;
 	const ours = (name: string) => TEMPORARY.exec(name)?.[1] === basename(target);
-	// A `Dirent` of a link or a folder is not a file: it stays.
-	for (const entry of readdirSync(dir, { withFileTypes: true }))
-		if (entry.isFile() && ours(entry.name)) rmSync(join(dir, entry.name));
+	const logged = (what: string, run: () => void) => {
+		try {
+			run();
+		} catch (error) {
+			console.error(`Could not sweep ${what}`, error);
+		}
+	};
+	logged(dir, () => {
+		if (!existsSync(dir)) return;
+		// A `Dirent` of a link or a folder is not a file: it stays.
+		for (const entry of readdirSync(dir, { withFileTypes: true }))
+			if (entry.isFile() && ours(entry.name)) {
+				const path = join(dir, entry.name);
+				logged(path, () => rmSync(path, { force: true }));
+			}
+	});
 }
