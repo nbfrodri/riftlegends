@@ -322,7 +322,7 @@ Al final, **K71** (variedad) con todos los tipos.
 ### 6.4 Versión, carreras y rendimiento
 
 - Cada paso sube `SIM_VERSION`: las carreras guardadas siguen con `career.upgraded` (plan 13), sin migrar hechos.
-- Las reglas nuevas (probabilidades base) van en `rules` del contenido; si una carrera guarda copia del contenido, migración como en #850.
+- Las probabilidades base nuevas son **constantes en código hasta [#1347](https://github.com/nbfrodri/riftlegends/issues/1347)**, como las del dragón de #1197 (decisión del usuario del 11-12): ni cambio en `rules` del contenido ni migración de carreras. #1347 las pasará a `rules`.
 - Una disputa nueva por minuto como mucho por tipo: el coste de `match.play` lo mide el bench semanal, no un test con reloj.
 
 ## 7. Bandas nuevas
