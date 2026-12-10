@@ -478,7 +478,7 @@ Todo sale del mismo snapshot de Leaguepedia (4.756 equipos de seis ligas, 2026),
 | Día del jugador | Bajas y asistencias explican solo el 6–20 % de la varianza de la cuota pro; el resto (campeón, matchup, el día) va del −24 al −33 % al +25 a +37 % según el rol. Lo pone la tirada de forma de cada jugador (#770), ya ensanchada o estrechada por su constancia. Cada factor (de 0,49 a 0,58 en el borde de una tirada normal) da ese P10–P90 a la cuota ya normalizada, con las tiradas de los titulares reales del rol (constancia media 72) |
 | Asistencias por tipo | La pro de cada rol y tipo, como las bajas: un mid tanque asiste en el 52 % de las bajas y uno mago en el 37 %. Con la media del rol, el tanque contaba dos veces lo que ya trae su cuota |
 | Sin azar nuevo | Las dos tiradas de forma ya existían; el daño no decide disputas. Solo cambian `damage` y `rating` de `match.ended` |
-| Nota | Con la cuota más abierta, la escala cóncava baja la media: las referencias del daño de top, mid y ADC se vuelven a fijar con el método de #348 (800 partidas de los pools real y de control): 2.175 (antes 2.215), 2.275 (2.425) y 2.412 (2.615) |
+| Nota | Con la cuota más abierta, la escala cóncava baja la media: las referencias del daño de top, mid y ADC se vuelven a fijar con el método de #348 (800 partidas de los pools real y de control, en `SIM_VERSION` 36): 2.175 (`main`: 2.252), 2.275 (2.430) y 2.412 (2.614). No se refijan en la 44, sobre #1197 y #410: el usuario aprobó el 10-12 no refijar la nota, y K8 queda a ≤ 5 en los cuatro pools |
 
 **Banda nueva K47** (1.000 partidas por pool, pools real y de campeones reales, como las bandas por tipo: el pro es el de sus tipos y los demás pools draftean campeones ficticios): por rol, la mediana del DPM a ≤ 5 % del pro y P10 y P90 a ≤ 10 %.
 
@@ -504,7 +504,7 @@ El resto de la calibración da el mismo veredicto que antes (4.000 partidas en l
 K47 se cumple en los dos pools. K8 (nota media top / jungla / mid / ADC / apoyo; distancia, límite 5): control 60,2 / 58,5 / 60,2 / 59,4 / 58,1 (2,1); packaged 59,4 / 59,4 / 58,8 / 61,1 / 58,3 (2,7); campeones reales 58,8 / 59,1 / 60,0 / 61,2 / 58,6 (2,6); real 58,9 / 59,9 / 59,8 / 61,4 / 62,3 (3,4). K7 y K6 en verde en los cuatro pools, salvo los fallos esperados. La calibración en tres bloques frente a `main` (#1377, `SIM_VERSION` 43; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48606932294)) da los mismos valores en las 861 filas del informe.
 
 ```sh
-# DPM por rol (P10, mediana, P90) y regresión del daño del equipo (desde la raíz).
+# DPM por rol (P10, mediana, P90), desde la raíz.
 TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
   def pct($v; $p): $v[(($v|length) * $p) | floor];
   [.[].games[] | select(.lengthSeconds > 0) | .lengthSeconds as $s | (.lines | group_by(.team)) as $teams
@@ -513,6 +513,41 @@ TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
   | group_by(.role) | map((map(.dpm)|sort) as $v | {role: .[0].role,
       p10: (pct($v; 0.1)|round), p50: (pct($v; 0.5)|round), p90: (pct($v; 0.9)|round)})
 ' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+```
+
+Regresión del daño del equipo: mínimos cuadrados sin término independiente sobre minutos, minutos², bajas, muertes y asistencias del equipo (4.756 equipos; da 360,69 / 36,847 / 1.443 / 468 / 278).
+
+```sh
+python3 -I - packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json <<'PY'
+import json, sys
+rows = []
+for path in sys.argv[1:]:
+    for game in json.load(open(path, encoding="utf-8"))["games"]:
+        seconds = game.get("lengthSeconds") or 0
+        teams = {}
+        for line in game["lines"]:
+            teams.setdefault(line["team"], []).append(line)
+        if seconds <= 0 or len(teams) != 2 or any(
+            sorted(l["role"] for l in t) != ["bot", "jungle", "mid", "support", "top"]
+            for t in teams.values()
+        ):
+            continue
+        for t in teams.values():
+            m = seconds / 60
+            x = [m, m * m] + [sum(l[k] for l in t) for k in ("kills", "deaths", "assists")]
+            rows.append((x, sum(l["damageToChampions"] for l in t)))
+# Normal equations, solved by Gauss-Jordan.
+n = 5
+a = [[sum(x[i] * x[j] for x, _ in rows) for j in range(n)] + [sum(x[i] * y for x, y in rows)] for i in range(n)]
+for c in range(n):
+    p = max(range(c, n), key=lambda r: abs(a[r][c]))
+    a[c], a[p] = a[p], a[c]
+    for r in range(n):
+        if r != c:
+            f = a[r][c] / a[c][c]
+            a[r] = [u - f * v for u, v in zip(a[r], a[c])]
+print(len(rows), [round(a[i][n] / a[i][i], 3) for i in range(n)])
+PY
 ```
 
 ### Bandas observadas en competición
