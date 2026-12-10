@@ -36,6 +36,10 @@ interface EndedLine {
 	readonly damageTaken?: number;
 	readonly soloKills?: number;
 	readonly firstBlood?: "kill" | "assist";
+	/** Estimated by the simulation from the vision (#1374). */
+	readonly wardsPlaced?: number;
+	readonly wardsCleared?: number;
+	readonly controlWards?: number;
 }
 
 /** The fields of `match.ended` the sums read. */
@@ -55,7 +59,8 @@ export interface EndedGame {
 export interface PlayerGameSums {
 	readonly player: string;
 	readonly team: string;
-	readonly role: Role;
+	/** `""` when the game does not have its ten lines. */
+	readonly role: Role | "";
 	readonly champion: string;
 	readonly sums: StatSums;
 	/** Sum of the shares of the team's kills, per 10,000 each game. */
@@ -93,6 +98,8 @@ export const EMPTY_STAT_SUMS: StatSums = {
 	soloKills: 0,
 	firstBloodKills: 0,
 	firstBloodAssists: 0,
+	wardGames: 0,
+	wardSeconds: 0,
 	wardsPlaced: 0,
 	wardsCleared: 0,
 	controlWards: 0,
@@ -196,10 +203,18 @@ function lineSums(
 			soloKills: line.soloKills ?? 0,
 			firstBloodKills: line.firstBlood === "kill" ? 1 : 0,
 			firstBloodAssists: line.firstBlood === "assist" ? 1 : 0,
-			// The wards of a simulated game are estimated from its vision with
-			// the pro split of each role (plan 42, P1), once that split ships
-			// with the content (E1); until then they stay at 0.
 		}),
+		// The simulation estimates the wards from the vision (plan 42, P1;
+		// #1374); a line without them adds no ward sample, so its ward stats
+		// show no figure rather than 0.
+		...(detailed &&
+			line.wardsPlaced !== undefined && {
+				wardGames: 1,
+				wardSeconds: duration,
+				wardsPlaced: line.wardsPlaced,
+				wardsCleared: line.wardsCleared ?? 0,
+				controlWards: line.controlWards ?? 0,
+			}),
 		...(at10 && {
 			games10: 1,
 			goldDiff10: at10.gold,
@@ -250,20 +265,22 @@ function teamSums(
 /**
  * The sums one game adds to each of its players and teams. A line's role is
  * its place in `players` (J3); its lane rival is the line of the same role
- * on the other side.
+ * on the other side. Both need the game's ten lines: without them, no role
+ * and no lane marks.
  */
 export function gameSums(game: EndedGame): {
 	players: PlayerGameSums[];
 	teams: TeamGameSums[];
 } {
 	const { players: lines } = game;
+	const whole = lines.length === 10;
 	const players = lines.map((line, index): PlayerGameSums => {
-		const rival = lines[index < 5 ? index + 5 : index - 5];
+		const rival = whole ? lines[index < 5 ? index + 5 : index - 5] : undefined;
 		const team = lines.filter((mate) => mate.team === line.team);
 		return {
 			player: line.player,
 			team: line.team,
-			role: ROLES[index % 5] as Role,
+			role: whole ? (ROLES[index % 5] as Role) : "",
 			champion: line.champion,
 			sums: lineSums(game, line, rival, team),
 			participation: line.participation,

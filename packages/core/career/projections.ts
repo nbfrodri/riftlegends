@@ -195,6 +195,10 @@ export function projectFacts(
 					rank: own.rank,
 				});
 		} else if (fact.type === "match.ended") {
+			// Every game of a season is part of a series that records itself
+			// (`recordSeries`). A new source of games (scrims, plan 20) must
+			// record its own series or be filtered here; otherwise its games
+			// wait in `pending` and land in the next series' competition.
 			const game = fact as unknown as EndedGame;
 			current = { ...current, pending: addGame(current.pending, game) };
 		} else if (fact.type === "competition.seriesRecorded") {

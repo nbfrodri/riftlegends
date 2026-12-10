@@ -50,7 +50,7 @@ CREATE TABLE projections_players (
 	champion TEXT NOT NULL,
 	${columns(STATS)},
 	PRIMARY KEY (year, competition, player, role, champion)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE INDEX projections_players_by_player ON projections_players (player);
 
@@ -60,7 +60,7 @@ CREATE TABLE projections_teams (
 	team TEXT NOT NULL,
 	${columns(TEAM_STATS)},
 	PRIMARY KEY (year, competition, team)
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE projections_head_to_head (
 	year INTEGER NOT NULL,

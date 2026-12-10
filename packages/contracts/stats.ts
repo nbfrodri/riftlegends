@@ -45,6 +45,10 @@ export const statSums = z
 		soloKills: total,
 		firstBloodKills: total,
 		firstBloodAssists: total,
+		// Wards: detailed games that know them. A simulated game knows them
+		// only once the simulation estimates them (#1374).
+		wardGames: total,
+		wardSeconds: total,
 		wardsPlaced: total,
 		wardsCleared: total,
 		controlWards: total,
@@ -65,6 +69,8 @@ export const statSums = z
 			["detailedSeconds", "seconds"],
 			["csGames", "games"],
 			["csSeconds", "seconds"],
+			["wardGames", "detailedGames"],
+			["wardSeconds", "detailedSeconds"],
 			["games10", "detailedGames"],
 			["games15", "games10"],
 		]),
