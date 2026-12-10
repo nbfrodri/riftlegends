@@ -68,7 +68,7 @@ describe("goldDiffAt15", () => {
 					const b = goldDiffAt15(redFirst.lines, redFirst.snapshots, 1800);
 					for (const [i, player] of blue.entries()) {
 						const rival = red[i] as string;
-						expect(a.get(player)).toBe(-(a.get(rival) ?? Number.NaN));
+						expect((a.get(player) ?? 0) + (a.get(rival) ?? Number.NaN)).toBe(0);
 						expect(a.get(player)).toBe((golds[i] ?? 0) - (golds[i + 5] ?? 0));
 						expect(b.get(player)).toBe(a.get(player));
 						expect(b.get(rival)).toBe(a.get(rival));

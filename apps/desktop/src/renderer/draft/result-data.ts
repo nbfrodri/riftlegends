@@ -17,6 +17,10 @@ type PlayerLine = Ended["players"][number] & {
 	role: Role;
 	/** CS at the nexus' second, from the map's last snapshot (#1174). */
 	cs?: number;
+	/** Gold over the rival in the same role at 15:00; none if the map ended before (#1300). */
+	gd15?: number;
+	/** Kills with no help on either side (#1300). */
+	soloKills?: number;
 };
 
 /** A game read from `match.view`: nothing here is computed from the simulation. */
@@ -67,6 +71,50 @@ const objectivesOf = (
 	},
 });
 
+const MINUTE_15 = 15;
+
+/**
+ * Each player's gold minus that of the other player in the same role, at
+ * 15:00 (#1300). It pairs players by role, so the sign follows the player,
+ * never the side or the order of the teams. Empty if the map ended earlier.
+ */
+export function goldDiffAt15(
+	lines: readonly { player: string; role: Role }[],
+	snapshots: readonly {
+		minute: number;
+		players: readonly { player: string; gold: number }[];
+	}[],
+	duration: number,
+): Map<string, number> {
+	const at15 = snapshots.find(({ minute }) => minute === MINUTE_15);
+	if (!at15 || duration < MINUTE_15 * 60) return new Map();
+	const gold = new Map(at15.players.map((p) => [p.player, p.gold]));
+	const diffs = new Map<string, number>();
+	for (const line of lines) {
+		const rival = lines.find(
+			(other) => other.role === line.role && other.player !== line.player,
+		);
+		const mine = gold.get(line.player);
+		const theirs = rival && gold.get(rival.player);
+		if (mine !== undefined && theirs !== undefined)
+			diffs.set(line.player, mine - theirs);
+	}
+	return diffs;
+}
+
+/** How many solo kills each player scored, from the map's events (#1300). */
+export function soloKillsOf(
+	events: readonly {
+		kills: readonly { killer: string; soloKill?: true }[];
+	}[],
+): Map<string, number> {
+	const counts = new Map<string, number>();
+	for (const { kills } of events)
+		for (const { killer, soloKill } of kills)
+			if (soloKill) counts.set(killer, (counts.get(killer) ?? 0) + 1);
+	return counts;
+}
+
 /** `match.ended` lists blue's five in role order, then red's. */
 export function readGame(view: MatchView): GameResult | null {
 	const started = view.facts.find((f) => f.type === "match.started");
@@ -76,16 +124,24 @@ export function readGame(view: MatchView): GameResult | null {
 	}
 	const last = view.snapshots.at(-1);
 	const csOf = new Map(last?.players.map((p) => [p.player, p.cs]));
-	const lines = ended.players.map((player, i) => {
+	const events = view.facts.filter((f) => f.type === "match.event");
+	const roled = ended.players.map((player, i) => ({
+		...player,
+		side: i < ROLES.length ? ("blue" as const) : ("red" as const),
+		role: ROLES[i % ROLES.length] as Role,
+	}));
+	const gd15 = goldDiffAt15(roled, view.snapshots, ended.duration);
+	const solo = soloKillsOf(events);
+	const lines = roled.map((player) => {
 		const cs = csOf.get(player.player);
+		const gd = gd15.get(player.player);
 		return {
 			...player,
-			side: i < ROLES.length ? ("blue" as const) : ("red" as const),
-			role: ROLES[i % ROLES.length] as Role,
 			...(cs !== undefined && { cs }),
+			...(gd !== undefined && { gd15: gd }),
+			soloKills: solo.get(player.player) ?? 0,
 		};
 	});
-	const events = view.facts.filter((f) => f.type === "match.event");
 	const killsOf = (side: "blue" | "red") =>
 		lines.filter((l) => l.side === side).reduce((n, l) => n + l.kills, 0);
 	return {
