@@ -55,6 +55,17 @@ const fixture: typeof packagedDraftContent = {
 	],
 };
 
+/** The events of `user.hover`, fired synchronously so they run on fake timers. */
+function hover(element: Element) {
+	fireEvent.pointerOver(element);
+	fireEvent.pointerEnter(element);
+	fireEvent.mouseOver(element);
+	fireEvent.mouseEnter(element);
+	fireEvent.pointerMove(element);
+	fireEvent.mouseMove(element);
+}
+
+/** Runs the interaction, then lets the 400 ms tooltip delay pass on fake timers. */
 async function afterTooltipDelay(interact: () => void) {
 	vi.useFakeTimers();
 	try {
@@ -93,7 +104,7 @@ async function board() {
 
 it("hovering a pool tile shows the right-click icon but no card; right click opens it and Escape closes it", async () => {
 	const { user, core, tile, next } = await board();
-	await afterTooltipDelay(() => fireEvent.pointerOver(tile));
+	await afterTooltipDelay(() => hover(tile));
 	expect(queryCard()).toBeNull();
 	expect(
 		core.api.query.mock.calls.some(([q]) => q.kind === "draft.champion"),
@@ -170,7 +181,7 @@ it("a ban in the team column opens its card by right click, not on hover", async
 		core.act("draft.ban", { team: "forge", champion: "waxblade" });
 	});
 	const ban = await screen.findByRole("button", { name: "Waxblade" });
-	await afterTooltipDelay(() => fireEvent.pointerOver(ban));
+	await afterTooltipDelay(() => hover(ban));
 	expect(queryCard()).toBeNull();
 	fireEvent.contextMenu(ban);
 	expect(
@@ -234,7 +245,7 @@ it("explains the card shortcut in the Caja tooltip of the hint", async () => {
 	await board();
 	const hint = screen.getByRole("button", { name: "Right click: card" });
 	expect(hint.hasAttribute("title")).toBe(false);
-	await afterTooltipDelay(() => fireEvent.pointerOver(hint));
+	await afterTooltipDelay(() => hover(hint));
 	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip.textContent).toBe(
 		"Open the card with right click or the key. Escape closes it.I",
