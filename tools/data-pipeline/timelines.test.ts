@@ -972,6 +972,15 @@ test("the real file in the repo validates and covers the five leagues without LP
 		file.bands.k38.fewer.games,
 	);
 	expect(text.length).toBeLessThan(14_000);
+	// Plan 45 (#1394): every game counts, and the picks' zones are a subset of their roles.
+	expect(file.variety.moments.all.games).toBe(total);
+	expect(file.variety.grubs.games).toBe(total);
+	expect(file.variety.ganks.per100).toBeGreaterThan(0);
+	const sum = (counts: Record<string, number>) =>
+		Object.values(counts).reduce((all, value) => all + value, 0);
+	expect(sum(file.variety.single.from14Zones)).toBeLessThanOrEqual(
+		sum(file.variety.single.from14Roles),
+	);
 	// Plan 39: K44 spans from minute 14 and 25, K45 the clean nexus lines
 	// and K46 every game by the loser's dead.
 	expect(file.bands.k44.map(({ from }) => from)).toEqual([14, 25]);

@@ -1,3 +1,5 @@
+import type { GameDigest } from "./timelines.ts";
+
 /** Basis points of `part` in `whole`; 0 for an empty whole. */
 export const bp = (part: number, whole: number) =>
 	whole ? Math.round((part * 10_000) / whole) : 0;
@@ -20,3 +22,22 @@ export function spread(values: number[]) {
 		p90: percentile(sorted, 90),
 	};
 }
+
+/** Deaths separated by at most this many seconds form one fight (K20). */
+const fightGap = 15;
+
+/** A game's deaths grouped into fights, in order; each fight in order too. */
+export function fightsOf(deaths: GameDigest["deaths"]) {
+	const result: GameDigest["deaths"][] = [];
+	for (const death of deaths) {
+		const current = result.at(-1);
+		const last = current?.at(-1);
+		if (current && last && death[0] - last[0] <= fightGap) current.push(death);
+		else result.push([death]);
+	}
+	return result;
+}
+
+/** Level of participant `pid` at `second`. */
+export const levelAt = (digest: GameDigest, pid: number, second: number) =>
+	1 + (digest.levels[pid - 1] ?? []).filter((at) => at <= second).length;

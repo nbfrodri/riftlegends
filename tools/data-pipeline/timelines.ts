@@ -17,7 +17,8 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
-import { bp, percentile, spread } from "./timeline-stats.ts";
+import { bp, fightsOf, levelAt, percentile, spread } from "./timeline-stats.ts";
+import { varietyAggregate } from "./timeline-variety.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
@@ -298,9 +299,6 @@ export function deathSeconds(level: number, second: number) {
 	return respawnTime(rules.deathTimer, level, second) - second;
 }
 
-const levelAt = (digest: GameDigest, pid: number, second: number) =>
-	1 + (digest.levels[pid - 1] ?? []).filter((at) => at <= second).length;
-
 /** `[death, respawn)` of every death. */
 function absences(digest: GameDigest) {
 	return digest.deaths.map(([second, pid]) => ({
@@ -310,28 +308,22 @@ function absences(digest: GameDigest) {
 	}));
 }
 
-const fightGap = 15;
 const conversionWindow = 60;
 const lateFrom = 25 * 60;
 const minCurveGames = 30;
 const maxCurveMinutes = 60;
 
-/** Deaths separated by at most `fightGap` seconds form one fight. */
+/** Each fight's first and last second and the players each team lost. */
 function fights(digest: GameDigest) {
-	const result: { first: number; last: number; lost: Record<Team, number> }[] =
-		[];
-	for (const [second, pid] of digest.deaths) {
-		const current = result.at(-1);
-		if (current && second - current.last <= fightGap) {
-			current.last = second;
-			current.lost[teamOf(pid)]++;
-		} else {
-			const lost = { 100: 0, 200: 0 };
-			lost[teamOf(pid)]++;
-			result.push({ first: second, last: second, lost });
-		}
-	}
-	return result;
+	return fightsOf(digest.deaths).map((deaths) => {
+		const lost = { 100: 0, 200: 0 };
+		for (const [, pid] of deaths) lost[teamOf(pid)]++;
+		return {
+			first: deaths[0]?.[0] ?? 0,
+			last: deaths.at(-1)?.[0] ?? 0,
+			lost,
+		};
+	});
 }
 
 type Bands = RealTimelines["bands"];
@@ -421,6 +413,7 @@ function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
 
 export function aggregate(games: readonly GameDigest[]): {
 	bands: Bands;
+	variety: RealTimelines["variety"];
 	levelCurve: RealTimelines["levelCurve"];
 	pace: RealTimelines["pace"];
 	base: RealTimelines["base"];
@@ -520,6 +513,7 @@ export function aggregate(games: readonly GameDigest[]): {
 			k45: nexusLine(games),
 			...nexusFall(games),
 		},
+		variety: varietyAggregate(games),
 		levelCurve: levelCurve(games),
 		pace: paceAggregate(games),
 		base: {

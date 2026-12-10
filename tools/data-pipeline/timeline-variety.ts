@@ -1,0 +1,236 @@
+import {
+	PICK_ZONES,
+	type RealTimelines,
+} from "@rift-legends/contracts/real-timelines";
+import { bp, fightsOf, levelAt, percentile } from "./timeline-stats.ts";
+import { turretsNear, type Zone, zoneAt } from "./timeline-zones.ts";
+import type { GameDigest, Kill, Team } from "./timelines.ts";
+
+/** Kinds of play per game (plan 45, #1394): aggregates only, no game is kept. */
+type Variety = RealTimelines["variety"];
+type PickZone = (typeof PICK_ZONES)[number];
+
+const roles = ["top", "jungle", "mid", "bot", "support"] as const;
+/** The end of the laning phase, as the bands of plan 45 count it. */
+const laningEnd = 14 * 60;
+const plateSpan = 5 * 60;
+const lastPlateSpan = 35 * 60;
+
+const teamOf = (pid: number): Team => (pid <= 5 ? 100 : 200);
+const roleOf = (pid: number) => roles[(pid - 1) % 5] as (typeof roles)[number];
+/** The participant of `team` in `role`. */
+const playerOf = (team: Team, role: (typeof roles)[number]) =>
+	roles.indexOf(role) + (team === 100 ? 1 : 6);
+const sideOf = (team: Team) => (team === 100 ? "blue" : "red");
+const early = ([second]: Kill) => second < laningEnd;
+
+/** How many per game, from one count per game. */
+function perGame(counts: number[]): Variety["ganks"] {
+	const sorted = [...counts].sort((a, b) => a - b);
+	const total = counts.reduce((sum, value) => sum + value, 0);
+	return {
+		games: counts.length,
+		per100: counts.length ? Math.round((total * 100) / counts.length) : 0,
+		p10: percentile(sorted, 10),
+		p50: percentile(sorted, 50),
+		p90: percentile(sorted, 90),
+	};
+}
+
+const countOf = (
+	games: readonly GameDigest[],
+	count: (game: GameDigest) => number,
+) => perGame(games.map(count));
+
+/** The killer's team took part through its player in `role`. */
+function involves(
+	[, victim, killer, assists]: Kill,
+	role: (typeof roles)[number],
+) {
+	const player = playerOf(teamOf(victim) === 100 ? 200 : 100, role);
+	return killer === player || assists.includes(player);
+}
+
+const zoneOf = ([, , , , x, y]: Kill) => zoneAt(x, y);
+const isLane = (zone: Zone) => zone.startsWith("lane-");
+
+function isGank(kill: Kill) {
+	return (
+		early(kill) &&
+		roleOf(kill[1]) !== "jungle" &&
+		isLane(zoneOf(kill)) &&
+		involves(kill, "jungle")
+	);
+}
+
+function isRoam(kill: Kill) {
+	if (!early(kill)) return false;
+	const zone = zoneOf(kill);
+	const midAway = zone === "lane-top" || zone === "lane-bot";
+	const supportAway = zone === "lane-top" || zone === "lane-mid";
+	return (
+		(midAway && involves(kill, "mid")) ||
+		(supportAway && involves(kill, "support"))
+	);
+}
+
+const ownJungle = (kill: Kill) =>
+	zoneOf(kill).startsWith(`jungle-${sideOf(teamOf(kill[1]))}-`);
+
+/** `team`'s turret in `lane` and `tier` still stands at `second`. */
+const standing =
+	(game: GameDigest, team: Team, second: number) =>
+	({ lane, tier }: { lane: string; tier: number }) =>
+		!game.turrets.some(
+			([fell, owner, where, which]) =>
+				owner === team && where === lane && which === tier && fell <= second,
+		);
+
+function diveKill(game: GameDigest, [second, victim, , , x, y]: Kill) {
+	const team = teamOf(victim);
+	return turretsNear(team, x, y).some(standing(game, team, second));
+}
+
+function diverDeath(
+	game: GameDigest,
+	[second, victim, , , x, y, turret]: Kill,
+) {
+	const enemy: Team = teamOf(victim) === 100 ? 200 : 100;
+	return (
+		turret === 1 && turretsNear(enemy, x, y).some(standing(game, enemy, second))
+	);
+}
+
+/** Kill moments (K20's fights) with their first second and deaths. */
+const momentsOf = (game: GameDigest) => fightsOf(game.deaths);
+
+function pickZone(kill: Kill): PickZone {
+	const zone = zoneOf(kill);
+	if (isLane(zone) || zone === "river") return zone as PickZone;
+	if (zone.endsWith("-pit")) return "pit";
+	if (zone.startsWith("base-")) return "base";
+	return ownJungle(kill) ? "own-jungle" : "enemy-jungle";
+}
+
+function singles(games: readonly GameDigest[]): Variety["single"] {
+	const from14Roles = Object.fromEntries(roles.map((role) => [role, 0]));
+	const from14Zones = Object.fromEntries(PICK_ZONES.map((zone) => [zone, 0]));
+	const before14: number[] = [];
+	const from14: number[] = [];
+	for (const game of games) {
+		const lone = momentsOf(game).flatMap((deaths) =>
+			deaths.length === 1 && deaths[0] ? [deaths[0]] : [],
+		);
+		const picks = lone.filter(([second]) => second >= laningEnd);
+		before14.push(lone.length - picks.length);
+		from14.push(picks.length);
+		for (const [second, victim] of picks) {
+			from14Roles[roleOf(victim)] = (from14Roles[roleOf(victim)] ?? 0) + 1;
+			const kill = game.kills.find(
+				([at, who]) => at === second && who === victim,
+			);
+			if (!kill) continue;
+			const zone = pickZone(kill);
+			from14Zones[zone] = (from14Zones[zone] ?? 0) + 1;
+		}
+	}
+	return {
+		before14: perGame(before14),
+		from14: perGame(from14),
+		from14Roles: from14Roles as Variety["single"]["from14Roles"],
+		from14Zones: from14Zones as Variety["single"]["from14Zones"],
+	};
+}
+
+function grubs(games: readonly GameDigest[]): Variety["grubs"] {
+	const tally = { taken: 0, sweep: 0, split: 0, none: 0 };
+	for (const game of games) {
+		const blue = game.grubs.filter(([, team]) => team === 100).length;
+		const red = game.grubs.length - blue;
+		tally.taken += game.grubs.length;
+		if (!game.grubs.length) tally.none++;
+		else if (blue && red) tally.split++;
+		else tally.sweep++;
+	}
+	return {
+		games: games.length,
+		takenPer100: games.length
+			? Math.round((tally.taken * 100) / games.length)
+			: 0,
+		sweepBp: bp(tally.sweep, games.length),
+		splitBp: bp(tally.split, games.length),
+		noneBp: bp(tally.none, games.length),
+	};
+}
+
+function plates(games: readonly GameDigest[]): Variety["plates"] {
+	const spans = Array.from({ length: lastPlateSpan / plateSpan + 1 }, () => 0);
+	for (const game of games)
+		for (const [, , second] of game.plates) {
+			const span = Math.min(Math.floor(second / plateSpan), spans.length - 1);
+			spans[span] = (spans[span] ?? 0) + 1;
+		}
+	return {
+		perGame: countOf(games, (game) => game.plates.length),
+		spans: spans.map((plates, index) => ({
+			from: (index * plateSpan) / 60,
+			plates100: games.length ? Math.round((plates * 100) / games.length) : 0,
+		})),
+	};
+}
+
+function dives(games: readonly GameDigest[]): Variety["dives"] {
+	const kills = games.map((game) =>
+		game.kills.filter((kill) => diveKill(game, kill)),
+	);
+	const deaths = games.map(
+		(game) => game.kills.filter((kill) => diverDeath(game, kill)).length,
+	);
+	const won = kills.reduce((sum, list) => sum + list.length, 0);
+	const lost = deaths.reduce((sum, count) => sum + count, 0);
+	return {
+		kills: perGame(kills.map((list) => list.length)),
+		killsBefore14: perGame(kills.map((list) => list.filter(early).length)),
+		diverDeaths: perGame(deaths),
+		successBp: bp(won, won + lost),
+	};
+}
+
+function invades(games: readonly GameDigest[]): Variety["invades"] {
+	const level1 = games.map(
+		(game) =>
+			game.deaths.filter(([second, pid]) => levelAt(game, pid, second) === 1)
+				.length,
+	);
+	const deaths = level1.reduce((sum, count) => sum + count, 0);
+	const withAny = level1.filter((count) => count > 0).length;
+	return {
+		kills: countOf(
+			games,
+			(game) =>
+				game.kills.filter((kill) => early(kill) && ownJungle(kill)).length,
+		),
+		level1: { deaths, games: withAny, bp: bp(withAny, games.length) },
+	};
+}
+
+export function varietyAggregate(games: readonly GameDigest[]): Variety {
+	return {
+		moments: {
+			all: countOf(games, (game) => momentsOf(game).length),
+			before14: countOf(
+				games,
+				(game) =>
+					momentsOf(game).filter(([first]) => (first?.[0] ?? 0) < laningEnd)
+						.length,
+			),
+		},
+		single: singles(games),
+		ganks: countOf(games, (game) => game.kills.filter(isGank).length),
+		plates: plates(games),
+		grubs: grubs(games),
+		dives: dives(games),
+		invades: invades(games),
+		roams: countOf(games, (game) => game.kills.filter(isRoam).length),
+	};
+}
