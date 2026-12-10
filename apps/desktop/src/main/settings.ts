@@ -60,6 +60,7 @@ type SettingsWindow = Pick<
 	| "setMinimumSize"
 	| "on"
 	| "once"
+	| "close"
 > & {
 	webContents: Pick<
 		BrowserWindow["webContents"],
@@ -82,6 +83,10 @@ const isDevToolsKey = ({ key, control, meta, shift }: KeyInput) =>
 	key === "F12" ||
 	((control || meta) && shift && ["i", "j", "c"].includes(key.toLowerCase()));
 
+/** Ctrl+Q and Ctrl+W quit by the window's X, so the career closes clean (#862). */
+const isCloseKey = ({ key, control, meta, shift, alt }: KeyInput) =>
+	(control || meta) && !shift && !alt && ["q", "w"].includes(key.toLowerCase());
+
 /** Reload and the browser zoom, which would skip the interface scale (#1325). */
 const isBrowserKey = ({ key, control, meta }: KeyInput) =>
 	key === "F5" ||
@@ -95,8 +100,8 @@ const isBrowserKey = ({ key, control, meta }: KeyInput) =>
  * `tiling` desktop the compositor's tiling looks maximized, so maximized is
  * neither saved nor restored there (#787). A window that opened hidden shows
  * once its page has painted (#933). A `packaged` build blocks the browser
- * shortcuts (reload, zoom and DevTools); with `devTools` its keys open them
- * (#1325).
+ * shortcuts (reload, zoom and DevTools) but keeps Ctrl+Q and Ctrl+W, which
+ * close the window like its X; with `devTools` its keys open them (#1325).
  */
 export function registerSettings(
 	window: SettingsWindow,
@@ -203,11 +208,18 @@ export function registerSettings(
 		});
 	}
 
+	// Pinch zoom stays off; Ctrl+wheel does not zoom, because nothing handles
+	// `zoom-changed`.
 	if (packaged) window.webContents.setVisualZoomLevelLimits(1, 1);
 	window.webContents.on("before-input-event", (event, input) => {
 		if (packaged && input.type === "keyDown" && isDevToolsKey(input)) {
 			event.preventDefault();
 			if (devTools && !input.isAutoRepeat) window.webContents.toggleDevTools();
+			return;
+		}
+		if (packaged && input.type === "keyDown" && isCloseKey(input)) {
+			event.preventDefault();
+			if (!input.isAutoRepeat) window.close();
 			return;
 		}
 		if (packaged && isBrowserKey(input)) {
