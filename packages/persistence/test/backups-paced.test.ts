@@ -30,7 +30,22 @@ const disk = vi.hoisted(() => ({
 	from: 0,
 	/** Called at the first write that meets the gate. */
 	reached: () => {},
+	/** Set by a test: the snapshot's worker fails with it instead of running. */
+	snapshotFails: undefined as Error | undefined,
 }));
+
+vi.mock("node:worker_threads", async (importOriginal) => {
+	const threads = await importOriginal<typeof import("node:worker_threads")>();
+	const { EventEmitter } = await import("node:events");
+	function Worker(...args: ConstructorParameters<typeof threads.Worker>) {
+		const error = disk.snapshotFails;
+		if (!error) return new threads.Worker(...args);
+		const failing = new EventEmitter();
+		setImmediate(() => failing.emit("error", error));
+		return failing;
+	}
+	return { ...threads, Worker };
+});
 
 vi.mock("node:fs/promises", async (importOriginal) => {
 	const fs = await importOriginal<typeof import("node:fs/promises")>();
@@ -63,6 +78,7 @@ afterEach(() => {
 	disk.calls = [];
 	disk.gate = undefined;
 	disk.from = 0;
+	disk.snapshotFails = undefined;
 });
 
 const MB = 1024 * 1024;
@@ -72,7 +88,7 @@ const copyOf = (month: string) =>
 	join(folder(), "backups", "c1", `month-${month}.sqlite`);
 
 /** A career of a few MB, so its copy takes several writes. */
-const bigCareer = () => {
+const bigCareer = (onCopyError?: (error: unknown) => void) => {
 	const fact = { type: "toy.x", text: "x".repeat(10_000) };
 	const { session, career } = firstCareer((first) =>
 		emit(
@@ -80,7 +96,10 @@ const bigCareer = () => {
 			Array.from({ length: 350 }, () => fact),
 		),
 	);
-	const store = careerLibrary(folder()).create("c1", { ...career, label });
+	const store = careerLibrary(folder(), undefined, onCopyError).create("c1", {
+		...career,
+		label,
+	});
 	return { store, session };
 };
 
@@ -151,7 +170,8 @@ describe("the monthly copy on the disk (#1200)", () => {
 		release();
 		await copying;
 		store.close();
-		// The copy is the career when it reached the month.
+		// The worker took its snapshot before the disk was held, and so before
+		// the later saves: the copy is the career as the month's save left it.
 		const position = peek(copyOf("2026-02"), (db) =>
 			db.prepare("SELECT position FROM state").get(),
 		);
@@ -186,5 +206,49 @@ describe("the monthly copy on the disk (#1200)", () => {
 		const reopened = library.open("c1");
 		expect(reopened.load().position).toBe(atFebruary.position);
 		reopened.close();
+	});
+
+	it("finishes the copy of a career closed while the disk holds it", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		const { reached, release } = holdTheDisk(0);
+		const atFebruary = save(store, session, "2026-02-01");
+		const copying = store.backedUp();
+		await untilHeld(reached, copying);
+		store.close();
+
+		release();
+		await copying;
+		expect(errors).toEqual([]);
+		expect(storedFacts(copyOf("2026-02"))).toHaveLength(atFebruary.position);
+		const reopened = careerLibrary(folder()).open("c1");
+		expect(reopened.load().position).toBe(atFebruary.position);
+		reopened.close();
+	});
+
+	// A career another connection holds locked past the worker's wait fails
+	// its copy with SQLITE_BUSY, as any error of the worker does: the copy is
+	// reported, no temporary stays, and the next month copies again.
+	it("reports a snapshot that fails, leaves no temporary and copies next month", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		const busy = Object.assign(new Error("database is locked"), {
+			code: "ERR_SQLITE_ERROR",
+			errcode: 5,
+		});
+		disk.snapshotFails = busy;
+		const atFebruary = save(store, session, "2026-02-01");
+		await store.backedUp();
+		expect(errors).toEqual([busy]);
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([]);
+		expect(store.load().position).toBe(atFebruary.position);
+
+		disk.snapshotFails = undefined;
+		save(store, atFebruary, "2026-03-01");
+		await store.backedUp();
+		store.close();
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+			"month-2026-03.sqlite",
+		]);
 	});
 });
