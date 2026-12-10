@@ -31,7 +31,7 @@ test("shows the game icon to the left of the title, decorative and bundled", asy
 	const title = screen.getByText("Rift Legends");
 	const icon = title.parentElement?.querySelector("img");
 	expect(icon?.getAttribute("alt")).toBe("");
-	expect(icon?.getAttribute("src")).toBe("./icon-small.svg");
+	expect(icon?.getAttribute("src")).toBe("./mark-small.svg");
 	expect(icon?.getAttribute("height")).toBe("16");
 	expect(icon).toBeTruthy();
 	expect(
