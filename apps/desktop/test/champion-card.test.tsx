@@ -9,7 +9,11 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
-import { renderWithDraftCore, seedNextSeries } from "./draft-core";
+import {
+	nextDraftStep,
+	renderWithDraftCore,
+	seedNextSeries,
+} from "./draft-core";
 
 /** Whether the ultimate icons are cached (#1183); off by default. */
 const cache = vi.hoisted(() => ({ icons: false }));
@@ -26,45 +30,58 @@ afterEach(() => {
 	cache.icons = false;
 });
 const queryCard = () => screen.queryByRole("region", { name: /Champion card/ });
+const fixture: typeof packagedDraftContent = {
+	...packagedDraftContent,
+	matchups: [
+		{
+			champion: "rimefoil",
+			against: "cragbell",
+			role: "top",
+			value: -9,
+			reasons: ["range"],
+		},
+	],
+	counters: [
+		{
+			champion: "rimefoil",
+			against: "waxblade",
+			value: 8,
+			reasons: ["peelVsDive"],
+		},
+	],
+	synergies: [
+		{ a: "duskroot", b: "rimefoil", value: 6, reasons: ["chainCc"] },
+		{ a: "rimefoil", b: "waxblade", value: 5 },
+	],
+};
+
+async function afterTooltipDelay(interact: () => void) {
+	vi.useFakeTimers();
+	try {
+		interact();
+		await act(() => vi.advanceTimersByTimeAsync(400));
+	} finally {
+		vi.useRealTimers();
+	}
+}
+
 async function board() {
-	const fixture: typeof packagedDraftContent = {
-		...packagedDraftContent,
-		matchups: [
-			{
-				champion: "rimefoil",
-				against: "cragbell",
-				role: "top",
-				value: -9,
-				reasons: ["range"],
-			},
-		],
-		counters: [
-			{
-				champion: "rimefoil",
-				against: "waxblade",
-				value: 8,
-				reasons: ["peelVsDive"],
-			},
-		],
-		synergies: [
-			{ a: "duskroot", b: "rimefoil", value: 6, reasons: ["chainCc"] },
-			{ a: "rimefoil", b: "waxblade", value: 5 },
-		],
-	};
 	const user = userEvent.setup();
 	const core = await renderWithDraftCore(
 		<DraftScreen />,
 		"en-US",
 		undefined,
 		fixture,
+		{
+			advanceAfter: (kind) =>
+				kind === "series.start"
+					? (view) => (view.phase === "side" ? nextDraftStep(view) : null)
+					: undefined,
+		},
 	);
 	await screen.findByRole("heading", { name: "Set up series" });
 	seedNextSeries();
-	await user.click(screen.getByRole("button", { name: "Start series" }));
-	await user.click(
-		await screen.findByRole("button", { name: "Confirm choice" }),
-	);
-	await user.click(await screen.findByRole("button", { name: "Go to draft" }));
+	fireEvent.click(screen.getByRole("button", { name: "Start series" }));
 	const grid = within(await screen.findByRole("group", { name: "Champions" }));
 	return {
 		user,
@@ -76,8 +93,7 @@ async function board() {
 
 it("hovering a pool tile shows the right-click icon but no card; right click opens it and Escape closes it", async () => {
 	const { user, core, tile, next } = await board();
-	await user.hover(tile);
-	await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+	await afterTooltipDelay(() => fireEvent.pointerOver(tile));
 	expect(queryCard()).toBeNull();
 	expect(
 		core.api.query.mock.calls.some(([q]) => q.kind === "draft.champion"),
@@ -130,9 +146,10 @@ it("hovering a pool tile shows the right-click icon but no card; right click ope
 
 it("focus alone opens no card; the key I opens it and Escape closes it and returns focus", async () => {
 	const { user, tile, next } = await board();
-	tile.focus();
-	fireEvent.focus(tile);
-	await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+	await afterTooltipDelay(() => {
+		tile.focus();
+		fireEvent.focus(tile);
+	});
 	expect(queryCard()).toBeNull();
 	await user.keyboard("i");
 	expect(
@@ -148,13 +165,12 @@ it("focus alone opens no card; the key I opens it and Escape closes it and retur
 });
 
 it("a ban in the team column opens its card by right click, not on hover", async () => {
-	const { core, user } = await board();
+	const { core } = await board();
 	await act(async () => {
 		core.act("draft.ban", { team: "forge", champion: "waxblade" });
 	});
 	const ban = await screen.findByRole("button", { name: "Waxblade" });
-	await user.hover(ban);
-	await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+	await afterTooltipDelay(() => fireEvent.pointerOver(ban));
 	expect(queryCard()).toBeNull();
 	fireEvent.contextMenu(ban);
 	expect(
@@ -215,10 +231,10 @@ it("can click through a draft turn without loading an incidental card on pointer
 });
 
 it("explains the card shortcut in the Caja tooltip of the hint", async () => {
-	const { user } = await board();
+	await board();
 	const hint = screen.getByRole("button", { name: "Right click: card" });
 	expect(hint.hasAttribute("title")).toBe(false);
-	await user.hover(hint);
+	await afterTooltipDelay(() => fireEvent.pointerOver(hint));
 	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip.textContent).toBe(
 		"Open the card with right click or the key. Escape closes it.I",
