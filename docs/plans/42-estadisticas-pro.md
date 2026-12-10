@@ -1,0 +1,364 @@
+# Plan 42: estadísticas de pro play y comparador de jugadores
+
+- **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-preguntas-para-el-usuario).
+- **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
+- **Fase:** 3.5 (decisión del usuario del 08-12: todo el trabajo nuevo va ahí). Solo E4 entra en la cadena `sim:`; el resto va en paralelo.
+- **Depende de:** [plan 08](08-simulacion-de-partida.md) (estadísticas de la partida), [plan 11](11-datos-reales.md) (Leaguepedia), [plan 13](13-persistencia.md) (hechos compactos y proyecciones) y [plan 14](14-carrera.md).
+
+## 1. Objetivo y alcance
+
+El jugador ve las estadísticas que se usan en pro play y compara jugadores con ellas. **Las estadísticas son resultados**: cambian con cada partida simulada. Al empezar la carrera, cada jugador muestra las **reales de la temporada anterior** (Leaguepedia, con atribución). La temporada en curso se llena con las partidas simuladas desde la primera (decisión del usuario del 10-12).
+
+| Entra | Queda fuera |
+| --- | --- |
+| Ventaja temprana: GD, CSD y XPD a los 10 y 15 min | Estadísticas por campeón en la ficha (ya están ganadas y perdidas, #764) |
+| Economía y daño: GPM, CSPM, GOLD %, DPM, DMG % y daño recibido % | Gráficas de evolución por jornada |
+| Peleas y visión: KDA, KP %, DTH %, solo kills, participación en primera sangre, VSPM, guardianes puestos y quitados por minuto, guardianes de control | Estadísticas en el panel del draft (no hay sitio, decisión del 02-12) |
+| Equipo: % de primera torre, dragón, heraldo y Barón, control de dragones y duración media | Bloque de estadísticas en la página del equipo (después, si se pide) |
+| Pestaña «Estadísticas» en la ficha, comparador de 2 a 4 jugadores, radar de 6 ejes, tabla de líderes en Base de datos | Percentiles en internacionales (§8, P4) |
+| Temporada anterior real desde el pipeline, también fuera de la carrera | Usar en la partida algo que no sea GD@15 o solo kills (#1301) |
+
+### Criterios de aceptación
+
+- **R1.** Cada línea de jugador de un `match.ended` nuevo guarda:
+  - CS;
+  - oro, CS y experiencia a las 10:00 y a las 15:00 (no aparecen si el mapa acaba antes de ese minuto);
+  - daño recibido;
+  - solo kills (si tiene alguna);
+  - si mató o asistió en la primera sangre.
+
+  Cada game guarda qué lado hizo la primera torre, el primer dragón, el heraldo y el primer Barón (o ninguno) y los dragones de cada lado. Los valores coinciden con las instantáneas y los eventos del mismo game.
+- **R2.** Un `match.ended` antiguo, sin esos campos, se sigue leyendo. Su game cuenta en las estadísticas básicas y no en las que necesitan los campos nuevos.
+- **R3.** Un año real con los campos nuevos ocupa 64 MB o menos en `season-size.bench`.
+- **R4.** Las proyecciones guardan las sumas de cada estadística por (año, competición, jugador, rol, campeón) y por (año, competición, equipo). Rehacerlas desde los hechos da lo mismo que sumarlas guardado a guardado. `PROJECTIONS_VERSION` pasa a 4.
+- **R5.** Cada estadística derivada sale de sus sumas en el núcleo, con enteros: las mismas sumas dan siempre la misma cifra. Su tooltip da la fórmula y la muestra.
+- **R6.** El percentil se calcula por rol y liga entre los jugadores con 8 partidas o más (P3), si son al menos 5. Si no, no se muestra y se dice por qué.
+- **R7.** Cada jugador con partidas reales en la temporada anterior tiene sus estadísticas reales, con la atribución a Leaguepedia. En LPL, las que salen de las timelines se ven como «—» con su motivo. Sin partidas, «Sin datos».
+- **R8.** La temporada anterior queda congelada en la copia del contenido de cada carrera: una actualización de datos no la cambia.
+- **R9.** La ficha tiene la pestaña «Estadísticas», con selector de temporada (la anterior real y las de la carrera), cifra y percentil. Cabe sin scroll a 1280×720.
+- **R10.** El comparador acepta de 2 a 4 jugadores de cualquier equipo:
+  - filas por grupo, con el mejor de cada fila resaltado (sabe qué estadísticas son mejores cuanto más bajas; marca todos los empatados; no marca nada si hay menos de 2 valores);
+  - radar de 6 ejes por percentil, superpuesto;
+  - lista para el lector de pantalla;
+  - cabe a 1280×720.
+- **R11.** Base de datos tiene la pestaña «Líderes»: jugadores por rol, liga y temporada, en grupos de columnas, ordenables, con anchos fijos y virtualizados, sin scroll horizontal a 1280×720. Tiene también una vista de equipos.
+- **R12.** Fuera de una carrera, Base de datos y el comparador solo ofrecen la temporada anterior.
+- **R13.** Todos los textos están en los catálogos ES y EN.
+
+## 2. Lista de tests
+
+### Contratos (`packages/contracts`)
+
+| # | Comportamiento | Caso límite | R |
+| --- | --- | --- | --- |
+| C1 | `matchEndedFact` acepta las líneas con los campos nuevos y sin ellos | Un `firstBlood` distinto de `kill`/`assist` se rechaza | R1, R2 |
+| C2 | `StatSums` (jugador) y `TeamStatSums` son enteros no negativos, salvo las sumas de diferencias, que llevan signo | `games15 > games` se rechaza | R4, R7 |
+| C3 | El contenido real acepta `previousSeason` opcional | Un contenido sin ella sigue siendo válido | R7, R8 |
+
+### Simulación (`packages/core/match`, paso `sim:` E4)
+
+| # | Comportamiento | Caso límite | R |
+| --- | --- | --- | --- |
+| S1 | `gold10`, `cs10` y `xp10` son el oro, el CS y la experiencia de la instantánea de las 10:00; lo mismo con las 15:00 | Un mapa de 14:59 no tiene campos de 15 | R1 |
+| S2 | La diferencia `gold15` contra el rival de rol es igual a `goldDiffAt15` de #1300 con las mismas instantáneas | Lados cambiados entre mapas | R1 |
+| S3 | `soloKills` cuenta los `soloKill` de los eventos del jugador | 0 no se escribe | R1 |
+| S4 | `firstBlood` marca al autor (`kill`) y a sus asistentes (`assist`) de la primera baja con `firstBlood` | Un mapa sin bajas no tiene ninguno | R1 |
+| S5 | `firsts` da el lado de la primera torre, el primer dragón, el heraldo y el primer Barón, y `null` si nadie lo tomó | Un mapa sin Barón | R1 |
+| S6 | `dragons` por lado cuenta los dragones elementales tomados, sin el anciano | Alma y anciano en el mismo mapa | R1 |
+| S7 | El daño recibido es entero y determinista y sale de muertes, peleas y tipo de campeón; la primera línea recibe más | Un mapa sin peleas | R1 |
+| S8 | Golden: con la misma semilla, los mismos bytes; sube `SIM_VERSION` | — | R1 |
+| K60 | La cuota de daño recibido por rol (y por tipo con muestra suficiente) cae en P10–P90 del pro (timelines de 2026), con 4.000 partidas por pool | El top del pool de control, como en K6 | R1 |
+
+### Pipeline (`tools/data-pipeline`, E1)
+
+| # | Comportamiento | Caso límite | R |
+| --- | --- | --- | --- |
+| D1 | El resumen de la timeline guarda por participante oro, CS (súbditos más jungla) y experiencia en los frames de 10:00 y 15:00 | Partida de menos de 15 min: `null` | R7 |
+| D2 | Cuenta por participante `WARD_PLACED`, `WARD_KILL` y los `CONTROL_WARD` puestos | Un `creatorId` 0 (sin dueño) no cuenta | R7 |
+| D3 | Daño recibido = `damageStats.totalDamageTaken` del último frame | Un frame sin `damageStats` da `null` | R7 |
+| D4 | Primera sangre (autor y asistentes), solo kills (baja sin asistentes) y primera torre, dragón, heraldo y Barón por equipo | Pausas (`PAUSE_*`) no mueven nada | R7 |
+| D5 | Un resumen de caché con la forma anterior da `StaleCache`, como en #1113 | — | R7 |
+| D6 | `player-stats.json`: sumas por (liga, jugador, rol) iguales a recalcularlas desde las líneas y los resúmenes | Un jugador con partidas en dos ligas tiene dos filas | R7 |
+| D7 | LPL: estadísticas básicas sí; contadores de timeline a 0 | — | R7 |
+| D8 | Guarda: el fichero no tiene ids de partida ni filas por partida | — | R7 |
+| D9 | `team-stats.json`: primeras y dragones por equipo; dragones desde `Team1Dragons`/`Team2Dragons` también en LPL | — | R7 |
+| D10 | `timelines.json` añade el reparto pro de guardianes por punto de visión, por rol (en bp; P1) y las bandas de GD@15 por rol para #1301 | — | R7 |
+
+### Estadísticas derivadas y percentiles (`packages/core/stats`, E2)
+
+| # | Comportamiento | Caso límite | R |
+| --- | --- | --- | --- |
+| P1 | Cada fórmula de la tabla del §3.2 da su cifra en enteros (décimas o por 10.000) con redondeo mitad hacia par | Divisor 0: sin cifra (`null`), nunca 0 | R5 |
+| P2 | KDA con 0 muertes divide entre 1 | — | R5 |
+| P3 | Las estadísticas de 10 y 15 min dividen entre `games10` y `games15`; las detalladas, entre `detailedGames` | Solo games antiguos: `null` | R2, R5 |
+| P4 | Propiedad: el percentil está entre 0 y 100 y no depende del orden de la cohorte | Todos iguales: 50 | R6 |
+| P5 | Propiedad: subir la cifra de un jugador nunca le baja el percentil; en las inversas (DTH %), al revés | Empates: mismo percentil | R6 |
+| P6 | Menos de 8 partidas: `reason: "few-games"`; cohorte de menos de 5: `reason: "small-cohort"` | Exactamente 8 y exactamente 5 sí cuentan | R6 |
+| P7 | El mejor de cada fila del comparador sigue la dirección de cada estadística | Daño recibido %: neutra, sin mejor | R10 |
+
+### Proyecciones (`packages/core/career`, `packages/persistence`, E5)
+
+| # | Comportamiento | Caso límite | R |
+| --- | --- | --- | --- |
+| J1 | Propiedad: partir los hechos en lotes cualesquiera da las mismas filas que plegarlos de una vez | — | R4 |
+| J2 | Cada `match.ended` cuenta en la competición del `competition.seriesRecorded` que lo sigue | Serie del usuario y serie de la IA | R4 |
+| J3 | Rol por posición en `players` (azul en orden de rol, después rojo) | — | R4 |
+| J4 | Un `match.ended` antiguo suma `games` y `seconds`, pero no `detailedGames` | — | R2 |
+| J5 | `PROJECTIONS_VERSION` 4: una carrera con la versión 3 rehace las tablas al abrir | Carreras congeladas de `schema-v<N>.sql` (#968) | R4 |
+| J6 | `career.playerRecords` (#764) da lo mismo que antes | — | R4 |
+| J7 | El draft rápido no cuenta | — | R4 |
+
+### Host y consultas (`apps/desktop/src/core-host`, E6)
+
+| # | Comportamiento | Caso límite | R |
+| --- | --- | --- | --- |
+| H1 | `career.stats` da, para una temporada y una lista de jugadores, cifras, muestra y percentil | Jugador sin partidas en esa temporada: `null` | R5, R6 |
+| H2 | `career.leaders` filtra por rol, liga y temporada y solo da quien tiene el mínimo | Temporada empezada sin nadie con 8 partidas: vacío | R11 |
+| H3 | La temporada anterior sale de la copia del contenido de la carrera | Carrera creada antes de E3: «Sin datos» | R8 |
+| H4 | Sesión de consulta (fuera de la carrera): solo la temporada anterior, del contenido empaquetado | — | R12 |
+| H5 | Lecturas con `WHERE` por año: se cuentan las filas leídas, no el tiempo (sin presupuestos de reloj) | — | R4 |
+
+### UI (`apps/desktop/src/renderer`, E7–E10)
+
+| # | Comportamiento | Caso límite | R |
+| --- | --- | --- | --- |
+| U1 | La ficha alterna «Atributos» y «Estadísticas»; el selector ofrece «Temporada anterior (2026)» y cada temporada de la carrera | Fuera de la carrera, solo la anterior | R9, R12 |
+| U2 | Cada cifra lleva tooltip con fórmula y muestra; el percentil, «Mejor que el 72 % de los ADC de la LCK (10 con 8 partidas o más)» | «Pocas partidas: 3 de 8» | R5, R6 |
+| U3 | «Sin datos» si no hay partidas; «—» en LPL con «Sin datos de línea en la LPL» | Regen | R7 |
+| U4 | Comparador: añadir y quitar hasta 4; con 1 pide otro | El quinto no se puede añadir | R10 |
+| U5 | Mejor de cada fila con relleno y negrita, nunca con línea inferior ni borde lateral; el lector oye «mejor» | Empate: todos | R10 |
+| U6 | Radar de 6 ejes con hasta 4 series y leyenda; quien no tiene percentil no se dibuja y la leyenda dice por qué | — | R10 |
+| U7 | Líderes: grupos de columnas con un control segmentado, orden por cabecera, anchos fijos, filas virtualizadas; un clic abre la ficha | Lista vacía con texto y botón «Ver la temporada anterior» | R11 |
+| U8 | Vista de equipos de Líderes con las estadísticas de equipo | — | R11 |
+| U9 | ES y EN: siglas pro iguales en los dos idiomas y nombre completo en el tooltip | — | R13 |
+| E2E | A 1280×720, 1366×768 y 1920×1080: ficha, comparador con 4 jugadores y Líderes sin scroll de página ni horizontal | — | R9–R11 |
+
+Todos los tests nuevos se repiten con la CPU cargada antes del PR (regla de tests no intermitentes).
+
+## 3. Diseño
+
+### 3.1 Qué se puede calcular hoy y qué falta
+
+Las series de la IA guardan solo hechos compactos: `match.ended` sí; `match.event` e instantáneas no (plan 13, #726).
+
+| Estadística | Hoy, desde `match.ended` | Falta |
+| --- | --- | --- |
+| KDA, KP %, DTH %, GPM, GOLD %, DPM, DMG %, VSPM, duración, victorias | Sí (K/D/A, oro, daño, participación, visión, duración, equipo) | — |
+| CSPM | No: el CS se recuenta desde los eventos (#1174) | `cs` |
+| GD, CSD y XPD a 10 y 15 | No: solo en las instantáneas | `gold10`, `cs10`, `xp10`, `gold15`, `cs15`, `xp15` |
+| Solo kills, participación en primera sangre | No: solo en los eventos | `soloKills`, `firstBlood` |
+| Daño recibido % | No: la simulación no lo calcula | `damageTaken` (estimado, P2) |
+| Guardianes puestos, quitados y de control | No: la simulación solo da la puntuación de visión | Nada que guardar: se estiman desde la visión (P1) |
+| Primera torre, dragón, heraldo y Barón; control de dragones | No: solo en los eventos | `firsts`, `dragons` |
+
+### 3.2 Campos nuevos de `match.ended` (E4, sube `SIM_VERSION`)
+
+Todos son opcionales en el contrato («ausentes en registros antiguos»). Claves con nombre, sin tuplas (decisión del 20-11).
+
+```ts
+players[i]: {
+  …,
+  cs, gold10?, cs10?, xp10?, gold15?, cs15?, xp15?,
+  damageTaken,
+  soloKills?,                    // solo si > 0
+  firstBlood?: "kill" | "assist",
+}
+firsts: { tower, dragon, herald, baron }   // "blue" | "red" | null
+dragons: { blue, red }
+```
+
+- Se guardan valores absolutos, no diferencias: la diferencia sale del rival de rol del mismo hecho, igual que en #1300.
+- La experiencia en un minuto se lee del estado al tomar la instantánea de ese minuto. La instantánea `minute: 15` es la de las 15:00, como el frame 15 de Riot.
+- `damageTaken` se calcula en `stats.ts` como el daño: muertes, peleas y asedios en los que estuvo y una base por minuto, con el peso de su tipo de campeón. Las cuotas por rol y tipo salen de las timelines (K60).
+
+**Coste** (JSON canónico, medido con una línea real de 207 bytes):
+
+| Pieza | Bytes por game |
+| --- | --- |
+| 8 campos fijos × 10 jugadores | 1.020 |
+| `firstBlood` (unos 3 jugadores) y `soloKills` (unas 0,6 por game) | ≈ 75 |
+| `firsts` y `dragons` | ≈ 112 |
+| **Total** | **≈ 1,2 KB** (hoy `match.ended` ocupa ≈ 1,9 KB por game) |
+
+Con 2.700 games por año real, son unos **3,3 MB** de hechos (≈ 3,5 MB con lo que añade SQLite). El fichero pasaría de 53,9 MB (bench del 08-12) a **≈ 57,5 MB**, bajo el límite de 64 MB. Las proyecciones nuevas añaden unos 0,5 MB, que el bench no cuenta. E4 lanza `bench.yml` a mano y anota la medida en el plan 13.
+
+### 3.3 Sumas y proyecciones (E2, E5)
+
+Un solo tipo, `StatSums`, en `packages/contracts/stats.ts`, para las dos fuentes (la carrera y la temporada anterior real):
+
+| Grupo | Campos |
+| --- | --- |
+| Base | `games`, `wins`, `seconds`, `kills`, `deaths`, `assists`, `gold`, `damage`, `vision`, `teamKills`, `teamDeaths`, `teamGold`, `teamDamage` |
+| Detalle | `detailedGames`, `detailedSeconds`, `cs`, `damageTaken`, `teamDamageTaken`, `soloKills`, `firstBloodKills`, `firstBloodAssists`, `wardsPlaced`, `wardsCleared`, `controlWards` |
+| Línea | `games10`, `goldDiff10`, `csDiff10`, `xpDiff10`, `games15`, `goldDiff15`, `csDiff15`, `xpDiff15` |
+
+`TeamStatSums`: `games`, `wins`, `seconds`, `firstBloods`, `firstTowers`, `firstDragons`, `heralds`, `firstBarons`, `dragons`, `dragonsAgainst`, `detailedGames`.
+
+- **Pliegue:** `packages/core/stats/sums.ts` suma una línea de `match.ended` a `StatSums`. `projections.ts` (266 líneas) solo lo llama, para no pasar de 300.
+  - Los guardianes de un game simulado se estiman en el pliegue: visión × reparto pro del rol (D10).
+  - La competición sale del `competition.seriesRecorded` siguiente del mismo lote (J2).
+- **Tablas:**
+  - `projections_players`: clave `(year, competition, player, role, champion)` y una columna por campo.
+  - `projections_teams` nueva: clave `(year, competition, team)`.
+  - El índice por jugador se mantiene.
+  - `PROJECTIONS_VERSION` 4, sin migración: es una caché y se rehace al abrir (hoy unos 115 ms por año).
+
+### 3.4 Estadísticas derivadas (E2, `packages/core/stats/derive.ts`)
+
+Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporción de totales (como Oracle's Elixir) y se guardan por 10.000. Las tasas por minuto, en décimas.
+
+| Estadística | Fórmula | Mejor |
+| --- | --- | --- |
+| GD@10 / @15 | `goldDiff10 / games10` | Alta |
+| CSD@10 / @15, XPD@10 / @15 | Igual con CS y experiencia | Alta |
+| GPM | `gold × 60 / seconds` | Alta |
+| CSPM | `cs × 60 / detailedSeconds` | Alta |
+| GOLD % | `gold / teamGold` | Alta |
+| DPM | `damage × 60 / seconds` | Alta |
+| DMG % | `damage / teamDamage` | Alta |
+| Daño recibido % | `damageTaken / teamDamageTaken` | Neutra |
+| KDA | `(kills + assists) / max(deaths, 1)` | Alta |
+| KP % | `(kills + assists) / teamKills` | Alta |
+| DTH % | `deaths / teamDeaths` | Baja |
+| Solo kills | Total y `soloKills / detailedGames` | Alta |
+| Primera sangre % | `(firstBloodKills + firstBloodAssists) / detailedGames` | Alta |
+| VSPM, WPM, WCPM, CWPM | `vision`, `wardsPlaced`, `wardsCleared`, `controlWards` × 60 / segundos | Alta |
+| Equipo: FB %, FT %, FD %, heraldo %, FBN % | `first… / detailedGames` | Alta |
+| Control de dragones | `dragons / (dragons + dragonsAgainst)` | Alta |
+| Duración media | `seconds / games` | Neutra |
+
+**Percentil** (`packages/core/stats/percentile.ts`), sobre la cifra entera que se ve:
+
+`P = idiv(100 × (2 × debajo + iguales − 1), 2 × (n − 1))`
+
+- La cohorte son los jugadores del mismo rol, en la misma liga y temporada, con 8 partidas o más (P3). Hacen falta al menos 5. El primero da 100, el último 0 y si todos empatan, 50.
+- En las estadísticas en las que bajo es mejor, se invierte la comparación.
+- Las internacionales no cuentan para la liga (P4).
+
+### 3.5 Temporada anterior real (E1, E3)
+
+- **Fuente:** Leaguepedia, como el resto (CC BY-SA, ya en Créditos).
+  - Las básicas salen de `ScoreboardPlayers` (campos que ya se piden) y de `ScoreboardGames` (se añaden `Team1Dragons` y `Team2Dragons`).
+  - La línea, los guardianes, el daño recibido, la primera sangre, las solo kills y las primeras de equipo salen de las timelines que ya se descargan (`V5 data:…/Timeline`). He comprobado una partida de 2026: trae `WARD_PLACED`, `WARD_KILL` con `wardType`, y `xp`, `totalGold`, `minionsKilled`, `jungleMinionsKilled` y `damageStats.totalDamageTaken` en cada frame.
+  - El resumen de la caché cambia de forma, así que las timelines de 2026 se vuelven a pedir (como en #1113).
+  - **LPL no tiene timelines:** solo estadísticas básicas y control de dragones.
+- **Ficheros:** `packages/core/content/real/player-stats.json` y `team-stats.json`, con una línea por fila como `lane-pressure.json`. Solo sumas por jugador y equipo, nunca filas por partida (D8). Cubren a todos los jugadores con partidas en las seis ligas, también a los que ya no están en el contenido, para que las cohortes estén completas.
+- **Contenido:** `PackagedContent.previousSeason = { year, players, teams }`. Va en la copia de cada carrera al crearla, así que queda congelada. Una carrera creada antes no la tiene y muestra «Sin datos». Cambia `content_version`; los goldens con contenido real se regeneran como cambio de datos (excepción de #656).
+- **Sin datos:** regens, segundas divisiones y quien no jugó (`noGames`) muestran «Sin datos de la temporada anterior».
+- **Temporada en curso:** las cifras salen desde la primera partida y el percentil desde la octava. Nunca se mezclan temporadas en una misma vista.
+
+### 3.6 Consultas (E6)
+
+| Consulta | Sesión | Da |
+| --- | --- | --- |
+| `career.stats { season, players }` | Carrera | Por jugador: muestra, cifras y percentil (o motivo) de la temporada pedida; `season: "previous"` lee la copia del contenido |
+| `career.leaders { season, role, league, view: "players" \| "teams" }` | Carrera | Filas con el mínimo de partidas, ya derivadas |
+| `content.previousStats { players? , role?, league? }` | Consulta (menú principal) | Lo mismo, solo con la temporada anterior |
+
+El host lee las filas con `WHERE` (`store.statSums`, `store.teamSums`) y llama a `packages/core/stats` para derivar. Las vistas van en `packages/contracts/stats.ts` y en `QueryViews`.
+
+### 3.7 Pantallas (E7–E10)
+
+- **Ficha** (`database/player-dialog.tsx`):
+  - Control segmentado «Atributos | Estadísticas» en la cabecera.
+  - En «Estadísticas», a la izquierda, el selector de temporada y tres grupos (Línea, Economía y daño, Peleas y visión), cada fila con cifra y barra de percentil con el color de `level-scale.ts`.
+  - A la derecha, el radar de estadísticas con «Comparar con» y el botón «Comparar», que abre el comparador con el jugador cargado.
+  - La temporada anterior lleva «Datos de Leaguepedia» en su tooltip.
+- **Comparador:** pestaña «Comparar» de Base de datos (`?compare=a,b`).
+  - Columna de etiquetas de 180 px, hasta 4 columnas de jugador de ≈ 150 px (cada una con escudo, foto y buscador, que reutiliza `compare-suggestions.ts`) y radar de ≈ 360 px. Suma ≈ 1.140 px a 1280.
+  - Las filas que no caben hacen scroll en su panel (`scroll-edge`), nunca la página.
+  - La temporada es común. Por defecto es la en curso si el primer jugador ya tiene el mínimo; si no, la anterior.
+- **Radar:** `attribute-radar.tsx` pasa a aceptar de 1 a 4 series (tokens de color por serie). El radar de estadísticas usa 6 ejes de percentil (P5): Línea (GD@15), Farmeo (CSPM), Daño (DPM), Participación (KP %), Supervivencia (DTH %, invertida) y Visión (VSPM). El dibujo se oculta al lector, que oye una lista, como hoy.
+- **Líderes:** pestaña de Base de datos.
+  - Usa `DataTable` (TanStack Virtual, anchos fijos, columnas numéricas centradas).
+  - Filtros de rol, liga y temporada.
+  - Un control segmentado elige el grupo de columnas para no pasar de 11 columnas: jugador 160, equipo 140, partidas 60 y 8 × 95 px.
+  - Arriba, el texto «Jugadores con 8 partidas o más».
+  - La vista «Equipos» muestra FB %, FT %, FD %, heraldo %, FBN %, control de dragones, duración y victorias.
+- **GD y CSD con signo** (+/−), como el oro (excepción aprobada el 21-11). El resto, sin signo.
+
+### 3.8 Qué entra en MVP y forma
+
+| Estadística | Uso |
+| --- | --- |
+| GD@15, solo kills | MVP de la serie y forma del jugador (#1301, con su peso en el desglose) |
+| K/D/A, participación, oro, daño y visión | Ya están en la nota por rol (#348); no cambia |
+| Todas las demás | Solo se muestran |
+
+### 3.9 Relación con #1300 y #1301
+
+- **#1300** se acota a las columnas GD@15 y Solo de cada mapa, que es lo que hace su rama: se leen de las instantáneas y los eventos, sin cambiar los hechos. La media por temporada en la ficha pasa a E5–E7, porque sin E4 las series de la IA no tienen esos datos. S2 asegura que las dos cuentas den lo mismo.
+- **#1301** depende de E4 (lee `gold15` y `soloKills` de `match.ended`) y de D10 (bandas pro de GD@15 por rol para su banda nueva, K61).
+
+## 4. Cómo se le explica al jugador
+
+Cada jugador tiene sus estadísticas de pro play: cuánta ventaja saca a su rival de línea a los 10 y 15 minutos, cuánto oro y daño aporta a su equipo, cuánto participa en las bajas y cuánta visión da. Al empezar la carrera ves las reales de la temporada pasada, sacadas de Leaguepedia. Desde la primera partida, la temporada en curso se llena con lo que pasa en tus partidas y en las de la IA. Junto a cada cifra, una barra dice qué parte de los jugadores de su rol y su liga hace menos, en cuanto lleva 8 partidas. Puedes poner hasta cuatro jugadores lado a lado, ver quién es mejor en cada fila y superponer sus radares, y en «Líderes» encontrar a los mejores de cada rol para decidir a quién fichar o cómo frenar a un rival.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Ficha, pestaña «Estadísticas» | Selector de temporada; tres grupos con la cifra y la barra de percentil; tooltip con fórmula, muestra y «Mejor que el 72 % de los ADC de la LCK» |
+| Comparador | De 2 a 4 jugadores, el mejor de cada fila resaltado y el radar de 6 ejes superpuesto |
+| Base de datos, «Líderes» | Tabla por rol, liga y temporada, con grupos de columnas; vista de equipos |
+| Resultado del mapa | GD@15 y Solo por jugador (#1300) |
+| Guía | Página nueva `docs/guia/estadisticas.md`: cada sigla, su fórmula, el percentil, la temporada anterior y qué entra en MVP y forma |
+
+## 5. Troceado en issues
+
+Milestone «Fase 3.5 — Simulación por composiciones». Cada issue con la plantilla «Tarea de plan».
+
+| # | Issue (título) | Área | Test que lo cierra | Commit | Depende de |
+| --- | --- | --- | --- | --- | --- |
+| E1 | `data-pipeline: publish last season player and team stats` | `area:data-pipeline` | D1–D10 | `feat(data-pipeline): publish last season player and team stats` | — |
+| E2 | `core: derive pro stats and percentiles from stat sums` | `area:core` | C2, P1–P7 | `feat(core): derive pro stats and percentiles from stat sums` | — |
+| E3 | `content: ship last season stats with the real content` | `area:content` | C3, H3, «Sin datos» con un regen ficticio | `feat(content): ship last season stats with the real content` | E1, E2 |
+| E4 | `sim: record early marks, damage taken and firsts in match.ended` | `area:match` | C1, S1–S8, K60 en rango; `bench.yml` ≤ 64 MB | `sim: record early marks, damage taken and firsts in match.ended` | Cadena `sim:` |
+| E5 | `persistence: project pro stat sums per competition and role` | `area:persistence` | J1–J7 | `feat(persistence): project pro stat sums per competition and role` | E2 (los campos son opcionales: no espera a E4) |
+| E6 | `career: serve season stats, leaders and percentiles` | `area:career` | H1–H5 | `feat(career): serve season stats, leaders and percentiles` | E3, E5 |
+| E7 | `ui: player stats tab with seasons and percentiles` | `area:ui` | U1–U3, U9, E2E de la ficha | `feat(ui): player stats tab with seasons and percentiles` | E6 |
+| E8 | `ui: compare up to four players side by side` | `area:ui` | U4–U6, E2E del comparador | `feat(ui): compare up to four players side by side` | E7 (radar de N series) |
+| E9 | `ui: stat leaders in the database` | `area:ui` | U7, E2E de Líderes | `feat(ui): stat leaders in the database` | E6 |
+| E10 | `ui: team stats in the leaders table` | `area:ui` | U8 | `feat(ui): team stats in the leaders table` | E9 |
+
+- **Orden:** E1, E2 y E4 en paralelo (E4 cuando le toque en la cadena) → E3 y E5 → E6 → E7 y E9 → E8 y E10.
+- **E4 en la cadena:** no cambia ningún resultado (solo añade campos y una estimación de solo lectura). Se propone en el siguiente hueco libre.
+- **Guía:** cada PR de UI actualiza `docs/guia/estadisticas.md`.
+
+## 6. Documentación que cambia
+
+- `docs/plans/00-plan-general.md`: fila 42 en el índice y E4 en la cadena.
+- [Plan 13](13-persistencia.md): tablas y `PROJECTIONS_VERSION` 4; medida del fichero tras E4.
+- [Plan 08](08-simulacion-de-partida.md): campos de `match.ended`, daño recibido y K60.
+- `tools/data-pipeline/README.md`: `player-stats.json`, `team-stats.json` y el resumen ampliado de las timelines.
+- Guía del jugador: `docs/guia/estadisticas.md` y su fila en el índice.
+- Registro de decisiones: la fila del 10-12 (datos-reales) en el PR del plan; las del §8 al aprobarlas, en su área (simulación, datos-reales y estilo-visual).
+
+## 7. Riesgos
+
+- **Margen de tamaño:** tras E4 quedan unos 6,5 MB hasta 64 MB, y otros pasos de la cadena también añaden hechos. E4 mide con `bench.yml` antes de encolar.
+- **Competición de cada game:** J2 supone que los hechos de una serie (también la del usuario, por `recordSeries`) llegan en el mismo lote que su `competition.seriesRecorded`. Si no fuera así, el contexto del pliegue guarda la competición del `competition.seriesPending`.
+- **Volver a pedir las timelines** de 2026 alarga el workflow semanal la primera vez (como en #1113).
+- **Estimaciones:** el daño recibido y los guardianes simulados son estimaciones (como el daño). Se dice en su tooltip y, en los guardianes, con «*», como los atributos estimados.
+- **Comparar ligas:** un percentil 80 en la LCS no vale lo mismo que en la LCK. El tooltip nombra siempre la liga.
+- **Densidad a 1280×720** en la ficha y el comparador: el E2E a tres tamaños lo vigila.
+
+## 8. Decisiones del usuario (10-12-2026)
+
+| # | Pregunta | Opciones | Elegida |
+| --- | --- | --- | --- |
+| P1 | Guardianes puestos, quitados y de control en la simulación | A) estimados desde la visión con el reparto pro de cada rol, con «*»; B) modelarlos en la simulación (paso `sim:` más, calibración); C) solo en la temporada anterior real, «—» en la simulada | A |
+| P2 | Daño recibido en la simulación | A) estimado como el daño, con banda K60; B) solo en la temporada anterior real | A |
+| P3 | Mínimo de partidas para percentil y Líderes | 5, 8 (unas 3 series) o 10 | 8 |
+| P4 | Internacionales | A) fuera de la liga, como filtro propio en Líderes sin percentil; B) sumadas a la liga del jugador | A |
+| P5 | Ejes del radar | Línea (GD@15), Farmeo (CSPM), Daño (DPM), Participación (KP %), Supervivencia (DTH %) y Visión (VSPM), o cambiar alguno | Esos seis |
+
+## 9. Delegación (opcional, tras aprobar)
+
+| Tarea | Agente | Ficheros | Modelo y effort |
+| --- | --- | --- | --- |
+| E1 | implementer | `tools/data-pipeline/*`, `packages/core/content/real/*-stats.json` | Más capaz, high: datos y licencia |
+| E2 + E5 | implementer | `packages/contracts/stats.ts`, `packages/core/stats/*`, `core/career/projections.ts`, `packages/persistence/projections.ts` | Más capaz, high: invariantes de las proyecciones |
+| E4 | implementer de la cadena | `packages/core/match/*`, `packages/contracts/draft/match.ts` | Más capaz, high: cadena `sim:` |
+| E6 | implementer | `apps/desktop/src/core-host/*` | Más capaz, medium |
+| E7–E10 | Codex para el diseño visual (el usuario elige modelo y effort) más implementer | `apps/desktop/src/renderer/database/*`, `attribute-radar.tsx`, `packages/i18n/locales/*` | Pantallas con estadísticas: modelo más capaz (política del 09-12) |
+
+E1, E2 y E4 no comparten ficheros y pueden ir en paralelo.

@@ -357,13 +357,14 @@ describe("team logos (#376)", () => {
 });
 
 describe("player age", () => {
-	test("the card says the age is unknown when the content has no birth date", async () => {
+	test("#1266: the draft card does not show the age", async () => {
 		const user = userEvent.setup();
 		await renderWithDraftCore(<DraftScreen />);
 		await toBoard(user);
 		const blue = screen.getByRole("region", { name: "Blue side Forge" });
 		await user.click(within(blue).getByRole("button", { name: /Kilnara/ }));
 		const card = screen.getByRole("group", { name: /Player card/ });
-		expect(within(card).getByRole("img", { name: "Age unknown" })).toBeTruthy();
+		expect(within(card).queryByRole("img", { name: "Age unknown" })).toBeNull();
+		expect(within(card).queryByText(/\byears?\b/i)).toBeNull();
 	});
 });

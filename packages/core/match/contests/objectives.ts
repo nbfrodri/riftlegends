@@ -1,4 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
+import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
 import { gameSecond } from "../player-state";
@@ -6,6 +7,7 @@ import { GRUBS, type MatchState, SOUL } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, paid, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
+import { pitSide } from "./pit-side";
 import { used } from "./resources";
 import { trySteal } from "./steal";
 
@@ -13,6 +15,16 @@ export type Objective = "dragon" | "herald" | "baron" | "elder";
 
 /** Chance, per 10,000 and minute, that a spawned baron or elder is contested without a fight. */
 const UNFORCED_PIT = 2500;
+
+/**
+ * Chance, per 10,000 and whole minute, that a spawned dragon is contested:
+ * the first one and the rest, from how long the 2026 pros leave each dragon
+ * up (`timelines.json`, K35 `dragonWait`; #1197). It is the pros' rate of
+ * every take, those after a won fight included, so the takes in the window
+ * after a won fight count on top of it. A minute the dragon is only partly
+ * up gets a linear share of it (`dragonChance`). Both are open in #1347.
+ */
+export const UNFORCED_DRAGON = { first: 2901, later: 7133 } as const;
 
 /** Edge of a team whose strategy puts this objective first. A balance constant. */
 const PRIORITY_POINTS = 30_000;
@@ -78,12 +90,41 @@ const FAVOURED_BY: Record<Objective, "dragon" | "baron"> = {
 };
 
 /**
- * Chance, per 10,000, that a spawned baron or elder is contested at `at`
- * without a fight: more often for the side with more ultimates ready (#339).
+ * Chance, per 10,000, that a spawned baron or elder (or a dragon, with its
+ * own `base`) is contested at `at` without a fight: more often for the side
+ * with more ultimates ready (#339).
  */
-export function pitChance(state: MatchState, at: number) {
+export function pitChance(state: MatchState, at: number, base = UNFORCED_PIT) {
 	const boost = windowBoost(state, at);
-	return (UNFORCED_PIT * (100 + boost.blue + boost.red)) / 100;
+	return idiv(base * (100 + boost.blue + boost.red), 100);
+}
+
+/**
+ * Chance, per 10,000, that a spawned dragon is contested at `at` (#1197): the
+ * pro chance of its whole minute, in proportion to the seconds of the minute
+ * it is up, and more often with ultimates ready, as the baron and the elder.
+ */
+function dragonChance(state: MatchState, at: number) {
+	const [from, to] = pitWindow(state, "dragon") ?? [0, 60];
+	const first = state.blue.dragons + state.red.dragons === 0;
+	const perMinute = first ? UNFORCED_DRAGON.first : UNFORCED_DRAGON.later;
+	return pitChance(state, at, idiv(perMinute * (to - from), 60));
+}
+
+/**
+ * What a pit's contest adds on top, by side: the priority of a strategy that
+ * puts it first and the side of the map the pit is on (#363).
+ */
+function bonuses(state: MatchState, kind: Pit) {
+	const favoured = FAVOURED_BY[kind === "grub" ? "herald" : kind];
+	const side = pitSide(kind);
+	const of = (team: Side): MatchCause[] => [
+		...(state.context[team].strategy.objectives === favoured
+			? [{ key: "strategy", points: PRIORITY_POINTS } as const]
+			: []),
+		...(side[team] ? [side[team]] : []),
+	];
+	return { blue: of("blue"), red: of("red") };
 }
 
 /** The opening contest decides who controls the pit and starts the objective. */
@@ -93,23 +134,18 @@ const objective = (kind: Objective, id: number): Contest => ({
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		// Nobody walks into the pit on its own: the big objectives are mostly
-		// taken in the window after a won fight (plan 08, #530).
+		// taken in the window after a won fight (plan 08, #530), and a dragon
+		// is not always contested as it spawns (#1197).
 		if (
 			(kind === "baron" || kind === "elder") &&
 			!roll(rng, pitChance(state, at))
 		)
 			return [];
-		const priority = (side: Side): MatchCause | undefined =>
-			state.context[side].strategy.objectives === FAVOURED_BY[kind]
-				? { key: "strategy", points: PRIORITY_POINTS }
-				: undefined;
+		if (kind === "dragon" && !roll(rng, dragonChance(state, at))) return [];
 		const result = edge(
 			state,
 			"objective",
-			{
-				blue: priority("blue"),
-				red: priority("red"),
-			},
+			bonuses(state, kind),
 			undefined,
 			at,
 		);
@@ -152,17 +188,10 @@ const grub: Contest = {
 	id: CONTEST_IDS.grub,
 	...inPit("grub"),
 	resolve(state, rng, second) {
-		const priority = (side: Side): MatchCause | undefined =>
-			state.context[side].strategy.objectives === FAVOURED_BY.herald
-				? { key: "strategy", points: PRIORITY_POINTS }
-				: undefined;
 		const result = edge(
 			state,
 			"objective",
-			{
-				blue: priority("blue"),
-				red: priority("red"),
-			},
+			bonuses(state, "grub"),
 			undefined,
 			gameSecond(state.minute, second),
 		);

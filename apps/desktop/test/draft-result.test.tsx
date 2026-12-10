@@ -187,6 +187,32 @@ describe("game result (U9)", () => {
 		const csOf = new Map(
 			match.snapshots.at(-1)?.players.map((p) => [p.player, p.cs]),
 		);
+		// #1300: the same role on the other team at 15:00, and the solo kills.
+		const at15 = new Map(
+			match.snapshots
+				.find(({ minute }) => minute === 15)
+				?.players.map((p) => [p.player, p.gold]),
+		);
+		const signed = new Intl.NumberFormat("en-US", {
+			signDisplay: "exceptZero",
+		});
+		const gd15 = (i: number) => {
+			const rival = ended.players[(i + 5) % 10]?.player ?? "";
+			const mine = at15.get(ended.players[i]?.player ?? "");
+			const theirs = at15.get(rival);
+			return ended.duration < 900 || mine === undefined || theirs === undefined
+				? "—"
+				: signed.format(mine - theirs);
+		};
+		// The seeded map passes 15:00, so the column has real values to check.
+		expect(ended.duration).toBeGreaterThanOrEqual(900);
+		expect(ended.players.some((_, i) => gd15(i) !== "—")).toBe(true);
+		const solo = (player: string) =>
+			String(
+				match.facts
+					.flatMap((f) => (f.type === "match.event" ? f.kills : []))
+					.filter((k) => k.killer === player && k.soloKill).length,
+			);
 		ended.players.forEach((p, i) => {
 			const row = rows[i] as HTMLElement;
 			const cs = csOf.get(p.player) ?? -1;
@@ -213,6 +239,8 @@ describe("game result (U9)", () => {
 				grouped(Math.round((p.damage * 60) / ended.duration)),
 				grouped(p.vision),
 				`${Math.round(p.participation / 100)} %`,
+				gd15(i),
+				solo(p.player),
 				String(p.rating),
 			]);
 		});
@@ -335,11 +363,14 @@ describe("series result (U10)", () => {
 		if (!mvp) throw new Error("no mvp");
 
 		const panel = await screen.findByRole("region", { name: "Series MVP" });
-		for (const id of mvp.champions) {
-			expect(panel.textContent).toContain(
-				namedDraft.champions.find((c) => c.id === id)?.name,
-			);
-		}
+		// #1295: an icon per map, named by champion and map; no flag.
+		mvp.champions.forEach((id, i) => {
+			const name = namedDraft.champions.find((c) => c.id === id)?.name;
+			expect(
+				within(panel).getByRole("img", { name: `${name} in map ${i + 1}` }),
+			).toBeTruthy();
+		});
+		expect(panel.textContent).not.toMatch(/ in map /);
 		expect(
 			within(panel).getByRole("heading", { level: 2 }).textContent,
 		).not.toContain(capital(mvp.team));

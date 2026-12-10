@@ -25,6 +25,14 @@ interface Game {
 	readonly red: Lineup;
 }
 
+/**
+ * What the identity crossing weighs in `edge`, after the caps, which stay in
+ * base points (plan 41, decision of 09-12-2026). With 1 a crossing moved a
+ * game by 0–0.5 pp; with 8 a fight or siege row moves it by 1.7–3 pp, under
+ * the pro ceilings.
+ */
+const CROSSING_SCALE = 8;
+
 /** The contests the composition plays in (plan 08). */
 const COMPOSED = ["fight", "objective", "siege"] as const;
 type Composed = (typeof COMPOSED)[number] & Contest;
@@ -66,12 +74,13 @@ function team(draft: AiContent, match: MatchContent, lineup: Lineup): Team {
  * What the composition of each team is worth against the other's (plan 08,
  * #350, #351), once per game: the identity crossing by contest and phase, the
  * coherence, the damage profile against the rival frontline and the lockdown
- * on its immobile carries, under the global cap of 8 points. `without` puts
- * one crossing row at zero, for K9.
+ * on its immobile carries, under the global cap of 8 points; then the
+ * crossing is multiplied by `CROSSING_SCALE` (plan 41). `without` puts one
+ * crossing row or several at zero, for K9 and K59.
  */
 export function compositionTable(
 	{ draft, match, blue, red }: Game,
-	without?: CrossingRow,
+	without?: CrossingRow | readonly CrossingRow[],
 ): CompositionTable {
 	const ours = team(draft, match, blue);
 	const theirs = team(draft, match, red);
@@ -89,7 +98,11 @@ export function compositionTable(
 			{ key: "coherence", points: coherence },
 			{ key: "damage", points: damage },
 			{ key: "lockdown", points: contest === "fight" ? lockdown : 0 },
-		]).filter((c) => c.points !== 0);
+		])
+			.map((c) =>
+				c.key === "identity" ? { ...c, points: c.points * CROSSING_SCALE } : c,
+			)
+			.filter((c) => c.points !== 0);
 	return Object.fromEntries(
 		COMPOSED.map((contest) => [
 			contest,

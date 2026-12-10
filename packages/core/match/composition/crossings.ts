@@ -83,7 +83,8 @@ const ROWS: readonly Row[] = [
 		rivals: ["collapse"],
 		contests: ["fight", "objective"],
 		phases: ALL_PHASES,
-		points: () => 30_000,
+		// 1.5: the pro ceiling of +1.7 pp (plan 41, D3).
+		points: () => 15_000,
 	},
 	{
 		row: "backlineVsDive",
@@ -167,7 +168,7 @@ function sideOf(
 	rival: CrossingSide,
 	contest: Contest,
 	phase: Phase,
-	without: CrossingRow | undefined,
+	without: readonly CrossingRow[],
 ) {
 	// A rival without a plan still faces pick over a blind team.
 	const theirs: [IdentityId | null, number][] =
@@ -187,7 +188,7 @@ function sideOf(
 			);
 			if (!match) continue;
 			const weight = (ownWeight * rivalWeight) / SCALE;
-			const points = match.row === without ? 0 : match.points(own, rival);
+			const points = without.includes(match.row) ? 0 : match.points(own, rival);
 			crossings.push({
 				row: match.row,
 				identity,
@@ -205,18 +206,19 @@ function sideOf(
  * The identity crossing (`compIdentity`, plan 08, C7 and C8): each identity
  * of a team, weighted by its share, against each of the rival's, in the
  * contests and phases of its row. `points` is blue's edge, red's crossings
- * subtracted, at most 4.5 points each way. `without` puts one row at zero
- * (K9 compares a game with and without it).
+ * subtracted, at most 4.5 points each way. `without` puts one row or several
+ * at zero (K9 and K59 compare a game with and without them).
  */
 export function compIdentity(
 	blue: CrossingSide,
 	red: CrossingSide,
 	contest: Contest,
 	phase: Phase,
-	without?: CrossingRow,
+	without?: CrossingRow | readonly CrossingRow[],
 ) {
-	const ours = sideOf(blue, red, contest, phase, without);
-	const theirs = sideOf(red, blue, contest, phase, without);
+	const zeroed = without === undefined ? [] : [without].flat();
+	const ours = sideOf(blue, red, contest, phase, zeroed);
+	const theirs = sideOf(red, blue, contest, phase, zeroed);
 	return {
 		points: clamp(ours.points - theirs.points, -MAX_CROSSING, MAX_CROSSING),
 		blue: ours,

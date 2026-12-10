@@ -65,6 +65,7 @@ Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../gu
 | K3 | Kills por partida: mediana entre 15 y 30 |
 | K4 | Remontadas: con 3.000 de oro en contra en el minuto 20, se gana entre el 15 y el 30 % |
 | K5 | Lado azul con equipos iguales: entre el 50 y el 54 % |
+| K43 | Objetivos por lado ([#363](#ampliación-09-12-el-lado-del-mapa-favorece-sus-objetivos-363)): la ventaja del azul en larvas, dragón, heraldo y barón, a 4 pp o menos de la del pro |
 
 ## Diseño
 
@@ -403,7 +404,7 @@ Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque 
 | Remate en duelo | En un duelo de top o mid solo puede rematar el laner, así que el peso no cuenta. La probabilidad de que una línea ganada acabe en baja (25 %) se multiplica por el factor de tipo del ganador: un tanque top remata en el 18,5 % de sus líneas ganadas. La tirada es la misma, así que la secuencia de azar no cambia |
 | Daño | El 90 % del total del equipo se reparte por la cuota pro del rol y tipo, movida por la duración (pendiente del rol, con la duración acotada a P5–P95 del pro: 1.501–2.553 s); el 10 % sigue a lo que hizo cada jugador. El total del equipo no cambia. Solo cambian `damage` y `rating` de `match.ended`: el daño no decide disputas |
 | Sin azar nuevo | El tipo sale de los datos del campeón; ninguna tirada nueva |
-| Nota | Los pesos y los anclajes P10 y P90 no cambian. La referencia (el 60) de las métricas que este cambio mueve en el pool real se vuelve a fijar con el método de #348, aprobado por el usuario el 08-12 (donde la media de la simulación puntúa 60; 800 partidas de los pools real y de control): daño del ADC 2.615 (antes 2.740), bajas del mid 1.789 (antes 2.035) y del ADC 2.598 (antes 2.570). El daño de top y mid no se mueve en el pool real y conserva su referencia |
+| Nota | Los pesos y los anclajes P10 y P90 no cambian aquí (los de muertes de jungla y apoyo pasan a los pro en [#1227](#víctimas-de-peleas-y-ganks-por-rol-1227-10-12-2026)). La referencia (el 60) de las métricas que este cambio mueve en el pool real se vuelve a fijar con el método de #348, aprobado por el usuario el 08-12 (donde la media de la simulación puntúa 60; 800 partidas de los pools real y de control): daño del ADC 2.615 (antes 2.740), bajas del mid 1.789 (antes 2.035) y del ADC 2.598 (antes 2.570). El daño de top y mid no se mueve en el pool real y conserva su referencia |
 | Pool de control | Todos sus campeones son `carry`, y un top carry remata el 23,8 % de las bajas en el pro, no el 18,3 % del rol. La media y el P10 de bajas del top en ese pool quedan como fallo esperado de K6 por rol (aprobado por el usuario el 08-12); las bandas por tipo juzgan las bajas en los pools con campeones reales |
 
 **Bandas nuevas (1.000 partidas por pool, solo pools con campeones reales):**
@@ -461,6 +462,93 @@ TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
     | {role: $role, meanSeconds: ($ms|round), mean: ($my|round),
        per10min: ((map((.s - $ms) * (.y - $my))|add) / (map((.s - $ms) * (.s - $ms))|add) * 600 | round)})
 ' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+```
+
+#### Daño por minuto por rol (#1132, 09-12-2026)
+
+Pedido por el usuario el 07-12; diseño, banda K47 y sus pools aprobados el 09-12. El daño por minuto (DPM) del sim se alejaba del pro en dos cosas: el support hacía un 14 % de más y la dispersión de todos los roles era estrecha. Dos causas: el 10 % «por actuación» del reparto arrastraba cada cuota hacia el 20 % (más al support, menos al ADC), y el daño del equipo bajaba con la duración (2.655 por minuto en partidas de menos de 25 min y 2.279 en las de más de 38; el pro, de 2.515 a 2.945), porque casi todo salía de las bajas y las peleas.
+
+Todo sale del mismo snapshot de Leaguepedia (4.756 equipos de seis ligas, 2026), sin ajustar a la semilla:
+
+| Pieza | Diseño |
+| --- | --- |
+| Daño del equipo | Regresión pro por mínimos cuadrados sobre el marcador: 360,69 por minuto + 36,847 por minuto² + 1.443 por baja + 468 por muerte + 278 por asistencia. Explica el 56 % de la varianza del DPM del equipo y su subida con la duración. Sustituye a la fórmula anterior (bajas, asistencias, muertes, peleas y 150 por minuto y jugador) |
+| Día del equipo | Lo que el marcador no explica (composición, el día) va del −18,7 % al +19,8 % (P10–P90). Lo pone la tirada de forma del equipo (`Form.team`): ±24,08 % en el borde de la tirada |
+| Reparto | La cuota de cada jugador es el peso de su rol y tipo (#326) por su **actuación**, y se normaliza para que la suma sea el daño del equipo. Sustituye al 90 / 10 de #347 |
+| Actuación | 1 + pendiente de bajas × (su cuota de bajas − la pro de su rol y tipo) + pendiente de asistencias × (sus asistencias por baja del equipo − la pro de su rol y tipo) + el día. Pendientes del mismo ajuste por rol: bajas 0,63 / 0,84 / 0,64 / 0,62 / 0,91 y asistencias 0,25 / 0,25 / 0,28 / 0,24 / 0,07 (top, jungla, mid, ADC, support). Nunca baja del 10 % (la línea pro más baja hace el 13,5 % de lo esperado) |
+| Día del jugador | Bajas y asistencias explican solo el 6–20 % de la varianza de la cuota pro; el resto (campeón, matchup, el día) va del −24 al −33 % al +25 a +37 % según el rol. Lo pone la tirada de forma de cada jugador (#770), ya ensanchada o estrechada por su constancia. Cada factor (de 0,49 a 0,58 en el borde de una tirada normal) da ese P10–P90 a la cuota ya normalizada, con las tiradas de los titulares reales del rol (constancia media 72) |
+| Asistencias por tipo | La pro de cada rol y tipo, como las bajas: un mid tanque asiste en el 52 % de las bajas y uno mago en el 37 %. Con la media del rol, el tanque contaba dos veces lo que ya trae su cuota |
+| Sin azar nuevo | Las dos tiradas de forma ya existían; el daño no decide disputas. Solo cambian `damage` y `rating` de `match.ended` |
+| Nota | Con la cuota más abierta, la escala cóncava baja la media: las referencias del daño de top, mid y ADC se vuelven a fijar con el método de #348 (800 partidas de los pools real y de control, en `SIM_VERSION` 36): 2.175 (`main`: 2.252), 2.275 (2.430) y 2.412 (2.614). No se refijan en la 44, sobre #1197 y #410: el usuario aprobó el 10-12 no refijar la nota, y K8 queda a ≤ 5 en los cuatro pools |
+
+**Banda nueva K47** (1.000 partidas por pool, pools real y de campeones reales, como las bandas por tipo: el pro es el de sus tipos y los demás pools draftean campeones ficticios): por rol, la mediana del DPM a ≤ 5 % del pro y P10 y P90 a ≤ 10 %.
+
+| DPM P10 / mediana / P90 | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- |
+| Pro | 347 / 590 / 876 | 248 / 428 / 686 | 410 / 640 / 935 | 454 / 732 / 1.104 | 112 / 195 / 334 |
+| Antes, pool real (`SIM_VERSION` 35) | 399 / 554 / 760 | 315 / 431 / 577 | 442 / 608 / 816 | 498 / 677 / 894 | 153 / 225 / 320 |
+| Después, pool real | 376 / 596 / 856 | 261 / 427 / 653 | 414 / 631 / 922 | 463 / 707 / 1.033 | 116 / 202 / 326 |
+
+Desviación frente al pro, P10 / mediana / P90, en el pool real: top +8,4 / +1,0 / −2,3 %; jungla +5,2 / −0,2 / −4,8; mid +1,0 / −1,4 / −1,4; ADC +2,0 / −3,4 / −6,4; support +3,6 / +3,6 / −2,4. En el de campeones reales, todo a ≤ 5,4 %. El DPM del equipo queda en 1.978 / 2.613 / 3.375 (pro 1.909 / 2.658 / 3.478) y sube con la duración: 2.474 de mediana en partidas de menos de 25 min y 2.881 en las de más de 38. El support ya no hace más daño que el pro: su cuota media es del 7,7 % (pro 7,9 %; antes 8,7 %).
+
+El resto de la calibración da el mismo veredicto que antes (4.000 partidas en las bandas cercanas al límite): el daño no decide disputas, así que ganador, duración, bajas, oro y objetivos no cambian. K7 por rol y por tipo, K7 duración y K8 siguen en verde en los cuatro pools.
+
+**Sobre #1197 y #410** (`SIM_VERSION` 44; 1.000 partidas, bloque 0). Las referencias del daño de top, mid y ADC son las de #1132; el resto, las de #410 (sin refijar, decisión del usuario del 10-12). DPM P10 / mediana / P90:
+
+| Pool | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- |
+| Pro | 347 / 590 / 876 | 248 / 428 / 686 | 410 / 640 / 935 | 454 / 732 / 1.104 | 112 / 195 / 334 |
+| Real, antes (#410) | 405 / 563 / 773 | 319 / 434 / 587 | 450 / 620 / 837 | 509 / 690 / 910 | 154 / 227 / 327 |
+| Real, después | 381 / 600 / 862 | 267 / 435 / 658 | 425 / 644 / 930 | 480 / 728 / 1.067 | 117 / 203 / 327 |
+| Campeones reales, después | 364 / 585 / 872 | 242 / 425 / 673 | 406 / 637 / 947 | 460 / 719 / 1.076 | 109 / 194 / 337 |
+
+K47 se cumple en los dos pools. K8 (nota media top / jungla / mid / ADC / apoyo; distancia, límite 5): control 60,2 / 58,5 / 60,2 / 59,4 / 58,1 (2,1); packaged 59,4 / 59,4 / 58,8 / 61,1 / 58,3 (2,7); campeones reales 58,8 / 59,1 / 60,0 / 61,2 / 58,6 (2,6); real 58,9 / 59,9 / 59,8 / 61,4 / 62,3 (3,4). K7 y K6 en verde en los cuatro pools, salvo los fallos esperados. La calibración en tres bloques frente a `main` (#1377, `SIM_VERSION` 43; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48606932294)) da los mismos valores en las 861 filas del informe.
+
+```sh
+# DPM por rol (P10, mediana, P90), desde la raíz.
+TMPDIR=/home/phobos/.cache/rift-tmp jq -s '
+  def pct($v; $p): $v[(($v|length) * $p) | floor];
+  [.[].games[] | select(.lengthSeconds > 0) | .lengthSeconds as $s | (.lines | group_by(.team)) as $teams
+    | select(($teams|length)==2 and all($teams[]; (map(.role)|sort)==["bot","jungle","mid","support","top"]))
+    | $teams[][] | {role, dpm: (.damageToChampions * 60 / $s)}]
+  | group_by(.role) | map((map(.dpm)|sort) as $v | {role: .[0].role,
+      p10: (pct($v; 0.1)|round), p50: (pct($v; 0.5)|round), p90: (pct($v; 0.9)|round)})
+' packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json
+```
+
+Regresión del daño del equipo: mínimos cuadrados sin término independiente sobre minutos, minutos², bajas, muertes y asistencias del equipo (4.756 equipos; da 360,69 / 36,847 / 1.443 / 468 / 278).
+
+```sh
+python3 -I - packages/core/content/real/{cblol,lck,lcp,lcs,lec,lpl}.json <<'PY'
+import json, sys
+rows = []
+for path in sys.argv[1:]:
+    for game in json.load(open(path, encoding="utf-8"))["games"]:
+        seconds = game.get("lengthSeconds") or 0
+        teams = {}
+        for line in game["lines"]:
+            teams.setdefault(line["team"], []).append(line)
+        if seconds <= 0 or len(teams) != 2 or any(
+            sorted(l["role"] for l in t) != ["bot", "jungle", "mid", "support", "top"]
+            for t in teams.values()
+        ):
+            continue
+        for t in teams.values():
+            m = seconds / 60
+            x = [m, m * m] + [sum(l[k] for l in t) for k in ("kills", "deaths", "assists")]
+            rows.append((x, sum(l["damageToChampions"] for l in t)))
+# Normal equations, solved by Gauss-Jordan.
+n = 5
+a = [[sum(x[i] * x[j] for x, _ in rows) for j in range(n)] + [sum(x[i] * y for x, y in rows)] for i in range(n)]
+for c in range(n):
+    p = max(range(c, n), key=lambda r: abs(a[r][c]))
+    a[c], a[p] = a[p], a[c]
+    for r in range(n):
+        if r != c:
+            f = a[r][c] / a[c][c]
+            a[r] = [u - f * v for u, v in zip(a[r], a[c])]
+print(len(rows), [round(a[i][n] / a[i][i], 3) for i in range(n)])
+PY
 ```
 
 ### Bandas observadas en competición
@@ -535,7 +623,7 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 | --- | --- | --- | ---: |
 | Engage / wombo | Poke / asedio | Pelea y objetivo. La entrada cierra la distancia antes del desgaste. | 4,5 |
 | Poke / asedio | Front-to-back | Objetivo y asedio. El alcance desgasta la primera línea antes de una pelea. | 3 |
-| Front-to-back | Engage / wombo | Pelea y objetivo. La primera línea y la protección frenan la iniciación. | 3 |
+| Front-to-back | Engage / wombo | Pelea y objetivo. La primera línea y la protección frenan la iniciación. | 1,5 (3 hasta el [plan 41](41-escala-de-composiciones.md)) |
 | Front-to-back | Dive | Pelea. El protector cubre al carry, con más efecto si dos aliados aportan `peel`, `disengage` o `enchanter`. | 2 con un protector, 4 con dos o más |
 | Dive | Poke / asedio | Pelea. Varios atacantes alcanzan la retaguardia de largo alcance. | 3 |
 | Split 1-3-1 | Engage / wombo, front-to-back o poke / asedio | Asedio. Obliga al rival a dividirse. Vale cero si el top y el mid rivales pueden cubrir ambos laterales con `duel` o `splitpush`. | 3 |
@@ -544,7 +632,7 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 | Tempo temprano | Escalado tardío | Objetivo y asedio en fase temprana. Los primeros picos abren la disputa antes de que escale el rival. | 4 |
 | Escalado tardío | Tempo temprano | Objetivo y asedio en fase tardía. Los picos tardíos toman el relevo. El cruce es neutro en fase media. | 4 |
 
-**Cruce (`compIdentity`).** Dar peso 100 % a la principal si está sola y repartir 75 % y 25 % si hay secundaria. Ponderar cada cruce por el producto de los pesos propios y rivales. Aplicar la fila de baja visión también si el rival completo carece de identidad. Restar la ventaja roja de la azul y acotar la magnitud a **4,5 puntos** (45.000). En draft, usar rasgos visibles y evaluar la defensa lateral cuando top y mid rivales tengan pick en la asignación legal.
+**Cruce (`compIdentity`).** Dar peso 100 % a la principal si está sola y repartir 75 % y 25 % si hay secundaria. Ponderar cada cruce por el producto de los pesos propios y rivales. Aplicar la fila de baja visión también si el rival completo carece de identidad. Restar la ventaja roja de la azul y acotar la magnitud a **4,5 puntos** (45.000). En draft, usar rasgos visibles y evaluar la defensa lateral cuando top y mid rivales tengan pick en la asignación legal. Desde el [plan 41](41-escala-de-composiciones.md), tras los topes (que siguen en puntos base) `compositionTable` multiplica el cruce por **8** (`CROSSING_SCALE`).
 
 **Coherencia (`compCoherence`).** En pelea, objetivo y asedio, cada equipo completo con identidad principal aporta **2,5 puntos** (25.000). Aplicar la diferencia entre los dos equipos. Con ambas composiciones claras o ambas sin identidad, el efecto es cero.
 
@@ -612,7 +700,8 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
   - **K16 P90 del pool real**, hasta [#1192](https://github.com/nbfrodri/riftlegends/issues/1192). En `main` ya estaba a 3 del límite y fuera en los otros dos bloques; los cruces cambian qué partida cae en el P90.
   - **K9 engage contra poke**, hasta [#1228](https://github.com/nbfrodri/riftlegends/issues/1228): −0,17 pp, una partida neta de 600. Desde #907 ya no es fallo esperado: sale del test con las demás filas nulas (abajo).
 - **K9, efecto casi nulo:** las filas suben la victoria del favorecido entre 0 y 0,5 pp. Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026 y la escala se revisa en #1228.
-- **K9 sin filas nulas en el test (#907, decisión del usuario del 09-12-2026):** con #907 el signo de dos filas cambió con una sola partida (engage contra poke pasa a +0,17 pp; split contra engage, a −0,17). Las filas que quedan entre −0,5 y +0,5 pp, hoy las 11, se apartan con `test.skip` (`NULL_UNTIL_1228`) en vez de marcarse como fallo esperado; #1228 las vuelve a comprobar. Una fila con efecto real se comprueba. Sin cambiar límites ni muestras.
+- **K9 sin filas nulas en el test (#907, decisión del usuario del 09-12-2026):** con #907 el signo de dos filas cambió con una sola partida (engage contra poke pasa a +0,17 pp; split contra engage, a −0,17). Las filas que quedan entre −0,5 y +0,5 pp, hoy las 11, se apartan con `test.skip` (`NULL_UNTIL_1228`) en vez de marcarse como fallo esperado; #1228 las vuelve a comprobar. **Resuelto en el [plan 41](41-escala-de-composiciones.md):** el cruce se multiplica por 8 y K9 pasa a sus bandas, sin `NULL_UNTIL_1228`. Una fila con efecto real se comprueba. Sin cambiar límites ni muestras.
+- **Escala de los cruces (#1228, `SIM_VERSION` 42, tres bloques frente a `main`):** K9 con las bandas del plan 41 (2.000 pares) y K59 pasan. K16, K19, K21, K35, K41 y K42 mantienen el veredicto en los cuatro pools y los tres bloques, salvo el P90 de K16 del pool empaquetado en el bloque 4000, que vuelve a la banda (20.040 a 19.985). El P90 del pool real sigue fuera (#1192). En el informe de 300 pares, K9 queda entre 0 y 5,8 pp.
 - **Resto de bandas** con el mismo veredicto que en `main`.
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
@@ -741,7 +830,7 @@ Ampliar `packages/core/match/calibration` sobre las **1.000 semillas** actuales 
 | K6 · Bajas y participación | Media por rol a 3,5 pp o menos de la cuota de bajas observada y a 6 pp o menos de KP (ensanchado de forma provisional en #361; antes 3 y 5). Cada extremo P10/P90 a 6 y 9 pp (antes 8), respectivamente. Asistencias por baja entre 2,0 y 2,6 de media por equipo-partida (referencia observada 2,28 en 4.743 equipos). |
 | K7 · Daño y oro | El oro de cada rol sale de su propio libro (suma de fuentes). Medias por rol dentro de 2 pp (daño) y 1,5 pp (oro). Extremos P10/P90 dentro de 4 y 2 pp. Comparar apoyo mago y de utilidad con semillas emparejadas e igual actuación de base. |
 | K8 · Nota (en verde en los cuatro pools desde #348) | En cada pool equilibrado, media por rol de 56 a 64 y distancia entre medias de hasta 5 puntos de nota. Mantener R3 como prueba controlada de mérito individual. |
-| K9 · Cruces de identidades | 600 pares de partidas equilibradas por fila aplicable (300 por lado favorecido). Dentro de cada par, comparar la fila activa con la misma semilla y alineaciones con esa fila a cero en `edge`. Mantener su uso en el selector para aislar el efecto de puntuación. La tasa de victoria del equipo favorecido sube entre 0 y 10 pp. Medir las dos ventanas de tempo y escalado por separado. C7 exige la ventaja en la disputa al cumplirse la fase y las condiciones. |
+| K9 · Cruces de identidades | Desde el [plan 41](41-escala-de-composiciones.md#43-bandas-de-k9): 2.000 pares por fila (1.000 por lado favorecido); en cada par, la fila activa frente a la misma semilla y alineaciones con esa fila a cero en `edge`. Suelo de 0,5 pp en las filas que miden 1,5 pp o más y de 0 en el resto; techo del pro donde lo hay (front-to-back contra engage 1,7; contra dive con dos protectores 6,4) y 10 pp en las demás. Pick contra ciego y tempo contra escalado quedan fuera. K59 compara con los drafts pro |
 | K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Engage inicia **3–7** peleas 5v5 y al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
 | K11 · Totales de partida | Mantener K1–K9 en sus muestras, incluida la mediana de bajas de K3 (**15–30**). En las muestras de 1.000 partidas por pool, añadir medianas de **8–15** torres (incluidas las del nexo) y **3–6** dragones (elder aparte). Las bandas nuevas son estimaciones para calibrar. |
 | K12 · Ventaja en disputa (#339) | 600 pares de disputas equilibradas por grupo, con 300 por lado, misma semilla y una definitiva relevante lista frente a la misma en recarga. La tasa de victorias sube **0–4 pp** en el plan equilibrado y **0–6 pp** en engage / wombo. En situaciones sin saturación, la ventaja calculada es positiva y mayor para su iniciación. Bandas estimadas. |
@@ -1739,6 +1828,89 @@ K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farm
 
  La dispersión es más estrecha que la pro (top P10–P90 7,85–8,75 frente a 7,29–9,74): como en K17, el oro de farmeo no recoge toda la variación de un jugador entre partidas. Los otros pools dan lo mismo a ±0,02. Antes de la revisión del PR, la baja de una disputa de línea contaba como farmeo y el último minuto entero como jugado: las medias eran 0,1–0,13 más altas. Goldens, `SIM_VERSION` y el resto de bandas, sin cambios.
 
+## Ampliación 09-12: el lado del mapa favorece sus objetivos (#363)
+
+Decisión del usuario del 23-11: el lado del mapa importa en los objetivos, con una ventaja explicada en el desglose. Con la elección dividida (#305), elegir lado tiene así un valor real.
+
+**El dato pro dice lo contrario que el issue.** El issue pedía el dragón para el azul y el heraldo, las larvas y el barón para el rojo. En las 2.396 partidas de 2026 de las seis ligas, el azul se lleva más las larvas y el heraldo y el rojo, los dragones; el barón no favorece a nadie. **Decisión del usuario:** se sigue el dato, con el tamaño del pro (09-12; confirmada por el usuario el 10-12).
+
+### Cómo se le explica al jugador
+
+Cada foso queda más cerca de un lado del mapa. Como en el pro, el azul tiene más fáciles las larvas y el heraldo, y el rojo, los dragones; el barón y el anciano no favorecen a nadie. En el registro de la partida, esas disputas lo muestran como «el foso de su lado del mapa». Al elegir lado en el draft eliges también qué objetivos tendrás más fáciles. Con equipos iguales, el azul sigue ganando entre el 50 y el 54 % de las partidas.
+
+### Lista de tests
+
+| # | Comportamiento | Casos límite |
+| --- | --- | --- |
+| S1 | Las larvas y el heraldo dan la causa `pitSide` al azul; el dragón, al rojo; el barón y el anciano, a nadie. Un solo lado por foso, con puntos fijos. | Anciano con alma; barón |
+| S2 | La disputa de cada foso suma la causa al lado favorecido; el evento la muestra vista desde el ganador. | Gana el lado no favorecido (puntos en negativo) |
+| S3 | La ventana tras una pelea ganada que va a por el objetivo cuenta el mismo lado. | Rival con dos caídos que aún disputa |
+| K43 | Ventaja del azul en cada foso medida como en el pro, a ≤ 4 pp. 4.000 partidas por pool. | Barón (pro 0,4 pp) |
+| K5 | Sigue entre el 50 y el 54 %. | — |
+
+### Dato pro
+
+Leaguepedia, `ScoreboardGames` unida a `Tournaments` (`Year = 2026` y las seis ligas de `scope.ts`): `Team1VoidGrubs`, `Team1Dragons`, `Team1RiftHeralds`, `Team1Barons` y sus `Team2`, con `WinTeam`. `Team1` es el azul.
+
+El azul gana el 55,1 % de esas partidas, pero en parte porque el equipo más fuerte suele elegir azul. Por eso la cuota bruta del azul mezcla lado y nivel. K43 mide **la mitad de la diferencia** entre la cuota del ganador cuando gana el azul y cuando gana el rojo: el nivel se cancela y queda el lado.
+
+| Objetivo | Cuota del ganador si gana el azul | Si gana el rojo | Ventaja del azul (K43) | Cuota bruta del azul |
+| --- | ---: | ---: | ---: | ---: |
+| Larvas (7.071) | 65,4 % | 39,0 % | **+13,2 pp** | 63,4 % |
+| Dragones (11.003) | 63,7 % | 74,1 % | **−5,2 pp** | 46,5 % |
+| Heraldo (2.358) | 75,9 % | 50,9 % | **+12,5 pp** | 63,9 % |
+| Barón (3.318) | 84,7 % | 84,0 % | **+0,4 pp** | 53,5 % |
+
+Las 1.721 timelines de 2026 lo confirman: el azul toma el primer dragón en el 38,2 % de las partidas y el heraldo en el 64,5 %. El anciano no tiene dato propio (Leaguepedia lo cuenta con los dragones) y se deja sin lado.
+
+### Diseño
+
+- **Tabla `PIT_SIDE`** (`contests/pit-side.ts`): lado favorecido y puntos de cada foso. Larvas, azul, 1.800.000; dragón, rojo, 800.000; heraldo, azul, 2.100.000; barón y anciano, ninguno. Constantes de equilibrio calibradas con K43; no van en las reglas del contenido, así que las carreras guardadas no cambian de forma.
+- **Dónde cuenta:** en la disputa de cada foso y en la ventana de conversión cuando va a por un objetivo. Se suma como la prioridad de la estrategia: los extras de una disputa pasan a ser una lista por lado. Sin tiradas nuevas.
+- **Desglose:** causa `pitSide`, «el foso de su lado del mapa» / «the pit on their side of the map»; etiqueta «Foso» / «Pit side».
+- **Tamaño.** Es grande por disputa (en el heraldo, unos 20 pp de probabilidad con equipos iguales) porque así sale en el pro. En la partida apenas mueve K5: el azul gana las larvas y el heraldo y el rojo, los dragones.
+
+### Resultado
+
+Medido con #363 en `SIM_VERSION` 46 sobre la base #1227 (`SIM_VERSION` 45), bloque de semillas 0, 4.000 partidas por pool.
+
+| Pool | K5 azul | K43 larvas (pro +13,2) | Dragón (−5,2) | Heraldo (+12,5) | Barón (+0,4) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control | 52,9 % | +12,2 | −4,1 | +13,0 | +0,9 |
+| Empaquetado | 52,1 % | +12,4 | −4,6 | +12,9 | +0,7 |
+| Campeones reales | 53,2 % | +11,9 | −4,4 | +12,5 | +0,6 |
+| Real | 52,1 % | +11,4 | −4,2 | +11,9 | +1,1 |
+
+*Historia (09-12, base #907 en `SIM_VERSION` 40):* el azul ganaba alrededor de 1 pp más con el lado del foso (de 52,2 a 53,1 % en control): las larvas y el heraldo valen algo más que los dragones que cede. K5 sigue en banda.
+
+**Calibración frente a #1227** (bloques 0, 4.000 y 8.000). Cambian de veredicto:
+
+| Banda | Pool y bloque | #1227 → #363 | Qué se hace |
+| --- | --- | --- | --- |
+| K16 P90 de la ventaja (≤ 20.000) | Control y empaquetado, bloque 4.000 | 19.953 → 20.100 y 19.926 → 20.106 | Nada: el test lee el bloque 0, que pasa (19.742 y 19.575), y el 8.000 también. No es banda nueva fuera de rango (usuario, 10-12) |
+| K6 cuota de bajas del mid P90 | Control, bloque 4.000 | 6,6 → 5,5 | Vuelve a la banda; el fallo esperado de #1402, con 4.000 partidas, sigue fallando |
+| K9 pick contra un equipo ciego | Bloque 8.000 | −0,17 → 0,17 | Nada: está por debajo de lo que K9 distingue ([plan 41](41-escala-de-composiciones.md)) |
+
+**Muestras mayores** (decisión del usuario del 10-12, como las bandas de borde de #1197 y #1227), con los mismos límites:
+
+- **K25 del pool real, al menos un shutdown en el 90 % de las partidas:** en el borde también en la base (#1227 da 0,900 con 1.000 partidas; #363, 0,899). Por bloques de 1.000, de 0,895 a 0,911. Se lee con 4.000: 0,901 en la base y en la rama.
+- **F13, el equipo arriesgado remonta más:** con 450 semillas, las remontadas iban a una o dos de distancia (#363: 16/53 frente a 19/61; base: 0,288 frente a 0,282). Con 1.800: 0,360 frente a 0,325 en la rama y 0,352 frente a 0,321 en la base. Pasa por unos 0,8 errores típicos (diferencia 0,035, error 0,044), así que los pasos siguientes de la cadena deben vigilarlo.
+
+*Historia (09-12, base #907):* con 1.000 partidas por pool, la mitad de los puntos (larvas 1.000.000, dragón 400.000, heraldo 1.000.000) daba K43 de +7,8 / −2,3 / +5,4.
+
+**K31 no depende del lado del foso.** *Historia (09-12, base #907 en `SIM_VERSION` 40):* en el bloque de los tests (600 pares) bajaba de +2,2 a +0,5 pp, así que se midió con una sonda que apaga cada foso por separado (`PIT_SIDE` a nada) sobre las mismas semillas:
+
+| Semillas (pares) | Sin lado del foso | Con lado del foso | Pares con distinto ganador |
+| --- | ---: | ---: | ---: |
+| 0–599 (600, el test) | +2,2 pp | +0,5 pp | 15 / 9 |
+| 600–2.599 (2.000) | +1,8 pp | +2,1 pp | — |
+| 2.600–4.599 (2.000) | +0,7 pp | +0,8 pp | 42 / 36 |
+| Todas (4.600) | +1,4 pp | +1,3 pp | — |
+
+- **No hay saturación:** con el lado del foso, la presión del mid gana igual o más larvas, dragones y ganks antes del minuto 14 (larvas +0,06 frente a +0,03 por partida en las semillas del test).
+- **El ruido sí:** solo en 1 de cada 40 pares cambia el ganador, así que 600 pares son unos 15 pares que deciden; el error típico es de 0,5–0,65 pp. La propia base da +0,7 pp en las semillas 2.600–4.599, fuera del 1–5.
+- Con #363 en `SIM_VERSION` 46 sobre la base #1227 (45), K31 pasa con los 600 pares del test, así que su muestra no cambia.
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
@@ -1847,3 +2019,169 @@ El resto de las bandas de `pnpm calibrate:match` se mueve menos de 0,5 pp (K16, 
 Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min y eso tapaba que el sim toma los dragones antes que el pro (K35, primer dragón P50, ya es fallo esperado). Con la regla del parche, el alma llega 2,5 min antes que en el pro y la partida sigue más tiempo tras ella.
 
 **Decisión del usuario (08-12):** se mantiene la regla del parche. K35 anciano (pool real) pasa a `test.fails`, sin tocar su límite, hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197) (los dragones no siempre se disputan al salir, la causa) y la cadena de dragones (#910 a #912). K6 participación del top P10 (pool real) estaba en el escalón de 1/11 de su límite: con 1.000 partidas daba 9,09 frente a 9 y con 4.000 da 7,7, así que se mide con las 4.000, como K2 P95, K5, K16, K18, K19, K21 y K35.
+
+### Dragón sin pelea (#1197, 09-12-2026)
+
+Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197). Cada minuto que un dragón está vivo, su disputa empieza con la probabilidad de las timelines pro (`timelines.json`, K35 `dragonWait`): **29,01 %** el primero y **71,33 %** los siguientes, en proporción a los segundos vivo de ese minuto y con el aumento por definitivas listas del barón (#339). Si no empieza, el dragón sigue en su foso. `SIM_VERSION` **43** (sobre #1228); goldens y fixtures neutros regenerados. Las reglas no cambian, así que no hay migración.
+
+**Antes y después, medido sobre la base anterior** (`SIM_VERSION` 36, antes de los pasos de la cadena fusionados después; 4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real). La medida sobre #1228 va debajo de la tabla:
+
+| Medida | Límite | Antes | Después |
+| --- | --- | --- | --- |
+| K35 primer dragón P50 (s) | pro 437 ± 60 | 329 / 330 / 329 / 329 | 422 / 422 / 418 / 418 |
+| K35 primer dragón P90 (s) | pro 659 ± 120 | 353 / 353 / 353 / 353 | 688 / 687 / 651 / 654 |
+| K35 partidas con alma (%) | 47,8 ± 8 | 55,0 / 54,8 / 53,6 / 52,1 | 36,8 / 36,4 / 35,7 / 35,7 `!` (fallo esperado) |
+| K35 partidas con anciano (%) | 9,1 ± 8 | 27,9 / 27,5 / 25,8 / 23,6 `!` | 13,9 / 14,3 / 13,3 / 12,7 |
+| K2 mediana / P95 (min) | 28 a 34 / ≤ 45 | 31 / 31 / 30 / 30 y 44 / 44 / 43 / 42 | 31 / 31 / 31 / 30 y 44 / 44 / 44 / 43 |
+| K16 ventaja del ganador, P90 | ≤ 20.000 | 19.625 / 19.728 / 19.563 / 19.617 | 19.647 / 19.699 / 19.749 / 19.961 |
+| K16 ventaja del ganador, P10 | ≥ 2.000 | 2.156 / 2.255 / 2.387 / 2.635 | 2.521 / 2.696 / 2.851 / 2.844 |
+| K20 margen 1 / 2 / 3+ (%, real) | pro ± 10 | 30,0 / 61,0 / 78,8 | 31,9 / 62,9 / 79,8 |
+| K21 cierre tras ace (%) | ≤ 73,8 | 71,9 / 71,0 / 72,1 / 73,2 | 70,5 / 70,4 / 70,7 / 70,6 |
+| K21 3+ muertos al final (%) | ≥ 69,1 | 72,5 / 72,5 / 73,3 / 76,6 | 72,2 / 72,4 / 74,3 / 76,1 |
+
+El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve menos de 2 pp y sigue en banda. K35 primer dragón P50 y P90 y K35 anciano dejan de ser `test.fails`; K35 primer barón sigue igual.
+
+**Sobre #1228 (`SIM_VERSION` 43, tres bloques frente a `main`, [run](https://github.com/nbfrodri/riftlegends/actions/runs/48540809788)):** mismo veredicto. K35 anciano entra en banda en los cuatro pools y los tres bloques (de 24,7–28,2 % a 13,4–15,2 %) y K35 alma sale (de 53,6–56,5 % a 35,6–38,9 %; fallo esperado hasta #911). El P90 de K16 vuelve a la banda en los pools que estaban fuera, salvo el real (#1192). En el informe de 300 pares, K9 tempo contra escalado (fila sin banda) baja a −0,17 pp en el bloque 0: una partida neta. El resto, igual. K8 no está en el informe: con #1197 sola, la nota del pool real se separa 5,08 puntos (límite 5) y K8 falla; por eso #1197 se fusiona junto con #410, que la deja en 4,1 ([víctimas de la línea inferior](#víctimas-de-la-línea-inferior-por-rol-410-09-12-2026)).
+
+**Anciano tomado al salir** (objetivo del issue: bajar del 92 % hacia el 57 % pro): no se mide en este paso. La disputa sin pelea solo cambia el dragón; el anciano conserva la tirada «sin pelea» del barón. Queda para la cadena de dragones (#910 a #912). El reparto lineal de los minutos parciales y las tomas tras pelea contadas dos veces van en [#1347](https://github.com/nbfrodri/riftlegends/issues/1347).
+
+**Por qué cae el alma** (pool real, 4.000 partidas, frente a las 1.721 timelines pro; medido sobre la base anterior):
+
+| Medida | Antes | Después | Pro |
+| --- | --- | --- | --- |
+| Dragones por partida hasta el alma (4 / 5 / 6) | 38 / 40 / 18 % | 45 / 29 / 9 % | 42 / 32 / 12 % |
+| Minuto del alma (P10 / P50 / P90) | 20:55 / 25:58 / 30:59 | 22:41 / 28:29 / 36:16 | 23:12 / 28:37 / 36:09 |
+| Dragones del ganador de la partida | 55 % | 58 % | 68 % |
+| Dragón para el mismo equipo que el anterior | 53 % | 52 % | 60 % |
+
+El sim ya toma tantos dragones como el pro y al mismo ritmo, pero los reparte más entre los dos equipos, así que menos partidas llegan al alma. Antes lo tapaba tomándolos antes. **Decisión del usuario (09-12):** K35 alma (los cuatro pools) pasa a `test.fails`, sin tocar su límite, hasta el efecto de cada dragón y del alma ([#911](https://github.com/nbfrodri/riftlegends/issues/911)).
+
+**Tres bloques de semillas** (4.000 partidas cada uno; control / packaged / real-champions / real; el bloque 0 es el de los tests):
+
+| Medida | Bloque | Antes | Después |
+| --- | --- | --- | --- |
+| K35 primer dragón P50 (s) | 0 | 329 en los cuatro | 422 / 422 / 418 / 418 |
+| | 4.000 | 330 en los cuatro | 426 / 426 / 419 / 420 |
+| | 8.000 | 329 en los cuatro | 418 / 418 / 414 / 414 |
+| K35 anciano (%) | 0 | 27,9 / 27,5 / 25,8 / 23,6 | 13,9 / 14,3 / 13,3 / 12,7 |
+| | 4.000 | 26,9 / 26,4 / 24,9 / 23,5 | 14,0 / 14,1 / 13,3 / 12,5 |
+| | 8.000 | 26,7 / 26,4 / 24,3 / 23,8 | 15,1 / 14,6 / 14,1 / 13,0 |
+| K35 alma (%) | 0 | 55,0 / 54,8 / 53,6 / 52,1 | 36,8 / 36,4 / 35,7 / 35,7 |
+| | 4.000 | 55,8 / 55,9 / 53,6 / 52,2 | 36,0 / 36,6 / 35,4 / 34,3 |
+| | 8.000 | 56,1 / 55,4 / 54,1 / 53,5 | 37,8 / 37,5 / 36,1 / 35,8 |
+| K16 P90 | 4.000 | 20.044 / 20.096 / 20.477 / 20.915 | 19.616 / 19.596 / 20.032 / 20.495 |
+| | 8.000 | 19.797 / 19.743 / 20.273 / 20.349 | 19.941 / 19.933 / 19.844 / 20.299 |
+| K16 P10 | 4.000 | 2.353 / 2.426 / 2.645 / 2.434 | 1.926 / 2.138 / 2.337 / 2.281 |
+| K21 cierre tras ace | 8.000 | 71,7 / 70,8 / 74,4 / 72,4 | 70,1 / 71,0 / 71,4 / 70,5 |
+
+El test de calibración completo pasa entero en el bloque 0. En los bloques 4.000 y 8.000, frente a `main` en los mismos bloques:
+
+- **Entran en banda:** K16 P90 en control y packaged (4.000) y en real-champions (8.000), y K21 «cierre tras ace» en real-champions (8.000).
+- **Salen, en el borde:** K16 P10 en control (4.000; 1.926 frente a 2.000), K6 cuota de bajas de la jungla P10 en real-champions (8.000; 7,69 frente a 7,5) y K5 en el real (8.000; azul gana el 49,5 %, suelo 50).
+- **Igual que en `main`:** K18 (4.000) y K6 cuota del mid P90 en control (4.000), K16 P90 en real-champions (4.000) y en real (los dos bloques) y K6 jungla P10 en real (8.000). K25 «al menos un shutdown en el 90 % de las partidas» llega a su banda en el real del bloque 4.000, pero sigue siendo fallo esperado en el 0.
+
+### Víctimas de la línea inferior por rol (#410, 09-12-2026)
+
+En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
+
+| Pieza | Valor |
+| --- | --- |
+| Pesos | ADC 2.271 y apoyo 2.589: sus muertes pro antes del 14:00 (Leaguepedia, 1.721 timelines de Riot de 2026). El apoyo muere en el 53 % de las bajas. En toda la partida el reparto es casi el mismo (12.538 y 14.451, 4.756 equipos) |
+| Quién puede morir | Solo un vivo. Con el ADC muerto puede morir el apoyo; antes no había baja |
+| Azar | Ámbito nuevo `matchVictim = 12` (semilla, game, minuto, disputa, evento y baja). Las tiradas de la disputa y de la atribución no cambian |
+| Banda K6 de muertes | Cuota media de las muertes del equipo por rol a 3,5 pp o menos del pro, como la de bajas. Pro (4.756 equipos de 2026): top 20,25, jungla 21,28, mid 18,68, ADC 18,43, apoyo 21,35 |
+| Nota | Todas las referencias (el 60) refijadas con el método de #348 (800 partidas de los pools real y de control), decisión del usuario del 09-12, sobre la base de entonces (`SIM_VERSION` 36); ver la tabla de abajo. Sobre #1197 no se refijan: K8 se cumple y no se ajusta a una semilla (decisión del usuario del 10-12). La visión conserva la media pro (decisión del 25-11) |
+| Versión | `SIM_VERSION` 43, en el mismo PR que #1197 (decisión del usuario del 10-12: #1197 sola rompía K8 en el pool real) |
+
+**Cuota de muertes por rol** (1.000 partidas, bloque 0; control / packaged / real-champions / real; pro entre paréntesis). Antes es #1197 sola:
+
+| Rol | Antes | Después |
+| --- | --- | --- |
+| ADC (18,43) | 24,5 / 24,8 / 24,6 / 24,4 | 18,8 / 19,1 / 19,0 / 18,9 |
+| Apoyo (21,35) | 13,0 / 13,1 / 13,3 / 13,5 | 18,9 / 19,0 / 19,1 / 19,1 |
+| Top (20,25) | 25,1 / 24,4 / 24,2 / 24,2 | 25,0 / 24,4 / 24,2 / 24,2 |
+| Jungla (21,28) | 13,3 / 13,5 / 13,6 / 13,8 | 13,3 / 13,4 / 13,6 / 13,8 |
+| Mid (18,68) | 24,1 / 24,2 / 24,2 / 24,1 | 24,0 / 24,1 / 24,2 / 24,1 |
+
+**Cerrado en #1227.** Top, jungla y mid quedaban fuera de la banda de muertes: el jungla solo moría en peleas, donde las víctimas se sorteaban por igual, y top y mid además en su duelo y en los ganks. Ver [Víctimas de peleas y ganks por rol](#víctimas-de-peleas-y-ganks-por-rol-1227-10-12-2026).
+
+**Referencias de la nota** (método de #348: la media de la simulación puntúa 60 en cada métrica; 800 partidas de los pools real y de control; medidas sobre la base de `SIM_VERSION` 36). Las de muertes del apoyo y la jungla seguían en lo que se moría en #348 (1,1 por 30 min; hoy 2,55 y 1,81). #1132 rehace las de daño en otra rama:
+
+| Rol | Métrica | Antes | Después |
+| --- | --- | ---: | ---: |
+| Top | Daño | 2.215 | 2.252 |
+| Top | Presión | 4.675 | 4.479 |
+| Top | Muertes | 325 | 427 |
+| Jungla | KP | 6.490 | 6.683 |
+| Jungla | Objetivos | 4.600 | 4.472 |
+| Jungla | Muertes | 105 | 196 |
+| Mid | Daño | 2.425 | 2.430 |
+| Mid | Bajas | 1.789 | 1.780 |
+| Mid | Muertes | 315 | 415 |
+| ADC | Daño | 2.615 | 2.614 |
+| ADC | Bajas | 2.598 | 2.636 |
+| ADC | Muertes | 300 | 269 |
+| Apoyo | KP | 6.630 | 6.270 |
+| Apoyo | Asistencias | 565 | 817 |
+| Apoyo | Muertes | 110 | 338 |
+
+**K8** (1.000 partidas, bloque 0; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5). Antes es #1197 sola, con las referencias de `main`; en `main` los cuatro pools cumplen, y #1197 sola deja el real en 5,1 (fallo):
+
+| Pool | Antes | Después |
+| --- | --- | --- |
+| control | 58,8 / 57,0 / 58,4 / 57,1 / 57,1 (1,9) | 61,0 / 58,5 / 60,6 / 59,5 / 58,1 (2,8) |
+| packaged | 57,2 / 57,8 / 56,4 / 59,1 / 57,4 (2,7) | 59,3 / 59,4 / 58,5 / 61,5 / 58,3 (3,1) |
+| real-champions | 56,6 / 57,6 / 57,9 / 59,0 / 57,6 (2,4) | 58,7 / 59,1 / 60,0 / 61,4 / 58,6 (2,8) |
+| real | 56,1 / 58,4 / 57,3 / 58,6 / 61,2 (5,1) | 58,2 / 59,9 / 59,4 / 61,0 / 62,3 (4,1) |
+
+**Calibración en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; #1197 sola frente a #1197 con #410; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48544054676)). Mismo veredicto en cada banda salvo:
+
+- **K6 cuota de bajas del mid, P90, pool control:** de 6,3 a 6,6 en el bloque 0 y de 5,5 a 6,6 en el 8.000 (límite 6,5). Es el informe de 4.000 partidas; el test, con 1.000, pasa. `main` antes de #1197 ya daba 6,6 en el bloque 0. Aceptado por el usuario el 10-12 sin tocar la banda; el reparto por rol es de [#1227](https://github.com/nbfrodri/riftlegends/issues/1227).
+- **K9 tempo contra escalado** (fila sin banda, informe de 300 pares): vuelve de −0,17 a 0,00 en el bloque 0.
+
+**Las dos juntas frente a `main`** (`SIM_VERSION` 43; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48552534496)): K35 anciano entra en banda en los cuatro pools y los tres bloques (13,3–15,2 %); K35 alma sale (35,3–38,7 %, fallo esperado hasta #911); el P90 de K16 vuelve a la banda en los tres casos de pool y bloque que estaban fuera, salvo el pool real (#1192); K6 cuota de bajas del mid P90, control, sale en el bloque 8.000 (6,6, aceptado arriba). K8 en local, bloque 0: los cuatro pools cumplen. El resto, igual.
+
+**K6 cuota de bajas de la jungla, P10, con 4.000 partidas** (decisión del usuario del 10-12, como la participación del top P10 en #905): con #1197, en el pool packaged y 1.000 partidas, el P10 cae en un escalón de 1/13 de las bajas del equipo (7,69 frente al límite de 7,5); con las 4.000 da de 6,7 a 7,1 en los tres bloques. El límite no cambia; solo la muestra, que crece.
+
+**K18 quién hace los pentakills, con 12.000 partidas** (decisión del usuario del 10-12, misma regla): hay unos 70 pentakills por 4.000 partidas, así que la cuota del ADC tiene un error típico de unos 6 puntos y las semillas decidían su veredicto cerca de 0,5. En el pool control, #1197 la dejaba en 0,486 (35 de 72; `main`, 0,529) y `main` mismo daba 0,452 en el bloque 4.000; con los tres bloques, 0,504 (`main`, 0,516). La cuota del ADC (0,5 a 0,9) y la del apoyo (hasta 0,05) se miden con las 12.000 partidas de los tres bloques en `pentakills.test.ts`, que juega las partidas sin el resto de la muestra. Los pentakills por partida siguen con 4.000. Mismos límites.
+
+### Víctimas de peleas y ganks por rol (#1227, 10-12-2026)
+
+En las peleas y los ganks la víctima ya no se sortea por igual: cada rol muere con el peso de sus muertes pro. Cierra la banda de muertes por rol de #410 para top, jungla y mid. Diseño aprobado por el usuario el 09-12; la referencia de muertes, refijada en #1227 (decisión del usuario del 10-12).
+
+| Pieza | Valor |
+| --- | --- |
+| Gank | Muere un jugador de la línea atacada o el jungla del que pierde. Pesos: muertes pro antes del 14:00 a 15 s o menos de otra muerte (gank o escaramuza, no un solo kill): top 812, jungla 1.639, mid 1.041, ADC 1.405 y apoyo 1.702 (1.721 timelines de 2026). El jungla puede morir en las tres líneas y cada jugador de línea solo en la suya, así que cada jugador de línea cuenta tres veces |
+| Pelea | Las víctimas, sin repetir, con el peso de las muertes pro desde el 14:00: top 7.689, jungla 8.173, mid 7.120, ADC 6.597 y apoyo 7.653 |
+| Duelo de línea | Sin cambios: muere el de la línea (en el bot, el ADC o el apoyo, #410) |
+| Azar | El flujo `matchVictim` de #410. El barajado que elegía las víctimas de la pelea se sigue tirando y se descarta, así que las demás tiradas no se mueven |
+| Nota | Referencia de muertes (el 60) refijada con el método de #348 sobre esta rama (`SIM_VERSION` 45; 800 partidas de los pools real y de control): top 427 → 372, jungla 196 → 312, mid 415 → 353, ADC 269 → 240 y apoyo 338 → 257. El P10 y el P90 de muertes de la jungla y el apoyo salían de lo que jugaba la simulación en #348; ahora son los pro (4.756 equipos de Leaguepedia): jungla 551 / 72 (antes 393 / 0) y apoyo 542 / 74 (antes 389 / 0). Es una decisión aparte de la referencia, aprobada de forma explícita por el usuario el 10-12. Sin la nueva referencia, K8 fallaba en los cuatro pools (jungla 54,3–55,0, distancia 7,7) |
+| Versión | `SIM_VERSION` 45 (`main` + 1) |
+
+**Cuota de muertes por rol** (1.000 partidas, bloque 0; control / packaged / real-champions / real; pro entre paréntesis). Antes es `main` (#410):
+
+| Rol | Antes | Después |
+| --- | --- | --- |
+| Top (20,25) | 25,0 / 24,4 / 24,2 / 24,2 | 22,4 / 21,7 / 21,5 / 21,5 |
+| Jungla (21,28) | 13,3 / 13,4 / 13,6 / 13,8 | 21,0 / 21,3 / 21,2 / 21,2 |
+| Mid (18,68) | 24,0 / 24,1 / 24,2 / 24,1 | 21,2 / 21,4 / 21,5 / 21,4 |
+| ADC (18,43) | 18,8 / 19,1 / 19,0 / 18,9 | 16,6 / 16,8 / 16,9 / 16,9 |
+| Apoyo (21,35) | 18,9 / 19,0 / 19,1 / 19,1 | 18,8 / 18,8 / 18,9 / 18,9 |
+
+Las 12 bandas de muertes de top, jungla y mid pasan a verde y pierden su fallo esperado.
+
+**K8** (1.000 partidas, bloque 0; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5): control 60,2 / 58,4 / 60,6 / 60,2 / 58,3 (2,3); packaged 59,5 / 59,1 / 58,9 / 62,0 / 58,6 (3,4); campeones reales 58,9 / 59,1 / 60,1 / 62,0 / 59,1 (3,1); real 59,2 / 60,3 / 60,0 / 61,8 / 62,3 (3,1).
+
+**Calibración en tres bloques frente a `main`** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48632957785)). Mismo veredicto en cada banda salvo:
+
+| Banda | Pool y bloque | `main` → #1227 | Qué se hace |
+| --- | --- | --- | --- |
+| K42 media de CS por minuto de la jungla (pro 7,04, ≤ 5 %) | Los cuatro, los tres bloques | 6,74–6,77 → 6,66–6,68 | Fallo esperado hasta [#1389](https://github.com/nbfrodri/riftlegends/issues/1389): el jungla muere como en el pro y pierde los campamentos de esos minutos |
+| K16 P90 de la ventaja (≤ 20.000) | Campeones reales, bloques 0 y 4.000 | 19.861 → 20.393 y 19.590 → 20.209 | Fallo esperado hasta [#1390](https://github.com/nbfrodri/riftlegends/issues/1390), junto a #1192 |
+| K6 cuota de bajas del mid P90 (≤ 6,5) | Control, bloque 4.000 (en el 8.000 vuelve a la banda, 6,6 → 6,3) | 5,5 → 6,6 | Con 4.000 partidas en el test da 6,56: fallo esperado hasta [#1402](https://github.com/nbfrodri/riftlegends/issues/1402). Es la del 10-12, que #1227 no arregla |
+| K6 participación del top P10 (≤ 9) | Real, bloque 4.000 | 8,4 → 9,1 | El test (4.000 partidas, bloque 0) pasa |
+| K9 «pick over a blind team» (informe de 300 pares) | Bloque 8.000 | 0,17 → −0,17 | El test pareado pasa |
+
+En los tests, con 1.000 partidas, tres bandas caían en su borde y pasan a 4.000 (decisión del usuario del 10-12, como la jungla P10): K6 cuota de bajas del mid P90 en control (6,99), K6 cuota de bajas del top P10 en campeones reales (6,67; con 4.000 pasa) y K47 P10 del daño por minuto del top en el pool real (10,10 %). Con 4.000, la del mid da 6,56 y la de K47 10,84 %: las víctimas nuevas mueven el daño del top. Las dos quedan como fallo esperado hasta #1402 y [#1403](https://github.com/nbfrodri/riftlegends/issues/1403) (decisión del usuario del 10-12). El tope de fallos esperados pasa de 16 a 19: #1227 quita 1 (muertes) y añade 4.
+
+K18 (quién hace los pentakills, 12.000 partidas) y K30 pasan sin cambios de muestra.

@@ -471,3 +471,48 @@ test("the Pools tab uses the whole central panel", async ({
 		expect(m.minTile, where).toBeGreaterThanOrEqual(26);
 	}
 });
+
+// #1265: in every player slot the name is centred on the role icon, whatever
+// the slot label or the second line say.
+test("centres the player name on the role icon in the 10 slots", async ({
+	appWindow,
+	electronApp,
+}) => {
+	await seedNextSeries(electronApp, 7);
+	await appWindow.getByRole("button", { name: "Start series" }).click();
+	await appWindow.getByRole("button", { name: "Confirm choice" }).click();
+	await appWindow.getByRole("button", { name: "Go to draft" }).click();
+	await expect(appWindow.getByText("Forge ban 1")).toBeVisible();
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
+	]) {
+		await appWindow.setViewportSize(size);
+		await appWindow.evaluate(async () => {
+			await document.fonts.ready;
+		});
+		const offsets = await appWindow.evaluate(() => {
+			const centre = (el: Element) => {
+				const box = el.getBoundingClientRect();
+				return box.top + box.height / 2;
+			};
+			return [...document.querySelectorAll("li > div > button, li button")]
+				.filter(
+					(row) => row.querySelector("strong") && row.querySelector("svg"),
+				)
+				.map((row) => {
+					const icon = row.querySelector("svg");
+					const name = row.querySelector("strong");
+					if (!icon || !name) throw new Error("slot without icon or name");
+					return centre(name) - centre(icon);
+				});
+		});
+		expect(offsets).toHaveLength(10);
+		for (const offset of offsets) {
+			expect(
+				Math.abs(offset),
+				`${size.width}x${size.height}: ${offsets.join(", ")}`,
+			).toBeLessThanOrEqual(1);
+		}
+	}
+});
