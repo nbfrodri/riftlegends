@@ -1,4 +1,5 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
+import type { AssetProgress } from "@rift-legends/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { networkError, png, response, useCacheFixture } from "./cache-test-kit";
 import { decodePng, encodePng } from "./png";
@@ -145,6 +146,26 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 			"Minimap map/summoners-rift.png kept as downloaded: Minimap upscale timed out",
 		);
 		warn.mockRestore();
+	});
+
+	it("#1310: the loading bar counts each minimap's upscale", async () => {
+		const seen: AssetProgress[] = [];
+		const during: AssetProgress[] = [];
+		t.upscale = async (bytes) => {
+			const last = seen.at(-1);
+			if (last) during.push(last);
+			return bytes;
+		};
+		t.override = async (url) =>
+			minimaps.includes(url.pathname) ? response(art) : undefined;
+		const cache = create();
+		cache.subscribe((progress) => seen.push(progress));
+		await cache.sync();
+		// While the six minimaps are enlarged the bar is not full: one step each.
+		expect(during.map(({ completed, total }) => total - completed)).toEqual([
+			6, 5, 4, 3, 2, 1,
+		]);
+		expect(seen.at(-1)?.completed).toBe(seen.at(-1)?.total);
 	});
 
 	it("is optional: without it the cache is ready and the map draws its own ground", async () => {
