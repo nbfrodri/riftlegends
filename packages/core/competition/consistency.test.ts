@@ -262,8 +262,8 @@ function checkPlaces(
 			return slot.kind === "seed" && team ? [team] : [];
 		}),
 	);
-	expect(entered.toSorted(), `${competition}/${into}`).toEqual(
-		expected.toSorted(),
+	expect([...entered].sort(), `${competition}/${into}`).toEqual(
+		[...expected].sort(),
 	);
 }
 

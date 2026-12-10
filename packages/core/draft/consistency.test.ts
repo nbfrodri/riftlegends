@@ -140,9 +140,12 @@ describe("a series' facts, board and results agree (plan 42)", () => {
 				// S2: the series ends with the wins of its games, in the series' order.
 				const finished = ofType(facts, "game.finished");
 				const end = facts.at(-1);
-				const wins = winsSoFar(facts, teams);
-				expect(end).toMatchObject({ type: "series.finished", wins });
-				expect(end?.winner).toBe(teams[wins[0] > wins[1] ? 0 : 1]);
+				const [first = 0, second = 0] = winsSoFar(facts, teams);
+				expect(end).toMatchObject({
+					type: "series.finished",
+					wins: [first, second],
+				});
+				expect(end?.winner).toBe(teams[first > second ? 0 : 1]);
 				expect(boards.size).toBe(finished.length);
 
 				const summary = seriesSummary.parse(query("series.summary", {}));
