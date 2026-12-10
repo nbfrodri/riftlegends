@@ -46,27 +46,90 @@ interface Candidate {
 	readonly leagueSeed?: number;
 }
 
-export function bracketOrder(bracket: BracketState): string[] | undefined {
+/**
+ * Orders teams knocked out in the same bracket round: smaller first,
+ * position by position. `seed` is the team's seed in the bracket.
+ */
+export type PlaceKey = (team: string, seed: number) => readonly number[];
+
+const bySeed: PlaceKey = (_, seed) => [seed];
+
+const compareKeys = (a: readonly number[], b: readonly number[]) => {
+	for (const [i, value] of a.entries()) {
+		const diff = value - (b[i] ?? 0);
+		if (diff !== 0) return diff;
+	}
+	return 0;
+};
+
+/** The standing a team entered the stage with: its league place, or its rank. */
+type EntrySource =
+	| { readonly kind: "qualified"; readonly place: number }
+	| { readonly kind: "standing"; readonly rank: number }
+	| { readonly kind: "fixed"; readonly position: number }
+	| { readonly kind: "bracket" };
+
+const standingOf = (source: EntrySource) =>
+	source.kind === "qualified"
+		? source.place
+		: source.kind === "standing"
+			? source.rank
+			: source.kind === "fixed"
+				? source.position
+				: Number.MAX_SAFE_INTEGER;
+
+/**
+ * A drawn bracket (bracket draw or pots) places same-round ties by pot, then
+ * by the standing each team qualified with, and only then by its bracket seed
+ * (#1299). A team outside the tiers, or from a bracket result, goes last.
+ */
+export function drawnPlaceKey(
+	tiers: readonly { readonly team: string; readonly tier: number }[],
+	entrants: readonly { readonly team: string; readonly source: EntrySource }[],
+): PlaceKey {
+	const tier = new Map(tiers.map(({ team, tier }) => [team, tier]));
+	const standing = new Map(
+		entrants.map(({ team, source }) => [team, standingOf(source)]),
+	);
+	return (team, seed) => [
+		tier.get(team) || Number.MAX_SAFE_INTEGER,
+		standing.get(team) ?? Number.MAX_SAFE_INTEGER,
+		seed,
+	];
+}
+
+/**
+ * The final places of a finished bracket. Teams knocked out in the same round
+ * share it, so `placeKey` orders them: the bracket seed by default (#1299).
+ */
+export function bracketOrder(
+	bracket: BracketState,
+	placeKey: PlaceKey = bySeed,
+): string[] | undefined {
 	if (bracket.champion === null) return undefined;
 	const matches = bracket.matches.filter((m) => m.status === "done").reverse();
 	const teams = [bracket.champion];
 	// In a GSL group the winner of the lower final finishes second.
 	const last = matches[0];
 	if (last?.side === "lower" && last.winner !== null) teams.push(last.winner);
-	// Teams knocked out in the same round share it: their seed orders them
-	// (#1299). A team's last lost series comes first, so it counts there.
-	const rounds = new Map<string, { team: string; seed: number }[]>();
+	// A team's last lost series comes first, so it counts in that round.
+	const rounds = new Map<string, { team: string; key: readonly number[] }[]>();
 	for (const match of matches) {
 		if (match.loser === null) continue;
-		const key = `${match.side}:${match.round}`;
+		const { priority } = match;
+		if (priority === null)
+			throw new RangeError(`Played match ${match.id} has no seeds`);
 		const seed =
-			match.priority?.team === match.loser
-				? match.priority.seed
-				: (match.priority?.otherSeed ?? 0);
-		rounds.set(key, [...(rounds.get(key) ?? []), { team: match.loser, seed }]);
+			priority.team === match.loser ? priority.seed : priority.otherSeed;
+		const round = `${match.side}:${match.round}`;
+		rounds.set(round, [
+			...(rounds.get(round) ?? []),
+			{ team: match.loser, key: placeKey(match.loser, seed) },
+		]);
 	}
 	for (const out of rounds.values()) {
-		teams.push(...out.sort((a, b) => a.seed - b.seed).map(({ team }) => team));
+		out.sort((a, b) => compareKeys(a.key, b.key));
+		teams.push(...out.map(({ team }) => team));
 	}
 	return [...new Set(teams)];
 }

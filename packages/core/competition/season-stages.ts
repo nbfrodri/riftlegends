@@ -8,7 +8,11 @@ import type { Emitted } from "../server/dispatcher";
 import { resolveBracket } from "./bracket-state";
 import type { CalendarStage } from "./calendar";
 import { type FixtureSlot, stageFixtures } from "./calendar-fixtures";
-import type { StageOutcome, StageOutcomes } from "./qualification";
+import {
+	drawnPlaceKey,
+	type StageOutcome,
+	type StageOutcomes,
+} from "./qualification";
 import { drawGame1Priority } from "./round-robin";
 import { resolveStage, type StageDraw } from "./season";
 import type { SeasonFixture } from "./season-series";
@@ -192,6 +196,8 @@ export function advanceStage(
 		year,
 		final,
 		bracket,
+		// A drawn bracket places same-round ties by pot and standing (#1299).
+		resolved.draw && drawnPlaceKey(resolved.draw.tiers, resolved.entrants),
 	);
 	const ties = [...(previous?.ties ?? [])];
 	if (tables.pending.length) {

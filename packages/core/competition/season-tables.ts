@@ -1,6 +1,10 @@
 import type { BracketState } from "./bracket-state";
 import { computeGroupStandings } from "./group-standings";
-import { bracketOrder, type StageOutcomes } from "./qualification";
+import {
+	bracketOrder,
+	type PlaceKey,
+	type StageOutcomes,
+} from "./qualification";
 import type { SeasonFixture } from "./season-series";
 import {
 	type StageGraph,
@@ -62,6 +66,7 @@ export function stageTables(
 	season: number,
 	final: boolean,
 	bracket?: BracketState,
+	placeKey?: PlaceKey,
 ) {
 	const input = {
 		teams: entrants.map(({ id }) => id),
@@ -99,7 +104,7 @@ export function stageTables(
 			}),
 		};
 	}
-	const order = bracket && bracketOrder(bracket);
+	const order = bracket && bracketOrder(bracket, placeKey);
 	if (order) {
 		const rows = new Map(standings.rows.map((row) => [row.team, row]));
 		const ordered = order.flatMap((team, index) => {
