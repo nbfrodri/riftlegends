@@ -32,7 +32,7 @@ export type Team = 100 | 200;
 type Kind = "baron" | "dragon" | "herald" | "tower" | "inhibitor";
 export type Lane = "top" | "mid" | "bot";
 /** Outer, inner, inhibitor and nexus turrets. */
-export type TurretTier = 1 | 2 | 3 | 4;
+type TurretTier = 1 | 2 | 3 | 4;
 export type Kill = [
 	second: number,
 	victim: number,
