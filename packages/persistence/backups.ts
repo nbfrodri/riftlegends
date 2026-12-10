@@ -36,8 +36,8 @@ const monthOf = (gameDate: string) =>
  * The monthly copies of an open career whose file is at the game date
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
- * copy. A copy that fails goes to `onError`, and `status` says why until a
- * later one is written; the saved command stays. Once the career closes, a
+ * copy. A copy that fails goes to `onError`; if the disk is to blame,
+ * `status` says why until a later one is written. The saved command stays. Once the career closes, a
  * pending or running copy is dropped without an error: the next month copies
  * again.
  */
@@ -87,8 +87,9 @@ export function monthlyCopies(
 						if (written) failed = null;
 					},
 					(error: unknown) => {
-						// A failure that is not the disk's is still no copy.
-						failed = saveFailure(error) ?? "disk-error";
+						// Only the disk's reasons reach the player (#1367). A busy
+						// career or an unknown error is logged and retried next month.
+						failed = saveFailure(error) ?? failed;
 						onError(error);
 					},
 				)
