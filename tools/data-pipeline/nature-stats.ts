@@ -1,6 +1,6 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import type { Role } from "./attributes.ts";
-import type { ChampionTraits } from "./natures.ts";
+import { type ChampionTraits, PEEL_KINDS, PLAY_KINDS } from "./natures.ts";
 import { groupBy } from "./normalization.ts";
 
 // Plan 40 §3, «Datos y método»: each game's figures of a player as shares of
@@ -22,9 +22,6 @@ const SCOREBOARD = [
 ] as const;
 export type ScoreboardMetric = (typeof SCOREBOARD)[number];
 
-/** Engage, pick, hook or dive champions play for plays; peel or enchanter ones protect. */
-const PLAY_KINDS = new Set(["engage", "pick", "hook", "dive"]);
-const PEEL_KINDS = new Set(["peel", "enchanter"]);
 /** A lean is the mean of at least this many games. */
 const MIN_LEAN_GAMES = 3;
 /** The pool is the expected distinct champions in this many games. */

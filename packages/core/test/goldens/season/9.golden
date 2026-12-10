@@ -1,5 +1,5 @@
-# sim_version=43 content_version=152745350
-{"day":null,"position":0,"sha256":"b1eac50f698e463a","type":"season.created"}
+# sim_version=44 content_version=3054837770
+{"day":null,"position":0,"sha256":"b56dd2747618e368","type":"season.created"}
 {"day":null,"position":1,"sha256":"77b4424efa31d7e1","type":"competition.paired"}
 {"day":null,"position":2,"sha256":"5862178fa0ac974e","type":"competition.paired"}
 {"day":7,"position":3,"sha256":"68f4076fb04f9068","type":"series.started"}
@@ -51,7 +51,7 @@
 {"day":7,"position":49,"sha256":"4df9db1ca42201c4","type":"draft.rolesAssigned"}
 {"day":7,"position":50,"sha256":"bcdf8dc080ce56d2","type":"draft.rolesAssigned"}
 {"day":7,"position":51,"sha256":"484f393d54423e81","type":"match.started"}
-{"day":7,"position":52,"sha256":"ba86b9b582d13a13","type":"match.ended"}
+{"day":7,"position":52,"sha256":"18c6454c5b323fa5","type":"match.ended"}
 {"day":7,"position":53,"sha256":"18d07176503a6393","type":"game.finished"}
 {"day":7,"position":54,"sha256":"f5ead64ec4751cee","type":"ai.sideDecided"}
 {"day":7,"position":55,"sha256":"7661a01373961a05","type":"side.chosen"}
@@ -101,7 +101,7 @@
 {"day":7,"position":99,"sha256":"6c49e74fc7eeaa57","type":"draft.rolesAssigned"}
 {"day":7,"position":100,"sha256":"6652746186c8bbc3","type":"draft.rolesAssigned"}
 {"day":7,"position":101,"sha256":"5a4865cee58b5a0c","type":"match.started"}
-{"day":7,"position":102,"sha256":"9e2c173c73d809c4","type":"match.ended"}
+{"day":7,"position":102,"sha256":"05e31edc3a50ab70","type":"match.ended"}
 {"day":7,"position":103,"sha256":"6e88582567e05406","type":"game.finished"}
 {"day":7,"position":104,"sha256":"69d02305c41745e7","type":"ai.sideDecided"}
 {"day":7,"position":105,"sha256":"594e6dd9ee7482ce","type":"side.chosen"}
@@ -151,7 +151,7 @@
 {"day":7,"position":149,"sha256":"849a1e234315a38c","type":"draft.rolesAssigned"}
 {"day":7,"position":150,"sha256":"c41b376cabbf0443","type":"draft.rolesAssigned"}
 {"day":7,"position":151,"sha256":"76f011fc472e5e06","type":"match.started"}
-{"day":7,"position":152,"sha256":"12fedb011524992c","type":"match.ended"}
+{"day":7,"position":152,"sha256":"54f58a7e4c7a6dea","type":"match.ended"}
 {"day":7,"position":153,"sha256":"58656b15d1abaef0","type":"game.finished"}
 {"day":7,"position":154,"sha256":"57cd82ea2cf45779","type":"series.finished"}
 {"day":7,"position":155,"sha256":"f43b905b3c4ae57b","type":"competition.seriesRecorded"}
@@ -204,7 +204,7 @@
 {"day":7,"position":202,"sha256":"cc875605b766d3f1","type":"draft.rolesAssigned"}
 {"day":7,"position":203,"sha256":"a762644547f657aa","type":"draft.rolesAssigned"}
 {"day":7,"position":204,"sha256":"a19bfb598f5f4b54","type":"match.started"}
-{"day":7,"position":205,"sha256":"fb3f35b195c7e504","type":"match.ended"}
+{"day":7,"position":205,"sha256":"35462e354c836468","type":"match.ended"}
 {"day":7,"position":206,"sha256":"25373a09c617d4f6","type":"game.finished"}
 {"day":7,"position":207,"sha256":"2f515fc580944281","type":"ai.sideDecided"}
 {"day":7,"position":208,"sha256":"85a4185affc75248","type":"side.chosen"}
@@ -254,7 +254,7 @@
 {"day":7,"position":252,"sha256":"eb23c84b07784b5d","type":"draft.rolesAssigned"}
 {"day":7,"position":253,"sha256":"b85cf5b8b3b31db9","type":"draft.rolesAssigned"}
 {"day":7,"position":254,"sha256":"9ba32b08ce69b852","type":"match.started"}
-{"day":7,"position":255,"sha256":"921209f873dda469","type":"match.ended"}
+{"day":7,"position":255,"sha256":"b099aaecaff6f97d","type":"match.ended"}
 {"day":7,"position":256,"sha256":"0a49a82fe7fe647b","type":"game.finished"}
 {"day":7,"position":257,"sha256":"67f4226ccd4453bb","type":"ai.sideDecided"}
 {"day":7,"position":258,"sha256":"ac281b01aa906e20","type":"side.chosen"}
@@ -304,7 +304,7 @@
 {"day":7,"position":302,"sha256":"ff1249402a0b969a","type":"draft.rolesAssigned"}
 {"day":7,"position":303,"sha256":"290a3fc73c6ce2a1","type":"draft.rolesAssigned"}
 {"day":7,"position":304,"sha256":"a65bb69a88b9dafa","type":"match.started"}
-{"day":7,"position":305,"sha256":"fc603a25e986154b","type":"match.ended"}
+{"day":7,"position":305,"sha256":"520e1d46b81c0c2d","type":"match.ended"}
 {"day":7,"position":306,"sha256":"82a7946d4219ba9b","type":"game.finished"}
 {"day":7,"position":307,"sha256":"dc61c7a0c5049a47","type":"series.finished"}
 {"day":7,"position":308,"sha256":"b51aa2f062a6bdb4","type":"competition.seriesRecorded"}
@@ -357,7 +357,7 @@
 {"day":7,"position":355,"sha256":"a81ccbffe194f54f","type":"draft.rolesAssigned"}
 {"day":7,"position":356,"sha256":"d8daa10e6178c6fa","type":"draft.rolesAssigned"}
 {"day":7,"position":357,"sha256":"d953cc516c1e009d","type":"match.started"}
-{"day":7,"position":358,"sha256":"fcfafce57ce13623","type":"match.ended"}
+{"day":7,"position":358,"sha256":"a558283ee4d54526","type":"match.ended"}
 {"day":7,"position":359,"sha256":"71a84a15be4c0f20","type":"game.finished"}
 {"day":7,"position":360,"sha256":"6ddff66938554587","type":"ai.sideDecided"}
 {"day":7,"position":361,"sha256":"002118e50196090f","type":"side.chosen"}
@@ -407,7 +407,7 @@
 {"day":7,"position":405,"sha256":"20651d31a62885cc","type":"draft.rolesAssigned"}
 {"day":7,"position":406,"sha256":"fef45b5d39248b70","type":"draft.rolesAssigned"}
 {"day":7,"position":407,"sha256":"ca375b397d241120","type":"match.started"}
-{"day":7,"position":408,"sha256":"fa7ae8a086322478","type":"match.ended"}
+{"day":7,"position":408,"sha256":"6051853d3573d9bb","type":"match.ended"}
 {"day":7,"position":409,"sha256":"17e6d176c7645565","type":"game.finished"}
 {"day":7,"position":410,"sha256":"08eabab48315673a","type":"ai.sideDecided"}
 {"day":7,"position":411,"sha256":"9956813b9f3ae3a5","type":"side.chosen"}
@@ -457,7 +457,7 @@
 {"day":7,"position":455,"sha256":"9690627ef308baaa","type":"draft.rolesAssigned"}
 {"day":7,"position":456,"sha256":"115fe1abbebe1e54","type":"draft.rolesAssigned"}
 {"day":7,"position":457,"sha256":"5e46ea93bdb14831","type":"match.started"}
-{"day":7,"position":458,"sha256":"a303e8d9d2bb4d86","type":"match.ended"}
+{"day":7,"position":458,"sha256":"f24afe36ea5c7177","type":"match.ended"}
 {"day":7,"position":459,"sha256":"39128e9a66df5c3f","type":"game.finished"}
 {"day":7,"position":460,"sha256":"4ac25c9be10408e6","type":"series.finished"}
 {"day":7,"position":461,"sha256":"a45feeaa0954ff2d","type":"competition.seriesRecorded"}
@@ -510,7 +510,7 @@
 {"day":7,"position":508,"sha256":"a92b9233fef9b3be","type":"draft.rolesAssigned"}
 {"day":7,"position":509,"sha256":"9850d3afb6c687ef","type":"draft.rolesAssigned"}
 {"day":7,"position":510,"sha256":"0490af54835645ee","type":"match.started"}
-{"day":7,"position":511,"sha256":"2c9057e98b6116b5","type":"match.ended"}
+{"day":7,"position":511,"sha256":"047ed57c4040c339","type":"match.ended"}
 {"day":7,"position":512,"sha256":"569947094c2e90ec","type":"game.finished"}
 {"day":7,"position":513,"sha256":"625f5c41ba758de1","type":"ai.sideDecided"}
 {"day":7,"position":514,"sha256":"fdb1ce3587d63638","type":"side.chosen"}
@@ -560,7 +560,7 @@
 {"day":7,"position":558,"sha256":"c648352eaff4afc7","type":"draft.rolesAssigned"}
 {"day":7,"position":559,"sha256":"60e379f072676611","type":"draft.rolesAssigned"}
 {"day":7,"position":560,"sha256":"cd84615ca33479d4","type":"match.started"}
-{"day":7,"position":561,"sha256":"e48a9feaff648591","type":"match.ended"}
+{"day":7,"position":561,"sha256":"4c48b6f488fa4f5c","type":"match.ended"}
 {"day":7,"position":562,"sha256":"ff96d3576ae16005","type":"game.finished"}
 {"day":7,"position":563,"sha256":"5e2ea1cdb9998d2a","type":"ai.sideDecided"}
 {"day":7,"position":564,"sha256":"f0f46e55be03df78","type":"side.chosen"}
@@ -610,7 +610,7 @@
 {"day":7,"position":608,"sha256":"3efbef927baa8c9e","type":"draft.rolesAssigned"}
 {"day":7,"position":609,"sha256":"af5741d543c468da","type":"draft.rolesAssigned"}
 {"day":7,"position":610,"sha256":"994c982b9eba09f7","type":"match.started"}
-{"day":7,"position":611,"sha256":"0e139debd4f726c8","type":"match.ended"}
+{"day":7,"position":611,"sha256":"02774fa75b0da695","type":"match.ended"}
 {"day":7,"position":612,"sha256":"750396bb86ef1850","type":"game.finished"}
 {"day":7,"position":613,"sha256":"751e9a801b97e246","type":"series.finished"}
 {"day":7,"position":614,"sha256":"c574b9237f7f1c05","type":"competition.seriesRecorded"}
@@ -663,7 +663,7 @@
 {"day":7,"position":661,"sha256":"8e991110f85970d3","type":"draft.rolesAssigned"}
 {"day":7,"position":662,"sha256":"c0e85f7bbc0a9351","type":"draft.rolesAssigned"}
 {"day":7,"position":663,"sha256":"41f179ef02bfbc75","type":"match.started"}
-{"day":7,"position":664,"sha256":"0026c92a13545160","type":"match.ended"}
+{"day":7,"position":664,"sha256":"2b63c5cc9b438f27","type":"match.ended"}
 {"day":7,"position":665,"sha256":"51204231b71b5bd9","type":"game.finished"}
 {"day":7,"position":666,"sha256":"fc320a51380d7594","type":"ai.sideDecided"}
 {"day":7,"position":667,"sha256":"f5fc679fbffc8519","type":"side.chosen"}
@@ -713,7 +713,7 @@
 {"day":7,"position":711,"sha256":"b1562ea474b242b9","type":"draft.rolesAssigned"}
 {"day":7,"position":712,"sha256":"b066d696a76b5a7d","type":"draft.rolesAssigned"}
 {"day":7,"position":713,"sha256":"6f92a9a114e9d021","type":"match.started"}
-{"day":7,"position":714,"sha256":"421d3871000d67de","type":"match.ended"}
+{"day":7,"position":714,"sha256":"882c3c89c06f6005","type":"match.ended"}
 {"day":7,"position":715,"sha256":"041857da83aa0299","type":"game.finished"}
 {"day":7,"position":716,"sha256":"a6d91e768c23608e","type":"series.finished"}
 {"day":7,"position":717,"sha256":"5d7cc45eab7e7316","type":"competition.seriesRecorded"}
@@ -766,7 +766,7 @@
 {"day":7,"position":764,"sha256":"ff8837d0813b2bfa","type":"draft.rolesAssigned"}
 {"day":7,"position":765,"sha256":"017e03f8da43048e","type":"draft.rolesAssigned"}
 {"day":7,"position":766,"sha256":"763d31655e2d0157","type":"match.started"}
-{"day":7,"position":767,"sha256":"2097b26988ccb2ab","type":"match.ended"}
+{"day":7,"position":767,"sha256":"b9a6b8c96a6f5655","type":"match.ended"}
 {"day":7,"position":768,"sha256":"1e1a0e5a5699e5f2","type":"game.finished"}
 {"day":7,"position":769,"sha256":"a6ab3b6c2ff478f2","type":"ai.sideDecided"}
 {"day":7,"position":770,"sha256":"3045ed483c7b0bad","type":"side.chosen"}
@@ -816,7 +816,7 @@
 {"day":7,"position":814,"sha256":"ab02c783acea7c94","type":"draft.rolesAssigned"}
 {"day":7,"position":815,"sha256":"ec7f009fe265ad35","type":"draft.rolesAssigned"}
 {"day":7,"position":816,"sha256":"b38b8773a283bf41","type":"match.started"}
-{"day":7,"position":817,"sha256":"3b03df706584aed4","type":"match.ended"}
+{"day":7,"position":817,"sha256":"d5361d30d6493df0","type":"match.ended"}
 {"day":7,"position":818,"sha256":"d0de8514c0becd72","type":"game.finished"}
 {"day":7,"position":819,"sha256":"1679792549c62d5e","type":"series.finished"}
 {"day":7,"position":820,"sha256":"ebdfd907d24c1e9e","type":"competition.seriesRecorded"}
@@ -869,7 +869,7 @@
 {"day":7,"position":867,"sha256":"8346ecd52d79c59e","type":"draft.rolesAssigned"}
 {"day":7,"position":868,"sha256":"4ada8d0d31bc7fc4","type":"draft.rolesAssigned"}
 {"day":7,"position":869,"sha256":"1754cd31828dfbf6","type":"match.started"}
-{"day":7,"position":870,"sha256":"302c58bea9ad27d3","type":"match.ended"}
+{"day":7,"position":870,"sha256":"7aac1177d1c65955","type":"match.ended"}
 {"day":7,"position":871,"sha256":"4e60e6d8304f610d","type":"game.finished"}
 {"day":7,"position":872,"sha256":"483cf05cb21ac41c","type":"ai.sideDecided"}
 {"day":7,"position":873,"sha256":"000296f72eb2d3a1","type":"side.chosen"}
@@ -919,7 +919,7 @@
 {"day":7,"position":917,"sha256":"168616f25beffb97","type":"draft.rolesAssigned"}
 {"day":7,"position":918,"sha256":"bbfcf6219f5c4af2","type":"draft.rolesAssigned"}
 {"day":7,"position":919,"sha256":"9c310260e0a7b855","type":"match.started"}
-{"day":7,"position":920,"sha256":"63640d2d74fa121f","type":"match.ended"}
+{"day":7,"position":920,"sha256":"a7e8e62fc0623162","type":"match.ended"}
 {"day":7,"position":921,"sha256":"19d772b1d629d488","type":"game.finished"}
 {"day":7,"position":922,"sha256":"8aedc1221e959136","type":"series.finished"}
 {"day":7,"position":923,"sha256":"62d823144122f57d","type":"competition.seriesRecorded"}
@@ -972,7 +972,7 @@
 {"day":8,"position":970,"sha256":"a7ecd89fbdae4f02","type":"draft.rolesAssigned"}
 {"day":8,"position":971,"sha256":"f91a3feefd0f5a29","type":"draft.rolesAssigned"}
 {"day":8,"position":972,"sha256":"830a7c92d8d7f095","type":"match.started"}
-{"day":8,"position":973,"sha256":"f45c44b955b5895f","type":"match.ended"}
+{"day":8,"position":973,"sha256":"1463aed75086ea77","type":"match.ended"}
 {"day":8,"position":974,"sha256":"f716b65ead5711d4","type":"game.finished"}
 {"day":8,"position":975,"sha256":"ad641c21d7569b70","type":"ai.sideDecided"}
 {"day":8,"position":976,"sha256":"718dbd3a0986834d","type":"side.chosen"}
@@ -1022,7 +1022,7 @@
 {"day":8,"position":1020,"sha256":"9912aaa6bf4e5f7a","type":"draft.rolesAssigned"}
 {"day":8,"position":1021,"sha256":"43be79a00a015753","type":"draft.rolesAssigned"}
 {"day":8,"position":1022,"sha256":"3a69d68032449ce1","type":"match.started"}
-{"day":8,"position":1023,"sha256":"b71026dc4221e269","type":"match.ended"}
+{"day":8,"position":1023,"sha256":"eaf94578c2531f64","type":"match.ended"}
 {"day":8,"position":1024,"sha256":"1b59a9061548e30e","type":"game.finished"}
 {"day":8,"position":1025,"sha256":"8dc2a10b285ebfcf","type":"series.finished"}
 {"day":8,"position":1026,"sha256":"030b132f968c4a44","type":"competition.seriesRecorded"}
@@ -1075,7 +1075,7 @@
 {"day":8,"position":1073,"sha256":"29d544726108af8d","type":"draft.rolesAssigned"}
 {"day":8,"position":1074,"sha256":"cff1c8188fab1481","type":"draft.rolesAssigned"}
 {"day":8,"position":1075,"sha256":"813aa5c5bc49e864","type":"match.started"}
-{"day":8,"position":1076,"sha256":"97a26e0798069cdc","type":"match.ended"}
+{"day":8,"position":1076,"sha256":"65db200da3643b6f","type":"match.ended"}
 {"day":8,"position":1077,"sha256":"b24fdc34537fb1df","type":"game.finished"}
 {"day":8,"position":1078,"sha256":"cde86189aed7b4ab","type":"ai.sideDecided"}
 {"day":8,"position":1079,"sha256":"f97710b253b1403f","type":"side.chosen"}
@@ -1125,7 +1125,7 @@
 {"day":8,"position":1123,"sha256":"5e1b3b77d22e9848","type":"draft.rolesAssigned"}
 {"day":8,"position":1124,"sha256":"0cd4067481b9ea7d","type":"draft.rolesAssigned"}
 {"day":8,"position":1125,"sha256":"d850af1c42ab2a08","type":"match.started"}
-{"day":8,"position":1126,"sha256":"665edd80faa22c29","type":"match.ended"}
+{"day":8,"position":1126,"sha256":"42a4e5c1908944c2","type":"match.ended"}
 {"day":8,"position":1127,"sha256":"5e60a4fb92d316f0","type":"game.finished"}
 {"day":8,"position":1128,"sha256":"8620aaee2e436a5f","type":"series.finished"}
 {"day":8,"position":1129,"sha256":"3f9bdf1095c87f4a","type":"competition.seriesRecorded"}
@@ -1178,7 +1178,7 @@
 {"day":8,"position":1176,"sha256":"e8d19faa271e91aa","type":"draft.rolesAssigned"}
 {"day":8,"position":1177,"sha256":"30096eb92175571b","type":"draft.rolesAssigned"}
 {"day":8,"position":1178,"sha256":"9a230754cb6e04b1","type":"match.started"}
-{"day":8,"position":1179,"sha256":"060247e9f254c271","type":"match.ended"}
+{"day":8,"position":1179,"sha256":"2fa07681b40bbc23","type":"match.ended"}
 {"day":8,"position":1180,"sha256":"1526c21fb14c9379","type":"game.finished"}
 {"day":8,"position":1181,"sha256":"161446f20699d093","type":"ai.sideDecided"}
 {"day":8,"position":1182,"sha256":"9d11b243e4b6c0a0","type":"side.chosen"}
@@ -1228,7 +1228,7 @@
 {"day":8,"position":1226,"sha256":"03e4a15e7d4aa562","type":"draft.rolesAssigned"}
 {"day":8,"position":1227,"sha256":"c5f2999ea1365c1a","type":"draft.rolesAssigned"}
 {"day":8,"position":1228,"sha256":"3c0be3b8de3f1016","type":"match.started"}
-{"day":8,"position":1229,"sha256":"4650d2bd30609983","type":"match.ended"}
+{"day":8,"position":1229,"sha256":"8ba538122e77c5dc","type":"match.ended"}
 {"day":8,"position":1230,"sha256":"fb87f84874ca43d3","type":"game.finished"}
 {"day":8,"position":1231,"sha256":"05a67ae0e3f4a409","type":"ai.sideDecided"}
 {"day":8,"position":1232,"sha256":"d7580e42147d2293","type":"side.chosen"}
@@ -1278,7 +1278,7 @@
 {"day":8,"position":1276,"sha256":"58f661daf5ba6c8f","type":"draft.rolesAssigned"}
 {"day":8,"position":1277,"sha256":"87c6f9db1f88e478","type":"draft.rolesAssigned"}
 {"day":8,"position":1278,"sha256":"1bacfc8055cc5e9a","type":"match.started"}
-{"day":8,"position":1279,"sha256":"ab65ef3035eddccb","type":"match.ended"}
+{"day":8,"position":1279,"sha256":"f298013742bbd2ce","type":"match.ended"}
 {"day":8,"position":1280,"sha256":"b3aac4076cfd0ba0","type":"game.finished"}
 {"day":8,"position":1281,"sha256":"b998eb9ea7eab0eb","type":"series.finished"}
 {"day":8,"position":1282,"sha256":"ad5ff8a48a03cd24","type":"competition.seriesRecorded"}
@@ -1331,7 +1331,7 @@
 {"day":8,"position":1329,"sha256":"2b2faaeaba359f26","type":"draft.rolesAssigned"}
 {"day":8,"position":1330,"sha256":"33bb7def0969bc55","type":"draft.rolesAssigned"}
 {"day":8,"position":1331,"sha256":"e852b3e0d0a6c255","type":"match.started"}
-{"day":8,"position":1332,"sha256":"d0d0ee01da1568b8","type":"match.ended"}
+{"day":8,"position":1332,"sha256":"8c55ecb8caff0d69","type":"match.ended"}
 {"day":8,"position":1333,"sha256":"82e772c4dd9d06e1","type":"game.finished"}
 {"day":8,"position":1334,"sha256":"75e77228c9867292","type":"ai.sideDecided"}
 {"day":8,"position":1335,"sha256":"6f7fae770a8fe805","type":"side.chosen"}
@@ -1381,7 +1381,7 @@
 {"day":8,"position":1379,"sha256":"0f20b1f96e0eba4f","type":"draft.rolesAssigned"}
 {"day":8,"position":1380,"sha256":"d9ae56474f711a06","type":"draft.rolesAssigned"}
 {"day":8,"position":1381,"sha256":"e67296518345bcaa","type":"match.started"}
-{"day":8,"position":1382,"sha256":"29e6481b880454b1","type":"match.ended"}
+{"day":8,"position":1382,"sha256":"d61f8e977dea9af8","type":"match.ended"}
 {"day":8,"position":1383,"sha256":"047bf657e098ca23","type":"game.finished"}
 {"day":8,"position":1384,"sha256":"07d50b2f0abf8cfd","type":"series.finished"}
 {"day":8,"position":1385,"sha256":"9856db28679e8771","type":"competition.seriesRecorded"}
@@ -1434,7 +1434,7 @@
 {"day":8,"position":1432,"sha256":"2e52c89bd16a264b","type":"draft.rolesAssigned"}
 {"day":8,"position":1433,"sha256":"6f5af36f4e78cbf2","type":"draft.rolesAssigned"}
 {"day":8,"position":1434,"sha256":"a5077b3740905d2b","type":"match.started"}
-{"day":8,"position":1435,"sha256":"18ec7cc40c84bfa3","type":"match.ended"}
+{"day":8,"position":1435,"sha256":"4e5cf754e9492dc3","type":"match.ended"}
 {"day":8,"position":1436,"sha256":"0614ae5c41e306cf","type":"game.finished"}
 {"day":8,"position":1437,"sha256":"04ed983261a3d76c","type":"ai.sideDecided"}
 {"day":8,"position":1438,"sha256":"eb597973c99c34fb","type":"side.chosen"}
@@ -1484,7 +1484,7 @@
 {"day":8,"position":1482,"sha256":"2f155476efe4cb81","type":"draft.rolesAssigned"}
 {"day":8,"position":1483,"sha256":"2969977fdf47818f","type":"draft.rolesAssigned"}
 {"day":8,"position":1484,"sha256":"a8a897cbde666b38","type":"match.started"}
-{"day":8,"position":1485,"sha256":"b0c3df5d2ffe87c3","type":"match.ended"}
+{"day":8,"position":1485,"sha256":"d19f9fff107f981b","type":"match.ended"}
 {"day":8,"position":1486,"sha256":"a3fe9040e2f20b76","type":"game.finished"}
 {"day":8,"position":1487,"sha256":"670d014d85e1c78f","type":"series.finished"}
 {"day":8,"position":1488,"sha256":"66ea2db33f5f21cd","type":"competition.seriesRecorded"}
@@ -1537,7 +1537,7 @@
 {"day":8,"position":1535,"sha256":"3ad039351b85945f","type":"draft.rolesAssigned"}
 {"day":8,"position":1536,"sha256":"fc0a01a8f5efbb6e","type":"draft.rolesAssigned"}
 {"day":8,"position":1537,"sha256":"987d9bb51994d3b8","type":"match.started"}
-{"day":8,"position":1538,"sha256":"9a1ee828bc2f69f9","type":"match.ended"}
+{"day":8,"position":1538,"sha256":"58cde8020094140b","type":"match.ended"}
 {"day":8,"position":1539,"sha256":"331320b6e5f47f66","type":"game.finished"}
 {"day":8,"position":1540,"sha256":"d227891f5558b57d","type":"ai.sideDecided"}
 {"day":8,"position":1541,"sha256":"04ebe633cf836099","type":"side.chosen"}
@@ -1587,7 +1587,7 @@
 {"day":8,"position":1585,"sha256":"5557a7c0f9746f7d","type":"draft.rolesAssigned"}
 {"day":8,"position":1586,"sha256":"2ffc61d0e7b57001","type":"draft.rolesAssigned"}
 {"day":8,"position":1587,"sha256":"7c987e5622af30a2","type":"match.started"}
-{"day":8,"position":1588,"sha256":"10a02d94a577bd47","type":"match.ended"}
+{"day":8,"position":1588,"sha256":"afbcecd3aadc5e53","type":"match.ended"}
 {"day":8,"position":1589,"sha256":"563eff0ffe3edcb8","type":"game.finished"}
 {"day":8,"position":1590,"sha256":"43987bd25d69211d","type":"ai.sideDecided"}
 {"day":8,"position":1591,"sha256":"b285d082552a5920","type":"side.chosen"}
@@ -1637,7 +1637,7 @@
 {"day":8,"position":1635,"sha256":"650dd9a2d64a4765","type":"draft.rolesAssigned"}
 {"day":8,"position":1636,"sha256":"227f93adea496dfc","type":"draft.rolesAssigned"}
 {"day":8,"position":1637,"sha256":"79f62b9d13523533","type":"match.started"}
-{"day":8,"position":1638,"sha256":"69bb9eb7e673248d","type":"match.ended"}
+{"day":8,"position":1638,"sha256":"ef34472361a138b6","type":"match.ended"}
 {"day":8,"position":1639,"sha256":"c7e4ba0a23741687","type":"game.finished"}
 {"day":8,"position":1640,"sha256":"6db3f791b5f1a6bb","type":"series.finished"}
 {"day":8,"position":1641,"sha256":"74f0af2a7b2629ff","type":"competition.seriesRecorded"}
@@ -1690,7 +1690,7 @@
 {"day":8,"position":1688,"sha256":"68661ae0e90b3402","type":"draft.rolesAssigned"}
 {"day":8,"position":1689,"sha256":"ab90dbabf3bd1223","type":"draft.rolesAssigned"}
 {"day":8,"position":1690,"sha256":"ad59569a59feda0c","type":"match.started"}
-{"day":8,"position":1691,"sha256":"a183d600f74c0d43","type":"match.ended"}
+{"day":8,"position":1691,"sha256":"4e94105a84097519","type":"match.ended"}
 {"day":8,"position":1692,"sha256":"f0b79500f08ad421","type":"game.finished"}
 {"day":8,"position":1693,"sha256":"c4a3e684a2988134","type":"ai.sideDecided"}
 {"day":8,"position":1694,"sha256":"c5989b2c12979714","type":"side.chosen"}
@@ -1740,7 +1740,7 @@
 {"day":8,"position":1738,"sha256":"b487c51b364c1fbd","type":"draft.rolesAssigned"}
 {"day":8,"position":1739,"sha256":"006a978c76e90018","type":"draft.rolesAssigned"}
 {"day":8,"position":1740,"sha256":"fa4c42dd8b7148df","type":"match.started"}
-{"day":8,"position":1741,"sha256":"2c9c18eec48ad911","type":"match.ended"}
+{"day":8,"position":1741,"sha256":"2a1a730594539240","type":"match.ended"}
 {"day":8,"position":1742,"sha256":"e351b801220774f8","type":"game.finished"}
 {"day":8,"position":1743,"sha256":"82210c1c4d9d6525","type":"ai.sideDecided"}
 {"day":8,"position":1744,"sha256":"51eefab1b51315f9","type":"side.chosen"}
@@ -1790,7 +1790,7 @@
 {"day":8,"position":1788,"sha256":"dc5f49995a757bba","type":"draft.rolesAssigned"}
 {"day":8,"position":1789,"sha256":"30f8f405bddd8360","type":"draft.rolesAssigned"}
 {"day":8,"position":1790,"sha256":"f223fa9c6b7e8b1b","type":"match.started"}
-{"day":8,"position":1791,"sha256":"3d872f7ebcb10194","type":"match.ended"}
+{"day":8,"position":1791,"sha256":"804d0ad5b619df4e","type":"match.ended"}
 {"day":8,"position":1792,"sha256":"c9b63d1e28d4687b","type":"game.finished"}
 {"day":8,"position":1793,"sha256":"bb72321db53dcbc7","type":"series.finished"}
 {"day":8,"position":1794,"sha256":"971987a61d7c832a","type":"competition.seriesRecorded"}
@@ -1843,7 +1843,7 @@
 {"day":9,"position":1841,"sha256":"31108cc6611ad305","type":"draft.rolesAssigned"}
 {"day":9,"position":1842,"sha256":"0a45ec7abbba0ec7","type":"draft.rolesAssigned"}
 {"day":9,"position":1843,"sha256":"2d2b06b6175df190","type":"match.started"}
-{"day":9,"position":1844,"sha256":"bb260501b93a6eb3","type":"match.ended"}
+{"day":9,"position":1844,"sha256":"639e03fc447a25af","type":"match.ended"}
 {"day":9,"position":1845,"sha256":"3612d036a7b8707f","type":"game.finished"}
 {"day":9,"position":1846,"sha256":"6c1e8c61562e8208","type":"ai.sideDecided"}
 {"day":9,"position":1847,"sha256":"a0c40a9cdfbfb1eb","type":"side.chosen"}
@@ -1893,7 +1893,7 @@
 {"day":9,"position":1891,"sha256":"acd8cde6b4f2f903","type":"draft.rolesAssigned"}
 {"day":9,"position":1892,"sha256":"38a5856f79652db1","type":"draft.rolesAssigned"}
 {"day":9,"position":1893,"sha256":"bb0e2d18b38e4602","type":"match.started"}
-{"day":9,"position":1894,"sha256":"4bbeafc22230b2cb","type":"match.ended"}
+{"day":9,"position":1894,"sha256":"507f1279ffdba1ad","type":"match.ended"}
 {"day":9,"position":1895,"sha256":"a291019451b794e4","type":"game.finished"}
 {"day":9,"position":1896,"sha256":"3310988f7703ee28","type":"ai.sideDecided"}
 {"day":9,"position":1897,"sha256":"528106231e2bf5a2","type":"side.chosen"}
@@ -1943,7 +1943,7 @@
 {"day":9,"position":1941,"sha256":"458d6f185a3a1565","type":"draft.rolesAssigned"}
 {"day":9,"position":1942,"sha256":"50ca4f7d89dc8067","type":"draft.rolesAssigned"}
 {"day":9,"position":1943,"sha256":"20b7d90fad65ef0d","type":"match.started"}
-{"day":9,"position":1944,"sha256":"59d7cfeb1a51045f","type":"match.ended"}
+{"day":9,"position":1944,"sha256":"51d76e3752161429","type":"match.ended"}
 {"day":9,"position":1945,"sha256":"826e1f633c59ab04","type":"game.finished"}
 {"day":9,"position":1946,"sha256":"7ec499b2b57fdbed","type":"series.finished"}
 {"day":9,"position":1947,"sha256":"57d08e5a3c33efb0","type":"competition.seriesRecorded"}
@@ -1996,7 +1996,7 @@
 {"day":9,"position":1994,"sha256":"89e902c7bcb894bb","type":"draft.rolesAssigned"}
 {"day":9,"position":1995,"sha256":"260778e319a42d80","type":"draft.rolesAssigned"}
 {"day":9,"position":1996,"sha256":"12ef28a832a5aa6e","type":"match.started"}
-{"day":9,"position":1997,"sha256":"ac1538cd50e18beb","type":"match.ended"}
+{"day":9,"position":1997,"sha256":"2d68ca68b0323e86","type":"match.ended"}
 {"day":9,"position":1998,"sha256":"d0e116c2d5ba1b97","type":"game.finished"}
 {"day":9,"position":1999,"sha256":"0202f3a0cfa96415","type":"ai.sideDecided"}
 {"day":9,"position":2000,"sha256":"28dcd0da555ba37e","type":"side.chosen"}
@@ -2046,7 +2046,7 @@
 {"day":9,"position":2044,"sha256":"f3b14ddb4cb1f64f","type":"draft.rolesAssigned"}
 {"day":9,"position":2045,"sha256":"1752c3e1d8f21855","type":"draft.rolesAssigned"}
 {"day":9,"position":2046,"sha256":"b98c27db26fcec33","type":"match.started"}
-{"day":9,"position":2047,"sha256":"d884be6d60499c20","type":"match.ended"}
+{"day":9,"position":2047,"sha256":"ef6cee0b0489bfb8","type":"match.ended"}
 {"day":9,"position":2048,"sha256":"de4f9313a9ee8048","type":"game.finished"}
 {"day":9,"position":2049,"sha256":"a4d70be16eedee5f","type":"series.finished"}
 {"day":9,"position":2050,"sha256":"070dd4991e3e70f0","type":"competition.seriesRecorded"}
@@ -2099,7 +2099,7 @@
 {"day":9,"position":2097,"sha256":"6735f91f32b7b548","type":"draft.rolesAssigned"}
 {"day":9,"position":2098,"sha256":"3a853ceddc5acb67","type":"draft.rolesAssigned"}
 {"day":9,"position":2099,"sha256":"760c222322f5223d","type":"match.started"}
-{"day":9,"position":2100,"sha256":"d0cc749f49ce5247","type":"match.ended"}
+{"day":9,"position":2100,"sha256":"b70bbb2e455f3e23","type":"match.ended"}
 {"day":9,"position":2101,"sha256":"47e06bf21e4e253e","type":"game.finished"}
 {"day":9,"position":2102,"sha256":"194a3bb6d7188309","type":"ai.sideDecided"}
 {"day":9,"position":2103,"sha256":"c1d4283cf13c0d0b","type":"side.chosen"}
@@ -2149,7 +2149,7 @@
 {"day":9,"position":2147,"sha256":"9d3eb0a1c89523c1","type":"draft.rolesAssigned"}
 {"day":9,"position":2148,"sha256":"4c91006c258316ce","type":"draft.rolesAssigned"}
 {"day":9,"position":2149,"sha256":"a1d88fe63c0d2123","type":"match.started"}
-{"day":9,"position":2150,"sha256":"862c78e57de01c00","type":"match.ended"}
+{"day":9,"position":2150,"sha256":"2a6a221a171d5df9","type":"match.ended"}
 {"day":9,"position":2151,"sha256":"c3c40e3a0826606a","type":"game.finished"}
 {"day":9,"position":2152,"sha256":"ebb2a355880a6ec9","type":"series.finished"}
 {"day":9,"position":2153,"sha256":"43a8395fe6aee8a9","type":"competition.seriesRecorded"}
@@ -2202,7 +2202,7 @@
 {"day":9,"position":2200,"sha256":"cb838e9d2b7f6b63","type":"draft.rolesAssigned"}
 {"day":9,"position":2201,"sha256":"329d704d45b6c582","type":"draft.rolesAssigned"}
 {"day":9,"position":2202,"sha256":"1399f65728efc064","type":"match.started"}
-{"day":9,"position":2203,"sha256":"cebb516adb272b59","type":"match.ended"}
+{"day":9,"position":2203,"sha256":"5a140558aaf0cb69","type":"match.ended"}
 {"day":9,"position":2204,"sha256":"fa5de527396ea285","type":"game.finished"}
 {"day":9,"position":2205,"sha256":"8387a9df8f23fb17","type":"ai.sideDecided"}
 {"day":9,"position":2206,"sha256":"1b4024ad2a2439d4","type":"side.chosen"}
@@ -2252,7 +2252,7 @@
 {"day":9,"position":2250,"sha256":"ef448fd0566f7dcb","type":"draft.rolesAssigned"}
 {"day":9,"position":2251,"sha256":"a45f3e72ccee9c7c","type":"draft.rolesAssigned"}
 {"day":9,"position":2252,"sha256":"5cad0b22509e00e3","type":"match.started"}
-{"day":9,"position":2253,"sha256":"a882e9849f8820f7","type":"match.ended"}
+{"day":9,"position":2253,"sha256":"38c4efbb8877799a","type":"match.ended"}
 {"day":9,"position":2254,"sha256":"a1faefa6b75cb5ff","type":"game.finished"}
 {"day":9,"position":2255,"sha256":"40ccd6a9bffa2e81","type":"ai.sideDecided"}
 {"day":9,"position":2256,"sha256":"3cef51ce77c56df4","type":"side.chosen"}
@@ -2302,7 +2302,7 @@
 {"day":9,"position":2300,"sha256":"2b2e084a59317b4b","type":"draft.rolesAssigned"}
 {"day":9,"position":2301,"sha256":"6f94239696cff2f0","type":"draft.rolesAssigned"}
 {"day":9,"position":2302,"sha256":"c1789628e4161b14","type":"match.started"}
-{"day":9,"position":2303,"sha256":"46db8a6376171343","type":"match.ended"}
+{"day":9,"position":2303,"sha256":"c19d310239f7311b","type":"match.ended"}
 {"day":9,"position":2304,"sha256":"86eb6b8334a482cc","type":"game.finished"}
 {"day":9,"position":2305,"sha256":"612336f4f86eb15a","type":"series.finished"}
 {"day":9,"position":2306,"sha256":"8dddc46052bae636","type":"competition.seriesRecorded"}
@@ -2355,7 +2355,7 @@
 {"day":9,"position":2353,"sha256":"1a46367b60a89e2e","type":"draft.rolesAssigned"}
 {"day":9,"position":2354,"sha256":"0ec37ba60a41e5de","type":"draft.rolesAssigned"}
 {"day":9,"position":2355,"sha256":"4faf54d5464de98a","type":"match.started"}
-{"day":9,"position":2356,"sha256":"2fcb490adf63ddfa","type":"match.ended"}
+{"day":9,"position":2356,"sha256":"707ecf9fd7e6e367","type":"match.ended"}
 {"day":9,"position":2357,"sha256":"7b3dfbe354e29758","type":"game.finished"}
 {"day":9,"position":2358,"sha256":"823628879299ba34","type":"ai.sideDecided"}
 {"day":9,"position":2359,"sha256":"d719d18c0419feeb","type":"side.chosen"}
@@ -2405,7 +2405,7 @@
 {"day":9,"position":2403,"sha256":"7f0659417c37ca2e","type":"draft.rolesAssigned"}
 {"day":9,"position":2404,"sha256":"fffa38f6f9a443ab","type":"draft.rolesAssigned"}
 {"day":9,"position":2405,"sha256":"d243822014ff2206","type":"match.started"}
-{"day":9,"position":2406,"sha256":"399a9f200277c267","type":"match.ended"}
+{"day":9,"position":2406,"sha256":"cf90ad563f1df9c1","type":"match.ended"}
 {"day":9,"position":2407,"sha256":"cb5c26a9a65fd5d4","type":"game.finished"}
 {"day":9,"position":2408,"sha256":"b0c16afef1e68ded","type":"series.finished"}
 {"day":9,"position":2409,"sha256":"a6d903e259fb5b61","type":"competition.seriesRecorded"}
@@ -2458,7 +2458,7 @@
 {"day":9,"position":2456,"sha256":"c8e9108ff9c8de6c","type":"draft.rolesAssigned"}
 {"day":9,"position":2457,"sha256":"8f925290d3aee394","type":"draft.rolesAssigned"}
 {"day":9,"position":2458,"sha256":"da843d13cc2ce4e3","type":"match.started"}
-{"day":9,"position":2459,"sha256":"ff6c5f95b50aafd1","type":"match.ended"}
+{"day":9,"position":2459,"sha256":"2a699a2240e7711d","type":"match.ended"}
 {"day":9,"position":2460,"sha256":"df7d09aed5427593","type":"game.finished"}
 {"day":9,"position":2461,"sha256":"d8b354ea96a7d938","type":"ai.sideDecided"}
 {"day":9,"position":2462,"sha256":"b5224af42dd36e80","type":"side.chosen"}
@@ -2508,7 +2508,7 @@
 {"day":9,"position":2506,"sha256":"524befdc6caefd11","type":"draft.rolesAssigned"}
 {"day":9,"position":2507,"sha256":"d0c401e9b3aa461b","type":"draft.rolesAssigned"}
 {"day":9,"position":2508,"sha256":"a91d3f5bcdebd3f8","type":"match.started"}
-{"day":9,"position":2509,"sha256":"45d8800c087ae95f","type":"match.ended"}
+{"day":9,"position":2509,"sha256":"a0227d9af52aef62","type":"match.ended"}
 {"day":9,"position":2510,"sha256":"1c53b38cde48f26a","type":"game.finished"}
 {"day":9,"position":2511,"sha256":"663f57d605dbc876","type":"series.finished"}
 {"day":9,"position":2512,"sha256":"6b121a517eaedef4","type":"competition.seriesRecorded"}
@@ -2561,7 +2561,7 @@
 {"day":9,"position":2559,"sha256":"027d216b6b61d623","type":"draft.rolesAssigned"}
 {"day":9,"position":2560,"sha256":"57833fef112ce858","type":"draft.rolesAssigned"}
 {"day":9,"position":2561,"sha256":"f1b1cfea5ec3859f","type":"match.started"}
-{"day":9,"position":2562,"sha256":"ec4dba73d0fd3173","type":"match.ended"}
+{"day":9,"position":2562,"sha256":"b6504a01437b091a","type":"match.ended"}
 {"day":9,"position":2563,"sha256":"7fde4e372a3e8080","type":"game.finished"}
 {"day":9,"position":2564,"sha256":"d4fc0e284a275356","type":"ai.sideDecided"}
 {"day":9,"position":2565,"sha256":"90fdac5572908142","type":"side.chosen"}
@@ -2611,7 +2611,7 @@
 {"day":9,"position":2609,"sha256":"b87743c94f73162d","type":"draft.rolesAssigned"}
 {"day":9,"position":2610,"sha256":"0ed9f94d5ddb80b3","type":"draft.rolesAssigned"}
 {"day":9,"position":2611,"sha256":"36652650db34dc09","type":"match.started"}
-{"day":9,"position":2612,"sha256":"1ec9e6d3487f2f60","type":"match.ended"}
+{"day":9,"position":2612,"sha256":"00ef6ab2ece28a6a","type":"match.ended"}
 {"day":9,"position":2613,"sha256":"b1744d5bb6573c4b","type":"game.finished"}
 {"day":9,"position":2614,"sha256":"367f1f2faa3276c2","type":"ai.sideDecided"}
 {"day":9,"position":2615,"sha256":"0574e7dca396c9a5","type":"side.chosen"}
@@ -2661,7 +2661,7 @@
 {"day":9,"position":2659,"sha256":"0fa09cb0c2efc8d4","type":"draft.rolesAssigned"}
 {"day":9,"position":2660,"sha256":"0f16e0784181269b","type":"draft.rolesAssigned"}
 {"day":9,"position":2661,"sha256":"0e24211438137e42","type":"match.started"}
-{"day":9,"position":2662,"sha256":"a1ad54c77408f806","type":"match.ended"}
+{"day":9,"position":2662,"sha256":"fe1aaadefbe25d2b","type":"match.ended"}
 {"day":9,"position":2663,"sha256":"2786d57c3eba1e70","type":"game.finished"}
 {"day":9,"position":2664,"sha256":"4b18062a10f38c71","type":"series.finished"}
 {"day":9,"position":2665,"sha256":"adde1ee864ff094b","type":"competition.seriesRecorded"}
