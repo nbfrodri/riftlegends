@@ -193,6 +193,8 @@ Desde #363 cada lado favorece unos fosos: según el pro de 2026 (K47), el azul l
 | Con el plan de lado y los pesos de `main` | 7,15 % | 18,30 % | 21,04 % |
 | **Con los pesos recalibrados** | **7,17 %** | **18,45 %** | **21,08 %** |
 
+Revalidado el 10-12 sobre #363 (`SIM_VERSION` 47): los pesos dan lo mismo en validación (7,17 / 18,45 / 21,08 %). Una búsqueda nueva no mejora el top 1 (7,10 %), así que no se cambian.
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.
