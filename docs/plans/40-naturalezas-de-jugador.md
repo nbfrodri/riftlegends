@@ -49,7 +49,7 @@ Cada jugador tiene una naturaleza que dice cómo juega: si pide los recursos del
 | --- | --- | --- |
 | P1 | Las puntuaciones de cada eje salen de la fórmula de §3, relativas a la media de rol y liga, y solo cuentan en los roles con fiabilidad ≥ 0,5 | Liga sin timelines (LPL): ejes sin los términos del minuto 14 |
 | P2 | Principal = la mayor puntuación; secundaria = la mejor de **otro eje** con puntuación ≥ 0,5 | Empate: por orden del catálogo. Ningún eje positivo: estimada |
-| P3 | Lado débil exige no morir más que la media de su rol cuando va por detrás en el minuto 14 | Sin timelines: su cuota de muertes de todas las partidas |
+| P3 | Lado débil exige que su cuota de muertes en las partidas en que va por detrás en oro en el minuto 14 no pase de la media de su rol y liga **en todas las partidas** | Menos de 4 partidas por detrás o sin timelines: su cuota de muertes de todas sus partidas, frente a la misma media |
 | P4 | Con menos de 8 partidas, la naturaleza se estima con sus atributos (§3) y se marca | 0 partidas; jugador nuevo de la plantilla |
 | P5 | Solo se publica la naturaleza de cada jugador, nunca cifras por partida; dos ejecuciones sin red dan los mismos bytes | Caché sin una timeline |
 
