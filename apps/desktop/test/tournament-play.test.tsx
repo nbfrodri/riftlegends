@@ -78,9 +78,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		await user.click(screen.getByRole("button", { name: "Main menu" }));
 		await user.click(await screen.findByRole("button", { name: "Tournament" }));
 		await screen.findByRole("button", { name: "Play my series" });
-		expect(within(advance()).getByText(/^Your series: /).textContent).toContain(
-			best,
-		);
+		expect(within(advance()).getByRole("img", { name: best })).toBeTruthy();
 		expect(
 			api.send.mock.calls.filter(([cmd]) => cmd.kind === "tournament.create"),
 		).toHaveLength(1);
@@ -100,9 +98,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		const mine = await within(advance()).findByRole("button", {
 			name: "Play my series",
 		});
-		expect(within(advance()).getByText(/^Your series: /).textContent).toContain(
-			best,
-		);
+		expect(within(advance()).getByRole("img", { name: best })).toBeTruthy();
 		await waitFor(() => expect(mine.hasAttribute("disabled")).toBe(false));
 		await user.click(mine);
 		expect(
@@ -156,7 +152,9 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		const playDay = within(advance()).getByRole("button", { name: "Play day" });
 		await waitFor(() => expect(playDay.hasAttribute("disabled")).toBe(false));
 		expect(kinds()).not.toContain("season.playSeries");
-		expect(within(advance()).queryByText(/^Your series: /)).toBeNull();
+		expect(
+			within(advance()).queryByRole("button", { name: "Play my series" }),
+		).toBeNull();
 		// The whole first day is played, mine included.
 		const schedule = (await api.query({
 			v: CONTRACT_VERSION,
