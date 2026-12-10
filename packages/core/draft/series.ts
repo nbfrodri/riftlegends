@@ -36,6 +36,8 @@ export interface SeriesConfig {
 	readonly seed: number;
 	/** The competition can set game-1 priority; quick draft draws its own. */
 	readonly priority?: string | undefined;
+	/** Where that priority comes from: a bracket's better seed, else a draw (#1297). */
+	readonly priorityBy?: "draw" | "seed" | undefined;
 	/** Which teams the AI plays, in `teams` order (plan 07). */
 	readonly ai?: readonly [AiOfTeam, AiOfTeam] | undefined;
 	/** Content the series is played with; the session's own when absent. */

@@ -69,7 +69,11 @@ export const chooseSide = (
 		});
 	}
 	const [priority] = state.choices;
-	const by = priority ? "rest" : state.game === 1 ? "draw" : "loss";
+	const by = priority
+		? "rest"
+		: state.game === 1
+			? (config.priorityBy ?? "draw")
+			: "loss";
 	const choices = [...state.choices, { team, choice }];
 	const chosen = {
 		type: "side.chosen",

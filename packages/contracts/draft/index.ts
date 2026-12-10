@@ -135,7 +135,8 @@ const factCatalog = defineFacts({
 		content: contentSet.optional(),
 	},
 	/**
-	 * `by`: the team had priority from game 1's draw or from losing the last
+	 * `by`: the team had priority from game 1's draw or its better `seed` in a
+	 * bracket (#1297), or from losing the last
 	 * game, or took the `rest` its rival left.
 	 */
 	"side.chosen": {
@@ -143,7 +144,7 @@ const factCatalog = defineFacts({
 		team: teamId,
 		kind: z.enum(["side", "order"]),
 		choice: sideChoice,
-		by: z.enum(["draw", "loss", "rest"]),
+		by: z.enum(["draw", "seed", "loss", "rest"]),
 	},
 	"ai.sideDecided": aiSideDecidedFact,
 	/** `first` is the team with first pick, whatever its map side. */
