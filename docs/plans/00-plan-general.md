@@ -98,7 +98,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 4 | #338 | Hecho (08-12). Nivel y objetos por jugador; picos pequeños por K16 | #326 |
 | 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
 | 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
-| 5c | #1197 | Dragón sin pelea: los dragones se disputan al ritmo pro, no siempre al salir ([plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197)); K35 alma, fallo esperado hasta #911 | #905 |
+| 5c | #1197 | Hecho (10-12, con #410). Dragón sin pelea: los dragones se disputan al ritmo pro, no siempre al salir ([plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197)); K35 alma, fallo esperado hasta #911 | #905 |
 | 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
 | 6b | #1132 | Daño por minuto por rol como el pro: daño del equipo por su marcador y reparto por bajas, asistencias y forma del día (banda K47). Mide las bajas de #338 y #350 | #350, #1174 |
 | 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
@@ -119,7 +119,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 22 | #363 | El lado favorece sus objetivos | — |
 | 23 | #357 | Calibrar la mezcla de jugadas y los totales | #354, #356 |
 | 24 | #540 | Calibrar K23–K27 | #523 |
-| 25 | #410 | Víctimas del bot por rol | — |
+| 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
 | 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
 
 Sin posición todavía (abiertos, por ordenar al tomarlos): #1040, #1133 y #1174.

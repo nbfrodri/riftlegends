@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 16** (de 15 a 16 con #410, aprobado por el usuario el 10-12)
+**Tope: 16** (de 17 a 16 con #1197, que quita 2, y #410, que añade 1, aprobado por el usuario el 10-12)
 
 ## Qué cuenta
 
