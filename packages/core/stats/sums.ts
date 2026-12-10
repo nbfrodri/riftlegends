@@ -1,5 +1,5 @@
 import type { StatSums, TeamStatSums } from "@rift-legends/contracts";
-import { ROLES } from "@rift-legends/contracts";
+import { ROLES, statSums, teamStatSums } from "@rift-legends/contracts";
 
 // Plan 42, §3.3 (E5): one `match.ended` folded into the sums of each player
 // and team. The career projections add them up per season and competition;
@@ -74,59 +74,14 @@ export interface TeamGameSums {
 	readonly sums: TeamStatSums;
 }
 
-export const EMPTY_STAT_SUMS: StatSums = {
-	games: 0,
-	wins: 0,
-	seconds: 0,
-	kills: 0,
-	deaths: 0,
-	assists: 0,
-	gold: 0,
-	damage: 0,
-	vision: 0,
-	teamKills: 0,
-	teamDeaths: 0,
-	teamGold: 0,
-	teamDamage: 0,
-	csGames: 0,
-	csSeconds: 0,
-	cs: 0,
-	detailedGames: 0,
-	detailedSeconds: 0,
-	damageTaken: 0,
-	teamDamageTaken: 0,
-	soloKills: 0,
-	firstBloodKills: 0,
-	firstBloodAssists: 0,
-	wardGames: 0,
-	wardSeconds: 0,
-	wardsPlaced: 0,
-	wardsCleared: 0,
-	controlWards: 0,
-	games10: 0,
-	goldDiff10: 0,
-	csDiff10: 0,
-	xpDiff10: 0,
-	games15: 0,
-	goldDiff15: 0,
-	csDiff15: 0,
-	xpDiff15: 0,
-};
+const zeros = (keys: readonly string[]) =>
+	Object.fromEntries(keys.map((key) => [key, 0]));
 
-export const EMPTY_TEAM_STAT_SUMS: TeamStatSums = {
-	games: 0,
-	wins: 0,
-	seconds: 0,
-	firstBloods: 0,
-	firstTowers: 0,
-	firstDragons: 0,
-	heralds: 0,
-	firstBarons: 0,
-	dragons: 0,
-	dragonsAgainst: 0,
-	dragonGames: 0,
-	detailedGames: 0,
-};
+export const EMPTY_STAT_SUMS = zeros(Object.keys(statSums.shape)) as StatSums;
+
+export const EMPTY_TEAM_STAT_SUMS = zeros(
+	Object.keys(teamStatSums.shape),
+) as TeamStatSums;
 
 /** `a` plus `b`, field by field over the fields of `empty` only. */
 function addFields<T extends Record<string, number>>(empty: T, a: T, b: T): T {
