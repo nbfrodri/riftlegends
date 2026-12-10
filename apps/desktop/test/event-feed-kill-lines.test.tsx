@@ -151,3 +151,23 @@ test("#1272: a kill keeps to one line, cutting long handles with the whole one i
 		expect(name.getAttribute("data-tooltip")).toBe(name.textContent);
 	}
 });
+
+test("#1317: the victim reads as dead, greyscale portrait and struck name, the killer as is", async () => {
+	const row = await renderFeed();
+	const core = row.querySelector("[data-kill] [data-kill-core]") as HTMLElement;
+	const [killer, victim] = [...core.querySelectorAll("[data-participant]")];
+	expect(victim?.getAttribute("data-victim")).not.toBeNull();
+	expect(victim?.querySelector("[data-portrait]")?.className).toMatch(
+		/\bgrayscale\b/,
+	);
+	expect(victim?.querySelector("[data-portrait]")?.className).not.toMatch(
+		/opacity/,
+	);
+	const struck = victim?.querySelector("b[data-side]");
+	expect(struck?.className).toMatch(/\bline-through\b/);
+	expect(struck?.className).toMatch(/\btext-muted\b/);
+	expect(struck?.getAttribute("data-tooltip")).toBe("Chovy");
+	expect(killer?.getAttribute("data-victim")).toBeNull();
+	expect(killer?.innerHTML).not.toMatch(/grayscale|line-through/);
+	expect(core.textContent).toContain("Chovy");
+});
