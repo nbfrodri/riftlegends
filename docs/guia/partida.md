@@ -148,7 +148,7 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
 | Cara a cara | K/D/A, CS, oro, visión; los hechizos a color si están listos o con los segundos que faltan, y el icono de la ulti del campeón sobre su foto (en gris si está en recarga; los segundos, al pasar el ratón) | Antes de un objetivo, mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
-| Resultado | K/D/A, CS y CS por minuto, oro, daño, visión, participación y **nota** de 0 a 100 | Quién rindió |
+| Resultado | K/D/A, CS y CS por minuto, oro, daño, visión, participación, **GD@15** (oro sobre el rival de su posición en el minuto 15; «—» si el mapa acaba antes), **solo kills** (bajas en la calle de top o mid sin asistencias) y **nota** de 0 a 100 | Quién rindió |
 | Diferencias por rol | Puntos de nota y oro de cada rol frente a su rival | Qué línea perdiste |
 | Gráfico de oro | La ventaja de oro minuto a minuto, con cada equipo nombrado en su mitad (azul arriba, rojo abajo), y los robos de objetivo si los hubo | Cuándo se decidió el mapa: una subida brusca es una pelea o un objetivo ganado |
 
