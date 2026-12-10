@@ -4,6 +4,8 @@ const sizes = {
 	pool: "w-full min-h-[18px] flex-1 text-[clamp(19px,3.4vh,31px)]",
 	role: "my-3 min-h-[78px] flex-1 text-[clamp(45px,5.3vw,76px)]",
 	compact: "size-6 shrink-0 text-[10px]",
+	/** On a line of 14 px text, as tall as its role icon (#1270). */
+	line: "size-5 shrink-0 text-[9px]",
 	ban: "size-8 shrink-0 text-[12px]",
 	card: "size-[clamp(40px,7vh,76px)] shrink-0 text-[clamp(13px,2vh,20px)]",
 	tile: "size-full text-[clamp(23px,2.2vw,38px)]",
