@@ -11,6 +11,60 @@ import { content, meta, peek, storedFacts, tempDir } from "./toy";
 // each save adds to are the ones a fold of every fact gives, after any
 // number of reopens; their tables can be dropped and are rebuilt on open.
 
+/** The sums of version 4, in their column order. */
+const PLAYER_SUMS = [
+	"games",
+	"wins",
+	"seconds",
+	"kills",
+	"deaths",
+	"assists",
+	"gold",
+	"damage",
+	"vision",
+	"teamKills",
+	"teamDeaths",
+	"teamGold",
+	"teamDamage",
+	"csGames",
+	"csSeconds",
+	"cs",
+	"detailedGames",
+	"detailedSeconds",
+	"damageTaken",
+	"teamDamageTaken",
+	"soloKills",
+	"firstBloodKills",
+	"firstBloodAssists",
+	"wardGames",
+	"wardSeconds",
+	"wardsPlaced",
+	"wardsCleared",
+	"controlWards",
+	"games10",
+	"goldDiff10",
+	"csDiff10",
+	"xpDiff10",
+	"games15",
+	"goldDiff15",
+	"csDiff15",
+	"xpDiff15",
+];
+const TEAM_SUMS = [
+	"games",
+	"wins",
+	"seconds",
+	"firstBloods",
+	"firstTowers",
+	"firstDragons",
+	"heralds",
+	"firstBarons",
+	"dragons",
+	"dragonsAgainst",
+	"dragonGames",
+	"detailedGames",
+];
+
 const dir = tempDir();
 let files = 0;
 /** A new career file in the test's folder. */
@@ -76,7 +130,13 @@ function folded(): Projections {
 			by(({ year, competition }) => `${year} ${competition}`),
 		),
 		players: [...rows.players].sort(
-			by(({ year, player, champion }) => `${year} ${player} ${champion}`),
+			by(
+				({ year, competition, player, role, champion }) =>
+					`${year} ${competition} ${player} ${role} ${champion}`,
+			),
+		),
+		teams: [...rows.teams].sort(
+			by(({ year, competition, team }) => `${year} ${competition} ${team}`),
 		),
 		headToHead: [...rows.headToHead].sort(
 			by(({ year, teams }) => `${year} ${teams.join(" ")}`),
@@ -118,6 +178,7 @@ describe("projections saved with each command (R1)", () => {
 		const expected = folded();
 		expect(expected.honours.length).toBeGreaterThan(0);
 		expect(expected.players.length).toBeGreaterThan(0);
+		expect(expected.teams.length).toBeGreaterThan(0);
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
 		fc.assert(
@@ -160,6 +221,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_honours",
 			"projections_meta",
 			"projections_players",
+			"projections_teams",
 			"projections_trajectory",
 		]);
 	});
@@ -174,6 +236,60 @@ describe("projection tables apart from the facts (R2)", () => {
 			UPDATE projections_players SET games = 0;`,
 		);
 		expect(projections(path)).toEqual(folded());
+	});
+
+	// J5: the tables of version 3 had no competition, role or team rows.
+	it("rebuilds the tables of version 3 on open, with the team table", () => {
+		const path = save(file(), [50]);
+		edit(
+			path,
+			`UPDATE projections_meta SET version = 3;
+			DROP TABLE projections_teams;
+			DROP TABLE projections_players;
+			CREATE TABLE projections_players (year INTEGER, player TEXT, champion TEXT, games INTEGER);`,
+		);
+		expect(projections(path)).toEqual(folded());
+		expect(
+			peek(path, (db) =>
+				db.prepare("SELECT version FROM projections_meta").get(),
+			),
+		).toEqual({ version: 4 });
+	});
+});
+
+describe("the columns of the projections", () => {
+	// The tables are a cache: changing a column without raising the version
+	// leaves old files with the old columns. When this fails, raise
+	// PROJECTIONS_VERSION and pin the new columns and version here.
+	it("are the ones of version 4", () => {
+		const path = save(file(), [50]);
+		const columns = (table: string) =>
+			peek(path, (db) =>
+				db
+					.prepare(`SELECT name FROM pragma_table_info('${table}')`)
+					.all()
+					.map((row) => row.name),
+			);
+		expect({
+			version: peek(path, (db) =>
+				db.prepare("SELECT version FROM projections_meta").get(),
+			),
+			players: columns("projections_players"),
+			teams: columns("projections_teams"),
+		}).toEqual({
+			version: { version: 4 },
+			players: [
+				"year",
+				"competition",
+				"player",
+				"role",
+				"champion",
+				...PLAYER_SUMS,
+				"participation",
+				"rating",
+			],
+			teams: ["year", "competition", "team", ...TEAM_SUMS],
+		});
 	});
 });
 
@@ -216,7 +332,8 @@ describe("queries that read only their rows (#1166)", () => {
 		}
 	});
 
-	it("playerStats gives the rows of the players asked, as the full read does", () => {
+	// `career.playerRecords` (#764) sums these rows by player and champion.
+	it("playerStats gives the rows of the players asked, as the full read does (J6)", () => {
 		const path = save(file(), [100]);
 		const all = folded().players;
 		const names = [...new Set(all.map(({ player }) => player))];
