@@ -302,18 +302,12 @@ describe.each(POOLS)(
 			expect(kills).toBeLessThanOrEqual(30);
 		});
 
-		it("K18 · pentakills: 1.2–3 % of games, mostly the ADC, the support almost never (pro 2,0 %)", () => {
-			const pentas = big().flatMap((g) =>
-				g.streaks.filter((s) => s.count === 5),
-			);
+		// Who scores them is measured on 12,000 games in pentakills.test.ts
+		// (approved by the user, 10-12).
+		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
 			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
 			expect(perGame).toBeGreaterThanOrEqual(0.012);
 			expect(perGame).toBeLessThanOrEqual(0.03);
-			const share = (role: Role) =>
-				pentas.filter((s) => s.role === role).length / pentas.length;
-			expect(share("bot")).toBeGreaterThanOrEqual(0.5);
-			expect(share("bot")).toBeLessThanOrEqual(0.9);
-			expect(share("support")).toBeLessThanOrEqual(0.05);
 		});
 
 		it("K18 · quadras are at least as common as pentas, and triples more than quadras", () => {
