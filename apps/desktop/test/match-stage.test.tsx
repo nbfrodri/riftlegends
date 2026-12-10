@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useEffect } from "react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test } from "vitest";
 import {
 	DraftSessionProvider,
 	useDraftSession,
@@ -11,12 +11,6 @@ import {
 	matchSpeed,
 } from "../src/renderer/settings/match-speed";
 import { renderWithDraftCore } from "./draft-core";
-
-// These tests read replay state and controls. Happy DOM cancels native
-// animations when the replay is skipped or replaced.
-vi.mock("@rift-legends/ui-kit/lib/use-reduced-motion", () => ({
-	useReducedMotion: () => true,
-}));
 
 beforeEach(() => {
 	localStorage.clear();
