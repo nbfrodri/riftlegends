@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { CONTRACT_VERSION, type ScheduleView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import { TeamCrest } from "../draft/team-crest";
 import { useActiveSeason } from "./active-season";
 import { competitionName, dayDate, stageRowOf, stageText } from "./names";
 import { useSeasonOverview } from "./season";
+import { SeriesRecord } from "./series-record";
 
 // `/sandbox/serie/$series` and the career's `/carrera/serie/$series` (plan 31, U5): a played series of the season,
 // read-only, with the result screens of the quick draft. The summary comes
@@ -69,43 +70,6 @@ function LoadedSeries({
 			params: { series, game: i + 1 },
 		})),
 	);
-	const failure = (summary.error ??
-		queries.find((q) => q.error)?.error) as CoreRequestError | null;
-	if (failure)
-		return (
-			<>
-				<Header sessionId={sessionId} series={series} games={[]} />
-				<CoreErrorMessage error={failure} />
-			</>
-		);
-	const games = queries.map((q) => (q.data ? readGame(q.data) : null));
-	if (!summary.data || games.some((game) => !game)) return null;
-	const loaded = games as GameResult[];
-	return (
-		<>
-			<Header sessionId={sessionId} series={series} games={loaded} />
-			<SeriesResult games={loaded} summary={summary.data} />
-		</>
-	);
-}
-
-/** The two teams, where and when they played, and the way back. */
-function Header({
-	sessionId,
-	series,
-	games,
-}: {
-	sessionId: number;
-	series: string;
-	games: readonly GameResult[];
-}) {
-	const { t, i18n } = useTranslation();
-	const options = useSeriesOptions();
-	const router = useRouter();
-	const navigate = useNavigate();
-	const canGoBack = useCanGoBack();
-	const { routes } = useActiveSeason();
-	const overview = useSeasonOverview(sessionId);
 	const schedule = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -116,7 +80,56 @@ function Header({
 		{ affectedBy: never },
 	);
 	const slot = schedule.data?.find(({ id }) => id === series);
-	const first = games[0];
+	const failure = (summary.error ??
+		queries.find((q) => q.error)?.error) as CoreRequestError | null;
+	// After an update an AI series' maps cannot be replayed; its record can.
+	if (failure?.error.code === "replay-unavailable" && summary.data && slot)
+		return (
+			<>
+				<Header sessionId={sessionId} slot={slot} games={[]} />
+				<SeriesRecord slot={slot} summary={summary.data} />
+			</>
+		);
+	if (failure)
+		return (
+			<>
+				<Header sessionId={sessionId} slot={slot} games={[]} />
+				<CoreErrorMessage error={failure} />
+			</>
+		);
+	const games = queries.map((q) => (q.data ? readGame(q.data) : null));
+	if (!summary.data || games.some((game) => !game)) return null;
+	const loaded = games as GameResult[];
+	return (
+		<>
+			<Header sessionId={sessionId} slot={slot} games={loaded} />
+			<SeriesResult games={loaded} summary={summary.data} />
+		</>
+	);
+}
+
+/** The two teams, where and when they played, and the way back. */
+function Header({
+	sessionId,
+	slot,
+	games,
+}: {
+	sessionId: number;
+	slot: ScheduleView[number] | undefined;
+	games: readonly GameResult[];
+}) {
+	const { t, i18n } = useTranslation();
+	const options = useSeriesOptions();
+	const router = useRouter();
+	const navigate = useNavigate();
+	const canGoBack = useCanGoBack();
+	const { routes } = useActiveSeason();
+	const overview = useSeasonOverview(sessionId);
+	// The teams of its first map, or of its record when it has no maps.
+	const [blue, red] = games[0]
+		? [games[0].blue, games[0].red]
+		: (slot?.teams ?? [null, null]);
+	const first = blue && red ? { blue, red } : null;
 	const year = overview.data?.year;
 	return (
 		<header className="flex flex-wrap items-start justify-between gap-3">

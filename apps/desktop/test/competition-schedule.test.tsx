@@ -213,18 +213,16 @@ describe("schedule (U4, #593)", () => {
 		// (plan 13, D4): the core answers its maps with `replay-unavailable`.
 		const host = createCoreHost();
 		const receive: typeof host.receive = (message) => {
-			const body =
-				"body" in message && typeof message.body === "string"
-					? JSON.parse(message.body)
-					: null;
-			return body?.kind === "season.matchView"
+			const { id, body } = message as { id: number; body?: unknown };
+			const query = typeof body === "string" ? JSON.parse(body) : null;
+			return query?.kind === "season.matchView"
 				? {
-						id: message.id,
+						id,
 						result: {
 							ok: false,
 							error: {
 								code: "replay-unavailable",
-								params: { series: body.params.series },
+								params: { series: query.params.series },
 							},
 						},
 					}
