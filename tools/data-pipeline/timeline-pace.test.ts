@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { paceAggregate } from "./timeline-pace.ts";
+import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
 const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
@@ -12,6 +13,7 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	plates: [],
 	gold5: [],
 	goldEnd: null,
+	players: emptyPlayers(),
 	...fields,
 });
 const tower = (

@@ -7,6 +7,7 @@ import {
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
+import { emptyPlayers } from "./timeline-players.ts";
 import {
 	acquireTimelines,
 	aggregate,
@@ -116,6 +117,11 @@ test("a timeline is reduced to deaths, level-ups, objectives and the end", () =>
 		// The timeline has no participant frames: no team gold.
 		gold5: [],
 		goldEnd: null,
+		// Plan 42: the first kill had an assistant; no frame has a time.
+		players: {
+			...emptyPlayers(),
+			firstBlood: { killer: 1, assists: [2] },
+		},
 	});
 	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|armor/);
 });
@@ -218,6 +224,7 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	plates: [],
 	gold5: [],
 	goldEnd: null,
+	players: emptyPlayers(),
 	...fields,
 });
 // Without level-ups everybody is level 1: a death lasts 10 s before 15:00.
@@ -1015,7 +1022,10 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 	}
 });
 
-describe("a digest cached before the team gold (#1113)", () => {
+describe.each([
+	["the team gold (#1113)", ["gold5", "goldEnd"]],
+	["the player detail (D5, #1329)", ["players"]],
+] as const)("a digest cached before %s", (_, missing) => {
 	const url = wikiUrl({
 		action: "query",
 		prop: "revisions",
@@ -1025,8 +1035,7 @@ describe("a digest cached before the team gold (#1113)", () => {
 	});
 	const oldCache = async () => {
 		const old: Partial<GameDigest> = { ...game() };
-		delete old.gold5;
-		delete old.goldEnd;
+		for (const key of missing) delete old[key];
 		await writeFile(
 			cacheFile(dir, url),
 			JSON.stringify({
