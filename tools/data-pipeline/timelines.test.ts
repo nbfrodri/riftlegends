@@ -7,6 +7,12 @@ import {
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
+import {
+	line,
+	snapshot,
+	game as snapshotGame,
+} from "./player-team-content.fixtures.ts";
+import { leagues } from "./scope.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import {
 	acquireTimelines,
@@ -15,6 +21,7 @@ import {
 	digestTimeline,
 	type GameDigest,
 	serializeTimelines,
+	writeTimelines,
 } from "./timelines.ts";
 
 let dir: string;
@@ -1089,4 +1096,77 @@ describe.each([
 		await acquireTimelines(client, 2026, "2026-11-26");
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
+});
+
+test("data:timelines writes last season's player and team stats of the six leagues, and the role reference (plan 42)", async () => {
+	const out = join(dir, "real");
+	await (await import("node:fs/promises")).mkdir(out);
+	const lines = (["top", "jungle", "mid", "bot", "support"] as const).flatMap(
+		(role) => [
+			line(`A-${role}`, { role, team: "Alpha" }),
+			line(`B-${role}`, { role, team: "Beta" }),
+		],
+	);
+	for (const { id } of leagues)
+		await writeFile(
+			join(out, `${id.toLowerCase()}.json`),
+			JSON.stringify(
+				snapshot([{ ...snapshotGame(0, lines), id: `${id} Game` }], id),
+			),
+		);
+	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+		const url = new URL(String(input));
+		if (url.searchParams.get("action") === "cargoquery")
+			return Response.json({
+				cargoquery: [
+					{
+						title: {
+							League: "LoL Champions Korea",
+							Page: "V5 data:A/Timeline",
+							Game: "LCK Game",
+						},
+					},
+				],
+			});
+		return Response.json({
+			query: {
+				pages: {
+					"1": {
+						revisions: [
+							{ slots: { main: { "*": JSON.stringify(laneTimeline(20)) } } },
+						],
+					},
+				},
+			},
+		});
+	});
+	const client = new Client({
+		cacheDir: join(dir, "cache"),
+		fetch,
+		sleep: async () => {},
+	});
+	await writeTimelines(
+		{ outputDir: out, cacheDir: join(dir, "cache") },
+		2026,
+		"2026-11-26",
+		client,
+	);
+	const read = async (name: string) =>
+		JSON.parse(await readFile(join(out, name), "utf8"));
+	const players = await read("player-stats.json");
+	const teams = await read("team-stats.json");
+	expect(players.provenance).toMatchObject({
+		source: "Leaguepedia",
+		season: 2026,
+	});
+	// Ten players in each of the six leagues; only LCK's game has a timeline.
+	expect(players.players).toHaveLength(60);
+	const detailed = (league: string) =>
+		players.players
+			.filter((row: { league: string }) => row.league === league)
+			.every((row: { detailedGames: number }) => row.detailedGames === 1);
+	expect([detailed("LCK"), detailed("LPL")]).toEqual([true, false]);
+	expect(teams.teams).toHaveLength(12);
+	const timelines = realTimelinesSchema.parse(await read("timelines.json"));
+	expect(timelines.roles?.mid.games).toBe(2);
 });

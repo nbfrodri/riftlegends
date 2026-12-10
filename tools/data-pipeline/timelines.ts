@@ -17,6 +17,11 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
+import {
+	digestPlayers,
+	emptyPlayers,
+	type PlayerDetail,
+} from "./timeline-players.ts";
 import { bp, percentile, spread } from "./timeline-stats.ts";
 
 /**
@@ -53,6 +58,8 @@ export interface GameDigest {
 	gold5: [number, number][];
 	/** Total gold of both teams in the last frame; null without participant frames. */
 	goldEnd: [number, number] | null;
+	/** Per-participant marks, wards, damage taken and kills (plan 42, #1329). */
+	players: PlayerDetail;
 }
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
@@ -157,6 +164,7 @@ export function digestTimeline(raw: unknown): GameDigest {
 		plates: [],
 		gold5: [],
 		goldEnd: null,
+		players: emptyPlayers(),
 	};
 	for (const frame of frames) {
 		for (const event of (frame?.events ?? []) as RawEvent[]) {
@@ -200,6 +208,7 @@ export function digestTimeline(raw: unknown): GameDigest {
 	digest.gold14 = goldAt14(frames);
 	digest.gold5 = goldEvery5(frames);
 	digest.goldEnd = teamGold(frames.at(-1));
+	digest.players = digestPlayers(frames);
 	const byTime = (a: [number, ...unknown[]], b: [number, ...unknown[]]) =>
 		a[0] - b[0];
 	digest.deaths.sort(byTime);
@@ -613,6 +622,8 @@ function readPage(body: unknown): Page {
 	const cached = (body as { digest?: GameDigest | null } | null)?.digest;
 	if (cached && !("gold5" in cached && "goldEnd" in cached))
 		throw new StaleCache("Timeline digest without team gold (#1113)");
+	if (cached && !("players" in cached))
+		throw new StaleCache("Timeline digest without player detail (#1329)");
 	if (cached !== undefined) return { digest: cached };
 	const pages = (body as { query?: { pages?: Record<string, unknown> } })?.query
 		?.pages;
