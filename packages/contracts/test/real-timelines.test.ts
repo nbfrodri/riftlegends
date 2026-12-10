@@ -189,7 +189,7 @@ const file = {
 			diverDeaths: perGame,
 			successBp: 5000,
 		},
-		invades: { kills: perGame, level1: { deaths: 1, games: 1, bp: 3333 } },
+		invades: { kills: perGame, level1: { deaths: 1, gamesWith: 1, bp: 3333 } },
 		roams: perGame,
 	},
 	levelCurve: {

@@ -1,4 +1,16 @@
-import type { GameDigest } from "./timelines.ts";
+import type { GameDigest, Team } from "./timelines.ts";
+
+/** Roles in Riot's participant order: 1–5 are blue, 6–10 red. */
+export const roles = ["top", "jungle", "mid", "bot", "support"] as const;
+
+export const teamOf = (pid: number): Team => (pid <= 5 ? 100 : 200);
+
+/** The role of participant `pid` (1–10). */
+export function roleOf(pid: number) {
+	const role = roles[(pid - 1) % 5];
+	if (!role) throw new Error(`Invalid participant ${pid}`);
+	return role;
+}
 
 /** Basis points of `part` in `whole`; 0 for an empty whole. */
 export const bp = (part: number, whole: number) =>

@@ -17,7 +17,15 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
-import { bp, fightsOf, levelAt, percentile, spread } from "./timeline-stats.ts";
+import {
+	bp,
+	fightsOf,
+	levelAt,
+	percentile,
+	roles,
+	spread,
+	teamOf,
+} from "./timeline-stats.ts";
 import { varietyAggregate } from "./timeline-variety.ts";
 
 /**
@@ -78,8 +86,6 @@ export interface GameDigest {
 	goldEnd: [number, number] | null;
 }
 
-const roles = ["top", "jungle", "mid", "bot", "support"] as const;
-const teamOf = (pid: number): Team => (pid <= 5 ? 100 : 200);
 const other = (team: Team): Team => (team === 100 ? 200 : 100);
 const seconds = (milliseconds: unknown) => {
 	if (typeof milliseconds !== "number" || !Number.isFinite(milliseconds))

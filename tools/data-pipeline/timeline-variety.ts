@@ -1,34 +1,28 @@
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
-import { bp, fightsOf, levelAt, percentile } from "./timeline-stats.ts";
+import {
+	bp,
+	fightsOf,
+	levelAt,
+	percentile,
+	roleOf,
+	roles,
+	teamOf,
+} from "./timeline-stats.ts";
 import { turretsNear, type Zone, zoneAt } from "./timeline-zones.ts";
 import type { GameDigest, Kill, Team } from "./timelines.ts";
 
 /** Kinds of play per game (plan 45, #1394): aggregates only, no game is kept. */
 type Variety = RealTimelines["variety"];
 type PickZone = keyof Variety["single"]["from14Zones"];
+type Role = (typeof roles)[number];
 
-/** The contract's pick zones; the pipeline cannot load its values at run time. */
-const pickZones = [
-	"lane-top",
-	"lane-mid",
-	"lane-bot",
-	"own-jungle",
-	"enemy-jungle",
-	"river",
-	"pit",
-	"base",
-] as const satisfies readonly PickZone[];
-
-const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 /** The end of the laning phase, as the bands of plan 45 count it. */
 const laningEnd = 14 * 60;
 const plateSpan = 5 * 60;
 const lastPlateSpan = 35 * 60;
 
-const teamOf = (pid: number): Team => (pid <= 5 ? 100 : 200);
-const roleOf = (pid: number) => roles[(pid - 1) % 5] as (typeof roles)[number];
 /** The participant of `team` in `role`. */
-const playerOf = (team: Team, role: (typeof roles)[number]) =>
+const playerOf = (team: Team, role: Role) =>
 	roles.indexOf(role) + (team === 100 ? 1 : 6);
 const sideOf = (team: Team) => (team === 100 ? "blue" : "red");
 const early = ([second]: Kill) => second < laningEnd;
@@ -52,10 +46,7 @@ const countOf = (
 ) => perGame(games.map(count));
 
 /** The killer's team took part through its player in `role`. */
-function involves(
-	[, victim, killer, assists]: Kill,
-	role: (typeof roles)[number],
-) {
+function involves([, victim, killer, assists]: Kill, role: Role) {
 	const player = playerOf(teamOf(victim) === 100 ? 200 : 100, role);
 	return killer === player || assists.includes(player);
 }
@@ -115,15 +106,36 @@ const momentsOf = (game: GameDigest) => fightsOf(game.deaths);
 
 function pickZone(kill: Kill): PickZone {
 	const zone = zoneOf(kill);
-	if (isLane(zone) || zone === "river") return zone as PickZone;
+	if (
+		zone === "lane-top" ||
+		zone === "lane-mid" ||
+		zone === "lane-bot" ||
+		zone === "river"
+	)
+		return zone;
 	if (zone.endsWith("-pit")) return "pit";
 	if (zone.startsWith("base-")) return "base";
 	return ownJungle(kill) ? "own-jungle" : "enemy-jungle";
 }
 
 function singles(games: readonly GameDigest[]): Variety["single"] {
-	const from14Roles = Object.fromEntries(roles.map((role) => [role, 0]));
-	const from14Zones = Object.fromEntries(pickZones.map((zone) => [zone, 0]));
+	const from14Roles: Variety["single"]["from14Roles"] = {
+		top: 0,
+		jungle: 0,
+		mid: 0,
+		bot: 0,
+		support: 0,
+	};
+	const from14Zones: Variety["single"]["from14Zones"] = {
+		"lane-top": 0,
+		"lane-mid": 0,
+		"lane-bot": 0,
+		"own-jungle": 0,
+		"enemy-jungle": 0,
+		river: 0,
+		pit: 0,
+		base: 0,
+	};
 	const before14: number[] = [];
 	const from14: number[] = [];
 	for (const game of games) {
@@ -134,20 +146,19 @@ function singles(games: readonly GameDigest[]): Variety["single"] {
 		before14.push(lone.length - picks.length);
 		from14.push(picks.length);
 		for (const [second, victim] of picks) {
-			from14Roles[roleOf(victim)] = (from14Roles[roleOf(victim)] ?? 0) + 1;
+			from14Roles[roleOf(victim)]++;
 			const kill = game.kills.find(
 				([at, who]) => at === second && who === victim,
 			);
 			if (!kill) continue;
-			const zone = pickZone(kill);
-			from14Zones[zone] = (from14Zones[zone] ?? 0) + 1;
+			from14Zones[pickZone(kill)]++;
 		}
 	}
 	return {
 		before14: perGame(before14),
 		from14: perGame(from14),
-		from14Roles: from14Roles as Variety["single"]["from14Roles"],
-		from14Zones: from14Zones as Variety["single"]["from14Zones"],
+		from14Roles,
+		from14Zones,
 	};
 }
 
@@ -219,7 +230,7 @@ function invades(games: readonly GameDigest[]): Variety["invades"] {
 			(game) =>
 				game.kills.filter((kill) => early(kill) && ownJungle(kill)).length,
 		),
-		level1: { deaths, games: withAny, bp: bp(withAny, games.length) },
+		level1: { deaths, gamesWith: withAny, bp: bp(withAny, games.length) },
 	};
 }
 

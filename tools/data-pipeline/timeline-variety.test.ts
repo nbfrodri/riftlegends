@@ -100,8 +100,8 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 			[540, 7, 2, [], ...topLane, 0],
 			// In the jungle: not a gank.
 			[560, 1, 7, [], ...blueJungleBot, 0],
-			// After 14:00: not a gank.
-			[900, 4, 7, [], ...botLane, 0],
+			// At 14:00 sharp: not a gank.
+			[840, 4, 7, [], ...botLane, 0],
 		]),
 	];
 	expect(varietyAggregate(games).ganks).toEqual({
@@ -122,8 +122,8 @@ test("K70: a roam kill has the mid in a side lane, or the support out of the bot
 			// The mid in his own lane and the support in the bot lane: no roam.
 			[500, 3, 8, [], ...midLane, 0],
 			[550, 4, 10, [], ...botLane, 0],
-			// After 14:00: no roam.
-			[900, 1, 8, [], ...topLane, 0],
+			// At 14:00 sharp: no roam.
+			[840, 1, 8, [], ...topLane, 0],
 		]),
 		game(),
 	];
@@ -149,7 +149,8 @@ test("K69: invade kills are in the victim's own jungle before 14:00; deaths at l
 				[300, 6, 2, [], ...blueJungleBot, 0],
 				// Red's mid dies in red's jungle: an invade.
 				[400, 8, 1, [], ...redJungleTop, 0],
-				[900, 9, 1, [], ...redJungleTop, 0],
+				// At 14:00 sharp: no longer an invade.
+				[840, 9, 1, [], ...redJungleTop, 0],
 			],
 			{ levels: level1 },
 		),
@@ -165,11 +166,11 @@ test("K69: invade kills are in the victim's own jungle before 14:00; deaths at l
 		p50: 0,
 		p90: 2,
 	});
-	expect(invades.level1).toEqual({ deaths: 1, games: 1, bp: 2500 });
+	expect(invades.level1).toEqual({ deaths: 1, gamesWith: 1, bp: 2500 });
 });
 
 test("K68: a dive kill is a defender killed by his own standing turret; a diver death took turret damage at the other team's", () => {
-	// Blue's outer bot turret (10504, 1029) and red's outer mid (8955, 8510).
+	// Blue's outer bot (10504, 1029) and outer mid (5846, 6396) turrets, red's outer mid (8955, 8510).
 	const games = [
 		withKills(
 			[
@@ -177,6 +178,8 @@ test("K68: a dive kill is a defender killed by his own standing turret; a diver 
 				[400, 4, 9, [7], 10504, 1300, 0],
 				// Red's jungler dies under blue's outer bot turret, hit by it: a diver death.
 				[402, 7, 4, [], 10600, 1200, 1],
+				// Blue's mid dies under his outer mid turret at 14:00 sharp: a late dive kill.
+				[840, 3, 8, [], 5846, 6600, 0],
 				// Red's mid dies under his outer mid turret after it fell: no dive.
 				[1000, 8, 3, [], 8955, 8700, 0],
 			],
@@ -185,10 +188,22 @@ test("K68: a dive kill is a defender killed by his own standing turret; a diver 
 		game(),
 	];
 	const { dives } = varietyAggregate(games);
-	expect(dives.kills).toEqual({ games: 2, per100: 50, p10: 0, p50: 0, p90: 1 });
-	expect(dives.killsBefore14.per100).toBe(50);
+	expect(dives.kills).toEqual({
+		games: 2,
+		per100: 100,
+		p10: 0,
+		p50: 0,
+		p90: 2,
+	});
+	expect(dives.killsBefore14).toEqual({
+		games: 2,
+		per100: 50,
+		p10: 0,
+		p50: 0,
+		p90: 1,
+	});
 	expect(dives.diverDeaths.per100).toBe(50);
-	expect(dives.successBp).toBe(5000);
+	expect(dives.successBp).toBe(6667);
 });
 
 test("K67: grubs taken per game, all by one team, split, or none", () => {
@@ -223,7 +238,8 @@ test("K66: plates per game and per 100 games in 5-minute spans", () => {
 		game({
 			plates: [
 				["top", 100, 200],
-				["mid", 200, 310],
+				// 5:00 sharp opens the second span.
+				["mid", 200, 300],
 				["bot", 100, 899],
 			],
 		}),

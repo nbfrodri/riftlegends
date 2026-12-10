@@ -325,10 +325,13 @@ export const realTimelinesSchema = z
 				diverDeaths: perGame,
 				successBp: bp,
 			}),
-			/** K69: kills in the victim's own jungle before 14:00, and deaths at level 1. */
+			/**
+			 * K69: kills in the victim's own jungle before 14:00, and deaths at level 1:
+			 * how many, the games with at least one and their share of all games.
+			 */
 			invades: z.strictObject({
 				kills: perGame,
-				level1: z.strictObject({ deaths: count, games: count, bp }),
+				level1: z.strictObject({ deaths: count, gamesWith: count, bp }),
 			}),
 			/** K70: kills before 14:00 with the mid in a side lane or the support out of the bot lane. */
 			roams: perGame,
