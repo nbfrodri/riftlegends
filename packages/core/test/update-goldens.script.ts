@@ -1,11 +1,17 @@
 import { test } from "vitest";
 import { writeGoldens } from "./golden";
 import { goldenCases } from "./golden-cases";
+import { proCrossingsGoldenCase } from "./pro-golden";
 import { seasonGoldenCase, seasonYearGoldenCase } from "./season-golden";
 
 // Run only by `pnpm goldens:update` (vitest.goldens.config.ts). Its name does
 // not match `*.test.ts`, so `pnpm test` never regenerates anything.
 test("regenerate goldens", () => {
-	writeGoldens([...goldenCases, seasonGoldenCase, seasonYearGoldenCase]);
+	writeGoldens([
+		...goldenCases,
+		seasonGoldenCase,
+		seasonYearGoldenCase,
+		proCrossingsGoldenCase,
+	]);
 	// Playing the whole year takes about a minute (#429).
 }, 600_000);
