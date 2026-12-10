@@ -3,14 +3,13 @@ import { competitionCommands, competitionQueries } from "../competition/index";
 import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
 import { playerId, teamId as team } from "../ids";
-import { careerId, teamId, uint32 } from "./schemas";
+import { careerId, uint32 } from "./schemas";
 
 export * from "./facts";
 export {
 	type BoardObjective,
 	boardObjective,
 	careerId,
-	teamId,
 } from "./schemas";
 export * from "./views";
 
