@@ -67,4 +67,4 @@ Cada invariante dice la propiedad, el generador y dónde vive. «Ya cubierto» a
 
 ## 3. Resultado
 
-Pendiente.
+Ninguna propiedad encontró un fallo, así que no hay `test.fails` nuevos y el tope del trinquete no cambia. Los tres ficheros pasan 3 veces seguidas con la CPU cargada (de 24 a 37 s en total).
