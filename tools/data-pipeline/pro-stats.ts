@@ -3,7 +3,7 @@ import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import type { Role } from "./attributes.ts";
 import { compare } from "./queries.ts";
 import { type RoleMap, rolesOf } from "./timeline-roles.ts";
-import { bp, spread } from "./timeline-stats.ts";
+import { bp, spread, teamOf } from "./timeline-stats.ts";
 import type { GameDigest, Team, TimelineGame } from "./timelines.ts";
 
 /**
@@ -97,6 +97,13 @@ function firstOf(
 	return digest.objectives.find(([, taken]) => taken === kind)?.[2];
 }
 
+/** The first kill with a champion as killer; an execution is no first blood (S1). */
+function firstBloodOf({ kills: [first] }: GameDigest) {
+	if (!first || first[2] === 0) return null;
+	const [, , killer, assists] = first;
+	return { killer, assists };
+}
+
 /** Adds one side of a game to its players' rows. */
 function addPlayers(
 	row: (line: Line, role: Role) => PlayerStatRow,
@@ -119,9 +126,7 @@ function addPlayers(
 				.slice(sideIndex * 5, sideIndex * 5 + 5)
 				.reduce((sum, value) => sum + value, 0)
 		: 0;
-	// An execution is no first blood (S1).
-	const firstBlood =
-		detail?.firstBlood?.killer != null ? detail.firstBlood : null;
+	const firstBlood = digest && firstBloodOf(digest);
 	for (const line of all) {
 		if (!line.role) continue;
 		const role = line.role;
@@ -145,12 +150,14 @@ function addPlayers(
 			sums.cs += line.cs;
 		}
 		const pid = own?.[role];
-		if (!detail || pid === undefined) continue;
+		if (!digest || !detail || pid === undefined) continue;
 		sums.detailedGames++;
 		sums.detailedSeconds += seconds;
 		sums.damageTaken += detail.damageTaken?.[pid - 1] ?? 0;
 		sums.teamDamageTaken += teamTaken;
-		sums.soloKills += detail.soloKills[pid - 1] ?? 0;
+		sums.soloKills += digest.kills.filter(
+			([, , killer, assists]) => killer === pid && !assists.length,
+		).length;
 		if (firstBlood?.killer === pid) sums.firstBloodKills++;
 		if (firstBlood?.assists.includes(pid)) sums.firstBloodAssists++;
 		const [placed, cleared, control] = detail.wards[pid - 1] ?? [0, 0, 0];
@@ -195,9 +202,8 @@ function addTeam(
 	}
 	if (!digest) return;
 	sums.detailedGames++;
-	// The side of the first kill's champion killer; an execution counts for nobody (S1).
-	const killer = digest.players.firstBlood?.killer;
-	if (killer != null && (killer <= 5 ? 100 : 200) === side) sums.firstBloods++;
+	const killer = firstBloodOf(digest)?.killer;
+	if (killer !== undefined && teamOf(killer) === side) sums.firstBloods++;
 	if (firstOf(digest, "tower") === side) sums.firstTowers++;
 	if (firstOf(digest, "dragon") === side) sums.firstDragons++;
 	if (firstOf(digest, "herald") === side) sums.heralds++;

@@ -158,11 +158,8 @@ test("a timeline is reduced to deaths, kills, level-ups, objectives and the end"
 		// The timeline has no participant frames: no team gold.
 		gold5: [],
 		goldEnd: null,
-		// Plan 42: the first kill had an assistant; no frame has a time.
-		players: {
-			...emptyPlayers(),
-			firstBlood: { killer: 1, assists: [2] },
-		},
+		// Plan 42: no frame has a time.
+		players: emptyPlayers(),
 	});
 	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|Ahri|Turret|armor/);
 });
@@ -1106,6 +1103,9 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 const olderDigests: [string, (digest: Partial<GameDigest>) => object][] = [
 	["the team gold (#1113)", ({ gold5, goldEnd, ...rest }) => rest],
 	["the player detail (D5, #1329)", ({ players, ...rest }) => rest],
+	["the kills (#1394)", ({ kills, ...rest }) => rest],
+	["the grubs (#1394)", ({ grubs, ...rest }) => rest],
+	["the turrets (#1394)", ({ turrets, ...rest }) => rest],
 	[
 		"the final CS of each participant (#1329, review)",
 		({ players, ...rest }) => {
@@ -1163,25 +1163,6 @@ describe.each(olderDigests)("a digest cached before %s", (_, older) => {
 				},
 			});
 		});
-
-	test("without kills, grubs and turrets (#1394) it is stale too", async () => {
-		const old: Partial<GameDigest> = { ...game() };
-		delete old.kills;
-		await writeFile(
-			cacheFile(dir, url),
-			JSON.stringify({
-				retrievedAt: "2026-12-06T00:00:00Z",
-				body: { digest: old },
-			}),
-		);
-		const fetch = respond();
-		const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
-		const { games } = await acquireTimelines(client, 2026, "2026-11-26");
-		expect(games[0]?.digest.kills).toEqual([]);
-		expect(
-			fetch.mock.calls.filter(([input]) => String(input).includes("titles=")),
-		).toHaveLength(1);
-	});
 
 	test("is stale: it is requested again and replaced, not read as empty", async () => {
 		await oldCache();

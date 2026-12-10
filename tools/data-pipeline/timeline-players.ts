@@ -18,10 +18,6 @@ export interface PlayerDetail {
 	csEnd: number[] | null;
 	/** Each participant's `[wards placed, wards cleared, control wards placed]`. */
 	wards: [number, number, number][];
-	/** Each participant's kills without assistants. */
-	soloKills: number[];
-	/** The first kill: its killer (null for an execution) and assistants. */
-	firstBlood: { killer: number | null; assists: number[] } | null;
 }
 
 export function emptyPlayers(): PlayerDetail {
@@ -31,8 +27,6 @@ export function emptyPlayers(): PlayerDetail {
 		damageTaken: null,
 		csEnd: null,
 		wards: Array.from({ length: 10 }, () => [0, 0, 0]),
-		soloKills: Array.from({ length: 10 }, () => 0),
-		firstBlood: null,
 	};
 }
 
@@ -49,7 +43,6 @@ interface RawEvent {
 	killerId?: unknown;
 	victimId?: unknown;
 	wardType?: unknown;
-	assistingParticipantIds?: unknown;
 }
 
 const isParticipant = (value: unknown): value is number =>
@@ -123,7 +116,6 @@ export function digestPlayers(frames: readonly Frame[]): PlayerDetail {
 			? undefined
 			: minions + jungle;
 	});
-	let firstSecond = Number.POSITIVE_INFINITY;
 	for (const frame of frames) {
 		const events = Array.isArray(frame?.events) ? frame.events : [];
 		for (const event of events as RawEvent[]) {
@@ -142,23 +134,6 @@ export function digestPlayers(frames: readonly Frame[]): PlayerDetail {
 				isParticipant(event.killerId)
 			) {
 				countWard(event.killerId, 1);
-			} else if (
-				event.type === "CHAMPION_KILL" &&
-				isParticipant(event.victimId)
-			) {
-				const killer = isParticipant(event.killerId) ? event.killerId : null;
-				const assists = Array.isArray(event.assistingParticipantIds)
-					? event.assistingParticipantIds.filter(isParticipant)
-					: [];
-				if (killer !== null && !assists.length)
-					detail.soloKills[killer - 1] =
-						(detail.soloKills[killer - 1] ?? 0) + 1;
-				const second =
-					typeof event.timestamp === "number" ? event.timestamp : 0;
-				if (second < firstSecond) {
-					firstSecond = second;
-					detail.firstBlood = { killer, assists };
-				}
 			}
 		}
 	}

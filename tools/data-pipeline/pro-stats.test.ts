@@ -9,7 +9,7 @@ import {
 	serializeProStats,
 } from "./pro-stats.ts";
 import { emptyPlayers, type Mark } from "./timeline-players.ts";
-import type { GameDigest, TimelineGame } from "./timelines.ts";
+import type { GameDigest, Kill, TimelineGame } from "./timelines.ts";
 
 // D6 to D10 of plan 42: last season's player and team stats.
 
@@ -38,11 +38,29 @@ function played(id: string, winner: string, dragons?: [number, number]) {
 const pids = Array.from({ length: 10 }, (_, index) => index + 1);
 const digest = (fields: Partial<GameDigest> = {}) =>
 	emptyDigest({ end: 1800, ...fields });
+/** A kill at `second` of `victim` by `killer` with `assists`; where does not matter here. */
+const kill = (
+	second: number,
+	victim: number,
+	killer: number,
+	assists: number[] = [],
+): Kill => [second, victim, killer, assists, 7400, 7400, 0];
+/** Participant `pid` makes `pid` solo kills, all after the first blood of the fixtures. */
+const soloKills = pids.flatMap((pid) =>
+	Array.from({ length: pid }, (_, index) =>
+		kill(1000 + 20 * pid + index, pid <= 5 ? 6 : 1, pid),
+	),
+);
 
 /** Game LCK-1 has a timeline; LCK-2 has none. */
 const timelineDigest = digest({
-	// Red mid (participant 8) dies first: blue's first blood.
-	deaths: [[200, 8]],
+	// Red mid (participant 8) dies first: blue's first blood, by blue's mid
+	// with blue's jungler; then blue's mid kills red's ADC alone.
+	deaths: [
+		[200, 8],
+		[400, 9],
+	],
+	kills: [kill(200, 8, 3, [2]), kill(400, 9, 3)],
 	objectives: [
 		[600, "dragon", 200],
 		[700, "tower", 100],
@@ -55,8 +73,6 @@ const timelineDigest = digest({
 		at10: pids.map((pid): Mark => [3000 + 10 * pid, 80 + pid, 4000 + pid]),
 		damageTaken: pids.map((pid) => 10_000 * pid),
 		wards: pids.map((pid) => (pid === 3 ? [10, 4, 2] : [0, 0, 0])),
-		soloKills: pids.map((pid) => (pid === 3 ? 1 : 0)),
-		firstBlood: { killer: 3, assists: [2] },
 		// Every line of the fixture has 220 CS: each side is in role order.
 		csEnd: pids.map(() => 220),
 	},
@@ -309,10 +325,10 @@ function checked(
 			id: "G",
 			league: "LCK",
 			digest: digest({
+				kills: soloKills,
 				players: {
 					...emptyPlayers(),
 					csEnd,
-					soloKills: pids,
 					at10: pids.map((pid): Mark => [1000 * pid, 0, 0]),
 					...extra,
 				},
@@ -378,7 +394,6 @@ test("I2: two lines with the same CS out of order are ambiguous: dropped", () =>
 					players: {
 						...emptyPlayers(),
 						csEnd: [...inOrder, 200, 180, 200, 40, 320],
-						soloKills: pids,
 					},
 				}),
 			},
@@ -426,10 +441,7 @@ test("S1: an execution is no first blood, for the team or its players", () => {
 	const executed = digest({
 		...timelineDigest,
 		deaths: [[200, 8]],
-		players: {
-			...timelineDigest.players,
-			firstBlood: { killer: null, assists: [2] },
-		},
+		kills: [kill(200, 8, 0, [2])],
 	});
 	const rows = proStatRows(
 		[{ id: "LCK-1", league: "LCK", digest: executed }],
@@ -437,6 +449,33 @@ test("S1: an execution is no first blood, for the team or its players", () => {
 	);
 	expect(rows.teams.map((row) => row.firstBloods)).toEqual([0, 0]);
 	expect(rows.players.every((row) => row.firstBloodAssists === 0)).toBe(true);
+});
+
+test("D4: solo kills are the digest's kills without assistants; the first kill is the first blood", () => {
+	const fights = digest({
+		...timelineDigest,
+		kills: [
+			kill(300, 8, 3, [1, 2]),
+			kill(400, 1, 6),
+			kill(500, 2, 6),
+			kill(600, 3, 9, [10]),
+			// An execution is nobody's solo kill.
+			kill(700, 4, 0),
+		],
+	});
+	const rows = proStatRows(
+		[{ id: "LCK-1", league: "LCK", digest: fights }],
+		[lck],
+	);
+	const sums = (player: string) => {
+		const row = rows.players.find((entry) => entry.player === player);
+		return [row?.soloKills, row?.firstBloodKills, row?.firstBloodAssists];
+	};
+	expect(sums("B-top")).toEqual([2, 0, 0]);
+	expect(sums("A-mid")).toEqual([0, 1, 0]);
+	expect(sums("A-top")).toEqual([0, 0, 1]);
+	expect(sums("A-jungle")).toEqual([0, 0, 1]);
+	expect(sums("B-bot")).toEqual([0, 0, 0]);
 });
 
 test("S1: the team's first blood is the side of the killer", () => {

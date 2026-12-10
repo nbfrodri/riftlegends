@@ -754,14 +754,17 @@ function readPage(body: unknown): Page {
 	const cached = (body as { digest?: GameDigest | null } | null)?.digest;
 	if (cached && !("gold5" in cached && "goldEnd" in cached))
 		throw new StaleCache("Timeline digest without team gold (#1113)");
-	if (cached && !("csEnd" in (cached.players ?? {})))
-		throw new StaleCache("Timeline digest without player detail (#1329)");
 	if (
 		cached &&
-		!("kills" in cached && "grubs" in cached && "turrets" in cached)
+		!(
+			"kills" in cached &&
+			"grubs" in cached &&
+			"turrets" in cached &&
+			"csEnd" in (cached.players ?? {})
+		)
 	)
 		throw new StaleCache(
-			"Timeline digest without kills, grubs and turrets (#1394)",
+			"Timeline digest without kills, grubs, turrets or player detail (#1394, #1329)",
 		);
 	if (cached !== undefined) return { digest: cached };
 	const pages = (body as { query?: { pages?: Record<string, unknown> } })?.query

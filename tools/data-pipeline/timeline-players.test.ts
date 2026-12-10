@@ -141,31 +141,6 @@ const kill = (
 	...(assistingParticipantIds ? { assistingParticipantIds } : {}),
 });
 
-test("D4: first blood names its killer and assistants; a kill without assists is a solo kill", () => {
-	const { players } = digestTimeline(
-		timeline(20, [
-			kill(300, 3, 8, [1, 2]),
-			kill(400, 6, 1),
-			kill(500, 6, 2, []),
-			kill(600, 9, 3, [10]),
-		]),
-	);
-	expect(players.firstBlood).toEqual({ killer: 3, assists: [1, 2] });
-	expect(players.soloKills).toEqual([0, 0, 0, 0, 0, 2, 0, 0, 0, 0]);
-});
-
-test("D4: an execution's first blood has no killer, and it is no solo kill", () => {
-	const { players } = digestTimeline(
-		timeline(20, [kill(300, 0, 8), kill(400, 2, 9)]),
-	);
-	expect(players.firstBlood).toEqual({ killer: null, assists: [] });
-	expect(players.soloKills).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
-});
-
-test("D4: a game without kills has no first blood", () => {
-	expect(digestTimeline(timeline(20)).players.firstBlood).toBeNull();
-});
-
 test("D4: pauses change nothing", () => {
 	const events = [kill(300, 3, 8, [1]), kill(400, 6, 1)];
 	const paused = [
