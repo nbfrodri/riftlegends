@@ -5,8 +5,9 @@ import { convertIndexedToRgb, decode, encode } from "fast-png";
 // a download, so before fast-png reads it this module checks its structure:
 // one header as the first chunk, an end chunk with nothing after it, a size
 // within the caller's limit and image data that inflates to exactly that
-// size. fast-png allocates by the header and inflates without a limit, so
-// none of that is left to it. Anything else throws; the caller keeps the file.
+// size, and fast-png gets only the chunks of the image itself. fast-png
+// allocates by the header and inflates without a limit, so none of that is
+// left to it. Anything else throws; the caller keeps the file.
 
 export interface RgbaImage {
 	readonly width: number;
@@ -27,7 +28,11 @@ const signature = Buffer.from("89504e470d0a1a0a", "hex");
 /** Bytes per pixel of each 8-bit colour type. */
 const channels: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
-type Chunk = { type: string; data: Buffer };
+type Chunk = { type: string; data: Buffer; raw: Buffer };
+
+/** The chunks the image is made of; every other one is left out. */
+const critical = ({ type }: Chunk) =>
+	["IHDR", "PLTE", "tRNS", "IDAT", "IEND"].includes(type);
 
 /** The chunks, by their lengths alone; nothing is inflated. */
 function chunks(bytes: Uint8Array): Chunk[] {
@@ -41,7 +46,11 @@ function chunks(bytes: Uint8Array): Chunk[] {
 		const end = at + 12 + length;
 		if (end > view.length) throw new Error("Truncated PNG chunk");
 		const type = view.toString("latin1", at + 4, at + 8);
-		found.push({ type, data: view.subarray(at + 8, at + 8 + length) });
+		found.push({
+			type,
+			data: view.subarray(at + 8, at + 8 + length),
+			raw: view.subarray(at, end),
+		});
 		if (type === "IEND") {
 			if (end !== view.length) throw new Error("Data after the PNG end");
 			return found;
@@ -92,7 +101,12 @@ export function decodePng(bytes: Uint8Array, maxSide: number): RgbaImage {
 	// Bounded: a small file cannot inflate to gigabytes here or in fast-png.
 	if (inflateSync(idat, { maxOutputLength: expected }).length !== expected)
 		throw new Error("PNG data of the wrong size");
-	const png = decode(bytes, { checkCrc: true });
+	// fast-png reads only what the image needs: chunks it would inflate
+	// without a limit, like a colour profile, never reach it.
+	const png = decode(
+		Buffer.concat([signature, ...found.filter(critical).map(({ raw }) => raw)]),
+		{ checkCrc: true },
+	);
 	if (png.width !== width || png.height !== height || png.depth !== 8)
 		throw new Error("PNG read differently than its header");
 	const indexed = colourType === 3;
