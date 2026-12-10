@@ -8,7 +8,8 @@
 		"packages/core/meta/**/*.ts"
 	],
 	"career": ["packages/core/career/**/*.ts"],
-	"match-a": ["packages/core/match/[a-l]*.ts"],
+	"match-a-e": ["packages/core/match/[a-e]*.ts"],
+	"match-f-l": ["packages/core/match/[f-l]*.ts"],
 	"match-b": [
 		"packages/core/match/[m-p]*.ts",
 		"packages/core/match/profile/**/*.ts",
