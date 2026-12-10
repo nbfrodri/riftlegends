@@ -1,5 +1,5 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { networkError, png, response, useCacheFixture } from "./cache-test-kit";
 import { decodePng, encodePng } from "./png";
 import { serveAsset } from "./protocol";
@@ -99,6 +99,52 @@ describe("#876: the Summoner's Rift minimap for the match map", () => {
 		await create().sync();
 		const image = await served(t.profile);
 		expect(Buffer.from(await image.arrayBuffer())).toEqual(art);
+	});
+
+	/** The art with bytes changed, as a damaged or unexpected download. */
+	const patched = (at: number, bytes: number[]) => {
+		const out = Buffer.from(art);
+		out.set(bytes, at);
+		return out;
+	};
+	it.each([
+		["truncated", art.subarray(0, art.length - 10)],
+		["corrupt", patched(art.length - 20, [0xde, 0xad, 0xbe, 0xef])],
+		["with data after its end", Buffer.concat([art, Buffer.from("extra")])],
+		["of zero size", patched(16, [0, 0, 0, 0, 0, 0, 0, 0])],
+		["in a format the codec does not read (16-bit)", patched(24, [16])],
+	])(
+		"#1310: a download %s is kept as it is, and the reason is logged",
+		async (_what, bad) => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			t.override = async (url) =>
+				url.pathname === minimap ? response(bad) : undefined;
+			await create().sync();
+			const image = await served(t.profile);
+			expect(Buffer.from(await image.arrayBuffer())).toEqual(bad);
+			expect(warn).toHaveBeenCalledWith(
+				expect.stringContaining("map/summoners-rift.png"),
+				expect.any(Error),
+			);
+			warn.mockRestore();
+		},
+	);
+
+	it("#1310: a failed upscale logs its reason and keeps the download", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		t.upscale = async () => {
+			throw new Error("Minimap upscale timed out");
+		};
+		t.override = async (url) =>
+			url.pathname === minimap ? response(art) : undefined;
+		await create().sync();
+		const image = await served(t.profile);
+		expect(Buffer.from(await image.arrayBuffer())).toEqual(art);
+		expect(warn).toHaveBeenCalledWith(
+			expect.stringContaining("map/summoners-rift.png"),
+			expect.objectContaining({ message: "Minimap upscale timed out" }),
+		);
+		warn.mockRestore();
 	});
 
 	it("is optional: without it the cache is ready and the map draws its own ground", async () => {
