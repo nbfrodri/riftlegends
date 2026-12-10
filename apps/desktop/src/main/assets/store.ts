@@ -104,19 +104,23 @@ async function verifyCatalog(
 	}
 	const english = await readLocale("en");
 	const spanish = await readLocale("es");
-	// Unlisted, the names file is ignored: a crash wrote it before the manifest.
-	let ultimates: UltimateNames = {};
-	if (Object.hasOwn(digests, ultimateNamesPath)) {
-		if (!(await verifyFile(ultimateNamesPath, maxCatalogBytes)))
-			throw new Error("Invalid cached ultimate names digest");
-		ultimates = championUltimatesFileSchema.parse(
-			await readJson(await cachePath(root, ultimateNamesPath), maxCatalogBytes),
-		);
-	}
-	const catalog = mergeChampionCatalogs(english, spanish).map((champion) => {
-		const names = ultimates[champion.id];
-		return names ? { ...champion, ultimates: names } : champion;
-	});
+	// Optional (#1288): unlisted, a crash wrote it before the manifest; damaged,
+	// the catalog opens without names and the next sync downloads them again.
+	const ultimates =
+		Object.hasOwn(digests, ultimateNamesPath) &&
+		(await verifyFile(ultimateNamesPath, maxCatalogBytes))
+			? championUltimatesFileSchema.safeParse(
+					await readJson(
+						await cachePath(root, ultimateNamesPath),
+						maxCatalogBytes,
+					),
+				).data
+			: undefined;
+	const catalog = mergeChampionCatalogs(english, spanish).map((champion) =>
+		ultimates && Object.hasOwn(ultimates, champion.id)
+			? { ...champion, ultimates: ultimates[champion.id] }
+			: champion,
+	);
 	const required = [
 		...communityFiles,
 		...english.map((champion) => portraitFile(version, champion)),
@@ -139,6 +143,7 @@ async function verifyCatalog(
 	if (images && required.some(({ path }) => !Object.hasOwn(digests, path)))
 		return undefined;
 	for (const path of Object.keys(digests)) {
+		if (path === ultimateNamesPath) continue;
 		const limit = limits.get(path);
 		if (!limit || !(await verifyFile(path, limit))) return undefined;
 	}
@@ -148,7 +153,7 @@ async function verifyCatalog(
 		splashes: manifest.splashes === true,
 		minimap: manifest.minimap === true,
 		ults: manifest.ults === true,
-		ultimateNames: manifest.ultimateNames === true,
+		ultimateNames: manifest.ultimateNames === true && !!ultimates,
 	};
 }
 
@@ -229,10 +234,8 @@ export async function prepareVersion(
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
 	if (existing?.tiles && existing.splashes) {
 		if (!existing.minimap) await addMinimap(target, version, transport);
-		if (!existing.ults)
-			await addUltimates(target, version, existing.catalog, transport);
-		if (existing.ultimateNames) return existing.catalog;
-		await addUltimateNames(target, version, existing.catalog, transport);
+		if (existing.ults && existing.ultimateNames) return existing.catalog;
+		await addUltimates(target, version, existing, transport);
 		return (await verifyCatalog(target, version))?.catalog;
 	}
 	const staging = await cachePath(
@@ -364,88 +367,68 @@ async function addMinimap(
 }
 
 /**
- * Adds the ultimate icons to a complete cache made before them (#1183): the
- * champions' game data is read again and the manifest marks them as tried,
- * even for a champion without one, so they are not asked for on every start.
- * Without network nothing is marked and the next start tries again.
+ * Adds what a complete cache made before them lacks, in one pass over each
+ * champion's game data: the ultimate icons (#1183) and the ultimates' names
+ * (#1288). The manifest marks them as tried, even for a champion without one,
+ * so they are not asked for on every start.
+ *
+ * Crash-safe: the names go to a file the manifest does not list yet, then the
+ * manifest lists the new files and sets the flags in one atomic write. A cut
+ * or a server error throws before either, so the installed catalog stays as it
+ * was; the files already downloaded stay in `upstream/` for the next start.
  */
 async function addUltimates(
 	target: string,
 	version: string,
-	catalog: ChampionCatalog,
+	existing: Pick<VerifiedCatalog, "catalog" | "ults" | "ultimateNames">,
 	transport: AssetTransport,
 ) {
 	const path = await cachePath(target, "manifest.json");
 	const manifest = await readJson(path, manifestLimit);
 	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
 	const files: Record<string, Digest> = {};
-	try {
-		for (const champion of catalog) {
-			const ult = await downloadUltimate(target, version, champion, transport);
+	const names: UltimateNames = {};
+	for (const champion of existing.catalog) {
+		const json = await readChampionData(
+			target,
+			championDataFile(version, champion),
+			transport,
+		);
+		if (!existing.ults) {
+			const ult = await downloadOptional(
+				target,
+				ultFile(version, champion, json),
+				transport,
+			);
 			if (ult) files[ultPath(champion)] = ult;
 		}
-	} finally {
-		await rm(join(target, "upstream"), { recursive: true, force: true });
+		if (existing.ultimateNames) continue;
+		const en = ultimateName(champion, json);
+		const es =
+			en && (await downloadUltimateName(target, version, champion, transport));
+		if (en && es) names[champion.id] = { en, es };
+	}
+	if (!existing.ultimateNames) {
+		files[ultimateNamesPath] = await writeJson(
+			await cachePath(target, ultimateNamesPath, true),
+			names,
+		);
+		await syncDirectory(join(target, "catalog"));
 	}
 	await writeJson(path, {
 		...manifest,
 		ults: true,
+		ultimateNames: true,
 		files: { ...manifest.files, ...files },
 	});
 	await syncDirectory(target);
+	await rm(join(target, "upstream"), { recursive: true, force: true });
 }
 
 /**
- * Adds the ultimates' names to a complete cache made before them (#1288).
- * Crash-safe: the names go to a file the manifest does not list yet, then the
- * manifest lists it and sets the flag in one atomic write. A download cut
- * halfway throws before either, so the installed catalog stays as it was and
- * the next start tries again.
- */
-async function addUltimateNames(
-	target: string,
-	version: string,
-	catalog: ChampionCatalog,
-	transport: AssetTransport,
-) {
-	const path = await cachePath(target, "manifest.json");
-	const manifest = await readJson(path, manifestLimit);
-	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
-	const names: UltimateNames = {};
-	try {
-		for (const champion of catalog) {
-			const en = ultimateName(
-				champion,
-				await readChampionData(
-					target,
-					championDataFile(version, champion),
-					transport,
-				),
-			);
-			const es =
-				en &&
-				(await downloadUltimateName(target, version, champion, transport));
-			if (en && es) names[champion.id] = { en, es };
-		}
-	} finally {
-		await rm(join(target, "upstream"), { recursive: true, force: true });
-	}
-	const digest = await writeJson(
-		await cachePath(target, ultimateNamesPath, true),
-		names,
-	);
-	await syncDirectory(join(target, "catalog"));
-	await writeJson(path, {
-		...manifest,
-		ultimateNames: true,
-		files: { ...manifest.files, [ultimateNamesPath]: digest },
-	});
-	await syncDirectory(target);
-}
-
-/**
- * Downloads and reads one champion's game data. Without network it throws;
- * missing or unreadable data is undefined.
+ * Downloads and reads one champion's game data. Missing (404) or unreadable
+ * data is undefined; no network, a server error or a failed check throws, so
+ * nothing is marked as tried and the next start asks again.
  */
 async function readChampionData(
 	stageRoot: string,
@@ -455,8 +438,9 @@ async function readChampionData(
 	try {
 		await downloadFile(stageRoot, file, transport);
 	} catch (error) {
-		if (error instanceof NetworkUnavailable) throw error;
-		return undefined;
+		if (error instanceof AssetHttpError && error.status === 404)
+			return undefined;
+		throw error;
 	}
 	return readJson(
 		await cachePath(stageRoot, file.path),
@@ -536,25 +520,6 @@ async function downloadArt(
 		),
 		ultimate: ultimateName(champion, json),
 	};
-}
-
-/** One champion's R icon: missing, wrong or unexpected data leaves it without. */
-async function downloadUltimate(
-	stageRoot: string,
-	version: string,
-	champion: Pick<LocalizedChampionAsset, "id" | "key">,
-	transport: AssetTransport,
-) {
-	const json = await readChampionData(
-		stageRoot,
-		championDataFile(version, champion),
-		transport,
-	);
-	return downloadOptional(
-		stageRoot,
-		ultFile(version, champion, json),
-		transport,
-	);
 }
 
 export async function activateVersion(
