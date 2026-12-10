@@ -102,7 +102,7 @@ function strongest(candidates: readonly Candidate[]): PlayerNature {
 	return best.nature;
 }
 
-export interface Nature {
+interface Nature {
 	readonly primary: PlayerNature;
 	readonly secondary?: PlayerNature;
 }
