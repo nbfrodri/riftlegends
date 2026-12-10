@@ -38,6 +38,8 @@ export async function downloadMinimaps(
 	version: string,
 	transport: AssetTransport,
 	upscale: MinimapUpscale,
+	/** Called after each minimap, downloaded and enlarged or skipped. */
+	done: () => void = () => {},
 ): Promise<Record<string, Digest>> {
 	const files: Record<string, Digest> = {};
 	try {
@@ -46,13 +48,17 @@ export async function downloadMinimaps(
 				await downloadFile(root, file, transport);
 			} catch (error) {
 				if (error instanceof NetworkUnavailable) throw error;
+				done();
 				continue;
 			}
 			const raw = await readBytes(
 				await cachePath(root, file.path),
 				maxImageBytes,
 			);
-			if (!raw) continue;
+			if (!raw) {
+				done();
+				continue;
+			}
 			// The download stays as it is when it cannot be enlarged.
 			const bytes = await enlarge(raw, upscale).catch((error: unknown) => {
 				const reason = error instanceof Error ? error.message : String(error);
@@ -60,6 +66,7 @@ export async function downloadMinimaps(
 				return raw;
 			});
 			files[path] = await writeBytes(await cachePath(root, path, true), bytes);
+			done();
 		}
 	} finally {
 		await rm(join(root, "upstream", "map"), { recursive: true, force: true });

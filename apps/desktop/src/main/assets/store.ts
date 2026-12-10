@@ -20,6 +20,7 @@ import {
 	maxImageBytes,
 	maxMinimapBytes,
 	mergeChampionCatalogs,
+	minimapFiles,
 	parseChampionSummary,
 	portraitFile,
 	splashFile,
@@ -208,7 +209,7 @@ export async function prepareVersion(
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
 	if (existing?.tiles && existing.splashes) {
 		if (!existing.minimap)
-			await addMinimap(target, version, transport, upscale);
+			await addMinimap(target, version, transport, upscale, progress);
 		if (!existing.ults)
 			await addUltimates(target, version, existing.catalog, transport);
 		return existing.catalog;
@@ -269,7 +270,9 @@ export async function prepareVersion(
 		...localized.en.map((champion) => portraitFile(version, champion)),
 		...communityFiles,
 	];
-	total = completed + images.length + localized.en.length;
+	// Each minimap counts too: its upscale takes a second or two (#1310).
+	const minimapCount = minimapFiles(version).length;
+	total = completed + images.length + localized.en.length + minimapCount;
 	progress(completed, total);
 	for (const file of images) {
 		manifest[file.path] = await downloadFile(stageRoot, file, transport);
@@ -284,7 +287,9 @@ export async function prepareVersion(
 	}
 	Object.assign(
 		manifest,
-		await downloadMinimaps(stageRoot, version, transport, upscale),
+		await downloadMinimaps(stageRoot, version, transport, upscale, () =>
+			progress(++completed, total),
+		),
 	);
 	await writeJson(staging, {
 		version,
@@ -314,6 +319,7 @@ async function addMinimap(
 	version: string,
 	transport: AssetTransport,
 	upscale: MinimapUpscale,
+	progress: Progress,
 ) {
 	const path = await cachePath(target, "manifest.json");
 	const read = await readJson(path, manifestLimit);
@@ -327,7 +333,16 @@ async function addMinimap(
 	);
 	await writeJson(path, { ...manifest, files });
 	await syncDirectory(target);
-	const minimaps = await downloadMinimaps(target, version, transport, upscale);
+	const total = minimapFiles(version).length;
+	let completed = 0;
+	progress(completed, total);
+	const minimaps = await downloadMinimaps(
+		target,
+		version,
+		transport,
+		upscale,
+		() => progress(++completed, total),
+	);
 	await writeJson(path, {
 		...manifest,
 		minimap: minimapGeneration,
