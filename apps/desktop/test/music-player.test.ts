@@ -24,6 +24,7 @@ function fakeAudio() {
 	const listeners = {
 		ended: new Set<() => void>(),
 		timeupdate: new Set<() => void>(),
+		error: new Set<() => void>(),
 	};
 	let src = "";
 	let volume = 1;
@@ -61,13 +62,21 @@ function fakeAudio() {
 		pause: vi.fn(() => {
 			audio.paused = true;
 		}),
-		addEventListener(type: "ended" | "timeupdate", listener: () => void) {
+		addEventListener(
+			type: "ended" | "timeupdate" | "error",
+			listener: () => void,
+		) {
 			listeners[type].add(listener);
 		},
 		/** The playback reached `seconds` from the end of the track. */
 		near(seconds: number) {
 			audio.currentTime = audio.duration - seconds;
 			for (const listener of listeners.timeupdate) listener();
+		},
+		/** The file failed to load or decode: the element stops. */
+		fail() {
+			audio.paused = true;
+			for (const listener of listeners.error) listener();
 		},
 		/** The track reached its end (only fires without `loop`). */
 		end() {
@@ -297,6 +306,16 @@ describe("ducking under the draft effects (#1084)", () => {
 		expect(first().volume).toBeCloseTo(0.3);
 	});
 
+	test("holds for its full time once down", () => {
+		const music = player();
+		music.update();
+		music.duck();
+		vi.advanceTimersByTime(DUCK_ATTACK_MS + DUCK_HOLD_MS - 1);
+		expect(first().volume).toBeCloseTo(0.3 * DUCK_LEVEL, 5);
+		vi.advanceTimersByTime(DUCK_RELEASE_MS + 1);
+		expect(first().volume).toBeCloseTo(0.3);
+	});
+
 	test("a volume change while ducked stays ducked", () => {
 		const music = player();
 		music.update();
@@ -440,5 +459,121 @@ describe("crossfade between tracks (#1036)", () => {
 		}
 		expect(to.volume).toBeCloseTo(0.15 * DUCK_LEVEL);
 		expect(from.paused).toBe(true);
+	});
+
+	test("a fade that starts late lasts only the time left in the track", () => {
+		const music = player();
+		music.update();
+		const current = first();
+		// The media element reports its time only every ~250 ms.
+		current.near(2.75);
+		const next = audios.find((audio) => audio !== current) as FakeAudio;
+		vi.advanceTimersByTime(2700);
+		expect(current.paused).toBe(false);
+		vi.advanceTimersByTime(50);
+		expect(current.paused).toBe(true);
+		expect(next.volume).toBeCloseTo(0.3);
+	});
+
+	test("back from the background with 0.2 s left, the fade takes 0.2 s", () => {
+		const music = player();
+		music.update();
+		const current = first();
+		focused = false;
+		music.update();
+		focused = true;
+		music.update();
+		current.near(0.2);
+		// A new track loaded: the fade has started.
+		expect(loads).toHaveLength(2);
+		vi.advanceTimersByTime(150);
+		expect(current.paused).toBe(false);
+		vi.advanceTimersByTime(50);
+		expect(playing()).toEqual([starts.at(-1)]);
+		expect(
+			element(ids.find((id) => url(id) === starts.at(-1)) ?? "").volume,
+		).toBeCloseTo(0.3);
+	});
+
+	test("going to the background mid-fade stops both and resumes only the new one", () => {
+		choice = "menuMusic";
+		const music = player();
+		music.update();
+		choice = "peaceAtLast";
+		music.update();
+		vi.advanceTimersByTime(CROSSFADE_MS / 2);
+		focused = false;
+		music.update();
+		expect(playing()).toEqual([]);
+		focused = true;
+		music.update();
+		expect(playing()).toEqual([url("peaceAtLast")]);
+		expect(element("peaceAtLast").volume).toBeCloseTo(0.3);
+	});
+
+	test("the end of a paused track starts nothing", () => {
+		const music = player();
+		music.update();
+		focused = false;
+		music.update();
+		first().near(1);
+		expect(starts).toHaveLength(1);
+		expect(playing()).toEqual([]);
+	});
+});
+
+describe("a track that fails to load (#1036)", () => {
+	test("in «All», the next track plays at once", () => {
+		const music = player();
+		music.update();
+		const broken = starts[0];
+		first().fail();
+		expect(starts).toHaveLength(2);
+		expect(starts[1]).not.toBe(broken);
+		expect(playing()).toEqual([starts[1]]);
+	});
+
+	test("if every track fails, it stops after trying each one once", () => {
+		const music = player();
+		music.update();
+		for (let tries = 0; tries < ids.length * 2; tries += 1) {
+			for (const audio of audios) if (!audio.paused) audio.fail();
+		}
+		expect(starts).toHaveLength(ids.length);
+		expect(playing()).toEqual([]);
+	});
+
+	test("a failure of a track that faded out changes nothing", () => {
+		const music = player();
+		music.update();
+		const current = first();
+		current.near(1);
+		vi.advanceTimersByTime(1000);
+		current.fail();
+		expect(starts).toHaveLength(2);
+		expect(playing()).toEqual([starts[1]]);
+	});
+
+	test("muted, a failure plays nothing; unmuting plays another track", () => {
+		const music = player();
+		music.update();
+		const broken = starts[0];
+		level = 0;
+		music.update();
+		first().fail();
+		expect(playing()).toEqual([]);
+		level = 0.3;
+		music.update();
+		expect(playing()).toHaveLength(1);
+		expect(playing()[0]).not.toBe(broken);
+	});
+
+	test("a chosen track that fails stays silent, without playing another", () => {
+		choice = "menuMusic";
+		const music = player();
+		music.update();
+		first().fail();
+		expect(starts).toEqual([url("menuMusic")]);
+		expect(playing()).toEqual([]);
 	});
 });
