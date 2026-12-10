@@ -40,6 +40,43 @@ export const MUSIC_TRACKS = [
 		licence: "CC BY 4.0",
 		licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
 	},
+	// #1036
+	{
+		id: "spaceCity",
+		title: "Space City",
+		author: "MintoDog",
+		file: "space-city.ogg",
+		url: "https://opengameart.org/content/space-city",
+		licence: "CC0 1.0",
+		licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+	},
+	{
+		id: "hyperton",
+		title: "Hyperton",
+		author: "Sudocolon",
+		file: "hyperton.ogg",
+		url: "https://opengameart.org/content/hyperton",
+		licence: "CC0 1.0",
+		licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+	},
+	{
+		id: "synthWave",
+		title: "Synth Wave",
+		author: "Pro Sensory",
+		file: "synth-wave.ogg",
+		url: "https://opengameart.org/content/synth-wave",
+		licence: "CC0 1.0",
+		licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+	},
+	{
+		id: "retroracingMenu",
+		title: "Retroracing Menu (Synthwave)",
+		author: "Bogart VGM",
+		file: "retroracing-menu.ogg",
+		url: "https://opengameart.org/content/retroracing-menu-synthwave",
+		licence: "CC BY 4.0",
+		licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+	},
 ] as const;
 
 export type MusicTrack = (typeof MUSIC_TRACKS)[number];
