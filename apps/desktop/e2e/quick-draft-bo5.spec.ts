@@ -48,6 +48,47 @@ async function expectMatchupsOnOneLine(page: Page) {
 	}
 }
 
+/**
+ * Each kill of the log (#1272) reads «29:03 [role][champion] Killer [kill]
+ * [role][champion] Victim» on one line at 1280×720 and 1366×768, inside its
+ * event; what the kill meant (multikill, shutdown) may follow below.
+ */
+async function expectKillsOnOneLine(page: Page) {
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
+	]) {
+		await page.setViewportSize(size);
+		const lines = page.locator("[data-kill] > p:first-child");
+		await expect(lines.first()).toBeVisible();
+		const found = await lines.evaluateAll((items) =>
+			items.map((line) => {
+				const parts = [
+					...line.querySelectorAll(":scope > :not(strong):not(.sr-only)"),
+				].map((child) => child.getBoundingClientRect());
+				const top = Math.min(...parts.map((part) => part.top));
+				const bottom = Math.max(...parts.map((part) => part.bottom));
+				const tallest = Math.max(...parts.map((part) => part.height));
+				const right = Math.max(...parts.map((part) => part.right));
+				const row = line.closest("li")?.getBoundingClientRect();
+				return {
+					lines: bottom - top <= tallest + 1 ? 1 : 2,
+					inside: !row || right <= row.right + 1 ? true : right - row.right,
+				};
+			}),
+		);
+		expect(found.length).toBeGreaterThan(0);
+		for (const line of found)
+			expect(line, `kill line at ${size.width}px`).toEqual({
+				lines: 1,
+				inside: true,
+			});
+		await page.screenshot({
+			path: test.info().outputPath(`kills-${size.width}.png`),
+		});
+	}
+}
+
 test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
 test("E1: plays a Bo5 against the AI from setup to the series result", async ({
@@ -75,7 +116,10 @@ test("E1: plays a Bo5 against the AI from setup to the series result", async ({
 			).toBeHidden();
 		}
 		if (screen === "roles") await expect(flags.first()).toBeVisible();
-		if (screen === "match") await expectMatchupsOnOneLine(appWindow);
+		if (screen === "match") {
+			await expectMatchupsOnOneLine(appWindow);
+			await expectKillsOnOneLine(appWindow);
+		}
 		if (screen === "game-result")
 			// #1079: the result names each player, with no flag; nationality is
 			// still checked in the draft and roles screens above.
