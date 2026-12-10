@@ -1,5 +1,7 @@
 {
-	"ai": ["packages/core/ai/**/*.ts"],
+	"ai-a": ["packages/core/ai/[a-k]*.ts"],
+	"ai-b": ["packages/core/ai/[l-z]*.ts"],
+	"ai-components": ["packages/core/ai/components/**/*.ts"],
 	"draft": [
 		"packages/core/draft/**/*.ts",
 		"packages/core/draft-rules/**/*.ts",
@@ -15,10 +17,6 @@
 	"match-c": ["packages/core/match/[q-z]*.ts"],
 	"match-contests": ["packages/core/match/contests/**/*.ts"],
 	"match-composition": ["packages/core/match/composition/**/*.ts"],
-	"calibration": [
-		"packages/core/match/calibration/**/*.ts",
-		"packages/core/calibration/**/*.ts"
-	],
 	"competition-a": ["packages/core/competition/[a-g]*.ts"],
 	"competition-b": [
 		"packages/core/competition/[h-r]*.ts",
@@ -34,6 +32,8 @@
 		"packages/core/server/**/*.ts",
 		"packages/core/rng/**/*.ts",
 		"packages/core/math/**/*.ts",
-		"packages/core/*.ts"
+		"packages/core/*.ts",
+		"packages/core/match/calibration/**/*.ts",
+		"packages/core/calibration/**/*.ts"
 	]
 }

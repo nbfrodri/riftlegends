@@ -74,7 +74,10 @@
 ### Mutación
 
 - El [workflow manual de mutación](../../.github/workflows/mutation.yml) ejecuta Stryker al cerrar cada fase sobre tres ámbitos (entrada `scope` para lanzar uno solo). En local se usa `pnpm mutation` para `packages/core` entero, `pnpm mutation stryker.persistence.config.mjs` para persistencia y `pnpm mutation stryker.core-host.config.mjs` para el host.
-- **El núcleo va en trozos (#1252):** con 17.230 mutantes, un solo job no termina en las 6 h que da GitHub (en 5 h 40 min probó 2.790). `stryker.core-shards.json` lo reparte por directorios y letras en 14 jobs en paralelo, cada uno con su `break` del 70 %; `CORE_SHARD=<nombre> pnpm mutation stryker.core-shard.config.mjs` lanza uno en local. Un test de guarda (`mutation-shards.test.ts`) exige que cada fichero del núcleo esté en un solo trozo. No se excluye nada ni se activa `ignoreStatic`.
+- **El núcleo va en trozos (#1252):** con 17.230 mutantes, un solo job no termina en las 6 h que da GitHub (en 5 h 40 min probó 2.790). `stryker.core-shards.json` lo reparte por directorios y letras en 15 jobs en paralelo; `CORE_SHARD=<nombre> pnpm mutation stryker.core-shard.config.mjs` lanza uno en local y la entrada `shards` del workflow relanza solo los que se nombren. Un test de guarda (`mutation-shards.test.ts`) exige que cada fichero del núcleo esté en un solo trozo. No se excluye nada ni se activa `ignoreStatic`.
+  - **El `break` es del núcleo entero, no de cada trozo:** el job «Mutation (core score)» suma los informes con `scripts/mutation-score.mjs` y falla por debajo del 70 % o si falta el informe de algún trozo (cancelado o fallido). Con `shards` solo informa, porque la suma es parcial.
+  - **El apoyo de la calibración va en `support`:** sus tests están fuera de la mutación, así que solo, sin ningún test, Stryker se para (`No tests were executed`). Dentro de `support` cuenta como sin cubrir.
+  - **`ai` va en tres trozos** (`ai-a`, `ai-b`, `ai-components`): entero, a unos 2,4 mutantes por minuto, alcanzó el límite del job con 873 de 1.226 probados (hacían falta unas 8 h 15 min). Subir el límite no sirve: 6 h es el máximo de GitHub.
 - **Umbral por ámbito:** `break` en 70 % y objetivo de 80 %. Los mutantes que sobreviven se revisan y se cubren o se justifican.
 - **Ejecuciones del núcleo:**
 
