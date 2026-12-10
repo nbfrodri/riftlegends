@@ -95,6 +95,18 @@
 			"elder": {
 				"games": 156,
 				"bp": 906
+			},
+			"dragonWait": {
+				"first": {
+					"taken": 1720,
+					"upSeconds": 301149,
+					"perMinuteBp": 2901
+				},
+				"later": {
+					"taken": 6068,
+					"upSeconds": 291447,
+					"perMinuteBp": 7133
+				}
 			}
 		},
 		"k44": [

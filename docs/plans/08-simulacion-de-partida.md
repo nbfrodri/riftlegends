@@ -535,7 +535,7 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 | --- | --- | --- | ---: |
 | Engage / wombo | Poke / asedio | Pelea y objetivo. La entrada cierra la distancia antes del desgaste. | 4,5 |
 | Poke / asedio | Front-to-back | Objetivo y asedio. El alcance desgasta la primera línea antes de una pelea. | 3 |
-| Front-to-back | Engage / wombo | Pelea y objetivo. La primera línea y la protección frenan la iniciación. | 3 |
+| Front-to-back | Engage / wombo | Pelea y objetivo. La primera línea y la protección frenan la iniciación. | 1,5 (3 hasta el [plan 41](41-escala-de-composiciones.md)) |
 | Front-to-back | Dive | Pelea. El protector cubre al carry, con más efecto si dos aliados aportan `peel`, `disengage` o `enchanter`. | 2 con un protector, 4 con dos o más |
 | Dive | Poke / asedio | Pelea. Varios atacantes alcanzan la retaguardia de largo alcance. | 3 |
 | Split 1-3-1 | Engage / wombo, front-to-back o poke / asedio | Asedio. Obliga al rival a dividirse. Vale cero si el top y el mid rivales pueden cubrir ambos laterales con `duel` o `splitpush`. | 3 |
@@ -544,7 +544,7 @@ Cada fila indica qué identidad recibe ventaja y por qué. Las demás parejas y 
 | Tempo temprano | Escalado tardío | Objetivo y asedio en fase temprana. Los primeros picos abren la disputa antes de que escale el rival. | 4 |
 | Escalado tardío | Tempo temprano | Objetivo y asedio en fase tardía. Los picos tardíos toman el relevo. El cruce es neutro en fase media. | 4 |
 
-**Cruce (`compIdentity`).** Dar peso 100 % a la principal si está sola y repartir 75 % y 25 % si hay secundaria. Ponderar cada cruce por el producto de los pesos propios y rivales. Aplicar la fila de baja visión también si el rival completo carece de identidad. Restar la ventaja roja de la azul y acotar la magnitud a **4,5 puntos** (45.000). En draft, usar rasgos visibles y evaluar la defensa lateral cuando top y mid rivales tengan pick en la asignación legal.
+**Cruce (`compIdentity`).** Dar peso 100 % a la principal si está sola y repartir 75 % y 25 % si hay secundaria. Ponderar cada cruce por el producto de los pesos propios y rivales. Aplicar la fila de baja visión también si el rival completo carece de identidad. Restar la ventaja roja de la azul y acotar la magnitud a **4,5 puntos** (45.000). En draft, usar rasgos visibles y evaluar la defensa lateral cuando top y mid rivales tengan pick en la asignación legal. Desde el [plan 41](41-escala-de-composiciones.md), tras los topes (que siguen en puntos base) `compositionTable` multiplica el cruce por **8** (`CROSSING_SCALE`).
 
 **Coherencia (`compCoherence`).** En pelea, objetivo y asedio, cada equipo completo con identidad principal aporta **2,5 puntos** (25.000). Aplicar la diferencia entre los dos equipos. Con ambas composiciones claras o ambas sin identidad, el efecto es cero.
 
@@ -612,7 +612,8 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
   - **K16 P90 del pool real**, hasta [#1192](https://github.com/nbfrodri/riftlegends/issues/1192). En `main` ya estaba a 3 del límite y fuera en los otros dos bloques; los cruces cambian qué partida cae en el P90.
   - **K9 engage contra poke**, hasta [#1228](https://github.com/nbfrodri/riftlegends/issues/1228): −0,17 pp, una partida neta de 600. Desde #907 ya no es fallo esperado: sale del test con las demás filas nulas (abajo).
 - **K9, efecto casi nulo:** las filas suben la victoria del favorecido entre 0 y 0,5 pp. Con la escala de `edge`, 4,5 puntos mueven una disputa unos 0,4 pp. El usuario lo aceptó así el 09-12-2026 y la escala se revisa en #1228.
-- **K9 sin filas nulas en el test (#907, decisión del usuario del 09-12-2026):** con #907 el signo de dos filas cambió con una sola partida (engage contra poke pasa a +0,17 pp; split contra engage, a −0,17). Las filas que quedan entre −0,5 y +0,5 pp, hoy las 11, se apartan con `test.skip` (`NULL_UNTIL_1228`) en vez de marcarse como fallo esperado; #1228 las vuelve a comprobar. Una fila con efecto real se comprueba. Sin cambiar límites ni muestras.
+- **K9 sin filas nulas en el test (#907, decisión del usuario del 09-12-2026):** con #907 el signo de dos filas cambió con una sola partida (engage contra poke pasa a +0,17 pp; split contra engage, a −0,17). Las filas que quedan entre −0,5 y +0,5 pp, hoy las 11, se apartan con `test.skip` (`NULL_UNTIL_1228`) en vez de marcarse como fallo esperado; #1228 las vuelve a comprobar. **Resuelto en el [plan 41](41-escala-de-composiciones.md):** el cruce se multiplica por 8 y K9 pasa a sus bandas, sin `NULL_UNTIL_1228`. Una fila con efecto real se comprueba. Sin cambiar límites ni muestras.
+- **Escala de los cruces (#1228, `SIM_VERSION` 42, tres bloques frente a `main`):** K9 con las bandas del plan 41 (2.000 pares) y K59 pasan. K16, K19, K21, K35, K41 y K42 mantienen el veredicto en los cuatro pools y los tres bloques, salvo el P90 de K16 del pool empaquetado en el bloque 4000, que vuelve a la banda (20.040 a 19.985). El P90 del pool real sigue fuera (#1192). En el informe de 300 pares, K9 queda entre 0 y 5,8 pp.
 - **Resto de bandas** con el mismo veredicto que en `main`.
 
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
@@ -741,7 +742,7 @@ Ampliar `packages/core/match/calibration` sobre las **1.000 semillas** actuales 
 | K6 · Bajas y participación | Media por rol a 3,5 pp o menos de la cuota de bajas observada y a 6 pp o menos de KP (ensanchado de forma provisional en #361; antes 3 y 5). Cada extremo P10/P90 a 6 y 9 pp (antes 8), respectivamente. Asistencias por baja entre 2,0 y 2,6 de media por equipo-partida (referencia observada 2,28 en 4.743 equipos). |
 | K7 · Daño y oro | El oro de cada rol sale de su propio libro (suma de fuentes). Medias por rol dentro de 2 pp (daño) y 1,5 pp (oro). Extremos P10/P90 dentro de 4 y 2 pp. Comparar apoyo mago y de utilidad con semillas emparejadas e igual actuación de base. |
 | K8 · Nota (en verde en los cuatro pools desde #348) | En cada pool equilibrado, media por rol de 56 a 64 y distancia entre medias de hasta 5 puntos de nota. Mantener R3 como prueba controlada de mérito individual. |
-| K9 · Cruces de identidades | 600 pares de partidas equilibradas por fila aplicable (300 por lado favorecido). Dentro de cada par, comparar la fila activa con la misma semilla y alineaciones con esa fila a cero en `edge`. Mantener su uso en el selector para aislar el efecto de puntuación. La tasa de victoria del equipo favorecido sube entre 0 y 10 pp. Medir las dos ventanas de tempo y escalado por separado. C7 exige la ventaja en la disputa al cumplirse la fase y las condiciones. |
+| K9 · Cruces de identidades | Desde el [plan 41](41-escala-de-composiciones.md#43-bandas-de-k9): 2.000 pares por fila (1.000 por lado favorecido); en cada par, la fila activa frente a la misma semilla y alineaciones con esa fila a cero en `edge`. Suelo de 0,5 pp en las filas que miden 1,5 pp o más y de 0 en el resto; techo del pro donde lo hay (front-to-back contra engage 1,7; contra dive con dos protectores 6,4) y 10 pp en las demás. Pick contra ciego y tempo contra escalado quedan fuera. K59 compara con los drafts pro |
 | K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Engage inicia **3–7** peleas 5v5 y al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
 | K11 · Totales de partida | Mantener K1–K9 en sus muestras, incluida la mediana de bajas de K3 (**15–30**). En las muestras de 1.000 partidas por pool, añadir medianas de **8–15** torres (incluidas las del nexo) y **3–6** dragones (elder aparte). Las bandas nuevas son estimaciones para calibrar. |
 | K12 · Ventaja en disputa (#339) | 600 pares de disputas equilibradas por grupo, con 300 por lado, misma semilla y una definitiva relevante lista frente a la misma en recarga. La tasa de victorias sube **0–4 pp** en el plan equilibrado y **0–6 pp** en engage / wombo. En situaciones sin saturación, la ventaja calculada es positiva y mayor para su iniciación. Bandas estimadas. |
@@ -1847,3 +1848,128 @@ El resto de las bandas de `pnpm calibrate:match` se mueve menos de 0,5 pp (K16, 
 Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min y eso tapaba que el sim toma los dragones antes que el pro (K35, primer dragón P50, ya es fallo esperado). Con la regla del parche, el alma llega 2,5 min antes que en el pro y la partida sigue más tiempo tras ella.
 
 **Decisión del usuario (08-12):** se mantiene la regla del parche. K35 anciano (pool real) pasa a `test.fails`, sin tocar su límite, hasta [#1197](https://github.com/nbfrodri/riftlegends/issues/1197) (los dragones no siempre se disputan al salir, la causa) y la cadena de dragones (#910 a #912). K6 participación del top P10 (pool real) estaba en el escalón de 1/11 de su límite: con 1.000 partidas daba 9,09 frente a 9 y con 4.000 da 7,7, así que se mide con las 4.000, como K2 P95, K5, K16, K18, K19, K21 y K35.
+
+### Dragón sin pelea (#1197, 09-12-2026)
+
+Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197). Cada minuto que un dragón está vivo, su disputa empieza con la probabilidad de las timelines pro (`timelines.json`, K35 `dragonWait`): **29,01 %** el primero y **71,33 %** los siguientes, en proporción a los segundos vivo de ese minuto y con el aumento por definitivas listas del barón (#339). Si no empieza, el dragón sigue en su foso. `SIM_VERSION` **43** (sobre #1228); goldens y fixtures neutros regenerados. Las reglas no cambian, así que no hay migración.
+
+**Antes y después, medido sobre la base anterior** (`SIM_VERSION` 36, antes de los pasos de la cadena fusionados después; 4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real). La medida sobre #1228 va debajo de la tabla:
+
+| Medida | Límite | Antes | Después |
+| --- | --- | --- | --- |
+| K35 primer dragón P50 (s) | pro 437 ± 60 | 329 / 330 / 329 / 329 | 422 / 422 / 418 / 418 |
+| K35 primer dragón P90 (s) | pro 659 ± 120 | 353 / 353 / 353 / 353 | 688 / 687 / 651 / 654 |
+| K35 partidas con alma (%) | 47,8 ± 8 | 55,0 / 54,8 / 53,6 / 52,1 | 36,8 / 36,4 / 35,7 / 35,7 `!` (fallo esperado) |
+| K35 partidas con anciano (%) | 9,1 ± 8 | 27,9 / 27,5 / 25,8 / 23,6 `!` | 13,9 / 14,3 / 13,3 / 12,7 |
+| K2 mediana / P95 (min) | 28 a 34 / ≤ 45 | 31 / 31 / 30 / 30 y 44 / 44 / 43 / 42 | 31 / 31 / 31 / 30 y 44 / 44 / 44 / 43 |
+| K16 ventaja del ganador, P90 | ≤ 20.000 | 19.625 / 19.728 / 19.563 / 19.617 | 19.647 / 19.699 / 19.749 / 19.961 |
+| K16 ventaja del ganador, P10 | ≥ 2.000 | 2.156 / 2.255 / 2.387 / 2.635 | 2.521 / 2.696 / 2.851 / 2.844 |
+| K20 margen 1 / 2 / 3+ (%, real) | pro ± 10 | 30,0 / 61,0 / 78,8 | 31,9 / 62,9 / 79,8 |
+| K21 cierre tras ace (%) | ≤ 73,8 | 71,9 / 71,0 / 72,1 / 73,2 | 70,5 / 70,4 / 70,7 / 70,6 |
+| K21 3+ muertos al final (%) | ≥ 69,1 | 72,5 / 72,5 / 73,3 / 76,6 | 72,2 / 72,4 / 74,3 / 76,1 |
+
+El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve menos de 2 pp y sigue en banda. K35 primer dragón P50 y P90 y K35 anciano dejan de ser `test.fails`; K35 primer barón sigue igual.
+
+**Sobre #1228 (`SIM_VERSION` 43, tres bloques frente a `main`, [run](https://github.com/nbfrodri/riftlegends/actions/runs/48540809788)):** mismo veredicto. K35 anciano entra en banda en los cuatro pools y los tres bloques (de 24,7–28,2 % a 13,4–15,2 %) y K35 alma sale (de 53,6–56,5 % a 35,6–38,9 %; fallo esperado hasta #911). El P90 de K16 vuelve a la banda en los pools que estaban fuera, salvo el real (#1192). En el informe de 300 pares, K9 tempo contra escalado (fila sin banda) baja a −0,17 pp en el bloque 0: una partida neta. El resto, igual. K8 no está en el informe: con #1197 sola, la nota del pool real se separa 5,08 puntos (límite 5) y K8 falla; por eso #1197 se fusiona junto con #410, que la deja en 4,1 ([víctimas de la línea inferior](#víctimas-de-la-línea-inferior-por-rol-410-09-12-2026)).
+
+**Anciano tomado al salir** (objetivo del issue: bajar del 92 % hacia el 57 % pro): no se mide en este paso. La disputa sin pelea solo cambia el dragón; el anciano conserva la tirada «sin pelea» del barón. Queda para la cadena de dragones (#910 a #912). El reparto lineal de los minutos parciales y las tomas tras pelea contadas dos veces van en [#1347](https://github.com/nbfrodri/riftlegends/issues/1347).
+
+**Por qué cae el alma** (pool real, 4.000 partidas, frente a las 1.721 timelines pro; medido sobre la base anterior):
+
+| Medida | Antes | Después | Pro |
+| --- | --- | --- | --- |
+| Dragones por partida hasta el alma (4 / 5 / 6) | 38 / 40 / 18 % | 45 / 29 / 9 % | 42 / 32 / 12 % |
+| Minuto del alma (P10 / P50 / P90) | 20:55 / 25:58 / 30:59 | 22:41 / 28:29 / 36:16 | 23:12 / 28:37 / 36:09 |
+| Dragones del ganador de la partida | 55 % | 58 % | 68 % |
+| Dragón para el mismo equipo que el anterior | 53 % | 52 % | 60 % |
+
+El sim ya toma tantos dragones como el pro y al mismo ritmo, pero los reparte más entre los dos equipos, así que menos partidas llegan al alma. Antes lo tapaba tomándolos antes. **Decisión del usuario (09-12):** K35 alma (los cuatro pools) pasa a `test.fails`, sin tocar su límite, hasta el efecto de cada dragón y del alma ([#911](https://github.com/nbfrodri/riftlegends/issues/911)).
+
+**Tres bloques de semillas** (4.000 partidas cada uno; control / packaged / real-champions / real; el bloque 0 es el de los tests):
+
+| Medida | Bloque | Antes | Después |
+| --- | --- | --- | --- |
+| K35 primer dragón P50 (s) | 0 | 329 en los cuatro | 422 / 422 / 418 / 418 |
+| | 4.000 | 330 en los cuatro | 426 / 426 / 419 / 420 |
+| | 8.000 | 329 en los cuatro | 418 / 418 / 414 / 414 |
+| K35 anciano (%) | 0 | 27,9 / 27,5 / 25,8 / 23,6 | 13,9 / 14,3 / 13,3 / 12,7 |
+| | 4.000 | 26,9 / 26,4 / 24,9 / 23,5 | 14,0 / 14,1 / 13,3 / 12,5 |
+| | 8.000 | 26,7 / 26,4 / 24,3 / 23,8 | 15,1 / 14,6 / 14,1 / 13,0 |
+| K35 alma (%) | 0 | 55,0 / 54,8 / 53,6 / 52,1 | 36,8 / 36,4 / 35,7 / 35,7 |
+| | 4.000 | 55,8 / 55,9 / 53,6 / 52,2 | 36,0 / 36,6 / 35,4 / 34,3 |
+| | 8.000 | 56,1 / 55,4 / 54,1 / 53,5 | 37,8 / 37,5 / 36,1 / 35,8 |
+| K16 P90 | 4.000 | 20.044 / 20.096 / 20.477 / 20.915 | 19.616 / 19.596 / 20.032 / 20.495 |
+| | 8.000 | 19.797 / 19.743 / 20.273 / 20.349 | 19.941 / 19.933 / 19.844 / 20.299 |
+| K16 P10 | 4.000 | 2.353 / 2.426 / 2.645 / 2.434 | 1.926 / 2.138 / 2.337 / 2.281 |
+| K21 cierre tras ace | 8.000 | 71,7 / 70,8 / 74,4 / 72,4 | 70,1 / 71,0 / 71,4 / 70,5 |
+
+El test de calibración completo pasa entero en el bloque 0. En los bloques 4.000 y 8.000, frente a `main` en los mismos bloques:
+
+- **Entran en banda:** K16 P90 en control y packaged (4.000) y en real-champions (8.000), y K21 «cierre tras ace» en real-champions (8.000).
+- **Salen, en el borde:** K16 P10 en control (4.000; 1.926 frente a 2.000), K6 cuota de bajas de la jungla P10 en real-champions (8.000; 7,69 frente a 7,5) y K5 en el real (8.000; azul gana el 49,5 %, suelo 50).
+- **Igual que en `main`:** K18 (4.000) y K6 cuota del mid P90 en control (4.000), K16 P90 en real-champions (4.000) y en real (los dos bloques) y K6 jungla P10 en real (8.000). K25 «al menos un shutdown en el 90 % de las partidas» llega a su banda en el real del bloque 4.000, pero sigue siendo fallo esperado en el 0.
+
+### Víctimas de la línea inferior por rol (#410, 09-12-2026)
+
+En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
+
+| Pieza | Valor |
+| --- | --- |
+| Pesos | ADC 2.271 y apoyo 2.589: sus muertes pro antes del 14:00 (Leaguepedia, 1.721 timelines de Riot de 2026). El apoyo muere en el 53 % de las bajas. En toda la partida el reparto es casi el mismo (12.538 y 14.451, 4.756 equipos) |
+| Quién puede morir | Solo un vivo. Con el ADC muerto puede morir el apoyo; antes no había baja |
+| Azar | Ámbito nuevo `matchVictim = 12` (semilla, game, minuto, disputa, evento y baja). Las tiradas de la disputa y de la atribución no cambian |
+| Banda K6 de muertes | Cuota media de las muertes del equipo por rol a 3,5 pp o menos del pro, como la de bajas. Pro (4.756 equipos de 2026): top 20,25, jungla 21,28, mid 18,68, ADC 18,43, apoyo 21,35 |
+| Nota | Todas las referencias (el 60) refijadas con el método de #348 (800 partidas de los pools real y de control), decisión del usuario del 09-12, sobre la base de entonces (`SIM_VERSION` 36); ver la tabla de abajo. Sobre #1197 no se refijan: K8 se cumple y no se ajusta a una semilla (decisión del usuario del 10-12). La visión conserva la media pro (decisión del 25-11) |
+| Versión | `SIM_VERSION` 43, en el mismo PR que #1197 (decisión del usuario del 10-12: #1197 sola rompía K8 en el pool real) |
+
+**Cuota de muertes por rol** (1.000 partidas, bloque 0; control / packaged / real-champions / real; pro entre paréntesis). Antes es #1197 sola:
+
+| Rol | Antes | Después |
+| --- | --- | --- |
+| ADC (18,43) | 24,5 / 24,8 / 24,6 / 24,4 | 18,8 / 19,1 / 19,0 / 18,9 |
+| Apoyo (21,35) | 13,0 / 13,1 / 13,3 / 13,5 | 18,9 / 19,0 / 19,1 / 19,1 |
+| Top (20,25) | 25,1 / 24,4 / 24,2 / 24,2 | 25,0 / 24,4 / 24,2 / 24,2 |
+| Jungla (21,28) | 13,3 / 13,5 / 13,6 / 13,8 | 13,3 / 13,4 / 13,6 / 13,8 |
+| Mid (18,68) | 24,1 / 24,2 / 24,2 / 24,1 | 24,0 / 24,1 / 24,2 / 24,1 |
+
+**Pendiente.** Top, jungla y mid quedan fuera de la banda de muertes (`test.fails`, aprobado por el usuario el 09-12; el tope de fallos esperados sube de 15 a 16, aprobado el 10-12) hasta [#1227](https://github.com/nbfrodri/riftlegends/issues/1227): el jungla solo muere en peleas, donde las víctimas se sortean por igual, y top y mid además en su duelo y en los ganks.
+
+**Referencias de la nota** (método de #348: la media de la simulación puntúa 60 en cada métrica; 800 partidas de los pools real y de control; medidas sobre la base de `SIM_VERSION` 36). Las de muertes del apoyo y la jungla seguían en lo que se moría en #348 (1,1 por 30 min; hoy 2,55 y 1,81). #1132 rehace las de daño en otra rama:
+
+| Rol | Métrica | Antes | Después |
+| --- | --- | ---: | ---: |
+| Top | Daño | 2.215 | 2.252 |
+| Top | Presión | 4.675 | 4.479 |
+| Top | Muertes | 325 | 427 |
+| Jungla | KP | 6.490 | 6.683 |
+| Jungla | Objetivos | 4.600 | 4.472 |
+| Jungla | Muertes | 105 | 196 |
+| Mid | Daño | 2.425 | 2.430 |
+| Mid | Bajas | 1.789 | 1.780 |
+| Mid | Muertes | 315 | 415 |
+| ADC | Daño | 2.615 | 2.614 |
+| ADC | Bajas | 2.598 | 2.636 |
+| ADC | Muertes | 300 | 269 |
+| Apoyo | KP | 6.630 | 6.270 |
+| Apoyo | Asistencias | 565 | 817 |
+| Apoyo | Muertes | 110 | 338 |
+
+**K8** (1.000 partidas, bloque 0; nota media de top / jungla / mid / ADC / apoyo; distancia, límite 5). Antes es #1197 sola, con las referencias de `main`; en `main` los cuatro pools cumplen, y #1197 sola deja el real en 5,1 (fallo):
+
+| Pool | Antes | Después |
+| --- | --- | --- |
+| control | 58,8 / 57,0 / 58,4 / 57,1 / 57,1 (1,9) | 61,0 / 58,5 / 60,6 / 59,5 / 58,1 (2,8) |
+| packaged | 57,2 / 57,8 / 56,4 / 59,1 / 57,4 (2,7) | 59,3 / 59,4 / 58,5 / 61,5 / 58,3 (3,1) |
+| real-champions | 56,6 / 57,6 / 57,9 / 59,0 / 57,6 (2,4) | 58,7 / 59,1 / 60,0 / 61,4 / 58,6 (2,8) |
+| real | 56,1 / 58,4 / 57,3 / 58,6 / 61,2 (5,1) | 58,2 / 59,9 / 59,4 / 61,0 / 62,3 (4,1) |
+
+**Calibración en tres bloques** (4.000 partidas por pool; semillas 0, 4.000 y 8.000; #1197 sola frente a #1197 con #410; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48544054676)). Mismo veredicto en cada banda salvo:
+
+- **K6 cuota de bajas del mid, P90, pool control:** de 6,3 a 6,6 en el bloque 0 y de 5,5 a 6,6 en el 8.000 (límite 6,5). Es el informe de 4.000 partidas; el test, con 1.000, pasa. `main` antes de #1197 ya daba 6,6 en el bloque 0. Aceptado por el usuario el 10-12 sin tocar la banda; el reparto por rol es de [#1227](https://github.com/nbfrodri/riftlegends/issues/1227).
+- **K9 tempo contra escalado** (fila sin banda, informe de 300 pares): vuelve de −0,17 a 0,00 en el bloque 0.
+
+**Las dos juntas frente a `main`** (`SIM_VERSION` 43; [run](https://github.com/nbfrodri/riftlegends/actions/runs/48552534496)): K35 anciano entra en banda en los cuatro pools y los tres bloques (13,3–15,2 %); K35 alma sale (35,3–38,7 %, fallo esperado hasta #911); el P90 de K16 vuelve a la banda en los tres casos de pool y bloque que estaban fuera, salvo el pool real (#1192); K6 cuota de bajas del mid P90, control, sale en el bloque 8.000 (6,6, aceptado arriba). K8 en local, bloque 0: los cuatro pools cumplen. El resto, igual.
+
+**K6 cuota de bajas de la jungla, P10, con 4.000 partidas** (decisión del usuario del 10-12, como la participación del top P10 en #905): con #1197, en el pool packaged y 1.000 partidas, el P10 cae en un escalón de 1/13 de las bajas del equipo (7,69 frente al límite de 7,5); con las 4.000 da de 6,7 a 7,1 en los tres bloques. El límite no cambia; solo la muestra, que crece.
+
+**K18 quién hace los pentakills, con 12.000 partidas** (decisión del usuario del 10-12, misma regla): hay unos 70 pentakills por 4.000 partidas, así que la cuota del ADC tiene un error típico de unos 6 puntos y las semillas decidían su veredicto cerca de 0,5. En el pool control, #1197 la dejaba en 0,486 (35 de 72; `main`, 0,529) y `main` mismo daba 0,452 en el bloque 4.000; con los tres bloques, 0,504 (`main`, 0,516). La cuota del ADC (0,5 a 0,9) y la del apoyo (hasta 0,05) se miden con las 12.000 partidas de los tres bloques en `pentakills.test.ts`, que juega las partidas sin el resto de la muestra. Los pentakills por partida siguen con 4.000. Mismos límites.
