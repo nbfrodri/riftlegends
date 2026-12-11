@@ -234,3 +234,31 @@ describe("assistants by the pro assistants' role (#1396)", () => {
 		},
 	);
 });
+
+describe("how many assist, as in the pros' plays (#1396)", () => {
+	// E0's kills of hunts and fights by number of assistants, none to four
+	// (`timelines.json`, `variety.assistCounts`): with the four others up, the
+	// shares match within 1.5 points.
+	const counts = timelines.variety.assistCounts;
+	const cases: readonly [string, Engagement, readonly number[]][] = [
+		["hunt", { kind: "hunt" }, counts.hunt],
+		["skirmish", { kind: "skirmish" }, counts.fight],
+		["teamfight", { kind: "teamfight" }, counts.fight],
+	];
+
+	it.each(cases)("a %s", (_, engagement, pro) => {
+		const tally = [0, 0, 0, 0, 0];
+		const kills = 20_000;
+		for (let kill = 0; kill < kills; kill++) {
+			const { assists } = attribute(state(), "blue", engagement, at(kill, 40));
+			tally[assists.length] = (tally[assists.length] ?? 0) + 1;
+		}
+		const total = pro.reduce((sum, n) => sum + n, 0);
+		pro.forEach((n, many) => {
+			const share = ((tally[many] ?? 0) * 100) / kills;
+			const expected = (n * 100) / total;
+			expect(share, `${many} assistants`).toBeGreaterThan(expected - 1.5);
+			expect(share, `${many} assistants`).toBeLessThan(expected + 1.5);
+		});
+	});
+});
