@@ -1,6 +1,6 @@
 # Plan 12 — Formatos de competición y Swiss propio
 
-- **Estado:** hecho en lo esencial; aprobado (24-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-24-11-2026). Abierto: #584 (rendimiento de un día).
+- **Estado:** hecho; aprobado (24-11-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-24-11-2026).
 - **Fase:** 4 · Competición ([plan general](00-plan-general.md#fase-4--competición)).
 
 ## 1. Objetivo y alcance
