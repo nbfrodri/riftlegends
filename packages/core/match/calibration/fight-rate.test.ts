@@ -88,9 +88,14 @@ const games = lazy(() =>
 			scenario(0, seed, "real"),
 			MATCH_CONTESTS,
 		);
+		const firsts = new Map<Side, number>();
+		for (const e of events)
+			if (e.kind === "inhibitor" && !firsts.has(e.side))
+				firsts.set(e.side, second(e));
 		return {
 			...fightStarts(events),
 			buffed: buffedFirstInhibitors(state, events),
+			firsts: [...firsts.values()],
 		};
 	}),
 );
@@ -128,6 +133,24 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 		expect(leads.length).toBeGreaterThan(100);
 		const variance =
 			(pro * (1 - pro)) / leads.length + (pro * (1 - pro)) / proTotal;
+		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
+			16 * variance,
+		);
+	}, 600_000);
+
+	it("each team's first inhibitor falls before 25:00 as often as with the pros (K19)", () => {
+		const firsts = games().flatMap((game) => game.firsts);
+		const { taken } = plays.firstInhibitorMinutes;
+		const early = taken.slice(0, 5).reduce((sum, n) => sum + n, 0);
+		const total = [
+			...plays.firstInhibitors.baron,
+			...plays.firstInhibitors.other,
+		].reduce((sum, n) => sum + n, 0);
+		const pro = early / total;
+		const mine = firsts.filter((at) => at < 1500).length / firsts.length;
+		expect(firsts.length).toBeGreaterThan(300);
+		const variance =
+			(pro * (1 - pro)) / firsts.length + (pro * (1 - pro)) / total;
 		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
 			16 * variance,
 		);
