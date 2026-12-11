@@ -368,7 +368,38 @@ export function proPlays(
 		...deathPacing(games),
 		fightRate: fightRate(games),
 		firstInhibitors: firstInhibitors(games),
+		firstInhibitorMinutes: firstInhibitorMinutes(games),
 	};
+}
+
+/** The minutes the first inhibitors are counted by: 20:00 to 29:59. */
+const inhibitorMinutes = { from: 20, count: 10 } as const;
+
+/**
+ * Each team's first inhibitor by the minute it fell, from 20:00 to 29:59,
+ * and the seconds played in each of those minutes over every game (K19).
+ */
+function firstInhibitorMinutes(
+	games: readonly GameDigest[],
+): RealProPlays["firstInhibitorMinutes"] {
+	const taken = Array.from({ length: inhibitorMinutes.count }, () => 0);
+	const seconds = Array.from({ length: inhibitorMinutes.count }, () => 0);
+	for (const game of games) {
+		seconds.forEach((_, index) => {
+			const start = (inhibitorMinutes.from + index) * 60;
+			seconds[index] =
+				(seconds[index] ?? 0) + Math.max(0, Math.min(60, game.end - start));
+		});
+		const seen = new Set<Team>();
+		for (const [second, kind, team] of game.objectives) {
+			if (kind !== "inhibitor" || seen.has(team)) continue;
+			seen.add(team);
+			const index = Math.floor(second / 60) - inhibitorMinutes.from;
+			if (index >= 0 && index < inhibitorMinutes.count)
+				taken[index] = (taken[index] ?? 0) + 1;
+		}
+	}
+	return { taken, seconds };
 }
 
 /** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */

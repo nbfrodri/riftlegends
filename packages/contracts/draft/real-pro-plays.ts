@@ -95,6 +95,14 @@ export const realProPlaysSchema = z.strictObject({
 	 * as many and fewer (K19).
 	 */
 	firstInhibitors: z.strictObject({ baron: order, other: order }),
+	/**
+	 * Each team's first inhibitor by the minute it fell, from 20:00 to 29:59,
+	 * and the seconds played in each of those minutes over every game (K19).
+	 */
+	firstInhibitorMinutes: z.strictObject({
+		taken: z.array(count).length(10),
+		seconds: z.array(count).length(10),
+	}),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;
