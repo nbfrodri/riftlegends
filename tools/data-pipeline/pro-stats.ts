@@ -97,9 +97,14 @@ function firstOf(
 	return digest.objectives.find(([, taken]) => taken === kind)?.[2];
 }
 
-/** The first kill with a champion as killer; an execution is no first blood (S1). */
-function firstBloodOf({ kills: [first] }: GameDigest) {
+/**
+ * The first death, when it was a kill with a champion as killer; an execution
+ * is no first blood (S1). `kills` skips deaths without a position, so its
+ * first entry only counts if it is the first death.
+ */
+function firstBloodOf({ deaths: [death], kills: [first] }: GameDigest) {
 	if (!first || first[2] === 0) return null;
+	if (first[0] !== death?.[0] || first[1] !== death[1]) return null;
 	const [, , killer, assists] = first;
 	return { killer, assists };
 }

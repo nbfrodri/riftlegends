@@ -451,9 +451,39 @@ test("S1: an execution is no first blood, for the team or its players", () => {
 	expect(rows.players.every((row) => row.firstBloodAssists === 0)).toBe(true);
 });
 
+test("S1: a first death without a position leaves the game without first blood", () => {
+	// Red's top (participant 6) dies first where the timeline has no position,
+	// so `kills` starts with the second death.
+	const unplaced = digest({
+		...timelineDigest,
+		deaths: [
+			[150, 6],
+			[200, 8],
+		],
+		kills: [kill(200, 8, 3, [2])],
+	});
+	const rows = proStatRows(
+		[{ id: "LCK-1", league: "LCK", digest: unplaced }],
+		[lck],
+	);
+	expect(rows.teams.map((row) => row.firstBloods)).toEqual([0, 0]);
+	expect(
+		rows.players.some(
+			(row) => row.firstBloodKills > 0 || row.firstBloodAssists > 0,
+		),
+	).toBe(false);
+});
+
 test("D4: solo kills are the digest's kills without assistants; the first kill is the first blood", () => {
 	const fights = digest({
 		...timelineDigest,
+		deaths: [
+			[300, 8],
+			[400, 1],
+			[500, 2],
+			[600, 3],
+			[700, 4],
+		],
 		kills: [
 			kill(300, 8, 3, [1, 2]),
 			kill(400, 1, 6),
