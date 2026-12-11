@@ -17,7 +17,8 @@ Quien tiene prioridad elige **una** cosa: el lado del mapa (azul o rojo) o el or
 | --- | --- |
 | Primer pick | Abre el draft: picks 1, 4, 5, 8 y 9. Asegura el campeón más fuerte del parche |
 | Último pick | Cierra el draft: picks 2, 3, 6, 7 y 10. Puede responder al último pick rival con un counter |
-| Lado azul | Una ventaja pequeña: con equipos iguales, el azul gana entre el 50 y el 54 % (banda K5 del plan 08) |
+| Lado azul | Una ventaja pequeña: con equipos iguales, el azul gana entre el 50 y el 54 % (banda K5 del plan 08). Además tiene más fáciles las larvas y el heraldo |
+| Lado rojo | Tiene más fácil el dragón, como en el pro de 2026 |
 
 ## Orden de vetos y picks
 
@@ -70,6 +71,7 @@ La IA de cada equipo sale de su **coach**: su personalidad decide qué valora y 
 | Valor en mapas posteriores | En fearless, guardar un campeón fuerte para otro mapa |
 | Asegurarlo con el primer pick | Con primer pick: flex y tier S o S+ en la primera fase |
 | Counter del último pick | Con último pick: counter en su último pick y no cerrar antes una línea que el rival aún puede esconder |
+| Objetivos de su lado del mapa | El plan de objetivos que favorece su lado: en rojo, dragones (inicio fuerte, engage o dive); en azul, larvas y heraldo, con el plan de barón (fase media, poke o splitpush). No cuenta si su coach tiene el otro plan |
 | Mejores campeones del rival / Amenaza para el equipo | En los vetos: el comfort de un rival fuerte o lo que castiga su composición |
 | Efecto de la respuesta prevista | Si tu respuesta probable castiga ese pick |
 
@@ -107,7 +109,7 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 - **Lectura de la IA:** una entrada por decisión, la última arriba. «Motivos» y «En contra» con una barra de peso (alto, medio o bajo), sin cifras.
 - **Otras opciones:** lo que casi eligió («Casi empatado: pudo haberlo elegido», «Quedó fuera de su lista corta»).
 - **Respuesta que espera de ti:** el pick tuyo que intenta evitar o castigar. Si no lo haces, su cálculo falla.
-- Antes del draft, «Lado y orden» muestra el motivo de su elección («Motivo del coach: …»).
+- Antes del draft, «Lado y orden» muestra el motivo de su elección («Motivo del coach: …»). Un coach con plan de objetivos prefiere el lado que lo favorece: el de su estrategia o, si no tiene, el de su personalidad (Inicio fuerte, dragones y lado rojo; Escalado y Líneas laterales, barón y lado azul).
 
 **Ejemplo:** el rival tiene personalidad «Veto a la estrella» y tu mid es el mejor jugador de la partida. Espera vetos a sus mains. Si su pool es corto, en fearless hard se queda sin opciones en el mapa 3: ese es el momento de elegir primer pick y asegurarle su campeón.
 

@@ -1,6 +1,7 @@
 import type { SaveFailure } from "@rift-legends/contracts";
 
 // SQLite's primary result codes (the low byte of an extended one).
+const SQLITE_BUSY = 5;
 const SQLITE_PERM = 3;
 const SQLITE_READONLY = 8;
 const SQLITE_IOERR = 10;
@@ -31,6 +32,15 @@ const system = new Map<unknown, SaveFailure>([
 	["EBUSY", "read-only"],
 ]);
 
+/** The low byte of a SQLite error's code, or `undefined` for other errors. */
+const sqliteCode = (error: unknown) => {
+	if (!(error instanceof Error) || !("errcode" in error)) return undefined;
+	return typeof error.errcode === "number" ? error.errcode & 0xff : undefined;
+};
+
+/** Whether `error` is SQLite's: another connection holds the file (#1406). */
+export const isLocked = (error: unknown) => sqliteCode(error) === SQLITE_BUSY;
+
 /**
  * The reason of an error thrown while writing a career, or `undefined` when
  * the disk is not to blame: a broken rule or a bug still throws.
@@ -38,6 +48,5 @@ const system = new Map<unknown, SaveFailure>([
 export function saveFailure(error: unknown): SaveFailure | undefined {
 	if (!(error instanceof Error) || !("code" in error)) return undefined;
 	if (error.code !== "ERR_SQLITE_ERROR") return system.get(error.code);
-	const code = "errcode" in error ? error.errcode : undefined;
-	return typeof code === "number" ? sqlite.get(code & 0xff) : undefined;
+	return sqlite.get(sqliteCode(error));
 }

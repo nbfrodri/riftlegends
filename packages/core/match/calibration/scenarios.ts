@@ -19,6 +19,7 @@ import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
+import { pitCounts } from "./sides";
 import {
 	deathTimes,
 	fightOutcomes,
@@ -179,10 +180,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const setup = scenario(edge, seed, pool);
 		const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
 		const at20 = { blue: 0, red: 0 };
-		for (const e of events) {
-			if (e.minute <= 20)
-				for (const s of ["blue", "red"] as const) at20[s] += e.gold[s];
-		}
+		for (const e of events.filter((e) => e.minute <= 20))
+			for (const s of ["blue", "red"] as const) at20[s] += e.gold[s];
 		const seconds = matchDuration(events.at(-1));
 		const ended = snapshots.at(-1)?.players ?? [];
 		const stats = playerStats(
@@ -202,13 +201,12 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				kills: 0,
 				deaths: 0,
 				assists: 0,
-				/** Lane trades won in the role's lane (the bot's, for the support). */
-				laneWins: 0,
+				laneWins: 0, // Lane trades won in its lane (the support: the bot's).
 				goldShare: 0,
 				damageShare: 0,
+				dpm: 0, // Damage per minute (#1132).
 				rating: 0,
-				/** Vision score per 30 minutes. */
-				vision: 0,
+				vision: 0, // Vision score per 30 minutes.
 				csPerMinute: 0, // From the map at the nexus' second (#1174).
 			};
 			const line = Object.fromEntries(
@@ -244,6 +242,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				if (!mine) throw new Error(`Missing calibration stats for ${role}`);
 				line[role].goldShare = (mine.gold / gold) * 100;
 				line[role].damageShare = (mine.damage / damage) * 100;
+				line[role].dpm = (mine.damage * 60) / seconds;
 				line[role].rating = mine.rating;
 				line[role].vision = (mine.vision * 1800) / seconds;
 				const cs = ended.find((p) => p.player === mine.player)?.cs ?? 0;
@@ -269,6 +268,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			takes: structureTakes(state, events),
 			pace: paceOf(state, events, snapshots),
 			objectives: objectiveTimes(state, events),
+			pits: pitCounts(events),
 			...fightOutcomes(state, events),
 			deaths: deathTimes(events),
 			levels: levelsAt(snapshots),

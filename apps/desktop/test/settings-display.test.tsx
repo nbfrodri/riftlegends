@@ -1,5 +1,4 @@
 import { type DisplaySettings, UI_SCALES } from "@rift-legends/contracts";
-import { TooltipProvider } from "@rift-legends/ui-kit/components/tooltip";
 import { RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -26,12 +25,11 @@ afterEach(() => {
 
 async function renderDisplay(locale = "en-US") {
 	await renderInLocale(
-		<TooltipProvider delay={0}>
-			<AssetsProvider api={fakeAssets().api}>
-				<RouterProvider router={createAppRouter("/ajustes?tab=display")} />
-			</AssetsProvider>
-		</TooltipProvider>,
+		<AssetsProvider api={fakeAssets().api}>
+			<RouterProvider router={createAppRouter("/ajustes?tab=display")} />
+		</AssetsProvider>,
 		locale,
+		{ tooltipDelay: 0 },
 	);
 	await screen.findByRole("heading", { level: 1 });
 	return userEvent.setup();

@@ -17,18 +17,25 @@ type Project = NonNullable<TestProjectInlineConfiguration["test"]> & {
 const slowWorkers = Number(process.env.RIFT_SLOW_WORKERS ?? 2);
 const root = import.meta.dirname;
 
-// DOM tests that mount the real core through the draft or season harness.
+// DOM tests that mount the real core through the draft or season harness, or
+// through the core host itself (#1304).
 const realCoreScreens = globSync("apps/desktop/test/**/*.test.tsx", {
 	cwd: root,
 })
 	.map((path) => path.replaceAll("\\", "/"))
 	.filter((path) =>
-		/from "\.\/(draft|season)-core"/.test(
+		/from "\.\/(draft|season)-core"|from "\.\.\/src\/core-host\/host"/.test(
 			readFileSync(join(root, path), "utf8"),
 		),
 	);
 
 const slow: Record<string, string[]> = {
+	"data-pipeline": [
+		// Builds the real players twice, with and without history: 1.3 s of CPU (#1461).
+		"tools/data-pipeline/content.test.ts",
+		// 50 property runs of the region styles: 0.9 s of CPU (#1461).
+		"tools/data-pipeline/region-styles.test.ts",
+	],
 	core: [
 		"packages/core/match/calibration/**/*.test.ts",
 		"packages/core/calibration/**/*.test.ts",
@@ -43,10 +50,19 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/attribution/played.test.ts",
 		// A hundred matches for the steal property (#852).
 		"packages/core/match/events.test.ts",
+		// Lane contests over 4,000 seeds per kind; 40 seeded games for the
+		// respawn timers; 150 seeds of lane contests; hundreds of property runs
+		// and 40 seeds of fights. Past 5 s with the CPU busy (#1304).
+		"packages/core/match/contests/lane.test.ts",
+		"packages/core/match/deaths.test.ts",
+		"packages/core/match/loop.test.ts",
+		"packages/core/match/presence.test.ts",
 		"packages/core/draft/properties.test.ts",
 		// Whole series and seasons checked against their own facts (plan 44).
 		"packages/core/draft/consistency.test.ts",
 		"packages/core/competition/consistency.test.ts",
+		// 80 property runs of the AI over the real content (#1304).
+		"packages/core/ai/memo.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
 		"packages/core/competition/season-replay.test.ts",
 		// A whole year played once (#429).
@@ -60,7 +76,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/saved-season.test.ts",
 		"packages/core/career/objectives-real.test.ts",
 		"packages/core/career/split-reopen.test.ts",
-		// Careers played to the end of their season (#1205).
+		// Careers played to the end of their season (#1205, #1304).
+		"packages/core/career/career-queries.test.ts",
 		"packages/core/career/career-sacking.test.ts",
 		"packages/core/career/career-season.test.ts",
 		"packages/core/career/career-objectives.test.ts",
@@ -77,6 +94,8 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/rules.test.ts",
 		// Opens a v2 and a v3 career with the real content: 2 s each on an idle Linux (#1119).
 		"packages/persistence/test/migrations.test.ts",
+		// Plays a season, saving and reopening the career after each command (#1304).
+		"packages/persistence/test/season.test.ts",
 		// Kills a career at each of its writes, over random runs of saves, copies, exports and restores (#975).
 		"packages/persistence/test/crash.test.ts",
 		// Kills a migration of each frozen career at each of its writes (#975).

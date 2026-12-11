@@ -19,9 +19,12 @@ import {
 	DEATH_SHARE,
 	KILL_SHARE,
 	PARTICIPATION,
+	PIT_SIDE_PRO,
+	PRO_DPM,
 	PRO_GOLD,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
+import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -275,6 +278,18 @@ describe.each(POOLS)(
 			expect(blue).toBeLessThanOrEqual(0.54);
 		}, 600_000);
 
+		it("K43 · the map side favours its objectives as in the pro, within 4 pp (4,000 games)", () => {
+			// Blue's edge in each pit, cleared of who is stronger: half the gap of
+			// the winner's share when blue wins and when red wins (#363).
+			const edge = sideEdge(big());
+			for (const pit of PITS) {
+				expect(
+					gap(edge[pit], PIT_SIDE_PRO[pit]),
+					`${pit}: ${edge[pit].toFixed(1)} pp, pro ${PIT_SIDE_PRO[pit]}`,
+				).toBeLessThanOrEqual(4);
+			}
+		}, 600_000);
+
 		it("K2 · games last 28–34 min at the median, 95 % reach at least minute 22", () => {
 			const minutes = even.map((g) => g.minutes);
 			expect(at(minutes, 0.5)).toBeGreaterThanOrEqual(28);
@@ -335,7 +350,10 @@ describe.each(POOLS)(
 				"assisted first blood share": () => share((p) => p.firstBloodAssisted),
 				"unassisted top or mid kills per game": () => mean((p) => p.soloKills),
 				"shutdowns per game": () => mean((p) => p.shutdowns),
-				"games with a shutdown": () => share((p) => p.shutdowns > 0),
+				// In the real pool it sits at its edge (0.899 or 0.900 of 1,000 games,
+				// #363), so it is read on the 4,000 (user, 10-12).
+				"games with a shutdown": () =>
+					rate(pool === "real" ? big() : even, (g) => g.plays.shutdowns > 0),
 				"aces per game": () => mean((p) => p.aces),
 				"games with an ace": () => share((p) => p.aces > 0),
 				"games with a streak of 5+": () => share((p) => p.topSpree >= 5),
@@ -429,8 +447,8 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
-			// Since #1197 and #410 the real pool reaches it, at its edge (90.8 %
-			// of 1,000 games); the pools of fictional champions stay at 88 %.
+			// Since #1197 and #410 the real pool reaches it, at its edge (90.1 %
+			// of 4,000 games); the pools of fictional champions stay at 88 %.
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
@@ -636,10 +654,19 @@ describe.each(POOLS)(
 			// A full minute of a role's farm is worth its pro CS per minute, so the
 			// mean is anchored to the pros by construction: this only guards that
 			// deaths and lane trades do not pull it away.
-			it.each(ROLES)("%s mean stays within 5 % of the pro one", (role) => {
-				const pro = CS_PER_MINUTE[role][0];
-				expect(gap(mean(csm(role)), pro) / pro).toBeLessThanOrEqual(0.05);
-			});
+			// Since #1227 the jungler dies like the pros and loses the camps of
+			// those minutes: 5.2–5.4 % under the pros in every pool. Expected to
+			// fail until #1389, approved by the user (10-12).
+			for (const role of ROLES)
+				bandTest(
+					`${role} mean stays within 5 % of the pro one`,
+					() => {
+						const pro = CS_PER_MINUTE[role][0];
+						return gap(mean(csm(role)), pro) / pro;
+					},
+					{ max: 0.05 },
+					role === "jungle" ? "misses" : "holds",
+				);
 
 			// What K42 really checks: the spread and the direction of each cause.
 			it.each(ROLES)("%s P10 and P90 sit inside the pro range", (role) => {
@@ -789,7 +816,7 @@ describe.each(POOLS)(
 				}
 			});
 
-			// https://github.com/nbfrodri/riftlegends/issues/320
+			// K10: https://github.com/nbfrodri/riftlegends/issues/355; K15: https://github.com/nbfrodri/riftlegends/issues/354
 			test.todo("K10 · play mix by composition");
 			test.todo("K15 · power curves and early fade");
 
@@ -909,9 +936,24 @@ describe.each(POOLS)(
 						// #1255. The pools with real champions judge kills by kind below.
 						const carryTop =
 							pool === "control" && role === "top" && !assists && i !== 2;
+						// The mid's kill share P90 in the control pool and the top's P10
+						// in the real-champions one land on a step since #1227 (6.99 and
+						// 6.67 on 1,000 games): measured on 4,000, approved by the user
+						// (10-12). The mid's is still 6.56 there: expected to fail until
+						// #1402 (user, 10-12).
+						const midP90 =
+							pool === "control" &&
+							role === "mid" &&
+							!assists &&
+							stat === "P90";
 						const large =
-							stat === "P10" &&
-							(role === "top" ? assists : role === "jungle" && !assists);
+							(stat === "P10" &&
+								(role === "top" ? assists : role === "jungle" && !assists)) ||
+							midP90 ||
+							(pool === "real-champions" &&
+								role === "top" &&
+								!assists &&
+								stat === "P10");
 						bandTest(
 							`${name} is within ${limit} pp of the pros${large ? " (4,000 games)" : ""}`,
 							() =>
@@ -920,16 +962,15 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							carryTop ? "misses" : "holds",
+							carryTop ? "misses" : midP90 ? "misses" : "holds",
 						);
 					}
 				}
 			}
 
 			// Deaths by role against the pros' mean (#410), with the limit of the
-			// kill share. The jungler only dies in fights, where victims are drawn
-			// alike, so top, jungle and mid miss it until #1227 (approved by the
-			// user, 09-12).
+			// kill share. Fight and gank victims by role close it for top, jungle
+			// and mid (#1227).
 			const dying = even
 				.flatMap((g) => g.teams)
 				.map(({ line }) => ({
@@ -948,7 +989,7 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					role === "bot" || role === "support" ? "holds" : "misses",
+					"holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
@@ -1068,6 +1109,41 @@ describe.each(POOLS)(
 			});
 		});
 
+		// K47 (#1132): damage to champions per minute of each role against the
+		// pro lines, median within 5 % and P10 and P90 within 10 %. Like the
+		// bands by kind, only the pools with real champions: the pro shares are
+		// those of their kinds, and the other pools draft fictional champions
+		// (every one a carry in the control pool).
+		describe.runIf(pool === "real" || pool === "real-champions")(
+			"K47 · damage per minute by role",
+			() => {
+				const dpm = (role: Role, games: readonly Game[] = even) =>
+					games.flatMap((g) => g.teams.map((t) => t.line[role].dpm));
+				const QUANTILES = [
+					["P10", 0.1, 10],
+					["median", 0.5, 5],
+					["P90", 0.9, 10],
+				] as const;
+				for (const role of ROLES)
+					QUANTILES.forEach(([name, share, limit], i) => {
+						const pro = PRO_DPM[role][i] as number;
+						// The top's P10 in the real pool lands on its edge since #1227
+						// (10.1 % on 1,000 games): measured on 4,000, approved by the
+						// user (10-12). It gives 10.8 % there, so the new victims move
+						// the top's damage: expected to fail until #1403 (user, 10-12).
+						const large = pool === "real" && role === "top" && name === "P10";
+						bandTest(
+							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
+							() =>
+								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
+								100,
+							{ max: limit },
+							large ? "misses" : "holds",
+						);
+					});
+			},
+		);
+
 		describe("K16 · gold lead at the end of the game", () => {
 			// On 4,000 games, since the P10 and P90 of ~260 games moved by ±1 game.
 			const lead = (g: Game) =>
@@ -1099,11 +1175,18 @@ describe.each(POOLS)(
 			// version 38 and out in the other two blocks of 4,000 seeds; the
 			// crossings of #351 move which game lands on it (20,122). Expected to
 			// fail on the real pool, approved by the user (09-12), until #1192.
+			// Since #1227 the real-champions pool goes over too (20,393 and
+			// 20,209 in two of three blocks): expected to fail until #1390,
+			// approved by the user (10-12).
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
-				pool === "real" ? "misses" : "holds",
+				pool === "real"
+					? "misses"
+					: pool === "real-champions"
+						? "misses"
+						: "holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
