@@ -145,7 +145,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | #917 | Backdoor, apagado por defecto | después de #922 y #932; antes de #918 |
 | #919 | Backdoor en la UI | después de #917 (espera a la cadena) |
 | #532 | Rendimiento con tiempos de muerte | junto a #523 |
-| #352, #364 | IA de draft: cruces, orden de pick y lado | al final, tras #350, #351 y #363 |
+| #352, #364 | IA de draft: cruces, orden de pick y lado | #364, hecho (10-12); #352, al final, tras #350, #351 y #363 |
 | #358 | UI de identidades, causas, ultis y estadísticas por rol | al final (espera a sus dependencias de simulación) |
 | #1394 | Resumen de las timelines con autor, posición, placas y larvas (plan 45, E0) | antes de #1395 |
 | #1401 | Marcas del minimapa de los tipos nuevos (plan 45) | desde #1396 |

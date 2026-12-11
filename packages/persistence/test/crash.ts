@@ -55,7 +55,7 @@ function copyTree(from: string, to: string) {
 }
 
 /** The hook: copies the armed folder, if there is one. */
-export function image() {
+function image() {
 	if (!state.root) return;
 	const dir = join(state.into, String(state.images.length));
 	copyTree(state.root, dir);
@@ -63,7 +63,7 @@ export function image() {
 }
 
 /** `run` as it is, preceded by an image. */
-export const before =
+const before =
 	<A extends unknown[], R>(run: (...args: A) => R) =>
 	(...args: A): R => {
 		image();
