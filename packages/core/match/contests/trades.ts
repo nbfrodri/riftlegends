@@ -1,6 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
-import { min } from "../../math";
+import { max, min } from "../../math";
 import { idiv } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
@@ -35,11 +35,15 @@ const CENTRE_CHANCE = exchangeChance(2 * STYLE_CENTRE, STYLE_CENTRE);
 /**
  * The tilt of the trades, per 10,000, for teams of these styles: the chance
  * that a player falls with their `aggression` (both teams together) and the
- * winner's `positioning`, over that of two teams at the centre. It is the
- * same relative change the old trade draw made (plan 45, #1396).
+ * winner's `positioning`, over that of two teams at the centre, never under
+ * zero. It is the same relative change the old trade draw made (plan 45,
+ * #1396).
  */
 function tradeTilt(aggression: number, positioning: number) {
-	return idiv(exchangeChance(aggression, positioning) * SCALE, CENTRE_CHANCE);
+	// The most passive teams against the best positioned winner put the
+	// chance under zero: nobody else falls.
+	const chance = max(0, exchangeChance(aggression, positioning));
+	return idiv(chance * SCALE, CENTRE_CHANCE);
 }
 
 /**
