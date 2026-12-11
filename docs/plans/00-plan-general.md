@@ -102,20 +102,21 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | 6 | #1471, #1474 | Bajas por equipo (K47 jungla, K25) y segundos inhibidores como el pro | Fallos esperados desde #1395 |
 | 7 | #1472 | Cuota de bajas del jungla asesino y del mid tanque (K6–K7) | Fallo esperado desde #1395 |
 | 8 | #1473 | Presión individual y de línea (K30, K31) | Fallo esperado desde #1395 |
-| 9 | #355 | Planes de juego por identidad, con K10 (absorbe #357) | Tras #1251 |
-| 10 | #354 | Curvas de poder y desgaste temprano, K15 | — |
-| 11 | #1347 | Disputa del dragón por segundos y constantes a `rules` | Antes de los tipos de dragón |
-| 12 | #910 | Orden de dragones y tipo de alma | — |
-| 13 | #911 | Efecto de cada dragón y del alma (fallo esperado K35 alma) | — |
-| 14 | #912 | Venganza del dragón | — |
-| 15 | #893 | Oro de los objetivos del parche 26.1 | Antes de la recalibración final |
-| 16 | #1254 | Primer barón y barones por partida (K35) | — |
-| 17 | #1192, #1390 | K16 y K21 fuera del bloque de semillas, juntos | Misma banda |
-| 18 | #1389, #1403 | K42 CS de la jungla y K47 daño del top | — |
-| 19 | #1255, #1402 | K6 del top y del mid y K8 en el pool control (todos carry) | — |
-| 20 | #540 | K23–K27: primera sangre, shutdowns, aces y rachas | Al final: lo mueve todo lo anterior |
-| 21 | #352 | IA de draft con los cruces (C9) | Con el modelo ya fijo; puede adelantarse tras #354 |
-| 22 | #1381 | Stryker y auditoría rotativa | Cierra la fase |
+| 9 | #1478 | Torres de calle con el ritmo pro del 15:00 al 25:00 (plan 38): placas por tramo y asedios de E3 | K66 por tramo solo en el informe (usuario, 11-12) |
+| 10 | #355 | Planes de juego por identidad, con K10 (absorbe #357) | Tras #1251 |
+| 11 | #354 | Curvas de poder y desgaste temprano, K15 | — |
+| 12 | #1347 | Disputa del dragón por segundos y constantes a `rules` | Antes de los tipos de dragón |
+| 13 | #910 | Orden de dragones y tipo de alma | — |
+| 14 | #911 | Efecto de cada dragón y del alma (fallo esperado K35 alma) | — |
+| 15 | #912 | Venganza del dragón | — |
+| 16 | #893 | Oro de los objetivos del parche 26.1 | Antes de la recalibración final |
+| 17 | #1254 | Primer barón y barones por partida (K35) | — |
+| 18 | #1192, #1390 | K16 y K21 fuera del bloque de semillas, juntos | Misma banda |
+| 19 | #1389, #1403 | K42 CS de la jungla y K47 daño del top | — |
+| 20 | #1255, #1402 | K6 del top y del mid y K8 en el pool control (todos carry) | — |
+| 21 | #540 | K23–K27: primera sangre, shutdowns, aces y rachas | Al final: lo mueve todo lo anterior |
+| 22 | #352 | IA de draft con los cruces (C9) | Con el modelo ya fijo; puede adelantarse tras #354 |
+| 23 | #1381 | Stryker y auditoría rotativa | Cierra la fase |
 
 **En paralelo** (sin `SIM_VERSION`)
 
@@ -237,7 +238,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
-| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
+| 17 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
 | 17 | Mercado, contratos y offseason | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | Scouting e información imperfecta | 7 |
@@ -250,22 +251,22 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); contratación, roles y draft delegado, en ampliaciones | 6 |
+| 30 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); contratación, roles y draft delegado, en ampliaciones | 6 |
 | 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
-| 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
+| 33 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |
 | 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (aprobado, en curso) | 3.5 y 5 |
 | 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado, en curso) | 3.5 |
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado; a la Fase 7 por el triaje del 11-12) | 7 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
-| 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
-| 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
-| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
-| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333) | 3.5 y 6 |
-| 43 | [Tipos con marca para ids, lados y unidades](43-tipos-con-marca.md) (propuesto, #1291) | Mantenimiento |
-| 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; troceado en #1394–#1401) | 3.5 |
+| 40 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
+| 41 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
+| 42 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
+| 43 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333) | 3.5 y 6 |
+| 44 | [Tipos con marca para ids, lados y unidades](43-tipos-con-marca.md) (propuesto, #1291) | Mantenimiento |
+| 46 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; troceado en #1394–#1401) | 3.5 |
 
 ## Riesgos y dependencias clave
 
