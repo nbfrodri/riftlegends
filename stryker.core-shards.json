@@ -1,0 +1,57 @@
+{
+	"ai-a": ["packages/core/ai/[a-k]*.ts"],
+	"ai-b": ["packages/core/ai/[l-z]*.ts"],
+	"ai-components": ["packages/core/ai/components/**/*.ts"],
+	"draft": [
+		"packages/core/draft/**/*.ts",
+		"packages/core/draft-rules/**/*.ts",
+		"packages/core/meta/**/*.ts"
+	],
+	"career": ["packages/core/career/**/*.ts"],
+	"match-a-economy": [
+		"packages/core/match/[a-d]*.ts",
+		"packages/core/match/e[a-u]*.ts"
+	],
+	"match-events": ["packages/core/match/e[v-z]*.ts"],
+	"match-f-l": ["packages/core/match/[f-l]*.ts"],
+	"match-m-o": ["packages/core/match/[m-o]*.ts"],
+	"match-p": [
+		"packages/core/match/p*.ts",
+		"packages/core/match/profile/**/*.ts",
+		"packages/core/match/attribution/**/*.ts"
+	],
+	"match-q-sp": [
+		"packages/core/match/[q-r]*.ts",
+		"packages/core/match/s[a-p]*.ts"
+	],
+	"match-st-z": [
+		"packages/core/match/s[q-z]*.ts",
+		"packages/core/match/[t-z]*.ts"
+	],
+	"match-contests-a-f": ["packages/core/match/contests/[a-f]*.ts"],
+	"match-contests-g-z": ["packages/core/match/contests/[g-z]*.ts"],
+	"match-identities": ["packages/core/match/composition/i*.ts"],
+	"match-composition": [
+		"packages/core/match/composition/[a-h]*.ts",
+		"packages/core/match/composition/[j-z]*.ts"
+	],
+	"competition-a": ["packages/core/competition/[a-g]*.ts"],
+	"competition-b": [
+		"packages/core/competition/[h-r]*.ts",
+		"packages/core/competition/[t-z]*.ts"
+	],
+	"competition-season": ["packages/core/competition/season*.ts"],
+	"competition-stage": [
+		"packages/core/competition/s[!e]*.ts",
+		"packages/core/competition/series*.ts"
+	],
+	"support": [
+		"packages/core/content/**/*.ts",
+		"packages/core/server/**/*.ts",
+		"packages/core/rng/**/*.ts",
+		"packages/core/math/**/*.ts",
+		"packages/core/*.ts",
+		"packages/core/match/calibration/**/*.ts",
+		"packages/core/calibration/**/*.ts"
+	]
+}
