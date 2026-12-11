@@ -82,7 +82,9 @@ const status = () =>
 // Plain DOM reads: a role query per row of the whole list is slow (#1323).
 const bodyRows = () =>
 	Array.from(
-		(screen.getAllByRole("rowgroup")[1] as HTMLElement).querySelectorAll("tr"),
+		(
+			screen.getAllByRole("rowgroup")[1] as HTMLElement
+		).querySelectorAll<HTMLTableRowElement>("tr:not([aria-hidden])"),
 	);
 const tab = (name: string) =>
 	within(screen.getByRole("radiogroup", { name: "Section" })).getByRole(
@@ -342,9 +344,7 @@ it("#858: Escape in the comparison list closes the list, not the card", async ()
 
 it("centres the Rating label over its number in the player card", async () => {
 	const user = await open();
-	const row = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Faker")) as HTMLElement;
+	const row = rowOf("Faker");
 	await user.click(row);
 	const card = within(
 		screen.getByRole("dialog", { name: "Player card: Faker" }),
@@ -393,17 +393,13 @@ it("shows every coach with team, league, draft style and level", async () => {
 it("shows the official photos in the rows and the card, a silhouette without one", async () => {
 	const photo = "rift-asset://photos/faker.png";
 	const user = await open("en-US", { Faker: photo });
-	const row = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Faker")) as HTMLElement;
+	const row = rowOf("Faker");
 	expect(
 		within(row)
 			.getByRole("img", { name: "Portrait of Faker" })
 			.getAttribute("src"),
 	).toBe(photo);
-	const other = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Chovy")) as HTMLElement;
+	const other = rowOf("Chovy");
 	expect(
 		within(other).getByRole("img", { name: "Portrait of Chovy" }).tagName,
 	).toBe("svg");
