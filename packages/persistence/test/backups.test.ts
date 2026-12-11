@@ -117,18 +117,44 @@ describe("monthly copies (B1)", () => {
 		);
 	});
 
-	// #1468: the copy is the career as the snapshot reads it, so a save that
-	// lands before the snapshot is taken is in the copy. E2 waits for the copy
-	// before it plays on.
-	it("copies the career as it is when the snapshot reads it, not as it crossed the month", async () => {
+	it("copies day 1 even when day 2 is saved before the copy finishes", async () => {
 		const { store, session } = created();
 		const crossed = play(store, session, "2026-02-01");
 		play(store, crossed, "2026-02-02");
 		await store.backedUp();
 		store.close();
 		expect(metaOf(join(backups("c1"), "month-2026-02.sqlite"))).toEqual(
-			expect.objectContaining({ game_date: "2026-02-02" }),
+			expect.objectContaining({ game_date: "2026-02-01" }),
 		);
+	});
+
+	it("keeps the complete state of each month crossing during consecutive saves", async () => {
+		const { store, session } = created();
+		const february = play(store, session, "2026-02-01");
+		const skipped = play(store, february, "2026-02-02", "2026-02-03");
+		const march = play(store, skipped, "2026-03-01");
+		play(store, march, "2026-03-02", "2026-03-03");
+		await store.backedUp();
+		store.close();
+
+		for (const [month, crossing] of [
+			["2026-02", february],
+			["2026-03", march],
+		] as const) {
+			const path = join(backups("c1"), `month-${month}.sqlite`);
+			expect(metaOf(path)).toEqual(
+				expect.objectContaining({ game_date: `${month}-01` }),
+			);
+			const copy = openCareer(path);
+			try {
+				expect(copy.load()).toMatchObject({
+					position: crossing.position,
+					state: JSON.stringify(crossing.state),
+				});
+			} finally {
+				copy.close();
+			}
+		}
 	});
 
 	it("makes one copy, at the end, when one command crosses two months", async () => {
