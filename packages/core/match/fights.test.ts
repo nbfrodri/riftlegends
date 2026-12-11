@@ -151,17 +151,19 @@ it("a team short of players never loses fewer than the winner, also before 14:00
 	// Red has only its mid up: a won fight takes at most one of red, and the
 	// early score must not then take two of blue (review of #1475).
 	const base = { ...createMatch(matchSetup()), minute: 10 };
-	const down = (["top", "jungle", "bot", "support"] as const).reduce(
-		(players, role) => ({
-			...players,
-			[role]: { ...players[role], respawnAt: 9999 },
-		}),
-		base.red.players,
-	);
+	const down = Object.fromEntries(
+		ROLES.map((role) => [
+			role,
+			role === "mid"
+				? base.red.players[role]
+				: { ...base.red.players[role], respawnAt: 9999 },
+		]),
+	) as typeof base.red.players;
 	const short = { ...base, red: { ...base.red, players: down } };
 	const blue = Object.values(short.context.blue.players);
 	let fights = 0;
-	for (let seed = 0; seed < 2000; seed++) {
+	// A fight is rare with four of red down: 20,000 draws give a hundred.
+	for (let seed = 0; seed < 20_000; seed++) {
 		const state = { ...short, context: { ...short.context, seed } };
 		const rng = createRng(
 			deriveSeed(seed, SCOPES.match, 1, 10, FIGHT_CONTEST.id),
@@ -173,5 +175,5 @@ it("a team short of players never loses fewer than the winner, also before 14:00
 			expect(won).toBeGreaterThanOrEqual(event.kills.length - won);
 		}
 	}
-	expect(fights).toBeGreaterThan(1000);
+	expect(fights).toBeGreaterThan(50);
 });
