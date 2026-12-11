@@ -988,6 +988,50 @@ test("the schema rejects per-game data and unknown fields", () => {
 	expect(() => realTimelinesSchema.parse({ ...file, perGame: [] })).toThrow();
 });
 
+test("the pro order and spacing of a fight's deaths, from 14:00 (#1467)", () => {
+	const red = (pid: number) => pid + 5;
+	const games = [
+		game({
+			deaths: [
+				// Before 14:00: not counted.
+				[600, red(1)],
+				[605, 1],
+				[606, red(2)],
+				// 15:00: red loses 2, blue 1, blue's first: the winner's deaths first.
+				[900, 1],
+				[904, red(1)],
+				[910, red(3)],
+				// 20:00: red loses 3 around blue's death: interleaved.
+				[1200, red(2)],
+				[1200, 2],
+				[1215, red(4)],
+				[1220, red(5)],
+				// 25:00: red loses 2 and then blue 1: the winner's deaths last.
+				[1500, red(1)],
+				[1501, red(2)],
+				[1503, 3],
+				// 30:00: an even fight and a clean one: no order, but their gaps count.
+				[1800, 4],
+				[1802, red(4)],
+				[2100, red(3)],
+				[2107, red(4)],
+			],
+		}),
+	];
+	const plays = proPlays(games);
+	// By how many the loser lost (2, 3, 4 or more): first, interleaved, last.
+	expect(plays.order).toEqual([
+		[1, 0, 1],
+		[0, 1, 0],
+		[0, 0, 0],
+	]);
+	// Seconds between one death and the next in the fights (0 to 15).
+	const gaps = Array.from({ length: 16 }, () => 0);
+	for (const gap of [4, 6, 0, 15, 5, 1, 2, 2, 7])
+		gaps[gap] = (gaps[gap] ?? 0) + 1;
+	expect(plays.gaps).toEqual(gaps);
+});
+
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
 	const file = {
 		provenance: {
@@ -1034,8 +1078,12 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	// loses, the most common fight is clean (the winner loses nobody).
 	const moments = plays.trades.flat().reduce((all, n) => all + n, 0);
 	expect(moments).toBeGreaterThan(5 * timelines.bands.k38.games);
-	for (const row of plays.trades)
-		expect(row[0]).toBe(row.reduce((a, b) => (a > b ? a : b), 0));
+	for (const row of plays.trades) expect(row[0]).toBe(Math.max(...row));
+	// #1467: as many gaps as deaths after the first of each fight, and the
+	// winner's deaths come between the loser's in most of the bigger fights.
+	expect(plays.gaps.reduce((all, n) => all + n, 0)).toBeGreaterThan(moments);
+	const [, three = [], four = []] = plays.order;
+	for (const row of [three, four]) expect(row[1]).toBe(Math.max(...row));
 	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
 		sum(timelines.variety.single.from14Roles),
 	);

@@ -50,6 +50,15 @@ const file = {
 		[44, 34, 16, 5, 2],
 		[39, 37, 18, 5, 1, 0],
 	],
+	order: [
+		[367, 368, 186],
+		[233, 652, 89],
+		[223, 1153, 35],
+	],
+	gaps: [
+		1878, 3582, 3245, 2742, 2195, 1716, 1347, 1139, 849, 677, 555, 400, 352,
+		301, 273, 237,
+	],
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -88,6 +97,20 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				trades: [one, [60, 30], three, four, file.trades[4]],
+			}),
+		).toThrow();
+	});
+	it("orders the deaths for the loser losing 2, 3 and 4 or more, and spaces them 0 to 15 s (#1467)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				order: file.order.slice(0, 2),
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				gaps: file.gaps.slice(0, 15),
 			}),
 		).toThrow();
 	});
