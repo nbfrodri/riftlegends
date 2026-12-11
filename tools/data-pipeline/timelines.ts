@@ -27,6 +27,7 @@ import {
 	teamOf,
 } from "./timeline-stats.ts";
 import { playsAggregate, varietyAggregate } from "./timeline-variety.ts";
+import { zoneAt } from "./timeline-zones.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
@@ -373,23 +374,36 @@ export function proPlays(
 /** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */
 const phaseStarts = [2 * 60, laningEnd, 25 * 60] as const;
 
+/** Whether every death of a fight was in a lane, by its kill's place. */
+function inLane(game: GameDigest, deaths: GameDigest["deaths"]) {
+	return deaths.every(([second, pid]) => {
+		const kill = game.kills.find(
+			([at, victim]) => at === second && victim === pid,
+		);
+		return kill !== undefined && zoneAt(kill[4], kill[5]).startsWith("lane-");
+	});
+}
+
 /**
- * The fights of two or more deaths that start in each phase, and the seconds
- * played in it, over every game (#1465).
+ * The fights of two or more deaths that start in each phase, those with every
+ * death in a lane, and the seconds played in it, over every game (#1465).
  */
 function fightRate(games: readonly GameDigest[]): RealProPlays["fightRate"] {
-	const rows = phaseStarts.map(() => [0, 0] as [number, number]);
+	const rows = phaseStarts.map(() => [0, 0, 0] as [number, number, number]);
 	for (const game of games) {
 		phaseStarts.forEach((from, phase) => {
 			const to = phaseStarts[phase + 1] ?? game.end;
-			const row = rows[phase] as [number, number];
-			row[1] += Math.max(0, Math.min(to, game.end) - from);
-			for (const fight of fights(game))
-				if (fight.deaths.length >= 2 && fight.first >= from && fight.first < to)
-					row[0]++;
+			const row = rows[phase] as [number, number, number];
+			row[2] += Math.max(0, Math.min(to, game.end) - from);
+			for (const fight of fights(game)) {
+				if (fight.deaths.length < 2 || fight.first < from || fight.first >= to)
+					continue;
+				row[0]++;
+				if (inLane(game, fight.deaths)) row[1]++;
+			}
 		});
 	}
-	const [early = [0, 0], mid = [0, 0], late = [0, 0]] = rows;
+	const [early = [0, 0, 0], mid = [0, 0, 0], late = [0, 0, 0]] = rows;
 	return [early, mid, late];
 }
 
