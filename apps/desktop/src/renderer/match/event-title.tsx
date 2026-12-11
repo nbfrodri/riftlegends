@@ -8,13 +8,24 @@ const LANES: Partial<Record<MatchEvent["zone"], string>> = {
 };
 
 /**
+ * The kind an event is named by: a dive the defender denied has its own
+ * (plan 45, E4).
+ */
+export const namedKind = (
+	event: Pick<MatchEvent, "kind" | "side" | "initiator">,
+) =>
+	event.kind === "dive" && event.initiator && event.initiator !== event.side
+		? "diveDenied"
+		: event.kind;
+
+/**
  * The name of an event (#1274): a tower says its tier and lane («Outer Top
  * tower», «Nexus tower») and an inhibitor its lane; the rest, their kind.
  */
 export function EventTitle({
 	event,
 }: {
-	event: Pick<MatchEvent, "kind" | "zone" | "tier">;
+	event: Pick<MatchEvent, "kind" | "zone" | "tier" | "side" | "initiator">;
 }) {
 	const { t } = useTranslation();
 	const lane = LANES[event.zone];
@@ -27,5 +38,5 @@ export function EventTitle({
 	}
 	if (event.kind === "inhibitor" && lane)
 		return t("draft.match.structure.inhibitor", { lane });
-	return t(`draft.match.kind.${event.kind}`);
+	return t(`draft.match.kind.${namedKind(event)}`);
 }
