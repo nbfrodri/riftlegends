@@ -413,11 +413,13 @@ export function aggregate(games: readonly GameDigest[]): {
 		inhibitor: { taken: 0, more: 0, fewer: 0 },
 		tower: { taken: 0, more: 0, fewer: 0 },
 	};
-	const margins = [
-		{ fights: 0, converted: 0 },
-		{ fights: 0, converted: 0 },
-		{ fights: 0, converted: 0 },
-	];
+	// Per margin: fights, converted ones and, of those, the seconds from the
+	// fight's last death to the first objective (index 0 is 1 s; #1396).
+	const margins = [1, 2, 3].map(() => ({
+		fights: 0,
+		converted: 0,
+		delays: Array.from({ length: conversionWindow }, () => 0),
+	}));
 	const late = { fights: 0, closed: 0 };
 	const nexus = { games: 0, threeOrMore: 0 };
 	const durations: number[] = [];
@@ -448,15 +450,17 @@ export function aggregate(games: readonly GameDigest[]): {
 				Math.min(margin, 3) - 1
 			] as (typeof margins)[number];
 			bucket.fights++;
-			if (
-				game.objectives.some(
-					([second, , team]) =>
-						team === winner &&
-						second > fight.last &&
-						second <= fight.last + conversionWindow,
-				)
-			)
+			const taken = game.objectives.find(
+				([second, , team]) =>
+					team === winner &&
+					second > fight.last &&
+					second <= fight.last + conversionWindow,
+			);
+			if (taken) {
 				bucket.converted++;
+				const delay = taken[0] - fight.last - 1;
+				bucket.delays[delay] = (bucket.delays[delay] ?? 0) + 1;
+			}
 			if (fight.first >= lateFrom && fight.lost[other(winner)] >= 4) {
 				late.fights++;
 				if (game.winner === winner && game.end - fight.last <= conversionWindow)
@@ -477,8 +481,10 @@ export function aggregate(games: readonly GameDigest[]): {
 	const marginLabels = ["1", "2", "3+"] as const;
 	const [m1, m2, m3] = margins.map((entry, index) => ({
 		margin: marginLabels[index] as (typeof marginLabels)[number],
-		...entry,
+		fights: entry.fights,
+		converted: entry.converted,
 		bp: bp(entry.converted, entry.fights),
+		delays: entry.delays,
 	}));
 	return {
 		bands: {

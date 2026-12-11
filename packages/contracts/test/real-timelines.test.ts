@@ -3,6 +3,9 @@ import { realTimelinesSchema } from "../draft/real-timelines";
 
 const band = { taken: 4, more: 2, fewer: 1, moreBp: 5000, fewerBp: 2500 };
 const perGame = { games: 3, per100: 133, p10: 0, p50: 1, p90: 3 };
+/** 60 counts with one converted fight at `second`. */
+const delays60 = (second: number) =>
+	Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
 const none16 = Array.from({ length: 16 }, () => 0);
 /** 16 counts with `n` kills at `index`. */
 const one = (index: number, n: number) =>
@@ -26,9 +29,15 @@ const file = {
 	bands: {
 		k19: { baron: band, inhibitor: band, tower: band },
 		k20: [
-			{ margin: "1", fights: 2, converted: 1, bp: 5000 },
-			{ margin: "2", fights: 2, converted: 1, bp: 5000 },
-			{ margin: "3+", fights: 2, converted: 2, bp: 10000 },
+			{ margin: "1", fights: 2, converted: 1, bp: 5000, delays: delays60(30) },
+			{ margin: "2", fights: 2, converted: 1, bp: 5000, delays: delays60(20) },
+			{
+				margin: "3+",
+				fights: 2,
+				converted: 2,
+				bp: 10000,
+				delays: delays60(15),
+			},
 		],
 		k21: {
 			lateFights: { fights: 2, closed: 1, bp: 5000 },

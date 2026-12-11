@@ -18,6 +18,8 @@ const margin = z.strictObject({
 	fights: count,
 	converted: count,
 	bp,
+	/** Of the converted fights, the seconds from the last death to the first objective: index 0 is 1 s (#1396). */
+	delays: z.array(count).length(60),
 });
 
 /** Seconds of game: P10, P50 and P90 over the games where it happened. */
