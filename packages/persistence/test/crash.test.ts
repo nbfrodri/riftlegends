@@ -158,6 +158,15 @@ function checkRecovery(dir: string, want: Want) {
 	careerLibrary(careers).removeLeftovers();
 	const left = readdirSync(careers, { recursive: true }).map(String);
 	expect(left.filter((name) => /\.tmp|\.part/.test(name))).toEqual([]);
+	// The export's plain copy, the size of the career, never stays in the
+	// user's folder, which no start sweeps (#1366): only its gzip may.
+	expect(
+		safeList(join(dir, "out")).filter((name) => name.startsWith(".")),
+	).toEqual(
+		safeList(join(dir, "out")).filter((name) =>
+			/^\.c1\.rlcareer\.[0-9a-f]{16}\.tmp$/.test(name),
+		),
+	);
 	checkCareers(dir, want);
 }
 
