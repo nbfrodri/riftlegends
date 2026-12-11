@@ -326,3 +326,25 @@ test("fight killers and assistants: who scores and assists the kills of moments 
 		support: 1,
 	});
 });
+
+test("assistants per kill: how many assist each hunt, fight and gank kill, from none to four", () => {
+	const games = [
+		withKills([
+			// A gank at 6:40 with one assistant (red's jungler, 7).
+			[400, 4, 9, [7], ...botLane, 0],
+			// A fight at 15:00: kills with two, none and four assistants.
+			[900, 1, 8, [7, 10], ...midLane, 0],
+			[905, 2, 9, [], ...midLane, 0],
+			[910, 8, 1, [2, 3, 4, 5], ...midLane, 0],
+			// An execution in the same fight does not count.
+			[915, 3, 0, [6], ...midLane, 0],
+			// A hunt at 20:00 with three assistants.
+			[1200, 4, 7, [6, 8, 10], ...botLane, 0],
+		]),
+	];
+	expect(varietyAggregate(games).assistCounts).toEqual({
+		hunt: [0, 0, 0, 1, 0],
+		fight: [1, 0, 1, 0, 1],
+		gank: [0, 1, 0, 0, 0],
+	});
+});
