@@ -197,7 +197,8 @@ const byLastOpened = (a: CareerEntry, b: CareerEntry) => {
 
 /**
  * Whether the career at `path` reads as one. A lock another connection holds
- * is not damage: the export waits for it (#1406).
+ * is not damage: the export waits for it (#1406). So a career both locked and
+ * damaged passes; importing the exported file validates it.
  */
 const readableOrLocked = (path: string) => {
 	try {
