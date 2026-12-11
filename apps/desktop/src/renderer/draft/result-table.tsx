@@ -136,7 +136,7 @@ export function StatsTable({
 							<th
 								key={column}
 								scope="col"
-								className="px-1.5 py-1 text-center align-middle font-normal text-muted"
+								className={`${column in statIcons ? "px-3" : "px-1.5"} py-1 text-center align-middle font-normal text-muted`}
 							>
 								<ColumnLabel column={column} />
 							</th>
@@ -220,7 +220,7 @@ export function StatsTable({
 								</td>
 								{hasProgress && (
 									<td className="px-1.5 py-1">
-										<span className="grid grid-cols-[2rem_auto] items-center justify-center gap-1.5 [--item-gap:0.0625rem] [--item-slot:0.875rem]">
+										<span className="grid grid-cols-[2rem_auto] items-center justify-center gap-2">
 											<span className="text-center">
 												{line.level !== undefined && (
 													<ChampionLevel level={line.level} />
