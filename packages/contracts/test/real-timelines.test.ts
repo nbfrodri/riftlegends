@@ -174,6 +174,7 @@ const file = {
 				base: 1,
 			},
 			from14Killers: { top: 2, jungle: 3, mid: 2, bot: 2, support: 1 },
+			from14Assists: { top: 2, jungle: 5, mid: 3, bot: 2, support: 4 },
 		},
 		ganks: perGame,
 		gankKillers: {
@@ -181,7 +182,13 @@ const file = {
 			"lane-mid": { top: 0, jungle: 1, mid: 1, bot: 0, support: 0 },
 			"lane-bot": { top: 0, jungle: 1, mid: 0, bot: 1, support: 1 },
 		},
+		gankAssists: {
+			"lane-top": { top: 1, jungle: 1, mid: 0, bot: 0, support: 0 },
+			"lane-mid": { top: 0, jungle: 1, mid: 1, bot: 0, support: 0 },
+			"lane-bot": { top: 0, jungle: 1, mid: 0, bot: 1, support: 2 },
+		},
 		fightKillers: { top: 3, jungle: 3, mid: 4, bot: 5, support: 1 },
+		fightAssists: { top: 3, jungle: 6, mid: 5, bot: 5, support: 8 },
 		plates: { perGame, spans: [{ from: 0, plates100: 300 }] },
 		grubs: {
 			games: 3,

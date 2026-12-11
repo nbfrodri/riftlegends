@@ -276,6 +276,13 @@
 				"mid": 1937,
 				"bot": 2017,
 				"support": 324
+			},
+			"from14Assists": {
+				"top": 2203,
+				"jungle": 3357,
+				"mid": 2483,
+				"bot": 2131,
+				"support": 4426
 			}
 		},
 		"ganks": {
@@ -308,12 +315,42 @@
 				"support": 110
 			}
 		},
+		"gankAssists": {
+			"lane-top": {
+				"top": 490,
+				"jungle": 464,
+				"mid": 137,
+				"bot": 64,
+				"support": 234
+			},
+			"lane-mid": {
+				"top": 35,
+				"jungle": 440,
+				"mid": 489,
+				"bot": 79,
+				"support": 360
+			},
+			"lane-bot": {
+				"top": 43,
+				"jungle": 781,
+				"mid": 242,
+				"bot": 734,
+				"support": 1115
+			}
+		},
 		"fightKillers": {
 			"top": 5869,
 			"jungle": 5695,
 			"mid": 7253,
 			"bot": 9901,
 			"support": 1166
+		},
+		"fightAssists": {
+			"top": 13156,
+			"jungle": 16157,
+			"mid": 14185,
+			"bot": 12526,
+			"support": 22906
 		},
 		"plates": {
 			"perGame": {

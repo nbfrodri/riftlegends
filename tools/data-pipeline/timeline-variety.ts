@@ -131,9 +131,18 @@ function countKiller(tally: Record<Role, number>, [, , killer]: Kill) {
 	if (killer > 0) tally[roleOf(killer)]++;
 }
 
+/** Adds the roles of `kill`'s assistants; an execution's do not count. */
+function countAssists(
+	tally: Record<Role, number>,
+	[, , killer, assists]: Kill,
+) {
+	if (killer > 0) for (const player of assists) tally[roleOf(player)]++;
+}
+
 function singles(games: readonly GameDigest[]): Variety["single"] {
 	const from14Roles = noRoles();
 	const from14Killers = noRoles();
+	const from14Assists = noRoles();
 	const from14Zones: Variety["single"]["from14Zones"] = {
 		"lane-top": 0,
 		"lane-mid": 0,
@@ -161,6 +170,7 @@ function singles(games: readonly GameDigest[]): Variety["single"] {
 			if (!kill) continue;
 			from14Zones[pickZone(kill)]++;
 			countKiller(from14Killers, kill);
+			countAssists(from14Assists, kill);
 		}
 	}
 	return {
@@ -169,6 +179,7 @@ function singles(games: readonly GameDigest[]): Variety["single"] {
 		from14Roles,
 		from14Zones,
 		from14Killers,
+		from14Assists,
 	};
 }
 
@@ -244,25 +255,31 @@ function invades(games: readonly GameDigest[]): Variety["invades"] {
 	};
 }
 
-/** Who scores the gank kills, by the lane of the kill (#1396). */
-function gankKillers(games: readonly GameDigest[]): Variety["gankKillers"] {
-	const tally = {
-		"lane-top": noRoles(),
-		"lane-mid": noRoles(),
-		"lane-bot": noRoles(),
-	};
+const byLane = () => ({
+	"lane-top": noRoles(),
+	"lane-mid": noRoles(),
+	"lane-bot": noRoles(),
+});
+
+/** Who scores and who assists the gank kills, by the lane of the kill (#1396). */
+function gankRoles(games: readonly GameDigest[]) {
+	const killers = byLane();
+	const assists = byLane();
 	for (const game of games)
 		for (const kill of game.kills.filter(isGank)) {
 			const zone = zoneOf(kill);
-			if (zone === "lane-top" || zone === "lane-mid" || zone === "lane-bot")
-				countKiller(tally[zone], kill);
+			if (zone === "lane-top" || zone === "lane-mid" || zone === "lane-bot") {
+				countKiller(killers[zone], kill);
+				countAssists(assists[zone], kill);
+			}
 		}
-	return tally;
+	return { killers, assists };
 }
 
-/** Who scores the kills of the moments of two or more deaths from 14:00 (#1396). */
-function fightKillers(games: readonly GameDigest[]): Variety["fightKillers"] {
-	const tally = noRoles();
+/** Who scores and who assists the kills of the moments of two or more deaths from 14:00 (#1396). */
+function fightRoles(games: readonly GameDigest[]) {
+	const killers = noRoles();
+	const assists = noRoles();
 	for (const game of games)
 		for (const deaths of momentsOf(game)) {
 			if (deaths.length < 2 || (deaths[0]?.[0] ?? 0) < laningEnd) continue;
@@ -270,13 +287,17 @@ function fightKillers(games: readonly GameDigest[]): Variety["fightKillers"] {
 				const kill = game.kills.find(
 					([at, who]) => at === second && who === victim,
 				);
-				if (kill) countKiller(tally, kill);
+				if (!kill) continue;
+				countKiller(killers, kill);
+				countAssists(assists, kill);
 			}
 		}
-	return tally;
+	return { killers, assists };
 }
 
 export function varietyAggregate(games: readonly GameDigest[]): Variety {
+	const ganks = gankRoles(games);
+	const fights = fightRoles(games);
 	return {
 		moments: {
 			all: countOf(games, (game) => momentsOf(game).length),
@@ -289,8 +310,10 @@ export function varietyAggregate(games: readonly GameDigest[]): Variety {
 		},
 		single: singles(games),
 		ganks: countOf(games, (game) => game.kills.filter(isGank).length),
-		gankKillers: gankKillers(games),
-		fightKillers: fightKillers(games),
+		gankKillers: ganks.killers,
+		gankAssists: ganks.assists,
+		fightKillers: fights.killers,
+		fightAssists: fights.assists,
 		plates: plates(games),
 		grubs: grubs(games),
 		dives: dives(games),

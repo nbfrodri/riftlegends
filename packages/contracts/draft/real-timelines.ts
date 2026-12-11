@@ -115,6 +115,13 @@ const byKey = <const K extends readonly string[]>(keys: K) =>
 		>,
 	);
 
+/** One count per role in each lane (#1396). */
+const byLane = z.strictObject({
+	"lane-top": byKey(ROLES),
+	"lane-mid": byKey(ROLES),
+	"lane-bot": byKey(ROLES),
+});
+
 /**
  * Aggregates of Riot match timelines hosted by Leaguepedia. Only figures that
  * summarise many games: no game, team or player is stored. LPL has no
@@ -300,17 +307,19 @@ export const realTimelinesSchema = z
 				from14Zones: byKey(PICK_ZONES),
 				/** The picks' killers by role; an execution has none (#1396). */
 				from14Killers: byKey(ROLES),
+				/** Their assistants by role; an execution's do not count (#1396). */
+				from14Assists: byKey(ROLES),
 			}),
 			/** K65: laners killed in a lane before 14:00 with the other jungler in the kill. */
 			ganks: perGame,
 			/** The gank kills' killers by role, in the lane of the kill (#1396). */
-			gankKillers: z.strictObject({
-				"lane-top": byKey(ROLES),
-				"lane-mid": byKey(ROLES),
-				"lane-bot": byKey(ROLES),
-			}),
+			gankKillers: byLane,
+			/** The gank kills' assistants by role, in the lane of the kill (#1396). */
+			gankAssists: byLane,
 			/** The killers by role of the moments of two or more deaths from 14:00 (#1396). */
 			fightKillers: byKey(ROLES),
+			/** Their assistants by role (#1396). */
+			fightAssists: byKey(ROLES),
 			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
 			plates: z.strictObject({
 				perGame,
