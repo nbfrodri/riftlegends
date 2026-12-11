@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 16** (de 17 a 16 con #1197, que quita 2, y #410, que añade 1, aprobado por el usuario el 10-12)
+**Tope: 19** (de 16 a 19 con #1227, que quita 1 y añade 4, #1389, #1390, #1402 y #1403, aprobado por el usuario el 10-12)
 
 ## Qué cuenta
 
@@ -28,7 +28,10 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | `packages/core/match/calibration/calibration.test.ts` | #911 | 1 | K35, partidas con alma: desde #1197 los dragones salen al ritmo pro, pero se reparten más que en el pro y menos partidas llegan al alma (aprobado por el usuario el 09-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1254 | 2 | K35, primer barón P50 y P90 |
 | `packages/core/match/calibration/calibration.test.ts` | #1192 | 1 | P90 de la ventaja del ganador, pool real: 19.997 frente al límite de 20.000 |
-| `packages/core/match/calibration/calibration.test.ts` | #1227 | 1 | K6, cuota de muertes de top, jungla y mid: desde #410 el ADC y el apoyo se reparten las muertes del bot, pero el jungla solo muere en peleas, donde las víctimas se sortean por igual (aprobado por el usuario el 09-12; tope subido el 10-12) |
+| `packages/core/match/calibration/calibration.test.ts` | #1390 | 1 | P90 de la ventaja del ganador, pool de campeones reales: desde #1227, 20.393 y 20.209 en dos de tres bloques (aprobado por el usuario el 10-12) |
+| `packages/core/match/calibration/calibration.test.ts` | #1389 | 1 | K42, media de CS por minuto de la jungla: desde #1227 el jungla muere como en el pro y pierde los campamentos de esos minutos, un 5,2–5,4 % bajo el pro (aprobado por el usuario el 10-12) |
+| `packages/core/match/calibration/calibration.test.ts` | #1402 | 1 | K6, cuota de bajas del mid P90, pool control: aceptada el 10-12 en 6,6 y #1227 no la arregla (6,56 con 4.000 partidas; aprobado por el usuario el 10-12) |
+| `packages/core/match/calibration/calibration.test.ts` | #1403 | 1 | K47, P10 del daño por minuto del top, pool real: las víctimas de #1227 mueven su daño, 10,84 % del pro con 4.000 partidas (aprobado por el usuario el 10-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1255 | 1 | K6, top del pool control: todos los campeones son carry y su cuota de bajas sube al 23,8 % |
 | `packages/core/match/calibration/calibration.test.ts` | #540 | 10 | K23 a K27, jugadas especiales contra las timelines pro |
 
