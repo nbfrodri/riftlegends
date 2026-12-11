@@ -21,6 +21,7 @@
 			"stryker": {
 				"config": [
 					"stryker.config.json",
+					"stryker.core-shard.config.mjs",
 					"stryker.persistence.config.mjs",
 					"stryker.core-host.config.mjs"
 				]

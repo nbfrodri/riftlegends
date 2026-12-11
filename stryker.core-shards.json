@@ -1,0 +1,40 @@
+{
+	"ai-a": ["packages/core/ai/[a-k]*.ts"],
+	"ai-b": ["packages/core/ai/[l-z]*.ts"],
+	"ai-components": ["packages/core/ai/components/**/*.ts"],
+	"draft": [
+		"packages/core/draft/**/*.ts",
+		"packages/core/draft-rules/**/*.ts",
+		"packages/core/meta/**/*.ts"
+	],
+	"career": ["packages/core/career/**/*.ts"],
+	"match-a-e": ["packages/core/match/[a-e]*.ts"],
+	"match-f-l": ["packages/core/match/[f-l]*.ts"],
+	"match-b": [
+		"packages/core/match/[m-p]*.ts",
+		"packages/core/match/profile/**/*.ts",
+		"packages/core/match/attribution/**/*.ts"
+	],
+	"match-c": ["packages/core/match/[q-z]*.ts"],
+	"match-contests": ["packages/core/match/contests/**/*.ts"],
+	"match-composition": ["packages/core/match/composition/**/*.ts"],
+	"competition-a": ["packages/core/competition/[a-g]*.ts"],
+	"competition-b": [
+		"packages/core/competition/[h-r]*.ts",
+		"packages/core/competition/[t-z]*.ts"
+	],
+	"competition-season": ["packages/core/competition/season*.ts"],
+	"competition-stage": [
+		"packages/core/competition/s[!e]*.ts",
+		"packages/core/competition/series*.ts"
+	],
+	"support": [
+		"packages/core/content/**/*.ts",
+		"packages/core/server/**/*.ts",
+		"packages/core/rng/**/*.ts",
+		"packages/core/math/**/*.ts",
+		"packages/core/*.ts",
+		"packages/core/match/calibration/**/*.ts",
+		"packages/core/calibration/**/*.ts"
+	]
+}
