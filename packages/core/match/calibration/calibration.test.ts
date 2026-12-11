@@ -816,7 +816,7 @@ describe.each(POOLS)(
 				}
 			});
 
-			// https://github.com/nbfrodri/riftlegends/issues/320
+			// K10: https://github.com/nbfrodri/riftlegends/issues/355; K15: https://github.com/nbfrodri/riftlegends/issues/354
 			test.todo("K10 · play mix by composition");
 			test.todo("K15 · power curves and early fade");
 

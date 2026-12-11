@@ -1,6 +1,6 @@
 # Plan 41: escala de los cruces de composición
 
-- **Estado:** aprobado por el usuario (09-12-2026): el plan y todas las recomendaciones de [§7](#7-decisiones), con *k* = 8. Sale de [#1228](https://github.com/nbfrodri/riftlegends/issues/1228).
+- **Estado:** hecho (10-12-2026, PR #1314); aprobado por el usuario (09-12-2026): el plan y todas las recomendaciones de [§7](#7-decisiones), con *k* = 8. Sale de [#1228](https://github.com/nbfrodri/riftlegends/issues/1228).
 - **Fase:** 3.5 (simulación). Sube `SIM_VERSION`, así que entra en la cadena en serie.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#cruces-de-identidades) (tabla de cruces, coherencia y tope global; #351 en `main`) y K9 sin las filas nulas (#907, `NULL_UNTIL_1228`).
 

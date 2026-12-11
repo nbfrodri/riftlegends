@@ -68,7 +68,7 @@ Vale para **todo**: las fases del plan general, las funciones nuevas que se aña
 ### Ramas y versiones
 
 - **Trunk-based:** solo existe `main`, más ramas cortas por issue. No hay ramas `develop` ni de entorno, porque es una app de escritorio sin servidores.
-- **Preproducción:** pre-releases `vX.Y.Z-beta.N`, publicadas como *pre-release* en el repo público de releases (canal beta).
+- **Preproducción:** pre-releases `vX.Y.Z-beta.N`, publicadas como *pre-release* en las releases de este repo (canal beta).
 - **Producción:** releases `vX.Y.Z`. Los tags son anotados, siguen el formato que exige el hook de tack y no se mueven una vez publicados.
 - Una rama `release/X.Y` solo se crea si hay que parchear una versión antigua.
 
