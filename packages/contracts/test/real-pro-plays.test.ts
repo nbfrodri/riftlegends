@@ -43,6 +43,13 @@ const file = {
 		},
 	},
 	conversionDelays: [delays60(30), delays60(20), delays60(15)],
+	trades: [
+		[90, 10],
+		[60, 30, 7],
+		[48, 34, 15, 4],
+		[44, 34, 16, 5, 2],
+		[39, 37, 18, 5, 1, 0],
+	],
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -69,6 +76,18 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				conversionDelays: [delays60(30), delays60(20), [1, 2]],
+			}),
+		).toThrow();
+	});
+	it("counts the winner's deaths from 0 to the loser's, for the loser losing 1 to 5", () => {
+		const [one, two, three, four] = file.trades;
+		expect(() =>
+			realProPlaysSchema.parse({ ...file, trades: [one, two, three, four] }),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				trades: [one, [60, 30], three, four, file.trades[4]],
 			}),
 		).toThrow();
 	});

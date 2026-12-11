@@ -346,6 +346,37 @@ test("K20 measures conversion within 60 s by kill margin", () => {
 	]);
 });
 
+test("the pro trades: the winner's deaths by the loser's deaths in the fights from 14:00 (#1396)", () => {
+	const red = (pid: number) => pid + 5;
+	const games = [
+		game({
+			deaths: [
+				// Before 14:00: not counted.
+				[600, red(1)],
+				[605, 1],
+				// 15:00: red loses 2, blue 1.
+				[900, red(1)],
+				[904, 2],
+				[910, red(3)],
+				// 20:00: a lone death, 1–0.
+				[1200, red(2)],
+				// 25:00: an even fight, 1–1, counts as the loser losing 1 and the winner 1.
+				[1500, 3],
+				[1503, red(4)],
+			],
+		}),
+	];
+	// Row `k - 1` is the fights where the side that lost more lost `k`
+	// (1 to 5), counted by the other side's deaths (0 to `k`).
+	expect(proPlays(games).trades).toEqual([
+		[1, 1],
+		[0, 1, 0],
+		[0, 0, 0, 0],
+		[0, 0, 0, 0, 0],
+		[0, 0, 0, 0, 0, 0],
+	]);
+});
+
 test("K21 measures late fights that end the game and deaths at the nexus", () => {
 	const result = aggregate([
 		// Minute 26: red loses four players and blue wins within 60 s.
@@ -999,6 +1030,12 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	const sum = (counts: Record<string, number>) =>
 		Object.values(counts).reduce((all, value) => all + value, 0);
 	expect(sum(plays.killers.hunt)).toBeGreaterThan(0);
+	// Fights from 14:00, about 9 per game: for every number the loser
+	// loses, the most common fight is clean (the winner loses nobody).
+	const moments = plays.trades.flat().reduce((all, n) => all + n, 0);
+	expect(moments).toBeGreaterThan(5 * timelines.bands.k38.games);
+	for (const row of plays.trades)
+		expect(row[0]).toBe(row.reduce((a, b) => (a > b ? a : b), 0));
 	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
 		sum(timelines.variety.single.from14Roles),
 	);
