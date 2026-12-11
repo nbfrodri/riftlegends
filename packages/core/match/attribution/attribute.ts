@@ -4,7 +4,7 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
-import { KILL_BASE } from "./weights";
+import { ASSIST_BASE, KILL_BASE } from "./weights";
 
 /** What kind of exchange a kill came from, which bounds who can take part. */
 export type Engagement =
@@ -62,16 +62,48 @@ const GANK_KILLERS: Readonly<Record<Lane, ByRole>> = {
 	bot: { top: 33, jungle: 663, mid: 146, bot: 492, support: 110 },
 };
 
-/** The pro killers of a play, or none for a lane's own duel or duo. */
-function proKillers(engagement: Engagement): ByRole | undefined {
+/**
+ * Who assists each kind of play, by role: the pro assistants of the same
+ * kills (`single.from14Assists`, `fightAssists` and `gankAssists`; #1396).
+ */
+const HUNT_ASSISTS: ByRole = {
+	top: 2203,
+	jungle: 3357,
+	mid: 2483,
+	bot: 2131,
+	support: 4426,
+};
+const FIGHT_ASSISTS: ByRole = {
+	top: 13156,
+	jungle: 16157,
+	mid: 14185,
+	bot: 12526,
+	support: 22906,
+};
+const GANK_ASSISTS: Readonly<Record<Lane, ByRole>> = {
+	top: { top: 490, jungle: 464, mid: 137, bot: 64, support: 234 },
+	mid: { top: 35, jungle: 440, mid: 489, bot: 79, support: 360 },
+	bot: { top: 43, jungle: 781, mid: 242, bot: 734, support: 1115 },
+};
+
+/**
+ * The pro killers and assistants of a play, or none for a lane's own duel or
+ * duo, which keep the team's weights.
+ */
+function proRoles(
+	engagement: Engagement,
+): { killers: ByRole; assists: ByRole } | undefined {
 	switch (engagement.kind) {
 		case "hunt":
-			return HUNT_KILLERS;
+			return { killers: HUNT_KILLERS, assists: HUNT_ASSISTS };
 		case "skirmish":
 		case "teamfight":
-			return FIGHT_KILLERS;
+			return { killers: FIGHT_KILLERS, assists: FIGHT_ASSISTS };
 		case "gank":
-			return GANK_KILLERS[engagement.lane];
+			return {
+				killers: GANK_KILLERS[engagement.lane],
+				assists: GANK_ASSISTS[engagement.lane],
+			};
 		default:
 			return undefined;
 	}
@@ -140,12 +172,13 @@ export function attribute(
 		),
 	);
 	const gank = engagement.kind === "gank";
-	// The pros' killers of the play by role, times each player's own factor
-	// (his champion's kind and attributes, the kill weight over its role base).
-	const pro = proKillers(engagement);
+	// The pros' killers and assistants of the play by role, times each
+	// player's own factor (his champion and attributes: his weight over its
+	// role base).
+	const pro = proRoles(engagement);
 	const author = draw(rng, roles, (role) =>
 		pro
-			? (pro[role] * weights[role].kill) / KILL_BASE[role]
+			? (pro.killers[role] * weights[role].kill) / KILL_BASE[role]
 			: weights[role].kill,
 	);
 	const counts = COUNTS[engagement.kind];
@@ -157,7 +190,11 @@ export function attribute(
 		(role) => role !== author.role && helpers.includes(role),
 	);
 	while (assists.length < asked && rest.length > 0) {
-		const next = draw(rng, rest, (role) => weights[role].assist);
+		const next = draw(rng, rest, (role) =>
+			pro
+				? (pro.assists[role] * weights[role].assist) / ASSIST_BASE[role]
+				: weights[role].assist,
+		);
 		assists.push(next.role);
 		rest = next.rest;
 	}
