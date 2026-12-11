@@ -108,9 +108,25 @@ export function markDeleted(folder: string, id: string) {
 }
 
 /**
+ * Undoes the mark of a delete that failed while career `id` is still there
+ * (a file another program holds): its copies go back to `backups/<id>`, so
+ * no start deletes the career the player keeps. A folder already there is
+ * never written over.
+ */
+export function unmarkDeleted(folder: string, id: string) {
+	const copies = join(folder, "backups", id);
+	const mark = markOf(folder, id);
+	if (!lstatSync(join(folder, `${id}.sqlite`), { throwIfNoEntry: false }))
+		return;
+	if (lstatSync(copies, { throwIfNoEntry: false })) return;
+	renameSync(mark, copies);
+}
+
+/**
  * Deletes the marked career `id`: its journals, its file and then its marked
  * copies (`rmSync` deletes a link without following it). If the career's
- * file stays, it is still listed and so does the mark, for the next try.
+ * file stays, it is still listed; at a start, so does the mark, for the next
+ * try, while a delete the player asked for undoes it (`unmarkDeleted`).
  */
 export function finishDelete(
 	folder: string,

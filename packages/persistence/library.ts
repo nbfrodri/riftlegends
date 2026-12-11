@@ -25,7 +25,12 @@ import {
 	safetyCopy,
 } from "./backups";
 import { isLocked, saveFailure } from "./failure";
-import { finishDelete, markDeleted, removeLeftovers } from "./leftovers";
+import {
+	finishDelete,
+	markDeleted,
+	removeLeftovers,
+	unmarkDeleted,
+} from "./leftovers";
 import { inspect, readCareer, readMeta, setMeta } from "./meta";
 import { LOCK_TIMEOUT } from "./snapshot";
 import {
@@ -378,7 +383,17 @@ export function careerLibrary(
 			// The copies are marked first, so a start finishes a delete a
 			// killed process cut, and never takes a missing file for one (#1366).
 			markDeleted(folder, id);
-			finishDelete(folder, id);
+			try {
+				finishDelete(folder, id);
+			} catch (error) {
+				// The career stays and the player keeps it: so do its copies.
+				try {
+					unmarkDeleted(folder, id);
+				} catch (undo) {
+					console.error("Could not unmark the career's copies", undo);
+				}
+				throw error;
+			}
 		},
 
 		backups: (id) =>

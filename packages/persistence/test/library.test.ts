@@ -474,14 +474,26 @@ describe("deleting a career (B6)", () => {
 	// #1366: deleting removed the career and then its copies, so a process
 	// killed in between left copies no list shows. The copies are marked
 	// first; a start finishes a delete it finds marked.
-	it("marks the copies before it deletes the career", async () => {
+	// A delete that fails (a file another program holds, as an antivirus or
+	// an export on Windows) leaves the career, which the player keeps: its
+	// mark goes back, or the next start would delete it.
+	it("a delete that fails keeps its copies and is not finished at the next start", async () => {
 		const careers = library();
 		withFiles(careers, "gone");
 		// A folder where the career's file goes: its removal fails.
 		rmSync(file("gone"));
 		mkdirSync(join(file("gone"), "x"), { recursive: true });
 		await expect(careers.remove("gone")).rejects.toThrow();
-		expect(readdirSync(join(folder(), "backups"))).toEqual([".deleting-gone"]);
+		expect(readdirSync(join(folder(), "backups"))).toEqual(["gone"]);
+		expect(readdirSync(join(folder(), "backups", "gone")).sort()).toEqual([
+			"month-2026-01.sqlite",
+			"safety.sqlite",
+		]);
+		const before = snapshotOf(folder());
+
+		careers.removeLeftovers();
+
+		expect(snapshotOf(folder())).toEqual(before);
 	});
 
 	it.each([
