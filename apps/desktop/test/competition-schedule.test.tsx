@@ -2,6 +2,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createCoreHost } from "../src/core-host/host";
 import { createAppRouter } from "../src/renderer/router";
 import { hostCore, renderWithCore } from "./season-core";
 
@@ -205,6 +206,78 @@ describe("schedule (U4, #593)", () => {
 		expect(
 			within(cell(7) as HTMLElement).getAllByText("Rift League").length,
 		).toBeGreaterThan(0);
+	});
+
+	it("#1302: a series played with another version still shows its result, its MVP and why its maps cannot be replayed", async () => {
+		// After an update an AI series cannot be played again from its seed
+		// (plan 13, D4): the core answers its maps with `replay-unavailable`.
+		const host = createCoreHost();
+		const receive: typeof host.receive = (message) => {
+			const { id, body } = message as { id: number; body?: unknown };
+			const query = typeof body === "string" ? JSON.parse(body) : null;
+			return query?.kind === "season.matchView"
+				? {
+						id,
+						result: {
+							ok: false,
+							error: {
+								code: "replay-unavailable",
+								params: { series: query.params.series },
+							},
+						},
+					}
+				: host.receive(message);
+		};
+		const { user } = await openSchedule(hostCore(undefined, { receive }));
+		await user.click(screen.getByRole("button", { name: "Play day" }));
+		await waitFor(() =>
+			expect(screen.getByText(/^Matchday 1 of \d+$/)).toBeTruthy(),
+		);
+		await toSchedule(user);
+		const [open] = within(cell(7) as HTMLElement).getAllByRole("button", {
+			name: /^Open series, .*: \w+ (1–0|0–1) \w+$/,
+		});
+		if (!open) throw new Error("no played series");
+		const winner =
+			within(open).getByText(/\w+/, { selector: "strong" }).textContent ?? "";
+		await user.click(open);
+		expect(
+			await screen.findByRole("heading", { level: 1, name: /^\w+ vs \w+$/ }),
+		).toBeTruthy();
+		expect(
+			await screen.findByText(
+				"This series cannot be replayed because it was played with another version of the game. Its result and stats are kept.",
+			),
+		).toBeTruthy();
+		const result = screen.getByRole("region", { name: "Series winner" });
+		expect(
+			within(result).getByRole("heading", { name: `Victory for ${winner}` }),
+		).toBeTruthy();
+		expect(screen.getByRole("region", { name: "Series MVP" })).toBeTruthy();
+	});
+
+	it("#1302: a map that fails outside the core says so instead of breaking the screen", async () => {
+		const api = hostCore();
+		const query = api.query.getMockImplementation();
+		if (!query) throw new Error("no query");
+		api.query.mockImplementation(async (request) =>
+			request.kind === "season.matchView"
+				? Promise.reject(new Error("requires the main frame"))
+				: query(request),
+		);
+		const { user } = await openSchedule(api);
+		await user.click(screen.getByRole("button", { name: "Play day" }));
+		await waitFor(() =>
+			expect(screen.getByText(/^Matchday 1 of \d+$/)).toBeTruthy(),
+		);
+		await toSchedule(user);
+		const [open] = within(cell(7) as HTMLElement).getAllByRole("button", {
+			name: /^Open series, /,
+		});
+		if (!open) throw new Error("no played series");
+		await user.click(open);
+		expect(await screen.findByRole("alert")).toBeTruthy();
+		expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
 	});
 
 	it("a series that does not exist says so in words", async () => {
