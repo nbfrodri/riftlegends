@@ -75,7 +75,7 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 
 	// Who contested: the numbers and every role icon, the dead ones dimmed.
 	const numbers = within(row).getByRole("img", {
-		name: "Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
+		name: "Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top. Forge estaba en inferioridad.",
 	});
 	expect(numbers.getAttribute("data-tooltip")).toBe(
 		numbers.getAttribute("aria-label"),
@@ -158,5 +158,6 @@ test("#1014: only the three weightiest causes get a tag; the sentence keeps them
 	expect(
 		[...causes.querySelectorAll("[data-cause-tag]")].map((t) => t.textContent),
 	).toEqual(["Vivos", "Peleas", "Estructuras"]);
-	expect(causes.textContent).toMatch(/y 2 más$/);
+	// The rest unfold from a button beside the tags (#1271).
+	expect(screen.getByRole("button", { name: "y 2 más" })).toBeTruthy();
 });

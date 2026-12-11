@@ -22,6 +22,8 @@ export const SCOPES = {
 	stageDraw: 10,
 	/** Preseason and vacancy offers of the career, by season and day (plan 14 §6, O7). */
 	offers: 11,
+	/** Who dies in a lane, gank or fight kill, by role (issues #410 and #1227). */
+	matchVictim: 12,
 } as const;
 
 /**

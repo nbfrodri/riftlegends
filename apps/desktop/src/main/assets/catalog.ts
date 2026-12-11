@@ -23,6 +23,10 @@ const positions = "plugins/rcp-fe-lol-parties/global/default";
 const scoreboard = "game/assets/ux/scoreboard";
 const minimap = "game/assets/ux/minimap/icons";
 const postgame = "plugins/rcp-fe-lol-postgame/global/default";
+// The feed's kill and gold icons (#1270): the in-game kill feed draws from an
+// atlas, so these are the client's match history kill and the floating gold.
+const matchHistory = "plugins/rcp-fe-lol-match-history/global/default";
+const floatingText = "game/assets/ux/floatingtext";
 // The game data's own icon paths (summoner-spells.json), lower-cased as served.
 const spellIcons = `${gameData}/default/data/spells/icons2d`;
 
@@ -58,6 +62,8 @@ const communityIcons = {
 	"spells/ignite.png": `${spellIcons}/summonerignite.png`,
 	"spells/smite.png": `${spellIcons}/summoner_smite.png`,
 	"spells/teleport.png": `${spellIcons}/summoner_teleport_new.png`,
+	"feed/kill.png": `${matchHistory}/kills.png`,
+	"feed/gold.png": `${floatingText}/goldicon.png`,
 };
 
 /** An SVG document, not an error page served with a 200. */
@@ -72,8 +78,8 @@ export const communityFiles = Object.entries(communityIcons).map(
 		url: new URL(`/latest/${upstream}`, communityDragon),
 		limit: maxImageBytes,
 		...(path.endsWith(".svg") && { check: isSvg }),
-		// Spell icons are new (#374): an error page served as PNG never lands.
-		...(path.startsWith("spells/") && {
+		// Spell (#374) and feed (#1270) icons: an error page served as PNG never lands.
+		...((path.startsWith("spells/") || path.startsWith("feed/")) && {
 			check: (bytes: Buffer) => sniffImageMime(bytes) === "image/png",
 		}),
 	}),

@@ -35,7 +35,7 @@ import { TeamPanel } from "./team-panel";
 const eventRoles = ["top", "jungle", "mid", "bot", "support"] as const;
 
 function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
-	const { options, present, mine, speed, setSpeed } = useDraftSession();
+	const { options, present, rules, speed, setSpeed } = useDraftSession();
 	const { t } = useTranslation();
 	const start = match.facts[0];
 	const last = match.facts.at(-1);
@@ -96,8 +96,13 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		red: teamMap(snapshot.red, player.second, result(start.red)),
 	};
 	// On reopening a played game the series score already includes this win.
-	const wins: [number, number] = [...entry.wins];
-	if (entry.phase !== "result") wins[end.winner === mine ? 0 : 1]--;
+	// `wins` follows the series' teams, which need not put the user's first.
+	const won = (index: 0 | 1) =>
+		entry.phase !== "result" && rules?.teams[index] === end.winner ? 1 : 0;
+	const wins: [number, number] = [
+		entry.wins[0] - won(0),
+		entry.wins[1] - won(1),
+	];
 	const score = {
 		game: match.game,
 		wins,
@@ -138,7 +143,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 					    panels never changes the row height. */}
 					<section
 						aria-label={t("draft.match.panelMap")}
-						className={`${panelBox} grid min-h-0 min-w-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,4fr)_minmax(9.5rem,1fr)] gap-[clamp(10px,1.2vw,24px)] [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
+						className={`${panelBox} grid min-h-0 min-w-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,4fr)_minmax(9.5rem,1fr)] grid-rows-[auto_auto_minmax(0,1fr)] gap-x-[clamp(10px,1.2vw,24px)] gap-y-[clamp(6px,1.4vh,16px)] [grid-area:1/1] ${panel === "map" ? "" : "invisible"}`}
 						inert={panel !== "map"}
 					>
 						<TeamPanel
@@ -147,14 +152,17 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 							name={names.blue}
 							view={views.blue}
 						/>
-						<RiftMap
-							names={names}
-							ids={start}
-							views={views}
-							pits={pits}
-							second={player.second}
-							stolen={stealAt(match.facts, player.second)}
-						/>
+						{/* The panels share the rows (#1275); the map spans them all. */}
+						<div className="row-span-3 grid min-h-0 min-w-0">
+							<RiftMap
+								names={names}
+								ids={start}
+								views={views}
+								pits={pits}
+								second={player.second}
+								stolen={stealAt(match.facts, player.second)}
+							/>
+						</div>
 						<TeamPanel
 							side="red"
 							id={start.red}

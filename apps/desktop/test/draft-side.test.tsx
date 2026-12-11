@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { useFacts } from "../src/renderer/core";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { PageHeader } from "../src/renderer/draft/page-header";
 import {
@@ -49,7 +50,10 @@ describe("side choice (U2)", () => {
 		const user = userEvent.setup();
 		const core = await renderWithDraftCore(<DraftScreen />);
 		await startAs(user, "Forge");
-		expect(screen.getByText(/Forge won the draw/)).toBeTruthy();
+		// #1264: the team is a logo named after it, not a name in the text.
+		const status = screen.getByText(/won the draw/);
+		expect(within(status).getByRole("img", { name: "Forge" })).toBeTruthy();
+		expect(status.textContent?.trim()).toBe("won the draw and chooses first.");
 		expect(screen.getAllByRole("radio")).toHaveLength(4);
 		const crumb = screen.getByRole("navigation", { name: "You are here" });
 		expect(within(crumb).getByText("Side and order")).toBeTruthy();
@@ -72,9 +76,14 @@ describe("side choice (U2)", () => {
 		const choices = within(
 			screen.getByRole("list", { name: "Decisions" }),
 		).getAllByRole("listitem");
-		expect(choices[0]?.textContent).toContain("Forge");
-		expect(choices[0]?.textContent).toContain("First pick");
-		expect(choices[1]?.textContent).toMatch(/Shoal.*(Blue|Red) side/);
+		const mine = choices[0] as HTMLElement;
+		const rival = choices[1] as HTMLElement;
+		expect(within(mine).getByRole("img", { name: "Forge" })).toBeTruthy();
+		expect(mine.textContent).not.toContain("Forge");
+		expect(mine.textContent).toContain("First pick");
+		expect(within(rival).getByRole("img", { name: "Shoal" })).toBeTruthy();
+		expect(rival.textContent).not.toContain("Shoal");
+		expect(rival.textContent).toMatch(/(Blue|Red) side/);
 		expect(core.sent.find((c) => c.kind === "side.choose")?.payload).toEqual({
 			team: "forge",
 			choice: "first",
@@ -141,7 +150,9 @@ describe("side choice (U2)", () => {
 		const first = within(
 			screen.getByRole("list", { name: "Decisions" }),
 		).getAllByRole("listitem")[0];
-		expect(first?.textContent).toContain("Forge");
+		expect(
+			within(first as HTMLElement).getByRole("img", { name: "Forge" }),
+		).toBeTruthy();
 		const remaining = first?.textContent?.includes("side")
 			? ["First pick", "Last pick"]
 			: ["Blue side", "Red side"];
@@ -154,6 +165,18 @@ describe("side choice (U2)", () => {
 		expect(
 			within(history).getByRole("img", { name: "Chose side" }),
 		).toBeTruthy();
+		// The decided map says who has first and who has last pick.
+		const row = within(history).getByRole("row", { name: /Game 1/ });
+		const [blue, red] = within(row).getAllByRole("cell");
+		const teams = [blue, red].map((cell) => ({
+			text: cell?.textContent ?? "",
+		}));
+		expect(
+			teams.filter(({ text }) => text.includes("First pick")),
+		).toHaveLength(1);
+		expect(teams.filter(({ text }) => text.includes("Last pick"))).toHaveLength(
+			1,
+		);
 	});
 });
 
@@ -161,9 +184,12 @@ describe("side choice (U2)", () => {
 function Driver({
 	showResult = false,
 	fearless = "hard",
+	mineIsChooser = true,
 }: {
 	showResult?: boolean;
 	fearless?: "hard" | "off";
+	/** Else the user's team is the other one, second in the series' teams. */
+	mineIsChooser?: boolean;
 }) {
 	const { view, options, send, setMine, mine, present } = useDraftSession();
 	const started = useRef(false);
@@ -185,14 +211,32 @@ function Driver({
 			});
 		} else if (view.phase === "side" && view.turn) {
 			present(showResult ? "result" : null);
-			setMine(view.turn.team);
+			const other = [view.blue.team, view.red.team].find(
+				(team) => team !== view.turn?.team,
+			);
+			setMine(mineIsChooser ? view.turn.team : (other ?? view.turn.team));
 		}
-	}, [view, options, send, setMine, mine, present, showResult, fearless]);
+	}, [
+		view,
+		options,
+		send,
+		setMine,
+		mine,
+		present,
+		showResult,
+		fearless,
+		mineIsChooser,
+	]);
 	return null;
 }
 
+/**
+ * The core plays every step until the given game's side choice. With
+ * `redFirst`, the second decision of each map gives first pick to red (#1264).
+ */
 function advanceToSideChoice(
 	game: number,
+	redFirst = false,
 ): NonNullable<Parameters<typeof renderWithDraftCore>[4]> {
 	return {
 		advanceAfter: (kind: string) =>
@@ -206,11 +250,21 @@ function advanceToSideChoice(
 						if (view.phase === "result")
 							return { kind: "match.play", payload: {} };
 						return view.game === 1
-							? nextDraftStep(view, "red", "first")
-							: nextDraftStep(view);
+							? nextDraftStep(view, "red", redFirst ? "last" : "first")
+							: nextDraftStep(view, "blue", redFirst ? "first" : "last");
 					}
 				: undefined,
 	};
+}
+
+/** Collects `game.started`, which says who has first pick in each game. */
+function FirstPickLog({ log }: { log: Record<number, string> }) {
+	useFacts((facts) => {
+		for (const fact of facts)
+			if (fact.type === "game.started")
+				log[fact.game as number] = fact.first as string;
+	});
+	return null;
 }
 
 function Flow() {
@@ -272,15 +326,17 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 });
 
 test("keeps both sides, the chooser and the winner for each map with fearless off", async () => {
+	const firstPicks: Record<number, string> = {};
 	const core = await renderWithDraftCore(
 		<DraftSessionProvider>
+			<FirstPickLog log={firstPicks} />
 			<Driver fearless="off" />
 			<Flow />
 		</DraftSessionProvider>,
 		undefined,
 		undefined,
 		undefined,
-		advanceToSideChoice(3),
+		advanceToSideChoice(3, true),
 	);
 	// Wait for game 3's side choice: the table only then holds games 1 and 2.
 	await screen.findByRole("row", { name: /Game 3 Choosing sides/ });
@@ -289,7 +345,7 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 		within(history)
 			.getAllByRole("columnheader")
 			.map((th) => th.textContent),
-	).toEqual(["Map", "Blue", "Red"]);
+	).toEqual(["Map", "Blue", "Red", "Winner"]);
 	for (const game of [1, 2]) {
 		const result = await core.api.query({
 			v: CONTRACT_VERSION,
@@ -308,20 +364,36 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 		const cells = within(row).getAllByRole("cell");
 		for (const [index, side] of (["blue", "red"] as const).entries()) {
 			const cell = within(cells[index] as HTMLElement);
+			// #1264: the team is a logo named after it, and each cell says who
+			// had first and last pick, as `game.started` has it.
+			const name = started[side] === "forge" ? "Forge" : "Shoal";
+			expect(cell.getByRole("img", { name })).toBeTruthy();
+			expect(cells[index]?.textContent).not.toContain(name);
 			expect(
-				cell.getByText(started[side] === "forge" ? "Forge" : "Shoal"),
+				cell.getByText(
+					firstPicks[game] === started[side] ? "First pick" : "Last pick",
+				),
 			).toBeTruthy();
-			expect(Boolean(cell.queryByRole("img", { name: "Winner" }))).toBe(
-				started[side] === ended.winner,
-			);
+			// Red has first pick in both maps: a label read from the side fails.
+			expect(firstPicks[game]).toBe(started.red);
+			expect(cell.queryByRole("img", { name: "Winner" })).toBeNull();
 			expect(Boolean(cell.queryByRole("img", { name: "Chose side" }))).toBe(
 				side === (game === 1 ? "red" : "blue"),
 			);
 		}
+		// The winner column carries the winner's logo and no text.
+		const winnerCell = cells[2] as HTMLElement;
+		expect(
+			within(winnerCell).getByRole("img", {
+				name: ended.winner === "forge" ? "Forge" : "Shoal",
+			}),
+		).toBeTruthy();
+		expect(winnerCell.textContent).toBe("");
 	}
-	expect(
-		within(history).getByRole("row", { name: /Game 3 Choosing sides/ }),
-	).toBeTruthy();
+	const pending = within(history).getByRole("row", {
+		name: /Game 3 Choosing sides/,
+	});
+	expect(within(pending).queryAllByRole("img")).toHaveLength(0);
 });
 
 describe("side choice with fearless", () => {
@@ -355,6 +427,14 @@ describe("side choice with fearless", () => {
 		);
 		if (ended?.type !== "match.ended") throw new Error("no match.ended");
 
+		// #1264: each team's heading is its logo, named after it.
+		const headings = within(locked).getAllByRole("heading", { level: 3 });
+		expect(headings.map((h) => h.textContent)).toEqual(["", ""]);
+		expect(
+			headings.map((h) =>
+				within(h).getByRole("img").getAttribute("aria-label"),
+			),
+		).toEqual(expect.arrayContaining(["Forge", "Shoal"]));
 		for (const team of ["Forge", "Shoal"]) {
 			const list = within(locked).getByRole("list", {
 				name: `Played by ${team}`,
@@ -442,4 +522,33 @@ test("#434: each locked champion says the game it was played in, grouped by game
 			}
 		}
 	}
+});
+
+test("fills the map winner's lane when the user's team is second in the series (career order)", async () => {
+	// A season fixture can list the user's team second: the core's wins follow
+	// the series' teams, not the user's team.
+	await renderWithDraftCore(
+		<DraftSessionProvider>
+			<Driver showResult mineIsChooser={false} />
+			<Flow />
+		</DraftSessionProvider>,
+		undefined,
+		undefined,
+		undefined,
+		advanceToSideChoice(2),
+	);
+	const score = await screen.findByRole("group", { name: "Series score" });
+	const { getByRole } = within(score);
+	// Shoal won game 1 on blue; Forge (red) has no win.
+	expect(
+		getByRole("img", { name: "Series: Shoal 1, Forge 0, best of 5" }),
+	).toBeTruthy();
+	const won = (team: string) =>
+		[
+			...(score
+				.querySelector(`[data-wins="${team}"]`)
+				?.querySelectorAll("[data-won]") ?? []),
+		].map((segment) => segment.className);
+	expect(won("Shoal")).toEqual([expect.stringMatching(/\bbg-side-blue\b/)]);
+	expect(won("Forge")).toEqual([]);
 });

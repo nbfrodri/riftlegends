@@ -14,3 +14,9 @@ export const sideColors =
 /** Centred cells with a bottom rule; muted headers, team headers in their colour. */
 export const panelTable =
 	"mt-1.5 w-full table-fixed border-collapse [&_:is(th,td)]:border-line [&_:is(th,td)]:border-b [&_:is(th,td)]:px-1.5 [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:text-center [&_:is(th,td)]:align-middle [&_thead]:text-muted [&_th[scope=colgroup]]:bg-surface [&_th[scope=colgroup]]:text-(--side)";
+
+/**
+ * A line of the event feed (#1270): 14 px text on a 20 px line, as tall as the
+ * role icons and portraits of `Participant`.
+ */
+export const feedLine = "text-[14px] leading-5";

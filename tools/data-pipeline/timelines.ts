@@ -285,6 +285,52 @@ function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
 		firstBaron: spread(first.baron),
 		soul: { games: souls, bp: bp(souls, games.length) },
 		elder: { games: elders, bp: bp(elders, games.length) },
+		dragonWait: dragonWaits(games),
+	};
+}
+
+/**
+ * K35 (#1197): seconds each dragon is up, from its spawn (or respawn, the
+ * second the last one fell plus the rules' respawn) until it falls, or until
+ * the game ends if nobody takes it; the first dragon apart from the rest, up
+ * to the soul. `perMinuteBp` is the chance that an up dragon falls within a
+ * minute, `1 - exp(-taken × 60 / upSeconds)`, with a constant rate.
+ */
+function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
+	const { first, respawn } = rules.objectives.dragon;
+	const waits = {
+		first: { taken: 0, upSeconds: 0 },
+		later: { taken: 0, upSeconds: 0 },
+	};
+	for (const game of games) {
+		const dragons = { 100: 0, 200: 0 };
+		let spawn = first;
+		let soul = false;
+		let index = 0;
+		for (const [second, kind, team] of game.objectives) {
+			if (kind !== "dragon" || soul) continue;
+			const wait = index++ === 0 ? waits.first : waits.later;
+			wait.taken++;
+			wait.upSeconds += second > spawn ? second - spawn : 0;
+			spawn = second + respawn;
+			if (++dragons[team] === soulDragons) soul = true;
+		}
+		if (!soul && spawn < game.end)
+			(index === 0 ? waits.first : waits.later).upSeconds += game.end - spawn;
+	}
+	const chance = ({
+		taken,
+		upSeconds,
+	}: {
+		taken: number;
+		upSeconds: number;
+	}) =>
+		upSeconds > 0
+			? Math.round(10_000 * (1 - Math.exp((-taken * 60) / upSeconds)))
+			: 0;
+	return {
+		first: { ...waits.first, perMinuteBp: chance(waits.first) },
+		later: { ...waits.later, perMinuteBp: chance(waits.later) },
 	};
 }
 

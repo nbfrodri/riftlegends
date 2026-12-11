@@ -1,17 +1,18 @@
 import type { MatchEvent, MatchView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
-import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { animate as fade } from "motion/mini";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
-import { ChampionPortrait } from "../draft/champion-portrait";
 import { TeamCrest } from "../draft/team-crest";
 import { CauseTags } from "./cause-tags";
 import { panelTitle } from "./classes";
-import { type EventPlayer, Participant } from "./event-player";
+import type { EventPlayer } from "./event-player";
+import { EventTitle } from "./event-title";
+import { FightKills } from "./fight-kills";
+import { takenAfter, eventSecond as when } from "./fight-phases";
+import { wording } from "./kill-line";
 import { NumbersNote } from "./numbers-note";
 import { clockTime } from "./playback";
 import { ResourcesNote } from "./resources-note";
@@ -19,82 +20,24 @@ import type { TeamNames } from "./scoreboard";
 import { StealNote } from "./steal-note";
 import { StruggleNote } from "./struggle-note";
 
-/** Role icon and portrait only: the name is read aloud and shown in the tooltip. */
-function Assister({
-	player,
-	id,
-}: {
-	player: EventPlayer | undefined;
-	id: string;
-}) {
-	const { t } = useTranslation();
-	if (!player) return <b data-assister>{id}</b>;
-	return (
-		<Tooltip content={player.handle}>
-			<span
-				data-assister
-				className="relative inline-flex shrink-0 items-center gap-1"
-			>
-				<GameRoleIcon
-					role={player.role}
-					size={16}
-					label={t(`draft.roles.role.${player.role}`)}
-				/>
-				<ChampionPortrait
-					id={player.champion}
-					label={player.championName}
-					size="compact"
-				/>
-				<b className="sr-only">{player.handle}</b>
-			</span>
-		</Tooltip>
-	);
-}
-
-const when = (e: MatchEvent) => (e.minute - 1) * 60 + e.second;
-const wording = (second: number) => (second % 2 === 0 ? 0 : 1);
-
-function PlayLabels({
-	kill,
-	variant,
-}: {
-	kill: MatchEvent["kills"][number];
-	variant: 0 | 1;
-}) {
-	const { t } = useTranslation();
-	return (
-		<>
-			{kill.firstBlood && <strong>{t("draft.match.play.firstBlood")}</strong>}
-			{kill.soloKill && (
-				<strong>{t(`draft.match.play.soloKill.${variant}`)}</strong>
-			)}
-			{kill.spree && (
-				<strong>{t(`draft.match.play.spree.${kill.spree}`)}</strong>
-			)}
-			{kill.shutdown && (
-				<strong>
-					{t(`draft.match.play.shutdown.${variant}`, { gold: kill.shutdown })}
-				</strong>
-			)}
-			{kill.ace && <strong>{t("draft.match.play.ace")}</strong>}
-		</>
-	);
-}
-
 const EventRow = memo(function EventRow({
 	event,
-	team,
-	teamId,
+	after,
+	teams,
 	players,
 	animate,
 }: {
 	event: MatchEvent;
-	team: string;
-	teamId: string;
+	/** What the winner of a fight took after it (#1272). */
+	after: readonly MatchEvent[];
+	/** Both teams' names and ids; the event's side is its own. */
+	teams: { names: TeamNames; ids: TeamNames };
 	players: ReadonlyMap<string, EventPlayer>;
 	animate: boolean;
 }) {
 	const { t } = useTranslation();
+	const team = teams.names[event.side];
+	const teamId = teams.ids[event.side];
 	const row = useRef<HTMLLIElement>(null);
 	useEffect(() => {
 		if (!animate || !row.current) return;
@@ -113,7 +56,7 @@ const EventRow = memo(function EventRow({
 		<li
 			ref={row}
 			data-side={event.side}
-			className="grid min-h-[clamp(78px,12vh,120px)] grid-cols-[auto_minmax(0,1fr)] content-center gap-3.5 border-line border-t py-[9px]"
+			className="relative grid min-h-[clamp(78px,12vh,120px)] grid-cols-[auto_minmax(0,1fr)] content-center gap-3.5 border-line border-t py-[9px]"
 		>
 			<time className="font-bold text-(--side) text-[16px]">
 				{clockTime(when(event))}
@@ -131,55 +74,14 @@ const EventRow = memo(function EventRow({
 				</p>
 				<h3 className="my-0.5 flex items-center gap-1.5 font-bold text-[16px]">
 					{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
-					{t(`draft.match.kind.${event.kind}`)}
+					<EventTitle event={event} />
 				</h3>
 				{event.steal && (
 					<StealNote steal={event.steal} players={players} variant={variant} />
 				)}
-				{event.kills.map((kill, index) => {
-					const { killer, victim, assists, multikill } = kill;
-					return (
-						<div
-							// biome-ignore lint/suspicious/noArrayIndexKey: kills retain the order recorded in the event.
-							key={index}
-							data-kill
-						>
-							<p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-								<Participant player={players.get(killer)} id={killer} />
-								{t("draft.match.killVerb")}
-								<Participant player={players.get(victim)} id={victim} />
-								{multikill && (
-									<strong className="text-action">
-										{t(`draft.match.multikill.${multikill}`)}
-									</strong>
-								)}
-								<PlayLabels
-									kill={kill}
-									variant={wording(variant + (kill.fightSecond ?? 0))}
-								/>
-							</p>
-							{assists.length > 0 && (
-								<p
-									data-assists
-									className="flex flex-nowrap items-center gap-x-1.5 text-[12px]"
-								>
-									<span className="shrink-0 text-muted">
-										{t("draft.match.assistedBy")}
-									</span>
-									{assists.map((player) => (
-										<Assister
-											key={player}
-											player={players.get(player)}
-											id={player}
-										/>
-									))}
-								</p>
-							)}
-						</div>
-					);
-				})}
+				<FightKills event={event} after={after} players={players} />
 				<CauseTags causes={causes} event={event} />
-				<NumbersNote event={event} />
+				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote event={event} players={players} />
 				{event.causes.some(({ key }) => key === "ace") && (
@@ -189,6 +91,8 @@ const EventRow = memo(function EventRow({
 		</li>
 	);
 });
+
+const NONE: readonly MatchEvent[] = [];
 
 export function EventFeed({
 	facts,
@@ -216,6 +120,9 @@ export function EventFeed({
 				.sort((a, b) => b.at - a.at || b.index - a.index),
 		[facts],
 	);
+	const teams = useMemo(() => ({ names, ids }), [names, ids]);
+	const all = useMemo(() => events.map(({ event }) => event), [events]);
+	const sideOf = (id: string) => players.get(id)?.side;
 	const first = events.findIndex((e) => e.at <= second);
 	const count = first === -1 ? 0 : events.length - first;
 	return (
@@ -236,9 +143,13 @@ export function EventFeed({
 								<EventRow
 									key={index}
 									event={event}
+									after={
+										event.kind === "fight"
+											? takenAfter(event, all, sideOf, second)
+											: NONE
+									}
 									players={players}
-									team={names[event.side]}
-									teamId={ids[event.side]}
+									teams={teams}
 									animate={!ended && !reduceMotion}
 								/>
 							))}

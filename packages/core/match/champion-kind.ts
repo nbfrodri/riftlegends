@@ -131,6 +131,43 @@ const proOf = (role: Role, kind: ChampionKind | null) => {
 export const killFactor = (role: Role, kind: ChampionKind | null): number =>
 	roundHalfEven(proOf(role, kind).kill * 1000, ROLE_PRO[role].kill);
 
+/** The pro kill share of a role and kind, per 10,000. */
+export const killShareOf = (role: Role, kind: ChampionKind | null): number =>
+	proOf(role, kind).kill;
+
+/** Pro assists per team kill of each role, per 10,000 (plan 08, K47). */
+const ROLE_ASSISTS: Readonly<Record<Role, number>> = {
+	top: 3357,
+	jungle: 4932,
+	mid: 4010,
+	bot: 3640,
+	support: 6885,
+};
+
+/**
+ * Pro assists per team kill by role and kind, per 10,000 (plan 08, K47,
+ * #1132): the same lines as `PRO_BY_KIND`, only its cells with 100 or more.
+ */
+const PRO_ASSISTS: Readonly<
+	Record<Role, Readonly<Partial<Record<ChampionKind, number>>>>
+> = {
+	top: { tank: 3860, carry: 2986, engage: 3568, mage: 3009, assassin: 3023 },
+	jungle: { tank: 6011, engage: 4546, assassin: 4576 },
+	mid: { tank: 5194, carry: 3866, engage: 4793, mage: 3714, assassin: 3966 },
+	bot: { carry: 3627 },
+	support: {
+		enchanter: 7422,
+		tank: 6687,
+		engage: 6776,
+		mage: 6962,
+		assassin: 4820,
+	},
+};
+
+/** The pro assists per team kill of a role and kind, per 10,000. */
+export const assistShareOf = (role: Role, kind: ChampionKind | null): number =>
+	(kind ? PRO_ASSISTS[role][kind] : undefined) ?? ROLE_ASSISTS[role];
+
 /** The pro damage share of a role and kind, per 10,000. */
 export const damageShareOf = (role: Role, kind: ChampionKind | null): number =>
 	proOf(role, kind).damage;
