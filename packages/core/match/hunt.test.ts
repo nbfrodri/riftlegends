@@ -21,7 +21,7 @@ const hunts = lazy(() =>
 
 it("plays the sample games", () => {
 	expect(games()).toHaveLength(200);
-}, 120_000);
+});
 
 describe("V12 · hunts", () => {
 	it("come only from 14:00, with one death, in the victim's zone", () => {

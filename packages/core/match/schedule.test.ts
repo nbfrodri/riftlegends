@@ -24,7 +24,7 @@ const lanesOf = (e: MatchEvent) => e.zone.slice("lane-".length) as Lane;
 
 it("plays the sample games", () => {
 	expect(games()).toHaveLength(SEEDS);
-}, 120_000);
+});
 
 describe("V8 · ganks", () => {
 	it("happen only from minute 3 to 14, and their number varies between games", () => {
