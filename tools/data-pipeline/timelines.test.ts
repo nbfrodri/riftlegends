@@ -65,7 +65,22 @@ const rawTimeline = {
 					killerId: 1,
 					assistingParticipantIds: [2],
 					timestamp: ms(200),
+					position: { x: 5846, y: 6396 },
 					victimDamageDealt: [{ name: "Ashe" }],
+					victimDamageReceived: [
+						{ type: "OTHER", name: "Ahri", participantId: 1 },
+						{ type: "TOWER", name: "Turret", participantId: 0 },
+					],
+				},
+				// Executed by a minion, and without a position: a death, not a kill (#1394).
+				{
+					type: "CHAMPION_KILL",
+					victimId: 7,
+					killerId: 0,
+					timestamp: ms(250),
+					victimDamageReceived: [
+						{ type: "MINION", name: "SRU_OrderMinionMelee" },
+					],
 				},
 				{
 					type: "ELITE_MONSTER_KILL",
@@ -79,9 +94,18 @@ const rawTimeline = {
 					killerTeamId: 100,
 					timestamp: ms(300),
 				},
+				// Grubs nobody took leave at 14:45 with the neutral team 300.
+				{
+					type: "ELITE_MONSTER_KILL",
+					monsterType: "HORDE",
+					killerTeamId: 300,
+					timestamp: ms(885),
+				},
 				{
 					type: "BUILDING_KILL",
 					buildingType: "TOWER_BUILDING",
+					laneType: "MID_LANE",
+					towerType: "OUTER_TURRET",
 					teamId: 200,
 					timestamp: ms(900),
 				},
@@ -97,12 +121,21 @@ const rawTimeline = {
 	],
 };
 
-test("a timeline is reduced to deaths, level-ups, objectives and the end", () => {
+test("a timeline is reduced to deaths, kills, level-ups, objectives and the end", () => {
 	const digest = digestTimeline(rawTimeline);
 	expect(digest).toEqual({
 		end: 1500,
 		winner: 100,
-		deaths: [[200, 6]],
+		deaths: [
+			[200, 6],
+			[250, 7],
+		],
+		// Second, victim, killer, assistants, position and whether a turret hit the victim.
+		kills: [[200, 6, 1, [2], 5846, 6396, 1]],
+		// Only the grubs a team took.
+		grubs: [[300, 100]],
+		// The turret's own team, its lane and tier.
+		turrets: [[900, 200, "mid", 1]],
 		levels: [[70], [], [], [], [], [130], [], [], [], []],
 		objectives: [
 			[900, "tower", 100],
@@ -117,7 +150,7 @@ test("a timeline is reduced to deaths, level-ups, objectives and the end", () =>
 		gold5: [],
 		goldEnd: null,
 	});
-	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|armor/);
+	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|Ahri|Turret|armor/);
 });
 
 /** Frames every minute up to `minutes`; participant `pid` has `gold(pid)`. */
@@ -140,7 +173,7 @@ const laneTimeline = (minutes: number, events: object[] = []) => ({
 	})),
 });
 
-test("the digest keeps each participant's gold at 14:00 and the plates by lane and taker", () => {
+test("the digest keeps each participant's gold at 14:00 and the plates by lane, taker and second", () => {
 	const digest = digestTimeline(
 		laneTimeline(20, [
 			{
@@ -173,9 +206,9 @@ test("the digest keeps each participant's gold at 14:00 and the plates by lane a
 	);
 	// The plate falls from the turret's team: the other team takes it.
 	expect(digest.plates).toEqual([
-		["bot", 100],
-		["top", 200],
-		["mid", 200],
+		["bot", 100, 230],
+		["top", 200, 400],
+		["mid", 200, 500],
 	]);
 	expect(JSON.stringify(digest)).not.toMatch(/currentGold|killerId/);
 });
@@ -212,6 +245,9 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	end: 2000,
 	winner: 100,
 	deaths: [],
+	kills: [],
+	grubs: [],
+	turrets: [],
 	levels: Array.from({ length: 10 }, () => []),
 	objectives: [],
 	gold14: null,
@@ -936,6 +972,15 @@ test("the real file in the repo validates and covers the five leagues without LP
 		file.bands.k38.fewer.games,
 	);
 	expect(text.length).toBeLessThan(14_000);
+	// Plan 45 (#1394): every game counts, and the picks' zones are a subset of their roles.
+	expect(file.variety.moments.all.games).toBe(total);
+	expect(file.variety.grubs.games).toBe(total);
+	expect(file.variety.ganks.per100).toBeGreaterThan(0);
+	const sum = (counts: Record<string, number>) =>
+		Object.values(counts).reduce((all, value) => all + value, 0);
+	expect(sum(file.variety.single.from14Zones)).toBeLessThanOrEqual(
+		sum(file.variety.single.from14Roles),
+	);
 	// Plan 39: K44 spans from minute 14 and 25, K45 the clean nexus lines
 	// and K46 every game by the loser's dead.
 	expect(file.bands.k44.map(({ from }) => from)).toEqual([14, 25]);
@@ -1108,6 +1153,25 @@ describe("a digest cached before the team gold (#1113)", () => {
 				},
 			});
 		});
+
+	test("without kills, grubs and turrets (#1394) it is stale too", async () => {
+		const old: Partial<GameDigest> = { ...game() };
+		delete old.kills;
+		await writeFile(
+			cacheFile(dir, url),
+			JSON.stringify({
+				retrievedAt: "2026-12-06T00:00:00Z",
+				body: { digest: old },
+			}),
+		);
+		const fetch = respond();
+		const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
+		const { games } = await acquireTimelines(client, 2026, "2026-11-26");
+		expect(games[0]?.digest.kills).toEqual([]);
+		expect(
+			fetch.mock.calls.filter(([input]) => String(input).includes("titles=")),
+		).toHaveLength(1);
+	});
 
 	test("is stale: it is requested again and replaced, not read as empty", async () => {
 		await oldCache();
