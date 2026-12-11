@@ -7,8 +7,9 @@ import { type CareerFile, careerLibrary, persistCommand } from "../index";
 import { add, emit, firstCareer, label, type Toy, tempDir, toy } from "./toy";
 
 // Plan 28, V2 (#808): the monthly copy of a 64 MB career does not hold the
-// next command back more than 100 ms, because it copies a few pages at a
-// time. It writes 128 MB, so it is skipped by default:
+// next command back more than 100 ms: a worker takes the snapshot and it is
+// written 1 MB at a time, each part synced (#1200). It also prints how much
+// memory the copy takes. It writes 128 MB, so it is skipped by default:
 //   RIFT_BENCH=1 pnpm exec vitest run --project persistence backups.bench --silent=false
 
 /** A career at the end of a real year, with room to spare (plan 13). */
@@ -68,11 +69,14 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			copying = false;
 		});
 		const during: number[] = [];
+		const rss = process.memoryUsage().rss;
+		let peak = rss;
 		const started = performance.now();
 		while (copying) {
 			const { next, ms } = timed(store, session, "2026-02-02");
 			session = next;
 			during.push(ms);
+			peak = Math.max(peak, process.memoryUsage().rss);
 			await wait(5);
 		}
 		await copied;
@@ -83,7 +87,8 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		const worst = Math.max(...during);
 		console.log(
 			`copy: ${copyMs.toFixed(0)} ms; command alone ${base.toFixed(1)} ms, ` +
-				`worst during the copy ${worst.toFixed(1)} ms over ${during.length}`,
+				`worst during the copy ${worst.toFixed(1)} ms over ${during.length}; ` +
+				`memory +${((peak - rss) / 1024 / 1024).toFixed(0)} MB`,
 		);
 		expect(readdirSync(join(folder, "backups", "c1"))).toEqual([
 			"month-2026-02.sqlite",

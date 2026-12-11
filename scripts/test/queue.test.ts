@@ -88,6 +88,7 @@ function sandbox() {
 		"main-ci.sh",
 		"queue-lib.sh",
 		"merge-locale.mjs",
+		"dedupe-decisions.mjs",
 	]) {
 		copyFileSync(join(scripts, s), join(root, "scripts", s));
 	}
@@ -427,6 +428,73 @@ describe("ship.sh merging main into a stacked branch", () => {
 		expect(r.status).not.toBe(0);
 		expect(r.stdout).toContain("1 CONFLICTS: packages/i18n/locales/es.json");
 		expect(t.git(wt, "status", "--porcelain")).toBe("");
+	});
+
+	it("drops a decision row that the union merge repeats, keeping the first", () => {
+		const t = sandbox();
+		const log = "docs/decisions/a.md";
+		const head = "| Fecha | Decisión | Fuente |\n| --- | --- | --- |\n";
+		const r1 = "| 2026-12-01 | **Uno** | [x](x) |\n";
+		const x = "| 2026-12-11 | **Dos** van juntos | [y](y) |\n";
+		// The copy that reached main differs only in its final full stop.
+		const xMain = "| 2026-12-11 | **Dos** van juntos. | [y](y) |\n";
+		const z = "| 2026-12-12 | **Tres** | [z](z) |\n";
+		const tail = "\n## Otra\n";
+		t.commit(
+			t.root,
+			{
+				".gitattributes": "docs/decisions/*.md merge=union\n",
+				[log]: head + r1 + tail,
+			},
+			"docs: log",
+		);
+		t.git(t.root, "push", "-q", "origin", "main");
+		const wt = t.branch(1, "feat/1-a");
+		t.commit(wt, { [log]: head + r1 + x + tail }, "docs: dos");
+		t.git(wt, "push", "-q", "-u", "origin", "feat/1-a");
+		t.commit(t.root, { [log]: head + r1 + xMain + z + tail }, "docs (#2)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		t.setFake("dispatch.out", runUrl);
+		// Stand-in for decision-log.test.ts: a date and title may appear only once.
+		t.env.RIFT_DECISIONS_CHECK =
+			"! grep -o '^| [0-9-]* | [*][*][^*]*' docs/decisions/*.md | sort | uniq -d | grep -q .";
+		const r = t.run("ship.sh", ["1", "feat/1-a", wt]);
+		expect(r.stdout).toContain("1 dropped repeated decision rows");
+		expect(r.stdout).toContain("1 MERGED");
+		const merged = t.git(t.root, "show", `origin/feat/1-a:${log}`);
+		expect(`${merged}\n`).toBe(head + r1 + x + z + tail);
+	});
+
+	it("stops, changing nothing, when both sides give one decision row different texts", () => {
+		const t = sandbox();
+		const log = "docs/decisions/a.md";
+		const head = "| Fecha | Decisión | Fuente |\n| --- | --- | --- |\n";
+		const row = (text: string) => `| 2026-12-11 | **Dos** ${text} | [y](y) |\n`;
+		t.commit(
+			t.root,
+			{
+				".gitattributes": "docs/decisions/*.md merge=union\n",
+				[log]: head + row("base"),
+			},
+			"docs: log",
+		);
+		t.git(t.root, "push", "-q", "origin", "main");
+		const wt = t.branch(1, "feat/1-a");
+		t.commit(wt, { [log]: head + row("rama") }, "docs: dos");
+		t.git(wt, "push", "-q", "-u", "origin", "feat/1-a");
+		t.commit(t.root, { [log]: head + row("main") }, "docs (#2)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		t.setFake("dispatch.out", runUrl);
+		t.env.RIFT_DECISIONS_CHECK = "true";
+		const r = t.run("ship.sh", ["1", "feat/1-a", wt]);
+		expect(r.status).not.toBe(0);
+		expect(r.stdout).toContain("1 decision rows differ");
+		expect(t.calls()).not.toContain("workflow run");
+		// The union merge is kept as it was, with both rows, for a human to pick.
+		expect(t.git(wt, "status", "--porcelain")).toBe("");
+		expect(`${t.git(wt, "show", `HEAD:${log}`)}\n`).toBe(
+			head + row("rama") + row("main"),
+		);
 	});
 
 	it("stops when the decision log check fails after merging main", () => {
