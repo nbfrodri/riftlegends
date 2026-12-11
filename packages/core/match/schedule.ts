@@ -121,6 +121,8 @@ export interface Calendar {
 	readonly hunts: boolean;
 	/** Whether the game has sieges from 14:00 (plan 45, E3). */
 	readonly sieges: boolean;
+	/** Whether the game has dives, and kills under a tower (plan 45, E4). */
+	readonly dives: boolean;
 }
 
 const TODAY_LANES = new Set([3, 6, 9, 12]);
@@ -136,6 +138,7 @@ export const TODAY: Calendar = {
 	plates: false,
 	hunts: false,
 	sieges: false,
+	dives: false,
 };
 
 /** The calendar of E1. */
@@ -151,4 +154,5 @@ export const VARIABLE: Calendar = {
 	plates: true,
 	hunts: true,
 	sieges: true,
+	dives: true,
 };

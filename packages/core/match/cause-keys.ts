@@ -68,6 +68,7 @@ export const MATCH_CAUSE_KEYS = [
 	"teamfight",
 	"teleport",
 	"tempo",
+	"turret",
 	"ultimates",
 	"vision",
 	"waves",

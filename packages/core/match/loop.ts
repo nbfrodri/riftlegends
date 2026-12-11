@@ -10,12 +10,14 @@ import {
 	windowSecond,
 } from "./contests/contest";
 import { CONVERSION_ID, stepWindow } from "./contests/conversion";
+import { DIVE_CONTEST } from "./contests/dive";
 import { FIGHT_CONTEST } from "./contests/fights";
 import { HUNT_CONTEST } from "./contests/hunt";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
 import { objectiveContests } from "./contests/objectives";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
+import { markUnderTower } from "./contests/under-tower";
 import { recordPlays } from "./events";
 import { earnFarm } from "./experience";
 import { recordMultikills } from "./multikills";
@@ -34,14 +36,20 @@ export type { Contest } from "./contests/contest";
 export { LANE_CONTESTS };
 
 /** Every contest of a game on `calendar`, in the order they resolve within a minute. */
-export const matchContests = (calendar: Calendar): readonly Contest[] => [
-	...laneContests(calendar),
-	...objectiveContests(calendar),
-	FIGHT_CONTEST,
-	...STRUCTURE_CONTESTS,
-	...(calendar.hunts ? [HUNT_CONTEST] : []),
-	...(calendar.sieges ? SIEGE_CONTESTS : []),
-];
+export function matchContests(calendar: Calendar): readonly Contest[] {
+	// With dives, the kills of the other plays can be under a tower (E4).
+	const kills = (contest: Contest) =>
+		calendar.dives ? markUnderTower(contest) : contest;
+	return [
+		...laneContests(calendar).map(kills),
+		...objectiveContests(calendar),
+		kills(FIGHT_CONTEST),
+		...STRUCTURE_CONTESTS,
+		...(calendar.hunts ? [kills(HUNT_CONTEST)] : []),
+		...(calendar.sieges ? SIEGE_CONTESTS : []),
+		...(calendar.dives ? [DIVE_CONTEST] : []),
+	];
+}
 
 /** Every contest of a game, on the calendar of plan 45 (#1395). */
 export const MATCH_CONTESTS: readonly Contest[] = matchContests(VARIABLE);
