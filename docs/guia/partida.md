@@ -20,6 +20,7 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 - **Larvas:** se disputan algún minuto mientras están vivas, y a veces nadie las toma antes de que se vayan. Las toma todas un equipo o se reparten 2-1.
 - **Peleas:** desde el 2:00, con el ritmo de las partidas pro: pocas antes del 14:00 (escaramuzas en la jungla y los fosos; las de las líneas salen de las líneas y los ganks), más hasta el 25:00 y más aún después. **Ejemplo:** en el pro hay unas 2 peleas de dos o más muertes cada 10 minutos entre el 14:00 y el 25:00, y unas 3 después. Las de antes del 14:00 son pequeñas, como en el pro: una de cada cinco es un 1 por 1 y pocas se ganan por 3 o más.
 - **Cazadas:** desde el 14:00, un equipo pilla a un jugador rival fuera de una pelea: una sola baja, en su línea o en su jungla. La Visión, la Anticipación y el Posicionamiento del equipo cazado le protegen; la Agresividad del cazador las busca. A diferencia de una pelea ganada, no abre una ventana para tomar un objetivo.
+- **Asedios:** desde el 14:00, un equipo quita placas a una torre de calle rival sin tirarla, por presión lateral o con poke antes de un objetivo vivo (dragón, barón o heraldo) en una línea junto a su foso. Cada asedio toma de 1 a 4 placas (más de la mitad, una sola) y siempre deja la última, que cae con la torre. Hay tantos por minuto como en el pro por cada calle con torre en pie, y más del 14:00 al 20:00. Pesan la Gestión de oleadas, la Presión de línea de los de línea y la composición. El equipo que asedia una línea tiene prioridad en el foso de al lado durante ese minuto y el siguiente: en el pro, el que asedia toma el objetivo que sigue 6 de cada 10 veces.
 
 Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, Matchups, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
 
@@ -49,7 +50,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | Línea | Líneas | Duelos y disputas de línea |
 | | Farming | Oro de línea aunque no gane duelos |
 | | Gestión de oleadas | Presión, splitpush y torres sin pelea |
-| | Presión de línea | Oro de placas al ganar la línea y prioridad en ganks, dragón y larvas antes del minuto 14 |
+| | Presión de línea | Oro de placas al ganar la línea, prioridad en ganks, dragón y larvas antes del minuto 14 y asedios desde el 14:00 |
 | | Matchups | Cuánto aprovecha un matchup bueno o mitiga uno malo, en su línea; en uno igualado no cuenta |
 | Mapa | Macro | Objetivos y rotaciones |
 | | Roaming | Influencia de mid y support en otras líneas |
@@ -101,6 +102,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 - **Torres** ([plan 38](../plans/38-estructuras-economia-y-cierre.md)): las exteriores aguantan hasta el minuto 15, como en el parche 26.01, y la primera cae hacia el 16:00. Cada torre tarda según su vida y sus resistencias, y los asedios se acortan según avanza la partida. Un asedio que no acaba antes de que vuelvan los defensores no se empieza.
 - **Cerrar:** las torres del nexo y el nexo solo caen con el rival a dos defensores vivos o menos; con el barón activo (menos en su último minuto) y cinco jugadores contra tres, también a tres. El primer inhibidor cae con el rival a dos vivos o menos, y a tres solo con cinco contra tres; con el barón activo, contra cualquier número, como en el pro (un tercio de los primeros inhibidores con el barón caen cinco contra cinco). Antes del 25:00 un equipo va a por su primer inhibidor tan pocas veces como en el pro: casi nunca en el 20:00 y algo más cada minuto. Antes del minuto 21 no cae ninguno. Con un inhibidor caído, el ganador siempre sigue a por la base y los súbditos grandes dejan que sus empujes abran el nexo aunque haya defensores. Por eso, cuando un equipo rompe la base, la partida suele acabar en pocos minutos.
 - **Oro de las estructuras:** todas las torres dan el mismo oro, y el inhibidor, algo menos que una torre; lo cobra casi siempre el que acaba la partida, así que el ganador casi nunca termina por detrás en oro.
+- **Placas:** las tres torres de cada calle tienen 5 placas de 120 de oro, y una torre cae con las que le quedan. Cada placa se paga una vez: al caer, la torre da su oro menos el de las placas que ya le quitaron. **Ejemplo:** una torre exterior a la que le quitaron 3 placas en la línea y en un asedio cae con 2 y da 850 − 3 × 120 = 490. Las placas por partida salen como en el pro (unas 55).
 - **Tiempo de muerte:** la fórmula real del juego según el nivel del caído y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
 
 ### Nivel y objetos
@@ -169,7 +171,7 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 - En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado, también en el resultado del mapa y de la serie.
 - En el registro, cada baja se lee como en el feed del juego: quien mata, el icono de baja y quien muere. Un multikill lleva el mismo icono y un shutdown, el de oro. Quien muere se ve en gris, con el nombre tachado. Cada baja ocupa una sola línea; en una ventana estrecha va sin el icono de rol, y si un nombre aún no cabe, se corta y al pasar el ratón se ve entero.
 - Cada baja del registro lleva su minuto y segundo. Una pelea se lee por fases: **Inicio** (la primera baja), **Intercambio** (las bajas de los dos lados), **Remate** (el ganador acaba con el resto) y **Objetivo tras la pelea** (lo que tomó mientras los rivales seguían muertos).
-- En el registro, las líneas sin baja, placas ni Flash de un mismo tramo van juntas en una fila, «Líneas igualadas», con cada línea en el color de quien la ganó. Una línea que tomó placas dice cuántas («Tomó 1 placa»). Una cazada sale como «Cazada».
+- En el registro, las líneas sin baja, placas ni Flash de un mismo tramo van juntas en una fila, «Líneas igualadas», con cada línea en el color de quien la ganó. Una línea o un asedio que tomó placas dice cuántas («Tomó 1 placa»). Una cazada sale como «Cazada» y un asedio, como «Asedio».
 - Cada torre del registro dice cuál es: exterior, interior, de base o del nexo, y de qué línea («Torre exterior de Top»); cada inhibidor, su línea.
 - En una disputa o pelea con bajas previas, «3 contra 5» lleva el escudo de cada equipo y, si un lado tenía menos jugadores, debajo sale «En inferioridad».
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.

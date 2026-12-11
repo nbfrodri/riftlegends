@@ -396,6 +396,36 @@ Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y 
 
 Al final, **K71** (variedad) con todos los tipos.
 
+**Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
+
+| Medida pro | Valor |
+| --- | --- |
+| Torres de calle que caen con sus 5 placas quitadas | 99 %; la última cae con la torre en el 97 % |
+| Placas por partida: en la caída de su torre / en torres que no caen | 48,5 / 6,6 |
+| Asedios por partida | 12,4 (21.280) |
+| Asedios por minuto de una calle con torre en pie: desde 14:00 / 20:00 / 25:00 / 30:00 / 35:00 | 0,167 / 0,101 / 0,084 / 0,077 / 0,069 |
+| Placas por asedio: 1 / 2 / 3 / 4+ | 61,3 / 24,4 / 10,3 / 3,9 % |
+| Pokes (el objetivo de un foso junto a su línea cae en los 90 s siguientes) | 30,0 %; el equipo que asedia lo toma en el 61,1 % |
+
+Diseño:
+
+- **Placas de la torre.** Una torre de calle cae con las placas que le quedan (campo `plates` del hecho `tower`). Cada placa paga una vez: la torre da `economy.tower` (850) menos 120 por placa ya quitada. El oro plano por torre de 26.01 (850 ≈ 250 global + 5 placas de 120) no cambia en total.
+- **Asedio** (`siege`): dos disputas, presión lateral (flujo 43) y poke (flujo 41, solo con un objetivo vivo en un foso junto a la línea). Cada minuto desde el 14:00, la probabilidad es la tasa pro de su tramo por las calles con torre en pie, repartida entre las dos con la cuota pro de pokes. La disputa `siege` (Gestión de oleadas, estructuras, composición y la Presión de línea media de los de línea) decide quién asedia; la línea sale al azar entre las del rival con 2 placas o más (el poke, solo junto al foso vivo). Toma de 1 a 4 placas con el reparto pro, deja siempre la última y paga 120 por placa. Sin nadie vivo en los dos lados no hay asedio.
+- **Prioridad en el foso.** Un asedio da a su equipo la causa `lanePressure` (1.500.000 puntos) en el objetivo del foso junto a su línea (bot y mid: dragón y anciano; top y mid: heraldo y barón) hasta que acaba el minuto siguiente. La constante iguala la cuota pro del poke (sim 60,2 %, pro 61,1 %, 1.000 partidas del pool real).
+- Las constantes nuevas siguen en código hasta #1347.
+
+Medida local (pool real, semillas 0–999, `SIM_VERSION` 48 → paso E3):
+
+| Medida | Antes | Después | Pro |
+| --- | --- | --- | --- |
+| K66 placas por partida (P10–P90) | 10,1 (7–12) | 57,7 (42–74) | 55,1 (44–69) |
+| K66 por tramo: 0 / 5 / 10 / 15 / 20 / 25 / 30 / 35+ | 3,3 / 4,2 / 2,5 / 0 / 0 / 0 / 0 / 0 | 3,4 / 4,2 / 3,6 / 15,6 / 16,8 / 10,5 / 3,0 / 0,6 | 0,8 / 3,8 / 7,7 / 12,5 / 10,4 / 10,4 / 6,4 / 3,1 |
+| Asedios por partida | — | 7,5 | 12,4 |
+| Pokes / tomados por quien asedia | — | 39 % / 60,2 % | 30,0 % / 61,1 % |
+| K16 ventaja del ganador a 30–34 min, P50 / P90 | — | 11.490 / 19.212 | ≤ 13.000 / ≤ 20.000 |
+
+K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por tramo queda en el informe, pendiente del usuario:** con ±5 por tramo falla el 20–25 (+6,4), porque las torres del sim caen antes que las pro entre el 15 y el 25 y sus placas caen con ellas. Hay menos asedios que en el pro por lo mismo, y porque las placas de la línea dejan muchas torres exteriores con una sola antes del 14:00.
+
 **Ganks variables (E1).** Cada minuto del 3 al 14, el flujo 49 decide si hay gank y en qué línea, con una probabilidad base que da la media pro de E0 y se mueve con Escaramuzas y Presión de línea del jungla y el ritmo del plan. Si hay gank, su disputa tira de su flujo de siempre (4).
 
 **Líneas variables (E1).** Cada línea pelea una vez en cada tramo (minutos 2–4, 5–7, 8–10 y 11–13); el flujo 50 elige el minuto. La probabilidad de baja en solitario baja hasta K63 y K24. Las placas salen del oro de presión que ya paga #907 (120 por placa), sin oro nuevo.
