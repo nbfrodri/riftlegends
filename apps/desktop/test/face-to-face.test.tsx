@@ -417,6 +417,30 @@ test("#509: stat headers give the icon room above its label, with even padding o
 	}
 });
 
+test("#1370 review: every column header sits on the bottom of its row with the same padding, so the labels share a baseline on both sides", async () => {
+	await renderInLocale(
+		<FaceToFace
+			snapshot={{
+				...snapshot,
+				players: snapshot.players.map((line) => ({ ...line, level: 6 })),
+			}}
+			lineup={lineup}
+			names={{ blue: "Forge", red: "Shoal" }}
+		/>,
+	);
+	const headers = [
+		...screen
+			.getByRole("table", { name: "Face to face" })
+			.querySelectorAll<HTMLElement>("thead th[scope=col]"),
+	];
+	// Player, Lv, K/D/A, CS, Gold on each side, and Lane.
+	expect(headers).toHaveLength(11);
+	for (const th of headers) {
+		expect(th.className).toMatch(/\balign-bottom\b/);
+		expect(th.className).toMatch(/\bpy-1!/);
+	}
+});
+
 const officialVision = "rift-asset://cdragon/stats/vision.svg";
 
 test("#510: once the game is over, only the jungle and support rows show the vision score with the official icon", async () => {
