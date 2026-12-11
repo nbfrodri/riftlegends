@@ -59,4 +59,6 @@ export const CONTEST_IDS = {
 	conversionDelay: 52,
 	/** Plan 45 (#1396): how many the winner of a fight loses, from the pros. */
 	fightTrade: 53,
+	/** Plan 45 (#1467): whether the winner's deaths come first, between or last. */
+	fightOrder: 54,
 } as const;

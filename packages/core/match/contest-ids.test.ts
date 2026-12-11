@@ -33,6 +33,7 @@ describe("CONTEST_IDS", () => {
 			grubSchedule: 51,
 			conversionDelay: 52,
 			fightTrade: 53,
+			fightOrder: 54,
 		});
 	});
 
@@ -45,6 +46,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.grubSchedule,
 			CONTEST_IDS.conversionDelay,
 			CONTEST_IDS.fightTrade,
+			CONTEST_IDS.fightOrder,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(

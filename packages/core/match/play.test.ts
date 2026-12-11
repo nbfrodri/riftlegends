@@ -66,8 +66,9 @@ it("reports timed multikills from the simulated fights in match.ended", () => {
 				"fightSecond" in kill ? kill.fightSecond : undefined,
 			);
 			expect(times[0]).toBe(0);
+			// Two can fall in the same second, as with the pros (#1467).
 			for (let i = 1; i < times.length; i++) {
-				expect(times[i]).toBeGreaterThan(times[i - 1] as number);
+				expect(times[i]).toBeGreaterThanOrEqual(times[i - 1] as number);
 			}
 		}
 	}

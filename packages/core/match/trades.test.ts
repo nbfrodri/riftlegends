@@ -1,9 +1,11 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import type { Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import plays from "../content/real/pro-plays.json";
+import { min } from "../math";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import type { ContestEvent } from "./contests/contest";
 import { ASSIST_WINDOW, FIGHT_CONTEST } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
 import { createMatch, type MatchState, other } from "./state";
@@ -25,7 +27,7 @@ function styled(aggression: number, positioning: number): MatchState {
 /** The fights at 20:00 of `seeds` games, with the players of the side that lost. */
 function fightEvents(state: MatchState, seeds: number) {
 	const players = (s: Side) => new Set(Object.values(state.context[s].players));
-	const out: { event: MatchEvent; losers: Set<string> }[] = [];
+	const out: { event: ContestEvent; losers: Set<string> }[] = [];
 	for (let seed = 0; seed < seeds; seed++) {
 		const game = { ...state, context: { ...state.context, seed } };
 		const rng = createRng(
@@ -108,7 +110,7 @@ it("the winner's deaths come first, between the loser's or last as with the pros
 					: sides.lastIndexOf(true) < sides.indexOf(false)
 						? 2
 						: 1;
-			return [{ row: Math.min(lost, 4) - 2, order }];
+			return [{ row: min(lost, 4) - 2, order }];
 		},
 	);
 	plays.order.forEach((row, index) => {
