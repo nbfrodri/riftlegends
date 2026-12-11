@@ -59,7 +59,10 @@ it("starts fights in the mid game and credits and pays both teams' kills", () =>
 				if (kills[other(event.side)] > 0) traded++;
 				expect(minute).toBeGreaterThanOrEqual(14);
 				expect(ZONES).toContain(event.zone);
-				expect(kills[event.side]).toBeGreaterThan(kills[other(event.side)]);
+				// Even fights happen, as with the pros (#1396): never fewer kills than the loser.
+				expect(kills[event.side]).toBeGreaterThanOrEqual(
+					kills[other(event.side)],
+				);
 				expect(new Set(event.kills.map((kill) => kill.victim)).size).toBe(
 					event.kills.length,
 				);
