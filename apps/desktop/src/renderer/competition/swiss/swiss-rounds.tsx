@@ -185,10 +185,10 @@ export function SwissRounds({
 							style={{ left: placed.x, width: column, height: layout.height }}
 						>
 							<h3
-								className="font-semibold text-[11px] text-text uppercase tracking-heading"
+								className="flex justify-between gap-2 font-semibold text-[11px] text-text uppercase tracking-heading"
 								style={{ lineHeight: `${ROUND_HEAD}px` }}
 							>
-								{roundName(placed.round)}
+								<span>{roundName(placed.round)}</span>
 								{uniform && (
 									<>
 										{" "}

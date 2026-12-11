@@ -30,6 +30,12 @@ const realCoreScreens = globSync("apps/desktop/test/**/*.test.tsx", {
 	);
 
 const slow: Record<string, string[]> = {
+	"data-pipeline": [
+		// Builds the real players twice, with and without history: 1.3 s of CPU (#1461).
+		"tools/data-pipeline/content.test.ts",
+		// 50 property runs of the region styles: 0.9 s of CPU (#1461).
+		"tools/data-pipeline/region-styles.test.ts",
+	],
 	core: [
 		"packages/core/match/calibration/**/*.test.ts",
 		"packages/core/calibration/**/*.test.ts",

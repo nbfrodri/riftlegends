@@ -336,7 +336,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | V17 | Visión y Anticipación del lado cazado bajan la probabilidad de cazada; Agresividad del cazador la sube |
 | V18 | Una torre en pie baja el éxito del dive; nivel y objetos de más lo suben |
 | V19 | Roaming y Presión de línea del mid suben la frecuencia del roam; Escaramuzas, la del gank y la invasión |
-| V20 | #1040: tener Flash nunca baja la probabilidad de su lado en línea, robo y objetivos; el Flash rival en recarga la sube en línea; gastarlo lo pone en recarga (300 s) y se ve en el desglose |
+| V20 | #1267 (antes #1040, Fase 7): tener Flash nunca baja la probabilidad de su lado en línea, robo y objetivos; el Flash rival en recarga la sube en línea; gastarlo lo pone en recarga (300 s) y se ve en el desglose |
 
 ### Contrato y UI
 
@@ -387,7 +387,7 @@ Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y 
 | --- | --- | --- | --- | --- | --- |
 | **E0** `data:` (en paralelo, sin `SIM_VERSION`) | Resumen de la timeline con autor, asistentes y posición de cada baja, segundo de las placas y larvas; bloque `variety` en `timelines.json` | — | — | — | Datos de K65, K67–K70 |
 | **E1** | Ganks, líneas y larvas variables; placas en la línea; menos bajas tempranas | Calendario de ganks **49**, de líneas **50**, de larvas **51** (nuevos); los flujos 1–4 y 14 no cambian | `gank`, `lane` y `grub` como hoy; `plates` en `lane`; segundo con la primera tirada del flujo de su disputa | Las de hoy, más `tempo` y `lanePressure` en el calendario del gank | K62, K63 (antes del 14), K65, K66 (parte de línea), K67 |
-| **#1040** | Flash en línea, robos y objetivos (issue propio, tras E1) | Sin flujos nuevos: el Flash es un recurso más de `edge` | `spent` y `onCooldown` como hoy | `flash` | Regresión; sin banda nueva |
+| **#1267** (antes #1040) | Flash en línea, robos y objetivos (Fase 7, desde el triaje del 11-12) | Sin flujos nuevos: el Flash es un recurso más de `edge` | `spent` y `onCooldown` como hoy | `flash` | Regresión; sin banda nueva |
 | **E2** | Cazada (`kill`) desde el 14:00 | **40** | Zona por la víctima: top y bot en su banda, mid en `lane-mid`, jungla y apoyo en el cuadrante de su lado hacia el próximo objetivo (con E0, reparto pro por zona). Víctima con `matchVictim` (12) y el peso pro por rol | `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `identity` | K63 (desde el 14), K64 |
 | **E3** | Asedio (`siege`): presión lateral y poke antes de un objetivo | **41** (poke) y **43** (presión lateral) | `lane-*` de la torre, `tier` y `plates`; con poke, prioridad en el foso el minuto siguiente | `waves`, `lanePressure`, `structures`, `identity` | K66 (placas por partida y por tramo) |
 | **E4** | Dive (`dive`) | **42** | `lane-*` de la torre, `tier`; bajas de los dos lados; `plates` si gana el atacante | `turret`, `levels`, `items`, `mechanics`, `positioning`, `numbers` | K68 |
@@ -435,15 +435,14 @@ Issues «Tarea de plan» del 10-12, milestone «Fase 3.5 — Simulación por com
 | --- | --- | --- | --- | --- |
 | 1 | [#1394](https://github.com/nbfrodri/riftlegends/issues/1394) `data:` resumen de la timeline (E0) | `area:data-pipeline` | D1–D3; `variety` publicado | En paralelo |
 | 2 | [#1395](https://github.com/nbfrodri/riftlegends/issues/1395) ganks, líneas y larvas variables (E1) | `area:match` | V1–V11, K62, K63 (antes del 14), K65–K67 | #1227, #363, #1394 |
-| 3 | [#1040](https://github.com/nbfrodri/riftlegends/issues/1040) Flash en línea, robos y objetivos | `area:match` | V20 | #1395 |
-| 4 | [#1396](https://github.com/nbfrodri/riftlegends/issues/1396) cazadas (E2) | `area:match` | V12, V17, K63 (desde el 14), K64 | #1040 |
-| 5 | [#1397](https://github.com/nbfrodri/riftlegends/issues/1397) asedios con placas (E3) | `area:match` | V13, K66 | #1396 |
-| 6 | [#1398](https://github.com/nbfrodri/riftlegends/issues/1398) dives (E4) | `area:match` | V14, V18, K68 | #1397 |
-| 7 | [#1399](https://github.com/nbfrodri/riftlegends/issues/1399) invasiones (E5) | `area:match` | V15, V19, K69 | #1398 |
-| 8 | [#1400](https://github.com/nbfrodri/riftlegends/issues/1400) roams (E6) | `area:match` | V16, V19, K70, K71 | #1399 |
-| 9 | [#1401](https://github.com/nbfrodri/riftlegends/issues/1401) marcas del minimapa | `area:ui` | V22 | En paralelo, desde #1396 |
+| 3 | [#1396](https://github.com/nbfrodri/riftlegends/issues/1396) cazadas (E2) | `area:match` | V12, V17, K63 (desde el 14), K64 | #1395 |
+| 4 | [#1397](https://github.com/nbfrodri/riftlegends/issues/1397) asedios con placas (E3) | `area:match` | V13, K66 | #1396 |
+| 5 | [#1398](https://github.com/nbfrodri/riftlegends/issues/1398) dives (E4) | `area:match` | V14, V18, K68 | #1397 |
+| 6 | [#1399](https://github.com/nbfrodri/riftlegends/issues/1399) invasiones (E5) | `area:match` | V15, V19, K69 | #1398 |
+| 7 | [#1400](https://github.com/nbfrodri/riftlegends/issues/1400) roams (E6) | `area:match` | V16, V19, K70, K71 | #1399 |
+| 8 | [#1401](https://github.com/nbfrodri/riftlegends/issues/1401) marcas del minimapa | `area:ui` | V22 | En paralelo, desde #1396 |
 
-#356 se cierra cuando entran #1396 a #1399. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
+#356 se cerró en el triaje del 11-12, sustituido por #1396 a #1399. #1040 (V20) pasó a #1267, en la Fase 7, por el mismo triaje. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
 
 ## 9. Decisiones del usuario (10-12-2026)
 
