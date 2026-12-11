@@ -8,7 +8,7 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 
 | Momento | Qué se disputa |
 | --- | --- |
-| Antes del minuto 14 (temprana) | Líneas (cada una, una vez cada 3 minutos), ganks cuando el jungla los busca, primeros dragones, larvas y alguna escaramuza en la jungla |
+| Antes del minuto 14 (temprana) | Líneas (cada una, una vez cada 3 minutos), ganks cuando el jungla los busca, dives, primeros dragones, larvas y alguna escaramuza en la jungla |
 | Del 14 al 25 (media) | Heraldo, torres, peleas y cazadas |
 | Desde el 26 (tardía) | Barón, anciano, peleas grandes y asedios |
 | Final | Cae un nexo; duración, bajas y estadísticas son consecuencia |
@@ -21,6 +21,7 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 - **Peleas:** desde el 2:00, con el ritmo de las partidas pro: pocas antes del 14:00 (escaramuzas en la jungla y los fosos; las de las líneas salen de las líneas y los ganks), más hasta el 25:00 y más aún después. **Ejemplo:** en el pro hay unas 2 peleas de dos o más muertes cada 10 minutos entre el 14:00 y el 25:00, y unas 3 después. Las de antes del 14:00 son pequeñas, como en el pro: una de cada cinco es un 1 por 1 y pocas se ganan por 3 o más.
 - **Cazadas:** desde el 14:00, un equipo pilla a un jugador rival fuera de una pelea: una sola baja, en su línea o en su jungla. La Visión, la Anticipación y el Posicionamiento del equipo cazado le protegen; la Agresividad del cazador las busca. A diferencia de una pelea ganada, no abre una ventana para tomar un objetivo.
 - **Asedios:** desde el 14:00, un equipo quita placas a una torre de calle rival sin tirarla, por presión lateral o con poke antes de un objetivo vivo (dragón, barón o heraldo) en una línea junto a su foso. Cada asedio toma de 1 a 4 placas (más de la mitad, una sola) y siempre deja la última, que cae con la torre. Hay tantos por minuto como en el pro por cada calle con torre en pie, y más del 14:00 al 20:00. Pesan la Gestión de oleadas, la Presión de línea de los de línea y la composición. El equipo que asedia una línea tiene prioridad en el foso de al lado durante ese minuto y el siguiente: en el pro, el que asedia toma el objetivo que sigue 6 de cada 10 veces.
+- **Dives:** desde el 2:00, un equipo se mete bajo la torre exterior o interior rival para matar a un jugador de esa línea, sin su jungla y fuera de una pelea. Hay tantos por minuto como en el pro por cada calle con esa torre en pie, más antes del 14:00. La torre defiende («Bajo su torre») y el que bucea lleva un jugador de más; también pesan el nivel y los objetos de los de esa línea. En el pro, el atacante mata en 9 de cada 10; el defensor puede frustrarlo y matar al que bucea. Los ganks, las peleas y las cazadas también pueden acabar bajo una torre, como en el pro: **ejemplo:** la mitad de las bajas de gank caen bajo la torre de la víctima.
 
 Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, Matchups, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
 
@@ -171,11 +172,11 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 - En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado, también en el resultado del mapa y de la serie.
 - En el registro, cada baja se lee como en el feed del juego: quien mata, el icono de baja y quien muere. Un multikill lleva el mismo icono y un shutdown, el de oro. Quien muere se ve en gris, con el nombre tachado. Cada baja ocupa una sola línea; en una ventana estrecha va sin el icono de rol, y si un nombre aún no cabe, se corta y al pasar el ratón se ve entero.
 - Cada baja del registro lleva su minuto y segundo. Una pelea se lee por fases: **Inicio** (la primera baja), **Intercambio** (las bajas de los dos lados), **Remate** (el ganador acaba con el resto) y **Objetivo tras la pelea** (lo que tomó mientras los rivales seguían muertos).
-- En el registro, las líneas sin baja, placas ni Flash de un mismo tramo van juntas en una fila, «Líneas igualadas», con cada línea en el color de quien la ganó. Una línea o un asedio que tomó placas dice cuántas («Tomó 1 placa»). Una cazada sale como «Cazada» y un asedio, como «Asedio».
+- En el registro, las líneas sin baja, placas ni Flash de un mismo tramo van juntas en una fila, «Líneas igualadas», con cada línea en el color de quien la ganó. Una línea o un asedio que tomó placas dice cuántas («Tomó 1 placa»). Una cazada sale como «Cazada», un asedio como «Asedio» y un dive como «Dive», o «Dive frustrado» si el defensor lo gana.
 - Cada torre del registro dice cuál es: exterior, interior, de base o del nexo, y de qué línea («Torre exterior de Top»); cada inhibidor, su línea.
 - En una disputa o pelea con bajas previas, «3 contra 5» lleva el escudo de cada equipo y, si un lado tenía menos jugadores, debajo sale «En inferioridad».
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.
-- **Disputas decisivas:** cuentan más las improbables y las grandes. Una pelea, un barón o un anciano pesan 1; un asedio 0,7; un dragón 0,6; una línea 0,2. Elegen la jugada clave de cada mapa en «Recorrido de la serie».
+- **Disputas decisivas:** cuentan más las improbables y las grandes. Una pelea, un barón o un anciano pesan 1; un asedio 0,7; un dragón 0,6; un dive 0,4; una línea 0,2. Elegen la jugada clave de cada mapa en «Recorrido de la serie».
 
 ## Cuánto manda cada cosa
 
