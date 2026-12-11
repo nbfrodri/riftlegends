@@ -365,7 +365,71 @@ export function proPlays(
 		conversionDelays: [one, two, more],
 		trades: trades(games),
 		...deathPacing(games),
+		fightRate: fightRate(games),
+		firstInhibitors: firstInhibitors(games),
 	};
+}
+
+/** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */
+const phaseStarts = [2 * 60, laningEnd, 25 * 60] as const;
+
+/**
+ * The fights of two or more deaths that start in each phase, and the seconds
+ * played in it, over every game (#1465).
+ */
+function fightRate(games: readonly GameDigest[]): RealProPlays["fightRate"] {
+	const rows = phaseStarts.map(() => [0, 0] as [number, number]);
+	for (const game of games) {
+		phaseStarts.forEach((from, phase) => {
+			const to = phaseStarts[phase + 1] ?? game.end;
+			const row = rows[phase] as [number, number];
+			row[1] += Math.max(0, Math.min(to, game.end) - from);
+			for (const fight of fights(game))
+				if (fight.deaths.length >= 2 && fight.first >= from && fight.first < to)
+					row[0]++;
+		});
+	}
+	const [early = [0, 0], mid = [0, 0], late = [0, 0]] = rows;
+	return [early, mid, late];
+}
+
+/** How long the baron's buff lasts, in seconds. */
+const baronBuff = 180;
+
+/**
+ * Each team's first inhibitor, with the baron's buff or not, by its players
+ * up against the rival's: more, as many and fewer (K19).
+ */
+function firstInhibitors(
+	games: readonly GameDigest[],
+): RealProPlays["firstInhibitors"] {
+	const counts = { baron: [0, 0, 0], other: [0, 0, 0] };
+	for (const game of games) {
+		const away = absences(game);
+		const up = (team: Team, second: number) =>
+			5 -
+			away.filter(
+				({ pid, from, to }) =>
+					teamOf(pid) === team && from <= second && second < to,
+			).length;
+		const seen = new Set<Team>();
+		for (const [second, kind, team] of game.objectives) {
+			if (kind !== "inhibitor" || seen.has(team)) continue;
+			seen.add(team);
+			const buffed = game.objectives.some(
+				([at, what, by]) =>
+					what === "baron" &&
+					by === team &&
+					at <= second &&
+					second - at <= baronBuff,
+			);
+			const lead = up(team, second) - up(other(team), second);
+			const row = buffed ? counts.baron : counts.other;
+			const at = lead > 0 ? 0 : lead === 0 ? 1 : 2;
+			row[at] = (row[at] ?? 0) + 1;
+		}
+	}
+	return counts;
 }
 
 /** Fight from 14:00 with a winner whose deaths are this far into it. */

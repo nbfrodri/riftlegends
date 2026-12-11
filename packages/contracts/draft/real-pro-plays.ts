@@ -27,8 +27,10 @@ const assistSets = z.strictObject(
 
 /** Seconds 1 to 60: index 0 is 1 s. */
 const sixty = z.array(count).length(60);
-/** First, interleaved and last (#1467). */
+/** First, interleaved and last (#1467); more, even and fewer (K19). */
 const order = z.array(count).length(3);
+/** A count and the seconds it was counted over (#1465). */
+const pair = z.tuple([count, count]);
 
 /**
  * How the pros play the kills and the conversions that the simulation draws
@@ -81,6 +83,17 @@ export const realProPlaysSchema = z.strictObject({
 	deathOrder: z.tuple([order, order, order]),
 	/** The seconds between one death and the next in the fights from 14:00 (0 to 15). */
 	deathGaps: z.array(count).length(16),
+	/**
+	 * The fights of two or more deaths (K20's) that start in each phase, from
+	 * 2:00 to 14:00, to 25:00 and after, and the seconds played in it (#1465).
+	 */
+	fightRate: z.tuple([pair, pair, pair]),
+	/**
+	 * Each team's first inhibitor, taken with the baron's buff (up to 180 s
+	 * after its baron) or not, by its players up against the rival's: more,
+	 * as many and fewer (K19).
+	 */
+	firstInhibitors: z.strictObject({ baron: order, other: order }),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;
