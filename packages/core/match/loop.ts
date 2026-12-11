@@ -11,6 +11,7 @@ import {
 } from "./contests/contest";
 import { CONVERSION_ID, stepWindow } from "./contests/conversion";
 import { FIGHT_CONTEST } from "./contests/fights";
+import { HUNT_CONTEST } from "./contests/hunt";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
 import { objectiveContests } from "./contests/objectives";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
@@ -37,6 +38,7 @@ export const matchContests = (calendar: Calendar): readonly Contest[] => [
 	...objectiveContests(calendar),
 	FIGHT_CONTEST,
 	...STRUCTURE_CONTESTS,
+	...(calendar.hunts ? [HUNT_CONTEST] : []),
 ];
 
 /** Every contest of a game, on the calendar of plan 45 (#1395). */

@@ -117,6 +117,8 @@ export interface Calendar {
 	readonly grubSplit: number;
 	/** Whether a won lane takes plates of the loser's outer tower. */
 	readonly plates: boolean;
+	/** Whether the game has hunts from 14:00 (plan 45, E2). */
+	readonly hunts: boolean;
 }
 
 const TODAY_LANES = new Set([3, 6, 9, 12]);
@@ -130,6 +132,7 @@ export const TODAY: Calendar = {
 	soloKill: SOLO_KILL.today,
 	grubSplit: GRUB_SPLIT.today,
 	plates: false,
+	hunts: false,
 };
 
 /** The calendar of E1. */
@@ -143,4 +146,5 @@ export const VARIABLE: Calendar = {
 	soloKill: SOLO_KILL.variable,
 	grubSplit: GRUB_SPLIT.variable,
 	plates: true,
+	hunts: true,
 };

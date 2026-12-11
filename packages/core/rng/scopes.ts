@@ -45,6 +45,8 @@ export const CONTEST_IDS = {
 	grub: 14,
 	push: 20,
 	fight: 30,
+	/** Hunts, the pick-offs from 14:00 of plan 45, E2 (#1396; reserved by #356). */
+	hunt: 40,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
 	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */

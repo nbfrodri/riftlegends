@@ -1,0 +1,119 @@
+import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import { ROLES } from "@rift-legends/contracts";
+import { idiv } from "../../math/int";
+import { CONTEST_IDS } from "../../rng/scopes";
+import { attribute } from "../attribution/attribute";
+import { huntVictim } from "../attribution/victim";
+import type { MatchCause } from "../cause-keys";
+import { pitTimers } from "../pits";
+import { aliveRoles, gameSecond } from "../player-state";
+import { type MatchState, other } from "../state";
+import { type Contest, roll } from "./contest";
+import { edge, outcome } from "./edge";
+import { kill } from "./lane";
+
+// Hunts of plan 45, E2 (#1396): from 14:00, a side catches one player of the
+// other out of a fight. One death, in the victim's zone, and the window to
+// take an objective if the hunters are up in numbers.
+
+/** The first minute with hunts: 14:00 to 15:00. */
+const FIRST_MINUTE = 15;
+/**
+ * Chance, per 10,000, of a hunt in a minute with neutral plans. Set so that
+ * the real pool has the pro single deaths from 14:00 (K63: 4.2 a game, E0).
+ * A balance constant.
+ */
+const HUNT_CHANCE = 2000;
+/** What each point of a team's aggression above 50 adds to it, per 10,000 of it. */
+const CHANCE_PER_AGGRESSION = 100;
+/**
+ * Points of the edge per point above 50 of the team's mean vision,
+ * anticipation and positioning (hard to catch) and of its aggression (out
+ * hunting). A balance constant.
+ */
+const POINTS_PER_POINT = 1500;
+
+const mean = (values: Readonly<Record<Role, number>>) =>
+	idiv(
+		ROLES.reduce((sum, role) => sum + values[role], 0),
+		ROLES.length,
+	);
+
+/** The chance of a hunt in the current minute, per 10,000. */
+export function huntChance(state: MatchState) {
+	const drive = (side: Side) =>
+		(state.context[side].aggression - 50) * CHANCE_PER_AGGRESSION;
+	const scale = 10_000 + drive("blue") + drive("red");
+	const chance = idiv(HUNT_CHANCE * (scale < 0 ? 0 : scale), 10_000);
+	return chance > 10_000 ? 10_000 : chance;
+}
+
+/** What each side brings to a hunt on top of its profile (V17). */
+function causes(state: MatchState, side: Side): MatchCause[] {
+	const { vision, anticipation, positioning, aggression } = state.context[side];
+	const points = (value: number) => (value - 50) * POINTS_PER_POINT;
+	return [
+		{ key: "vision", points: points(mean(vision)) },
+		{ key: "anticipation", points: points(mean(anticipation)) },
+		{ key: "positioning", points: points(positioning) },
+		{ key: "aggression", points: points(aggression) },
+	];
+}
+
+/**
+ * Where the victim is caught: a laner of top, mid or bot in his lane; a
+ * jungler or a support in his side's jungle, toward the next objective.
+ */
+function zoneOf(
+	state: MatchState,
+	victim: Role,
+	side: Side,
+): MatchEvent["zone"] {
+	if (victim === "top" || victim === "mid" || victim === "bot")
+		return `lane-${victim}`;
+	const { dragon, baron } = pitTimers(state);
+	return `jungle-${side}-${dragon.at <= baron.at ? "bot" : "top"}`;
+}
+
+export const HUNT_CONTEST: Contest = {
+	id: CONTEST_IDS.hunt,
+	due: (state) => state.minute >= FIRST_MINUTE,
+	resolve(state, rng, second) {
+		if (!roll(rng, huntChance(state))) return [];
+		const at = gameSecond(state.minute, second);
+		const result = edge(
+			state,
+			"jungle",
+			{ blue: causes(state, "blue"), red: causes(state, "red") },
+			undefined,
+			at,
+		);
+		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
+		const loser = other(winner);
+		const hunters = aliveRoles(state, winner, at);
+		const slot = { contest: CONTEST_IDS.hunt, event: 0, kill: 0 };
+		const victim = huntVictim(state, slot, aliveRoles(state, loser, at));
+		// A hunt needs someone up on each side (V12).
+		if (victim === undefined || hunters.length === 0) return [];
+		const { killer, assists } = attribute(
+			state,
+			winner,
+			{ kind: "skirmish" },
+			slot,
+			hunters,
+		);
+		const { kill: killGold, assist } = state.context.rules.economy;
+		const earned = killGold + assist;
+		return [
+			{
+				kind: "kill",
+				side: winner,
+				zone: zoneOf(state, victim, loser),
+				second,
+				kills: [kill(state, winner, killer, victim, assists)],
+				gold: { blue: 0, red: 0, [winner]: earned },
+				...outcome(result, winner),
+			},
+		];
+	},
+};

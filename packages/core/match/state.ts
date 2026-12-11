@@ -214,7 +214,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 		[loserSide]: { ...lost, players: players[loserSide], xp: xp[loserSide] },
 		objectives,
 		window:
-			e.kind === "fight"
+			e.kind === "fight" || e.kind === "kill"
 				? openWindow(players, e, rules.conversion.delay)
 				: state.window,
 		winner: e.kind === "nexus" ? e.side : state.winner,

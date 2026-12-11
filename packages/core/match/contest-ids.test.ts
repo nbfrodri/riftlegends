@@ -26,6 +26,7 @@ describe("CONTEST_IDS", () => {
 			grub: 14,
 			push: 20,
 			fight: 30,
+			hunt: 40,
 			conversion: 46,
 			gankSchedule: 49,
 			laneSchedule: 50,
