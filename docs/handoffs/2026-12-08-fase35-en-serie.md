@@ -12,7 +12,7 @@ El usuario mantiene la prioridad de la Fase 3.5 para el trabajo nuevo. Lo ya emp
 
 | Frente | Dónde está |
 | --- | --- |
-| Fase 3.5 | Hechos los pasos 0 y 1 (#1115) y el cierre de K21 (#1133). Composiciones (#326, PR #1199 → #338 → #350…) y objetivos (#905, PR #1198 → #906 → #907…). #352 y #364 van al final, tras #350, #351 y #363. [Orden completo](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-03-12-2026) |
+| Fase 3.5 | Hechos los pasos 0 y 1 (#1115) y el cierre de K21 (#1133). Composiciones (#326, PR #1199 → #338 → #350…) y objetivos (#905, PR #1198 → #906 → #907…). #352 y #364 van al final, tras #350, #351 y #363. [Orden completo](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026) |
 | Fase 4 | Tras fusionar #1195, solo quedan #584 y #670 |
 | Fase 5 | Tras la cola quedan el test de mutación (#974) y el bench semanal (#1200). Cerrados los arreglos de la auditoría (#1160 a #1166) |
 | Fase 6 | En espera hasta cerrar la 3.5. Queda el despido: #1101, #1102, #1104 y #1105 |

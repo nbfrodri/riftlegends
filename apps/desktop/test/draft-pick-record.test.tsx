@@ -24,7 +24,7 @@ import {
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import type { CoreApi } from "../src/shared/bridge";
-import { namedDraft, renderWithDraftCore } from "./draft-core";
+import { namedDraft, renderWithDraftCore, sideChoiceFor } from "./draft-core";
 
 // The records the Roles screen reads; the season query is tested apart below.
 const store = vi.hoisted(() => ({
@@ -79,7 +79,10 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-/** Starts a Bo1 with the AI on both sides and drafts until Shoal assigns roles. */
+/**
+ * Starts a Bo1 with the AI on both sides, Shoal on red, and drafts until
+ * Shoal assigns roles.
+ */
 function Driver() {
 	const { view, options, send, setMine } = useDraftSession();
 	const busy = useRef(false);
@@ -103,7 +106,9 @@ function Driver() {
 				view.phase !== "result" &&
 				(view.phase !== "roles" || view.turn?.team !== "shoal")
 			) {
-				await send("draft.ai", {});
+				const side = sideChoiceFor(view, "shoal", "red");
+				if (side) await send("side.choose", side);
+				else await send("draft.ai", {});
 			}
 			busy.current = false;
 		};

@@ -5,7 +5,14 @@ import { z } from "zod";
 
 const id = z.string().min(1).max(64);
 const teamId = id;
-const stageId = id;
+/** A stage, as its format names it; saved series records keep the same id. */
+export const stageId = id;
+/**
+ * A series of the season, as `competition.schedule` names it: its competition,
+ * stage and fixture ids in one JSON array, so longer than any of them (#1359).
+ * Commands, facts, views and saved careers take the same limit.
+ */
+export const seriesId = z.string().min(1).max(256);
 const competitionId = id;
 
 /** Best-of lengths a series can have: 1, 3 or 5. */

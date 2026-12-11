@@ -30,6 +30,12 @@ const realCoreScreens = globSync("apps/desktop/test/**/*.test.tsx", {
 	);
 
 const slow: Record<string, string[]> = {
+	"data-pipeline": [
+		// Builds the real players twice, with and without history: 1.3 s of CPU (#1461).
+		"tools/data-pipeline/content.test.ts",
+		// 50 property runs of the region styles: 0.9 s of CPU (#1461).
+		"tools/data-pipeline/region-styles.test.ts",
+	],
 	core: [
 		"packages/core/match/calibration/**/*.test.ts",
 		"packages/core/calibration/**/*.test.ts",
@@ -52,6 +58,9 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/loop.test.ts",
 		"packages/core/match/presence.test.ts",
 		"packages/core/draft/properties.test.ts",
+		// Whole series and seasons checked against their own facts (plan 44).
+		"packages/core/draft/consistency.test.ts",
+		"packages/core/competition/consistency.test.ts",
 		// 80 property runs of the AI over the real content (#1304).
 		"packages/core/ai/memo.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
@@ -92,7 +101,11 @@ const slow: Record<string, string[]> = {
 		// Kills a migration of each frozen career at each of its writes (#975).
 		"packages/persistence/test/crash-migrate.test.ts",
 	],
-	desktop: ["apps/desktop/src/core-host/career-reopen.test.ts"],
+	desktop: [
+		"apps/desktop/src/core-host/career-reopen.test.ts",
+		// Whole series read as the result screen reads them (plan 44).
+		"apps/desktop/test/result-consistency.test.ts",
+	],
 	"desktop-dom": [
 		...realCoreScreens,
 		// Imports the renderer's entry and its providers, cold (#852, #940).
@@ -115,7 +128,10 @@ const packages: Project[] = [
 		name: "ui-kit-dom",
 		include: ["packages/ui-kit/**/*.test.tsx"],
 		environment: "happy-dom",
-		setupFiles: ["packages/ui-kit/test/layout.ts"],
+		setupFiles: [
+			"packages/ui-kit/test/layout.ts",
+			"packages/ui-kit/test/animation.ts",
+		],
 	},
 	{
 		name: "desktop",
@@ -128,7 +144,10 @@ const packages: Project[] = [
 		name: "desktop-dom",
 		include: ["apps/desktop/**/*.test.tsx"],
 		environment: "happy-dom",
-		setupFiles: ["packages/ui-kit/test/layout.ts"],
+		setupFiles: [
+			"packages/ui-kit/test/layout.ts",
+			"packages/ui-kit/test/animation.ts",
+		],
 	},
 	{
 		name: "i18n",

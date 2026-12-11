@@ -88,6 +88,7 @@ function sandbox() {
 		"main-ci.sh",
 		"queue-lib.sh",
 		"merge-locale.mjs",
+		"dedupe-decisions.mjs",
 	]) {
 		copyFileSync(join(scripts, s), join(root, "scripts", s));
 	}
@@ -429,6 +430,73 @@ describe("ship.sh merging main into a stacked branch", () => {
 		expect(t.git(wt, "status", "--porcelain")).toBe("");
 	});
 
+	it("drops a decision row that the union merge repeats, keeping the first", () => {
+		const t = sandbox();
+		const log = "docs/decisions/a.md";
+		const head = "| Fecha | Decisión | Fuente |\n| --- | --- | --- |\n";
+		const r1 = "| 2026-12-01 | **Uno** | [x](x) |\n";
+		const x = "| 2026-12-11 | **Dos** van juntos | [y](y) |\n";
+		// The copy that reached main differs only in its final full stop.
+		const xMain = "| 2026-12-11 | **Dos** van juntos. | [y](y) |\n";
+		const z = "| 2026-12-12 | **Tres** | [z](z) |\n";
+		const tail = "\n## Otra\n";
+		t.commit(
+			t.root,
+			{
+				".gitattributes": "docs/decisions/*.md merge=union\n",
+				[log]: head + r1 + tail,
+			},
+			"docs: log",
+		);
+		t.git(t.root, "push", "-q", "origin", "main");
+		const wt = t.branch(1, "feat/1-a");
+		t.commit(wt, { [log]: head + r1 + x + tail }, "docs: dos");
+		t.git(wt, "push", "-q", "-u", "origin", "feat/1-a");
+		t.commit(t.root, { [log]: head + r1 + xMain + z + tail }, "docs (#2)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		t.setFake("dispatch.out", runUrl);
+		// Stand-in for decision-log.test.ts: a date and title may appear only once.
+		t.env.RIFT_DECISIONS_CHECK =
+			"! grep -o '^| [0-9-]* | [*][*][^*]*' docs/decisions/*.md | sort | uniq -d | grep -q .";
+		const r = t.run("ship.sh", ["1", "feat/1-a", wt]);
+		expect(r.stdout).toContain("1 dropped repeated decision rows");
+		expect(r.stdout).toContain("1 MERGED");
+		const merged = t.git(t.root, "show", `origin/feat/1-a:${log}`);
+		expect(`${merged}\n`).toBe(head + r1 + x + z + tail);
+	});
+
+	it("stops, changing nothing, when both sides give one decision row different texts", () => {
+		const t = sandbox();
+		const log = "docs/decisions/a.md";
+		const head = "| Fecha | Decisión | Fuente |\n| --- | --- | --- |\n";
+		const row = (text: string) => `| 2026-12-11 | **Dos** ${text} | [y](y) |\n`;
+		t.commit(
+			t.root,
+			{
+				".gitattributes": "docs/decisions/*.md merge=union\n",
+				[log]: head + row("base"),
+			},
+			"docs: log",
+		);
+		t.git(t.root, "push", "-q", "origin", "main");
+		const wt = t.branch(1, "feat/1-a");
+		t.commit(wt, { [log]: head + row("rama") }, "docs: dos");
+		t.git(wt, "push", "-q", "-u", "origin", "feat/1-a");
+		t.commit(t.root, { [log]: head + row("main") }, "docs (#2)");
+		t.git(t.root, "push", "-q", "origin", "main");
+		t.setFake("dispatch.out", runUrl);
+		t.env.RIFT_DECISIONS_CHECK = "true";
+		const r = t.run("ship.sh", ["1", "feat/1-a", wt]);
+		expect(r.status).not.toBe(0);
+		expect(r.stdout).toContain("1 decision rows differ");
+		expect(t.calls()).not.toContain("workflow run");
+		// The union merge is kept as it was, with both rows, for a human to pick.
+		expect(t.git(wt, "status", "--porcelain")).toBe("");
+		expect(`${t.git(wt, "show", `HEAD:${log}`)}\n`).toBe(
+			head + row("rama") + row("main"),
+		);
+	});
+
 	it("stops when the decision log check fails after merging main", () => {
 		const t = sandbox();
 		const log = "docs/decisions/a.md";
@@ -469,13 +537,20 @@ describe("queue.sh", () => {
 	function queue(t: ReturnType<typeof sandbox>) {
 		const fakeShip = `#!/usr/bin/env bash
 [ -f "$FAKE/included.$1" ] && { echo "$1 already in main"; exit 3; }
-echo "$1 shipped"
+echo "$1 shipped; main CI known:$(cd "$RIFT_TMP" && ls mainci-*.status 2>/dev/null | sed 's/^mainci-/ /; s/.status$//' | tr -d '\n')"
+touch "$FAKE/shipped.$1"
 c=$(cat "$FAKE/mainci.$1" 2>/dev/null || echo success)
 d=$(cat "$FAKE/delay.$1" 2>/dev/null || echo 0)
+g=$(cat "$FAKE/gate.$1" 2>/dev/null)
 # Written whole at once, as main-ci.sh does, so the queue never reads it half written.
 f=$RIFT_TMP/mainci-$1.status
-if [ "$d" = 0 ]; then echo "$1 main CI $c (9)" > "$f"
-else ( command -p sleep "$d"; echo "$1 main CI $c (9)" > "$f.part"; mv "$f.part" "$f" ) >/dev/null 2>&1 & fi
+if [ "$d" = 0 ] && [ -z "$g" ]; then echo "$1 main CI $c (9)" > "$f"
+else (
+  # gate.N: this run ends only after PR N has shipped (or after 10 s, so a queue
+  # that waited for it would fail the test instead of hanging).
+  [ -n "$g" ] && for _ in $(seq 100); do [ -f "$FAKE/shipped.$g" ] && break; command -p sleep 0.1; done
+  command -p sleep "$d"; echo "$1 main CI $c (9)" > "$f.part"; mv "$f.part" "$f"
+) >/dev/null 2>&1 & fi
 `;
 		writeFileSync(join(t.root, "scripts/ship.sh"), fakeShip);
 		return (...prs: number[]) =>
@@ -494,6 +569,17 @@ else ( command -p sleep "$d"; echo "$1 main CI $c (9)" > "$f.part"; mv "$f.part"
 		expect(r.stdout).toContain("STOP before 2");
 		expect(r.stdout).toContain("1 main CI failure (9)");
 		expect(r.stdout).not.toContain("2 shipped");
+	});
+
+	it("ships the next PR while main's CI of an earlier one is still running", () => {
+		const t = sandbox();
+		const q = queue(t);
+		t.setFake("gate.1", "2");
+		const r = q(1, 2);
+		expect(r.status).toBe(0);
+		expect(r.stdout).toMatch(/^2 shipped; main CI known:$/m);
+		expect(r.stdout).toContain("1 main CI success (9)");
+		expect(r.stdout.trim().split("\n").at(-1)).toBe("ALL-DONE");
 	});
 
 	it("waits for main's CI of every PR before ALL-DONE", () => {
