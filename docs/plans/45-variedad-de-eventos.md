@@ -110,9 +110,24 @@ Decisión del usuario del 11-12: el primer intento de la ventana de conversión 
 | 4 | 1.466 | 44,0 / 33,6 / 16,2 / 6,3 |
 | 5 | 1.009 | 39,4 / 36,6 / 17,7 / 6,3 |
 
-Decisión del usuario del 11-12: las muertes del ganador salen de esa tabla según las del perdedor, con su propio flujo (ID 53), y caben las peleas igualadas (no abren la ventana de conversión, porque el ganador no queda con más jugadores). El orden y el espaciado de las muertes no cambian (pasos aparte). El sorteo anterior del ganador se sigue tirando y se descarta, para que el resto de la pelea no se mueva.
+Decisión del usuario del 11-12: las muertes del ganador salen de esa tabla según las del perdedor, con su propio flujo (ID 53), y caben las peleas igualadas (no abren la ventana de conversión, porque el ganador no queda con más jugadores). El orden y el espaciado de las muertes salen de los pros desde #1467 (abajo). El sorteo anterior del ganador se sigue tirando y se descarta, para que el resto de la pelea no se mueva.
 
 **El estilo inclina la tabla un poco.** Cada muerte de más del ganador pesa por la inclinación de los dos equipos: la probabilidad de que caiga un jugador con su agresividad (de los dos) y el posicionamiento del ganador, la del sorteo anterior (`2300 + 25 × agresividad − 30 × posicionamiento`), dividida por la de dos equipos en el centro de los jugadores reales (agresividad y posicionamiento medios de los 270 titulares: 72,5 y 72,1; se toma 72). No se ajusta a las bandas: es el mismo cambio relativo que hacía el sorteo anterior. En los 44 equipos reales la inclinación va de 0,85 a 1,16 (media 1,004); las peleas limpias cuando el perdedor pierde 2 van del 57,7 % al 66,3 % según el cruce, y la media de todos los cruces se aparta de la tabla pro menos de 0,1 errores estándar en cada casilla. El pool de control, con todos los atributos a 60, inclina 0,94: sus peleas limpias suben 1–2 puntos.
+
+**Orden y espaciado de las muertes de una pelea (#1467).** En la simulación las muertes del ganador iban siempre primero (95 % de las peleas con intercambio; pro 34 %) y cada baja seguía a la anterior de 1 a 12 s al azar (mediana 6 s; pro 3 s). `pro-plays.json` da, desde el 14:00:
+
+- `order`: de las peleas en que el ganador también pierde jugadores, según las muertes del perdedor (2, 3 y 4–5), si las del ganador llegan primero, entre las del perdedor o al final.
+- `gaps`: los segundos de una muerte a la siguiente en todas las peleas (0 a 15 s).
+
+| Pierde el perdedor | Peleas | Primero / entre medias / al final |
+| --- | --- | --- |
+| 2 | 921 | 39,8 / 40,0 / 20,2 |
+| 3 | 974 | 23,9 / 66,9 / 9,1 |
+| 4–5 | 1.407 | 15,8 / 81,7 / 2,5 |
+
+Entre dos muertes: 0 s en el 8,7 %, mediana 3 s, P90 9 s.
+
+Decisión del usuario del 11-12: el orden sale de esa tabla con su propio flujo (ID 54); entre medias, cualquier orden mezclado con la misma probabilidad. Los segundos salen de `gaps` en el flujo de tiempos de la pelea. Cada baja la marca quien sigue vivo en ese momento, y asiste quien vive o cayó hace 10 s o menos; tras un ace, nadie del perdedor queda para matar, así que su última muerte cierra la pelea. Un rampage sigue como antes: las muertes del ganador primero y sus bajas a 10 s o menos, para que la cadena no se rompa. Las bajas salen en orden de tiempo, y dos pueden caer en el mismo segundo, como en el pro.
 
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
