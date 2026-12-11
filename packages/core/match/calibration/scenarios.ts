@@ -54,7 +54,7 @@ const opening = {
 	results: [],
 } as const;
 
-function setup(
+export function setup(
 	seed: number,
 	draft: MatchSetup["draft"],
 	match: MatchContent,
