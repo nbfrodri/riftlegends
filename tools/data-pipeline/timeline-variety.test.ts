@@ -82,13 +82,14 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 		bot: 0,
 		support: 0,
 	});
-	// Their assistants: red's jungler (7) and support (10), blue's jungler (2).
-	expect(single.from14Assists).toEqual({
-		top: 0,
-		jungle: 2,
-		mid: 0,
-		bot: 0,
-		support: 1,
+	// Who assisted together, by the killer's role: red's mid (8) with his
+	// jungler and support, blue's mid (3) with his jungler, red's jungler (7) alone.
+	expect(varietyAggregate(games).assistSets.hunt).toEqual({
+		top: {},
+		jungle: { none: 1 },
+		mid: { "jungle+support": 1, jungle: 1 },
+		bot: {},
+		support: {},
 	});
 	// Zones from the victim's side: a red ADC dies in the river, blue's top and ADC in their lanes.
 	expect(single.from14Zones).toEqual({
@@ -134,11 +135,13 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 		"lane-mid": none,
 		"lane-bot": { ...none, bot: 1 },
 	});
-	// And who assists them: red's jungler (7) in bot, blue's top (1) in top.
-	expect(varietyAggregate(games).gankAssists).toEqual({
-		"lane-top": { ...none, top: 1 },
-		"lane-mid": none,
-		"lane-bot": { ...none, jungle: 1 },
+	// And who assists them, by the killer's role: red's jungler (7) with his
+	// ADC in bot, blue's top (1) with his jungler in top.
+	const nobody = { top: {}, jungle: {}, mid: {}, bot: {}, support: {} };
+	expect(varietyAggregate(games).assistSets.gank).toEqual({
+		"lane-top": { ...nobody, jungle: { top: 1 } },
+		"lane-mid": nobody,
+		"lane-bot": { ...nobody, bot: { jungle: 1 } },
 	});
 });
 
@@ -317,34 +320,12 @@ test("fight killers and assistants: who scores and assists the kills of moments 
 		bot: 1,
 		support: 0,
 	});
-	// Their assistants: red's jungler (7), support (10) and mid (8).
-	expect(varietyAggregate(games).fightAssists).toEqual({
-		top: 0,
-		jungle: 1,
-		mid: 1,
-		bot: 0,
-		support: 1,
-	});
-});
-
-test("assistants per kill: how many assist each hunt, fight and gank kill, from none to four", () => {
-	const games = [
-		withKills([
-			// A gank at 6:40 with one assistant (red's jungler, 7).
-			[400, 4, 9, [7], ...botLane, 0],
-			// A fight at 15:00: kills with two, none and four assistants.
-			[900, 1, 8, [7, 10], ...midLane, 0],
-			[905, 2, 9, [], ...midLane, 0],
-			[910, 8, 1, [2, 3, 4, 5], ...midLane, 0],
-			// An execution in the same fight does not count.
-			[915, 3, 0, [6], ...midLane, 0],
-			// A hunt at 20:00 with three assistants.
-			[1200, 4, 7, [6, 8, 10], ...botLane, 0],
-		]),
-	];
-	expect(varietyAggregate(games).assistCounts).toEqual({
-		hunt: [0, 0, 0, 1, 0],
-		fight: [1, 0, 1, 0, 1],
-		gank: [0, 1, 0, 0, 0],
+	// Who assisted together, by the killer's role; the execution does not count.
+	expect(varietyAggregate(games).assistSets.fight).toEqual({
+		top: { none: 1 },
+		jungle: {},
+		mid: { jungle: 1 },
+		bot: { "mid+support": 1 },
+		support: {},
 	});
 });
