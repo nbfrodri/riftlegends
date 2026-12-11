@@ -74,11 +74,11 @@
 ### Mutación
 
 - El [workflow manual de mutación](../../.github/workflows/mutation.yml) ejecuta Stryker al cerrar cada fase sobre tres ámbitos (entrada `scope` para lanzar uno solo). En local se usa `pnpm mutation` para `packages/core` entero, `pnpm mutation stryker.persistence.config.mjs` para persistencia y `pnpm mutation stryker.core-host.config.mjs` para el host.
-- **El núcleo va en trozos (#1252):** con 17.230 mutantes en el primer intento de #1252 (antes de traer `main`; la tabla de abajo suma 17.674 válidos), un solo job no termina en las 6 h que da GitHub (en 5 h 40 min probó 2.790). `stryker.core-shards.json` lo reparte por directorios y letras en 16 jobs en paralelo; `CORE_SHARD=<nombre> pnpm mutation stryker.core-shard.config.mjs` lanza uno en local. La entrada `shards` del workflow relanza solo los trozos del núcleo que se nombren: con `scope=all` corren también persistencia y host; con `scope=persistence` o `core-host` no se usa. Un test de guarda (`mutation-shards.test.ts`) exige que cada fichero del núcleo esté en un solo trozo. No se excluye nada ni se activa `ignoreStatic`.
+- **El núcleo va en trozos (#1252):** con 17.230 mutantes en el primer intento de #1252 (antes de traer `main`; la tabla de abajo suma 17.674 válidos), un solo job no termina en las 6 h que da GitHub (en 5 h 40 min probó 2.790). `stryker.core-shards.json` lo reparte por directorios y letras en 21 jobs en paralelo; `CORE_SHARD=<nombre> pnpm mutation stryker.core-shard.config.mjs` lanza uno en local. La entrada `shards` del workflow relanza solo los trozos del núcleo que se nombren: con `scope=all` corren también persistencia y host; con `scope=persistence` o `core-host` no se usa. Un test de guarda (`mutation-shards.test.ts`) exige que cada fichero del núcleo esté en un solo trozo. No se excluye nada ni se activa `ignoreStatic`.
   - **El `break` es del núcleo entero, no de cada trozo:** el job «Mutation (core score)» suma los informes con `scripts/mutation-score.mjs` y falla por debajo del 70 % o si falta el informe de algún trozo (cancelado o fallido). Con `shards` solo informa, porque la suma es parcial.
   - **El apoyo de la calibración va en `support`:** sus tests están fuera de la mutación, así que solo, sin ningún test, Stryker se para (`No tests were executed`). Dentro de `support` cuenta como sin cubrir.
   - **`ai` va en tres trozos** (`ai-a`, `ai-b`, `ai-components`): entero, a unos 2,4 mutantes por minuto, alcanzó el límite del job con 873 de 1.226 probados (hacían falta unas 8 h 15 min). Subir el límite no sirve: 6 h es el máximo de GitHub.
-  - **`match-a` va en dos trozos** (`match-a-e` y `match-f-l`): tardó 5 h 35 min, a 25 min del límite.
+  - **Cada trozo de `match` va en dos** (desde el 11-12): tras traer `main`, los tests de la partida tardan más (la primera pasada de `match-a`, de 4 min 35 s a 7 min 04 s) y `match-a-e` alcanzó el límite con 675 de 711 mutantes. `match-a` ya tardaba 5 h 35 min y `match-c` 5 h 07 min.
 - **Umbral por ámbito:** `break` en 70 % y objetivo de 80 %. Los mutantes que sobreviven se revisan y se cubren o se justifican.
 - **Ejecuciones del núcleo:**
 
@@ -109,9 +109,9 @@
   | `competition-stage` | 92,25 % | 1.202 | 42 | 59 | 2 h 10 min |
   | `support` | **15,38 %** | 465 | 31 | 2.528 | 2 h 04 min |
 
-  Tras esta medida, `match-a` se partió en `match-a-e` y `match-f-l`.
+  Tras esta medida, los trozos de `match` se partieron en dos.
 
-  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420). `match-c` (5 h 07 min) es ahora el trozo que menos margen deja sobre las 6 h.
+  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420).
 
 - **Cómo se midió el núcleo el 28-11 (#650):**
   - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.

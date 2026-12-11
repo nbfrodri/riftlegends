@@ -14,7 +14,7 @@ import {
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import { ButtonClickSound } from "../src/renderer/sound/button-click";
-import { namedDraft, renderWithDraftCore } from "./draft-core";
+import { namedDraft, renderWithDraftCore, sideChoiceFor } from "./draft-core";
 
 const sound = vi.hoisted(() => ({ play: vi.fn(), preload: vi.fn() }));
 vi.mock("../src/renderer/sound", () => ({
@@ -29,7 +29,10 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-/** Starts a series with the AI on both sides and drafts until the roles phase. */
+/**
+ * Starts a series with the AI on both sides, `mine` on red so blue assigns its
+ * roles first, and drafts until the roles phase.
+ */
 function Driver({ mine }: { mine: string }) {
 	const { view, options, send, setMine } = useDraftSession();
 	const busy = useRef(false);
@@ -53,7 +56,9 @@ function Driver({ mine }: { mine: string }) {
 				view.phase !== "result" &&
 				(view.phase !== "roles" || view.turn?.team !== mine)
 			) {
-				await send("draft.ai", {});
+				const side = sideChoiceFor(view, mine, "red");
+				if (side) await send("side.choose", side);
+				else await send("draft.ai", {});
 			}
 			busy.current = false;
 		};

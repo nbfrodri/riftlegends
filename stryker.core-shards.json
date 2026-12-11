@@ -8,16 +8,33 @@
 		"packages/core/meta/**/*.ts"
 	],
 	"career": ["packages/core/career/**/*.ts"],
-	"match-a-e": ["packages/core/match/[a-e]*.ts"],
+	"match-a-economy": [
+		"packages/core/match/[a-d]*.ts",
+		"packages/core/match/e[a-u]*.ts"
+	],
+	"match-events": ["packages/core/match/e[v-z]*.ts"],
 	"match-f-l": ["packages/core/match/[f-l]*.ts"],
-	"match-b": [
-		"packages/core/match/[m-p]*.ts",
+	"match-m-o": ["packages/core/match/[m-o]*.ts"],
+	"match-p": [
+		"packages/core/match/p*.ts",
 		"packages/core/match/profile/**/*.ts",
 		"packages/core/match/attribution/**/*.ts"
 	],
-	"match-c": ["packages/core/match/[q-z]*.ts"],
-	"match-contests": ["packages/core/match/contests/**/*.ts"],
-	"match-composition": ["packages/core/match/composition/**/*.ts"],
+	"match-q-sp": [
+		"packages/core/match/[q-r]*.ts",
+		"packages/core/match/s[a-p]*.ts"
+	],
+	"match-st-z": [
+		"packages/core/match/s[q-z]*.ts",
+		"packages/core/match/[t-z]*.ts"
+	],
+	"match-contests-a-f": ["packages/core/match/contests/[a-f]*.ts"],
+	"match-contests-g-z": ["packages/core/match/contests/[g-z]*.ts"],
+	"match-identities": ["packages/core/match/composition/i*.ts"],
+	"match-composition": [
+		"packages/core/match/composition/[a-h]*.ts",
+		"packages/core/match/composition/[j-z]*.ts"
+	],
 	"competition-a": ["packages/core/competition/[a-g]*.ts"],
 	"competition-b": [
 		"packages/core/competition/[h-r]*.ts",
