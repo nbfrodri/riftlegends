@@ -80,9 +80,26 @@ it.each([
 			shoal: ["glasswake", "reedclaw", "cragbell", "copperfin"],
 		},
 	},
+	// The replying team's map-side plan (#364): its side's, or its own.
+	{
+		step: 9,
+		order: "first",
+		picks: { forge: ["reedclaw"], shoal: ["cragbell"] },
+		side: "red",
+	},
+	{
+		step: 16,
+		order: "last",
+		picks: {
+			forge: ["saltspire", "coalstride"],
+			shoal: ["duskroot", "copperfin", "bronzehook"],
+		},
+		side: "blue",
+		plan: "dragon",
+	},
 ] as const)(
 	"replies like the one by one scoring at step $step",
-	({ step, order, picks }) => {
+	({ step, order, picks, ...plan }) => {
 		const ctx = scenario({ step, order, picks });
 		const { champions } = indexContent(ctx.content);
 		const taken = new Set([...Object.values(picks).flat()]);
@@ -93,6 +110,7 @@ it.each([
 			rival: ctx.team,
 			order: order === "first" ? "last" : "first",
 			wins: [ctx.wins[1], ctx.wins[0]],
+			...plan,
 		};
 		const best = replyScorer(base, open);
 		for (const last of open.slice(0, 40))
