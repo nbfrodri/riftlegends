@@ -7,6 +7,7 @@ import {
 	serializeLanePressure,
 } from "./lane-pressure.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
+import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest, Lane, Team, TimelineGame } from "./timelines.ts";
 
 // N20 of plan 34: lane pressure measured from the timelines.
@@ -34,6 +35,7 @@ const digest = (
 	plates,
 	gold5: [],
 	goldEnd: null,
+	players: emptyPlayers(),
 });
 const even = Array.from({ length: 10 }, () => 5000);
 /** Gold at 14 with `blue[i]` for participant i + 1 and `red[i]` for i + 6. */
