@@ -129,6 +129,18 @@ Entre dos muertes: 0 s en el 8,7 %, mediana 3 s, P90 9 s.
 
 Decisión del usuario del 11-12: el orden sale de esa tabla con su propio flujo (ID 54); entre medias, cualquier orden mezclado con la misma probabilidad. Los segundos salen de `deathGaps` en el flujo de tiempos de la pelea. Cada baja la marca quien sigue vivo en ese momento, y asiste quien vive o cayó hace 10 s o menos; tras un ace, nadie del perdedor queda para matar, así que su última muerte cierra la pelea. Un rampage sigue como antes: las muertes del ganador primero y sus bajas a 10 s o menos, para que la cadena no se rompa. Las bajas salen en orden de tiempo, y dos pueden caer en el mismo segundo, como en el pro.
 
+**Ritmo de las peleas por fase (#1465).** La simulación peleaba igual cada minuto desde el 13:00 (solo pesaban el ritmo de los planes y los vivos), y antes casi no había peleas de dos o más muertes. Con menos bajas por partida que el pro (12,0–13,0 por equipo; pro 14,1), el daño por minuto (K47) salía bajo. `pro-plays.json` (`fightRate`) da las peleas de dos o más muertes (las de K20) que empiezan en cada fase, las que tienen todas sus muertes en una línea y los segundos jugados:
+
+| Fase | Peleas cada 10 min | Todas en una línea |
+| --- | --- | --- |
+| 2:00–14:00 | 1,18 | 0,41 |
+| 14:00–25:00 | 2,18 | 0,45 |
+| Desde 25:00 | 3,23 | 0,43 |
+
+Decisión del usuario del 11-12: la probabilidad de pelea se multiplica por la tasa pro de su fase sobre la de todo lo jugado desde el 14:00, donde se ajustó la base; se mantienen el ritmo de los planes y los vivos al cuadrado. Las peleas empiezan a las 2:00. Antes del 14:00 se cuentan solo las que no son todas en una línea: las de las líneas ya salen de las líneas y los ganks (la simulación tenía 0,35–0,40 cada 10 minutos; el pro, 0,41), y esta disputa sale en la jungla y los fosos. La tabla de bajas por pelea sigue siendo la del 14:00 en adelante. Un test lento compara las peleas de cada fase en 600 partidas del pool real con el pro, a cuatro errores estándar.
+
+**Primer inhibidor con el barón (K19).** La simulación tomaba los inhibidores con más jugadores vivos que el rival en el 84,5 % (pro 67,7 %): el primero solo caía con el rival a dos vivos o con cinco contra tres (E8, #1133), así que casi nunca cinco contra cinco (0,5 %; pro 23,5 %). `pro-plays.json` (`firstInhibitors`) da el primer inhibidor de cada equipo con el buff del barón (hasta 180 s tras tomarlo) o sin él, por vivos: con el buff, 63,7 % con más, 34,0 % con los mismos y 2,3 % con menos; sin él, 88,4 / 8,8 / 2,8 %. Decisión del usuario del 11-12: con el buff del barón un equipo presiona el primer inhibidor contra cualquier número de defensores. El test lento compara el 34 % con el de la simulación a cuatro errores estándar. El tiempo de la ventana no era la causa (mediana desde la última muerte: 21 s; pro 18 s), así que el retraso de la conversión sigue contando desde la última muerte.
+
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
 Mismas definiciones (momento a 15 s, desde el segundo de cada baja).
