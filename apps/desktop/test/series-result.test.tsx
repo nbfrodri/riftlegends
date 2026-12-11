@@ -535,6 +535,54 @@ test.each([
 	},
 );
 
+// #1300: gold difference at 15:00 and solo kills of each player, as pro play
+// shows them; a dash for a map that ended before 15:00.
+test.each([
+	["en-US", "All stats", "Map 1 stats", ["+500", "-500"]],
+	[
+		"es-ES",
+		"Todas las estadísticas",
+		"Estadísticas del mapa 1",
+		["+500", "-500"],
+	],
+])(
+	"the %s table gives each player's GD@15 and solo kills",
+	async (locale, open, name, gd) => {
+		const base = tuned();
+		const game = {
+			...base,
+			lines: base.lines.map((line, i) => ({
+				...line,
+				...(i === 0 && { gd15: 500, soloKills: 2 }),
+				...(i === 5 && { gd15: -500, soloKills: 0 }),
+			})),
+		};
+		await renderInLocale(
+			<GameReport game={game} summary={summary} showWinner />,
+			locale,
+		);
+		fireEvent.click(screen.getByRole("button", { name: open }));
+		const table = within(await screen.findByRole("table", { name }));
+		expect(table.getAllByRole("columnheader", { name: "GD@15" })).toHaveLength(
+			2,
+		);
+		expect(
+			table.getAllByRole("columnheader", { name: "Solo kills" }),
+		).toHaveLength(2);
+		const cells = (handle: string) =>
+			within(
+				table
+					.getByRole("rowheader", { name: new RegExp(handle) })
+					.closest("tr") as HTMLElement,
+			)
+				.getAllByRole("cell")
+				.map((cell) => cell.textContent);
+		expect(cells("Forgetop").slice(-3, -1)).toEqual([gd[0], "2"]);
+		expect(cells("Shoaltop").slice(-3, -1)).toEqual([gd[1], "0"]);
+		expect(cells("Forgejungle").slice(-3, -1)).toEqual(["—", "—"]);
+	},
+);
+
 test("without a CS the table shows a dash", async () => {
 	await renderInLocale(
 		<GameReport game={tuned()} summary={summary} showWinner />,
@@ -575,18 +623,26 @@ test("the damage block groups the teams under a header with logo, name and label
 		expect(row.firstElementChild?.querySelector("svg, img")).toBeTruthy();
 });
 
-test("the MVP shows the player's photo and the champions per map, with no champion icon (#1172)", async () => {
+test("the MVP shows the player's photo and one champion icon per map, named by map and champion (#1295)", async () => {
 	await renderInLocale(
 		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
 	);
 	const mvp = screen.getByRole("region", { name: "Series MVP" });
 	const photo = within(mvp).getByRole("img", { name: "Portrait of Forgemid" });
 	expect(photo.getAttribute("src")).toBe(photos["f-mid"]);
-	// A player can play several champions in a series: no single icon.
-	expect(within(mvp).queryByRole("img", { name: "Ahri" })).toBeNull();
-	expect(within(mvp).queryByRole("img", { name: "Lux" })).toBeNull();
-	// The per-map line stays.
-	expect(mvp.textContent).toContain("Ahri");
+	// A player can play several champions in a series: one icon per map played.
+	for (const [map, champion] of [
+		[1, "Ahri"],
+		[2, "Lux"],
+		[3, "Ahri"],
+	] as const) {
+		const icon = within(mvp).getByRole("img", {
+			name: `${champion} in map ${map}`,
+		});
+		expect(icon.parentElement?.textContent).toContain(String(map));
+	}
+	// No sentence: the champions are icons only.
+	expect(mvp.textContent).not.toMatch(/in map/);
 });
 
 test("the recap gives each map's winner with its logo, the running score and the key moment", async () => {

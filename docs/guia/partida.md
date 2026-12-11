@@ -82,6 +82,7 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | La confianza en la serie | Ganar el game anterior |
 | La adaptación | Tras perder, el coach que mejor se adapta reduce lo que le funcionó al rival |
 | El lado del mapa | Siempre: el azul tiene una ventaja pequeña |
+| El foso de su lado del mapa | En las larvas y el heraldo, el azul; en el dragón, el rojo. El barón y el anciano no favorecen a nadie |
 
 ## Oro, objetivos y estructuras
 
@@ -125,6 +126,8 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En ca
 
 El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente.
 
+**Un dragón no siempre se disputa al salir**, como en las partidas pro: en cada minuto completo vivo, el primero se disputa en 3 de cada 10 partidas y los siguientes en 7 de cada 10. El primero cae de mediana hacia las 7:00, como en el pro (7:17). Mientras nadie lo toma, sigue en su foso; una pelea ganada cerca también lo da.
+
 ## Backdoor
 
 En camino ([plan 36](../plans/36-backdoor.md), #917). Un splitpusher vivo puede tirar el nexo solo mientras el rival convierte una pelea ganada. Es una carrera en segundos:
@@ -146,15 +149,19 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
 | Cara a cara | Nivel del campeón («Nv»), K/D/A, CS, oro y visión. Los objetos comprados van debajo del nombre del jugador; el campeón se reconoce por su retrato. Los hechizos y la ulti muestran si están listos o en recarga; al pasar el ratón por la ulti o el campeón, su estado | Antes de un objetivo, compara niveles y objetos y mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
-| Resultado | Arriba, los logos de los equipos (su nombre, al pasar el ratón). «Todas las estadísticas» (se cierra también pulsando fuera) reúne K/D/A, CS y CS por minuto, oro, daño, visión, participación, **nota** de 0 a 100 y el nivel y los objetos finales de cada jugador | Quién rindió |
+| Resultado | Arriba, los logos de los equipos (su nombre, al pasar el ratón). «Todas las estadísticas» (se cierra también pulsando fuera) reúne K/D/A, CS y CS por minuto, oro, daño, visión, participación, **GD@15** (oro sobre el rival de su posición en el minuto 15; «—» si el mapa acaba antes), **solo kills** (bajas en la calle de top o mid sin asistencias), **nota** de 0 a 100 y el nivel y los objetos finales de cada jugador | Quién rindió |
 | Diferencias por rol | Puntos de nota y oro de cada rol frente a su rival | Qué línea perdiste |
 | Gráfico de oro | La ventaja de oro minuto a minuto, con cada equipo nombrado en su mitad (azul arriba, rojo abajo), y los robos de objetivo si los hubo | Cuándo se decidió el mapa: una subida brusca es una pelea o un objetivo ganado |
 
 - **Nota:** escala común por rol; 0 y 100 son los percentiles 10 y 90 de los pros y 60 es una partida media. Cada rol pesa lo suyo: el ADC y el mid, daño, bajas y muertes; el support, participación, asistencias, muertes y visión.
 - **CS:** la simulación lleva el oro que farmea cada jugador y lo pasa a súbditos y monstruos. Un minuto de farmeo de su rol vale el CS por minuto medio de los pros: top 8,5, jungla 7, mid 9, ADC 10 y support 1,1. Morir quita el farmeo de esos segundos y ganar las disputas de la línea lo sube; las bajas dan oro, pero no CS. Un ADC que muere poco y gana su línea ronda los 10 por minuto; uno que muere mucho se queda en 9,3.
 - **Bajas y daño:** dependen del rol y del tipo de campeón, con las cifras de los pros. Un tanque remata poco y hace poco daño aunque juegue top (13,5 % de las bajas de su equipo frente al 18,3 % de la media del top); un asesino o un carry rematan más; un support mago hace más daño que un enchanter (9,3 % frente a 6,7 %). En línea, un tanque gana la línea sin rematar más a menudo. El ADC gana cuota de daño cuanto más dura la partida (unos 4 puntos más en partidas de 34 min que en las de menos de 28); el top y el support la pierden.
+- **Daño total y forma del día:** el daño de un equipo sale de sus minutos, bajas, muertes y asistencias, con las cifras de los pros: cuanto más dura la partida, más daño por minuto. Dentro del equipo, quien remata y asiste más se lleva más daño, y la forma del día de cada jugador lo sube o lo baja (en un muy buen día, hasta la mitad más). Un jugador constante varía menos.
 - En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado, también en el resultado del mapa y de la serie.
-- En el registro, cada baja se lee como en el feed del juego: quien mata, el icono de baja y quien muere. Un multikill lleva el mismo icono y un shutdown, el de oro.
+- En el registro, cada baja se lee como en el feed del juego: quien mata, el icono de baja y quien muere. Un multikill lleva el mismo icono y un shutdown, el de oro. Quien muere se ve en gris, con el nombre tachado. Cada baja ocupa una sola línea; en una ventana estrecha va sin el icono de rol, y si un nombre aún no cabe, se corta y al pasar el ratón se ve entero.
+- Cada baja del registro lleva su minuto y segundo. Una pelea se lee por fases: **Inicio** (la primera baja), **Intercambio** (las bajas de los dos lados), **Remate** (el ganador acaba con el resto) y **Objetivo tras la pelea** (lo que tomó mientras los rivales seguían muertos).
+- Cada torre del registro dice cuál es: exterior, interior, de base o del nexo, y de qué línea («Torre exterior de Top»); cada inhibidor, su línea.
+- En una disputa o pelea con bajas previas, «3 contra 5» lleva el escudo de cada equipo y, si un lado tenía menos jugadores, debajo sale «En inferioridad».
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.
 - **Disputas decisivas:** cuentan más las improbables y las grandes. Una pelea, un barón o un anciano pesan 1; un asedio 0,7; un dragón 0,6; una línea 0,2. Elegen la jugada clave de cada mapa en «Recorrido de la serie».
 

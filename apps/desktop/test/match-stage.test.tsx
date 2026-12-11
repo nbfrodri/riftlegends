@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import {
 	DraftSessionProvider,
@@ -19,13 +19,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 // Drive both coaches through the unfinished draft screen using the same session as the UI.
-function Series() {
+function Series({ mine = "forge", remount = 0 }) {
 	const { view, options, send, setMine, presentation, present } =
 		useDraftSession();
 	const stage = stageOf(view, presentation);
 	useEffect(() => {
 		if (!view) {
-			setMine("forge");
+			setMine(mine);
 			void send("series.start", {
 				teams: ["forge", "shoal"],
 				format: "bo3",
@@ -41,12 +41,12 @@ function Series() {
 		} else if (stage !== "match" && stage !== "result") {
 			void send("draft.ai", {});
 		}
-	}, [view, options, send, setMine, present, stage]);
+	}, [view, options, send, setMine, mine, present, stage]);
 	if (stage !== "match" && stage !== "result") return null;
 	const Stage = draftStages[stage];
 	return (
 		<div data-testid="stage" data-stage={stage}>
-			<Stage />
+			<Stage key={remount} />
 		</div>
 	);
 }
@@ -116,4 +116,31 @@ test("a Bo3 starts at the setting speed and keeps a changed one in game two", as
 	expect(speed("×16")).toBe(true);
 	expect(speed("×1")).toBe(false);
 	expect(matchSpeed.get()).toBe("4");
+});
+
+/** The user's team second in the series, and a button that reopens the stage. */
+function Reopened() {
+	const [remount, setRemount] = useState(0);
+	return (
+		<DraftSessionProvider>
+			<button type="button" onClick={() => setRemount(remount + 1)}>
+				Reopen
+			</button>
+			<Series mine="shoal" remount={remount} />
+		</DraftSessionProvider>
+	);
+}
+
+test("a played game reopened keeps the pre-game score when the user's team is second", async () => {
+	// Resuming a season series in the match: the core already counts the win.
+	await renderWithDraftCore(<Reopened />);
+	await screen.findByRole("timer", {}, { timeout: 2500 });
+	await screen.findByRole("button", { name: "Skip to end" });
+	fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
+	await screen.findByRole("timer", {}, { timeout: 2500 });
+	const score = within(screen.getByRole("group", { name: "Series score" }));
+	expect(score.getByText("Game 1")).toBeTruthy();
+	expect(
+		score.getByRole("img", { name: "Series: Shoal 0, Forge 0, best of 3" }),
+	).toBeTruthy();
 });

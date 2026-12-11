@@ -30,6 +30,8 @@ const COLUMNS = [
 	"dpm",
 	"vision",
 	"share",
+	"gd15",
+	"solo",
 	"rating",
 ] as const;
 
@@ -53,6 +55,22 @@ function ColumnLabel({ column }: { column: (typeof COLUMNS)[number] }) {
 				<span>
 					<span aria-hidden="true">{t("draft.result.stats.shareShort")}</span>
 					<span className="sr-only">{t("draft.result.stats.share")}</span>
+				</span>
+			</Tooltip>
+		);
+	if (column === "gd15")
+		// The pro-play name, with what it measures in the tooltip (#1300).
+		return (
+			<Tooltip content={t("draft.result.stats.gd15Long")}>
+				<span>{t("draft.result.stats.gd15")}</span>
+			</Tooltip>
+		);
+	if (column === "solo")
+		return (
+			<Tooltip content={t("draft.result.stats.solo")}>
+				<span>
+					<span aria-hidden="true">{t("draft.result.stats.soloShort")}</span>
+					<span className="sr-only">{t("draft.result.stats.solo")}</span>
 				</span>
 			</Tooltip>
 		);
@@ -88,6 +106,9 @@ export function StatsTable({
 		(line) => line.level !== undefined || line.items !== undefined,
 	);
 	const grouped = new Intl.NumberFormat(i18n.language);
+	const signed = new Intl.NumberFormat(i18n.language, {
+		signDisplay: "exceptZero",
+	});
 	const tenths = new Intl.NumberFormat(i18n.language, {
 		minimumFractionDigits: 1,
 		maximumFractionDigits: 1,
@@ -182,6 +203,14 @@ export function StatsTable({
 									{t("draft.result.percent", {
 										value: percent(line.participation),
 									})}
+								</td>
+								<td className="px-1.5 py-1 text-center">
+									{line.gd15 === undefined ? "—" : signed.format(line.gd15)}
+								</td>
+								<td className="px-1.5 py-1 text-center">
+									{line.soloKills === undefined
+										? "—"
+										: grouped.format(line.soloKills)}
 								</td>
 								<td className="px-1.5 py-1 text-center font-bold">
 									{line.rating}
