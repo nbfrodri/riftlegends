@@ -5,6 +5,7 @@ import type {
 	ChampionCatalog,
 } from "@rift-legends/contracts";
 import { cachePath } from "./disk";
+import type { MinimapUpscale } from "./minimap-cache";
 import { candidatePatches, newer } from "./patches";
 import {
 	activateVersion,
@@ -22,6 +23,8 @@ export type CacheStatus =
 type CatalogSync = {
 	userData: string;
 	transport: AssetTransport;
+	/** How a downloaded minimap is enlarged (#1310). */
+	upscale: MinimapUpscale;
 	startup: boolean;
 	/** Official sounds missing on disk (#555): holds the startup gate too. */
 	soundsMissing?: boolean;
@@ -36,6 +39,7 @@ type CatalogSync = {
 export async function synchronizeCatalog({
 	userData,
 	transport,
+	upscale,
 	startup,
 	soundsMissing = false,
 	setChampions,
@@ -90,6 +94,7 @@ export async function synchronizeCatalog({
 				version,
 				transport,
 				(completed, total) => reportProgress({ completed, total, ...gate() }),
+				upscale,
 			);
 			// Both summaries must exist on the same numbered patch.
 			if (!catalog) continue;
