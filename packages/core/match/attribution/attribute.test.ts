@@ -189,77 +189,82 @@ describe("authors by the pro killers' role (#1396)", () => {
 	);
 });
 
-describe("assistants by the pro assistants' role (#1396)", () => {
-	// E0's assistants by role in hunts and fights (`timelines.json`,
-	// `variety`), times each player's own factor (his champion's archetypes and
-	// attributes). A kill with one assistant draws him from those weights among
-	// the four who did not score it: within 1.5 points of that.
-	const variety = timelines.variety;
-	const own = (role: Role) =>
-		state().context.blue.attribution[role].assist / ASSIST_BASE[role];
-	const cases: readonly [string, Engagement, Readonly<Record<Role, number>>][] =
-		[
-			["hunt", { kind: "hunt" }, variety.single.from14Assists],
-			["skirmish", { kind: "skirmish" }, variety.fightAssists],
-		];
+describe("assistants as a set the pros played (#1396)", () => {
+	// E0's kills of hunts, fights and ganks by the set of roles that assisted
+	// them, by the killer's role (`timelines.json`, `variety.assistSets`). The
+	// sim draws the whole set, so its shares match the pros' within 1.5 points;
+	// sets with a player who cannot help are left out and the rest weigh as
+	// before among themselves.
+	type Sets = Readonly<Record<string, number>>;
+	const sets = timelines.variety.assistSets;
+	const keyOf = (assists: readonly Role[]) =>
+		ROLES.filter((role) => assists.includes(role)).join("+") || "none";
+	const among = (pro: Sets, allowed: readonly Role[]) =>
+		Object.entries(pro).filter(
+			([key]) =>
+				key === "none" ||
+				key.split("+").every((role) => allowed.some((r) => r === role)),
+		);
 
-	it.each(cases)(
-		"a %s is assisted as the pros' plays",
-		(_, engagement, pro) => {
-			const tally: Record<Role, number> = {
-				top: 0,
-				jungle: 0,
-				mid: 0,
-				bot: 0,
-				support: 0,
-			};
-			const expected: Record<Role, number> = { ...tally };
-			const weight = (role: Role) => pro[role] * own(role);
-			let assists = 0;
-			for (let kill = 0; kill < 40_000; kill++) {
-				const drawn = attribute(state(), "blue", engagement, at(kill, 40));
-				const [one] = drawn.assists;
-				if (drawn.assists.length !== 1 || !one) continue;
-				tally[one]++;
-				assists++;
-				const others = ROLES.filter((role) => role !== drawn.killer);
-				const total = others.reduce((sum, role) => sum + weight(role), 0);
-				for (const role of others) expected[role] += weight(role) / total;
-			}
-			for (const role of ROLES) {
-				const share = (tally[role] * 100) / assists;
-				const want = (expected[role] * 100) / assists;
-				expect(share, role).toBeGreaterThan(want - 1.5);
-				expect(share, role).toBeLessThan(want + 1.5);
-			}
-		},
-	);
-});
-
-describe("how many assist, as in the pros' plays (#1396)", () => {
-	// E0's kills of hunts and fights by number of assistants, none to four
-	// (`timelines.json`, `variety.assistCounts`): with the four others up, the
-	// shares match within 1.5 points.
-	const counts = timelines.variety.assistCounts;
-	const cases: readonly [string, Engagement, readonly number[]][] = [
-		["hunt", { kind: "hunt" }, counts.hunt],
-		["skirmish", { kind: "skirmish" }, counts.fight],
-		["teamfight", { kind: "teamfight" }, counts.fight],
-	];
-
-	it.each(cases)("a %s", (_, engagement, pro) => {
-		const tally = [0, 0, 0, 0, 0];
-		const kills = 20_000;
-		for (let kill = 0; kill < kills; kill++) {
-			const { assists } = attribute(state(), "blue", engagement, at(kill, 40));
-			tally[assists.length] = (tally[assists.length] ?? 0) + 1;
+	function check(
+		engagement: Engagement,
+		pro: (killer: Role) => Sets,
+		helpers: readonly Role[] = ROLES,
+	) {
+		const seen: Record<string, Record<string, number>> = {};
+		const kills: Record<string, number> = {};
+		for (let kill = 0; kill < 40_000; kill++) {
+			const drawn = attribute(
+				state(),
+				"blue",
+				engagement,
+				at(kill, 40),
+				ROLES,
+				helpers,
+			);
+			const mine = seen[drawn.killer] ?? {};
+			seen[drawn.killer] = mine;
+			const key = keyOf(drawn.assists);
+			mine[key] = (mine[key] ?? 0) + 1;
+			kills[drawn.killer] = (kills[drawn.killer] ?? 0) + 1;
 		}
-		const total = pro.reduce((sum, n) => sum + n, 0);
-		pro.forEach((n, many) => {
-			const share = ((tally[many] ?? 0) * 100) / kills;
-			const expected = (n * 100) / total;
-			expect(share, `${many} assistants`).toBeGreaterThan(expected - 1.5);
-			expect(share, `${many} assistants`).toBeLessThan(expected + 1.5);
-		});
-	});
+		for (const killer of ROLES) {
+			const total = kills[killer] ?? 0;
+			if (total < 2_000) continue;
+			const options = among(
+				pro(killer),
+				helpers.filter((role) => role !== killer),
+			);
+			const sum = options.reduce((acc, [, n]) => acc + n, 0);
+			for (const key of Object.keys(seen[killer] ?? {}))
+				expect(
+					options.some(([k]) => k === key),
+					`${killer}: ${key}`,
+				).toBe(true);
+			for (const [key, n] of options) {
+				const share = ((seen[killer]?.[key] ?? 0) * 100) / total;
+				const want = (n * 100) / sum;
+				expect(share, `${killer}: ${key}`).toBeGreaterThan(want - 1.5);
+				expect(share, `${killer}: ${key}`).toBeLessThan(want + 1.5);
+			}
+		}
+	}
+
+	it("a hunt", () => check({ kind: "hunt" }, (killer) => sets.hunt[killer]));
+	it("a skirmish", () =>
+		check({ kind: "skirmish" }, (killer) => sets.fight[killer]));
+	it("a teamfight", () =>
+		check({ kind: "teamfight" }, (killer) => sets.fight[killer]));
+	it("a teamfight with the support dead: only sets without him", () =>
+		check(
+			{ kind: "teamfight" },
+			(killer) => sets.fight[killer],
+			ROLES.filter((role) => role !== "support"),
+		));
+	it("a bot gank: only the jungler, the ADC and the support", () =>
+		check(
+			{ kind: "gank", lane: "bot" },
+			(killer) => sets.gank["lane-bot"][killer],
+			["jungle", "bot", "support"],
+		));
 });
