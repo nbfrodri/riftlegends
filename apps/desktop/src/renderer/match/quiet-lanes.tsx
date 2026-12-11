@@ -52,12 +52,6 @@ export function groupQuietLanes<T extends { event: MatchEvent }>(
 	return items;
 }
 
-const LANE_NAMES: Partial<Record<MatchEvent["zone"], string>> = {
-	"lane-top": "Top",
-	"lane-mid": "Mid",
-	"lane-bot": "Bot",
-};
-
 /** One row for a span's quiet lanes: each lane in its winner's colour. */
 export function QuietLanesRow({ lanes }: { lanes: readonly MatchEvent[] }) {
 	const { t } = useTranslation();
@@ -80,7 +74,7 @@ export function QuietLanesRow({ lanes }: { lanes: readonly MatchEvent[] }) {
 							data-side={lane.side}
 							className="text-(--side)"
 						>
-							{LANE_NAMES[lane.zone]}
+							{t(`draft.match.zone.${lane.zone}`)}
 						</span>
 					))}
 				</p>
