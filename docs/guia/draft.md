@@ -17,7 +17,8 @@ Quien tiene prioridad elige **una** cosa: el lado del mapa (azul o rojo) o el or
 | --- | --- |
 | Primer pick | Abre el draft: picks 1, 4, 5, 8 y 9. Asegura el campeón más fuerte del parche |
 | Último pick | Cierra el draft: picks 2, 3, 6, 7 y 10. Puede responder al último pick rival con un counter |
-| Lado azul | Una ventaja pequeña: con equipos iguales, el azul gana entre el 50 y el 54 % (banda K5 del plan 08) |
+| Lado azul | Una ventaja pequeña: con equipos iguales, el azul gana entre el 50 y el 54 % (banda K5 del plan 08). Además tiene más fáciles las larvas y el heraldo |
+| Lado rojo | Tiene más fácil el dragón, como en el pro de 2026 |
 
 ## Orden de vetos y picks
 

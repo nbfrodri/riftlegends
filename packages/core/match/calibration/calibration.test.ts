@@ -7,7 +7,7 @@ import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
-import { crossingGain, K9_ROWS } from "./crossings";
+import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
 import { levelRows } from "./levels";
@@ -16,11 +16,15 @@ import { pressureProbes, pressureSetups } from "./pressure";
 import {
 	CS_PER_MINUTE,
 	DAMAGE_BY_LENGTH,
+	DEATH_SHARE,
 	KILL_SHARE,
 	PARTICIPATION,
+	PIT_SIDE_PRO,
+	PRO_DPM,
 	PRO_GOLD,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
+import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -160,40 +164,38 @@ describe("K30 · individual pressure (#767)", () => {
 	});
 });
 
-describe("K9 · identity crossings (#351)", () => {
-	// 600 pairs per row, 300 per favoured side: the same seed and lineups with
-	// the row as it is and with only that row at zero in `edge` (plan 08).
-	// A crossing moves a contest by about 0.4 pp, so a row whose gain stays
-	// within 0.5 pp (3 net games of 600) has one game decide its sign: at sim
-	// versions 39 and 40 every row measures −0.17 to 0.5 pp. Those rows are set
-	// aside until the scale of the crossings is revisited, decision of the user
-	// (09-12); #1228 asserts them again. A row with a real effect is asserted.
-	const NULL_UNTIL_1228 = new Set([
-		"engage over poke",
-		"poke over front-to-back",
-		"front-to-back over engage",
-		"front-to-back over dive, one protector",
-		"front-to-back over dive, two protectors",
-		"dive over poke",
-		"split over engage",
-		"pick over split",
-		"pick over a blind team",
-		"tempo over scaling, early game",
-		"scaling over tempo, late game",
-	]);
+describe("K9 · identity crossings (#351, plan 41)", () => {
+	// 2,000 pairs per row, 1,000 per favoured side: the same seed and lineups
+	// with the row as it is and with only that row at zero in `edge`. Few games
+	// change winner (under 5 % at a scale of 8), so the gain has a standard
+	// error of about 0.5 pp. Floors and ceilings of plan 41, §4.3: 0.5 pp for a
+	// row that measures 1.5 pp or more, 0 (it does not turn) for the rest, and
+	// the pro ceiling where the pro gives one. Pick over a blind team and tempo
+	// over scaling stay out: their effect is under what K9 tells (K59 covers
+	// the first; K15 will cover the second).
 	for (const entry of K9_ROWS) {
-		const name = `K9 · ${entry.name}: the favoured team wins 0–10 pp more with its row`;
-		(NULL_UNTIL_1228.has(entry.name) ? test.skip : test)(
-			name,
-			() => {
-				const gain = crossingGain(entry, 300);
-				const message = `${entry.name}: measured ${gain} pp`;
-				expect(gain, message).toBeGreaterThanOrEqual(0);
-				expect(gain, message).toBeLessThanOrEqual(10);
-			},
-			600_000,
-		);
+		const { band } = entry;
+		if (!band) continue;
+		test(`K9 · ${entry.name}: the favoured team wins ${band.min}–${band.max} pp more with its row`, () => {
+			const gain = crossingGain(entry, 1000);
+			const message = `${entry.name}: measured ${gain} pp`;
+			expect(gain, message).toBeGreaterThanOrEqual(band.min);
+			expect(gain, message).toBeLessThanOrEqual(band.max);
+		}, 600_000);
 	}
+});
+
+describe("K59 · crossings in the pro drafts (plan 41)", () => {
+	// The 2026 pro drafts the crossing table favours, with the real champions
+	// and equal players, two seeds each, with the crossings and with every row
+	// at zero. The pro favoured side wins 0.9 pp over what its strength
+	// expected, at most 2.9 (95 %, plan 41, §3.3).
+	it("K59 · the side the table favours wins 0–2.9 pp more with the crossings", () => {
+		const { gain, games } = proDraftGain(2);
+		expect(games).toBeGreaterThan(3000);
+		expect(gain, `measured ${gain} pp`).toBeGreaterThanOrEqual(0);
+		expect(gain, `measured ${gain} pp`).toBeLessThanOrEqual(2.9);
+	}, 600_000);
 });
 
 // Estimated band of plan 34 (#906): equal control teams, team a's mid with
@@ -276,6 +278,18 @@ describe.each(POOLS)(
 			expect(blue).toBeLessThanOrEqual(0.54);
 		}, 600_000);
 
+		it("K43 · the map side favours its objectives as in the pro, within 4 pp (4,000 games)", () => {
+			// Blue's edge in each pit, cleared of who is stronger: half the gap of
+			// the winner's share when blue wins and when red wins (#363).
+			const edge = sideEdge(big());
+			for (const pit of PITS) {
+				expect(
+					gap(edge[pit], PIT_SIDE_PRO[pit]),
+					`${pit}: ${edge[pit].toFixed(1)} pp, pro ${PIT_SIDE_PRO[pit]}`,
+				).toBeLessThanOrEqual(4);
+			}
+		}, 600_000);
+
 		it("K2 · games last 28–34 min at the median, 95 % reach at least minute 22", () => {
 			const minutes = even.map((g) => g.minutes);
 			expect(at(minutes, 0.5)).toBeGreaterThanOrEqual(28);
@@ -303,18 +317,12 @@ describe.each(POOLS)(
 			expect(kills).toBeLessThanOrEqual(30);
 		});
 
-		it("K18 · pentakills: 1.2–3 % of games, mostly the ADC, the support almost never (pro 2,0 %)", () => {
-			const pentas = big().flatMap((g) =>
-				g.streaks.filter((s) => s.count === 5),
-			);
+		// Who scores them is measured on 12,000 games in pentakills.test.ts
+		// (approved by the user, 10-12).
+		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
 			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
 			expect(perGame).toBeGreaterThanOrEqual(0.012);
 			expect(perGame).toBeLessThanOrEqual(0.03);
-			const share = (role: Role) =>
-				pentas.filter((s) => s.role === role).length / pentas.length;
-			expect(share("bot")).toBeGreaterThanOrEqual(0.5);
-			expect(share("bot")).toBeLessThanOrEqual(0.9);
-			expect(share("support")).toBeLessThanOrEqual(0.05);
 		});
 
 		it("K18 · quadras are at least as common as pentas, and triples more than quadras", () => {
@@ -342,7 +350,10 @@ describe.each(POOLS)(
 				"assisted first blood share": () => share((p) => p.firstBloodAssisted),
 				"unassisted top or mid kills per game": () => mean((p) => p.soloKills),
 				"shutdowns per game": () => mean((p) => p.shutdowns),
-				"games with a shutdown": () => share((p) => p.shutdowns > 0),
+				// In the real pool it sits at its edge (0.899 or 0.900 of 1,000 games,
+				// #363), so it is read on the 4,000 (user, 10-12).
+				"games with a shutdown": () =>
+					rate(pool === "real" ? big() : even, (g) => g.plays.shutdowns > 0),
 				"aces per game": () => mean((p) => p.aces),
 				"games with an ace": () => share((p) => p.aces > 0),
 				"games with a streak of 5+": () => share((p) => p.topSpree >= 5),
@@ -436,11 +447,13 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
+			// Since #1197 and #410 the real pool reaches it, at its edge (90.1 %
+			// of 4,000 games); the pools of fictional champions stay at 88 %.
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
 				{ min: 0.9 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
@@ -641,10 +654,19 @@ describe.each(POOLS)(
 			// A full minute of a role's farm is worth its pro CS per minute, so the
 			// mean is anchored to the pros by construction: this only guards that
 			// deaths and lane trades do not pull it away.
-			it.each(ROLES)("%s mean stays within 5 % of the pro one", (role) => {
-				const pro = CS_PER_MINUTE[role][0];
-				expect(gap(mean(csm(role)), pro) / pro).toBeLessThanOrEqual(0.05);
-			});
+			// Since #1227 the jungler dies like the pros and loses the camps of
+			// those minutes: 5.2–5.4 % under the pros in every pool. Expected to
+			// fail until #1389, approved by the user (10-12).
+			for (const role of ROLES)
+				bandTest(
+					`${role} mean stays within 5 % of the pro one`,
+					() => {
+						const pro = CS_PER_MINUTE[role][0];
+						return gap(mean(csm(role)), pro) / pro;
+					},
+					{ max: 0.05 },
+					role === "jungle" ? "misses" : "holds",
+				);
 
 			// What K42 really checks: the spread and the direction of each cause.
 			it.each(ROLES)("%s P10 and P90 sit inside the pro range", (role) => {
@@ -740,8 +762,8 @@ describe.each(POOLS)(
 
 			// K35 (plan 35, #902): objective timings against the 2026 pro
 			// timelines. Times are game seconds; a limit the sim misses stays
-			// `test.fails`: the first dragon P50 until #1197, and the first dragon
-			// P90 and the baron P50 and P90 until #1254.
+			// `test.fails`: the baron P50 and P90 until #1254. The first dragon
+			// holds since #1197.
 			describe("K35 · objective timings against the pros", () => {
 				const pro = timelines.bands.k35;
 				const clock = (s: number) =>
@@ -755,8 +777,8 @@ describe.each(POOLS)(
 					Status,
 				][] = [
 					["firstDragon", "p10", 2, "holds"],
-					["firstDragon", "p50", 1, "misses"],
-					["firstDragon", "p90", 2, "misses"],
+					["firstDragon", "p50", 1, "holds"],
+					["firstDragon", "p90", 2, "holds"],
 					["firstBaron", "p10", 2, "holds"],
 					["firstBaron", "p50", 1, "misses"],
 					["firstBaron", "p90", 2, "misses"],
@@ -770,15 +792,15 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// The elder comes six minutes after the soul since #905, and the
-				// sim takes its dragons earlier than the pros: the soul comes
-				// 2.5 min sooner and the game lasts longer after it, so too many
-				// elders spawn (23.6 % against 9.1 %). Expected to fail, approved by
-				// the user (08-12), until drakes are not always contested on spawn
-				// (#1197) and the dragon chain (#910 to #912) lands.
-				const elderStatus: Record<"soul" | "elder", Status> = {
-					soul: "holds",
-					elder: "misses",
+				// Dragons are taken at the pros' pace since #1197, as many as the
+				// pros take, but the sim shares them out more evenly (the winner
+				// takes 58 % of them against 68 %), so fewer games reach a soul
+				// (37.0 to 37.7 % against 47.8 % at sim version 43, block 0).
+				// Expected to fail, approved by the user (09-12), until the effect
+				// of each dragon and of the soul (#911).
+				const k35Status: Record<"soul" | "elder", Status> = {
+					soul: "misses",
+					elder: "holds",
 				};
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
@@ -789,7 +811,7 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						elderStatus[kind],
+						k35Status[kind],
 					);
 				}
 			});
@@ -872,7 +894,10 @@ describe.each(POOLS)(
 			const teams = withKills(even);
 			// The top's participation P10 sits on its limit, a step of 1/11 of a
 			// team's kills: on 1,000 games the seeds decided it (#905), so it is
-			// measured on the 4,000, approved by the user (08-12).
+			// measured on the 4,000, approved by the user (08-12). The jungle's
+			// kill share P10 too since #1197: on 1,000 games of the packaged pool
+			// it lands on a step of 1/13 (7.69 against 7.5) and on the 4,000 it
+			// gives 6.7 to 7.1; approved by the user (10-12).
 			const bigTeams = lazy(() => withKills(big()));
 			const percent = (values: number[]) => {
 				const list = sorted(values);
@@ -911,7 +936,24 @@ describe.each(POOLS)(
 						// #1255. The pools with real champions judge kills by kind below.
 						const carryTop =
 							pool === "control" && role === "top" && !assists && i !== 2;
-						const large = role === "top" && assists && stat === "P10";
+						// The mid's kill share P90 in the control pool and the top's P10
+						// in the real-champions one land on a step since #1227 (6.99 and
+						// 6.67 on 1,000 games): measured on 4,000, approved by the user
+						// (10-12). The mid's is still 6.56 there: expected to fail until
+						// #1402 (user, 10-12).
+						const midP90 =
+							pool === "control" &&
+							role === "mid" &&
+							!assists &&
+							stat === "P90";
+						const large =
+							(stat === "P10" &&
+								(role === "top" ? assists : role === "jungle" && !assists)) ||
+							midP90 ||
+							(pool === "real-champions" &&
+								role === "top" &&
+								!assists &&
+								stat === "P10");
 						bandTest(
 							`${name} is within ${limit} pp of the pros${large ? " (4,000 games)" : ""}`,
 							() =>
@@ -920,11 +962,35 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							carryTop ? "misses" : "holds",
+							carryTop ? "misses" : midP90 ? "misses" : "holds",
 						);
 					}
 				}
 			}
+
+			// Deaths by role against the pros' mean (#410), with the limit of the
+			// kill share. Fight and gank victims by role close it for top, jungle
+			// and mid (#1227).
+			const dying = even
+				.flatMap((g) => g.teams)
+				.map(({ line }) => ({
+					line,
+					deaths: ROLES.reduce((n, r) => n + line[r].deaths, 0),
+				}))
+				.filter((t) => t.deaths > 0);
+			for (const role of ROLES)
+				bandTest(
+					`${role} death share mean is within 3.5 pp of the pros (${DEATH_SHARE[role]} %)`,
+					() =>
+						gap(
+							percent(
+								dying.map((t) => (t.line[role].deaths / t.deaths) * 100),
+							)[0],
+							DEATH_SHARE[role],
+						),
+					{ max: 3.5 },
+					"holds",
+				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
 				const assists = teams.reduce(
@@ -1043,6 +1109,41 @@ describe.each(POOLS)(
 			});
 		});
 
+		// K47 (#1132): damage to champions per minute of each role against the
+		// pro lines, median within 5 % and P10 and P90 within 10 %. Like the
+		// bands by kind, only the pools with real champions: the pro shares are
+		// those of their kinds, and the other pools draft fictional champions
+		// (every one a carry in the control pool).
+		describe.runIf(pool === "real" || pool === "real-champions")(
+			"K47 · damage per minute by role",
+			() => {
+				const dpm = (role: Role, games: readonly Game[] = even) =>
+					games.flatMap((g) => g.teams.map((t) => t.line[role].dpm));
+				const QUANTILES = [
+					["P10", 0.1, 10],
+					["median", 0.5, 5],
+					["P90", 0.9, 10],
+				] as const;
+				for (const role of ROLES)
+					QUANTILES.forEach(([name, share, limit], i) => {
+						const pro = PRO_DPM[role][i] as number;
+						// The top's P10 in the real pool lands on its edge since #1227
+						// (10.1 % on 1,000 games): measured on 4,000, approved by the
+						// user (10-12). It gives 10.8 % there, so the new victims move
+						// the top's damage: expected to fail until #1403 (user, 10-12).
+						const large = pool === "real" && role === "top" && name === "P10";
+						bandTest(
+							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
+							() =>
+								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
+								100,
+							{ max: limit },
+							large ? "misses" : "holds",
+						);
+					});
+			},
+		);
+
 		describe("K16 · gold lead at the end of the game", () => {
 			// On 4,000 games, since the P10 and P90 of ~260 games moved by ±1 game.
 			const lead = (g: Game) =>
@@ -1074,11 +1175,18 @@ describe.each(POOLS)(
 			// version 38 and out in the other two blocks of 4,000 seeds; the
 			// crossings of #351 move which game lands on it (20,122). Expected to
 			// fail on the real pool, approved by the user (09-12), until #1192.
+			// Since #1227 the real-champions pool goes over too (20,393 and
+			// 20,209 in two of three blocks): expected to fail until #1390,
+			// approved by the user (10-12).
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
-				pool === "real" ? "misses" : "holds",
+				pool === "real"
+					? "misses"
+					: pool === "real-champions"
+						? "misses"
+						: "holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",

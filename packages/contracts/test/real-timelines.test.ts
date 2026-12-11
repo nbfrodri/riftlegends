@@ -28,6 +28,10 @@ const file = {
 			firstBaron: { games: 2, p10: 1250, p50: 1300, p90: 1700 },
 			soul: { games: 1, bp: 3333 },
 			elder: { games: 0, bp: 0 },
+			dragonWait: {
+				first: { taken: 3, upSeconds: 400, perMinuteBp: 3624 },
+				later: { taken: 6, upSeconds: 300, perMinuteBp: 6988 },
+			},
 		},
 		k38: {
 			games: 3,

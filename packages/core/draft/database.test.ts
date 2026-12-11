@@ -14,8 +14,12 @@ import { draftDispatcher, draftStateWith } from "./index";
 import { averageAttributes } from "./role-averages";
 import { initialSeries, type SeriesState } from "./series";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 const real = () => {
-	const { draft, match } = loadRealContent();
+	const { draft, match } = realContent;
 	return { content: draft, match };
 };
 
@@ -50,7 +54,7 @@ describe("content.database (#443)", () => {
 	});
 
 	it("lists every real player, subs included, with team, level and attributes", () => {
-		const { draft } = loadRealContent();
+		const { draft } = realContent;
 		const { players } = database(withReal(), { content: "real" });
 		expect(players.map((p) => p.id)).toEqual(draft.players.map((p) => p.id));
 		expect(players.some((p) => p.sub)).toBe(true);
@@ -71,7 +75,7 @@ describe("content.database (#443)", () => {
 	});
 
 	it("lists every real team with short name, league, region, seed and coach", () => {
-		const { match } = loadRealContent();
+		const { match } = realContent;
 		const { teams } = database(withReal(), { content: "real" });
 		// #865: the content has the top leagues only, each its own region.
 		expect(teams).toEqual(
@@ -87,7 +91,7 @@ describe("content.database (#443)", () => {
 	});
 
 	it("#865: averages each role's real attributes by league, region, world and starters", () => {
-		const { match } = loadRealContent();
+		const { match } = realContent;
 		const { players, averages } = database(withReal(), { content: "real" });
 		const leagueOf = new Map(match.teams.map((team) => [team.id, team.league]));
 		const lckMids = players.filter(
