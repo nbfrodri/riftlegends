@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { boardObjective, careerId, teamId } from "./career/index";
+import { competitionId } from "./career/schemas";
+import { seriesId, stageId } from "./competition/format";
 import { aiContent, contentSet, matchContent } from "./draft/index";
 
 // What a career's file must hold before the core reads it (#966): its state as
@@ -10,13 +12,12 @@ import { aiContent, contentSet, matchContent } from "./draft/index";
 // here; the core reads them as it wrote them.
 
 const count = z.int().min(0);
-const seriesId = z.string().min(1).max(256);
 
 /** A played series, as one row of the `series` table keeps it (#727). */
 const savedSeriesRecord = z.looseObject({
 	id: seriesId,
-	competition: z.string().min(1).max(64),
-	stage: z.string().min(1).max(256),
+	competition: competitionId,
+	stage: stageId,
 	day: count,
 	teams: z.tuple([teamId, teamId]),
 	score: z.tuple([count, count]),
