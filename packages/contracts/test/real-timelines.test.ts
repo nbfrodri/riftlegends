@@ -189,6 +189,11 @@ const file = {
 		},
 		fightKillers: { top: 3, jungle: 3, mid: 4, bot: 5, support: 1 },
 		fightAssists: { top: 3, jungle: 6, mid: 5, bot: 5, support: 8 },
+		assistCounts: {
+			hunt: [1, 3, 4, 3, 1],
+			fight: [0, 2, 4, 5, 3],
+			gank: [1, 4, 3, 1, 0],
+		},
 		plates: { perGame, spans: [{ from: 0, plates100: 300 }] },
 		grubs: {
 			games: 3,

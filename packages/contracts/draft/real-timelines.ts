@@ -115,6 +115,9 @@ const byKey = <const K extends readonly string[]>(keys: K) =>
 		>,
 	);
 
+/** Kills with no assistant, one, two, three and four (#1396). */
+const assistCounts = z.tuple([count, count, count, count, count]);
+
 /** One count per role in each lane (#1396). */
 const byLane = z.strictObject({
 	"lane-top": byKey(ROLES),
@@ -320,6 +323,15 @@ export const realTimelinesSchema = z
 			fightKillers: byKey(ROLES),
 			/** Their assistants by role (#1396). */
 			fightAssists: byKey(ROLES),
+			/**
+			 * How many kills of hunts, fights and ganks had no assistant, one, two,
+			 * three or four; an execution does not count (#1396).
+			 */
+			assistCounts: z.strictObject({
+				hunt: assistCounts,
+				fight: assistCounts,
+				gank: assistCounts,
+			}),
 			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
 			plates: z.strictObject({
 				perGame,
