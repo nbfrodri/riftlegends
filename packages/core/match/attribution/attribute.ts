@@ -11,6 +11,7 @@ export type Engagement =
 	| { kind: "duo" }
 	| { kind: "gank"; lane: Lane }
 	| { kind: "skirmish" }
+	| { kind: "hunt" }
 	| { kind: "teamfight" };
 
 /** Where the kill is in the game: contest id, event and kill within the event. */
@@ -28,8 +29,21 @@ const COUNTS = {
 	duo: { first: 0, weights: [5, 95] },
 	gank: { first: 1, weights: [8, 92] },
 	skirmish: { first: 1, weights: [4, 96] },
+	hunt: { first: 1, weights: [4, 96] },
 	teamfight: { first: 2, weights: [0, 8, 92] },
 } as const;
+/**
+ * Who scores a hunt, by role: the pro killers of the single deaths from 14:00
+ * (E0, the 1,721 timelines of 2026, `variety.single.from14Killers`; #1396).
+ * A hunt picks its author by role alone, not by the team's kill weights.
+ */
+const HUNT_KILLERS: Readonly<Record<Role, number>> = {
+	top: 1304,
+	jungle: 1613,
+	mid: 1937,
+	bot: 2017,
+	support: 324,
+};
 /** Gankers score twice as often as the laner they visit. */
 const GANKER = 1;
 
@@ -96,10 +110,10 @@ export function attribute(
 		),
 	);
 	const gank = engagement.kind === "gank";
-	const author = draw(
-		rng,
-		roles,
-		(role) => weights[role].kill * (gank && role === "jungle" ? GANKER : 1),
+	const author = draw(rng, roles, (role) =>
+		engagement.kind === "hunt"
+			? HUNT_KILLERS[role]
+			: weights[role].kill * (gank && role === "jungle" ? GANKER : 1),
 	);
 	const counts = COUNTS[engagement.kind];
 	const asked = counts.first + weighted(rng, [...counts.weights]);

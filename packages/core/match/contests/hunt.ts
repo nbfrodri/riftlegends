@@ -98,7 +98,7 @@ export const HUNT_CONTEST: Contest = {
 		const { killer, assists } = attribute(
 			state,
 			winner,
-			{ kind: "skirmish" },
+			{ kind: "hunt" },
 			slot,
 			hunters,
 		);

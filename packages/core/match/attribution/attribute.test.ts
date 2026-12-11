@@ -137,3 +137,43 @@ describe("R1: who scores and who assists", () => {
 		}
 	});
 });
+
+describe("hunts (#1396)", () => {
+	// The pro killers of the picks from 14:00 (E0): top 18.1, jungle 22.4,
+	// mid 26.9, ADC 28.0 and support 4.5 %.
+	const PRO = { top: 18.1, jungle: 22.4, mid: 26.9, bot: 28.0, support: 4.5 };
+
+	it("score by the pro killers' role, whatever the team's kill weights", () => {
+		const base = state();
+		const botHeavy = {
+			...base,
+			context: {
+				...base.context,
+				blue: {
+					...base.context.blue,
+					attribution: {
+						...base.context.blue.attribution,
+						bot: { ...base.context.blue.attribution.bot, kill: 100_000 },
+					},
+				},
+			},
+		};
+		const tally: Record<Role, number> = {
+			top: 0,
+			jungle: 0,
+			mid: 0,
+			bot: 0,
+			support: 0,
+		};
+		const kills = 6000;
+		for (let kill = 0; kill < kills; kill++)
+			tally[
+				attribute(botHeavy, "blue", { kind: "hunt" }, at(kill, 40)).killer
+			]++;
+		for (const role of ROLES) {
+			const share = (tally[role] * 100) / kills;
+			expect(share).toBeGreaterThan(PRO[role] - 2);
+			expect(share).toBeLessThan(PRO[role] + 2);
+		}
+	});
+});
