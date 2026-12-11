@@ -54,10 +54,13 @@ done 4<"$HEADS"
 merge_in origin/main || exit 1
 if ! git diff --quiet "$START" HEAD -- docs/decisions; then
   # merge=union keeps both copies of a row that both sides hold (#1460): drop the later one.
-  node "$HERE/dedupe-decisions.mjs" docs/decisions/*.md >"$TMP/dedupe-$PR.log" &&
-    ! git diff --quiet -- docs/decisions && git add docs/decisions &&
-    git commit -qm "docs(decisions): drop rows repeated by the union merge" &&
-    echo "$PR dropped repeated decision rows: $TMP/dedupe-$PR.log"
+  # Two different texts for one row: nothing changes and a human picks one.
+  node "$HERE/dedupe-decisions.mjs" docs/decisions/*.md >"$TMP/dedupe-$PR.log" 2>&1 ||
+    { echo "$PR decision rows differ (merge kept in the worktree, not pushed): $TMP/dedupe-$PR.log"; exit 1; }
+  if ! git diff --quiet -- docs/decisions; then
+    git add docs/decisions && git commit -qm "docs(decisions): drop rows repeated by the union merge" &&
+      echo "$PR dropped repeated decision rows: $TMP/dedupe-$PR.log"
+  fi
   bash -c "$CHECK" >"$TMP/decisions-$PR.log" 2>&1 ||
     { echo "$PR decision log check failed (merge kept in the worktree, not pushed): $TMP/decisions-$PR.log"; exit 1; }
 fi

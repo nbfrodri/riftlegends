@@ -8,7 +8,7 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `queue.sh` | Cola de fusión: espera a que termine un proceso y fusiona varios PR en orden con `ship.sh`. Para en el primer fallo, si el CI de `main` de un PR ya fusionado salió rojo o si el último CI terminado de `main` está rojo; al final espera al CI de `main` de todos. Salta los PR que ya están en `main`. |
 | `ship.sh` | Fusiona un PR: trae a la rama las ramas de abajo ya fusionadas (si está apilada) y `origin/main` (merge, sin rebase), regenera las capturas visuales en el CI, espera el CI del PR, fusiona con squash, borra worktree y rama, y lanza `main-ci.sh`. |
 | `main-ci.sh` | Espera el CI de `main` en el commit fusionado y deja el resultado en `$RIFT_TMP/mainci-PR.status`. `ship.sh` lo lanza en su propia sesión (`setsid`), así que termina aunque la cola pare o se mate. |
-| `dedupe-decisions.mjs` | Quita para `ship.sh` las filas repetidas del registro de decisiones (misma fecha y título, como el test de guarda); se queda con la primera. |
+| `dedupe-decisions.mjs` | Quita para `ship.sh` las filas repetidas del registro de decisiones: misma fecha y título (la clave del test de guarda) y mismo texto, salvo espacios o un punto final; se queda con la primera. Si el texto cambia, no toca nada y falla. |
 | `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
 | `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
@@ -88,6 +88,7 @@ grep -E "^[0-9]+ (MERGED|main|CI|CONFL|NOT|baselines|no|kept|joined|already|deci
 | `670 joined keys: fichero` | Conflicto en un catálogo i18n resuelto con las claves de los dos lados. |
 | `670 already in main: …` | La rama no añade nada a `main`; no se fusiona y la cola sigue. Cerrar el PR. |
 | `670 dropped repeated decision rows: LOG` | Tras fusionar, quitó las filas del registro de decisiones que `merge=union` repitió y lo guardó en un commit. El log dice cuáles. |
+| `670 decision rows differ …` | Tras fusionar, dos filas tienen la misma fecha y título pero texto distinto: los dos lados cambiaron la misma fila. No toca nada; la fusión queda en el worktree sin subir. El log nombra las dos filas: borrar la que sobra y hacer commit. |
 | `670 decision log check failed …` | Tras fusionar, el test del registro de decisiones falla (por ejemplo, una fila demasiado larga). La fusión queda en el worktree sin subir; ver el log que indica. |
 | `670 baselines failed RUN` | Falló la regeneración de capturas. |
 | `670 no captures run …` | El run de capturas no apareció en 30 min. Reencolar. |
@@ -130,7 +131,8 @@ Después, si la fusión cambió `docs/decisions/`, quita las filas repetidas (ve
 
 Los PR añaden filas al final de las mismas tablas de `docs/decisions/`. `.gitattributes` fusiona esos ficheros con `merge=union`: el `git merge origin/main` de `ship.sh` conserva las filas de los dos lados y no para. Los ADR (`docs/decisions/0*.md`) siguen con la fusión normal.
 
-- Si los dos lados tienen la **misma fila** (por ejemplo, la rama trajo un commit que entró en `main` con squash) o cambian la misma fila, quedan las dos copias. Tras fusionar, `ship.sh` quita con `dedupe-decisions.mjs` las que repiten fecha y título, la clave del test de guarda `packages/ui-kit/test/decision-log.test.ts`, aunque difieran en otro detalle; se queda con la primera, que suele ser la de la rama. Hace commit solo si quitó alguna (`dropped repeated decision rows`, #1460). Si dos PR cambiaron la misma fila de forma distinta, revisar en el log que no se perdió el cambio de `main`.
+- Si los dos lados tienen la **misma fila** (por ejemplo, la rama trajo un commit que entró en `main` con squash), quedan las dos copias. Tras fusionar, `ship.sh` las quita con `dedupe-decisions.mjs` si tienen la misma fecha y título (la clave del test de guarda `packages/ui-kit/test/decision-log.test.ts`) y el mismo texto, salvo espacios o un punto final. Se queda con la primera y hace commit solo si quitó alguna (`dropped repeated decision rows`, #1460).
+- Si los dos lados **cambian la misma fila** de forma distinta, también quedan las dos versiones, pero no se quita ninguna: `ship.sh` para (`decision rows differ`) y el log nombra las dos filas. Borra la que sobra y haz commit.
 - GitHub no usa `merge=union`: puede decir que el PR tiene conflictos aunque la cola lo fusione sin problema.
 - Si aun así para en esos ficheros (por ejemplo, con un git sin `.gitattributes`), desde la raíz del worktree:
 
