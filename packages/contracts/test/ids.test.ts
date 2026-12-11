@@ -20,14 +20,15 @@ import {
 // `@ts-expect-error` lines are checked by `tsc -b`: one that no longer errors
 // fails the type check.
 
+/** Each schema with its longest id: a series names its competition, stage and fixture. */
 const schemas = {
-	team: teamId,
-	player: playerId,
-	champion: championId,
-	competition: competitionId,
-	stage: stageId,
-	series: seriesId,
-};
+	team: [teamId, 64],
+	player: [playerId, 64],
+	champion: [championId, 64],
+	competition: [competitionId, 64],
+	stage: [stageId, 64],
+	series: [seriesId, 256],
+} as const;
 
 const takesTeam = (team: TeamId) => team;
 const takesPlayer = (player: PlayerId) => player;
@@ -36,11 +37,11 @@ const takesString = (id: string) => id;
 describe("id schemas (T8)", () => {
 	it.each(Object.entries(schemas))(
 		"%s keeps the value and its limits",
-		(_, schema) => {
+		(_, [schema, longest]) => {
 			expect(schema.parse("T1")).toBe("T1");
-			expect(schema.parse("x".repeat(64))).toHaveLength(64);
+			expect(schema.parse("x".repeat(longest))).toHaveLength(longest);
 			expect(schema.safeParse("").success).toBe(false);
-			expect(schema.safeParse("x".repeat(65)).success).toBe(false);
+			expect(schema.safeParse("x".repeat(longest + 1)).success).toBe(false);
 		},
 	);
 
