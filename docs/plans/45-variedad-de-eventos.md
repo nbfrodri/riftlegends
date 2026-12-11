@@ -98,7 +98,21 @@ Decisión del usuario del 11-12:
 | 2 | 2.172 | 5 / 24 / 43 s | 41 % |
 | 3+ | 2.676 | 4 / 18 / 36 s | 57 % |
 
-Decisión del usuario del 11-12: el primer intento de la ventana de conversión llega tras un retraso sorteado de esa distribución, según el margen de la pelea (muertes del perdedor menos las del ganador; 3 o más juntas), con su propio flujo (ID 52). Sustituye al retraso fijo de 15 s (`conversion.delay`, que desaparece de `rules`). Con el retraso fijo, la simulación tomaba algo en los 20 s siguientes en el 91 % de las peleas convertidas por 2 (pro 41 %) y convertía el 75,6 % (pro 58,4 %). La decisión de ir (`commit`) no cambia.
+Decisión del usuario del 11-12: el primer intento de la ventana de conversión llega tras un retraso sorteado de esa distribución, según el margen de la pelea (muertes del perdedor menos las del ganador; 3 o más juntas), con su propio flujo (ID 52). Sustituye al retraso fijo de 15 s (`conversion.delay` sale de `rules`; el contrato lo sigue aceptando, sin uso, para que abran las carreras guardadas con él). Con el retraso fijo, la simulación tomaba algo en los 20 s siguientes en el 91 % de las peleas convertidas por 2 (pro 41 %) y convertía el 75,6 % (pro 58,4 %). La decisión de ir (`commit`) no cambia.
+
+**Cuántos pierde el ganador de una pelea (#1396).** La simulación hacía las peleas más sangrientas que las pro: el ganador perdía a alguien casi siempre (si el perdedor perdía 2, el ganador perdía 1 en el 76 %; pro 31 %), nunca había peleas igualadas y el 82 % de las bajas del ganador llegaban con un compañero ya muerto (pro 33 %), así que la jungla y el support salían de los asistentes. `pro-plays.json` (`trades`) da las peleas desde el 14:00 por cuántos perdió el lado que más perdió (1 a 5) y cuántos perdió el otro (0 a tantos como él; las igualadas, en la diagonal):
+
+| Pierde el perdedor | Peleas | El ganador pierde 0 / 1 / 2 / 3+ |
+| --- | --- | --- |
+| 1 | 8.161 | 88,5 / 11,5 (1–1) |
+| 2 | 2.993 | 62,0 / 30,8 / 7,2 (2–2) |
+| 3 | 2.016 | 47,7 / 33,6 / 14,7 / 4,0 |
+| 4 | 1.466 | 44,0 / 33,6 / 16,2 / 6,3 |
+| 5 | 1.009 | 39,4 / 36,6 / 17,7 / 6,3 |
+
+Decisión del usuario del 11-12: las muertes del ganador salen de esa tabla según las del perdedor, con su propio flujo (ID 53), y caben las peleas igualadas (no abren la ventana de conversión, porque el ganador no queda con más jugadores). El orden y el espaciado de las muertes no cambian (pasos aparte). El sorteo anterior del ganador se sigue tirando y se descarta, para que el resto de la pelea no se mueva.
+
+**El estilo inclina la tabla un poco.** Cada muerte de más del ganador pesa por la inclinación de los dos equipos: la probabilidad de que caiga un jugador con su agresividad (de los dos) y el posicionamiento del ganador, la del sorteo anterior (`2300 + 25 × agresividad − 30 × posicionamiento`), dividida por la de dos equipos en el centro de los jugadores reales (agresividad y posicionamiento medios de los 270 titulares: 72,5 y 72,1; se toma 72). No se ajusta a las bandas: es el mismo cambio relativo que hacía el sorteo anterior. En los 44 equipos reales la inclinación va de 0,85 a 1,16 (media 1,004); las peleas limpias cuando el perdedor pierde 2 van del 57,7 % al 66,3 % según el cruce, y la media de todos los cruces se aparta de la tabla pro menos de 0,1 errores estándar en cada casilla. El pool de control, con todos los atributos a 60, inclina 0,94: sus peleas limpias suben 1–2 puntos.
 
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
