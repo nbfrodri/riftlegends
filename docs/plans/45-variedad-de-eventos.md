@@ -309,7 +309,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | --- | --- | --- |
 | V1 | La misma semilla da la misma partida byte a byte (M1) | Golden por semilla tras cada paso |
 | V2 | Cada disputa nueva tira de su propio flujo `(semilla, match, game, minuto, id)`: no mueve ninguna tirada de las disputas que ya existen | Con la disputa nueva apagada (probabilidad 0), los hechos son los del paso anterior byte a byte |
-| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte (el golden se regenera con E2, que cambia autores, asistentes y retraso en toda partida, y con E3, que da a cada torre de calle sus placas) |
+| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte (el golden se regenera con E2, que cambia autores, asistentes y retraso en toda partida; con E3, que da a cada torre de calle sus placas, y con E4, que marca bajas bajo torre) |
 | V4 | Cada evento nuevo lleva zona coherente con su tipo, segundo de 0 a 59 y al menos una causa con puntos | Dive en la línea de su torre; invasión en la jungla del rival; roam en otra línea que la del roamer |
 | V5 | Oro, bajas, placas y estructuras del estado cuadran con la suma de los hechos (M4) | Propiedad sobre miles de partidas |
 | V6 | Las bajas de los tipos nuevos cuentan en KDA, primera sangre, rachas, shutdowns y participación | La primera sangre puede ser de una invasión de nivel 1 |
