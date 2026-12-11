@@ -1032,10 +1032,15 @@ test("the pro order and spacing of a fight's deaths, from 14:00 (#1467)", () => 
 	expect(plays.deathGaps).toEqual(gaps);
 });
 
-test("the pro fights of two or more deaths and the seconds played, by phase (#1465)", () => {
+test("the pro fights of two or more deaths, those all in a lane, and the seconds played, by phase (#1465)", () => {
 	const plays = proPlays([
 		game({
 			end: 2000,
+			// The fight before 14:00 is all in the top lane.
+			kills: [
+				[600, 1, 7, [], 1000, 8000, 0],
+				[605, 7, 1, [], 1000, 8100, 0],
+			],
 			deaths: [
 				// Before 2:00: not counted.
 				[100, 1],
@@ -1054,9 +1059,9 @@ test("the pro fights of two or more deaths and the seconds played, by phase (#14
 		}),
 	]);
 	expect(plays.fightRate).toEqual([
-		[1, 720],
-		[1, 660],
-		[1, 500],
+		[1, 1, 720],
+		[1, 0, 660],
+		[1, 0, 500],
 	]);
 });
 

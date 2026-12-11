@@ -60,9 +60,9 @@ const file = {
 		301, 273, 237,
 	],
 	fightRate: [
-		[1756, 1223000],
-		[3707, 1136000],
-		[4371, 812000],
+		[2438, 843, 1239120],
+		[4111, 1007, 1130339],
+		[4318, 1643, 801982],
 	],
 	firstInhibitors: { baron: [678, 362, 25], other: [665, 66, 22] },
 };
@@ -120,11 +120,21 @@ describe("realProPlaysSchema (#1396)", () => {
 			}),
 		).toThrow();
 	});
-	it("counts the fights and seconds of three phases, and first inhibitors by players up (#1465, K19)", () => {
+	it("counts the fights, those in a lane and the seconds of three phases, and first inhibitors by players up (#1465, K19)", () => {
 		expect(() =>
 			realProPlaysSchema.parse({
 				...file,
 				fightRate: file.fightRate.slice(0, 2),
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				fightRate: [
+					[1, 2],
+					[1, 2],
+					[1, 2],
+				],
 			}),
 		).toThrow();
 		expect(() =>
