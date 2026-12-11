@@ -78,6 +78,17 @@ const file = {
 			102000, 101000, 100000, 99000, 98000, 96000, 93000, 90000, 86000, 82000,
 		],
 	},
+	sieges: {
+		rate: [
+			[10375, 3716654],
+			[5109, 3040275],
+			[3404, 2449529],
+			[1663, 1306833],
+			[715, 627212],
+		],
+		plates: [12054, 4924, 2152, 2136],
+		pokes: [6373, 3889],
+	},
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -173,6 +184,26 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				earlyTrades: file.earlyTrades.slice(0, 4),
+			}),
+		).toThrow();
+	});
+	it("counts the sieges and seconds of five phases, the plates of each siege and the pokes (E3)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				sieges: { ...file.sieges, rate: file.sieges.rate.slice(0, 4) },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				sieges: { ...file.sieges, plates: [1, 2, 3] },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				sieges: { ...file.sieges, pokes: [1, -1] },
 			}),
 		).toThrow();
 	});
