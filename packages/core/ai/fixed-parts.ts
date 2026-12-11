@@ -8,6 +8,7 @@ import { SCALE } from "../math/fixed";
 import { compositionFor } from "./components/composition";
 import { fearlessReserveFor } from "./components/fearless-reserve";
 import { identityFor } from "./components/identity";
+import { sideObjectivePoints } from "./components/map-side";
 import { orderPlan, securePoints } from "./components/side";
 import { synergyWith } from "./components/synergy";
 import type { AiContext } from "./context";
@@ -24,6 +25,8 @@ export interface FixedPart {
 	readonly composition: number;
 	readonly identity: number;
 	readonly fearless: number;
+	/** Fit to the objective plan of its map side (issue #364). */
+	readonly sideObjectives: number;
 	/** Roles worth a flex check, when the roster is trusted. */
 	readonly flexRoles: readonly Role[] | undefined;
 	readonly flexBound: number;
@@ -40,6 +43,7 @@ const UNKNOWN: FixedPart = {
 	composition: 0,
 	identity: 0,
 	fearless: 0,
+	sideObjectives: 0,
 	flexRoles: undefined,
 	flexBound: 0,
 	bound: 0,
@@ -65,6 +69,8 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 	const key = JSON.stringify([
 		ctx.team,
 		plan,
+		ctx.side,
+		ctx.plan ?? null,
 		own,
 		liveOwn,
 		ctx.fearless,
@@ -104,6 +110,7 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 			const compositionPoints = composition(candidate);
 			const identityPoints = identity(candidate);
 			const fearless = fearlessOf(candidate);
+			const sideObjectives = sideObjectivePoints(candidate, ctx.side, ctx.plan);
 			// Keeping a lane only costs points, so it adds nothing to the bound.
 			const sideBound =
 				plan === "secure"
@@ -118,6 +125,7 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 				composition: compositionPoints,
 				identity: identityPoints,
 				fearless,
+				sideObjectives,
 				flexRoles,
 				flexBound,
 				bound:
@@ -127,7 +135,8 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 					synergy +
 					compositionPoints +
 					identityPoints +
-					fearless,
+					fearless +
+					sideObjectives,
 			};
 		};
 	};

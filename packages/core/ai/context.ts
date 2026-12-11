@@ -1,6 +1,7 @@
-import type { AiContent } from "@rift-legends/contracts";
+import type { AiContent, Side } from "@rift-legends/contracts";
 import type { Fearless } from "../draft-rules/availability";
 import type { Order } from "../draft-rules/order";
+import type { ObjectivePlan } from "./components/map-side";
 
 export interface AiContext {
 	readonly content: AiContent;
@@ -8,6 +9,10 @@ export interface AiContext {
 	readonly rival: string;
 	/** Whether the team picks first or last, whatever its map side (issue #305). */
 	readonly order: Order;
+	/** The team's map side: its pits ask for an objective plan (issue #364). */
+	readonly side: Side;
+	/** The team's own objective plan, from its coach; none follows its side. */
+	readonly plan?: ObjectivePlan | undefined;
 	readonly step: number;
 	readonly picks: Readonly<Record<string, readonly string[]>>;
 	readonly bans: readonly (string | null)[];

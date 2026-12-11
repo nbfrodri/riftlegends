@@ -1,0 +1,375 @@
+# Plan 45 — Variedad de eventos de la partida
+
+- **Estado:** aprobado por el usuario (10-12-2026; [decisiones](#9-decisiones-del-usuario-10-12-2026)). Troceado en #1394–#1401. Issue [#1391](https://github.com/nbfrodri/riftlegends/issues/1391).
+- **Fase:** 3.5 (simulación). Amplía el [plan 08](08-simulacion-de-partida.md) y absorbe [#356](https://github.com/nbfrodri/riftlegends/issues/356) y [#1040](https://github.com/nbfrodri/riftlegends/issues/1040).
+- **Depende de:** la cadena `sim:` ya preparada (#1227, #363). El backdoor sigue en su [plan 36](36-backdoor.md) (#917–#919).
+
+## 1. Objetivo y marco
+
+La partida tiene pocos **tipos** de evento y varios salen siempre el mismo número de veces. Este plan añade tipos y hace variables los conteos fijos, medido contra las timelines pro.
+
+**Marco aprobado por el usuario (10-12):**
+
+| Regla | Qué dice |
+| --- | --- |
+| Objetivo | Unos **18–20 tipos** en total (hoy 11). Más añade ruido al registro y demasiadas bandas que calibrar |
+| Tres filtros por tipo nuevo | **F1** el jugador lo ve y lo entiende, en el registro y en el minimapa. **F2** cambia algo: oro, un objetivo, el ritmo o la ventaja de un lado. **F3** se mide en las timelines pro, así que se calibra y no se inventa. El que falla un filtro se queda fuera, y el plan dice por qué |
+| Prioridad sugerida | Alta: cazada fuera de pelea (`kill`), asedio (`siege`), dive, robo de objetivo. Media: invasión de nivel 1, roam del mid, placas, presión lateral. Baja: robo de campamento, cangrejo, TP de flanco, backdoor (#917) |
+| Conteos fijos | Hacer variables ganks, larvas, heraldo y línea también es variedad; se planifica junto a los tipos nuevos |
+
+## 2. Medida
+
+### 2.1 Pro: 1.721 timelines de 2026
+
+Fuente: la caché de timelines de `pnpm data:timelines` (LCK, LEC, LCS, LCP y CBLOL de 2026; Leaguepedia, CC BY-SA 3.0). Un **momento de bajas** es un grupo de muertes separadas por 15 s o menos, la misma pelea de K20. Medias por partida, con P10–P90.
+
+| Medida | Pro | Nota |
+| --- | --- | --- |
+| Duración (min) | 32,7 (26,2–39,9) | |
+| Muertes | 28,3 (18–39) | |
+| Momentos de bajas | 13,3 (9–18) | 2,12 muertes por momento |
+| Momentos antes del 14:00 | 4,25 (2–7) | Línea, ganks, invasiones, roams y dives juntos |
+| Momentos de una sola muerte | 7,0 (4–11) | |
+| … antes del 14:00 | 2,8 (1–5) | Bajas en solitario, ganks con una baja |
+| … desde el 14:00 (**cazadas**) | 4,2 (2–7) | Víctima: top 27,7 %, mid 21,5 %, jungla 20,7 %, apoyo 18,1 %, ADC 12,1 % (7.220 muertes) |
+| Muertes a nivel 1 (**invasión de nivel 1**) | 0,06; en el **4,5 %** de las partidas | 98 muertes: apoyo 31, ADC 23, mid 17, jungla 15, top 12 |
+| **Placas** | 55,1 (44–69) | Hasta 15 por calle y equipo: en 26.01 las tres torres de calle tienen 5 placas (el reparto da escalones en 5, 10 y 15) |
+| **Heraldo** | 1 en el 98,3 %; 0 en el 1,7 % | |
+| **Barones** | 1,40: 0 (4,1 %), 1 (59,8 %), 2 (30,0 %), 3 (4,7 %), 4+ (1,4 %) | |
+| Dragones | 4,62 (3–6) | |
+| Torres | 11,8 (9–15) | |
+| Backdoor (aproximación K38) | 1,34 % de las partidas | Ya medido en el [plan 36](36-backdoor.md) |
+
+Del piloto de 317 timelines completas de #508 (plan 08): bajas en solitario 1,79 por partida (top y mid 1,19), primera sangre P10/P50/P90 2,2 / 4,5 / 8,8 min y con asistente en el 89 %.
+
+### 2.2 Lo que el dato pro no enseña
+
+La caché guarda un **resumen** por partida, no la timeline: segundo y víctima de cada muerte, niveles, objetivos grandes, torres, placas (sin segundo) y oro. La timeline de Riot sí tiene más (comprobado en una timeline de Leaguepedia el 10-12): autor, asistentes y posición de cada baja, el segundo y la posición de cada placa, y las larvas (`HORDE`).
+
+| Jugada | Con la caché de hoy | Con la timeline completa (paso E0) | Nunca |
+| --- | --- | --- | --- |
+| Ganks | No: falta quién mata | Bajas antes del 14:00 con el jungla como autor o asistente sobre un rival de línea | Ganks sin baja |
+| Roams | No | Bajas antes del 14:00 en otra línea con el mid (o el apoyo fuera del bot) como autor o asistente | Roams sin baja |
+| Dives | No: falta la posición | Bajas junto a una torre en pie del lado de la víctima; muertes del atacante con daño de torre | |
+| Invasiones | Solo las de nivel 1 | Bajas en la jungla de la víctima antes del 14:00 | Invasiones sin baja |
+| Larvas | No: el resumen no guarda `HORDE` | Todas para un equipo, repartidas o sin tomar | |
+| Placas por minuto | Solo el total | Placas por tramo de 5 minutos | |
+| Robos de objetivo | — | — | Riot no los marca (ya visto en #508) |
+| Robos de campamento, cangrejo | — | — | Los campamentos normales y el cangrejo no son eventos de la timeline |
+| TP de flanco | — | — | La timeline no registra hechizos de invocador |
+
+**Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las ejecuciones (muertes sin campeón que mate; 98 en 2026) están en `kills` y cuentan para zonas, invasiones y dives. Solo quedaría fuera una muerte sin posición, y en 2026 no hay ninguna (48.687 muertes, todas con posición).
+
+### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
+
+Mismas definiciones (momento a 15 s, desde el segundo de cada baja).
+
+| Medida | Sim | Pro |
+| --- | --- | --- |
+| Eventos por partida | 49,3 (40–60) | — |
+| Tipos distintos por partida | 10,1; 11 en total (`kill` y `siege` nunca salen) | — |
+| Línea / gank / larvas / heraldo | **12 / 6 / 1 / 1 en todas** | Heraldo 1 en el 98,3 % |
+| Muertes | 28,1 (20–37) | 28,3 (18–39) |
+| Momentos de bajas | 13,2 (11–16) | 13,3 (9–18) |
+| Momentos antes del 14:00 | **7,9 (6–9)** | 4,25 (2–7) |
+| Una sola muerte antes del 14:00 | **6,7 (5–8)** | 2,8 (1–5) |
+| Una sola muerte desde el 14:00 | **0,9 (0–2)** | 4,2 (2–7) |
+| Primera baja (s) | 177 (132–227) | 270 (132–528), K23 del piloto de #508 |
+| Barones | **1,89** (1–3) | 1,40 (1–2) |
+| Torres | 13,9 (9–20) | 11,8 (9–15) |
+
+**Lo que dice la medida:**
+
+- El total de bajas y de momentos ya es el pro. Falla **cuándo** pasan: el sim pone el doble de bajas antes del 14:00 y casi ninguna cazada después. Las cazadas no se pueden añadir sin quitar bajas tempranas.
+- Las bajas tempranas del sim salen de 12 líneas y 6 ganks a minutos fijos: muy pocas partidas se salen de 6–9 momentos.
+- La invasión de nivel 1 es rara en el pro (4,5 % de las partidas), pero explica la primera sangre temprana de K23, que el sim no da nunca.
+- El heraldo casi siempre se toma: su conteo fijo ya es el pro. Los barones sobran (1,89 frente a 1,40), pero eso es ritmo del barón ([#1254](https://github.com/nbfrodri/riftlegends/issues/1254)), no variedad.
+
+### 2.4 Cómo se mide
+
+```sh
+# Pro: variedad por partida en la caché de timelines (desde cualquier carpeta, con jq).
+cat > /tmp/variety.jq <<'EOF'
+def roles: ["top","jungle","mid","bot","support"];
+def role($pid): roles[($pid - 1) % 5];
+def level($g; $pid; $s): 1 + ([$g.levels[$pid - 1][] | select(. <= $s)] | length);
+# Momentos: muertes separadas por 15 s o menos (la pelea de K20).
+def moments: reduce .deaths[] as $d ([];
+  if length > 0 and ($d[0] - .[-1].last) <= 15
+  then .[-1].last = $d[0] | .[-1].deaths += [$d]
+  else . + [{first: $d[0], last: $d[0], deaths: [$d]}] end);
+def pct($p): sort as $s | $s[((($s | length) - 1) * $p / 100 | floor)];
+def summary: {mean: ((add / length) * 100 | round / 100), p10: pct(10), p50: pct(50), p90: pct(90)};
+def objs($k): [.objectives[] | select(.[1] == $k)] | length;
+def single: (.deaths | length) == 1;
+[inputs.body.digest | select(. != null)]
+| map(. as $g | moments as $m | {
+    deaths: (.deaths | length), moments: ($m | length),
+    early: ([$m[] | select(.first < 840)] | length),
+    singleEarly: ([$m[] | select(single and .first < 840)] | length),
+    singleLate: ([$m[] | select(single and .first >= 840)] | length),
+    singleLateRoles: [$m[] | select(single and .first >= 840) | role(.deaths[0][1])],
+    level1: ([.deaths[] | select(level($g; .[1]; .[0]) == 1)] | length),
+    plates: (.plates | length), herald: objs("herald"), baron: objs("baron")})
+| length as $n | {
+    games: $n,
+    deaths: (map(.deaths) | summary), moments: (map(.moments) | summary),
+    momentsBefore14: (map(.early) | summary),
+    singleBefore14: (map(.singleEarly) | summary), singleFrom14: (map(.singleLate) | summary),
+    singleFrom14ByRole: (map(.singleLateRoles[]) | group_by(.) | map({(.[0]): length}) | add),
+    gamesWithLevel1Death: ((map(select(.level1 > 0)) | length) * 1000 / $n | round / 10),
+    plates: (map(.plates) | summary),
+    heralds: (map(.herald) | group_by(.) | map({(.[0] | tostring): length}) | add),
+    barons: (map(.baron) | group_by(.) | map({(.[0] | tostring): length}) | add)}
+EOF
+jq -n -f /tmp/variety.jq "${RIFT_LEGENDS_TIMELINES_CACHE:-$HOME/.cache/rift-legends/data-pipeline/timelines}"/*.json
+```
+
+La simulación, con un test temporal en `packages/core/match/calibration/` (grupo lento: `pnpm exec vitest run <fichero> --project core-slow`), que no se commitea:
+
+```ts
+import { writeFileSync } from "node:fs";
+import { test } from "vitest";
+import { MATCH_CONTESTS, playMatch } from "../loop";
+import { scenario } from "./scenarios";
+
+const EARLY = 14 * 60;
+
+/** Kills within 15 s of the previous one form one moment, as in K20. */
+function moments(seconds: readonly number[]) {
+	const result: { first: number; last: number; deaths: number }[] = [];
+	for (const second of seconds) {
+		const current = result.at(-1);
+		if (current && second - current.last <= 15) {
+			current.last = second;
+			current.deaths++;
+		} else result.push({ first: second, last: second, deaths: 1 });
+	}
+	return result;
+}
+
+test("event variety", () => {
+	const games = Array.from({ length: 300 }, (_, seed) => {
+		const { events } = playMatch(scenario(0, seed, "real"), MATCH_CONTESTS);
+		const kinds: Record<string, number> = {};
+		for (const event of events) kinds[event.kind] = (kinds[event.kind] ?? 0) + 1;
+		const deaths = events
+			.flatMap((e) =>
+				e.kills.map((k) => (e.minute - 1) * 60 + e.second + (k.fightSecond ?? 0)),
+			)
+			.sort((a, b) => a - b);
+		const grouped = moments(deaths);
+		const single = grouped.filter((m) => m.deaths === 1);
+		return {
+			kinds,
+			deaths: deaths.length,
+			moments: grouped.length,
+			early: grouped.filter((m) => m.first < EARLY).length,
+			singleEarly: single.filter((m) => m.first < EARLY).length,
+			singleLate: single.filter((m) => m.first >= EARLY).length,
+			firstKill: deaths[0] ?? -1,
+		};
+	});
+	writeFileSync("/tmp/sim-variety.json", JSON.stringify(games));
+}, 600_000);
+```
+
+## 3. Qué tipos entran
+
+Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `herald`, `baron`, `elder` y `nexus`. Con el plan, **16**. Cada candidato frente a los tres filtros:
+
+| Candidato | F1 lo ve | F2 cambia algo | F3 se mide | Decisión |
+| --- | --- | --- | --- | --- |
+| Cazada fuera de pelea (`kill`) | Sí: fila y punto en la banda o la jungla | Oro, un vivo menos y la ventana para un objetivo | Sí, ya: 4,2 por partida desde el 14:00, víctima por rol | **Entra** (E2) |
+| Asedio (`siege`): poke antes de un objetivo y presión lateral | Sí: fila con las placas | Oro de placas y prioridad en el foso | Sí: placas por partida ya; por minuto con E0 | **Entra** (E3), los dos disparadores en un solo tipo |
+| Dive (`dive`) | Sí: punto en la torre | Bajas en los dos lados y a veces placas | Con E0 | **Entra** (E4) |
+| Invasión (`invade`), también a nivel 1 | Sí: punto en la jungla rival | Baja, primera sangre y oro de jungla del rival | Nivel 1 ya (4,5 %); el resto con E0 | **Entra** (E5), solo cuando hay baja |
+| Roam del mid (`roam`) | Sí: punto en la línea a la que va | Baja en otra línea a cambio del farmeo de la suya | Con E0 | **Entra** (E6), solo cuando hay baja |
+| Placas | Sí | Oro | Sí, ya | **Campo** `plates` de `lane`, `siege` y `dive`, no tipo: 55 filas por partida serían ruido |
+| Robo de objetivo | Sí (ya tiene su nota) | Sí | **No**: Riot no lo marca | Se queda como campo `steal` de hoy; #1040 añade el Flash. Sin banda pro |
+| Robo de campamento | Poco | Poco oro | **No** | Fuera |
+| Cangrejo | Poco | Poco | **No** | Fuera |
+| TP de flanco | Sí | Sí | **No** | Fuera. El TP sigue como recurso en peleas (#374) |
+| Backdoor | Sí | Acaba la partida | Aproximado (K38) | Ya tiene su plan: campo `backdoor` en `tower`, `nexus` y `kill` (#917) |
+
+**Conteos fijos:**
+
+| Conteo | Hoy | Con el plan | Banda |
+| --- | --- | --- | --- |
+| Ganks | 6, minutos 4 a 14 pares | Cada minuto del 3 al 14, con una probabilidad por minuto | K62, K63 y K65 |
+| Línea | 12, minutos 3, 6, 9 y 12 a la vez | Cada línea, una vez por tramo de 3 minutos, en un minuto propio de ese tramo | K62 y K63; placas, K66 |
+| Larvas | 1 evento siempre, repartidas al 15 % | Se pueden quedar sin tomar; todas para un equipo o repartidas, como en el pro | K67 |
+| Heraldo | 1 siempre | Igual | Pro 98,3 %: no merece una banda propia |
+| Barones | 1,89 | Fuera de este plan | Conteo pro (1,40) a [#1254](https://github.com/nbfrodri/riftlegends/issues/1254) |
+
+Con 16 tipos el objetivo de 18–20 queda por debajo; el usuario lo aceptó ([decisión 5](#9-decisiones-del-usuario-10-12-2026)).
+
+## 4. Cómo se le explica al jugador
+
+La partida ya no sigue un guion fijo: no siempre hay seis ganks ni las tres líneas pelean en el mismo minuto. En el registro aparecen jugadas nuevas con su minuto y su porqué: cazadas («Cazaron a su top en la banda sin visión»), asedios con placas, dives bajo torre, invasiones (a veces a nivel 1) y roams del mid. Cada una cambia algo que se ve: una baja, oro, una torre o la prioridad para el siguiente objetivo. En el minimapa cada jugada se marca en su sitio: la cazada en la banda o en la jungla, el dive en la torre y la invasión en la jungla rival. Tu plan y tus jugadores deciden cuántas salen: un jungla agresivo gankea más y un equipo sin visión se deja cazar más.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Registro de eventos | Fila por jugada nueva con su texto en ES y EN, «Ventaja por…» y las placas tomadas |
+| Minimapa | Marca de cada jugada en su zona (línea, torre o cuadrante de jungla) en su segundo |
+| Resultado | Las jugadas nuevas pueden salir entre las tres decisivas |
+
+La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
+
+## 5. Lista de tests
+
+### Estructura y azar
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| V1 | La misma semilla da la misma partida byte a byte (M1) | Golden por semilla tras cada paso |
+| V2 | Cada disputa nueva tira de su propio flujo `(semilla, match, game, minuto, id)`: no mueve ninguna tirada de las disputas que ya existen | Con la disputa nueva apagada (probabilidad 0), los hechos son los del paso anterior byte a byte |
+| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte |
+| V4 | Cada evento nuevo lleva zona coherente con su tipo, segundo de 0 a 59 y al menos una causa con puntos | Dive en la línea de su torre; invasión en la jungla del rival; roam en otra línea que la del roamer |
+| V5 | Oro, bajas, placas y estructuras del estado cuadran con la suma de los hechos (M4) | Propiedad sobre miles de partidas |
+| V6 | Las bajas de los tipos nuevos cuentan en KDA, primera sangre, rachas, shutdowns y participación | La primera sangre puede ser de una invasión de nivel 1 |
+| V7 | Ningún evento después del nexo | Un dive en el segundo en que cae el nexo no se registra |
+
+### Reglas de cada jugada
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| V8 | Gank: solo con el jungla vivo, del minuto 3 al 14; el número varía de una partida a otra | Partida sin ganks; gank sin baja (se registra); dos minutos seguidos |
+| V9 | Línea: cada línea pelea una vez por tramo de 3 minutos y el oro esperado por línea no cambia | Los dos laners muertos: no hay disputa (como hoy) |
+| V10 | Placas: nunca más de 5 por torre ni de una torre ya caída | La torre cae con placas por tomar: dejan de contar |
+| V11 | Larvas: se pueden quedar sin tomar hasta que se van; todas para un equipo o repartidas | Nada después de su segundo de salida |
+| V12 | Cazada: solo desde el 14:00, víctima y autor vivos; abre la ventana de conversión como una pelea ganada en número | Todos los rivales muertos: no hay cazada |
+| V13 | Asedio: solo sobre una torre en pie con placas o antes de un objetivo vivo | Torre sin placas y sin objetivo: no hay asedio |
+| V14 | Dive: solo con una torre del defensor en pie en esa línea; el defensor puede ganarlo y matar | Dive con la torre a punto de caer; atacante que muere por la torre |
+| V15 | Invasión: nivel 1 solo en los minutos 1 y 2; después, hasta el 14:00, solo con la baja | Jungla invasor muerto: no hay invasión |
+| V16 | Roam: solo antes del 14:00, con el mid vivo; su línea farmea menos ese minuto | Mid sin prioridad de línea: roam menos probable, nunca imposible |
+
+### Factores (a igual resto, empujan en su sentido)
+
+| # | Factor |
+| --- | --- |
+| V17 | Visión y Anticipación del lado cazado bajan la probabilidad de cazada; Agresividad del cazador la sube |
+| V18 | Una torre en pie baja el éxito del dive; nivel y objetos de más lo suben |
+| V19 | Roaming y Presión de línea del mid suben la frecuencia del roam; Escaramuzas, la del gank y la invasión |
+| V20 | #1267 (antes #1040, Fase 7): tener Flash nunca baja la probabilidad de su lado en línea, robo y objetivos; el Flash rival en recarga la sube en línea; gastarlo lo pone en recarga (300 s) y se ve en el desglose |
+
+### Contrato y UI
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| V21 | Los hechos de antes se siguen leyendo; los campos nuevos son opcionales | Log sin `initiator`, `plates` ni `roamer` |
+| V22 | El registro pinta cada tipo nuevo en ES y EN y el minimapa lo pone en su zona | 1280×720 sin scroll; lector de pantalla |
+
+### Datos (E0)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| D1 | El resumen de cada timeline guarda autor, asistentes y posición de cada baja, el segundo de cada placa y las larvas | Timeline sin posiciones: la partida se cuenta en lo demás |
+| D2 | Solo se publican agregados de muchas partidas: ninguna partida, equipo ni jugador | Test de forma sobre `timelines.json` |
+| D3 | Una caché con el resumen viejo se vuelve a descargar (`StaleCache`); dos ejecuciones sin red dan los mismos bytes | |
+
+### Calibración
+
+K62 a K71 en el grupo lento, con la muestra de cada banda (ver §7). Regresión de K1–K61 sin ensanchar ninguna banda; vigilar K3, K6, K16, K20, K21, K23, K24 y K44.
+
+## 6. Diseño
+
+### 6.1 Hechos y contrato
+
+| Cambio | Detalle |
+| --- | --- |
+| `MATCH_EVENTS` | Añade `dive`, `invade` y `roam`. `kill` y `siege` ya están |
+| `initiator` (opcional) | El lado que empezó la jugada. `side` sigue siendo el que la ganó (un dive que sale mal lo gana el defensor) |
+| `plates` (opcional) | Placas que toma cada lado (`perSide`) en `lane`, `siege` y `dive`. El oro va en `gold`, como hoy |
+| `roamer` (opcional) | Rol que deja su línea en un `roam` |
+| `tier` | Ya existe; lo usan también `siege` y `dive` |
+| Causas nuevas | `turret` («Bajo su torre»). El resto se reutiliza: `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `roaming`, `lanePressure`, `skirmishing`, `tempo`, `waves`, `identity` |
+| Decisivas | Peso de `kill` 0,3 (ya está) y `siege` 0,7 (ya está); `dive` 0,4; `invade` y `roam` 0,3 |
+| Zonas | Bastan las de hoy. Sin río: el cangrejo se queda fuera |
+
+### 6.2 Presupuesto de bajas
+
+El total ya es el pro (28 muertes en 13 momentos), así que los tipos nuevos **reparten** bajas, no las suman:
+
+- **Antes del 14:00** (pro 4,25 momentos): línea, gank, invasión, roam y dive comparten el presupuesto. E1 lo baja de 7,9 al pro; E4–E6 toman su parte de lo que dejan línea y gank.
+- **Desde el 14:00:** las cazadas (pro 4,2) salen sobre todo de peleas pequeñas de hoy, que pasan a ser cazadas cuando solo muere uno.
+
+### 6.3 Pasos
+
+Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y EN) y su sección de la guía. Los ID 40–44 son los que el plan 08 reservó para #356; el 45 (selector de iniciativa) sigue reservado para #355.
+
+| Paso | Qué | Flujo (ID) | Hechos, zona y segundo | Causas | Bandas |
+| --- | --- | --- | --- | --- | --- |
+| **E0** `data:` (en paralelo, sin `SIM_VERSION`) | Resumen de la timeline con autor, asistentes y posición de cada baja, segundo de las placas y larvas; bloque `variety` en `timelines.json` | — | — | — | Datos de K65, K67–K70 |
+| **E1** | Ganks, líneas y larvas variables; placas en la línea; menos bajas tempranas | Calendario de ganks **49**, de líneas **50**, de larvas **51** (nuevos); los flujos 1–4 y 14 no cambian | `gank`, `lane` y `grub` como hoy; `plates` en `lane`; segundo con la primera tirada del flujo de su disputa | Las de hoy, más `tempo` y `lanePressure` en el calendario del gank | K62, K63 (antes del 14), K65, K66 (parte de línea), K67 |
+| **#1267** (antes #1040) | Flash en línea, robos y objetivos (Fase 7, desde el triaje del 11-12) | Sin flujos nuevos: el Flash es un recurso más de `edge` | `spent` y `onCooldown` como hoy | `flash` | Regresión; sin banda nueva |
+| **E2** | Cazada (`kill`) desde el 14:00 | **40** | Zona por la víctima: top y bot en su banda, mid en `lane-mid`, jungla y apoyo en el cuadrante de su lado hacia el próximo objetivo (con E0, reparto pro por zona). Víctima con `matchVictim` (12) y el peso pro por rol | `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `identity` | K63 (desde el 14), K64 |
+| **E3** | Asedio (`siege`): presión lateral y poke antes de un objetivo | **41** (poke) y **43** (presión lateral) | `lane-*` de la torre, `tier` y `plates`; con poke, prioridad en el foso el minuto siguiente | `waves`, `lanePressure`, `structures`, `identity` | K66 (placas por partida y por tramo) |
+| **E4** | Dive (`dive`) | **42** | `lane-*` de la torre, `tier`; bajas de los dos lados; `plates` si gana el atacante | `turret`, `levels`, `items`, `mechanics`, `positioning`, `numbers` | K68 |
+| **E5** | Invasión (`invade`), con nivel 1 | **44** | Cuadrante de la jungla del rival; minutos 1–2 para nivel 1, hasta el 14:00 el resto; solo con baja | `tempo`, `skirmishing`, `vision`, `numbers`, `jungler` | K69 |
+| **E6** | Roam (`roam`) | **48** (nuevo) | Línea a la que va; `roamer`; su línea farmea menos ese minuto; solo con baja | `roaming`, `lanePressure`, `anticipation`, `numbers` | K70 |
+
+Al final, **K71** (variedad) con todos los tipos.
+
+**Ganks variables (E1).** Cada minuto del 3 al 14, el flujo 49 decide si hay gank y en qué línea, con una probabilidad base que da la media pro de E0 y se mueve con Escaramuzas y Presión de línea del jungla y el ritmo del plan. Si hay gank, su disputa tira de su flujo de siempre (4).
+
+**Líneas variables (E1).** Cada línea pelea una vez en cada tramo (minutos 2–4, 5–7, 8–10 y 11–13); el flujo 50 elige el minuto. La probabilidad de baja en solitario baja hasta K63 y K24. Las placas salen del oro de presión que ya paga #907 (120 por placa), sin oro nuevo.
+
+**Larvas variables (E1).** El flujo 51 decide, cada minuto que están vivas, si se disputan, como el dragón de #1197; la parte de partidas con todas para un equipo o repartidas sale de E0.
+
+**Identidades.** Los pasos usan tasas base del pro con todas las identidades neutras. Cuando llegue #355, los planes por identidad mueven la mezcla (más cazadas con `pick`, más asedios con `poke`, más dives con `dive`) sin cambiar los totales pro. Sustituye a la tabla «Disputa nueva» del plan 08 donde difiera.
+
+### 6.4 Versión, carreras y rendimiento
+
+- Cada paso sube `SIM_VERSION`: las carreras guardadas siguen con `career.upgraded` (plan 13), sin migrar hechos.
+- Las reglas nuevas (probabilidades base) van en `rules` del contenido; si una carrera guarda copia del contenido, migración como en #850.
+- Una disputa nueva por minuto como mucho por tipo: el coste de `match.play` lo mide el bench semanal, no un test con reloj.
+
+## 7. Bandas nuevas
+
+Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1.000 partidas por pool; 4.000 si la banda cae cerca de un escalón, como K6 en #1197).
+
+| Banda | Qué mide | Pro | Límite propuesto | Paso |
+| --- | --- | --- | --- | --- |
+| K62 | Momentos de bajas antes del 14:00 y en toda la partida | 4,25 (2–7); 13,3 (9–18) | Media a ±0,75; P10 y P90 a ±1 (toda la partida, ±2) | E1 |
+| K63 | Momentos de una sola muerte antes y desde el 14:00 | 2,8 (1–5); 4,2 (2–7) | Media a ±0,6 y ±0,8; P90 a ±1 | E1, E2 |
+| K64 | Víctimas de las cazadas por rol | Top 27,7, mid 21,5, jungla 20,7, apoyo 18,1, ADC 12,1 % | Cada rol a ±4 pp | E2 |
+| K65 | Bajas de gank por partida | 1,90 (0–4) | Media a ±15 % | E1 |
+| K66 | Placas por partida y por tramo de 5 minutos | 55,1 (44–69); por tramo de 5 min desde el 0: 0,8, 3,8, 7,7, 12,5, 10,4, 10,4, 6,4 y 3,1 (35 o más) | Media a ±5; P10 y P90 a ±6 | E1, E3 |
+| K67 | Larvas: todas para un equipo, repartidas y sin tomar | 75,6 %, 23,4 % y 1,0 %; 2,94 tomadas por partida | Cada reparto a ±5 pp | E1 |
+| K68 | Bajas en dive por partida y éxito del atacante | 3,04 (1–6), 1,61 antes del 14:00; 0,35 muertes del atacante; éxito 89,7 % | Media a ±15 %; éxito a ±8 pp | E4 |
+| K69 | Partidas con muerte a nivel 1; bajas en la jungla rival antes del 14:00 | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
+| K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
+| K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus` y `herald`; mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
+
+## 8. Troceado
+
+Issues «Tarea de plan» del 10-12, milestone «Fase 3.5 — Simulación por composiciones». Los `sim:` van en serie en la cadena, tras #1227 y #363.
+
+| # | Issue | Área | Test que lo cierra | Tras |
+| --- | --- | --- | --- | --- |
+| 1 | [#1394](https://github.com/nbfrodri/riftlegends/issues/1394) `data:` resumen de la timeline (E0) | `area:data-pipeline` | D1–D3; `variety` publicado | En paralelo |
+| 2 | [#1395](https://github.com/nbfrodri/riftlegends/issues/1395) ganks, líneas y larvas variables (E1) | `area:match` | V1–V11, K62, K63 (antes del 14), K65–K67 | #1227, #363, #1394 |
+| 3 | [#1396](https://github.com/nbfrodri/riftlegends/issues/1396) cazadas (E2) | `area:match` | V12, V17, K63 (desde el 14), K64 | #1395 |
+| 4 | [#1397](https://github.com/nbfrodri/riftlegends/issues/1397) asedios con placas (E3) | `area:match` | V13, K66 | #1396 |
+| 5 | [#1398](https://github.com/nbfrodri/riftlegends/issues/1398) dives (E4) | `area:match` | V14, V18, K68 | #1397 |
+| 6 | [#1399](https://github.com/nbfrodri/riftlegends/issues/1399) invasiones (E5) | `area:match` | V15, V19, K69 | #1398 |
+| 7 | [#1400](https://github.com/nbfrodri/riftlegends/issues/1400) roams (E6) | `area:match` | V16, V19, K70, K71 | #1399 |
+| 8 | [#1401](https://github.com/nbfrodri/riftlegends/issues/1401) marcas del minimapa | `area:ui` | V22 | En paralelo, desde #1396 |
+
+#356 se cerró en el triaje del 11-12, sustituido por #1396 a #1399. #1040 (V20) pasó a #1267, en la Fase 7, por el mismo triaje. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
+
+## 9. Decisiones del usuario (10-12-2026)
+
+El usuario aprobó las ocho recomendaciones tal como estaban:
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| 1 | ¿Descargar otra vez las timelines para E0? | **Todas** (1.721) con `pnpm data:timelines`, sin piloto |
+| 2 | ¿Esperan E2–E5 a los planes por identidad (#355)? | **No**: tasas pro con identidades neutras; #355 mueve la mezcla después sin cambiar los totales |
+| 3 | Líneas sin nada que contar en el registro | Se muestran las que tienen baja, placas o Flash; el resto, **una fila por tramo** («Líneas igualadas»). Los hechos no cambian |
+| 4 | Robos de objetivo, sin dato pro | Siguen como hoy (campo `steal` con su nota), **sin banda**; #1040 añade el Flash |
+| 5 | ¿Cuántos tipos? | **16**; robo y backdoor siguen como nota de su evento |
+| 6 | Heraldo | Se queda **fijo** (el pro lo toma en el 98,3 %) y K71 lo excluye |
+| 7 | Barones de más (1,89 frente a 1,40) | Banda de conteo en **#1254** |
+| 8 | Asedio de poke y presión lateral | **Un solo tipo `siege`** con dos disparadores |

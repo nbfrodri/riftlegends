@@ -83,8 +83,8 @@ flowchart LR
 | --- | --- |
 | 0 a 3: cimientos, spikes, draft rápido y datos reales | Hechas: monorepo y CI, stack validado, serie Bo5 fearless contra la IA, y equipos, jugadores y campeones reales de 2026 |
 | **3.5: simulación por composiciones** | **En curso:** estadísticas por rol, identidades de composición que deciden las jugadas, oro por jugador, nivel, objetos y ultis |
-| 4: competición | Hecha en lo esencial: formatos como datos, temporada de las seis ligas, internacionales y Torneo; quedan tests y rendimiento |
-| 5: carrera v1 | Casi cerrada: menú principal, «Continuar», directiva, guardado con copias, exportar e importar; quedan tests y medidas |
+| 4: competición | Hecha: formatos como datos, temporada de las seis ligas, internacionales y Torneo |
+| 5: carrera v1 | Casi cerrada: menú principal, «Continuar», directiva, guardado con copias, exportar e importar; falta el cierre de fase |
 | 6 a 8 | Staff, finanzas, mercado y regens, meta por parches, scouting, moral y narrativa (algunos planes ya aprobados) |
 | 9 a 11 | Minimapa, ligas menores, Sandbox y releases |
 
@@ -117,7 +117,7 @@ mise exec -- pnpm test
 
 Los tests van en dos grupos, rápido y lento. Para iterar sin el lento (calibración y pantallas con el núcleo real), usa `pnpm test:fast` o `pnpm verify:fast`; `verify` y `test` los ejecutan todos.
 
-La mutación de `packages/core` (Stryker, unos 3 minutos; se ejecuta al cerrar cada fase, no en cada PR) tiene su propio script y un workflow manual (`Mutation`):
+La mutación (Stryker) del núcleo, la persistencia y el host del núcleo se ejecuta al cerrar cada fase, no en cada PR, con el workflow manual `Mutation`; la del núcleo tarda horas. En local, este script lanza la de `packages/core` (los demás ámbitos, en el [plan 05](docs/plans/05-rng-determinismo.md#mutación)):
 
 ```sh
 mise exec -- pnpm mutation
@@ -129,6 +129,8 @@ Para arrancar la app de escritorio en modo desarrollo y para ejecutar los tests 
 mise exec -- pnpm dev
 mise exec -- pnpm e2e
 ```
+
+La app instalada no tiene los atajos del navegador (recargar, zoom ni DevTools). Para depurar un fallo que reporte un jugador, ábrela con el argumento `--devtools`: Ctrl+Shift+I o F12 abren las DevTools.
 
 ### Datos reales
 

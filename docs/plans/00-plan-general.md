@@ -4,7 +4,7 @@
 
 La decisión de stack está en el [ADR 0001](../decisions/0001-stack-tecnologico.md): **Electron + núcleo TypeScript + React**, con Godot + C# como plan B si el draft broadcast resulta demasiado caro de producir. El estilo visual es **Caja**, con barra lateral e icono Pulso ([ADR 0002](../decisions/0002-estilo-visual.md)). Este plan es el **mapa maestro**: fija la estructura, la arquitectura, las fases, sus criterios de salida y el índice de los **planes específicos** que se escribirán después, uno por sistema o función. No detalla la implementación de cada sistema; eso corresponde a cada plan específico.
 
-Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido; el nombre se mantiene; repo público (desde el 22-11-2026) con documentación en español y código en inglés; releases en un repo público aparte; UI con i18n ES+EN desde el inicio; PC gaming medio; pruebas en Arch Wayland y Windows; primer hito = draft rápido completo; primero las ligas top y después las menores; jugadores reales al inicio y regens después; sin despido ni draft local para dos jugadores por ahora; timeline de partida primero y minimapa después; DraftSim solo como fuente de ideas.
+Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido; el nombre se mantiene; repo público (desde el 22-11-2026) con documentación en español y código en inglés; releases en el propio repo (decisión del 29-11, [plan 32](32-ajustes.md#5-decisiones-del-usuario-29-11-2026)); UI con i18n ES+EN desde el inicio; PC gaming medio; pruebas en Arch Wayland y Windows; primer hito = draft rápido completo; primero las ligas top y después las menores; jugadores reales al inicio y regens después; sin despido ni draft local para dos jugadores por ahora; timeline de partida primero y minimapa después; DraftSim solo como fuente de ideas.
 
 ## Principios transversales
 
@@ -76,74 +76,59 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 35. Hechos los pasos 0 a 3 de la cadena (#1115, con #1113 y #1114; #1133; #905; #326). Sigue el paso 4 (#338). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
+- **Estado (11-12-2026):** en curso. Recortada por el triaje que el usuario aprobó el 11-12: de 86 issues abiertos quedan 38. Pasan a otras fases las naturalezas (plan 40) y las estadísticas pro (plan 42), salvo los issues con PR abierto (#1231, #1232, #1329, #1330 y #1333), además del backdoor, el trabajo en equipo, los hechizos, los planes en vivo y los arreglos de la auditoría de cortes. Sustituye a la regla del 08-12 «todo el trabajo nuevo va a la 3.5». La Fase 6 espera a que cierre esta.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
-- Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
+- Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
-- Nivel y objetos simplificados (#338, hecho); ultis con enfriamientos reales (#339, hecho); head2head en la partida (#337, hecho).
-- **Salida:** bandas Monte Carlo del plan 08 en verde y goldens con `SIM_VERSION` subida.
+- Hechos: nivel y objetos (#338), ultis (#339), head2head (#337), cruces y su escala (#351, #1228), perfil de daño (#350), víctimas por rol (#410, #1227) y lado del mapa (#363).
+- **Salida (aprobada por el usuario el 11-12):**
+  1. **La composición decide la partida:** identidades que se distinguen en el pro (#1251), planes por identidad que cambian la mezcla de jugadas (#355, K10) y curvas de poder (#354, K15), sobre los tipos de evento del plan 45 (E1–E6).
+  2. **Calibrada contra el pro:** bandas del plan 08 en verde, sin `test.todo` de K10 ni K15, y el tope del trinquete de fallos esperados ([inventario](../audits/2026-12-09-fallos-esperados.md)) en **0**.
+  3. Goldens con `SIM_VERSION` subida, Stryker y auditoría rotativa (#1381).
 
-#### Orden de trabajo (aprobado el 03-12-2026)
+#### Orden de trabajo (aprobado el 11-12-2026)
 
-Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisión del usuario) **la cadena se prepara en paralelo y se fusiona en serie**: cada paso trabaja en una rama apilada sobre la del anterior y abre su PR cuando el anterior entra en `main`. Al fusionarse el anterior, trae `main`, sube `SIM_VERSION` a uno más que la de `main`, regenera los goldens y recalibra. Lo que no sube `SIM_VERSION` (datos, UI, planes) va en paralelo.
+Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara en paralelo y se fusiona en serie (decisión del 08-12): cada paso trabaja en una rama apilada sobre la del anterior y abre su PR cuando el anterior entra en `main`; al fusionarse el anterior, trae `main`, sube `SIM_VERSION` a uno más que la de `main`, regenera los goldens y recalibra. Lo que no sube `SIM_VERSION` va en paralelo.
 
-**Cadena en serie**
+**Cadena en serie** (los pasos 0 a 9 de la cadena anterior están hechos; detalle en el historial de git)
 
-| # | Issue | Qué | Depende de |
+| # | Issue | Qué | Nota |
 | --- | --- | --- | --- |
-| 0 | #883, #904 | Hecho. Torres del nexo y objetivos a su segundo (#934; el #922 se cerró sin fusionar) | — |
-| 1 | #1115 | Hecho (07-12). Ritmo de las estructuras, oro y cierre del [plan 38](38-estructuras-economia-y-cierre.md); cerró #935 y #1109 | #1113, #1114 |
-| 2 | #326 | Hecho (08-12). Bajas y daño por tipo de campeón y duración; la nota por rol ya estaba (#348) | — |
-| 3 | #905 | Hecho (08-12). Anciano seis minutos tras el alma | #904 |
-| 4 | #338 | Hecho (08-12). Nivel y objetos por jugador; picos pequeños por K16 | #326 |
-| 5 | #906 | Hecho (08-12). Conocimiento del matchup | #900, #905 |
-| 5b | #1192 | Cierre y peleas tardías ([plan 39](39-cierre-y-peleas-tardias.md)): línea del nexo, súbditos contra defensores vivos y bajas por margen, aparcado hasta terminar la cadena (09-12), [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784) | #906 |
-| 5c | #1197 | Hecho (10-12, con #410). Dragón sin pelea: los dragones se disputan al ritmo pro, no siempre al salir ([plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197)); K35 alma, fallo esperado hasta #911 | #905 |
-| 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
-| 6b | #1132 | Hecho (10-12). Daño por minuto por rol como el pro: daño del equipo por su marcador y reparto por bajas, asistencias y forma del día (banda K47). Mide las bajas de #338 y #350 | #350, #1174 |
-| 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
-| 8 | #351 | Cruces de identidades y tope global | #350 |
-| 9 | #908 | En curso. Escaramuzas | #907 |
-| 10 | #354 | Curvas de poder | #351 |
-| 11 | #909 | Trabajo en equipo | #908 |
-| 12 | #355 | Planes de juego por identidad | #351 |
-| 13 | #910 | Orden de dragones y tipo de alma | #909 |
-| 14 | #356 | Jugadas nuevas (cazada, asedio, dive, banda, invasión) | #355 |
-| 15 | #911 | Efecto de cada dragón y del alma | #910 |
-| 16 | #523 | Tiempos de muerte y ventaja numérica | #356 |
-| 17 | #912 | Venganza del dragón | #911, #902 |
-| 18 | #893 | Oro de los objetivos del parche 26.1 | #912 |
-| 19 | #915 | Torres del nexo abiertas con un inhibidor caído | #912 |
-| 20 | #918 | Calibrar el backdoor | #915, #916, #917 |
-| 21 | #362 | Buffs de objetivos | — |
-| 22 | #363 | El lado favorece sus objetivos | — |
-| 23 | #357 | Calibrar la mezcla de jugadas y los totales | #354, #356 |
-| 24 | #540 | Calibrar K23–K27 | #523 |
-| 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
-| 26 | #320 | Composiciones contra resistencias y estilos | su plan nuevo |
+| 1 | #1395 | Ganks, líneas y larvas variables (plan 45, E1) | En curso |
+| 2 | #1396 | Cazadas fuera de pelea (E2) | Ya no espera a #1040, que pasa a #1267 (Fase 7) |
+| 3 | #1397 | Asedios con placas y presión lateral (E3) | — |
+| 4 | #1398 | Dives (E4) | — |
+| 5 | #1399 | Invasiones, también a nivel 1 (E5) | — |
+| 6 | #1400 | Roams del mid y variedad K71 (E6) | — |
+| 7 | #355 | Planes de juego por identidad, con K10 (absorbe #357) | Tras #1251 |
+| 8 | #354 | Curvas de poder y desgaste temprano, K15 | — |
+| 9 | #1347 | Disputa del dragón por segundos y constantes a `rules` | Antes de los tipos de dragón |
+| 10 | #910 | Orden de dragones y tipo de alma | — |
+| 11 | #911 | Efecto de cada dragón y del alma (fallo esperado K35 alma) | — |
+| 12 | #912 | Venganza del dragón | — |
+| 13 | #893 | Oro de los objetivos del parche 26.1 | Antes de la recalibración final |
+| 14 | #1254 | Primer barón y barones por partida (K35) | — |
+| 15 | #1192, #1390 | K16 y K21 fuera del bloque de semillas, juntos | Misma banda |
+| 16 | #1389, #1403 | K42 CS de la jungla y K47 daño del top | — |
+| 17 | #1255, #1402 | K6 del top y del mid en el pool control (todos carry) | — |
+| 18 | #540 | K23–K27: primera sangre, shutdowns, aces y rachas | Al final: lo mueve todo lo anterior |
+| 19 | #352 | IA de draft con los cruces (C9) | Con el modelo ya fijo; puede adelantarse tras #354 |
+| 20 | #1381 | Stryker y auditoría rotativa | Cierra la fase |
 
-Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
-
-**En paralelo** (sin `SIM_VERSION`). Hechos: #900, #902, #903, #916, #1113 y #1114; el resto sigue abierto.
+**En paralelo** (sin `SIM_VERSION`)
 
 | Issue | Qué | Cuándo |
 | --- | --- | --- |
-| #320 (plan) | Plan nuevo, ya | antes de implementar #320 |
-| #900 | 25 atributos (PR #925) | antes de #906 |
-| #902 | Tiempos de objetivos pro (PR #923) | antes de #912 |
-| #903 | Presión de línea medida (PR #932) | — |
-| #916 | Caídas del nexo pro (PR #936) | antes de #918 |
-| #1113 | Oro por minuto y ritmo de las estructuras pro (plan 38) | antes de #1115 |
-| #1114 | Informe de diagnóstico de la calibración (plan 38) | antes de #1115 |
-| #913 | Tipo de dragón en la UI | después de #910 (espera a la cadena) |
-| #917 | Backdoor, apagado por defecto | después de #922 y #932; antes de #918 |
-| #919 | Backdoor en la UI | después de #917 (espera a la cadena) |
-| #532 | Rendimiento con tiempos de muerte | junto a #523 |
-| #352, #364 | IA de draft: cruces, orden de pick y lado | al final, tras #350, #351 y #363 |
-| #358 | UI de identidades, causas, ultis y estadísticas por rol | al final (espera a sus dependencias de simulación) |
+| #1394 | Resumen de las timelines con autor, posición, placas y larvas (E0, PR #1418) | Antes de #1395 |
+| #1251 | Rasgos de visión y daño en área que separan composiciones | Antes de #355 |
+| #1401 | Marcas del minimapa de los tipos nuevos | Según entra cada tipo |
+| #913 | Tipo de dragón en la UI | Tras #910 |
+| #364 | IA de draft según el lado del mapa | Hecho (10-12) |
+| #1202, #1310, #1378 | Con PR abierto | — |
+| #1231, #1232, #1329, #1330, #1333 | Naturalezas y estadísticas pro con PR abierto; el resto de sus planes va a la Fase 6 | — |
+| #1373, #1420 | Informe de calibración completo y trozo `support` de Stryker | Antes de #1381 |
 
-### Fase 4 — Competición
-- **Estado (08-12-2026):** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA) y #670 (mutación del sorteo, grupos y calendario). #661, #773 y #1075 están cerrados.
+### Fase 4 — Competición ✅ (terminada el 09-12-2026: planes 12, 31 y 33)
 - Formatos: liga, grupos, Swiss propio (restricciones de región, sin revanchas) y eliminatorias simple y doble; calendario y ligas top; First Stand, MSI y Worlds.
 - **Formatos como datos, configurables al crear la carrera** (decisión del 22-11-2026): por defecto, el formato real de la temporada de cada competición (p. ej. tres splits con round robin y playoffs de doble eliminación; Swiss en Worlds). Al crear la carrera, el usuario puede cambiar por competición: número de splits, vueltas del round robin, Bo1/Bo3/Bo5 por fase, grupos o Swiss, eliminación simple o doble y plazas internacionales por región. Queda fijo durante la carrera salvo para temporadas futuras. Los mismos bloques sirven al modo Torneo.
 - Modo **Torneo** (IDEA §6) como primer consumidor ([plan 31](../archive/plans/31-competicion-y-torneo.md)).
@@ -157,7 +142,7 @@ Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
-- **Estado (08-12-2026):** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, el E2E de un split reabierto, #1074 y #764. Quedan tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) (#1160, #1163 a #1166) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
+- **Estado (10-12-2026):** falta el cierre. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, los tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md). Quedan el bench semanal de guardado y copias, que falla en `main` (#1200), la mutación del núcleo (#1252) y el issue de cierre con la auditoría rotativa, turno 1 (#1454) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
@@ -170,7 +155,7 @@ Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
 - **Salida:** jugar un split completo y playoffs; cerrar y reabrir la carrera con un resultado idéntico al de continuar sin cerrar.
 
 ### Fase 6 — Jugadores, mercado y temporadas
-- **Estado (08-12-2026):** en espera hasta que cierre la Fase 3.5 (decisión del 08-12). Hecho el despido: opción, confianza, reputación, ofertas y trayectoria (#1097 a #1100, #1103). Quedan #1101, #1102, #1104 y #1105 y los planes por escribir (#1057, #1060, #1061, #1062 y #1089).
+- **Estado (11-12-2026):** en espera hasta que cierre la Fase 3.5. Recibe del triaje del 11-12 las naturalezas ([plan 40](40-naturalezas-de-jugador.md)) y las estadísticas pro ([plan 42](42-estadisticas-pro.md)), salvo lo que ya tenía PR. Hecho el despido: opción, confianza, reputación, ofertas y trayectoria (#1097 a #1100, #1103). Quedan #1101, #1102, #1104 y #1105, la segunda temporada (#1429), las curvas de edad del [plan 16](16-curvas-de-edad.md) (#1430–#1435), las fichas del staff del [plan 29](29-staff.md) (#1436–#1444) y los planes por escribir (#1061, #1062 y #1089).
 - Evolución por edad y forma, pools de campeones, contratos, renovaciones, agentes libres, academias, **regens**, offseason y bucle de varias temporadas.
 - **Segundas divisiones y leyendas (23-11-2026):** jugadores de LCK CL, LDL, ERL, NACL y Circuito Desafiante en el snapshot (plan 11), que sirven también de liga de academias; **leyendas** históricas como agentes libres al empezar la carrera, con atributos que mezclan su prime y su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - **Staff** (plan 29): head coach, assistant coach, analistas, coaches por posición y psicólogo, con mercado y contratos. Cada rol mejora un solo sistema y su efecto se ve en el desglose. El usuario es el manager: draftea él (con sugerencias del assistant coach) o delega en el head coach.
@@ -225,8 +210,8 @@ Sin posición todavía (abiertos, por ordenar al tomarlos): #1040 y #1133.
 - **Librería candidata:** [Driver.js](https://driverjs.com/) (MIT, sin dependencias, sin framework, funciona sin red). React Joyride (MIT) es la alternativa; Shepherd.js (AGPL o comercial) e Intro.js (GPL o comercial) quedan descartadas por licencia. Se confirma con Context7 y se añade a `docs/libraries.md` en su plan.
 
 ### Fase 11 — Distribución
-- electron-builder (NSIS, AppImage, tar.gz) y un workflow que publica en el repo público `riftlegends-releases` con notas en inglés, guía de SmartScreen y aviso de Riot.
-- **Actualizador dentro de la app** (`electron-updater` sobre el repo de releases): botón «Buscar actualizaciones» en Ajustes, comprobación opcional al arrancar, descarga diferencial en segundo plano, «Reiniciar para actualizar», canal estable o beta, y migración de las carreras guardadas al arrancar la versión nueva.
+- electron-builder (NSIS, AppImage, tar.gz) y un workflow que publica las releases en este mismo repo, con notas en inglés, guía de SmartScreen y aviso de Riot.
+- **Actualizador dentro de la app** (`electron-updater` sobre las releases de este repo): botón «Buscar actualizaciones» en Ajustes, comprobación opcional al arrancar, descarga diferencial en segundo plano, «Reiniciar para actualizar», canal estable o beta, y migración de las carreras guardadas al arrancar la versión nueva.
 - **Salida:** release etiquetada instalable desde cero en Windows y Linux, con migración de una carrera de la versión anterior.
 
 ## Índice de planes específicos (`docs/plans/NN-*.md`)
@@ -246,11 +231,11 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
-| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho en lo esencial) | 4 |
-| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho; quedan #968, #975 y #981) | 5 |
+| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho) | 4 |
+| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
-| 16 | Jugadores, evolución y regens | 6 |
+| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
 | 17 | Mercado, contratos y offseason | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | Scouting e información imperfecta | 7 |
@@ -259,24 +244,27 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 22 | Narrativa, noticias y premios | 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
-| 25 | Empaquetado y repo de releases | 11 |
+| 25 | Empaquetado y publicación de releases | 11 |
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | Staff: contratación, roles y draft delegado | 6 |
+| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); contratación, roles y draft delegado, en ampliaciones | 6 |
 | 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |
 | 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (aprobado, en curso) | 3.5 y 5 |
 | 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado, en curso) | 3.5 |
-| 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado, en curso) | 3.5 |
+| 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado; a la Fase 7 por el triaje del 11-12) | 7 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
-| 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; se implementa tras la cadena de la Fase 3.5) | 3.5 |
-| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (aprobado, #1228) | 3.5 |
-| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado, #1318) | 3.5 |
+| 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
+| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
+| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333) | 3.5 y 6 |
+| 43 | [Tipos con marca para ids, lados y unidades](43-tipos-con-marca.md) (propuesto, #1291) | Mantenimiento |
+| 44 | [Invariantes de coherencia con fast-check](44-invariantes.md) (en curso, #1292) | Mantenimiento |
+| 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; troceado en #1394–#1401) | 3.5 |
 
 ## Riesgos y dependencias clave
 
@@ -300,3 +288,5 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
   | 4 | Tests y deuda (fallos esperados, tests intermitentes) y dependencias |
 
   Después del turno 4 se vuelve al 1. El cierre de la Fase 5 hace el turno 1. Cada informe dice qué turno fue, para que el siguiente cierre sepa cuál le toca.
+
+- **Issue de cierre por fase:** cada milestone de fase lleva un issue «chore: close phase N with mutation testing and the rotating audit», que se hace y se cierra el último. El milestone se cierra en GitHub solo cuando ese issue está cerrado. La Fase 5 cierra con #1454 (auditoría, turno 1), tras la mutación de #1252; la Fase 4 no tuvo campaña completa del núcleo y la cubre la de la Fase 5.
