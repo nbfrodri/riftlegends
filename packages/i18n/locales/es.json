@@ -1124,6 +1124,8 @@
 	"draft.aiPanel.factor.side": "Efecto del lado en el draft",
 	"draft.aiPanel.factor.firstPick": "Asegurarlo con el primer pick",
 	"draft.aiPanel.factor.lastPick": "Counter del último pick",
+	"draft.aiPanel.factor.sideObjectives": "Objetivos de su lado del mapa",
+	"draft.aiPanel.factor.planSide": "Lado de su plan de objetivos",
 	"draft.aiPanel.factor.targetBan": "Mejores campeones del rival",
 	"draft.aiPanel.factor.threatBan": "Amenaza para el equipo",
 	"draft.aiPanel.factor.lookahead": "Efecto de la respuesta prevista",

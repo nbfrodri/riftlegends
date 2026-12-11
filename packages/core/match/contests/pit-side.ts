@@ -9,7 +9,7 @@ type Pit = "grub" | "dragon" | "herald" | "baron" | "elder";
  * herald far more often and red the dragons; the baron pit favours no side.
  * Balance constants, calibrated with K43 on three seed blocks.
  */
-const PIT_SIDE: Record<
+export const PIT_SIDE: Record<
 	Pit,
 	{ readonly side: Side; readonly points: number } | undefined
 > = {
