@@ -356,6 +356,8 @@ describe("U6: bracket", () => {
 		const bo = headers[0]?.querySelector("[data-best-of]");
 		expect(bo?.textContent).toBe("Bo3");
 		expect(bo?.className).toContain("text-muted");
+		// The Bo sits at the far end of the header, apart from the round name (#1294).
+		expect(headers[0]?.className).toContain("justify-between");
 		const text = [container, ...container.querySelectorAll("[data-tooltip]")]
 			.map((node) =>
 				node instanceof HTMLElement
