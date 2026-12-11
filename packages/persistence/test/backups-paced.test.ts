@@ -1,5 +1,6 @@
 import { cpSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import type { Session } from "@rift-legends/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CareerFile, careerLibrary, persistCommand } from "../index";
@@ -22,6 +23,16 @@ import {
 // command's sync never queues behind the whole copy. Timing is the bench's
 // job (`backups.bench`); here the disk is held still to see what goes on.
 
+const deferred = () => {
+	let resolve = () => {};
+	let reject = (_error: Error) => {};
+	const promise = new Promise<void>((done, fail) => {
+		resolve = done;
+		reject = fail;
+	});
+	return { promise, resolve, reject };
+};
+
 const disk = vi.hoisted(() => ({
 	/** Every write and sync of a copy, in order: `write <bytes>` or `sync`. */
 	calls: [] as string[],
@@ -32,6 +43,8 @@ const disk = vi.hoisted(() => ({
 	reached: () => {},
 	/** Set by a test: the snapshot's worker fails with it instead of running. */
 	snapshotFails: undefined as Error | undefined,
+	snapshotRead: undefined as ReturnType<typeof deferred> | undefined,
+	snapshotStarted: false,
 }));
 
 vi.mock("node:worker_threads", async (importOriginal) => {
@@ -39,7 +52,18 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 	const { EventEmitter } = await import("node:events");
 	function Worker(...args: ConstructorParameters<typeof threads.Worker>) {
 		const error = disk.snapshotFails;
-		if (!error) return new threads.Worker(...args);
+		if (!error) {
+			const worker = new threads.Worker(...args);
+			const read = disk.snapshotRead;
+			if (read) {
+				disk.snapshotStarted = true;
+				worker.once("message", read.resolve);
+				worker.once("exit", () =>
+					read.reject(new Error("The worker exited without a snapshot")),
+				);
+			}
+			return worker;
+		}
 		const failing = new EventEmitter();
 		setImmediate(() => failing.emit("error", error));
 		return failing;
@@ -79,6 +103,8 @@ afterEach(() => {
 	disk.gate = undefined;
 	disk.from = 0;
 	disk.snapshotFails = undefined;
+	disk.snapshotRead = undefined;
+	disk.snapshotStarted = false;
 });
 
 const MB = 1024 * 1024;
@@ -106,15 +132,12 @@ const bigCareer = (onCopyError?: (error: unknown) => void) => {
 
 /** Holds the copy's writes from the `from`-th (0 the first) until released. */
 const holdTheDisk = (from: number) => {
-	let release = () => {};
+	const gate = deferred();
+	const reached = deferred();
 	disk.from = from;
-	disk.gate = new Promise((resolve) => {
-		release = resolve;
-	});
-	const reached = new Promise<void>((resolve) => {
-		disk.reached = resolve;
-	});
-	return { reached, release };
+	disk.gate = gate.promise;
+	disk.reached = reached.resolve;
+	return { reached: reached.promise, release: gate.resolve };
 };
 
 /** Waits until the copy meets the held disk; fails if it never does. */
@@ -178,6 +201,57 @@ describe("the monthly copy on the disk (#1200)", () => {
 		);
 		expect(position).toEqual({ position: atFebruary.position });
 		expect(storedFacts(copyOf("2026-02"))).toHaveLength(atFebruary.position);
+	});
+
+	it("releases a second month's WAL reader while the first copy still writes", async () => {
+		const { store, session } = bigCareer();
+		const { reached, release } = holdTheDisk(0);
+		const february = save(store, session, "2026-02-01");
+		await untilHeld(reached, store.backedUp());
+		const snapshot = deferred();
+		disk.snapshotRead = snapshot;
+		const march = save(store, february, "2026-03-01");
+		try {
+			expect(disk.snapshotStarted).toBe(true);
+			save(store, march, "2026-03-02");
+			await snapshot.promise;
+			const db = new DatabaseSync(join(folder(), "c1.sqlite"));
+			try {
+				expect(db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get()).toEqual(
+					expect.objectContaining({ busy: 0 }),
+				);
+			} finally {
+				db.close();
+			}
+			expect(existsSync(copyOf("2026-03"))).toBe(false);
+		} finally {
+			release();
+			await store.backedUp();
+			store.close();
+		}
+		expect(storedFacts(copyOf("2026-03"))).toHaveLength(march.position);
+	});
+
+	it("continues the next save and drops the copy when waiting for the pin times out", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		disk.snapshotFails = new Error("worker exited without taking a snapshot");
+		const february = save(store, session, "2026-02-01");
+		const wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+		try {
+			const next = save(store, february, "2026-02-02");
+			expect(wait).toHaveBeenCalledOnce();
+			expect(store.load().position).toBe(next.position);
+		} finally {
+			wait.mockRestore();
+		}
+		await store.backedUp();
+		expect(existsSync(copyOf("2026-02"))).toBe(false);
+		expect(errors).toEqual([
+			expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
+		]);
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		store.close();
 	});
 
 	// #975: a process killed in the middle of a copy leaves a half-written
@@ -273,8 +347,8 @@ describe("the monthly copy on the disk (#1200)", () => {
 		const errors: unknown[] = [];
 		const { store, session } = bigCareer((error) => errors.push(error));
 		const failure = Object.assign(new Error("disk full"), { code: "ENOSPC" });
-		const writing = Promise.withResolvers<void>();
-		const reached = Promise.withResolvers<void>();
+		const writing = deferred();
+		const reached = deferred();
 		disk.gate = writing.promise;
 		disk.reached = reached.resolve;
 		save(store, session, "2026-02-01");
@@ -301,7 +375,7 @@ describe("the monthly copy on the disk (#1200)", () => {
 		const atFebruary = save(store, session, "2026-02-01");
 		await store.backedUp();
 		expect(errors).toEqual([busy]);
-		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([]);
+		expect(existsSync(join(folder(), "backups", "c1"))).toBe(false);
 		expect(store.load().position).toBe(atFebruary.position);
 
 		disk.snapshotFails = undefined;

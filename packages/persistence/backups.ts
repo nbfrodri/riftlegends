@@ -16,7 +16,7 @@ import type {
 import { writeAtomic } from "./atomic";
 import { saveFailure } from "./failure";
 import { inspect, readMeta } from "./meta";
-import type { pinCopy } from "./snapshot";
+import { type pinCopy, writePaced } from "./snapshot";
 
 // The copies of a career (plan 28, #808), in `backups/<id>/`: one when the
 // game reaches a new month, the last 3 kept, and a safety copy before a build
@@ -38,72 +38,64 @@ const monthOf = (gameDate: string) =>
  * copy, named by that month: one command that crosses two months makes one
  * copy. A copy that fails goes to `onError`; if the disk is to blame,
  * `status` says why until a later one is written. The saved command stays.
- * Closing drops queued copies and suppresses errors from a running copy.
+ * Closing drops queued writes. A write already running can finish.
  */
 export function monthlyCopies(
 	dir: string,
 	pin: () => ReturnType<typeof pinCopy>,
 	gameDate: string,
 	onError: (error: unknown) => void,
+	previous = Promise.resolve(),
 ) {
 	let month = monthOf(gameDate);
-	let copying = Promise.resolve();
+	let copying = previous;
+	let beforeSave: (() => void) | undefined;
 	let pending = 0;
 	let failed: SaveFailure | null = null;
 	let closed = false;
 
-	/** Writes the copy of `to`; false if the career closed first. */
-	const copy = async (to: string, write: (path: string) => Promise<void>) => {
-		if (closed) return false;
+	const copy = async (to: string, bytes: Uint8Array) => {
 		mkdirSync(dir, { recursive: true });
-		await writeAtomic(join(dir, `month-${to}.sqlite`), write);
+		await writeAtomic(join(dir, `month-${to}.sqlite`), (path) =>
+			writePaced(path, bytes),
+		);
 		const months = readdirSync(dir)
 			.filter((name) => MONTHLY.test(name))
 			.sort();
 		for (const old of months.slice(0, -MONTHS_KEPT))
 			rmSync(join(dir, old), { force: true });
-		return true;
-	};
-
-	const capture = (to: string) => {
-		try {
-			const pinned = pin();
-			return async () => {
-				try {
-					return await copy(to, pinned.write);
-				} finally {
-					pinned.close();
-				}
-			};
-		} catch (error) {
-			// Report a failed pin through the same queue as a failed write.
-			return () => {
-				throw error;
-			};
-		}
 	};
 
 	return {
+		beforeSave: () => beforeSave?.(),
 		/** Call after a save is on disk, with the game date it saved. */
 		saved: (gameDate: string) => {
 			const reached = monthOf(gameDate);
 			if (!reached || reached === month) return;
 			month = reached;
 			pending++;
+			const pinned = pin();
+			beforeSave = pinned.beforeSave;
+			const result = pinned.result.then((snapshot) => {
+				if (beforeSave === pinned.beforeSave) beforeSave = undefined;
+				return snapshot;
+			});
 			copying = copying
-				.then(capture(reached))
-				.then(
-					(written) => {
-						if (written) failed = null;
-					},
-					(error: unknown) => {
-						if (closed) return;
-						// Only the disk's reasons reach the player (#1367). A busy
-						// career or an unknown error is logged and retried next month.
-						failed = saveFailure(error) ?? failed;
-						onError(error);
-					},
-				)
+				.then(async () => {
+					const publish = !closed;
+					const snapshot = await result;
+					if ("error" in snapshot) throw snapshot.error;
+					if (publish) {
+						await copy(reached, snapshot.bytes);
+						if (!closed) failed = null;
+					}
+				})
+				.catch((error: unknown) => {
+					// Only the disk's reasons reach the player (#1367). A busy
+					// career or an unknown error is logged and retried next month.
+					if (!closed) failed = saveFailure(error) ?? failed;
+					onError(error);
+				})
 				.finally(() => {
 					pending--;
 				});

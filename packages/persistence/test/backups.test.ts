@@ -17,6 +17,7 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
+import { snapshot } from "../snapshot";
 import {
 	add,
 	firstCareer,
@@ -101,6 +102,23 @@ const contents = (path: string) =>
 	);
 
 describe("monthly copies (B1)", () => {
+	it("serializes the pinned SQLite read after another connection saves", () => {
+		const { store, session } = created();
+		const pinned = play(store, session, "2026-01-30");
+		const reader = new DatabaseSync(file("c1"), { readOnly: true });
+		try {
+			reader.exec("BEGIN");
+			reader.prepare("SELECT id FROM meta").get();
+			play(store, pinned, "2026-01-31");
+			const copy = join(root(), "snapshot.sqlite");
+			writeFileSync(copy, reader.serialize());
+			expect(storedFacts(copy)).toHaveLength(pinned.position);
+		} finally {
+			reader.close();
+			store.close();
+		}
+	});
+
 	it("copies the career after the command that reaches a new month", async () => {
 		const { store, session } = created();
 		const next = play(store, session, "2026-01-15", "2026-01-31");
@@ -258,12 +276,12 @@ describe("monthly copies (B1)", () => {
 		const copies = monthlyCopies(
 			backups("c1"),
 			() => ({
-				write: async (path) => {
+				result: (async () => {
 					const answer = answers.shift() ?? "ok";
-					if (answer !== "ok") throw answer;
-					await real.copy(path);
-				},
-				close: () => {},
+					if (answer !== "ok") return { error: answer };
+					return { bytes: await snapshot(file("c1")) };
+				})(),
+				beforeSave: () => {},
 			}),
 			"2026-01-02",
 			(error) => errors.push(error),

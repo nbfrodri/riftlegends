@@ -1,57 +1,63 @@
-import { randomUUID } from "node:crypto";
 import { open } from "node:fs/promises";
-import { backup, DatabaseSync } from "node:sqlite";
 import { Worker } from "node:worker_threads";
 
-// #1200: copying a career without holding a command back. A copy
-// written in one go (SQLite's `backup()`, synced once at the end) left tens
-// of MB for the disk to write, and the next command's sync waited behind them.
-// Serialize off the core's thread, then write 1 MB at a time, syncing each
-// part before the next. The snapshot holds the career in memory meanwhile.
-
-/** Bytes per write of a copy; each is synced before the next. */
+// #1200: serialize off the core's thread, then write 1 MB at a time,
+// syncing each part before the next so saves do not wait behind the
+// whole copy's writes.
 const PART = 1024 * 1024;
 
-/**
- * How long the worker's connection waits for a lock on the career (ms), by
- * default. Past it the snapshot fails with SQLITE_BUSY. A monthly copy then
- * fails like any other: it goes to `onCopyError` and the next month copies
- * again; the core is not to blame, nor the disk, so the player is not told.
- * An export says the career could not be written, as a file another program
- * holds (#1406, #1160).
- */
+/** How long an export waits for a lock on the career (ms, #1406). */
 export const LOCK_TIMEOUT = 5_000;
 
-/**
- * The worker opens the database read-only, serializes it and transfers the
- * bytes. It is evaluated, so it needs no entry of its own in the app's build.
- */
+// Bound the next write's wait for the worker to start and pin the month.
+// Monthly readers use the same lock timeout; missing the pin drops the copy.
+const PIN_TIMEOUT = 100;
+
+/** The evaluated worker needs no entry of its own in the app's build. */
 const WORKER = `
 const { parentPort, workerData } = require("node:worker_threads");
 const { DatabaseSync } = require("node:sqlite");
-const db = new DatabaseSync(workerData.path, {
-	readOnly: true,
-	timeout: workerData.timeout,
-});
-let bytes;
-try {
-	bytes = db.serialize();
-} finally {
-	db.close();
+const { path, timeout, flag: pin } = workerData;
+function read() {
+	if (pin && Atomics.load(pin, 0) !== 0) return;
+	let db;
+	let bytes;
+	try {
+		db = new DatabaseSync(path, { readOnly: true, timeout });
+		if (pin) {
+			db.exec("BEGIN");
+			// BEGIN is deferred: the first read fixes the WAL view.
+			db.prepare("SELECT id FROM meta").get();
+			// A writer that timed out may already have abandoned this copy.
+			if (Atomics.compareExchange(pin, 0, 0, 1) !== 0) return;
+			Atomics.notify(pin, 0);
+		}
+		bytes = db.serialize();
+	} catch (error) {
+		if (pin) {
+			Atomics.store(pin, 0, 2);
+			Atomics.notify(pin, 0);
+		}
+		throw error;
+	} finally {
+		db?.close();
+	}
+	return bytes;
 }
-parentPort.postMessage(bytes, [bytes.buffer]);
+const bytes = read();
+if (bytes) parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
-/**
- * The career at `path` as its bytes, read off the core's thread. Also the
- * export's copy (#1406): SQLite's `backup()` in Node rejects with «not an
- * error» when its first step finds the career locked, and never waits.
- */
-export const snapshot = (path: string, timeout = LOCK_TIMEOUT) =>
+/** Reads the career off the core's thread, including for export (#1406). */
+export const snapshot = (
+	path: string,
+	timeout = LOCK_TIMEOUT,
+	flag?: Int32Array,
+) =>
 	new Promise<Uint8Array>((resolve, reject) => {
 		const worker = new Worker(WORKER, {
 			eval: true,
-			workerData: { path, timeout },
+			workerData: { path, timeout, flag },
 		});
 		worker.once("message", resolve);
 		worker.once("error", reject);
@@ -60,8 +66,8 @@ export const snapshot = (path: string, timeout = LOCK_TIMEOUT) =>
 		);
 	});
 
-/** Writes `bytes` to `path` a part at a time, each synced before the next. */
-async function writePaced(path: string, bytes: Uint8Array) {
+/** Writes the copy a part at a time, syncing each part before the next. */
+export async function writePaced(path: string, bytes: Uint8Array) {
 	const file = await open(path, "w");
 	try {
 		for (let at = 0; at < bytes.byteLength; at += PART) {
@@ -77,46 +83,29 @@ async function writePaced(path: string, bytes: Uint8Array) {
 	}
 }
 
-/** Copies the career at `career` to `path` without holding the core back. */
-export const copyPaced = async (career: string, path: string) =>
-	writePaced(path, await snapshot(career));
-
 /**
- * Pin the committed WAL view now (#1470). The caller can queue the copy and
- * must release the reader even if it drops the copy. A lock conflict fails
- * immediately so this step cannot hold a save waiting for a lock.
+ * Start reading immediately, even while an earlier copy writes. The next
+ * writer waits for the pin, and the worker releases it once it has the bytes.
  */
 export function pinCopy(career: string) {
-	const source = new DatabaseSync(career, { readOnly: true, timeout: 0 });
-	const close = () => {
-		if (source.isOpen) source.close();
+	const flag = new Int32Array(new SharedArrayBuffer(4));
+	let timedOut = false;
+	const busy = () =>
+		Object.assign(new Error("Timed out pinning the monthly backup"), {
+			code: "ERR_SQLITE_ERROR",
+			errcode: 5,
+		});
+	const result = snapshot(career, PIN_TIMEOUT, flag).then(
+		(bytes) => ({ bytes }),
+		(error: unknown) => ({ error: timedOut ? busy() : error }),
+	);
+	const beforeSave = () => {
+		if (
+			Atomics.load(flag, 0) === 0 &&
+			Atomics.wait(flag, 0, 0, PIN_TIMEOUT) === "timed-out" &&
+			Atomics.compareExchange(flag, 0, 0, 2) === 0
+		)
+			timedOut = true;
 	};
-	try {
-		source.exec("BEGIN");
-		// BEGIN is deferred: the first read fixes the WAL view.
-		source.prepare("SELECT id FROM meta").get();
-	} catch (error) {
-		close();
-		throw error;
-	}
-
-	return {
-		write: async (path: string) => {
-			// SQLite's thread-pool backup reads the pinned connection. A named
-			// in-memory database lets the serializer worker open the result
-			// without an intermediate disk write. Keep it open until then.
-			const uri = `file:rift-backup-${randomUUID()}?mode=memory&cache=shared`;
-			const memory = new DatabaseSync(uri);
-			let bytes: Uint8Array;
-			try {
-				await backup(source, uri);
-				close();
-				bytes = await snapshot(uri);
-			} finally {
-				memory.close();
-			}
-			await writePaced(path, bytes);
-		},
-		close,
-	};
+	return { beforeSave, result };
 }
