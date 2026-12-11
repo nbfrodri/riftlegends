@@ -60,17 +60,17 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 
 **Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las ejecuciones (muertes sin campeón que mate; 98 en 2026) están en `kills` y cuentan para zonas, invasiones y dives. Solo quedaría fuera una muerte sin posición, y en 2026 no hay ninguna (48.687 muertes, todas con posición).
 
-**Autores de cazadas y ganks (#1396, 11-12).** Del mismo resumen, sin descargar de nuevo (`pnpm data:timelines --offline --through 2026-12-06`), `variety` publica quién mata en las cazadas (`single.from14Killers`) y en los ganks (`gankKillers`), sin contar las ejecuciones:
+**Autores de cazadas, peleas y ganks (#1396, 11-12).** Del mismo resumen, sin descargar de nuevo (`pnpm data:timelines --offline --through 2026-12-06`), `variety` publica quién mata, sin contar las ejecuciones: en las cazadas (`single.from14Killers`), en las peleas (`fightKillers`: momentos de 2 o más muertes desde el 14:00) y en los ganks de cada línea (`gankKillers`):
 
-| Rol | Cazadas | Ganks |
-| --- | --- | --- |
-| Top | 18,1 % | 11,2 % |
-| Jungla | 22,4 % | 48,5 % |
-| Mid | 26,9 % | 16,9 % |
-| ADC | 28,0 % | 18,1 % |
-| Apoyo | 4,5 % | 5,3 % |
+| Rol | Cazadas | Peleas | Gank en top | Gank en mid | Gank en bot |
+| --- | --- | --- | --- | --- | --- |
+| Top | 18,1 % | 19,6 % | 33,2 % | 2,3 % | 2,3 % |
+| Jungla | 22,4 % | 19,1 % | 50,9 % | 50,3 % | 45,9 % |
+| Mid | 26,9 % | 24,3 % | 9,2 % | 36,1 % | 10,1 % |
+| ADC | 28,0 % | 33,1 % | 4,8 % | 6,3 % | 34,1 % |
+| Apoyo | 4,5 % | 3,9 % | 1,9 % | 5,0 % | 7,6 % |
 
-La cazada elige a su autor con esos pesos de las cazadas (decisión del usuario del 11-12), no con los pesos de bajas del equipo.
+Decisión del usuario del 11-12: cazadas, peleas y ganks eligen a su autor con estos pesos, multiplicados por el factor propio de cada jugador (tipo de campeón y atributos). Los duelos de línea siguen con los pesos de bajas del equipo (plan 08, R1).
 
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
