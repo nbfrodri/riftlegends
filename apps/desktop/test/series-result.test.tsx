@@ -462,10 +462,9 @@ test("all stats centres every numeric header and value, with the icons out of th
 		// The vision column is its icon alone, centred on its own.
 		if (head.querySelector(".sr-only")) continue;
 		for (const icon of head.querySelectorAll("svg, img"))
-			expect(
-				icon.parentElement?.className,
-				`${head.textContent} icon`,
-			).toMatch(/\babsolute\b/);
+			expect(icon.parentElement?.className, `${head.textContent} icon`).toMatch(
+				/\babsolute\b/,
+			);
 	}
 	const row = table.querySelector("tbody tr:nth-child(2)");
 	const cells = [...(row?.querySelectorAll("td") ?? [])];
