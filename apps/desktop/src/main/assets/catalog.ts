@@ -8,6 +8,7 @@ import {
 	maxAssetChampions,
 	sniffImageMime,
 } from "@rift-legends/contracts";
+import { minimapPath, riftElements } from "../../shared/rift-elements";
 
 export const dataDragon = "https://ddragon.leagueoflegends.com";
 export const communityDragon = "https://raw.communitydragon.org";
@@ -123,18 +124,25 @@ export function championSummaryFile(
 }
 
 // The Summoner's Rift minimap (map 11) of the catalog's patch, under the
-// match map (#876). 512×512; optional: without it the map draws its own ground.
+// match map (#876), and the rift of each elemental soul (#1310). 512×512
+// upstream, cached twice as large; optional: without them the map draws its
+// own ground or the base rift.
 const mapInfo = "game/assets/maps/info/map11";
-export const minimapPath = "map/summoners-rift.png";
-export function minimapFile(version: string): AssetFile {
-	return {
-		path: minimapPath,
-		url: new URL(
-			`/${version}/${mapInfo}/2dlevelminimap_base_baron1.png`,
-			communityDragon,
-		),
-		limit: maxImageBytes,
-	};
+/** The enlarged minimap: 1024×1024 RGBA, about 0.5 MB. */
+export const maxMinimapBytes = 4 * 1024 * 1024;
+/** Each minimap as downloaded, before the upscale writes it to `minimapPath`. */
+export function minimapFiles(version: string) {
+	return [undefined, ...riftElements].map((element) => ({
+		path: minimapPath(element),
+		file: {
+			path: `upstream/${minimapPath(element)}`,
+			url: new URL(
+				`/${version}/${mapInfo}/2dlevelminimap_${element ?? "base"}_baron1.png`,
+				communityDragon,
+			),
+			limit: maxImageBytes,
+		} satisfies AssetFile,
+	}));
 }
 
 export function portraitFile(
