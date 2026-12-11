@@ -45,6 +45,19 @@ export const DAMAGE_BY_LENGTH: Record<Role, number> = {
 };
 
 /**
+ * Pro damage to champions per minute by role (plan 08, K47, #1132):
+ * Leaguepedia, the 4,756 lines per role of six leagues in 2026,
+ * `damageToChampions × 60 / lengthSeconds`. [P10, P50, P90].
+ */
+export const PRO_DPM: Record<Role, readonly [number, number, number]> = {
+	top: [347, 590, 876],
+	jungle: [248, 428, 686],
+	mid: [410, 640, 935],
+	bot: [454, 732, 1104],
+	support: [112, 195, 334],
+};
+
+/**
  * Pro CS per minute (plan 08, K42, #1174): Leaguepedia, 4,756 lines per role
  * of six leagues, `CS × 60 / lengthSeconds`. [mean, P10, P90].
  */
