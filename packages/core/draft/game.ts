@@ -120,7 +120,29 @@ export const assignRoles = (
 ): Result<GameDraft> => {
 	const checked = check(game, team, "roles");
 	if (!checked.ok) return checked;
-	const { side } = checked.value;
+	return setRoles(game, checked.value.side, roles);
+};
+
+/**
+ * A team changes its roles after both have been assigned, before the game is
+ * played (#1283): same rules, without the turn.
+ */
+export const reassignRoles = (
+	game: GameDraft,
+	team: string,
+	roles: Roles,
+): Result<GameDraft> => {
+	if (turn(game)) return fail("wrong-action", { expected: "roles" });
+	const side = game.blue === team ? "blue" : game.red === team ? "red" : null;
+	if (!side) return fail("not-your-turn", { team });
+	return setRoles(game, side, roles);
+};
+
+const setRoles = (
+	game: GameDraft,
+	side: Side,
+	roles: Roles,
+): Result<GameDraft> => {
 	const assigned = new Set(Object.values(roles));
 	const picks = game.picks[side];
 	if (assigned.size !== picks.length || !picks.every((c) => assigned.has(c))) {
