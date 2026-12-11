@@ -269,6 +269,13 @@
 				"river": 1266,
 				"pit": 258,
 				"base": 618
+			},
+			"from14Killers": {
+				"top": 1304,
+				"jungle": 1613,
+				"mid": 1937,
+				"bot": 2017,
+				"support": 324
 			}
 		},
 		"ganks": {
@@ -277,6 +284,13 @@
 			"p10": 0,
 			"p50": 2,
 			"p90": 4
+		},
+		"gankKillers": {
+			"top": 367,
+			"jungle": 1590,
+			"mid": 553,
+			"bot": 593,
+			"support": 172
 		},
 		"plates": {
 			"perGame": {

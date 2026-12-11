@@ -118,14 +118,22 @@ function pickZone(kill: Kill): PickZone {
 	return ownJungle(kill) ? "own-jungle" : "enemy-jungle";
 }
 
+const noRoles = (): Record<Role, number> => ({
+	top: 0,
+	jungle: 0,
+	mid: 0,
+	bot: 0,
+	support: 0,
+});
+
+/** Adds the killer's role of `kill`; an execution (no champion) has none. */
+function countKiller(tally: Record<Role, number>, [, , killer]: Kill) {
+	if (killer > 0) tally[roleOf(killer)]++;
+}
+
 function singles(games: readonly GameDigest[]): Variety["single"] {
-	const from14Roles: Variety["single"]["from14Roles"] = {
-		top: 0,
-		jungle: 0,
-		mid: 0,
-		bot: 0,
-		support: 0,
-	};
+	const from14Roles = noRoles();
+	const from14Killers = noRoles();
 	const from14Zones: Variety["single"]["from14Zones"] = {
 		"lane-top": 0,
 		"lane-mid": 0,
@@ -152,6 +160,7 @@ function singles(games: readonly GameDigest[]): Variety["single"] {
 			);
 			if (!kill) continue;
 			from14Zones[pickZone(kill)]++;
+			countKiller(from14Killers, kill);
 		}
 	}
 	return {
@@ -159,6 +168,7 @@ function singles(games: readonly GameDigest[]): Variety["single"] {
 		from14: perGame(from14),
 		from14Roles,
 		from14Zones,
+		from14Killers,
 	};
 }
 
@@ -247,6 +257,10 @@ export function varietyAggregate(games: readonly GameDigest[]): Variety {
 		},
 		single: singles(games),
 		ganks: countOf(games, (game) => game.kills.filter(isGank).length),
+		gankKillers: games.reduce((tally, game) => {
+			for (const kill of game.kills.filter(isGank)) countKiller(tally, kill);
+			return tally;
+		}, noRoles()),
 		plates: plates(games),
 		grubs: grubs(games),
 		dives: dives(games),

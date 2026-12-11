@@ -173,8 +173,10 @@ const file = {
 				pit: 0,
 				base: 1,
 			},
+			from14Killers: { top: 2, jungle: 3, mid: 2, bot: 2, support: 1 },
 		},
 		ganks: perGame,
+		gankKillers: { top: 0, jungle: 2, mid: 1, bot: 0, support: 0 },
 		plates: { perGame, spans: [{ from: 0, plates100: 300 }] },
 		grubs: {
 			games: 3,

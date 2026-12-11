@@ -298,9 +298,13 @@ export const realTimelinesSchema = z
 				from14: perGame,
 				from14Roles: byKey(ROLES),
 				from14Zones: byKey(PICK_ZONES),
+				/** The picks' killers by role; an execution has none (#1396). */
+				from14Killers: byKey(ROLES),
 			}),
 			/** K65: laners killed in a lane before 14:00 with the other jungler in the kill. */
 			ganks: perGame,
+			/** The gank kills' killers by role (#1396). */
+			gankKillers: byKey(ROLES),
 			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
 			plates: z.strictObject({
 				perGame,
