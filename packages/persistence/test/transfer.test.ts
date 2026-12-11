@@ -22,7 +22,6 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
-import { exportCareer } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
 
 // Plan 28, #810: «Exportar» writes a consistent copy of a career where main's
@@ -108,6 +107,16 @@ const codeOf = async (run: () => unknown) => {
 		return (error as { code?: unknown }).code;
 	}
 	throw new Error("It did not throw");
+};
+
+/** Locks `c1` as a program holding it would, readers too; returns the release. */
+const lockCareer = () => {
+	const holder = new DatabaseSync(file("c1"));
+	holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
+	return () => {
+		holder.exec("COMMIT");
+		holder.close();
+	};
 };
 
 /** Exports `c1` of `careers` to a file outside the careers folder. */
@@ -200,20 +209,32 @@ describe("exporting a career (X1)", () => {
 	});
 
 	it("waits for a lock another connection holds on the career (#1406)", async () => {
-		saved();
-		// A lock that blocks readers too, as a program holding the file would.
-		const holder = new DatabaseSync(file("c1"));
-		holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
+		const careers = saved();
+		const release = lockCareer();
 		const to = join(outside(), "locked.rlcareer");
-		// Past the library's checks, which read the career before it.
-		const exporting = exportCareer(file("c1"), to);
+		// The lock is not damage: the export goes on and waits for it.
+		const exporting = careers.export("c1", to);
 		// Released well within the export's lock timeout.
-		setTimeout(() => {
-			holder.exec("COMMIT");
-			holder.close();
-		}, 50);
+		setTimeout(release, 50);
 		await exporting;
 		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
+	});
+
+	it("fails as a folder it cannot write when the lock outlasts its wait (#1406)", async () => {
+		saved();
+		const careers = careerLibrary(folder(), clock(), undefined, 20);
+		const release = lockCareer();
+		try {
+			await expect(
+				careers.export("c1", join(outside(), "locked.rlcareer")),
+			).rejects.toMatchObject({
+				code: "export-failed",
+				params: { reason: "read-only" },
+			});
+			expect(readdirSync(outside())).toEqual([]);
+		} finally {
+			release();
+		}
 	});
 
 	it("leaves no journal next to a closed career (#1406)", async () => {

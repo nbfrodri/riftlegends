@@ -22,13 +22,14 @@ import { writeAtomic } from "./atomic";
 import { inspect } from "./meta";
 import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
-import { snapshot } from "./snapshot";
+import { LOCK_TIMEOUT, snapshot } from "./snapshot";
 
 // Exporting and importing a career file (plan 28, #810, #981). The export is a
 // consistent copy of the career, a worker's snapshot that waits for a lock on
 // it (#1406), without the projections (a cache that opening the career
-// rebuilds) and gzipped. An imported file is the user's and nothing trusts it: it is copied first, and the copy is read only as
-// data, with its schema compared to the ones this build writes (X5).
+// rebuilds) and gzipped. An imported file is the user's and nothing trusts
+// it: it is copied first, and the copy is read only as data, with its schema
+// compared to the ones this build writes (X5).
 
 /** Larger files are not careers: a year of real content takes about 64 MB. */
 export const MAX_IMPORT_BYTES = 1024 ** 3;
@@ -45,13 +46,17 @@ const GZIP_MAGIC = [0x1f, 0x8b];
  * (#973), so a failed export never leaves half a file nor removes the one the
  * user chose to write over, nor any other file of that folder.
  */
-export async function exportCareer(path: string, to: string) {
+export async function exportCareer(
+	path: string,
+	to: string,
+	lockTimeout = LOCK_TIMEOUT,
+) {
 	await writeAtomic(to, async (part) => {
 		// The plain copy lives next to the temporary and goes away with it.
 		const plain = `${part}.plain`;
 		try {
 			try {
-				await writeFile(plain, await snapshot(path));
+				await writeFile(plain, await snapshot(path, lockTimeout));
 			} finally {
 				// The worker's read-only connection cannot remove the career's
 				// `-wal` and `-shm`; one that reads it and closes last does.
