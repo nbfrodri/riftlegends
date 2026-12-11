@@ -208,7 +208,9 @@ test("a steal can only award a pit objective and its actual buff to the opposing
 				);
 			}
 		}),
-		{ numRuns: 100, seed: 508, examples: [[117]] },
+		// Stolen barons are rare: seed 229 has one since the fight rhythm of
+		// #1465 moved the draws.
+		{ numRuns: 100, seed: 508, examples: [[117], [229]] },
 	);
 	expect(stolen).toBeGreaterThan(0);
 	expect(barons).toBeGreaterThan(0);

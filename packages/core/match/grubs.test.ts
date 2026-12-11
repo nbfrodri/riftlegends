@@ -3,11 +3,12 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
-import { OBJECTIVE_CONTESTS } from "./contests/objectives";
+import { OBJECTIVE_CONTESTS, objectiveContests } from "./contests/objectives";
 import { takeChance } from "./contests/structures";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
+import { TODAY } from "./schedule";
 import { createMatch, GRUBS, type MatchState, other } from "./state";
 
 const { rules } = fictionalMatchContent;
@@ -69,8 +70,11 @@ describe("void grubs (#361)", () => {
 	});
 
 	it("is contested only while the pit is up and the group is untaken", () => {
-		const grub = OBJECTIVE_CONTESTS.find((c) => c.id === 14);
-		if (!grub) throw new Error("no grub contest");
+		// The calendar of before E1 fights them every minute they are up; E1's
+		// draws some of those minutes (plan 45, #1395), never others.
+		const grub = objectiveContests(TODAY).find((c) => c.id === 14);
+		const drawn = OBJECTIVE_CONTESTS.find((c) => c.id === 14);
+		if (!grub || !drawn) throw new Error("no grub contest");
 		const start = createMatch(matchSetup());
 		const at = (minute: number, blue = 0, red = 0): MatchState => ({
 			...withGrubs(start, blue, red),
@@ -84,6 +88,8 @@ describe("void grubs (#361)", () => {
 		// Once the group is taken there is nothing left to contest.
 		expect(grub.due(at(9, 3, 0))).toBe(false);
 		expect(grub.due(at(9, 1, 2))).toBe(false);
+		for (const state of [at(8), at(16), at(9, 3, 0), at(9, 1, 2)])
+			expect(drawn.due(state)).toBe(false);
 	});
 
 	it("only help the team holding the stacks, and more stacks never hurt", () => {

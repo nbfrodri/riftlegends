@@ -8,8 +8,9 @@ import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import { type ChampionKind, killFactor } from "../champion-kind";
 import { matchSetup } from "../fixtures/setup";
+import { TODAY, VARIABLE } from "../schedule";
 import { createMatch, type MatchState } from "../state";
-import { LANE_CONTESTS } from "./lane";
+import { LANE_CONTESTS, laneContests } from "./lane";
 
 const base = lazy(() => ({ ...createMatch(matchSetup()), minute: 3 }));
 const SEEDS = 4000;
@@ -46,17 +47,19 @@ function killRate(state: MatchState, id: number) {
 }
 
 describe("R1 · a won lane ends in a kill as often as the winner's kind scores (#326)", () => {
-	// 25 % of won lanes end in a kill for a champion that scores like its role.
+	// The calendar's share of won lanes ends in a kill for a champion that
+	// scores like its role: 15 % since E1 (plan 45, #1395), 25 % before.
+	const solo = VARIABLE.soloKill / 100;
 	const neutral = lazy(() => killRate(withKind(null), 1));
 
 	it("a tank top kills less in lane and an assassin more, by the pro kill factor", () => {
 		const tank = killRate(withKind("tank"), 1).rate;
 		const assassin = killRate(withKind("assassin"), 1).rate;
-		expect(neutral().rate).toBeGreaterThan(23);
-		expect(neutral().rate).toBeLessThan(27);
+		expect(neutral().rate).toBeGreaterThan(solo - 2);
+		expect(neutral().rate).toBeLessThan(solo + 2);
 		expect(tank).toBeLessThan(neutral().rate);
 		expect(assassin).toBeGreaterThan(neutral().rate);
-		expect(tank).toBeCloseTo((25 * killFactor("top", "tank")) / 1000, -0.5);
+		expect(tank).toBeCloseTo((solo * killFactor("top", "tank")) / 1000, -0.5);
 	});
 
 	it("the mid lane follows its kind too; the bot lane, a pair, does not", () => {
@@ -175,7 +178,9 @@ describe("#1227 · a gank can take the loser's jungler", () => {
 			),
 		);
 		const died = new Map<number, Role[]>();
-		for (const contest of LANE_CONTESTS)
+		// The calendar of before E1 draws the lane per seed; E1's sets it per
+		// game and minute, so one state would gank a single lane (#1395).
+		for (const contest of laneContests(TODAY))
 			for (let seed = 0; seed < SEEDS; seed++) {
 				const rng = createRng(deriveSeed(seed, SCOPES.match, 1, 4, contest.id));
 				for (const event of contest.resolve(state(), rng, 30))
