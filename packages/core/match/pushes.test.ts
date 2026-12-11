@@ -228,6 +228,25 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(taken).toBeGreaterThan(0);
 	});
 
+	it("with the baron's buff, takes it against any number of defenders: the pros take a third of their first inhibitors with the buff five against five (K19)", () => {
+		let taken = 0;
+		for (let seed = 1; seed <= 150; seed++) {
+			const state = open(seed, ROLES.length, 30);
+			const { events } = playMinute(
+				{
+					...state,
+					blue: { ...state.blue, buffs: { ...state.blue.buffs, baron: 33 } },
+				},
+				STRUCTURE_CONTESTS,
+			);
+			taken += events.filter(
+				(e) => e.kind === "inhibitor" && e.side === "blue",
+			).length;
+		}
+		expect(taken).toBeGreaterThan(0);
+		expect(inhibitors(ROLES.length)).toBe(0);
+	});
+
 	it("takes none before the nexus can fall", () => {
 		expect(inhibitors(0, nexusFrom - 2)).toBe(0);
 		expect(inhibitors(0, nexusFrom - 1)).toBeGreaterThan(0);
