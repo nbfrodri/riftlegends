@@ -1,0 +1,101 @@
+name: Toolchain update
+
+# Dependabot does not cover the Node and pnpm pins of mise.toml and
+# package.json (#1446). Each Monday this opens or updates one pull request
+# with the latest Node 26.x and pnpm 12.x; a new major is the user's call.
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: toolchain-update
+  cancel-in-progress: false
+
+jobs:
+  # mise only runs here, with a read-only token.
+  versions:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      node: ${{ steps.latest.outputs.node }}
+      pnpm: ${{ steps.latest.outputs.pnpm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install: false
+      - name: Find the latest Node 26.x and pnpm 12.x
+        id: latest
+        run: |
+          echo "node=$(mise latest node@26)" >> "$GITHUB_OUTPUT"
+          echo "pnpm=$(mise latest pnpm@12)" >> "$GITHUB_OUTPUT"
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+
+  update:
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner's own Node: the script checks the versions it gets.
+      - name: Bump the pins
+        run: |
+          node scripts/toolchain-update.mjs --node "$NODE" --pnpm "$PNPM" \
+            > "$RUNNER_TEMP/bump.txt"
+          {
+            echo "Sube las herramientas dentro de su versión mayor (#1446):"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/bump.txt"
+            echo
+            echo "Lo abre \`toolchain-update.yml\`, que lanza el CI con \`workflow_dispatch\`."
+          } > "$RUNNER_TEMP/pr.md"
+        env:
+          NODE: ${{ needs.versions.outputs.node }}
+          PNPM: ${{ needs.versions.outputs.pnpm }}
+      # Same branch every week: an open PR with these versions keeps its
+      # commit, a newer version updates it, and with nothing left to bump the
+      # PR is closed and its branch deleted.
+      - name: Create, update or close the pull request
+        id: pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          base: ${{ github.event.repository.default_branch }}
+          branch: chore/toolchain-update
+          delete-branch: true
+          add-paths: |
+            mise.toml
+            package.json
+          commit-message: "chore: bump Node and pnpm within their majors"
+          title: "chore: bump Node and pnpm within their majors"
+          body-path: ${{ runner.temp }}/pr.md
+      # A push with `github.token` starts no workflow (#1071), but it may
+      # dispatch one: CI runs on the branch and its checks land on the PR.
+      # Only once per commit, so a rerun with the same versions does nothing.
+      # A failed or cancelled CI run is re-run from the Actions tab.
+      - name: Run CI on the pull request
+        if: steps.pr.outputs.pull-request-operation != 'closed' && steps.pr.outputs.pull-request-head-sha != ''
+        run: |
+          runs=$(gh run list --workflow ci.yml --commit "$HEAD_SHA" --json databaseId --jq length)
+          if [[ "$runs" == 0 ]]; then
+            gh workflow run ci.yml --ref "$BRANCH"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+          BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
