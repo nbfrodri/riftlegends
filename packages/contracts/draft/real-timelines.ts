@@ -116,17 +116,16 @@ const byKey = <const K extends readonly string[]>(keys: K) =>
 	);
 
 /**
- * Kills by the set of roles that assisted them, in the order of `ROLES`
- * joined by "+" ("jungle+support"; "none" if nobody), by the killer's role
- * (#1396).
+ * Kills by the set of roles that assisted them, by the killer's role: 16
+ * counts, where bit `i` of the index is the `i`-th of the other four roles in
+ * the order of `ROLES` (#1396).
  */
-const SET_KEY = new RegExp(
-	`^(none|(${ROLES.join("|")})(\\+(${ROLES.join("|")}))*)$`,
-);
+const sixteen = z.array(count).length(16);
 const assistSets = z.strictObject(
-	Object.fromEntries(
-		ROLES.map((role) => [role, z.record(z.string().regex(SET_KEY), count)]),
-	) as Record<(typeof ROLES)[number], z.ZodRecord<z.ZodString, typeof count>>,
+	Object.fromEntries(ROLES.map((role) => [role, sixteen])) as Record<
+		(typeof ROLES)[number],
+		typeof sixteen
+	>,
 );
 
 /** One count per role in each lane (#1396). */

@@ -132,14 +132,17 @@ function countKiller(tally: Record<Role, number>, [, , killer]: Kill) {
 	if (killer > 0) tally[roleOf(killer)]++;
 }
 
-/** Kills by the set of roles that assisted them ("jungle+support", "none"), by the killer's role (#1396). */
-type AssistSets = Record<Role, Record<string, number>>;
+/**
+ * Kills by the set of roles that assisted them, by the killer's role (#1396):
+ * 16 counts, where bit `i` of the index is the `i`-th of the other four roles.
+ */
+type AssistSets = Record<Role, number[]>;
 const noSets = (): AssistSets => ({
-	top: {},
-	jungle: {},
-	mid: {},
-	bot: {},
-	support: {},
+	top: Array.from({ length: 16 }, () => 0),
+	jungle: Array.from({ length: 16 }, () => 0),
+	mid: Array.from({ length: 16 }, () => 0),
+	bot: Array.from({ length: 16 }, () => 0),
+	support: Array.from({ length: 16 }, () => 0),
 });
 
 /** A player who died up to this many seconds before a kill can still assist it (the sim's `ASSIST_WINDOW`). */
@@ -165,10 +168,16 @@ function fullTeam(game: GameDigest, [second, , killer]: Kill) {
 function countAssistSet(sets: AssistSets, game: GameDigest, kill: Kill) {
 	const [, , killer, assists] = kill;
 	if (killer <= 0 || !fullTeam(game, kill)) return;
+	const role = roleOf(killer);
 	const helped = new Set(assists.map(roleOf));
-	const key = roles.filter((role) => helped.has(role)).join("+") || "none";
-	const mine = sets[roleOf(killer)];
-	mine[key] = (mine[key] ?? 0) + 1;
+	const index = roles
+		.filter((other) => other !== role)
+		.reduce(
+			(mask, other, bit) => (helped.has(other) ? mask + 2 ** bit : mask),
+			0,
+		);
+	const counts = sets[role];
+	counts[index] = (counts[index] ?? 0) + 1;
 }
 
 function singles(
