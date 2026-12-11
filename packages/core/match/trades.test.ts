@@ -10,9 +10,13 @@ import { ASSIST_WINDOW, FIGHT_CONTEST } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
 import { createMatch, type MatchState, other } from "./state";
 
-/** Both teams with these averages of aggression and positioning. */
-function styled(aggression: number, positioning: number): MatchState {
-	const base = { ...createMatch(matchSetup()), minute: 20 };
+/** Both teams with these averages of aggression and positioning, at `minute`. */
+function styled(
+	aggression: number,
+	positioning: number,
+	minute = 20,
+): MatchState {
+	const base = { ...createMatch(matchSetup()), minute };
 	const side = (s: Side) => ({
 		...base.context[s],
 		aggression,
@@ -24,14 +28,14 @@ function styled(aggression: number, positioning: number): MatchState {
 	};
 }
 
-/** The fights at 20:00 of `seeds` games, with the players of the side that lost. */
+/** The fights at `state`'s minute of `seeds` games, with the players of the side that lost. */
 function fightEvents(state: MatchState, seeds: number) {
 	const players = (s: Side) => new Set(Object.values(state.context[s].players));
 	const out: { event: ContestEvent; losers: Set<string> }[] = [];
 	for (let seed = 0; seed < seeds; seed++) {
 		const game = { ...state, context: { ...state.context, seed } };
 		const rng = createRng(
-			deriveSeed(seed, SCOPES.match, 1, 20, FIGHT_CONTEST.id),
+			deriveSeed(seed, SCOPES.match, 1, state.minute, FIGHT_CONTEST.id),
 		);
 		for (const event of FIGHT_CONTEST.resolve(game, rng, 30))
 			out.push({ event, losers: players(other(event.side)) });
@@ -168,4 +172,25 @@ it("a fight's kills are in order, and nobody kills or assists after falling (#14
 			fell.set(kill.victim, second);
 		}
 	}
+});
+
+it("before 14:00 a fight's score follows the pros' skirmishes off the lanes, even ones included (K20)", () => {
+	// `pro-plays.json`, `earlyTrades`: the fights of two or more deaths from
+	// 2:00 to 14:00 not all in a lane, by the loser's deaths and the winner's.
+	const drawn = fights(styled(CENTRE, CENTRE, 10), 12_000);
+	expect(drawn.every(({ lost, traded }) => lost + traded >= 2)).toBe(true);
+	const pro = plays.earlyTrades.flat().reduce((sum, n) => sum + n, 0);
+	plays.earlyTrades.slice(0, 3).forEach((row, index) => {
+		row.forEach((count, traded) => {
+			const n = drawn.filter(
+				(fight) => fight.lost === index + 1 && fight.traded === traded,
+			).length;
+			nearPro(
+				(n * 100) / drawn.length,
+				(count * 100) / pro,
+				drawn.length,
+				`lost ${index + 1}, traded ${traded}`,
+			);
+		});
+	});
 });
