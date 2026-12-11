@@ -1,4 +1,9 @@
-import { checkSavedCareer } from "@rift-legends/contracts";
+import {
+	checkSavedCareer,
+	competitionCommands,
+	competitionQueries,
+} from "@rift-legends/contracts";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { openSession } from "../server/dispatcher";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
@@ -167,6 +172,69 @@ describe("a saved career (P5, P6)", () => {
 	it("needs a career to save", () => {
 		expect(() => saveCareer(careerStateWith(noPackagedContent))).toThrow(
 			/career/,
+		);
+	});
+});
+
+describe("the ids a saved career keeps (#1359)", () => {
+	const game = midSeries(1);
+	const state = game.session().state;
+	const parsed = parseCareer({
+		content: careerContent(state),
+		...saveCareer(state),
+	});
+	const [played] = parsed.records.values();
+
+	/** Whether the career still opens with one more record of these ids. */
+	const opensWith = (series: string, stage: string) =>
+		checkSavedCareer({
+			...parsed,
+			records: new Map([
+				...parsed.records,
+				[series, { ...(played as object), id: series, stage }],
+			]),
+		}) !== undefined;
+
+	// Short ids, the strings around each limit, and any other string.
+	const anyId = fc.oneof(
+		fc.string({ minLength: 1, maxLength: 8 }),
+		fc.integer({ min: 1, max: 300 }).map((length) => "s".repeat(length)),
+		fc.string({ maxLength: 300 }),
+	);
+
+	it("can ask for every series it opens with", () => {
+		fc.assert(
+			fc.property(anyId, (series) => {
+				fc.pre(opensWith(series, "regular"));
+				const { kinds: commands } = competitionCommands;
+				const { kinds: queries } = competitionQueries;
+				const asked = [
+					commands["season.playSeries"].safeParse({ series }),
+					commands["season.simulateSeries"].safeParse({ series }),
+					queries["competition.pickRecords"].safeParse({ series }),
+					queries["season.seriesSummary"].safeParse({ series }),
+					queries["season.matchView"].safeParse({ series, game: 0 }),
+				];
+				expect(asked.map(({ success }) => success)).not.toContain(false);
+			}),
+		);
+	});
+
+	it("can ask for every stage it opens with", () => {
+		fc.assert(
+			fc.property(anyId, (stage) => {
+				fc.pre(opensWith("extra", stage));
+				const { kinds: queries } = competitionQueries;
+				const asked = [
+					"competition.standings",
+					"competition.bracket",
+					"competition.draw",
+				] as const;
+				for (const kind of asked) {
+					const params = { competition: "rift-league", stage };
+					expect(queries[kind].safeParse(params).success).toBe(true);
+				}
+			}),
 		);
 	});
 });
