@@ -74,6 +74,23 @@ async function expectNoScroll(...containers: Locator[]) {
 	}
 }
 
+/** In each round header the name and its Bo do not touch (#1294). */
+async function expectRoundTitlesApartFromBo(bracket: Locator) {
+	const gaps = await bracket
+		.locator("[data-round-header]")
+		.evaluateAll((heads) =>
+			heads.map((head) => {
+				const [name, bo] = [
+					head.firstElementChild,
+					head.querySelector("[data-best-of]"),
+				].map((el) => el?.getBoundingClientRect());
+				return name && bo ? bo.left - name.right : Number.NaN;
+			}),
+		);
+	expect(gaps.length).toBeGreaterThan(0);
+	for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8);
+}
+
 /** No series card or champion box covers another. */
 async function expectNoOverlap(bracket: Locator) {
 	const boxes = await bracket
@@ -218,6 +235,7 @@ for (const [width, height] of SIZES) {
 				cards.map((card) => card.getBoundingClientRect().width),
 			);
 		expect(new Set(cardWidths)).toEqual(new Set([168]));
+		await expectRoundTitlesApartFromBo(bracket);
 		await expect(
 			page.getByRole("button", { name: "Ver sorteo", exact: true }),
 		).toBeVisible();
