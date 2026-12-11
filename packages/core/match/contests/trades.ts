@@ -29,7 +29,7 @@ export function exchangeChance(aggression: number, positioning: number) {
  * The average aggression and positioning of the 270 starters of the real
  * content (72.5 and 72.1): two such teams trade as the pro table says.
  */
-export const STYLE_CENTRE = 72;
+const STYLE_CENTRE = 72;
 const CENTRE_CHANCE = exchangeChance(2 * STYLE_CENTRE, STYLE_CENTRE);
 
 /**
