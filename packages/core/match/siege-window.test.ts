@@ -351,6 +351,7 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 	it("takes none before the nexus can fall, with nobody defending", () => {
 		const { nexusFrom } = content.conversion;
 		expect(kinds(open(0, nexusFrom - 1))).toEqual([]);
-		expect(kinds(open(0, nexusFrom))).toContain("inhibitor");
+		// Before 25:00 a side goes for its first one as often as the pros (K19).
+		expect(kinds(open(0, 26))).toContain("inhibitor");
 	});
 });

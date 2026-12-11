@@ -1,6 +1,13 @@
 import type { Side } from "@rift-legends/contracts";
+import plays from "../../content/real/pro-plays.json";
+import { min } from "../../math";
+import { idiv } from "../../math/int";
+import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
+import { deriveSeed } from "../../rng/seeds";
+import { createRng } from "../../rng/streams";
 import { upAt } from "../presence";
 import { inhibitorDown, type MatchState, other } from "../state";
+import { roll } from "./contest";
 
 /**
  * How far a push or a window of `side` can go at a second of the game,
@@ -31,7 +38,9 @@ const LEAD = 2;
  * more, and so does the nexus with the baron's buff (C1), but only to a side
  * that has a lead of two players: five against three. With the baron's buff
  * a first inhibitor falls against any number: the pros take a third of those
- * five against five (K19). With one inhibitor down already, the base is open
+ * five against five (K19). Before 25:00 a side goes for its first one only
+ * as often as the pros (`firstInhibitorChance`). With one inhibitor down
+ * already, the base is open
  * and the rest fall as they come.
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
@@ -48,14 +57,58 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 	const { closeWithUp } = state.context.rules.conversion;
 	const buffed = state[side].buffs.baron > state.minute + 1;
 	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
+	const first =
+		defenders <= closes || (ahead && defenders <= closeWithUp + 1) || buffed;
 	return {
 		closing: defenders <= closes,
 		pressing:
-			defenders <= closes ||
-			(ahead && defenders <= closeWithUp + 1) ||
-			buffed ||
-			inhibitorDown(state[rival], at),
+			inhibitorDown(state[rival], at) ||
+			(first && goesForInhibitor(state, side)),
 	};
+}
+
+const SCALE = 10_000;
+/** The minutes of the pros' first inhibitors: 20:00 to 29:59; from 25:00 nothing holds them. */
+const FROM_MINUTE = 20;
+const FREE_FROM = 5;
+
+/**
+ * Chance, per 10,000, that a side goes for its first inhibitor in minute
+ * `minute` of the game (K19): before 25:00, the pros' first inhibitors per
+ * second played in that minute over their rate from 25:00 to 29:59. It holds
+ * back the early ones (a pro team takes 11 % of its first inhibitors before
+ * 25:00).
+ */
+export function firstInhibitorChance(minute: number): number {
+	const index = minute - 1 - FROM_MINUTE;
+	const { taken, seconds } = plays.firstInhibitorMinutes;
+	if (index >= FREE_FROM) return SCALE;
+	if (index < 0) return 0;
+	const sum = (values: readonly number[]) =>
+		values.slice(FREE_FROM).reduce((all, n) => all + n, 0);
+	const rate = idiv(
+		(taken[index] as number) * sum(seconds) * SCALE,
+		(seconds[index] as number) * sum(taken),
+	);
+	return min(rate, SCALE);
+}
+
+/** Whether `side` goes for its first inhibitor this minute: one draw per side and minute (K19). */
+function goesForInhibitor(state: MatchState, side: Side) {
+	const chance = firstInhibitorChance(state.minute);
+	if (chance >= SCALE) return true;
+	const { seed, game } = state.context;
+	const rng = createRng(
+		deriveSeed(
+			seed,
+			SCOPES.match,
+			game,
+			state.minute,
+			CONTEST_IDS.firstInhibitor,
+			side === "blue" ? 0 : 1,
+		),
+	);
+	return roll(rng, chance);
 }
 
 /**

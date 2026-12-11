@@ -61,4 +61,6 @@ export const CONTEST_IDS = {
 	fightTrade: 53,
 	/** Plan 45 (#1467): whether the winner's deaths come first, between or last. */
 	fightOrder: 54,
+	/** K19: whether a side goes for its first inhibitor in a minute before 25:00. */
+	firstInhibitor: 55,
 } as const;

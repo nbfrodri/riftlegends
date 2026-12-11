@@ -34,6 +34,7 @@ describe("CONTEST_IDS", () => {
 			conversionDelay: 52,
 			fightTrade: 53,
 			fightOrder: 54,
+			firstInhibitor: 55,
 		});
 	});
 
@@ -47,6 +48,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.conversionDelay,
 			CONTEST_IDS.fightTrade,
 			CONTEST_IDS.fightOrder,
+			CONTEST_IDS.firstInhibitor,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(
