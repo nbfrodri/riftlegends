@@ -91,6 +91,8 @@ const slow: Record<string, string[]> = {
 		...realCoreScreens,
 		// Imports the renderer's entry and its providers, cold (#852, #940).
 		"apps/desktop/test/startup.test.tsx",
+		// Imports the router cold in each test, for a fresh music player (#1326).
+		"apps/desktop/test/music-start.test.tsx",
 	],
 };
 
