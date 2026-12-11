@@ -116,7 +116,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 19 | #915 | Torres del nexo abiertas con un inhibidor caído | #912 |
 | 20 | #918 | Calibrar el backdoor | #915, #916, #917 |
 | 21 | #362 | Buffs de objetivos | — |
-| 22 | #363 | El lado favorece sus objetivos | — |
+| 22 | #363 | Hecho (10-12). El lado favorece sus objetivos: el azul, larvas y heraldo; el rojo, el dragón, como en el pro | — |
 | 23 | #357 | Calibrar la mezcla de jugadas y los totales | #354, #356 |
 | 24 | #540 | Calibrar K23–K27 | #523 |
 | 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
