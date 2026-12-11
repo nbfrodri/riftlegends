@@ -138,6 +138,7 @@ const kill = (
 	timestamp: ms(second),
 	killerId,
 	victimId,
+	position: { x: 7400, y: 7400 },
 	...(assistingParticipantIds ? { assistingParticipantIds } : {}),
 });
 
@@ -148,9 +149,9 @@ test("D4: pauses change nothing", () => {
 		...events,
 		{ type: "PAUSE_START", timestamp: ms(450), realTimestamp: 1 },
 	];
-	expect(digestTimeline(timeline(20, paused))).toEqual(
-		digestTimeline(timeline(20, events)),
-	);
+	const digest = digestTimeline(timeline(20, events));
+	expect(digest.kills.map(([second]) => second)).toEqual([300, 400]);
+	expect(digestTimeline(timeline(20, paused))).toEqual(digest);
 });
 
 test("the detail keeps no names or ids", () => {
