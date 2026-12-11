@@ -145,9 +145,10 @@ test("E1: plays a Bo5 against the AI from setup to the series result", async ({
 	await playQuickDraftBo5(electronApp, appWindow, async (screen) => {
 		const flags = appWindow.getByRole("img", { name: "Reino Unido" });
 		if (screen === "draft") {
-			// No player is selected until a click (04-12): open the first one's card.
+			// No player is selected until a click (04-12): open the first one's
+			// card. Forge's players are British; its side is the AI's choice.
 			await appWindow
-				.getByRole("region", { name: /^Lado azul/ })
+				.getByRole("region", { name: /^Lado (azul|rojo) Forge$/ })
 				.getByRole("button", { pressed: false })
 				.first()
 				.click();

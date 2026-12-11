@@ -161,7 +161,8 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 				item.identity +
 				item.fearless +
 				firstPick +
-				lastPick;
+				lastPick +
+				item.sideObjectives;
 			if (
 				total > bestTotal ||
 				(total === bestTotal && (best === undefined || item.champion < best))
