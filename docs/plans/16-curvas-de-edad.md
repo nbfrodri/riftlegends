@@ -1,8 +1,8 @@
 # Plan 16: curvas de edad por grupo de atributos
 
-- **Estado:** borrador, pendiente de las [preguntas al usuario](#9-preguntas-para-el-usuario). Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
+- **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Troceado en #1430–#1435. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
 - **Fase:** 6. Es la primera parte del plan 16 (jugadores, evolución y regens); regens, retiradas y forma irán en otras secciones de este plan.
-- **Depende de:** [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (fecha de nacimiento y nivel), [plan 14](14-carrera.md) (pretemporada y «Continuar»), [plan 05](05-rng-determinismo.md) (semillas y punto fijo) y la segunda temporada de la carrera (Fase 6, sin issue aún).
+- **Depende de:** [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (fecha de nacimiento y nivel), [plan 14](14-carrera.md) (pretemporada y «Continuar»), [plan 05](05-rng-determinismo.md) (semillas y punto fijo) y la segunda temporada de la carrera ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 
 ## 1. Objetivo y alcance
 
@@ -195,16 +195,16 @@ El nivel no se recalcula de cero (el del pipeline lleva un término de carrera q
 - **Ficha:** icono junto a cada atributo cambiado en la última pretemporada, con el tooltip Caja de causas; en la cabecera, la etapa por grupo en palabras («aún mejorando», «en su mejor momento», «bajando poco a poco», «subiendo»).
 - **Pico propio oculto** ([P4](#9-preguntas-para-el-usuario)): la etapa usa la curva sin el pico propio; el informe anual deja ver si un jugador es precoz o tardío.
 
-## 7. Troceado propuesto (tras aprobar)
+## 7. Troceado
 
 | # | Issue | Cierra |
 | --- | --- | --- |
-| 1 | `feat(contracts)`: grupos de edad, curvas y pesos del nivel en contratos; el pipeline los usa sin cambiar ningún byte | E10 |
-| 2 | `feat(core)`: evolución anual pura (curva, pico propio, ética, techo, restos, enganche del entrenamiento, nivel) | E1–E9 |
-| 3 | `feat(career)`: aplicar en la pretemporada, hecho, estado y reabrir; depende de la segunda temporada | E11–E15 |
-| 4 | `feat(persistence)`: migración de carreras | E16 |
-| 5 | `feat(desktop)`: informe de pretemporada, iconos, tooltip y etapa en la ficha; guía `evolucion.md` | E17, E18 |
-| 6 | `test(calibration)`: bandas A1–A6 en el grupo lento y ajuste de la tabla | A1–A6 |
+| 1 | #1430 `feat(contracts)`: grupos de edad, curvas y pesos del nivel en contratos; el pipeline los usa sin cambiar ningún byte | E10 |
+| 2 | #1431 `feat(core)`: evolución anual pura (curva, pico propio, ética, techo, restos, enganche del entrenamiento, nivel) | E1–E9 |
+| 3 | #1432 `feat(career)`: aplicar en la pretemporada, hecho, estado y reabrir; depende de la segunda temporada (#1429) | E11–E15 |
+| 4 | #1433 `feat(persistence)`: migración de carreras | E16 |
+| 5 | #1434 `feat(desktop)`: informe de pretemporada, iconos, tooltip y etapa en la ficha; guía `evolucion.md` | E17, E18 |
+| 6 | #1435 `test(calibration)`: bandas A1–A6 en el grupo lento y ajuste de la tabla | A1–A6 |
 
 ## 8. Riesgos
 
@@ -226,3 +226,16 @@ El nivel no se recalcula de cero (el del pipeline lleva un término de carrera q
 | P6 | ¿Azar en la evolución anual? | **A.** Ninguno: la variedad sale del pico propio y la ética. **B.** Ruido pequeño (±0,5 por grupo y año) con su flujo | **A**: más fácil de explicar en el tooltip y de probar; el azar ya llega con forma y regens |
 | P7 | ¿Potencial oculto ya en este plan? | **A.** No: solo techo decreciente; el potencial llega con los regens. **B.** Sí: techo propio por jugador, que limita la subida | **A**: los jugadores reales ya están cerca de su nivel; el potencial importa sobre todo en los regens |
 | P8 | ¿Retiradas en este plan? | **A.** No: van con los regens, que las reponen. **B.** Sí, una probabilidad por edad y rol | **A**: sin regens, las retiradas vacían las plantillas |
+
+## 10. Decisiones del usuario (11-12-2026)
+
+Todas las recomendaciones de §9, aprobadas por el usuario. P7 y P8 se le enseñaron dentro del plan, sin objeciones.
+
+| # | Decisión |
+| --- | --- |
+| D1 | Los grupos de §4: Gestión de oleadas y Peleas en Línea; Roaming y Versatilidad en Lectura; Concentración y Trabajo en equipo en Veteranía |
+| D2 | La evolución se aplica una vez al año, en la pretemporada, sin azar |
+| D3 | El pico propio es de la carrera: sale de su semilla, así que cambia entre carreras |
+| D4 | El pico propio está oculto: se intuye por el informe anual y lo revelará el staff (plan 29) |
+| D5 | Support, +1 año en todos los grupos; el resto de roles, sin ajuste |
+| D6 | Sin potencial oculto ni retiradas en este plan: llegan con los regens |
