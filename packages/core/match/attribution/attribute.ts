@@ -4,6 +4,7 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
+import { KILL_BASE } from "./weights";
 
 /** What kind of exchange a kill came from, which bounds who can take part. */
 export type Engagement =
@@ -32,20 +33,49 @@ const COUNTS = {
 	hunt: { first: 1, weights: [4, 96] },
 	teamfight: { first: 2, weights: [0, 8, 92] },
 } as const;
+type ByRole = Readonly<Record<Role, number>>;
+
 /**
- * Who scores a hunt, by role: the pro killers of the single deaths from 14:00
- * (E0, the 1,721 timelines of 2026, `variety.single.from14Killers`; #1396).
- * A hunt picks its author by role alone, not by the team's kill weights.
+ * Who scores each kind of play, by role: the pro killers of the 1,721
+ * timelines of 2026 (E0, `timelines.json`, `variety`; #1396). Hunts are the
+ * single deaths from 14:00 (`single.from14Killers`), fights the moments of two
+ * or more deaths from 14:00 (`fightKillers`) and ganks the gank kills in each
+ * lane (`gankKillers`). Executions do not count.
  */
-const HUNT_KILLERS: Readonly<Record<Role, number>> = {
+const HUNT_KILLERS: ByRole = {
 	top: 1304,
 	jungle: 1613,
 	mid: 1937,
 	bot: 2017,
 	support: 324,
 };
-/** Gankers score twice as often as the laner they visit. */
-const GANKER = 1;
+const FIGHT_KILLERS: ByRole = {
+	top: 5869,
+	jungle: 5695,
+	mid: 7253,
+	bot: 9901,
+	support: 1166,
+};
+const GANK_KILLERS: Readonly<Record<Lane, ByRole>> = {
+	top: { top: 314, jungle: 481, mid: 87, bot: 45, support: 18 },
+	mid: { top: 20, jungle: 446, mid: 320, bot: 56, support: 44 },
+	bot: { top: 33, jungle: 663, mid: 146, bot: 492, support: 110 },
+};
+
+/** The pro killers of a play, or none for a lane's own duel or duo. */
+function proKillers(engagement: Engagement): ByRole | undefined {
+	switch (engagement.kind) {
+		case "hunt":
+			return HUNT_KILLERS;
+		case "skirmish":
+		case "teamfight":
+			return FIGHT_KILLERS;
+		case "gank":
+			return GANK_KILLERS[engagement.lane];
+		default:
+			return undefined;
+	}
+}
 
 function local(engagement: Engagement): readonly Role[] {
 	switch (engagement.kind) {
@@ -110,10 +140,13 @@ export function attribute(
 		),
 	);
 	const gank = engagement.kind === "gank";
+	// The pros' killers of the play by role, times each player's own factor
+	// (his champion's kind and attributes, the kill weight over its role base).
+	const pro = proKillers(engagement);
 	const author = draw(rng, roles, (role) =>
-		engagement.kind === "hunt"
-			? HUNT_KILLERS[role]
-			: weights[role].kill * (gank && role === "jungle" ? GANKER : 1),
+		pro
+			? (pro[role] * weights[role].kill) / KILL_BASE[role]
+			: weights[role].kill,
 	);
 	const counts = COUNTS[engagement.kind];
 	const asked = counts.first + weighted(rng, [...counts.weights]);
