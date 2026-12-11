@@ -9,6 +9,7 @@ import { TeamCrest } from "../draft/team-crest";
 import { CauseTags } from "./cause-tags";
 import { panelTitle } from "./classes";
 import type { EventPlayer } from "./event-player";
+import { EventTitle } from "./event-title";
 import { FightKills } from "./fight-kills";
 import { takenAfter, eventSecond as when } from "./fight-phases";
 import { wording } from "./kill-line";
@@ -72,7 +73,7 @@ const EventRow = memo(function EventRow({
 				</p>
 				<h3 className="my-0.5 flex items-center gap-1.5 font-bold text-[16px]">
 					{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
-					{t(`draft.match.kind.${event.kind}`)}
+					<EventTitle event={event} />
 				</h3>
 				{event.steal && (
 					<StealNote steal={event.steal} players={players} variant={variant} />
