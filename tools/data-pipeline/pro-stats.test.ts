@@ -1,3 +1,4 @@
+import { statSums, teamStatSums } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
 import {
@@ -300,46 +301,6 @@ test("D10: the pro ward split per vision point and the GD@15 spread, per role", 
 
 // Review of #1344.
 
-/** The sums of #1340 (`statSums`, `teamStatSums`): parts never exceed their whole. */
-const playerLimits = [
-	["wins", "games"],
-	["detailedGames", "games"],
-	["detailedSeconds", "seconds"],
-	["csGames", "games"],
-	["csSeconds", "seconds"],
-	["games10", "detailedGames"],
-	["games15", "games10"],
-] as const;
-const teamLimits = [
-	["wins", "games"],
-	["detailedGames", "games"],
-	["dragonGames", "games"],
-	["firstBloods", "detailedGames"],
-	["firstTowers", "detailedGames"],
-	["firstDragons", "detailedGames"],
-	["heralds", "detailedGames"],
-	["firstBarons", "detailedGames"],
-] as const;
-const signed = /^(goldDiff|csDiff|xpDiff)/;
-function broken(
-	row: Record<string, unknown>,
-	limits: readonly (readonly [string, string])[],
-	labels: readonly string[],
-) {
-	const problems = Object.entries(row)
-		.filter(([key]) => !labels.includes(key))
-		.filter(
-			([key, value]) =>
-				!Number.isSafeInteger(value) ||
-				(!signed.test(key) && (value as number) < 0),
-		)
-		.map(([key]) => key);
-	for (const [part, whole] of limits)
-		if ((row[part] as number) > (row[whole] as number))
-			problems.push(`${part} > ${whole}`);
-	return problems;
-}
-
 /** Distinct CS per role, so a side's order can be told from its CS. */
 const csOf = { top: 250, jungle: 180, mid: 270, bot: 320, support: 40 };
 const distinct = roles.flatMap((role) => [
@@ -464,12 +425,10 @@ test("I3: every row keeps the invariants of StatSums and TeamStatSums", () => {
 		}),
 	];
 	for (const { players, teams } of results) {
-		for (const row of players)
-			expect(broken(row, playerLimits, ["league", "player", "role"])).toEqual(
-				[],
-			);
-		for (const row of teams)
-			expect(broken(row, teamLimits, ["league", "team"])).toEqual([]);
+		for (const { league, player, role, ...sums } of players)
+			expect(statSums.safeParse(sums).error).toBeUndefined();
+		for (const { league, team, ...sums } of teams)
+			expect(teamStatSums.safeParse(sums).error).toBeUndefined();
 	}
 });
 
