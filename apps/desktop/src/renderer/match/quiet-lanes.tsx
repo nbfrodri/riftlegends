@@ -83,10 +83,11 @@ export function QuietLanesRow({ lanes }: { lanes: readonly MatchEvent[] }) {
 	);
 }
 
-/** «Took 2 plates» on a lane row that took some (plan 45, #1395). */
+/** «Took 2 plates» on a lane or siege row that took some (plan 45, #1395, #1397). */
 export function PlatesNote({ event }: { event: MatchEvent }) {
 	const { t } = useTranslation();
 	const count = event.plates?.[event.side] ?? 0;
-	if (event.kind !== "lane" || count === 0) return null;
+	if ((event.kind !== "lane" && event.kind !== "siege") || count === 0)
+		return null;
 	return <p className="text-muted">{t("draft.match.plates", { count })}</p>;
 }
