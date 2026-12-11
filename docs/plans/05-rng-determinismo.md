@@ -109,9 +109,23 @@
   | `competition-stage` | 92,25 % | 1.202 | 42 | 59 | 2 h 10 min |
   | `support` | **15,38 %** | 465 | 31 | 2.528 | 2 h 04 min |
 
-  Tras esta medida, los trozos de `match` se partieron en dos.
+  Tras esta medida, los trozos de `match` se partieron en dos. Medidos el 11-12 con el código de `main` de ese día ([run 48768799977](https://github.com/nbfrodri/riftlegends/actions/runs/48768799977)), todos caben con margen en las 6 h:
 
-  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420). Con sus tests (11-12, run [48781338468](https://github.com/nbfrodri/riftlegends/actions/runs/48781338468)): `calibration-match` pasa del 22,21 % (sin tests unitarios) al **74,50 %** `calibration` saca 79,49 % (sin los tests de `calibration/report.ts`, que llegan con este cambio) y `support` sin la calibración, 90,96 %. Los tres juntos: 78,2 %.
+  | Trozo | Puntuación | Detectados | Supervivientes | Sin cubrir | Duración |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | `match-a-economy` | 99,77 % | 440 | 1 | 0 | 2 h 00 min |
+  | `match-events` | 89,63 % | 242 | 28 | 0 | 1 h 33 min |
+  | `match-f-l` | 97,26 % | 320 | 6 | 3 | 1 h 33 min |
+  | `match-m-o` | 98,48 % | 388 | 4 | 2 | 1 h 33 min |
+  | `match-p` | 96,50 % | 635 | 12 | 11 | 3 h 05 min |
+  | `match-q-sp` | 97,54 % | 397 | 7 | 3 | 2 h 24 min |
+  | `match-st-z` | 99,72 % | 355 | 1 | 0 | 3 h 11 min |
+  | `match-contests-a-f` | 98,92 % | 639 | 1 | 6 | 2 h 54 min |
+  | `match-contests-g-z` | 99,64 % | 560 | 0 | 2 | 1 h 40 min |
+  | `match-identities` | 96,79 % | 302 | 9 | 1 | 2 h 03 min |
+  | `match-composition` | 96,64 % | 403 | 12 | 2 | 56 min |
+
+  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420). Con sus tests (11-12, run [48781338468](https://github.com/nbfrodri/riftlegends/actions/runs/48781338468)): `calibration-match` pasa del 22,21 % (sin tests unitarios) al **74,50 %** `calibration` saca **91,39 %** y `support` sin la calibración, **90,96 %** (run [48779311958](https://github.com/nbfrodri/riftlegends/actions/runs/48779311958)). Los tres juntos: **80,13 %**.
 
 - **Cómo se midió el núcleo el 28-11 (#650):**
   - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.
