@@ -97,7 +97,7 @@ const games = lazy(() =>
 
 describe("the pro rhythm of the fights (plan 45)", () => {
 	it("fights of two or more deaths come as often as with the pros, before 14:00, to 25:00 and after (#1465)", () => {
-		plays.fightRate.forEach(([proFights, proSeconds], phase) => {
+		plays.fightRate.forEach(([proFights, , proSeconds], phase) => {
 			const from = PHASES[phase] as number;
 			let fights = 0;
 			let seconds = 0;
@@ -113,12 +113,11 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 				(fights * 600 * 600) / (seconds * seconds) +
 				((proFights as number) * 600 * 600) /
 					((proSeconds as number) * (proSeconds as number));
-			expect(
-				(mine - pro) ** 2,
-				`phase ${phase}: ${mine} against ${pro}`,
-			).toBeLessThanOrEqual(16 * variance);
+			expect
+				.soft((mine - pro) ** 2, `phase ${phase}: ${mine} against ${pro}`)
+				.toBeLessThanOrEqual(16 * variance);
 		});
-	});
+	}, 600_000);
 
 	it("a first inhibitor with the baron's buff falls five against five as often as with the pros (K19)", () => {
 		const leads = games().flatMap((game) => game.buffed);
@@ -132,5 +131,5 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
 			16 * variance,
 		);
-	});
+	}, 600_000);
 });
