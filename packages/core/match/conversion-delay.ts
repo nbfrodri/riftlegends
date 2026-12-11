@@ -1,5 +1,5 @@
 import type { MatchEvent } from "@rift-legends/contracts";
-import timelines from "../content/real/timelines.json";
+import plays from "../content/real/pro-plays.json";
 import { min } from "../math";
 import { weighted } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
@@ -9,9 +9,9 @@ import { createRng } from "../rng/streams";
 /**
  * Of the pro fights won by 1, 2 and 3 or more that the winner converted, the
  * seconds from the last death to his first objective: index 0 is 1 s
- * (`timelines.json`, K20 `delays`; #1396).
+ * (`pro-plays.json`, `conversionDelays`; #1396).
  */
-const DELAYS = timelines.bands.k20.map((band) => band.delays);
+const DELAYS = plays.conversionDelays;
 
 /**
  * Seconds from the last kill of a won fight to the first attempt of its

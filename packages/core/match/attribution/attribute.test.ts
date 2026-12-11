@@ -147,21 +147,9 @@ describe("authors by the pro killers' role (#1396)", () => {
 			["hunt", { kind: "hunt" }, killers.hunt],
 			["skirmish", { kind: "skirmish" }, killers.fight],
 			["teamfight", { kind: "teamfight" }, killers.fight],
-			[
-				"top gank",
-				{ kind: "gank", lane: "top" },
-				killers.gank["lane-top"],
-			],
-			[
-				"mid gank",
-				{ kind: "gank", lane: "mid" },
-				killers.gank["lane-mid"],
-			],
-			[
-				"bot gank",
-				{ kind: "gank", lane: "bot" },
-				killers.gank["lane-bot"],
-			],
+			["top gank", { kind: "gank", lane: "top" }, killers.gank["lane-top"]],
+			["mid gank", { kind: "gank", lane: "mid" }, killers.gank["lane-mid"]],
+			["bot gank", { kind: "gank", lane: "bot" }, killers.gank["lane-bot"]],
 		];
 
 	it.each(cases)(

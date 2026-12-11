@@ -18,8 +18,6 @@ const margin = z.strictObject({
 	fights: count,
 	converted: count,
 	bp,
-	/** Of the converted fights, the seconds from the last death to the first objective: index 0 is 1 s (#1396). */
-	delays: z.array(count).length(60),
 });
 
 /** Seconds of game: P10, P50 and P90 over the games where it happened. */
@@ -109,7 +107,7 @@ const PICK_ZONES = [
 	"pit",
 	"base",
 ] as const;
-const byKey = <const K extends readonly string[]>(keys: K) =>
+export const byKey = <const K extends readonly string[]>(keys: K) =>
 	z.strictObject(
 		Object.fromEntries(keys.map((key) => [key, count])) as Record<
 			K[number],
@@ -117,24 +115,22 @@ const byKey = <const K extends readonly string[]>(keys: K) =>
 		>,
 	);
 
-/**
- * Kills by the set of roles that assisted them, by the killer's role: 16
- * counts, where bit `i` of the index is the `i`-th of the other four roles in
- * the order of `ROLES` (#1396).
- */
-const sixteen = z.array(count).length(16);
-const assistSets = z.strictObject(
-	Object.fromEntries(ROLES.map((role) => [role, sixteen])) as Record<
-		(typeof ROLES)[number],
-		typeof sixteen
-	>,
-);
+/** Where the timeline aggregates come from. */
+export const timelineProvenance = z.strictObject({
+	source: z.literal("Leaguepedia"),
+	domain: z.literal("lol.fandom.com"),
+	licence: z.string().min(1),
+	attribution: z.string().min(1),
+	season: z.number().int(),
+});
 
-/** One count per role in each lane (#1396). */
-const byLane = z.strictObject({
-	"lane-top": byKey(ROLES),
-	"lane-mid": byKey(ROLES),
-	"lane-bot": byKey(ROLES),
+/** Games used per league. */
+export const timelineGames = z.strictObject({
+	CBLOL: count.optional(),
+	LCK: count.optional(),
+	LCP: count.optional(),
+	LCS: count.optional(),
+	LEC: count.optional(),
 });
 
 /**
@@ -144,21 +140,8 @@ const byLane = z.strictObject({
  */
 export const realTimelinesSchema = z
 	.strictObject({
-		provenance: z.strictObject({
-			source: z.literal("Leaguepedia"),
-			domain: z.literal("lol.fandom.com"),
-			licence: z.string().min(1),
-			attribution: z.string().min(1),
-			season: z.number().int(),
-		}),
-		/** Games used per league. */
-		games: z.strictObject({
-			CBLOL: count.optional(),
-			LCK: count.optional(),
-			LCP: count.optional(),
-			LCS: count.optional(),
-			LEC: count.optional(),
-		}),
+		provenance: timelineProvenance,
+		games: timelineGames,
 		bands: z.strictObject({
 			/** K19: objectives taken with more or fewer players alive. */
 			k19: z.strictObject({
@@ -320,29 +303,9 @@ export const realTimelinesSchema = z
 				from14: perGame,
 				from14Roles: byKey(ROLES),
 				from14Zones: byKey(PICK_ZONES),
-				/** The picks' killers by role; an execution has none (#1396). */
-				from14Killers: byKey(ROLES),
 			}),
 			/** K65: laners killed in a lane before 14:00 with the other jungler in the kill. */
 			ganks: perGame,
-			/** The gank kills' killers by role, in the lane of the kill (#1396). */
-			gankKillers: byLane,
-			/** The killers by role of the moments of two or more deaths from 14:00 (#1396). */
-			fightKillers: byKey(ROLES),
-			/**
-			 * Who assisted together in the kills of hunts, fights and ganks (by the
-			 * lane of the kill), by the killer's role; an execution does not count
-			 * (#1396).
-			 */
-			assistSets: z.strictObject({
-				hunt: assistSets,
-				fight: assistSets,
-				gank: z.strictObject({
-					"lane-top": assistSets,
-					"lane-mid": assistSets,
-					"lane-bot": assistSets,
-				}),
-			}),
 			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
 			plates: z.strictObject({
 				perGame,

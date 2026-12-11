@@ -1,9 +1,9 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import timelines from "../../content/real/timelines.json";
+import plays from "../../content/real/pro-plays.json";
 
 /**
  * Who scores and who assists the hunts, fights and ganks, from the pro plays
- * of E0 (`timelines.json`, `variety`; 1,721 timelines of 2026, #1396). Hunts
+ * of E0 (`pro-plays.json`; 1,721 timelines of 2026, #1396). Hunts
  * are the single deaths from 14:00, fights the moments of two or more deaths
  * from 14:00 and ganks the gank kills of each lane. Executions do not count.
  */
@@ -46,28 +46,27 @@ function setsOf(
 	};
 }
 
-const { variety } = timelines;
-const { assistSets } = variety;
+const { killers, assistSets } = plays;
 
 export const HUNT: ProPlay = {
-	killers: variety.single.from14Killers,
+	killers: killers.hunt,
 	sets: setsOf(assistSets.hunt),
 };
 export const FIGHT: ProPlay = {
-	killers: variety.fightKillers,
+	killers: killers.fight,
 	sets: setsOf(assistSets.fight),
 };
 export const GANK: Readonly<Record<"top" | "mid" | "bot", ProPlay>> = {
 	top: {
-		killers: variety.gankKillers["lane-top"],
+		killers: killers.gank["lane-top"],
 		sets: setsOf(assistSets.gank["lane-top"]),
 	},
 	mid: {
-		killers: variety.gankKillers["lane-mid"],
+		killers: killers.gank["lane-mid"],
 		sets: setsOf(assistSets.gank["lane-mid"]),
 	},
 	bot: {
-		killers: variety.gankKillers["lane-bot"],
+		killers: killers.gank["lane-bot"],
 		sets: setsOf(assistSets.gank["lane-bot"]),
 	},
 };

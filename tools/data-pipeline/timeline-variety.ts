@@ -1,3 +1,4 @@
+import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import {
 	absences,
@@ -180,12 +181,21 @@ function countAssistSet(sets: AssistSets, game: GameDigest, kill: Kill) {
 	counts[index] = (counts[index] ?? 0) + 1;
 }
 
-function singles(
-	games: readonly GameDigest[],
-	sets: AssistSets,
-): Variety["single"] {
+/** The kill of the death of `victim` at `second`, if it has one. */
+const killOf = (game: GameDigest, [second, victim]: [number, number]) =>
+	game.kills.find(([at, who]) => at === second && who === victim);
+
+/** A game's moments of a single death, before 14:00 and from 14:00 (the picks). */
+function loneDeaths(game: GameDigest) {
+	const lone = momentsOf(game).flatMap((deaths) =>
+		deaths.length === 1 && deaths[0] ? [deaths[0]] : [],
+	);
+	const picks = lone.filter(([second]) => second >= laningEnd);
+	return { before14: lone.length - picks.length, picks };
+}
+
+function singles(games: readonly GameDigest[]): Variety["single"] {
 	const from14Roles = noRoles();
-	const from14Killers = noRoles();
 	const from14Zones: Variety["single"]["from14Zones"] = {
 		"lane-top": 0,
 		"lane-mid": 0,
@@ -199,21 +209,13 @@ function singles(
 	const before14: number[] = [];
 	const from14: number[] = [];
 	for (const game of games) {
-		const lone = momentsOf(game).flatMap((deaths) =>
-			deaths.length === 1 && deaths[0] ? [deaths[0]] : [],
-		);
-		const picks = lone.filter(([second]) => second >= laningEnd);
-		before14.push(lone.length - picks.length);
-		from14.push(picks.length);
-		for (const [second, victim] of picks) {
-			from14Roles[roleOf(victim)]++;
-			const kill = game.kills.find(
-				([at, who]) => at === second && who === victim,
-			);
-			if (!kill) continue;
-			from14Zones[pickZone(kill)]++;
-			countKiller(from14Killers, kill);
-			countAssistSet(sets, game, kill);
+		const lone = loneDeaths(game);
+		before14.push(lone.before14);
+		from14.push(lone.picks.length);
+		for (const death of lone.picks) {
+			from14Roles[roleOf(death[1])]++;
+			const kill = killOf(game, death);
+			if (kill) from14Zones[pickZone(kill)]++;
 		}
 	}
 	return {
@@ -221,7 +223,6 @@ function singles(
 		from14: perGame(from14),
 		from14Roles,
 		from14Zones,
-		from14Killers,
 	};
 }
 
@@ -329,10 +330,8 @@ function fightRoles(games: readonly GameDigest[]) {
 	for (const game of games)
 		for (const deaths of momentsOf(game)) {
 			if (deaths.length < 2 || (deaths[0]?.[0] ?? 0) < laningEnd) continue;
-			for (const [second, victim] of deaths) {
-				const kill = game.kills.find(
-					([at, who]) => at === second && who === victim,
-				);
+			for (const death of deaths) {
+				const kill = killOf(game, death);
 				if (!kill) continue;
 				countKiller(killers, kill);
 				countAssistSet(sets, game, kill);
@@ -341,11 +340,38 @@ function fightRoles(games: readonly GameDigest[]) {
 	return { killers, sets };
 }
 
-export function varietyAggregate(games: readonly GameDigest[]): Variety {
-	const ganks = gankRoles(games);
+/** Who scores and who assists the picks: the single deaths from 14:00 (#1396). */
+function huntRoles(games: readonly GameDigest[]) {
+	const killers = noRoles();
+	const sets = noSets();
+	for (const game of games)
+		for (const death of loneDeaths(game).picks) {
+			const kill = killOf(game, death);
+			if (!kill) continue;
+			countKiller(killers, kill);
+			countAssistSet(sets, game, kill);
+		}
+	return { killers, sets };
+}
+
+/** The killers and assistant sets of the pro plays (#1396). */
+export function playsAggregate(
+	games: readonly GameDigest[],
+): Pick<RealProPlays, "killers" | "assistSets"> {
+	const hunts = huntRoles(games);
 	const fights = fightRoles(games);
-	const huntSets = noSets();
-	const single = singles(games, huntSets);
+	const ganks = gankRoles(games);
+	return {
+		killers: {
+			hunt: hunts.killers,
+			fight: fights.killers,
+			gank: ganks.killers,
+		},
+		assistSets: { hunt: hunts.sets, fight: fights.sets, gank: ganks.sets },
+	};
+}
+
+export function varietyAggregate(games: readonly GameDigest[]): Variety {
 	return {
 		moments: {
 			all: countOf(games, (game) => momentsOf(game).length),
@@ -356,11 +382,8 @@ export function varietyAggregate(games: readonly GameDigest[]): Variety {
 						.length,
 			),
 		},
-		single,
+		single: singles(games),
 		ganks: countOf(games, (game) => game.kills.filter(isGank).length),
-		gankKillers: ganks.killers,
-		fightKillers: fights.killers,
-		assistSets: { hunt: huntSets, fight: fights.sets, gank: ganks.sets },
 		plates: plates(games),
 		grubs: grubs(games),
 		dives: dives(games),

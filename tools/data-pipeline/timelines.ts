@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import { coreRules as rules } from "../../packages/core/pipeline.ts";
@@ -24,7 +25,7 @@ import {
 	spread,
 	teamOf,
 } from "./timeline-stats.ts";
-import { varietyAggregate } from "./timeline-variety.ts";
+import { playsAggregate, varietyAggregate } from "./timeline-variety.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
@@ -316,6 +317,48 @@ function fights(digest: GameDigest) {
 	});
 }
 
+/**
+ * The fights a team won by kills, with the margin (3 and more alike) and the
+ * winner's first objective within 60 s of the fight's last death (K20).
+ */
+function wonFights(game: GameDigest) {
+	return fights(game).flatMap((fight) => {
+		const margin = Math.abs(fight.lost[100] - fight.lost[200]);
+		if (!margin) return [];
+		const winner: Team = fight.lost[100] < fight.lost[200] ? 100 : 200;
+		const taken = game.objectives.find(
+			([second, , team]) =>
+				team === winner &&
+				second > fight.last &&
+				second <= fight.last + conversionWindow,
+		);
+		return [{ fight, winner, margin: Math.min(margin, 3), taken }];
+	});
+}
+
+/**
+ * The pro plays (#1396): the killers and assistant sets of hunts, fights and
+ * ganks, and, of the K20 fights won by 1, 2 and 3 or more that the winner
+ * converted, the seconds from the last death to the first objective (index
+ * 0 is 1 s).
+ */
+export function proPlays(
+	games: readonly GameDigest[],
+): Omit<RealProPlays, "provenance" | "games"> {
+	const delays = [1, 2, 3].map(() =>
+		Array.from({ length: conversionWindow }, () => 0),
+	);
+	for (const game of games)
+		for (const { fight, margin, taken } of wonFights(game)) {
+			if (!taken) continue;
+			const counts = delays[margin - 1] as number[];
+			const index = taken[0] - fight.last - 1;
+			counts[index] = (counts[index] ?? 0) + 1;
+		}
+	const [one = [], two = [], more = []] = delays;
+	return { ...playsAggregate(games), conversionDelays: [one, two, more] };
+}
+
 type Bands = RealTimelines["bands"];
 
 /** A side's dragons that give its soul; after it, the pit only spawns elders. */
@@ -413,13 +456,11 @@ export function aggregate(games: readonly GameDigest[]): {
 		inhibitor: { taken: 0, more: 0, fewer: 0 },
 		tower: { taken: 0, more: 0, fewer: 0 },
 	};
-	// Per margin: fights, converted ones and, of those, the seconds from the
-	// fight's last death to the first objective (index 0 is 1 s; #1396).
-	const margins = [1, 2, 3].map(() => ({
-		fights: 0,
-		converted: 0,
-		delays: Array.from({ length: conversionWindow }, () => 0),
-	}));
+	const margins = [
+		{ fights: 0, converted: 0 },
+		{ fights: 0, converted: 0 },
+		{ fights: 0, converted: 0 },
+	];
 	const late = { fights: 0, closed: 0 };
 	const nexus = { games: 0, threeOrMore: 0 };
 	const durations: number[] = [];
@@ -442,25 +483,10 @@ export function aggregate(games: readonly GameDigest[]): {
 			if (mine > theirs) entry.more++;
 			else if (mine < theirs) entry.fewer++;
 		}
-		for (const fight of fights(game)) {
-			const margin = Math.abs(fight.lost[100] - fight.lost[200]);
-			if (!margin) continue;
-			const winner: Team = fight.lost[100] < fight.lost[200] ? 100 : 200;
-			const bucket = margins[
-				Math.min(margin, 3) - 1
-			] as (typeof margins)[number];
+		for (const { fight, winner, margin, taken } of wonFights(game)) {
+			const bucket = margins[margin - 1] as (typeof margins)[number];
 			bucket.fights++;
-			const taken = game.objectives.find(
-				([second, , team]) =>
-					team === winner &&
-					second > fight.last &&
-					second <= fight.last + conversionWindow,
-			);
-			if (taken) {
-				bucket.converted++;
-				const delay = taken[0] - fight.last - 1;
-				bucket.delays[delay] = (bucket.delays[delay] ?? 0) + 1;
-			}
+			if (taken) bucket.converted++;
 			if (fight.first >= lateFrom && fight.lost[other(winner)] >= 4) {
 				late.fights++;
 				if (game.winner === winner && game.end - fight.last <= conversionWindow)
@@ -484,7 +510,6 @@ export function aggregate(games: readonly GameDigest[]): {
 		fights: entry.fights,
 		converted: entry.converted,
 		bp: bp(entry.converted, entry.fights),
-		delays: entry.delays,
 	}));
 	return {
 		bands: {
@@ -804,7 +829,7 @@ export async function acquireTimelines(
 	return { games, counts: Object.fromEntries(Object.entries(counts).sort()) };
 }
 
-export function serializeTimelines(file: RealTimelines) {
+export function serializeTimelines(file: RealTimelines | RealProPlays) {
 	return `${JSON.stringify(file, null, "\t").replace(
 		/\[\s+([\d,\s]+?)\s+\]/g,
 		(_, list: string) => `[${list.replace(/\s+/g, " ")}]`,
@@ -831,10 +856,16 @@ export async function writeTimelines(
 			"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
 		season,
 	} as const;
+	const digests = games.map(({ digest }) => digest);
 	const file: RealTimelines = {
 		provenance,
 		games: counts,
-		...aggregate(games.map(({ digest }) => digest)),
+		...aggregate(digests),
+	};
+	const plays: RealProPlays = {
+		provenance,
+		games: counts,
+		...proPlays(digests),
 	};
 	const snapshots = await Promise.all(
 		withTimelines.map(async ({ id }) =>
@@ -852,6 +883,10 @@ export async function writeTimelines(
 	await writeFile(
 		join(options.outputDir, "timelines.json"),
 		serializeTimelines(file),
+	);
+	await writeFile(
+		join(options.outputDir, "pro-plays.json"),
+		serializeTimelines(plays),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
 	await writeFile(

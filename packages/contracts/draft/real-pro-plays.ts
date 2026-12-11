@@ -1,0 +1,64 @@
+import { z } from "zod";
+import { ROLES } from "./index.ts";
+import { byKey, timelineGames, timelineProvenance } from "./real-timelines.ts";
+
+const count = z.number().int().min(0);
+const byRole = byKey(ROLES);
+
+/** One count per role in each lane. */
+const byLane = z.strictObject({
+	"lane-top": byRole,
+	"lane-mid": byRole,
+	"lane-bot": byRole,
+});
+
+/**
+ * Kills by the set of roles that assisted them, by the killer's role: 16
+ * counts, where bit `i` of the index is the `i`-th of the other four roles in
+ * the order of `ROLES`.
+ */
+const sixteen = z.array(count).length(16);
+const assistSets = z.strictObject(
+	Object.fromEntries(ROLES.map((role) => [role, sixteen])) as Record<
+		(typeof ROLES)[number],
+		typeof sixteen
+	>,
+);
+
+/** Seconds 1 to 60: index 0 is 1 s. */
+const sixty = z.array(count).length(60);
+
+/**
+ * How the pros play the kills and the conversions that the simulation draws
+ * from (plan 45, #1396), from the same timelines as `realTimelinesSchema`.
+ * Only counts over many games: no game, team or player is stored. Hunts are
+ * the single deaths from 14:00, fights the moments of two or more deaths from
+ * 14:00 and ganks the gank kills (K65) by the lane of the kill.
+ */
+export const realProPlaysSchema = z.strictObject({
+	provenance: timelineProvenance,
+	games: timelineGames,
+	/** The killers by role; an execution has none. */
+	killers: z.strictObject({ hunt: byRole, fight: byRole, gank: byLane }),
+	/**
+	 * Who assisted together, by the killer's role, in the kills where the
+	 * killer's whole team could assist (up, or dead at most 10 s); an
+	 * execution does not count.
+	 */
+	assistSets: z.strictObject({
+		hunt: assistSets,
+		fight: assistSets,
+		gank: z.strictObject({
+			"lane-top": assistSets,
+			"lane-mid": assistSets,
+			"lane-bot": assistSets,
+		}),
+	}),
+	/**
+	 * Of the K20 fights won by 1, 2 and 3 or more that the winner converted,
+	 * the seconds from the last death to the first objective.
+	 */
+	conversionDelays: z.tuple([sixty, sixty, sixty]),
+});
+
+export type RealProPlays = z.infer<typeof realProPlaysSchema>;
