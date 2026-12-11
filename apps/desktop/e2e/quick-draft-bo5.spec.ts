@@ -49,6 +49,63 @@ async function expectMatchupsOnOneLine(page: Page) {
 }
 
 /**
+ * Each kill of the log (#1272) reads «29:03 [role][champion] Killer [kill]
+ * [role][champion] Victim» on one line at 1280×720 and 1366×768, inside its
+ * event; what the kill meant (multikill, shutdown) may follow below. At 1280
+ * the role icons give way so names of up to 10 letters fit uncut; from 1366 up
+ * the role icons are back.
+ */
+async function expectKillsOnOneLine(page: Page) {
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
+	]) {
+		await page.setViewportSize(size);
+		const lines = page.locator("[data-kill] > p:first-child");
+		await expect(lines.first()).toBeVisible();
+		const found = await lines.evaluateAll((items) =>
+			items.map((line) => {
+				const parts = [
+					...line.querySelectorAll(":scope > :not(strong):not(.sr-only)"),
+				].map((child) => child.getBoundingClientRect());
+				const top = Math.min(...parts.map((part) => part.top));
+				const bottom = Math.max(...parts.map((part) => part.bottom));
+				const tallest = Math.max(...parts.map((part) => part.height));
+				const right = Math.max(...parts.map((part) => part.right));
+				const row = line.closest("li")?.getBoundingClientRect();
+				const cut = [...line.querySelectorAll("b[data-side]")]
+					.filter(
+						(name) =>
+							(name.textContent ?? "").length <= 10 &&
+							name.scrollWidth > name.clientWidth,
+					)
+					.map((name) => name.textContent);
+				const roles = [...line.querySelectorAll("[data-role-icon]")].filter(
+					(icon) => icon.getBoundingClientRect().width > 0,
+				).length;
+				return {
+					lines: bottom - top <= tallest + 1 ? 1 : 2,
+					inside: !row || right <= row.right + 1 ? true : right - row.right,
+					cut,
+					roles: roles > 0,
+				};
+			}),
+		);
+		expect(found.length).toBeGreaterThan(0);
+		for (const line of found)
+			expect(line, `kill line at ${size.width}px`).toEqual({
+				lines: 1,
+				inside: true,
+				cut: [],
+				roles: size.width >= 1366,
+			});
+		await page.screenshot({
+			path: test.info().outputPath(`kills-${size.width}.png`),
+		});
+	}
+}
+
+/**
  * #1275: with an active buff listed on one side (the seeded first map ends
  * with one), each objective row of the two team panels stays level with its
  * pair on the other side (±1 px).
@@ -104,8 +161,11 @@ test("E1: plays a Bo5 against the AI from setup to the series result", async ({
 			).toBeHidden();
 		}
 		if (screen === "roles") await expect(flags.first()).toBeVisible();
-		if (screen === "match") await expectMatchupsOnOneLine(appWindow);
-		if (screen === "match") await expectObjectivesAligned(appWindow);
+		if (screen === "match") {
+			await expectMatchupsOnOneLine(appWindow);
+			await expectKillsOnOneLine(appWindow);
+			await expectObjectivesAligned(appWindow);
+		}
 		if (screen === "game-result")
 			// #1079: the result names each player, with no flag; nationality is
 			// still checked in the draft and roles screens above.
