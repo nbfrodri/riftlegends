@@ -116,7 +116,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 19 | #915 | Torres del nexo abiertas con un inhibidor caído | #912 |
 | 20 | #918 | Calibrar el backdoor | #915, #916, #917 |
 | 21 | #362 | Buffs de objetivos | — |
-| 22 | #363 | El lado favorece sus objetivos | — |
+| 22 | #363 | Hecho (10-12). El lado favorece sus objetivos: el azul, larvas y heraldo; el rojo, el dragón, como en el pro | — |
 | 23 | #357 | Calibrar la mezcla de jugadas y los totales | #354, #356 |
 | 24 | #540 | Calibrar K23–K27 | #523 |
 | 25 | #410 | Hecho (10-12, con #1197). Víctimas del bot por rol: en el bot muere el ADC o el apoyo vivo, no siempre el ADC | — |
@@ -145,7 +145,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | #917 | Backdoor, apagado por defecto | después de #922 y #932; antes de #918 |
 | #919 | Backdoor en la UI | después de #917 (espera a la cadena) |
 | #532 | Rendimiento con tiempos de muerte | junto a #523 |
-| #352, #364 | IA de draft: cruces, orden de pick y lado | al final, tras #350, #351 y #363 |
+| #352, #364 | IA de draft: cruces, orden de pick y lado | #364, hecho (10-12); #352, al final, tras #350, #351 y #363 |
 | #358 | UI de identidades, causas, ultis y estadísticas por rol | al final (espera a sus dependencias de simulación) |
 | #1394 | Resumen de las timelines con autor, posición, placas y larvas (plan 45, E0) | antes de #1395 |
 | #1401 | Marcas del minimapa de los tipos nuevos (plan 45) | desde #1396 |

@@ -7,6 +7,7 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import {
 	createMainWindowOptions,
+	devToolsAllowed,
 	isWayland,
 	keepOpeningBounds,
 	revealWindow,
@@ -123,6 +124,23 @@ test("isolates and sandboxes the renderer without Node integration", () => {
 		sandbox: true,
 		nodeIntegration: false,
 	});
+});
+
+test("DevTools follow the devTools flag (#1325)", () => {
+	expect(createMainWindowOptions().webPreferences?.devTools).toBe(true);
+	expect(
+		createMainWindowOptions(undefined, 100, true, false).webPreferences
+			?.devTools,
+	).toBe(false);
+});
+
+test.each([
+	[false, [], true],
+	[true, [], false],
+	[true, ["--devtools"], true],
+	[true, ["--devtools=1"], false],
+])("packaged %s with %j allows DevTools: %s", (packaged, argv, allowed) => {
+	expect(devToolsAllowed(packaged, argv)).toBe(allowed);
 });
 
 const primary = { x: 0, y: 0, width: 1920, height: 1040 };
