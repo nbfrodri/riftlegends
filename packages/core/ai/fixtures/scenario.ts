@@ -7,6 +7,7 @@ export function scenario(overrides: Partial<AiContext> = {}): AiContext {
 		team: "forge",
 		rival: "shoal",
 		order: "first",
+		side: "blue",
 		step: 6,
 		picks: {},
 		bans: [],

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { realTimelinesSchema } from "../draft/real-timelines";
 
 const band = { taken: 4, more: 2, fewer: 1, moreBp: 5000, fewerBp: 2500 };
+const perGame = { games: 3, per100: 133, p10: 0, p50: 1, p90: 3 };
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -156,6 +157,41 @@ const file = {
 			],
 		},
 	},
+	variety: {
+		moments: { all: perGame, before14: perGame },
+		single: {
+			before14: perGame,
+			from14: perGame,
+			from14Roles: { top: 3, jungle: 2, mid: 2, bot: 1, support: 2 },
+			from14Zones: {
+				"lane-top": 3,
+				"lane-mid": 1,
+				"lane-bot": 1,
+				"own-jungle": 2,
+				"enemy-jungle": 1,
+				river: 1,
+				pit: 0,
+				base: 1,
+			},
+		},
+		ganks: perGame,
+		plates: { perGame, spans: [{ from: 0, plates100: 300 }] },
+		grubs: {
+			games: 3,
+			takenPer100: 200,
+			sweepBp: 6667,
+			splitBp: 3333,
+			noneBp: 0,
+		},
+		dives: {
+			kills: perGame,
+			killsBefore14: perGame,
+			diverDeaths: perGame,
+			successBp: 5000,
+		},
+		invades: { kills: perGame, level1: { deaths: 1, gamesWith: 1, bp: 3333 } },
+		roams: perGame,
+	},
 	levelCurve: {
 		top: [10, 20],
 		jungle: [10, 20],
@@ -212,6 +248,20 @@ describe("realTimelinesSchema", () => {
 			realTimelinesSchema.parse({
 				...file,
 				bands: { ...file.bands, k22: { ...file.bands.k22, p50: -1 } },
+			}),
+		).toThrow();
+	});
+	it("requires the kinds of play per game (#1394), with every pick zone", () => {
+		const { variety, ...older } = file;
+		expect(() => realTimelinesSchema.parse(older)).toThrow();
+		const { river: _, ...zones } = variety.single.from14Zones;
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				variety: {
+					...variety,
+					single: { ...variety.single, from14Zones: zones },
+				},
 			}),
 		).toThrow();
 	});

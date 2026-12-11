@@ -23,7 +23,16 @@ import {
 	emptyPlayers,
 	type PlayerDetail,
 } from "./timeline-players.ts";
-import { bp, percentile, spread } from "./timeline-stats.ts";
+import {
+	bp,
+	fightsOf,
+	levelAt,
+	percentile,
+	roles,
+	spread,
+	teamOf,
+} from "./timeline-stats.ts";
+import { varietyAggregate } from "./timeline-variety.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
@@ -36,6 +45,17 @@ import { bp, percentile, spread } from "./timeline-stats.ts";
 export type Team = 100 | 200;
 type Kind = "baron" | "dragon" | "herald" | "tower" | "inhibitor";
 export type Lane = "top" | "mid" | "bot";
+/** Outer, inner, inhibitor and nexus turrets. */
+type TurretTier = 1 | 2 | 3 | 4;
+export type Kill = [
+	second: number,
+	victim: number,
+	killer: number,
+	assists: number[],
+	x: number,
+	y: number,
+	turret: 0 | 1,
+];
 
 /** Everything the aggregates need from one game; seconds, no names. */
 export interface GameDigest {
@@ -50,8 +70,19 @@ export interface GameDigest {
 	objectives: [number, Kind, Team][];
 	/** Total gold of each participant at the 14:00 frame; null if the game ended before. */
 	gold14: number[] | null;
-	/** Turret plates as `[lane, team that took it]`; they only fall before 14:00. */
-	plates: [Lane, Team][];
+	/**
+	 * `[second, victim, killer, assistants, x, y, turret hit]` of each kill
+	 * with a position (#1394): killer 0 is a turret, minion or monster, and
+	 * the last field is 1 when a turret damaged the victim. `deaths` keeps
+	 * every death, for the aggregates before #1394.
+	 */
+	kills: Kill[];
+	/** `[second, team that took it]` of each void grub taken (#1394). */
+	grubs: [number, Team][];
+	/** `[second, team that owned it, lane, tier]` of each lane turret that fell (#1394). */
+	turrets: [number, Team, Lane, TurretTier][];
+	/** Turret plates as `[lane, team that took it, second]` (the second since #1394). */
+	plates: [Lane, Team, number][];
 	/**
 	 * Total gold of the blue and the red team at the first frame at or after
 	 * each 5 minutes (5:00, 10:00, ...) up to the end of the game (#1113).
@@ -63,8 +94,6 @@ export interface GameDigest {
 	players: PlayerDetail;
 }
 
-const roles = ["top", "jungle", "mid", "bot", "support"] as const;
-const teamOf = (pid: number): Team => (pid <= 5 ? 100 : 200);
 const other = (team: Team): Team => (team === 100 ? 200 : 100);
 const seconds = (milliseconds: unknown) => {
 	if (typeof milliseconds !== "number" || !Number.isFinite(milliseconds))
@@ -84,6 +113,12 @@ const lanes: Record<string, Lane> = {
 	TOP_LANE: "top",
 	MID_LANE: "mid",
 	BOT_LANE: "bot",
+};
+const tiers: Record<string, TurretTier> = {
+	OUTER_TURRET: 1,
+	INNER_TURRET: 2,
+	BASE_TURRET: 3,
+	NEXUS_TURRET: 4,
 };
 /** Second of the frame whose gold is kept: plates fall at 14:00. */
 const goldSecond = 14 * 60;
@@ -143,12 +178,41 @@ interface RawEvent {
 	timestamp?: number;
 	participantId?: number;
 	victimId?: number;
+	killerId?: number;
+	assistingParticipantIds?: unknown;
+	position?: { x?: unknown; y?: unknown };
+	victimDamageReceived?: { type?: unknown }[];
+	towerType?: string;
 	killerTeamId?: number;
 	teamId?: number;
 	winningTeam?: number;
 	monsterType?: string;
 	buildingType?: string;
 	laneType?: string;
+}
+
+const participant = (id: unknown): id is number =>
+	typeof id === "number" && id >= 1 && id <= 10;
+
+/** The kill of `victim` with its killer, assistants and position; null without a position. */
+function killOf(event: RawEvent, victim: number): Kill | null {
+	const { x, y } = event.position ?? {};
+	if (typeof x !== "number" || typeof y !== "number") return null;
+	const assists = Array.isArray(event.assistingParticipantIds)
+		? event.assistingParticipantIds.filter(participant)
+		: [];
+	const turret = (event.victimDamageReceived ?? []).some(
+		(damage) => damage?.type === "TOWER",
+	);
+	return [
+		seconds(event.timestamp),
+		victim,
+		participant(event.killerId) ? event.killerId : 0,
+		assists,
+		Math.round(x),
+		Math.round(y),
+		turret ? 1 : 0,
+	];
 }
 
 /** Reduces a Riot v5 timeline; throws when it is not one. */
@@ -159,6 +223,9 @@ export function digestTimeline(raw: unknown): GameDigest {
 		end: -1,
 		winner: 100,
 		deaths: [],
+		kills: [],
+		grubs: [],
+		turrets: [],
 		levels: Array.from({ length: 10 }, () => []),
 		objectives: [],
 		gold14: null,
@@ -171,12 +238,21 @@ export function digestTimeline(raw: unknown): GameDigest {
 		for (const event of (frame?.events ?? []) as RawEvent[]) {
 			if (event.type === "CHAMPION_KILL") {
 				const victim = Number(event.victimId);
-				if (victim >= 1 && victim <= 10)
+				if (victim >= 1 && victim <= 10) {
 					digest.deaths.push([seconds(event.timestamp), victim]);
+					const kill = killOf(event, victim);
+					if (kill) digest.kills.push(kill);
+				}
 			} else if (event.type === "LEVEL_UP") {
 				const pid = Number(event.participantId);
 				if (pid >= 1 && pid <= 10)
 					digest.levels[pid - 1]?.push(seconds(event.timestamp));
+			} else if (
+				event.type === "ELITE_MONSTER_KILL" &&
+				event.monsterType === "HORDE"
+			) {
+				if (event.killerTeamId === 100 || event.killerTeamId === 200)
+					digest.grubs.push([seconds(event.timestamp), event.killerTeamId]);
 			} else if (event.type === "ELITE_MONSTER_KILL") {
 				const kind = monsters[event.monsterType ?? ""];
 				if (kind && (event.killerTeamId === 100 || event.killerTeamId === 200))
@@ -193,10 +269,23 @@ export function digestTimeline(raw: unknown): GameDigest {
 						kind,
 						other(event.teamId),
 					]);
+				const lane = lanes[event.laneType ?? ""];
+				const tier = tiers[event.towerType ?? ""];
+				if (lane && tier && (event.teamId === 100 || event.teamId === 200))
+					digest.turrets.push([
+						seconds(event.timestamp),
+						event.teamId,
+						lane,
+						tier,
+					]);
 			} else if (event.type === "TURRET_PLATE_DESTROYED") {
 				const lane = lanes[event.laneType ?? ""];
 				if (lane && (event.teamId === 100 || event.teamId === 200))
-					digest.plates.push([lane, other(event.teamId)]);
+					digest.plates.push([
+						lane,
+						other(event.teamId),
+						seconds(event.timestamp),
+					]);
 			} else if (event.type === "GAME_END") {
 				if (event.winningTeam !== 100 && event.winningTeam !== 200)
 					throw new Error("Invalid timeline winner");
@@ -213,6 +302,9 @@ export function digestTimeline(raw: unknown): GameDigest {
 	const byTime = (a: [number, ...unknown[]], b: [number, ...unknown[]]) =>
 		a[0] - b[0];
 	digest.deaths.sort(byTime);
+	digest.kills.sort(byTime);
+	digest.grubs.sort(byTime);
+	digest.turrets.sort(byTime);
 	digest.objectives.sort(byTime);
 	for (const list of digest.levels) list.sort((a, b) => a - b);
 	return digest;
@@ -223,9 +315,6 @@ export function deathSeconds(level: number, second: number) {
 	return respawnTime(rules.deathTimer, level, second) - second;
 }
 
-const levelAt = (digest: GameDigest, pid: number, second: number) =>
-	1 + (digest.levels[pid - 1] ?? []).filter((at) => at <= second).length;
-
 /** `[death, respawn)` of every death. */
 function absences(digest: GameDigest) {
 	return digest.deaths.map(([second, pid]) => ({
@@ -235,28 +324,22 @@ function absences(digest: GameDigest) {
 	}));
 }
 
-const fightGap = 15;
 const conversionWindow = 60;
 const lateFrom = 25 * 60;
 const minCurveGames = 30;
 const maxCurveMinutes = 60;
 
-/** Deaths separated by at most `fightGap` seconds form one fight. */
+/** Each fight's first and last second and the players each team lost. */
 function fights(digest: GameDigest) {
-	const result: { first: number; last: number; lost: Record<Team, number> }[] =
-		[];
-	for (const [second, pid] of digest.deaths) {
-		const current = result.at(-1);
-		if (current && second - current.last <= fightGap) {
-			current.last = second;
-			current.lost[teamOf(pid)]++;
-		} else {
-			const lost = { 100: 0, 200: 0 };
-			lost[teamOf(pid)]++;
-			result.push({ first: second, last: second, lost });
-		}
-	}
-	return result;
+	return fightsOf(digest.deaths).map((deaths) => {
+		const lost = { 100: 0, 200: 0 };
+		for (const [, pid] of deaths) lost[teamOf(pid)]++;
+		return {
+			first: deaths[0]?.[0] ?? 0,
+			last: deaths.at(-1)?.[0] ?? 0,
+			lost,
+		};
+	});
 }
 
 type Bands = RealTimelines["bands"];
@@ -346,6 +429,7 @@ function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
 
 export function aggregate(games: readonly GameDigest[]): {
 	bands: Bands;
+	variety: RealTimelines["variety"];
 	levelCurve: RealTimelines["levelCurve"];
 	pace: RealTimelines["pace"];
 	base: RealTimelines["base"];
@@ -445,6 +529,7 @@ export function aggregate(games: readonly GameDigest[]): {
 			k45: nexusLine(games),
 			...nexusFall(games),
 		},
+		variety: varietyAggregate(games),
 		levelCurve: levelCurve(games),
 		pace: paceAggregate(games),
 		base: {
@@ -671,6 +756,13 @@ function readPage(body: unknown): Page {
 		throw new StaleCache("Timeline digest without team gold (#1113)");
 	if (cached && !("csEnd" in (cached.players ?? {})))
 		throw new StaleCache("Timeline digest without player detail (#1329)");
+	if (
+		cached &&
+		!("kills" in cached && "grubs" in cached && "turrets" in cached)
+	)
+		throw new StaleCache(
+			"Timeline digest without kills, grubs and turrets (#1394)",
+		);
 	if (cached !== undefined) return { digest: cached };
 	const pages = (body as { query?: { pages?: Record<string, unknown> } })?.query
 		?.pages;

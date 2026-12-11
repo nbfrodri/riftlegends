@@ -8,7 +8,7 @@ import {
 } from "./lane-pressure.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
 import { emptyPlayers } from "./timeline-players.ts";
-import type { GameDigest, Lane, Team, TimelineGame } from "./timelines.ts";
+import type { GameDigest, TimelineGame } from "./timelines.ts";
 
 // N20 of plan 34: lane pressure measured from the timelines.
 
@@ -24,11 +24,14 @@ const source = snapshot(
 
 const digest = (
 	gold14: number[] | null,
-	plates: [Lane, Team][] = [],
+	plates: GameDigest["plates"] = [],
 ): GameDigest => ({
 	end: 1800,
 	winner: 100,
 	deaths: [],
+	kills: [],
+	grubs: [],
+	turrets: [],
 	levels: Array.from({ length: 10 }, () => []),
 	objectives: [],
 	gold14,
@@ -54,8 +57,8 @@ test("the laner ahead in gold and plates gets the higher percentile of the role 
 			timeline(
 				0,
 				digest(gold([5000, 5000, 5600, 5000, 5000], even.slice(5)), [
-					["mid", 100],
-					["mid", 100],
+					["mid", 100, 600],
+					["mid", 100, 600],
 				]),
 			),
 		],
@@ -73,8 +76,8 @@ test("gold at 14 weighs 0.6 and plates 0.4", () => {
 		timeline(
 			index,
 			digest(gold([5500, 5000, 5000, 5000, 5000], even.slice(5)), [
-				["top", 200],
-				["top", 200],
+				["top", 200, 600],
+				["top", 200, 600],
 			]),
 		),
 	);
@@ -91,8 +94,8 @@ test("bot and support share the bot plates and the jungler counts every lane", (
 			timeline(
 				0,
 				digest(even, [
-					["top", 100],
-					["top", 100],
+					["top", 100, 600],
+					["top", 100, 600],
 				]),
 			),
 		],
@@ -103,7 +106,7 @@ test("bot and support share the bot plates and the jungler counts every lane", (
 	for (const role of ["mid", "bot", "support"])
 		expect(bpOf(rows, `A-${role}`), role).toBe(5000);
 	const bot = lanePressureRows(
-		[timeline(0, digest(even, [["bot", 200]]))],
+		[timeline(0, digest(even, [["bot", 200, 600]]))],
 		[source],
 	);
 	expect(bpOf(bot, "B-bot")).toBe(bpOf(bot, "B-support"));
@@ -113,7 +116,7 @@ test("bot and support share the bot plates and the jungler counts every lane", (
 test("games without the 14:00 frame or outside the snapshot are skipped", () => {
 	const rows = lanePressureRows(
 		[
-			timeline(0, digest(null, [["mid", 100]])),
+			timeline(0, digest(null, [["mid", 100, 600]])),
 			{ ...timeline(99, digest(even)), id: "unknown game" },
 		],
 		[source],
@@ -124,7 +127,7 @@ test("games without the 14:00 frame or outside the snapshot are skipped", () => 
 test("only the attribute is published: no game, gold or plate figure", () => {
 	const games = [
 		timeline(1, digest(gold([5000, 5100, 5300, 4900, 5000], even.slice(5)))),
-		timeline(0, digest(even, [["bot", 100]])),
+		timeline(0, digest(even, [["bot", 100, 600]])),
 	];
 	const rows = lanePressureRows(games, [source]);
 	expect(rows).toHaveLength(10);
@@ -152,7 +155,7 @@ const file = (): LanePressureFile => ({
 		season: 2026,
 	},
 	players: lanePressureRows(
-		[timeline(0, digest(even, [["mid", 100]]))],
+		[timeline(0, digest(even, [["mid", 100, 600]]))],
 		[source],
 	),
 });
