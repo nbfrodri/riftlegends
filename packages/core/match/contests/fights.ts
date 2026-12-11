@@ -200,8 +200,9 @@ export const FIGHT_CONTEST: Contest = {
 		// included.
 		const early = now < MID_GAME * 60 ? earlyScore(state, second) : undefined;
 		const won = min(early?.won ?? drawn, up.loser.length);
+		// The winner never loses more than it takes, nor its last player up.
 		const lost = min(
-			early?.lost ?? winnerDeaths(state, winner, won, second),
+			min(early?.lost ?? winnerDeaths(state, winner, won, second), won),
 			up.winner.length - 1,
 		);
 		// A team fight is at an objective pit or leaves four or more dead.
