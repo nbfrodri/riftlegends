@@ -95,6 +95,8 @@ interface DraftSession {
 	rules: SeriesRules | null;
 	/** The team that actively chose a side, keyed by game. */
 	sideChoosers: Readonly<Record<number, string>>;
+	/** The team with first pick, keyed by game. */
+	firstPickers: Readonly<Record<number, string>>;
 	lock: DraftLock | null;
 	/** The match speed of the series: the setting until the user changes it. */
 	speed: MatchSpeed;
@@ -230,8 +232,16 @@ function LoadedSession(props: {
 	const { mutateAsync } = useCoreCommand("quick");
 	const own = useRef(0);
 	const position = season?.position ?? own;
-	const { timer, rules, sideChoosers, lock, speed, setSpeed, applyFacts } =
-		useSeriesFacts();
+	const {
+		timer,
+		rules,
+		sideChoosers,
+		firstPickers,
+		lock,
+		speed,
+		setSpeed,
+		applyFacts,
+	} = useSeriesFacts();
 	const claimedTurn = useRef<DraftView | null>(null);
 	const [error, setError] = useState<CoreRequestError | null>(null);
 	const [mine, setMine] = useState<string | null>(season?.mine ?? null);
@@ -337,6 +347,7 @@ function LoadedSession(props: {
 						timer,
 						rules,
 						sideChoosers,
+						firstPickers,
 						lock,
 						speed,
 						setSpeed,
@@ -372,6 +383,7 @@ function LoadedSession(props: {
 			timer,
 			rules,
 			sideChoosers,
+			firstPickers,
 			lock,
 			speed,
 			setSpeed,
