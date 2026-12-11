@@ -80,7 +80,17 @@ Y quién asiste en esas mismas bajas (`single.from14Assists`, `fightAssists` y `
 | ADC | 14,6 % | 15,9 % | 4,6 % | 5,6 % | 25,2 % |
 | Apoyo | 30,3 % | 29,0 % | 16,8 % | 25,7 % | 38,3 % |
 
-Decisión del usuario del 11-12: cazadas, peleas y ganks eligen a su autor y a sus asistentes con estos pesos, multiplicados por el factor propio de cada jugador (su campeón y sus atributos). En un gank solo asisten el jungla y los de esa línea, como antes. El número de asistentes no cambia. Los duelos de línea siguen con los pesos del equipo (plan 08, R1).
+Decisión del usuario del 11-12: cazadas, peleas y ganks eligen a su autor y a sus asistentes con estos pesos, multiplicados por el factor propio de cada jugador (su campeón y sus atributos). En un gank solo asisten el jungla y los de esa línea, como antes. Los duelos de línea siguen con los pesos del equipo (plan 08, R1).
+
+Cuántos asisten cada baja (`assistCounts`), también del mismo resumen y sin las ejecuciones:
+
+| Jugada | Ninguno | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Cazada | 7,9 % | 25,9 % | 31,2 % | 25,2 % | 9,7 % |
+| Pelea | 3,4 % | 11,3 % | 25,7 % | 37,0 % | 22,6 % |
+| Gank | 2,5 % | 36,7 % | 46,1 % | 13,7 % | 1,1 % |
+
+Decisión del usuario del 11-12: cazadas, peleas (escaramuzas y peleas de equipo) y ganks sortean cuántos asisten con estas cuotas, en lugar de las constantes de K6. Si salen más de los que pueden ayudar, asisten todos (en un gank, como mucho el jungla y los de la línea). El dúo del bot sigue con su constante.
 
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 

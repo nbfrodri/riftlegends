@@ -64,21 +64,17 @@ describe("R1: who scores and who assists", () => {
 					if (engagement.kind === "gank") {
 						for (const role of all)
 							expect(LOCAL[engagement.lane]).toContain(role);
-						expect(assists.length).toBeGreaterThanOrEqual(1);
+						// The jungler always takes part (#1396: a jungler's kill may
+						// have no assistant, as 2.5 % of the pros' gank kills).
+						expect(all).toContain("jungle");
 						expect(assists.length).toBeLessThanOrEqual(2);
 					}
 					if (engagement.kind === "duo") {
 						for (const role of all) expect(["bot", "support"]).toContain(role);
 						expect(assists.length).toBeLessThanOrEqual(1);
 					}
-					if (engagement.kind === "skirmish") {
-						expect(assists.length).toBeGreaterThanOrEqual(1);
-						expect(assists.length).toBeLessThanOrEqual(2);
-					}
-					if (engagement.kind === "teamfight") {
-						expect(assists.length).toBeGreaterThanOrEqual(2);
-						expect(assists.length).toBeLessThanOrEqual(4);
-					}
+					// Fights draw how many assist from the pros' kills: none to four.
+					expect(assists.length).toBeLessThanOrEqual(4);
 				},
 			),
 		);
@@ -196,8 +192,8 @@ describe("authors by the pro killers' role (#1396)", () => {
 describe("assistants by the pro assistants' role (#1396)", () => {
 	// E0's assistants by role in hunts and fights (`timelines.json`,
 	// `variety`), times each player's own factor (his champion's archetypes and
-	// attributes). Two of the four others assist most kills, which flattens the
-	// shares a little: within 3 points of the weights.
+	// attributes). A kill with one assistant draws him from those weights among
+	// the four who did not score it: within 1.5 points of that.
 	const variety = timelines.variety;
 	const own = (role: Role) =>
 		state().context.blue.attribution[role].assist / ASSIST_BASE[role];
@@ -217,19 +213,24 @@ describe("assistants by the pro assistants' role (#1396)", () => {
 				bot: 0,
 				support: 0,
 			};
+			const expected: Record<Role, number> = { ...tally };
+			const weight = (role: Role) => pro[role] * own(role);
 			let assists = 0;
-			for (let kill = 0; kill < 20_000; kill++)
-				for (const role of attribute(state(), "blue", engagement, at(kill, 40))
-					.assists) {
-					tally[role]++;
-					assists++;
-				}
-			const total = ROLES.reduce((sum, role) => sum + pro[role] * own(role), 0);
+			for (let kill = 0; kill < 40_000; kill++) {
+				const drawn = attribute(state(), "blue", engagement, at(kill, 40));
+				const [one] = drawn.assists;
+				if (drawn.assists.length !== 1 || !one) continue;
+				tally[one]++;
+				assists++;
+				const others = ROLES.filter((role) => role !== drawn.killer);
+				const total = others.reduce((sum, role) => sum + weight(role), 0);
+				for (const role of others) expected[role] += weight(role) / total;
+			}
 			for (const role of ROLES) {
 				const share = (tally[role] * 100) / assists;
-				const expected = (pro[role] * own(role) * 100) / total;
-				expect(share, role).toBeGreaterThan(expected - 3);
-				expect(share, role).toBeLessThan(expected + 3);
+				const want = (expected[role] * 100) / assists;
+				expect(share, role).toBeGreaterThan(want - 1.5);
+				expect(share, role).toBeLessThan(want + 1.5);
 			}
 		},
 	);

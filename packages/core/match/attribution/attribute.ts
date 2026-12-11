@@ -23,15 +23,20 @@ export interface KillSlot {
 }
 
 /**
- * Weight of each assist count, from the smallest. A balance constant that
- * K6 (plan 08) tunes: team fights are the most probable at three.
+ * Weight of each assist count, from the smallest. Hunts, fights and ganks
+ * take the pro kills with none to four assistants (E0, `timelines.json`,
+ * `variety.assistCounts`; #1396); a count above the players who can help
+ * gives them all. The lane duo keeps a balance constant that K6 (plan 08)
+ * tunes.
  */
+const HUNT_COUNTS = [569, 1866, 2247, 1812, 701];
+const FIGHT_COUNTS = [1022, 3362, 7694, 11047, 6759];
 const COUNTS = {
-	duo: { first: 0, weights: [5, 95] },
-	gank: { first: 1, weights: [8, 92] },
-	skirmish: { first: 1, weights: [4, 96] },
-	hunt: { first: 1, weights: [4, 96] },
-	teamfight: { first: 2, weights: [0, 8, 92] },
+	duo: [5, 95],
+	gank: [81, 1201, 1509, 448, 36],
+	skirmish: FIGHT_COUNTS,
+	hunt: HUNT_COUNTS,
+	teamfight: FIGHT_COUNTS,
 } as const;
 type ByRole = Readonly<Record<Role, number>>;
 
@@ -181,8 +186,7 @@ export function attribute(
 			? (pro.killers[role] * weights[role].kill) / KILL_BASE[role]
 			: weights[role].kill,
 	);
-	const counts = COUNTS[engagement.kind];
-	const asked = counts.first + weighted(rng, [...counts.weights]);
+	const asked = weighted(rng, [...COUNTS[engagement.kind]]);
 	// A gank always brings the jungler into that lane. Reserve their assist
 	// when the normal draw would omit them, keeping the size of the assist bag.
 	const assists: Role[] = [];
