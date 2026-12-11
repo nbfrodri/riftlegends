@@ -365,6 +365,7 @@ export function proPlays(
 		...playsAggregate(games),
 		conversionDelays: [one, two, more],
 		trades: trades(games),
+		earlyTrades: earlyTrades(games),
 		...deathPacing(games),
 		fightRate: fightRate(games),
 		firstInhibitors: firstInhibitors(games),
@@ -530,6 +531,25 @@ function trades(games: readonly GameDigest[]): RealProPlays["trades"] {
 	for (const game of games)
 		for (const fight of fights(game)) {
 			if (fight.first < laningEnd) continue;
+			const most = Math.max(fight.lost[100], fight.lost[200]);
+			const least = Math.min(fight.lost[100], fight.lost[200]);
+			const row = rows[most - 1];
+			if (row) row[least] = (row[least] ?? 0) + 1;
+		}
+	const [one = [], two = [], three = [], four = [], five = []] = rows;
+	return [one, two, three, four, five];
+}
+
+/**
+ * As `trades`, the fights of two or more deaths from 2:00 to 14:00 that are
+ * not all in a lane (K20).
+ */
+function earlyTrades(games: readonly GameDigest[]): RealProPlays["trades"] {
+	const rows = [2, 3, 4, 5, 6].map((length) => Array.from({ length }, () => 0));
+	for (const game of games)
+		for (const fight of fights(game)) {
+			if (fight.deaths.length < 2 || fight.first < phaseStarts[0]) continue;
+			if (fight.first >= laningEnd || inLane(game, fight.deaths)) continue;
 			const most = Math.max(fight.lost[100], fight.lost[200]);
 			const least = Math.min(fight.lost[100], fight.lost[200]);
 			const row = rows[most - 1];

@@ -76,6 +76,18 @@ export const realProPlaysSchema = z.strictObject({
 		z.array(count).length(6),
 	]),
 	/**
+	 * As `trades`, the fights of two or more deaths from 2:00 to 14:00 that
+	 * are not all in a lane (K20): the early skirmishes of the jungle and the
+	 * pits.
+	 */
+	earlyTrades: z.tuple([
+		z.array(count).length(2),
+		z.array(count).length(3),
+		z.array(count).length(4),
+		z.array(count).length(5),
+		z.array(count).length(6),
+	]),
+	/**
 	 * Of the fights from 14:00 where the winner lost players too, by how many
 	 * the loser lost (2, 3 and 4 or 5): the winner's deaths came first,
 	 * between the loser's or last (#1467).
