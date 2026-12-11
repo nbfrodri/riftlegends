@@ -78,3 +78,37 @@ export function winnerDeaths(
 	});
 	return weighted(rng, weights);
 }
+
+/**
+ * The score of a fight before 14:00, the loser's deaths and the winner's,
+ * from the pros' fights of two or more deaths from 2:00 to 14:00 not all in a
+ * lane (K20): the early skirmishes are small, and even ones happen. On the
+ * stream of the trades.
+ */
+export function earlyScore(
+	state: MatchState,
+	second: number,
+): { won: number; lost: number } {
+	const { seed, game } = state.context;
+	const rng = createRng(
+		deriveSeed(
+			seed,
+			SCOPES.match,
+			game,
+			state.minute,
+			CONTEST_IDS.fightTrade,
+			second,
+		),
+	);
+	const cells = plays.earlyTrades.flatMap((row, index) =>
+		row.map((count, traded) => ({ won: index + 1, lost: traded, count })),
+	);
+	const cell =
+		cells[
+			weighted(
+				rng,
+				cells.map(({ count }) => count),
+			)
+		];
+	return { won: cell?.won ?? 1, lost: cell?.lost ?? 1 };
+}

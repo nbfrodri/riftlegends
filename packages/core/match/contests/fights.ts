@@ -11,11 +11,11 @@ import { aliveRoles, gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, roll } from "./contest";
-import { edge, outcome } from "./edge";
+import { edge, MID_GAME, outcome } from "./edge";
 import { fightPace } from "./fight-pace";
 import { FIRST_FIGHT_MINUTE, phaseShape } from "./fight-rate";
 import { kill } from "./lane";
-import { exchangeChance, winnerDeaths } from "./trades";
+import { earlyScore, exchangeChance, winnerDeaths } from "./trades";
 
 const TEMPO_CHANCE = { slow: 1300, balanced: 2200, fast: 3200 } as const;
 const PITS: ReadonlySet<string> = new Set(["dragon-pit", "baron-pit"]);
@@ -195,11 +195,13 @@ export const FIGHT_CONTEST: Contest = {
 		extraKills(state, winner, rng);
 		// A fight needs someone up on each side; nobody dies twice.
 		if (up.winner.length === 0 || up.loser.length === 0) return [];
-		const won = min(drawn, up.loser.length);
-		// How many the winner loses: the pros' fights with `won` lost, even
-		// ones included.
+		// Before 14:00 the score is the pros' early skirmishes (K20); after,
+		// the winner loses as in the pros' fights with `won` lost, even ones
+		// included.
+		const early = now < MID_GAME * 60 ? earlyScore(state, second) : undefined;
+		const won = min(early?.won ?? drawn, up.loser.length);
 		const lost = min(
-			winnerDeaths(state, winner, won, second),
+			early?.lost ?? winnerDeaths(state, winner, won, second),
 			up.winner.length - 1,
 		);
 		// A team fight is at an objective pit or leaves four or more dead.
