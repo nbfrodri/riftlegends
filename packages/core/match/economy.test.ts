@@ -109,13 +109,20 @@ describe("G1 · in real games", () => {
 
 	it("they add up too when the nexus falls at second 0 of a minute", () => {
 		// The game ends as that minute begins: neither the side nor its players
-		// earn its passive income.
-		const { snapshots, facts } = playGame(matchSetup({ seed: 113 }));
-		const nexus = facts.find(
-			(f) => f.type === "match.event" && f.kind === "nexus",
-		);
-		expect(nexus).toMatchObject({ second: 0 });
-		const last = snapshots.at(-1);
+		// earn its passive income. The first seed whose nexus falls then.
+		const nexusAtZero = (seed: number) => {
+			const game = playGame(matchSetup({ seed }));
+			const nexus = game.facts.find(
+				(f) => f.type === "match.event" && f.kind === "nexus",
+			);
+			return nexus && "second" in nexus && nexus.second === 0
+				? game
+				: undefined;
+		};
+		let game: ReturnType<typeof playGame> | undefined;
+		for (let seed = 0; seed < 1000 && !game; seed++) game = nexusAtZero(seed);
+		expect(game).toBeDefined();
+		const last = game?.snapshots.at(-1);
 		const gold = (from: number) =>
 			sum((last?.players ?? []).slice(from, from + 5).map((p) => p.gold));
 		expect(gold(0)).toBe(last?.blue.gold);
