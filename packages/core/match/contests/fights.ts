@@ -5,6 +5,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
+import { fightVictims } from "../attribution/victim";
 import { KILL_BASE } from "../attribution/weights";
 import { aliveRoles, gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
@@ -42,9 +43,10 @@ function extraKills(state: MatchState, defended: Side, rng: Rng) {
 }
 
 /**
- * `count` kills by `side`. Victims come from the contest's stream, among the
- * `down` roles of the other side who are up; who scores and who assists comes
- * from the attribution stream (issue #346), among the `killers` who are up.
+ * `count` kills by `side`. Victims come from their own stream by role, among
+ * the `victims` of the other side who are up (#1227); who scores and who
+ * assists comes from the attribution stream (issue #346), among the `killers`
+ * who are up.
  * The two draws that used to pick the killer and the assistant are still taken
  * and dropped, so the rest of the contest draws what it always drew (plan 08, R4).
  */
@@ -63,29 +65,30 @@ function casualties(
 	},
 	streaker?: Role,
 ) {
-	return shuffle(rng, ROLES)
-		.filter((role) => pool.victims.includes(role))
-		.slice(0, count)
-		.map((victim, index) => {
-			pick(rng, ROLES);
-			pick(rng, ROLES.slice(1));
-			const drawn = attribute(
-				state,
-				side,
-				engagement,
-				{ contest: FIGHT_ID, event: 0, kill: first + index },
-				pool.killers,
-				pool.helpers?.(index),
-			);
-			// A rampage: one player takes every kill of the winning side.
-			const { killer, assists } = streaker
-				? {
-						killer: streaker,
-						assists: drawn.assists.filter((role) => role !== streaker),
-					}
-				: drawn;
-			return kill(state, side, killer, victim, assists);
-		});
+	// The shuffle that used to pick the victims is still drawn and dropped:
+	// they come from their own stream, by role (#1227).
+	shuffle(rng, ROLES);
+	const slot = { contest: FIGHT_ID, event: 0, kill: first };
+	return fightVictims(state, slot, pool.victims, count).map((victim, index) => {
+		pick(rng, ROLES);
+		pick(rng, ROLES.slice(1));
+		const drawn = attribute(
+			state,
+			side,
+			engagement,
+			{ contest: FIGHT_ID, event: 0, kill: first + index },
+			pool.killers,
+			pool.helpers?.(index),
+		);
+		// A rampage: one player takes every kill of the winning side.
+		const { killer, assists } = streaker
+			? {
+					killer: streaker,
+					assists: drawn.assists.filter((role) => role !== streaker),
+				}
+			: drawn;
+		return kill(state, side, killer, victim, assists);
+	});
 }
 
 const FIGHT_ID = CONTEST_IDS.fight;

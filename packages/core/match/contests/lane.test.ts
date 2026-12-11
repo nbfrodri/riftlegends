@@ -103,7 +103,8 @@ function botVictims(state: MatchState, seeds: Iterable<number>) {
 			),
 		),
 	);
-	const victims: { side: Side; role: Role; winner: Side }[] = [];
+	const victims: { side: Side; role: Role; winner: Side; contest: number }[] =
+		[];
 	for (const id of [CONTEST_IDS.laneBot, CONTEST_IDS.gank]) {
 		const contest = LANE_CONTESTS.find((c) => c.id === id);
 		for (const seed of seeds) {
@@ -113,7 +114,7 @@ function botVictims(state: MatchState, seeds: Iterable<number>) {
 				if (event.zone !== "lane-bot") continue;
 				for (const { victim } of event.kills) {
 					const of = roleOf.get(victim);
-					if (of) victims.push({ ...of, winner: event.side });
+					if (of) victims.push({ ...of, winner: event.side, contest: id });
 				}
 			}
 		}
@@ -124,14 +125,18 @@ function botVictims(state: MatchState, seeds: Iterable<number>) {
 describe("#410 · bot-lane victims by role, not always the ADC", () => {
 	const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 
-	it("property: a bot-lane kill takes the loser's ADC or support, one who is up", () => {
+	it("property: a bot-lane kill takes the loser's ADC or support, one who is up; a gank, also his jungler (#1227)", () => {
 		const down = fc.subarray([...ROLES]);
 		fc.assert(
 			fc.property(fc.nat(), down, down, (seed, blue, red) => {
 				const state = withDown(base(), { blue, red });
 				for (const victim of botVictims(state, [seed])) {
 					expect(victim.side).not.toBe(victim.winner);
-					expect(["bot", "support"]).toContain(victim.role);
+					expect(
+						victim.contest === CONTEST_IDS.gank
+							? ["bot", "support", "jungle"]
+							: ["bot", "support"],
+					).toContain(victim.role);
 					expect({ blue, red }[victim.side]).not.toContain(victim.role);
 				}
 			}),
@@ -140,7 +145,9 @@ describe("#410 · bot-lane victims by role, not always the ADC", () => {
 	});
 
 	it("the support dies in 53 % of bot-lane kills, as in the pros' lane phase (4,000 seeds)", () => {
-		const victims = botVictims(base(), range(SEEDS));
+		const victims = botVictims(base(), range(SEEDS)).filter(
+			(v) => v.role !== "jungle",
+		);
 		const support = victims.filter((v) => v.role === "support").length;
 		expect(victims.length).toBeGreaterThan(500);
 		// Pro deaths before 14:00 of the ADC and the support: 2,271 and 2,589.
@@ -150,8 +157,47 @@ describe("#410 · bot-lane victims by role, not always the ADC", () => {
 
 	it("with the ADC down, the support still dies in lane", () => {
 		const down = { blue: ["bot"], red: ["bot"] } as const;
-		const victims = botVictims(withDown(base(), down), range(400));
+		const victims = botVictims(withDown(base(), down), range(400)).filter(
+			(v) => v.role !== "jungle",
+		);
 		expect(victims.length).toBeGreaterThan(0);
 		expect(victims.every((v) => v.role === "support")).toBe(true);
 	});
 });
+
+describe("#1227 · a gank can take the loser's jungler", () => {
+	it("in ganks the loser's jungler dies too, and only in ganks of the early game (4,000 seeds)", () => {
+		const roleOf = new Map(
+			(["blue", "red"] as const).flatMap((side) =>
+				ROLES.map(
+					(role) => [state().context[side].players[role], role] as const,
+				),
+			),
+		);
+		const died = new Map<number, Role[]>();
+		for (const contest of LANE_CONTESTS)
+			for (let seed = 0; seed < SEEDS; seed++) {
+				const rng = createRng(deriveSeed(seed, SCOPES.match, 1, 4, contest.id));
+				for (const event of contest.resolve(state(), rng, 30))
+					for (const { victim } of event.kills) {
+						const role = roleOf.get(victim);
+						if (role)
+							died.set(contest.id, [...(died.get(contest.id) ?? []), role]);
+					}
+			}
+		const ganked = died.get(CONTEST_IDS.gank) ?? [];
+		const jungle = ganked.filter((role) => role === "jungle").length;
+		expect(ganked.length).toBeGreaterThan(1000);
+		// About 31 % over the three lanes (40, 34 and 15 %).
+		expect((jungle / ganked.length) * 100).toBeGreaterThan(25);
+		expect((jungle / ganked.length) * 100).toBeLessThan(37);
+		for (const id of [
+			CONTEST_IDS.laneTop,
+			CONTEST_IDS.laneMid,
+			CONTEST_IDS.laneBot,
+		])
+			expect(died.get(id)).not.toContain("jungle");
+	});
+});
+
+const state = lazy(() => ({ ...base(), minute: 4 }));
