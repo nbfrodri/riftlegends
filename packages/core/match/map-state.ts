@@ -68,7 +68,7 @@ export type LostPlates = Readonly<Record<Lane, number>>;
 
 /** Plates of each lane tower, and the towers that have them (26.01). */
 export const PLATES = 5;
-export const TOWERS_WITH_PLATES = 3;
+const TOWERS_WITH_PLATES = 3;
 /** Gold each plate stands for (plan 45, E1 and E3). */
 export const PLATE_GOLD = 120;
 

@@ -53,7 +53,7 @@ function nextToLivePits(state: MatchState, at: number): readonly Lane[] {
  * lane tower up, at second `at`: the pros' sieges per minute of such a lane in
  * its phase.
  */
-export function siegeRate(at: number) {
+function siegeRate(at: number) {
 	const phase = PHASE_STARTS.reduce(
 		(found, start, i) => (at >= start ? i : found),
 		-1,
