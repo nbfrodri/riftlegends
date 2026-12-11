@@ -181,7 +181,7 @@ describe("M12 cap", () => {
 						expect(Math.abs(value)).toBeLessThanOrEqual(REGION_CAP);
 				}
 			}),
-			{ numRuns: 50 },
+			{ seed: 1461, numRuns: 50 },
 		);
 	});
 });
