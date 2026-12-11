@@ -387,7 +387,7 @@ function orderOf(deaths: GameDigest["deaths"], winner: Team): Order {
  */
 function deathPacing(
 	games: readonly GameDigest[],
-): Pick<RealProPlays, "order" | "gaps"> {
+): Pick<RealProPlays, "deathOrder" | "deathGaps"> {
 	const orders = [2, 3, 4].map(() => [0, 0, 0]);
 	const gaps = Array.from({ length: fightGap + 1 }, () => 0);
 	const index: Record<Order, number> = { first: 0, interleaved: 1, last: 2 };
@@ -408,7 +408,7 @@ function deathPacing(
 			row[at] = (row[at] ?? 0) + 1;
 		}
 	const [two = [], three = [], more = []] = orders;
-	return { order: [two, three, more], gaps };
+	return { deathOrder: [two, three, more], deathGaps: gaps };
 }
 
 /**

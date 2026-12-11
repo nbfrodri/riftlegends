@@ -96,7 +96,7 @@ it("aggressive teams trade more, a well positioned winner less: a small tilt ove
 });
 
 it("the winner's deaths come first, between the loser's or last as with the pros (#1467)", () => {
-	// `pro-plays.json`, `order`: of the fights from 14:00 where the winner lost
+	// `pro-plays.json`, `deathOrder`: of the fights from 14:00 where the winner lost
 	// players too, by the loser's deaths (2, 3 and 4 or 5).
 	const drawn = fightEvents(styled(CENTRE, CENTRE), 12_000).flatMap(
 		({ event, losers }) => {
@@ -113,7 +113,7 @@ it("the winner's deaths come first, between the loser's or last as with the pros
 			return [{ row: min(lost, 4) - 2, order }];
 		},
 	);
-	plays.order.forEach((row, index) => {
+	plays.deathOrder.forEach((row, index) => {
 		const pro = row.reduce((sum, n) => sum + n, 0);
 		const mine = drawn.filter((fight) => fight.row === index);
 		expect(mine.length, `row ${index}`).toBeGreaterThan(150);
@@ -130,16 +130,16 @@ it("the winner's deaths come first, between the loser's or last as with the pros
 });
 
 it("the seconds between one death and the next follow the pros (#1467)", () => {
-	// `pro-plays.json`, `gaps`: from 0 to 15 s, in the fights from 14:00.
+	// `pro-plays.json`, `deathGaps`: from 0 to 15 s, in the fights from 14:00.
 	const gaps = fightEvents(styled(CENTRE, CENTRE), 6_000).flatMap(({ event }) =>
 		event.kills.slice(1).map((kill, index) => {
 			const before = event.kills[index]?.fightSecond ?? 0;
 			return (kill.fightSecond ?? 0) - before;
 		}),
 	);
-	const pro = plays.gaps.reduce((sum, n) => sum + n, 0);
+	const pro = plays.deathGaps.reduce((sum, n) => sum + n, 0);
 	expect(gaps.length).toBeGreaterThan(2_000);
-	plays.gaps.forEach((count, gap) => {
+	plays.deathGaps.forEach((count, gap) => {
 		const n = gaps.filter((g) => g === gap).length;
 		nearPro(
 			(n * 100) / gaps.length,

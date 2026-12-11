@@ -50,12 +50,12 @@ const file = {
 		[44, 34, 16, 5, 2],
 		[39, 37, 18, 5, 1, 0],
 	],
-	order: [
+	deathOrder: [
 		[367, 368, 186],
 		[233, 652, 89],
 		[223, 1153, 35],
 	],
-	gaps: [
+	deathGaps: [
 		1878, 3582, 3245, 2742, 2195, 1716, 1347, 1139, 849, 677, 555, 400, 352,
 		301, 273, 237,
 	],
@@ -104,13 +104,13 @@ describe("realProPlaysSchema (#1396)", () => {
 		expect(() =>
 			realProPlaysSchema.parse({
 				...file,
-				order: file.order.slice(0, 2),
+				deathOrder: file.deathOrder.slice(0, 2),
 			}),
 		).toThrow();
 		expect(() =>
 			realProPlaysSchema.parse({
 				...file,
-				gaps: file.gaps.slice(0, 15),
+				deathGaps: file.deathGaps.slice(0, 15),
 			}),
 		).toThrow();
 	});

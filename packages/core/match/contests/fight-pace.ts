@@ -70,7 +70,7 @@ function orderOf(
 		),
 	);
 	const mixed = interleavings(won + lost, lost, ace);
-	const row = plays.order[clamp(won, 2, 4) - 2] as number[];
+	const row = plays.deathOrder[clamp(won, 2, 4) - 2] as number[];
 	const weights = row.map((count, place) =>
 		(place === INTERLEAVED && mixed.length === 0) || (place === LAST && ace)
 			? 0
@@ -112,7 +112,9 @@ export function fightPace(
 			second,
 		),
 	);
-	const gaps = streak ? plays.gaps.slice(0, STREAK_GAP + 1) : plays.gaps;
+	const gaps = streak
+		? plays.deathGaps.slice(0, STREAK_GAP + 1)
+		: plays.deathGaps;
 	let at = 0;
 	const times = winnerDies.map((_, index) => {
 		if (index > 0) at += weighted(rng, gaps);

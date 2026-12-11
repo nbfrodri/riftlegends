@@ -78,9 +78,9 @@ export const realProPlaysSchema = z.strictObject({
 	 * the loser lost (2, 3 and 4 or 5): the winner's deaths came first,
 	 * between the loser's or last (#1467).
 	 */
-	order: z.tuple([order, order, order]),
+	deathOrder: z.tuple([order, order, order]),
 	/** The seconds between one death and the next in the fights from 14:00 (0 to 15). */
-	gaps: z.array(count).length(16),
+	deathGaps: z.array(count).length(16),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;

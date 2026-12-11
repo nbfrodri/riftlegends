@@ -1020,7 +1020,7 @@ test("the pro order and spacing of a fight's deaths, from 14:00 (#1467)", () => 
 	];
 	const plays = proPlays(games);
 	// By how many the loser lost (2, 3, 4 or more): first, interleaved, last.
-	expect(plays.order).toEqual([
+	expect(plays.deathOrder).toEqual([
 		[1, 0, 1],
 		[0, 1, 0],
 		[0, 0, 0],
@@ -1029,7 +1029,7 @@ test("the pro order and spacing of a fight's deaths, from 14:00 (#1467)", () => 
 	const gaps = Array.from({ length: 16 }, () => 0);
 	for (const gap of [4, 6, 0, 15, 5, 1, 2, 2, 7])
 		gaps[gap] = (gaps[gap] ?? 0) + 1;
-	expect(plays.gaps).toEqual(gaps);
+	expect(plays.deathGaps).toEqual(gaps);
 });
 
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
@@ -1046,7 +1046,7 @@ test("the published pro plays are deterministic, small and validate (#1396)", ()
 	} as const;
 	const a = serializeTimelines(file);
 	expect(serializeTimelines(file)).toBe(a);
-	expect(a.length).toBeLessThan(4_000);
+	expect(a.length).toBeLessThan(6_000);
 	expect(realProPlaysSchema.parse(JSON.parse(a))).toEqual(file);
 });
 
@@ -1063,7 +1063,9 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	);
 	expect(plays.provenance).toEqual(timelines.provenance);
 	expect(plays.games).toEqual(timelines.games);
-	expect(text.length).toBeLessThan(4_000);
+	// 6,000 since #1467, approved by the user on 11-12: the order and spacing
+	// of fight deaths did not fit in 4,000 with their full names.
+	expect(text.length).toBeLessThan(6_000);
 	// Every converted K20 fight has its delay.
 	expect(
 		plays.conversionDelays.map((delays) =>
@@ -1081,8 +1083,10 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	for (const row of plays.trades) expect(row[0]).toBe(Math.max(...row));
 	// #1467: as many gaps as deaths after the first of each fight, and the
 	// winner's deaths come between the loser's in most of the bigger fights.
-	expect(plays.gaps.reduce((all, n) => all + n, 0)).toBeGreaterThan(moments);
-	const [, three = [], four = []] = plays.order;
+	expect(plays.deathGaps.reduce((all, n) => all + n, 0)).toBeGreaterThan(
+		moments,
+	);
+	const [, three = [], four = []] = plays.deathOrder;
 	for (const row of [three, four]) expect(row[1]).toBe(Math.max(...row));
 	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
 		sum(timelines.variety.single.from14Roles),

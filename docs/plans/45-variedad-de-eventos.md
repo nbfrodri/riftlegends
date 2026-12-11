@@ -116,8 +116,8 @@ Decisión del usuario del 11-12: las muertes del ganador salen de esa tabla seg�
 
 **Orden y espaciado de las muertes de una pelea (#1467).** En la simulación las muertes del ganador iban siempre primero (95 % de las peleas con intercambio; pro 34 %) y cada baja seguía a la anterior de 1 a 12 s al azar (mediana 6 s; pro 3 s). `pro-plays.json` da, desde el 14:00:
 
-- `order`: de las peleas en que el ganador también pierde jugadores, según las muertes del perdedor (2, 3 y 4–5), si las del ganador llegan primero, entre las del perdedor o al final.
-- `gaps`: los segundos de una muerte a la siguiente en todas las peleas (0 a 15 s).
+- `deathOrder`: de las peleas en que el ganador también pierde jugadores, según las muertes del perdedor (2, 3 y 4–5), si las del ganador llegan primero, entre las del perdedor o al final.
+- `deathGaps`: los segundos de una muerte a la siguiente en todas las peleas (0 a 15 s).
 
 | Pierde el perdedor | Peleas | Primero / entre medias / al final |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ Decisión del usuario del 11-12: las muertes del ganador salen de esa tabla seg�
 
 Entre dos muertes: 0 s en el 8,7 %, mediana 3 s, P90 9 s.
 
-Decisión del usuario del 11-12: el orden sale de esa tabla con su propio flujo (ID 54); entre medias, cualquier orden mezclado con la misma probabilidad. Los segundos salen de `gaps` en el flujo de tiempos de la pelea. Cada baja la marca quien sigue vivo en ese momento, y asiste quien vive o cayó hace 10 s o menos; tras un ace, nadie del perdedor queda para matar, así que su última muerte cierra la pelea. Un rampage sigue como antes: las muertes del ganador primero y sus bajas a 10 s o menos, para que la cadena no se rompa. Las bajas salen en orden de tiempo, y dos pueden caer en el mismo segundo, como en el pro.
+Decisión del usuario del 11-12: el orden sale de esa tabla con su propio flujo (ID 54); entre medias, cualquier orden mezclado con la misma probabilidad. Los segundos salen de `deathGaps` en el flujo de tiempos de la pelea. Cada baja la marca quien sigue vivo en ese momento, y asiste quien vive o cayó hace 10 s o menos; tras un ace, nadie del perdedor queda para matar, así que su última muerte cierra la pelea. Un rampage sigue como antes: las muertes del ganador primero y sus bajas a 10 s o menos, para que la cadena no se rompa. Las bajas salen en orden de tiempo, y dos pueden caer en el mismo segundo, como en el pro.
 
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
