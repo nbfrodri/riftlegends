@@ -130,6 +130,8 @@ mise exec -- pnpm dev
 mise exec -- pnpm e2e
 ```
 
+La app instalada no tiene los atajos del navegador (recargar, zoom ni DevTools). Para depurar un fallo que reporte un jugador, ábrela con el argumento `--devtools`: Ctrl+Shift+I o F12 abren las DevTools.
+
 ### Datos reales
 
 El contenido real sale de Leaguepedia (CC BY-SA) y se guarda como snapshot JSON en `packages/core/content/real/`. Un workflow semanal lo regenera y abre un PR; la app no consulta Leaguepedia. Los retratos, nombres de campeón, iconos y logos se descargan a una caché local al arrancar con red. Los roles, el tier (hasta tres temporadas), los counters y las sinergias de cada campeón mezclan una base de reglas con nombre con los datos pro, según el tamaño de la muestra.

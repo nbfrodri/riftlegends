@@ -140,10 +140,18 @@ export function revealWindow(
 	window.once("ready-to-show", show);
 }
 
+/**
+ * DevTools stay off in packaged builds unless the app was launched with
+ * `--devtools`, to debug what players report (#1325).
+ */
+export const devToolsAllowed = (packaged: boolean, argv: readonly string[]) =>
+	!packaged || argv.includes("--devtools");
+
 export function createMainWindowOptions(
 	placement: Placement = { width: 1366, height: 768 },
 	scale: UiScale = 100,
 	show = true,
+	devTools = true,
 ): BrowserWindowConstructorOptions {
 	const minimum = minimumWindowSize(scale);
 	return {
@@ -163,6 +171,7 @@ export function createMainWindowOptions(
 			contextIsolation: true,
 			sandbox: true,
 			nodeIntegration: false,
+			devTools,
 		},
 	};
 }
