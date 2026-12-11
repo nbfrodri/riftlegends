@@ -5,6 +5,7 @@ import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
+import { firstInhibitorChance } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -351,7 +352,12 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 	it("takes none before the nexus can fall, with nobody defending", () => {
 		const { nexusFrom } = content.conversion;
 		expect(kinds(open(0, nexusFrom - 1))).toEqual([]);
-		// Before 25:00 a side goes for its first one as often as the pros (K19).
+		// Before 25:00 a side goes for its first one as often as the pros (K19):
+		// from the minute the nexus can fall, rarely, and more each minute.
+		expect(firstInhibitorChance(nexusFrom)).toBeGreaterThan(0);
+		expect(firstInhibitorChance(nexusFrom)).toBeLessThan(
+			firstInhibitorChance(25),
+		);
 		expect(kinds(open(0, 26))).toContain("inhibitor");
 	});
 });
