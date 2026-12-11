@@ -8,10 +8,17 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 
 | Momento | Qué se disputa |
 | --- | --- |
-| Antes del minuto 14 (temprana) | Líneas (minutos 3, 6, 9 y 12), ganks e invasiones, primeros dragones y larvas |
-| Del 14 al 25 (media) | Heraldo, torres, peleas, cazadas y presión lateral |
+| Antes del minuto 14 (temprana) | Líneas (cada una, una vez cada 3 minutos), ganks cuando el jungla los busca, primeros dragones y larvas |
+| Del 14 al 25 (media) | Heraldo, torres, peleas y cazadas |
 | Desde el 26 (tardía) | Barón, anciano, peleas grandes y asedios |
 | Final | Cae un nexo; duración, bajas y estadísticas son consecuencia |
+
+**La partida no sigue un guion fijo** (plan 45):
+
+- **Líneas:** cada línea pelea una vez en cada tramo de 3 minutos (del 2 al 4, del 5 al 7, del 8 al 10 y del 11 al 13), en un minuto propio. Quien gana la línea toma placas de la torre rival: una por cada 120 de oro de presión, hasta 5 por torre. **Ejemplo:** un mid con Presión de línea 72 cobra unos 150 al ganar su línea, una placa.
+- **Ganks:** cada minuto del 3 al 14 puede haber uno o ninguno. Hay más con junglas de Escaramuzas y Presión de línea altas y con un plan de ritmo rápido. Una partida puede no tener ninguno, o dos seguidos.
+- **Larvas:** se disputan algún minuto mientras están vivas, y a veces nadie las toma antes de que se vayan. Las toma todas un equipo o se reparten 2-1.
+- **Cazadas:** desde el 14:00, un equipo pilla a un jugador rival fuera de una pelea: una sola baja, en su línea o en su jungla. La Visión, la Anticipación y el Posicionamiento del equipo cazado le protegen; la Agresividad del cazador las busca. Si los cazadores quedan en superioridad, tienen la ventana para tomar un objetivo, como tras una pelea.
 
 Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, Matchups, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
 
@@ -160,6 +167,7 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 - En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado, también en el resultado del mapa y de la serie.
 - En el registro, cada baja se lee como en el feed del juego: quien mata, el icono de baja y quien muere. Un multikill lleva el mismo icono y un shutdown, el de oro. Quien muere se ve en gris, con el nombre tachado. Cada baja ocupa una sola línea; en una ventana estrecha va sin el icono de rol, y si un nombre aún no cabe, se corta y al pasar el ratón se ve entero.
 - Cada baja del registro lleva su minuto y segundo. Una pelea se lee por fases: **Inicio** (la primera baja), **Intercambio** (las bajas de los dos lados), **Remate** (el ganador acaba con el resto) y **Objetivo tras la pelea** (lo que tomó mientras los rivales seguían muertos).
+- En el registro, las líneas sin baja, placas ni Flash de un mismo tramo van juntas en una fila, «Líneas igualadas», con cada línea en el color de quien la ganó. Una línea que tomó placas dice cuántas («Tomó 1 placa»). Una cazada sale como «Cazada».
 - Cada torre del registro dice cuál es: exterior, interior, de base o del nexo, y de qué línea («Torre exterior de Top»); cada inhibidor, su línea.
 - En una disputa o pelea con bajas previas, «3 contra 5» lleva el escudo de cada equipo y, si un lado tenía menos jugadores, debajo sale «En inferioridad».
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.

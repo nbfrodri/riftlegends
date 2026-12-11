@@ -289,10 +289,10 @@ K62 a K71 en el grupo lento, con la muestra de cada banda (ver §7). Regresión 
 
 ### 6.2 Presupuesto de bajas
 
-El total ya es el pro (28 muertes en 13 momentos), así que los tipos nuevos **reparten** bajas, no las suman:
+Antes de E1 el total ya era el pro (28 muertes en 13 momentos), pero mal repartido: el doble antes del 14:00 y casi ninguna cazada después.
 
 - **Antes del 14:00** (pro 4,25 momentos): línea, gank, invasión, roam y dive comparten el presupuesto. E1 lo baja de 7,9 al pro; E4–E6 toman su parte de lo que dejan línea y gank.
-- **Desde el 14:00:** las cazadas (pro 4,2) salen sobre todo de peleas pequeñas de hoy, que pasan a ser cazadas cuando solo muere uno.
+- **Desde el 14:00:** las cazadas (pro 4,2) **suman** bajas nuevas. E1 solo quita unas 5 bajas tempranas y descuadra K6, K8, K20 y K47, así que **E1 y E2 van en un solo PR** y las cazadas devuelven el total cerca del pro (decisión del usuario del 11-12).
 
 ### 6.3 Pasos
 
