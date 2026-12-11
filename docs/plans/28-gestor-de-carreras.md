@@ -21,7 +21,7 @@ El usuario tiene **todas las carreras que quiera**, cada una en su fichero, y la
 
 ## Cómo se le explica al jugador
 
-Puedes tener todas las carreras que quieras; cada una se guarda sola y no hay guardado manual. El juego hace una copia al empezar cada mes del juego (guarda las 3 últimas) y otra antes de actualizar o restaurar. Restaurar una copia reemplaza la carrera, pero guarda la actual como copia, así que se puede deshacer. Con **ironman** no se pueden restaurar copias, salvo para recuperar una carrera dañada. Exportar crea un fichero `.rlcareer` para guardarlo o pasarlo a otro ordenador; importarlo crea siempre una carrera nueva.
+Puedes tener todas las carreras que quieras; cada una se guarda sola y no hay guardado manual. El juego hace una copia al empezar cada mes del juego (guarda las 3 últimas) y otra antes de actualizar o restaurar. Si la copia del mes falla (por ejemplo, disco lleno), Inicio lo avisa con el motivo. Restaurar una copia reemplaza la carrera, pero guarda la actual como copia, así que se puede deshacer. Con **ironman** no se pueden restaurar copias, salvo para recuperar una carrera dañada. Exportar crea un fichero `.rlcareer` para guardarlo o pasarlo a otro ordenador; importarlo crea siempre una carrera nueva.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -67,7 +67,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| B1 | Al cruzar el primer día de un mes del juego, tras el `COMMIT`, el host hace una copia con `backup()` de `node:sqlite`; se guardan las 3 últimas y la cuarta borra la más antigua ([P1](#5-decisiones-del-usuario-01-12-2026)) | Un «Continuar» que cruza dos meses: una sola copia, al final |
+| B1 | Al cruzar el primer día de un mes del juego, tras el `COMMIT`, el host hace una copia, una instantánea en un worker (#1200); se guardan las 3 últimas y la cuarta borra la más antigua ([P1](#5-decisiones-del-usuario-01-12-2026)) | Un «Continuar» que cruza dos meses: una sola copia, al final |
 | B2 | Antes de migrar o subir de versión (plan 13, #730) y antes de restaurar, se hace una copia de seguridad aparte, que no rota con las mensuales; se guarda la última | La migración falla: el fichero original no cambia y la copia está |
 | B3 | Una copia pasa `quick_check` y, abierta, da los mismos hechos y estado que la carrera en esa posición | Copia hecha con la serie del usuario a medias |
 | B4 | «Copias» lista las de una carrera con fecha del juego y fecha real; «Restaurar» guarda la actual como copia de seguridad y pone la elegida en su lugar ([P2](#5-decisiones-del-usuario-01-12-2026)) | Copia de un esquema anterior: se migra al abrirla |
@@ -78,7 +78,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| X1 | «Exportar»: main abre el diálogo de guardar (nombre por defecto `<nombre>.rlcareer`) y el host escribe ahí una copia coherente con `backup()`. El renderer nunca manda la ruta | Diálogo cancelado: nada. Ruta sin permiso: mensaje |
+| X1 | «Exportar»: main abre el diálogo de guardar (nombre por defecto `<nombre>.rlcareer`) y el host escribe ahí una copia coherente (la instantánea del worker, #1406). El renderer nunca manda la ruta | Diálogo cancelado: nada. Ruta sin permiso: mensaje |
 | X2 | «Importar» (en «Cargar»): main abre el diálogo de abrir; el host comprueba que es SQLite, que `meta` es válida (Zod) y `quick_check`, la copia a la carpeta de carreras con un id nuevo y la migra si es antigua | `too-new`: `career-too-new` y no se copia. No es una carrera: `career-invalid`. El mismo fichero dos veces: dos carreras |
 | X3 | La importada conserva nombre e ironman; si el nombre ya existe, añade « (2)» | |
 | X4 | Exportar e importar da los mismos hechos y estado (propiedad sobre carreras cortas) | |
@@ -89,7 +89,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | ID | Comportamiento |
 | --- | --- |
 | V1 | `careers.list` con 20 carreras de un año tarda menos de 500 ms |
-| V2 | Una copia mensual de una carrera de 64 MB no retrasa el siguiente comando más de 100 ms (copia por pasos, `rate` de `backup()`) |
+| V2 | Una copia mensual de una carrera de 64 MB no retrasa el siguiente comando más de 100 ms (instantánea en un worker y escritura en partes sincronizadas, #1200) |
 
 ### E2E (`_electron`)
 
@@ -118,7 +118,7 @@ userData/careers/
 - Las columnas nuevas llegan con la migración a v2 (`MIGRATIONS[0]`, plan 13). Una carrera v1 toma `team` y `content_label` (`real` o `fictional`) de su hecho `career.created`; el nombre queda vacío y la lista la marca `upgrade` hasta abrirla.
 - Listar abre cada fichero sin escribir y lee solo `meta`; `quick_check` se hace al abrir, porque recorre todo el fichero (V1: 20 carreras de 58 MB en 19 ms el 02-12).
 - Un id que no cumple el formato de `careerId` no nombra ningún fichero: `unknown-career` sin tocar el disco. Así ningún id sale de la carpeta de carreras.
-- Borrar quita primero `-wal`, `-shm` y `-journal`, después el fichero y por último `backups/<id>/`: si algo falla a medias, la carrera sigue en la lista y se puede volver a borrar. Una carrera abierta no se borra ni se abre dos veces (`career-busy`); «Menú principal» la cierra al salir (#813).
+- Borrar marca primero las copias (renombra `backups/<id>/` a `backups/.deleting-<id>/`, #1366), después quita `-wal`, `-shm` y `-journal`, el fichero y por último la carpeta marcada: si falla y el fichero sigue (otro programa lo retiene), las copias vuelven a `backups/<id>/` y la carrera sigue en la lista, con sus copias, y se puede volver a borrar; si el proceso muere a medias, un arranque termina el borrado marcado. Una carrera abierta no se borra ni se abre dos veces (`career-busy`); «Menú principal» la cierra al salir (#813).
 - Un fichero con disparadores (`trigger`) o vistas, o cuyo `meta` no es una tabla, se lista como `damaged` y no se abre, así que su SQL nunca se ejecuta (X5).
 - `open` acepta una comprobación del host antes de marcar `last_opened`: una carrera con reglas más nuevas se rechaza sin escribir nada (plan 13, P7).
 
@@ -140,15 +140,19 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 
 ### Copias
 
-- **Cómo:** `backup(db, path, { rate })` de `node:sqlite` (Node 22.16 o posterior; la app usa Node 26). Copia por pasos sin bloquear la base y sirve tal cual para exportar (consultado con Context7).
+- **Cómo:** la mensual, una instantánea tomada en un worker (`serialize()` de `node:sqlite`) y escrita en partes de 1 MB con `datasync` (#1200); la de seguridad, `VACUUM INTO`; exportar usa la misma instantánea (#1406).
 - **Cuándo:** al cruzar el primer día de un mes del juego (B1) y antes de cada operación que reemplaza el fichero (B2).
-- **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). Con varios años, el tamaño crece; se revisa en la Fase 6.
+- **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). Con varios años, el tamaño crece; se revisa en la Fase 6. La memoria de la copia mensual también crece con la carrera (unas 2 veces el fichero), y desde #1406 exportar también tiene la carrera entera en memoria mientras la copia: [#1417](https://github.com/nbfrodri/riftlegends/issues/1417).
 
 **Hecho en #808** (`packages/persistence/backups.ts`):
 
 - **Mensuales:** las hace la carrera que abre o crea `CareerLibrary`. Tras cada `save`, si la fecha del juego guardada (la del estado, no el reloj) está en otro mes, empieza una copia `month-<AAAA-MM>` del mes al que llega. Un comando que cruza dos meses hace una sola. Se borran las que pasan de 3, por orden de nombre.
-- La copia es `backup()` con 256 páginas por paso (cerca de 1 MB) y termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usará antes de restaurar. V2 medido el 02-12 con 64 MB: la copia tarda 1,4-1,7 s y el peor comando durante la copia va 35-47 ms más lento.
-- Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`).
+- La copia (desde #1200, `snapshot.ts`): un worker abre la carrera con su propia conexión de solo lectura y la serializa (`serialize()`); después se escribe en partes de 1 MB, cada una con `datasync`, en el temporal del helper atómico, que la sincroniza y la renombra. Termina aunque la carrera se cierre. `backedUp()` espera a las copias en curso; #809 lo usa antes de restaurar.
+- **Por qué por partes (#1200):** con `backup()` la copia dejaba decenas de MB sin escribir y el `fsync` del siguiente comando esperaba detrás: de 200 a 650 ms en el runner de `bench.yml`. Escribiendo y sincronizando 1 MB cada vez, un comando espera como mucho una parte. Coste: mientras dura, la copia ocupa en memoria unas 2 veces el fichero (unos 140 MB con una carrera de un año, 64 MB).
+- **Si la carrera se cierra durante la copia**, la copia termina igual. Mientras el worker lee (lo que tarda `serialize()`, unos 50 ms con 64 MB), el checkpoint del cierre no puede vaciar el log, así que pueden quedar `-wal` y `-shm` junto a la carrera; se leen al reabrirla y el siguiente cierre los recoge.
+- **Si el worker no consigue leer en 5 s** (`SQLITE_BUSY`, otra conexión tiene la carrera bloqueada), la copia falla como cualquier otra: va a `onCopyError`, no queda temporal y el mes siguiente se copia otra vez. No es culpa del disco, así que no se avisa al jugador como fallo de guardado.
+- V2 lo mide `backups.bench` (cifras en el [plan 13, §7](13-persistencia.md#7-medidas-720)).
+- Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`). Desde #1367, Inicio avisa con el motivo (ver «Hecho en #1365, #1366 y #1367»).
 - **Copia de seguridad:** `open` la hace (desde #809 se llama `safety-migrate`) con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
 - Cada copia se escribe con la escritura atómica común (#973): un temporal con nombre único en la misma carpeta, `fsync` y renombrado. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
 - El host aún abre las carreras sin la biblioteca: las copias llegan a la app con #805.
@@ -200,7 +204,8 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 ### Hecho en #810
 
 - **Canales:** `window.riftlegends.careers.export(id)` e `import()`, sin rutas. Main comprueba el marco emisor y el id, busca la carrera en la lista (sin diálogo si no existe o está dañada) y abre su diálogo en Documentos con el filtro `.rlcareer`. Cancelar responde `{ ok: true, canceled: true }`. Solo main manda al core las operaciones `export` e `import`, con la ruta del diálogo; el core exige una ruta absoluta.
-- **Exportar:** `backup()` a una copia plana junto al temporal, modo de diario `DELETE` (un solo fichero, sin `-wal`), sin las tablas `projections_*` (se rehacen al abrir, #731), con las páginas liberadas puestas a cero (`secure_delete`); esa copia se comprime con gzip (`node:zlib`) al temporal con nombre único, que se sincroniza (`fsync`) y se renombra. La copia plana se borra siempre (#981). Solo se borra lo que creó la exportación: ningún otro fichero de esa carpeta, aunque se llame `<ruta>.part` (#964). Si no se puede escribir, `export-failed` con `reason` (`exportFailed.reason.*` en los catálogos). Dentro de la carpeta de carreras o de sus subcarpetas, con la ruta real (enlaces resueltos), no se exporta: `reason` `careers-folder` (decisión del usuario del 02-12).
+- **Exportar:** la instantánea del worker (la de la copia mensual) a una copia plana en la carpeta de carreras (desde #1366), modo de diario `DELETE` (un solo fichero, sin `-wal`), sin las tablas `projections_*` (se rehacen al abrir, #731), con las páginas liberadas puestas a cero (`secure_delete`); esa copia se comprime con gzip (`node:zlib`) al temporal con nombre único, que se sincroniza (`fsync`) y se renombra. La copia plana se borra siempre (#981). Solo se borra lo que creó la exportación: ningún otro fichero de esa carpeta, aunque se llame `<ruta>.part` (#964). Si no se puede escribir, `export-failed` con `reason` (`exportFailed.reason.*` en los catálogos). Dentro de la carpeta de carreras o de sus subcarpetas, con la ruta real (enlaces resueltos), no se exporta: `reason` `careers-folder` (decisión del usuario del 02-12).
+- **Por qué sin `backup()` (#1406):** el `backup()` de Node 26 rechaza con «not an error» (`errcode` 0) si su primer paso encuentra la carrera bloqueada, por otra conexión o por una transacción abierta en la misma, y no espera nunca. La instantánea lee con una conexión de solo lectura que espera el bloqueo hasta 5 s. Una carrera bloqueada no cuenta como dañada; si el bloqueo dura más, `export-failed` con `reason` `read-only`, como un fichero que tiene otro programa (#1160).
 - **Importar:** el fichero del usuario no se abre con SQLite. Se copia (solo si es un fichero normal de hasta 1 GB, leído como mucho hasta ese límite) a `<id>.sqlite.part`, con un id nuevo del host. Si empieza por la firma de gzip (el formato desde #981) se descomprime en la copia, con 1 GB como máximo de salida, y si no descomprime (truncado, dañado o que se expande de más) es `career-invalid`; si no, es el formato anterior y se deja tal cual. En la copia: cabecera SQLite, `quick_check` con `trusted_schema=OFF`, sin disparadores ni vistas, las tablas e índices **idénticos** a los de un esquema que la app conoce y `meta` validada con Zod. Después se migra, el host valida con Zod el estado guardado, la copia del contenido (#1165; unos 70 ms con el contenido real) y las series ([`saved-career.ts`](../../packages/contracts/saved-career.ts), #966), el núcleo la lee como en `career.load` y solo entonces se renombra a `<id>.sqlite`. Al abrir una carrera se hace la misma validación; si falla, `career-damaged`. Cualquier fallo borra la copia: `career-invalid`, `career-too-new` (esquema o reglas) o `save-failed` si falla el disco.
 - **Restos:** al arrancar, el host borra las copias de importaciones sin terminar: ficheros normales `<id>.sqlite.part` (id válido) y sus diarios, sin seguir enlaces (decisión del usuario del 02-12). También los temporales del escritor atómico que dejó un núcleo matado: `.<id>.sqlite.<16 hex>.tmp` en la carpeta de carreras y `.<copia>.sqlite.<16 hex>.tmp` en `backups/<id>/`, con sus diarios; ningún otro nombre (#1164).
 - La importada conserva nombre e ironman; con nombre repetido, « (2)», « (3)»… sin pasar de 60 caracteres. `last_opened` es la hora de la importación, así que sale primera (el usuario lo aprobó el 02-12).
@@ -264,3 +269,13 @@ Carrera de un año real (contenido real, equipo T1, semilla 9):
 | **`.rlcareer` nuevo (sin proyecciones y comprimido)** | **9,8 MiB (10,3 MB)** |
 
 Un 86 % menos. Las proyecciones apenas pesan una vez comprimidas (unos 0,3 MiB). Un `VACUUM` además de `secure_delete` bajaba a 9,1 MiB, pero tardaba más y no compensa. Exportar tarda unos 7 s con esa carrera.
+
+### Hecho en #1365, #1366 y #1367
+
+Hallazgos B2 a B4 de la [auditoría de tolerancia a cortes](../audits/2026-12-10-tolerancia-a-cortes.md).
+
+| Issue | Qué cambia |
+| --- | --- |
+| #1365 | `finish` (crear, restaurar, copias, exportar, ajustes) sincroniza la carpeta tras renombrar, salvo en Windows, que no abre carpetas. Esa sincronización es de mejor esfuerzo: si el disco no la admite (`EINVAL`, `EACCES`, `ENOTSUP`…), la escritura ya está hecha y no se da por fallida. Importar publica con `finish`: `fsync`, hasta 10 intentos si Windows retiene el fichero y carpeta sincronizada |
+| #1366 | Borrar marca primero las copias (`backups/.deleting-<id>`); al arrancar, el host termina los borrados marcados (carrera, diarios y copias). Si el borrado falla y la carrera sigue, la marca se deshace: el arranque no borra la carrera que el jugador conserva. Una carrera cuyo fichero falta por otra razón (movido, en cuarentena, ilegible) conserva sus copias, que son la forma de rehacerla. Main borra los temporales `.settings.json.<16 hex>.tmp`. La copia plana de exportar va a la carpeta de carreras (`.export.<16 hex>.tmp`), que se barre; en la del usuario solo puede quedar el temporal comprimido. Ojo: esa copia, del tamaño de la carrera sin comprimir, ocupa ahora el disco de la carpeta de carreras, no el de destino. Todos los barridos son de mejor esfuerzo: lo que no se puede borrar (`EACCES`, `EBUSY`) se registra y el arranque sigue, así que ni el núcleo entra en un bucle de reinicios ni main se queda sin ventana |
+| #1367 | La consulta `career.copyStatus` dice si se escribe una copia mensual y por qué falló la última (`disk-full`, `read-only` o `disk-error`). Solo cuentan los motivos del disco: un `SQLITE_BUSY` u otro error sin motivo va al log, no avisa y el mes siguiente se reintenta. Inicio lo muestra junto al título, con el motivo de «No se pudo guardar», y pregunta cada segundo mientras se escribe la copia. El aviso se quita cuando una copia posterior sale bien; no se guarda al cerrar la carrera |
