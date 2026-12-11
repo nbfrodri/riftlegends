@@ -11,8 +11,9 @@ import { stepWindow } from "./contests/conversion";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 
-const { cost: COST, delay: WINDOW_DELAY } = content.conversion;
+const { cost: COST } = content.conversion;
 
+import timelines from "../content/real/timelines.json";
 import { lazy } from "../test/lazy";
 import { respawnTime } from "./death-timer";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -95,7 +96,7 @@ const windowOf = (event: MatchEvent) =>
 	applyEvents({ ...base(), minute: event.minute - 1 }, [event]).window;
 
 describe("D7 · the window after a fight won in numbers (#530)", () => {
-	it("opens 15 s after the last kill and lasts until the rival has as many up", () => {
+	it("opens 1 to 60 s after the last kill and lasts until the rival has as many up", () => {
 		const start = at(20, 20);
 		const event = fight(base(), "blue", 20, 20, {
 			blue: [],
@@ -105,13 +106,53 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 				["bot", 9, start + 99],
 			],
 		});
-		expect(windowOf(event)).toEqual({
+		const window = windowOf(event) as ConversionWindow;
+		expect(window).toMatchObject({
 			side: "blue",
-			at: start + 9 + WINDOW_DELAY,
 			until: start + 99,
 			lead: 3,
 			started: false,
 		});
+		expect(window.at - (start + 9)).toBeGreaterThanOrEqual(1);
+		expect(window.at - (start + 9)).toBeLessThanOrEqual(60);
+		expect(windowOf(event)).toEqual(window);
+	});
+
+	it("waits as long as the pros took to the first objective after a fight won by that margin (#1396)", () => {
+		// `timelines.json`, K20 `delays`: of the converted pro fights, the seconds
+		// from the last death to the first objective (index 0 is 1 s). In six
+		// spans of 10 s, the delays drawn match them within four standard errors.
+		for (const [margin, band] of timelines.bands.k20.entries()) {
+			const drawn = Array.from({ length: 6 }, () => 0);
+			let total = 0;
+			for (let minute = 15; minute < 45; minute++)
+				for (let second = 0; second < 60; second++) {
+					const start = at(minute, second);
+					const event = fight(base(), "blue", minute, second, {
+						blue: [],
+						red: ROLES.slice(0, margin + 1).map(
+							(role, i) => [role, i, start + 300] as [Role, number, number],
+						),
+					});
+					const window = windowOf(event) as ConversionWindow;
+					const delay = window.at - (start + margin);
+					drawn[(delay - 1 - ((delay - 1) % 10)) / 10]++;
+					total++;
+				}
+			const pro = band.delays.reduce((sum, n) => sum + n, 0);
+			drawn.forEach((n, span) => {
+				const inSpan = band.delays
+					.slice(span * 10, span * 10 + 10)
+					.reduce((sum, k) => sum + k, 0);
+				const want = (inSpan * 100) / pro;
+				const share = (n * 100) / total;
+				const variance = (want * (100 - want)) / total;
+				expect(
+					(share - want) ** 2,
+					`margin ${band.margin}, ${span * 10 + 1}–${span * 10 + 10} s`,
+				).toBeLessThanOrEqual(16 * variance);
+			});
+		}
 	});
 
 	it("does not open when the winner is not up more players than the loser", () => {
