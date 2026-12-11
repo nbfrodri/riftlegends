@@ -976,7 +976,7 @@ test("#1202 review: the ultimate's and the champion's tooltips name the champion
 	await renderUlts();
 	const [top, jungle] = playerCells("blue");
 	for (const [cell, champion, state] of [
-		[top, "Champ 0", "Ultimate: on cooldown, back in 1:30"],
+		[top, "Champ 0", "Ultimate: on cooldown, back\u00a0in\u00a01:30"],
 		[jungle, "Champ 1", "Ultimate: available"],
 	] as const) {
 		const ult = ultOf(cell as HTMLElement);
@@ -1012,7 +1012,7 @@ test("#1288: the tooltips name the champion's own ultimate from the cache, in th
 		cell?.querySelector<HTMLElement>("[data-part=champion]");
 	for (const target of [ultOf(top as HTMLElement), badge(top)])
 		expect(target?.dataset.tooltip).toBe(
-			"Spirit Rush: on cooldown, back in 1:30",
+			"Spirit Rush: on cooldown, back\u00a0in\u00a01:30",
 		);
 	// A champion the cache does not name keeps the generic word.
 	expect(ultOf(jungle as HTMLElement)?.dataset.tooltip).toBe(
@@ -1023,6 +1023,22 @@ test("#1288: the tooltips name the champion's own ultimate from the cache, in th
 	expect(ultOf(playerCells("blue")[0] as HTMLElement)?.dataset.tooltip).toBe(
 		"Impulso espiritual: disponible",
 	);
+});
+
+test("#1370 review: the ultimate's time left stays on one line in its tooltip (no break inside «back in m:ss»)", async () => {
+	for (const [locale, state] of [
+		["en-US", "Ultimate: on cooldown, back in 1:30"],
+		["es-ES", "Definitiva: en recarga, vuelve en 1:30"],
+	] as const) {
+		await renderUlts(locale);
+		const top = playerCells("blue")[0] as HTMLElement;
+		for (const target of [
+			ultOf(top),
+			top.querySelector<HTMLElement>("[data-part=champion]"),
+		])
+			expect(target?.dataset.tooltip).toBe(state);
+		cleanup();
+	}
 });
 
 test("#1202 review: without ultimate data the champion's tooltip is just its name", async () => {
