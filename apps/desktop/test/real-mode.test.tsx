@@ -220,7 +220,9 @@ describe("real champions on the board (R4, A3)", () => {
 		const stars = [
 			...card.querySelectorAll('[data-slot="estimated-mark"]'),
 		] as HTMLElement[];
-		expect(stars).toHaveLength(mid?.estimated?.length ?? 0);
+		// The nature's own mark comes with its badge (#1234), not in the attributes.
+		const attributes = mid?.estimated?.filter((trait) => trait !== "nature");
+		expect(stars).toHaveLength(attributes?.length ?? 0);
 		expect(stars.length).toBeGreaterThan(0);
 		// #398: no fixed legend; the number's tooltip explains it.
 		expect(within(card).queryByText(/cannot be measured/)).toBeNull();

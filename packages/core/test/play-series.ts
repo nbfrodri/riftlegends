@@ -1,4 +1,8 @@
-import { CONTRACT_VERSION, type DraftView } from "@rift-legends/contracts";
+import {
+	type AiContent,
+	CONTRACT_VERSION,
+	type DraftView,
+} from "@rift-legends/contracts";
 import { fictionalContent } from "../ai/fixtures/content";
 import { draftDispatcher, draftStateWith } from "../draft/index";
 import type { SeriesState } from "../draft/series";
@@ -111,10 +115,13 @@ export const playSeriesSession = (
 };
 
 /** The plan 07 golden keeps the original 40-pick pool as a simulation input. */
-export const playAiSeries = (seed: number): Fact[] => {
+export const playAiSeries = (
+	seed: number,
+	content: AiContent = fictionalContent,
+): Fact[] => {
 	let session = openSession<SeriesState>(
 		1,
-		draftStateWith(fictionalContent, fictionalMatchContent),
+		draftStateWith(content, fictionalMatchContent),
 	);
 	const facts: Fact[] = [];
 	const send = (kind: string, payload: object) => {

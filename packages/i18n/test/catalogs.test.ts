@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PLAYER_NATURES } from "../../contracts/draft/player-natures";
 import { MATCH_CAUSE_KEYS } from "../../core/match/cause-keys";
 import en from "../locales/en.json" with { type: "json" };
 import es from "../locales/es.json" with { type: "json" };
@@ -134,3 +135,18 @@ it("names multikills with the competitive jargon in both languages", () => {
 		);
 	expect(multikills(es)).toEqual(multikills(en));
 });
+
+it.each([
+	["es", es],
+	["en", en],
+] as const)(
+	"names every player nature in %s and says what it is and what it gives up (plan 40)",
+	(_, catalog: Record<string, string>) => {
+		const missing = PLAYER_NATURES.flatMap((nature) =>
+			["name", "what", "tradeoff"]
+				.map((part) => `player.nature.${nature}.${part}`)
+				.filter((key) => !catalog[key]?.trim()),
+		);
+		expect(missing).toEqual([]);
+	},
+);
