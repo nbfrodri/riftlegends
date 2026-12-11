@@ -183,7 +183,11 @@ export function seedNextSeries(seed = 7) {
  * side sends it instead of `draft.ai`, so the coaches' preference cannot move
  * the teams.
  */
-export function sideChoiceFor(view: DraftView, team: string, side: Side) {
+export function sideChoiceFor(
+	view: Pick<CoreDraftView, "turn">,
+	team: string,
+	side: Side,
+) {
 	const turn = view.turn;
 	if (turn?.action !== "side") return null;
 	const other = side === "blue" ? "red" : "blue";

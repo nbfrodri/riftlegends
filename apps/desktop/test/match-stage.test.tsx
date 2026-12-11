@@ -18,6 +18,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// Shoal on blue, so the score reads «Shoal, Forge» whatever the coaches prefer.
+function shoalOnBlue(view: Parameters<typeof sideChoiceFor>[0]) {
+	const side = sideChoiceFor(view, "shoal", "blue");
+	return side
+		? ({ kind: "side.choose", payload: side } as const)
+		: ({ kind: "draft.ai", payload: {} } as const);
+}
+
 // The fixture finishes the draft before showing the replay.
 function Series({ mine = "forge", remount = 0 }) {
 	const { view, options, send, setMine, presentation, present } =
@@ -39,10 +47,8 @@ function Series({ mine = "forge", remount = 0 }) {
 			// Both sides are coaches here, so there is no plan to choose.
 			present("match");
 		} else if (stage !== "match" && stage !== "result") {
-			// Shoal on blue, so the score reads «Shoal, Forge» whatever the coaches prefer.
-			const side = sideChoiceFor(view, "shoal", "blue");
-			if (side) void send("side.choose", side);
-			else void send("draft.ai", {});
+			const step = shoalOnBlue(view);
+			void send(step.kind, step.payload);
 		}
 	}, [view, options, send, setMine, mine, present, stage]);
 	if (stage !== "match" && stage !== "result") return null;
@@ -64,8 +70,7 @@ function renderSeries(
 	return renderWithDraftCore(ui, undefined, undefined, undefined, {
 		advanceAfter: (kind) =>
 			kind === "series.start" || kind === "draft.ai"
-				? (view) =>
-						view.phase === "result" ? null : { kind: "draft.ai", payload: {} }
+				? (view) => (view.phase === "result" ? null : shoalOnBlue(view))
 				: undefined,
 	});
 }
