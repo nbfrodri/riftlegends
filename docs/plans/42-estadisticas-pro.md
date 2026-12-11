@@ -2,7 +2,7 @@
 
 - **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-preguntas-para-el-usuario).
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
-- **Fase:** 3.5 (decisión del usuario del 08-12: todo el trabajo nuevo va ahí). Solo E4 entra en la cadena `sim:`; el resto va en paralelo.
+- **Fase:** 6 desde el triaje de la Fase 3.5 que aprobó el usuario el 11-12; E1, E2 y E5 (#1329, #1330 y #1333), con PR abierto, se terminan en la 3.5. E4 entra en la cadena `sim:` cuando toque; el resto va en paralelo.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (estadísticas de la partida), [plan 11](11-datos-reales.md) (Leaguepedia), [plan 13](13-persistencia.md) (hechos compactos y proyecciones) y [plan 14](14-carrera.md).
 
 ## 1. Objetivo y alcance
