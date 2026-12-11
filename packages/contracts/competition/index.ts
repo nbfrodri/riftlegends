@@ -9,6 +9,8 @@ import {
 	competitionSchema,
 	drawKind,
 	drawnRule,
+	seriesId,
+	stageId,
 } from "./format";
 import { tournamentCreate, tournamentPreset } from "./tournament";
 
@@ -82,7 +84,7 @@ export const competitionCommands = defineCommands({
 	}),
 	/** Starts the pending series of `humanTeam`, by the id the schedule gives it. */
 	"season.playSeries": z.strictObject({
-		series: id,
+		series: seriesId,
 		/** The timer setting of the app; the AI series never use it. */
 		timer: z.boolean().default(false),
 	}),
@@ -90,7 +92,7 @@ export const competitionCommands = defineCommands({
 	 * Plays the pending series of `humanTeam` as an AI series, with the coach
 	 * of each team, and records it (plan 32, E5).
 	 */
-	"season.simulateSeries": z.strictObject({ series: id }),
+	"season.simulateSeries": z.strictObject({ series: seriesId }),
 	/** Starts a tournament: a season of one competition with fixed teams (plan 31). */
 	"tournament.create": tournamentCreate,
 	...humanSeriesCommands,
@@ -98,10 +100,10 @@ export const competitionCommands = defineCommands({
 
 const competitionRef = z.strictObject({ competition: id });
 export const competitionQueries = defineQueries({
-	"competition.standings": z.strictObject({ competition: id, stage: id }),
-	"competition.bracket": z.strictObject({ competition: id, stage: id }),
+	"competition.standings": z.strictObject({ competition: id, stage: stageId }),
+	"competition.bracket": z.strictObject({ competition: id, stage: stageId }),
 	/** The draw of a stage as a ceremony, step by step (plan 33). */
-	"competition.draw": z.strictObject({ competition: id, stage: id }),
+	"competition.draw": z.strictObject({ competition: id, stage: stageId }),
 	"competition.schedule": z.strictObject({
 		competition: id.optional(),
 		team: teamId.optional(),
@@ -114,7 +116,7 @@ export const competitionQueries = defineQueries({
 	 * champion, in the competition of `series` before it (#763): the same split
 	 * of a league, or the whole international.
 	 */
-	"competition.pickRecords": z.strictObject({ series: id }),
+	"competition.pickRecords": z.strictObject({ series: seriesId }),
 	/** Every competition with its stages and state, and the day to play next. */
 	"season.overview": z.strictObject({}),
 	/**
@@ -134,8 +136,8 @@ export const competitionQueries = defineQueries({
 	 * The summary and a game of a played series of the season, by the id that
 	 * `competition.schedule` gives it (plan 13, E5).
 	 */
-	"season.seriesSummary": z.strictObject({ series: id }),
-	"season.matchView": z.strictObject({ series: id, game: position }),
+	"season.seriesSummary": z.strictObject({ series: seriesId }),
+	"season.matchView": z.strictObject({ series: seriesId, game: position }),
 	/**
 	 * The user's series in play and its facts from `series.started` on, or
 	 * `null`: a reopened career goes on with its draft (plan 14, S2).
@@ -184,7 +186,7 @@ const factCatalog = defineFacts({
 		stage: id,
 		day: count,
 		round: count,
-		series: id,
+		series: seriesId,
 		teams: pair(teamId),
 	},
 	"competition.stageFinished": {
