@@ -44,6 +44,7 @@ export const MATCH_CAUSE_KEYS = [
 	"numbers",
 	"objectiveControl",
 	"peel",
+	"pitSide",
 	"positioning",
 	"power",
 	"resilience",

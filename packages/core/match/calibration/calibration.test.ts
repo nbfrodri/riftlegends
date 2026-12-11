@@ -19,10 +19,12 @@ import {
 	DEATH_SHARE,
 	KILL_SHARE,
 	PARTICIPATION,
+	PIT_SIDE_PRO,
 	PRO_DPM,
 	PRO_GOLD,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
+import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -276,6 +278,18 @@ describe.each(POOLS)(
 			expect(blue).toBeLessThanOrEqual(0.54);
 		}, 600_000);
 
+		it("K43 · the map side favours its objectives as in the pro, within 4 pp (4,000 games)", () => {
+			// Blue's edge in each pit, cleared of who is stronger: half the gap of
+			// the winner's share when blue wins and when red wins (#363).
+			const edge = sideEdge(big());
+			for (const pit of PITS) {
+				expect(
+					gap(edge[pit], PIT_SIDE_PRO[pit]),
+					`${pit}: ${edge[pit].toFixed(1)} pp, pro ${PIT_SIDE_PRO[pit]}`,
+				).toBeLessThanOrEqual(4);
+			}
+		}, 600_000);
+
 		it("K2 · games last 28–34 min at the median, 95 % reach at least minute 22", () => {
 			const minutes = even.map((g) => g.minutes);
 			expect(at(minutes, 0.5)).toBeGreaterThanOrEqual(28);
@@ -336,7 +350,10 @@ describe.each(POOLS)(
 				"assisted first blood share": () => share((p) => p.firstBloodAssisted),
 				"unassisted top or mid kills per game": () => mean((p) => p.soloKills),
 				"shutdowns per game": () => mean((p) => p.shutdowns),
-				"games with a shutdown": () => share((p) => p.shutdowns > 0),
+				// In the real pool it sits at its edge (0.899 or 0.900 of 1,000 games,
+				// #363), so it is read on the 4,000 (user, 10-12).
+				"games with a shutdown": () =>
+					rate(pool === "real" ? big() : even, (g) => g.plays.shutdowns > 0),
 				"aces per game": () => mean((p) => p.aces),
 				"games with an ace": () => share((p) => p.aces > 0),
 				"games with a streak of 5+": () => share((p) => p.topSpree >= 5),
@@ -430,8 +447,8 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
-			// Since #1197 and #410 the real pool reaches it, at its edge (90.8 %
-			// of 1,000 games); the pools of fictional champions stay at 88 %.
+			// Since #1197 and #410 the real pool reaches it, at its edge (90.1 %
+			// of 4,000 games); the pools of fictional champions stay at 88 %.
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
