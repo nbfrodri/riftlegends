@@ -32,6 +32,8 @@ El script resuelve las dos referencias en GitHub, reutiliza los artefactos `cali
 
 El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool y 300 pares por lado para cada cruce de K9. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
 
+K18 (quién hace los pentakills) se juzga con los bloques juntos (12.000 partidas por pool): cada bloque cuenta los pentakills del ADC y del apoyo, y el resumen y el script añaden la tabla «K18 pentakills by role» con la suma. No está en los tests de cada PR (#1378); un informe de antes de #1378 sale con «—».
+
 ## Capturas del README
 
 Las capturas del README llevan assets de Riot (modo LoL real), así que **no se commitean**: se suben como adjuntos de GitHub y el README las enlaza. Las genera un script reproducible, en español a 1920×1080:
