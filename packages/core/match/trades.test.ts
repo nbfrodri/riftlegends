@@ -1,10 +1,10 @@
-import type { Side } from "@rift-legends/contracts";
+import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import plays from "../content/real/pro-plays.json";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import { FIGHT_CONTEST } from "./contests/fights";
+import { ASSIST_WINDOW, FIGHT_CONTEST } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
 import { createMatch, type MatchState, other } from "./state";
 
@@ -22,22 +22,36 @@ function styled(aggression: number, positioning: number): MatchState {
 	};
 }
 
-/** The fights at 20:00 of `seeds` games, as the loser's and the winner's deaths. */
-function fights(state: MatchState, seeds: number) {
+/** The fights at 20:00 of `seeds` games, with the players of the side that lost. */
+function fightEvents(state: MatchState, seeds: number) {
 	const players = (s: Side) => new Set(Object.values(state.context[s].players));
-	const out: { lost: number; traded: number }[] = [];
+	const out: { event: MatchEvent; losers: Set<string> }[] = [];
 	for (let seed = 0; seed < seeds; seed++) {
 		const game = { ...state, context: { ...state.context, seed } };
 		const rng = createRng(
 			deriveSeed(seed, SCOPES.match, 1, 20, FIGHT_CONTEST.id),
 		);
-		for (const event of FIGHT_CONTEST.resolve(game, rng, 30)) {
-			const losers = players(other(event.side));
-			const lost = event.kills.filter((k) => losers.has(k.victim)).length;
-			out.push({ lost, traded: event.kills.length - lost });
-		}
+		for (const event of FIGHT_CONTEST.resolve(game, rng, 30))
+			out.push({ event, losers: players(other(event.side)) });
 	}
 	return out;
+}
+
+/** The fights at 20:00 of `seeds` games, as the loser's and the winner's deaths. */
+function fights(state: MatchState, seeds: number) {
+	return fightEvents(state, seeds).map(({ event, losers }) => {
+		const lost = event.kills.filter((k) => losers.has(k.victim)).length;
+		return { lost, traded: event.kills.length - lost };
+	});
+}
+
+/** Within four standard errors of the pro share `want` (percent) over `n`. */
+function nearPro(share: number, want: number, n: number, label: string) {
+	const variance = (want * (100 - want)) / n;
+	expect(
+		(share - want) ** 2,
+		`${label}: ${share} against ${want}`,
+	).toBeLessThanOrEqual(16 * variance);
 }
 
 /** Style at the centre of the real players: the pro table as it is. */
@@ -77,4 +91,79 @@ it("aggressive teams trade more, a well positioned winner less: a small tilt ove
 	const centre = mean(styled(CENTRE, CENTRE));
 	expect(mean(styled(CENTRE + 10, CENTRE))).toBeGreaterThan(centre);
 	expect(mean(styled(CENTRE, CENTRE + 10))).toBeLessThan(centre);
+});
+
+it("the winner's deaths come first, between the loser's or last as with the pros (#1467)", () => {
+	// `pro-plays.json`, `order`: of the fights from 14:00 where the winner lost
+	// players too, by the loser's deaths (2, 3 and 4 or 5).
+	const drawn = fightEvents(styled(CENTRE, CENTRE), 12_000).flatMap(
+		({ event, losers }) => {
+			const sides = event.kills.map((k) => losers.has(k.victim));
+			const lost = sides.filter(Boolean).length;
+			const traded = sides.length - lost;
+			if (traded === 0 || traded >= lost) return [];
+			const order =
+				sides.lastIndexOf(false) < sides.indexOf(true)
+					? 0
+					: sides.lastIndexOf(true) < sides.indexOf(false)
+						? 2
+						: 1;
+			return [{ row: Math.min(lost, 4) - 2, order }];
+		},
+	);
+	plays.order.forEach((row, index) => {
+		const pro = row.reduce((sum, n) => sum + n, 0);
+		const mine = drawn.filter((fight) => fight.row === index);
+		expect(mine.length, `row ${index}`).toBeGreaterThan(150);
+		row.forEach((count, order) => {
+			const n = mine.filter((fight) => fight.order === order).length;
+			nearPro(
+				(n * 100) / mine.length,
+				(count * 100) / pro,
+				mine.length,
+				`row ${index}, order ${order}`,
+			);
+		});
+	});
+});
+
+it("the seconds between one death and the next follow the pros (#1467)", () => {
+	// `pro-plays.json`, `gaps`: from 0 to 15 s, in the fights from 14:00.
+	const gaps = fightEvents(styled(CENTRE, CENTRE), 6_000).flatMap(({ event }) =>
+		event.kills.slice(1).map((kill, index) => {
+			const before = event.kills[index]?.fightSecond ?? 0;
+			return (kill.fightSecond ?? 0) - before;
+		}),
+	);
+	const pro = plays.gaps.reduce((sum, n) => sum + n, 0);
+	expect(gaps.length).toBeGreaterThan(2_000);
+	plays.gaps.forEach((count, gap) => {
+		const n = gaps.filter((g) => g === gap).length;
+		nearPro(
+			(n * 100) / gaps.length,
+			(count * 100) / pro,
+			gaps.length,
+			`gap ${gap}`,
+		);
+	});
+});
+
+it("a fight's kills are in order, and nobody kills or assists after falling (#1467)", () => {
+	for (const { event } of fightEvents(styled(CENTRE, CENTRE), 3_000)) {
+		const fell = new Map<string, number>();
+		let last = 0;
+		for (const kill of event.kills) {
+			const second = kill.fightSecond ?? 0;
+			expect(second).toBeGreaterThanOrEqual(last);
+			last = second;
+			expect(fell.has(kill.killer)).toBe(false);
+			for (const helper of kill.assists) {
+				const died = fell.get(helper);
+				if (died !== undefined)
+					expect(second - died).toBeLessThanOrEqual(ASSIST_WINDOW);
+			}
+			expect(fell.has(kill.victim)).toBe(false);
+			fell.set(kill.victim, second);
+		}
+	}
 });
