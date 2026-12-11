@@ -244,6 +244,38 @@ function invades(games: readonly GameDigest[]): Variety["invades"] {
 	};
 }
 
+/** Who scores the gank kills, by the lane of the kill (#1396). */
+function gankKillers(games: readonly GameDigest[]): Variety["gankKillers"] {
+	const tally = {
+		"lane-top": noRoles(),
+		"lane-mid": noRoles(),
+		"lane-bot": noRoles(),
+	};
+	for (const game of games)
+		for (const kill of game.kills.filter(isGank)) {
+			const zone = zoneOf(kill);
+			if (zone === "lane-top" || zone === "lane-mid" || zone === "lane-bot")
+				countKiller(tally[zone], kill);
+		}
+	return tally;
+}
+
+/** Who scores the kills of the moments of two or more deaths from 14:00 (#1396). */
+function fightKillers(games: readonly GameDigest[]): Variety["fightKillers"] {
+	const tally = noRoles();
+	for (const game of games)
+		for (const deaths of momentsOf(game)) {
+			if (deaths.length < 2 || (deaths[0]?.[0] ?? 0) < laningEnd) continue;
+			for (const [second, victim] of deaths) {
+				const kill = game.kills.find(
+					([at, who]) => at === second && who === victim,
+				);
+				if (kill) countKiller(tally, kill);
+			}
+		}
+	return tally;
+}
+
 export function varietyAggregate(games: readonly GameDigest[]): Variety {
 	return {
 		moments: {
@@ -257,10 +289,8 @@ export function varietyAggregate(games: readonly GameDigest[]): Variety {
 		},
 		single: singles(games),
 		ganks: countOf(games, (game) => game.kills.filter(isGank).length),
-		gankKillers: games.reduce((tally, game) => {
-			for (const kill of game.kills.filter(isGank)) countKiller(tally, kill);
-			return tally;
-		}, noRoles()),
+		gankKillers: gankKillers(games),
+		fightKillers: fightKillers(games),
 		plates: plates(games),
 		grubs: grubs(games),
 		dives: dives(games),

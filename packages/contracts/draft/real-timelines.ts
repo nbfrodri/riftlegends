@@ -303,8 +303,14 @@ export const realTimelinesSchema = z
 			}),
 			/** K65: laners killed in a lane before 14:00 with the other jungler in the kill. */
 			ganks: perGame,
-			/** The gank kills' killers by role (#1396). */
-			gankKillers: byKey(ROLES),
+			/** The gank kills' killers by role, in the lane of the kill (#1396). */
+			gankKillers: z.strictObject({
+				"lane-top": byKey(ROLES),
+				"lane-mid": byKey(ROLES),
+				"lane-bot": byKey(ROLES),
+			}),
+			/** The killers by role of the moments of two or more deaths from 14:00 (#1396). */
+			fightKillers: byKey(ROLES),
 			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
 			plates: z.strictObject({
 				perGame,

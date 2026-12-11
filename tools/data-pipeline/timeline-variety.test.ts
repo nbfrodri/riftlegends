@@ -283,15 +283,16 @@ test("K66: plates per game and per 100 games in 5-minute spans", () => {
 test("fight killers: who scores the kills of moments with two or more deaths from 14:00", () => {
 	const games = [
 		withKills([
+			// A fight before 14:00 does not count.
+			[300, 1, 7, [], ...topLane, 0],
+			[305, 6, 2, [], ...topLane, 0],
 			// A fight at 15:00: red's mid (8) and ADC (9) kill, blue's top (1) trades back.
 			[900, 1, 8, [], ...midLane, 0],
 			[905, 2, 9, [], ...midLane, 0],
 			[910, 8, 1, [], ...midLane, 0],
 			// An execution in the same fight: no killer.
 			[915, 3, 0, [], ...midLane, 0],
-			// A fight before 14:00 and a lone pick after it do not count.
-			[300, 1, 7, [], ...topLane, 0],
-			[305, 6, 2, [], ...topLane, 0],
+			// A lone pick does not count either.
 			[1200, 4, 7, [], ...botLane, 0],
 		]),
 	];

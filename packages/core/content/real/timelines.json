@@ -286,11 +286,34 @@
 			"p90": 4
 		},
 		"gankKillers": {
-			"top": 367,
-			"jungle": 1590,
-			"mid": 553,
-			"bot": 593,
-			"support": 172
+			"lane-top": {
+				"top": 314,
+				"jungle": 481,
+				"mid": 87,
+				"bot": 45,
+				"support": 18
+			},
+			"lane-mid": {
+				"top": 20,
+				"jungle": 446,
+				"mid": 320,
+				"bot": 56,
+				"support": 44
+			},
+			"lane-bot": {
+				"top": 33,
+				"jungle": 663,
+				"mid": 146,
+				"bot": 492,
+				"support": 110
+			}
+		},
+		"fightKillers": {
+			"top": 5869,
+			"jungle": 5695,
+			"mid": 7253,
+			"bot": 9901,
+			"support": 1166
 		},
 		"plates": {
 			"perGame": {
