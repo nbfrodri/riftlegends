@@ -204,6 +204,8 @@
 	"career.home.qualified": "Clasificado para {{event}}",
 	"career.home.recent": "Últimas series",
 	"career.home.noRecent": "Aún no has jugado ninguna serie.",
+	"career.home.copyFailed": "No se pudo hacer la copia de este mes.",
+	"career.home.copyFailedNext": "La carrera se sigue guardando; se vuelve a intentar al empezar el mes que viene.",
 	"career.home.standings": "Clasificación",
 	"career.home.record": "Series",
 	"career.home.noStandings": "Tu fase no tiene clasificación.",

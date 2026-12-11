@@ -3,13 +3,13 @@ import {
 	mkdirSync,
 	readdirSync,
 	realpathSync,
-	renameSync,
 	rmSync,
 	statSync,
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import {
 	type CareerBackup,
+	type CareerCopyStatus,
 	type CareerEntry,
 	type CareerLabel,
 	type CoreError,
@@ -24,8 +24,15 @@ import {
 	restoreCopy,
 	safetyCopy,
 } from "./backups";
-import { saveFailure } from "./failure";
-import { inspect, readMeta, setMeta } from "./meta";
+import { isLocked, saveFailure } from "./failure";
+import {
+	finishDelete,
+	markDeleted,
+	removeLeftovers,
+	unmarkDeleted,
+} from "./leftovers";
+import { inspect, readCareer, readMeta, setMeta } from "./meta";
+import { LOCK_TIMEOUT } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -84,6 +91,8 @@ interface NewCareer {
 export interface CareerFile extends CareerStore {
 	/** Settles when the copies started so far are written or have failed. */
 	backedUp(): Promise<void>;
+	/** Whether a monthly copy is being written, and why the last one failed (#1367). */
+	copyStatus(): CareerCopyStatus;
 }
 
 export interface CareerLibrary {
@@ -135,9 +144,9 @@ export interface CareerLibrary {
 		},
 	): void;
 	/**
-	 * Deletes what an import the app did not finish left: regular files named
-	 * `<id>.sqlite.part` and their journals, and the temporaries of a write a
-	 * killed core left (#1164). A link is never followed.
+	 * Deletes what a killed core left in the folder: unfinished imports,
+	 * temporaries of its writes (#1164) and of exports, and the copies of a
+	 * career whose file is gone (#1366). A link is never followed.
 	 */
 	removeLeftovers(): void;
 }
@@ -147,20 +156,6 @@ const EXTENSION = ".sqlite";
 const JOURNALS = ["-wal", "-shm", "-journal"] as const;
 
 const isId = (id: string) => careerId.safeParse(id).success;
-
-/** An unfinished import: `<id>.sqlite.part`, or one of its journals. */
-const LEFTOVER = /^(.+)\.sqlite\.part(-wal|-shm|-journal)?$/;
-
-/**
- * A temporary of the atomic writer (#973) a killed core left: `.<name>.<16
- * hex>.tmp` and its journals, for a career (`<id>.sqlite`) or one of its
- * copies. Nothing else has that name, so nothing else is removed.
- */
-const SUFFIX = "\\.sqlite\\.[0-9a-f]{16}\\.tmp(?:-wal|-shm|-journal)?$";
-const CAREER_TEMPORARY = new RegExp(`^\\.(.+)${SUFFIX}`);
-const COPY_TEMPORARY = new RegExp(
-	`^\\.(?:safety|safety-migrate|month-\\d{4}-(?:0[1-9]|1[0-2]))${SUFFIX}`,
-);
 
 /** The real path of `path`, with case folded where the disk ignores it. */
 const realPath = (path: string) => {
@@ -201,15 +196,31 @@ const byLastOpened = (a: CareerEntry, b: CareerEntry) => {
 };
 
 /**
+ * Whether the career at `path` reads as one. A lock another connection holds
+ * is not damage: the export waits for it (#1406). So a career both locked and
+ * damaged passes; importing the exported file validates it.
+ */
+const readableOrLocked = (path: string) => {
+	try {
+		return readCareer(path, readMeta) !== undefined;
+	} catch (error) {
+		return isLocked(error);
+	}
+};
+
+/**
  * The library of the careers in `folder` (`userData/careers`). `now` is the
  * host's clock, for `last_opened`; the core never sees it. A monthly copy
- * that fails goes to `onCopyError` and the career goes on.
+ * that fails goes to `onCopyError` and the career goes on: its `copyStatus`
+ * says why. An export waits `lockTimeout` ms for a lock another connection
+ * holds on the career.
  */
 export function careerLibrary(
 	folder: string,
 	now: () => Date = () => new Date(),
 	onCopyError: (error: unknown) => void = (error) =>
 		console.error("Could not back up the career", error),
+	lockTimeout = LOCK_TIMEOUT,
 ): CareerLibrary {
 	/** Careers this library has open: they can be neither reopened nor deleted. */
 	const opened = new Set<string>();
@@ -246,6 +257,7 @@ export function careerLibrary(
 				months.saved(record.gameDate);
 			},
 			backedUp: months.settled,
+			copyStatus: months.status,
 			close: () => {
 				opened.delete(id);
 				months.close();
@@ -368,12 +380,21 @@ export function careerLibrary(
 
 		remove: async (id) => {
 			// A copy still being written could keep its folder (on Windows).
-			const path = await closed(id);
-			// The career file goes after its journals: if a delete fails, the
-			// career is still listed and can be deleted again.
-			removeFiles(path);
-			// `rmSync` deletes a link without following it.
-			rmSync(backupsOf(id), { recursive: true, force: true });
+			await closed(id);
+			// The copies are marked first, so a start finishes a delete a
+			// killed process cut, and never takes a missing file for one (#1366).
+			markDeleted(folder, id);
+			try {
+				finishDelete(folder, id);
+			} catch (error) {
+				// The career stays and the player keeps it: so do its copies.
+				try {
+					unmarkDeleted(folder, id);
+				} catch (undo) {
+					console.error("Could not unmark the career's copies", undo);
+				}
+				throw error;
+			}
 		},
 
 		backups: (id) =>
@@ -401,14 +422,22 @@ export function careerLibrary(
 		export: async (id, to) => {
 			const path = fileOf(id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-			if (!inspect(path, readMeta))
+			if (!readableOrLocked(path))
 				throw new CareerFileError("career-damaged", id);
 			// A copy there could take a career's place.
 			if (isInside(folder, to))
 				throw new CareerFileError("export-failed", id, {
 					reason: "careers-folder",
 				});
-			await exportCareer(path, to);
+			try {
+				await exportCareer(path, to, folder, lockTimeout);
+			} catch (error) {
+				// Locked past the wait: as a file another program holds (#1160).
+				if (!isLocked(error)) throw error;
+				throw new CareerFileError("export-failed", id, {
+					reason: "read-only",
+				});
+			}
 		},
 
 		import: (id, from, { accept, maxBytes = MAX_IMPORT_BYTES } = {}) => {
@@ -450,32 +479,14 @@ export function careerLibrary(
 				} finally {
 					store.close();
 				}
-				renameSync(part, path);
+				// Synced, retried while Windows holds it and its folder synced (#1365).
+				finish(part, path);
 			} catch (error) {
 				removeFiles(part);
 				throw error;
 			}
 		},
 
-		removeLeftovers: () => {
-			if (!existsSync(folder)) return;
-			// A `Dirent` of a link is not a file: the link stays.
-			const sweep = (dir: string, owns: (name: string) => boolean) => {
-				for (const entry of readdirSync(dir, { withFileTypes: true }))
-					if (entry.isFile() && owns(entry.name))
-						rmSync(join(dir, entry.name), { force: true });
-			};
-			sweep(folder, (name) => {
-				const id = LEFTOVER.exec(name)?.[1];
-				if (id && isId(id)) return true;
-				const temporary = CAREER_TEMPORARY.exec(name)?.[1];
-				return temporary !== undefined && isId(temporary);
-			});
-			const backups = join(folder, "backups");
-			if (!existsSync(backups)) return;
-			for (const entry of readdirSync(backups, { withFileTypes: true }))
-				if (entry.isDirectory() && isId(entry.name))
-					sweep(join(backups, entry.name), (name) => COPY_TEMPORARY.test(name));
-		},
+		removeLeftovers: () => removeLeftovers(folder),
 	};
 }
