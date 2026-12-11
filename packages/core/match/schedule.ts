@@ -40,8 +40,13 @@ const GANK_LANES = ["top", "mid", "bot"] as const;
  */
 const GRUB_CHANCE = 5000;
 
-/** A lane contest won in a duel ends in a kill this often, per 10,000. */
-const SOLO_KILL = { today: 2500, variable: 1500 } as const;
+/**
+ * A lane contest won in a duel ends in a kill this often, per 10,000. On the
+ * variable calendar the early dives take their part of the lane kills (E4,
+ * user, 11-12): set on the real pool, over 1,000 seeds, so the single deaths
+ * before 14:00 stay where E3 had them (K63).
+ */
+const SOLO_KILL = { today: 2500, variable: 1150 } as const;
 /** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
 const GRUB_SPLIT = { today: 1500, variable: 2400 } as const;
 
