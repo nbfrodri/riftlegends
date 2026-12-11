@@ -46,7 +46,6 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 			READ,
 			`const flag = new Int32Array(workerData.reading);
 			Atomics.store(flag, 0, 1);
-			Atomics.notify(flag, 0);
 			${READ}`,
 		);
 		return new threads.Worker(flagged, {
@@ -248,14 +247,15 @@ describe("exporting a career (X1)", () => {
 		const flag = new Int32Array(new SharedArrayBuffer(4));
 		reading.flag = flag;
 		try {
-			const read = Atomics.waitAsync(flag, 0, 0).value;
 			// The lock is not damage: the export goes on and waits for it.
 			let settled = false;
 			const exporting = careers.export("c1", to).finally(() => {
 				settled = true;
 			});
 			// The worker reads while the lock is held, so its read must wait.
-			await read;
+			await expect
+				.poll(() => Atomics.load(flag, 0), { timeout: 10_000 })
+				.toBe(1);
 			await new Promise(setImmediate);
 			expect(settled).toBe(false);
 			release();
