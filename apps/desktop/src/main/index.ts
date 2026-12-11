@@ -6,6 +6,7 @@ import {
 	BrowserWindow,
 	dialog,
 	ipcMain,
+	Menu,
 	protocol,
 	screen,
 	shell,
@@ -32,6 +33,7 @@ import { holdSingleInstance } from "./single-instance";
 import { registerSystemLocale } from "./system-locale";
 import {
 	createMainWindowOptions,
+	devToolsAllowed,
 	isWayland,
 	keepOpeningBounds,
 	secureNavigation,
@@ -46,6 +48,13 @@ import {
 protocol.registerSchemesAsPrivileged([
 	{ scheme: assetScheme, privileges: { secure: true } },
 ]);
+
+// #1325: a packaged build has no default menu, so none of its browser
+// shortcuts; `registerSettings` blocks the rest. E2E runs the built app,
+// which is not packaged, so it asks for the packaged behaviour.
+const packaged = app.isPackaged || process.env.RIFT_E2E_PACKAGED === "1";
+const devTools = devToolsAllowed(packaged, process.argv);
+if (packaged) Menu.setApplicationMenu(null);
 
 let mainWindow: BrowserWindow | undefined;
 
@@ -77,6 +86,7 @@ async function start() {
 			settings.zoom,
 			// #933: hidden until its page paints, except on Wayland.
 			isWayland(process.platform, process.env),
+			devTools,
 		),
 	);
 	mainWindow = window;
@@ -90,6 +100,8 @@ async function start() {
 		settings,
 		workArea: () => screen.getDisplayMatching(window.getBounds()).workArea,
 		tiling: isTilingDesktop(process.platform, process.env),
+		packaged,
+		devTools,
 	});
 	const assets = createAssetCache(userData, {
 		logos: teamLogos.logos,

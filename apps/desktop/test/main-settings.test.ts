@@ -156,6 +156,8 @@ function setup(
 		size = [1366, 768],
 		tiling = false,
 		visible = true,
+		packaged = false,
+		devTools = true,
 	} = {},
 ) {
 	const mainFrame = { id: "main" };
@@ -173,6 +175,8 @@ function setup(
 			on: add(contentListeners),
 			setZoomFactor: vi.fn(),
 			reload: vi.fn(),
+			setVisualZoomLevelLimits: vi.fn(),
+			toggleDevTools: vi.fn(),
 		},
 		setMinimumSize: vi.fn(),
 		getSize: () => state.size,
@@ -190,6 +194,7 @@ function setup(
 		isVisible: () => visible,
 		isDestroyed: () => false,
 		show: vi.fn(),
+		close: vi.fn(),
 		unmaximize: vi.fn(() => {
 			state.maximized = false;
 		}),
@@ -209,6 +214,8 @@ function setup(
 		settings,
 		workArea: () => state.workArea,
 		tiling,
+		packaged,
+		devTools,
 	});
 	const invoke = (channel: string, senderFrame: unknown, ...args: unknown[]) =>
 		handlers.get(channel)?.({ senderFrame }, ...args);
@@ -336,6 +343,106 @@ describe("plan 32, D2: full screen", () => {
 		const { emit, handlers } = setup();
 		emit("closed");
 		expect(handlers.size).toBe(0);
+	});
+});
+
+describe("#1325: browser shortcuts in packaged builds", () => {
+	const shortcuts = [
+		["Ctrl+Shift+I", { key: "I", control: true, shift: true }],
+		["Ctrl+Shift+J", { key: "J", control: true, shift: true }],
+		["Ctrl+Shift+C", { key: "C", control: true, shift: true }],
+		["F12", { key: "F12" }],
+		["Ctrl+R", { key: "r", control: true }],
+		["Ctrl+Shift+R", { key: "R", control: true, shift: true }],
+		["F5", { key: "F5" }],
+		["Ctrl+F5", { key: "F5", control: true }],
+		["Ctrl+=", { key: "=", control: true }],
+		["Ctrl++", { key: "+", control: true, shift: true }],
+		["Ctrl+-", { key: "-", control: true }],
+		["Ctrl+0", { key: "0", control: true }],
+	] as const;
+
+	test.each(shortcuts)("blocks %s", (_name, input) => {
+		const { key, window } = setup(defaultMainSettings, {
+			packaged: true,
+			devTools: false,
+		});
+		const event = key(input);
+		expect(event.preventDefault).toHaveBeenCalledOnce();
+		expect(window.webContents.toggleDevTools).not.toHaveBeenCalled();
+		expect(window.webContents.reload).not.toHaveBeenCalled();
+		expect(window.setFullScreen).not.toHaveBeenCalled();
+	});
+
+	test.each(shortcuts)("leaves %s alone in development", (_name, input) => {
+		const { key } = setup();
+		expect(key(input).preventDefault).not.toHaveBeenCalled();
+	});
+
+	test("F11 still toggles full screen", () => {
+		const { key, window } = setup(defaultMainSettings, {
+			packaged: true,
+			devTools: false,
+		});
+		expect(key({}).preventDefault).toHaveBeenCalledOnce();
+		expect(window.setFullScreen).toHaveBeenLastCalledWith(true);
+	});
+
+	test.each([
+		["a letter", { key: "r" }],
+		["Ctrl+A", { key: "a", control: true }],
+		["Alt+B", { key: "b", alt: true }],
+		["a digit", { key: "0" }],
+		["Escape", { key: "Escape" }],
+	])("lets %s through to the page", (_name, input) => {
+		const { key } = setup(defaultMainSettings, {
+			packaged: true,
+			devTools: false,
+		});
+		expect(key(input).preventDefault).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		["Ctrl+Q", { key: "q", control: true }],
+		["Ctrl+W", { key: "w", control: true }],
+	])("%s closes the window, like its X", (_name, input) => {
+		const { key, window } = setup(defaultMainSettings, {
+			packaged: true,
+			devTools: false,
+		});
+		key(input);
+		expect(window.close).toHaveBeenCalledOnce();
+	});
+
+	test("fixes the visual zoom, so pinching does not zoom", () => {
+		const { window } = setup(defaultMainSettings, { packaged: true });
+		expect(window.webContents.setVisualZoomLevelLimits).toHaveBeenCalledWith(
+			1,
+			1,
+		);
+	});
+
+	test("the interface scale still applies", () => {
+		const { invoke, load, mainFrame, window } = setup(defaultMainSettings, {
+			packaged: true,
+			devTools: false,
+		});
+		load();
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(1);
+		invoke(settingsChannels.set, mainFrame, { scale: 110 });
+		expect(window.webContents.setZoomFactor).toHaveBeenLastCalledWith(1.1);
+	});
+
+	test.each([
+		["Ctrl+Shift+I", { key: "I", control: true, shift: true }],
+		["F12", { key: "F12" }],
+	])("with --devtools, %s opens the DevTools", (_name, input) => {
+		const { key, window } = setup(defaultMainSettings, {
+			packaged: true,
+			devTools: true,
+		});
+		expect(key(input).preventDefault).toHaveBeenCalledOnce();
+		expect(window.webContents.toggleDevTools).toHaveBeenCalledOnce();
 	});
 });
 
