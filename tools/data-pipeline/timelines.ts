@@ -385,7 +385,9 @@ function orderOf(deaths: GameDigest["deaths"], winner: Team): Order {
  * loser's or last. Spacing: the seconds between one death and the next in
  * every fight (0 to 15).
  */
-function deathPacing(games: readonly GameDigest[]) {
+function deathPacing(
+	games: readonly GameDigest[],
+): Pick<RealProPlays, "order" | "gaps"> {
 	const orders = [2, 3, 4].map(() => [0, 0, 0]);
 	const gaps = Array.from({ length: fightGap + 1 }, () => 0);
 	const index: Record<Order, number> = { first: 0, interleaved: 1, last: 2 };
