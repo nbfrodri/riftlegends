@@ -70,25 +70,35 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 | ADC | 28,0 % | 33,1 % | 4,8 % | 6,3 % | 34,1 % |
 | Apoyo | 4,5 % | 3,9 % | 1,9 % | 5,0 % | 7,6 % |
 
-Y quién asistió a la vez en esas mismas bajas: `assistSets` cuenta, por jugada y por el rol del autor, cuántas bajas tuvo cada conjunto de asistentes («jungle+support», «none» si nadie). Resumidas en la participación (autor o asistente) de cada rol:
+Y quién asistió a la vez en esas mismas bajas, solo en las que todo el equipo del autor podía asistir (vivo, o muerto hace 10 s o menos; 24.183 de las 29.884 bajas de pelea): `assistSets` da, por jugada y por el rol del autor, 16 cuentas, una por conjunto de asistentes (el bit `i` del índice es el `i`-ésimo de los otros cuatro roles). Resumidas en la participación (autor o asistente) de cada rol:
 
 | Rol | Cazadas | Peleas | Gank en top | Gank en mid | Gank en bot |
 | --- | --- | --- | --- | --- | --- |
-| Top | 48,7 % | 63,7 % | 85,1 % | 6,2 % | 5,3 % |
-| Jungla | 69,1 % | 73,1 % | 100,0 % | 100,0 % | 100,0 % |
-| Mid | 61,4 % | 71,7 % | 23,7 % | 91,3 % | 26,9 % |
-| ADC | 57,7 % | 75,0 % | 11,5 % | 15,2 % | 84,9 % |
-| Apoyo | 66,0 % | 80,5 % | 26,7 % | 45,6 % | 84,8 % |
-| Conjuntos distintos | 80 | 80 | 40 | 41 | 40 |
-| Bajas | 7.195 | 29.884 | 945 | 886 | 1.444 |
+| Top | 50,0 % | 65,2 % | 87,0 % | 5,9 % | 5,1 % |
+| Jungla | 71,6 % | 76,1 % | 100,0 % | 100,0 % | 100,0 % |
+| Mid | 63,1 % | 74,0 % | 23,1 % | 92,2 % | 26,2 % |
+| ADC | 58,2 % | 77,0 % | 11,3 % | 14,7 % | 86,0 % |
+| Apoyo | 67,2 % | 84,1 % | 26,0 % | 45,5 % | 85,4 % |
+| Conjuntos con alguna baja | 80 | 80 | 40 | 39 | 40 |
+| Bajas | 6.254 | 24.183 | 900 | 851 | 1.376 |
 
 Decisión del usuario del 11-12:
 
 - **Autor:** cazadas, peleas y ganks lo eligen con los autores pro de esa jugada, multiplicados por el factor propio de cada jugador (su campeón y sus atributos).
 - **Asistentes:** se sortea el conjunto entero con las bajas pro de cada conjunto para ese autor, sin factor propio. Así salen a la vez cuántos asisten y quiénes; sortear uno a uno con pesos por rol igualaba a todos en las peleas.
-- **Quien no puede ayudar:** se descartan los conjuntos con un jugador que no puede asistir (muerto hace más de `ASSIST_WINDOW`, o fuera de la jugada: en un gank solo el jungla y los de esa línea). Los que quedan se sortean con sus mismas bajas, así que su reparto se renormaliza entre ellos. Si no queda ninguno, la baja va sin asistentes; en un gank, el jungla asiste igualmente.
+- **Quien no puede ayudar:** del conjunto sorteado se quitan los jugadores que no pueden asistir (muertos hace más de `ASSIST_WINDOW`, o fuera de la jugada: en un gank solo el jungla y los de esa línea). Un conjunto de cuatro con uno caído da tres. Sustituye a «descartar los conjuntos y renormalizar los que quedan», que daba pocas asistencias con algún caído (1,74 por baja con uno fuera; pro 2,31). En un gank, el jungla asiste siempre.
 - **Fuente:** `attribution/pro-plays.ts` lee `timelines.json`, así que una actualización de esos datos cambia la simulación y sube `SIM_VERSION`.
 - Los duelos de línea y el dúo del bot siguen con los pesos del equipo (plan 08, R1).
+
+**Cuándo va el ganador a por el objetivo (K20, #1396).** Del mismo resumen, `bands.k20` da para cada margen, de las peleas convertidas, los segundos desde la última muerte al primer objetivo del ganador (60 cuentas: el índice 0 es 1 s):
+
+| Margen | Peleas convertidas | P10 / P50 / P90 | En 20 s o menos |
+| --- | --- | --- | --- |
+| 1 | 5.396 | 5 / 25 / 48 s | 40 % |
+| 2 | 2.172 | 5 / 24 / 43 s | 41 % |
+| 3+ | 2.676 | 4 / 18 / 36 s | 57 % |
+
+Decisión del usuario del 11-12: el primer intento de la ventana de conversión llega tras un retraso sorteado de esa distribución, según el margen de la pelea (muertes del perdedor menos las del ganador; 3 o más juntas), con su propio flujo (ID 52). Sustituye al retraso fijo de 15 s (`conversion.delay`, que desaparece de `rules`). Con el retraso fijo, la simulación tomaba algo en los 20 s siguientes en el 91 % de las peleas convertidas por 2 (pro 41 %) y convertía el 75,6 % (pro 58,4 %). La decisión de ir (`commit`) no cambia.
 
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
