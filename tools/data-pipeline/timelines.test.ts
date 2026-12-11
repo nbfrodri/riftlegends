@@ -1032,6 +1032,57 @@ test("the pro order and spacing of a fight's deaths, from 14:00 (#1467)", () => 
 	expect(plays.deathGaps).toEqual(gaps);
 });
 
+test("the pro fights of two or more deaths and the seconds played, by phase (#1465)", () => {
+	const plays = proPlays([
+		game({
+			end: 2000,
+			deaths: [
+				// Before 2:00: not counted.
+				[100, 1],
+				[105, 6],
+				// From 2:00 to 14:00.
+				[600, 1],
+				[605, 7],
+				// From 14:00 to 25:00; a lone death is no fight.
+				[900, 2],
+				[903, 8],
+				[1000, 3],
+				// From 25:00.
+				[1600, 4],
+				[1601, 9],
+			],
+		}),
+	]);
+	expect(plays.fightRate).toEqual([
+		[1, 720],
+		[1, 660],
+		[1, 500],
+	]);
+});
+
+test("each team's first inhibitor by players up, with and without the baron's buff (K19)", () => {
+	const plays = proPlays([
+		game({
+			end: 2100,
+			deaths: [[1895, 1]],
+			objectives: [
+				[1700, "baron", 100],
+				// Blue's first, with the buff, five against five.
+				[1800, "inhibitor", 100],
+				// Red's first, without it, five against four.
+				[1900, "inhibitor", 200],
+				// Blue's second: not counted.
+				[1950, "inhibitor", 100],
+			],
+		}),
+	]);
+	// More, even and fewer players up than the rival.
+	expect(plays.firstInhibitors).toEqual({
+		baron: [0, 1, 0],
+		other: [1, 0, 0],
+	});
+});
+
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
 	const file = {
 		provenance: {

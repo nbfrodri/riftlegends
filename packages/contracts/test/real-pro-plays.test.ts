@@ -59,6 +59,12 @@ const file = {
 		1878, 3582, 3245, 2742, 2195, 1716, 1347, 1139, 849, 677, 555, 400, 352,
 		301, 273, 237,
 	],
+	fightRate: [
+		[1756, 1223000],
+		[3707, 1136000],
+		[4371, 812000],
+	],
+	firstInhibitors: { baron: [678, 362, 25], other: [665, 66, 22] },
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -111,6 +117,20 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				deathGaps: file.deathGaps.slice(0, 15),
+			}),
+		).toThrow();
+	});
+	it("counts the fights and seconds of three phases, and first inhibitors by players up (#1465, K19)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				fightRate: file.fightRate.slice(0, 2),
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				firstInhibitors: { baron: [1, 2], other: [1, 2, 3] },
 			}),
 		).toThrow();
 	});
