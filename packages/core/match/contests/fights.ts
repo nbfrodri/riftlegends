@@ -11,8 +11,9 @@ import { aliveRoles, gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, roll } from "./contest";
-import { edge, MID_GAME, outcome } from "./edge";
+import { edge, outcome } from "./edge";
 import { fightPace } from "./fight-pace";
+import { FIRST_FIGHT_MINUTE, phaseShape } from "./fight-rate";
 import { kill } from "./lane";
 import { exchangeChance, winnerDeaths } from "./trades";
 
@@ -142,7 +143,8 @@ function rampage(
 export const ASSIST_WINDOW = 10;
 
 /**
- * Chance, per 10,000, that a fight starts at `now`. Nobody starts one
+ * Chance, per 10,000, that a fight starts at `now`, from 2:00 with the pros'
+ * rhythm by phase (`phaseShape`). Nobody starts one
  * shorthanded: it follows the side with fewer players up, over the base tuned
  * for full teams (`FULL_TEAM_BOOST`). The side with more ultimates ready looks
  * for it more often (#339).
@@ -155,9 +157,10 @@ export function fightChance(state: MatchState, now: number) {
 		aliveRoles(state, "blue", now).length,
 		aliveRoles(state, "red", now).length,
 	);
+	// The pros' rhythm: fewer fights before 14:00 and more after 25:00 (#1465).
 	const chance =
-		(frequency * present * present * FULL_TEAM_BOOST) /
-		(ROLES.length * ROLES.length * 100);
+		(frequency * present * present * FULL_TEAM_BOOST * phaseShape(now)) /
+		(ROLES.length * ROLES.length * 100 * 10_000);
 	const boost = windowBoost(state, now);
 	const rise = boost.blue + boost.red;
 	// Level sides keep the chance as it was, to the last bit.
@@ -166,7 +169,7 @@ export function fightChance(state: MatchState, now: number) {
 
 export const FIGHT_CONTEST: Contest = {
 	id: FIGHT_ID,
-	due: (state) => state.minute >= MID_GAME,
+	due: (state) => state.minute >= FIRST_FIGHT_MINUTE,
 	resolve(state, rng, second) {
 		const { rules } = state.context;
 		const now = gameSecond(state.minute, second);
