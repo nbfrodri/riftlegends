@@ -512,13 +512,13 @@ describe.each(POOLS)(
 			);
 		});
 
-		// K62–K67 (plan 45, E1 and E2, #1395 and #1396): ganks, lanes and grubs
-		// on a variable calendar and hunts from 14:00, against the 1,721
-		// timelines of E0 (`timelines.json`, `variety`). Gank kills and plates
-		// read the real pool (user, 11-12): the base chance of a gank is set on
-		// its junglers, and fictional laners at 50 of pressure earn no plate.
-		// K66 checks only the plates before 15:00; their shape by span is E3's.
-		describe("K62–K67 · variety of the game against the pro (E1, E2)", () => {
+		// K62–K67 (plan 45, E1 to E3, #1395 to #1397): ganks, lanes and grubs
+		// on a variable calendar, hunts and sieges from 14:00, against the
+		// 1,721 timelines of E0 (`timelines.json`, `variety`). Gank kills and
+		// plates read the real pool (user, 11-12): the base chance of a gank is
+		// set on its junglers, and fictional laners at 50 of pressure earn no
+		// plate. K66 checks the plates per game; by span, see the report.
+		describe("K62–K67 · variety of the game against the pro (E1 to E3)", () => {
 			const pro = timelines.variety;
 			const variety = even.map((g) => g.variety);
 			const values = (value: (v: (typeof variety)[number]) => number) =>
@@ -656,13 +656,24 @@ describe.each(POOLS)(
 					ganks,
 					ganks * 0.15,
 				);
-				const spans = pro.plates.spans.slice(0, 3);
-				const before15 = spans.reduce((sum, s) => sum + s.plates100, 0) / 100;
+				const perGame = pro.plates.perGame;
 				around(
-					"K66 · plates before 15:00 per game, mean",
+					"K66 · plates per game, mean",
 					() => mean(plates),
-					before15,
+					perGame.per100 / 100,
 					5,
+				);
+				around(
+					"K66 · plates per game, P10",
+					() => at(values(plates), 0.1),
+					perGame.p10,
+					6,
+				);
+				around(
+					"K66 · plates per game, P90",
+					() => at(values(plates), 0.9),
+					perGame.p90,
+					6,
 				);
 			}
 			around(
