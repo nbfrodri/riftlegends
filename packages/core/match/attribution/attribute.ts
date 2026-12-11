@@ -46,10 +46,10 @@ function proPlay(engagement: Engagement): ProPlay | undefined {
 }
 
 /**
- * One of the pros' sets of assistants for `killer`, by how many kills it had,
- * among those whose players can help; none if no such set exists. Leaving out
- * the sets with a player who cannot help renormalizes the rest among
- * themselves (#1396).
+ * One of the pros' sets of assistants for `killer`, by how many kills it had
+ * when the whole team could assist, without the players who cannot help now
+ * (dead for longer than `ASSIST_WINDOW`, or outside the play): a set of four
+ * with one of them down gives three (#1396).
  */
 function drawSet(
 	rng: ReturnType<typeof createRng>,
@@ -57,15 +57,16 @@ function drawSet(
 	killer: Role,
 	can: readonly Role[],
 ): Role[] {
-	const options = play.sets[killer].filter((set) =>
-		set.roles.every((role) => can.includes(role)),
-	);
-	if (options.length === 0) return [];
-	const index = weighted(
-		rng,
-		options.map((set) => set.kills),
-	);
-	return [...(options[index]?.roles ?? [])];
+	const sets = play.sets[killer];
+	if (!sets.some((set) => set.kills > 0)) return [];
+	const set =
+		sets[
+			weighted(
+				rng,
+				sets.map((s) => s.kills),
+			)
+		];
+	return (set?.roles ?? []).filter((role) => can.includes(role));
 }
 
 function local(engagement: Engagement): readonly Role[] {

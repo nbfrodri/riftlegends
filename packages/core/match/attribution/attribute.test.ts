@@ -256,9 +256,10 @@ describe("assistants as a set the pros played (#1396)", () => {
 				const expected = (n * 100) / sum;
 				// Four standard errors, squared to stay off the global Math.
 				const variance = (expected * (100 - expected)) / total;
-				expect((share - expected) ** 2, `${killer}: ${key}`).toBeLessThan(
-					16 * variance,
-				);
+				expect(
+					(share - expected) ** 2,
+					`${killer}: ${key}`,
+				).toBeLessThanOrEqual(16 * variance);
 			}
 		}
 	}
