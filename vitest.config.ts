@@ -115,7 +115,10 @@ const packages: Project[] = [
 		name: "ui-kit-dom",
 		include: ["packages/ui-kit/**/*.test.tsx"],
 		environment: "happy-dom",
-		setupFiles: ["packages/ui-kit/test/layout.ts"],
+		setupFiles: [
+			"packages/ui-kit/test/layout.ts",
+			"packages/ui-kit/test/animation.ts",
+		],
 	},
 	{
 		name: "desktop",
@@ -128,7 +131,10 @@ const packages: Project[] = [
 		name: "desktop-dom",
 		include: ["apps/desktop/**/*.test.tsx"],
 		environment: "happy-dom",
-		setupFiles: ["packages/ui-kit/test/layout.ts"],
+		setupFiles: [
+			"packages/ui-kit/test/layout.ts",
+			"packages/ui-kit/test/animation.ts",
+		],
 	},
 	{
 		name: "i18n",
