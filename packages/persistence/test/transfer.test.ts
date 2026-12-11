@@ -22,6 +22,7 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
+import { exportCareer } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
 
 // Plan 28, #810: «Exportar» writes a consistent copy of a career where main's
@@ -196,6 +197,28 @@ describe("exporting a career (X1)", () => {
 		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
 		expect(store.load().position).toBe(4);
 		store.close();
+	});
+
+	it("waits for a lock another connection holds on the career (#1406)", async () => {
+		saved();
+		// A lock that blocks readers too, as a program holding the file would.
+		const holder = new DatabaseSync(file("c1"));
+		holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
+		const to = join(outside(), "locked.rlcareer");
+		// Past the library's checks, which read the career before it.
+		const exporting = exportCareer(file("c1"), to);
+		// Released well within the export's lock timeout.
+		setTimeout(() => {
+			holder.exec("COMMIT");
+			holder.close();
+		}, 50);
+		await exporting;
+		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
+	});
+
+	it("leaves no journal next to a closed career (#1406)", async () => {
+		await exported(saved());
+		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
 	});
 
 	it("replaces a file the user chose to write over", async () => {

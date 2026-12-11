@@ -42,8 +42,12 @@ try {
 parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
-/** The career at `path` as its bytes, read off the core's thread. */
-const snapshot = (path: string) =>
+/**
+ * The career at `path` as its bytes, read off the core's thread. Also the
+ * export's copy (#1406): SQLite's `backup()` in Node rejects with «not an
+ * error» when its first step finds the career locked, and never waits.
+ */
+export const snapshot = (path: string) =>
 	new Promise<Uint8Array>((resolve, reject) => {
 		const worker = new Worker(WORKER, {
 			eval: true,
