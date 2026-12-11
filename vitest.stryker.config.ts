@@ -15,6 +15,8 @@ export default defineConfig({
 			"packages/core/calibration/**",
 			// F13 and K4 are Monte Carlo bands too, with their own 15 s limit.
 			"packages/core/match/risk.test.ts",
+			// Checks the shard globs against the files on disk; says nothing about the mutants.
+			"packages/core/test/mutation-shards.test.ts",
 			// Benchmark, not a behaviour test.
 			"**/*.bench.test.ts",
 			// Replays days of the real season: competition mutants timed out there (884 of 4,472). The

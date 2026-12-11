@@ -1,7 +1,7 @@
 # Plan 40: naturalezas de jugador
 
 - **Estado:** aprobado por el usuario (09-12-2026): el plan y todas sus decisiones ([§10](#10-decisiones)). En curso. Hecho: contratos, contenido y catálogos (#1231) y naturalezas reales (#1232).
-- **Fase:** 3.5, **después de la cadena en serie** (decisión del usuario del 09-12). Ningún issue de este plan entra en la cadena.
+- **Fase:** 6 desde el triaje de la Fase 3.5 que aprobó el usuario el 11-12; #1231 y #1232, con PR abierto, se terminan en la 3.5. Ningún issue de este plan entra en la cadena de la 3.5.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (atribución, oro por jugador, daño y nota), [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (datos reales), [plan 13](13-persistencia.md) (migraciones) y la IA de draft del [plan 07](../archive/plans/07-ia-de-draft.md).
 
 ## 1. Objetivo y alcance

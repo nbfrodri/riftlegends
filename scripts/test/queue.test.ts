@@ -537,13 +537,20 @@ describe("queue.sh", () => {
 	function queue(t: ReturnType<typeof sandbox>) {
 		const fakeShip = `#!/usr/bin/env bash
 [ -f "$FAKE/included.$1" ] && { echo "$1 already in main"; exit 3; }
-echo "$1 shipped"
+echo "$1 shipped; main CI known:$(cd "$RIFT_TMP" && ls mainci-*.status 2>/dev/null | sed 's/^mainci-/ /; s/.status$//' | tr -d '\n')"
+touch "$FAKE/shipped.$1"
 c=$(cat "$FAKE/mainci.$1" 2>/dev/null || echo success)
 d=$(cat "$FAKE/delay.$1" 2>/dev/null || echo 0)
+g=$(cat "$FAKE/gate.$1" 2>/dev/null)
 # Written whole at once, as main-ci.sh does, so the queue never reads it half written.
 f=$RIFT_TMP/mainci-$1.status
-if [ "$d" = 0 ]; then echo "$1 main CI $c (9)" > "$f"
-else ( command -p sleep "$d"; echo "$1 main CI $c (9)" > "$f.part"; mv "$f.part" "$f" ) >/dev/null 2>&1 & fi
+if [ "$d" = 0 ] && [ -z "$g" ]; then echo "$1 main CI $c (9)" > "$f"
+else (
+  # gate.N: this run ends only after PR N has shipped (or after 10 s, so a queue
+  # that waited for it would fail the test instead of hanging).
+  [ -n "$g" ] && for _ in $(seq 100); do [ -f "$FAKE/shipped.$g" ] && break; command -p sleep 0.1; done
+  command -p sleep "$d"; echo "$1 main CI $c (9)" > "$f.part"; mv "$f.part" "$f"
+) >/dev/null 2>&1 & fi
 `;
 		writeFileSync(join(t.root, "scripts/ship.sh"), fakeShip);
 		return (...prs: number[]) =>
@@ -562,6 +569,17 @@ else ( command -p sleep "$d"; echo "$1 main CI $c (9)" > "$f.part"; mv "$f.part"
 		expect(r.stdout).toContain("STOP before 2");
 		expect(r.stdout).toContain("1 main CI failure (9)");
 		expect(r.stdout).not.toContain("2 shipped");
+	});
+
+	it("ships the next PR while main's CI of an earlier one is still running", () => {
+		const t = sandbox();
+		const q = queue(t);
+		t.setFake("gate.1", "2");
+		const r = q(1, 2);
+		expect(r.status).toBe(0);
+		expect(r.stdout).toMatch(/^2 shipped; main CI known:$/m);
+		expect(r.stdout).toContain("1 main CI success (9)");
+		expect(r.stdout.trim().split("\n").at(-1)).toBe("ALL-DONE");
 	});
 
 	it("waits for main's CI of every PR before ALL-DONE", () => {
