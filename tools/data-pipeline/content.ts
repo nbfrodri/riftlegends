@@ -6,9 +6,12 @@ import { parseBirthDates } from "./birthdate.ts";
 import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
 import { parseNationalities } from "./nationality.ts";
-import { type ChampionTraits, estimateNatures } from "./natures.ts";
+import { realNatures } from "./nature-scores.ts";
+import { parseNatureTimelines } from "./nature-timelines.ts";
+import { assignNatures, type ChampionTraits } from "./natures.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { leagues } from "./scope.ts";
+import { seasonOf } from "./season.ts";
 
 const dir = fileURLToPath(
 	new URL("../../packages/core/content/real/", import.meta.url),
@@ -29,6 +32,11 @@ export async function buildContent(inputDir = dir) {
 			),
 		),
 	);
+	// Timeline figures of another season than the snapshot are stale: left out.
+	const season = seasonOf(snapshots);
+	const ofSeason = <Row>(
+		file: { provenance: { season: number }; players: Row[] } | undefined,
+	) => (file && file.provenance.season === season ? file.players : []);
 	const careers = new Map(
 		parseHistory(
 			await readFile(join(inputDir, "history.json"), "utf8"),
@@ -63,7 +71,7 @@ export async function buildContent(inputDir = dir) {
 		new Map(nationalities.map(({ id, country }) => [id, country])),
 		undefined,
 		new Map(birthDates.map(({ id, birthDate }) => [id, birthDate])),
-		laneData === undefined ? [] : parseLanePressure(laneData).players,
+		ofSeason(laneData ? parseLanePressure(laneData) : undefined),
 	);
 	// Written by `pnpm data:champions`: the kinds of a support's mains.
 	const championData = await readFile(
@@ -75,8 +83,20 @@ export async function buildContent(inputDir = dir) {
 	const champions: (ChampionTraits & { id: string })[] =
 		championData === undefined ? [] : JSON.parse(championData);
 	const traits = new Map(champions.map((champion) => [champion.id, champion]));
+	// Written by `pnpm data:timelines`: the 14:00 terms of the natures (plan 40).
+	const natureData = await readFile(
+		join(inputDir, "nature-timelines.json"),
+		"utf8",
+	).catch((error: NodeJS.ErrnoException) => {
+		if (error.code !== "ENOENT") throw error;
+	});
+	const measured = realNatures(
+		snapshots,
+		ofSeason(natureData ? parseNatureTimelines(natureData) : undefined),
+		traits,
+	);
 	return {
-		"players.json": serializeRows(estimateNatures(players, traits)),
+		"players.json": serializeRows(assignNatures(players, traits, measured)),
 		"teams.json": serializeRows(teams),
 		"provenance.json": `${JSON.stringify(provenance, null, "\t")}\n`,
 	};
