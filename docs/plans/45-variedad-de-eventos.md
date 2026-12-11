@@ -396,6 +396,11 @@ Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y 
 
 Al final, **K71** (variedad) con todos los tipos.
 
+**Dives (E4, #1398): K68 se mide como en el pro (aprobado por el usuario el 11-12, opción A).** El pro cuenta como baja de dive toda baja junto a una torre exterior o interior en pie del lado de la víctima: 3,04 por partida. El 64 % de las de antes del 14:00 lleva al jungla rival (son ganks bajo torre, que ya cuentan en K65) y el 57 % de las de después cae en momentos de dos o más muertes (peleas). Por eso:
+
+- El sim cuenta en K68 las bajas de ganks, cazadas, peleas y dives en una línea con la torre exterior o interior de la víctima en pie. K65 no cambia.
+- Los hechos `dive` son solo los dives que faltan: jugadas sin el jungla y fuera de una pelea. Las bajas totales siguen en el pro.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
