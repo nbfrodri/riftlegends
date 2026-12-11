@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 20** (de 19 a 20 con #1395, #1396, #1465 y #1467: añaden 6 sitios para 9 fallos, en #1255, #1471, #1472 y #1473, aprobado por el usuario el 11-12, y devuelven 5 a `holds`: 3 de #540, #1402 y #1403)
+**Tope: 20** (de 19 a 20 con #1395, #1396, #1465 y #1467: 6 sitios nuevos para 9 fallos, en #1255, #1471, #1472 y #1473, aprobados por el usuario el 11-12; las 5 bandas que vuelven a pasar, 3 de #540, #1402 y #1403, vuelven a `holds`, como pide el inventario)
 
 ## Qué cuenta
 

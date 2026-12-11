@@ -37,7 +37,9 @@ const phase = z.tuple([count, count, count]);
  * from (plan 45, #1396), from the same timelines as `realTimelinesSchema`.
  * Only counts over many games: no game, team or player is stored. Hunts are
  * the single deaths from 14:00, fights the moments of two or more deaths from
- * 14:00 and ganks the gank kills (K65) by the lane of the kill.
+ * 14:00 and ganks the gank kills (K65) by the lane of the kill. The core
+ * reads it to play matches, so any change to `pro-plays.json` changes games
+ * and needs a `SIM_VERSION` bump.
  */
 export const realProPlaysSchema = z.strictObject({
 	provenance: timelineProvenance,

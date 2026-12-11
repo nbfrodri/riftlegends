@@ -87,7 +87,7 @@ Decisión del usuario del 11-12:
 - **Autor:** cazadas, peleas y ganks lo eligen con los autores pro de esa jugada, multiplicados por el factor propio de cada jugador (su campeón y sus atributos).
 - **Asistentes:** se sortea el conjunto entero con las bajas pro de cada conjunto para ese autor, sin factor propio. Así salen a la vez cuántos asisten y quiénes; sortear uno a uno con pesos por rol igualaba a todos en las peleas.
 - **Quien no puede ayudar:** del conjunto sorteado se quitan los jugadores que no pueden asistir (muertos hace más de `ASSIST_WINDOW`, o fuera de la jugada: en un gank solo el jungla y los de esa línea). Un conjunto de cuatro con uno caído da tres. Sustituye a «descartar los conjuntos y renormalizar los que quedan», que daba pocas asistencias con algún caído (1,74 por baja con uno fuera; pro 2,31). En un gank, el jungla asiste siempre.
-- **Fuente:** `attribution/pro-plays.ts` lee `pro-plays.json`, así que una actualización de esos datos cambia la simulación y sube `SIM_VERSION`.
+- **Fuente:** `attribution/pro-plays.ts` lee `pro-plays.json`, así que cualquier cambio de ese fichero (autores, intercambios, orden, ritmo de peleas o inhibidores) cambia la simulación y sube `SIM_VERSION`.
 - Los duelos de línea y el dúo del bot siguen con los pesos del equipo (plan 08, R1).
 
 **Cuándo va el ganador a por el objetivo (K20, #1396).** Del mismo resumen, `pro-plays.json` (`conversionDelays`) da para cada margen de K20, de las peleas convertidas, los segundos desde la última muerte al primer objetivo del ganador (60 cuentas: el índice 0 es 1 s):
@@ -446,7 +446,7 @@ Issues «Tarea de plan» del 10-12, milestone «Fase 3.5 — Simulación por com
 | 11 | [#1473](https://github.com/nbfrodri/riftlegends/issues/1473) presión K30 y K31 | `area:match` | K30 y K31 sin fallo esperado | #1400 |
 | 12 | [#1474](https://github.com/nbfrodri/riftlegends/issues/1474) segundos inhibidores | `area:match` | Inhibidores por partida a 4 errores estándar del pro | #1400 |
 
-**Fallos esperados de E1–E2** (usuario, 11-12): E1, E2, #1465 y #1467 van en un PR y dejan 9 bandas fuera, cada una con su issue: K47 mediana del jungla (campeones reales) y K25 (real), #1471; K6–K7 del jungla asesino y del mid tanque, #1472; K6 top P90 y participación P10 y K8 del pool control, #1255; K30 y K31, #1473. A cambio, 5 fallos esperados vuelven a pasar (K23 mediana y P90 y K24 de #540, #1402 y #1403), así que el tope sube de 19 a 20 ([inventario](../audits/2026-12-09-fallos-esperados.md)).
+**Fallos esperados de E1–E2** (usuario, 11-12): E1, E2, #1465 y #1467 van en un PR y dejan 9 bandas fuera, cada una con su issue: K47 mediana del jungla (campeones reales) y K25 (real), #1471; K6–K7 del jungla asesino y del mid tanque, #1472; K6 top P90 y participación P10 y K8 del pool control, #1255; K30 y K31, #1473. Las bandas que vuelven a pasar (K23 mediana y P90 y K24 de #540, #1402 y #1403) vuelven a `holds`, como pide el inventario, así que el tope sube de 19 a 20 ([inventario](../audits/2026-12-09-fallos-esperados.md)).
 
 #356 se cerró en el triaje del 11-12, sustituido por #1396 a #1399. #1040 (V20) pasó a #1267, en la Fase 7, por el mismo triaje. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
 
