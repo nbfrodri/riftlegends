@@ -89,6 +89,20 @@ const file = {
 		plates: [12054, 4924, 2152, 2136],
 		pokes: [6373, 3889],
 	},
+	dives: {
+		rate: [
+			[696, 7744085],
+			[394, 9714914],
+		],
+		outcomes: [929, 49, 112],
+		under: {
+			gank: [1632, 3088],
+			lane: [277, 3261],
+			earlyFight: [188, 3458],
+			hunt: [625, 5966],
+			fight: [1507, 20941],
+		},
+	},
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -204,6 +218,29 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				sieges: { ...file.sieges, pokes: [1, -1] },
+			}),
+		).toThrow();
+	});
+	it("counts the dive plays and seconds before and from 14:00, their outcomes and the kills under a tower by kind of play (E4)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				dives: { ...file.dives, rate: file.dives.rate.slice(0, 1) },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				dives: { ...file.dives, outcomes: [1, 2] },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				dives: {
+					...file.dives,
+					under: { ...file.dives.under, fight: [1, 2, 3] },
+				},
 			}),
 		).toThrow();
 	});
