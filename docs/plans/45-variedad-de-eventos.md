@@ -60,6 +60,18 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 
 **Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las ejecuciones (muertes sin campeón que mate; 98 en 2026) están en `kills` y cuentan para zonas, invasiones y dives. Solo quedaría fuera una muerte sin posición, y en 2026 no hay ninguna (48.687 muertes, todas con posición).
 
+**Autores de cazadas y ganks (#1396, 11-12).** Del mismo resumen, sin descargar de nuevo (`pnpm data:timelines --offline --through 2026-12-06`), `variety` publica quién mata en las cazadas (`single.from14Killers`) y en los ganks (`gankKillers`), sin contar las ejecuciones:
+
+| Rol | Cazadas | Ganks |
+| --- | --- | --- |
+| Top | 18,1 % | 11,2 % |
+| Jungla | 22,4 % | 48,5 % |
+| Mid | 26,9 % | 16,9 % |
+| ADC | 28,0 % | 18,1 % |
+| Apoyo | 4,5 % | 5,3 % |
+
+La cazada elige a su autor con esos pesos de las cazadas (decisión del usuario del 11-12), no con los pesos de bajas del equipo.
+
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
 Mismas definiciones (momento a 15 s, desde el segundo de cada baja).
