@@ -55,7 +55,7 @@ function copyTree(from: string, to: string) {
 }
 
 /** The hook: copies the armed folder, if there is one. */
-export function image() {
+function image() {
 	if (!state.root) return;
 	const dir = join(state.into, String(state.images.length));
 	copyTree(state.root, dir);
@@ -63,14 +63,14 @@ export function image() {
 }
 
 /** `run` as it is, preceded by an image. */
-export const before =
+const before =
 	<A extends unknown[], R>(run: (...args: A) => R) =>
 	(...args: A): R => {
 		image();
 		return run(...args);
 	};
 
-/** `node:sqlite` with an image before each statement that writes and each step of a copy. */
+/** `node:sqlite` with an image before each statement that writes. */
 export function hookSqlite(sqlite: typeof import("node:sqlite")) {
 	class DatabaseSync extends sqlite.DatabaseSync {
 		override exec(sql: string) {
@@ -95,16 +95,6 @@ export function hookSqlite(sqlite: typeof import("node:sqlite")) {
 	return {
 		...sqlite,
 		DatabaseSync,
-		backup: (...[db, path, options]: Parameters<typeof sqlite.backup>) => {
-			image();
-			return sqlite.backup(db, path, {
-				...options,
-				progress: (progress) => {
-					image();
-					options?.progress?.(progress);
-				},
-			});
-		},
 	};
 }
 
@@ -127,8 +117,19 @@ export const hookFs = (fs: typeof import("node:fs")) => ({
 	}) as typeof fs.createWriteStream,
 });
 
-/** `node:fs/promises` with an image before each rename. */
+/**
+ * `node:fs/promises` with an image before each rename and each write through
+ * a file it opens: the parts of a monthly copy (#1200), so a process killed
+ * in the middle of a copy is a crash point too. Also before the plain copy
+ * of an export is written (#1406).
+ */
 export const hookFsPromises = (fs: typeof import("node:fs/promises")) => ({
 	...fs,
 	rename: before(fs.rename),
+	writeFile: before(fs.writeFile),
+	open: async (...args: Parameters<typeof fs.open>) => {
+		const file = await fs.open(...args);
+		file.write = before(file.write.bind(file)) as typeof file.write;
+		return file;
+	},
 });

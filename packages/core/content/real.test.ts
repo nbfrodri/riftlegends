@@ -67,3 +67,10 @@ it("loads the generated team counters and their explanations", () => {
 	expect(counters.length).toBeGreaterThan(0);
 	expect(loadRealContent().draft.counters).toEqual(counters);
 });
+
+it("plan 40 C3: gives every real player a nature", () => {
+	const { players } = loadRealContent().draft;
+	expect(
+		players.filter((player) => !player.nature).map((player) => player.id),
+	).toEqual([]);
+});

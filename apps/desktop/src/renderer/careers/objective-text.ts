@@ -6,12 +6,15 @@ import { competitionName } from "../competition/names";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-/** «llegar a la final», «clasificarse para MSI o Worlds». */
+/**
+ * «llegar a la final», «clasificarse para MSI o Worlds». The return type is
+ * spelled out: inferring it from `t` over the whole catalog is too deep for tsc.
+ */
 export function objectiveGoal(
 	t: Translate,
 	language: string,
 	objective: BoardObjective,
-) {
+): string {
 	if (objective.kind === "placement")
 		return t(`career.picker.target.${objective.target}`);
 	const events = new Intl.ListFormat(language, {
