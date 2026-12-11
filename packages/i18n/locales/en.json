@@ -862,6 +862,7 @@
 	"draft.match.causeTag.focus": "Focus",
 	"draft.match.causeTag.shotcalling": "Shotcalling",
 	"draft.match.causeTag.adaptation": "Adaptation",
+	"draft.match.causeTag.aggression": "Aggression",
 	"draft.match.causeTag.fight": "Prior fight",
 	"draft.match.causeTag.strategy": "Priority",
 	"draft.match.causeTag.structures": "Structures",
