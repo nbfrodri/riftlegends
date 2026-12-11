@@ -13,8 +13,8 @@ import { edge, outcome } from "./edge";
 import { kill } from "./lane";
 
 // Hunts of plan 45, E2 (#1396): from 14:00, a side catches one player of the
-// other out of a fight. One death, in the victim's zone, and the window to
-// take an objective if the hunters are up in numbers.
+// other out of a fight. One death, in the victim's zone. It opens no window
+// to take an objective (user, 11-12): only a won fight does.
 
 /** The first minute with hunts: 14:00 to 15:00. */
 const FIRST_MINUTE = 15;

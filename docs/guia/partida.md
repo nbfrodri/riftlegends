@@ -18,7 +18,7 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 - **Líneas:** cada línea pelea una vez en cada tramo de 3 minutos (del 2 al 4, del 5 al 7, del 8 al 10 y del 11 al 13), en un minuto propio. Quien gana la línea toma placas de la torre rival: una por cada 120 de oro de presión, hasta 5 por torre. **Ejemplo:** un mid con Presión de línea 72 cobra unos 150 al ganar su línea, una placa.
 - **Ganks:** cada minuto del 3 al 14 puede haber uno o ninguno. Hay más con junglas de Escaramuzas y Presión de línea altas y con un plan de ritmo rápido. Una partida puede no tener ninguno, o dos seguidos.
 - **Larvas:** se disputan algún minuto mientras están vivas, y a veces nadie las toma antes de que se vayan. Las toma todas un equipo o se reparten 2-1.
-- **Cazadas:** desde el 14:00, un equipo pilla a un jugador rival fuera de una pelea: una sola baja, en su línea o en su jungla. La Visión, la Anticipación y el Posicionamiento del equipo cazado le protegen; la Agresividad del cazador las busca. Si los cazadores quedan en superioridad, tienen la ventana para tomar un objetivo, como tras una pelea.
+- **Cazadas:** desde el 14:00, un equipo pilla a un jugador rival fuera de una pelea: una sola baja, en su línea o en su jungla. La Visión, la Anticipación y el Posicionamiento del equipo cazado le protegen; la Agresividad del cazador las busca. A diferencia de una pelea ganada, no abre una ventana para tomar un objetivo.
 
 Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, Matchups, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
 
