@@ -272,6 +272,8 @@ export const matchEventFact = {
 	tier: z.int().min(1).max(4).optional(),
 	/** Void grubs: how many each side took of the group of three. */
 	grubs: perSide(z.int().nonnegative()).optional(),
+	/** Lane: plates the winner took of the loser's outer tower (plan 45, #1395). */
+	plates: perSide(z.int().nonnegative()).optional(),
 	/** The opposing jungler took the objective from the side controlling the pit. */
 	steal: z
 		.strictObject({

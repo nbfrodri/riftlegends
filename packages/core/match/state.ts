@@ -15,7 +15,12 @@ import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
 import { farmExperience, markExperience } from "./experience";
 import { type LanePriority, markPriority, NO_PRIORITY } from "./lane-pressure";
-import { markStructure, type SideMap } from "./map-state";
+import {
+	type LostPlates,
+	markPlates,
+	markStructure,
+	type SideMap,
+} from "./map-state";
 import type { MentalEdge } from "./mental";
 import {
 	markObjective,
@@ -77,6 +82,8 @@ type SideState = SideEconomy &
 	SideMap & {
 		/** Who is down and until when, by role (plan 08, #528). */
 		readonly players: SidePlayers;
+		/** Plates lost of the standing tower of each lane (plan 45, #1395). */
+		readonly plates: LostPlates;
 		/** Experience of each player, by role (#338). */
 		readonly xp: readonly number[];
 		/**
@@ -128,6 +135,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		towers: { top: 0, mid: 0, bot: 0 },
 		nexusTowers: [0, 0],
 		inhibitors: { top: 0, mid: 0, bot: 0 },
+		plates: { top: 0, mid: 0, bot: 0 },
 		buffs: { herald: 0, baron: 0, elder: 0 },
 	};
 	const carried = (lineup: Lineup) =>
@@ -175,9 +183,13 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 	let { won, lost } = markEconomy(state, e, loserSide);
 	let objectives = state.objectives;
 	switch (e.kind) {
+		case "lane":
+			lost = { ...lost, plates: markPlates(lost.plates, e) };
+			break;
 		case "tower":
 		case "inhibitor":
 			lost = markStructure(lost, e, rules);
+			lost = { ...lost, plates: markPlates(lost.plates, e) };
 			break;
 		case "grub":
 		case "dragon":

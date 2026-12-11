@@ -47,4 +47,10 @@ export const CONTEST_IDS = {
 	fight: 30,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
+	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */
+	gankSchedule: 49,
+	/** Plan 45, E1 (#1395): the minute of each lane in each span. */
+	laneSchedule: 50,
+	/** Plan 45, E1 (#1395): the minutes the grubs are contested in. */
+	grubSchedule: 51,
 } as const;

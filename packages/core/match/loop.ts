@@ -11,13 +11,14 @@ import {
 } from "./contests/contest";
 import { CONVERSION_ID, stepWindow } from "./contests/conversion";
 import { FIGHT_CONTEST } from "./contests/fights";
-import { LANE_CONTESTS } from "./contests/lane";
-import { OBJECTIVE_CONTESTS } from "./contests/objectives";
+import { LANE_CONTESTS, laneContests } from "./contests/lane";
+import { objectiveContests } from "./contests/objectives";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { recordPlays } from "./events";
 import { earnFarm } from "./experience";
 import { recordMultikills } from "./multikills";
 import { gameSecond, timeDeaths } from "./player-state";
+import { type Calendar, VARIABLE } from "./schedule";
 import { trackSnapshots } from "./snapshot";
 import {
 	applyEvents,
@@ -30,13 +31,16 @@ import {
 export type { Contest } from "./contests/contest";
 export { LANE_CONTESTS };
 
-/** Every contest of a game, in the order they resolve within a minute. */
-export const MATCH_CONTESTS: readonly Contest[] = [
-	...LANE_CONTESTS,
-	...OBJECTIVE_CONTESTS,
+/** Every contest of a game on `calendar`, in the order they resolve within a minute. */
+export const matchContests = (calendar: Calendar): readonly Contest[] => [
+	...laneContests(calendar),
+	...objectiveContests(calendar),
 	FIGHT_CONTEST,
 	...STRUCTURE_CONTESTS,
 ];
+
+/** Every contest of a game, on the calendar of plan 45 (#1395). */
+export const MATCH_CONTESTS: readonly Contest[] = matchContests(VARIABLE);
 
 /** Far past any real game: reaching it means no contest can end the game. */
 const RUNAWAY = 120;

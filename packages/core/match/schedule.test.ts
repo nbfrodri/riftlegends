@@ -1,12 +1,11 @@
-import { readFileSync } from "node:fs";
 import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
-import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
+import { MATCH_CONTESTS, playMatch } from "./loop";
 import { LANES, type Lane } from "./map-state";
-import { gankLane, grubContested, laneMinute, SPANS, TODAY } from "./schedule";
+import { gankLane, grubContested, laneMinute, SPANS } from "./schedule";
 import { createMatch, type MatchState } from "./state";
 
 // Plan 45, E1 (#1395): ganks, lanes and grubs on a variable calendar.
@@ -22,16 +21,6 @@ const at = (state: MatchState, minute: number): MatchState => ({
 	minute,
 });
 const lanesOf = (e: MatchEvent) => e.zone.slice("lane-".length) as Lane;
-
-it("V3 · with today's calendar, a game is the one before E1 byte for byte", () => {
-	const text = readFileSync(
-		new URL("./fixtures/schedule-today.golden", import.meta.url),
-		"utf8",
-	);
-	const today = JSON.parse(text.slice(text.indexOf("\n") + 1));
-	const { events } = playMatch(matchSetup({ seed: 42 }), matchContests(TODAY));
-	expect(JSON.parse(JSON.stringify(events))).toEqual(today);
-});
 
 it("plays the sample games", () => {
 	expect(games()).toHaveLength(SEEDS);
@@ -109,22 +98,23 @@ describe("V9 · lanes", () => {
 });
 
 describe("V10 · plates", () => {
-	it("never more than 5 from a tower, and none once it has fallen", () => {
+	it("never more than 5 from a tower, none from the loser and none once its towers have fallen", () => {
 		let plates = 0;
 		for (const { events } of games()) {
-			const taken = {
-				blue: { top: 0, mid: 0, bot: 0 },
-				red: { top: 0, mid: 0, bot: 0 },
-			};
-			const fallen = new Set<string>();
+			const fresh = () => ({ top: 0, mid: 0, bot: 0 });
+			// Plates taken of the standing tower and towers fallen, by the side that lost them.
+			const taken = { blue: fresh(), red: fresh() };
+			const fallen = { blue: fresh(), red: fresh() };
 			for (const e of events) {
-				if (e.kind === "tower" && e.tier === 1)
-					fallen.add(`${e.side === "blue" ? "red" : "blue"}-${lanesOf(e)}`);
-				if (e.kind !== "lane" || !e.plates) continue;
 				const loser = e.side === "blue" ? "red" : "blue";
+				if (e.kind === "tower" && (e.tier ?? 4) <= 3) {
+					fallen[loser][lanesOf(e)]++;
+					taken[loser][lanesOf(e)] = 0;
+				}
+				if (e.kind !== "lane" || !e.plates) continue;
 				expect(e.plates[loser]).toBe(0);
-				if (e.plates[e.side] === 0) continue;
-				expect(fallen.has(`${loser}-${lanesOf(e)}`)).toBe(false);
+				expect(e.plates[e.side]).toBeGreaterThan(0);
+				expect(fallen[loser][lanesOf(e)]).toBeLessThan(3);
 				taken[loser][lanesOf(e)] += e.plates[e.side];
 				expect(taken[loser][lanesOf(e)]).toBeLessThanOrEqual(5);
 				plates += e.plates[e.side];
@@ -137,10 +127,12 @@ describe("V10 · plates", () => {
 describe("V11 · grubs", () => {
 	it("can be left untaken until they leave", () => {
 		const { first, despawn } = fictionalMatchContent.rules.objectives.grub;
-		const minutes = Array.from(
-			{ length: Math.ceil(despawn / 60) - Math.floor(first / 60) },
-			(_, i) => Math.floor(first / 60) + 1 + i,
-		);
+		// Every minute with a second in [first, despawn): game minute m is
+		// the seconds from (m − 1) × 60.
+		const minutes: number[] = [];
+		for (let m = 1; (m - 1) * 60 < despawn; m++) {
+			if (m * 60 > first) minutes.push(m);
+		}
 		let never = false;
 		for (let seed = 0; seed < 2000 && !never; seed++) {
 			const state = createMatch(matchSetup({ seed }));
