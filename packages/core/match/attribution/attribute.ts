@@ -1,4 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
+import { idiv } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -154,7 +155,7 @@ export function attribute(
 	const pro = proPlay(engagement);
 	const author = draw(rng, roles, (role) =>
 		pro
-			? (pro.killers[role] * weights[role].kill) / KILL_BASE[role]
+			? idiv(pro.killers[role] * weights[role].kill, KILL_BASE[role])
 			: weights[role].kill,
 	);
 	const can = local(engagement).filter(
