@@ -22,20 +22,21 @@ const balanced: Profile = {
 /**
  * Weights every personality shares for the components it does not name.
  * Calibrated against pro drafts (issue #468, `pnpm calibrate`); recalibrated
- * with the pick-order plan (issue #364).
+ * with the pick-order plan and again with the map-side plan (issue #364).
  */
 export const BASE_WEIGHTS: Weights = {
-	fearlessReserve: 2_750 as Fixed,
-	matchup: 3_250 as Fixed,
+	fearlessReserve: 2_500 as Fixed,
+	matchup: 2_895 as Fixed,
 	synergy: 2_500 as Fixed,
-	composition: 2_500 as Fixed,
-	identity: 2_500 as Fixed,
+	composition: 2_750 as Fixed,
+	identity: 2_632 as Fixed,
 	threatBan: 2_500 as Fixed,
 	targetBan: 11_000 as Fixed,
 	comfort: 12_000 as Fixed,
-	firstPick: 12_000 as Fixed,
-	lastPick: 6_000 as Fixed,
-	flex: 5_000 as Fixed,
+	firstPick: 8_100 as Fixed,
+	lastPick: 3_000 as Fixed,
+	flex: 4_875 as Fixed,
+	sideObjectives: 2_750 as Fixed,
 };
 
 /** What each personality weighs differently from `BASE_WEIGHTS`. */
@@ -56,7 +57,7 @@ export const PROFILE_DEFINITIONS: Record<Personality, Profile> = {
 		...balanced,
 		weights: {
 			comfort: 35_000 as Fixed,
-			meta: 7_500 as Fixed,
+			meta: 6_750 as Fixed,
 			targetBan: 14_000 as Fixed,
 		},
 		temperature: 9_000,
