@@ -95,7 +95,10 @@ describe("publishing a file with a rename (#1365)", () => {
 		vi.resetModules();
 	});
 
-	it("finish syncs the folder after the rename (not on Windows)", async () => {
+	// Windows never syncs a folder: these run where one is synced.
+	const syncsFolders = it.skipIf(process.platform === "win32");
+
+	syncsFolders("finish syncs the folder after the rename", async () => {
 		const fs = await loggingFs();
 		const { finish } = await import("../atomic");
 		const target = join(root(), "c1.sqlite");
@@ -110,19 +113,22 @@ describe("publishing a file with a rename (#1365)", () => {
 		]);
 	});
 
-	it("an async write syncs the folder after the rename too", async () => {
-		await loggingFsPromises();
-		const { writeAtomic } = await import("../atomic");
-		const target = join(root(), "c1.rlcareer");
-		await writeAtomic(target, async (path) => {
-			(await import("node:fs")).writeFileSync(path, "exported");
-		});
-		expect(readFileSync(target, "utf8")).toBe("exported");
-		expect(steps.slice(1)).toEqual([
-			`rename ${target}`,
-			`sync ${dirname(target)}`,
-		]);
-	});
+	syncsFolders(
+		"an async write syncs the folder after the rename too",
+		async () => {
+			await loggingFsPromises();
+			const { writeAtomic } = await import("../atomic");
+			const target = join(root(), "c1.rlcareer");
+			await writeAtomic(target, async (path) => {
+				(await import("node:fs")).writeFileSync(path, "exported");
+			});
+			expect(readFileSync(target, "utf8")).toBe("exported");
+			expect(steps.slice(1)).toEqual([
+				`rename ${target}`,
+				`sync ${dirname(target)}`,
+			]);
+		},
+	);
 
 	it("does not open the folder on Windows, which cannot sync one", async () => {
 		const fs = await loggingFs();
@@ -142,7 +148,7 @@ describe("publishing a file with a rename (#1365)", () => {
 
 	// A disk or a file system that cannot sync a folder: the file is already
 	// in place, so the write did succeed and must not be reported as failed.
-	it.each(["EINVAL", "EACCES", "ENOTSUP"])(
+	syncsFolders.each(["EINVAL", "EACCES", "ENOTSUP"])(
 		"a folder the disk cannot sync (%s) does not fail a write that is done",
 		async (code) => {
 			const fs = await loggingFs();
