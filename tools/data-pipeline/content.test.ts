@@ -1,4 +1,11 @@
-import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import {
+	copyFile,
+	mkdir,
+	mkdtemp,
+	readFile,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,8 +21,10 @@ import { bandValue, playerLevel, type Role } from "./attributes.ts";
 import { buildContent } from "./content.ts";
 import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
+import { groupBy } from "./normalization.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { leagues } from "./scope.ts";
+import { seasonOf } from "./season.ts";
 
 const dir = fileURLToPath(
 	new URL("../../packages/core/content/real/", import.meta.url),
@@ -43,7 +52,10 @@ test("career history improves ratings and leaves players without history unchang
 			({ id }) => id,
 		),
 	);
-	const players: typeof baseline = await read("players.json");
+	const players: (Omit<(typeof baseline)[number], "estimated"> & {
+		nature: unknown;
+		estimated: string[];
+	})[] = await read("players.json");
 	const levels = new Map(baseline.map(({ id, level }) => [id, level]));
 	expect(
 		players.some(
@@ -57,10 +69,22 @@ test("career history improves ratings and leaves players without history unchang
 		).toBeGreaterThanOrEqual(80);
 	const withoutHistory = baseline.filter(({ id }) => !careers.has(id));
 	expect(withoutHistory.length).toBeGreaterThan(0);
+	// Natures come after, from the whole league (plan 40), so they are left out.
 	expect(
 		players
 			.filter(({ id }) => !careers.has(id))
-			.map(({ nationality: _n, birthDate: _b, ...player }) => player),
+			.map(
+				({
+					nationality: _n,
+					birthDate: _b,
+					nature: _nature,
+					estimated,
+					...player
+				}) => ({
+					...player,
+					estimated: estimated.filter((trait) => trait !== "nature"),
+				}),
+			),
 	).toEqual(
 		withoutHistory.map(
 			({ nationality: _n, birthDate: _b, ...player }) => player,
@@ -331,3 +355,107 @@ test("lane pressure is measured in the leagues with timelines and estimated in L
 		else expect(share, id).toBeGreaterThanOrEqual(0.9);
 	}
 });
+
+/** Plan 40 §3 measured the 2026 snapshot; a later season spreads differently. */
+const snapshotSeason = seasonOf(
+	await Promise.all(
+		leagues.map(async ({ id }) =>
+			realSnapshotSchema.parse(await read(`${id.toLowerCase()}.json`)),
+		),
+	),
+);
+
+test.runIf(snapshotSeason === 2026)(
+	"real natures of 2026 are spread as in plan 40 §3, give or take 3 players (#1232)",
+	async () => {
+		const players: {
+			nature: { primary: string; secondary?: string };
+			estimated?: string[];
+		}[] = await read("players.json");
+		const measured = players.filter((p) => !p.estimated?.includes("nature"));
+		const count = (pick: (p: (typeof players)[number]) => string | undefined) =>
+			Object.fromEntries(
+				Array.from(
+					groupBy(measured, (p) => pick(p) ?? "none"),
+					([key, group]) => [key, group.length],
+				),
+			);
+		// Plan 40 §3, «Catálogo»: principal / secundaria.
+		const plan: Record<string, [number, number]> = {
+			star: [51, 20],
+			weakside: [18, 5],
+			aggressive: [69, 8],
+			calculated: [68, 6],
+			playmaker: [20, 3],
+			scaling: [10, 0],
+			protector: [9, 1],
+			teamfighter: [66, 20],
+			specialist: [28, 4],
+			versatile: [22, 5],
+		};
+		const primary = count((p) => p.nature.primary);
+		const secondary = count((p) => p.nature.secondary);
+		for (const [nature, [first, second]] of Object.entries(plan)) {
+			expect(
+				Math.abs((primary[nature] ?? 0) - first),
+				nature,
+			).toBeLessThanOrEqual(3);
+			expect(
+				Math.abs((secondary[nature] ?? 0) - second),
+				nature,
+			).toBeLessThanOrEqual(3);
+		}
+		expect(measured.length).toBeGreaterThanOrEqual(355);
+		expect(players.length - measured.length).toBeLessThanOrEqual(30);
+	},
+);
+
+test("the nature timelines keep only per-player figures (P5)", async () => {
+	const { players } = await read("nature-timelines.json");
+	const allowed = [
+		"role",
+		"player",
+		"games",
+		"gold14Lean",
+		"earlyDeathLean",
+		"behindGames",
+		"behindDeathLean",
+	];
+	for (const row of players)
+		for (const key of Object.keys(row)) expect(allowed, key).toContain(key);
+});
+
+test.each(["nature-timelines.json", "lane-pressure.json"])(
+	"ignores a %s of another season than the snapshot",
+	async (file) => {
+		const other = await mkdtemp(join(tmpdir(), "rift-other-season-"));
+		const without = await mkdtemp(join(tmpdir(), "rift-no-timelines-"));
+		try {
+			const kept = [
+				...leagues.map(({ id }) => `${id.toLowerCase()}.json`),
+				"history.json",
+				"nationalities.json",
+				"birthdates.json",
+				"lane-pressure.json",
+				"nature-timelines.json",
+			].filter((name) => name !== file);
+			for (const target of [other, without]) {
+				await mkdir(join(target, "champions"));
+				await Promise.all(
+					[...kept, "champions/champions.json"].map((name) =>
+						copyFile(join(dir, name), join(target, name)),
+					),
+				);
+			}
+			const body = JSON.parse(await readFile(join(dir, file), "utf8"));
+			body.provenance.season -= 1;
+			await writeFile(join(other, file), JSON.stringify(body));
+			expect((await buildContent(other))["players.json"]).toBe(
+				(await buildContent(without))["players.json"],
+			);
+		} finally {
+			await rm(other, { recursive: true, force: true });
+			await rm(without, { recursive: true, force: true });
+		}
+	},
+);
