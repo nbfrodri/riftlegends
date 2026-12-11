@@ -437,6 +437,13 @@ async function expectDialogToFit(page: Page) {
 	await expect(table.getByRole("columnheader", { name: "CS/min" })).toHaveCount(
 		2,
 	);
+	// #1300: GD@15 and solo kills fit as well.
+	await expect(table.getByRole("columnheader", { name: "GD@15" })).toHaveCount(
+		2,
+	);
+	await expect(
+		table.getByRole("columnheader", { name: "Solo kills" }),
+	).toHaveCount(2);
 	const overflow = await table.evaluate((el) => {
 		const box = el.parentElement;
 		return box ? box.scrollWidth - box.clientWidth : 0;
