@@ -55,4 +55,6 @@ export const CONTEST_IDS = {
 	laneSchedule: 50,
 	/** Plan 45, E1 (#1395): the minutes the grubs are contested in. */
 	grubSchedule: 51,
+	/** Plan 45 (#1396): how long the winner of a fight takes to go for an objective. */
+	conversionDelay: 52,
 } as const;

@@ -136,7 +136,8 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 					});
 					const window = windowOf(event) as ConversionWindow;
 					const delay = window.at - (start + margin);
-					drawn[(delay - 1 - ((delay - 1) % 10)) / 10]++;
+					const span = (delay - 1 - ((delay - 1) % 10)) / 10;
+					drawn[span] = (drawn[span] ?? 0) + 1;
 					total++;
 				}
 			const pro = band.delays.reduce((sum, n) => sum + n, 0);
@@ -442,7 +443,8 @@ describe("D8 · closing the game after an ace (#530)", () => {
 	it("an ace at minute 15 leaves a shorter window than one at minute 40", () => {
 		const early = windowOf(ace(15)) as ConversionWindow;
 		const late = windowOf(ace(40)) as ConversionWindow;
-		expect(early.lead).toBe(5);
+		// The attempt waits as the pros did (#1396): a rival may be back by then.
+		expect(early.lead).toBeGreaterThan(0);
 		expect(late.until - late.at).toBeGreaterThan(early.until - early.at);
 		const run = (minute: number, window: ConversionWindow) =>
 			chain({ ...openBase(base(), minute - 1), window }).kinds;

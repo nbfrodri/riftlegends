@@ -31,6 +31,7 @@ describe("CONTEST_IDS", () => {
 			gankSchedule: 49,
 			laneSchedule: 50,
 			grubSchedule: 51,
+			conversionDelay: 52,
 		});
 	});
 
@@ -41,6 +42,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.gankSchedule,
 			CONTEST_IDS.laneSchedule,
 			CONTEST_IDS.grubSchedule,
+			CONTEST_IDS.conversionDelay,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(

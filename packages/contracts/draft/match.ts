@@ -420,8 +420,7 @@ const presenceTable = z
  * #530). Times are in seconds; chances are per 10,000.
  */
 const conversion = z.strictObject({
-	/** Seconds after the last kill of the fight before the winner starts. */
-	delay: seconds,
+	// How long after the fight the winner starts comes from the pros (plan 45, #1396).
 	/** What each thing taken costs the winner in seconds. */
 	cost: z.strictObject({
 		tower: seconds,

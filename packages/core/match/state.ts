@@ -9,6 +9,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { type CompositionTable, compositionTable } from "./composition/table";
+import { conversionDelay } from "./conversion-delay";
 import type { ConversionWindow } from "./conversion-window";
 import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
@@ -215,7 +216,15 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 		objectives,
 		window:
 			e.kind === "fight"
-				? openWindow(players, e, rules.conversion.delay)
+				? openWindow(
+						players,
+						e,
+						conversionDelay(
+							state.context,
+							e,
+							new Set(Object.values(state.context[e.side].players)),
+						),
+					)
 				: state.window,
 		winner: e.kind === "nexus" ? e.side : state.winner,
 		priority: markPriority(state.priority, e),
