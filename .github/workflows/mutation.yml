@@ -111,4 +111,4 @@ jobs:
           CORE_SHARDS: ${{ needs.plan.outputs.core-shards }}
           PARTIAL: ${{ inputs.shards != '' && '--report-only' || '' }}
         run: |
-          node scripts/mutation-score.mjs reports/mutation "$CORE_SHARDS" $PARTIAL | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/mutation-score.mjs reports/mutation "$CORE_SHARDS" ${PARTIAL:+"$PARTIAL"} | tee -a "$GITHUB_STEP_SUMMARY"
