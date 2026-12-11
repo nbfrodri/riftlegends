@@ -505,6 +505,179 @@ describe.each(POOLS)(
 			);
 		});
 
+		// K62–K67 (plan 45, E1 and E2, #1395 and #1396): ganks, lanes and grubs
+		// on a variable calendar and hunts from 14:00, against the 1,721
+		// timelines of E0 (`timelines.json`, `variety`). Gank kills and plates
+		// read the real pool (user, 11-12): the base chance of a gank is set on
+		// its junglers, and fictional laners at 50 of pressure earn no plate.
+		// K66 checks only the plates before 15:00; their shape by span is E3's.
+		describe("K62–K67 · variety of the game against the pro (E1, E2)", () => {
+			const pro = timelines.variety;
+			const variety = even.map((g) => g.variety);
+			const values = (value: (v: (typeof variety)[number]) => number) =>
+				variety.map(value);
+			const mean = (value: (v: (typeof variety)[number]) => number) =>
+				values(value).reduce((sum, x) => sum + x, 0) / variety.length;
+			const share = (kind: (typeof variety)[number]["grubs"]) =>
+				rate(variety, (v) => v.grubs === kind) * 100;
+			const plates = (v: (typeof variety)[number]) =>
+				v.plates.reduce((sum, x) => sum + x, 0);
+			const around = (
+				name: string,
+				value: () => number,
+				centre: number,
+				tolerance: number,
+				status: readonly [Status, Status] = ["holds", "holds"],
+			) => {
+				const shown = `${name} within ${tolerance} of the pro ${centre}`;
+				bandTest(
+					`${shown} (at least)`,
+					value,
+					{ min: centre - tolerance },
+					status[0],
+				);
+				bandTest(
+					`${shown} (at most)`,
+					value,
+					{ max: centre + tolerance },
+					status[1],
+				);
+			};
+			const early = pro.moments.before14;
+			around(
+				"K62 · moments of kills before 14:00, mean",
+				() => mean((v) => v.momentsBefore14),
+				early.per100 / 100,
+				0.75,
+			);
+			around(
+				"K62 · moments of kills before 14:00, P10",
+				() =>
+					at(
+						values((v) => v.momentsBefore14),
+						0.1,
+					),
+				early.p10,
+				1,
+			);
+			around(
+				"K62 · moments of kills before 14:00, P90",
+				() =>
+					at(
+						values((v) => v.momentsBefore14),
+						0.9,
+					),
+				early.p90,
+				1,
+			);
+			const all = pro.moments.all;
+			around(
+				"K62 · moments of kills in the game, mean",
+				() => mean((v) => v.moments),
+				all.per100 / 100,
+				2,
+			);
+			around(
+				"K62 · moments of kills in the game, P10",
+				() =>
+					at(
+						values((v) => v.moments),
+						0.1,
+					),
+				all.p10,
+				2,
+			);
+			around(
+				"K62 · moments of kills in the game, P90",
+				() =>
+					at(
+						values((v) => v.moments),
+						0.9,
+					),
+				all.p90,
+				2,
+			);
+			const single = pro.single.before14;
+			around(
+				"K63 · single deaths before 14:00, mean",
+				() => mean((v) => v.singleBefore14),
+				single.per100 / 100,
+				0.6,
+			);
+			around(
+				"K63 · single deaths before 14:00, P90",
+				() =>
+					at(
+						values((v) => v.singleBefore14),
+						0.9,
+					),
+				single.p90,
+				1,
+			);
+			const late = pro.single.from14;
+			around(
+				"K63 · single deaths from 14:00, mean",
+				() => mean((v) => v.singleFrom14),
+				late.per100 / 100,
+				0.8,
+			);
+			around(
+				"K63 · single deaths from 14:00, P90",
+				() =>
+					at(
+						values((v) => v.singleFrom14),
+						0.9,
+					),
+				late.p90,
+				1,
+			);
+			const hunted = variety.flatMap((v) => v.hunted);
+			const roles = pro.single.from14Roles;
+			const deaths = Object.values(roles).reduce((sum, n) => sum + n, 0);
+			for (const role of ROLES)
+				around(
+					`K64 · ${role} share of the hunts' victims, %`,
+					() => rate(hunted, (victim) => victim === role) * 100,
+					(roles[role] * 100) / deaths,
+					4,
+				);
+			if (pool === "real") {
+				const ganks = pro.ganks.per100 / 100;
+				around(
+					"K65 · gank kills per game, mean",
+					() => mean((v) => v.gankKills),
+					ganks,
+					ganks * 0.15,
+				);
+				const spans = pro.plates.spans.slice(0, 3);
+				const before15 = spans.reduce((sum, s) => sum + s.plates100, 0) / 100;
+				around(
+					"K66 · plates before 15:00 per game, mean",
+					() => mean(plates),
+					before15,
+					5,
+				);
+			}
+			around(
+				"K67 · grubs: games with all of them for one team, %",
+				() => share("sweep"),
+				pro.grubs.sweepBp / 100,
+				5,
+			);
+			around(
+				"K67 · grubs: games with them split, %",
+				() => share("split"),
+				pro.grubs.splitBp / 100,
+				5,
+			);
+			around(
+				"K67 · grubs: games with none taken, %",
+				() => share("none"),
+				pro.grubs.noneBp / 100,
+				5,
+			);
+		});
+
 		it("K41 · each role's median level at minutes 5 to 30 is within 1 of the pro median (#338)", () => {
 			const rows = levelRows(even);
 			expect(rows.length).toBe(30);

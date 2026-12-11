@@ -272,7 +272,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			levels: levelsAt(snapshots),
 			streaks,
 			plays: playsOf(events),
-			variety: varietyOf(events),
+			variety: varietyOf(events, roleOfPlayer),
 			teams,
 			winner: state.winner as Side,
 			minutes: state.minute,

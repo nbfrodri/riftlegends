@@ -1,4 +1,4 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import type { MatchEvent, Role } from "@rift-legends/contracts";
 import type timelines from "../../content/real/timelines.json";
 
 // Measures of plan 45 (#1395): moments of kills, gank kills, plates and grubs.
@@ -30,10 +30,14 @@ export function moments(events: readonly MatchEvent[]) {
 	return found;
 }
 
-/** What plan 45 measures of one game. */
-export function varietyOf(events: readonly MatchEvent[]) {
+/** What plan 45 measures of one game; `roles` gives each player's role. */
+export function varietyOf(
+	events: readonly MatchEvent[],
+	roles: ReadonlyMap<string, Role>,
+) {
 	const all = moments(events);
 	const early = all.filter((m) => m.start < FOURTEEN);
+	const late = all.filter((m) => m.start >= FOURTEEN);
 	const grubs = events.find((e) => e.kind === "grub")?.grubs;
 	const plates = PLATE_SPANS.map((from) =>
 		events
@@ -50,6 +54,11 @@ export function varietyOf(events: readonly MatchEvent[]) {
 		moments: all.length,
 		momentsBefore14: early.length,
 		singleBefore14: early.filter((m) => m.deaths === 1).length,
+		singleFrom14: late.filter((m) => m.deaths === 1).length,
+		/** The role of each victim of a hunt (K64). */
+		hunted: events
+			.filter((e) => e.kind === "kill")
+			.flatMap((e) => e.kills.flatMap((k) => roles.get(k.victim) ?? [])),
 		gankKills: events
 			.filter((e) => e.kind === "gank")
 			.reduce((sum, e) => sum + e.kills.length, 0),
@@ -121,6 +130,11 @@ export function varietyLines(
 			"K63 single deaths before 14:00",
 			spread((v) => v.singleBefore14),
 			proSpread(pro.single.before14),
+		],
+		[
+			"K63 single deaths from 14:00",
+			spread((v) => v.singleFrom14),
+			proSpread(pro.single.from14),
 		],
 		["K65 gank kills", spread((v) => v.gankKills), proSpread(pro.ganks)],
 		...PLATE_SPANS.map((from, i) => [
