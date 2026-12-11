@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 19** (de 16 a 19 con #1227, que quita 1 y añade 4, #1389, #1390, #1402 y #1403, aprobado por el usuario el 10-12)
+**Tope: 20** (de 19 a 20 con K20 margen 2 hasta #1465, aprobado por el usuario el 11-12)
 
 ## Qué cuenta
 
@@ -34,6 +34,7 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | `packages/core/match/calibration/calibration.test.ts` | #1403 | 1 | K47, P10 del daño por minuto del top, pool real: las víctimas de #1227 mueven su daño, 10,84 % del pro con 4.000 partidas (aprobado por el usuario el 10-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1255 | 1 | K6, top del pool control: todos los campeones son carry y su cuota de bajas sube al 23,8 % |
 | `packages/core/match/calibration/calibration.test.ts` | #540 | 10 | K23 a K27, jugadas especiales contra las timelines pro |
+| `packages/core/match/calibration/calibration.test.ts` | #1465 | 1 | K20, margen 2 en los cuatro pools: la simulación casi no tiene peleas de varias muertes antes del 14:00, donde el pro convierte poco (72 % frente al límite de 68,42; aprobado por el usuario el 11-12) |
 
 ## Cómo cambia
 
