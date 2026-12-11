@@ -3,20 +3,6 @@ import { realTimelinesSchema } from "../draft/real-timelines";
 
 const band = { taken: 4, more: 2, fewer: 1, moreBp: 5000, fewerBp: 2500 };
 const perGame = { games: 3, per100: 133, p10: 0, p50: 1, p90: 3 };
-/** 60 counts with one converted fight at `second`. */
-const delays60 = (second: number) =>
-	Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
-const none16 = Array.from({ length: 16 }, () => 0);
-/** 16 counts with `n` kills at `index`. */
-const one = (index: number, n: number) =>
-	none16.map((zero, i) => (i === index ? n : zero));
-const noSets = {
-	top: none16,
-	jungle: none16,
-	mid: none16,
-	bot: none16,
-	support: none16,
-};
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -29,15 +15,9 @@ const file = {
 	bands: {
 		k19: { baron: band, inhibitor: band, tower: band },
 		k20: [
-			{ margin: "1", fights: 2, converted: 1, bp: 5000, delays: delays60(30) },
-			{ margin: "2", fights: 2, converted: 1, bp: 5000, delays: delays60(20) },
-			{
-				margin: "3+",
-				fights: 2,
-				converted: 2,
-				bp: 10000,
-				delays: delays60(15),
-			},
+			{ margin: "1", fights: 2, converted: 1, bp: 5000 },
+			{ margin: "2", fights: 2, converted: 1, bp: 5000 },
+			{ margin: "3+", fights: 2, converted: 2, bp: 10000 },
 		],
 		k21: {
 			lateFights: { fights: 2, closed: 1, bp: 5000 },
@@ -193,24 +173,8 @@ const file = {
 				pit: 0,
 				base: 1,
 			},
-			from14Killers: { top: 2, jungle: 3, mid: 2, bot: 2, support: 1 },
 		},
 		ganks: perGame,
-		gankKillers: {
-			"lane-top": { top: 1, jungle: 2, mid: 0, bot: 0, support: 0 },
-			"lane-mid": { top: 0, jungle: 1, mid: 1, bot: 0, support: 0 },
-			"lane-bot": { top: 0, jungle: 1, mid: 0, bot: 1, support: 1 },
-		},
-		fightKillers: { top: 3, jungle: 3, mid: 4, bot: 5, support: 1 },
-		assistSets: {
-			hunt: { ...noSets, mid: one(10, 2) },
-			fight: { ...noSets, bot: one(11, 3) },
-			gank: {
-				"lane-top": { ...noSets, jungle: one(1, 1) },
-				"lane-mid": noSets,
-				"lane-bot": { ...noSets, bot: one(10, 2) },
-			},
-		},
 		plates: { perGame, spans: [{ from: 0, plates100: 300 }] },
 		grubs: {
 			games: 3,
@@ -263,20 +227,14 @@ describe("realTimelinesSchema", () => {
 			}),
 		).toThrow();
 	});
-	it("gives each killer's role 16 assistant sets (#1396)", () => {
-		const withSets = (mid: number[]) => ({
-			...file,
-			variety: {
-				...file.variety,
-				assistSets: {
-					...file.variety.assistSets,
-					hunt: { ...noSets, mid },
-				},
-			},
-		});
-		expect(() => realTimelinesSchema.parse(withSets(one(3, 1)))).not.toThrow();
-		expect(() => realTimelinesSchema.parse(withSets([1, 2, 3]))).toThrow();
-		expect(() => realTimelinesSchema.parse(withSets(one(3, -1)))).toThrow();
+	it("keeps the pro plays out: they have their own file (#1396)", () => {
+		const fightKillers = { top: 1, jungle: 0, mid: 0, bot: 0, support: 0 };
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				variety: { ...file.variety, fightKillers },
+			}),
+		).toThrow();
 	});
 	it("requires the kinds of play per game (#1394), with every pick zone", () => {
 		const { variety, ...older } = file;

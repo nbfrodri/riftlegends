@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import {
 	type RealTimelines,
 	realTimelinesSchema,
@@ -13,6 +14,7 @@ import {
 	aggregate,
 	digestTimeline,
 	type GameDigest,
+	proPlays,
 	serializeTimelines,
 } from "./timelines.ts";
 
@@ -295,7 +297,7 @@ test("K19 counts living players on each side when an objective falls", () => {
 
 test("K20 measures conversion within 60 s by kill margin", () => {
 	const red = (pid: number) => pid + 5;
-	const result = aggregate([
+	const games = [
 		// One kill (margin 1) won by blue, tower 30 s later: converted.
 		game({
 			deaths: [[600, red(1)]],
@@ -326,15 +328,21 @@ test("K20 measures conversion within 60 s by kill margin", () => {
 			],
 			objectives: [[920, "tower", 100]],
 		}),
+	];
+	expect(aggregate(games).bands.k20).toEqual([
+		{ margin: "1", fights: 2, converted: 1, bp: 5000 },
+		{ margin: "2", fights: 0, converted: 0, bp: 0 },
+		{ margin: "3+", fights: 1, converted: 1, bp: 10000 },
 	]);
-	// The seconds from the fight's last death to the winner's first objective
-	// (index 0 is 1 s): 30 s for the margin 1, 15 s for the margin 3 (#1396).
+	// The pro plays (#1396): of the converted fights, the seconds from the
+	// last death to the winner's first objective (index 0 is 1 s): 30 s for
+	// the margin 1, 15 s for the margin 3.
 	const delays = (second?: number) =>
 		Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
-	expect(result.bands.k20).toEqual([
-		{ margin: "1", fights: 2, converted: 1, bp: 5000, delays: delays(30) },
-		{ margin: "2", fights: 0, converted: 0, bp: 0, delays: delays() },
-		{ margin: "3+", fights: 1, converted: 1, bp: 10000, delays: delays(15) },
+	expect(proPlays(games).conversionDelays).toEqual([
+		delays(30),
+		delays(),
+		delays(15),
 	]);
 });
 
@@ -947,6 +955,53 @@ test("the schema rejects per-game data and unknown fields", () => {
 		realTimelinesSchema.parse({ ...file, games: [{ id: "x" }] }),
 	).toThrow();
 	expect(() => realTimelinesSchema.parse({ ...file, perGame: [] })).toThrow();
+});
+
+test("the published pro plays are deterministic, small and validate (#1396)", () => {
+	const file = {
+		provenance: {
+			source: "Leaguepedia",
+			domain: "lol.fandom.com",
+			licence: "CC BY-SA 3.0",
+			attribution: "x",
+			season: 2026,
+		},
+		games: { LCK: 1 },
+		...proPlays([game({ deaths: [[50, 7]] })]),
+	} as const;
+	const a = serializeTimelines(file);
+	expect(serializeTimelines(file)).toBe(a);
+	expect(a.length).toBeLessThan(4_000);
+	expect(realProPlaysSchema.parse(JSON.parse(a))).toEqual(file);
+});
+
+test("the real pro plays file validates, comes from the same games as timelines.json and stays small (#1396)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-plays.json");
+	const plays = realProPlaysSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(plays.provenance).toEqual(timelines.provenance);
+	expect(plays.games).toEqual(timelines.games);
+	expect(text.length).toBeLessThan(4_000);
+	// Every converted K20 fight has its delay.
+	expect(
+		plays.conversionDelays.map((delays) =>
+			delays.reduce((sum, n) => sum + n, 0),
+		),
+	).toEqual(timelines.bands.k20.map(({ converted }) => converted));
+	// Every pick, fight kill and gank kill with a killer counts once.
+	const sum = (counts: Record<string, number>) =>
+		Object.values(counts).reduce((all, value) => all + value, 0);
+	expect(sum(plays.killers.hunt)).toBeGreaterThan(0);
+	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
+		sum(timelines.variety.single.from14Roles),
+	);
 });
 
 test("the real file in the repo validates and covers the five leagues without LPL", async () => {

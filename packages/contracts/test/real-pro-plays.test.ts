@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { realProPlaysSchema } from "../draft/real-pro-plays";
+
+/** 60 counts with one converted fight at `second`. */
+const delays60 = (second: number) =>
+	Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
+const none16 = Array.from({ length: 16 }, () => 0);
+/** 16 counts with `n` kills at `index`. */
+const one = (index: number, n: number) =>
+	none16.map((zero, i) => (i === index ? n : zero));
+const noSets = {
+	top: none16,
+	jungle: none16,
+	mid: none16,
+	bot: none16,
+	support: none16,
+};
+const file = {
+	provenance: {
+		source: "Leaguepedia",
+		domain: "lol.fandom.com",
+		licence: "CC BY-SA 3.0",
+		attribution: "x",
+		season: 2026,
+	},
+	games: { LCK: 3 },
+	killers: {
+		hunt: { top: 2, jungle: 3, mid: 2, bot: 2, support: 1 },
+		fight: { top: 3, jungle: 3, mid: 4, bot: 5, support: 1 },
+		gank: {
+			"lane-top": { top: 1, jungle: 2, mid: 0, bot: 0, support: 0 },
+			"lane-mid": { top: 0, jungle: 1, mid: 1, bot: 0, support: 0 },
+			"lane-bot": { top: 0, jungle: 1, mid: 0, bot: 1, support: 1 },
+		},
+	},
+	assistSets: {
+		hunt: { ...noSets, mid: one(10, 2) },
+		fight: { ...noSets, bot: one(11, 3) },
+		gank: {
+			"lane-top": { ...noSets, jungle: one(1, 1) },
+			"lane-mid": noSets,
+			"lane-bot": { ...noSets, bot: one(10, 2) },
+		},
+	},
+	conversionDelays: [delays60(30), delays60(20), delays60(15)],
+};
+
+describe("realProPlaysSchema (#1396)", () => {
+	it("accepts the killers, the assistant sets and the conversion delays", () => {
+		expect(realProPlaysSchema.parse(file)).toEqual(file);
+	});
+	it("gives each killer's role 16 assistant sets", () => {
+		const withSets = (mid: number[]) => ({
+			...file,
+			assistSets: { ...file.assistSets, hunt: { ...noSets, mid } },
+		});
+		expect(() => realProPlaysSchema.parse(withSets(one(3, 1)))).not.toThrow();
+		expect(() => realProPlaysSchema.parse(withSets([1, 2, 3]))).toThrow();
+		expect(() => realProPlaysSchema.parse(withSets(one(3, -1)))).toThrow();
+	});
+	it("has 60 delays for each margin: 1, 2 and 3+", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				conversionDelays: [delays60(30), delays60(20)],
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				conversionDelays: [delays60(30), delays60(20), [1, 2]],
+			}),
+		).toThrow();
+	});
+	it("rejects per-game data and unknown fields", () => {
+		expect(() =>
+			realProPlaysSchema.parse({ ...file, games: [{ id: "x" }] }),
+		).toThrow();
+		expect(() => realProPlaysSchema.parse({ ...file, perGame: [] })).toThrow();
+	});
+});

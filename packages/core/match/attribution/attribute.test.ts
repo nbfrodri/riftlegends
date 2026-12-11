@@ -1,7 +1,7 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import timelines from "../../content/real/timelines.json";
+import plays from "../../content/real/pro-plays.json";
 import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
@@ -137,30 +137,30 @@ describe("R1: who scores and who assists", () => {
 });
 
 describe("authors by the pro killers' role (#1396)", () => {
-	// E0's killers by role (`timelines.json`, `variety`), times each player's
+	// E0's killers by role (`pro-plays.json`, `killers`), times each player's
 	// own factor: his champion's kind and attributes, as before.
-	const variety = timelines.variety;
+	const { killers } = plays;
 	const own = (role: Role) =>
 		state().context.blue.attribution[role].kill / KILL_BASE[role];
 	const cases: readonly [string, Engagement, Readonly<Record<Role, number>>][] =
 		[
-			["hunt", { kind: "hunt" }, variety.single.from14Killers],
-			["skirmish", { kind: "skirmish" }, variety.fightKillers],
-			["teamfight", { kind: "teamfight" }, variety.fightKillers],
+			["hunt", { kind: "hunt" }, killers.hunt],
+			["skirmish", { kind: "skirmish" }, killers.fight],
+			["teamfight", { kind: "teamfight" }, killers.fight],
 			[
 				"top gank",
 				{ kind: "gank", lane: "top" },
-				variety.gankKillers["lane-top"],
+				killers.gank["lane-top"],
 			],
 			[
 				"mid gank",
 				{ kind: "gank", lane: "mid" },
-				variety.gankKillers["lane-mid"],
+				killers.gank["lane-mid"],
 			],
 			[
 				"bot gank",
 				{ kind: "gank", lane: "bot" },
-				variety.gankKillers["lane-bot"],
+				killers.gank["lane-bot"],
 			],
 		];
 
@@ -192,11 +192,11 @@ describe("authors by the pro killers' role (#1396)", () => {
 describe("assistants as a set the pros played (#1396)", () => {
 	// E0's kills of hunts, fights and ganks where the killer's whole team could
 	// assist, by the set of roles that assisted them and the killer's role
-	// (`timelines.json`, `variety.assistSets`: 16 counts, bit `i` is the
+	// (`pro-plays.json`, `assistSets`: 16 counts, bit `i` is the
 	// `i`-th of the other four roles). The sim draws a whole set and removes the
 	// players who cannot help, so the sets it gives match the pros' sets with
 	// those players removed, within four standard errors of the kills drawn.
-	const sets = timelines.variety.assistSets;
+	const sets = plays.assistSets;
 	const keyOf = (assists: readonly Role[]) =>
 		ROLES.filter((role) => assists.includes(role)).join("+") || "none";
 	/** The pros' kills of `killer` by set, with the players outside `allowed` removed. */

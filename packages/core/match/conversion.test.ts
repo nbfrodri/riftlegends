@@ -13,7 +13,7 @@ import type { ConversionWindow } from "./conversion-window";
 
 const { cost: COST } = content.conversion;
 
-import timelines from "../content/real/timelines.json";
+import plays from "../content/real/pro-plays.json";
 import { lazy } from "../test/lazy";
 import { respawnTime } from "./death-timer";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -119,10 +119,10 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 	});
 
 	it("waits as long as the pros took to the first objective after a fight won by that margin (#1396)", () => {
-		// `timelines.json`, K20 `delays`: of the converted pro fights, the seconds
+		// `pro-plays.json`, `conversionDelays` by margin: of the converted pro fights (K20), the seconds
 		// from the last death to the first objective (index 0 is 1 s). In six
 		// spans of 10 s, the delays drawn match them within four standard errors.
-		for (const [margin, band] of timelines.bands.k20.entries()) {
+		for (const [margin, delays] of plays.conversionDelays.entries()) {
 			const drawn = Array.from({ length: 6 }, () => 0);
 			let total = 0;
 			for (let minute = 15; minute < 45; minute++)
@@ -140,9 +140,9 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 					drawn[span] = (drawn[span] ?? 0) + 1;
 					total++;
 				}
-			const pro = band.delays.reduce((sum, n) => sum + n, 0);
+			const pro = delays.reduce((sum, n) => sum + n, 0);
 			drawn.forEach((n, span) => {
-				const inSpan = band.delays
+				const inSpan = delays
 					.slice(span * 10, span * 10 + 10)
 					.reduce((sum, k) => sum + k, 0);
 				const want = (inSpan * 100) / pro;
@@ -150,7 +150,7 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 				const variance = (want * (100 - want)) / total;
 				expect(
 					(share - want) ** 2,
-					`margin ${band.margin}, ${span * 10 + 1}–${span * 10 + 10} s`,
+					`margin ${margin + 1}, ${span * 10 + 1}–${span * 10 + 10} s`,
 				).toBeLessThanOrEqual(16 * variance);
 			});
 		}

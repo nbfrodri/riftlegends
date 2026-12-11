@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { varietyAggregate } from "./timeline-variety.ts";
+import { playsAggregate, varietyAggregate } from "./timeline-variety.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
 
 const ROLES = ["top", "jungle", "mid", "bot", "support"] as const;
@@ -100,7 +100,7 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 		support: 0,
 	});
 	// The killers of the picks: red's mid (8) and jungler (7), blue's mid (3).
-	expect(single.from14Killers).toEqual({
+	expect(playsAggregate(games).killers.hunt).toEqual({
 		top: 0,
 		jungle: 1,
 		mid: 2,
@@ -109,7 +109,7 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 	});
 	// Who assisted together, by the killer's role: red's mid (8) with his
 	// jungler and support, blue's mid (3) with his jungler, red's jungler (7) alone.
-	expect(varietyAggregate(games).assistSets.hunt).toEqual(
+	expect(playsAggregate(games).assistSets.hunt).toEqual(
 		sets({
 			jungle: { none: 1 },
 			mid: { "jungle+support": 1, jungle: 1 },
@@ -154,14 +154,14 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 	});
 	// Who scores the gank kills, by lane: red's ADC (9) in bot, blue's jungler (2) in top.
 	const none = { top: 0, jungle: 0, mid: 0, bot: 0, support: 0 };
-	expect(varietyAggregate(games).gankKillers).toEqual({
+	expect(playsAggregate(games).killers.gank).toEqual({
 		"lane-top": { ...none, jungle: 1 },
 		"lane-mid": none,
 		"lane-bot": { ...none, bot: 1 },
 	});
 	// And who assists them, by the killer's role: red's jungler (7) with his
 	// ADC in bot, blue's top (1) with his jungler in top.
-	expect(varietyAggregate(games).assistSets.gank).toEqual({
+	expect(playsAggregate(games).assistSets.gank).toEqual({
 		"lane-top": sets({ jungle: { top: 1 } }),
 		"lane-mid": sets(),
 		"lane-bot": sets({ bot: { jungle: 1 } }),
@@ -346,7 +346,7 @@ test("fight killers and assistants: who scores and assists the kills of moments 
 			},
 		),
 	];
-	expect(varietyAggregate(games).fightKillers).toEqual({
+	expect(playsAggregate(games).killers.fight).toEqual({
 		top: 1,
 		jungle: 1,
 		mid: 1,
@@ -356,7 +356,7 @@ test("fight killers and assistants: who scores and assists the kills of moments 
 	// Who assisted together, by the killer's role, only in kills where all four
 	// teammates could assist (up, or dead at most 10 s): blue's top (1) kills
 	// with his ADC dead 15 s, so his kill is out. The execution does not count.
-	expect(varietyAggregate(games).assistSets.fight).toEqual(
+	expect(playsAggregate(games).assistSets.fight).toEqual(
 		sets({
 			jungle: { none: 1 },
 			mid: { jungle: 1 },
