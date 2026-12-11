@@ -301,6 +301,8 @@ export function digestTimeline(raw: unknown): GameDigest {
 
 const conversionWindow = 60;
 const lateFrom = 25 * 60;
+/** The end of the laning phase: plan 45 counts the trades from 14:00. */
+const laningEnd = 14 * 60;
 const minCurveGames = 30;
 const maxCurveMinutes = 60;
 
@@ -356,7 +358,30 @@ export function proPlays(
 			counts[index] = (counts[index] ?? 0) + 1;
 		}
 	const [one = [], two = [], more = []] = delays;
-	return { ...playsAggregate(games), conversionDelays: [one, two, more] };
+	return {
+		...playsAggregate(games),
+		conversionDelays: [one, two, more],
+		trades: trades(games),
+	};
+}
+
+/**
+ * The fights from 14:00 by how many the side that lost more lost (1 to 5),
+ * counted by the other side's deaths (0 to as many). A side that lost more
+ * than 5 (a respawn inside the fight) is left out.
+ */
+function trades(games: readonly GameDigest[]): RealProPlays["trades"] {
+	const rows = [2, 3, 4, 5, 6].map((length) => Array.from({ length }, () => 0));
+	for (const game of games)
+		for (const fight of fights(game)) {
+			if (fight.first < laningEnd) continue;
+			const most = Math.max(fight.lost[100], fight.lost[200]);
+			const least = Math.min(fight.lost[100], fight.lost[200]);
+			const row = rows[most - 1];
+			if (row) row[least] = (row[least] ?? 0) + 1;
+		}
+	const [one = [], two = [], three = [], four = [], five = []] = rows;
+	return [one, two, three, four, five];
 }
 
 type Bands = RealTimelines["bands"];

@@ -59,6 +59,18 @@ export const realProPlaysSchema = z.strictObject({
 	 * the seconds from the last death to the first objective.
 	 */
 	conversionDelays: z.tuple([sixty, sixty, sixty]),
+	/**
+	 * The fights from 14:00 by how many the side that lost more lost (1 to 5,
+	 * one row each), counted by the other side's deaths (0 to as many): an
+	 * even fight counts on the diagonal.
+	 */
+	trades: z.tuple([
+		z.array(count).length(2),
+		z.array(count).length(3),
+		z.array(count).length(4),
+		z.array(count).length(5),
+		z.array(count).length(6),
+	]),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;
