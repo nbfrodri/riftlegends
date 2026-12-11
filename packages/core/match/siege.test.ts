@@ -1,0 +1,226 @@
+import type { Side } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
+import { objectiveBonuses } from "./contests/objectives";
+import { POKE_CONTEST, SIDE_PRESSURE_CONTEST } from "./contests/siege";
+import { matchSetup } from "./fixtures/setup";
+import { MATCH_CONTESTS, playMatch } from "./loop";
+import { gameSecond } from "./player-state";
+import { pitPriority } from "./siege-priority";
+import {
+	applyEvents,
+	createMatch,
+	LANES,
+	type Lane,
+	type MatchState,
+	other,
+} from "./state";
+
+// Plan 45, E3 (#1397): sieges (`siege`) take plates of a standing lane tower
+// from 14:00, on side pressure (stream 43) or as a poke before a living
+// objective (stream 41), and give their lane priority over the pit next to
+// it for the rest of the next minute.
+
+const games = lazy(() =>
+	Array.from({ length: 120 }, (_, seed) => ({
+		seed,
+		...playMatch(matchSetup({ seed }), MATCH_CONTESTS),
+	})),
+);
+const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
+
+it("plays the sample games", () => {
+	expect(games()).toHaveLength(120);
+});
+
+describe("V13 · sieges", () => {
+	it("come from 14:00 and take one to four plates of a lane tower, paid 120 each, with a cause", () => {
+		let sieges = 0;
+		for (const { events } of games()) {
+			for (const e of events) {
+				if (e.kind !== "siege") continue;
+				sieges++;
+				expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(14 * 60);
+				expect(LANES).toContain(laneOf(e.zone));
+				expect([1, 2, 3]).toContain(e.tier);
+				const taken = e.plates?.[e.side] ?? 0;
+				expect(taken).toBeGreaterThanOrEqual(1);
+				expect(taken).toBeLessThanOrEqual(4);
+				expect(e.plates?.[other(e.side)]).toBe(0);
+				expect(e.gold[e.side]).toBe(taken * 120);
+				expect(e.kills).toHaveLength(0);
+				expect(e.causes.some((c) => c.points !== 0)).toBe(true);
+			}
+		}
+		expect(sieges).toBeGreaterThan(400);
+	});
+
+	it("leave each tower at least its last plate, which falls with it", () => {
+		for (const { events } of games()) {
+			// A push takes its lanes at once, so a tower may fall later in the
+			// minute than a siege of the next one: count by tier.
+			const taken = new Map<string, number>();
+			for (const e of events) {
+				if (e.kind !== "siege" && e.kind !== "tower") continue;
+				if (e.tier === undefined || e.tier > 3) continue;
+				const key = `${e.side}-${e.zone}-${e.tier}`;
+				const plates = e.plates?.[e.side] ?? 0;
+				const total = (taken.get(key) ?? 0) + plates;
+				taken.set(key, total);
+				if (e.kind === "siege") expect(total).toBeLessThanOrEqual(4);
+			}
+		}
+	});
+
+	it("vary in number between games", () => {
+		const counts = new Set(
+			games().map(
+				({ events }) => events.filter((e) => e.kind === "siege").length,
+			),
+		);
+		expect(counts.size).toBeGreaterThanOrEqual(5);
+	});
+});
+
+/** Minute 20 of seed 5, with `change` on top. */
+const late = (change: Partial<MatchState> = {}): MatchState => ({
+	...createMatch(matchSetup({ seed: 5 })),
+	minute: 20,
+	...change,
+});
+const resolveAll = (
+	contest: typeof SIDE_PRESSURE_CONTEST,
+	state: MatchState,
+	seeds = 400,
+) =>
+	Array.from({ length: seeds }, (_, seed) =>
+		contest.resolve(
+			state,
+			createRng(deriveSeed(seed, SCOPES.match, 1, state.minute, contest.id)),
+			30,
+		),
+	).flat();
+
+describe("V13 · nothing to siege", () => {
+	it("a tower with one plate left, or none standing, is not sieged", () => {
+		const bare = (side: Side) => {
+			const s = late()[side];
+			return {
+				...s,
+				towers: { top: 3, mid: 0, bot: 1 },
+				plates: { top: 0, mid: 4, bot: 4 },
+			};
+		};
+		const state = late({ blue: bare("blue"), red: bare("red") });
+		expect(resolveAll(SIDE_PRESSURE_CONTEST, state)).toEqual([]);
+		expect(resolveAll(POKE_CONTEST, state)).toEqual([]);
+	});
+
+	it("with nobody up on either side there is no siege", () => {
+		const down = (side: Side) => {
+			const s = late()[side];
+			const players = Object.fromEntries(
+				Object.entries(s.players).map(([role, p]) => [
+					role,
+					{ ...p, respawnAt: 99_999 },
+				]),
+			) as typeof s.players;
+			return { ...s, players };
+		};
+		const state = late({ blue: down("blue"), red: down("red") });
+		expect(resolveAll(SIDE_PRESSURE_CONTEST, state)).toEqual([]);
+	});
+
+	it("before 14:00 there is no siege", () => {
+		expect(SIDE_PRESSURE_CONTEST.due(late({ minute: 14 }))).toBe(false);
+		expect(SIDE_PRESSURE_CONTEST.due(late({ minute: 15 }))).toBe(true);
+	});
+
+	it("a poke comes only next to a pit with its objective up", () => {
+		const gone = (state: MatchState): MatchState => ({
+			...state,
+			objectives: {
+				...state.objectives,
+				dragon: 99_999,
+				baron: 99_999,
+				elder: 99_999,
+			},
+			blue: { ...state.blue, heralds: 1 },
+		});
+		expect(resolveAll(POKE_CONTEST, gone(late()))).toEqual([]);
+		// Only the dragon up: the poke is in bot or mid.
+		const dragon = {
+			...gone(late()),
+			objectives: { ...gone(late()).objectives, dragon: 0 },
+		};
+		const pokes = resolveAll(POKE_CONTEST, dragon);
+		expect(pokes.length).toBeGreaterThan(20);
+		for (const e of pokes) expect(["lane-bot", "lane-mid"]).toContain(e.zone);
+	});
+});
+
+describe("sieges are their own contests", () => {
+	it("draw from streams 41 (poke) and 43 (side pressure)", () => {
+		expect(POKE_CONTEST.id).toBe(CONTEST_IDS.poke);
+		expect(SIDE_PRESSURE_CONTEST.id).toBe(CONTEST_IDS.sidePressure);
+		expect(CONTEST_IDS.poke).toBe(41);
+		expect(CONTEST_IDS.sidePressure).toBe(43);
+		const ids = MATCH_CONTESTS.map((c) => c.id);
+		expect(ids).toContain(41);
+		expect(ids).toContain(43);
+	});
+});
+
+describe("a siege gives its lane priority over the pit next to it", () => {
+	const siegeIn = (zone: "lane-bot" | "lane-top", minute: number) => ({
+		game: 1,
+		minute,
+		kind: "siege" as const,
+		side: "blue" as const,
+		zone,
+		tier: 1 as const,
+		second: 20,
+		kills: [],
+		plates: { blue: 1, red: 0 },
+		gold: { blue: 120, red: 0 },
+		chance: 5000,
+		causes: [],
+	});
+
+	it("for the rest of its minute and the next one, only for its side", () => {
+		const state = applyEvents(late(), [siegeIn("lane-bot", 20)]);
+		expect(
+			pitPriority(state.sieges, "dragon", "blue", gameSecond(20, 40)),
+		).toBe(true);
+		expect(
+			pitPriority(state.sieges, "dragon", "blue", gameSecond(21, 59)),
+		).toBe(true);
+		expect(pitPriority(state.sieges, "dragon", "blue", gameSecond(22, 0))).toBe(
+			false,
+		);
+		expect(pitPriority(state.sieges, "dragon", "red", gameSecond(20, 40))).toBe(
+			false,
+		);
+		// The bot lane is not next to the baron pit.
+		expect(pitPriority(state.sieges, "baron", "blue", gameSecond(20, 40))).toBe(
+			false,
+		);
+	});
+
+	it("adds the siege's lane pressure to its side in the pit's objective", () => {
+		const before = { ...late(), minute: 21 };
+		const after = {
+			...applyEvents(late(), [siegeIn("lane-bot", 20)]),
+			minute: 21,
+		};
+		const pressure = (state: MatchState) =>
+			objectiveBonuses(state, "dragon", gameSecond(21, 10)).blue.find(
+				(c) => c.key === "lanePressure",
+			)?.points ?? 0;
+		expect(pressure(before)).toBe(0);
+		expect(pressure(after)).toBeGreaterThan(0);
+	});
+});
