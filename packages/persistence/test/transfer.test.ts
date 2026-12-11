@@ -415,6 +415,9 @@ describe("leftovers of an import the app did not finish", () => {
 			join(backups, `.safety-migrate.sqlite.${hex}.tmp-journal`),
 			join(folder(), `.c1.sqlite.${hex}.tmp`),
 			join(folder(), `.c1.sqlite.${hex}.tmp-shm`),
+			// The plain copy of an export (#1366).
+			join(folder(), `.export.${hex}.tmp`),
+			join(folder(), `.export.${hex}.tmp-journal`),
 		];
 		const kept = [
 			join(backups, "month-2026-02.sqlite"),
@@ -426,6 +429,8 @@ describe("leftovers of an import the app did not finish", () => {
 			join(backups, "mine.tmp"),
 			join(folder(), `.no id!.sqlite.${hex}.tmp`),
 			join(folder(), `.c1.sqlite.${hex}.txt`),
+			join(folder(), ".export.tmp"),
+			join(folder(), `export.${hex}.tmp`),
 		];
 		for (const path of [...leftovers, ...kept]) writeFileSync(path, "x");
 		careers.removeLeftovers();

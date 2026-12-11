@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { fitScale } from "@rift-legends/contracts";
+import { removeTemporaries } from "@rift-legends/persistence/atomic";
 import {
 	app,
 	BrowserWindow,
@@ -51,6 +52,9 @@ let mainWindow: BrowserWindow | undefined;
 async function start() {
 	const userData = app.getPath("userData");
 	const file = settingsFile(userData);
+	// What a process killed while saving left (#1366); nothing writes yet.
+	// Best effort: a temporary it cannot remove never stops the window.
+	removeTemporaries(file);
 	const saved = loadSettings(file);
 	const { bounds } = saved.window;
 	// A saved scale that does not fit the screen gives way (plan 32, D1).

@@ -204,6 +204,8 @@
 	"career.home.qualified": "Qualified for {{event}}",
 	"career.home.recent": "Latest series",
 	"career.home.noRecent": "You have not played a series yet.",
+	"career.home.copyFailed": "This month's copy could not be made.",
+	"career.home.copyFailedNext": "The career is still saved; it tries again when next month starts.",
 	"career.home.standings": "Standings",
 	"career.home.record": "Series",
 	"career.home.noStandings": "Your stage has no standings.",
