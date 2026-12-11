@@ -10,7 +10,7 @@ import {
 	MATCH_SPEED_STORAGE_KEY,
 	matchSpeed,
 } from "../src/renderer/settings/match-speed";
-import { renderWithDraftCore } from "./draft-core";
+import { renderWithDraftCore, sideChoiceFor } from "./draft-core";
 
 beforeEach(() => {
 	localStorage.clear();
@@ -39,7 +39,10 @@ function Series({ mine = "forge", remount = 0 }) {
 			// Both sides are coaches here, so there is no plan to choose.
 			present("match");
 		} else if (stage !== "match" && stage !== "result") {
-			void send("draft.ai", {});
+			// Shoal on blue, so the score reads «Shoal, Forge» whatever the coaches prefer.
+			const side = sideChoiceFor(view, "shoal", "blue");
+			if (side) void send("side.choose", side);
+			else void send("draft.ai", {});
 		}
 	}, [view, options, send, setMine, mine, present, stage]);
 	if (stage !== "match" && stage !== "result") return null;

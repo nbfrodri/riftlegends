@@ -3,6 +3,7 @@ import {
 	type DraftView,
 	draftCommands,
 	parseCommand,
+	type Side,
 } from "@rift-legends/contracts";
 import {
 	draftDispatcher,
@@ -174,6 +175,20 @@ export function seedNextSeries(seed = 7) {
 	vi.spyOn(crypto, "getRandomValues").mockReturnValueOnce(
 		new Uint32Array([seed]),
 	);
+}
+
+/**
+ * The side choice that puts `team` on the map side `side`, or `null` when the
+ * turn is not a side choice or only the order is left. A test that reads one
+ * side sends it instead of `draft.ai`, so the coaches' preference cannot move
+ * the teams.
+ */
+export function sideChoiceFor(view: DraftView, team: string, side: Side) {
+	const turn = view.turn;
+	if (turn?.action !== "side") return null;
+	const other = side === "blue" ? "red" : "blue";
+	const choice = turn.team === team ? side : other;
+	return turn.options.includes(choice) ? { team: turn.team, choice } : null;
 }
 
 /** Distinct display names reveal places that still render a champion ID. */
