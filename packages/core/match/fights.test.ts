@@ -146,3 +146,32 @@ it("#1227 · fight victims follow the pros' deaths by role: the jungler dies mor
 	const share = (role: Role) => (died[role] / total) * 100;
 	expect(share("jungle") - share("bot")).toBeGreaterThan(1.5);
 });
+
+it("a team short of players never loses fewer than the winner, also before 14:00", () => {
+	// Red has only its mid up: a won fight takes at most one of red, and the
+	// early score must not then take two of blue (review of #1475).
+	const base = { ...createMatch(matchSetup()), minute: 10 };
+	const down = (["top", "jungle", "bot", "support"] as const).reduce(
+		(players, role) => ({
+			...players,
+			[role]: { ...players[role], respawnAt: 9999 },
+		}),
+		base.red.players,
+	);
+	const short = { ...base, red: { ...base.red, players: down } };
+	const blue = Object.values(short.context.blue.players);
+	let fights = 0;
+	for (let seed = 0; seed < 2000; seed++) {
+		const state = { ...short, context: { ...short.context, seed } };
+		const rng = createRng(
+			deriveSeed(seed, SCOPES.match, 1, 10, FIGHT_CONTEST.id),
+		);
+		for (const event of FIGHT_CONTEST.resolve(state, rng, 30)) {
+			fights++;
+			const byBlue = event.kills.filter((k) => blue.includes(k.killer)).length;
+			const won = event.side === "blue" ? byBlue : event.kills.length - byBlue;
+			expect(won).toBeGreaterThanOrEqual(event.kills.length - won);
+		}
+	}
+	expect(fights).toBeGreaterThan(1000);
+});
