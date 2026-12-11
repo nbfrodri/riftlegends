@@ -15,7 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerLibrary,
 	careerLibrary,
@@ -23,6 +23,39 @@ import {
 	SCHEMA_VERSION,
 } from "../index";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
+
+/**
+ * Set by a test: the snapshot's worker flags it (slot 0 to 1) right before it
+ * reads the career, the read that waits for a lock (#1406).
+ */
+const reading = vi.hoisted(() => ({
+	flag: undefined as Int32Array | undefined,
+}));
+
+vi.mock("node:worker_threads", async (importOriginal) => {
+	const threads = await importOriginal<typeof import("node:worker_threads")>();
+	const READ = "bytes = db.serialize();";
+	function Worker(
+		script: string,
+		options: NonNullable<ConstructorParameters<typeof threads.Worker>[1]>,
+	) {
+		const flag = reading.flag;
+		if (!flag) return new threads.Worker(script, options);
+		if (!script.includes(READ)) throw new Error("The snapshot reads no more");
+		const flagged = script.replace(
+			READ,
+			`const flag = new Int32Array(workerData.reading);
+			Atomics.store(flag, 0, 1);
+			Atomics.notify(flag, 0);
+			${READ}`,
+		);
+		return new threads.Worker(flagged, {
+			...options,
+			workerData: { ...options.workerData, reading: flag.buffer },
+		});
+	}
+	return { ...threads, Worker };
+});
 
 // Plan 28, #810: «Exportar» writes a consistent copy of a career where main's
 // dialog says, and «Importar» takes a file the user chose, which nothing
@@ -212,11 +245,24 @@ describe("exporting a career (X1)", () => {
 		const careers = saved();
 		const release = lockCareer();
 		const to = join(outside(), "locked.rlcareer");
-		// The lock is not damage: the export goes on and waits for it.
-		const exporting = careers.export("c1", to);
-		// Released well within the export's lock timeout.
-		setTimeout(release, 50);
-		await exporting;
+		const flag = new Int32Array(new SharedArrayBuffer(4));
+		reading.flag = flag;
+		try {
+			const read = Atomics.waitAsync(flag, 0, 0).value;
+			// The lock is not damage: the export goes on and waits for it.
+			let settled = false;
+			const exporting = careers.export("c1", to).finally(() => {
+				settled = true;
+			});
+			// The worker reads while the lock is held, so its read must wait.
+			await read;
+			await new Promise(setImmediate);
+			expect(settled).toBe(false);
+			release();
+			await exporting;
+		} finally {
+			reading.flag = undefined;
+		}
 		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
 	});
 
