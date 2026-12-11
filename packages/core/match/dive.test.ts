@@ -202,8 +202,9 @@ describe("the kills under a tower (K68)", () => {
 				red: { top: 0, mid: 0, bot: 0 },
 			};
 			for (const e of events) {
-				if (e.kind === "tower" && e.tier !== undefined && e.tier <= 3) {
-					lost[other(e.side)][laneOf(e.zone)] = e.tier;
+				if (e.kind === "tower") {
+					if (e.tier !== undefined && e.tier <= 3)
+						lost[other(e.side)][laneOf(e.zone)] = e.tier;
 					continue;
 				}
 				if (e.tier === undefined || e.kind === "siege" || e.kind === "dive")
@@ -213,7 +214,11 @@ describe("the kills under a tower (K68)", () => {
 				expect(e.kills.length).toBeGreaterThan(0);
 				const towers = lost[other(e.side)];
 				const lanes = e.zone.startsWith("lane-") ? [laneOf(e.zone)] : LANES;
-				const tier = Math.min(...lanes.map((lane) => towers[lane] + 1));
+				const tier = lanes.reduce(
+					(least, lane) =>
+						towers[lane] + 1 < least ? towers[lane] + 1 : least,
+					4,
+				);
 				expect(e.tier).toBe(tier);
 				expect(tier).toBeLessThanOrEqual(2);
 			}
