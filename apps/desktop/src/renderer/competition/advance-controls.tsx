@@ -2,7 +2,8 @@ import { Button } from "@rift-legends/ui-kit/components/button";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { NamedCrest } from "../draft/team-crest";
 import { draftTimer } from "../settings/draft-timer";
 import {
 	type AdvanceMode,
@@ -133,10 +134,26 @@ function MySeries({
 	return (
 		<>
 			<span className="text-[14px]">
-				{t("competition.advance.pending", {
-					a: teamName(pending.teams[0]),
-					b: teamName(pending.teams[1]),
-				})}
+				<Trans
+					t={t}
+					i18nKey="competition.advance.pending"
+					components={{
+						a: (
+							<NamedCrest
+								className="h-5 w-7"
+								id={pending.teams[0]}
+								name={teamName(pending.teams[0])}
+							/>
+						),
+						b: (
+							<NamedCrest
+								className="h-5 w-7"
+								id={pending.teams[1]}
+								name={teamName(pending.teams[1])}
+							/>
+						),
+					}}
+				/>
 			</span>
 			<span className="text-[13px] text-muted">{t("draft.setup.timer")}</span>
 			<SegmentedControl
