@@ -19,6 +19,7 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
+import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
 	bp,
@@ -374,6 +375,7 @@ export function proPlays(
 		fightRate: fightRate(games),
 		firstInhibitors: firstInhibitors(games),
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
+		sieges: sieges(games),
 	};
 }
 
