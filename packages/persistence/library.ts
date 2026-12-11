@@ -24,8 +24,9 @@ import {
 	restoreCopy,
 	safetyCopy,
 } from "./backups";
-import { saveFailure } from "./failure";
-import { inspect, readMeta, setMeta } from "./meta";
+import { isLocked, saveFailure } from "./failure";
+import { inspect, readCareer, readMeta, setMeta } from "./meta";
+import { LOCK_TIMEOUT } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -201,15 +202,29 @@ const byLastOpened = (a: CareerEntry, b: CareerEntry) => {
 };
 
 /**
+ * Whether the career at `path` reads as one. A lock another connection holds
+ * is not damage: the export waits for it (#1406).
+ */
+const readableOrLocked = (path: string) => {
+	try {
+		return readCareer(path, readMeta) !== undefined;
+	} catch (error) {
+		return isLocked(error);
+	}
+};
+
+/**
  * The library of the careers in `folder` (`userData/careers`). `now` is the
  * host's clock, for `last_opened`; the core never sees it. A monthly copy
- * that fails goes to `onCopyError` and the career goes on.
+ * that fails goes to `onCopyError` and the career goes on. An export waits
+ * `lockTimeout` ms for a lock another connection holds on the career.
  */
 export function careerLibrary(
 	folder: string,
 	now: () => Date = () => new Date(),
 	onCopyError: (error: unknown) => void = (error) =>
 		console.error("Could not back up the career", error),
+	lockTimeout = LOCK_TIMEOUT,
 ): CareerLibrary {
 	/** Careers this library has open: they can be neither reopened nor deleted. */
 	const opened = new Set<string>();
@@ -401,14 +416,22 @@ export function careerLibrary(
 		export: async (id, to) => {
 			const path = fileOf(id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-			if (!inspect(path, readMeta))
+			if (!readableOrLocked(path))
 				throw new CareerFileError("career-damaged", id);
 			// A copy there could take a career's place.
 			if (isInside(folder, to))
 				throw new CareerFileError("export-failed", id, {
 					reason: "careers-folder",
 				});
-			await exportCareer(path, to);
+			try {
+				await exportCareer(path, to, lockTimeout);
+			} catch (error) {
+				// Locked past the wait: as a file another program holds (#1160).
+				if (!isLocked(error)) throw error;
+				throw new CareerFileError("export-failed", id, {
+					reason: "read-only",
+				});
+			}
 		},
 
 		import: (id, from, { accept, maxBytes = MAX_IMPORT_BYTES } = {}) => {

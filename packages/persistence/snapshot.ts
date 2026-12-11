@@ -13,12 +13,14 @@ import { Worker } from "node:worker_threads";
 const PART = 1024 * 1024;
 
 /**
- * How long the worker's connection waits for a lock of the core's (ms). Past
- * it the copy fails with SQLITE_BUSY like any other failed copy: it goes to
- * `onCopyError` and the next month copies again. The core is not to blame,
- * nor the disk, so it is not a save failure the player is told about.
+ * How long the worker's connection waits for a lock on the career (ms), by
+ * default. Past it the snapshot fails with SQLITE_BUSY. A monthly copy then
+ * fails like any other: it goes to `onCopyError` and the next month copies
+ * again; the core is not to blame, nor the disk, so the player is not told.
+ * An export says the career could not be written, as a file another program
+ * holds (#1406, #1160).
  */
-const LOCK_TIMEOUT = 5_000;
+export const LOCK_TIMEOUT = 5_000;
 
 /**
  * The worker, as a script of its own: it reads the career's file through a
@@ -42,12 +44,16 @@ try {
 parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
-/** The career at `path` as its bytes, read off the core's thread. */
-const snapshot = (path: string) =>
+/**
+ * The career at `path` as its bytes, read off the core's thread. Also the
+ * export's copy (#1406): SQLite's `backup()` in Node rejects with «not an
+ * error» when its first step finds the career locked, and never waits.
+ */
+export const snapshot = (path: string, timeout = LOCK_TIMEOUT) =>
 	new Promise<Uint8Array>((resolve, reject) => {
 		const worker = new Worker(WORKER, {
 			eval: true,
-			workerData: { path, timeout: LOCK_TIMEOUT },
+			workerData: { path, timeout },
 		});
 		worker.once("message", resolve);
 		worker.once("error", reject);

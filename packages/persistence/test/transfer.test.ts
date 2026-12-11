@@ -109,6 +109,16 @@ const codeOf = async (run: () => unknown) => {
 	throw new Error("It did not throw");
 };
 
+/** Locks `c1` as a program holding it would, readers too; returns the release. */
+const lockCareer = () => {
+	const holder = new DatabaseSync(file("c1"));
+	holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
+	return () => {
+		holder.exec("COMMIT");
+		holder.close();
+	};
+};
+
 /** Exports `c1` of `careers` to a file outside the careers folder. */
 const exported = async (careers: CareerLibrary, name = "c1.rlcareer") => {
 	const to = join(outside(), name);
@@ -196,6 +206,40 @@ describe("exporting a career (X1)", () => {
 		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
 		expect(store.load().position).toBe(4);
 		store.close();
+	});
+
+	it("waits for a lock another connection holds on the career (#1406)", async () => {
+		const careers = saved();
+		const release = lockCareer();
+		const to = join(outside(), "locked.rlcareer");
+		// The lock is not damage: the export goes on and waits for it.
+		const exporting = careers.export("c1", to);
+		// Released well within the export's lock timeout.
+		setTimeout(release, 50);
+		await exporting;
+		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
+	});
+
+	it("fails as a folder it cannot write when the lock outlasts its wait (#1406)", async () => {
+		saved();
+		const careers = careerLibrary(folder(), clock(), undefined, 20);
+		const release = lockCareer();
+		try {
+			await expect(
+				careers.export("c1", join(outside(), "locked.rlcareer")),
+			).rejects.toMatchObject({
+				code: "export-failed",
+				params: { reason: "read-only" },
+			});
+			expect(readdirSync(outside())).toEqual([]);
+		} finally {
+			release();
+		}
+	});
+
+	it("leaves no journal next to a closed career (#1406)", async () => {
+		await exported(saved());
+		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
 	});
 
 	it("replaces a file the user chose to write over", async () => {
