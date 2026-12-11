@@ -35,7 +35,7 @@ const PRIORITY_POINTS = 30_000;
  * last (plan 45, E3). A balance constant: the sieging team takes the pit's
  * next objective about as often as the pros' pokes do (61 %).
  */
-const SIEGE_PRIORITY_POINTS = 1_000_000;
+const SIEGE_PRIORITY_POINTS = 1_500_000;
 
 const soul = (state: MatchState) =>
 	state.blue.dragons >= SOUL || state.red.dragons >= SOUL;
