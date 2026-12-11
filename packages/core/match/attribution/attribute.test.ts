@@ -190,26 +190,38 @@ describe("authors by the pro killers' role (#1396)", () => {
 });
 
 describe("assistants as a set the pros played (#1396)", () => {
-	// E0's kills of hunts, fights and ganks by the set of roles that assisted
-	// them, by the killer's role (`timelines.json`, `variety.assistSets`). The
-	// sim draws the whole set, so its shares match the pros' within four
-	// standard errors of the kills drawn; sets with a player who cannot help
-	// are left out and the rest weigh as before among themselves.
-	type Sets = Readonly<Record<string, number>>;
+	// E0's kills of hunts, fights and ganks where the killer's whole team could
+	// assist, by the set of roles that assisted them and the killer's role
+	// (`timelines.json`, `variety.assistSets`: 16 counts, bit `i` is the
+	// `i`-th of the other four roles). The sim draws a whole set and removes the
+	// players who cannot help, so the sets it gives match the pros' sets with
+	// those players removed, within four standard errors of the kills drawn.
 	const sets = timelines.variety.assistSets;
 	const keyOf = (assists: readonly Role[]) =>
 		ROLES.filter((role) => assists.includes(role)).join("+") || "none";
-	const among = (pro: Sets, allowed: readonly Role[]) =>
-		Object.entries(pro).filter(
-			([key]) =>
-				key === "none" ||
-				key.split("+").every((role) => allowed.some((r) => r === role)),
-		);
+	/** The pros' kills of `killer` by set, with the players outside `allowed` removed. */
+	function projected(
+		killer: Role,
+		counts: readonly number[],
+		allowed: readonly Role[],
+	) {
+		const others = ROLES.filter((role) => role !== killer);
+		const out: Record<string, number> = {};
+		counts.forEach((n, mask) => {
+			const roles = others.filter(
+				(role, bit) => (mask >> bit) % 2 === 1 && allowed.includes(role),
+			);
+			const key = keyOf(roles);
+			out[key] = (out[key] ?? 0) + n;
+		});
+		return out;
+	}
 
 	function check(
 		engagement: Engagement,
-		pro: (killer: Role) => Sets,
+		pro: (killer: Role) => readonly number[],
 		helpers: readonly Role[] = ROLES,
+		local: readonly Role[] = ROLES,
 	) {
 		const seen: Record<string, Record<string, number>> = {};
 		const kills: Record<string, number> = {};
@@ -231,22 +243,20 @@ describe("assistants as a set the pros played (#1396)", () => {
 		for (const killer of ROLES) {
 			const total = kills[killer] ?? 0;
 			if (total < 2_000) continue;
-			const options = among(
+			const want = projected(
+				killer,
 				pro(killer),
-				helpers.filter((role) => role !== killer),
+				helpers.filter((role) => role !== killer && local.includes(role)),
 			);
-			const sum = options.reduce((acc, [, n]) => acc + n, 0);
+			const sum = Object.values(want).reduce((acc, n) => acc + n, 0);
 			for (const key of Object.keys(seen[killer] ?? {}))
-				expect(
-					options.some(([k]) => k === key),
-					`${killer}: ${key}`,
-				).toBe(true);
-			for (const [key, n] of options) {
+				expect(key in want, `${killer}: ${key}`).toBe(true);
+			for (const [key, n] of Object.entries(want)) {
 				const share = ((seen[killer]?.[key] ?? 0) * 100) / total;
-				const want = (n * 100) / sum;
+				const expected = (n * 100) / sum;
 				// Four standard errors, squared to stay off the global Math.
-				const variance = (want * (100 - want)) / total;
-				expect((share - want) ** 2, `${killer}: ${key}`).toBeLessThan(
+				const variance = (expected * (100 - expected)) / total;
+				expect((share - expected) ** 2, `${killer}: ${key}`).toBeLessThan(
 					16 * variance,
 				);
 			}
@@ -258,16 +268,17 @@ describe("assistants as a set the pros played (#1396)", () => {
 		check({ kind: "skirmish" }, (killer) => sets.fight[killer]));
 	it("a teamfight", () =>
 		check({ kind: "teamfight" }, (killer) => sets.fight[killer]));
-	it("a teamfight with the support dead: only sets without him", () =>
+	it("a teamfight with the support dead: the sets without him", () =>
 		check(
 			{ kind: "teamfight" },
 			(killer) => sets.fight[killer],
 			ROLES.filter((role) => role !== "support"),
 		));
-	it("a bot gank: only the jungler, the ADC and the support", () =>
+	it("a bot gank: the sets kept to the jungler, the ADC and the support", () =>
 		check(
 			{ kind: "gank", lane: "bot" },
 			(killer) => sets.gank["lane-bot"][killer],
+			ROLES,
 			["jungle", "bot", "support"],
 		));
 });

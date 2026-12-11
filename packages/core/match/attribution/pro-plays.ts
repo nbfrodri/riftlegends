@@ -9,7 +9,7 @@ import timelines from "../../content/real/timelines.json";
  */
 type ByRole = Readonly<Record<Role, number>>;
 
-/** One set of assistants and how many pro kills it had. */
+/** One set of assistants and how many pro kills (with the whole team able to assist) it had. */
 interface AssistSet {
 	readonly roles: readonly Role[];
 	readonly kills: number;
@@ -22,26 +22,27 @@ export interface ProPlay {
 	readonly sets: Readonly<Record<Role, readonly AssistSet[]>>;
 }
 
-/** "jungle+support" to its roles in the order of `ROLES`; "none" to none. */
-const rolesOf = (key: string) => {
-	const parts = key.split("+");
-	return ROLES.filter((role) => parts.includes(role));
-};
+/**
+ * The 16 sets of `killer`'s assistants: bit `i` of the index is the `i`-th of
+ * the other four roles in the order of `ROLES`.
+ */
+function setsFor(killer: Role, counts: readonly number[]): AssistSet[] {
+	const others = ROLES.filter((role) => role !== killer);
+	return counts.map((kills, mask) => ({
+		roles: others.filter((_, bit) => (mask >> bit) % 2 === 1),
+		kills,
+	}));
+}
 
-/** The sets in a fixed order (by key), so a draw does not hang on the file's. */
 function setsOf(
-	byKiller: Readonly<Record<Role, Readonly<Record<string, number>>>>,
+	byKiller: Readonly<Record<Role, readonly number[]>>,
 ): ProPlay["sets"] {
-	const parse = (sets: Readonly<Record<string, number>>) =>
-		Object.keys(sets)
-			.sort()
-			.map((key) => ({ roles: rolesOf(key), kills: sets[key] ?? 0 }));
 	return {
-		top: parse(byKiller.top),
-		jungle: parse(byKiller.jungle),
-		mid: parse(byKiller.mid),
-		bot: parse(byKiller.bot),
-		support: parse(byKiller.support),
+		top: setsFor("top", byKiller.top),
+		jungle: setsFor("jungle", byKiller.jungle),
+		mid: setsFor("mid", byKiller.mid),
+		bot: setsFor("bot", byKiller.bot),
+		support: setsFor("support", byKiller.support),
 	};
 }
 
