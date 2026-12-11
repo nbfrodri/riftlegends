@@ -7,10 +7,17 @@ import counters from "./real/champions/counters.json";
 
 const LEAGUES = ["LCK", "LPL", "LEC", "LCP", "LCS", "CBLOL"];
 
+// Parsing the whole snapshot takes seconds on a busy machine: it happens once,
+// when the file loads, and the tests only compare (#1304).
+const real = loadRealContent();
+const reparsed = {
+	draft: aiContent.parse(real.draft),
+	match: matchContent.parse(real.match),
+};
+
 it("R: parses the real snapshot as draft and match content", () => {
-	const { draft, match } = loadRealContent();
-	expect(aiContent.parse(draft)).toEqual(draft);
-	expect(matchContent.parse(match)).toEqual(match);
+	expect(reparsed.draft).toEqual(real.draft);
+	expect(reparsed.match).toEqual(real.match);
 });
 
 it("A2: has teams from each of the six leagues", () => {
@@ -52,7 +59,6 @@ it("keeps the shared rules and team plans of the fictional content", async () =>
 });
 
 it("has its own content version, computed once", () => {
-	const real = loadRealContent();
 	expect(real.version).toBeGreaterThan(0);
 	expect(real.version).not.toBe(CONTENT_VERSION);
 	expect(loadRealContent()).toBe(real);
