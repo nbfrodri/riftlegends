@@ -2,6 +2,7 @@ import timelines from "../../content/real/timelines.json";
 import { idiv } from "../../math/int";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
 import { paceAggregate } from "./pace";
+import { varietyLines } from "./variety";
 
 const pro = timelines.pace;
 const clock = (seconds: number) =>
@@ -33,6 +34,14 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 	const out = [
 		`## Pool ${pool} (${games.length} games)`,
 		bandTable(bandRows(games)),
+		"### Variety of the early game (plan 45, sim / pro)",
+		table(
+			["Measure", "Sim", "Pro"],
+			varietyLines(
+				games.map((g) => g.variety),
+				timelines.variety,
+			),
+		),
 		"### Towers per 5 min (per game, sim / pro)",
 		table(
 			["From minute", "Towers", "Pro towers"],

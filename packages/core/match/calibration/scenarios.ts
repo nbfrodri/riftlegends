@@ -26,6 +26,7 @@ import {
 	objectiveTimes,
 	structureTakes,
 } from "./takes";
+import { playsOf, varietyOf } from "./variety";
 
 const POOL = Array.from({ length: 10 }, (_, i) => `c${i}`);
 const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
@@ -261,9 +262,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				return role && multikill ? [{ role, count: multikill }] : [];
 			}),
 		);
-		const allKills = events.flatMap((e) => e.kills);
-		const firstKill = events.find((e) => e.kills.length > 0);
-		const opening = allKills.find((k) => k.firstBlood);
 		return {
 			takes: structureTakes(state, events),
 			pace: paceOf(state, events, snapshots),
@@ -273,20 +271,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			deaths: deathTimes(events),
 			levels: levelsAt(snapshots),
 			streaks,
-			plays: {
-				/** Minute of the opening kill, and whether it had assistants. */
-				firstBloodMinute: firstKill?.minute ?? null,
-				firstBloodAssisted: (opening?.assists.length ?? 0) > 0,
-				soloKills: allKills.filter((k) => k.soloKill).length,
-				shutdowns: allKills.filter((k) => k.shutdown).length,
-				shutdownGold: allKills.reduce((sum, k) => sum + (k.shutdown ?? 0), 0),
-				aces: allKills.filter((k) => k.ace).length,
-				topSpree: allKills.reduce(
-					(top, k) => ((k.spree ?? 0) > top ? (k.spree ?? 0) : top),
-					0,
-				),
-				steals: events.filter((e) => e.steal).length,
-			},
+			plays: playsOf(events),
+			variety: varietyOf(events),
 			teams,
 			winner: state.winner as Side,
 			minutes: state.minute,
