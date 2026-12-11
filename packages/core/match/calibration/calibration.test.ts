@@ -512,19 +512,21 @@ describe.each(POOLS)(
 			);
 		});
 
-		// K62–K67 (plan 45, E1 to E3, #1395 to #1397): ganks, lanes and grubs
-		// on a variable calendar, hunts and sieges from 14:00, against the
+		// K62–K68 (plan 45, E1 to E4, #1395 to #1398): ganks, lanes and grubs
+		// on a variable calendar, hunts and sieges from 14:00, dives, against the
 		// 1,721 timelines of E0 (`timelines.json`, `variety`). Gank kills and
 		// plates read the real pool (user, 11-12): the base chance of a gank is
 		// set on its junglers, and fictional laners at 50 of pressure earn no
 		// plate. K66 checks the plates per game; by span, see the report.
-		describe("K62–K67 · variety of the game against the pro (E1 to E3)", () => {
+		describe("K62–K68 · variety of the game against the pro (E1 to E4)", () => {
 			const pro = timelines.variety;
 			const variety = even.map((g) => g.variety);
 			const values = (value: (v: (typeof variety)[number]) => number) =>
 				variety.map(value);
+			const sum = (value: (v: (typeof variety)[number]) => number) =>
+				values(value).reduce((total, x) => total + x, 0);
 			const mean = (value: (v: (typeof variety)[number]) => number) =>
-				values(value).reduce((sum, x) => sum + x, 0) / variety.length;
+				sum(value) / variety.length;
 			const share = (kind: (typeof variety)[number]["grubs"]) =>
 				rate(variety, (v) => v.grubs === kind) * 100;
 			const plates = (v: (typeof variety)[number]) =>
@@ -674,6 +676,25 @@ describe.each(POOLS)(
 					() => at(values(plates), 0.9),
 					perGame.p90,
 					6,
+				);
+				// K68 counts the kills under the victim's standing outer or inner
+				// tower and the divers' deaths at the other's, as the pros (E4,
+				// user, 11-12).
+				const dives = pro.dives.kills.per100 / 100;
+				around(
+					"K68 · dive kills per game, mean",
+					() => mean((v) => v.diveKills),
+					dives,
+					dives * 0.15,
+				);
+				around(
+					"K68 · dive success, %",
+					() => {
+						const won = sum((v) => v.diveKills);
+						return (won * 100) / (won + sum((v) => v.diverDeaths));
+					},
+					pro.dives.successBp / 100,
+					8,
 				);
 			}
 			around(
