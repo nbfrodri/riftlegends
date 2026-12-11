@@ -44,7 +44,7 @@ const spread = (s: { p10: number; p50: number; p90: number }) =>
 		.join(" / ");
 
 describe("formatPaceReport", () => {
-	const text = lazy(() => formatPaceReport("control", games(30)));
+	const text = () => formatPaceReport("control", games(30));
 
 	it("opens with the pool and its games, then the bands as a table", () => {
 		const parts = text().split("\n\n");

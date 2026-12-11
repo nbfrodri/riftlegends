@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { lazy } from "../../test/lazy";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
 import { pressureProbes, pressureSetups } from "./pressure";
@@ -20,8 +19,8 @@ const expectPoints = (points: number) => {
 };
 
 describe("matchupProbes (K32)", () => {
-	const forward = lazy(() => matchupProbes(PAIRS, 300, 40, 80));
-	const backward = lazy(() => matchupProbes(PAIRS, 300, 80, 40));
+	const forward = () => matchupProbes(PAIRS, 300, 40, 80);
+	const backward = () => matchupProbes(PAIRS, 300, 80, 40);
 
 	it("plays the same game twice when both knowledge values are equal", () => {
 		expect(matchupProbes(PAIRS, 300, 60, 60)).toEqual({
@@ -52,8 +51,8 @@ describe("matchupProbes (K32)", () => {
 });
 
 describe("lanePressureProbes (K31)", () => {
-	const forward = lazy(() => lanePressureProbes(PAIRS, 40, 80));
-	const backward = lazy(() => lanePressureProbes(PAIRS, 80, 40));
+	const forward = () => lanePressureProbes(PAIRS, 40, 80);
+	const backward = () => lanePressureProbes(PAIRS, 80, 40);
 
 	it("plays the same game twice when both pressure values are equal", () => {
 		expect(lanePressureProbes(PAIRS, 60, 60)).toEqual({
@@ -63,8 +62,8 @@ describe("lanePressureProbes (K31)", () => {
 		});
 	});
 
-	it("gives the mid other gold at minute 14 when its pressure changes", () => {
-		expect(forward().gold).not.toBe(0);
+	it("gives the mid more gold at minute 14 with more pressure", () => {
+		expect(lanePressureProbes(PAIRS, 0, 100).gold).toBeGreaterThan(0);
 	});
 
 	it("measures the high value against the low one: swapping them flips the sign", () => {
@@ -77,8 +76,8 @@ describe("lanePressureProbes (K31)", () => {
 });
 
 describe("skirmishingProbes (K33)", () => {
-	const forward = lazy(() => skirmishingProbes(PAIRS, 40, 80));
-	const backward = lazy(() => skirmishingProbes(PAIRS, 80, 40));
+	const forward = () => skirmishingProbes(PAIRS, 40, 80);
+	const backward = () => skirmishingProbes(PAIRS, 80, 40);
 
 	it("finds no gain when both skirmishing values are equal", () => {
 		expect(skirmishingProbes(PAIRS, 60, 60).gain).toBe(0);
@@ -87,6 +86,10 @@ describe("skirmishingProbes (K33)", () => {
 	it("measures the high value against the low one: swapping them flips the sign", () => {
 		expect(backward().gain).toBeCloseTo(-forward().gain, 9);
 		expectPoints(forward().gain);
+	});
+
+	it("wins more ganks with a jungler who skirmishes better", () => {
+		expect(skirmishingProbes(PAIRS, 0, 100).gain).toBeGreaterThan(0);
 	});
 
 	it("counts the small fights of both games, whatever the order of the values", () => {

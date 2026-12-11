@@ -1,6 +1,5 @@
 import { ROLES } from "@rift-legends/contracts/roles";
 import { describe, expect, it } from "vitest";
-import { lazy } from "../../test/lazy";
 import { CROSSING_ROWS } from "../composition/crossings";
 import { fictionalMatchContent } from "../fixtures/content";
 import { TEMPLATES } from "../fixtures/identities";
@@ -14,7 +13,7 @@ import { ultimateProbes } from "./ultimates";
 
 describe("comebacks (F13, K4)", () => {
 	const SEEDS = 12;
-	const all = lazy(() => comebacks(fictionalMatchContent, SEEDS));
+	const all = () => comebacks(fictionalMatchContent, SEEDS);
 
 	it("counts each decided game once for the trailing side and once for the leader", () => {
 		const { trailed, led, comebacks: won, throws } = all();
@@ -86,7 +85,7 @@ describe("crossingGain (K9)", () => {
 });
 
 describe("flashProbes (K28)", () => {
-	const gains = lazy(() => flashProbes(2));
+	const gains = () => flashProbes(2);
 
 	it("probes some ganks and none without games", () => {
 		expect(gains().length).toBeGreaterThan(0);
@@ -122,7 +121,7 @@ describe("usesPer30 (K29)", () => {
 });
 
 describe("ultimateProbes (K12, K13)", () => {
-	const probes = lazy(() => ultimateProbes(2));
+	const probes = () => ultimateProbes(2);
 
 	it("probes ready ultimates from the mid game on, and nothing without games", () => {
 		const { plain, key, fights, pits } = probes();

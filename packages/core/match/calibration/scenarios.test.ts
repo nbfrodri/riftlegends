@@ -1,7 +1,6 @@
 import { ROLES } from "@rift-legends/contracts/roles";
 import { describe, expect, it } from "vitest";
 import { packagedDraftContent } from "../../content";
-import { lazy } from "../../test/lazy";
 import { levelRows, levelsAt } from "./levels";
 import { sample, scenario } from "./scenarios";
 
@@ -115,7 +114,7 @@ describe("scenario", () => {
 });
 
 describe("sample", () => {
-	const two = lazy(() => sample(2, 0, "control"));
+	const two = () => sample(2, 0, "control");
 
 	it("plays seeds from `from` on: the second game of two is the first from seed 1", () => {
 		expect(sample(1, 0, "control", 1)).toEqual([two()[1]]);
@@ -144,6 +143,19 @@ describe("sample", () => {
 				}
 			}
 			// Deaths of one team are kills of the other.
+			// Lane trades: the support shares the bot's, the jungler has none.
+			for (const team of [blue, red]) {
+				expect(team.line.support.laneWins).toBe(team.line.bot.laneWins);
+				expect(team.line.jungle.laneWins).toBe(0);
+				const assists = ROLES.reduce((n, r) => n + team.line[r].assists, 0);
+				expect(assists).toBeLessThanOrEqual(4 * team.kills);
+			}
+			expect(
+				ROLES.reduce(
+					(n, r) => n + blue.line[r].laneWins + red.line[r].laneWins,
+					0,
+				),
+			).toBeGreaterThan(0);
 			const deaths = (team: typeof blue) =>
 				ROLES.reduce((sum, role) => sum + team.line[role].deaths, 0);
 			expect(deaths(blue)).toBe(red.kills);
