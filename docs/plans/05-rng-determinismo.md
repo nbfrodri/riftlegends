@@ -111,7 +111,7 @@
 
   Tras esta medida, los trozos de `match` se partieron en dos.
 
-  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420). Con sus tests (11-12, run [48781338468](https://github.com/nbfrodri/riftlegends/actions/runs/48781338468)): `calibration-match` pasa del 22,21 % (sin tests unitarios) al **74,50 %** y `support` sin la calibración saca 90,96 %.
+  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420). Con sus tests (11-12, run [48781338468](https://github.com/nbfrodri/riftlegends/actions/runs/48781338468)): `calibration-match` pasa del 22,21 % (sin tests unitarios) al **74,50 %** `calibration` saca 79,49 % (sin los tests de `calibration/report.ts`, que llegan con este cambio) y `support` sin la calibración, 90,96 %. Los tres juntos: 78,2 %.
 
 - **Cómo se midió el núcleo el 28-11 (#650):**
   - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.
