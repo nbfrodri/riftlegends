@@ -327,10 +327,14 @@ test("K20 measures conversion within 60 s by kill margin", () => {
 			objectives: [[920, "tower", 100]],
 		}),
 	]);
+	// The seconds from the fight's last death to the winner's first objective
+	// (index 0 is 1 s): 30 s for the margin 1, 15 s for the margin 3 (#1396).
+	const delays = (second?: number) =>
+		Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
 	expect(result.bands.k20).toEqual([
-		{ margin: "1", fights: 2, converted: 1, bp: 5000 },
-		{ margin: "2", fights: 0, converted: 0, bp: 0 },
-		{ margin: "3+", fights: 1, converted: 1, bp: 10000 },
+		{ margin: "1", fights: 2, converted: 1, bp: 5000, delays: delays(30) },
+		{ margin: "2", fights: 0, converted: 0, bp: 0, delays: delays() },
+		{ margin: "3+", fights: 1, converted: 1, bp: 10000, delays: delays(15) },
 	]);
 });
 
