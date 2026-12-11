@@ -41,9 +41,9 @@ const GANK_LANES = ["top", "mid", "bot"] as const;
 const GRUB_CHANCE = 5000;
 
 /** A lane contest won in a duel ends in a kill this often, per 10,000. */
-export const SOLO_KILL = { today: 2500, variable: 1500 } as const;
+const SOLO_KILL = { today: 2500, variable: 1500 } as const;
 /** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
-export const GRUB_SPLIT = { today: 1500, variable: 2400 } as const;
+const GRUB_SPLIT = { today: 1500, variable: 2400 } as const;
 
 const stream = (state: MatchState, minute: number, id: number) =>
 	createRng(
@@ -82,7 +82,7 @@ const drive = (state: MatchState, side: Side) => {
 };
 
 /** The chance of a gank in a minute, per 10,000, from what the teams bring. */
-export function gankChance(state: MatchState) {
+function gankChance(state: MatchState) {
 	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
 	const chance = idiv(GANK_CHANCE * (scale < 0 ? 0 : scale), 10_000);
 	return chance > 10_000 ? 10_000 : chance;

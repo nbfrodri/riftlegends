@@ -11,7 +11,7 @@ import { clockTime } from "./playback";
 const SPAN_LENGTH = 3;
 const FIRST_SPAN = 2;
 
-export const quietLane = (e: MatchEvent) =>
+const quietLane = (e: MatchEvent) =>
 	e.kind === "lane" &&
 	e.kills.length === 0 &&
 	!(e.plates && e.plates.blue + e.plates.red > 0) &&

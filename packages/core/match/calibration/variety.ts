@@ -8,7 +8,7 @@ const MOMENT_GAP = 15;
 /** 14:00, in seconds of the game. */
 const FOURTEEN = 14 * 60;
 /** Spans of 5 minutes of K66 that lane contests can reach (0–15). */
-export const PLATE_SPANS = [0, 5, 10] as const;
+const PLATE_SPANS = [0, 5, 10] as const;
 
 const deathSeconds = (events: readonly MatchEvent[]) =>
 	events
@@ -18,7 +18,7 @@ const deathSeconds = (events: readonly MatchEvent[]) =>
 		.sort((a, b) => a - b);
 
 /** The moments of a game, each with its first second and its deaths. */
-export function moments(events: readonly MatchEvent[]) {
+function moments(events: readonly MatchEvent[]) {
 	const found: { start: number; deaths: number }[] = [];
 	let last = Number.NEGATIVE_INFINITY;
 	for (const second of deathSeconds(events)) {
