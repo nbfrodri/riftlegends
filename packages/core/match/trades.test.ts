@@ -99,6 +99,15 @@ it("aggressive teams trade more, a well positioned winner less: a small tilt ove
 	expect(mean(styled(CENTRE, CENTRE + 10))).toBeLessThan(centre);
 });
 
+it("the most passive teams against the best positioned winner trade nothing, without a negative chance", () => {
+	// Aggression 5 on both sides and positioning 100 put the exchange chance
+	// under zero: the tilt stops at zero, so the winner loses nobody (review
+	// of #1475).
+	const drawn = fights(styled(5, 100), 2_000);
+	expect(drawn.length).toBeGreaterThan(100);
+	expect(drawn.every(({ traded }) => traded === 0)).toBe(true);
+});
+
 it("the winner's deaths come first, between the loser's or last as with the pros (#1467)", () => {
 	// `pro-plays.json`, `deathOrder`: of the fights from 14:00 where the winner lost
 	// players too, by the loser's deaths (2, 3 and 4 or 5).
