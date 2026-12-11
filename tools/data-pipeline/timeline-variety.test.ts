@@ -45,8 +45,8 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 			[300, 1, 6, [], ...midLane, 0],
 			[310, 6, 1, [], ...midLane, 0],
 			[600, 2, 7, [], ...redJungleTop, 0],
-			[900, 1, 8, [], ...topLane, 0],
-			[1200, 9, 3, [], ...river, 0],
+			[900, 1, 8, [7, 10], ...topLane, 0],
+			[1200, 9, 3, [2], ...river, 0],
 		]),
 		withKills([[1300, 4, 7, [], ...botLane, 0]]),
 	];
@@ -82,6 +82,14 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 		bot: 0,
 		support: 0,
 	});
+	// Their assistants: red's jungler (7) and support (10), blue's jungler (2).
+	expect(single.from14Assists).toEqual({
+		top: 0,
+		jungle: 2,
+		mid: 0,
+		bot: 0,
+		support: 1,
+	});
 	// Zones from the victim's side: a red ADC dies in the river, blue's top and ADC in their lanes.
 	expect(single.from14Zones).toEqual({
 		"lane-top": 1,
@@ -101,7 +109,7 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 			// Red's jungler (7) assists on blue's ADC in the bot lane: a gank.
 			[400, 4, 9, [7], ...botLane, 0],
 			// Blue's jungler (2) kills red's top in the top lane: a gank.
-			[500, 6, 2, [], ...topLane, 0],
+			[500, 6, 2, [1], ...topLane, 0],
 			// No jungler: a lane kill.
 			[520, 3, 8, [], ...midLane, 0],
 			// The victim is the jungler: not a gank.
@@ -125,6 +133,12 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 		"lane-top": { ...none, jungle: 1 },
 		"lane-mid": none,
 		"lane-bot": { ...none, bot: 1 },
+	});
+	// And who assists them: red's jungler (7) in bot, blue's top (1) in top.
+	expect(varietyAggregate(games).gankAssists).toEqual({
+		"lane-top": { ...none, top: 1 },
+		"lane-mid": none,
+		"lane-bot": { ...none, jungle: 1 },
 	});
 });
 
@@ -280,18 +294,18 @@ test("K66: plates per game and per 100 games in 5-minute spans", () => {
 	]);
 });
 
-test("fight killers: who scores the kills of moments with two or more deaths from 14:00", () => {
+test("fight killers and assistants: who scores and assists the kills of moments with two or more deaths from 14:00", () => {
 	const games = [
 		withKills([
 			// A fight before 14:00 does not count.
 			[300, 1, 7, [], ...topLane, 0],
 			[305, 6, 2, [], ...topLane, 0],
 			// A fight at 15:00: red's mid (8) and ADC (9) kill, blue's top (1) trades back.
-			[900, 1, 8, [], ...midLane, 0],
-			[905, 2, 9, [], ...midLane, 0],
+			[900, 1, 8, [7], ...midLane, 0],
+			[905, 2, 9, [10, 8], ...midLane, 0],
 			[910, 8, 1, [], ...midLane, 0],
-			// An execution in the same fight: no killer.
-			[915, 3, 0, [], ...midLane, 0],
+			// An execution in the same fight: no killer, and its assistants do not count.
+			[915, 3, 0, [6], ...midLane, 0],
 			// A lone pick does not count either.
 			[1200, 4, 7, [], ...botLane, 0],
 		]),
@@ -302,5 +316,13 @@ test("fight killers: who scores the kills of moments with two or more deaths fro
 		mid: 1,
 		bot: 1,
 		support: 0,
+	});
+	// Their assistants: red's jungler (7), support (10) and mid (8).
+	expect(varietyAggregate(games).fightAssists).toEqual({
+		top: 0,
+		jungle: 1,
+		mid: 1,
+		bot: 0,
+		support: 1,
 	});
 });
