@@ -436,7 +436,8 @@ test("#1370 review: every column header sits on the bottom of its row with the s
 	// Player, Lv, K/D/A, CS, Gold on each side, and Lane.
 	expect(headers).toHaveLength(11);
 	for (const th of headers) {
-		expect(th.className).toMatch(/\balign-bottom\b/);
+		// Important: the panel table centres every cell (`panelTable`).
+		expect(th.className).toMatch(/\balign-bottom!/);
 		expect(th.className).toMatch(/\bpy-1!/);
 	}
 });

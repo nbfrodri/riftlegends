@@ -23,8 +23,9 @@ export const nameAlign = {
 /**
  * Every column header sits at the bottom of its row with the same padding,
  * so the labels share one baseline under the stat icons (#1370 review).
+ * Important: the panel table centres every cell.
  */
-const headerCell = "py-1! align-bottom";
+const headerCell = "py-1! align-bottom!";
 
 /** «Player» header, aligned like the names below it (#548). */
 function PlayerHeader({ side }: { side: Side }) {
