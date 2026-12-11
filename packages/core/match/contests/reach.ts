@@ -68,7 +68,12 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 }
 
 const SCALE = 10_000;
-/** The minutes of the pros' first inhibitors: 20:00 to 29:59; from 25:00 nothing holds them. */
+/**
+ * The minutes of the pros' first inhibitors: 20:00 to 29:59; from 25:00
+ * nothing holds them. The origin of the bins of `firstInhibitorMinutes`
+ * (`inhibitorMinutes.from` in the data pipeline), not a rule: it matches
+ * `nexusFrom` today, but the data would not move with it.
+ */
 const FROM_MINUTE = 20;
 const FREE_FROM = 5;
 
