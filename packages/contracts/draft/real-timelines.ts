@@ -116,11 +116,6 @@ const byKey = <const K extends readonly string[]>(keys: K) =>
 	);
 
 /**
- * Aggregates of Riot match timelines hosted by Leaguepedia. Only figures that
- * summarise many games: no game, team or player is stored. LPL has no
- * timelines, so it is not a key.
- */
-/**
  * One role in the pro games with a timeline (plan 42, D10): wards placed,
  * cleared and control wards placed per vision point, in basis points over
  * `games` player-games, and the gold lead at 15:00 over the lane rival.
@@ -138,6 +133,11 @@ const roleReference = z.strictObject({
 	}),
 });
 
+/**
+ * Aggregates of Riot match timelines hosted by Leaguepedia. Only figures that
+ * summarise many games: no game, team or player is stored. LPL has no
+ * timelines, so it is not a key.
+ */
 export const realTimelinesSchema = z
 	.strictObject({
 		provenance: z.strictObject({
