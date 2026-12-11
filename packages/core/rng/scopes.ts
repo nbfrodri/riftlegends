@@ -57,4 +57,6 @@ export const CONTEST_IDS = {
 	grubSchedule: 51,
 	/** Plan 45 (#1396): how long the winner of a fight takes to go for an objective. */
 	conversionDelay: 52,
+	/** Plan 45 (#1396): how many the winner of a fight loses, from the pros. */
+	fightTrade: 53,
 } as const;

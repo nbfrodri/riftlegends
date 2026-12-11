@@ -13,14 +13,12 @@ import { windowBoost } from "../ultimates";
 import { type Contest, roll } from "./contest";
 import { edge, MID_GAME, outcome } from "./edge";
 import { kill } from "./lane";
+import { exchangeChance, winnerDeaths } from "./trades";
 
 const TEMPO_CHANCE = { slow: 1300, balanced: 2200, fast: 3200 } as const;
 const PITS: ReadonlySet<string> = new Set(["dragon-pit", "baron-pit"]);
-const EXCHANGE_CHANCE = 2300;
 /** Percent of the base fight chance at full teams; the shorthanded fights it removes. */
 const FULL_TEAM_BOOST = 145;
-const AGGRESSION_POINTS = 25;
-const POSITIONING_POINTS = 30;
 const ZONES = [
 	"jungle-blue-top",
 	"jungle-blue-bot",
@@ -32,9 +30,10 @@ const ZONES = [
 
 function extraKills(state: MatchState, defended: Side, rng: Rng) {
 	const { blue, red } = state.context;
-	const aggression = (blue.aggression + red.aggression) * AGGRESSION_POINTS;
-	const defense = state.context[defended].positioning * POSITIONING_POINTS;
-	const chance = EXCHANGE_CHANCE + aggression - defense;
+	const chance = exchangeChance(
+		blue.aggression + red.aggression,
+		state.context[defended].positioning,
+	);
 	let kills = 0;
 	for (let i = 1; i < ROLES.length; i++) {
 		if (roll(rng, chance)) kills++;
@@ -225,13 +224,19 @@ export const FIGHT_CONTEST: Contest = {
 			loser: aliveRoles(state, loser, at),
 		};
 		const drawn = 1 + extraKills(state, loser, rng);
-		const wanted = min(drawn - 1, extraKills(state, winner, rng));
+		// The winner's own draw is still taken and dropped: what it loses comes
+		// from the pros, on its own stream (plan 45, #1396).
+		extraKills(state, winner, rng);
 		// A fight needs someone up on each side; nobody dies twice.
 		if (up.winner.length === 0 || up.loser.length === 0) return [];
 		const won = min(drawn, up.loser.length);
 		// The loser's kills come first, while all of his team is up, and the
 		// winner's after them: his killers are the ones they left standing.
-		const lost = min(min(wanted, up.winner.length - 1), won - 1);
+		// How many: the pros' fights with `won` lost, even ones included.
+		const lost = min(
+			winnerDeaths(state, winner, won, second),
+			up.winner.length - 1,
+		);
 		// A team fight is at an objective pit or leaves four or more dead.
 		const engagement: Engagement =
 			PITS.has(zone) || won + lost >= 4
