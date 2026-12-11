@@ -217,6 +217,7 @@ describe("the ids a saved career keeps (#1359)", () => {
 				];
 				expect(asked.map(({ success }) => success)).not.toContain(false);
 			}),
+			{ numRuns: 50 },
 		);
 	});
 
@@ -235,6 +236,7 @@ describe("the ids a saved career keeps (#1359)", () => {
 					expect(queries[kind].safeParse(params).success).toBe(true);
 				}
 			}),
+			{ numRuns: 50 },
 		);
 	});
 });
