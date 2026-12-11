@@ -117,6 +117,20 @@ describe("monthly copies (B1)", () => {
 		);
 	});
 
+	// #1468: the copy is the career as the snapshot reads it, so a save that
+	// lands before the snapshot is taken is in the copy. E2 waits for the copy
+	// before it plays on.
+	it("copies the career as it is when the snapshot reads it, not as it crossed the month", async () => {
+		const { store, session } = created();
+		const crossed = play(store, session, "2026-02-01");
+		play(store, crossed, "2026-02-02");
+		await store.backedUp();
+		store.close();
+		expect(metaOf(join(backups("c1"), "month-2026-02.sqlite"))).toEqual(
+			expect.objectContaining({ game_date: "2026-02-02" }),
+		);
+	});
+
 	it("makes one copy, at the end, when one command crosses two months", async () => {
 		const { store, session } = created();
 		play(store, session, "2026-04-02");
