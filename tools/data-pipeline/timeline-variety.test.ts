@@ -119,13 +119,12 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 		p50: 2,
 		p90: 2,
 	});
-	// Who scores the gank kills: red's ADC (9) and blue's jungler (2).
+	// Who scores the gank kills, by lane: red's ADC (9) in bot, blue's jungler (2) in top.
+	const none = { top: 0, jungle: 0, mid: 0, bot: 0, support: 0 };
 	expect(varietyAggregate(games).gankKillers).toEqual({
-		top: 0,
-		jungle: 1,
-		mid: 0,
-		bot: 1,
-		support: 0,
+		"lane-top": { ...none, jungle: 1 },
+		"lane-mid": none,
+		"lane-bot": { ...none, bot: 1 },
 	});
 });
 
@@ -279,4 +278,28 @@ test("K66: plates per game and per 100 games in 5-minute spans", () => {
 		{ from: 30, plates100: 0 },
 		{ from: 35, plates100: 50 },
 	]);
+});
+
+test("fight killers: who scores the kills of moments with two or more deaths from 14:00", () => {
+	const games = [
+		withKills([
+			// A fight at 15:00: red's mid (8) and ADC (9) kill, blue's top (1) trades back.
+			[900, 1, 8, [], ...midLane, 0],
+			[905, 2, 9, [], ...midLane, 0],
+			[910, 8, 1, [], ...midLane, 0],
+			// An execution in the same fight: no killer.
+			[915, 3, 0, [], ...midLane, 0],
+			// A fight before 14:00 and a lone pick after it do not count.
+			[300, 1, 7, [], ...topLane, 0],
+			[305, 6, 2, [], ...topLane, 0],
+			[1200, 4, 7, [], ...botLane, 0],
+		]),
+	];
+	expect(varietyAggregate(games).fightKillers).toEqual({
+		top: 1,
+		jungle: 0,
+		mid: 1,
+		bot: 1,
+		support: 0,
+	});
 });
