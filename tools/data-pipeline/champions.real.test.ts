@@ -5,7 +5,7 @@ import { kitTraits } from "./champion-kit-rules.ts";
 import { rankTiers, roles } from "./champion-presence.ts";
 import { curatedTraitIds, estimatedTraits } from "./champion-traits.ts";
 
-const read = (file: string) =>
+const parse = (file: string) =>
 	JSON.parse(
 		readFileSync(
 			new URL(
@@ -15,6 +15,23 @@ const read = (file: string) =>
 			"utf8",
 		),
 	);
+// The files weigh megabytes: each is read and parsed once, when this file
+// loads, so a busy machine cannot push a test past its limit (#1304).
+const files = new Map(
+	[
+		"champions",
+		"matchups",
+		"counters",
+		"synergies",
+		"provenance",
+		"kits",
+		"traits",
+	].map((file) => [file, parse(file)]),
+);
+const read = (file: string) => {
+	if (!files.has(file)) throw new Error(`${file}.json is not loaded`);
+	return files.get(file);
+};
 
 it("the committed real champion files satisfy the core content contracts", () => {
 	const champions = read("champions");
@@ -78,6 +95,17 @@ it("R1/R3 give the entire playable catalog curated traits and meaningful relatio
 	);
 	const { estimated, classFallbacks } = read("provenance");
 	expect(classFallbacks).toEqual([]);
+	// Each champion's rows, gathered in one pass instead of one per champion.
+	const relationshipsOf = new Map<string, typeof counters>();
+	for (const row of [...matchups, ...counters]) {
+		const rows = relationshipsOf.get(row.champion) ?? [];
+		rows.push(row);
+		relationshipsOf.set(row.champion, rows);
+	}
+	const synergiesOf = new Map<string, number>();
+	for (const { a, b } of synergies)
+		for (const id of new Set([a, b]))
+			synergiesOf.set(id, (synergiesOf.get(id) ?? 0) + 1);
 	for (const { id, positions } of champions) {
 		const traits = estimatedTraits(id, []);
 		expect(
@@ -92,9 +120,7 @@ it("R1/R3 give the entire playable catalog curated traits and meaningful relatio
 			),
 			id,
 		).toBe(true);
-		const relationships = [...matchups, ...counters].filter(
-			(row) => row.champion === id,
-		);
+		const relationships = relationshipsOf.get(id) ?? [];
 		for (const direction of [-1, 1]) {
 			const opponents = new Set(
 				relationships
@@ -106,10 +132,7 @@ it("R1/R3 give the entire playable catalog curated traits and meaningful relatio
 				`${id} counter direction ${direction}`,
 			).toBeGreaterThanOrEqual(3);
 		}
-		expect(
-			synergies.filter(({ a, b }) => a === id || b === id).length,
-			id,
-		).toBeGreaterThanOrEqual(3);
+		expect(synergiesOf.get(id) ?? 0, id).toBeGreaterThanOrEqual(3);
 	}
 	const lane = new Map(
 		matchups.map((m) => [
