@@ -4,7 +4,7 @@
 
 La decisión de stack está en el [ADR 0001](../decisions/0001-stack-tecnologico.md): **Electron + núcleo TypeScript + React**, con Godot + C# como plan B si el draft broadcast resulta demasiado caro de producir. El estilo visual es **Caja**, con barra lateral e icono Pulso ([ADR 0002](../decisions/0002-estilo-visual.md)). Este plan es el **mapa maestro**: fija la estructura, la arquitectura, las fases, sus criterios de salida y el índice de los **planes específicos** que se escribirán después, uno por sistema o función. No detalla la implementación de cada sistema; eso corresponde a cada plan específico.
 
-Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido; el nombre se mantiene; repo público (desde el 22-11-2026) con documentación en español y código en inglés; releases en un repo público aparte; UI con i18n ES+EN desde el inicio; PC gaming medio; pruebas en Arch Wayland y Windows; primer hito = draft rápido completo; primero las ligas top y después las menores; jugadores reales al inicio y regens después; sin despido ni draft local para dos jugadores por ahora; timeline de partida primero y minimapa después; DraftSim solo como fuente de ideas.
+Decisiones del desarrollador que lo condicionan: LoL real con el riesgo asumido; el nombre se mantiene; repo público (desde el 22-11-2026) con documentación en español y código en inglés; releases en el propio repo (decisión del 29-11, [plan 32](32-ajustes.md#5-decisiones-del-usuario-29-11-2026)); UI con i18n ES+EN desde el inicio; PC gaming medio; pruebas en Arch Wayland y Windows; primer hito = draft rápido completo; primero las ligas top y después las menores; jugadores reales al inicio y regens después; sin despido ni draft local para dos jugadores por ahora; timeline de partida primero y minimapa después; DraftSim solo como fuente de ideas.
 
 ## Principios transversales
 
@@ -209,8 +209,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 - **Librería candidata:** [Driver.js](https://driverjs.com/) (MIT, sin dependencias, sin framework, funciona sin red). React Joyride (MIT) es la alternativa; Shepherd.js (AGPL o comercial) e Intro.js (GPL o comercial) quedan descartadas por licencia. Se confirma con Context7 y se añade a `docs/libraries.md` en su plan.
 
 ### Fase 11 — Distribución
-- electron-builder (NSIS, AppImage, tar.gz) y un workflow que publica en el repo público `riftlegends-releases` con notas en inglés, guía de SmartScreen y aviso de Riot.
-- **Actualizador dentro de la app** (`electron-updater` sobre el repo de releases): botón «Buscar actualizaciones» en Ajustes, comprobación opcional al arrancar, descarga diferencial en segundo plano, «Reiniciar para actualizar», canal estable o beta, y migración de las carreras guardadas al arrancar la versión nueva.
+- electron-builder (NSIS, AppImage, tar.gz) y un workflow que publica las releases en este mismo repo, con notas en inglés, guía de SmartScreen y aviso de Riot.
+- **Actualizador dentro de la app** (`electron-updater` sobre las releases de este repo): botón «Buscar actualizaciones» en Ajustes, comprobación opcional al arrancar, descarga diferencial en segundo plano, «Reiniciar para actualizar», canal estable o beta, y migración de las carreras guardadas al arrancar la versión nueva.
 - **Salida:** release etiquetada instalable desde cero en Windows y Linux, con migración de una carrera de la versión anterior.
 
 ## Índice de planes específicos (`docs/plans/NN-*.md`)
@@ -243,7 +243,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 22 | Narrativa, noticias y premios | 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
-| 25 | Empaquetado y repo de releases | 11 |
+| 25 | Empaquetado y publicación de releases | 11 |
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
