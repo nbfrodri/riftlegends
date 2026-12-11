@@ -123,7 +123,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | #1251 | Rasgos de visión y daño en área que separan composiciones | Antes de #355 |
 | #1401 | Marcas del minimapa de los tipos nuevos | Según entra cada tipo |
 | #913 | Tipo de dragón en la UI | Tras #910 |
-| #364, #1202, #1310, #1378 | Con PR abierto | — |
+| #364 | IA de draft según el lado del mapa | Hecho (10-12) |
+| #1202, #1310, #1378 | Con PR abierto | — |
 | #1231, #1232, #1329, #1330, #1333 | Naturalezas y estadísticas pro con PR abierto; el resto de sus planes va a la Fase 6 | — |
 | #1373, #1420 | Informe de calibración completo y trozo `support` de Stryker | Antes de #1381 |
 
