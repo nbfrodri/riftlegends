@@ -1,10 +1,12 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import { attribute, type Engagement } from "./attribute";
+import { KILL_BASE } from "./weights";
 
 const state = lazy(() => createMatch(matchSetup()));
 const at = (kill: number, contest = 30, event = 0) => ({
@@ -138,42 +140,55 @@ describe("R1: who scores and who assists", () => {
 	});
 });
 
-describe("hunts (#1396)", () => {
-	// The pro killers of the picks from 14:00 (E0): top 18.1, jungle 22.4,
-	// mid 26.9, ADC 28.0 and support 4.5 %.
-	const PRO = { top: 18.1, jungle: 22.4, mid: 26.9, bot: 28.0, support: 4.5 };
+describe("authors by the pro killers' role (#1396)", () => {
+	// E0's killers by role (`timelines.json`, `variety`), times each player's
+	// own factor: his champion's kind and attributes, as before.
+	const variety = timelines.variety;
+	const own = (role: Role) =>
+		state().context.blue.attribution[role].kill / KILL_BASE[role];
+	const cases: readonly [string, Engagement, Readonly<Record<Role, number>>][] =
+		[
+			["hunt", { kind: "hunt" }, variety.single.from14Killers],
+			["skirmish", { kind: "skirmish" }, variety.fightKillers],
+			["teamfight", { kind: "teamfight" }, variety.fightKillers],
+			[
+				"top gank",
+				{ kind: "gank", lane: "top" },
+				variety.gankKillers["lane-top"],
+			],
+			[
+				"mid gank",
+				{ kind: "gank", lane: "mid" },
+				variety.gankKillers["lane-mid"],
+			],
+			[
+				"bot gank",
+				{ kind: "gank", lane: "bot" },
+				variety.gankKillers["lane-bot"],
+			],
+		];
 
-	it("score by the pro killers' role, whatever the team's kill weights", () => {
-		const base = state();
-		const botHeavy = {
-			...base,
-			context: {
-				...base.context,
-				blue: {
-					...base.context.blue,
-					attribution: {
-						...base.context.blue.attribution,
-						bot: { ...base.context.blue.attribution.bot, kill: 100_000 },
-					},
-				},
-			},
-		};
-		const tally: Record<Role, number> = {
-			top: 0,
-			jungle: 0,
-			mid: 0,
-			bot: 0,
-			support: 0,
-		};
-		const kills = 6000;
-		for (let kill = 0; kill < kills; kill++)
-			tally[
-				attribute(botHeavy, "blue", { kind: "hunt" }, at(kill, 40)).killer
-			]++;
-		for (const role of ROLES) {
-			const share = (tally[role] * 100) / kills;
-			expect(share).toBeGreaterThan(PRO[role] - 2);
-			expect(share).toBeLessThan(PRO[role] + 2);
-		}
-	});
+	it.each(cases)(
+		"a %s scores as the pros of that play",
+		(_, engagement, pro) => {
+			const tally: Record<Role, number> = {
+				top: 0,
+				jungle: 0,
+				mid: 0,
+				bot: 0,
+				support: 0,
+			};
+			const kills = 20_000;
+			for (let kill = 0; kill < kills; kill++)
+				tally[attribute(state(), "blue", engagement, at(kill, 40)).killer]++;
+			const local = ROLES.filter((role) => tally[role] > 0);
+			const total = local.reduce((sum, role) => sum + pro[role] * own(role), 0);
+			for (const role of local) {
+				const share = (tally[role] * 100) / kills;
+				const expected = (pro[role] * own(role) * 100) / total;
+				expect(share, role).toBeGreaterThan(expected - 1);
+				expect(share, role).toBeLessThan(expected + 1);
+			}
+		},
+	);
 });
