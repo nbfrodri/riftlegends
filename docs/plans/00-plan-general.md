@@ -95,7 +95,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | # | Issue | Qué | Nota |
 | --- | --- | --- | --- |
 | 1 | #1395, #1396, #1465, #1467 | Ganks, líneas y larvas variables (E1), cazadas (E2), peleas tempranas, ritmo de peleas pro, orden de las muertes y primeros inhibidores, en un solo PR | En PR |
-| 2 | #1397 | Asedios con placas y presión lateral (E3) | — |
+| 2 | #1397 | Asedios con placas y presión lateral (E3) | En PR |
 | 3 | #1398 | Dives (E4) | — |
 | 4 | #1399 | Invasiones, también a nivel 1 (E5) | — |
 | 5 | #1400 | Roams del mid y variedad K71 (E6) | — |
