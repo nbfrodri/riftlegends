@@ -74,6 +74,14 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 		bot: 2,
 		support: 0,
 	});
+	// The killers of the picks: red's mid (8) and jungler (7), blue's mid (3).
+	expect(single.from14Killers).toEqual({
+		top: 0,
+		jungle: 1,
+		mid: 2,
+		bot: 0,
+		support: 0,
+	});
 	// Zones from the victim's side: a red ADC dies in the river, blue's top and ADC in their lanes.
 	expect(single.from14Zones).toEqual({
 		"lane-top": 1,
@@ -110,6 +118,14 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 		p10: 2,
 		p50: 2,
 		p90: 2,
+	});
+	// Who scores the gank kills: red's ADC (9) and blue's jungler (2).
+	expect(varietyAggregate(games).gankKillers).toEqual({
+		top: 0,
+		jungle: 1,
+		mid: 0,
+		bot: 1,
+		support: 0,
 	});
 });
 
