@@ -66,15 +66,32 @@ export interface Rebuilds {
 /** Plates a side has lost of the standing tower of each lane (plan 45, #1395). */
 export type LostPlates = Readonly<Record<Lane, number>>;
 
+/** Plates of each lane tower, and the towers that have them (26.01). */
+export const PLATES = 5;
+export const TOWERS_WITH_PLATES = 3;
+/** Gold each plate stands for (plan 45, E1 and E3). */
+export const PLATE_GOLD = 120;
+
 /**
- * The loser's plates after `e`: a won lane takes some off its standing tower,
- * and a lane tower that falls leaves the next one with all of them (V10).
+ * Plates left on the standing tower of `lane` of a side that has lost
+ * `towers` and `plates`: none once its three lane towers are down.
+ */
+export const platesLeft = (
+	towers: Readonly<Record<Lane, number>>,
+	plates: LostPlates,
+	lane: Lane,
+) => (towers[lane] >= TOWERS_WITH_PLATES ? 0 : PLATES - plates[lane]);
+
+/**
+ * The loser's plates after `e`: a won lane or a siege takes some off its
+ * standing tower, and a lane tower that falls takes the rest with it and
+ * leaves the next one with all of them (V10).
  */
 export function markPlates(plates: LostPlates, e: MatchEvent): LostPlates {
 	if (e.kind === "tower" && e.tier !== undefined && e.tier <= 3)
 		return { ...plates, [lane(e)]: 0 };
 	const taken = e.plates?.[e.side] ?? 0;
-	if (e.kind !== "lane" || taken === 0) return plates;
+	if ((e.kind !== "lane" && e.kind !== "siege") || taken === 0) return plates;
 	return { ...plates, [lane(e)]: plates[lane(e)] + taken };
 }
 
