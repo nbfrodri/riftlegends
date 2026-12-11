@@ -6,7 +6,7 @@ import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import { attribute, type Engagement } from "./attribute";
-import { ASSIST_BASE, KILL_BASE } from "./weights";
+import { KILL_BASE } from "./weights";
 
 const state = lazy(() => createMatch(matchSetup()));
 const at = (kill: number, contest = 30, event = 0) => ({
@@ -192,9 +192,9 @@ describe("authors by the pro killers' role (#1396)", () => {
 describe("assistants as a set the pros played (#1396)", () => {
 	// E0's kills of hunts, fights and ganks by the set of roles that assisted
 	// them, by the killer's role (`timelines.json`, `variety.assistSets`). The
-	// sim draws the whole set, so its shares match the pros' within 1.5 points;
-	// sets with a player who cannot help are left out and the rest weigh as
-	// before among themselves.
+	// sim draws the whole set, so its shares match the pros' within four
+	// standard errors of the kills drawn; sets with a player who cannot help
+	// are left out and the rest weigh as before among themselves.
 	type Sets = Readonly<Record<string, number>>;
 	const sets = timelines.variety.assistSets;
 	const keyOf = (assists: readonly Role[]) =>
@@ -244,8 +244,11 @@ describe("assistants as a set the pros played (#1396)", () => {
 			for (const [key, n] of options) {
 				const share = ((seen[killer]?.[key] ?? 0) * 100) / total;
 				const want = (n * 100) / sum;
-				expect(share, `${killer}: ${key}`).toBeGreaterThan(want - 1.5);
-				expect(share, `${killer}: ${key}`).toBeLessThan(want + 1.5);
+				// Four standard errors, squared to stay off the global Math.
+				const variance = (want * (100 - want)) / total;
+				expect((share - want) ** 2, `${killer}: ${key}`).toBeLessThan(
+					16 * variance,
+				);
 			}
 		}
 	}
