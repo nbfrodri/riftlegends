@@ -1,6 +1,6 @@
 # Plan 29: staff
 
-- **Estado:** decisiones del usuario tomadas el 11-12-2026 ([§7](#7-decisiones-del-usuario-11-12-2026)); pendiente de trocear. Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
+- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
 - **Fase:** 6.
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)), carrera ([plan 14](14-carrera.md)), meta ([plan 18](18-meta-y-parches.md), entrada `analysis`), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y la ficha de jugador con radar ([#858](https://github.com/nbfrodri/riftlegends/issues/858)).
 - **Ya decidido y no se reabre:** los cinco roles del staff y que cada uno mejora un sistema visible en su desglose (22-11; el head coach es la excepción desde el 11-12); el manager no tiene atributos (05-12); nacionalidad e idioma también para el staff (22-11); la IA de cada equipo sale de su coach y su staff (21-11); lo no medido se estima y se marca (22-11); la propuesta de 25 atributos de #1060 (aprobada en líneas generales el 04-12).
@@ -236,19 +236,21 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 | 5 | ¿Qué frena la pérdida de Creatividad y Mente abierta? | **Ritmo propio por semilla**, a la mitad en las personalidades creativas |
 | 6 | ¿Qué pasa con los puestos sin datos reales? | **Empiezan vacíos** y no aportan hasta la ampliación de contratación |
 | 7 | Petición del usuario: «depende del jugador a qué gente del staff asigna a qué puestos» | **Los roles son puestos que asigna el manager** (§3): el rol de Leaguepedia es el conocido, que usa la IA; el usuario puede ascender a un assistant o a un analista; cada uno rinde según sus atributos, no su etiqueta. La IA asciende al cubrir un head coach vacante |
+| 8 | ¿Una persona puede ocupar dos puestos? | **No: un solo puesto por persona**; asignarla a otro deja vacío el anterior |
+| 9 | ¿Cuántos puestos tiene un equipo? | **1 head coach, 1 assistant, hasta 3 analistas, 1 coach por posición y 1 psicólogo**; quien no cabe queda sin puesto |
 
-## 8. Troceado previsto
+## 8. Troceado
 
 | # | Issue | Área | Tests |
 | --- | --- | --- | --- |
-| 1 | `feat(contracts)`: staff attributes, known roles, team positions and position level | `area:core` | C1–C3, R1–R4 |
-| 2 | `data`: real staff roles, nationality, birth date and estimated attributes | `area:data-pipeline` | D1–D4, C4 |
-| 3 | `feat(persistence)`: migrate saved careers to staff attributes and positions | `area:persistence` | M1–M2 |
-| 4 | `feat(core)`: assign staff positions, one per person, and AI promotion to head coach | `area:career` | P1–P8 |
-| 5 | `feat(desktop)`: staff table and card with radar | `area:ui` | U1–U5, U7, U8 (ficha y tabla) |
-| 6 | `feat(desktop)`: career Staff screen to assign positions | `area:ui` | U6, U7, U8 (pantalla y E2E) |
-| 7 | `sim`: head coach draft quality and creativity drive the AI | `area:draft` | C5, S1–S3, S6–S7 |
-| 8 | `sim`: head coach adaptation and analysts' meta reading | `area:match` | S1, S3–S6 |
-| 9 | `feat(core)`: staff age curves and known role update at season close | `area:core` | E1–E6, P9 |
+| 1 | [#1436](https://github.com/nbfrodri/riftlegends/issues/1436) `feat(contracts)`: staff attributes, known roles, team positions and position level | `area:core` | C1–C3, R1–R4 |
+| 2 | [#1437](https://github.com/nbfrodri/riftlegends/issues/1437) `data`: real staff roles, nationality, birth date and estimated attributes | `area:data-pipeline` | D1–D4, C4 |
+| 3 | [#1438](https://github.com/nbfrodri/riftlegends/issues/1438) `feat(persistence)`: migrate saved careers to staff attributes and positions | `area:persistence` | M1–M2 |
+| 4 | [#1439](https://github.com/nbfrodri/riftlegends/issues/1439) `feat(core)`: assign staff positions, one per person, and AI promotion to head coach | `area:career` | P1–P8 |
+| 5 | [#1440](https://github.com/nbfrodri/riftlegends/issues/1440) `feat(desktop)`: staff table and card with radar | `area:ui` | U1–U5, U7, U8 (ficha y tabla) |
+| 6 | [#1441](https://github.com/nbfrodri/riftlegends/issues/1441) `feat(desktop)`: career Staff screen to assign positions | `area:ui` | U6, U7, U8 (pantalla y E2E) |
+| 7 | [#1442](https://github.com/nbfrodri/riftlegends/issues/1442) `sim`: head coach draft quality and creativity drive the AI | `area:draft` | C5, S1–S3, S6–S7 |
+| 8 | [#1443](https://github.com/nbfrodri/riftlegends/issues/1443) `sim`: head coach adaptation and analysts' meta reading | `area:match` | S1, S3–S6 |
+| 9 | [#1444](https://github.com/nbfrodri/riftlegends/issues/1444) `feat(core)`: staff age curves and known role update at season close | `area:core` | E1–E6, P9 |
 
-Dependencias: 1 antes de todo; 3 y 4 tras 1; 5 tras 2; 6 tras 4 y 5; 7 y 8 tras 4 y van a la cadena `sim:` cuando la Fase 6 se abra; 9 tras 4.
+Dependencias: 1 antes de todo; 2, 3 y 4 tras 1; 5 tras 2; 6 tras 4 y 5; 7 y 8 tras 4 y van a la cadena `sim:` cuando la Fase 6 se abra; 9 tras 4.
