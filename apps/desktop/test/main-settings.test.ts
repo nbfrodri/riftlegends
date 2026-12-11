@@ -12,6 +12,7 @@ import {
 	defaultMainSettings,
 	type MainSettings,
 } from "@rift-legends/contracts";
+import { removeTemporaries } from "@rift-legends/persistence/atomic";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
 	loadSettings,
@@ -109,6 +110,35 @@ describe("plan 32, D4: settings.json in userData", () => {
 			"settings.json",
 			"settings.json.tmp",
 		]);
+	});
+
+	// #1366: a process killed while saving left its temporary in userData,
+	// where nothing removed it. Main sweeps them at start, before it reads.
+	test("main removes the settings temporaries a killed process left", () => {
+		saveSettings(file, saved);
+		const hex = "0123456789abcdef";
+		const leftovers = [
+			`.settings.json.${hex}.tmp`,
+			`.settings.json.${hex.replace("0", "f")}.tmp-journal`,
+		];
+		const kept = [
+			"settings.json.tmp",
+			`.settings.json.${hex}.tmp.bak`,
+			`.settings.json.${hex.slice(1)}.tmp`,
+			`.other.json.${hex}.tmp`,
+		];
+		for (const name of [...leftovers, ...kept])
+			writeFileSync(join(dir, name), "x");
+		mkdirSync(join(dir, `.settings.json.${"a".repeat(16)}.tmp`));
+
+		removeTemporaries(file);
+
+		expect(readdirSync(dir).sort()).toEqual(
+			["settings.json", ...kept, `.settings.json.${"a".repeat(16)}.tmp`].sort(),
+		);
+		expect(loadSettings(file)).toEqual(saved);
+		// The first start has no userData yet.
+		removeTemporaries(join(dir, "missing", "settings.json"));
 	});
 });
 
