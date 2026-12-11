@@ -1,8 +1,11 @@
-import type { ElectronApplication, Page } from "@playwright/test";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { expect } from "./fixtures";
 
 declare const riftCore: CoreBridge;
+
+const escapePattern = (text: string) =>
+	text.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 
 type QuickDraftScreen =
 	| "setup"
@@ -67,8 +70,6 @@ export async function playQuickDraft(
 	await button("Empezar serie").click();
 
 	const wins: [number, number] = [0, 0];
-	const escapePattern = (name: string) =>
-		name.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 	const ownPattern = escapePattern(mine);
 	const rivalPattern = escapePattern(theirs);
 	for (let game = 1; game <= bestOf; game++) {
@@ -189,11 +190,28 @@ export async function makeDraftMoves(
 	});
 	let bans = 0;
 	for (let turn = 0; turn < 10; turn++) {
-		await expect(choose).toBeVisible();
+		await waitForOwnTurn(page, choose);
 		if ((await confirm.textContent())?.trim() === "Confirmar veto") bans++;
 		if (turn === 4) await capture?.("draft");
 		await availableChampion.click();
 		await confirm.click();
 	}
 	expect(bans).toBe(5);
+}
+
+/**
+ * Waits for the user's ban or pick one turn at a time (#1421). Each AI turn
+ * pauses on purpose and then waits for the core, so two in a row can outlast
+ * one expect timeout on a slow runner; each step here waits for one change.
+ */
+async function waitForOwnTurn(page: Page, choose: Locator) {
+	const label = page.getByText(/^(Veto \d+|Elección [BR]\d+) de /);
+	while (!(await choose.isVisible())) {
+		const shown = (await label.textContent()) ?? "";
+		const next = label.filter({
+			hasNotText: new RegExp(`^${escapePattern(shown)}$`),
+		});
+		// On the user's turn both show: the new label and the heading.
+		await expect(choose.or(next).first()).toBeVisible();
+	}
 }
