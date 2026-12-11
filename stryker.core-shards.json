@@ -50,6 +50,7 @@
 		"packages/core/server/**/*.ts",
 		"packages/core/rng/**/*.ts",
 		"packages/core/math/**/*.ts",
+		"packages/core/stats/**/*.ts",
 		"packages/core/*.ts",
 		"packages/core/match/calibration/**/*.ts",
 		"packages/core/calibration/**/*.ts"
