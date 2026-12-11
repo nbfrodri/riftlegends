@@ -238,7 +238,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
-| 17 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
+| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
 | 17 | Mercado, contratos y offseason | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | Scouting e información imperfecta | 7 |
@@ -251,22 +251,22 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 30 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); contratación, roles y draft delegado, en ampliaciones | 6 |
+| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); contratación, roles y draft delegado, en ampliaciones | 6 |
 | 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
-| 33 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
+| 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |
 | 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (aprobado, en curso) | 3.5 y 5 |
 | 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado, en curso) | 3.5 |
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado; a la Fase 7 por el triaje del 11-12) | 7 |
 | 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
-| 40 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
-| 41 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
-| 42 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
-| 43 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333) | 3.5 y 6 |
-| 44 | [Tipos con marca para ids, lados y unidades](43-tipos-con-marca.md) (propuesto, #1291) | Mantenimiento |
-| 46 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; troceado en #1394–#1401) | 3.5 |
+| 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
+| 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
+| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
+| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333) | 3.5 y 6 |
+| 43 | [Tipos con marca para ids, lados y unidades](43-tipos-con-marca.md) (propuesto, #1291) | Mantenimiento |
+| 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; troceado en #1394–#1401) | 3.5 |
 
 ## Riesgos y dependencias clave
 
