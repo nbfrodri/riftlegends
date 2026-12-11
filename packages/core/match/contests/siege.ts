@@ -1,0 +1,140 @@
+import type { Side } from "@rift-legends/contracts";
+import plays from "../../content/real/pro-plays.json";
+import { idiv } from "../../math/int";
+import { pick, weighted } from "../../rng/helpers";
+import { CONTEST_IDS } from "../../rng/scopes";
+import type { Rng } from "../../rng/streams";
+import type { MatchCause } from "../cause-keys";
+import { LANES, type Lane, PLATE_GOLD, platesLeft } from "../map-state";
+import { gameSecond } from "../player-state";
+import { presenceOf, upAt, weightsOf } from "../presence";
+import { lanesNextTo, type PitArea } from "../siege-priority";
+import { type MatchState, other } from "../state";
+import { type Contest, paid, roll } from "./contest";
+import { edge, outcome } from "./edge";
+import { objectiveUp } from "./objectives";
+
+// Sieges of plan 45, E3 (#1397): from 14:00 a side takes plates of a lane
+// tower of the other without felling it, on side pressure (stream 43) or as
+// a poke before a living objective (stream 41; user, decision 8: one kind,
+// two triggers). The last plate falls with the tower, so a siege leaves at
+// least one. Rates, plates and pokes are the pros' (`pro-plays.json`).
+
+/** The first minute with sieges: 14:00 to 15:00. */
+const FIRST_MINUTE = 15;
+/** Where the phases of the pro rate start: 14:00, 20:00, 25:00, 30:00, 35:00. */
+const PHASE_STARTS = [14, 20, 25, 30, 35].map((minute) => minute * 60);
+/**
+ * Points of the edge per point above 50 of a side's mean lane pressure (its
+ * laners'). A balance constant, as the hunts' (V17).
+ */
+const POINTS_PER_PRESSURE = 1500;
+const LANERS = ["top", "mid", "bot"] as const;
+
+const { rate, plates: platesByCount, pokes } = plays.sieges;
+const SIEGES = rate.reduce((sum, [sieges = 0]) => sum + sieges, 0);
+/** Share of the pro sieges that are pokes, per 10,000. */
+const POKE_SHARE = idiv((pokes[0] ?? 0) * 10_000, SIEGES);
+
+/** The lanes next to a pit with its objective up at `at`. */
+function nextToLivePits(state: MatchState, at: number): readonly Lane[] {
+	const up = (pit: PitArea) =>
+		pit === "dragon"
+			? objectiveUp(state, "dragon", at) || objectiveUp(state, "elder", at)
+			: objectiveUp(state, "baron", at) || objectiveUp(state, "herald", at);
+	const pits = (["dragon", "baron"] as const).filter(up);
+	return LANES.filter((lane) =>
+		pits.some((pit) => lanesNextTo(pit).includes(lane)),
+	);
+}
+
+/**
+ * Chance, per 10,000, of a siege in one minute of one lane of a side with a
+ * lane tower up, at second `at`: the pros' sieges per minute of such a lane in
+ * its phase.
+ */
+export function siegeRate(at: number) {
+	const phase = PHASE_STARTS.reduce(
+		(found, start, i) => (at >= start ? i : found),
+		-1,
+	);
+	const [sieges = 0, seconds = 0] = rate[phase] ?? [];
+	return seconds > 0 ? idiv(sieges * 60 * 10_000, seconds) : 0;
+}
+
+/** Lanes, of both sides, that still have a lane tower up. */
+const standing = (state: MatchState) =>
+	(["blue", "red"] as const).reduce(
+		(sum, side) =>
+			sum + LANES.filter((lane) => state[side].towers[lane] < 3).length,
+		0,
+	);
+
+/** The lane pressure a side brings to a siege, on top of its profile. */
+function causes(state: MatchState, side: Side): MatchCause[] {
+	const { lanePressure } = state.context[side];
+	const mean = idiv(
+		LANERS.reduce((sum, role) => sum + lanePressure[role], 0),
+		LANERS.length,
+	);
+	return [{ key: "lanePressure", points: (mean - 50) * POINTS_PER_PRESSURE }];
+}
+
+/** Plates of one siege, as the pros' sieges take, and never more than `most`. */
+function platesOf(rng: Rng, most: number) {
+	const weights = platesByCount.slice(0, most < 4 ? most : 4);
+	return weighted(rng, weights) + 1;
+}
+
+const siege = (id: number, poke: boolean): Contest => ({
+	id,
+	due: (state) => state.minute >= FIRST_MINUTE,
+	resolve(state, rng, second) {
+		const at = gameSecond(state.minute, second);
+		const share = poke ? POKE_SHARE : 10_000 - POKE_SHARE;
+		const chance = idiv(siegeRate(at) * standing(state) * share, 10_000);
+		if (!roll(rng, chance)) return [];
+		const result = edge(
+			state,
+			"siege",
+			{ blue: causes(state, "blue"), red: causes(state, "red") },
+			undefined,
+			at,
+		);
+		// A siege needs someone up: with nobody on either side there is none.
+		const weights = weightsOf(state.context.rules, "siege");
+		const up = upAt(state, at);
+		if (presenceOf(weights, up.blue) + presenceOf(weights, up.red) === 0)
+			return [];
+		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
+		const lost = state[other(winner)];
+		const lanes = poke ? nextToLivePits(state, at) : LANES;
+		// The last plate falls with the tower (V13).
+		const targets = lanes.filter(
+			(lane) => platesLeft(lost.towers, lost.plates, lane) >= 2,
+		);
+		if (targets.length === 0) return [];
+		const lane = pick(rng, targets);
+		const taken = platesOf(rng, platesLeft(lost.towers, lost.plates, lane) - 1);
+		return [
+			{
+				kind: "siege",
+				side: winner,
+				zone: `lane-${lane}`,
+				tier: (lost.towers[lane] + 1) as 1 | 2 | 3,
+				second,
+				kills: [],
+				plates: paid(winner, taken),
+				gold: paid(winner, taken * PLATE_GOLD),
+				...outcome(result, winner),
+			},
+		];
+	},
+});
+
+export const SIDE_PRESSURE_CONTEST = siege(CONTEST_IDS.sidePressure, false);
+export const POKE_CONTEST = siege(CONTEST_IDS.poke, true);
+export const SIEGE_CONTESTS: readonly Contest[] = [
+	POKE_CONTEST,
+	SIDE_PRESSURE_CONTEST,
+];

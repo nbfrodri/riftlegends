@@ -14,6 +14,7 @@ import { FIGHT_CONTEST } from "./contests/fights";
 import { HUNT_CONTEST } from "./contests/hunt";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
 import { objectiveContests } from "./contests/objectives";
+import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { recordPlays } from "./events";
 import { earnFarm } from "./experience";
@@ -39,6 +40,7 @@ export const matchContests = (calendar: Calendar): readonly Contest[] => [
 	FIGHT_CONTEST,
 	...STRUCTURE_CONTESTS,
 	...(calendar.hunts ? [HUNT_CONTEST] : []),
+	...(calendar.sieges ? SIEGE_CONTESTS : []),
 ];
 
 /** Every contest of a game, on the calendar of plan 45 (#1395). */

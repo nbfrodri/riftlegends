@@ -37,6 +37,7 @@ import {
 } from "./player-state";
 import { type Lineup, profiles } from "./profile";
 import { type SideContext, sideContext } from "./side-context";
+import { markSiege, NO_SIEGES, type SiegePriority } from "./siege-priority";
 import { spellPairs } from "./spells";
 
 export { earnPassive } from "./economy";
@@ -109,6 +110,8 @@ export interface MatchState {
 	readonly window: ConversionWindow | null;
 	/** Who won the last contest of each lane (#907). */
 	readonly priority: LanePriority;
+	/** Who sieged each lane last, for the pits next to it (plan 45, E3). */
+	readonly sieges: SiegePriority;
 }
 
 export const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
@@ -174,6 +177,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		plays: startPlays(),
 		window: null,
 		priority: NO_PRIORITY,
+		sieges: NO_SIEGES,
 	};
 }
 
@@ -185,6 +189,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 	let objectives = state.objectives;
 	switch (e.kind) {
 		case "lane":
+		case "siege":
 			lost = { ...lost, plates: markPlates(lost.plates, e) };
 			break;
 		case "tower":
@@ -228,6 +233,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 				: state.window,
 		winner: e.kind === "nexus" ? e.side : state.winner,
 		priority: markPriority(state.priority, e),
+		sieges: markSiege(state.sieges, e),
 	};
 }
 

@@ -4,6 +4,7 @@ import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
 import { gameSecond } from "../player-state";
 import { type Calendar, VARIABLE } from "../schedule";
+import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, SOUL } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, paid, roll, type Window } from "./contest";
@@ -29,6 +30,12 @@ export const UNFORCED_DRAGON = { first: 2901, later: 7133 } as const;
 
 /** Edge of a team whose strategy puts this objective first. A balance constant. */
 const PRIORITY_POINTS = 30_000;
+/**
+ * Edge of a team that sieged a lane next to the pit in this minute or the
+ * last (plan 45, E3). A balance constant: the sieging team takes the pit's
+ * next objective about as often as the pros' pokes do (61 %).
+ */
+const SIEGE_PRIORITY_POINTS = 1_000_000;
 
 const soul = (state: MatchState) =>
 	state.blue.dragons >= SOUL || state.red.dragons >= SOUL;
@@ -117,10 +124,11 @@ function dragonChance(state: MatchState, at: number) {
 }
 
 /**
- * What a pit's contest adds on top, by side: the priority of a strategy that
- * puts it first and the side of the map the pit is on (#363).
+ * What a pit's contest at second `at` adds on top, by side: the priority of a
+ * strategy that puts it first, the side of the map the pit is on (#363) and a
+ * siege of a lane next to it (plan 45, E3).
  */
-function bonuses(state: MatchState, kind: Pit) {
+export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	const favoured = priorityOf(kind);
 	const side = pitSide(kind);
 	const of = (team: Side): MatchCause[] => [
@@ -128,6 +136,9 @@ function bonuses(state: MatchState, kind: Pit) {
 			? [{ key: "strategy", points: PRIORITY_POINTS } as const]
 			: []),
 		...(side[team] ? [side[team]] : []),
+		...(pitPriority(state.sieges, favoured, team, at)
+			? [{ key: "lanePressure", points: SIEGE_PRIORITY_POINTS } as const]
+			: []),
 	];
 	return { blue: of("blue"), red: of("red") };
 }
@@ -150,7 +161,7 @@ const objective = (kind: Objective, id: number): Contest => ({
 		const result = edge(
 			state,
 			"objective",
-			bonuses(state, kind),
+			objectiveBonuses(state, kind, at),
 			undefined,
 			at,
 		);
@@ -193,12 +204,13 @@ const grub = (calendar: Calendar): Contest => ({
 	due: (state) => inPit("grub").due(state) && calendar.grub(state),
 	window: inPit("grub").window,
 	resolve(state, rng, second) {
+		const at = gameSecond(state.minute, second);
 		const result = edge(
 			state,
 			"objective",
-			bonuses(state, "grub"),
+			objectiveBonuses(state, "grub", at),
 			undefined,
-			gameSecond(state.minute, second),
+			at,
 		);
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 		const split = roll(rng, calendar.grubSplit);
