@@ -3,6 +3,7 @@ import { realTimelinesSchema } from "../draft/real-timelines";
 
 const band = { taken: 4, more: 2, fewer: 1, moreBp: 5000, fewerBp: 2500 };
 const perGame = { games: 3, per100: 133, p10: 0, p50: 1, p90: 3 };
+const noSets = { top: {}, jungle: {}, mid: {}, bot: {}, support: {} };
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -174,7 +175,6 @@ const file = {
 				base: 1,
 			},
 			from14Killers: { top: 2, jungle: 3, mid: 2, bot: 2, support: 1 },
-			from14Assists: { top: 2, jungle: 5, mid: 3, bot: 2, support: 4 },
 		},
 		ganks: perGame,
 		gankKillers: {
@@ -182,17 +182,15 @@ const file = {
 			"lane-mid": { top: 0, jungle: 1, mid: 1, bot: 0, support: 0 },
 			"lane-bot": { top: 0, jungle: 1, mid: 0, bot: 1, support: 1 },
 		},
-		gankAssists: {
-			"lane-top": { top: 1, jungle: 1, mid: 0, bot: 0, support: 0 },
-			"lane-mid": { top: 0, jungle: 1, mid: 1, bot: 0, support: 0 },
-			"lane-bot": { top: 0, jungle: 1, mid: 0, bot: 1, support: 2 },
-		},
 		fightKillers: { top: 3, jungle: 3, mid: 4, bot: 5, support: 1 },
-		fightAssists: { top: 3, jungle: 6, mid: 5, bot: 5, support: 8 },
-		assistCounts: {
-			hunt: [1, 3, 4, 3, 1],
-			fight: [0, 2, 4, 5, 3],
-			gank: [1, 4, 3, 1, 0],
+		assistSets: {
+			hunt: { ...noSets, mid: { "jungle+support": 2, none: 1 } },
+			fight: { ...noSets, bot: { "jungle+mid+support": 3 } },
+			gank: {
+				"lane-top": { ...noSets, jungle: { top: 1 } },
+				"lane-mid": noSets,
+				"lane-bot": { ...noSets, bot: { jungle: 1, "jungle+support": 2 } },
+			},
 		},
 		plates: { perGame, spans: [{ from: 0, plates100: 300 }] },
 		grubs: {
@@ -245,6 +243,23 @@ describe("realTimelinesSchema", () => {
 				bands: { ...file.bands, k22: { ...file.bands.k22, p50: -1 } },
 			}),
 		).toThrow();
+	});
+	it("names the assistant sets by roles joined with + or none (#1396)", () => {
+		const withSet = (key: string) => ({
+			...file,
+			variety: {
+				...file.variety,
+				assistSets: {
+					...file.variety.assistSets,
+					hunt: { ...noSets, mid: { [key]: 1 } },
+				},
+			},
+		});
+		expect(() =>
+			realTimelinesSchema.parse(withSet("jungle+support")),
+		).not.toThrow();
+		expect(() => realTimelinesSchema.parse(withSet("jungler"))).toThrow();
+		expect(() => realTimelinesSchema.parse(withSet("jungle+"))).toThrow();
 	});
 	it("requires the kinds of play per game (#1394), with every pick zone", () => {
 		const { variety, ...older } = file;

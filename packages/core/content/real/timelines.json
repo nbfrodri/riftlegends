@@ -276,13 +276,6 @@
 				"mid": 1937,
 				"bot": 2017,
 				"support": 324
-			},
-			"from14Assists": {
-				"top": 2203,
-				"jungle": 3357,
-				"mid": 2483,
-				"bot": 2131,
-				"support": 4426
 			}
 		},
 		"ganks": {
@@ -315,29 +308,6 @@
 				"support": 110
 			}
 		},
-		"gankAssists": {
-			"lane-top": {
-				"top": 490,
-				"jungle": 464,
-				"mid": 137,
-				"bot": 64,
-				"support": 234
-			},
-			"lane-mid": {
-				"top": 35,
-				"jungle": 440,
-				"mid": 489,
-				"bot": 79,
-				"support": 360
-			},
-			"lane-bot": {
-				"top": 43,
-				"jungle": 781,
-				"mid": 242,
-				"bot": 734,
-				"support": 1115
-			}
-		},
 		"fightKillers": {
 			"top": 5869,
 			"jungle": 5695,
@@ -345,17 +315,350 @@
 			"bot": 9901,
 			"support": 1166
 		},
-		"fightAssists": {
-			"top": 13156,
-			"jungle": 16157,
-			"mid": 14185,
-			"bot": 12526,
-			"support": 22906
-		},
-		"assistCounts": {
-			"hunt": [569, 1866, 2247, 1812, 701],
-			"fight": [1022, 3362, 7694, 11047, 6759],
-			"gank": [81, 1201, 1509, 448, 36]
+		"assistSets": {
+			"hunt": {
+				"top": {
+					"jungle+mid+support": 71,
+					"bot": 41,
+					"support": 94,
+					"mid": 101,
+					"jungle+bot+support": 121,
+					"none": 201,
+					"jungle+mid+bot+support": 140,
+					"mid+bot+support": 58,
+					"jungle+bot": 33,
+					"bot+support": 53,
+					"jungle+mid": 54,
+					"jungle": 164,
+					"jungle+support": 100,
+					"jungle+mid+bot": 16,
+					"mid+bot": 14,
+					"mid+support": 43
+				},
+				"jungle": {
+					"top": 156,
+					"mid+support": 174,
+					"mid": 193,
+					"top+mid+bot+support": 124,
+					"none": 104,
+					"top+bot+support": 95,
+					"top+mid": 37,
+					"top+mid+support": 76,
+					"mid+bot+support": 156,
+					"support": 98,
+					"bot+support": 181,
+					"top+support": 96,
+					"mid+bot": 29,
+					"top+bot": 34,
+					"bot": 50,
+					"top+mid+bot": 10
+				},
+				"mid": {
+					"top+jungle": 69,
+					"support": 124,
+					"jungle": 227,
+					"bot+support": 130,
+					"top+support": 78,
+					"jungle+bot+support": 266,
+					"top+bot+support": 67,
+					"none": 196,
+					"top+jungle+bot+support": 181,
+					"jungle+support": 235,
+					"top+jungle+support": 93,
+					"top+bot": 19,
+					"top": 122,
+					"bot": 50,
+					"jungle+bot": 49,
+					"top+jungle+bot": 31
+				},
+				"bot": {
+					"none": 55,
+					"jungle": 91,
+					"jungle+mid+support": 353,
+					"jungle+support": 297,
+					"top": 58,
+					"support": 167,
+					"jungle+mid": 77,
+					"top+jungle+support": 169,
+					"top+mid": 27,
+					"top+jungle+mid+support": 225,
+					"top+support": 111,
+					"top+jungle+mid": 45,
+					"top+jungle": 48,
+					"top+mid+support": 93,
+					"mid+support": 157,
+					"mid": 44
+				},
+				"support": {
+					"top+mid": 10,
+					"mid": 27,
+					"bot": 19,
+					"jungle": 18,
+					"top": 22,
+					"top+jungle+mid+bot": 31,
+					"top+jungle": 19,
+					"top+jungle+mid": 14,
+					"mid+bot": 14,
+					"jungle+bot": 35,
+					"jungle+mid+bot": 41,
+					"none": 13,
+					"jungle+mid": 18,
+					"top+jungle+bot": 26,
+					"top+mid+bot": 11,
+					"top+bot": 6
+				}
+			},
+			"fight": {
+				"top": {
+					"jungle+mid+bot+support": 1424,
+					"mid+bot+support": 532,
+					"support": 180,
+					"none": 326,
+					"jungle+mid+bot": 173,
+					"jungle+mid+support": 578,
+					"jungle+mid": 204,
+					"bot+support": 353,
+					"jungle+bot": 134,
+					"jungle+support": 323,
+					"jungle+bot+support": 741,
+					"mid+support": 298,
+					"jungle": 176,
+					"mid": 206,
+					"mid+bot": 107,
+					"bot": 114
+				},
+				"jungle": {
+					"top+bot+support": 582,
+					"mid+bot+support": 853,
+					"top+mid+support": 480,
+					"top+mid+bot+support": 1156,
+					"top": 182,
+					"bot+support": 521,
+					"top+mid+bot": 147,
+					"top+support": 293,
+					"mid+support": 426,
+					"none": 165,
+					"mid": 247,
+					"support": 153,
+					"top+mid": 152,
+					"mid+bot": 141,
+					"bot": 113,
+					"top+bot": 84
+				},
+				"mid": {
+					"top+jungle+bot+support": 1608,
+					"bot+support": 497,
+					"top+jungle": 201,
+					"top+support": 310,
+					"none": 323,
+					"top": 215,
+					"jungle+bot+support": 1225,
+					"top+jungle+support": 644,
+					"jungle": 285,
+					"top+bot+support": 628,
+					"support": 250,
+					"jungle+support": 473,
+					"bot": 128,
+					"top+jungle+bot": 194,
+					"top+bot": 110,
+					"jungle+bot": 162
+				},
+				"bot": {
+					"top+jungle+mid+support": 2355,
+					"top+mid+support": 844,
+					"jungle+mid+support": 1613,
+					"jungle+support": 865,
+					"top+support": 486,
+					"top+jungle+support": 1097,
+					"mid+support": 647,
+					"top+mid": 135,
+					"top+jungle": 174,
+					"jungle": 202,
+					"support": 469,
+					"jungle+mid": 243,
+					"none": 181,
+					"mid": 167,
+					"top+jungle+mid": 286,
+					"top": 137
+				},
+				"support": {
+					"top+jungle+mid+bot": 216,
+					"top+mid+bot": 92,
+					"jungle+mid+bot": 165,
+					"top+jungle+bot": 89,
+					"mid": 34,
+					"jungle+bot": 82,
+					"jungle+mid": 66,
+					"top+bot": 43,
+					"top": 30,
+					"top+mid": 51,
+					"mid+bot": 62,
+					"top+jungle+mid": 84,
+					"jungle": 24,
+					"top+jungle": 51,
+					"bot": 50,
+					"none": 27
+				}
+			},
+			"gank": {
+				"lane-top": {
+					"top": {
+						"jungle": 215,
+						"jungle+mid": 34,
+						"jungle+mid+support": 12,
+						"jungle+support": 45,
+						"jungle+bot": 1,
+						"jungle+bot+support": 6,
+						"jungle+mid+bot": 1
+					},
+					"jungle": {
+						"top": 308,
+						"mid+support": 8,
+						"bot+support": 18,
+						"none": 21,
+						"top+support": 33,
+						"top+mid": 32,
+						"mid+bot+support": 6,
+						"support": 13,
+						"mid+bot": 3,
+						"top+mid+bot+support": 1,
+						"top+mid+support": 11,
+						"mid": 15,
+						"top+bot+support": 10,
+						"top+bot": 1,
+						"bot": 1
+					},
+					"mid": {
+						"top+jungle+support": 14,
+						"top+jungle": 43,
+						"jungle+support": 10,
+						"jungle": 10,
+						"top+jungle+bot+support": 4,
+						"jungle+bot": 2,
+						"jungle+bot+support": 4
+					},
+					"bot": {
+						"top+jungle": 3,
+						"top+jungle+support": 15,
+						"top+jungle+mid+support": 2,
+						"jungle+support": 16,
+						"jungle+mid+support": 6,
+						"top+jungle+mid": 3
+					},
+					"support": {
+						"top+jungle+bot": 4,
+						"top+jungle": 6,
+						"jungle+bot": 2,
+						"jungle": 3,
+						"jungle+mid": 3
+					}
+				},
+				"lane-mid": {
+					"top": {
+						"jungle": 1,
+						"jungle+mid": 7,
+						"jungle+mid+support": 5,
+						"jungle+mid+bot+support": 6,
+						"jungle+bot+support": 1
+					},
+					"jungle": {
+						"mid": 236,
+						"mid+support": 128,
+						"top+mid+support": 7,
+						"support": 6,
+						"none": 25,
+						"mid+bot+support": 16,
+						"top+mid+bot+support": 2,
+						"bot+support": 12,
+						"top+mid": 6,
+						"mid+bot": 3,
+						"bot": 2,
+						"top": 1,
+						"top+bot+support": 1,
+						"top+support": 1
+					},
+					"mid": {
+						"jungle+support": 108,
+						"jungle": 180,
+						"top+jungle+support": 5,
+						"jungle+bot+support": 20,
+						"jungle+bot": 5,
+						"top+jungle": 1,
+						"top+jungle+bot+support": 1
+					},
+					"bot": {
+						"top+jungle+mid+support": 4,
+						"jungle+support": 17,
+						"jungle+mid": 9,
+						"jungle+mid+support": 19,
+						"jungle": 4,
+						"top+jungle+mid": 1,
+						"top+jungle": 1,
+						"top+jungle+support": 1
+					},
+					"support": {
+						"jungle+bot": 2,
+						"jungle+mid": 31,
+						"jungle+mid+bot": 7,
+						"top+jungle+mid+bot": 1,
+						"top+jungle": 1,
+						"top+jungle+mid": 1,
+						"jungle": 1
+					}
+				},
+				"lane-bot": {
+					"top": {
+						"jungle+mid": 4,
+						"jungle+support": 5,
+						"jungle+bot+support": 8,
+						"jungle+mid+bot+support": 6,
+						"jungle": 6,
+						"jungle+mid+bot": 2,
+						"jungle+mid+support": 2
+					},
+					"jungle": {
+						"bot+support": 392,
+						"bot": 47,
+						"mid+bot+support": 70,
+						"support": 53,
+						"top+bot+support": 7,
+						"top+support": 6,
+						"mid+bot": 7,
+						"mid+support": 17,
+						"none": 35,
+						"mid": 22,
+						"top": 4,
+						"top+mid+bot": 1,
+						"top+mid+bot+support": 1,
+						"top+mid": 1
+					},
+					"mid": {
+						"jungle+support": 32,
+						"jungle+bot+support": 81,
+						"jungle+bot": 12,
+						"top+jungle+bot+support": 4,
+						"jungle": 12,
+						"top+jungle+support": 3,
+						"top+jungle+bot": 2
+					},
+					"bot": {
+						"jungle+support": 344,
+						"jungle+mid+support": 74,
+						"jungle": 50,
+						"jungle+mid": 12,
+						"top+jungle+support": 6,
+						"top+jungle+mid+support": 4,
+						"top+jungle": 2
+					},
+					"support": {
+						"jungle+bot": 78,
+						"jungle+mid+bot": 14,
+						"jungle+mid": 5,
+						"jungle": 11,
+						"top+jungle+bot": 2
+					}
+				}
+			}
 		},
 		"plates": {
 			"perGame": {

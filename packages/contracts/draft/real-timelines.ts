@@ -115,8 +115,19 @@ const byKey = <const K extends readonly string[]>(keys: K) =>
 		>,
 	);
 
-/** Kills with no assistant, one, two, three and four (#1396). */
-const assistCounts = z.tuple([count, count, count, count, count]);
+/**
+ * Kills by the set of roles that assisted them, in the order of `ROLES`
+ * joined by "+" ("jungle+support"; "none" if nobody), by the killer's role
+ * (#1396).
+ */
+const SET_KEY = new RegExp(
+	`^(none|(${ROLES.join("|")})(\\+(${ROLES.join("|")}))*)$`,
+);
+const assistSets = z.strictObject(
+	Object.fromEntries(
+		ROLES.map((role) => [role, z.record(z.string().regex(SET_KEY), count)]),
+	) as Record<(typeof ROLES)[number], z.ZodRecord<z.ZodString, typeof count>>,
+);
 
 /** One count per role in each lane (#1396). */
 const byLane = z.strictObject({
@@ -310,27 +321,26 @@ export const realTimelinesSchema = z
 				from14Zones: byKey(PICK_ZONES),
 				/** The picks' killers by role; an execution has none (#1396). */
 				from14Killers: byKey(ROLES),
-				/** Their assistants by role; an execution's do not count (#1396). */
-				from14Assists: byKey(ROLES),
 			}),
 			/** K65: laners killed in a lane before 14:00 with the other jungler in the kill. */
 			ganks: perGame,
 			/** The gank kills' killers by role, in the lane of the kill (#1396). */
 			gankKillers: byLane,
-			/** The gank kills' assistants by role, in the lane of the kill (#1396). */
-			gankAssists: byLane,
 			/** The killers by role of the moments of two or more deaths from 14:00 (#1396). */
 			fightKillers: byKey(ROLES),
-			/** Their assistants by role (#1396). */
-			fightAssists: byKey(ROLES),
 			/**
-			 * How many kills of hunts, fights and ganks had no assistant, one, two,
-			 * three or four; an execution does not count (#1396).
+			 * Who assisted together in the kills of hunts, fights and ganks (by the
+			 * lane of the kill), by the killer's role; an execution does not count
+			 * (#1396).
 			 */
-			assistCounts: z.strictObject({
-				hunt: assistCounts,
-				fight: assistCounts,
-				gank: assistCounts,
+			assistSets: z.strictObject({
+				hunt: assistSets,
+				fight: assistSets,
+				gank: z.strictObject({
+					"lane-top": assistSets,
+					"lane-mid": assistSets,
+					"lane-bot": assistSets,
+				}),
 			}),
 			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
 			plates: z.strictObject({

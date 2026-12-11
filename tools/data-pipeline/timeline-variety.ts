@@ -131,32 +131,31 @@ function countKiller(tally: Record<Role, number>, [, , killer]: Kill) {
 	if (killer > 0) tally[roleOf(killer)]++;
 }
 
-/** Adds the roles of `kill`'s assistants; an execution's do not count. */
-function countAssists(
-	tally: Record<Role, number>,
-	[, , killer, assists]: Kill,
-) {
-	if (killer > 0) for (const player of assists) tally[roleOf(player)]++;
-}
+/** Kills by the set of roles that assisted them ("jungle+support", "none"), by the killer's role (#1396). */
+type AssistSets = Record<Role, Record<string, number>>;
+const noSets = (): AssistSets => ({
+	top: {},
+	jungle: {},
+	mid: {},
+	bot: {},
+	support: {},
+});
 
-/** How many kills had no assistant, one, two, three or four (#1396). */
-type AssistCounts = [number, number, number, number, number];
-const noCounts = (): AssistCounts => [0, 0, 0, 0, 0];
-
-/** Adds how many assisted `kill`; an execution does not count. */
-function countAssistNumber(counts: AssistCounts, [, , killer, assists]: Kill) {
+/** Adds `kill` to its killer's role under the set of its assistants' roles; an execution does not count. */
+function countAssistSet(sets: AssistSets, [, , killer, assists]: Kill) {
 	if (killer <= 0) return;
-	const many = Math.min(assists.length, 4);
-	counts[many] = (counts[many] ?? 0) + 1;
+	const helped = new Set(assists.map(roleOf));
+	const key = roles.filter((role) => helped.has(role)).join("+") || "none";
+	const mine = sets[roleOf(killer)];
+	mine[key] = (mine[key] ?? 0) + 1;
 }
 
 function singles(
 	games: readonly GameDigest[],
-	counts: AssistCounts,
+	sets: AssistSets,
 ): Variety["single"] {
 	const from14Roles = noRoles();
 	const from14Killers = noRoles();
-	const from14Assists = noRoles();
 	const from14Zones: Variety["single"]["from14Zones"] = {
 		"lane-top": 0,
 		"lane-mid": 0,
@@ -184,8 +183,7 @@ function singles(
 			if (!kill) continue;
 			from14Zones[pickZone(kill)]++;
 			countKiller(from14Killers, kill);
-			countAssists(from14Assists, kill);
-			countAssistNumber(counts, kill);
+			countAssistSet(sets, kill);
 		}
 	}
 	return {
@@ -194,7 +192,6 @@ function singles(
 		from14Roles,
 		from14Zones,
 		from14Killers,
-		from14Assists,
 	};
 }
 
@@ -276,28 +273,29 @@ const byLane = () => ({
 	"lane-bot": noRoles(),
 });
 
-/** Who scores and who assists the gank kills, by the lane of the kill (#1396). */
+/** Who scores the gank kills and who assisted together, by the lane of the kill (#1396). */
 function gankRoles(games: readonly GameDigest[]) {
 	const killers = byLane();
-	const assists = byLane();
-	const counts = noCounts();
+	const sets = {
+		"lane-top": noSets(),
+		"lane-mid": noSets(),
+		"lane-bot": noSets(),
+	};
 	for (const game of games)
 		for (const kill of game.kills.filter(isGank)) {
 			const zone = zoneOf(kill);
 			if (zone === "lane-top" || zone === "lane-mid" || zone === "lane-bot") {
 				countKiller(killers[zone], kill);
-				countAssists(assists[zone], kill);
-				countAssistNumber(counts, kill);
+				countAssistSet(sets[zone], kill);
 			}
 		}
-	return { killers, assists, counts };
+	return { killers, sets };
 }
 
 /** Who scores and who assists the kills of the moments of two or more deaths from 14:00 (#1396). */
 function fightRoles(games: readonly GameDigest[]) {
 	const killers = noRoles();
-	const assists = noRoles();
-	const counts = noCounts();
+	const sets = noSets();
 	for (const game of games)
 		for (const deaths of momentsOf(game)) {
 			if (deaths.length < 2 || (deaths[0]?.[0] ?? 0) < laningEnd) continue;
@@ -307,18 +305,17 @@ function fightRoles(games: readonly GameDigest[]) {
 				);
 				if (!kill) continue;
 				countKiller(killers, kill);
-				countAssists(assists, kill);
-				countAssistNumber(counts, kill);
+				countAssistSet(sets, kill);
 			}
 		}
-	return { killers, assists, counts };
+	return { killers, sets };
 }
 
 export function varietyAggregate(games: readonly GameDigest[]): Variety {
 	const ganks = gankRoles(games);
 	const fights = fightRoles(games);
-	const huntCounts = noCounts();
-	const single = singles(games, huntCounts);
+	const huntSets = noSets();
+	const single = singles(games, huntSets);
 	return {
 		moments: {
 			all: countOf(games, (game) => momentsOf(game).length),
@@ -332,14 +329,8 @@ export function varietyAggregate(games: readonly GameDigest[]): Variety {
 		single,
 		ganks: countOf(games, (game) => game.kills.filter(isGank).length),
 		gankKillers: ganks.killers,
-		gankAssists: ganks.assists,
 		fightKillers: fights.killers,
-		fightAssists: fights.assists,
-		assistCounts: {
-			hunt: huntCounts,
-			fight: fights.counts,
-			gank: ganks.counts,
-		},
+		assistSets: { hunt: huntSets, fight: fights.sets, gank: ganks.sets },
 		plates: plates(games),
 		grubs: grubs(games),
 		dives: dives(games),
