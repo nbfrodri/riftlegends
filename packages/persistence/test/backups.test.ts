@@ -3,12 +3,14 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { type Session, SIM_VERSION } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
+import { monthlyCopies } from "../backups";
 import {
 	type CareerFile,
 	careerLibrary,
@@ -190,6 +192,85 @@ describe("monthly copies (B1)", () => {
 		expect(store.load().position).toBe(next.position);
 		store.close();
 		expect(readFileSync(backups("c1"), "utf8")).toBe("x");
+	});
+
+	// #1367: the failure went only to the log, so the player believed there
+	// were copies. The career says why its last copy failed until one is made.
+	it("says while a copy is written, and nothing for a failure that is not the disk's", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = created(library((error) => errors.push(error)));
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		// A file where the backups folder goes: a failure with no disk reason.
+		mkdirSync(join(folder(), "backups"));
+		writeFileSync(backups("c1"), "x");
+
+		play(store, session, "2026-02-01");
+		expect(store.copyStatus().copying).toBe(true);
+		await store.backedUp();
+		expect(errors).toHaveLength(1);
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		store.close();
+	});
+
+	/** Monthly copies whose copy `answers` in turn: an error throws, else it writes. */
+	const copiesAnswering = (...answers: (Error | "ok")[]) => {
+		const { store: real } = created();
+		const errors: unknown[] = [];
+		const copies = monthlyCopies(
+			backups("c1"),
+			{
+				copy: async (path) => {
+					const answer = answers.shift() ?? "ok";
+					if (answer !== "ok") throw answer;
+					await real.copy(path);
+				},
+			},
+			"2026-01-02",
+			(error) => errors.push(error),
+		);
+		return { copies, errors, close: () => real.close() };
+	};
+	const failing = (fields: object) =>
+		Object.assign(new Error("copy failed"), fields);
+	const full = failing({ code: "ENOSPC" });
+	// SQLite's BUSY: another connection held the career too long (#1413).
+	const busy = failing({ code: "ERR_SQLITE_ERROR", errcode: 5 });
+
+	it("says why the last copy failed on the disk, until one is made", async () => {
+		const { copies, close } = copiesAnswering(full, "ok");
+		copies.saved("2026-02-01");
+		await copies.settled();
+		expect(copies.status()).toEqual({ copying: false, failed: "disk-full" });
+		copies.saved("2026-03-01");
+		await copies.settled();
+		expect(copies.status()).toEqual({ copying: false, failed: null });
+		close();
+	});
+
+	// #1413: a busy career or an error with no disk reason is retried next
+	// month, and the player is not told about it.
+	it.each([
+		["busy", busy],
+		["unknown", new Error("something else")],
+	])(
+		"tells the player nothing for a %s error, which still goes to the log",
+		async (_case, error) => {
+			const { copies, errors, close } = copiesAnswering(error);
+			copies.saved("2026-02-01");
+			await copies.settled();
+			expect(errors).toEqual([error]);
+			expect(copies.status()).toEqual({ copying: false, failed: null });
+			close();
+		},
+	);
+
+	it("keeps the disk's reason through a later busy copy", async () => {
+		const { copies, close } = copiesAnswering(full, busy);
+		copies.saved("2026-02-01");
+		copies.saved("2026-03-01");
+		await copies.settled();
+		expect(copies.status()).toEqual({ copying: false, failed: "disk-full" });
+		close();
 	});
 });
 
