@@ -743,14 +743,11 @@ describe.each(POOLS)(
 					{ min: pro - 10 },
 					"holds",
 				);
-				// Margin 2 converts too often: few sim fights of two or more
-				// deaths before 14:00, where the pros convert little. Expected
-				// to fail until #1465 (user, 11-12).
 				bandTest(
 					`K20 · margin ${band.margin}: at most 10 pp over the pro rate`,
 					() => converted(i),
 					{ max: pro + 10 },
-					band.margin === "2" ? "misses" : "holds",
+					"holds",
 				);
 			});
 		});
