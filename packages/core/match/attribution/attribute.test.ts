@@ -6,7 +6,7 @@ import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import { attribute, type Engagement } from "./attribute";
-import { KILL_BASE } from "./weights";
+import { ASSIST_BASE, KILL_BASE } from "./weights";
 
 const state = lazy(() => createMatch(matchSetup()));
 const at = (kill: number, contest = 30, event = 0) => ({
@@ -188,6 +188,48 @@ describe("authors by the pro killers' role (#1396)", () => {
 				const expected = (pro[role] * own(role) * 100) / total;
 				expect(share, role).toBeGreaterThan(expected - 1);
 				expect(share, role).toBeLessThan(expected + 1);
+			}
+		},
+	);
+});
+
+describe("assistants by the pro assistants' role (#1396)", () => {
+	// E0's assistants by role in hunts and fights (`timelines.json`,
+	// `variety`), times each player's own factor (his champion's archetypes and
+	// attributes). Two of the four others assist most kills, which flattens the
+	// shares a little: within 3 points of the weights.
+	const variety = timelines.variety;
+	const own = (role: Role) =>
+		state().context.blue.attribution[role].assist / ASSIST_BASE[role];
+	const cases: readonly [string, Engagement, Readonly<Record<Role, number>>][] =
+		[
+			["hunt", { kind: "hunt" }, variety.single.from14Assists],
+			["skirmish", { kind: "skirmish" }, variety.fightAssists],
+		];
+
+	it.each(cases)(
+		"a %s is assisted as the pros' plays",
+		(_, engagement, pro) => {
+			const tally: Record<Role, number> = {
+				top: 0,
+				jungle: 0,
+				mid: 0,
+				bot: 0,
+				support: 0,
+			};
+			let assists = 0;
+			for (let kill = 0; kill < 20_000; kill++)
+				for (const role of attribute(state(), "blue", engagement, at(kill, 40))
+					.assists) {
+					tally[role]++;
+					assists++;
+				}
+			const total = ROLES.reduce((sum, role) => sum + pro[role] * own(role), 0);
+			for (const role of ROLES) {
+				const share = (tally[role] * 100) / assists;
+				const expected = (pro[role] * own(role) * 100) / total;
+				expect(share, role).toBeGreaterThan(expected - 3);
+				expect(share, role).toBeLessThan(expected + 3);
 			}
 		},
 	);
