@@ -5,7 +5,7 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | Script | Qué hace |
 | --- | --- |
 | `session-context.sh` | Muestra el contexto de una sesión nueva: rama, worktrees, handoffs abiertos de `docs/handoffs/` e issues asignados. En Claude Code lo lanza el hook `SessionStart`. |
-| `queue.sh` | Cola de fusión: espera a que termine un proceso y fusiona varios PR en orden con `ship.sh`. Para en el primer fallo, si el CI de `main` de un PR ya fusionado salió rojo o si el último CI terminado de `main` está rojo; al final espera al CI de `main` de todos. Salta los PR que ya están en `main`. |
+| `queue.sh` | Cola de fusión: espera a que termine un proceso y fusiona varios PR en orden con `ship.sh`. No espera al CI de `main` de un PR para pasar al siguiente: lo vigila `main-ci.sh` en segundo plano. Para en el primer fallo, si el CI de `main` de un PR ya fusionado salió rojo o si el último CI terminado de `main` está rojo; al final espera al CI de `main` de todos. Salta los PR que ya están en `main`. |
 | `ship.sh` | Fusiona un PR: trae a la rama las ramas de abajo ya fusionadas (si está apilada) y `origin/main` (merge, sin rebase), regenera las capturas visuales en el CI, espera el CI del PR, fusiona con squash, borra worktree y rama, y lanza `main-ci.sh`. |
 | `main-ci.sh` | Espera el CI de `main` en el commit fusionado y deja el resultado en `$RIFT_TMP/mainci-PR.status`. `ship.sh` lo lanza en su propia sesión (`setsid`), así que termina aunque la cola pare o se mate. |
 | `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
