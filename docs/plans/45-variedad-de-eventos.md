@@ -446,7 +446,7 @@ Issues «Tarea de plan» del 10-12, milestone «Fase 3.5 — Simulación por com
 | 11 | [#1473](https://github.com/nbfrodri/riftlegends/issues/1473) presión K30 y K31 | `area:match` | K30 y K31 sin fallo esperado | #1400 |
 | 12 | [#1474](https://github.com/nbfrodri/riftlegends/issues/1474) segundos inhibidores | `area:match` | Inhibidores por partida a 4 errores estándar del pro | #1400 |
 
-**Fallos esperados de E1–E2** (usuario, 11-12): E1, E2, #1465 y #1467 van en un PR y dejan 9 bandas fuera, cada una con su issue: K47 mediana del jungla (campeones reales) y K25 (real), #1471; K6–K7 del jungla asesino y del mid tanque, #1472; K6 top P90 y participación P10 y K8 del pool control, #1255; K30 y K31, #1473. El tope sube de 19 a 25 ([inventario](../audits/2026-12-09-fallos-esperados.md)).
+**Fallos esperados de E1–E2** (usuario, 11-12): E1, E2, #1465 y #1467 van en un PR y dejan 9 bandas fuera, cada una con su issue: K47 mediana del jungla (campeones reales) y K25 (real), #1471; K6–K7 del jungla asesino y del mid tanque, #1472; K6 top P90 y participación P10 y K8 del pool control, #1255; K30 y K31, #1473. A cambio, 5 fallos esperados vuelven a pasar (K23 mediana y P90 y K24 de #540, #1402 y #1403), así que el tope sube de 19 a 20 ([inventario](../audits/2026-12-09-fallos-esperados.md)).
 
 #356 se cerró en el triaje del 11-12, sustituido por #1396 a #1399. #1040 (V20) pasó a #1267, en la Fase 7, por el mismo triaje. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
 

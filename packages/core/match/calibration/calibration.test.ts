@@ -395,11 +395,14 @@ describe.each(POOLS)(
 				status: Status,
 			) => bandTest(name, metrics[metric], limit, status);
 
+			// Since #1395 to #1467 (fewer lane kills, pro trades and early fight
+			// scores) K23's median and P90 floors and K24's ceiling hold in every
+			// pool.
 			band(
 				"K23 · first blood: median minute at least 3.5 (pro 4.5)",
 				"first blood median minute",
 				{ min: 3.5 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K23 · first blood: median minute at most 5.5 (pro 4.5)",
@@ -411,7 +414,7 @@ describe.each(POOLS)(
 				"K23 · first blood: P90 minute at least 6.5 (pro 8.8)",
 				"first blood P90 minute",
 				{ min: 6.5 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K23 · first blood has an assistant in at least 80 % of games (pro 89 %)",
@@ -435,7 +438,7 @@ describe.each(POOLS)(
 				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.19)",
 				"unassisted top or mid kills per game",
 				{ max: 1.5 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K25 · at least 3.5 shutdowns per game (pro 4.6)",
@@ -841,7 +844,8 @@ describe.each(POOLS)(
 			// deaths and lane trades do not pull it away.
 			// Since #1227 the jungler dies like the pros and loses the camps of
 			// those minutes: 5.2–5.4 % under the pros in every pool. Expected to
-			// fail until #1389, approved by the user (10-12).
+			// fail until #1389, approved by the user (10-12). Since #1465 it holds
+			// in every pool but the real one (#1395 to #1467).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -850,7 +854,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					role === "jungle" ? "misses" : "holds",
+					role === "jungle" && pool === "real" ? "misses" : "holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1117,20 +1121,19 @@ describe.each(POOLS)(
 						const name = `${role} ${kind} ${stat}`;
 						// Every champion of the control pool is a carry, and a carry top
 						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
-						// (#326): its top kill share mean and P10 miss the role's band until
+						// (#326): its top kill share mean misses the role's band until
 						// #1255. The pools with real champions judge kills by kind below.
-						// Since #1396 and #1467 its kill share P90 (7.15) and its
-						// participation P10 (10.2, 4,000 games) miss too: same cause,
-						// same issue (user, 11-12).
+						// Since #1396 and #1467 its kill share P10 holds, and its P90
+						// (7.15) and its participation P10 (10.2, 4,000 games) miss: same
+						// cause, same issue (user, 11-12).
 						const carryTop =
 							pool === "control" &&
 							role === "top" &&
-							(!assists || stat === "P10");
+							(assists ? stat === "P10" : stat !== "P10");
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
-						// (10-12). The mid's is still 6.56 there: expected to fail until
-						// #1402 (user, 10-12).
+						// (10-12). The mid's holds there since #1395 to #1467.
 						const midP90 =
 							pool === "control" &&
 							role === "mid" &&
@@ -1152,7 +1155,7 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							carryTop ? "misses" : midP90 ? "misses" : "holds",
+							carryTop ? "misses" : "holds",
 						);
 					}
 				}
@@ -1326,8 +1329,8 @@ describe.each(POOLS)(
 						const pro = PRO_DPM[role][i] as number;
 						// The top's P10 in the real pool lands on its edge since #1227
 						// (10.1 % on 1,000 games): measured on 4,000, approved by the
-						// user (10-12). It gives 10.8 % there, so the new victims move
-						// the top's damage: expected to fail until #1403 (user, 10-12).
+						// user (10-12). It gave 10.8 % there after #1227 (#1403); it
+						// holds since #1395 to #1467.
 						const large = pool === "real" && role === "top" && name === "P10";
 						// Since #1396 and #1467 the teams of the real-champions pool make
 						// 12.9 kills a game (pro 14.1) and the jungle's median damage per
@@ -1343,7 +1346,7 @@ describe.each(POOLS)(
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							large ? "misses" : shortJungle ? "misses" : "holds",
+							shortJungle ? "misses" : "holds",
 						);
 					});
 			},
