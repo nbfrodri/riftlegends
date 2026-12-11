@@ -60,7 +60,7 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 
 **Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las ejecuciones (muertes sin campeón que mate; 98 en 2026) están en `kills` y cuentan para zonas, invasiones y dives. Solo quedaría fuera una muerte sin posición, y en 2026 no hay ninguna (48.687 muertes, todas con posición).
 
-**Autores de cazadas, peleas y ganks (#1396, 11-12).** Del mismo resumen, sin descargar de nuevo (`pnpm data:timelines --offline --through 2026-12-06`), `variety` publica quién mata, sin contar las ejecuciones: en las cazadas (`single.from14Killers`), en las peleas (`fightKillers`: momentos de 2 o más muertes desde el 14:00) y en los ganks de cada línea (`gankKillers`):
+**Autores de cazadas, peleas y ganks (#1396, 11-12).** Del mismo resumen, sin descargar de nuevo (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` publica quién mata, sin contar las ejecuciones: en las cazadas (`killers.hunt`), en las peleas (`killers.fight`: momentos de 2 o más muertes desde el 14:00) y en los ganks de cada línea (`killers.gank`). Estas jugadas van en su propio fichero, con su contrato y su test de tamaño, para que `timelines.json` no pase de su límite:
 
 | Rol | Cazadas | Peleas | Gank en top | Gank en mid | Gank en bot |
 | --- | --- | --- | --- | --- | --- |
@@ -87,10 +87,10 @@ Decisión del usuario del 11-12:
 - **Autor:** cazadas, peleas y ganks lo eligen con los autores pro de esa jugada, multiplicados por el factor propio de cada jugador (su campeón y sus atributos).
 - **Asistentes:** se sortea el conjunto entero con las bajas pro de cada conjunto para ese autor, sin factor propio. Así salen a la vez cuántos asisten y quiénes; sortear uno a uno con pesos por rol igualaba a todos en las peleas.
 - **Quien no puede ayudar:** del conjunto sorteado se quitan los jugadores que no pueden asistir (muertos hace más de `ASSIST_WINDOW`, o fuera de la jugada: en un gank solo el jungla y los de esa línea). Un conjunto de cuatro con uno caído da tres. Sustituye a «descartar los conjuntos y renormalizar los que quedan», que daba pocas asistencias con algún caído (1,74 por baja con uno fuera; pro 2,31). En un gank, el jungla asiste siempre.
-- **Fuente:** `attribution/pro-plays.ts` lee `timelines.json`, así que una actualización de esos datos cambia la simulación y sube `SIM_VERSION`.
+- **Fuente:** `attribution/pro-plays.ts` lee `pro-plays.json`, así que una actualización de esos datos cambia la simulación y sube `SIM_VERSION`.
 - Los duelos de línea y el dúo del bot siguen con los pesos del equipo (plan 08, R1).
 
-**Cuándo va el ganador a por el objetivo (K20, #1396).** Del mismo resumen, `bands.k20` da para cada margen, de las peleas convertidas, los segundos desde la última muerte al primer objetivo del ganador (60 cuentas: el índice 0 es 1 s):
+**Cuándo va el ganador a por el objetivo (K20, #1396).** Del mismo resumen, `pro-plays.json` (`conversionDelays`) da para cada margen de K20, de las peleas convertidas, los segundos desde la última muerte al primer objetivo del ganador (60 cuentas: el índice 0 es 1 s):
 
 | Margen | Peleas convertidas | P10 / P50 / P90 | En 20 s o menos |
 | --- | --- | --- | --- |
@@ -305,7 +305,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | D1 | El resumen de cada timeline guarda autor, asistentes y posición de cada baja, el segundo de cada placa y las larvas | Timeline sin posiciones: la partida se cuenta en lo demás |
-| D2 | Solo se publican agregados de muchas partidas: ninguna partida, equipo ni jugador | Test de forma sobre `timelines.json` |
+| D2 | Solo se publican agregados de muchas partidas: ninguna partida, equipo ni jugador | Test de forma sobre `timelines.json` y `pro-plays.json` |
 | D3 | Una caché con el resumen viejo se vuelve a descargar (`StaleCache`); dos ejecuciones sin red dan los mismos bytes | |
 
 ### Calibración
