@@ -18,18 +18,30 @@ export interface PlayOptions {
 	readonly format: "bo1" | "bo3" | "bo5";
 	readonly fearless: "hard" | "soft" | "off";
 	readonly pool: readonly string[];
-	/** Called before each legal command; it may try anything on the session. */
-	readonly probe?: (session: Session<SeriesState>, view: DraftView) => void;
+	/** The series' order of teams; the competition can list either first. */
+	readonly teams?: readonly [string, string];
+	/** Called before each legal command, with the facts so far; it may try anything on the session. */
+	readonly probe?: (
+		session: Session<SeriesState>,
+		view: DraftView,
+		facts: readonly Fact[],
+	) => void;
 }
 
 /**
  * Plays a whole series through the dispatcher with legal random choices
  * drawn from `seed`. Used by the property tests and the draft golden.
  */
-export const playSeries = (options: PlayOptions): Fact[] => {
+export const playSeries = (options: PlayOptions): Fact[] =>
+	playSeriesSession(options).facts;
+
+/** `playSeries`, with the finished session for the queries that read it. */
+export const playSeriesSession = (
+	options: PlayOptions,
+): { facts: Fact[]; session: Session<SeriesState> } => {
 	const rng = createRng(options.seed);
 	const facts: Fact[] = [];
-	const teams = ["blue-team", "red-team"] as const;
+	const teams = options.teams ?? (["blue-team", "red-team"] as const);
 	const content = syntheticContent(options.pool, teams);
 	let session = openSession<SeriesState>(
 		1,
@@ -71,8 +83,8 @@ export const playSeries = (options: PlayOptions): Fact[] => {
 		const answer = view();
 		if (!answer.ok) throw new Error("draft.view failed");
 		const current = answer.view as DraftView;
-		if (current.phase === "over") return facts;
-		options.probe?.(session, current);
+		if (current.phase === "over") return { facts, session };
+		options.probe?.(session, current, facts);
 		const turn = current.turn;
 		if (current.phase === "result" || !turn) {
 			send("match.play", {});
