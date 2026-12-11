@@ -217,7 +217,7 @@ export function StatsTable({
 								</td>
 								{hasProgress && (
 									<td className="px-1.5 py-1">
-										<span className="grid grid-cols-[2.4rem_auto] items-center justify-center gap-2">
+										<span className="grid grid-cols-[2rem_auto] items-center justify-center gap-1.5 [--item-gap:0.0625rem] [--item-slot:0.875rem]">
 											<span className="text-center">
 												{line.level !== undefined && (
 													<ChampionLevel level={line.level} />
