@@ -29,8 +29,10 @@ const LEAD = 2;
  * The reach of `side` at second `at`: from the 21st minute on, it closes
  * against `closeWithUp` defenders up. A first inhibitor falls against one
  * more, and so does the nexus with the baron's buff (C1), but only to a side
- * that has a lead of two players: five against three. With one inhibitor down
- * already, the base is open and the rest fall as they come.
+ * that has a lead of two players: five against three. With the baron's buff
+ * a first inhibitor falls against any number: the pros take a third of those
+ * five against five (K19). With one inhibitor down already, the base is open
+ * and the rest fall as they come.
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
@@ -51,6 +53,7 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 		pressing:
 			defenders <= closes ||
 			(ahead && defenders <= closeWithUp + 1) ||
+			buffed ||
 			inhibitorDown(state[rival], at),
 	};
 }
