@@ -5,8 +5,10 @@ import { matchContests, playMatch } from "../match/loop";
 import { TODAY } from "../match/schedule";
 
 // V3 of plan 45 (#1395): the calendar is a switch. With the fixed calendar
-// of before E1, a game is the one main played, event for event.
-it("V3 · with today's calendar, a game is the one before E1 byte for byte", () => {
+// of before E1, a game is this golden, event for event. E2's killers,
+// assistants and conversion delay (#1396) change every game, so the golden
+// is regenerated with the simulation, like the neutral ones.
+it("V3 · with today's calendar, a game is the golden byte for byte", () => {
 	const text = readFileSync(
 		new URL("./fixtures/schedule-today.golden", import.meta.url),
 		"utf8",
