@@ -18,7 +18,7 @@ const ZONES = [
 	"baron-pit",
 ];
 
-it("starts fights in the mid game and credits and pays both teams' kills", () => {
+it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () => {
 	let fights = 0;
 	let traded = 0;
 	for (let seed = 0; seed < 16; seed++) {
@@ -57,7 +57,8 @@ it("starts fights in the mid game and credits and pays both teams' kills", () =>
 				if (event.kind !== "fight") continue;
 				fights++;
 				if (kills[other(event.side)] > 0) traded++;
-				expect(minute).toBeGreaterThanOrEqual(14);
+				// Minute 3 holds 2:00: before it, nobody fights.
+				expect(minute).toBeGreaterThanOrEqual(3);
 				expect(ZONES).toContain(event.zone);
 				// Even fights happen, as with the pros (#1396): never fewer kills than the loser.
 				expect(kills[event.side]).toBeGreaterThanOrEqual(

@@ -7,6 +7,8 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
+import { SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { compositionTable } from "./composition/table";
 import { edge } from "./contests/edge";
@@ -335,7 +337,9 @@ describe("decision 2 · a fight in the jungle before 20:00 is small (#908)", () 
 			Array.from({ length: 300 }, (_, seed) =>
 				FIGHT_CONTEST.resolve(
 					stateOf(content(forge(skirmish), forge(30)), 19),
-					createRng(seed),
+					// A hashed seed, as in a game: the first draws of small raw
+					// seeds go together, and a fight then always fell at a pit.
+					createRng(deriveSeed(seed, SCOPES.match, 1, 19, FIGHT_CONTEST.id)),
 					30,
 				),
 			);
