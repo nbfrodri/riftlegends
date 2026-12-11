@@ -1,4 +1,4 @@
-import { cpSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Session } from "@rift-legends/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -96,11 +96,12 @@ const bigCareer = (onCopyError?: (error: unknown) => void) => {
 			Array.from({ length: 350 }, () => fact),
 		),
 	);
-	const store = careerLibrary(folder(), undefined, onCopyError).create("c1", {
+	const careers = careerLibrary(folder(), undefined, onCopyError);
+	const store = careers.create("c1", {
 		...career,
 		label,
 	});
-	return { store, session };
+	return { careers, store, session };
 };
 
 /** Holds the copy's writes from the `from`-th (0 the first) until released. */
@@ -224,6 +225,66 @@ describe("the monthly copy on the disk (#1200)", () => {
 		const reopened = careerLibrary(folder()).open("c1");
 		expect(reopened.load().position).toBe(atFebruary.position);
 		reopened.close();
+	});
+
+	it.each(["remove", "restore"] as const)(
+		"waits for a copy from before reopening the career to %s it",
+		async (action) => {
+			const { careers, store, session } = bigCareer();
+			const { reached, release } = holdTheDisk(0);
+			const crossing = save(store, session, "2026-02-01");
+			const copying = store.backedUp();
+			await untilHeld(reached, copying);
+			store.close();
+			const reopened = careers.open("c1");
+			save(reopened, crossing, "2026-02-02");
+			reopened.close();
+
+			const operation = vi.fn();
+			const result = (
+				action === "remove"
+					? careers.remove("c1")
+					: careers.restore("c1", "month-2026-02")
+			).then(
+				() => operation("completed"),
+				(error: unknown) => operation(error),
+			);
+			try {
+				// Drain any immediate operation before releasing the disk.
+				await new Promise<void>((resolve) => setImmediate(resolve));
+				expect(operation).not.toHaveBeenCalled();
+			} finally {
+				release();
+				await Promise.all([copying, result]);
+			}
+			expect(operation).toHaveBeenCalledExactlyOnceWith("completed");
+			if (action === "remove") {
+				expect(existsSync(join(folder(), "c1.sqlite"))).toBe(false);
+				expect(existsSync(copyOf("2026-02"))).toBe(false);
+			} else {
+				expect(storedFacts(join(folder(), "c1.sqlite"))).toHaveLength(
+					crossing.position,
+				);
+			}
+		},
+	);
+
+	it("reports a disk error from a copy still writing after close", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		const failure = Object.assign(new Error("disk full"), { code: "ENOSPC" });
+		const writing = Promise.withResolvers<void>();
+		const reached = Promise.withResolvers<void>();
+		disk.gate = writing.promise;
+		disk.reached = reached.resolve;
+		save(store, session, "2026-02-01");
+		const copying = store.backedUp();
+		await untilHeld(reached.promise, copying);
+		store.close();
+		writing.reject(failure);
+		await copying;
+		expect(errors).toEqual([failure]);
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
 	});
 
 	// A career another connection holds locked past the worker's wait fails
