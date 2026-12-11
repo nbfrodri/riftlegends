@@ -1,4 +1,4 @@
-# sim_version=47 content_version=1991436281
+# sim_version=47 content_version=1729776070
 {"classified":2378,"skipped":0,"type":"games"}
 {"all":{"expected":595477,"games":1154,"variance":258647,"wins":625},"primary":{"expected":292601,"games":562,"variance":126536,"wins":300},"row":"ambushVsBlind","type":"row"}
 {"all":{"expected":25530,"games":52,"variance":11938,"wins":25},"primary":{"expected":4234,"games":8,"variance":1871,"wins":3},"row":"ambushVsSidelanes","type":"row"}
