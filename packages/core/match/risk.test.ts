@@ -5,8 +5,11 @@ import { edge } from "./contests/edge";
 import { matchSetup } from "./fixtures/setup";
 import { createMatch } from "./state";
 
-/** F13 plays two samples. */
-const F13_SEEDS = 450;
+/**
+ * F13 plays two samples. With 450 seeds the comeback rates were a comeback
+ * or two apart (#363), so it plays 1,800 (user, 10-12).
+ */
+const F13_SEEDS = 1800;
 type Risk = ReturnType<
 	typeof createMatch
 >["context"]["blue"]["strategy"]["risk"];
@@ -25,9 +28,11 @@ function withRisk(blue: Risk, red: Risk) {
 	};
 }
 
+// Played once while the file is collected, so the test only reads them.
+const safe = comebacks(withRisk("safe", "balanced"), F13_SEEDS, "blue");
+const risky = comebacks(withRisk("risky", "balanced"), F13_SEEDS, "blue");
+
 it("F13 · a risky team comes back and throws more often than the same safe team", () => {
-	const safe = comebacks(withRisk("safe", "balanced"), F13_SEEDS, "blue");
-	const risky = comebacks(withRisk("risky", "balanced"), F13_SEEDS, "blue");
 	const rates = (sample: typeof safe) => ({
 		comeback: sample.comebacks / sample.trailed,
 		throw: sample.throws / sample.led,
@@ -39,7 +44,7 @@ it("F13 · a risky team comes back and throws more often than the same safe team
 	});
 	expect(rates(risky).comeback).toBeGreaterThan(rates(safe).comeback);
 	expect(rates(risky).throw).toBeGreaterThan(rates(safe).throw);
-}, 15_000);
+});
 
 it("scales either team's edge symmetrically and explains the adjustment", () => {
 	const initial = createMatch(matchSetup());
