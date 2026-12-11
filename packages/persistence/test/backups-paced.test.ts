@@ -1,0 +1,254 @@
+import { cpSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import type { Session } from "@rift-legends/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type CareerFile, careerLibrary, persistCommand } from "../index";
+import {
+	add,
+	emit,
+	firstCareer,
+	label,
+	peek,
+	storedFacts,
+	type Toy,
+	tempDir,
+	toy,
+} from "./toy";
+
+// #1200: the monthly copy must not hold a command back while the disk writes
+// it. A copy of a 64 MB career written in one go made the next command's sync
+// wait half a second on a slow disk. The copy takes a snapshot off the core's
+// thread and writes it 1 MB at a time, each part synced before the next, so a
+// command's sync never queues behind the whole copy. Timing is the bench's
+// job (`backups.bench`); here the disk is held still to see what goes on.
+
+const disk = vi.hoisted(() => ({
+	/** Every write and sync of a copy, in order: `write <bytes>` or `sync`. */
+	calls: [] as string[],
+	/** Set by a test: the writes from the `from`-th on wait on it. */
+	gate: undefined as Promise<void> | undefined,
+	from: 0,
+	/** Called at the first write that meets the gate. */
+	reached: () => {},
+	/** Set by a test: the snapshot's worker fails with it instead of running. */
+	snapshotFails: undefined as Error | undefined,
+}));
+
+vi.mock("node:worker_threads", async (importOriginal) => {
+	const threads = await importOriginal<typeof import("node:worker_threads")>();
+	const { EventEmitter } = await import("node:events");
+	function Worker(...args: ConstructorParameters<typeof threads.Worker>) {
+		const error = disk.snapshotFails;
+		if (!error) return new threads.Worker(...args);
+		const failing = new EventEmitter();
+		setImmediate(() => failing.emit("error", error));
+		return failing;
+	}
+	return { ...threads, Worker };
+});
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs/promises")>();
+	return {
+		...fs,
+		open: async (...args: Parameters<typeof fs.open>) => {
+			const file = await fs.open(...args);
+			const write = file.write.bind(file);
+			const datasync = file.datasync.bind(file);
+			return Object.assign(file, {
+				write: async (buffer: Uint8Array, ...rest: unknown[]) => {
+					const nth = disk.calls.filter((c) => c.startsWith("write")).length;
+					if (disk.gate && nth >= disk.from) {
+						disk.reached();
+						await disk.gate;
+					}
+					disk.calls.push(`write ${buffer.byteLength}`);
+					return (write as (...a: unknown[]) => unknown)(buffer, ...rest);
+				},
+				datasync: async () => {
+					disk.calls.push("sync");
+					return datasync();
+				},
+			});
+		},
+	};
+});
+
+afterEach(() => {
+	disk.calls = [];
+	disk.gate = undefined;
+	disk.from = 0;
+	disk.snapshotFails = undefined;
+});
+
+const MB = 1024 * 1024;
+const root = tempDir();
+const folder = () => join(root(), "careers");
+const copyOf = (month: string) =>
+	join(folder(), "backups", "c1", `month-${month}.sqlite`);
+
+/** A career of a few MB, so its copy takes several writes. */
+const bigCareer = (onCopyError?: (error: unknown) => void) => {
+	const fact = { type: "toy.x", text: "x".repeat(10_000) };
+	const { session, career } = firstCareer((first) =>
+		emit(
+			first,
+			Array.from({ length: 350 }, () => fact),
+		),
+	);
+	const store = careerLibrary(folder(), undefined, onCopyError).create("c1", {
+		...career,
+		label,
+	});
+	return { store, session };
+};
+
+/** Holds the copy's writes from the `from`-th (0 the first) until released. */
+const holdTheDisk = (from: number) => {
+	let release = () => {};
+	disk.from = from;
+	disk.gate = new Promise((resolve) => {
+		release = resolve;
+	});
+	const reached = new Promise<void>((resolve) => {
+		disk.reached = resolve;
+	});
+	return { reached, release };
+};
+
+/** Waits until the copy meets the held disk; fails if it never does. */
+const untilHeld = (reached: Promise<void>, copying: Promise<void>) =>
+	Promise.race([
+		reached,
+		copying.then(() => {
+			throw new Error("The copy did not write through the disk");
+		}),
+	]);
+
+const save = (store: CareerFile, session: Session<Toy>, gameDate: string) =>
+	persistCommand(store, toy.handle, session, add(session, 1), (state) => ({
+		state: JSON.stringify(state),
+		gameDate,
+	})).session;
+
+describe("the monthly copy on the disk (#1200)", () => {
+	it("writes 1 MB at a time and syncs each part before the next", async () => {
+		const { store, session } = bigCareer();
+		save(store, session, "2026-02-01");
+		await store.backedUp();
+		store.close();
+
+		const writes = disk.calls.filter((call) => call.startsWith("write"));
+		expect(writes.length).toBeGreaterThan(2);
+		expect(disk.calls).toEqual(writes.flatMap((write) => [write, "sync"]));
+		const sizes = writes.map((write) => Number(write.split(" ")[1]));
+		for (const size of sizes.slice(0, -1)) expect(size).toBe(MB);
+		expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(
+			statSync(copyOf("2026-02")).size,
+		);
+	});
+
+	it("lets the commands go on while the disk holds the copy", async () => {
+		const { store, session } = bigCareer();
+		const { reached, release } = holdTheDisk(0);
+		const atFebruary = save(store, session, "2026-02-01");
+		let copied = false;
+		const copying = store.backedUp().then(() => {
+			copied = true;
+		});
+		await untilHeld(reached, copying);
+
+		// The copy waits for the disk; the commands do not wait for it.
+		const later = save(
+			store,
+			save(store, atFebruary, "2026-02-02"),
+			"2026-02-03",
+		);
+		expect(store.load().position).toBe(later.position);
+		expect(copied).toBe(false);
+
+		release();
+		await copying;
+		store.close();
+		// The worker took its snapshot before the disk was held, and so before
+		// the later saves: the copy is the career as the month's save left it.
+		const position = peek(copyOf("2026-02"), (db) =>
+			db.prepare("SELECT position FROM state").get(),
+		);
+		expect(position).toEqual({ position: atFebruary.position });
+		expect(storedFacts(copyOf("2026-02"))).toHaveLength(atFebruary.position);
+	});
+
+	// #975: a process killed in the middle of a copy leaves a half-written
+	// temporary, which no listing reads and the next start removes.
+	it("leaves the career and no copy when the process dies half way", async () => {
+		const { store, session } = bigCareer();
+		const { reached, release } = holdTheDisk(1);
+		const atFebruary = save(store, session, "2026-02-01");
+		const copying = store.backedUp();
+		await untilHeld(reached, copying);
+		const killed = join(root(), "killed");
+		cpSync(folder(), killed, {
+			recursive: true,
+			filter: (source) => !source.endsWith("-shm"),
+		});
+		release();
+		await copying;
+		store.close();
+
+		const library = careerLibrary(killed);
+		expect(readdirSync(join(killed, "backups", "c1"))).toEqual([
+			expect.stringMatching(/^\.month-2026-02\.sqlite\.[0-9a-f]{16}\.tmp$/),
+		]);
+		expect(library.backups("c1")).toEqual([]);
+		library.removeLeftovers();
+		expect(readdirSync(join(killed, "backups", "c1"))).toEqual([]);
+		const reopened = library.open("c1");
+		expect(reopened.load().position).toBe(atFebruary.position);
+		reopened.close();
+	});
+
+	it("finishes the copy of a career closed while the disk holds it", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		const { reached, release } = holdTheDisk(0);
+		const atFebruary = save(store, session, "2026-02-01");
+		const copying = store.backedUp();
+		await untilHeld(reached, copying);
+		store.close();
+
+		release();
+		await copying;
+		expect(errors).toEqual([]);
+		expect(storedFacts(copyOf("2026-02"))).toHaveLength(atFebruary.position);
+		const reopened = careerLibrary(folder()).open("c1");
+		expect(reopened.load().position).toBe(atFebruary.position);
+		reopened.close();
+	});
+
+	// A career another connection holds locked past the worker's wait fails
+	// its copy with SQLITE_BUSY, as any error of the worker does: the copy is
+	// reported, no temporary stays, and the next month copies again.
+	it("reports a snapshot that fails, leaves no temporary and copies next month", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		const busy = Object.assign(new Error("database is locked"), {
+			code: "ERR_SQLITE_ERROR",
+			errcode: 5,
+		});
+		disk.snapshotFails = busy;
+		const atFebruary = save(store, session, "2026-02-01");
+		await store.backedUp();
+		expect(errors).toEqual([busy]);
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([]);
+		expect(store.load().position).toBe(atFebruary.position);
+
+		disk.snapshotFails = undefined;
+		save(store, atFebruary, "2026-03-01");
+		await store.backedUp();
+		store.close();
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+			"month-2026-03.sqlite",
+		]);
+	});
+});
