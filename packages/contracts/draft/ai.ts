@@ -3,7 +3,8 @@ import { isBirthDate } from "../age";
 import { COUNTRY_CODES } from "../country-codes";
 import { position } from "../envelope";
 import { checkChampionReference, checkDuplicates } from "./content-validation";
-import { PLAYER_ATTRIBUTES } from "./player-attributes";
+import { PLAYER_ATTRIBUTES, type PlayerAttribute } from "./player-attributes";
+import { natureProblem, PLAYER_NATURES } from "./player-natures";
 
 // Draft AI of plan 07: settings per team, the decision fact and the content
 // it reads. Points are fixed point (scale 10,000, plan 05).
@@ -22,6 +23,9 @@ export const PERSONALITIES = [
 	"pool-drain",
 	"side-lane",
 ] as const;
+
+/** What a player's `estimated` can name: an attribute or the nature (plan 40). */
+export type EstimatedTrait = PlayerAttribute | "nature";
 
 const DIFFICULTIES = ["easy", "normal", "hard"] as const;
 
@@ -321,7 +325,18 @@ export const aiContent = z
 					.refine((value) => isBirthDate(value))
 					.optional(),
 				sub: z.boolean().optional(),
-				estimated: z.array(z.enum(PLAYER_ATTRIBUTES)).optional(),
+				/** Attributes, or the nature, estimated rather than measured. */
+				estimated: z.array(z.enum([...PLAYER_ATTRIBUTES, "nature"])).optional(),
+				/**
+				 * How the player plays (plan 40). Optional only until saved careers
+				 * get theirs (#1233); every packaged player has one.
+				 */
+				nature: z
+					.strictObject({
+						primary: z.enum(PLAYER_NATURES),
+						secondary: z.enum(PLAYER_NATURES).optional(),
+					})
+					.optional(),
 				placeholder: z.literal(true).optional(),
 				level: z.int().min(0).max(100),
 				mains: z.array(id),
@@ -359,6 +374,19 @@ export const aiContent = z
 
 		const champions = new Set(content.champions.map((row) => row.id));
 		content.players.forEach((player, index) => {
+			const problem =
+				player.nature &&
+				natureProblem(
+					player.role,
+					player.nature.primary,
+					player.nature.secondary,
+				);
+			if (problem)
+				ctx.addIssue({
+					code: "custom",
+					message: problem,
+					path: ["players", index, "nature"],
+				});
 			for (const pool of ["mains", "secondary", "weak"] as const) {
 				player[pool].forEach((champion, slot) => {
 					checkChampionReference(ctx, champions, champion, [

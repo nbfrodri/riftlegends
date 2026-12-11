@@ -13,6 +13,10 @@ import {
 	wikiUrl,
 } from "./client.ts";
 import { lanePressureRows, serializeLanePressure } from "./lane-pressure.ts";
+import {
+	natureTimelineRows,
+	serializeNatureTimelines,
+} from "./nature-timelines.ts";
 import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
@@ -886,6 +890,14 @@ export async function writeTimelines(
 		serializeLanePressure({
 			provenance,
 			players: lanePressureRows(games, snapshots),
+		}),
+	);
+	// Only each player's 14:00 nature terms (plan 40), never a game.
+	await writeFile(
+		join(options.outputDir, "nature-timelines.json"),
+		serializeNatureTimelines({
+			provenance,
+			players: natureTimelineRows(games, snapshots),
 		}),
 	);
 	// Last season's stats (plan 42): sums per player and team, never a game.
