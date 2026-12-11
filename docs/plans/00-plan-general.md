@@ -76,7 +76,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (08-12-2026):** en curso, con `SIM_VERSION` 35. Hechos los pasos 0 a 3 de la cadena (#1115, con #1113 y #1114; #1133; #905; #326). Sigue el paso 4 (#338). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
+- **Estado (10-12-2026):** en curso, con `SIM_VERSION` 43. Hechos los pasos 0 a 9 de la cadena salvo el 5b (aparcado), más el 5c y el 25 (#1197 y #410). Sigue el paso 10 (#354). Decisión del usuario del 08-12: **todo el trabajo nuevo va a la Fase 3.5**; la Fase 6 (desde #1101) espera a que cierre, y lo ya empezado se termina.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio con poke, dive bajo torre, presión en banda, invasión).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -102,8 +102,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | 6 | #350 | Hecho (09-12). Perfil de daño contra la primera línea y control contra carries inmóviles; sustituye al ±4 de daño mixto | #338 |
 | 6b | #1132 | Hecho (10-12). Daño por minuto por rol como el pro: daño del equipo por su marcador y reparto por bajas, asistencias y forma del día (banda K47). Mide las bajas de #338 y #350 | #350, #1174 |
 | 7 | #907 | Hecho (09-12). Presión de línea: oro de cada línea ganada y prioridad en ganks, dragón y larvas antes del minuto 14 | #906 |
-| 8 | #351 | Cruces de identidades y tope global | #350 |
-| 9 | #908 | En curso. Escaramuzas | #907 |
+| 8 | #351 | Hecho (09-12). Cruces de identidades y tope global; su escala, con el [plan 41](41-escala-de-composiciones.md) (#1228, 10-12) | #350 |
+| 9 | #908 | Hecho (09-12). Escaramuzas: deciden los ganks y las peleas pequeñas | #907 |
 | 10 | #354 | Curvas de poder | #351 |
 | 11 | #909 | Trabajo en equipo | #908 |
 | 12 | #355 | Planes de juego por identidad | #351 |
@@ -150,8 +150,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 | #1394 | Resumen de las timelines con autor, posición, placas y larvas (plan 45, E0) | antes de #1395 |
 | #1401 | Marcas del minimapa de los tipos nuevos (plan 45) | desde #1396 |
 
-### Fase 4 — Competición
-- **Estado (08-12-2026):** hecha en lo esencial. Abiertos: #429 y #584 (golden y presupuesto de tiempo del año IA contra IA) y #670 (mutación del sorteo, grupos y calendario). #661, #773 y #1075 están cerrados.
+### Fase 4 — Competición ✅ (terminada el 09-12-2026: planes 12, 31 y 33)
 - Formatos: liga, grupos, Swiss propio (restricciones de región, sin revanchas) y eliminatorias simple y doble; calendario y ligas top; First Stand, MSI y Worlds.
 - **Formatos como datos, configurables al crear la carrera** (decisión del 22-11-2026): por defecto, el formato real de la temporada de cada competición (p. ej. tres splits con round robin y playoffs de doble eliminación; Swiss en Worlds). Al crear la carrera, el usuario puede cambiar por competición: número de splits, vueltas del round robin, Bo1/Bo3/Bo5 por fase, grupos o Swiss, eliminación simple o doble y plazas internacionales por región. Queda fijo durante la carrera salvo para temporadas futuras. Los mismos bloques sirven al modo Torneo.
 - Modo **Torneo** (IDEA §6) como primer consumidor ([plan 31](../archive/plans/31-competicion-y-torneo.md)).
@@ -165,7 +164,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. Desde el 08-12 (decisi
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
-- **Estado (08-12-2026):** casi cerrada. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, el E2E de un split reabierto, #1074 y #764. Quedan tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) (#1160, #1163 a #1166) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
+- **Estado (10-12-2026):** falta el cierre. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, los tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md). Quedan el bench semanal de guardado y copias, que falla en `main` (#1200), y el issue de cierre (#1252) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
@@ -254,8 +253,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
-| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho en lo esencial) | 4 |
-| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho; quedan #968, #975 y #981) | 5 |
+| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho) | 4 |
+| 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens | 6 |
@@ -283,7 +282,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; se implementa tras la cadena de la Fase 3.5) | 3.5 |
-| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (aprobado, #1228) | 3.5 |
+| 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
 | 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado, #1318) | 3.5 |
 | 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado, #1391; troceado en #1394–#1401) | 3.5 |
 
@@ -309,3 +308,5 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
   | 4 | Tests y deuda (fallos esperados, tests intermitentes) y dependencias |
 
   Después del turno 4 se vuelve al 1. El cierre de la Fase 5 hace el turno 1. Cada informe dice qué turno fue, para que el siguiente cierre sepa cuál le toca.
+
+- **Issue de cierre por fase:** cada milestone de fase lleva un issue «chore: close phase N with mutation testing and the rotating audit», que se hace y se cierra el último. El milestone se cierra en GitHub solo cuando ese issue está cerrado. La Fase 5 usa #1252; la Fase 4 no tuvo campaña completa del núcleo y la cubre la de la Fase 5.
