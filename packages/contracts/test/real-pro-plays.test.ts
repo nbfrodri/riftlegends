@@ -65,6 +65,13 @@ const file = {
 		[4318, 1643, 801982],
 	],
 	firstInhibitors: { baron: [678, 362, 25], other: [665, 66, 22] },
+	earlyTrades: [
+		[0, 380],
+		[330, 260, 60],
+		[120, 90, 40, 10],
+		[30, 25, 12, 5, 2],
+		[10, 8, 4, 2, 1, 0],
+	],
 	firstInhibitorMinutes: {
 		taken: [1, 10, 31, 70, 88, 122, 105, 124, 131, 134],
 		seconds: [
@@ -158,6 +165,14 @@ describe("realProPlaysSchema (#1396)", () => {
 					...file.firstInhibitorMinutes,
 					taken: file.firstInhibitorMinutes.taken.slice(0, 9),
 				},
+			}),
+		).toThrow();
+	});
+	it("keeps the early trades in five rows like the trades (K20)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				earlyTrades: file.earlyTrades.slice(0, 4),
 			}),
 		).toThrow();
 	});

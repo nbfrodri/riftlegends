@@ -377,6 +377,51 @@ test("the pro trades: the winner's deaths by the loser's deaths in the fights fr
 	]);
 });
 
+test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or more deaths (K20)", () => {
+	const red = (pid: number) => pid + 5;
+	const plays = proPlays([
+		game({
+			deaths: [
+				// Before 2:00: not counted.
+				[60, 1],
+				[62, red(1)],
+				// 5:00, in the jungle: red loses 2, blue 1.
+				[300, red(1)],
+				[304, 2],
+				[306, red(3)],
+				// 8:00, all in the top lane: left to the lanes and ganks.
+				[480, 1],
+				[482, red(2)],
+				// 10:00, a lone death: no fight.
+				[600, red(4)],
+				// 12:00, in the jungle: an even fight, 1–1.
+				[720, 3],
+				[721, red(5)],
+				// 15:00: not counted.
+				[900, red(1)],
+				[903, red(2)],
+			],
+			kills: [
+				[300, red(1), 2, [], 7000, 5000, 0],
+				[304, 2, red(1), [], 7000, 5000, 0],
+				[306, red(3), 2, [], 7000, 5000, 0],
+				[480, 1, red(2), [], 1000, 8000, 0],
+				[482, red(2), 1, [], 1000, 8100, 0],
+				[720, 3, red(5), [], 7000, 5000, 0],
+				[721, red(5), 3, [], 7000, 5000, 0],
+			],
+		}),
+	]);
+	// As `trades`: by the loser's deaths (1 to 5), counted by the winner's.
+	expect(plays.earlyTrades).toEqual([
+		[0, 1],
+		[0, 1, 0],
+		[0, 0, 0, 0],
+		[0, 0, 0, 0, 0],
+		[0, 0, 0, 0, 0, 0],
+	]);
+});
+
 test("K21 measures late fights that end the game and deaths at the nexus", () => {
 	const result = aggregate([
 		// Minute 26: red loses four players and blue wins within 60 s.
