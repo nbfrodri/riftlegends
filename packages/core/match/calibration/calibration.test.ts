@@ -7,7 +7,7 @@ import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
 import { comebacks } from "./comebacks";
-import { crossingGain, K9_ROWS } from "./crossings";
+import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
 import { levelRows } from "./levels";
@@ -160,40 +160,38 @@ describe("K30 · individual pressure (#767)", () => {
 	});
 });
 
-describe("K9 · identity crossings (#351)", () => {
-	// 600 pairs per row, 300 per favoured side: the same seed and lineups with
-	// the row as it is and with only that row at zero in `edge` (plan 08).
-	// A crossing moves a contest by about 0.4 pp, so a row whose gain stays
-	// within 0.5 pp (3 net games of 600) has one game decide its sign: at sim
-	// versions 39 and 40 every row measures −0.17 to 0.5 pp. Those rows are set
-	// aside until the scale of the crossings is revisited, decision of the user
-	// (09-12); #1228 asserts them again. A row with a real effect is asserted.
-	const NULL_UNTIL_1228 = new Set([
-		"engage over poke",
-		"poke over front-to-back",
-		"front-to-back over engage",
-		"front-to-back over dive, one protector",
-		"front-to-back over dive, two protectors",
-		"dive over poke",
-		"split over engage",
-		"pick over split",
-		"pick over a blind team",
-		"tempo over scaling, early game",
-		"scaling over tempo, late game",
-	]);
+describe("K9 · identity crossings (#351, plan 41)", () => {
+	// 2,000 pairs per row, 1,000 per favoured side: the same seed and lineups
+	// with the row as it is and with only that row at zero in `edge`. Few games
+	// change winner (under 5 % at a scale of 8), so the gain has a standard
+	// error of about 0.5 pp. Floors and ceilings of plan 41, §4.3: 0.5 pp for a
+	// row that measures 1.5 pp or more, 0 (it does not turn) for the rest, and
+	// the pro ceiling where the pro gives one. Pick over a blind team and tempo
+	// over scaling stay out: their effect is under what K9 tells (K59 covers
+	// the first; K15 will cover the second).
 	for (const entry of K9_ROWS) {
-		const name = `K9 · ${entry.name}: the favoured team wins 0–10 pp more with its row`;
-		(NULL_UNTIL_1228.has(entry.name) ? test.skip : test)(
-			name,
-			() => {
-				const gain = crossingGain(entry, 300);
-				const message = `${entry.name}: measured ${gain} pp`;
-				expect(gain, message).toBeGreaterThanOrEqual(0);
-				expect(gain, message).toBeLessThanOrEqual(10);
-			},
-			600_000,
-		);
+		const { band } = entry;
+		if (!band) continue;
+		test(`K9 · ${entry.name}: the favoured team wins ${band.min}–${band.max} pp more with its row`, () => {
+			const gain = crossingGain(entry, 1000);
+			const message = `${entry.name}: measured ${gain} pp`;
+			expect(gain, message).toBeGreaterThanOrEqual(band.min);
+			expect(gain, message).toBeLessThanOrEqual(band.max);
+		}, 600_000);
 	}
+});
+
+describe("K59 · crossings in the pro drafts (plan 41)", () => {
+	// The 2026 pro drafts the crossing table favours, with the real champions
+	// and equal players, two seeds each, with the crossings and with every row
+	// at zero. The pro favoured side wins 0.9 pp over what its strength
+	// expected, at most 2.9 (95 %, plan 41, §3.3).
+	it("K59 · the side the table favours wins 0–2.9 pp more with the crossings", () => {
+		const { gain, games } = proDraftGain(2);
+		expect(games).toBeGreaterThan(3000);
+		expect(gain, `measured ${gain} pp`).toBeGreaterThanOrEqual(0);
+		expect(gain, `measured ${gain} pp`).toBeLessThanOrEqual(2.9);
+	}, 600_000);
 });
 
 // Estimated band of plan 34 (#906): equal control teams, team a's mid with
