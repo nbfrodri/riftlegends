@@ -186,7 +186,7 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 | Dificultad de la IA de draft y draft delegado | Head coach | Media del área Draft | Normal | Este plan |
 | Comodín de la IA (pockets) | Head coach | Creatividad | Comodín actual | Este plan |
 | Adaptación entre games (`team.adaptation`, `match/mental.ts`) | Head coach | Ajustes entre games | 50 | Este plan |
-| Lectura del meta (`analysis` del plan 18) | Mejor analista o head coach | Lectura del meta, Análisis | 50 | Este plan |
+| Lectura del meta (`analysis` del plan 18) | Mejor analista o head coach | Lectura del meta, Análisis | 50 | [#1455](https://github.com/nbfrodri/riftlegends/issues/1455) (Fase 7) |
 | Sugerencias en el draft (#1089) | Assistant coach | Preparación, Lectura en vivo, Gestión de pools | — | Ampliación #1089 |
 | Plan de partida (#1048) | Head coach | Plan de partida, Pausas tácticas, Fases tardías, Macro | — | Plan de táctica |
 | Entrenamiento (plan 20) | Coach de posición | Entrenamiento, Especialidad de rol, Recuperación | — | Plan 20 |
@@ -250,7 +250,7 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 | 5 | [#1440](https://github.com/nbfrodri/riftlegends/issues/1440) `feat(desktop)`: staff table and card with radar | `area:ui` | U1–U5, U7, U8 (ficha y tabla) |
 | 6 | [#1441](https://github.com/nbfrodri/riftlegends/issues/1441) `feat(desktop)`: career Staff screen to assign positions | `area:ui` | U6, U7, U8 (pantalla y E2E) |
 | 7 | [#1442](https://github.com/nbfrodri/riftlegends/issues/1442) `sim`: head coach draft quality and creativity drive the AI | `area:draft` | C5, S1–S3, S6–S7 |
-| 8 | [#1443](https://github.com/nbfrodri/riftlegends/issues/1443) `sim`: head coach adaptation and analysts' meta reading | `area:match` | S1, S3–S6 |
+| 8 | [#1443](https://github.com/nbfrodri/riftlegends/issues/1443) `sim`: head coach adaptation between games | `area:match` | S1, S3–S6 (adaptación). La lectura del meta de los analistas sale a [#1455](https://github.com/nbfrodri/riftlegends/issues/1455), en la Fase 7 |
 | 9 | [#1444](https://github.com/nbfrodri/riftlegends/issues/1444) `feat(core)`: staff age curves and known role update at season close | `area:core` | E1–E6, P9 |
 
 Dependencias: 1 antes de todo; 2, 3 y 4 tras 1; 5 tras 2; 6 tras 4 y 5; 7 y 8 tras 4 y van a la cadena `sim:` cuando la Fase 6 se abra; 9 tras 4.
