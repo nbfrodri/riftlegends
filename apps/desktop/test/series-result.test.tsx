@@ -447,6 +447,32 @@ test("the damage block and the table give each player's DPM", async () => {
 	expect(table.getByText("1,154")).toBeTruthy();
 });
 
+// #1370 review: the label of a numeric column sits at the centre of its values;
+// its icon hangs out to the side instead of pushing the text off-centre.
+test("all stats centres every numeric header and value, with the icons out of the text's way", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "All stats" }));
+	const table = await screen.findByRole("table", { name: "Map 1 stats" });
+	const heads = [...table.querySelectorAll("th[scope=col]")];
+	expect(heads.length).toBeGreaterThan(0);
+	for (const head of heads) {
+		expect(head.className).toMatch(/\btext-center\b/);
+		// The vision column is its icon alone, centred on its own.
+		if (head.querySelector(".sr-only")) continue;
+		for (const icon of head.querySelectorAll("svg, img"))
+			expect(
+				icon.parentElement?.className,
+				`${head.textContent} icon`,
+			).toMatch(/\babsolute\b/);
+	}
+	const row = table.querySelector("tbody tr:nth-child(2)");
+	const cells = [...(row?.querySelectorAll("td") ?? [])];
+	expect(cells.length).toBeGreaterThan(8);
+	for (const cell of cells) expect(cell.className).toMatch(/\btext-center\b/);
+});
+
 test("all stats shows each player's final level and generic items, with no invented legacy values", async () => {
 	const base = tuned();
 	const game: GameResult = {

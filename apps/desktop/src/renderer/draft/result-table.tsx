@@ -75,12 +75,15 @@ function ColumnLabel({ column }: { column: (typeof COLUMNS)[number] }) {
 			</Tooltip>
 		);
 	return (
-		<span className="flex items-center justify-center gap-0.5 leading-none">
+		// The text is what sits over the values' centre: the icon hangs to its left (#1370).
+		<span className="relative inline-block leading-none">
 			{column in statIcons && (
-				<StatIcon
-					stat={statIcons[column as keyof typeof statIcons]}
-					size={16}
-				/>
+				<span className="absolute top-1/2 right-full mr-0.5 flex -translate-y-1/2">
+					<StatIcon
+						stat={statIcons[column as keyof typeof statIcons]}
+						size={16}
+					/>
+				</span>
 			)}
 			{t(`draft.result.stats.${column}`)}
 		</span>
