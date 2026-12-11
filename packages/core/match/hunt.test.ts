@@ -62,17 +62,20 @@ describe("V12 · hunts", () => {
 		}
 	});
 
-	it("opens the conversion window when the hunters are up in numbers", () => {
-		let opened = 0;
+	it("leave the conversion window as it was (user, 11-12)", () => {
+		let hunts = 0;
 		for (let seed = 0; seed < 60; seed++) {
 			const { events } = games()[seed] as ReturnType<typeof games>[number];
 			let state = createMatch(matchSetup({ seed }));
 			for (const e of events) {
+				const before = state.window;
 				state = applyEvents({ ...state, minute: e.minute }, [e]);
-				if (e.kind === "kill" && state.window?.side === e.side) opened++;
+				if (e.kind !== "kill") continue;
+				hunts++;
+				expect(state.window).toBe(before);
 			}
 		}
-		expect(opened).toBeGreaterThan(0);
+		expect(hunts).toBeGreaterThan(0);
 	});
 
 	it("never happen with every rival down", () => {
