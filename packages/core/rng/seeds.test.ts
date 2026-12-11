@@ -88,6 +88,7 @@ describe("SCOPES", () => {
 			schedule: 9,
 			stageDraw: 10,
 			offers: 11,
+			matchVictim: 12,
 		});
 	});
 });
