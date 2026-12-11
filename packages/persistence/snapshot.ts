@@ -1,13 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { open } from "node:fs/promises";
+import { backup, DatabaseSync } from "node:sqlite";
 import { Worker } from "node:worker_threads";
 
-// #1200: the monthly copy of a career without holding a command back. A copy
+// #1200: copying a career without holding a command back. A copy
 // written in one go (SQLite's `backup()`, synced once at the end) left tens
-// of MB for the disk to write, and the next command's sync waited behind
-// them: half a second on a slow disk. The copy is a snapshot taken by a
-// worker thread on its own read-only connection, so the core's thread never
-// waits for it, written 1 MB at a time with each part synced before the next.
-// The snapshot holds the whole career in memory until it is written.
+// of MB for the disk to write, and the next command's sync waited behind them.
+// Serialize off the core's thread, then write 1 MB at a time, syncing each
+// part before the next. The snapshot holds the career in memory meanwhile.
 
 /** Bytes per write of a copy; each is synced before the next. */
 const PART = 1024 * 1024;
@@ -23,10 +23,8 @@ const PART = 1024 * 1024;
 export const LOCK_TIMEOUT = 5_000;
 
 /**
- * The worker, as a script of its own: it reads the career's file through a
- * read-only connection (WAL lets the core write meanwhile), serializes it
- * and hands the bytes over without copying them. It is evaluated, not a
- * module, so it needs no entry of its own in the app's build.
+ * The worker opens the database read-only, serializes it and transfers the
+ * bytes. It is evaluated, so it needs no entry of its own in the app's build.
  */
 const WORKER = `
 const { parentPort, workerData } = require("node:worker_threads");
@@ -82,3 +80,43 @@ async function writePaced(path: string, bytes: Uint8Array) {
 /** Copies the career at `career` to `path` without holding the core back. */
 export const copyPaced = async (career: string, path: string) =>
 	writePaced(path, await snapshot(career));
+
+/**
+ * Pin the committed WAL view now (#1470). The caller can queue the copy and
+ * must release the reader even if it drops the copy. A lock conflict fails
+ * immediately so this step cannot hold a save waiting for a lock.
+ */
+export function pinCopy(career: string) {
+	const source = new DatabaseSync(career, { readOnly: true, timeout: 0 });
+	const close = () => {
+		if (source.isOpen) source.close();
+	};
+	try {
+		source.exec("BEGIN");
+		// BEGIN is deferred: the first read fixes the WAL view.
+		source.prepare("SELECT id FROM meta").get();
+	} catch (error) {
+		close();
+		throw error;
+	}
+
+	return {
+		write: async (path: string) => {
+			// SQLite's thread-pool backup reads the pinned connection. A named
+			// in-memory database lets the serializer worker open the result
+			// without an intermediate disk write. Keep it open until then.
+			const uri = `file:rift-backup-${randomUUID()}?mode=memory&cache=shared`;
+			const memory = new DatabaseSync(uri);
+			let bytes: Uint8Array;
+			try {
+				await backup(source, uri);
+				close();
+				bytes = await snapshot(uri);
+			} finally {
+				memory.close();
+			}
+			await writePaced(path, bytes);
+		},
+		close,
+	};
+}

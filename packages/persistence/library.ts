@@ -32,7 +32,7 @@ import {
 	unmarkDeleted,
 } from "./leftovers";
 import { inspect, readCareer, readMeta, setMeta } from "./meta";
-import { LOCK_TIMEOUT } from "./snapshot";
+import { LOCK_TIMEOUT, pinCopy } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -248,7 +248,12 @@ export function careerLibrary(
 		gameDate: string,
 	): CareerFile => {
 		opened.add(id);
-		const months = monthlyCopies(backupsOf(id), store, gameDate, onCopyError);
+		const months = monthlyCopies(
+			backupsOf(id),
+			() => pinCopy(fileOf(id)),
+			gameDate,
+			onCopyError,
+		);
 		copying.set(id, months.settled);
 		return {
 			...store,

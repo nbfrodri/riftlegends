@@ -3,7 +3,6 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
-	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -258,13 +257,14 @@ describe("monthly copies (B1)", () => {
 		const errors: unknown[] = [];
 		const copies = monthlyCopies(
 			backups("c1"),
-			{
-				copy: async (path) => {
+			() => ({
+				write: async (path) => {
 					const answer = answers.shift() ?? "ok";
 					if (answer !== "ok") throw answer;
 					await real.copy(path);
 				},
-			},
+				close: () => {},
+			}),
 			"2026-01-02",
 			(error) => errors.push(error),
 		);
