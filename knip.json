@@ -6,7 +6,11 @@
 	"tags": ["-knipignore"],
 	"workspaces": {
 		".": {
-			"entry": ["scripts/session-context.sh", "scripts/merge-locale.mjs"],
+			"entry": [
+				"scripts/session-context.sh",
+				"scripts/merge-locale.mjs",
+				"scripts/dedupe-decisions.mjs"
+			],
 			"vitest": {
 				"config": [
 					"vitest.config.ts",
