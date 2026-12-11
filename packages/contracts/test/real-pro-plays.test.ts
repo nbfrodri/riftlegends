@@ -65,6 +65,12 @@ const file = {
 		[4318, 1643, 801982],
 	],
 	firstInhibitors: { baron: [678, 362, 25], other: [665, 66, 22] },
+	firstInhibitorMinutes: {
+		taken: [1, 10, 31, 70, 88, 122, 105, 124, 131, 134],
+		seconds: [
+			102000, 101000, 100000, 99000, 98000, 96000, 93000, 90000, 86000, 82000,
+		],
+	},
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -141,6 +147,17 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				firstInhibitors: { baron: [1, 2], other: [1, 2, 3] },
+			}),
+		).toThrow();
+	});
+	it("counts the first inhibitors and the seconds played of ten minutes from 20:00 (K19)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				firstInhibitorMinutes: {
+					...file.firstInhibitorMinutes,
+					taken: file.firstInhibitorMinutes.taken.slice(0, 9),
+				},
 			}),
 		).toThrow();
 	});

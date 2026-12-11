@@ -1088,6 +1088,29 @@ test("each team's first inhibitor by players up, with and without the baron's bu
 	});
 });
 
+test("each team's first inhibitor by minute from 20:00 to 29:59, and the seconds played in each (K19)", () => {
+	const plays = proPlays([
+		game({
+			end: 1290,
+			objectives: [
+				// Blue's first at 20:30; its second is not counted.
+				[1230, "inhibitor", 100],
+				[1250, "inhibitor", 100],
+			],
+		}),
+		game({
+			end: 1900,
+			// Red's first at 26:40.
+			objectives: [[1600, "inhibitor", 200]],
+		}),
+	]);
+	expect(plays.firstInhibitorMinutes).toEqual({
+		taken: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+		// The first game ends 30 s into minute 21; the second plays them all.
+		seconds: [120, 90, 60, 60, 60, 60, 60, 60, 60, 60],
+	});
+});
+
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
 	const file = {
 		provenance: {
