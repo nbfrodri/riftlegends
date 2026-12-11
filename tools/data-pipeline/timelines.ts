@@ -18,6 +18,7 @@ import { paceAggregate } from "./timeline-pace.ts";
 import {
 	absences,
 	bp,
+	fightGap,
 	fightsOf,
 	levelAt,
 	percentile,
@@ -315,6 +316,7 @@ function fights(digest: GameDigest) {
 			first: deaths[0]?.[0] ?? 0,
 			last: deaths.at(-1)?.[0] ?? 0,
 			lost,
+			deaths,
 		};
 	});
 }
@@ -362,7 +364,49 @@ export function proPlays(
 		...playsAggregate(games),
 		conversionDelays: [one, two, more],
 		trades: trades(games),
+		...deathPacing(games),
 	};
+}
+
+/** Fight from 14:00 with a winner whose deaths are this far into it. */
+type Order = "first" | "interleaved" | "last";
+
+function orderOf(deaths: GameDigest["deaths"], winner: Team): Order {
+	const winners = deaths.map(([, pid]) => teamOf(pid) === winner);
+	if (winners.lastIndexOf(true) < winners.indexOf(false)) return "first";
+	if (winners.lastIndexOf(false) < winners.indexOf(true)) return "last";
+	return "interleaved";
+}
+
+/**
+ * The order and spacing of a fight's deaths, from 14:00 (#1467). Order: of
+ * the fights where the winner lost players too, by how many the loser lost
+ * (2, 3 and 4 or 5), whether the winner's deaths come first, between the
+ * loser's or last. Spacing: the seconds between one death and the next in
+ * every fight (0 to 15).
+ */
+function deathPacing(games: readonly GameDigest[]) {
+	const orders = [2, 3, 4].map(() => [0, 0, 0]);
+	const gaps = Array.from({ length: fightGap + 1 }, () => 0);
+	const index: Record<Order, number> = { first: 0, interleaved: 1, last: 2 };
+	for (const game of games)
+		for (const fight of fights(game)) {
+			if (fight.first < laningEnd) continue;
+			fight.deaths.forEach(([second], i) => {
+				const before = fight.deaths[i - 1];
+				if (before)
+					gaps[second - before[0]] = (gaps[second - before[0]] ?? 0) + 1;
+			});
+			const most = Math.max(fight.lost[100], fight.lost[200]);
+			const least = Math.min(fight.lost[100], fight.lost[200]);
+			if (least === 0 || least === most || most > 5) continue;
+			const winner: Team = fight.lost[100] < fight.lost[200] ? 100 : 200;
+			const row = orders[Math.min(most, 4) - 2] as number[];
+			const at = index[orderOf(fight.deaths, winner)];
+			row[at] = (row[at] ?? 0) + 1;
+		}
+	const [two = [], three = [], more = []] = orders;
+	return { order: [two, three, more], gaps };
 }
 
 /**

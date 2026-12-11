@@ -27,6 +27,8 @@ const assistSets = z.strictObject(
 
 /** Seconds 1 to 60: index 0 is 1 s. */
 const sixty = z.array(count).length(60);
+/** First, interleaved and last (#1467). */
+const order = z.array(count).length(3);
 
 /**
  * How the pros play the kills and the conversions that the simulation draws
@@ -71,6 +73,14 @@ export const realProPlaysSchema = z.strictObject({
 		z.array(count).length(5),
 		z.array(count).length(6),
 	]),
+	/**
+	 * Of the fights from 14:00 where the winner lost players too, by how many
+	 * the loser lost (2, 3 and 4 or 5): the winner's deaths came first,
+	 * between the loser's or last (#1467).
+	 */
+	order: z.tuple([order, order, order]),
+	/** The seconds between one death and the next in the fights from 14:00 (0 to 15). */
+	gaps: z.array(count).length(16),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;

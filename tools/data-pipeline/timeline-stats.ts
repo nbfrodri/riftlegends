@@ -40,7 +40,7 @@ export function spread(values: number[]) {
 }
 
 /** Deaths separated by at most this many seconds form one fight (K20). */
-const fightGap = 15;
+export const fightGap = 15;
 
 /** A game's deaths grouped into fights, in order; each fight in order too. */
 export function fightsOf(deaths: GameDigest["deaths"]) {
