@@ -7,10 +7,10 @@ import {
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
+import { deathSeconds } from "./timeline-stats.ts";
 import {
 	acquireTimelines,
 	aggregate,
-	deathSeconds,
 	digestTimeline,
 	type GameDigest,
 	serializeTimelines,

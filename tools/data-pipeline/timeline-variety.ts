@@ -1,5 +1,6 @@
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import {
+	absences,
 	bp,
 	fightsOf,
 	levelAt,
@@ -141,9 +142,29 @@ const noSets = (): AssistSets => ({
 	support: {},
 });
 
-/** Adds `kill` to its killer's role under the set of its assistants' roles; an execution does not count. */
-function countAssistSet(sets: AssistSets, [, , killer, assists]: Kill) {
-	if (killer <= 0) return;
+/** A player who died up to this many seconds before a kill can still assist it (the sim's `ASSIST_WINDOW`). */
+const assistWindow = 10;
+
+/** Every teammate of `kill`'s killer could assist it: up, or dead at most `assistWindow` seconds. */
+function fullTeam(game: GameDigest, [second, , killer]: Kill) {
+	const team = teamOf(killer);
+	return !absences(game).some(
+		({ pid, from, to }) =>
+			pid !== killer &&
+			teamOf(pid) === team &&
+			from < second - assistWindow &&
+			to > second,
+	);
+}
+
+/**
+ * Adds `kill` to its killer's role under the set of its assistants' roles,
+ * only if the killer's whole team could assist it (#1396); an execution does
+ * not count.
+ */
+function countAssistSet(sets: AssistSets, game: GameDigest, kill: Kill) {
+	const [, , killer, assists] = kill;
+	if (killer <= 0 || !fullTeam(game, kill)) return;
 	const helped = new Set(assists.map(roleOf));
 	const key = roles.filter((role) => helped.has(role)).join("+") || "none";
 	const mine = sets[roleOf(killer)];
@@ -183,7 +204,7 @@ function singles(
 			if (!kill) continue;
 			from14Zones[pickZone(kill)]++;
 			countKiller(from14Killers, kill);
-			countAssistSet(sets, kill);
+			countAssistSet(sets, game, kill);
 		}
 	}
 	return {
@@ -286,7 +307,7 @@ function gankRoles(games: readonly GameDigest[]) {
 			const zone = zoneOf(kill);
 			if (zone === "lane-top" || zone === "lane-mid" || zone === "lane-bot") {
 				countKiller(killers[zone], kill);
-				countAssistSet(sets[zone], kill);
+				countAssistSet(sets[zone], game, kill);
 			}
 		}
 	return { killers, sets };
@@ -305,7 +326,7 @@ function fightRoles(games: readonly GameDigest[]) {
 				);
 				if (!kill) continue;
 				countKiller(killers, kill);
-				countAssistSet(sets, kill);
+				countAssistSet(sets, game, kill);
 			}
 		}
 	return { killers, sets };

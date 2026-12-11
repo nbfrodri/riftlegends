@@ -2,10 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
-import {
-	respawnTime,
-	coreRules as rules,
-} from "../../packages/core/pipeline.ts";
+import { coreRules as rules } from "../../packages/core/pipeline.ts";
 import {
 	type Client,
 	type ClientOptions,
@@ -18,6 +15,7 @@ import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
+	absences,
 	bp,
 	fightsOf,
 	levelAt,
@@ -298,20 +296,6 @@ export function digestTimeline(raw: unknown): GameDigest {
 	digest.objectives.sort(byTime);
 	for (const list of digest.levels) list.sort((a, b) => a - b);
 	return digest;
-}
-
-/** Seconds a player stays dead at `level` when dying at game second `second`: the simulation's own death timer (#654). */
-export function deathSeconds(level: number, second: number) {
-	return respawnTime(rules.deathTimer, level, second) - second;
-}
-
-/** `[death, respawn)` of every death. */
-function absences(digest: GameDigest) {
-	return digest.deaths.map(([second, pid]) => ({
-		pid,
-		from: second,
-		to: second + deathSeconds(levelAt(digest, pid, second), second),
-	}));
 }
 
 const conversionWindow = 60;
