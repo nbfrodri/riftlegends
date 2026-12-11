@@ -299,31 +299,43 @@ test("K66: plates per game and per 100 games in 5-minute spans", () => {
 
 test("fight killers and assistants: who scores and assists the kills of moments with two or more deaths from 14:00", () => {
 	const games = [
-		withKills([
-			// A fight before 14:00 does not count.
-			[300, 1, 7, [], ...topLane, 0],
-			[305, 6, 2, [], ...topLane, 0],
-			// A fight at 15:00: red's mid (8) and ADC (9) kill, blue's top (1) trades back.
-			[900, 1, 8, [7], ...midLane, 0],
-			[905, 2, 9, [10, 8], ...midLane, 0],
-			[910, 8, 1, [], ...midLane, 0],
-			// An execution in the same fight: no killer, and its assistants do not count.
-			[915, 3, 0, [6], ...midLane, 0],
-			// A lone pick does not count either.
-			[1200, 4, 7, [], ...botLane, 0],
-		]),
+		withKills(
+			[
+				// A fight before 14:00 does not count.
+				[300, 1, 7, [], ...topLane, 0],
+				[305, 6, 2, [], ...topLane, 0],
+				// A fight at 15:00: red's jungler (7) opens on blue's ADC (4, level 18),
+				// red's mid (8) and ADC (9) kill, blue's top (1) trades back.
+				[895, 4, 7, [], ...midLane, 0],
+				[900, 1, 8, [7], ...midLane, 0],
+				[905, 2, 9, [10, 8], ...midLane, 0],
+				[910, 8, 1, [], ...midLane, 0],
+				// An execution in the same fight: no killer, and its assistants do not count.
+				[915, 3, 0, [6], ...midLane, 0],
+				// A lone pick does not count either.
+				[1200, 4, 7, [], ...botLane, 0],
+			],
+			{
+				// Blue's ADC is level 18: he stays dead long after the fight.
+				levels: levelled.map((ups, index) =>
+					index === 3 ? Array.from({ length: 17 }, () => 1) : ups,
+				),
+			},
+		),
 	];
 	expect(varietyAggregate(games).fightKillers).toEqual({
 		top: 1,
-		jungle: 0,
+		jungle: 1,
 		mid: 1,
 		bot: 1,
 		support: 0,
 	});
-	// Who assisted together, by the killer's role; the execution does not count.
+	// Who assisted together, by the killer's role, only in kills where all four
+	// teammates could assist (up, or dead at most 10 s): blue's top (1) kills
+	// with his ADC dead 15 s, so his kill is out. The execution does not count.
 	expect(varietyAggregate(games).assistSets.fight).toEqual({
-		top: { none: 1 },
-		jungle: {},
+		top: {},
+		jungle: { none: 1 },
 		mid: { jungle: 1 },
 		bot: { "mid+support": 1 },
 		support: {},
