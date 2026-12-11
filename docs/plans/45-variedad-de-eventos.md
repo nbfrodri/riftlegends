@@ -441,6 +441,12 @@ Issues «Tarea de plan» del 10-12, milestone «Fase 3.5 — Simulación por com
 | 6 | [#1399](https://github.com/nbfrodri/riftlegends/issues/1399) invasiones (E5) | `area:match` | V15, V19, K69 | #1398 |
 | 7 | [#1400](https://github.com/nbfrodri/riftlegends/issues/1400) roams (E6) | `area:match` | V16, V19, K70, K71 | #1399 |
 | 8 | [#1401](https://github.com/nbfrodri/riftlegends/issues/1401) marcas del minimapa | `area:ui` | V22 | En paralelo, desde #1396 |
+| 9 | [#1471](https://github.com/nbfrodri/riftlegends/issues/1471) bajas por equipo (K47 jungla, K25) | `area:match` | K47 y K25 sin fallo esperado | #1400 |
+| 10 | [#1472](https://github.com/nbfrodri/riftlegends/issues/1472) cuota de bajas por tipo (K6–K7) | `area:match` | K6–K7 del jungla asesino y del mid tanque sin fallo esperado | #1400 |
+| 11 | [#1473](https://github.com/nbfrodri/riftlegends/issues/1473) presión K30 y K31 | `area:match` | K30 y K31 sin fallo esperado | #1400 |
+| 12 | [#1474](https://github.com/nbfrodri/riftlegends/issues/1474) segundos inhibidores | `area:match` | Inhibidores por partida a 4 errores estándar del pro | #1400 |
+
+**Fallos esperados de E1–E2** (usuario, 11-12): E1, E2, #1465 y #1467 van en un PR y dejan 9 bandas fuera, cada una con su issue: K47 mediana del jungla (campeones reales) y K25 (real), #1471; K6–K7 del jungla asesino y del mid tanque, #1472; K6 top P90 y participación P10 y K8 del pool control, #1255; K30 y K31, #1473. El tope sube de 19 a 25 ([inventario](../audits/2026-12-09-fallos-esperados.md)).
 
 #356 se cerró en el triaje del 11-12, sustituido por #1396 a #1399. #1040 (V20) pasó a #1267, en la Fase 7, por el mismo triaje. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
 
