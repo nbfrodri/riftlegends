@@ -138,7 +138,8 @@ describe("K30 · individual pressure (#767)", () => {
 		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
 	);
 
-	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+	// 0.5 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
+	it.fails("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
@@ -226,7 +227,8 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	it("K31 · his team wins 1–5 pp more (estimated)", () => {
+	// 0.83 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
+	it.fails("K31 · his team wins 1–5 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
@@ -447,13 +449,15 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
-			// Since #1197 and #410 the real pool reaches it, at its edge (90.1 %
-			// of 4,000 games); the pools of fictional champions stay at 88 %.
+			// The pools of fictional champions stay at 88 % (#540). The real pool
+			// reached it at its edge (90.1 % of 4,000 games, #1197 and #410); since
+			// #1396 and #1467 it makes fewer kills and gives 84 %: expected to fail
+			// until #1471 (user, 11-12).
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
 				{ min: 0.9 },
-				pool === "real" ? "holds" : "misses",
+				pool === "real" ? "misses" : "misses",
 			);
 			band(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
@@ -789,19 +793,27 @@ describe.each(POOLS)(
 			"holds",
 		);
 
-		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
-			const teams = even.flatMap((g) => g.teams);
-			const means = ROLES.map((role) => {
-				const mean =
-					teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
-					teams.length;
-				expect.soft(mean, role).toBeGreaterThanOrEqual(56);
-				expect.soft(mean, role).toBeLessThanOrEqual(64);
-				return mean;
-			});
-			const ordered = sorted(means);
-			expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(5);
-		});
+		// The control pool's carry tops (#1255) open the gap to 5.47 since #1396
+		// and #1467: expected to fail until #1255 (user, 11-12).
+		const k8: Status = pool === "control" ? "misses" : "holds";
+		(k8 === "misses" ? it.fails : it)(
+			"K8 · role rating means are 56–64 and at most 5 points apart",
+			() => {
+				const teams = even.flatMap((g) => g.teams);
+				const means = ROLES.map((role) => {
+					const mean =
+						teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
+						teams.length;
+					expect.soft(mean, role).toBeGreaterThanOrEqual(56);
+					expect.soft(mean, role).toBeLessThanOrEqual(64);
+					return mean;
+				});
+				const ordered = sorted(means);
+				expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(
+					5,
+				);
+			},
+		);
 
 		it("K17 · vision score per 30 min: mean within 8 % of the pro one, P10–P90 inside the pro range", () => {
 			const teams = even.flatMap((g) => g.teams);
@@ -1107,8 +1119,13 @@ describe.each(POOLS)(
 						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
 						// (#326): its top kill share mean and P10 miss the role's band until
 						// #1255. The pools with real champions judge kills by kind below.
+						// Since #1396 and #1467 its kill share P90 (7.15) and its
+						// participation P10 (10.2, 4,000 games) miss too: same cause,
+						// same issue (user, 11-12).
 						const carryTop =
-							pool === "control" && role === "top" && !assists && i !== 2;
+							pool === "control" &&
+							role === "top" &&
+							(!assists || stat === "P10");
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1235,12 +1252,19 @@ describe.each(POOLS)(
 						const shares = own.flatMap((l) =>
 							l.killShare === null ? [] : [l.killShare],
 						);
+						// The jungle assassin and the mid tank of the real-champions pool
+						// land 3.54 and 3.55 pp off since #1396 and #1467: expected to
+						// fail until #1472 (user, 11-12).
+						const offKind =
+							pool === "real-champions" &&
+							((role === "jungle" && kind === "assassin") ||
+								(role === "mid" && kind === "tank"));
 						if (shares.length >= 100)
 							bandTest(
 								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
 								() => gap(mean(shares), pro.kill / 100),
 								{ max: 3.5 },
-								"holds",
+								offKind ? "misses" : "holds",
 							);
 						if (own.length < 100) continue;
 						bandTest(
@@ -1305,13 +1329,21 @@ describe.each(POOLS)(
 						// user (10-12). It gives 10.8 % there, so the new victims move
 						// the top's damage: expected to fail until #1403 (user, 10-12).
 						const large = pool === "real" && role === "top" && name === "P10";
+						// Since #1396 and #1467 the teams of the real-champions pool make
+						// 12.9 kills a game (pro 14.1) and the jungle's median damage per
+						// minute falls 6.1 % short: expected to fail until #1471 (user,
+						// 11-12).
+						const shortJungle =
+							pool === "real-champions" &&
+							role === "jungle" &&
+							name === "median";
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
 							() =>
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							large ? "misses" : "holds",
+							large ? "misses" : shortJungle ? "misses" : "holds",
 						);
 					});
 			},
