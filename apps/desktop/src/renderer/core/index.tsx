@@ -127,14 +127,16 @@ export function useCoreQueries<K extends QueryKind>(
 }
 
 /**
- * Reads a view of the core. It is fetched again only when a fact for which
- * `affectedBy` is true arrives (plan 04, R2).
+ * Reads a view of the core. It is fetched again when a fact for which
+ * `affectedBy` is true arrives (plan 04, R2), and every `pollWhile` ms while
+ * it says so of the view, for what the core does after it answers (#1367).
  */
 export function useCoreQuery<K extends QueryKind>(
 	query: CoreQueryOf<K>,
 	options: {
 		affectedBy: (fact: CoreFact) => boolean;
 		enabled?: boolean;
+		pollWhile?: (view: QueryViews[K] | undefined) => number | false;
 	},
 ) {
 	const core = useCore();
@@ -153,6 +155,7 @@ export function useCoreQuery<K extends QueryKind>(
 			return result.view as QueryViews[K];
 		},
 		enabled: options.enabled ?? true,
+		refetchInterval: (state) => options.pollWhile?.(state.state.data) ?? false,
 	});
 }
 
