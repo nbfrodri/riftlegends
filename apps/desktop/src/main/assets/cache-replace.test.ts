@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 import { networkError, useCacheFixture } from "./cache-test-kit";
 import { serveAsset } from "./protocol";
@@ -9,7 +9,7 @@ vi.mock("node:fs/promises", async (original) => {
 	function step(path: unknown) {
 		if (
 			cut.target &&
-			(path === cut.target || path === cut.target + ".previous") &&
+			(path === cut.target || path === `${cut.target}.previous`) &&
 			++cut.step === cut.after
 		)
 			throw new Error("Power cut");
@@ -63,4 +63,29 @@ describe("replacing the active catalog", () => {
 			expect(cut.step).toBe(after);
 		},
 	);
+
+	it("the next update removes the folder a cut replacement left behind", async () => {
+		await t.create().sync();
+		const path = t.source(t.version, "manifest.json");
+		const manifest = JSON.parse(await readFile(path, "utf8"));
+		delete manifest.tiles;
+		await writeFile(path, JSON.stringify(manifest));
+		// Cut once the new folder is in place, before the old one is deleted.
+		Object.assign(cut, { target: t.source(t.version), step: 0, after: 3 });
+		try {
+			await t.create().sync();
+		} finally {
+			cut.target = "";
+		}
+		expect(await readdir(t.source())).toContain(`${t.version}.previous`);
+		t.versionsList = ["16.24.1", "16.23.1"];
+		expect(await t.create().sync()).toEqual({
+			state: "ready",
+			version: "16.24",
+		});
+		expect((await readdir(t.source())).sort()).toEqual([
+			"16.24",
+			"current.json",
+		]);
+	});
 });

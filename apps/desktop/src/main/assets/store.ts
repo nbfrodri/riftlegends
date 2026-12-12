@@ -583,9 +583,10 @@ export async function pruneVersions(
 	current: string,
 ): Promise<void> {
 	for (const entry of await readdir(root, { withFileTypes: true })) {
-		const version = entry.name.startsWith("staging-")
-			? entry.name.slice(8)
-			: entry.name;
+		// Staging folders, and the old copy a cut replacement left behind (#1361).
+		const version = entry.name
+			.replace(/^staging-/, "")
+			.replace(/\.previous$/, "");
 		if (entry.isDirectory() && isVersion(version) && entry.name !== current) {
 			await rm(join(root, entry.name), { recursive: true, force: true });
 		}
