@@ -2,6 +2,7 @@ import {
 	championAssetClassesSchema,
 	championAssetIdSchema,
 	championCatalogSchema,
+	championUltimateNamesSchema,
 	type LocalizedChampionAsset,
 	localizedChampionAssetSchema,
 	localizedChampionCatalogSchema,
@@ -373,4 +374,38 @@ export function mergeChampionCatalogs(
 			};
 		}),
 	);
+}
+
+/** The cached ultimate names (#1288): a file of its own beside the catalog. */
+export const ultimateNamesPath = "catalog/ultimates.json";
+
+/**
+ * One champion's game data in Spanish, read only for its ultimate's name
+ * (#1288). The English name comes from the file of the art (`default`).
+ */
+export function spanishChampionDataFile(
+	version: string,
+	champion: Pick<LocalizedChampionAsset, "key">,
+): AssetFile {
+	return {
+		path: `upstream/champions/es/${champion.key}.json`,
+		url: new URL(
+			`/${version}/${gameData}/${championLocales.es}/v1/champions/${champion.key}.json`,
+			communityDragon,
+		),
+		limit: maxChampionDataBytes,
+	};
+}
+
+/** The R spell's name in the champion's untrusted game data, or undefined. */
+export function ultimateName(
+	champion: Pick<LocalizedChampionAsset, "key">,
+	data: unknown,
+): string | undefined {
+	if (!isRecord(data) || data.id !== champion.key) return undefined;
+	const spell = Array.isArray(data.spells)
+		? data.spells.find((entry) => isRecord(entry) && entry.spellKey === "r")
+		: undefined;
+	const name = isRecord(spell) ? spell.name : undefined;
+	return championUltimateNamesSchema.shape.en.safeParse(name).data;
 }

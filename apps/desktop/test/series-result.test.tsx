@@ -1,5 +1,11 @@
 import type { SeriesOptions, SeriesSummary } from "@rift-legends/contracts";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { GameResult } from "../src/renderer/draft/result-data";
@@ -441,6 +447,75 @@ test("the damage block and the table give each player's DPM", async () => {
 	expect(table.getByText("1,154")).toBeTruthy();
 });
 
+// #1370 review: the label of a numeric column sits at the centre of its values;
+// its icon hangs out to the side instead of pushing the text off-centre.
+test("all stats centres every numeric header and value, with the icons out of the text's way", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "All stats" }));
+	const table = await screen.findByRole("table", { name: "Map 1 stats" });
+	const heads = [...table.querySelectorAll("th[scope=col]")];
+	expect(heads.length).toBeGreaterThan(0);
+	for (const head of heads) {
+		expect(head.className).toMatch(/\btext-center\b/);
+		// The vision column is its icon alone, centred on its own.
+		if (head.querySelector(".sr-only")) continue;
+		for (const icon of head.querySelectorAll("svg, img"))
+			expect(icon.parentElement?.className, `${head.textContent} icon`).toMatch(
+				/\babsolute\b/,
+			);
+	}
+	const row = table.querySelector("tbody tr:nth-child(2)");
+	const cells = [...(row?.querySelectorAll("td") ?? [])];
+	expect(cells.length).toBeGreaterThan(8);
+	for (const cell of cells) expect(cell.className).toMatch(/\btext-center\b/);
+});
+
+test("all stats shows each player's final level and generic items, with no invented legacy values", async () => {
+	const base = tuned();
+	const game: GameResult = {
+		...base,
+		lines: base.lines.map((line) =>
+			line.player === "f-top"
+				? { ...line, level: 17, items: ["fighter", "boots"] }
+				: line.player === "s-top"
+					? { ...line, level: 15, items: ["tank", "boots", "magicResist"] }
+					: line,
+		),
+	};
+	await renderInLocale(
+		<GameReport game={game} summary={summary} showWinner />,
+		"es-ES",
+	);
+	fireEvent.click(
+		screen.getByRole("button", { name: "Todas las estadísticas" }),
+	);
+	const table = within(
+		await screen.findByRole("table", { name: "Estadísticas del mapa 1" }),
+	);
+	const player = (handle: string) => {
+		const row = table
+			.getByRole("rowheader", { name: new RegExp(handle) })
+			.closest("tr");
+		if (!row) throw new Error("missing player row");
+		return within(row);
+	};
+
+	expect(player("Forgetop").getByText("Nv. 17")).toBeTruthy();
+	expect(
+		player("Forgetop").getByRole("img", { name: "Luchador" }),
+	).toBeTruthy();
+	expect(player("Shoaltop").getByText("Nv. 15")).toBeTruthy();
+	expect(
+		player("Shoaltop").getByRole("img", { name: "Resistencia mágica" }),
+	).toBeTruthy();
+	expect(
+		player("Forgemid").queryByRole("group", { name: /objetos/i }),
+	).toBeNull();
+	expect(player("Forgemid").queryByText(/^Nv\./)).toBeNull();
+});
+
 // #1174: CS and CS per minute of each player, as the broadcasts show them.
 test.each([
 	["en-US", "All stats", "Map 1 stats", ["8.5", "1.1"]],
@@ -798,6 +873,35 @@ test.each([
 	},
 );
 
+// #1202 review: the summary header shows only the logos; the name stays for
+// screen readers and in the logo's Caja tooltip.
+test("the team summary header shows each team's logo without its name", async () => {
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const table = within(screen.getByRole("table", { name: "Team summary" }));
+	const heads = table.getAllByRole("columnheader");
+	expect(heads.map((head) => head.textContent)).toEqual(["Forge", "Shoal"]);
+	for (const [head, name] of [
+		[heads[0], "Forge"],
+		[heads[1], "Shoal"],
+	] as const) {
+		if (!head) throw new Error("missing header");
+		const walker = document.createTreeWalker(head, NodeFilter.SHOW_TEXT);
+		const visible: string[] = [];
+		for (let node = walker.nextNode(); node; node = walker.nextNode())
+			if (node.textContent?.trim() && !node.parentElement?.closest(".sr-only"))
+				visible.push(node.textContent);
+		expect(visible, `${name} has no visible text`).toEqual([]);
+		expect(head?.querySelector(".sr-only")?.textContent).toBe(name);
+		expect(
+			head?.querySelector<HTMLElement>("[data-crest]")?.dataset.tooltip,
+		).toBe(name);
+	}
+	// The player subheaders below keep their team names.
+	expect(screen.getAllByText("Forge").length).toBeGreaterThan(1);
+});
+
 // Review of #1152: each team's logo and name sit centred over its own column of
 // values (jsdom has no layout; the results-fit E2E measures the centres).
 test("the team summary centres each team's header and its values in their column", async () => {
@@ -813,4 +917,36 @@ test("the team summary centres each team's header and its values in their column
 	const row = table.getByRole("row", { name: /Kills/ });
 	for (const cell of within(row).getAllByRole("cell"))
 		expect(cell.className).toMatch(/\btext-center\b/);
+});
+
+// #1202 review: «All stats» also closes on a click outside it, like Escape and
+// Close, and focus returns to its button.
+test("All stats closes on a click on the backdrop and gives focus back to its button", async () => {
+	// Base UI gives focus back after an outside press only where `focus()`
+	// reads `preventScroll`, as Chromium does; jsdom's ignores it.
+	const focus = HTMLElement.prototype.focus;
+	const spy = vi
+		.spyOn(HTMLElement.prototype, "focus")
+		.mockImplementation(function (this: HTMLElement, options) {
+			void options?.preventScroll;
+			focus.call(this, options);
+		});
+	const user = userEvent.setup();
+	await renderInLocale(
+		<GameReport game={tuned()} summary={summary} showWinner />,
+	);
+	const trigger = screen.getByRole("button", { name: "All stats" });
+	await user.click(trigger);
+	const dialog = await screen.findByRole("dialog", { name: "All stats" });
+	expect(dialog).toBeTruthy();
+	const backdrop = document.querySelector<HTMLElement>(
+		"[data-slot=dialog-backdrop]",
+	);
+	if (!backdrop) throw new Error("missing backdrop");
+	await user.click(backdrop);
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog", { name: "All stats" })).toBeNull(),
+	);
+	await waitFor(() => expect(document.activeElement).toBe(trigger));
+	spy.mockRestore();
 });
