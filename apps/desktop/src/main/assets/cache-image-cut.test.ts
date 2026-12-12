@@ -13,7 +13,7 @@ describe("image sync after a power cut", () => {
 		["teams", syncTeamLogos],
 		["leagues", syncLeagueLogos],
 	] as const)(
-		"reuses completed %s images after a cut before the manifest is written",
+		"a %s sync cut halfway does not download again the images it already finished",
 		async (folder, sync) => {
 			const root = join(t.profile, "live");
 			const restart = join(t.profile, "restart");

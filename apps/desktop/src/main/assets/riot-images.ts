@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { rm } from "node:fs/promises";
 import { maxRiotImageBytes, sniffImageMime } from "@rift-legends/contracts";
 import { type AssetFile, isRecord } from "./catalog";
 import {
@@ -213,13 +212,6 @@ export function createRiotImageCache(
 				}
 				entries.delete(source.id);
 				try {
-					const destination = await cachePath(root, asset.path, true);
-					for (const stale of [
-						destination,
-						`${destination}.part`,
-						`${destination}.part.json`,
-					])
-						await rm(stale, { force: true });
 					const digest = await downloadFile(root, asset, transport);
 					entries.set(source.id, { ...digest, path: asset.path });
 				} catch (error) {
