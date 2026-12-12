@@ -63,7 +63,7 @@ const champions = ROLES.flatMap((role) => [
 				: c,
 );
 
-async function renderPools(onSelect = vi.fn()) {
+async function renderPools(onSelect = vi.fn(), locale = "en-US") {
 	await renderInLocale(
 		<PlayerPools
 			teams={teams}
@@ -71,6 +71,7 @@ async function renderPools(onSelect = vi.fn()) {
 			selected="jungle-a"
 			onSelect={onSelect}
 		/>,
+		locale,
 	);
 	return onSelect;
 }
@@ -97,6 +98,35 @@ describe("pools tab (#868)", () => {
 		expect(
 			screen.getAllByRole("columnheader").map((cell) => cell.textContent),
 		).toEqual(["Player", "Mains", "Secondary", "Player", "Mains", "Secondary"]);
+	});
+
+	test.each([
+		["en-US", "Secondary"],
+		["es-ES", "Secundarios"],
+	])("labels champion columns directly in %s", async (locale, secondaries) => {
+		await renderPools(vi.fn(), locale);
+		for (const table of screen.getAllByRole("table")) {
+			for (const name of ["Mains", secondaries]) {
+				const header = within(table).getByRole("columnheader", { name });
+				expect(header.closest(".sr-only")).toBeNull();
+				expect(
+					within(table.parentElement as HTMLElement).getAllByText(name),
+				).toEqual([header]);
+			}
+			const [top] = within(table).getAllByRole("rowheader");
+			const cells = within(top?.closest("tr") as HTMLElement).getAllByRole(
+				"cell",
+			);
+			expect(
+				cells.map(
+					(cell) => within(cell).getByRole("button").dataset.cardChampion,
+				),
+			).toEqual(["top-a", "top-b"]);
+			const backgrounds = cells.map((cell) =>
+				[...cell.classList].filter((token) => token.startsWith("bg-")),
+			);
+			expect(backgrounds[0]).toEqual(backgrounds[1]);
+		}
 	});
 
 	test("shows mains and secondary champions as portraits with their mastery, never the weak ones", async () => {
