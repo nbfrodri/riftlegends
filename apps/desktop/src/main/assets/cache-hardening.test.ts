@@ -97,25 +97,25 @@ describe("main asset cache hardening", () => {
 	});
 
 	it("D1 cancels a stalled request when its deadline expires", async () => {
-		const timeout = vi.spyOn(AbortSignal, "timeout");
+		// Only the deadline's timer is on the fake clock; file I/O stays real.
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 		try {
-			// Shorten the deadline while leaving real filesystem I/O alone.
-			timeout.mockImplementation((ms) => {
-				expect(ms).toBe(15_000);
-				const controller = new AbortController();
-				setTimeout(() => controller.abort(new Error("Deadline expired")), 1);
-				return controller.signal;
-			});
-			t.override = async (_url, _headers, signal) =>
-				new Promise((_resolve, reject) => {
+			t.override = async (_url, _headers, signal) => {
+				const stalled = new Promise<never>((_resolve, reject) => {
 					signal.addEventListener("abort", () => reject(signal.reason), {
 						once: true,
 					});
 				});
+				vi.advanceTimersByTime(14_999);
+				expect(signal.aborted).toBe(false);
+				vi.advanceTimersByTime(1);
+				expect(signal.aborted).toBe(true);
+				return stalled;
+			};
 			expect(await create().sync()).toEqual({ state: "missing" });
-			expect(timeout).toHaveBeenCalledOnce();
+			expect(t.requests).toHaveLength(1);
 		} finally {
-			timeout.mockRestore();
+			vi.useRealTimers();
 		}
 	});
 

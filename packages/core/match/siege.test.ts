@@ -24,66 +24,71 @@ import {
 // objective (stream 41), and give their lane priority over the pit next to
 // it for the rest of the next minute.
 
-// 120 games in four parts of 30, each played by its own test: one test of
-// 120 took 3.4 s idle and went past 5 s with the CPU busy.
+// 120 games in four parts of 30. Each test reads only its own part, so no
+// test plays the whole sample: one test of 120 games took 3.4 s idle and went
+// past 5 s with the CPU busy.
 const PARTS = [0, 1, 2, 3];
+const PART = 30;
 const parts = PARTS.map((part) =>
 	lazy(() =>
-		Array.from({ length: 30 }, (_, index) => {
-			const seed = part * 30 + index;
-			return { seed, ...playMatch(matchSetup({ seed }), MATCH_CONTESTS) };
-		}),
+		Array.from({ length: PART }, (_, index) =>
+			playMatch(matchSetup({ seed: part * PART + index }), MATCH_CONTESTS),
+		),
 	),
 );
-const games = () => parts.flatMap((part) => part());
+const gamesOf = (part: number) => parts[part]?.() ?? [];
 const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
 
-it.each(PARTS)("plays the sample games (part %i)", (part) => {
-	expect(parts[part]?.()).toHaveLength(30);
-});
-
 describe("V13 · sieges", () => {
-	it("come from 14:00 and take one to four plates of a lane tower, paid 120 each, with a cause", () => {
-		let sieges = 0;
-		for (const { events } of games()) {
-			for (const e of events) {
-				if (e.kind !== "siege") continue;
-				sieges++;
-				expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(14 * 60);
-				expect(LANES).toContain(laneOf(e.zone));
-				expect([1, 2, 3]).toContain(e.tier);
-				const taken = e.plates?.[e.side] ?? 0;
-				expect(taken).toBeGreaterThanOrEqual(1);
-				expect(taken).toBeLessThanOrEqual(4);
-				expect(e.plates?.[other(e.side)]).toBe(0);
-				expect(e.gold[e.side]).toBe(taken * 120);
-				expect(e.kills).toHaveLength(0);
-				expect(e.causes.some((c) => c.points !== 0)).toBe(true);
+	it.each(PARTS)(
+		"come from 14:00 and take one to four plates of a lane tower, paid 120 each, with a cause (part %i)",
+		(part) => {
+			let sieges = 0;
+			for (const { events } of gamesOf(part)) {
+				for (const e of events) {
+					if (e.kind !== "siege") continue;
+					sieges++;
+					expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(
+						14 * 60,
+					);
+					expect(LANES).toContain(laneOf(e.zone));
+					expect([1, 2, 3]).toContain(e.tier);
+					const taken = e.plates?.[e.side] ?? 0;
+					expect(taken).toBeGreaterThanOrEqual(1);
+					expect(taken).toBeLessThanOrEqual(4);
+					expect(e.plates?.[other(e.side)]).toBe(0);
+					expect(e.gold[e.side]).toBe(taken * 120);
+					expect(e.kills).toHaveLength(0);
+					expect(e.causes.some((c) => c.points !== 0)).toBe(true);
+				}
 			}
-		}
-		expect(sieges).toBeGreaterThan(400);
-	});
+			expect(sieges).toBeGreaterThan(100);
+		},
+	);
 
-	it("leave each tower at least its last plate, which falls with it", () => {
-		for (const { events } of games()) {
-			// A push takes its lanes at once, so a tower may fall later in the
-			// minute than a siege of the next one: count by tier.
-			const taken = new Map<string, number>();
-			for (const e of events) {
-				if (e.kind !== "siege" && e.kind !== "tower") continue;
-				if (e.tier === undefined || e.tier > 3) continue;
-				const key = `${e.side}-${e.zone}-${e.tier}`;
-				const plates = e.plates?.[e.side] ?? 0;
-				const total = (taken.get(key) ?? 0) + plates;
-				taken.set(key, total);
-				if (e.kind === "siege") expect(total).toBeLessThanOrEqual(4);
+	it.each(PARTS)(
+		"leave each tower at least its last plate, which falls with it (part %i)",
+		(part) => {
+			for (const { events } of gamesOf(part)) {
+				// A push takes its lanes at once, so a tower may fall later in the
+				// minute than a siege of the next one: count by tier.
+				const taken = new Map<string, number>();
+				for (const e of events) {
+					if (e.kind !== "siege" && e.kind !== "tower") continue;
+					if (e.tier === undefined || e.tier > 3) continue;
+					const key = `${e.side}-${e.zone}-${e.tier}`;
+					const plates = e.plates?.[e.side] ?? 0;
+					const total = (taken.get(key) ?? 0) + plates;
+					taken.set(key, total);
+					if (e.kind === "siege") expect(total).toBeLessThanOrEqual(4);
+				}
 			}
-		}
-	});
+		},
+	);
 
-	it("vary in number between games", () => {
+	it.each(PARTS)("vary in number between games (part %i)", (part) => {
 		const counts = new Set(
-			games().map(
+			gamesOf(part).map(
 				({ events }) => events.filter((e) => e.kind === "siege").length,
 			),
 		);

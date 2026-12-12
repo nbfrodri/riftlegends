@@ -130,6 +130,10 @@ describe("music settings (#835)", () => {
 			"Menu Music",
 			"Peace At Last (Loop)",
 			"Menu Loops (euro)",
+			"Space City",
+			"Hyperton",
+			"Synth Wave",
+			"Retroracing Menu (Synthwave)",
 		]);
 	});
 

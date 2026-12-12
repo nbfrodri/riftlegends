@@ -179,7 +179,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 | `facts` | `position` (clave primaria), `type` y el hecho con los bytes de `encodeFact` |
 | `state` | Una fila: posición, estado serializado y último comando (`expectedPosition`, clave y hechos) para el reintento |
 | `series` | Una fila por registro de serie (id y registro), escrita al jugarse la serie; el estado guarda solo su orden (#727) |
-| `projections_*` | Palmarés, estadísticas y head-to-head; se rehacen desde `facts` |
+| `projections_*` | Palmarés, sumas de estadísticas de jugadores y equipos, head-to-head y trayectoria; se rehacen desde `facts` |
 
 - **Flujo de un comando:** dispatcher puro, después `BEGIN IMMEDIATE`, hechos, estado, `COMMIT` y por último la respuesta. Si la escritura falla, la sesión en memoria vuelve al estado anterior.
 - **Estado:** guardarlo entero en cada comando no cabía en 50 ms: al final del año eran 5,9 MB y 96 ms en el p95 ([medidas](#7-medidas-720)). Desde #727, los registros de las series, que son la mayor parte, van a la tabla `series` y se escriben solo al jugarse; el estado guarda la temporada sin el contenido ni los registros, y la serie del usuario sin su contenido. Al leerlo, la carrera pone su copia del contenido.
@@ -216,6 +216,8 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - **Copias, exportar e importar:** la copia mensual y la exportación las llevan tal cual. Al importar no se comparan con el esquema ni se fían: se borran en la copia ya comprobada y se rehacen al abrirla.
 - Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
 - **Lecturas selectivas (#1166):** `career.headToHead`, `career.playerRecords` y `career.trajectory` leen solo sus filas (`store.headToHead`, `store.playerStats`, `store.trajectoryRows`), con `WHERE` por año y equipos o por jugador. Índice `projections_players_by_player` (la caché, sin migración: `PROJECTIONS_VERSION` pasa a 3 y se rehacen al abrir). Antes cada consulta leía y validaba las cuatro tablas enteras.
+- **Estadísticas pro (plan 42, E5, #1333):** `projections_players` guarda las sumas `StatSums` por (año, competición, jugador, rol, campeón), más `participation` y `rating`; `projections_teams`, nueva, las `TeamStatSums` por (año, competición, equipo). El pliegue de cada `match.ended` está en `packages/core/stats/sums.ts`. El rol sale de la posición en `players` (azul en orden de rol, después rojo). Cada game cuenta en la competición del `competition.seriesRecorded` que lo sigue: hasta entonces sus sumas esperan en el contexto (`pending`), así que da igual cómo se corten los comandos. Una fuente nueva de games (scrims, plan 20) tiene que registrar su propia serie o filtrarse en el pliegue. Un `match.ended` antiguo suma lo básico, pero no el detalle (`detailedGames`, línea, CS). El pliegue no estima nada: los guardianes de un game simulado los estima la simulación desde la visión y los escribe en `match.ended` (#1374). Una línea sin guardianes no suma muestra (`wardGames`), así que se ve «—», nunca 0. Sin las diez líneas, el game no da rol ni marcas de línea. `PROJECTIONS_VERSION` pasa a 4 y las tablas se rehacen al abrir; un test fija sus columnas junto a la versión, para que cambiar una obligue a subirla.
+  - Medido el 10-12 con la carrera real del bench (T1, semilla 9), en el portátil con carga 7–14: 6.623 filas de jugador (0,73 MB más 0,25 MB del índice por jugador) y 96 de equipo (4 KB) por año. Las dos tablas son `WITHOUT ROWID`: ahorran el índice de la clave (≈ 17 % del espacio de jugadores). Rehacer las proyecciones de un año al abrir (12-12, mismo portátil con carga ≈ 1,5, carrera de `measureCareer`): 236 ms de mediana (leer los hechos, 62 ms; plegar, ≈ 120 ms), frente a 107 ms en `main` sin las sumas pro. El p95 de guardar un comando (`season-size.bench`) sube ≈ 1 ms: de 17,5–25,5 a 18,4–26,3 ms según el tipo de comando.
 
 ## 4. Entregables
 
@@ -308,7 +310,7 @@ El usuario acepta las seis recomendaciones.
 
 ## 7. Medidas (#720)
 
-Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false` (unos 75 s con la carrera; `--silent=false` muestra las cifras). Desde #1161 los corre solos el workflow `bench.yml`, cada semana.
+Una temporada real IA contra IA (semilla 9, seis ligas, First Stand, MSI y Worlds, `SIM_VERSION` 22), escrita como la guardaría la carrera: un `BEGIN IMMEDIATE` por comando con sus hechos y el estado entero, en WAL con `synchronous=FULL`. Portátil del usuario, 29-11-2026. Se repite con `RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false` (unos 8 min con las 3 pasadas de #1416 y el crecimiento; `--silent=false` muestra las cifras). Desde #1161 los corre solos el workflow `bench.yml`, cada semana.
 
 | Medida | Con timeline (opción A) | Sin timeline (opción C) |
 | --- | --- | --- |
@@ -366,7 +368,35 @@ Presupuestos que comprueba `season-size.bench`:
 | Presupuesto | Límite | Hoy |
 | --- | --- | --- |
 | Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
-| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) y 44 ms en WAL el 03-12 (#845) |
+| Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) y 44 ms en WAL el 03-12 (#845). Se juzga sobre 3 pasadas desde #1416 (abajo) |
+
+#### Cómo se juzga el p95 de guardar (#1416)
+
+**El bench juega 3 veces el mismo año y la misma carrera, y juzga la mediana de los p95 de las 3 pasadas** (`judgeRounds` en `save-p95.fixtures.ts`). El límite de 50 ms no cambia. La carrera es determinista, así que cada pasada hace el mismo trabajo; lo que cambia entre pasadas es la máquina (otros procesos y el disco del runner).
+
+| | Antes | Desde #1416 |
+| --- | --- | --- |
+| Pasadas | 1 | 3 (la temporada y la carrera) |
+| Qué se compara con 50 ms | El p95 de esa pasada | La mediana de los 3 p95 |
+| Qué lo tumba | Una racha de ruido en cualquier momento | Un guardado lento en 2 de las 3 pasadas |
+| Qué imprime | p95 y desglose (serializar y escribir) | Lo mismo de la primera pasada, el p95 de cada pasada y el juzgado |
+| Tiempo del bench | ≈4 min | ≈8 min (+35 s por pasada de la temporada, +75 s por pasada de la carrera) |
+
+- **A favor:** una pasada ruidosa ya no decide, y la cifra juzgada es un p95 real de una pasada, no un mínimo optimista. Cada pasada se imprime, así que la dispersión queda a la vista.
+- **En contra:** un ruido que dure toda la ejecución (las 3 pasadas) sigue tumbándolo; eso es la máquina y no se esconde. El disco de verdad se sigue midiendo: el `fsync` cuenta en cada pasada.
+- **Medido el 12-12 en el portátil** (peor tipo de comando de la carrera, o la temporada si es peor; «antes» es la primera pasada, que es lo que medía el bench):
+
+  | Ejecución | Antes | Por pasada | Juzgado | Veredicto antes / ahora |
+  | --- | --- | --- | --- | --- |
+  | Reposo 1 (carga 2–8) | mid-day 42,1 | 42,1, 55,3, 42,2 | 42,2 | cumple / cumple |
+  | Reposo 2 | temporada 60,9 | 60,9, 30,8, 28,4 | 30,8 (mid-day 46,8) | falla / cumple |
+  | Reposo 3 | mid-day 44,7 | 44,7, 58,0, 48,2 | 48,2 | cumple / cumple |
+  | 4 procesos de CPU (carga 7–15) | mid-day 123,6 | 123,6, 97,3, 111,4 | 111,4 | falla / falla |
+  | 4 procesos de CPU | mid-day 91,8 | 91,8, 103,3, 97,9 | 97,9 | falla / falla |
+  | 4 procesos de CPU | mid-day 100,6 | 100,6, 99,9, 86,5 | 99,9 | falla / falla |
+
+  En reposo, las pasadas sueltas de 55, 58 y 61 ms ya no tumban el bench. Con carga sostenida falla siempre, y lo que más sube es serializar (p95 de 19–20 a 62–81 ms; escribir, de 23–29 a 35–48 ms): es la CPU de la máquina, no el disco ni el código. El margen en reposo es corto en este portátil (el lote a medias, de 42 a 48 ms).
+- **Descartado:** quedarse con la pasada más rápida o con el mínimo de cada comando (oculta latencias reales del disco); medir en un disco de memoria (deja de medir el `fsync`, que es la mitad del guardado); contar trabajo en vez de tiempo (el presupuesto protege lo que espera el jugador, que es tiempo).
 
 **Copia mensual (V2 del plan 28, `backups.bench`, #1200).** Con `backup()`, el peor comando durante la copia de 64 MB iba de 470 a 650 ms más lento en el runner de `bench.yml` (límite 100 ms): el `fsync` del comando esperaba a que el disco escribiera la copia. Con la instantánea del worker escrita en partes de 1 MB sincronizadas, 5 ejecuciones del 10-12 dieron 3,7, 6,0, 6,1, 63 y 114 ms. La de 114 ms coincidió con un disco en el que guardar sin copia tenía un p95 de 190 ms. En #1470, una copia de unos 66 MB en `/dev/shm` añadió 142 MB de memoria, unas dos veces el tamaño del fichero.
 

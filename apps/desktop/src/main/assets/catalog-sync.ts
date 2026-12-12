@@ -1,5 +1,6 @@
 import { dirname } from "node:path";
 import type {
+	AssetDiskFailure,
 	AssetProgress,
 	AssetStatus,
 	ChampionCatalog,
@@ -18,7 +19,7 @@ import { type AssetTransport, NetworkUnavailable } from "./transport";
 
 export type CacheStatus =
 	| Exclude<AssetStatus, { state: "error" }>
-	| { state: "error"; reason: string };
+	| { state: "error"; reason: string; disk?: AssetDiskFailure };
 
 type CatalogSync = {
 	userData: string;
@@ -56,7 +57,9 @@ export async function synchronizeCatalog({
 		const active = await activeCatalog(root);
 		setChampions(active?.catalog ?? null);
 		// A cache made before tiles or splashes (#367, #494) lacks art the app uses.
-		const artMissing = !!active && (!active.tiles || !active.splashes);
+		const artMissing =
+			!!active &&
+			(!active.tiles || !active.splashes || active.damaged.size > 0);
 		// While anything is missing the loading screen waits (#555); otherwise
 		// the installed catalog opens the app during the background update check.
 		const gate = (): Partial<AssetProgress> =>
@@ -74,9 +77,10 @@ export async function synchronizeCatalog({
 			if (startup) reportProgress({ completed: 0, total: 0, ...gate() });
 		}
 
-		// A cache made before the minimap (#1013) or the ultimate icons (#1183)
-		// only downloads those files; the app opens without waiting for them.
-		const minimapMissing = !!active && (!active.minimap || !active.ults);
+		// A cache made before the minimap (#1013), the ultimate icons (#1183) or
+		// their names (#1288) only downloads those; the app opens without them.
+		const minimapMissing =
+			!!active && (!active.minimap || !active.ults || !active.ultimateNames);
 		const candidates = await candidatePatches(transport);
 		// An incomplete cache is completed even if its patch is no longer offered.
 		if (
