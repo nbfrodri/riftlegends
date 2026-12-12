@@ -5,7 +5,8 @@ import type { BandRow, Game } from "./bands";
 
 // K62–K67 of `calibration.test.ts` (plan 45, #1395 and #1396) as report rows
 // (#1373): each value within its tolerance of the pro one. Gank kills and
-// plates only on the real pool, as in the tests.
+// plates only on the real pool, as in the tests; since E3 (#1397) K66 judges
+// the plates per game and keeps the E1 guard on those before 15:00.
 
 type Variety = Game["variety"];
 
@@ -106,9 +107,17 @@ export function varietyBandRows(
 					),
 					around(
 						"K66 plates before 15:00 per game, mean",
-						mean(values((v) => v.plates.reduce((a, b) => a + b, 0))),
+						mean(
+							values((v) => v.plates.slice(0, 3).reduce((a, b) => a + b, 0)),
+						),
 						before15,
 						5,
+					),
+					...spreadRows(
+						"K66 plates per game",
+						values((v) => v.plates.reduce((a, b) => a + b, 0)),
+						pro.plates.perGame,
+						[5, 6, 6],
 					),
 				]
 			: []),

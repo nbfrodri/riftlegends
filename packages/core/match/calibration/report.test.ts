@@ -82,6 +82,20 @@ describe("formatPaceReport", () => {
 		expect(rows.some((line) => line.startsWith("| K8 "))).toBe(true);
 	});
 
+	it("K66 · counts plates before 15:00 and per game, as the tests do (#1397)", () => {
+		const games = small().map((g) => ({
+			...g,
+			variety: { ...g.variety, plates: [1, 1, 1, 10, 0, 0, 0, 0] },
+		}));
+		const rows = verdicts(formatPaceReport("real", games));
+		const measured = (name: string) =>
+			rows.find((line) => line.startsWith(`| ${name}`))?.split(" | ")[1];
+		expect(measured("K66 plates before 15:00 per game, mean")).toBe("3.00");
+		expect(measured("K66 plates per game, mean")).toBe("13.00");
+		expect(measured("K66 plates per game, P10")).toBe("13.00");
+		expect(measured("K66 plates per game, P90")).toBe("13.00");
+	});
+
 	it("judges K35 in seconds, as the tests do", () => {
 		// 221 s is the pro P10 of the first dragon (341 s) less 2 minutes: in
 		// minutes the gap comes out a hair over 2.
