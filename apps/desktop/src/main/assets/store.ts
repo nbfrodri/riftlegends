@@ -218,53 +218,68 @@ async function removeAllBut(folder: string, keep: readonly string[]) {
 			await rm(join(folder, entry), { recursive: true, force: true });
 }
 
+/**
+ * Downloads again the optional files of the active version that failed
+ * verification (#1360). One the server no longer has leaves the manifest, as
+ * in a first download; without network nothing changes and the next sync
+ * tries again.
+ */
 async function repairOptional(
 	target: string,
 	version: string,
-	existing: VerifiedCatalog,
+	{ catalog, damaged }: VerifiedCatalog,
 	transport: AssetTransport,
 	upscale: MinimapUpscale,
 ) {
-	const { damaged } = existing;
 	const path = await cachePath(target, "manifest.json");
 	const manifest = await readJson(path, manifestLimit);
 	if (!isRecord(manifest) || !isRecord(manifest.files))
 		throw new Error("Invalid manifest");
-	for (const champion of existing.catalog) {
-		const wanted = [
-			[tilePath(champion), tileFile],
-			[splashPath(champion), splashFile],
-			[ultPath(champion), ultFile],
-		] as const;
-		const missing = wanted.filter(([path]) => damaged.has(path));
-		if (!missing.length) continue;
-		const data = championDataFile(version, champion);
-		await downloadFile(target, data, transport);
-		const json = await readJson(
-			await cachePath(target, data.path),
-			maxChampionDataBytes,
-		);
-		for (const [path, makeFile] of missing) {
-			const file = makeFile(version, champion, json);
-			if (!file) throw new Error("Missing champion art source");
-			manifest.files[path] = await downloadFile(target, file, transport);
+	const files = Object.fromEntries(
+		Object.entries(manifest.files).filter(([file]) => !damaged.has(file)),
+	);
+	try {
+		for (const champion of catalog) {
+			const art = (
+				[
+					[tilePath(champion), tileFile],
+					[splashPath(champion), splashFile],
+					[ultPath(champion), ultFile],
+				] as const
+			).filter(([file]) => damaged.has(file));
+			if (!art.length) continue;
+			const json = await downloadChampionData(
+				target,
+				version,
+				champion,
+				transport,
+			);
+			for (const [file, artFile] of art) {
+				const digest = await downloadOptional(
+					target,
+					artFile(version, champion, json),
+					transport,
+				);
+				if (digest) files[file] = digest;
+			}
 		}
+		const maps = minimapFiles(version).filter(({ path }) => damaged.has(path));
+		if (maps.length)
+			Object.assign(
+				files,
+				await downloadMinimaps(
+					target,
+					version,
+					transport,
+					upscale,
+					undefined,
+					maps,
+				),
+			);
+	} finally {
+		await rm(join(target, "upstream"), { recursive: true, force: true });
 	}
-	const maps = minimapFiles(version).filter(({ path }) => damaged.has(path));
-	if (maps.length) {
-		const repaired = await downloadMinimaps(
-			target,
-			version,
-			transport,
-			upscale,
-			undefined,
-			maps,
-		);
-		if (Object.keys(repaired).length !== maps.length)
-			throw new Error("Missing minimap");
-		Object.assign(manifest.files, repaired);
-	}
-	await writeJson(path, manifest);
+	await writeJson(path, { ...manifest, files });
 	await syncDirectory(target);
 }
 
@@ -515,13 +530,13 @@ async function downloadArt(
 	};
 }
 
-/** One champion's R icon: missing, wrong or unexpected data leaves it without. */
-async function downloadUltimate(
+/** A champion's game data; undefined when it is missing or unreadable. */
+async function downloadChampionData(
 	stageRoot: string,
 	version: string,
 	champion: Pick<LocalizedChampionAsset, "id" | "key">,
 	transport: AssetTransport,
-) {
+): Promise<unknown> {
 	const data = championDataFile(version, champion);
 	try {
 		await downloadFile(stageRoot, data, transport);
@@ -529,10 +544,25 @@ async function downloadUltimate(
 		if (error instanceof NetworkUnavailable) throw error;
 		return undefined;
 	}
-	const json = await readJson(
+	return readJson(
 		await cachePath(stageRoot, data.path),
 		maxChampionDataBytes,
 	).catch(() => undefined);
+}
+
+/** One champion's R icon: missing, wrong or unexpected data leaves it without. */
+async function downloadUltimate(
+	stageRoot: string,
+	version: string,
+	champion: Pick<LocalizedChampionAsset, "id" | "key">,
+	transport: AssetTransport,
+) {
+	const json = await downloadChampionData(
+		stageRoot,
+		version,
+		champion,
+		transport,
+	);
 	return downloadOptional(
 		stageRoot,
 		ultFile(version, champion, json),

@@ -4,6 +4,7 @@ import { createAssetCache } from "./cache";
 import {
 	championData,
 	networkError,
+	response,
 	splash,
 	tile,
 	ultimate,
@@ -25,7 +26,7 @@ describe("optional catalog file recovery", () => {
 
 	for (const [path, remote] of files) {
 		it.each(["damaged", "missing"])(
-			`opens offline and repairs only the %s ${path}`,
+			`offline, a %s ${path} leaves the cache ready and incomplete; online, only it is downloaded again`,
 			async (damage) => {
 				await create().sync();
 				const local = t.source(t.version, path);
@@ -57,4 +58,22 @@ describe("optional catalog file recovery", () => {
 			},
 		);
 	}
+
+	it("online, a damaged tile the server no longer has is dropped and the sync ends ready", async () => {
+		await create().sync();
+		await writeFile(t.source(t.version, "tiles/Ahri.jpg"), "damaged");
+		t.override = async (url) =>
+			url.pathname === tile ? response("", 404) : undefined;
+		expect(await create().sync()).toEqual({
+			state: "ready",
+			version: t.version,
+		});
+		t.override = async () => {
+			throw networkError("ENETUNREACH");
+		};
+		expect(await create().sync(true)).toEqual({
+			state: "ready",
+			version: t.version,
+		});
+	});
 });
