@@ -18,7 +18,7 @@ const ZONES = [
 	"baron-pit",
 ];
 
-it("starts fights in the mid game and credits and pays both teams' kills", () => {
+it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () => {
 	let fights = 0;
 	let traded = 0;
 	for (let seed = 0; seed < 16; seed++) {
@@ -57,9 +57,13 @@ it("starts fights in the mid game and credits and pays both teams' kills", () =>
 				if (event.kind !== "fight") continue;
 				fights++;
 				if (kills[other(event.side)] > 0) traded++;
-				expect(minute).toBeGreaterThanOrEqual(14);
+				// Minute 3 holds 2:00: before it, nobody fights.
+				expect(minute).toBeGreaterThanOrEqual(3);
 				expect(ZONES).toContain(event.zone);
-				expect(kills[event.side]).toBeGreaterThan(kills[other(event.side)]);
+				// Even fights happen, as with the pros (#1396): never fewer kills than the loser.
+				expect(kills[event.side]).toBeGreaterThanOrEqual(
+					kills[other(event.side)],
+				);
 				expect(new Set(event.kills.map((kill) => kill.victim)).size).toBe(
 					event.kills.length,
 				);
@@ -141,4 +145,35 @@ it("#1227 · fight victims follow the pros' deaths by role: the jungler dies mor
 	// one fight bring them closer (about 21 and 18 %). Drawn alike, both were 20.
 	const share = (role: Role) => (died[role] / total) * 100;
 	expect(share("jungle") - share("bot")).toBeGreaterThan(1.5);
+});
+
+it("a team short of players never loses fewer than the winner, also before 14:00", () => {
+	// Red has only its mid up: a won fight takes at most one of red, and the
+	// early score must not then take two of blue (review of #1475).
+	const base = { ...createMatch(matchSetup()), minute: 10 };
+	const down = Object.fromEntries(
+		ROLES.map((role) => [
+			role,
+			role === "mid"
+				? base.red.players[role]
+				: { ...base.red.players[role], respawnAt: 9999 },
+		]),
+	) as typeof base.red.players;
+	const short = { ...base, red: { ...base.red, players: down } };
+	const blue = Object.values(short.context.blue.players);
+	let fights = 0;
+	// A fight is rare with four of red down: 20,000 draws give a hundred.
+	for (let seed = 0; seed < 20_000; seed++) {
+		const state = { ...short, context: { ...short.context, seed } };
+		const rng = createRng(
+			deriveSeed(seed, SCOPES.match, 1, 10, FIGHT_CONTEST.id),
+		);
+		for (const event of FIGHT_CONTEST.resolve(state, rng, 30)) {
+			fights++;
+			const byBlue = event.kills.filter((k) => blue.includes(k.killer)).length;
+			const won = event.side === "blue" ? byBlue : event.kills.length - byBlue;
+			expect(won).toBeGreaterThanOrEqual(event.kills.length - won);
+		}
+	}
+	expect(fights).toBeGreaterThan(50);
 });
