@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
-import { bandRows, type Game } from "./bands";
+import type { Game } from "./bands";
 import type { PaceGame } from "./pace";
-import { formatPaceReport } from "./report";
+import { formatPaceReport, reportBandRows } from "./report";
 import { sample } from "./scenarios";
 
 // The text of `pnpm calibrate:match` on games built by hand: every figure of
@@ -54,7 +54,7 @@ describe("formatPaceReport", () => {
 			"| Band | Measured | Limit | Holds |",
 			"| --- | --- | --- | --- |",
 		]);
-		const rows = bandRows(games(30));
+		const rows = reportBandRows("control", games(30));
 		expect(bands.slice(2)).toEqual(
 			rows.map(
 				(r) =>

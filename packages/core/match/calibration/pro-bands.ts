@@ -104,3 +104,30 @@ export const PIT_SIDE_PRO = {
 	herald: 12.5,
 	baron: 0.4,
 } as const;
+
+/** Pro mean and P10–P90 of the share of team gold and damage (plan 08). */
+export const GOLD_SHARE: Record<Role, readonly [number, number, number]> = {
+	top: [20.09, 17.75, 22.52],
+	jungle: [20.23, 18.2, 22.39],
+	mid: [21.02, 18.8, 23.33],
+	bot: [25, 22.42, 27.77],
+	support: [13.65, 12.64, 14.71],
+};
+export const DAMAGE_SHARE: Record<Role, readonly [number, number, number]> = {
+	top: [22.56, 14.69, 30.54],
+	jungle: [16.72, 10.84, 23.3],
+	mid: [24.7, 17.55, 32.31],
+	bot: [28.12, 20.03, 36.5],
+	support: [7.9, 4.62, 11.93],
+};
+/**
+ * Pro vision score per 30 minutes (plan 08, K17): Leaguepedia, 4,756 lines of
+ * six leagues, `VisionScore × 1800 / lengthSeconds`. [mean, P10, P90].
+ */
+export const VISION_30: Record<Role, readonly [number, number, number]> = {
+	top: [40.3, 28.9, 52.3],
+	jungle: [54.2, 39.9, 69.2],
+	mid: [40.3, 27.8, 53.3],
+	bot: [40.4, 27.1, 54.5],
+	support: [126.6, 103, 150.5],
+};
