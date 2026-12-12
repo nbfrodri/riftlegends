@@ -85,6 +85,49 @@ describe("priority (issue #305)", () => {
 	});
 });
 
+describe("where game 1's priority comes from (#1297)", () => {
+	const startWith = (config: object) =>
+		ok(
+			run(initialSeries, "series.start", {
+				teams: [T1, GENG],
+				format: "bo3",
+				fearless: "off",
+				timer: false,
+				pool: POOL,
+				seed: 7,
+				...config,
+			}),
+		);
+	const firstChoice = (config: object) =>
+		ok(
+			run(startWith(config).state, "side.choose", {
+				team: GENG,
+				choice: "blue",
+			}),
+		).facts[0];
+
+	it("records the seed when the competition gave it to the better seed", () => {
+		expect(firstChoice({ priority: GENG, priorityBy: "seed" })).toMatchObject({
+			game: 1,
+			team: GENG,
+			by: "seed",
+		});
+	});
+
+	it("records a draw when the competition drew it, or quick draft did", () => {
+		expect(firstChoice({ priority: GENG })).toMatchObject({ by: "draw" });
+		expect(firstChoice({ priority: GENG, priorityBy: "draw" })).toMatchObject({
+			by: "draw",
+		});
+		const drawn = startWith({}).state.chooser as string;
+		expect(
+			ok(
+				run(startWith({}).state, "side.choose", { team: drawn, choice: "red" }),
+			).facts[0],
+		).toMatchObject({ by: "draw" });
+	});
+});
+
 describe("split choice (issue #305)", () => {
 	it("lets the team with priority take one of four, and only that team", () => {
 		const { state } = start();

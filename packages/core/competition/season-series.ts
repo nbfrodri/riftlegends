@@ -16,6 +16,8 @@ export interface SeasonFixture {
 	readonly round: number;
 	readonly bestOf: 1 | 3 | 5;
 	readonly priority: string;
+	/** Set in a bracket, where the better seed has game 1's priority (#1297). */
+	readonly priorityBy?: "seed" | undefined;
 	readonly groupPoints?: number | undefined;
 	readonly tiebreaker?: boolean;
 	/** In a Swiss round, the constraints relaxed to pair it. */
@@ -42,6 +44,7 @@ export function startSeasonSeries(
 		format: `bo${fixture.bestOf}`,
 		seed,
 		priority: fixture.priority,
+		...(fixture.priorityBy ? { priorityBy: fixture.priorityBy } : {}),
 		fearless: options.fearless,
 		timer: options.timer ?? false,
 		pool: content.champions.map(({ id }) => id),
