@@ -1,22 +1,9 @@
 import { expect, test } from "vitest";
+import { emptyDigest } from "./digest.fixtures.ts";
 import { varietyAggregate } from "./timeline-variety.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
 
-const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
-	end: 2000,
-	winner: 100,
-	deaths: [],
-	kills: [],
-	grubs: [],
-	turrets: [],
-	levels: Array.from({ length: 10 }, () => []),
-	objectives: [],
-	gold14: null,
-	plates: [],
-	gold5: [],
-	goldEnd: null,
-	...fields,
-});
+const game = emptyDigest;
 
 /** Everybody levels up at second 1, so no death is at level 1 unless asked. */
 const levelled = Array.from({ length: 10 }, () => [1]);
