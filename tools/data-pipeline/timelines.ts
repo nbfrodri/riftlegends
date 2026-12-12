@@ -17,10 +17,16 @@ import {
 	natureTimelineRows,
 	serializeNatureTimelines,
 } from "./nature-timelines.ts";
+import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
+import {
+	digestPlayers,
+	emptyPlayers,
+	type PlayerDetail,
+} from "./timeline-players.ts";
 import {
 	bp,
 	fightsOf,
@@ -88,6 +94,8 @@ export interface GameDigest {
 	gold5: [number, number][];
 	/** Total gold of both teams in the last frame; null without participant frames. */
 	goldEnd: [number, number] | null;
+	/** Per-participant marks, wards, damage taken and kills (plan 42, #1329). */
+	players: PlayerDetail;
 }
 
 const other = (team: Team): Team => (team === 100 ? 200 : 100);
@@ -228,6 +236,7 @@ export function digestTimeline(raw: unknown): GameDigest {
 		plates: [],
 		gold5: [],
 		goldEnd: null,
+		players: emptyPlayers(),
 	};
 	for (const frame of frames) {
 		for (const event of (frame?.events ?? []) as RawEvent[]) {
@@ -293,6 +302,7 @@ export function digestTimeline(raw: unknown): GameDigest {
 	digest.gold14 = goldAt14(frames);
 	digest.gold5 = goldEvery5(frames);
 	digest.goldEnd = teamGold(frames.at(-1));
+	digest.players = digestPlayers(frames);
 	const byTime = (a: [number, ...unknown[]], b: [number, ...unknown[]]) =>
 		a[0] - b[0];
 	digest.deaths.sort(byTime);
@@ -750,10 +760,15 @@ function readPage(body: unknown): Page {
 		throw new StaleCache("Timeline digest without team gold (#1113)");
 	if (
 		cached &&
-		!("kills" in cached && "grubs" in cached && "turrets" in cached)
+		!(
+			"kills" in cached &&
+			"grubs" in cached &&
+			"turrets" in cached &&
+			"csEnd" in (cached.players ?? {})
+		)
 	)
 		throw new StaleCache(
-			"Timeline digest without kills, grubs and turrets (#1394)",
+			"Timeline digest without kills, grubs, turrets or player detail (#1394, #1329)",
 		);
 	if (cached !== undefined) return { digest: cached };
 	const pages = (body as { query?: { pages?: Record<string, unknown> } })?.query
@@ -845,13 +860,9 @@ export async function writeTimelines(
 			"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
 		season,
 	} as const;
-	const file: RealTimelines = {
-		provenance,
-		games: counts,
-		...aggregate(games.map(({ digest }) => digest)),
-	};
+	// All six leagues: LPL has no timelines, but its scoreboard stats count.
 	const snapshots = await Promise.all(
-		withTimelines.map(async ({ id }) =>
+		leagues.map(async ({ id }) =>
 			realSnapshotSchema.parse(
 				JSON.parse(
 					await readFile(
@@ -862,6 +873,12 @@ export async function writeTimelines(
 			),
 		),
 	);
+	const file: RealTimelines = {
+		provenance,
+		games: counts,
+		...aggregate(games.map(({ digest }) => digest)),
+		roles: roleReference(games, snapshots),
+	};
 	await mkdir(options.outputDir, { recursive: true });
 	await writeFile(
 		join(options.outputDir, "timelines.json"),
@@ -883,5 +900,20 @@ export async function writeTimelines(
 			players: natureTimelineRows(games, snapshots),
 		}),
 	);
-	return { games: games.length, counts };
+	// Last season's stats (plan 42): sums per player and team, never a game.
+	const stats = proStatRows(games, snapshots);
+	const statsProvenance = {
+		...provenance,
+		attribution:
+			"Sumas por jugador y equipo de los marcadores y las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+	};
+	await writeFile(
+		join(options.outputDir, "player-stats.json"),
+		serializeProStats({ provenance: statsProvenance, players: stats.players }),
+	);
+	await writeFile(
+		join(options.outputDir, "team-stats.json"),
+		serializeProStats({ provenance: statsProvenance, teams: stats.teams }),
+	);
+	return { games: games.length, counts, oddities: stats.oddities };
 }

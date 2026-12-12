@@ -5,6 +5,7 @@ import {
 	serializeNatureTimelines,
 } from "./nature-timelines.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
+import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest, TimelineGame } from "./timelines.ts";
 
 // Plan 40 §3: the 14:00 terms of the natures, from the Riot timelines.
@@ -41,6 +42,7 @@ const digest = (
 	plates: [],
 	gold5: [],
 	goldEnd: null,
+	players: emptyPlayers(),
 });
 const even = Array.from({ length: 10 }, () => 5000);
 const timeline = (index: number, data: GameDigest): TimelineGame => ({

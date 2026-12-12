@@ -7,6 +7,14 @@ import {
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
+import { emptyDigest } from "./digest.fixtures.ts";
+import {
+	line,
+	snapshot,
+	game as snapshotGame,
+} from "./player-team-content.fixtures.ts";
+import { leagues } from "./scope.ts";
+import { emptyPlayers } from "./timeline-players.ts";
 import {
 	acquireTimelines,
 	aggregate,
@@ -14,6 +22,7 @@ import {
 	digestTimeline,
 	type GameDigest,
 	serializeTimelines,
+	writeTimelines,
 } from "./timelines.ts";
 
 let dir: string;
@@ -149,6 +158,8 @@ test("a timeline is reduced to deaths, kills, level-ups, objectives and the end"
 		// The timeline has no participant frames: no team gold.
 		gold5: [],
 		goldEnd: null,
+		// Plan 42: no frame has a time.
+		players: emptyPlayers(),
 	});
 	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|Ahri|Turret|armor/);
 });
@@ -241,21 +252,7 @@ test("a malformed timeline is rejected", () => {
 	expect(() => digestTimeline("nope")).toThrow();
 });
 
-const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
-	end: 2000,
-	winner: 100,
-	deaths: [],
-	kills: [],
-	grubs: [],
-	turrets: [],
-	levels: Array.from({ length: 10 }, () => []),
-	objectives: [],
-	gold14: null,
-	plates: [],
-	gold5: [],
-	goldEnd: null,
-	...fields,
-});
+const game = emptyDigest;
 // Without level-ups everybody is level 1: a death lasts 10 s before 15:00.
 
 test("K19 counts living players on each side when an objective falls", () => {
@@ -1102,7 +1099,22 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 	}
 });
 
-describe("a digest cached before the team gold (#1113)", () => {
+/** A cached digest of an older shape: `older` strips what it did not keep. */
+const olderDigests: [string, (digest: Partial<GameDigest>) => object][] = [
+	["the team gold (#1113)", ({ gold5, goldEnd, ...rest }) => rest],
+	["the player detail (D5, #1329)", ({ players, ...rest }) => rest],
+	["the kills (#1394)", ({ kills, ...rest }) => rest],
+	["the grubs (#1394)", ({ grubs, ...rest }) => rest],
+	["the turrets (#1394)", ({ turrets, ...rest }) => rest],
+	[
+		"the final CS of each participant (#1329, review)",
+		({ players, ...rest }) => {
+			const { csEnd, ...detail } = players ?? emptyPlayers();
+			return { ...rest, players: detail };
+		},
+	],
+];
+describe.each(olderDigests)("a digest cached before %s", (_, older) => {
 	const url = wikiUrl({
 		action: "query",
 		prop: "revisions",
@@ -1111,9 +1123,7 @@ describe("a digest cached before the team gold (#1113)", () => {
 		titles: "V5 data:A/Timeline",
 	});
 	const oldCache = async () => {
-		const old: Partial<GameDigest> = { ...game() };
-		delete old.gold5;
-		delete old.goldEnd;
+		const old = older(game());
 		await writeFile(
 			cacheFile(dir, url),
 			JSON.stringify({
@@ -1154,25 +1164,6 @@ describe("a digest cached before the team gold (#1113)", () => {
 			});
 		});
 
-	test("without kills, grubs and turrets (#1394) it is stale too", async () => {
-		const old: Partial<GameDigest> = { ...game() };
-		delete old.kills;
-		await writeFile(
-			cacheFile(dir, url),
-			JSON.stringify({
-				retrievedAt: "2026-12-06T00:00:00Z",
-				body: { digest: old },
-			}),
-		);
-		const fetch = respond();
-		const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
-		const { games } = await acquireTimelines(client, 2026, "2026-11-26");
-		expect(games[0]?.digest.kills).toEqual([]);
-		expect(
-			fetch.mock.calls.filter(([input]) => String(input).includes("titles=")),
-		).toHaveLength(1);
-	});
-
 	test("is stale: it is requested again and replaced, not read as empty", async () => {
 		await oldCache();
 		const fetch = respond();
@@ -1186,4 +1177,81 @@ describe("a digest cached before the team gold (#1113)", () => {
 		await acquireTimelines(client, 2026, "2026-11-26");
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
+});
+
+test("data:timelines writes last season's player and team stats of the six leagues, and the role reference (plan 42)", async () => {
+	const out = join(dir, "real");
+	await (await import("node:fs/promises")).mkdir(out);
+	const lines = (["top", "jungle", "mid", "bot", "support"] as const).flatMap(
+		(role) => [
+			line(`A-${role}`, { role, team: "Alpha" }),
+			line(`B-${role}`, { role, team: "Beta" }),
+		],
+	);
+	for (const { id } of leagues)
+		await writeFile(
+			join(out, `${id.toLowerCase()}.json`),
+			JSON.stringify(
+				snapshot([{ ...snapshotGame(0, lines), id: `${id} Game` }], id),
+			),
+		);
+	// Every scoreboard line has 220 CS: the last frame says the same.
+	const raw = laneTimeline(20);
+	for (const frame of Object.values(raw.frames.at(-1)?.participantFrames ?? {}))
+		Object.assign(frame, { minionsKilled: 200, jungleMinionsKilled: 20 });
+	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+		const url = new URL(String(input));
+		if (url.searchParams.get("action") === "cargoquery")
+			return Response.json({
+				cargoquery: [
+					{
+						title: {
+							League: "LoL Champions Korea",
+							Page: "V5 data:A/Timeline",
+							Game: "LCK Game",
+						},
+					},
+				],
+			});
+		return Response.json({
+			query: {
+				pages: {
+					"1": {
+						revisions: [{ slots: { main: { "*": JSON.stringify(raw) } } }],
+					},
+				},
+			},
+		});
+	});
+	const client = new Client({
+		cacheDir: join(dir, "cache"),
+		fetch,
+		sleep: async () => {},
+	});
+	const result = await writeTimelines(
+		{ outputDir: out, cacheDir: join(dir, "cache") },
+		2026,
+		"2026-11-26",
+		client,
+	);
+	const read = async (name: string) =>
+		JSON.parse(await readFile(join(out, name), "utf8"));
+	const players = await read("player-stats.json");
+	const teams = await read("team-stats.json");
+	expect(players.provenance).toMatchObject({
+		source: "Leaguepedia",
+		season: 2026,
+	});
+	// Ten players in each of the six leagues; only LCK's game has a timeline.
+	expect(players.players).toHaveLength(60);
+	const detailed = (league: string) =>
+		players.players
+			.filter((row: { league: string }) => row.league === league)
+			.every((row: { detailedGames: number }) => row.detailedGames === 1);
+	expect([detailed("LCK"), detailed("LPL")]).toEqual([true, false]);
+	expect(teams.teams).toHaveLength(12);
+	const timelines = realTimelinesSchema.parse(await read("timelines.json"));
+	expect(timelines.roles?.mid.games).toBe(2);
+	// The run reports the timeline sides that CS re-mapped or dropped (I2).
+	expect(result.oddities).toEqual({ remapped: 0, dropped: 0 });
 });
