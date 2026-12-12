@@ -125,7 +125,7 @@ export const PlayerPools = memo(function PlayerPools(props: {
 							aria-label={team.name}
 							className="w-full flex-1 border-separate border-spacing-y-1"
 						>
-							<thead className="text-left text-[11px] text-muted">
+							<thead className="text-left text-[10px] text-muted">
 								<tr>
 									<th scope="col">
 										<span className="sr-only">
@@ -133,7 +133,7 @@ export const PlayerPools = memo(function PlayerPools(props: {
 										</span>
 									</th>
 									{KINDS.map((kind) => (
-										<th key={kind} scope="col" className="px-1">
+										<th key={kind} scope="col" className="pr-0 pl-1">
 											{t(
 												kind === "main"
 													? "draft.board.pools.mains"
