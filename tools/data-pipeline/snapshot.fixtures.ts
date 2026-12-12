@@ -196,10 +196,7 @@ export async function responses(
 			},
 		],
 		["query", images],
-		[
-			"TeamRedirects",
-			cargo([{ AllName: "Synthetic Old BRION", OtherName: "" }]),
-		],
+		["TeamRedirects", cargo([{ AllName: "Synthetic Old BRION", Page: "" }])],
 		[
 			"TeamRenames",
 			cargo([
