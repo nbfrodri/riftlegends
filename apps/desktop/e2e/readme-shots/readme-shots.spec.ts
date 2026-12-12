@@ -4,7 +4,11 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { playQuickDraftBo5, seedNextSeries } from "../quick-draft-flow";
+import {
+	chooseLastSide,
+	playQuickDraftBo5,
+	seedNextSeries,
+} from "../quick-draft-flow";
 import { onDisplay, VIRTUAL_DISPLAY } from "../virtual-display";
 
 // Captures for the README (#1177), with the real content and the real asset
@@ -74,9 +78,7 @@ test("README screenshots with the real content", async ({ playwright }) => {
 		await seedNextSeries(app, 198);
 		await button("Draft rápido").click();
 		await button("Empezar serie").click();
-		await page.getByRole("radiogroup").getByRole("radio").last().check({
-			force: true,
-		});
+		await chooseLastSide(page);
 		await button("Confirmar decisión").click();
 		await button("Ir al draft").click();
 		const pick = page

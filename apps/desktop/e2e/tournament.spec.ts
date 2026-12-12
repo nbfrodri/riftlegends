@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { makeDraftMoves } from "./quick-draft-flow";
+import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
 
 // Plan 31, E1: a custom tournament of four teams (single elimination, Bo1)
 // played with my team from start to finish, skipping the matches.
@@ -20,11 +20,7 @@ async function choose(page: Page, combobox: string, option: string) {
 /** One Bo1 of my team through Lado y orden, Draft, Roles, Plan, Partida and Resultado. */
 async function playMySeries(page: Page) {
 	await expect(heading(page, "Lado y orden")).toBeVisible();
-	await page
-		.getByRole("radiogroup")
-		.getByRole("radio")
-		.last()
-		.check({ force: true });
+	await chooseLastSide(page);
 	await button(page, "Confirmar decisión").click();
 	await button(page, "Ir al draft").click();
 	await expect(heading(page, "Draft")).toBeVisible();
