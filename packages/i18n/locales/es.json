@@ -1022,6 +1022,7 @@
 	"draft.board.pool.mastery": "{{champion}}, maestría {{value}}",
 	"draft.board.tabs": "Campeones y pools",
 	"draft.board.pools": "Pools",
+	"draft.board.pools.mains": "Mains",
 	"draft.board.pools.player": "Jugador",
 	"draft.board.level.high": "Alto",
 	"draft.board.level.mid": "Medio",

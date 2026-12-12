@@ -20,9 +20,6 @@ export interface PoolsTeam {
 
 const KINDS = ["main", "secondary"] as const;
 
-/** Mains and secondary champions differ by the tone of their cell. */
-const TONE = { main: "bg-surface", secondary: "bg-surface/40" } as const;
-
 /**
  * One champion of a player's pool: the pool tile's portrait, frame and
  * unavailable state (#417) at icon size, with its mastery. A click selects it
@@ -124,27 +121,24 @@ export const PlayerPools = memo(function PlayerPools(props: {
 								{t(index === 0 ? "draft.side.blue" : "draft.side.red")}
 							</span>
 						</div>
-						<p
-							aria-hidden
-							className="flex items-center gap-3 px-1 pb-1 font-bold text-[10px] text-muted uppercase"
-						>
-							{KINDS.map((kind) => (
-								<span key={kind} className="flex items-center gap-1">
-									<span className={`size-2 ${TONE[kind]}`} />
-									{t(`draft.board.pool.${kind}`)}
-								</span>
-							))}
-						</p>
 						<table
 							aria-label={team.name}
 							className="w-full flex-1 border-separate border-spacing-y-1"
 						>
-							<thead className="sr-only">
+							<thead className="text-left text-[11px] text-muted">
 								<tr>
-									<th scope="col">{t("draft.board.pools.player")}</th>
+									<th scope="col">
+										<span className="sr-only">
+											{t("draft.board.pools.player")}
+										</span>
+									</th>
 									{KINDS.map((kind) => (
-										<th key={kind} scope="col">
-											{t(`draft.board.pool.${kind}`)}
+										<th key={kind} scope="col" className="px-1">
+											{t(
+												kind === "main"
+													? "draft.board.pools.mains"
+													: "draft.board.pool.secondary",
+											)}
 										</th>
 									))}
 								</tr>
@@ -178,7 +172,7 @@ export const PlayerPools = memo(function PlayerPools(props: {
 											{KINDS.map((kind) => (
 												<td
 													key={kind}
-													className={`${TONE[kind]} px-1 py-0.5 align-middle ${kind === "main" ? "w-px" : ""}`}
+													className={`px-1 py-0.5 align-middle ${kind === "main" ? "w-px" : ""}`}
 												>
 													<span className="flex flex-wrap gap-0.5">
 														{player.pool.map(
