@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { ButtonClickSound } from "../src/renderer/sound/button-click";
 import {
+	boardFixture,
 	confirmAndWaitForRival,
 	firstAvailable,
-	toBoard,
-	toFirstPick,
+	startFixtureBoard,
 } from "./draft-board-kit";
 import { renderWithDraftCore } from "./draft-core";
 
@@ -40,6 +40,21 @@ function SelfDisabling() {
 }
 
 const played = () => sound.play.mock.calls.map(([id]) => id);
+
+async function renderSoundBoard(prefillBans = false) {
+	await renderWithDraftCore(
+		<>
+			<ButtonClickSound />
+			<DraftScreen />
+		</>,
+		undefined,
+		undefined,
+		undefined,
+		boardFixture(prefillBans),
+	);
+	await startFixtureBoard();
+	sound.play.mockClear();
+}
 
 describe("button click sound (#493)", () => {
 	test("pressing a button plays click, once, with one listener for all", async () => {
@@ -121,14 +136,7 @@ describe("button click sound (#493)", () => {
 
 	test("on the draft board, tiles and Confirm keep their own sound, never a click too", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(
-			<>
-				<ButtonClickSound />
-				<DraftScreen />
-			</>,
-		);
-		await toBoard(user);
-		sound.play.mockClear();
+		await renderSoundBoard();
 
 		await user.click(firstAvailable());
 		expect(played()).toEqual(["select"]);
@@ -139,14 +147,7 @@ describe("button click sound (#493)", () => {
 
 	test("confirming my pick plays only lock and pick", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(
-			<>
-				<ButtonClickSound />
-				<DraftScreen />
-			</>,
-		);
-		await toFirstPick(user);
-		sound.play.mockClear();
+		await renderSoundBoard(true);
 
 		await user.click(firstAvailable());
 		await confirmAndWaitForRival();

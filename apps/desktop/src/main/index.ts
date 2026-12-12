@@ -1,10 +1,12 @@
 import { join } from "node:path";
 import { fitScale } from "@rift-legends/contracts";
+import { removeTemporaries } from "@rift-legends/persistence/atomic";
 import {
 	app,
 	BrowserWindow,
 	dialog,
 	ipcMain,
+	Menu,
 	protocol,
 	screen,
 	shell,
@@ -17,6 +19,7 @@ import coreHostPath from "../core-host/index?modulePath";
 import { pingChannel } from "../shared/bridge";
 import { createAssetCache } from "./assets/cache";
 import { registerAssetIpc } from "./assets/ipc";
+import { upscaleInWorker } from "./assets/minimap-thread";
 import { assetScheme, serveAsset } from "./assets/protocol";
 import { championSelectSounds } from "./assets/sounds";
 import { registerCareerFiles } from "./career-files";
@@ -31,6 +34,7 @@ import { holdSingleInstance } from "./single-instance";
 import { registerSystemLocale } from "./system-locale";
 import {
 	createMainWindowOptions,
+	devToolsAllowed,
 	isWayland,
 	keepOpeningBounds,
 	secureNavigation,
@@ -46,11 +50,21 @@ protocol.registerSchemesAsPrivileged([
 	{ scheme: assetScheme, privileges: { secure: true } },
 ]);
 
+// #1325: a packaged build has no default menu, so none of its browser
+// shortcuts; `registerSettings` blocks the rest. E2E runs the built app,
+// which is not packaged, so it asks for the packaged behaviour.
+const packaged = app.isPackaged || process.env.RIFT_E2E_PACKAGED === "1";
+const devTools = devToolsAllowed(packaged, process.argv);
+if (packaged) Menu.setApplicationMenu(null);
+
 let mainWindow: BrowserWindow | undefined;
 
 async function start() {
 	const userData = app.getPath("userData");
 	const file = settingsFile(userData);
+	// What a process killed while saving left (#1366); nothing writes yet.
+	// Best effort: a temporary it cannot remove never stops the window.
+	removeTemporaries(file);
 	const saved = loadSettings(file);
 	const { bounds } = saved.window;
 	// A saved scale that does not fit the screen gives way (plan 32, D1).
@@ -73,6 +87,7 @@ async function start() {
 			settings.zoom,
 			// #933: hidden until its page paints, except on Wayland.
 			isWayland(process.platform, process.env),
+			devTools,
 		),
 	);
 	mainWindow = window;
@@ -86,8 +101,11 @@ async function start() {
 		settings,
 		workArea: () => screen.getDisplayMatching(window.getBounds()).workArea,
 		tiling: isTilingDesktop(process.platform, process.env),
+		packaged,
+		devTools,
 	});
 	const assets = createAssetCache(userData, {
+		upscale: upscaleInWorker,
 		logos: teamLogos.logos,
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
 		leagueLogos: leagueLogos.leagues,

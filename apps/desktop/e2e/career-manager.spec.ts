@@ -246,14 +246,8 @@ test("E2: restores a monthly backup and an ironman career has no «Copias»", as
 		);
 		const crossed = (await careerNamed(page, "Normal")).gameDate;
 		const copy = `month-${month(crossed)}`;
-		// One more day: the user's series may leave the rest of it to play (#1035).
-		await play(
-			app,
-			start.id,
-			async () => (await careerNamed(page, "Normal")).gameDate !== crossed,
-		);
-		const current = await careerNamed(page, "Normal");
-		// The copy is written in steps after the command that crossed the month.
+		// The copy captures the save that crossed the month (#1470). Wait for
+		// it to appear before playing the next day and testing restoration.
 		await expect
 			.poll(async () => {
 				const listed = await page.evaluate(
@@ -268,6 +262,13 @@ test("E2: restores a monthly backup and an ironman career has no «Copias»", as
 			start.id,
 		);
 		const copyDate = backup.ok ? (backup.backups[0]?.gameDate ?? "") : "";
+		// One more day: the user's series may leave the rest of it to play (#1035).
+		await play(
+			app,
+			start.id,
+			async () => (await careerNamed(page, "Normal")).gameDate !== crossed,
+		);
+		const current = await careerNamed(page, "Normal");
 		expect(copyDate < current.gameDate).toBe(true);
 
 		const list = await loadScreen(page);

@@ -1,6 +1,7 @@
 import type { AssetStatus } from "@rift-legends/contracts";
 import {
 	CONTRACT_VERSION,
+	type DraftView,
 	type MatchPlan,
 	ROLES,
 } from "@rift-legends/contracts";
@@ -22,50 +23,70 @@ const en: Record<string, string> = enCatalog;
 
 afterEach(cleanup);
 
-/** Starts a series with the user on Forge and a coach on Shoal and drafts until the plan stage. */
+/** Starts a series with the user on Forge and a coach on Shoal. */
 function Driver() {
 	const { view, options, send, setMine } = useDraftSession();
-	const busy = useRef(false);
+	const started = useRef(false);
 	useEffect(() => {
-		if (busy.current) return;
-		busy.current = true;
-		const step = async () => {
-			if (!view) {
-				const ok = await send("series.start", {
-					teams: ["forge", "shoal"],
-					format: "bo1",
-					fearless: "soft",
-					timer: false,
-					pool: options.pool,
-					seed: 7,
-					ai: [null, "coach"],
-				});
-				if (ok) setMine("forge");
-			} else if (view.phase === "roles" && view.turn?.team === "forge") {
-				const picks =
-					view.blue.team === "forge" ? view.blue.picks : view.red.picks;
-				const lineup = Object.fromEntries(
-					ROLES.map((role, i) => [role, picks[i]]),
-				);
-				await send("draft.roles", { team: "forge", roles: lineup });
-			} else if (view.phase === "side" && view.turn?.team === "forge") {
-				await send("side.choose", { team: "forge", choice: "blue" });
-			} else if (view.phase !== "result") {
-				const turn = view.turn;
-				if (turn?.team !== "forge") await send("draft.ai", {});
-				else if (turn.action === "ban")
-					await send("draft.ban", { team: "forge", champion: null });
-				else {
-					const free = view.availability.find((a) => a.status === "free");
-					await send("draft.pick", { team: "forge", champion: free?.champion });
-				}
-			}
-			busy.current = false;
-		};
-		void step();
-	});
+		if (view || started.current) return;
+		started.current = true;
+		void send("series.start", {
+			teams: ["forge", "shoal"],
+			format: "bo1",
+			fearless: "soft",
+			timer: false,
+			pool: options.pool,
+			seed: 7,
+			ai: [null, "coach"],
+		}).then((ok) => {
+			if (ok) setMine("forge");
+		});
+	}, [view, options, send, setMine]);
 	return null;
 }
+
+/**
+ * Drafts in the core right after the start, up to the plan stage: Forge skips
+ * its bans, picks the first free champion and keeps the pick order as roles.
+ */
+const toPlan: NonNullable<Parameters<typeof renderWithDraftCore>[4]> = {
+	advanceAfter: (kind) =>
+		kind === "series.start"
+			? (view) => {
+					if (view.phase === "result") return null;
+					if (view.turn?.team !== "forge")
+						return { kind: "draft.ai", payload: {} };
+					if (view.phase === "side")
+						return {
+							kind: "side.choose",
+							payload: { team: "forge", choice: "blue" },
+						};
+					if (view.phase === "roles") {
+						const picks =
+							view.blue.team === "forge" ? view.blue.picks : view.red.picks;
+						return {
+							kind: "draft.roles",
+							payload: {
+								team: "forge",
+								roles: Object.fromEntries(
+									ROLES.map((role, i) => [role, picks[i]]),
+								),
+							},
+						};
+					}
+					if (view.turn.action === "ban")
+						return {
+							kind: "draft.ban",
+							payload: { team: "forge", champion: null },
+						};
+					const free = view.availability.find((a) => a.status === "free");
+					return {
+						kind: "draft.pick",
+						payload: { team: "forge", champion: free?.champion },
+					};
+				}
+			: undefined,
+};
 
 function Flow() {
 	const { view, presentation } = useDraftSession();
@@ -73,7 +94,9 @@ function Flow() {
 	const Stage = draftStages[stage];
 	return (
 		<div data-stage={stage} data-testid="stage">
-			{(stage === "plan" || stage === "match") && <Stage />}
+			{(stage === "plan" || stage === "match" || presentation === "roles") && (
+				<Stage />
+			)}
 		</div>
 	);
 }
@@ -86,6 +109,10 @@ const render = (assets: AssetStatus = { state: "missing" }) =>
 				<Flow />
 			</DraftSessionProvider>
 		</AssetsProvider>,
+		undefined,
+		undefined,
+		undefined,
+		toPlan,
 	);
 
 type Core = Awaited<ReturnType<typeof render>>;
@@ -118,6 +145,68 @@ const checked = (lever: keyof typeof group) =>
 		.filter((radio) => radio.checked)
 		.map((radio) => radio.value);
 const play = () => screen.getByRole("button", { name: "Play" });
+
+describe("back to roles (#1283)", () => {
+	test("opens the roles with the assignment, keeps the chosen plan and reflects a change", async () => {
+		const user = userEvent.setup();
+		const core = await render();
+		await screen.findByRole("button", { name: "Play" });
+		const before = await core.api.query({
+			v: CONTRACT_VERSION,
+			sessionId: 1,
+			kind: "draft.view",
+			params: {},
+		});
+		if (!before.ok) throw new Error("Missing draft");
+		const side =
+			(before.view as DraftView).blue.team === "forge" ? "blue" : "red";
+		const first = (before.view as DraftView)[side].roles;
+		// A plan other than the suggestion.
+		const plan = await suggestion(core);
+		const other = plan.strategy.tempo === "fast" ? "slow" : "fast";
+		await user.click(
+			choice("tempo").getByRole("radio", {
+				name: new RegExp(label.tempo[other]),
+			}),
+		);
+
+		await user.click(screen.getByRole("button", { name: "Back to roles" }));
+		expect(screen.getByTestId("stage").dataset.stage).toBe("roles");
+		const lineup = within(screen.getByRole("region", { name: "Forge lineup" }));
+		expect(lineup.getAllByRole("article")).toHaveLength(5);
+		// Swap the top and the jungle champions and confirm.
+		const swaps = lineup.getAllByRole("button", { name: /^Swap / });
+		await user.click(swaps[0] as HTMLElement);
+		await user.click(lineup.getAllByRole("article")[1] as HTMLElement);
+		await user.click(screen.getByRole("button", { name: "Confirm lineup" }));
+
+		await screen.findByRole("button", { name: "Play" });
+		expect(screen.getByTestId("stage").dataset.stage).toBe("plan");
+		expect(checked("tempo")).toEqual([other]);
+		const after = await core.api.query({
+			v: CONTRACT_VERSION,
+			sessionId: 1,
+			kind: "draft.view",
+			params: {},
+		});
+		if (!after.ok) throw new Error("Missing draft");
+		const now = (after.view as DraftView)[side].roles;
+		expect(now?.top).toBe(first?.jungle);
+		expect(now?.jungle).toBe(first?.top);
+	});
+
+	test("confirming the roles unchanged goes back to the plan", async () => {
+		const user = userEvent.setup();
+		await render();
+		await screen.findByRole("button", { name: "Play" });
+		await user.click(screen.getByRole("button", { name: "Back to roles" }));
+		expect(screen.getByTestId("stage").dataset.stage).toBe("roles");
+		expect(screen.queryByRole("button", { name: "Back to plan" })).toBeNull();
+		await user.click(screen.getByRole("button", { name: "Confirm lineup" }));
+		await screen.findByRole("button", { name: "Play" });
+		expect(screen.getByTestId("stage").dataset.stage).toBe("plan");
+	});
+});
 
 describe("game plan (U12)", () => {
 	test("is the stage between roles and the match", async () => {

@@ -1,7 +1,7 @@
 # Plan 36: el backdoor, una jugada rara para acabar la partida
 
 - **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#884](https://github.com/nbfrodri/riftlegends/issues/884). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3 y la [ventana de conversión](08-simulacion-de-partida.md#ventana-tras-la-pelea-y-cierre-de-partida)). En curso: hechas las torres del nexo (#883, PR #934) y los datos de caídas del nexo (#916); siguen #915, #917, #918 y #919.
-- **Fase:** 3.5 (simulación).
+- **Fase:** 7 desde el triaje de la Fase 3.5 que aprobó el usuario el 11-12 (era 3.5).
 - **Depende de:** #883 (las torres del nexo reaparecen a los 3 min), el [plan 34](34-atributos-nuevos.md) (Presión de línea) y el plan 35 (PR #892: inhibidores que vuelven en su segundo). Comparten `SIM_VERSION` y goldens.
 
 ## 1. Objetivo y alcance

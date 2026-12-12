@@ -13,14 +13,14 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
 	DraftSessionProvider,
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
-import { namedDraft, renderWithDraftCore } from "./draft-core";
+import { namedDraft, nextDraftStep, renderWithDraftCore } from "./draft-core";
 
 // Each test plays whole games with the real core, which takes longer when the suite runs in parallel.
 configure({ asyncUtilTimeout: 10000 });
@@ -28,56 +28,27 @@ vi.setConfig({ testTimeout: 20000 });
 
 afterEach(cleanup);
 
-/**
- * Plays a series with the real core (AI on both sides) until the first game is
- * over (`game1`) or the series is (`over`), then shows the result, as the match
- * screen will.
- */
-function Driver({ stop }: { stop: "game1" | "over" }) {
-	const { view, options, send, setMine, present, presentation } =
-		useDraftSession();
-	const busy = useRef(false);
+/** Starts once per render, including when New series remounts the session. */
+function Driver({ started }: { started: { current: boolean } }) {
+	const { view, options, send, setMine, present } = useDraftSession();
 	useEffect(() => {
-		// The session remounts on "New series", so the driver's memory lives
-		// outside it: once the series is over, the user drives.
-		if (busy.current || control.finished) return;
-		busy.current = true;
-		const step = async () => {
-			if (!view) {
-				const [a, b] = options.teams.map((team) => team.id);
-				const ok = await send("series.start", {
-					teams: [a, b],
-					format: "bo3",
-					fearless: "off",
-					timer: false,
-					pool: options.pool,
-					seed: 7,
-					ai: ["coach", "coach"],
-				});
-				if (ok) setMine(a as string);
-			} else if (view.phase === "over") {
-				control.finished = true;
-				if (presentation !== "result") present("result");
-			} else if (view.phase === "result") {
-				// The match screen shows itself over the core's phase, then the result.
-				if (presentation !== "match") present("match");
-				else await send("match.play", {});
-			} else if (view.phase === "side") {
-				if (stop === "game1" && view.game === 2) {
-					if (presentation === "match") present("result");
-				} else if (view.turn) {
-					await send("side.choose", {
-						team: view.turn.team,
-						choice: view.choices.length ? "last" : "blue",
-					});
-				}
-			} else {
-				await send("draft.ai", {});
-			}
-			busy.current = false;
-		};
-		void step();
-	});
+		if (view || started.current) return;
+		started.current = true;
+		const [a, b] = options.teams.map((team) => team.id);
+		void send("series.start", {
+			teams: [a, b],
+			format: "bo3",
+			fearless: "off",
+			timer: false,
+			pool: options.pool,
+			seed: 7,
+			ai: ["coach", "coach"],
+		}).then((ok) => {
+			if (!ok) return;
+			setMine(a as string);
+			present("result");
+		});
+	}, [view, options, send, setMine, present, started]);
 	return null;
 }
 
@@ -87,19 +58,31 @@ function Flow() {
 	return <Stage />;
 }
 
-/** Shared by the driver across remounts of the session. */
-const control = { finished: false };
-
 function renderResult(stop: "game1" | "over") {
-	control.finished = false;
+	const started = { current: false };
 	return renderWithDraftCore(
 		<DraftSessionProvider>
-			<Driver stop={stop} />
+			<Driver started={started} />
 			<Flow />
 		</DraftSessionProvider>,
 		"en-US",
 		undefined,
 		namedDraft,
+		{
+			advanceAfter: (kind) =>
+				kind === "series.start"
+					? (view) => {
+							if (
+								view.phase === "over" ||
+								(stop === "game1" && view.game === 2)
+							)
+								return null;
+							if (view.phase === "result")
+								return { kind: "match.play", payload: {} };
+							return nextDraftStep(view);
+						}
+					: undefined,
+		},
 	);
 }
 
@@ -187,6 +170,32 @@ describe("game result (U9)", () => {
 		const csOf = new Map(
 			match.snapshots.at(-1)?.players.map((p) => [p.player, p.cs]),
 		);
+		// #1300: the same role on the other team at 15:00, and the solo kills.
+		const at15 = new Map(
+			match.snapshots
+				.find(({ minute }) => minute === 15)
+				?.players.map((p) => [p.player, p.gold]),
+		);
+		const signed = new Intl.NumberFormat("en-US", {
+			signDisplay: "exceptZero",
+		});
+		const gd15 = (i: number) => {
+			const rival = ended.players[(i + 5) % 10]?.player ?? "";
+			const mine = at15.get(ended.players[i]?.player ?? "");
+			const theirs = at15.get(rival);
+			return ended.duration < 900 || mine === undefined || theirs === undefined
+				? "—"
+				: signed.format(mine - theirs);
+		};
+		// The seeded map passes 15:00, so the column has real values to check.
+		expect(ended.duration).toBeGreaterThanOrEqual(900);
+		expect(ended.players.some((_, i) => gd15(i) !== "—")).toBe(true);
+		const solo = (player: string) =>
+			String(
+				match.facts
+					.flatMap((f) => (f.type === "match.event" ? f.kills : []))
+					.filter((k) => k.killer === player && k.soloKill).length,
+			);
 		ended.players.forEach((p, i) => {
 			const row = rows[i] as HTMLElement;
 			const cs = csOf.get(p.player) ?? -1;
@@ -200,11 +209,11 @@ describe("game result (U9)", () => {
 				within(row).getByRole("img", { name: name as string }),
 			).toBeTruthy();
 			expect(within(row).queryByText(name as string)).toBeNull();
-			expect(
-				within(row)
-					.getAllByRole("cell")
-					.map((c) => c.textContent),
-			).toEqual([
+			const cells = within(row).getAllByRole("cell");
+			const progress = cells.pop();
+			if (!progress || p.level === undefined || !p.items)
+				throw new Error("Missing final champion progression");
+			expect(cells.map((cell) => cell.textContent)).toEqual([
 				`${p.kills}/${p.deaths}/${p.assists}`,
 				grouped(cs),
 				(Math.round((cs * 600) / ended.duration) / 10).toFixed(1),
@@ -213,8 +222,18 @@ describe("game result (U9)", () => {
 				grouped(Math.round((p.damage * 60) / ended.duration)),
 				grouped(p.vision),
 				`${Math.round(p.participation / 100)} %`,
+				gd15(i),
+				solo(p.player),
 				String(p.rating),
 			]);
+			const final = within(progress);
+			expect(final.getByText(`Lv. ${p.level}`)).toBeTruthy();
+			const inventory = final.getByRole("group", {
+				name: p.items.length ? "Items" : "No items",
+			});
+			expect(within(inventory).queryAllByRole("img")).toHaveLength(
+				p.items.length,
+			);
 		});
 	});
 
@@ -335,11 +354,14 @@ describe("series result (U10)", () => {
 		if (!mvp) throw new Error("no mvp");
 
 		const panel = await screen.findByRole("region", { name: "Series MVP" });
-		for (const id of mvp.champions) {
-			expect(panel.textContent).toContain(
-				namedDraft.champions.find((c) => c.id === id)?.name,
-			);
-		}
+		// #1295: an icon per map, named by champion and map; no flag.
+		mvp.champions.forEach((id, i) => {
+			const name = namedDraft.champions.find((c) => c.id === id)?.name;
+			expect(
+				within(panel).getByRole("img", { name: `${name} in map ${i + 1}` }),
+			).toBeTruthy();
+		});
+		expect(panel.textContent).not.toMatch(/ in map /);
 		expect(
 			within(panel).getByRole("heading", { level: 2 }).textContent,
 		).not.toContain(capital(mvp.team));

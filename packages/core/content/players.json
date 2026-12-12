@@ -9,6 +9,9 @@
 		"mains": ["cragbell", "rimefoil"],
 		"secondary": ["saltspire"],
 		"weak": ["siltwing"],
+		"nature": {
+			"primary": "teamfighter"
+		},
 		"attributes": {
 			"lanes": 88,
 			"farming": 80,
@@ -66,6 +69,9 @@
 		"mains": ["duskroot"],
 		"secondary": ["coalstride"],
 		"weak": ["reedclaw"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 76,
 			"farming": 76,
@@ -119,6 +125,10 @@
 		"mains": ["glasswake"],
 		"secondary": ["rimefoil"],
 		"weak": ["waxblade"],
+		"nature": {
+			"primary": "star",
+			"secondary": "teamfighter"
+		},
 		"attributes": {
 			"lanes": 92,
 			"farming": 92,
@@ -172,6 +182,10 @@
 		"mains": ["copperfin"],
 		"secondary": ["suncord"],
 		"weak": ["briarshot"],
+		"nature": {
+			"primary": "scaling",
+			"secondary": "teamfighter"
+		},
 		"attributes": {
 			"lanes": 70,
 			"farming": 88,
@@ -225,6 +239,10 @@
 		"mains": ["bronzehook"],
 		"secondary": ["shellward"],
 		"weak": ["riftchime"],
+		"nature": {
+			"primary": "playmaker",
+			"secondary": "aggressive"
+		},
 		"attributes": {
 			"lanes": 72,
 			"farming": 72,
@@ -278,6 +296,10 @@
 		"mains": ["saltspire"],
 		"secondary": ["mosshelm"],
 		"weak": ["cragbell"],
+		"nature": {
+			"primary": "star",
+			"secondary": "specialist"
+		},
 		"attributes": {
 			"lanes": 74,
 			"farming": 60,
@@ -331,6 +353,9 @@
 		"mains": ["coalstride"],
 		"secondary": ["duskroot"],
 		"weak": ["ashmoth"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 82,
 			"farming": 82,
@@ -384,6 +409,9 @@
 		"mains": ["waxblade"],
 		"secondary": ["prismoth"],
 		"weak": ["rimefoil"],
+		"nature": {
+			"primary": "specialist"
+		},
 		"attributes": {
 			"lanes": 85,
 			"farming": 74,
@@ -437,6 +465,9 @@
 		"mains": ["suncord"],
 		"secondary": ["copperfin"],
 		"weak": ["rillbow"],
+		"nature": {
+			"primary": "teamfighter"
+		},
 		"attributes": {
 			"lanes": 98,
 			"farming": 96,
@@ -490,6 +521,9 @@
 		"mains": ["shellward"],
 		"secondary": ["fenveil"],
 		"weak": ["bronzehook"],
+		"nature": {
+			"primary": "protector"
+		},
 		"attributes": {
 			"lanes": 66,
 			"farming": 66,
@@ -543,6 +577,10 @@
 		"mains": ["gravelspan"],
 		"secondary": ["mosshelm"],
 		"weak": ["shalefurrow"],
+		"nature": {
+			"primary": "versatile",
+			"secondary": "playmaker"
+		},
 		"attributes": {
 			"lanes": 79,
 			"farming": 77,
@@ -596,6 +634,9 @@
 		"mains": ["cleftmantle"],
 		"secondary": ["frostdrum"],
 		"weak": ["tallowstalk"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 83,
 			"farming": 75,
@@ -649,6 +690,9 @@
 		"mains": ["seamseer"],
 		"secondary": ["varnishgraft"],
 		"weak": ["vellumkiln"],
+		"nature": {
+			"primary": "versatile"
+		},
 		"attributes": {
 			"lanes": 83,
 			"farming": 81,
@@ -702,6 +746,9 @@
 		"mains": ["needlecurrent"],
 		"secondary": ["lanternspool"],
 		"weak": ["pumicesong"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 72,
 			"farming": 81,
@@ -755,6 +802,9 @@
 		"mains": ["sporebastion"],
 		"secondary": ["cirrusspindle"],
 		"weak": ["wickerhollow"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 80,
 			"farming": 62,
@@ -808,6 +858,9 @@
 		"mains": ["brassburrow"],
 		"secondary": ["varnishgraft"],
 		"weak": ["spindlehusk"],
+		"nature": {
+			"primary": "playmaker"
+		},
 		"attributes": {
 			"lanes": 85,
 			"farming": 73,
@@ -861,6 +914,10 @@
 		"mains": ["gutterglen"],
 		"secondary": ["rootthimble"],
 		"weak": ["kettlesheaf"],
+		"nature": {
+			"primary": "aggressive",
+			"secondary": "teamfighter"
+		},
 		"attributes": {
 			"lanes": 77,
 			"farming": 81,
@@ -914,6 +971,9 @@
 		"mains": ["oxbloodink"],
 		"secondary": ["fumeledger"],
 		"weak": ["waxblade"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 78,
 			"farming": 77,
@@ -967,6 +1027,9 @@
 		"mains": ["starlingflint"],
 		"secondary": ["lanternspool"],
 		"weak": ["marrowshuttle"],
+		"nature": {
+			"primary": "playmaker"
+		},
 		"attributes": {
 			"lanes": 77,
 			"farming": 76,
@@ -1020,6 +1083,9 @@
 		"mains": ["hingebloom"],
 		"secondary": ["gildedbrine"],
 		"weak": ["dovetailmote"],
+		"nature": {
+			"primary": "teamfighter"
+		},
 		"attributes": {
 			"lanes": 73,
 			"farming": 67,
@@ -1073,6 +1139,9 @@
 		"mains": ["spindlehusk"],
 		"secondary": ["knuckleridge"],
 		"weak": ["siltwing"],
+		"nature": {
+			"primary": "scaling"
+		},
 		"attributes": {
 			"lanes": 78,
 			"farming": 72,
@@ -1126,6 +1195,9 @@
 		"mains": ["sootplume"],
 		"secondary": ["kettlesheaf"],
 		"weak": ["gutterglen"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 70,
 			"farming": 80,
@@ -1179,6 +1251,9 @@
 		"mains": ["mercurypane"],
 		"secondary": ["prismoth"],
 		"weak": ["oxbloodink"],
+		"nature": {
+			"primary": "star"
+		},
 		"attributes": {
 			"lanes": 83,
 			"farming": 77,
@@ -1232,6 +1307,9 @@
 		"mains": ["marrowshuttle"],
 		"secondary": ["anvilskate"],
 		"weak": ["starlingflint"],
+		"nature": {
+			"primary": "aggressive"
+		},
 		"attributes": {
 			"lanes": 74,
 			"farming": 79,
@@ -1285,6 +1363,9 @@
 		"mains": ["cirrusspindle"],
 		"secondary": ["dovetailmote"],
 		"weak": ["hingebloom"],
+		"nature": {
+			"primary": "calculated"
+		},
 		"attributes": {
 			"lanes": 67,
 			"farming": 67,
@@ -1338,6 +1419,9 @@
 		"mains": ["gravelspan"],
 		"secondary": ["cragbell"],
 		"weak": ["shalefurrow"],
+		"nature": {
+			"primary": "scaling"
+		},
 		"attributes": {
 			"lanes": 72,
 			"farming": 73,
@@ -1391,6 +1475,9 @@
 		"mains": ["rootthimble"],
 		"secondary": ["duskroot"],
 		"weak": ["sootplume"],
+		"nature": {
+			"primary": "weakside"
+		},
 		"attributes": {
 			"lanes": 64,
 			"farming": 70,
@@ -1444,6 +1531,9 @@
 		"mains": ["seamseer"],
 		"secondary": ["fumeledger"],
 		"weak": ["thistledial"],
+		"nature": {
+			"primary": "aggressive"
+		},
 		"attributes": {
 			"lanes": 74,
 			"farming": 64,
@@ -1497,6 +1587,9 @@
 		"mains": ["pumicesong"],
 		"secondary": ["copperfin"],
 		"weak": ["anvilskate"],
+		"nature": {
+			"primary": "scaling"
+		},
 		"attributes": {
 			"lanes": 66,
 			"farming": 78,
@@ -1550,6 +1643,10 @@
 		"mains": ["sporebastion"],
 		"secondary": ["wickerhollow"],
 		"weak": ["gildedbrine"],
+		"nature": {
+			"primary": "protector",
+			"secondary": "calculated"
+		},
 		"attributes": {
 			"lanes": 75,
 			"farming": 60,
@@ -1603,6 +1700,9 @@
 		"mains": ["knuckleridge"],
 		"secondary": ["thistledial"],
 		"weak": ["cragbell"],
+		"nature": {
+			"primary": "specialist"
+		},
 		"attributes": {
 			"lanes": 69,
 			"farming": 71,
@@ -1656,6 +1756,10 @@
 		"mains": ["cleftmantle"],
 		"secondary": ["brassburrow"],
 		"weak": ["kettlesheaf"],
+		"nature": {
+			"primary": "aggressive",
+			"secondary": "star"
+		},
 		"attributes": {
 			"lanes": 68,
 			"farming": 64,
@@ -1709,6 +1813,9 @@
 		"mains": ["thistledial"],
 		"secondary": ["rushquill"],
 		"weak": ["vellumkiln"],
+		"nature": {
+			"primary": "weakside"
+		},
 		"attributes": {
 			"lanes": 70,
 			"farming": 61,
@@ -1762,6 +1869,9 @@
 		"mains": ["needlecurrent"],
 		"secondary": ["marrowshuttle"],
 		"weak": ["lanternspool"],
+		"nature": {
+			"primary": "weakside"
+		},
 		"attributes": {
 			"lanes": 59,
 			"farming": 72,
@@ -1815,6 +1925,9 @@
 		"mains": ["cirrusspindle"],
 		"secondary": ["fenveil"],
 		"weak": ["wickerhollow"],
+		"nature": {
+			"primary": "aggressive"
+		},
 		"attributes": {
 			"lanes": 67,
 			"farming": 53,
@@ -1868,6 +1981,9 @@
 		"mains": ["shalefurrow"],
 		"secondary": ["brassburrow"],
 		"weak": ["varnishgraft"],
+		"nature": {
+			"primary": "weakside"
+		},
 		"attributes": {
 			"lanes": 70,
 			"farming": 62,
@@ -1921,6 +2037,9 @@
 		"mains": ["tallowstalk"],
 		"secondary": ["gutterglen"],
 		"weak": ["rootthimble"],
+		"nature": {
+			"primary": "weakside"
+		},
 		"attributes": {
 			"lanes": 63,
 			"farming": 60,
@@ -1974,6 +2093,9 @@
 		"mains": ["vellumkiln"],
 		"secondary": ["oxbloodink"],
 		"weak": ["fumeledger"],
+		"nature": {
+			"primary": "aggressive"
+		},
 		"attributes": {
 			"lanes": 62,
 			"farming": 65,
@@ -2027,6 +2149,9 @@
 		"mains": ["anvilskate"],
 		"secondary": ["starlingflint"],
 		"weak": ["needlecurrent"],
+		"nature": {
+			"primary": "aggressive"
+		},
 		"attributes": {
 			"lanes": 65,
 			"farming": 68,
@@ -2080,6 +2205,9 @@
 		"mains": ["gildedbrine"],
 		"secondary": ["wickerhollow"],
 		"weak": ["dovetailmote"],
+		"nature": {
+			"primary": "playmaker"
+		},
 		"attributes": {
 			"lanes": 59,
 			"farming": 46,

@@ -75,7 +75,7 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 
 	// Who contested: the numbers and every role icon, the dead ones dimmed.
 	const numbers = within(row).getByRole("img", {
-		name: "Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
+		name: "Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top. Forge estaba en inferioridad.",
 	});
 	expect(numbers.getAttribute("data-tooltip")).toBe(
 		numbers.getAttribute("aria-label"),

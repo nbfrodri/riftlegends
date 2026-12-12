@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
+import { useGameDate } from "../careers/career-session";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
@@ -73,6 +74,8 @@ export function usePlayerColumns(
 	onFilter?: (key: CellFilterKey, player: DatabasePlayer) => void,
 ) {
 	const { t, i18n } = useTranslation();
+	// The date the age cells show, so the sort matches them (#1298).
+	const date = useGameDate();
 	const language = i18n.language;
 	const countries = useMemo(
 		() => new Intl.DisplayNames(language, { type: "region", fallback: "code" }),
@@ -133,7 +136,7 @@ export function usePlayerColumns(
 				header: t("database.column.age"),
 				// Unknown ages sort last when ascending.
 				value: (player) =>
-					playerAge(player.birthDate) ?? Number.MAX_SAFE_INTEGER,
+					playerAge(player.birthDate, date) ?? Number.MAX_SAFE_INTEGER,
 				cell: (player) => <PlayerAge birthDate={player.birthDate} />,
 				numeric: true,
 				width: "5.25rem",
@@ -196,6 +199,6 @@ export function usePlayerColumns(
 				width: "4.75rem",
 			},
 		];
-	}, [t, country, onFilter]);
+	}, [t, country, onFilter, date]);
 	return { columns, country };
 }

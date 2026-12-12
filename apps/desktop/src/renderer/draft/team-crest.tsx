@@ -1,3 +1,4 @@
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useState } from "react";
 import { useTeamLogoSrc } from "../assets";
 
@@ -54,5 +55,31 @@ export function TeamCrest({
 				</text>
 			)}
 		</svg>
+	);
+}
+
+/**
+ * A team shown as its logo alone (#1264): the name is the accessible name and
+ * the Caja tooltip, so it is never read twice as text.
+ */
+export function NamedCrest({
+	id,
+	name,
+	className,
+}: {
+	id: string;
+	name: string;
+	className: string;
+}) {
+	return (
+		<Tooltip content={name}>
+			<span
+				role="img"
+				aria-label={name}
+				className="inline-flex shrink-0 items-center align-middle"
+			>
+				<TeamCrest id={id} name={name} className={className} />
+			</span>
+		</Tooltip>
 	);
 }

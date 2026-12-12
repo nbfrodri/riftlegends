@@ -96,7 +96,7 @@ describe("pools tab (#868)", () => {
 		).toBeTruthy();
 		expect(
 			screen.getAllByRole("columnheader").map((cell) => cell.textContent),
-		).toEqual(["Player", "Mains", "Secondary"]);
+		).toEqual(["Player", "Mains", "Secondary", "Player", "Mains", "Secondary"]);
 	});
 
 	test("shows mains and secondary champions as portraits with their mastery, never the weak ones", async () => {

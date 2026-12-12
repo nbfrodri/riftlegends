@@ -196,3 +196,77 @@ describe("after the series (S4)", () => {
 		}
 	});
 });
+
+describe("roles after the draft (#1283)", () => {
+	const ready = () => draftGame(takeSides(start(), T1));
+
+	it("lets a team change its roles until the game is played", () => {
+		const state = ready();
+		const draft = state.draft as GameDraft;
+		expect(state.phase).toBe("result");
+		const side = draft.blue === T1 ? "blue" : "red";
+		const [top, jungle, mid, bot, support] = draft.picks[side];
+		const outcome = ok(
+			run(state, "draft.roles", {
+				team: T1,
+				roles: { top: jungle, jungle: top, mid, bot, support },
+			}),
+		);
+		expect(outcome.state.phase).toBe("result");
+		expect((outcome.state.draft as GameDraft).roles[side]?.top).toBe(jungle);
+		expect(outcome.facts.map((f) => f.type)).toEqual(["draft.rolesAssigned"]);
+	});
+
+	it("still rejects roles that are not the team's picks", () => {
+		const state = ready();
+		const outcome = run(state, "draft.roles", {
+			team: T1,
+			roles: { top: "x", jungle: "x", mid: "x", bot: "x", support: "x" },
+		});
+		expect(outcome).toMatchObject({
+			ok: false,
+			error: { code: "invalid-roles" },
+		});
+	});
+
+	it("rejects a team that is not in the game", () => {
+		const state = ready();
+		const outcome = run(state, "draft.roles", {
+			team: "other",
+			roles: { top: "a", jungle: "b", mid: "c", bot: "d", support: "e" },
+		});
+		expect(outcome.ok).toBe(false);
+	});
+
+	it("rejects them once the game is over", () => {
+		const state = ok(finishGame(ready(), T1)).state;
+		const outcome = run(state, "draft.roles", {
+			team: T1,
+			roles: { top: "a", jungle: "b", mid: "c", bot: "d", support: "e" },
+		});
+		expect(outcome).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action" },
+		});
+	});
+
+	it("does not let the user change the roles of a team the AI plays", () => {
+		const state = ready();
+		const draft = state.draft as GameDraft;
+		const side = draft.blue === GENG ? "blue" : "red";
+		const [top, jungle, mid, bot, support] = draft.picks[side];
+		const withAi = {
+			...state,
+			config: {
+				...(state.config as NonNullable<typeof state.config>),
+				ai: [null, "coach"] as const,
+			},
+		};
+		expect(
+			run(withAi, "draft.roles", {
+				team: GENG,
+				roles: { top: jungle, jungle: top, mid, bot, support },
+			}),
+		).toMatchObject({ ok: false, error: { code: "not-your-turn" } });
+	});
+});

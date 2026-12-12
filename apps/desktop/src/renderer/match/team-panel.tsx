@@ -58,7 +58,7 @@ export function TeamPanel({
 		<section
 			aria-label={t("draft.match.teamMap", { team: name })}
 			data-side={side}
-			className={`flex min-h-0 min-w-0 flex-col gap-[clamp(6px,1.4vh,16px)] text-[clamp(13px,0.95vw,19px)] ${align}`}
+			className={`row-span-3 grid min-h-0 min-w-0 grid-rows-subgrid text-[clamp(13px,0.95vw,19px)] ${align}`}
 		>
 			<div className={`flex ${side === "red" ? "justify-end" : ""}`}>
 				<TeamLogo
@@ -67,57 +67,63 @@ export function TeamPanel({
 					className="h-[clamp(34px,5vh,56px)] w-auto max-w-full"
 				/>
 			</div>
-			<p className="text-muted">
-				{t("draft.match.towersStanding")}{" "}
-				<b className="whitespace-nowrap text-text">
-					{t("draft.match.ofTotal", {
-						count: view.towers.standing,
-						total: view.towers.total,
-					})}
-				</b>
-			</p>
-			{effects.length > 0 && (
-				<ul
-					aria-label={t("draft.match.effects")}
-					className={`flex flex-col gap-1 ${side === "red" ? "items-end" : "items-start"}`}
-				>
-					{effects.map(({ kind, remaining }) => {
-						const label =
-							kind === "soul"
-								? t("draft.match.soul")
-								: t(`draft.match.kind.${kind}`);
-						return (
-							<li
-								key={kind}
-								aria-label={
-									kind === "soul" || remaining === null
-										? label
-										: t("draft.match.effectLabel", {
-												name: label,
-												time: clockTime(remaining),
-											})
-								}
-								className={`flex items-center gap-1.5 font-bold text-(--side) ${side === "red" ? "flex-row-reverse" : ""}`}
-							>
-								<MapIcon
-									kind={kind === "soul" ? "dragon" : kind}
-									size="size-[1.3em]"
-								/>
-								<span aria-hidden="true">
-									{label}
-									{remaining !== null && (
-										<span className="font-normal text-text tabular-nums">
-											{` ${clockTime(remaining)}`}
-										</span>
-									)}
-								</span>
-							</li>
-						);
-					})}
-				</ul>
-			)}
+			{/*
+			 * Towers and active effects share one row with the other panel's, so
+			 * the objectives below start level on both sides (#1275).
+			 */}
+			<div className="flex flex-col gap-[clamp(6px,1.4vh,16px)]">
+				<p className="text-muted">
+					{t("draft.match.towersStanding")}{" "}
+					<b className="whitespace-nowrap text-text">
+						{t("draft.match.ofTotal", {
+							count: view.towers.standing,
+							total: view.towers.total,
+						})}
+					</b>
+				</p>
+				{effects.length > 0 && (
+					<ul
+						aria-label={t("draft.match.effects")}
+						className={`flex flex-col gap-1 ${side === "red" ? "items-end" : "items-start"}`}
+					>
+						{effects.map(({ kind, remaining }) => {
+							const label =
+								kind === "soul"
+									? t("draft.match.soul")
+									: t(`draft.match.kind.${kind}`);
+							return (
+								<li
+									key={kind}
+									aria-label={
+										kind === "soul" || remaining === null
+											? label
+											: t("draft.match.effectLabel", {
+													name: label,
+													time: clockTime(remaining),
+												})
+									}
+									className={`flex items-center gap-1.5 font-bold text-(--side) ${side === "red" ? "flex-row-reverse" : ""}`}
+								>
+									<MapIcon
+										kind={kind === "soul" ? "dragon" : kind}
+										size="size-[1.3em]"
+									/>
+									<span aria-hidden="true">
+										{label}
+										{remaining !== null && (
+											<span className="font-normal text-text tabular-nums">
+												{` ${clockTime(remaining)}`}
+											</span>
+										)}
+									</span>
+								</li>
+							);
+						})}
+					</ul>
+				)}
+			</div>
 			{/* The rows share out the column's height: no gap pools under them. */}
-			<dl className="grid flex-1 content-evenly gap-y-1">
+			<dl className="grid min-h-0 content-evenly gap-y-1">
 				{objectives.map((kind) => {
 					const taken = view.objectives[`${kind}s`] > 0;
 					return (

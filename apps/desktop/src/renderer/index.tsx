@@ -14,7 +14,6 @@ import { initGameCursor } from "./cursor/settings";
 import { connectDisplaySettings } from "./display/display-store";
 import { initialLocale } from "./language";
 import { createAppRouter } from "./router";
-import { startMusic } from "./sound";
 import { ButtonClickSound } from "./sound/button-click";
 import { WindowFrame } from "./title-bar";
 
@@ -27,7 +26,6 @@ async function start(root: HTMLElement) {
 	initPalette();
 	initReduceMotion();
 	connectDisplaySettings(window.riftlegends.settings);
-	startMusic();
 	const locale = await initialLocale(() => window.riftlegends.systemLocale());
 	const i18n = await createI18n(locale);
 	document.documentElement.lang = i18n.language;

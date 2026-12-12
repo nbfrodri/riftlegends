@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { makeDraftMoves } from "./quick-draft-flow";
+import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
 
 // Plan 31, E1: a custom tournament of four teams (single elimination, Bo1)
 // played with my team from start to finish, skipping the matches.
@@ -21,14 +21,11 @@ async function choose(page: Page, combobox: string, option: string) {
 async function playMySeries(page: Page) {
 	await expect(heading(page, "Lado y orden")).toBeVisible();
 	// #1297: in a bracket, game 1's priority is the better seed's, not a draw.
+	// #1264: the team is a logo, so the text starts at the verb.
 	await expect(
-		page.getByText(/ es el mejor sembrado y elige primero\.$/),
+		page.getByText(/^es el mejor sembrado y elige primero\.$/),
 	).toBeVisible();
-	await page
-		.getByRole("radiogroup")
-		.getByRole("radio")
-		.last()
-		.check({ force: true });
+	await chooseLastSide(page);
 	await button(page, "Confirmar decisión").click();
 	await button(page, "Ir al draft").click();
 	await expect(heading(page, "Draft")).toBeVisible();

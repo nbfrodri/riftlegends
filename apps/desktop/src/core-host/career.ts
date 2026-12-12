@@ -23,6 +23,7 @@ import {
 	upgradeCareer,
 } from "@rift-legends/core";
 import {
+	type CareerFile,
 	CareerFileError,
 	type CareerLibrary,
 	type CareerStore,
@@ -71,7 +72,7 @@ export const careerSnapshot: Snapshot<CareerState> = (state, previous) => ({
 interface CareerSession {
 	session: Session<CareerState>;
 	/** The career's file, from `career.create` or `career.load` on. */
-	store?: CareerStore;
+	store?: CareerFile;
 	/** The id of that file, which an imported copy does not share with its state. */
 	file?: string;
 }
@@ -174,7 +175,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		// A career has one session: the last one that loads it.
 		release(id);
 		let loaded: ({ read: Session<CareerState> } & Upgraded) | undefined;
-		let store: CareerStore;
+		let store: CareerFile;
 		try {
 			// The library stamps the career only once its rules are this build's.
 			store = careers().open(id, (opened) => {
@@ -266,6 +267,14 @@ export function careerModule(options: CareerOptions): HostModule & {
 						};
 					if (query.kind === "career.trajectory")
 						return { ok: true, view: careerTrajectory(open) };
+					if (query.kind === "career.copyStatus")
+						return {
+							ok: true,
+							view: open.store?.copyStatus() ?? {
+								copying: false,
+								failed: null,
+							},
+						};
 					return careerDispatcher.query(open.session, query);
 				},
 				send: (open, command) =>

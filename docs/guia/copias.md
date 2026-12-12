@@ -25,6 +25,8 @@ Planes: [13, persistencia](../plans/13-persistencia.md) y [28, gestor de carrera
 | Mensual | Al empezar cada mes del juego | Las 3 últimas |
 | De seguridad | Antes de actualizar la carrera a una versión nueva o de restaurar una copia | La última |
 
+Si la copia del mes no se puede hacer (disco lleno, carpeta sin permiso o fallo del disco), **Inicio lo avisa** con el motivo. La carrera se sigue guardando y el mes siguiente lo vuelve a intentar; el aviso se quita cuando una copia sale bien.
+
 **Restaurar** una copia reemplaza la carrera y guarda la actual como copia de seguridad, así que se puede deshacer. En camino: la pantalla «Copias» y «Restaurar» (#809).
 
 ## Ironman
@@ -46,5 +48,6 @@ Se elige al crear la carrera y no cambia el juego: solo impide restaurar copias,
 | Cargar | Cada carrera con su equipo, fecha del juego, última vez abierta, tamaño e «Ironman»; «Abrir», «Exportar» y «Borrar» en cada fila e «Importar» arriba |
 | Borrar | Pide confirmación: borra la carrera y sus copias y no se puede deshacer |
 | Carrera dañada | «No se puede abrir» en su fila |
+| Inicio | «No se pudo hacer la copia de este mes», con el motivo, si falló la última copia mensual |
 
 Siguiente: [carrera y directiva](carrera.md).

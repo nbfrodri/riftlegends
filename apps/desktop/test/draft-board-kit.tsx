@@ -2,9 +2,40 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { pacing } from "../src/renderer/draft/broadcast/pacing";
-import { seedNextSeries } from "./draft-core";
+import {
+	nextDraftStep,
+	type renderWithDraftCore,
+	seedNextSeries,
+} from "./draft-core";
 
 export type User = ReturnType<typeof userEvent.setup>;
+
+/** Fixture for tests that exercise the board after side choice or the first six bans. */
+export function boardFixture(
+	prefillBans = false,
+): NonNullable<Parameters<typeof renderWithDraftCore>[4]> {
+	return {
+		advanceAfter: (kind) =>
+			kind === "series.start"
+				? (view) => {
+						if (view.phase === "side") return nextDraftStep(view);
+						if (prefillBans && view.turn?.action === "ban")
+							return {
+								kind: "draft.ban",
+								payload: { team: view.turn.team, champion: null },
+							};
+						return null;
+					}
+				: undefined,
+	};
+}
+
+export async function startFixtureBoard() {
+	await screen.findByRole("heading", { name: "Set up series" });
+	seedNextSeries();
+	fireEvent.click(screen.getByRole("button", { name: "Start series" }));
+	await screen.findByRole("heading", { name: "Draft" });
+}
 
 /** Starts a series as Forge on the blue side: Forge bans first. */
 export async function toBoard(user: User) {

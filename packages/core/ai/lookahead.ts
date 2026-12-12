@@ -101,6 +101,8 @@ export function lookahead(
 	const rivalBase: AiContext = {
 		...ctx,
 		order: rivalOrder,
+		side: ctx.side === "blue" ? "red" : "blue",
+		plan: undefined,
 		team: ctx.rival,
 		rival: ctx.team,
 		wins: [ctx.wins[1], ctx.wins[0]],

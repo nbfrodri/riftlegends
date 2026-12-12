@@ -2,6 +2,7 @@
 export const MATCH_CAUSE_KEYS = [
 	"ace",
 	"adaptation",
+	"aggression",
 	"anticipation",
 	"baron",
 	"barrier",
@@ -44,6 +45,7 @@ export const MATCH_CAUSE_KEYS = [
 	"numbers",
 	"objectiveControl",
 	"peel",
+	"pitSide",
 	"positioning",
 	"power",
 	"resilience",

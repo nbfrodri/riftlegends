@@ -1,4 +1,4 @@
-import type { PlayerAttribute } from "@rift-legends/contracts";
+import type { EstimatedTrait, PlayerAttribute } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,7 +21,7 @@ import {
 export interface RadarPlayer {
 	handle: string;
 	attributes: Readonly<Record<PlayerAttribute, number>>;
-	estimated?: readonly PlayerAttribute[] | undefined;
+	estimated?: readonly EstimatedTrait[] | undefined;
 }
 
 interface Axis {

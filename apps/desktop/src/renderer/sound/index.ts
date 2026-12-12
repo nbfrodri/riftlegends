@@ -41,8 +41,16 @@ export function playSound(id: SoundId): void {
 	player.play(id);
 }
 
-/** Starts the background music and makes it follow the sound settings (#835). */
+let musicStarted = false;
+
+/**
+ * Starts the background music and makes it follow the sound settings (#835).
+ * The main menu calls it each time it shows; only the first one starts it
+ * (#1326).
+ */
 export function startMusic(): void {
+	if (musicStarted) return;
+	musicStarted = true;
 	music.update();
 	subscribeSoundSettings(() => music.update());
 	// In the background the music pauses, like the effects (user, 02-12).

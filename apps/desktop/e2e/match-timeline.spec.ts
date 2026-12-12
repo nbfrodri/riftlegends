@@ -149,7 +149,16 @@ async function expectNameRoom(page: Page) {
 			canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 			return {
 				width: innerWidth,
-				available: (name.parentElement ?? name).getBoundingClientRect().width,
+				// The name block's content box: its padding is not room for text (#1202).
+				available: (() => {
+					const block = name.parentElement ?? name;
+					const pad = getComputedStyle(block);
+					return (
+						block.getBoundingClientRect().width -
+						Number.parseFloat(pad.paddingLeft) -
+						Number.parseFloat(pad.paddingRight)
+					);
+				})(),
 				needed: canvas.measureText("Emberjawxy").width,
 			};
 		});
@@ -188,32 +197,139 @@ async function expectSpellTextAndChampionClear(page: Page) {
 					.closest("[data-lane-player]")
 					?.querySelector("[data-part=champion]")
 					?.getBoundingClientRect();
-				if (!icon || !badge) throw new Error("Missing icon or badge");
-				return { icon: hit(box, icon), badge: hit(box, badge) };
+				const track = clock
+					.closest("[data-part=spells]")
+					?.getBoundingClientRect();
+				if (!icon || !badge || !track)
+					throw new Error("Missing icon, badge or track");
+				// #1202 review: centred over its icon, inside the spell track.
+				return {
+					centred:
+						Math.abs(
+							(box.left + box.right) / 2 - (icon.left + icon.right) / 2,
+						) <= 1 &&
+						Math.abs(
+							(box.top + box.bottom) / 2 - (icon.top + icon.bottom) / 2,
+						) <= 1,
+					inside:
+						box.left >= track.left - 0.5 && box.right <= track.right + 0.5,
+					badge: hit(box, badge),
+				};
 			},
 		);
-		const champions = [
-			...table.querySelectorAll(
-				"[data-part=name] > span[aria-hidden]:not([data-vision]) > span:first-child",
-			),
-		].map((name) => ({
-			text: name.textContent,
-			cut: name.scrollWidth > name.clientWidth,
-		}));
-		return { width: innerWidth, clocks, champions };
+		// #1202 review: the champion is named by its badge, not again as text.
+		const champions = table.querySelectorAll(
+			"[data-part=name] > span[aria-hidden]:not([data-vision])",
+		).length;
+		// #1202: the level has its own column, nothing of it by the portrait.
+		const levels = table.querySelectorAll(
+			"[data-lane-player] [data-level]",
+		).length;
+		// The six item slots stay inside the name track (#1202).
+		const items = [
+			...table.querySelectorAll("[data-part=name] [role=group]"),
+		].map((group) => {
+			const box = group.getBoundingClientRect();
+			const name = group.closest("[data-part=name]")?.getBoundingClientRect();
+			if (!name) throw new Error("Missing name");
+			return box.left >= name.left - 0.5 && box.right <= name.right + 0.5;
+		});
+		// #1202 review: 8 px or more between the name block's text or items
+		// and the spell column, and between them and the level column.
+		const gaps = [...table.querySelectorAll("[data-lane-player]")].flatMap(
+			(cell) => {
+				const blue =
+					cell.closest("[data-side]")?.getAttribute("data-side") === "blue";
+				const spells = cell
+					.querySelector("[data-part=spells]")
+					?.getBoundingClientRect();
+				const row = cell.closest("tr");
+				const cells = [...(row?.children ?? [])];
+				const td = cell.closest("td");
+				const level = td
+					? cells[cells.indexOf(td) + (blue ? 1 : -1)]?.getBoundingClientRect()
+					: undefined;
+				const parts = [
+					cell.querySelector("[data-part=name] > span"),
+					cell.querySelector("[data-part=name] [role=group]"),
+				].flatMap((el) => {
+					if (!el) return [];
+					// The painted text, cut to its box when a long name is truncated.
+					const range = document.createRange();
+					range.selectNodeContents(el);
+					const text = range.getBoundingClientRect();
+					const own = el.getBoundingClientRect();
+					return [
+						{
+							left: Math.max(text.left, own.left),
+							right: Math.min(text.right, own.right),
+						},
+					];
+				});
+				if (!spells || !level) throw new Error("Missing spells or level");
+				return parts.map((box) =>
+					blue
+						? Math.min(box.left - spells.right, level.left - box.right)
+						: Math.min(spells.left - box.right, box.left - level.right),
+				);
+			},
+		);
+		return { width: innerWidth, clocks, champions, levels, items, gaps };
 	});
 	expect(found.clocks.length).toBeGreaterThan(0);
-	for (const { icon, badge } of found.clocks) {
-		expect(icon, `Cooldown text covers its icon at ${found.width}px`).toBe(
-			false,
+	for (const { centred, inside, badge } of found.clocks) {
+		expect(centred, `Cooldown text off its icon at ${found.width}px`).toBe(
+			true,
+		);
+		expect(inside, `Cooldown text out of its track at ${found.width}px`).toBe(
+			true,
 		);
 		expect(badge, `Cooldown text touches the badge at ${found.width}px`).toBe(
 			false,
 		);
 	}
-	expect(found.champions).toHaveLength(10);
-	for (const { text, cut } of found.champions)
-		expect(cut, `Champion ${text} cut at ${found.width}px`).toBe(false);
+	expect(found.champions).toBe(0);
+	expect(found.levels).toBe(0);
+	expect(found.gaps.length).toBeGreaterThanOrEqual(10);
+	for (const gap of found.gaps)
+		expect(gap, `Name block gap at ${found.width}px`).toBeGreaterThanOrEqual(
+			7.5,
+		);
+	expect(found.items, `Items outside the name at ${found.width}px`).toEqual(
+		Array(10).fill(true),
+	);
+}
+
+/** #1202 review: the photo and the two spells stacked share top and bottom (±1 px). */
+async function expectPhotoMatchesSpells(page: Page) {
+	const found = await page.evaluate(() => {
+		const table = document.querySelector("table[aria-label='Cara a cara']");
+		if (!table) throw new Error("Missing face to face");
+		return [...table.querySelectorAll("[data-lane-player]")].map((cell) => {
+			const photo = cell
+				.querySelector("[data-part=photo] [data-dim]")
+				?.getBoundingClientRect();
+			const spells = [
+				...cell.querySelectorAll("[data-part=spells] [data-spell] [data-dim]"),
+			].map((icon) => icon.getBoundingClientRect());
+			const first = spells[0];
+			const last = spells.at(-1);
+			if (!photo || !first || !last || spells.length !== 2)
+				throw new Error("Missing photo or spells");
+			return {
+				top: Math.abs(photo.top - first.top),
+				bottom: Math.abs(photo.bottom - last.bottom),
+			};
+		});
+	});
+	const width = page.viewportSize()?.width;
+	expect(found).toHaveLength(10);
+	for (const { top, bottom } of found) {
+		expect(top, `Photo top vs spells at ${width}px`).toBeLessThanOrEqual(1);
+		expect(bottom, `Photo bottom vs spells at ${width}px`).toBeLessThanOrEqual(
+			1,
+		);
+	}
 }
 
 /** The champion badge covers at most 20 % of the player's photo (#1086). */
@@ -367,15 +483,16 @@ async function expectColumnsAligned(page: Page) {
 		};
 		const headers = [...table.querySelectorAll("thead tr:last-child th")];
 		const rows = [...table.querySelectorAll("tbody tr")];
-		// Columns: player, K/D/A, CS, gold, lane, gold, CS, K/D/A, player.
+		// Columns: player, level (#1202), K/D/A, CS, gold, lane, and mirrored.
 		const centre = ({ left, right }: { left: number; right: number }) =>
 			(left + right) / 2;
 		const column = (index: number) => {
 			const header = headers[index];
 			if (!header) throw new Error(`Missing header ${index}`);
 			const headerBox = header.getBoundingClientRect();
-			const player = index === 0 || index === 8;
-			const lane = index === 4;
+			const player = index === 0 || index === headers.length - 1;
+			const lane = index === (headers.length - 1) / 2;
+			const label = header.textContent;
 			const cells = rows.map((row, rowIndex) => {
 				const cell = row.children[index];
 				if (!cell) throw new Error(`Missing cell ${index}`);
@@ -393,11 +510,13 @@ async function expectColumnsAligned(page: Page) {
 					numericStyle = getComputedStyle(figure).fontVariantNumeric;
 					// Include a late-game value alongside the simulation's actual figures.
 					const sample =
-						index === 1 || index === 7
+						label === "K/D/A"
 							? "12/10/18"
-							: index === 2 || index === 6
+							: label === "CS"
 								? "427"
-								: "28.914";
+								: label === "Nv"
+									? "18"
+									: "28.914";
 					const nodes = [...figure.childNodes];
 					if (rowIndex === 0) figure.textContent = sample;
 					const range = document.createRange();
@@ -433,7 +552,7 @@ async function expectColumnsAligned(page: Page) {
 			edges: headers.map((_, index) => column(index)),
 		};
 	});
-	expect(edges).toHaveLength(9);
+	expect(edges).toHaveLength(11);
 	for (const { index, header, cells } of edges) {
 		expect(cells).toHaveLength(5);
 		for (const {
@@ -579,6 +698,12 @@ test("replays a drafted game and continues to its result", async ({
 		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
 		await expect(faceToFace).toBeInViewport({ ratio: 1 });
 		await expect(faceToFace.getByRole("row")).toHaveCount(7);
+		await expect(
+			faceToFace.getByRole("group", { name: "Objetos", exact: true }),
+		).toHaveCount(10);
+		await expect(
+			faceToFace.getByRole("columnheader", { name: "Nivel del campeón" }),
+		).toHaveCount(2);
 		await page.evaluate(() => document.fonts.ready.then(() => undefined));
 		const handles = await faceToFace
 			.locator("[data-part=name] > span:first-child")
@@ -595,8 +720,16 @@ test("replays a drafted game and continues to its result", async ({
 					).width;
 					return {
 						handle,
-						available: (name.parentElement ?? name).getBoundingClientRect()
-							.width,
+						// Content box only: the block's padding holds no text (#1202).
+						available: (() => {
+							const block = name.parentElement ?? name;
+							const pad = getComputedStyle(block);
+							return (
+								block.getBoundingClientRect().width -
+								Number.parseFloat(pad.paddingLeft) -
+								Number.parseFloat(pad.paddingRight)
+							);
+						})(),
 						minimum,
 					};
 				});
@@ -621,6 +754,7 @@ test("replays a drafted game and continues to its result", async ({
 			await expectNameRoom(page);
 			await expectSpellTextAndChampionClear(page);
 			await expectPhotoVisible(page);
+			await expectPhotoMatchesSpells(page);
 			await expectRightColumnFits(page);
 			if (size.width !== 1366)
 				await page.screenshot({
@@ -718,6 +852,12 @@ test("replays a drafted game and continues to its result", async ({
 			await expect(
 				stats.getByRole("columnheader", { name: "Visión" }).first(),
 			).toBeVisible();
+			await expect(
+				stats.getByRole("columnheader", { name: "Nivel y objetos" }),
+			).toHaveCount(2);
+			await expect(
+				stats.getByRole("group", { name: "Objetos", exact: true }),
+			).toHaveCount(10);
 			await expect(stats).toBeInViewport({ ratio: 1 });
 			expect(
 				await stats.evaluate((table) => {
@@ -725,7 +865,16 @@ test("replays a drafted game and continues to its result", async ({
 					return box ? box.scrollWidth - box.clientWidth : 0;
 				}),
 			).toBeLessThanOrEqual(0);
-			await page.getByRole("button", { name: "Cerrar" }).click();
+			if (size.width === 1280) {
+				await page.getByRole("button", { name: "Cerrar" }).click();
+				continue;
+			}
+			// #1202 review: a click outside closes it too and focus goes back.
+			await page.mouse.click(4, size.height - 4);
+			await expect(stats).toHaveCount(0);
+			await expect(
+				page.getByRole("button", { name: "Todas las estadísticas" }),
+			).toBeFocused();
 		}
 	} finally {
 		await app.close();
@@ -926,8 +1075,9 @@ test("#374: each player's two spells in the face to face, dimmed with a countdow
 				countdown: Number(style("[data-cooldown]")?.opacity),
 			};
 		});
+		// Grey but solid, like a dead player's champion badge (#1202 review).
 		expect(paint.filter).toContain("grayscale");
-		expect(paint.opacity).toBeLessThan(1);
+		expect(paint.opacity).toBe(1);
 		expect(paint.countdown).toBe(1);
 		// The countdown follows the playback, second by second.
 		await page.getByRole("button", { name: "Reanudar" }).click();
@@ -965,6 +1115,18 @@ test("#374: each player's two spells in the face to face, dimmed with a countdow
 			expect(layout.overflow).toBe(false);
 			expect(layout.scroll).toBeLessThanOrEqual(0);
 		}
+		// #1202 review: an ultimate on cooldown greys the same way, solid.
+		await page.getByRole("radio", { name: "×16" }).check({ force: true });
+		await page.getByRole("button", { name: "Reanudar" }).click();
+		const ult = faceToFace.locator("[data-ult][data-ready-in]").first();
+		await expect(ult).toBeAttached({ timeout: 60_000 });
+		const ultPaint = await ult.evaluate((slot) => {
+			const dim = slot.querySelector("[data-dim]");
+			const style = dim ? getComputedStyle(dim) : undefined;
+			return { filter: style?.filter, opacity: Number(style?.opacity) };
+		});
+		expect(ultPaint.filter).toContain("grayscale");
+		expect(ultPaint.opacity).toBe(1);
 	} finally {
 		await app.close();
 	}

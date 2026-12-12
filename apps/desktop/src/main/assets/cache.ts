@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { AssetProgress, ChampionCatalog } from "@rift-legends/contracts";
 import { type CacheStatus, synchronizeCatalog } from "./catalog-sync";
 import { emptyFolder, folderSize } from "./disk-usage";
+import { type MinimapUpscale, upscaleHere } from "./minimap-cache";
 import {
 	createOptionalAssets,
 	type OptionalAssetSources,
@@ -18,8 +19,12 @@ export function createAssetCache(
 	userData: string,
 	{
 		transport = httpsTransport,
+		upscale = upscaleHere,
 		...sources
-	}: { transport?: AssetTransport } & OptionalAssetSources = {},
+	}: {
+		transport?: AssetTransport;
+		upscale?: MinimapUpscale;
+	} & OptionalAssetSources = {},
 ) {
 	let status: CacheStatus = { state: "missing" };
 	let champions: ChampionCatalog | null = null;
@@ -99,6 +104,7 @@ export function createAssetCache(
 				const result = await synchronizeCatalog({
 					userData,
 					transport,
+					upscale,
 					startup,
 					soundsMissing,
 					setChampions: (catalog) => {

@@ -11,10 +11,12 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { lazy } from "../test/lazy";
+import { teamDamage } from "./damage";
 import { deadThrough } from "./dead-passive";
 import { farmed } from "./economy";
 import { decisive } from "./explain";
 import { fictionalMatchContent } from "./fixtures/content";
+import { PLAYER_FORM } from "./form";
 import { type Contest, LANE_CONTESTS, playMatch } from "./loop";
 import { type EventFact, playerStats, type Teams } from "./stats";
 
@@ -31,6 +33,8 @@ const noKinds = Object.fromEntries(ROLES.map((r) => [r, null])) as Record<
 >;
 const visionOf = (value: number) =>
 	Object.fromEntries(ROLES.map((r) => [r, value])) as Record<Role, number>;
+/** An average day for every player (#1132). */
+const averageDay = { team: 0, players: visionOf(0) };
 const teams: Teams = {
 	blue: {
 		team: "forge",
@@ -38,6 +42,7 @@ const teams: Teams = {
 		champions: ids("bc"),
 		kinds: noKinds,
 		vision: visionOf(60),
+		form: averageDay,
 	},
 	red: {
 		team: "shoal",
@@ -45,6 +50,7 @@ const teams: Teams = {
 		champions: ids("rc"),
 		kinds: noKinds,
 		vision: visionOf(60),
+		form: averageDay,
 	},
 };
 
@@ -185,6 +191,7 @@ function playGame(seed: number) {
 			champions: champions(blue.players),
 			kinds: blue.kinds,
 			vision: blue.vision,
+			form: blue.form,
 		},
 		red: {
 			team: red.team,
@@ -192,6 +199,7 @@ function playGame(seed: number) {
 			champions: champions(red.players),
 			kinds: red.kinds,
 			vision: red.vision,
+			form: red.form,
 		},
 	};
 	const events = result.events.map(
@@ -336,6 +344,50 @@ describe("M5 · stats come from the facts", () => {
 			...ROLES.map((r) => `r-${r}`),
 		]);
 		expect(of("r-bot")).toMatchObject({ team: "shoal", champion: "rc-bot" });
+	});
+});
+
+describe("K47 · damage of each player (#1132)", () => {
+	const damageOf = (stats: ReturnType<typeof playerStats>, player: string) =>
+		stats.find((p) => p.player === player)?.damage ?? 0;
+	const fight = [
+		event({
+			kind: "fight",
+			kills: [{ killer: "b-mid", victim: "r-mid", assists: ["b-jungle"] }],
+			gold: { blue: rules.economy.kill + rules.economy.assist, red: 0 },
+		}),
+	];
+
+	it("a team without kills deals the pro damage of its minutes", () => {
+		const quiet = playerStats([], teams, rules, 1800);
+		const blue = quiet
+			.filter((p) => p.team === "forge")
+			.reduce((n, p) => n + p.damage, 0);
+		expect(blue).toBe(teamDamage(1800, { kills: 0, deaths: 0, assists: 0 }, 0));
+	});
+
+	it("a player on a better day deals more damage, the same events", () => {
+		const better: Teams = {
+			...teams,
+			blue: {
+				...teams.blue,
+				form: { team: 0, players: { ...visionOf(0), mid: PLAYER_FORM / 2 } },
+			},
+		};
+		const plain = playerStats(fight, teams, rules, 1800);
+		const good = playerStats(fight, better, rules, 1800);
+		expect(damageOf(good, "b-mid")).toBeGreaterThan(damageOf(plain, "b-mid"));
+		expect(damageOf(good, "r-mid")).toBe(damageOf(plain, "r-mid"));
+	});
+
+	it("a longer game with the same events deals more damage per minute", () => {
+		const perMinute = (seconds: number) =>
+			(playerStats(fight, teams, rules, seconds)
+				.filter((p) => p.team === "forge")
+				.reduce((n, p) => n + p.damage, 0) *
+				60) /
+			seconds;
+		expect(perMinute(40 * 60)).toBeGreaterThan(perMinute(25 * 60));
 	});
 });
 

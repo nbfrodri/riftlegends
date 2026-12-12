@@ -1,0 +1,166 @@
+import { randomBytes } from "node:crypto";
+import {
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	readdirSync,
+	renameSync,
+	rmSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { careerId } from "@rift-legends/contracts";
+
+// What a process killed in the middle of a write leaves in the careers folder,
+// and the start of the app sweeps away (#810, #1164, #1366). Each name below
+// is one only the app writes, so nothing else is ever removed.
+
+const isId = (id: string) => careerId.safeParse(id).success;
+
+/** An unfinished import: `<id>.sqlite.part`, or one of its journals. */
+const IMPORT = /^(.+)\.sqlite\.part(-wal|-shm|-journal)?$/;
+
+/**
+ * A temporary of the atomic writer (#973): `.<name>.<16 hex>.tmp` and its
+ * journals, for a career (`<id>.sqlite`) or one of its copies.
+ */
+const SUFFIX = "\\.sqlite\\.[0-9a-f]{16}\\.tmp(?:-wal|-shm|-journal)?$";
+const CAREER_TEMPORARY = new RegExp(`^\\.(.+)${SUFFIX}`);
+const COPY = "(?:safety|safety-migrate|month-\\d{4}-(?:0[1-9]|1[0-2]))";
+const COPY_TEMPORARY = new RegExp(`^\\.${COPY}${SUFFIX}`);
+
+/** The plain copy an export gzips (#1366), and its journals. */
+const EXPORT_SCRATCH = /^\.export\.[0-9a-f]{16}\.tmp(?:-wal|-shm|-journal)?$/;
+
+/**
+ * A new path in `folder` for the plain copy an export gzips. It lives in the
+ * careers folder, which the next start sweeps, and never in the user's.
+ */
+export const exportScratch = (folder: string) =>
+	join(folder, `.export.${randomBytes(8).toString("hex")}.tmp`);
+
+const ownedByCareers = (name: string) => {
+	const imported = IMPORT.exec(name)?.[1];
+	const temporary = CAREER_TEMPORARY.exec(name)?.[1];
+	return (
+		(imported !== undefined && isId(imported)) ||
+		(temporary !== undefined && isId(temporary)) ||
+		EXPORT_SCRATCH.test(name)
+	);
+};
+
+/**
+ * Runs a removal of the sweep: one that fails (a file another program holds,
+ * no permission) is logged and the sweep goes on. A start never fails for a
+ * leftover (#1366).
+ */
+const bestEffort = (what: string, remove: () => void) => {
+	try {
+		remove();
+	} catch (error) {
+		console.error(`Could not remove ${what}`, error);
+	}
+};
+
+/** The entries of `dir`, or none if it cannot be read. */
+const entriesOf = (dir: string) => {
+	try {
+		return readdirSync(dir, { withFileTypes: true });
+	} catch (error) {
+		console.error(`Could not read ${dir}`, error);
+		return [];
+	}
+};
+
+/** Removes the regular files of `dir` that `owns`; a link is never followed. */
+const sweep = (dir: string, owns: (name: string) => boolean) => {
+	// A `Dirent` of a link is not a file: the link stays.
+	for (const entry of entriesOf(dir))
+		if (entry.isFile() && owns(entry.name)) {
+			const path = join(dir, entry.name);
+			bestEffort(path, () => rmSync(path, { force: true }));
+		}
+};
+
+/** A career's copies once its delete has started: `backups/.deleting-<id>`. */
+const DELETING = ".deleting-";
+const markOf = (folder: string, id: string) =>
+	join(folder, "backups", `${DELETING}${id}`);
+
+/** Runs a removal of `path`: as it is, or `bestEffort`. */
+type Attempt = (path: string, remove: () => void) => void;
+const asItIs: Attempt = (_path, remove) => remove();
+
+/**
+ * Marks the delete of career `id` (#1366): its copies move to
+ * `backups/.deleting-<id>`, or that folder is made if it has none. From then
+ * on, a start that finds the mark finishes the delete; a career whose file
+ * is gone for any other reason keeps its copies.
+ */
+export function markDeleted(folder: string, id: string) {
+	const copies = join(folder, "backups", id);
+	const mark = markOf(folder, id);
+	mkdirSync(dirname(mark), { recursive: true });
+	// A mark left by a delete that failed is replaced by the copies since.
+	if (lstatSync(copies, { throwIfNoEntry: false })) {
+		rmSync(mark, { recursive: true, force: true });
+		renameSync(copies, mark);
+	} else mkdirSync(mark, { recursive: true });
+}
+
+/**
+ * Undoes the mark of a delete that failed while career `id` is still there
+ * (a file another program holds): its copies go back to `backups/<id>`, so
+ * no start deletes the career the player keeps. A folder already there is
+ * never written over.
+ */
+export function unmarkDeleted(folder: string, id: string) {
+	const copies = join(folder, "backups", id);
+	const mark = markOf(folder, id);
+	if (!lstatSync(join(folder, `${id}.sqlite`), { throwIfNoEntry: false }))
+		return;
+	if (lstatSync(copies, { throwIfNoEntry: false })) return;
+	renameSync(mark, copies);
+}
+
+/**
+ * Deletes the marked career `id`: its journals, its file and then its marked
+ * copies (`rmSync` deletes a link without following it). If the career's
+ * file stays, it is still listed; at a start, so does the mark, for the next
+ * try, while a delete the player asked for undoes it (`unmarkDeleted`).
+ */
+export function finishDelete(
+	folder: string,
+	id: string,
+	attempt: Attempt = asItIs,
+) {
+	const career = join(folder, `${id}.sqlite`);
+	for (const path of ["-wal", "-shm", "-journal", ""].map(
+		(suffix) => `${career}${suffix}`,
+	))
+		attempt(path, () => rmSync(path, { force: true }));
+	if (lstatSync(career, { throwIfNoEntry: false })) return;
+	const mark = markOf(folder, id);
+	attempt(mark, () => rmSync(mark, { recursive: true, force: true }));
+}
+
+/**
+ * Sweeps the careers folder: unfinished imports, temporaries of the atomic
+ * writer and of exports, and the deletes a killed process did not finish.
+ * Every removal is best-effort.
+ */
+export function removeLeftovers(folder: string) {
+	if (!existsSync(folder)) return;
+	sweep(folder, ownedByCareers);
+	const backups = join(folder, "backups");
+	if (!existsSync(backups)) return;
+	for (const entry of entriesOf(backups)) {
+		const marked = entry.name.startsWith(DELETING)
+			? entry.name.slice(DELETING.length)
+			: undefined;
+		if (marked !== undefined && isId(marked)) {
+			if (entry.isDirectory() || entry.isSymbolicLink())
+				finishDelete(folder, marked, bestEffort);
+		} else if (entry.isDirectory() && isId(entry.name))
+			sweep(join(backups, entry.name), (name) => COPY_TEMPORARY.test(name));
+	}
+}

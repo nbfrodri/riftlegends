@@ -264,3 +264,65 @@ test("draws the cached minimap, or its own ground without it", async () => {
 	);
 	expect(ready.container.querySelector("[data-ground]")).toBeNull();
 });
+
+/** The minimap as the cache serves it: `width` pixels wide once loaded. */
+async function renderLoaded(
+	width: number,
+	extra: { rift?: "infernal"; dpr?: number } = {},
+) {
+	Object.defineProperty(window, "devicePixelRatio", {
+		configurable: true,
+		value: extra.dpr ?? 1,
+	});
+	const views = { blue: teamMap(intact, 0), red: teamMap(intact, 0) };
+	const { api } = fakeAssets({ state: "ready", version: "16.23" });
+	const rendered = await renderInLocale(
+		<AssetsProvider api={api}>
+			<RiftMap
+				names={names}
+				ids={{ blue: "forge", red: "shoal" }}
+				views={views}
+				second={0}
+				rift={extra.rift}
+			/>
+		</AssetsProvider>,
+	);
+	const image = await waitFor(() => {
+		const found =
+			rendered.container.querySelector<HTMLImageElement>("img[data-minimap]");
+		if (!found) throw new Error("no minimap yet");
+		return found;
+	});
+	Object.defineProperty(image, "naturalWidth", { value: width });
+	image.dispatchEvent(new Event("load"));
+	const map = rendered.container.querySelector<HTMLElement>("[data-rift-map]");
+	return { ...rendered, image, map };
+}
+
+test("#1310: the map is never larger than its minimap's real pixels", async () => {
+	for (const [dpr, cap] of [
+		[1, "1024px"],
+		[2, "512px"],
+	] as const) {
+		const { map, unmount } = await renderLoaded(1024, { dpr });
+		await waitFor(() =>
+			expect(map?.style.getPropertyValue("--map-cap")).toBe(cap),
+		);
+		expect(map?.className).toContain("var(--map-cap");
+		unmount();
+	}
+});
+
+test("#1310: with an elemental soul the map shows its rift, the base one without it", async () => {
+	const { image } = await renderLoaded(1024, { rift: "infernal" });
+	expect(image.getAttribute("src")).toBe(
+		"rift-asset://cdragon/map/summoners-rift-infernal.png",
+	);
+	// A rift the cache does not have falls back to the base one.
+	image.dispatchEvent(new Event("error"));
+	await waitFor(() =>
+		expect(
+			document.querySelector("img[data-minimap]")?.getAttribute("src"),
+		).toBe("rift-asset://cdragon/map/summoners-rift.png"),
+	);
+});
