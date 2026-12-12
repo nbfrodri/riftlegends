@@ -511,6 +511,11 @@ const down = new Map([
 	["r-top", 12],
 	["b-mid", 1],
 ]);
+/** #1496: the share of each death still to wait. */
+const downFraction = new Map([
+	["r-top", 0.6],
+	["b-mid", 0.05],
+]);
 const renderDown = (locale = "en-US") =>
 	renderInLocale(
 		<FaceToFace
@@ -518,6 +523,7 @@ const renderDown = (locale = "en-US") =>
 			lineup={lineup}
 			names={{ blue: "Forge", red: "Shoal" }}
 			down={down}
+			downFraction={downFraction}
 		/>,
 		locale,
 	);
@@ -625,6 +631,35 @@ test("#531: greying in and out has no transition with reduced motion", async () 
 	const [redTop] = playerCells("red");
 	for (const picture of pictures(redTop as HTMLElement))
 		expect(picture).toMatch(/\bmotion-reduce:transition-none\b/);
+});
+
+test("#1496: a dead player's photo sweeps the share of the respawn left, under the number", async () => {
+	await renderDown();
+	const [, , blueMid] = playerCells("blue");
+	const [redTop, redJungle] = playerCells("red");
+	const sweep = (cell: HTMLElement | undefined) =>
+		cell?.querySelector<HTMLElement>(
+			"[data-part=photo] > [data-cooldown-fraction]",
+		);
+	expect(sweep(redTop)?.dataset.cooldownFraction).toBe("0.6");
+	expect(sweep(blueMid)?.dataset.cooldownFraction).toBe("0.05");
+	expect(sweep(redJungle)).toBeNull();
+	// The number is still there and is not covered: it comes after the sweep.
+	const photo = redTop?.querySelector("[data-part=photo]");
+	const parts = [...(photo?.children ?? [])];
+	expect(parts.indexOf(sweep(redTop) as Element)).toBeLessThan(
+		parts.indexOf(photo?.querySelector("[data-respawn]") as Element),
+	);
+	expect(redTop?.querySelector("[data-respawn]")?.textContent).toBe("12");
+});
+
+test("#1496: a sweep is a still state, with no animation to stop", async () => {
+	await renderUlts();
+	const swept = document.querySelectorAll<HTMLElement>(
+		"[data-cooldown-fraction]",
+	);
+	expect(swept.length).toBeGreaterThan(0);
+	for (const el of swept) expect(el.className).not.toMatch(/animate|transition/);
 });
 
 test("#531: without respawn data nobody is greyed", async () => {

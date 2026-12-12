@@ -1,6 +1,6 @@
 import type { MatchView } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
-import { respawnCountdowns } from "../src/renderer/match/respawns";
+import { respawnCountdowns, respawnFractions } from "../src/renderer/match/respawns";
 
 type Fact = MatchView["facts"][number];
 type Kill = Extract<Fact, { type: "match.event" }>["kills"][number];
@@ -76,4 +76,27 @@ test("a later death replaces the earlier one", () => {
 test("older logs without respawnAt leave every player's state unknown", () => {
 	const old = [fight(2, 10, [kill("r-top")])];
 	expect(respawnCountdowns(old, 75)).toEqual(new Map());
+});
+
+test("#1496: the fraction is what is left of the whole death, from its own second", () => {
+	// r-top: dead at 70, back at 90 (20 s). r-mid: dead at 75, back at 100 (25 s).
+	expect(respawnFractions(facts, 69)).toEqual(new Map());
+	expect(respawnFractions(facts, 70).get("r-top")).toBe(1);
+	expect(respawnFractions(facts, 80).get("r-top")).toBe(0.5);
+	expect(respawnFractions(facts, 75).get("r-mid")).toBe(1);
+	expect(respawnFractions(facts, 87).get("r-mid")).toBe(13 / 25);
+	expect(respawnFractions(facts, 90).has("r-top")).toBe(false);
+	expect(respawnFractions(facts, 100)).toEqual(new Map());
+});
+
+test("#1496: a second death restarts the sweep from full", () => {
+	const twice = [...facts, fight(3, 0, [kill("r-top", { respawnAt: 140 })])];
+	expect(respawnFractions(twice, 125).get("r-top")).toBe(15 / 20);
+	expect(respawnFractions(twice, 140).has("r-top")).toBe(false);
+});
+
+test("#1496: older logs without respawnAt have no sweep", () => {
+	expect(respawnFractions([fight(2, 10, [kill("r-top")])], 75)).toEqual(
+		new Map(),
+	);
 });

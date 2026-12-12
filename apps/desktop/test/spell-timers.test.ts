@@ -167,3 +167,12 @@ test("#1496: snapshot cooldowns and successive casts use each cast's own duratio
 		);
 	}
 });
+
+test("#1496: a cooldown with no recorded cast has no total, so no sweep", () => {
+	const map = withUlt({ "b-mid": 200 });
+	expect(spellTimers(map, [], 140).get("b-mid")?.[0]).toEqual({
+		id: "flash",
+		readyIn: 60,
+	});
+	expect(ultTimers(map, [], 140).get("b-mid")).toEqual({ readyIn: 60 });
+});
