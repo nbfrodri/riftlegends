@@ -247,6 +247,7 @@ describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
 				towers: { top: tier - 1, mid: 0, bot: 0 },
 				inhibitors: { top: 0, mid: 0, bot: 0 },
 				nexusTowers,
+				plates: { top: 0, mid: 0, bot: 0 },
 			},
 			30,
 			economy,

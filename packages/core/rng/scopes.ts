@@ -47,6 +47,10 @@ export const CONTEST_IDS = {
 	fight: 30,
 	/** Hunts, the pick-offs from 14:00 of plan 45, E2 (#1396; reserved by #356). */
 	hunt: 40,
+	/** Plan 45, E3 (#1397): sieges that poke before a living objective (reserved by #356). */
+	poke: 41,
+	/** Plan 45, E3 (#1397): sieges on side pressure (reserved by #356). */
+	sidePressure: 43,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
 	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */
