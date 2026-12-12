@@ -5,11 +5,12 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { DIVE_CONTEST, diveOdds } from "./contests/dive";
+import { HUNT_CONTEST, huntContest } from "./contests/hunt";
 import { markUnderTower } from "./contests/under-tower";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
-import { VARIABLE } from "./schedule";
+import { TODAY, VARIABLE } from "./schedule";
 import { createMatch, LANES, type Lane, type MatchState, other } from "./state";
 
 // Plan 45, E4 (#1398): dives (`dive`, stream 42) under a standing outer or
@@ -224,5 +225,51 @@ describe("the kills under a tower (K68)", () => {
 			}
 		}
 		expect(marked).toBeGreaterThan(100);
+	});
+});
+
+describe("late dives take laner hunts (E4, user 12-12)", () => {
+	// Minute 20 of 2,000 setups: who scores a hunt comes from the state.
+	const states = lazy(() =>
+		Array.from(
+			{ length: 2000 },
+			(_, seed): MatchState => ({
+				...createMatch(matchSetup({ seed })),
+				minute: 20,
+			}),
+		),
+	);
+	const huntsOf = (contest: typeof HUNT_CONTEST) =>
+		states().map((state, seed) => contest.resolve(state, createRng(seed), 30));
+	const jungler = (seed: number, side: Side) =>
+		states()[seed]?.context[side].players.jungle;
+
+	it("the calendar of today drops no hunt", () => {
+		expect(TODAY.diveHunts).toBe(0);
+		expect(huntsOf(huntContest(TODAY))).toEqual(huntsOf(HUNT_CONTEST));
+	});
+
+	it("drops a share of the hunts a laner wins, never a jungler's, and moves no other draw", () => {
+		expect(VARIABLE.diveHunts).toBeGreaterThan(0);
+		const plain = huntsOf(HUNT_CONTEST);
+		const fewer = huntsOf(huntContest(VARIABLE));
+		let laners = 0;
+		let junglers = 0;
+		let dropped = 0;
+		plain.forEach((events, seed) => {
+			const hunt = events[0];
+			if (!hunt) return expect(fewer[seed]).toEqual([]);
+			const isJungler = hunt.kills[0]?.killer === jungler(seed, hunt.side);
+			if (isJungler) junglers++;
+			else laners++;
+			if (fewer[seed]?.length === 0) {
+				expect(isJungler).toBe(false);
+				dropped++;
+			} else expect(fewer[seed]).toEqual(events);
+		});
+		expect(junglers).toBeGreaterThan(0);
+		const share = (dropped * 10_000) / laners;
+		expect(share).toBeGreaterThan(VARIABLE.diveHunts / 2);
+		expect(share).toBeLessThan(VARIABLE.diveHunts * 2);
 	});
 });
