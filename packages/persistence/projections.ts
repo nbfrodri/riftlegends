@@ -12,10 +12,11 @@ import { z } from "zod";
 import { factOf, position } from "./rows";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
-// team stat sums per competition (plan 42, E5) and head-to-head, in tables of their own that only the facts fill. Each
-// save adds the rows of its facts; opening a file whose tables are missing or
-// come from another version of the fold drops them and folds every fact
-// again. They are a cache of the facts, so they never need a migration.
+// team stat sums per competition (plan 42, E5) and head-to-head, in tables
+// of their own that only the facts fill. Each save adds the rows of its
+// facts; opening a file whose tables are missing or come from another
+// version of the fold drops them and folds every fact again. They are a
+// cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
 const PROJECTIONS_VERSION = 4;
