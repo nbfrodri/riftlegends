@@ -27,6 +27,7 @@ const intact: Loss = {
 	towers: { top: 0, mid: 0, bot: 0 },
 	nexusTowers: [0, 0],
 	inhibitors: { top: 0, mid: 0, bot: 0 },
+	plates: { top: 0, mid: 0, bot: 0 },
 };
 /** Every lane's three towers are down. */
 const open: Loss = { ...intact, towers: { top: 3, mid: 3, bot: 3 } };

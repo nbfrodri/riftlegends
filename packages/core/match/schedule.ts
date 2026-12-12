@@ -119,6 +119,8 @@ export interface Calendar {
 	readonly plates: boolean;
 	/** Whether the game has hunts from 14:00 (plan 45, E2). */
 	readonly hunts: boolean;
+	/** Whether the game has sieges from 14:00 (plan 45, E3). */
+	readonly sieges: boolean;
 }
 
 const TODAY_LANES = new Set([3, 6, 9, 12]);
@@ -133,6 +135,7 @@ export const TODAY: Calendar = {
 	grubSplit: GRUB_SPLIT.today,
 	plates: false,
 	hunts: false,
+	sieges: false,
 };
 
 /** The calendar of E1. */
@@ -147,4 +150,5 @@ export const VARIABLE: Calendar = {
 	grubSplit: GRUB_SPLIT.variable,
 	plates: true,
 	hunts: true,
+	sieges: true,
 };
