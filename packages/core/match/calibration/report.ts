@@ -5,6 +5,7 @@ import { gameBandRows } from "./game-bands";
 import { kindBandRows } from "./kind-bands";
 import { paceAggregate } from "./pace";
 import { roleBandRows } from "./role-bands";
+import { varietyLines } from "./variety";
 
 const pro = timelines.pace;
 const clock = (seconds: number) =>
@@ -54,6 +55,14 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 			...roleBandRows(games),
 			...kindBandRows(pool, games),
 		]),
+		"### Variety of the early game (plan 45, sim / pro)",
+		table(
+			["Measure", "Sim", "Pro"],
+			varietyLines(
+				games.map((g) => g.variety),
+				timelines.variety,
+			),
+		),
 		"### Towers per 5 min (per game, sim / pro)",
 		table(
 			["From minute", "Towers", "Pro towers"],

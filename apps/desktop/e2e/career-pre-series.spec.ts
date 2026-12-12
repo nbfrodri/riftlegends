@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { makeDraftMoves } from "./quick-draft-flow";
+import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
 
 // Plan 14, #816, with the real core: «Continuar» stops at the user's series
 // and opens its pre-series (S1). «Jugar el draft» plays it with the draft
@@ -59,11 +59,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	// S2: the draft flow, left mid-draft and reopened at the same step.
 	await button(page, "Jugar el draft").click();
 	await expect(heading(page, "Lado y orden")).toBeVisible();
-	await page
-		.getByRole("radiogroup")
-		.getByRole("radio")
-		.last()
-		.check({ force: true });
+	await chooseLastSide(page);
 	await button(page, "Confirmar decisión").click();
 	await button(page, "Ir al draft").click();
 	await expect(heading(page, "Draft")).toBeVisible();

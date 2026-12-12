@@ -1044,7 +1044,7 @@ Las **bajas** solo eligen víctimas entre los vivos del perdedor (barajado del f
 
 #### Ventana tras la pelea y cierre de partida
 
-Sustituye a `fightPushAt`. Al terminar una pelea en la que el ganador queda con **más vivos**, se abre una **conversión** (disputa nueva, ID **46**, flujo propio) 15 s después de la pelea:
+Sustituye a `fightPushAt`. Al terminar una pelea en la que el ganador queda con **más vivos**, se abre una **conversión** (disputa nueva, ID **46**, flujo propio) tras un retraso: 15 s fijos hasta #1396; desde entonces, sorteado de los segundos que tardaron los pro en tomar su primer objetivo tras una pelea ganada por ese margen ([plan 45](45-variedad-de-eventos.md)):
 
 1. **Duración:** hasta la primera reaparición del perdedor que iguale los vivos. Puede cruzar el minuto: lo que no quepa sigue en el minuto siguiente con el flujo de ese minuto.
 2. **Objetivo:** el mejor disponible por orden fijo: nexo si la base está abierta, barón o elder si están arriba, dragón o heraldo, y si no, la siguiente estructura de la línea más avanzada. Desempate por orden de línea.
@@ -1056,7 +1056,7 @@ La vieja ventaja de `fightPushAt` desaparece del perfil; su efecto lo dan las mu
 ##### Implementada (#530, 26-11-2026)
 
 - La ventana vive en `MatchState.window` (`conversion-window.ts`) y cada intento es un paso del bucle del minuto (`contests/conversion.ts`, ID 46, flujo `(…, minuto, 46, segundo)`) que entra en el orden (segundo, ID). Un intento nunca empieza antes de un hecho ya contado del minuto.
-- Tiempos y probabilidades en `rules.conversion` (retraso, coste por cosa, decisión de ir, nexo): tiempos por cosa (torre 11 s, inhibidor y nexo 9 s, dragón 11 s, heraldo 9 s, barón y elder 14 s), decisión de ir según la ventaja (1 vivo más 60 %, 2 vivos 90 %, 3 o más siempre) y el nexo solo con el rival en 2 vivos o menos y desde el minuto 21.
+- Tiempos y probabilidades en `rules.conversion` (coste por cosa, decisión de ir, nexo; el retraso sale de los pro desde #1396): tiempos por cosa (torre 11 s, inhibidor y nexo 9 s, dragón 11 s, heraldo 9 s, barón y elder 14 s), decisión de ir según la ventaja (1 vivo más 60 %, 2 vivos 90 %, 3 o más siempre) y el nexo solo con el rival en 2 vivos o menos y desde el minuto 21.
 - Un empuje normal ya no se lleva el nexo salvo con una probabilidad mínima que crece pasado el minuto 30 (válvula contra partidas eternas). Para que K19 se cumpla las tomas ocurren sobre todo en ventana: empuje 2.200, inhibidor al 58 %, barón y elder sin pelea con 25 % por minuto y la pelea cuenta el 160 % de los puntos de estructura del rival abierto.
 - Economía retocada para K4, K7 y K16: `passive` 1.230, torre 1.600, inhibidor 500, barón 1.100. `SIM_VERSION` 18.
 

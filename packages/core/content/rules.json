@@ -48,7 +48,6 @@
 		"cap": 50000
 	},
 	"conversion": {
-		"delay": 15,
 		"cost": {
 			"tower": 11,
 			"inhibitor": 9,
