@@ -154,6 +154,12 @@ describe("V18 · what decides a dive", () => {
 		expect(turret?.points).toBeLessThan(0);
 	});
 
+	it("the diver brings a player of more as its own cause, not `numbers`, which is for players down (#529)", () => {
+		const { causes } = diveOdds(early(), "blue", "top", AT);
+		expect(causes.find((c) => c.key === "diver")?.points).toBeGreaterThan(0);
+		expect(causes.find((c) => c.key === "numbers")).toBeUndefined();
+	});
+
 	it("levels of more raise the attacker's odds", () => {
 		const state = early();
 		const ahead: MatchState = {
