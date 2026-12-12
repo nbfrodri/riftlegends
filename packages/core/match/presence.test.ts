@@ -324,9 +324,6 @@ describe("the events say who was down (#529)", () => {
 					withDown++;
 				}
 				const numbersCause = event.causes.find((c) => c.key === "numbers");
-				// A dive's numbers are the diver's lane of players more, not
-				// someone down (E4, plan 45).
-				if (event.kind === "dive") continue;
 				if (numbersCause && numbersCause.points !== 0) {
 					expect(event.down).toBeDefined();
 				}
