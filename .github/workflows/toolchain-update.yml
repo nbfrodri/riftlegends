@@ -84,7 +84,7 @@ jobs:
           title: "chore: bump Node and pnpm within their majors"
           body-path: ${{ runner.temp }}/pr.md
       # A push with `github.token` starts no workflow (#1071), but it may
-      # dispatch one: CI runs on the branch and its checks land on the PR.
+      # dispatch one: CI runs on the branch and reports verify and verify-windows on the PR.
       # Only once per commit, so a rerun with the same versions does nothing.
       # A failed or cancelled CI run is re-run from the Actions tab.
       - name: Run CI on the pull request

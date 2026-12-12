@@ -189,19 +189,21 @@ Un solo tipo, `StatSums`, en `packages/contracts/stats.ts`, para las dos fuentes
 | Grupo | Campos |
 | --- | --- |
 | Base | `games`, `wins`, `seconds`, `kills`, `deaths`, `assists`, `gold`, `damage`, `vision`, `teamKills`, `teamDeaths`, `teamGold`, `teamDamage` |
-| Detalle | `detailedGames`, `detailedSeconds`, `cs`, `damageTaken`, `teamDamageTaken`, `soloKills`, `firstBloodKills`, `firstBloodAssists`, `wardsPlaced`, `wardsCleared`, `controlWards` |
+| CS | `csGames`, `csSeconds`, `cs` (las partidas reales de la LPL tienen CS, pero no timeline) |
+| Detalle | `detailedGames`, `detailedSeconds`, `damageTaken`, `teamDamageTaken`, `soloKills`, `firstBloodKills`, `firstBloodAssists` |
+| Guardianes | `wardGames`, `wardSeconds`, `wardsPlaced`, `wardsCleared`, `controlWards` (muestra propia: un game simulado sin guardianes no suma) |
 | Línea | `games10`, `goldDiff10`, `csDiff10`, `xpDiff10`, `games15`, `goldDiff15`, `csDiff15`, `xpDiff15` |
 
-`TeamStatSums`: `games`, `wins`, `seconds`, `firstBloods`, `firstTowers`, `firstDragons`, `heralds`, `firstBarons`, `dragons`, `dragonsAgainst`, `detailedGames`.
+`TeamStatSums`: `games`, `wins`, `seconds`, `firstBloods`, `firstTowers`, `firstDragons`, `heralds`, `firstBarons`, `dragons`, `dragonsAgainst`, `dragonGames`, `detailedGames`.
 
-- **Pliegue:** `packages/core/stats/sums.ts` suma una línea de `match.ended` a `StatSums`. `projections.ts` (266 líneas) solo lo llama, para no pasar de 300.
-  - Los guardianes de un game simulado se estiman en el pliegue: visión × reparto pro del rol (D10).
+- **Pliegue:** `packages/core/stats/sums.ts` suma una línea de `match.ended` a `StatSums`; las filas y los games pendientes van en `packages/core/career/stat-rows.ts`, para que `projections.ts` no pase de 300 líneas.
+  - El pliegue no estima nada: los guardianes de un game simulado los estima la simulación desde la visión con el reparto pro del rol (D10) y los escribe en `match.ended` (#1374). Hasta entonces, WPM, WCPM y CWPM salen «—».
   - La competición sale del `competition.seriesRecorded` siguiente del mismo lote (J2).
 - **Tablas:**
-  - `projections_players`: clave `(year, competition, player, role, champion)` y una columna por campo.
-  - `projections_teams` nueva: clave `(year, competition, team)`.
+  - `projections_players`: clave `(year, competition, player, role, champion)` y una columna por campo, `WITHOUT ROWID`.
+  - `projections_teams` nueva: clave `(year, competition, team)`, `WITHOUT ROWID`.
   - El índice por jugador se mantiene.
-  - `PROJECTIONS_VERSION` 4, sin migración: es una caché y se rehace al abrir (hoy unos 115 ms por año).
+  - `PROJECTIONS_VERSION` 4, sin migración: es una caché y se rehace al abrir (medida en el [plan 13](13-persistencia.md#persistencia-packagespersistence-1)).
 
 ### 3.4 Estadísticas derivadas (E2, `packages/core/stats/derive.ts`)
 
@@ -222,7 +224,7 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 | DTH % | `deaths / teamDeaths` | Baja |
 | Solo kills | Total y `soloKills / detailedGames` | Alta |
 | Primera sangre % | `(firstBloodKills + firstBloodAssists) / detailedGames` | Alta |
-| VSPM, WPM, WCPM, CWPM | `vision`, `wardsPlaced`, `wardsCleared`, `controlWards` × 60 / segundos | Alta |
+| VSPM, WPM, WCPM, CWPM | `vision` × 60 / `seconds`; `wardsPlaced`, `wardsCleared`, `controlWards` × 60 / `wardSeconds` | Alta |
 | Equipo: FB %, FT %, FD %, heraldo %, FBN % | `first… / detailedGames` | Alta |
 | Control de dragones | `dragons / (dragons + dragonsAgainst)` | Alta |
 | Duración media | `seconds / games` | Neutra |
