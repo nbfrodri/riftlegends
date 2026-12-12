@@ -48,6 +48,14 @@ const GRUB_CHANCE = 5000;
  * participation P10 inside K6 (1,150 put it out on the real-champions pool).
  */
 const SOLO_KILL = { today: 2500, variable: 1300 } as const;
+/**
+ * Share, per 10,000, of the hunts a laner wins that the dives take (E4, user,
+ * 12-12): the dives' kills come from kills a jungler does not score, so the
+ * jungle keeps its kill share (K6). The late dives alone take about 560; the
+ * rest stands for the early dives the lane solo kills do not cover. Set over
+ * 1,000 seeds per pool with the K6, K23, K24, K62, K63, K65, K68 and K16 bands.
+ */
+const DIVE_HUNTS = 1000;
 /** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
 const GRUB_SPLIT = { today: 1500, variable: 2400 } as const;
 
@@ -129,6 +137,8 @@ export interface Calendar {
 	readonly sieges: boolean;
 	/** Whether the game has dives, and kills under a tower (plan 45, E4). */
 	readonly dives: boolean;
+	/** Share, per 10,000, of the hunts won by a laner that dives take (E4). */
+	readonly diveHunts: number;
 }
 
 const TODAY_LANES = new Set([3, 6, 9, 12]);
@@ -145,6 +155,7 @@ export const TODAY: Calendar = {
 	hunts: false,
 	sieges: false,
 	dives: false,
+	diveHunts: 0,
 };
 
 /** The calendar of E1. */
@@ -161,4 +172,5 @@ export const VARIABLE: Calendar = {
 	hunts: true,
 	sieges: true,
 	dives: true,
+	diveHunts: DIVE_HUNTS,
 };
