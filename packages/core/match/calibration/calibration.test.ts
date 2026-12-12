@@ -1134,13 +1134,13 @@ describe.each(POOLS)(
 						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
 						// (#326): its top kill share mean misses the role's band until
 						// #1255. The pools with real champions judge kills by kind below.
-						// Since #1396 and #1467 its kill share P10 holds, and its P90
-						// (7.15) and its participation P10 (10.2, 4,000 games) miss: same
-						// cause, same issue (user, 11-12).
+						// Since #1396 and #1467 its kill share P10 holds, and since #1397
+						// its P90 too (user, 12-12); its participation P10 (10.2, 4,000
+						// games) misses: same cause, same issue (user, 11-12).
 						const carryTop =
 							pool === "control" &&
 							role === "top" &&
-							(assists ? stat === "P10" : stat !== "P10");
+							(assists ? stat === "P10" : stat === "mean");
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1150,10 +1150,19 @@ describe.each(POOLS)(
 							role === "mid" &&
 							!assists &&
 							stat === "P90";
+						// The jungle's kill share P90 in the control pool lands on a step
+						// since #1397 (7.57 on 1,000 games, 6.86 on 4,000): measured on
+						// 4,000, approved by the user (12-12).
+						const jungleP90 =
+							pool === "control" &&
+							role === "jungle" &&
+							!assists &&
+							stat === "P90";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
 							midP90 ||
+							jungleP90 ||
 							(pool === "real-champions" &&
 								role === "top" &&
 								!assists &&
