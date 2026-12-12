@@ -202,14 +202,15 @@ export function createRiotImageCache(
 					failed.push(source.id);
 					continue;
 				}
-				const known = entries.get(source.id);
-				if (
-					known?.path === asset.path &&
-					known.sha256 === source.sha256.toLowerCase() &&
-					known.size === source.size &&
-					(await readVerifiedImage(root, known).catch(() => undefined))
-				)
+				const expected = {
+					path: asset.path,
+					sha256: source.sha256.toLowerCase(),
+					size: source.size,
+				};
+				if (await readVerifiedImage(root, expected).catch(() => undefined)) {
+					entries.set(source.id, expected);
 					continue;
+				}
 				entries.delete(source.id);
 				try {
 					const destination = await cachePath(root, asset.path, true);
