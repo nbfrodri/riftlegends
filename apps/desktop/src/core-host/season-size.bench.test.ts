@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { season } from "../../../../packages/core/competition/season.fixtures";
 import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
+import { judgeRounds, percentile } from "./save-p95.fixtures";
 import {
 	measureCareer,
 	measureGrowth,
@@ -18,13 +19,17 @@ import {
 //   RIFT_BENCH=1 pnpm exec vitest run --project desktop season-size.bench --maxWorkers=1 --silent=false
 // The budgets are plan 13's (section "Medidas"). Saving the whole state as one
 // row missed the save budget (p95 96 ms on 29-11), so the series records are
-// rows of their own, written once (#727).
+// rows of their own, written once (#727). The save budget is judged on the
+// median p95 of SAVE_ROUNDS rounds of the same deterministic year, so one
+// noisy round on a shared disk does not decide it (#1416).
 
 const MB = 1024 * 1024;
 /** Career file of a real year with compact facts (decision P3, option C). */
 const COMPACT_YEAR_BUDGET = 64 * MB;
 /** Serializing and writing the state with the command's facts (plan 13). */
 const SAVE_P95_BUDGET_MS = 50;
+/** Rounds of the same career behind each save verdict (#1416). */
+const SAVE_ROUNDS = 3;
 
 const dirs: string[] = [];
 const scratch = () => {
@@ -37,12 +42,10 @@ afterEach(() => {
 });
 
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
-const percentile = (values: readonly number[], p: number) => {
-	const sorted = [...values].sort((a, b) => a - b);
-	return (
-		sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0
-	);
-};
+const rounds = <T>(play: () => T): T[] =>
+	Array.from({ length: SAVE_ROUNDS }, play);
+const verdictLine = (label: string, verdict: ReturnType<typeof judgeRounds>) =>
+	`${label}: p95 by round ${verdict.rounds.map((ms) => ms.toFixed(1)).join(", ")} ms; judged (median) ${verdict.judged.toFixed(1)} ms, budget ${SAVE_P95_BUDGET_MS} ms`;
 
 test("measures every series of a small season, without its timeline", () => {
 	const report = measureSeason(season, scratch());
@@ -112,16 +115,18 @@ const print = (report: SizeReport) => {
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real season fits the size and save budgets",
 	() => {
-		const report = measureSeason(realSeason(9), scratch());
+		const reports = rounds(() => measureSeason(realSeason(9), scratch()));
+		const [report] = reports;
+		if (!report) throw new Error("one round at least");
 		print(report);
+		const verdict = judgeRounds(
+			reports.map(({ saves }) => saves.map((s) => s.serialize + s.write)),
+			SAVE_P95_BUDGET_MS,
+		);
+		console.log(verdictLine("save", verdict));
 		expect(report.series.length).toBeGreaterThan(500);
 		expect(report.facts.file).toBeLessThan(COMPACT_YEAR_BUDGET);
-		expect(
-			percentile(
-				report.saves.map((s) => s.serialize + s.write),
-				0.95,
-			),
-		).toBeLessThan(SAVE_P95_BUDGET_MS);
+		expect(verdict.judged).toBeLessThan(SAVE_P95_BUDGET_MS);
 	},
 	3_600_000,
 );
@@ -132,24 +137,35 @@ test.skipIf(!process.env.RIFT_BENCH)(
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real career fits the save budget mid-day and in each draft command",
 	() => {
-		const saves = measureCareer("T1", 9, scratch());
-		const kinds = [...new Set(saves.map(({ kind }) => kind))];
-		const lines = kinds.map((kind) => {
-			const of = saves.filter((save) => save.kind === kind);
-			const ms = of.map((save) => save.serialize + save.write);
-			const p95 = (pick: (save: (typeof of)[number]) => number) =>
-				percentile(of.map(pick), 0.95).toFixed(1);
-			return {
-				kind,
-				p95: percentile(ms, 0.95),
-				line: `save ${kind}: ${ms.length} commands, median ${percentile(ms, 0.5).toFixed(1)} ms, p95 ${percentile(ms, 0.95).toFixed(1)} ms (serialize ${p95((save) => save.serialize)}, write ${p95((save) => save.write)}), worst ${Math.max(...ms).toFixed(1)} ms`,
-			};
+		const careers = rounds(() => measureCareer("T1", 9, scratch()));
+		const [first] = careers;
+		if (!first) throw new Error("one round at least");
+		const kinds = [...new Set(first.map(({ kind }) => kind))];
+		const verdicts = kinds.map((kind) => {
+			const of = careers.map((saves) =>
+				saves.filter((save) => save.kind === kind),
+			);
+			const firstOf = of[0] ?? [];
+			const ms = firstOf.map((save) => save.serialize + save.write);
+			const p95 = (pick: (save: (typeof firstOf)[number]) => number) =>
+				percentile(firstOf.map(pick), 0.95).toFixed(1);
+			const verdict = judgeRounds(
+				of.map((saves) => saves.map((save) => save.serialize + save.write)),
+				SAVE_P95_BUDGET_MS,
+			);
+			console.log(
+				[
+					`save ${kind}, first round: ${ms.length} commands, median ${percentile(ms, 0.5).toFixed(1)} ms, p95 ${percentile(ms, 0.95).toFixed(1)} ms (serialize ${p95((save) => save.serialize)}, write ${p95((save) => save.write)}), worst ${Math.max(...ms).toFixed(1)} ms`,
+					verdictLine(`save ${kind}`, verdict),
+				].join("\n"),
+			);
+			return verdict;
 		});
-		console.log(lines.map(({ line }) => line).join("\n"));
 		expect(kinds).toEqual(
 			expect.arrayContaining(["draft", "mid-day", "day", "series"]),
 		);
-		for (const { p95 } of lines) expect(p95).toBeLessThan(SAVE_P95_BUDGET_MS);
+		for (const { judged } of verdicts)
+			expect(judged).toBeLessThan(SAVE_P95_BUDGET_MS);
 	},
 	3_600_000,
 );
