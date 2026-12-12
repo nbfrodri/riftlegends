@@ -69,6 +69,18 @@ describe("U3: Content section in Settings", () => {
 		expect(within(section).getByRole("button", { name: "Retry" })).toBeTruthy();
 	});
 
+	test.each([
+		["disk-full", /the disk is full/i],
+		["read-only", /folder cannot be written/i],
+	] as const)(
+		"error from a %s disk (#1364): says so, not to check the connection",
+		async (disk, words) => {
+			const { section } = await renderContent({ state: "error", disk });
+			expect(await within(section).findByText(words)).toBeTruthy();
+			expect(within(section).queryByText(/connection/i)).toBeNull();
+		},
+	);
+
 	test("speaks Spanish", async () => {
 		const { section } = await renderContent({ state: "missing" }, "es-ES");
 		expect(await within(section).findByText(/sin descargar/i)).toBeTruthy();

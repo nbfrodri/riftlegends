@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { rm } from "node:fs/promises";
 import type { CachedSounds, SoundId } from "../../shared/sounds";
 import type { AssetFile } from "./catalog";
 import { cachePath, readBytes } from "./disk";
@@ -134,13 +133,6 @@ export async function syncSounds(
 		}
 		if (present[source.id]) continue;
 		try {
-			const destination = await cachePath(root, file.path, true);
-			for (const stale of [
-				destination,
-				`${destination}.part`,
-				`${destination}.part.json`,
-			])
-				await rm(stale, { force: true });
 			await downloadFile(root, file, transport);
 			progress?.(++completed, total);
 		} catch (error) {
