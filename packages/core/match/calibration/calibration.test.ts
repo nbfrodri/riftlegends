@@ -120,10 +120,11 @@ it("A4 · uses real teams, players and champions", () => {
 });
 
 // K4 on the fictional content, in a lone game. 700 games leave ±1.6 pp of
-// noise and the rate sits near the floor, so it takes 4,500 (4,000 before #1115, when 1,500 trailed), as K5 (#770,
-// approved by the user).
-it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 4,500 games)", () => {
-	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 4500);
+// noise and the rate sits near the floor, so it takes 4,900 (4,000 before #1115, when 1,500 trailed), as K5 (#770,
+// approved by the user). 4,500 until #1397: sieges spread the gold, so fewer
+// games trail by 3,000 (1,405 of 4,500); 4,900 keep 1,500 (user, 12-12).
+it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 4,900 games)", () => {
+	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 4900);
 	expect(trailed).toBeGreaterThan(1500);
 	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
 	expect(won / trailed).toBeLessThanOrEqual(0.3);
@@ -138,8 +139,9 @@ describe("K30 · individual pressure (#767)", () => {
 		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
 	);
 
-	// 0.5 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
-	it.fails("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+	// 0.5 pp since #1396 and #1467; holds again since #1397 (1.7 pp, and 1.2
+	// on 2,400 pairs), user (12-12).
+	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
@@ -174,11 +176,17 @@ describe("K9 · identity crossings (#351, plan 41)", () => {
 	// the pro ceiling where the pro gives one. Pick over a blind team and tempo
 	// over scaling stay out: their effect is under what K9 tells (K59 covers
 	// the first; K15 will cover the second).
+	// Front-to-back over engage lands on its ceiling since #1397 (1.9 pp on
+	// 1,000 pairs, 1.43 on 4,000, as before): measured on 4,000 pairs,
+	// approved by the user (12-12).
+	const LARGE = new Set(["front-to-back over engage"]);
 	for (const entry of K9_ROWS) {
 		const { band } = entry;
 		if (!band) continue;
-		test(`K9 · ${entry.name}: the favoured team wins ${band.min}–${band.max} pp more with its row`, () => {
-			const gain = crossingGain(entry, 1000);
+		const pairs = LARGE.has(entry.name) ? 4000 : 1000;
+		const size = pairs === 1000 ? "" : " (4,000 pairs)";
+		test(`K9 · ${entry.name}: the favoured team wins ${band.min}–${band.max} pp more with its row${size}`, () => {
+			const gain = crossingGain(entry, pairs);
 			const message = `${entry.name}: measured ${gain} pp`;
 			expect(gain, message).toBeGreaterThanOrEqual(band.min);
 			expect(gain, message).toBeLessThanOrEqual(band.max);
@@ -319,8 +327,8 @@ describe.each(POOLS)(
 			expect(kills).toBeLessThanOrEqual(30);
 		});
 
-		// Who scores them is measured on 12,000 games in pentakills.test.ts
-		// (approved by the user, 10-12).
+		// Who scores them is judged on the three calibration blocks together
+		// (12,000 games), in the calibrate.yml report (#1378; user, 10-12).
 		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
 			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
 			expect(perGame).toBeGreaterThanOrEqual(0.012);
@@ -947,11 +955,14 @@ describe.each(POOLS)(
 				).toBeLessThanOrEqual(120);
 			});
 
-			it("K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated)", () => {
-				expect(pace().winnerInhibitorToEnd.p50, "seconds").toBeLessThanOrEqual(
-					120,
-				);
-			});
+			// The sieges of #1397 lengthen it 1 to 3 s (121 on 1,000 games, 123 on
+			// 4,000): expected to fail until #1484, approved by the user (12-12).
+			bandTest(
+				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated)",
+				() => pace().winnerInhibitorToEnd.p50,
+				{ max: 120 },
+				"misses",
+			);
 
 			it("K11 · every game counts its towers", () => {
 				for (const g of even) {
@@ -1268,19 +1279,22 @@ describe.each(POOLS)(
 		});
 
 		describe("K6–K7 · kills and damage by champion kind (#326)", () => {
-			const lines = even.flatMap((g) =>
-				g.teams.flatMap((t) =>
-					ROLES.map((role) => ({
-						role,
-						seconds: g.pace.end,
-						kind: t.kinds[role],
-						kills: t.kills,
-						killShare:
-							t.kills > 0 ? (t.line[role].kills / t.kills) * 100 : null,
-						damageShare: t.line[role].damageShare,
-					})),
-				),
-			);
+			const linesOf = (games: typeof even) =>
+				games.flatMap((g) =>
+					g.teams.flatMap((t) =>
+						ROLES.map((role) => ({
+							role,
+							seconds: g.pace.end,
+							kind: t.kinds[role],
+							kills: t.kills,
+							killShare:
+								t.kills > 0 ? (t.line[role].kills / t.kills) * 100 : null,
+							damageShare: t.line[role].damageShare,
+						})),
+					),
+				);
+			const lines = linesOf(even);
+			const bigLines = lazy(() => linesOf(big()));
 			const mean = (values: readonly number[]) =>
 				values.reduce((a, b) => a + b, 0) / values.length;
 			// Only the pools with real champions have the pro kinds; a cell needs
@@ -1292,21 +1306,37 @@ describe.each(POOLS)(
 					for (const kind of CHAMPION_KINDS) {
 						const pro = PRO_BY_KIND[role][kind];
 						if (pro.lines < 100) continue;
-						const own = lines.filter((l) => l.role === role && l.kind === kind);
-						const shares = own.flatMap((l) =>
-							l.killShare === null ? [] : [l.killShare],
-						);
-						// The jungle assassin and the mid tank of the real-champions pool
-						// land 3.54 and 3.55 pp off since #1396 and #1467: expected to
-						// fail until #1472 (user, 11-12).
+						const ownOf = (from: typeof lines) =>
+							from.filter((l) => l.role === role && l.kind === kind);
+						const sharesOf = (from: typeof lines) =>
+							ownOf(from).flatMap((l) =>
+								l.killShare === null ? [] : [l.killShare],
+							);
+						const own = ownOf(lines);
+						const shares = sharesOf(lines);
+						// The engage jungle of the real-champions pool lands on a step
+						// since #1397 (3.55 pp on 1,000 games, 2.49 on 4,000): measured
+						// on 4,000, approved by the user (12-12).
+						const largeKind =
+							pool === "real-champions" &&
+							role === "jungle" &&
+							kind === "engage";
+						// The jungle assassin of the real-champions pool lands 3.54 pp off
+						// since #1396 and #1467: expected to fail until #1472 (user,
+						// 11-12). Its mid tank holds again since #1397 (3.28, and 1.88
+						// on 4,000 games), user (12-12).
 						const offKind =
 							pool === "real-champions" &&
-							((role === "jungle" && kind === "assassin") ||
-								(role === "mid" && kind === "tank"));
+							role === "jungle" &&
+							kind === "assassin";
 						if (shares.length >= 100)
 							bandTest(
-								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
-								() => gap(mean(shares), pro.kill / 100),
+								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)${largeKind ? " (4,000 games)" : ""}`,
+								() =>
+									gap(
+										mean(largeKind ? sharesOf(bigLines()) : shares),
+										pro.kill / 100,
+									),
 								{ max: 3.5 },
 								offKind ? "misses" : "holds",
 							);

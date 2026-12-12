@@ -1,5 +1,5 @@
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -22,6 +22,11 @@ import {
 	recordOf,
 	type Snapshot,
 } from "../index";
+import { snapshot as readSnapshot } from "../snapshot";
+
+/** Materializes a snapshot for tests that inspect its contents. */
+export const snapshotTo = async (career: string, copy: string) =>
+	writeFile(copy, await readSnapshot(career));
 
 /** A toy career: a counter and the day of the game it has reached. */
 export type Toy = { total: number; day: number };

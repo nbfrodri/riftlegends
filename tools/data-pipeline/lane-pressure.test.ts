@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
+import { emptyDigest } from "./digest.fixtures.ts";
 import {
 	type LanePressureFile,
 	lanePressureRows,
@@ -21,23 +22,8 @@ const source = snapshot(
 	Array.from({ length: 30 }, (_, index) => game(index, lines)),
 );
 
-const digest = (
-	gold14: number[] | null,
-	plates: GameDigest["plates"] = [],
-): GameDigest => ({
-	end: 1800,
-	winner: 100,
-	deaths: [],
-	kills: [],
-	grubs: [],
-	turrets: [],
-	levels: Array.from({ length: 10 }, () => []),
-	objectives: [],
-	gold14,
-	plates,
-	gold5: [],
-	goldEnd: null,
-});
+const digest = (gold14: number[] | null, plates: GameDigest["plates"] = []) =>
+	emptyDigest({ end: 1800, gold14, plates });
 const even = Array.from({ length: 10 }, () => 5000);
 /** Gold at 14 with `blue[i]` for participant i + 1 and `red[i]` for i + 6. */
 const gold = (blue: number[], red: number[]) => [...blue, ...red];

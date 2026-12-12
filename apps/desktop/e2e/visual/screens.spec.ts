@@ -1,6 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { playQuickDraftBo5, seedNextSeries } from "../quick-draft-flow";
+import {
+	chooseLastSide,
+	playQuickDraftBo5,
+	seedNextSeries,
+} from "../quick-draft-flow";
 import { captureHovered, captureScreen } from "./capture";
 
 test.skip(
@@ -206,13 +210,7 @@ test.describe("Quick draft", () => {
 			force: true,
 		});
 		await appWindow.getByRole("button", { name: "Empezar serie" }).click();
-		// Wait for the side screen: the setup has radio groups of its own.
-		await expect(
-			appWindow.getByRole("heading", { level: 1, name: "Lado y orden" }),
-		).toBeVisible();
-		const choices = appWindow.getByRole("radiogroup").getByRole("radio");
-		await expect(choices.first()).toBeVisible();
-		await choices.last().check({ force: true });
+		await chooseLastSide(appWindow);
 		await appWindow.getByRole("button", { name: "Confirmar decisión" }).click();
 		// Freeze the clock the countdown reads so the bar stays full (30 s left).
 		await appWindow.evaluate(() => {

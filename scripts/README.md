@@ -12,6 +12,7 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
 | `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
+| `toolchain-update.mjs` | Sube Node y pnpm en `mise.toml` y `package.json` a las versiones que recibe, solo dentro de su versión mayor. Lo usa el workflow semanal [`toolchain-update.yml`](../.github/workflows/toolchain-update.yml), que abre o actualiza un PR en `chore/toolchain-update` y lanza su CI con `workflow_dispatch`. |
 
 ## Calibración de la simulación
 
@@ -31,6 +32,8 @@ Cómo la usa un agente en un PR `sim:` (o en cualquiera que mueva bandas):
 El script resuelve las dos referencias en GitHub, reutiliza los artefactos `calibration-<sha>` mientras estén vigentes y lanza y espera las calibraciones que falten. Escribe la comparación en Markdown. Requiere `gh` autenticado, `jq` y Node.js.
 
 El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool y 300 pares por lado para cada cruce de K9. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
+
+K18 (quién hace los pentakills) se juzga con los bloques juntos (12.000 partidas por pool): cada bloque cuenta los pentakills del ADC y del apoyo, y el resumen y el script añaden la tabla «K18 pentakills by role» con la suma. No está en los tests de cada PR (#1378); un informe de antes de #1378 sale con «—».
 
 ## Capturas del README
 
