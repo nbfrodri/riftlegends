@@ -403,7 +403,7 @@ Decisiones del usuario (11-12):
 - **K68 como en el pro (opción A).** Cuenta las bajas de ganks, líneas, cazadas, peleas y dives bajo la torre exterior o interior en pie de la víctima. Los hechos `dive` son solo las jugadas que faltan: sin el jungla del que bucea y fuera de una pelea (el 64 % de las bajas de dive antes del 14:00 lleva al jungla rival y el 57 % de las de después cae en peleas). Las bajas totales siguen en el pro y K65 no cambia.
 - **Cuota bajo torre por tipo de jugada.** Las bajas de la simulación no tienen sitio, así que un gank, una línea, una cazada o una pelea se marca bajo la torre del que pierde con la cuota pro de su tipo, de un flujo propio. Sustituye a las cuotas de las bajas en zona de línea (50 / 39 / 28 / 16 %), que no servían porque las peleas del sim nunca son en una línea.
 - **Sin placas en los dives:** no hay dato pro y K66 ya va algo por encima.
-- **Los dives tempranos toman su parte de las bajas de línea (opción A):** la probabilidad de baja en solitario de un duelo de línea baja de 15 % a 11,5 %, medida en el pool real con 1.000 semillas, para que las muertes solitarias antes del 14:00 (K63) queden donde las dejó E3.
+- **Los dives tempranos toman su parte de las bajas de línea (opción A; cifra del 12-12):** la probabilidad de baja en solitario de un duelo de línea baja de 15 % a 13 %, medida con 1.000 semillas por pool, para que las muertes solitarias antes del 14:00 (K63) sigan en banda. Sustituye al 11,5 % del 11-12, que dejaba fuera la P10 de participación del top (K6) en el pool de campeones reales (9,09 frente a 9 en 4.000 partidas).
 
 | Medida pro (1.721 partidas) | Valor |
 | --- | --- |
@@ -422,17 +422,17 @@ Medida local (semillas 0–999, `SIM_VERSION` 48 → paso E4):
 
 | Medida | E3 | E4 | Pro |
 | --- | --- | --- | --- |
-| K68 bajas de dive por partida (real) | — | 2,97 | 3,04 |
+| K68 bajas de dive por partida (real) | — | 2,98 | 3,04 |
 | K68 muertes de atacante / éxito (real) | — | 0,33 / 90,2 % | 0,35 / 89,7 % |
 | Dives por partida / frustrados (real) | — | 0,54 / 10,0 % | 0,62 / 10,3 % |
-| K63 muertes solitarias antes del 14:00 (real / real-champions / packaged / control) | 3,19 / 2,92 / 2,92 / 3,02 | 3,21 / 2,93 / 2,92 / 3,02 | 2,8 |
-| K62 momentos antes del 14:00 (ídem) | 4,59 / 4,32 / 4,26 / 4,38 | 4,61 / 4,31 / 4,25 / 4,36 | 4,25 |
-| K63 muertes solitarias desde el 14:00 (ídem) | 4,67 / 4,16 / 4,25 / 4,25 | 4,71 / 4,20 / 4,31 / 4,31 | 4,2 |
+| K63 muertes solitarias antes del 14:00 (real / real-champions / packaged / control) | 3,19 / 2,92 / 2,92 / 3,02 | 3,32 / 3,03 / 3,04 / 3,15 | 2,8 (banda hasta 3,4) |
+| K62 momentos antes del 14:00 (ídem) | 4,59 / 4,32 / 4,26 / 4,38 | 4,73 / 4,43 / 4,39 / 4,52 | 4,25 |
+| K63 muertes solitarias desde el 14:00 (ídem) | 4,67 / 4,16 / 4,25 / 4,25 | 4,71 / 4,19 / 4,30 / 4,31 | 4,2 |
 | K23 primera sangre, mediana / P90 (minuto, real) | 4 / 7 | 4 / 7 | 4,5 / 8,8 |
-| K24 bajas sin asistencia de top o mid (real / real-champions / packaged / control) | 1,23 / 1,25 / 1,24 / 1,38 | 0,98 / 0,98 / 0,95 / 1,08 | 1,19 (banda 0,9–1,5) |
-| Bajas por partida (real) | 27,4 | 27,6 | 28,3 |
+| K24 bajas sin asistencia de top o mid (real / real-champions / packaged / control) | 1,23 / 1,25 / 1,24 / 1,38 | 1,09 / 1,08 / 1,07 / 1,21 | 1,19 (banda 0,9–1,5) |
+| Bajas por partida (real) | 27,4 | 27,7 | 28,3 |
 
-Sin bajar la baja en solitario de la línea, los dives subían las muertes solitarias antes del 14:00 del pool real a 3,47 (banda hasta 3,4) y la mediana de la primera sangre al minuto 3 (banda desde 3,5).
+Sin bajar la baja en solitario de la línea, los dives subían las muertes solitarias antes del 14:00 del pool real a 3,47 (banda hasta 3,4) y la mediana de la primera sangre al minuto 3 (banda desde 3,5). Con 11,5 % volvían a 3,21, pero la P10 de participación del top del pool de campeones reales salía de K6; con 13 % pasan las dos.
 
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
