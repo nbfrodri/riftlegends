@@ -167,13 +167,16 @@ function addPlayers(
 		).length;
 		if (firstBlood?.killer === pid) sums.firstBloodKills++;
 		if (firstBlood?.assists.includes(pid)) sums.firstBloodAssists++;
-		// A pro timeline always records the wards (#1374).
-		sums.wardGames++;
-		sums.wardSeconds += seconds;
-		const [placed, cleared, control] = detail.wards[pid - 1] ?? [0, 0, 0];
-		sums.wardsPlaced += placed;
-		sums.wardsCleared += cleared;
-		sums.controlWards += control;
+		// The wards have their own sample (#1374): only a game that has them.
+		const wards = detail.wards[pid - 1];
+		if (wards) {
+			const [placed, cleared, control] = wards;
+			sums.wardGames++;
+			sums.wardSeconds += seconds;
+			sums.wardsPlaced += placed;
+			sums.wardsCleared += cleared;
+			sums.controlWards += control;
+		}
 		const rival = rivals?.[role];
 		if (rival === undefined) continue;
 		// The 15:00 mark only counts with the 10:00 one (I3).
