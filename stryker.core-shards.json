@@ -51,8 +51,8 @@
 		"packages/core/rng/**/*.ts",
 		"packages/core/math/**/*.ts",
 		"packages/core/stats/**/*.ts",
-		"packages/core/*.ts",
-		"packages/core/match/calibration/**/*.ts",
-		"packages/core/calibration/**/*.ts"
-	]
+		"packages/core/*.ts"
+	],
+	"calibration": ["packages/core/calibration/**/*.ts"],
+	"calibration-match": ["packages/core/match/calibration/**/*.ts"]
 }
