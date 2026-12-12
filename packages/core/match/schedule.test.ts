@@ -1,30 +1,28 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import { lazy } from "../test/lazy";
 import { fictionalMatchContent } from "./fixtures/content";
+import { sampleGames } from "./fixtures/sample-games";
 import { matchSetup } from "./fixtures/setup";
-import { MATCH_CONTESTS, playMatch } from "./loop";
 import { LANES, type Lane } from "./map-state";
 import { gankLane, grubContested, laneMinute, SPANS } from "./schedule";
 import { createMatch, type MatchState } from "./state";
 
 // Plan 45, E1 (#1395): ganks, lanes and grubs on a variable calendar.
 
-const SEEDS = 300;
-const games = lazy(() =>
-	Array.from({ length: SEEDS }, (_, seed) =>
-		playMatch(matchSetup({ seed }), MATCH_CONTESTS),
-	),
-);
+const sample = sampleGames(300);
+const { games } = sample;
 const at = (state: MatchState, minute: number): MatchState => ({
 	...state,
 	minute,
 });
 const lanesOf = (e: MatchEvent) => e.zone.slice("lane-".length) as Lane;
 
-it("plays the sample games", () => {
-	expect(games()).toHaveLength(SEEDS);
-});
+it.each(sample.parts)(
+	"plays the sample games from seed $from to $to",
+	({ from, to, games }) => {
+		expect(games()).toHaveLength(to - from);
+	},
+);
 
 describe("V8 · ganks", () => {
 	it("happen only from minute 3 to 14, and their number varies between games", () => {
@@ -43,7 +41,7 @@ describe("V8 · ganks", () => {
 	it("can miss a whole game and can come in two minutes in a row", () => {
 		let none = false;
 		let inARow = false;
-		for (let seed = 0; seed < 2000; seed++) {
+		for (let seed = 0; seed < 2000 && !(none && inARow); seed++) {
 			const state = createMatch(matchSetup({ seed }));
 			const minutes = Array.from({ length: 12 }, (_, i) => i + 3).filter(
 				(minute) => gankLane(at(state, minute)) !== null,
