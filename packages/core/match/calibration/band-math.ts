@@ -63,16 +63,3 @@ export const atLeast = (
 	limit: `at least ${min}`,
 	holds: value >= min,
 });
-
-/** A row whose value must be at most `max`. */
-export const atMost = (
-	band: string,
-	value: number,
-	max: number,
-	digits = 1,
-): BandRow => ({
-	band,
-	measured: f(value, digits),
-	limit: `at most ${max}`,
-	holds: value <= max,
-});
