@@ -159,6 +159,30 @@ test("D6: a player's sums add up the scoreboard lines and the timeline of each g
 	expect([redMid?.goldDiff10, redMid?.wins]).toEqual([50, 1]);
 });
 
+test("D6: a timeline without a player's wards adds no ward sample for them", () => {
+	// Only the first two participants have wards; blue's mid is the third.
+	const noWards: GameDigest = {
+		...timelineDigest,
+		players: {
+			...timelineDigest.players,
+			wards: timelineDigest.players.wards.slice(0, 2),
+		},
+	};
+	const { players } = proStatRows(
+		[{ id: "LCK-1", league: "LCK", digest: noWards }],
+		[lck],
+	);
+	expect(players.find((row) => row.player === "A-mid")).toMatchObject({
+		detailedGames: 1,
+		wardGames: 0,
+		wardSeconds: 0,
+	});
+	expect(players.find((row) => row.player === "A-jungle")).toMatchObject({
+		wardGames: 1,
+		wardSeconds: 1800,
+	});
+});
+
 test("D6: a player with games in two leagues has a row in each", () => {
 	const lec = snapshot([played("LEC-1", "Alpha")], "LEC");
 	const { players } = proStatRows(timelines, [lck, lec]);
