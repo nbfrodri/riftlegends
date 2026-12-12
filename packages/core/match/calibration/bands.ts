@@ -1,5 +1,6 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
+import { at, f, gap, rate } from "./band-math";
 import { levelRows } from "./levels";
 import {
 	CS_PER_MINUTE,
@@ -21,17 +22,6 @@ export type BandRow = {
 	readonly holds: boolean;
 };
 
-// The same definitions as the tests of `calibration.test.ts`, so the report
-// and the suite agree on every number.
-const sorted = (values: readonly number[]) => [...values].sort((a, b) => a - b);
-const at = (values: readonly number[], share: number) =>
-	sorted(values)[(values.length * share - ((values.length * share) % 1)) | 0] ??
-	0;
-const gap = (a: number, b: number) => (a > b ? a - b : b - a);
-const rate = <T>(list: readonly T[], test: (item: T) => boolean) =>
-	list.length ? list.filter(test).length / list.length : 0;
-const f = (value: number, digits = 1) => value.toFixed(digits);
-
 const row = (
 	band: string,
 	value: number,
@@ -41,7 +31,7 @@ const row = (
 ): BandRow => ({ band, measured: f(value, digits), limit, holds });
 
 /** K20 conversion by margin, in %, over the fights of a sample. */
-function k20Margins(games: readonly Game[]) {
+export function k20Margins(games: readonly Game[]) {
 	const fights = games.flatMap((g) => g.fights);
 	return timelines.bands.k20.map((band, i) => {
 		const own = fights.filter((fight) => fight.margin === i + 1);
@@ -54,8 +44,13 @@ function k20Margins(games: readonly Game[]) {
 	});
 }
 
-/** The bands of plan 38 §4 (K2, K4, K6, K11, K16, K19, K20, K21), K35's soul and elder, K41 and K42 on a sample. */
-export function bandRows(games: readonly Game[]): BandRow[] {
+/**
+ * The bands of plan 38 §4 (K2, K4, K6, K11, K16, K19, K20, K21), K35's soul
+ * and elder, K41 and K42 on a sample. K11 and K35 are real-pool tests, so a
+ * named pool other than `real` leaves them out.
+ */
+export function bandRows(games: readonly Game[], pool?: string): BandRow[] {
+	const realPool = pool === undefined || pool === "real";
 	const rows: BandRow[] = [];
 	const minutes = games.map((g) => g.minutes);
 	const median = at(minutes, 0.5);
@@ -142,14 +137,15 @@ export function bandRows(games: readonly Game[]): BandRow[] {
 		games.map((g) => g.towers),
 		0.5,
 	);
-	rows.push(
-		row(
-			"K11 towers per game, median",
-			towers,
-			"8 to 15",
-			towers >= 8 && towers <= 15,
-		),
-	);
+	if (realPool)
+		rows.push(
+			row(
+				"K11 towers per game, median",
+				towers,
+				"8 to 15",
+				towers >= 8 && towers <= 15,
+			),
+		);
 
 	const long = games.filter((g) => g.minutes >= 30 && g.minutes <= 34);
 	const lead = (g: Game) =>
@@ -247,7 +243,7 @@ export function bandRows(games: readonly Game[]): BandRow[] {
 		},
 	);
 	const k35 = timelines.bands.k35;
-	for (const kind of ["soul", "elder"] as const) {
+	for (const kind of realPool ? (["soul", "elder"] as const) : []) {
 		const share = rate(games, (g) => g.objectives[kind]) * 100;
 		rows.push({
 			band: `K35 games with ${kind === "soul" ? "a soul" : "an elder"}, % (pro ${f(k35[kind].bp / 100)})`,
