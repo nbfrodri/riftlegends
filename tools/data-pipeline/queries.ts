@@ -56,7 +56,7 @@ function collectNames(rows: readonly CargoRow[], fields: readonly string[]) {
 	return [...names].sort(compare);
 }
 
-async function readTeams(client: Client, names: string[]) {
+export async function readTeams(client: Client, names: readonly string[]) {
 	const teams: CargoRow[] = [];
 	const redirects: CargoRow[] = [];
 	const fields = "OverviewPage,Name,Short,Image";
@@ -72,17 +72,19 @@ async function readTeams(client: Client, names: string[]) {
 	}
 	const pages = new Set(teams.map((row) => row.OverviewPage));
 	const unresolved = names.filter((name) => !pages.has(name));
+	// A redirect row lives on the page it points to, so `_pageName` is the
+	// target; OtherName is always empty on Leaguepedia (#1485).
 	for (const batch of batches(unresolved, 30)) {
 		redirects.push(
 			...(await client.cargo(
 				"TeamRedirects",
-				"AllName,OtherName",
+				"AllName,_pageName=Page",
 				inList("AllName", batch),
-				"AllName,OtherName,_ID",
+				"AllName,_pageName,_ID",
 			)),
 		);
 	}
-	const targets = collectNames(redirects, ["OtherName"]).filter(
+	const targets = collectNames(redirects, ["Page"]).filter(
 		(name) => !pages.has(name),
 	);
 	for (const batch of batches(targets, 30)) {
@@ -99,8 +101,8 @@ async function readTeams(client: Client, names: string[]) {
 		collectNames(teams, ["OverviewPage", "Name"]).map(teamKey),
 	);
 	const known = new Set(canonical);
-	for (const { AllName, OtherName } of redirects) {
-		if (AllName && OtherName && canonical.has(teamKey(OtherName)))
+	for (const { AllName, Page } of redirects) {
+		if (AllName && Page && canonical.has(teamKey(Page)))
 			known.add(teamKey(AllName));
 	}
 	const remaining = names.filter((name) => !known.has(teamKey(name)));
