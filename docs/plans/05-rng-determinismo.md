@@ -68,8 +68,7 @@
 
 ### CI
 
-- Hoy `verify` corre en Ubuntu en cada PR, y `verify-windows` solo en `main` y en tags. Con eso, una divergencia de Windows se vería después de fusionar.
-- **Decisión:** añadir a `ci.yml` un job `core-windows` en cada PR que ejecute solo los tests de `packages/core` (unos 2 minutos según S3), obligatorio en `protect-main`. Así se cumple T4 antes de fusionar, no después.
+Los checks obligatorios `verify` y `verify-windows` ejecutan los mismos goldens del núcleo en Ubuntu y Windows en cada PR (D4).
 
 ### Mutación
 
@@ -154,7 +153,7 @@
 | 2 | Flujos de RNG serializables y utilidades (`int`, `pick`, `shuffle`, `weighted`) | `type:task`, `area:core` | G3–G6 |
 | 3 | Aritmética entera y punto fijo | `type:task`, `area:core` | A1, A2 |
 | 4 | Arnés de goldens con cabecera de versiones y `pnpm goldens:update` | `type:task`, `area:core` | D1–D3 |
-| 5 | Job `core-windows` en cada PR, obligatorio | `type:task`, `area:infra` | D4: un PR de prueba con un golden alterado falla en Windows |
+| 5 | Goldens del núcleo obligatorios en Windows en cada PR | `type:task`, `area:infra` | D4: un PR de prueba con un golden alterado falla en Windows |
 | 6 | Configurar Stryker y fijar el umbral | `type:test`, `area:core` | Q1 con la primera ejecución registrada |
 
 1, 3 y 6 pueden ir en paralelo; 2 depende de 1; 4 depende de 2 y del issue de hechos canónicos del plan 04; 5 depende de 4.
@@ -163,12 +162,11 @@
 
 - **Colisiones de FNV-1a de 32 bits:** dos combinaciones de ids pueden dar la misma semilla. Es aceptable en un juego: produce dos secuencias iguales, no un error. Si algún día importa, se cambia a una función de 64 bits con un salto de `sim_version`.
 - **Punto fijo insuficiente:** si una fórmula de la simulación necesita más precisión que 1/10.000, el plan 08 lo detectará con sus tests y podrá subir la escala con un salto de `sim_version`.
-- **Coste del job de Windows:** añade minutos de runner a cada PR. Se limita a los tests del núcleo.
 
 ## Decisiones del usuario (20-11-2026)
 
 1. Mantener el método de S3 (`xoroshiro128plus` de `pure-rand` 8.4.2 y FNV-1a de 32 bits) con un registro de ámbitos y un flujo por ámbito.
 2. Punto fijo con escala 10.000 y redondeo mitad hacia par.
 3. Goldens con cabecera de versiones; un cambio de bytes obliga a subir `sim_version`.
-4. Job `core-windows` en cada PR, obligatorio en `protect-main`.
+4. Comprobar el determinismo en Windows antes de fusionar cada PR (véase [CI](#ci)).
 5. Stryker al cerrar cada fase, con `break` en 70 % y objetivo de 80 %.
