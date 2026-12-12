@@ -45,7 +45,7 @@ Quien tiene prioridad elige **una** cosa: el lado del mapa (azul o rojo) o el or
 
 - Los vetos no bloquean: un campeón vetado en el mapa 1 se puede elegir en el 2.
 - El último mapa **no libera** campeones.
-- En una Bo5 hard se pueden gastar hasta 50 picks: cuanto más larga la serie, más pesan los pools profundos. La pestaña **Pools** muestra los principales y secundarios de los 10 titulares y qué les queda libre.
+- En una Bo5 hard se pueden gastar hasta 50 picks: cuanto más larga la serie, más pesan los pools profundos. En **Pools**, cada titular tiene sus campeones en dos columnas, **Mains** y **Secundarios**. Los que ya no están disponibles aparecen en gris.
 
 **Ejemplo:** en el mapa 1 juegas Azir en mid. En hard, ni tú ni el rival podéis volver a elegirlo en la serie; en soft, el rival sí.
 
