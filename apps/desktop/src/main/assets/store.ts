@@ -283,6 +283,26 @@ async function repairOptional(
 	await syncDirectory(target);
 }
 
+/** A champion's game data; undefined when it is missing or unreadable. */
+async function downloadChampionData(
+	stageRoot: string,
+	version: string,
+	champion: Pick<LocalizedChampionAsset, "id" | "key">,
+	transport: AssetTransport,
+): Promise<unknown> {
+	const data = championDataFile(version, champion);
+	try {
+		await downloadFile(stageRoot, data, transport);
+	} catch (error) {
+		if (error instanceof NetworkUnavailable) throw error;
+		return undefined;
+	}
+	return readJson(
+		await cachePath(stageRoot, data.path),
+		maxChampionDataBytes,
+	).catch(() => undefined);
+}
+
 export async function prepareVersion(
 	root: string,
 	version: string,
@@ -530,26 +550,6 @@ async function downloadArt(
 	};
 }
 
-/** A champion's game data; undefined when it is missing or unreadable. */
-async function downloadChampionData(
-	stageRoot: string,
-	version: string,
-	champion: Pick<LocalizedChampionAsset, "id" | "key">,
-	transport: AssetTransport,
-): Promise<unknown> {
-	const data = championDataFile(version, champion);
-	try {
-		await downloadFile(stageRoot, data, transport);
-	} catch (error) {
-		if (error instanceof NetworkUnavailable) throw error;
-		return undefined;
-	}
-	return readJson(
-		await cachePath(stageRoot, data.path),
-		maxChampionDataBytes,
-	).catch(() => undefined);
-}
-
 /** One champion's R icon: missing, wrong or unexpected data leaves it without. */
 async function downloadUltimate(
 	stageRoot: string,
@@ -557,12 +557,17 @@ async function downloadUltimate(
 	champion: Pick<LocalizedChampionAsset, "id" | "key">,
 	transport: AssetTransport,
 ) {
-	const json = await downloadChampionData(
-		stageRoot,
-		version,
-		champion,
-		transport,
-	);
+	const data = championDataFile(version, champion);
+	try {
+		await downloadFile(stageRoot, data, transport);
+	} catch (error) {
+		if (error instanceof NetworkUnavailable) throw error;
+		return undefined;
+	}
+	const json = await readJson(
+		await cachePath(stageRoot, data.path),
+		maxChampionDataBytes,
+	).catch(() => undefined);
 	return downloadOptional(
 		stageRoot,
 		ultFile(version, champion, json),
