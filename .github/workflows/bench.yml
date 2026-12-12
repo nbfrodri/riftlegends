@@ -1,9 +1,10 @@
 name: Bench
 
 # Weekly (and manual) check of the career budgets that no PR run measures:
-# a real year <= 64 MB, save p95 <= 50 ms, backup and list delays, the
-# whole-season time (docs/plans/13-persistencia.md, section 7) and the
-# database and market filters within a frame (#1206). The benches
+# a real year <= 64 MB, save p95 <= 50 ms (median of 3 rounds, #1416),
+# backup and list delays, the whole-season time
+# (docs/plans/13-persistencia.md, section 7) and the database and market
+# filters within a frame (#1206). The benches
 # assert their own budgets; this workflow only turns them on with RIFT_BENCH.
 # Not a required check, so it never slows a PR.
 on:
