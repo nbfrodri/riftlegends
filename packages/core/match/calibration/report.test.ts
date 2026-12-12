@@ -74,9 +74,14 @@ describe("formatPaceReport", () => {
 		for (const line of rows) expect(line).not.toMatch(/NaN|undefined|Infinity/);
 	});
 
-	it("leaves K47, K65 and K66 to the pools the tests judge them on", () => {
+	it("leaves K39, K40, K47, K65 and K66 to the pools the tests judge them on", () => {
 		const rows = verdicts(formatPaceReport("control", small()));
-		for (const id of [47, 65, 66])
+		for (const name of ["K11 dragons", "K35 first"])
+			expect(
+				rows.some((line) => line.startsWith(`| ${name}`)),
+				name,
+			).toBe(false);
+		for (const id of [39, 40, 47, 65, 66])
 			expect(
 				rows.some((line) => line.startsWith(`| K${id} `)),
 				`K${id}`,

@@ -134,11 +134,24 @@ function playRows(games: readonly Game[]): BandRow[] {
 	];
 }
 
-/** K22, K11's dragons, K35's timings, K39 and K40. */
-function timingRows(games: readonly Game[]): BandRow[] {
+/** K22 death time against the pro P10, P50 and P90 (#528). */
+function deathTimeRow(games: readonly Game[]): BandRow {
 	const k22 = timelines.bands.k22;
 	const deaths = games.flatMap((g) => g.deaths);
 	const got = [at(deaths, 0.1), at(deaths, 0.5), at(deaths, 0.9)];
+	return {
+		band: `K22 death time P10 / P50 / P90, s (pro ${k22.p10} / ${k22.p50} / ${k22.p90})`,
+		measured: fs(got, 0),
+		limit: "P50 within 5 s of the pro, P10 and P90 within 8 s",
+		holds:
+			gap(got[1] ?? 0, k22.p50) <= 5 &&
+			gap(got[0] ?? 0, k22.p10) <= 8 &&
+			gap(got[2] ?? 0, k22.p90) <= 8,
+	};
+}
+
+/** K11's dragons, K35's timings, K39 and K40: the tests judge them on the real pool only. */
+function timingRows(games: readonly Game[]): BandRow[] {
 	const k35 = timelines.bands.k35;
 	const pro = timelines.pace;
 	const pace = paceAggregate(games.map((g) => g.pace));
@@ -147,15 +160,6 @@ function timingRows(games: readonly Game[]): BandRow[] {
 		["firstBaron", "first baron", [2, 1, 2]],
 	] as const;
 	return [
-		{
-			band: `K22 death time P10 / P50 / P90, s (pro ${k22.p10} / ${k22.p50} / ${k22.p90})`,
-			measured: fs(got, 0),
-			limit: "P50 within 5 s of the pro, P10 and P90 within 8 s",
-			holds:
-				gap(got[1] ?? 0, k22.p50) <= 5 &&
-				gap(got[0] ?? 0, k22.p10) <= 8 &&
-				gap(got[2] ?? 0, k22.p90) <= 8,
-		},
 		between(
 			"K11 dragons per game, median",
 			at(
@@ -194,6 +198,11 @@ function timingRows(games: readonly Game[]): BandRow[] {
 }
 
 /** The game bands of the pool tests that `bandRows` does not measure (#1373). */
-export function gameBandRows(games: readonly Game[]): BandRow[] {
-	return [...outcomeRows(games), ...playRows(games), ...timingRows(games)];
+export function gameBandRows(pool: string, games: readonly Game[]): BandRow[] {
+	return [
+		...outcomeRows(games),
+		...playRows(games),
+		deathTimeRow(games),
+		...(pool === "real" ? timingRows(games) : []),
+	];
 }

@@ -52,7 +52,7 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 		`## Pool ${pool} (${games.length} games)`,
 		bandTable([
 			...bandRows(games),
-			...gameBandRows(games),
+			...gameBandRows(pool, games),
 			...roleBandRows(games),
 			...kindBandRows(pool, games),
 			...varietyBandRows(pool, games),
