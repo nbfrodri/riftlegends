@@ -90,7 +90,9 @@ export function idResolver(ids: Iterable<string>) {
 	};
 }
 
-export function teamResolver(source: SourceData) {
+export function teamResolver(
+	source: Pick<SourceData, "teams" | "redirects" | "renames">,
+) {
 	const pages = indexBy(
 		source.teams,
 		(row) => required(row, "OverviewPage"),
@@ -108,7 +110,7 @@ export function teamResolver(source: SourceData) {
 		add(required(row, "Name"), id);
 	}
 	for (const row of source.redirects) {
-		const target = field(row, "OtherName");
+		const target = field(row, "Page");
 		const candidates = target ? names.get(teamKey(target)) : undefined;
 		if (candidates?.size === 1) {
 			for (const id of candidates) add(required(row, "AllName"), id);
