@@ -1,7 +1,5 @@
-import type { useTranslation } from "react-i18next";
+import type { Translate } from "@rift-legends/i18n";
 import type { ScheduleSlot } from "../schedule-view";
-
-type TFunction = ReturnType<typeof useTranslation>["t"];
 
 // What the calendar says about a series (#593, #679): names, where it is
 // played, its format, its place in the day and the label a screen reader
@@ -32,7 +30,7 @@ export const isPlayed = (slot: ScheduleSlot) =>
 
 /** A team of a series: its name (or short name), or where it comes from. */
 export function sideName(
-	t: TFunction,
+	t: Translate,
 	names: SeriesNames,
 	slot: ScheduleSlot,
 	index: 0 | 1,
@@ -53,7 +51,7 @@ export const stageText = ({ split, stage }: StageName) =>
 	split ? `${split}, ${stage}` : stage;
 
 /** The round, as the bracket and Swiss views name it: «Semifinal 1», «Matchday 4». */
-export function roundText(t: TFunction, slot: ScheduleSlot) {
+export function roundText(t: Translate, slot: ScheduleSlot) {
 	const round = slot.round;
 	if (!round) return "";
 	const { kind, n, index } = round;
@@ -71,11 +69,11 @@ export function roundText(t: TFunction, slot: ScheduleSlot) {
 }
 
 /** «Bo3», or nothing without a format. */
-export const formatText = (t: TFunction, slot: ScheduleSlot) =>
+export const formatText = (t: Translate, slot: ScheduleSlot) =>
 	slot.bestOf ? t("competition.bracket.bestOf", { n: slot.bestOf }) : "";
 
 /** «Series 2 of 4» among the series of its competition that day. */
-export const orderText = (t: TFunction, slot: ScheduleSlot) =>
+export const orderText = (t: Translate, slot: ScheduleSlot) =>
 	t("competition.calendar.order", slot.order);
 
 /** «2–1» once played, else nothing. */
@@ -88,7 +86,7 @@ const inSentence = (text: string) =>
 
 /** Competition, stage and round in words: «MSI, Playoffs, semifinal 1». */
 export function whereText(
-	t: TFunction,
+	t: Translate,
 	names: SeriesNames,
 	slot: ScheduleSlot,
 ) {
@@ -105,7 +103,7 @@ export function whereText(
  * Gen.G», and once played «Open series, …: T1 1–2 Gen.G».
  */
 export function seriesLabel(
-	t: TFunction,
+	t: Translate,
 	names: SeriesNames,
 	slot: ScheduleSlot,
 ) {
@@ -155,7 +153,7 @@ export function groupSeries(series: readonly ScheduleSlot[]): SeriesGroup[] {
 }
 
 /** The round of a group: «Semifinal 1» alone, «Semifinal» for several. */
-export function groupRoundText(t: TFunction, { series }: SeriesGroup) {
+export function groupRoundText(t: Translate, { series }: SeriesGroup) {
 	const [first] = series;
 	if (!first?.round) return "";
 	if (series.length === 1) return roundText(t, first);

@@ -4,6 +4,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +22,6 @@ const SIDES = ["blue", "red"] as const;
  * accessible name and the tooltip.
  */
 type NumbersEvent = Pick<MatchEvent, "kind" | "side" | "down">;
-type Translate = ReturnType<typeof useTranslation>["t"];
 
 /** The side with fewer players up first; on a tie, the event's own side. */
 function byPlayersUp(

@@ -44,7 +44,7 @@ test("the header score fills the map winner's lane in its side colour after ever
 	appWindow: page,
 }) => {
 	test.setTimeout(240_000);
-	await seedNextSeries(electronApp, 198);
+	await seedNextSeries(electronApp, 201);
 	await userTeamSecond(electronApp);
 	await button(page, "Draft rápido").click();
 	await expect(heading(page, "Configurar serie")).toBeVisible();
