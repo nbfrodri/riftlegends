@@ -203,6 +203,12 @@ function usePlayedGames(count: number): GameResult[] {
 	});
 }
 
+const PRIORITY_TEXT = {
+	draw: "draft.side.byDraw",
+	seed: "draft.side.bySeed",
+	loss: "draft.side.byLoss",
+} as const;
+
 export function SideScreen() {
 	const { t, i18n } = useTranslation();
 	const { view, options, mine, rules, send, present } = useDraftSession();
@@ -240,7 +246,7 @@ export function SideScreen() {
 			<p role="status" className="font-semibold">
 				<Trans
 					t={t}
-					i18nKey={view.game === 1 ? "draft.side.byDraw" : "draft.side.byLoss"}
+					i18nKey={PRIORITY_TEXT[view.priorityBy]}
 					components={{
 						team: (
 							<NamedCrest
