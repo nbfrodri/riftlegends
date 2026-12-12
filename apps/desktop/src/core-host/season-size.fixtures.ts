@@ -34,6 +34,7 @@ import {
 } from "@rift-legends/persistence";
 import { playToTheEnd } from "../../../../packages/core/career/career.fixtures";
 import { careerSnapshot } from "./career";
+import { percentile } from "./save-p95.fixtures";
 
 type SeasonState = Parameters<typeof seasonDispatcher.handle>[0]["state"];
 
@@ -284,9 +285,6 @@ export function measureGrowth(
 		const { tables, file: size } = file.tables();
 		const copyPath = join(dir, `copy-${n}.sqlite`);
 		copyFileSync(path, copyPath);
-		const saves = report.saves
-			.map((save) => save.serialize + save.write)
-			.sort((a, b) => a - b);
 		const started = performance.now();
 		const reopened = new DatabaseSync(path);
 		reopened.prepare("SELECT state FROM state").all();
@@ -299,8 +297,10 @@ export function measureGrowth(
 			rows,
 			tables,
 			copy: statSync(copyPath).size,
-			saveP95:
-				saves[Math.min(saves.length - 1, Math.floor(saves.length * 0.95))] ?? 0,
+			saveP95: percentile(
+				report.saves.map((save) => save.serialize + save.write),
+				0.95,
+			),
 			openMs: performance.now() - started,
 		});
 	}
