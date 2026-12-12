@@ -1,5 +1,5 @@
 import type { StandingsView } from "@rift-legends/contracts";
-import type { Translate } from "../../translate";
+import type { Translate } from "@rift-legends/i18n";
 import { competitionName } from "../names";
 
 // Words of the standings table (plan 31, U3): where a place leads and why a

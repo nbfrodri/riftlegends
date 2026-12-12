@@ -1,5 +1,5 @@
 import type { DrawView } from "@rift-legends/contracts";
-import type { Translate } from "../../translate";
+import type { Translate } from "@rift-legends/i18n";
 import type { CeremonyRule } from "./ceremony-model";
 
 // The words of a draw ceremony: the rule in the header, the name of each pot

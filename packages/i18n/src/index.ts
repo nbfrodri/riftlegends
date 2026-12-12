@@ -1,4 +1,4 @@
-import i18next, { type i18n } from "i18next";
+import i18next, { type i18n, type TFunction } from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "../locales/en.json" with { type: "json" };
 import es from "../locales/es.json" with { type: "json" };
@@ -18,6 +18,9 @@ declare module "i18next" {
 		resources: (typeof resources)["en"];
 	}
 }
+
+/** The `t` of `useTranslation()`: the default namespace, no key prefix. */
+export type Translate = TFunction;
 
 /** Maps a system locale string (e.g. `app.getLocale()`) to a supported locale. */
 export function resolveLocale(systemLocale: string): Locale {

@@ -4,11 +4,11 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
-import type { Translate } from "../translate";
 import type { TeamNames } from "./scoreboard";
 import { TeamRoles } from "./team-roles";
 

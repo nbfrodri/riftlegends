@@ -1,6 +1,6 @@
+import type { Translate } from "@rift-legends/i18n";
 import { X } from "lucide-react";
 import { MATCH_SPEEDS } from "../settings/match-speed";
-import type { Translate } from "../translate";
 
 /** ×1, ×4 and ×16 with the × as an icon; the name reads «×4». */
 export const speedOptions = (t: Translate) =>

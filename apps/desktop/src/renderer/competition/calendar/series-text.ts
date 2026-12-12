@@ -1,4 +1,4 @@
-import type { Translate } from "../../translate";
+import type { Translate } from "@rift-legends/i18n";
 import type { ScheduleSlot } from "../schedule-view";
 
 // What the calendar says about a series (#593, #679): names, where it is

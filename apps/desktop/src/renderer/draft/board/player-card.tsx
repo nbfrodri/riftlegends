@@ -5,6 +5,7 @@ import {
 	type Role,
 	type SeriesOptions,
 } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -16,7 +17,6 @@ import {
 	SHORT_ATTRIBUTES,
 } from "../../attribute-areas";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
-import type { Translate } from "../../translate";
 import { ChampionPortrait } from "../champion-portrait";
 import { useDraftContent } from "../session";
 

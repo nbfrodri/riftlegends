@@ -63,6 +63,21 @@ export interface Rebuilds {
 	readonly nexusTowerRespawn: number;
 }
 
+/** Plates a side has lost of the standing tower of each lane (plan 45, #1395). */
+export type LostPlates = Readonly<Record<Lane, number>>;
+
+/**
+ * The loser's plates after `e`: a won lane takes some off its standing tower,
+ * and a lane tower that falls leaves the next one with all of them (V10).
+ */
+export function markPlates(plates: LostPlates, e: MatchEvent): LostPlates {
+	if (e.kind === "tower" && e.tier !== undefined && e.tier <= 3)
+		return { ...plates, [lane(e)]: 0 };
+	const taken = e.plates?.[e.side] ?? 0;
+	if (e.kind !== "lane" || taken === 0) return plates;
+	return { ...plates, [lane(e)]: plates[lane(e)] + taken };
+}
+
 /** Both are back their respawn after the second they fell (#904). */
 export function markStructure<T extends SideMap>(
 	lost: T,

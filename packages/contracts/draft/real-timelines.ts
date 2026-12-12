@@ -107,13 +107,49 @@ const PICK_ZONES = [
 	"pit",
 	"base",
 ] as const;
-const byKey = <const K extends readonly string[]>(keys: K) =>
+export const byKey = <const K extends readonly string[]>(keys: K) =>
 	z.strictObject(
 		Object.fromEntries(keys.map((key) => [key, count])) as Record<
 			K[number],
 			typeof count
 		>,
 	);
+
+/** Where the timeline aggregates come from. */
+export const timelineProvenance = z.strictObject({
+	source: z.literal("Leaguepedia"),
+	domain: z.literal("lol.fandom.com"),
+	licence: z.string().min(1),
+	attribution: z.string().min(1),
+	season: z.number().int(),
+});
+
+/** Games used per league. */
+export const timelineGames = z.strictObject({
+	CBLOL: count.optional(),
+	LCK: count.optional(),
+	LCP: count.optional(),
+	LCS: count.optional(),
+	LEC: count.optional(),
+});
+
+/**
+ * One role in the pro games with a timeline (plan 42, D10): wards placed,
+ * cleared and control wards placed per vision point, in basis points over
+ * `games` player-games, and the gold lead at 15:00 over the lane rival.
+ */
+const roleReference = z.strictObject({
+	games: count,
+	wardsPlacedBp: count,
+	wardsClearedBp: count,
+	controlWardsBp: count,
+	gd15: z.strictObject({
+		games: count,
+		p10: z.number().int(),
+		p50: z.number().int(),
+		p90: z.number().int(),
+	}),
+});
 
 /**
  * Aggregates of Riot match timelines hosted by Leaguepedia. Only figures that
@@ -122,21 +158,8 @@ const byKey = <const K extends readonly string[]>(keys: K) =>
  */
 export const realTimelinesSchema = z
 	.strictObject({
-		provenance: z.strictObject({
-			source: z.literal("Leaguepedia"),
-			domain: z.literal("lol.fandom.com"),
-			licence: z.string().min(1),
-			attribution: z.string().min(1),
-			season: z.number().int(),
-		}),
-		/** Games used per league. */
-		games: z.strictObject({
-			CBLOL: count.optional(),
-			LCK: count.optional(),
-			LCP: count.optional(),
-			LCS: count.optional(),
-			LEC: count.optional(),
-		}),
+		provenance: timelineProvenance,
+		games: timelineGames,
 		bands: z.strictObject({
 			/** K19: objectives taken with more or fewer players alive. */
 			k19: z.strictObject({
@@ -282,6 +305,18 @@ export const realTimelinesSchema = z
 				]),
 			}),
 		}),
+		/**
+		 * Per role (plan 42, D10): the pro ward split that estimates the wards
+		 * of a simulated game from its vision, and the GD@15 spread for #1301.
+		 * Optional until the next `pnpm data:timelines` run publishes it.
+		 */
+		roles: z
+			.strictObject(
+				Object.fromEntries(
+					ROLES.map((role) => [role, roleReference]),
+				) as Record<(typeof ROLES)[number], typeof roleReference>,
+			)
+			.optional(),
 		/**
 		 * Kinds of play per game (plan 45, #1394): only aggregates, no game.
 		 * Kill moments are deaths at most 15 s apart (K20's fight); a pick is a

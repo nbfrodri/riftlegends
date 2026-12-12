@@ -94,26 +94,28 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 
 | # | Issue | Qué | Nota |
 | --- | --- | --- | --- |
-| 1 | #1395 | Ganks, líneas y larvas variables (plan 45, E1) | En curso |
-| 2 | #1396 | Cazadas fuera de pelea (E2) | Ya no espera a #1040, que pasa a #1267 (Fase 7) |
-| 3 | #1397 | Asedios con placas y presión lateral (E3) | — |
-| 4 | #1398 | Dives (E4) | — |
-| 5 | #1399 | Invasiones, también a nivel 1 (E5) | — |
-| 6 | #1400 | Roams del mid y variedad K71 (E6) | — |
-| 7 | #355 | Planes de juego por identidad, con K10 (absorbe #357) | Tras #1251 |
-| 8 | #354 | Curvas de poder y desgaste temprano, K15 | — |
-| 9 | #1347 | Disputa del dragón por segundos y constantes a `rules` | Antes de los tipos de dragón |
-| 10 | #910 | Orden de dragones y tipo de alma | — |
-| 11 | #911 | Efecto de cada dragón y del alma (fallo esperado K35 alma) | — |
-| 12 | #912 | Venganza del dragón | — |
-| 13 | #893 | Oro de los objetivos del parche 26.1 | Antes de la recalibración final |
-| 14 | #1254 | Primer barón y barones por partida (K35) | — |
-| 15 | #1192, #1390 | K16 y K21 fuera del bloque de semillas, juntos | Misma banda |
-| 16 | #1389, #1403 | K42 CS de la jungla y K47 daño del top | — |
-| 17 | #1255, #1402 | K6 del top y del mid en el pool control (todos carry) | — |
-| 18 | #540 | K23–K27: primera sangre, shutdowns, aces y rachas | Al final: lo mueve todo lo anterior |
-| 19 | #352 | IA de draft con los cruces (C9) | Con el modelo ya fijo; puede adelantarse tras #354 |
-| 20 | #1381 | Stryker y auditoría rotativa | Cierra la fase |
+| 1 | #1395, #1396, #1465, #1467 | Ganks, líneas y larvas variables (E1), cazadas (E2), peleas tempranas, ritmo de peleas pro, orden de las muertes y primeros inhibidores, en un solo PR | En PR |
+| 2 | #1397 | Asedios con placas y presión lateral (E3) | — |
+| 3 | #1398 | Dives (E4) | — |
+| 4 | #1399 | Invasiones, también a nivel 1 (E5) | — |
+| 5 | #1400 | Roams del mid y variedad K71 (E6) | — |
+| 6 | #1471, #1474 | Bajas por equipo (K47 jungla, K25) y segundos inhibidores como el pro | Fallos esperados desde #1395 |
+| 7 | #1472 | Cuota de bajas del jungla asesino y del mid tanque (K6–K7) | Fallo esperado desde #1395 |
+| 8 | #1473 | Presión individual y de línea (K30, K31) | Fallo esperado desde #1395 |
+| 9 | #355 | Planes de juego por identidad, con K10 (absorbe #357) | Tras #1251 |
+| 10 | #354 | Curvas de poder y desgaste temprano, K15 | — |
+| 11 | #1347 | Disputa del dragón por segundos y constantes a `rules` | Antes de los tipos de dragón |
+| 12 | #910 | Orden de dragones y tipo de alma | — |
+| 13 | #911 | Efecto de cada dragón y del alma (fallo esperado K35 alma) | — |
+| 14 | #912 | Venganza del dragón | — |
+| 15 | #893 | Oro de los objetivos del parche 26.1 | Antes de la recalibración final |
+| 16 | #1254 | Primer barón y barones por partida (K35) | — |
+| 17 | #1192, #1390 | K16 y K21 fuera del bloque de semillas, juntos | Misma banda |
+| 18 | #1389, #1403 | K42 CS de la jungla y K47 daño del top | — |
+| 19 | #1255, #1402 | K6 del top y del mid y K8 en el pool control (todos carry) | — |
+| 20 | #540 | K23–K27: primera sangre, shutdowns, aces y rachas | Al final: lo mueve todo lo anterior |
+| 21 | #352 | IA de draft con los cruces (C9) | Con el modelo ya fijo; puede adelantarse tras #354 |
+| 22 | #1381 | Stryker y auditoría rotativa | Cierra la fase |
 
 **En paralelo** (sin `SIM_VERSION`)
 

@@ -1,4 +1,5 @@
 import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import {
 	SearchSelect,
 	type SearchSelectGroup,
@@ -20,7 +21,6 @@ import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
 import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge } from "../player-age";
-import type { Translate } from "../translate";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
 

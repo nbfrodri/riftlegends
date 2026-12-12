@@ -1,9 +1,9 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
 import { UltIcon } from "../assets/ult-icon";
-import type { Translate } from "../translate";
 import type { EventPlayer } from "./event-player";
 import { TeamRoles } from "./team-roles";
 
