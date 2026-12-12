@@ -1,4 +1,5 @@
 import { AlertDialog as Primitive } from "@base-ui/react/alert-dialog";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import type { ReactNode } from "react";
 import { withState } from "../lib/utils";
 import { buttonStyle } from "./button";
@@ -14,6 +15,27 @@ const button = (variant: Variant) =>
 	`cursor-pointer data-disabled:cursor-default ${buttonStyle(variant)}`;
 
 export const AlertDialog = Primitive.Root;
+
+/**
+ * The same Caja panel for something to read, not to confirm (#1202). Base UI's
+ * dialog also closes on an outside press, and then gives focus back to the
+ * trigger. Use it with `DialogTrigger` and the content and buttons below.
+ */
+export const Dialog = DialogPrimitive.Root;
+
+export function DialogTrigger({
+	variant = "secondary",
+	className,
+	...props
+}: DialogPrimitive.Trigger.Props & { variant?: Variant }) {
+	return (
+		<DialogPrimitive.Trigger
+			data-slot="dialog-trigger"
+			className={withState(button(variant), className)}
+			{...props}
+		/>
+	);
+}
 
 export function AlertDialogTrigger({
 	variant = "secondary",
@@ -56,6 +78,7 @@ export function AlertDialogContent({
 	return (
 		<Primitive.Portal>
 			<Primitive.Backdrop
+				data-slot="dialog-backdrop"
 				className={`fixed inset-0 z-50 bg-canvas/80 ${fade}`}
 			/>
 			<Primitive.Popup
