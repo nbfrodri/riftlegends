@@ -6,8 +6,11 @@ import type { createAssetCache } from "./cache";
 type Cache = ReturnType<typeof createAssetCache>;
 
 function publicStatus(status: ReturnType<Cache["getStatus"]>): AssetStatus {
+	if (status.state !== "error") return status;
 	// Filesystem and transport error details can contain local paths.
-	return status.state === "error" ? { state: "error" } : status;
+	return status.disk
+		? { state: "error", disk: status.disk }
+		: { state: "error" };
 }
 
 export function registerAssetIpc(

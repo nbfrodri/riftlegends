@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstat, mkdir, open, rename, rm } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import type { AssetDiskFailure } from "@rift-legends/contracts";
 import { isRecord } from "./catalog";
 
 export interface Digest {
@@ -127,6 +128,27 @@ export async function matches(
 		bytes?.length === digest.size &&
 		createHash("sha256").update(bytes).digest("hex") === digest.sha256
 	);
+}
+
+const diskFailures = new Map<unknown, AssetDiskFailure>([
+	["ENOSPC", "disk-full"],
+	["EDQUOT", "disk-full"],
+	["EACCES", "read-only"],
+	["EPERM", "read-only"],
+	["EROFS", "read-only"],
+]);
+
+/**
+ * The disk's reason for a failed write (#1364), or undefined. Only a file
+ * system error names a path: an EPERM from a refused connection does not.
+ */
+export function diskFailure(error: unknown): AssetDiskFailure | undefined {
+	return error instanceof Error &&
+		"path" in error &&
+		typeof error.path === "string" &&
+		"code" in error
+		? diskFailures.get(error.code)
+		: undefined;
 }
 
 export function writeJson(path: string, value: unknown): Promise<Digest> {
