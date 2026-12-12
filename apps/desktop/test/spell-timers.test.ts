@@ -82,7 +82,7 @@ test("#374: a spell spent during the minute goes on cooldown at its event's seco
 	]);
 	expect(spellTimers(snapshot, facts, 140).get("r-top")).toEqual([
 		{ id: "flash" },
-		{ id: "teleport", readyIn: 240 },
+		{ id: "teleport", readyIn: 240, fraction: 1 },
 	]);
 	// Blue top carries Teleport too, and spent nothing.
 	expect(spellTimers(snapshot, facts, 140).get("b-top")).toEqual([
@@ -131,6 +131,39 @@ test("#1183: an ultimate cast later in the minute goes on cooldown at its event"
 	];
 	const all = withUlt(Object.fromEntries(ids.map((id) => [id, 0])));
 	expect(ultTimers(all, cast, 139).get("b-jungle")).toEqual({});
-	expect(ultTimers(all, cast, 140).get("b-jungle")).toEqual({ readyIn: 280 });
+	expect(ultTimers(all, cast, 140).get("b-jungle")).toEqual({
+		readyIn: 280,
+		fraction: 1,
+	});
 	expect(ultTimers(all, cast, 140).get("r-jungle")).toEqual({});
+});
+
+test("#1496: snapshot cooldowns and successive casts use each cast's own duration", () => {
+	const map = withUlt({ "b-mid": 200 });
+	const cast = (minute: number, second: number, readyAt: number) =>
+		gank(minute, second, {
+			blue: [
+				{ role: "mid", resource: "flash", readyAt },
+				{ role: "mid", resource: "ult", readyAt },
+			],
+			red: [],
+		});
+	const history = [cast(2, 20, 200), cast(4, 25, 225), cast(4, 50, 260)];
+	for (const [second, fraction] of [
+		[140, 0.5],
+		[200, undefined],
+		[205, 1],
+		[215, 0.5],
+		[225, undefined],
+		[230, 1],
+		[245, 0.5],
+		[260, undefined],
+	] as const) {
+		expect(spellTimers(map, history, second).get("b-mid")?.[0]?.fraction).toBe(
+			fraction,
+		);
+		expect(ultTimers(map, history, second).get("b-mid")?.fraction).toBe(
+			fraction,
+		);
+	}
 });
