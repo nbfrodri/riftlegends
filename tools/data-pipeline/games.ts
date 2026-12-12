@@ -169,11 +169,19 @@ export function normalizeGames(
 		): GameTeam {
 			const picks = scoreboardSlots(row, `${slot}Picks`, findChampion);
 			const bans = scoreboardSlots(row, `${slot}Bans`, findChampion);
-			if (!draft) return { id: team, side, picks, bans };
+			const taken = stat(row, `${slot}Dragons`);
+			const dragons = taken === undefined ? {} : { dragons: taken };
+			if (!draft) return { id: team, side, picks, bans, ...dragons };
 			const draftSlot = draftFirst === team ? "Team1" : "Team2";
 			const orderedPicks = draftSlots(draft, draftSlot, "Pick", findChampion);
 			const orderedBans = draftSlots(draft, draftSlot, "Ban", findChampion);
-			return { id: team, side, picks: orderedPicks, bans: orderedBans };
+			return {
+				id: team,
+				side,
+				picks: orderedPicks,
+				bans: orderedBans,
+				...dragons,
+			};
 		}
 		const firstTeam = gameTeam(first, firstSide, "Team1");
 		const secondTeam = gameTeam(second, secondSide, "Team2");

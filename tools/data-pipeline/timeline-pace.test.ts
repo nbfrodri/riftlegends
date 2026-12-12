@@ -1,22 +1,9 @@
 import { expect, test } from "vitest";
+import { emptyDigest } from "./digest.fixtures.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
-const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
-	end: 2000,
-	winner: 100,
-	deaths: [],
-	kills: [],
-	grubs: [],
-	turrets: [],
-	levels: Array.from({ length: 10 }, () => []),
-	objectives: [],
-	gold14: null,
-	plates: [],
-	gold5: [],
-	goldEnd: null,
-	...fields,
-});
+const game = emptyDigest;
 const tower = (
 	second: number,
 	team: Team,
