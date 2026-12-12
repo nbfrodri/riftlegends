@@ -53,6 +53,10 @@ const slow: Record<string, string[]> = {
 		// 300 and 200 whole games for the calendar and the hunts (plan 45).
 		"packages/core/match/hunt.test.ts",
 		"packages/core/match/schedule.test.ts",
+		// 120 and 60 whole games for the sieges and the plates: 3.4 s and 2.6 s
+		// idle, past 5 s with the CPU busy (E3, #1397).
+		"packages/core/match/siege.test.ts",
+		"packages/core/match/plates.test.ts",
 		// Lane contests over 4,000 seeds per kind; 40 seeded games for the
 		// respawn timers; 150 seeds of lane contests; hundreds of property runs
 		// and 40 seeds of fights. Past 5 s with the CPU busy (#1304).
