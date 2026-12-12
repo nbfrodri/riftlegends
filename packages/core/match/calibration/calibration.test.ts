@@ -934,11 +934,14 @@ describe.each(POOLS)(
 				).toBeLessThanOrEqual(120);
 			});
 
-			it("K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated)", () => {
-				expect(pace().winnerInhibitorToEnd.p50, "seconds").toBeLessThanOrEqual(
-					120,
-				);
-			});
+			// The sieges of #1397 lengthen it 1 to 3 s (121 on 1,000 games, 123 on
+			// 4,000): expected to fail until #1484, approved by the user (12-12).
+			bandTest(
+				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated)",
+				() => pace().winnerInhibitorToEnd.p50,
+				{ max: 120 },
+				"misses",
+			);
 
 			it("K11 · every game counts its towers", () => {
 				for (const g of even) {

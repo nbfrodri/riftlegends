@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 18** (de 20 a 19 con #1397: el P90 de la ventaja del ganador vuelve a pasar en el pool real y vuelve a `holds`; de 19 a 18 con #1397: K30 en la final vuelve a pasar y vuelve a `test`; aprobado por el usuario el 12-12)
+**Tope: 19** (con #1397: de 20 a 19, el P90 de la ventaja del ganador vuelve a pasar en el pool real; de 19 a 18, K30 en la final vuelve a pasar; de 18 a 19, K40 del pool real pasa a fallo esperado hasta #1484; aprobado por el usuario el 12-12)
 
 ## Qué cuenta
 
@@ -33,6 +33,7 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | `packages/core/match/calibration/calibration.test.ts` | #1471 | 2 | Bajas por equipo bajo el pro (12,9–13,7 frente a 14,1) desde #1396 y #1467: K47, mediana del daño por minuto del jungla en el pool de campeones reales (6,1 %), y K25, partidas con shutdown en el pool real (84 %) (aprobado por el usuario el 11-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1472 | 1 | K6–K7, cuota de bajas del jungla asesino, pool de campeones reales: 3,54 pp del pro (aprobado por el usuario el 11-12). El mid tanque vuelve a pasar con #1397 (3,28; 1,88 en 4.000 partidas) |
 | `packages/core/match/calibration/calibration.test.ts` | #1473 | 1 | K31 (0,83 pp), banda estimada de presión de línea (aprobado por el usuario el 11-12). K30 vuelve a pasar con #1397 (1,7 pp; 1,2 en 2.400 pares) |
+| `packages/core/match/calibration/calibration.test.ts` | #1484 | 1 | K40, del primer inhibidor del ganador al final, pool real: los asedios de #1397 lo alargan a 121 s (123 en 4.000 partidas) frente al límite de 120 (aprobado por el usuario el 12-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #540 | 7 | K23 a K27, jugadas especiales contra las timelines pro. Desde #1395 a #1467 pasan los suelos de la mediana y el P90 de K23 y el techo de K24 |
 
 ## Cómo cambia
