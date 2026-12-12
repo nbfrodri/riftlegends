@@ -177,13 +177,13 @@ export async function acquireScoreboard(
 	includeDraftData: boolean,
 ) {
 	const scoreFields =
-		"OverviewPage,GameId,DateTime_UTC,Team1,Team2,Winner,WinTeam,Gamelength";
+		"OverviewPage,GameId,DateTime_UTC,Team1,Team2,Winner,WinTeam,Gamelength,Team1Dragons,Team2Dragons";
 	const lineFields =
 		"GameId,GameRoleId,Link,Team,Side,Role,IngameRole,Kills,Deaths,Assists,CS,Gold,DamageToChampions,VisionScore";
 	const games = await client.cargo(
 		"ScoreboardGames",
 		includeDraftData
-			? "OverviewPage,GameId,DateTime_UTC,Team1,Team2,Winner,WinTeam,Patch,Gamelength,Team1Picks,Team2Picks,Team1Bans,Team2Bans"
+			? "OverviewPage,GameId,DateTime_UTC,Team1,Team2,Winner,WinTeam,Patch,Gamelength,Team1Dragons,Team2Dragons,Team1Picks,Team2Picks,Team1Bans,Team2Bans"
 			: scoreFields,
 		where,
 		"GameId",

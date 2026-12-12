@@ -5,6 +5,7 @@ import {
 	drawKind,
 	drawnRule,
 	drawRule,
+	seriesId,
 	stageNameSchema,
 } from "./format";
 
@@ -65,7 +66,7 @@ const seasonOverview = z.strictObject({
 /** One series of a team, seen from the team. */
 const teamSeries = z.strictObject({
 	/** The id of `competition.schedule`, to open the series. */
-	series: id,
+	series: seriesId,
 	competition: id,
 	stage: id,
 	day: count,
@@ -152,7 +153,7 @@ const bracket = z.strictObject({
 			loser: id.nullable(),
 			from: z.tuple([bracketSlot, bracketSlot]),
 			/** Once played: the id of `competition.schedule` that opens it. */
-			series: id.optional(),
+			series: seriesId.optional(),
 			/** Once played: games won by `teamA`, then by `teamB`. */
 			score: z.tuple([count, count]).optional(),
 		}),
@@ -282,7 +283,7 @@ const standings = z.strictObject({
 							/** Games won by each team, in the order of `teams`. */
 							score: z.tuple([count, count]).optional(),
 							/** The id of `competition.schedule` that opens it. */
-							series: id.optional(),
+							series: seriesId.optional(),
 						}),
 					),
 				}),
@@ -321,7 +322,7 @@ export type StandingsView = z.infer<typeof standings>;
  */
 const scheduleSlot = z.object({
 	/** Opens the series once played (`season.seriesSummary`, `season.matchView`). */
-	id,
+	id: seriesId,
 	competition: id,
 	stage: id,
 	day: count,

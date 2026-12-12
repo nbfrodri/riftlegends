@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SeriesWins } from "./series-wins";
 import { teamName, useDraftSession } from "./session";
+import { winsOf } from "./session-facts";
 import type { DraftStage } from "./stages";
 import { TeamCrest } from "./team-crest";
 
@@ -28,7 +29,7 @@ function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 	const { blue, red } = view;
 	const [left, right] =
 		neutral && red.team === mine ? [red, blue] : [blue, red];
-	const wins = (team: string) => view.wins[team === mine ? 0 : 1];
+	const wins = (team: string) => (rules ? winsOf(view.wins, rules, team) : 0);
 	return (
 		<fieldset
 			aria-label={t("draft.score.label")}

@@ -209,3 +209,62 @@ test("D1: the interface scale applies at once and after a restart", async ({
 		await second.close();
 	}
 });
+
+const pressKeys = (
+	app: ElectronApplication,
+	keys: readonly { keyCode: string; modifiers?: ("control" | "shift")[] }[],
+) =>
+	app.evaluate(({ BrowserWindow }, keys) => {
+		const contents = BrowserWindow.getAllWindows()[0]?.webContents;
+		for (const key of keys) {
+			contents?.sendInputEvent({ type: "keyDown", ...key });
+			contents?.sendInputEvent({ type: "keyUp", ...key });
+		}
+	}, keys);
+
+test("#1325: a packaged build ignores reload and browser zoom, and F11 still works", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const profileDir = testInfo.outputPath("profile");
+	const app = await launchApp(
+		{ playwright },
+		{ profileDir, systemLocale, env: { RIFT_E2E_PACKAGED: "1" } },
+	);
+	try {
+		const page = await app.firstWindow();
+		await openDisplayTab(page);
+		const scales = page.getByRole("radiogroup", { name: "Interface scale" });
+		await expect(scales).toBeVisible();
+		await page.evaluate(() => {
+			Object.assign(window, { riftNotReloaded: true });
+		});
+		await app.evaluate(({ BrowserWindow }) => {
+			const window = BrowserWindow.getAllWindows()[0];
+			if (!window) throw new Error("No window");
+			let fullScreen = false;
+			window.isFullScreen = () => fullScreen;
+			window.setFullScreen = (flag: boolean) => {
+				fullScreen = flag;
+				window.emit(flag ? "enter-full-screen" : "leave-full-screen");
+			};
+		});
+
+		await pressKeys(app, [
+			{ keyCode: "R", modifiers: ["control"] },
+			{ keyCode: "R", modifiers: ["control", "shift"] },
+			{ keyCode: "F5" },
+			{ keyCode: "=", modifiers: ["control"] },
+			{ keyCode: "-", modifiers: ["control"] },
+			{ keyCode: "0", modifiers: ["control"] },
+			// Input events run in order: once F11 shows, the rest were handled.
+			{ keyCode: "F11" },
+		]);
+		await expect(titleBar(page)).toHaveCount(0);
+		await expect(scales).toBeVisible();
+		expect(await page.evaluate(() => "riftNotReloaded" in window)).toBe(true);
+		expect(await zoomFactor(app)).toBe(1);
+	} finally {
+		await app.close();
+	}
+});

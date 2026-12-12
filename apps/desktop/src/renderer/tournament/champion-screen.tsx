@@ -58,8 +58,15 @@ function Champion({
 		},
 		{ affectedBy: never },
 	);
+	// The final is the last series of a bracket that the champion won. A league,
+	// a group stage or Swiss has none: its last matchday is not the series that
+	// made the champion. A one-series knockout has no round name, so the bracket
+	// (`match`), not the round, tells.
 	const final = schedule.data
-		?.filter(({ status }) => status === "played")
+		?.filter(
+			({ status, match, winner }) =>
+				status === "played" && match !== undefined && winner === champion,
+		)
 		.at(-1);
 	const summary = useCoreQuery(
 		{

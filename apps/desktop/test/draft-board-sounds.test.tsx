@@ -3,10 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import {
+	boardFixture,
 	confirmAndWaitForRival,
 	firstAvailable,
-	toBoard,
-	toFirstPick,
+	startFixtureBoard,
 } from "./draft-board-kit";
 import { renderWithDraftCore } from "./draft-core";
 
@@ -24,6 +24,17 @@ afterEach(cleanup);
 
 const played = () => sound.play.mock.calls.map(([id]) => id);
 
+async function renderBoard(prefillBans = false) {
+	await renderWithDraftCore(
+		<DraftScreen />,
+		undefined,
+		undefined,
+		undefined,
+		boardFixture(prefillBans),
+	);
+	await startFixtureBoard();
+}
+
 describe("draft sounds on the board (#472)", () => {
 	test("the draft preloads its sounds", async () => {
 		await renderWithDraftCore(<DraftScreen />);
@@ -32,8 +43,7 @@ describe("draft sounds on the board (#472)", () => {
 
 	test("selecting a champion plays select; confirming a ban plays ban, also the rival's", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		await renderBoard();
 		expect(played()).toEqual([]);
 
 		await user.click(firstAvailable());
@@ -46,8 +56,7 @@ describe("draft sounds on the board (#472)", () => {
 
 	test("confirming my pick locks it in; the rival's picks play pick", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toFirstPick(user);
+		await renderBoard(true);
 		sound.play.mockClear();
 
 		await user.click(firstAvailable());

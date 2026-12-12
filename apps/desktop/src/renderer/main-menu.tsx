@@ -11,10 +11,12 @@ import {
 	Swords,
 	Trophy,
 } from "lucide-react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { canOpen, useCareerList, useOpenCareer } from "./careers/careers";
 import { CoreErrorMessage } from "./core";
 import type { SettingsSearch } from "./settings/settings-screen";
+import { startMusic } from "./sound";
 import { useWindowControls } from "./title-bar";
 
 const modes = [
@@ -92,6 +94,8 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const controls = useWindowControls();
+	// #1326: the music starts with the main menu, not on the loading screen.
+	useEffect(startMusic, []);
 	return (
 		<div className="menu-stage flex min-h-full items-center px-[clamp(20px,5vw,110px)] py-gutter">
 			<div className="mx-auto w-full max-w-[1600px]">

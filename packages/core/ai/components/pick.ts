@@ -55,6 +55,7 @@ export function pickScorer(ctx: AiContext) {
 		fearlessReserve: 0,
 		firstPick: 0,
 		lastPick: 0,
+		sideObjectives: 0,
 	};
 	const plan = orderPlan(ctx);
 	const keep =
@@ -89,6 +90,7 @@ export function pickScorer(ctx: AiContext) {
 		scores.composition = part.composition;
 		scores.identity = part.identity;
 		scores.fearlessReserve = part.fearless;
+		scores.sideObjectives = part.sideObjectives;
 		scores.firstPick =
 			plan === "secure" ? securePoints(scores.flex, scores.meta) : 0;
 		scores.lastPick =

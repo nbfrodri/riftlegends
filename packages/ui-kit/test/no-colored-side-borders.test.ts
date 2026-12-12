@@ -158,17 +158,20 @@ test("the guard lets neutral dividers and full borders through", () => {
 	).toEqual([]);
 });
 
+// The scan reads and matches every source file: it runs once, when the file
+// loads, so a busy machine cannot push the test past its limit (#1304).
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const files = globSync(
+	["apps/desktop/src/**/*.{ts,tsx,css}", "packages/ui-kit/**/*.{ts,tsx,css}"],
+	{ cwd: root, exclude: ["**/node_modules/**", "**/dist/**", "**/test/**"] },
+);
+const found = files.flatMap((path) =>
+	violations(readFileSync(join(root, path), "utf8")).map(
+		(token) => `${path}: ${token}`,
+	),
+);
+
 test("no desktop or ui-kit box has a coloured border or stripe on one side", () => {
-	const root = fileURLToPath(new URL("../../../", import.meta.url));
-	const files = globSync(
-		["apps/desktop/src/**/*.{ts,tsx,css}", "packages/ui-kit/**/*.{ts,tsx,css}"],
-		{ cwd: root, exclude: ["**/node_modules/**", "**/dist/**", "**/test/**"] },
-	);
 	expect(files.length).toBeGreaterThan(0);
-	const found = files.flatMap((path) =>
-		violations(readFileSync(join(root, path), "utf8")).map(
-			(token) => `${path}: ${token}`,
-		),
-	);
 	expect(found).toEqual([]);
 });

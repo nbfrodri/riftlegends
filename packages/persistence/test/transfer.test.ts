@@ -15,7 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerLibrary,
 	careerLibrary,
@@ -23,6 +23,38 @@ import {
 	SCHEMA_VERSION,
 } from "../index";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
+
+/**
+ * Set by a test: the snapshot's worker flags it (slot 0 to 1) right before it
+ * reads the career, the read that waits for a lock (#1406).
+ */
+const reading = vi.hoisted(() => ({
+	flag: undefined as Int32Array | undefined,
+}));
+
+vi.mock("node:worker_threads", async (importOriginal) => {
+	const threads = await importOriginal<typeof import("node:worker_threads")>();
+	const READ = "bytes = db.serialize();";
+	function Worker(
+		script: string,
+		options: NonNullable<ConstructorParameters<typeof threads.Worker>[1]>,
+	) {
+		const flag = reading.flag;
+		if (!flag) return new threads.Worker(script, options);
+		if (!script.includes(READ)) throw new Error("The snapshot reads no more");
+		const flagged = script.replace(
+			READ,
+			`const flag = new Int32Array(workerData.reading);
+			Atomics.store(flag, 0, 1);
+			${READ}`,
+		);
+		return new threads.Worker(flagged, {
+			...options,
+			workerData: { ...options.workerData, reading: flag.buffer },
+		});
+	}
+	return { ...threads, Worker };
+});
 
 // Plan 28, #810: «Exportar» writes a consistent copy of a career where main's
 // dialog says, and «Importar» takes a file the user chose, which nothing
@@ -107,6 +139,16 @@ const codeOf = async (run: () => unknown) => {
 		return (error as { code?: unknown }).code;
 	}
 	throw new Error("It did not throw");
+};
+
+/** Locks `c1` as a program holding it would, readers too; returns the release. */
+const lockCareer = () => {
+	const holder = new DatabaseSync(file("c1"));
+	holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
+	return () => {
+		holder.exec("COMMIT");
+		holder.close();
+	};
 };
 
 /** Exports `c1` of `careers` to a file outside the careers folder. */
@@ -196,6 +238,54 @@ describe("exporting a career (X1)", () => {
 		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
 		expect(store.load().position).toBe(4);
 		store.close();
+	});
+
+	it("waits for a lock another connection holds on the career (#1406)", async () => {
+		const careers = saved();
+		const release = lockCareer();
+		const to = join(outside(), "locked.rlcareer");
+		const flag = new Int32Array(new SharedArrayBuffer(4));
+		reading.flag = flag;
+		try {
+			// The lock is not damage: the export goes on and waits for it.
+			let settled = false;
+			const exporting = careers.export("c1", to).finally(() => {
+				settled = true;
+			});
+			// The worker reads while the lock is held, so its read must wait.
+			await expect
+				.poll(() => Atomics.load(flag, 0), { timeout: 10_000 })
+				.toBe(1);
+			await new Promise(setImmediate);
+			expect(settled).toBe(false);
+			release();
+			await exporting;
+		} finally {
+			reading.flag = undefined;
+		}
+		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
+	});
+
+	it("fails as a folder it cannot write when the lock outlasts its wait (#1406)", async () => {
+		saved();
+		const careers = careerLibrary(folder(), clock(), undefined, 20);
+		const release = lockCareer();
+		try {
+			await expect(
+				careers.export("c1", join(outside(), "locked.rlcareer")),
+			).rejects.toMatchObject({
+				code: "export-failed",
+				params: { reason: "read-only" },
+			});
+			expect(readdirSync(outside())).toEqual([]);
+		} finally {
+			release();
+		}
+	});
+
+	it("leaves no journal next to a closed career (#1406)", async () => {
+		await exported(saved());
+		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
 	});
 
 	it("replaces a file the user chose to write over", async () => {
@@ -371,6 +461,9 @@ describe("leftovers of an import the app did not finish", () => {
 			join(backups, `.safety-migrate.sqlite.${hex}.tmp-journal`),
 			join(folder(), `.c1.sqlite.${hex}.tmp`),
 			join(folder(), `.c1.sqlite.${hex}.tmp-shm`),
+			// The plain copy of an export (#1366).
+			join(folder(), `.export.${hex}.tmp`),
+			join(folder(), `.export.${hex}.tmp-journal`),
 		];
 		const kept = [
 			join(backups, "month-2026-02.sqlite"),
@@ -382,6 +475,8 @@ describe("leftovers of an import the app did not finish", () => {
 			join(backups, "mine.tmp"),
 			join(folder(), `.no id!.sqlite.${hex}.tmp`),
 			join(folder(), `.c1.sqlite.${hex}.txt`),
+			join(folder(), ".export.tmp"),
+			join(folder(), `export.${hex}.tmp`),
 		];
 		for (const path of [...leftovers, ...kept]) writeFileSync(path, "x");
 		careers.removeLeftovers();

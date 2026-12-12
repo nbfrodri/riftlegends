@@ -76,19 +76,23 @@ export const test = base.extend<{
 	systemLocale: string;
 	appEnv: Record<string, string> | undefined;
 	seedAssetCache: boolean;
+	/** With the seeded cache, an enlarged 1024×1024 minimap (#1310). */
+	seedMinimap: boolean;
 	electronApp: ElectronApplication;
 	appWindow: Page;
 }>({
 	systemLocale: ["en-US", { option: true }],
 	appEnv: [undefined, { option: true }],
 	seedAssetCache: [false, { option: true }],
+	seedMinimap: [false, { option: true }],
 	electronApp: async (
-		{ playwright, systemLocale, appEnv, seedAssetCache },
+		{ playwright, systemLocale, appEnv, seedAssetCache, seedMinimap },
 		use,
 		testInfo,
 	) => {
 		const profileDir = testInfo.outputPath("profile");
-		if (seedAssetCache) await installTestCache(profileDir);
+		if (seedAssetCache)
+			await installTestCache(profileDir, { minimap: seedMinimap });
 		const app = await launchApp(
 			{ playwright },
 			{

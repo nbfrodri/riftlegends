@@ -25,29 +25,31 @@ const row = (state: MatchState, key: string) =>
 	CONTESTS.map((contest) => causeOf(state, contest, key));
 
 describe("C7 · identity crossings in each contest (#351)", () => {
-	it("engage over poke gives 4.5 points in fights and objectives, with no coherence when both have a plan", () => {
+	it("engage over poke gives 4.5 points × 8 in fights and objectives, with no coherence when both have a plan (plan 41)", () => {
 		const state = at(game(TEMPLATES.collapse, TEMPLATES.siege), 10);
-		expect(row(state, "identity")).toEqual([0, 0, 45_000, 45_000, 0]);
+		expect(row(state, "identity")).toEqual([0, 0, 360_000, 360_000, 0]);
 		expect(row(state, "coherence")).toEqual([0, 0, 0, 0, 0]);
 		expect(row(state, "damage")).toEqual([0, 0, 0, 0, 0]);
 	});
 
 	it("mirrors with the sides swapped", () => {
 		const state = at(game(TEMPLATES.siege, TEMPLATES.collapse), 10);
-		expect(row(state, "identity")).toEqual([0, 0, -45_000, -45_000, 0]);
+		expect(row(state, "identity")).toEqual([0, 0, -360_000, -360_000, 0]);
 	});
 
 	it("tempo over scaling counts in the early game and scaling over tempo in the late one", () => {
 		const state = game(TEMPLATES.earlyTempo, TEMPLATES.lateScaling);
-		expect(row(at(state, 10), "identity")).toEqual([0, 0, 0, 40_000, 40_000]);
+		expect(row(at(state, 10), "identity")).toEqual([0, 0, 0, 320_000, 320_000]);
 		expect(row(at(state, 20), "identity")).toEqual([0, 0, 0, 0, 0]);
-		expect(row(at(state, 30), "identity")).toEqual([0, 0, 0, -40_000, -40_000]);
+		expect(row(at(state, 30), "identity")).toEqual([
+			0, 0, 0, -320_000, -320_000,
+		]);
 	});
 
 	it("pick over a blind team only from the mid game, in objectives", () => {
 		const state = game(TEMPLATES.ambush, TEMPLATES.none);
 		expect(row(at(state, 10), "identity")).toEqual([0, 0, 0, 0, 0]);
-		expect(row(at(state, 14), "identity")).toEqual([0, 0, 0, 20_000, 0]);
+		expect(row(at(state, 14), "identity")).toEqual([0, 0, 0, 160_000, 0]);
 	});
 });
 
@@ -96,23 +98,27 @@ describe("C8 · the global cap of 8 points in a contest (#351)", () => {
 	};
 	const KEYS = ["identity", "coherence", "damage", "lockdown"] as const;
 
-	it("scales the four factors down past 8 points and keeps the net margin", () => {
+	it("scales the four factors down past 8 base points, then multiplies only the crossing by 8 (plan 41)", () => {
 		const state = at(stacked(), 10);
 		const fight = KEYS.map((key) => causeOf(state, "fight", key));
-		const size = fight.reduce((sum, p) => sum + abs(p), 0);
-		const net = fight.reduce((sum, p) => sum + p, 0);
+		const [identity = 0, ...rest] = fight;
+		// The cap works in base points: the crossing counts before its scale.
+		const base = [identity / 8, ...rest];
+		const size = base.reduce((sum, p) => sum + abs(p), 0);
+		const net = base.reduce((sum, p) => sum + p, 0);
 		// 4.5 − 3 + lockdown: 10.5 points or more of size before the cap.
+		expect(identity % 8).toBe(0);
 		expect(size).toBeLessThanOrEqual(80_000);
-		expect(fight[0]).toBeLessThan(45_000);
-		expect(fight[0]).toBeGreaterThan(0);
+		expect(identity).toBeLessThan(8 * 45_000);
+		expect(identity).toBeGreaterThan(0);
 		expect(fight[2]).toBeLessThan(0);
 		expect(net).toBeGreaterThan(0);
 	});
 
-	it("leaves a contest under the cap untouched", () => {
+	it("leaves a contest under the cap untouched, but for the crossing's scale", () => {
 		const state = at(stacked(), 10);
-		// Objectives: engage over poke and the damage profile, 7.5 points.
-		expect(causeOf(state, "objective", "identity")).toBe(45_000);
+		// Objectives: engage over poke and the damage profile, 7.5 base points.
+		expect(causeOf(state, "objective", "identity")).toBe(8 * 45_000);
 		expect(causeOf(state, "objective", "damage")).toBe(-30_000);
 	});
 });

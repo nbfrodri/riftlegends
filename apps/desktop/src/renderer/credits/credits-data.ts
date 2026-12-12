@@ -83,6 +83,7 @@ export const LIBRARIES: readonly Library[] = [
 	library("clsx", "MIT", "interface"),
 	library("country-flag-icons", "MIT", "interface"),
 	library("electron", "MIT", "engine"),
+	library("fast-png", "MIT", "engine"),
 	library("i18next", "MIT", "data"),
 	library("lucide-react", "ISC", "interface"),
 	library("motion", "MIT", "interface"),

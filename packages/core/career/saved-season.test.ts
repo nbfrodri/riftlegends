@@ -170,30 +170,54 @@ function playUntilRecorded(game: Core) {
 	if (pending) game.send("season.simulateSeries", { series: pending.series });
 }
 
+type Walk = [human: boolean, steps: Step[]];
+
+const walk = fc.tuple(
+	fc.boolean(),
+	fc.array(step, { maxLength: 40, size: "max" }),
+);
+
+/**
+ * Plays a walk, saving after every command, and reads every state back from
+ * the disk at once: the game changes some of its state in place, so a state
+ * cannot be kept to compare later. Returns the first error, if any.
+ */
+function playWalk([human, steps]: Walk) {
+	const game = core();
+	const disk = saver();
+	// Without the user, a day plays two AI series and can stop between them.
+	game.send("season.create", human ? season : aiOnly);
+	disk.save(kept(game.state()));
+	for (const [index, next] of steps.entries()) {
+		try {
+			if (!advance(game, next)) return;
+			const current = kept(game.state());
+			disk.save(current);
+			const content = current.season?.content;
+			if (!content) throw new Error("no season");
+			expectReadBack(current, disk.read(content));
+		} catch (error) {
+			return { index, error };
+		}
+	}
+}
+
+// The walks are played and read back when the file loads, like the
+// calibration samples, not inside the test: under load they took over the 5 s
+// of a test (#1423). The walks are random on every run.
+const walks = fc
+	.sample(walk, 8)
+	.map((sample) => ({ sample, failure: playWalk(sample) }));
+
 describe("saved season", () => {
 	it("P5: reads back every state of a season played in any order", () => {
-		fc.assert(
-			fc.property(
-				fc.boolean(),
-				fc.array(step, { maxLength: 40, size: "max" }),
-				(human, steps) => {
-					const game = core();
-					const disk = saver();
-					// Without the user, a day plays two AI series and can stop between them.
-					game.send("season.create", human ? season : aiOnly);
-					disk.save(kept(game.state()));
-					for (const next of steps) {
-						if (!advance(game, next)) break;
-						const current = kept(game.state());
-						disk.save(current);
-						const content = current.season?.content;
-						if (!content) throw new Error("no season");
-						expectReadBack(current, disk.read(content));
-					}
-				},
-			),
-			{ numRuns: 8 },
-		);
+		expect(walks).toHaveLength(8);
+		for (const { sample, failure } of walks) {
+			if (!failure) continue;
+			const { index, error } = failure;
+			const where = `walk ${JSON.stringify(sample)}, step ${index}`;
+			throw new Error(`${where}: ${String(error)}`, { cause: error });
+		}
 	});
 
 	it("P5: reads back a state with no season", () => {

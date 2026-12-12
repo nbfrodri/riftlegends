@@ -45,3 +45,34 @@ test.each([
 		expect(systemLocale).toHaveBeenCalledTimes(calls);
 	},
 );
+
+// #1326: the music waits for the main menu, not the loading screen.
+test("booting the page starts no music", async () => {
+	const started: string[] = [];
+	vi.spyOn(document, "hasFocus").mockReturnValue(true);
+	vi.stubGlobal(
+		"Audio",
+		class {
+			src = "";
+			loop = false;
+			volume = 1;
+			async play() {
+				started.push(this.src);
+			}
+			pause() {}
+			addEventListener() {}
+		},
+	);
+	vi.stubGlobal("riftlegends", {
+		systemLocale: vi.fn().mockResolvedValue("en-US"),
+		settings: fakeSettings().api,
+	});
+	const root = document.createElement("div");
+	root.id = "root";
+	document.body.append(root);
+
+	await import("../src/renderer/index");
+
+	await vi.waitFor(() => expect(createRoot).toHaveBeenCalledWith(root));
+	expect(started).toEqual([]);
+});

@@ -2,13 +2,14 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import type { Session } from "@rift-legends/core";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { type CareerFile, careerLibrary, persistCommand } from "../index";
 import { add, emit, firstCareer, label, type Toy, tempDir, toy } from "./toy";
 
 // Plan 28, V2 (#808): the monthly copy of a 64 MB career does not hold the
-// next command back more than 100 ms, because it copies a few pages at a
-// time. It writes 128 MB, so it is skipped by default:
+// next command back more than 100 ms: a worker takes the snapshot and it is
+// written 1 MB at a time, each part synced (#1200). It also prints how much
+// memory the copy takes. It writes 128 MB, so it is skipped by default:
 //   RIFT_BENCH=1 pnpm exec vitest run --project persistence backups.bench --silent=false
 
 /** A career at the end of a real year, with room to spare (plan 13). */
@@ -62,18 +63,37 @@ test.skipIf(!process.env.RIFT_BENCH)(
 
 		// The command that reaches February starts the copy; the next ones
 		// come while it runs.
+		const rss = process.memoryUsage().rss;
+		const started = performance.now();
 		session = timed(store, session, "2026-02-01").next;
 		let copying = true;
 		const copied = store.backedUp().then(() => {
 			copying = false;
 		});
-		const during: number[] = [];
-		const started = performance.now();
+		// Send the first save immediately to include any wait for the pin.
+		let pinWait = 0;
+		const waitForPin = Atomics.wait;
+		const firstAfterCrossing = (() => {
+			using _spy = vi.spyOn(Atomics, "wait").mockImplementation((...args) => {
+				const started = performance.now();
+				try {
+					return waitForPin(...args);
+				} finally {
+					pinWait += performance.now() - started;
+				}
+			});
+			return timed(store, session, "2026-02-02");
+		})();
+		session = firstAfterCrossing.next;
+		const during = [firstAfterCrossing.ms];
+		let peak = rss;
 		while (copying) {
+			peak = Math.max(peak, process.memoryUsage().rss);
+			await wait(5);
+			if (!copying) break;
 			const { next, ms } = timed(store, session, "2026-02-02");
 			session = next;
 			during.push(ms);
-			await wait(5);
 		}
 		await copied;
 		const copyMs = performance.now() - started;
@@ -83,7 +103,10 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		const worst = Math.max(...during);
 		console.log(
 			`copy: ${copyMs.toFixed(0)} ms; command alone ${base.toFixed(1)} ms, ` +
-				`worst during the copy ${worst.toFixed(1)} ms over ${during.length}`,
+				`first save after crossing ${firstAfterCrossing.ms.toFixed(1)} ms ` +
+				`(pin wait ${pinWait.toFixed(1)} ms), ` +
+				`worst during the copy ${worst.toFixed(1)} ms over ${during.length}; ` +
+				`memory +${((peak - rss) / 1024 / 1024).toFixed(0)} MB`,
 		);
 		expect(readdirSync(join(folder, "backups", "c1"))).toEqual([
 			"month-2026-02.sqlite",

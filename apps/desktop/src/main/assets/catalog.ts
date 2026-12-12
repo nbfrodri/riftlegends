@@ -2,12 +2,14 @@ import {
 	championAssetClassesSchema,
 	championAssetIdSchema,
 	championCatalogSchema,
+	championUltimateNamesSchema,
 	type LocalizedChampionAsset,
 	localizedChampionAssetSchema,
 	localizedChampionCatalogSchema,
 	maxAssetChampions,
 	sniffImageMime,
 } from "@rift-legends/contracts";
+import { minimapPath, riftElements } from "../../shared/rift-elements";
 
 export const dataDragon = "https://ddragon.leagueoflegends.com";
 export const communityDragon = "https://raw.communitydragon.org";
@@ -123,18 +125,25 @@ export function championSummaryFile(
 }
 
 // The Summoner's Rift minimap (map 11) of the catalog's patch, under the
-// match map (#876). 512×512; optional: without it the map draws its own ground.
+// match map (#876), and the rift of each elemental soul (#1310). 512×512
+// upstream, cached twice as large; optional: without them the map draws its
+// own ground or the base rift.
 const mapInfo = "game/assets/maps/info/map11";
-export const minimapPath = "map/summoners-rift.png";
-export function minimapFile(version: string): AssetFile {
-	return {
-		path: minimapPath,
-		url: new URL(
-			`/${version}/${mapInfo}/2dlevelminimap_base_baron1.png`,
-			communityDragon,
-		),
-		limit: maxImageBytes,
-	};
+/** The enlarged minimap: 1024×1024 RGBA, about 0.5 MB. */
+export const maxMinimapBytes = 4 * 1024 * 1024;
+/** Each minimap as downloaded, before the upscale writes it to `minimapPath`. */
+export function minimapFiles(version: string) {
+	return [undefined, ...riftElements].map((element) => ({
+		path: minimapPath(element),
+		file: {
+			path: `upstream/${minimapPath(element)}`,
+			url: new URL(
+				`/${version}/${mapInfo}/2dlevelminimap_${element ?? "base"}_baron1.png`,
+				communityDragon,
+			),
+			limit: maxImageBytes,
+		} satisfies AssetFile,
+	}));
 }
 
 export function portraitFile(
@@ -365,4 +374,38 @@ export function mergeChampionCatalogs(
 			};
 		}),
 	);
+}
+
+/** The cached ultimate names (#1288): a file of its own beside the catalog. */
+export const ultimateNamesPath = "catalog/ultimates.json";
+
+/**
+ * One champion's game data in Spanish, read only for its ultimate's name
+ * (#1288). The English name comes from the file of the art (`default`).
+ */
+export function spanishChampionDataFile(
+	version: string,
+	champion: Pick<LocalizedChampionAsset, "key">,
+): AssetFile {
+	return {
+		path: `upstream/champions/es/${champion.key}.json`,
+		url: new URL(
+			`/${version}/${gameData}/${championLocales.es}/v1/champions/${champion.key}.json`,
+			communityDragon,
+		),
+		limit: maxChampionDataBytes,
+	};
+}
+
+/** The R spell's name in the champion's untrusted game data, or undefined. */
+export function ultimateName(
+	champion: Pick<LocalizedChampionAsset, "key">,
+	data: unknown,
+): string | undefined {
+	if (!isRecord(data) || data.id !== champion.key) return undefined;
+	const spell = Array.isArray(data.spells)
+		? data.spells.find((entry) => isRecord(entry) && entry.spellKey === "r")
+		: undefined;
+	const name = isRecord(spell) ? spell.name : undefined;
+	return championUltimateNamesSchema.shape.en.safeParse(name).data;
 }

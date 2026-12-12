@@ -54,9 +54,9 @@ describe("C7 · each identity crossing gives its points in its contests (#351)",
 		expect(row(as("siege"), as("backline"))).toEqual([0, 0, 0, 30_000, 30_000]);
 	});
 
-	it("front-to-back over engage: 3 points in fights and objectives", () => {
+	it("front-to-back over engage: 1.5 points in fights and objectives, the pro ceiling (plan 41, D3)", () => {
 		expect(row(as("backline"), as("collapse"))).toEqual([
-			0, 0, 30_000, 30_000, 0,
+			0, 0, 15_000, 15_000, 0,
 		]);
 	});
 
@@ -192,8 +192,8 @@ describe("C7 · weights of the primary and secondary identities (#351)", () => {
 			// Blue: dive over poke, 75 % × 25 % of 3 points, and engage over poke,
 			// 25 % × 25 % of 4.5: 8,437.5, rounded to the even 8,438. Red:
 			// front-to-back over dive, 75 % × 75 % of 2 (one protector), and over
-			// engage, 75 % × 25 % of 3: 16,875.
-			8438 - 16_875,
+			// engage, 75 % × 25 % of 1.5: 14,062.5, rounded to the even 14,062.
+			8438 - 14_062,
 		);
 	});
 

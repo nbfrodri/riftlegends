@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import {
 	DraftSessionProvider,
@@ -10,7 +10,7 @@ import {
 	MATCH_SPEED_STORAGE_KEY,
 	matchSpeed,
 } from "../src/renderer/settings/match-speed";
-import { renderWithDraftCore } from "./draft-core";
+import { renderWithDraftCore, sideChoiceFor } from "./draft-core";
 
 beforeEach(() => {
 	localStorage.clear();
@@ -18,14 +18,22 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-// Drive both coaches through the unfinished draft screen using the same session as the UI.
-function Series() {
+// Shoal on blue, so the score reads «Shoal, Forge» whatever the coaches prefer.
+function shoalOnBlue(view: Parameters<typeof sideChoiceFor>[0]) {
+	const side = sideChoiceFor(view, "shoal", "blue");
+	return side
+		? ({ kind: "side.choose", payload: side } as const)
+		: ({ kind: "draft.ai", payload: {} } as const);
+}
+
+// The fixture finishes the draft before showing the replay.
+function Series({ mine = "forge", remount = 0 }) {
 	const { view, options, send, setMine, presentation, present } =
 		useDraftSession();
 	const stage = stageOf(view, presentation);
 	useEffect(() => {
 		if (!view) {
-			setMine("forge");
+			setMine(mine);
 			void send("series.start", {
 				teams: ["forge", "shoal"],
 				format: "bo3",
@@ -39,24 +47,36 @@ function Series() {
 			// Both sides are coaches here, so there is no plan to choose.
 			present("match");
 		} else if (stage !== "match" && stage !== "result") {
-			void send("draft.ai", {});
+			const step = shoalOnBlue(view);
+			void send(step.kind, step.payload);
 		}
-	}, [view, options, send, setMine, present, stage]);
+	}, [view, options, send, setMine, mine, present, stage]);
 	if (stage !== "match" && stage !== "result") return null;
 	const Stage = draftStages[stage];
 	return (
 		<div data-testid="stage" data-stage={stage}>
-			<Stage />
+			<Stage key={remount} />
 		</div>
 	);
 }
 
-test("plays once, reads game one while the core prepares game two, and continues to result", async () => {
-	const { api, sent } = await renderWithDraftCore(
+function renderSeries(
+	ui = (
 		<DraftSessionProvider>
 			<Series />
-		</DraftSessionProvider>,
-	);
+		</DraftSessionProvider>
+	),
+) {
+	return renderWithDraftCore(ui, undefined, undefined, undefined, {
+		advanceAfter: (kind) =>
+			kind === "series.start" || kind === "draft.ai"
+				? (view) => (view.phase === "result" ? null : shoalOnBlue(view))
+				: undefined,
+	});
+}
+
+test("plays once, reads game one while the core prepares game two, and continues to result", async () => {
+	const { api, sent } = await renderSeries();
 	await screen.findByRole("timer", {}, { timeout: 2500 });
 	expect(sent.filter((c) => c.kind === "match.play")).toHaveLength(1);
 	// The map tells when each pit's next objective spawns (#886), by the pit
@@ -91,11 +111,7 @@ const speed = (value: string) =>
 test("a Bo3 starts at the setting speed and keeps a changed one in game two", async () => {
 	localStorage.setItem(MATCH_SPEED_STORAGE_KEY, "4");
 	matchSpeed.get({ reload: true });
-	await renderWithDraftCore(
-		<DraftSessionProvider>
-			<Series />
-		</DraftSessionProvider>,
-	);
+	await renderSeries();
 	await screen.findByRole("timer", {}, { timeout: 2500 });
 	expect(speed("×4")).toBe(true);
 	fireEvent.click(screen.getByRole("radio", { name: "×16" }));
@@ -116,4 +132,31 @@ test("a Bo3 starts at the setting speed and keeps a changed one in game two", as
 	expect(speed("×16")).toBe(true);
 	expect(speed("×1")).toBe(false);
 	expect(matchSpeed.get()).toBe("4");
+});
+
+/** The user's team second in the series, and a button that reopens the stage. */
+function Reopened() {
+	const [remount, setRemount] = useState(0);
+	return (
+		<DraftSessionProvider>
+			<button type="button" onClick={() => setRemount(remount + 1)}>
+				Reopen
+			</button>
+			<Series mine="shoal" remount={remount} />
+		</DraftSessionProvider>
+	);
+}
+
+test("a played game reopened keeps the pre-game score when the user's team is second", async () => {
+	// Resuming a season series in the match: the core already counts the win.
+	await renderSeries(<Reopened />);
+	await screen.findByRole("timer", {}, { timeout: 2500 });
+	await screen.findByRole("button", { name: "Skip to end" });
+	fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
+	await screen.findByRole("timer", {}, { timeout: 2500 });
+	const score = within(screen.getByRole("group", { name: "Series score" }));
+	expect(score.getByText("Game 1")).toBeTruthy();
+	expect(
+		score.getByRole("img", { name: "Series: Shoal 0, Forge 0, best of 3" }),
+	).toBeTruthy();
 });

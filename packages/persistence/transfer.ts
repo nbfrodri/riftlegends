@@ -11,21 +11,26 @@ import {
 	writeFileSync,
 	writeSync,
 } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
-import { backup, DatabaseSync } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 import { pipeline } from "node:stream/promises";
 import { createGzip, gunzipSync } from "node:zlib";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
+import { exportScratch } from "./leftovers";
+import { inspect } from "./meta";
 import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
+import { LOCK_TIMEOUT, snapshot } from "./snapshot";
 
 // Exporting and importing a career file (plan 28, #810, #981). The export is a
-// consistent copy made with SQLite's backup, without the projections (a cache
-// that opening the career rebuilds) and gzipped. An imported file is the user's
-// and nothing trusts it: it is copied first, and the copy is read only as
-// data, with its schema compared to the ones this build writes (X5).
+// consistent copy of the career, a worker's snapshot that waits for a lock on
+// it (#1406), without the projections (a cache that opening the career
+// rebuilds) and gzipped. An imported file is the user's and nothing trusts
+// it: it is copied first, and the copy is read only as data, with its schema
+// compared to the ones this build writes (X5).
 
 /** Larger files are not careers: a year of real content takes about 64 MB. */
 export const MAX_IMPORT_BYTES = 1024 ** 3;
@@ -40,21 +45,25 @@ const GZIP_MAGIC = [0x1f, 0x8b];
  * dialog chose: its SQLite without the projections tables, gzipped, as one
  * file that needs no journal beside it (#981). It is written atomically
  * (#973), so a failed export never leaves half a file nor removes the one the
- * user chose to write over, nor any other file of that folder.
+ * user chose to write over, nor any other file of that folder. The plain copy
+ * it gzips goes in `scratch`, the careers folder: if the process dies, the
+ * next start sweeps it (#1366).
  */
-export async function exportCareer(path: string, to: string) {
+export async function exportCareer(
+	path: string,
+	to: string,
+	scratch: string,
+	lockTimeout = LOCK_TIMEOUT,
+) {
 	await writeAtomic(to, async (part) => {
-		// The plain copy lives next to the temporary and goes away with it.
-		const plain = `${part}.plain`;
+		const plain = exportScratch(scratch);
 		try {
-			const db = new DatabaseSync(path);
 			try {
-				db.exec("PRAGMA query_only = ON");
-				await backup(db, plain);
+				await writeFile(plain, await snapshot(path, lockTimeout));
 			} finally {
-				// As in `inspect`: the last connection removes the career's `-wal`.
-				db.exec("PRAGMA query_only = OFF");
-				db.close();
+				// The worker's read-only connection cannot remove the career's
+				// `-wal` and `-shm`; one that reads it and closes last does.
+				inspect(path, (db) => db.prepare("PRAGMA schema_version").get());
 			}
 			const copy = new DatabaseSync(plain);
 			try {

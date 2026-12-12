@@ -12,13 +12,13 @@ import type { Weights } from "./presence";
  * Range of each player's roll at normal consistency, in points: in his own
  * lane a player's day spans what the whole team's did before #770.
  */
-const PLAYER_FORM = 600_000;
+export const PLAYER_FORM = 600_000;
 /**
  * Range of the team's roll, in points. With five equal weights a contest gets
  * a fifth of the players' variance, so the team keeps the other four fifths
  * and a fight varies as much as before: 600,000 × √0.8 (K1, K4).
  */
-const TEAM_FORM = 537_000;
+export const TEAM_FORM = 537_000;
 
 export interface Form {
 	readonly team: number;

@@ -325,3 +325,65 @@ it.each([
 		});
 	},
 );
+
+describe("draft.ai reads the coach's objective plan (issue #364)", () => {
+	/** Both coaches put the baron side's objectives first: the plan of blue. */
+	const baronFirst = {
+		...fictionalMatchContent,
+		teams: fictionalMatchContent.teams.map((team) => ({
+			...team,
+			strategy: { ...team.strategy, objectives: "baron" as const },
+		})),
+	};
+	const played = () => {
+		const start = send(
+			openSession<SeriesState>(1, draftStateWith(fictionalContent, baronFirst)),
+			"series.start",
+			{
+				teams: ["forge", "shoal"],
+				format: "bo1",
+				fearless: "hard",
+				timer: false,
+				pool: POOL,
+				seed: 11,
+				ai: [
+					{ personality: "balanced", difficulty: "hard" },
+					{ personality: "balanced", difficulty: "hard" },
+				],
+			},
+		);
+		if (!start.response.ok) throw new Error(JSON.stringify(start.response));
+		let s = start.session;
+		const facts: Fact[] = [];
+		let red: string | undefined;
+		for (let guard = 0; guard < 60 && s.state.phase !== "result"; guard++) {
+			const result = send(s, "draft.ai", {});
+			if (!result.response.ok) throw new Error(JSON.stringify(result.response));
+			facts.push(...result.response.facts);
+			s = result.session;
+			red ??= s.state.draft?.red;
+		}
+		return { facts, red };
+	};
+
+	it("gives the red side's picks no points for a baron plan", () => {
+		const { facts, red } = played();
+		const picks = facts.filter(
+			(f) => f.type === "ai.decided" && f.action === "pick" && f.team === red,
+		);
+		expect(picks).toHaveLength(5);
+		for (const fact of picks) {
+			const components = fact.components as { key: string; points: number }[];
+			const side = components.find((c) => c.key === "sideObjectives");
+			expect(side?.points ?? 0).toBe(0);
+		}
+	});
+
+	it("explains the blue side it takes for its plan with planSide", () => {
+		const decided = played().facts.filter((f) => f.type === "ai.sideDecided");
+		const blue = decided.find((f) => f.choice === "blue");
+		expect(blue).toBeDefined();
+		const components = blue?.components as { key: string }[];
+		expect(components.map((c) => c.key)).toContain("planSide");
+	});
+});
