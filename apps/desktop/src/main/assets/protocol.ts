@@ -4,7 +4,7 @@ import { cachePath, readBytes } from "./disk";
 import { readLeagueLogo, readLogo } from "./logos";
 import { readPhoto } from "./photos";
 import { type ImageFormat, imageMimes } from "./riot-images";
-import { readActiveVersion } from "./store";
+import { readActiveLocation } from "./store";
 
 export const assetScheme = "rift-asset";
 
@@ -88,9 +88,12 @@ export async function serveAsset(
 
 		const sourcePath = "assets/cdragon";
 		const pointer = await cachePath(userData, `${sourcePath}/current.json`);
-		const version = await readActiveVersion(pointer);
-		if (!version) return notFound();
-		const file = await cachePath(userData, `${sourcePath}/${version}/${path}`);
+		const location = await readActiveLocation(pointer);
+		if (!location) return notFound();
+		const file = await cachePath(
+			userData,
+			`${sourcePath}/${location.folder}/${path}`,
+		);
 		const bytes = await readBytes(file, json ? maxCatalogBytes : maxImageBytes);
 		if (!bytes) return notFound();
 

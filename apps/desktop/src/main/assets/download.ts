@@ -140,9 +140,16 @@ export async function downloadFile(
 
 	if (isCheckpoint(saved)) {
 		const digest = { size: saved.size, sha256: saved.sha256 };
-		if (saved.complete && (await matches(destination, digest, file.limit)))
-			return digest;
-		if (saved.complete && (await matches(part, digest, file.limit))) {
+		// A finished download is kept only if it still passes the file's check:
+		// a snapshot can change the expected bytes after it (#1363).
+		const finished = async (path: string) => {
+			if (!(await matches(path, digest, file.limit))) return false;
+			if (!file.check) return true;
+			const bytes = await readBytes(path, file.limit);
+			return !!bytes && file.check(bytes);
+		};
+		if (saved.complete && (await finished(destination))) return digest;
+		if (saved.complete && (await finished(part))) {
 			await rename(part, destination);
 			return digest;
 		}
