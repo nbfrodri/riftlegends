@@ -145,9 +145,14 @@ describe("pressureProbes (K30)", () => {
 		});
 	});
 
-	it("changes the probed mid's rating when its composure drops", () => {
-		const probe = pressureProbes(PAIRS, 0, context);
-		expect(probe.probed).not.toBe(0);
+	// A mid at 0 moves the chance of each contest he plays by a few points, so
+	// a paired game only changes where the roll falls in between: team a's
+	// result or a rating of its five in about one pair in seven, the mid's own
+	// in one in ten (200 pairs, #1475). A few pairs often see nothing; 25 leave
+	// about 3 %. How much and which way the ratings move is K30's, over 600.
+	it("sees the paired games change when the probed mid's composure drops", () => {
+		const probe = pressureProbes(25, 0, context);
+		expect(probe).not.toEqual({ loss: 0, probed: 0, mates: 0 });
 		expectPoints(probe.loss);
 	});
 });
