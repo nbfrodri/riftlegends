@@ -75,8 +75,8 @@ export interface TeamGameSums {
 }
 
 /** The fields of `StatSums` and `TeamStatSums`, in contract order. */
-export const STAT_KEYS = Object.keys(statSums.shape) as (keyof StatSums)[];
-export const TEAM_STAT_KEYS = Object.keys(
+const STAT_KEYS = Object.keys(statSums.shape) as (keyof StatSums)[];
+const TEAM_STAT_KEYS = Object.keys(
 	teamStatSums.shape,
 ) as (keyof TeamStatSums)[];
 
