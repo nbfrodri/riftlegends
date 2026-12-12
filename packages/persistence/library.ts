@@ -32,7 +32,7 @@ import {
 	unmarkDeleted,
 } from "./leftovers";
 import { inspect, readCareer, readMeta, setMeta } from "./meta";
-import { LOCK_TIMEOUT } from "./snapshot";
+import { LOCK_TIMEOUT, pinCopy } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -225,7 +225,7 @@ export function careerLibrary(
 	/** Careers this library has open: they can be neither reopened nor deleted. */
 	const opened = new Set<string>();
 	/** The monthly copies each career opened here started, which outlive it. */
-	const copying = new Map<string, () => Promise<void>>();
+	const copying = new Map<string, ReturnType<typeof monthlyCopies>>();
 
 	/** The file of `id`; an id that cannot name a file names no career. */
 	const fileOf = (id: string) => {
@@ -248,11 +248,18 @@ export function careerLibrary(
 		gameDate: string,
 	): CareerFile => {
 		opened.add(id);
-		const months = monthlyCopies(backupsOf(id), store, gameDate, onCopyError);
-		copying.set(id, months.settled);
+		const months = monthlyCopies(
+			backupsOf(id),
+			() => pinCopy(fileOf(id)),
+			gameDate,
+			onCopyError,
+			copying.get(id)?.settled(),
+		);
+		copying.set(id, months);
 		return {
 			...store,
 			save: (record) => {
+				months.beforeSave();
 				store.save(record);
 				months.saved(record.gameDate);
 			},
@@ -284,9 +291,12 @@ export function careerLibrary(
 		const path = fileOf(id);
 		if (opened.has(id)) throw new CareerFileError("career-busy", id);
 		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-		await copying.get(id)?.();
-		if (opened.has(id)) throw new CareerFileError("career-busy", id);
-		return path;
+		for (;;) {
+			const months = copying.get(id);
+			await months?.settled();
+			if (opened.has(id)) throw new CareerFileError("career-busy", id);
+			if (months === copying.get(id)) return path;
+		}
 	};
 
 	/**
@@ -352,6 +362,8 @@ export function careerLibrary(
 			const path = fileOf(id);
 			if (opened.has(id)) throw new CareerFileError("career-busy", id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+			// Opening can write metadata or migrate before the next save.
+			copying.get(id)?.beforeSave();
 			const meta = inspect(path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
