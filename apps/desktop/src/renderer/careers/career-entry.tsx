@@ -1,0 +1,168 @@
+import {
+	createContext,
+	type ReactNode,
+	type RefObject,
+	use,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { TeamCrest } from "../draft/team-crest";
+import { formatGameDate } from "./fact";
+
+// #1490: entering a career («Abrir», «Continuar», «Nueva carrera», importing
+// or restoring) covers the app with a loading screen in the look of the
+// startup one, until the career's home is ready to paint. It shows only what
+// is known of the career; a refusal takes it away and leaves the screen it
+// came from with its error.
+
+/** What the loading screen knows of the career; every part may be missing. */
+export interface CareerShown {
+	readonly name?: string | undefined;
+	readonly team?: string | undefined;
+	readonly teamName?: string | undefined;
+	readonly season?: number | undefined;
+	/** The game date, `YYYY-MM-DD`. */
+	readonly gameDate?: string | undefined;
+	/** Opening migrates the career to this version of the game. */
+	readonly updating?: boolean | undefined;
+}
+
+interface CareerEntryApi {
+	/** Shows the screen, or what it now knows of the career. */
+	show(career: CareerShown): void;
+	/** Takes the screen away and focuses `target`, else what had the focus. */
+	hide(target?: HTMLElement | null): void;
+}
+
+const noEntry: CareerEntryApi = { show: () => {}, hide: () => {} };
+
+const CareerEntryContext = createContext<CareerEntryApi>(noEntry);
+
+export const useCareerEntry = () => use(CareerEntryContext);
+
+/**
+ * Takes the loading screen away once the screen that ends the entry is
+ * `ready`, and focuses its `heading` if it has one.
+ */
+export function useCareerEntered(
+	ready: boolean,
+	heading?: RefObject<HTMLElement | null>,
+) {
+	const { hide } = useCareerEntry();
+	useEffect(() => {
+		if (ready) hide(heading?.current);
+	}, [ready, hide, heading]);
+}
+
+export function CareerEntryProvider({ children }: { children: ReactNode }) {
+	const [career, setCareer] = useState<CareerShown | null>(null);
+	const entering = useRef(false);
+	const focusBack = useRef<Element | null>(null);
+	const screen = useRef<HTMLElement>(null);
+
+	const show = useCallback((career: CareerShown) => {
+		if (!entering.current) focusBack.current = document.activeElement;
+		entering.current = true;
+		setCareer(career);
+	}, []);
+	const hide = useCallback((target?: HTMLElement | null) => {
+		if (!entering.current) return;
+		entering.current = false;
+		if (target) focusBack.current = target;
+		setCareer(null);
+	}, []);
+	const api = useMemo(() => ({ show, hide }), [show, hide]);
+
+	const shown = career !== null;
+	useLayoutEffect(() => {
+		if (shown) {
+			screen.current?.focus();
+			return;
+		}
+		const target = focusBack.current;
+		focusBack.current = null;
+		if (target instanceof HTMLElement && target.isConnected) target.focus();
+	}, [shown]);
+
+	return (
+		<CareerEntryContext value={api}>
+			<div inert={shown} className="contents">
+				{children}
+			</div>
+			{career && <CareerEntryScreen ref={screen} career={career} />}
+		</CareerEntryContext>
+	);
+}
+
+function CareerEntryScreen({
+	ref,
+	career,
+}: {
+	ref: RefObject<HTMLElement | null>;
+	career: CareerShown;
+}) {
+	const { t, i18n } = useTranslation();
+	const name = career.name || career.teamName;
+	const season = career.season ?? yearOf(career.gameDate);
+	return (
+		<section
+			ref={ref}
+			role="status"
+			aria-label={t("careerEntry.label")}
+			tabIndex={-1}
+			className="startup-screen absolute inset-x-0 top-8 bottom-0 z-10 grid place-items-center bg-canvas p-gutter outline-none"
+		>
+			<div className="w-full max-w-md border border-line bg-panel p-8">
+				<div className="flex min-h-12 items-center gap-4">
+					{career.team && (
+						<span aria-hidden="true" className="shrink-0">
+							<TeamCrest
+								id={career.team}
+								name={career.teamName ?? ""}
+								className="h-12 w-16"
+							/>
+						</span>
+					)}
+					<div className="min-w-0">
+						{name && (
+							<p className="truncate font-bold font-display text-3xl leading-tight tracking-heading">
+								{name}
+							</p>
+						)}
+						{(season !== undefined || career.gameDate) && (
+							<p className="mt-1 flex gap-3 text-muted">
+								{season !== undefined && (
+									<span>{t("careerEntry.season", { year: season })}</span>
+								)}
+								{career.gameDate && (
+									<span>{formatGameDate(i18n.language, career.gameDate)}</span>
+								)}
+							</p>
+						)}
+					</div>
+				</div>
+				<div className="mt-6 border-line border-t pt-5">
+					<p className="font-semibold">
+						{t(
+							career.updating ? "careerEntry.updating" : "careerEntry.opening",
+						)}
+					</p>
+					<div
+						aria-hidden="true"
+						className="mt-3 h-1.5 overflow-hidden bg-line"
+					>
+						<div className="startup-progress h-full w-1/4 bg-action" />
+					</div>
+				</div>
+			</div>
+		</section>
+	);
+}
+
+const yearOf = (iso: string | undefined) =>
+	iso ? Number(iso.slice(0, 4)) : undefined;

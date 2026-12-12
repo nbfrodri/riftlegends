@@ -77,6 +77,7 @@ export function BackupsDialog({
 	name,
 	trigger,
 	disabled,
+	onRestored,
 }: {
 	career: string;
 	/** The career's name, for the title. */
@@ -84,6 +85,8 @@ export function BackupsDialog({
 	/** «Copias», or «Restaurar copia» for a damaged career. */
 	trigger: string;
 	disabled: boolean;
+	/** The copy is in place: the row opens the career. */
+	onRestored: () => void;
 }) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
@@ -110,7 +113,12 @@ export function BackupsDialog({
 							restore={() =>
 								restore.mutate(
 									{ id: career, copy: backup.copy },
-									{ onSuccess: () => setOpen(false) },
+									{
+										onSuccess: () => {
+											setOpen(false);
+											onRestored();
+										},
+									},
 								)
 							}
 						/>

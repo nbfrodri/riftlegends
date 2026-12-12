@@ -27,7 +27,7 @@ Planes: [13, persistencia](../plans/13-persistencia.md) y [28, gestor de carrera
 
 Si la copia del mes no se puede hacer (disco lleno, carpeta sin permiso o fallo del disco), **Inicio lo avisa** con el motivo. La carrera se sigue guardando y el mes siguiente lo vuelve a intentar; el aviso se quita cuando una copia sale bien.
 
-**Restaurar** una copia reemplaza la carrera y guarda la actual como copia de seguridad, así que se puede deshacer. En camino: la pantalla «Copias» y «Restaurar» (#809).
+**Restaurar** una copia reemplaza la carrera y guarda la actual como copia de seguridad, así que se puede deshacer. Después la carrera se abre.
 
 ## Ironman
 
@@ -38,7 +38,7 @@ Se elige al crear la carrera y no cambia el juego: solo impide restaurar copias,
 | Acción | Qué hace |
 | --- | --- |
 | Exportar | Guarda la carrera en un fichero `.rlcareer` comprimido donde elijas (no dentro de la carpeta de carreras): un año real pasa de unos 71 MB a unos 10 MB. Sirve de copia manual o para llevarla a otro ordenador |
-| Importar | Crea **siempre una carrera nueva**; si el nombre se repite, añade « (2)». Acepta también los `.rlcareer` exportados con versiones anteriores. Rechaza ficheros que no sean carreras de Rift Legends o estén dañados (también los comprimidos que estén cortados) |
+| Importar | Crea **siempre una carrera nueva** y la abre; si el nombre se repite, añade « (2)». Acepta también los `.rlcareer` exportados con versiones anteriores. Rechaza ficheros que no sean carreras de Rift Legends o estén dañados (también los comprimidos que estén cortados) |
 
 ## Qué ves en pantalla
 
@@ -48,6 +48,7 @@ Se elige al crear la carrera y no cambia el juego: solo impide restaurar copias,
 | Cargar | Cada carrera con su equipo, fecha del juego, última vez abierta, tamaño e «Ironman»; «Abrir», «Exportar» y «Borrar» en cada fila e «Importar» arriba |
 | Borrar | Pide confirmación: borra la carrera y sus copias y no se puede deshacer |
 | Carrera dañada | «No se puede abrir» en su fila |
+| Pantalla de carga | Al entrar en una carrera (abrir, continuar, crear, importar o restaurar), su escudo, nombre, temporada y fecha del juego, con «Abriendo la carrera» o, si hay que pasarla a esta versión del juego, «Actualizando la carrera». Se quita cuando Inicio está listo; si la carrera no se puede abrir, vuelves a la pantalla de antes con el motivo |
 | Inicio | «No se pudo hacer la copia de este mes», con el motivo, si falló la última copia mensual |
 
 Siguiente: [carrera y directiva](carrera.md).

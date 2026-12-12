@@ -212,7 +212,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - La importada conserva nombre e ironman; con nombre repetido, « (2)», « (3)»… sin pasar de 60 caracteres. `last_opened` es la hora de la importación, así que sale primera (el usuario lo aprobó el 02-12).
 - **Sesiones:** el host identifica la carrera abierta por el id de su fichero, no por el del estado: una copia importada comparte el id interno con su original.
 - **Orden:** el core atiende los mensajes de uno en uno también mientras una exportación espera a su copia. Exportar e importar tienen 60 s de tiempo máximo en main, en lugar de 10 s.
-- **Botones en «Cargar»:** «Exportar» en cada fila, entre «Abrir» y «Borrar», desactivado en una carrera dañada; su rechazo sale en la fila. «Importar» en la cabecera; su rechazo sale bajo el título y la importada entra en la lista. Cancelar un diálogo no muestra nada. Los avisos de `export-failed` y `save-failed` añaden su motivo (`exportFailed.reason.*`, `saveFailed.reason.*`).
+- **Botones en «Cargar»:** «Exportar» en cada fila, entre «Abrir» y «Borrar», desactivado en una carrera dañada; su rechazo sale en la fila. «Importar» en la cabecera; su rechazo sale bajo el título y la importada entra en la lista (desde #1490, además se abre). Cancelar un diálogo no muestra nada. Los avisos de `export-failed` y `save-failed` añaden su motivo (`exportFailed.reason.*`, `saveFailed.reason.*`).
 
 ### Hecho en #809
 
@@ -222,8 +222,17 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - **Ironman:** `backups` y `restore` responden `ironman`. Si la carrera está dañada (su `meta` no se lee o no pasa `quick_check`) y sus copias son ironman, solo ofrece la última guardada.
 - **Borrar** también espera a las copias en curso, así que `remove` y `restore` son asíncronos y el host atiende `library` en su cola, como exportar. Una carrera jugada en esta sesión de la app se puede borrar desde «Cargar» (decisión del usuario del 02-12), porque «Menú principal» cierra su sesión al salir (plan 14, M5). Borrar no cierra sesiones: si una aún tiene la carrera abierta, `career-busy` y no se borra nada.
 - **Dos copias de seguridad** (decisión del usuario del 02-12): `safety` antes de restaurar y `safety-migrate` antes de migrar o subir de versión. Cada una guarda la última, así que abrir una copia restaurada de una versión anterior ya no pisa el deshacer. «Copias» muestra las dos («Copia de seguridad» y «Copia antes de actualizar»).
-- **Pantalla:** «Copias» (no en ironman) y, en una carrera dañada con copias, «Restaurar copia» abren un diálogo con las copias; «Restaurar» pide confirmación en un segundo diálogo. Al restaurar, el diálogo se cierra y la fila muestra la fecha de la copia. Los rechazos salen en el diálogo. Con las 5 copias posibles cabe en 1280×720.
+- **Pantalla:** «Copias» (no en ironman) y, en una carrera dañada con copias, «Restaurar copia» abren un diálogo con las copias; «Restaurar» pide confirmación en un segundo diálogo. Al restaurar, el diálogo se cierra y la fila muestra la fecha de la copia (desde #1490, la carrera se abre). Los rechazos salen en el diálogo. Con las 5 copias posibles cabe en 1280×720.
 - **Filas de «Cargar»** (petición del usuario del 02-12): todas comparten columnas (subgrid). Fecha del juego, última apertura y tamaño van en tres columnas iguales y centradas entre el nombre y los botones, también el tamaño de una carrera dañada. Lo comprueba `e2e/load-screen-layout.spec.ts` a 1280×720 y 1920×1080.
+
+### Hecho en #1490
+
+- **Pantalla de carga al entrar en una carrera** (decisión del usuario del 12-12): «Abrir», «Continuar», «Nueva carrera», importar y restaurar tapan la app con una pantalla como la de carga inicial: escudo, nombre, temporada, fecha del juego y «Abriendo la carrera», o «Actualizando la carrera» si la lista la marca `upgrade`. Sin barra de progreso con porcentaje ni consejos; la línea que recorre la barra es la de la carga inicial y se para con movimiento reducido.
+- **Importar y restaurar abren la carrera** al terminar (antes se quedaban en «Cargar»). La pantalla sale después del diálogo de main o de restaurar: el renderer no sabe cuándo se cierra el diálogo de abrir.
+- **Qué sabe la pantalla:** de la lista, todo; de «Nueva carrera», escudo, nombre y temporada (la fecha llega con la carrera). Lo que no se sabe no se muestra.
+- **Cuándo se quita:** cuando Inicio tiene la temporada, la carrera, los nombres y la clasificación, o si la carrera abre en una serie a medias o con un error. Un rechazo (`career-damaged`, `career-too-new`, `save-failed`…) la quita y deja el error de siempre en la pantalla de origen, con el foco donde estaba. Al llegar a Inicio el foco va a su título.
+- **Medido** (E2E, Xvfb): una carrera nueva con el contenido ficticio sale unos 80 ms; con el real, unos 320 ms. Sin duración mínima.
+- Una subida de `sim_version` o rehacer las proyecciones dicen «Abriendo la carrera»: la lista solo distingue el esquema.
 
 ### Hecho en #812
 
