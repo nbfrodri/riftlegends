@@ -15,6 +15,7 @@ import { takenAfter, eventSecond as when } from "./fight-phases";
 import { wording } from "./kill-line";
 import { NumbersNote } from "./numbers-note";
 import { clockTime } from "./playback";
+import { groupQuietLanes, PlatesNote, QuietLanesRow } from "./quiet-lanes";
 import { ResourcesNote } from "./resources-note";
 import type { TeamNames } from "./scoreboard";
 import { StealNote } from "./steal-note";
@@ -23,20 +24,21 @@ import { StruggleNote } from "./struggle-note";
 const EventRow = memo(function EventRow({
 	event,
 	after,
-	team,
-	teamId,
+	teams,
 	players,
 	animate,
 }: {
 	event: MatchEvent;
 	/** What the winner of a fight took after it (#1272). */
 	after: readonly MatchEvent[];
-	team: string;
-	teamId: string;
+	/** Both teams' names and ids; the event's side is its own. */
+	teams: { names: TeamNames; ids: TeamNames };
 	players: ReadonlyMap<string, EventPlayer>;
 	animate: boolean;
 }) {
 	const { t } = useTranslation();
+	const team = teams.names[event.side];
+	const teamId = teams.ids[event.side];
 	const row = useRef<HTMLLIElement>(null);
 	useEffect(() => {
 		if (!animate || !row.current) return;
@@ -80,7 +82,8 @@ const EventRow = memo(function EventRow({
 				)}
 				<FightKills event={event} after={after} players={players} />
 				<CauseTags causes={causes} event={event} />
-				<NumbersNote event={event} />
+				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
+				<PlatesNote event={event} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote event={event} players={players} />
 				{event.causes.some(({ key }) => key === "ace") && (
@@ -119,10 +122,15 @@ export function EventFeed({
 				.sort((a, b) => b.at - a.at || b.index - a.index),
 		[facts],
 	);
+	const teams = useMemo(() => ({ names, ids }), [names, ids]);
 	const all = useMemo(() => events.map(({ event }) => event), [events]);
 	const sideOf = (id: string) => players.get(id)?.side;
 	const first = events.findIndex((e) => e.at <= second);
-	const count = first === -1 ? 0 : events.length - first;
+	const items = useMemo(
+		() => (first === -1 ? [] : groupQuietLanes(events.slice(first))),
+		[events, first],
+	);
+	const count = items.length;
 	return (
 		// Size the map row from its tables; earlier events scroll inside this panel.
 		<section className="flex min-h-0 min-w-0 flex-col bg-panel p-(--pad) [--pad:clamp(12px,1.3vw,20px)] [contain:size]">
@@ -134,24 +142,30 @@ export function EventFeed({
 					</p>
 				)}
 				<ol aria-label={t("draft.match.events")} className="flex flex-col">
-					{count > 0 &&
-						events
-							.slice(first, first + limit)
-							.map(({ event, index }) => (
-								<EventRow
-									key={index}
-									event={event}
-									after={
-										event.kind === "fight"
-											? takenAfter(event, all, sideOf, second)
-											: NONE
-									}
-									players={players}
-									team={names[event.side]}
-									teamId={ids[event.side]}
-									animate={!ended && !reduceMotion}
+					{items.slice(0, limit).map((item) => {
+						if (item.type === "quiet")
+							return (
+								<QuietLanesRow
+									key={`quiet-${item.span}`}
+									lanes={item.lanes.map(({ event }) => event)}
 								/>
-							))}
+							);
+						const { event, index } = item.entry;
+						return (
+							<EventRow
+								key={index}
+								event={event}
+								after={
+									event.kind === "fight"
+										? takenAfter(event, all, sideOf, second)
+										: NONE
+								}
+								players={players}
+								teams={teams}
+								animate={!ended && !reduceMotion}
+							/>
+						);
+					})}
 				</ol>
 				{count > limit && (
 					<Button variant="ghost" onClick={() => setLimit((n) => n + 12)}>

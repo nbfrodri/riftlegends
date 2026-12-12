@@ -1,5 +1,6 @@
 import type { AiContent, Personality } from "@rift-legends/contracts";
 import { scoreBan } from "../ai/components/ban";
+import { planOf } from "../ai/components/map-side";
 import { scorePick } from "../ai/components/pick";
 import type { AiContext } from "../ai/context";
 import { availability } from "../draft-rules/availability";
@@ -18,6 +19,7 @@ export const COMPONENT_KEYS = [
 	"fearlessReserve",
 	"firstPick",
 	"lastPick",
+	"sideObjectives",
 	"targetBan",
 	"threatBan",
 ] as const;
@@ -69,6 +71,8 @@ export function turnAt(
 		team,
 		rival,
 		order,
+		side: team === draft.blue ? "blue" : "red",
+		plan: planOf(personalityOf(team), undefined),
 		step,
 		picks,
 		bans: allBans,

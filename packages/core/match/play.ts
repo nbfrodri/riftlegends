@@ -63,6 +63,7 @@ export function playGame(setup: MatchSetup) {
 			champions: setup.blue.roles,
 			kinds: context.blue.kinds,
 			vision: context.blue.vision,
+			form: context.blue.form,
 		},
 		red: {
 			team: context.red.team,
@@ -70,6 +71,7 @@ export function playGame(setup: MatchSetup) {
 			champions: setup.red.roles,
 			kinds: context.red.kinds,
 			vision: context.red.vision,
+			form: context.red.form,
 		},
 	};
 	const swings = decisive(indexed, side);

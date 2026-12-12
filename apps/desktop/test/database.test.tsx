@@ -1,16 +1,24 @@
 import { loadRealContent } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
+import { AssetsProvider } from "../src/renderer/assets";
 import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
 import type { DatabasePlayer } from "../src/renderer/database/database-filters";
+import { DatabaseScreen } from "../src/renderer/database/database-screen";
 import { createAppRouter } from "../src/renderer/router";
-import { renderWithDraftCore } from "./draft-core";
+import type { CoreApi } from "../src/shared/bridge";
 import { fakeAssets, testCatalog } from "./fake-assets";
+import { hostCore, renderWithCore } from "./season-core";
 
 // The real content takes a while to load on a busy machine.
 vi.setConfig({ testTimeout: 30_000 });
+
+// A window-sized list, as in the app at 1366×768: each render of the
+// virtualised table mounts about 30 rows instead of 170 (#1323).
+beforeEach(() => setViewportHeight(720));
 
 afterEach(() => {
 	cleanup();
@@ -20,21 +28,49 @@ afterEach(() => {
 const real = loadRealContent();
 const players = real.draft.players;
 const teams = real.match.teams;
+const ids = real.draft.champions.map((c) => c.id);
+
+// Filters, sorting and dialogs only read the database. Keep one core session
+// and reuse its real replies while each render gets a fresh query client.
+const host: CoreApi = hostCore();
+const opened = host.open("quick");
+const replies = new Map<string, ReturnType<CoreApi["query"]>>();
+const databaseCore: CoreApi = {
+	...host,
+	open: () => opened,
+	end: async () => ({ ok: true }),
+	query(request) {
+		const key = JSON.stringify(request);
+		const cached = replies.get(key);
+		if (cached) return cached;
+		const reply = host.query(request);
+		replies.set(key, reply);
+		return reply;
+	},
+};
 
 /** Opens the database with the real content, as the app does. */
-async function open(locale = "en-US", photos: Record<string, string> = {}) {
-	const ids = real.draft.champions.map((c) => c.id);
+async function open(
+	locale = "en-US",
+	photos: Record<string, string> = {},
+	withShell = false,
+) {
 	const assets = fakeAssets(
 		{ state: "ready", version: "16.23" },
 		testCatalog(ids),
 	);
 	assets.api.playerPhotos.mockResolvedValue(photos);
-	await renderWithDraftCore(
-		<RouterProvider router={createAppRouter("/base-de-datos")} />,
+	await renderWithCore(
+		<AssetsProvider api={assets.api}>
+			{withShell ? (
+				<RouterProvider router={createAppRouter("/base-de-datos")} />
+			) : (
+				<DatabaseScreen />
+			)}
+		</AssetsProvider>,
+		databaseCore,
 		locale,
-		undefined,
-		undefined,
-		{ assets: assets.api, content: "real" },
+		"real",
 	);
 	await screen.findByRole("table", {}, { timeout: 20_000 });
 	return userEvent.setup();
@@ -43,8 +79,13 @@ async function open(locale = "en-US", photos: Record<string, string> = {}) {
 const status = () =>
 	within(screen.getByRole("region", { name: "Players" })).getByRole("status")
 		.textContent;
+// Plain DOM reads: a role query per row of the whole list is slow (#1323).
 const bodyRows = () =>
-	within(screen.getAllByRole("rowgroup")[1] as HTMLElement).getAllByRole("row");
+	Array.from(
+		(
+			screen.getAllByRole("rowgroup")[1] as HTMLElement
+		).querySelectorAll<HTMLTableRowElement>("tr:not([aria-hidden])"),
+	);
 const tab = (name: string) =>
 	within(screen.getByRole("radiogroup", { name: "Section" })).getByRole(
 		"radio",
@@ -52,7 +93,7 @@ const tab = (name: string) =>
 	);
 
 it("shows its heading and a way back to the menu", async () => {
-	await open("es-ES");
+	await open("es-ES", undefined, true);
 	expect(
 		screen.getByRole("heading", { level: 1, name: "Base de datos" }),
 	).toBeTruthy();
@@ -77,27 +118,26 @@ it("lists every player of the real content with its columns", async () => {
 });
 
 it("filters with the side panel and sorts by a column", async () => {
-	const user = await open();
+	await open();
 	const panel = within(screen.getByRole("complementary", { name: "Filters" }));
-	await user.click(panel.getByRole("button", { name: "Mid" }));
+	fireEvent.click(panel.getByRole("button", { name: "Mid" }));
 	const mids = players.filter((p) => p.role === "mid").length;
 	expect(status()).toBe(`${mids} of ${players.length} players`);
-	await user.click(panel.getByRole("button", { name: "Top rated" }));
+	fireEvent.click(panel.getByRole("button", { name: "Top rated" }));
 	const topMids = players.filter((p) => p.role === "mid" && p.level >= 80);
 	expect(status()).toBe(`${topMids.length} of ${players.length} players`);
 	expect(
 		screen.getByRole("list", { name: "Active filters" }).textContent,
 	).toContain("Role: Mid");
-	await user.click(panel.getByRole("button", { name: "Clear filters" }));
+	fireEvent.click(panel.getByRole("button", { name: "Clear filters" }));
 	expect(status()).toBe(`${players.length} of ${players.length} players`);
 
 	const rating = screen.getByRole("columnheader", { name: "Rating" });
-	await user.click(within(rating).getByRole("button"));
-	await user.click(within(rating).getByRole("button"));
+	const sort = within(rating).getByRole("button");
+	fireEvent.click(sort);
+	fireEvent.click(sort);
 	const best = Math.max(...players.map((p) => p.level));
-	expect(
-		within(bodyRows()[0] as HTMLElement).getAllByRole("cell")[6]?.textContent,
-	).toMatch(new RegExp(`^${best}`));
+	expect(bodyRows()[0]?.cells[6]?.textContent).toMatch(new RegExp(`^${best}`));
 });
 
 it("filters by league, team and nationality", async () => {
@@ -138,9 +178,7 @@ it("shows each country's flag in the nationality filter, in the list and on the 
 
 it("opens the player card from a row and returns focus on Escape", async () => {
 	const user = await open();
-	const row = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Faker")) as HTMLElement;
+	const row = rowOf("Faker");
 	await user.click(row);
 	const card = within(
 		screen.getByRole("dialog", { name: "Player card: Faker" }),
@@ -306,9 +344,7 @@ it("#858: Escape in the comparison list closes the list, not the card", async ()
 
 it("centres the Rating label over its number in the player card", async () => {
 	const user = await open();
-	const row = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Faker")) as HTMLElement;
+	const row = rowOf("Faker");
 	await user.click(row);
 	const card = within(
 		screen.getByRole("dialog", { name: "Player card: Faker" }),
@@ -357,17 +393,13 @@ it("shows every coach with team, league, draft style and level", async () => {
 it("shows the official photos in the rows and the card, a silhouette without one", async () => {
 	const photo = "rift-asset://photos/faker.png";
 	const user = await open("en-US", { Faker: photo });
-	const row = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Faker")) as HTMLElement;
+	const row = rowOf("Faker");
 	expect(
 		within(row)
 			.getByRole("img", { name: "Portrait of Faker" })
 			.getAttribute("src"),
 	).toBe(photo);
-	const other = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Chovy")) as HTMLElement;
+	const other = rowOf("Chovy");
 	expect(
 		within(other).getByRole("img", { name: "Portrait of Chovy" }).tagName,
 	).toBe("svg");
@@ -383,11 +415,13 @@ it("shows the official photos in the rows and the card, a silhouette without one
 const born = players.find((p) => p.birthDate);
 const unknown = players.find((p) => !p.birthDate);
 const rowOf = (handle: string) =>
-	screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText(handle)) as HTMLElement;
+	within(screen.getByRole("table"))
+		.getAllByText(handle, { selector: "td, td *" })[0]
+		?.closest("tr") as HTMLElement;
 
 it("shows each age on the game date and a dash with a hint when unknown", async () => {
+	// The player without a birth date is far down the list.
+	setViewportHeight(4000);
 	await open();
 	// The game date is 18 Jun 2027 (the date the sidebar shows).
 	expect(within(rowOf("Faker")).getAllByRole("cell")[2]?.textContent).toBe(
@@ -405,14 +439,12 @@ it("sorts the list by age, with unknown ages after the oldest", async () => {
 	const user = await open();
 	const header = screen.getByRole("columnheader", { name: "Age" });
 	await user.click(within(header).getByRole("button"));
-	const ages = bodyRows().map(
-		(row) => within(row).getAllByRole("cell")[2]?.textContent,
-	);
+	const ages = bodyRows().map((row) => row.cells[2]?.textContent);
 	const known = ages.filter((age) => age !== "—").map(Number);
 	expect(known).toEqual([...known].sort((a, b) => a - b));
 	expect(ages[0]).not.toBe("—");
 	await user.click(within(header).getByRole("button"));
-	const first = within(bodyRows()[0] as HTMLElement).getAllByRole("cell")[2];
+	const first = bodyRows()[0]?.cells[2];
 	expect(first?.textContent).toBe("—");
 });
 

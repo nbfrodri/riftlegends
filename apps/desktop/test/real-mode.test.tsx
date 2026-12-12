@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import type { CoreCommand } from "../src/shared/bridge";
+import { boardFixture } from "./draft-board-kit";
 import { renderWithDraftCore, seedNextSeries } from "./draft-core";
 import { fakeAssets, testCatalog } from "./fake-assets";
 
@@ -27,6 +28,7 @@ async function setup(
 	status: AssetStatus = ready,
 	catalog: ChampionCatalog | null = testCatalog(realIds),
 	locale = "en-US",
+	fixture: Parameters<typeof renderWithDraftCore>[4] = {},
 ) {
 	const assets = fakeAssets(status, catalog);
 	const core = await renderWithDraftCore(
@@ -34,7 +36,7 @@ async function setup(
 		locale,
 		undefined,
 		undefined,
-		{ assets: assets.api, content: "real" },
+		{ ...fixture, assets: assets.api, content: "real" },
 	);
 	await waitFor(
 		() =>
@@ -134,12 +136,19 @@ describe("real teams (plan 11, A2)", () => {
 });
 
 describe("real champions on the board (R4, A3)", () => {
+	// The core chooses sides within the series start, so the board opens
+	// without the rival's fixed pause on the side screen (#1323).
 	async function toBoard(
 		user: User,
 		locale = "en-US",
 		photos: Record<string, string> = {},
 	) {
-		const { assets } = await setup(ready, testCatalog(realIds), locale);
+		const { assets } = await setup(
+			ready,
+			testCatalog(realIds),
+			locale,
+			boardFixture(),
+		);
 		// Main emits this when the photos finish downloading.
 		assets.api.playerPhotos.mockResolvedValue(photos);
 		act(() => assets.photosChanged());
@@ -149,16 +158,7 @@ describe("real champions on the board (R4, A3)", () => {
 				name: locale === "en-US" ? "Start series" : "Empezar serie",
 			}),
 		);
-		await user.click(
-			await screen.findByRole("button", {
-				name: locale === "en-US" ? "Confirm choice" : "Confirmar decisión",
-			}),
-		);
-		await user.click(
-			await screen.findByRole("button", {
-				name: locale === "en-US" ? "Go to draft" : "Ir al draft",
-			}),
-		);
+		await screen.findByRole("heading", { level: 1, name: "Draft" });
 	}
 
 	const pool = (label: string) =>
@@ -220,7 +220,9 @@ describe("real champions on the board (R4, A3)", () => {
 		const stars = [
 			...card.querySelectorAll('[data-slot="estimated-mark"]'),
 		] as HTMLElement[];
-		expect(stars).toHaveLength(mid?.estimated?.length ?? 0);
+		// The nature's own mark comes with its badge (#1234), not in the attributes.
+		const attributes = mid?.estimated?.filter((trait) => trait !== "nature");
+		expect(stars).toHaveLength(attributes?.length ?? 0);
 		expect(stars.length).toBeGreaterThan(0);
 		// #398: no fixed legend; the number's tooltip explains it.
 		expect(within(card).queryByText(/cannot be measured/)).toBeNull();

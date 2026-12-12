@@ -8,10 +8,18 @@ Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34,
 
 | Momento | Qué se disputa |
 | --- | --- |
-| Antes del minuto 14 (temprana) | Líneas (minutos 3, 6, 9 y 12), ganks e invasiones, primeros dragones y larvas |
-| Del 14 al 25 (media) | Heraldo, torres, peleas, cazadas y presión lateral |
+| Antes del minuto 14 (temprana) | Líneas (cada una, una vez cada 3 minutos), ganks cuando el jungla los busca, primeros dragones, larvas y alguna escaramuza en la jungla |
+| Del 14 al 25 (media) | Heraldo, torres, peleas y cazadas |
 | Desde el 26 (tardía) | Barón, anciano, peleas grandes y asedios |
 | Final | Cae un nexo; duración, bajas y estadísticas son consecuencia |
+
+**La partida no sigue un guion fijo** (plan 45):
+
+- **Líneas:** cada línea pelea una vez en cada tramo de 3 minutos (del 2 al 4, del 5 al 7, del 8 al 10 y del 11 al 13), en un minuto propio. Quien gana la línea toma placas de la torre rival: una por cada 120 de oro de presión, hasta 5 por torre. **Ejemplo:** un mid con Presión de línea 72 cobra unos 150 al ganar su línea, una placa.
+- **Ganks:** cada minuto del 3 al 14 puede haber uno o ninguno. Hay más con junglas de Escaramuzas y Presión de línea altas y con un plan de ritmo rápido. Una partida puede no tener ninguno, o dos seguidos.
+- **Larvas:** se disputan algún minuto mientras están vivas, y a veces nadie las toma antes de que se vayan. Las toma todas un equipo o se reparten 2-1.
+- **Peleas:** desde el 2:00, con el ritmo de las partidas pro: pocas antes del 14:00 (escaramuzas en la jungla y los fosos; las de las líneas salen de las líneas y los ganks), más hasta el 25:00 y más aún después. **Ejemplo:** en el pro hay unas 2 peleas de dos o más muertes cada 10 minutos entre el 14:00 y el 25:00, y unas 3 después. Las de antes del 14:00 son pequeñas, como en el pro: una de cada cinco es un 1 por 1 y pocas se ganan por 3 o más.
+- **Cazadas:** desde el 14:00, un equipo pilla a un jugador rival fuera de una pelea: una sola baja, en su línea o en su jungla. La Visión, la Anticipación y el Posicionamiento del equipo cazado le protegen; la Agresividad del cazador las busca. A diferencia de una pelea ganada, no abre una ventana para tomar un objetivo.
 
 Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tipo usa sus factores. **Ejemplo:** en la línea pesan Líneas, Farming, Mecánicas, Matchups, maestría, matchup y meta; en un dragón, Macro, el jungla, Visión, Control de objetivos y la comunicación.
 
@@ -82,14 +90,16 @@ Cada partida hay una tirada por equipo y otra por jugador. La **Constancia** de 
 | La confianza en la serie | Ganar el game anterior |
 | La adaptación | Tras perder, el coach que mejor se adapta reduce lo que le funcionó al rival |
 | El lado del mapa | Siempre: el azul tiene una ventaja pequeña |
+| El foso de su lado del mapa | En las larvas y el heraldo, el azul; en el dragón, el rojo. El barón y el anciano no favorecen a nadie |
 
 ## Oro, objetivos y estructuras
 
 - **Oro:** la ventaja de oro es **relativa** y se satura: con el build completo, más oro apenas ayuda. Con 3.000 de oro en contra en el minuto 20, aún se gana entre el 15 y el 30 % de las partidas (banda K4).
-- **Tras una pelea ganada con más vivos** se abre una ventana para tomar el mejor objetivo libre (barón, torres, base). Cuantos más vivos de ventaja, más probable que el equipo vaya: 85 % con uno más, 90 % con dos y siempre con tres o más.
+- **Cuántos caen en una pelea:** el ganador pierde a alguien como en las partidas pro: si el rival pierde 2, el ganador no pierde a nadie 6 de cada 10 veces. También hay peleas igualadas (1 por 1, 2 por 2). Dos equipos agresivos se cambian algo más de bajas, y un ganador bien posicionado pierde algo menos. **Ejemplo:** si el perdedor pierde 2, la pelea limpia sale entre el 58 y el 66 % de las veces, según los dos equipos. Las bajas se reparten como en el pro: casi siempre a pocos segundos unas de otras (la mitad, a 3 s o menos), y las del ganador pueden llegar primero, en medio o al final. **Ejemplo:** si el perdedor pierde 3 y el ganador también pierde a alguien, las bajas del ganador llegan entre las del perdedor 2 de cada 3 veces.
+- **Tras una pelea ganada con más vivos** se abre una ventana para tomar el mejor objetivo libre (barón, torres, base). El equipo tarda en ir lo que tardan los pros tras una pelea así (la mitad de las veces, menos de 25 s). Cuantos más vivos de ventaja, más probable que vaya: 85 % con uno más, 90 % con dos y siempre con tres o más. Una pelea igualada no abre ventana.
 - **El nexo** cae sobre todo tras un exterminio (los cinco rivales muertos), desde el minuto 21.
 - **Torres** ([plan 38](../plans/38-estructuras-economia-y-cierre.md)): las exteriores aguantan hasta el minuto 15, como en el parche 26.01, y la primera cae hacia el 16:00. Cada torre tarda según su vida y sus resistencias, y los asedios se acortan según avanza la partida. Un asedio que no acaba antes de que vuelvan los defensores no se empieza.
-- **Cerrar:** las torres del nexo y el nexo solo caen con el rival a dos defensores vivos o menos; con el barón activo (menos en su último minuto) y cinco jugadores contra tres, también a tres. El primer inhibidor cae con el rival a dos vivos o menos, y a tres solo con cinco contra tres. Antes del minuto 21 no cae ninguno. Con un inhibidor caído, el ganador siempre sigue a por la base y los súbditos grandes dejan que sus empujes abran el nexo aunque haya defensores. Por eso, cuando un equipo rompe la base, la partida suele acabar en pocos minutos.
+- **Cerrar:** las torres del nexo y el nexo solo caen con el rival a dos defensores vivos o menos; con el barón activo (menos en su último minuto) y cinco jugadores contra tres, también a tres. El primer inhibidor cae con el rival a dos vivos o menos, y a tres solo con cinco contra tres; con el barón activo, contra cualquier número, como en el pro (un tercio de los primeros inhibidores con el barón caen cinco contra cinco). Antes del 25:00 un equipo va a por su primer inhibidor tan pocas veces como en el pro: casi nunca en el 20:00 y algo más cada minuto. Antes del minuto 21 no cae ninguno. Con un inhibidor caído, el ganador siempre sigue a por la base y los súbditos grandes dejan que sus empujes abran el nexo aunque haya defensores. Por eso, cuando un equipo rompe la base, la partida suele acabar en pocos minutos.
 - **Oro de las estructuras:** todas las torres dan el mismo oro, y el inhibidor, algo menos que una torre; lo cobra casi siempre el que acaba la partida, así que el ganador casi nunca termina por detrás en oro.
 - **Tiempo de muerte:** la fórmula real del juego según el nivel del caído y el minuto. En partidas pro, la mitad de las muertes dura menos de 40 s (P10 16 s, P90 55 s).
 
@@ -125,6 +135,8 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En ca
 
 El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente.
 
+**Un dragón no siempre se disputa al salir**, como en las partidas pro: en cada minuto completo vivo, el primero se disputa en 3 de cada 10 partidas y los siguientes en 7 de cada 10. El primero cae de mediana hacia las 7:00, como en el pro (7:17). Mientras nadie lo toma, sigue en su foso; una pelea ganada cerca también lo da.
+
 ## Backdoor
 
 En camino ([plan 36](../plans/36-backdoor.md), #917). Un splitpusher vivo puede tirar el nexo solo mientras el rival convierte una pelea ganada. Es una carrera en segundos:
@@ -144,19 +156,22 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 | --- | --- | --- |
 | Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen. «y N más» las despliega todas en el propio registro | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
 | Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
-| Cara a cara | K/D/A, CS, oro, visión; los hechizos a color si están listos o con los segundos que faltan, y el icono de la ulti del campeón sobre su foto (en gris si está en recarga; los segundos, al pasar el ratón) | Antes de un objetivo, mira quién tiene ultis y Flash |
+| Cara a cara | Nivel del campeón («Nv»), K/D/A, CS, oro y visión. Los objetos comprados van debajo del nombre del jugador; el campeón se reconoce por su retrato. Los hechizos y la ulti muestran si están listos o en recarga; al pasar el ratón por la ulti o el campeón, su estado | Antes de un objetivo, compara niveles y objetos y mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo y desde cuándo se puede disputar | Prepara el dragón con prioridad de línea |
-| Resultado | K/D/A, CS y CS por minuto, oro, daño, visión, participación y **nota** de 0 a 100 | Quién rindió |
+| Resultado | Arriba, los logos de los equipos (su nombre, al pasar el ratón). «Todas las estadísticas» (se cierra también pulsando fuera) reúne K/D/A, CS y CS por minuto, oro, daño, visión, participación, **GD@15** (oro sobre el rival de su posición en el minuto 15; «—» si el mapa acaba antes), **solo kills** (bajas en la calle de top o mid sin asistencias), **nota** de 0 a 100 y el nivel y los objetos finales de cada jugador | Quién rindió |
 | Diferencias por rol | Puntos de nota y oro de cada rol frente a su rival | Qué línea perdiste |
 | Gráfico de oro | La ventaja de oro minuto a minuto, con cada equipo nombrado en su mitad (azul arriba, rojo abajo), y los robos de objetivo si los hubo | Cuándo se decidió el mapa: una subida brusca es una pelea o un objetivo ganado |
 
 - **Nota:** escala común por rol; 0 y 100 son los percentiles 10 y 90 de los pros y 60 es una partida media. Cada rol pesa lo suyo: el ADC y el mid, daño, bajas y muertes; el support, participación, asistencias, muertes y visión.
 - **CS:** la simulación lleva el oro que farmea cada jugador y lo pasa a súbditos y monstruos. Un minuto de farmeo de su rol vale el CS por minuto medio de los pros: top 8,5, jungla 7, mid 9, ADC 10 y support 1,1. Morir quita el farmeo de esos segundos y ganar las disputas de la línea lo sube; las bajas dan oro, pero no CS. Un ADC que muere poco y gana su línea ronda los 10 por minuto; uno que muere mucho se queda en 9,3.
 - **Bajas y daño:** dependen del rol y del tipo de campeón, con las cifras de los pros. Un tanque remata poco y hace poco daño aunque juegue top (13,5 % de las bajas de su equipo frente al 18,3 % de la media del top); un asesino o un carry rematan más; un support mago hace más daño que un enchanter (9,3 % frente a 6,7 %). En línea, un tanque gana la línea sin rematar más a menudo. El ADC gana cuota de daño cuanto más dura la partida (unos 4 puntos más en partidas de 34 min que en las de menos de 28); el top y el support la pierden.
+- **Daño total y forma del día:** el daño de un equipo sale de sus minutos, bajas, muertes y asistencias, con las cifras de los pros: cuanto más dura la partida, más daño por minuto. Dentro del equipo, quien remata y asiste más se lleva más daño, y la forma del día de cada jugador lo sube o lo baja (en un muy buen día, hasta la mitad más). Un jugador constante varía menos.
 - En la partida, los paneles de cada lado del mapa y los robos se rotulan solo con el escudo del equipo (su nombre sale al pasar el ratón), y el nombre de cada jugador va en el color de su lado, también en el resultado del mapa y de la serie.
-- En el registro, cada baja se lee como en el feed del juego: quien mata, el icono de baja y quien muere. Un multikill lleva el mismo icono y un shutdown, el de oro.
+- En el registro, cada baja se lee como en el feed del juego: quien mata, el icono de baja y quien muere. Un multikill lleva el mismo icono y un shutdown, el de oro. Quien muere se ve en gris, con el nombre tachado. Cada baja ocupa una sola línea; en una ventana estrecha va sin el icono de rol, y si un nombre aún no cabe, se corta y al pasar el ratón se ve entero.
 - Cada baja del registro lleva su minuto y segundo. Una pelea se lee por fases: **Inicio** (la primera baja), **Intercambio** (las bajas de los dos lados), **Remate** (el ganador acaba con el resto) y **Objetivo tras la pelea** (lo que tomó mientras los rivales seguían muertos).
+- En el registro, las líneas sin baja, placas ni Flash de un mismo tramo van juntas en una fila, «Líneas igualadas», con cada línea en el color de quien la ganó. Una línea que tomó placas dice cuántas («Tomó 1 placa»). Una cazada sale como «Cazada».
 - Cada torre del registro dice cuál es: exterior, interior, de base o del nexo, y de qué línea («Torre exterior de Top»); cada inhibidor, su línea.
+- En una disputa o pelea con bajas previas, «3 contra 5» lleva el escudo de cada equipo y, si un lado tenía menos jugadores, debajo sale «En inferioridad».
 - Los escudos identifican al ganador del mapa y a los equipos en la tabla de estadísticas y en el marcador final de la serie.
 - **Disputas decisivas:** cuentan más las improbables y las grandes. Una pelea, un barón o un anciano pesan 1; un asedio 0,7; un dragón 0,6; una línea 0,2. Elegen la jugada clave de cada mapa en «Recorrido de la serie».
 

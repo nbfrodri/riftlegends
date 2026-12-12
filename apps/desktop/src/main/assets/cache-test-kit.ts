@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, type MockInstance, vi } from "vitest";
 import { createAssetCache } from "./cache";
+import type { MinimapUpscale } from "./minimap-cache";
 import type { AssetTransport } from "./transport";
 
 export const versions = "/api/versions.json";
@@ -59,18 +60,21 @@ const ahriSplash =
 export const ultimate = `/16.23/${gameData}/default/assets/characters/ahri/hud/icons2d/icons_ahri_r.png`;
 const ahriUltimate =
 	"/lol-game-data/assets/ASSETS/Characters/Ahri/HUD/Icons2D/Icons_Ahri_R.png";
+/** Ahri's game data in Spanish (#1288): only the names change. */
+export const spanishChampionData = `/16.23/${gameData}/es_es/v1/champions/103.json`;
 export const ahriData = (
 	tilePath: unknown,
 	splashPath: unknown = ahriSplash,
 	ultimatePath: unknown = ahriUltimate,
+	ultimateName: unknown = "Spirit Rush",
 ) =>
 	JSON.stringify({
 		id: 103,
 		alias: "Ahri",
 		skins: [{ id: 103000, isBase: true, tilePath, splashPath }],
 		spells: [
-			{ spellKey: "q", abilityIconPath: "/x/q.png" },
-			{ spellKey: "r", abilityIconPath: ultimatePath },
+			{ spellKey: "q", name: "Orb of Deception", abilityIconPath: "/x/q.png" },
+			{ spellKey: "r", name: ultimateName, abilityIconPath: ultimatePath },
 		],
 	});
 const ahriTile =
@@ -104,6 +108,8 @@ type CacheFixture = {
 	versionsList: string[];
 	requests: Array<{ url: URL; headers: Record<string, string> }>;
 	override: AssetTransport | undefined;
+	/** How the cache enlarges a minimap; the one of the app when absent. */
+	upscale: MinimapUpscale | undefined;
 	transport: AssetTransport;
 	create: () => ReturnType<typeof createAssetCache>;
 	source: (...parts: string[]) => string;
@@ -133,6 +139,7 @@ export function useCacheFixture(): CacheFixture {
 		versionsList: [],
 		requests: [],
 		override: undefined,
+		upscale: undefined,
 		transport: async (url, headers, signal) => {
 			fixture.requests.push({ url, headers });
 			const special = await fixture.override?.(url, headers, signal);
@@ -150,6 +157,10 @@ export function useCacheFixture(): CacheFixture {
 				return response(JSON.stringify(entries));
 			}
 			if (url.pathname.endsWith(".svg")) return response(svg("icon"));
+			if (url.pathname === spanishChampionData)
+				return response(
+					ahriData(ahriTile, undefined, undefined, "Impulso espiritual"),
+				);
 			if (url.pathname.endsWith("/v1/champions/103.json"))
 				return response(ahriData(ahriTile));
 			if (url.pathname.endsWith(".jpg")) return response(jpeg);
@@ -162,6 +173,7 @@ export function useCacheFixture(): CacheFixture {
 					if (mine !== generation) throw networkError("ECONNRESET");
 					return fixture.transport(url, headers, signal);
 				},
+				...(fixture.upscale && { upscale: fixture.upscale }),
 			});
 		},
 		source: (...parts: string[]) =>
@@ -182,6 +194,7 @@ export function useCacheFixture(): CacheFixture {
 		];
 		fixture.requests = [];
 		fixture.override = undefined;
+		fixture.upscale = undefined;
 	});
 	afterEach(async () => {
 		fsync?.mockRestore();

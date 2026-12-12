@@ -209,8 +209,11 @@ function Reasons(props: {
 
 function PlanEditor({ plan }: { plan: MatchPlan }) {
 	const { t, i18n } = useTranslation();
-	const { present, setStrategy } = useDraftSession();
-	const [changes, setChanges] = useState<Partial<TeamStrategy>>({});
+	const { present, setStrategy, planDraft, setPlanDraft } = useDraftSession();
+	// Back from the roles (#1283): what the user had chosen for this game.
+	const [changes, setChanges] = useState<Partial<TeamStrategy>>(
+		planDraft?.game === plan.game ? planDraft.strategy : {},
+	);
 	const [playing, setPlaying] = useState(false);
 	const strategy: TeamStrategy = { ...plan.strategy, ...changes };
 
@@ -281,17 +284,26 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 				))}
 			</div>
 			<footer className="flex items-center justify-between gap-6 border-line border-t pt-[14px]">
-				{plan.causes.length === 0 ? (
+				<Button
+					variant="secondary"
+					disabled={playing}
+					onClick={() => {
+						setPlanDraft({ game: plan.game, strategy });
+						present("roles");
+					}}
+				>
+					{t("draft.plan.back")}
+				</Button>
+				{plan.causes.length === 0 && (
 					<p className="text-[clamp(16px,1.15vw,24px)] leading-snug">
 						{t("draft.plan.noReasons")}
 					</p>
-				) : (
-					<span />
 				)}
 				<Button
 					disabled={playing}
 					onClick={() => {
 						setPlaying(true);
+						setPlanDraft(null);
 						setStrategy(strategy);
 						present("match");
 					}}

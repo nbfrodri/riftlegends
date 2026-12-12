@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
       - &mise
-        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - &store
         name: Locate pnpm store
         id: store
@@ -175,9 +175,10 @@ jobs:
           done
 
   # Determinism across platforms (plan 05, D4): the core and its contracts must
-  # give the same bytes on Windows before a change reaches main.
+  # give the same bytes on Windows before a change reaches main. Also on a
+  # branch run by hand, like the toolchain update PR (#1446).
   core-windows:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name != 'main')
     runs-on: windows-latest
     steps:
       - *checkout

@@ -1,5 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, fsyncSync, openSync, renameSync, rmSync } from "node:fs";
+import {
+	closeSync,
+	existsSync,
+	fsyncSync,
+	openSync,
+	readdirSync,
+	renameSync,
+	rmSync,
+} from "node:fs";
 import { open, rename } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
@@ -48,6 +56,9 @@ const renameRetryingAsync = async (from: string, to: string) => {
 /** The files SQLite may keep next to a database while it writes. */
 const JOURNALS = ["-wal", "-shm", "-journal"] as const;
 
+/** A temporary of `.<target>.<16 hex>.tmp`, or one of its journals. */
+const TEMPORARY = /^\.(.+)\.[0-9a-f]{16}\.tmp(?:-wal|-shm|-journal)?$/;
+
 /** Creates an empty file with a new name next to `target`, or throws. */
 const claimTemporary = (target: string) => {
 	const name = `.${basename(target)}.${randomBytes(8).toString("hex")}.tmp`;
@@ -57,25 +68,63 @@ const claimTemporary = (target: string) => {
 	return path;
 };
 
-export const finish = (temporary: string, target: string) => {
-	const fd = openSync(temporary, "r+");
+/** Syncs the file or folder at `path`, which is open only meanwhile. */
+const sync = (path: string, flags: string) => {
+	const fd = openSync(path, flags);
 	try {
 		fsyncSync(fd);
 	} finally {
 		closeSync(fd);
 	}
-	renameRetrying(temporary, target);
 };
 
-/** As `finish`, without holding the event loop while the disk syncs. */
-const finishAsync = async (temporary: string, target: string) => {
-	const file = await open(temporary, "r+");
+/**
+ * A rename is on disk once its folder is synced (#1365): a power cut could
+ * undo it otherwise. Windows cannot open a folder, and needs no sync for it.
+ */
+const syncsFolders = () => process.platform !== "win32";
+
+/**
+ * Syncs the folder of a file just renamed into place, if the disk can. The
+ * file is already published, so a folder the disk cannot sync (`EINVAL`,
+ * `EACCES`, `ENOTSUP` on some file systems) never fails the write.
+ */
+const syncFolder = (target: string) => {
+	if (!syncsFolders()) return;
+	try {
+		sync(dirname(target), "r");
+	} catch {
+		// Best effort: the rename is done.
+	}
+};
+
+/**
+ * Publishes `temporary` as `target`: syncs it, renames it and syncs the
+ * folder, so a power cut leaves either file whole and under its name.
+ */
+export const finish = (temporary: string, target: string) => {
+	sync(temporary, "r+");
+	renameRetrying(temporary, target);
+	syncFolder(target);
+};
+
+/** As `sync`, without holding the event loop while the disk syncs. */
+const syncAsync = async (path: string, flags: string) => {
+	const file = await open(path, flags);
 	try {
 		await file.sync();
 	} finally {
 		await file.close();
 	}
+};
+
+/** As `finish`, without holding the event loop while the disk syncs. */
+const finishAsync = async (temporary: string, target: string) => {
+	await syncAsync(temporary, "r+");
 	await renameRetryingAsync(temporary, target);
+	if (syncsFolders())
+		// Best effort, as `syncFolder`: the rename is done.
+		await syncAsync(dirname(target), "r").catch(() => {});
 };
 
 /** Removes the temporary and the journals SQLite may have made for it. */
@@ -117,4 +166,31 @@ export function writeAtomic(
 	} catch (error) {
 		fail(error);
 	}
+}
+
+/**
+ * Removes the temporaries of `target` a killed process left (#1366): regular
+ * files named as `writeAtomic` names them, and their journals. Call it before
+ * anything writes `target`, as at the start of the app. It never throws: a
+ * temporary it cannot remove is logged and stays, and the start goes on.
+ */
+export function removeTemporaries(target: string) {
+	const dir = dirname(target);
+	const ours = (name: string) => TEMPORARY.exec(name)?.[1] === basename(target);
+	const logged = (what: string, run: () => void) => {
+		try {
+			run();
+		} catch (error) {
+			console.error(`Could not sweep ${what}`, error);
+		}
+	};
+	logged(dir, () => {
+		if (!existsSync(dir)) return;
+		// A `Dirent` of a link or a folder is not a file: it stays.
+		for (const entry of readdirSync(dir, { withFileTypes: true }))
+			if (entry.isFile() && ours(entry.name)) {
+				const path = join(dir, entry.name);
+				logged(path, () => rmSync(path, { force: true }));
+			}
+	});
 }

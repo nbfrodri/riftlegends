@@ -12,6 +12,10 @@ import { canAssign } from "../positions";
 import { comfort } from "./comfort";
 import { flexFor } from "./flex";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 /** The direct reading of one candidate, as before #584: match all five players to distinct champions, keeping every locked allied pick. */
 function flex(
 	candidate: Champion,
@@ -59,7 +63,7 @@ function flex(
 // One decision reads the pools of the roster once (#584) and gives every
 // candidate the points `flex` gives it alone.
 it("gives every candidate of a decision the points of flex", () => {
-	const content = loadRealContent().draft;
+	const content = realContent.draft;
 	const index = indexContent(content);
 	const ids = content.champions.map((c) => c.id);
 	const teams = [...index.rosters.keys()];

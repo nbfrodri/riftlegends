@@ -17,6 +17,10 @@ import type { Contest } from "./profile";
 import { spellsIn, spellsOf } from "./spells";
 import { createMatch, type Lane, type MatchState } from "./state";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 const MINUTE = 20;
 const AT = gameSecond(MINUTE, 0);
 const CONTESTS = ["lane", "jungle", "fight", "objective", "siege"] as const;
@@ -121,7 +125,7 @@ describe("H1 · each player carries two spells by role and champion (#374)", () 
 	});
 
 	it("gives a real champion its usual pair in the role", () => {
-		const { match } = loadRealContent();
+		const { match } = realContent;
 		const aphelios = match.champions.find(({ id }) => id === "Aphelios");
 		expect(aphelios?.spells?.bot).toEqual(["flash", "ghost"]);
 		expect(spellsOf(match.rules, aphelios, "bot")).toEqual(["flash", "ghost"]);

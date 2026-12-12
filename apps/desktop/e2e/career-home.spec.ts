@@ -6,11 +6,23 @@ import { expect, test } from "./fixtures";
 // (#816) and says why it waits (A1); with «Simular» it plays to the final
 // stop, which sums up the objectives and leaves «Continuar» off (A3, A4).
 
-/** No page scroll: nothing between Home's heading and the window scrolls. */
+/**
+ * No page scroll: nothing between Home's heading and the window scrolls. A box
+ * with visible overflow cannot scroll: what overflows it (as the title's
+ * glyphs, taller than its `leading-none` line) counts in the box that can.
+ */
 const fits = (page: Page) =>
 	page.getByRole("heading", { name: "Home", level: 1 }).evaluate((heading) => {
+		const scrolls = (el: Element) => {
+			if (el === document.scrollingElement) return true;
+			const { overflowX, overflowY } = getComputedStyle(el);
+			return ![overflowX, overflowY].every((o) => o === "visible");
+		};
 		for (let el = heading.parentElement; el; el = el.parentElement)
-			if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
+			if (
+				scrolls(el) &&
+				(el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
+			)
 				return false;
 		return true;
 	});

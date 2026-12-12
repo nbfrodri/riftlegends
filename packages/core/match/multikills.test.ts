@@ -86,11 +86,23 @@ it("does not extend a chain through its author's death", () => {
 	expect(event?.kills[5]).not.toHaveProperty("multikill");
 });
 
+// 200 whole games, played when the file loads like the calibration samples,
+// not inside the test: under load they took over the 5 s of a test (#1423).
+// The seeds are random on every run.
+const games = fc
+	.sample(fc.integer({ min: 0, max: 0xffffffff }), 200)
+	.map((seed) => {
+		const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
+		// Only the events R2 reads: those with a streak.
+		const streaky = events.filter((e) => e.kills.some((k) => k.multikill));
+		return { seed, events: streaky };
+	});
+
 it("R2: every streak in a played game obeys the windows, victims and deaths", () => {
+	expect(games).toHaveLength(200);
 	let streaks = 0;
-	fc.assert(
-		fc.property(fc.integer({ min: 0, max: 0xffffffff }), (seed) => {
-			const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
+	for (const { seed, events } of games) {
+		try {
 			for (const event of events) {
 				event.kills.forEach((kill, index) => {
 					const count = kill.multikill;
@@ -112,8 +124,9 @@ it("R2: every streak in a played game obeys the windows, victims and deaths", ()
 					expect(between.some((k) => k.victim === kill.killer)).toBe(false);
 				});
 			}
-		}),
-		{ numRuns: 200 },
-	);
+		} catch (error) {
+			throw new Error(`seed ${seed}: ${String(error)}`, { cause: error });
+		}
+	}
 	expect(streaks).toBeGreaterThan(0);
 });

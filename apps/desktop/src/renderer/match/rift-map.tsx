@@ -1,6 +1,12 @@
 import type { PitTimers, Side } from "@rift-legends/contracts";
-import { useId, useState } from "react";
+import {
+	type CSSProperties,
+	useId,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
+import { minimapPath, type RiftElement } from "../../shared/rift-elements";
 import { useAssetSrc } from "../assets";
 import { MapIcon } from "../assets/map-icon";
 import { SpellIcon } from "../assets/spell-icon";
@@ -142,22 +148,43 @@ function Ground() {
 	);
 }
 
-/** The downloaded minimap (#876), dimmed under the marks; the own ground without it. */
-function Minimap() {
-	const src = useAssetSrc("cdragon", "map/summoners-rift.png");
-	const [failed, setFailed] = useState<string>();
-	if (!src || src === failed) return <Ground />;
+/**
+ * The downloaded minimap (#876), dimmed under the marks: the rift of the soul
+ * when there is one (#1310), else the base rift, else the own ground.
+ */
+function Minimap({
+	rift,
+	onWidth,
+}: {
+	rift: RiftElement | undefined;
+	/** Its real width in pixels, once it has loaded. */
+	onWidth: (width: number) => void;
+}) {
+	const variant = useAssetSrc("cdragon", minimapPath(rift));
+	const base = useAssetSrc("cdragon", minimapPath());
+	const [failed, setFailed] = useState<readonly string[]>([]);
+	const src = [variant, base].find((s) => s && !failed.includes(s));
+	if (!src) return <Ground />;
 	return (
 		<img
 			data-minimap
 			src={src}
 			alt=""
 			aria-hidden="true"
-			onError={() => setFailed(src)}
+			onError={() => setFailed((list) => [...list, src])}
+			onLoad={(event) => onWidth(event.currentTarget.naturalWidth)}
 			className="absolute inset-0 size-full opacity-60 saturate-[0.6]"
 		/>
 	);
 }
+
+/** The screen's physical pixels per CSS pixel; it changes with the zoom. */
+const subscribeResize = (change: () => void) => {
+	window.addEventListener("resize", change);
+	return () => window.removeEventListener("resize", change);
+};
+const useDevicePixelRatio = () =>
+	useSyncExternalStore(subscribeResize, () => window.devicePixelRatio || 1);
 
 /**
  * Summoner's Rift with every structure where it stands, in its team's
@@ -171,6 +198,7 @@ export function RiftMap({
 	pits,
 	second,
 	stolen,
+	rift,
 }: {
 	names: TeamNames;
 	ids: TeamNames;
@@ -180,16 +208,25 @@ export function RiftMap({
 	second: number;
 	/** A steal still marked on its pit (#1015). */
 	stolen?: Stolen | undefined;
+	/** The elemental rift of the soul, once the rift has turned (#1310). */
+	rift?: RiftElement | undefined;
 }) {
 	const tint = useId().replaceAll(":", "");
+	const [width, setWidth] = useState<number>();
+	const dpr = useDevicePixelRatio();
+	// Never above the minimap's real pixels (#1310): the panel shows around it.
+	const cap = width
+		? ({ "--map-cap": `${width / dpr}px` } as CSSProperties)
+		: undefined;
 	return (
 		<div className="grid [container-type:size] size-full min-h-0 place-items-center">
 			<div
 				data-rift-map
-				className="relative size-[min(100cqw,100cqh)] text-[clamp(12px,2.6cqmin,20px)] leading-[1.2]"
+				style={cap}
+				className="relative size-[min(100cqw,100cqh,var(--map-cap,100cqw))] text-[clamp(12px,2.6cqmin,20px)] leading-[1.2]"
 			>
 				<TintFilters id={tint} />
-				<Minimap />
+				<Minimap rift={rift} onWidth={setWidth} />
 				<TintContext value={tint}>
 					{sides.map((side) => (
 						<TeamStructures

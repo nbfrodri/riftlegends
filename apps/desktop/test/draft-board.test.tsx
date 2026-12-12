@@ -10,15 +10,25 @@ import { Profiler } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import {
+	boardFixture,
 	choose,
 	confirm,
 	confirmAndWaitForRival,
 	firstAvailable,
+	startFixtureBoard as startBoard,
 	tile,
-	toBoard,
-	toFirstPick,
 } from "./draft-board-kit";
 import { namedDraft, renderWithDraftCore, seedNextSeries } from "./draft-core";
+
+function renderBoard(prefillBans = false, draft?: typeof namedDraft) {
+	return renderWithDraftCore(
+		<DraftScreen />,
+		undefined,
+		undefined,
+		draft,
+		boardFixture(prefillBans),
+	);
+}
 
 afterEach(() => {
 	cleanup();
@@ -48,13 +58,8 @@ vi.mock("@rift-legends/ui-kit/components/champion-face", async (original) => {
 describe("draft board (U3)", () => {
 	test("on my ban turn, selecting and confirming sends draft.ban; the ban shows its greyed portrait", async () => {
 		const user = userEvent.setup();
-		const core = await renderWithDraftCore(
-			<DraftScreen />,
-			"en-US",
-			undefined,
-			namedDraft,
-		);
-		await toBoard(user);
+		const core = await renderBoard(false, namedDraft);
+		await startBoard();
 
 		expect(screen.getByText("Forge ban 1")).toBeTruthy();
 		expect(confirm().hasAttribute("disabled")).toBe(true);
@@ -67,7 +72,9 @@ describe("draft board (U3)", () => {
 		).getAllByRole("listitem");
 		expect(blueSlots[0]?.getAttribute("aria-current")).toBe("step");
 		const name = "The Unforgotten Guardian of Cragbell";
-		await user.type(screen.getByRole("searchbox"), "guARDian of Crag");
+		fireEvent.change(screen.getByRole("searchbox"), {
+			target: { value: "guARDian of Crag" },
+		});
 		expect(
 			within(screen.getByRole("group", { name: "Champions" })).getAllByRole(
 				"button",
@@ -89,9 +96,8 @@ describe("draft board (U3)", () => {
 	});
 
 	test("#430: the inspection bars sit above the board and open downward", async () => {
-		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		await renderBoard();
+		await startBoard();
 		const board = screen.getByRole("region", { name: "Blue side Forge" });
 		for (const name of [/^Player card/, /^AI decisions/]) {
 			const bar = screen.getByRole("group", { name });
@@ -106,8 +112,8 @@ describe("draft board (U3)", () => {
 
 	test("the user cannot confirm while the rival is choosing", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		await renderBoard();
+		await startBoard();
 		await choose(user, "Cragbell");
 
 		expect(await screen.findByText("Shoal's turn")).toBeTruthy();
@@ -117,8 +123,8 @@ describe("draft board (U3)", () => {
 
 	test("on my pick turn, confirming sends draft.pick and the preview locks in the same player row", async () => {
 		const user = userEvent.setup();
-		const core = await renderWithDraftCore(<DraftScreen />);
-		await toFirstPick(user);
+		const core = await renderBoard(true);
+		await startBoard();
 		const free = firstAvailable();
 		const name = free.getAttribute("aria-label") ?? "";
 		await user.click(free);
@@ -134,8 +140,8 @@ describe("draft board (U3)", () => {
 
 	test("#398: before lock-in the selection previews in the picking player's row and follows a new selection", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toFirstPick(user);
+		await renderBoard(true);
+		await startBoard();
 		const [one, two] = within(screen.getByRole("group", { name: "Champions" }))
 			.getAllByRole("button")
 			.filter((button) => !button.hasAttribute("aria-disabled"));
@@ -153,7 +159,7 @@ describe("draft board (U3)", () => {
 
 	test("confirming a pick renders the pool and picking column only when the pick arrives", async () => {
 		const user = userEvent.setup();
-		const { api, i18n } = await renderWithDraftCore(<DraftScreen />);
+		const { api, i18n } = await renderBoard(true);
 		// Each of these texts is translated once per render of its component:
 		// the pool's search box and each column's side.
 		const translate = vi.spyOn(i18n, "t");
@@ -165,7 +171,7 @@ describe("draft board (U3)", () => {
 				red: keys.filter((key) => key === "draft.side.red").length,
 			};
 		};
-		await toFirstPick(user);
+		await startBoard();
 		const choice = firstAvailable();
 		const name = choice.getAttribute("aria-label");
 		await user.click(choice);
@@ -207,8 +213,8 @@ describe("draft board (U3)", () => {
 
 	test("confirming a ban re-renders no pool tile until the view arrives, then only the banned one", async () => {
 		const user = userEvent.setup();
-		const { api } = await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		const { api } = await renderBoard();
+		await startBoard();
 		await user.click(tile("Cragbell"));
 		poolFaces.renders.clear();
 
@@ -302,8 +308,8 @@ describe("#546: dismissing the AI decisions panel", () => {
 		],
 	])("closes on %s", async (_, dismiss) => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		await renderBoard();
+		await startBoard();
 		await user.click(bar());
 		expect(panel().open).toBe(true);
 
@@ -314,8 +320,8 @@ describe("#546: dismissing the AI decisions panel", () => {
 
 	test("stays open on a click inside and its bar can still toggle it", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		await renderBoard();
+		await startBoard();
 		await user.click(bar());
 		expect(panel().open).toBe(true);
 
@@ -344,8 +350,8 @@ describe("#469: a click on empty space clears the selection", () => {
 
 	test("clears the champion, its pick preview and the player; another click selects again", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toFirstPick(user);
+		await renderBoard(true);
+		await startBoard();
 		const free = firstAvailable();
 		const name = free.getAttribute("aria-label") ?? "";
 		await user.click(free);
@@ -384,8 +390,8 @@ describe("#469: a click on empty space clears the selection", () => {
 
 	test("clicks on controls, the turn bar and the inspection bars keep it", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		await renderBoard();
+		await startBoard();
 		const champion = tile("Cragbell");
 		await user.click(champion);
 		const rival = rows(red())[2] as HTMLElement;
@@ -412,8 +418,8 @@ describe("#469: a click on empty space clears the selection", () => {
 
 	test("Escape on the board clears it too, but first closes an open champion card", async () => {
 		const user = userEvent.setup();
-		await renderWithDraftCore(<DraftScreen />);
-		await toBoard(user);
+		await renderBoard();
+		await startBoard();
 		const champion = tile("Cragbell");
 		await user.click(champion);
 		fireEvent.contextMenu(champion);

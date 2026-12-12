@@ -2,6 +2,7 @@ import timelines from "../../content/real/timelines.json";
 import { idiv } from "../../math/int";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
 import { paceAggregate } from "./pace";
+import { varietyLines } from "./variety";
 
 const pro = timelines.pace;
 const clock = (seconds: number) =>
@@ -22,6 +23,18 @@ const bandTable = (rows: readonly BandRow[]) =>
 		rows.map((r) => [r.band, r.measured, r.limit, r.holds ? "yes" : "NO"]),
 	);
 
+/** Pentakills of these games: all of them, the ADC's and the support's. */
+function pentakills(games: readonly Game[]) {
+	const roles = games.flatMap((g) =>
+		g.streaks.filter((s) => s.count === 5).map((s) => s.role),
+	);
+	return [
+		roles.length,
+		roles.filter((role) => role === "bot").length,
+		roles.filter((role) => role === "support").length,
+	];
+}
+
 /**
  * The report of `pnpm calibrate:match` for one pool: the bands of plan 38 §4
  * and the pace against the pro (#1114). The same games give the same text.
@@ -33,6 +46,14 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 	const out = [
 		`## Pool ${pool} (${games.length} games)`,
 		bandTable(bandRows(games)),
+		"### Variety of the early game (plan 45, sim / pro)",
+		table(
+			["Measure", "Sim", "Pro"],
+			varietyLines(
+				games.map((g) => g.variety),
+				timelines.variety,
+			),
+		),
 		"### Towers per 5 min (per game, sim / pro)",
 		table(
 			["From minute", "Towers", "Pro towers"],
@@ -96,6 +117,13 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 				s.fights ? s.converted.toFixed(1) : "-",
 				s.pro.toFixed(1),
 			]),
+		),
+		// K18 judges who scores the pentakills on the three blocks together
+		// (12,000 games), so each block prints its counts (#1378).
+		"### K18 pentakills by role (counts)",
+		table(
+			["Pentakills", "By the ADC", "By the support"],
+			[pentakills(games).map(String)],
 		),
 		"### Gold per team (P10 / P50 / P90, sim / pro)",
 		table(

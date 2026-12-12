@@ -84,6 +84,7 @@ describe("main asset cache", () => {
 				names: { es: "Ahri", en: "Ahri" },
 				titles: { es: "La Mujer Zorro", en: "The Nine-Tailed Fox" },
 				classes: ["mage", "assassin"],
+				ultimates: { es: "Impulso espiritual", en: "Spirit Rush" },
 			},
 		]);
 		expect(

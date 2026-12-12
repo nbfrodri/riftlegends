@@ -12,9 +12,11 @@
 		"./real-internationals": "./draft/real-internationals.ts",
 		"./real-photos": "./draft/real-photos.ts",
 		"./real-timelines": "./draft/real-timelines.ts",
+		"./real-pro-plays": "./draft/real-pro-plays.ts",
 		"./real-summoners": "./draft/real-summoners.ts",
 		"./region-styles": "./meta/region-styles.ts",
-		"./roles": "./roles.ts"
+		"./roles": "./roles.ts",
+		"./player-natures": "./draft/player-natures.ts"
 	},
 	"dependencies": {
 		"zod": "4.6.7"

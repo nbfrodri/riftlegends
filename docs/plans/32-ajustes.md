@@ -57,7 +57,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | S1 | Volumen general y de efectos con silencio: igual que hoy (#472) | Tests actuales, movidos |
-| S2 | Música de fondo (#835): volumen propio con silencio y selector de pista, «Todas (aleatorio)» por defecto; el cambio suena al momento y se guarda en `riftlegends.sound`. Con la ventana en segundo plano se pausa, como los efectos (usuario, 02-12) | Un ajuste guardado antes de la música conserva sus volúmenes y toma los valores por defecto de la música |
+| S2 | Música de fondo (#835): volumen propio con silencio y selector de pista, «Todas (aleatorio)» por defecto; el cambio suena al momento y se guarda en `riftlegends.sound`. Con la ventana en segundo plano se pausa, como los efectos (usuario, 02-12). Empieza al mostrarse el menú principal, no en la pantalla de carga (#1326) | Un ajuste guardado antes de la música conserva sus volúmenes y toma los valores por defecto de la música |
 | S3 | Cambio de pista con fundido cruzado de 3 s (#1036): al acabar una pista en «Todas (aleatorio)» y al elegir otra en Ajustes. Los efectos del draft bajan la música al 50 % con una rampa corta y la devuelven poco a poco (#1084) | En silencio, con volumen 0 o en segundo plano no hay fundido: la pista nueva empieza a su volumen. Elegir otra durante un fundido corta la más antigua. Cerca del final, el fundido dura lo que quede. Una pista que no carga se salta en «Todas»; elegida, queda en silencio |
 
 ### Partida
@@ -200,7 +200,7 @@ El usuario aceptó las nueve recomendaciones.
 | 3 | Duraciones del temporizador | 20, 30, 45 y 60 s; 30 s por defecto |
 | 4 | Al llegar tu serie | «Parar» (por defecto) o «Simular»: la juega la IA como una serie suya, cada equipo con su coach, con un comando nuevo y el mismo hecho `competition.seriesRecorded`. El plan 29 solo cambiará quién decide |
 | 5 | Partida con reducir movimiento | Se sigue reproduciendo a la velocidad elegida; solo se quitan las animaciones. Hoy salta al final |
-| 6 | Dónde se publican las releases | En el **repo principal**, que ya es público. **Cambia una decisión vigente** (repo público aparte, ADR 0001 y filas del 19-11 y 22-11 del registro): la fila se actualiza en el PR de E13, después de la reorganización del registro (#682) |
+| 6 | Dónde se publican las releases | En el **repo principal**, que ya es público. **Cambia una decisión vigente** (repo público aparte, ADR 0001 y filas del 19-11 y 22-11 del registro): la fila del 22-11, AGENTS.md y el plan general se actualizaron el 11-12; el ADR 0001 se anota en el PR de E13 |
 | 7 | Sin releases publicadas | «Aún no hay versiones publicadas», en texto atenuado, no un error |
 | 8 | Buscar al arrancar | Encendido por defecto y en silencio, con su interruptor en General |
 | 9 | Milestone | E1 a E12 en la Fase 4; E13 en la Fase 11 |

@@ -74,18 +74,17 @@ export const readMeta = (db: DatabaseSync) => {
 };
 
 /**
- * Reads a career with a connection that writes nothing. It is not read-only:
- * SQLite must be able to roll back a journal left by a crash, or a career
- * that only needs that would look damaged.
+ * Reads a career with a connection that writes nothing, and throws what
+ * SQLite throws. It is not read-only: SQLite must be able to roll back a
+ * journal left by a crash, or a career that only needs that would look
+ * damaged.
  */
-export const inspect = <T>(path: string, read: (db: DatabaseSync) => T) => {
+export const readCareer = <T>(path: string, read: (db: DatabaseSync) => T) => {
 	let db: DatabaseSync | undefined;
 	try {
 		db = new DatabaseSync(path);
 		db.exec("PRAGMA query_only = ON");
 		return read(db);
-	} catch {
-		return undefined;
 	} finally {
 		// In WAL the last connection to close removes `-wal` and `-shm`, which
 		// `query_only` would forbid: reading leaves the folder as it found it.
@@ -93,6 +92,15 @@ export const inspect = <T>(path: string, read: (db: DatabaseSync) => T) => {
 			db?.exec("PRAGMA query_only = OFF");
 		} catch {}
 		db?.close();
+	}
+};
+
+/** As `readCareer`, with `undefined` for a career it cannot read. */
+export const inspect = <T>(path: string, read: (db: DatabaseSync) => T) => {
+	try {
+		return readCareer(path, read);
+	} catch {
+		return undefined;
 	}
 };
 

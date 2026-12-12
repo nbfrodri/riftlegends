@@ -38,7 +38,7 @@ const event = {
 
 // #1088: a player's name is read in the colour of their team; the side colours
 // meet AA on the panel (tokens test T2).
-test("#1088: the killer and the victim are named in their own team's colour", async () => {
+test("#1088: the killer is named in their team's colour; the victim keeps their side but reads greyed out (#1317)", async () => {
 	await renderInLocale(
 		<EventFeed
 			facts={[event] as never}
@@ -52,12 +52,10 @@ test("#1088: the killer and the victim are named in their own team's colour", as
 	);
 	const kill = screen.getByRole("listitem").querySelector("[data-kill]");
 	if (!kill) throw new Error("missing kill line");
-	for (const [handle, side] of [
-		["Bluetop", "blue"],
-		["Redtop", "red"],
-	] as const) {
-		const name = within(kill as HTMLElement).getByText(handle);
-		expect(name.getAttribute("data-side")).toBe(side);
-		expect(name.className).toMatch(/\btext-\(--side\)/);
-	}
+	const killer = within(kill as HTMLElement).getByText("Bluetop");
+	expect(killer.getAttribute("data-side")).toBe("blue");
+	expect(killer.className).toMatch(/\btext-\(--side\)/);
+	const victim = within(kill as HTMLElement).getByText("Redtop");
+	expect(victim.getAttribute("data-side")).toBe("red");
+	expect(victim.className).toMatch(/\btext-muted\b/);
 });

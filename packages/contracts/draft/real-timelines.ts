@@ -29,6 +29,15 @@ const spread = z.strictObject({
 });
 /** Games where it happened, and their share of all games. */
 const share = z.strictObject({ games: count, bp });
+/**
+ * Dragons taken and the seconds they were up before they fell (or the game
+ * ended), and the chance per minute up that one falls (#1197).
+ */
+const dragonWait = z.strictObject({
+	taken: count,
+	upSeconds: count,
+	perMinuteBp: bp,
+});
 /** A spread over the games that last from `from` minutes up to the next bucket. */
 const durationSpread = z.strictObject({ from: count, ...spread.shape });
 
@@ -79,6 +88,69 @@ const defenders = z.strictObject({
 
 const minuteLevels = z.array(z.number().int().min(10).max(200));
 
+/** How many per game: per 100 games, and P10, P50 and P90 over every game. */
+const perGame = z.strictObject({
+	games: count,
+	per100: count,
+	p10: count,
+	p50: count,
+	p90: count,
+});
+/** Where a pick's victim died, from the victim's side (#1394). */
+const PICK_ZONES = [
+	"lane-top",
+	"lane-mid",
+	"lane-bot",
+	"own-jungle",
+	"enemy-jungle",
+	"river",
+	"pit",
+	"base",
+] as const;
+export const byKey = <const K extends readonly string[]>(keys: K) =>
+	z.strictObject(
+		Object.fromEntries(keys.map((key) => [key, count])) as Record<
+			K[number],
+			typeof count
+		>,
+	);
+
+/** Where the timeline aggregates come from. */
+export const timelineProvenance = z.strictObject({
+	source: z.literal("Leaguepedia"),
+	domain: z.literal("lol.fandom.com"),
+	licence: z.string().min(1),
+	attribution: z.string().min(1),
+	season: z.number().int(),
+});
+
+/** Games used per league. */
+export const timelineGames = z.strictObject({
+	CBLOL: count.optional(),
+	LCK: count.optional(),
+	LCP: count.optional(),
+	LCS: count.optional(),
+	LEC: count.optional(),
+});
+
+/**
+ * One role in the pro games with a timeline (plan 42, D10): wards placed,
+ * cleared and control wards placed per vision point, in basis points over
+ * `games` player-games, and the gold lead at 15:00 over the lane rival.
+ */
+const roleReference = z.strictObject({
+	games: count,
+	wardsPlacedBp: count,
+	wardsClearedBp: count,
+	controlWardsBp: count,
+	gd15: z.strictObject({
+		games: count,
+		p10: z.number().int(),
+		p50: z.number().int(),
+		p90: z.number().int(),
+	}),
+});
+
 /**
  * Aggregates of Riot match timelines hosted by Leaguepedia. Only figures that
  * summarise many games: no game, team or player is stored. LPL has no
@@ -86,21 +158,8 @@ const minuteLevels = z.array(z.number().int().min(10).max(200));
  */
 export const realTimelinesSchema = z
 	.strictObject({
-		provenance: z.strictObject({
-			source: z.literal("Leaguepedia"),
-			domain: z.literal("lol.fandom.com"),
-			licence: z.string().min(1),
-			attribution: z.string().min(1),
-			season: z.number().int(),
-		}),
-		/** Games used per league. */
-		games: z.strictObject({
-			CBLOL: count.optional(),
-			LCK: count.optional(),
-			LCP: count.optional(),
-			LCS: count.optional(),
-			LEC: count.optional(),
-		}),
+		provenance: timelineProvenance,
+		games: timelineGames,
 		bands: z.strictObject({
 			/** K19: objectives taken with more or fewer players alive. */
 			k19: z.strictObject({
@@ -122,12 +181,17 @@ export const realTimelinesSchema = z
 				p50: count,
 				p90: count,
 			}),
-			/** K35 (plan 35): first dragon and baron, games with a soul and an elder. */
+			/**
+			 * K35 (plan 35): first dragon and baron, games with a soul and an
+			 * elder, and how long the first dragon and the rest are up before
+			 * they fall (#1197).
+			 */
 			k35: z.strictObject({
 				firstDragon: spread,
 				firstBaron: spread,
 				soul: share,
 				elder: share,
+				dragonWait: z.strictObject({ first: dragonWait, later: dragonWait }),
 			}),
 			/**
 			 * K38 (plan 36): players alive when the nexus falls. `fewer` is the
@@ -240,6 +304,72 @@ export const realTimelinesSchema = z
 					defenders,
 				]),
 			}),
+		}),
+		/**
+		 * Per role (plan 42, D10): the pro ward split that estimates the wards
+		 * of a simulated game from its vision, and the GD@15 spread for #1301.
+		 * Optional until the next `pnpm data:timelines` run publishes it.
+		 */
+		roles: z
+			.strictObject(
+				Object.fromEntries(
+					ROLES.map((role) => [role, roleReference]),
+				) as Record<(typeof ROLES)[number], typeof roleReference>,
+			)
+			.optional(),
+		/**
+		 * Kinds of play per game (plan 45, #1394): only aggregates, no game.
+		 * Kill moments are deaths at most 15 s apart (K20's fight); a pick is a
+		 * moment of a single death from 14:00. Ganks, roams, invades and dives
+		 * read who killed, who assisted and where; the map zones are
+		 * approximations (`timeline-zones.ts` of the pipeline).
+		 */
+		variety: z.strictObject({
+			/** K62: kill moments in the whole game and before 14:00. */
+			moments: z.strictObject({ all: perGame, before14: perGame }),
+			/** K63 and K64: single-death moments, and the picks' victims by role and zone. */
+			single: z.strictObject({
+				before14: perGame,
+				from14: perGame,
+				from14Roles: byKey(ROLES),
+				from14Zones: byKey(PICK_ZONES),
+			}),
+			/** K65: laners killed in a lane before 14:00 with the other jungler in the kill. */
+			ganks: perGame,
+			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
+			plates: z.strictObject({
+				perGame,
+				spans: z.array(z.strictObject({ from: count, plates100: count })),
+			}),
+			/** K67: grubs taken per 100 games; games where one team took every grub taken, both took some, or none. */
+			grubs: z.strictObject({
+				games: count,
+				takenPer100: count,
+				sweepBp: bp,
+				splitBp: bp,
+				noneBp: bp,
+			}),
+			/**
+			 * K68: defenders killed in reach of their own standing outer or inner
+			 * turret, in all the game and before 14:00; deaths of the attackers hit
+			 * by the other team's standing turret; and the defenders' share of both.
+			 */
+			dives: z.strictObject({
+				kills: perGame,
+				killsBefore14: perGame,
+				diverDeaths: perGame,
+				successBp: bp,
+			}),
+			/**
+			 * K69: kills in the victim's own jungle before 14:00, and deaths at level 1:
+			 * how many, the games with at least one and their share of all games.
+			 */
+			invades: z.strictObject({
+				kills: perGame,
+				level1: z.strictObject({ deaths: count, gamesWith: count, bp }),
+			}),
+			/** K70: kills before 14:00 with the mid in a side lane or the support out of the bot lane. */
+			roams: perGame,
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(

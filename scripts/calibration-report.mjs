@@ -21,17 +21,31 @@ function parseBlocks(input) {
 	return blocks;
 }
 
+const PENTAKILLS = "### K18 pentakills by role (counts)";
+
 function parseReport(report, sha, block) {
 	const bands = Object.fromEntries(pools.map((pool) => [pool, []]));
 	const crossings = [];
+	const pentakills = {};
 	let rows;
+	let current;
+	let counting = false;
 	for (const line of report.split(/\r?\n/)) {
 		if (line.startsWith("#")) {
 			const pool = /^## Pool (\S+) \(4000 games\)$/.exec(line)?.[1];
+			if (pool) current = pools.includes(pool) ? pool : undefined;
 			rows = pools.includes(pool) ? bands[pool] : undefined;
 			if (line === "## K9 identity crossings (300 pairs per side)") {
 				rows = crossings;
+				current = undefined;
 			}
+			counting = line === PENTAKILLS && current !== undefined;
+		}
+		const counts = /^\| (\d+) \| (\d+) \| (\d+) \|$/.exec(line);
+		if (counting && counts) {
+			const [total, bot, support] = counts.slice(1).map(Number);
+			pentakills[current] = { total, bot, support };
+			counting = false;
 		}
 		if (!rows || !line.startsWith("| ")) continue;
 		const [band, measured, limit, verdict] = line
@@ -54,6 +68,7 @@ function parseReport(report, sha, block) {
 		block,
 		pools: bands,
 		...(crossings.length ? { crossings } : {}),
+		...(Object.keys(pentakills).length ? { pentakills } : {}),
 	};
 }
 
@@ -80,6 +95,64 @@ function render(block) {
 		]),
 	);
 	return `## Block ${block.block}\n\n${table(["Pool", "Band", "Measured", "Limit", "Holds"], rows)}`;
+}
+
+// K18 (plan 08): who scores the pentakills, on the blocks together. About 70
+// pentakills per pool in 4,000 games leave the ADC's share ±6 pp, so the
+// limits are judged on the sum of the three blocks, 12,000 games (#1378).
+const K18 = [
+	["ADC", "bot", (share) => share >= 0.5 && share <= 0.9, "0.5 to 0.9"],
+	["support", "support", (share) => share <= 0.05, "at most 0.05"],
+];
+
+/** The K18 rows of a pool, or null if a block has no counts. */
+function k18(blocks, pool) {
+	const counts = blocks.map((block) => block.pentakills?.[pool]);
+	if (counts.some((count) => count === undefined)) return null;
+	const sum = (key) => counts.reduce((total, count) => total + count[key], 0);
+	const total = sum("total");
+	return K18.map(([name, key, holds, limit]) => {
+		const share = total === 0 ? 0 : sum(key) / total;
+		return {
+			band: `K18 share of the pentakills by the ${name}`,
+			measured: `${share.toFixed(3)} of ${total}`,
+			limit,
+			holds: total > 0 && holds(share),
+		};
+	});
+}
+
+const k18Title = (blocks) =>
+	`## K18 pentakills by role, blocks ${blocks.map((block) => block.block).join(", ")}`;
+
+function renderK18(blocks) {
+	const rows = pools.flatMap((pool) =>
+		(k18(blocks, pool) ?? []).map((row) => [
+			pool,
+			row.band,
+			row.measured,
+			row.limit,
+			verdict(row),
+		]),
+	);
+	if (!rows.length) return [];
+	return [
+		`${k18Title(blocks)}\n\n${table(["Pool", "Band", "Measured", "Limit", "Holds"], rows)}`,
+	];
+}
+
+function compareK18(base, head) {
+	const value = (row) => (row ? `${row.measured} (${verdict(row)})` : "—");
+	const rows = pools.flatMap((pool) => {
+		const [previous, next] = [k18(base, pool), k18(head, pool)];
+		return K18.map(([name], i) => [
+			pool,
+			`K18 share of the pentakills by the ${name}`,
+			value(previous?.[i]),
+			value(next?.[i]),
+		]);
+	});
+	return `${k18Title(head)}\n\n${table(["Pool", "Band", "Base", "Branch"], rows)}`;
 }
 
 function compare(base, head) {
@@ -128,13 +201,23 @@ switch (command) {
 			2,
 		);
 		break;
-	case "render":
-		output = process.argv.slice(3).map(data).map(render).join("\n\n");
+	case "render": {
+		const blocks = process.argv.slice(3).map(data);
+		output = [...blocks.map(render), ...renderK18(blocks)].join("\n\n");
+		break;
+	}
+	case "pentakills":
+		output = compareK18(
+			first.split(",").map(data),
+			second.split(",").map(data),
+		);
 		break;
 	case "diff":
 		output = compare(data(first), data(second));
 		break;
 	default:
-		throw new Error("Expected blocks, artifact, parse, render or diff");
+		throw new Error(
+			"Expected blocks, artifact, parse, render, diff or pentakills",
+		);
 }
 writeFileSync(1, `${output}\n`);

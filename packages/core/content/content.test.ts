@@ -250,3 +250,9 @@ it("C5: rejects synergies repeated in either order", () => {
 it("uses a nonzero content version for the packaged dataset", () => {
 	expect(CONTENT_VERSION).toBeGreaterThan(0);
 });
+
+it("plan 40 C3: gives every fictional player a nature, some with a secondary", () => {
+	const { players } = packagedDraftContent;
+	expect(players.filter((player) => !player.nature)).toEqual([]);
+	expect(players.some((player) => player.nature?.secondary)).toBe(true);
+});

@@ -6,7 +6,11 @@
 	"tags": ["-knipignore"],
 	"workspaces": {
 		".": {
-			"entry": ["scripts/session-context.sh", "scripts/merge-locale.mjs"],
+			"entry": [
+				"scripts/session-context.sh",
+				"scripts/merge-locale.mjs",
+				"scripts/dedupe-decisions.mjs"
+			],
 			"vitest": {
 				"config": [
 					"vitest.config.ts",
@@ -21,6 +25,7 @@
 			"stryker": {
 				"config": [
 					"stryker.config.json",
+					"stryker.core-shard.config.mjs",
 					"stryker.persistence.config.mjs",
 					"stryker.core-host.config.mjs"
 				]
@@ -28,7 +33,11 @@
 			"ignoreDependencies": ["lefthook"]
 		},
 		"apps/desktop": {
-			"entry": ["src/core-host/index.ts!", "src/renderer/styles.css!"],
+			"entry": [
+				"src/core-host/index.ts!",
+				"src/main/assets/minimap-worker.ts!",
+				"src/renderer/styles.css!"
+			],
 			"electron-vite": { "config": ["electron.vite.config.ts"] },
 			"playwright": {
 				"config": ["playwright.config.ts", "playwright.visual.config.ts"]

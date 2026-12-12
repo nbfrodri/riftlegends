@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type {
+	CareerCopyStatus,
 	CareerHeadToHead,
 	CareerOverview,
 	CareerPlayerRecords,
@@ -87,4 +88,6 @@ export interface QueryViews {
 	"career.playerRecords": CareerPlayerRecords | null;
 	/** `null` before `career.create`. */
 	"career.trajectory": CareerTrajectory | null;
+	/** Nothing being written nor failed before `career.create`. */
+	"career.copyStatus": CareerCopyStatus;
 }

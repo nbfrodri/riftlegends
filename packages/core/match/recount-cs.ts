@@ -15,6 +15,15 @@ const NO_KINDS = Object.fromEntries(
 	ROLES.map((role) => [role, null]),
 ) as Record<Role, null>;
 
+/** A neutral form of the day: the CS does not read it, only the damage (#1132). */
+const NO_FORM = {
+	team: 0,
+	players: Object.fromEntries(ROLES.map((role) => [role, 0])) as Record<
+		Role,
+		number
+	>,
+};
+
 /**
  * The CS of every snapshot of a stored game, counted again from its facts as
  * the game counts it (#1174). A career saved before it kept a cosmetic CS in
@@ -35,10 +44,14 @@ export function recountCs(
 		) as Record<Role, string>;
 	const teams: Record<
 		Side,
-		{ players: Record<Role, string>; kinds: typeof NO_KINDS }
+		{
+			players: Record<Role, string>;
+			kinds: typeof NO_KINDS;
+			form: typeof NO_FORM;
+		}
 	> = {
-		blue: { players: playersOf(0), kinds: NO_KINDS },
-		red: { players: playersOf(ROLES.length), kinds: NO_KINDS },
+		blue: { players: playersOf(0), kinds: NO_KINDS, form: NO_FORM },
+		red: { players: playersOf(ROLES.length), kinds: NO_KINDS, form: NO_FORM },
 	};
 	const stats = trackPlayerStats(teams, rules);
 	const events = facts.flatMap(({ type, ...event }) =>

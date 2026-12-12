@@ -1,4 +1,5 @@
 import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import {
 	SearchSelect,
 	type SearchSelectGroup,
@@ -29,8 +30,6 @@ export interface OpenPlayer {
 	trigger: HTMLElement | null;
 }
 
-type TFunction = ReturnType<typeof useTranslation>["t"];
-
 /** A player in the comparison search: crest, name, team and rating (#858). */
 const compareItem = (other: DatabasePlayer): SearchSelectItem => ({
 	value: other.id,
@@ -55,7 +54,7 @@ const averageValue = (reference: RoleAverage["reference"]) =>
 	`average:${reference}`;
 
 /** "LCK average", "Korea average", "World average" (#865). */
-const averageName = (average: RoleAverage, t: TFunction) => {
+const averageName = (average: RoleAverage, t: Translate) => {
 	const group =
 		average.reference === "region" && average.group
 			? t(`roleAverage.region.${average.group}` as "roleAverage.region.LCK", {
@@ -66,7 +65,7 @@ const averageName = (average: RoleAverage, t: TFunction) => {
 };
 
 /** A role average in the comparison list: its name and who it averages. */
-const averageItem = (average: RoleAverage, t: TFunction): SearchSelectItem => ({
+const averageItem = (average: RoleAverage, t: Translate): SearchSelectItem => ({
 	value: averageValue(average.reference),
 	label: averageName(average, t),
 	...(average.reference === "league" &&
@@ -91,7 +90,7 @@ function compareOptions(
 	player: DatabasePlayer,
 	players: readonly DatabasePlayer[],
 	averages: readonly RoleAverage[],
-	t: TFunction,
+	t: Translate,
 ): { suggestions: SearchSelectGroup[]; groups: SearchSelectGroup[] } {
 	const { similar, rivals, best } = compareSuggestions(player, players);
 	const roles = [player.role, ...ROLES.filter((role) => role !== player.role)];

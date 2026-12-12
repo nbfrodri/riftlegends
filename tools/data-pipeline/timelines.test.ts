@@ -1,19 +1,30 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import {
 	type RealTimelines,
 	realTimelinesSchema,
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
+import { emptyDigest } from "./digest.fixtures.ts";
+import {
+	line,
+	snapshot,
+	game as snapshotGame,
+} from "./player-team-content.fixtures.ts";
+import { leagues } from "./scope.ts";
+import { emptyPlayers } from "./timeline-players.ts";
+import { deathSeconds } from "./timeline-stats.ts";
 import {
 	acquireTimelines,
 	aggregate,
-	deathSeconds,
 	digestTimeline,
 	type GameDigest,
+	proPlays,
 	serializeTimelines,
+	writeTimelines,
 } from "./timelines.ts";
 
 let dir: string;
@@ -65,7 +76,22 @@ const rawTimeline = {
 					killerId: 1,
 					assistingParticipantIds: [2],
 					timestamp: ms(200),
+					position: { x: 5846, y: 6396 },
 					victimDamageDealt: [{ name: "Ashe" }],
+					victimDamageReceived: [
+						{ type: "OTHER", name: "Ahri", participantId: 1 },
+						{ type: "TOWER", name: "Turret", participantId: 0 },
+					],
+				},
+				// Executed by a minion, and without a position: a death, not a kill (#1394).
+				{
+					type: "CHAMPION_KILL",
+					victimId: 7,
+					killerId: 0,
+					timestamp: ms(250),
+					victimDamageReceived: [
+						{ type: "MINION", name: "SRU_OrderMinionMelee" },
+					],
 				},
 				{
 					type: "ELITE_MONSTER_KILL",
@@ -79,9 +105,18 @@ const rawTimeline = {
 					killerTeamId: 100,
 					timestamp: ms(300),
 				},
+				// Grubs nobody took leave at 14:45 with the neutral team 300.
+				{
+					type: "ELITE_MONSTER_KILL",
+					monsterType: "HORDE",
+					killerTeamId: 300,
+					timestamp: ms(885),
+				},
 				{
 					type: "BUILDING_KILL",
 					buildingType: "TOWER_BUILDING",
+					laneType: "MID_LANE",
+					towerType: "OUTER_TURRET",
 					teamId: 200,
 					timestamp: ms(900),
 				},
@@ -97,12 +132,21 @@ const rawTimeline = {
 	],
 };
 
-test("a timeline is reduced to deaths, level-ups, objectives and the end", () => {
+test("a timeline is reduced to deaths, kills, level-ups, objectives and the end", () => {
 	const digest = digestTimeline(rawTimeline);
 	expect(digest).toEqual({
 		end: 1500,
 		winner: 100,
-		deaths: [[200, 6]],
+		deaths: [
+			[200, 6],
+			[250, 7],
+		],
+		// Second, victim, killer, assistants, position and whether a turret hit the victim.
+		kills: [[200, 6, 1, [2], 5846, 6396, 1]],
+		// Only the grubs a team took.
+		grubs: [[300, 100]],
+		// The turret's own team, its lane and tier.
+		turrets: [[900, 200, "mid", 1]],
 		levels: [[70], [], [], [], [], [130], [], [], [], []],
 		objectives: [
 			[900, "tower", 100],
@@ -116,8 +160,10 @@ test("a timeline is reduced to deaths, level-ups, objectives and the end", () =>
 		// The timeline has no participant frames: no team gold.
 		gold5: [],
 		goldEnd: null,
+		// Plan 42: no frame has a time.
+		players: emptyPlayers(),
 	});
-	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|armor/);
+	expect(JSON.stringify(digest)).not.toMatch(/secret|Ashe|Ahri|Turret|armor/);
 });
 
 /** Frames every minute up to `minutes`; participant `pid` has `gold(pid)`. */
@@ -140,7 +186,7 @@ const laneTimeline = (minutes: number, events: object[] = []) => ({
 	})),
 });
 
-test("the digest keeps each participant's gold at 14:00 and the plates by lane and taker", () => {
+test("the digest keeps each participant's gold at 14:00 and the plates by lane, taker and second", () => {
 	const digest = digestTimeline(
 		laneTimeline(20, [
 			{
@@ -173,9 +219,9 @@ test("the digest keeps each participant's gold at 14:00 and the plates by lane a
 	);
 	// The plate falls from the turret's team: the other team takes it.
 	expect(digest.plates).toEqual([
-		["bot", 100],
-		["top", 200],
-		["mid", 200],
+		["bot", 100, 230],
+		["top", 200, 400],
+		["mid", 200, 500],
 	]);
 	expect(JSON.stringify(digest)).not.toMatch(/currentGold|killerId/);
 });
@@ -208,18 +254,7 @@ test("a malformed timeline is rejected", () => {
 	expect(() => digestTimeline("nope")).toThrow();
 });
 
-const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
-	end: 2000,
-	winner: 100,
-	deaths: [],
-	levels: Array.from({ length: 10 }, () => []),
-	objectives: [],
-	gold14: null,
-	plates: [],
-	gold5: [],
-	goldEnd: null,
-	...fields,
-});
+const game = emptyDigest;
 // Without level-ups everybody is level 1: a death lasts 10 s before 15:00.
 
 test("K19 counts living players on each side when an objective falls", () => {
@@ -259,7 +294,7 @@ test("K19 counts living players on each side when an objective falls", () => {
 
 test("K20 measures conversion within 60 s by kill margin", () => {
 	const red = (pid: number) => pid + 5;
-	const result = aggregate([
+	const games = [
 		// One kill (margin 1) won by blue, tower 30 s later: converted.
 		game({
 			deaths: [[600, red(1)]],
@@ -290,11 +325,97 @@ test("K20 measures conversion within 60 s by kill margin", () => {
 			],
 			objectives: [[920, "tower", 100]],
 		}),
-	]);
-	expect(result.bands.k20).toEqual([
+	];
+	expect(aggregate(games).bands.k20).toEqual([
 		{ margin: "1", fights: 2, converted: 1, bp: 5000 },
 		{ margin: "2", fights: 0, converted: 0, bp: 0 },
 		{ margin: "3+", fights: 1, converted: 1, bp: 10000 },
+	]);
+	// The pro plays (#1396): of the converted fights, the seconds from the
+	// last death to the winner's first objective (index 0 is 1 s): 30 s for
+	// the margin 1, 15 s for the margin 3.
+	const delays = (second?: number) =>
+		Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
+	expect(proPlays(games).conversionDelays).toEqual([
+		delays(30),
+		delays(),
+		delays(15),
+	]);
+});
+
+test("the pro trades: the winner's deaths by the loser's deaths in the fights from 14:00 (#1396)", () => {
+	const red = (pid: number) => pid + 5;
+	const games = [
+		game({
+			deaths: [
+				// Before 14:00: not counted.
+				[600, red(1)],
+				[605, 1],
+				// 15:00: red loses 2, blue 1.
+				[900, red(1)],
+				[904, 2],
+				[910, red(3)],
+				// 20:00: a lone death, 1–0.
+				[1200, red(2)],
+				// 25:00: an even fight, 1–1, counts as the loser losing 1 and the winner 1.
+				[1500, 3],
+				[1503, red(4)],
+			],
+		}),
+	];
+	// Row `k - 1` is the fights where the side that lost more lost `k`
+	// (1 to 5), counted by the other side's deaths (0 to `k`).
+	expect(proPlays(games).trades).toEqual([
+		[1, 1],
+		[0, 1, 0],
+		[0, 0, 0, 0],
+		[0, 0, 0, 0, 0],
+		[0, 0, 0, 0, 0, 0],
+	]);
+});
+
+test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or more deaths (K20)", () => {
+	const red = (pid: number) => pid + 5;
+	const plays = proPlays([
+		game({
+			deaths: [
+				// Before 2:00: not counted.
+				[60, 1],
+				[62, red(1)],
+				// 5:00, in the jungle: red loses 2, blue 1.
+				[300, red(1)],
+				[304, 2],
+				[306, red(3)],
+				// 8:00, all in the top lane: left to the lanes and ganks.
+				[480, 1],
+				[482, red(2)],
+				// 10:00, a lone death: no fight.
+				[600, red(4)],
+				// 12:00, in the jungle: an even fight, 1–1.
+				[720, 3],
+				[721, red(5)],
+				// 15:00: not counted.
+				[900, red(1)],
+				[903, red(2)],
+			],
+			kills: [
+				[300, red(1), 2, [], 7000, 5000, 0],
+				[304, 2, red(1), [], 7000, 5000, 0],
+				[306, red(3), 2, [], 7000, 5000, 0],
+				[480, 1, red(2), [], 1000, 8000, 0],
+				[482, red(2), 1, [], 1000, 8100, 0],
+				[720, 3, red(5), [], 7000, 5000, 0],
+				[721, red(5), 3, [], 7000, 5000, 0],
+			],
+		}),
+	]);
+	// As `trades`: by the loser's deaths (1 to 5), counted by the winner's.
+	expect(plays.earlyTrades).toEqual([
+		[0, 1],
+		[0, 1, 0],
+		[0, 0, 0, 0],
+		[0, 0, 0, 0, 0],
+		[0, 0, 0, 0, 0, 0],
 	]);
 });
 
@@ -538,6 +659,48 @@ test("K35 counts the games with a soul and infers the elder: a dragon after a so
 	]);
 	expect(result.bands.k35.soul).toEqual({ games: 2, bp: 5000 });
 	expect(result.bands.k35.elder).toEqual({ games: 1, bp: 2500 });
+});
+
+test("K35 measures how long each dragon is up before it falls, the first apart from the rest (#1197)", () => {
+	// The packaged rules: the dragon spawns at 300 s and 300 s after each take.
+	const result = aggregate([
+		// Up 60 s, then 30 s and 90 s; the game ends before the next one.
+		game({
+			end: 1100,
+			objectives: [
+				[360, "dragon", 100],
+				[690, "dragon", 200],
+				[1080, "dragon", 100],
+			],
+		}),
+		// Up 120 s; the next one is up from 720 s until the game ends at 900 s.
+		game({ end: 900, objectives: [[420, "dragon", 200]] }),
+		// No dragon in 400 s: the first one is up for 100 s and never falls.
+		game({ end: 400 }),
+		// Blue's soul at its fourth dragon: what comes after is the elder.
+		game({
+			objectives: [
+				[300, "dragon", 100],
+				[600, "dragon", 100],
+				[900, "dragon", 100],
+				[1200, "dragon", 100],
+				[1800, "dragon", 100],
+			],
+		}),
+	]);
+	// First: 3 taken in 60 + 120 + 100 + 0 s up. Later: 5 taken in
+	// 30 + 90 + 180 + 0 + 0 + 0 s up; the elder does not count.
+	expect(result.bands.k35.dragonWait).toEqual({
+		first: { taken: 3, upSeconds: 280, perMinuteBp: 4742 },
+		later: { taken: 5, upSeconds: 300, perMinuteBp: 6321 },
+	});
+});
+
+test("K35 dragon waits are zero without a dragon taken", () => {
+	expect(aggregate([]).bands.k35.dragonWait).toEqual({
+		first: { taken: 0, upSeconds: 0, perMinuteBp: 0 },
+		later: { taken: 0, upSeconds: 0, perMinuteBp: 0 },
+	});
 });
 
 test("K35 is the same whatever the order of the games", () => {
@@ -867,6 +1030,190 @@ test("the schema rejects per-game data and unknown fields", () => {
 	expect(() => realTimelinesSchema.parse({ ...file, perGame: [] })).toThrow();
 });
 
+test("the pro order and spacing of a fight's deaths, from 14:00 (#1467)", () => {
+	const red = (pid: number) => pid + 5;
+	const games = [
+		game({
+			deaths: [
+				// Before 14:00: not counted.
+				[600, red(1)],
+				[605, 1],
+				[606, red(2)],
+				// 15:00: red loses 2, blue 1, blue's first: the winner's deaths first.
+				[900, 1],
+				[904, red(1)],
+				[910, red(3)],
+				// 20:00: red loses 3 around blue's death: interleaved.
+				[1200, red(2)],
+				[1200, 2],
+				[1215, red(4)],
+				[1220, red(5)],
+				// 25:00: red loses 2 and then blue 1: the winner's deaths last.
+				[1500, red(1)],
+				[1501, red(2)],
+				[1503, 3],
+				// 30:00: an even fight and a clean one: no order, but their gaps count.
+				[1800, 4],
+				[1802, red(4)],
+				[2100, red(3)],
+				[2107, red(4)],
+			],
+		}),
+	];
+	const plays = proPlays(games);
+	// By how many the loser lost (2, 3, 4 or more): first, interleaved, last.
+	expect(plays.deathOrder).toEqual([
+		[1, 0, 1],
+		[0, 1, 0],
+		[0, 0, 0],
+	]);
+	// Seconds between one death and the next in the fights (0 to 15).
+	const gaps = Array.from({ length: 16 }, () => 0);
+	for (const gap of [4, 6, 0, 15, 5, 1, 2, 2, 7])
+		gaps[gap] = (gaps[gap] ?? 0) + 1;
+	expect(plays.deathGaps).toEqual(gaps);
+});
+
+test("the pro fights of two or more deaths, those all in a lane, and the seconds played, by phase (#1465)", () => {
+	const plays = proPlays([
+		game({
+			end: 2000,
+			// The fight before 14:00 is all in the top lane.
+			kills: [
+				[600, 1, 7, [], 1000, 8000, 0],
+				[605, 7, 1, [], 1000, 8100, 0],
+			],
+			deaths: [
+				// Before 2:00: not counted.
+				[100, 1],
+				[105, 6],
+				// From 2:00 to 14:00.
+				[600, 1],
+				[605, 7],
+				// From 14:00 to 25:00; a lone death is no fight.
+				[900, 2],
+				[903, 8],
+				[1000, 3],
+				// From 25:00.
+				[1600, 4],
+				[1601, 9],
+			],
+		}),
+	]);
+	expect(plays.fightRate).toEqual([
+		[1, 1, 720],
+		[1, 0, 660],
+		[1, 0, 500],
+	]);
+});
+
+test("each team's first inhibitor by players up, with and without the baron's buff (K19)", () => {
+	const plays = proPlays([
+		game({
+			end: 2100,
+			deaths: [[1895, 1]],
+			objectives: [
+				[1700, "baron", 100],
+				// Blue's first, with the buff, five against five.
+				[1800, "inhibitor", 100],
+				// Red's first, without it, five against four.
+				[1900, "inhibitor", 200],
+				// Blue's second: not counted.
+				[1950, "inhibitor", 100],
+			],
+		}),
+	]);
+	// More, even and fewer players up than the rival.
+	expect(plays.firstInhibitors).toEqual({
+		baron: [0, 1, 0],
+		other: [1, 0, 0],
+	});
+});
+
+test("each team's first inhibitor by minute from 20:00 to 29:59, and the seconds played in each (K19)", () => {
+	const plays = proPlays([
+		game({
+			end: 1290,
+			objectives: [
+				// Blue's first at 20:30; its second is not counted.
+				[1230, "inhibitor", 100],
+				[1250, "inhibitor", 100],
+			],
+		}),
+		game({
+			end: 1900,
+			// Red's first at 26:40.
+			objectives: [[1600, "inhibitor", 200]],
+		}),
+	]);
+	expect(plays.firstInhibitorMinutes).toEqual({
+		taken: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+		// The first game ends 30 s into minute 21; the second plays them all.
+		seconds: [120, 90, 60, 60, 60, 60, 60, 60, 60, 60],
+	});
+});
+
+test("the published pro plays are deterministic, small and validate (#1396)", () => {
+	const file = {
+		provenance: {
+			source: "Leaguepedia",
+			domain: "lol.fandom.com",
+			licence: "CC BY-SA 3.0",
+			attribution: "x",
+			season: 2026,
+		},
+		games: { LCK: 1 },
+		...proPlays([game({ deaths: [[50, 7]] })]),
+	} as const;
+	const a = serializeTimelines(file);
+	expect(serializeTimelines(file)).toBe(a);
+	expect(a.length).toBeLessThan(6_000);
+	expect(realProPlaysSchema.parse(JSON.parse(a))).toEqual(file);
+});
+
+test("the real pro plays file validates, comes from the same games as timelines.json and stays small (#1396)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-plays.json");
+	const plays = realProPlaysSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(plays.provenance).toEqual(timelines.provenance);
+	expect(plays.games).toEqual(timelines.games);
+	// 6,000 since #1467, approved by the user on 11-12: the order and spacing
+	// of fight deaths did not fit in 4,000 with their full names.
+	expect(text.length).toBeLessThan(6_000);
+	// Every converted K20 fight has its delay.
+	expect(
+		plays.conversionDelays.map((delays) =>
+			delays.reduce((sum, n) => sum + n, 0),
+		),
+	).toEqual(timelines.bands.k20.map(({ converted }) => converted));
+	// Every pick, fight kill and gank kill with a killer counts once.
+	const sum = (counts: Record<string, number>) =>
+		Object.values(counts).reduce((all, value) => all + value, 0);
+	expect(sum(plays.killers.hunt)).toBeGreaterThan(0);
+	// Fights from 14:00, about 9 per game: for every number the loser
+	// loses, the most common fight is clean (the winner loses nobody).
+	const moments = plays.trades.flat().reduce((all, n) => all + n, 0);
+	expect(moments).toBeGreaterThan(5 * timelines.bands.k38.games);
+	for (const row of plays.trades) expect(row[0]).toBe(Math.max(...row));
+	// #1467: as many gaps as deaths after the first of each fight, and the
+	// winner's deaths come between the loser's in most of the bigger fights.
+	expect(plays.deathGaps.reduce((all, n) => all + n, 0)).toBeGreaterThan(
+		moments,
+	);
+	const [, three = [], four = []] = plays.deathOrder;
+	for (const row of [three, four]) expect(row[1]).toBe(Math.max(...row));
+	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
+		sum(timelines.variety.single.from14Roles),
+	);
+});
+
 test("the real file in the repo validates and covers the five leagues without LPL", async () => {
 	const text = await readFile(
 		new URL("../../packages/core/content/real/timelines.json", import.meta.url),
@@ -894,6 +1241,15 @@ test("the real file in the repo validates and covers the five leagues without LP
 		file.bands.k38.fewer.games,
 	);
 	expect(text.length).toBeLessThan(14_000);
+	// Plan 45 (#1394): every game counts, and the picks' zones are a subset of their roles.
+	expect(file.variety.moments.all.games).toBe(total);
+	expect(file.variety.grubs.games).toBe(total);
+	expect(file.variety.ganks.per100).toBeGreaterThan(0);
+	const sum = (counts: Record<string, number>) =>
+		Object.values(counts).reduce((all, value) => all + value, 0);
+	expect(sum(file.variety.single.from14Zones)).toBeLessThanOrEqual(
+		sum(file.variety.single.from14Roles),
+	);
 	// Plan 39: K44 spans from minute 14 and 25, K45 the clean nexus lines
 	// and K46 every game by the loser's dead.
 	expect(file.bands.k44.map(({ from }) => from)).toEqual([14, 25]);
@@ -1015,7 +1371,22 @@ test("timelines are fetched once per page, politely, and cached reduced", async 
 	}
 });
 
-describe("a digest cached before the team gold (#1113)", () => {
+/** A cached digest of an older shape: `older` strips what it did not keep. */
+const olderDigests: [string, (digest: Partial<GameDigest>) => object][] = [
+	["the team gold (#1113)", ({ gold5, goldEnd, ...rest }) => rest],
+	["the player detail (D5, #1329)", ({ players, ...rest }) => rest],
+	["the kills (#1394)", ({ kills, ...rest }) => rest],
+	["the grubs (#1394)", ({ grubs, ...rest }) => rest],
+	["the turrets (#1394)", ({ turrets, ...rest }) => rest],
+	[
+		"the final CS of each participant (#1329, review)",
+		({ players, ...rest }) => {
+			const { csEnd, ...detail } = players ?? emptyPlayers();
+			return { ...rest, players: detail };
+		},
+	],
+];
+describe.each(olderDigests)("a digest cached before %s", (_, older) => {
 	const url = wikiUrl({
 		action: "query",
 		prop: "revisions",
@@ -1024,9 +1395,7 @@ describe("a digest cached before the team gold (#1113)", () => {
 		titles: "V5 data:A/Timeline",
 	});
 	const oldCache = async () => {
-		const old: Partial<GameDigest> = { ...game() };
-		delete old.gold5;
-		delete old.goldEnd;
+		const old = older(game());
 		await writeFile(
 			cacheFile(dir, url),
 			JSON.stringify({
@@ -1080,4 +1449,81 @@ describe("a digest cached before the team gold (#1113)", () => {
 		await acquireTimelines(client, 2026, "2026-11-26");
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
+});
+
+test("data:timelines writes last season's player and team stats of the six leagues, and the role reference (plan 42)", async () => {
+	const out = join(dir, "real");
+	await (await import("node:fs/promises")).mkdir(out);
+	const lines = (["top", "jungle", "mid", "bot", "support"] as const).flatMap(
+		(role) => [
+			line(`A-${role}`, { role, team: "Alpha" }),
+			line(`B-${role}`, { role, team: "Beta" }),
+		],
+	);
+	for (const { id } of leagues)
+		await writeFile(
+			join(out, `${id.toLowerCase()}.json`),
+			JSON.stringify(
+				snapshot([{ ...snapshotGame(0, lines), id: `${id} Game` }], id),
+			),
+		);
+	// Every scoreboard line has 220 CS: the last frame says the same.
+	const raw = laneTimeline(20);
+	for (const frame of Object.values(raw.frames.at(-1)?.participantFrames ?? {}))
+		Object.assign(frame, { minionsKilled: 200, jungleMinionsKilled: 20 });
+	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+		const url = new URL(String(input));
+		if (url.searchParams.get("action") === "cargoquery")
+			return Response.json({
+				cargoquery: [
+					{
+						title: {
+							League: "LoL Champions Korea",
+							Page: "V5 data:A/Timeline",
+							Game: "LCK Game",
+						},
+					},
+				],
+			});
+		return Response.json({
+			query: {
+				pages: {
+					"1": {
+						revisions: [{ slots: { main: { "*": JSON.stringify(raw) } } }],
+					},
+				},
+			},
+		});
+	});
+	const client = new Client({
+		cacheDir: join(dir, "cache"),
+		fetch,
+		sleep: async () => {},
+	});
+	const result = await writeTimelines(
+		{ outputDir: out, cacheDir: join(dir, "cache") },
+		2026,
+		"2026-11-26",
+		client,
+	);
+	const read = async (name: string) =>
+		JSON.parse(await readFile(join(out, name), "utf8"));
+	const players = await read("player-stats.json");
+	const teams = await read("team-stats.json");
+	expect(players.provenance).toMatchObject({
+		source: "Leaguepedia",
+		season: 2026,
+	});
+	// Ten players in each of the six leagues; only LCK's game has a timeline.
+	expect(players.players).toHaveLength(60);
+	const detailed = (league: string) =>
+		players.players
+			.filter((row: { league: string }) => row.league === league)
+			.every((row: { detailedGames: number }) => row.detailedGames === 1);
+	expect([detailed("LCK"), detailed("LPL")]).toEqual([true, false]);
+	expect(teams.teams).toHaveLength(12);
+	const timelines = realTimelinesSchema.parse(await read("timelines.json"));
+	expect(timelines.roles?.mid.games).toBe(2);
+	// The run reports the timeline sides that CS re-mapped or dropped (I2).
+	expect(result.oddities).toEqual({ remapped: 0, dropped: 0 });
 });

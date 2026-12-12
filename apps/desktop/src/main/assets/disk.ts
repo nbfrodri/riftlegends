@@ -129,9 +129,12 @@ export async function matches(
 	);
 }
 
-export async function writeJson(path: string, value: unknown): Promise<Digest> {
+export function writeJson(path: string, value: unknown): Promise<Digest> {
+	return writeBytes(path, Buffer.from(JSON.stringify(value)));
+}
+
+export async function writeBytes(path: string, bytes: Buffer): Promise<Digest> {
 	const temporary = `${path}.tmp`;
-	const bytes = Buffer.from(JSON.stringify(value));
 	await rm(temporary, { force: true });
 	const handle = await open(temporary, "wx");
 	try {

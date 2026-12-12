@@ -20,6 +20,19 @@ export const PARTICIPATION: Record<Role, readonly [number, number, number]> = {
 };
 
 /**
+ * Pro mean share of a team's deaths by role, in % (plan 08, K6, #410):
+ * Leaguepedia, the 4,756 teams of 2026 of the rating anchors, over the teams
+ * with at least one death.
+ */
+export const DEATH_SHARE: Record<Role, number> = {
+	top: 20.25,
+	jungle: 21.28,
+	mid: 18.68,
+	bot: 18.43,
+	support: 21.35,
+};
+
+/**
  * Pro change of each role's damage share between games of 34 min or more and
  * games under 28 min, in pp (plan 08, #326): Leaguepedia, 1,652 and 896 teams.
  */
@@ -29,6 +42,19 @@ export const DAMAGE_BY_LENGTH: Record<Role, number> = {
 	mid: -0.3,
 	bot: 4.08,
 	support: -1.45,
+};
+
+/**
+ * Pro damage to champions per minute by role (plan 08, K47, #1132):
+ * Leaguepedia, the 4,756 lines per role of six leagues in 2026,
+ * `damageToChampions × 60 / lengthSeconds`. [P10, P50, P90].
+ */
+export const PRO_DPM: Record<Role, readonly [number, number, number]> = {
+	top: [347, 590, 876],
+	jungle: [248, 428, 686],
+	mid: [410, 640, 935],
+	bot: [454, 732, 1104],
+	support: [112, 195, 334],
 };
 
 /**
@@ -65,3 +91,16 @@ export const K20_MARGIN2_SPANS = [
 	[30, 76.4],
 	[35, 72.4],
 ] as const;
+
+/**
+ * Blue's edge in each pit's objectives, in pp (plan 08, K43, #363):
+ * Leaguepedia `ScoreboardGames`, 2,396 games of 2026 in the six leagues. Half
+ * the gap of the winner's share of them when blue wins and when red wins, so
+ * the stronger team's choice of side cancels out. Negative favours red.
+ */
+export const PIT_SIDE_PRO = {
+	grub: 13.2,
+	dragon: -5.2,
+	herald: 12.5,
+	baron: 0.4,
+} as const;
