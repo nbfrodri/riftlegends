@@ -240,7 +240,10 @@ function Player({
 					size="size-(--photo)"
 				/>
 			</span>
-			<CooldownSweep fraction={dead ? respawnFraction : undefined} />
+			<CooldownSweep
+				fraction={dead ? respawnFraction : undefined}
+				shade="bg-text/30"
+			/>
 			{ult && (
 				<UltBadge
 					timer={ult}
