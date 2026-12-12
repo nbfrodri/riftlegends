@@ -137,11 +137,18 @@ describe("the attacker's jungler in a dive (E4, user 12-12)", () => {
 		expect(share).toBeLessThan(7_600);
 	});
 
-	it("never helps before 14:00, nor in a dive the defender wins", () => {
-		const early8 = wonAt(8, 4000);
-		expect(early8.length).toBeGreaterThan(100);
-		for (const { e, jungler } of early8)
-			for (const k of e.kills) expect(k.assists).not.toContain(jungler);
+	it("assists in about one in eight won dives before 14:00, as the pros' dive kills off a gank", () => {
+		const won = wonAt(8, 20_000);
+		const helped = won.filter(({ e, jungler }) =>
+			e.kills.some((k) => k.assists.includes(jungler)),
+		).length;
+		expect(won.length).toBeGreaterThan(400);
+		const share = (helped * 10_000) / won.length;
+		expect(share).toBeGreaterThan(700);
+		expect(share).toBeLessThan(1_800);
+	});
+
+	it("never helps in a dive the defender wins", () => {
 		const state = early({ minute: 20 });
 		for (const e of resolveAll(state, 4000).filter(
 			(e) => e.side !== e.initiator,
