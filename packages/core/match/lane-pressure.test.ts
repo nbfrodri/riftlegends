@@ -350,8 +350,11 @@ describe("N16 · the breakdown names it", () => {
 		expect(
 			early.some((e) => e.causes.some((c) => c.key === "lanePressure")),
 		).toBe(true);
+		// From 14:00 only a siege and the pit next to its lane count it (plan
+		// 45, E3).
+		const sieges = new Set(["siege", "dragon", "elder", "herald", "baron"]);
 		for (const event of events.filter(
-			(e) => e.kind === "lane" || e.minute >= 14,
+			(e) => e.kind === "lane" || (e.minute >= 14 && !sieges.has(e.kind)),
 		)) {
 			expect(event.causes.map((c) => c.key)).not.toContain("lanePressure");
 		}

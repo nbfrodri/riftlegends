@@ -6,6 +6,7 @@ import { attribute } from "../attribution/attribute";
 import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { laneGold } from "../lane-pressure";
+import { PLATE_GOLD, platesLeft } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { type Calendar, VARIABLE } from "../schedule";
@@ -16,11 +17,6 @@ import { edge, outcome } from "./edge";
 type Lane = "top" | "mid" | "bot";
 
 const GANK_LANES = ["top", "mid", "bot"] as const;
-/** Gold of the lane's pressure each plate stands for (plan 45, E1). */
-const PLATE_GOLD = 120;
-/** Plates of each lane tower, and the towers that have them (26.01). */
-const PLATES = 5;
-const TOWERS_WITH_PLATES = 3;
 /**
  * Chance, per 10,000, that a won lane contest ends in a kill: the calendar's.
  * In a duel it moves with the winner's kind, as often as the pros of that kind
@@ -38,8 +34,7 @@ const soloKill = (state: MatchState, winner: Side, lane: Lane, base: number) =>
  */
 function plates(state: MatchState, winner: Side, lane: Lane, gold: number) {
 	const lost = state[other(winner)];
-	if (lost.towers[lane] >= TOWERS_WITH_PLATES) return 0;
-	const left = PLATES - lost.plates[lane];
+	const left = platesLeft(lost.towers, lost.plates, lane);
 	const earned = idiv(gold, PLATE_GOLD);
 	return earned < left ? earned : left;
 }
