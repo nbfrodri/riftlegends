@@ -258,7 +258,10 @@ describe("late dives take laner hunts (E4, user 12-12)", () => {
 		let dropped = 0;
 		plain.forEach((events, seed) => {
 			const hunt = events[0];
-			if (!hunt) return expect(fewer[seed]).toEqual([]);
+			if (!hunt) {
+				expect(fewer[seed]).toEqual([]);
+				return;
+			}
 			const isJungler = hunt.kills[0]?.killer === jungler(seed, hunt.side);
 			if (isJungler) junglers++;
 			else laners++;
