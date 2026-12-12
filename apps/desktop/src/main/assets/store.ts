@@ -220,9 +220,9 @@ async function removeAllBut(folder: string, keep: readonly string[]) {
 
 /**
  * Downloads again the optional files of the active version that failed
- * verification (#1360). One the server no longer has leaves the manifest, as
- * in a first download; without network nothing changes and the next sync
- * tries again.
+ * verification (#1360), with the rules of a first download: one the server no
+ * longer has (404) leaves the manifest; any other failure is thrown before the
+ * manifest changes, so the next sync tries again.
  */
 async function repairOptional(
 	target: string,
@@ -248,18 +248,21 @@ async function repairOptional(
 				] as const
 			).filter(([file]) => damaged.has(file));
 			if (!art.length) continue;
-			const json = await downloadChampionData(
-				target,
-				version,
-				champion,
-				transport,
-			);
+			const data = championDataFile(version, champion);
+			const json =
+				(await downloadFile(target, data, transport).catch(missing)) &&
+				(await readJson(
+					await cachePath(target, data.path),
+					maxChampionDataBytes,
+				));
 			for (const [file, artFile] of art) {
-				const digest = await downloadOptional(
-					target,
-					artFile(version, champion, json),
-					transport,
-				);
+				const source = artFile(version, champion, json);
+				// The R icon is lenient, as when it is first downloaded (#1183).
+				const digest =
+					file === ultPath(champion)
+						? await downloadOptional(target, source, transport)
+						: source &&
+							(await downloadFile(target, source, transport).catch(missing));
 				if (digest) files[file] = digest;
 			}
 		}
@@ -281,26 +284,6 @@ async function repairOptional(
 	}
 	await writeJson(path, { ...manifest, files });
 	await syncDirectory(target);
-}
-
-/** A champion's game data; undefined when it is missing or unreadable. */
-async function downloadChampionData(
-	stageRoot: string,
-	version: string,
-	champion: Pick<LocalizedChampionAsset, "id" | "key">,
-	transport: AssetTransport,
-): Promise<unknown> {
-	const data = championDataFile(version, champion);
-	try {
-		await downloadFile(stageRoot, data, transport);
-	} catch (error) {
-		if (error instanceof NetworkUnavailable) throw error;
-		return undefined;
-	}
-	return readJson(
-		await cachePath(stageRoot, data.path),
-		maxChampionDataBytes,
-	).catch(() => undefined);
 }
 
 export async function prepareVersion(
@@ -496,6 +479,12 @@ async function addUltimates(
 	await syncDirectory(target);
 }
 
+/** A 404 means the server has no such file; any other failure is thrown. */
+function missing(error: unknown): undefined {
+	if (error instanceof AssetHttpError && error.status === 404) return undefined;
+	throw error;
+}
+
 /** An image the UI can do without: missing or unverifiable, it is skipped. */
 async function downloadOptional(
 	stageRoot: string,
@@ -525,11 +514,6 @@ async function downloadArt(
 	splash?: Digest | undefined;
 	ult?: Digest | undefined;
 }> {
-	const missing = (error: unknown) => {
-		if (error instanceof AssetHttpError && error.status === 404)
-			return undefined;
-		throw error;
-	};
 	const data = championDataFile(version, champion);
 	if (!(await downloadFile(stageRoot, data, transport).catch(missing)))
 		return {};

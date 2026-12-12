@@ -1,8 +1,9 @@
+import { writeFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 import { createAssetCache } from "./cache";
 import { networkError, useCacheFixture } from "./cache-test-kit";
 
-const disk = vi.hoisted(() => ({ code: "" }));
+const disk = vi.hoisted(() => ({ code: "", flags: ["w", "wx"] }));
 vi.mock("node:fs/promises", async (original) => {
 	const fs = await original<typeof import("node:fs/promises")>();
 	return {
@@ -10,7 +11,7 @@ vi.mock("node:fs/promises", async (original) => {
 		// Every new file of the download fails like the disk would.
 		open: async (...args: Parameters<typeof fs.open>) => {
 			const [, flags] = args;
-			if (disk.code && (flags === "w" || flags === "wx"))
+			if (disk.code && typeof flags === "string" && disk.flags.includes(flags))
 				throw networkError(disk.code);
 			return fs.open(...args);
 		},
@@ -50,5 +51,30 @@ describe("a disk that refuses the download (#1364)", () => {
 		const status = await t.create().sync(true);
 		expect(status.state).toBe("error");
 		expect(status).not.toHaveProperty("disk");
+	});
+
+	it("a full disk while repairing a damaged tile reports disk-full and keeps it listed", async () => {
+		const create = () =>
+			createAssetCache(t.profile, { transport: t.transport, sounds: [] });
+		await create().sync();
+		await writeFile(t.source(t.version, "tiles/Ahri.jpg"), "damaged");
+		// Only the downloaded file fails: the manifest could still be written.
+		Object.assign(disk, { code: "ENOSPC", flags: ["w"] });
+		try {
+			expect(await create().sync()).toMatchObject({
+				state: "error",
+				disk: "disk-full",
+			});
+		} finally {
+			Object.assign(disk, { code: "", flags: ["w", "wx"] });
+		}
+		t.override = async () => {
+			throw networkError("ENETUNREACH");
+		};
+		expect(await create().sync(true)).toEqual({
+			state: "ready",
+			version: t.version,
+			incomplete: true,
+		});
 	});
 });

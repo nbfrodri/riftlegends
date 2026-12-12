@@ -76,4 +76,28 @@ describe("optional catalog file recovery", () => {
 			version: t.version,
 		});
 	});
+
+	it.each([
+		["tile", tile],
+		["champion data", championData],
+	])(
+		"online, a damaged tile whose %s the server answers with 500 stays listed and is retried",
+		async (_name, failing) => {
+			await create().sync();
+			const local = t.source(t.version, "tiles/Ahri.jpg");
+			const original = await readFile(local);
+			await writeFile(local, "damaged");
+			t.override = async (url) =>
+				url.pathname === failing ? response("", 500) : undefined;
+			expect(await create().sync()).toMatchObject({ state: "error" });
+			t.override = undefined;
+			t.requests = [];
+			expect(await create().sync()).toEqual({
+				state: "ready",
+				version: t.version,
+			});
+			expect(t.requests.map(({ url }) => url.pathname)).toContain(tile);
+			expect(await readFile(local)).toEqual(original);
+		},
+	);
 });
