@@ -24,16 +24,22 @@ import {
 // objective (stream 41), and give their lane priority over the pit next to
 // it for the rest of the next minute.
 
-const games = lazy(() =>
-	Array.from({ length: 120 }, (_, seed) => ({
-		seed,
-		...playMatch(matchSetup({ seed }), MATCH_CONTESTS),
-	})),
+// 120 games in four parts of 30, each played by its own test: one test of
+// 120 took 3.4 s idle and went past 5 s with the CPU busy.
+const PARTS = [0, 1, 2, 3];
+const parts = PARTS.map((part) =>
+	lazy(() =>
+		Array.from({ length: 30 }, (_, index) => {
+			const seed = part * 30 + index;
+			return { seed, ...playMatch(matchSetup({ seed }), MATCH_CONTESTS) };
+		}),
+	),
 );
+const games = () => parts.flatMap((part) => part());
 const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
 
-it("plays the sample games", () => {
-	expect(games()).toHaveLength(120);
+it.each(PARTS)("plays the sample games (part %i)", (part) => {
+	expect(parts[part]?.()).toHaveLength(30);
 });
 
 describe("V13 · sieges", () => {

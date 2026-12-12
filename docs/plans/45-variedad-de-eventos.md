@@ -430,6 +430,14 @@ Medida local (pool real, semillas 0–999, `SIM_VERSION` 48 → paso E3):
 
 **Cuota de bajas del jungla P90, pool control, en 4.000 partidas (aprobado por el usuario, 12-12).** Con E3 cae en un escalón: 35,29 % en 1.000 partidas (7,57 pp del pro, límite 7,5) frente a 36,00 % en 4.000 (6,86 pp). Los asedios no bajan la cuota del jungla: su media pasa de 19,50 a 19,48 % en 4.000 partidas y sus bajas por tipo de jugada no cambian. Se mide en 4.000 partidas, como la P10 del jungla y la P90 del mid.
 
+**Otras bandas de la serie lenta con E3 (decisiones del usuario, 12-12).** Sin asedios (con placas), E3 da exactamente los números de la base: todo lo que cambia viene de los asedios.
+
+| Banda | Base (1.000 / 4.000) | E3 (1.000 / 4.000) | Qué se hace |
+| --- | --- | --- | --- |
+| K6–K7 cuota de bajas del jungla engage, campeones reales (límite 3,5 pp) | 3,35 / 2,42 | 3,55 / 2,49 | Escalón: se mide en 4.000 partidas |
+| K9 front-to-back sobre engage (banda 0–1,7 pp; pares) | 1,5 / 1,45 | 1,9 / 1,43 | Escalón: se mide en 4.000 pares |
+| K4 partidas 3.000 abajo en el minuto 20, de 4.500 (mínimo 1.500) | 1.620 | 1.405 | Real (los asedios reparten el oro): 4.900 partidas; la tasa, 26,1 % en las dos |
+
 K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por tramo queda solo en el informe, sin banda (decisión del usuario, 11-12):** con ±5 por tramo falla el 20–25 (+6,4), porque las torres del sim caen antes que las pro entre el 15 y el 25 y sus placas caen con ellas. Hay menos asedios que en el pro por lo mismo, y porque las placas de la línea dejan muchas torres exteriores con una sola antes del 14:00.
 
 **Ganks variables (E1).** Cada minuto del 3 al 14, el flujo 49 decide si hay gank y en qué línea, con una probabilidad base que da la media pro de E0 y se mueve con Escaramuzas y Presión de línea del jungla y el ritmo del plan. Si hay gank, su disputa tira de su flujo de siempre (4).

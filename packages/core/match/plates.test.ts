@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { lazy } from "../test/lazy";
 import { structureEvent } from "./contests/structures";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
@@ -52,42 +51,44 @@ describe("V10 · a lane tower falls with the plates it has left", () => {
 	});
 });
 
-const games = lazy(() =>
-	Array.from({ length: 60 }, (_, seed) =>
-		playMatch(matchSetup({ seed }), MATCH_CONTESTS),
-	),
-);
+// 60 games in four parts of 15, each in its own test: one test of 60 took
+// 2.6 s idle and went past 5 s with the CPU busy.
+const PART = 15;
 
 describe("V10 · plates over whole games", () => {
-	it("every lane tower that falls has lost its five plates, and no tower loses more", () => {
-		let towers = 0;
-		for (const [seed, { events }] of games().entries()) {
-			let state = createMatch(matchSetup({ seed }));
-			// A push takes its lanes at once, so a tower may fall later in the
-			// minute than a siege of the next one: count by tier. A lane contest
-			// takes plates of the loser's standing tower.
-			const taken = new Map<string, number>();
-			for (const e of events) {
-				const lane = e.zone.slice("lane-".length) as Lane;
-				const plates = e.plates?.[e.side] ?? 0;
-				const tier =
-					e.kind === "lane"
-						? state[e.side === "blue" ? "red" : "blue"].towers[lane] + 1
-						: e.tier;
-				const key = `${e.side}-${lane}-${tier}`;
-				if (plates > 0) {
-					expect(LANES).toContain(lane);
-					expect(tier).toBeLessThanOrEqual(3);
-					taken.set(key, (taken.get(key) ?? 0) + plates);
-					expect(taken.get(key)).toBeLessThanOrEqual(5);
+	it.each([0, 1, 2, 3])(
+		"every lane tower that falls has lost its five plates, and no tower loses more (part %i)",
+		(part) => {
+			let towers = 0;
+			for (let seed = part * PART; seed < (part + 1) * PART; seed++) {
+				const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
+				let state = createMatch(matchSetup({ seed }));
+				// A push takes its lanes at once, so a tower may fall later in the
+				// minute than a siege of the next one: count by tier. A lane contest
+				// takes plates of the loser's standing tower.
+				const taken = new Map<string, number>();
+				for (const e of events) {
+					const lane = e.zone.slice("lane-".length) as Lane;
+					const plates = e.plates?.[e.side] ?? 0;
+					const tier =
+						e.kind === "lane"
+							? state[e.side === "blue" ? "red" : "blue"].towers[lane] + 1
+							: e.tier;
+					const key = `${e.side}-${lane}-${tier}`;
+					if (plates > 0) {
+						expect(LANES).toContain(lane);
+						expect(tier).toBeLessThanOrEqual(3);
+						taken.set(key, (taken.get(key) ?? 0) + plates);
+						expect(taken.get(key)).toBeLessThanOrEqual(5);
+					}
+					if (e.kind === "tower" && e.tier !== undefined && e.tier <= 3) {
+						towers++;
+						expect(taken.get(key)).toBe(5);
+					}
+					state = applyEvents({ ...state, minute: e.minute }, [e]);
 				}
-				if (e.kind === "tower" && e.tier !== undefined && e.tier <= 3) {
-					towers++;
-					expect(taken.get(key)).toBe(5);
-				}
-				state = applyEvents({ ...state, minute: e.minute }, [e]);
 			}
-		}
-		expect(towers).toBeGreaterThan(300);
-	});
+			expect(towers).toBeGreaterThan(75);
+		},
+	);
 });
