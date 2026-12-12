@@ -93,6 +93,8 @@ const zeroTimeline = {
 	soloKills: 0,
 	firstBloodKills: 0,
 	firstBloodAssists: 0,
+	wardGames: 0,
+	wardSeconds: 0,
 	wardsPlaced: 0,
 	wardsCleared: 0,
 	controlWards: 0,
@@ -139,6 +141,9 @@ test("D6: a player's sums add up the scoreboard lines and the timeline of each g
 		teamDamageTaken: 150_000,
 		soloKills: 1,
 		firstBloodKills: 1,
+		// A pro timeline always records the wards.
+		wardGames: 1,
+		wardSeconds: 1800,
 		wardsPlaced: 10,
 		wardsCleared: 4,
 		controlWards: 2,
