@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { networkError, useCacheFixture } from "./cache-test-kit";
 import { serveAsset } from "./protocol";
 
-const cut = vi.hoisted(() => ({ target: "", step: 0, after: 0 }));
+const cut = vi.hoisted(() => ({
+	target: "",
+	step: 0,
+	after: 0,
+	busy: "",
+	rms: 0,
+}));
 vi.mock("node:fs/promises", async (original) => {
 	const fs = await original<typeof import("node:fs/promises")>();
 	function step(path: unknown) {
@@ -17,6 +23,9 @@ vi.mock("node:fs/promises", async (original) => {
 	return {
 		...fs,
 		rm: async (...args: Parameters<typeof fs.rm>) => {
+			// The second delete of `busy`, the old copy once the new one is in
+			// place, fails like a file another program holds on Windows.
+			if (args[0] === cut.busy && ++cut.rms === 2) throw networkError("EBUSY");
 			await fs.rm(...args);
 			step(args[0]);
 		},
@@ -87,5 +96,23 @@ describe("replacing the active catalog", () => {
 			"16.24",
 			"current.json",
 		]);
+	});
+
+	it("an old copy that cannot be deleted yet still ends the replacement ready", async () => {
+		await t.create().sync();
+		const path = t.source(t.version, "manifest.json");
+		const manifest = JSON.parse(await readFile(path, "utf8"));
+		delete manifest.tiles;
+		await writeFile(path, JSON.stringify(manifest));
+		Object.assign(cut, { busy: t.source(`${t.version}.previous`), rms: 0 });
+		try {
+			expect(await t.create().sync()).toEqual({
+				state: "ready",
+				version: t.version,
+			});
+		} finally {
+			cut.busy = "";
+		}
+		expect(cut.rms).toBe(2);
 	});
 });

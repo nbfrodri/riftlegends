@@ -400,7 +400,9 @@ export async function prepareVersion(
 	}
 	await rename(stageRoot, target);
 	await syncDirectory(root);
-	await rm(previous, { recursive: true, force: true });
+	// The new version is in place: an old copy still held open (EBUSY on
+	// Windows) is left for pruneVersions.
+	await rm(previous, { recursive: true, force: true }).catch(() => undefined);
 	return verified.catalog;
 }
 
