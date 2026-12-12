@@ -104,9 +104,11 @@ describe("judgeRounds", () => {
 		});
 		fc.assert(
 			fc.property(
-				fc.integer({ min: 1, max: 3 }).chain((pairs) =>
-					fc.array(fitting, { minLength: 2 * pairs, maxLength: 2 * pairs }),
-				),
+				fc
+					.integer({ min: 1, max: 3 })
+					.chain((pairs) =>
+						fc.array(fitting, { minLength: 2 * pairs, maxLength: 2 * pairs }),
+					),
 				anything,
 				fc.nat(),
 				(fit, slow, at) => {
