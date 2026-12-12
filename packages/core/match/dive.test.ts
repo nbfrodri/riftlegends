@@ -77,12 +77,11 @@ describe("V14 · dives", () => {
 			);
 	});
 
-	it("never have the attacker's jungler in a kill", () => {
+	it("never have the attacker's jungler as killer or victim", () => {
 		for (const { e, state } of dives()) {
 			const jungler = state.context[e.initiator as Side].players.jungle;
 			for (const k of e.kills) {
 				expect(k.killer).not.toBe(jungler);
-				expect(k.assists).not.toContain(jungler);
 				expect(k.victim).not.toBe(jungler);
 			}
 		}
@@ -114,6 +113,44 @@ const resolveAll = (state: MatchState, seeds = 2000) =>
 			30,
 		),
 	).flat();
+
+describe("the attacker's jungler in a dive (E4, user 12-12)", () => {
+	/** The won dives of `seeds` seeds at `minute`, with the attacker's jungler. */
+	const wonAt = (minute: number, seeds: number) => {
+		const state = early({ minute });
+		return resolveAll(state, seeds)
+			.filter((e) => e.side === e.initiator)
+			.map((e) => ({
+				e,
+				jungler: state.context[e.initiator as Side].players.jungle,
+			}));
+	};
+
+	it("assists in about two thirds of the won dives from 14:00, as the pros' dive kills outside a fight", () => {
+		const won = wonAt(20, 20_000);
+		const helped = won.filter(({ e, jungler }) =>
+			e.kills.some((k) => k.assists.includes(jungler)),
+		).length;
+		expect(won.length).toBeGreaterThan(100);
+		const share = (helped * 10_000) / won.length;
+		expect(share).toBeGreaterThan(5_800);
+		expect(share).toBeLessThan(7_600);
+	});
+
+	it("never helps before 14:00, nor in a dive the defender wins", () => {
+		const early8 = wonAt(8, 4000);
+		expect(early8.length).toBeGreaterThan(100);
+		for (const { e, jungler } of early8)
+			for (const k of e.kills) expect(k.assists).not.toContain(jungler);
+		const state = early({ minute: 20 });
+		for (const e of resolveAll(state, 4000).filter(
+			(e) => e.side !== e.initiator,
+		)) {
+			const jungler = state.context[e.initiator as Side].players.jungle;
+			for (const k of e.kills) expect(k.assists).not.toContain(jungler);
+		}
+	});
+});
 
 describe("V14 · nothing to dive", () => {
 	it("with no outer or inner tower up there is no dive", () => {
