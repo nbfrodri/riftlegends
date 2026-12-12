@@ -74,9 +74,9 @@
 ### Mutación
 
 - El [workflow manual de mutación](../../.github/workflows/mutation.yml) ejecuta Stryker al cerrar cada fase sobre tres ámbitos (entrada `scope` para lanzar uno solo). En local se usa `pnpm mutation` para `packages/core` entero, `pnpm mutation stryker.persistence.config.mjs` para persistencia y `pnpm mutation stryker.core-host.config.mjs` para el host.
-- **El núcleo va en trozos (#1252):** con 17.230 mutantes en el primer intento de #1252 (antes de traer `main`; la tabla de abajo suma 17.674 válidos), un solo job no termina en las 6 h que da GitHub (en 5 h 40 min probó 2.790). `stryker.core-shards.json` lo reparte por directorios y letras en 21 jobs en paralelo; `CORE_SHARD=<nombre> pnpm mutation stryker.core-shard.config.mjs` lanza uno en local. La entrada `shards` del workflow relanza solo los trozos del núcleo que se nombren: con `scope=all` corren también persistencia y host; con `scope=persistence` o `core-host` no se usa. Un test de guarda (`mutation-shards.test.ts`) exige que cada fichero del núcleo esté en un solo trozo. No se excluye nada ni se activa `ignoreStatic`.
+- **El núcleo va en trozos (#1252):** con 17.230 mutantes en el primer intento de #1252 (antes de traer `main`; la tabla de abajo suma 17.674 válidos), un solo job no termina en las 6 h que da GitHub (en 5 h 40 min probó 2.790). `stryker.core-shards.json` lo reparte por directorios y letras en 23 jobs en paralelo; `CORE_SHARD=<nombre> pnpm mutation stryker.core-shard.config.mjs` lanza uno en local. La entrada `shards` del workflow relanza solo los trozos del núcleo que se nombren: con `scope=all` corren también persistencia y host; con `scope=persistence` o `core-host` no se usa. Un test de guarda (`mutation-shards.test.ts`) exige que cada fichero del núcleo esté en un solo trozo. No se excluye nada ni se activa `ignoreStatic`.
   - **El `break` es del núcleo entero, no de cada trozo:** el job «Mutation (core score)» suma los informes con `scripts/mutation-score.mjs` y falla por debajo del 70 % o si falta el informe de algún trozo (cancelado o fallido). Con `shards` solo informa, porque la suma es parcial.
-  - **El apoyo de la calibración va en `support`:** sus tests están fuera de la mutación, así que solo, sin ningún test, Stryker se para (`No tests were executed`). Dentro de `support` cuenta como sin cubrir.
+  - **El apoyo de la calibración tiene sus trozos** (`calibration` y `calibration-match`, #1420): en Stryker solo quedan fuera los dos tests Monte Carlo (`calibration.test.ts` y `pentakills.test.ts`); el resto de tests de calibración y los tests unitarios de su código de apoyo cuentan. Hasta el 11-12 iba dentro de `support` como sin cubrir.
   - **`ai` va en tres trozos** (`ai-a`, `ai-b`, `ai-components`): entero, a unos 2,4 mutantes por minuto, alcanzó el límite del job con 873 de 1.226 probados (hacían falta unas 8 h 15 min). Subir el límite no sirve: 6 h es el máximo de GitHub.
   - **Cada trozo de `match` va en dos** (desde el 11-12): tras traer `main`, los tests de la partida tardan más (la primera pasada de `match-a`, de 4 min 35 s a 7 min 04 s) y `match-a-e` alcanzó el límite con 675 de 711 mutantes. `match-a` ya tardaba 5 h 35 min y `match-c` 5 h 07 min.
 - **Umbral por ámbito:** `break` en 70 % y objetivo de 80 %. Los mutantes que sobreviven se revisan y se cubren o se justifican.
@@ -109,9 +109,23 @@
   | `competition-stage` | 92,25 % | 1.202 | 42 | 59 | 2 h 10 min |
   | `support` | **15,38 %** | 465 | 31 | 2.528 | 2 h 04 min |
 
-  Tras esta medida, los trozos de `match` se partieron en dos.
+  Tras esta medida, los trozos de `match` se partieron en dos. Medidos el 11-12 con el código de `main` de ese día ([run 48768799977](https://github.com/nbfrodri/riftlegends/actions/runs/48768799977)), todos caben con margen en las 6 h:
 
-  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420).
+  | Trozo | Puntuación | Detectados | Supervivientes | Sin cubrir | Duración |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | `match-a-economy` | 99,77 % | 440 | 1 | 0 | 2 h 00 min |
+  | `match-events` | 89,63 % | 242 | 28 | 0 | 1 h 33 min |
+  | `match-f-l` | 97,26 % | 320 | 6 | 3 | 1 h 33 min |
+  | `match-m-o` | 98,48 % | 388 | 4 | 2 | 1 h 33 min |
+  | `match-p` | 96,50 % | 635 | 12 | 11 | 3 h 05 min |
+  | `match-q-sp` | 97,54 % | 397 | 7 | 3 | 2 h 24 min |
+  | `match-st-z` | 99,72 % | 355 | 1 | 0 | 3 h 11 min |
+  | `match-contests-a-f` | 98,92 % | 639 | 1 | 6 | 2 h 54 min |
+  | `match-contests-g-z` | 99,64 % | 560 | 0 | 2 | 1 h 40 min |
+  | `match-identities` | 96,79 % | 302 | 9 | 1 | 2 h 03 min |
+  | `match-composition` | 96,64 % | 403 | 12 | 2 | 56 min |
+
+  `support` baja del 70 % solo por la calibración (2.334 mutantes sin cubrir); sin ella sacaba 91,36 %. Qué hacer con ella: [#1420](https://github.com/nbfrodri/riftlegends/issues/1420). Con sus tests (11-12, run [48781338468](https://github.com/nbfrodri/riftlegends/actions/runs/48781338468)): `calibration-match` pasa del 22,21 % (sin tests unitarios) al **74,50 %** `calibration` saca **91,39 %** y `support` sin la calibración, **90,96 %** (run [48779311958](https://github.com/nbfrodri/riftlegends/actions/runs/48779311958)). Los tres juntos: **80,13 %**.
 
 - **Cómo se midió el núcleo el 28-11 (#650):**
   - Cuentan los tests de la temporada y el torneo de `apps/desktop/src/core-host`, que son los que mueven el motor de competición. Antes sus 1.828 mutantes salían sin cubrir y la puntuación era del 63,86 %.
