@@ -117,6 +117,26 @@ export const realProPlaysSchema = z.strictObject({
 		taken: z.array(count).length(10),
 		seconds: z.array(count).length(10),
 	}),
+	/**
+	 * The sieges of plan 45, E3: a team's plates of one lane tower, each 30 s
+	 * or less after the last, from 14:00, that leave the tower up (the last
+	 * plate falls with the tower).
+	 */
+	sieges: z.strictObject({
+		/**
+		 * The sieges that start in each phase (from 14:00, 20:00, 25:00, 30:00
+		 * and 35:00) and the seconds a team's lane stood with a lane tower in it.
+		 */
+		rate: z.array(z.tuple([count, count])).length(5),
+		/** The sieges that took one, two, three and four or more plates. */
+		plates: z.array(count).length(4),
+		/**
+		 * The sieges followed within 90 s by the objective of a pit next to
+		 * their lane (dragon: bot and mid; baron and herald: top and mid), and
+		 * those of them the sieging team took.
+		 */
+		pokes: z.tuple([count, count]),
+	}),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;
