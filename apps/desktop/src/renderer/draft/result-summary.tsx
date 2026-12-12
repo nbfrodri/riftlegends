@@ -15,8 +15,8 @@ const sum = (game: GameResult, side: Side) =>
 		.reduce((total, line) => total + line.gold, 0);
 
 /**
- * The team summary of the broadcasts (#1080): each team's logo and name on its
- * side, a label with its icon in the middle and the two values face to face,
+ * The team summary of the broadcasts (#1080): each team's logo on its
+ * side (the name in its tooltip, #1202), a label with its icon in the middle and the two values face to face,
  * the higher one standing out in its side's colour.
  */
 const icons = { towers: "tower", dragons: "dragon", barons: "baron" } as const;
@@ -66,9 +66,10 @@ export function TeamSummary({
 			scope="col"
 			className={`px-1.5 py-0.5 text-center font-semibold ${side === "blue" ? "text-side-blue" : "text-side-red"}`}
 		>
-			<span className="flex items-center justify-center gap-2">
+			{/* Only the logo; the name is in its Caja tooltip and for screen readers (#1202 review). */}
+			<span className="flex items-center justify-center">
 				<ResultCrest team={game[side]} className="h-5 w-7" />
-				{teamName(options, game[side])}
+				<span className="sr-only">{teamName(options, game[side])}</span>
 			</span>
 		</th>
 	);

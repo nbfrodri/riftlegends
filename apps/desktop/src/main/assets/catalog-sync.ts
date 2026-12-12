@@ -74,9 +74,10 @@ export async function synchronizeCatalog({
 			if (startup) reportProgress({ completed: 0, total: 0, ...gate() });
 		}
 
-		// A cache made before the minimap (#1013) or the ultimate icons (#1183)
-		// only downloads those files; the app opens without waiting for them.
-		const minimapMissing = !!active && (!active.minimap || !active.ults);
+		// A cache made before the minimap (#1013), the ultimate icons (#1183) or
+		// their names (#1288) only downloads those; the app opens without them.
+		const minimapMissing =
+			!!active && (!active.minimap || !active.ults || !active.ultimateNames);
 		const candidates = await candidatePatches(transport);
 		// An incomplete cache is completed even if its patch is no longer offered.
 		if (

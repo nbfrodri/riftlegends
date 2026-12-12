@@ -209,11 +209,11 @@ describe("game result (U9)", () => {
 				within(row).getByRole("img", { name: name as string }),
 			).toBeTruthy();
 			expect(within(row).queryByText(name as string)).toBeNull();
-			expect(
-				within(row)
-					.getAllByRole("cell")
-					.map((c) => c.textContent),
-			).toEqual([
+			const cells = within(row).getAllByRole("cell");
+			const progress = cells.pop();
+			if (!progress || p.level === undefined || !p.items)
+				throw new Error("Missing final champion progression");
+			expect(cells.map((cell) => cell.textContent)).toEqual([
 				`${p.kills}/${p.deaths}/${p.assists}`,
 				grouped(cs),
 				(Math.round((cs * 600) / ended.duration) / 10).toFixed(1),
@@ -226,6 +226,14 @@ describe("game result (U9)", () => {
 				solo(p.player),
 				String(p.rating),
 			]);
+			const final = within(progress);
+			expect(final.getByText(`Lv. ${p.level}`)).toBeTruthy();
+			const inventory = final.getByRole("group", {
+				name: p.items.length ? "Items" : "No items",
+			});
+			expect(within(inventory).queryAllByRole("img")).toHaveLength(
+				p.items.length,
+			);
 		});
 	});
 

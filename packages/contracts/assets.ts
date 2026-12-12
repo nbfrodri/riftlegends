@@ -47,12 +47,29 @@ export const localizedChampionCatalogSchema = z
 	.max(maxAssetChampions)
 	.refine(uniqueChampions, "Duplicate champion identity");
 
+/** An ultimate's name in English and Spanish, from the game data (#1288). */
+// Shown as text: no control nor bidi characters that could reorder the line.
+const ultimateName = championName.refine(
+	(name) => !/[\p{Cc}\p{Cf}]/u.test(name),
+);
+export const championUltimateNamesSchema = z.strictObject({
+	es: ultimateName,
+	en: ultimateName,
+});
+
+/** The cached ultimate names by champion id (#1288), apart from the catalog. */
+export const championUltimatesFileSchema = z
+	.record(championAssetIdSchema, championUltimateNamesSchema)
+	.refine((names) => Object.keys(names).length <= maxAssetChampions);
+
 export const championCatalogSchema = z
 	.array(
 		z.strictObject({
 			...championAssetIdentity,
 			names: z.strictObject({ es: championName, en: championName }),
 			titles: z.strictObject({ es: championTitle, en: championTitle }),
+			/** The ultimate's name (#1288); absent when the game data lacks it. */
+			ultimates: championUltimateNamesSchema.optional(),
 		}),
 	)
 	.min(1)

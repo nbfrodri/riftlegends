@@ -1,4 +1,4 @@
-import type { MapSnapshot } from "@rift-legends/contracts";
+import type { ChampionCatalog, MapSnapshot } from "@rift-legends/contracts";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
@@ -13,12 +13,17 @@ const photos: Record<string, string> = {
 	"b-top": "rift-asset://photos/players/b-top.png",
 };
 /** Whether the official stat icons are cached; off by default (Lucide fallback). */
-const cache = vi.hoisted(() => ({ stats: false }));
+const cache = vi.hoisted(() => ({
+	stats: false,
+	/** The champion catalog of the cache: with it, the ultimates' names (#1288). */
+	champions: null as ChampionCatalog | null,
+}));
 vi.mock("../src/renderer/assets", async (original) => ({
 	...(await original<typeof import("../src/renderer/assets")>()),
 	usePlayerPhotoSrc: (id: string) => photos[id],
 	useAssetSrc: (source: string, path: string) =>
 		cache.stats ? `rift-asset://${source}/${path}` : undefined,
+	useOptionalAssets: () => cache.champions && { champions: cache.champions },
 }));
 vi.mock("../src/renderer/draft/session", async (original) => ({
 	...(await original<typeof import("../src/renderer/draft/session")>()),
@@ -28,6 +33,7 @@ vi.mock("../src/renderer/draft/session", async (original) => ({
 afterEach(() => {
 	cleanup();
 	cache.stats = false;
+	cache.champions = null;
 });
 
 const side = {
@@ -101,6 +107,147 @@ const parts = (cell: HTMLElement) =>
 	[...(cell.querySelector("[data-lane-player]")?.children ?? [])].map(
 		(part) => (part as HTMLElement).dataset.part,
 	);
+
+test("the current snapshot shows each player's level and items in purchase order", async () => {
+	const current: MapSnapshot = {
+		...snapshot,
+		players: snapshot.players.map((line) => {
+			if (line.player === "b-top")
+				return {
+					...line,
+					level: 18,
+					items: ["mage", "boots", "mage", "antiHeal", "mage", "armor"],
+				};
+			if (line.player === "r-top") return { ...line, level: 1, items: [] };
+			return line;
+		}),
+	};
+	await renderInLocale(
+		<FaceToFace
+			snapshot={current}
+			lineup={lineup}
+			names={{ blue: "Forge", red: "Shoal" }}
+		/>,
+	);
+
+	const [blueTop, blueJungle] = playerCells("blue");
+	const [redTop] = playerCells("red");
+	if (!blueTop || !redTop || !blueJungle) throw new Error("missing player");
+	const blue = within(blueTop);
+	const red = within(redTop);
+	const legacy = within(blueJungle);
+	const inventory = within(blue.getByRole("group", { name: "Items" }));
+	expect(
+		inventory
+			.getAllByRole("img")
+			.map((item) => item.getAttribute("aria-label")),
+	).toEqual(["Mage", "Boots", "Mage", "Anti-heal", "Mage", "Armor"]);
+	expect(red.getByRole("group", { name: "No items" })).toBeTruthy();
+	expect(legacy.queryByRole("group", { name: /items/i })).toBeNull();
+	expect(legacy.getByText("P1")).toBeTruthy();
+	// #1202 review (round 2): the level has its own column beside K/D/A on
+	// each side, mirrored, away from the portrait.
+	const table = screen.getByRole("table", { name: "Face to face" });
+	const headers = within(table)
+		.getAllByRole("columnheader")
+		.slice(-11)
+		.map((header) => header.textContent);
+	expect(headers).toEqual([
+		"Player",
+		"Lv",
+		"K/D/A",
+		"CS",
+		"Gold",
+		"Lane",
+		"Gold",
+		"CS",
+		"K/D/A",
+		"Lv",
+		"Player",
+	]);
+	expect(
+		within(table).getAllByRole("columnheader", { name: "Champion level" }),
+	).toHaveLength(2);
+	const cells = (cell: HTMLElement) => [
+		...(cell.closest("tr")?.querySelectorAll(":scope > th, :scope > td") ?? []),
+	];
+	const top = cells(blueTop);
+	expect(top).toHaveLength(11);
+	expect(top[1]?.textContent).toBe("18");
+	expect(top[1]?.className).toMatch(/\btabular-nums\b/);
+	expect(top[9]?.textContent).toBe("1");
+	expect(cells(blueJungle)[1]?.textContent).toBe("");
+	for (const player of [blueTop, redTop]) {
+		expect(player.querySelector("[data-level]")).toBeNull();
+		expect(within(player).queryByText(/^(Lv\. )?(18|1)$/)).toBeNull();
+	}
+	expect(table.querySelectorAll("colgroup col")).toHaveLength(11);
+});
+
+test("#1202: older logs without levels keep the face to face without the level column", async () => {
+	await render();
+	const table = screen.getByRole("table", { name: "Face to face" });
+	expect(
+		within(table).queryByRole("columnheader", { name: "Champion level" }),
+	).toBeNull();
+	expect(table.querySelectorAll("colgroup col")).toHaveLength(9);
+});
+
+test("#1202 review (round 2): the portrait keeps a 50 px floor at 1280x720, so the stacked spells stay 24 px", async () => {
+	await render();
+	const section = screen
+		.getByRole("table", { name: "Face to face" })
+		.closest("section");
+	expect(section?.className).toContain("[--photo:clamp(50px,6.1vh,94px)]");
+});
+
+test("#1202 review: the spell track is as wide as a timer, not an icon and a timer side by side", async () => {
+	await renderSpells();
+	const section = screen
+		.getByRole("table", { name: "Face to face" })
+		.closest("section");
+	expect(section?.className).toContain(
+		"[--spell-track:max(var(--spell),calc(var(--clock)*2.2))]",
+	);
+	for (const cell of playerCells("blue"))
+		expect(
+			cell.querySelector<HTMLElement>("[data-part=spells]")?.className,
+		).toMatch(/\bitems-center\b/);
+});
+
+test("#1202 review: the name block keeps 8 px from the spells and from the level", async () => {
+	await renderSpells();
+	for (const cell of [...playerCells("blue"), ...playerCells("red")])
+		expect(
+			cell.querySelector<HTMLElement>("[data-part=name]")?.className,
+		).toMatch(/\bpx-2\b/);
+});
+
+test("#1202 review: the two spells stacked are as tall as the photo, so they read as one block", async () => {
+	await renderSpells();
+	const section = screen
+		.getByRole("table", { name: "Face to face" })
+		.closest("section");
+	// Two icons and their 2 px gap make the photo's height.
+	expect(section?.className).toContain("[--spell:calc((var(--photo)-2px)/2)]");
+	for (const cell of playerCells("blue"))
+		expect(
+			cell.querySelector<HTMLElement>("[data-part=spells]")?.className,
+		).toMatch(/\bgap-0\.5\b/);
+});
+
+test("#1202 review: the champion is not named again under the player; its badge and the tooltip name it", async () => {
+	await render();
+	for (const [index, cell] of playerCells("blue").entries()) {
+		const name = cell.querySelector<HTMLElement>("[data-part=name]");
+		if (!name) throw new Error("missing name");
+		expect(within(name).queryByText(`Champ ${index}`)).toBeNull();
+		expect(name.dataset.tooltip).toBe(`Champ ${index}`);
+		expect(
+			within(cell).getByRole("img", { name: `Champ ${index}` }),
+		).toBeTruthy();
+	}
+});
 
 test("each lane player sits in fixed tracks: photo and champion at the outer edge, name next to them", async () => {
 	await render();
@@ -267,6 +414,31 @@ test("#509: stat headers give the icon room above its label, with even padding o
 		);
 		for (const cell of stats)
 			expect(cell.firstElementChild?.className).toMatch(/\bjustify-center\b/);
+	}
+});
+
+test("#1370 review: every column header sits on the bottom of its row with the same padding, so the labels share a baseline on both sides", async () => {
+	await renderInLocale(
+		<FaceToFace
+			snapshot={{
+				...snapshot,
+				players: snapshot.players.map((line) => ({ ...line, level: 6 })),
+			}}
+			lineup={lineup}
+			names={{ blue: "Forge", red: "Shoal" }}
+		/>,
+	);
+	const headers = [
+		...screen
+			.getByRole("table", { name: "Face to face" })
+			.querySelectorAll<HTMLElement>("thead th[scope=col]"),
+	];
+	// Player, Lv, K/D/A, CS, Gold on each side, and Lane.
+	expect(headers).toHaveLength(11);
+	for (const th of headers) {
+		// Important: the panel table centres every cell (`panelTable`).
+		expect(th.className).toMatch(/\balign-bottom!/);
+		expect(th.className).toMatch(/\bpy-1!/);
 	}
 });
 
@@ -518,15 +690,19 @@ test("#374: a spell on cooldown is dimmed with the time left over it in m:ss, in
 	const [flash, teleport] = spellIcons(playerCells("blue")[0] as HTMLElement);
 	const picture = flash?.querySelector<HTMLElement>("[data-dim]");
 	expect(picture?.className).toMatch(/\bgrayscale\b/);
-	expect(picture?.className).toMatch(/\bopacity-40\b/);
+	// Grey but solid, like the badge of a dead player's champion (#1202 review).
+	expect(picture?.className).not.toMatch(/\bopacity-/);
+	expect(picture?.className).toMatch(/\bbrightness-75\b/);
 	expect(picture?.className).toMatch(/\bmotion-reduce:transition-none\b/);
 	const countdown = flash?.querySelector<HTMLElement>("[data-cooldown]");
 	expect(countdown?.textContent).toBe("4:30");
 	expect(countdown?.getAttribute("aria-hidden")).toBe("true");
 	expect(countdown?.closest("[data-dim]")).toBeNull();
-	// Beside the icon, never over it (#1086).
-	expect(countdown?.className).not.toMatch(/\babsolute\b/);
-	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|shadow|ring)/);
+	// Centred over the dimmed icon, so it takes no row width (#1202 review;
+	// it went beside the icon since #1086).
+	expect(countdown?.className).toMatch(/\babsolute\b/);
+	expect(countdown?.className).toMatch(/-translate-x-1\/2/);
+	expect(countdown?.className).not.toMatch(/\b(bg-|rounded|ring)/);
 	// A ready spell keeps its colour and shows no number.
 	expect(teleport?.querySelector("[data-dim]")?.className).not.toMatch(
 		/\bgrayscale\b/,
@@ -656,9 +832,10 @@ test("#876: the face to face fills its panel, and its rows share the height", as
 	expect(table.className).toMatch(/\bh-full\b/);
 	const section = table.closest("section") as HTMLElement;
 	expect(section.className).toMatch(/\bflex-col\b/);
-	// Photo and spell sizes grow with the window, from one place.
+	// Photo and spell sizes grow with the window, from one place; the spells
+	// follow the photo (#1202 review).
 	expect(section.className).toMatch(/\[--photo:clamp\(/);
-	expect(section.className).toMatch(/\[--spell:clamp\(/);
+	expect(section.className).toMatch(/\[--spell:calc\(\(var\(--photo\)/);
 	for (const row of within(table).getAllByRole("row").slice(2))
 		expect(row.className).not.toMatch(/\bh-\[/);
 });
@@ -725,6 +902,13 @@ test("#1183: an ultimate on cooldown is greyed, with its time in m:ss in its too
 	const [top, jungle] = playerCells("blue");
 	const slot = ultOf(top as HTMLElement);
 	expect(slot?.querySelector("[data-dim]")?.className).toMatch(/\bgrayscale\b/);
+	// Grey but solid, like the badge of a dead player's champion (#1202 review).
+	expect(slot?.querySelector("[data-dim]")?.className).not.toMatch(
+		/\bopacity-/,
+	);
+	expect(slot?.querySelector("[data-dim]")?.className).toMatch(
+		/\bbrightness-75\b/,
+	);
 	expect(slot?.dataset.readyIn).toBe("1:30");
 	// There is no room for a number beside it: the time is not drawn.
 	expect(slot?.textContent).not.toContain("1:30");
@@ -763,4 +947,105 @@ test("#1183: without ultimate data no slot is drawn, and it reads in Spanish", a
 	expect(
 		ultOf(playerCells("blue")[0] as HTMLElement)?.getAttribute("aria-label"),
 	).toBe("Definitiva de Champ 0 en recarga, 1 minuto 30 segundos");
+});
+
+test("#1202 review: without its icon, the ultimate's word fits inside the badge border", async () => {
+	cache.stats = false;
+	await renderUlts("es-ES");
+	const slot = ultOf(playerCells("blue")[0] as HTMLElement);
+	expect(slot?.textContent).toContain("Ulti");
+	// One border, the badge's; the word shrinks with the photo.
+	expect(slot?.className).toContain("[&_[role=img]]:border-0");
+	expect(slot?.className).toMatch(
+		/\[&_\[role=img\]\]:text-\[length:calc\(var\(--photo\)\*0\.\d+\)\]/,
+	);
+});
+
+test("#1202 review: the ultimate reads as a badge, with a full fine border", async () => {
+	await renderUlts();
+	for (const cell of [...playerCells("blue"), ...playerCells("red")]) {
+		const slot = ultOf(cell);
+		expect(slot?.className).toMatch(/(^|\s)border(\s|$)/);
+		expect(slot?.className).toMatch(/\bborder-line\b/);
+		expect(slot?.className).not.toMatch(
+			/\bborder-[trblxy]-|\bborder-[trblxy]\b/,
+		);
+	}
+});
+
+test("#1202 review: the ultimate's and the champion's tooltips name the champion, then the ultimate and its state", async () => {
+	await renderUlts();
+	const [top, jungle] = playerCells("blue");
+	for (const [cell, champion, state] of [
+		[top, "Champ 0", "Ultimate: on cooldown, back\u00a0in\u00a01:30"],
+		[jungle, "Champ 1", "Ultimate: available"],
+	] as const) {
+		const ult = ultOf(cell as HTMLElement);
+		const badge = (cell as HTMLElement).querySelector<HTMLElement>(
+			"[data-part=champion]",
+		);
+		for (const target of [ult, badge]) {
+			expect(target?.dataset.tooltipHeading).toBe(champion);
+			expect(target?.dataset.tooltip).toBe(state);
+		}
+	}
+	cleanup();
+	await renderUlts("es-ES");
+	expect(ultOf(playerCells("blue")[1] as HTMLElement)?.dataset.tooltip).toBe(
+		"Definitiva: disponible",
+	);
+});
+
+test("#1288: the tooltips name the champion's own ultimate from the cache, in the UI's language", async () => {
+	cache.champions = ["c0", "c1"].map((id, key) => ({
+		id,
+		key: key + 1,
+		classes: ["mage"],
+		names: { en: id, es: id },
+		titles: { en: "t", es: "t" },
+		...(id === "c0" && {
+			ultimates: { en: "Spirit Rush", es: "Impulso espiritual" },
+		}),
+	}));
+	await renderUlts();
+	const [top, jungle] = playerCells("blue");
+	const badge = (cell: HTMLElement | undefined) =>
+		cell?.querySelector<HTMLElement>("[data-part=champion]");
+	for (const target of [ultOf(top as HTMLElement), badge(top)])
+		expect(target?.dataset.tooltip).toBe(
+			"Spirit Rush: on cooldown, back\u00a0in\u00a01:30",
+		);
+	// A champion the cache does not name keeps the generic word.
+	expect(ultOf(jungle as HTMLElement)?.dataset.tooltip).toBe(
+		"Ultimate: available",
+	);
+	cleanup();
+	await renderUlts("es-ES", new Map(ids.map((id) => [id, {}])));
+	expect(ultOf(playerCells("blue")[0] as HTMLElement)?.dataset.tooltip).toBe(
+		"Impulso espiritual: disponible",
+	);
+});
+
+test("#1370 review: the ultimate's time left stays on one line in its tooltip (no break inside «back in m:ss»)", async () => {
+	for (const [locale, state] of [
+		["en-US", "Ultimate: on cooldown, back in 1:30"],
+		["es-ES", "Definitiva: en recarga, vuelve en 1:30"],
+	] as const) {
+		await renderUlts(locale);
+		const top = playerCells("blue")[0] as HTMLElement;
+		for (const target of [
+			ultOf(top),
+			top.querySelector<HTMLElement>("[data-part=champion]"),
+		])
+			expect(target?.dataset.tooltip).toBe(state);
+		cleanup();
+	}
+});
+
+test("#1202 review: without ultimate data the champion's tooltip is just its name", async () => {
+	await renderSpells();
+	const badge = playerCells("blue")[0]?.querySelector<HTMLElement>(
+		"[data-part=champion]",
+	);
+	expect(badge?.dataset.tooltip).toBe("Champ 0");
 });

@@ -1,6 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAssetSrc } from ".";
+import { useAssetSrc, useOptionalAssets } from ".";
+
+/**
+ * The champion's ultimate named in the UI's language from the cache (#1288),
+ * or undefined when the cache does not name it (or the content is fictional).
+ */
+export function useUltimateName(champion: string): string | undefined {
+	const { i18n } = useTranslation();
+	const names = useOptionalAssets()?.champions?.find(
+		({ id }) => id === champion,
+	)?.ultimates;
+	return names?.[i18n.language.startsWith("es") ? "es" : "en"];
+}
 
 /**
  * A champion's own ultimate icon (#1183), downloaded like the spells' (#374),
