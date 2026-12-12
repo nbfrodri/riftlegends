@@ -9,10 +9,10 @@ export default defineConfig({
 		include: ["packages/core/**/*.test.ts"],
 		exclude: [
 			// Monte Carlo calibration (K bands) replays thousands of games per test: under instrumentation each
-			// mutant would take minutes. Their support sources stay in `mutate` and count as not covered, so the
-			// score never looks better for leaving these tests out. The tests keep running in `pnpm test`.
-			"packages/core/match/calibration/**",
-			"packages/core/calibration/**",
+			// mutant would take minutes. The other calibration tests are unit tests of the support code and stay
+			// in (#1420): nothing is excluded from `mutate`, so uncovered support code lowers the score.
+			"packages/core/match/calibration/calibration.test.ts",
+			"packages/core/match/calibration/pentakills.test.ts",
 			// F13 and K4 are Monte Carlo bands too, with their own 15 s limit.
 			"packages/core/match/risk.test.ts",
 			// Checks the shard globs against the files on disk; says nothing about the mutants.
