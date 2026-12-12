@@ -1,0 +1,150 @@
+import type { Side } from "@rift-legends/contracts";
+import { idiv } from "../math/int";
+import { int, pick } from "../rng/helpers";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { createRng } from "../rng/streams";
+import { roll } from "./contests/contest";
+import { LANES, type Lane } from "./map-state";
+import { gameSecond } from "./player-state";
+import type { MatchState } from "./state";
+
+// The calendar of plan 45, E1 (#1395): which minutes have a gank and in which
+// lane, the minute of each lane in each span, and the minutes the grubs are
+// contested in. Each draws from a stream of its own (49, 50 and 51), so the
+// contests keep theirs. Every draw reads only the seed and what the teams
+// bring, never what happened: a contest due at the start of a minute is still
+// due when it resolves.
+
+/** First minute of each span of three in which every lane fights once. */
+export const SPANS = [2, 5, 8, 11] as const;
+
+/**
+ * Chance, per 10,000, of a gank in each minute from 3 to 14 before what the
+ * teams bring. Set so that the real pool has the pro gank kills (K65: 1.90 a
+ * game, E0). A balance constant.
+ */
+const GANK_CHANCE = 1100;
+/**
+ * What each point of a jungler's skirmishing and lane pressure above 50 adds
+ * to that chance, per 10,000 of it: 50 is half a percent of the chance.
+ */
+const GANK_PER_POINT = { skirmishing: 50, lanePressure: 50 } as const;
+/** What each team's tempo adds to it, per 10,000 of it. */
+const GANK_TEMPO = { slow: -1000, balanced: 0, fast: 1000 } as const;
+const GANK_LANES = ["top", "mid", "bot"] as const;
+/**
+ * Chance, per 10,000, that the grubs are contested in a whole minute they are
+ * up; a minute they are up for part of is in proportion. A balance constant
+ * (K67; plan 45).
+ */
+const GRUB_CHANCE = 5000;
+
+/** A lane contest won in a duel ends in a kill this often, per 10,000. */
+const SOLO_KILL = { today: 2500, variable: 1500 } as const;
+/** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
+const GRUB_SPLIT = { today: 1500, variable: 2400 } as const;
+
+const stream = (state: MatchState, minute: number, id: number) =>
+	createRng(
+		deriveSeed(
+			state.context.seed,
+			SCOPES.match,
+			state.context.game,
+			minute,
+			id,
+		),
+	);
+
+/** The minute `lane` fights in the span that starts at `from`. */
+export function laneMinute(state: MatchState, lane: Lane, from: number) {
+	const rng = stream(state, from, CONTEST_IDS.laneSchedule);
+	let minute = from;
+	for (const each of LANES) {
+		const drawn = from + int(rng, 0, 2);
+		if (each === lane) minute = drawn;
+	}
+	return minute;
+}
+
+/** The first minute of the span the current minute is in, if any. */
+const spanOf = (minute: number) =>
+	SPANS.find((from) => minute >= from && minute <= from + 2);
+
+/** What a side's jungler and plan add to the gank chance, per 10,000 of it. */
+const drive = (state: MatchState, side: Side) => {
+	const { skirmishing, lanePressure, strategy } = state.context[side];
+	return (
+		(skirmishing.jungle - 50) * GANK_PER_POINT.skirmishing +
+		(lanePressure.jungle - 50) * GANK_PER_POINT.lanePressure +
+		GANK_TEMPO[strategy.tempo]
+	);
+};
+
+/** The chance of a gank in a minute, per 10,000, from what the teams bring. */
+function gankChance(state: MatchState) {
+	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
+	const chance = idiv(GANK_CHANCE * (scale < 0 ? 0 : scale), 10_000);
+	return chance > 10_000 ? 10_000 : chance;
+}
+
+/** The lane ganked in the current minute, or null for none. */
+export function gankLane(state: MatchState): Lane | null {
+	const { minute } = state;
+	if (minute < 3 || minute > 14) return null;
+	const rng = stream(state, minute, CONTEST_IDS.gankSchedule);
+	return roll(rng, gankChance(state)) ? pick(rng, GANK_LANES) : null;
+}
+
+/** Whether the grubs are contested in the current minute, if they are up. */
+export function grubContested(state: MatchState) {
+	const { first, despawn } = state.context.rules.objectives.grub;
+	const start = gameSecond(state.minute, 0);
+	const from = first > start ? first : start;
+	const to = despawn < start + 60 ? despawn : start + 60;
+	if (from >= to) return false;
+	const rng = stream(state, state.minute, CONTEST_IDS.grubSchedule);
+	return roll(rng, ((GRUB_CHANCE * (to - from)) / 60) | 0);
+}
+
+/** When the early contests happen and how often a lane duel ends in a kill. */
+export interface Calendar {
+	readonly lane: (state: MatchState, lane: Lane) => boolean;
+	/** The lane of the minute's gank; `"draw"` lets the gank draw it, as before E1. */
+	readonly gank: (state: MatchState) => Lane | "draw" | null;
+	readonly grub: (state: MatchState) => boolean;
+	readonly soloKill: number;
+	readonly grubSplit: number;
+	/** Whether a won lane takes plates of the loser's outer tower. */
+	readonly plates: boolean;
+	/** Whether the game has hunts from 14:00 (plan 45, E2). */
+	readonly hunts: boolean;
+}
+
+const TODAY_LANES = new Set([3, 6, 9, 12]);
+const TODAY_GANKS = new Set([4, 6, 8, 10, 12, 14]);
+
+/** The fixed calendar before E1: what V3 compares against. */
+export const TODAY: Calendar = {
+	lane: (state) => TODAY_LANES.has(state.minute),
+	gank: (state) => (TODAY_GANKS.has(state.minute) ? "draw" : null),
+	grub: () => true,
+	soloKill: SOLO_KILL.today,
+	grubSplit: GRUB_SPLIT.today,
+	plates: false,
+	hunts: false,
+};
+
+/** The calendar of E1. */
+export const VARIABLE: Calendar = {
+	lane: (state, lane) => {
+		const from = spanOf(state.minute);
+		return from !== undefined && laneMinute(state, lane, from) === state.minute;
+	},
+	gank: gankLane,
+	grub: grubContested,
+	soloKill: SOLO_KILL.variable,
+	grubSplit: GRUB_SPLIT.variable,
+	plates: true,
+	hunts: true,
+};
