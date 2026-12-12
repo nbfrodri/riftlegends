@@ -42,12 +42,12 @@ const TRADE_SHARE = idiv(traded * 10_000, won + traded);
 
 /**
  * Chance, per 10,000, that the attacker's jungler, if up, helps in a dive the
- * attacker wins from 14:00: the pros' share of dive kills outside a fight with
- * him (66.8 %, from the 1,721 timelines; user, 12-12). Before 14:00 the ganks
- * marked under a tower carry his part, so he does not help. He is never the
- * killer or the victim.
+ * attacker wins, before and from 14:00 (user, 12-12), from the 1,721
+ * timelines: before, the pros' share of dive kills off a gank with him (12 %;
+ * the ganks marked under a tower carry the rest of his part); from 14:00, of
+ * dive kills outside a fight (66.8 %). He is never the killer or the victim.
  */
-const JUNGLER_HELP = 6_680;
+const JUNGLER_HELP = [1_200, 6_680] as const;
 
 /** The laners of each lane: the ADC and the support share the bot lane. */
 const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
@@ -151,9 +151,8 @@ export const DIVE_CONTEST: Contest = {
 		// The last roll of the stream, so it moves no other draw.
 		const helps =
 			won &&
-			at >= MID_GAME * 60 &&
 			aliveRoles(state, attacker, at).includes("jungle") &&
-			roll(rng, JUNGLER_HELP);
+			roll(rng, JUNGLER_HELP[at < MID_GAME * 60 ? 0 : 1]);
 		const helpers: Role[] = helps ? [...assists, "jungle"] : [...assists];
 		const { kill: killGold, assist } = state.context.rules.economy;
 		const gold = { blue: 0, red: 0 };
