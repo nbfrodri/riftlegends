@@ -227,7 +227,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 ### Hecho en #1490
 
-- **Pantalla de carga al entrar en una carrera** (decisión del usuario del 12-12): «Abrir», «Continuar», «Nueva carrera», importar y restaurar tapan la app con una pantalla como la de carga inicial: escudo, nombre, temporada, fecha del juego y «Abriendo la carrera», o «Actualizando la carrera» si la lista la marca `upgrade`. Sin barra de progreso con porcentaje ni consejos; la línea que recorre la barra es la de la carga inicial y se para con movimiento reducido.
+- **Pantalla de carga al entrar en una carrera** (decisión del usuario del 12-12): «Abrir», «Continuar», «Nueva carrera», importar y restaurar tapan la app con una pantalla como la de carga inicial: escudo, nombre, temporada, fecha del juego y «Abriendo la carrera», o «Actualizando la carrera» si la lista la marca `upgrade`. Sin barra de progreso ni consejos: la actividad son tres marcas que se encienden por turnos, quietas con movimiento reducido.
 - **Importar y restaurar abren la carrera** al terminar (antes se quedaban en «Cargar»). La pantalla sale después del diálogo de main o de restaurar: el renderer no sabe cuándo se cierra el diálogo de abrir.
 - **Qué sabe la pantalla:** de la lista, todo; de «Nueva carrera», escudo, nombre y temporada (la fecha llega con la carrera). Lo que no se sabe no se muestra.
 - **Cuándo se quita:** cuando Inicio tiene la temporada, la carrera, los nombres y la clasificación, o si la carrera abre en una serie a medias o con un error. Un rechazo (`career-damaged`, `career-too-new`, `save-failed`…) la quita y deja el error de siempre en la pantalla de origen, con el foco donde estaba. Al llegar a Inicio el foco va a su título.

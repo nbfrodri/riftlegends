@@ -152,11 +152,12 @@ function CareerEntryScreen({
 							career.updating ? "careerEntry.updating" : "careerEntry.opening",
 						)}
 					</p>
-					<div
-						aria-hidden="true"
-						className="mt-3 h-1.5 overflow-hidden bg-line"
-					>
-						<div className="startup-progress h-full w-1/4 bg-action" />
+					{/* Activity, not progress: three marks that pulse in turn, so a
+					    still never reads as a share done (#1490). */}
+					<div aria-hidden="true" className="mt-3 flex gap-1.5">
+						<span className="career-entry-mark size-2 bg-action" />
+						<span className="career-entry-mark size-2 bg-action" />
+						<span className="career-entry-mark size-2 bg-action" />
 					</div>
 				</div>
 			</div>

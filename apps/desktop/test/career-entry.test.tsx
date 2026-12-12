@@ -95,6 +95,9 @@ test("Abrir shows the loading screen with the crest, name, season and date until
 	expect(within(shown).getByText("10 mar 2026")).toBeTruthy();
 	expect(within(shown).getByText("Abriendo la carrera")).toBeTruthy();
 	expect(shown.querySelector("svg")).not.toBeNull();
+	// Activity, never a progress bar (#1490).
+	expect(within(shown).queryByRole("progressbar")).toBeNull();
+	expect(shown.querySelector(".startup-progress")).toBeNull();
 	// Focus moves to the screen, so it is never left on a hidden button.
 	expect(document.activeElement === shown).toBe(true);
 	expect(screen.queryByRole("heading", { name: "Inicio" })).toBeNull();
