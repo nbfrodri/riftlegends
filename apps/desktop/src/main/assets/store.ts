@@ -1,5 +1,5 @@
 import { readdir, rename, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
 	type ChampionCatalog,
 	type LocalizedChampionAsset,
@@ -146,26 +146,33 @@ async function verifyCatalog(
 	};
 }
 
-export async function readActiveVersion(
-	pointer: string,
-): Promise<string | undefined> {
+export async function readActiveLocation(pointer: string) {
 	const current = await readJson(pointer, 256);
-	return isRecord(current) && isVersion(current.version)
-		? current.version
-		: undefined;
+	if (!isRecord(current) || !isVersion(current.version)) return undefined;
+	const version = current.version;
+	const installed = await statIfPresent(join(dirname(pointer), version));
+	const folder = installed ? version : `${version}.previous`;
+	if (
+		!(
+			installed ?? (await statIfPresent(join(dirname(pointer), folder)))
+		)?.isDirectory()
+	)
+		return undefined;
+	return { version, folder };
 }
 
 export async function activeCatalog(root: string) {
 	try {
-		const version = await readActiveVersion(
+		const location = await readActiveLocation(
 			await cachePath(root, "current.json"),
 		);
-		if (!version) return undefined;
-		const verified = await verifyCatalog(join(root, version), version);
+		if (!location) return undefined;
+		const { version, folder } = location;
+		const verified = await verifyCatalog(join(root, folder), version);
 		// Keep the manifest entry for repair, but never serve damaged bytes.
 		for (const path of verified?.damaged ?? [])
-			await rm(await cachePath(join(root, version), path), { force: true });
-		return verified && { version, ...verified };
+			await rm(await cachePath(join(root, folder), path), { force: true });
+		return verified && { version, folder, ...verified };
 	} catch {
 		// The active cache can be absent, unreadable, or damaged on disk.
 		return undefined;
@@ -181,8 +188,8 @@ export async function activeCatalog(root: string) {
 export async function keepCatalogOnly(root: string) {
 	const active = await activeCatalog(root);
 	if (!active) return undefined;
-	const { version, catalog } = active;
-	const target = join(root, version);
+	const { version, catalog, folder } = active;
+	const target = join(root, folder);
 	const manifestPath = await cachePath(target, "manifest.json");
 	const manifest = await readJson(manifestPath, manifestLimit);
 	if (!isRecord(manifest) || !isRecord(manifest.files)) return undefined;
@@ -201,7 +208,7 @@ export async function keepCatalogOnly(root: string) {
 		join(target, "catalog"),
 		locales.map((l) => `${l}.json`),
 	);
-	await removeAllBut(root, [version, "current.json"]);
+	await removeAllBut(root, [folder, "current.json"]);
 	return { version, catalog };
 }
 
@@ -367,9 +374,15 @@ export async function prepareVersion(
 	const verified = await verifyCatalog(stageRoot, version);
 	if (!verified) throw new Error("Staged assets failed verification");
 	await rm(join(stageRoot, "upstream"), { recursive: true, force: true });
-	await rm(target, { recursive: true, force: true });
+	const previous = `${target}.previous`;
+	if (await statIfPresent(target)) {
+		await rm(previous, { recursive: true, force: true });
+		await rename(target, previous);
+		await syncDirectory(root);
+	}
 	await rename(stageRoot, target);
 	await syncDirectory(root);
+	await rm(previous, { recursive: true, force: true });
 	return verified.catalog;
 }
 
