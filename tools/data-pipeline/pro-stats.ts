@@ -46,6 +46,8 @@ const playerSumKeys = [
 	"soloKills",
 	"firstBloodKills",
 	"firstBloodAssists",
+	"wardGames",
+	"wardSeconds",
 	"wardsPlaced",
 	"wardsCleared",
 	"controlWards",
@@ -165,6 +167,9 @@ function addPlayers(
 		).length;
 		if (firstBlood?.killer === pid) sums.firstBloodKills++;
 		if (firstBlood?.assists.includes(pid)) sums.firstBloodAssists++;
+		// A pro timeline always records the wards (#1374).
+		sums.wardGames++;
+		sums.wardSeconds += seconds;
 		const [placed, cleared, control] = detail.wards[pid - 1] ?? [0, 0, 0];
 		sums.wardsPlaced += placed;
 		sums.wardsCleared += cleared;
