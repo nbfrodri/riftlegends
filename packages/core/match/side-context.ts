@@ -30,6 +30,10 @@ export interface SideContext {
 	readonly vision: Readonly<Record<Role, number>>;
 	/** The `lanePressure` attribute of each role's player (#907). */
 	readonly lanePressure: Readonly<Record<Role, number>>;
+	/** The `skirmishing` attribute of each role's player (plan 45, #1395). */
+	readonly skirmishing: Readonly<Record<Role, number>>;
+	/** The `anticipation` attribute of each role's player (plan 45, #1396). */
+	readonly anticipation: Readonly<Record<Role, number>>;
 	/** Mechanics and objective control of the jungler, combined for Smite. */
 	readonly smite: number;
 	/** The kind of each role's champion, for its kills and damage (#326). */
@@ -71,7 +75,9 @@ export function sideContext(
 	});
 	const jungler = roster[ROLES.indexOf("jungle")];
 	if (!jungler) throw new Error(`No jungler for ${lineup.team}`);
-	const byRole = (key: "vision" | "lanePressure") =>
+	const byRole = (
+		key: "vision" | "lanePressure" | "skirmishing" | "anticipation",
+	) =>
 		Object.fromEntries(
 			ROLES.map((role, i) => [
 				role,
@@ -93,6 +99,8 @@ export function sideContext(
 		smite: jungler.mechanics + jungler.objectiveControl,
 		vision: byRole("vision"),
 		lanePressure: byRole("lanePressure"),
+		skirmishing: byRole("skirmishing"),
+		anticipation: byRole("anticipation"),
 		...sideWeights(champions, lineup.roles, roster),
 		ultimates: Object.fromEntries(
 			ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),

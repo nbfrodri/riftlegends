@@ -1,18 +1,20 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import {
 	type RealTimelines,
 	realTimelinesSchema,
 } from "@rift-legends/contracts/real-timelines";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Client, cacheFile, wikiUrl } from "./client.ts";
+import { deathSeconds } from "./timeline-stats.ts";
 import {
 	acquireTimelines,
 	aggregate,
-	deathSeconds,
 	digestTimeline,
 	type GameDigest,
+	proPlays,
 	serializeTimelines,
 } from "./timelines.ts";
 
@@ -295,7 +297,7 @@ test("K19 counts living players on each side when an objective falls", () => {
 
 test("K20 measures conversion within 60 s by kill margin", () => {
 	const red = (pid: number) => pid + 5;
-	const result = aggregate([
+	const games = [
 		// One kill (margin 1) won by blue, tower 30 s later: converted.
 		game({
 			deaths: [[600, red(1)]],
@@ -326,11 +328,97 @@ test("K20 measures conversion within 60 s by kill margin", () => {
 			],
 			objectives: [[920, "tower", 100]],
 		}),
-	]);
-	expect(result.bands.k20).toEqual([
+	];
+	expect(aggregate(games).bands.k20).toEqual([
 		{ margin: "1", fights: 2, converted: 1, bp: 5000 },
 		{ margin: "2", fights: 0, converted: 0, bp: 0 },
 		{ margin: "3+", fights: 1, converted: 1, bp: 10000 },
+	]);
+	// The pro plays (#1396): of the converted fights, the seconds from the
+	// last death to the winner's first objective (index 0 is 1 s): 30 s for
+	// the margin 1, 15 s for the margin 3.
+	const delays = (second?: number) =>
+		Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
+	expect(proPlays(games).conversionDelays).toEqual([
+		delays(30),
+		delays(),
+		delays(15),
+	]);
+});
+
+test("the pro trades: the winner's deaths by the loser's deaths in the fights from 14:00 (#1396)", () => {
+	const red = (pid: number) => pid + 5;
+	const games = [
+		game({
+			deaths: [
+				// Before 14:00: not counted.
+				[600, red(1)],
+				[605, 1],
+				// 15:00: red loses 2, blue 1.
+				[900, red(1)],
+				[904, 2],
+				[910, red(3)],
+				// 20:00: a lone death, 1–0.
+				[1200, red(2)],
+				// 25:00: an even fight, 1–1, counts as the loser losing 1 and the winner 1.
+				[1500, 3],
+				[1503, red(4)],
+			],
+		}),
+	];
+	// Row `k - 1` is the fights where the side that lost more lost `k`
+	// (1 to 5), counted by the other side's deaths (0 to `k`).
+	expect(proPlays(games).trades).toEqual([
+		[1, 1],
+		[0, 1, 0],
+		[0, 0, 0, 0],
+		[0, 0, 0, 0, 0],
+		[0, 0, 0, 0, 0, 0],
+	]);
+});
+
+test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or more deaths (K20)", () => {
+	const red = (pid: number) => pid + 5;
+	const plays = proPlays([
+		game({
+			deaths: [
+				// Before 2:00: not counted.
+				[60, 1],
+				[62, red(1)],
+				// 5:00, in the jungle: red loses 2, blue 1.
+				[300, red(1)],
+				[304, 2],
+				[306, red(3)],
+				// 8:00, all in the top lane: left to the lanes and ganks.
+				[480, 1],
+				[482, red(2)],
+				// 10:00, a lone death: no fight.
+				[600, red(4)],
+				// 12:00, in the jungle: an even fight, 1–1.
+				[720, 3],
+				[721, red(5)],
+				// 15:00: not counted.
+				[900, red(1)],
+				[903, red(2)],
+			],
+			kills: [
+				[300, red(1), 2, [], 7000, 5000, 0],
+				[304, 2, red(1), [], 7000, 5000, 0],
+				[306, red(3), 2, [], 7000, 5000, 0],
+				[480, 1, red(2), [], 1000, 8000, 0],
+				[482, red(2), 1, [], 1000, 8100, 0],
+				[720, 3, red(5), [], 7000, 5000, 0],
+				[721, red(5), 3, [], 7000, 5000, 0],
+			],
+		}),
+	]);
+	// As `trades`: by the loser's deaths (1 to 5), counted by the winner's.
+	expect(plays.earlyTrades).toEqual([
+		[0, 1],
+		[0, 1, 0],
+		[0, 0, 0, 0],
+		[0, 0, 0, 0, 0],
+		[0, 0, 0, 0, 0, 0],
 	]);
 });
 
@@ -943,6 +1031,190 @@ test("the schema rejects per-game data and unknown fields", () => {
 		realTimelinesSchema.parse({ ...file, games: [{ id: "x" }] }),
 	).toThrow();
 	expect(() => realTimelinesSchema.parse({ ...file, perGame: [] })).toThrow();
+});
+
+test("the pro order and spacing of a fight's deaths, from 14:00 (#1467)", () => {
+	const red = (pid: number) => pid + 5;
+	const games = [
+		game({
+			deaths: [
+				// Before 14:00: not counted.
+				[600, red(1)],
+				[605, 1],
+				[606, red(2)],
+				// 15:00: red loses 2, blue 1, blue's first: the winner's deaths first.
+				[900, 1],
+				[904, red(1)],
+				[910, red(3)],
+				// 20:00: red loses 3 around blue's death: interleaved.
+				[1200, red(2)],
+				[1200, 2],
+				[1215, red(4)],
+				[1220, red(5)],
+				// 25:00: red loses 2 and then blue 1: the winner's deaths last.
+				[1500, red(1)],
+				[1501, red(2)],
+				[1503, 3],
+				// 30:00: an even fight and a clean one: no order, but their gaps count.
+				[1800, 4],
+				[1802, red(4)],
+				[2100, red(3)],
+				[2107, red(4)],
+			],
+		}),
+	];
+	const plays = proPlays(games);
+	// By how many the loser lost (2, 3, 4 or more): first, interleaved, last.
+	expect(plays.deathOrder).toEqual([
+		[1, 0, 1],
+		[0, 1, 0],
+		[0, 0, 0],
+	]);
+	// Seconds between one death and the next in the fights (0 to 15).
+	const gaps = Array.from({ length: 16 }, () => 0);
+	for (const gap of [4, 6, 0, 15, 5, 1, 2, 2, 7])
+		gaps[gap] = (gaps[gap] ?? 0) + 1;
+	expect(plays.deathGaps).toEqual(gaps);
+});
+
+test("the pro fights of two or more deaths, those all in a lane, and the seconds played, by phase (#1465)", () => {
+	const plays = proPlays([
+		game({
+			end: 2000,
+			// The fight before 14:00 is all in the top lane.
+			kills: [
+				[600, 1, 7, [], 1000, 8000, 0],
+				[605, 7, 1, [], 1000, 8100, 0],
+			],
+			deaths: [
+				// Before 2:00: not counted.
+				[100, 1],
+				[105, 6],
+				// From 2:00 to 14:00.
+				[600, 1],
+				[605, 7],
+				// From 14:00 to 25:00; a lone death is no fight.
+				[900, 2],
+				[903, 8],
+				[1000, 3],
+				// From 25:00.
+				[1600, 4],
+				[1601, 9],
+			],
+		}),
+	]);
+	expect(plays.fightRate).toEqual([
+		[1, 1, 720],
+		[1, 0, 660],
+		[1, 0, 500],
+	]);
+});
+
+test("each team's first inhibitor by players up, with and without the baron's buff (K19)", () => {
+	const plays = proPlays([
+		game({
+			end: 2100,
+			deaths: [[1895, 1]],
+			objectives: [
+				[1700, "baron", 100],
+				// Blue's first, with the buff, five against five.
+				[1800, "inhibitor", 100],
+				// Red's first, without it, five against four.
+				[1900, "inhibitor", 200],
+				// Blue's second: not counted.
+				[1950, "inhibitor", 100],
+			],
+		}),
+	]);
+	// More, even and fewer players up than the rival.
+	expect(plays.firstInhibitors).toEqual({
+		baron: [0, 1, 0],
+		other: [1, 0, 0],
+	});
+});
+
+test("each team's first inhibitor by minute from 20:00 to 29:59, and the seconds played in each (K19)", () => {
+	const plays = proPlays([
+		game({
+			end: 1290,
+			objectives: [
+				// Blue's first at 20:30; its second is not counted.
+				[1230, "inhibitor", 100],
+				[1250, "inhibitor", 100],
+			],
+		}),
+		game({
+			end: 1900,
+			// Red's first at 26:40.
+			objectives: [[1600, "inhibitor", 200]],
+		}),
+	]);
+	expect(plays.firstInhibitorMinutes).toEqual({
+		taken: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+		// The first game ends 30 s into minute 21; the second plays them all.
+		seconds: [120, 90, 60, 60, 60, 60, 60, 60, 60, 60],
+	});
+});
+
+test("the published pro plays are deterministic, small and validate (#1396)", () => {
+	const file = {
+		provenance: {
+			source: "Leaguepedia",
+			domain: "lol.fandom.com",
+			licence: "CC BY-SA 3.0",
+			attribution: "x",
+			season: 2026,
+		},
+		games: { LCK: 1 },
+		...proPlays([game({ deaths: [[50, 7]] })]),
+	} as const;
+	const a = serializeTimelines(file);
+	expect(serializeTimelines(file)).toBe(a);
+	expect(a.length).toBeLessThan(6_000);
+	expect(realProPlaysSchema.parse(JSON.parse(a))).toEqual(file);
+});
+
+test("the real pro plays file validates, comes from the same games as timelines.json and stays small (#1396)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-plays.json");
+	const plays = realProPlaysSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(plays.provenance).toEqual(timelines.provenance);
+	expect(plays.games).toEqual(timelines.games);
+	// 6,000 since #1467, approved by the user on 11-12: the order and spacing
+	// of fight deaths did not fit in 4,000 with their full names.
+	expect(text.length).toBeLessThan(6_000);
+	// Every converted K20 fight has its delay.
+	expect(
+		plays.conversionDelays.map((delays) =>
+			delays.reduce((sum, n) => sum + n, 0),
+		),
+	).toEqual(timelines.bands.k20.map(({ converted }) => converted));
+	// Every pick, fight kill and gank kill with a killer counts once.
+	const sum = (counts: Record<string, number>) =>
+		Object.values(counts).reduce((all, value) => all + value, 0);
+	expect(sum(plays.killers.hunt)).toBeGreaterThan(0);
+	// Fights from 14:00, about 9 per game: for every number the loser
+	// loses, the most common fight is clean (the winner loses nobody).
+	const moments = plays.trades.flat().reduce((all, n) => all + n, 0);
+	expect(moments).toBeGreaterThan(5 * timelines.bands.k38.games);
+	for (const row of plays.trades) expect(row[0]).toBe(Math.max(...row));
+	// #1467: as many gaps as deaths after the first of each fight, and the
+	// winner's deaths come between the loser's in most of the bigger fights.
+	expect(plays.deathGaps.reduce((all, n) => all + n, 0)).toBeGreaterThan(
+		moments,
+	);
+	const [, three = [], four = []] = plays.deathOrder;
+	for (const row of [three, four]) expect(row[1]).toBe(Math.max(...row));
+	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
+		sum(timelines.variety.single.from14Roles),
+	);
 });
 
 test("the real file in the repo validates and covers the five leagues without LPL", async () => {

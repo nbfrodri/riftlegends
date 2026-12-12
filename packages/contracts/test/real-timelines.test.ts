@@ -227,6 +227,15 @@ describe("realTimelinesSchema", () => {
 			}),
 		).toThrow();
 	});
+	it("keeps the pro plays out: they have their own file (#1396)", () => {
+		const fightKillers = { top: 1, jungle: 0, mid: 0, bot: 0, support: 0 };
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				variety: { ...file.variety, fightKillers },
+			}),
+		).toThrow();
+	});
 	it("requires the kinds of play per game (#1394), with every pick zone", () => {
 		const { variety, ...older } = file;
 		expect(() => realTimelinesSchema.parse(older)).toThrow();

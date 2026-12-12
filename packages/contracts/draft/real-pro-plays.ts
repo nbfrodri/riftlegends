@@ -1,0 +1,122 @@
+import { z } from "zod";
+import { ROLES } from "./index.ts";
+import { byKey, timelineGames, timelineProvenance } from "./real-timelines.ts";
+
+const count = z.number().int().min(0);
+const byRole = byKey(ROLES);
+
+/** One count per role in each lane. */
+const byLane = z.strictObject({
+	"lane-top": byRole,
+	"lane-mid": byRole,
+	"lane-bot": byRole,
+});
+
+/**
+ * Kills by the set of roles that assisted them, by the killer's role: 16
+ * counts, where bit `i` of the index is the `i`-th of the other four roles in
+ * the order of `ROLES`.
+ */
+const sixteen = z.array(count).length(16);
+const assistSets = z.strictObject(
+	Object.fromEntries(ROLES.map((role) => [role, sixteen])) as Record<
+		(typeof ROLES)[number],
+		typeof sixteen
+	>,
+);
+
+/** Seconds 1 to 60: index 0 is 1 s. */
+const sixty = z.array(count).length(60);
+/** First, interleaved and last (#1467); more, even and fewer (K19). */
+const order = z.array(count).length(3);
+/** Fights, those all in a lane, and the seconds counted over (#1465). */
+const phase = z.tuple([count, count, count]);
+
+/**
+ * How the pros play the kills and the conversions that the simulation draws
+ * from (plan 45, #1396), from the same timelines as `realTimelinesSchema`.
+ * Only counts over many games: no game, team or player is stored. Hunts are
+ * the single deaths from 14:00, fights the moments of two or more deaths from
+ * 14:00 and ganks the gank kills (K65) by the lane of the kill. The core
+ * reads it to play matches, so any change to `pro-plays.json` changes games
+ * and needs a `SIM_VERSION` bump.
+ */
+export const realProPlaysSchema = z.strictObject({
+	provenance: timelineProvenance,
+	games: timelineGames,
+	/** The killers by role; an execution has none. */
+	killers: z.strictObject({ hunt: byRole, fight: byRole, gank: byLane }),
+	/**
+	 * Who assisted together, by the killer's role, in the kills where the
+	 * killer's whole team could assist (up, or dead at most 10 s); an
+	 * execution does not count.
+	 */
+	assistSets: z.strictObject({
+		hunt: assistSets,
+		fight: assistSets,
+		gank: z.strictObject({
+			"lane-top": assistSets,
+			"lane-mid": assistSets,
+			"lane-bot": assistSets,
+		}),
+	}),
+	/**
+	 * Of the K20 fights won by 1, 2 and 3 or more that the winner converted,
+	 * the seconds from the last death to the first objective.
+	 */
+	conversionDelays: z.tuple([sixty, sixty, sixty]),
+	/**
+	 * The fights from 14:00 by how many the side that lost more lost (1 to 5,
+	 * one row each), counted by the other side's deaths (0 to as many): an
+	 * even fight counts on the diagonal.
+	 */
+	trades: z.tuple([
+		z.array(count).length(2),
+		z.array(count).length(3),
+		z.array(count).length(4),
+		z.array(count).length(5),
+		z.array(count).length(6),
+	]),
+	/**
+	 * As `trades`, the fights of two or more deaths from 2:00 to 14:00 that
+	 * are not all in a lane (K20): the early skirmishes of the jungle and the
+	 * pits.
+	 */
+	earlyTrades: z.tuple([
+		z.array(count).length(2),
+		z.array(count).length(3),
+		z.array(count).length(4),
+		z.array(count).length(5),
+		z.array(count).length(6),
+	]),
+	/**
+	 * Of the fights from 14:00 where the winner lost players too, by how many
+	 * the loser lost (2, 3 and 4 or 5): the winner's deaths came first,
+	 * between the loser's or last (#1467).
+	 */
+	deathOrder: z.tuple([order, order, order]),
+	/** The seconds between one death and the next in the fights from 14:00 (0 to 15). */
+	deathGaps: z.array(count).length(16),
+	/**
+	 * The fights of two or more deaths (K20's) that start in each phase, from
+	 * 2:00 to 14:00, to 25:00 and after; those with every death in a lane; and
+	 * the seconds played in it (#1465).
+	 */
+	fightRate: z.tuple([phase, phase, phase]),
+	/**
+	 * Each team's first inhibitor, taken with the baron's buff (up to 180 s
+	 * after its baron) or not, by its players up against the rival's: more,
+	 * as many and fewer (K19).
+	 */
+	firstInhibitors: z.strictObject({ baron: order, other: order }),
+	/**
+	 * Each team's first inhibitor by the minute it fell, from 20:00 to 29:59,
+	 * and the seconds played in each of those minutes over every game (K19).
+	 */
+	firstInhibitorMinutes: z.strictObject({
+		taken: z.array(count).length(10),
+		seconds: z.array(count).length(10),
+	}),
+});
+
+export type RealProPlays = z.infer<typeof realProPlaysSchema>;

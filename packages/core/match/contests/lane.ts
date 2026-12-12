@@ -8,28 +8,41 @@ import { killFactor } from "../champion-kind";
 import { laneGold } from "../lane-pressure";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
+import { type Calendar, VARIABLE } from "../schedule";
 import { type MatchState, other } from "../state";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 
 type Lane = "top" | "mid" | "bot";
 
-const LANE_MINUTES = new Set([3, 6, 9, 12]);
 const GANK_LANES = ["top", "mid", "bot"] as const;
-const GANK_MINUTES = new Set([4, 6, 8, 10, 12, 14]);
+/** Gold of the lane's pressure each plate stands for (plan 45, E1). */
+const PLATE_GOLD = 120;
+/** Plates of each lane tower, and the towers that have them (26.01). */
+const PLATES = 5;
+const TOWERS_WITH_PLATES = 3;
 /**
- * Chance, per 10,000, that a won lane contest ends in a kill. In a duel it
- * moves with the winner's kind, as often as the pros of that kind score:
- * a tank rarely finishes his laner (plan 08, #326).
+ * Chance, per 10,000, that a won lane contest ends in a kill: the calendar's.
+ * In a duel it moves with the winner's kind, as often as the pros of that kind
+ * score: a tank rarely finishes his laner (plan 08, #326).
  */
-const SOLO_KILL = 2500;
-const soloKill = (state: MatchState, winner: Side, lane: Lane) =>
+const soloKill = (state: MatchState, winner: Side, lane: Lane, base: number) =>
 	lane === "bot"
-		? SOLO_KILL
-		: idiv(
-				SOLO_KILL * killFactor(lane, state.context[winner].kinds[lane]),
-				1000,
-			);
+		? base
+		: idiv(base * killFactor(lane, state.context[winner].kinds[lane]), 1000);
+
+/**
+ * Plates the winner of a lane takes, out of the pressure gold it earned: one
+ * for each 120, while the loser's next tower of the lane has plates left. In
+ * 26.01 the three lane towers have 5 each (V10).
+ */
+function plates(state: MatchState, winner: Side, lane: Lane, gold: number) {
+	const lost = state[other(winner)];
+	if (lost.towers[lane] >= TOWERS_WITH_PLATES) return 0;
+	const left = PLATES - lost.plates[lane];
+	const earned = idiv(gold, PLATE_GOLD);
+	return earned < left ? earned : left;
+}
 
 export function kill(
 	state: MatchState,
@@ -64,9 +77,9 @@ function gold(
 }
 
 /** The two laners of `lane` trade for farm, pressure and sometimes a kill. */
-const laneContest = (lane: Lane, id: number): Contest => ({
+const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 	id,
-	due: (state) => LANE_MINUTES.has(state.minute),
+	due: (state) => calendar.lane(state, lane),
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		const result = edge(state, "lane", {}, lane, at);
@@ -83,7 +96,7 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 		// The kill needs a laner of the loser up (the ADC or the support in the
 		// bot lane, #410) and someone of the winner's lane.
 		const victim =
-			roll(rng, soloKill(state, winner, lane)) &&
+			roll(rng, soloKill(state, winner, lane, calendar.soloKill)) &&
 			(duo
 				? mine.includes("bot") || mine.includes("support")
 				: mine.includes(lane))
@@ -102,6 +115,8 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 						);
 						return [kill(state, winner, killer, victim, assists)];
 					})();
+		const pressure = laneGold(state, winner, lane, at);
+		const taken = calendar.plates ? plates(state, winner, lane, pressure) : 0;
 		return [
 			{
 				kind: "lane",
@@ -109,33 +124,35 @@ const laneContest = (lane: Lane, id: number): Contest => ({
 				zone: `lane-${lane}`,
 				second,
 				kills,
-				gold: gold(
-					state,
-					winner,
-					kills,
-					duo,
-					laneGold(state, winner, lane, at),
-				),
+				gold: gold(state, winner, kills, duo, pressure),
+				...(taken > 0 ? { plates: paid(winner, taken) } : {}),
 				...outcome(result, winner),
 			},
 		];
 	},
 });
 
-/** A jungler ganks a lane; if it fails, the laners turn it around. */
-const gank: Contest = {
+/**
+ * A jungler ganks a lane; if it fails, the laners turn it around. The
+ * calendar says which minutes have one and in which lane (plan 45, E1).
+ */
+const gank = (calendar: Calendar): Contest => ({
 	id: CONTEST_IDS.gank,
-	due: (state) => GANK_MINUTES.has(state.minute),
+	due: (state) => calendar.gank(state) !== null,
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
+		const scheduled = calendar.gank(state);
 		// The spells of the lane it hits count (#374), so the edge needs the
 		// lane, the draw after the winner's: read ahead on a copy, every draw
-		// stays where it was (C1).
+		// stays where it was (C1). The lane is still drawn when the calendar
+		// sets it, so the stream keeps its draws.
 		const ahead = rng.clone();
 		roll(ahead, 0);
-		const result = edge(state, "jungle", {}, pick(ahead, GANK_LANES), at);
+		const drawn = pick(ahead, GANK_LANES);
+		const lane = scheduled === "draw" || scheduled === null ? drawn : scheduled;
+		const result = edge(state, "jungle", {}, lane, at);
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
-		const lane = pick(rng, GANK_LANES);
+		pick(rng, GANK_LANES);
 		const mine = aliveRoles(state, winner, at);
 		const slot = { contest: CONTEST_IDS.gank, event: 0, kill: 0 };
 		// A gank needs the winner's jungler and, of the loser, a laner of the
@@ -168,11 +185,14 @@ const gank: Contest = {
 			},
 		];
 	},
-};
+});
 
-export const LANE_CONTESTS: readonly Contest[] = [
-	laneContest("top", CONTEST_IDS.laneTop),
-	laneContest("mid", CONTEST_IDS.laneMid),
-	laneContest("bot", CONTEST_IDS.laneBot),
-	gank,
+/** The lane contests and the gank on `calendar`. */
+export const laneContests = (calendar: Calendar): readonly Contest[] => [
+	laneContest("top", CONTEST_IDS.laneTop, calendar),
+	laneContest("mid", CONTEST_IDS.laneMid, calendar),
+	laneContest("bot", CONTEST_IDS.laneBot, calendar),
+	gank(calendar),
 ];
+
+export const LANE_CONTESTS: readonly Contest[] = laneContests(VARIABLE);

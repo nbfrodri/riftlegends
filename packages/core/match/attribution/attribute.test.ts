@@ -1,10 +1,12 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import plays from "../../content/real/pro-plays.json";
 import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import { attribute, type Engagement } from "./attribute";
+import { KILL_BASE } from "./weights";
 
 const state = lazy(() => createMatch(matchSetup()));
 const at = (kill: number, contest = 30, event = 0) => ({
@@ -62,21 +64,17 @@ describe("R1: who scores and who assists", () => {
 					if (engagement.kind === "gank") {
 						for (const role of all)
 							expect(LOCAL[engagement.lane]).toContain(role);
-						expect(assists.length).toBeGreaterThanOrEqual(1);
+						// The jungler always takes part (#1396: a jungler's kill may
+						// have no assistant, as 2.5 % of the pros' gank kills).
+						expect(all).toContain("jungle");
 						expect(assists.length).toBeLessThanOrEqual(2);
 					}
 					if (engagement.kind === "duo") {
 						for (const role of all) expect(["bot", "support"]).toContain(role);
 						expect(assists.length).toBeLessThanOrEqual(1);
 					}
-					if (engagement.kind === "skirmish") {
-						expect(assists.length).toBeGreaterThanOrEqual(1);
-						expect(assists.length).toBeLessThanOrEqual(2);
-					}
-					if (engagement.kind === "teamfight") {
-						expect(assists.length).toBeGreaterThanOrEqual(2);
-						expect(assists.length).toBeLessThanOrEqual(4);
-					}
+					// Fights draw how many assist from the pros' kills: none to four.
+					expect(assists.length).toBeLessThanOrEqual(4);
 				},
 			),
 		);
@@ -136,4 +134,140 @@ describe("R1: who scores and who assists", () => {
 			);
 		}
 	});
+});
+
+describe("authors by the pro killers' role (#1396)", () => {
+	// E0's killers by role (`pro-plays.json`, `killers`), times each player's
+	// own factor: his champion's kind and attributes, as before.
+	const { killers } = plays;
+	const own = (role: Role) =>
+		state().context.blue.attribution[role].kill / KILL_BASE[role];
+	const cases: readonly [string, Engagement, Readonly<Record<Role, number>>][] =
+		[
+			["hunt", { kind: "hunt" }, killers.hunt],
+			["skirmish", { kind: "skirmish" }, killers.fight],
+			["teamfight", { kind: "teamfight" }, killers.fight],
+			["top gank", { kind: "gank", lane: "top" }, killers.gank["lane-top"]],
+			["mid gank", { kind: "gank", lane: "mid" }, killers.gank["lane-mid"]],
+			["bot gank", { kind: "gank", lane: "bot" }, killers.gank["lane-bot"]],
+		];
+
+	it.each(cases)(
+		"a %s scores as the pros of that play",
+		(_, engagement, pro) => {
+			const tally: Record<Role, number> = {
+				top: 0,
+				jungle: 0,
+				mid: 0,
+				bot: 0,
+				support: 0,
+			};
+			const kills = 20_000;
+			for (let kill = 0; kill < kills; kill++)
+				tally[attribute(state(), "blue", engagement, at(kill, 40)).killer]++;
+			const local = ROLES.filter((role) => tally[role] > 0);
+			const total = local.reduce((sum, role) => sum + pro[role] * own(role), 0);
+			for (const role of local) {
+				const share = (tally[role] * 100) / kills;
+				const expected = (pro[role] * own(role) * 100) / total;
+				expect(share, role).toBeGreaterThan(expected - 1);
+				expect(share, role).toBeLessThan(expected + 1);
+			}
+		},
+	);
+});
+
+describe("assistants as a set the pros played (#1396)", () => {
+	// E0's kills of hunts, fights and ganks where the killer's whole team could
+	// assist, by the set of roles that assisted them and the killer's role
+	// (`pro-plays.json`, `assistSets`: 16 counts, bit `i` is the
+	// `i`-th of the other four roles). The sim draws a whole set and removes the
+	// players who cannot help, so the sets it gives match the pros' sets with
+	// those players removed, within four standard errors of the kills drawn.
+	const sets = plays.assistSets;
+	const keyOf = (assists: readonly Role[]) =>
+		ROLES.filter((role) => assists.includes(role)).join("+") || "none";
+	/** The pros' kills of `killer` by set, with the players outside `allowed` removed. */
+	function projected(
+		killer: Role,
+		counts: readonly number[],
+		allowed: readonly Role[],
+	) {
+		const others = ROLES.filter((role) => role !== killer);
+		const out: Record<string, number> = {};
+		counts.forEach((n, mask) => {
+			const roles = others.filter(
+				(role, bit) => (mask >> bit) % 2 === 1 && allowed.includes(role),
+			);
+			const key = keyOf(roles);
+			out[key] = (out[key] ?? 0) + n;
+		});
+		return out;
+	}
+
+	function check(
+		engagement: Engagement,
+		pro: (killer: Role) => readonly number[],
+		helpers: readonly Role[] = ROLES,
+		local: readonly Role[] = ROLES,
+	) {
+		const seen: Record<string, Record<string, number>> = {};
+		const kills: Record<string, number> = {};
+		for (let kill = 0; kill < 40_000; kill++) {
+			const drawn = attribute(
+				state(),
+				"blue",
+				engagement,
+				at(kill, 40),
+				ROLES,
+				helpers,
+			);
+			const mine = seen[drawn.killer] ?? {};
+			seen[drawn.killer] = mine;
+			const key = keyOf(drawn.assists);
+			mine[key] = (mine[key] ?? 0) + 1;
+			kills[drawn.killer] = (kills[drawn.killer] ?? 0) + 1;
+		}
+		for (const killer of ROLES) {
+			const total = kills[killer] ?? 0;
+			if (total < 2_000) continue;
+			const want = projected(
+				killer,
+				pro(killer),
+				helpers.filter((role) => role !== killer && local.includes(role)),
+			);
+			const sum = Object.values(want).reduce((acc, n) => acc + n, 0);
+			for (const key of Object.keys(seen[killer] ?? {}))
+				expect(key in want, `${killer}: ${key}`).toBe(true);
+			for (const [key, n] of Object.entries(want)) {
+				const share = ((seen[killer]?.[key] ?? 0) * 100) / total;
+				const expected = (n * 100) / sum;
+				// Four standard errors, squared to stay off the global Math.
+				const variance = (expected * (100 - expected)) / total;
+				expect(
+					(share - expected) ** 2,
+					`${killer}: ${key}`,
+				).toBeLessThanOrEqual(16 * variance);
+			}
+		}
+	}
+
+	it("a hunt", () => check({ kind: "hunt" }, (killer) => sets.hunt[killer]));
+	it("a skirmish", () =>
+		check({ kind: "skirmish" }, (killer) => sets.fight[killer]));
+	it("a teamfight", () =>
+		check({ kind: "teamfight" }, (killer) => sets.fight[killer]));
+	it("a teamfight with the support dead: the sets without him", () =>
+		check(
+			{ kind: "teamfight" },
+			(killer) => sets.fight[killer],
+			ROLES.filter((role) => role !== "support"),
+		));
+	it("a bot gank: the sets kept to the jungler, the ADC and the support", () =>
+		check(
+			{ kind: "gank", lane: "bot" },
+			(killer) => sets.gank["lane-bot"][killer],
+			ROLES,
+			["jungle", "bot", "support"],
+		));
 });

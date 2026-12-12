@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import { lazy } from "../test/lazy";
+import { firstInhibitorChance } from "./contests/reach";
 import {
 	pushChance,
 	STRUCTURE_CONTESTS,
@@ -226,6 +227,35 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 			).length;
 		}
 		expect(taken).toBeGreaterThan(0);
+	});
+
+	it("with the baron's buff, takes it against any number of defenders: the pros take a third of their first inhibitors with the buff five against five (K19)", () => {
+		let taken = 0;
+		for (let seed = 1; seed <= 150; seed++) {
+			const state = open(seed, ROLES.length, 30);
+			const { events } = playMinute(
+				{
+					...state,
+					blue: { ...state.blue, buffs: { ...state.blue.buffs, baron: 33 } },
+				},
+				STRUCTURE_CONTESTS,
+			);
+			taken += events.filter(
+				(e) => e.kind === "inhibitor" && e.side === "blue",
+			).length;
+		}
+		expect(taken).toBeGreaterThan(0);
+		expect(inhibitors(ROLES.length)).toBe(0);
+	});
+
+	it("goes for a first inhibitor before 25:00 as often as the pros, and from then on always (K19)", () => {
+		const chances = [20, 21, 22, 23, 24, 25, 26, 40].map(firstInhibitorChance);
+		expect(chances.slice(0, 1)).toEqual([0]);
+		// Rising through the minutes before 25:00, all below certain.
+		for (let i = 2; i < 6; i++)
+			expect(chances[i]).toBeGreaterThan(chances[i - 1] as number);
+		expect(chances[5]).toBeLessThan(10_000);
+		expect(chances.slice(6)).toEqual([10_000, 10_000]);
 	});
 
 	it("takes none before the nexus can fall", () => {

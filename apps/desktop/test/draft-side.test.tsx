@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { useFacts } from "../src/renderer/core";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { PageHeader } from "../src/renderer/draft/page-header";
@@ -19,6 +19,7 @@ import {
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
 import { TurnControls } from "../src/renderer/draft/turn-controls";
 import {
+	draftCore,
 	namedDraft,
 	nextDraftStep,
 	renderWithDraftCore,
@@ -180,6 +181,66 @@ describe("side choice (U2)", () => {
 	});
 });
 
+/**
+ * The first seed whose game 1 Shoal wins on blue, played as `Driver` plays it,
+ * so Forge chooses the sides of game 2 (#904). Searched rather than fixed: a
+ * change to the simulation can move the winner of any one seed.
+ */
+async function seedWhereShoalWinsGame1OnBlue() {
+	for (let seed = 0; seed < 100; seed++) {
+		const { api } = draftCore(
+			undefined,
+			undefined,
+			advanceToSideChoice(2).advanceAfter,
+		);
+		await api.open("draft");
+		const options = await api.query({
+			v: CONTRACT_VERSION,
+			kind: "series.options",
+			sessionId: 1,
+			params: { content: "fictional" },
+		});
+		if (!options.ok) throw new Error(JSON.stringify(options));
+		const { teams, pool } = options.view as {
+			teams: readonly { id: string }[];
+			pool: unknown;
+		};
+		const [a, b] = teams.map((team) => team.id);
+		await api.send({
+			v: CONTRACT_VERSION,
+			kind: "series.start",
+			sessionId: 1,
+			expectedPosition: 0,
+			payload: {
+				teams: [a, b],
+				format: "bo5",
+				fearless: "hard",
+				timer: false,
+				pool,
+				seed,
+				ai: ["coach", "coach"],
+			},
+		});
+		const game1 = await api.query({
+			v: CONTRACT_VERSION,
+			kind: "match.view",
+			sessionId: 1,
+			params: { game: 1 },
+		});
+		if (!game1.ok) throw new Error(JSON.stringify(game1));
+		const facts = (game1.view as MatchView).facts;
+		const started = facts.find((fact) => fact.type === "match.started");
+		const ended = facts.find((fact) => fact.type === "match.ended");
+		if (started?.blue === "shoal" && ended?.winner === "shoal") return seed;
+	}
+	throw new Error("no seed below 100 where Shoal wins game 1 on blue");
+}
+
+let shoalWinsGame1 = 0;
+beforeAll(async () => {
+	shoalWinsGame1 = await seedWhereShoalWinsGame1OnBlue();
+});
+
 /** Plays until the requested side choice, then hands control to its chooser. */
 function Driver({
 	showResult = false,
@@ -205,8 +266,7 @@ function Driver({
 				fearless,
 				timer: false,
 				pool: options.pool,
-				// Shoal wins game 1, so Forge chooses the sides of game 2 (#904).
-				seed: 15,
+				seed: shoalWinsGame1,
 				ai: ["coach", "coach"],
 			});
 		} else if (view.phase === "side" && view.turn) {

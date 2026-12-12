@@ -1,9 +1,12 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
+import { idiv } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
+import { FIGHT, GANK, HUNT, type ProPlay } from "./pro-plays";
+import { KILL_BASE } from "./weights";
 
 /** What kind of exchange a kill came from, which bounds who can take part. */
 export type Engagement =
@@ -11,6 +14,7 @@ export type Engagement =
 	| { kind: "duo" }
 	| { kind: "gank"; lane: Lane }
 	| { kind: "skirmish" }
+	| { kind: "hunt" }
 	| { kind: "teamfight" };
 
 /** Where the kill is in the game: contest id, event and kill within the event. */
@@ -21,17 +25,50 @@ export interface KillSlot {
 }
 
 /**
- * Weight of each assist count, from the smallest. A balance constant that
- * K6 (plan 08) tunes: team fights are the most probable at three.
+ * Weight of each assist count of the lane duo, from none: a balance constant
+ * that K6 (plan 08) tunes. Hunts, fights and ganks draw their whole set of
+ * assistants from the pros' (#1396).
  */
-const COUNTS = {
-	duo: { first: 0, weights: [5, 95] },
-	gank: { first: 1, weights: [8, 92] },
-	skirmish: { first: 1, weights: [4, 96] },
-	teamfight: { first: 2, weights: [0, 8, 92] },
-} as const;
-/** Gankers score twice as often as the laner they visit. */
-const GANKER = 1;
+const DUO_COUNTS = [5, 95];
+
+/** The pro play behind a kill, or none for a lane's own duel or duo. */
+function proPlay(engagement: Engagement): ProPlay | undefined {
+	switch (engagement.kind) {
+		case "hunt":
+			return HUNT;
+		case "skirmish":
+		case "teamfight":
+			return FIGHT;
+		case "gank":
+			return GANK[engagement.lane];
+		default:
+			return undefined;
+	}
+}
+
+/**
+ * One of the pros' sets of assistants for `killer`, by how many kills it had
+ * when the whole team could assist, without the players who cannot help now
+ * (dead for longer than `ASSIST_WINDOW`, or outside the play): a set of four
+ * with one of them down gives three (#1396).
+ */
+function drawSet(
+	rng: ReturnType<typeof createRng>,
+	play: ProPlay,
+	killer: Role,
+	can: readonly Role[],
+): Role[] {
+	const sets = play.sets[killer];
+	if (!sets.some((set) => set.kills > 0)) return [];
+	const set =
+		sets[
+			weighted(
+				rng,
+				sets.map((s) => s.kills),
+			)
+		];
+	return (set?.roles ?? []).filter((role) => can.includes(role));
+}
 
 function local(engagement: Engagement): readonly Role[] {
 	switch (engagement.kind) {
@@ -59,6 +96,23 @@ function draw(
 		role: roles[index] as Role,
 		rest: roles.filter((_, i) => i !== index),
 	};
+}
+
+/** The duo's assistant, if any, by the team's assist weights. */
+function duoAssists(
+	rng: ReturnType<typeof createRng>,
+	can: readonly Role[],
+	weight: (role: Role) => number,
+): Role[] {
+	const asked = weighted(rng, DUO_COUNTS);
+	const assists: Role[] = [];
+	let rest = can;
+	while (assists.length < asked && rest.length > 0) {
+		const next = draw(rng, rest, weight);
+		assists.push(next.role);
+		rest = next.rest;
+	}
+	return assists;
 }
 
 /**
@@ -96,24 +150,22 @@ export function attribute(
 		),
 	);
 	const gank = engagement.kind === "gank";
-	const author = draw(
-		rng,
-		roles,
-		(role) => weights[role].kill * (gank && role === "jungle" ? GANKER : 1),
+	// The pros' killers of the play by role, times each player's own factor
+	// (his champion and attributes: his weight over its role base).
+	const pro = proPlay(engagement);
+	const author = draw(rng, roles, (role) =>
+		pro
+			? idiv(pro.killers[role] * weights[role].kill, KILL_BASE[role])
+			: weights[role].kill,
 	);
-	const counts = COUNTS[engagement.kind];
-	const asked = counts.first + weighted(rng, [...counts.weights]);
-	// A gank always brings the jungler into that lane. Reserve their assist
-	// when the normal draw would omit them, keeping the size of the assist bag.
-	const assists: Role[] = [];
-	let rest = local(engagement).filter(
+	const can = local(engagement).filter(
 		(role) => role !== author.role && helpers.includes(role),
 	);
-	while (assists.length < asked && rest.length > 0) {
-		const next = draw(rng, rest, (role) => weights[role].assist);
-		assists.push(next.role);
-		rest = next.rest;
-	}
+	const assists = pro
+		? drawSet(rng, pro, author.role, can)
+		: duoAssists(rng, can, (role) => weights[role].assist);
+	// A gank always brings the jungler into that lane: if no set could have
+	// him, he takes the place of the last assist, or comes alone.
 	if (gank && author.role !== "jungle" && !assists.includes("jungle")) {
 		// Takes the place of the last assist, or comes alone if the draw had none.
 		if (assists.length > 0) assists[assists.length - 1] = "jungle";

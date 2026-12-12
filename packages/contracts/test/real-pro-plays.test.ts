@@ -1,0 +1,185 @@
+import { describe, expect, it } from "vitest";
+import { realProPlaysSchema } from "../draft/real-pro-plays";
+
+/** 60 counts with one converted fight at `second`. */
+const delays60 = (second: number) =>
+	Array.from({ length: 60 }, (_, i) => (i + 1 === second ? 1 : 0));
+const none16 = Array.from({ length: 16 }, () => 0);
+/** 16 counts with `n` kills at `index`. */
+const one = (index: number, n: number) =>
+	none16.map((zero, i) => (i === index ? n : zero));
+const noSets = {
+	top: none16,
+	jungle: none16,
+	mid: none16,
+	bot: none16,
+	support: none16,
+};
+const file = {
+	provenance: {
+		source: "Leaguepedia",
+		domain: "lol.fandom.com",
+		licence: "CC BY-SA 3.0",
+		attribution: "x",
+		season: 2026,
+	},
+	games: { LCK: 3 },
+	killers: {
+		hunt: { top: 2, jungle: 3, mid: 2, bot: 2, support: 1 },
+		fight: { top: 3, jungle: 3, mid: 4, bot: 5, support: 1 },
+		gank: {
+			"lane-top": { top: 1, jungle: 2, mid: 0, bot: 0, support: 0 },
+			"lane-mid": { top: 0, jungle: 1, mid: 1, bot: 0, support: 0 },
+			"lane-bot": { top: 0, jungle: 1, mid: 0, bot: 1, support: 1 },
+		},
+	},
+	assistSets: {
+		hunt: { ...noSets, mid: one(10, 2) },
+		fight: { ...noSets, bot: one(11, 3) },
+		gank: {
+			"lane-top": { ...noSets, jungle: one(1, 1) },
+			"lane-mid": noSets,
+			"lane-bot": { ...noSets, bot: one(10, 2) },
+		},
+	},
+	conversionDelays: [delays60(30), delays60(20), delays60(15)],
+	trades: [
+		[90, 10],
+		[60, 30, 7],
+		[48, 34, 15, 4],
+		[44, 34, 16, 5, 2],
+		[39, 37, 18, 5, 1, 0],
+	],
+	deathOrder: [
+		[367, 368, 186],
+		[233, 652, 89],
+		[223, 1153, 35],
+	],
+	deathGaps: [
+		1878, 3582, 3245, 2742, 2195, 1716, 1347, 1139, 849, 677, 555, 400, 352,
+		301, 273, 237,
+	],
+	fightRate: [
+		[2438, 843, 1239120],
+		[4111, 1007, 1130339],
+		[4318, 1643, 801982],
+	],
+	firstInhibitors: { baron: [678, 362, 25], other: [665, 66, 22] },
+	earlyTrades: [
+		[0, 380],
+		[330, 260, 60],
+		[120, 90, 40, 10],
+		[30, 25, 12, 5, 2],
+		[10, 8, 4, 2, 1, 0],
+	],
+	firstInhibitorMinutes: {
+		taken: [1, 10, 31, 70, 88, 122, 105, 124, 131, 134],
+		seconds: [
+			102000, 101000, 100000, 99000, 98000, 96000, 93000, 90000, 86000, 82000,
+		],
+	},
+};
+
+describe("realProPlaysSchema (#1396)", () => {
+	it("accepts the killers, the assistant sets and the conversion delays", () => {
+		expect(realProPlaysSchema.parse(file)).toEqual(file);
+	});
+	it("gives each killer's role 16 assistant sets", () => {
+		const withSets = (mid: number[]) => ({
+			...file,
+			assistSets: { ...file.assistSets, hunt: { ...noSets, mid } },
+		});
+		expect(() => realProPlaysSchema.parse(withSets(one(3, 1)))).not.toThrow();
+		expect(() => realProPlaysSchema.parse(withSets([1, 2, 3]))).toThrow();
+		expect(() => realProPlaysSchema.parse(withSets(one(3, -1)))).toThrow();
+	});
+	it("has 60 delays for each margin: 1, 2 and 3+", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				conversionDelays: [delays60(30), delays60(20)],
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				conversionDelays: [delays60(30), delays60(20), [1, 2]],
+			}),
+		).toThrow();
+	});
+	it("counts the winner's deaths from 0 to the loser's, for the loser losing 1 to 5", () => {
+		const [one, two, three, four] = file.trades;
+		expect(() =>
+			realProPlaysSchema.parse({ ...file, trades: [one, two, three, four] }),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				trades: [one, [60, 30], three, four, file.trades[4]],
+			}),
+		).toThrow();
+	});
+	it("orders the deaths for the loser losing 2, 3 and 4 or more, and spaces them 0 to 15 s (#1467)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				deathOrder: file.deathOrder.slice(0, 2),
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				deathGaps: file.deathGaps.slice(0, 15),
+			}),
+		).toThrow();
+	});
+	it("counts the fights, those in a lane and the seconds of three phases, and first inhibitors by players up (#1465, K19)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				fightRate: file.fightRate.slice(0, 2),
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				fightRate: [
+					[1, 2],
+					[1, 2],
+					[1, 2],
+				],
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				firstInhibitors: { baron: [1, 2], other: [1, 2, 3] },
+			}),
+		).toThrow();
+	});
+	it("counts the first inhibitors and the seconds played of ten minutes from 20:00 (K19)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				firstInhibitorMinutes: {
+					...file.firstInhibitorMinutes,
+					taken: file.firstInhibitorMinutes.taken.slice(0, 9),
+				},
+			}),
+		).toThrow();
+	});
+	it("keeps the early trades in five rows like the trades (K20)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				earlyTrades: file.earlyTrades.slice(0, 4),
+			}),
+		).toThrow();
+	});
+	it("rejects per-game data and unknown fields", () => {
+		expect(() =>
+			realProPlaysSchema.parse({ ...file, games: [{ id: "x" }] }),
+		).toThrow();
+		expect(() => realProPlaysSchema.parse({ ...file, perGame: [] })).toThrow();
+	});
+});

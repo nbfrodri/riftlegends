@@ -1,5 +1,7 @@
+import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import {
+	absences,
 	bp,
 	fightsOf,
 	levelAt,
@@ -118,14 +120,82 @@ function pickZone(kill: Kill): PickZone {
 	return ownJungle(kill) ? "own-jungle" : "enemy-jungle";
 }
 
+const noRoles = (): Record<Role, number> => ({
+	top: 0,
+	jungle: 0,
+	mid: 0,
+	bot: 0,
+	support: 0,
+});
+
+/** Adds the killer's role of `kill`; an execution (no champion) has none. */
+function countKiller(tally: Record<Role, number>, [, , killer]: Kill) {
+	if (killer > 0) tally[roleOf(killer)]++;
+}
+
+/**
+ * Kills by the set of roles that assisted them, by the killer's role (#1396):
+ * 16 counts, where bit `i` of the index is the `i`-th of the other four roles.
+ */
+type AssistSets = Record<Role, number[]>;
+const noSets = (): AssistSets => ({
+	top: Array.from({ length: 16 }, () => 0),
+	jungle: Array.from({ length: 16 }, () => 0),
+	mid: Array.from({ length: 16 }, () => 0),
+	bot: Array.from({ length: 16 }, () => 0),
+	support: Array.from({ length: 16 }, () => 0),
+});
+
+/** A player who died up to this many seconds before a kill can still assist it (the sim's `ASSIST_WINDOW`). */
+const assistWindow = 10;
+
+/** Every teammate of `kill`'s killer could assist it: up, or dead at most `assistWindow` seconds. */
+function fullTeam(game: GameDigest, [second, , killer]: Kill) {
+	const team = teamOf(killer);
+	return !absences(game).some(
+		({ pid, from, to }) =>
+			pid !== killer &&
+			teamOf(pid) === team &&
+			from < second - assistWindow &&
+			to > second,
+	);
+}
+
+/**
+ * Adds `kill` to its killer's role under the set of its assistants' roles,
+ * only if the killer's whole team could assist it (#1396); an execution does
+ * not count.
+ */
+function countAssistSet(sets: AssistSets, game: GameDigest, kill: Kill) {
+	const [, , killer, assists] = kill;
+	if (killer <= 0 || !fullTeam(game, kill)) return;
+	const role = roleOf(killer);
+	const helped = new Set(assists.map(roleOf));
+	const index = roles
+		.filter((other) => other !== role)
+		.reduce(
+			(mask, other, bit) => (helped.has(other) ? mask + 2 ** bit : mask),
+			0,
+		);
+	const counts = sets[role];
+	counts[index] = (counts[index] ?? 0) + 1;
+}
+
+/** The kill of the death of `victim` at `second`, if it has one. */
+const killOf = (game: GameDigest, [second, victim]: [number, number]) =>
+	game.kills.find(([at, who]) => at === second && who === victim);
+
+/** A game's moments of a single death, before 14:00 and from 14:00 (the picks). */
+function loneDeaths(game: GameDigest) {
+	const lone = momentsOf(game).flatMap((deaths) =>
+		deaths.length === 1 && deaths[0] ? [deaths[0]] : [],
+	);
+	const picks = lone.filter(([second]) => second >= laningEnd);
+	return { before14: lone.length - picks.length, picks };
+}
+
 function singles(games: readonly GameDigest[]): Variety["single"] {
-	const from14Roles: Variety["single"]["from14Roles"] = {
-		top: 0,
-		jungle: 0,
-		mid: 0,
-		bot: 0,
-		support: 0,
-	};
+	const from14Roles = noRoles();
 	const from14Zones: Variety["single"]["from14Zones"] = {
 		"lane-top": 0,
 		"lane-mid": 0,
@@ -139,19 +209,13 @@ function singles(games: readonly GameDigest[]): Variety["single"] {
 	const before14: number[] = [];
 	const from14: number[] = [];
 	for (const game of games) {
-		const lone = momentsOf(game).flatMap((deaths) =>
-			deaths.length === 1 && deaths[0] ? [deaths[0]] : [],
-		);
-		const picks = lone.filter(([second]) => second >= laningEnd);
-		before14.push(lone.length - picks.length);
-		from14.push(picks.length);
-		for (const [second, victim] of picks) {
-			from14Roles[roleOf(victim)]++;
-			const kill = game.kills.find(
-				([at, who]) => at === second && who === victim,
-			);
-			if (!kill) continue;
-			from14Zones[pickZone(kill)]++;
+		const lone = loneDeaths(game);
+		before14.push(lone.before14);
+		from14.push(lone.picks.length);
+		for (const death of lone.picks) {
+			from14Roles[roleOf(death[1])]++;
+			const kill = killOf(game, death);
+			if (kill) from14Zones[pickZone(kill)]++;
 		}
 	}
 	return {
@@ -231,6 +295,79 @@ function invades(games: readonly GameDigest[]): Variety["invades"] {
 				game.kills.filter((kill) => early(kill) && ownJungle(kill)).length,
 		),
 		level1: { deaths, gamesWith: withAny, bp: bp(withAny, games.length) },
+	};
+}
+
+const byLane = () => ({
+	"lane-top": noRoles(),
+	"lane-mid": noRoles(),
+	"lane-bot": noRoles(),
+});
+
+/** Who scores the gank kills and who assisted together, by the lane of the kill (#1396). */
+function gankRoles(games: readonly GameDigest[]) {
+	const killers = byLane();
+	const sets = {
+		"lane-top": noSets(),
+		"lane-mid": noSets(),
+		"lane-bot": noSets(),
+	};
+	for (const game of games)
+		for (const kill of game.kills.filter(isGank)) {
+			const zone = zoneOf(kill);
+			if (zone === "lane-top" || zone === "lane-mid" || zone === "lane-bot") {
+				countKiller(killers[zone], kill);
+				countAssistSet(sets[zone], game, kill);
+			}
+		}
+	return { killers, sets };
+}
+
+/** Who scores and who assists the kills of the moments of two or more deaths from 14:00 (#1396). */
+function fightRoles(games: readonly GameDigest[]) {
+	const killers = noRoles();
+	const sets = noSets();
+	for (const game of games)
+		for (const deaths of momentsOf(game)) {
+			if (deaths.length < 2 || (deaths[0]?.[0] ?? 0) < laningEnd) continue;
+			for (const death of deaths) {
+				const kill = killOf(game, death);
+				if (!kill) continue;
+				countKiller(killers, kill);
+				countAssistSet(sets, game, kill);
+			}
+		}
+	return { killers, sets };
+}
+
+/** Who scores and who assists the picks: the single deaths from 14:00 (#1396). */
+function huntRoles(games: readonly GameDigest[]) {
+	const killers = noRoles();
+	const sets = noSets();
+	for (const game of games)
+		for (const death of loneDeaths(game).picks) {
+			const kill = killOf(game, death);
+			if (!kill) continue;
+			countKiller(killers, kill);
+			countAssistSet(sets, game, kill);
+		}
+	return { killers, sets };
+}
+
+/** The killers and assistant sets of the pro plays (#1396). */
+export function playsAggregate(
+	games: readonly GameDigest[],
+): Pick<RealProPlays, "killers" | "assistSets"> {
+	const hunts = huntRoles(games);
+	const fights = fightRoles(games);
+	const ganks = gankRoles(games);
+	return {
+		killers: {
+			hunt: hunts.killers,
+			fight: fights.killers,
+			gank: ganks.killers,
+		},
+		assistSets: { hunt: hunts.sets, fight: fights.sets, gank: ganks.sets },
 	};
 }
 

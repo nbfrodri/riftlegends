@@ -1,6 +1,31 @@
 import { expect, test } from "vitest";
-import { varietyAggregate } from "./timeline-variety.ts";
+import { playsAggregate, varietyAggregate } from "./timeline-variety.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
+
+const ROLES = ["top", "jungle", "mid", "bot", "support"] as const;
+type Role = (typeof ROLES)[number];
+
+/**
+ * The 16 counts of `killer`'s sets of assistants, from the sets named by
+ * their roles: bit `i` of the index is the `i`-th of the other four roles.
+ */
+function setsOf(killer: Role, named: Record<string, number> = {}) {
+	const others = ROLES.filter((role) => role !== killer);
+	const counts = Array.from({ length: 16 }, () => 0);
+	for (const [key, n] of Object.entries(named)) {
+		const helped = key === "none" ? [] : key.split("+");
+		const index = others.reduce(
+			(mask, role, bit) => (helped.includes(role) ? mask + 2 ** bit : mask),
+			0,
+		);
+		counts[index] = (counts[index] ?? 0) + n;
+	}
+	return counts;
+}
+
+/** Every killer's sets, with `named` for some of them. */
+const sets = (named: Partial<Record<Role, Record<string, number>>> = {}) =>
+	Object.fromEntries(ROLES.map((role) => [role, setsOf(role, named[role])]));
 
 const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	end: 2000,
@@ -45,8 +70,8 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 			[300, 1, 6, [], ...midLane, 0],
 			[310, 6, 1, [], ...midLane, 0],
 			[600, 2, 7, [], ...redJungleTop, 0],
-			[900, 1, 8, [], ...topLane, 0],
-			[1200, 9, 3, [], ...river, 0],
+			[900, 1, 8, [7, 10], ...topLane, 0],
+			[1200, 9, 3, [2], ...river, 0],
 		]),
 		withKills([[1300, 4, 7, [], ...botLane, 0]]),
 	];
@@ -74,6 +99,22 @@ test("K62 and K63: kill moments, before 14:00 and from 14:00, and those with a s
 		bot: 2,
 		support: 0,
 	});
+	// The killers of the picks: red's mid (8) and jungler (7), blue's mid (3).
+	expect(playsAggregate(games).killers.hunt).toEqual({
+		top: 0,
+		jungle: 1,
+		mid: 2,
+		bot: 0,
+		support: 0,
+	});
+	// Who assisted together, by the killer's role: red's mid (8) with his
+	// jungler and support, blue's mid (3) with his jungler, red's jungler (7) alone.
+	expect(playsAggregate(games).assistSets.hunt).toEqual(
+		sets({
+			jungle: { none: 1 },
+			mid: { "jungle+support": 1, jungle: 1 },
+		}),
+	);
 	// Zones from the victim's side: a red ADC dies in the river, blue's top and ADC in their lanes.
 	expect(single.from14Zones).toEqual({
 		"lane-top": 1,
@@ -93,7 +134,7 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 			// Red's jungler (7) assists on blue's ADC in the bot lane: a gank.
 			[400, 4, 9, [7], ...botLane, 0],
 			// Blue's jungler (2) kills red's top in the top lane: a gank.
-			[500, 6, 2, [], ...topLane, 0],
+			[500, 6, 2, [1], ...topLane, 0],
 			// No jungler: a lane kill.
 			[520, 3, 8, [], ...midLane, 0],
 			// The victim is the jungler: not a gank.
@@ -110,6 +151,20 @@ test("K65: a gank kill is a laner killed in a lane before 14:00 with the other j
 		p10: 2,
 		p50: 2,
 		p90: 2,
+	});
+	// Who scores the gank kills, by lane: red's ADC (9) in bot, blue's jungler (2) in top.
+	const none = { top: 0, jungle: 0, mid: 0, bot: 0, support: 0 };
+	expect(playsAggregate(games).killers.gank).toEqual({
+		"lane-top": { ...none, jungle: 1 },
+		"lane-mid": none,
+		"lane-bot": { ...none, bot: 1 },
+	});
+	// And who assists them, by the killer's role: red's jungler (7) with his
+	// ADC in bot, blue's top (1) with his jungler in top.
+	expect(playsAggregate(games).assistSets.gank).toEqual({
+		"lane-top": sets({ jungle: { top: 1 } }),
+		"lane-mid": sets(),
+		"lane-bot": sets({ bot: { jungle: 1 } }),
 	});
 });
 
@@ -263,4 +318,49 @@ test("K66: plates per game and per 100 games in 5-minute spans", () => {
 		{ from: 30, plates100: 0 },
 		{ from: 35, plates100: 50 },
 	]);
+});
+
+test("fight killers and assistants: who scores and assists the kills of moments with two or more deaths from 14:00", () => {
+	const games = [
+		withKills(
+			[
+				// A fight before 14:00 does not count.
+				[300, 1, 7, [], ...topLane, 0],
+				[305, 6, 2, [], ...topLane, 0],
+				// A fight at 15:00: red's jungler (7) opens on blue's ADC (4, level 18),
+				// red's mid (8) and ADC (9) kill, blue's top (1) trades back.
+				[895, 4, 7, [], ...midLane, 0],
+				[900, 1, 8, [7], ...midLane, 0],
+				[905, 2, 9, [10, 8], ...midLane, 0],
+				[910, 8, 1, [], ...midLane, 0],
+				// An execution in the same fight: no killer, and its assistants do not count.
+				[915, 3, 0, [6], ...midLane, 0],
+				// A lone pick does not count either.
+				[1200, 4, 7, [], ...botLane, 0],
+			],
+			{
+				// Blue's ADC is level 18: he stays dead long after the fight.
+				levels: levelled.map((ups, index) =>
+					index === 3 ? Array.from({ length: 17 }, () => 1) : ups,
+				),
+			},
+		),
+	];
+	expect(playsAggregate(games).killers.fight).toEqual({
+		top: 1,
+		jungle: 1,
+		mid: 1,
+		bot: 1,
+		support: 0,
+	});
+	// Who assisted together, by the killer's role, only in kills where all four
+	// teammates could assist (up, or dead at most 10 s): blue's top (1) kills
+	// with his ADC dead 15 s, so his kill is out. The execution does not count.
+	expect(playsAggregate(games).assistSets.fight).toEqual(
+		sets({
+			jungle: { none: 1 },
+			mid: { jungle: 1 },
+			bot: { "mid+support": 1 },
+		}),
+	);
 });

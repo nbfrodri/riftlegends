@@ -1,11 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
-import {
-	respawnTime,
-	coreRules as rules,
-} from "../../packages/core/pipeline.ts";
+import { coreRules as rules } from "../../packages/core/pipeline.ts";
 import {
 	type Client,
 	type ClientOptions,
@@ -22,7 +20,9 @@ import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
+	absences,
 	bp,
+	fightGap,
 	fightsOf,
 	levelAt,
 	percentile,
@@ -30,7 +30,8 @@ import {
 	spread,
 	teamOf,
 } from "./timeline-stats.ts";
-import { varietyAggregate } from "./timeline-variety.ts";
+import { playsAggregate, varietyAggregate } from "./timeline-variety.ts";
+import { zoneAt } from "./timeline-zones.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
@@ -304,22 +305,10 @@ export function digestTimeline(raw: unknown): GameDigest {
 	return digest;
 }
 
-/** Seconds a player stays dead at `level` when dying at game second `second`: the simulation's own death timer (#654). */
-export function deathSeconds(level: number, second: number) {
-	return respawnTime(rules.deathTimer, level, second) - second;
-}
-
-/** `[death, respawn)` of every death. */
-function absences(digest: GameDigest) {
-	return digest.deaths.map(([second, pid]) => ({
-		pid,
-		from: second,
-		to: second + deathSeconds(levelAt(digest, pid, second), second),
-	}));
-}
-
 const conversionWindow = 60;
 const lateFrom = 25 * 60;
+/** The end of the laning phase: plan 45 counts the trades from 14:00. */
+const laningEnd = 14 * 60;
 const minCurveGames = 30;
 const maxCurveMinutes = 60;
 
@@ -332,8 +321,246 @@ function fights(digest: GameDigest) {
 			first: deaths[0]?.[0] ?? 0,
 			last: deaths.at(-1)?.[0] ?? 0,
 			lost,
+			deaths,
 		};
 	});
+}
+
+/**
+ * The fights a team won by kills, with the margin (3 and more alike) and the
+ * winner's first objective within 60 s of the fight's last death (K20).
+ */
+function wonFights(game: GameDigest) {
+	return fights(game).flatMap((fight) => {
+		const margin = Math.abs(fight.lost[100] - fight.lost[200]);
+		if (!margin) return [];
+		const winner: Team = fight.lost[100] < fight.lost[200] ? 100 : 200;
+		const taken = game.objectives.find(
+			([second, , team]) =>
+				team === winner &&
+				second > fight.last &&
+				second <= fight.last + conversionWindow,
+		);
+		return [{ fight, winner, margin: Math.min(margin, 3), taken }];
+	});
+}
+
+/**
+ * The pro plays (#1396): the killers and assistant sets of hunts, fights and
+ * ganks, and, of the K20 fights won by 1, 2 and 3 or more that the winner
+ * converted, the seconds from the last death to the first objective (index
+ * 0 is 1 s).
+ */
+export function proPlays(
+	games: readonly GameDigest[],
+): Omit<RealProPlays, "provenance" | "games"> {
+	const delays = [1, 2, 3].map(() =>
+		Array.from({ length: conversionWindow }, () => 0),
+	);
+	for (const game of games)
+		for (const { fight, margin, taken } of wonFights(game)) {
+			if (!taken) continue;
+			const counts = delays[margin - 1] as number[];
+			const index = taken[0] - fight.last - 1;
+			counts[index] = (counts[index] ?? 0) + 1;
+		}
+	const [one = [], two = [], more = []] = delays;
+	return {
+		...playsAggregate(games),
+		conversionDelays: [one, two, more],
+		trades: trades(games),
+		earlyTrades: earlyTrades(games),
+		...deathPacing(games),
+		fightRate: fightRate(games),
+		firstInhibitors: firstInhibitors(games),
+		firstInhibitorMinutes: firstInhibitorMinutes(games),
+	};
+}
+
+/** The minutes the first inhibitors are counted by: 20:00 to 29:59. */
+const inhibitorMinutes = { from: 20, count: 10 } as const;
+
+/**
+ * Each team's first inhibitor by the minute it fell, from 20:00 to 29:59,
+ * and the seconds played in each of those minutes over every game (K19).
+ */
+function firstInhibitorMinutes(
+	games: readonly GameDigest[],
+): RealProPlays["firstInhibitorMinutes"] {
+	const taken = Array.from({ length: inhibitorMinutes.count }, () => 0);
+	const seconds = Array.from({ length: inhibitorMinutes.count }, () => 0);
+	for (const game of games) {
+		seconds.forEach((_, index) => {
+			const start = (inhibitorMinutes.from + index) * 60;
+			seconds[index] =
+				(seconds[index] ?? 0) + Math.max(0, Math.min(60, game.end - start));
+		});
+		const seen = new Set<Team>();
+		for (const [second, kind, team] of game.objectives) {
+			if (kind !== "inhibitor" || seen.has(team)) continue;
+			seen.add(team);
+			const index = Math.floor(second / 60) - inhibitorMinutes.from;
+			if (index >= 0 && index < inhibitorMinutes.count)
+				taken[index] = (taken[index] ?? 0) + 1;
+		}
+	}
+	return { taken, seconds };
+}
+
+/** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */
+const phaseStarts = [2 * 60, laningEnd, 25 * 60] as const;
+
+/** Whether every death of a fight was in a lane, by its kill's place. */
+function inLane(game: GameDigest, deaths: GameDigest["deaths"]) {
+	return deaths.every(([second, pid]) => {
+		const kill = game.kills.find(
+			([at, victim]) => at === second && victim === pid,
+		);
+		return kill !== undefined && zoneAt(kill[4], kill[5]).startsWith("lane-");
+	});
+}
+
+/**
+ * The fights of two or more deaths that start in each phase, those with every
+ * death in a lane, and the seconds played in it, over every game (#1465).
+ */
+function fightRate(games: readonly GameDigest[]): RealProPlays["fightRate"] {
+	const rows = phaseStarts.map(() => [0, 0, 0] as [number, number, number]);
+	for (const game of games) {
+		phaseStarts.forEach((from, phase) => {
+			const to = phaseStarts[phase + 1] ?? game.end;
+			const row = rows[phase] as [number, number, number];
+			row[2] += Math.max(0, Math.min(to, game.end) - from);
+			for (const fight of fights(game)) {
+				if (fight.deaths.length < 2 || fight.first < from || fight.first >= to)
+					continue;
+				row[0]++;
+				if (inLane(game, fight.deaths)) row[1]++;
+			}
+		});
+	}
+	const [early = [0, 0, 0], mid = [0, 0, 0], late = [0, 0, 0]] = rows;
+	return [early, mid, late];
+}
+
+/** How long the baron's buff lasts, in seconds. */
+const baronBuff = 180;
+
+/**
+ * Each team's first inhibitor, with the baron's buff or not, by its players
+ * up against the rival's: more, as many and fewer (K19).
+ */
+function firstInhibitors(
+	games: readonly GameDigest[],
+): RealProPlays["firstInhibitors"] {
+	const counts = { baron: [0, 0, 0], other: [0, 0, 0] };
+	for (const game of games) {
+		const away = absences(game);
+		const up = (team: Team, second: number) =>
+			5 -
+			away.filter(
+				({ pid, from, to }) =>
+					teamOf(pid) === team && from <= second && second < to,
+			).length;
+		const seen = new Set<Team>();
+		for (const [second, kind, team] of game.objectives) {
+			if (kind !== "inhibitor" || seen.has(team)) continue;
+			seen.add(team);
+			const buffed = game.objectives.some(
+				([at, what, by]) =>
+					what === "baron" &&
+					by === team &&
+					at <= second &&
+					second - at <= baronBuff,
+			);
+			const lead = up(team, second) - up(other(team), second);
+			const row = buffed ? counts.baron : counts.other;
+			const at = lead > 0 ? 0 : lead === 0 ? 1 : 2;
+			row[at] = (row[at] ?? 0) + 1;
+		}
+	}
+	return counts;
+}
+
+/** Fight from 14:00 with a winner whose deaths are this far into it. */
+type Order = "first" | "interleaved" | "last";
+
+function orderOf(deaths: GameDigest["deaths"], winner: Team): Order {
+	const winners = deaths.map(([, pid]) => teamOf(pid) === winner);
+	if (winners.lastIndexOf(true) < winners.indexOf(false)) return "first";
+	if (winners.lastIndexOf(false) < winners.indexOf(true)) return "last";
+	return "interleaved";
+}
+
+/**
+ * The order and spacing of a fight's deaths, from 14:00 (#1467). Order: of
+ * the fights where the winner lost players too, by how many the loser lost
+ * (2, 3 and 4 or 5), whether the winner's deaths come first, between the
+ * loser's or last. Spacing: the seconds between one death and the next in
+ * every fight (0 to 15).
+ */
+function deathPacing(
+	games: readonly GameDigest[],
+): Pick<RealProPlays, "deathOrder" | "deathGaps"> {
+	const orders = [2, 3, 4].map(() => [0, 0, 0]);
+	const gaps = Array.from({ length: fightGap + 1 }, () => 0);
+	const index: Record<Order, number> = { first: 0, interleaved: 1, last: 2 };
+	for (const game of games)
+		for (const fight of fights(game)) {
+			if (fight.first < laningEnd) continue;
+			fight.deaths.forEach(([second], i) => {
+				const before = fight.deaths[i - 1];
+				if (before)
+					gaps[second - before[0]] = (gaps[second - before[0]] ?? 0) + 1;
+			});
+			const most = Math.max(fight.lost[100], fight.lost[200]);
+			const least = Math.min(fight.lost[100], fight.lost[200]);
+			if (least === 0 || least === most || most > 5) continue;
+			const winner: Team = fight.lost[100] < fight.lost[200] ? 100 : 200;
+			const row = orders[Math.min(most, 4) - 2] as number[];
+			const at = index[orderOf(fight.deaths, winner)];
+			row[at] = (row[at] ?? 0) + 1;
+		}
+	const [two = [], three = [], more = []] = orders;
+	return { deathOrder: [two, three, more], deathGaps: gaps };
+}
+
+/**
+ * The fights from 14:00 by how many the side that lost more lost (1 to 5),
+ * counted by the other side's deaths (0 to as many). A side that lost more
+ * than 5 (a respawn inside the fight) is left out.
+ */
+function trades(games: readonly GameDigest[]): RealProPlays["trades"] {
+	const rows = [2, 3, 4, 5, 6].map((length) => Array.from({ length }, () => 0));
+	for (const game of games)
+		for (const fight of fights(game)) {
+			if (fight.first < laningEnd) continue;
+			const most = Math.max(fight.lost[100], fight.lost[200]);
+			const least = Math.min(fight.lost[100], fight.lost[200]);
+			const row = rows[most - 1];
+			if (row) row[least] = (row[least] ?? 0) + 1;
+		}
+	const [one = [], two = [], three = [], four = [], five = []] = rows;
+	return [one, two, three, four, five];
+}
+
+/**
+ * As `trades`, the fights of two or more deaths from 2:00 to 14:00 that are
+ * not all in a lane (K20).
+ */
+function earlyTrades(games: readonly GameDigest[]): RealProPlays["trades"] {
+	const rows = [2, 3, 4, 5, 6].map((length) => Array.from({ length }, () => 0));
+	for (const game of games)
+		for (const fight of fights(game)) {
+			if (fight.deaths.length < 2 || fight.first < phaseStarts[0]) continue;
+			if (fight.first >= laningEnd || inLane(game, fight.deaths)) continue;
+			const most = Math.max(fight.lost[100], fight.lost[200]);
+			const least = Math.min(fight.lost[100], fight.lost[200]);
+			const row = rows[most - 1];
+			if (row) row[least] = (row[least] ?? 0) + 1;
+		}
+	const [one = [], two = [], three = [], four = [], five = []] = rows;
+	return [one, two, three, four, five];
 }
 
 type Bands = RealTimelines["bands"];
@@ -460,23 +687,10 @@ export function aggregate(games: readonly GameDigest[]): {
 			if (mine > theirs) entry.more++;
 			else if (mine < theirs) entry.fewer++;
 		}
-		for (const fight of fights(game)) {
-			const margin = Math.abs(fight.lost[100] - fight.lost[200]);
-			if (!margin) continue;
-			const winner: Team = fight.lost[100] < fight.lost[200] ? 100 : 200;
-			const bucket = margins[
-				Math.min(margin, 3) - 1
-			] as (typeof margins)[number];
+		for (const { fight, winner, margin, taken } of wonFights(game)) {
+			const bucket = margins[margin - 1] as (typeof margins)[number];
 			bucket.fights++;
-			if (
-				game.objectives.some(
-					([second, , team]) =>
-						team === winner &&
-						second > fight.last &&
-						second <= fight.last + conversionWindow,
-				)
-			)
-				bucket.converted++;
+			if (taken) bucket.converted++;
 			if (fight.first >= lateFrom && fight.lost[other(winner)] >= 4) {
 				late.fights++;
 				if (game.winner === winner && game.end - fight.last <= conversionWindow)
@@ -497,7 +711,8 @@ export function aggregate(games: readonly GameDigest[]): {
 	const marginLabels = ["1", "2", "3+"] as const;
 	const [m1, m2, m3] = margins.map((entry, index) => ({
 		margin: marginLabels[index] as (typeof marginLabels)[number],
-		...entry,
+		fights: entry.fights,
+		converted: entry.converted,
 		bp: bp(entry.converted, entry.fights),
 	}));
 	return {
@@ -818,7 +1033,7 @@ export async function acquireTimelines(
 	return { games, counts: Object.fromEntries(Object.entries(counts).sort()) };
 }
 
-export function serializeTimelines(file: RealTimelines) {
+export function serializeTimelines(file: RealTimelines | RealProPlays) {
 	return `${JSON.stringify(file, null, "\t").replace(
 		/\[\s+([\d,\s]+?)\s+\]/g,
 		(_, list: string) => `[${list.replace(/\s+/g, " ")}]`,
@@ -845,10 +1060,16 @@ export async function writeTimelines(
 			"Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
 		season,
 	} as const;
+	const digests = games.map(({ digest }) => digest);
 	const file: RealTimelines = {
 		provenance,
 		games: counts,
-		...aggregate(games.map(({ digest }) => digest)),
+		...aggregate(digests),
+	};
+	const plays: RealProPlays = {
+		provenance,
+		games: counts,
+		...proPlays(digests),
 	};
 	const snapshots = await Promise.all(
 		withTimelines.map(async ({ id }) =>
@@ -866,6 +1087,10 @@ export async function writeTimelines(
 	await writeFile(
 		join(options.outputDir, "timelines.json"),
 		serializeTimelines(file),
+	);
+	await writeFile(
+		join(options.outputDir, "pro-plays.json"),
+		serializeTimelines(plays),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
 	await writeFile(

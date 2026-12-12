@@ -1,0 +1,152 @@
+import { ROLES, type Side } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
+import { HUNT_CONTEST, huntChance } from "./contests/hunt";
+import { sampleGames } from "./fixtures/sample-games";
+import { matchSetup } from "./fixtures/setup";
+import { gameSecond } from "./player-state";
+import { applyEvents, createMatch, type MatchState, other } from "./state";
+
+// Plan 45, E2 (#1396): hunts (`kill`), single pick-offs from 14:00.
+
+const sample = sampleGames(200);
+const { games } = sample;
+const hunts = lazy(() =>
+	games().flatMap(({ events }) => events.filter((e) => e.kind === "kill")),
+);
+
+it.each(sample.parts)(
+	"plays the sample games from seed $from to $to",
+	({ from, to, games }) => {
+		expect(games()).toHaveLength(to - from);
+	},
+);
+
+describe("V12 · hunts", () => {
+	it("come only from 14:00, with one death, in the victim's zone", () => {
+		expect(hunts().length).toBeGreaterThan(100);
+		for (const e of hunts()) {
+			expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(14 * 60);
+			expect(e.kills).toHaveLength(1);
+			expect(e.causes.some((c) => c.points !== 0)).toBe(true);
+			expect(e.zone.startsWith("lane-") || e.zone.startsWith("jungle-")).toBe(
+				true,
+			);
+		}
+	});
+
+	it("are scored by a player who was up on a player who was up", () => {
+		for (let seed = 0; seed < 60; seed++) {
+			const { events } = games()[seed] as ReturnType<typeof games>[number];
+			let state = createMatch(matchSetup({ seed }));
+			for (const e of events) {
+				if (e.kind === "kill") {
+					const at = gameSecond(e.minute, e.second);
+					const [k] = e.kills;
+					if (!k) throw new Error("a hunt has its kill");
+					const slot = state.context.slots;
+					const killer = slot.get(k.killer);
+					const victim = slot.get(k.victim);
+					if (!killer || !victim) throw new Error("known players");
+					expect(killer.side).toBe(e.side);
+					expect(victim.side).toBe(other(e.side));
+					for (const { side, index } of [killer, victim]) {
+						const role = ROLES[index];
+						if (!role) throw new Error("a role");
+						expect(state[side].players[role].respawnAt).toBeLessThanOrEqual(at);
+					}
+				}
+				state = applyEvents({ ...state, minute: e.minute }, [e]);
+			}
+		}
+	});
+
+	it("leave the conversion window as it was (user, 11-12)", () => {
+		let hunts = 0;
+		for (let seed = 0; seed < 60; seed++) {
+			const { events } = games()[seed] as ReturnType<typeof games>[number];
+			let state = createMatch(matchSetup({ seed }));
+			for (const e of events) {
+				const before = state.window;
+				state = applyEvents({ ...state, minute: e.minute }, [e]);
+				if (e.kind !== "kill") continue;
+				hunts++;
+				expect(state.window).toBe(before);
+			}
+		}
+		expect(hunts).toBeGreaterThan(0);
+	});
+
+	it("never happen with every rival down", () => {
+		const state = createMatch(matchSetup({ seed: 3 }));
+		const down = (side: Side): MatchState["blue"]["players"] =>
+			Object.fromEntries(
+				ROLES.map((role) => [
+					role,
+					{ ...state[side].players[role], respawnAt: 99_999 },
+				]),
+			) as MatchState["blue"]["players"];
+		const late = {
+			...state,
+			minute: 20,
+			red: { ...state.red, players: down("red") },
+		};
+		for (let seed = 0; seed < 200; seed++) {
+			const events = HUNT_CONTEST.resolve(
+				{ ...late, context: { ...late.context, seed } },
+				createRng(seed),
+				30,
+			);
+			for (const e of events) expect(e.side).toBe("red");
+		}
+	});
+});
+
+describe("V17 · who is hunted", () => {
+	const late = lazy(() => ({
+		...createMatch(matchSetup({ seed: 9 })),
+		minute: 20,
+	}));
+	const withSide = (
+		state: MatchState,
+		side: Side,
+		change: Partial<MatchState["context"]["blue"]>,
+	): MatchState => ({
+		...state,
+		context: {
+			...state.context,
+			[side]: { ...state.context[side], ...change },
+		},
+	});
+	const hunted = (state: MatchState, side: Side) => {
+		let count = 0;
+		for (let seed = 0; seed < 3000; seed++) {
+			for (const e of HUNT_CONTEST.resolve(state, createRng(seed), 30))
+				if (e.side === other(side)) count++;
+		}
+		return count;
+	};
+	const all = (value: number) =>
+		Object.fromEntries(ROLES.map((role) => [role, value])) as Record<
+			(typeof ROLES)[number],
+			number
+		>;
+
+	it("a side with more vision and anticipation is hunted less", () => {
+		const base = hunted(late(), "blue");
+		expect(
+			hunted(withSide(late(), "blue", { vision: all(90) }), "blue"),
+		).toBeLessThan(base);
+		expect(
+			hunted(withSide(late(), "blue", { anticipation: all(90) }), "blue"),
+		).toBeLessThan(base);
+	});
+
+	it("an aggressive side hunts more, and makes hunts more likely", () => {
+		const base = hunted(late(), "red");
+		const bold = withSide(late(), "blue", { aggression: 90 });
+		expect(hunted(bold, "red")).toBeGreaterThan(base);
+		expect(huntChance(bold)).toBeGreaterThan(huntChance(late()));
+	});
+});

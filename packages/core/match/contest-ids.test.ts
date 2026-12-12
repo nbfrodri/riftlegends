@@ -26,12 +26,30 @@ describe("CONTEST_IDS", () => {
 			grub: 14,
 			push: 20,
 			fight: 30,
+			hunt: 40,
 			conversion: 46,
+			gankSchedule: 49,
+			laneSchedule: 50,
+			grubSchedule: 51,
+			conversionDelay: 52,
+			fightTrade: 53,
+			fightOrder: 54,
+			firstInhibitor: 55,
 		});
 	});
 
-	test("every contest of a game uses its own registered id", () => {
-		const used = [...MATCH_CONTESTS.map((c) => c.id), CONVERSION_ID];
+	test("every contest of a game, and each calendar of plan 45, uses its own registered id", () => {
+		const used = [
+			...MATCH_CONTESTS.map((c) => c.id),
+			CONVERSION_ID,
+			CONTEST_IDS.gankSchedule,
+			CONTEST_IDS.laneSchedule,
+			CONTEST_IDS.grubSchedule,
+			CONTEST_IDS.conversionDelay,
+			CONTEST_IDS.fightTrade,
+			CONTEST_IDS.fightOrder,
+			CONTEST_IDS.firstInhibitor,
+		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(
 			[...registered].sort((a, b) => a - b),

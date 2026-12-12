@@ -40,6 +40,18 @@ const FIGHT_DEATHS: Readonly<Record<Role, number>> = {
 	support: 7653,
 };
 
+/**
+ * Weight of each role to die in a hunt: its pro deaths from 14:00 with no
+ * other death 15 s before or after (E0, the 1,721 timelines of 2026; K64).
+ */
+const HUNT_DEATHS: Readonly<Record<Role, number>> = {
+	top: 1997,
+	jungle: 1491,
+	mid: 1550,
+	bot: 872,
+	support: 1310,
+};
+
 /** The laners of each lane: the ADC and the support share the bot lane. */
 const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
 	top: ["top"],
@@ -110,6 +122,25 @@ export function gankVictim(
 		weighted(
 			victimRng(state, slot),
 			roles.map((role) => GANK_DEATHS[role]),
+		)
+	];
+}
+
+/**
+ * Who of the side that lost a hunt dies in it, among the `alive`, by their
+ * pro deaths in hunts (`HUNT_DEATHS`). None when nobody is up.
+ */
+export function huntVictim(
+	state: MatchState,
+	slot: KillSlot,
+	alive: readonly Role[],
+): Role | undefined {
+	const roles = ROLES.filter((role) => alive.includes(role));
+	if (roles.length < 2) return roles[0];
+	return roles[
+		weighted(
+			victimRng(state, slot),
+			roles.map((role) => HUNT_DEATHS[role]),
 		)
 	];
 }
