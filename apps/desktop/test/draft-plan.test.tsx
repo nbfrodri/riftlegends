@@ -1,6 +1,7 @@
 import type { AssetStatus } from "@rift-legends/contracts";
 import {
 	CONTRACT_VERSION,
+	type DraftView,
 	type MatchPlan,
 	ROLES,
 } from "@rift-legends/contracts";
@@ -93,7 +94,9 @@ function Flow() {
 	const Stage = draftStages[stage];
 	return (
 		<div data-stage={stage} data-testid="stage">
-			{(stage === "plan" || stage === "match") && <Stage />}
+			{(stage === "plan" || stage === "match" || presentation === "roles") && (
+				<Stage />
+			)}
 		</div>
 	);
 }
@@ -142,6 +145,68 @@ const checked = (lever: keyof typeof group) =>
 		.filter((radio) => radio.checked)
 		.map((radio) => radio.value);
 const play = () => screen.getByRole("button", { name: "Play" });
+
+describe("back to roles (#1283)", () => {
+	test("opens the roles with the assignment, keeps the chosen plan and reflects a change", async () => {
+		const user = userEvent.setup();
+		const core = await render();
+		await screen.findByRole("button", { name: "Play" });
+		const before = await core.api.query({
+			v: CONTRACT_VERSION,
+			sessionId: 1,
+			kind: "draft.view",
+			params: {},
+		});
+		if (!before.ok) throw new Error("Missing draft");
+		const side =
+			(before.view as DraftView).blue.team === "forge" ? "blue" : "red";
+		const first = (before.view as DraftView)[side].roles;
+		// A plan other than the suggestion.
+		const plan = await suggestion(core);
+		const other = plan.strategy.tempo === "fast" ? "slow" : "fast";
+		await user.click(
+			choice("tempo").getByRole("radio", {
+				name: new RegExp(label.tempo[other]),
+			}),
+		);
+
+		await user.click(screen.getByRole("button", { name: "Back to roles" }));
+		expect(screen.getByTestId("stage").dataset.stage).toBe("roles");
+		const lineup = within(screen.getByRole("region", { name: "Forge lineup" }));
+		expect(lineup.getAllByRole("article")).toHaveLength(5);
+		// Swap the top and the jungle champions and confirm.
+		const swaps = lineup.getAllByRole("button", { name: /^Swap / });
+		await user.click(swaps[0] as HTMLElement);
+		await user.click(lineup.getAllByRole("article")[1] as HTMLElement);
+		await user.click(screen.getByRole("button", { name: "Confirm lineup" }));
+
+		await screen.findByRole("button", { name: "Play" });
+		expect(screen.getByTestId("stage").dataset.stage).toBe("plan");
+		expect(checked("tempo")).toEqual([other]);
+		const after = await core.api.query({
+			v: CONTRACT_VERSION,
+			sessionId: 1,
+			kind: "draft.view",
+			params: {},
+		});
+		if (!after.ok) throw new Error("Missing draft");
+		const now = (after.view as DraftView)[side].roles;
+		expect(now?.top).toBe(first?.jungle);
+		expect(now?.jungle).toBe(first?.top);
+	});
+
+	test("confirming the roles unchanged goes back to the plan", async () => {
+		const user = userEvent.setup();
+		await render();
+		await screen.findByRole("button", { name: "Play" });
+		await user.click(screen.getByRole("button", { name: "Back to roles" }));
+		expect(screen.getByTestId("stage").dataset.stage).toBe("roles");
+		expect(screen.queryByRole("button", { name: "Back to plan" })).toBeNull();
+		await user.click(screen.getByRole("button", { name: "Confirm lineup" }));
+		await screen.findByRole("button", { name: "Play" });
+		expect(screen.getByTestId("stage").dataset.stage).toBe("plan");
+	});
+});
 
 describe("game plan (U12)", () => {
 	test("is the stage between roles and the match", async () => {
