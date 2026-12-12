@@ -957,9 +957,12 @@ describe.each(POOLS)(
 
 			// The sieges of #1397 lengthen it 1 to 3 s (121 on 1,000 games, 123 on
 			// 4,000): expected to fail until #1484, approved by the user (12-12).
+			// Since #1398 it lands on 120 on 1,000 games and 121 on 4,000: measured
+			// on 4,000 (user, 12-12).
+			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
-				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated)",
-				() => pace().winnerInhibitorToEnd.p50,
+				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
+				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
 				"misses",
 			);
@@ -1314,13 +1317,14 @@ describe.each(POOLS)(
 							);
 						const own = ownOf(lines);
 						const shares = sharesOf(lines);
-						// The engage jungle of the real-champions pool lands on a step
-						// since #1397 (3.55 pp on 1,000 games, 2.49 on 4,000): measured
-						// on 4,000, approved by the user (12-12).
+						// The engage jungle (since #1397: 3.55 pp on 1,000 games, 2.49
+						// on 4,000) and the mid tank (since #1398: 3.61 and 2.04) of
+						// the real-champions pool land on a step: measured on 4,000,
+						// approved by the user (12-12).
 						const largeKind =
 							pool === "real-champions" &&
-							role === "jungle" &&
-							kind === "engage";
+							((role === "jungle" && kind === "engage") ||
+								(role === "mid" && kind === "tank"));
 						// The jungle assassin of the real-champions pool lands 3.54 pp off
 						// since #1396 and #1467: expected to fail until #1472 (user,
 						// 11-12). Its mid tank holds again since #1397 (3.28, and 1.88
