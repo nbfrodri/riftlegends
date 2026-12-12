@@ -78,7 +78,10 @@ export function TeamSeriesList({
 										<span className="truncate font-semibold">{opponent}</span>
 									</span>
 									<span className="flex min-w-0 items-center gap-1.5 text-[12px]">
-										<span aria-hidden="true" className="flex shrink-0">
+										<span
+											aria-hidden="true"
+											className="flex w-7 shrink-0 justify-center"
+										>
 											<LeagueLogo
 												id={competitionLogoId(entry.competition)}
 												name={place}

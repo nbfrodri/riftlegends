@@ -264,6 +264,11 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 	for (const row of played) {
 		const logo = row.querySelector('span[aria-hidden="true"] [role="img"]');
 		expect(logo, row.getAttribute("aria-label") ?? "").toBeTruthy();
+		// #1491: the league logo sits in a slot as wide as the crest's, centred,
+		// so both icons share one centre line whatever their own width.
+		const slot = logo?.parentElement;
+		expect(slot?.className).toContain("w-7");
+		expect(slot?.className).toContain("justify-center");
 	}
 	await user.click(played[0] as HTMLElement);
 	expect(router.state.location.pathname).toMatch(/^\/carrera\/serie\//);

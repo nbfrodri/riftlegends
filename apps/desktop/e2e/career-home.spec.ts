@@ -157,6 +157,41 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 					el.getBoundingClientRect().right,
 				];
 			});
+	// #1491: in every row the team crest and the league logo share one centre
+	// line and one left edge, across rows.
+	const icons = await home
+		.getByRole("region", { name: "Latest series" })
+		.getByRole("button")
+		.evaluateAll((buttons) =>
+			buttons.map((button) => {
+				const box = (el: Element | null) => {
+					const r = el?.getBoundingClientRect();
+					return r ? { left: r.left, centre: r.left + r.width / 2 } : null;
+				};
+				return {
+					crest: box(
+						button.querySelector(
+							"span.flex.min-w-0.items-center.gap-2 > :first-child",
+						),
+					),
+					logo: box(
+						button.querySelector(
+							'span[aria-hidden="true"] :is([role="img"], img)',
+						)?.parentElement ?? null,
+					),
+				};
+			}),
+		);
+	for (const { crest, logo } of icons) {
+		expect(crest).not.toBeNull();
+		expect(logo).not.toBeNull();
+		expect(Math.abs((crest?.centre ?? 0) - (logo?.centre ?? 99))).toBeLessThan(
+			1,
+		);
+		expect(
+			Math.abs((icons[0]?.crest?.left ?? 0) - (crest?.left ?? 99)),
+		).toBeLessThan(1);
+	}
 	const [listRight, rowRight] = await edges("Latest series", "li button");
 	expect(rowRight).toBeCloseTo(listRight as number, 0);
 	const [tableRight, tableRowRight] = await edges("Standings", "tbody tr");
