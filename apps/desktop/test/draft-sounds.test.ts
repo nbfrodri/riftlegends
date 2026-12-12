@@ -13,6 +13,7 @@ function view(
 		phase: "picks1",
 		turn: null,
 		choices: [],
+		priorityBy: "draw",
 		first: "blue",
 		blue: { team: "forge", bans: blue.bans ?? [], picks: blue.picks ?? [] },
 		red: { team: "shoal", bans: red.bans ?? [], picks: red.picks ?? [] },
