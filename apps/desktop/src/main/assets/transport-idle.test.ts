@@ -20,13 +20,8 @@ const readAll = async ({ body }: { body: AsyncIterable<Uint8Array> }) => {
 
 describe("download deadline without bytes (#1363)", () => {
 	beforeEach(() => {
+		// One timer on the fake clock, so no test waits for real.
 		vi.useFakeTimers();
-		// The deadline on the fake clock, so no test waits for real.
-		vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
-			const controller = new AbortController();
-			setTimeout(() => controller.abort(new Error("Deadline expired")), ms);
-			return controller.signal;
-		});
 	});
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -75,5 +70,27 @@ describe("download deadline without bytes (#1363)", () => {
 		expect(settled).toBe(false);
 		await vi.advanceTimersByTimeAsync(1);
 		await expect(done).rejects.toBeInstanceOf(NetworkUnavailable);
+	});
+
+	it("each chunk renews the one deadline timer, which is cleared at the end", async () => {
+		const timers: number[] = [];
+		await withResponse(
+			async () => ({
+				...response(png),
+				body: (async function* () {
+					for (let chunk = 0; chunk < 4; chunk++) {
+						await vi.advanceTimersByTimeAsync(1_000);
+						yield png;
+					}
+				})(),
+			}),
+			url,
+			{},
+			async ({ body }) => {
+				for await (const _chunk of body) timers.push(vi.getTimerCount());
+			},
+		);
+		expect(timers).toEqual([1, 1, 1, 1]);
+		expect(vi.getTimerCount()).toBe(0);
 	});
 });

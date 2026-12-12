@@ -59,20 +59,19 @@ function networkFailure(error: unknown, signal: AbortSignal): never {
 
 /**
  * Aborts once no byte arrives for `timeoutMs` (#1363): each chunk renews the
- * deadline, so a slow but live download finishes while a stalled one stops.
+ * one timer, so a slow but live download finishes while a stalled one stops.
  */
 function idleDeadline() {
 	const controller = new AbortController();
-	let timer = AbortSignal.timeout(timeoutMs);
-	const expire = () => controller.abort(timer.reason);
-	const stop = () => timer.removeEventListener("abort", expire);
-	const renew = () => {
-		stop();
-		timer = AbortSignal.timeout(timeoutMs);
-		timer.addEventListener("abort", expire, { once: true });
+	const timer = setTimeout(
+		() => controller.abort(new Error("Asset request deadline expired")),
+		timeoutMs,
+	);
+	return {
+		signal: controller.signal,
+		renew: () => timer.refresh(),
+		stop: () => clearTimeout(timer),
 	};
-	timer.addEventListener("abort", expire, { once: true });
-	return { signal: controller.signal, renew, stop };
 }
 
 export const httpsTransport: AssetTransport = (url, headers, signal) =>
