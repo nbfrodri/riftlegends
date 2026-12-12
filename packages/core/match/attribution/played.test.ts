@@ -12,6 +12,7 @@ const teamsOf = (state: ReturnType<typeof playMatch>["state"]) => ({
 		champions: Object.fromEntries(ROLES.map((r) => [r, r])) as never,
 		kinds: state.context.blue.kinds,
 		vision: Object.fromEntries(ROLES.map((r) => [r, 60])) as never,
+		form: state.context.blue.form,
 	},
 	red: {
 		team: "shoal",
@@ -19,6 +20,7 @@ const teamsOf = (state: ReturnType<typeof playMatch>["state"]) => ({
 		champions: Object.fromEntries(ROLES.map((r) => [r, r])) as never,
 		kinds: state.context.red.kinds,
 		vision: Object.fromEntries(ROLES.map((r) => [r, 60])) as never,
+		form: state.context.red.form,
 	},
 });
 

@@ -4,29 +4,68 @@ name: Mutation
 # (docs/plans/05-rng-determinismo.md). It fails below the 70 % break threshold.
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Which scope to run (core runs its shards in parallel)
+        type: choice
+        options: [all, core, persistence, core-host]
+        default: all
+      shards:
+        description: Only these core shards, comma-separated (stryker.core-shards.json); empty runs all
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
-  mutation:
-    name: Mutation (${{ matrix.scope }})
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - scope: core
-            config: stryker.config.json
-          - scope: persistence
-            config: stryker.persistence.config.mjs
-          - scope: core-host
-            config: stryker.core-host.config.mjs
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      core-shards: ${{ steps.matrix.outputs.core-shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      # The core is cut into shards (stryker.core-shards.json): a single job
+      # did not finish its 17,000 mutants in the 6 h limit of a GitHub job (#1252).
+      - id: matrix
+        env:
+          SCOPE: ${{ inputs.scope }}
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          unknown=$(jq -r --arg shards "$SHARDS" \
+            '($shards | split(",") | map(select(. != ""))) - keys | join(",")' stryker.core-shards.json)
+          if [ -n "$unknown" ]; then
+            echo "::error::Unknown core shards: $unknown"
+            exit 1
+          fi
+          jq -c --arg scope "$SCOPE" --arg shards "$SHARDS" '
+            ($shards | split(",") | map(select(. != ""))) as $only
+            | [ (keys[] | select($only == [] or (. as $k | $only | index($k)))
+                | {scope: "core", name: ("core-" + .), artifact: ("mutation-report-core-shard-" + .), config: "stryker.core-shard.config.mjs", shard: .}),
+              {scope: "persistence", name: "persistence", artifact: "mutation-report-persistence", config: "stryker.persistence.config.mjs", shard: ""},
+              {scope: "core-host", name: "core-host", artifact: "mutation-report-core-host", config: "stryker.core-host.config.mjs", shard: ""} ]
+            | map(select($scope == "all" or .scope == $scope))
+            | {include: .}' stryker.core-shards.json > matrix.json
+          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
+          echo "core-shards=$(jq -r '[.include[] | select(.scope == "core") | .shard] | join(",")' matrix.json)" >> "$GITHUB_OUTPUT"
+
+  mutation:
+    name: Mutation (${{ matrix.name }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Locate pnpm store
         id: store
         shell: bash
@@ -41,10 +80,35 @@ jobs:
       - run: pnpm mutation "$STRYKER_CONFIG"
         env:
           STRYKER_CONFIG: ${{ matrix.config }}
+          CORE_SHARD: ${{ matrix.shard }}
       - name: Upload mutation report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-report-${{ matrix.scope }}
+          name: ${{ matrix.artifact }}
           path: reports/mutation/
           retention-days: 30
+
+  # The break applies to the core as one scope: the shards only split the work.
+  # A shard that was cancelled or failed leaves no report, and the score fails.
+  core-score:
+    name: Mutation (core score)
+    needs: [plan, mutation]
+    if: ${{ !cancelled() && needs.plan.outputs.core-shards != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-report-core-shard-*
+          path: reports/mutation
+          merge-multiple: true
+      - name: Score the core
+        shell: bash
+        env:
+          CORE_SHARDS: ${{ needs.plan.outputs.core-shards }}
+          PARTIAL: ${{ inputs.shards != '' && '--report-only' || '' }}
+        run: |
+          node scripts/mutation-score.mjs reports/mutation "$CORE_SHARDS" ${PARTIAL:+"$PARTIAL"} | tee -a "$GITHUB_STEP_SUMMARY"

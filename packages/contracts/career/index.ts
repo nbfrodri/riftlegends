@@ -100,4 +100,6 @@ export const careerSessionQueries = defineQueries({
 	}),
 	/** The manager's clubs, results, titles and sackings (plan 14 §6, Y1). */
 	"career.trajectory": z.strictObject({}),
+	/** Whether a monthly copy is being written and why the last one failed (#1367). */
+	"career.copyStatus": z.strictObject({}),
 });

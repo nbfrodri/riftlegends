@@ -7,17 +7,28 @@ import { gameSecond } from "./player-state";
 import { other } from "./state";
 
 // 150 whole games with their snapshots: in the slow group (#1205), apart from
-// the small cases of nexus-towers.test.ts.
+// the small cases of nexus-towers.test.ts. They are played when the file
+// loads, like the calibration samples, not inside the test: under load they
+// took over the 5 s of a test (#1404). The seeds are random on every run.
 describe("nothing rebuilds once the nexus has fallen (#1073)", () => {
+	const games = fc.sample(fc.nat(1_000_000), 150).map((seed) => {
+		const { events, state, snapshots } = playMatch(
+			matchSetup({ seed }),
+			MATCH_CONTESTS,
+		);
+		// Only what the test reads, not every snapshot of 150 games.
+		return {
+			seed,
+			nexus: events.find((e) => e.kind === "nexus"),
+			last: snapshots.at(-1),
+			state,
+		};
+	});
+
 	it("the last snapshot is the map at the second the nexus falls", () => {
-		fc.assert(
-			fc.property(fc.nat(1_000_000), (seed) => {
-				const { events, state, snapshots } = playMatch(
-					matchSetup({ seed }),
-					MATCH_CONTESTS,
-				);
-				const nexus = events.find((e) => e.kind === "nexus");
-				const last = snapshots.at(-1);
+		expect(games).toHaveLength(150);
+		for (const { seed, nexus, last, state } of games) {
+			try {
 				if (!nexus || !last) throw new Error("the game has no end");
 				const fell = gameSecond(nexus.minute, nexus.second);
 				// The loser's nexus fell with both its nexus towers down.
@@ -31,8 +42,9 @@ describe("nothing rebuilds once the nexus has fallen (#1073)", () => {
 						expect(last[side].inhibitors[lane]).toBe(back > fell ? back : null);
 					}
 				}
-			}),
-			{ numRuns: 150 },
-		);
+			} catch (error) {
+				throw new Error(`seed ${seed}: ${String(error)}`, { cause: error });
+			}
+		}
 	});
 });

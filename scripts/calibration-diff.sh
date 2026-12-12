@@ -46,3 +46,8 @@ for block in $(jq -r '.[]' <<<"$blocks"); do
 	printf '\n'
 	node "$report" diff "$tmp/$base/block-$block.json" "$tmp/$head/block-$block.json"
 done
+# K18 judges who scores the pentakills on every block together (#1378).
+printf '\n'
+node "$report" pentakills \
+	"$(jq -r --arg d "$tmp/$base" 'map("\($d)/block-\(.).json") | join(",")' <<<"$blocks")" \
+	"$(jq -r --arg d "$tmp/$head" 'map("\($d)/block-\(.).json") | join(",")' <<<"$blocks")"

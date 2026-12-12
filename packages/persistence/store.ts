@@ -1,5 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
-import { backup, DatabaseSync } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
 import { z } from "zod";
@@ -72,17 +72,8 @@ export interface CareerStore {
 	playerStats(players: readonly string[]): Projections["players"];
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
-	/**
-	 * Writes a consistent copy of the career to `path` with SQLite's backup,
-	 * a few pages at a time, so the commands that come meanwhile do not wait
-	 * for the whole copy (plan 28, V2). It finishes even if the store closes.
-	 */
-	copy(path: string): Promise<void>;
 	close(): void;
 }
-
-/** Pages per step of a copy: about 1 MB with SQLite's 4 KB pages. */
-const COPY_RATE = 256;
 
 /** The rows `load` reads, as this build writes them. */
 const metaRow = z.object({
@@ -293,9 +284,6 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 	playerStats: (players) => readPlayerStats(db, players),
 	trajectoryRows: () => readTrajectoryRows(db),
-	copy: async (path) => {
-		await backup(db, path, { rate: COPY_RATE });
-	},
 	close: () => close(db),
 });
 

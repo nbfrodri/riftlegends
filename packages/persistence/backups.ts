@@ -8,10 +8,15 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { CareerBackup } from "@rift-legends/contracts";
+import type {
+	CareerBackup,
+	CareerCopyStatus,
+	SaveFailure,
+} from "@rift-legends/contracts";
 import { writeAtomic } from "./atomic";
+import { saveFailure } from "./failure";
 import { inspect, readMeta } from "./meta";
-import type { CareerStore } from "./store";
+import { type pinCopy, writePaced } from "./snapshot";
 
 // The copies of a career (plan 28, #808), in `backups/<id>/`: one when the
 // game reaches a new month, the last 3 kept, and a safety copy before a build
@@ -31,31 +36,29 @@ const monthOf = (gameDate: string) =>
  * The monthly copies of an open career whose file is at the game date
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
- * copy. A copy that fails goes to `onError`; the saved command stays. Once
- * the career closes, a pending or running copy is dropped without an error:
- * the next month copies again.
+ * copy. A copy that fails goes to `onError`; if the disk is to blame,
+ * `status` says why until a later one is written. The saved command stays.
+ * Closing drops queued writes. A write already running can finish.
  */
 export function monthlyCopies(
 	dir: string,
-	store: CareerStore,
+	pin: () => ReturnType<typeof pinCopy>,
 	gameDate: string,
 	onError: (error: unknown) => void,
+	previous = Promise.resolve(),
 ) {
 	let month = monthOf(gameDate);
-	let copying = Promise.resolve();
+	let copying = previous;
+	let beforeSave: (() => void) | undefined;
+	let pending = 0;
+	let failed: SaveFailure | null = null;
 	let closed = false;
 
-	const copy = async (to: string) => {
-		if (closed) return;
+	const copy = async (to: string, bytes: Uint8Array) => {
 		mkdirSync(dir, { recursive: true });
-		try {
-			await writeAtomic(join(dir, `month-${to}.sqlite`), (path) =>
-				store.copy(path),
-			);
-		} catch (error) {
-			if (closed) return;
-			throw error;
-		}
+		await writeAtomic(join(dir, `month-${to}.sqlite`), (path) =>
+			writePaced(path, bytes),
+		);
 		const months = readdirSync(dir)
 			.filter((name) => MONTHLY.test(name))
 			.sort();
@@ -64,16 +67,44 @@ export function monthlyCopies(
 	};
 
 	return {
+		beforeSave: () => beforeSave?.(),
 		/** Call after a save is on disk, with the game date it saved. */
 		saved: (gameDate: string) => {
 			const reached = monthOf(gameDate);
 			if (!reached || reached === month) return;
 			month = reached;
-			copying = copying.then(() => copy(reached)).catch(onError);
+			pending++;
+			const pinned = pin();
+			beforeSave = pinned.beforeSave;
+			const result = pinned.result.then((snapshot) => {
+				if (beforeSave === pinned.beforeSave) beforeSave = undefined;
+				return snapshot;
+			});
+			copying = copying
+				.then(async () => {
+					const publish = !closed;
+					const snapshot = await result;
+					if ("error" in snapshot) throw snapshot.error;
+					if (publish) {
+						await copy(reached, snapshot.bytes);
+						if (!closed) failed = null;
+					}
+				})
+				.catch((error: unknown) => {
+					// Only the disk's reasons reach the player (#1367). A busy
+					// career or an unknown error is logged and retried next month.
+					if (!closed) failed = saveFailure(error) ?? failed;
+					onError(error);
+				})
+				.finally(() => {
+					pending--;
+				});
 		},
 		/** Settles when the copies started so far are written or have failed. */
 		settled: () => copying,
-		/** The career closed: copies not yet written are dropped. */
+		/** Whether a copy is being written, and why the last one failed (#1367). */
+		status: (): CareerCopyStatus => ({ copying: pending > 0, failed }),
+		/** The career closed: skip copies still queued for writing. */
 		close: () => {
 			closed = true;
 		},

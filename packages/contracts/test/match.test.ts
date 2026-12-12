@@ -120,7 +120,6 @@ describe("match.started", () => {
 });
 
 const conversion = {
-	delay: 15,
 	cost: {
 		tower: 11,
 		inhibitor: 9,

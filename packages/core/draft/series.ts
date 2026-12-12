@@ -22,9 +22,10 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { CommandHandler, Emitted, Outcome } from "../server/dispatcher";
-import { act, assignRoles, type GameDraft, type Roles, turn } from "./game";
+import { act, type GameDraft, turn } from "./game";
 import { done, fail } from "./outcome";
 import { playResult } from "./result";
+import { rolesCommand } from "./series-roles";
 import { type Choice, chooseSide, drawPriority } from "./sides";
 
 export interface SeriesConfig {
@@ -261,22 +262,7 @@ export const seriesCommands = {
 	"draft.pick": draftAction("pick"),
 	"draft.timeout": timeout,
 
-	"draft.roles": during<{ team: string; roles: Roles }>(
-		"draft",
-		"roles",
-		(state, _config, { team, roles }) => {
-			const next = assignRoles(state.draft as GameDraft, team, roles);
-			if (!next.ok) return next;
-			return done(
-				{
-					...state,
-					draft: next.value,
-					phase: turn(next.value) ? "draft" : "result",
-				},
-				{ type: "draft.rolesAssigned", game: state.game, team, roles },
-			);
-		},
-	),
+	"draft.roles": rolesCommand,
 
 	/** Plays the game from the draft (plan 08); its winner comes out of play. */
 	"match.play": during<{ strategy?: TeamStrategy | undefined }>(

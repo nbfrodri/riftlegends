@@ -39,6 +39,7 @@ const decision = fc
 			team: team as string,
 			rival: rival as string,
 			order: DRAFT_ORDER[step]?.order ?? "first",
+			side: step % 2 === 0 ? "blue" : "red",
 			step,
 			picks: {
 				[team as string]: picks.filter((_, i) => i % 2 === 0).slice(0, 4),

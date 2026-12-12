@@ -19,6 +19,7 @@ import {
 	writeGoldens,
 } from "./golden";
 import { goldenCases } from "./golden-cases";
+import { proCrossingsGoldenCase } from "./pro-golden";
 import { seasonGoldenCase, seasonYearGoldenCase } from "./season-golden";
 
 const V1 = { sim: 1, content: 0 };
@@ -192,6 +193,7 @@ describe("committed goldens", () => {
 			coherenceProblems(GOLDENS_DIR, undefined, [
 				seasonGoldenCase,
 				seasonYearGoldenCase,
+				proCrossingsGoldenCase,
 			]),
 		).toEqual([]);
 	});

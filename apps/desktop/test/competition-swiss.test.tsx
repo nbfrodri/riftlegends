@@ -168,6 +168,7 @@ describe("U7: Swiss by balance", () => {
 		const head = (name: string) =>
 			within(round(name)).getByRole("heading", { level: 3 });
 		expect(head("Round 1").textContent).toBe("Round 1 Bo1");
+		expect(head("Round 1").className).toContain("justify-between");
 		// Its pools do not repeat it.
 		expect(
 			within(round("Round 1")).getByRole("group", { name: "0-0" }).textContent,

@@ -3,6 +3,10 @@ import { describe, expect, test } from "vitest";
 import { loadRealContent } from "../content";
 import { accepted, client } from "./season.fixtures";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 // Plan 31, Q9 and Q10: a tournament is a season of one competition whose
 // entrants are fixed teams.
 
@@ -50,8 +54,8 @@ const custom = (stages: object[], teams: string[], extra: object = {}) => ({
 
 /** The teams of `league`, best seed first. */
 function bestOf(league: string) {
-	return loadRealContent()
-		.match.teams.filter((team) => team.league === league)
+	return realContent.match.teams
+		.filter((team) => team.league === league)
 		.sort((a, b) => a.seed - b.seed)
 		.map(({ id }) => id);
 }
@@ -349,9 +353,7 @@ describe("Q10: the simple editor builds up to two stages", () => {
 	});
 
 	test("a field too big for the calendar is format-too-long", () => {
-		const teams = loadRealContent()
-			.match.teams.slice(0, 32)
-			.map(({ id }) => id);
+		const teams = realContent.match.teams.slice(0, 32).map(({ id }) => id);
 		expect(
 			rejected(client(), custom([{ type: "roundRobin", bestOf: 5 }], teams)),
 		).toMatchObject({ ok: false, error: { code: "format-too-long" } });
@@ -458,7 +460,7 @@ test("the champion card of my series in a real tournament shows the real champio
 		);
 	}
 	accepted(core.send("season.playSeries", { series: pending?.series }));
-	const real = loadRealContent().draft.champions[0];
+	const real = realContent.draft.champions[0];
 	if (!real) throw new Error("no real champion");
 	expect(core.query("draft.champion", { champion: real.id })).toMatchObject({
 		ok: true,

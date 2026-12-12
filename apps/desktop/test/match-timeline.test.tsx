@@ -728,8 +728,8 @@ test("face to face shows each lane's numbers for the current minute and advances
 	advance(5000);
 	expect(within(table).getAllByRole("row")).toHaveLength(lanes.length + 2);
 	let top = lane("Top");
-	expect(top.getByText("Ember Crown")).toBeTruthy();
-	expect(top.getByText("Silver Tide")).toBeTruthy();
+	expect(top.getByRole("img", { name: "Ember Crown" })).toBeTruthy();
+	expect(top.getByRole("img", { name: "Silver Tide" })).toBeTruthy();
 	expect(top.getByText("1/0/2")).toBeTruthy();
 	expect(top.getByText("0/1/0")).toBeTruthy();
 	expect(top.getByText("1,500")).toBeTruthy();
@@ -800,12 +800,12 @@ test("face to face mirrors each role: blue on the left, the role in the centre, 
 	const top = [
 		...(lane("Top").getByRole("rowheader").closest("tr")?.children ?? []),
 	];
-	expect(top[0]?.textContent).toContain("Ember Crown");
+	expect(top[0]?.textContent).toContain("Bluetop");
 	expect(top[1]?.textContent).toBe("1/0/2");
 	expect(top[3]?.textContent).toBe("1,500");
 	expect(top[5]?.textContent).toBe("1,200");
 	expect(top[7]?.textContent).toBe("0/1/0");
-	expect(top[8]?.textContent).toContain("Silver Tide");
+	expect(top[8]?.textContent).toContain("Redtop");
 });
 
 test("each role's gold lead is a bar that grows towards the side ahead", async () => {
@@ -840,7 +840,7 @@ test("the gold chart scales to the gold difference, with a minimum range", async
 	).toBeTruthy();
 });
 
-test("face to face shows each player's portrait and name, with the champion as secondary text", async () => {
+test("face to face shows each player's portrait and name; the champion is its badge, not repeated as text (#1202)", async () => {
 	await renderInLocale(<Match />);
 	faceToFace();
 	advance(5000);
@@ -854,7 +854,7 @@ test("face to face shows each player's portrait and name, with the champion as s
 		if (!cell) throw new Error("missing cell");
 		expect(within(cell).getByRole("img", { name: champion })).toBeTruthy();
 		expect(within(cell).getByText(player)).toBeTruthy();
-		expect(within(cell).getByText(champion)).toBeTruthy();
+		expect(within(cell).queryByText(champion)).toBeNull();
 	}
 	// The pictures sit on the outer edge, mirrored (#433); the spells between (#374).
 	const order = (cell: Element | undefined) =>

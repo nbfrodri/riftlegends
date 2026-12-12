@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import {
 	cleanup,
+	fireEvent,
 	render,
 	screen,
 	waitFor,
@@ -105,8 +106,11 @@ async function pick(
 	option: string,
 ) {
 	await user.click(screen.getByRole("combobox", { name: combobox }));
+	const search = await screen.findByRole("combobox", { name: "Search team" });
+	fireEvent.change(search, { target: { value: option } });
+	const listbox = await screen.findByRole("listbox");
 	await user.click(
-		await screen.findByRole("option", {
+		await within(listbox).findByRole("option", {
 			name: new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
 		}),
 	);

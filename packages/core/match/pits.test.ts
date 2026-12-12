@@ -2,11 +2,12 @@ import type { MatchEvent, PitTimers } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { max } from "../math";
-import { OBJECTIVE_CONTESTS } from "./contests/objectives";
+import { objectiveContests } from "./contests/objectives";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { pitTimers } from "./pits";
 import { gameSecond } from "./player-state";
+import { TODAY } from "./schedule";
 import { applyEvents, createMatch, type MatchState } from "./state";
 
 type Kind = PitTimers[keyof PitTimers]["objective"];
@@ -20,7 +21,14 @@ const PIT: Record<Kind, keyof PitTimers> = {
 };
 const KINDS = Object.keys(PIT) as Kind[];
 
-/** Each pit's contest, in the order of `OBJECTIVE_CONTESTS`. */
+/**
+ * Each pit's contest, in the order of `objectiveContests`. On the calendar of
+ * before E1, so a contest is due whenever its pit is up: E1's draws the minutes
+ * the grubs are fought (plan 45, #1395).
+ */
+const WINDOWS = objectiveContests(TODAY);
+
+/** Each pit's contest, by its index in `WINDOWS`. */
 const CONTEST_OF: Record<Kind, number> = {
 	grub: 0,
 	dragon: 1,
@@ -31,7 +39,7 @@ const CONTEST_OF: Record<Kind, number> = {
 
 /** Whether the simulation lets `kind` be contested in the minute after `state`. */
 const contestable = (state: MatchState, kind: Kind) =>
-	OBJECTIVE_CONTESTS[CONTEST_OF[kind]]?.due({
+	WINDOWS[CONTEST_OF[kind]]?.due({
 		...state,
 		minute: state.minute + 1,
 	}) ?? false;

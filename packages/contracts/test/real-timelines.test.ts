@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { realTimelinesSchema } from "../draft/real-timelines";
 
 const band = { taken: 4, more: 2, fewer: 1, moreBp: 5000, fewerBp: 2500 };
+const perGame = { games: 3, per100: 133, p10: 0, p50: 1, p90: 3 };
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -28,6 +29,10 @@ const file = {
 			firstBaron: { games: 2, p10: 1250, p50: 1300, p90: 1700 },
 			soul: { games: 1, bp: 3333 },
 			elder: { games: 0, bp: 0 },
+			dragonWait: {
+				first: { taken: 3, upSeconds: 400, perMinuteBp: 3624 },
+				later: { taken: 6, upSeconds: 300, perMinuteBp: 6988 },
+			},
 		},
 		k38: {
 			games: 3,
@@ -152,6 +157,41 @@ const file = {
 			],
 		},
 	},
+	variety: {
+		moments: { all: perGame, before14: perGame },
+		single: {
+			before14: perGame,
+			from14: perGame,
+			from14Roles: { top: 3, jungle: 2, mid: 2, bot: 1, support: 2 },
+			from14Zones: {
+				"lane-top": 3,
+				"lane-mid": 1,
+				"lane-bot": 1,
+				"own-jungle": 2,
+				"enemy-jungle": 1,
+				river: 1,
+				pit: 0,
+				base: 1,
+			},
+		},
+		ganks: perGame,
+		plates: { perGame, spans: [{ from: 0, plates100: 300 }] },
+		grubs: {
+			games: 3,
+			takenPer100: 200,
+			sweepBp: 6667,
+			splitBp: 3333,
+			noneBp: 0,
+		},
+		dives: {
+			kills: perGame,
+			killsBefore14: perGame,
+			diverDeaths: perGame,
+			successBp: 5000,
+		},
+		invades: { kills: perGame, level1: { deaths: 1, gamesWith: 1, bp: 3333 } },
+		roams: perGame,
+	},
 	levelCurve: {
 		top: [10, 20],
 		jungle: [10, 20],
@@ -161,9 +201,33 @@ const file = {
 	},
 };
 
+const role = {
+	games: 40,
+	wardsPlacedBp: 4_200,
+	wardsClearedBp: 1_100,
+	controlWardsBp: 900,
+	gd15: { games: 40, p10: -1_800, p50: 0, p90: 1_800 },
+};
+const roles = { top: role, jungle: role, mid: role, bot: role, support: role };
+
 describe("realTimelinesSchema", () => {
 	it("accepts aggregates", () => {
 		expect(realTimelinesSchema.parse(file)).toEqual(file);
+	});
+	it("accepts the ward split and GD@15 spread per role (plan 42, D10)", () => {
+		expect(realTimelinesSchema.parse({ ...file, roles })).toEqual({
+			...file,
+			roles,
+		});
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				roles: { ...roles, mid: { ...role, wardsPlacedBp: -1 } },
+			}),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({ ...file, roles: { top: role } }),
+		).toThrow();
 	});
 	it("requires the same number of minutes for every role", () => {
 		expect(() =>
@@ -184,6 +248,29 @@ describe("realTimelinesSchema", () => {
 			realTimelinesSchema.parse({
 				...file,
 				bands: { ...file.bands, k22: { ...file.bands.k22, p50: -1 } },
+			}),
+		).toThrow();
+	});
+	it("keeps the pro plays out: they have their own file (#1396)", () => {
+		const fightKillers = { top: 1, jungle: 0, mid: 0, bot: 0, support: 0 };
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				variety: { ...file.variety, fightKillers },
+			}),
+		).toThrow();
+	});
+	it("requires the kinds of play per game (#1394), with every pick zone", () => {
+		const { variety, ...older } = file;
+		expect(() => realTimelinesSchema.parse(older)).toThrow();
+		const { river: _, ...zones } = variety.single.from14Zones;
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				variety: {
+					...variety,
+					single: { ...variety.single, from14Zones: zones },
+				},
 			}),
 		).toThrow();
 	});

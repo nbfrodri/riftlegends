@@ -71,6 +71,9 @@ beforeEach(async () => {
 	vi.doMock("../src/core-host/index?modulePath", () => ({
 		default: "core.js",
 	}));
+	vi.doMock("../src/main/assets/minimap-worker?modulePath", () => ({
+		default: "minimap-worker.js",
+	}));
 	vi.doMock("../src/main/assets/cache", () => ({
 		createAssetCache: () => ({
 			sync: assetSync,

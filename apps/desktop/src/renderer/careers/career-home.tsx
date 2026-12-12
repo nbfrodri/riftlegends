@@ -26,12 +26,13 @@ import { CoreErrorMessage, useCoreQuery } from "../core";
 import { SeriesContentProvider } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
 import { useCareerSession } from "./career-session";
+import { CopyFailedNotice } from "./copy-failed-notice";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 
 // The career's home (plan 14, I2 and I3): the next series, the board's
 // objectives, the latest series and the standings around the team, without
 // page scroll. Once the season is over, its summary takes the next series'
-// place (A4).
+// place (A4). A monthly copy that failed is told next to the title (#1367).
 
 /** The career's session, already loaded by «Abrir» or «Continuar» (L3, L4). */
 interface CareerSearch {
@@ -62,9 +63,12 @@ export function CareerHome() {
 	const session = useCareerSession()?.session;
 	return (
 		<section className={page}>
-			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
-				{t("shell.nav.home")}
-			</h1>
+			<div className="flex items-start justify-between gap-4">
+				<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
+					{t("shell.nav.home")}
+				</h1>
+				{session !== undefined && <CopyFailedNotice session={session} />}
+			</div>
 			{session !== undefined && (
 				<SeriesContentProvider sessionId={session}>
 					<Home session={session} />

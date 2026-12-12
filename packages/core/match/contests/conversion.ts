@@ -16,6 +16,7 @@ import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
 import { type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
+import { pitSide } from "./pit-side";
 import { type Reach, reach } from "./reach";
 import { type Loss, structureEvent, type Target, target } from "./structures";
 
@@ -132,10 +133,12 @@ export function stepWindow(
 	}
 	// One draw is kept apart: the contest below starts at the next one.
 	rng.next();
+	// The side of the map counts in the pit as in its own contest (#363).
+	const pit = aim.kind === "objective" ? pitSide(aim.objective) : {};
 	const result = edge(
 		state,
 		aim.kind === "objective" ? "objective" : "siege",
-		{},
+		{ blue: pit.blue ? [pit.blue] : [], red: pit.red ? [pit.red] : [] },
 		undefined,
 		now,
 	);

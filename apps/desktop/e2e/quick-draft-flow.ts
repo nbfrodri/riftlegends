@@ -1,8 +1,11 @@
-import type { ElectronApplication, Page } from "@playwright/test";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { expect } from "./fixtures";
 
 declare const riftCore: CoreBridge;
+
+const escapePattern = (text: string) =>
+	text.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 
 type QuickDraftScreen =
 	| "setup"
@@ -29,6 +32,18 @@ export async function seedNextSeries(app: ElectronApplication, seed: number) {
 	}, seed);
 }
 
+/**
+ * The user's options on «Lado y orden». The group is named because the
+ * radio groups of the screen before (the setup) are still there for a moment
+ * after «Empezar serie»; an unnamed one could check them instead (#1479).
+ */
+export const sideChoices = (page: Page) =>
+	page.getByRole("radiogroup", { name: /^Elección de / }).getByRole("radio");
+
+/** Takes the user's last side option once it is the user's turn to choose. */
+export const chooseLastSide = (page: Page) =>
+	sideChoices(page).last().check({ force: true });
+
 export const playQuickDraftBo5 = (
 	app: ElectronApplication,
 	page: Page,
@@ -53,7 +68,7 @@ export async function playQuickDraft(
 		page.getByRole("heading", { level: 1, name, exact: true });
 	const button = (name: string) =>
 		page.getByRole("button", { name, exact: true });
-	const choices = page.getByRole("radiogroup").getByRole("radio");
+	const choices = sideChoices(page);
 	const draft = heading("Draft");
 
 	await button("Draft rápido").click();
@@ -67,8 +82,6 @@ export async function playQuickDraft(
 	await button("Empezar serie").click();
 
 	const wins: [number, number] = [0, 0];
-	const escapePattern = (name: string) =>
-		name.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 	const ownPattern = escapePattern(mine);
 	const rivalPattern = escapePattern(theirs);
 	for (let game = 1; game <= bestOf; game++) {
@@ -87,7 +100,7 @@ export async function playQuickDraft(
 				).toHaveCount(2);
 			await capture?.("side-locked");
 		}
-		await choices.last().check({ force: true });
+		await chooseLastSide(page);
 		await button("Confirmar decisión").click();
 		await expect(button("Ir al draft")).toBeVisible();
 		const decisions = page
@@ -189,11 +202,28 @@ export async function makeDraftMoves(
 	});
 	let bans = 0;
 	for (let turn = 0; turn < 10; turn++) {
-		await expect(choose).toBeVisible();
+		await waitForOwnTurn(page, choose);
 		if ((await confirm.textContent())?.trim() === "Confirmar veto") bans++;
 		if (turn === 4) await capture?.("draft");
 		await availableChampion.click();
 		await confirm.click();
 	}
 	expect(bans).toBe(5);
+}
+
+/**
+ * Waits for the user's ban or pick one turn at a time (#1421). Each AI turn
+ * pauses on purpose and then waits for the core, so two in a row can outlast
+ * one expect timeout on a slow runner; each step here waits for one change.
+ */
+async function waitForOwnTurn(page: Page, choose: Locator) {
+	const label = page.getByText(/^(Veto \d+|Elección [BR]\d+) de /);
+	while (!(await choose.isVisible())) {
+		const shown = (await label.textContent()) ?? "";
+		const next = label.filter({
+			hasNotText: new RegExp(`^${escapePattern(shown)}$`),
+		});
+		// On the user's turn both show: the new label and the heading.
+		await expect(choose.or(next).first()).toBeVisible();
+	}
 }

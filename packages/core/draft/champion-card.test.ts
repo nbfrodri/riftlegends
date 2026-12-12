@@ -13,6 +13,10 @@ import { openSession } from "../server/dispatcher";
 import type { DraftQuery } from "../test/envelopes";
 import { draftDispatcher, draftStateWith } from "./index";
 
+// Parsed once, when the file loads, so no test pays for it within its
+// limit (#1304).
+const realContent = loadRealContent();
+
 function card(
 	id: string,
 	draft = packagedDraftContent,
@@ -34,7 +38,7 @@ function card(
 }
 
 it("inspects a named content set without committing the session to a series", () => {
-	const { draft, match } = loadRealContent();
+	const { draft, match } = realContent;
 	const session = openSession(
 		1,
 		draftStateWith(packagedDraftContent, packagedMatchContent, {
@@ -83,7 +87,7 @@ it("combines the two profiles and reads one-sided fictional relations from eithe
 });
 
 it("keeps the real matchup and team counter separate without duplicating mirrored rows", () => {
-	const { draft, match } = loadRealContent();
+	const { draft, match } = realContent;
 	const result = card("Aatrox", draft, match) as {
 		relations: { other: string; kind: string }[];
 	};

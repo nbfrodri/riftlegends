@@ -1,9 +1,10 @@
 name: Bench
 
 # Weekly (and manual) check of the career budgets that no PR run measures:
-# a real year <= 64 MB, save p95 <= 50 ms, backup and list delays, the
-# whole-season time (docs/plans/13-persistencia.md, section 7) and the
-# database and market filters within a frame (#1206). The benches
+# a real year <= 64 MB, save p95 <= 50 ms (median of 3 rounds, #1416),
+# backup and list delays, the whole-season time
+# (docs/plans/13-persistencia.md, section 7) and the database and market
+# filters within a frame (#1206). The benches
 # assert their own budgets; this workflow only turns them on with RIFT_BENCH.
 # Not a required check, so it never slows a PR.
 on:
@@ -26,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Locate pnpm store
         id: store
         shell: bash

@@ -167,7 +167,7 @@ export function Bracket({
 						aria-hidden="true"
 						data-round-header
 						style={{ left: x, top: y, width: CARD_W, height: HEADER_H }}
-						className="absolute flex items-baseline gap-2 whitespace-nowrap font-semibold text-[11px] uppercase tracking-heading"
+						className="absolute flex items-baseline justify-between gap-2 whitespace-nowrap font-semibold text-[11px] uppercase tracking-heading"
 					>
 						<span className="min-w-0 truncate text-text">
 							{text(labels.get(match.id)?.round)}
