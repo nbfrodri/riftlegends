@@ -27,7 +27,7 @@ import {
 	recordOf,
 	type Snapshot,
 } from "../index";
-import { meta, tempDir } from "./toy";
+import { meta, snapshotTo, tempDir } from "./toy";
 
 // Plan 13, P5 (#727) with a real SQLite file: a season saved command by
 // command reads back the same state from the file, with one row per series.
@@ -183,7 +183,7 @@ describe("a copy of a season's career file", () => {
 		expect(game.state().human?.state.phase).toBe("draft");
 
 		const copy = join(dir(), "copy.sqlite");
-		await game.store.copy(copy);
+		await snapshotTo(file(), copy);
 		const store = openCareer(copy);
 		const loaded = store.load();
 		store.close();
