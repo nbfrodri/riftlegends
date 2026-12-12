@@ -1,3 +1,7 @@
+import {
+	respawnTime,
+	coreRules as rules,
+} from "../../packages/core/pipeline.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
 /** Roles in Riot's participant order: 1–5 are blue, 6–10 red. */
@@ -36,7 +40,7 @@ export function spread(values: number[]) {
 }
 
 /** Deaths separated by at most this many seconds form one fight (K20). */
-const fightGap = 15;
+export const fightGap = 15;
 
 /** A game's deaths grouped into fights, in order; each fight in order too. */
 export function fightsOf(deaths: GameDigest["deaths"]) {
@@ -53,3 +57,17 @@ export function fightsOf(deaths: GameDigest["deaths"]) {
 /** Level of participant `pid` at `second`. */
 export const levelAt = (digest: GameDigest, pid: number, second: number) =>
 	1 + (digest.levels[pid - 1] ?? []).filter((at) => at <= second).length;
+
+/** Seconds a player stays dead at `level` when dying at game second `second`: the simulation's own death timer (#654). */
+export function deathSeconds(level: number, second: number) {
+	return respawnTime(rules.deathTimer, level, second) - second;
+}
+
+/** `[death, respawn)` of every death. */
+export function absences(digest: GameDigest) {
+	return digest.deaths.map(([second, pid]) => ({
+		pid,
+		from: second,
+		to: second + deathSeconds(levelAt(digest, pid, second), second),
+	}));
+}

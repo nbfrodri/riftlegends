@@ -60,6 +60,91 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 
 **Hecho en E0 (#1394).** Se volvieron a descargar las 1.721 timelines; el bloque `variety` de `timelines.json` publica estas medidas (cifras en §7). Las ejecuciones (muertes sin campeón que mate; 98 en 2026) están en `kills` y cuentan para zonas, invasiones y dives. Solo quedaría fuera una muerte sin posición, y en 2026 no hay ninguna (48.687 muertes, todas con posición).
 
+**Autores de cazadas, peleas y ganks (#1396, 11-12).** Del mismo resumen, sin descargar de nuevo (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` publica quién mata, sin contar las ejecuciones: en las cazadas (`killers.hunt`), en las peleas (`killers.fight`: momentos de 2 o más muertes desde el 14:00) y en los ganks de cada línea (`killers.gank`). Estas jugadas van en su propio fichero, con su contrato y su test de tamaño, para que `timelines.json` no pase de su límite:
+
+| Rol | Cazadas | Peleas | Gank en top | Gank en mid | Gank en bot |
+| --- | --- | --- | --- | --- | --- |
+| Top | 18,1 % | 19,6 % | 33,2 % | 2,3 % | 2,3 % |
+| Jungla | 22,4 % | 19,1 % | 50,9 % | 50,3 % | 45,9 % |
+| Mid | 26,9 % | 24,3 % | 9,2 % | 36,1 % | 10,1 % |
+| ADC | 28,0 % | 33,1 % | 4,8 % | 6,3 % | 34,1 % |
+| Apoyo | 4,5 % | 3,9 % | 1,9 % | 5,0 % | 7,6 % |
+
+Y quién asistió a la vez en esas mismas bajas, solo en las que todo el equipo del autor podía asistir (vivo, o muerto hace 10 s o menos; 24.183 de las 29.884 bajas de pelea): `assistSets` da, por jugada y por el rol del autor, 16 cuentas, una por conjunto de asistentes (el bit `i` del índice es el `i`-ésimo de los otros cuatro roles). Resumidas en la participación (autor o asistente) de cada rol:
+
+| Rol | Cazadas | Peleas | Gank en top | Gank en mid | Gank en bot |
+| --- | --- | --- | --- | --- | --- |
+| Top | 50,0 % | 65,2 % | 87,0 % | 5,9 % | 5,1 % |
+| Jungla | 71,6 % | 76,1 % | 100,0 % | 100,0 % | 100,0 % |
+| Mid | 63,1 % | 74,0 % | 23,1 % | 92,2 % | 26,2 % |
+| ADC | 58,2 % | 77,0 % | 11,3 % | 14,7 % | 86,0 % |
+| Apoyo | 67,2 % | 84,1 % | 26,0 % | 45,5 % | 85,4 % |
+| Conjuntos con alguna baja | 80 | 80 | 40 | 39 | 40 |
+| Bajas | 6.254 | 24.183 | 900 | 851 | 1.376 |
+
+Decisión del usuario del 11-12:
+
+- **Autor:** cazadas, peleas y ganks lo eligen con los autores pro de esa jugada, multiplicados por el factor propio de cada jugador (su campeón y sus atributos).
+- **Asistentes:** se sortea el conjunto entero con las bajas pro de cada conjunto para ese autor, sin factor propio. Así salen a la vez cuántos asisten y quiénes; sortear uno a uno con pesos por rol igualaba a todos en las peleas.
+- **Quien no puede ayudar:** del conjunto sorteado se quitan los jugadores que no pueden asistir (muertos hace más de `ASSIST_WINDOW`, o fuera de la jugada: en un gank solo el jungla y los de esa línea). Un conjunto de cuatro con uno caído da tres. Sustituye a «descartar los conjuntos y renormalizar los que quedan», que daba pocas asistencias con algún caído (1,74 por baja con uno fuera; pro 2,31). En un gank, el jungla asiste siempre.
+- **Fuente:** `attribution/pro-plays.ts` lee `pro-plays.json`, así que cualquier cambio de ese fichero (autores, intercambios, orden, ritmo de peleas o inhibidores) cambia la simulación y sube `SIM_VERSION`.
+- Los duelos de línea y el dúo del bot siguen con los pesos del equipo (plan 08, R1).
+
+**Cuándo va el ganador a por el objetivo (K20, #1396).** Del mismo resumen, `pro-plays.json` (`conversionDelays`) da para cada margen de K20, de las peleas convertidas, los segundos desde la última muerte al primer objetivo del ganador (60 cuentas: el índice 0 es 1 s):
+
+| Margen | Peleas convertidas | P10 / P50 / P90 | En 20 s o menos |
+| --- | --- | --- | --- |
+| 1 | 5.396 | 5 / 25 / 48 s | 40 % |
+| 2 | 2.172 | 5 / 24 / 43 s | 41 % |
+| 3+ | 2.676 | 4 / 18 / 36 s | 57 % |
+
+Decisión del usuario del 11-12: el primer intento de la ventana de conversión llega tras un retraso sorteado de esa distribución, según el margen de la pelea (muertes del perdedor menos las del ganador; 3 o más juntas), con su propio flujo (ID 52). Sustituye al retraso fijo de 15 s (`conversion.delay` sale de `rules`; el contrato lo sigue aceptando, sin uso, para que abran las carreras guardadas con él). Con el retraso fijo, la simulación tomaba algo en los 20 s siguientes en el 91 % de las peleas convertidas por 2 (pro 41 %) y convertía el 75,6 % (pro 58,4 %). La decisión de ir (`commit`) no cambia.
+
+**Cuántos pierde el ganador de una pelea (#1396).** La simulación hacía las peleas más sangrientas que las pro: el ganador perdía a alguien casi siempre (si el perdedor perdía 2, el ganador perdía 1 en el 76 %; pro 31 %), nunca había peleas igualadas y el 82 % de las bajas del ganador llegaban con un compañero ya muerto (pro 33 %), así que la jungla y el support salían de los asistentes. `pro-plays.json` (`trades`) da las peleas desde el 14:00 por cuántos perdió el lado que más perdió (1 a 5) y cuántos perdió el otro (0 a tantos como él; las igualadas, en la diagonal):
+
+| Pierde el perdedor | Peleas | El ganador pierde 0 / 1 / 2 / 3+ |
+| --- | --- | --- |
+| 1 | 8.161 | 88,5 / 11,5 (1–1) |
+| 2 | 2.993 | 62,0 / 30,8 / 7,2 (2–2) |
+| 3 | 2.016 | 47,7 / 33,6 / 14,7 / 4,0 |
+| 4 | 1.466 | 44,0 / 33,6 / 16,2 / 6,3 |
+| 5 | 1.009 | 39,4 / 36,6 / 17,7 / 6,3 |
+
+Decisión del usuario del 11-12: las muertes del ganador salen de esa tabla según las del perdedor, con su propio flujo (ID 53), y caben las peleas igualadas (no abren la ventana de conversión, porque el ganador no queda con más jugadores). El orden y el espaciado de las muertes salen de los pros desde #1467 (abajo). El sorteo anterior del ganador se sigue tirando y se descarta, para que el resto de la pelea no se mueva.
+
+**El estilo inclina la tabla un poco.** Cada muerte de más del ganador pesa por la inclinación de los dos equipos: la probabilidad de que caiga un jugador con su agresividad (de los dos) y el posicionamiento del ganador, la del sorteo anterior (`2300 + 25 × agresividad − 30 × posicionamiento`), dividida por la de dos equipos en el centro de los jugadores reales (agresividad y posicionamiento medios de los 270 titulares: 72,5 y 72,1; se toma 72). No se ajusta a las bandas: es el mismo cambio relativo que hacía el sorteo anterior. En los 44 equipos reales la inclinación va de 0,85 a 1,16 (media 1,004); las peleas limpias cuando el perdedor pierde 2 van del 57,7 % al 66,3 % según el cruce, y la media de todos los cruces se aparta de la tabla pro menos de 0,1 errores estándar en cada casilla. El pool de control, con todos los atributos a 60, inclina 0,94: sus peleas limpias suben 1–2 puntos.
+
+**Orden y espaciado de las muertes de una pelea (#1467).** En la simulación las muertes del ganador iban siempre primero (95 % de las peleas con intercambio; pro 34 %) y cada baja seguía a la anterior de 1 a 12 s al azar (mediana 6 s; pro 3 s). `pro-plays.json` da, desde el 14:00:
+
+- `deathOrder`: de las peleas en que el ganador también pierde jugadores, según las muertes del perdedor (2, 3 y 4–5), si las del ganador llegan primero, entre las del perdedor o al final.
+- `deathGaps`: los segundos de una muerte a la siguiente en todas las peleas (0 a 15 s).
+
+| Pierde el perdedor | Peleas | Primero / entre medias / al final |
+| --- | --- | --- |
+| 2 | 921 | 39,8 / 40,0 / 20,2 |
+| 3 | 974 | 23,9 / 66,9 / 9,1 |
+| 4–5 | 1.407 | 15,8 / 81,7 / 2,5 |
+
+Entre dos muertes: 0 s en el 8,7 %, mediana 3 s, P90 9 s.
+
+Decisión del usuario del 11-12: el orden sale de esa tabla con su propio flujo (ID 54); entre medias, cualquier orden mezclado con la misma probabilidad. Los segundos salen de `deathGaps` en el flujo de tiempos de la pelea. Cada baja la marca quien sigue vivo en ese momento, y asiste quien vive o cayó hace 10 s o menos; tras un ace, nadie del perdedor queda para matar, así que su última muerte cierra la pelea. Un rampage sigue como antes: las muertes del ganador primero y sus bajas a 10 s o menos, para que la cadena no se rompa. Las bajas salen en orden de tiempo, y dos pueden caer en el mismo segundo, como en el pro.
+
+**Ritmo de las peleas por fase (#1465).** La simulación peleaba igual cada minuto desde el 13:00 (solo pesaban el ritmo de los planes y los vivos), y antes casi no había peleas de dos o más muertes. Con menos bajas por partida que el pro (12,0–13,0 por equipo; pro 14,1), el daño por minuto (K47) salía bajo. `pro-plays.json` (`fightRate`) da las peleas de dos o más muertes (las de K20) que empiezan en cada fase, las que tienen todas sus muertes en una línea y los segundos jugados:
+
+| Fase | Peleas cada 10 min | Todas en una línea |
+| --- | --- | --- |
+| 2:00–14:00 | 1,18 | 0,41 |
+| 14:00–25:00 | 2,18 | 0,45 |
+| Desde 25:00 | 3,23 | 0,43 |
+
+Decisión del usuario del 11-12: la probabilidad de pelea se multiplica por la tasa pro de su fase sobre la de todo lo jugado desde el 14:00, donde se ajustó la base; se mantienen el ritmo de los planes y los vivos al cuadrado. Las peleas empiezan a las 2:00. Antes del 14:00 se cuentan solo las que no son todas en una línea: las de las líneas ya salen de las líneas y los ganks (la simulación tenía 0,35–0,40 cada 10 minutos; el pro, 0,41), y esta disputa sale en la jungla y los fosos. La tabla de bajas por pelea sigue siendo la del 14:00 en adelante. Un test lento compara las peleas de cada fase en 600 partidas del pool real con el pro, a cuatro errores estándar.
+
+**Primer inhibidor con el barón (K19).** La simulación tomaba los inhibidores con más jugadores vivos que el rival en el 84,5 % (pro 67,7 %): el primero solo caía con el rival a dos vivos o con cinco contra tres (E8, #1133), así que casi nunca cinco contra cinco (0,5 %; pro 23,5 %). `pro-plays.json` (`firstInhibitors`) da el primer inhibidor de cada equipo con el buff del barón (hasta 180 s tras tomarlo) o sin él, por vivos: con el buff, 63,7 % con más, 34,0 % con los mismos y 2,3 % con menos; sin él, 88,4 / 8,8 / 2,8 %. Decisión del usuario del 11-12: con el buff del barón un equipo presiona el primer inhibidor contra cualquier número de defensores. El test lento compara el 34 % con el de la simulación a cuatro errores estándar. El tiempo de la ventana no era la causa (mediana desde la última muerte: 21 s; pro 18 s), así que el retraso de la conversión sigue contando desde la última muerte.
+
+**Primeros inhibidores antes del 25:00 (K19).** Con el barón, la simulación tomaba el 37 % de sus primeros inhibidores antes del 25:00 (pro 11,1 %) y 2,28 inhibidores por partida (pro 1,69). `pro-plays.json` (`firstInhibitorMinutes`) da los primeros inhibidores de cada equipo en cada minuto del 20:00 al 29:59 y los segundos jugados en cada uno. Decisión del usuario del 11-12: antes del 25:00, un equipo va a por su primer inhibidor en un minuto con la probabilidad de la tasa pro de ese minuto sobre la del 25:00 al 29:59 (del 1,3 % en el 20:00 al 61 % en el 24:00), con un sorteo por lado y minuto (ID 55); desde el 25:00, sin freno. Un test lento compara la cuota antes del 25:00 con el pro a cuatro errores estándar. El resto del exceso de inhibidores (los segundos y siguientes: 1,2 por partida; pro 0,63) queda fuera.
+
+**Bajas de las escaramuzas antes del 14:00 (K20).** Con las peleas desde las 2:00, la simulación tenía el triple de peleas tempranas ganadas por 3 o más (0,41 por partida; pro 0,14), que se convierten poco (18 %; pro 31,5 %), y K20 margen 3+ bajaba del 71 %. Por fases, la conversión del 14:00 al 25:00 ya era la pro (83,0 %; pro 83,6 %). El tamaño de esas peleas venía de la tabla del 14:00. `pro-plays.json` (`earlyTrades`) da, como `trades`, las peleas de dos o más muertes del 2:00 al 14:00 que no son todas en una línea (1.597): 1–1 el 20,6 %, 2–0 el 27,1 %, 2–1 el 20,1 %, 3 o más de margen el 13 %. Decisión del usuario del 11-12: antes del 14:00 el marcador de la pelea (muertes del perdedor y del ganador) sale de esa tabla, con el flujo de las bajas del ganador (ID 53).
+
 ### 2.3 Simulación de hoy (300 partidas, pool real, `SIM_VERSION` 43)
 
 Mismas definiciones (momento a 15 s, desde el segundo de cada baja).
@@ -180,7 +265,7 @@ Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `
 
 | Candidato | F1 lo ve | F2 cambia algo | F3 se mide | Decisión |
 | --- | --- | --- | --- | --- |
-| Cazada fuera de pelea (`kill`) | Sí: fila y punto en la banda o la jungla | Oro, un vivo menos y la ventana para un objetivo | Sí, ya: 4,2 por partida desde el 14:00, víctima por rol | **Entra** (E2) |
+| Cazada fuera de pelea (`kill`) | Sí: fila y punto en la banda o la jungla | Oro y un vivo menos (sin ventana para un objetivo, 11-12) | Sí, ya: 4,2 por partida desde el 14:00, víctima por rol | **Entra** (E2) |
 | Asedio (`siege`): poke antes de un objetivo y presión lateral | Sí: fila con las placas | Oro de placas y prioridad en el foso | Sí: placas por partida ya; por minuto con E0 | **Entra** (E3), los dos disparadores en un solo tipo |
 | Dive (`dive`) | Sí: punto en la torre | Bajas en los dos lados y a veces placas | Con E0 | **Entra** (E4) |
 | Invasión (`invade`), también a nivel 1 | Sí: punto en la jungla rival | Baja, primera sangre y oro de jungla del rival | Nivel 1 ya (4,5 %); el resto con E0 | **Entra** (E5), solo cuando hay baja |
@@ -224,7 +309,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | --- | --- | --- |
 | V1 | La misma semilla da la misma partida byte a byte (M1) | Golden por semilla tras cada paso |
 | V2 | Cada disputa nueva tira de su propio flujo `(semilla, match, game, minuto, id)`: no mueve ninguna tirada de las disputas que ya existen | Con la disputa nueva apagada (probabilidad 0), los hechos son los del paso anterior byte a byte |
-| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte |
+| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte (el golden se regenera con E2, que cambia autores, asistentes y retraso en toda partida) |
 | V4 | Cada evento nuevo lleva zona coherente con su tipo, segundo de 0 a 59 y al menos una causa con puntos | Dive en la línea de su torre; invasión en la jungla del rival; roam en otra línea que la del roamer |
 | V5 | Oro, bajas, placas y estructuras del estado cuadran con la suma de los hechos (M4) | Propiedad sobre miles de partidas |
 | V6 | Las bajas de los tipos nuevos cuentan en KDA, primera sangre, rachas, shutdowns y participación | La primera sangre puede ser de una invasión de nivel 1 |
@@ -238,7 +323,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | V9 | Línea: cada línea pelea una vez por tramo de 3 minutos y el oro esperado por línea no cambia | Los dos laners muertos: no hay disputa (como hoy) |
 | V10 | Placas: nunca más de 5 por torre ni de una torre ya caída | La torre cae con placas por tomar: dejan de contar |
 | V11 | Larvas: se pueden quedar sin tomar hasta que se van; todas para un equipo o repartidas | Nada después de su segundo de salida |
-| V12 | Cazada: solo desde el 14:00, víctima y autor vivos; abre la ventana de conversión como una pelea ganada en número | Todos los rivales muertos: no hay cazada |
+| V12 | Cazada: solo desde el 14:00, víctima y autor vivos; no abre la ventana de conversión (decisión del usuario del 11-12: con ella, K19 y K20 se pasaban) | Todos los rivales muertos: no hay cazada |
 | V13 | Asedio: solo sobre una torre en pie con placas o antes de un objetivo vivo | Torre sin placas y sin objetivo: no hay asedio |
 | V14 | Dive: solo con una torre del defensor en pie en esa línea; el defensor puede ganarlo y matar | Dive con la torre a punto de caer; atacante que muere por la torre |
 | V15 | Invasión: nivel 1 solo en los minutos 1 y 2; después, hasta el 14:00, solo con la baja | Jungla invasor muerto: no hay invasión |
@@ -265,7 +350,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | D1 | El resumen de cada timeline guarda autor, asistentes y posición de cada baja, el segundo de cada placa y las larvas | Timeline sin posiciones: la partida se cuenta en lo demás |
-| D2 | Solo se publican agregados de muchas partidas: ninguna partida, equipo ni jugador | Test de forma sobre `timelines.json` |
+| D2 | Solo se publican agregados de muchas partidas: ninguna partida, equipo ni jugador | Test de forma sobre `timelines.json` y `pro-plays.json` |
 | D3 | Una caché con el resumen viejo se vuelve a descargar (`StaleCache`); dos ejecuciones sin red dan los mismos bytes | |
 
 ### Calibración
@@ -289,10 +374,10 @@ K62 a K71 en el grupo lento, con la muestra de cada banda (ver §7). Regresión 
 
 ### 6.2 Presupuesto de bajas
 
-El total ya es el pro (28 muertes en 13 momentos), así que los tipos nuevos **reparten** bajas, no las suman:
+Antes de E1 el total ya era el pro (28 muertes en 13 momentos), pero mal repartido: el doble antes del 14:00 y casi ninguna cazada después.
 
 - **Antes del 14:00** (pro 4,25 momentos): línea, gank, invasión, roam y dive comparten el presupuesto. E1 lo baja de 7,9 al pro; E4–E6 toman su parte de lo que dejan línea y gank.
-- **Desde el 14:00:** las cazadas (pro 4,2) salen sobre todo de peleas pequeñas de hoy, que pasan a ser cazadas cuando solo muere uno.
+- **Desde el 14:00:** las cazadas (pro 4,2) **suman** bajas nuevas. E1 solo quita unas 5 bajas tempranas y descuadra K6, K8, K20 y K47, así que **E1 y E2 van en un solo PR** y las cazadas devuelven el total cerca del pro (decisión del usuario del 11-12).
 
 ### 6.3 Pasos
 
@@ -322,7 +407,7 @@ Al final, **K71** (variedad) con todos los tipos.
 ### 6.4 Versión, carreras y rendimiento
 
 - Cada paso sube `SIM_VERSION`: las carreras guardadas siguen con `career.upgraded` (plan 13), sin migrar hechos.
-- Las reglas nuevas (probabilidades base) van en `rules` del contenido; si una carrera guarda copia del contenido, migración como en #850.
+- Las probabilidades base nuevas son **constantes en código hasta [#1347](https://github.com/nbfrodri/riftlegends/issues/1347)**, como las del dragón de #1197 (decisión del usuario del 11-12): ni cambio en `rules` del contenido ni migración de carreras. #1347 las pasará a `rules`.
 - Una disputa nueva por minuto como mucho por tipo: el coste de `match.play` lo mide el bench semanal, no un test con reloj.
 
 ## 7. Bandas nuevas
@@ -356,6 +441,12 @@ Issues «Tarea de plan» del 10-12, milestone «Fase 3.5 — Simulación por com
 | 6 | [#1399](https://github.com/nbfrodri/riftlegends/issues/1399) invasiones (E5) | `area:match` | V15, V19, K69 | #1398 |
 | 7 | [#1400](https://github.com/nbfrodri/riftlegends/issues/1400) roams (E6) | `area:match` | V16, V19, K70, K71 | #1399 |
 | 8 | [#1401](https://github.com/nbfrodri/riftlegends/issues/1401) marcas del minimapa | `area:ui` | V22 | En paralelo, desde #1396 |
+| 9 | [#1471](https://github.com/nbfrodri/riftlegends/issues/1471) bajas por equipo (K47 jungla, K25) | `area:match` | K47 y K25 sin fallo esperado | #1400 |
+| 10 | [#1472](https://github.com/nbfrodri/riftlegends/issues/1472) cuota de bajas por tipo (K6–K7) | `area:match` | K6–K7 del jungla asesino y del mid tanque sin fallo esperado | #1400 |
+| 11 | [#1473](https://github.com/nbfrodri/riftlegends/issues/1473) presión K30 y K31 | `area:match` | K30 y K31 sin fallo esperado | #1400 |
+| 12 | [#1474](https://github.com/nbfrodri/riftlegends/issues/1474) segundos inhibidores | `area:match` | Inhibidores por partida a 4 errores estándar del pro | #1400 |
+
+**Fallos esperados de E1–E2** (usuario, 11-12): E1, E2, #1465 y #1467 van en un PR y dejan 9 bandas fuera, cada una con su issue: K47 mediana del jungla (campeones reales) y K25 (real), #1471; K6–K7 del jungla asesino y del mid tanque, #1472; K6 top P90 y participación P10 y K8 del pool control, #1255; K30 y K31, #1473. Las bandas que vuelven a pasar (K23 mediana y P90 y K24 de #540, #1402 y #1403) vuelven a `holds`, como pide el inventario, así que el tope sube de 19 a 20 ([inventario](../audits/2026-12-09-fallos-esperados.md)).
 
 #356 se cerró en el triaje del 11-12, sustituido por #1396 a #1399. #1040 (V20) pasó a #1267, en la Fase 7, por el mismo triaje. El conteo de barones va como banda a #1254 ([comentario](https://github.com/nbfrodri/riftlegends/issues/1254#issuecomment-7597804574)).
 

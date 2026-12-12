@@ -77,7 +77,7 @@ export function nextDraftStep(
 }
 
 /** The real draft dispatcher with the packaged content, behind the renderer's `CoreApi`. */
-function draftCore(
+export function draftCore(
 	match = packagedMatchContent,
 	draft = packagedDraftContent,
 	advanceAfter?: (kind: CoreCommand["kind"]) => AdvanceDraft | undefined,

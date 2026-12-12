@@ -45,6 +45,22 @@ export const CONTEST_IDS = {
 	grub: 14,
 	push: 20,
 	fight: 30,
+	/** Hunts, the pick-offs from 14:00 of plan 45, E2 (#1396; reserved by #356). */
+	hunt: 40,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
+	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */
+	gankSchedule: 49,
+	/** Plan 45, E1 (#1395): the minute of each lane in each span. */
+	laneSchedule: 50,
+	/** Plan 45, E1 (#1395): the minutes the grubs are contested in. */
+	grubSchedule: 51,
+	/** Plan 45 (#1396): how long the winner of a fight takes to go for an objective. */
+	conversionDelay: 52,
+	/** Plan 45 (#1396): how many the winner of a fight loses, from the pros. */
+	fightTrade: 53,
+	/** Plan 45 (#1467): whether the winner's deaths come first, between or last. */
+	fightOrder: 54,
+	/** K19: whether a side goes for its first inhibitor in a minute before 25:00. */
+	firstInhibitor: 55,
 } as const;

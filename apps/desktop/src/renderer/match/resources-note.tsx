@@ -1,4 +1,5 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
@@ -33,7 +34,6 @@ type Missing = NonNullable<MatchEvent["onCooldown"]>["blue"][number];
  * sentence is the accessible name and the tooltip.
  */
 type ResourcesEvent = Pick<MatchEvent, "kind" | "side" | "onCooldown">;
-type Translate = ReturnType<typeof useTranslation>["t"];
 
 /** What each side was missing, the side that missed more first (#339, #374). */
 function missingBySide(event: ResourcesEvent) {

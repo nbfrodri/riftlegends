@@ -138,7 +138,8 @@ describe("K30 · individual pressure (#767)", () => {
 		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
 	);
 
-	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+	// 0.5 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
+	it.fails("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
@@ -226,7 +227,8 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	it("K31 · his team wins 1–5 pp more (estimated)", () => {
+	// 0.83 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
+	it.fails("K31 · his team wins 1–5 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
@@ -393,11 +395,14 @@ describe.each(POOLS)(
 				status: Status,
 			) => bandTest(name, metrics[metric], limit, status);
 
+			// Since #1395 to #1467 (fewer lane kills, pro trades and early fight
+			// scores) K23's median and P90 floors and K24's ceiling hold in every
+			// pool.
 			band(
 				"K23 · first blood: median minute at least 3.5 (pro 4.5)",
 				"first blood median minute",
 				{ min: 3.5 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K23 · first blood: median minute at most 5.5 (pro 4.5)",
@@ -409,7 +414,7 @@ describe.each(POOLS)(
 				"K23 · first blood: P90 minute at least 6.5 (pro 8.8)",
 				"first blood P90 minute",
 				{ min: 6.5 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K23 · first blood has an assistant in at least 80 % of games (pro 89 %)",
@@ -433,7 +438,7 @@ describe.each(POOLS)(
 				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.19)",
 				"unassisted top or mid kills per game",
 				{ max: 1.5 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K25 · at least 3.5 shutdowns per game (pro 4.6)",
@@ -447,13 +452,15 @@ describe.each(POOLS)(
 				{ max: 5.5 },
 				"holds",
 			);
-			// Since #1197 and #410 the real pool reaches it, at its edge (90.1 %
-			// of 4,000 games); the pools of fictional champions stay at 88 %.
+			// The pools of fictional champions stay at 88 % (#540). The real pool
+			// reached it at its edge (90.1 % of 4,000 games, #1197 and #410); since
+			// #1396 and #1467 it makes fewer kills and gives 84 %: expected to fail
+			// until #1471 (user, 11-12).
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
 				{ min: 0.9 },
-				pool === "real" ? "holds" : "misses",
+				pool === "real" ? "misses" : "misses",
 			);
 			band(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
@@ -502,6 +509,179 @@ describe.each(POOLS)(
 				"games with a streak of 7+",
 				{ max: 0.5 },
 				"holds",
+			);
+		});
+
+		// K62–K67 (plan 45, E1 and E2, #1395 and #1396): ganks, lanes and grubs
+		// on a variable calendar and hunts from 14:00, against the 1,721
+		// timelines of E0 (`timelines.json`, `variety`). Gank kills and plates
+		// read the real pool (user, 11-12): the base chance of a gank is set on
+		// its junglers, and fictional laners at 50 of pressure earn no plate.
+		// K66 checks only the plates before 15:00; their shape by span is E3's.
+		describe("K62–K67 · variety of the game against the pro (E1, E2)", () => {
+			const pro = timelines.variety;
+			const variety = even.map((g) => g.variety);
+			const values = (value: (v: (typeof variety)[number]) => number) =>
+				variety.map(value);
+			const mean = (value: (v: (typeof variety)[number]) => number) =>
+				values(value).reduce((sum, x) => sum + x, 0) / variety.length;
+			const share = (kind: (typeof variety)[number]["grubs"]) =>
+				rate(variety, (v) => v.grubs === kind) * 100;
+			const plates = (v: (typeof variety)[number]) =>
+				v.plates.reduce((sum, x) => sum + x, 0);
+			const around = (
+				name: string,
+				value: () => number,
+				centre: number,
+				tolerance: number,
+				status: readonly [Status, Status] = ["holds", "holds"],
+			) => {
+				const shown = `${name} within ${tolerance} of the pro ${centre}`;
+				bandTest(
+					`${shown} (at least)`,
+					value,
+					{ min: centre - tolerance },
+					status[0],
+				);
+				bandTest(
+					`${shown} (at most)`,
+					value,
+					{ max: centre + tolerance },
+					status[1],
+				);
+			};
+			const early = pro.moments.before14;
+			around(
+				"K62 · moments of kills before 14:00, mean",
+				() => mean((v) => v.momentsBefore14),
+				early.per100 / 100,
+				0.75,
+			);
+			around(
+				"K62 · moments of kills before 14:00, P10",
+				() =>
+					at(
+						values((v) => v.momentsBefore14),
+						0.1,
+					),
+				early.p10,
+				1,
+			);
+			around(
+				"K62 · moments of kills before 14:00, P90",
+				() =>
+					at(
+						values((v) => v.momentsBefore14),
+						0.9,
+					),
+				early.p90,
+				1,
+			);
+			const all = pro.moments.all;
+			around(
+				"K62 · moments of kills in the game, mean",
+				() => mean((v) => v.moments),
+				all.per100 / 100,
+				2,
+			);
+			around(
+				"K62 · moments of kills in the game, P10",
+				() =>
+					at(
+						values((v) => v.moments),
+						0.1,
+					),
+				all.p10,
+				2,
+			);
+			around(
+				"K62 · moments of kills in the game, P90",
+				() =>
+					at(
+						values((v) => v.moments),
+						0.9,
+					),
+				all.p90,
+				2,
+			);
+			const single = pro.single.before14;
+			around(
+				"K63 · single deaths before 14:00, mean",
+				() => mean((v) => v.singleBefore14),
+				single.per100 / 100,
+				0.6,
+			);
+			around(
+				"K63 · single deaths before 14:00, P90",
+				() =>
+					at(
+						values((v) => v.singleBefore14),
+						0.9,
+					),
+				single.p90,
+				1,
+			);
+			const late = pro.single.from14;
+			around(
+				"K63 · single deaths from 14:00, mean",
+				() => mean((v) => v.singleFrom14),
+				late.per100 / 100,
+				0.8,
+			);
+			around(
+				"K63 · single deaths from 14:00, P90",
+				() =>
+					at(
+						values((v) => v.singleFrom14),
+						0.9,
+					),
+				late.p90,
+				1,
+			);
+			const hunted = variety.flatMap((v) => v.hunted);
+			const roles = pro.single.from14Roles;
+			const deaths = Object.values(roles).reduce((sum, n) => sum + n, 0);
+			for (const role of ROLES)
+				around(
+					`K64 · ${role} share of the hunts' victims, %`,
+					() => rate(hunted, (victim) => victim === role) * 100,
+					(roles[role] * 100) / deaths,
+					4,
+				);
+			if (pool === "real") {
+				const ganks = pro.ganks.per100 / 100;
+				around(
+					"K65 · gank kills per game, mean",
+					() => mean((v) => v.gankKills),
+					ganks,
+					ganks * 0.15,
+				);
+				const spans = pro.plates.spans.slice(0, 3);
+				const before15 = spans.reduce((sum, s) => sum + s.plates100, 0) / 100;
+				around(
+					"K66 · plates before 15:00 per game, mean",
+					() => mean(plates),
+					before15,
+					5,
+				);
+			}
+			around(
+				"K67 · grubs: games with all of them for one team, %",
+				() => share("sweep"),
+				pro.grubs.sweepBp / 100,
+				5,
+			);
+			around(
+				"K67 · grubs: games with them split, %",
+				() => share("split"),
+				pro.grubs.splitBp / 100,
+				5,
+			);
+			around(
+				"K67 · grubs: games with none taken, %",
+				() => share("none"),
+				pro.grubs.noneBp / 100,
+				5,
 			);
 		});
 
@@ -616,19 +796,27 @@ describe.each(POOLS)(
 			"holds",
 		);
 
-		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
-			const teams = even.flatMap((g) => g.teams);
-			const means = ROLES.map((role) => {
-				const mean =
-					teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
-					teams.length;
-				expect.soft(mean, role).toBeGreaterThanOrEqual(56);
-				expect.soft(mean, role).toBeLessThanOrEqual(64);
-				return mean;
-			});
-			const ordered = sorted(means);
-			expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(5);
-		});
+		// The control pool's carry tops (#1255) open the gap to 5.47 since #1396
+		// and #1467: expected to fail until #1255 (user, 11-12).
+		const k8: Status = pool === "control" ? "misses" : "holds";
+		(k8 === "misses" ? it.fails : it)(
+			"K8 · role rating means are 56–64 and at most 5 points apart",
+			() => {
+				const teams = even.flatMap((g) => g.teams);
+				const means = ROLES.map((role) => {
+					const mean =
+						teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
+						teams.length;
+					expect.soft(mean, role).toBeGreaterThanOrEqual(56);
+					expect.soft(mean, role).toBeLessThanOrEqual(64);
+					return mean;
+				});
+				const ordered = sorted(means);
+				expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(
+					5,
+				);
+			},
+		);
 
 		it("K17 · vision score per 30 min: mean within 8 % of the pro one, P10–P90 inside the pro range", () => {
 			const teams = even.flatMap((g) => g.teams);
@@ -656,7 +844,8 @@ describe.each(POOLS)(
 			// deaths and lane trades do not pull it away.
 			// Since #1227 the jungler dies like the pros and loses the camps of
 			// those minutes: 5.2–5.4 % under the pros in every pool. Expected to
-			// fail until #1389, approved by the user (10-12).
+			// fail until #1389, approved by the user (10-12). Since #1465 it holds
+			// in every pool but the real one (#1395 to #1467).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -665,7 +854,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					role === "jungle" ? "misses" : "holds",
+					role === "jungle" && pool === "real" ? "misses" : "holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -932,15 +1121,19 @@ describe.each(POOLS)(
 						const name = `${role} ${kind} ${stat}`;
 						// Every champion of the control pool is a carry, and a carry top
 						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
-						// (#326): its top kill share mean and P10 miss the role's band until
+						// (#326): its top kill share mean misses the role's band until
 						// #1255. The pools with real champions judge kills by kind below.
+						// Since #1396 and #1467 its kill share P10 holds, and its P90
+						// (7.15) and its participation P10 (10.2, 4,000 games) miss: same
+						// cause, same issue (user, 11-12).
 						const carryTop =
-							pool === "control" && role === "top" && !assists && i !== 2;
+							pool === "control" &&
+							role === "top" &&
+							(assists ? stat === "P10" : stat !== "P10");
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
-						// (10-12). The mid's is still 6.56 there: expected to fail until
-						// #1402 (user, 10-12).
+						// (10-12). The mid's holds there since #1395 to #1467.
 						const midP90 =
 							pool === "control" &&
 							role === "mid" &&
@@ -962,7 +1155,7 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							carryTop ? "misses" : midP90 ? "misses" : "holds",
+							carryTop ? "misses" : "holds",
 						);
 					}
 				}
@@ -1062,12 +1255,19 @@ describe.each(POOLS)(
 						const shares = own.flatMap((l) =>
 							l.killShare === null ? [] : [l.killShare],
 						);
+						// The jungle assassin and the mid tank of the real-champions pool
+						// land 3.54 and 3.55 pp off since #1396 and #1467: expected to
+						// fail until #1472 (user, 11-12).
+						const offKind =
+							pool === "real-champions" &&
+							((role === "jungle" && kind === "assassin") ||
+								(role === "mid" && kind === "tank"));
 						if (shares.length >= 100)
 							bandTest(
 								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
 								() => gap(mean(shares), pro.kill / 100),
 								{ max: 3.5 },
-								"holds",
+								offKind ? "misses" : "holds",
 							);
 						if (own.length < 100) continue;
 						bandTest(
@@ -1129,16 +1329,24 @@ describe.each(POOLS)(
 						const pro = PRO_DPM[role][i] as number;
 						// The top's P10 in the real pool lands on its edge since #1227
 						// (10.1 % on 1,000 games): measured on 4,000, approved by the
-						// user (10-12). It gives 10.8 % there, so the new victims move
-						// the top's damage: expected to fail until #1403 (user, 10-12).
+						// user (10-12). It gave 10.8 % there after #1227 (#1403); it
+						// holds since #1395 to #1467.
 						const large = pool === "real" && role === "top" && name === "P10";
+						// Since #1396 and #1467 the teams of the real-champions pool make
+						// 12.9 kills a game (pro 14.1) and the jungle's median damage per
+						// minute falls 6.1 % short: expected to fail until #1471 (user,
+						// 11-12).
+						const shortJungle =
+							pool === "real-champions" &&
+							role === "jungle" &&
+							name === "median";
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
 							() =>
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							large ? "misses" : "holds",
+							shortJungle ? "misses" : "holds",
 						);
 					});
 			},
