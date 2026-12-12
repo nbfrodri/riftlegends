@@ -8,6 +8,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
+import type { Translate } from "../translate";
 import type { TeamNames } from "./scoreboard";
 import { TeamRoles } from "./team-roles";
 
@@ -21,7 +22,6 @@ const SIDES = ["blue", "red"] as const;
  * accessible name and the tooltip.
  */
 type NumbersEvent = Pick<MatchEvent, "kind" | "side" | "down">;
-type Translate = ReturnType<typeof useTranslation>["t"];
 
 /** The side with fewer players up first; on a tie, the event's own side. */
 function byPlayersUp(

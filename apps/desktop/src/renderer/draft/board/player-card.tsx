@@ -16,6 +16,7 @@ import {
 	SHORT_ATTRIBUTES,
 } from "../../attribute-areas";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
+import type { Translate } from "../../translate";
 import { ChampionPortrait } from "../champion-portrait";
 import { useDraftContent } from "../session";
 
@@ -171,10 +172,8 @@ export function InspectionPanel(props: {
 	);
 }
 
-type TFunction = ReturnType<typeof useTranslation>["t"];
-
 /** The short label of an attribute, when it has one different from its name. */
-function shortLabel(attribute: PlayerAttribute, t: TFunction) {
+function shortLabel(attribute: PlayerAttribute, t: Translate) {
 	if (!(SHORT_ATTRIBUTES as readonly PlayerAttribute[]).includes(attribute))
 		return undefined;
 	const short = t(
@@ -184,7 +183,7 @@ function shortLabel(attribute: PlayerAttribute, t: TFunction) {
 }
 
 /** What an attribute means; behind a short label it starts with the full name. */
-function attributeHelp(attribute: PlayerAttribute, t: TFunction) {
+function attributeHelp(attribute: PlayerAttribute, t: Translate) {
 	const help = t(`draft.board.attrHelp.${attribute}`);
 	return shortLabel(attribute, t)
 		? `${t(`draft.board.attr.${attribute}`)}. ${help}`

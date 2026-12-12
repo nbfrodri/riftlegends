@@ -1,10 +1,8 @@
 import type { BoardObjective } from "@rift-legends/contracts";
-import type { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
+import type { Translate } from "../translate";
 
 // The board's objectives in words, for Inicio and the board meeting (plan 14).
-
-type Translate = ReturnType<typeof useTranslation>["t"];
 
 /**
  * «llegar a la final», «clasificarse para MSI o Worlds». The return type is

@@ -1,11 +1,10 @@
 import type { StandingsView } from "@rift-legends/contracts";
-import type { useTranslation } from "react-i18next";
+import type { Translate } from "../../translate";
 import { competitionName } from "../names";
 
 // Words of the standings table (plan 31, U3): where a place leads and why a
 // tie went the way it did. The core gives both as data.
 
-type TFunction = ReturnType<typeof useTranslation>["t"];
 type Row = StandingsView["rows"][number];
 type Destination = StandingsView["destinations"][number];
 export type Group = "winner" | "loser";
@@ -27,7 +26,7 @@ export const destinationsOf = (
  * «Eliminated» when none does.
  */
 export function destinationText(
-	t: TFunction,
+	t: Translate,
 	language: string,
 	destinations: readonly Destination[],
 	rank: number,
@@ -47,7 +46,7 @@ export function destinationText(
  * A team alone on series wins carries `seriesWins`: that is no tie.
  */
 export function tieText(
-	t: TFunction,
+	t: Translate,
 	language: string,
 	row: Row,
 	order: readonly string[],
