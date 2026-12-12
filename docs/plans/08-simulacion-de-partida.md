@@ -2143,7 +2143,9 @@ En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apo
 
 **K6 cuota de bajas de la jungla, P10, con 4.000 partidas** (decisión del usuario del 10-12, como la participación del top P10 en #905): con #1197, en el pool packaged y 1.000 partidas, el P10 cae en un escalón de 1/13 de las bajas del equipo (7,69 frente al límite de 7,5); con las 4.000 da de 6,7 a 7,1 en los tres bloques. El límite no cambia; solo la muestra, que crece.
 
-**K18 quién hace los pentakills, con 12.000 partidas** (decisión del usuario del 10-12, misma regla): hay unos 70 pentakills por 4.000 partidas, así que la cuota del ADC tiene un error típico de unos 6 puntos y las semillas decidían su veredicto cerca de 0,5. En el pool control, #1197 la dejaba en 0,486 (35 de 72; `main`, 0,529) y `main` mismo daba 0,452 en el bloque 4.000; con los tres bloques, 0,504 (`main`, 0,516). La cuota del ADC (0,5 a 0,9) y la del apoyo (hasta 0,05) se miden con las 12.000 partidas de los tres bloques en `pentakills.test.ts`, que juega las partidas sin el resto de la muestra. Los pentakills por partida siguen con 4.000. Mismos límites.
+**K18 quién hace los pentakills, con 12.000 partidas** (decisión del usuario del 10-12, misma regla): hay unos 70 pentakills por 4.000 partidas, así que la cuota del ADC tiene un error típico de unos 6 puntos y las semillas decidían su veredicto cerca de 0,5. En el pool control, #1197 la dejaba en 0,486 (35 de 72; `main`, 0,529) y `main` mismo daba 0,452 en el bloque 4.000; con los tres bloques, 0,504 (`main`, 0,516). La cuota del ADC (0,5 a 0,9) y la del apoyo (hasta 0,05) se miden con las 12.000 partidas de los tres bloques. Los pentakills por partida siguen con 4.000. Mismos límites.
+
+**Desde #1378** (decisión del usuario del 10-12): esas 12.000 partidas sumaban unas 48.000 al grupo lento de cada PR (`pentakills.test.ts`, 362 s en el CI). Las dos cuotas pasan al informe de [`calibrate.yml`](../../.github/workflows/calibrate.yml), que ya juega esos tres bloques: cada bloque imprime sus pentakills (total, del ADC y del apoyo) y el resumen y `scripts/calibration-diff.sh` juzgan la suma. Los PR de la cadena `sim:` las comparan con su base como el resto del informe; los tests de cada PR solo comprueban los pentakills por partida.
 
 ### Víctimas de peleas y ganks por rol (#1227, 10-12-2026)
 
@@ -2184,4 +2186,4 @@ Las 12 bandas de muertes de top, jungla y mid pasan a verde y pierden su fallo e
 
 En los tests, con 1.000 partidas, tres bandas caían en su borde y pasan a 4.000 (decisión del usuario del 10-12, como la jungla P10): K6 cuota de bajas del mid P90 en control (6,99), K6 cuota de bajas del top P10 en campeones reales (6,67; con 4.000 pasa) y K47 P10 del daño por minuto del top en el pool real (10,10 %). Con 4.000, la del mid da 6,56 y la de K47 10,84 %: las víctimas nuevas mueven el daño del top. Las dos quedan como fallo esperado hasta #1402 y [#1403](https://github.com/nbfrodri/riftlegends/issues/1403) (decisión del usuario del 10-12). El tope de fallos esperados pasa de 16 a 19: #1227 quita 1 (muertes) y añade 4.
 
-K18 (quién hace los pentakills, 12.000 partidas) y K30 pasan sin cambios de muestra.
+K18 (quién hace los pentakills) pasa al informe de #1378, arriba; K30 pasa sin cambios de muestra.
