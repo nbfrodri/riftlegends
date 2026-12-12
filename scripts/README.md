@@ -35,6 +35,8 @@ El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,
 
 K18 (quién hace los pentakills) se juzga con los bloques juntos (12.000 partidas por pool): cada bloque cuenta los pentakills del ADC y del apoyo, y el resumen y el script añaden la tabla «K18 pentakills by role» con la suma. No está en los tests de cada PR (#1378); un informe de antes de #1378 sale con «—».
 
+Desde #1373, la tabla de cada pool lleva una fila con veredicto por cada banda que los tests de pool de `calibration.test.ts` comprueban sobre esas partidas (K3, K5, K7, K8, K17, K22–K27, K39, K40, K43, K47, la cuota de muertes de K6, las bandas por tipo de campeón y las causas de K42), con los mismos límites. Como el test, K47 y las bandas por tipo solo salen en los pools con campeones reales. Quedan fuera las sondas con su propia muestra fija (K1, K12, K13, K28 y K29): no dependen del bloque. Un informe de antes de #1373 sale con «—» en esas filas.
+
 ## Capturas del README
 
 Las capturas del README llevan assets de Riot (modo LoL real), así que **no se commitean**: se suben como adjuntos de GitHub y el README las enlaza. Las genera un script reproducible, en español a 1920×1080:
