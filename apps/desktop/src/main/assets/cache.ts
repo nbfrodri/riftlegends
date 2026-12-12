@@ -13,12 +13,15 @@ import { keepCatalogOnly } from "./store";
 import { acquireSyncLock } from "./sync-lock";
 import { type AssetTransport, httpsTransport } from "./transport";
 
-/** A failed sync or clear; the disk's reason, if it was to blame, is public. */
-function failed(error: unknown, fallback: string): CacheStatus {
+const reasonOf = (error: unknown, fallback: string) =>
+	error instanceof Error ? error.message : fallback;
+
+/** A failed sync; the disk's reason, if it was to blame, is public (#1364). */
+function syncFailed(error: unknown): CacheStatus {
 	const disk = diskFailure(error);
 	return {
 		state: "error",
-		reason: error instanceof Error ? error.message : fallback,
+		reason: reasonOf(error, "Asset synchronization failed"),
 		...(disk && { disk }),
 	};
 }
@@ -87,7 +90,13 @@ export function createAssetCache(
 					? { state: "ready", version: kept.version, incomplete: true }
 					: { state: "missing" };
 			})()
-				.catch((error) => failed(error, "Asset cache clear failed"))
+				// Its disk reason would read as a failed download: it is not public.
+				.catch(
+					(error): CacheStatus => ({
+						state: "error",
+						reason: reasonOf(error, "Asset cache clear failed"),
+					}),
+				)
 				.then((result) => {
 					status = result;
 					running = undefined;
@@ -117,7 +126,7 @@ export function createAssetCache(
 					onOffline: () => {
 						offline = true;
 					},
-				}).catch((error) => failed(error, "Asset synchronization failed"));
+				}).catch(syncFailed);
 				if (result.state !== "ready") return result;
 				// The official sounds are part of the cache (#555); the other
 				// optional assets (logos, photos) are best effort and never wait.

@@ -10,9 +10,12 @@ vi.mock("node:fs/promises", async (original) => {
 		...fs,
 		// Every new file of the download fails like the disk would.
 		open: async (...args: Parameters<typeof fs.open>) => {
-			const [, flags] = args;
+			const [path, flags] = args;
 			if (disk.code && typeof flags === "string" && disk.flags.includes(flags))
-				throw networkError(disk.code);
+				throw Object.assign(networkError(disk.code), {
+					syscall: "open",
+					path: String(path),
+				});
 			return fs.open(...args);
 		},
 	};
@@ -76,5 +79,18 @@ describe("a disk that refuses the download (#1364)", () => {
 			version: t.version,
 			incomplete: true,
 		});
+	});
+
+	it("a clear that the disk refuses reports no download problem", async () => {
+		const cache = t.create();
+		await cache.sync();
+		disk.code = "EACCES";
+		try {
+			const status = await cache.clear();
+			expect(status.state).toBe("error");
+			expect(status).not.toHaveProperty("disk");
+		} finally {
+			disk.code = "";
+		}
 	});
 });

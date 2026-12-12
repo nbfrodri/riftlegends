@@ -139,12 +139,14 @@ const diskFailures = new Map<unknown, AssetDiskFailure>([
 ]);
 
 /**
- * The disk's reason for a failed write (#1364), or undefined. The transport
- * turns its own errors into NetworkUnavailable first, so a code here is the
- * file system's.
+ * The disk's reason for a failed write (#1364), or undefined. Only a file
+ * system error names a path: an EPERM from a refused connection does not.
  */
 export function diskFailure(error: unknown): AssetDiskFailure | undefined {
-	return error instanceof Error && "code" in error
+	return error instanceof Error &&
+		"path" in error &&
+		typeof error.path === "string" &&
+		"code" in error
 		? diskFailures.get(error.code)
 		: undefined;
 }
