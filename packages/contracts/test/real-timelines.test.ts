@@ -201,9 +201,33 @@ const file = {
 	},
 };
 
+const role = {
+	games: 40,
+	wardsPlacedBp: 4_200,
+	wardsClearedBp: 1_100,
+	controlWardsBp: 900,
+	gd15: { games: 40, p10: -1_800, p50: 0, p90: 1_800 },
+};
+const roles = { top: role, jungle: role, mid: role, bot: role, support: role };
+
 describe("realTimelinesSchema", () => {
 	it("accepts aggregates", () => {
 		expect(realTimelinesSchema.parse(file)).toEqual(file);
+	});
+	it("accepts the ward split and GD@15 spread per role (plan 42, D10)", () => {
+		expect(realTimelinesSchema.parse({ ...file, roles })).toEqual({
+			...file,
+			roles,
+		});
+		expect(() =>
+			realTimelinesSchema.parse({
+				...file,
+				roles: { ...roles, mid: { ...role, wardsPlacedBp: -1 } },
+			}),
+		).toThrow();
+		expect(() =>
+			realTimelinesSchema.parse({ ...file, roles: { top: role } }),
+		).toThrow();
 	});
 	it("requires the same number of minutes for every role", () => {
 		expect(() =>
