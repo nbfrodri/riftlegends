@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { emptyPlayers } from "./timeline-players.ts";
 import { sieges } from "./timeline-sieges.ts";
 import type { GameDigest } from "./timelines.ts";
 
@@ -15,6 +16,7 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	plates: [],
 	gold5: [],
 	goldEnd: null,
+	players: emptyPlayers(),
 	...fields,
 });
 

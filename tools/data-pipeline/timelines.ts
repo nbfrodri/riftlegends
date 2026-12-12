@@ -21,12 +21,12 @@ import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
 import { paceAggregate } from "./timeline-pace.ts";
-import { sieges } from "./timeline-sieges.ts";
 import {
 	digestPlayers,
 	emptyPlayers,
 	type PlayerDetail,
 } from "./timeline-players.ts";
+import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
 	bp,
