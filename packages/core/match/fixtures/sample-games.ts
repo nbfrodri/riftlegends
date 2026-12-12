@@ -3,6 +3,15 @@ import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, playMatch } from "../loop";
 import { matchSetup } from "./setup";
 
+type Game = ReturnType<typeof playMatch>;
+
+/** The games of seeds `from` (included) to `to` (excluded). */
+interface Part {
+	readonly from: number;
+	readonly to: number;
+	readonly games: () => Game[];
+}
+
 /**
  * Games per part. Each part is played by a test of its own, so no test plays
  * the whole sample: 300 games took over the 5 s of a test on a busy runner
@@ -12,11 +21,11 @@ const PART = 50;
 
 /**
  * Whole games of the fictional setup with seeds 0 to `count` − 1, played on
- * first use in parts of `PART` seeds (`from` included, `to` excluded).
+ * first use in parts of `PART` seeds.
  * `games` gives every part in seed order.
  */
 export function sampleGames(count: number) {
-	const parts = [];
+	const parts: Part[] = [];
 	for (let from = 0; from < count; from += PART) {
 		const to = min(count, from + PART);
 		const games = lazy(() =>
