@@ -1,16 +1,15 @@
 import type { DrawView } from "@rift-legends/contracts";
-import type { useTranslation } from "react-i18next";
+import type { Translate } from "@rift-legends/i18n";
 import type { CeremonyRule } from "./ceremony-model";
 
 // The words of a draw ceremony: the rule in the header, the name of each pot
 // or tier, and what a step says. Groups are drawn from pots, and so is round 1
 // of the Worlds Swiss (#717); the other brackets, from tiers.
 
-type TFunction = ReturnType<typeof useTranslation>["t"];
 type Origin = DrawView["origins"][number];
 
 /** «Bombo 1», «Nivel 1» or the Swiss record every team of the tier shares («3-0»). */
-export function originName(t: TFunction, pots: boolean, origin: Origin) {
+export function originName(t: Translate, pots: boolean, origin: Origin) {
 	if (pots) return t("competition.ceremony.pot", { n: origin.number });
 	return origin.record
 		? t("competition.ceremony.record", origin.record)
@@ -18,7 +17,7 @@ export function originName(t: TFunction, pots: boolean, origin: Origin) {
 }
 
 /** The rule of the draw in one line. */
-export function ruleText(t: TFunction, draw: DrawView, pots: boolean) {
+export function ruleText(t: Translate, draw: DrawView, pots: boolean) {
 	const { rule } = draw;
 	if ("avoidSameLeague" in rule)
 		return t(
@@ -45,7 +44,7 @@ export function ruleText(t: TFunction, draw: DrawView, pots: boolean) {
 	].join(". ");
 }
 
-export const reasonText = (t: TFunction, rule: CeremonyRule) =>
+export const reasonText = (t: Translate, rule: CeremonyRule) =>
 	t(`competition.draw.relaxed.${rule}`);
 
 const lowerFirst = (text: string) =>
@@ -53,7 +52,7 @@ const lowerFirst = (text: string) =>
 
 /** «Bombo 2: G2 Esports, al grupo B». */
 export function stepText(
-	t: TFunction,
+	t: Translate,
 	draw: DrawView,
 	{
 		origin,
@@ -70,7 +69,7 @@ export function stepText(
 }
 
 /** Where the ball on the stage goes: «Al grupo A». */
-export const stageTo = (t: TFunction, draw: DrawView, destination: string) =>
+export const stageTo = (t: Translate, draw: DrawView, destination: string) =>
 	t(`competition.ceremony.stage.to.${draw.kind}`, {
 		destination,
 		destinationLower: lowerFirst(destination),

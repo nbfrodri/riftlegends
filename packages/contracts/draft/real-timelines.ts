@@ -107,13 +107,31 @@ const PICK_ZONES = [
 	"pit",
 	"base",
 ] as const;
-const byKey = <const K extends readonly string[]>(keys: K) =>
+export const byKey = <const K extends readonly string[]>(keys: K) =>
 	z.strictObject(
 		Object.fromEntries(keys.map((key) => [key, count])) as Record<
 			K[number],
 			typeof count
 		>,
 	);
+
+/** Where the timeline aggregates come from. */
+export const timelineProvenance = z.strictObject({
+	source: z.literal("Leaguepedia"),
+	domain: z.literal("lol.fandom.com"),
+	licence: z.string().min(1),
+	attribution: z.string().min(1),
+	season: z.number().int(),
+});
+
+/** Games used per league. */
+export const timelineGames = z.strictObject({
+	CBLOL: count.optional(),
+	LCK: count.optional(),
+	LCP: count.optional(),
+	LCS: count.optional(),
+	LEC: count.optional(),
+});
 
 /**
  * One role in the pro games with a timeline (plan 42, D10): wards placed,
@@ -140,21 +158,8 @@ const roleReference = z.strictObject({
  */
 export const realTimelinesSchema = z
 	.strictObject({
-		provenance: z.strictObject({
-			source: z.literal("Leaguepedia"),
-			domain: z.literal("lol.fandom.com"),
-			licence: z.string().min(1),
-			attribution: z.string().min(1),
-			season: z.number().int(),
-		}),
-		/** Games used per league. */
-		games: z.strictObject({
-			CBLOL: count.optional(),
-			LCK: count.optional(),
-			LCP: count.optional(),
-			LCS: count.optional(),
-			LEC: count.optional(),
-		}),
+		provenance: timelineProvenance,
+		games: timelineGames,
 		bands: z.strictObject({
 			/** K19: objectives taken with more or fewer players alive. */
 			k19: z.strictObject({

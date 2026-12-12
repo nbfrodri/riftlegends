@@ -3,6 +3,7 @@ import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
 import { gameSecond } from "../player-state";
+import { type Calendar, VARIABLE } from "../schedule";
 import { GRUBS, type MatchState, SOUL } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, paid, roll, type Window } from "./contest";
@@ -180,17 +181,17 @@ const objective = (kind: Objective, id: number): Contest => ({
 	},
 });
 
-/** Chance, per 10,000, that the loser of the group still takes one grub (2-1). */
-const GRUB_SPLIT = 1500;
-
 /**
- * The one group of void grubs, a single contest from their spawn until they
- * leave: the winner usually takes all three, sometimes two and the
- * other side one. It draws from its own stream (`CONTEST_IDS.grub`).
+ * The one group of void grubs, a single contest while they are up: the winner
+ * usually takes all three, sometimes two and the other side one (the
+ * calendar's split). The calendar says in which minutes they are contested,
+ * so they can leave untaken (plan 45, E1). It draws from its own stream
+ * (`CONTEST_IDS.grub`).
  */
-const grub: Contest = {
+const grub = (calendar: Calendar): Contest => ({
 	id: CONTEST_IDS.grub,
-	...inPit("grub"),
+	due: (state) => inPit("grub").due(state) && calendar.grub(state),
+	window: inPit("grub").window,
 	resolve(state, rng, second) {
 		const result = edge(
 			state,
@@ -200,7 +201,7 @@ const grub: Contest = {
 			gameSecond(state.minute, second),
 		);
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
-		const split = roll(rng, GRUB_SPLIT);
+		const split = roll(rng, calendar.grubSplit);
 		const grubs = { blue: 0, red: 0, [winner]: split ? GRUBS - 1 : GRUBS };
 		if (split) grubs[winner === "blue" ? "red" : "blue"] = 1;
 		const { grub: pay } = state.context.rules.economy;
@@ -217,12 +218,16 @@ const grub: Contest = {
 			},
 		];
 	},
-};
+});
 
-export const OBJECTIVE_CONTESTS: readonly Contest[] = [
-	grub,
+/** The contests of the pits, with the grubs on `calendar`. */
+export const objectiveContests = (calendar: Calendar): readonly Contest[] => [
+	grub(calendar),
 	objective("dragon", CONTEST_IDS.dragon),
 	objective("herald", CONTEST_IDS.herald),
 	objective("baron", CONTEST_IDS.baron),
 	objective("elder", CONTEST_IDS.elder),
 ];
+
+export const OBJECTIVE_CONTESTS: readonly Contest[] =
+	objectiveContests(VARIABLE);
