@@ -3,7 +3,8 @@ import { loadRealContent } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { createAppRouter } from "../src/renderer/router";
 import { renderWithDraftCore } from "./draft-core";
 import { fakeAssets, testCatalog } from "./fake-assets";
@@ -13,6 +14,10 @@ import { fakeAssets, testCatalog } from "./fake-assets";
 
 // The real content takes a while to load on a busy machine.
 vi.setConfig({ testTimeout: 30_000 });
+
+// A window-sized list, as in the app at 1366×768: each render of the
+// virtualised table mounts about 30 rows instead of 170 (#1323).
+beforeEach(() => setViewportHeight(720));
 
 afterEach(() => {
 	cleanup();
@@ -47,14 +52,19 @@ const status = (name?: string) =>
 	within(section(name)).getByRole("status").textContent;
 const panel = (name = "Filters") =>
 	within(screen.getByRole("complementary", { name }));
+// Plain DOM reads: a role query per row of the whole list is slow (#1323).
 const bodyRows = () =>
-	within(screen.getAllByRole("rowgroup")[1] as HTMLElement).getAllByRole("row");
-const cellText = (row: HTMLElement, index: number) =>
-	within(row).getAllByRole("cell")[index]?.textContent ?? "";
+	Array.from(
+		(
+			screen.getAllByRole("rowgroup")[1] as HTMLElement
+		).querySelectorAll<HTMLTableRowElement>("tr:not([aria-hidden])"),
+	);
+const cellText = (row: HTMLTableRowElement, index: number) =>
+	row.cells[index]?.textContent ?? "";
 const rowOf = (handle: string) =>
-	screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText(handle)) as HTMLElement;
+	within(screen.getByRole("table"))
+		.getAllByText(handle, { selector: "td, td *" })[0]
+		?.closest("tr") as HTMLTableRowElement;
 
 describe("Market with the real players", () => {
 	test("lists every player of the content, with no made-up data", async () => {
@@ -191,7 +201,7 @@ describe("Market with the real players", () => {
 		await user.click(within(rating).getByRole("button"));
 		expect(rating.getAttribute("aria-sort")).toBe("descending");
 		const best = Math.max(...players.map((p) => p.level));
-		expect(cellText(bodyRows()[0] as HTMLElement, 6)).toMatch(
+		expect(cellText(bodyRows()[0] as HTMLTableRowElement, 6)).toMatch(
 			new RegExp(`^${best}`),
 		);
 	});

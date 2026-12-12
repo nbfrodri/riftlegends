@@ -108,3 +108,98 @@ test("keeps the paired K9 measurements separate from the four match pools", () =
 		},
 	]);
 });
+
+const withPentakills = (counts: Record<string, [number, number, number]>) =>
+	pools
+		.map(
+			(pool) => `## Pool ${pool} (4000 games)
+
+| Band | Measured | Limit | Holds |
+| --- | --- | --- | --- |
+| K21 close, % of 1002 fights (pro 61.8) | 72.8 | within 12 pp | yes |
+
+### K18 pentakills by role (counts)
+
+| Pentakills | By the ADC | By the support |
+| --- | --- | --- |
+| ${(counts[pool] ?? [0, 0, 0]).join(" | ")} |
+`,
+		)
+		.join("\n");
+
+test("reads the K18 pentakill counts of each pool", () => {
+	const result = run(
+		["parse", sha, "0"],
+		withPentakills({ control: [72, 35, 1] }),
+	);
+	expect(result.status, result.stderr).toBe(0);
+	const block = JSON.parse(result.stdout);
+	expect(block.pentakills.control).toEqual({ total: 72, bot: 35, support: 1 });
+	expect(block.pentakills.real).toEqual({ total: 0, bot: 0, support: 0 });
+});
+
+test("judges the K18 shares on the pentakills of every block together (#1378)", () => {
+	const dir = mkdtempSync(join(tmpdir(), "rift-calibration-"));
+	try {
+		const write = (
+			name: string,
+			block: number,
+			control: [number, number, number],
+		) => {
+			const path = join(dir, name);
+			writeFileSync(
+				path,
+				run(["parse", sha, String(block)], withPentakills({ control })).stdout,
+			);
+			return path;
+		};
+		// 35 of 72 alone misses 50 %; with the other blocks, 114 of 226 holds.
+		const blocks = [
+			write("0.json", 0, [72, 35, 1]),
+			write("4000.json", 4000, [88, 41, 0]),
+			write("8000.json", 8000, [66, 38, 2]),
+		];
+		const rendered = run(["render", ...blocks]);
+		expect(rendered.status, rendered.stderr).toBe(0);
+		expect(rendered.stdout).toContain(
+			"## K18 pentakills by role, blocks 0, 4000, 8000",
+		);
+		expect(rendered.stdout).toContain(
+			"| control | K18 share of the pentakills by the ADC | 0.504 of 226 | 0.5 to 0.9 | yes |",
+		);
+		expect(rendered.stdout).toContain(
+			"| control | K18 share of the pentakills by the support | 0.013 of 226 | at most 0.05 | yes |",
+		);
+		const head = [
+			write("h0.json", 0, [70, 30, 5]),
+			write("h4000.json", 4000, [80, 38, 4]),
+			write("h8000.json", 8000, [70, 35, 3]),
+		];
+		const diff = run(["pentakills", blocks.join(","), head.join(",")]);
+		expect(diff.status, diff.stderr).toBe(0);
+		expect(diff.stdout).toContain(
+			"| control | K18 share of the pentakills by the ADC | 0.504 of 226 (yes) | 0.468 of 220 (NO) |",
+		);
+		expect(diff.stdout).toContain(
+			"| control | K18 share of the pentakills by the support | 0.013 of 226 (yes) | 0.055 of 220 (NO) |",
+		);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("shows no K18 verdict for a report from before #1378", () => {
+	const result = run(["parse", sha, "0"], report);
+	const dir = mkdtempSync(join(tmpdir(), "rift-calibration-"));
+	try {
+		const old = join(dir, "old.json");
+		writeFileSync(old, result.stdout);
+		const diff = run(["pentakills", old, old]);
+		expect(diff.status, diff.stderr).toBe(0);
+		expect(diff.stdout).toContain(
+			"| control | K18 share of the pentakills by the ADC | — | — |",
+		);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});

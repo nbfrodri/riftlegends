@@ -10,6 +10,8 @@ import {
 	portraitFile,
 	ultPath,
 } from "../src/main/assets/catalog";
+import { encodePng } from "../src/main/assets/png";
+import { minimapPath } from "../src/shared/rift-elements";
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
 	let c = n;
@@ -57,11 +59,38 @@ function ultimateIcon(index: number) {
 	]);
 }
 
+/** A square stand-in for the minimap: a lane cross on a transparent ground. */
+function groundOf(size: number) {
+	const data = new Uint8Array(size * size * 4);
+	for (let y = 0; y < size; y++)
+		for (let x = 0; x < size; x++) {
+			const lane =
+				Math.abs(x - y) < size / 20 || Math.abs(x + y - size) < size / 20;
+			const inside =
+				x > size / 20 &&
+				y > size / 20 &&
+				x < size - size / 20 &&
+				y < size - size / 20;
+			data.set(
+				lane ? [120, 130, 90, 255] : inside ? [40, 70, 60, 255] : [0, 0, 0, 0],
+				(y * size + x) * 4,
+			);
+		}
+	return encodePng({ width: size, height: size, data });
+}
+
 /** Installs an offline catalog with generated placeholders in an isolated profile. */
 export async function installTestCache(
 	profile: string,
-	/** Also lists the fictional champions and gives each an ultimate icon (#1183). */
-	{ ultimates = false }: { ultimates?: boolean } = {},
+	{
+		ultimates = false,
+		minimap = false,
+	}: {
+		/** Also lists the fictional champions and gives each an ultimate icon (#1183). */
+		ultimates?: boolean;
+		/** Also an enlarged 1024×1024 minimap, as the cache keeps it (#1310). */
+		minimap?: boolean;
+	} = {},
 ) {
 	const version = "16.23";
 	const source = join(profile, "assets", "cdragon");
@@ -104,9 +133,15 @@ export async function installTestCache(
 				? Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
 				: pixel,
 		);
+	if (minimap) await file(minimapPath(), groundOf(1024));
 	await writeFile(
 		join(source, version, "manifest.json"),
-		JSON.stringify({ version, ...(ultimates && { ults: true }), files }),
+		JSON.stringify({
+			version,
+			...(ultimates && { ults: true }),
+			...(minimap && { minimap: 2 }),
+			files,
+		}),
 	);
 	await writeFile(join(source, "current.json"), JSON.stringify({ version }));
 }

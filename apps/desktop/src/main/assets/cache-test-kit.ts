@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, type MockInstance, vi } from "vitest";
 import { createAssetCache } from "./cache";
+import type { MinimapUpscale } from "./minimap-cache";
 import type { AssetTransport } from "./transport";
 
 export const versions = "/api/versions.json";
@@ -107,6 +108,8 @@ type CacheFixture = {
 	versionsList: string[];
 	requests: Array<{ url: URL; headers: Record<string, string> }>;
 	override: AssetTransport | undefined;
+	/** How the cache enlarges a minimap; the one of the app when absent. */
+	upscale: MinimapUpscale | undefined;
 	transport: AssetTransport;
 	create: () => ReturnType<typeof createAssetCache>;
 	source: (...parts: string[]) => string;
@@ -136,6 +139,7 @@ export function useCacheFixture(): CacheFixture {
 		versionsList: [],
 		requests: [],
 		override: undefined,
+		upscale: undefined,
 		transport: async (url, headers, signal) => {
 			fixture.requests.push({ url, headers });
 			const special = await fixture.override?.(url, headers, signal);
@@ -169,6 +173,7 @@ export function useCacheFixture(): CacheFixture {
 					if (mine !== generation) throw networkError("ECONNRESET");
 					return fixture.transport(url, headers, signal);
 				},
+				...(fixture.upscale && { upscale: fixture.upscale }),
 			});
 		},
 		source: (...parts: string[]) =>
@@ -189,6 +194,7 @@ export function useCacheFixture(): CacheFixture {
 		];
 		fixture.requests = [];
 		fixture.override = undefined;
+		fixture.upscale = undefined;
 	});
 	afterEach(async () => {
 		fsync?.mockRestore();
