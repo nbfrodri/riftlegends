@@ -57,6 +57,24 @@ function networkFailure(error: unknown, signal: AbortSignal): never {
 	throw error;
 }
 
+/**
+ * Aborts once no byte arrives for `timeoutMs` (#1363): each chunk renews the
+ * deadline, so a slow but live download finishes while a stalled one stops.
+ */
+function idleDeadline() {
+	const controller = new AbortController();
+	let timer = AbortSignal.timeout(timeoutMs);
+	const expire = () => controller.abort(timer.reason);
+	const stop = () => timer.removeEventListener("abort", expire);
+	const renew = () => {
+		stop();
+		timer = AbortSignal.timeout(timeoutMs);
+		timer.addEventListener("abort", expire, { once: true });
+	};
+	timer.addEventListener("abort", expire, { once: true });
+	return { signal: controller.signal, renew, stop };
+}
+
 export const httpsTransport: AssetTransport = (url, headers, signal) =>
 	new Promise((resolve, reject) => {
 		const request = get(url, { headers, signal }, (response) => {
@@ -87,29 +105,37 @@ export async function withResponse<T>(
 		url.password
 	)
 		throw new Error("Invalid asset origin");
-	const signal = AbortSignal.timeout(timeoutMs);
-	const response = await transport(
-		url,
-		{ "Accept-Encoding": "identity", ...headers },
-		signal,
-	).catch((error) => networkFailure(error, signal));
-	if (!response) throw new Error("Missing asset response");
-	const encoding = response.headers["content-encoding"];
+	const deadline = idleDeadline();
+	const { signal } = deadline;
 	try {
-		if (encoding !== undefined && encoding !== "identity")
-			throw new Error("Invalid asset encoding");
-		return await use({
-			...response,
-			body: (async function* () {
-				try {
-					yield* response.body;
-				} catch (error) {
-					networkFailure(error, signal);
-				}
-			})(),
-		});
+		const response = await transport(
+			url,
+			{ "Accept-Encoding": "identity", ...headers },
+			signal,
+		).catch((error) => networkFailure(error, signal));
+		if (!response) throw new Error("Missing asset response");
+		const encoding = response.headers["content-encoding"];
+		try {
+			if (encoding !== undefined && encoding !== "identity")
+				throw new Error("Invalid asset encoding");
+			return await use({
+				...response,
+				body: (async function* () {
+					try {
+						for await (const chunk of response.body) {
+							if (chunk.length) deadline.renew();
+							yield chunk;
+						}
+					} catch (error) {
+						networkFailure(error, signal);
+					}
+				})(),
+			});
+		} finally {
+			response.dispose?.();
+		}
 	} finally {
-		response.dispose?.();
+		deadline.stop();
 	}
 }
 
