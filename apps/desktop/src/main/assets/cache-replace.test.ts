@@ -113,6 +113,8 @@ describe("replacing the active catalog", () => {
 		} finally {
 			cut.busy = "";
 		}
-		expect(cut.rms).toBe(2);
+		// The third delete is pruneVersions, which removes the leftover.
+		expect(cut.rms).toBe(3);
+		expect(await readdir(t.source())).not.toContain(`${t.version}.previous`);
 	});
 });
