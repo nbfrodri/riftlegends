@@ -168,7 +168,7 @@ El [workflow](../../.github/workflows/data-snapshot.yml) se ejecuta los lunes a 
 
 El workflow regenera el snapshot, los jugadores, los equipos, los logos y los torneos internacionales. Si cambia algún fichero, abre o actualiza el PR de `chore/data-snapshot`. El resumen compara con la rama por defecto y avisa del cambio de temporada. Incluye fichajes, equipos nuevos, campeones nuevos en las partidas y recuentos por liga. La revisión y la fusión son manuales.
 
-En **Settings → Actions → General**, el repositorio debe permitir que GitHub Actions cree pull requests. El `GITHUB_TOKEN` integrado no inicia el CI automáticamente. Si el PR muestra **Approve workflows to run**, aprueba la ejecución. Puedes volver a lanzar una ejecución existente desde Actions. Si GitHub no creó ninguna, cierra y vuelve a abrir el PR con una cuenta con permiso de escritura. [Comportamiento de `GITHUB_TOKEN`](https://docs.github.com/en/actions/concepts/security/github_token)
+En **Settings → Actions → General**, el repositorio debe permitir que GitHub Actions cree pull requests. Tras crear o actualizar el PR, el workflow lanza `ci.yml` en su rama si el commit aún no tiene una ejecución de CI. Si la ejecución falla o se cancela, puedes repetirla desde Actions.
 
 ## Campeones reales
 

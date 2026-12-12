@@ -80,6 +80,7 @@ describe("main asset cache size and clear", () => {
 		expect(await files("cdragon", t.version, "catalog")).toEqual([
 			"en.json",
 			"es.json",
+			"ultimates.json",
 		]);
 	});
 
