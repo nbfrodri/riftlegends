@@ -1,3 +1,4 @@
+import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../../test/lazy";
 import { bandRows } from "./bands";
@@ -42,6 +43,62 @@ describe("bandRows", () => {
 });
 
 describe("formatPaceReport", () => {
+	// Every band the pool tests of `calibration.test.ts` check has its row,
+	// so the three-block diff shows each verdict (#1373).
+	const verdicts = (text: string) =>
+		text.split("\n").filter((line) => /\| (yes|NO) \|$/.test(line));
+
+	it("has a verdict row for every band of the pool tests (#1373)", () => {
+		const rows = verdicts(formatPaceReport("real", small()));
+		for (const id of [
+			2, 3, 4, 5, 6, 7, 8, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+			35, 39, 40, 41, 42, 43, 47,
+		])
+			expect(
+				rows.some((line) => line.startsWith(`| K${id} `)),
+				`K${id}`,
+			).toBe(true);
+		for (const role of ROLES)
+			for (const name of [
+				`K6 ${role} death share`,
+				`K7 ${role} gold share`,
+				`K7 ${role} damage share mean`,
+				`K8 ${role} mean rating`,
+				`K17 ${role} vision`,
+				`K47 ${role} damage per minute`,
+			])
+				expect(
+					rows.some((line) => line.startsWith(`| ${name}`)),
+					name,
+				).toBe(true);
+		for (const line of rows) expect(line).not.toMatch(/NaN|undefined|Infinity/);
+	});
+
+	it("leaves K47 to the pools with real champions, as the tests do", () => {
+		const rows = verdicts(formatPaceReport("control", small()));
+		expect(rows.some((line) => line.startsWith("| K47 "))).toBe(false);
+		expect(rows.some((line) => line.startsWith("| K8 "))).toBe(true);
+	});
+
+	it("prints NO when the role rating spread crosses five points", () => {
+		for (const [spread, verdict] of [
+			[5, "yes"],
+			[5.08, "NO"],
+		] as const) {
+			const games = structuredClone(small());
+			for (const game of games)
+				for (const team of game.teams)
+					for (const role of ROLES)
+						team.line[role] = {
+							...team.line[role],
+							rating: role === "top" ? 56 + spread : 56,
+						};
+			expect(formatPaceReport("real", games)).toContain(
+				`| K8 role rating spread | ${spread.toFixed(2)} | at most 5 | ${verdict} |`,
+			);
+		}
+	});
+
 	it("prints the bands and the pace against the pro for a pool", () => {
 		const text = formatPaceReport("control", small());
 		for (const part of [
