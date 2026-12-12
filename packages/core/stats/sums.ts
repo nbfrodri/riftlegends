@@ -74,28 +74,51 @@ export interface TeamGameSums {
 	readonly sums: TeamStatSums;
 }
 
+/** The fields of `StatSums` and `TeamStatSums`, in contract order. */
+export const STAT_KEYS = Object.keys(statSums.shape) as (keyof StatSums)[];
+export const TEAM_STAT_KEYS = Object.keys(
+	teamStatSums.shape,
+) as (keyof TeamStatSums)[];
+
 const zeros = (keys: readonly string[]) =>
 	Object.fromEntries(keys.map((key) => [key, 0]));
 
-export const EMPTY_STAT_SUMS = zeros(Object.keys(statSums.shape)) as StatSums;
+export const EMPTY_STAT_SUMS = zeros(STAT_KEYS) as StatSums;
 
-export const EMPTY_TEAM_STAT_SUMS = zeros(
-	Object.keys(teamStatSums.shape),
-) as TeamStatSums;
+export const EMPTY_TEAM_STAT_SUMS = zeros(TEAM_STAT_KEYS) as TeamStatSums;
 
-/** `a` plus `b`, field by field over the fields of `empty` only. */
-function addFields<T extends Record<string, number>>(empty: T, a: T, b: T): T {
-	const sum: Record<string, number> = { ...empty };
-	for (const key of Object.keys(empty))
-		sum[key] = (a[key] ?? 0) + (b[key] ?? 0);
-	return sum as T;
+type Summed<K extends string> = Record<K, number>;
+
+/** Adds `b` to `target` in place, over `keys` only. */
+function addInto<K extends string>(
+	keys: readonly K[],
+	target: Summed<K>,
+	b: Readonly<Summed<K>>,
+) {
+	for (const key of keys) target[key] += b[key];
 }
 
-export const addStatSums = (a: StatSums, b: StatSums): StatSums =>
-	addFields(EMPTY_STAT_SUMS, a, b);
+/** Adds `b` to `target` in place: the fold keeps one row per key. */
+export const addStatSumsInto = (target: Summed<keyof StatSums>, b: StatSums) =>
+	addInto(STAT_KEYS, target, b);
 
-export const addTeamStatSums = (a: TeamStatSums, b: TeamStatSums) =>
-	addFields(EMPTY_TEAM_STAT_SUMS, a, b);
+export const addTeamStatSumsInto = (
+	target: Summed<keyof TeamStatSums>,
+	b: TeamStatSums,
+) => addInto(TEAM_STAT_KEYS, target, b);
+
+/** `a` plus `b`, field by field. */
+export function addStatSums(a: StatSums, b: StatSums): StatSums {
+	const sum = { ...a };
+	addStatSumsInto(sum, b);
+	return sum;
+}
+
+export function addTeamStatSums(a: TeamStatSums, b: TeamStatSums) {
+	const sum = { ...a };
+	addTeamStatSumsInto(sum, b);
+	return sum;
+}
 
 const sideOf = (index: number): Side => (index < 5 ? "blue" : "red");
 

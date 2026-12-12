@@ -1,13 +1,13 @@
 import type { Fact } from "../server/dispatcher";
 import type { EndedGame } from "../stats/sums";
 import {
-	addGame,
-	addPlayer,
-	addTeam,
+	addPlayerInto,
+	addTeamInto,
 	type PendingGames,
 	type PlayerStats,
 	playerKey,
 	type TeamStats,
+	WaitingGames,
 } from "./stat-rows";
 
 // Projections of a career (plan 13, R1 and R2, #731): honours, player and
@@ -120,6 +120,11 @@ interface SeriesRecorded {
 	score: Pair<number>;
 }
 
+const withoutPending = ({
+	pending: _,
+	...rest
+}: ProjectionContext): ProjectionContext => rest;
+
 /**
  * Folds `facts` on from `context` (`null` before the first season). Returns
  * the context after them and the rows they add, one per key: the store adds
@@ -129,7 +134,10 @@ export function projectFacts(
 	context: ProjectionContext | null,
 	facts: readonly Fact[],
 ): { context: ProjectionContext | null; rows: Projections } {
-	let current = context;
+	// The games waiting for their series live apart, summed in place, and go
+	// back into the context at the end.
+	const waiting = new WaitingGames(context?.pending);
+	let current = context && withoutPending(context);
 	// The club of the career, which a season created before it cannot know.
 	let team = context?.team ?? null;
 	const trajectory: TrajectoryRow[] = [];
@@ -153,6 +161,7 @@ export function projectFacts(
 				competitions.map(({ id, stages }) => [id, stages.at(-1)?.id ?? ""]),
 			);
 			current = { team, day: 0, year, finals };
+			waiting.clear();
 			if (team) trajectory.push({ kind: "arrived", year, team, day: 0 });
 			continue;
 		}
@@ -196,27 +205,26 @@ export function projectFacts(
 				});
 		} else if (fact.type === "match.ended") {
 			// Every game of a season is part of a series that records itself
-			// (`recordSeries`). A new source of games (scrims, plan 20) must
-			// record its own series or be filtered here; otherwise its games
-			// wait in `pending` and land in the next series' competition.
-			const game = fact as unknown as EndedGame;
-			current = { ...current, pending: addGame(current.pending, game) };
+			// (`recordSeries`). A new source of games (scrims, plan 20, #1489)
+			// must record its own series or be filtered here; otherwise its
+			// games wait and land in the next series' competition.
+			waiting.add(fact as unknown as EndedGame);
 		} else if (fact.type === "competition.seriesRecorded") {
 			const recorded = fact as unknown as SeriesRecorded;
-			const { pending, ...rest } = current;
-			current = { ...rest, day: recorded.day };
+			current = { ...current, day: recorded.day };
 			const { competition } = recorded;
-			for (const row of pending?.players ?? []) {
+			const series = waiting.take();
+			for (const row of series.players) {
 				const key = JSON.stringify([year, competition, playerKey(row)]);
 				const before = players.get(key);
-				const next = { year, competition, ...row };
-				players.set(key, before ? addPlayer(before, next) : next);
+				if (before) addPlayerInto(before, row);
+				else players.set(key, { year, competition, ...row });
 			}
-			for (const row of pending?.teams ?? []) {
+			for (const row of series.teams) {
 				const key = JSON.stringify([year, competition, row.team]);
 				const before = teamRows.get(key);
-				const next = { year, competition, ...row };
-				teamRows.set(key, before ? addTeam(before, next) : next);
+				if (before) addTeamInto(before, row);
+				else teamRows.set(key, { year, competition, ...row });
 			}
 			const flip = recorded.teams[0] > recorded.teams[1];
 			const order = <T>([a, b]: Pair<T>): Pair<T> => (flip ? [b, a] : [a, b]);
@@ -236,7 +244,7 @@ export function projectFacts(
 		}
 	}
 	return {
-		context: current,
+		context: current && { ...current, pending: waiting.toPending() },
 		rows: {
 			honours,
 			players: [...players.values()],

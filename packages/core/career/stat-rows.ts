@@ -1,7 +1,7 @@
 import type { StatSums, TeamStatSums } from "@rift-legends/contracts";
 import {
-	addStatSums,
-	addTeamStatSums,
+	addStatSumsInto,
+	addTeamStatSumsInto,
 	type EndedGame,
 	gameSums,
 } from "../stats/sums";
@@ -41,43 +41,78 @@ export interface PendingGames {
 
 type PendingPlayer = PendingGames["players"][number];
 type PendingTeam = PendingGames["teams"][number];
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 export const playerKey = ({ player, role, champion }: PendingPlayer) =>
 	JSON.stringify([player, role, champion]);
 
-/** `pending` with the sums of one more game added. */
-export function addGame(pending: PendingGames | undefined, game: EndedGame) {
-	const players = new Map(
-		(pending?.players ?? []).map((row) => [playerKey(row), row]),
-	);
-	const teams = new Map((pending?.teams ?? []).map((row) => [row.team, row]));
-	const sums = gameSums(game);
-	for (const { team: _team, sums: line, ...key } of sums.players) {
-		const row: PendingPlayer = { ...key, ...line };
-		const before = players.get(playerKey(row));
-		players.set(playerKey(row), before ? addPlayer(before, row) : row);
-	}
-	for (const { team, sums: line } of sums.teams) {
-		const before = teams.get(team);
-		teams.set(
-			team,
-			before ? addTeam(before, { team, ...line }) : { team, ...line },
-		);
-	}
-	return { players: [...players.values()], teams: [...teams.values()] };
+/** Adds `b`'s sums to `target` in place. */
+export function addPlayerInto(
+	target: Mutable<PendingPlayer>,
+	b: PendingPlayer,
+) {
+	addStatSumsInto(target, b);
+	target.participation += b.participation;
+	target.rating += b.rating;
 }
 
-export const addPlayer = <T extends PendingPlayer>(
-	a: T,
-	b: PendingPlayer,
-): T => ({
-	...a,
-	...addStatSums(a, b),
-	participation: a.participation + b.participation,
-	rating: a.rating + b.rating,
-});
+/** Adds `b`'s sums to `target` in place. */
+export const addTeamInto = (target: Mutable<PendingTeam>, b: TeamStatSums) =>
+	addTeamStatSumsInto(target, b);
 
-export const addTeam = <T extends PendingTeam>(a: T, b: PendingTeam): T => ({
-	...a,
-	...addTeamStatSums(a, b),
-});
+/**
+ * The games of a series not recorded yet, one mutable row per player, role
+ * and champion and per team: a fold adds every game in place and turns them
+ * back into arrays only for the context it hands on.
+ */
+export class WaitingGames {
+	private players = new Map<string, Mutable<PendingPlayer>>();
+	private teams = new Map<string, Mutable<PendingTeam>>();
+
+	constructor(pending: PendingGames | undefined) {
+		for (const row of pending?.players ?? [])
+			this.players.set(playerKey(row), { ...row });
+		for (const row of pending?.teams ?? [])
+			this.teams.set(row.team, { ...row });
+	}
+
+	/** Adds the sums of one more game. */
+	add(game: EndedGame) {
+		const sums = gameSums(game);
+		for (const { team: _team, sums: line, ...key } of sums.players) {
+			const row: PendingPlayer = { ...key, ...line };
+			const before = this.players.get(playerKey(row));
+			if (before) addPlayerInto(before, row);
+			else this.players.set(playerKey(row), row);
+		}
+		for (const { team, sums: line } of sums.teams) {
+			const before = this.teams.get(team);
+			if (before) addTeamInto(before, line);
+			else this.teams.set(team, { team, ...line });
+		}
+	}
+
+	/** The rows waiting, as they go in the context; `undefined` when none. */
+	toPending(): PendingGames | undefined {
+		if (!this.players.size && !this.teams.size) return undefined;
+		return {
+			players: [...this.players.values()],
+			teams: [...this.teams.values()],
+		};
+	}
+
+	/** Hands the rows waiting to their series and forgets them. */
+	take() {
+		const rows = {
+			players: [...this.players.values()],
+			teams: [...this.teams.values()],
+		};
+		this.clear();
+		return rows;
+	}
+
+	clear() {
+		this.players.clear();
+		this.teams.clear();
+	}
+}
