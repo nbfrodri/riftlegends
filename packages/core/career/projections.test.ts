@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { packagedDraftContent } from "../content";
 import type { Fact } from "../server/dispatcher";
 import { careerCore, playToTheEnd } from "./career.fixtures";
 import {
@@ -372,6 +373,14 @@ describe("projections of the career's facts (R1)", () => {
 		expect(sum(rows.players.map(({ games }) => games))).toBe(games.length * 10);
 		expect(sum(rows.players.map(({ wins }) => wins))).toBe(games.length * 5);
 		expect(sum(rows.teams.map(({ games }) => games))).toBe(games.length * 2);
+		// The role of each line is its player's roster slot: the order of the
+		// lines in a real `match.ended` matches ROLES (J3).
+		const slot = new Map(
+			packagedDraftContent.players.map(({ id, role }) => [id, role]),
+		);
+		expect(rows.players.length).toBeGreaterThan(0);
+		for (const { player, role } of rows.players)
+			expect({ player, role }).toEqual({ player, role: slot.get(player) });
 		// Each game counts in the competition of its series (J2), AI or user's.
 		for (const { id } of overview.competitions) {
 			const played = sum(
