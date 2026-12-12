@@ -92,7 +92,9 @@ export function ContentSettings() {
 				<p aria-live="polite" className="min-w-0 flex-1">
 					{status?.state === "ready"
 						? t("settings.content.ready", { version: status.version })
-						: t(`settings.content.${state}`)}
+						: t(
+								`settings.content.${(status?.state === "error" && status.disk) || state}`,
+							)}
 				</p>
 				<Button
 					variant={urgent ? "default" : "ghost"}

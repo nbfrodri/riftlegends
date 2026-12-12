@@ -52,6 +52,18 @@ test.each(["error", "missing"] as const)(
 		).toBeTruthy();
 	},
 );
+test.each([
+	["disk-full", /the disk is full/i],
+	["read-only", /folder cannot be written/i],
+] as const)(
+	"a %s disk while downloading the catalog says so, not a connection problem (#1364)",
+	async (disk, words) => {
+		await open(fakeAssets({ state: "error", disk }));
+		expect(await screen.findByText(words)).toBeTruthy();
+		expect(screen.queryByText(/connect once/i)).toBeNull();
+		expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+	},
+);
 test("rejects a verified catalog missing a real champion", async () => {
 	await open(fakeAssets(ready, testCatalog(ids.slice(1))));
 	expect(await screen.findByRole("button", { name: "Retry" })).toBeTruthy();
