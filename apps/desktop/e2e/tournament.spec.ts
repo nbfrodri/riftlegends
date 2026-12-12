@@ -21,9 +21,12 @@ async function choose(page: Page, combobox: string, option: string) {
 async function playMySeries(page: Page) {
 	await expect(heading(page, "Lado y orden")).toBeVisible();
 	// #1297: in a bracket, game 1's priority is the better seed's, not a draw.
-	// #1264: the team is a logo, so the text starts at the verb.
+	// #1264: the team is a logo before the text.
 	await expect(
-		page.getByText(/^es el mejor sembrado y elige primero\.$/),
+		page.getByRole("status").filter({
+			has: page.getByRole("img"),
+			hasText: /es el mejor sembrado y elige primero\.$/,
+		}),
 	).toBeVisible();
 	await chooseLastSide(page);
 	await button(page, "Confirmar decisión").click();
