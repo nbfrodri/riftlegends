@@ -52,7 +52,7 @@ describe("formatPaceReport", () => {
 		const rows = verdicts(formatPaceReport("real", small()));
 		for (const id of [
 			2, 3, 4, 5, 6, 7, 8, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-			35, 39, 40, 41, 42, 43, 47,
+			35, 39, 40, 41, 42, 43, 47, 62, 63, 64, 65, 66, 67,
 		])
 			expect(
 				rows.some((line) => line.startsWith(`| K${id} `)),
@@ -74,9 +74,13 @@ describe("formatPaceReport", () => {
 		for (const line of rows) expect(line).not.toMatch(/NaN|undefined|Infinity/);
 	});
 
-	it("leaves K47 to the pools with real champions, as the tests do", () => {
+	it("leaves K47, K65 and K66 to the pools the tests judge them on", () => {
 		const rows = verdicts(formatPaceReport("control", small()));
-		expect(rows.some((line) => line.startsWith("| K47 "))).toBe(false);
+		for (const id of [47, 65, 66])
+			expect(
+				rows.some((line) => line.startsWith(`| K${id} `)),
+				`K${id}`,
+			).toBe(false);
 		expect(rows.some((line) => line.startsWith("| K8 "))).toBe(true);
 	});
 
