@@ -55,6 +55,8 @@ function RealStartup({ children }: { children: ReactNode }) {
 		(status?.state === "missing" ||
 			status?.state === "error" ||
 			(status?.state === "ready" && !catalogPending));
+	// The disk, not the network, refused the download (#1364).
+	const disk = status?.state === "error" ? status.disk : undefined;
 	return (
 		<>
 			{entered && children}
@@ -75,11 +77,13 @@ function RealStartup({ children }: { children: ReactNode }) {
 							{t(
 								notice
 									? "startup.offline"
-									: failure
-										? "startup.connection"
-										: status?.state === "syncing" && status.progress.total > 0
-											? "settings.content.syncing"
-											: "startup.loading",
+									: disk
+										? `settings.content.${disk}`
+										: failure
+											? "startup.connection"
+											: status?.state === "syncing" && status.progress.total > 0
+												? "settings.content.syncing"
+												: "startup.loading",
 							)}
 						</p>
 						{notice ? (
