@@ -1,8 +1,12 @@
 import timelines from "../../content/real/timelines.json";
 import { idiv } from "../../math/int";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
+import { gameBandRows } from "./game-bands";
+import { kindBandRows } from "./kind-bands";
 import { paceAggregate } from "./pace";
+import { roleBandRows } from "./role-bands";
 import { varietyLines } from "./variety";
+import { varietyBandRows } from "./variety-bands";
 
 const pro = timelines.pace;
 const clock = (seconds: number) =>
@@ -35,9 +39,21 @@ function pentakills(games: readonly Game[]) {
 	];
 }
 
+/** Every band row of a pool's report: plan 38 §4 and the other pool tests (#1373). */
+export function reportBandRows(pool: string, games: readonly Game[]) {
+	return [
+		...bandRows(games, pool),
+		...gameBandRows(pool, games),
+		...roleBandRows(games),
+		...kindBandRows(pool, games),
+		...varietyBandRows(pool, games),
+	];
+}
+
 /**
- * The report of `pnpm calibrate:match` for one pool: the bands of plan 38 §4
- * and the pace against the pro (#1114). The same games give the same text.
+ * The report of `pnpm calibrate:match` for one pool: the bands of plan 38 §4,
+ * the other bands of the pool tests (#1373) and the pace against the pro
+ * (#1114). The same games give the same text.
  */
 export function formatPaceReport(pool: string, games: readonly Game[]) {
 	const pace = paceAggregate(games.map((g) => g.pace));
@@ -45,7 +61,7 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 	const proGold = new Map(pro.gold.minutes.map((m) => [m.minute, m]));
 	const out = [
 		`## Pool ${pool} (${games.length} games)`,
-		bandTable(bandRows(games)),
+		bandTable(reportBandRows(pool, games)),
 		"### Variety of the early game (plan 45, sim / pro)",
 		table(
 			["Measure", "Sim", "Pro"],
