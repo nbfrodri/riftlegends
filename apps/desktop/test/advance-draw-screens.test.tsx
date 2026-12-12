@@ -4,7 +4,13 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
@@ -108,7 +114,11 @@ describe("SV20 and SV21: the advance stops at a draw and goes on after it", () =
 			{ timeout: 60_000 },
 		);
 		const stoppedAt = Math.max(...playedDays(api));
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await waitFor(() =>
+			expect(
+				within(advance()).queryByRole("button", { name: "Stop" }),
+			).toBeNull(),
+		);
 		expect(Math.max(...playedDays(api))).toBe(stoppedAt);
 		await user.click(within(dialog).getByRole("button", { name: "Continue" }));
 		expect(screen.queryByRole("dialog")).toBeNull();
@@ -130,23 +140,22 @@ describe("SV20 and SV21: the advance stops at a draw and goes on after it", () =
 			"en-US",
 			"real",
 		);
-		const user = userEvent.setup();
 		const start = await screen.findByRole(
 			"button",
 			{ name: "Start tournament" },
 			{ timeout: 30_000 },
 		);
 		await waitFor(() => expect(start.hasAttribute("disabled")).toBe(false));
-		await user.click(start);
+		fireEvent.click(start);
 		await screen.findByRole("heading", { level: 1, name: "MSI" });
-		await user.click(button("Whole tournament"));
+		fireEvent.click(button("Whole tournament"));
 		const dialog = await screen.findByRole(
 			"dialog",
 			{ name: "Draw msi bracket" },
 			{ timeout: 90_000 },
 		);
 		const stoppedAt = Math.max(...playedDays(api));
-		await user.click(within(dialog).getByRole("button", { name: "Continue" }));
+		fireEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
 		// The same run goes on alone to the end: the champion screen.
 		await screen.findByRole(
 			"button",
@@ -165,27 +174,24 @@ describe("SV20 and SV21: the advance stops at a draw and goes on after it", () =
 			"en-US",
 			"real",
 		);
-		const user = userEvent.setup();
 		const format = await screen.findByRole(
 			"radiogroup",
 			{ name: "Format" },
 			{ timeout: 30_000 },
 		);
-		await user.click(
-			within(format).getByRole("radio", { name: "First Stand" }),
-		);
+		fireEvent.click(within(format).getByRole("radio", { name: "First Stand" }));
 		const start = screen.getByRole("button", { name: "Start tournament" });
 		await waitFor(() => expect(start.hasAttribute("disabled")).toBe(false));
-		await user.click(start);
+		fireEvent.click(start);
 		await screen.findByRole("heading", { level: 1, name: "First Stand" });
 		// Nothing opens until the user advances.
 		expect(screen.queryByRole("dialog")).toBeNull();
-		await user.click(button("Whole tournament"));
+		fireEvent.click(button("Whole tournament"));
 		const dialog = await screen.findByRole("dialog", {
 			name: "Draw first-stand groupA",
 		});
 		expect(playedDays(api)).toEqual([]);
-		await user.click(within(dialog).getByRole("button", { name: "Continue" }));
+		fireEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
 		await screen.findByRole(
 			"button",
 			{ name: "New tournament" },

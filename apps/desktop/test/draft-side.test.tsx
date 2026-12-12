@@ -1,8 +1,14 @@
 import { CONTRACT_VERSION, type MatchView } from "@rift-legends/contracts";
-import { cleanup, configure, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	configure,
+	fireEvent,
+	screen,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { useFacts } from "../src/renderer/core";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { PageHeader } from "../src/renderer/draft/page-header";
@@ -12,7 +18,13 @@ import {
 } from "../src/renderer/draft/session";
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
 import { TurnControls } from "../src/renderer/draft/turn-controls";
-import { namedDraft, renderWithDraftCore, seedNextSeries } from "./draft-core";
+import {
+	draftCore,
+	namedDraft,
+	nextDraftStep,
+	renderWithDraftCore,
+	seedNextSeries,
+} from "./draft-core";
 
 // The fearless test plays a whole game with the real core.
 configure({ asyncUtilTimeout: 10000 });
@@ -30,7 +42,7 @@ async function startAs(
 		await user.click(await screen.findByRole("option", { name: /^Shoal\b/ }));
 	}
 	seedNextSeries(team === "Forge" ? 7 : 0);
-	await user.click(screen.getByRole("button", { name: "Start series" }));
+	fireEvent.click(screen.getByRole("button", { name: "Start series" }));
 	await screen.findByRole("heading", { level: 1, name: "Side and order" });
 }
 
@@ -59,8 +71,8 @@ describe("side choice (U2)", () => {
 			expect(card(choice)).not.toMatch(/border-(?:t-|side|text)/);
 		for (const order of ["First pick", "Last pick"])
 			expect(icon(order)).not.toMatch(/side-(?:blue|red)|action/);
-		await user.click(screen.getByRole("radio", { name: "First pick" }));
-		await user.click(screen.getByRole("button", { name: "Confirm choice" }));
+		fireEvent.click(screen.getByRole("radio", { name: "First pick" }));
+		fireEvent.click(screen.getByRole("button", { name: "Confirm choice" }));
 		await screen.findByRole("button", { name: "Go to draft" });
 		const choices = within(
 			screen.getByRole("list", { name: "Decisions" }),
@@ -78,7 +90,7 @@ describe("side choice (U2)", () => {
 			choice: "first",
 		});
 		expect(screen.getByText(/Coach's reason/)).toBeTruthy();
-		await user.click(screen.getByRole("button", { name: "Go to draft" }));
+		fireEvent.click(screen.getByRole("button", { name: "Go to draft" }));
 		const side = choices[1]?.textContent?.includes("Blue side")
 			? "Red"
 			: "Blue";
@@ -100,7 +112,7 @@ describe("side choice (U2)", () => {
 				.getByRole("radio", { name })
 				.closest("label")
 				?.querySelector("svg.ml-auto");
-		await user.click(screen.getByRole("radio", { name: "First pick" }));
+		fireEvent.click(screen.getByRole("radio", { name: "First pick" }));
 		expect(mark("First pick")?.classList.contains("lucide-circle-check")).toBe(
 			true,
 		);
@@ -147,8 +159,8 @@ describe("side choice (U2)", () => {
 			: ["Blue side", "Red side"];
 		for (const name of remaining)
 			expect(screen.getByRole("radio", { name })).toBeTruthy();
-		await user.click(radios[1] as HTMLElement);
-		await user.click(screen.getByRole("button", { name: "Confirm choice" }));
+		fireEvent.click(radios[1] as HTMLElement);
+		fireEvent.click(screen.getByRole("button", { name: "Confirm choice" }));
 		await screen.findByRole("button", { name: "Go to draft" });
 		const history = screen.getByRole("table", { name: "Series recap" });
 		expect(
@@ -169,71 +181,140 @@ describe("side choice (U2)", () => {
 	});
 });
 
+/**
+ * The first seed whose game 1 Shoal wins on blue, played as `Driver` plays it,
+ * so Forge chooses the sides of game 2 (#904). Searched rather than fixed: a
+ * change to the simulation can move the winner of any one seed.
+ */
+async function seedWhereShoalWinsGame1OnBlue() {
+	for (let seed = 0; seed < 100; seed++) {
+		const { api } = draftCore(
+			undefined,
+			undefined,
+			advanceToSideChoice(2).advanceAfter,
+		);
+		await api.open("draft");
+		const options = await api.query({
+			v: CONTRACT_VERSION,
+			kind: "series.options",
+			sessionId: 1,
+			params: { content: "fictional" },
+		});
+		if (!options.ok) throw new Error(JSON.stringify(options));
+		const { teams, pool } = options.view as {
+			teams: readonly { id: string }[];
+			pool: unknown;
+		};
+		const [a, b] = teams.map((team) => team.id);
+		await api.send({
+			v: CONTRACT_VERSION,
+			kind: "series.start",
+			sessionId: 1,
+			expectedPosition: 0,
+			payload: {
+				teams: [a, b],
+				format: "bo5",
+				fearless: "hard",
+				timer: false,
+				pool,
+				seed,
+				ai: ["coach", "coach"],
+			},
+		});
+		const game1 = await api.query({
+			v: CONTRACT_VERSION,
+			kind: "match.view",
+			sessionId: 1,
+			params: { game: 1 },
+		});
+		if (!game1.ok) throw new Error(JSON.stringify(game1));
+		const facts = (game1.view as MatchView).facts;
+		const started = facts.find((fact) => fact.type === "match.started");
+		const ended = facts.find((fact) => fact.type === "match.ended");
+		if (started?.blue === "shoal" && ended?.winner === "shoal") return seed;
+	}
+	throw new Error("no seed below 100 where Shoal wins game 1 on blue");
+}
+
+let shoalWinsGame1 = 0;
+beforeAll(async () => {
+	shoalWinsGame1 = await seedWhereShoalWinsGame1OnBlue();
+});
+
 /** Plays until the requested side choice, then hands control to its chooser. */
 function Driver({
 	showResult = false,
-	stopAt = 2,
 	fearless = "hard",
-	redFirst = false,
 	mineIsChooser = true,
 }: {
 	showResult?: boolean;
-	stopAt?: number;
 	fearless?: "hard" | "off";
-	/** The second decision of each map gives first pick to red (#1264). */
-	redFirst?: boolean;
 	/** Else the user's team is the other one, second in the series' teams. */
 	mineIsChooser?: boolean;
 }) {
-	const { view, options, send, setMine, mine, present, presentation } =
-		useDraftSession();
-	const busy = useRef(false);
+	const { view, options, send, setMine, mine, present } = useDraftSession();
+	const started = useRef(false);
 	useEffect(() => {
-		if (busy.current || mine) return;
-		busy.current = true;
-		const step = async () => {
-			if (!view) {
-				const [a, b] = options.teams.map((team) => team.id);
-				await send("series.start", {
-					teams: [a, b],
-					format: "bo5",
-					fearless,
-					timer: false,
-					pool: options.pool,
-					// Shoal wins game 1, so Forge chooses the sides of game 2 (#904).
-					seed: 15,
-					ai: ["coach", "coach"],
-				});
-			} else if (view.phase === "result") {
-				if (presentation !== "match") present("match");
-				else await send("match.play", {});
-			} else if (view.phase === "side" && view.turn) {
-				if (view.game < stopAt) {
-					await send("side.choose", {
-						team: view.turn.team,
-						choice: view.choices.length
-							? (view.game === 1) !== redFirst
-								? "first"
-								: "last"
-							: view.game === 1
-								? "red"
-								: "blue",
-					});
-				} else {
-					present(showResult ? "result" : null);
-					const other = [view.blue.team, view.red.team].find(
-						(team) => team !== view.turn?.team,
-					);
-					setMine(mineIsChooser ? view.turn.team : (other ?? view.turn.team));
-				}
-			} else {
-				await send("draft.ai", {});
-			}
-			busy.current = false;
-		};
-		void step();
-	});
+		if (mine) return;
+		if (!view) {
+			if (started.current) return;
+			started.current = true;
+			const [a, b] = options.teams.map((team) => team.id);
+			void send("series.start", {
+				teams: [a, b],
+				format: "bo5",
+				fearless,
+				timer: false,
+				pool: options.pool,
+				seed: shoalWinsGame1,
+				ai: ["coach", "coach"],
+			});
+		} else if (view.phase === "side" && view.turn) {
+			present(showResult ? "result" : null);
+			const other = [view.blue.team, view.red.team].find(
+				(team) => team !== view.turn?.team,
+			);
+			setMine(mineIsChooser ? view.turn.team : (other ?? view.turn.team));
+		}
+	}, [
+		view,
+		options,
+		send,
+		setMine,
+		mine,
+		present,
+		showResult,
+		fearless,
+		mineIsChooser,
+	]);
 	return null;
+}
+
+/**
+ * The core plays every step until the given game's side choice. With
+ * `redFirst`, the second decision of each map gives first pick to red (#1264).
+ */
+function advanceToSideChoice(
+	game: number,
+	redFirst = false,
+): NonNullable<Parameters<typeof renderWithDraftCore>[4]> {
+	return {
+		advanceAfter: (kind: string) =>
+			kind === "series.start"
+				? (view) => {
+						if (
+							view.phase === "over" ||
+							(view.game === game && view.phase === "side")
+						)
+							return null;
+						if (view.phase === "result")
+							return { kind: "match.play", payload: {} };
+						return view.game === 1
+							? nextDraftStep(view, "red", redFirst ? "last" : "first")
+							: nextDraftStep(view, "blue", redFirst ? "first" : "last");
+					}
+				: undefined,
+	};
 }
 
 /** Collects `game.started`, which says who has first pick in each game. */
@@ -256,18 +337,21 @@ function Flow() {
 			<PageHeader stage={stage}>
 				{stage === "side" && <TurnControls />}
 			</PageHeader>
-			<Stage />
+			{stage !== "draft" && <Stage />}
 		</>
 	);
 }
 
 test("shows game 2 in series order until its sides are chosen", async () => {
-	const user = userEvent.setup();
 	await renderWithDraftCore(
 		<DraftSessionProvider>
 			<Driver showResult />
 			<Flow />
 		</DraftSessionProvider>,
+		undefined,
+		undefined,
+		undefined,
+		advanceToSideChoice(2),
 	);
 
 	const score = await screen.findByRole("group", { name: "Series score" });
@@ -281,7 +365,7 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 	expect(getByText("Shoal").classList.contains("text-side-blue")).toBe(true);
 	expect(getByText("Forge").classList.contains("text-side-red")).toBe(true);
 
-	await user.click(await screen.findByRole("button", { name: "Next game" }));
+	fireEvent.click(await screen.findByRole("button", { name: "Next game" }));
 	expect(getByText("Game 2")).toBeTruthy();
 	expect(
 		getByRole("img", { name: "Series: Forge 0, Shoal 1, best of 5" }),
@@ -289,9 +373,9 @@ test("shows game 2 in series order until its sides are chosen", async () => {
 	expect(getByText("Forge").className).not.toMatch(/text-side-(blue|red)/);
 	expect(getByText("Shoal").className).not.toMatch(/text-side-(blue|red)/);
 
-	await user.click(screen.getByRole("radio", { name: "Blue side" }));
-	await user.click(screen.getByRole("button", { name: "Confirm choice" }));
-	await user.click(await screen.findByRole("button", { name: "Go to draft" }));
+	fireEvent.click(screen.getByRole("radio", { name: "Blue side" }));
+	fireEvent.click(screen.getByRole("button", { name: "Confirm choice" }));
+	fireEvent.click(await screen.findByRole("button", { name: "Go to draft" }));
 	await screen.findByRole("heading", { level: 1, name: "Draft" });
 
 	expect(
@@ -306,9 +390,13 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 	const core = await renderWithDraftCore(
 		<DraftSessionProvider>
 			<FirstPickLog log={firstPicks} />
-			<Driver stopAt={3} fearless="off" redFirst />
+			<Driver fearless="off" />
 			<Flow />
 		</DraftSessionProvider>,
+		undefined,
+		undefined,
+		undefined,
+		advanceToSideChoice(3, true),
 	);
 	// Wait for game 3's side choice: the table only then holds games 1 and 2.
 	await screen.findByRole("row", { name: /Game 3 Choosing sides/ });
@@ -378,6 +466,7 @@ describe("side choice with fearless", () => {
 			"en-US",
 			undefined,
 			namedDraft,
+			advanceToSideChoice(2),
 		);
 		const locked = await screen.findByRole("region", {
 			name: "Locked champions",
@@ -454,12 +543,13 @@ async function playedIn(
 test("#434: each locked champion says the game it was played in, grouped by game", async () => {
 	const core = await renderWithDraftCore(
 		<DraftSessionProvider>
-			<Driver stopAt={3} />
+			<Driver />
 			<Flow />
 		</DraftSessionProvider>,
 		"en-US",
 		undefined,
 		namedDraft,
+		advanceToSideChoice(3),
 	);
 	await screen.findByRole("row", { name: /Game 3 Choosing sides/ });
 	const locked = await screen.findByRole("region", {
@@ -502,6 +592,10 @@ test("fills the map winner's lane when the user's team is second in the series (
 			<Driver showResult mineIsChooser={false} />
 			<Flow />
 		</DraftSessionProvider>,
+		undefined,
+		undefined,
+		undefined,
+		advanceToSideChoice(2),
 	);
 	const score = await screen.findByRole("group", { name: "Series score" });
 	const { getByRole } = within(score);
