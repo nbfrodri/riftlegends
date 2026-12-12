@@ -95,7 +95,7 @@ export function derivePlayerStats(
 		ratio(n, scale, games, games);
 	const perMinute = (n: number) => ratio(n, 600, s.seconds, s.games);
 	const wardsPerMinute = (n: number) =>
-		ratio(n, 6_000, s.detailedSeconds, s.detailedGames);
+		ratio(n, 6_000, s.wardSeconds, s.wardGames);
 	const of = (n: number, total: number, sample = s.games) =>
 		ratio(n, 10_000, total, sample);
 	const takedowns = s.kills + s.assists;

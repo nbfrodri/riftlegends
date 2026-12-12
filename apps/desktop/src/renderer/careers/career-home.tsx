@@ -9,7 +9,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
+import { LeagueLogo } from "../assets/league-logo";
 import {
+	competitionLogoId,
 	competitionName,
 	dayDate,
 	stageRowOf,
@@ -123,6 +125,7 @@ function Home({ session }: { session: number }) {
 					series={home.recent}
 					year={home.year}
 					where={where}
+					reserveBar={false}
 					onOpen={(series) =>
 						void navigate({ to: "/carrera/serie/$series", params: { series } })
 					}
@@ -275,6 +278,9 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 		objective.kind === "qualify"
 			? t("career.home.season")
 			: objectiveScope(t, objective);
+	/** The competitions an objective is about: its league or its events. */
+	const logos = (objective: BoardObjective) =>
+		objective.kind === "qualify" ? objective.to : [objective.competition];
 	const detail = (objective: Objective) => {
 		if (objective.status === "pending") return null;
 		if (objective.kind === "placement")
@@ -297,10 +303,22 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 							key={objective.id}
 							className="flex items-center justify-between gap-3 border-canvas border-b px-3 py-[clamp(7px,1.3vh,12px)] text-[14px] last:border-b-0"
 						>
-							<span className="min-w-0 leading-tight">
-								<span className="block font-semibold">{goal(objective)}</span>
-								<span className="block text-[12px] text-muted">
-									{scope(objective)}
+							<span className="flex min-w-0 items-center gap-2.5">
+								<span aria-hidden="true" className="flex shrink-0 gap-1">
+									{logos(objective).map((id) => (
+										<LeagueLogo
+											key={id}
+											id={competitionLogoId(id)}
+											name={competitionName(t, id)}
+											className="size-6"
+										/>
+									))}
+								</span>
+								<span className="min-w-0 leading-tight">
+									<span className="block font-semibold">{goal(objective)}</span>
+									<span className="block text-[12px] text-muted">
+										{scope(objective)}
+									</span>
 								</span>
 							</span>
 							<span className="shrink-0 text-right leading-tight">
@@ -427,7 +445,7 @@ function Standings({
 									key={row.team}
 									aria-current={mine ? "true" : undefined}
 									className={cn(
-										"border-canvas border-b last:border-b-0",
+										"relative border-canvas border-b hover:bg-surface last:border-b-0",
 										mine && "bg-surface font-semibold",
 									)}
 								>
@@ -436,7 +454,7 @@ function Standings({
 										<button
 											type="button"
 											onClick={() => onOpen(row.team)}
-											className="press flex w-full min-w-0 cursor-pointer items-center gap-2 px-1 py-[clamp(6px,1.1vh,10px)] text-left hover:bg-surface"
+											className="press flex w-full min-w-0 cursor-pointer items-center gap-2 px-1 py-[clamp(6px,1.1vh,10px)] text-left after:absolute after:inset-0"
 										>
 											<span aria-hidden="true" className="shrink-0">
 												<TeamCrest
