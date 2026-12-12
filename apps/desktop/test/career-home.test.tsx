@@ -125,6 +125,12 @@ test("I2: Inicio shows the next series, the objectives, no series yet and the st
 	expect(objectives.getAllByRole("listitem").length).toBeGreaterThan(0);
 	for (const item of objectives.getAllByRole("listitem"))
 		expect(within(item).getByText("En curso")).toBeTruthy();
+	// #1491: each objective carries the logo of its competition, decorative, or
+	// the generic trophy.
+	for (const item of objectives.getAllByRole("listitem"))
+		expect(
+			item.querySelector('span[aria-hidden="true"] [role="img"]'),
+		).toBeTruthy();
 	expect(
 		within(screen.getByRole("region", { name: "Últimas series" })).getByText(
 			"Aún no has jugado ninguna serie.",
@@ -135,6 +141,15 @@ test("I2: Inicio shows the next series, the objectives, no series yet and the st
 	);
 	expect(await standings.findByText(forge)).toBeTruthy();
 	expect(standings.getAllByRole("row").length).toBeLessThanOrEqual(6);
+	// #1491: the hover covers the whole row, and a click anywhere on it opens
+	// the team.
+	for (const row of standings.getAllByRole("row").slice(1)) {
+		expect(row.className).toContain("hover:bg-surface");
+		expect(row.className).toContain("relative");
+		expect(within(row).getByRole("button").className).toContain(
+			"after:inset-0",
+		);
+	}
 
 	await user.click(open);
 	expect(router.state.location.pathname).toBe(
@@ -241,6 +256,9 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 	const recent = within(screen.getByRole("region", { name: "Últimas series" }));
 	const played = recent.getAllByRole("button");
 	expect(played).toHaveLength(5);
+	// #1491: no reserved scrollbar strip beside the rows, so the hover of a row
+	// reaches the panel's edge.
+	expect(recent.getByRole("list").className).not.toContain("scroll-edge");
 	// #1169: each competition carries its league logo, decorative, or the
 	// generic trophy; the row keeps its accessible name (the button's label).
 	for (const row of played) {
@@ -363,4 +381,47 @@ test("collapsed, Continuar keeps its name in an icon button", async () => {
 	const button = sidebar.getByRole("button", { name: "Continuar" });
 	expect(button.textContent).toBe("");
 	expect(button.getAttribute("data-tooltip")).toBe("Continuar");
+});
+
+test("#1491: each objective shows the logo of its competition", async () => {
+	careers.create({ name: "Forge 2026" });
+	const assets = fakeAssets();
+	const url = "rift-asset://leagues/leagues/logo.png";
+	assets.api.leagueLogos.mockResolvedValue(
+		new Proxy(
+			{},
+			{
+				get: () => url,
+				getOwnPropertyDescriptor: () => ({
+					value: url,
+					enumerable: true,
+					configurable: true,
+				}),
+			},
+		),
+	);
+	const apis = careers.apis();
+	const router = createAppRouter();
+	await renderWithCore(
+		<AssetsProvider api={assets.api}>
+			<RouterProvider router={router} />
+		</AssetsProvider>,
+		apis.core,
+		"en-US",
+		"fictional",
+		apis.careers,
+	);
+	const user = userEvent.setup();
+	await user.click(
+		await within(
+			await screen.findByRole("region", { name: "Career" }),
+		).findByRole("button", { name: "Continue" }),
+	);
+	const objectives = within(
+		await screen.findByRole("region", { name: "Objectives" }),
+	);
+	for (const item of objectives.getAllByRole("listitem")) {
+		const logo = item.querySelector('span[aria-hidden="true"] img');
+		expect(logo?.getAttribute("src")).toBe(url);
+	}
 });

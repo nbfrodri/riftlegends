@@ -16,6 +16,7 @@ export function TeamSeriesList({
 	year,
 	where,
 	onOpen,
+	reserveBar = true,
 }: {
 	/** Its heading; «Series» by default. */
 	label?: string;
@@ -24,6 +25,11 @@ export function TeamSeriesList({
 	/** Competition and stage of a series, in words. */
 	where: (series: TeamSeries) => string;
 	onOpen: (series: string) => void;
+	/**
+	 * Keeps the scrollbar's strip beside the rows (#471). A short list turns it
+	 * off: its rows, and their hover, then reach the panel's edge (#1491).
+	 */
+	reserveBar?: boolean;
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
@@ -40,7 +46,10 @@ export function TeamSeriesList({
 			</h2>
 			<ol
 				aria-label={label}
-				className="scroll-edge grid min-h-0 flex-1 content-start overflow-y-auto bg-panel"
+				className={cn(
+					"grid min-h-0 flex-1 content-start overflow-y-auto bg-panel",
+					reserveBar && "scroll-edge",
+				)}
 			>
 				{series.map((entry) => {
 					const date = dayDate(year, entry.day, i18n.language);

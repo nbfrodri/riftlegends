@@ -141,4 +141,31 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		}
 		expect(await fits(appWindow)).toBe(true);
 	}
+
+	// #1491: the hover of a row reaches the panel's edge in both lists, and
+	// each objective carries a logo (or the trophy).
+	await appWindow.setViewportSize({ width: 1280, height: 720 });
+	const edges = async (region: string, row: string) =>
+		home
+			.getByRole("region", { name: region })
+			.locator(row)
+			.first()
+			.evaluate((el) => {
+				const panel = el.closest("ol, table");
+				return [
+					panel ? panel.getBoundingClientRect().right : 0,
+					el.getBoundingClientRect().right,
+				];
+			});
+	const [listRight, rowRight] = await edges("Latest series", "li button");
+	expect(rowRight).toBeCloseTo(listRight as number, 0);
+	const [tableRight, tableRowRight] = await edges("Standings", "tbody tr");
+	expect(tableRowRight).toBeCloseTo(tableRight as number, 0);
+	for (const item of await home
+		.getByRole("region", { name: "Objectives" })
+		.getByRole("listitem")
+		.all())
+		await expect(
+			item.locator('[aria-hidden="true"] :is([role="img"], img)').first(),
+		).toBeVisible();
 });
