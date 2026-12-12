@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 19** (de 20 a 19 con #1397: el P90 de la ventaja del ganador vuelve a pasar en el pool real y vuelve a `holds`, aprobado por el usuario el 12-12)
+**Tope: 18** (de 20 a 19 con #1397: el P90 de la ventaja del ganador vuelve a pasar en el pool real y vuelve a `holds`; de 19 a 18 con #1397: K30 en la final vuelve a pasar y vuelve a `test`; aprobado por el usuario el 12-12)
 
 ## Qué cuenta
 
@@ -31,8 +31,8 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | `packages/core/match/calibration/calibration.test.ts` | #1389 | 1 | K42, media de CS por minuto de la jungla: desde #1227 el jungla muere como en el pro y pierde los campamentos de esos minutos, un 5,2–5,4 % bajo el pro (aprobado por el usuario el 10-12). Desde #1465 solo falla en el pool real |
 | `packages/core/match/calibration/calibration.test.ts` | #1255 | 2 | K6, top del pool control: todos los campeones son carry y su cuota de bajas sube al 23,8 % (media). Desde #1396 y #1467 su P10 de bajas pasa, y desde #1397 su P90 de bajas también (vuelve a `holds`, aprobado por el usuario el 12-12); fallan su P10 de participación (el mismo sitio, que sigue contando 1) y K8, la diferencia entre roles, 5,47 (aprobado por el usuario el 11-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1471 | 2 | Bajas por equipo bajo el pro (12,9–13,7 frente a 14,1) desde #1396 y #1467: K47, mediana del daño por minuto del jungla en el pool de campeones reales (6,1 %), y K25, partidas con shutdown en el pool real (84 %) (aprobado por el usuario el 11-12) |
-| `packages/core/match/calibration/calibration.test.ts` | #1472 | 1 | K6–K7, cuota de bajas del jungla asesino y del mid tanque, pool de campeones reales: 3,54 y 3,55 pp del pro (aprobado por el usuario el 11-12) |
-| `packages/core/match/calibration/calibration.test.ts` | #1473 | 2 | K30 (0,5 pp) y K31 (0,83 pp), bandas estimadas de presión individual y de línea (aprobado por el usuario el 11-12) |
+| `packages/core/match/calibration/calibration.test.ts` | #1472 | 1 | K6–K7, cuota de bajas del jungla asesino, pool de campeones reales: 3,54 pp del pro (aprobado por el usuario el 11-12). El mid tanque vuelve a pasar con #1397 (3,28; 1,88 en 4.000 partidas) |
+| `packages/core/match/calibration/calibration.test.ts` | #1473 | 1 | K31 (0,83 pp), banda estimada de presión de línea (aprobado por el usuario el 11-12). K30 vuelve a pasar con #1397 (1,7 pp; 1,2 en 2.400 pares) |
 | `packages/core/match/calibration/calibration.test.ts` | #540 | 7 | K23 a K27, jugadas especiales contra las timelines pro. Desde #1395 a #1467 pasan los suelos de la mediana y el P90 de K23 y el techo de K24 |
 
 ## Cómo cambia

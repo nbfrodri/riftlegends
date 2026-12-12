@@ -138,8 +138,9 @@ describe("K30 · individual pressure (#767)", () => {
 		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
 	);
 
-	// 0.5 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
-	it.fails("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+	// 0.5 pp since #1396 and #1467; holds again since #1397 (1.7 pp, and 1.2
+	// on 2,400 pairs), user (12-12).
+	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
@@ -1275,13 +1276,14 @@ describe.each(POOLS)(
 						const shares = own.flatMap((l) =>
 							l.killShare === null ? [] : [l.killShare],
 						);
-						// The jungle assassin and the mid tank of the real-champions pool
-						// land 3.54 and 3.55 pp off since #1396 and #1467: expected to
-						// fail until #1472 (user, 11-12).
+						// The jungle assassin of the real-champions pool lands 3.54 pp off
+						// since #1396 and #1467: expected to fail until #1472 (user,
+						// 11-12). Its mid tank holds again since #1397 (3.28, and 1.88
+						// on 4,000 games), user (12-12).
 						const offKind =
 							pool === "real-champions" &&
-							((role === "jungle" && kind === "assassin") ||
-								(role === "mid" && kind === "tank"));
+							role === "jungle" &&
+							kind === "assassin";
 						if (shares.length >= 100)
 							bandTest(
 								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)`,
