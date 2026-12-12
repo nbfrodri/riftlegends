@@ -664,6 +664,19 @@ describe.each(POOLS)(
 					ganks,
 					ganks * 0.15,
 				);
+				// The E1 guard stays next to the E3 bands (user, 11-12: only the
+				// shape by span moves to the report).
+				const before15 =
+					pro.plates.spans
+						.slice(0, 3)
+						.reduce((sum, s) => sum + s.plates100, 0) / 100;
+				around(
+					"K66 · plates before 15:00 per game, mean",
+					() =>
+						mean((v) => v.plates.slice(0, 3).reduce((sum, x) => sum + x, 0)),
+					before15,
+					5,
+				);
 				const perGame = pro.plates.perGame;
 				around(
 					"K66 · plates per game, mean",
