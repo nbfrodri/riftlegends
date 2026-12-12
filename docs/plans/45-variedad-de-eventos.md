@@ -404,6 +404,7 @@ Decisiones del usuario (11-12):
 - **Cuota bajo torre por tipo de jugada.** Las bajas de la simulación no tienen sitio, así que un gank, una línea, una cazada o una pelea se marca bajo la torre del que pierde con la cuota pro de su tipo, de un flujo propio. Sustituye a las cuotas de las bajas en zona de línea (50 / 39 / 28 / 16 %), que no servían porque las peleas del sim nunca son en una línea.
 - **Sin placas en los dives:** no hay dato pro y K66 ya va algo por encima.
 - **Los dives tempranos toman su parte de las bajas de línea (opción A; cifra del 12-12):** la probabilidad de baja en solitario de un duelo de línea baja de 15 % a 13 %, medida con 1.000 semillas por pool, para que las muertes solitarias antes del 14:00 (K63) sigan en banda. Sustituye al 11,5 % del 11-12, que dejaba fuera la P10 de participación del top (K6) en el pool de campeones reales (9,09 frente a 9 en 4.000 partidas).
+- **Los dives también toman bajas de cazadas de un laner (opción 1, 12-12):** para que la cuota de bajas del jungla (K6) no baje, el calendario variable descarta el 10 % de las cazadas que gana un laner (`DIVE_HUNTS`, 1.000 por 10.000; nunca las del jungla, que no entra en los dives). K68 sigue con la definición pro. La baja en solitario de la línea se queda en 13 %: con 12 % o 11,5 % se sale la P90 de la cuota de bajas del mid del pool control (6,56 frente a 6,5).
 
 | Medida pro (1.721 partidas) | Valor |
 | --- | --- |
@@ -431,6 +432,17 @@ Medida local (semillas 0–999, `SIM_VERSION` 48 → paso E4):
 | K23 primera sangre, mediana / P90 (minuto, real) | 4 / 7 | 4 / 7 | 4,5 / 8,8 |
 | K24 bajas sin asistencia de top o mid (real / real-champions / packaged / control) | 1,23 / 1,25 / 1,24 / 1,38 | 1,09 / 1,08 / 1,07 / 1,21 | 1,19 (banda 0,9–1,5) |
 | Bajas por partida (real) | 27,4 | 27,7 | 28,3 |
+
+Cuota media de bajas del jungla en 4.000 partidas (control / real / packaged / real-champions; banda a 3,5 pp del pro):
+
+| Paso | Cuota | Bajas por equipo (real) |
+| --- | --- | --- |
+| E3 | 19,48 / 20,49 / 20,18 / 19,82 | — |
+| E4 sin quitar cazadas | 19,19 / 20,19 / — / — | — |
+| E4, 5,6 % de las cazadas de un laner (solo los dives tardíos) | 19,32 / 20,30 / 20,03 / 19,68 | 13,80 |
+| **E4, 10 %** | **19,43 / 20,41 / 20,16 / 19,82** | **13,75** |
+
+Con 5,6 % la media del jungla del pool control salía de banda en 1.000 partidas (3,61 pp); con 8 % y 9 %, también. Con 10 % pasan K6 (todos los roles y pools), K23, K24, K62, K63, K65, K68 y K16 sin fallos esperados nuevos. Los dives tempranos (0,36 por partida) se compensan solo en parte con la baja en solitario de la línea (0,25 por partida menos); el 10 % cubre también ese resto.
 
 Sin bajar la baja en solitario de la línea, los dives subían las muertes solitarias antes del 14:00 del pool real a 3,47 (banda hasta 3,4) y la mediana de la primera sangre al minuto 3 (banda desde 3,5). Con 11,5 % volvían a 3,21, pero la P10 de participación del top del pool de campeones reales salía de K6; con 13 % pasan las dos.
 
