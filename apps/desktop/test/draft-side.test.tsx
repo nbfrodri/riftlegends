@@ -47,6 +47,30 @@ async function startAs(
 }
 
 describe("side choice (U2)", () => {
+	test("#1297: in a bracket, game 1's priority reads as the better seed's, not a draw", async () => {
+		const user = userEvent.setup();
+		const core = await renderWithDraftCore(<DraftScreen />);
+		// A quick draft is always drawn: the view says what a bracket's core says.
+		const real = core.api.query.getMockImplementation();
+		core.api.query.mockImplementation(async (query) => {
+			const result = (await real?.(query)) as { ok: boolean; view?: unknown };
+			const view = result.view as { priorityBy?: string } | null | undefined;
+			return (
+				result.ok && view && "priorityBy" in view
+					? { ...result, view: { ...view, priorityBy: "seed" } }
+					: result
+			) as never;
+		});
+		await startAs(user, "Forge");
+		// #1264: the team is a logo named after it, not a name in the text.
+		const status = screen.getByText(/is the better seed/);
+		expect(within(status).getByRole("img", { name: "Forge" })).toBeTruthy();
+		expect(status.textContent?.trim()).toBe(
+			"is the better seed and chooses first.",
+		);
+		expect(screen.queryByText(/won the draw/)).toBeNull();
+	});
+
 	test("the draw winner can claim first pick and the opponent chooses the map side", async () => {
 		const user = userEvent.setup();
 		const core = await renderWithDraftCore(<DraftScreen />);
