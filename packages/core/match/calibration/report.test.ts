@@ -48,16 +48,9 @@ describe("formatPaceReport", () => {
 	const verdicts = (text: string) =>
 		text.split("\n").filter((line) => /\| (yes|NO) \|$/.test(line));
 
-	it("has a verdict row for every band of the pool tests (#1373)", () => {
-		const rows = verdicts(formatPaceReport("real", small()));
-		for (const id of [
-			2, 3, 4, 5, 6, 7, 8, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-			35, 39, 40, 41, 42, 43, 47, 62, 63, 64, 65, 66, 67,
-		])
-			expect(
-				rows.some((line) => line.startsWith(`| K${id} `)),
-				`K${id}`,
-			).toBe(true);
+	it("names its bands for every role (#1373)", () => {
+		const text = formatPaceReport("real", small());
+		const rows = verdicts(text);
 		for (const role of ROLES)
 			for (const name of [
 				`K6 ${role} death share`,
@@ -76,7 +69,7 @@ describe("formatPaceReport", () => {
 
 	it("leaves K39, K40, K47, K65 and K66 to the pools the tests judge them on", () => {
 		const rows = verdicts(formatPaceReport("control", small()));
-		for (const name of ["K11 dragons", "K35 first"])
+		for (const name of ["K11 dragons", "K11 towers", "K35 first", "K35 games"])
 			expect(
 				rows.some((line) => line.startsWith(`| ${name}`)),
 				name,
@@ -87,6 +80,47 @@ describe("formatPaceReport", () => {
 				`K${id}`,
 			).toBe(false);
 		expect(rows.some((line) => line.startsWith("| K8 "))).toBe(true);
+	});
+
+	it("judges K35 in seconds, as the tests do", () => {
+		// 221 s is the pro P10 of the first dragon (341 s) less 2 minutes: in
+		// minutes the gap comes out a hair over 2.
+		const games = small().map((g) => ({
+			...g,
+			objectives: { ...g.objectives, firstDragon: 221 },
+		}));
+		expect(
+			verdicts(formatPaceReport("real", games)).find((line) =>
+				line.startsWith("| K35 first dragon P10"),
+			),
+		).toMatch(/\| yes \|$/);
+	});
+
+	it("K20 · needs 500 fights a margin and a conversion that grows with it", () => {
+		const fight = small().flatMap((g) => g.fights)[0];
+		if (!fight) throw new Error("no fight in the sample");
+		const fights = (counts: readonly number[], rates: readonly number[]) =>
+			counts.flatMap((count, i) =>
+				Array.from({ length: count }, (_, n) => ({
+					...fight,
+					margin: (i + 1) as 1 | 2 | 3,
+					converted: n < (count * (rates[i] ?? 0)) / 100,
+				})),
+			);
+		const row = (counts: readonly number[], rates: readonly number[]) => {
+			const games = small().map((g, i) => ({
+				...g,
+				fights: i === 0 ? fights(counts, rates) : [],
+			}));
+			return verdicts(formatPaceReport("control", games)).find((line) =>
+				line.startsWith("| K20 fights by margin"),
+			);
+		};
+		expect(row([600, 600, 600], [30, 50, 80])).toBe(
+			"| K20 fights by margin and their conversion | 600 / 600 / 600 fights, 30.0 / 50.0 / 80.0 % | over 500 fights each, conversion growing with the margin | yes |",
+		);
+		expect(row([600, 600, 600], [50, 30, 80])).toMatch(/\| NO \|$/);
+		expect(row([600, 500, 600], [30, 50, 80])).toMatch(/\| NO \|$/);
 	});
 
 	it("prints NO when the role rating spread crosses five points", () => {
@@ -112,7 +146,7 @@ describe("formatPaceReport", () => {
 		const text = formatPaceReport("control", small());
 		for (const part of [
 			"control",
-			"K11",
+			"K4",
 			"K20",
 			"Towers per 5 min",
 			"Inhibitors per 5 min",

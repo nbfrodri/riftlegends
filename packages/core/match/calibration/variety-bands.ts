@@ -1,6 +1,6 @@
 import { ROLES } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
-import { at, f, mean, near, rate } from "./band-math";
+import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
 
 // K62–K67 of `calibration.test.ts` (plan 45, #1395 and #1396) as report rows
@@ -9,21 +9,21 @@ import type { BandRow, Game } from "./bands";
 
 type Variety = Game["variety"];
 
-/** A row for a value that must sit within `tolerance` of the pro `centre`. */
+/**
+ * A row for a value that must sit within `tolerance` of the pro `centre`,
+ * judged as the tests do: at least `centre - tolerance`, at most `centre + tolerance`.
+ */
 const around = (
 	band: string,
 	value: number,
 	centre: number,
 	tolerance: number,
-): BandRow =>
-	near(
-		`${band} (pro ${f(centre, 2)})`,
-		value,
-		centre,
-		`pro within ${f(tolerance, 2)}`,
-		tolerance,
-		2,
-	);
+): BandRow => ({
+	band: `${band} (pro ${f(centre, 2)})`,
+	measured: f(value, 2),
+	limit: `pro within ${f(tolerance, 2)}`,
+	holds: within(value, { min: centre - tolerance, max: centre + tolerance }),
+});
 
 /** Mean, P10 and P90 rows of one count of the games. */
 function spreadRows(

@@ -8,9 +8,10 @@ import {
 	gap,
 	mean,
 	near,
+	percentRow,
 	rate,
 } from "./band-math";
-import type { BandRow, Game } from "./bands";
+import { type BandRow, type Game, k20Margins } from "./bands";
 import { paceAggregate } from "./pace";
 import { PIT_SIDE_PRO } from "./pro-bands";
 import { PITS, sideEdge } from "./sides";
@@ -24,18 +25,18 @@ const minutes = (seconds: number) => seconds / 60;
 function outcomeRows(games: readonly Game[]): BandRow[] {
 	const edge = sideEdge(games);
 	const withStreak = (count: number) =>
-		rate(games, (g) => g.streaks.some((s) => s.count === count)) * 100;
+		rate(games, (g) => g.streaks.some((s) => s.count === count));
 	const [triples, quadras, pentas] = [3, 4, 5].map(withStreak) as [
 		number,
 		number,
 		number,
 	];
 	return [
-		between(
+		percentRow(
 			"K5 blue wins, %",
-			rate(games, (g) => g.winner === "blue") * 100,
-			50,
-			54,
+			rate(games, (g) => g.winner === "blue"),
+			{ min: 0.5, max: 0.54 },
+			"50 to 54",
 		),
 		...PITS.map((pit) =>
 			near(
@@ -55,10 +56,19 @@ function outcomeRows(games: readonly Game[]): BandRow[] {
 			15,
 			30,
 		),
-		between("K18 games with a pentakill, %", pentas, 1.2, 3, 2),
+		percentRow(
+			"K18 games with a pentakill, %",
+			pentas,
+			{ min: 0.012, max: 0.03 },
+			"1.2 to 3",
+			2,
+		),
 		{
 			band: "K18 games with a triple / quadra / pentakill, %",
-			measured: fs([triples, quadras, pentas], 2),
+			measured: fs(
+				[triples, quadras, pentas].map((share) => share * 100),
+				2,
+			),
 			limit: "triples over quadras, quadras at least pentas",
 			holds: triples > quadras && quadras >= pentas,
 		},
@@ -68,8 +78,7 @@ function outcomeRows(games: readonly Game[]): BandRow[] {
 /** K23–K27: the special plays against the pro timelines (#508). */
 function playRows(games: readonly Game[]): BandRow[] {
 	const plays = games.map((g) => g.plays);
-	const share = (test: (p: Game["plays"]) => boolean) =>
-		rate(plays, test) * 100;
+	const share = (test: (p: Game["plays"]) => boolean) => rate(plays, test);
 	const perGame = (value: (p: Game["plays"]) => number) =>
 		mean(plays.map(value));
 	const firstBlood = plays.map((p) => p.firstBloodMinute ?? 99);
@@ -81,11 +90,11 @@ function playRows(games: readonly Game[]): BandRow[] {
 			5.5,
 		),
 		atLeast("K23 first blood P90 minute (pro 8.8)", at(firstBlood, 0.9), 6.5),
-		between(
+		percentRow(
 			"K23 assisted first bloods, % (pro 89)",
 			share((p) => p.firstBloodAssisted),
-			80,
-			95,
+			{ min: 0.8, max: 0.95 },
+			"80 to 95",
 		),
 		between(
 			"K24 unassisted top or mid kills per game (pro 1.19)",
@@ -101,10 +110,11 @@ function playRows(games: readonly Game[]): BandRow[] {
 			5.5,
 			2,
 		),
-		atLeast(
+		percentRow(
 			"K25 games with a shutdown, % (pro 97)",
 			share((p) => p.shutdowns > 0),
-			90,
+			{ min: 0.9 },
+			"at least 90",
 		),
 		between(
 			"K26 aces per game (pro 0.94)",
@@ -113,23 +123,23 @@ function playRows(games: readonly Game[]): BandRow[] {
 			1.2,
 			2,
 		),
-		between(
+		percentRow(
 			"K26 games with an ace, % (pro 68)",
 			share((p) => p.aces > 0),
-			55,
-			80,
+			{ min: 0.55, max: 0.8 },
+			"55 to 80",
 		),
-		between(
+		percentRow(
 			"K27 games with a streak of 5 or more, % (pro 84)",
 			share((p) => p.topSpree >= 5),
-			75,
-			90,
+			{ min: 0.75, max: 0.9 },
+			"75 to 90",
 		),
-		between(
+		percentRow(
 			"K27 games with a streak of 7 or more, % (pro 43)",
 			share((p) => p.topSpree >= 7),
-			33,
-			50,
+			{ min: 0.33, max: 0.5 },
+			"33 to 50",
 		),
 	];
 }
@@ -147,6 +157,20 @@ function deathTimeRow(games: readonly Game[]): BandRow {
 			gap(got[1] ?? 0, k22.p50) <= 5 &&
 			gap(got[0] ?? 0, k22.p10) <= 8 &&
 			gap(got[2] ?? 0, k22.p90) <= 8,
+	};
+}
+
+/** K20: each margin has more than 500 fights and converts more than the one below. */
+function k20OrderRow(games: readonly Game[]): BandRow {
+	const margins = k20Margins(games);
+	const growing = margins.every(
+		(m, i) => i === 0 || (margins[i - 1]?.converted ?? 0) < m.converted,
+	);
+	return {
+		band: "K20 fights by margin and their conversion",
+		measured: `${margins.map((m) => m.fights).join(" / ")} fights, ${fs(margins.map((m) => m.converted))} %`,
+		limit: "over 500 fights each, conversion growing with the margin",
+		holds: growing && margins.every((m) => m.fights > 500),
 	};
 }
 
@@ -171,23 +195,23 @@ function timingRows(games: readonly Game[]): BandRow[] {
 		),
 		...timings.flatMap(([kind, name, limits]) => {
 			const times = games.flatMap((g) => g.objectives[kind] ?? []);
-			return (["p10", "p50", "p90"] as const).map((p, i) =>
-				near(
-					`K35 ${name} ${p.toUpperCase()}, minutes (pro ${f(minutes(k35[kind][p]))})`,
-					minutes(at(times, Number(p.slice(1)) / 100)),
-					minutes(k35[kind][p]),
-					`pro within ${limits[i]} min`,
-					limits[i] ?? 0,
-				),
-			);
+			return (["p10", "p50", "p90"] as const).map((p, i) => {
+				const got = at(times, Number(p.slice(1)) / 100);
+				const limit = limits[i] ?? 0;
+				return {
+					band: `K35 ${name} ${p.toUpperCase()}, minutes (pro ${f(minutes(k35[kind][p]))})`,
+					measured: f(minutes(got)),
+					limit: `pro within ${limit} min`,
+					holds: gap(got, k35[kind][p]) / 60 <= limit,
+				};
+			});
 		}),
-		near(
-			`K39 first tower P50, minutes (pro ${f(minutes(pro.firstTower.p50))})`,
-			minutes(pace.firstTower.p50),
-			minutes(pro.firstTower.p50),
-			"pro within 2 min",
-			2,
-		),
+		{
+			band: `K39 first tower P50, minutes (pro ${f(minutes(pro.firstTower.p50))})`,
+			measured: f(minutes(pace.firstTower.p50)),
+			limit: "pro within 2 min",
+			holds: gap(pace.firstTower.p50, pro.firstTower.p50) <= 120,
+		},
 		{
 			band: "K40 winner's first inhibitor to the end, P50 minutes",
 			measured: f(minutes(pace.winnerInhibitorToEnd.p50)),
@@ -203,6 +227,7 @@ export function gameBandRows(pool: string, games: readonly Game[]): BandRow[] {
 		...outcomeRows(games),
 		...playRows(games),
 		deathTimeRow(games),
+		k20OrderRow(games),
 		...(pool === "real" ? timingRows(games) : []),
 	];
 }

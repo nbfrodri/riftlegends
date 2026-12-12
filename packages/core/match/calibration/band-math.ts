@@ -15,9 +15,11 @@ export const rate = <T>(list: readonly T[], test: (item: T) => boolean) =>
 /** Mean of the list, 0 for an empty list. */
 export const mean = (values: readonly number[]) =>
 	values.reduce((a, b) => a + b, 0) / (values.length || 1);
-/** Mean, P10 and P90. */
-export const spread = (values: readonly number[]) =>
-	[mean(values), at(values, 0.1), at(values, 0.9)] as const;
+/** Mean, P10 and P90, the mean summed in sorted order as the tests do. */
+export const spread = (values: readonly number[]) => {
+	const list = [...values].sort((a, b) => a - b);
+	return [mean(list), at(list, 0.1), at(list, 0.9)] as const;
+};
 export const f = (value: number, digits = 1) => value.toFixed(digits);
 export const fs = (values: readonly number[], digits = 1) =>
 	values.map((value) => f(value, digits)).join(" / ");
@@ -62,4 +64,23 @@ export const atLeast = (
 	measured: f(value, digits),
 	limit: `at least ${min}`,
 	holds: value >= min,
+});
+
+/** Limits a value must stay within; either side may be open. */
+export type Bounds = { readonly min?: number; readonly max?: number };
+export const within = (value: number, { min, max }: Bounds) =>
+	(min === undefined || value >= min) && (max === undefined || value <= max);
+
+/** A share judged as a fraction, as the tests do, and shown in %. */
+export const percentRow = (
+	band: string,
+	fraction: number,
+	bounds: Bounds,
+	limit: string,
+	digits = 1,
+): BandRow => ({
+	band,
+	measured: f(fraction * 100, digits),
+	limit,
+	holds: within(fraction, bounds),
 });

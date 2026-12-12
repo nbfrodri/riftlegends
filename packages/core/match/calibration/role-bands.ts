@@ -25,7 +25,7 @@ function deathRows(teams: readonly Team[]): BandRow[] {
 	return ROLES.map((role) =>
 		near(
 			`K6 ${role} death share mean, % (pro ${DEATH_SHARE[role]})`,
-			mean(dying.map((t) => (t.line[role].deaths / t.deaths) * 100)),
+			spread(dying.map((t) => (t.line[role].deaths / t.deaths) * 100))[0],
 			DEATH_SHARE[role],
 			"pro within 3.5 pp",
 			3.5,
@@ -48,7 +48,7 @@ function shareRows(teams: readonly Team[]): BandRow[] {
 			},
 			near(
 				`K7 ${role} damage share mean, % (pro ${DAMAGE_SHARE[role][0]})`,
-				mean(teams.map((t) => t.line[role].damageShare)),
+				spread(teams.map((t) => t.line[role].damageShare))[0],
 				DAMAGE_SHARE[role][0],
 				"pro within 2 pp",
 				2,
@@ -62,7 +62,7 @@ function shareRows(teams: readonly Team[]): BandRow[] {
 		...rows,
 		between(
 			"K7 support gold share mean, %",
-			mean(teams.map((t) => t.line.support.goldShare)),
+			spread(teams.map((t) => t.line.support.goldShare))[0],
 			13,
 			15,
 		),
@@ -99,7 +99,8 @@ function ratingRows(teams: readonly Team[]): BandRow[] {
 function visionRows(teams: readonly Team[]): BandRow[] {
 	return ROLES.map((role) => {
 		const [pro, p10, p90] = VISION_30[role];
-		const got = spread(teams.map((t) => t.line[role].vision));
+		const scores = teams.map((t) => t.line[role].vision);
+		const got = [mean(scores), at(scores, 0.1), at(scores, 0.9)] as const;
 		return {
 			band: `K17 ${role} vision per 30 min (mean, P10, P90; pro ${pro})`,
 			measured: fs(got),

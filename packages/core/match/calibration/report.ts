@@ -39,6 +39,17 @@ function pentakills(games: readonly Game[]) {
 	];
 }
 
+/** Every band row of a pool's report: plan 38 §4 and the other pool tests (#1373). */
+export function reportBandRows(pool: string, games: readonly Game[]) {
+	return [
+		...bandRows(games, pool),
+		...gameBandRows(pool, games),
+		...roleBandRows(games),
+		...kindBandRows(pool, games),
+		...varietyBandRows(pool, games),
+	];
+}
+
 /**
  * The report of `pnpm calibrate:match` for one pool: the bands of plan 38 §4,
  * the other bands of the pool tests (#1373) and the pace against the pro
@@ -50,13 +61,7 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 	const proGold = new Map(pro.gold.minutes.map((m) => [m.minute, m]));
 	const out = [
 		`## Pool ${pool} (${games.length} games)`,
-		bandTable([
-			...bandRows(games),
-			...gameBandRows(pool, games),
-			...roleBandRows(games),
-			...kindBandRows(pool, games),
-			...varietyBandRows(pool, games),
-		]),
+		bandTable(reportBandRows(pool, games)),
 		"### Variety of the early game (plan 45, sim / pro)",
 		table(
 			["Measure", "Sim", "Pro"],
