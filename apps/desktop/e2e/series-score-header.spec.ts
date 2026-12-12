@@ -1,7 +1,11 @@
 import type { ElectronApplication, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, test } from "./fixtures";
-import { makeDraftMoves, seedNextSeries } from "./quick-draft-flow";
+import {
+	makeDraftMoves,
+	seedNextSeries,
+	sideChoices,
+} from "./quick-draft-flow";
 
 declare const riftCore: CoreBridge;
 
@@ -61,7 +65,7 @@ test("the header score fills the map winner's lane in its side colour after ever
 	for (let game = 1; game <= 3; game++) {
 		await expect(heading(page, "Lado y orden")).toBeVisible();
 		// Take the other side than the last map's whenever the user picks a side.
-		const radios = page.getByRole("radiogroup").getByRole("radio");
+		const radios = sideChoices(page);
 		await expect(radios.first()).toBeVisible();
 		const previous = blueTeams.at(-1);
 		const side = page.getByRole("radio", {

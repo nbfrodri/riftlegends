@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { seedNextSeries } from "./quick-draft-flow";
+import { chooseLastSide, seedNextSeries } from "./quick-draft-flow";
 
 test.use({
 	systemLocale: "es-ES",
@@ -22,9 +22,7 @@ test("the Pools tab fits the real teams' pools", async ({
 		appWindow.getByRole("button", { name, exact: true });
 	await button("Draft rápido").click();
 	await button("Empezar serie").click();
-	await appWindow.getByRole("radiogroup").getByRole("radio").last().check({
-		force: true,
-	});
+	await chooseLastSide(appWindow);
 	await button("Confirmar decisión").click();
 	await button("Ir al draft").click();
 	await appWindow.getByRole("tab", { name: "Pools" }).click();
