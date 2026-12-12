@@ -9,6 +9,7 @@ import { UltIcon, useUltimateName } from "../assets/ult-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { ChampionPortrait } from "../draft/champion-portrait";
 import { ChampionItems } from "./champion-progress";
+import { CooldownSweep } from "./cooldown-sweep";
 import { GoldLead, LeadText } from "./face-to-face-gold-lead";
 import { nameAlign, playerTracks, statCellAlign } from "./face-to-face-headers";
 import type { TeamNames } from "./scoreboard";
@@ -61,8 +62,8 @@ function useClock(readyIn: number | undefined) {
 }
 
 /**
- * One summoner spell: dimmed with the seconds left over it while on cooldown,
- * like a dead player's photo (#531). Screen readers hear its name and state.
+ * One summoner spell: dimmed, with a clock sweep and the seconds left over
+ * it while on cooldown (#1496), like a dead player's photo (#531). Screen readers hear its name and state.
  */
 function SpellSlot({ spell }: { spell: SpellTimer }) {
 	const { t } = useTranslation();
@@ -85,7 +86,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 				data-spell={spell.id}
 				role="img"
 				aria-label={label}
-				className="relative flex"
+				className="relative flex rounded-[3px]"
 			>
 				<span
 					data-dim
@@ -93,6 +94,7 @@ function SpellSlot({ spell }: { spell: SpellTimer }) {
 				>
 					<SpellIcon spell={spell.id} size="size-(--spell)" />
 				</span>
+				<CooldownSweep fraction={spell.fraction} />
 				{/* Over the dimmed icon, like the respawn over the photo: it takes no row width (#1202 review). */}
 				{cooling && (
 					<span
@@ -143,9 +145,8 @@ function ChampionBadgeTooltip({
 
 /**
  * The champion's ultimate (#1183): a small badge on the photo's lower outer
- * corner, hanging over its bottom edge beside the champion's badge, away from the respawn number. There is no room beside the
- * spells for a countdown, so on cooldown it greys like them and the time left
- * is in its tooltip and its accessible name.
+ * corner beside the champion's badge. A clockwise sweep shows its cooldown.
+ * The tooltip and accessible name give the exact time left.
  */
 function UltBadge({
 	timer,
@@ -183,6 +184,7 @@ function UltBadge({
 				>
 					<UltIcon champion={champion} name={championName} size="size-full" />
 				</span>
+				<CooldownSweep fraction={timer.fraction} />
 			</span>
 		</Tooltip>
 	);
@@ -199,6 +201,7 @@ function Player({
 	vision,
 	showVision,
 	respawnIn,
+	respawnFraction,
 	spells,
 	ult,
 }: {
@@ -211,6 +214,8 @@ function Player({
 	side: Side;
 	/** Seconds until the player respawns; undefined while alive or unknown (#531). */
 	respawnIn: number | undefined;
+	/** The share of the death still to wait, for the clock sweep (#1496). */
+	respawnFraction: number | undefined;
 	/** The final vision score; unknown while the game plays. */
 	vision: number | undefined;
 	/** Show it in the row too, not only in the tooltip. */
@@ -235,6 +240,7 @@ function Player({
 					size="size-(--photo)"
 				/>
 			</span>
+			<CooldownSweep fraction={dead ? respawnFraction : undefined} />
 			{ult && (
 				<UltBadge
 					timer={ult}
@@ -399,6 +405,7 @@ export function FaceToFaceRow({
 	lineup,
 	vision,
 	down,
+	downFraction,
 	spells,
 	ults,
 	names,
@@ -411,6 +418,8 @@ export function FaceToFaceRow({
 	red: Line;
 	lineup: ReadonlyMap<string, LanePlayer>;
 	vision: ReadonlyMap<string, number> | undefined;
+	/** The share of each death still to wait (#1496). */
+	downFraction: ReadonlyMap<string, number> | undefined;
 	/** Seconds until each dead player respawns (#531). */
 	down: ReadonlyMap<string, number> | undefined;
 	/** Each player's two summoner spells (#374). */
@@ -434,6 +443,7 @@ export function FaceToFaceRow({
 				vision={vision?.get(blue.player)}
 				showVision={visionRoles.has(role)}
 				respawnIn={down?.get(blue.player)}
+				respawnFraction={downFraction?.get(blue.player)}
 				spells={spells?.get(blue.player)}
 				ult={ults?.get(blue.player)}
 			/>
@@ -462,6 +472,7 @@ export function FaceToFaceRow({
 				vision={vision?.get(red.player)}
 				showVision={visionRoles.has(role)}
 				respawnIn={down?.get(red.player)}
+				respawnFraction={downFraction?.get(red.player)}
 				spells={spells?.get(red.player)}
 				ult={ults?.get(red.player)}
 			/>

@@ -1,6 +1,9 @@
 import type { MatchView } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
-import { respawnCountdowns, respawnFractions } from "../src/renderer/match/respawns";
+import {
+	respawnCountdowns,
+	respawnFractions,
+} from "../src/renderer/match/respawns";
 
 type Fact = MatchView["facts"][number];
 type Kill = Extract<Fact, { type: "match.event" }>["kills"][number];

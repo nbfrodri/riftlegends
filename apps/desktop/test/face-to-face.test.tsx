@@ -659,7 +659,8 @@ test("#1496: a sweep is a still state, with no animation to stop", async () => {
 		"[data-cooldown-fraction]",
 	);
 	expect(swept.length).toBeGreaterThan(0);
-	for (const el of swept) expect(el.className).not.toMatch(/animate|transition/);
+	for (const el of swept)
+		expect(el.className).not.toMatch(/animate|transition/);
 });
 
 test("#531: without respawn data nobody is greyed", async () => {
