@@ -9,7 +9,8 @@ import {
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import { draftStages } from "../src/renderer/draft/stages";
-import { namedDraft, renderWithDraftCore, seedNextSeries } from "./draft-core";
+import { boardFixture, startFixtureBoard } from "./draft-board-kit";
+import { namedDraft, renderWithDraftCore } from "./draft-core";
 
 afterEach(() => {
 	cleanup();
@@ -17,20 +18,21 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-type User = ReturnType<typeof userEvent.setup>;
 type Decision = Extract<
 	ReturnType<typeof draftFacts.schema.parse>,
 	{ type: "ai.decided" }
 >;
 
-async function toBoard(user: User) {
-	seedNextSeries();
-	await user.click(await screen.findByRole("button", { name: "Start series" }));
-	await user.click(
-		await screen.findByRole("button", { name: "Confirm choice" }),
+async function renderBoard() {
+	const core = await renderWithDraftCore(
+		<DraftScreen />,
+		undefined,
+		undefined,
+		undefined,
+		boardFixture(),
 	);
-	await user.click(await screen.findByRole("button", { name: "Go to draft" }));
-	await screen.findByRole("heading", { level: 1, name: "Draft" });
+	await startFixtureBoard();
+	return core;
 }
 
 const panel = () => screen.getByRole("group", { name: "AI decisions" });
@@ -177,8 +179,7 @@ test("shows each rival decision with portrait, role, player and reasons by weigh
 
 test("remembers opening and closing the panel across draft sessions", async () => {
 	const user = userEvent.setup();
-	const first = await renderWithDraftCore(<DraftScreen />);
-	await toBoard(user);
+	const first = await renderBoard();
 	expect(panel().hasAttribute("open")).toBe(false);
 	await user.click(within(panel()).getByText("AI decisions"));
 	await waitFor(() =>
@@ -188,14 +189,12 @@ test("remembers opening and closing the panel across draft sessions", async () =
 	);
 	first.unmount();
 
-	const second = await renderWithDraftCore(<DraftScreen />);
-	await toBoard(user);
+	const second = await renderBoard();
 	expect(panel().hasAttribute("open")).toBe(true);
 	await user.click(within(panel()).getByText("AI decisions"));
 	await waitFor(() => expect(panel().hasAttribute("open")).toBe(false));
 	second.unmount();
 
-	await renderWithDraftCore(<DraftScreen />);
-	await toBoard(user);
+	await renderBoard();
 	expect(panel().hasAttribute("open")).toBe(false);
 });
