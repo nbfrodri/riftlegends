@@ -1,7 +1,7 @@
 import type { ElectronApplication, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, launchApp, test } from "./fixtures";
-import { makeDraftMoves } from "./quick-draft-flow";
+import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
 
 // Plan 14, X2 (#818), with the real core at 1280×720: a fictional career with
 // a fixed seed plays one series with the draft and hands the rest to the
@@ -61,11 +61,7 @@ async function playTheDraft(page: Page) {
 	const dialog = await toPreSeries(page);
 	await dialog.getByRole("button", { name: "Jugar el draft" }).click();
 	await expect(heading(page, "Lado y orden")).toBeVisible();
-	await page
-		.getByRole("radiogroup")
-		.getByRole("radio")
-		.last()
-		.check({ force: true });
+	await chooseLastSide(page);
 	await button(page, "Confirmar decisión").click();
 	await button(page, "Ir al draft").click();
 	await makeDraftMoves(page);
