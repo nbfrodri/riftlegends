@@ -1,14 +1,24 @@
 import type { MatchEvent, Role } from "@rift-legends/contracts";
+import plays from "../../content/real/pro-plays.json";
 import type timelines from "../../content/real/timelines.json";
 
-// Measures of plan 45 (#1395): moments of kills, gank kills, plates and grubs.
+// Measures of plan 45 (#1395, #1397): moments of kills, gank kills, plates,
+// sieges and grubs.
 
 /** Deaths 15 s or less apart are one moment, as in the pro digest (E0). */
 const MOMENT_GAP = 15;
 /** 14:00, in seconds of the game. */
 const FOURTEEN = 14 * 60;
-/** Spans of 5 minutes of K66 that lane contests can reach (0–15). */
-const PLATE_SPANS = [0, 5, 10] as const;
+/** Spans of 5 minutes of K66; the last is open, as the pros'. */
+const PLATE_SPANS = [0, 5, 10, 15, 20, 25, 30, 35] as const;
+/** Seconds after a siege its pit's objective still makes it a poke, as the pros'. */
+const POKE_WINDOW = 90;
+/** The pit objectives next to each lane. */
+const NEXT_TO: Readonly<Record<string, readonly string[]>> = {
+	"lane-top": ["herald", "baron"],
+	"lane-mid": ["dragon", "elder", "herald", "baron"],
+	"lane-bot": ["dragon", "elder"],
+};
 
 const deathSeconds = (events: readonly MatchEvent[]) =>
 	events
@@ -39,16 +49,27 @@ export function varietyOf(
 	const early = all.filter((m) => m.start < FOURTEEN);
 	const late = all.filter((m) => m.start >= FOURTEEN);
 	const grubs = events.find((e) => e.kind === "grub")?.grubs;
-	const plates = PLATE_SPANS.map((from) =>
+	const at = (e: MatchEvent) => (e.minute - 1) * 60 + e.second;
+	const plates = PLATE_SPANS.map((from, i) =>
 		events
-			.filter((e) => {
-				const at = (e.minute - 1) * 60 + e.second;
-				return at >= from * 60 && at < (from + 5) * 60;
-			})
+			.filter(
+				(e) =>
+					at(e) >= from * 60 &&
+					(i === PLATE_SPANS.length - 1 || at(e) < (from + 5) * 60),
+			)
 			.reduce(
 				(sum, e) => sum + (e.plates ? e.plates.blue + e.plates.red : 0),
 				0,
 			),
+	);
+	const sieges = events.filter((e) => e.kind === "siege");
+	const poked = sieges.map((siege) =>
+		events.find(
+			(e) =>
+				(NEXT_TO[siege.zone] ?? []).includes(e.kind) &&
+				at(e) > at(siege) &&
+				at(e) <= at(siege) + POKE_WINDOW,
+		),
 	);
 	return {
 		moments: all.length,
@@ -63,6 +84,12 @@ export function varietyOf(
 			.filter((e) => e.kind === "gank")
 			.reduce((sum, e) => sum + e.kills.length, 0),
 		plates,
+		/** Sieges, those followed by their pit's objective and those the sieging side took (E3). */
+		sieges: sieges.length,
+		pokes: poked.filter((e) => e !== undefined).length,
+		pokesWon: poked.filter(
+			(e, i) => e !== undefined && e.side === sieges[i]?.side,
+		).length,
 		grubs: !grubs
 			? ("none" as const)
 			: grubs.blue === 0 || grubs.red === 0
@@ -94,6 +121,16 @@ export function playsOf(events: readonly MatchEvent[]) {
 
 type Variety = ReturnType<typeof varietyOf>;
 
+const PRO_SIEGE_COUNT = plays.sieges.rate.reduce(
+	(sum, [sieges = 0]) => sum + sieges,
+	0,
+);
+const PRO_SIEGES =
+	PRO_SIEGE_COUNT /
+	Object.values(plays.games).reduce((sum, games) => sum + games, 0);
+const percent = (part: number, whole: number) =>
+	whole > 0 ? ((part * 100) / whole).toFixed(1) : "0.0";
+
 /** K62–K67 of a sample against the pro (E0), as rows of the report. */
 export function varietyLines(
 	variety: readonly Variety[],
@@ -108,6 +145,8 @@ export function varietyLines(
 			list[(list.length * share - ((list.length * share) % 1)) | 0] ?? 0;
 		return `${mean(value)} (${at(0.1)}–${at(0.9)})`;
 	};
+	const sum = (value: (v: Variety) => number) =>
+		values(value).reduce((total, x) => total + x, 0);
 	const proSpread = (s: { per100: number; p10: number; p90: number }) =>
 		`${(s.per100 / 100).toFixed(2)} (${s.p10}–${s.p90})`;
 	const share = (kind: Variety["grubs"]) =>
@@ -137,11 +176,28 @@ export function varietyLines(
 			proSpread(pro.single.from14),
 		],
 		["K65 gank kills", spread((v) => v.gankKills), proSpread(pro.ganks)],
+		[
+			"K66 plates per game",
+			spread((v) => v.plates.reduce((sum, x) => sum + x, 0)),
+			proSpread(pro.plates.perGame),
+		],
 		...PLATE_SPANS.map((from, i) => [
 			`K66 plates from minute ${from}`,
 			mean((v) => v.plates[i] ?? 0),
 			((pro.plates.spans[i]?.plates100 ?? 0) / 100).toFixed(2),
 		]),
+		["E3 sieges per game", mean((v) => v.sieges), PRO_SIEGES.toFixed(2)],
+		[
+			"E3 pokes, % of sieges / taken by the sieging side, %",
+			`${percent(
+				sum((v) => v.pokes),
+				sum((v) => v.sieges),
+			)} / ${percent(
+				sum((v) => v.pokesWon),
+				sum((v) => v.pokes),
+			)}`,
+			`${percent(plays.sieges.pokes[0] ?? 0, PRO_SIEGE_COUNT)} / ${percent(plays.sieges.pokes[1] ?? 0, plays.sieges.pokes[0] ?? 0)}`,
+		],
 		[
 			"K67 grubs sweep / split / none, %",
 			`${share("sweep")} / ${share("split")} / ${share("none")}`,

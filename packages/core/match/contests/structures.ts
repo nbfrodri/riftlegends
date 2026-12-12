@@ -3,7 +3,12 @@ import { SCALE } from "../../math";
 import { idiv, min } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
-import { felledNexusTower, rebuiltNexusTower } from "../map-state";
+import {
+	felledNexusTower,
+	PLATE_GOLD,
+	PLATES,
+	rebuiltNexusTower,
+} from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	GRUBS,
@@ -49,7 +54,7 @@ const VOIDMITES_TAKE = 150;
 
 export type Loss = Pick<
 	MatchState["blue"],
-	"towers" | "nexusTowers" | "inhibitors"
+	"towers" | "nexusTowers" | "inhibitors" | "plates"
 >;
 
 export type Target =
@@ -117,31 +122,42 @@ export function structureEvent(
 			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: rest } },
 		};
 	}
+	if (next.tier < 4) {
+		// A lane tower falls with the plates it has left; each plate pays once,
+		// so the tower pays the rest of its gold (plan 45, E3).
+		const taken = loss.plates[lane];
+		const left = PLATES - taken;
+		const owed = economy.tower - taken * PLATE_GOLD;
+		return {
+			event: {
+				...base,
+				kind: "tower",
+				tier: next.tier,
+				zone: `lane-${lane}`,
+				gold: paid(winner, owed > 0 ? owed : 0),
+				...(left > 0 ? { plates: paid(winner, left) } : {}),
+			},
+			loss: {
+				...loss,
+				towers: { ...loss.towers, [lane]: next.tier },
+				plates: { ...loss.plates, [lane]: 0 },
+			},
+		};
+	}
 	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
 	const gold = paid(
 		winner,
-		next.tier === 4 && rebuiltNexusTower(loss.nexusTowers, fell)
+		rebuiltNexusTower(loss.nexusTowers, fell)
 			? economy.rebuiltNexusTower
 			: economy.tower,
 	);
-	return next.tier < 4
-		? {
-				event: {
-					...base,
-					kind: "tower",
-					tier: next.tier,
-					zone: `lane-${lane}`,
-					gold,
-				},
-				loss: { ...loss, towers: { ...loss.towers, [lane]: next.tier } },
-			}
-		: {
-				event: { ...base, kind: "tower", tier: 4, zone: atBase, gold },
-				loss: {
-					...loss,
-					nexusTowers: felledNexusTower(loss.nexusTowers, fell, rest),
-				},
-			};
+	return {
+		event: { ...base, kind: "tower", tier: 4, zone: atBase, gold },
+		loss: {
+			...loss,
+			nexusTowers: felledNexusTower(loss.nexusTowers, fell, rest),
+		},
+	};
 }
 
 /** Chance, per 10,000, that a push won by `winner` takes a structure. */

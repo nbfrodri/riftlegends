@@ -25,6 +25,7 @@ import {
 	emptyPlayers,
 	type PlayerDetail,
 } from "./timeline-players.ts";
+import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
 	bp,
@@ -384,6 +385,7 @@ export function proPlays(
 		fightRate: fightRate(games),
 		firstInhibitors: firstInhibitors(games),
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
+		sieges: sieges(games),
 	};
 }
 

@@ -270,7 +270,7 @@ Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `
 | Dive (`dive`) | Sí: punto en la torre | Bajas en los dos lados y a veces placas | Con E0 | **Entra** (E4) |
 | Invasión (`invade`), también a nivel 1 | Sí: punto en la jungla rival | Baja, primera sangre y oro de jungla del rival | Nivel 1 ya (4,5 %); el resto con E0 | **Entra** (E5), solo cuando hay baja |
 | Roam del mid (`roam`) | Sí: punto en la línea a la que va | Baja en otra línea a cambio del farmeo de la suya | Con E0 | **Entra** (E6), solo cuando hay baja |
-| Placas | Sí | Oro | Sí, ya | **Campo** `plates` de `lane`, `siege` y `dive`, no tipo: 55 filas por partida serían ruido |
+| Placas | Sí | Oro | Sí, ya | **Campo** `plates` de `lane`, `siege`, `dive` y `tower`, no tipo: 55 filas por partida serían ruido |
 | Robo de objetivo | Sí (ya tiene su nota) | Sí | **No**: Riot no lo marca | Se queda como campo `steal` de hoy; #1040 añade el Flash. Sin banda pro |
 | Robo de campamento | Poco | Poco oro | **No** | Fuera |
 | Cangrejo | Poco | Poco | **No** | Fuera |
@@ -309,7 +309,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | --- | --- | --- |
 | V1 | La misma semilla da la misma partida byte a byte (M1) | Golden por semilla tras cada paso |
 | V2 | Cada disputa nueva tira de su propio flujo `(semilla, match, game, minuto, id)`: no mueve ninguna tirada de las disputas que ya existen | Con la disputa nueva apagada (probabilidad 0), los hechos son los del paso anterior byte a byte |
-| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte (el golden se regenera con E2, que cambia autores, asistentes y retraso en toda partida) |
+| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte (el golden se regenera con E2, que cambia autores, asistentes y retraso en toda partida, y con E3, que da a cada torre de calle sus placas) |
 | V4 | Cada evento nuevo lleva zona coherente con su tipo, segundo de 0 a 59 y al menos una causa con puntos | Dive en la línea de su torre; invasión en la jungla del rival; roam en otra línea que la del roamer |
 | V5 | Oro, bajas, placas y estructuras del estado cuadran con la suma de los hechos (M4) | Propiedad sobre miles de partidas |
 | V6 | Las bajas de los tipos nuevos cuentan en KDA, primera sangre, rachas, shutdowns y participación | La primera sangre puede ser de una invasión de nivel 1 |
@@ -365,7 +365,7 @@ K62 a K71 en el grupo lento, con la muestra de cada banda (ver §7). Regresión 
 | --- | --- |
 | `MATCH_EVENTS` | Añade `dive`, `invade` y `roam`. `kill` y `siege` ya están |
 | `initiator` (opcional) | El lado que empezó la jugada. `side` sigue siendo el que la ganó (un dive que sale mal lo gana el defensor) |
-| `plates` (opcional) | Placas que toma cada lado (`perSide`) en `lane`, `siege` y `dive`. El oro va en `gold`, como hoy |
+| `plates` (opcional) | Placas que toma cada lado (`perSide`) en `lane`, `siege` y `dive`, y las que le quedan a una torre de calle en su `tower` (E3, aprobado por el usuario el 11-12). El oro va en `gold`, como hoy |
 | `roamer` (opcional) | Rol que deja su línea en un `roam` |
 | `tier` | Ya existe; lo usan también `siege` y `dive` |
 | Causas nuevas | `turret` («Bajo su torre»). El resto se reutiliza: `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `roaming`, `lanePressure`, `skirmishing`, `tempo`, `waves`, `identity` |
@@ -389,12 +389,57 @@ Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y 
 | **E1** | Ganks, líneas y larvas variables; placas en la línea; menos bajas tempranas | Calendario de ganks **49**, de líneas **50**, de larvas **51** (nuevos); los flujos 1–4 y 14 no cambian | `gank`, `lane` y `grub` como hoy; `plates` en `lane`; segundo con la primera tirada del flujo de su disputa | Las de hoy, más `tempo` y `lanePressure` en el calendario del gank | K62, K63 (antes del 14), K65, K66 (parte de línea), K67 |
 | **#1267** (antes #1040) | Flash en línea, robos y objetivos (Fase 7, desde el triaje del 11-12) | Sin flujos nuevos: el Flash es un recurso más de `edge` | `spent` y `onCooldown` como hoy | `flash` | Regresión; sin banda nueva |
 | **E2** | Cazada (`kill`) desde el 14:00 | **40** | Zona por la víctima: top y bot en su banda, mid en `lane-mid`, jungla y apoyo en el cuadrante de su lado hacia el próximo objetivo (con E0, reparto pro por zona). Víctima con `matchVictim` (12) y el peso pro por rol | `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `identity` | K63 (desde el 14), K64 |
-| **E3** | Asedio (`siege`): presión lateral y poke antes de un objetivo | **41** (poke) y **43** (presión lateral) | `lane-*` de la torre, `tier` y `plates`; con poke, prioridad en el foso el minuto siguiente | `waves`, `lanePressure`, `structures`, `identity` | K66 (placas por partida y por tramo) |
+| **E3** | Asedio (`siege`): presión lateral y poke antes de un objetivo | **41** (poke) y **43** (presión lateral) | `lane-*` de la torre, `tier` y `plates`; prioridad en el foso junto a su línea hasta el final del minuto siguiente | `waves`, `lanePressure`, `structures`, `identity` | K66 (placas por partida y por tramo) |
 | **E4** | Dive (`dive`) | **42** | `lane-*` de la torre, `tier`; bajas de los dos lados; `plates` si gana el atacante | `turret`, `levels`, `items`, `mechanics`, `positioning`, `numbers` | K68 |
 | **E5** | Invasión (`invade`), con nivel 1 | **44** | Cuadrante de la jungla del rival; minutos 1–2 para nivel 1, hasta el 14:00 el resto; solo con baja | `tempo`, `skirmishing`, `vision`, `numbers`, `jungler` | K69 |
 | **E6** | Roam (`roam`) | **48** (nuevo) | Línea a la que va; `roamer`; su línea farmea menos ese minuto; solo con baja | `roaming`, `lanePressure`, `anticipation`, `numbers` | K70 |
 
 Al final, **K71** (variedad) con todos los tipos.
+
+**Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
+
+| Medida pro | Valor |
+| --- | --- |
+| Torres de calle que caen con sus 5 placas quitadas | 99 %; la última cae con la torre en el 97 % |
+| Placas por partida: en la caída de su torre / en torres que no caen | 48,5 / 6,6 |
+| Asedios por partida | 12,4 (21.280) |
+| Asedios por minuto de una calle con torre en pie: desde 14:00 / 20:00 / 25:00 / 30:00 / 35:00 | 0,167 / 0,101 / 0,084 / 0,077 / 0,069 |
+| Placas por asedio: 1 / 2 / 3 / 4+ | 61,3 / 24,4 / 10,3 / 3,9 % |
+| Pokes (el objetivo de un foso junto a su línea cae en los 90 s siguientes) | 30,0 %; el equipo que asedia lo toma en el 61,1 % |
+
+Diseño:
+
+- **Placas de la torre.** Una torre de calle cae con las placas que le quedan (campo `plates` del hecho `tower`). Cada placa paga una vez: la torre da `economy.tower` (850) menos 120 por placa ya quitada. El oro plano por torre de 26.01 (850 ≈ 250 global + 5 placas de 120) no cambia en total.
+- **Asedio** (`siege`): dos disputas, presión lateral (flujo 43) y poke (flujo 41, solo con un objetivo vivo en un foso junto a la línea). Cada minuto desde el 14:00, la probabilidad es la tasa pro de su tramo por las calles con torre en pie, repartida entre las dos con la cuota pro de pokes. La disputa `siege` (Gestión de oleadas, estructuras, composición y la Presión de línea media de los de línea) decide quién asedia; la línea sale al azar entre las del rival con 2 placas o más (el poke, solo junto al foso vivo). Toma de 1 a 4 placas con el reparto pro, deja siempre la última y paga 120 por placa. Sin nadie vivo en los dos lados no hay asedio.
+- **Prioridad en el foso.** Un asedio da a su equipo la causa `lanePressure` (`SIEGE_PRIORITY_POINTS`, 1.500.000 puntos, aprobado por el usuario el 11-12) en el objetivo del foso junto a su línea (bot y mid: dragón y anciano; top y mid: heraldo y barón) hasta que acaba el minuto siguiente.
+- **Cómo se midió la constante.** Pool real, semillas 0–999 (no una semilla): de los asedios seguidos en 90 s por el objetivo de un foso junto a su línea, el porcentaje que toma el equipo que asedia, como el pro (61,1 %). Con 1.000.000, 57,6 %; con 1.500.000, 60,2 %. La fila «E3 pokes» del informe de `pnpm calibrate:match` lo mide.
+- Las constantes nuevas (`SIEGE_PRIORITY_POINTS` y los 1.500 puntos por punto de Presión de línea del asedio) pasan a las reglas con #1347.
+- **Aprobado por el usuario (11-12):** placas en el hecho `tower` con el oro neto de la torre, y 120 de oro nuevo por placa de asedio.
+
+Medida local (pool real, semillas 0–999, `SIM_VERSION` 48 → paso E3):
+
+| Medida | Antes | Después | Pro |
+| --- | --- | --- | --- |
+| K66 placas por partida (P10–P90) | 10,1 (7–12) | 57,7 (42–74) | 55,1 (44–69) |
+| K66 por tramo: 0 / 5 / 10 / 15 / 20 / 25 / 30 / 35+ | 3,3 / 4,2 / 2,5 / 0 / 0 / 0 / 0 / 0 | 3,4 / 4,2 / 3,6 / 15,6 / 16,8 / 10,5 / 3,0 / 0,6 | 0,8 / 3,8 / 7,7 / 12,5 / 10,4 / 10,4 / 6,4 / 3,1 |
+| Asedios por partida | — | 7,5 | 12,4 |
+| Pokes / tomados por quien asedia | — | 39 % / 60,2 % | 30,0 % / 61,1 % |
+| K16 ventaja del ganador a 30–34 min, P50 / P90 | — | 11.490 / 19.212 | ≤ 13.000 / ≤ 20.000 |
+
+**K16 P90 del pool real vuelve a `holds` (decisión del usuario, 12-12):** con E3 la ventaja P90 del ganador queda bajo 20.000 en las 4.000 partidas del test, así que deja de ser fallo esperado y el tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 20 a 19. La P90 de la cuota de bajas del top del pool control también vuelve a pasar y se marca `holds` (12-12), pero comparte sitio con su media, que sigue fallando. **K30 en la final** (1,7 pp; 1,2 en 2.400 pares) y **la cuota de bajas del mid tanque** del pool de campeones reales (3,28 pp; 1,88 en 4.000 partidas) también vuelven a pasar y se marcan `holds` (12-12): K30 era su propio sitio, así que el tope baja a 18; el mid tanque comparte sitio con el jungla asesino, que sigue fallando.
+
+**Cuota de bajas del jungla P90, pool control, en 4.000 partidas (aprobado por el usuario, 12-12).** Con E3 cae en un escalón: 35,29 % en 1.000 partidas (7,57 pp del pro, límite 7,5) frente a 36,00 % en 4.000 (6,86 pp). Los asedios no bajan la cuota del jungla: su media pasa de 19,50 a 19,48 % en 4.000 partidas y sus bajas por tipo de jugada no cambian. Se mide en 4.000 partidas, como la P10 del jungla y la P90 del mid.
+
+**Otras bandas de la serie lenta con E3 (decisiones del usuario, 12-12).** Sin asedios (con placas), E3 da exactamente los números de la base: todo lo que cambia viene de los asedios.
+
+| Banda | Base (1.000 / 4.000) | E3 (1.000 / 4.000) | Qué se hace |
+| --- | --- | --- | --- |
+| K6–K7 cuota de bajas del jungla engage, campeones reales (límite 3,5 pp) | 3,35 / 2,42 | 3,55 / 2,49 | Escalón: se mide en 4.000 partidas |
+| K9 front-to-back sobre engage (banda 0–1,7 pp; pares) | 1,5 / 1,45 | 1,9 / 1,43 | Escalón: se mide en 4.000 pares |
+| K4 partidas 3.000 abajo en el minuto 20, de 4.500 (mínimo 1.500) | 1.620 | 1.405 | Real (los asedios reparten el oro): 4.900 partidas; la tasa, 26,1 % en las dos |
+| K40 del primer inhibidor del ganador al final, pool real (límite 120 s) | 120 / 120 | 121 / 123 | Real: fallo esperado hasta #1484. Ni sin prioridad en el foso (126 en 4.000) ni con «el lado sin inhibidor no asedia» (121 / 123) vuelve |
+
+K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por tramo queda solo en el informe, sin banda (decisión del usuario, 11-12):** con ±5 por tramo falla el 20–25 (+6,4), porque las torres del sim caen antes que las pro entre el 15 y el 25 y sus placas caen con ellas. Hay menos asedios que en el pro por lo mismo, y porque las placas de la línea dejan muchas torres exteriores con una sola antes del 14:00.
 
 **Ganks variables (E1).** Cada minuto del 3 al 14, el flujo 49 decide si hay gank y en qué línea, con una probabilidad base que da la media pro de E0 y se mueve con Escaramuzas y Presión de línea del jungla y el ritmo del plan. Si hay gank, su disputa tira de su flujo de siempre (4).
 
