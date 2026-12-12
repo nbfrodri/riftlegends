@@ -1,5 +1,6 @@
 import { dirname } from "node:path";
 import type {
+	AssetDiskFailure,
 	AssetProgress,
 	AssetStatus,
 	ChampionCatalog,
@@ -18,7 +19,7 @@ import { type AssetTransport, NetworkUnavailable } from "./transport";
 
 export type CacheStatus =
 	| Exclude<AssetStatus, { state: "error" }>
-	| { state: "error"; reason: string };
+	| { state: "error"; reason: string; disk?: AssetDiskFailure };
 
 type CatalogSync = {
 	userData: string;

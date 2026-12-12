@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { AssetProgress, ChampionCatalog } from "@rift-legends/contracts";
 import { type CacheStatus, synchronizeCatalog } from "./catalog-sync";
+import { diskFailure } from "./disk";
 import { emptyFolder, folderSize } from "./disk-usage";
 import { type MinimapUpscale, upscaleHere } from "./minimap-cache";
 import {
@@ -12,8 +13,15 @@ import { keepCatalogOnly } from "./store";
 import { acquireSyncLock } from "./sync-lock";
 import { type AssetTransport, httpsTransport } from "./transport";
 
-const reasonOf = (error: unknown, fallback: string) =>
-	error instanceof Error ? error.message : fallback;
+/** A failed sync or clear; the disk's reason, if it was to blame, is public. */
+function failed(error: unknown, fallback: string): CacheStatus {
+	const disk = diskFailure(error);
+	return {
+		state: "error",
+		reason: error instanceof Error ? error.message : fallback,
+		...(disk && { disk }),
+	};
+}
 
 export function createAssetCache(
 	userData: string,
@@ -79,12 +87,7 @@ export function createAssetCache(
 					? { state: "ready", version: kept.version, incomplete: true }
 					: { state: "missing" };
 			})()
-				.catch(
-					(error): CacheStatus => ({
-						state: "error",
-						reason: reasonOf(error, "Asset cache clear failed"),
-					}),
-				)
+				.catch((error) => failed(error, "Asset cache clear failed"))
 				.then((result) => {
 					status = result;
 					running = undefined;
@@ -114,15 +117,7 @@ export function createAssetCache(
 					onOffline: () => {
 						offline = true;
 					},
-				}).catch(
-					(error): CacheStatus => ({
-						state: "error",
-						reason:
-							error instanceof Error
-								? error.message
-								: "Asset synchronization failed",
-					}),
-				);
+				}).catch((error) => failed(error, "Asset synchronization failed"));
 				if (result.state !== "ready") return result;
 				// The official sounds are part of the cache (#555); the other
 				// optional assets (logos, photos) are best effort and never wait.

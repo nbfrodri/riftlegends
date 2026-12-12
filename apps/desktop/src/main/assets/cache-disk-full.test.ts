@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from "vitest";
+import { createAssetCache } from "./cache";
+import { networkError, useCacheFixture } from "./cache-test-kit";
+
+const disk = vi.hoisted(() => ({ code: "" }));
+vi.mock("node:fs/promises", async (original) => {
+	const fs = await original<typeof import("node:fs/promises")>();
+	return {
+		...fs,
+		// Every new file of the download fails like the disk would.
+		open: async (...args: Parameters<typeof fs.open>) => {
+			const [, flags] = args;
+			if (disk.code && (flags === "w" || flags === "wx"))
+				throw networkError(disk.code);
+			return fs.open(...args);
+		},
+	};
+});
+
+describe("a disk that refuses the download (#1364)", () => {
+	const t = useCacheFixture();
+	it.each([
+		["ENOSPC", "disk-full"],
+		["EDQUOT", "disk-full"],
+		["EACCES", "read-only"],
+		["EPERM", "read-only"],
+		["EROFS", "read-only"],
+	] as const)(
+		"%s while downloading the catalog reports %s, not a connection problem",
+		async (code, reason) => {
+			disk.code = code;
+			try {
+				const status = await createAssetCache(t.profile, {
+					transport: t.transport,
+					sounds: [],
+				}).sync(true);
+				expect(status).toMatchObject({ state: "error", disk: reason });
+			} finally {
+				disk.code = "";
+			}
+		},
+	);
+
+	it("a failure that is not the disk's reports no disk reason", async () => {
+		t.override = async () => ({
+			status: 500,
+			headers: {},
+			body: (async function* () {})(),
+		});
+		const status = await t.create().sync(true);
+		expect(status.state).toBe("error");
+		expect(status).not.toHaveProperty("disk");
+	});
+});

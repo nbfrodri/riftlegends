@@ -381,6 +381,8 @@
 	"settings.content.syncing": "Downloading…",
 	"settings.content.ready": "Downloaded (version {{version}}).",
 	"settings.content.error": "Could not download. Check your internet connection and try again.",
+	"settings.content.disk-full": "Could not download: the disk is full. Free up some space and try again.",
+	"settings.content.read-only": "Could not download: the game's folder cannot be written to. Check its permissions and try again.",
 	"settings.content.progress": "Download progress",
 	"settings.content.files": "{{completed}} of {{total}} files",
 	"settings.content.preparing": "Looking for the latest version…",

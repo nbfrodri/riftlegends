@@ -381,6 +381,8 @@
 	"settings.content.syncing": "Descargando…",
 	"settings.content.ready": "Descargado (versión {{version}}).",
 	"settings.content.error": "No se pudo descargar. Revisa la conexión a internet y vuelve a intentarlo.",
+	"settings.content.disk-full": "No se pudo descargar: el disco está lleno. Libera espacio y vuelve a intentarlo.",
+	"settings.content.read-only": "No se pudo descargar: no se puede escribir en la carpeta del juego. Revisa sus permisos y vuelve a intentarlo.",
 	"settings.content.progress": "Progreso de la descarga",
 	"settings.content.files": "{{completed}} de {{total}} archivos",
 	"settings.content.preparing": "Buscando la última versión…",

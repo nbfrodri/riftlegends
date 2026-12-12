@@ -110,3 +110,34 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 	await expect(bridge.clear()).resolves.toEqual({ state: "missing" });
 	expect(cache.clear).toHaveBeenCalledOnce();
 });
+
+test("an error keeps only the disk's reason (#1364), never its details", async () => {
+	const mainFrame = {};
+	const handlers = new Map<string, (event: { senderFrame: unknown }) => unknown>();
+	const status = {
+		state: "error" as const,
+		reason: "ENOSPC: no space left on device, open '/home/me/assets/x.part'",
+		disk: "disk-full" as const,
+	};
+	const cache = {
+		getStatus: () => status,
+		sync: async () => status,
+		subscribe: () => () => {},
+		subscribeTeamLogos: () => () => {},
+		subscribePlayerPhotos: () => () => {},
+	};
+	registerAssetIpc(
+		{ webContents: { mainFrame, send: vi.fn() }, once: vi.fn() } as never,
+		{
+			handle: (channel: string, handler: NonNullable<ReturnType<typeof handlers.get>>) =>
+				handlers.set(channel, handler),
+			removeHandler: vi.fn(),
+		} as never,
+		cache as never,
+	);
+	for (const channel of ["assets:status", "assets:sync"])
+		expect(await handlers.get(channel)?.({ senderFrame: mainFrame })).toEqual({
+			state: "error",
+			disk: "disk-full",
+		});
+});
