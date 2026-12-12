@@ -437,6 +437,7 @@ Medida local (pool real, semillas 0–999, `SIM_VERSION` 48 → paso E3):
 | K6–K7 cuota de bajas del jungla engage, campeones reales (límite 3,5 pp) | 3,35 / 2,42 | 3,55 / 2,49 | Escalón: se mide en 4.000 partidas |
 | K9 front-to-back sobre engage (banda 0–1,7 pp; pares) | 1,5 / 1,45 | 1,9 / 1,43 | Escalón: se mide en 4.000 pares |
 | K4 partidas 3.000 abajo en el minuto 20, de 4.500 (mínimo 1.500) | 1.620 | 1.405 | Real (los asedios reparten el oro): 4.900 partidas; la tasa, 26,1 % en las dos |
+| K40 del primer inhibidor del ganador al final, pool real (límite 120 s) | 120 / 120 | 121 / 123 | Real: fallo esperado hasta #1484. Ni sin prioridad en el foso (126 en 4.000) ni con «el lado sin inhibidor no asedia» (121 / 123) vuelve |
 
 K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por tramo queda solo en el informe, sin banda (decisión del usuario, 11-12):** con ±5 por tramo falla el 20–25 (+6,4), porque las torres del sim caen antes que las pro entre el 15 y el 25 y sus placas caen con ellas. Hay menos asedios que en el pro por lo mismo, y porque las placas de la línea dejan muchas torres exteriores con una sola antes del 14:00.
 
