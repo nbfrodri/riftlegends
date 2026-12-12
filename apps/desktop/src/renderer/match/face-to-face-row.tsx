@@ -1,13 +1,14 @@
 import type { MapSnapshot, Role, Side } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { SpellIcon } from "../assets/spell-icon";
 import { StatIcon } from "../assets/stat-icon";
-import { UltIcon } from "../assets/ult-icon";
+import { UltIcon, useUltimateName } from "../assets/ult-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { ChampionPortrait } from "../draft/champion-portrait";
+import { ChampionItems } from "./champion-progress";
 import { GoldLead, LeadText } from "./face-to-face-gold-lead";
 import { nameAlign, playerTracks, statCellAlign } from "./face-to-face-headers";
 import type { TeamNames } from "./scoreboard";
@@ -63,7 +64,7 @@ function useClock(readyIn: number | undefined) {
  * One summoner spell: dimmed with the seconds left over it while on cooldown,
  * like a dead player's photo (#531). Screen readers hear its name and state.
  */
-function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
+function SpellSlot({ spell }: { spell: SpellTimer }) {
 	const { t } = useTranslation();
 	const name = t(`draft.match.faceToFace.spell.${spell.id}`);
 	const cooling = spell.readyIn !== undefined;
@@ -84,24 +85,58 @@ function SpellSlot({ spell, side }: { spell: SpellTimer; side: Side }) {
 				data-spell={spell.id}
 				role="img"
 				aria-label={label}
-				className={`flex items-center gap-0.5 ${side === "blue" ? "" : "flex-row-reverse"}`}
+				className="relative flex"
 			>
 				<span
 					data-dim
-					className={`flex ${fade} ${cooling ? "grayscale opacity-40" : ""}`}
+					className={`flex ${fade} ${cooling ? "grayscale brightness-75" : ""}`}
 				>
 					<SpellIcon spell={spell.id} size="size-(--spell)" />
 				</span>
+				{/* Over the dimmed icon, like the respawn over the photo: it takes no row width (#1202 review). */}
 				{cooling && (
 					<span
 						data-cooldown
 						aria-hidden="true"
-						className="w-[2.05em] text-center font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums"
+						className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-bold text-[clamp(12px,1.428vh,19.32px)] text-text leading-none tabular-nums [text-shadow:0_0_3px_var(--color-canvas),0_0_2px_var(--color-canvas)]"
 					>
 						{clock}
 					</span>
 				)}
 			</span>
+		</Tooltip>
+	);
+}
+
+/**
+ * The ultimate's state for the tooltips of its badge and the champion's
+ * (#1202), under its name from the cache (#1288); without one, «Ultimate».
+ */
+function useUltState(timer: UltTimer, champion: string) {
+	const { t } = useTranslation();
+	const { clock } = useClock(timer.readyIn);
+	const ult =
+		useUltimateName(champion) ?? t("draft.match.faceToFace.ultGeneric");
+	return timer.readyIn === undefined
+		? t("draft.match.faceToFace.ultTooltip.ready", { ult })
+		: t("draft.match.faceToFace.ultTooltip.cooldown", { ult, time: clock });
+}
+
+/** The champion's name, then its ultimate and its state when known (#1202). */
+function ChampionBadgeTooltip({
+	champion,
+	championName,
+	ult,
+	children,
+}: {
+	champion: string;
+	championName: string;
+	ult: UltTimer;
+	children: ReactElement;
+}) {
+	return (
+		<Tooltip heading={championName} content={useUltState(ult, champion)}>
+			{children}
 		</Tooltip>
 	);
 }
@@ -133,27 +168,20 @@ function UltBadge({
 				spell: name,
 				context: "female",
 			});
-	const state = cooling
-		? t("draft.match.faceToFace.spellTooltip.cooldown", { time: clock })
-		: t("draft.match.faceToFace.spellTooltip.ready");
 	return (
-		<Tooltip heading={name} content={state}>
+		<Tooltip heading={championName} content={useUltState(timer, champion)}>
 			<span
 				data-ult
 				data-ready-in={cooling ? clock : undefined}
 				role="img"
 				aria-label={label}
-				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 ring-2 ring-panel ${side === "blue" ? "left-0" : "right-0"}`}
+				className={`absolute bottom-0 z-10 flex size-[calc(var(--photo)*0.44)] translate-y-1/2 overflow-hidden rounded-[3px] border border-line bg-canvas ring-2 ring-panel [&_[role=img]]:border-0 [&_[role=img]]:text-[length:calc(var(--photo)*0.2)] ${side === "blue" ? "left-0" : "right-0"}`}
 			>
 				<span
 					data-dim
-					className={`flex ${fade} ${cooling ? "grayscale opacity-40" : ""}`}
+					className={`flex ${fade} ${cooling ? "grayscale brightness-75" : ""}`}
 				>
-					<UltIcon
-						champion={champion}
-						name={championName}
-						size="size-[calc(var(--photo)*0.44)]"
-					/>
+					<UltIcon champion={champion} name={championName} size="size-full" />
 				</span>
 			</span>
 		</Tooltip>
@@ -165,7 +193,7 @@ function UltBadge({
  * pictures on the outer edge: a long name is cut, it never moves them (#433).
  */
 function Player({
-	id,
+	line,
 	player,
 	side,
 	vision,
@@ -174,7 +202,7 @@ function Player({
 	spells,
 	ult,
 }: {
-	id: string;
+	line: Line;
 	/** The two summoner spells and their cooldowns; unknown in older logs (#374). */
 	spells: readonly SpellTimer[] | undefined;
 	/** The ultimate and its cooldown; unknown in older logs (#1183). */
@@ -201,7 +229,11 @@ function Player({
 			className={`relative row-start-1 flex ${side === "blue" ? "col-start-1 justify-start" : "col-start-3 justify-end"}`}
 		>
 			<span data-dim className={`flex ${dim}`}>
-				<PlayerPortrait id={id} handle={player.handle} size="size-(--photo)" />
+				<PlayerPortrait
+					id={line.player}
+					handle={player.handle}
+					size="size-(--photo)"
+				/>
 			</span>
 			{ult && (
 				<UltBadge
@@ -223,26 +255,48 @@ function Player({
 			)}
 		</span>,
 		// A small champion badge on the photo's lower inner corner, hanging below it: face and countdown stay clear (#450, #502, #1086).
-		<span
-			key="champion"
-			data-part="champion"
-			data-dim
-			className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
-		>
-			<ChampionPortrait
-				id={player.champion}
-				label={player.championName}
-				size="compact"
-			/>
-		</span>,
+		ult ? (
+			<ChampionBadgeTooltip
+				key="champion"
+				champion={player.champion}
+				championName={player.championName}
+				ult={ult}
+			>
+				<span
+					data-part="champion"
+					data-dim
+					className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
+				>
+					<ChampionPortrait
+						id={player.champion}
+						label={player.championName}
+						size="compact"
+					/>
+				</span>
+			</ChampionBadgeTooltip>
+		) : (
+			<Tooltip key="champion" content={player.championName}>
+				<span
+					data-part="champion"
+					data-dim
+					className={`relative z-10 flex translate-y-[calc(var(--photo)*0.48)] self-center ring-2 ring-panel [&_[role=img]]:size-[calc(var(--photo)*0.44)] [&_[role=img]]:text-[length:calc(var(--photo)*0.19)] row-start-1 ${side === "blue" ? "col-start-1 ml-[calc(var(--photo)*0.56)] justify-self-start" : "col-start-3 mr-[calc(var(--photo)*0.56)] justify-self-end"} ${greyed}`}
+				>
+					<ChampionPortrait
+						id={player.champion}
+						label={player.championName}
+						size="compact"
+					/>
+				</span>
+			</Tooltip>
+		),
 		// Stacked like the client's scoreboard; the track is there even without data.
 		<span
 			key="spells"
 			data-part="spells"
-			className={`col-start-2 row-start-1 flex flex-col gap-0.5 ${side === "blue" ? "ml-px items-start" : "mr-px items-end"}`}
+			className={`col-start-2 row-start-1 flex flex-col items-center gap-0.5 ${side === "blue" ? "ml-px" : "mr-px"}`}
 		>
 			{spells?.map((spell) => (
-				<SpellSlot key={spell.id} spell={spell} side={side} />
+				<SpellSlot key={spell.id} spell={spell} />
 			))}
 		</span>,
 		<Tooltip
@@ -251,22 +305,19 @@ function Player({
 			content={player.championName}
 			extra={vision === undefined ? undefined : <VisionScore value={vision} />}
 		>
-			<span data-part="name" className={nameAlign[side]}>
+			<span
+				data-part="name"
+				className={`${nameAlign[side]} px-2${line.items === undefined ? "" : " leading-none"}`}
+			>
 				<span className="inline-block max-w-full truncate text-left align-top font-bold text-(--side) text-[clamp(15px,1.05vw,23px)]">
 					{player.handle}
 				</span>
-				<span
-					aria-hidden="true"
-					className="flex min-w-0 items-center justify-center truncate text-[clamp(12px,0.8vw,17px)] text-muted"
-				>
-					<span className="truncate">{player.championName}</span>
-				</span>
-				{/* The vision score has its own line, so the champion's name shows whole (#1086). */}
+				{/* The champion is named by its badge and the tooltip, not again here (#1202 review); the vision score has its own line (#1086). */}
 				{inRow && (
 					<span
 						data-vision
 						aria-hidden="true"
-						className="inline-flex items-center justify-center gap-0.5 text-[clamp(12px,0.8vw,17px)] font-bold text-text tabular-nums"
+						className="flex items-center justify-center gap-0.5 text-[clamp(12px,0.8vw,17px)] font-bold text-text tabular-nums"
 					>
 						<StatIcon stat="vision" size={12} />
 						{vision}
@@ -275,6 +326,12 @@ function Player({
 				{inRow && (
 					<span className="sr-only">
 						{t("draft.match.faceToFace.vision", { value: vision })}
+					</span>
+				)}
+				{line.items !== undefined && (
+					// With the level column the name track is about 85 px at 1280x720: the six slots shrink to fit it (#1202).
+					<span className="mt-1 flex justify-center [--item-gap:1px] [--item-slot:clamp(12px,1.15vw,16px)]">
+						<ChampionItems items={line.items} />
 					</span>
 				)}
 				{dead && (
@@ -305,18 +362,26 @@ function Player({
  */
 function Figure({
 	bold = false,
+	tight = false,
 	children,
 }: {
 	bold?: boolean;
+	/** Without side padding: the level's two digits fill their narrow column (#1202). */
+	tight?: boolean;
 	children: ReactNode;
 }) {
 	return (
 		<td
-			className={`${statCellAlign} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""}`}
+			className={`${statCellAlign} text-(length:--stat-size) text-text ${bold ? "font-bold" : ""} ${tight ? "px-0!" : ""}`}
 		>
 			<span className="flex justify-center whitespace-nowrap">{children}</span>
 		</td>
 	);
+}
+
+/** The champion's level, in its own column beside K/D/A (#1202); empty in older logs. */
+function Level({ line }: { line: Line }) {
+	return <Figure tight>{line.level}</Figure>;
 }
 
 function Kda({ line }: { line: Line }) {
@@ -339,6 +404,7 @@ export function FaceToFaceRow({
 	names,
 	scale,
 	format,
+	showLevel,
 }: {
 	role: Role;
 	blue: Line;
@@ -354,13 +420,15 @@ export function FaceToFaceRow({
 	names: TeamNames;
 	scale: number;
 	format: Intl.NumberFormat;
+	/** Some player has a level: older logs have none, and no column (#1202). */
+	showLevel: boolean;
 }) {
 	const { t } = useTranslation();
 	return (
 		// Rows share the table's height, which fills the panel (#502, #876).
 		<tr className="[&>*]:py-0.5!">
 			<Player
-				id={blue.player}
+				line={blue}
 				player={lineup.get(blue.player)}
 				side="blue"
 				vision={vision?.get(blue.player)}
@@ -369,6 +437,7 @@ export function FaceToFaceRow({
 				spells={spells?.get(blue.player)}
 				ult={ults?.get(blue.player)}
 			/>
+			{showLevel && <Level line={blue} />}
 			<Kda line={blue} />
 			<Figure>{blue.cs}</Figure>
 			<Figure>{format.format(blue.gold)}</Figure>
@@ -385,8 +454,9 @@ export function FaceToFaceRow({
 			<Figure>{format.format(red.gold)}</Figure>
 			<Figure>{red.cs}</Figure>
 			<Kda line={red} />
+			{showLevel && <Level line={red} />}
 			<Player
-				id={red.player}
+				line={red}
 				player={lineup.get(red.player)}
 				side="red"
 				vision={vision?.get(red.player)}

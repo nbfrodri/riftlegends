@@ -2,6 +2,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { type Stat, StatIcon } from "../assets/stat-icon";
+import { ChampionItems, ChampionLevel } from "../match/champion-progress";
 import { ChampionPortrait } from "./champion-portrait";
 import { MultikillBadge, StealBadge } from "./result-badges";
 import { ResultCrest } from "./result-crest";
@@ -74,12 +75,15 @@ function ColumnLabel({ column }: { column: (typeof COLUMNS)[number] }) {
 			</Tooltip>
 		);
 	return (
-		<span className="flex items-center justify-center gap-0.5 leading-none">
+		// The text is what sits over the values' centre: the icon hangs to its left (#1370).
+		<span className="relative inline-block leading-none">
 			{column in statIcons && (
-				<StatIcon
-					stat={statIcons[column as keyof typeof statIcons]}
-					size={16}
-				/>
+				<span className="absolute top-1/2 right-full mr-0.5 flex -translate-y-1/2">
+					<StatIcon
+						stat={statIcons[column as keyof typeof statIcons]}
+						size={16}
+					/>
+				</span>
 			)}
 			{t(`draft.result.stats.${column}`)}
 		</span>
@@ -101,6 +105,9 @@ export function StatsTable({
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
+	const hasProgress = game.lines.some(
+		(line) => line.level !== undefined || line.items !== undefined,
+	);
 	const grouped = new Intl.NumberFormat(i18n.language);
 	const signed = new Intl.NumberFormat(i18n.language, {
 		signDisplay: "exceptZero",
@@ -129,11 +136,19 @@ export function StatsTable({
 							<th
 								key={column}
 								scope="col"
-								className="px-1.5 py-1 text-center align-middle font-normal text-muted"
+								className={`${column in statIcons ? "px-3" : "px-1.5"} py-1 text-center align-middle font-normal text-muted`}
 							>
 								<ColumnLabel column={column} />
 							</th>
 						))}
+						{hasProgress && (
+							<th
+								scope="col"
+								className="px-1.5 py-1 text-center align-middle font-normal text-muted"
+							>
+								{t("draft.result.stats.progress")}
+							</th>
+						)}
 					</tr>
 					{game.lines
 						.filter((line) => line.side === side)
@@ -203,6 +218,20 @@ export function StatsTable({
 								<td className="px-1.5 py-1 text-center font-bold">
 									{line.rating}
 								</td>
+								{hasProgress && (
+									<td className="px-1.5 py-1">
+										<span className="grid grid-cols-[2rem_auto] items-center justify-center gap-2">
+											<span className="text-center">
+												{line.level !== undefined && (
+													<ChampionLevel level={line.level} />
+												)}
+											</span>
+											{line.items !== undefined && (
+												<ChampionItems items={line.items} />
+											)}
+										</span>
+									</td>
+								)}
 							</tr>
 						))}
 				</tbody>
