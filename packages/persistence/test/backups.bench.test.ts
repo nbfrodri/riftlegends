@@ -2,7 +2,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import type { Session } from "@rift-legends/core";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { type CareerFile, careerLibrary, persistCommand } from "../index";
 import { add, emit, firstCareer, label, type Toy, tempDir, toy } from "./toy";
 
@@ -63,21 +63,37 @@ test.skipIf(!process.env.RIFT_BENCH)(
 
 		// The command that reaches February starts the copy; the next ones
 		// come while it runs.
+		const rss = process.memoryUsage().rss;
+		const started = performance.now();
 		session = timed(store, session, "2026-02-01").next;
 		let copying = true;
 		const copied = store.backedUp().then(() => {
 			copying = false;
 		});
-		const during: number[] = [];
-		const rss = process.memoryUsage().rss;
+		// Send the first save immediately to include any wait for the pin.
+		let pinWait = 0;
+		const waitForPin = Atomics.wait;
+		const firstAfterCrossing = (() => {
+			using _spy = vi.spyOn(Atomics, "wait").mockImplementation((...args) => {
+				const started = performance.now();
+				try {
+					return waitForPin(...args);
+				} finally {
+					pinWait += performance.now() - started;
+				}
+			});
+			return timed(store, session, "2026-02-02");
+		})();
+		session = firstAfterCrossing.next;
+		const during = [firstAfterCrossing.ms];
 		let peak = rss;
-		const started = performance.now();
 		while (copying) {
+			peak = Math.max(peak, process.memoryUsage().rss);
+			await wait(5);
+			if (!copying) break;
 			const { next, ms } = timed(store, session, "2026-02-02");
 			session = next;
 			during.push(ms);
-			peak = Math.max(peak, process.memoryUsage().rss);
-			await wait(5);
 		}
 		await copied;
 		const copyMs = performance.now() - started;
@@ -87,6 +103,8 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		const worst = Math.max(...during);
 		console.log(
 			`copy: ${copyMs.toFixed(0)} ms; command alone ${base.toFixed(1)} ms, ` +
+				`first save after crossing ${firstAfterCrossing.ms.toFixed(1)} ms ` +
+				`(pin wait ${pinWait.toFixed(1)} ms), ` +
 				`worst during the copy ${worst.toFixed(1)} ms over ${during.length}; ` +
 				`memory +${((peak - rss) / 1024 / 1024).toFixed(0)} MB`,
 		);
