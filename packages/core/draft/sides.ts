@@ -34,6 +34,10 @@ export const sideOptions = (state: SeriesState): SideChoice[] => {
 export const drawPriority = (config: SeriesConfig) =>
 	pick(createRng(deriveSeed(config.seed, SCOPES.draft, 0)), config.teams);
 
+/** Why the team choosing first in this game has the priority (#1297). */
+export const priorityReason = (config: SeriesConfig, state: SeriesState) =>
+	state.game === 1 ? (config.priorityBy ?? "draw") : "loss";
+
 /** The seed of the AI's side choice: one per game and choice. */
 export const sideSeed = (config: SeriesConfig, state: SeriesState) =>
 	deriveSeed(config.seed, SCOPES.side, state.game, state.choices.length);
@@ -69,7 +73,7 @@ export const chooseSide = (
 		});
 	}
 	const [priority] = state.choices;
-	const by = priority ? "rest" : state.game === 1 ? "draw" : "loss";
+	const by = priority ? "rest" : priorityReason(config, state);
 	const choices = [...state.choices, { team, choice }];
 	const chosen = {
 		type: "side.chosen",
