@@ -32,6 +32,18 @@ export async function seedNextSeries(app: ElectronApplication, seed: number) {
 	}, seed);
 }
 
+/**
+ * The user's options on «Lado y orden». The group is named because the
+ * radio groups of the screen before (the setup) are still there for a moment
+ * after «Empezar serie»; an unnamed one could check them instead (#1479).
+ */
+export const sideChoices = (page: Page) =>
+	page.getByRole("radiogroup", { name: /^Elección de / }).getByRole("radio");
+
+/** Takes the user's last side option once it is the user's turn to choose. */
+export const chooseLastSide = (page: Page) =>
+	sideChoices(page).last().check({ force: true });
+
 export const playQuickDraftBo5 = (
 	app: ElectronApplication,
 	page: Page,
@@ -56,7 +68,7 @@ export async function playQuickDraft(
 		page.getByRole("heading", { level: 1, name, exact: true });
 	const button = (name: string) =>
 		page.getByRole("button", { name, exact: true });
-	const choices = page.getByRole("radiogroup").getByRole("radio");
+	const choices = sideChoices(page);
 	const draft = heading("Draft");
 
 	await button("Draft rápido").click();
@@ -88,7 +100,7 @@ export async function playQuickDraft(
 				).toHaveCount(2);
 			await capture?.("side-locked");
 		}
-		await choices.last().check({ force: true });
+		await chooseLastSide(page);
 		await button("Confirmar decisión").click();
 		await expect(button("Ir al draft")).toBeVisible();
 		const decisions = page

@@ -117,6 +117,9 @@ try {
 				}),
 			);
 			console.log(`${result.games} games`, result.counts);
+			// Timeline sides out of role order (re-mapped by CS) or that CS
+			// could not place (their player detail is left out).
+			console.log("Timeline sides by CS", result.oddities);
 		} else if (positionals[0] === "summoners") {
 			const season = await snapshotSeason(outputDir);
 			const through = values.through ?? new Date().toISOString().slice(0, 10);

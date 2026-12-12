@@ -60,6 +60,8 @@ const gameTeam = z.strictObject({
 	side: z.enum(["blue", "red"]),
 	picks: z.array(champion.nullable()).max(5),
 	bans: z.array(champion.nullable()).max(5),
+	/** Dragons the side took (`Team1Dragons`, `Team2Dragons`; plan 42). */
+	dragons: stat,
 });
 const line = z.strictObject({
 	player: text,

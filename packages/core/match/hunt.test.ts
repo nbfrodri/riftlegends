@@ -3,25 +3,25 @@ import { describe, expect, it } from "vitest";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { HUNT_CONTEST, huntChance } from "./contests/hunt";
+import { sampleGames } from "./fixtures/sample-games";
 import { matchSetup } from "./fixtures/setup";
-import { MATCH_CONTESTS, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
 import { applyEvents, createMatch, type MatchState, other } from "./state";
 
 // Plan 45, E2 (#1396): hunts (`kill`), single pick-offs from 14:00.
 
-const games = lazy(() =>
-	Array.from({ length: 200 }, (_, seed) =>
-		playMatch(matchSetup({ seed }), MATCH_CONTESTS),
-	),
-);
+const sample = sampleGames(200);
+const { games } = sample;
 const hunts = lazy(() =>
 	games().flatMap(({ events }) => events.filter((e) => e.kind === "kill")),
 );
 
-it("plays the sample games", () => {
-	expect(games()).toHaveLength(200);
-});
+it.each(sample.parts)(
+	"plays the sample games from seed $from to $to",
+	({ from, to, games }) => {
+		expect(games()).toHaveLength(to - from);
+	},
+);
 
 describe("V12 · hunts", () => {
 	it("come only from 14:00, with one death, in the victim's zone", () => {

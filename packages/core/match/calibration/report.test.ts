@@ -61,6 +61,22 @@ describe("formatPaceReport", () => {
 			expect(text, part).toContain(part);
 	});
 
+	it("counts the pentakills by role for K18 across blocks (#1378)", () => {
+		const streak = (role: string, count: number) => ({ role, count });
+		const games = small().map((g, i) => ({
+			...g,
+			streaks: [
+				streak(i < 3 ? "bot" : "support", 5),
+				streak("mid", 4),
+				...(i === 0 ? [streak("top", 5)] : []),
+			],
+		})) as Parameters<typeof formatPaceReport>[1];
+		const text = formatPaceReport("control", games);
+		expect(text).toContain(
+			"### K18 pentakills by role (counts)\n\n| Pentakills | By the ADC | By the support |\n| --- | --- | --- |\n| 7 | 3 | 3 |",
+		);
+	});
+
 	it("is the same text for the same seeds", () => {
 		expect(formatPaceReport("control", small())).toBe(
 			formatPaceReport("control", sample(6, 0, "control")),
