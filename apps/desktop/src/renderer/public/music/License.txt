@@ -26,3 +26,27 @@ evened out (-23 LUFS). Nothing else was changed.
    Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
    Source: https://opengameart.org/content/menu-loops
    File: menu-loops-euro.ogg (menuLoops_euro from the pack)
+
+5. Space City
+   Author: MintoDog
+   Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+   Source: https://opengameart.org/content/space-city
+   File: space-city.ogg
+
+6. Hyperton
+   Author: Sudocolon
+   Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+   Source: https://opengameart.org/content/hyperton
+   File: hyperton.ogg
+
+7. Synth Wave
+   Author: Pro Sensory
+   Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+   Source: https://opengameart.org/content/synth-wave
+   File: synth-wave.ogg
+
+8. Retroracing Menu (Synthwave)
+   Author: Bogart VGM (https://www.facebook.com/BogartVGM/)
+   Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+   Source: https://opengameart.org/content/retroracing-menu-synthwave
+   File: retroracing-menu.ogg
