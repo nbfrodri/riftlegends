@@ -12,6 +12,7 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
 | `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
+| `toolchain-update.mjs` | Sube Node y pnpm en `mise.toml` y `package.json` a las versiones que recibe, solo dentro de su versión mayor. Lo usa el workflow semanal [`toolchain-update.yml`](../.github/workflows/toolchain-update.yml), que abre o actualiza un PR en `chore/toolchain-update` y lanza su CI con `workflow_dispatch`. |
 
 ## Calibración de la simulación
 
