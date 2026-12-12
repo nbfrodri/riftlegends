@@ -715,7 +715,7 @@
 	"draft.match.cause.composure": "composure",
 	"draft.match.cause.momentum": "momentum",
 	"draft.match.cause.resilience": "resilience",
-	"draft.match.cause.diver": "the extra player diving",
+	"draft.match.cause.diver": "the extra player in the dive",
 	"draft.match.cause.numbers": "the players alive",
 	"draft.match.cause.turret": "the standing tower",
 	"draft.result.cause.diver": "diving with an extra player",
