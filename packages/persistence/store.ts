@@ -19,7 +19,6 @@ import {
 	SCHEMA_V1,
 	schemaVersionOf,
 } from "./schema";
-import { copyPaced } from "./snapshot";
 
 /** The last applied command, kept to answer a retry after reopening. */
 type LastCommand = NonNullable<Session<unknown>["last"]>;
@@ -73,13 +72,6 @@ export interface CareerStore {
 	playerStats(players: readonly string[]): Projections["players"];
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
-	/**
-	 * Writes a consistent copy of the career to `path`: a snapshot taken off
-	 * the core's thread, written a part at a time, so the commands that come
-	 * meanwhile do not wait for it (plan 28, V2; #1200). It finishes even if
-	 * the store closes.
-	 */
-	copy(path: string): Promise<void>;
 	close(): void;
 }
 
@@ -292,12 +284,6 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 	playerStats: (players) => readPlayerStats(db, players),
 	trajectoryRows: () => readTrajectoryRows(db),
-	// Async, so a career with no file rejects like any other failed copy.
-	copy: async (path) => {
-		const career = db.location();
-		if (career === null) throw new Error("The career has no file to copy");
-		await copyPaced(career, path);
-	},
 	close: () => close(db),
 });
 

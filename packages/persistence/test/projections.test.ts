@@ -5,7 +5,7 @@ import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { careerCore, playToTheEnd } from "../../core/career/career.fixtures";
 import { type CommandRecord, createCareer, openCareer } from "../index";
-import { content, meta, peek, storedFacts, tempDir } from "./toy";
+import { content, meta, peek, snapshotTo, storedFacts, tempDir } from "./toy";
 
 // Plan 13, R1 and R2 (#731) with a real SQLite file: the projections that
 // each save adds to are the ones a fold of every fact gives, after any
@@ -181,9 +181,7 @@ describe("projections of a copy of the career (#859)", () => {
 	it("are in the copy, the same as in the career", async () => {
 		const path = save(file(), [100]);
 		const copy = file();
-		const store = openCareer(path);
-		await store.copy(copy);
-		store.close();
+		await snapshotTo(path, copy);
 		expect(peek(copy, projectionTables)).toEqual(peek(path, projectionTables));
 		expect(projections(copy)).toEqual(folded());
 	});

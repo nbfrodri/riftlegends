@@ -368,7 +368,7 @@ Presupuestos que comprueba `season-size.bench`:
 | Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
 | Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) y 44 ms en WAL el 03-12 (#845) |
 
-**Copia mensual (V2 del plan 28, `backups.bench`, #1200).** Con `backup()`, el peor comando durante la copia de 64 MB iba de 470 a 650 ms más lento en el runner de `bench.yml` (límite 100 ms): el `fsync` del comando esperaba a que el disco escribiera la copia. Con la instantánea del worker escrita en partes de 1 MB sincronizadas, 5 ejecuciones del 10-12 dieron 3,7, 6,0, 6,1, 63 y 114 ms; la de 114 ms coincidió con un disco tan lento que guardar sin copia tenía un p95 de 190 ms. Memoria extra mientras dura la copia: 143 MB con 64 MB de carrera (unas 2 veces el fichero). En el mismo runner, guardar varía de una ejecución a otra (p95 de 22 a 98 ms) sin copia de por medio: depende de su disco.
+**Copia mensual (V2 del plan 28, `backups.bench`, #1200).** Con `backup()`, el peor comando durante la copia de 64 MB iba de 470 a 650 ms más lento en el runner de `bench.yml` (límite 100 ms): el `fsync` del comando esperaba a que el disco escribiera la copia. Con la instantánea del worker escrita en partes de 1 MB sincronizadas, 5 ejecuciones del 10-12 dieron 3,7, 6,0, 6,1, 63 y 114 ms. La de 114 ms coincidió con un disco en el que guardar sin copia tenía un p95 de 190 ms. En #1470, una copia de unos 66 MB en `/dev/shm` añadió 142 MB de memoria, unas dos veces el tamaño del fichero.
 
 ### Crecimiento en varias temporadas (#982)
 
