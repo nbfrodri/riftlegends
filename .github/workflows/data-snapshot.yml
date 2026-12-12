@@ -111,7 +111,7 @@ jobs:
           commit-message: "chore(data): refresh the real data snapshot"
           title: "chore(data): actualizar el snapshot de datos reales"
           body-path: ${{ runner.temp }}/snapshot-pr.md
-      # A PR created with github.token needs an explicit CI run (#1071).
+      # A PR created with github.token needs an explicit CI run for verify and verify-windows (#1071).
       - name: Run CI on the pull request
         if: steps.pr.outputs.pull-request-operation != 'closed' && steps.pr.outputs.pull-request-head-sha != ''
         run: |
