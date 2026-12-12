@@ -56,6 +56,7 @@ const locales = ["en", "es"] as const;
 const minimapGeneration = 2;
 
 interface VerifiedCatalog {
+	damaged: Set<string>;
 	catalog: ChampionCatalog;
 	/** False for a cache made before champion tiles (#367). */
 	tiles: boolean;
@@ -123,11 +124,20 @@ async function verifyCatalog(
 	const images = manifest.images !== false;
 	if (images && required.some(({ path }) => !Object.hasOwn(digests, path)))
 		return undefined;
+	const mandatory = new Set([
+		...locales.map(catalogPath),
+		...required.map(({ path }) => path),
+	]);
+	const damaged = new Set<string>();
 	for (const path of Object.keys(digests)) {
 		const limit = limits.get(path);
-		if (!limit || !(await verifyFile(path, limit))) return undefined;
+		if (!limit) return undefined;
+		if (await verifyFile(path, limit)) continue;
+		if (mandatory.has(path)) return undefined;
+		damaged.add(path);
 	}
 	return {
+		damaged,
 		catalog,
 		tiles: manifest.tiles === true,
 		splashes: manifest.splashes === true,
@@ -152,6 +162,9 @@ export async function activeCatalog(root: string) {
 		);
 		if (!version) return undefined;
 		const verified = await verifyCatalog(join(root, version), version);
+		// Keep the manifest entry for repair, but never serve damaged bytes.
+		for (const path of verified?.damaged ?? [])
+			await rm(await cachePath(join(root, version), path), { force: true });
 		return verified && { version, ...verified };
 	} catch {
 		// The active cache can be absent, unreadable, or damaged on disk.
@@ -198,6 +211,56 @@ async function removeAllBut(folder: string, keep: readonly string[]) {
 			await rm(join(folder, entry), { recursive: true, force: true });
 }
 
+async function repairOptional(
+	target: string,
+	version: string,
+	existing: VerifiedCatalog,
+	transport: AssetTransport,
+	upscale: MinimapUpscale,
+) {
+	const { damaged } = existing;
+	const path = await cachePath(target, "manifest.json");
+	const manifest = await readJson(path, manifestLimit);
+	if (!isRecord(manifest) || !isRecord(manifest.files))
+		throw new Error("Invalid manifest");
+	for (const champion of existing.catalog) {
+		const wanted = [
+			[tilePath(champion), tileFile],
+			[splashPath(champion), splashFile],
+			[ultPath(champion), ultFile],
+		] as const;
+		const missing = wanted.filter(([path]) => damaged.has(path));
+		if (!missing.length) continue;
+		const data = championDataFile(version, champion);
+		await downloadFile(target, data, transport);
+		const json = await readJson(
+			await cachePath(target, data.path),
+			maxChampionDataBytes,
+		);
+		for (const [path, makeFile] of missing) {
+			const file = makeFile(version, champion, json);
+			if (!file) throw new Error("Missing champion art source");
+			manifest.files[path] = await downloadFile(target, file, transport);
+		}
+	}
+	const maps = minimapFiles(version).filter(({ path }) => damaged.has(path));
+	if (maps.length) {
+		const repaired = await downloadMinimaps(
+			target,
+			version,
+			transport,
+			upscale,
+			undefined,
+			maps,
+		);
+		if (Object.keys(repaired).length !== maps.length)
+			throw new Error("Missing minimap");
+		Object.assign(manifest.files, repaired);
+	}
+	await writeJson(path, manifest);
+	await syncDirectory(target);
+}
+
 export async function prepareVersion(
 	root: string,
 	version: string,
@@ -208,6 +271,8 @@ export async function prepareVersion(
 	const target = join(root, version);
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
 	if (existing?.tiles && existing.splashes) {
+		if (existing.damaged.size)
+			await repairOptional(target, version, existing, transport, upscale);
 		if (!existing.minimap)
 			await addMinimap(target, version, transport, upscale, progress);
 		if (!existing.ults)

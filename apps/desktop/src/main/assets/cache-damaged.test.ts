@@ -1,0 +1,60 @@
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+import { createAssetCache } from "./cache";
+import {
+	championData,
+	networkError,
+	splash,
+	tile,
+	ultimate,
+	useCacheFixture,
+	versions,
+} from "./cache-test-kit";
+import { minimapFiles } from "./catalog";
+
+describe("optional catalog file recovery", () => {
+	const t = useCacheFixture();
+	const files = [
+		["tiles/Ahri.jpg", tile],
+		["splashes/Ahri.jpg", splash],
+		["ults/Ahri.png", ultimate],
+		["map/summoners-rift.png", minimapFiles("16.23")[0]?.file.url.pathname],
+	] as const;
+	const create = () =>
+		createAssetCache(t.profile, { transport: t.transport, sounds: [] });
+
+	for (const [path, remote] of files) {
+		it.each(["damaged", "missing"])(
+			`opens offline and repairs only the %s ${path}`,
+			async (damage) => {
+				await create().sync();
+				const local = t.source(t.version, path);
+				const original = await readFile(local);
+				if (damage === "missing") await rm(local);
+				else await writeFile(local, "damaged");
+				t.override = async () => {
+					throw networkError("ENETUNREACH");
+				};
+				const cache = create();
+				expect(await cache.sync(true)).toEqual({
+					state: "ready",
+					version: t.version,
+					incomplete: true,
+				});
+				expect(cache.getChampions()?.length).toBeGreaterThan(0);
+				t.override = undefined;
+				t.requests = [];
+				expect(await cache.sync()).toEqual({
+					state: "ready",
+					version: t.version,
+				});
+				expect(
+					t.requests
+						.map(({ url }) => url.pathname)
+						.filter((p) => p !== versions && p !== championData),
+				).toEqual([remote]);
+				expect(await readFile(local)).toEqual(original);
+			},
+		);
+	}
+});

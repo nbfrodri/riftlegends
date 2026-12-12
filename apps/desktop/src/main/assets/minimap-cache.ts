@@ -40,10 +40,11 @@ export async function downloadMinimaps(
 	upscale: MinimapUpscale,
 	/** Called after each minimap, downloaded and enlarged or skipped. */
 	done: () => void = () => {},
+	maps = minimapFiles(version),
 ): Promise<Record<string, Digest>> {
 	const files: Record<string, Digest> = {};
 	try {
-		for (const { path, file } of minimapFiles(version)) {
+		for (const { path, file } of maps) {
 			try {
 				await downloadFile(root, file, transport);
 			} catch (error) {

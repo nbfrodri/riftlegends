@@ -120,20 +120,6 @@ describe("main asset cache tiles", () => {
 		);
 	});
 
-	it.each(["deleted", "changed"])(
-		"A3 rejects an active cache whose tile was %s",
-		async (mode) => {
-			await create().sync();
-			const file = source(t.version, "tiles", "Ahri.jpg");
-			if (mode === "deleted") await rm(file);
-			else await writeFile(file, Buffer.alloc(jpeg.length));
-			t.override = async () => {
-				throw networkError("ENETUNREACH");
-			};
-			expect(await create().sync()).toEqual({ state: "missing" });
-		},
-	);
-
 	it("A3 refreshes an active cache made before tiles, and keeps it offline", async () => {
 		await create().sync();
 		const manifestPath = source(t.version, "manifest.json");
