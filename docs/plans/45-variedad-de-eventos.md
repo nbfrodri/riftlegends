@@ -426,6 +426,8 @@ Medida local (pool real, semillas 0–999, `SIM_VERSION` 48 → paso E3):
 | Pokes / tomados por quien asedia | — | 39 % / 60,2 % | 30,0 % / 61,1 % |
 | K16 ventaja del ganador a 30–34 min, P50 / P90 | — | 11.490 / 19.212 | ≤ 13.000 / ≤ 20.000 |
 
+**K16 P90 del pool real vuelve a `holds` (decisión del usuario, 12-12):** con E3 la ventaja P90 del ganador queda bajo 20.000 en las 4.000 partidas del test, así que deja de ser fallo esperado y el tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 20 a 19.
+
 K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por tramo queda solo en el informe, sin banda (decisión del usuario, 11-12):** con ±5 por tramo falla el 20–25 (+6,4), porque las torres del sim caen antes que las pro entre el 15 y el 25 y sus placas caen con ellas. Hay menos asedios que en el pro por lo mismo, y porque las placas de la línea dejan muchas torres exteriores con una sola antes del 14:00.
 
 **Ganks variables (E1).** Cada minuto del 3 al 14, el flujo 49 decide si hay gank y en qué línea, con una probabilidad base que da la media pro de E0 y se mueve con Escaramuzas y Presión de línea del jungla y el ritmo del plan. Si hay gank, su disputa tira de su flujo de siempre (4).

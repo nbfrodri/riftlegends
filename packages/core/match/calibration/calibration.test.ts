@@ -1390,22 +1390,15 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
-			// The P90 of the real pool sits at the limit: 19,997 on main at sim
-			// version 38 and out in the other two blocks of 4,000 seeds; the
-			// crossings of #351 move which game lands on it (20,122). Expected to
-			// fail on the real pool, approved by the user (09-12), until #1192.
-			// Since #1227 the real-champions pool goes over too (20,393 and
-			// 20,209 in two of three blocks): expected to fail until #1390,
-			// approved by the user (10-12).
+			// The real pool's P90 holds again since #1397 (user, 12-12). Since
+			// #1227 the real-champions pool goes over (20,393 and 20,209 in two
+			// of three blocks): expected to fail until #1390, approved by the
+			// user (10-12).
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
-				pool === "real"
-					? "misses"
-					: pool === "real-champions"
-						? "misses"
-						: "holds",
+				pool === "real-champions" ? "misses" : "holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",

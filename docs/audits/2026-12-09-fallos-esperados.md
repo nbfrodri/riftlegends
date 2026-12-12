@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 20** (de 19 a 20 con #1395, #1396, #1465 y #1467: 6 sitios nuevos para 9 fallos, en #1255, #1471, #1472 y #1473, aprobados por el usuario el 11-12; las 5 bandas que vuelven a pasar, 3 de #540, #1402 y #1403, vuelven a `holds`, como pide el inventario)
+**Tope: 19** (de 20 a 19 con #1397: el P90 de la ventaja del ganador vuelve a pasar en el pool real y vuelve a `holds`, aprobado por el usuario el 12-12)
 
 ## Qué cuenta
 
@@ -27,7 +27,6 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | --- | --- | --- | --- |
 | `packages/core/match/calibration/calibration.test.ts` | #911 | 1 | K35, partidas con alma: desde #1197 los dragones salen al ritmo pro, pero se reparten más que en el pro y menos partidas llegan al alma (aprobado por el usuario el 09-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1254 | 2 | K35, primer barón P50 y P90 |
-| `packages/core/match/calibration/calibration.test.ts` | #1192 | 1 | P90 de la ventaja del ganador, pool real: 19.997 frente al límite de 20.000 |
 | `packages/core/match/calibration/calibration.test.ts` | #1390 | 1 | P90 de la ventaja del ganador, pool de campeones reales: desde #1227, 20.393 y 20.209 en dos de tres bloques (aprobado por el usuario el 10-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1389 | 1 | K42, media de CS por minuto de la jungla: desde #1227 el jungla muere como en el pro y pierde los campamentos de esos minutos, un 5,2–5,4 % bajo el pro (aprobado por el usuario el 10-12). Desde #1465 solo falla en el pool real |
 | `packages/core/match/calibration/calibration.test.ts` | #1255 | 2 | K6, top del pool control: todos los campeones son carry y su cuota de bajas sube al 23,8 % (media). Desde #1396 y #1467 su P10 de bajas pasa, y fallan su P90 de bajas y su P10 de participación (el mismo sitio) y K8, la diferencia entre roles, 5,47 (aprobado por el usuario el 11-12) |
