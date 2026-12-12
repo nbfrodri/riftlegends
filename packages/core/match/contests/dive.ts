@@ -29,7 +29,10 @@ const INNER = 2;
  * over many seeds. A balance constant.
  */
 const TURRET_POINTS = 3_800_000;
-/** What the diver brings: a whole lane of players more, as `numbers` counts it. */
+/**
+ * What the diver brings: a whole lane of players more, worth what `numbers`
+ * gives a player up, under its own cause (`numbers` is for players down, #529).
+ */
 const DIVER_POINTS = playerPoints("lane", 10_000);
 
 const { rate, outcomes } = plays.dives;
@@ -73,7 +76,7 @@ function diveEdge(
 		state,
 		"lane",
 		{
-			[attacker]: [{ key: "numbers", points: DIVER_POINTS }],
+			[attacker]: [{ key: "diver", points: DIVER_POINTS }],
 			[other(attacker)]: [{ key: "turret", points: TURRET_POINTS }],
 		},
 		lane,

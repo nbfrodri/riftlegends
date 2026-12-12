@@ -13,6 +13,7 @@ export const MATCH_CAUSE_KEYS = [
 	"communication",
 	"composure",
 	"damage",
+	"diver",
 	"dragons",
 	"elder",
 	"exhaust",
