@@ -113,7 +113,10 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 
 test("an error keeps only the disk's reason (#1364), never its details", async () => {
 	const mainFrame = {};
-	const handlers = new Map<string, (event: { senderFrame: unknown }) => unknown>();
+	const handlers = new Map<
+		string,
+		(event: { senderFrame: unknown }) => unknown
+	>();
 	const status = {
 		state: "error" as const,
 		reason: "ENOSPC: no space left on device, open '/home/me/assets/x.part'",
@@ -129,8 +132,10 @@ test("an error keeps only the disk's reason (#1364), never its details", async (
 	registerAssetIpc(
 		{ webContents: { mainFrame, send: vi.fn() }, once: vi.fn() } as never,
 		{
-			handle: (channel: string, handler: NonNullable<ReturnType<typeof handlers.get>>) =>
-				handlers.set(channel, handler),
+			handle: (
+				channel: string,
+				handler: NonNullable<ReturnType<typeof handlers.get>>,
+			) => handlers.set(channel, handler),
 			removeHandler: vi.fn(),
 		} as never,
 		cache as never,
