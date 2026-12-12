@@ -89,9 +89,13 @@ export interface AssetProgress {
 	readonly incomplete?: boolean;
 }
 
+/** Why the disk refused a download (#1364): it is full or cannot be written. */
+export type AssetDiskFailure = "disk-full" | "read-only";
+
 export type AssetStatus =
 	| { state: "missing" }
 	| { state: "syncing"; progress: AssetProgress }
 	/** `incomplete`: usable, but some official assets are missing (offline). */
 	| { state: "ready"; version: string; incomplete?: true }
-	| { state: "error" };
+	/** `disk`: the disk was to blame, not the network. */
+	| { state: "error"; disk?: AssetDiskFailure };

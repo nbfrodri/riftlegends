@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { AssetProgress, ChampionCatalog } from "@rift-legends/contracts";
 import { type CacheStatus, synchronizeCatalog } from "./catalog-sync";
+import { diskFailure } from "./disk";
 import { emptyFolder, folderSize } from "./disk-usage";
 import { type MinimapUpscale, upscaleHere } from "./minimap-cache";
 import {
@@ -14,6 +15,16 @@ import { type AssetTransport, httpsTransport } from "./transport";
 
 const reasonOf = (error: unknown, fallback: string) =>
 	error instanceof Error ? error.message : fallback;
+
+/** A failed sync; the disk's reason, if it was to blame, is public (#1364). */
+function syncFailed(error: unknown): CacheStatus {
+	const disk = diskFailure(error);
+	return {
+		state: "error",
+		reason: reasonOf(error, "Asset synchronization failed"),
+		...(disk && { disk }),
+	};
+}
 
 export function createAssetCache(
 	userData: string,
@@ -79,6 +90,7 @@ export function createAssetCache(
 					? { state: "ready", version: kept.version, incomplete: true }
 					: { state: "missing" };
 			})()
+				// Its disk reason would read as a failed download: it is not public.
 				.catch(
 					(error): CacheStatus => ({
 						state: "error",
@@ -114,15 +126,7 @@ export function createAssetCache(
 					onOffline: () => {
 						offline = true;
 					},
-				}).catch(
-					(error): CacheStatus => ({
-						state: "error",
-						reason:
-							error instanceof Error
-								? error.message
-								: "Asset synchronization failed",
-					}),
-				);
+				}).catch(syncFailed);
 				if (result.state !== "ready") return result;
 				// The official sounds are part of the cache (#555); the other
 				// optional assets (logos, photos) are best effort and never wait.

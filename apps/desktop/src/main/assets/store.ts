@@ -1,5 +1,5 @@
 import { readdir, rename, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
 	type ChampionCatalog,
 	championUltimatesFileSchema,
@@ -60,6 +60,7 @@ const locales = ["en", "es"] as const;
 const minimapGeneration = 2;
 
 interface VerifiedCatalog {
+	damaged: Set<string>;
 	catalog: ChampionCatalog;
 	/** False for a cache made before champion tiles (#367). */
 	tiles: boolean;
@@ -148,12 +149,21 @@ async function verifyCatalog(
 	const images = manifest.images !== false;
 	if (images && required.some(({ path }) => !Object.hasOwn(digests, path)))
 		return undefined;
+	const mandatory = new Set([
+		...locales.map(catalogPath),
+		...required.map(({ path }) => path),
+	]);
+	const damaged = new Set<string>();
 	for (const path of Object.keys(digests)) {
 		if (path === ultimateNamesPath) continue;
 		const limit = limits.get(path);
-		if (!limit || !(await verifyFile(path, limit))) return undefined;
+		if (!limit) return undefined;
+		if (await verifyFile(path, limit)) continue;
+		if (mandatory.has(path)) return undefined;
+		damaged.add(path);
 	}
 	return {
+		damaged,
 		catalog,
 		tiles: manifest.tiles === true,
 		splashes: manifest.splashes === true,
@@ -163,23 +173,33 @@ async function verifyCatalog(
 	};
 }
 
-export async function readActiveVersion(
-	pointer: string,
-): Promise<string | undefined> {
+export async function readActiveLocation(pointer: string) {
 	const current = await readJson(pointer, 256);
-	return isRecord(current) && isVersion(current.version)
-		? current.version
-		: undefined;
+	if (!isRecord(current) || !isVersion(current.version)) return undefined;
+	const version = current.version;
+	const installed = await statIfPresent(join(dirname(pointer), version));
+	const folder = installed ? version : `${version}.previous`;
+	if (
+		!(
+			installed ?? (await statIfPresent(join(dirname(pointer), folder)))
+		)?.isDirectory()
+	)
+		return undefined;
+	return { version, folder };
 }
 
 export async function activeCatalog(root: string) {
 	try {
-		const version = await readActiveVersion(
+		const location = await readActiveLocation(
 			await cachePath(root, "current.json"),
 		);
-		if (!version) return undefined;
-		const verified = await verifyCatalog(join(root, version), version);
-		return verified && { version, ...verified };
+		if (!location) return undefined;
+		const { version, folder } = location;
+		const verified = await verifyCatalog(join(root, folder), version);
+		// Keep the manifest entry for repair, but never serve damaged bytes.
+		for (const path of verified?.damaged ?? [])
+			await rm(await cachePath(join(root, folder), path), { force: true });
+		return verified && { version, folder, ...verified };
 	} catch {
 		// The active cache can be absent, unreadable, or damaged on disk.
 		return undefined;
@@ -195,8 +215,8 @@ export async function activeCatalog(root: string) {
 export async function keepCatalogOnly(root: string) {
 	const active = await activeCatalog(root);
 	if (!active) return undefined;
-	const { version, catalog } = active;
-	const target = join(root, version);
+	const { version, catalog, folder } = active;
+	const target = join(root, folder);
 	const manifestPath = await cachePath(target, "manifest.json");
 	const manifest = await readJson(manifestPath, manifestLimit);
 	if (!isRecord(manifest) || !isRecord(manifest.files)) return undefined;
@@ -220,7 +240,7 @@ export async function keepCatalogOnly(root: string) {
 		...locales.map((l) => `${l}.json`),
 		"ultimates.json",
 	]);
-	await removeAllBut(root, [version, "current.json"]);
+	await removeAllBut(root, [folder, "current.json"]);
 	return { version, catalog };
 }
 
@@ -228,6 +248,74 @@ async function removeAllBut(folder: string, keep: readonly string[]) {
 	for (const entry of await readdir(folder))
 		if (!keep.includes(entry))
 			await rm(join(folder, entry), { recursive: true, force: true });
+}
+
+/**
+ * Downloads again the optional files of the active version that failed
+ * verification (#1360), with the rules of a first download: one the server no
+ * longer has (404) leaves the manifest; any other failure is thrown before the
+ * manifest changes, so the next sync tries again.
+ */
+async function repairOptional(
+	target: string,
+	version: string,
+	{ catalog, damaged }: VerifiedCatalog,
+	transport: AssetTransport,
+	upscale: MinimapUpscale,
+) {
+	const path = await cachePath(target, "manifest.json");
+	const manifest = await readJson(path, manifestLimit);
+	if (!isRecord(manifest) || !isRecord(manifest.files))
+		throw new Error("Invalid manifest");
+	const files = Object.fromEntries(
+		Object.entries(manifest.files).filter(([file]) => !damaged.has(file)),
+	);
+	try {
+		for (const champion of catalog) {
+			const art = (
+				[
+					[tilePath(champion), tileFile],
+					[splashPath(champion), splashFile],
+					[ultPath(champion), ultFile],
+				] as const
+			).filter(([file]) => damaged.has(file));
+			if (!art.length) continue;
+			const data = championDataFile(version, champion);
+			const json =
+				(await downloadFile(target, data, transport).catch(missing)) &&
+				(await readJson(
+					await cachePath(target, data.path),
+					maxChampionDataBytes,
+				));
+			for (const [file, artFile] of art) {
+				const source = artFile(version, champion, json);
+				// The R icon is lenient, as when it is first downloaded (#1183).
+				const digest =
+					file === ultPath(champion)
+						? await downloadOptional(target, source, transport)
+						: source &&
+							(await downloadFile(target, source, transport).catch(missing));
+				if (digest) files[file] = digest;
+			}
+		}
+		const maps = minimapFiles(version).filter(({ path }) => damaged.has(path));
+		if (maps.length)
+			Object.assign(
+				files,
+				await downloadMinimaps(
+					target,
+					version,
+					transport,
+					upscale,
+					undefined,
+					maps,
+				),
+			);
+	} finally {
+		await rm(join(target, "upstream"), { recursive: true, force: true });
+	}
+	await writeJson(path, { ...manifest, files });
+	await syncDirectory(target);
 }
 
 export async function prepareVersion(
@@ -240,6 +328,8 @@ export async function prepareVersion(
 	const target = join(root, version);
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
 	if (existing?.tiles && existing.splashes) {
+		if (existing.damaged.size)
+			await repairOptional(target, version, existing, transport, upscale);
 		if (!existing.minimap)
 			await addMinimap(target, version, transport, upscale, progress);
 		if (existing.ults && existing.ultimateNames) return existing.catalog;
@@ -344,9 +434,17 @@ export async function prepareVersion(
 	const verified = await verifyCatalog(stageRoot, version);
 	if (!verified) throw new Error("Staged assets failed verification");
 	await rm(join(stageRoot, "upstream"), { recursive: true, force: true });
-	await rm(target, { recursive: true, force: true });
+	const previous = `${target}.previous`;
+	if (await statIfPresent(target)) {
+		await rm(previous, { recursive: true, force: true });
+		await rename(target, previous);
+		await syncDirectory(root);
+	}
 	await rename(stageRoot, target);
 	await syncDirectory(root);
+	// The new version is in place: an old copy still held open (EBUSY on
+	// Windows) is left for pruneVersions.
+	await rm(previous, { recursive: true, force: true }).catch(() => undefined);
 	return verified.catalog;
 }
 
@@ -492,6 +590,12 @@ async function downloadUltimateName(
 	);
 }
 
+/** A 404 means the server has no such file; any other failure is thrown. */
+function missing(error: unknown): undefined {
+	if (error instanceof AssetHttpError && error.status === 404) return undefined;
+	throw error;
+}
+
 /** An image the UI can do without: missing or unverifiable, it is skipped. */
 async function downloadOptional(
 	stageRoot: string,
@@ -523,11 +627,6 @@ async function downloadArt(
 	/** The ultimate's English name, from the same file (#1288). */
 	ultimate?: string | undefined;
 }> {
-	const missing = (error: unknown) => {
-		if (error instanceof AssetHttpError && error.status === 404)
-			return undefined;
-		throw error;
-	};
 	const data = championDataFile(version, champion);
 	if (!(await downloadFile(stageRoot, data, transport).catch(missing)))
 		return {};
@@ -562,9 +661,10 @@ export async function pruneVersions(
 	current: string,
 ): Promise<void> {
 	for (const entry of await readdir(root, { withFileTypes: true })) {
-		const version = entry.name.startsWith("staging-")
-			? entry.name.slice(8)
-			: entry.name;
+		// Staging folders, and the old copy a cut replacement left behind (#1361).
+		const version = entry.name
+			.replace(/^staging-/, "")
+			.replace(/\.previous$/, "");
 		if (entry.isDirectory() && isVersion(version) && entry.name !== current) {
 			await rm(join(root, entry.name), { recursive: true, force: true });
 		}

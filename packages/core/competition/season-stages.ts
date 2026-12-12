@@ -148,6 +148,7 @@ export function advanceStage(
 								round,
 								bestOf,
 								priority: priority.team,
+								priorityBy: "seed" as const,
 							},
 						]
 					: [],
