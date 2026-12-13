@@ -21,6 +21,7 @@ import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
 import { invades } from "./timeline-invades.ts";
+import { roams } from "./timeline-roams.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
 	digestPlayers,
@@ -393,6 +394,7 @@ export function proPlays(
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
+		roams: roams(games),
 	};
 }
 

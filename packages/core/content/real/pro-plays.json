@@ -180,5 +180,40 @@
 			},
 			"games": 77
 		}
+	},
+	"roams": {
+		"situations": [979, 803, 2060],
+		"plays": [280, 150, 221],
+		"roamers": [175, 105],
+		"killers": {
+			"top": 130,
+			"jungle": 0,
+			"mid": 375,
+			"bot": 113,
+			"support": 103
+		},
+		"victims": {
+			"lane-top": {
+				"top": 60,
+				"jungle": 26,
+				"mid": 11,
+				"bot": 13,
+				"support": 18
+			},
+			"lane-mid": {
+				"top": 2,
+				"jungle": 4,
+				"mid": 37,
+				"bot": 7,
+				"support": 7
+			},
+			"lane-bot": {
+				"top": 4,
+				"jungle": 23,
+				"mid": 20,
+				"bot": 74,
+				"support": 56
+			}
+		}
 	}
 }
