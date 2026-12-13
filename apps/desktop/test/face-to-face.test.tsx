@@ -511,6 +511,11 @@ const down = new Map([
 	["r-top", 12],
 	["b-mid", 1],
 ]);
+/** #1496: the share of each death still to wait. */
+const downFraction = new Map([
+	["r-top", 0.6],
+	["b-mid", 0.05],
+]);
 const renderDown = (locale = "en-US") =>
 	renderInLocale(
 		<FaceToFace
@@ -518,6 +523,7 @@ const renderDown = (locale = "en-US") =>
 			lineup={lineup}
 			names={{ blue: "Forge", red: "Shoal" }}
 			down={down}
+			downFraction={downFraction}
 		/>,
 		locale,
 	);
@@ -627,6 +633,36 @@ test("#531: greying in and out has no transition with reduced motion", async () 
 		expect(picture).toMatch(/\bmotion-reduce:transition-none\b/);
 });
 
+test("#1496: a dead player's photo sweeps the share of the respawn left, under the number", async () => {
+	await renderDown();
+	const [, , blueMid] = playerCells("blue");
+	const [redTop, redJungle] = playerCells("red");
+	const sweep = (cell: HTMLElement | undefined) =>
+		cell?.querySelector<HTMLElement>(
+			"[data-part=photo] > [data-cooldown-fraction]",
+		);
+	expect(sweep(redTop)?.dataset.cooldownFraction).toBe("0.6");
+	expect(sweep(blueMid)?.dataset.cooldownFraction).toBe("0.05");
+	expect(sweep(redJungle)).toBeNull();
+	// The number is still there and is not covered: it comes after the sweep.
+	const photo = redTop?.querySelector("[data-part=photo]");
+	const parts = [...(photo?.children ?? [])];
+	expect(parts.indexOf(sweep(redTop) as Element)).toBeLessThan(
+		parts.indexOf(photo?.querySelector("[data-respawn]") as Element),
+	);
+	expect(redTop?.querySelector("[data-respawn]")?.textContent).toBe("12");
+});
+
+test("#1496: a sweep is a still state, with no animation to stop", async () => {
+	await renderUlts();
+	const swept = document.querySelectorAll<HTMLElement>(
+		"[data-cooldown-fraction]",
+	);
+	expect(swept.length).toBeGreaterThan(0);
+	for (const el of swept)
+		expect(el.className).not.toMatch(/animate|transition/);
+});
+
 test("#531: without respawn data nobody is greyed", async () => {
 	await render();
 	expect(document.querySelector("[data-dead]")).toBeNull();
@@ -641,11 +677,11 @@ const spells = new Map<string, readonly SpellTimer[]>(
 		[
 			{
 				id: "flash",
-				...(i === 0 && { readyIn: 270 }),
-				...(i === 2 && { readyIn: 120 }),
+				...(i === 0 && { readyIn: 270, fraction: 0.9 }),
+				...(i === 2 && { readyIn: 120, fraction: 0.4 }),
 			},
 			i === 9
-				? { id: "barrier", readyIn: 1 }
+				? { id: "barrier", readyIn: 1, fraction: 1 / 180 }
 				: { id: i % 5 === 1 ? "smite" : "teleport" },
 		],
 	]),
@@ -863,7 +899,7 @@ test("#876: spells are big, set apart from the champion, and their cooldown read
 
 /** #1183: blue top's ultimate is back in 1:30; everybody else's is ready. */
 const ults = new Map<string, UltTimer>(
-	ids.map((id, i) => [id, i === 0 ? { readyIn: 90 } : {}]),
+	ids.map((id, i) => [id, i === 0 ? { readyIn: 90, fraction: 0.5 } : {}]),
 );
 const renderUlts = (locale = "en-US", timers = ults) =>
 	renderInLocale(
@@ -878,6 +914,19 @@ const renderUlts = (locale = "en-US", timers = ults) =>
 	);
 const ultOf = (cell: HTMLElement) =>
 	cell.querySelector<HTMLElement>("[data-part=photo] [data-ult]");
+
+test("#1496: only cooling icons draw their remaining fraction", async () => {
+	await renderUlts();
+	const sweep = (icon: HTMLElement | null) =>
+		icon?.querySelector<HTMLElement>("[data-cooldown-fraction]")?.dataset
+			.cooldownFraction;
+	const top = playerCells("blue")[0] as HTMLElement;
+	const support = playerCells("red")[4] as HTMLElement;
+	expect(spellIcons(top).map(sweep)).toEqual(["0.9", undefined]);
+	expect(spellIcons(support).map(sweep)).toEqual([undefined, String(1 / 180)]);
+	expect(sweep(ultOf(top))).toBe("0.5");
+	expect(sweep(ultOf(support))).toBeUndefined();
+});
 
 test("#1183: each player shows the champion's ultimate on the photo, and no track changes", async () => {
 	await renderSpells();

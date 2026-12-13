@@ -23,7 +23,7 @@ import { GoldChart } from "./gold-chart";
 import { MatchLoading } from "./match-loading";
 import { pitsAt } from "./pit-timers";
 import { clockTime, usePlayback } from "./playback";
-import { respawnCountdowns } from "./respawns";
+import { respawnCountdowns, respawnFractions } from "./respawns";
 import { RiftMap } from "./rift-map";
 import { TeamTotals } from "./scoreboard";
 import { speedOptions } from "./speed-options";
@@ -180,6 +180,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 							lineup={lineup}
 							vision={player.ended ? vision : undefined}
 							down={respawnCountdowns(match.facts, player.second)}
+							downFraction={respawnFractions(match.facts, player.second)}
 							spells={spellTimers(snapshot, match.facts, player.second)}
 							ults={ultTimers(snapshot, match.facts, player.second)}
 						/>
