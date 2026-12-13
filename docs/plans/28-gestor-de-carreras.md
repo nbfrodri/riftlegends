@@ -1,6 +1,6 @@
 # Plan 28: gestor de carreras
 
-- **Estado:** hecho; aprobado (01-12-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-01-12-2026). Ampliación en propuesta: [paso «Ajustes de la carrera»](#6-ampliación-paso-ajustes-de-la-carrera-1506) (#1506).
+- **Estado:** hecho; aprobado (01-12-2026) con las [decisiones del usuario](#5-decisiones-del-usuario-01-12-2026). Ampliación: [paso «Ajustes de la carrera»](#6-ampliación-paso-ajustes-de-la-carrera-1506) (#1506), aprobada el 13-12-2026.
 - **Fase:** 5, Carrera v1 ([plan general](00-plan-general.md#fase-5--carrera-v1)).
 - **Depende de:** [plan 13](13-persistencia.md) (un SQLite por carrera, #725; guardar y reabrir con `career.load`, #729; migraciones, #730) y [plan 14](14-carrera.md) (menú principal y selector de equipo).
 
@@ -26,7 +26,7 @@ Puedes tener todas las carreras que quieras; cada una se guarda sola y no hay gu
 | Dónde | Qué ve |
 | --- | --- |
 | Menú principal, Carrera | «Continuar» (la última), «Nueva» y «Cargar» |
-| Nueva carrera | Nombre, contenido (Real o Ficticio), equipo e Ironman (No o Sí) |
+| Nueva carrera | Equipo; después, en «Ajustes de la carrera», nombre, Ironman (No o Sí) y Despido y cambios de club (§6) |
 | Cargar | Cada carrera con equipo, fecha del juego, última vez abierta, tamaño e ironman; «Abrir», «Exportar» y «Borrar», e «Importar» arriba; «Copias» y «Restaurar» llegan con #809 |
 
 Guía: [copias y guardado](../guia/copias.md).
@@ -50,7 +50,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| N1 | «Nueva carrera» pide nombre, equipo (selector del plan 14) e ironman (apagado), sin elegir contenido: siempre el real (#989); «Empezar» crea el fichero, manda `career.create` y abre el Inicio | Nombre vacío: «Equipo Año». Más de 60 caracteres: no deja escribir más. Dos carreras con el mismo nombre: válido, el id las distingue |
+| N1 | «Nueva carrera» pide equipo (selector del plan 14) y, en «Ajustes de la carrera» (§6), nombre e ironman (apagado), sin elegir contenido: siempre el real (#989); «Empezar» crea el fichero, manda `career.create` y abre el Inicio | Nombre vacío: «Equipo Año». Más de 60 caracteres: no deja escribir más. Dos carreras con el mismo nombre: válido, el id las distingue |
 | N2 | Nombre e ironman viven en `meta`, no en el estado del núcleo: no cambian hechos ni simulación | |
 | N3 | Ironman se elige solo al crear y una línea dice qué cambia ([P3](#5-decisiones-del-usuario-01-12-2026)) | No aparece en Ajustes ni en la carrera |
 | N4 | Si crear falla (disco lleno, `career.create` rechazado), no queda ningún fichero a medias | ES y EN. Proceso matado al crear: la carrera queda completa (con nombre e ironman) o no existe, porque etiqueta y primer comando van en una sola transacción (#967). #975 corta el proceso en cada escritura de crear, guardar, copiar, exportar, restaurar, importar y migrar (`crash.test.ts`, `crash-migrate.test.ts`); encontró que entre abrir la conexión y confirmar quedaba un fichero vacío listado como dañado, así que crear escribe en `<id>.sqlite.part` y lo renombra al confirmar, ya sincronizado |
@@ -170,7 +170,7 @@ Un dato de `meta`. Sin efecto en la simulación. En la Fase 5 solo oculta y rech
 
 | Pantalla | Contenido |
 | --- | --- |
-| Nueva carrera | Nombre, contenido (dos opciones), selector de equipo del plan 14, interruptor «Ironman» con su línea, «Empezar» |
+| Nueva carrera | Paso 1: selector de equipo del plan 14 y «Siguiente». Paso 2 «Ajustes de la carrera» (§6): equipo, nombre, Ironman y Despido y cambios de club con su línea, «Volver» y «Empezar» |
 | Cargar | Lista de carreras (L2), «Importar» arriba; «Copias» abre un diálogo con las copias y «Restaurar» |
 
 Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los avisos de error son texto en la fila o un diálogo, nunca insignias.
@@ -185,7 +185,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 «Nueva carrera» (#806, ruta `/nueva-carrera`):
 
-- Nombre, `TeamPicker` del plan 14 y «Ironman» (No o Sí, como los ajustes de dos opciones) con su línea. Cabe en 1280×720 con la LPL.
+- `TeamPicker` del plan 14; nombre, «Ironman» y «Despido y cambios de club» (No o Sí, como los ajustes de dos opciones) con su línea van en el paso «Ajustes de la carrera» (§6, #1506). Cada paso cabe en 1280×720 con la LPL.
 - **Sin elegir contenido** (#989, decisión del usuario del 03-12): la carrera usa el de la app, que para el jugador es siempre el real. El ficticio solo llega por la costura de test (`?content=fictional`, que main añade con `RIFT_E2E_CONTENT`), así que los E2E siguen creando carreras ficticias.
 - `career.teams` se pide en una sesión `career` propia. «Empezar» abre otra, manda `career.create` con semilla aleatoria y pasa la sesión a `/carrera` (`search.session`), como «Abrir».
 - Nombre vacío: «Equipo Año», con el año de `career.teams` (`year`, el de la primera temporada); el campo lo muestra como texto de ejemplo. El campo no deja pasar de 60 caracteres; si el host rechaza el nombre (`invalid-command` en `payload.name`), el aviso sale bajo el campo.
@@ -283,7 +283,7 @@ Hallazgos B2 a B4 de la [auditoría de tolerancia a cortes](../audits/2026-12-10
 
 ## 6. Ampliación: paso «Ajustes de la carrera» (#1506)
 
-- **Estado:** propuesta, pendiente de aprobar.
+- **Estado:** aprobado por el usuario el 13-12-2026 (diseño A: dos pasos, nombre en el segundo, «Siguiente», «Volver» y «Empezar»; el despido entra ya aunque no pueda llegar hasta #1429, #1101 y #1102). Hecho en #1506.
 - **Fase:** 6. Aprobado por el usuario el 12-12: tras elegir equipo, un paso que reúne los ajustes ya decididos en el registro. Sin ajustes nuevos: la dificultad de la IA no entra.
 - **Regla:** un ajuste solo aparece cuando su lógica existe y cambia algo en la carrera. Nada de casillas que no hacen nada.
 
@@ -292,7 +292,7 @@ Hallazgos B2 a B4 de la [auditoría de tolerancia a cortes](../audits/2026-12-10
 | Ajuste | Decisión | Lógica en `main` | Entra |
 | --- | --- | --- | --- |
 | Ironman | 01-12 (P3) | Sí: dato de `meta`, oculta y rechaza restaurar copias (#809). Hoy está al pie de «Nueva carrera» | Ya (se mueve al paso) |
-| Despido y cambios de club, activado por defecto | 05-12 ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)) | En parte: `career.create` acepta `sacking` (por defecto `true`) y lo guarda en el hecho y el estado (#1097); confianza y despido (#1098), reputación (#1099) y ofertas (#1100) hechos. Faltan cambiar de club (#1101), la espera y el fin (#1102) y la segunda temporada (#1429): sin ella no hay historial y el despido no llega. «Nueva carrera» no manda `sacking`, así que hoy toda carrera nueva lo lleva activado sin elegirlo | Ya (ver pregunta Q1) |
+| Despido y cambios de club, activado por defecto | 05-12 ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)) | En parte: `career.create` acepta `sacking` (por defecto `true`) y lo guarda en el hecho y el estado (#1097); confianza y despido (#1098), reputación (#1099) y ofertas (#1100) hechos. Faltan cambiar de club (#1101), la espera y el fin (#1102) y la segunda temporada (#1429): sin ella no hay historial y el despido no llega. «Nueva carrera» no manda `sacking`, así que hoy toda carrera nueva lo lleva activado sin elegirlo | Ya: se guarda de verdad, aunque no pueda llegar hasta la segunda temporada |
 | Ascensos y descensos por liga (franquicias por defecto) | 23-11 | No: sin plan (plan 24), sin issue y sin segundas divisiones en la carrera; Fase 10 en el [plan general](00-plan-general.md) | Con su lógica |
 | Editor de formatos por competición | 22-11 y 01-12 (P5 del plan 14) | No: sin plan ni issue; llega en la Fase 6 tras la segunda temporada (#1429, que lo deja fuera) | Con su lógica |
 
@@ -317,7 +317,7 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 | J6 | Teclado completo: tabulador en orden, flechas dentro de cada control de dos opciones, Intro en los botones; el lector oye el nombre de cada ajuste y su línea | Foco al título del paso al cambiar de paso |
 | J7 | Integración en el host con SQLite real: una carrera creada con `sacking: false` reabre con `sacking = false` y sin `board` en `career.overview`; con ironman, `meta` lo conserva | `sacking` ausente en el comando: `true` (D1) |
 | J8 | E2E `_electron` (contenido ficticio): crear una carrera con Ironman «Sí» y Despido «No», salir al menú y reabrirla desde «Cargar»: la fila dice «Ironman» y «Copias» no aparece | 1280×720 |
-| J9 | Captura visual de los dos pasos en `e2e/visual` | — |
+| J9 | Captura visual de los dos pasos en `e2e/visual/new-career.spec.ts`, a 1280×720 con la LPL | — |
 | J10 | *(Con su issue)* Ascensos y descensos: una fila por liga de la carrera, «Franquicias» por defecto, y el valor llega a `career.create` | Liga sin segunda división: sin fila |
 | J11 | *(Con su issue)* «Editar formatos» abre el editor por competición; al volver, los cambios siguen y llegan a `career.create` | Volver sin cambios: formatos reales |
 
@@ -325,19 +325,19 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 
 | Tema | Diseño |
 | --- | --- |
-| Pasos | Misma ruta `/nueva-carrera`, con el paso en el estado local de la pantalla (app de escritorio, sin rutas nuevas). El estado de los dos pasos vive en `NewCareerScreen`; cada paso es un componente (`careers/new-career-team-step.tsx`, `careers/career-settings-step.tsx`) |
+| Pasos | Misma ruta `/nueva-carrera`, con el paso en el estado local de la pantalla (app de escritorio, sin rutas nuevas). El estado de los dos pasos vive en `NewCareerScreen`, que pinta el paso 1 (`TeamPicker`); el paso 2 es `careers/career-settings-step.tsx`. El título de cada paso recibe el foco al cambiar de paso |
 | Paso 1 | Título «Nueva carrera», `TeamPicker` y «Siguiente» al pie. El nombre y el Ironman salen de aquí |
 | Paso 2 | Título «Ajustes de la carrera». Arriba, escudo, nombre y liga del equipo elegido. Debajo, columna «Carrera»: nombre (con «Equipo Año» como ejemplo), Ironman y Despido y cambios de club, cada uno con su `SegmentedControl` No/Sí y su línea. Pie: «Volver» (secundario) y «Empezar» |
 | Sitio para lo que llegue | Columna derecha «Competiciones» para ascensos por liga y «Editar formatos». No se dibuja hasta que llegue su primer ajuste: sin columnas vacías |
 | Contrato | Sin cambios: `career.create` ya acepta `sacking`. El renderer lo manda siempre |
 | `meta` y «Cargar» | Sin columna `sacking` en `meta` hasta que algo la lea (#1104); «Cargar» sigue mostrando solo Ironman |
 | Textos | Catálogos ES y EN. Se quedan solo las líneas que explican lo que no se ve (ironman y despido). Sin `title` nativo, sin flechas en «Siguiente» y «Volver», sin punto medio |
-| Plan 14 | La casilla de D4 (plan 14 §6.2) pasa a ser la fila de este paso; #1104 se queda con el medidor, las ofertas y «Tu trayectoria» |
+| Plan 14 | La casilla de D4 (plan 14 §6.2) pasa a ser la fila de este paso; #1104 se queda con el medidor, las ofertas y «Tu trayectoria» (editado el 13-12) |
 
 ### 6.5 Troceado propuesto
 
 | Issue | Contenido | Tests | Depende de |
 | --- | --- | --- | --- |
 | #1506 (se reduce) | `ui: career settings step when creating a career`: los dos pasos, Ironman y Despido y cambios de club; guía del jugador actualizada | J1 a J9 | — |
-| Nuevo, Fase 10 | `ui: promotion and relegation per league in the career settings step` | J10 | Plan 24 y su lógica |
-| Nuevo, Fase 6 | `ui: open the formats editor from the career settings step` | J11 | #1429 y el plan del editor de formatos |
+| #1517, Fase 10 | `ui: promotion and relegation per league in the career settings step` | J10 | Plan 24 y su lógica |
+| #1518, Fase 6 | `ui: open the formats editor from the career settings step` | J11 | #1429 y el plan del editor de formatos |
