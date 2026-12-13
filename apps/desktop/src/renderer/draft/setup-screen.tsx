@@ -124,6 +124,7 @@ function TeamCard(props: {
 					value={props.team.id}
 					onChange={props.onChange}
 					className="w-56 max-w-full"
+					selection="outline"
 				/>
 			</div>
 		</section>

@@ -95,6 +95,10 @@ const lck = loadRealContent()
 	.match.teams.filter(({ league }) => league === "LCK")
 	.sort((a, b) => a.seed - b.seed);
 
+const lcs = loadRealContent()
+	.match.teams.filter(({ league }) => league === "LCS")
+	.sort((a, b) => a.seed - b.seed);
+
 const radio = (group: string, name: string) =>
 	within(screen.getByRole("radiogroup", { name })).getByRole("radio", {
 		name: group,
@@ -204,14 +208,31 @@ describe("U9: tournament setup", () => {
 		const { user } = await renderSetup();
 		await screen.findByRole("combobox", { name: "LCS, place 2" });
 		await waitFor(() => expect(start().hasAttribute("disabled")).toBe(false));
+		expect(screen.queryByRole("alert")).toBeNull();
 		await pick(user, "LCS, place 2", nameOf(lck[1]?.id ?? ""));
-		expect(
-			await screen.findByRole("combobox", {
-				name: "LCS, place 2",
-				description: "This team is already in the tournament.",
-			}),
-		).toBeTruthy();
+		// #1494: one alert that names the team, tied to the selectors that hold it, framed red.
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).toBe(
+			`${nameOf(lck[1]?.id ?? "")}This team is already in the tournament.`,
+		);
+		const selector = screen.getByRole("combobox", { name: "LCS, place 2" });
+		expect(selector.getAttribute("aria-invalid")).toBe("true");
+		expect(selector.getAttribute("aria-describedby")).toBe(alert.id);
 		expect(start().hasAttribute("disabled")).toBe(true);
+		// Fixing the slot clears the alert and the mark.
+		await pick(user, "LCS, place 2", nameOf(lcs[1]?.id ?? ""));
+		await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+		expect(selector.getAttribute("aria-invalid")).toBeNull();
+	});
+
+	test("#1494: the open team list frames the chosen team on a dark fill", async () => {
+		const { user } = await renderSetup();
+		await user.click(
+			await screen.findByRole("combobox", { name: "LCS, place 2" }),
+		);
+		const chosen = await screen.findByRole("option", { selected: true });
+		expect(chosen.classList).toContain("data-selected:border-action");
+		expect(chosen.classList).not.toContain("data-selected:bg-action");
 	});
 
 	test("the custom editor explains an invalid stage next to it and blocks the start", async () => {

@@ -35,7 +35,12 @@ import {
 	sameField,
 } from "./tournament-form";
 import { CustomEditor, Setting } from "./tournament-format";
-import { CustomTeams, FieldError, PresetSlots } from "./tournament-teams";
+import {
+	CustomTeams,
+	FieldError,
+	PresetSlots,
+	TeamNotice,
+} from "./tournament-teams";
 
 const noFact = () => false;
 const MAX_SEED = 2 ** 32 - 1;
@@ -119,6 +124,7 @@ export function TournamentSetup(props: {
 	const { mutateAsync, isPending } = useCoreCommand("season");
 	const errorText = useErrorText();
 	const humanId = useId();
+	const noticeId = useId();
 
 	const bestTeams = ranked.slice(0, CUSTOM_TEAMS).map(({ id }) => id);
 	const teams: readonly string[] =
@@ -159,6 +165,13 @@ export function TournamentSetup(props: {
 		error && field && sameField(field, target)
 			? errorText(error, field, block)
 			: undefined;
+
+	// A repeated team: every row that holds it is marked, and the footer names it (#1494).
+	const teamError =
+		error && field?.kind === "team" ? { index: field.index, error } : null;
+	const repeated = teamError ? teams[teamError.index] : undefined;
+	const noticeAt = (index: number) =>
+		repeated !== undefined && teams[index] === repeated ? noticeId : undefined;
 
 	const nameOf = (id: string) =>
 		ranked.find((team) => team.id === id)?.name ?? id;
@@ -310,6 +323,7 @@ export function TournamentSetup(props: {
 							onChange={setHuman}
 							className="w-0 min-w-0 flex-1"
 							describedBy={humanId}
+							selection="outline"
 						/>
 					</div>
 					<p
@@ -329,7 +343,7 @@ export function TournamentSetup(props: {
 								}
 								onAdd={() => nextTeam && setCustomTeams([...teams, nextTeam])}
 								canAdd={nextTeam !== undefined && teams.length < 32}
-								errorAt={(index) => errorAt({ kind: "team", index })}
+								noticeAt={noticeAt}
 							/>
 						) : (
 							<PresetSlots
@@ -337,16 +351,28 @@ export function TournamentSetup(props: {
 								teams={teams}
 								groups={groups}
 								onChange={setTeam}
-								errorAt={(index) => errorAt({ kind: "team", index })}
+								noticeAt={noticeAt}
 							/>
 						)}
 					</div>
 				</section>
 			</div>
 			<footer className="flex items-center justify-between gap-4 border-line border-t pt-[clamp(8px,1.4vh,14px)]">
-				<div className="min-w-0 text-muted" aria-live="polite">
-					{generalError && <FieldError id="" text={generalError} />}
-					{rejected && <CoreErrorMessage error={rejected} />}
+				<div className="flex min-h-9 min-w-0 items-center">
+					{teamError && (
+						<TeamNotice
+							id={noticeId}
+							team={nameOf(repeated ?? "")}
+							text={errorText(teamError.error, {
+								kind: "team",
+								index: teamError.index,
+							})}
+						/>
+					)}
+					<div className="min-w-0 text-muted" aria-live="polite">
+						{generalError && <FieldError id="" text={generalError} />}
+						{rejected && <CoreErrorMessage error={rejected} />}
+					</div>
 				</div>
 				<Button
 					disabled={!ready || !check.data || error !== null || isPending}
