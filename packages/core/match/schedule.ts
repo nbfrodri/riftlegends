@@ -128,6 +128,11 @@ export interface Calendar {
 	readonly gank: (state: MatchState) => Lane | "draw" | null;
 	readonly grub: (state: MatchState) => boolean;
 	readonly soloKill: number;
+	/**
+	 * First minute a lane duel can end in a kill: before it, the level-1 kills
+	 * are the invades' (plan 45, E5, user 13-12).
+	 */
+	readonly laneKillsFrom: number;
 	readonly grubSplit: number;
 	/** Whether a won lane takes plates of the loser's outer tower. */
 	readonly plates: boolean;
@@ -150,6 +155,7 @@ export const TODAY: Calendar = {
 	gank: (state) => (TODAY_GANKS.has(state.minute) ? "draw" : null),
 	grub: () => true,
 	soloKill: SOLO_KILL.today,
+	laneKillsFrom: 1,
 	grubSplit: GRUB_SPLIT.today,
 	plates: false,
 	hunts: false,
@@ -167,6 +173,7 @@ export const VARIABLE: Calendar = {
 	gank: gankLane,
 	grub: grubContested,
 	soloKill: SOLO_KILL.variable,
+	laneKillsFrom: 3,
 	grubSplit: GRUB_SPLIT.variable,
 	plates: true,
 	hunts: true,

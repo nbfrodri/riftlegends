@@ -29,6 +29,20 @@ const ZONES = [
 	"dragon-pit",
 	"baron-pit",
 ] as const;
+/**
+ * Weight, per 10,000, of each of `ZONES` for a fight before 14:00 (D1, user
+ * 13-12): of the deaths of the pros' early fights off the lanes, 30.2 % fall
+ * in a jungle quadrant (1,721 timelines of 2026); the rest, in the river,
+ * the lanes and the pits, go to the pits, since the map has no river. From
+ * 14:00 every zone is as likely as the others.
+ */
+const EARLY_ZONE_WEIGHTS = [755, 755, 755, 755, 3490, 3490] as const;
+
+/** Where a fight at second `now` is played. */
+const zoneAt = (rng: Rng, now: number) =>
+	now < MID_GAME * 60
+		? (ZONES[weighted(rng, EARLY_ZONE_WEIGHTS)] as (typeof ZONES)[number])
+		: pick(rng, ZONES);
 
 function extraKills(state: MatchState, defended: Side, rng: Rng) {
 	const { blue, red } = state.context;
@@ -180,10 +194,10 @@ export const FIGHT_CONTEST: Contest = {
 		// draw stays where it was (C1).
 		const ahead = rng.clone();
 		roll(ahead, 0);
-		const result = edge(state, "fight", {}, undefined, now, pick(ahead, ZONES));
+		const result = edge(state, "fight", {}, undefined, now, zoneAt(ahead, now));
 		const winner = roll(rng, result.blue) ? "blue" : "red";
 		const loser = other(winner);
-		const zone = pick(rng, ZONES);
+		const zone = zoneAt(rng, now);
 		const at = now;
 		const up = {
 			winner: aliveRoles(state, winner, at),
