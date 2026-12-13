@@ -149,7 +149,7 @@ Lee las timelines de Riot que Leaguepedia guarda por partida (`PostgameJsonMetad
 - **Totales del equipo:** suman todas sus líneas del marcador, también las que no tienen rol.
 - **LPL:** sin timelines, así que sus contadores de timeline quedan a 0; tiene las básicas, el CS y los dragones.
 - **Referencia por rol en `timelines.json` (`roles`, D10):** guardianes puestos, quitados y de control por punto de visión (puntos básicos), para estimar los de una partida simulada, y P10, P50 y P90 de la ventaja de oro a las 15:00 sobre el rival de línea (#1301).
-- La primera ejecución tras #1329 vuelve a pedir todas las timelines de la temporada (1.721 en 2026, unos 4,5 s cada una), en una sola descarga con lo de #1394.
+- Los datos de 2026 se generaron con `mise exec -- pnpm data:timelines --offline --through 2026-12-06`, a partir de las 1.721 timelines ya cacheadas y los marcadores publicados de las seis ligas.
 
 ## Hechizos de invocador y recarga de definitivas
 
