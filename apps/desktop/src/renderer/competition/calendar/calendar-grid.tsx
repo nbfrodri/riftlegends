@@ -33,11 +33,12 @@ import {
 	groupRoundText,
 	groupSeries,
 	isPlayed,
+	orderOf,
 	type SeriesGroup,
 	type SeriesNames,
-	scoreText,
 	seriesLabel,
 	sideName,
+	slotScore,
 	whereText,
 } from "./series-text";
 
@@ -470,7 +471,8 @@ function MatchLine({
 	onOpen: (slot: ScheduleSlot) => void;
 }) {
 	const { t } = useTranslation();
-	const side = (index: 0 | 1) => {
+	const order = orderOf(names, slot);
+	const side = (index: 0 | 1, left: boolean) => {
 		const id = slot.teams[index];
 		const name = sideName(t, names, slot, index, true);
 		const result = resultOf(slot.winner, id);
@@ -478,7 +480,7 @@ function MatchLine({
 			<span
 				className={cn(
 					"flex min-w-0 items-center gap-1",
-					index === 0 && "flex-row-reverse justify-start text-right",
+					left && "flex-row-reverse justify-start text-right",
 				)}
 			>
 				{id && <TeamCrest id={id} name={name} className="h-3.5 w-3.5" />}
@@ -507,16 +509,16 @@ function MatchLine({
 				compact ? "h-4 leading-4" : "py-px leading-[1.35]",
 			)}
 		>
-			{side(0)}
+			{side(order[0], true)}
 			<span
 				className={cn(
 					"tabular-nums",
 					isPlayed(slot) ? "font-display" : "text-[11px] text-muted",
 				)}
 			>
-				{scoreText(slot) || t("competition.calendar.versus")}
+				{slotScore(names, slot) || t("competition.calendar.versus")}
 			</span>
-			{side(1)}
+			{side(order[1], false)}
 		</Openable>
 	);
 }

@@ -1,6 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { scoreText } from "../series-order";
 import type { SeriesRules } from "./session-facts";
 
 const NEEDED = { bo1: 1, bo3: 2, bo5: 3 } as const;
@@ -54,7 +55,8 @@ function Lane({
 /**
  * The series score as two opposed segmented lanes (#986): each team gets as
  * many segments as the wins it needs, filled from the centre outwards with its
- * side colour. The final result also shows the number and the team crests.
+ * side colour, with the digits between them, «1 – 0» (#1499). The final result
+ * also shows the team crests.
  */
 export function SeriesWins({
 	format,
@@ -75,21 +77,19 @@ export function SeriesWins({
 			aria-label={t("draft.score.wins", {
 				left: left.name,
 				leftWins: left.wins,
-				right: right.name,
 				rightWins: right.wins,
+				right: right.name,
 				bestOf: BEST_OF[format],
 			})}
 		>
 			{resultCrests?.left}
 			<Lane team={left} needed={NEEDED[format]} leftLane />
-			{resultCrests && (
-				<strong
-					aria-hidden="true"
-					className="whitespace-nowrap font-display text-[28px] tabular-nums"
-				>
-					{left.wins}–{right.wins}
-				</strong>
-			)}
+			<strong
+				aria-hidden="true"
+				className={`whitespace-nowrap font-display tabular-nums ${resultCrests ? "text-[28px]" : "text-[clamp(18px,1.3vw,26px)] leading-none"}`}
+			>
+				{scoreText(left.wins, right.wins)}
+			</strong>
 			<Lane team={right} needed={NEEDED[format]} leftLane={false} />
 			{resultCrests?.right}
 		</span>

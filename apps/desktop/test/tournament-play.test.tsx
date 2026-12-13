@@ -237,7 +237,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		expect(
 			within(champion).getByText("Champion of Custom tournament"),
 		).toBeTruthy();
-		expect(within(champion).getByText(/^Final: /)).toBeTruthy();
+		expect(within(champion).getByText(/^Final: .+ \d – \d .+$/)).toBeTruthy();
 		const name = within(champion).getByRole("heading", {
 			level: 2,
 		}).textContent;
@@ -293,7 +293,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			return api;
 		}
 
-		const finalLine = () => screen.queryByText(/^Final: /);
+		const finalLine = () => screen.queryByText(/^Final: .+ \d – \d .+$/);
 		const mvpPanel = () => screen.queryByRole("region", { name: "Series MVP" });
 
 		test("a league has no final: no «Final» line nor MVP of its last matchday", async () => {
@@ -315,9 +315,9 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			});
 			const champion = screen.getAllByRole("heading", { level: 2 })[0]
 				?.textContent;
-			expect((await screen.findByText(/^Final: /)).textContent).toContain(
-				champion,
-			);
+			expect(
+				(await screen.findByText(/^Final: .+ \d – \d .+$/)).textContent,
+			).toContain(champion);
 			expect(
 				await screen.findByRole("region", { name: "Series MVP" }),
 			).toBeTruthy();
@@ -338,9 +338,9 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 			});
 			const champion = screen.getAllByRole("heading", { level: 2 })[0]
 				?.textContent;
-			expect((await screen.findByText(/^Final: /)).textContent).toContain(
-				champion,
-			);
+			expect(
+				(await screen.findByText(/^Final: .+ \d – \d .+$/)).textContent,
+			).toContain(champion);
 			expect(
 				await screen.findByRole("region", { name: "Series MVP" }),
 			).toBeTruthy();
