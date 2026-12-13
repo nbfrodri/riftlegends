@@ -1,4 +1,4 @@
-import type { MatchEvent, Role } from "@rift-legends/contracts";
+import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import type timelines from "../../content/real/timelines.json";
 
@@ -40,10 +40,45 @@ function moments(events: readonly MatchEvent[]) {
 	return found;
 }
 
-/** What plan 45 measures of one game; `roles` gives each player's role. */
+/** Kinds whose kills can be under a tower: their `tier` says so (E4). */
+const UNDER_TOWER = new Set<MatchEvent["kind"]>([
+	"gank",
+	"lane",
+	"kill",
+	"fight",
+	"dive",
+]);
+
+/**
+ * K68 of one game, as the pros count it: in a play under a tower, the deaths
+ * of the tower's side are dive kills and the others', divers' deaths. The
+ * tower is the side's that did not start the play (E4).
+ */
+function divesOf(
+	events: readonly MatchEvent[],
+	sides: ReadonlyMap<string, Side>,
+) {
+	let diveKills = 0;
+	let diverDeaths = 0;
+	for (const e of events) {
+		if (e.tier === undefined || !UNDER_TOWER.has(e.kind)) continue;
+		const divers = e.initiator ?? e.side;
+		for (const k of e.kills) {
+			if (sides.get(k.victim) === divers) diverDeaths++;
+			else diveKills++;
+		}
+	}
+	return { diveKills, diverDeaths };
+}
+
+/**
+ * What plan 45 measures of one game; `roles` and `sides` give each player's
+ * role and side.
+ */
 export function varietyOf(
 	events: readonly MatchEvent[],
 	roles: ReadonlyMap<string, Role>,
+	sides: ReadonlyMap<string, Side>,
 ) {
 	const all = moments(events);
 	const early = all.filter((m) => m.start < FOURTEEN);
@@ -83,6 +118,12 @@ export function varietyOf(
 		gankKills: events
 			.filter((e) => e.kind === "gank")
 			.reduce((sum, e) => sum + e.kills.length, 0),
+		...divesOf(events, sides),
+		/** Dives, and those the defender denied (E4). */
+		dives: events.filter((e) => e.kind === "dive").length,
+		divesDenied: events.filter(
+			(e) => e.kind === "dive" && e.initiator !== e.side,
+		).length,
 		plates,
 		/** Sieges, those followed by their pit's objective and those the sieging side took (E3). */
 		sieges: sieges.length,
@@ -125,9 +166,16 @@ const PRO_SIEGE_COUNT = plays.sieges.rate.reduce(
 	(sum, [sieges = 0]) => sum + sieges,
 	0,
 );
-const PRO_SIEGES =
-	PRO_SIEGE_COUNT /
-	Object.values(plays.games).reduce((sum, games) => sum + games, 0);
+const PRO_GAMES = Object.values(plays.games).reduce(
+	(sum, games) => sum + games,
+	0,
+);
+const PRO_SIEGES = PRO_SIEGE_COUNT / PRO_GAMES;
+const [proWon = 0, proTraded = 0, proLost = 0] = plays.dives.outcomes;
+const PRO_DIVES = (proWon + proTraded + proLost) / PRO_GAMES;
+const PRO_DENIED = ((proLost * 100) / (proWon + proTraded + proLost)).toFixed(
+	1,
+);
 const percent = (part: number, whole: number) =>
 	whole > 0 ? ((part * 100) / whole).toFixed(1) : "0.0";
 
@@ -176,6 +224,23 @@ export function varietyLines(
 			proSpread(pro.single.from14),
 		],
 		["K65 gank kills", spread((v) => v.gankKills), proSpread(pro.ganks)],
+		["K68 dive kills", spread((v) => v.diveKills), proSpread(pro.dives.kills)],
+		[
+			"K68 divers' deaths per game / success, %",
+			`${mean((v) => v.diverDeaths)} / ${percent(
+				sum((v) => v.diveKills),
+				sum((v) => v.diveKills + v.diverDeaths),
+			)}`,
+			`${(pro.dives.diverDeaths.per100 / 100).toFixed(2)} / ${pro.dives.successBp / 100}`,
+		],
+		[
+			"E4 dive plays per game / denied, %",
+			`${mean((v) => v.dives)} / ${percent(
+				sum((v) => v.divesDenied),
+				sum((v) => v.dives),
+			)}`,
+			`${PRO_DIVES.toFixed(2)} / ${PRO_DENIED}`,
+		],
 		[
 			"K66 plates per game",
 			spread((v) => v.plates.reduce((sum, x) => sum + x, 0)),

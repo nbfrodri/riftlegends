@@ -24,6 +24,11 @@ export const SCOPES = {
 	offers: 11,
 	/** Who dies in a lane, gank or fight kill, by role (issues #410 and #1227). */
 	matchVictim: 12,
+	/**
+	 * Whether a gank, lane, hunt or fight was played under the loser's tower,
+	 * by game, minute and contest (plan 45, E4, #1398).
+	 */
+	matchUnderTower: 13,
 } as const;
 
 /**
@@ -49,6 +54,8 @@ export const CONTEST_IDS = {
 	hunt: 40,
 	/** Plan 45, E3 (#1397): sieges that poke before a living objective (reserved by #356). */
 	poke: 41,
+	/** Plan 45, E4 (#1398): dives under a standing tower (reserved by #356). */
+	dive: 42,
 	/** Plan 45, E3 (#1397): sieges on side pressure (reserved by #356). */
 	sidePressure: 43,
 	/** The conversion window after a won fight (issue #530). */

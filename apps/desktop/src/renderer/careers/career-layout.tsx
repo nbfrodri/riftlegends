@@ -35,6 +35,7 @@ import { resetSeriesViews } from "../draft/session";
 import { draftTimer } from "../settings/draft-timer";
 import { mySeries } from "../settings/my-series";
 import { BoardMeeting, useBoardMeeting } from "./board-meeting";
+import { useCareerEntered } from "./career-entry";
 import { CareerSeries, usePlayingSeries } from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
@@ -170,6 +171,11 @@ function Career({
 		? undefined
 		: advance.pending?.teams.find((id) => id !== teamId);
 	const inPlay = playing.data ?? null;
+	// Inicio takes the loading screen away; an error or a series in play
+	// shows instead of it (#1490).
+	useCareerEntered(
+		!!error || (!!date && !!career.data && !playing.isPending && !!inPlay),
+	);
 	const blocked =
 		overview.data?.day === null
 			? t("career.continue.over")

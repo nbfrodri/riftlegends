@@ -1,7 +1,7 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
-import { feedLine } from "./classes";
+import { eventLines, feedLine } from "./classes";
 import type { EventPlayer } from "./event-player";
 import { EventTitle } from "./event-title";
 import { eventSecond, fightPhases, killSecond } from "./fight-phases";
@@ -9,7 +9,7 @@ import { KillLine } from "./kill-line";
 import { clockTime } from "./playback";
 
 const phaseTitle =
-	"mt-1.5 font-bold text-[11px] text-muted uppercase tracking-[0.04em] first:mt-0";
+	"font-bold text-[11px] text-muted uppercase tracking-[0.04em]";
 
 /**
  * The kills of an event, top to bottom by second (#1272). A fight with more
@@ -42,15 +42,15 @@ export function FightKills({
 	return (
 		<>
 			{phases.map(({ phase, kills }) => (
-				<section key={phase} data-phase={phase}>
+				<section className={eventLines} key={phase} data-phase={phase}>
 					<h4 className={phaseTitle}>{t(`draft.match.phase.${phase}`)}</h4>
 					{kills.map(line)}
 				</section>
 			))}
 			{after.length > 0 && (
-				<section data-phase="after">
+				<section className={eventLines} data-phase="after">
 					<h4 className={phaseTitle}>{t("draft.match.phase.after")}</h4>
-					<ul>
+					<ul className={eventLines}>
 						{after.map((taken) => (
 							<li
 								key={`${eventSecond(taken)}-${taken.kind}`}

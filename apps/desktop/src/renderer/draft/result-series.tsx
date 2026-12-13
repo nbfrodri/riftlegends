@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
+import { namedKind } from "../match/event-title";
 import { ScoreText } from "../score-text";
 import { scoreText } from "../series-order";
 import { PlayerPortrait } from "./board/player-card";
@@ -208,7 +209,7 @@ function KeyMoment({ game }: { game: GameResult }) {
 	const options = useSeriesOptions();
 	const event = game.disputes[0];
 	if (!event) return <span className="text-muted">–</span>;
-	const text = t(`draft.result.event.${event.kind}`, {
+	const text = t(`draft.result.event.${namedKind(event)}`, {
 		team: teamName(options, game[event.side]),
 	});
 	// Inline flow: the text follows the time and wraps under it, whole (#536).
