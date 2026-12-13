@@ -46,6 +46,8 @@ export function SearchSelect(props: {
 	 * framed by it on a dark fill, for items with colour logos (#1008).
 	 */
 	selection?: "fill" | "outline" | undefined;
+	/** The value is not accepted: the trigger gets a full red border and `aria-invalid`. */
+	invalid?: boolean | undefined;
 }) {
 	// Inside a modal <dialog> (the top layer), the list must live in it, or it
 	// opens behind (#858).
@@ -78,8 +80,9 @@ export function SearchSelect(props: {
 				ref={findDialog}
 				aria-label={props.label}
 				aria-describedby={props.describedBy}
+				aria-invalid={props.invalid || undefined}
 				className={withState(
-					"press inline-flex min-w-0 cursor-pointer items-center justify-between gap-2 whitespace-nowrap rounded-control border border-line bg-surface px-2 py-[5px] text-text select-none hover:not-data-disabled:border-muted data-popup-open:border-action data-disabled:cursor-default data-disabled:text-muted",
+					"press inline-flex min-w-0 cursor-pointer items-center justify-between gap-2 whitespace-nowrap rounded-control border border-line bg-surface px-2 py-[5px] text-text select-none hover:not-data-disabled:border-muted data-popup-open:border-action data-disabled:cursor-default data-disabled:text-muted aria-invalid:border-bad hover:not-data-disabled:aria-invalid:border-bad",
 					props.className,
 				)}
 			>
@@ -144,8 +147,9 @@ export function SearchSelect(props: {
 													value={item}
 													className={
 														props.selection === "outline"
-															? // Framed on a dark fill: a colour logo keeps its colours (#1008).
-																"flex cursor-pointer items-center justify-between gap-3 border border-transparent px-2 py-1 outline-none select-none data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:border-action data-selected:bg-canvas data-selected:font-semibold data-selected:text-action"
+															? // Framed on a dark fill: a colour logo keeps its colours (#1008). Hover and focus
+																// ring in the text colour, so they never read as the action-coloured selection (#1494).
+																"flex cursor-pointer items-center justify-between gap-3 border border-transparent px-2 py-1 outline-none select-none data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-text data-selected:border-action data-selected:bg-canvas data-selected:font-semibold data-selected:text-action"
 															: // The chosen item is filled; its detail (such as a coloured rating) turns dark with it, for AA contrast (#987).
 																"flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:not-data-selected:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:bg-action data-selected:font-semibold data-selected:text-on-action data-selected:**:text-on-action data-selected:data-highlighted:outline-on-action"
 													}
