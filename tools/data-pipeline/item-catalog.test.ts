@@ -56,6 +56,9 @@ describe("itemResolver", () => {
 		// 2056 is out of the shop: the trinket 3340 is the one players carry.
 		expect(resolve("Stealth Ward")).toBe(3340);
 	});
+	test("falls back to a Rift item out of the shop, such as a transformed one", () => {
+		expect(resolve("Muramana")).toBe(3042);
+	});
 	test("never invents an id", () => {
 		expect(resolve("Warden's Mail")).toBeUndefined();
 		expect(resolve("")).toBeUndefined();
@@ -106,6 +109,7 @@ describe("categoriesOf", () => {
 	test("the manual list decides what the rule cannot", () => {
 		expect(categoriesOf(byName("Gunmetal Greaves"))).toEqual(["boots"]);
 		expect(categoriesOf(byName("Heartsteel"))).toEqual(["tank"]);
+		expect(categoriesOf(byName("Fimbulwinter"))).toEqual(["tank"]);
 	});
 	test("every manual entry cites its source", () => {
 		for (const entry of Object.values(ITEM_MANUAL))

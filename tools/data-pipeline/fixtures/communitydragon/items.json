@@ -132,6 +132,23 @@
 		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
 	},
 	{
+		"id": 3042,
+		"name": "Muramana",
+		"inStore": false,
+		"from": [],
+		"to": [],
+		"categories": [
+			"Damage",
+			"Mana",
+			"CooldownReduction",
+			"OnHit",
+			"ArmorPenetration"
+		],
+		"priceTotal": 2900,
+		"description": "<mainText>Filler.</mainText>",
+		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
+	},
+	{
 		"id": 3047,
 		"name": "Plated Steelcaps",
 		"inStore": true,
@@ -194,6 +211,28 @@
 		"to": [3173],
 		"categories": ["Boots", "SpellBlock", "Tenacity"],
 		"priceTotal": 1250,
+		"description": "<mainText>Filler.</mainText>",
+		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
+	},
+	{
+		"id": 3119,
+		"name": "Winter's Approach",
+		"inStore": true,
+		"from": [3070, 1011, 3067],
+		"to": [],
+		"categories": ["Health", "Mana", "AbilityHaste"],
+		"priceTotal": 2400,
+		"description": "<mainText>Filler.</mainText>",
+		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
+	},
+	{
+		"id": 3121,
+		"name": "Fimbulwinter",
+		"inStore": false,
+		"from": [],
+		"to": [],
+		"categories": ["Health", "Mana", "AbilityHaste"],
+		"priceTotal": 2400,
 		"description": "<mainText>Filler.</mainText>",
 		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
 	},
@@ -440,6 +479,23 @@
 		"from": [],
 		"to": [],
 		"categories": ["Damage", "CriticalStrike", "ArmorPenetration"],
+		"priceTotal": 2500,
+		"description": "<mainText>Filler.</mainText>",
+		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
+	},
+	{
+		"id": 223042,
+		"name": "Muramana",
+		"inStore": false,
+		"from": [],
+		"to": [],
+		"categories": [
+			"Damage",
+			"Mana",
+			"CooldownReduction",
+			"OnHit",
+			"ArmorPenetration"
+		],
 		"priceTotal": 2500,
 		"description": "<mainText>Filler.</mainText>",
 		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
