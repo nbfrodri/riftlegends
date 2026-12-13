@@ -1,4 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
+import plays from "../../content/real/pro-plays.json";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -169,4 +170,28 @@ export function fightVictims(
 		left.splice(index, 1);
 	}
 	return victims;
+}
+
+/**
+ * Who of the invaded side dies in an invade, among the `alive`, by the pros'
+ * victims (`pro-plays.json`, `invades`): of the level-1 deaths in minutes 1
+ * and 2, of the lone kills in their own jungle after (plan 45, E5). None when
+ * nobody is up.
+ */
+export function invadeVictim(
+	state: MatchState,
+	slot: KillSlot,
+	alive: readonly Role[],
+	levelOne: boolean,
+): Role | undefined {
+	const { victims, level1 } = plays.invades;
+	const deaths = levelOne ? level1.victims : victims;
+	const roles = ROLES.filter((role) => alive.includes(role));
+	if (roles.length < 2) return roles[0];
+	return roles[
+		weighted(
+			victimRng(state, slot),
+			roles.map((role) => deaths[role]),
+		)
+	];
 }

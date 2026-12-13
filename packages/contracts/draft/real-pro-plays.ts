@@ -167,6 +167,19 @@ export const realProPlaysSchema = z.strictObject({
 			fight: z.tuple([count, count]),
 		}),
 	}),
+	/**
+	 * The invades of plan 45, E5: lone kills (the only death of their moment)
+	 * in the victim's own jungle from 2:00 to 14:00, by the minute of the game
+	 * they fall in (2:00 to 2:59 first), with their victims and killers by
+	 * role (an execution has no killer); and the deaths at level 1, by the
+	 * victim's role, with the games that had one.
+	 */
+	invades: z.strictObject({
+		minutes: z.array(count).length(12),
+		victims: byRole,
+		killers: byRole,
+		level1: z.strictObject({ victims: byRole, games: count }),
+	}),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;

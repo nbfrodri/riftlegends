@@ -14,6 +14,7 @@ import { type Contest, roll } from "./contest";
 import { edge, MID_GAME, outcome } from "./edge";
 import { fightPace } from "./fight-pace";
 import { FIRST_FIGHT_MINUTE, phaseShape } from "./fight-rate";
+import { fightZone } from "./fight-zone";
 import { kill } from "./lane";
 import { earlyScore, exchangeChance, winnerDeaths } from "./trades";
 
@@ -21,15 +22,6 @@ const TEMPO_CHANCE = { slow: 1300, balanced: 2200, fast: 3200 } as const;
 const PITS: ReadonlySet<string> = new Set(["dragon-pit", "baron-pit"]);
 /** Percent of the base fight chance at full teams; the shorthanded fights it removes. */
 const FULL_TEAM_BOOST = 145;
-const ZONES = [
-	"jungle-blue-top",
-	"jungle-blue-bot",
-	"jungle-red-top",
-	"jungle-red-bot",
-	"dragon-pit",
-	"baron-pit",
-] as const;
-
 function extraKills(state: MatchState, defended: Side, rng: Rng) {
 	const { blue, red } = state.context;
 	const chance = exchangeChance(
@@ -180,10 +172,17 @@ export const FIGHT_CONTEST: Contest = {
 		// draw stays where it was (C1).
 		const ahead = rng.clone();
 		roll(ahead, 0);
-		const result = edge(state, "fight", {}, undefined, now, pick(ahead, ZONES));
+		const result = edge(
+			state,
+			"fight",
+			{},
+			undefined,
+			now,
+			fightZone(ahead, now),
+		);
 		const winner = roll(rng, result.blue) ? "blue" : "red";
 		const loser = other(winner);
-		const zone = pick(rng, ZONES);
+		const zone = fightZone(rng, now);
 		const at = now;
 		const up = {
 			winner: aliveRoles(state, winner, at),

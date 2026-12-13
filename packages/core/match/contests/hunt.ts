@@ -49,12 +49,19 @@ export function huntChance(state: MatchState) {
 	return chance > 10_000 ? 10_000 : chance;
 }
 
+const points = (value: number) => (value - 50) * POINTS_PER_POINT;
+
+/** What a side's mean vision brings to a hunt or an invade (V17, E5). */
+export const visionCause = (state: MatchState, side: Side): MatchCause => ({
+	key: "vision",
+	points: points(mean(state.context[side].vision)),
+});
+
 /** What each side brings to a hunt on top of its profile (V17). */
 function causes(state: MatchState, side: Side): MatchCause[] {
-	const { vision, anticipation, positioning, aggression } = state.context[side];
-	const points = (value: number) => (value - 50) * POINTS_PER_POINT;
+	const { anticipation, positioning, aggression } = state.context[side];
 	return [
-		{ key: "vision", points: points(mean(vision)) },
+		visionCause(state, side),
 		{ key: "anticipation", points: points(mean(anticipation)) },
 		{ key: "positioning", points: points(positioning) },
 		{ key: "aggression", points: points(aggression) },

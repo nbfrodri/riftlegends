@@ -153,5 +153,32 @@
 			"hunt": [625, 5966],
 			"fight": [1507, 19644]
 		}
+	},
+	"invades": {
+		"minutes": [12, 38, 21, 33, 57, 30, 66, 29, 28, 60, 48, 67],
+		"victims": {
+			"top": 43,
+			"jungle": 178,
+			"mid": 87,
+			"bot": 36,
+			"support": 145
+		},
+		"killers": {
+			"top": 49,
+			"jungle": 175,
+			"mid": 132,
+			"bot": 100,
+			"support": 33
+		},
+		"level1": {
+			"victims": {
+				"top": 12,
+				"jungle": 15,
+				"mid": 17,
+				"bot": 23,
+				"support": 31
+			},
+			"games": 77
+		}
 	}
 }
