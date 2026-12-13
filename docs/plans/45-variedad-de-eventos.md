@@ -532,6 +532,8 @@ Medida local (semillas 0–999 por pool, `SIM_VERSION` 53 → 54):
 | K8 distancia entre roles (ídem) | — / 4,60 / — / 5,17 | 4,27 / 2,47 / 2,35 / 3,02 | ≤ 5 |
 | K71 tipos distintos en la partida mediana (real) | 12 | 13 | ≥ 13 |
 
+En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en el pool real, y K71, 13 tipos en la partida mediana en todos los pools. Las líneas son el tipo más repetido: entre el 93,2 y el 94,5 % de las partidas tienen el mismo número, cerca del límite del 95 %.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |

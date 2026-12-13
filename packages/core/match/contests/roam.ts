@@ -40,7 +40,7 @@ export const ROAMERS: Readonly<Record<Lane, readonly Role[]>> = {
 	bot: ["mid"],
 };
 /** The roamer's own lane, the one that farms less while he is away. */
-export const HOME: Readonly<Partial<Record<Role, Lane>>> = {
+const HOME: Readonly<Partial<Record<Role, Lane>>> = {
 	mid: "mid",
 	support: "bot",
 };
