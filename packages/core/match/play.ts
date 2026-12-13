@@ -31,6 +31,7 @@ function progressOf(state: MatchState, player: string) {
 const CONTEST_OF: Record<MatchEvent["kind"], Contest> = {
 	lane: "lane",
 	gank: "jungle",
+	invade: "jungle",
 	kill: "fight",
 	dive: "fight",
 	fight: "fight",

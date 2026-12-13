@@ -46,7 +46,7 @@ function setsOf(
 	};
 }
 
-const { killers, assistSets } = plays;
+const { killers, assistSets, invades } = plays;
 
 export const HUNT: ProPlay = {
 	killers: killers.hunt,
@@ -69,4 +69,14 @@ export const GANK: Readonly<Record<"top" | "mid" | "bot", ProPlay>> = {
 		killers: killers.gank["lane-bot"],
 		sets: setsOf(assistSets.gank["lane-bot"]),
 	},
+};
+
+/**
+ * The invades (plan 45, E5): the pros' killers of the lone kills in the
+ * victim's own jungle from 2:00 to 14:00, with the hunts' sets of assistants,
+ * the lone kills the timelines give them for (#1399).
+ */
+export const INVADE: ProPlay = {
+	killers: invades.killers,
+	sets: setsOf(assistSets.hunt),
 };

@@ -22,6 +22,7 @@ export const MATCH_EVENTS = [
 	"fight",
 	"siege",
 	"dive",
+	"invade",
 	"tower",
 	"inhibitor",
 	"grub",

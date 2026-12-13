@@ -58,6 +58,8 @@ export const CONTEST_IDS = {
 	dive: 42,
 	/** Plan 45, E3 (#1397): sieges on side pressure (reserved by #356). */
 	sidePressure: 43,
+	/** Plan 45, E5 (#1399): invades into the rival's jungle (reserved by #356). */
+	invade: 44,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
 	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */

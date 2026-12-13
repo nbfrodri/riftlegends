@@ -13,6 +13,7 @@ import { CONVERSION_ID, stepWindow } from "./contests/conversion";
 import { DIVE_CONTEST } from "./contests/dive";
 import { FIGHT_CONTEST } from "./contests/fights";
 import { huntContest } from "./contests/hunt";
+import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
 import { objectiveContests } from "./contests/objectives";
 import { SIEGE_CONTESTS } from "./contests/siege";
@@ -48,6 +49,7 @@ export function matchContests(calendar: Calendar): readonly Contest[] {
 		...(calendar.hunts ? [kills(huntContest(calendar))] : []),
 		...(calendar.sieges ? SIEGE_CONTESTS : []),
 		...(calendar.dives ? [DIVE_CONTEST] : []),
+		...(calendar.invades ? [INVADE_CONTEST] : []),
 	];
 }
 

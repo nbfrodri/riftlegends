@@ -103,6 +103,15 @@ const file = {
 			fight: [1507, 20941],
 		},
 	},
+	invades: {
+		minutes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+		victims: { top: 1, jungle: 2, mid: 3, bot: 4, support: 5 },
+		killers: { top: 5, jungle: 4, mid: 3, bot: 2, support: 1 },
+		level1: {
+			victims: { top: 12, jungle: 15, mid: 17, bot: 23, support: 31 },
+			games: 77,
+		},
+	},
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -240,6 +249,29 @@ describe("realProPlaysSchema (#1396)", () => {
 				dives: {
 					...file.dives,
 					under: { ...file.dives.under, fight: [1, 2, 3] },
+				},
+			}),
+		).toThrow();
+	});
+	it("counts the lone kills in the victim's jungle by minute from 2:00 to 14:00, with their victims and killers, and the level-1 deaths (E5)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				invades: { ...file.invades, minutes: file.invades.minutes.slice(1) },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				invades: { ...file.invades, victims: { top: 1 } },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				invades: {
+					...file.invades,
+					level1: { ...file.invades.level1, games: -1 },
 				},
 			}),
 		).toThrow();

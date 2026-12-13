@@ -5,7 +5,7 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
-import { FIGHT, GANK, HUNT, type ProPlay } from "./pro-plays";
+import { FIGHT, GANK, HUNT, INVADE, type ProPlay } from "./pro-plays";
 import { KILL_BASE } from "./weights";
 
 /** What kind of exchange a kill came from, which bounds who can take part. */
@@ -15,6 +15,7 @@ export type Engagement =
 	| { kind: "gank"; lane: Lane }
 	| { kind: "skirmish" }
 	| { kind: "hunt" }
+	| { kind: "invade" }
 	| { kind: "teamfight" };
 
 /** Where the kill is in the game: contest id, event and kill within the event. */
@@ -36,6 +37,8 @@ function proPlay(engagement: Engagement): ProPlay | undefined {
 	switch (engagement.kind) {
 		case "hunt":
 			return HUNT;
+		case "invade":
+			return INVADE;
 		case "skirmish":
 		case "teamfight":
 			return FIGHT;

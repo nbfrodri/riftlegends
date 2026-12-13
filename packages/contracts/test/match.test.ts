@@ -336,6 +336,13 @@ describe("match.event", () => {
 			initiator: "red",
 		}));
 
+	it("carries an invade into the rival's jungle (plan 45, E5)", () =>
+		roundTrips({
+			...fact,
+			kind: "invade",
+			zone: "jungle-red-top",
+		}));
+
 	it("covers every kind of event and zone the minimap needs", () => {
 		for (const kind of ["kill", "fight", "tower", "inhibitor", "nexus"]) {
 			expect(MATCH_EVENTS).toContain(kind);

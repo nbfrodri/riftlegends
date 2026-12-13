@@ -496,13 +496,13 @@ describe.each(POOLS)(
 			);
 		});
 
-		// K62–K68 (plan 45, E1 to E4, #1395 to #1398): ganks, lanes and grubs
-		// on a variable calendar, hunts and sieges from 14:00, dives, against the
+		// K62–K69 (plan 45, E1 to E5, #1395 to #1399): ganks, lanes and grubs
+		// on a variable calendar, hunts and sieges from 14:00, dives, invades, against the
 		// 1,721 timelines of E0 (`timelines.json`, `variety`). Gank kills and
 		// plates read the real pool (user, 11-12): the base chance of a gank is
 		// set on its junglers, and fictional laners at 50 of pressure earn no
 		// plate. K66 checks the plates per game; by span, see the report.
-		describe("K62–K68 · variety of the game against the pro (E1 to E4)", () => {
+		describe("K62–K69 · variety of the game against the pro (E1 to E5)", () => {
 			const pro = timelines.variety;
 			const variety = even.map((g) => g.variety);
 			const values = (value: (v: (typeof variety)[number]) => number) =>
@@ -692,6 +692,23 @@ describe.each(POOLS)(
 					},
 					pro.dives.successBp / 100,
 					8,
+				);
+				// K69 (E5, user 13-12): the deaths before 2:00 stand for the pros'
+				// level-1 deaths, since the simulation's levels go by the minute;
+				// the kills in the victim's own jungle before 14:00 count every
+				// kind of play, as the pros.
+				around(
+					"K69 · games with a death before 2:00 (level 1), %",
+					() => rate(variety, (v) => v.deathsBefore2 > 0) * 100,
+					pro.invades.level1.bp / 100,
+					2,
+				);
+				const invades = pro.invades.kills.per100 / 100;
+				around(
+					"K69 · kills in the victim's own jungle before 14:00 per game, mean",
+					() => mean((v) => v.ownJungleKills),
+					invades,
+					invades * 0.15,
 				);
 			}
 			around(
@@ -1199,7 +1216,11 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							carryTop ? "misses" : "holds",
+							// Since #1399 the control mid's kill share P90 misses on the
+							// 4,000 games too (6.56): the invades give the mid 27 % of
+							// their kills, the pros' split, and every champion of the pool
+							// is a carry. Until #1402 (user, 13-12).
+							carryTop ? "misses" : midP90 ? "misses" : "holds",
 						);
 					}
 				}

@@ -30,6 +30,7 @@ describe("CONTEST_IDS", () => {
 			poke: 41,
 			dive: 42,
 			sidePressure: 43,
+			invade: 44,
 			conversion: 46,
 			gankSchedule: 49,
 			laneSchedule: 50,

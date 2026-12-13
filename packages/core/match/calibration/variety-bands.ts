@@ -3,9 +3,9 @@ import timelines from "../../content/real/timelines.json";
 import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
 
-// K62–K68 of `calibration.test.ts` (plan 45, #1395 to #1398) as report rows
+// K62–K69 of `calibration.test.ts` (plan 45, #1395 to #1399) as report rows
 // (#1373): each value within its tolerance of the pro one. Gank kills, plates
-// and dives only on the real pool, as in the tests; since E3 (#1397) K66
+// dives and invades only on the real pool, as in the tests; since E3 (#1397) K66
 // judges the plates per game and keeps the E1 guard on those before 15:00.
 
 type Variety = Game["variety"];
@@ -43,7 +43,7 @@ function spreadRows(
 	];
 }
 
-/** The K62–K68 rows of a pool's games (#1373). */
+/** The K62–K69 rows of a pool's games (#1373). */
 export function varietyBandRows(
 	pool: string,
 	games: readonly Game[],
@@ -126,6 +126,18 @@ export function varietyBandRows(
 							sum(values((v) => v.diveKills + v.diverDeaths)),
 						pro.dives.successBp / 100,
 						8,
+					),
+					around(
+						"K69 games with a death before 2:00 (level 1), %",
+						rate(variety, (v) => v.deathsBefore2 > 0) * 100,
+						pro.invades.level1.bp / 100,
+						2,
+					),
+					around(
+						"K69 kills in the victim's own jungle before 14:00 per game, mean",
+						mean(values((v) => v.ownJungleKills)),
+						pro.invades.kills.per100 / 100,
+						(pro.invades.kills.per100 / 100) * 0.15,
 					),
 					...spreadRows(
 						"K66 plates per game",
