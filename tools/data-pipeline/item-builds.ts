@@ -100,22 +100,31 @@ function tallyOf(map: Map<string, Tally>, key: string) {
 	return tally;
 }
 
-/** Rows with `Champion`, `Role`/`IngameRole` and `Items`, as Cargo returns them. */
-export function aggregateBuilds(
+/** The finished items of a catalog that stand for some generic item. */
+function categorized(items: readonly CatalogItem[]) {
+	const categories = new Map<number, Category[]>();
+	for (const item of items) {
+		const of = categoriesOf(item);
+		if (isFinished(item) && of.length) categories.set(item.id, of);
+	}
+	return categories;
+}
+
+/** Purchases by champion and role, by kind and role and by role. */
+function tallyRows(
 	input: readonly CargoRow[],
 	catalog: readonly CatalogChampion[],
 	kinds: ReadonlyMap<string, Kind>,
 	items: readonly CatalogItem[],
+	categories: ReadonlyMap<number, readonly Category[]>,
 ) {
 	const resolveChampion = championResolver(catalog);
 	const resolveItem = itemResolver(items);
-	const categories = new Map<number, Category[]>();
-	for (const item of items)
-		if (isFinished(item) && categoriesOf(item).length)
-			categories.set(item.id, categoriesOf(item));
-	const byChampion = new Map<string, Tally>();
-	const byKind = new Map<string, Tally>();
-	const byRole = new Map<string, Tally>();
+	const tallies = {
+		byChampion: new Map<string, Tally>(),
+		byKind: new Map<string, Tally>(),
+		byRole: new Map<string, Tally>(),
+	};
 	const unmatched = new Map<string, number>();
 	let rows = 0;
 	let unmatchedRows = 0;
@@ -136,11 +145,24 @@ export function aggregateBuilds(
 		for (const name of missing)
 			unmatched.set(name, (unmatched.get(name) ?? 0) + 1);
 		if (missing.size) unmatchedRows++;
-		tallyOf(byChampion, `${champion}/${role}`).add(bought);
+		tallyOf(tallies.byChampion, `${champion}/${role}`).add(bought);
 		const kind = kinds.get(champion);
-		if (kind) tallyOf(byKind, `${kind}/${role}`).add(bought);
-		tallyOf(byRole, role).add(bought);
+		if (kind) tallyOf(tallies.byKind, `${kind}/${role}`).add(bought);
+		tallyOf(tallies.byRole, role).add(bought);
 	}
+	return { ...tallies, unmatched, rows, unmatchedRows };
+}
+
+/** Rows with `Champion`, `Role`/`IngameRole` and `Items`, as Cargo returns them. */
+export function aggregateBuilds(
+	input: readonly CargoRow[],
+	catalog: readonly CatalogChampion[],
+	kinds: ReadonlyMap<string, Kind>,
+	items: readonly CatalogItem[],
+) {
+	const categories = categorized(items);
+	const { byChampion, byKind, byRole, unmatched, rows, unmatchedRows } =
+		tallyRows(input, catalog, kinds, items, categories);
 	const lists = (map: Map<string, Tally>, rank: (tally: Tally) => number[]) =>
 		[...map]
 			.map(([key, tally]) => ({ key, tally, items: rank(tally) }))
