@@ -25,8 +25,12 @@ import {
 	syncDirectory,
 	writeJson,
 } from "./disk";
-import { downloadFile, downloadOptional, missing } from "./download";
-import { type AssetTransport, NetworkUnavailable } from "./transport";
+import { downloadFile, missing } from "./download";
+import {
+	AssetHttpError,
+	type AssetTransport,
+	NetworkUnavailable,
+} from "./transport";
 
 /** Real item names (plan 46, #1527): `{ id: { en, es } }` of the builds' items. */
 export type ItemNames = Record<string, { en: string; es: string }>;
@@ -127,13 +131,18 @@ async function downloadItems(
 	version: string,
 	ids: readonly number[],
 	transport: AssetTransport,
-): Promise<{ names: ItemNames; icons: Record<string, Digest> }> {
+): Promise<{
+	names: ItemNames;
+	icons: Record<string, Digest>;
+	/** All of `ids` but those whose icon met a server error: asked again. */
+	tried: number[];
+}> {
 	const wanted = new Set(ids);
 	const catalogs = [];
 	for (const locale of ["en", "es"] as const) {
 		const file = itemCatalogFile(version, locale);
 		if (!(await downloadFile(root, file, transport).catch(missing)))
-			return { names: {}, icons: {} };
+			return { names: {}, icons: {}, tried: [...ids] };
 		const json = await readJson(
 			await cachePath(root, file.path),
 			maxCatalogBytes,
@@ -143,6 +152,7 @@ async function downloadItems(
 	const [english, spanish] = catalogs;
 	const names: ItemNames = {};
 	const icons: Record<string, Digest> = {};
+	const retry = new Set<number>();
 	for (const id of ids) {
 		const en = english?.get(id);
 		const name = localizedNameSchema.safeParse({
@@ -151,14 +161,35 @@ async function downloadItems(
 		}).data;
 		if (!en || !name) continue;
 		names[id] = name;
-		const icon = await downloadOptional(
+		const icon = await downloadIcon(
 			root,
 			itemIconFile(version, id, en.iconPath),
 			transport,
 		);
-		if (icon) icons[itemIconPath(id)] = icon;
+		if (icon === "retry") retry.add(id);
+		else if (icon) icons[itemIconPath(id)] = icon;
 	}
-	return { names, icons };
+	return { names, icons, tried: ids.filter((id) => !retry.has(id)) };
+}
+
+/**
+ * One item's icon. A server error (5xx, 429, 403…) asks for it again on the
+ * next start; a 404, a bad path or bytes that fail their check skip it; no
+ * network throws.
+ */
+async function downloadIcon(
+	root: string,
+	file: AssetFile | undefined,
+	transport: AssetTransport,
+): Promise<Digest | "retry" | undefined> {
+	if (!file) return undefined;
+	try {
+		return await downloadFile(root, file, transport);
+	} catch (error) {
+		if (error instanceof NetworkUnavailable) throw error;
+		if (error instanceof AssetHttpError && error.status !== 404) return "retry";
+		return undefined;
+	}
 }
 
 /**
@@ -174,16 +205,29 @@ export async function stageItems(
 ): Promise<{ files: Record<string, Digest>; tried: readonly number[] }> {
 	if (!ids.length) return { files: {}, tried: [] };
 	try {
-		const { names, icons } = await downloadItems(root, version, ids, transport);
+		const { names, icons, tried } = await downloadItems(
+			root,
+			version,
+			ids,
+			transport,
+		);
 		const digest = await writeJson(
 			await cachePath(root, itemNamesPath, true),
 			names,
 		);
-		return { files: { ...icons, [itemNamesPath]: digest }, tried: ids };
+		return { files: { ...icons, [itemNamesPath]: digest }, tried };
 	} catch (error) {
 		if (error instanceof NetworkUnavailable) throw error;
 		return { files: {}, tried: [] };
 	}
+}
+
+/** The wanted items a cache has not tried yet, or whose files are damaged. */
+export function missingItems(
+	items: VerifiedItems,
+	wanted: readonly number[],
+): number[] {
+	return wanted.filter((id) => !items.tried.has(id));
 }
 
 /** What a verified cache holds of the items. */
@@ -237,7 +281,12 @@ export async function addItems(
 	const path = await cachePath(target, "manifest.json");
 	const manifest = await readJson(path, manifestLimit);
 	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
-	const { names, icons } = await downloadItems(target, version, ids, transport);
+	const { names, icons, tried } = await downloadItems(
+		target,
+		version,
+		ids,
+		transport,
+	);
 	const again = new Set(ids);
 	const kept = Object.entries(manifest.files).filter(([file]) => {
 		const id = itemOfIcon(file);
@@ -253,7 +302,7 @@ export async function addItems(
 	await syncDirectory(join(target, "catalog"));
 	await writeJson(path, {
 		...manifest,
-		items: [...new Set([...known.tried, ...ids])].sort((a, b) => a - b),
+		items: [...new Set([...known.tried, ...tried])].sort((a, b) => a - b),
 		files: { ...Object.fromEntries(kept), ...icons, [itemNamesPath]: digest },
 	});
 	await syncDirectory(target);
@@ -262,7 +311,7 @@ export async function addItems(
 
 /**
  * The items of the active patch for the renderer: names, and whether the
- * manifest lists the icon. Empty without a readable cache.
+ * icon on disk still matches the manifest. Empty without a readable cache.
  */
 export async function cachedItems(folder: string): Promise<CachedItems> {
 	try {
@@ -273,11 +322,21 @@ export async function cachedItems(folder: string): Promise<CachedItems> {
 		if (!isRecord(manifest) || !isRecord(manifest.files)) return {};
 		const names = (await readItemNames(folder, manifest.files)) ?? {};
 		const files = manifest.files;
+		const intact = async (id: string) => {
+			const path = itemIconPath(Number(id));
+			const digest = files[path];
+			return (
+				isDigest(digest) &&
+				(await matches(await cachePath(folder, path), digest, maxImageBytes))
+			);
+		};
 		return Object.fromEntries(
-			Object.entries(names).map(([id, name]) => [
-				id,
-				{ ...name, icon: Object.hasOwn(files, itemIconPath(Number(id))) },
-			]),
+			await Promise.all(
+				Object.entries(names).map(async ([id, name]) => [
+					id,
+					{ ...name, icon: await intact(id) },
+				]),
+			),
 		);
 	} catch {
 		return {};

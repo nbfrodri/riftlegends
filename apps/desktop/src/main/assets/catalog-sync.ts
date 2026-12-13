@@ -6,12 +6,12 @@ import type {
 	ChampionCatalog,
 } from "@rift-legends/contracts";
 import { cachePath } from "./disk";
+import { missingItems } from "./items";
 import type { MinimapUpscale } from "./minimap-cache";
 import { candidatePatches, newer } from "./patches";
 import {
 	activateVersion,
 	activeCatalog,
-	missingItems,
 	prepareVersion,
 	pruneVersions,
 } from "./store";

@@ -50,6 +50,7 @@ import {
 	addItems,
 	itemNamesPath,
 	itemOfIcon,
+	missingItems,
 	readItemNames,
 	stageItems,
 	triedItems,
@@ -666,14 +667,6 @@ async function downloadArt(
 		),
 		ultimate: ultimateName(champion, json),
 	};
-}
-
-/** The wanted items a cache has not tried yet, or whose files are damaged. */
-export function missingItems(
-	items: VerifiedItems,
-	wanted: readonly number[],
-): number[] {
-	return wanted.filter((id) => !items.tried.has(id));
 }
 
 export async function activateVersion(
