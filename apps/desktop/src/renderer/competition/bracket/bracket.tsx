@@ -215,13 +215,18 @@ export function Bracket({
 									},
 								)
 							: score
-								? t("competition.bracket.result", {
+								? t("competition.bracket.resultSpoken", {
 										round,
 										a,
 										b,
 										...score,
 									})
 								: t("competition.bracket.versus", { round, a, b });
+					// The tooltip shows the score as the screen does: «2 – 0».
+					const tooltip =
+						score && !potted && !slots.some((slot) => slot.league)
+							? t("competition.bracket.result", { round, a, b, ...score })
+							: label;
 					const series = match.series;
 					return (
 						<Tooltip
@@ -234,7 +239,7 @@ export function Bracket({
 										extra: <PotLines slots={slots} />,
 										side: "bottom" as const,
 									}
-								: { content: label })}
+								: { content: tooltip })}
 						>
 							<BracketCard
 								match={match}

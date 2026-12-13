@@ -8,6 +8,7 @@ import {
 	average,
 	minutes,
 	resultText,
+	spokenResult,
 	type TeamProfile,
 	type TeamSeries,
 	winPercent,
@@ -99,7 +100,7 @@ export function TeamForm({
 								<span aria-hidden="true">
 									{t(`competition.team.short.${played.won ? "won" : "lost"}`)}
 								</span>
-								<span className="sr-only">{text}</span>
+								<span className="sr-only">{spokenResult(t, played, name)}</span>
 							</span>
 						</Tooltip>
 					</li>

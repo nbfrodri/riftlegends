@@ -145,7 +145,7 @@ describe("U7: Swiss by balance", () => {
 			within(within(round("Round 2")).getByRole("group", { name: "0 – 1 Bo1" }))
 				.getAllByRole("button")
 				.map((button) => button.getAttribute("aria-label")),
-		).toEqual(["Round 2, 0 – 1: Bravo 0–1 Charlie"]);
+		).toEqual(["Round 2, 0 – 1: Bravo 0 to 1 Charlie"]);
 	});
 
 	test("a series shows each team's logo and short name, the winner marked", async () => {
@@ -159,7 +159,11 @@ describe("U7: Swiss by balance", () => {
 		// Delta has a downloaded logo; Alpha falls back to the own shield.
 		expect(alpha?.firstElementChild?.tagName).toBe("svg");
 		expect(delta?.firstElementChild?.getAttribute("src")).toBe(logos.d);
-		expect(played.dataset.tooltip).toBe(played.getAttribute("aria-label"));
+		// #1499: the tooltip shows «1 – 0»; a screen reader hears «1 to 0».
+		expect(played.dataset.tooltip).toBe("Round 2, 1 – 0: Alpha 1 – 0 Delta");
+		expect(played.getAttribute("aria-label")).toBe(
+			"Round 2, 1 – 0: Alpha 1 to 0 Delta",
+		);
 		expectWinnerMarker(played);
 	});
 
@@ -263,7 +267,7 @@ describe("U7: Swiss by balance", () => {
 	test("clicking a played series opens it; one not played yet does nothing", async () => {
 		const open = vi.fn();
 		await show(open);
-		fireEvent.click(card(/^Round 1, 0 – 0: Charlie 0–1 Delta/));
+		fireEvent.click(card(/^Round 1, 0 – 0: Charlie 0 to 1 Delta/));
 		expect(open).toHaveBeenCalledWith("s-2");
 		const waiting = card(/^Round 3, 1 – 1: Delta vs Charlie/);
 		expect(waiting.getAttribute("aria-disabled")).toBe("true");
@@ -417,8 +421,8 @@ describe("U11: Swiss keyboard and screen reader", () => {
 
 	test("the reader hears the round, the balance, the teams and the score", async () => {
 		await show();
-		expect(card(/Alpha 1–0 Bravo/).getAttribute("aria-label")).toBe(
-			"Round 1, 0 – 0: Alpha 1–0 Bravo",
+		expect(card(/Alpha 1 to 0 Bravo/).getAttribute("aria-label")).toBe(
+			"Round 1, 0 – 0: Alpha 1 to 0 Bravo",
 		);
 	});
 });

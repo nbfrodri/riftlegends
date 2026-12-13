@@ -124,7 +124,7 @@ describe("team page (U8)", () => {
 		const form = screen.getByRole("list", { name: "Form" });
 		const [result] = within(form).getAllByRole("listitem");
 		expect(result?.textContent).toMatch(
-			/^(W|L)(Won|Lost) \d – \d against \w+$/,
+			/^(W|L)(Won|Lost) \d to \d against \w+$/,
 		);
 		const won = result?.textContent?.startsWith("W") ?? false;
 		expect(screen.getByText(won ? "1 win" : "1 loss")).toBeTruthy();
@@ -166,7 +166,7 @@ describe("team page (U8)", () => {
 		const series = screen.getByRole("list", { name: "Series" });
 		const [entry] = within(series).getAllByRole("button");
 		expect(entry?.getAttribute("aria-label")).toMatch(
-			/^(Won|Lost) \d – \d against \w+, Rift League, Regular, /,
+			/^(Won|Lost) \d to \d against \w+, Rift League, Regular, /,
 		);
 		await user.click(entry as HTMLElement);
 		await screen.findByRole(

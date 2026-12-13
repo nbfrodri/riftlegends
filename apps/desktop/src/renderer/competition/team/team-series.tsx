@@ -6,7 +6,7 @@ import { teamName, useSeriesOptions } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
 import { scoreText } from "../../series-order";
 import { competitionLogoId, dayDate } from "../names";
-import { resultText, type TeamSeries } from "./team-text";
+import { spokenResult, type TeamSeries } from "./team-text";
 
 // Every series of the season, newest first. Each one opens the read-only
 // series view (U5). The career's home lists its latest ones (plan 14, I2).
@@ -61,7 +61,7 @@ export function TeamSeriesList({
 							<button
 								type="button"
 								aria-label={t("competition.team.entry", {
-									result: resultText(t, entry, name),
+									result: spokenResult(t, entry, name),
 									where: place,
 									date,
 								})}
