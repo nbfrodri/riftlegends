@@ -227,6 +227,28 @@ describe("realTimelinesSchema", () => {
 			realTimelinesSchema.parse({ ...file, roles: { top: role } }),
 		).toThrow();
 	});
+	it.each([
+		{ p10: 1800, p50: 0, p90: -1800 },
+		{ p10: 1800, p50: 0, p90: 1800 },
+		{ p10: -1800, p50: 0, p90: -1800 },
+	])("rejects unordered GD@15 percentiles (D10): %j", (percentiles) => {
+		const gd15 = { ...role.gd15, ...percentiles };
+		expect(
+			realTimelinesSchema.safeParse({
+				...file,
+				roles: { ...roles, mid: { ...role, gd15 } },
+			}).success,
+		).toBe(false);
+	});
+	it("accepts equal GD@15 percentiles (D10)", () => {
+		const gd15 = { games: 1, p10: -100, p50: -100, p90: -100 };
+		expect(
+			realTimelinesSchema.safeParse({
+				...file,
+				roles: { ...roles, mid: { ...role, gd15 } },
+			}).success,
+		).toBe(true);
+	});
 	it("requires the same number of minutes for every role", () => {
 		expect(() =>
 			realTimelinesSchema.parse({

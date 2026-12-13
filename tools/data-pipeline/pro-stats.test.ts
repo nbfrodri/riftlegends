@@ -17,21 +17,30 @@ import type { GameDigest, Kill, TimelineGame } from "./timelines.ts";
 
 // D6 to D10 of plan 42: last season's player and team stats.
 
-test("the published season files contain only aggregate rows for all six leagues (D6–D9)", async () => {
+type PlayerStatFile = { provenance: StatProvenance; players: PlayerStatRow[] };
+type TeamStatFile = { provenance: StatProvenance; teams: TeamStatRow[] };
+
+async function readPublishedStats() {
 	const directory = new URL(
 		"../../packages/core/content/real/",
 		import.meta.url,
 	);
 	const read = async (name: string) =>
 		JSON.parse(await readFile(new URL(name, directory), "utf8"));
-	const playerFile: { provenance: StatProvenance; players: PlayerStatRow[] } =
-		await read("player-stats.json");
-	const teamFile: { provenance: StatProvenance; teams: TeamStatRow[] } =
-		await read("team-stats.json");
+	const playerFile: PlayerStatFile = await read("player-stats.json");
+	const teamFile: TeamStatFile = await read("team-stats.json");
 	const { provenance } = await read("timelines.json");
+	return { playerFile, teamFile, season: provenance.season };
+}
+
+function assertPublishedStats({
+	playerFile,
+	teamFile,
+	season,
+}: Awaited<ReturnType<typeof readPublishedStats>>) {
 	for (const file of [playerFile, teamFile])
 		expect(file.provenance).toMatchObject({
-			season: provenance.season,
+			season,
 			source: "Leaguepedia",
 			licence: "CC BY-SA 3.0",
 		});
@@ -63,6 +72,44 @@ test("the published season files contain only aggregate rows for all six leagues
 			expect(sums.detailedGames).toBe(0);
 		}
 	}
+}
+
+test("the published season files contain only aggregate rows for all six leagues (D6–D9)", async () => {
+	assertPublishedStats(await readPublishedStats());
+});
+
+test("D8: the player stats guard rejects extra keys in rows and at the root", async () => {
+	const stats = await readPublishedStats();
+	const { playerFile } = stats;
+	const perGame = [{ id: "LCK-1" }];
+	const players = playerFile.players.map((row) => ({ ...row, perGame }));
+	expect(() =>
+		assertPublishedStats({
+			...stats,
+			playerFile: { ...playerFile, players },
+		}),
+	).toThrow();
+	const withExtraRootKey = { ...playerFile, perGame };
+	expect(() =>
+		assertPublishedStats({ ...stats, playerFile: withExtraRootKey }),
+	).toThrow();
+});
+
+test("D8: the team stats guard rejects extra keys in rows and at the root", async () => {
+	const stats = await readPublishedStats();
+	const { teamFile } = stats;
+	const perGame = [{ id: "LCK-1" }];
+	const teams = teamFile.teams.map((row) => ({ ...row, perGame }));
+	expect(() =>
+		assertPublishedStats({
+			...stats,
+			teamFile: { ...teamFile, teams },
+		}),
+	).toThrow();
+	const withExtraRootKey = { ...teamFile, perGame };
+	expect(() =>
+		assertPublishedStats({ ...stats, teamFile: withExtraRootKey }),
+	).toThrow();
 });
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
