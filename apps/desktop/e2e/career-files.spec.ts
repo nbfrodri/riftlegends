@@ -106,6 +106,7 @@ test("«Cargar» exports a career and imports it back into the list", async ({
 		const menu = page.getByRole("navigation", { name: "Main menu" });
 		const career = menu.getByRole("region", { name: "Career" });
 		await career.getByRole("button", { name: "New" }).click();
+		await page.getByRole("button", { name: "Next" }).click();
 		await page.getByRole("textbox", { name: "Name" }).fill("E2E career");
 		await page.getByRole("button", { name: "Start" }).click();
 		await expect(

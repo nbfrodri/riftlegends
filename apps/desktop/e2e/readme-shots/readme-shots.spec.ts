@@ -119,6 +119,7 @@ test("README screenshots with the real content", async ({ playwright }) => {
 			.getByRole("region", { name: "Carrera" })
 			.getByRole("button", { name: "Nueva" })
 			.click();
+		await button("Siguiente").click();
 		await page.getByRole("textbox", { name: "Nombre" }).fill("Gen.G");
 		await button("Empezar").click();
 		await expect(
