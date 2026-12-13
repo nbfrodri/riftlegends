@@ -101,3 +101,15 @@ test("the level-1 deaths count anywhere and in any moment, by the victim's role,
 		games: 1,
 	});
 });
+
+test("an invade at 1:59 is out and one at 2:00 is in, in its first minute (E5)", () => {
+	const at = (second: number) =>
+		invades([withKills([kill([second, 10, 2, []], RED_JUNGLE)], { levels })]);
+	const before = at(119);
+	expect(before.minutes.every((n) => n === 0)).toBe(true);
+	expect(before.victims.support).toBe(0);
+	const from = at(120);
+	expect(from.minutes).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+	expect(from.victims.support).toBe(1);
+	expect(from.killers.jungle).toBe(1);
+});
