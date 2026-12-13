@@ -267,7 +267,7 @@ Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `
 | --- | --- | --- | --- | --- |
 | Cazada fuera de pelea (`kill`) | Sí: fila y punto en la banda o la jungla | Oro y un vivo menos (sin ventana para un objetivo, 11-12) | Sí, ya: 4,2 por partida desde el 14:00, víctima por rol | **Entra** (E2) |
 | Asedio (`siege`): poke antes de un objetivo y presión lateral | Sí: fila con las placas | Oro de placas y prioridad en el foso | Sí: placas por partida ya; por minuto con E0 | **Entra** (E3), los dos disparadores en un solo tipo |
-| Dive (`dive`) | Sí: punto en la torre | Bajas en los dos lados y a veces placas | Con E0 | **Entra** (E4) |
+| Dive (`dive`) | Sí: punto en la torre | Bajas en los dos lados; sin placas (usuario, 11-12) | Con E0 | **Entra** (E4) |
 | Invasión (`invade`), también a nivel 1 | Sí: punto en la jungla rival | Baja, primera sangre y oro de jungla del rival | Nivel 1 ya (4,5 %); el resto con E0 | **Entra** (E5), solo cuando hay baja |
 | Roam del mid (`roam`) | Sí: punto en la línea a la que va | Baja en otra línea a cambio del farmeo de la suya | Con E0 | **Entra** (E6), solo cuando hay baja |
 | Placas | Sí | Oro | Sí, ya | **Campo** `plates` de `lane`, `siege`, `dive` y `tower`, no tipo: 55 filas por partida serían ruido |
@@ -309,7 +309,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | --- | --- | --- |
 | V1 | La misma semilla da la misma partida byte a byte (M1) | Golden por semilla tras cada paso |
 | V2 | Cada disputa nueva tira de su propio flujo `(semilla, match, game, minuto, id)`: no mueve ninguna tirada de las disputas que ya existen | Con la disputa nueva apagada (probabilidad 0), los hechos son los del paso anterior byte a byte |
-| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte (el golden se regenera con E2, que cambia autores, asistentes y retraso en toda partida, y con E3, que da a cada torre de calle sus placas) |
+| V3 | El calendario variable de ganks, líneas y larvas tira de flujos nuevos; el flujo de la disputa no cambia | Con el calendario forzado al de hoy, la partida es la de hoy byte a byte (el golden se regenera con E2, que cambia autores, asistentes y retraso en toda partida; con E3, que da a cada torre de calle sus placas, y con E4, que marca bajas bajo torre) |
 | V4 | Cada evento nuevo lleva zona coherente con su tipo, segundo de 0 a 59 y al menos una causa con puntos | Dive en la línea de su torre; invasión en la jungla del rival; roam en otra línea que la del roamer |
 | V5 | Oro, bajas, placas y estructuras del estado cuadran con la suma de los hechos (M4) | Propiedad sobre miles de partidas |
 | V6 | Las bajas de los tipos nuevos cuentan en KDA, primera sangre, rachas, shutdowns y participación | La primera sangre puede ser de una invasión de nivel 1 |
@@ -365,10 +365,10 @@ K62 a K71 en el grupo lento, con la muestra de cada banda (ver §7). Regresión 
 | --- | --- |
 | `MATCH_EVENTS` | Añade `dive`, `invade` y `roam`. `kill` y `siege` ya están |
 | `initiator` (opcional) | El lado que empezó la jugada. `side` sigue siendo el que la ganó (un dive que sale mal lo gana el defensor) |
-| `plates` (opcional) | Placas que toma cada lado (`perSide`) en `lane`, `siege` y `dive`, y las que le quedan a una torre de calle en su `tower` (E3, aprobado por el usuario el 11-12). El oro va en `gold`, como hoy |
+| `plates` (opcional) | Placas que toma cada lado (`perSide`) en `lane` y `siege`, y las que le quedan a una torre de calle en su `tower` (E3, aprobado por el usuario el 11-12). El oro va en `gold`, como hoy |
 | `roamer` (opcional) | Rol que deja su línea en un `roam` |
 | `tier` | Ya existe; lo usan también `siege` y `dive` |
-| Causas nuevas | `turret` («Bajo su torre»). El resto se reutiliza: `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `roaming`, `lanePressure`, `skirmishing`, `tempo`, `waves`, `identity` |
+| Causas nuevas | `turret` («Bajo su torre») y `diver` («Uno de más», el jugador de más del que bucea; `numbers` queda para los jugadores caídos, #529). El resto se reutiliza: `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `roaming`, `lanePressure`, `skirmishing`, `tempo`, `waves`, `identity` |
 | Decisivas | Peso de `kill` 0,3 (ya está) y `siege` 0,7 (ya está); `dive` 0,4; `invade` y `roam` 0,3 |
 | Zonas | Bastan las de hoy. Sin río: el cangrejo se queda fuera |
 
@@ -390,11 +390,64 @@ Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y 
 | **#1267** (antes #1040) | Flash en línea, robos y objetivos (Fase 7, desde el triaje del 11-12) | Sin flujos nuevos: el Flash es un recurso más de `edge` | `spent` y `onCooldown` como hoy | `flash` | Regresión; sin banda nueva |
 | **E2** | Cazada (`kill`) desde el 14:00 | **40** | Zona por la víctima: top y bot en su banda, mid en `lane-mid`, jungla y apoyo en el cuadrante de su lado hacia el próximo objetivo (con E0, reparto pro por zona). Víctima con `matchVictim` (12) y el peso pro por rol | `vision`, `anticipation`, `positioning`, `aggression`, `numbers`, `identity` | K63 (desde el 14), K64 |
 | **E3** | Asedio (`siege`): presión lateral y poke antes de un objetivo | **41** (poke) y **43** (presión lateral) | `lane-*` de la torre, `tier` y `plates`; prioridad en el foso junto a su línea hasta el final del minuto siguiente | `waves`, `lanePressure`, `structures`, `identity` | K66 (placas por partida y por tramo) |
-| **E4** | Dive (`dive`) | **42** | `lane-*` de la torre, `tier`; bajas de los dos lados; `plates` si gana el atacante | `turret`, `levels`, `items`, `mechanics`, `positioning`, `numbers` | K68 |
+| **E4** | Dive (`dive`) y bajas bajo torre | **42**; la marca bajo torre, ámbito propio (13) | `lane-*` de la torre, `tier`, `initiator`; bajas de los dos lados; sin placas | `turret` y `diver`, más las de la línea (`levels`, `items`, `mechanics`…) | K68 |
 | **E5** | Invasión (`invade`), con nivel 1 | **44** | Cuadrante de la jungla del rival; minutos 1–2 para nivel 1, hasta el 14:00 el resto; solo con baja | `tempo`, `skirmishing`, `vision`, `numbers`, `jungler` | K69 |
 | **E6** | Roam (`roam`) | **48** (nuevo) | Línea a la que va; `roamer`; su línea farmea menos ese minuto; solo con baja | `roaming`, `lanePressure`, `anticipation`, `numbers` | K70 |
 
 Al final, **K71** (variedad) con todos los tipos.
+
+**Dives (E4, #1398).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`dives`) publica los dives pro. Una **baja de dive** es una baja junto a una torre exterior o interior en pie del lado de la víctima; una **muerte de atacante**, una junto a la del asesino con daño de torre (K68: 3,04 bajas de dive y 0,35 muertes de atacante por partida, éxito 89,7 %).
+
+Decisiones del usuario (11-12):
+
+- **K68 como en el pro (opción A).** Cuenta las bajas de ganks, líneas, cazadas, peleas y dives bajo la torre exterior o interior en pie de la víctima. Los hechos `dive` son solo las jugadas que faltan, fuera de una pelea (el 57 % de las bajas de dive desde el 14:00 cae en peleas). Su tasa sale de las jugadas pro sin el jungla del que bucea, porque antes del 14:00 su parte la llevan los ganks bajo torre. Las bajas totales siguen en el pro y K65 no cambia.
+- **El jungla en los dives (12-12, sustituye al «sin jungla» del 11-12).** En el pro, el jungla del atacante mata o asiste en el 64,4 % de las bajas de dive antes del 14:00 (el 100 % de las de gank y el 12 % del resto) y en el 68,0 % desde el 14:00 (66,8 % fuera de pelea). Sin él, la nota media del jungla bajaba y K8 se salía en los pools packaged y de campeones reales. Ahora, en un dive que gana el atacante, su jungla, si está vivo, asiste con probabilidad 1.200 por 10.000 antes del 14:00 (la cuota pro de las bajas de dive que no son de gank) y 6.680 desde el 14:00 (`JUNGLER_HELP`), con la última tirada del flujo. Nunca mata ni muere, y el oro de la baja no cambia. Solo desde el 14:00, la nota media del jungla de campeones reales seguía corta: K8 daba 5,05 y 5,06 (1.000 y 4.000 partidas).
+- **Cuota bajo torre por tipo de jugada.** Las bajas de la simulación no tienen sitio, así que un gank, una línea, una cazada o una pelea se marca bajo la torre del que pierde con la cuota pro de su tipo, de un flujo propio. Sustituye a las cuotas de las bajas en zona de línea (50 / 39 / 28 / 16 %), que no servían porque las peleas del sim nunca son en una línea.
+- **Sin placas en los dives:** no hay dato pro y K66 ya va algo por encima.
+- **Los dives tempranos toman su parte de las bajas de línea (opción A; cifra del 12-12):** la probabilidad de baja en solitario de un duelo de línea baja de 15 % a 13 %, medida con 1.000 semillas por pool, para que las muertes solitarias antes del 14:00 (K63) sigan en banda. Sustituye al 11,5 % del 11-12, que dejaba fuera la P10 de participación del top (K6) en el pool de campeones reales (9,09 frente a 9 en 4.000 partidas).
+- **Causa propia del que bucea (12-12):** el jugador de más del atacante es la causa `diver` («Uno de más» / «Extra diver»), no `numbers`, que en #529 solo explica jugadores caídos y lleva su `down`.
+- **Muestras de 4.000 partidas (12-12):** la cuota de bajas del mid tanque del pool de campeones reales cae en un escalón (3,61 pp en 1.000 partidas, 2,04 en 4.000) y K40 del pool real da 120 s en 1.000 y 121 en 4.000: las dos se miden en 4.000 partidas; K40 sigue como fallo esperado hasta #1484.
+- **Los dives también toman bajas de cazadas de un laner (opción 1, 12-12):** para que la cuota de bajas del jungla (K6) no baje, el calendario variable descarta el 10 % de las cazadas que gana un laner (`DIVE_HUNTS`, 1.000 por 10.000; nunca las del jungla, que no entra en los dives). K68 sigue con la definición pro. La baja en solitario de la línea se queda en 13 %: con 12 % o 11,5 % se sale la P90 de la cuota de bajas del mid del pool control (6,56 frente a 6,5).
+
+| Medida pro (1.721 partidas) | Valor |
+| --- | --- |
+| Jugadas de dive (sin jungla, fuera de pelea; muertes a 15 s o menos) | 669 del 2:00 al 14:00 y 394 desde el 14:00 |
+| Por minuto de una calle con su torre exterior o interior en pie | 0,0054 antes del 14:00; 0,0024 después |
+| Resultado | El atacante gana el 85,3 %, hay muertes de los dos lados en el 4,3 % y el defensor gana el 10,3 % |
+| Bajas bajo torre fuera de esas jugadas: de dive / del lado que perdió el momento con torre en pie | Gank 1.632 / 3.088 (53 %); línea 277 / 3.261 (8,5 %); pelea antes del 14:00 188 / 3.458 (5,4 %); cazada 625 / 5.966 (10,5 %); pelea desde el 14:00 1.507 / 19.644 (7,7 %) |
+
+Diseño:
+
+- **Dive** (flujo 42): desde el 2:00. Cada minuto, la tasa pro de su fase por las calles con torre exterior o interior en pie. Una disputa de pelea decide quién bucea; la línea sale al azar entre las del rival con esa torre y un jugador suyo vivo; la víctima, como en la línea (`laneVictim`); el autor y los asistentes, entre los vivos del atacante sin el jungla, con las cazadas pro; el jungla puede sumarse como asistente en los dives ganados (12 % antes del 14:00, 66,8 % después). Lo decide la disputa de la línea con `diver` del atacante (una línea de jugadores de más, con los puntos que `numbers` da a un jugador en pie) contra `turret` («Bajo su torre») del defensor: nivel, objetos y el resto de la línea pesan como siempre (V18). Si gana el atacante, muere la víctima y, con la cuota pro de jugadas con muertes de los dos lados, también un atacante; si gana el defensor, muere el atacante. `initiator` es el que bucea y `side`, el que gana.
+- **Constante.** `TURRET_POINTS` (3.800.000) se fijó en el pool real con las semillas 0–999 para que el defensor gane como en el pro (10,0 %; pro 10,3 %). Pasa a las reglas con #1347.
+- **Marca bajo torre** (ámbito 13, por partida, minuto y disputa): solo añade `tier` (1 si la exterior sigue en pie, 2 si no) a un gank, una línea, una cazada o una pelea con bajas cuyo perdedor tiene la torre exterior o interior en pie en su línea (en cualquiera, fuera de las líneas). Así ninguna tirada se mueve (V2). En K68, las muertes del lado de la torre son bajas de dive y las del otro, muertes de atacante; la torre es del lado que no empezó la jugada (`initiator`, o el perdedor si no lo hay).
+
+Medida local (semillas 0–999, `SIM_VERSION` 48 → paso E4):
+
+| Medida | E3 | E4 | Pro |
+| --- | --- | --- | --- |
+| K68 bajas de dive por partida (real) | — | 2,98 | 3,04 |
+| K68 muertes de atacante / éxito (real) | — | 0,33 / 90,2 % | 0,35 / 89,7 % |
+| Dives por partida / frustrados (real) | — | 0,54 / 10,0 % | 0,62 / 10,3 % |
+| K63 muertes solitarias antes del 14:00 (real / real-champions / packaged / control) | 3,19 / 2,92 / 2,92 / 3,02 | 3,32 / 3,03 / 3,04 / 3,15 | 2,8 (banda hasta 3,4) |
+| K62 momentos antes del 14:00 (ídem) | 4,59 / 4,32 / 4,26 / 4,38 | 4,73 / 4,43 / 4,39 / 4,52 | 4,25 |
+| K63 muertes solitarias desde el 14:00 (ídem) | 4,67 / 4,16 / 4,25 / 4,25 | 4,71 / 4,19 / 4,30 / 4,31 | 4,2 |
+| K23 primera sangre, mediana / P90 (minuto, real) | 4 / 7 | 4 / 7 | 4,5 / 8,8 |
+| K24 bajas sin asistencia de top o mid (real / real-champions / packaged / control) | 1,23 / 1,25 / 1,24 / 1,38 | 1,09 / 1,08 / 1,07 / 1,21 | 1,19 (banda 0,9–1,5) |
+| Bajas por partida (real) | 27,4 | 27,7 | 28,3 |
+
+Cuota media de bajas del jungla en 4.000 partidas (control / real / packaged / real-champions; banda a 3,5 pp del pro):
+
+| Paso | Cuota | Bajas por equipo (real) |
+| --- | --- | --- |
+| E3 | 19,48 / 20,49 / 20,18 / 19,82 | — |
+| E4 sin quitar cazadas | 19,19 / 20,19 / — / — | — |
+| E4, 5,6 % de las cazadas de un laner (solo los dives tardíos) | 19,32 / 20,30 / 20,03 / 19,68 | 13,80 |
+| **E4, 10 %** | **19,43 / 20,41 / 20,16 / 19,82** | **13,75** |
+
+Con 5,6 % la media del jungla del pool control salía de banda en 1.000 partidas (3,61 pp); con 8 % y 9 %, también. Con 10 % pasan K6 (todos los roles y pools), K23, K24, K62, K63, K65, K68 y K16 sin fallos esperados nuevos. Los dives tempranos (0,36 por partida) se compensan solo en parte con la baja en solitario de la línea (0,25 por partida menos); el 10 % cubre también ese resto.
+
+Sin bajar la baja en solitario de la línea, los dives subían las muertes solitarias antes del 14:00 del pool real a 3,47 (banda hasta 3,4) y la mediana de la primera sangre al minuto 3 (banda desde 3,5). Con 11,5 % volvían a 3,21, pero la P10 de participación del top del pool de campeones reales salía de K6; con 13 % pasan las dos.
 
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
