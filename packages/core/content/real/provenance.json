@@ -5,27 +5,27 @@
 	"leagues": [
 		{
 			"id": "CBLOL",
-			"retrievedAt": "2026-12-07T17:34:01.416Z"
+			"retrievedAt": "2026-12-12T22:08:11.057Z"
 		},
 		{
 			"id": "LCK",
-			"retrievedAt": "2026-12-07T17:34:01.416Z"
+			"retrievedAt": "2026-12-12T22:08:11.057Z"
 		},
 		{
 			"id": "LCP",
-			"retrievedAt": "2026-12-07T17:34:01.416Z"
+			"retrievedAt": "2026-12-12T22:08:11.057Z"
 		},
 		{
 			"id": "LCS",
-			"retrievedAt": "2026-12-07T17:34:01.416Z"
+			"retrievedAt": "2026-12-12T22:08:11.057Z"
 		},
 		{
 			"id": "LEC",
-			"retrievedAt": "2026-12-07T17:34:01.416Z"
+			"retrievedAt": "2026-12-12T22:08:11.057Z"
 		},
 		{
 			"id": "LPL",
-			"retrievedAt": "2026-12-07T17:34:01.416Z"
+			"retrievedAt": "2026-12-12T22:08:11.057Z"
 		}
 	]
 }
