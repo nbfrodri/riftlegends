@@ -146,6 +146,26 @@ test("the screen stays until the home has its data, not only until career.load a
 	);
 });
 
+test("while a career opens, no other can be opened nor imported", async () => {
+	careers.create({ name: "Primera" }, { name: "Segunda" });
+	const { user, hold } = await openApp("/cargar");
+	const first = within(await row("Primera")).getByRole("button", {
+		name: "Abrir",
+	});
+	const second = within(await row("Segunda")).getByRole("button", {
+		name: "Abrir",
+	});
+	await user.click(first);
+	await waitFor(() => expect(hold.reached).toBe(true));
+	// Also in the first 150 ms, before the screen shows.
+	expect(second.getAttribute("aria-disabled")).toBe("true");
+	expect(
+		screen.getByRole("button", { name: "Importar" }).hasAttribute("disabled"),
+	).toBe(true);
+	hold.release();
+	await home();
+});
+
 test("an older career says it is being updated", async () => {
 	careers.create({ name: "Antigua" });
 	await openApp("/cargar", {

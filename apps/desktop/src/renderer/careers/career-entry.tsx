@@ -59,42 +59,67 @@ export function useCareerEntered(
 	}, [ready, hide, heading]);
 }
 
+/**
+ * How long a load runs before the screen shows (user's decision of 13-12):
+ * a faster one never flashes it. Once shown, it has no minimum time.
+ */
+export const CAREER_ENTRY_DELAY_MS = 150;
+
 export function CareerEntryProvider({ children }: { children: ReactNode }) {
 	const [career, setCareer] = useState<CareerShown | null>(null);
+	const [visible, setVisible] = useState(false);
 	const entering = useRef(false);
+	const shownNow = useRef(false);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const focusBack = useRef<Element | null>(null);
 	const screen = useRef<HTMLElement>(null);
 
 	const show = useCallback((career: CareerShown) => {
-		if (!entering.current) focusBack.current = document.activeElement;
-		entering.current = true;
+		if (!entering.current) {
+			entering.current = true;
+			focusBack.current = document.activeElement;
+			timer.current = setTimeout(() => {
+				shownNow.current = true;
+				setVisible(true);
+			}, CAREER_ENTRY_DELAY_MS);
+		}
 		setCareer(career);
 	}, []);
 	const hide = useCallback((target?: HTMLElement | null) => {
 		if (!entering.current) return;
 		entering.current = false;
-		if (target) focusBack.current = target;
+		clearTimeout(timer.current);
 		setCareer(null);
+		if (shownNow.current) {
+			// The screen had the focus: it goes back once the screen is gone.
+			shownNow.current = false;
+			if (target) focusBack.current = target;
+			setVisible(false);
+			return;
+		}
+		// Never shown: the focus never moved.
+		focusBack.current = null;
+		target?.focus();
 	}, []);
+	useEffect(() => () => clearTimeout(timer.current), []);
 	const api = useMemo(() => ({ show, hide }), [show, hide]);
 
-	const shown = career !== null;
 	useLayoutEffect(() => {
-		if (shown) {
+		if (visible) {
 			screen.current?.focus();
 			return;
 		}
 		const target = focusBack.current;
 		focusBack.current = null;
 		if (target instanceof HTMLElement && target.isConnected) target.focus();
-	}, [shown]);
+	}, [visible]);
 
 	return (
 		<CareerEntryContext value={api}>
-			<div inert={shown} className="contents">
+			<div inert={visible} className="contents">
 				{children}
 			</div>
-			{career && <CareerEntryScreen ref={screen} career={career} />}
+			{visible && career && <CareerEntryScreen ref={screen} career={career} />}
 		</CareerEntryContext>
 	);
 }

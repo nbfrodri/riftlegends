@@ -98,9 +98,13 @@ function CareerRow({
 		(typeof mutation.variables === "string"
 			? mutation.variables
 			: mutation.variables?.id) === career.id;
-	const busy = [open, remove, exportCareer].some(
-		(mutation) => mutation.isPending && mine(mutation),
-	);
+	// While a career opens, no row acts, also before its loading screen
+	// shows (#1490).
+	const busy =
+		open.isPending ||
+		[remove, exportCareer].some(
+			(mutation) => mutation.isPending && mine(mutation),
+		);
 	// A restored copy opens at once (#1490).
 	const openRestored = () => open.mutate({ id: career.id });
 	const error: CoreRequestError | null =
@@ -260,7 +264,7 @@ export function LoadScreen() {
 				</h1>
 				<Button
 					variant="secondary"
-					disabled={importCareer.isPending}
+					disabled={importCareer.isPending || open.isPending}
 					onClick={() =>
 						importCareer.mutate(undefined, {
 							// The imported career opens at once (#1490).

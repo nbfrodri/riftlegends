@@ -228,10 +228,11 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 ### Hecho en #1490
 
 - **Pantalla de carga al entrar en una carrera** (decisión del usuario del 12-12): «Abrir», «Continuar», «Nueva carrera», importar y restaurar tapan la app con una pantalla como la de carga inicial: escudo, nombre, temporada, fecha del juego y «Abriendo la carrera», o «Actualizando la carrera» si la lista la marca `upgrade`. Sin barra de progreso ni consejos: la actividad son tres marcas que se encienden por turnos, quietas con movimiento reducido.
-- **Importar y restaurar abren la carrera** al terminar (antes se quedaban en «Cargar»). La pantalla sale después del diálogo de main o de restaurar: el renderer no sabe cuándo se cierra el diálogo de abrir.
+- **Importar y restaurar abren la carrera** al terminar (antes se quedaban en «Cargar»; confirmado por el usuario el 13-12). La pantalla sale después del diálogo de main o de restaurar: el renderer no sabe cuándo se cierra el diálogo de abrir.
 - **Qué sabe la pantalla:** de la lista, todo; de «Nueva carrera», escudo, nombre y temporada (la fecha llega con la carrera). Lo que no se sabe no se muestra.
 - **Cuándo se quita:** cuando Inicio tiene la temporada, la carrera, los nombres y la clasificación, o si la carrera abre en una serie a medias o con un error. Un rechazo (`career-damaged`, `career-too-new`, `save-failed`…) la quita y deja el error de siempre en la pantalla de origen, con el foco donde estaba. Al llegar a Inicio el foco va a su título.
-- **Medido** (E2E, Xvfb): una carrera nueva con el contenido ficticio sale unos 80 ms; con el real, unos 320 ms. Sin duración mínima.
+- **Medido** (E2E, Xvfb): una carrera nueva tarda unos 80 ms en abrir con el contenido ficticio y unos 320 ms con el real.
+- **Espera de 150 ms** (decisión del usuario del 13-12): la pantalla solo sale si la carga dura más, así que una carga rápida no parpadea; una vez visible no tiene duración mínima. Mientras tanto la app no queda inerte ni pierde el foco, pero los botones de entrar siguen desactivados: en «Cargar», ninguna fila actúa ni se importa mientras una carrera se abre.
 - Una subida de `sim_version` o rehacer las proyecciones dicen «Abriendo la carrera»: la lista solo distingue el esquema.
 
 ### Hecho en #812
