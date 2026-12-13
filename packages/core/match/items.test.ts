@@ -83,6 +83,16 @@ describe("O1 · the build of each kind of champion (#338)", () => {
 		expect(builds.support).toEqual(twice("tank"));
 	});
 
+	it("gives a magic engage in support the utility build (#1533)", () => {
+		const magicEngage = champion("magic", ["engage", "peel"], [0, 100, 0]);
+		const builds = buildsAgainst(
+			lineup(fighter, fighter, magicEngage, marksman, magicEngage),
+			neutral,
+		);
+		expect(builds.mid).toEqual(twice("mage"));
+		expect(builds.support).toEqual(twice("utility"));
+	});
+
 	it("gives a champion without data the usual item of its role", () => {
 		const builds = buildsAgainst(
 			lineup(undefined, undefined, undefined, undefined, undefined),

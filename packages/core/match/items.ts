@@ -48,10 +48,16 @@ function splitOf(champion: BuildChampion | undefined): readonly number[] {
 }
 
 /**
- * The main item of a champion (O1, #1533): an engage buys by its damage, like
- * a mage or a fighter, unless a magic one stands in front like a tank
- * (Thresh): its damage does not come from mage items.
+ * The main item of a magic engage (#1533), as the pros build it: tank if it
+ * stands in front like a tank (Thresh), whose damage does not come from mage
+ * items; utility in support (Nami, Seraphine); mage elsewhere (Orianna).
  */
+function magicEngageItem(champion: BuildChampion, role: Role): Item {
+	if (champion.frontline >= TANK_FRONTLINE) return "tank";
+	return role === "support" ? "utility" : "mage";
+}
+
+/** The main item of a champion (O1): an engage buys by its damage (#1533). */
 function mainItem(champion: BuildChampion | undefined, role: Role): Item {
 	const kind = championKind(champion);
 	if (!champion || !kind) return ROLE_ITEM[role];
@@ -59,9 +65,7 @@ function mainItem(champion: BuildChampion | undefined, role: Role): Item {
 	if (kind === "enchanter") return "utility";
 	const [physical = 0, magic = 0] = splitOf(champion);
 	if (magic > physical)
-		return kind === "engage" && champion.frontline >= TANK_FRONTLINE
-			? "tank"
-			: "mage";
+		return kind === "engage" ? magicEngageItem(champion, role) : "mage";
 	return kind === "carry" ? "crit" : "fighter";
 }
 

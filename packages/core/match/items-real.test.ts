@@ -77,6 +77,12 @@ describe("engage champions buy what their damage asks for (#1533)", () => {
 		expect(mainItemOf("Thresh", "support")).toBe("tank");
 	});
 
+	it("gives a magic engage in support the utility build: Nami and Seraphine", () => {
+		expect(mainItemOf("Nami", "support")).toBe("utility");
+		expect(mainItemOf("Seraphine", "support")).toBe("utility");
+		expect(mainItemOf("Seraphine", "bot")).toBe("mage");
+	});
+
 	it("gives a physical engage the fighter build: Vi jungle", () => {
 		expect(mainItemOf("Vi", "jungle")).toBe("fighter");
 	});
@@ -96,9 +102,8 @@ describe("the main item against the pro builds (#1533)", () => {
 				differ[`${champion} ${role}`] = pro;
 		}
 		expect(differ).toEqual({
-			// Engage supports with enchanter items, which are also mage items.
-			"Nami support": "utility",
-			"Seraphine support": "utility",
+			// An engage support the pros build as a mage.
+			"Neeko support": "mage",
 			// Outside #1533: the rule of the other kinds, as it stands.
 			// Tanks that the pros build with damage or support items.
 			"Galio mid": "mage",
