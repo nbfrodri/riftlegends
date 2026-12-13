@@ -124,6 +124,15 @@ describe("series setup (U1)", () => {
 		);
 	});
 
+	test("#1494: the open team list frames the chosen team on a dark fill", async () => {
+		const user = userEvent.setup();
+		await renderWithDraftCore(<DraftScreen />);
+		await user.click(await screen.findByRole("combobox", { name: "My team" }));
+		const chosen = await screen.findByRole("option", { selected: true });
+		expect(chosen.classList).toContain("data-selected:border-action");
+		expect(chosen.classList).not.toContain("data-selected:bg-action");
+	});
+
 	test("shows the rival coach as information, not as a setting", async () => {
 		await renderWithDraftCore(<DraftScreen />);
 		const coach = await screen.findByRole("complementary", {
