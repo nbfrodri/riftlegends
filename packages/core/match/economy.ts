@@ -209,13 +209,11 @@ export function earnPassive(
 export function markEconomy(state: MatchState, e: MatchEvent, loserSide: Side) {
 	const winner = state[e.side];
 	const loser = state[loserSide];
-	let loserKills = 0;
-	if (e.kind === "fight") {
-		const loserPlayers = Object.values(state.context[loserSide].players);
-		loserKills = e.kills.filter((kill) =>
-			loserPlayers.includes(kill.killer),
-		).length;
-	}
+	// Fights and dives (a diver dies too, E4) give kills to both sides.
+	const loserPlayers = Object.values(state.context[loserSide].players);
+	const loserKills = e.kills.filter((kill) =>
+		loserPlayers.includes(kill.killer),
+	).length;
 	const { slots, rules } = state.context;
 	const paid = paidByRole(e, slots, rules.economy);
 	const down = deadNow(e, slots, state.context.farm);

@@ -7,6 +7,7 @@ import { huntVictim } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
 import { pitTimers } from "../pits";
 import { aliveRoles, gameSecond } from "../player-state";
+import type { Calendar } from "../schedule";
 import { type MatchState, other } from "../state";
 import { type Contest, roll } from "./contest";
 import { edge, outcome } from "./edge";
@@ -75,7 +76,14 @@ function zoneOf(
 	return `jungle-${side}-${dragon.at <= baron.at ? "bot" : "top"}`;
 }
 
-export const HUNT_CONTEST: Contest = {
+/**
+ * The hunts of a game on `calendar`. With dives, a share of the hunts a laner
+ * wins is left to them (E4): the dive is that catch, under a tower. The roll
+ * comes last on the hunt's own stream, so it moves no other draw.
+ */
+export const huntContest = ({
+	diveHunts,
+}: Pick<Calendar, "diveHunts">): Contest => ({
 	id: CONTEST_IDS.hunt,
 	due: (state) => state.minute >= FIRST_MINUTE,
 	resolve(state, rng, second) {
@@ -102,6 +110,7 @@ export const HUNT_CONTEST: Contest = {
 			slot,
 			hunters,
 		);
+		if (killer !== "jungle" && roll(rng, diveHunts)) return [];
 		const { kill: killGold, assist } = state.context.rules.economy;
 		const earned = killGold + assist;
 		return [
@@ -116,4 +125,7 @@ export const HUNT_CONTEST: Contest = {
 			},
 		];
 	},
-};
+});
+
+/** The hunts without dives: every hunt a side wins ends in its kill. */
+export const HUNT_CONTEST: Contest = huntContest({ diveHunts: 0 });
