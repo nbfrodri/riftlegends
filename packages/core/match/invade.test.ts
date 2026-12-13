@@ -1,14 +1,22 @@
-import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
+import {
+	type MatchEvent,
+	ROLES,
+	type Role,
+	type Side,
+} from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { int } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { scenario } from "./calibration/scenarios";
 import { INVADE_CONTEST, invadeOdds } from "./contests/invade";
+import { laneContests } from "./contests/lane";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
+import { VARIABLE } from "./schedule";
 import { createMatch, type MatchState, other } from "./state";
 
 // Plan 45, E5 (#1399): invades (`invade`, stream 44), the lone kills in the
@@ -134,17 +142,20 @@ const resolveAll = (state: MatchState, seeds: number) =>
 const rate = (state: MatchState, seeds = 20_000) =>
 	(resolveAll(state, seeds).length * 10_000) / seeds;
 
-/** `side` with its jungler down through the minute. */
-const junglerDown = (state: MatchState, side: Side): MatchState => ({
+/** `side` with the player of `role` down through the minute. */
+const down = (state: MatchState, side: Side, role: Role): MatchState => ({
 	...state,
 	[side]: {
 		...state[side],
 		players: {
 			...state[side].players,
-			jungle: { ...state[side].players.jungle, respawnAt: 5000, diedAt: 0 },
+			[role]: { ...state[side].players[role], respawnAt: 5000, diedAt: 0 },
 		},
 	},
 });
+/** `side` with its jungler down through the minute. */
+const junglerDown = (state: MatchState, side: Side) =>
+	down(state, side, "jungle");
 
 describe("V15 · when an invade can happen", () => {
 	it("at level 1, in minute 1 and in minute 2, in about 4.5 % of the games between them", () => {
@@ -173,6 +184,59 @@ describe("V15 · when an invade can happen", () => {
 		expect(
 			resolveAll(junglerDown(junglerDown(early(8), "blue"), "red"), 20_000),
 		).toEqual([]);
+	});
+});
+
+describe("V15 · only players up take part (review of #1520)", () => {
+	it("a player down is never the killer, an assistant or the victim of an invade", () => {
+		const hurt = [
+			["blue", "mid"],
+			["blue", "support"],
+			["red", "top"],
+			["red", "bot"],
+		] as const;
+		for (const minute of [1, 8]) {
+			const state = hurt.reduce(
+				(s, [side, role]) => down(s, side, role),
+				early(minute),
+			);
+			const gone = new Set(
+				hurt.map(([side, role]) => state.context[side].players[role]),
+			);
+			const kills = resolveAll(state, 20_000).flatMap((e) => e.kills);
+			expect(kills.length).toBeGreaterThan(0);
+			for (const k of kills)
+				for (const player of [k.killer, k.victim, ...k.assists])
+					expect(gone.has(player)).toBe(false);
+		}
+	});
+});
+
+describe("D2 · the lane duel of minute 2 still rolls its kill", () => {
+	it("with kills from minute 1 or from minute 3, the duel and the draws after it are the same", () => {
+		const state = early(2);
+		const play = (laneKillsFrom: number) => {
+			const [, mid] = laneContests({ ...VARIABLE, laneKillsFrom });
+			return Array.from({ length: 2000 }, (_, seed) => {
+				const rng = createRng(
+					deriveSeed(seed, SCOPES.match, 1, 2, mid?.id ?? 0),
+				);
+				const [event] = mid?.resolve(state, rng, 30) ?? [];
+				return {
+					side: event?.side,
+					plates: event?.plates,
+					kills: event?.kills.length ?? 0,
+					next: int(rng, 0, 1_000_000),
+				};
+			});
+		};
+		const killing = play(1);
+		const quiet = play(3);
+		expect(killing.some((d) => d.kills > 0)).toBe(true);
+		expect(quiet.every((d) => d.kills === 0)).toBe(true);
+		expect(quiet.map(({ kills, ...rest }) => rest)).toEqual(
+			killing.map(({ kills, ...rest }) => rest),
+		);
 	});
 });
 
