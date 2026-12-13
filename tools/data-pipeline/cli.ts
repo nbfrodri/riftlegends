@@ -7,6 +7,7 @@ import { catalogUrl, communityDragonPatch, readCatalog } from "./champions.ts";
 import { Client } from "./client.ts";
 import { history } from "./history.ts";
 import { internationals } from "./internationals.ts";
+import { writeItemBuilds } from "./item-builds.ts";
 import { writeLeagueFormats } from "./league-formats.ts";
 import { writeLeagueLogos } from "./league-logos.ts";
 import { writeLogos } from "./logos.ts";
@@ -46,7 +47,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -120,7 +121,7 @@ try {
 			// Timeline sides out of role order (re-mapped by CS) or that CS
 			// could not place (their player detail is left out).
 			console.log("Timeline sides by CS", result.oddities);
-		} else if (positionals[0] === "summoners") {
+		} else if (positionals[0] === "summoners" || positionals[0] === "items") {
 			const season = await snapshotSeason(outputDir);
 			const through = values.through ?? new Date().toISOString().slice(0, 10);
 			if (!/^\d{4}-\d{2}-\d{2}$/.test(through))
@@ -133,17 +134,41 @@ try {
 				},
 			});
 			const catalog = await client.get(catalogUrl, readCatalog);
-			const result = await writeSummoners(
-				imageOptions,
-				catalog,
-				season,
-				through,
-				communityDragonPatch,
-				client,
-			);
-			console.log(
-				`${result.pairs} champion and role pairs from ${result.rows} rows (${result.skipped} skipped)`,
-			);
+			if (positionals[0] === "items") {
+				const champions = JSON.parse(
+					await readFile(join(outputDir, "champions/champions.json"), "utf8"),
+				);
+				const result = await writeItemBuilds(
+					imageOptions,
+					{ catalog, champions },
+					season,
+					through,
+					communityDragonPatch,
+					client,
+				);
+				console.log(
+					`${result.builds} champion and role builds from ${result.rows} rows`,
+				);
+				for (const [name, rows] of result.unmatched)
+					console.log(`unmatched item ${name}: ${rows} rows`);
+				// Plan 46: more than 5 % of the rows with an unknown name is a source change.
+				if (result.unmatchedRows * 20 > result.rows)
+					console.warn(
+						`Warning: ${result.unmatchedRows} of ${result.rows} rows have an item without id`,
+					);
+			} else {
+				const result = await writeSummoners(
+					imageOptions,
+					catalog,
+					season,
+					through,
+					communityDragonPatch,
+					client,
+				);
+				console.log(
+					`${result.pairs} champion and role pairs from ${result.rows} rows (${result.skipped} skipped)`,
+				);
+			}
 		} else if (positionals[0] === "internationals") {
 			const season = await snapshotSeason(outputDir);
 			const result = await internationals(

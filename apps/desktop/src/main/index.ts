@@ -12,6 +12,7 @@ import {
 	shell,
 	utilityProcess,
 } from "electron";
+import itemBuilds from "../../../../packages/core/content/real/item-builds.json";
 import leagueLogos from "../../../../packages/core/content/real/leagues.json";
 import teamLogos from "../../../../packages/core/content/real/logos.json";
 import playerPhotos from "../../../../packages/core/content/real/photos.json";
@@ -110,6 +111,7 @@ async function start() {
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
 		leagueLogos: leagueLogos.leagues,
 		sounds: championSelectSounds,
+		itemBuilds,
 		...(process.env.RIFT_E2E_OFFLINE === "1" && {
 			transport: async () => {
 				throw Object.assign(new Error("Asset network unavailable"), {

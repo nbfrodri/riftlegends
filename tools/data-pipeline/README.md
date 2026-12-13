@@ -166,6 +166,22 @@ Publica en `packages/core/content/real/summoners.json` (validado con [real-summo
 - **Recarga de la definitiva:** sale de `kits.json` (#340) y se publica como `ultCooldownTenths` (décimas de segundo, rangos 1, 2 y 3; décimas porque Kassadin, Kog'Maw o Teemo las tienen y los hechos solo guardan enteros) en `champions.json`, con `traitSources.ultCooldownTenths`: `source` si viene del juego, `rule` cuando aplica la regla `chargeRecharge` y `estimated` (1.200, 1.000, 800) cuando no hay dato (Udyr, Shyvana, Tahm Kench). **Regla `chargeRecharge`:** si la definitiva usa cargas (`mAmmoRechargeTime`) y una carga tarda más que la espera entre usos, se guarda la recarga de una carga y no esa espera (Teemo 35, 30 y 25 s en vez de 0,3 s; Corki 20 s); Kayn y LeBlanc llevan ese campo para otra cosa y no se tocan. Quedan por debajo de 10 s solo las que cambian de forma o acumulan por diseño (Anivia, Belveth, Elise, Jayce, Kassadin, Kog'Maw, Nidalee, Quinn, Samira, Zoe), listadas en `champions.real.test.ts`.
 - **Usos por partida (K29):** las timelines no traen los lanzamientos de hechizos y no se ha medido ninguna otra fuente; K29 sigue como banda estimada.
 
+## Objetos del pro por campeón y rol
+
+```sh
+mise exec -- pnpm data:items [--offline] [--through AAAA-MM-DD]
+```
+
+Publica en `packages/core/content/real/item-builds.json` (validado con [real-item-builds](../../packages/contracts/draft/real-item-builds.ts)) los objetos que más compran los pros, para que la app dibuje objetos reales en vez de los genéricos ([plan 46](../../docs/plans/46-objetos-reales.md)). La simulación no lo usa y el núcleo no lo importa.
+
+- **Consulta:** la de `data:summoners` ([scoreboards.ts](scoreboards.ts)), con `SP.Items` (inventario final, nombres separados por `;`). Las dos órdenes piden la misma consulta, así que la segunda sale de la caché sin peticiones extra. Solo campeón, rol, hechizos y objetos: ninguna partida, equipo ni jugador llega a la caché ni al repo.
+- **Catálogo:** `v1/items.json` de CommunityDragon, del parche fijado en [champions.ts](champions.ts). Solo sirve para pasar nombres a ids y clasificar; la caché guarda id, nombre, receta, categorías y si aplica Heridas graves, sin iconos ni descripciones. El repo solo recibe ids y categorías.
+- **Nombre a id:** sin distinguir mayúsculas ni el tipo de apóstrofo; el menor id en tienda por debajo de 100.000 (los duplicados de ARAM y Arena no cuentan). Un nombre sin id se cuenta en `provenance.builds.unmatched`, se lista en la salida y no entra; si más de un 5 % de las filas tienen uno, el comando avisa.
+- **Objeto terminado:** sin mejora (`to` vacío), botas desde el segundo nivel y objetos de apoyo terminados. Fuera componentes, consumibles, trinkets y objetos iniciales de línea o jungla (los que no se fabrican desde otro).
+- **Categorías** (las 9 de [items.ts](../../packages/core/match/items.ts)): `boots` (`Boots`; unas botas son solo botas, para que un jugador no dibuje dos pares), `crit` (`CriticalStrike`), `fighter` (`Damage` sin crítico), `mage` (`SpellDamage`), `tank` (vida con armadura o resistencia mágica, sin daño), `utility` (`Aura`, objeto de apoyo o regeneración de maná sin daño físico ni crítico), `armor` (`Armor`), `magicResist` (`SpellBlock`) y `antiHeal` (la descripción aplica Heridas graves). Lo que la regla no decide va en [item-manual.ts](item-manual.ts), con la wiki de LoL como fuente.
+- **Listas:** por campeón y rol, con 10 partidas o más, los 12 objetos más comprados (empate por id). Por tipo de campeón (`championKind` del núcleo, repetido en `kindOf` y comprobado por un test) y rol, y por rol: todas las filas, los 12 más comprados más los 4 primeros de cada categoría. `champions` lista todos los campeones reales con su tipo.
+- **Tamaño:** como máximo 64 KB, lo comprueba un test. Se ejecuta a mano, tras `data:champions`; no está en el workflow semanal. Una página de 500 filas cada 11 s (unos 9 minutos en frío).
+
 ## Actualización semanal
 
 El [workflow](../../.github/workflows/data-snapshot.yml) se ejecuta los lunes a las 05:23 UTC y también se puede lanzar desde **Actions → Real data snapshot → Run workflow** en la rama por defecto. Las respuestas crudas viven en `actions/cache` (privada del repositorio, con clave por fecha UTC): no se suben como artefacto ni se commitean, porque los desambiguadores de `Link` pueden incluir nombres reales. Un día nuevo consulta de nuevo la fuente. Si solo cambian las fechas de consulta, se conservan los bytes y la procedencia de la última versión publicada.

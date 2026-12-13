@@ -33,9 +33,9 @@ Ejemplo real: Aatrox jungla, `Guardian Angel;Sundered Sky;Spear of Shojin;Mercur
 
 ### Pipeline (`tools/data-pipeline`, issue A)
 
-- **Nombres a ids:** un nombre de Leaguepedia se resuelve al id de la Grieta (el menor id en tienda por debajo de 100.000; los duplicados de ARAM y Arena, 22xxxx y 77xxxx, no cuentan), sin distinguir mayúsculas ni el tipo de apóstrofo. Un nombre sin id se cuenta y se lista en la salida; nunca se inventa.
-- **Objeto terminado:** cuentan los objetos sin mejora (`to` vacío), las botas de nivel 2 o más y los de apoyo terminados; fuera componentes, consumibles, guardianes de visión y trinkets. Huecos vacíos ignorados.
-- **Categorías:** cada objeto lleva una o varias de las 9: `boots` (`Boots`), `crit` (`CriticalStrike`), `mage` (`SpellDamage`), `fighter` (`Damage` sin crítico), `tank` (vida y armadura o resistencia, sin daño), `armor` (`Armor`), `magicResist` (`SpellBlock`), `utility` (`Aura` o regeneración de maná sin daño, o de apoyo) y `antiHeal` (la descripción aplica Heridas graves). Lo que la regla no decide va en `item-manual.ts`, con fuente. Tabla de casos con objetos reales (Filo infinito: `crit`; Espino: `tank`, `armor`, `antiHeal`; Reloj de Zhonya: `mage`, `armor`).
+- **Nombres a ids:** un nombre de Leaguepedia se resuelve al id de la Grieta (el menor id en tienda por debajo de 100.000; si ninguno en tienda tiene ese nombre, el menor fuera de tienda, como los objetos transformados: Muramana; los duplicados de ARAM y Arena, 22xxxx y 77xxxx, no cuentan), sin distinguir mayúsculas ni el tipo de apóstrofo. Un nombre sin id se cuenta y se lista en la salida; nunca se inventa.
+- **Objeto terminado:** cuentan los objetos sin mejora (`to` vacío), las botas de nivel 2 o más y los de apoyo terminados; fuera componentes, consumibles, guardianes de visión, trinkets y objetos iniciales de línea o jungla. Huecos vacíos ignorados.
+- **Categorías:** cada objeto lleva una o varias de las 9: `boots` (`Boots`, y solo esa: un jugador no dibuja dos pares), `crit` (`CriticalStrike`), `mage` (`SpellDamage`), `fighter` (`Damage` sin crítico), `tank` (vida y armadura o resistencia, sin daño), `armor` (`Armor`), `magicResist` (`SpellBlock`), `utility` (`Aura`, regeneración de maná sin daño físico ni crítico, o de apoyo) y `antiHeal` (la descripción aplica Heridas graves). Lo que la regla no decide va en `item-manual.ts`, con fuente. Tabla de casos con objetos reales (Filo infinito: `crit`; Espino: `tank`, `armor`, `antiHeal`; Reloj de Zhonya: `mage`, `armor`).
 - **Builds:** con filas de fixture, cada lista de campeón y rol ordena por veces comprado (empate por id), solo con `minGames` partidas o más del campeón en ese rol y como mucho `maxItems` objetos. Las listas por tipo de campeón (con `championKind` del núcleo) y por rol agregan las mismas filas.
 - **Privacidad:** la consulta pide solo campeón, rol, hechizos y objetos: ninguna partida, equipo ni jugador llega a la caché ni al repo (como `summoners.json`).
 - **Tamaño:** el fichero publicado ocupa como máximo **64 KB**.
@@ -82,6 +82,7 @@ Nuevo `pnpm data:items` → `packages/core/content/real/item-builds.json`, valid
 
 - **Umbrales:** `minGames` 10 por campeón y rol; `maxItems` 12 por lista, y las listas de tipo y de rol con al menos 4 objetos por categoría si existen. `champions` lista todos los campeones reales con su tipo, para el respaldo de los que no tienen build.
 - Se ejecuta a mano, como `data:summoners`, tras `data:champions` (necesita el tipo de cada campeón).
+- **Tipo de campeón:** Node no puede cargar `championKind` del núcleo (importa sin extensión), así que el pipeline lo repite en `kindOf` y un test lo compara con el del núcleo para todos los campeones reales. Decisión del usuario del 13-12: se mantiene así, sin tocar `packages/core/match`.
 
 ### 3.2 Asignación a cada hueco (issue C)
 
@@ -103,6 +104,17 @@ La build de la simulación repite la categoría principal hasta cuatro veces (`[
 - Como las ultis (#1183, #1288): una caché vieja solo completa lo que falta y la app abre sin esperarlo. Una instalación nueva lo baja con el resto del parche.
 - El renderer recibe, por los recursos opcionales, los nombres en caché y las builds; `useRealItem(id)` da `{ src, name }` o nada.
 - **Nada de Riot en el repo:** el JSON publicado solo lleva ids numéricos y categorías (como los ids de hechizo de `summoners.json`); nombres e iconos solo en la caché del usuario.
+
+#### Hecho en #1527
+
+| Punto | Cómo quedó |
+| --- | --- |
+| Ids que se piden | `items[].id` de `item-builds.json`, que main importa como `logos.json` y valida con el contrato de A (`realItemBuildsSchema`). Solo ids de la Grieta (hasta 99.999) y 512 como máximo; un fichero no válido no pide nada |
+| Nombres | Del objeto con ese id exacto en `default` y `es_es`; un nombre vacío, de más de 128 caracteres o con caracteres de control o bidi deja el objeto fuera |
+| `iconPath` | En minúsculas debe ser `/lol-game-data/assets/assets/items/icons2d/` más hasta dos carpetas y el fichero `.png`; cada nombre son letras, dígitos y `_` unidos por puntos sueltos (hay iconos reales con punto o en subcarpeta), así que ningún tramo es `.` ni `..`. Se baja solo de `raw.communitydragon.org` por HTTPS, sin redirecciones, como el resto de la caché |
+| Caché | `catalog/items.json`, `items/<id>.png` y la lista `items` de ids intentados en el manifiesto del parche. Falta un objeto si no está en esa lista o su icono está dañado: solo se baja lo que falta y la app no lo espera. Un 404 del catálogo o del icono cuenta como intentado; un error del servidor (también en un icono, que conserva su nombre) o sin red, no. El renderer solo ve un icono si su fichero sigue cuadrando con el manifiesto |
+| «Vaciar caché» | Borra nombres e iconos de objetos; la siguiente sincronización los baja con el resto del parche |
+| Renderer | `assets.items()` da `{ id: { en, es, icon } }`; `useRealItem(id)` da `{ src, name }` solo si hay nombre e icono. Las builds no viajan por IPC: el renderer las importará en C con el contrato de A |
 
 ### 3.4 Pantalla (issue C)
 

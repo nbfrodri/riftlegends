@@ -1,6 +1,7 @@
 import type {
 	AssetProgress,
 	AssetStatus,
+	CachedItems,
 	CareerBackup,
 	CareerEntry,
 	ChampionCatalog,
@@ -55,6 +56,7 @@ export const assetChannels = {
 	status: "assets:status",
 	sync: "assets:sync",
 	champions: "assets:champions",
+	items: "assets:items",
 	teamLogos: "assets:teamLogos",
 	playerPhotos: "assets:playerPhotos",
 	leagueLogos: "assets:leagueLogos",
@@ -71,6 +73,8 @@ export interface AssetsApi {
 	sync(): Promise<AssetStatus>;
 	/** The verified active champion catalog, or null before one is available. */
 	champions(): Promise<ChampionCatalog | null>;
+	/** The active patch's real items by id (#1527): names and whether the icon is cached. */
+	items(): Promise<CachedItems>;
 	/** Team id to `rift-asset://` URL of each verified team logo on disk. */
 	teamLogos(): Promise<Record<string, string>>;
 	/** Synchronizes the photo cache and returns verified URLs by player id. */

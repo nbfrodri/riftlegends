@@ -1,0 +1,32 @@
+{
+	"provenance": {
+		"builds": {
+			"source": "Leaguepedia",
+			"domain": "lol.fandom.com",
+			"licence": "CC BY-SA 3.0",
+			"attribution": "Fixture for the item cache tests.",
+			"season": 2026,
+			"rows": 41,
+			"unmatched": 0,
+			"minGames": 10,
+			"maxItems": 12
+		},
+		"items": {
+			"source": "CommunityDragon",
+			"patch": "16.23",
+			"url": "https://raw.communitydragon.org/16.23/plugins/rcp-be-lol-game-data/global/default/v1/items.json",
+			"retrievedAt": "2026-12-13T00:00:00.000Z"
+		}
+	},
+	"items": [
+		{ "id": 3031, "categories": ["crit"] },
+		{ "id": 3075, "categories": ["tank", "armor", "antiHeal"] },
+		{ "id": 3157, "categories": ["mage", "armor"] }
+	],
+	"champions": [{ "champion": "Ahri", "kind": "mage" }],
+	"builds": [
+		{ "champion": "Ahri", "role": "mid", "games": 41, "items": [3157] }
+	],
+	"kinds": [{ "kind": "mage", "role": "mid", "items": [3157] }],
+	"roles": [{ "role": "mid", "items": [3157, 3031, 3075] }]
+}

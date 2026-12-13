@@ -243,3 +243,24 @@ export async function downloadFile(
 	await rm(part, { force: true });
 	throw new Error("Unable to verify downloaded asset");
 }
+
+/** A 404 means the server has no such file; any other failure is thrown. */
+export function missing(error: unknown): undefined {
+	if (error instanceof AssetHttpError && error.status === 404) return undefined;
+	throw error;
+}
+
+/** An image the UI can do without: missing or unverifiable, it is skipped. */
+export async function downloadOptional(
+	stageRoot: string,
+	file: AssetFile | undefined,
+	transport: AssetTransport,
+): Promise<Digest | undefined> {
+	if (!file) return undefined;
+	try {
+		return await downloadFile(stageRoot, file, transport);
+	} catch (error) {
+		if (error instanceof NetworkUnavailable) throw error;
+		return undefined;
+	}
+}
