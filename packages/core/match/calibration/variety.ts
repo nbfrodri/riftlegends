@@ -1,7 +1,7 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import type timelines from "../../content/real/timelines.json";
-import { divesOf, invadesOf } from "./variety-kills";
+import { divesOf, invadesOf, roamKillsOf } from "./variety-kills";
 
 // Measures of plan 45 (#1395, #1397): moments of kills, gank kills, plates,
 // sieges and grubs.
@@ -39,6 +39,13 @@ function moments(events: readonly MatchEvent[]) {
 		last = second;
 	}
 	return found;
+}
+
+/** How many events of each kind a game has; a kind it lacks is absent (K71). */
+function kindCounts(events: readonly MatchEvent[]) {
+	const counts: Partial<Record<MatchEvent["kind"], number>> = {};
+	for (const e of events) counts[e.kind] = (counts[e.kind] ?? 0) + 1;
+	return counts;
 }
 
 /**
@@ -92,6 +99,11 @@ export function varietyOf(
 		...invadesOf(events, sides),
 		/** Invades (E5). */
 		invades: events.filter((e) => e.kind === "invade").length,
+		/** K70's roam kills and the roams (E6). */
+		roamKills: roamKillsOf(events, roles, sides),
+		roams: events.filter((e) => e.kind === "roam").length,
+		/** How many events of each kind (K71). */
+		kinds: kindCounts(events),
 		/** Dives, and those the defender denied (E4). */
 		dives: events.filter((e) => e.kind === "dive").length,
 		divesDenied: events.filter(
@@ -148,6 +160,8 @@ const PRO_SIEGES = PRO_SIEGE_COUNT / PRO_GAMES;
 const PRO_INVADES =
 	plays.invades.minutes.reduce((sum, n) => sum + n, 0) +
 	plays.invades.level1.games;
+/** The pros' roam plays without the jungler (E6). */
+const PRO_ROAMS = plays.roams.plays.reduce((sum, n) => sum + n, 0);
 const [proWon = 0, proTraded = 0, proLost = 0] = plays.dives.outcomes;
 const PRO_DIVES = (proWon + proTraded + proLost) / PRO_GAMES;
 const PRO_DENIED = ((proLost * 100) / (proWon + proTraded + proLost)).toFixed(
@@ -235,6 +249,16 @@ export function varietyLines(
 			"E5 invades per game",
 			mean((v) => v.invades),
 			(PRO_INVADES / PRO_GAMES).toFixed(2),
+		],
+		[
+			"K70 roam kills before 14:00",
+			spread((v) => v.roamKills),
+			proSpread(pro.roams),
+		],
+		[
+			"E6 roams per game",
+			mean((v) => v.roams),
+			(PRO_ROAMS / PRO_GAMES).toFixed(2),
 		],
 		[
 			"K66 plates per game",

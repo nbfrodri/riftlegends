@@ -70,7 +70,7 @@ describe("R1: who scores and who assists", () => {
 						// have no assistant, as 2.5 % of the pros' gank kills).
 						expect(all).toContain("jungle");
 						expect(assists.length).toBeLessThanOrEqual(
-							LOCAL[engagement.lane].length - 1,
+							(LOCAL[engagement.lane]?.length ?? 0) - 1,
 						);
 					}
 					if (engagement.kind === "duo") {

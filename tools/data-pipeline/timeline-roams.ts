@@ -1,7 +1,19 @@
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
+import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
+import {
+	CHAMPION_KINDS,
+	type ChampionKind,
+	championKind,
+} from "../../packages/core/pipeline.ts";
 import { fightsOf, roleOf, roles, teamOf } from "./timeline-stats.ts";
 import { zoneAt } from "./timeline-zones.ts";
-import type { GameDigest, Kill, Lane, Team } from "./timelines.ts";
+import type {
+	GameDigest,
+	Kill,
+	Lane,
+	Team,
+	TimelineGame,
+} from "./timelines.ts";
 
 // Roams of plan 45, E6 (#1400). K70 counts every kill before 14:00 in another
 // lane with the killer's mid (top or bot) or support (top or mid); the ones
@@ -11,6 +23,22 @@ import type { GameDigest, Kill, Lane, Team } from "./timelines.ts";
 
 type Roams = RealProPlays["roams"];
 type Role = (typeof roles)[number];
+type Roamer = keyof Roams["kinds"];
+type Rates = Roams["kinds"]["mid"];
+
+/** The kind of each team's mid and support in one game, when its picks are known. */
+export type RoamerKinds = Readonly<
+	Record<Team, Readonly<Record<Roamer, ChampionKind | null>>>
+>;
+
+/** What a champion's kind needs from `champions.json`. */
+export type RoamChampion = NonNullable<Parameters<typeof championKind>[0]>;
+
+/**
+ * Fewer team-games than this and a kind keeps the role's rate, as the kill
+ * shares by kind (`MIN_LINES` of the core's `champion-kind.ts`).
+ */
+const minTeamGames = 100;
 
 const from = 2 * 60;
 const laningEnd = 14 * 60;
@@ -45,8 +73,75 @@ function roamerOf(kill: Kill, lane: Lane): Role | undefined {
 	return roamersOf[lane].find((role) => involves(kill, role));
 }
 
-/** The pro roams (E6): plays without the jungler by lane, and their situations. */
-export function roams(games: readonly GameDigest[]): Roams {
+/**
+ * The kind of each team's mid and support in each timeline game, from its
+ * picks in the league snapshots (LPL has none); undefined for a game the
+ * snapshots lack.
+ */
+export function roamerKindsOf(
+	games: readonly Pick<TimelineGame, "id">[],
+	snapshots: readonly RealSnapshot[],
+	champions: ReadonlyMap<string, RoamChampion>,
+): (RoamerKinds | undefined)[] {
+	const known = new Map(
+		snapshots.flatMap(({ games: played }) =>
+			played.map((game) => [game.id, game] as const),
+		),
+	);
+	return games.map(({ id }) => {
+		const game = known.get(id);
+		if (!game) return undefined;
+		const kindsOf = (side: "blue" | "red") => {
+			const team = game.teams.find((entry) => entry.side === side)?.id;
+			const kind = (role: Roamer) => {
+				const line = game.lines.find(
+					(entry) => entry.team === team && entry.role === role,
+				);
+				const champion = line?.champion;
+				return championKind(champion ? champions.get(champion) : undefined);
+			};
+			return { mid: kind("mid"), support: kind("support") };
+		};
+		return { 100: kindsOf("blue"), 200: kindsOf("red") };
+	});
+}
+
+/** Each kind's rate of plays per team-game over the role's, per 100. */
+function ratesOf(
+	plays: readonly number[],
+	teamGames: readonly number[],
+): Rates {
+	const all = plays.reduce((a, b) => a + b, 0);
+	const lines = teamGames.reduce((a, b) => a + b, 0);
+	const rates = CHAMPION_KINDS.map((_, i) => {
+		const own = teamGames[i] ?? 0;
+		if (own < minTeamGames || all === 0) return 100;
+		return Math.round((((plays[i] ?? 0) / own) * lines * 100) / all);
+	});
+	const [a = 100, b = 100, c = 100, d = 100, e = 100, f = 100] = rates;
+	return [a, b, c, d, e, f];
+}
+
+/**
+ * The pro roams (E6): plays without the jungler by lane, their situations,
+ * and by the kind of the roamer in the games whose picks are known.
+ */
+export function roams(
+	games: readonly GameDigest[],
+	kinds: readonly (RoamerKinds | undefined)[] = [],
+): Roams {
+	const zero = () => CHAMPION_KINDS.map(() => 0);
+	const byKind = {
+		mid: { plays: zero(), teamGames: zero() },
+		support: { plays: zero(), teamGames: zero() },
+	};
+	const count = (game: number, team: Team, roamer: Roamer, plays: boolean) => {
+		const kind = kinds[game]?.[team][roamer];
+		if (!kind) return;
+		const cells = byKind[roamer][plays ? "plays" : "teamGames"];
+		const i = CHAMPION_KINDS.indexOf(kind);
+		cells[i] = (cells[i] ?? 0) + 1;
+	};
 	const situations: [number, number, number] = [0, 0, 0];
 	const plays: [number, number, number] = [0, 0, 0];
 	const roamers: [number, number] = [0, 0];
@@ -56,13 +151,15 @@ export function roams(games: readonly GameDigest[]): Roams {
 		"lane-mid": noRoles(),
 		"lane-bot": noRoles(),
 	};
-	for (const game of games) {
+	for (const [index, game] of games.entries()) {
+		for (const team of [100, 200] as const)
+			for (const roamer of ["mid", "support"] as const)
+				count(index, team, roamer, false);
 		const momentOf = new Map<string, number>();
 		const sizes: number[] = [];
-		fightsOf(game.deaths).forEach((moment, index) => {
+		fightsOf(game.deaths).forEach((moment, at) => {
 			sizes.push(moment.length);
-			for (const [second, pid] of moment)
-				momentOf.set(`${second}:${pid}`, index);
+			for (const [second, pid] of moment) momentOf.set(`${second}:${pid}`, at);
 		});
 		const played = new Set<number>();
 		for (const kill of game.kills) {
@@ -84,7 +181,18 @@ export function roams(games: readonly GameDigest[]): Roams {
 			played.add(moment);
 			plays[i] = (plays[i] ?? 0) + 1;
 			if (lane === "top") roamers[roamer === "mid" ? 0 : 1] += 1;
+			if (roamer === "mid" || roamer === "support")
+				count(index, teamOf(victim) === 100 ? 200 : 100, roamer, true);
 		}
 	}
-	return { situations, plays, roamers, killers, victims };
+	const rates = (roamer: Roamer) =>
+		ratesOf(byKind[roamer].plays, byKind[roamer].teamGames);
+	return {
+		situations,
+		plays,
+		roamers,
+		killers,
+		victims,
+		kinds: { mid: rates("mid"), support: rates("support") },
+	};
 }

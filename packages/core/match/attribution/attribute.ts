@@ -5,7 +5,7 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
-import { FIGHT, GANK, HUNT, INVADE, type ProPlay } from "./pro-plays";
+import { FIGHT, GANK, HUNT, INVADE, type ProPlay, ROAM } from "./pro-plays";
 import { KILL_BASE } from "./weights";
 
 /** What kind of exchange a kill came from, which bounds who can take part. */
@@ -16,6 +16,7 @@ export type Engagement =
 	| { kind: "skirmish" }
 	| { kind: "hunt" }
 	| { kind: "invade" }
+	| { kind: "roam"; lane: Lane; roamer: Role }
 	| { kind: "teamfight" };
 
 /** Where the kill is in the game: contest id, event and kill within the event. */
@@ -39,6 +40,8 @@ function proPlay(engagement: Engagement): ProPlay | undefined {
 			return HUNT;
 		case "invade":
 			return INVADE;
+		case "roam":
+			return ROAM;
 		case "skirmish":
 		case "teamfight":
 			return FIGHT;
@@ -73,6 +76,24 @@ function drawSet(
 	return (set?.roles ?? []).filter((role) => can.includes(role));
 }
 
+/**
+ * Who can take part in a gank: the jungler, the lane's laners and, as in the
+ * pros' gank sets, the roamer who comes too: the mid to top and bot, the
+ * support to top and mid (plan 45, E6, D2, user 13-12).
+ */
+/** The laners of each lane: the ADC and the support share the bot lane. */
+const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
+	top: ["top"],
+	mid: ["mid"],
+	bot: ["bot", "support"],
+};
+
+const GANK_ROLES: Readonly<Record<Lane, readonly Role[]>> = {
+	top: ["jungle", "top", "mid", "support"],
+	mid: ["jungle", "mid", "support"],
+	bot: ["jungle", "mid", "bot", "support"],
+};
+
 function local(engagement: Engagement): readonly Role[] {
 	switch (engagement.kind) {
 		case "duel":
@@ -80,9 +101,9 @@ function local(engagement: Engagement): readonly Role[] {
 		case "duo":
 			return ["bot", "support"];
 		case "gank":
-			return engagement.lane === "bot"
-				? ["jungle", "bot", "support"]
-				: ["jungle", engagement.lane];
+			return GANK_ROLES[engagement.lane];
+		case "roam":
+			return [...LANERS[engagement.lane], engagement.roamer];
 		default:
 			return ROLES;
 	}
@@ -167,12 +188,17 @@ export function attribute(
 	const assists = pro
 		? drawSet(rng, pro, author.role, can)
 		: duoAssists(rng, can, (role) => weights[role].assist);
-	// A gank always brings the jungler into that lane: if no set could have
-	// him, he takes the place of the last assist, or comes alone.
-	if (gank && author.role !== "jungle" && !assists.includes("jungle")) {
-		// Takes the place of the last assist, or comes alone if the draw had none.
-		if (assists.length > 0) assists[assists.length - 1] = "jungle";
-		else assists.push("jungle");
+	// A gank always brings the jungler into that lane, and a roam its roamer:
+	// if no set could have him, he takes the place of the last assist, or
+	// comes alone.
+	const bound = gank
+		? "jungle"
+		: engagement.kind === "roam"
+			? engagement.roamer
+			: undefined;
+	if (bound && author.role !== bound && !assists.includes(bound)) {
+		if (assists.length > 0) assists[assists.length - 1] = bound;
+		else assists.push(bound);
 	}
 	return { killer: author.role, assists };
 }

@@ -751,6 +751,7 @@ describe.each(POOLS)(
 						0.5,
 					),
 				{ min: 13 },
+				"holds",
 			);
 			around(
 				"K67 · grubs: games with all of them for one team, %",

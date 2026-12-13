@@ -23,6 +23,7 @@ export const MATCH_EVENTS = [
 	"siege",
 	"dive",
 	"invade",
+	"roam",
 	"tower",
 	"inhibitor",
 	"grub",
@@ -281,6 +282,8 @@ export const matchEventFact = {
 	 * won it: a dive the defender denies (plan 45, E4).
 	 */
 	initiator: side.optional(),
+	/** The role that left its lane in a roam (plan 45, E6). */
+	roamer: z.enum(MATCH_ROLES).optional(),
 	/** Void grubs: how many each side took of the group of three. */
 	grubs: perSide(z.int().nonnegative()).optional(),
 	/**

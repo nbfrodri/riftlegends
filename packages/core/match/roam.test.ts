@@ -5,15 +5,15 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import plays from "../content/real/pro-plays.json";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { scenario } from "./calibration/scenarios";
+import { CHAMPION_KINDS, type ChampionKind } from "./champion-kind";
 import type { ContestEvent } from "./contests/contest";
 import { laneContests } from "./contests/lane";
-import plays from "../content/real/pro-plays.json";
-import { CHAMPION_KINDS, type ChampionKind } from "./champion-kind";
 import { ROAMERS, roamChance, roamOdds, withRoams } from "./contests/roam";
 import { deadNow } from "./dead-passive";
 import { matchSetup } from "./fixtures/setup";

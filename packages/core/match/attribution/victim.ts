@@ -195,3 +195,25 @@ export function invadeVictim(
 		)
 	];
 }
+
+/**
+ * The second enemy a roam finishes in `lane`, among the `alive`, by the pros'
+ * victims of the roam kills in moments of two or more deaths in that lane
+ * (`pro-plays.json`, `roams`; plan 45, E6). None when nobody is up.
+ */
+export function roamVictim(
+	state: MatchState,
+	lane: Lane,
+	slot: KillSlot,
+	alive: readonly Role[],
+): Role | undefined {
+	const deaths = plays.roams.victims[`lane-${lane}`];
+	const roles = ROLES.filter((role) => alive.includes(role));
+	if (roles.length < 2) return roles[0];
+	return roles[
+		weighted(
+			victimRng(state, slot),
+			roles.map((role) => deaths[role]),
+		)
+	];
+}

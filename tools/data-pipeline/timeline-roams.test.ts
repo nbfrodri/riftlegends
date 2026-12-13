@@ -150,13 +150,9 @@ test("the roamer kinds come from each timeline game's picks in the league snapsh
 			],
 		},
 	] as const;
-	const digest = kindGame;
 	expect(
 		roamerKindsOf(
-			[
-				{ id: "G1", digest },
-				{ id: "G2", digest },
-			],
+			[{ id: "G1" }, { id: "G2" }],
 			snapshots as never,
 			champions as never,
 		),

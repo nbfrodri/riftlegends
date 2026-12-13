@@ -187,7 +187,9 @@ export const realProPlaysSchema = z.strictObject({
 	 * play is a moment with one. `situations` are the kills in that lane its
 	 * roamer took no part in, `roamers` the top plays with the mid and with
 	 * the support only, and the victims are those of the roam kills in moments
-	 * of two or more deaths.
+	 * of two or more deaths. `kinds` gives, for the mid and the support, the
+	 * rate of the plays each champion kind roamed in (enchanter, tank, carry,
+	 * engage, mage, assassin) over the role's, per 100 (user, 13-12).
 	 */
 	roams: z.strictObject({
 		situations: z.tuple([count, count, count]),
@@ -195,6 +197,10 @@ export const realProPlaysSchema = z.strictObject({
 		roamers: z.tuple([count, count]),
 		killers: byRole,
 		victims: byLane,
+		kinds: z.strictObject({
+			mid: z.tuple([count, count, count, count, count, count]),
+			support: z.tuple([count, count, count, count, count, count]),
+		}),
 	}),
 });
 

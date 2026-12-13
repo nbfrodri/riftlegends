@@ -146,6 +146,8 @@ export interface Calendar {
 	readonly diveHunts: number;
 	/** Whether the game has invades before 14:00 (plan 45, E5). */
 	readonly invades: boolean;
+	/** Whether a kill in a lane before 14:00 can bring a roam (plan 45, E6). */
+	readonly roams: boolean;
 }
 
 const TODAY_LANES = new Set([3, 6, 9, 12]);
@@ -165,6 +167,7 @@ export const TODAY: Calendar = {
 	dives: false,
 	diveHunts: 0,
 	invades: false,
+	roams: false,
 };
 
 /** The calendar of E1. */
@@ -184,4 +187,5 @@ export const VARIABLE: Calendar = {
 	dives: true,
 	diveHunts: DIVE_HUNTS,
 	invades: true,
+	roams: true,
 };
