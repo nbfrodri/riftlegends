@@ -1727,9 +1727,9 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 | Objeto | Para quién |
 | --- | --- |
 | `crit` | Daño físico con tipo `carry` (tiradores) |
-| `fighter` | El resto del daño físico (luchadores y asesinos) |
-| `mage` | Daño mágico (más mágico que físico en su reparto) |
-| `tank` | Tipos `tank` y `engage` |
+| `fighter` | El resto del daño físico (luchadores, asesinos y `engage` físicos) |
+| `mage` | Daño mágico (más mágico que físico en su reparto), también los `engage` mágicos (#1533) |
+| `tank` | Tipo `tank` y los `engage` mágicos con primera línea de tanque (`frontline` ≥ 6, como en el perfil de daño: Thresh) |
 | `utility` | Tipo `enchanter` |
 | `boots` | Todos, el segundo objeto |
 | `armor` / `magicResist` | Contra un rival con al menos el 60 % de su daño físico o mágico (media del reparto de sus cinco campeones). El último objeto; el tanque, el tercero |
@@ -1738,6 +1738,7 @@ Nivel 18 como máximo (decisión del issue). En las timelines de 2026 el top lle
 - **Compra.** Un jugador tiene los primeros objetos de su build cuyo precio acumulado cubre el oro que había ganado al acabar el último minuto (`banked`). El bucle abona el farmeo de un minuto al empezarlo y una muerte en él quita una parte, así que ese oro aún no compra: un objeto nunca aparece y desaparece (revisión del PR #1224). No hay componentes ni venta. El build de cada jugador se fija al empezar la partida.
 - **Aceleración.** La ulti usa la suma de la aceleración de los objetos que tiene al usarla: `recarga = round(base × 100 / (100 + aceleración))`, como en #339.
 - **`fullBuildGold`** sigue en 17.000: el build de un tirador cuesta 16.600.
+- **Contraste con el pro (#1533).** `items-real.test.ts` compara el objeto principal de cada campeón real con la categoría que más compran los pros con él en ese rol (`item-builds.json`, plan 46): cada objeto de su lista pesa más cuanto antes aparece, sin las mejoras del objeto inicial de support, que compran todos. Hasta #1533 los 14 `engage` con build compraban tanque y no coincidía ninguno; ahora coinciden 12. Excepciones: Nami y Seraphine support (el pro, objetos de encantador; la simulación, mago) y 21 parejas de campeón y rol de otros tipos que el test lista (tanques con objetos de daño, como Galio mid; tiradores sin crítico, como Ezreal; magos en support, como Karma). Esos otros tipos no cambian en #1533.
 
 **Picos de poder (`rules.spikes`).** Por cada rol con peso en la disputa y vivo en los dos lados: `puntos del jugador × diferencia × spikes.level / 10.000` (igual con objetos y `spikes.item`). `puntos del jugador` es lo que vale en `numbers` (`playerPoints`). Las dos causas, `levels` e `items`, van en el desglose. Un rival muerto ya cuenta en `numbers`, así que no suma aquí. Valores: un nivel, el 0,25 % de un jugador; un objeto, el 0,5 % (ver el resultado).
 
