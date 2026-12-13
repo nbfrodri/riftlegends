@@ -1437,7 +1437,7 @@
 	"credits.music.title": "Music",
 	"credits.music.track": "{{title}}, by {{author}}",
 	"credits.sources.title": "Data sources",
-	"credits.sources.leaguepedia": "Esports teams, rosters and results, plus aggregate figures from Riot match timelines (deaths, objectives and levels). Derived data are shared under the same licence.",
+	"credits.sources.leaguepedia": "Esports teams, rosters and results, plus aggregate figures from Riot match timelines (deaths, objectives and levels) and scoreboards (spells and items per champion and role). Derived data are shared under the same licence.",
 	"credits.sources.communityDragon": "Champion portraits, icons, champ select sounds and game data.",
 	"credits.sources.lolesports": "Team and league logos, player photos and the official roster that picks starters.",
 	"credits.sources.kenney": "Cursors of the game (Cursor Pack by Kenney).",
