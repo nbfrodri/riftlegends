@@ -231,7 +231,29 @@ describe("projections of the career's facts (R1)", () => {
 		]);
 	});
 
-	it("gives the same rows however the facts are cut into commands (J1)", () => {
+	it("discards unrecorded games when a new season starts", () => {
+		const { context } = projectFacts(null, [
+			created,
+			ended("t1", 1800, [line("faker", "t1", "ahri")]),
+		]);
+		const { rows } = projectFacts(context, [
+			fact("season.created", {
+				year: 2027,
+				competitions: [{ id: "lck", stages: [{ id: "split" }] }],
+			}),
+			ended("t1", 1600, [line("faker", "t1", "ahri")]),
+			recorded(["t1", "gen"], [1, 0]),
+		]);
+		const totals = { year: 2027, competition: "lck", games: 1, seconds: 1600 };
+		expect(rows.players).toEqual([
+			expect.objectContaining({ ...totals, player: "faker" }),
+		]);
+		expect(rows.teams).toEqual([
+			expect.objectContaining({ ...totals, team: "t1" }),
+		]);
+	});
+
+	it("gives the same rows across commands without mutating their context (J1)", () => {
 		const games = (winner: string, competition: string) => [
 			ended(winner, 1800, [
 				line("faker", "t1", "ahri"),
@@ -252,25 +274,30 @@ describe("projections of the career's facts (R1)", () => {
 			finished("lck", "playoffs", ["gen", "t1"]),
 		];
 		const whole = projectFacts(null, facts).rows;
+		const checkCuts = (cuts: readonly number[]) => {
+			const bounds = [0, ...[...cuts].sort((a, b) => a - b), facts.length];
+			let context: ProjectionContext | null = null;
+			const batches: Projections[] = [];
+			for (let i = 1; i < bounds.length; i++) {
+				const before = structuredClone(context);
+				const next = projectFacts(
+					context,
+					facts.slice(bounds[i - 1], bounds[i]),
+				);
+				expect(context).toEqual(before);
+				context = next.context;
+				batches.push(next.rows);
+			}
+			expect(merged(batches)).toEqual(merged([whole]));
+		};
+		// Always cut between the first two games, which share a player row.
+		checkCuts([3]);
 		fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: facts.length - 1 }), {
 					maxLength: facts.length,
 				}),
-				(cuts) => {
-					const bounds = [0, ...[...cuts].sort((a, b) => a - b), facts.length];
-					let context: ProjectionContext | null = null;
-					const batches: Projections[] = [];
-					for (let i = 1; i < bounds.length; i++) {
-						const next = projectFacts(
-							context,
-							facts.slice(bounds[i - 1], bounds[i]),
-						);
-						context = next.context;
-						batches.push(next.rows);
-					}
-					expect(merged(batches)).toEqual(merged([whole]));
-				},
+				checkCuts,
 			),
 		);
 	});
