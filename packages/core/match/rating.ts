@@ -41,7 +41,8 @@ export const WEIGHTS: Record<Role, Partial<Record<Metric, number>>> = {
  * control pools on 2026-12-09, #410, except vision, the pros' mean, and
  * the damage of top, mid and ADC, refitted the same day by #1132 when it
  * spread the damage as the pros'; the deaths again on 2026-12-10 by #1227,
- * once fights and ganks pick their victims by role).
+ * once fights and ganks pick their victims by role; the jungle's KP and the
+ * mid's kills on 2026-12-13 by E6, #1400, once the mid roams without him).
  * The jungle's and the support's death P10 and P90 came from what the sim of
  * #348 played; they are the pros' since #1227, now that both die like them.
  * Shares are per 10,000 of the team (or of the chances); assists and deaths
@@ -54,14 +55,14 @@ export const ANCHORS: Record<Role, Partial<Record<Metric, Anchors>>> = {
 		deaths: { low: 500, mid: 372, high: 14 },
 	},
 	jungle: {
-		kp: { low: 5000, mid: 6683, high: 9333 },
+		kp: { low: 5000, mid: 6124, high: 9333 },
 		objectives: { low: 0, mid: 4472, high: 10_000 },
 		deaths: { low: 551, mid: 312, high: 72 },
 		vision: { low: 40, mid: 54, high: 69 },
 	},
 	mid: {
 		damage: { low: 1755, mid: 2275, high: 3231 },
-		kills: { low: 417, mid: 1780, high: 4545 },
+		kills: { low: 417, mid: 2042, high: 4545 },
 		deaths: { low: 503, mid: 353, high: 30 },
 	},
 	bot: {
