@@ -54,7 +54,8 @@ function CareerActions() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const open = useOpenCareer();
-	const careers = useCareerList().data ?? [];
+	const list = useCareerList();
+	const careers = list.data ?? [];
 	const last = careers.find(canOpen);
 	return (
 		<div className="relative mt-3 flex flex-col gap-2">
@@ -62,7 +63,8 @@ function CareerActions() {
 			<div className="grid grid-cols-2 gap-2">
 				{last && (
 					<Button
-						disabled={open.isPending}
+						// Not while the list refreshes: it may hold an older «last opened».
+						disabled={open.isPending || list.isFetching}
 						focusableWhenDisabled
 						onClick={() => open.mutate(openListed(last))}
 						className={cn(compact, "col-span-2")}
