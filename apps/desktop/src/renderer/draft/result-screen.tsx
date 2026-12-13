@@ -9,8 +9,9 @@ import {
 	useCoreQueries,
 	useCoreQuery,
 } from "../core";
+import { teamsInOrder } from "../series-order";
 import { ResultCrest } from "./result-crest";
-import { type GameResult, leftTeamOf, readGame } from "./result-data";
+import { type GameResult, readGame } from "./result-data";
 import { GameReport, Victory } from "./result-game";
 import { SeriesBanner, SeriesReport } from "./result-series";
 import { teamName, useDraftSession, useSeriesOptions } from "./session";
@@ -85,6 +86,8 @@ export function SeriesResult(props: {
 	action?: ReactNode;
 	/** With it, the banner's score is segmented lanes (#986). */
 	format?: SeriesRules["format"] | undefined;
+	/** The two teams left to right, the user's first (#1499). */
+	teams: readonly [string, string];
 }) {
 	const [selected, setSelected] = useState<TabId>(SERIES);
 	if (props.games.length === 0) return null;
@@ -97,6 +100,7 @@ export function SeriesResult(props: {
 				games={props.games}
 				action={props.action}
 				format={props.format}
+				teams={props.teams}
 			/>
 			<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-2 short:gap-1">
 				<Tabs games={props.games} selected={selected} onSelect={setSelected} />
@@ -113,14 +117,14 @@ export function SeriesResult(props: {
 							game={game}
 							summary={props.summary}
 							showWinner
-							leftTeam={leftTeamOf(props.games, props.format)}
+							leftTeam={props.teams[0]}
 						/>
 					) : (
 						<SeriesReport
 							games={props.games}
 							summary={props.summary}
 							onOpen={setSelected}
-							leftTeam={leftTeamOf(props.games, props.format)}
+							teams={props.teams}
 						/>
 					)}
 				</section>
@@ -132,6 +136,7 @@ export function SeriesResult(props: {
 function GameResultScreen(props: {
 	game: GameResult;
 	summary: SeriesSummary | undefined;
+	teams: readonly [string, string];
 }) {
 	const { t } = useTranslation();
 	const { present } = useDraftSession();
@@ -161,14 +166,19 @@ function GameResultScreen(props: {
 					{t("draft.result.nextGame")}
 				</Button>
 			</Victory>
-			<GameReport game={game} summary={props.summary} showWinner={false} />
+			<GameReport
+				game={game}
+				summary={props.summary}
+				showWinner={false}
+				leftTeam={props.teams[0]}
+			/>
 		</>
 	);
 }
 
 function LoadedResult(props: { played: number; over: boolean }) {
 	const { t } = useTranslation();
-	const { sessionId, restart, inSeason, rules } = useDraftSession();
+	const { sessionId, restart, inSeason, rules, mine } = useDraftSession();
 	const queries = useCoreQueries(
 		Array.from({ length: props.played }, (_, i) => ({
 			v: CONTRACT_VERSION,
@@ -190,11 +200,13 @@ function LoadedResult(props: { played: number; over: boolean }) {
 	const played = games as GameResult[];
 	const last = played.at(-1);
 	if (!last) return null;
+	const teams = teamsInOrder(rules?.teams ?? [last.blue, last.red], mine);
 	return props.over ? (
 		<SeriesResult
 			games={played}
 			summary={summary.data}
 			format={rules?.format}
+			teams={teams}
 			action={
 				inSeason ? (
 					<Button onClick={inSeason.onExit}>{inSeason.exit}</Button>
@@ -207,7 +219,7 @@ function LoadedResult(props: { played: number; over: boolean }) {
 			}
 		/>
 	) : (
-		<GameResultScreen game={last} summary={summary.data} />
+		<GameResultScreen game={last} summary={summary.data} teams={teams} />
 	);
 }
 

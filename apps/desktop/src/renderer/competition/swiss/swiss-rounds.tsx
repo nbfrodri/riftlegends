@@ -42,7 +42,10 @@ interface Card {
 	key: string;
 	round: number;
 	series: SwissSeries;
+	/** What a screen reader hears: «2 to 0». */
 	label: string;
+	/** What the tooltip shows: «2 – 0». */
+	tooltip: string;
 	/** Centre of the card, to move sideways to the nearest one. */
 	y: number;
 }
@@ -109,20 +112,23 @@ export function SwissRounds({
 					balance: record(pool.wins, pool.losses),
 				});
 				const [a, b] = series.teams.map((id) => team(id).name);
-				return {
-					key: `${pool.id}-${index}`,
-					round,
-					series,
-					y: pool.y + cardTop(index) + CARD_H / 2,
-					label: series.score
-						? t("competition.bracket.result", {
+				const result = (key: "result" | "resultSpoken") =>
+					series.score
+						? t(`competition.bracket.${key}`, {
 								round: where,
 								a,
 								b,
 								scoreA: series.score[0],
 								scoreB: series.score[1],
 							})
-						: t("competition.bracket.versus", { round: where, a, b }),
+						: t("competition.bracket.versus", { round: where, a, b });
+				return {
+					key: `${pool.id}-${index}`,
+					round,
+					series,
+					y: pool.y + cardTop(index) + CARD_H / 2,
+					label: result("resultSpoken"),
+					tooltip: result("result"),
 				};
 			}),
 		),
@@ -241,7 +247,7 @@ export function SwissRounds({
 										(cards[index] ?? [])
 											.filter((card) => card.key.startsWith(`${pool.id}-`))
 											.map((card, at) => (
-												<Tooltip key={card.key} content={card.label}>
+												<Tooltip key={card.key} content={card.tooltip}>
 													<SwissCard
 														card={card}
 														team={team}

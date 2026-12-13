@@ -16,6 +16,7 @@ import {
 	useSeriesOptions,
 } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
+import { teamsInOrder } from "../series-order";
 import { useActiveSeason } from "./active-season";
 import { competitionName, dayDate, stageRowOf, stageText } from "./names";
 import { useSeasonOverview } from "./season";
@@ -52,6 +53,7 @@ function LoadedSeries({
 	sessionId: number;
 	series: string;
 }) {
+	const { mine } = useActiveSeason();
 	const summary = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -80,6 +82,10 @@ function LoadedSeries({
 		{ affectedBy: never },
 	);
 	const slot = schedule.data?.find(({ id }) => id === series);
+	const games = queries.map((q) => (q.data ? readGame(q.data) : null));
+	// #1499: the order of the series' end, the user's team on the left.
+	const [a, b] = slot?.teams ?? [games[0]?.blue, games[0]?.red];
+	const teams = a && b ? teamsInOrder([a, b], mine) : null;
 	const failure = summary.error ?? queries.find((q) => q.error)?.error ?? null;
 	// After an update an AI series' maps cannot be replayed; its record can.
 	if (
@@ -90,24 +96,23 @@ function LoadedSeries({
 	)
 		return (
 			<>
-				<Header sessionId={sessionId} slot={slot} games={[]} />
-				<SeriesRecord slot={slot} summary={summary.data} />
+				<Header sessionId={sessionId} slot={slot} teams={teams} />
+				<SeriesRecord slot={slot} summary={summary.data} mine={mine} />
 			</>
 		);
 	if (failure)
 		return (
 			<>
-				<Header sessionId={sessionId} slot={slot} games={[]} />
+				<Header sessionId={sessionId} slot={slot} teams={teams} />
 				<CoreErrorMessage error={failure} />
 			</>
 		);
-	const games = queries.map((q) => (q.data ? readGame(q.data) : null));
-	if (!summary.data || games.some((game) => !game)) return null;
+	if (!summary.data || !teams || games.some((game) => !game)) return null;
 	const loaded = games as GameResult[];
 	return (
 		<>
-			<Header sessionId={sessionId} slot={slot} games={loaded} />
-			<SeriesResult games={loaded} summary={summary.data} />
+			<Header sessionId={sessionId} slot={slot} teams={teams} />
+			<SeriesResult games={loaded} summary={summary.data} teams={teams} />
 		</>
 	);
 }
@@ -116,11 +121,11 @@ function LoadedSeries({
 function Header({
 	sessionId,
 	slot,
-	games,
+	teams,
 }: {
 	sessionId: number;
 	slot: ScheduleView[number] | undefined;
-	games: readonly GameResult[];
+	teams: readonly [string, string] | null;
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
@@ -129,29 +134,24 @@ function Header({
 	const canGoBack = useCanGoBack();
 	const { routes } = useActiveSeason();
 	const overview = useSeasonOverview(sessionId);
-	// The teams of its first map, or of its record when it has no maps.
-	const [blue, red] = games[0]
-		? [games[0].blue, games[0].red]
-		: (slot?.teams ?? [null, null]);
-	const first = blue && red ? { blue, red } : null;
 	const year = overview.data?.year;
 	return (
 		<header className="flex flex-wrap items-start justify-between gap-3">
 			<div className="min-w-0">
 				<div className="flex min-w-0 items-center gap-3">
-					{first && (
-						<TeamLink id={first.blue} name={teamName(options, first.blue)} />
+					{teams && (
+						<TeamLink id={teams[0]} name={teamName(options, teams[0])} />
 					)}
 					<h1 className="min-w-0 truncate font-bold font-display text-[clamp(24px,2.1vw,40px)] uppercase leading-none tracking-heading">
-						{first
+						{teams
 							? t("competition.series.title", {
-									a: teamName(options, first.blue),
-									b: teamName(options, first.red),
+									a: teamName(options, teams[0]),
+									b: teamName(options, teams[1]),
 								})
 							: t("competition.series.unknown")}
 					</h1>
-					{first && (
-						<TeamLink id={first.red} name={teamName(options, first.red)} />
+					{teams && (
+						<TeamLink id={teams[1]} name={teamName(options, teams[1])} />
 					)}
 				</div>
 				{slot && year !== undefined && (

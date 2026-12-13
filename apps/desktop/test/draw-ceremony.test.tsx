@@ -242,10 +242,10 @@ describe("SV11: on opening", () => {
 		};
 		await open(quarters);
 		const tiers = within(dialog()).getByRole("region", { name: "Tiers" });
-		expect(within(tiers).getByRole("list", { name: "3-0" })).toBeTruthy();
+		expect(within(tiers).getByRole("list", { name: "3 – 0" })).toBeTruthy();
 		expect(within(tiers).getByRole("list", { name: "Tier 2" })).toBeTruthy();
 		expect(
-			within(dialog()).getByText("Tiered draw: 3-0 against 3-2"),
+			within(dialog()).getByText("Tiered draw: 3 – 0 against 3 – 2"),
 		).toBeTruthy();
 	});
 

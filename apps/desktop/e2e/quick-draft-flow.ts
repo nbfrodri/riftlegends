@@ -161,13 +161,10 @@ export async function playQuickDraft(
 				page
 					.getByRole("region", { name: "Ganador de la serie" })
 					.getByRole("img", { name: `Serie: ${text}`, exact: true });
+			// #1499: the user's team on the left.
 			await expect(
 				score(
-					`${mine} ${wins[0]}, ${theirs} ${wins[1]}, al mejor de ${bestOf}`,
-				).or(
-					score(
-						`${theirs} ${wins[1]}, ${mine} ${wins[0]}, al mejor de ${bestOf}`,
-					),
+					`${mine} ${wins[0]} a ${wins[1]} ${theirs}, al mejor de ${bestOf}`,
 				),
 			).toBeAttached();
 			const recap = page.getByRole("table", { name: "Recorrido de la serie" });

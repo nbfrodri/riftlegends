@@ -329,9 +329,9 @@ describe("U6: bracket", () => {
 		expect(within(quarter).queryByText("Delta")).toBeNull();
 		expect(within(quarter).getByText("DEL")).toBeTruthy();
 		expect(quarter.getAttribute("aria-label")).toBe(
-			"Quarterfinal 1: Delta 2–0 Echo",
+			"Quarterfinal 1: Delta 2 to 0 Echo",
 		);
-		expect(quarter.dataset.tooltip).toBe("Quarterfinal 1: Delta 2–0 Echo");
+		expect(quarter.dataset.tooltip).toBe("Quarterfinal 1: Delta 2 – 0 Echo");
 		// Delta has a downloaded logo; Echo falls back to the own shield.
 		const [logo, shield] = [
 			...quarter.querySelectorAll("[data-result] > :first-child"),
@@ -371,7 +371,7 @@ describe("U6: bracket", () => {
 	test("each series shows its teams and score, with the winner marked", async () => {
 		await renderInLocale(<Bracket bracket={sixTeams} team={team} />);
 		expect(series()).toHaveLength(5);
-		const quarter = card(/Delta 2–0 Echo/);
+		const quarter = card(/Delta 2 to 0 Echo/);
 		expect(
 			within(quarter).getByText("DEL").closest("[data-result]"),
 		).toHaveProperty("dataset.result", "won");
@@ -382,13 +382,13 @@ describe("U6: bracket", () => {
 
 	test("the winner's row carries the shared winner marker: bar, full text and score in the action colour", async () => {
 		await renderInLocale(<Bracket bracket={sixTeams} team={team} />);
-		expectWinnerMarker(card(/Delta 2–0 Echo/));
+		expectWinnerMarker(card(/Delta 2 to 0 Echo/));
 	});
 
 	test("with six teams the two best seeds get a bye into the semifinals", async () => {
 		await renderInLocale(<Bracket bracket={sixTeams} team={team} />);
 		expect(within(card(/Alpha vs Delta/)).getByText("Bye")).toBeTruthy();
-		expect(within(card(/Bravo 2–1 Charlie/)).getByText("Bye")).toBeTruthy();
+		expect(within(card(/Bravo 2 to 1 Charlie/)).getByText("Bye")).toBeTruthy();
 		expect(screen.getAllByText("Bye")).toHaveLength(2);
 	});
 
@@ -408,7 +408,7 @@ describe("U6: bracket", () => {
 		await renderInLocale(
 			<Bracket bracket={sixTeams} team={team} onOpenSeries={open} />,
 		);
-		fireEvent.click(card(/Bravo 2–1 Charlie/));
+		fireEvent.click(card(/Bravo 2 to 1 Charlie/));
 		expect(open).toHaveBeenCalledWith("series-U2-2");
 		const waiting = card(/Alpha vs Delta/);
 		expect(waiting.getAttribute("aria-disabled")).toBe("true");
@@ -462,7 +462,7 @@ describe("U6: bracket", () => {
 			<Bracket bracket={doubleElim("pending")} team={team} />,
 		);
 		expect(card(/^Lower round 1:/)).toBeTruthy();
-		expect(card(/^Lower final: Charlie 1–2 Bravo/)).toBeTruthy();
+		expect(card(/^Lower final: Charlie 1 to 2 Bravo/)).toBeTruthy();
 		expect(card(/^Grand final: Alpha vs Bravo/)).toBeTruthy();
 		expect(screen.queryByRole("status")).toBeNull();
 	});
@@ -495,7 +495,7 @@ describe("U6: bracket", () => {
 			<Bracket bracket={doubleElim("pending")} team={team} />,
 			"es-ES",
 		);
-		expect(card(/^Final inferior: Charlie 1–2 Bravo/)).toBeTruthy();
+		expect(card(/^Final inferior: Charlie 1 a 2 Bravo/)).toBeTruthy();
 		expect(card(/^Gran final: Alpha contra Bravo/)).toBeTruthy();
 		view.unmount();
 		await renderInLocale(<Bracket bracket={sixTeams} team={team} />, "es-ES");
@@ -525,8 +525,8 @@ describe("U11: keyboard and screen reader", () => {
 
 	test("the reader hears the round, the teams and the score", async () => {
 		await renderInLocale(<Bracket bracket={sixTeams} team={team} />);
-		expect(card(/Bravo 2–1 Charlie/).getAttribute("aria-label")).toBe(
-			"Semifinal 2: Bravo 2–1 Charlie",
+		expect(card(/Bravo 2 to 1 Charlie/).getAttribute("aria-label")).toBe(
+			"Semifinal 2: Bravo 2 to 1 Charlie",
 		);
 		expect(screen.getByRole("group").getAttribute("aria-label")).toBe(
 			"Bracket",
@@ -674,7 +674,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 		});
 		const [played] = await screen.findAllByRole(
 			"button",
-			{ name: /^Semifinal \d: \S.* \d–\d \S/ },
+			{ name: /^Semifinal \d: \S.* \d to \d \S/ },
 			{ timeout: 30_000 },
 		);
 		await user.click(played as HTMLElement);
@@ -708,7 +708,7 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 		});
 		const [played] = await screen.findAllByRole(
 			"button",
-			{ name: /^Semifinal \d: \S.* \d–\d \S/ },
+			{ name: /^Semifinal \d: \S.* \d to \d \S/ },
 			{ timeout: 30_000 },
 		);
 		await user.click(played as HTMLElement);

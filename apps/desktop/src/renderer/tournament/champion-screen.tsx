@@ -10,6 +10,7 @@ import {
 	useSeriesOptions,
 } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
+import { inSeriesOrder } from "../series-order";
 
 // The end of a tournament (plan 31, U10): the champion with its logo, the
 // final and its MVP, then a new tournament or the hub of the one just played.
@@ -90,8 +91,13 @@ function Champion({
 		.map((map) => (map.data ? readGame(map.data) : null))
 		.filter((game) => game !== null);
 	const mvp = summary.data?.mvp;
-	const [a, b] = final?.teams ?? [null, null];
-	const [scoreA, scoreB] = final?.score ?? [0, 0];
+	// #1499: the user's team on the left of the final it played.
+	const [a, b] = final ? inSeriesOrder(final.teams, final.teams, mine) : [];
+	const [scoreA, scoreB] = final?.score
+		? inSeriesOrder(final.score, final.teams, mine)
+		: [0, 0];
+	const finalText = a &&
+		b && { a: teamName(options, a), b: teamName(options, b), scoreA, scoreB };
 	return (
 		<section
 			aria-labelledby="tournament-champion"
@@ -113,14 +119,14 @@ function Champion({
 					>
 						{name}
 					</h2>
-					{a && b && (
+					{finalText && (
 						<p className="mt-2 text-[15px]">
-							{t("tournament.champion.final", {
-								a: teamName(options, a),
-								b: teamName(options, b),
-								scoreA,
-								scoreB,
-							})}
+							<span aria-hidden="true">
+								{t("tournament.champion.final", finalText)}
+							</span>
+							<span className="sr-only">
+								{t("tournament.champion.finalSpoken", finalText)}
+							</span>
 						</p>
 					)}
 					{mine && (
