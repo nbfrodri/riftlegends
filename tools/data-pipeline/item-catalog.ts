@@ -81,12 +81,18 @@ const nameKey = (name: string) =>
 		.toLowerCase()
 		.replace(/[’‘`´]/g, "'");
 
-/** Leaguepedia name to the Rift item in the shop, the smallest id first. */
+/**
+ * Leaguepedia name to a Rift item: the one in the shop, the smallest id
+ * first; out of the shop (transformed items such as Muramana, or items gone
+ * by the pinned patch) only when no item in the shop has the name.
+ */
 export function itemResolver(items: readonly CatalogItem[]) {
 	const byName = new Map<string, number>();
-	for (const { id, name, inStore } of [...items].sort((a, b) => a.id - b.id))
-		if (inStore && id < RIFT_IDS_BELOW && !byName.has(nameKey(name)))
-			byName.set(nameKey(name), id);
+	const rift = items
+		.filter(({ id }) => id < RIFT_IDS_BELOW)
+		.sort((a, b) => Number(b.inStore) - Number(a.inStore) || a.id - b.id);
+	for (const { id, name } of rift)
+		if (!byName.has(nameKey(name))) byName.set(nameKey(name), id);
 	return (name: string) => byName.get(nameKey(name));
 }
 

@@ -24,4 +24,18 @@ export const ITEM_MANUAL: Readonly<
 		categories: ["tank"],
 		source: "https://wiki.leagueoflegends.com/en-us/Heartsteel",
 	},
+	// Health and tenacity, no resistance: a tank item.
+	2525: {
+		categories: ["tank"],
+		source: "https://wiki.leagueoflegends.com/en-us/Protoplasm_Harness",
+	},
+	// Health and mana: the tank item of Winter's Approach and its transform.
+	3119: {
+		categories: ["tank"],
+		source: "https://wiki.leagueoflegends.com/en-us/Winter%27s_Approach",
+	},
+	3121: {
+		categories: ["tank"],
+		source: "https://wiki.leagueoflegends.com/en-us/Fimbulwinter",
+	},
 };
