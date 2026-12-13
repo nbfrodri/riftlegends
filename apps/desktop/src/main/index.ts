@@ -12,6 +12,7 @@ import {
 	shell,
 	utilityProcess,
 } from "electron";
+import itemBuilds from "../../../../packages/core/content/real/item-builds.json";
 import leagueLogos from "../../../../packages/core/content/real/leagues.json";
 import teamLogos from "../../../../packages/core/content/real/logos.json";
 import playerPhotos from "../../../../packages/core/content/real/photos.json";
@@ -45,16 +46,6 @@ import {
 	registerWindowControls,
 	supportsMinimize,
 } from "./window-controls";
-
-// Which real items to cache (plan 46). The file arrives with #1526: until it
-// is in main, the glob finds nothing and no item is cached; then it becomes
-// a plain import like the logos.
-const [itemBuilds] = Object.values(
-	import.meta.glob("../../../../packages/core/content/real/item-builds.json", {
-		eager: true,
-		import: "default",
-	}),
-);
 
 protocol.registerSchemesAsPrivileged([
 	{ scheme: assetScheme, privileges: { secure: true } },

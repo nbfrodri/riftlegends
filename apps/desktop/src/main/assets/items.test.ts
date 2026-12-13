@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import published from "../../../../../packages/core/content/real/item-builds.json";
 import { png } from "./cache-test-kit";
 import itemBuilds from "./item-builds.fixture.json";
 import { itemIconFile, wantedItemIds } from "./items";
@@ -95,6 +96,10 @@ describe("the item ids main asks for", () => {
 	it("are the builds' item list, sorted", () => {
 		expect(wantedItemIds(itemBuilds)).toEqual([3031, 3075, 3157]);
 		expect(wantedItemIds(withItems([3075, 3031]))).toEqual([3031, 3075]);
+	});
+
+	it("are every item of the published file main imports", () => {
+		expect(wantedItemIds(published)).toHaveLength(published.items.length);
 	});
 
 	it("skip ids of other modes, which have no Summoner's Rift icon", () => {

@@ -109,7 +109,7 @@ La build de la simulación repite la categoría principal hasta cuatro veces (`[
 
 | Punto | Cómo quedó |
 | --- | --- |
-| Ids que se piden | `items[].id` de `item-builds.json` (enteros de 1 a 99.999, 512 como máximo); un fichero no válido no pide nada. Mientras #1526 no esté en `main`, main lo busca con `import.meta.glob` y no cachea ningún objeto; después pasa a ser un import normal, como `logos.json` |
+| Ids que se piden | `items[].id` de `item-builds.json`, que main importa como `logos.json` y valida con el contrato de A (`realItemBuildsSchema`). Solo ids de la Grieta (hasta 99.999) y 512 como máximo; un fichero no válido no pide nada |
 | Nombres | Del objeto con ese id exacto en `default` y `es_es`; un nombre vacío, de más de 128 caracteres o con caracteres de control o bidi deja el objeto fuera |
 | `iconPath` | En minúsculas debe ser `/lol-game-data/assets/assets/items/icons2d/` más hasta dos carpetas y el fichero `.png`; cada nombre son letras, dígitos y `_` unidos por puntos sueltos (hay iconos reales con punto o en subcarpeta), así que ningún tramo es `.` ni `..`. Se baja solo de `raw.communitydragon.org` por HTTPS, sin redirecciones, como el resto de la caché |
 | Caché | `catalog/items.json`, `items/<id>.png` y la lista `items` de ids intentados en el manifiesto del parche. Falta un objeto si no está en esa lista o su icono está dañado: solo se baja lo que falta y la app no lo espera. Un 404 del catálogo o del icono cuenta como intentado; un error del servidor (también en un icono, que conserva su nombre) o sin red, no. El renderer solo ve un icono si su fichero sigue cuadrando con el manifiesto |

@@ -2,12 +2,12 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
 	type CachedItems,
-	itemBuildIdsSchema,
 	itemNamesFileSchema,
 	localizedNameSchema,
 	maxCachedItems,
 	sniffImageMime,
 } from "@rift-legends/contracts";
+import { realItemBuildsSchema } from "@rift-legends/contracts/real-item-builds";
 import {
 	type AssetFile,
 	communityDragon,
@@ -37,6 +37,8 @@ export type ItemNames = Record<string, { en: string; es: string }>;
 
 export const itemNamesPath = "catalog/items.json";
 const itemIconPath = (id: number) => `items/${id}.png`;
+/** ARAM and Arena copies of an item have 6-digit ids and no icon of their own here. */
+const maxRiftItemId = 99_999;
 const itemIconFilePattern = /^items\/([1-9]\d{0,4})\.png$/;
 
 /** The item whose icon a cache file is, or undefined for any other file. */
@@ -45,13 +47,17 @@ export function itemOfIcon(path: string): number | undefined {
 	return match ? Number(match[1]) : undefined;
 }
 
-/** The ids of the items the builds name, sorted; none for an invalid file. */
+/**
+ * The Summoner's Rift items of the builds (#1526), sorted; none for a file
+ * that breaks their contract or names more than main caches.
+ */
 export function wantedItemIds(builds: unknown): number[] {
-	const parsed = itemBuildIdsSchema.safeParse(builds);
-	if (!parsed.success) return [];
-	return [...new Set(parsed.data.items.map(({ id }) => id))].sort(
-		(a, b) => a - b,
-	);
+	const parsed = realItemBuildsSchema.safeParse(builds);
+	if (!parsed.success || parsed.data.items.length > maxCachedItems) return [];
+	return parsed.data.items
+		.map(({ id }) => id)
+		.filter((id) => id <= maxRiftItemId)
+		.sort((a, b) => a - b);
 }
 
 const gameData = "plugins/rcp-be-lol-game-data/global";

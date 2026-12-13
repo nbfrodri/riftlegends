@@ -73,13 +73,6 @@ export const itemNamesFileSchema = z
 	.record(cachedItemIdSchema, localizedNameSchema)
 	.refine((names) => Object.keys(names).length <= maxCachedItems);
 
-/** The part of `item-builds.json` main reads: which items to cache. */
-export const itemBuildIdsSchema = z.object({
-	items: z
-		.array(z.object({ id: z.number().int().min(1).max(99_999) }))
-		.max(maxCachedItems),
-});
-
 /** What the renderer gets of each cached item: its names and whether its icon is cached. */
 export type CachedItems = Record<
 	string,
