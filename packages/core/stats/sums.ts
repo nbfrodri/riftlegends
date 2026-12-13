@@ -107,19 +107,6 @@ export const addTeamStatSumsInto = (
 	b: TeamStatSums,
 ) => addInto(TEAM_STAT_KEYS, target, b);
 
-/** `a` plus `b`, field by field. */
-export function addStatSums(a: StatSums, b: StatSums): StatSums {
-	const sum = { ...a };
-	addStatSumsInto(sum, b);
-	return sum;
-}
-
-export function addTeamStatSums(a: TeamStatSums, b: TeamStatSums) {
-	const sum = { ...a };
-	addTeamStatSumsInto(sum, b);
-	return sum;
-}
-
 const sideOf = (index: number): Side => (index < 5 ? "blue" : "red");
 
 /** The lead over the lane rival at one mark, if both lines have it. */
