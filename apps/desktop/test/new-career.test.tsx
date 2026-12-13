@@ -159,10 +159,12 @@ describe("J2: the settings step", () => {
 			"Ajustes de la carrera",
 			"Nombre",
 			"Despido y cambios de club",
-			["No", "Sí"],
+			"No",
+			"Sí",
 			"No se pueden restaurar copias, salvo para recuperar una carrera dañada.",
 			"La directiva puede despedirte si incumples sus objetivos, y otros clubes pueden ofrecerte su banquillo.",
-			["Volver", "Empezar"],
+			"Volver",
+			"Empezar",
 		],
 		[
 			"en-US",
@@ -170,29 +172,19 @@ describe("J2: the settings step", () => {
 			"Career settings",
 			"Name",
 			"Sacking and club changes",
-			["No", "Yes"],
+			"No",
+			"Yes",
 			"Backups cannot be restored, except to recover a damaged career.",
 			"The board can sack you if you miss its objectives, and other clubs can offer you their bench.",
-			["Back", "Start"],
+			"Back",
+			"Start",
 		],
 	])(
 		"shows the team, the name, ironman off and sacking on in %s",
-		async (
-			locale,
-			nextLabel,
-			title,
-			name,
-			sacking,
-			[off, on],
-			ironmanNote,
-			sackingNote,
-			[back, begin],
-		) => {
+		async (locale, nextLabel, title, name, sacking, off, on, ironmanNote, sackingNote, back, begin) => {
 			const { user } = await openScreen(locale);
 			await chosenTeam();
-			await user.click(
-				await screen.findByRole("button", { name: nextLabel }),
-			);
+			await user.click(await screen.findByRole("button", { name: nextLabel }));
 			await screen.findByRole("heading", { name: title, level: 1 });
 			expect(screen.getByRole("textbox", { name })).toBeTruthy();
 			const ironman = screen.getByRole("radiogroup", { name: "Ironman" });
@@ -384,7 +376,7 @@ describe("J5: refusals", () => {
 				command.kind === "career.create"
 					? send({
 							...command,
-							payload: { ...command.payload, team: "nobody" },
+							payload: { ...(command.payload as object), team: "nobody" },
 						})
 					: send(),
 			),

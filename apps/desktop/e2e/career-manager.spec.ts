@@ -109,6 +109,7 @@ async function newCareer(page: Page, name: string, ironman = false) {
 		.getByRole("region", { name: "Career" })
 		.getByRole("button", { name: "New" })
 		.click();
+	await page.getByRole("button", { name: "Next" }).click();
 	await page.getByRole("textbox", { name: "Name" }).fill(name);
 	if (ironman)
 		await page

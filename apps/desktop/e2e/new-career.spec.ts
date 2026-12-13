@@ -1,8 +1,10 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-// Plan 28, N1 (#806), with the real core: «Nueva carrera» creates a career
-// and opens its home, and with the largest league (LPL) the whole form fits
-// the minimum window without scrolling.
+// Plan 28, N1 (#806) and §6 (#1506), with the real core: «Nueva carrera»
+// picks the team, «Ajustes de la carrera» the name and settings, and
+// «Empezar» creates the career and opens its home. With the largest league
+// (LPL) each step fits the minimum window without scrolling.
 
 test("creates a career from the menu and opens its home", async ({
 	appWindow,
@@ -15,12 +17,16 @@ test("creates a career from the menu and opens its home", async ({
 	await expect(
 		appWindow.getByRole("heading", { name: "New career", level: 1 }),
 	).toBeVisible();
-	await appWindow.getByRole("textbox", { name: "Name" }).fill("E2E career");
 	await expect(
 		appWindow
 			.getByRole("radiogroup", { name: /teams$/ })
 			.getByRole("radio", { checked: true }),
 	).toHaveCount(1);
+	await appWindow.getByRole("button", { name: "Next" }).click();
+	await expect(
+		appWindow.getByRole("heading", { name: "Career settings", level: 1 }),
+	).toBeVisible();
+	await appWindow.getByRole("textbox", { name: "Name" }).fill("E2E career");
 	await appWindow.getByRole("button", { name: "Start" }).click();
 	await expect(
 		appWindow.getByRole("heading", { name: "Home", level: 1 }),
@@ -37,6 +43,39 @@ test("creates a career from the menu and opens its home", async ({
 	).toBeVisible();
 });
 
+test("J8: keeps the chosen settings when the career is reopened", async ({
+	appWindow,
+}) => {
+	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
+	const career = menu.getByRole("region", { name: "Career" });
+	await career.getByRole("button", { name: "New" }).click();
+	await appWindow.getByRole("button", { name: "Next" }).click();
+	await appWindow.getByRole("textbox", { name: "Name" }).fill("Hardcore");
+	for (const [setting, option] of [
+		["Ironman", "Yes"],
+		["Sacking and club changes", "No"],
+	] as const)
+		await appWindow
+			.getByRole("radiogroup", { name: setting })
+			.getByRole("radio", { name: option })
+			.click();
+	await appWindow.getByRole("button", { name: "Start" }).click();
+	await expect(
+		appWindow.getByRole("heading", { name: "Home", level: 1 }),
+	).toBeVisible();
+	await appWindow.getByRole("button", { name: "Main menu" }).click();
+	await career.getByRole("button", { name: "Load" }).click();
+	const row = appWindow
+		.getByRole("list", { name: "Saved careers" })
+		.getByRole("listitem", { name: "Hardcore" });
+	await expect(row).toContainText("Ironman");
+	await expect(row.getByRole("button", { name: "Backups" })).toHaveCount(0);
+	await row.getByRole("button", { name: "Open" }).click();
+	await expect(
+		appWindow.getByRole("heading", { name: "Home", level: 1 }),
+	).toBeVisible();
+});
+
 test.describe("with the real content", () => {
 	test.use({
 		systemLocale: "es-ES",
@@ -44,7 +83,7 @@ test.describe("with the real content", () => {
 		seedAssetCache: true,
 	});
 
-	test("the LPL fits 1280×720 with the name, ironman and Empezar in view, and no choice of content", async ({
+	test("each step fits 1280×720 with the LPL, and there is no choice of content", async ({
 		appWindow,
 	}) => {
 		await appWindow.setViewportSize({ width: 1280, height: 720 });
@@ -63,26 +102,36 @@ test.describe("with the real content", () => {
 			.click();
 		const lpl = appWindow.getByRole("radiogroup", { name: "Equipos de LPL" });
 		await expect(lpl.getByRole("radio")).toHaveCount(14);
-		for (const control of [
-			appWindow.getByRole("textbox", { name: "Nombre" }),
+		const fits = async (controls: Locator[]) => {
+			for (const control of controls)
+				await expect(control).toBeInViewport({ ratio: 1 });
+			// #989: the player always plays the real content.
+			await expect(
+				appWindow.getByRole("radiogroup", { name: "Contenido" }),
+			).toHaveCount(0);
+			expect(
+				await appWindow
+					.getByRole("main")
+					.evaluate(
+						(el) =>
+							el.scrollWidth === el.clientWidth &&
+							el.scrollHeight === el.clientHeight,
+					),
+			).toBe(true);
+		};
+		await fits([
 			lpl,
 			appWindow.getByRole("region", { name: "Lo que espera la directiva" }),
+			appWindow.getByRole("button", { name: "Siguiente" }),
+		]);
+		await appWindow.getByRole("button", { name: "Siguiente" }).click();
+		await fits([
+			appWindow.getByRole("region", { name: "Equipo elegido" }),
+			appWindow.getByRole("textbox", { name: "Nombre" }),
 			appWindow.getByRole("radiogroup", { name: "Ironman" }),
+			appWindow.getByRole("radiogroup", { name: "Despido y cambios de club" }),
+			appWindow.getByRole("button", { name: "Volver" }),
 			appWindow.getByRole("button", { name: "Empezar" }),
-		])
-			await expect(control).toBeInViewport({ ratio: 1 });
-		// #989: the player always plays the real content.
-		await expect(
-			appWindow.getByRole("radiogroup", { name: "Contenido" }),
-		).toHaveCount(0);
-		expect(
-			await appWindow
-				.getByRole("main")
-				.evaluate(
-					(el) =>
-						el.scrollWidth === el.clientWidth &&
-						el.scrollHeight === el.clientHeight,
-				),
-		).toBe(true);
+		]);
 	});
 });
