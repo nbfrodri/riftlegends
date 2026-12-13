@@ -47,7 +47,7 @@ jobs:
       - name: Regenerate the lockfile with the new pnpm
         run: |
           mise install
-          pnpm install --lockfile-only --ignore-scripts
+          mise exec -- pnpm install --lockfile-only --ignore-scripts
           cp mise.toml package.json pnpm-lock.yaml "$RUNNER_TEMP/bump/"
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
