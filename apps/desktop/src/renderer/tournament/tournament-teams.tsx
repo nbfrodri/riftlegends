@@ -4,7 +4,7 @@ import {
 	SearchSelect,
 	type SearchSelectGroup,
 } from "@rift-legends/ui-kit/components/search-select";
-import { useId } from "react";
+import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 
@@ -20,17 +20,36 @@ export function FieldError(props: { id: string; text: string | undefined }) {
 	);
 }
 
+/**
+ * A repeated team, said once in the footer, where it never moves the list: its
+ * name in bold and the problem after it. Every selector that holds it points
+ * here with `aria-describedby` (#1494).
+ */
+export function TeamNotice(props: { id: string; team: string; text: string }) {
+	return (
+		<p
+			id={props.id}
+			role="alert"
+			className="flex min-w-0 items-center gap-2 text-[14px] text-text"
+		>
+			<TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-bad" />
+			<span className="shrink-0 font-semibold">{props.team}</span>
+			<span className="truncate">{props.text}</span>
+		</p>
+	);
+}
+
 function TeamRow(props: {
 	label: string;
 	lead: React.ReactNode;
 	value: string;
 	groups: readonly SearchSelectGroup[];
 	onChange: (id: string) => void;
-	error: string | undefined;
+	/** The row's team is rejected; the notice with this id says why. */
+	noticeId: string | undefined;
 	children?: React.ReactNode;
 }) {
 	const { t } = useTranslation();
-	const errorId = useId();
 	return (
 		<li className="border-line border-t py-[clamp(5px,0.8vh,9px)] first:border-t-0">
 			<div className="flex items-center gap-3">
@@ -45,11 +64,12 @@ function TeamRow(props: {
 					value={props.value}
 					onChange={props.onChange}
 					className="w-0 min-w-0 flex-1"
-					describedBy={props.error ? errorId : undefined}
+					describedBy={props.noticeId}
+					invalid={props.noticeId !== undefined}
+					selection="outline"
 				/>
 				{props.children}
 			</div>
-			<FieldError id={errorId} text={props.error} />
 		</li>
 	);
 }
@@ -60,7 +80,8 @@ export function PresetSlots(props: {
 	teams: readonly string[];
 	groups: readonly SearchSelectGroup[];
 	onChange: (index: number, id: string) => void;
-	errorAt: (index: number) => string | undefined;
+	/** The id of the notice of the row at `index`, if its team is rejected. */
+	noticeAt: (index: number) => string | undefined;
 }) {
 	const { t } = useTranslation();
 	const stages = [...new Set(props.slots.map(({ stage }) => stage))];
@@ -89,7 +110,7 @@ export function PresetSlots(props: {
 							value={props.teams[index] ?? slot.team}
 							groups={props.groups}
 							onChange={(id) => props.onChange(index, id)}
-							error={props.errorAt(index)}
+							noticeId={props.noticeAt(index)}
 						/>
 					) : null,
 				)}
@@ -106,7 +127,8 @@ export function CustomTeams(props: {
 	onRemove: (index: number) => void;
 	onAdd: () => void;
 	canAdd: boolean;
-	errorAt: (index: number) => string | undefined;
+	/** The id of the notice of the row at `index`, if its team is rejected. */
+	noticeAt: (index: number) => string | undefined;
 }) {
 	const { t } = useTranslation();
 	return (
@@ -126,7 +148,7 @@ export function CustomTeams(props: {
 							),
 						}))}
 						onChange={(id) => props.onChange(index, id)}
-						error={props.errorAt(index)}
+						noticeId={props.noticeAt(index)}
 					>
 						<Button
 							variant="ghost"
