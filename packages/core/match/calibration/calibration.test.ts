@@ -496,19 +496,21 @@ describe.each(POOLS)(
 			);
 		});
 
-		// K62–K67 (plan 45, E1 to E3, #1395 to #1397): ganks, lanes and grubs
-		// on a variable calendar, hunts and sieges from 14:00, against the
+		// K62–K68 (plan 45, E1 to E4, #1395 to #1398): ganks, lanes and grubs
+		// on a variable calendar, hunts and sieges from 14:00, dives, against the
 		// 1,721 timelines of E0 (`timelines.json`, `variety`). Gank kills and
 		// plates read the real pool (user, 11-12): the base chance of a gank is
 		// set on its junglers, and fictional laners at 50 of pressure earn no
 		// plate. K66 checks the plates per game; by span, see the report.
-		describe("K62–K67 · variety of the game against the pro (E1 to E3)", () => {
+		describe("K62–K68 · variety of the game against the pro (E1 to E4)", () => {
 			const pro = timelines.variety;
 			const variety = even.map((g) => g.variety);
 			const values = (value: (v: (typeof variety)[number]) => number) =>
 				variety.map(value);
+			const sum = (value: (v: (typeof variety)[number]) => number) =>
+				values(value).reduce((total, x) => total + x, 0);
 			const mean = (value: (v: (typeof variety)[number]) => number) =>
-				values(value).reduce((sum, x) => sum + x, 0) / variety.length;
+				sum(value) / variety.length;
 			const share = (kind: (typeof variety)[number]["grubs"]) =>
 				rate(variety, (v) => v.grubs === kind) * 100;
 			const plates = (v: (typeof variety)[number]) =>
@@ -671,6 +673,25 @@ describe.each(POOLS)(
 					() => at(values(plates), 0.9),
 					perGame.p90,
 					6,
+				);
+				// K68 counts the kills under the victim's standing outer or inner
+				// tower and the divers' deaths at the other's, as the pros (E4,
+				// user, 11-12).
+				const dives = pro.dives.kills.per100 / 100;
+				around(
+					"K68 · dive kills per game, mean",
+					() => mean((v) => v.diveKills),
+					dives,
+					dives * 0.15,
+				);
+				around(
+					"K68 · dive success, %",
+					() => {
+						const won = sum((v) => v.diveKills);
+						return (won * 100) / (won + sum((v) => v.diverDeaths));
+					},
+					pro.dives.successBp / 100,
+					8,
 				);
 			}
 			around(
@@ -925,9 +946,12 @@ describe.each(POOLS)(
 
 			// The sieges of #1397 lengthen it 1 to 3 s (121 on 1,000 games, 123 on
 			// 4,000): expected to fail until #1484, approved by the user (12-12).
+			// Since #1398 it lands on 120 on 1,000 games and 121 on 4,000: measured
+			// on 4,000 (user, 12-12).
+			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
-				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated)",
-				() => pace().winnerInhibitorToEnd.p50,
+				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
+				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
 				"misses",
 			);
@@ -1282,13 +1306,14 @@ describe.each(POOLS)(
 							);
 						const own = ownOf(lines);
 						const shares = sharesOf(lines);
-						// The engage jungle of the real-champions pool lands on a step
-						// since #1397 (3.55 pp on 1,000 games, 2.49 on 4,000): measured
-						// on 4,000, approved by the user (12-12).
+						// The engage jungle (since #1397: 3.55 pp on 1,000 games, 2.49
+						// on 4,000) and the mid tank (since #1398: 3.61 and 2.04) of
+						// the real-champions pool land on a step: measured on 4,000,
+						// approved by the user (12-12).
 						const largeKind =
 							pool === "real-champions" &&
-							role === "jungle" &&
-							kind === "engage";
+							((role === "jungle" && kind === "engage") ||
+								(role === "mid" && kind === "tank"));
 						// The jungle assassin of the real-champions pool lands 3.54 pp off
 						// since #1396 and #1467: expected to fail until #1472 (user,
 						// 11-12). Its mid tank holds again since #1397 (3.28, and 1.88
