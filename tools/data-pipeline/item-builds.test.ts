@@ -21,7 +21,7 @@ import {
 	kindOf,
 	writeItemBuilds,
 } from "./item-builds.ts";
-import { readItems } from "./item-catalog.ts";
+import { categoriesOf, readItems } from "./item-catalog.ts";
 import { acquireSummoners } from "./summoners.ts";
 
 let dir: string;
@@ -163,11 +163,16 @@ describe("aggregateBuilds", () => {
 		expect(roles).toEqual([{ role: "bot", items: [3075, 3084, 3031, 3033] }]);
 	});
 	test("a role list goes past 12 items to keep 4 of each category", () => {
+		// Many items bought often, and three of the four fighters bought once.
 		const fighters = ["Sundered Sky", "Spear of Shojin", "Death's Dance"];
 		const others = items
 			.filter(({ id }) => id < 100_000)
-			.map(({ name }) => name)
-			.filter((name) => !fighters.includes(name));
+			.filter(
+				(item) =>
+					item.name === "Guardian Angel" ||
+					!categoriesOf(item).includes("fighter"),
+			)
+			.map(({ name }) => name);
 		const { roles } = aggregateBuilds(
 			[
 				...many(5, "Ornn", "Top", ...others),
