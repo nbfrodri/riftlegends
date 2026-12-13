@@ -12,6 +12,8 @@ import { lazy } from "../test/lazy";
 import { scenario } from "./calibration/scenarios";
 import type { ContestEvent } from "./contests/contest";
 import { laneContests } from "./contests/lane";
+import plays from "../content/real/pro-plays.json";
+import { CHAMPION_KINDS, type ChampionKind } from "./champion-kind";
 import { ROAMERS, roamChance, roamOdds, withRoams } from "./contests/roam";
 import { deadNow } from "./dead-passive";
 import { matchSetup } from "./fixtures/setup";
@@ -194,6 +196,36 @@ describe("V19 · what drives a roam", () => {
 			0,
 		);
 		expect(roamChance(floor, "blue", "bot", "mid")).toBeGreaterThan(0);
+	});
+
+	it("the roamer's champion kind moves how often, by the pros' rate of that kind (user, 13-12)", () => {
+		const withKind = (role: "mid" | "support", kind: ChampionKind | null) => {
+			const state = early();
+			return {
+				...state,
+				context: {
+					...state.context,
+					blue: {
+						...state.context.blue,
+						kinds: { ...state.context.blue.kinds, [role]: kind },
+					},
+				},
+			};
+		};
+		for (const [role, lane] of [
+			["mid", "bot"],
+			["support", "mid"],
+		] as const) {
+			const base = roamChance(withKind(role, null), "blue", lane, role);
+			CHAMPION_KINDS.forEach((kind, i) => {
+				const factor = plays.roams.kinds[role][i] ?? 100;
+				const chance = roamChance(withKind(role, kind), "blue", lane, role);
+				expect(
+					Math.abs(chance - (base * factor) / 100),
+					`${role} ${kind}`,
+				).toBeLessThanOrEqual(1);
+			});
+		}
 	});
 
 	it("roaming, lane pressure, anticipation and numbers are in the why, over ten real matchups", () => {

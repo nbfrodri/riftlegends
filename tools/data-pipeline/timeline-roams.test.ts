@@ -77,3 +77,40 @@ test("roams are the kills before 14:00 in another lane with the roamer and witho
 	});
 	expect(result.victims["lane-top"].top).toBe(0);
 });
+
+// Blue's mage mid roams into top once a game; red's tank mid never does. Red's
+// tank support roams into mid once a game; blue's enchanter support never does.
+const kindGame = game([
+	kill([300, 6, 3, []], TOP),
+	kill([480, 3, 8, [10]], MID),
+]);
+const kindsOf = {
+	100: { mid: "mage", support: "enchanter" },
+	200: { mid: "tank", support: "tank" },
+} as const;
+
+test("each roamer kind roams by the pros' rate of its team-games over the role's, per 100 (E6)", () => {
+	const result = roams(
+		[...Array.from({ length: 100 }, () => kindGame), kindGame],
+		// The last game has no picks: it counts for the lanes, not by kind.
+		[...Array.from({ length: 100 }, () => kindsOf), undefined],
+	);
+	expect(result.plays).toEqual([101, 101, 0]);
+	// In CHAMPION_KINDS order: enchanter, tank, carry, engage, mage, assassin.
+	// A kind with no team-games keeps the role's rate.
+	expect(result.kinds).toEqual({
+		mid: [100, 0, 100, 100, 200, 100],
+		support: [0, 200, 100, 100, 100, 100],
+	});
+});
+
+test("a roamer kind with fewer than 100 team-games keeps the role's rate (E6)", () => {
+	const result = roams(
+		Array.from({ length: 99 }, () => kindGame),
+		Array.from({ length: 99 }, () => kindsOf),
+	);
+	expect(result.kinds).toEqual({
+		mid: [100, 100, 100, 100, 100, 100],
+		support: [100, 100, 100, 100, 100, 100],
+	});
+});

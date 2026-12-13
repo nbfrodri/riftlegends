@@ -122,6 +122,10 @@ const file = {
 			"lane-mid": { top: 2, jungle: 4, mid: 37, bot: 7, support: 8 },
 			"lane-bot": { top: 4, jungle: 23, mid: 20, bot: 74, support: 56 },
 		},
+		kinds: {
+			mid: [100, 62, 105, 98, 110, 140],
+			support: [90, 80, 100, 130, 105, 100],
+		},
 	},
 };
 
@@ -298,6 +302,19 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				roams: { ...file.roams, roamers: [1, -1] },
+			}),
+		).toThrow();
+		// One rate per champion kind, for the mid and the support.
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				roams: { ...file.roams, kinds: { ...file.roams.kinds, mid: [1, 2] } },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				roams: { ...file.roams, kinds: { mid: file.roams.kinds.mid } },
 			}),
 		).toThrow();
 		expect(() =>
