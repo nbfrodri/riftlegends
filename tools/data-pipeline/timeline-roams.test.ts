@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { emptyPlayers } from "./timeline-players.ts";
-import { roams } from "./timeline-roams.ts";
+import { roamerKindsOf, roams } from "./timeline-roams.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
 
 const game = (kills: Kill[]): GameDigest => ({
@@ -113,4 +113,58 @@ test("a roamer kind with fewer than 100 team-games keeps the role's rate (E6)", 
 		mid: [100, 100, 100, 100, 100, 100],
 		support: [100, 100, 100, 100, 100, 100],
 	});
+});
+
+test("the roamer kinds come from each timeline game's picks in the league snapshots (E6)", () => {
+	const champion = (damage: "magic" | "utility", archetypes: string[]) => ({
+		damage,
+		archetypes,
+		kit: [],
+	});
+	const champions = new Map([
+		["Ahri", champion("magic", ["burst"])],
+		["Sion", champion("magic", ["tank"])],
+		["Lulu", champion("utility", ["enchanter"])],
+	]);
+	const line = (team: string, role: string, name: string) => ({
+		team,
+		role,
+		champion: name,
+	});
+	const snapshots = [
+		{
+			games: [
+				{
+					id: "G1",
+					teams: [
+						{ id: "A", side: "red" },
+						{ id: "B", side: "blue" },
+					],
+					lines: [
+						line("B", "mid", "Ahri"),
+						line("B", "support", "Lulu"),
+						line("A", "mid", "Sion"),
+						line("A", "support", "Unknown"),
+					],
+				},
+			],
+		},
+	] as const;
+	const digest = kindGame;
+	expect(
+		roamerKindsOf(
+			[
+				{ id: "G1", digest },
+				{ id: "G2", digest },
+			],
+			snapshots as never,
+			champions as never,
+		),
+	).toEqual([
+		{
+			100: { mid: "mage", support: "enchanter" },
+			200: { mid: "tank", support: null },
+		},
+		undefined,
+	]);
 });
