@@ -1,7 +1,6 @@
 import type { Role } from "@rift-legends/contracts";
 import { roundHalfEven } from "../math/int";
-
-import { CHAMPION_KINDS, type ChampionKind } from "./champion-kinds";
+import type { ChampionKind } from "./champion-kinds";
 
 export {
 	CHAMPION_KINDS,

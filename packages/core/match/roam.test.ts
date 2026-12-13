@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import plays from "../content/real/pro-plays.json";
+import { idiv } from "../math/int";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -131,7 +132,7 @@ describe("V16 · roams", () => {
 			roamer: "mid",
 		};
 		const lost = deadNow(roam, slots, farm);
-		expect(lost.blue[mid]).toBe(Math.floor(((farm[mid] ?? 0) * 30) / 60));
+		expect(lost.blue[mid]).toBe(idiv((farm[mid] ?? 0) * 30, 60));
 		expect(lost.blue.filter((_, i) => i !== mid).every((n) => n === 0)).toBe(
 			true,
 		);
@@ -220,10 +221,8 @@ describe("V19 · what drives a roam", () => {
 			CHAMPION_KINDS.forEach((kind, i) => {
 				const factor = plays.roams.kinds[role][i] ?? 100;
 				const chance = roamChance(withKind(role, kind), "blue", lane, role);
-				expect(
-					Math.abs(chance - (base * factor) / 100),
-					`${role} ${kind}`,
-				).toBeLessThanOrEqual(1);
+				const gap = chance - (base * factor) / 100;
+				expect(gap < 0 ? -gap : gap, `${role} ${kind}`).toBeLessThanOrEqual(1);
 			});
 		}
 	});
