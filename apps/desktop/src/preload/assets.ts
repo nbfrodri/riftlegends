@@ -8,6 +8,7 @@ export const createAssetsApi = (
 	status: () => ipc.invoke(assetChannels.status),
 	sync: () => ipc.invoke(assetChannels.sync),
 	champions: () => ipc.invoke(assetChannels.champions),
+	items: () => ipc.invoke(assetChannels.items),
 	teamLogos: () => ipc.invoke(assetChannels.teamLogos),
 	playerPhotos: () => ipc.invoke(assetChannels.playerPhotos),
 	leagueLogos: () => ipc.invoke(assetChannels.leagueLogos),

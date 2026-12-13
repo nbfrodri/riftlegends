@@ -16,6 +16,7 @@ import {
 	communityFiles,
 	isRecord,
 	isVersion,
+	manifestLimit,
 	maxCatalogBytes,
 	maxChampionDataBytes,
 	maxImageBytes,
@@ -44,17 +45,20 @@ import {
 	syncDirectory,
 	writeJson,
 } from "./disk";
-import { downloadFile } from "./download";
-import { downloadMinimaps, type MinimapUpscale } from "./minimap-cache";
+import { downloadFile, downloadOptional, missing } from "./download";
 import {
-	AssetHttpError,
-	type AssetTransport,
-	NetworkUnavailable,
-} from "./transport";
+	addItems,
+	itemNamesPath,
+	itemOfIcon,
+	readItemNames,
+	stageItems,
+	triedItems,
+	type VerifiedItems,
+} from "./items";
+import { downloadMinimaps, type MinimapUpscale } from "./minimap-cache";
+import { AssetHttpError, type AssetTransport } from "./transport";
 
 type Progress = (completed: number, total: number) => void;
-// Room for an icon and a tile per champion, up to maxAssetChampions.
-const manifestLimit = 512 * 1024;
 const locales = ["en", "es"] as const;
 /** `minimap` in the manifest: 2 since the minimaps are enlarged (#1310). */
 const minimapGeneration = 2;
@@ -72,6 +76,10 @@ interface VerifiedCatalog {
 	ults: boolean;
 	/** False for a cache made before the ultimates' names (#1288). */
 	ultimateNames: boolean;
+	/** The real items' names and the ones tried (plan 46, #1527). */
+	items: VerifiedItems;
+	/** Item icons that failed verification: deleted and downloaded again. */
+	brokenItems: string[];
 }
 
 type UltimateNames = Record<string, { en: string; es: string }>;
@@ -154,8 +162,14 @@ async function verifyCatalog(
 		...required.map(({ path }) => path),
 	]);
 	const damaged = new Set<string>();
+	const brokenItems: string[] = [];
 	for (const path of Object.keys(digests)) {
-		if (path === ultimateNamesPath) continue;
+		if (path === ultimateNamesPath || path === itemNamesPath) continue;
+		// Optional too (#1527): a damaged item icon is downloaded again alone.
+		if (itemOfIcon(path) !== undefined) {
+			if (!(await verifyFile(path, maxImageBytes))) brokenItems.push(path);
+			continue;
+		}
 		const limit = limits.get(path);
 		if (!limit) return undefined;
 		if (await verifyFile(path, limit)) continue;
@@ -170,6 +184,24 @@ async function verifyCatalog(
 		minimap: manifest.minimap === minimapGeneration,
 		ults: manifest.ults === true,
 		ultimateNames: manifest.ultimateNames === true && !!ultimates,
+		items: await verifyItems(root, manifest, brokenItems),
+		brokenItems,
+	};
+}
+
+/** The cached items; a damaged names file makes every item missing again. */
+async function verifyItems(
+	root: string,
+	manifest: Record<string, unknown> & { files: Record<string, unknown> },
+	broken: readonly string[],
+): Promise<VerifiedItems> {
+	const names = await readItemNames(root, manifest.files).catch(
+		() => undefined,
+	);
+	const brokenIds = new Set(broken.map((path) => itemOfIcon(path)));
+	return {
+		names: names ?? {},
+		tried: triedItems(manifest.items, names, brokenIds),
 	};
 }
 
@@ -197,7 +229,10 @@ export async function activeCatalog(root: string) {
 		const { version, folder } = location;
 		const verified = await verifyCatalog(join(root, folder), version);
 		// Keep the manifest entry for repair, but never serve damaged bytes.
-		for (const path of verified?.damaged ?? [])
+		for (const path of [
+			...(verified?.damaged ?? []),
+			...(verified?.brokenItems ?? []),
+		])
 			await rm(await cachePath(join(root, folder), path), { force: true });
 		return verified && { version, folder, ...verified };
 	} catch {
@@ -324,6 +359,7 @@ export async function prepareVersion(
 	transport: AssetTransport,
 	progress: Progress,
 	upscale: MinimapUpscale,
+	itemIds: readonly number[] = [],
 ): Promise<ChampionCatalog | undefined> {
 	const target = join(root, version);
 	const existing = await verifyCatalog(target, version).catch(() => undefined);
@@ -332,9 +368,15 @@ export async function prepareVersion(
 			await repairOptional(target, version, existing, transport, upscale);
 		if (!existing.minimap)
 			await addMinimap(target, version, transport, upscale, progress);
-		if (existing.ults && existing.ultimateNames) return existing.catalog;
-		await addUltimates(target, version, existing, transport);
-		return (await verifyCatalog(target, version))?.catalog;
+		const ultimatesMissing = !existing.ults || !existing.ultimateNames;
+		if (ultimatesMissing)
+			await addUltimates(target, version, existing, transport);
+		const items = missingItems(existing.items, itemIds);
+		if (items.length)
+			await addItems(target, version, existing.items, items, transport);
+		return ultimatesMissing
+			? (await verifyCatalog(target, version))?.catalog
+			: existing.catalog;
 	}
 	const staging = await cachePath(
 		root,
@@ -416,6 +458,8 @@ export async function prepareVersion(
 		await cachePath(stageRoot, ultimateNamesPath, true),
 		ultimates,
 	);
+	const items = await stageItems(stageRoot, version, itemIds, transport);
+	Object.assign(manifest, items.files);
 	Object.assign(
 		manifest,
 		await downloadMinimaps(stageRoot, version, transport, upscale, () =>
@@ -429,6 +473,7 @@ export async function prepareVersion(
 		minimap: minimapGeneration,
 		ults: true,
 		ultimateNames: true,
+		items: items.tried,
 		files: manifest,
 	});
 	const verified = await verifyCatalog(stageRoot, version);
@@ -590,27 +635,6 @@ async function downloadUltimateName(
 	);
 }
 
-/** A 404 means the server has no such file; any other failure is thrown. */
-function missing(error: unknown): undefined {
-	if (error instanceof AssetHttpError && error.status === 404) return undefined;
-	throw error;
-}
-
-/** An image the UI can do without: missing or unverifiable, it is skipped. */
-async function downloadOptional(
-	stageRoot: string,
-	file: AssetFile | undefined,
-	transport: AssetTransport,
-): Promise<Digest | undefined> {
-	if (!file) return undefined;
-	try {
-		return await downloadFile(stageRoot, file, transport);
-	} catch (error) {
-		if (error instanceof NetworkUnavailable) throw error;
-		return undefined;
-	}
-}
-
 /**
  * The base skin's tile and landscape splash. Missing or unexpected champion
  * data leaves the champion with its icon; a missing splash keeps the tile.
@@ -646,6 +670,14 @@ async function downloadArt(
 		),
 		ultimate: ultimateName(champion, json),
 	};
+}
+
+/** The wanted items a cache has not tried yet, or whose files are damaged. */
+export function missingItems(
+	items: VerifiedItems,
+	wanted: readonly number[],
+): number[] {
+	return wanted.filter((id) => !items.tried.has(id));
 }
 
 export async function activateVersion(
