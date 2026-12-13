@@ -292,3 +292,28 @@ it("#1183: the card shows the champion's ultimate icon, and nothing without it",
 	);
 	expect(plain.queryByRole("img", { name: "Rimefoil's ultimate" })).toBeNull();
 });
+
+it("#1493: the ultimate sits in the header under the name, not beside the close button", async () => {
+	cache.icons = true;
+	const { tile } = await board();
+	fireEvent.contextMenu(tile);
+	const card = await screen.findByRole("region", {
+		name: "Champion card: Rimefoil",
+	});
+	const ult = within(card).getByRole("img", { name: "Rimefoil's ultimate" });
+	const heading = within(card).getByRole("heading", { name: "Rimefoil" });
+	const close = within(card).getByRole("button", {
+		name: "Close champion card",
+	});
+	// Under the name, in the same block, with its (generic) name beside the icon.
+	const block = heading.parentElement as HTMLElement;
+	expect(block.contains(ult)).toBe(true);
+	expect(
+		heading.compareDocumentPosition(ult) & Node.DOCUMENT_POSITION_FOLLOWING,
+	).toBeTruthy();
+	expect(
+		within(ult.parentElement as HTMLElement).getByText("Ultimate"),
+	).toBeTruthy();
+	// The close corner only closes: the button holds nothing but its icon.
+	expect(close.querySelector("[role=img]")).toBeNull();
+});

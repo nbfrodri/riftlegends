@@ -348,3 +348,38 @@ test("K1: an AI series of the career that cannot be replayed says so in text", a
 	).toBeTruthy();
 	expect(screen.getByRole("complementary")).toBeTruthy();
 });
+
+/** Classes that would inset an entry from the sidebar's edges or from its neighbours. */
+const inset = /(^|\s)(-?[pm][xytblr]?|gap|space-[xy])-/;
+
+test("#1492: every sidebar entry fills the sidebar edge to edge, with no gap above or below", async () => {
+	careers.create({ name: "Forge 2026" });
+	const { sidebar } = await openCareer();
+	const names = [
+		"Inicio",
+		"Competición",
+		"Mercado",
+		"Ajustes",
+		"Menú principal",
+	];
+	for (const expanded of [true, false]) {
+		if (!expanded)
+			await userEvent.click(
+				sidebar.getByRole("button", { name: /Contraer|Plegar|Collapse/ }),
+			);
+		const aside = screen.getByRole("complementary", { name: "Barra lateral" });
+		for (const name of names) {
+			const entry = sidebar.getByRole("button", { name });
+			expect(entry.className).toMatch(/(^|\s)w-full(\s|$)/);
+			expect(entry.className).not.toMatch(/(^|\s)rounded/);
+			for (
+				let node = entry.parentElement;
+				node && node !== aside;
+				node = node.parentElement
+			) {
+				if (node.tagName === "NAV") continue;
+				expect(node.className, `${name} container`).not.toMatch(inset);
+			}
+		}
+	}
+});
