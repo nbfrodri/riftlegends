@@ -1,8 +1,8 @@
 import { statSums, teamStatSums } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import {
-	addStatSums,
-	addTeamStatSums,
+	addStatSumsInto,
+	addTeamStatSumsInto,
 	EMPTY_STAT_SUMS,
 	EMPTY_TEAM_STAT_SUMS,
 	gameSums,
@@ -246,16 +246,21 @@ describe("the sums of one game (plan 42, §3.3)", () => {
 			expect(teamStatSums.safeParse(sums).success).toBe(true);
 	});
 
-	it("adds two sums field by field", () => {
+	it("adds two sums field by field in place", () => {
 		const [a, b] = gameSums(detailedGame()).players;
 		if (!a || !b) throw new Error("no lines");
-		const both = addStatSums(a.sums, b.sums);
+		const both = { ...a.sums };
+		addStatSumsInto(both, b.sums);
 		expect(both.games).toBe(2);
 		expect(both.goldDiff10).toBe(a.sums.goldDiff10 + b.sums.goldDiff10);
-		expect(addStatSums(EMPTY_STAT_SUMS, a.sums)).toEqual(a.sums);
+		const fromEmpty = { ...EMPTY_STAT_SUMS };
+		addStatSumsInto(fromEmpty, a.sums);
+		expect(fromEmpty).toEqual(a.sums);
 		const [x, y] = gameSums(detailedGame()).teams;
 		if (!x || !y) throw new Error("no teams");
-		expect(addTeamStatSums(x.sums, y.sums)).toMatchObject({
+		const bothTeams = { ...x.sums };
+		addTeamStatSumsInto(bothTeams, y.sums);
+		expect(bothTeams).toMatchObject({
 			games: 2,
 			dragons: 4,
 			dragonsAgainst: 4,
