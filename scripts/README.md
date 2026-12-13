@@ -12,7 +12,18 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
 | `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
-| `toolchain-update.mjs` | Sube Node y pnpm en `mise.toml` y `package.json` a las versiones que recibe, solo dentro de su versión mayor. Lo usa el workflow semanal [`toolchain-update.yml`](../.github/workflows/toolchain-update.yml), que abre o actualiza un PR en `chore/toolchain-update` y lanza su CI con `workflow_dispatch`. |
+| `toolchain-update.mjs` | Sube Node y pnpm en `mise.toml` y `package.json` a las versiones que recibe, solo dentro de su versión mayor. Lo usa el workflow semanal [`toolchain-update.yml`](../.github/workflows/toolchain-update.yml), que regenera `pnpm-lock.yaml` con el pnpm nuevo (#1513) y abre o actualiza un PR en `chore/toolchain-update`. Su CI se aprueba a mano ([PR automáticos](#ci-de-los-pr-automáticos)). |
+
+## CI de los PR automáticos
+
+Los PR de `toolchain-update.yml` y `data-snapshot.yml` los abre `github-actions[bot]`, y GitHub deja su CI en espera de aprobación (`action_required`). Sin aprobarlo, el PR no tiene `verify` ni `verify-windows` (#1513). Cada vez que aparece uno:
+
+1. Busca el run del CI en espera de la rama (`chore/toolchain-update` o `chore/data-snapshot`):
+   ```sh
+   gh run list --workflow ci.yml --branch chore/data-snapshot --status action_required --json databaseId --jq '.[0].databaseId'
+   ```
+2. Apruébalo: `gh api -X POST repos/nbfrodri/riftlegends/actions/runs/<id>/approve`.
+3. Vigílalo como cualquier PR (`gh pr checks <n> --watch`).
 
 ## Calibración de la simulación
 

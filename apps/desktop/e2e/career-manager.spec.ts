@@ -199,7 +199,12 @@ test("E1: creates two careers, opens, continues, exports, imports and deletes", 
 		}, path);
 		await rows.nth(0).getByRole("button", { name: "Export" }).click();
 		await expect.poll(() => existsSync(path)).toBe(true);
+		// The imported career opens at once (#1490).
 		await page.getByRole("button", { name: "Import" }).click();
+		await expect(
+			page.getByRole("heading", { name: "Home", level: 1 }),
+		).toBeVisible();
+		await loadScreen(page);
 		await expect(rows).toHaveCount(3);
 		const imported = list.getByRole("listitem", {
 			name: "First (2)",
@@ -289,19 +294,20 @@ test("E2: restores a monthly backup and an ironman career has no «Copias»", as
 			})
 			.getByRole("button", { name: "Restore" })
 			.click();
+		// The restored career opens at once (#1490).
 		await expect(backups).toBeHidden();
+		await expect(
+			page.getByRole("heading", { name: "Home", level: 1 }),
+		).toBeVisible();
+		await loadScreen(page);
 		await expect(gameDateOf(row)).toHaveText(shown(copyDate));
 
-		// The career it replaced is the safety backup, and the restored one opens.
+		// The career it replaced is the safety backup.
 		await row.getByRole("button", { name: "Backups" }).click();
 		await expect(
 			backups.getByRole("listitem", { name: shown(current.gameDate) }),
 		).toContainText("Safety backup");
 		await backups.getByRole("button", { name: "Close" }).click();
-		await row.getByRole("button", { name: "Open" }).click();
-		await expect(
-			page.getByRole("heading", { name: "Home", level: 1 }),
-		).toBeVisible();
 
 		await page.getByRole("button", { name: "Main menu" }).click();
 		await newCareer(page, "Hardcore", true);

@@ -141,14 +141,22 @@ export function NewCareerScreen() {
 						</Button>
 						<Button
 							disabled={!team || create.isPending}
+							focusableWhenDisabled
 							onClick={() => {
 								if (!team) return;
+								const careerName = settings.name.trim() || defaultName;
 								create.mutate({
 									team: team.id,
 									content,
-									name: settings.name.trim() || defaultName,
+									name: careerName,
 									ironman: settings.ironman,
 									sacking: settings.sacking,
+									shown: {
+										name: careerName,
+										team: team.id,
+										teamName: team.name,
+										season: view?.year,
+									},
 								});
 							}}
 						>

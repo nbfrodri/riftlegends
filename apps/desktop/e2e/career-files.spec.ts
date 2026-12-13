@@ -129,7 +129,13 @@ test("«Cargar» exports a career and imports it back into the list", async ({
 		}, path);
 		await row.getByRole("button", { name: "Export" }).click();
 		await expect.poll(() => existsSync(path)).toBe(true);
+		// The imported career opens at once (#1490).
 		await page.getByRole("button", { name: "Import" }).click();
+		await expect(
+			page.getByRole("heading", { name: "Home", level: 1 }),
+		).toBeVisible();
+		await page.getByRole("button", { name: "Main menu" }).click();
+		await career.getByRole("button", { name: "Load" }).click();
 		await expect(
 			list.getByRole("listitem", { name: "E2E career (2)" }),
 		).toBeVisible();

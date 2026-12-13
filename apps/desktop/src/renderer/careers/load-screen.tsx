@@ -19,6 +19,7 @@ import { TeamCrest } from "../draft/team-crest";
 import { BackupsDialog } from "./backups-dialog";
 import {
 	canOpen,
+	openListed,
 	useCareerList,
 	useExportCareer,
 	useImportCareer,
@@ -91,11 +92,21 @@ function CareerRow({
 	const damaged = career.status === "damaged";
 	const team = damaged ? "" : teamName(career.team);
 	const name = damaged ? t("careers.damaged") : career.name || team;
-	const mine = (mutation: { variables?: string | undefined }) =>
-		mutation.variables === career.id;
-	const busy = [open, remove, exportCareer].some(
-		(mutation) => mutation.isPending && mine(mutation),
-	);
+	const mine = (mutation: {
+		variables?: string | { id: string } | undefined;
+	}) =>
+		(typeof mutation.variables === "string"
+			? mutation.variables
+			: mutation.variables?.id) === career.id;
+	// While a career opens, no row acts, also before its loading screen
+	// shows (#1490).
+	const busy =
+		open.isPending ||
+		[remove, exportCareer].some(
+			(mutation) => mutation.isPending && mine(mutation),
+		);
+	// A restored copy opens at once (#1490).
+	const openRestored = () => open.mutate({ id: career.id });
 	const error: CoreRequestError | null =
 		(mine(open) && open.error) ||
 		(mine(remove) && remove.error) ||
@@ -169,6 +180,7 @@ function CareerRow({
 							name={name}
 							trigger={t("careers.restoreBackup")}
 							disabled={busy}
+							onRestored={openRestored}
 						/>
 					)
 				) : (
@@ -182,7 +194,7 @@ function CareerRow({
 							aria-description={
 								canOpen(career) ? undefined : t("errors.career-too-new")
 							}
-							onClick={() => open.mutate(career.id)}
+							onClick={() => open.mutate(openListed(career, team))}
 						>
 							{t("careers.open")}
 						</Button>
@@ -194,6 +206,7 @@ function CareerRow({
 						name={name}
 						trigger={t("careers.backups")}
 						disabled={busy}
+						onRestored={openRestored}
 					/>
 				)}
 				<Button
@@ -251,8 +264,13 @@ export function LoadScreen() {
 				</h1>
 				<Button
 					variant="secondary"
-					disabled={importCareer.isPending}
-					onClick={() => importCareer.mutate()}
+					disabled={importCareer.isPending || open.isPending}
+					onClick={() =>
+						importCareer.mutate(undefined, {
+							// The imported career opens at once (#1490).
+							onSuccess: (id) => id && open.mutate({ id }),
+						})
+					}
 				>
 					{t("careers.import")}
 				</Button>
