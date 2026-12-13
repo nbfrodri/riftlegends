@@ -1,4 +1,4 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import { MATCH_EVENTS, ROLES, type Role } from "@rift-legends/contracts";
 import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
@@ -496,13 +496,13 @@ describe.each(POOLS)(
 			);
 		});
 
-		// K62–K69 (plan 45, E1 to E5, #1395 to #1399): ganks, lanes and grubs
-		// on a variable calendar, hunts and sieges from 14:00, dives, invades, against the
+		// K62–K71 (plan 45, E1 to E6, #1395 to #1400): ganks, lanes and grubs
+		// on a variable calendar, hunts and sieges from 14:00, dives, invades, roams, against the
 		// 1,721 timelines of E0 (`timelines.json`, `variety`). Gank kills and
 		// plates read the real pool (user, 11-12): the base chance of a gank is
 		// set on its junglers, and fictional laners at 50 of pressure earn no
 		// plate. K66 checks the plates per game; by span, see the report.
-		describe("K62–K69 · variety of the game against the pro (E1 to E5)", () => {
+		describe("K62–K71 · variety of the game against the pro (E1 to E6)", () => {
 			const pro = timelines.variety;
 			const variety = even.map((g) => g.variety);
 			const values = (value: (v: (typeof variety)[number]) => number) =>
@@ -710,7 +710,48 @@ describe.each(POOLS)(
 					invades,
 					invades * 0.15,
 				);
+				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
+				// another lane with the killer's mid (top or bot) or support (top
+				// or mid), of any kind of play, as the pros: the roams and the
+				// ganks the roamer joins.
+				const roams = pro.roams.per100 / 100;
+				around(
+					"K70 · roam kills before 14:00 per game, mean",
+					() => mean((v) => v.roamKills),
+					roams,
+					roams * 0.15,
+				);
 			}
+			// K71 (plan 45 §7, after E6): no kind of event comes the same number
+			// of times in 95 % of the games, but the nexus and the herald (and
+			// the grubs, one group the pros take in 99 % of the games: user,
+			// 13-12, D4); the median game has 13 kinds or more.
+			it("K71 · no kind of event has the same count in 95 % of the games, but the nexus, the herald and the grubs", () => {
+				const fixed = MATCH_EVENTS.filter(
+					(kind) => !["nexus", "herald", "grub"].includes(kind),
+				).filter((kind) => {
+					const counts = new Map<number, number>();
+					for (const v of variety) {
+						const n = v.kinds[kind] ?? 0;
+						counts.set(n, (counts.get(n) ?? 0) + 1);
+					}
+					const most = [...counts.values()].reduce(
+						(top, n) => (n > top ? n : top),
+						0,
+					);
+					return most * 100 >= variety.length * 95;
+				});
+				expect(fixed).toEqual([]);
+			});
+			bandTest(
+				"K71 · the median game has 13 kinds of event or more",
+				() =>
+					at(
+						values((v) => Object.keys(v.kinds).length),
+						0.5,
+					),
+				{ min: 13 },
+			);
 			around(
 				"K67 · grubs: games with all of them for one team, %",
 				() => share("sweep"),
