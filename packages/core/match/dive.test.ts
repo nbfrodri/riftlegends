@@ -1,0 +1,328 @@
+import type { MatchEvent, Side } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
+import { DIVE_CONTEST, diveOdds } from "./contests/dive";
+import { HUNT_CONTEST, huntContest } from "./contests/hunt";
+import { markUnderTower } from "./contests/under-tower";
+import { matchSetup } from "./fixtures/setup";
+import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
+import { gameSecond } from "./player-state";
+import { TODAY, VARIABLE } from "./schedule";
+import { createMatch, LANES, type Lane, type MatchState, other } from "./state";
+
+// Plan 45, E4 (#1398): dives (`dive`, stream 42) under a standing outer or
+// inner tower, without the jungler and outside a fight; and the other kills
+// marked under a tower at the pros' shares, from a stream of their own, so
+// K68 counts them as the pros do (user, 11-12).
+
+const games = lazy(() =>
+	Array.from({ length: 120 }, (_, seed) => {
+		const setup = matchSetup({ seed });
+		return {
+			sides: sidesOf(createMatch(setup)),
+			...playMatch(setup, MATCH_CONTESTS),
+		};
+	}),
+);
+const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
+
+/** The side of each player. */
+const sidesOf = (state: MatchState) =>
+	new Map(
+		(["blue", "red"] as const).flatMap((side) =>
+			Object.values(state.context[side].players).map(
+				(player) => [player, side] as const,
+			),
+		),
+	);
+
+const dives = () =>
+	games().flatMap(({ events, sides, state }) =>
+		events.filter((e) => e.kind === "dive").map((e) => ({ e, sides, state })),
+	);
+
+it("plays the sample games", () => {
+	expect(games()).toHaveLength(120);
+});
+
+describe("V14 · dives", () => {
+	it("come from 2:00 in a lane, under a tower, with who started it, a kill and a cause", () => {
+		expect(dives().length).toBeGreaterThan(30);
+		for (const { e } of dives()) {
+			expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(2 * 60);
+			expect(LANES).toContain(laneOf(e.zone));
+			expect([1, 2]).toContain(e.tier);
+			expect(e.initiator).toBeDefined();
+			expect(e.kills.length).toBeGreaterThanOrEqual(1);
+			expect(e.causes.some((c) => c.points !== 0)).toBe(true);
+		}
+	});
+
+	it("are mostly won by the attacker, who kills a defender; the defender can win and kill a diver", () => {
+		const all = dives();
+		const won = all.filter(({ e }) => e.side === e.initiator);
+		const lost = all.filter(({ e }) => e.side !== e.initiator);
+		expect(won.length).toBeGreaterThan(lost.length);
+		expect(lost.length).toBeGreaterThan(0);
+		for (const { e, sides } of won)
+			expect(e.kills.some((k) => sides.get(k.victim) === other(e.side))).toBe(
+				true,
+			);
+		for (const { e, sides } of lost)
+			expect(e.kills.every((k) => sides.get(k.victim) === e.initiator)).toBe(
+				true,
+			);
+	});
+
+	it("never have the attacker's jungler as killer or victim", () => {
+		for (const { e, state } of dives()) {
+			const jungler = state.context[e.initiator as Side].players.jungle;
+			for (const k of e.kills) {
+				expect(k.killer).not.toBe(jungler);
+				expect(k.victim).not.toBe(jungler);
+			}
+		}
+	});
+
+	it("vary in number between games", () => {
+		const counts = new Set(
+			games().map(
+				({ events }) => events.filter((e) => e.kind === "dive").length,
+			),
+		);
+		expect(counts.size).toBeGreaterThanOrEqual(3);
+	});
+});
+
+/** Minute 8 of seed 5, with `change` on top. */
+const early = (change: Partial<MatchState> = {}): MatchState => ({
+	...createMatch(matchSetup({ seed: 5 })),
+	minute: 8,
+	...change,
+});
+const resolveAll = (state: MatchState, seeds = 2000) =>
+	Array.from({ length: seeds }, (_, seed) =>
+		DIVE_CONTEST.resolve(
+			state,
+			createRng(
+				deriveSeed(seed, SCOPES.match, 1, state.minute, DIVE_CONTEST.id),
+			),
+			30,
+		),
+	).flat();
+
+describe("the attacker's jungler in a dive (E4, user 12-12)", () => {
+	/** The won dives of `seeds` seeds at `minute`, with the attacker's jungler. */
+	const wonAt = (minute: number, seeds: number) => {
+		const state = early({ minute });
+		return resolveAll(state, seeds)
+			.filter((e) => e.side === e.initiator)
+			.map((e) => ({
+				e,
+				jungler: state.context[e.initiator as Side].players.jungle,
+			}));
+	};
+
+	it("assists in about two thirds of the won dives from 14:00, as the pros' dive kills outside a fight", () => {
+		const won = wonAt(20, 20_000);
+		const helped = won.filter(({ e, jungler }) =>
+			e.kills.some((k) => k.assists.includes(jungler)),
+		).length;
+		expect(won.length).toBeGreaterThan(100);
+		const share = (helped * 10_000) / won.length;
+		expect(share).toBeGreaterThan(5_800);
+		expect(share).toBeLessThan(7_600);
+	});
+
+	it("assists in about one in eight won dives before 14:00, as the pros' dive kills off a gank", () => {
+		const won = wonAt(8, 20_000);
+		const helped = won.filter(({ e, jungler }) =>
+			e.kills.some((k) => k.assists.includes(jungler)),
+		).length;
+		expect(won.length).toBeGreaterThan(400);
+		const share = (helped * 10_000) / won.length;
+		expect(share).toBeGreaterThan(700);
+		expect(share).toBeLessThan(1_800);
+	});
+
+	it("never helps in a dive the defender wins", () => {
+		const state = early({ minute: 20 });
+		for (const e of resolveAll(state, 4000).filter(
+			(e) => e.side !== e.initiator,
+		)) {
+			const jungler = state.context[e.initiator as Side].players.jungle;
+			for (const k of e.kills) expect(k.assists).not.toContain(jungler);
+		}
+	});
+});
+
+describe("V14 · nothing to dive", () => {
+	it("with no outer or inner tower up there is no dive", () => {
+		const bare = (side: Side) => ({
+			...early()[side],
+			towers: { top: 2, mid: 3, bot: 2 },
+		});
+		expect(resolveAll(early({ blue: bare("blue"), red: bare("red") }))).toEqual(
+			[],
+		);
+	});
+
+	it("dives only the lanes where the defender's outer or inner tower stands", () => {
+		const bare = (side: Side) => ({
+			...early()[side],
+			towers: { top: 2, mid: 1, bot: 2 },
+		});
+		const found = resolveAll(early({ blue: bare("blue"), red: bare("red") }));
+		expect(found.length).toBeGreaterThan(0);
+		for (const e of found) {
+			expect(e.zone).toBe("lane-mid");
+			expect(e.tier).toBe(2);
+		}
+	});
+
+	it("before 2:00 there is no dive", () => {
+		expect(DIVE_CONTEST.due(early({ minute: 2 }))).toBe(false);
+		expect(DIVE_CONTEST.due(early({ minute: 3 }))).toBe(true);
+	});
+});
+
+describe("V18 · what decides a dive", () => {
+	const AT = gameSecond(8, 30);
+
+	it("the tower stands for the defender", () => {
+		const { causes } = diveOdds(early(), "blue", "top", AT);
+		const turret = causes.find((c) => c.key === "turret");
+		expect(turret?.points).toBeLessThan(0);
+	});
+
+	it("the diver brings a player of more as its own cause, not `numbers`, which is for players down (#529)", () => {
+		const { causes } = diveOdds(early(), "blue", "top", AT);
+		expect(causes.find((c) => c.key === "diver")?.points).toBeGreaterThan(0);
+		expect(causes.find((c) => c.key === "numbers")).toBeUndefined();
+	});
+
+	it("levels of more raise the attacker's odds", () => {
+		const state = early();
+		const ahead: MatchState = {
+			...state,
+			blue: { ...state.blue, xp: state.blue.xp.map(() => 20_000) },
+		};
+		expect(diveOdds(ahead, "blue", "top", AT).chance).toBeGreaterThan(
+			diveOdds(state, "blue", "top", AT).chance,
+		);
+	});
+});
+
+describe("dives are their own contest", () => {
+	it("draws from stream 42", () => {
+		expect(DIVE_CONTEST.id).toBe(CONTEST_IDS.dive);
+		expect(CONTEST_IDS.dive).toBe(42);
+		expect(MATCH_CONTESTS.map((c) => c.id)).toContain(42);
+	});
+});
+
+/** `events` without the under-tower mark of the kinds that have none of their own. */
+const unmarked = (events: readonly MatchEvent[]) =>
+	events.map((e) => {
+		if (e.kind === "tower" || e.kind === "siege" || e.kind === "dive") return e;
+		const { tier: _, ...rest } = e;
+		return rest;
+	});
+
+describe("the kills under a tower (K68)", () => {
+	const plain = matchContests({ ...VARIABLE, dives: false });
+
+	it("V2 · the mark only adds a tier: without it the game is the same", () => {
+		for (let seed = 0; seed < 10; seed++) {
+			const setup = matchSetup({ seed });
+			const marked = playMatch(setup, plain.map(markUnderTower)).events;
+			expect(unmarked(marked)).toEqual(playMatch(setup, plain).events);
+			expect(marked.some((e) => e.kind !== "tower" && e.tier)).toBe(true);
+		}
+	});
+
+	it("goes on ganks, lanes, hunts and fights under the loser's outer or inner tower of their lane", () => {
+		let marked = 0;
+		for (const { events } of games()) {
+			// The highest tier each side lost in each lane so far.
+			const lost = {
+				blue: { top: 0, mid: 0, bot: 0 },
+				red: { top: 0, mid: 0, bot: 0 },
+			};
+			for (const e of events) {
+				if (e.kind === "tower") {
+					if (e.tier !== undefined && e.tier <= 3)
+						lost[other(e.side)][laneOf(e.zone)] = e.tier;
+					continue;
+				}
+				if (e.tier === undefined || e.kind === "siege" || e.kind === "dive")
+					continue;
+				marked++;
+				expect(["gank", "lane", "kill", "fight"]).toContain(e.kind);
+				expect(e.kills.length).toBeGreaterThan(0);
+				const towers = lost[other(e.side)];
+				const lanes = e.zone.startsWith("lane-") ? [laneOf(e.zone)] : LANES;
+				const tier = lanes.reduce(
+					(least, lane) =>
+						towers[lane] + 1 < least ? towers[lane] + 1 : least,
+					4,
+				);
+				expect(e.tier).toBe(tier);
+				expect(tier).toBeLessThanOrEqual(2);
+			}
+		}
+		expect(marked).toBeGreaterThan(100);
+	});
+});
+
+describe("late dives take laner hunts (E4, user 12-12)", () => {
+	// Minute 20 of 2,000 setups: who scores a hunt comes from the state.
+	const states = lazy(() =>
+		Array.from(
+			{ length: 2000 },
+			(_, seed): MatchState => ({
+				...createMatch(matchSetup({ seed })),
+				minute: 20,
+			}),
+		),
+	);
+	const huntsOf = (contest: typeof HUNT_CONTEST) =>
+		states().map((state, seed) => contest.resolve(state, createRng(seed), 30));
+	const jungler = (seed: number, side: Side) =>
+		states()[seed]?.context[side].players.jungle;
+
+	it("the calendar of today drops no hunt", () => {
+		expect(TODAY.diveHunts).toBe(0);
+		expect(huntsOf(huntContest(TODAY))).toEqual(huntsOf(HUNT_CONTEST));
+	});
+
+	it("drops a share of the hunts a laner wins, never a jungler's, and moves no other draw", () => {
+		expect(VARIABLE.diveHunts).toBeGreaterThan(0);
+		const plain = huntsOf(HUNT_CONTEST);
+		const fewer = huntsOf(huntContest(VARIABLE));
+		let laners = 0;
+		let junglers = 0;
+		let dropped = 0;
+		plain.forEach((events, seed) => {
+			const hunt = events[0];
+			if (!hunt) {
+				expect(fewer[seed]).toEqual([]);
+				return;
+			}
+			const isJungler = hunt.kills[0]?.killer === jungler(seed, hunt.side);
+			if (isJungler) junglers++;
+			else laners++;
+			if (fewer[seed]?.length === 0) {
+				expect(isJungler).toBe(false);
+				dropped++;
+			} else expect(fewer[seed]).toEqual(events);
+		});
+		expect(junglers).toBeGreaterThan(0);
+		const share = (dropped * 10_000) / laners;
+		expect(share).toBeGreaterThan(VARIABLE.diveHunts / 2);
+		expect(share).toBeLessThan(VARIABLE.diveHunts * 2);
+	});
+});

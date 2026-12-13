@@ -21,6 +21,7 @@ export const MATCH_EVENTS = [
 	"kill",
 	"fight",
 	"siege",
+	"dive",
 	"tower",
 	"inhibitor",
 	"grub",
@@ -268,8 +269,17 @@ export const matchEventFact = {
 	/** Chance `side` had of winning the event. */
 	chance: share,
 	causes: z.array(z.strictObject({ key: id, points })),
-	/** Towers: 1 to 3 along the lane, 4 the nexus towers. */
+	/**
+	 * Towers: 1 to 3 along the lane, 4 the nexus towers. A siege or a dive
+	 * says the tower it went at; a gank, lane, hunt or fight, the loser's
+	 * outer (1) or inner (2) tower it was played under (plan 45, E4).
+	 */
 	tier: z.int().min(1).max(4).optional(),
+	/**
+	 * The side that started the play, when it may differ from the one that
+	 * won it: a dive the defender denies (plan 45, E4).
+	 */
+	initiator: side.optional(),
 	/** Void grubs: how many each side took of the group of three. */
 	grubs: perSide(z.int().nonnegative()).optional(),
 	/**

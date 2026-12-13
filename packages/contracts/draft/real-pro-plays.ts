@@ -137,6 +137,36 @@ export const realProPlaysSchema = z.strictObject({
 		 */
 		pokes: z.tuple([count, count]),
 	}),
+	/**
+	 * The dives of plan 45, E4: a kill next to an outer or inner tower that
+	 * stands, of the victim's side (a dive kill), or of the killer's with the
+	 * tower hitting the victim (a diver's death).
+	 */
+	dives: z.strictObject({
+		/**
+		 * The dive plays, those kills 15 s or less apart with no help from the
+		 * attacker's jungler and nobody else dying in their moment, that start
+		 * from 2:00 to 14:00 and from 14:00, and the seconds a team's lane stood
+		 * with its outer or inner tower in it.
+		 */
+		rate: z.tuple([z.tuple([count, count]), z.tuple([count, count])]),
+		/** Plays the attacker only won, those where both sides lost players and those it only lost. */
+		outcomes: z.tuple([count, count, count]),
+		/**
+		 * The other kills by kind of play (the gank kills, the rest before 14:00
+		 * in the fights off the lanes and in the lanes, and from 14:00 the hunts
+		 * and the fights): the dive kills, and the kills of the side that lost
+		 * the moment with an outer or inner tower up in the kill's lane (in any
+		 * lane, off the lanes).
+		 */
+		under: z.strictObject({
+			gank: z.tuple([count, count]),
+			lane: z.tuple([count, count]),
+			earlyFight: z.tuple([count, count]),
+			hunt: z.tuple([count, count]),
+			fight: z.tuple([count, count]),
+		}),
+	}),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;

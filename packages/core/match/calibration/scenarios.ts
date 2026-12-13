@@ -251,6 +251,11 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			}
 			return { kills, line, kinds: state.context[side].kinds };
 		});
+		const sideOfPlayer = new Map(
+			(["blue", "red"] as const).flatMap((side) =>
+				ROLES.map((role) => [state.context[side].players[role], side] as const),
+			),
+		);
 		const roleOfPlayer = new Map(
 			(["blue", "red"] as const).flatMap((side) =>
 				ROLES.map((role) => [state.context[side].players[role], role] as const),
@@ -272,7 +277,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			levels: levelsAt(snapshots),
 			streaks,
 			plays: playsOf(events),
-			variety: varietyOf(events, roleOfPlayer),
+			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
 			teams,
 			winner: state.winner as Side,
 			minutes: state.minute,

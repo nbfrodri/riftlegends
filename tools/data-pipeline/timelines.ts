@@ -19,6 +19,7 @@ import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
+import { dives } from "./timeline-dives.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
 	digestPlayers,
@@ -37,8 +38,11 @@ import {
 	spread,
 	teamOf,
 } from "./timeline-stats.ts";
-import { playsAggregate, varietyAggregate } from "./timeline-variety.ts";
-import { zoneAt } from "./timeline-zones.ts";
+import {
+	inLane,
+	playsAggregate,
+	varietyAggregate,
+} from "./timeline-variety.ts";
 
 /**
  * Riot match timelines that Leaguepedia stores (`V5 data:<id>/Timeline`).
@@ -386,6 +390,7 @@ export function proPlays(
 		firstInhibitors: firstInhibitors(games),
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
 		sieges: sieges(games),
+		dives: dives(games),
 	};
 }
 
@@ -421,16 +426,6 @@ function firstInhibitorMinutes(
 
 /** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */
 const phaseStarts = [2 * 60, laningEnd, 25 * 60] as const;
-
-/** Whether every death of a fight was in a lane, by its kill's place. */
-function inLane(game: GameDigest, deaths: GameDigest["deaths"]) {
-	return deaths.every(([second, pid]) => {
-		const kill = game.kills.find(
-			([at, victim]) => at === second && victim === pid,
-		);
-		return kill !== undefined && zoneAt(kill[4], kill[5]).startsWith("lane-");
-	});
-}
 
 /**
  * The fights of two or more deaths that start in each phase, those with every

@@ -92,7 +92,7 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 
 	// Ultimates on cooldown as small role icons.
 	const ults = within(row).getByRole("img", {
-		name: "Disputaron sin las ultis de su jungla, su mid y su ADC. Los rivales no tenían la ulti de su support.",
+		name: "Forge disputó el objetivo sin las ultis de su jungla, su mid y su ADC. Shoal disputó el objetivo sin la ulti de su support.",
 	});
 	expect(ults.getAttribute("data-tooltip")).toBe(
 		ults.getAttribute("aria-label"),

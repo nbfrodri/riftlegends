@@ -327,6 +327,15 @@ describe("match.event", () => {
 			tier: 1,
 		}));
 
+	it("carries who started a dive and the tower it went under (plan 45, E4)", () =>
+		roundTrips({
+			...fact,
+			kind: "dive",
+			zone: "lane-bot",
+			tier: 2,
+			initiator: "red",
+		}));
+
 	it("covers every kind of event and zone the minimap needs", () => {
 		for (const kind of ["kill", "fight", "tower", "inhibitor", "nexus"]) {
 			expect(MATCH_EVENTS).toContain(kind);
@@ -344,6 +353,7 @@ describe("match.event", () => {
 		["a second past 59", { second: 60 }],
 		["an unknown zone", { zone: "fountain" }],
 		["an unknown kind", { kind: "pentakill" }],
+		["an unknown initiator", { initiator: "green" }],
 		["a chance above 10,000", { chance: 10001 }],
 		["a tower tier above 4", { kind: "tower", tier: 5 }],
 		["a negative minute", { minute: -1 }],

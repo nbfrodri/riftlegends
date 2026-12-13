@@ -7,6 +7,7 @@ import {
 	retainSearchParams,
 } from "@tanstack/react-router";
 import { StartupGate } from "./assets/startup-gate";
+import { CareerEntryProvider } from "./careers/career-entry";
 import { CareerHome, parseCareerSearch } from "./careers/career-home";
 import { CareerLayout } from "./careers/career-layout";
 import { LoadScreen } from "./careers/load-screen";
@@ -40,7 +41,9 @@ const rootRoute = createRootRouteWithContext<{
 }>()({
 	component: () => (
 		<StartupGate>
-			<Shell />
+			<CareerEntryProvider>
+				<Shell />
+			</CareerEntryProvider>
 		</StartupGate>
 	),
 });

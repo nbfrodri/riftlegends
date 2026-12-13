@@ -28,6 +28,7 @@ describe("CONTEST_IDS", () => {
 			fight: 30,
 			hunt: 40,
 			poke: 41,
+			dive: 42,
 			sidePressure: 43,
 			conversion: 46,
 			gankSchedule: 49,
