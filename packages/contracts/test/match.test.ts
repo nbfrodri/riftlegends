@@ -341,7 +341,6 @@ describe("match.event", () => {
 			...fact,
 			kind: "invade",
 			zone: "jungle-red-top",
-			initiator: "blue",
 		}));
 
 	it("covers every kind of event and zone the minimap needs", () => {
