@@ -157,7 +157,9 @@ const summary: SeriesSummary = {
 };
 
 test("the series winner shows its logo, and its own crest without one", async () => {
-	await renderInLocale(<SeriesBanner games={games} teams={["forge", "shoal"]} />);
+	await renderInLocale(
+		<SeriesBanner games={games} teams={["forge", "shoal"]} />,
+	);
 	const banner = screen.getByRole("region", { name: "Series winner" });
 	expect(within(banner).getByText("Victory for Forge")).toBeTruthy();
 	const crest = banner.querySelector("[data-crest]");

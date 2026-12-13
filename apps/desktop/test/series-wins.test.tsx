@@ -79,15 +79,18 @@ test("without a side (before the sides are chosen) the wins are neutral", async 
 test.each([
 	["en-US", "Series: T1 2 to 1 Gen.G, best of 5"],
 	["es-ES", "Serie: T1 2 a 1 Gen.G, al mejor de 5"],
-])("shows the digits between the lanes and names the score in %s", async (locale, name) => {
-	await renderInLocale(
-		<SeriesWins format="bo5" left={t1(2)} right={gen(1)} />,
-		locale,
-	);
-	const score = screen.getByRole("img", { name });
-	expect(score.textContent).toBe("2 – 1");
-	const lanes = [...score.children].map(
-		(child) => child.getAttribute("data-wins") ?? child.textContent,
-	);
-	expect(lanes).toEqual(["T1", "2 – 1", "Gen.G"]);
-});
+])(
+	"shows the digits between the lanes and names the score in %s",
+	async (locale, name) => {
+		await renderInLocale(
+			<SeriesWins format="bo5" left={t1(2)} right={gen(1)} />,
+			locale,
+		);
+		const score = screen.getByRole("img", { name });
+		expect(score.textContent).toBe("2 – 1");
+		const lanes = [...score.children].map(
+			(child) => child.getAttribute("data-wins") ?? child.textContent,
+		);
+		expect(lanes).toEqual(["T1", "2 – 1", "Gen.G"]);
+	},
+);

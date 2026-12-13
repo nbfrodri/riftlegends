@@ -171,7 +171,8 @@ describe("U7: Swiss by balance", () => {
 		expect(head("Round 1").className).toContain("justify-between");
 		// Its pools do not repeat it.
 		expect(
-			within(round("Round 1")).getByRole("group", { name: "0 – 0" }).textContent,
+			within(round("Round 1")).getByRole("group", { name: "0 – 0" })
+				.textContent,
 		).not.toContain("Bo1");
 	});
 
@@ -221,7 +222,9 @@ describe("U7: Swiss by balance", () => {
 		expect(within(box("Qualified at 2 – 0")).getByText("Alpha")).toBeTruthy();
 		expect(within(box("Eliminated at 0 – 2")).getByText("Bravo")).toBeTruthy();
 		// The record heads the box; the state is its title and place, not a badge.
-		expect(within(box("Qualified at 2 – 0")).getByText("Qualified")).toBeTruthy();
+		expect(
+			within(box("Qualified at 2 – 0")).getByText("Qualified"),
+		).toBeTruthy();
 		expect(within(box("Qualified at 2 – 0")).getByText("2 – 0")).toBeTruthy();
 		// The qualified sit above the round's pools and the eliminated below.
 		const top = (name: string) => Number.parseFloat(box(name).style.top);
@@ -356,7 +359,9 @@ describe("U7: Swiss by balance", () => {
 		};
 		expect(entry("2:1-0>3:1-1")).toEqual(entry("2:0-1>3:1-1"));
 		// Lines go block to block: into the target's header, never at a series.
-		const block = within(round("Round 3")).getByRole("group", { name: "1 – 1" });
+		const block = within(round("Round 3")).getByRole("group", {
+			name: "1 – 1",
+		});
 		const blockTop = Number.parseFloat(block.style.top);
 		const [, entryY] = entry("2:1-0>3:1-1");
 		expect(entryY).toBeGreaterThan(blockTop);

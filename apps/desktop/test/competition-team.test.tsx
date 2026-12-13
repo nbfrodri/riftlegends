@@ -123,7 +123,9 @@ describe("team page (U8)", () => {
 		// One series played: form of one, a streak of one and the series itself.
 		const form = screen.getByRole("list", { name: "Form" });
 		const [result] = within(form).getAllByRole("listitem");
-		expect(result?.textContent).toMatch(/^(W|L)(Won|Lost) \d–\d against \w+$/);
+		expect(result?.textContent).toMatch(
+			/^(W|L)(Won|Lost) \d – \d against \w+$/,
+		);
 		const won = result?.textContent?.startsWith("W") ?? false;
 		expect(screen.getByText(won ? "1 win" : "1 loss")).toBeTruthy();
 		expect(term("Series")).toBe(won ? "1 – 0" : "0 – 1");
@@ -164,7 +166,7 @@ describe("team page (U8)", () => {
 		const series = screen.getByRole("list", { name: "Series" });
 		const [entry] = within(series).getAllByRole("button");
 		expect(entry?.getAttribute("aria-label")).toMatch(
-			/^(Won|Lost) \d–\d against \w+, Rift League, Regular, /,
+			/^(Won|Lost) \d – \d against \w+, Rift League, Regular, /,
 		);
 		await user.click(entry as HTMLElement);
 		await screen.findByRole(

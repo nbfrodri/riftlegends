@@ -275,7 +275,9 @@ describe("day view", () => {
 			within(played as HTMLElement).getByText("Winter Split, Rounds 1-2"),
 		).toBeTruthy();
 		await user.click(
-			screen.getByRole("button", { name: /^Open series, .*: T1 1 to 2 Gen.G$/ }),
+			screen.getByRole("button", {
+				name: /^Open series, .*: T1 1 to 2 Gen.G$/,
+			}),
 		);
 		expect(open).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "played" }),

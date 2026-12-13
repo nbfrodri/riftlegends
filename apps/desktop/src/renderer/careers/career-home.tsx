@@ -27,6 +27,7 @@ import { whereText } from "../competition/team/team-text";
 import { CoreErrorMessage, useCoreQuery } from "../core";
 import { SeriesContentProvider } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
+import { ScoreText } from "../score-text";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
@@ -467,10 +468,7 @@ function Standings({
 										</button>
 									</td>
 									<td className="px-3 text-right tabular-nums">
-										{t("competition.record", {
-											wins: row.seriesWins,
-											losses: row.seriesLosses,
-										})}
+										<ScoreText left={row.seriesWins} right={row.seriesLosses} />
 									</td>
 								</tr>
 							);

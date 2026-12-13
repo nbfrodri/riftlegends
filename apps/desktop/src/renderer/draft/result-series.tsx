@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
+import { ScoreText } from "../score-text";
+import { scoreText } from "../series-order";
 import { PlayerPortrait } from "./board/player-card";
 import { ChampionPortrait } from "./champion-portrait";
 import { ResultCrest } from "./result-crest";
@@ -13,8 +15,8 @@ import {
 	eventClock,
 	type GameResult,
 	gapsOfSeries,
-	leftTeamOf,
 	percent,
+	sideIn,
 } from "./result-data";
 import { Victory } from "./result-game";
 import { GapsTable } from "./result-gaps";
@@ -27,33 +29,36 @@ import {
 } from "./session";
 import type { SeriesRules } from "./session-facts";
 
-/** The series banner: the winner with its logo and the final score (#437). */
+/**
+ * The series banner: the winner with its logo and the final score (#437), in
+ * the series' order (#1499), each team in the colour of its last map's side.
+ */
 export function SeriesBanner(props: {
 	games: readonly GameResult[];
 	/** What the banner offers next to the score (a new series in the quick draft). */
 	action?: ReactNode;
 	/**
-	 * With the format, the score is segmented lanes in the last map's order and
-	 * colours (#873); without it (the competition's series view), the number.
+	 * With the format, the score is segmented lanes (#873); without it (the
+	 * competition's series view), the number alone.
 	 */
 	format?: SeriesRules["format"] | undefined;
+	/** The two teams left to right, the user's first. */
+	teams: readonly [string, string];
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const first = props.games[0];
 	const last = props.games.at(-1);
-	if (!first || !last) return null;
+	if (!last) return null;
 	const winsOf = (team: string) =>
 		props.games.filter((game) => game.winner === team).length;
+	const [left, right] = props.teams;
 	return (
 		<Victory
 			label={t("draft.result.series.winner")}
 			title={t("draft.result.victory", {
 				team: teamName(options, last.winner),
 			})}
-			side={
-				last.winner === leftTeamOf(props.games, props.format) ? "blue" : "red"
-			}
+			side={sideIn(last, last.winner)}
 			crest={<ResultCrest team={last.winner} className="h-12 w-16" />}
 		>
 			<div className="flex items-center gap-6">
@@ -61,36 +66,36 @@ export function SeriesBanner(props: {
 					<SeriesWins
 						format={props.format}
 						left={{
-							name: teamName(options, last.blue),
-							wins: winsOf(last.blue),
-							side: "blue",
+							name: teamName(options, left),
+							wins: winsOf(left),
+							side: sideIn(last, left),
 						}}
 						right={{
-							name: teamName(options, last.red),
-							wins: winsOf(last.red),
-							side: "red",
+							name: teamName(options, right),
+							wins: winsOf(right),
+							side: sideIn(last, right),
 						}}
 						resultCrests={{
-							left: <ResultCrest team={last.blue} className="h-8 w-10" />,
-							right: <ResultCrest team={last.red} className="h-8 w-10" />,
+							left: <ResultCrest team={left} className="h-8 w-10" />,
+							right: <ResultCrest team={right} className="h-8 w-10" />,
 						}}
 					/>
 				) : (
 					<span
 						role="img"
 						aria-label={t("draft.result.series.score", {
-							left: teamName(options, first.blue),
-							leftWins: winsOf(first.blue),
-							right: teamName(options, first.red),
-							rightWins: winsOf(first.red),
+							left: teamName(options, left),
+							leftWins: winsOf(left),
+							right: teamName(options, right),
+							rightWins: winsOf(right),
 						})}
 						className="inline-flex items-center gap-3.5"
 					>
-						<ResultCrest team={first.blue} className="h-8 w-10" />
+						<ResultCrest team={left} className="h-8 w-10" />
 						<strong className="whitespace-nowrap font-display text-[28px] tabular-nums">
-							{winsOf(first.blue)} – {winsOf(first.red)}
+							{scoreText(winsOf(left), winsOf(right))}
 						</strong>
-						<ResultCrest team={first.red} className="h-8 w-10" />
+						<ResultCrest team={right} className="h-8 w-10" />
 					</span>
 				)}
 				{props.action}
@@ -224,15 +229,13 @@ function KeyMoment({ game }: { game: GameResult }) {
 function Recap(props: {
 	games: readonly GameResult[];
 	onOpen: (game: number) => void;
-	leftTeam: string;
+	teams: readonly [string, string];
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
 	const { games } = props;
-	// The header's order: its first team on the left, in every row.
-	const teamA = props.leftTeam;
-	const teamB =
-		games[0]?.blue === teamA ? games[0].red : (games[0]?.blue ?? "");
+	// The series' order in every row; each winner in the side it played.
+	const [teamA, teamB] = props.teams;
 	let winsA = 0;
 	let winsB = 0;
 	const cell = "px-1.5 py-0.5";
@@ -273,7 +276,7 @@ function Recap(props: {
 						if (game.winner === teamA) winsA += 1;
 						else winsB += 1;
 						const winner = teamName(options, game.winner);
-						const side = game.winner === teamA ? "blue" : "red";
+						const side = sideIn(game, game.winner);
 						return (
 							<tr key={game.game} className="border-line border-t">
 								<th scope="row" className={`text-left ${cell}`}>
@@ -300,7 +303,7 @@ function Recap(props: {
 											b: teamName(options, teamB),
 										})}
 									</span>
-									{winsA} – {winsB}
+									<ScoreText left={winsA} right={winsB} />
 								</td>
 								<td className="px-1.5 py-0.5">
 									<KeyMoment game={game} />
@@ -332,13 +335,15 @@ export function SeriesReport(props: {
 	games: readonly GameResult[];
 	summary: SeriesSummary | undefined;
 	onOpen: (game: number) => void;
-	/** The banner's first team, in blue; by default the last map's blue team. */
-	leftTeam?: string | undefined;
+	/** The two teams left to right, the user's first (#1499). */
+	teams: readonly [string, string];
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const teamA = props.leftTeam ?? props.games.at(-1)?.blue ?? "";
-	const sideOf = (team: string) => (team === teamA ? "blue" : "red");
+	const [teamA] = props.teams;
+	const last = props.games.at(-1);
+	// A whole series has no one side: each team keeps its last map's colour.
+	const sideOf = (team: string) => (last ? sideIn(last, team) : "blue");
 	return (
 		<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-3">
 			{props.summary?.mvp && (
@@ -349,11 +354,12 @@ export function SeriesReport(props: {
 				/>
 			)}
 			<div className="grid min-h-0 flex-[1_0_auto] grid-cols-2 items-stretch gap-3">
-				<Recap games={props.games} onOpen={props.onOpen} leftTeam={teamA} />
+				<Recap games={props.games} onOpen={props.onOpen} teams={props.teams} />
 				<GapsTable
 					gaps={gapsOfSeries(props.games, props.summary, teamA)}
 					options={options}
 					sideOf={sideOf}
+					leftSide={sideOf(teamA)}
 					name={t("draft.result.gaps.name")}
 				/>
 			</div>

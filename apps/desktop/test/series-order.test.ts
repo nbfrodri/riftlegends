@@ -3,6 +3,7 @@ import {
 	inSeriesOrder,
 	scoreText,
 	seriesOrder,
+	teamsInOrder,
 } from "../src/renderer/series-order";
 
 // #1499: the user's team on the left of every series it plays, for the
@@ -24,6 +25,11 @@ test("a series the user does not play keeps its order", () => {
 test("any pair that follows the series' teams is put in the same order", () => {
 	expect(inSeriesOrder([2, 1], ["forge", "shoal"], "shoal")).toEqual([1, 2]);
 	expect(inSeriesOrder([2, 1], ["forge", "shoal"], "forge")).toEqual([2, 1]);
+});
+
+test("the teams themselves are put left to right", () => {
+	expect(teamsInOrder(["forge", "shoal"], "shoal")).toEqual(["shoal", "forge"]);
+	expect(teamsInOrder(["forge", "shoal"], null)).toEqual(["forge", "shoal"]);
 });
 
 test("a score reads with an en dash between spaces", () => {

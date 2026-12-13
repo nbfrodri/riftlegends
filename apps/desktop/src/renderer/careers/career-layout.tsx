@@ -147,9 +147,12 @@ function Career({
 		void openMeeting();
 	}, [owed, home, openMeeting]);
 	const leave = useLeaveCareer(session);
-	const scope = useMemo(() => ({ season, routes: careerRoutes }), [season]);
 	const date = overview.data && careerDate(overview.data);
 	const teamId = career.data?.team;
+	const scope = useMemo(
+		() => ({ season, routes: careerRoutes, mine: teamId }),
+		[season, teamId],
+	);
 	const teamName = (id: string) =>
 		database.data?.teams.find((entry) => entry.id === id)?.name ?? id;
 	const team = teamId && { id: teamId, name: teamName(teamId) };

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import { teamName, useSeriesOptions } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
+import { scoreText } from "../../series-order";
 import { competitionLogoId, dayDate } from "../names";
 import { resultText, type TeamSeries } from "./team-text";
 
@@ -92,7 +93,7 @@ export function TeamSeriesList({
 									</span>
 								</span>
 								<span className="text-center font-display tabular-nums">
-									{`${entry.score[0]}–${entry.score[1]}`}
+									{scoreText(entry.score[0], entry.score[1])}
 								</span>
 								<span
 									className={cn(

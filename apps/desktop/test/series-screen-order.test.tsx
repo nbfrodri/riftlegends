@@ -77,7 +77,10 @@ vi.mock("../src/renderer/core", async (original) => ({
 		error: null,
 		data:
 			query.kind === "season.seriesSummary"
-				? { mvp: null, lanes: winners.map((_, i) => ({ game: i + 1, lines: [] })) }
+				? {
+						mvp: null,
+						lanes: winners.map((_, i) => ({ game: i + 1, lines: [] })),
+					}
 				: [slot],
 	}),
 	useCoreQueries: (queries: { params: { game: number } }[]) =>
@@ -138,8 +141,6 @@ test.each([
 		)
 			.getAllByRole("columnheader")
 			.filter((head) => head.hasAttribute("data-side"));
-		expect(heads.map((head) => head.textContent)).toEqual(
-			title.split(" vs "),
-		);
+		expect(heads.map((head) => head.textContent)).toEqual(title.split(" vs "));
 	},
 );
