@@ -227,7 +227,11 @@ export function StatsTable({
 												)}
 											</span>
 											{line.items !== undefined && (
-												<ChampionItems items={line.items} />
+												<ChampionItems
+													items={line.items}
+													champion={line.champion}
+													role={line.role}
+												/>
 											)}
 										</span>
 									</td>

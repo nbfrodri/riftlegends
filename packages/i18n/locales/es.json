@@ -580,6 +580,7 @@
 	"draft.match.progress.levelShort": "Nv. {{level}}",
 	"draft.match.progress.items": "Objetos",
 	"draft.match.progress.noItems": "Sin objetos",
+	"draft.match.progress.realItem": "{{name}}, {{category}}",
 	"draft.match.progress.item.boots": "Botas",
 	"draft.match.progress.item.crit": "Golpe crítico",
 	"draft.match.progress.item.fighter": "Luchador",

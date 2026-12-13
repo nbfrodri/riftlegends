@@ -197,6 +197,7 @@ function UltBadge({
 function Player({
 	line,
 	player,
+	role,
 	side,
 	vision,
 	showVision,
@@ -211,6 +212,8 @@ function Player({
 	/** The ultimate and its cooldown; unknown in older logs (#1183). */
 	ult: UltTimer | undefined;
 	player: LanePlayer | undefined;
+	/** The lane, which picks the real items drawn (plan 46). */
+	role: Role;
 	side: Side;
 	/** Seconds until the player respawns; undefined while alive or unknown (#531). */
 	respawnIn: number | undefined;
@@ -340,7 +343,11 @@ function Player({
 				{line.items !== undefined && (
 					// With the level column the name track is about 85 px at 1280x720: the six slots shrink to fit it (#1202).
 					<span className="mt-1 flex justify-center [--item-gap:1px] [--item-slot:clamp(12px,1.15vw,16px)]">
-						<ChampionItems items={line.items} />
+						<ChampionItems
+							items={line.items}
+							champion={player.champion}
+							role={role}
+						/>
 					</span>
 				)}
 				{dead && (
@@ -442,6 +449,7 @@ export function FaceToFaceRow({
 			<Player
 				line={blue}
 				player={lineup.get(blue.player)}
+				role={role}
 				side="blue"
 				vision={vision?.get(blue.player)}
 				showVision={visionRoles.has(role)}
@@ -471,6 +479,7 @@ export function FaceToFaceRow({
 			<Player
 				line={red}
 				player={lineup.get(red.player)}
+				role={role}
 				side="red"
 				vision={vision?.get(red.player)}
 				showVision={visionRoles.has(role)}
