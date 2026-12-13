@@ -127,9 +127,10 @@ export function categoriesOf(item: CatalogItem): Category[] {
 		fighter: has("Damage") && !crit,
 		mage: has("SpellDamage"),
 		tank: has("Health") && (has("Armor") || has("SpellBlock")) && !damage,
+		// Gold counts only on the support items (the lane quest line).
 		utility:
 			has("Aura") ||
-			has("GoldPer") ||
+			(has("GoldPer") && has("Lane")) ||
 			(has("ManaRegen") && !has("Damage") && !crit),
 		armor: has("Armor"),
 		magicResist: has("SpellBlock"),

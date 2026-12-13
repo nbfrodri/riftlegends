@@ -82,6 +82,7 @@ Nuevo `pnpm data:items` → `packages/core/content/real/item-builds.json`, valid
 
 - **Umbrales:** `minGames` 10 por campeón y rol; `maxItems` 12 por lista, y las listas de tipo y de rol con al menos 4 objetos por categoría si existen. `champions` lista todos los campeones reales con su tipo, para el respaldo de los que no tienen build.
 - Se ejecuta a mano, como `data:summoners`, tras `data:champions` (necesita el tipo de cada campeón).
+- **Tipo de campeón:** Node no puede cargar `championKind` del núcleo (importa sin extensión), así que el pipeline lo repite en `kindOf` y un test lo compara con el del núcleo para todos los campeones reales. Decisión del usuario del 13-12: se mantiene así, sin tocar `packages/core/match`.
 
 ### 3.2 Asignación a cada hueco (issue C)
 
