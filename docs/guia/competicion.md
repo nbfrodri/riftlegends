@@ -27,7 +27,9 @@ El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada fase empiez
 
 **Bo1, Bo3 y Bo5:** al mejor de 1, 3 o 5 mapas. Con una casilla por victoria necesaria en el marcador.
 
-**Ejemplo de Worlds:** el Swiss es Bo1, salvo las series que clasifican o eliminan, que son Bo3. Pasan los 8 que llegan a 3 victorias; en cuartos, los 3-0 se cruzan con los 3-2.
+**El marcador de la serie:** tu equipo va siempre a la izquierda, en todas las fases y pantallas (draft, elección de lado, partida, resultados, calendario e Inicio), aunque cambie de lado entre mapas. El lado de cada mapa se ve por el color del nombre y de las casillas: azul o rojo. Si no juegas la serie, sale en su orden. Las cifras van con raya: «2 – 1» (tu equipo ganó 2 mapas y el rival 1).
+
+**Ejemplo de Worlds:** el Swiss es Bo1, salvo las series que clasifican o eliminan, que son Bo3. Pasan los 8 que llegan a 3 victorias; en cuartos, los 3 – 0 se cruzan con los 3 – 2.
 
 ## Clasificación y desempates
 
@@ -61,7 +63,7 @@ Solo los internacionales sortean; las ligas tienen el cuadro fijo por sembrado.
 | MSI, cuadro | Cuatro niveles de dos; nivel 1 contra 4 y 2 contra 3; misma región en mitades opuestas |
 | Worlds, play-in | Libre |
 | Worlds, Swiss (ronda 1) | Por bombos, 1 contra 4 y 2 contra 3, sin misma región |
-| Worlds, cuartos | 3-0 contra 3-2; el resto, al azar |
+| Worlds, cuartos | 3 – 0 contra 3 – 2; el resto, al azar |
 
 Cuando se conocen los equipos, el avance se para y se abre la **ceremonia**: bola a bola con «Siguiente» o «Saltar». Si una regla no se puede cumplir, el motivo sale en ese paso («Cruce de la misma región: no había otro posible»). «Ver sorteo» en el hub la repite.
 

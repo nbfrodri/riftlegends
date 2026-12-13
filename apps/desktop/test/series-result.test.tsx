@@ -157,7 +157,9 @@ const summary: SeriesSummary = {
 };
 
 test("the series winner shows its logo, and its own crest without one", async () => {
-	await renderInLocale(<SeriesBanner games={games} />);
+	await renderInLocale(
+		<SeriesBanner games={games} teams={["forge", "shoal"]} />,
+	);
 	const banner = screen.getByRole("region", { name: "Series winner" });
 	expect(within(banner).getByText("Victory for Forge")).toBeTruthy();
 	const crest = banner.querySelector("[data-crest]");
@@ -168,7 +170,10 @@ test("the series winner shows its logo, and its own crest without one", async ()
 	expect(crest?.querySelector("svg")).toBeTruthy();
 	cleanup();
 	await renderInLocale(
-		<SeriesBanner games={games.map((g) => ({ ...g, winner: "shoal" }))} />,
+		<SeriesBanner
+			games={games.map((g) => ({ ...g, winner: "shoal" }))}
+			teams={["forge", "shoal"]}
+		/>,
 	);
 	const other = screen.getByRole("region", { name: "Series winner" });
 	const otherCrest = other.querySelector("[data-crest]");
@@ -176,31 +181,29 @@ test("the series winner shows its logo, and its own crest without one", async ()
 	expect(otherCrest?.querySelector("svg")).toBeTruthy();
 });
 
-// #873: in the draft's result the final score is segmented lanes in the order and
-// colours of the last map; the competition's series view keeps the number.
+// #873, #1499: in the draft's result the final score is segmented lanes in the
+// series' order, with the digits; the competition's series view keeps the number.
 test("the banner shows the final score as segmented lanes when it knows the format", async () => {
-	await renderInLocale(<SeriesBanner games={games} format="bo3" />);
+	await renderInLocale(
+		<SeriesBanner games={games} format="bo3" teams={["forge", "shoal"]} />,
+	);
 	const banner = screen.getByRole("region", { name: "Series winner" });
-	const last = games.at(-1);
-	const [left, right] =
-		last?.blue === "forge" ? ["Forge 2", "Shoal 1"] : ["Shoal 1", "Forge 2"];
-	expect(
-		within(banner).getByRole("img", {
-			name: `Series: ${left}, ${right}, best of 3`,
-		}),
-	).toBeTruthy();
-	expect(within(banner).getByText("2–1")).toBeTruthy();
-	const score = within(banner).getByRole("img", { name: /^Series:/ });
+	const score = within(banner).getByRole("img", {
+		name: "Series: Forge 2 to 1 Shoal, best of 3",
+	});
+	expect(within(banner).getByText("2 – 1")).toBeTruthy();
 	expect(score.querySelector("img")?.getAttribute("src")).toBe(logos.forge);
 	expect(score.querySelector("[data-crest] svg")).toBeTruthy();
 	expect(score.textContent).not.toMatch(/Forge|Shoal/);
 	const won = banner.querySelectorAll("[data-wins] [data-won]");
 	expect(won).toHaveLength(3);
 	cleanup();
-	await renderInLocale(<SeriesBanner games={games} />);
+	await renderInLocale(
+		<SeriesBanner games={games} teams={["shoal", "forge"]} />,
+	);
 	expect(
-		screen.getByRole("region", { name: "Series winner" }).textContent,
-	).toMatch(/\d – \d/);
+		screen.getByRole("img", { name: "Series: Shoal 1 to 2 Forge" }).textContent,
+	).toBe("1 – 2");
 });
 
 const objectives = {
@@ -403,26 +406,54 @@ test("with a left team, every part of the map puts it on the left", async () => 
 	]);
 });
 
-// The map tabs follow the order of the banner: the last map's blue with the
-// format (the lanes), the first map's without.
-test.each([
-	["bo3", ["Shoal", "Forge"]],
-	[undefined, ["Forge", "Shoal"]],
-] as const)(
-	"a map tab of a series (format %s) keeps the banner's order",
-	async (format, order) => {
+// #1499: a Bo3 where the user's team (Shoal) plays red, blue and red: it
+// stays on the left of the banner, the series tab and every map tab, and
+// each map paints each team with the side it really played.
+test.each(["bo3", undefined] as const)(
+	"the user's team stays on the left of every tab while it changes sides (format %s)",
+	async (format) => {
 		await renderInLocale(
 			<SeriesResult
-				games={games.slice(0, 2)}
+				games={games}
 				summary={summary}
 				format={format}
+				teams={["shoal", "forge"]}
 			/>,
 		);
-		fireEvent.click(screen.getByRole("tab", { name: "Map 1" }));
-		const heads = within(
-			screen.getByRole("table", { name: "Team summary" }),
-		).getAllByRole("columnheader");
-		expect(heads.map((h) => h.textContent)).toEqual(order);
+		const banner = screen.getByRole("region", { name: "Series winner" });
+		const score = within(banner).getByRole("img", { name: /^Series: / });
+		expect(score.getAttribute("aria-label")).toMatch(
+			/^Series: Shoal 1 to 2 Forge/,
+		);
+		expect(score.textContent).toBe("1 – 2");
+		// Forge won the last map on blue.
+		expect(within(banner).getByRole("heading").className).toMatch(
+			/\btext-side-blue\b/,
+		);
+		const recap = within(screen.getByRole("table", { name: "Series recap" }));
+		const rows = recap.getAllByRole("row").slice(1);
+		expect(rows.map((row) => row.textContent?.match(/\d – \d/)?.[0])).toEqual([
+			"0 – 1",
+			"1 – 1",
+			"1 – 2",
+		]);
+		expect(
+			rows.map((row) =>
+				row.querySelector("[data-winner]")?.getAttribute("data-side"),
+			),
+		).toEqual(["blue", "blue", "blue"]);
+		for (const [tab, shoal] of [
+			["Map 1", "text-side-red"],
+			["Map 2", "text-side-blue"],
+			["Map 3", "text-side-red"],
+		] as const) {
+			fireEvent.click(screen.getByRole("tab", { name: tab }));
+			const heads = within(
+				screen.getByRole("table", { name: "Team summary" }),
+			).getAllByRole("columnheader");
+			expect(heads.map((h) => h.textContent)).toEqual(["Shoal", "Forge"]);
+			expect(heads[0]?.className).toContain(shoal);
+		}
 	},
 );
 
@@ -650,7 +681,12 @@ test("the damage block groups the teams under a header with logo, name and label
 
 test("the MVP shows the player's photo and one champion icon per map, named by map and champion (#1295)", async () => {
 	await renderInLocale(
-		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+		<SeriesReport
+			games={games}
+			summary={summary}
+			onOpen={vi.fn()}
+			teams={["forge", "shoal"]}
+		/>,
 	);
 	const mvp = screen.getByRole("region", { name: "Series MVP" });
 	const photo = within(mvp).getByRole("img", { name: "Portrait of Forgemid" });
@@ -672,7 +708,12 @@ test("the MVP shows the player's photo and one champion icon per map, named by m
 
 test("the recap gives each map's winner with its logo, the running score and the key moment", async () => {
 	await renderInLocale(
-		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+		<SeriesReport
+			games={games}
+			summary={summary}
+			onOpen={vi.fn()}
+			teams={["forge", "shoal"]}
+		/>,
 	);
 	const recap = screen.getByRole("table", { name: "Series recap" });
 	const rows = within(recap).getAllByRole("row").slice(1);
@@ -698,7 +739,12 @@ test("the recap gives each map's winner with its logo, the running score and the
 test("each map of the recap has its own outlined View button in the last column", async () => {
 	const onOpen = vi.fn();
 	await renderInLocale(
-		<SeriesReport games={games} summary={summary} onOpen={onOpen} />,
+		<SeriesReport
+			games={games}
+			summary={summary}
+			onOpen={onOpen}
+			teams={["forge", "shoal"]}
+		/>,
 	);
 	const recap = screen.getByRole("table", { name: "Series recap" });
 	const [header, ...rows] = within(recap).getAllByRole("row");
@@ -718,7 +764,12 @@ test("each map of the recap has its own outlined View button in the last column"
 
 test("each row of the differences by role mirrors the two players of that role, with photo, champion and mean rating", async () => {
 	await renderInLocale(
-		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+		<SeriesReport
+			games={games}
+			summary={summary}
+			onOpen={vi.fn()}
+			teams={["forge", "shoal"]}
+		/>,
 	);
 	const table = screen.getByRole("table", { name: "Differences by role" });
 	const rows = within(table).getAllByRole("row").slice(1);
@@ -760,6 +811,7 @@ test.each([1, 2, 3])(
 				games={games.slice(0, count)}
 				summary={summary}
 				onOpen={vi.fn()}
+				teams={["forge", "shoal"]}
 			/>,
 		);
 		const recap = screen.getByRole("table", { name: "Series recap" });
@@ -770,13 +822,18 @@ test.each([1, 2, 3])(
 	},
 );
 
-// The running score follows the header's team order (the last map's blue on the
-// left), not the side each team had in every map.
-test("the recap's running score reads in the header's team order, whatever the sides", async () => {
-	// Shoal wins both maps; it is blue in the last one, so it is on the left.
+// The running score follows the series' team order, not the side each team
+// had in every map.
+test("the recap's running score reads in the series' team order, whatever the sides", async () => {
+	// Shoal, on the left, wins both maps, on red and then on blue.
 	const crossed = [game(1, "shoal", "ahri"), game(2, "shoal", "lux")];
 	await renderInLocale(
-		<SeriesReport games={crossed} summary={summary} onOpen={vi.fn()} />,
+		<SeriesReport
+			games={crossed}
+			summary={summary}
+			onOpen={vi.fn()}
+			teams={["shoal", "forge"]}
+		/>,
 	);
 	const rows = within(screen.getByRole("table", { name: "Series recap" }))
 		.getAllByRole("row")
@@ -789,7 +846,12 @@ test("the recap's running score reads in the header's team order, whatever the s
 // (AA on the panel, tokens test T2). In a series the sides are the last map's.
 test("#1088: the MVP is named in the colour of its team's side in the last map", async () => {
 	await renderInLocale(
-		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+		<SeriesReport
+			games={games}
+			summary={summary}
+			onOpen={vi.fn()}
+			teams={["forge", "shoal"]}
+		/>,
 	);
 	const mvp = screen.getByRole("region", { name: "Series MVP" });
 	const name = within(mvp).getByRole("heading", { name: /Forgemid/ });
@@ -800,7 +862,12 @@ test("#1088: the MVP is named in the colour of its team's side in the last map",
 
 test("#1088: the recap names each map's winner in its colour", async () => {
 	await renderInLocale(
-		<SeriesReport games={games} summary={summary} onOpen={vi.fn()} />,
+		<SeriesReport
+			games={games}
+			summary={summary}
+			onOpen={vi.fn()}
+			teams={["forge", "shoal"]}
+		/>,
 	);
 	const recap = within(screen.getByRole("table", { name: "Series recap" }));
 	const winners = recap
@@ -810,9 +877,10 @@ test("#1088: the recap names each map's winner in its colour", async () => {
 			const name = row.querySelector("[data-winner]");
 			return [name?.textContent, name?.getAttribute("data-side")];
 		});
+	// #1499: the side each winner really played in its map.
 	expect(winners).toEqual([
 		["Forge", "blue"],
-		["Shoal", "red"],
+		["Shoal", "blue"],
 		["Forge", "blue"],
 	]);
 });
@@ -837,39 +905,29 @@ test("#1088: a steal names the jungler in the colour of their side", async () =>
 	expect(name.className).toMatch(/\btext-side-red\b/);
 });
 
-// #1088: on the series tab a team has one colour everywhere: the banner's
-// (with the format the last map's blue team is blue, without it the first's).
-test.each([
-	["bo3", "red"],
-	[undefined, "blue"],
-] as const)(
-	"#1088: the series tab colours Forge the same in the MVP, the recap and the differences (format %s)",
-	async (format, forge) => {
+// #1088, #1499: on the series tab the MVP and the differences colour each team
+// with its side in the last map, whatever its place on the screen.
+test.each(["bo3", undefined] as const)(
+	"#1088: the series tab colours the MVP and the differences by the last map's sides (format %s)",
+	async (format) => {
 		await renderInLocale(
 			<SeriesResult
 				games={games.slice(0, 2)}
 				summary={summary}
 				format={format}
+				teams={["forge", "shoal"]}
 			/>,
 		);
+		// Forge played red in map 2.
 		const mvp = within(screen.getByRole("region", { name: "Series MVP" }));
 		expect(
 			mvp.getByRole("heading", { name: /Forgemid/ }).getAttribute("data-side"),
-		).toBe(forge);
-		const recap = within(screen.getByRole("table", { name: "Series recap" }));
-		expect(
-			recap
-				.getAllByText("Forge")[0]
-				?.closest("[data-winner]")
-				?.getAttribute("data-side") ??
-				recap.getByText("Forge").getAttribute("data-side"),
-		).toBe(forge);
+		).toBe("red");
 		const gaps = within(
 			screen.getByRole("table", { name: "Differences by role" }),
 		);
-		expect(gaps.getByText("Forgemid").getAttribute("data-side")).toBe(forge);
-		const other = forge === "blue" ? "red" : "blue";
-		expect(gaps.getByText("Shoalmid").getAttribute("data-side")).toBe(other);
+		expect(gaps.getByText("Forgemid").getAttribute("data-side")).toBe("red");
+		expect(gaps.getByText("Shoalmid").getAttribute("data-side")).toBe("blue");
 	},
 );
 

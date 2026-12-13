@@ -21,6 +21,7 @@ import {
 	useFacts,
 } from "../core";
 import { TeamCrest } from "../draft/team-crest";
+import { useActiveSeason } from "./active-season";
 import { bracketLabels, originText } from "./bracket/bracket-labels";
 import { Calendar, type CalendarMode } from "./calendar/calendar";
 import {
@@ -95,6 +96,7 @@ export function ScheduleView({
 	onOpen: (slot: ScheduleSlot) => void;
 }) {
 	const { t } = useTranslation();
+	const { mine } = useActiveSeason();
 	const team = useTeams(sessionId);
 	const scoped = filters.scope === ALL ? undefined : filters.scope;
 	const schedule = useCoreQuery(
@@ -159,6 +161,7 @@ export function ScheduleView({
 			competition={(id) => competitionName(t, id)}
 			stage={(slot) => stageLabel(t, stageRowOf(overview, slot))}
 			origin={origin}
+			mine={mine}
 			onOpen={onOpen}
 		>
 			<Select

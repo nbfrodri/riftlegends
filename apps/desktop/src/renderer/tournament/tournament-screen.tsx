@@ -174,8 +174,9 @@ function TournamentHub({
 		() => ({
 			season: run.season,
 			routes: tournamentRoutes,
+			mine: run.humanTeam ?? undefined,
 		}),
-		[run.season],
+		[run.season, run.humanTeam],
 	);
 	const view = overview.data;
 	const competition = view?.competitions[0];

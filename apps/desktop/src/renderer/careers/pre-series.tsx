@@ -115,7 +115,16 @@ function Dialog({
 					.join(", ")
 			: null;
 	const record = headToHead.data;
-	const met = record && record.series[0] + record.series[1] > 0;
+	// The season's balance between them, once they have met.
+	const met =
+		record && record.series[0] + record.series[1] > 0
+			? {
+					wins: record.series[0],
+					losses: record.series[1],
+					gameWins: record.games[0],
+					gameLosses: record.games[1],
+				}
+			: null;
 
 	const side = (id: string, recent: typeof mine.data) => {
 		const name = teamName(id);
@@ -172,14 +181,18 @@ function Dialog({
 				</div>
 				{record && (
 					<p className="text-center text-[15px]">
-						{met
-							? t("career.preSeries.headToHead", {
-									wins: record.series[0],
-									losses: record.series[1],
-									gameWins: record.games[0],
-									gameLosses: record.games[1],
-								})
-							: t("career.preSeries.firstMeeting")}
+						{met ? (
+							<>
+								<span aria-hidden="true">
+									{t("career.preSeries.headToHead", met)}
+								</span>
+								<span className="sr-only">
+									{t("career.preSeries.headToHeadSpoken", met)}
+								</span>
+							</>
+						) : (
+							t("career.preSeries.firstMeeting")
+						)}
 					</p>
 				)}
 				{failure && <CoreErrorMessage error={failure} />}

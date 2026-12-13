@@ -41,6 +41,8 @@ test.describe("Selectores de equipo", () => {
 			.getByRole("navigation", { name: "Menú principal" })
 			.getByRole("button", { name: "Torneo" })
 			.click();
+		// The seed field starts random and shows in the capture.
+		await appWindow.getByRole("textbox", { name: "Semilla" }).fill("198");
 		const slot = appWindow.getByRole("combobox", { name: "LCK, puesto 2" });
 		await slot.click();
 		await expect(

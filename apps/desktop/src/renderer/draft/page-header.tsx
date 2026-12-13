@@ -3,6 +3,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { teamsInOrder } from "../series-order";
 import { SeriesWins } from "./series-wins";
 import { teamName, useDraftSession } from "./session";
 import { winsOf } from "./session-facts";
@@ -19,6 +20,8 @@ type ScoreView = Pick<DraftView, "wins" | "game"> & {
 	red: { team: string };
 };
 
+const SIDE_TEXT = { blue: "text-side-blue", red: "text-side-red" } as const;
+
 function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 	const { t } = useTranslation();
 	const { options, mine, rules } = useDraftSession();
@@ -27,8 +30,18 @@ function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 	const showingResult = view.phase === "side" && stage === "result";
 	const neutral = view.phase === "side" && !showingResult;
 	const { blue, red } = view;
-	const [left, right] =
-		neutral && red.team === mine ? [red, blue] : [blue, red];
+	// #1499: the user's team on the left for the whole series; the map's side
+	// is the colour of each name and lane.
+	const [left, right] = teamsInOrder(
+		rules?.teams ?? [blue.team, red.team],
+		mine,
+	);
+	const sideOf = (team: string) =>
+		neutral ? null : team === blue.team ? "blue" : "red";
+	const colour = (team: string) => {
+		const side = sideOf(team);
+		return side ? SIDE_TEXT[side] : "";
+	};
 	const wins = (team: string) => (rules ? winsOf(view.wins, rules, team) : 0);
 	return (
 		<fieldset
@@ -36,14 +49,14 @@ function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 			className="m-0 grid min-w-0 border-0 p-0 grid-cols-[1fr_auto_1fr] items-center gap-x-3 text-center"
 		>
 			<span className="flex min-w-0 items-center justify-end gap-2 font-bold">
-				<Tooltip content={teamName(options, left.team)}>
-					<span className={`truncate ${neutral ? "" : "text-side-blue"}`}>
-						{teamName(options, left.team)}
+				<Tooltip content={teamName(options, left)}>
+					<span className={`truncate ${colour(left)}`}>
+						{teamName(options, left)}
 					</span>
 				</Tooltip>
 				{stage !== "match" && (
-					<span className={`${crest} ${neutral ? "" : "text-side-blue"}`}>
-						<TeamCrest id={left.team} name={teamName(options, left.team)} />
+					<span className={`${crest} ${colour(left)}`}>
+						<TeamCrest id={left} name={teamName(options, left)} />
 					</span>
 				)}
 			</span>
@@ -51,14 +64,14 @@ function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 				<SeriesWins
 					format={rules.format}
 					left={{
-						name: teamName(options, left.team),
-						wins: wins(left.team),
-						side: neutral ? null : "blue",
+						name: teamName(options, left),
+						wins: wins(left),
+						side: sideOf(left),
 					}}
 					right={{
-						name: teamName(options, right.team),
-						wins: wins(right.team),
-						side: neutral ? null : "red",
+						name: teamName(options, right),
+						wins: wins(right),
+						side: sideOf(right),
 					}}
 				/>
 			) : (
@@ -66,13 +79,13 @@ function Score({ view, stage }: { view: ScoreView | null; stage: DraftStage }) {
 			)}
 			<span className="flex min-w-0 items-center gap-2 font-bold">
 				{stage !== "match" && (
-					<span className={`${crest} ${neutral ? "" : "text-side-red"}`}>
-						<TeamCrest id={right.team} name={teamName(options, right.team)} />
+					<span className={`${crest} ${colour(right)}`}>
+						<TeamCrest id={right} name={teamName(options, right)} />
 					</span>
 				)}
-				<Tooltip content={teamName(options, right.team)}>
-					<span className={`truncate ${neutral ? "" : "text-side-red"}`}>
-						{teamName(options, right.team)}
+				<Tooltip content={teamName(options, right)}>
+					<span className={`truncate ${colour(right)}`}>
+						{teamName(options, right)}
 					</span>
 				</Tooltip>
 			</span>

@@ -43,6 +43,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		.getByRole("region", { name: "Career" })
 		.getByRole("button", { name: "New" })
 		.click();
+	await appWindow.getByRole("button", { name: "Next" }).click();
 	await appWindow.getByRole("textbox", { name: "Name" }).fill("Home");
 	await appWindow.getByRole("button", { name: "Start" }).click();
 	await expect(

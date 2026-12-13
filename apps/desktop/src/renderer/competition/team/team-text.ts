@@ -8,21 +8,44 @@ export type TeamProfile = ReturnType<typeof competitionViews.teamProfile.parse>;
 export type TeamSeries = TeamProfile["series"][number];
 
 type Translate = (
-	key: "competition.team.result.won" | "competition.team.result.lost",
+	key:
+		| "competition.team.result.won"
+		| "competition.team.result.lost"
+		| "competition.team.result.wonSpoken"
+		| "competition.team.result.lostSpoken",
 	options: { a: number; b: number; team: string },
 ) => string;
 
-/** «Won 2–1 against Shoal». */
+const resultValues = (
+	series: TeamSeries,
+	teamName: (id: string) => string,
+) => ({
+	a: series.score[0],
+	b: series.score[1],
+	team: teamName(series.opponent),
+});
+
+/** «Won 2 – 1 against Shoal», as the tooltip shows it. */
 export const resultText = (
 	t: Translate,
 	series: TeamSeries,
 	teamName: (id: string) => string,
 ) =>
-	t(`competition.team.result.${series.won ? "won" : "lost"}`, {
-		a: series.score[0],
-		b: series.score[1],
-		team: teamName(series.opponent),
-	});
+	t(
+		`competition.team.result.${series.won ? "won" : "lost"}`,
+		resultValues(series, teamName),
+	);
+
+/** «Won 2 to 1 against Shoal», as a screen reader hears it (#1499). */
+export const spokenResult = (
+	t: Translate,
+	series: TeamSeries,
+	teamName: (id: string) => string,
+) =>
+	t(
+		`competition.team.result.${series.won ? "wonSpoken" : "lostSpoken"}`,
+		resultValues(series, teamName),
+	);
 
 /** Seconds as «31:05». */
 export function minutes(seconds: number) {

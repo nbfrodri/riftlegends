@@ -32,6 +32,7 @@ export async function careerInMenu(page: Page, name: string) {
 		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("region", { name: "Carrera" });
 	await tile.getByRole("button", { name: "Nueva" }).click();
+	await page.getByRole("button", { name: "Siguiente" }).click();
 	await page.getByRole("textbox", { name: "Nombre" }).fill(name);
 	await page.getByRole("button", { name: "Empezar" }).click();
 	await expect(
