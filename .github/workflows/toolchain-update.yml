@@ -15,33 +15,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # mise only runs here, with a read-only token.
-  versions:
+  # mise and pnpm only run here, with a read-only token. pnpm records its own
+  # version in pnpm-lock.yaml, so a pnpm bump regenerates the lockfile too, or
+  # every `pnpm install --frozen-lockfile` of the PR fails (#1513).
+  bump:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-    outputs:
-      node: ${{ steps.latest.outputs.node }}
-      pnpm: ${{ steps.latest.outputs.pnpm }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          install: false
-      - name: Find the latest Node 26.x and pnpm 12.x
-        id: latest
+      - name: Bump the pins to the latest Node 26.x and pnpm 12.x
         run: |
-          echo "node=$(mise latest node@26)" >> "$GITHUB_OUTPUT"
-          echo "pnpm=$(mise latest pnpm@12)" >> "$GITHUB_OUTPUT"
+          node scripts/toolchain-update.mjs \
+            --node "$(mise latest node@26)" --pnpm "$(mise latest pnpm@12)" \
+            > "$RUNNER_TEMP/bump.txt"
+          mkdir -p "$RUNNER_TEMP/bump"
+          {
+            echo "Sube las herramientas dentro de su versión mayor (#1446):"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/bump.txt"
+            echo
+            echo "Lo abre \`toolchain-update.yml\`, que lanza el CI con \`workflow_dispatch\`."
+          } > "$RUNNER_TEMP/bump/pr.md"
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
+      - name: Regenerate the lockfile with the new pnpm
+        run: |
+          mise install
+          pnpm install --lockfile-only --ignore-scripts
+          cp mise.toml package.json pnpm-lock.yaml "$RUNNER_TEMP/bump/"
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: toolchain-bump
+          path: ${{ runner.temp }}/bump/
+          retention-days: 1
 
   update:
-    needs: versions
+    needs: bump
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -52,21 +69,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The runner's own Node: the script checks the versions it gets.
-      - name: Bump the pins
-        run: |
-          node scripts/toolchain-update.mjs --node "$NODE" --pnpm "$PNPM" \
-            > "$RUNNER_TEMP/bump.txt"
-          {
-            echo "Sube las herramientas dentro de su versión mayor (#1446):"
-            echo
-            sed 's/^/- /' "$RUNNER_TEMP/bump.txt"
-            echo
-            echo "Lo abre \`toolchain-update.yml\`, que lanza el CI con \`workflow_dispatch\`."
-          } > "$RUNNER_TEMP/pr.md"
-        env:
-          NODE: ${{ needs.versions.outputs.node }}
-          PNPM: ${{ needs.versions.outputs.pnpm }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: toolchain-bump
+          path: ${{ runner.temp }}/bump
+      - name: Apply the bump
+        run: cp "$RUNNER_TEMP"/bump/{mise.toml,package.json,pnpm-lock.yaml} .
       # Same branch every week: an open PR with these versions keeps its
       # commit, a newer version updates it, and with nothing left to bump the
       # PR is closed and its branch deleted.
@@ -80,11 +88,14 @@ jobs:
           add-paths: |
             mise.toml
             package.json
+            pnpm-lock.yaml
           commit-message: "chore: bump Node and pnpm within their majors"
           title: "chore: bump Node and pnpm within their majors"
-          body-path: ${{ runner.temp }}/pr.md
+          body-path: ${{ runner.temp }}/bump/pr.md
       # A push with `github.token` starts no workflow (#1071), but it may
-      # dispatch one: CI runs on the branch and reports verify and verify-windows on the PR.
+      # dispatch one: CI runs on the branch. Its checks do not show on the PR
+      # nor satisfy the required ones (#1513); those come from the
+      # `pull_request` run, which waits for approval.
       # Only once per commit, so a rerun with the same versions does nothing.
       # A failed or cancelled CI run is re-run from the Actions tab.
       - name: Run CI on the pull request
