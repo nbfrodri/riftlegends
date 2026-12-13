@@ -1,17 +1,69 @@
+import { readFile } from "node:fs/promises";
 import { statSums, teamStatSums } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
 import { emptyDigest } from "./digest.fixtures.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
 import {
+	type PlayerStatRow,
 	proStatRows,
 	roleReference,
 	type StatProvenance,
 	serializeProStats,
+	type TeamStatRow,
 } from "./pro-stats.ts";
+import { leagues } from "./scope.ts";
 import { emptyPlayers, type Mark } from "./timeline-players.ts";
 import type { GameDigest, Kill, TimelineGame } from "./timelines.ts";
 
 // D6 to D10 of plan 42: last season's player and team stats.
+
+test("the published season files contain only aggregate rows for all six leagues (D6–D9)", async () => {
+	const directory = new URL(
+		"../../packages/core/content/real/",
+		import.meta.url,
+	);
+	const read = async (name: string) =>
+		JSON.parse(await readFile(new URL(name, directory), "utf8"));
+	const playerFile: { provenance: StatProvenance; players: PlayerStatRow[] } =
+		await read("player-stats.json");
+	const teamFile: { provenance: StatProvenance; teams: TeamStatRow[] } =
+		await read("team-stats.json");
+	const { provenance } = await read("timelines.json");
+	for (const file of [playerFile, teamFile])
+		expect(file.provenance).toMatchObject({
+			season: provenance.season,
+			source: "Leaguepedia",
+			licence: "CC BY-SA 3.0",
+		});
+	const leagueIds = new Set(leagues.map(({ id }) => id));
+	const { players } = playerFile;
+	const { teams } = teamFile;
+	expect(new Set(players.map(({ league }) => league))).toEqual(leagueIds);
+	expect(new Set(teams.map(({ league }) => league))).toEqual(leagueIds);
+	expect(
+		new Set(
+			players.map(({ league, player, role }) => `${league}/${player}/${role}`),
+		).size,
+	).toBe(players.length);
+	expect(
+		new Set(teams.map(({ league, team }) => `${league}/${team}`)).size,
+	).toBe(teams.length);
+	for (const { league, player, role, ...sums } of players) {
+		expect(statSums.parse(sums).games).toBeGreaterThan(0);
+		if (league === "LPL") {
+			expect(sums.csGames).toBeGreaterThan(0);
+			expect(sums.detailedGames).toBe(0);
+			expect(sums.wardGames).toBe(0);
+		}
+	}
+	for (const { league, team, ...sums } of teams) {
+		expect(teamStatSums.parse(sums).games).toBeGreaterThan(0);
+		if (league === "LPL") {
+			expect(sums.dragonGames).toBe(sums.games);
+			expect(sums.detailedGames).toBe(0);
+		}
+	}
+});
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 /** Alpha (blue) and Beta (red), one player per role; Alpha's mid kills more. */

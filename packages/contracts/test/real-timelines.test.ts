@@ -211,6 +211,9 @@ const role = {
 const roles = { top: role, jungle: role, mid: role, bot: role, support: role };
 
 describe("realTimelinesSchema", () => {
+	it("requires the ward split and GD@15 spread per role (plan 42, D10)", () => {
+		expect(() => realTimelinesSchema.parse(file)).toThrow();
+	});
 	it("accepts aggregates", () => {
 		expect(realTimelinesSchema.parse(file)).toEqual(file);
 	});
