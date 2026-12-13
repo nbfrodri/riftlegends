@@ -295,7 +295,7 @@ export function proStatRows(
 export function roleReference(
 	timelines: readonly TimelineGame[],
 	snapshots: readonly RealSnapshot[],
-): NonNullable<RealTimelines["roles"]> {
+): RealTimelines["roles"] {
 	const games = new Map(
 		snapshots.flatMap((snapshot) =>
 			snapshot.games.map((game) => [game.id, game] as const),
@@ -351,7 +351,7 @@ export function roleReference(
 				},
 			];
 		}),
-	) as NonNullable<RealTimelines["roles"]>;
+	) as RealTimelines["roles"];
 }
 
 export interface StatProvenance {

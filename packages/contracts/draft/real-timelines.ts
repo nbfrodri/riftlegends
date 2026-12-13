@@ -308,15 +308,13 @@ export const realTimelinesSchema = z
 		/**
 		 * Per role (plan 42, D10): the pro ward split that estimates the wards
 		 * of a simulated game from its vision, and the GD@15 spread for #1301.
-		 * Optional until the next `pnpm data:timelines` run publishes it.
 		 */
-		roles: z
-			.strictObject(
-				Object.fromEntries(
-					ROLES.map((role) => [role, roleReference]),
-				) as Record<(typeof ROLES)[number], typeof roleReference>,
-			)
-			.optional(),
+		roles: z.strictObject(
+			Object.fromEntries(ROLES.map((role) => [role, roleReference])) as Record<
+				(typeof ROLES)[number],
+				typeof roleReference
+			>,
+		),
 		/**
 		 * Kinds of play per game (plan 45, #1394): only aggregates, no game.
 		 * Kill moments are deaths at most 15 s apart (K20's fight); a pick is a
