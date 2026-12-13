@@ -208,6 +208,11 @@ function useShownOptions(sessionId: number, content: ContentSet) {
 	return { options, shown };
 }
 
+/** Why `SeriesContentProvider` shows an error instead of its children, if it does. */
+export function useSeriesContentError(sessionId: number) {
+	return useShownOptions(sessionId, useContentSet()).options.error;
+}
+
 interface SeasonSeries {
 	/** The season's position: the series' commands follow its facts. */
 	readonly position: { current: number };

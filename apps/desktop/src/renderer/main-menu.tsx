@@ -13,7 +13,12 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { canOpen, useCareerList, useOpenCareer } from "./careers/careers";
+import {
+	canOpen,
+	openListed,
+	useCareerList,
+	useOpenCareer,
+} from "./careers/careers";
 import { CoreErrorMessage } from "./core";
 import type { SettingsSearch } from "./settings/settings-screen";
 import { startMusic } from "./sound";
@@ -58,7 +63,8 @@ function CareerActions() {
 				{last && (
 					<Button
 						disabled={open.isPending}
-						onClick={() => open.mutate(last.id)}
+						focusableWhenDisabled
+						onClick={() => open.mutate(openListed(last))}
 						className={cn(compact, "col-span-2")}
 					>
 						{t("menu.continue")}
