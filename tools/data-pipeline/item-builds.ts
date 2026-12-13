@@ -181,7 +181,7 @@ export function aggregateBuilds(
 }
 
 /** One list entry per line: the file stays small and its diffs readable. */
-export function serializeItemBuilds(file: RealItemBuilds) {
+function serializeItemBuilds(file: RealItemBuilds) {
 	const { provenance, ...lists } = file;
 	const body = Object.entries(lists).map(
 		([key, values]) =>
