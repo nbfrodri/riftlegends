@@ -59,6 +59,13 @@ async function openLoad({
 }
 
 const row = (name: string) => screen.findByRole("listitem", { name });
+
+/** Waits for the career's home, then goes back to «Cargar» (#1490). */
+async function backToLoad(user: ReturnType<typeof userEvent.setup>) {
+	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+	await user.click(screen.getByRole("button", { name: "Menú principal" }));
+	await user.click(await screen.findByRole("button", { name: "Cargar" }));
+}
 const rowNames = () =>
 	screen
 		.getAllByRole("listitem")
@@ -322,7 +329,7 @@ test("X1: the reason of a failed export speaks English too", async () => {
 	);
 });
 
-test("X2: Importar adds the chosen file to the list as a new career", async () => {
+test("X2: Importar adds the chosen file as a new career and opens it", async () => {
 	careers.create({ name: "Forge 2026", ironman: true });
 	const { user, careers: library, dialogs } = await openLoad();
 	dialogs.save = outside("Forge 2026.rlcareer");
@@ -332,6 +339,7 @@ test("X2: Importar adds the chosen file to the list as a new career", async () =
 	await waitFor(() => expect(library.export).toHaveResolved());
 	dialogs.open = dialogs.save;
 	await user.click(screen.getByRole("button", { name: "Importar" }));
+	await backToLoad(user);
 	const imported = await row("Forge 2026 (2)");
 	expect(within(imported).getByText("Ironman")).toBeTruthy();
 	expect(rowNames()).toEqual(["Forge 2026 (2)", "Forge 2026"]);
@@ -399,6 +407,7 @@ test("X2: Importar works with no saved careers", async () => {
 	);
 	dialogs.open = join(source.folder(), file as string);
 	await user.click(screen.getByRole("button", { name: "Importar" }));
+	await backToLoad(user);
 	expect(await row("Traída")).toBeTruthy();
 	expect(screen.queryByText("No hay carreras guardadas.")).toBeNull();
 });
@@ -449,7 +458,7 @@ test("B4: Copias lists the career's copies with their game date and when they we
 	await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 });
 
-test("B4: Restaurar asks first, then puts the copy in place and keeps the career as a safety copy", async () => {
+test("B4: Restaurar asks first, then puts the copy in place, keeps the career as a safety copy and opens it", async () => {
 	const [id] = careers.create({ name: "Forge 2026" });
 	careers.backup(
 		id as string,
@@ -484,7 +493,10 @@ test("B4: Restaurar asks first, then puts the copy in place and keeps the career
 	);
 	await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 	expect(library.restore).toHaveBeenCalledWith(id, "month-2026-02");
-	expect(await within(forge).findByText("1 feb 2026")).toBeTruthy();
+	await backToLoad(user);
+	expect(
+		await within(await row("Forge 2026")).findByText("1 feb 2026"),
+	).toBeTruthy();
 
 	const again = await openBackups(user, "Forge 2026");
 	expect(copyNames(again)).toEqual(["10 mar 2026", "1 feb 2026"]);
@@ -541,7 +553,7 @@ test("B4: a copy that cannot be restored says why in the dialog", async () => {
 	);
 });
 
-test("B5: a damaged career with copies offers Restaurar copia, which brings it back", async () => {
+test("B5: a damaged career with copies offers Restaurar copia, which brings it back and opens it", async () => {
 	const [id] = careers.create({ name: "Rota" });
 	careers.backup(
 		id as string,
@@ -564,6 +576,7 @@ test("B5: a damaged career with copies offers Restaurar copia, which brings it b
 			await screen.findByRole("alertdialog", { name: /^¿Restaurar/ }),
 		).getByRole("button", { name: "Restaurar" }),
 	);
+	await backToLoad(user);
 	const restored = await row("Rota");
 	expect(within(restored).getByText("1 feb 2026")).toBeTruthy();
 	expect(screen.queryByRole("listitem", { name: "Carrera dañada" })).toBeNull();

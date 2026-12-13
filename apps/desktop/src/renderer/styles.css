@@ -62,6 +62,16 @@ a:any-link {
 		.startup-progress {
 			animation: startup-scan 1.2s ease-in-out infinite alternate;
 		}
+		/* The career's loading screen (#1490): the marks pulse in turn. */
+		.career-entry-mark {
+			animation: career-entry-pulse 1.2s ease-in-out infinite;
+		}
+		.career-entry-mark:nth-child(2) {
+			animation-delay: 0.2s;
+		}
+		.career-entry-mark:nth-child(3) {
+			animation-delay: 0.4s;
+		}
 		/* What is still being chosen on the draft board (#435, #436). */
 		/* A bracket connector that a new result completes (#486); paths use pathLength 1. */
 		.bracket-draw {
@@ -129,6 +139,15 @@ a:any-link {
 		100% {
 			opacity: 0;
 			transform: scale(1);
+		}
+	}
+	@keyframes career-entry-pulse {
+		0%,
+		100% {
+			opacity: 0.25;
+		}
+		40% {
+			opacity: 1;
 		}
 	}
 	@keyframes startup-scan {
