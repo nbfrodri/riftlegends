@@ -295,4 +295,73 @@ describe("#1527: real item names and icons in the cache", () => {
 		});
 		expect(cache.getChampions()?.[0]?.id).toBe("Ahri");
 	});
+
+	it.each([503, 429, 403])(
+		"an icon with a server error (%i) keeps its name and is asked again on the next start",
+		async (status) => {
+			t.itemBuilds = itemBuilds;
+			t.override = async (url) =>
+				url.pathname === thornmail ? response("busy", status) : undefined;
+			const cache = create();
+			expect(await cache.sync()).toEqual({
+				state: "ready",
+				version: t.version,
+			});
+			expect((await cache.getItems())["3075"]).toEqual({
+				...names["3075"],
+				icon: false,
+			});
+			expect((await readManifest()).items).toEqual([3031, 3157]);
+			t.override = undefined;
+			t.requests = [];
+			await create().sync();
+			expect(paths().filter((path) => path.endsWith(".png"))).toEqual([
+				thornmail,
+			]);
+			expect(await cache.getItems()).toEqual(withIcons);
+		},
+	);
+
+	it("offline, a damaged or deleted icon is not announced", async () => {
+		t.itemBuilds = itemBuilds;
+		await create().sync();
+		await writeFile(source(t.version, "items", "3075.png"), "oops");
+		await rm(source(t.version, "items", "3157.png"));
+		t.override = async () => {
+			throw networkError("ENETUNREACH");
+		};
+		const cache = create();
+		expect((await cache.getItems())["3075"]?.icon).toBe(false);
+		expect((await cache.getItems())["3157"]?.icon).toBe(false);
+		expect(await cache.sync(true)).toEqual({
+			state: "ready",
+			version: t.version,
+		});
+		expect((await cache.getItems())["3031"]?.icon).toBe(true);
+		expect((await cache.getItems())["3075"]?.icon).toBe(false);
+	});
+
+	it("a cut between the names file and the manifest is recovered by downloading the items again", async () => {
+		t.itemBuilds = { items: [{ id: 3031 }, { id: 3075 }] };
+		await create().sync();
+		const before = await readFile(manifestPath(), "utf8");
+		// addItems wrote the new names, then the process died before the manifest.
+		await writeFile(
+			source(t.version, "catalog", "items.json"),
+			JSON.stringify(names),
+		);
+		expect(await readFile(manifestPath(), "utf8")).toBe(before);
+		const cache = create();
+		expect(await cache.getItems()).toEqual({});
+		t.itemBuilds = itemBuilds;
+		t.requests = [];
+		const next = create();
+		expect(await next.sync(true)).toEqual({
+			state: "ready",
+			version: t.version,
+		});
+		expect(paths()).toContain(itemCatalog("es_es"));
+		expect(await next.getItems()).toEqual(withIcons);
+		expect((await readManifest()).items).toEqual([3031, 3075, 3157]);
+	});
 });
