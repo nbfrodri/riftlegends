@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
-import { UltIcon } from "../../assets/ult-icon";
+import { UltIcon, useUltimateName } from "../../assets/ult-icon";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { ChampionPortrait } from "../champion-portrait";
 import { championLabel, useDraftSession } from "../session";
@@ -98,6 +98,8 @@ export function ChampionCard({
 	}, []);
 	const nameOf = (champion: string) => championLabel(options, champion);
 	const name = nameOf(id);
+	const ultimate =
+		useUltimateName(id) ?? t("draft.match.faceToFace.ultGeneric");
 	const own = view?.blue.team === mine ? view?.blue : view?.red;
 	const enemy = view?.blue.team === mine ? view?.red : view?.blue;
 	const unavailable = view?.availability.some(
@@ -134,14 +136,17 @@ export function ChampionCard({
 					>
 						{name}
 					</h3>
+					{/* The champion's own ultimate icon (#1183) and its name (#1493). */}
+					<p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+						<UltIcon
+							champion={id}
+							name={name}
+							size={large ? "size-6" : "size-5"}
+							fallback="none"
+						/>
+						<span className="min-w-0 break-words">{ultimate}</span>
+					</p>
 				</div>
-				{/* The champion's own ultimate icon (#1183); nothing without it. */}
-				<UltIcon
-					champion={id}
-					name={name}
-					size={large ? "size-10" : "size-8"}
-					fallback="none"
-				/>
 				<button
 					type="button"
 					aria-label={t("draft.card.close")}

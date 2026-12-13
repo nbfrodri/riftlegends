@@ -123,7 +123,7 @@ export interface CareerContinue {
 }
 
 const row =
-	"flex h-[clamp(38px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap rounded-control px-3 text-left font-[550]";
+	"flex h-[clamp(38px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
 export function CareerSidebar({
 	team,
@@ -190,6 +190,7 @@ export function CareerSidebar({
 				onClick={onClick}
 				className={cn(
 					row,
+					expanded ? "px-[18px]" : "justify-center",
 					onClick
 						? "press cursor-pointer text-text hover:bg-surface"
 						: "cursor-default text-muted",
@@ -318,11 +319,11 @@ export function CareerSidebar({
 						{locked}
 					</span>
 				)}
-				<div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-1.5 pt-2.5 pb-1.5">
+				<div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
 					{sections.map(section)}
 				</div>
 				{/* Pinned below the sections, always visible (#614). */}
-				<div className="flex shrink-0 flex-col gap-0.5 border-line border-t px-1.5 py-1.5">
+				<div className="flex shrink-0 flex-col border-line border-t">
 					{item("settings", t("shell.nav.settings"), SlidersHorizontal, {
 						onClick: () => void navigate({ to: "/ajustes" }),
 					})}
