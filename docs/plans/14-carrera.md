@@ -304,7 +304,7 @@ Al crear la carrera decides si la directiva puede despedirte («Despido y cambio
 
 | Dónde | Qué ve |
 | --- | --- |
-| Nueva carrera | La casilla «Despido y cambios de club», marcada, con una frase de lo que implica |
+| Nueva carrera | «Despido y cambios de club», activado, con una frase de lo que implica, en el paso «Ajustes de la carrera» ([plan 28 §6](28-gestor-de-carreras.md#6-ampliación-paso-ajustes-de-la-carrera-1506)) |
 | Inicio | El medidor de confianza de la directiva, con lo que la subió o bajó |
 | Reunión de la directiva | Tras el veredicto, «Seguirás en el cargo» o «La directiva te despide» y los objetivos que lo motivan |
 | Ofertas | Club, liga, puesto, idioma de trabajo y plazo; «Aceptar» y «Rechazar». La reputación, con su desglose |
@@ -323,7 +323,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas-próximamente)
 | D1 | `career.create` acepta `sacking: boolean`, `true` por defecto; queda en el hecho de creación y en el estado | Campo ausente: `true`. Valor que no es booleano: `invalid-format` |
 | D2 | **Sin la opción nunca hay despido ni ofertas**: ninguna temporada, con cualquier semilla y objetivos incumplidos, produce hechos `career.sacked` ni `career.offer*` | Todos los objetivos incumplidos, cinco temporadas seguidas (propiedad, fast-check) |
 | D3 | La opción no cambia la simulación: con y sin ella, mismos hechos de temporada hasta el primer veredicto que cambie algo | Misma semilla y equipo |
-| D4 | «Nueva carrera» muestra la casilla marcada y manda su valor; el texto dice qué implica | ES y EN; teclado completo |
+| D4 | El paso «Ajustes de la carrera» muestra la opción activada y manda su valor; el texto dice qué implica (J2 y J3 del [plan 28](28-gestor-de-carreras.md#63-lista-de-tests)) | ES y EN; teclado completo |
 | D11 | La opción es fija durante la carrera: no hay comando para cambiarla | Excepción: una carrera anterior a la opción puede activarla una sola vez (I6) |
 
 #### Confianza de la directiva y despido

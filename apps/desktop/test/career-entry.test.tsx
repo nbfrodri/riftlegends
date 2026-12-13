@@ -234,12 +234,17 @@ test("Continuar in the main menu shows the loading screen", async () => {
 test("Nueva carrera shows what the form knows: crest, name and season", async () => {
 	const hold = gate("career.create");
 	const { user } = await openApp("/nueva-carrera", { hold });
-	const name = await screen.findByRole("textbox", { name: "Nombre" });
 	await within(
 		await screen.findByRole("radiogroup", { name: /^Equipos de / }),
 	).findByRole("radio", { checked: true });
+	await user.click(screen.getByRole("button", { name: "Siguiente" }));
+	const name = await screen.findByRole("textbox", { name: "Nombre" });
 	await user.type(name, "Mi carrera");
-	await user.click(screen.getByRole("button", { name: "Empezar" }));
+	const startButton = screen.getByRole("button", { name: "Empezar" });
+	await user.click(startButton);
+	await waitFor(() => expect(hold.reached).toBe(true));
+	// «Ajustes de la carrera» (#1506): «Empezar» waits, also in the first 150 ms.
+	expect(startButton.getAttribute("aria-disabled")).toBe("true");
 	const shown = await loading();
 	expect(within(shown).getByText("Mi carrera")).toBeTruthy();
 	expect(within(shown).getByText(/^Temporada \d{4}$/)).toBeTruthy();
@@ -263,16 +268,21 @@ test.skipIf(process.platform === "win32")(
 		await within(
 			await screen.findByRole("radiogroup", { name: /^Equipos de / }),
 		).findByRole("radio", { checked: true });
-		const startButton = screen.getByRole("button", { name: "Empezar" });
+		await user.click(screen.getByRole("button", { name: "Siguiente" }));
+		const startButton = await screen.findByRole("button", { name: "Empezar" });
 		await user.click(startButton);
 		await loading();
 		// The careers folder cannot be written, so the career cannot be saved.
 		chmodSync(careers.folder(), 0o555);
 		try {
 			hold.release();
-			expect((await screen.findByRole("alert")).textContent).toMatch(
-				/^No se pudo guardar la carrera/,
-			);
+			// Behind the «No se pudo guardar» dialog, which hides the form from the
+			// accessibility tree, so by its text and not its role.
+			expect(
+				(await screen.findByText(/^No se pudo guardar la carrera/)).closest(
+					"[role=alert]",
+				),
+			).not.toBeNull();
 		} finally {
 			chmodSync(careers.folder(), 0o755);
 		}

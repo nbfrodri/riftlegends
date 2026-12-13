@@ -20,6 +20,7 @@ test("Un día advances one day at a time and stops at the user's series", async 
 		.getByRole("region", { name: "Carrera" })
 		.getByRole("button", { name: "Nueva" })
 		.click();
+	await page.getByRole("button", { name: "Siguiente" }).click();
 	await page.getByRole("textbox", { name: "Nombre" }).fill("Un día");
 	await page.getByRole("button", { name: "Empezar", exact: true }).click();
 	const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
