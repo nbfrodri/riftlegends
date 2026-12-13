@@ -56,7 +56,7 @@ function involves([, victim, killer, assists]: Kill, role: Role) {
 const zoneOf = ([, , , , x, y]: Kill) => zoneAt(x, y);
 const isLane = (zone: Zone) => zone.startsWith("lane-");
 
-function isGank(kill: Kill) {
+export function isGank(kill: Kill) {
 	return (
 		early(kill) &&
 		roleOf(kill[1]) !== "jungle" &&
@@ -88,12 +88,12 @@ const standing =
 				owner === team && where === lane && which === tier && fell <= second,
 		);
 
-function diveKill(game: GameDigest, [second, victim, , , x, y]: Kill) {
+export function diveKill(game: GameDigest, [second, victim, , , x, y]: Kill) {
 	const team = teamOf(victim);
 	return turretsNear(team, x, y).some(standing(game, team, second));
 }
 
-function diverDeath(
+export function diverDeath(
 	game: GameDigest,
 	[second, victim, , , x, y, turret]: Kill,
 ) {
@@ -101,6 +101,16 @@ function diverDeath(
 	return (
 		turret === 1 && turretsNear(enemy, x, y).some(standing(game, enemy, second))
 	);
+}
+
+/** Whether every death of a fight was in a lane, by its kill's place. */
+export function inLane(game: GameDigest, deaths: GameDigest["deaths"]) {
+	return deaths.every(([second, pid]) => {
+		const kill = game.kills.find(
+			([at, victim]) => at === second && victim === pid,
+		);
+		return kill !== undefined && isLane(zoneAt(kill[4], kill[5]));
+	});
 }
 
 /** Kill moments (K20's fights) with their first second and deaths. */
