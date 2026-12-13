@@ -120,7 +120,7 @@ La build de la simulación repite la categoría principal hasta cuatro veces (`[
 
 `ChampionItems` recibe además campeón y rol. Cada hueco con objeto real muestra su icono a 16 px (o el tamaño de `--item-slot`), con el mismo borde y la misma separación de hoy. Tooltip: el nombre real como título y, debajo, la categoría que usa la simulación («Luchador»), para que el desglose siga cuadrando. Sin icono, el icono genérico de hoy. Lo comprueban las capturas del cara a cara y del resultado.
 
-La categoría principal que decide la simulación se contrasta con estas builds en `items-real.test.ts` (#1533): desde entonces un `engage` mágico compra mago y uno físico luchador, como en el pro. Detalle y excepciones, en el [plan 08](08-simulacion-de-partida.md#ampliación-08-12-nivel-y-objetos-por-jugador-338).
+La categoría principal que decide la simulación se contrasta con estas builds en `items-real.test.ts` (#1533): desde entonces un `engage` mágico compra mago (utilidad en support) y uno físico luchador, como en el pro. Detalle y excepciones, en el [plan 08](08-simulacion-de-partida.md#ampliación-08-12-nivel-y-objetos-por-jugador-338).
 
 ## 4. Cómo se le explica al jugador
 
