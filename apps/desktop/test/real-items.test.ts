@@ -60,9 +60,9 @@ describe("realItemsFor", () => {
 	});
 
 	it("falls back to the kind's and the role's lists for a champion without build", () => {
-		expect(realItemsFor(["boots", "fighter"], "Garen", "top", builds)).toEqual(
-			[8, 4],
-		);
+		expect(realItemsFor(["boots", "fighter"], "Garen", "top", builds)).toEqual([
+			8, 4,
+		]);
 	});
 
 	it("draws a champion outside the real catalog, as in fictional content, all generic", () => {
@@ -72,7 +72,9 @@ describe("realItemsFor", () => {
 		expect(realItemsFor([], "Aatrox", "top", builds)).toEqual([]);
 	});
 
-	const anyBuild = fc.array(fc.constantFrom(...ITEM_CATEGORIES), { maxLength: 6 });
+	const anyBuild = fc.array(fc.constantFrom(...ITEM_CATEGORIES), {
+		maxLength: 6,
+	});
 	const anyChampion = fc.constantFrom(
 		...realItemBuilds.champions.map(({ champion }) => champion),
 		"forge-knight",

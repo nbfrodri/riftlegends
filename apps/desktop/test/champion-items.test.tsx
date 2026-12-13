@@ -1,4 +1,4 @@
-import type { Item } from "@rift-legends/contracts";
+import type { Item, Role } from "@rift-legends/contracts";
 import {
 	cleanup,
 	fireEvent,
@@ -20,12 +20,14 @@ import { renderInLocale } from "./render-in-locale";
 afterEach(cleanup);
 
 const build: Item[] = ["fighter", "boots", "fighter"];
-const [fighter, boots, second] = realItemsFor(
+const lane: Role = "jungle";
+// The real items the published builds give Aatrox's first three slots.
+const [fighter = "", boots = "", second = ""] = realItemsFor(
 	build,
 	"Aatrox",
-	"jungle",
+	lane,
 	realItemBuilds,
-);
+).map((id) => String(id ?? ""));
 if (!fighter || !boots || !second) throw new Error("Aatrox needs real items");
 
 /** Names and icons cached for the first two slots; the third has no icon. */
@@ -47,7 +49,7 @@ const slots = () =>
 test("a cached real item shows its icon, and its name and category to the tooltip and screen readers", async () => {
 	await renderInLocale(
 		<AssetsProvider api={cached().api}>
-			<ChampionItems items={build} champion="Aatrox" role="jungle" />
+			<ChampionItems items={build} champion="Aatrox" role={lane} />
 		</AssetsProvider>,
 		"es-ES",
 	);
@@ -72,7 +74,7 @@ test("a cached real item shows its icon, and its name and category to the toolti
 test("an icon that fails to load falls back to the generic icon", async () => {
 	await renderInLocale(
 		<AssetsProvider api={cached().api}>
-			<ChampionItems items={build} champion="Aatrox" role="jungle" />
+			<ChampionItems items={build} champion="Aatrox" role={lane} />
 		</AssetsProvider>,
 	);
 	await waitFor(() =>
@@ -89,7 +91,7 @@ test("an icon that fails to load falls back to the generic icon", async () => {
 
 test("without the cache, or for a fictional champion, every slot keeps its generic icon", async () => {
 	await renderInLocale(
-		<ChampionItems items={build} champion="Aatrox" role="jungle" />,
+		<ChampionItems items={build} champion="Aatrox" role={lane} />,
 	);
 	expect(slots().map((slot) => slot.getAttribute("aria-label"))).toEqual([
 		"Fighter",
@@ -100,7 +102,7 @@ test("without the cache, or for a fictional champion, every slot keeps its gener
 	const assets = cached();
 	await renderInLocale(
 		<AssetsProvider api={assets.api}>
-			<ChampionItems items={build} champion="forge-knight" role="jungle" />
+			<ChampionItems items={build} champion="forge-knight" role={lane} />
 		</AssetsProvider>,
 	);
 	await waitFor(() => expect(assets.api.items).toHaveBeenCalled());

@@ -580,6 +580,7 @@
 	"draft.match.progress.levelShort": "Lv. {{level}}",
 	"draft.match.progress.items": "Items",
 	"draft.match.progress.noItems": "No items",
+	"draft.match.progress.realItem": "{{name}}, {{category}}",
 	"draft.match.progress.item.boots": "Boots",
 	"draft.match.progress.item.crit": "Critical strike",
 	"draft.match.progress.item.fighter": "Fighter",
