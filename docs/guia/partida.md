@@ -1,6 +1,6 @@
 # Cómo se decide una partida
 
-Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34, atributos nuevos](../plans/34-atributos-nuevos.md), [35, objetivos del parche](../plans/35-objetivos-del-parche.md) y [36, backdoor](../plans/36-backdoor.md). Decisiones: [simulacion.md](../decisions/simulacion.md).
+Planes: [08, simulación de partida](../plans/08-simulacion-de-partida.md), [34, atributos nuevos](../plans/34-atributos-nuevos.md), [35, objetivos del parche](../plans/35-objetivos-del-parche.md), [36, backdoor](../plans/36-backdoor.md) y [46, objetos reales](../plans/46-objetos-reales.md). Decisiones: [simulacion.md](../decisions/simulacion.md).
 
 **En resumen:** la partida se juega minuto a minuto hasta que cae un nexo. Cada jugada es una **disputa**: los dos lados suman sus ventajas, de ahí sale una probabilidad y una tirada decide. Nadie fija el ganador antes. Tú influyes con el draft, los roles y el plan de partida.
 
@@ -114,6 +114,7 @@ Cada jugador sube de nivel con su experiencia, hasta el 18, y compra objetos con
 - **Experiencia:** la gana cada minuto que está vivo, más en las calles que en la jungla y mucho menos el support. Las bajas y asistencias dan más cuanto más nivel tiene el caído, y cada objetivo da experiencia a los cinco del equipo que lo toma. El top suele ir el primero y el support, el último.
 - **Objetos:** seis por jugador, elegidos al empezar según su campeón: el de su clase (crítico, luchador, mago, tanque o apoyo) y botas. Armadura o resistencia mágica si el rival hace el 60 % de su daño de un tipo, y un antisanación, el del primer carry, contra un encantador. Tiene los que ya ha pagado con el oro ganado hasta el último minuto completo.
 - **En la disputa:** cada nivel de más sobre el rival de su rol suma el 0,25 % de lo que vale ese jugador, y cada objeto de más, el 0,5 %. Salen como «Niveles» y «Objetos» en el desglose. Es poco a propósito: la ventaja de oro ya cuenta aparte, y con más la ventaja final de oro pasaría de la de los pros.
+- **En pantalla:** bajo cada jugador, en el cara a cara y en «Todas las estadísticas», cada objeto se ve como el objeto real que más compran los pros con ese campeón en ese rol dentro de su clase; si el campeón casi no se juega en el pro, el de los campeones de su tipo o el de su rol. Al pasar el ratón ves su nombre y, debajo, la clase que cuenta en la partida: dos objetos de la misma clase valen lo mismo. **Ejemplo:** Aatrox en la jungla con un objeto de luchador lleva el luchador que más compran los pros con Aatrox jungla. Un jugador nunca lleva dos veces el mismo objeto, y un objeto ya comprado no cambia al comprar el siguiente. Sin conexión la primera vez, o si no hay objeto real de esa clase, ves el icono genérico de la clase. Las series ya jugadas también los muestran.
 - **Ulti:** se desbloquea en el nivel 6 y sube de rango en el 11 y el 16; sus objetos acortan la recarga.
 
 ### Objetivos
