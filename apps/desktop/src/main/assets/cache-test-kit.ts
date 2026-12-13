@@ -81,6 +81,43 @@ const ahriTile =
 	"/lol-game-data/assets/ASSETS/Characters/Ahri/Skins/Base/Images/ahri_splash_tile_0.jpg";
 export const etag = '"assets-1"';
 
+/** CommunityDragon's item catalog (plan 46) of the fixture's patch, by locale. */
+export const itemCatalog = (locale: "default" | "es_es") =>
+	`/16.23/${gameData}/${locale}/v1/items.json`;
+const icons = "/lol-game-data/assets/ASSETS/Items/Icons2D";
+/** Upstream items: the builds name 3031, 3075 and 3157 (`itemBuilds`). */
+export const items = (spanish: boolean) => [
+	{
+		id: 1001,
+		name: spanish ? "Botas" : "Boots",
+		iconPath: `${icons}/1001_Class_T1_BootsofSpeed.png`,
+	},
+	{
+		id: 3031,
+		name: spanish ? "Filo infinito" : "Infinity Edge",
+		iconPath: `${icons}/3031_Marksman_T3_InfinityEdge.png`,
+	},
+	// ARAM's copy of the same item: never asked for by id.
+	{
+		id: 223031,
+		name: spanish ? "Filo infinito" : "Infinity Edge",
+		iconPath: `${icons}/223031_Marksman_T3_InfinityEdge.png`,
+	},
+	{
+		id: 3075,
+		name: spanish ? "Armadura de espinas" : "Thornmail",
+		iconPath: `${icons}/3075_Tank_T3_Thornmail.png`,
+	},
+	{
+		id: 3157,
+		name: spanish ? "Reloj de arena de Zhonya" : "Zhonya's Hourglass",
+		iconPath: `${icons}/3157_Mage_T3_ZhonyasHourglass.png`,
+	},
+];
+/** Where the cache downloads an item's icon from, lower-cased as served. */
+export const itemIcon = (file: string) =>
+	`/16.23/${gameData}/default/assets/items/icons2d/${file}`;
+
 export function response(
 	bytes: Buffer | string,
 	status = 200,
@@ -106,6 +143,8 @@ type CacheFixture = {
 	version: string;
 	catalog: unknown[];
 	versionsList: string[];
+	/** The `item-builds.json` main is given (plan 46); none when undefined. */
+	itemBuilds: unknown;
 	requests: Array<{ url: URL; headers: Record<string, string> }>;
 	override: AssetTransport | undefined;
 	/** How the cache enlarges a minimap; the one of the app when absent. */
@@ -137,6 +176,7 @@ export function useCacheFixture(): CacheFixture {
 		version: "16.23",
 		catalog: [],
 		versionsList: [],
+		itemBuilds: undefined,
 		requests: [],
 		override: undefined,
 		upscale: undefined,
@@ -157,6 +197,10 @@ export function useCacheFixture(): CacheFixture {
 				return response(JSON.stringify(entries));
 			}
 			if (url.pathname.endsWith(".svg")) return response(svg("icon"));
+			if (url.pathname.endsWith("/v1/items.json"))
+				return response(
+					JSON.stringify(items(url.pathname.includes("/es_es/"))),
+				);
 			if (url.pathname === spanishChampionData)
 				return response(
 					ahriData(ahriTile, undefined, undefined, "Impulso espiritual"),
@@ -174,6 +218,9 @@ export function useCacheFixture(): CacheFixture {
 					return fixture.transport(url, headers, signal);
 				},
 				...(fixture.upscale && { upscale: fixture.upscale }),
+				...(fixture.itemBuilds !== undefined && {
+					itemBuilds: fixture.itemBuilds,
+				}),
 			});
 		},
 		source: (...parts: string[]) =>
@@ -192,6 +239,7 @@ export function useCacheFixture(): CacheFixture {
 			{ id: 60001, alias: "Jade_Annie", roles: ["mage"] },
 			{ id: 104, alias: "Placeholder", roles: [] },
 		];
+		fixture.itemBuilds = undefined;
 		fixture.requests = [];
 		fixture.override = undefined;
 		fixture.upscale = undefined;

@@ -43,6 +43,9 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 		getPlayerPhotos: vi.fn(async () => ({
 			mid: "rift-asset://photos/players/mid.png",
 		})),
+		getItems: vi.fn(async () => ({
+			"3031": { en: "Infinity Edge", es: "Filo infinito", icon: true },
+		})),
 		getStatus: vi.fn(() => ({ state: "missing" as const })),
 		sync: vi.fn(async () => ({ state: "missing" as const })),
 		subscribe: vi.fn(() => () => {}),
@@ -59,6 +62,7 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 		"assets:status",
 		"assets:sync",
 		"assets:champions",
+		"assets:items",
 		"assets:teamLogos",
 		"assets:playerPhotos",
 		"assets:leagueLogos",
@@ -100,6 +104,7 @@ test("validates the sender and rejects any arguments before handling asset IPC",
 		mid: "rift-asset://photos/players/mid.png",
 	});
 	await expect(bridge.champions()).resolves.toEqual(cache.getChampions());
+	await expect(bridge.items()).resolves.toEqual(await cache.getItems());
 	await expect(bridge.leagueLogos()).resolves.toEqual(
 		await cache.getLeagueLogos(),
 	);
