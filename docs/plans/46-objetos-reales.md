@@ -1,7 +1,7 @@
 # Plan 46: objetos reales en pantalla
 
-- **Estado:** propuesto (13-12-2026). Issue [#1498](https://github.com/nbfrodri/riftlegends/issues/1498).
-- **Fase:** 6 (milestone del issue).
+- **Estado:** aprobado por el usuario (13-12-2026; [decisiones](#8-decisiones-del-usuario-13-12-2026)). Issue paraguas [#1498](https://github.com/nbfrodri/riftlegends/issues/1498); troceado en #1526–#1528.
+- **Fase:** Mantenimiento (milestone de sus issues).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#ampliación-08-12-nivel-y-objetos-por-jugador-338) (objetos genéricos, #338), [plan 11](11-datos-reales.md) (Leaguepedia y caché de CommunityDragon) y el cara a cara y el resultado de #1202.
 
 ## 1. Objetivo y alcance
@@ -80,7 +80,7 @@ Nuevo `pnpm data:items` → `packages/core/content/real/item-builds.json`, valid
 }
 ```
 
-- **Umbrales propuestos:** `minGames` 10 por campeón y rol; `maxItems` 12 por lista, y las listas de tipo y de rol con al menos 4 objetos por categoría si existen. `champions` lista todos los campeones reales con su tipo, para el respaldo de los que no tienen build.
+- **Umbrales:** `minGames` 10 por campeón y rol; `maxItems` 12 por lista, y las listas de tipo y de rol con al menos 4 objetos por categoría si existen. `champions` lista todos los campeones reales con su tipo, para el respaldo de los que no tienen build.
 - Se ejecuta a mano, como `data:summoners`, tras `data:champions` (necesita el tipo de cada campeón).
 
 ### 3.2 Asignación a cada hueco (issue C)
@@ -121,9 +121,9 @@ La [guía del jugador](../guia/partida.md#nivel-y-objetos) se actualiza en el PR
 
 | Issue | Entregable | Label | Test que lo cierra |
 | --- | --- | --- | --- |
-| A | `data:items`: consulta compartida con `data:summoners`, clasificación, `item-builds.json`, contrato, README del pipeline y atribución en Créditos | `area:data-pipeline` | Tests del pipeline y del contrato de §2 |
-| B | Caché de nombres e iconos de objetos en main y recursos opcionales | `area:ui` | Tests de caché de §2 |
-| C | `realItemsFor`, `ChampionItems` con objetos reales, guía del jugador y capturas | `area:ui` | Tests de vista, componente y E2E sin red de §2; aprobación de las capturas por el usuario |
+| A (#1526) | `data:items`: consulta compartida con `data:summoners`, clasificación, `item-builds.json`, contrato, README del pipeline y atribución en Créditos | `area:data-pipeline` | Tests del pipeline y del contrato de §2 |
+| B (#1527) | Caché de nombres e iconos de objetos en main y recursos opcionales | `area:ui` | Tests de caché de §2 |
+| C (#1528) | `realItemsFor`, `ChampionItems` con objetos reales, guía del jugador y capturas | `area:ui` | Tests de vista, componente y E2E sin red de §2; aprobación de las capturas por el usuario |
 
 A y B pueden ir en paralelo (B se prueba con un `item-builds.json` de fixture); C depende de los dos.
 
@@ -141,9 +141,13 @@ A y B pueden ir en paralelo (B se prueba con un `item-builds.json` de fixture); 
 | CommunityDragon cambia un id o un `iconPath` en un parche nuevo | Ese hueco cae al genérico; el siguiente `data:items` lo corrige |
 | La clasificación por categorías falla en un objeto | `item-manual.ts` con fuente, como `champion-kit-manual.ts` |
 
-## 8. Preguntas para el usuario
+## 8. Decisiones del usuario (13-12-2026)
 
-1. **Tooltip:** ¿nombre real y debajo la clase que cuenta en la partida, o solo el nombre? Recomendación: nombre y clase, para que no parezca que el objeto concreto importa.
-2. **Series ya jugadas** (carreras guardadas y resultados antiguos): ¿también con objetos reales? Recomendación: sí; es solo dibujo y la asignación es fija.
-3. **Hueco sin objeto real** (un campeón raro cuyas listas se agotan): ¿ese hueco genérico y el resto reales, o todo el jugador genérico? Recomendación: solo ese hueco.
-4. **Actualización:** ¿`data:items` a mano, como `data:summoners`, o en el workflow semanal (unos 9 min más, compartidos con los hechizos)? Recomendación: a mano por ahora; las builds cambian poco entre semanas.
+Aprobadas por el usuario el 13-12, todas según la recomendación del plan.
+
+| Pregunta | Decisión |
+| --- | --- |
+| Tooltip | Nombre real como título y, debajo, la clase que cuenta en la partida |
+| Series ya jugadas | También muestran objetos reales (carreras guardadas y resultados antiguos): es solo dibujo y la asignación es fija |
+| Hueco sin objeto real | Solo ese hueco queda genérico; el resto del jugador sigue con objetos reales |
+| Actualización | `data:items` se ejecuta a mano, como `data:summoners`; no entra en el workflow semanal |
