@@ -1,9 +1,14 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
+import { INVADE_CONTEST, invadeOdds } from "./contests/invade";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
+import { createMatch, type MatchState, other } from "./state";
 
 // Plan 45, E5 (#1399): invades (`invade`, stream 44), the lone kills in the
 // victim's own jungle from 2:00 to 14:00 and the level-1 plays of minutes 1
@@ -55,5 +60,187 @@ describe("early fights take the pros' jungle share (D1, user 13-12)", () => {
 		const share = (late.filter(inJungle).length * 100) / late.length;
 		expect(share).toBeGreaterThan(58);
 		expect(share).toBeLessThan(75);
+	});
+});
+
+/** The side of each player of a game's state. */
+const sidesOf = (state: MatchState) =>
+	new Map(
+		(["blue", "red"] as const).flatMap((side) =>
+			Object.values(state.context[side].players).map(
+				(player) => [player, side] as const,
+			),
+		),
+	);
+
+describe("V15 · invades", () => {
+	const invades = lazy(() =>
+		games().flatMap(({ events, state }) =>
+			events
+				.filter((e) => e.kind === "invade")
+				.map((e) => ({ e, sides: sidesOf(state) })),
+		),
+	);
+
+	it("are a lone kill of the invaded side in its own jungle before 14:00, with a cause", () => {
+		expect(invades().length).toBeGreaterThan(15);
+		for (const { e, sides } of invades()) {
+			expect(at(e)).toBeLessThan(14 * 60);
+			expect(e.kills).toHaveLength(1);
+			const victim = sides.get(e.kills[0]?.victim ?? "");
+			expect(victim).toBe(other(e.side));
+			expect(e.zone.startsWith(`jungle-${victim}-`)).toBe(true);
+			expect(e.causes.some((c) => c.points !== 0)).toBe(true);
+		}
+	});
+
+	it("vary in number between games", () => {
+		const counts = new Set(
+			games().map(
+				({ events }) => events.filter((e) => e.kind === "invade").length,
+			),
+		);
+		expect(counts.size).toBeGreaterThanOrEqual(3);
+	});
+
+	it("can draw first blood (V6)", () => {
+		expect(
+			invades().some(({ e }) => e.kills.some((k) => k.firstBlood)),
+		).toBe(true);
+	});
+});
+
+/** Minute `minute` of seed 5, with `change` on top. */
+const early = (minute: number, change: Partial<MatchState> = {}): MatchState => ({
+	...createMatch(matchSetup({ seed: 5 })),
+	minute,
+	...change,
+});
+const resolveAll = (state: MatchState, seeds: number) =>
+	Array.from({ length: seeds }, (_, seed) =>
+		INVADE_CONTEST.resolve(
+			state,
+			createRng(
+				deriveSeed(seed, SCOPES.match, 1, state.minute, INVADE_CONTEST.id),
+			),
+			30,
+		),
+	).flat();
+/** Invades per 10,000 contests of `state`. */
+const rate = (state: MatchState, seeds = 20_000) =>
+	(resolveAll(state, seeds).length * 10_000) / seeds;
+
+/** `side` with its jungler down through the minute. */
+const junglerDown = (state: MatchState, side: Side): MatchState => ({
+	...state,
+	[side]: {
+		...state[side],
+		players: {
+			...state[side].players,
+			jungle: { ...state[side].players.jungle, respawnAt: 5000, diedAt: 0 },
+		},
+	},
+});
+
+describe("V15 · when an invade can happen", () => {
+	it("at level 1, in minute 1 and in minute 2, in about 4.5 % of the games between them", () => {
+		const both = rate(early(1)) + rate(early(2));
+		expect(both).toBeGreaterThan(300);
+		expect(both).toBeLessThan(600);
+	});
+
+	it("from 2:00 to 14:00, about the pros' 0.28 lone kills in the enemy jungle a game", () => {
+		let total = 0;
+		for (let minute = 3; minute <= 14; minute++)
+			total += rate(early(minute), 4000);
+		expect(total).toBeGreaterThan(1800);
+		expect(total).toBeLessThan(4200);
+	});
+
+	it("never from 14:00", () => {
+		expect(INVADE_CONTEST.due(early(14))).toBe(true);
+		expect(INVADE_CONTEST.due(early(15))).toBe(false);
+	});
+
+	it("a side with its jungler down never invades; with both down there is none", () => {
+		const found = resolveAll(junglerDown(early(8), "blue"), 20_000);
+		expect(found.length).toBeGreaterThan(0);
+		for (const e of found) expect(e.side).toBe("red");
+		expect(
+			resolveAll(junglerDown(junglerDown(early(8), "blue"), "red"), 20_000),
+		).toEqual([]);
+	});
+});
+
+describe("V15 · who dies", () => {
+	const victims = (state: MatchState) => {
+		const sides = sidesOf(state);
+		const roleOf = new Map(
+			(["blue", "red"] as const).flatMap((side) =>
+				ROLES.map((role) => [state.context[side].players[role], role] as const),
+			),
+		);
+		return resolveAll(state, 40_000).flatMap((e) =>
+			e.kills.flatMap((k) =>
+				sides.get(k.victim) ? [roleOf.get(k.victim)] : [],
+			),
+		);
+	};
+	const count = (list: readonly unknown[], role: string) =>
+		list.filter((r) => r === role).length;
+
+	it("at level 1 the support dies most and the top least, as in the pros", () => {
+		const list = victims(early(1));
+		expect(count(list, "support")).toBeGreaterThan(count(list, "top"));
+	});
+
+	it("later the jungler dies most and the ADC little, as in the pros' lone kills in a jungle", () => {
+		const list = victims(early(8));
+		expect(count(list, "jungle")).toBeGreaterThan(count(list, "top"));
+		expect(count(list, "jungle")).toBeGreaterThan(count(list, "bot"));
+	});
+});
+
+describe("V19 · what drives an invade", () => {
+	const withSkirmishing = (state: MatchState, value: number): MatchState => ({
+		...state,
+		context: {
+			...state.context,
+			blue: {
+				...state.context.blue,
+				skirmishing: { ...state.context.blue.skirmishing, jungle: value },
+			},
+			red: {
+				...state.context.red,
+				skirmishing: { ...state.context.red.skirmishing, jungle: value },
+			},
+		},
+	});
+
+	it("junglers' skirmishing raises how often", () => {
+		expect(rate(withSkirmishing(early(8), 90))).toBeGreaterThan(
+			rate(withSkirmishing(early(8), 40)),
+		);
+	});
+
+	it("the invaded side's vision counts against the invader", () => {
+		const { causes } = invadeOdds(early(8), gameSecond(8, 30));
+		expect(causes.some((c) => c.key === "vision")).toBe(true);
+	});
+
+	it("the jungler, skirmishing and tempo are in the why", () => {
+		const keys = invadeOdds(early(8), gameSecond(8, 30)).causes.map(
+			(c) => c.key,
+		);
+		for (const key of ["jungler", "skirmishing", "tempo"])
+			expect(keys).toContain(key);
+	});
+});
+
+describe("invades are their own contest", () => {
+	it("draws from stream 44", () => {
+		expect(INVADE_CONTEST.id).toBe(CONTEST_IDS.invade);
+		expect(CONTEST_IDS.invade).toBe(44);
+		expect(MATCH_CONTESTS.map((c) => c.id)).toContain(44);
 	});
 });
