@@ -114,14 +114,14 @@ describe("standings table (U3)", () => {
 		expect(cells(first as HTMLElement)).toEqual([
 			"1",
 			"Forge",
-			"3-0",
-			"6-1",
+			"3 – 0",
+			"6 – 1",
 			"+5",
 			"Playoffs",
 		]);
 		expect(cells(second as HTMLElement).slice(2)).toEqual([
-			"1-2",
-			"3-4",
+			"1 – 2",
+			"3 – 4",
 			"−1",
 			"Playoffs",
 		]);

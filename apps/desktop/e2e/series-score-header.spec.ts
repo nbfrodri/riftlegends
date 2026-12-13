@@ -30,12 +30,12 @@ async function userTeamSecond(app: ElectronApplication) {
 	});
 }
 
-/** The header score's lanes: on a map's result, that map's blue on the left. */
+/** The header score's lanes: the user's team on the left in every map (#1499). */
 const lanes = (page: Page) => {
 	const lane = page
 		.getByRole("group", { name: "Marcador de la serie" })
 		.locator("[data-wins]");
-	return { blue: lane.nth(0), red: lane.nth(1) } as const;
+	return { left: lane.nth(0), right: lane.nth(1) } as const;
 };
 
 const button = (page: Page, name: string) =>
@@ -95,23 +95,33 @@ test("the header score fills the map winner's lane in its side colour after ever
 		);
 		wins.set(winner, (wins.get(winner) ?? 0) + 1);
 		const lane = lanes(page);
-		const team = {
-			blue: (await lane.blue.getAttribute("data-wins")) ?? "",
-			red: (await lane.red.getAttribute("data-wins")) ?? "",
-		};
+		const score = page.getByRole("group", { name: "Marcador de la serie" });
+		await expect(lane.left).toHaveAttribute("data-wins", mine);
+		const theirs = (await lane.right.getAttribute("data-wins")) ?? "";
+		// The side of the map is the colour of the user's team's name.
+		const mineClass =
+			(await score
+				.getByText(mine, { exact: true })
+				.first()
+				.getAttribute("class")) ?? "";
+		const mineSide = /\btext-side-blue\b/.test(mineClass) ? "blue" : "red";
+		const team =
+			mineSide === "blue"
+				? { blue: mine, red: theirs }
+				: { blue: theirs, red: mine };
 		blueTeams.push(team.blue);
 		sidesWon.push(winner === team.blue ? "blue" : "red");
 		await expect(
-			page
-				.getByRole("group", { name: "Marcador de la serie" })
-				.getByRole("img", {
-					name: `Serie: ${team.blue} ${wins.get(team.blue) ?? 0}, ${team.red} ${wins.get(team.red) ?? 0}, al mejor de 3`,
-					exact: true,
-				}),
+			score.getByRole("img", {
+				name: `Serie: ${mine} ${wins.get(mine) ?? 0} a ${wins.get(theirs) ?? 0} ${theirs}, al mejor de 3`,
+				exact: true,
+			}),
 		).toBeVisible();
 		// Each lane shows its own team's wins, in that team's side colour.
 		for (const side of ["blue", "red"] as const) {
-			const won = lane[side].locator("[data-won]");
+			const won = (team[side] === mine ? lane.left : lane.right).locator(
+				"[data-won]",
+			);
 			await expect(won).toHaveCount(wins.get(team[side]) ?? 0);
 			for (const segment of await won.all())
 				await expect(segment).toHaveClass(new RegExp(`\\bbg-side-${side}\\b`));

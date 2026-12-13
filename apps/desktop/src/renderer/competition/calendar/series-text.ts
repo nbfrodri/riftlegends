@@ -1,4 +1,10 @@
 import type { Translate } from "@rift-legends/i18n";
+import {
+	inSeriesOrder,
+	type SeriesOrder,
+	scoreText,
+	seriesOrder,
+} from "../../series-order";
 import type { ScheduleSlot } from "../schedule-view";
 
 // What the calendar says about a series (#593, #679): names, where it is
@@ -23,7 +29,13 @@ export interface SeriesNames {
 	stage: (slot: ScheduleSlot) => StageName;
 	/** Where a team not known yet comes from; empty when nothing says it. */
 	origin: (slot: ScheduleSlot, index: 0 | 1, short: boolean) => string;
+	/** The user's team, on the left of its series (#1499). */
+	mine?: string | null | undefined;
 }
+
+/** The places of a series' teams from left to right. */
+export const orderOf = (names: SeriesNames, slot: ScheduleSlot): SeriesOrder =>
+	seriesOrder(slot.teams, names.mine);
 
 export const isPlayed = (slot: ScheduleSlot) =>
 	slot.status === "played" && slot.score !== undefined;
@@ -76,9 +88,12 @@ export const formatText = (t: Translate, slot: ScheduleSlot) =>
 export const orderText = (t: Translate, slot: ScheduleSlot) =>
 	t("competition.calendar.order", slot.order);
 
-/** «2–1» once played, else nothing. */
-export const scoreText = (slot: ScheduleSlot) =>
-	slot.score ? `${slot.score[0]}–${slot.score[1]}` : "";
+/** «2 – 1» once played, in the order of the teams on screen; else nothing. */
+export const slotScore = (names: SeriesNames, slot: ScheduleSlot) => {
+	if (!slot.score) return "";
+	const [left, right] = inSeriesOrder(slot.score, slot.teams, names.mine);
+	return scoreText(left, right);
+};
 
 /** A word that starts a sentence, inside one: «Semifinal 1» reads «semifinal 1». */
 const inSentence = (text: string) =>
@@ -100,7 +115,7 @@ export function whereText(
 
 /**
  * The series in words: «MSI, Playoffs, semifinal 1, Bo5, series 2 of 4: T1 vs
- * Gen.G», and once played «Open series, …: T1 1–2 Gen.G».
+ * Gen.G», and once played «Open series, …: T1 1 to 2 Gen.G».
  */
 export function seriesLabel(
 	t: Translate,
@@ -113,15 +128,16 @@ export function seriesLabel(
 		...(format ? [format] : []),
 		inSentence(orderText(t, slot)),
 	].join(", ");
-	const a = sideName(t, names, slot, 0, false);
-	const b = sideName(t, names, slot, 1, false);
+	const [left, right] = orderOf(names, slot);
+	const a = sideName(t, names, slot, left, false);
+	const b = sideName(t, names, slot, right, false);
 	return slot.score
 		? t("competition.calendar.played", {
 				where: context,
 				a,
 				b,
-				scoreA: slot.score[0],
-				scoreB: slot.score[1],
+				scoreA: slot.score[left],
+				scoreB: slot.score[right],
 			})
 		: t("competition.calendar.series", { where: context, a, b });
 }
