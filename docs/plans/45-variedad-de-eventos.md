@@ -507,7 +507,7 @@ Decisiones del usuario (13-12):
 - **El tipo del campeón del roamer (13-12).** La tasa se multiplica por la del tipo de su campeón en el pro (tabla de arriba).
 - **Referencias de la nota (13-12).** Las bajas de roam son sin jungla y suben al mid: K8 se salía en los pools real (5,68) y de campeones reales (5,76). Se refijan con el método de #348 (seeds 0–799 de los pools real y de control) la KP del jungla (6.683 → 6.124) y las bajas del mid (1.780 → 2.042).
 - **K31 (13-12).** Compara la primera línea del mid solo en los pares sin un roam antes en ninguna de las dos partidas: la Presión de línea del mid mueve sus roams (V19). Quedan 587 de 600 pares y la banda no cambia.
-- **Fallos esperados (13-12).** Pasan a fallo esperado hasta #1536 la media de la cuota de bajas del jungla del pool control (3,60 pp; límite 3,5), la del mid tanque del pool real (4,38 pp; en el pro los mid tanque roamean más) y K30 (−0,29 frente a −0,295). K8 del pool control (#1255) y el P90 del mid del pool control (#1402) vuelven a pasar. El tope pasa de 20 a 21.
+- **Fallos esperados (13-12).** Pasan a fallo esperado hasta #1536 la media de la cuota de bajas del jungla del pool control (3,60 pp; límite 3,5), la del mid tanque del pool real (4,38 pp; en el pro los mid tanque roamean más), K30 (−0,29 frente a −0,295) y las peleas de dos o más muertes antes del 14:00 (1,47 por 10 minutos frente a 1,18 del pro; el roam convierte una muerte suelta en una pelea de dos). K8 del pool control (#1255) y el P90 del mid del pool control (#1402) vuelven a pasar. El tope pasa de 20 a 22.
 - La cuota de ganks con una sola muerte (90 % en el sim, 55 % en el pro) va a #1535.
 
 Diseño:

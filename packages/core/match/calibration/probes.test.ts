@@ -55,11 +55,10 @@ describe("lanePressureProbes (K31)", () => {
 	const backward = () => lanePressureProbes(PAIRS, 80, 40);
 
 	it("plays the same game twice when both pressure values are equal", () => {
-		expect(lanePressureProbes(PAIRS, 60, 60)).toEqual({
-			gold: 0,
-			gain: 0,
-			sameFirst: PAIRS,
-		});
+		// A pair with a roam before the first mid lane is left out (E6).
+		const { compared, ...rest } = lanePressureProbes(PAIRS, 60, 60);
+		expect(compared).toBeLessThanOrEqual(PAIRS);
+		expect(rest).toEqual({ gold: 0, gain: 0, sameFirst: compared });
 	});
 
 	it("gives the mid more gold at minute 14 with more pressure", () => {
@@ -70,7 +69,8 @@ describe("lanePressureProbes (K31)", () => {
 		expect(backward().gold).toBeCloseTo(-forward().gold, 9);
 		expect(backward().gain).toBeCloseTo(-forward().gain, 9);
 		expect(backward().sameFirst).toBe(forward().sameFirst);
-		expect(forward().sameFirst).toBeLessThanOrEqual(PAIRS);
+		expect(backward().compared).toBe(forward().compared);
+		expect(forward().sameFirst).toBeLessThanOrEqual(forward().compared);
 		expectPoints(forward().gain);
 	});
 });

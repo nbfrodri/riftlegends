@@ -2,7 +2,7 @@
 
 Estado: vigente. La deuda de tests solo puede bajar; la vigila [`test-debt.test.ts`](../../packages/ui-kit/test/test-debt.test.ts) ([#1249](https://github.com/nbfrodri/riftlegends/issues/1249)). Cuando se cierre un issue, se borra su fila y se baja el tope en el mismo PR.
 
-**Tope: 21** (con #1397: de 20 a 19, el P90 de la ventaja del ganador vuelve a pasar en el pool real; de 19 a 18, K30 en la final vuelve a pasar; de 18 a 19, K40 del pool real pasa a fallo esperado hasta #1484; aprobado por el usuario el 12-12. Con #1399: de 19 a 20, el P90 de la cuota de bajas del mid del pool control pasa a fallo esperado hasta #1402; aprobado por el usuario el 13-12. Con #1400: de 20 a 18, K8 y el P90 del mid del pool control vuelven a pasar; de 18 a 21, la media de bajas del jungla del pool control, el mid tanque del pool real y K30 pasan a fallo esperado hasta #1536; aprobado por el usuario el 13-12)
+**Tope: 22** (con #1397: de 20 a 19, el P90 de la ventaja del ganador vuelve a pasar en el pool real; de 19 a 18, K30 en la final vuelve a pasar; de 18 a 19, K40 del pool real pasa a fallo esperado hasta #1484; aprobado por el usuario el 12-12. Con #1399: de 19 a 20, el P90 de la cuota de bajas del mid del pool control pasa a fallo esperado hasta #1402; aprobado por el usuario el 13-12. Con #1400: de 20 a 18, K8 y el P90 del mid del pool control vuelven a pasar; de 18 a 22, la media de bajas del jungla del pool control, el mid tanque del pool real, K30 y las peleas de dos o más muertes antes del 14:00 pasan a fallo esperado hasta #1536; aprobado por el usuario el 13-12)
 
 ## Qué cuenta
 
@@ -35,6 +35,7 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | `packages/core/match/calibration/calibration.test.ts` | #1473 | 1 | K31 (0,83 pp), banda estimada de presión de línea (aprobado por el usuario el 11-12). K30 vuelve a pasar con #1397 (1,7 pp; 1,2 en 2.400 pares) |
 | `packages/core/match/calibration/calibration.test.ts` | #1484 | 1 | K40, del primer inhibidor del ganador al final, pool real: los asedios de #1397 lo alargan a 121 s (123 en 4.000 partidas) frente al límite de 120 (aprobado por el usuario el 12-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1536 | 3 | Los roams de #1400 sacan tres pruebas: K6, media de bajas del jungla del pool control (3,60 pp; las bajas de roam son las pro sin jungla); K6–K7, mid tanque del pool real (4,38 pp; en el pro los mid tanque roamean más que el rol); y K30, la nota del mid de poca compostura (−0,29 frente a −0,295). El P90 del mid del pool control (#1402) vuelve a pasar (aprobado por el usuario el 13-12) |
+| `packages/core/match/calibration/fight-rate.test.ts` | #1536 | 1 | Peleas de dos o más muertes antes del 14:00 (#1465): con los roams de #1400, 1,47 por 10 minutos frente a 1,18 del pro (cuatro errores estándar), porque el roam convierte una muerte suelta en una pelea de dos. Las fases desde el 14:00 siguen pasando (aprobado por el usuario el 13-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #540 | 7 | K23 a K27, jugadas especiales contra las timelines pro. Desde #1395 a #1467 pasan los suelos de la mediana y el P90 de K23 y el techo de K24 |
 
 ## Cómo cambia
