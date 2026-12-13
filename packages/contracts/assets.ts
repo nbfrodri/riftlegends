@@ -56,11 +56,10 @@ export const localizedNameSchema = z.strictObject({
 	es: displayName,
 	en: displayName,
 });
-export const championUltimateNamesSchema = localizedNameSchema;
 
 /** The cached ultimate names by champion id (#1288), apart from the catalog. */
 export const championUltimatesFileSchema = z
-	.record(championAssetIdSchema, championUltimateNamesSchema)
+	.record(championAssetIdSchema, localizedNameSchema)
 	.refine((names) => Object.keys(names).length <= maxAssetChampions);
 
 /** The most items main caches (plan 46): more than the builds ever name. */
@@ -94,7 +93,7 @@ export const championCatalogSchema = z
 			names: z.strictObject({ es: championName, en: championName }),
 			titles: z.strictObject({ es: championTitle, en: championTitle }),
 			/** The ultimate's name (#1288); absent when the game data lacks it. */
-			ultimates: championUltimateNamesSchema.optional(),
+			ultimates: localizedNameSchema.optional(),
 		}),
 	)
 	.min(1)

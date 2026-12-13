@@ -2,10 +2,10 @@ import {
 	championAssetClassesSchema,
 	championAssetIdSchema,
 	championCatalogSchema,
-	championUltimateNamesSchema,
 	type LocalizedChampionAsset,
 	localizedChampionAssetSchema,
 	localizedChampionCatalogSchema,
+	localizedNameSchema,
 	maxAssetChampions,
 	sniffImageMime,
 } from "@rift-legends/contracts";
@@ -409,5 +409,5 @@ export function ultimateName(
 		? data.spells.find((entry) => isRecord(entry) && entry.spellKey === "r")
 		: undefined;
 	const name = isRecord(spell) ? spell.name : undefined;
-	return championUltimateNamesSchema.shape.en.safeParse(name).data;
+	return localizedNameSchema.shape.en.safeParse(name).data;
 }

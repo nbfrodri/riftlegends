@@ -184,7 +184,7 @@ async function verifyCatalog(
 		minimap: manifest.minimap === minimapGeneration,
 		ults: manifest.ults === true,
 		ultimateNames: manifest.ultimateNames === true && !!ultimates,
-		items: await verifyItems(root, manifest, brokenItems),
+		items: await verifyItems(root, digests, manifest.items, brokenItems),
 		brokenItems,
 	};
 }
@@ -192,17 +192,13 @@ async function verifyCatalog(
 /** The cached items; a damaged names file makes every item missing again. */
 async function verifyItems(
 	root: string,
-	manifest: Record<string, unknown> & { files: Record<string, unknown> },
+	digests: Record<string, unknown>,
+	listed: unknown,
 	broken: readonly string[],
 ): Promise<VerifiedItems> {
-	const names = await readItemNames(root, manifest.files).catch(
-		() => undefined,
-	);
-	const brokenIds = new Set(broken.map((path) => itemOfIcon(path)));
-	return {
-		names: names ?? {},
-		tried: triedItems(manifest.items, names, brokenIds),
-	};
+	const names = await readItemNames(root, digests).catch(() => undefined);
+	const brokenIds = new Set(broken.flatMap((path) => itemOfIcon(path) ?? []));
+	return { names: names ?? {}, tried: triedItems(listed, names, brokenIds) };
 }
 
 export async function readActiveLocation(pointer: string) {

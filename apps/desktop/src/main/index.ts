@@ -46,6 +46,16 @@ import {
 	supportsMinimize,
 } from "./window-controls";
 
+// Which real items to cache (plan 46). The file arrives with #1526: until it
+// is in main, the glob finds nothing and no item is cached; then it becomes
+// a plain import like the logos.
+const [itemBuilds] = Object.values(
+	import.meta.glob("../../../../packages/core/content/real/item-builds.json", {
+		eager: true,
+		import: "default",
+	}),
+);
+
 protocol.registerSchemesAsPrivileged([
 	{ scheme: assetScheme, privileges: { secure: true } },
 ]);
@@ -110,6 +120,7 @@ async function start() {
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
 		leagueLogos: leagueLogos.leagues,
 		sounds: championSelectSounds,
+		itemBuilds,
 		...(process.env.RIFT_E2E_OFFLINE === "1" && {
 			transport: async () => {
 				throw Object.assign(new Error("Asset network unavailable"), {
