@@ -22,6 +22,7 @@ export const MATCH_EVENTS = [
 	"fight",
 	"siege",
 	"dive",
+	"invade",
 	"tower",
 	"inhibitor",
 	"grub",
@@ -277,7 +278,8 @@ export const matchEventFact = {
 	tier: z.int().min(1).max(4).optional(),
 	/**
 	 * The side that started the play, when it may differ from the one that
-	 * won it: a dive the defender denies (plan 45, E4).
+	 * won it: a dive the defender denies (plan 45, E4) or an invade the
+	 * rival's jungle turns back (E5).
 	 */
 	initiator: side.optional(),
 	/** Void grubs: how many each side took of the group of three. */
