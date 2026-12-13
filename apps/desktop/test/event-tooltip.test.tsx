@@ -79,7 +79,7 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 		"Le frenó": ["Las estructuras enemigas destruidas12\u00a0%"],
 		Disputa: [
 			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
-			"Disputaron sin la ulti de su support. Los rivales no tenían la ulti de su jungla.",
+			"Shoal disputó el objetivo sin la ulti de su support. Forge disputó el objetivo sin la ulti de su jungla.",
 		],
 	});
 });
