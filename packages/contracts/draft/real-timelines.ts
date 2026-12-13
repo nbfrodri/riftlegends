@@ -143,12 +143,17 @@ const roleReference = z.strictObject({
 	wardsPlacedBp: count,
 	wardsClearedBp: count,
 	controlWardsBp: count,
-	gd15: z.strictObject({
-		games: count,
-		p10: z.number().int(),
-		p50: z.number().int(),
-		p90: z.number().int(),
-	}),
+	gd15: z
+		.strictObject({
+			games: count,
+			p10: z.number().int(),
+			p50: z.number().int(),
+			p90: z.number().int(),
+		})
+		.refine(
+			({ p10, p50, p90 }) => p10 <= p50 && p50 <= p90,
+			"GD@15 percentiles must satisfy p10 <= p50 <= p90",
+		),
 });
 
 /**

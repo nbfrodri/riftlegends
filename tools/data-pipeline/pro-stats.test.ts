@@ -38,6 +38,8 @@ function assertPublishedStats({
 	teamFile,
 	season,
 }: Awaited<ReturnType<typeof readPublishedStats>>) {
+	expect(Object.keys(playerFile).sort()).toEqual(["players", "provenance"]);
+	expect(Object.keys(teamFile).sort()).toEqual(["provenance", "teams"]);
 	for (const file of [playerFile, teamFile])
 		expect(file.provenance).toMatchObject({
 			season,
