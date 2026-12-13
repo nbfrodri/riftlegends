@@ -4,7 +4,7 @@ El menú principal se captura a 1366×768 en español, solo y con el tooltip Caj
 
 El tablero del draft se captura también con la ficha de campeón fijada, con la ficha de jugador abierta, con la «Lectura de la IA» abierta y con un campeón elegido sin confirmar (vista previa en la fila del jugador), y en otra serie con el tiempo por turno activado (barra del temporizador llena: el test congela `performance.now`). «Lado y orden» se captura también antes del mapa 3, con los campeones bloqueados agrupados por mapa.
 
-Las pantallas de Competición y Torneo (plan 31, E2) se capturan con la semilla 198 (la de la temporada de exhibición se fija en el renderer; la del torneo, en su campo): resumen, clasificación, calendario (día, semana y mes), página de equipo, configuración del torneo, pantalla de campeón, cuadro de doble eliminación y Swiss por balance. La ceremonia del sorteo del cuadro del MSI, ya completa, se captura aparte (`draw.spec.ts`) con el contenido real, la caché de prueba y la misma semilla.
+Las pantallas de Competición y Torneo (plan 31, E2) se capturan con la semilla 198 (la de la temporada de exhibición se fija en el renderer; la del torneo, en su campo): resumen, clasificación, calendario (día, semana y mes), página de equipo, configuración del torneo, pantalla de campeón, cuadro de doble eliminación y Swiss por balance. Los dos pasos de «Nueva carrera» (equipo y «Ajustes de la carrera») se capturan a 1280×720 con la LPL y el contenido real (`new-career.spec.ts`, #1506). La ceremonia del sorteo del cuadro del MSI, ya completa, se captura aparte (`draw.spec.ts`) con el contenido real, la caché de prueba y la misma semilla.
 
 ## Por qué solo en el CI
 
