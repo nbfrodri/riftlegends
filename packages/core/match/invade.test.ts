@@ -4,6 +4,7 @@ import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
+import { scenario } from "./calibration/scenarios";
 import { INVADE_CONTEST, invadeOdds } from "./contests/invade";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
@@ -104,14 +105,17 @@ describe("V15 · invades", () => {
 	});
 
 	it("can draw first blood (V6)", () => {
-		expect(
-			invades().some(({ e }) => e.kills.some((k) => k.firstBlood)),
-		).toBe(true);
+		expect(invades().some(({ e }) => e.kills.some((k) => k.firstBlood))).toBe(
+			true,
+		);
 	});
 });
 
 /** Minute `minute` of seed 5, with `change` on top. */
-const early = (minute: number, change: Partial<MatchState> = {}): MatchState => ({
+const early = (
+	minute: number,
+	change: Partial<MatchState> = {},
+): MatchState => ({
 	...createMatch(matchSetup({ seed: 5 })),
 	minute,
 	...change,
@@ -228,12 +232,40 @@ describe("V19 · what drives an invade", () => {
 		expect(causes.some((c) => c.key === "vision")).toBe(true);
 	});
 
-	it("the jungler, skirmishing and tempo are in the why", () => {
-		const keys = invadeOdds(early(8), gameSecond(8, 30)).causes.map(
-			(c) => c.key,
+	it("the jungler and skirmishing are in the why, over ten real matchups", () => {
+		const keys = new Set(
+			Array.from({ length: 10 }, (_, seed) => {
+				const state = { ...createMatch(scenario(0, seed, "real")), minute: 8 };
+				return invadeOdds(state, gameSecond(8, 30)).causes.map((c) => c.key);
+			}).flat(),
 		);
-		for (const key of ["jungler", "skirmishing", "tempo"])
-			expect(keys).toContain(key);
+		for (const key of ["jungler", "skirmishing"]) expect(keys).toContain(key);
+	});
+
+	/** Minute 8 of seed 5 with blue on `tempo` and red balanced. */
+	const withTempo = (tempo: "fast" | "balanced"): MatchState => {
+		const setup = matchSetup({ seed: 5 });
+		const teams = setup.match.teams.map((team) => ({
+			...team,
+			strategy: {
+				...team.strategy,
+				tempo: team.id === setup.blue.team ? tempo : ("balanced" as const),
+			},
+		}));
+		return {
+			...createMatch({ ...setup, match: { ...setup.match, teams } }),
+			minute: 8,
+		};
+	};
+
+	it("a fast plan invades more often than a balanced one, and its early tempo is in the why", () => {
+		expect(rate(withTempo("fast"))).toBeGreaterThan(
+			rate(withTempo("balanced")),
+		);
+		const tempo = invadeOdds(withTempo("fast"), gameSecond(8, 30)).causes.find(
+			(c) => c.key === "tempo",
+		);
+		expect(tempo?.points).toBeGreaterThan(0);
 	});
 });
 
