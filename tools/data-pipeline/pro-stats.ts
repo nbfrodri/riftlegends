@@ -325,10 +325,11 @@ export function roleReference(
 				const line = game.lines.find(
 					(candidate) => candidate.team === team && candidate.role === role,
 				);
-				if (line?.visionScore === undefined) continue;
+				const wardCounts = wards[pid - 1];
+				if (line?.visionScore === undefined || !wardCounts) continue;
 				entry.games++;
 				entry.vision += line.visionScore;
-				wards[pid - 1]?.forEach((count, kind) => {
+				wardCounts.forEach((count, kind) => {
 					entry.wards[kind] = (entry.wards[kind] ?? 0) + count;
 				});
 			}

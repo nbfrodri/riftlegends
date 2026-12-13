@@ -435,6 +435,29 @@ test("D10: the pro ward split per vision point and the GD@15 spread, per role", 
 	expect(reference.top.gd15).toEqual({ games: 2, p10: 0, p50: 0, p90: 0 });
 });
 
+test("D10: ward rates only use vision from players with ward counts", () => {
+	const partialWards: GameDigest = {
+		...timelineDigest,
+		players: {
+			...timelineDigest.players,
+			// Blue's mid has ward counts, while red's mid (participant 8) does not.
+			wards: timelineDigest.players.wards.slice(0, 7),
+		},
+	};
+	const reference = roleReference(
+		[{ id: "LCK-1", league: "LCK", digest: partialWards }],
+		[lck],
+	);
+	expect(reference.mid).toMatchObject({
+		games: 1,
+		wardsPlacedBp: 5000,
+		wardsClearedBp: 2000,
+		controlWardsBp: 1000,
+	});
+	// Both tops have a recorded zero, which still counts as a sample.
+	expect(reference.top.games).toBe(2);
+});
+
 // Review of #1344.
 
 /** Distinct CS per role, so a side's order can be told from its CS. */
