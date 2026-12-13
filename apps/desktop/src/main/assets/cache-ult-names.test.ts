@@ -159,6 +159,34 @@ describe("#1288: each champion's ultimate named in English and Spanish", () => {
 		},
 	);
 
+	// #1531: a permanent failure is taken as tried for this patch.
+	it.each([410, 403])(
+		"a %i on the Spanish file is not asked again and a manual sync is not an error",
+		async (status) => {
+			const manifestPath = await oldCache();
+			t.override = async (url) =>
+				url.pathname === spanishChampionData
+					? response("gone", status)
+					: undefined;
+			expect(await create().sync()).toEqual({
+				state: "ready",
+				version: t.version,
+			});
+			const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+			expect(manifest.ultimateNames).toBe(true);
+			t.requests = [];
+			const cache = create();
+			expect(await cache.sync()).toEqual({
+				state: "ready",
+				version: t.version,
+			});
+			expect(t.requests.map(({ url }) => url.pathname)).not.toContain(
+				spanishChampionData,
+			);
+			expect(cache.getChampions()?.[0]).not.toHaveProperty("ultimates");
+		},
+	);
+
 	it("a cache without the ultimate icons nor their names reads each champion's data once", async () => {
 		await oldCache();
 		const manifestPath = source(t.version, "manifest.json");
