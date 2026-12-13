@@ -47,20 +47,37 @@ export const localizedChampionCatalogSchema = z
 	.max(maxAssetChampions)
 	.refine(uniqueChampions, "Duplicate champion identity");
 
-/** An ultimate's name in English and Spanish, from the game data (#1288). */
 // Shown as text: no control nor bidi characters that could reorder the line.
-const ultimateName = championName.refine(
+const displayName = championName.refine(
 	(name) => !/[\p{Cc}\p{Cf}]/u.test(name),
 );
-export const championUltimateNamesSchema = z.strictObject({
-	es: ultimateName,
-	en: ultimateName,
+/** A game data name in English and Spanish: an ultimate's (#1288), an item's. */
+export const localizedNameSchema = z.strictObject({
+	es: displayName,
+	en: displayName,
 });
 
 /** The cached ultimate names by champion id (#1288), apart from the catalog. */
 export const championUltimatesFileSchema = z
-	.record(championAssetIdSchema, championUltimateNamesSchema)
+	.record(championAssetIdSchema, localizedNameSchema)
 	.refine((names) => Object.keys(names).length <= maxAssetChampions);
+
+/** The most items main caches (plan 46): more than the builds ever name. */
+export const maxCachedItems = 512;
+
+/** A Summoner's Rift item id as a record key: ARAM and Arena copies are 6 digits. */
+const cachedItemIdSchema = z.string().regex(/^[1-9]\d{0,4}$/);
+
+/** The cached item names by id (plan 46, #1527), from CommunityDragon. */
+export const itemNamesFileSchema = z
+	.record(cachedItemIdSchema, localizedNameSchema)
+	.refine((names) => Object.keys(names).length <= maxCachedItems);
+
+/** What the renderer gets of each cached item: its names and whether its icon is cached. */
+export type CachedItems = Record<
+	string,
+	{ readonly en: string; readonly es: string; readonly icon: boolean }
+>;
 
 export const championCatalogSchema = z
 	.array(
@@ -69,7 +86,7 @@ export const championCatalogSchema = z
 			names: z.strictObject({ es: championName, en: championName }),
 			titles: z.strictObject({ es: championTitle, en: championTitle }),
 			/** The ultimate's name (#1288); absent when the game data lacks it. */
-			ultimates: championUltimateNamesSchema.optional(),
+			ultimates: localizedNameSchema.optional(),
 		}),
 	)
 	.min(1)

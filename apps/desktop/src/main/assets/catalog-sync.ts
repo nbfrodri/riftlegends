@@ -6,6 +6,7 @@ import type {
 	ChampionCatalog,
 } from "@rift-legends/contracts";
 import { cachePath } from "./disk";
+import { missingItems } from "./items";
 import type { MinimapUpscale } from "./minimap-cache";
 import { candidatePatches, newer } from "./patches";
 import {
@@ -29,6 +30,8 @@ type CatalogSync = {
 	startup: boolean;
 	/** Official sounds missing on disk (#555): holds the startup gate too. */
 	soundsMissing?: boolean;
+	/** The real items to cache (plan 46, #1527); never hold the startup gate. */
+	itemIds?: readonly number[];
 	/** Called as soon as the installed or the new catalog is known. */
 	setChampions: (catalog: ChampionCatalog | null) => void;
 	reportProgress: (progress: AssetProgress) => void;
@@ -43,6 +46,7 @@ export async function synchronizeCatalog({
 	upscale,
 	startup,
 	soundsMissing = false,
+	itemIds = [],
 	setChampions,
 	reportProgress,
 	onOffline,
@@ -77,21 +81,26 @@ export async function synchronizeCatalog({
 			if (startup) reportProgress({ completed: 0, total: 0, ...gate() });
 		}
 
-		// A cache made before the minimap (#1013), the ultimate icons (#1183) or
-		// their names (#1288) only downloads those; the app opens without them.
-		const minimapMissing =
-			!!active && (!active.minimap || !active.ults || !active.ultimateNames);
+		// A cache made before the minimap (#1013), the ultimate icons (#1183),
+		// their names (#1288) or the builds' items (#1527) only downloads those;
+		// the app opens without them.
+		const extrasMissing =
+			!!active &&
+			(!active.minimap ||
+				!active.ults ||
+				!active.ultimateNames ||
+				missingItems(active.items, itemIds).length > 0);
 		const candidates = await candidatePatches(transport);
 		// An incomplete cache is completed even if its patch is no longer offered.
 		if (
 			active &&
-			(artMissing || minimapMissing) &&
+			(artMissing || extrasMissing) &&
 			!candidates.includes(active.version)
 		)
 			candidates.push(active.version);
 		for (const version of candidates) {
 			const refresh =
-				(artMissing || minimapMissing) && version === active?.version;
+				(artMissing || extrasMissing) && version === active?.version;
 			if (active && !newer(version, active.version) && !refresh) continue;
 			const catalog = await prepareVersion(
 				root,
@@ -99,6 +108,7 @@ export async function synchronizeCatalog({
 				transport,
 				(completed, total) => reportProgress({ completed, total, ...gate() }),
 				upscale,
+				itemIds,
 			);
 			// Both summaries must exist on the same numbered patch.
 			if (!catalog) continue;

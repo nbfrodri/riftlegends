@@ -1,15 +1,20 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import type { AssetProgress, ChampionCatalog } from "@rift-legends/contracts";
+import type {
+	AssetProgress,
+	CachedItems,
+	ChampionCatalog,
+} from "@rift-legends/contracts";
 import { type CacheStatus, synchronizeCatalog } from "./catalog-sync";
-import { diskFailure } from "./disk";
+import { cachePath, diskFailure } from "./disk";
 import { emptyFolder, folderSize } from "./disk-usage";
+import { cachedItems, wantedItemIds } from "./items";
 import { type MinimapUpscale, upscaleHere } from "./minimap-cache";
 import {
 	createOptionalAssets,
 	type OptionalAssetSources,
 } from "./optional-assets";
-import { keepCatalogOnly } from "./store";
+import { keepCatalogOnly, readActiveLocation } from "./store";
 import { acquireSyncLock } from "./sync-lock";
 import { type AssetTransport, httpsTransport } from "./transport";
 
@@ -31,10 +36,13 @@ export function createAssetCache(
 	{
 		transport = httpsTransport,
 		upscale = upscaleHere,
+		itemBuilds,
 		...sources
 	}: {
 		transport?: AssetTransport;
 		upscale?: MinimapUpscale;
+		/** `item-builds.json` (untrusted): which real items to cache (#1527). */
+		itemBuilds?: unknown;
 	} & OptionalAssetSources = {},
 ) {
 	let status: CacheStatus = { state: "missing" };
@@ -43,6 +51,7 @@ export function createAssetCache(
 	const listeners = new Set<(progress: AssetProgress) => void>();
 	const optional = createOptionalAssets(userData, transport, sources);
 	const root = join(userData, "assets");
+	const itemIds = wantedItemIds(itemBuilds);
 
 	function reportProgress(progress: AssetProgress) {
 		status = { state: "syncing", progress };
@@ -62,6 +71,19 @@ export function createAssetCache(
 		subscribePlayerPhotos: optional.subscribePlayerPhotos,
 		getStatus: (): CacheStatus => status,
 		getChampions: (): ChampionCatalog | null => champions,
+		/** The active patch's real items (#1527); empty without them. */
+		async getItems(): Promise<CachedItems> {
+			try {
+				const location = await readActiveLocation(
+					await cachePath(userData, "assets/cdragon/current.json"),
+				);
+				return location
+					? await cachedItems(join(root, "cdragon", location.folder))
+					: {};
+			} catch {
+				return {};
+			}
+		},
 		/** Bytes on disk under userData/assets (plan 32, C2); null if unreadable. */
 		size: (): Promise<number | null> => folderSize(root).catch(() => null),
 		/**
@@ -119,6 +141,7 @@ export function createAssetCache(
 					upscale,
 					startup,
 					soundsMissing,
+					itemIds,
 					setChampions: (catalog) => {
 						champions = catalog;
 					},

@@ -23,6 +23,7 @@ export function registerAssetIpc(
 		[assetChannels.status, () => publicStatus(cache.getStatus())],
 		[assetChannels.sync, () => cache.sync().then(publicStatus)],
 		[assetChannels.champions, () => cache.getChampions()],
+		[assetChannels.items, () => cache.getItems()],
 		[assetChannels.teamLogos, () => cache.getTeamLogos()],
 		[assetChannels.playerPhotos, () => cache.getPlayerPhotos()],
 		[assetChannels.leagueLogos, () => cache.getLeagueLogos()],
@@ -63,6 +64,7 @@ export function registerAssetIpc(
 		ipc.removeHandler(assetChannels.status);
 		ipc.removeHandler(assetChannels.sync);
 		ipc.removeHandler(assetChannels.champions);
+		ipc.removeHandler(assetChannels.items);
 		ipc.removeHandler(assetChannels.teamLogos);
 		ipc.removeHandler(assetChannels.playerPhotos);
 		ipc.removeHandler(assetChannels.leagueLogos);

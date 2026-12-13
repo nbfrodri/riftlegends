@@ -1,6 +1,7 @@
 import type {
 	AssetProgress,
 	AssetStatus,
+	CachedItems,
 	ChampionCatalog,
 } from "@rift-legends/contracts";
 import { vi } from "vitest";
@@ -21,6 +22,7 @@ export function fakeAssets(
 	const api = {
 		status: vi.fn(async () => current),
 		champions: vi.fn(async () => catalog),
+		items: vi.fn(async (): Promise<CachedItems> => ({})),
 		teamLogos: vi.fn(async (): Promise<Record<string, string>> => ({})),
 		playerPhotos: vi.fn(async (): Promise<Record<string, string>> => ({})),
 		leagueLogos: vi.fn(async (): Promise<Record<string, string>> => ({})),

@@ -1,4 +1,8 @@
-import type { AssetStatus, ChampionCatalog } from "@rift-legends/contracts";
+import type {
+	AssetStatus,
+	CachedItems,
+	ChampionCatalog,
+} from "@rift-legends/contracts";
 import {
 	createContext,
 	type ReactNode,
@@ -23,6 +27,8 @@ interface AssetsState {
 	leagueLogos: Readonly<Record<string, string>>;
 	/** The verified champion catalog (names in ES and EN), or null without one. */
 	champions: ChampionCatalog | null;
+	/** The active patch's real items (#1527): names and whether the icon is cached. */
+	items: Readonly<CachedItems>;
 	catalogPending: boolean;
 	/** The verified official draft sounds (#472). */
 	sounds: AssetsApi["sounds"];
@@ -47,6 +53,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 	const [teamLogos, setTeamLogos] = useState<Record<string, string>>({});
 	const [playerPhotos, setPlayerPhotos] = useState<Record<string, string>>({});
 	const [leagueLogos, setLeagueLogos] = useState<Record<string, string>>({});
+	const [items, setItems] = useState<CachedItems>({});
 	const [catalog, setCatalog] = useState<{
 		source: AssetStatus | string;
 		champions: ChampionCatalog | null;
@@ -104,6 +111,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			setTeamLogos({});
 			setPlayerPhotos({});
 			setLeagueLogos({});
+			setItems({});
 			setClears((count) => count + 1);
 			// Even a failed clear may have deleted part of it: download again.
 			sync();
@@ -157,6 +165,11 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			(champions) => current && setCatalog({ source, champions }),
 			() => current && setCatalog({ source, champions: null }),
 		);
+		// Read again with the catalog: a sync may have just completed them.
+		api.items().then(
+			(cached) => current && setItems(cached),
+			() => undefined,
+		);
 		return () => {
 			current = false;
 		};
@@ -171,6 +184,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			teamLogos,
 			leagueLogos,
 			champions,
+			items,
 			playerPhotos,
 			catalogPending,
 			sounds: api.sounds,
@@ -186,6 +200,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			teamLogos,
 			leagueLogos,
 			champions,
+			items,
 			playerPhotos,
 			catalogPending,
 			clear,

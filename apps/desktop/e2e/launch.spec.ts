@@ -99,6 +99,7 @@ test("exposes only ping, the system locale, the window controls, assets, display
 	).toEqual([
 		"champions",
 		"clear",
+		"items",
 		"leagueLogos",
 		"playerPhotos",
 		"size",

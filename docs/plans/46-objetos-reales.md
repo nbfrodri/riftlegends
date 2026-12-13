@@ -105,6 +105,17 @@ La build de la simulación repite la categoría principal hasta cuatro veces (`[
 - El renderer recibe, por los recursos opcionales, los nombres en caché y las builds; `useRealItem(id)` da `{ src, name }` o nada.
 - **Nada de Riot en el repo:** el JSON publicado solo lleva ids numéricos y categorías (como los ids de hechizo de `summoners.json`); nombres e iconos solo en la caché del usuario.
 
+#### Hecho en #1527
+
+| Punto | Cómo quedó |
+| --- | --- |
+| Ids que se piden | `items[].id` de `item-builds.json`, que main importa como `logos.json` y valida con el contrato de A (`realItemBuildsSchema`). Solo ids de la Grieta (hasta 99.999) y 512 como máximo; un fichero no válido no pide nada |
+| Nombres | Del objeto con ese id exacto en `default` y `es_es`; un nombre vacío, de más de 128 caracteres o con caracteres de control o bidi deja el objeto fuera |
+| `iconPath` | En minúsculas debe ser `/lol-game-data/assets/assets/items/icons2d/` más hasta dos carpetas y el fichero `.png`; cada nombre son letras, dígitos y `_` unidos por puntos sueltos (hay iconos reales con punto o en subcarpeta), así que ningún tramo es `.` ni `..`. Se baja solo de `raw.communitydragon.org` por HTTPS, sin redirecciones, como el resto de la caché |
+| Caché | `catalog/items.json`, `items/<id>.png` y la lista `items` de ids intentados en el manifiesto del parche. Falta un objeto si no está en esa lista o su icono está dañado: solo se baja lo que falta y la app no lo espera. Un 404 del catálogo o del icono cuenta como intentado; un error del servidor (también en un icono, que conserva su nombre) o sin red, no. El renderer solo ve un icono si su fichero sigue cuadrando con el manifiesto |
+| «Vaciar caché» | Borra nombres e iconos de objetos; la siguiente sincronización los baja con el resto del parche |
+| Renderer | `assets.items()` da `{ id: { en, es, icon } }`; `useRealItem(id)` da `{ src, name }` solo si hay nombre e icono. Las builds no viajan por IPC: el renderer las importará en C con el contrato de A |
+
 ### 3.4 Pantalla (issue C)
 
 `ChampionItems` recibe además campeón y rol. Cada hueco con objeto real muestra su icono a 16 px (o el tamaño de `--item-slot`), con el mismo borde y la misma separación de hoy. Tooltip: el nombre real como título y, debajo, la categoría que usa la simulación («Luchador»), para que el desglose siga cuadrando. Sin icono, el icono genérico de hoy. Lo comprueban las capturas del cara a cara y del resultado.
