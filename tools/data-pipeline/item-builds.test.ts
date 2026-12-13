@@ -221,6 +221,9 @@ describe("writeItemBuilds", () => {
 		...many(MIN_BUILD_GAMES, "Jinx", "Bot", "Infinity Edge", "Boots"),
 		...many(MIN_BUILD_GAMES, "Ornn", "Top", "Thornmail"),
 		...many(2, "Ahri", "Mid", "Zhonya's Hourglass", "Warden's Mail"),
+		// Every role, so the summoners command can finish on the same rows.
+		{ ...row("Ornn", "Jungle", "Thornmail"), Spells: "Flash,Smite" },
+		row("Ornn", "Support", "Bloodsong"),
 	];
 	const fetcher = () =>
 		vi.fn<typeof globalThis.fetch>(async (input) => {
@@ -257,9 +260,14 @@ describe("writeItemBuilds", () => {
 			fetch,
 			sleep: async () => {},
 		});
-		await acquireSummoners(client, catalog, 2026, "2026-12-13", "16.23").catch(
-			() => {},
+		const summoners = await acquireSummoners(
+			client,
+			catalog,
+			2026,
+			"2026-12-13",
+			"16.23",
 		);
+		expect(summoners.rows).toBe(rows.length);
 		const wiki = () =>
 			fetch.mock.calls.filter(([url]) => String(url).includes("fandom"));
 		expect(wiki()).toHaveLength(1);
@@ -291,7 +299,7 @@ describe("writeItemBuilds", () => {
 		const path = join(dir, "item-builds.json");
 		const first = await readFile(path, "utf8");
 		const file = realItemBuildsSchema.parse(JSON.parse(first));
-		expect(file.provenance.builds).toMatchObject({ rows: 22, unmatched: 1 });
+		expect(file.provenance.builds).toMatchObject({ rows: 24, unmatched: 1 });
 		expect(file.champions).toEqual([
 			{ champion: "Ahri", kind: "mage" },
 			{ champion: "Jinx", kind: "carry" },

@@ -374,6 +374,22 @@
 		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
 	},
 	{
+		"id": 4646,
+		"name": "Stormsurge",
+		"inStore": true,
+		"from": [3145, 3113],
+		"to": [],
+		"categories": [
+			"SpellDamage",
+			"GoldPer",
+			"NonbootsMovement",
+			"MagicPenetration"
+		],
+		"priceTotal": 2800,
+		"description": "<mainText>Filler.</mainText>",
+		"iconPath": "/lol-game-data/assets/ASSETS/Items/Icons2D/filler.png"
+	},
+	{
 		"id": 6333,
 		"name": "Death's Dance",
 		"inStore": true,

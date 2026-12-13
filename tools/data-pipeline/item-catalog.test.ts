@@ -100,6 +100,8 @@ describe("categoriesOf", () => {
 		["Moonstone Renewer", ["mage", "utility"]],
 		["Mikael's Blessing", ["utility"]],
 		["Bloodsong", ["utility"]],
+		// Gold alone is not support: only the support items' gold counts.
+		["Stormsurge", ["mage"]],
 		// Boots are only boots, so a player never shows two pairs.
 		["Mercury's Treads", ["boots"]],
 		["Plated Steelcaps", ["boots"]],
