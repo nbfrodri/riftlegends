@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-// Shoal on blue, so the score reads «Shoal, Forge» whatever the coaches prefer.
+// Shoal on blue whatever the coaches prefer, so Forge plays red.
 function shoalOnBlue(view: Parameters<typeof sideChoiceFor>[0]) {
 	const side = sideChoiceFor(view, "shoal", "blue");
 	return side
@@ -96,8 +96,15 @@ test("plays once, reads game one while the core prepares game two, and continues
 	const score = within(screen.getByRole("group", { name: "Series score" }));
 	expect(score.getByText("Game 1")).toBeTruthy();
 	expect(
-		score.getByRole("img", { name: "Series: Shoal 0, Forge 0, best of 3" }),
+		score.getByRole("img", { name: "Series: Forge 0 to 0 Shoal, best of 3" }),
 	).toBeTruthy();
+	// #1499: the user's team on the left, in the colour of the side it plays.
+	expect(score.getByText("Forge").classList.contains("text-side-red")).toBe(
+		true,
+	);
+	expect(score.getByText("Shoal").classList.contains("text-side-blue")).toBe(
+		true,
+	);
 	fireEvent.click(screen.getByRole("button", { name: "Skip to end" }));
 	fireEvent.click(screen.getByRole("button", { name: "View result" }));
 	expect(screen.getByTestId("stage").dataset.stage).toBe("result");
@@ -157,6 +164,6 @@ test("a played game reopened keeps the pre-game score when the user's team is se
 	const score = within(screen.getByRole("group", { name: "Series score" }));
 	expect(score.getByText("Game 1")).toBeTruthy();
 	expect(
-		score.getByRole("img", { name: "Series: Shoal 0, Forge 0, best of 3" }),
+		score.getByRole("img", { name: "Series: Shoal 0 to 0 Forge, best of 3" }),
 	).toBeTruthy();
 });

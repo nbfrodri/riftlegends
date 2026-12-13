@@ -88,8 +88,10 @@ function Harness({
 	onOpen = () => {},
 	today = 40,
 	showCompetition = true,
+	mine = null,
 }: CalendarPlace & {
 	onOpen?: (slot: ScheduleSlot) => void;
+	mine?: string | null;
 	today?: number | null;
 	showCompetition?: boolean;
 }) {
@@ -102,6 +104,7 @@ function Harness({
 			place={place}
 			onPlace={setPlace}
 			showCompetition={showCompetition}
+			mine={mine}
 			team={(id) => teams[id] ?? { name: id }}
 			competition={(id) => id.toUpperCase()}
 			stage={(slot) =>
@@ -174,7 +177,7 @@ describe("week view", () => {
 		const open = vi.fn();
 		const user = await show({ mode: "week", onOpen: open });
 		const played = within(cell(39) as HTMLElement).getByRole("button", {
-			name: "Open series, LCK, Winter Split, Rounds 1-2, matchday 4, Bo3, series 1 of 1: T1 1–2 Gen.G",
+			name: "Open series, LCK, Winter Split, Rounds 1-2, matchday 4, Bo3, series 1 of 1: T1 1 to 2 Gen.G",
 		});
 		// One line per series, mirrored: the winner in bold, the loser dimmed.
 		expect(within(played).getByText("GEN").tagName).toBe("STRONG");
@@ -240,6 +243,27 @@ describe("month view", () => {
 	});
 });
 
+// #1499: the user's team on the left of its series, with its score first.
+describe("the user's series", () => {
+	it("puts the user's team on the left, in the week and the day", async () => {
+		await show({ mode: "week", mine: "geng" });
+		const week = within(cell(39) as HTMLElement).getByRole("button", {
+			name: "Open series, LCK, Winter Split, Rounds 1-2, matchday 4, Bo3, series 1 of 1: Gen.G 2 to 1 T1",
+		});
+		expect(week.textContent).toMatch(/GEN.*2 – 1.*T1/);
+		cleanup();
+		await show({ mode: "day", day: 39, mine: "geng" });
+		const day = screen.getByRole("button", { name: /: Gen\.G 2 to 1 T1$/ });
+		expect(day.textContent).toMatch(/Gen\.G.*2 – 1.*T1/);
+	});
+
+	it("keeps the series order when the user does not play it", async () => {
+		await show({ mode: "day", day: 39, mine: "hle" });
+		const day = screen.getByRole("button", { name: /: T1 1 to 2 Gen\.G$/ });
+		expect(day.textContent).toMatch(/T1.*1 – 2.*Gen\.G/);
+	});
+});
+
 describe("day view", () => {
 	it("lists the series of the day with competition, stage and teams", async () => {
 		const open = vi.fn();
@@ -251,7 +275,7 @@ describe("day view", () => {
 			within(played as HTMLElement).getByText("Winter Split, Rounds 1-2"),
 		).toBeTruthy();
 		await user.click(
-			screen.getByRole("button", { name: /^Open series, .*: T1 1–2 Gen.G$/ }),
+			screen.getByRole("button", { name: /^Open series, .*: T1 1 to 2 Gen.G$/ }),
 		);
 		expect(open).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "played" }),
@@ -327,7 +351,7 @@ describe("series detail", () => {
 		expect(grid().textContent).not.toMatch(/Series \d+ of \d+/);
 		// A played series shows its result; its group keeps the format.
 		const played = seriesIn(39, "played") as HTMLElement;
-		expect(within(played).getByText("1–2")).toBeTruthy();
+		expect(within(played).getByText("1 – 2")).toBeTruthy();
 		expect(within(group(played)).getByText("Bo3")).toBeTruthy();
 		expect(within(group(played)).getByText("Rounds 1-2")).toBeTruthy();
 		cleanup();
@@ -352,7 +376,7 @@ describe("series detail", () => {
 	it("in the month, one line per series: where it is played stays in its tooltip", async () => {
 		await show({ mode: "month" });
 		const played = seriesIn(39, "played") as HTMLElement;
-		expect(within(played).getByText("1–2")).toBeTruthy();
+		expect(within(played).getByText("1 – 2")).toBeTruthy();
 		expect(played.getAttribute("data-tooltip-heading")).toBe(
 			"LCK, Winter Split, Rounds 1-2, matchday 4",
 		);

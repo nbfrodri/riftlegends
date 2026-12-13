@@ -74,13 +74,20 @@ test("without a side (before the sides are chosen) the wins are neutral", async 
 	expect(filled("T1")[0]?.className).not.toMatch(/side-(?:blue|red)/);
 });
 
+// #1499: the digits sit between the lanes in every phase, with an en dash
+// between spaces; a screen reader hears «2 to 1».
 test.each([
-	["en-US", "Series: T1 2, Gen.G 1, best of 5"],
-	["es-ES", "Serie: T1 2, Gen.G 1, al mejor de 5"],
-])("names the score in %s without visible numbers", async (locale, name) => {
+	["en-US", "Series: T1 2 to 1 Gen.G, best of 5"],
+	["es-ES", "Serie: T1 2 a 1 Gen.G, al mejor de 5"],
+])("shows the digits between the lanes and names the score in %s", async (locale, name) => {
 	await renderInLocale(
 		<SeriesWins format="bo5" left={t1(2)} right={gen(1)} />,
 		locale,
 	);
-	expect(screen.getByRole("img", { name }).textContent).toBe("");
+	const score = screen.getByRole("img", { name });
+	expect(score.textContent).toBe("2 – 1");
+	const lanes = [...score.children].map(
+		(child) => child.getAttribute("data-wins") ?? child.textContent,
+	);
+	expect(lanes).toEqual(["T1", "2 – 1", "Gen.G"]);
 });
