@@ -1,5 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
@@ -71,6 +71,48 @@ test("L4: Continuar opens the last opened career that can be opened", async () =
 		{ id: newer },
 	]);
 	expect(router.state.location.pathname).toBe("/carrera");
+});
+
+test("L4: Continuar waits for the refreshed list before opening the last opened career", async () => {
+	const [older, newer] = careers.create(
+		{ name: "Antigua" },
+		{ name: "Reciente" },
+	);
+	careers.opened(older as string, "2026-11-01T12:00:00.000Z");
+	careers.opened(newer as string, "2026-11-20T12:00:00.000Z");
+	const { user, careers: api, core } = await openMenu();
+	const tile = await careerTile();
+	await tile.findByRole("button", { name: "Continuar" });
+	// The older one is opened elsewhere while the menu is away, and the list
+	// that tells so is still on its way when the menu comes back.
+	await user.click(tile.getByRole("button", { name: "Cargar" }));
+	await screen.findByRole("heading", { name: "Cargar carrera", level: 1 });
+	careers.opened(older as string, "2026-12-01T12:00:00.000Z");
+	const held = api.list.getMockImplementation();
+	let release = () => {};
+	api.list.mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				release = () => resolve(held?.() as never);
+			}),
+	);
+	await user.click(screen.getByRole("button", { name: "Menú principal" }));
+	const resume = await (await careerTile()).findByRole("button", {
+		name: "Continuar",
+	});
+	expect(resume.getAttribute("aria-disabled")).toBe("true");
+	await user.click(resume);
+	expect(core.send).not.toHaveBeenCalled();
+	api.list.mockImplementation(held as never);
+	release();
+	await waitFor(() =>
+		expect(resume.getAttribute("aria-disabled")).not.toBe("true"),
+	);
+	await user.click(resume);
+	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+	expect(core.send.mock.calls.map(([command]) => command.payload)).toEqual([
+		{ id: older },
+	]);
 });
 
 test("L4: with no career that can be opened, Continuar does not appear but Cargar does", async () => {
