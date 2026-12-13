@@ -91,7 +91,7 @@ test("E1: a custom tournament played with my team from start to finish", async (
 		await playDay.click();
 	}
 	await expect(champion).toBeVisible();
-	await expect(page.getByText(/^Final: /)).toBeVisible();
+	await expect(page.getByText(/^Final: .+ \d – \d .+$/)).toBeVisible();
 	// Out in the semifinal and the final watched as a spectator, or the final
 	// played: won or lost, depending on the seed.
 	expect(series).toBe(spectator ? 1 : 2);

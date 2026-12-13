@@ -366,48 +366,72 @@ function Flow() {
 	);
 }
 
-test("shows game 2 in series order until its sides are chosen", async () => {
-	await renderWithDraftCore(
-		<DraftSessionProvider>
-			<Driver showResult />
-			<Flow />
-		</DraftSessionProvider>,
-		undefined,
-		undefined,
-		undefined,
-		advanceToSideChoice(2),
-	);
+// #1499: the user's team stays on the left for the whole series, whatever
+// side it plays; each map's side is the colour of its name and lane.
+test.each([
+	["Blue side", "text-side-blue", "text-side-red"],
+	["Red side", "text-side-red", "text-side-blue"],
+] as const)(
+	"keeps the user's team on the left from map 1's result to map 2's draft (%s)",
+	async (choice, forgeColour, shoalColour) => {
+		await renderWithDraftCore(
+			<DraftSessionProvider>
+				<Driver showResult />
+				<Flow />
+			</DraftSessionProvider>,
+			undefined,
+			undefined,
+			undefined,
+			advanceToSideChoice(2),
+		);
 
-	const score = await screen.findByRole("group", { name: "Series score" });
-	const { getByRole, getByText } = within(score);
-	expect(getByText("Game 1")).toBeTruthy();
-	// #873: segmented lanes, no number; the score is read in words.
-	expect(
-		getByRole("img", { name: "Series: Shoal 1, Forge 0, best of 5" }),
-	).toBeTruthy();
-	expect(score.textContent).not.toMatch(/\d – \d/);
-	expect(getByText("Shoal").classList.contains("text-side-blue")).toBe(true);
-	expect(getByText("Forge").classList.contains("text-side-red")).toBe(true);
+		// Map 1: Shoal won on blue; Forge, the user's team, played red.
+		const score = await screen.findByRole("group", { name: "Series score" });
+		const { getByRole, getByText } = within(score);
+		const order = () =>
+			[...score.querySelectorAll("[data-wins]")].map((lane) =>
+				lane.getAttribute("data-wins"),
+			);
+		expect(getByText("Game 1")).toBeTruthy();
+		expect(
+			getByRole("img", { name: "Series: Forge 0 to 1 Shoal, best of 5" }),
+		).toBeTruthy();
+		expect(order()).toEqual(["Forge", "Shoal"]);
+		expect(score.textContent).toMatch(/Forge.*0 – 1.*Shoal/);
+		expect(getByText("Forge").classList.contains("text-side-red")).toBe(true);
+		expect(getByText("Shoal").classList.contains("text-side-blue")).toBe(true);
+		// The map's result follows the same order.
+		const summary = await screen.findByRole("table", { name: "Team summary" });
+		expect(
+			within(summary)
+				.getAllByRole("columnheader")
+				.map((head) => head.textContent),
+		).toEqual(["Forge", "Shoal"]);
 
-	fireEvent.click(await screen.findByRole("button", { name: "Next game" }));
-	expect(getByText("Game 2")).toBeTruthy();
-	expect(
-		getByRole("img", { name: "Series: Forge 0, Shoal 1, best of 5" }),
-	).toBeTruthy();
-	expect(getByText("Forge").className).not.toMatch(/text-side-(blue|red)/);
-	expect(getByText("Shoal").className).not.toMatch(/text-side-(blue|red)/);
+		// Side choice of map 2: no side yet, the user's team still on the left.
+		fireEvent.click(await screen.findByRole("button", { name: "Next game" }));
+		expect(getByText("Game 2")).toBeTruthy();
+		expect(
+			getByRole("img", { name: "Series: Forge 0 to 1 Shoal, best of 5" }),
+		).toBeTruthy();
+		expect(order()).toEqual(["Forge", "Shoal"]);
+		expect(getByText("Forge").className).not.toMatch(/text-side-(blue|red)/);
+		expect(getByText("Shoal").className).not.toMatch(/text-side-(blue|red)/);
 
-	fireEvent.click(screen.getByRole("radio", { name: "Blue side" }));
-	fireEvent.click(screen.getByRole("button", { name: "Confirm choice" }));
-	fireEvent.click(await screen.findByRole("button", { name: "Go to draft" }));
-	await screen.findByRole("heading", { level: 1, name: "Draft" });
+		fireEvent.click(screen.getByRole("radio", { name: choice }));
+		fireEvent.click(screen.getByRole("button", { name: "Confirm choice" }));
+		fireEvent.click(await screen.findByRole("button", { name: "Go to draft" }));
+		await screen.findByRole("heading", { level: 1, name: "Draft" });
 
-	expect(
-		getByRole("img", { name: "Series: Forge 0, Shoal 1, best of 5" }),
-	).toBeTruthy();
-	expect(getByText("Forge").classList.contains("text-side-blue")).toBe(true);
-	expect(getByText("Shoal").classList.contains("text-side-red")).toBe(true);
-});
+		// Map 2's draft: same order, coloured by the side each team plays now.
+		expect(
+			getByRole("img", { name: "Series: Forge 0 to 1 Shoal, best of 5" }),
+		).toBeTruthy();
+		expect(order()).toEqual(["Forge", "Shoal"]);
+		expect(getByText("Forge").classList.contains(forgeColour)).toBe(true);
+		expect(getByText("Shoal").classList.contains(shoalColour)).toBe(true);
+	},
+);
 
 test("keeps both sides, the chooser and the winner for each map with fearless off", async () => {
 	const firstPicks: Record<number, string> = {};
@@ -625,7 +649,7 @@ test("fills the map winner's lane when the user's team is second in the series (
 	const { getByRole } = within(score);
 	// Shoal won game 1 on blue; Forge (red) has no win.
 	expect(
-		getByRole("img", { name: "Series: Shoal 1, Forge 0, best of 5" }),
+		getByRole("img", { name: "Series: Shoal 1 to 0 Forge, best of 5" }),
 	).toBeTruthy();
 	const won = (team: string) =>
 		[
