@@ -20,6 +20,7 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
+import { invades } from "./timeline-invades.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
 	digestPlayers,
@@ -391,6 +392,7 @@ export function proPlays(
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
 		sieges: sieges(games),
 		dives: dives(games),
+		invades: invades(games),
 	};
 }
 

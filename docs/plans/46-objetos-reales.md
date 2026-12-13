@@ -33,9 +33,9 @@ Ejemplo real: Aatrox jungla, `Guardian Angel;Sundered Sky;Spear of Shojin;Mercur
 
 ### Pipeline (`tools/data-pipeline`, issue A)
 
-- **Nombres a ids:** un nombre de Leaguepedia se resuelve al id de la Grieta (el menor id en tienda por debajo de 100.000; los duplicados de ARAM y Arena, 22xxxx y 77xxxx, no cuentan), sin distinguir mayúsculas ni el tipo de apóstrofo. Un nombre sin id se cuenta y se lista en la salida; nunca se inventa.
-- **Objeto terminado:** cuentan los objetos sin mejora (`to` vacío), las botas de nivel 2 o más y los de apoyo terminados; fuera componentes, consumibles, guardianes de visión y trinkets. Huecos vacíos ignorados.
-- **Categorías:** cada objeto lleva una o varias de las 9: `boots` (`Boots`), `crit` (`CriticalStrike`), `mage` (`SpellDamage`), `fighter` (`Damage` sin crítico), `tank` (vida y armadura o resistencia, sin daño), `armor` (`Armor`), `magicResist` (`SpellBlock`), `utility` (`Aura` o regeneración de maná sin daño, o de apoyo) y `antiHeal` (la descripción aplica Heridas graves). Lo que la regla no decide va en `item-manual.ts`, con fuente. Tabla de casos con objetos reales (Filo infinito: `crit`; Espino: `tank`, `armor`, `antiHeal`; Reloj de Zhonya: `mage`, `armor`).
+- **Nombres a ids:** un nombre de Leaguepedia se resuelve al id de la Grieta (el menor id en tienda por debajo de 100.000; si ninguno en tienda tiene ese nombre, el menor fuera de tienda, como los objetos transformados: Muramana; los duplicados de ARAM y Arena, 22xxxx y 77xxxx, no cuentan), sin distinguir mayúsculas ni el tipo de apóstrofo. Un nombre sin id se cuenta y se lista en la salida; nunca se inventa.
+- **Objeto terminado:** cuentan los objetos sin mejora (`to` vacío), las botas de nivel 2 o más y los de apoyo terminados; fuera componentes, consumibles, guardianes de visión, trinkets y objetos iniciales de línea o jungla. Huecos vacíos ignorados.
+- **Categorías:** cada objeto lleva una o varias de las 9: `boots` (`Boots`, y solo esa: un jugador no dibuja dos pares), `crit` (`CriticalStrike`), `mage` (`SpellDamage`), `fighter` (`Damage` sin crítico), `tank` (vida y armadura o resistencia, sin daño), `armor` (`Armor`), `magicResist` (`SpellBlock`), `utility` (`Aura`, regeneración de maná sin daño físico ni crítico, o de apoyo) y `antiHeal` (la descripción aplica Heridas graves). Lo que la regla no decide va en `item-manual.ts`, con fuente. Tabla de casos con objetos reales (Filo infinito: `crit`; Espino: `tank`, `armor`, `antiHeal`; Reloj de Zhonya: `mage`, `armor`).
 - **Builds:** con filas de fixture, cada lista de campeón y rol ordena por veces comprado (empate por id), solo con `minGames` partidas o más del campeón en ese rol y como mucho `maxItems` objetos. Las listas por tipo de campeón (con `championKind` del núcleo) y por rol agregan las mismas filas.
 - **Privacidad:** la consulta pide solo campeón, rol, hechizos y objetos: ninguna partida, equipo ni jugador llega a la caché ni al repo (como `summoners.json`).
 - **Tamaño:** el fichero publicado ocupa como máximo **64 KB**.
@@ -82,6 +82,7 @@ Nuevo `pnpm data:items` → `packages/core/content/real/item-builds.json`, valid
 
 - **Umbrales:** `minGames` 10 por campeón y rol; `maxItems` 12 por lista, y las listas de tipo y de rol con al menos 4 objetos por categoría si existen. `champions` lista todos los campeones reales con su tipo, para el respaldo de los que no tienen build.
 - Se ejecuta a mano, como `data:summoners`, tras `data:champions` (necesita el tipo de cada campeón).
+- **Tipo de campeón:** Node no puede cargar `championKind` del núcleo (importa sin extensión), así que el pipeline lo repite en `kindOf` y un test lo compara con el del núcleo para todos los campeones reales. Decisión del usuario del 13-12: se mantiene así, sin tocar `packages/core/match`.
 
 ### 3.2 Asignación a cada hueco (issue C)
 

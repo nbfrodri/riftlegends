@@ -128,6 +128,11 @@ export interface Calendar {
 	readonly gank: (state: MatchState) => Lane | "draw" | null;
 	readonly grub: (state: MatchState) => boolean;
 	readonly soloKill: number;
+	/**
+	 * First minute a lane duel can end in a kill: before it, the level-1 kills
+	 * are the invades' (plan 45, E5, user 13-12).
+	 */
+	readonly laneKillsFrom: number;
 	readonly grubSplit: number;
 	/** Whether a won lane takes plates of the loser's outer tower. */
 	readonly plates: boolean;
@@ -139,6 +144,8 @@ export interface Calendar {
 	readonly dives: boolean;
 	/** Share, per 10,000, of the hunts won by a laner that dives take (E4). */
 	readonly diveHunts: number;
+	/** Whether the game has invades before 14:00 (plan 45, E5). */
+	readonly invades: boolean;
 }
 
 const TODAY_LANES = new Set([3, 6, 9, 12]);
@@ -150,12 +157,14 @@ export const TODAY: Calendar = {
 	gank: (state) => (TODAY_GANKS.has(state.minute) ? "draw" : null),
 	grub: () => true,
 	soloKill: SOLO_KILL.today,
+	laneKillsFrom: 1,
 	grubSplit: GRUB_SPLIT.today,
 	plates: false,
 	hunts: false,
 	sieges: false,
 	dives: false,
 	diveHunts: 0,
+	invades: false,
 };
 
 /** The calendar of E1. */
@@ -167,10 +176,12 @@ export const VARIABLE: Calendar = {
 	gank: gankLane,
 	grub: grubContested,
 	soloKill: SOLO_KILL.variable,
+	laneKillsFrom: 3,
 	grubSplit: GRUB_SPLIT.variable,
 	plates: true,
 	hunts: true,
 	sieges: true,
 	dives: true,
 	diveHunts: DIVE_HUNTS,
+	invades: true,
 };

@@ -1,6 +1,7 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import type timelines from "../../content/real/timelines.json";
+import { divesOf, invadesOf } from "./variety-kills";
 
 // Measures of plan 45 (#1395, #1397): moments of kills, gank kills, plates,
 // sieges and grubs.
@@ -38,37 +39,6 @@ function moments(events: readonly MatchEvent[]) {
 		last = second;
 	}
 	return found;
-}
-
-/** Kinds whose kills can be under a tower: their `tier` says so (E4). */
-const UNDER_TOWER = new Set<MatchEvent["kind"]>([
-	"gank",
-	"lane",
-	"kill",
-	"fight",
-	"dive",
-]);
-
-/**
- * K68 of one game, as the pros count it: in a play under a tower, the deaths
- * of the tower's side are dive kills and the others', divers' deaths. The
- * tower is the side's that did not start the play (E4).
- */
-function divesOf(
-	events: readonly MatchEvent[],
-	sides: ReadonlyMap<string, Side>,
-) {
-	let diveKills = 0;
-	let diverDeaths = 0;
-	for (const e of events) {
-		if (e.tier === undefined || !UNDER_TOWER.has(e.kind)) continue;
-		const divers = e.initiator ?? e.side;
-		for (const k of e.kills) {
-			if (sides.get(k.victim) === divers) diverDeaths++;
-			else diveKills++;
-		}
-	}
-	return { diveKills, diverDeaths };
 }
 
 /**
@@ -119,6 +89,9 @@ export function varietyOf(
 			.filter((e) => e.kind === "gank")
 			.reduce((sum, e) => sum + e.kills.length, 0),
 		...divesOf(events, sides),
+		...invadesOf(events, sides),
+		/** Invades (E5). */
+		invades: events.filter((e) => e.kind === "invade").length,
 		/** Dives, and those the defender denied (E4). */
 		dives: events.filter((e) => e.kind === "dive").length,
 		divesDenied: events.filter(
@@ -171,6 +144,10 @@ const PRO_GAMES = Object.values(plays.games).reduce(
 	0,
 );
 const PRO_SIEGES = PRO_SIEGE_COUNT / PRO_GAMES;
+/** The pros' invades a game: lone kills in a jungle from 2:00 plus level-1 games. */
+const PRO_INVADES =
+	plays.invades.minutes.reduce((sum, n) => sum + n, 0) +
+	plays.invades.level1.games;
 const [proWon = 0, proTraded = 0, proLost = 0] = plays.dives.outcomes;
 const PRO_DIVES = (proWon + proTraded + proLost) / PRO_GAMES;
 const PRO_DENIED = ((proLost * 100) / (proWon + proTraded + proLost)).toFixed(
@@ -240,6 +217,24 @@ export function varietyLines(
 				sum((v) => v.dives),
 			)}`,
 			`${PRO_DIVES.toFixed(2)} / ${PRO_DENIED}`,
+		],
+		[
+			"K69 games with a death before 2:00 (level 1), %",
+			percent(
+				variety.filter((v) => v.deathsBefore2 > 0).length,
+				variety.length,
+			),
+			(pro.invades.level1.bp / 100).toFixed(1),
+		],
+		[
+			"K69 kills in the victim's own jungle before 14:00",
+			spread((v) => v.ownJungleKills),
+			proSpread(pro.invades.kills),
+		],
+		[
+			"E5 invades per game",
+			mean((v) => v.invades),
+			(PRO_INVADES / PRO_GAMES).toFixed(2),
 		],
 		[
 			"K66 plates per game",

@@ -449,6 +449,44 @@ Con 5,6 % la media del jungla del pool control salía de banda en 1.000 partidas
 
 Sin bajar la baja en solitario de la línea, los dives subían las muertes solitarias antes del 14:00 del pool real a 3,47 (banda hasta 3,4) y la mediana de la primera sangre al minuto 3 (banda desde 3,5). Con 11,5 % volvían a 3,21, pero la P10 de participación del top del pool de campeones reales salía de K6; con 13 % pasan las dos.
 
+**Invasiones (E5, #1399).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`invades`) publica las **bajas sueltas** (la única muerte de su momento) en la jungla de la víctima del 2:00 al 14:00, por minuto, con víctimas y autores por rol, y las **muertes a nivel 1** por rol.
+
+| Medida pro (1.721 partidas) | Valor |
+| --- | --- |
+| K69: bajas en la jungla de la víctima antes del 14:00 (cualquier jugada) | 0,77 por partida: 0,29 sueltas y 0,48 en momentos de 2 o más |
+| Bajas sueltas en la jungla de la víctima, del 2:00 al 14:00 | 489 (0,28 por partida). Víctimas: jungla 36 %, apoyo 30 %, mid 18 %, top 9 %, ADC 7 %. Autores: jungla 36 %, mid 27 %, ADC 20 %, top 10 %, apoyo 7 % |
+| Muertes a nivel 1 | 98 en 77 partidas (4,5 %): apoyo 31, ADC 23, mid 17, jungla 15, top 12; solo 18 en una jungla |
+| Muertes antes del 2:00 | 5,6 % de las partidas |
+| Peleas tempranas fuera de línea: dónde mueren | río 38 %, línea 22 %, jungla propia 18 %, jungla rival 12 %, foso 9 % |
+
+Antes de E5 la simulación ya daba 1,21 bajas en la jungla de la víctima antes del 14:00 (pool real), todas de peleas, porque las peleas tempranas iban siempre a un cuadrante de jungla o a un foso. También daba alguna muerte antes del 2:00 en el 14,2 % de las partidas, por los duelos de línea del minuto 2.
+
+Decisiones del usuario (13-12):
+
+- **K69 como en el pro (D1).** Cuenta las bajas de cualquier jugada en la jungla de la víctima antes del 14:00, como K68. Las peleas antes del 14:00 sacan su zona con la cuota pro de jungla (30,2 %, repartida entre los cuatro cuadrantes) y el resto va a los fosos, porque el mapa no tiene río. Desde el 14:00, las seis zonas siguen igual de probables.
+- **Nivel 1 = muertes antes del 2:00 (D2).** Los niveles de la simulación van por minuto, así que K69 mide las partidas con una muerte antes del 2:00. Los duelos de línea del minuto 2 ya no matan (la tirada se sigue haciendo, para no mover otras). Se descartó retrasar el primer tramo de línea al minuto 3, porque cambiaría el calendario de líneas y sus placas.
+- **Hechos `invade` solo con baja (D1, D3).** Bajas sueltas en la jungla rival del 2:00 al 14:00, a la tasa pro de cada minuto, y las de nivel 1 en los minutos 1 y 2 (en el 4,5 % de las partidas entre los dos), también en la jungla rival. El jungla invasor tiene que estar vivo.
+- **Presupuesto (D4).** Primero lo que libera D2. Con la baja en solitario de línea al 12 %, K24 del pool empaquetado sale de banda (0,89; mínimo 0,9), así que se queda en 13 %.
+- **Mid del pool control (13-12).** El P90 de su cuota de bajas da 6,56 pp en 4.000 partidas (límite 6,5): las invasiones dan al mid el 27 % de sus bajas, como en el pro, y todos los campeones del pool son carry. Pasa a fallo esperado hasta #1402 y el tope sube de 19 a 20; banda, límite, muestra y reparto no cambian.
+
+Diseño:
+
+- **Invasión** (flujo 44), cada minuto del 1 al 14. La probabilidad es la pro del minuto (por nivel 1: la mitad de las partidas pro con muerte a nivel 1 en el minuto 1 y el resto en el 2). Se mueve con las Escaramuzas de los dos junglas (50 por 10.000 por punto, centrado en 72, la media de los junglas titulares reales: 71,5) y con el ritmo del plan (±1.000), como los ganks (V19).
+- **Quién gana:** la disputa de jungla (el jungla, sus Escaramuzas y el ritmo temprano), más la Visión de cada equipo contra que le pillen en su jungla, con los mismos puntos que en las cazadas. Causas: `jungler`, `skirmishing`, `tempo`, `vision` y `numbers`, todas con sus textos de antes.
+- **Víctima** por las víctimas pro (las de nivel 1 en los minutos 1 y 2); **autor** por los autores pro por el factor propio de cada jugador, y **asistentes** con los conjuntos de las cazadas. Zona: el cuadrante de la jungla de la víctima (top arriba, ADC y apoyo abajo, el resto hacia el siguiente objetivo). Pesa 0,3 en las disputas decisivas.
+
+Medida local (semillas 0–999 por pool, `SIM_VERSION` 52 → 53):
+
+| Medida | E4 | E5 | Pro |
+| --- | --- | --- | --- |
+| K69 partidas con una muerte antes del 2:00 (real), % | 14,2 | 3,8 | 4,5 (banda ±2 pp) |
+| K69 bajas en la jungla de la víctima antes del 14:00 (real) | 1,21 | 0,84 | 0,77 (banda ±15 %) |
+| K63 muertes sueltas antes del 14:00 (real / real-champions / packaged / control) | 3,32 / 3,03 / 3,04 / 3,15 | 3,41 / 3,10 / 3,10 / 3,21 | 2,82 (techo 3,42) |
+| K62 momentos antes del 14:00 (ídem) | 4,73 / 4,43 / 4,39 / 4,52 | 4,84 / 4,52 / 4,47 / 4,58 | 4,25 (techo 5,0) |
+| K24 bajas sin asistencia de top o mid (ídem) | 1,09 / 1,08 / 1,07 / 1,21 | 0,98 / 0,97 / 0,96 / 1,09 | 1,19 (banda 0,9–1,5) |
+| K65 bajas de gank (real) | 1,92 | 1,92 | 1,90 |
+| K23 primera sangre, mediana / P90 (real) | 4 / 7 | 4 / 7 | 4,5 / 8,8 |
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
@@ -521,7 +559,7 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K66 | Placas por partida y por tramo de 5 minutos | 55,1 (44–69); por tramo de 5 min desde el 0: 0,8, 3,8, 7,7, 12,5, 10,4, 10,4, 6,4 y 3,1 (35 o más) | Media a ±5; P10 y P90 a ±6 | E1, E3 |
 | K67 | Larvas: todas para un equipo, repartidas y sin tomar | 75,6 %, 23,4 % y 1,0 %; 2,94 tomadas por partida | Cada reparto a ±5 pp | E1 |
 | K68 | Bajas en dive por partida y éxito del atacante | 3,04 (1–6), 1,61 antes del 14:00; 0,35 muertes del atacante; éxito 89,7 % | Media a ±15 %; éxito a ±8 pp | E4 |
-| K69 | Partidas con muerte a nivel 1; bajas en la jungla rival antes del 14:00 | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
+| K69 | Partidas con una muerte antes del 2:00 (nivel 1); bajas en la jungla de la víctima antes del 14:00, de cualquier jugada | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
 | K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus` y `herald`; mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
 
