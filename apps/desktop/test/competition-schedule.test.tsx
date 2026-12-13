@@ -101,14 +101,14 @@ describe("schedule (U4, #593)", () => {
 		await toSchedule(user);
 		// The exhibition seed is random: either team of a Bo1 can win it.
 		const [open] = within(cell(7) as HTMLElement).getAllByRole("button", {
-			name: /^Open series, .*: \w+ (1–0|0–1) \w+$/,
+			name: /^Open series, .*: \w+ (1 to 0|0 to 1) \w+$/,
 		});
 		if (!open) throw new Error("no played series");
 		const winner = within(open).getByText(/\w+/, { selector: "strong" });
 		const label = open.getAttribute("aria-label") ?? "";
 		expect(
-			label.includes(`${winner.textContent} 1–0`) ||
-				label.endsWith(`0–1 ${winner.textContent}`),
+			label.includes(`${winner.textContent} 1 to 0`) ||
+				label.endsWith(`0 to 1 ${winner.textContent}`),
 		).toBe(true);
 
 		await user.click(open);
@@ -235,7 +235,7 @@ describe("schedule (U4, #593)", () => {
 		);
 		await toSchedule(user);
 		const [open] = within(cell(7) as HTMLElement).getAllByRole("button", {
-			name: /^Open series, .*: \w+ (1–0|0–1) \w+$/,
+			name: /^Open series, .*: \w+ (1 to 0|0 to 1) \w+$/,
 		});
 		if (!open) throw new Error("no played series");
 		const winner =
