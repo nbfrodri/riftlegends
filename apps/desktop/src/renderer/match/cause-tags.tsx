@@ -7,6 +7,8 @@ import { SpellIcon } from "../assets/spell-icon";
 import { numbersSentence } from "./numbers-note";
 import { resourcesSentence } from "./resources-note";
 
+import type { TeamNames } from "./scoreboard";
+
 type Cause = MatchEvent["causes"][number];
 
 /** Causes that name a summoner spell (#374): the tag carries its icon (#875). */
@@ -126,9 +128,11 @@ function CauseDetails({
 export function CauseTags({
 	causes,
 	event,
+	names,
 }: {
 	causes: readonly Cause[];
 	event: Contest;
+	names: TeamNames;
 }) {
 	const { t, i18n } = useTranslation();
 	const [open, setOpen] = useState(false);
@@ -159,7 +163,7 @@ export function CauseTags({
 		.join(" ");
 	const contest = [
 		numbersSentence(event, t, list),
-		resourcesSentence(event, t, list),
+		resourcesSentence(event, names, t, list),
 	].filter((text): text is string => text !== null);
 	const details = <CauseDetails groups={groups} contest={contest} />;
 	return (
@@ -216,7 +220,7 @@ export function CauseTags({
 				)}
 			</div>
 			{open && (
-				<div id={id} data-cause-details className="mt-1 text-[13px]">
+				<div id={id} data-cause-details className="text-[13px]">
 					<CauseDetails
 						groups={groups}
 						contest={contest}

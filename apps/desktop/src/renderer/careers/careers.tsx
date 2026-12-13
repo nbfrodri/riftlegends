@@ -2,6 +2,7 @@ import {
 	type CareerBackup,
 	type CareerEntry,
 	CONTRACT_VERSION,
+	type CommandRequest,
 	type ContentSet,
 } from "@rift-legends/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import {
 	useCoreCommand,
 	useOpenSession,
 } from "../core";
+import { type CareerShown, useCareerEntry } from "./career-entry";
 
 // The careers saved on disk (plan 28): the list, opening, deleting,
 // restoring a copy of, exporting and importing one.
@@ -72,34 +74,95 @@ export function useCareerList() {
 export const canOpen = (career: CareerEntry) =>
 	career.status === "ok" || career.status === "upgrade";
 
+/** What the loading screen shows of a career of the list (#1490). */
+const shownOf = (career: CareerEntry, teamName?: string): CareerShown =>
+	career.status === "damaged"
+		? {}
+		: {
+				name: career.name,
+				team: career.team,
+				teamName,
+				gameDate: career.gameDate,
+				updating: career.status === "upgrade",
+			};
+
+/** A career to open: its id, and what the screen already knows of it. */
+export interface CareerToOpen {
+	id: string;
+	/** Read from the list when missing, as after importing or restoring. */
+	shown?: CareerShown;
+}
+
 /**
  * Opens a career in a session of its own with `career.load` and goes to its
- * home, which takes over that session (L3). A refusal stays on the screen.
+ * home, which takes over that session (L3). The loading screen covers it
+ * until the home is ready (#1490). A refusal stays on the screen.
  */
 export function useOpenCareer() {
+	const careers = useCareersApi();
+	const enter = useEnterCareer();
+	const client = useQueryClient();
+	return useMutation<void, CoreRequestError, CareerToOpen>({
+		mutationFn: ({ id, shown }) =>
+			enter(
+				(sessionId) => ({
+					v: CONTRACT_VERSION,
+					kind: "career.load",
+					sessionId,
+					expectedPosition: 0,
+					payload: { id },
+				}),
+				shown ??
+					(async () => {
+						const listed = await careers.list();
+						const career = listed.ok
+							? listed.careers.find((entry) => entry.id === id)
+							: undefined;
+						return career ? shownOf(career) : {};
+					}),
+			),
+		// Opening stamps the career as the last opened one.
+		onSettled: () => client.invalidateQueries({ queryKey: careersKey }),
+	});
+}
+
+/** «Abrir» or «Continuar» on a career of the list. */
+export const openListed = (career: CareerEntry, teamName?: string) => ({
+	id: career.id,
+	shown: shownOf(career, teamName),
+});
+
+/**
+ * Sends the command that loads or creates a career in a session of its own,
+ * behind the loading screen, and goes to its home. The screen shows what is
+ * known at once and, if `shown` reads it, the rest when it arrives. A refusal
+ * takes the screen away and throws.
+ */
+function useEnterCareer() {
 	const openSession = useOpenSession("career");
 	const command = useCoreCommand("career");
 	const navigate = useNavigate();
 	const client = useQueryClient();
-	return useMutation<void, CoreRequestError, string>({
-		mutationFn: async (id) => {
+	const entry = useCareerEntry();
+	return async (
+		start: (sessionId: number) => CommandRequest<"career">,
+		shown: CareerShown | (() => Promise<CareerShown>),
+	) => {
+		entry.show(typeof shown === "function" ? {} : shown);
+		try {
+			if (typeof shown === "function") entry.show(await shown());
 			const sessionId = await openSession();
-			const { position } = await command.mutateAsync({
-				v: CONTRACT_VERSION,
-				kind: "career.load",
-				sessionId,
-				expectedPosition: 0,
-				payload: { id },
-			});
+			const { position } = await command.mutateAsync(start(sessionId));
 			client.setQueryData<SeasonHandle>(seasonKey(sessionId), {
 				sessionId,
 				position: { current: position },
 			});
 			await navigate({ to: "/carrera", search: { session: sessionId } });
-		},
-		// Opening stamps the career as the last opened one.
-		onSettled: () => client.invalidateQueries({ queryKey: careersKey }),
-	});
+		} catch (error) {
+			entry.hide();
+			throw error;
+		}
+	};
 }
 
 /** What «Nueva carrera» asks for (N1). */
@@ -112,29 +175,29 @@ export interface NewCareer {
 
 /**
  * Creates a career in a session of its own and goes to its home, which takes
- * over that session (N1). A refusal stays on the screen.
+ * over that session (N1), behind the loading screen with what the form knows
+ * (#1490). A refusal stays on the screen.
  */
 export function useCreateCareer() {
-	const openSession = useOpenSession("career");
-	const command = useCoreCommand("career");
-	const navigate = useNavigate();
+	const enter = useEnterCareer();
 	const client = useQueryClient();
-	return useMutation<void, CoreRequestError, NewCareer>({
-		mutationFn: async (career) => {
-			const sessionId = await openSession();
+	return useMutation<
+		void,
+		CoreRequestError,
+		NewCareer & { shown: CareerShown }
+	>({
+		mutationFn: ({ shown, ...career }) => {
 			const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
-			const { position } = await command.mutateAsync({
-				v: CONTRACT_VERSION,
-				kind: "career.create",
-				sessionId,
-				expectedPosition: 0,
-				payload: { ...career, seed },
-			});
-			client.setQueryData<SeasonHandle>(seasonKey(sessionId), {
-				sessionId,
-				position: { current: position },
-			});
-			await navigate({ to: "/carrera", search: { session: sessionId } });
+			return enter(
+				(sessionId) => ({
+					v: CONTRACT_VERSION,
+					kind: "career.create",
+					sessionId,
+					expectedPosition: 0,
+					payload: { ...career, seed },
+				}),
+				shown,
+			);
 		},
 		// Only the list: the screen's own session stays open.
 		onSuccess: () =>
@@ -189,14 +252,18 @@ export function useExportCareer() {
 	});
 }
 
-/** Main's open dialog, then the chosen file as a new career (X2). */
+/**
+ * Main's open dialog, then the chosen file as a new career (X2). Answers its
+ * id, which «Cargar» opens (#1490), or nothing if the dialog was cancelled.
+ */
 export function useImportCareer() {
 	const careers = useCareersApi();
 	const client = useQueryClient();
-	return useMutation<void, CoreRequestError>({
+	return useMutation<string | undefined, CoreRequestError>({
 		mutationFn: async () => {
 			const result = await careers.import();
 			if (!result.ok) throw new CoreRequestError(result.error);
+			return result.canceled ? undefined : result.id;
 		},
 		// Only the list: the team names keep their session.
 		onSuccess: () =>

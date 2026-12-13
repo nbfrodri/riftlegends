@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type RefObject, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { LeagueLogo } from "../assets/league-logo";
@@ -19,14 +19,16 @@ import {
 } from "../competition/names";
 import {
 	type SeasonOverview,
+	useContentDatabase,
 	useSeasonOverview,
 	useTeamNames,
 } from "../competition/season";
 import { TeamSeriesList } from "../competition/team/team-series";
 import { whereText } from "../competition/team/team-text";
 import { CoreErrorMessage, useCoreQuery } from "../core";
-import { SeriesContentProvider } from "../draft/session";
+import { SeriesContentProvider, useSeriesContentError } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
+import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
@@ -63,17 +65,24 @@ const box = "bg-panel p-[clamp(12px,1.8vh,18px)]";
 export function CareerHome() {
 	const { t } = useTranslation();
 	const session = useCareerSession()?.session;
+	const heading = useRef<HTMLHeadingElement>(null);
+	// The content's error shows instead of the home (#1490).
+	useCareerEntered(!!useSeriesContentError(session ?? 0));
 	return (
 		<section className={page}>
 			<div className="flex items-start justify-between gap-4">
-				<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
+				<h1
+					ref={heading}
+					tabIndex={-1}
+					className="outline-none font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading"
+				>
 					{t("shell.nav.home")}
 				</h1>
 				{session !== undefined && <CopyFailedNotice session={session} />}
 			</div>
 			{session !== undefined && (
 				<SeriesContentProvider sessionId={session}>
-					<Home session={session} />
+					<Home session={session} heading={heading} />
 				</SeriesContentProvider>
 			)}
 		</section>
@@ -83,11 +92,18 @@ export function CareerHome() {
 type Objective = CareerOverview["objectives"][number];
 type Where = (series: { competition: string; stage: string }) => string;
 
-function Home({ session }: { session: number }) {
+function Home({
+	session,
+	heading,
+}: {
+	session: number;
+	heading: RefObject<HTMLHeadingElement | null>;
+}) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const overview = useSeasonOverview(session);
 	const teamName = useTeamNames(session);
+	const names = useContentDatabase(session);
 	const career = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -97,10 +113,16 @@ function Home({ session }: { session: number }) {
 		},
 		{ affectedBy: careerFact },
 	);
-	const error = career.error ?? overview.error;
-	if (error) return <CoreErrorMessage error={error} />;
 	const season = overview.data;
 	const home = career.data;
+	const standings = useHomeStandings(session, home ?? undefined, season);
+	const error = career.error ?? overview.error;
+	// Everything the home paints has arrived: the loading screen goes (#1490).
+	useCareerEntered(
+		!!error || (!!season && !!home && !names.isPending && !standings.isPending),
+		heading,
+	);
+	if (error) return <CoreErrorMessage error={error} />;
 	if (!season || !home) return null;
 	const where: Where = (series) => whereText(t, season, series);
 	const openTeam = (team: string) =>
@@ -136,7 +158,7 @@ function Home({ session }: { session: number }) {
 				</Panel>
 			)}
 			<Standings
-				session={session}
+				standings={standings}
 				home={home}
 				season={season}
 				teamName={teamName}
@@ -378,21 +400,16 @@ function around(standings: StandingsView, team: string) {
 }
 
 /** The standings of the team's stage, cut around its place (I1). */
-function Standings({
-	session,
-	home,
-	season,
-	teamName,
-	onOpen,
-}: {
-	session: number;
-	home: CareerOverview;
-	season: SeasonOverview;
-	teamName: (id: string) => string;
-	onOpen: (team: string) => void;
-}) {
-	const { t } = useTranslation();
-	const stage = tableStage(home, season);
+/**
+ * The standings of the team's stage, if it plays one as a table. Pending
+ * only while a table it has is on its way.
+ */
+function useHomeStandings(
+	session: number,
+	home: CareerOverview | undefined,
+	season: SeasonOverview | undefined,
+) {
+	const stage = home && season ? tableStage(home, season) : undefined;
 	const standings = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -405,6 +422,28 @@ function Standings({
 		},
 		{ affectedBy: careerFact, enabled: stage !== undefined },
 	);
+	return {
+		data: standings.data,
+		error: standings.error,
+		isPending: stage !== undefined && standings.isPending,
+	};
+}
+
+function Standings({
+	standings,
+	home,
+	season,
+	teamName,
+	onOpen,
+}: {
+	standings: ReturnType<typeof useHomeStandings>;
+	home: CareerOverview;
+	season: SeasonOverview;
+	teamName: (id: string) => string;
+	onOpen: (team: string) => void;
+}) {
+	const { t } = useTranslation();
+	const stage = tableStage(home, season);
 	const rows = standings.data ? around(standings.data, home.team) : [];
 	const empty = !stage || standings.data !== undefined;
 	return (

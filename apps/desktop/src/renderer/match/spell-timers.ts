@@ -1,14 +1,15 @@
 import type { MapSnapshot, MatchView, Spell } from "@rift-legends/contracts";
 
 /** A summoner spell and the seconds until it is ready; undefined while ready. */
-export interface SpellTimer {
+export interface SpellTimer extends UltTimer {
 	id: Spell;
-	readyIn?: number;
 }
 
 /** A player's ultimate and the seconds until it is ready; empty while ready (#1183). */
 export interface UltTimer {
 	readyIn?: number;
+	/** Remaining share of the cooldown, when its cast is recorded. */
+	fraction?: number;
 }
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
@@ -28,10 +29,10 @@ export function spellTimers(
 		if (!line.spells) return;
 		timers.set(
 			line.player,
-			line.spells.map(({ id, readyAt }) => {
-				const back = readyAfterEvents(readyAt, i, id, facts, second);
-				return back > second ? { id, readyIn: back - second } : { id };
-			}),
+			line.spells.map(({ id, readyAt }) => ({
+				id,
+				...readyAfterEvents(readyAt, i, id, facts, second),
+			})),
 		);
 	});
 	return timers;
@@ -46,29 +47,44 @@ export function ultTimers(
 	const timers = new Map<string, UltTimer>();
 	snapshot.players.forEach((line, i) => {
 		if (line.ultReadyAt === undefined) return;
-		const back = readyAfterEvents(line.ultReadyAt, i, "ult", facts, second);
-		timers.set(line.player, back > second ? { readyIn: back - second } : {});
+		timers.set(
+			line.player,
+			readyAfterEvents(line.ultReadyAt, i, "ult", facts, second),
+		);
 	});
 	return timers;
 }
 
-/** The second a resource is ready, counting what its player spent up to `second`. */
+/** Match the snapshot's deadline to its cast, including later uses during playback. */
 function readyAfterEvents(
 	readyAt: number,
 	index: number,
 	resource: string,
 	facts: MatchView["facts"],
 	second: number,
-) {
+): UltTimer {
 	const side = index < roles.length ? "blue" : "red";
 	const role = roles[index % roles.length];
 	let back = readyAt;
+	let castAt: number | undefined;
 	for (const fact of facts) {
 		if (fact.type !== "match.event" || !fact.spent) continue;
-		if ((fact.minute - 1) * 60 + fact.second > second) continue;
-		for (const spent of fact.spent[side])
-			if (spent.role === role && spent.resource === resource)
-				back = Math.max(back, spent.readyAt);
+		const at = (fact.minute - 1) * 60 + fact.second;
+		if (at > second) continue;
+		for (const spent of fact.spent[side]) {
+			if (
+				spent.role !== role ||
+				spent.resource !== resource ||
+				spent.readyAt < back
+			)
+				continue;
+			back = spent.readyAt;
+			castAt = at;
+		}
 	}
-	return back;
+	if (back <= second) return {};
+	const readyIn = back - second;
+	return castAt === undefined
+		? { readyIn }
+		: { readyIn, fraction: readyIn / (back - castAt) };
 }
