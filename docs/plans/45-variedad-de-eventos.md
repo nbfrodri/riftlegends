@@ -467,6 +467,7 @@ Decisiones del usuario (13-12):
 - **Nivel 1 = muertes antes del 2:00 (D2).** Los niveles de la simulación van por minuto, así que K69 mide las partidas con una muerte antes del 2:00. Los duelos de línea del minuto 2 ya no matan (la tirada se sigue haciendo, para no mover otras). Se descartó retrasar el primer tramo de línea al minuto 3, porque cambiaría el calendario de líneas y sus placas.
 - **Hechos `invade` solo con baja (D1, D3).** Bajas sueltas en la jungla rival del 2:00 al 14:00, a la tasa pro de cada minuto, y las de nivel 1 en los minutos 1 y 2 (en el 4,5 % de las partidas entre los dos), también en la jungla rival. El jungla invasor tiene que estar vivo.
 - **Presupuesto (D4).** Primero lo que libera D2. Con la baja en solitario de línea al 12 %, K24 del pool empaquetado sale de banda (0,89; mínimo 0,9), así que se queda en 13 %.
+- **Mid del pool control (13-12).** El P90 de su cuota de bajas da 6,56 pp en 4.000 partidas (límite 6,5): las invasiones dan al mid el 27 % de sus bajas, como en el pro, y todos los campeones del pool son carry. Pasa a fallo esperado hasta #1402 y el tope sube de 19 a 20; banda, límite, muestra y reparto no cambian.
 
 Diseño:
 

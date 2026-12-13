@@ -1216,7 +1216,11 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							carryTop ? "misses" : "holds",
+							// Since #1399 the control mid's kill share P90 misses on the
+							// 4,000 games too (6.56): the invades give the mid 27 % of
+							// their kills, the pros' split, and every champion of the pool
+							// is a carry. Until #1402 (user, 13-12).
+							carryTop ? "misses" : midP90 ? "misses" : "holds",
 						);
 					}
 				}
