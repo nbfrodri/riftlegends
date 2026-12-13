@@ -90,6 +90,19 @@ describe("listing the careers through the host (L1)", () => {
 			expect(rows).not.toContain("ironman");
 		}
 	});
+
+	it.each([
+		[false, false],
+		[true, true],
+	])("reopens a career created with sacking %s with the board meter %s (plan 28, J7)", (sacking, meter) => {
+		const first = host();
+		const id = careerId(client(first).send("career.create", { ...forge, sacking }));
+		first.close();
+		const reopened = client(host());
+		reopened.send("career.load", { id });
+		const overview = reopened.query("career.overview", {}) as object;
+		expect("board" in overview).toBe(meter);
+	});
 });
 
 describe("deleting a career through the host (B6)", () => {
