@@ -57,6 +57,8 @@ const slow: Record<string, string[]> = {
 		// idle, past 5 s with the CPU busy (E3, #1397).
 		"packages/core/match/siege.test.ts",
 		"packages/core/match/plates.test.ts",
+		// 140 whole games and 4,000 dive contests (plan 45, E4).
+		"packages/core/match/dive.test.ts",
 		// Lane contests over 4,000 seeds per kind; 40 seeded games for the
 		// respawn timers; 150 seeds of lane contests; hundreds of property runs
 		// and 40 seeds of fights. Past 5 s with the CPU busy (#1304).

@@ -3,10 +3,10 @@ import timelines from "../../content/real/timelines.json";
 import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
 
-// K62–K67 of `calibration.test.ts` (plan 45, #1395 and #1396) as report rows
-// (#1373): each value within its tolerance of the pro one. Gank kills and
-// plates only on the real pool, as in the tests; since E3 (#1397) K66 judges
-// the plates per game and keeps the E1 guard on those before 15:00.
+// K62–K68 of `calibration.test.ts` (plan 45, #1395 to #1398) as report rows
+// (#1373): each value within its tolerance of the pro one. Gank kills, plates
+// and dives only on the real pool, as in the tests; since E3 (#1397) K66
+// judges the plates per game and keeps the E1 guard on those before 15:00.
 
 type Variety = Game["variety"];
 
@@ -43,7 +43,7 @@ function spreadRows(
 	];
 }
 
-/** The K62–K67 rows of a pool's games (#1373). */
+/** The K62–K68 rows of a pool's games (#1373). */
 export function varietyBandRows(
 	pool: string,
 	games: readonly Game[],
@@ -51,6 +51,7 @@ export function varietyBandRows(
 	const pro = timelines.variety;
 	const variety = games.map((g) => g.variety);
 	const values = (value: (v: Variety) => number) => variety.map(value);
+	const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 	const hunted = variety.flatMap((v) => v.hunted);
 	const hunts = Object.values(pro.single.from14Roles).reduce(
 		(a, b) => a + b,
@@ -112,6 +113,19 @@ export function varietyBandRows(
 						),
 						before15,
 						5,
+					),
+					around(
+						"K68 dive kills per game, mean",
+						mean(values((v) => v.diveKills)),
+						pro.dives.kills.per100 / 100,
+						(pro.dives.kills.per100 / 100) * 0.15,
+					),
+					around(
+						"K68 dive success, %",
+						(sum(values((v) => v.diveKills)) * 100) /
+							sum(values((v) => v.diveKills + v.diverDeaths)),
+						pro.dives.successBp / 100,
+						8,
 					),
 					...spreadRows(
 						"K66 plates per game",
