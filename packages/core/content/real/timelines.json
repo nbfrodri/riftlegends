@@ -816,5 +816,67 @@
 				}
 			]
 		}
+	},
+	"roles": {
+		"top": {
+			"games": 3406,
+			"wardsPlacedBp": 3288,
+			"wardsClearedBp": 1364,
+			"controlWardsBp": 1054,
+			"gd15": {
+				"games": 3406,
+				"p10": -1133,
+				"p50": -1,
+				"p90": 1133
+			}
+		},
+		"jungle": {
+			"games": 3406,
+			"wardsPlacedBp": 2027,
+			"wardsClearedBp": 2159,
+			"controlWardsBp": 1435,
+			"gd15": {
+				"games": 3406,
+				"p10": -964,
+				"p50": -1,
+				"p90": 964
+			}
+		},
+		"mid": {
+			"games": 3406,
+			"wardsPlacedBp": 3233,
+			"wardsClearedBp": 1808,
+			"controlWardsBp": 1261,
+			"gd15": {
+				"games": 3406,
+				"p10": -1024,
+				"p50": 0,
+				"p90": 1024
+			}
+		},
+		"bot": {
+			"games": 3406,
+			"wardsPlacedBp": 3362,
+			"wardsClearedBp": 2486,
+			"controlWardsBp": 1006,
+			"gd15": {
+				"games": 3406,
+				"p10": -1309,
+				"p50": 0,
+				"p90": 1309
+			}
+		},
+		"support": {
+			"games": 3406,
+			"wardsPlacedBp": 4744,
+			"wardsClearedBp": 1142,
+			"controlWardsBp": 1173,
+			"gd15": {
+				"games": 3406,
+				"p10": -552,
+				"p50": 0,
+				"p90": 552
+			}
+		}
 	}
 }

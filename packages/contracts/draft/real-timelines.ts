@@ -143,12 +143,17 @@ const roleReference = z.strictObject({
 	wardsPlacedBp: count,
 	wardsClearedBp: count,
 	controlWardsBp: count,
-	gd15: z.strictObject({
-		games: count,
-		p10: z.number().int(),
-		p50: z.number().int(),
-		p90: z.number().int(),
-	}),
+	gd15: z
+		.strictObject({
+			games: count,
+			p10: z.number().int(),
+			p50: z.number().int(),
+			p90: z.number().int(),
+		})
+		.refine(
+			({ p10, p50, p90 }) => p10 <= p50 && p50 <= p90,
+			"GD@15 percentiles must satisfy p10 <= p50 <= p90",
+		),
 });
 
 /**
@@ -308,15 +313,13 @@ export const realTimelinesSchema = z
 		/**
 		 * Per role (plan 42, D10): the pro ward split that estimates the wards
 		 * of a simulated game from its vision, and the GD@15 spread for #1301.
-		 * Optional until the next `pnpm data:timelines` run publishes it.
 		 */
-		roles: z
-			.strictObject(
-				Object.fromEntries(
-					ROLES.map((role) => [role, roleReference]),
-				) as Record<(typeof ROLES)[number], typeof roleReference>,
-			)
-			.optional(),
+		roles: z.strictObject(
+			Object.fromEntries(ROLES.map((role) => [role, roleReference])) as Record<
+				(typeof ROLES)[number],
+				typeof roleReference
+			>,
+		),
 		/**
 		 * Kinds of play per game (plan 45, #1394): only aggregates, no game.
 		 * Kill moments are deaths at most 15 s apart (K20's fight); a pick is a
