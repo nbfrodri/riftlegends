@@ -65,7 +65,7 @@ function baseChance(minute: number) {
 }
 
 /** The chance, per 10,000, of an invade in the current minute. */
-export function invadeChance(state: MatchState) {
+function invadeChance(state: MatchState) {
 	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
 	const chance = idiv(
 		baseChance(state.minute) * (scale < 0 ? 0 : scale),
