@@ -80,7 +80,7 @@ describe("season overview (U1)", () => {
 		const live = card("Rift League") as HTMLElement;
 		expect(within(live).getByText("Leader")).toBeTruthy();
 		expect(within(live).getByText("Regular")).toBeTruthy();
-		expect(within(live).getByText(/^1-0$/)).toBeTruthy();
+		expect(within(live).getByText(/^1 – 0$/)).toBeTruthy();
 		expect(within(live).getByText(/Next day: \d+/)).toBeTruthy();
 		expect(days(api)).toBe(1);
 

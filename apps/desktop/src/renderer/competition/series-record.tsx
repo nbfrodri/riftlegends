@@ -4,6 +4,7 @@ import { ResultCrest } from "../draft/result-crest";
 import { Victory } from "../draft/result-game";
 import { Mvp } from "../draft/result-series";
 import { teamName, useSeriesOptions } from "../draft/session";
+import { inSeriesOrder, scoreText } from "../series-order";
 
 /**
  * A played series whose maps cannot be replayed (#1302): an AI series played
@@ -13,16 +14,21 @@ import { teamName, useSeriesOptions } from "../draft/session";
 export function SeriesRecord({
 	slot,
 	summary,
+	mine,
 }: {
 	slot: ScheduleView[number];
 	summary: SeriesSummary;
+	/** The user's team, on the left (#1499). */
+	mine: string | undefined;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const [a, b] = slot.teams;
-	const { winner, score } = slot;
+	const { winner } = slot;
 	const reason = <p className="text-muted">{t("errors.replay-unavailable")}</p>;
-	if (!a || !b || !winner || !score) return reason;
+	if (!slot.score) return reason;
+	const [a, b] = inSeriesOrder(slot.teams, slot.teams, mine);
+	const score = inSeriesOrder(slot.score, slot.teams, mine);
+	if (!a || !b || !winner) return reason;
 	// Without its maps there are no sides: the first team on the left, in blue.
 	const sideOf = (team: string) => (team === a ? "blue" : "red");
 	return (
@@ -46,7 +52,7 @@ export function SeriesRecord({
 				>
 					<ResultCrest team={a} className="h-8 w-10" />
 					<strong className="whitespace-nowrap font-display text-[28px] tabular-nums">
-						{score[0]} – {score[1]}
+						{scoreText(score[0], score[1])}
 					</strong>
 					<ResultCrest team={b} className="h-8 w-10" />
 				</span>

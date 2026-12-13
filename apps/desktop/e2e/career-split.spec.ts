@@ -162,6 +162,7 @@ test("X2: a split played, closed and opened again shows the same standings and c
 		await page.setViewportSize(SIZE);
 		await pinCareerSeed(app, SEED);
 		await careerTile(page).getByRole("button", { name: "Nueva" }).click();
+		await page.getByRole("button", { name: "Siguiente" }).click();
 		await page.getByRole("textbox", { name: "Nombre" }).fill("Split");
 		await button(page, "Empezar").click();
 		await expect(heading(page, "Inicio")).toBeVisible();

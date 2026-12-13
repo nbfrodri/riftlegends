@@ -295,7 +295,7 @@ export function proStatRows(
 export function roleReference(
 	timelines: readonly TimelineGame[],
 	snapshots: readonly RealSnapshot[],
-): NonNullable<RealTimelines["roles"]> {
+): RealTimelines["roles"] {
 	const games = new Map(
 		snapshots.flatMap((snapshot) =>
 			snapshot.games.map((game) => [game.id, game] as const),
@@ -325,10 +325,11 @@ export function roleReference(
 				const line = game.lines.find(
 					(candidate) => candidate.team === team && candidate.role === role,
 				);
-				if (line?.visionScore === undefined) continue;
+				const wardCounts = wards[pid - 1];
+				if (line?.visionScore === undefined || !wardCounts) continue;
 				entry.games++;
 				entry.vision += line.visionScore;
-				wards[pid - 1]?.forEach((count, kind) => {
+				wardCounts.forEach((count, kind) => {
 					entry.wards[kind] = (entry.wards[kind] ?? 0) + count;
 				});
 			}
@@ -351,7 +352,7 @@ export function roleReference(
 				},
 			];
 		}),
-	) as NonNullable<RealTimelines["roles"]>;
+	) as RealTimelines["roles"];
 }
 
 export interface StatProvenance {

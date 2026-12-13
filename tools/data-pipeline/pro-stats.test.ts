@@ -1,17 +1,118 @@
+import { readFile } from "node:fs/promises";
 import { statSums, teamStatSums } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
 import { emptyDigest } from "./digest.fixtures.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
 import {
+	type PlayerStatRow,
 	proStatRows,
 	roleReference,
 	type StatProvenance,
 	serializeProStats,
+	type TeamStatRow,
 } from "./pro-stats.ts";
+import { leagues } from "./scope.ts";
 import { emptyPlayers, type Mark } from "./timeline-players.ts";
 import type { GameDigest, Kill, TimelineGame } from "./timelines.ts";
 
 // D6 to D10 of plan 42: last season's player and team stats.
+
+type PlayerStatFile = { provenance: StatProvenance; players: PlayerStatRow[] };
+type TeamStatFile = { provenance: StatProvenance; teams: TeamStatRow[] };
+
+async function readPublishedStats() {
+	const directory = new URL(
+		"../../packages/core/content/real/",
+		import.meta.url,
+	);
+	const read = async (name: string) =>
+		JSON.parse(await readFile(new URL(name, directory), "utf8"));
+	const playerFile: PlayerStatFile = await read("player-stats.json");
+	const teamFile: TeamStatFile = await read("team-stats.json");
+	const { provenance } = await read("timelines.json");
+	return { playerFile, teamFile, season: provenance.season };
+}
+
+function assertPublishedStats({
+	playerFile,
+	teamFile,
+	season,
+}: Awaited<ReturnType<typeof readPublishedStats>>) {
+	expect(Object.keys(playerFile).sort()).toEqual(["players", "provenance"]);
+	expect(Object.keys(teamFile).sort()).toEqual(["provenance", "teams"]);
+	for (const file of [playerFile, teamFile])
+		expect(file.provenance).toMatchObject({
+			season,
+			source: "Leaguepedia",
+			licence: "CC BY-SA 3.0",
+		});
+	const leagueIds = new Set(leagues.map(({ id }) => id));
+	const { players } = playerFile;
+	const { teams } = teamFile;
+	expect(new Set(players.map(({ league }) => league))).toEqual(leagueIds);
+	expect(new Set(teams.map(({ league }) => league))).toEqual(leagueIds);
+	expect(
+		new Set(
+			players.map(({ league, player, role }) => `${league}/${player}/${role}`),
+		).size,
+	).toBe(players.length);
+	expect(
+		new Set(teams.map(({ league, team }) => `${league}/${team}`)).size,
+	).toBe(teams.length);
+	for (const { league, player, role, ...sums } of players) {
+		expect(statSums.parse(sums).games).toBeGreaterThan(0);
+		if (league === "LPL") {
+			expect(sums.csGames).toBeGreaterThan(0);
+			expect(sums.detailedGames).toBe(0);
+			expect(sums.wardGames).toBe(0);
+		}
+	}
+	for (const { league, team, ...sums } of teams) {
+		expect(teamStatSums.parse(sums).games).toBeGreaterThan(0);
+		if (league === "LPL") {
+			expect(sums.dragonGames).toBe(sums.games);
+			expect(sums.detailedGames).toBe(0);
+		}
+	}
+}
+
+test("the published season files contain only aggregate rows for all six leagues (D6–D9)", async () => {
+	assertPublishedStats(await readPublishedStats());
+});
+
+test("D8: the player stats guard rejects extra keys in rows and at the root", async () => {
+	const stats = await readPublishedStats();
+	const { playerFile } = stats;
+	const perGame = [{ id: "LCK-1" }];
+	const players = playerFile.players.map((row) => ({ ...row, perGame }));
+	expect(() =>
+		assertPublishedStats({
+			...stats,
+			playerFile: { ...playerFile, players },
+		}),
+	).toThrow();
+	const withExtraRootKey = { ...playerFile, perGame };
+	expect(() =>
+		assertPublishedStats({ ...stats, playerFile: withExtraRootKey }),
+	).toThrow();
+});
+
+test("D8: the team stats guard rejects extra keys in rows and at the root", async () => {
+	const stats = await readPublishedStats();
+	const { teamFile } = stats;
+	const perGame = [{ id: "LCK-1" }];
+	const teams = teamFile.teams.map((row) => ({ ...row, perGame }));
+	expect(() =>
+		assertPublishedStats({
+			...stats,
+			teamFile: { ...teamFile, teams },
+		}),
+	).toThrow();
+	const withExtraRootKey = { ...teamFile, perGame };
+	expect(() =>
+		assertPublishedStats({ ...stats, teamFile: withExtraRootKey }),
+	).toThrow();
+});
 
 const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 /** Alpha (blue) and Beta (red), one player per role; Alpha's mid kills more. */
@@ -332,6 +433,29 @@ test("D10: the pro ward split per vision point and the GD@15 spread, per role", 
 	});
 	expect(reference.top.wardsPlacedBp).toBe(0);
 	expect(reference.top.gd15).toEqual({ games: 2, p10: 0, p50: 0, p90: 0 });
+});
+
+test("D10: ward rates only use vision from players with ward counts", () => {
+	const partialWards: GameDigest = {
+		...timelineDigest,
+		players: {
+			...timelineDigest.players,
+			// Blue's mid has ward counts, while red's mid (participant 8) does not.
+			wards: timelineDigest.players.wards.slice(0, 7),
+		},
+	};
+	const reference = roleReference(
+		[{ id: "LCK-1", league: "LCK", digest: partialWards }],
+		[lck],
+	);
+	expect(reference.mid).toMatchObject({
+		games: 1,
+		wardsPlacedBp: 5000,
+		wardsClearedBp: 2000,
+		controlWardsBp: 1000,
+	});
+	// Both tops have a recorded zero, which still counts as a sample.
+	expect(reference.top.games).toBe(2);
 });
 
 // Review of #1344.

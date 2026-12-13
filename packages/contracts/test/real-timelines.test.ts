@@ -3,6 +3,14 @@ import { realTimelinesSchema } from "../draft/real-timelines";
 
 const band = { taken: 4, more: 2, fewer: 1, moreBp: 5000, fewerBp: 2500 };
 const perGame = { games: 3, per100: 133, p10: 0, p50: 1, p90: 3 };
+const role = {
+	games: 40,
+	wardsPlacedBp: 4_200,
+	wardsClearedBp: 1_100,
+	controlWardsBp: 900,
+	gd15: { games: 40, p10: -1_800, p50: 0, p90: 1_800 },
+};
+const roles = { top: role, jungle: role, mid: role, bot: role, support: role };
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -199,26 +207,16 @@ const file = {
 		bot: [10, 20],
 		support: [10, 20],
 	},
+	roles,
 };
-
-const role = {
-	games: 40,
-	wardsPlacedBp: 4_200,
-	wardsClearedBp: 1_100,
-	controlWardsBp: 900,
-	gd15: { games: 40, p10: -1_800, p50: 0, p90: 1_800 },
-};
-const roles = { top: role, jungle: role, mid: role, bot: role, support: role };
 
 describe("realTimelinesSchema", () => {
 	it("accepts aggregates", () => {
 		expect(realTimelinesSchema.parse(file)).toEqual(file);
 	});
-	it("accepts the ward split and GD@15 spread per role (plan 42, D10)", () => {
-		expect(realTimelinesSchema.parse({ ...file, roles })).toEqual({
-			...file,
-			roles,
-		});
+	it("requires the ward split and GD@15 spread per role (plan 42, D10)", () => {
+		const { roles: _, ...withoutRoles } = file;
+		expect(() => realTimelinesSchema.parse(withoutRoles)).toThrow();
 		expect(() =>
 			realTimelinesSchema.parse({
 				...file,
@@ -228,6 +226,28 @@ describe("realTimelinesSchema", () => {
 		expect(() =>
 			realTimelinesSchema.parse({ ...file, roles: { top: role } }),
 		).toThrow();
+	});
+	it.each([
+		{ p10: 1800, p50: 0, p90: -1800 },
+		{ p10: 1800, p50: 0, p90: 1800 },
+		{ p10: -1800, p50: 0, p90: -1800 },
+	])("rejects unordered GD@15 percentiles (D10): %j", (percentiles) => {
+		const gd15 = { ...role.gd15, ...percentiles };
+		expect(
+			realTimelinesSchema.safeParse({
+				...file,
+				roles: { ...roles, mid: { ...role, gd15 } },
+			}).success,
+		).toBe(false);
+	});
+	it("accepts equal GD@15 percentiles (D10)", () => {
+		const gd15 = { games: 1, p10: -100, p50: -100, p90: -100 };
+		expect(
+			realTimelinesSchema.safeParse({
+				...file,
+				roles: { ...roles, mid: { ...role, gd15 } },
+			}).success,
+		).toBe(true);
 	});
 	it("requires the same number of minutes for every role", () => {
 		expect(() =>

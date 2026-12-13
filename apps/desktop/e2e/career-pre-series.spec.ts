@@ -45,6 +45,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 		.getByRole("region", { name: "Carrera" })
 		.getByRole("button", { name: "Nueva" })
 		.click();
+	await page.getByRole("button", { name: "Siguiente" }).click();
 	await page.getByRole("textbox", { name: "Nombre" }).fill("Previa");
 	await button(page, "Empezar").click();
 	await expect(heading(page, "Inicio")).toBeVisible();
@@ -103,6 +104,7 @@ test("#1035: «Continuar» leaves unplayed the series after the user's that day"
 		.getByRole("region", { name: "Carrera" })
 		.getByRole("button", { name: "Nueva" })
 		.click();
+	await page.getByRole("button", { name: "Siguiente" }).click();
 	await page.getByRole("textbox", { name: "Nombre" }).fill("Orden");
 	await button(page, "Empezar").click();
 	await expect(heading(page, "Inicio")).toBeVisible();

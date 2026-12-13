@@ -14,6 +14,7 @@ import {
 	snapshot,
 	game as snapshotGame,
 } from "./player-team-content.fixtures.ts";
+import { roleReference } from "./pro-stats.ts";
 import { leagues } from "./scope.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import { deathSeconds } from "./timeline-stats.ts";
@@ -1002,6 +1003,7 @@ test("the published JSON is deterministic, small and validates", () => {
 		},
 		games: { LCK: 1 },
 		...result,
+		roles: roleReference([], []),
 	};
 	const a = serializeTimelines(file);
 	expect(serializeTimelines(file)).toBe(a);
@@ -1022,6 +1024,7 @@ test("the schema rejects per-game data and unknown fields", () => {
 			},
 			games: { LCK: 1 },
 			...aggregate([]),
+			roles: roleReference([], []),
 		}),
 	);
 	expect(() =>
@@ -1240,7 +1243,7 @@ test("the real file in the repo validates and covers the five leagues without LP
 	expect(file.bands.k38.fewWinners.games).toBeLessThanOrEqual(
 		file.bands.k38.fewer.games,
 	);
-	expect(text.length).toBeLessThan(14_000);
+	expect(text.length).toBeLessThan(16_000);
 	// Plan 45 (#1394): every game counts, and the picks' zones are a subset of their roles.
 	expect(file.variety.moments.all.games).toBe(total);
 	expect(file.variety.grubs.games).toBe(total);
@@ -1523,7 +1526,7 @@ test("data:timelines writes last season's player and team stats of the six leagu
 	expect([detailed("LCK"), detailed("LPL")]).toEqual([true, false]);
 	expect(teams.teams).toHaveLength(12);
 	const timelines = realTimelinesSchema.parse(await read("timelines.json"));
-	expect(timelines.roles?.mid.games).toBe(2);
+	expect(timelines.roles.mid.games).toBe(2);
 	// The run reports the timeline sides that CS re-mapped or dropped (I2).
 	expect(result.oddities).toEqual({ remapped: 0, dropped: 0 });
 });

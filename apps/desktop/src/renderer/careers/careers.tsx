@@ -171,6 +171,7 @@ export interface NewCareer {
 	content: ContentSet;
 	name: string;
 	ironman: boolean;
+	sacking: boolean;
 }
 
 /**
