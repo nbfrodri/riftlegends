@@ -218,8 +218,13 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
 	}, 60_000);
 
-	it("K31 · the first mid lane contest is the same", () => {
-		expect(probes().sameFirst).toBe(600);
+	// Since E6 a roam into top or bot can come before it, and the mid's lane
+	// pressure moves how often he roams (V19): the pairs with a roam before it
+	// in either game are left out (user, 13-12). Nearly all pairs remain.
+	it("K31 · the first mid lane contest is the same when no roam came before it", () => {
+		const { sameFirst, compared } = probes();
+		expect(compared).toBeGreaterThanOrEqual(570);
+		expect(sameFirst).toBe(compared);
 	}, 60_000);
 });
 
