@@ -41,6 +41,7 @@ test("Home fits 1280×720 with the warning of a failed monthly copy, in Spanish"
 		.getByRole("region", { name: "Carrera" })
 		.getByRole("button", { name: "Nueva" })
 		.click();
+	await appWindow.getByRole("button", { name: "Siguiente" }).click();
 	await appWindow.getByRole("textbox", { name: "Nombre" }).fill("Copias");
 	await appWindow.getByRole("button", { name: "Empezar" }).click();
 	await expect(
