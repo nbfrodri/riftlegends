@@ -17,7 +17,8 @@ const champion = (
 	archetypes: BuildChampion["archetypes"],
 	split: [number, number, number],
 	kit: BuildChampion["kit"] = [],
-): BuildChampion => ({ damage, archetypes, split, kit });
+	frontline = 3,
+): BuildChampion => ({ damage, archetypes, split, kit, frontline });
 
 // Example champions of each kind, as the real content describes them.
 const marksman = champion("physical", ["carry"], [100, 0, 0]);
@@ -25,7 +26,9 @@ const fighter = champion("physical", ["skirmish", "dive"], [100, 0, 0]);
 const mage = champion("magic", ["poke"], [0, 100, 0]);
 const magicCarry = champion("magic", ["hypercarry"], [20, 80, 0]);
 const tank = champion("magic", ["tank", "engage"], [30, 70, 0]);
-const engage = champion("physical", ["engage", "pick"], [90, 10, 0]);
+/** A magic engage with a tank's frontline, like Thresh. */
+const engage = champion("magic", ["engage", "peel"], [0, 100, 0], [], 6);
+const physicalEngage = champion("physical", ["engage", "dive"], [90, 10, 0]);
 const enchanter = champion("utility", ["utility"], [0, 100, 0], ["enchanter"]);
 
 const lineup = (
@@ -61,6 +64,25 @@ describe("O1 · the build of each kind of champion (#338)", () => {
 		expect(builds.support).toEqual(twice("utility"));
 	});
 
+	it("gives an engage the item of its damage, or tank if a magic one has a tank's frontline (#1533)", () => {
+		const magicEngage = (frontline: number) =>
+			champion("magic", ["engage", "pick"], [20, 80, 0], [], frontline);
+		const builds = buildsAgainst(
+			lineup(
+				champion("physical", ["engage", "dive"], [90, 10, 0], [], 7),
+				magicEngage(5),
+				magicEngage(2),
+				marksman,
+				magicEngage(6),
+			),
+			neutral,
+		);
+		expect(builds.top).toEqual(twice("fighter"));
+		expect(builds.jungle).toEqual(twice("mage"));
+		expect(builds.mid).toEqual(twice("mage"));
+		expect(builds.support).toEqual(twice("tank"));
+	});
+
 	it("gives a champion without data the usual item of its role", () => {
 		const builds = buildsAgainst(
 			lineup(undefined, undefined, undefined, undefined, undefined),
@@ -77,7 +99,7 @@ describe("O1 · the build of each kind of champion (#338)", () => {
 });
 
 describe("O2 · the rival changes the build (#338)", () => {
-	const physical = lineup(fighter, fighter, fighter, marksman, engage);
+	const physical = lineup(fighter, fighter, fighter, marksman, physicalEngage);
 	const magic = lineup(mage, tank, mage, magicCarry, mage);
 
 	it("buys armor against a physical team: last, or third for a tank", () => {
