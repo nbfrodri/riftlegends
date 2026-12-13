@@ -3,10 +3,12 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { teamName, useSeriesOptions } from "../../draft/session";
+import { ScoreText } from "../../score-text";
 import {
 	average,
 	minutes,
 	resultText,
+	spokenResult,
 	type TeamProfile,
 	type TeamSeries,
 	winPercent,
@@ -29,8 +31,9 @@ export function TeamSummary({ profile }: { profile: TeamProfile }) {
 		i18n.language,
 		2,
 	);
-	const record = (wins: number, losses: number) =>
-		t("competition.record", { wins, losses });
+	const record = (wins: number, losses: number) => (
+		<ScoreText left={wins} right={losses} />
+	);
 	return (
 		<dl className="flex flex-wrap items-end gap-x-[clamp(20px,2.6vw,44px)] gap-y-2 bg-panel px-4 py-3">
 			<Item label={t("competition.team.form")}>
@@ -97,7 +100,7 @@ export function TeamForm({
 								<span aria-hidden="true">
 									{t(`competition.team.short.${played.won ? "won" : "lost"}`)}
 								</span>
-								<span className="sr-only">{text}</span>
+								<span className="sr-only">{spokenResult(t, played, name)}</span>
 							</span>
 						</Tooltip>
 					</li>

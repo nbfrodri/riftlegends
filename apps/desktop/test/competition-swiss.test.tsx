@@ -129,28 +129,28 @@ describe("U7: Swiss by balance", () => {
 			"Round 1",
 			"Round 2",
 			"Round 3",
-			"Qualified at 2-0",
-			"Eliminated at 0-2",
-			"Qualified at 2-1",
-			"Eliminated at 1-2",
+			"Qualified at 2 – 0",
+			"Eliminated at 0 – 2",
+			"Qualified at 2 – 1",
+			"Eliminated at 1 – 2",
 		]);
 		const pools = (name: string) =>
 			within(round(name))
 				.getAllByRole("group")
 				.map((group) => group.getAttribute("aria-label"));
-		expect(pools("Round 1")).toEqual(["0-0"]);
-		expect(pools("Round 2")).toEqual(["1-0 Bo3", "0-1 Bo1"]);
-		expect(pools("Round 3")).toEqual(["1-1"]);
+		expect(pools("Round 1")).toEqual(["0 – 0"]);
+		expect(pools("Round 2")).toEqual(["1 – 0 Bo3", "0 – 1 Bo1"]);
+		expect(pools("Round 3")).toEqual(["1 – 1"]);
 		expect(
-			within(within(round("Round 2")).getByRole("group", { name: "0-1 Bo1" }))
+			within(within(round("Round 2")).getByRole("group", { name: "0 – 1 Bo1" }))
 				.getAllByRole("button")
 				.map((button) => button.getAttribute("aria-label")),
-		).toEqual(["Round 2, 0-1: Bravo 0–1 Charlie"]);
+		).toEqual(["Round 2, 0 – 1: Bravo 0 to 1 Charlie"]);
 	});
 
 	test("a series shows each team's logo and short name, the winner marked", async () => {
 		await show();
-		const played = card(/^Round 2, 1-0:/);
+		const played = card(/^Round 2, 1 – 0:/);
 		expect(within(played).getByText("DEL")).toBeTruthy();
 		expect(within(played).queryByText("Delta")).toBeNull();
 		const [alpha, delta] = [...played.querySelectorAll("[data-result]")];
@@ -159,7 +159,11 @@ describe("U7: Swiss by balance", () => {
 		// Delta has a downloaded logo; Alpha falls back to the own shield.
 		expect(alpha?.firstElementChild?.tagName).toBe("svg");
 		expect(delta?.firstElementChild?.getAttribute("src")).toBe(logos.d);
-		expect(played.dataset.tooltip).toBe(played.getAttribute("aria-label"));
+		// #1499: the tooltip shows «1 – 0»; a screen reader hears «1 to 0».
+		expect(played.dataset.tooltip).toBe("Round 2, 1 – 0: Alpha 1 – 0 Delta");
+		expect(played.getAttribute("aria-label")).toBe(
+			"Round 2, 1 – 0: Alpha 1 to 0 Delta",
+		);
 		expectWinnerMarker(played);
 	});
 
@@ -171,7 +175,8 @@ describe("U7: Swiss by balance", () => {
 		expect(head("Round 1").className).toContain("justify-between");
 		// Its pools do not repeat it.
 		expect(
-			within(round("Round 1")).getByRole("group", { name: "0-0" }).textContent,
+			within(round("Round 1")).getByRole("group", { name: "0 – 0" })
+				.textContent,
 		).not.toContain("Bo1");
 	});
 
@@ -184,8 +189,8 @@ describe("U7: Swiss by balance", () => {
 				within(round("Round 2")).getByRole("group", { name: balance }),
 			).getByText(/^Bo\d$/).textContent;
 		// Each pool's name carries its format for screen readers too.
-		expect(tag("1-0 Bo3")).toBe("Bo3");
-		expect(tag("0-1 Bo1")).toBe("Bo1");
+		expect(tag("1 – 0 Bo3")).toBe("Bo3");
+		expect(tag("0 – 1 Bo1")).toBe("Bo1");
 	});
 
 	test("a Swiss played entirely at Bo3 says Bo3 on every round", async () => {
@@ -206,11 +211,11 @@ describe("U7: Swiss by balance", () => {
 	test("block headers are centred", async () => {
 		await show();
 		const header = within(round("Round 1"))
-			.getByRole("group", { name: "0-0" })
+			.getByRole("group", { name: "0 – 0" })
 			.querySelector("[data-block-header]");
 		expect(header?.className).toContain("text-center");
 		const box = screen
-			.getByRole("region", { name: "Qualified at 2-0" })
+			.getByRole("region", { name: "Qualified at 2 – 0" })
 			.querySelector("[data-block-header]");
 		expect(box?.className).toContain("justify-center");
 	});
@@ -218,26 +223,28 @@ describe("U7: Swiss by balance", () => {
 	test("teams that qualify or are eliminated appear after the round that decides it, under their record", async () => {
 		const { container } = await show();
 		const box = (name: string) => screen.getByRole("region", { name });
-		expect(within(box("Qualified at 2-0")).getByText("Alpha")).toBeTruthy();
-		expect(within(box("Eliminated at 0-2")).getByText("Bravo")).toBeTruthy();
+		expect(within(box("Qualified at 2 – 0")).getByText("Alpha")).toBeTruthy();
+		expect(within(box("Eliminated at 0 – 2")).getByText("Bravo")).toBeTruthy();
 		// The record heads the box; the state is its title and place, not a badge.
-		expect(within(box("Qualified at 2-0")).getByText("Qualified")).toBeTruthy();
-		expect(within(box("Qualified at 2-0")).getByText("2-0")).toBeTruthy();
+		expect(
+			within(box("Qualified at 2 – 0")).getByText("Qualified"),
+		).toBeTruthy();
+		expect(within(box("Qualified at 2 – 0")).getByText("2 – 0")).toBeTruthy();
 		// The qualified sit above the round's pools and the eliminated below.
 		const top = (name: string) => Number.parseFloat(box(name).style.top);
-		const pool = within(round("Round 3")).getByRole("group", { name: "1-1" });
-		expect(top("Qualified at 2-0")).toBeLessThan(
+		const pool = within(round("Round 3")).getByRole("group", { name: "1 – 1" });
+		expect(top("Qualified at 2 – 0")).toBeLessThan(
 			Number.parseFloat(pool.style.top),
 		);
-		expect(top("Eliminated at 0-2")).toBeGreaterThan(
+		expect(top("Eliminated at 0 – 2")).toBeGreaterThan(
 			Number.parseFloat(pool.style.top),
 		);
 		// Charlie and Delta still play: the last boxes wait for them.
 		expect(
-			within(box("Qualified at 2-1")).getByText("To be decided"),
+			within(box("Qualified at 2 – 1")).getByText("To be decided"),
 		).toBeTruthy();
 		expect(
-			within(box("Eliminated at 1-2")).getByText("To be decided"),
+			within(box("Eliminated at 1 – 2")).getByText("To be decided"),
 		).toBeTruthy();
 		expect(container.textContent).not.toMatch(/[·•|]/);
 	});
@@ -260,9 +267,9 @@ describe("U7: Swiss by balance", () => {
 	test("clicking a played series opens it; one not played yet does nothing", async () => {
 		const open = vi.fn();
 		await show(open);
-		fireEvent.click(card(/^Round 1, 0-0: Charlie 0–1 Delta/));
+		fireEvent.click(card(/^Round 1, 0 – 0: Charlie 0 to 1 Delta/));
 		expect(open).toHaveBeenCalledWith("s-2");
-		const waiting = card(/^Round 3, 1-1: Delta vs Charlie/);
+		const waiting = card(/^Round 3, 1 – 1: Delta vs Charlie/);
 		expect(waiting.getAttribute("aria-disabled")).toBe("true");
 		fireEvent.click(waiting);
 		expect(open).toHaveBeenCalledTimes(1);
@@ -290,19 +297,19 @@ describe("U7: Swiss by balance", () => {
 				name: balance,
 			});
 		expect(
-			within(pool("Round 2", "1-0")).getByText("To be paired"),
+			within(pool("Round 2", "1 – 0")).getByText("To be paired"),
 		).toBeTruthy();
 		expect(
-			within(pool("Round 2", "0-1")).getByText("To be paired"),
+			within(pool("Round 2", "0 – 1")).getByText("To be paired"),
 		).toBeTruthy();
 		expect(
-			within(pool("Round 3", "1-1")).getByText("To be paired"),
+			within(pool("Round 3", "1 – 1")).getByText("To be paired"),
 		).toBeTruthy();
 		// Nothing to open or focus there.
 		expect(within(round("Round 2")).queryAllByRole("button")).toHaveLength(0);
 		expect(
 			within(
-				screen.getByRole("region", { name: "Qualified at 2-0" }),
+				screen.getByRole("region", { name: "Qualified at 2 – 0" }),
 			).getByText("To be decided"),
 		).toBeTruthy();
 	});
@@ -337,7 +344,7 @@ describe("U7: Swiss by balance", () => {
 			expect(line.getAttribute("d")).toMatch(
 				/^M-?[\d.]+ -?[\d.]+( [HV]-?[\d.]+)+$/,
 			);
-		const pool = within(round("Round 1")).getByRole("group", { name: "0-0" });
+		const pool = within(round("Round 1")).getByRole("group", { name: "0 – 0" });
 		const top = Number.parseFloat(pool.style.top);
 		const middle = top + Number.parseFloat(pool.style.height) / 2;
 		const [, winY] = points("1:0-0>2:1-0");
@@ -356,12 +363,14 @@ describe("U7: Swiss by balance", () => {
 		};
 		expect(entry("2:1-0>3:1-1")).toEqual(entry("2:0-1>3:1-1"));
 		// Lines go block to block: into the target's header, never at a series.
-		const block = within(round("Round 3")).getByRole("group", { name: "1-1" });
+		const block = within(round("Round 3")).getByRole("group", {
+			name: "1 – 1",
+		});
 		const blockTop = Number.parseFloat(block.style.top);
 		const [, entryY] = entry("2:1-0>3:1-1");
 		expect(entryY).toBeGreaterThan(blockTop);
 		expect(entryY).toBeLessThan(blockTop + 24);
-		const box = screen.getByRole("region", { name: "Qualified at 2-0" });
+		const box = screen.getByRole("region", { name: "Qualified at 2 – 0" });
 		const [, boxEntry] = entry("2:1-0>3:qualified");
 		expect(boxEntry).toBeGreaterThan(Number.parseFloat(box.style.top));
 		expect(boxEntry).toBeLessThan(Number.parseFloat(box.style.top) + 24);
@@ -369,12 +378,12 @@ describe("U7: Swiss by balance", () => {
 
 	test("Spanish names the rounds, the lists and the notices", async () => {
 		await show(undefined, "es-ES");
-		expect(card(/^Ronda 3, 1-1: Delta contra Charlie$/)).toBeTruthy();
+		expect(card(/^Ronda 3, 1 – 1: Delta contra Charlie$/)).toBeTruthy();
 		expect(
-			screen.getByRole("region", { name: "Clasificados con 2-0" }),
+			screen.getByRole("region", { name: "Clasificados con 2 – 0" }),
 		).toBeTruthy();
 		expect(
-			screen.getByRole("region", { name: "Eliminados con 0-2" }),
+			screen.getByRole("region", { name: "Eliminados con 0 – 2" }),
 		).toBeTruthy();
 		expect(
 			screen.getByText("Cruce de la misma región: no había otro posible"),
@@ -390,36 +399,36 @@ describe("U11: Swiss keyboard and screen reader", () => {
 		await show();
 		const tabbable = () =>
 			screen.getAllByRole("button").filter((button) => button.tabIndex === 0);
-		expect(tabbable()).toEqual([card(/^Round 1, 0-0: Alpha/)]);
-		card(/^Round 1, 0-0: Alpha/).focus();
+		expect(tabbable()).toEqual([card(/^Round 1, 0 – 0: Alpha/)]);
+		card(/^Round 1, 0 – 0: Alpha/).focus();
 		const press = (key: string) =>
 			fireEvent.keyDown(document.activeElement as Element, { key });
 		press("ArrowDown");
-		expect(document.activeElement).toBe(card(/^Round 1, 0-0: Charlie/));
+		expect(document.activeElement).toBe(card(/^Round 1, 0 – 0: Charlie/));
 		press("ArrowRight");
-		expect(document.activeElement).toBe(card(/^Round 2, 0-1:/));
+		expect(document.activeElement).toBe(card(/^Round 2, 0 – 1:/));
 		press("ArrowRight");
 		// Round 3 has one series: the nearest one.
-		expect(document.activeElement).toBe(card(/^Round 3, 1-1:/));
+		expect(document.activeElement).toBe(card(/^Round 3, 1 – 1:/));
 		press("ArrowRight");
-		expect(document.activeElement).toBe(card(/^Round 3, 1-1:/));
+		expect(document.activeElement).toBe(card(/^Round 3, 1 – 1:/));
 		press("ArrowLeft");
-		expect(document.activeElement).toBe(card(/^Round 2, 1-0:/));
+		expect(document.activeElement).toBe(card(/^Round 2, 1 – 0:/));
 		press("ArrowUp");
-		expect(document.activeElement).toBe(card(/^Round 2, 1-0:/));
-		expect(tabbable()).toEqual([card(/^Round 2, 1-0:/)]);
+		expect(document.activeElement).toBe(card(/^Round 2, 1 – 0:/));
+		expect(tabbable()).toEqual([card(/^Round 2, 1 – 0:/)]);
 	});
 
 	test("the reader hears the round, the balance, the teams and the score", async () => {
 		await show();
-		expect(card(/Alpha 1–0 Bravo/).getAttribute("aria-label")).toBe(
-			"Round 1, 0-0: Alpha 1–0 Bravo",
+		expect(card(/Alpha 1 to 0 Bravo/).getAttribute("aria-label")).toBe(
+			"Round 1, 0 – 0: Alpha 1 to 0 Bravo",
 		);
 	});
 });
 
 describe("U7: the Swiss stage in the competition hub", () => {
-	test("a Swiss stage adds the Bracket view, with round 1 at 0-0", async () => {
+	test("a Swiss stage adds the Bracket view, with round 1 at 0 – 0", async () => {
 		const api = hostCore((command, send) => {
 			if (command.kind !== "season.create") return send();
 			const payload = command.payload as {
@@ -475,7 +484,7 @@ describe("U7: the Swiss stage in the competition hub", () => {
 			{ timeout: 30_000 },
 		);
 		expect(
-			within(within(first).getByRole("group", { name: "0-0" })).getAllByRole(
+			within(within(first).getByRole("group", { name: "0 – 0" })).getAllByRole(
 				"button",
 			),
 		).toHaveLength(4);

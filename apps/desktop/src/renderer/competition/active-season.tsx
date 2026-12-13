@@ -44,6 +44,8 @@ export const careerRoutes: SeasonRoutes = {
 export interface SeasonScope {
 	readonly season: SeasonHandle;
 	readonly routes: SeasonRoutes;
+	/** The user's team: it goes on the left of its series (#1499). */
+	readonly mine?: string | undefined;
 }
 
 const ScopeContext = createContext<SeasonScope | null>(null);
@@ -60,6 +62,8 @@ export interface ActiveSeason {
 	readonly data: SeasonHandle | undefined;
 	readonly error: CoreRequestError | null;
 	readonly routes: SeasonRoutes;
+	/** The user's team, if the season has one. */
+	readonly mine?: string | undefined;
 	/** Throws the exhibition season away; a scoped season has none. */
 	readonly restart?: () => void;
 }
@@ -69,7 +73,12 @@ export function useActiveSeason(): ActiveSeason {
 	const scope = use(ScopeContext);
 	const exhibition = useExhibitionSeason(scope === null);
 	return scope
-		? { data: scope.season, error: null, routes: scope.routes }
+		? {
+				data: scope.season,
+				error: null,
+				routes: scope.routes,
+				mine: scope.mine,
+			}
 		: {
 				data: exhibition.data,
 				error: exhibition.error,

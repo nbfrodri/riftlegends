@@ -31,7 +31,7 @@ Si la copia del mes no se puede hacer (disco lleno, carpeta sin permiso o fallo 
 
 ## Ironman
 
-Se elige al crear la carrera y no cambia el juego: solo impide restaurar copias, salvo para recuperar una carrera dañada. Exportar e importar siguen.
+Se elige al crear la carrera, en «Ajustes de la carrera», y no cambia el juego: solo impide restaurar copias, salvo para recuperar una carrera dañada. Exportar e importar siguen.
 
 ## Exportar e importar
 

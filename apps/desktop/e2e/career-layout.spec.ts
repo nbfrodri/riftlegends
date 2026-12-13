@@ -14,6 +14,7 @@ test("the career's sidebar, Main menu and Continue, then deleting the closed car
 	appWindow,
 }) => {
 	await careerTile(appWindow).getByRole("button", { name: "New" }).click();
+	await appWindow.getByRole("button", { name: "Next" }).click();
 	await appWindow.getByRole("textbox", { name: "Name" }).fill("Layout");
 	await appWindow.getByRole("button", { name: "Start" }).click();
 

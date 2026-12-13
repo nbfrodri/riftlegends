@@ -194,12 +194,9 @@ export const sidesOf = (
 		? ["red", "blue"]
 		: ["blue", "red"];
 
-/**
- * The team the series screen shows first, in blue, everywhere: with the format
- * the banner puts the last map's blue team there, without it the first map's.
- */
-export const leftTeamOf = (games: readonly GameResult[], format?: unknown) =>
-	(format ? games.at(-1) : games[0])?.blue;
+/** The side a team played in a game. */
+export const sideIn = (game: GameResult, team: string): "blue" | "red" =>
+	game.blue === team ? "blue" : "red";
 
 /** One role of a comparison: who leads and by how much, as plain numbers. */
 export interface RoleGap {

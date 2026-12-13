@@ -19,12 +19,13 @@ import {
 	formatText,
 	groupKey,
 	isPlayed,
+	orderOf,
 	orderText,
 	roundText,
 	type SeriesNames,
-	scoreText,
 	seriesLabel,
 	sideName,
+	slotScore,
 	stageText,
 } from "./series-text";
 
@@ -51,6 +52,7 @@ export function Calendar({
 	competition,
 	stage,
 	origin,
+	mine,
 	onOpen,
 	children,
 }: SeriesNames & {
@@ -74,7 +76,7 @@ export function Calendar({
 			days.set(slot.day, [...(days.get(slot.day) ?? []), slot]);
 		return days;
 	}, [slots]);
-	const names = { team, competition, stage, origin };
+	const names = { team, competition, stage, origin, mine };
 	const { mode } = place;
 	const day = clampDay(year, place.day ?? today ?? slots.at(-1)?.day ?? 0);
 	const title = periodTitle(mode, year, day, i18n.language);
@@ -238,7 +240,12 @@ function DayList({
 						) : (
 							<span />
 						)}
-						<Side slot={slot} names={names} index={0} />
+						<Side
+							slot={slot}
+							names={names}
+							index={orderOf(names, slot)[0]}
+							left
+						/>
 						<span
 							className={cn(
 								"text-center",
@@ -247,9 +254,14 @@ function DayList({
 									: "text-[12px] text-muted",
 							)}
 						>
-							{scoreText(slot) || t("competition.calendar.versus")}
+							{slotScore(names, slot) || t("competition.calendar.versus")}
 						</span>
-						<Side slot={slot} names={names} index={1} />
+						<Side
+							slot={slot}
+							names={names}
+							index={orderOf(names, slot)[1]}
+							left={false}
+						/>
 						<span className="grid min-w-0 text-right leading-tight">
 							{starts && (
 								<span className="font-semibold tabular-nums">
@@ -299,10 +311,13 @@ function Side({
 	slot,
 	names,
 	index,
+	left,
 }: {
 	slot: ScheduleSlot;
 	names: SeriesNames;
 	index: 0 | 1;
+	/** On the left of the score, mirrored towards it. */
+	left: boolean;
 }) {
 	const { t } = useTranslation();
 	const id = slot.teams[index];
@@ -313,7 +328,7 @@ function Side({
 		<span
 			className={cn(
 				"flex min-w-0 items-center gap-2",
-				index === 0 && "flex-row-reverse text-right",
+				left && "flex-row-reverse text-right",
 			)}
 		>
 			{id ? (

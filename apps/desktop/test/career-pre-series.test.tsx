@@ -163,7 +163,7 @@ describe("S1: the pre-series", { timeout: 60_000 }, () => {
 		const dialog = await toPreSeries(opened);
 		expect(
 			await dialog.findByText(
-				"Esta temporada: 1-0 en series y 2-1 en partidas.",
+				"Esta temporada: 1 – 0 en series y 2 – 1 en partidas.",
 			),
 		).toBeTruthy();
 		const { next } = (await opened.ask("career.overview")) as { next: Next };
