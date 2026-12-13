@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -103,7 +102,6 @@ jobs:
           fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Create or update snapshot pull request
-        id: pr
         if: steps.changes.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
@@ -113,18 +111,3 @@ jobs:
           commit-message: "chore(data): refresh the real data snapshot"
           title: "chore(data): actualizar el snapshot de datos reales"
           body-path: ${{ runner.temp }}/snapshot-pr.md
-      # A PR created with github.token gets a `pull_request` CI run that waits
-      # for approval; the dispatched run gives a result, but its checks do not
-      # show on the PR nor satisfy the required ones (#1071, #1513).
-      - name: Run CI on the pull request
-        if: steps.pr.outputs.pull-request-operation != 'closed' && steps.pr.outputs.pull-request-head-sha != ''
-        run: |
-          runs=$(gh run list --workflow ci.yml --commit "$HEAD_SHA" --json databaseId --jq length)
-          if [[ "$runs" == 0 ]]; then
-            gh workflow run ci.yml --ref "$BRANCH"
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
-          BRANCH: ${{ steps.pr.outputs.pull-request-branch }}

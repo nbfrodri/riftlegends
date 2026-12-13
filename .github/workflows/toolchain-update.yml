@@ -40,7 +40,7 @@ jobs:
             echo
             sed 's/^/- /' "$RUNNER_TEMP/bump.txt"
             echo
-            echo "Lo abre \`toolchain-update.yml\`, que lanza el CI con \`workflow_dispatch\`."
+            echo "Lo abre \`toolchain-update.yml\`. Su CI espera a que se apruebe (ver scripts/README.md)."
           } > "$RUNNER_TEMP/bump/pr.md"
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
@@ -62,7 +62,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -79,7 +78,6 @@ jobs:
       # commit, a newer version updates it, and with nothing left to bump the
       # PR is closed and its branch deleted.
       - name: Create, update or close the pull request
-        id: pr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           base: ${{ github.event.repository.default_branch }}
@@ -92,21 +90,3 @@ jobs:
           commit-message: "chore: bump Node and pnpm within their majors"
           title: "chore: bump Node and pnpm within their majors"
           body-path: ${{ runner.temp }}/bump/pr.md
-      # A push with `github.token` starts no workflow (#1071), but it may
-      # dispatch one: CI runs on the branch. Its checks do not show on the PR
-      # nor satisfy the required ones (#1513); those come from the
-      # `pull_request` run, which waits for approval.
-      # Only once per commit, so a rerun with the same versions does nothing.
-      # A failed or cancelled CI run is re-run from the Actions tab.
-      - name: Run CI on the pull request
-        if: steps.pr.outputs.pull-request-operation != 'closed' && steps.pr.outputs.pull-request-head-sha != ''
-        run: |
-          runs=$(gh run list --workflow ci.yml --commit "$HEAD_SHA" --json databaseId --jq length)
-          if [[ "$runs" == 0 ]]; then
-            gh workflow run ci.yml --ref "$BRANCH"
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
-          BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
