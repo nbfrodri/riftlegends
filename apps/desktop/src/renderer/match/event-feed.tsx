@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { TeamCrest } from "../draft/team-crest";
 import { CauseTags } from "./cause-tags";
-import { panelTitle } from "./classes";
+import { eventLines, panelTitle } from "./classes";
 import type { EventPlayer } from "./event-player";
 import { EventTitle } from "./event-title";
 import { FightKills } from "./fight-kills";
@@ -62,7 +62,7 @@ const EventRow = memo(function EventRow({
 			<time className="font-bold text-(--side) text-[16px]">
 				{clockTime(when(event))}
 			</time>
-			<div>
+			<div className={eventLines}>
 				<p className="flex items-center gap-1.5 font-bold text-(--side) text-[11px] uppercase tracking-[0.04em]">
 					<span role="img" aria-label={team} className="flex">
 						<TeamCrest
@@ -73,7 +73,7 @@ const EventRow = memo(function EventRow({
 					</span>
 					{t(`draft.match.zone.${event.zone}`)}
 				</p>
-				<h3 className="my-0.5 flex items-center gap-1.5 font-bold text-[16px]">
+				<h3 className="flex items-center gap-1.5 font-bold text-[16px]">
 					{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
 					<EventTitle event={event} />
 				</h3>
@@ -81,11 +81,11 @@ const EventRow = memo(function EventRow({
 					<StealNote steal={event.steal} players={players} variant={variant} />
 				)}
 				<FightKills event={event} after={after} players={players} />
-				<CauseTags causes={causes} event={event} />
+				<CauseTags names={teams.names} causes={causes} event={event} />
 				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
 				<PlatesNote event={event} />
 				<StruggleNote event={event} players={players} />
-				<ResourcesNote event={event} players={players} />
+				<ResourcesNote {...teams} event={event} players={players} />
 				{event.causes.some(({ key }) => key === "ace") && (
 					<p className="text-muted">{t("draft.match.cause.ace")}</p>
 				)}
@@ -168,7 +168,11 @@ export function EventFeed({
 					})}
 				</ol>
 				{count > limit && (
-					<Button variant="ghost" onClick={() => setLimit((n) => n + 12)}>
+					<Button
+						variant="secondary"
+						className="mt-2"
+						onClick={() => setLimit((n) => n + 12)}
+					>
 						{t("draft.match.earlier")}
 					</Button>
 				)}

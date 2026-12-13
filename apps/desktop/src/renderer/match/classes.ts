@@ -20,3 +20,9 @@ export const panelTable =
  * role icons and portraits of `Participant`.
  */
 export const feedLine = "text-[14px] leading-5";
+
+/**
+ * The lines of one event of the feed (#1497): stacked with one even gap, set
+ * here and nowhere else, so no line carries its own margin.
+ */
+export const eventLines = "flex min-w-0 flex-col gap-2";

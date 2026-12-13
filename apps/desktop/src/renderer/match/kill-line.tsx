@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FeedIcon } from "../assets/feed-icon";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { ChampionPortrait } from "../draft/champion-portrait";
-import { feedLine } from "./classes";
+import { eventLines, feedLine } from "./classes";
 import { type EventPlayer, Participant } from "./event-player";
 import { clockTime } from "./playback";
 
@@ -83,7 +83,7 @@ export function KillLine({
 	const { t } = useTranslation();
 	const { killer, victim, assists, multikill } = kill;
 	return (
-		<div data-kill>
+		<div data-kill className={eventLines}>
 			<p
 				className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${feedLine}`}
 			>
