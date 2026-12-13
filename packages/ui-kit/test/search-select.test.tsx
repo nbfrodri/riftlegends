@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -6,6 +9,7 @@ import {
 	SearchSelect,
 	type SearchSelectGroup,
 } from "../components/search-select";
+import { contrast } from "./colour-vision";
 
 afterEach(cleanup);
 
@@ -222,4 +226,72 @@ test("#1008: an outlined selection keeps the item dark, framed and in the action
 	expect(selected.classList).toContain("data-selected:border-action");
 	expect(selected.classList).toContain("data-selected:text-action");
 	expect(selected.classList).not.toContain("data-selected:bg-action");
+});
+
+const tokensCss = () =>
+	readFileSync(
+		join(dirname(fileURLToPath(import.meta.url)), "../tokens.css"),
+		"utf8",
+	);
+
+const tokens = Object.fromEntries(
+	Array.from(
+		tokensCss().matchAll(/--color-([\w-]+):\s*(#[0-9a-f]{6});/g),
+		([, name, value]) => [name, value],
+	),
+) as Record<string, string>;
+
+/** The colour token a state utility such as `data-selected:bg-canvas` names. */
+function token(classes: DOMTokenList, variant: string, utility: "bg" | "text") {
+	const found = Array.from(classes).find((name) =>
+		name.startsWith(`${variant}:${utility}-`),
+	);
+	const value = tokens[found?.slice(`${variant}:${utility}-`.length) ?? ""];
+	if (!value) throw new Error(`no ${variant}:${utility}- token in the classes`);
+	return value;
+}
+
+test("#1494: the outlined selection reads at AA on its own fill and on the hovered fill", async () => {
+	const user = userEvent.setup();
+	render(<Picker selection="outline" />);
+	await user.click(screen.getByRole("combobox", { name: "My team" }));
+	const { classList } = await screen.findByRole("option", { selected: true });
+
+	const text = token(classList, "data-selected", "text");
+	// Selected alone, and selected under the pointer (the hovered fill wins).
+	expect(
+		contrast(text, token(classList, "data-selected", "bg")),
+	).toBeGreaterThanOrEqual(4.5);
+	expect(
+		contrast(text, token(classList, "data-highlighted", "bg")),
+	).toBeGreaterThanOrEqual(4.5);
+});
+
+test("#1494: the hovered option and the selected one are framed differently", async () => {
+	const user = userEvent.setup();
+	render(<Picker selection="outline" />);
+	await user.click(screen.getByRole("combobox", { name: "My team" }));
+	const { classList } = await screen.findByRole("option", { selected: true });
+
+	// Hover and focus: a text-colour ring. Selected: the action border.
+	expect(classList).toContain("data-highlighted:outline-text");
+	expect(classList).not.toContain("data-highlighted:outline-action");
+	expect(classList).toContain("data-selected:border-action");
+});
+
+test("#1494: an invalid trigger is marked for assistive technology", () => {
+	render(
+		<SearchSelect
+			label="My team"
+			searchLabel="Search team"
+			empty="No team found"
+			groups={groups}
+			value="geng"
+			onChange={() => {}}
+			invalid
+		/>,
+	);
+	const trigger = screen.getByRole("combobox", { name: "My team" });
+	expect(trigger.getAttribute("aria-invalid")).toBe("true");
+	expect(trigger.classList).toContain("aria-invalid:border-bad");
 });
