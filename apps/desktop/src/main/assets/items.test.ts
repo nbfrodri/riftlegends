@@ -83,23 +83,35 @@ describe("item icon paths (plan 46, #1527)", () => {
 });
 
 describe("the item ids main asks for", () => {
-	it("are the builds' item list, sorted and without repeats", () => {
+	/** The fixture with only `ids` as items, valid for the builds' contract. */
+	const withItems = (ids: readonly number[]) => ({
+		...itemBuilds,
+		items: ids.map((id) => ({ id, categories: ["crit"] })),
+		builds: [],
+		kinds: [],
+		roles: [],
+	});
+
+	it("are the builds' item list, sorted", () => {
 		expect(wantedItemIds(itemBuilds)).toEqual([3031, 3075, 3157]);
-		expect(
-			wantedItemIds({ items: [{ id: 3075 }, { id: 3031 }, { id: 3075 }] }),
-		).toEqual([3031, 3075]);
+		expect(wantedItemIds(withItems([3075, 3031]))).toEqual([3031, 3075]);
+	});
+
+	it("skip ids of other modes, which have no Summoner's Rift icon", () => {
+		expect(wantedItemIds(withItems([3031, 223031]))).toEqual([3031]);
 	});
 
 	it.each([
 		["nothing", undefined],
 		["no list", {}],
-		["an id that is not a whole number", { items: [{ id: 30.5 }] }],
-		["an id of another mode", { items: [{ id: 223031 }] }],
-		["a negative id", { items: [{ id: -1 }] }],
+		["only the ids", { items: [{ id: 3031 }] }],
+		["an id that is not a whole number", withItems([30.5])],
+		["a repeated item", withItems([3031, 3031])],
 		[
-			"too many items",
-			{ items: Array.from({ length: 513 }, (_, i) => ({ id: i + 1 })) },
+			"a list naming an item without categories",
+			{ ...itemBuilds, roles: [{ role: "mid", items: [9999] }] },
 		],
+		["too many items", withItems(Array.from({ length: 513 }, (_, i) => i + 1))],
 	])("are none for %s", (_case, builds) => {
 		expect(wantedItemIds(builds)).toEqual([]);
 	});

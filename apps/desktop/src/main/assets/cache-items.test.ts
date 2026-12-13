@@ -19,6 +19,14 @@ const names = {
 const withIcons = Object.fromEntries(
 	Object.entries(names).map(([id, name]) => [id, { ...name, icon: true }]),
 );
+/** The fixture naming only `ids`, valid for the builds' contract. */
+const onlyItems = (...ids: number[]) => ({
+	...itemBuilds,
+	items: itemBuilds.items.filter(({ id }) => ids.includes(id)),
+	builds: [],
+	kinds: [],
+	roles: [],
+});
 const thornmail = itemIcon("3075_tank_t3_thornmail.png");
 
 // Plan 46, issue B (#1527): names and icons of the items the builds name.
@@ -136,7 +144,7 @@ describe("#1527: real item names and icons in the cache", () => {
 	});
 
 	it("without builds (or with an invalid file) nothing about items is asked for", async () => {
-		t.itemBuilds = { items: "oops" };
+		t.itemBuilds = { items: [{ id: 3031 }] };
 		const cache = create();
 		expect(await cache.sync()).toEqual({ state: "ready", version: t.version });
 		expect(paths().some((path) => path.includes("items"))).toBe(false);
@@ -172,7 +180,7 @@ describe("#1527: real item names and icons in the cache", () => {
 	});
 
 	it("new items in the builds only download what is missing", async () => {
-		t.itemBuilds = { items: [{ id: 3031 }, { id: 3075 }] };
+		t.itemBuilds = onlyItems(3031, 3075);
 		await create().sync();
 		t.itemBuilds = itemBuilds;
 		t.requests = [];
@@ -342,7 +350,7 @@ describe("#1527: real item names and icons in the cache", () => {
 	});
 
 	it("a cut between the names file and the manifest is recovered by downloading the items again", async () => {
-		t.itemBuilds = { items: [{ id: 3031 }, { id: 3075 }] };
+		t.itemBuilds = onlyItems(3031, 3075);
 		await create().sync();
 		const before = await readFile(manifestPath(), "utf8");
 		// addItems wrote the new names, then the process died before the manifest.
