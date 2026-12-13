@@ -1,0 +1,79 @@
+import { expect, test } from "vitest";
+import { emptyPlayers } from "./timeline-players.ts";
+import { roams } from "./timeline-roams.ts";
+import type { GameDigest, Kill } from "./timelines.ts";
+
+const game = (kills: Kill[]): GameDigest => ({
+	end: 2000,
+	winner: 100,
+	deaths: kills
+		.map(([second, victim]): [number, number] => [second, victim])
+		.sort((a, b) => a[0] - b[0]),
+	kills,
+	grubs: [],
+	turrets: [],
+	levels: Array.from({ length: 10 }, () => []),
+	objectives: [],
+	gold14: null,
+	plates: [],
+	gold5: [],
+	goldEnd: null,
+	players: emptyPlayers(),
+});
+
+/** Places in each lane and off them. */
+const TOP = [1000, 8000] as const;
+const MID = [7400, 7400] as const;
+const BOT = [8000, 1000] as const;
+const JUNGLE = [3500, 7500] as const;
+
+const kill = (
+	[second, victim, killer, assists]: [number, number, number, number[]],
+	[x, y]: readonly [number, number],
+): Kill => [second, victim, killer, assists, x, y, 0];
+
+// Participants 1-5 are blue's top, jungle, mid, bot and support; 6-10 red's.
+test("roams are the kills before 14:00 in another lane with the roamer and without the jungler, by play and lane (E6)", () => {
+	const result = roams([
+		game([
+			// Blue's mid kills red's top in top at 5:00, alone: a roam play in top.
+			kill([300, 6, 3, []], TOP),
+			// Blue's bot kills red's bot in bot at 6:00 (a situation); blue's mid
+			// comes and kills red's support 5 s later: one roam play in bot, with
+			// its victim in a moment of two deaths.
+			kill([360, 9, 4, [5]], BOT),
+			kill([365, 10, 3, [4]], BOT),
+			// Red's support helps its mid kill blue's mid at 8:00: a roam play in mid.
+			kill([480, 3, 8, [10]], MID),
+			// With blue's jungler: a gank, not a roam play nor a situation.
+			kill([600, 6, 2, [3]], TOP),
+			// Red's top kills blue's top in top at 9:00: a situation in top.
+			kill([540, 1, 6, []], TOP),
+			// Before 2:00 and from 14:00: neither.
+			kill([100, 9, 3, []], BOT),
+			kill([900, 6, 3, []], TOP),
+			// Off the lanes: neither.
+			kill([700, 2, 8, []], JUNGLE),
+		]),
+	]);
+	expect(result.plays).toEqual([1, 1, 1]);
+	expect(result.situations).toEqual([1, 0, 1]);
+	// The top play had the mid; the support roams top only without him.
+	expect(result.roamers).toEqual([1, 0]);
+	expect(result.killers).toEqual({
+		top: 0,
+		jungle: 0,
+		mid: 3,
+		bot: 0,
+		support: 0,
+	});
+	// Only the roam kills in moments of two or more deaths.
+	expect(result.victims["lane-bot"]).toEqual({
+		top: 0,
+		jungle: 0,
+		mid: 0,
+		bot: 0,
+		support: 1,
+	});
+	expect(result.victims["lane-top"].top).toBe(0);
+});

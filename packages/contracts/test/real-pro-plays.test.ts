@@ -112,6 +112,17 @@ const file = {
 			games: 77,
 		},
 	},
+	roams: {
+		situations: [500, 400, 600],
+		plays: [120, 90, 160],
+		roamers: [80, 40],
+		killers: { top: 30, jungle: 0, mid: 200, bot: 40, support: 50 },
+		victims: {
+			"lane-top": { top: 60, jungle: 26, mid: 11, bot: 13, support: 18 },
+			"lane-mid": { top: 2, jungle: 4, mid: 37, bot: 7, support: 8 },
+			"lane-bot": { top: 4, jungle: 23, mid: 20, bot: 74, support: 56 },
+		},
+	},
 };
 
 describe("realProPlaysSchema (#1396)", () => {
@@ -272,6 +283,29 @@ describe("realProPlaysSchema (#1396)", () => {
 				invades: {
 					...file.invades,
 					level1: { ...file.invades.level1, games: -1 },
+				},
+			}),
+		).toThrow();
+	});
+	it("counts the roams by lane, with their situations, roamers, killers and victims (E6)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				roams: { ...file.roams, plays: [1, 2] },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				roams: { ...file.roams, roamers: [1, -1] },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				roams: {
+					...file.roams,
+					victims: { ...file.roams.victims, "lane-mid": { mid: 1 } },
 				},
 			}),
 		).toThrow();
