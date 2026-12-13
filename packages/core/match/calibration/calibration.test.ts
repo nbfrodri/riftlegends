@@ -123,7 +123,9 @@ describe("K30 · individual pressure (#767)", () => {
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
 	}, 60_000);
 
-	it("K30 · that mid's rating drops more than his four mates' on average", () => {
+	// Since E6 the roam kills lift the mid's rating whatever his composure
+	// (−0.29 against −0.295): expected to fail until #1536 (user, 13-12).
+	it.fails("K30 · that mid's rating drops more than his four mates' on average", () => {
 		const { probed, mates } = final();
 		expect(probed).toBeLessThan(mates);
 	}, 60_000);
@@ -889,27 +891,22 @@ describe.each(POOLS)(
 			"holds",
 		);
 
-		// The control pool's carry tops (#1255) open the gap to 5.47 since #1396
-		// and #1467: expected to fail until #1255 (user, 11-12).
-		const k8: Status = pool === "control" ? "misses" : "holds";
-		(k8 === "misses" ? it.fails : it)(
-			"K8 · role rating means are 56–64 and at most 5 points apart",
-			() => {
-				const teams = even.flatMap((g) => g.teams);
-				const means = ROLES.map((role) => {
-					const mean =
-						teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
-						teams.length;
-					expect.soft(mean, role).toBeGreaterThanOrEqual(56);
-					expect.soft(mean, role).toBeLessThanOrEqual(64);
-					return mean;
-				});
-				const ordered = sorted(means);
-				expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(
-					5,
-				);
-			},
-		);
+		// The control pool's gap (5.47 since #1396 and #1467, an expected
+		// failure of #1255) holds again since E6 refit the jungle's KP and the
+		// mid's kills (3.0; user, 13-12).
+		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
+			const teams = even.flatMap((g) => g.teams);
+			const means = ROLES.map((role) => {
+				const mean =
+					teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
+					teams.length;
+				expect.soft(mean, role).toBeGreaterThanOrEqual(56);
+				expect.soft(mean, role).toBeLessThanOrEqual(64);
+				return mean;
+			});
+			const ordered = sorted(means);
+			expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(5);
+		});
 
 		it("K17 · vision score per 30 min: mean within 8 % of the pro one, P10–P90 inside the pro range", () => {
 			const teams = even.flatMap((g) => g.teams);
@@ -1246,6 +1243,11 @@ describe.each(POOLS)(
 							role === "jungle" &&
 							!assists &&
 							stat === "P90";
+						const jungleMean =
+							pool === "control" &&
+							role === "jungle" &&
+							!assists &&
+							stat === "mean";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
@@ -1263,11 +1265,11 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							// Since #1399 the control mid's kill share P90 misses on the
-							// 4,000 games too (6.56): the invades give the mid 27 % of
-							// their kills, the pros' split, and every champion of the pool
-							// is a carry. Until #1402 (user, 13-12).
-							carryTop ? "misses" : midP90 ? "misses" : "holds",
+							// The control mid's kill share P90 (an expected failure of
+							// #1402 since #1399) holds again since E6. Its jungle's mean
+							// misses since E6 (3.60): the roam kills are the pros' ones
+							// without the jungler. Until #1536 (user, 13-12).
+							carryTop ? "misses" : jungleMean ? "misses" : "holds",
 						);
 					}
 				}
@@ -1390,6 +1392,11 @@ describe.each(POOLS)(
 							pool === "real-champions" &&
 							role === "jungle" &&
 							kind === "assassin";
+						// The real pool's mid tank misses since E6 (4.38 pp): in the
+						// pros the tank mids roam more than the role (123 per 100).
+						// Until #1536 (user, 13-12).
+						const midTank =
+							pool === "real" && role === "mid" && kind === "tank";
 						if (shares.length >= 100)
 							bandTest(
 								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)${largeKind ? " (4,000 games)" : ""}`,
@@ -1399,7 +1406,7 @@ describe.each(POOLS)(
 										pro.kill / 100,
 									),
 								{ max: 3.5 },
-								offKind ? "misses" : "holds",
+								offKind ? "misses" : midTank ? "misses" : "holds",
 							);
 						if (own.length < 100) continue;
 						bandTest(
