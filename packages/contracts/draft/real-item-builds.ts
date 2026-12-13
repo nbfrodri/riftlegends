@@ -93,9 +93,7 @@ export const realItemBuildsSchema = z
 			}),
 		),
 		/** Every real champion with its kind, for the kind fallback. */
-		champions: z.array(
-			z.strictObject({ champion: z.string().min(1), kind }),
-		),
+		champions: z.array(z.strictObject({ champion: z.string().min(1), kind })),
 		builds: z.array(
 			z.strictObject({
 				champion: z.string().min(1),

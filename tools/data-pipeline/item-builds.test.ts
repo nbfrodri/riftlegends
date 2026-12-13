@@ -14,7 +14,6 @@ import {
 	championKind,
 } from "../../packages/core/pipeline-checks.ts";
 import { Client, OfflineCacheMiss } from "./client.ts";
-import { readItems } from "./item-catalog.ts";
 import {
 	aggregateBuilds,
 	type ContentChampion,
@@ -22,6 +21,7 @@ import {
 	kindOf,
 	writeItemBuilds,
 } from "./item-builds.ts";
+import { readItems } from "./item-catalog.ts";
 import { acquireSummoners } from "./summoners.ts";
 
 let dir: string;
@@ -198,13 +198,15 @@ describe("aggregateBuilds", () => {
 describe("champion kinds", () => {
 	test("match the core's championKind for every real champion", async () => {
 		expect(ITEM_CHAMPION_KINDS).toEqual(CHAMPION_KINDS);
-		const all: ContentChampion[] = await real(
+		const all: (NonNullable<Parameters<typeof championKind>[0]> & {
+			id: string;
+		})[] = await real(
 			"../../packages/core/content/real/champions/champions.json",
 		);
 		for (const champion of all)
 			expect([champion.id, kindOf(champion)]).toEqual([
 				champion.id,
-				championKind(champion as Parameters<typeof championKind>[0]),
+				championKind(champion),
 			]);
 	});
 });

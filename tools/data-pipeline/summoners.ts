@@ -9,8 +9,8 @@ import type { CatalogChampion } from "./champion-content.ts";
 import { championResolver } from "./champion-history.ts";
 import type { Client, ClientOptions } from "./client.ts";
 import { roleOf } from "./normalization.ts";
-import { compare, inList } from "./queries.ts";
-import { leagues } from "./scope.ts";
+import { compare } from "./queries.ts";
+import { proScoreboards } from "./scoreboards.ts";
 
 /**
  * Summoner spells (#622). Cooldowns come from CommunityDragon (data only, the
@@ -166,16 +166,7 @@ export async function acquireSummoners(
 	const url = summonerSpellsUrl(patch);
 	const spells = await client.get(url, readSpells, spellsBody);
 	const retrievedAt = client.queries.get(url);
-	const rows = await client.cargo(
-		"ScoreboardPlayers=SP,Tournaments=T",
-		"SP.Champion=Champion,SP.Role=Role,SP.IngameRole=IngameRole,SP.SummonerSpells=Spells",
-		`T.Year='${season}' AND T.IsOfficial='1' AND T.TournamentLevel='Primary' AND ${inList(
-			"T.League",
-			leagues.map(({ name }) => name),
-		)} AND SP.DateTime_UTC < '${through}'`,
-		"SP.GameId,SP.GameRoleId",
-		{ join_on: "SP.OverviewPage=T.OverviewPage" },
-	);
+	const rows = await proScoreboards(client, season, through);
 	const { roleDefaults, ...counted } = aggregatePairs(rows, catalog);
 	return {
 		spells,

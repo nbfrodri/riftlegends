@@ -35,9 +35,7 @@ const file = {
 		{ champion: "Aatrox", kind: "assassin" },
 		{ champion: "Jinx", kind: "carry" },
 	],
-	builds: [
-		{ champion: "Jinx", role: "bot", games: 12, items: [3031, 3111] },
-	],
+	builds: [{ champion: "Jinx", role: "bot", games: 12, items: [3031, 3111] }],
 	kinds: [{ kind: "carry", role: "bot", items: [3031, 3111] }],
 	roles: [{ role: "top", items: [3075, 3111] }],
 };
