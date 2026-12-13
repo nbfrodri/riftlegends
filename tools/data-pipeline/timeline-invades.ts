@@ -35,7 +35,8 @@ export function invades(games: readonly GameDigest[]): Invades {
 			const [second, victim, killer] = kill;
 			if (second < from || second >= laningEnd) continue;
 			if (!lone.has(`${second}:${victim}`) || !inOwnJungle(kill)) continue;
-			minutes[Math.floor((second - from) / 60)] += 1;
+			const minute = Math.floor((second - from) / 60);
+			minutes[minute] = (minutes[minute] ?? 0) + 1;
 			victims[roleOf(victim)] += 1;
 			if (killer > 0) killers[roleOf(killer)] += 1;
 		}
