@@ -28,6 +28,7 @@ export function FaceToFace({
 	lineup,
 	vision,
 	down,
+	downFraction,
 	spells,
 	ults,
 }: {
@@ -38,6 +39,8 @@ export function FaceToFace({
 	vision?: ReadonlyMap<string, number> | undefined;
 	/** Seconds until each dead player respawns; unknown in older logs (#531). */
 	down?: ReadonlyMap<string, number> | undefined;
+	/** The share of each death still to wait, for the sweep over the photo (#1496). */
+	downFraction?: ReadonlyMap<string, number> | undefined;
 	/** Each player's two summoner spells and their cooldowns (#374). */
 	spells?: ReadonlyMap<string, readonly SpellTimer[]> | undefined;
 	/** Each player's ultimate and its cooldown (#1183). */
@@ -95,6 +98,7 @@ export function FaceToFace({
 							lineup={lineup}
 							vision={vision}
 							down={down}
+							downFraction={downFraction}
 							spells={spells}
 							ults={ults}
 							names={names}
