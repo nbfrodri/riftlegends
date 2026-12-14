@@ -5,6 +5,7 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { loadRealContent } from "../content/real";
 import plays from "../content/real/pro-plays.json";
 import { idiv, max } from "../math/int";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
@@ -30,6 +31,10 @@ import { createMatch, type Lane, type MatchState, other } from "./state";
 // a kill of his side in another lane before 14:00 and finishes a second enemy
 // within 15 s, at the pros' rate of roam plays without the jungler. With no
 // enemy left there, no roam. His own lane farms less that minute.
+
+// Parse the shared data once at file load so the first real matchup only
+// pays for building its state (#1555).
+loadRealContent();
 
 // Even 16 games in one test exceeded 5 s under load (#1555).
 const sample = sampleGames(160, 8);
