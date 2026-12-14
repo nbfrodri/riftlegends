@@ -31,6 +31,21 @@ const kill = (
 	[x, y]: readonly [number, number],
 ): Kill => [second, victim, killer, assists, x, y, 0];
 
+/**
+ * Counts by the gank's lane (top, mid, bot), the role of its first victim and
+ * the role of each other death, all 0 but a 1 at each of `cells`.
+ */
+const tables = (...cells: [number, number, number][]) => {
+	const counts = [0, 1, 2].map(() =>
+		[0, 1, 2, 3, 4].map(() => [0, 0, 0, 0, 0]),
+	);
+	for (const [lane, first, role] of cells) {
+		const row = counts[lane]?.[first];
+		if (row) row[role] = (row[role] ?? 0) + 1;
+	}
+	return counts;
+};
+
 // Participants 1-5 are blue's top, jungle, mid, bot and support; 6-10 red's.
 test("the gank moments by their score, and who else died in them (#1535)", () => {
 	const result = gankMoments([
@@ -60,9 +75,10 @@ test("the gank moments by their score, and who else died in them (#1535)", () =>
 		[0, 0, 0, 0, 0, 0],
 	]);
 	// Not the gank kill itself: red's support besides red's ADC, and blue's
-	// jungler, in the order of `ROLES`.
-	expect(result.victims).toEqual([0, 0, 0, 0, 1]);
-	expect(result.gankers).toEqual([0, 1, 0, 0, 0]);
+	// jungler, by the gank's lane and the role of its first victim (user,
+	// 14-12): a bot gank on red's ADC.
+	expect(result.victims).toEqual(tables([2, 3, 4]));
+	expect(result.gankers).toEqual(tables([2, 3, 1]));
 	// Where those two fell, from the victim's side: blue's jungler in the bot
 	// lane, red's support in blue's jungle (lane, river, pit, own jungle,
 	// enemy jungle).
@@ -95,7 +111,21 @@ test("a moment with two gank kills is one gank moment, scored once", () => {
 	expect(result.kills).toBe(2);
 	expect(result.lone).toBe(0);
 	expect(result.score[1]).toEqual([1, 0, 0, 0, 0, 0]);
-	expect(result.victims).toEqual([0, 0, 0, 0, 1]);
+	expect(result.victims).toEqual(tables([2, 3, 4]));
+});
+
+test("the other deaths of a gank moment by the gank's lane: a mid gank's, in the middle row", () => {
+	const result = gankMoments([
+		game([
+			// 6:00: blue's jungler kills red's mid in mid; red's support falls
+			// in bot and blue's top in top.
+			kill([360, 8, 2, []], [7400, 7400]),
+			kill([363, 10, 4, []], BOT),
+			kill([366, 1, 6, []], TOP),
+		]),
+	]);
+	expect(result.victims).toEqual(tables([1, 2, 4]));
+	expect(result.gankers).toEqual(tables([1, 2, 0]));
 });
 
 test("a moment has a gank kill when one of its deaths is a gank kill", () => {
@@ -128,5 +158,5 @@ test("a gank moment with a roam kill counts for K72 but is left out of the trade
 	expect(result.kills).toBe(3);
 	expect(result.lone).toBe(1);
 	expect(result.score[0]).toEqual([1, 0, 0, 0, 0, 0]);
-	expect(result.gankers).toEqual([0, 0, 0, 0, 0]);
+	expect(result.gankers).toEqual(tables());
 });

@@ -301,6 +301,8 @@ La partida ya no sigue un guion fijo: no siempre hay seis ganks ni las tres lín
 
 La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 
+**Hecho en #1401 (V22).** Cada jugada nueva lleva un icono de Lucide en su fila y una marca en el minimapa: círculo relleno del color del ganador (unos 26 px a 1280×720) con un punto en su sitio, durante 30 s de partida desde su segundo, desvaneciéndose en los 10 últimos (sin fundido con movimiento reducido). A ×16 el reloj avanza 48 s por muestra, así que la marca dura dos muestras (96 s) para verse entera al menos una vez. Cazada, dive e invasión muestran el retrato del primero que murió en el lado que perdió la jugada; en un intercambio, nunca el del ganador (el icono, sin contenido real, sin retrato o si no se sabe el lado). La cazada, la invasión y el roam van al punto de su zona; el asedio y el dive, a la torre atacada (la del lado que no empezó la jugada), si el hecho trae `tier`. La marca va al lado de su punto, hacia el centro del mapa; en las torres exteriores e interiores de las calles laterales, en la jungla azul superior, la roja inferior y los fosos, a lo largo del camino, porque hacia el centro caía sobre un muro. El centro de mid, las dos bases y la torre interior de la calle superior roja también la cambian, para no tapar la marca de una torre cercana. Comprobado sobre el minimapa real: un test fija cada sitio y otro comprueba que ninguna de las 31 marcas tapa a otra. Una marca por sitio: la más reciente. Los logs antiguos sin `tier` caen en el punto de su zona. Solo UI: sin `SIM_VERSION`.
+
 ## 5. Lista de tests
 
 ### Estructura y azar
@@ -538,25 +540,26 @@ En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en
 
 **Respuestas a los ganks (#1535, `SIM_VERSION` 56 → 57).** En el pro (1.721 timelines), el 54,5 % de las bajas de gank (contadas como K65 del pro: laner muerto en una línea antes del 14:00 con el jungla del asesino) es la única muerte de su momento; en el sim era el 81 %. De los 2.875 momentos de gank, 1.126 (39 %) tienen una baja de roam: son de los roams de E6, que ya dan K70. Opción elegida por el usuario (14-12, opción A, junto con el ritmo temprano de #1536):
 
-- **Datos.** `pro-plays.json` (`gankTrades`) publica los momentos de gank **sin baja de roam** (1.749; el 70,6 % es un 1-0) por bajas del lado cazado y del que gankea, el rol de las demás muertes de cada lado y dónde caen (todas las líneas juntas, para no pasar de 6.000 caracteres). `earlyTrades` ya no cuenta los momentos con baja de gank. `timelines.json` (`variety.loneGanks`) da el valor pro de K72.
-- **Respuesta.** Tras un gank con baja antes del 14:00, el flujo 56 saca el marcador del momento y añade peleas (`fight`) en los segundos siguientes, con los huecos pro entre muertes. Cada muerte cae donde caen las de esos momentos pro (`gankTrades.zones`, desde el lado de la víctima): su línea 64 %, río 19 %, foso 1 %, jungla propia 8 % y rival 7 %. El río va al foso de su mitad, porque el mapa no tiene río (como en E5); las muertes seguidas en una zona son una pelea (usuario, 14-12). No hay respuesta si en el momento ya hay un roam o un mid o support fuera de su línea, y ninguno de ellos mata ni asiste en ella. Solo con el calendario real; el evento del gank no cambia (K65, #1227).
+- **Datos.** `pro-ganks.json` (`gankTrades`, con su contrato y su test de tamaño: menos de 1.400 caracteres; ocupa 1.326) publica los momentos de gank **sin baja de roam** (1.749; el 70,6 % es un 1-0) por bajas del lado cazado y del que gankea, el rol de las demás muertes de cada lado por línea del gank y rol de su primera víctima, y dónde caen. Va aparte de `pro-plays.json`, que no pasa de 6.000 caracteres (usuario, 14-12). Tras un gank al ADC, la siguiente muerte del lado cazado es casi siempre su support (92 de 132), y al revés (82 de 117). `earlyTrades` ya no cuenta los momentos con baja de gank. `timelines.json` (`variety.loneGanks`) da el valor pro de K72.
+- **Respuesta.** Tras un gank con baja antes del 14:00, el flujo 56 saca el marcador del momento y añade peleas (`fight`) en los segundos siguientes, con los huecos pro entre muertes. Cada muerte cae donde caen las de esos momentos pro (`gankTrades.zones`, desde el lado de la víctima): su línea 64 %, río 19 %, foso 1 %, jungla propia 8 % y rival 7 %. El río va al foso de su mitad, porque el mapa no tiene río (como en E5); las muertes seguidas en una zona son una pelea (usuario, 14-12). Un laner de otra línea cae en la suya, en su mitad del mapa (usuario, 14-12). No hay respuesta si en el momento ya hay un roam o un mid o support fuera de su línea, y ninguno de ellos mata ni asiste fuera de la suya. Cada pelea ve las muertes y los recursos gastados de las anteriores, y cada muerte llega en un segundo posterior a la anterior, dentro del minuto (revisión del PR #1557). Solo con el calendario real; el evento del gank no cambia (K65, #1227).
 - **Peleas tempranas.** Su tasa antes del 14:00 sale de las escaramuzas pro fuera de las líneas y sin baja de gank (1.167 momentos), en vez de las 1.597 de antes.
 - **Tests de zona.** La prueba de zona de las peleas tempranas (E5: 3 de cada 10 en la jungla, el resto en los fosos) mide las partidas sin respuestas, y la de `fights.test.ts` admite la línea antes del 14:00 (aceptado por el usuario el 14-12).
-- **Dive cambiado.** En un dive ganado y cambiado, la víctima moría y después mataba al que buceaba (#528). Ahora el que bucea cae un segundo después de su baja, a manos de un defensor en pie.
+- **Dive cambiado.** En un dive ganado y cambiado, la víctima moría y después mataba al que buceaba (#528). Ahora el que bucea cae un segundo después de su baja, a manos de un defensor en pie, y esa baja paga también la bolsa de sus asistentes.
 
 En el CI (tres bloques de 4.000 partidas por pool; bloques 0 / 4.000 / 8.000, pool real salvo donde se dice):
 
 | Medida | `main` (56) | #1535 (57) | Pro / banda |
 | --- | --- | --- | --- |
-| K72 bajas de gank solas en su momento | — | 60,3 / 61,0 / 60,4 % | 54,5 % (±10 pp) |
+| K72 bajas de gank solas en su momento | — | 60,6 / 61,5 / 61,3 % | 54,5 % (±10 pp) |
 | K70 bajas de roam antes del 14:00 | 1,23 / 1,25 / 1,24 | 1,25 / 1,27 / 1,26 | 1,08–1,46 |
 | K69 bajas en la jungla de la víctima antes del 14:00 | 0,84 / 0,80 / 0,80 | 0,72 / 0,70 / 0,68 | 0,65–0,89 |
 | K62 momentos antes del 14:00 | 4,81 / 4,79 / 4,77 | 4,54 / 4,51 / 4,51 | 4,25 (±0,75) |
-| K63 muertes sueltas antes del 14:00 | 3,13 / 3,11 / 3,13 | 2,88 / 2,88 / 2,87 | 2,82 (techo 3,42) |
+| K63 muertes sueltas antes del 14:00 | 3,13 / 3,11 / 3,13 | 2,88 / 2,88 / 2,88 | 2,82 (techo 3,42) |
 | K65 bajas de gank | 1,90 / 1,89 / 1,89 | 1,90 / 1,89 / 1,90 | 1,90 (±15 %) |
-| K71 partidas con el número de líneas más repetido, todos los pools | 93,2–94,5 % | 95,0–95,7 % | Fuera de K71 (usuario, 14-12) |
-| K18 partidas con pentakill, bloque 0: control / packaged / real-champions | 1,32 / 1,32 / 1,30 % | 1,15 / 1,18 / 1,10 % | ≥ 1,2 %: fallo esperado hasta #1536 |
+| K71 partidas con el número de líneas más repetido, todos los pools | 93,2–94,5 % | — | Fuera de K71 (usuario, 14-12) |
+| K18 partidas con pentakill, bloque 0: control / packaged / real-champions | 1,32 / 1,32 / 1,30 % | 1,15 / 1,15 / 1,10 % | ≥ 1,2 %: fallo esperado hasta #1536 |
 | K47 mediana del daño por minuto del ADC, real-champions (bloques 4.000 y 8.000) | 703 / 701 | 694 / 695 | 732 ±5 %: fallo esperado hasta #1536 |
+| K47 P10 del daño por minuto del jungla, real-champions | 229 / 226 / 228 | 227 / 225 / 226 | 248 ±10 %; con 4.000 partidas (10,006 % en las 1.000 del test; usuario, 14-12) |
 
 En local (semillas 0–999), las muertes antes del 14:00 bajan de 7,77 a 7,28 por partida (pro 6,71) y las peleas de dos o más muertes antes del 14:00, de 1,73 a 1,68 (pro 1,42; sigue como fallo esperado hasta #1536). Vuelven a pasar los tres fallos esperados de #1536 que dejaron los roams: la media de bajas del jungla del pool control, el mid tanque del pool real y lo que pierde el equipo del mid de poca compostura (K30). El tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 22 a 21 (usuario, 14-12).
 

@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
+import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
@@ -401,7 +402,6 @@ export function proPlays(
 		conversionDelays: [one, two, more],
 		trades: trades(games),
 		earlyTrades: earlyTrades(games),
-		gankTrades: gankTrades(games),
 		...deathPacing(games),
 		fightRate: fightRate(games),
 		firstInhibitors: firstInhibitors(games),
@@ -1067,7 +1067,7 @@ export async function acquireTimelines(
 }
 
 export function serializeTimelines(
-	file: RealTimelines | RealProPlays | RealProChampions,
+	file: RealTimelines | RealProPlays | RealProGanks | RealProChampions,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1167,6 +1167,15 @@ export async function writeTimelines(
 	await writeFile(
 		join(options.outputDir, "pro-champions.json"),
 		serializeTimelines(byChampion),
+	);
+	// The gank moments, apart: pro-plays.json stays under 6,000 (#1535).
+	await writeFile(
+		join(options.outputDir, "pro-ganks.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			gankTrades: gankTrades(digests),
+		}),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
 	await writeFile(

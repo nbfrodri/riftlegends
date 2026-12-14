@@ -306,7 +306,7 @@ export const createCoreHost = ({
 			debug: hostModule(debugDispatcher, () => initialDebugState),
 		},
 		{
-			library: careersOperation(library, career.release),
+			library: careersOperation(library, career.release, career.readable),
 			files,
 			close: career.close,
 			report,

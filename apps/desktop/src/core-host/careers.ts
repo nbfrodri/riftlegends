@@ -42,7 +42,11 @@ export const failureOf = (error: unknown): { ok: false; error: CoreError } => {
  * (`career-busy`): «Menú principal» ends its session first (plan 14, M5).
  */
 export const careersOperation =
-	(library: CareerLibrary | undefined, release: (id: string) => void) =>
+	(
+		library: CareerLibrary | undefined,
+		release: (id: string) => void,
+		readable: (id: string, store: CareerStore) => void,
+	) =>
 	async (raw: unknown): Promise<CareersResult> => {
 		const parsed = parseCareersRequest(raw);
 		if (!parsed.ok) return parsed;
@@ -59,7 +63,9 @@ export const careersOperation =
 					return { ok: true };
 				case "restore":
 					release(request.id);
-					await library.restore(request.id, request.copy);
+					await library.restore(request.id, request.copy, (store) =>
+						readable(request.id, store),
+					);
 					return { ok: true };
 			}
 		} catch (error) {

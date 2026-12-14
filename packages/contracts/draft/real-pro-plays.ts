@@ -12,9 +12,6 @@ const byLane = z.strictObject({
 	"lane-bot": byRole,
 });
 
-/** One count per role, in the order of `ROLES` (#1535). */
-const inOrder = z.array(count).length(ROLES.length);
-
 /**
  * Kills by the set of roles that assisted them, by the killer's role: 16
  * counts, where bit `i` of the index is the `i`-th of the other four roles in
@@ -92,21 +89,6 @@ export const realProPlaysSchema = z.strictObject({
 		z.array(count).length(5),
 		z.array(count).length(6),
 	]),
-	/**
-	 * The gank moments (#1535): moments with a gank kill (K65) before 14:00,
-	 * by the ganked side's deaths (row `k - 1`, 1 to 5) counted by the
-	 * gankers' (0 to 5), the roles of each side's other deaths, in the order
-	 * of `ROLES`, and where those fell from the victim's side: a lane, the
-	 * river, a pit, the victim's jungle or the enemy's. Without the moments
-	 * with a roam kill, the roams' (E6). Not by lane: this file stays under
-	 * 6,000 characters.
-	 */
-	gankTrades: z.strictObject({
-		score: z.array(z.array(count).length(6)).length(5),
-		victims: inOrder,
-		gankers: inOrder,
-		zones: z.array(count).length(5),
-	}),
 	/**
 	 * Of the fights from 14:00 where the winner lost players too, by how many
 	 * the loser lost (2, 3 and 4 or 5): the winner's deaths came first,

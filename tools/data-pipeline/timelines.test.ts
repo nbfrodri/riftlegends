@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
+import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import {
 	type RealTimelines,
@@ -1245,6 +1246,26 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
 		sum(timelines.variety.single.from14Roles),
 	);
+});
+
+test("the real pro ganks file validates, comes from the same games as timelines.json and stays small (#1535)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-ganks.json");
+	const ganks = realProGanksSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(ganks.provenance).toEqual(timelines.provenance);
+	expect(ganks.games).toEqual(timelines.games);
+	// Just above what it needs, 1,326 (user, 14-12).
+	expect(text.length).toBeLessThan(1_400);
+	// The gank moments without a roam kill are fewer than all of them (K72).
+	const moments = ganks.gankTrades.score.flat().reduce((all, n) => all + n, 0);
+	expect(moments).toBeLessThan(timelines.variety.loneGanks.kills);
 });
 
 test("the real file in the repo validates and covers the five leagues without LPL", async () => {

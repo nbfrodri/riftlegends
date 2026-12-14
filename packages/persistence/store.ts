@@ -206,10 +206,30 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		.string()
 		.parse(db.prepare("SELECT json FROM content").get()?.json);
 	const state = stateRow.parse(db.prepare("SELECT * FROM state").get());
+	// Nonnegative integer primary keys cover [0, N) iff there are N and the
+	// last is N-1. Keep the queries separate for SQLite's count and max paths.
+	const count = db.prepare("SELECT count(*) AS total FROM facts").get()?.total;
+	const last = db
+		.prepare("SELECT max(position) AS last FROM facts")
+		.get()?.last;
+	if (
+		count !== state.position ||
+		last !== (state.position === 0 ? null : state.position - 1) ||
+		state.last_expected < 0 ||
+		state.last_expected > state.position
+	)
+		throw new CareerUnreadable("Inconsistent fact positions");
 	const facts = db
-		.prepare("SELECT fact FROM facts WHERE position >= ? ORDER BY position")
+		.prepare(
+			"SELECT position, fact FROM facts WHERE position >= ? ORDER BY position",
+		)
 		.all(state.last_expected)
-		.map((row) => factOf(row.fact));
+		.map((row) => {
+			const fact = factOf(row.fact);
+			if (fact.position !== row.position)
+				throw new CareerUnreadable("Fact position differs from its key");
+			return fact;
+		});
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -272,7 +292,8 @@ const storeOf = (db: DatabaseSync): CareerStore => ({
 		try {
 			return load(db);
 		} catch (error) {
-			if (error instanceof z.ZodError) throw new CareerUnreadable(error);
+			if (error instanceof z.ZodError || error instanceof SyntaxError)
+				throw new CareerUnreadable(error);
 			throw error;
 		}
 	},
