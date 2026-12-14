@@ -81,7 +81,10 @@ function supportDeaths(weight: number) {
 					(sum, w, i) =>
 						sum +
 						(w / (left.reduce((a, b) => a + b, 0) + support)) *
-							missed(left.toSpliced(i, 1), k - 1),
+							missed(
+								left.filter((_, j) => j !== i),
+								k - 1,
+							),
 					0,
 				);
 	const sides = [0, 0, 0, 0, 0, 0];

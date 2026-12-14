@@ -6,6 +6,7 @@ import { lazy } from "../../test/lazy";
 import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
+import { championRatios, K73_BANDS } from "./champion-deaths";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { matchupProbes } from "./knowledge";
@@ -739,6 +740,30 @@ describe.each(POOLS)(
 					pro.loneGanks.bp / 100,
 					10,
 				);
+				// K73 (#1548): who dies by his champion, on the 4,000 games, as
+				// the pros count it: the laners' gank and dive kills per pick
+				// by mobility (7-10 against 0-6) and the supports' fight deaths
+				// by range (melee against ranged), within the pros' 95 %
+				// intervals.
+				const ratios = lazy(() =>
+					championRatios(big().map((g) => g.championDeaths)),
+				);
+				for (const ratio of ["gank", "dive", "fight"] as const) {
+					const { min, max } = K73_BANDS[ratio];
+					const name = `K73 · ${ratio} deaths per pick, ${ratio === "fight" ? "melee over ranged support" : "mobile over immobile laner"}`;
+					bandTest(
+						`${name} (at least ${min})`,
+						() => ratios()[ratio],
+						{ min },
+						"holds",
+					);
+					bandTest(
+						`${name} (at most ${max})`,
+						() => ratios()[ratio],
+						{ max },
+						"holds",
+					);
+				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
 				// another lane with the killer's mid (top or bot) or support (top
 				// or mid), of any kind of play, as the pros: the roams and the

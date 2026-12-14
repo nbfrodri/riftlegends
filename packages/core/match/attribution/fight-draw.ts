@@ -56,7 +56,16 @@ function missed(left: readonly number[], support: number, k: number): number {
 	const total = left.reduce((sum, w) => sum + w, support);
 	return left.reduce(
 		(sum, w, i) =>
-			sum + idiv(w * missed(left.toSpliced(i, 1), support, k - 1), total),
+			sum +
+			idiv(
+				w *
+					missed(
+						left.filter((_, j) => j !== i),
+						support,
+						k - 1,
+					),
+				total,
+			),
 		0,
 	);
 }

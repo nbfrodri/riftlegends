@@ -2,13 +2,28 @@ import { MATCH_EVENTS, ROLES } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
+import { championRatios, K73_BANDS } from "./champion-deaths";
 
-// K62–K72 of `calibration.test.ts` (plan 45, #1395 to #1400, #1535) as report rows
+// K62–K73 of `calibration.test.ts` (plan 45, #1395 to #1400, #1535, #1548) as report rows
 // (#1373): each value within its tolerance of the pro one. Gank kills, plates
 // dives, invades and roam kills only on the real pool, as in the tests; since E3 (#1397) K66
 // judges the plates per game and keeps the E1 guard on those before 15:00.
 
 type Variety = Game["variety"];
+
+/** K73's rows (#1548): each ratio within the pros' 95 % interval. */
+function k73Rows(games: readonly Game[]): BandRow[] {
+	const ratios = championRatios(games.map((g) => g.championDeaths));
+	return (["gank", "dive", "fight"] as const).map((ratio) => {
+		const limits = K73_BANDS[ratio];
+		return {
+			band: `K73 ${ratio} deaths per pick, ${ratio === "fight" ? "melee over ranged support" : "mobile over immobile laner"}`,
+			measured: f(ratios[ratio], 2),
+			limit: `${f(limits.min, 2)}–${f(limits.max, 2)}`,
+			holds: within(ratios[ratio], limits),
+		};
+	});
+}
 
 /**
  * A row for a value that must sit within `tolerance` of the pro `centre`,
@@ -190,6 +205,7 @@ export function varietyBandRows(
 						pro.loneGanks.bp / 100,
 						10,
 					),
+					...k73Rows(games),
 					around(
 						"K70 roam kills before 14:00 per game, mean",
 						mean(values((v) => v.roamKills)),

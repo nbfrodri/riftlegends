@@ -1,4 +1,11 @@
-import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import {
+	type MatchEvent,
+	ROLES,
+	type Role,
+	type Side,
+} from "@rift-legends/contracts";
+import { MOBILE_FROM } from "../attribution/champion-weights";
+import type { MatchState } from "../state";
 import { isGank } from "./variety-ganks";
 
 // K73 of one game (#1548): who dies by his champion, counted as the pros'
@@ -15,6 +22,27 @@ export interface ChampionPick {
 	readonly role: Role;
 	readonly mobile: boolean;
 	readonly melee: boolean;
+}
+
+/** Each player's pick in a game, by his id. */
+export function picksOf(state: MatchState): Map<string, ChampionPick> {
+	return new Map(
+		(["blue", "red"] as const).flatMap((side) => {
+			const own = state.context[side];
+			return ROLES.map(
+				(role) =>
+					[
+						own.players[role],
+						{
+							side,
+							role,
+							mobile: own.mobility[role] >= MOBILE_FROM,
+							melee: own.melee[role],
+						},
+					] as const,
+			);
+		}),
+	);
 }
 
 /** One stratum's row: its key, the group (1 the compared) and the deaths. */
@@ -123,3 +151,31 @@ export function rateRatio(rows: readonly StratumRow[]): number {
 	}
 	return reference > 0 ? compared / reference : 1;
 }
+
+type ChampionDeaths = ReturnType<typeof championDeathsOf>;
+
+/** K73 of a sample: the rate ratios of its laners by mobility and supports by range. */
+export function championRatios(games: readonly ChampionDeaths[]) {
+	const laners = games.flatMap((g) => g.mobility);
+	const supports = games.flatMap((g) => g.melee);
+	const of = <T extends { key: string; group: 0 | 1 }>(
+		rows: readonly T[],
+		deaths: (row: T) => number,
+	) => rateRatio(rows.map((row) => ({ ...row, deaths: deaths(row) })));
+	return {
+		gank: of(laners, (row) => row.gank),
+		dive: of(laners, (row) => row.dive),
+		fight: of(supports, (row) => row.fight),
+	};
+}
+
+/**
+ * K73's bands: the pros' 95 % intervals of each ratio (1,703 timelines with
+ * their picks, research of #1548, user 14-12; plan 45). Gank: before 14:00;
+ * dive and fight: the whole game.
+ */
+export const K73_BANDS = {
+	gank: { min: 0.79, max: 0.93 },
+	dive: { min: 0.8, max: 0.91 },
+	fight: { min: 1.32, max: 1.45 },
+} as const;

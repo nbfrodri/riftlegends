@@ -13,12 +13,11 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { syntheticContent } from "../../test/synthetic-content";
-import { MOBILE_FROM } from "../attribution/champion-weights";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
-import { championDeathsOf } from "./champion-deaths";
+import { championDeathsOf, picksOf } from "./champion-deaths";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
 import { pitCounts } from "./sides";
@@ -280,25 +279,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			streaks,
 			plays: playsOf(events),
 			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
-			championDeaths: championDeathsOf(
-				events,
-				new Map(
-					(["blue", "red"] as const).flatMap((side) =>
-						ROLES.map((role) => {
-							const own = state.context[side];
-							return [
-								own.players[role],
-								{
-									side,
-									role,
-									mobile: own.mobility[role] >= MOBILE_FROM,
-									melee: own.melee[role],
-								},
-							] as const;
-						}),
-					),
-				),
-			),
+			championDeaths: championDeathsOf(events, picksOf(state)),
 			teams,
 			winner: state.winner as Side,
 			minutes: state.minute,
