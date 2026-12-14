@@ -91,13 +91,14 @@ function Play({
 						<span
 							role="img"
 							aria-label={label}
-							className="relative flex size-[2.2em] items-center justify-center rounded-full bg-(--side) p-[0.15em] text-bg"
+							className="relative flex size-[2.2em] items-center justify-center rounded-full bg-(--side) p-[0.15em] text-canvas"
 						>
 							<PlayFace mark={mark} faces={faces} />
 							{mark.plates > 0 && (
 								<span
+									data-plates
 									aria-hidden="true"
-									className="absolute -right-[0.35em] -bottom-[0.35em] flex min-w-[1.2em] justify-center rounded-full bg-bg px-[0.25em] font-bold text-(--side) text-[0.8em] tabular-nums leading-[1.3]"
+									className="absolute -right-[0.55em] -bottom-[0.45em] flex min-w-[1.45em] justify-center rounded-full border-2 border-canvas bg-text px-[0.2em] font-bold text-[0.95em] text-canvas tabular-nums leading-[1.25]"
 								>
 									{mark.plates}
 								</span>

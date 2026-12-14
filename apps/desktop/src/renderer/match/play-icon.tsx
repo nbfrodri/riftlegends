@@ -31,7 +31,7 @@ export function PlayIcon({
 		<Icon
 			data-play-icon={kind}
 			aria-hidden="true"
-			strokeWidth={2.25}
+			strokeWidth={2.5}
 			className={`shrink-0 ${className}`}
 		/>
 	);
