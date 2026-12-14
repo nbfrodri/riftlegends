@@ -107,3 +107,19 @@ test("without plays the map has no marks group", async () => {
 	);
 	expect(screen.queryByRole("group", { name: "Recent plays" })).toBeNull();
 });
+
+test("the icon and the plate count are dark on light, readable on both sides' fill", async () => {
+	await renderPlays("en-US");
+	for (const name of [/^Siege for Gen\.G/, /^Pick-off for T1/]) {
+		const mark = screen.getByRole("img", { name });
+		// The side's light fill with the canvas colour on it: 9.4:1 to 11.5:1.
+		expect(mark.className).toMatch(/\bbg-\(--side\)/);
+		expect(mark.className).toMatch(/\btext-canvas\b/);
+	}
+	const plates = screen
+		.getByRole("img", { name: /^Siege for Gen\.G/ })
+		.querySelector("[data-plates]");
+	expect(plates?.textContent).toBe("2");
+	expect(plates?.className).toMatch(/\bbg-text\b/);
+	expect(plates?.className).toMatch(/\btext-canvas\b/);
+});
