@@ -4,14 +4,18 @@ import { idiv } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
-import { laneMobility, lowMobility } from "../attribution/champion-weights";
+import {
+	laneMobility,
+	lowMobility,
+	marked,
+} from "../attribution/champion-weights";
 import { diveVictim } from "../attribution/victim";
 import { LANES, type Lane } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
 import { type MatchState, other } from "../state";
 import { type Contest, roll } from "./contest";
-import { type Edge, edge, MID_GAME, marked, outcome } from "./edge";
+import { type Edge, edge, MID_GAME, outcome } from "./edge";
 import { kill } from "./lane";
 
 // Dives of plan 45, E4 (#1398): from 2:00 a side goes under a standing outer

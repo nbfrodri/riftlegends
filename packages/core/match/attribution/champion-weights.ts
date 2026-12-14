@@ -132,3 +132,16 @@ export function meleeSupport(
 		? [{ key: "melee", points: 0 }]
 		: [];
 }
+
+/**
+ * An outcome with `marks` after its causes: causes of no points that say
+ * what moved who died, not who won (#1548), as the ace.
+ */
+export function marked<T extends { causes: readonly MatchCause[] }>(
+	result: T,
+	marks: readonly MatchCause[],
+): T {
+	return marks.length > 0
+		? { ...result, causes: [...result.causes, ...marks] }
+		: result;
+}
