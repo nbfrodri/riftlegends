@@ -1,5 +1,6 @@
 import type { ElectronApplication, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
+import { enterCareer } from "./career-entry-flow";
 import { expect, launchApp, test } from "./fixtures";
 import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
 
@@ -164,7 +165,7 @@ test("X2: a split played, closed and opened again shows the same standings and c
 		await careerTile(page).getByRole("button", { name: "Nueva" }).click();
 		await page.getByRole("button", { name: "Siguiente" }).click();
 		await page.getByRole("textbox", { name: "Nombre" }).fill("Split");
-		await button(page, "Empezar").click();
+		await enterCareer(app, () => button(page, "Empezar").click());
 		await expect(heading(page, "Inicio")).toBeVisible();
 		expect(
 			await app.evaluate(
@@ -184,7 +185,9 @@ test("X2: a split played, closed and opened again shows the same standings and c
 	try {
 		page = await app.firstWindow();
 		await page.setViewportSize(SIZE);
-		await careerTile(page).getByRole("button", { name: "Continuar" }).click();
+		await enterCareer(app, () =>
+			careerTile(page).getByRole("button", { name: "Continuar" }).click(),
+		);
 		await expect(heading(page, "Inicio")).toBeVisible();
 		await expect(
 			page.getByRole("main").getByText(/^Temporada \d+ terminada$/),

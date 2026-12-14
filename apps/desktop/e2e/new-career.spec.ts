@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 
 // Plan 28, N1 (#806) and §6 (#1506), with the real core: «Nueva carrera»
@@ -6,8 +7,11 @@ import { expect, test } from "./fixtures";
 // «Empezar» creates the career and opens its home. With the largest league
 // (LPL) each step fits the minimum window without scrolling.
 
+test.use({ appEnv: { RIFT_E2E_CORE: "1" } });
+
 test("creates a career from the menu and opens its home", async ({
 	appWindow,
+	electronApp,
 }) => {
 	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
 	await menu
@@ -27,7 +31,9 @@ test("creates a career from the menu and opens its home", async ({
 		appWindow.getByRole("heading", { name: "Career settings", level: 1 }),
 	).toBeVisible();
 	await appWindow.getByRole("textbox", { name: "Name" }).fill("E2E career");
-	await appWindow.getByRole("button", { name: "Start" }).click();
+	await enterCareer(electronApp, () =>
+		appWindow.getByRole("button", { name: "Start" }).click(),
+	);
 	await expect(
 		appWindow.getByRole("heading", { name: "Home", level: 1 }),
 	).toBeVisible();
@@ -45,6 +51,7 @@ test("creates a career from the menu and opens its home", async ({
 
 test("J8: keeps the chosen settings when the career is reopened", async ({
 	appWindow,
+	electronApp,
 }) => {
 	const menu = appWindow.getByRole("navigation", { name: "Main menu" });
 	const career = menu.getByRole("region", { name: "Career" });
@@ -59,7 +66,9 @@ test("J8: keeps the chosen settings when the career is reopened", async ({
 			.getByRole("radiogroup", { name: setting })
 			.getByRole("radio", { name: option })
 			.click();
-	await appWindow.getByRole("button", { name: "Start" }).click();
+	await enterCareer(electronApp, () =>
+		appWindow.getByRole("button", { name: "Start" }).click(),
+	);
 	await expect(
 		appWindow.getByRole("heading", { name: "Home", level: 1 }),
 	).toBeVisible();
@@ -70,7 +79,9 @@ test("J8: keeps the chosen settings when the career is reopened", async ({
 		.getByRole("listitem", { name: "Hardcore" });
 	await expect(row).toContainText("Ironman");
 	await expect(row.getByRole("button", { name: "Backups" })).toHaveCount(0);
-	await row.getByRole("button", { name: "Open" }).click();
+	await enterCareer(electronApp, () =>
+		row.getByRole("button", { name: "Open" }).click(),
+	);
 	await expect(
 		appWindow.getByRole("heading", { name: "Home", level: 1 }),
 	).toBeVisible();

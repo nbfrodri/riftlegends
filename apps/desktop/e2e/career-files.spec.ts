@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { enterCareer } from "./career-entry-flow";
 import { expect, launchApp, test } from "./fixtures";
 
 // Plan 28, #810, with the real core process: the renderer exports a career
@@ -99,7 +100,7 @@ test("«Cargar» exports a career and imports it back into the list", async ({
 	const profileDir = testInfo.outputPath("profile");
 	const app = await launchApp(
 		{ playwright },
-		{ profileDir, systemLocale: "en-US" },
+		{ profileDir, systemLocale: "en-US", env: { RIFT_E2E_CORE: "1" } },
 	);
 	try {
 		const page = await app.firstWindow();
@@ -108,7 +109,9 @@ test("«Cargar» exports a career and imports it back into the list", async ({
 		await career.getByRole("button", { name: "New" }).click();
 		await page.getByRole("button", { name: "Next" }).click();
 		await page.getByRole("textbox", { name: "Name" }).fill("E2E career");
-		await page.getByRole("button", { name: "Start" }).click();
+		await enterCareer(app, () =>
+			page.getByRole("button", { name: "Start" }).click(),
+		);
 		await expect(
 			page.getByRole("heading", { name: "Home", level: 1 }),
 		).toBeVisible();
@@ -130,7 +133,9 @@ test("«Cargar» exports a career and imports it back into the list", async ({
 		await row.getByRole("button", { name: "Export" }).click();
 		await expect.poll(() => existsSync(path)).toBe(true);
 		// The imported career opens at once (#1490).
-		await page.getByRole("button", { name: "Import" }).click();
+		await enterCareer(app, () =>
+			page.getByRole("button", { name: "Import" }).click(),
+		);
 		await expect(
 			page.getByRole("heading", { name: "Home", level: 1 }),
 		).toBeVisible();
