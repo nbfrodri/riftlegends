@@ -1,4 +1,5 @@
 import { withTwentyFiveAttributes } from "./attributes";
+import { withMeleeChampions } from "./melee";
 import {
 	withElderAfterSoul,
 	withInhibitorGold,
@@ -109,6 +110,9 @@ UPDATE meta SET
 	// v10 (plan 08, #338): the experience, items and power spikes of each player
 	// in the rules of the content copy, without the level and haste curves.
 	{ content: withLevelsAndItems },
+	// v11 (#1548): whether each champion of the content copy is melee, which
+	// the fights read.
+	{ content: withMeleeChampions },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
