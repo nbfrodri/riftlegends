@@ -60,6 +60,15 @@ describe("plan 32, D4: settings.json in userData", () => {
 		expect(loadSettings(file)).toEqual({ ...saved, zoom: 100 });
 	});
 
+	test("accepts 64 KiB of valid settings but falls back one byte over", () => {
+		const atLimit = JSON.stringify(saved).padEnd(64 * 1024);
+		writeFileSync(file, atLimit);
+		expect(loadSettings(file)).toEqual(saved);
+
+		writeFileSync(file, `${atLimit} `);
+		expect(loadSettings(file)).toEqual(defaultMainSettings);
+	});
+
 	test("reads back what it saved", () => {
 		saveSettings(file, saved);
 		expect(loadSettings(file)).toEqual(saved);
