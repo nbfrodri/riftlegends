@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 
 // #1367: the warning of a failed monthly copy sits next to Home's title. In
@@ -9,7 +10,7 @@ import { expect, test } from "./fixtures";
 // is read-only, so its reason is the disk's (`read-only`). Windows does not
 // make a folder read-only with its mode, and root writes anyway.
 
-test.use({ systemLocale: "es-ES" });
+test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 test.skip(
 	process.platform === "win32" || process.getuid?.() === 0,
 	"A folder's mode keeps no writer out here",
@@ -34,6 +35,7 @@ const fits = (page: Page) =>
 
 test("Home fits 1280×720 with the warning of a failed monthly copy, in Spanish", async ({
 	appWindow,
+	electronApp,
 }, testInfo) => {
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await appWindow
@@ -43,7 +45,9 @@ test("Home fits 1280×720 with the warning of a failed monthly copy, in Spanish"
 		.click();
 	await appWindow.getByRole("button", { name: "Siguiente" }).click();
 	await appWindow.getByRole("textbox", { name: "Nombre" }).fill("Copias");
-	await appWindow.getByRole("button", { name: "Empezar" }).click();
+	await enterCareer(electronApp, () =>
+		appWindow.getByRole("button", { name: "Empezar" }).click(),
+	);
 	await expect(
 		appWindow.getByRole("heading", { name: "Inicio", level: 1 }),
 	).toBeVisible();
