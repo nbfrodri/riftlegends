@@ -301,6 +301,8 @@ La partida ya no sigue un guion fijo: no siempre hay seis ganks ni las tres lín
 
 La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 
+**Hecho en #1401 (V22).** Cada jugada nueva lleva un icono de Lucide en su fila y una marca con ese icono en el minimapa, en el color del ganador, durante 30 s de partida desde su segundo. La cazada, la invasión y el roam van al punto de su zona; el asedio y el dive, a la torre atacada (la del lado que no empezó la jugada), si el hecho trae `tier`. Una marca por sitio: la más reciente. Los logs antiguos sin `tier` caen en el punto de su zona. Solo UI: sin `SIM_VERSION`.
+
 ## 5. Lista de tests
 
 ### Estructura y azar
