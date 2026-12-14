@@ -1456,7 +1456,10 @@ describe.each(olderDigests)("a digest cached before %s", (_, older) => {
 
 test("data:timelines writes last season's player and team stats of the six leagues, and the role reference (plan 42)", async () => {
 	const out = join(dir, "real");
-	await (await import("node:fs/promises")).mkdir(out);
+	await (await import("node:fs/promises")).mkdir(join(out, "champions"), {
+		recursive: true,
+	});
+	await writeFile(join(out, "champions", "champions.json"), "[]");
 	const lines = (["top", "jungle", "mid", "bot", "support"] as const).flatMap(
 		(role) => [
 			line(`A-${role}`, { role, team: "Alpha" }),
@@ -1529,4 +1532,24 @@ test("data:timelines writes last season's player and team stats of the six leagu
 	expect(timelines.roles.mid.games).toBe(2);
 	// The run reports the timeline sides that CS re-mapped or dropped (I2).
 	expect(result.oddities).toEqual({ remapped: 0, dropped: 0 });
+});
+
+test("data:timelines without champions/champions.json fails and says to run data:champions first (#1539)", async () => {
+	const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+		throw new Error("No request expected");
+	});
+	const client = new Client({
+		cacheDir: join(dir, "cache"),
+		fetch,
+		sleep: async () => {},
+	});
+	await expect(
+		writeTimelines(
+			{ outputDir: join(dir, "real"), cacheDir: join(dir, "cache") },
+			2026,
+			"2026-11-26",
+			client,
+		),
+	).rejects.toThrow(/champions\.json.*pnpm data:champions/);
+	expect(fetch).not.toHaveBeenCalled();
 });

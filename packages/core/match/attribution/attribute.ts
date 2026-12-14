@@ -4,6 +4,7 @@ import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
+import { ROAMERS } from "../roamers";
 import type { Lane, MatchState } from "../state";
 import { FIGHT, GANK, HUNT, INVADE, type ProPlay, ROAM } from "./pro-plays";
 import { KILL_BASE } from "./weights";
@@ -76,11 +77,6 @@ function drawSet(
 	return (set?.roles ?? []).filter((role) => can.includes(role));
 }
 
-/**
- * Who can take part in a gank: the jungler, the lane's laners and, as in the
- * pros' gank sets, the roamer who comes too: the mid to top and bot, the
- * support to top and mid (plan 45, E6, D2, user 13-12).
- */
 /** The laners of each lane: the ADC and the support share the bot lane. */
 const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
 	top: ["top"],
@@ -88,10 +84,21 @@ const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
 	bot: ["bot", "support"],
 };
 
+/**
+ * Who can take part in a gank: the jungler, then the lane's laners and, as in
+ * the pros' gank sets, the roamer who comes too, in `ROLES` order (plan 45,
+ * E6, D2, user 13-12).
+ */
+const gankRoles = (lane: Lane): readonly Role[] => [
+	"jungle",
+	...ROLES.filter(
+		(role) => LANERS[lane].includes(role) || ROAMERS[lane].includes(role),
+	),
+];
 const GANK_ROLES: Readonly<Record<Lane, readonly Role[]>> = {
-	top: ["jungle", "top", "mid", "support"],
-	mid: ["jungle", "mid", "support"],
-	bot: ["jungle", "mid", "bot", "support"],
+	top: gankRoles("top"),
+	mid: gankRoles("mid"),
+	bot: gankRoles("bot"),
 };
 
 function local(engagement: Engagement): readonly Role[] {

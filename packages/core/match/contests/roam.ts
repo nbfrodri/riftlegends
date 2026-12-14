@@ -15,10 +15,10 @@ import { LANES, type Lane } from "../map-state";
 import {
 	aliveRoles,
 	gameSecond,
-	isAlive,
 	markDeaths,
 	timeDeaths,
 } from "../player-state";
+import { ROAMERS } from "../roamers";
 import { type MatchState, other } from "../state";
 import { type Contest, type ContestEvent, roll } from "./contest";
 import { type Edge, edge, outcome } from "./edge";
@@ -33,13 +33,10 @@ import { kill } from "./lane";
 // minute (`dead-passive.ts`). Each roam draws from its own stream, keyed by
 // the contest of the kill it follows, so nothing else moves (V2).
 
-/** Who can roam into each lane: the mid to top and bot, the support to top and mid. */
-export const ROAMERS: Readonly<Record<Lane, readonly Role[]>> = {
-	top: ["mid", "support"],
-	mid: ["support"],
-	bot: ["mid"],
-};
-/** The roamer's own lane, the one that farms less while he is away. */
+/**
+ * The roamer's own lane: with its priority lost he roams less (V16). What he
+ * stops farming while away is his own passive income (`dead-passive.ts`).
+ */
 const HOME: Readonly<Partial<Record<Role, Lane>>> = {
 	mid: "mid",
 	support: "bot",
@@ -198,14 +195,19 @@ function roamAfter(
 		return killed + gap < 60 ? killed + gap : 59;
 	})();
 	const at = gameSecond(state.minute, second);
-	// Up since he left his lane, so his time away is never also time down.
+	// Up, out of every kill and gone from his own lane since he left it, so
+	// his time away is never also time down, in a play or farming (#1539).
 	const left = max(gameSecond(state.minute, 0), at - ROAM_AWAY);
-	const free = ROAMERS[lane].filter(
-		(role) =>
+	const free = ROAMERS[lane].filter((role) => {
+		const player = after[side].players[role];
+		const home = HOME[role];
+		return (
 			!taking.has(state.context[side].players[role]) &&
-			isAlive(after, side, role, at) &&
-			after[side].players[role].respawnAt <= left,
-	);
+			player.respawnAt <= left &&
+			player.busyUntil <= left &&
+			(home === undefined || state.laneSeen[home] <= left)
+		);
+	});
 	const roamer =
 		free.length < 2
 			? free[0]

@@ -15,7 +15,14 @@ import { openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
 import { farmExperience, markExperience } from "./experience";
-import { type LanePriority, markPriority, NO_PRIORITY } from "./lane-pressure";
+import {
+	type LanePriority,
+	type LaneSeen,
+	markLaneSeen,
+	markPriority,
+	NEVER_SEEN,
+	NO_PRIORITY,
+} from "./lane-pressure";
 import {
 	type LostPlates,
 	markPlates,
@@ -110,6 +117,8 @@ export interface MatchState {
 	readonly window: ConversionWindow | null;
 	/** Who won the last contest of each lane (#907). */
 	readonly priority: LanePriority;
+	/** When each lane last had a play, for the roams (#1539). */
+	readonly laneSeen: LaneSeen;
 	/** Who sieged each lane last, for the pits next to it (plan 45, E3). */
 	readonly sieges: SiegePriority;
 }
@@ -177,6 +186,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		plays: startPlays(),
 		window: null,
 		priority: NO_PRIORITY,
+		laneSeen: NEVER_SEEN,
 		sieges: NO_SIEGES,
 	};
 }
@@ -233,6 +243,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 				: state.window,
 		winner: e.kind === "nexus" ? e.side : state.winner,
 		priority: markPriority(state.priority, e),
+		laneSeen: markLaneSeen(state.laneSeen, e),
 		sieges: markSiege(state.sieges, e),
 	};
 }
