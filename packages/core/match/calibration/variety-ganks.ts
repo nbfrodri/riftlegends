@@ -30,7 +30,7 @@ function isGank(
 	);
 }
 
-/** K72 of one game: its gank kills and those alone in their moment. */
+/** K72 of one game (#1535): its gank kills as the pros count them, and those alone in their moment. */
 export function loneGanksOf(
 	events: readonly MatchEvent[],
 	roles: ReadonlyMap<string, Role>,
@@ -57,4 +57,18 @@ export function loneGanksOf(
 		if (!near(before) && !near(after)) loneGankKills++;
 	});
 	return { proGankKills, loneGankKills };
+}
+
+/** K72's row of the report: the sample's share against the pros' (in bp). */
+export function loneGanksLine(
+	lone: number,
+	kills: number,
+	proBp: number,
+): string[] {
+	const share = kills > 0 ? ((lone * 100) / kills).toFixed(1) : "0.0";
+	return [
+		"K72 gank kills alone in their moment, % (as the pros count them)",
+		share,
+		(proBp / 100).toFixed(1),
+	];
 }

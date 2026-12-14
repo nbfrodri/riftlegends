@@ -1,7 +1,7 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import type timelines from "../../content/real/timelines.json";
-import { loneGanksOf } from "./variety-ganks";
+import { loneGanksLine, loneGanksOf } from "./variety-ganks";
 import { divesOf, invadesOf, roamKillsOf } from "./variety-kills";
 
 // Measures of plan 45 (#1395, #1397): moments of kills, gank kills, plates,
@@ -96,7 +96,6 @@ export function varietyOf(
 		gankKills: events
 			.filter((e) => e.kind === "gank")
 			.reduce((sum, e) => sum + e.kills.length, 0),
-		/** K72's gank kills as the pros count them, and those alone in their moment (#1535). */
 		...loneGanksOf(events, roles, sides),
 		...divesOf(events, sides),
 		...invadesOf(events, sides),
@@ -218,14 +217,11 @@ export function varietyLines(
 			proSpread(pro.single.from14),
 		],
 		["K65 gank kills", spread((v) => v.gankKills), proSpread(pro.ganks)],
-		[
-			"K72 gank kills alone in their moment, % (as the pros count them)",
-			percent(
-				sum((v) => v.loneGankKills),
-				sum((v) => v.proGankKills),
-			),
-			(pro.loneGanks.bp / 100).toFixed(1),
-		],
+		loneGanksLine(
+			sum((v) => v.loneGankKills),
+			sum((v) => v.proGankKills),
+			pro.loneGanks.bp,
+		),
 		["K68 dive kills", spread((v) => v.diveKills), proSpread(pro.dives.kills)],
 		[
 			"K68 divers' deaths per game / success, %",
