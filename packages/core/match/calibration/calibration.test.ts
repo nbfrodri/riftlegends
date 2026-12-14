@@ -1577,16 +1577,17 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
-			// The real pool's P90 holds again since #1397 (user, 12-12). The
-			// real-champions pool, over from #1227 (20,393 and 20,209 in two of
-			// three blocks), holds again with the mobility of #1548, on its
-			// limit: 19,994 in block 0, 19,653 in 4,000 and 19,562 in 8,000
+			// The real-champions pool, over from #1227 (20,393 and 20,209 in two
+			// of three blocks), holds again with the mobility of #1548, on its
+			// limit: 19,994 in block 0, 19,653 in 4,000 and 19,562 in 8,000. The
+			// real pool, which held since #1397, goes over in block 0 (20,003;
+			// 19,918 and 19,663 in the others): expected to fail until #1390
 			// (user, 14-12).
 			bandTest(
 				"the winner's P90 lead stays under 20,000",
 				() => at(longLeads(), 0.9),
 				{ max: 20_000 },
-				"holds",
+				pool === "real" ? "misses" : "holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
