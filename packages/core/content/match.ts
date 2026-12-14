@@ -9,11 +9,12 @@ export const packagedMatchContent = matchContent.parse({
 		mastery,
 	})),
 	teams,
-	champions: champions.map(({ id, cc, mobility, frontline }) => ({
+	champions: champions.map(({ id, cc, mobility, frontline, melee }) => ({
 		id,
 		cc,
 		mobility,
 		frontline,
+		melee,
 	})),
 	spellCooldowns,
 	rules,

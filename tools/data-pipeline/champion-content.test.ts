@@ -257,7 +257,13 @@ it("R3 counts only same-role opponents and allied pairs in games with a winner",
 	expect(
 		aiContent.safeParse({
 			champions: champions.map(
-				({ cc: _cc, mobility: _mobility, frontline: _frontline, ...draft }) =>
+				({
+					cc: _cc,
+					mobility: _mobility,
+					frontline: _frontline,
+					melee: _melee,
+					...draft
+				}) =>
 					draft,
 			),
 			matchups,

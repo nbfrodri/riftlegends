@@ -506,6 +506,8 @@ export const matchContent = z
 				cc: stat,
 				mobility: stat,
 				frontline: stat,
+				/** A basic attack of Riot's range 250 or less (#1548). */
+				melee: z.boolean(),
 				/** The usual spells of the champion in a role, over the role's (#374). */
 				spells: rolePairs(false).optional(),
 			}),
