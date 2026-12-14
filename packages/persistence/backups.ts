@@ -179,14 +179,21 @@ export function copiesIn(dir: string): Copy[] {
  * (B4). The career first becomes the safety copy, unless it is damaged
  * (`keep` false). A copy that fails its check replaces nothing.
  */
-export function restoreCopy(
-	path: string,
-	dir: string,
-	copy: string,
-	keep: boolean,
-	refuse: () => Error,
-	validate: (part: string) => void,
-) {
+export function restoreCopy({
+	path,
+	dir,
+	copy,
+	keep,
+	refuse,
+	validate,
+}: {
+	path: string;
+	dir: string;
+	copy: string;
+	keep: boolean;
+	refuse: () => Error;
+	validate: (part: string) => void;
+}) {
 	if (!COPY.test(copy)) throw refuse();
 	// The career's file is replaced as every other write is (#973): the copy
 	// is synced before it is renamed into place, and a failure leaves the

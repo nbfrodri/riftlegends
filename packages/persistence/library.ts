@@ -247,6 +247,49 @@ export function careerLibrary(
 		rmSync(path, { force: true });
 	};
 
+	/** Validate the staged file before publishing it or touching safety. */
+	const probeCareer = (
+		part: string,
+		id: string,
+		{
+			restoreTo,
+			accept,
+		}: {
+			restoreTo?: string;
+			accept: ((store: CareerStore) => void) | undefined;
+		},
+	) => {
+		const refuse = () =>
+			new CareerFileError(restoreTo ? "unknown-backup" : "career-invalid", id);
+		const checked = checkImport(part);
+		if (checked.status === "career-too-new")
+			throw new CareerFileError(checked.status, id);
+		if (checked.status !== "ok") throw refuse();
+		// Preserve the original schema for the pre-migration backup on open.
+		const probe =
+			restoreTo && checked.upgrade ? claimTemporary(restoreTo) : part;
+		let store: CareerStore | undefined;
+		try {
+			if (probe !== part) copyFileSync(part, probe);
+			if (!restoreTo) forgetProjections(part);
+			store = openCareer(probe);
+			accept?.(store);
+			return checked.name;
+		} catch (error) {
+			if (saveFailure(error)) throw error;
+			if (error instanceof CareerFileError && error.code === "career-too-new")
+				throw error;
+			if (store && !restoreTo) throw error;
+			throw refuse();
+		} finally {
+			try {
+				store?.close();
+			} finally {
+				if (probe !== part) removeFiles(probe);
+			}
+		}
+	};
+
 	/** A career just opened, whose file is at the game date `gameDate`. */
 	const tracked = (
 		id: string,
@@ -428,26 +471,13 @@ export function careerLibrary(
 						: "unknown-backup",
 					id,
 				);
-			const refuse = () => new CareerFileError("unknown-backup", id);
-			restoreCopy(path, backupsOf(id), copy, !!career, refuse, (part) => {
-				const checked = checkImport(part);
-				if (checked.status !== "ok") throw refuse();
-				// Keep the original schema for the pre-migration backup on open.
-				const probe = checked.upgrade ? claimTemporary(path) : part;
-				try {
-					if (probe !== part) copyFileSync(part, probe);
-					const store = openCareer(probe);
-					try {
-						accept(store);
-					} finally {
-						store.close();
-					}
-				} catch (error) {
-					if (saveFailure(error)) throw error;
-					throw refuse();
-				} finally {
-					if (probe !== part) removeFiles(probe);
-				}
+			restoreCopy({
+				path,
+				dir: backupsOf(id),
+				copy,
+				keep: career !== undefined,
+				refuse: () => new CareerFileError("unknown-backup", id),
+				validate: (part) => probeCareer(part, id, { restoreTo: path, accept }),
 			});
 		},
 
@@ -479,38 +509,21 @@ export function careerLibrary(
 			// The copy is named after the new id, never after the user's file,
 			// and is not listed until it is renamed to `<id>.sqlite`.
 			const part = `${path}.part`;
-			const invalid = () => new CareerFileError("career-invalid", id);
 			try {
 				if (!copyImport(from, part, maxBytes) || !unpackImport(part, maxBytes))
-					throw invalid();
-				const checked = checkImport(part);
-				if (checked.status !== "ok")
-					throw new CareerFileError(checked.status, id);
-				forgetProjections(part);
-				let store: CareerStore;
-				try {
-					store = openCareer(part);
-				} catch (error) {
-					// A disk that fails is not the file's fault.
-					if (saveFailure(error)) throw error;
-					throw invalid();
-				}
-				try {
-					accept?.(store);
-					const taken = new Set(
-						list().flatMap((entry) =>
-							entry.status === "damaged" ? [] : [entry.name],
-						),
-					);
-					setMeta(
-						part,
-						"name = ?, last_opened = ?",
-						uniqueName(checked.name, taken),
-						now().toISOString(),
-					);
-				} finally {
-					store.close();
-				}
+					throw new CareerFileError("career-invalid", id);
+				const name = probeCareer(part, id, { accept });
+				const taken = new Set(
+					list().flatMap((entry) =>
+						entry.status === "damaged" ? [] : [entry.name],
+					),
+				);
+				setMeta(
+					part,
+					"name = ?, last_opened = ?",
+					uniqueName(name, taken),
+					now().toISOString(),
+				);
 				// Synced, retried while Windows holds it and its folder synced (#1365).
 				finish(part, path);
 			} catch (error) {

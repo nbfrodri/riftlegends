@@ -134,8 +134,8 @@ export function copyImport(from: string, to: string, max: number): boolean {
 /**
  * Unpacks the gzip file at `path` in place when that is what it is (the
  * export since #981); a SQLite file of the previous format stays as it is.
- * False when it does not unpack, or past `max` bytes, which stops a file
- * that is small but expands without end. The unpacked copy is read, as the
+ * Only bad gzip or output past `max` bytes returns false. Disk errors throw
+ * so the host can report the cause. The unpacked copy is read, as the
  * file of the user is, only as data by `checkImport`.
  */
 export function unpackImport(path: string, max: number): boolean {
@@ -252,6 +252,15 @@ export function checkImport(path: string): Checked {
 		const meta = metaRow.safeParse(rows[0]);
 		if (!meta.success || objectsOf(db) !== schemaOf(meta.data.schema_version))
 			return invalid;
+		// Only imports and restores check payloads older than the last command.
+		// Malformed JSON throws and is refused by the catch below.
+		const mismatch = db
+			.prepare(
+				`SELECT 1 FROM facts WHERE json_type(fact, '$.position') IS NOT 'integer'
+				OR json_extract(fact, '$.position') != position LIMIT 1`,
+			)
+			.get();
+		if (mismatch) return invalid;
 		return {
 			status: "ok",
 			name: meta.data.name ?? "",
