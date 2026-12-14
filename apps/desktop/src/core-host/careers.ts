@@ -57,7 +57,12 @@ export const careersOperation =
 				case "list":
 					return { ok: true, careers: library.list() };
 				case "backups":
-					return { ok: true, backups: library.backups(request.id) };
+					return {
+						ok: true,
+						backups: library.backups(request.id, (store) =>
+							readable(request.id, store),
+						),
+					};
 				case "remove":
 					await library.remove(request.id);
 					return { ok: true };
