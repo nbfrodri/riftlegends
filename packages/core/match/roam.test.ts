@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import plays from "../content/real/pro-plays.json";
-import { idiv } from "../math/int";
+import { idiv, max } from "../math/int";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -16,7 +16,7 @@ import { CHAMPION_KINDS, type ChampionKind } from "./champion-kind";
 import type { ContestEvent } from "./contests/contest";
 import { laneContests } from "./contests/lane";
 import { roamChance, roamOdds, withRoams } from "./contests/roam";
-import { deadNow } from "./dead-passive";
+import { deadNow, ROAM_AWAY } from "./dead-passive";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
@@ -315,5 +315,67 @@ describe("roams are their own stream (V2)", () => {
 			matchContests({ ...VARIABLE, roams: false }),
 		);
 		expect(late.events.some((e) => e.kind === "roam")).toBe(false);
+	});
+});
+
+describe("the roamer's time away crosses nothing he did that minute (#1539)", () => {
+	const seen = gameSecond(8, 20);
+	/** The bot lane's mid roams at second 20 of minute 8, seeds 0 to 1,999. */
+	const midRoams = (state: MatchState) => {
+		const [, , bot] = laneContests(VARIABLE);
+		if (!bot) throw new Error("No bot lane contest");
+		return Array.from({ length: 2000 }, (_, seed) =>
+			withRoams(bot).resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(deriveSeed(seed, SCOPES.match, 1, 8, bot.id)),
+				20,
+			),
+		)
+			.flat()
+			.filter((e) => e.kind === "roam" && e.roamer === "mid");
+	};
+	/** The second of the game his time away starts at. */
+	const left = (e: ContestEvent) =>
+		max(gameSecond(8, 0), gameSecond(8, e.second) - ROAM_AWAY);
+
+	it("without anything before, some mid roams would start their time away before second 20", () => {
+		expect(midRoams(early()).some((e) => left(e) < seen)).toBe(true);
+	});
+
+	it("a mid who disputed his lane at second 20 leaves it only after: he loses no farm from before", () => {
+		const state = early();
+		const disputed = early({
+			laneSeen: { ...state.laneSeen, mid: seen },
+		} as Partial<MatchState>);
+		const after = midRoams(disputed);
+		expect(after.length).toBeGreaterThan(0);
+		for (const e of after) expect(left(e)).toBeGreaterThanOrEqual(seen);
+	});
+
+	it("a mid in a kill at second 20, such as an earlier roam, never roams again within his time away", () => {
+		const state = early();
+		const mid = { ...state.blue.players.mid, busyUntil: seen };
+		const busy = early({
+			blue: { ...state.blue, players: { ...state.blue.players, mid } },
+		});
+		const after = midRoams(busy);
+		expect(after.length).toBeGreaterThan(0);
+		for (const e of after) expect(left(e)).toBeGreaterThanOrEqual(seen);
+	});
+
+	it("over whole games, no roamer takes part in another kill during his time away", () => {
+		for (const { e, roles, before } of roams()) {
+			const from = max(gameSecond(e.minute, 0), at(e) - ROAM_AWAY);
+			const roamer = { side: e.side, role: e.roamer };
+			for (const b of before)
+				for (const k of b.kills) {
+					const when = at(b) + (k.fightSecond ?? 0);
+					if (when <= from || when >= at(e)) continue;
+					const taking = [k.killer, k.victim, ...k.assists].map((id) =>
+						roles.get(id),
+					);
+					expect(taking).not.toContainEqual(roamer);
+				}
+		}
 	});
 });
