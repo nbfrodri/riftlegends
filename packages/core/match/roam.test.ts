@@ -17,8 +17,9 @@ import type { ContestEvent } from "./contests/contest";
 import { laneContests } from "./contests/lane";
 import { roamChance, roamOdds, withRoams } from "./contests/roam";
 import { deadNow, ROAM_AWAY } from "./dead-passive";
+import { sampleGames } from "./fixtures/sample-games";
 import { matchSetup } from "./fixtures/setup";
-import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
+import { matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
 import { ROAMERS } from "./roamers";
 import { VARIABLE } from "./schedule";
@@ -30,15 +31,9 @@ import { createMatch, type Lane, type MatchState, other } from "./state";
 // within 15 s, at the pros' rate of roam plays without the jungler. With no
 // enemy left there, no roam. His own lane farms less that minute.
 
-const games = lazy(() =>
-	Array.from({ length: 160 }, (_, seed) => {
-		const setup = matchSetup({ seed });
-		return {
-			roles: rolesOf(createMatch(setup)),
-			...playMatch(setup, MATCH_CONTESTS),
-		};
-	}),
-);
+// Even 16 games in one test exceeded 5 s under load (#1555).
+const sample = sampleGames(160, 8);
+const { games } = sample;
 const at = (e: Pick<MatchEvent, "minute" | "second">) =>
 	gameSecond(e.minute, e.second);
 const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
@@ -53,12 +48,21 @@ const rolesOf = (state: MatchState) =>
 		),
 	);
 
-const roams = () =>
-	games().flatMap(({ events, roles }) =>
-		events.flatMap((e, i) =>
+const roams = lazy(() =>
+	games().flatMap(({ events, state }) => {
+		const roles = rolesOf(state);
+		return events.flatMap((e, i) =>
 			e.kind === "roam" ? [{ e, roles, before: events.slice(0, i) }] : [],
-		),
-	);
+		);
+	}),
+);
+
+it.each(sample.parts)(
+	"plays the sample games from seed $from to $to",
+	({ from, to, games }) => {
+		expect(games()).toHaveLength(to - from);
+	},
+);
 
 it("plays the sample games", () => {
 	expect(games()).toHaveLength(160);
