@@ -15,7 +15,6 @@ import { LANES, type Lane } from "../map-state";
 import {
 	aliveRoles,
 	gameSecond,
-	isAlive,
 	markDeaths,
 	timeDeaths,
 } from "../player-state";
@@ -196,14 +195,19 @@ function roamAfter(
 		return killed + gap < 60 ? killed + gap : 59;
 	})();
 	const at = gameSecond(state.minute, second);
-	// Up since he left his lane, so his time away is never also time down.
+	// Up, out of every kill and gone from his own lane since he left it, so
+	// his time away is never also time down, in a play or farming (#1539).
 	const left = max(gameSecond(state.minute, 0), at - ROAM_AWAY);
-	const free = ROAMERS[lane].filter(
-		(role) =>
+	const free = ROAMERS[lane].filter((role) => {
+		const player = after[side].players[role];
+		const home = HOME[role];
+		return (
 			!taking.has(state.context[side].players[role]) &&
-			isAlive(after, side, role, at) &&
-			after[side].players[role].respawnAt <= left,
-	);
+			player.respawnAt <= left &&
+			player.busyUntil <= left &&
+			(home === undefined || state.laneSeen[home] <= left)
+		);
+	});
 	const roamer =
 		free.length < 2
 			? free[0]

@@ -319,8 +319,10 @@ describe("roams are their own stream (V2)", () => {
 });
 
 describe("the roamer's time away crosses nothing he did that minute (#1539)", () => {
-	const seen = gameSecond(8, 20);
-	/** The bot lane's mid roams at second 20 of minute 8, seeds 0 to 1,999. */
+	// The bot lane fights at second 40; blue's mid roams 1 to 8 s after its
+	// kills, so his time away starts from second 11 to 18.
+	const seen = gameSecond(8, 12);
+	/** Blue's mid roams after the bot lane at second 40 of minute 8, seeds 0 to 1,999. */
 	const midRoams = (state: MatchState) => {
 		const [, , bot] = laneContests(VARIABLE);
 		if (!bot) throw new Error("No bot lane contest");
@@ -328,21 +330,23 @@ describe("the roamer's time away crosses nothing he did that minute (#1539)", ()
 			withRoams(bot).resolve(
 				{ ...state, context: { ...state.context, seed } },
 				createRng(deriveSeed(seed, SCOPES.match, 1, 8, bot.id)),
-				20,
+				40,
 			),
 		)
 			.flat()
-			.filter((e) => e.kind === "roam" && e.roamer === "mid");
+			.filter(
+				(e) => e.kind === "roam" && e.side === "blue" && e.roamer === "mid",
+			);
 	};
 	/** The second of the game his time away starts at. */
 	const left = (e: ContestEvent) =>
 		max(gameSecond(8, 0), gameSecond(8, e.second) - ROAM_AWAY);
 
-	it("without anything before, some mid roams would start their time away before second 20", () => {
+	it("without anything before, some mid roams would start their time away before second 12", () => {
 		expect(midRoams(early()).some((e) => left(e) < seen)).toBe(true);
 	});
 
-	it("a mid who disputed his lane at second 20 leaves it only after: he loses no farm from before", () => {
+	it("a mid who disputed his lane at second 12 leaves it only after: he loses no farm from before", () => {
 		const state = early();
 		const disputed = early({
 			laneSeen: { ...state.laneSeen, mid: seen },
@@ -352,7 +356,7 @@ describe("the roamer's time away crosses nothing he did that minute (#1539)", ()
 		for (const e of after) expect(left(e)).toBeGreaterThanOrEqual(seen);
 	});
 
-	it("a mid in a kill at second 20, such as an earlier roam, never roams again within his time away", () => {
+	it("a mid in a kill at second 12, such as an earlier roam, never roams again within his time away", () => {
 		const state = early();
 		const mid = { ...state.blue.players.mid, busyUntil: seen };
 		const busy = early({
