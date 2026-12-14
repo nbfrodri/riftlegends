@@ -351,6 +351,19 @@ describe("restoring a copy (B4)", () => {
 });
 
 describe("ironman (B5)", () => {
+	it("detects a fact gap before any attempt to open the career", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		const db = new DatabaseSync(file(id));
+		db.exec("DELETE FROM facts WHERE position = 0");
+		db.close();
+		expect(careers.backups(id).map(({ copy }) => copy)).toEqual([
+			"month-2026-03",
+		]);
+		expect(careers.list()[0]?.status).toBe("damaged");
+		await careers.restore(id, "month-2026-03");
+		expect(existsSync(copyFile(id, "safety"))).toBe(false);
+	});
+
 	it("neither lists nor restores the copies of an ironman career", async () => {
 		const { careers } = await withCopies({ ironman: true });
 		const before = bytes();

@@ -3,6 +3,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -309,6 +310,81 @@ const copyCareer = (id: string, copy: string) => {
 	mkdirSync(backupsOf(id), { recursive: true });
 	copyFileSync(fileOf(id), join(backupsOf(id), `${copy}.sqlite`));
 };
+
+describe("deep damage with intact metadata (#1549)", () => {
+	const corrupt = (path: string, sql: string) => {
+		const db = new DatabaseSync(path);
+		db.exec(sql);
+		db.close();
+	};
+
+	it.each([
+		["invalid state", "UPDATE state SET state = '{}'"],
+		["fact gap", "DELETE FROM facts WHERE position = 0"],
+	])(
+		"marks %s on load and recovers only the newest valid ironman copy",
+		async (_, sql) => {
+			const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
+			core.close();
+			for (const month of ["01", "02", "03"]) {
+				const copy = `month-2026-${month}`;
+				copyCareer(id, copy);
+				const path = join(backupsOf(id), `${copy}.sqlite`);
+				if (month === "03") corrupt(path, sql);
+				const time = new Date(`2026-${month}-01T00:00:00Z`);
+				utimesSync(path, time, time);
+			}
+			corrupt(fileOf(id), sql);
+			const game = client(host());
+			expect(game.attempt("career.load", { id })).toMatchObject({
+				ok: false,
+				error: { code: "career-damaged" },
+			});
+			expect(await game.library({ action: "list" })).toMatchObject({
+				careers: [{ id, status: "damaged", copies: 3 }],
+			});
+			const copy = "month-2026-02";
+			expect(await game.library({ action: "backups", id })).toMatchObject({
+				backups: [{ copy }],
+			});
+			expect(
+				await game.library({ action: "restore", id, copy: "month-2026-01" }),
+			).toMatchObject({
+				ok: false,
+				error: { code: "ironman" },
+			});
+			expect(await game.library({ action: "restore", id, copy })).toEqual({
+				ok: true,
+			});
+			expect(await game.library({ action: "list" })).toMatchObject({
+				careers: [{ id, status: "ok" }],
+			});
+			expect(await game.library({ action: "backups", id })).toMatchObject({
+				ok: false,
+				error: { code: "ironman" },
+			});
+			expect(game.attempt("career.load", { id })).toMatchObject({ ok: true });
+		},
+	);
+
+	it("preserves safety on direct restore over invalid state", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		copyCareer(id, "safety");
+		copyCareer(id, "month-2026-01");
+		const safety = join(backupsOf(id), "safety.sqlite");
+		const before = readFileSync(safety);
+		corrupt(fileOf(id), "UPDATE state SET state = '{}'");
+		expect(
+			await client(host()).library({
+				action: "restore",
+				id,
+				copy: "month-2026-01",
+			}),
+		).toEqual({ ok: true });
+		expect(readFileSync(safety).equals(before)).toBe(true);
+	});
+});
 
 describe("the copies of a career through the host (B4)", () => {
 	it.each([
