@@ -1486,7 +1486,14 @@ describe.each(POOLS)(
 						// (10.1 % on 1,000 games): measured on 4,000, approved by the
 						// user (10-12). It gave 10.8 % there after #1227 (#1403); it
 						// holds since #1395 to #1467.
-						const large = pool === "real" && role === "top" && name === "P10";
+						// With the gank trades of #1535 the jungle's P10 of the
+						// real-champions pool lands on its edge too (10.006 % on 1,000
+						// games; 8.5 to 9.3 % on 4,000): measured on 4,000 like the
+						// top's, approved by the user (14-12).
+						const large =
+							name === "P10" &&
+							((pool === "real" && role === "top") ||
+								(pool === "real-champions" && role === "jungle"));
 						// Since #1396 and #1467 the teams of the real-champions pool make
 						// 12.9 kills a game (pro 14.1) and the jungle's median damage per
 						// minute falls 6.1 % short: expected to fail until #1471 (user,

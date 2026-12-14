@@ -550,15 +550,16 @@ En el CI (tres bloques de 4.000 partidas por pool; bloques 0 / 4.000 / 8.000, po
 
 | Medida | `main` (56) | #1535 (57) | Pro / banda |
 | --- | --- | --- | --- |
-| K72 bajas de gank solas en su momento | — | 60,3 / 61,0 / 60,4 % | 54,5 % (±10 pp) |
+| K72 bajas de gank solas en su momento | — | 60,6 / 61,5 / 61,3 % | 54,5 % (±10 pp) |
 | K70 bajas de roam antes del 14:00 | 1,23 / 1,25 / 1,24 | 1,25 / 1,27 / 1,26 | 1,08–1,46 |
 | K69 bajas en la jungla de la víctima antes del 14:00 | 0,84 / 0,80 / 0,80 | 0,72 / 0,70 / 0,68 | 0,65–0,89 |
 | K62 momentos antes del 14:00 | 4,81 / 4,79 / 4,77 | 4,54 / 4,51 / 4,51 | 4,25 (±0,75) |
-| K63 muertes sueltas antes del 14:00 | 3,13 / 3,11 / 3,13 | 2,88 / 2,88 / 2,87 | 2,82 (techo 3,42) |
+| K63 muertes sueltas antes del 14:00 | 3,13 / 3,11 / 3,13 | 2,88 / 2,88 / 2,88 | 2,82 (techo 3,42) |
 | K65 bajas de gank | 1,90 / 1,89 / 1,89 | 1,90 / 1,89 / 1,90 | 1,90 (±15 %) |
-| K71 partidas con el número de líneas más repetido, todos los pools | 93,2–94,5 % | 95,0–95,7 % | Fuera de K71 (usuario, 14-12) |
-| K18 partidas con pentakill, bloque 0: control / packaged / real-champions | 1,32 / 1,32 / 1,30 % | 1,15 / 1,18 / 1,10 % | ≥ 1,2 %: fallo esperado hasta #1536 |
+| K71 partidas con el número de líneas más repetido, todos los pools | 93,2–94,5 % | — | Fuera de K71 (usuario, 14-12) |
+| K18 partidas con pentakill, bloque 0: control / packaged / real-champions | 1,32 / 1,32 / 1,30 % | 1,15 / 1,15 / 1,10 % | ≥ 1,2 %: fallo esperado hasta #1536 |
 | K47 mediana del daño por minuto del ADC, real-champions (bloques 4.000 y 8.000) | 703 / 701 | 694 / 695 | 732 ±5 %: fallo esperado hasta #1536 |
+| K47 P10 del daño por minuto del jungla, real-champions | 229 / 226 / 228 | 227 / 225 / 226 | 248 ±10 %; con 4.000 partidas (10,006 % en las 1.000 del test; usuario, 14-12) |
 
 En local (semillas 0–999), las muertes antes del 14:00 bajan de 7,77 a 7,28 por partida (pro 6,71) y las peleas de dos o más muertes antes del 14:00, de 1,73 a 1,68 (pro 1,42; sigue como fallo esperado hasta #1536). Vuelven a pasar los tres fallos esperados de #1536 que dejaron los roams: la media de bajas del jungla del pool control, el mid tanque del pool real y lo que pierde el equipo del mid de poca compostura (K30). El tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 22 a 21 (usuario, 14-12).
 
