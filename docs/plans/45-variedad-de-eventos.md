@@ -512,11 +512,11 @@ Decisiones del usuario (13-12):
 
 Diseño:
 
-- **Roam** (flujo 48, por partida, minuto y disputa de la baja que sigue): después de una línea, un gank o un dive con una baja del lado S en la línea L antes del 14:00. El roamer de S (el mid hacia top o bot; el apoyo hacia top o mid; en top, uno de los dos con el reparto pro) tiene que estar vivo, en pie desde 30 s antes y fuera de esa jugada.
+- **Roam** (flujo 48, por partida, minuto y disputa de la baja que sigue): después de una línea, un gank o un dive con una baja del lado S en la línea L antes del 14:00. El roamer de S (el mid hacia top o bot; el apoyo hacia top o mid; en top, uno de los dos con el reparto pro) tiene que estar vivo, en pie desde 30 s antes y fuera de esa jugada. En esos 30 s no puede tomar parte en otra baja (tampoco en un roam anterior) ni tener una jugada en su propia línea (#1539).
 - **Cuándo llega:** de 1 a 15 s después de la baja, con los huecos pro entre las muertes de un momento.
 - **Probabilidad:** la pro de la línea (jugadas entre situaciones) × `ROAM_SCALE` × la tasa del tipo de su campeón, movida un 0,5 % por punto de Roaming y de Presión de línea sobre 72 (la media de los mids y apoyos titulares reales). Se reduce a la mitad si su equipo perdió la prioridad de su propia línea, y nunca llega a 0 (V16, V19).
 - **Quién gana:** la disputa de jungla tras la primera baja, con `roaming` y `lanePressure` del roamer para S y `anticipation` (la media del rival) para el otro; `numbers` sale de los que quedan en pie. Si gana S, muere un segundo rival: las víctimas pro de su línea, sin las de la primera baja. El autor sale de los autores pro y el roamer siempre entra. Si pierde S, no hay hecho.
-- **Farmeo:** la línea del roamer pierde el oro pasivo de los 30 s que está fuera (`ROAM_AWAY`) en ese minuto. Pesa 0,3 en las disputas decisivas.
+- **Farmeo:** el roamer pierde su oro pasivo de los 30 s que está fuera (`ROAM_AWAY`) en ese minuto. Pesa 0,3 en las disputas decisivas.
 - **Constante.** `ROAM_SCALE` (8.700) se fijó en el pool real con las semillas 0–999 para que los roams salgan como en el pro (0,372; pro 0,378), antes de sumar el tipo de campeón. Con el tipo da 0,385 y no se reajusta. Pasa a las reglas con #1347.
 
 Medida local (semillas 0–999 por pool, `SIM_VERSION` 53 → 54):
