@@ -7,18 +7,8 @@ import { useDraftContent } from "../draft/session";
 import { PlayIcon } from "./play-icon";
 import { type PlayMark, playOpacity } from "./play-marks";
 import { clockTime } from "./playback";
-import { mapPoint } from "./rift-layout";
 import { At } from "./rift-structures";
 import type { TeamNames } from "./scoreboard";
-
-/**
- * Beside its spot, towards the centre of the map: the tower or camp under it
- * stays in sight and the mark never leaves the map.
- */
-function towardsCentre(mark: PlayMark) {
-	const { left, top } = mapPoint(mark.world);
-	return `${left < 50 ? "left-[90%]" : "right-[90%]"} ${top < 50 ? "top-[90%]" : "bottom-[90%]"}`;
-}
 
 /** Whom a mark can show: a player's champion, by id and name. */
 export type PlayFaces = ReadonlyMap<
@@ -86,7 +76,13 @@ function Play({
 			>
 				{/* The exact spot of the play. */}
 				<span className="size-[0.45em] rounded-full bg-(--side)" />
-				<span className={`absolute ${towardsCentre(mark)}`}>
+				<span
+					className="absolute -translate-x-1/2 -translate-y-1/2"
+					style={{
+						left: `calc(50% + ${mark.offset[0]}em)`,
+						top: `calc(50% + ${mark.offset[1]}em)`,
+					}}
+				>
 					<Tooltip heading={play} content={label}>
 						<span
 							role="img"

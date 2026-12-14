@@ -1,7 +1,13 @@
 import type { MatchEvent, MatchView, Side } from "@rift-legends/contracts";
 import { namedKind } from "./event-title";
 import { eventSecond } from "./fight-phases";
-import { type Lane, PITS, STRUCTURES, type World } from "./rift-layout";
+import {
+	type Lane,
+	mapPoint,
+	PITS,
+	STRUCTURES,
+	type World,
+} from "./rift-layout";
 
 // Plan 45, V22 (#1401): the plays added by plan 45 are marked on the minimap
 // where they happened, for a short while after their second.
@@ -43,6 +49,8 @@ export interface PlayMark {
 	/** Second of the game it happened at. */
 	at: number;
 	world: World;
+	/** Where the mark sits beside `world`, in em: x right, y down. */
+	offset: Offset;
 	/** Plates the winner took. */
 	plates: number;
 	/** Who died in a kill, a dive or an invade, for their portrait. */
@@ -65,7 +73,7 @@ const WITH_VICTIM: ReadonlySet<PlayName> = new Set<PlayName>([
 export const ZONE_POINTS: Readonly<Record<MatchEvent["zone"], World>> = {
 	"lane-top": [1700, 13200],
 	"lane-mid": [7400, 7450],
-	"lane-bot": [13200, 1700],
+	"lane-bot": [13100, 1800],
 	"jungle-blue-top": [3800, 7900],
 	"jungle-blue-bot": [7700, 3900],
 	"jungle-red-top": [7100, 10900],
@@ -76,6 +84,53 @@ export const ZONE_POINTS: Readonly<Record<MatchEvent["zone"], World>> = {
 	"base-red": STRUCTURES.red.nexus,
 };
 
+/** A mark's place beside its spot, in em of the map's text: x right, y down. */
+export type Offset = readonly [x: number, y: number];
+
+const DIAGONAL = 1.66;
+const ALONG = 2.2;
+const PIT = 2.5;
+
+/** Towards the map centre, the default: clear of the spot's own icon. */
+export function markOffset(world: World): Offset {
+	const { left, top } = mapPoint(world);
+	return [left < 50 ? DIAGONAL : -DIAGONAL, top < 50 ? DIAGONAL : -DIAGONAL];
+}
+
+// Checked over the real minimap (#1401): where the way to the centre falls on
+// a wall, the mark goes along the lane or the path instead.
+/** The side lanes' outer and inner towers, by side, lane and tier. */
+const TOWER_OFFSETS: Readonly<
+	Record<Side, Partial<Record<Lane, readonly Offset[]>>>
+> = {
+	blue: {
+		top: [
+			[0, ALONG],
+			[0, -ALONG],
+		],
+		bot: [
+			[-ALONG, 0],
+			[-ALONG, 0],
+		],
+	},
+	red: {
+		top: [
+			[ALONG, 0],
+			[ALONG, 0],
+		],
+		bot: [
+			[0, -ALONG],
+			[0, ALONG],
+		],
+	},
+};
+const ZONE_OFFSETS: Partial<Record<MatchEvent["zone"], Offset>> = {
+	"jungle-blue-top": [ALONG, 0],
+	"jungle-red-bot": [-ALONG, 0],
+	"dragon-pit": [0, -PIT],
+	"baron-pit": [0, PIT],
+};
+
 const LANES: Partial<Record<MatchEvent["zone"], Lane>> = {
 	"lane-top": "top",
 	"lane-mid": "mid",
@@ -84,14 +139,32 @@ const LANES: Partial<Record<MatchEvent["zone"], Lane>> = {
 
 const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
 
+interface Spot {
+	world: World;
+	offset: Offset;
+}
+
 /** The tower a siege or a dive went at: the one of the side that did not start it. */
-function towerOf(event: MatchEvent): World | undefined {
+function towerOf(event: MatchEvent): Spot | undefined {
 	if (event.kind !== "siege" && event.kind !== "dive") return undefined;
 	if (event.tier === undefined) return undefined;
-	const base = STRUCTURES[other(event.initiator ?? event.side)];
-	if (event.tier === 4) return base.nexusTowers[0];
+	const side = other(event.initiator ?? event.side);
+	const base = STRUCTURES[side];
+	if (event.tier === 4) {
+		const [world] = base.nexusTowers;
+		return { world, offset: markOffset(world) };
+	}
 	const lane = LANES[event.zone];
-	return lane && base.lanes[lane].towers[event.tier - 1];
+	const world = lane && base.lanes[lane].towers[event.tier - 1];
+	if (!lane || !world) return undefined;
+	const offset = TOWER_OFFSETS[side][lane]?.[event.tier - 1];
+	return { world, offset: offset ?? markOffset(world) };
+}
+
+/** Where a play with no tower of its own is drawn: its zone's point. */
+function zoneOf(event: MatchEvent): Spot {
+	const world = ZONE_POINTS[event.zone];
+	return { world, offset: ZONE_OFFSETS[event.zone] ?? markOffset(world) };
 }
 
 /** The plays still marked on the map at `second`, newest first, one per spot. */
@@ -103,7 +176,7 @@ export function playsAt(facts: MatchView["facts"], second: number): PlayMark[] {
 		if (!isPlayName(kind)) continue;
 		const at = eventSecond(event);
 		if (at > second || second - at >= PLAY_MARK_SECONDS) continue;
-		const world = towerOf(event) ?? ZONE_POINTS[event.zone];
+		const { world, offset } = towerOf(event) ?? zoneOf(event);
 		const spot = world.join();
 		const kept = marks.get(spot);
 		if (kept && kept.at > at) continue;
@@ -112,6 +185,7 @@ export function playsAt(facts: MatchView["facts"], second: number): PlayMark[] {
 			side: event.side,
 			at,
 			world,
+			offset,
 			plates: event.plates?.[event.side] ?? 0,
 			victim: WITH_VICTIM.has(kind) ? event.kills[0]?.victim : undefined,
 		});

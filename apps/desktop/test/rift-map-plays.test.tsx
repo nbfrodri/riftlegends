@@ -29,12 +29,54 @@ const intact = {
 
 const tower = STRUCTURES.blue.lanes.bot.towers[0];
 const plays: PlayMark[] = [
-	{ kind: "kill", side: "blue", at: 840, world: [1700, 13200], plates: 0 },
-	{ kind: "siege", side: "red", at: 972, world: tower, plates: 2 },
-	{ kind: "dive", side: "red", at: 552, world: [5048, 4812], plates: 0 },
-	{ kind: "diveDenied", side: "blue", at: 600, world: [981, 10441], plates: 0 },
-	{ kind: "invade", side: "blue", at: 140, world: [10900, 6900], plates: 0 },
-	{ kind: "roam", side: "blue", at: 454, world: [13200, 1700], plates: 0 },
+	{
+		kind: "kill",
+		side: "blue",
+		at: 840,
+		world: [1700, 13200],
+		plates: 0,
+		offset: [1.66, 1.66],
+	},
+	{
+		kind: "siege",
+		side: "red",
+		at: 972,
+		world: tower,
+		plates: 2,
+		offset: [1.66, 1.66],
+	},
+	{
+		kind: "dive",
+		side: "red",
+		at: 552,
+		world: [5048, 4812],
+		plates: 0,
+		offset: [1.66, 1.66],
+	},
+	{
+		kind: "diveDenied",
+		side: "blue",
+		at: 600,
+		world: [981, 10441],
+		plates: 0,
+		offset: [1.66, 1.66],
+	},
+	{
+		kind: "invade",
+		side: "blue",
+		at: 140,
+		world: [10900, 6900],
+		plates: 0,
+		offset: [1.66, 1.66],
+	},
+	{
+		kind: "roam",
+		side: "blue",
+		at: 454,
+		world: [13200, 1700],
+		plates: 0,
+		offset: [1.66, 1.66],
+	},
 ];
 
 const renderPlays = (locale: string) =>
@@ -90,6 +132,10 @@ test("each mark sits at its play's spot, in its side's colour, with its own icon
 	const spot = siege.closest<HTMLElement>("[data-at]");
 	expect(spot?.style.left).toBe(`${left}%`);
 	expect(spot?.style.top).toBe(`${top}%`);
+	// The mark sits beside the spot by its offset, in em.
+	const beside = siege.closest("[style*=calc]") as HTMLElement;
+	expect(beside.style.left).toBe("calc(50% + 1.66em)");
+	expect(beside.style.top).toBe("calc(50% + 1.66em)");
 	// The count of plates shows on the mark.
 	expect(siege.textContent).toBe("2");
 	const denied = screen.getByRole("img", { name: /^Dive denied/ });

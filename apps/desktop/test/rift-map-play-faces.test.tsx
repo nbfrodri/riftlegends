@@ -48,6 +48,7 @@ const kill: PlayMark = {
 	at: 840,
 	world: [1700, 13200],
 	plates: 0,
+	offset: [1.66, 1.66],
 	victim: "keria",
 };
 
