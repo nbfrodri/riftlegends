@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { playsAt, ZONE_POINTS } from "../src/renderer/match/play-marks";
+import {
+	playOpacity,
+	playsAt,
+	ZONE_POINTS,
+} from "../src/renderer/match/play-marks";
 import { STRUCTURES } from "../src/renderer/match/rift-layout";
 
 // Plan 45, V22 (#1401): each new play is marked where it happened, for a
@@ -166,4 +170,80 @@ test("other kinds and old logs without the new fields get no mark or a zone mark
 			plates: 0,
 		},
 	]);
+});
+
+test("a kill, a dive (denied or not) and an invade name the one who died; a siege or a roam do not", () => {
+	const died = [{ killer: "oner", victim: "keria", assists: [] }];
+	const facts = [
+		{
+			...base,
+			...at(15, 0),
+			kind: "kill",
+			side: "blue",
+			zone: "lane-top",
+			kills: died,
+		},
+		{
+			...base,
+			...at(15, 0),
+			kind: "invade",
+			side: "blue",
+			zone: "jungle-red-top",
+			kills: died,
+		},
+		{
+			...base,
+			...at(15, 0),
+			kind: "dive",
+			side: "blue",
+			zone: "lane-mid",
+			tier: 1,
+			kills: died,
+		},
+		{
+			...base,
+			...at(15, 0),
+			kind: "dive",
+			side: "red",
+			initiator: "blue",
+			zone: "lane-bot",
+			tier: 1,
+			kills: died,
+		},
+		{
+			...base,
+			...at(15, 0),
+			kind: "roam",
+			side: "blue",
+			zone: "jungle-blue-top",
+			kills: died,
+		},
+		{
+			...base,
+			...at(15, 0),
+			kind: "siege",
+			side: "blue",
+			zone: "lane-bot",
+			tier: 2,
+			kills: died,
+		},
+	];
+	expect(
+		playsAt(facts as never, 14 * 60).map(({ kind, victim }) => [kind, victim]),
+	).toEqual([
+		["kill", "keria"],
+		["invade", "keria"],
+		["dive", "keria"],
+		["diveDenied", "keria"],
+		["roam", undefined],
+		["siege", undefined],
+	]);
+});
+
+test("a mark shows whole for 20 seconds, then fades out over the last 10", () => {
+	expect(playOpacity(100, 100)).toBe(1);
+	expect(playOpacity(100, 120)).toBe(1);
+	expect(playOpacity(100, 125)).toBe(0.5);
+	expect(playOpacity(100, 129)).toBeCloseTo(0.1);
+	expect(playOpacity(100, 130)).toBe(0);
 });
