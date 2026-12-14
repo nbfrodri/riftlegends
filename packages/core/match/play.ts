@@ -32,6 +32,7 @@ const CONTEST_OF: Record<MatchEvent["kind"], Contest> = {
 	lane: "lane",
 	gank: "jungle",
 	invade: "jungle",
+	roam: "jungle",
 	kill: "fight",
 	dive: "fight",
 	fight: "fight",

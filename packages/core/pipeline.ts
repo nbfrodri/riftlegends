@@ -13,6 +13,11 @@ export { default as coreRules } from "./content/rules.json" with {
 	type: "json",
 };
 export {
+	CHAMPION_KINDS,
+	type ChampionKind,
+	championKind,
+} from "./match/champion-kinds.ts";
+export {
 	detectIdentities,
 	type IdentityChampion,
 	type IdentityPick,

@@ -62,6 +62,11 @@ export const CONTEST_IDS = {
 	invade: 44,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
+	/**
+	 * Plan 45, E6 (#1400): roams after a kill in another lane, by the contest
+	 * of that kill (new; 45 and 47 stay reserved).
+	 */
+	roam: 48,
 	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */
 	gankSchedule: 49,
 	/** Plan 45, E1 (#1395): the minute of each lane in each span. */

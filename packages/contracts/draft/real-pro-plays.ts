@@ -180,6 +180,28 @@ export const realProPlaysSchema = z.strictObject({
 		killers: byRole,
 		level1: z.strictObject({ victims: byRole, games: count }),
 	}),
+	/**
+	 * The roams of plan 45, E6, from 2:00 to 14:00, by lane (top, mid, bot).
+	 * A roam kill falls in another lane with the killer's mid (top or bot) or
+	 * support (top or mid) as author or assistant and without its jungler; a
+	 * play is a moment with one. `situations` are the kills in that lane its
+	 * roamer took no part in, `roamers` the top plays with the mid and with
+	 * the support only, and the victims are those of the roam kills in moments
+	 * of two or more deaths. `kinds` gives, for the mid and the support, the
+	 * rate of the plays each champion kind roamed in (enchanter, tank, carry,
+	 * engage, mage, assassin) over the role's, per 100 (user, 13-12).
+	 */
+	roams: z.strictObject({
+		situations: z.tuple([count, count, count]),
+		plays: z.tuple([count, count, count]),
+		roamers: z.tuple([count, count]),
+		killers: byRole,
+		victims: byLane,
+		kinds: z.strictObject({
+			mid: z.tuple([count, count, count, count, count, count]),
+			support: z.tuple([count, count, count, count, count, count]),
+		}),
+	}),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;

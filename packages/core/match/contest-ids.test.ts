@@ -32,6 +32,7 @@ describe("CONTEST_IDS", () => {
 			sidePressure: 43,
 			invade: 44,
 			conversion: 46,
+			roam: 48,
 			gankSchedule: 49,
 			laneSchedule: 50,
 			grubSchedule: 51,
@@ -53,6 +54,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.fightTrade,
 			CONTEST_IDS.fightOrder,
 			CONTEST_IDS.firstInhibitor,
+			CONTEST_IDS.roam,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(

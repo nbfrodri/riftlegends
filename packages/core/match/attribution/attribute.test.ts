@@ -24,10 +24,12 @@ const engagements: readonly Engagement[] = [
 	{ kind: "skirmish" },
 	{ kind: "teamfight" },
 ];
+// Since E6 (plan 45, D2, user 13-12) a gank can bring the lane's roamer as in
+// the pros' gank sets: the mid to top and bot, the support to top and mid.
 const LOCAL: Record<string, readonly Role[]> = {
-	top: ["jungle", "top"],
-	mid: ["jungle", "mid"],
-	bot: ["jungle", "bot", "support"],
+	top: ["jungle", "top", "mid", "support"],
+	mid: ["jungle", "mid", "support"],
+	bot: ["jungle", "mid", "bot", "support"],
 };
 
 describe("R1: who scores and who assists", () => {
@@ -67,7 +69,9 @@ describe("R1: who scores and who assists", () => {
 						// The jungler always takes part (#1396: a jungler's kill may
 						// have no assistant, as 2.5 % of the pros' gank kills).
 						expect(all).toContain("jungle");
-						expect(assists.length).toBeLessThanOrEqual(2);
+						expect(assists.length).toBeLessThanOrEqual(
+							(LOCAL[engagement.lane]?.length ?? 0) - 1,
+						);
 					}
 					if (engagement.kind === "duo") {
 						for (const role of all) expect(["bot", "support"]).toContain(role);
@@ -263,11 +267,25 @@ describe("assistants as a set the pros played (#1396)", () => {
 			(killer) => sets.fight[killer],
 			ROLES.filter((role) => role !== "support"),
 		));
-	it("a bot gank: the sets kept to the jungler, the ADC and the support", () =>
+	it("a bot gank: the sets kept to the jungler, the bot lane and the roaming mid (E6)", () =>
 		check(
 			{ kind: "gank", lane: "bot" },
 			(killer) => sets.gank["lane-bot"][killer],
 			ROLES,
-			["jungle", "bot", "support"],
+			LOCAL.bot,
+		));
+	it("a top gank: the sets kept to the jungler, the top and the roaming mid and support (E6)", () =>
+		check(
+			{ kind: "gank", lane: "top" },
+			(killer) => sets.gank["lane-top"][killer],
+			ROLES,
+			LOCAL.top,
+		));
+	it("a mid gank: the sets kept to the jungler, the mid and the roaming support (E6)", () =>
+		check(
+			{ kind: "gank", lane: "mid" },
+			(killer) => sets.gank["lane-mid"][killer],
+			ROLES,
+			LOCAL.mid,
 		));
 });

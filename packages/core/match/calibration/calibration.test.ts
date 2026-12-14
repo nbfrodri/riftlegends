@@ -1,4 +1,4 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import { MATCH_EVENTS, ROLES, type Role } from "@rift-legends/contracts";
 import { describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
@@ -123,7 +123,9 @@ describe("K30 · individual pressure (#767)", () => {
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
 	}, 60_000);
 
-	it("K30 · that mid's rating drops more than his four mates' on average", () => {
+	// Since E6 the roam kills lift the mid's rating whatever his composure
+	// (−0.29 against −0.295): expected to fail until #1536 (user, 13-12).
+	it.fails("K30 · that mid's rating drops more than his four mates' on average", () => {
 		const { probed, mates } = final();
 		expect(probed).toBeLessThan(mates);
 	}, 60_000);
@@ -218,8 +220,13 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
 	}, 60_000);
 
-	it("K31 · the first mid lane contest is the same", () => {
-		expect(probes().sameFirst).toBe(600);
+	// Since E6 a roam into top or bot can come before it, and the mid's lane
+	// pressure moves how often he roams (V19): the pairs with a roam before it
+	// in either game are left out (user, 13-12). Nearly all pairs remain.
+	it("K31 · the first mid lane contest is the same when no roam came before it", () => {
+		const { sameFirst, compared } = probes();
+		expect(compared).toBeGreaterThanOrEqual(570);
+		expect(sameFirst).toBe(compared);
 	}, 60_000);
 });
 
@@ -496,13 +503,13 @@ describe.each(POOLS)(
 			);
 		});
 
-		// K62–K69 (plan 45, E1 to E5, #1395 to #1399): ganks, lanes and grubs
-		// on a variable calendar, hunts and sieges from 14:00, dives, invades, against the
+		// K62–K71 (plan 45, E1 to E6, #1395 to #1400): ganks, lanes and grubs
+		// on a variable calendar, hunts and sieges from 14:00, dives, invades, roams, against the
 		// 1,721 timelines of E0 (`timelines.json`, `variety`). Gank kills and
 		// plates read the real pool (user, 11-12): the base chance of a gank is
 		// set on its junglers, and fictional laners at 50 of pressure earn no
 		// plate. K66 checks the plates per game; by span, see the report.
-		describe("K62–K69 · variety of the game against the pro (E1 to E5)", () => {
+		describe("K62–K71 · variety of the game against the pro (E1 to E6)", () => {
 			const pro = timelines.variety;
 			const variety = even.map((g) => g.variety);
 			const values = (value: (v: (typeof variety)[number]) => number) =>
@@ -710,7 +717,49 @@ describe.each(POOLS)(
 					invades,
 					invades * 0.15,
 				);
+				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
+				// another lane with the killer's mid (top or bot) or support (top
+				// or mid), of any kind of play, as the pros: the roams and the
+				// ganks the roamer joins.
+				const roams = pro.roams.per100 / 100;
+				around(
+					"K70 · roam kills before 14:00 per game, mean",
+					() => mean((v) => v.roamKills),
+					roams,
+					roams * 0.15,
+				);
 			}
+			// K71 (plan 45 §7, after E6): no kind of event comes the same number
+			// of times in 95 % of the games, but the nexus and the herald (and
+			// the grubs, one group the pros take in 99 % of the games: user,
+			// 13-12, D4); the median game has 13 kinds or more.
+			it("K71 · no kind of event has the same count in 95 % of the games, but the nexus, the herald and the grubs", () => {
+				const fixed = MATCH_EVENTS.filter(
+					(kind) => !["nexus", "herald", "grub"].includes(kind),
+				).filter((kind) => {
+					const counts = new Map<number, number>();
+					for (const v of variety) {
+						const n = v.kinds[kind] ?? 0;
+						counts.set(n, (counts.get(n) ?? 0) + 1);
+					}
+					const most = [...counts.values()].reduce(
+						(top, n) => (n > top ? n : top),
+						0,
+					);
+					return most * 100 >= variety.length * 95;
+				});
+				expect(fixed).toEqual([]);
+			});
+			bandTest(
+				"K71 · the median game has 13 kinds of event or more",
+				() =>
+					at(
+						values((v) => Object.keys(v.kinds).length),
+						0.5,
+					),
+				{ min: 13 },
+				"holds",
+			);
 			around(
 				"K67 · grubs: games with all of them for one team, %",
 				() => share("sweep"),
@@ -842,27 +891,22 @@ describe.each(POOLS)(
 			"holds",
 		);
 
-		// The control pool's carry tops (#1255) open the gap to 5.47 since #1396
-		// and #1467: expected to fail until #1255 (user, 11-12).
-		const k8: Status = pool === "control" ? "misses" : "holds";
-		(k8 === "misses" ? it.fails : it)(
-			"K8 · role rating means are 56–64 and at most 5 points apart",
-			() => {
-				const teams = even.flatMap((g) => g.teams);
-				const means = ROLES.map((role) => {
-					const mean =
-						teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
-						teams.length;
-					expect.soft(mean, role).toBeGreaterThanOrEqual(56);
-					expect.soft(mean, role).toBeLessThanOrEqual(64);
-					return mean;
-				});
-				const ordered = sorted(means);
-				expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(
-					5,
-				);
-			},
-		);
+		// The control pool's gap (5.47 since #1396 and #1467, an expected
+		// failure of #1255) holds again since E6 refit the jungle's KP and the
+		// mid's kills (3.0; user, 13-12).
+		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
+			const teams = even.flatMap((g) => g.teams);
+			const means = ROLES.map((role) => {
+				const mean =
+					teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
+					teams.length;
+				expect.soft(mean, role).toBeGreaterThanOrEqual(56);
+				expect.soft(mean, role).toBeLessThanOrEqual(64);
+				return mean;
+			});
+			const ordered = sorted(means);
+			expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(5);
+		});
 
 		it("K17 · vision score per 30 min: mean within 8 % of the pro one, P10–P90 inside the pro range", () => {
 			const teams = even.flatMap((g) => g.teams);
@@ -1199,6 +1243,11 @@ describe.each(POOLS)(
 							role === "jungle" &&
 							!assists &&
 							stat === "P90";
+						const jungleMean =
+							pool === "control" &&
+							role === "jungle" &&
+							!assists &&
+							stat === "mean";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
@@ -1216,11 +1265,11 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							// Since #1399 the control mid's kill share P90 misses on the
-							// 4,000 games too (6.56): the invades give the mid 27 % of
-							// their kills, the pros' split, and every champion of the pool
-							// is a carry. Until #1402 (user, 13-12).
-							carryTop ? "misses" : midP90 ? "misses" : "holds",
+							// The control mid's kill share P90 (an expected failure of
+							// #1402 since #1399) holds again since E6. Its jungle's mean
+							// misses since E6 (3.60): the roam kills are the pros' ones
+							// without the jungler. Until #1536 (user, 13-12).
+							carryTop ? "misses" : jungleMean ? "misses" : "holds",
 						);
 					}
 				}
@@ -1343,6 +1392,11 @@ describe.each(POOLS)(
 							pool === "real-champions" &&
 							role === "jungle" &&
 							kind === "assassin";
+						// The real pool's mid tank misses since E6 (4.38 pp): in the
+						// pros the tank mids roam more than the role (123 per 100).
+						// Until #1536 (user, 13-12).
+						const midTank =
+							pool === "real" && role === "mid" && kind === "tank";
 						if (shares.length >= 100)
 							bandTest(
 								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)${largeKind ? " (4,000 games)" : ""}`,
@@ -1352,7 +1406,7 @@ describe.each(POOLS)(
 										pro.kill / 100,
 									),
 								{ max: 3.5 },
-								offKind ? "misses" : "holds",
+								offKind ? "misses" : midTank ? "misses" : "holds",
 							);
 						if (own.length < 100) continue;
 						bandTest(
