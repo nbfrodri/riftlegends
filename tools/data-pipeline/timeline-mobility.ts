@@ -1,7 +1,7 @@
-import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
+import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
-import { fightsOf, type roles } from "./timeline-stats.ts";
 import { rolesOf } from "./timeline-roles.ts";
+import { fightsOf, type roles } from "./timeline-stats.ts";
 import { diveKill, isGank } from "./timeline-variety.ts";
 import type { GameDigest, TimelineGame } from "./timelines.ts";
 
@@ -15,7 +15,7 @@ import type { GameDigest, TimelineGame } from "./timelines.ts";
 // dies.
 
 type Role = (typeof roles)[number];
-type Laner = keyof RealProPlays["mobility"]["picks"];
+type Laner = keyof RealProChampions["mobility"]["picks"];
 
 /** First mobility of a mobile champion: 4-6 die as 0-3 in the ganks. */
 const mobileFrom = 7;
@@ -123,14 +123,14 @@ function deathsBy(
 }
 
 /**
- * The pros' laners by mobility (`pro-plays.json`): their picks by role, and
+ * The pros' laners by mobility (`pro-champions.json`): their picks by role, and
  * their deaths in the gank kills (K65's) and under their own standing outer or
  * inner tower (K68's dive kills, the whole game), by role and range.
  */
 export function mobility(
 	games: readonly GameDigest[],
 	picks: readonly (GamePicks | undefined)[],
-): RealProPlays["mobility"] {
+): RealProChampions["mobility"] {
 	const gank = strata();
 	const dive = strata();
 	const counts = Object.fromEntries(
@@ -159,14 +159,14 @@ export function mobility(
 }
 
 /**
- * The pros' supports by range (`pro-plays.json`): their picks, ranged then
+ * The pros' supports by range (`pro-champions.json`): their picks, ranged then
  * melee, and the deaths of the melee ones in fights (moments of two or more
  * deaths, the whole game) against the ranged ones', by mobility.
  */
 export function melee(
 	games: readonly GameDigest[],
 	picks: readonly (GamePicks | undefined)[],
-): RealProPlays["melee"] {
+): RealProChampions["melee"] {
 	const fight = strata();
 	const counts: [number, number] = [0, 0];
 	for (const [index, game] of games.entries()) {

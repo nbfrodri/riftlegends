@@ -1,0 +1,25 @@
+{
+	"provenance": {
+		"source": "Leaguepedia",
+		"domain": "lol.fandom.com",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		"season": 2026
+	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"mobility": {
+		"from": 7,
+		"picks": {
+			"top": [1598, 1808],
+			"mid": [1988, 1418],
+			"bot": [2696, 710],
+			"support": [2525, 881]
+		},
+		"gank": 8587,
+		"dive": 8666
+	},
+	"melee": {
+		"picks": [2235, 1171],
+		"fight": 13810
+	}
+}

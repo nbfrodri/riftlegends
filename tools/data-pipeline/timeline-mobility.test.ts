@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import {
+	type ChampionPick,
 	type GamePicks,
 	melee,
 	mobility,
 	mobilityPicksOf,
-	type ChampionPick,
 } from "./timeline-mobility.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import { turretPosition } from "./timeline-zones.ts";

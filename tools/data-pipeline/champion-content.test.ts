@@ -263,8 +263,7 @@ it("R3 counts only same-role opponents and allied pairs in games with a winner",
 					frontline: _frontline,
 					melee: _melee,
 					...draft
-				}) =>
-					draft,
+				}) => draft,
 			),
 			matchups,
 			counters,

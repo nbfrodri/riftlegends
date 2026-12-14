@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
@@ -22,6 +23,12 @@ import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
+import {
+	melee,
+	mobility,
+	mobilityPicksOf,
+	type PickedChampion,
+} from "./timeline-mobility.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
 	digestPlayers,
@@ -34,13 +41,6 @@ import {
 	roamerKindsOf,
 	roams,
 } from "./timeline-roams.ts";
-import {
-	type GamePicks,
-	melee,
-	mobility,
-	mobilityPicksOf,
-	type PickedChampion,
-} from "./timeline-mobility.ts";
 import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
@@ -384,7 +384,6 @@ function wonFights(game: GameDigest) {
 export function proPlays(
 	games: readonly GameDigest[],
 	roamerKinds: readonly (RoamerKinds | undefined)[] = [],
-	picks: readonly (GamePicks | undefined)[] = [],
 ): Omit<RealProPlays, "provenance" | "games"> {
 	const delays = [1, 2, 3].map(() =>
 		Array.from({ length: conversionWindow }, () => 0),
@@ -411,8 +410,6 @@ export function proPlays(
 		dives: dives(games),
 		invades: invades(games),
 		roams: roams(games, roamerKinds),
-		mobility: mobility(games, picks),
-		melee: melee(games, picks),
 	};
 }
 
@@ -1069,7 +1066,9 @@ export async function acquireTimelines(
 	return { games, counts: Object.fromEntries(Object.entries(counts).sort()) };
 }
 
-export function serializeTimelines(file: RealTimelines | RealProPlays) {
+export function serializeTimelines(
+	file: RealTimelines | RealProPlays | RealProChampions,
+) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
 			/\[\s+([\d,\s]+?)\s+\]/g,
@@ -1141,11 +1140,14 @@ export async function writeTimelines(
 	const plays: RealProPlays = {
 		provenance,
 		games: counts,
-		...proPlays(
-			digests,
-			roamerKindsOf(games, snapshots, byId),
-			mobilityPicksOf(games, snapshots, byId),
-		),
+		...proPlays(digests, roamerKindsOf(games, snapshots, byId)),
+	};
+	const picks = mobilityPicksOf(games, snapshots, byId);
+	const byChampion: RealProChampions = {
+		provenance,
+		games: counts,
+		mobility: mobility(digests, picks),
+		melee: melee(digests, picks),
 	};
 	const file: RealTimelines = {
 		provenance,
@@ -1161,6 +1163,10 @@ export async function writeTimelines(
 	await writeFile(
 		join(options.outputDir, "pro-plays.json"),
 		serializeTimelines(plays),
+	);
+	await writeFile(
+		join(options.outputDir, "pro-champions.json"),
+		serializeTimelines(byChampion),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
 	await writeFile(
