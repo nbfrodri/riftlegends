@@ -199,6 +199,7 @@ const file = {
 		},
 		invades: { kills: perGame, level1: { deaths: 1, gamesWith: 1, bp: 3333 } },
 		roams: perGame,
+		loneGanks: { kills: 4, lone: 2, bp: 5000 },
 	},
 	levelCurve: {
 		top: [10, 20],

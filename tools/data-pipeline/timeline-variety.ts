@@ -381,7 +381,9 @@ export function playsAggregate(
 	};
 }
 
-export function varietyAggregate(games: readonly GameDigest[]): Variety {
+export function varietyAggregate(
+	games: readonly GameDigest[],
+): Omit<Variety, "loneGanks"> {
 	return {
 		moments: {
 			all: countOf(games, (game) => momentsOf(game).length),

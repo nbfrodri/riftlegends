@@ -6,50 +6,14 @@
 		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
 		"season": 2026
 	},
-	"games": {
-		"CBLOL": 275,
-		"LCK": 502,
-		"LCP": 301,
-		"LCS": 260,
-		"LEC": 383
-	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
 	"killers": {
-		"hunt": {
-			"top": 1304,
-			"jungle": 1613,
-			"mid": 1937,
-			"bot": 2017,
-			"support": 324
-		},
-		"fight": {
-			"top": 5869,
-			"jungle": 5695,
-			"mid": 7253,
-			"bot": 9901,
-			"support": 1166
-		},
+		"hunt": { "top": 1304, "jungle": 1613, "mid": 1937, "bot": 2017, "support": 324 },
+		"fight": { "top": 5869, "jungle": 5695, "mid": 7253, "bot": 9901, "support": 1166 },
 		"gank": {
-			"lane-top": {
-				"top": 314,
-				"jungle": 481,
-				"mid": 87,
-				"bot": 45,
-				"support": 18
-			},
-			"lane-mid": {
-				"top": 20,
-				"jungle": 446,
-				"mid": 320,
-				"bot": 56,
-				"support": 44
-			},
-			"lane-bot": {
-				"top": 33,
-				"jungle": 663,
-				"mid": 146,
-				"bot": 492,
-				"support": 110
-			}
+			"lane-top": { "top": 314, "jungle": 481, "mid": 87, "bot": 45, "support": 18 },
+			"lane-mid": { "top": 20, "jungle": 446, "mid": 320, "bot": 56, "support": 44 },
+			"lane-bot": { "top": 33, "jungle": 663, "mid": 146, "bot": 492, "support": 110 }
 		}
 	},
 	"assistSets": {
@@ -104,12 +68,23 @@
 		[398, 369, 179, 52, 11, 0]
 	],
 	"earlyTrades": [
-		[0, 329],
-		[432, 321, 62],
-		[134, 125, 63, 10],
-		[21, 42, 31, 12, 0],
-		[5, 5, 4, 1, 0, 0]
+		[0, 253],
+		[332, 233, 42],
+		[94, 87, 40, 8],
+		[12, 31, 17, 10, 0],
+		[1, 3, 3, 1, 0, 0]
 	],
+	"gankTrades": {
+		"score": [
+			[1785, 321, 74, 15, 2, 1],
+			[320, 131, 33, 14, 9, 0],
+			[69, 43, 15, 3, 1, 0],
+			[12, 11, 8, 1, 0, 0],
+			[5, 1, 1, 0, 0, 0]
+		],
+		"victims": [55, 303, 84, 194, 257],
+		"gankers": [143, 265, 127, 162, 224]
+	},
 	"deathOrder": [
 		[367, 368, 186],
 		[233, 652, 89],
@@ -156,28 +131,10 @@
 	},
 	"invades": {
 		"minutes": [12, 38, 21, 33, 57, 30, 66, 29, 28, 60, 48, 67],
-		"victims": {
-			"top": 43,
-			"jungle": 178,
-			"mid": 87,
-			"bot": 36,
-			"support": 145
-		},
-		"killers": {
-			"top": 49,
-			"jungle": 175,
-			"mid": 132,
-			"bot": 100,
-			"support": 33
-		},
+		"victims": { "top": 43, "jungle": 178, "mid": 87, "bot": 36, "support": 145 },
+		"killers": { "top": 49, "jungle": 175, "mid": 132, "bot": 100, "support": 33 },
 		"level1": {
-			"victims": {
-				"top": 12,
-				"jungle": 15,
-				"mid": 17,
-				"bot": 23,
-				"support": 31
-			},
+			"victims": { "top": 12, "jungle": 15, "mid": 17, "bot": 23, "support": 31 },
 			"games": 77
 		}
 	},
@@ -185,35 +142,11 @@
 		"situations": [979, 803, 2060],
 		"plays": [280, 150, 221],
 		"roamers": [175, 105],
-		"killers": {
-			"top": 130,
-			"jungle": 0,
-			"mid": 375,
-			"bot": 113,
-			"support": 103
-		},
+		"killers": { "top": 130, "jungle": 0, "mid": 375, "bot": 113, "support": 103 },
 		"victims": {
-			"lane-top": {
-				"top": 60,
-				"jungle": 26,
-				"mid": 11,
-				"bot": 13,
-				"support": 18
-			},
-			"lane-mid": {
-				"top": 2,
-				"jungle": 4,
-				"mid": 37,
-				"bot": 7,
-				"support": 7
-			},
-			"lane-bot": {
-				"top": 4,
-				"jungle": 23,
-				"mid": 20,
-				"bot": 74,
-				"support": 56
-			}
+			"lane-top": { "top": 60, "jungle": 26, "mid": 11, "bot": 13, "support": 18 },
+			"lane-mid": { "top": 2, "jungle": 4, "mid": 37, "bot": 7, "support": 7 },
+			"lane-bot": { "top": 4, "jungle": 23, "mid": 20, "bot": 74, "support": 56 }
 		},
 		"kinds": {
 			"mid": [100, 123, 80, 67, 118, 152],

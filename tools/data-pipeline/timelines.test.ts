@@ -997,6 +997,14 @@ test("an empty input aggregates to zero without dividing by zero", () => {
 	expect(base.baron.barons).toBe(0);
 });
 
+test("the published JSON keeps lists and objects of numbers on one line (#1535)", () => {
+	const text = serializeTimelines({
+		games: { LCK: 1 },
+		list: [1, 2],
+	} as unknown as RealTimelines);
+	expect(text).toBe('{\n\t"games": { "LCK": 1 },\n\t"list": [1, 2]\n}\n');
+});
+
 test("the published JSON is deterministic, small and validates", () => {
 	const result = aggregate([game({ deaths: [[50, 7]] })]);
 	const file: RealTimelines = {

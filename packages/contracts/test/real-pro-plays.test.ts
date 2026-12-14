@@ -72,6 +72,17 @@ const file = {
 		[30, 25, 12, 5, 2],
 		[10, 8, 4, 2, 1, 0],
 	],
+	gankTrades: {
+		score: [
+			[1785, 321, 74, 15, 2, 1],
+			[320, 131, 33, 14, 9, 0],
+			[69, 43, 15, 3, 1, 0],
+			[12, 11, 8, 1, 0, 0],
+			[5, 1, 1, 0, 0, 0],
+		],
+		victims: [55, 303, 84, 194, 257],
+		gankers: [143, 265, 127, 162, 224],
+	},
 	firstInhibitorMinutes: {
 		taken: [1, 10, 31, 70, 88, 122, 105, 124, 131, 134],
 		seconds: [
@@ -222,6 +233,26 @@ describe("realProPlaysSchema (#1396)", () => {
 			realProPlaysSchema.parse({
 				...file,
 				earlyTrades: file.earlyTrades.slice(0, 4),
+			}),
+		).toThrow();
+	});
+	it("keeps the gank moments in five rows of six scores (#1535)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				gankTrades: {
+					...file.gankTrades,
+					score: file.gankTrades.score.slice(0, 4),
+				},
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				gankTrades: {
+					...file.gankTrades,
+					score: file.gankTrades.score.map((row) => row.slice(0, 5)),
+				},
 			}),
 		).toThrow();
 	});

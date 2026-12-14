@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
+import { gankMoments, hasGankKill } from "./timeline-gank-trades.ts";
 import { emptyPlayers } from "./timeline-players.ts";
-import { gankTrades, hasGankKill } from "./timeline-gank-trades.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
 
 const game = (kills: Kill[]): GameDigest => ({
@@ -31,11 +31,9 @@ const kill = (
 	[x, y]: readonly [number, number],
 ): Kill => [second, victim, killer, assists, x, y, 0];
 
-const none = { top: 0, jungle: 0, mid: 0, bot: 0, support: 0 };
-
 // Participants 1-5 are blue's top, jungle, mid, bot and support; 6-10 red's.
-test("the gank moments by their score, and who else died in them, by the lane of the gank kill (#1535)", () => {
-	const result = gankTrades([
+test("the gank moments by their score, and who else died in them (#1535)", () => {
+	const result = gankMoments([
 		game([
 			// 4:00: blue's jungler ganks top and kills red's top alone: 1–0.
 			kill([240, 6, 2, []], TOP),
@@ -50,7 +48,9 @@ test("the gank moments by their score, and who else died in them, by the lane of
 			kill([900, 6, 2, []], TOP),
 		]),
 	]);
+	// Two gank kills, one of them the only death of its moment (K72).
 	expect(result.kills).toBe(2);
+	expect(result.lone).toBe(1);
 	// Row `k - 1`: moments where the ganked side lost `k`, by the gankers' deaths.
 	expect(result.score).toEqual([
 		[1, 0, 0, 0, 0, 0],
@@ -59,21 +59,14 @@ test("the gank moments by their score, and who else died in them, by the lane of
 		[0, 0, 0, 0, 0, 0],
 		[0, 0, 0, 0, 0, 0],
 	]);
-	// Not the gank kill itself: red's support besides red's ADC, and blue's jungler.
-	expect(result.victims).toEqual({
-		"lane-top": none,
-		"lane-mid": none,
-		"lane-bot": { ...none, support: 1 },
-	});
-	expect(result.gankers).toEqual({
-		"lane-top": none,
-		"lane-mid": none,
-		"lane-bot": { ...none, jungle: 1 },
-	});
+	// Not the gank kill itself: red's support besides red's ADC, and blue's
+	// jungler, in the order of `ROLES`.
+	expect(result.victims).toEqual([0, 0, 0, 0, 1]);
+	expect(result.gankers).toEqual([0, 1, 0, 0, 0]);
 });
 
 test("a moment with two gank kills is one gank moment, scored once", () => {
-	const result = gankTrades([
+	const result = gankMoments([
 		game([
 			// Blue's jungler kills red's ADC and red's support in bot: 2–0.
 			kill([420, 9, 2, [4]], BOT),
@@ -81,8 +74,9 @@ test("a moment with two gank kills is one gank moment, scored once", () => {
 		]),
 	]);
 	expect(result.kills).toBe(2);
+	expect(result.lone).toBe(0);
 	expect(result.score[1]).toEqual([1, 0, 0, 0, 0, 0]);
-	expect(result.victims["lane-bot"]).toEqual({ ...none, support: 1 });
+	expect(result.victims).toEqual([0, 0, 0, 0, 1]);
 });
 
 test("a moment has a gank kill when one of its deaths is a gank kill", () => {

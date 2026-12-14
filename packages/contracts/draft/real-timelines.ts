@@ -339,6 +339,8 @@ export const realTimelinesSchema = z
 			}),
 			/** K65: laners killed in a lane before 14:00 with the other jungler in the kill. */
 			ganks: perGame,
+			/** K72 (#1535): of those gank kills, how many and those that are the only death of their moment. */
+			loneGanks: z.strictObject({ kills: count, lone: count, bp }),
 			/** K66: plates per game and per 100 games in 5-minute spans (the last one open). */
 			plates: z.strictObject({
 				perGame,
