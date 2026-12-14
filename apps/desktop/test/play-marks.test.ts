@@ -5,7 +5,7 @@ import {
 	playsAt,
 	ZONE_POINTS,
 } from "../src/renderer/match/play-marks";
-import { STRUCTURES } from "../src/renderer/match/rift-layout";
+import { mapPoint, STRUCTURES } from "../src/renderer/match/rift-layout";
 
 // Plan 45, V22 (#1401): each new play is marked where it happened, for a
 // short while after its second.
@@ -283,7 +283,7 @@ test.each([
 	["blue", "base-blue", 4, [1.66, -1.66]],
 	["red", "lane-top", 1, [2.2, 0]],
 	["red", "lane-top", 2, [2.2, 0]],
-	["red", "lane-top", 3, [-1.66, 1.66]],
+	["red", "lane-top", 3, [0, 2.2]],
 	["red", "lane-mid", 1, [-1.66, 1.66]],
 	["red", "lane-mid", 2, [-1.66, 1.66]],
 	["red", "lane-mid", 3, [-1.66, 1.66]],
@@ -300,7 +300,7 @@ test.each([
 
 test.each([
 	["lane-top", [1700, 13200], [1.66, 1.66]],
-	["lane-mid", [7400, 7450], [-1.66, 1.66]],
+	["lane-mid", [7400, 7450], [-1.66, -1.66]],
 	["lane-bot", [13100, 1800], [-1.66, -1.66]],
 	["jungle-blue-top", [3800, 7900], [2.2, 0]],
 	["jungle-blue-bot", [7700, 3900], [-1.66, -1.66]],
@@ -308,8 +308,8 @@ test.each([
 	["jungle-red-bot", [10900, 6900], [-2.2, 0]],
 	["dragon-pit", [9866, 4414], [0, -2.5]],
 	["baron-pit", [5007, 10471], [0, 2.5]],
-	["base-blue", [1440, 1550], [1.66, -1.66]],
-	["base-red", [13380, 13370], [-1.66, 1.66]],
+	["base-blue", [1440, 1550], [2.2, 0]],
+	["base-red", [13380, 13370], [0, 2.2]],
 ] as const)(
 	"a play in %s is drawn at %j, its mark at %j",
 	(zone, world, offset) => {
@@ -321,4 +321,42 @@ test.each([
 test("by default a mark goes towards the centre of the map", () => {
 	expect(markOffset([1000, 14000])).toEqual([1.66, 1.66]);
 	expect(markOffset([14000, 1000])).toEqual([-1.66, -1.66]);
+});
+
+// #1401: at 1280×720 the map is about 400 px wide and its text 12 px, so an
+// em is 3 % of the map. No two marks of different spots may cover each other.
+const EM = 3;
+const DISC = 2.2 * EM;
+const everySpot = [
+	...Object.keys(ZONE_POINTS).map((zone) => [zone, zoneAt(zone)] as const),
+	...(["blue", "red"] as const).flatMap((side) => [
+		...(["lane-top", "lane-mid", "lane-bot"] as const).flatMap((zone) =>
+			[1, 2, 3].map(
+				(tier) =>
+					[`${side} ${zone} ${tier}`, siegeAt(side, zone, tier)] as const,
+			),
+		),
+		[`${side} nexus tower`, siegeAt(side, `base-${side}`, 4)] as const,
+	]),
+];
+
+test("the marks of the 31 spots never cover each other", () => {
+	const centres = everySpot.map(([name, fact]) => {
+		const [mark] = playsAt([fact] as never, 9 * 60);
+		if (!mark) throw new Error(`no mark for ${name}`);
+		const { left, top } = mapPoint(mark.world);
+		return {
+			name,
+			x: left + mark.offset[0] * EM,
+			y: top + mark.offset[1] * EM,
+		};
+	});
+	expect(centres).toHaveLength(31);
+	const overlapping = centres.flatMap((a, i) =>
+		centres
+			.slice(i + 1)
+			.filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < DISC)
+			.map((b) => `${a.name} / ${b.name}`),
+	);
+	expect(overlapping).toEqual([]);
 });
