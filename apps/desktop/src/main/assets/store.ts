@@ -598,8 +598,8 @@ async function addUltimates(
 }
 
 /**
- * Downloads and reads one champion's game data. Data the patch will not give
- * (404, 403, 410…, #1531) or unreadable data is undefined; no network, a
+ * Downloads and reads one champion's game data. Data the patch does not have
+ * (404, 410, #1531) or unreadable data is undefined; no network, a
  * server error or a failed check throws, so nothing is marked as tried and
  * the next start asks again.
  */

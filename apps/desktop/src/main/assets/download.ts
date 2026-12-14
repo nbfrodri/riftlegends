@@ -251,17 +251,14 @@ export function missing(error: unknown): undefined {
 }
 
 /**
- * A client error that asking again will not fix (404, 403, 410…), unlike a
- * timeout (408), a rate limit (429) or a server error; any other failure is
- * thrown (#1531).
+ * A file the server no longer has (404) or has removed for good (410); any
+ * other failure is thrown. A 403 is thrown too: behind Cloudflare it is a
+ * block that can lift, not a missing file (#1531).
  */
 export function unavailable(error: unknown): undefined {
 	if (
 		error instanceof AssetHttpError &&
-		error.status >= 400 &&
-		error.status < 500 &&
-		error.status !== 408 &&
-		error.status !== 429
+		(error.status === 404 || error.status === 410)
 	)
 		return undefined;
 	throw error;
