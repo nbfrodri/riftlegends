@@ -59,15 +59,17 @@ const lanesOf = (zone: string): readonly Lane[] =>
 	zone.startsWith("lane-") ? [zone.slice("lane-".length) as Lane] : LANES;
 
 /**
- * The tier of the loser's outermost tower standing in the event's lanes, if
- * it is the outer or the inner one.
+ * The tier of the loser's outermost tower standing in the event's lanes at
+ * its second, if it is the outer or the inner one: a tower that falls later
+ * in the minute still stands (#1548).
  */
 function towerTier(state: MatchState, event: ContestEvent) {
-	const { towers } = state[other(event.side)];
-	const fallen = lanesOf(event.zone).reduce(
-		(least, lane) => (towers[lane] < least ? towers[lane] : least),
-		INNER,
-	);
+	const { towerSeconds } = state[other(event.side)];
+	const at = gameSecond(state.minute, event.second);
+	const fallen = lanesOf(event.zone).reduce((least, lane) => {
+		const down = towerSeconds[lane].filter((fell) => fell <= at).length;
+		return down < least ? down : least;
+	}, INNER);
 	return fallen < INNER ? ((fallen + 1) as 1 | 2) : undefined;
 }
 

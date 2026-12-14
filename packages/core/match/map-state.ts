@@ -8,6 +8,12 @@ export interface SideMap {
 	/** Towers this side has lost in each lane (0–3). */
 	readonly towers: Readonly<Record<Lane, number>>;
 	/**
+	 * Second of the game each lost tower of a lane fell, in order: a play
+	 * resolved after the structures of its minute sees only those down at
+	 * its own second (#1548).
+	 */
+	readonly towerSeconds: Readonly<Record<Lane, readonly number[]>>;
+	/**
 	 * Second of the game each of the two nexus towers is back; it is down
 	 * while that is later. They rebuild since season 2025 (#883).
 	 */
@@ -123,5 +129,9 @@ export function markStructure<T extends SideMap>(
 		: {
 				...lost,
 				towers: { ...lost.towers, [lane(e)]: lost.towers[lane(e)] + 1 },
+				towerSeconds: {
+					...lost.towerSeconds,
+					[lane(e)]: [...lost.towerSeconds[lane(e)], fell],
+				},
 			};
 }
