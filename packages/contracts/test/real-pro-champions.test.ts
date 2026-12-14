@@ -20,6 +20,8 @@ const file = {
 		},
 		gank: 8600,
 		dive: 8700,
+		towerGank: 9000,
+		towerOther: 8500,
 	},
 	melee: { picks: [2200, 1200], fight: 13800 },
 };

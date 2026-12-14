@@ -16,7 +16,9 @@
 			"support": [2525, 881]
 		},
 		"gank": 8587,
-		"dive": 8666
+		"dive": 8666,
+		"towerGank": 9021,
+		"towerOther": 8487
 	},
 	"melee": {
 		"picks": [2235, 1171],

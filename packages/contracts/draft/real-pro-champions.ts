@@ -21,12 +21,16 @@ export const realProChampionsSchema = z.strictObject({
 	 * it, and `gank` and `dive` the mobile ones' deaths per pick over the
 	 * others', per 10,000, by role and range: in the gank kills (K65's) and
 	 * under their own standing outer or inner tower, the whole game.
+	 * `towerGank` and `towerOther` split the latter into gank kills and the
+	 * rest, so the core weighs each part apart.
 	 */
 	mobility: z.strictObject({
 		from: z.number().int().min(1).max(10),
 		picks: z.strictObject({ top: pair, mid: pair, bot: pair, support: pair }),
 		gank: count,
 		dive: count,
+		towerGank: count,
+		towerOther: count,
 	}),
 	/**
 	 * The supports by their champion's range: the ranged picks and the melee

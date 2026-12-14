@@ -125,7 +125,8 @@ function deathsBy(
 /**
  * The pros' laners by mobility (`pro-champions.json`): their picks by role, and
  * their deaths in the gank kills (K65's) and under their own standing outer or
- * inner tower (K68's dive kills, the whole game), by role and range.
+ * inner tower (K68's dive kills, the whole game), these also split into gank
+ * kills and the rest, by role and range.
  */
 export function mobility(
 	games: readonly GameDigest[],
@@ -133,6 +134,8 @@ export function mobility(
 ): RealProChampions["mobility"] {
 	const gank = strata();
 	const dive = strata();
+	const towerGank = strata();
+	const towerOther = strata();
 	const counts = Object.fromEntries(
 		laners.map((laner) => [laner, [0, 0]]),
 	) as Record<Laner, [number, number]>;
@@ -141,12 +144,20 @@ export function mobility(
 		if (!found) continue;
 		const ganked = deathsBy(game, isGank);
 		const dived = deathsBy(game, (kill) => diveKill(game, kill));
+		const towerGanked = deathsBy(
+			game,
+			(kill) => diveKill(game, kill) && isGank(kill),
+		);
 		for (const [pid, { role, mobile, melee }] of found) {
 			if (role === "jungle") continue;
 			const key = `${role}:${melee}`;
 			const group = mobile ? 1 : 0;
 			gank.add(key, group, ganked.get(pid) ?? 0);
-			dive.add(key, group, dived.get(pid) ?? 0);
+			const under = dived.get(pid) ?? 0;
+			const underGank = towerGanked.get(pid) ?? 0;
+			dive.add(key, group, under);
+			towerGank.add(key, group, underGank);
+			towerOther.add(key, group, under - underGank);
 			counts[role][group]++;
 		}
 	}
@@ -155,6 +166,8 @@ export function mobility(
 		picks: counts,
 		gank: gank.ratio(),
 		dive: dive.ratio(),
+		towerGank: towerGank.ratio(),
+		towerOther: towerOther.ratio(),
 	};
 }
 
