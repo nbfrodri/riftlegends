@@ -250,6 +250,23 @@ export function missing(error: unknown): undefined {
 	throw error;
 }
 
+/**
+ * A client error that asking again will not fix (404, 403, 410…), unlike a
+ * timeout (408), a rate limit (429) or a server error; any other failure is
+ * thrown (#1531).
+ */
+export function unavailable(error: unknown): undefined {
+	if (
+		error instanceof AssetHttpError &&
+		error.status >= 400 &&
+		error.status < 500 &&
+		error.status !== 408 &&
+		error.status !== 429
+	)
+		return undefined;
+	throw error;
+}
+
 /** An image the UI can do without: missing or unverifiable, it is skipped. */
 export async function downloadOptional(
 	stageRoot: string,

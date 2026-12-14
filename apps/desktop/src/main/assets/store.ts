@@ -45,7 +45,12 @@ import {
 	syncDirectory,
 	writeJson,
 } from "./disk";
-import { downloadFile, downloadOptional, missing } from "./download";
+import {
+	downloadFile,
+	downloadOptional,
+	missing,
+	unavailable,
+} from "./download";
 import {
 	addItems,
 	itemNamesPath,
@@ -593,22 +598,18 @@ async function addUltimates(
 }
 
 /**
- * Downloads and reads one champion's game data. Missing (404) or unreadable
- * data is undefined; no network, a server error or a failed check throws, so
- * nothing is marked as tried and the next start asks again.
+ * Downloads and reads one champion's game data. Data the patch will not give
+ * (404, 403, 410…, #1531) or unreadable data is undefined; no network, a
+ * server error or a failed check throws, so nothing is marked as tried and
+ * the next start asks again.
  */
 async function readChampionData(
 	stageRoot: string,
 	file: AssetFile,
 	transport: AssetTransport,
 ): Promise<unknown> {
-	try {
-		await downloadFile(stageRoot, file, transport);
-	} catch (error) {
-		if (error instanceof AssetHttpError && error.status === 404)
-			return undefined;
-		throw error;
-	}
+	if (!(await downloadFile(stageRoot, file, transport).catch(unavailable)))
+		return undefined;
 	return readJson(
 		await cachePath(stageRoot, file.path),
 		maxChampionDataBytes,
