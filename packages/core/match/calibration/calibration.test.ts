@@ -131,7 +131,7 @@ describe("K30 · individual pressure (#767)", () => {
 
 	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
 	// on 2,400 pairs), user (12-12). Measured on 2,400 pairs since the gank
-	// trades of #1535: 1.08 (0.83 on 600), user (14-12).
+	// trades of #1535: 1.08 (0.83 on 600), user (14-12); 1.25 with #1548.
 	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated, 2,400 pairs)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
