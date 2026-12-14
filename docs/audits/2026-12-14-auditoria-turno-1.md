@@ -1,4 +1,4 @@
-# Turno 1 · Seguridad y datos · Cierre de la fase 5 (#1454)
+# Auditoría del turno 1: seguridad y datos, cierre de la Fase 5 (#1454)
 
 **Tres hallazgos de gravedad media y dos de gravedad baja.** Prioridad para la recuperación de carreras. SQLite puede dar por bueno un fichero que el juego no puede abrir.
 
