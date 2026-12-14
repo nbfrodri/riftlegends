@@ -536,6 +536,27 @@ En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en
 
 **Roamer libre (#1539, `SIM_VERSION` 55 → 56).** En el CI, K70 baja de 1,27 / 1,28 / 1,28 a 1,23 / 1,25 / 1,24 en el pool real (banda 1,08–1,46) y K63 (real) sube de 3,11 a 3,13 (techo 3,42). Solo cambia un veredicto del informe: la P10 de participación del top del pool packaged en el bloque 4.000 (8,7 → 9,1; límite 9). El test la mide en el bloque 0 (7,7) y pasa. El usuario aprobó el 14-12 exigir que el roamer salga libre (en vez de recortar su ausencia) y dejar esa fila sin fallo esperado; se vigila en #1536.
 
+**Respuestas a los ganks (#1535, `SIM_VERSION` 56 → 57).** En el pro (1.721 timelines), el 54,5 % de las bajas de gank (contadas como K65 del pro: laner muerto en una línea antes del 14:00 con el jungla del asesino) es la única muerte de su momento; en el sim era el 81 %. De los 2.875 momentos de gank, 1.126 (39 %) tienen una baja de roam: son de los roams de E6, que ya dan K70. Opción elegida por el usuario (14-12, opción A, junto con el ritmo temprano de #1536):
+
+- **Datos.** `pro-plays.json` (`gankTrades`) publica los momentos de gank **sin baja de roam** (1.749; el 70,6 % es un 1-0) por bajas del lado cazado y del que gankea, y el rol de las demás muertes de cada lado (todas las líneas juntas, para no pasar de 6.000 caracteres). `earlyTrades` ya no cuenta los momentos con baja de gank. `timelines.json` (`variety.loneGanks`) da el valor pro de K72.
+- **Respuesta.** Tras un gank con baja antes del 14:00, el flujo 56 saca el marcador del momento y añade una pelea (`fight`) en la misma línea, en los segundos siguientes, con los huecos pro entre muertes. No hay respuesta si en el momento ya hay un roam o un mid o support fuera de su línea, y ninguno de ellos mata ni asiste en ella. Solo con el calendario real; el evento del gank no cambia (K65, #1227).
+- **Peleas tempranas.** Su tasa antes del 14:00 sale de las escaramuzas pro fuera de las líneas y sin baja de gank (1.167 momentos), en vez de las 1.597 de antes.
+- **Tests de zona.** Las pruebas de zona de las peleas tempranas (E5: 3 de cada 10 en la jungla, el resto en los fosos) dejan fuera estas peleas de línea (aceptado por el usuario el 14-12).
+- **Dive cambiado.** En un dive ganado y cambiado, la víctima moría y después mataba al que buceaba (#528). Ahora el que bucea cae un segundo después de su baja, a manos de un defensor en pie.
+
+Medida local (pool real, semillas 0–999):
+
+| Medida | Antes (56) | Después | Pro / banda |
+| --- | --- | --- | --- |
+| K72 bajas de gank solas en su momento | 80,9 % | 56,0 % | 54,5 % (±10 pp) |
+| K70 bajas de roam antes del 14:00 | 1,27 | 1,29 | 1,08–1,46 |
+| K69 bajas en la jungla de la víctima antes del 14:00 | 0,84 | 0,67 | 0,65–0,89 |
+| K62 momentos antes del 14:00 | 4,84 | 4,55 | 4,25 (±0,75) |
+| K63 muertes sueltas antes del 14:00 | 3,11 | 2,87 | 2,82 (techo 3,42) |
+| K65 bajas de gank | 1,92 | 1,92 | 1,90 (±15 %) |
+| Muertes antes del 14:00 | 7,77 | 7,28 | 6,71 |
+| Peleas de dos o más muertes antes del 14:00, por partida | 1,73 | 1,68 | 1,42 (fallo esperado hasta #1536) |
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
@@ -611,6 +632,7 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K69 | Partidas con una muerte antes del 2:00 (nivel 1); bajas en la jungla de la víctima antes del 14:00, de cualquier jugada | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
 | K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
+| K72 | Bajas de gank (como K65 del pro) que son la única muerte de su momento | 54,5 % | ±10 pp | #1535 |
 
 ## 8. Troceado
 
