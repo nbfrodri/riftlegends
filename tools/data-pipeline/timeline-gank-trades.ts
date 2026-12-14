@@ -2,6 +2,7 @@ import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import { bp, fightsOf, roles, teamOf } from "./timeline-stats.ts";
 import { isGank, isRoam } from "./timeline-variety.ts";
+import { zoneAt } from "./timeline-zones.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
 
 // The trades of the ganks (#1535). In the pros, 45 % of the gank kills fall
@@ -18,6 +19,23 @@ const most = 5;
 
 /** Counts in the order of `roles`. */
 const noRoles = () => roles.map(() => 0);
+
+/**
+ * Where a death fell, from the victim's side, as an index of `gankTrades.zones`:
+ * a lane, the river, a pit, the victim's jungle or the enemy's. A base is left
+ * out.
+ */
+function placeOf([, victim, , , x, y]: Kill) {
+	const zone = zoneAt(x, y);
+	if (zone.startsWith("lane-")) return 0;
+	if (zone === "river") return 1;
+	if (zone.endsWith("-pit")) return 2;
+	if (!zone.startsWith("jungle-")) return undefined;
+	const own = zone.startsWith(
+		teamOf(victim) === 100 ? "jungle-blue" : "jungle-red",
+	);
+	return own ? 3 : 4;
+}
 
 /** The kills of a moment's deaths, in order; a death without a position has none. */
 function killsOf(game: GameDigest, deaths: GameDigest["deaths"]) {
@@ -37,7 +55,8 @@ export function hasGankKill(game: GameDigest, deaths: GameDigest["deaths"]) {
  * The pro gank moments (deaths at most 15 s apart with a gank kill): the gank
  * kills and those alone in their moment (K72); and, of the moments without a
  * roam kill, those by the ganked side's deaths (row `k - 1`, 1 to 5) and the
- * gankers' (0 to 5), and the roles of the other deaths of each side.
+ * gankers' (0 to 5), the roles of the other deaths of each side and where
+ * they fell.
  */
 export function gankMoments(games: readonly GameDigest[]) {
 	const score = Array.from({ length: most }, () =>
@@ -45,6 +64,7 @@ export function gankMoments(games: readonly GameDigest[]) {
 	);
 	const victims = noRoles();
 	const gankers = noRoles();
+	const zones = [0, 0, 0, 0, 0];
 	let kills = 0;
 	let lone = 0;
 	for (const game of games)
@@ -70,15 +90,18 @@ export function gankMoments(games: readonly GameDigest[]) {
 				const counts = own[index] ? victims : gankers;
 				const role = (pid - 1) % roles.length;
 				counts[role] = (counts[role] ?? 0) + 1;
+				const at = found[index];
+				const place = at === undefined ? undefined : placeOf(at);
+				if (place !== undefined) zones[place] = (zones[place] ?? 0) + 1;
 			}
 		}
-	return { kills, lone, score, victims, gankers };
+	return { kills, lone, score, victims, gankers, zones };
 }
 
 /** What the simulation draws a gank's moment from (`pro-plays.json`). */
 export function gankTrades(games: readonly GameDigest[]): GankTrades {
-	const { score, victims, gankers } = gankMoments(games);
-	return { score, victims, gankers };
+	const { score, victims, gankers, zones } = gankMoments(games);
+	return { score, victims, gankers, zones };
 }
 
 /** K72 (#1535): the gank kills, and those alone in their moment. */
