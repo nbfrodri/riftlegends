@@ -25,13 +25,33 @@ export function lostInMinute(
 
 const emptyLoss = () => ({ blue: ROLES.map(() => 0), red: ROLES.map(() => 0) });
 
+/**
+ * Seconds a roamer is away from his lane before his roam, within its minute:
+ * his lane farms less that minute (plan 45, E6, V16). No pro measure exists;
+ * half a minute of farm, and the roam asks him to be up for all of it.
+ */
+export const ROAM_AWAY = 30;
+
+/** The roamer's time away from his lane, as a slot and `[from, to)` seconds of the game. */
+function awayOf(event: MatchEvent) {
+	if (event.kind !== "roam" || event.roamer === undefined) return undefined;
+	const to = (event.minute - 1) * MINUTE + event.second;
+	const start = (event.minute - 1) * MINUTE;
+	return {
+		side: event.side,
+		index: ROLES.indexOf(event.roamer),
+		from: max(start, to - ROAM_AWAY),
+		to,
+	};
+}
+
 /** The minute (counted from 1) of a second of the game. */
 const minuteOfSecond = (second: number) =>
 	(second - (second % MINUTE)) / MINUTE + 1;
 
 /**
  * What the kills of an event take at once: the seconds each victim is down in
- * the minute he dies in. A kill that spills into the next minute leaves all of
+ * the minute he dies in, and a roamer's seconds away from his lane (E6). A kill that spills into the next minute leaves all of
  * it to that minute (see `earnPassive`). Older kills, without `respawnAt`,
  * take nothing.
  */
@@ -41,7 +61,14 @@ export function deadNow(
 	farm: readonly number[],
 ): Record<Side, number[]> {
 	const lost = emptyLoss();
-	if (event.kills.length === 0) return lost;
+	const away = awayOf(event);
+	if (away)
+		lost[away.side][away.index] = lostInMinute(
+			farm[away.index] as number,
+			away.from,
+			away.to,
+			event.minute,
+		);
 	for (const kill of event.kills) {
 		const slot = slots.get(kill.victim);
 		if (!slot || kill.respawnAt === undefined) continue;
@@ -78,6 +105,15 @@ export function trackDown(
 	let total = emptyLoss();
 	return {
 		add(event: MatchEvent) {
+			const away = awayOf(event);
+			if (away)
+				downs.push({
+					side: away.side,
+					index: away.index,
+					died: away.from,
+					back: away.to,
+					next: minuteOfSecond(away.from),
+				});
 			for (const kill of event.kills) {
 				const slot = slots.get(kill.victim);
 				if (!slot || kill.respawnAt === undefined) continue;

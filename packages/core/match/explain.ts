@@ -17,6 +17,7 @@ const WEIGHT: Record<MatchEvent["kind"], number> = {
 	dive: 4000,
 	kill: 3000,
 	invade: 3000,
+	roam: 3000,
 	grub: 3000,
 	gank: 3000,
 	lane: 2000,

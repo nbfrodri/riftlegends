@@ -46,7 +46,7 @@ function setsOf(
 	};
 }
 
-const { killers, assistSets, invades } = plays;
+const { killers, assistSets, invades, roams } = plays;
 
 export const HUNT: ProPlay = {
 	killers: killers.hunt,
@@ -78,5 +78,14 @@ export const GANK: Readonly<Record<"top" | "mid" | "bot", ProPlay>> = {
  */
 export const INVADE: ProPlay = {
 	killers: invades.killers,
+	sets: setsOf(assistSets.hunt),
+};
+
+/**
+ * The roams (plan 45, E6): the pros' killers of the roam kills without the
+ * jungler, with the hunts' sets of assistants, as the invades (#1400).
+ */
+export const ROAM: ProPlay = {
+	killers: roams.killers,
 	sets: setsOf(assistSets.hunt),
 };

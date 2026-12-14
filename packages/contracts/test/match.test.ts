@@ -343,6 +343,18 @@ describe("match.event", () => {
 			zone: "jungle-red-top",
 		}));
 
+	it("carries a roam and the role that left its lane (plan 45, E6)", () => {
+		roundTrips({
+			...fact,
+			kind: "roam",
+			zone: "lane-bot",
+			roamer: "mid",
+		});
+		// A log from before E6 has no roamer (V21).
+		roundTrips({ ...fact, kind: "roam", zone: "lane-top" });
+		rejects({ ...fact, kind: "roam", zone: "lane-top", roamer: "coach" });
+	});
+
 	it("covers every kind of event and zone the minimap needs", () => {
 		for (const kind of ["kill", "fight", "tower", "inhibitor", "nexus"]) {
 			expect(MATCH_EVENTS).toContain(kind);

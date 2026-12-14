@@ -20,12 +20,19 @@ function play(setup: MatchSetup) {
 	const side = state.context.blue.team === "a" ? "blue" : "red";
 	const gold =
 		snapshots[MINUTE]?.players.find((p) => p.player === "a-mid")?.gold ?? 0;
-	const first = events.find((e) => e.kind === "lane" && e.zone === "lane-mid");
+	const at = events.findIndex(
+		(e) => e.kind === "lane" && e.zone === "lane-mid",
+	);
+	const first = events[at];
 	return {
 		won: state.winner === side,
 		gold,
 		// Who won it and at what chance; its gold reads the pressure.
 		first: first ? `${first.side} ${first.chance}` : "",
+		// A roam before it (E6) may change it: the mid's pressure moves roams.
+		roamedBefore: events
+			.slice(0, at < 0 ? events.length : at)
+			.some((e) => e.kind === "roam"),
 	};
 }
 
@@ -39,6 +46,7 @@ export function lanePressureProbes(pairs: number, low = 40, high = 80) {
 	let wins = 0;
 	let gold = 0;
 	let sameFirst = 0;
+	let compared = 0;
 	for (let seed = 0; seed < pairs; seed++) {
 		const base = scenario(0, seed, "control");
 		const pressing = (value: number): MatchContent => ({
@@ -67,6 +75,8 @@ export function lanePressureProbes(pairs: number, low = 40, high = 80) {
 		}) as [ReturnType<typeof play>, ReturnType<typeof play>];
 		wins += (highGame.won ? 1 : 0) - (lowGame.won ? 1 : 0);
 		gold += highGame.gold - lowGame.gold;
+		if (lowGame.roamedBefore || highGame.roamedBefore) continue;
+		compared++;
 		if (highGame.first === lowGame.first) sameFirst++;
 	}
 	return {
@@ -74,7 +84,9 @@ export function lanePressureProbes(pairs: number, low = 40, high = 80) {
 		gold: gold / pairs,
 		/** Percentage points more games team `a` wins with `high`. */
 		gain: (wins / pairs) * 100,
-		/** Pairs whose first mid lane contest had the same winner and chance. */
+		/** Pairs with no roam before the first mid lane contest in either game. */
+		compared,
+		/** Of those, pairs whose first mid lane contest had the same winner and chance. */
 		sameFirst,
 	};
 }

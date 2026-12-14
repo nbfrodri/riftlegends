@@ -1,11 +1,11 @@
-import { ROLES } from "@rift-legends/contracts";
+import { MATCH_EVENTS, ROLES } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
 
-// K62–K69 of `calibration.test.ts` (plan 45, #1395 to #1399) as report rows
+// K62–K71 of `calibration.test.ts` (plan 45, #1395 to #1400) as report rows
 // (#1373): each value within its tolerance of the pro one. Gank kills, plates
-// dives and invades only on the real pool, as in the tests; since E3 (#1397) K66
+// dives, invades and roam kills only on the real pool, as in the tests; since E3 (#1397) K66
 // judges the plates per game and keeps the E1 guard on those before 15:00.
 
 type Variety = Game["variety"];
@@ -43,7 +43,47 @@ function spreadRows(
 	];
 }
 
-/** The K62–K69 rows of a pool's games (#1373). */
+/** Kinds K71 does not judge: the nexus, the herald and the grubs (D4, user 13-12). */
+const FIXED_KINDS = new Set<string>(["nexus", "herald", "grub"]);
+
+/**
+ * K71 (after E6): the share of games with the most common count of each kind
+ * stays under 95 %, and the median game has 13 kinds or more.
+ */
+function kindRows(variety: readonly Variety[]): BandRow[] {
+	const shares = MATCH_EVENTS.filter((kind) => !FIXED_KINDS.has(kind)).map(
+		(kind) => {
+			const counts = new Map<number, number>();
+			for (const v of variety) {
+				const n = v.kinds[kind] ?? 0;
+				counts.set(n, (counts.get(n) ?? 0) + 1);
+			}
+			const most = [...counts.values()].reduce((a, b) => (b > a ? b : a), 0);
+			return { kind, share: (most * 100) / variety.length };
+		},
+	);
+	const top = shares.reduce((a, b) => (b.share > a.share ? b : a));
+	const median = at(
+		variety.map((v) => Object.keys(v.kinds).length),
+		0.5,
+	);
+	return [
+		{
+			band: `K71 games with the most common count of a kind (${top.kind}), %`,
+			measured: f(top.share, 1),
+			limit: "under 95",
+			holds: top.share < 95,
+		},
+		{
+			band: "K71 kinds of event in the median game",
+			measured: f(median, 0),
+			limit: "at least 13",
+			holds: median >= 13,
+		},
+	];
+}
+
+/** The K62–K71 rows of a pool's games (#1373). */
 export function varietyBandRows(
 	pool: string,
 	games: readonly Game[],
@@ -139,6 +179,12 @@ export function varietyBandRows(
 						pro.invades.kills.per100 / 100,
 						(pro.invades.kills.per100 / 100) * 0.15,
 					),
+					around(
+						"K70 roam kills before 14:00 per game, mean",
+						mean(values((v) => v.roamKills)),
+						pro.roams.per100 / 100,
+						(pro.roams.per100 / 100) * 0.15,
+					),
 					...spreadRows(
 						"K66 plates per game",
 						values((v) => v.plates.reduce((a, b) => a + b, 0)),
@@ -147,6 +193,7 @@ export function varietyBandRows(
 					),
 				]
 			: []),
+		...kindRows(variety),
 		...grubs.map(([name, kind, bp]) =>
 			around(
 				`K67 grubs: games with ${name}, %`,

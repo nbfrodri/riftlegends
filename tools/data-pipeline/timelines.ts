@@ -27,6 +27,12 @@ import {
 	emptyPlayers,
 	type PlayerDetail,
 } from "./timeline-players.ts";
+import {
+	type RoamChampion,
+	type RoamerKinds,
+	roamerKindsOf,
+	roams,
+} from "./timeline-roams.ts";
 import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
@@ -369,6 +375,7 @@ function wonFights(game: GameDigest) {
  */
 export function proPlays(
 	games: readonly GameDigest[],
+	roamerKinds: readonly (RoamerKinds | undefined)[] = [],
 ): Omit<RealProPlays, "provenance" | "games"> {
 	const delays = [1, 2, 3].map(() =>
 		Array.from({ length: conversionWindow }, () => 0),
@@ -393,6 +400,7 @@ export function proPlays(
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
+		roams: roams(games, roamerKinds),
 	};
 }
 
@@ -1075,11 +1083,6 @@ export async function writeTimelines(
 		season,
 	} as const;
 	const digests = games.map(({ digest }) => digest);
-	const plays: RealProPlays = {
-		provenance,
-		games: counts,
-		...proPlays(digests),
-	};
 	// All six leagues: LPL has no timelines, but its scoreboard stats count.
 	const snapshots = await Promise.all(
 		leagues.map(async ({ id }) =>
@@ -1093,6 +1096,28 @@ export async function writeTimelines(
 			),
 		),
 	);
+	// Written by `pnpm data:champions`: each pick's kind, for the roams (E6).
+	// Without it every kind keeps its role's rate.
+	const championData = await readFile(
+		join(options.outputDir, "champions", "champions.json"),
+		"utf8",
+	).catch((error: NodeJS.ErrnoException) => {
+		if (error.code !== "ENOENT") throw error;
+	});
+	const champions: (RoamChampion & { id: string })[] =
+		championData === undefined ? [] : JSON.parse(championData);
+	const plays: RealProPlays = {
+		provenance,
+		games: counts,
+		...proPlays(
+			digests,
+			roamerKindsOf(
+				games,
+				snapshots,
+				new Map(champions.map((champion) => [champion.id, champion])),
+			),
+		),
+	};
 	const file: RealTimelines = {
 		provenance,
 		games: counts,

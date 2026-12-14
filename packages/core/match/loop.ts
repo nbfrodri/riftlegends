@@ -16,6 +16,7 @@ import { huntContest } from "./contests/hunt";
 import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
 import { objectiveContests } from "./contests/objectives";
+import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { markUnderTower } from "./contests/under-tower";
@@ -41,14 +42,17 @@ export function matchContests(calendar: Calendar): readonly Contest[] {
 	// With dives, the kills of the other plays can be under a tower (E4).
 	const kills = (contest: Contest) =>
 		calendar.dives ? markUnderTower(contest) : contest;
+	// With roams, a kill in a lane before 14:00 can bring one (E6).
+	const roams = (contest: Contest) =>
+		calendar.roams ? withRoams(contest) : contest;
 	return [
-		...laneContests(calendar).map(kills),
+		...laneContests(calendar).map((contest) => roams(kills(contest))),
 		...objectiveContests(calendar),
 		kills(FIGHT_CONTEST),
 		...STRUCTURE_CONTESTS,
 		...(calendar.hunts ? [kills(huntContest(calendar))] : []),
 		...(calendar.sieges ? SIEGE_CONTESTS : []),
-		...(calendar.dives ? [DIVE_CONTEST] : []),
+		...(calendar.dives ? [roams(DIVE_CONTEST)] : []),
 		...(calendar.invades ? [INVADE_CONTEST] : []),
 	];
 }
