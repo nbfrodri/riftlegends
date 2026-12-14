@@ -375,7 +375,7 @@ test("the pro trades: the winner's deaths by the loser's deaths in the fights fr
 	]);
 });
 
-test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or more deaths (K20)", () => {
+test("the pro scores of the fights from 2:00 to 14:00 not all in a lane and without a gank kill, two or more deaths (K20, #1535)", () => {
 	const red = (pid: number) => pid + 5;
 	const plays = proPlays([
 		game({
@@ -392,6 +392,10 @@ test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or 
 				[482, red(2)],
 				// 10:00, a lone death: no fight.
 				[600, red(4)],
+				// 11:00, a gank kill in bot and a death in the jungle: left to
+				// the ganks, which make their own trades (#1535).
+				[660, red(4)],
+				[663, 2],
 				// 12:00, in the jungle: an even fight, 1–1.
 				[720, 3],
 				[721, red(5)],
@@ -405,6 +409,8 @@ test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or 
 				[306, red(3), 2, [], 7000, 5000, 0],
 				[480, 1, red(2), [], 1000, 8000, 0],
 				[482, red(2), 1, [], 1000, 8100, 0],
+				[660, red(4), 2, [], 8000, 1000, 0],
+				[663, 2, red(2), [], 7000, 5000, 0],
 				[720, 3, red(5), [], 7000, 5000, 0],
 				[721, red(5), 3, [], 7000, 5000, 0],
 			],
