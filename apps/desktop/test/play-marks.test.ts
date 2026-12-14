@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
 import {
 	markOffset,
+	markSeconds,
+	playsAt as marksOf,
 	playOpacity,
-	playsAt,
 	ZONE_POINTS,
 } from "../src/renderer/match/play-marks";
+import { gameSecondsPerSample } from "../src/renderer/match/playback";
 import { mapPoint, STRUCTURES } from "../src/renderer/match/rift-layout";
 
 // Plan 45, V22 (#1401): each new play is marked where it happened, for a
@@ -18,6 +20,17 @@ const base = {
 	causes: [],
 } as const;
 const at = (minute: number, second: number) => ({ minute, second });
+const SIDES = new Map([
+	["zeus", "blue"],
+	["oner", "blue"],
+	["keria", "red"],
+	["ruler", "red"],
+] as const);
+const playsAt = (
+	facts: Parameters<typeof marksOf>[0],
+	second: number,
+	seconds = 30,
+) => marksOf(facts, second, { sideOf: (id) => SIDES.get(id), seconds });
 
 test("a hunt, an invade and a roam are marked in their zone", () => {
 	const facts = [
@@ -209,7 +222,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 			initiator: "blue",
 			zone: "lane-bot",
 			tier: 1,
-			kills: died,
+			kills: [{ killer: "ruler", victim: "zeus", assists: [] }],
 		},
 		{
 			...base,
@@ -235,18 +248,87 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 		["kill", "keria"],
 		["invade", "keria"],
 		["dive", "keria"],
-		["diveDenied", "keria"],
+		["diveDenied", "zeus"],
 		["roam", undefined],
 		["siege", undefined],
 	]);
 });
 
-test("a mark shows whole for 20 seconds, then fades out over the last 10", () => {
-	expect(playOpacity(100, 100)).toBe(1);
-	expect(playOpacity(100, 120)).toBe(1);
-	expect(playOpacity(100, 125)).toBe(0.5);
-	expect(playOpacity(100, 129)).toBeCloseTo(0.1);
-	expect(playOpacity(100, 130)).toBe(0);
+test("a mark shows whole until its last 10 seconds, then fades out", () => {
+	expect(
+		playsAt(
+			[
+				{ ...base, ...at(2, 40), kind: "kill", side: "blue", zone: "lane-top" },
+			] as never,
+			100,
+		),
+	).toMatchObject([{ at: 100, until: 130 }]);
+	expect(playOpacity(130, 100)).toBe(1);
+	expect(playOpacity(130, 120)).toBe(1);
+	expect(playOpacity(130, 125)).toBe(0.5);
+	expect(playOpacity(130, 129)).toBeCloseTo(0.1);
+	expect(playOpacity(130, 130)).toBe(0);
+});
+
+// #1401 review: the clock moves in samples, 48 game seconds apart at ×16, so a
+// mark must last longer than a sample to be seen whole at least once.
+test("a mark lives 30 seconds, or two samples at speeds where that is longer", () => {
+	expect(gameSecondsPerSample("1")).toBe(3);
+	expect(gameSecondsPerSample("16")).toBe(48);
+	expect(markSeconds("1")).toBe(30);
+	expect(markSeconds("4")).toBe(30);
+	expect(markSeconds("16")).toBe(96);
+});
+
+test.each(["1", "4", "16"] as const)(
+	"at ×%s every play is seen whole in some sample",
+	(speed) => {
+		const step = gameSecondsPerSample(speed);
+		const samples = Array.from({ length: 20 }, (_, k) => k * step);
+		const unseen = Array.from(
+			{ length: 5 * step },
+			(_, second) => second,
+		).filter((second) => {
+			const play = {
+				...base,
+				...at(Math.floor(second / 60) + 1, second % 60),
+				kind: "roam",
+				side: "blue",
+				zone: "lane-top",
+			};
+			return !samples.some((sample) =>
+				playsAt([play] as never, sample, markSeconds(speed)).some(
+					(mark) => playOpacity(mark.until, sample) === 1,
+				),
+			);
+		});
+		expect(unseen).toEqual([]);
+	},
+);
+
+test("in a traded play the portrait is the first of the losing side to die", () => {
+	const dive = {
+		...base,
+		...at(15, 0),
+		kind: "dive",
+		side: "blue",
+		zone: "lane-mid",
+		tier: 1,
+		kills: [
+			{ killer: "ruler", victim: "zeus", assists: [] },
+			{ killer: "oner", victim: "keria", assists: [] },
+		],
+	};
+	expect(playsAt([dive] as never, 14 * 60)).toMatchObject([
+		{ victim: "keria" },
+	]);
+	const onlyWinners = { ...dive, kills: dive.kills.slice(0, 1) };
+	expect(playsAt([onlyWinners] as never, 14 * 60)[0]?.victim).toBeUndefined();
+	const unknown = {
+		...dive,
+		kills: [{ killer: "x", victim: "stranger", assists: [] }],
+	};
+	expect(playsAt([unknown] as never, 14 * 60)[0]?.victim).toBeUndefined();
 });
 
 // #1401: where each mark sits beside its spot, in em of the map's text, x to

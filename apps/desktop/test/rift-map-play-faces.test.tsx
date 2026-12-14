@@ -1,7 +1,7 @@
 import type { MapSnapshot } from "@rift-legends/contracts";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { AssetsProvider } from "../src/renderer/assets";
+import { AssetsProvider, useAssetSrc } from "../src/renderer/assets";
 import type { PlayMark } from "../src/renderer/match/play-marks";
 import { RiftMap } from "../src/renderer/match/rift-map";
 import { teamMap } from "../src/renderer/match/team-map";
@@ -46,6 +46,7 @@ const kill: PlayMark = {
 	kind: "kill",
 	side: "blue",
 	at: 840,
+	until: 870,
 	world: [1700, 13200],
 	plates: 0,
 	offset: [1.66, 1.66],
@@ -68,8 +69,27 @@ function renderPlays(
 	);
 	if (!assets) return renderInLocale(map);
 	const { api } = fakeAssets({ state: "ready", version: "16.23" });
-	return renderInLocale(<AssetsProvider api={api}>{map}</AssetsProvider>);
+	return renderInLocale(
+		<AssetsProvider api={api}>
+			{map}
+			<AssetsReady />
+		</AssetsProvider>,
+	);
 }
+
+/** Shows once the assets are ready, so a test can wait for them to settle. */
+function AssetsReady() {
+	return useAssetSrc("cdragon", "probe") ? <output data-assets-ready /> : null;
+}
+
+/** Waits until the assets have loaded, when there are any to load. */
+const assetsSettled = (assets: boolean) =>
+	assets
+		? waitFor(() => {
+				if (!document.querySelector("[data-assets-ready]"))
+					throw new Error("assets not ready yet");
+			})
+		: Promise.resolve();
 
 const markOf = (name: RegExp) => screen.getByRole("img", { name });
 
@@ -97,6 +117,7 @@ test.each([
 
 test("a roam keeps its icon, even with a victim", async () => {
 	await renderPlays([{ ...kill, kind: "roam" }]);
+	await assetsSettled(true);
 	const mark = markOf(/^Roam for T1/);
 	expect(mark.querySelector("[data-play-icon=roam]")).toBeTruthy();
 	expect(mark.querySelector("img")).toBeNull();
@@ -111,7 +132,9 @@ test.each([
 	if ("content" in setup) content.set = setup.content;
 	const mark: PlayMark = { ...kill };
 	if ("victim" in setup) mark.victim = setup.victim;
-	await renderPlays([mark], { assets: !("assets" in setup) });
+	const assets = !("assets" in setup);
+	await renderPlays([mark], { assets });
+	await assetsSettled(assets);
 	const shown = markOf(/^Pick-off for T1/);
 	expect(shown.querySelector("[data-play-icon=kill]")).toBeTruthy();
 	expect(shown.querySelector("img")).toBeNull();
@@ -142,6 +165,11 @@ test("a mark is whole for 20 seconds and then fades", async () => {
 	unmount();
 	await renderPlays([kill], { second: 865 });
 	expect(opacity()).toBe("0.5");
+});
+
+test("a mark that lives longer, as at ×16, stays whole until its own last 10 seconds", async () => {
+	await renderPlays([{ ...kill, until: 936 }], { second: 900 });
+	expect(opacity()).toBe("1");
 });
 
 test("with reduced motion a mark does not fade", async () => {
