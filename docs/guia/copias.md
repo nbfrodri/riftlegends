@@ -27,11 +27,11 @@ Planes: [13, persistencia](../plans/13-persistencia.md) y [28, gestor de carrera
 
 Si la copia del mes no se puede hacer (disco lleno, carpeta sin permiso o fallo del disco), **Inicio lo avisa** con el motivo. La carrera se sigue guardando y el mes siguiente lo vuelve a intentar; el aviso se quita cuando una copia sale bien.
 
-**Restaurar** una copia reemplaza la carrera y guarda la actual como copia de seguridad, así que se puede deshacer. Después la carrera se abre.
+**Restaurar** reemplaza la carrera y la abre. Si la carrera actual está sana, se guarda una copia para deshacer la restauración. Si está dañada, conservas la copia de seguridad anterior.
 
 ## Ironman
 
-Se elige al crear la carrera, en «Ajustes de la carrera», y no cambia el juego: solo impide restaurar copias, salvo para recuperar una carrera dañada. Exportar e importar siguen.
+Se elige al crear la carrera, en «Ajustes de la carrera». Solo puedes restaurar la última copia válida para recuperar una carrera dañada. Si el juego detecta el daño al abrirla, busca «Restaurar copia» en «Cargar». Puedes seguir exportando e importando.
 
 ## Exportar e importar
 

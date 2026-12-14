@@ -1,4 +1,4 @@
-import { copyFileSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
@@ -103,5 +103,27 @@ describe("the careers of every earlier format (#968)", () => {
 		expect(again.query("season.overview", {})).toEqual(overview);
 		play.step(again);
 		expect(again.position()).toBeGreaterThan(position);
+	});
+});
+
+describe("an ironman career of an earlier format (#1549)", () => {
+	it("keeps its copies closed: an older schema is not damage", async () => {
+		const id = place(frozen.at(-1) ?? "");
+		const path = join(folder(), `${id}.sqlite`);
+		const ironman = new DatabaseSync(path);
+		ironman.exec("UPDATE meta SET ironman = 1");
+		ironman.close();
+		const backups = join(folder(), "backups", id);
+		mkdirSync(backups, { recursive: true });
+		copyFileSync(path, join(backups, "month-2026-01.sqlite"));
+		const before = readFileSync(path);
+		const refused = { ok: false, error: { code: "ironman", params: {} } };
+
+		const library = client(host({ packaged: false })).library;
+		expect(await library({ action: "backups", id })).toEqual(refused);
+		expect(
+			await library({ action: "restore", id, copy: "month-2026-01" }),
+		).toEqual(refused);
+		expect(readFileSync(path).equals(before)).toBe(true);
 	});
 });
