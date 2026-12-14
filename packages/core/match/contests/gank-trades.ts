@@ -1,5 +1,4 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import ganks from "../../content/real/pro-ganks.json";
 import plays from "../../content/real/pro-plays.json";
 import { pick, shuffle, weighted } from "../../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
@@ -10,7 +9,17 @@ import { aliveRoles, gameSecond, timeDeaths } from "../player-state";
 import { applyEvents, type MatchState, other } from "../state";
 import type { Contest, ContestEvent } from "./contest";
 import { edge, outcome } from "./edge";
-import { victimOf } from "./gank-trade-victim";
+import {
+	away,
+	CELLS,
+	type Half,
+	HOME,
+	halfOf,
+	joins,
+	PLACES,
+	victimOf,
+	zoneAt,
+} from "./gank-trade-tables";
 import { kill } from "./lane";
 
 // The trades of the ganks (#1535). In the pros, 45 % of the gank kills fall
@@ -26,31 +35,7 @@ import { kill } from "./lane";
 /** The pros' gaps between the deaths of one moment, 1 s to 15 s (`deathGaps`). */
 const GAPS = plays.deathGaps.slice(1, 16);
 const LAST_SECOND = 59;
-const { score, zones } = ganks.gankTrades;
-/** Where a death falls, from the victim's side: lane, pit (river too) or either jungle. */
-const PLACES = (() => {
-	const [lane = 0, river = 0, pit = 0, own = 0, enemy = 0] = zones;
-	return [lane, river + pit, own, enemy];
-})();
-/** Each cell of the pros' score: the ganked side's deaths and the gankers'. */
-const CELLS = score.flatMap((row, index) =>
-	row.map((count, traded) => ({ lost: index + 1, traded, count })),
-);
-
-/** Each laner's lane; the jungler has none. */
-const HOME: Partial<Record<Role, Zone>> = {
-	top: "lane-top",
-	mid: "lane-mid",
-	bot: "lane-bot",
-	support: "lane-bot",
-};
-
-/** Whether `role` is away from its lane in `zone`, as a roamer (K70). */
-function away(role: Role, zone: string) {
-	if (role === "mid") return zone === "lane-top" || zone === "lane-bot";
-	return role === "support" && (zone === "lane-top" || zone === "lane-mid");
-}
-
+const HALVES: readonly Half[] = ["top", "bot"];
 /** The role of player `id`, if he plays. */
 function roleIn(state: MatchState, id: string): Role | undefined {
 	const slot = state.context.slots.get(id);
@@ -100,14 +85,6 @@ function order(rng: Rng, winner: Side, lost: number, traded: number) {
 
 type Kill = ContestEvent["kills"][number];
 type Zone = ContestEvent["zone"];
-type Half = "top" | "bot";
-
-/** The zone of a death of `side` at place `place` of `PLACES`, on `half`. */
-function zoneAt(place: number, lane: Zone, side: Side, half: Half): Zone {
-	if (place === 0) return lane;
-	if (place === 1) return half === "top" ? "baron-pit" : "dragon-pit";
-	return `jungle-${place === 2 ? side : other(side)}-${half}`;
-}
 
 /** The fights after `gank`, after every event of its contest. */
 function tradeAfter(
@@ -130,14 +107,12 @@ function tradeAfter(
 	const sides = order(rng, winner, (cell?.lost ?? 1) - 1, cell?.traded ?? 0);
 	if (sides.length === 0) return [];
 	// The gank's half of the map; mid's, either.
-	const half: Half =
-		gank.zone === "lane-top"
-			? "top"
-			: gank.zone === "lane-bot"
-				? "bot"
-				: pick(rng, ["top", "bot"] as const);
+	const half = halfOf(
+		gank.zone,
+		gank.zone === "lane-mid" ? pick(rng, HALVES) : "top",
+	);
 	const after = played(state, events);
-	const first = roleIn(state, gank.kills[0]?.victim ?? "") ?? "jungle";
+	const first = roleIn(state, gank.kills[0]?.victim ?? "") ?? "top";
 	const last = events.reduce(
 		(latest, e) =>
 			e.kills.reduce((at, k) => {
@@ -171,12 +146,11 @@ function tradeAfter(
 		);
 		if (!victim) continue;
 		// A laner of another lane falls in his own lane, on its side of the
-		// map (user, 14-12); the rest, in the gank's. Nobody kills there as an
-		// off-lane mid or support: he would be roaming, and the roams are
-		// their own moments.
+		// map (user, 14-12); the rest, in the gank's.
 		const home = HOME[victim];
 		const lane = home !== undefined && home !== gank.zone ? home : gank.zone;
-		const killers = up(other(side)).filter((role) => !away(role, lane));
+		const zone = zoneAt(weighted(rng, PLACES), lane, side, halfOf(lane, half));
+		const killers = up(other(side)).filter((role) => joins(role, zone, lane));
 		if (killers.length === 0) continue;
 		const { killer, assists } = attribute(
 			after,
@@ -187,12 +161,6 @@ function tradeAfter(
 		);
 		const done = kill(state, other(side), killer, victim, assists);
 		fell.add(done.victim);
-		const zone = zoneAt(
-			weighted(rng, PLACES),
-			lane,
-			side,
-			lane === "lane-top" ? "top" : lane === "lane-bot" ? "bot" : half,
-		);
 		kills.push({ kill: { ...done, fightSecond: second }, zone, side });
 	}
 	// Deaths in a row in one zone are one fight.
@@ -265,6 +233,9 @@ export const withGankTrades = (contest: Contest): Contest => ({
 		const events = contest.resolve(state, rng, second);
 		const gank = events.find((e) => e.kind === "gank" && e.kills.length > 0);
 		if (!gank || state.minute > 14 || roamed(state, events)) return events;
+		// The pros' gank kills never take a jungler first: their tables do not
+		// describe that moment (user, 14-12; #1567).
+		if (roleIn(state, gank.kills[0]?.victim ?? "") === "jungle") return events;
 		return [...events, ...tradeAfter(state, gank, events)];
 	},
 });

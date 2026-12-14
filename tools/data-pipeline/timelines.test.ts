@@ -1264,8 +1264,21 @@ test("the real pro ganks file validates, comes from the same games as timelines.
 	// Just above what it needs, 1,326 (user, 14-12).
 	expect(text.length).toBeLessThan(1_400);
 	// The gank moments without a roam kill are fewer than all of them (K72).
-	const moments = ganks.gankTrades.score.flat().reduce((all, n) => all + n, 0);
+	const { score, victims, gankers } = ganks.gankTrades;
+	const moments = score.flat().reduce((all, n) => all + n, 0);
 	expect(moments).toBeLessThan(timelines.variety.loneGanks.kills);
+	// Every other death of a moment has its role, nothing dropped: the ganked
+	// side's after the gank's own, and all of the gankers'.
+	const total = (table: number[][][]) =>
+		table.flat(2).reduce((all, n) => all + n, 0);
+	const deaths = (side: (lost: number, traded: number) => number) =>
+		score.reduce(
+			(all, row, i) =>
+				all + row.reduce((sum, n, traded) => sum + n * side(i + 1, traded), 0),
+			0,
+		);
+	expect(total(victims)).toBe(deaths((lost) => lost - 1));
+	expect(total(gankers)).toBe(deaths((_, traded) => traded));
 });
 
 test("the real file in the repo validates and covers the five leagues without LPL", async () => {

@@ -167,7 +167,7 @@ export function CalendarGrid(props: GridProps) {
 										role="gridcell"
 										data-day={d}
 										aria-disabled="true"
-										className="border-line border-r border-b bg-bg first:border-l"
+										className="border-line border-r border-b bg-canvas first:border-l"
 									/>
 								) : (
 									<DayCell key={d} {...props} cell={d} fit={fit} />
