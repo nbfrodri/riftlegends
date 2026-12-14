@@ -309,3 +309,39 @@ it("publishes the ultimate cooldown of the kit, or the estimate without data (#6
 	expect(by("Jinx")?.ultCooldownTenths).toEqual([1200, 1000, 800]);
 	expect(by("Jinx")?.traitSources?.ultCooldownTenths).toBe("estimated");
 });
+
+it("a champion is melee with a basic attack of Riot's range 250 or less, or by its class without a kit (#1548)", () => {
+	const fixture = (name: string): unknown =>
+		JSON.parse(
+			readFileSync(
+				new URL(`./fixtures/communitydragon/${name}`, import.meta.url),
+				"utf8",
+			),
+		);
+	const tooltips = readTooltips(fixture("stringtable.json"));
+	const kits = new Map(
+		["Yasuo", "Galio", "Thresh"].map((id) => [
+			id,
+			readKit(id, fixture(`${id.toLowerCase()}.bin.json`), tooltips),
+		]),
+	);
+	const { champions } = deriveChampionContent(
+		[
+			{ id: "Yasuo", key: 1, classes: ["fighter"] },
+			{ id: "Galio", key: 2, classes: ["tank"] },
+			{ id: "Thresh", key: 3, classes: ["support"] },
+			{ id: "Jinx", key: 4, classes: ["marksman"] },
+			{ id: "Garen", key: 5, classes: ["fighter"] },
+		],
+		[],
+		{ kits },
+	);
+	const by = (id: string) => champions.find((champion) => champion.id === id);
+	// Yasuo's 175 and Galio's 150 in the game data; Thresh's 450.
+	expect(by("Yasuo")?.melee).toBe(true);
+	expect(by("Galio")?.melee).toBe(true);
+	expect(by("Thresh")?.melee).toBe(false);
+	// Without a kit, a marksman or a mage is ranged and the rest melee.
+	expect(by("Jinx")?.melee).toBe(false);
+	expect(by("Garen")?.melee).toBe(true);
+});
