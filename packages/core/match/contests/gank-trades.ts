@@ -5,6 +5,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute } from "../attribution/attribute";
+import { meleeWeighted } from "../attribution/champion-weights";
 import { aliveRoles, gameSecond, timeDeaths } from "../player-state";
 import { applyEvents, type MatchState, other } from "../state";
 import type { Contest, ContestEvent } from "./contest";
@@ -94,14 +95,28 @@ function order(rng: Rng, winner: Side, lost: number, traded: number) {
 	]);
 }
 
-/** Who of `side` dies, among the `up`, by the pros' roles in gank moments. */
-function victimOf(rng: Rng, side: Side, winner: Side, up: readonly Role[]) {
+/**
+ * Who of `side` dies, among the `up`, by the pros' roles in gank moments and
+ * whether its support is melee (#1548).
+ */
+function victimOf(
+	state: MatchState,
+	rng: Rng,
+	side: Side,
+	winner: Side,
+	up: readonly Role[],
+) {
 	const table = side === winner ? gankers : victims;
 	if (up.length === 0) return undefined;
 	return up[
 		weighted(
 			rng,
-			up.map((role) => table[ROLES.indexOf(role)] ?? 0),
+			meleeWeighted(
+				state,
+				side,
+				up,
+				up.map((role) => table[ROLES.indexOf(role)] ?? 0),
+			),
 		)
 	];
 }
@@ -168,7 +183,7 @@ function tradeAfter(
 			aliveRoles(after, s, at).filter(
 				(role) => !fell.has(state.context[s].players[role]),
 			);
-		const victim = victimOf(rng, side, winner, up(side));
+		const victim = victimOf(state, rng, side, winner, up(side));
 		const killers = up(other(side)).filter((role) => !away(role, gank.zone));
 		if (!victim || killers.length === 0) continue;
 		const { killer, assists } = attribute(

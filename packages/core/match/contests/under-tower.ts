@@ -1,8 +1,10 @@
+import { ROLES } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import { idiv } from "../../math/int";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
+import { laneMobility } from "../attribution/champion-weights";
 import { LANES, type Lane } from "../map-state";
 import { gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
@@ -17,6 +19,8 @@ import { MID_GAME } from "./edge";
 // game is the same without it (V2).
 
 type Kind = keyof typeof plays.dives.under;
+
+const ONE = 10_000;
 
 /** The outer and inner towers make a dive; past them, no lane has one. */
 const INNER = 2;
@@ -67,12 +71,33 @@ function towerTier(state: MatchState, event: ContestEvent) {
 	return fallen < INNER ? ((fallen + 1) as 1 | 2) : undefined;
 }
 
+/**
+ * Weight, per 10,000, of `event`'s kills being under the loser's tower: the
+ * mean weight of the loser's dead by their champions' mobility, as the pros'
+ * deaths under their own tower per pick (#1548); 10,000 with none of them
+ * dead.
+ */
+function mobilityOf(state: MatchState, event: ContestEvent) {
+	const loser = other(event.side);
+	const { players } = state.context[loser];
+	const dead = ROLES.filter((role) =>
+		event.kills.some((k) => k.victim === players[role]),
+	);
+	if (dead.length === 0) return ONE;
+	return laneMobility(
+		state,
+		"dive",
+		dead.map((role) => [loser, role] as const),
+	);
+}
+
 /** `event`, marked under the loser's tower when the draw says so. */
 function marked(state: MatchState, event: ContestEvent, rng: Rng) {
 	const kind = kindOf(event, gameSecond(state.minute, event.second));
 	const tier = towerTier(state, event);
 	if (!kind || !tier || event.kills.length === 0) return event;
-	return roll(rng, SHARES[kind]) ? { ...event, tier } : event;
+	const chance = idiv(SHARES[kind] * mobilityOf(state, event), ONE);
+	return roll(rng, chance) ? { ...event, tier } : event;
 }
 
 /**

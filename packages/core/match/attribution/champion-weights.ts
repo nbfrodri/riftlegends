@@ -3,13 +3,14 @@ import pro from "../../content/real/pro-champions.json";
 import { idiv } from "../../math/int";
 import type { MatchCause } from "../cause-keys";
 import type { MatchState } from "../state";
+import { meleeDrawWeights } from "./fight-draw";
 
 // Who dies by his champion (#1548, user 14-12), from the pros' deaths per
 // pick (`pro-champions.json`): a laner of mobility 7-10 dies less often than
 // one of 0-6 in the ganks and under his own tower; a melee support more often
 // than a ranged one in the fights. Each is a weight, per 10,000, of who dies
-// among those who can: over the pros' picks of a role it averages 10,000, so
-// the role keeps its total and only who of it dies moves.
+// among those who can, or of a kill being under his tower: over the pros'
+// picks of a role it keeps the role's total, and only who of it dies moves.
 
 /** The plays the mobility weighs in. */
 export type MobilityPlay = "gank" | "dive";
@@ -43,7 +44,7 @@ const MOBILITY = Object.fromEntries(
 	]),
 ) as Record<MobilityPlay, Partial<Record<Role, readonly [number, number]>>>;
 
-const MELEE_SUPPORT = groupWeights(melee.picks, melee.fight);
+const MELEE_SUPPORT = meleeDrawWeights(melee.picks, melee.fight);
 
 /**
  * Weight, per 10,000, of a laner in `role` whose champion has `mobility` to
@@ -61,13 +62,27 @@ export function mobilityWeight(
 }
 
 /**
- * Weight, per 10,000, of a player in `role` to be one who dies in a fight:
- * higher for a melee support. The other roles, where the pros show no
+ * Weight, per 10,000, of a player in `role` to be drawn among who dies in a
+ * fight: higher for a melee support, so that he dies the pros' ratio more
+ * often per pick (`fight-draw.ts`). The other roles, where the pros show no
  * difference, keep 10,000.
  */
 export function meleeWeight(role: Role, isMelee: boolean): number {
 	if (role !== "support") return ONE;
 	return MELEE_SUPPORT[isMelee ? 1 : 0];
+}
+
+/** `weights` of `roles` of `side` in a fight's draw of who dies, each by its range. */
+export function meleeWeighted(
+	state: MatchState,
+	side: Side,
+	roles: readonly Role[],
+	weights: readonly number[],
+): number[] {
+	const { melee: ranges } = state.context[side];
+	return roles.map(
+		(role, i) => (weights[i] ?? 0) * meleeWeight(role, ranges[role]),
+	);
 }
 
 /**

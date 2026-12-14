@@ -6,7 +6,8 @@ import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
 import type { KillSlot } from "./attribute";
-import { meleeWeight, mobilityWeight } from "./champion-weights";
+import { meleeWeighted, mobilityWeight } from "./champion-weights";
+import { FIGHT_DEATHS } from "./fight-draw";
 
 /**
  * Weight of the ADC and the support to die in the bot lane: their pro deaths
@@ -28,18 +29,6 @@ const GANK_DEATHS: Readonly<Record<Role, number>> = {
 	mid: 1041 * 3,
 	bot: 1405 * 3,
 	support: 1702 * 3,
-};
-
-/**
- * Weight of each role to die in a fight: its pro deaths from 14:00, when the
- * fights start (same timelines, #1227).
- */
-const FIGHT_DEATHS: Readonly<Record<Role, number>> = {
-	top: 7689,
-	jungle: 8173,
-	mid: 7120,
-	bot: 6597,
-	support: 7653,
 };
 
 /**
@@ -200,11 +189,15 @@ export function fightVictims(
 	const victims: Role[] = [];
 	if (count <= 0 || left.length === 0) return victims;
 	const rng = victimRng(state, slot);
-	const { melee } = state.context[side];
 	while (victims.length < count && left.length > 0) {
 		const index = weighted(
 			rng,
-			left.map((role) => FIGHT_DEATHS[role] * meleeWeight(role, melee[role])),
+			meleeWeighted(
+				state,
+				side,
+				left,
+				left.map((role) => FIGHT_DEATHS[role]),
+			),
 		);
 		victims.push(left[index] as Role);
 		left.splice(index, 1);
