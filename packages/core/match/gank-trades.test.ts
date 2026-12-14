@@ -299,7 +299,10 @@ describe("a gank's moment (#1535)", () => {
 		}));
 		for (const [gank, ...trade] of traded) {
 			const row = counts[lanes.indexOf(gank?.zone ?? "")];
-			if (!gank || !row) continue;
+			// The pros' gank kills never take a jungler (K65): their tables
+			// count only those moments.
+			const jungler = gank?.kills.some((k) => roles.get(k.victim) === "jungle");
+			if (!gank || !row || jungler) continue;
 			for (const k of trade.flatMap((e) => e.kills)) {
 				const table = sides.get(k.victim) === gank.side ? "gankers" : "victims";
 				const i = ROLES.indexOf(roles.get(k.victim) as Role);
