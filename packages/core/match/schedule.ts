@@ -148,6 +148,8 @@ export interface Calendar {
 	readonly invades: boolean;
 	/** Whether a kill in a lane before 14:00 can bring a roam (plan 45, E6). */
 	readonly roams: boolean;
+	/** Whether a gank kill brings the pros' moment around it (#1535). */
+	readonly gankTrades: boolean;
 }
 
 const TODAY_LANES = new Set([3, 6, 9, 12]);
@@ -168,6 +170,7 @@ export const TODAY: Calendar = {
 	diveHunts: 0,
 	invades: false,
 	roams: false,
+	gankTrades: false,
 };
 
 /** The calendar of E1. */
@@ -188,4 +191,5 @@ export const VARIABLE: Calendar = {
 	diveHunts: DIVE_HUNTS,
 	invades: true,
 	roams: true,
+	gankTrades: true,
 };
