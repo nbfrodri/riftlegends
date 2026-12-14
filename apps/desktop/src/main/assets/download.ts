@@ -250,6 +250,20 @@ export function missing(error: unknown): undefined {
 	throw error;
 }
 
+/**
+ * A file the server no longer has (404) or has removed for good (410); any
+ * other failure is thrown. A 403 is thrown too: behind Cloudflare it is a
+ * block that can lift, not a missing file (#1531).
+ */
+export function unavailable(error: unknown): undefined {
+	if (
+		error instanceof AssetHttpError &&
+		(error.status === 404 || error.status === 410)
+	)
+		return undefined;
+	throw error;
+}
+
 /** An image the UI can do without: missing or unverifiable, it is skipped. */
 export async function downloadOptional(
 	stageRoot: string,

@@ -25,7 +25,7 @@ import {
 	syncDirectory,
 	writeJson,
 } from "./disk";
-import { downloadFile, missing } from "./download";
+import { downloadFile, unavailable } from "./download";
 import {
 	AssetHttpError,
 	type AssetTransport,
@@ -116,10 +116,10 @@ export function itemIconFile(
 
 type UpstreamItem = { name: unknown; iconPath: unknown };
 
-/** The wanted items of one untrusted `items.json`, by id. */
+/** The wanted items of one untrusted `items.json`, by id; none if invalid. */
 function wantedEntries(catalog: unknown, wanted: ReadonlySet<number>) {
 	if (!Array.isArray(catalog) || catalog.length > 8 * maxCachedItems)
-		throw new Error("Invalid item catalog");
+		return undefined;
 	const entries = new Map<number, UpstreamItem>();
 	for (const entry of catalog)
 		if (isRecord(entry) && typeof entry.id === "number" && wanted.has(entry.id))
@@ -128,9 +128,10 @@ function wantedEntries(catalog: unknown, wanted: ReadonlySet<number>) {
 }
 
 /**
- * Names and icons of `ids` from the patch's catalogs. A patch without them
- * (404) gives none; no network, a server error or an invalid catalog throws,
- * so nothing is taken as tried. An icon that fails is skipped.
+ * Names and icons of `ids` from the patch's catalogs. A catalog the patch
+ * does not have (404, 410) or an invalid one gives none, all tried and
+ * `listed` false (#1531); no network or a server error throws, so nothing is
+ * taken as tried. An icon that fails is skipped.
  */
 async function downloadItems(
 	root: string,
@@ -142,18 +143,22 @@ async function downloadItems(
 	icons: Record<string, Digest>;
 	/** All of `ids` but those whose icon met a server error: asked again. */
 	tried: number[];
+	/** Whether both catalogs were read: without them no name is known. */
+	listed: boolean;
 }> {
 	const wanted = new Set(ids);
 	const catalogs = [];
 	for (const locale of ["en", "es"] as const) {
 		const file = itemCatalogFile(version, locale);
-		if (!(await downloadFile(root, file, transport).catch(missing)))
-			return { names: {}, icons: {}, tried: [...ids] };
-		const json = await readJson(
-			await cachePath(root, file.path),
-			maxCatalogBytes,
-		);
-		catalogs.push(wantedEntries(json, wanted));
+		const entries =
+			(await downloadFile(root, file, transport).catch(unavailable)) &&
+			wantedEntries(
+				await readJson(await cachePath(root, file.path), maxCatalogBytes),
+				wanted,
+			);
+		if (!entries)
+			return { names: {}, icons: {}, tried: [...ids], listed: false };
+		catalogs.push(entries);
 	}
 	const [english, spanish] = catalogs;
 	const names: ItemNames = {};
@@ -175,7 +180,12 @@ async function downloadItems(
 		if (icon === "retry") retry.add(id);
 		else if (icon) icons[itemIconPath(id)] = icon;
 	}
-	return { names, icons, tried: ids.filter((id) => !retry.has(id)) };
+	return {
+		names,
+		icons,
+		tried: ids.filter((id) => !retry.has(id)),
+		listed: true,
+	};
 }
 
 /**
@@ -200,8 +210,8 @@ async function downloadIcon(
 
 /**
  * The items of a new patch's cache: the files for its manifest and the ids
- * tried. Anything but a lost network leaves them untried, so the next start
- * completes them without holding up the patch.
+ * tried. A server error or a cut leaves them untried, so the next start
+ * completes them without holding up the patch; a lost network throws.
  */
 export async function stageItems(
 	root: string,
@@ -275,7 +285,7 @@ export async function readItemNames(
  * Downloads the items a complete cache lacks: new in the builds, or damaged.
  * Their names join the known ones and the manifest lists the new files and
  * the tried ids in one atomic write; a cut or a server error throws before
- * it, so the next start asks again.
+ * it, so the next start asks again. Without catalogs the known names stay.
  */
 export async function addItems(
 	target: string,
@@ -287,7 +297,7 @@ export async function addItems(
 	const path = await cachePath(target, "manifest.json");
 	const manifest = await readJson(path, manifestLimit);
 	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
-	const { names, icons, tried } = await downloadItems(
+	const { names, icons, tried, listed } = await downloadItems(
 		target,
 		version,
 		ids,
@@ -299,7 +309,9 @@ export async function addItems(
 		return id === undefined || !again.has(id);
 	});
 	const merged = Object.fromEntries(
-		Object.entries(known.names).filter(([id]) => !again.has(Number(id))),
+		Object.entries(known.names).filter(
+			([id]) => !listed || !again.has(Number(id)),
+		),
 	);
 	const digest = await writeJson(await cachePath(target, itemNamesPath, true), {
 		...merged,
