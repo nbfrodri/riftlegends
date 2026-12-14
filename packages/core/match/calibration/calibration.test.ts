@@ -717,6 +717,17 @@ describe.each(POOLS)(
 					invades,
 					invades * 0.15,
 				);
+				// K72 (#1535): of the gank kills as the pros count them (K65's
+				// timelines: a laner killed in a lane before 14:00 with the
+				// killer's jungler, of any kind of play), the share that is the
+				// only death of its moment, within 10 pp of the pros'.
+				around(
+					"K72 · gank kills alone in their moment, %",
+					() =>
+						(sum((v) => v.loneGankKills) * 100) / sum((v) => v.proGankKills),
+					pro.loneGanks.bp / 100,
+					10,
+				);
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
 				// another lane with the killer's mid (top or bot) or support (top
 				// or mid), of any kind of play, as the pros: the roams and the
