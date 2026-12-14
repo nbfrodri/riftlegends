@@ -97,13 +97,16 @@ const coreCommand = (
 	return { ...command, payload };
 };
 
-/** The JSON of a saved career; malformed JSON is a damaged career. */
+/**
+ * The JSON of a saved career. All it reads comes from the file, so any
+ * failure, as malformed JSON or a broken `$map` tag, is a damaged career
+ * (#966, #1549).
+ */
 const parsed = (saved: Parameters<typeof parseCareer>[0]) => {
 	try {
 		return parseCareer(saved);
 	} catch (error) {
-		if (error instanceof SyntaxError) throw new CareerUnreadable(error);
-		throw error;
+		throw new CareerUnreadable(error);
 	}
 };
 
