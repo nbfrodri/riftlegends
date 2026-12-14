@@ -98,7 +98,8 @@ export function markOffset(world: World): Offset {
 }
 
 // Checked over the real minimap (#1401): where the way to the centre falls on
-// a wall, the mark goes along the lane or the path instead.
+// a wall or on another spot's mark, the mark goes along the lane or the path
+// instead.
 /** The side lanes' outer and inner towers, by side, lane and tier. */
 const TOWER_OFFSETS: Readonly<
 	Record<Side, Partial<Record<Lane, readonly Offset[]>>>
@@ -117,6 +118,7 @@ const TOWER_OFFSETS: Readonly<
 		top: [
 			[ALONG, 0],
 			[ALONG, 0],
+			[0, ALONG],
 		],
 		bot: [
 			[0, -ALONG],
@@ -125,10 +127,13 @@ const TOWER_OFFSETS: Readonly<
 	},
 };
 const ZONE_OFFSETS: Partial<Record<MatchEvent["zone"], Offset>> = {
+	"lane-mid": [-DIAGONAL, -DIAGONAL],
 	"jungle-blue-top": [ALONG, 0],
 	"jungle-red-bot": [-ALONG, 0],
 	"dragon-pit": [0, -PIT],
 	"baron-pit": [0, PIT],
+	"base-blue": [ALONG, 0],
+	"base-red": [0, ALONG],
 };
 
 const LANES: Partial<Record<MatchEvent["zone"], Lane>> = {
