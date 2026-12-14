@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import {
 	type RealTimelines,
@@ -1186,6 +1187,21 @@ test("the published pro plays are deterministic, small and validate (#1396)", ()
 	expect(serializeTimelines(file)).toBe(a);
 	expect(a.length).toBeLessThan(6_000);
 	expect(realProPlaysSchema.parse(JSON.parse(a))).toEqual(file);
+});
+
+test("the real pro champions file validates, comes from the same games as timelines.json and stays under 1,000 characters (#1548)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-champions.json");
+	const file = realProChampionsSchema.parse(JSON.parse(text));
+	const timelines = JSON.parse(await read("timelines.json"));
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	// Just above what it needs (#1548, user 14-12): a few counts and ratios.
+	expect(text.length).toBeLessThan(1_000);
 });
 
 test("the real pro plays file validates, comes from the same games as timelines.json and stays small (#1396)", async () => {
