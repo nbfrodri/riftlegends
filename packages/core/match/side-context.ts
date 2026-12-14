@@ -109,7 +109,12 @@ export function sideContext(
 			ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),
 		) as SideContext["ultimates"],
 		threats: spellThreats(champions, lineup.roles),
-		builds: teamBuilds(champions, lineup.roles, rival.roles),
+		builds: teamBuilds(
+			champions,
+			setup.match.champions,
+			lineup.roles,
+			rival.roles,
+		),
 		aggression: average("aggression"),
 		positioning: average("positioning"),
 	};
