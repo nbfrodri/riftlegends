@@ -152,6 +152,10 @@ describe("career.load through the library (L6)", () => {
 	// #966: a state the core cannot read is a damaged career, not a crash.
 	it.each([
 		["a gap in earlier facts", "DELETE FROM facts WHERE position = 1"],
+		[
+			"a text fact position",
+			"UPDATE facts SET fact = json_set(fact, '$.position', '0') WHERE position = 0",
+		],
 		["a state ahead of its facts", "UPDATE state SET position = position + 1"],
 		[
 			"a mismatched fact position",
@@ -309,7 +313,10 @@ describe("the copies of a career through the host (B4)", () => {
 			db.exec(sql);
 			db.close();
 			const safety = join(backupsOf(id), "safety.sqlite");
-			writeFileSync(safety, "previous safety");
+			const previous = newCareer();
+			previous.core.close();
+			copyFileSync(fileOf(previous.id), safety);
+			const saved = readFileSync(safety);
 			const before = readFileSync(fileOf(id));
 
 			expect(
@@ -319,7 +326,7 @@ describe("the copies of a career through the host (B4)", () => {
 				error: { code: "unknown-backup", params: {} },
 			});
 			expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
-			expect(readFileSync(safety, "utf8")).toBe("previous safety");
+			expect(readFileSync(safety).equals(saved)).toBe(true);
 		},
 	);
 
