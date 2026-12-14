@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 
 // Plan 14, #815, with the real core: the career's home fits 1280×720 and
@@ -35,8 +36,11 @@ async function next(sidebar: ReturnType<Page["getByRole"]>) {
 	});
 }
 
+test.use({ appEnv: { RIFT_E2E_CORE: "1" } });
+
 test("Home fits, Continue stops at the user's series and, with Simulate, at the end of the season", async ({
 	appWindow,
+	electronApp,
 }) => {
 	await appWindow
 		.getByRole("navigation", { name: "Main menu" })
@@ -45,7 +49,9 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		.click();
 	await appWindow.getByRole("button", { name: "Next" }).click();
 	await appWindow.getByRole("textbox", { name: "Name" }).fill("Home");
-	await appWindow.getByRole("button", { name: "Start" }).click();
+	await enterCareer(electronApp, () =>
+		appWindow.getByRole("button", { name: "Start" }).click(),
+	);
 	await expect(
 		appWindow.getByRole("heading", { name: "Home", level: 1 }),
 	).toBeVisible();

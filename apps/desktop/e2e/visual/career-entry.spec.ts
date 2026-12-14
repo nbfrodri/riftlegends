@@ -14,7 +14,7 @@ test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 test("Loading screen of a career", async ({ appWindow: page, electronApp }) => {
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await page.emulateMedia({ reducedMotion: "reduce" });
-	const resume = await careerInMenu(page, "Mi carrera");
+	const resume = await careerInMenu(electronApp, page, "Mi carrera");
 	const release = await holdCareerLoad(electronApp);
 	await resume.click();
 	await expect(

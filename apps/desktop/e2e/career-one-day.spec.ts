@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 
 // #1074, with the real core: «Un día» plays only the current day's series and
@@ -6,13 +7,14 @@ import { expect, test } from "./fixtures";
 // the day holds the user's series, it stops there and opens its pre-series,
 // like «Continuar».
 
-test.use({ systemLocale: "es-ES" });
+test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
 const date = (page: Page) =>
 	page.getByRole("complementary", { name: "Barra lateral" }).locator("time");
 
 test("Un día advances one day at a time and stops at the user's series", async ({
 	appWindow: page,
+	electronApp,
 }) => {
 	test.setTimeout(240_000);
 	await page
@@ -22,7 +24,9 @@ test("Un día advances one day at a time and stops at the user's series", async 
 		.click();
 	await page.getByRole("button", { name: "Siguiente" }).click();
 	await page.getByRole("textbox", { name: "Nombre" }).fill("Un día");
-	await page.getByRole("button", { name: "Empezar", exact: true }).click();
+	await enterCareer(electronApp, () =>
+		page.getByRole("button", { name: "Empezar", exact: true }).click(),
+	);
 	const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
 	const oneDay = sidebar.getByRole("button", { name: "Un día" });
 	await expect(oneDay).toBeEnabled();

@@ -1,9 +1,12 @@
 import type { Page } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 
 // Plan 14, #813, with the real core: the career opens in its own layout, with
 // its sidebar (M3, M4); «Menú principal» ends its session, so «Continuar»
 // reopens it and «Cargar» can delete it (M5).
+
+test.use({ appEnv: { RIFT_E2E_CORE: "1" } });
 
 const careerTile = (page: Page) =>
 	page
@@ -12,11 +15,14 @@ const careerTile = (page: Page) =>
 
 test("the career's sidebar, Main menu and Continue, then deleting the closed career", async ({
 	appWindow,
+	electronApp,
 }) => {
 	await careerTile(appWindow).getByRole("button", { name: "New" }).click();
 	await appWindow.getByRole("button", { name: "Next" }).click();
 	await appWindow.getByRole("textbox", { name: "Name" }).fill("Layout");
-	await appWindow.getByRole("button", { name: "Start" }).click();
+	await enterCareer(electronApp, () =>
+		appWindow.getByRole("button", { name: "Start" }).click(),
+	);
 
 	const sidebar = appWindow.getByRole("complementary", { name: "Sidebar" });
 	await expect(sidebar.locator("time")).toBeVisible();
@@ -40,7 +46,9 @@ test("the career's sidebar, Main menu and Continue, then deleting the closed car
 	await sidebar.getByRole("button", { name: "Expand" }).click();
 
 	await sidebar.getByRole("button", { name: "Main menu" }).click();
-	await careerTile(appWindow).getByRole("button", { name: "Continue" }).click();
+	await enterCareer(electronApp, () =>
+		careerTile(appWindow).getByRole("button", { name: "Continue" }).click(),
+	);
 	await expect(sidebar.locator("time")).toHaveAttribute("datetime", date ?? "");
 
 	await sidebar.getByRole("button", { name: "Main menu" }).click();
