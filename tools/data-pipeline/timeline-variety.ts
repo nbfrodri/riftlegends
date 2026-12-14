@@ -65,7 +65,8 @@ export function isGank(kill: Kill) {
 	);
 }
 
-function isRoam(kill: Kill) {
+/** A roam kill (K70): before 14:00, in another lane with the killer's mid or support. */
+export function isRoam(kill: Kill) {
 	if (!early(kill)) return false;
 	const zone = zoneOf(kill);
 	const midAway = zone === "lane-top" || zone === "lane-bot";
@@ -381,7 +382,9 @@ export function playsAggregate(
 	};
 }
 
-export function varietyAggregate(games: readonly GameDigest[]): Variety {
+export function varietyAggregate(
+	games: readonly GameDigest[],
+): Omit<Variety, "loneGanks"> {
 	return {
 		moments: {
 			all: countOf(games, (game) => momentsOf(game).length),

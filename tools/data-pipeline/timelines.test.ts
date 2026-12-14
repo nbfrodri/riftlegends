@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import {
 	type RealTimelines,
@@ -375,7 +376,7 @@ test("the pro trades: the winner's deaths by the loser's deaths in the fights fr
 	]);
 });
 
-test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or more deaths (K20)", () => {
+test("the pro scores of the fights from 2:00 to 14:00 not all in a lane and without a gank kill, two or more deaths (K20, #1535)", () => {
 	const red = (pid: number) => pid + 5;
 	const plays = proPlays([
 		game({
@@ -392,6 +393,10 @@ test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or 
 				[482, red(2)],
 				// 10:00, a lone death: no fight.
 				[600, red(4)],
+				// 11:00, a gank kill in bot and a death in the jungle: left to
+				// the ganks, which make their own trades (#1535).
+				[660, red(4)],
+				[663, 2],
 				// 12:00, in the jungle: an even fight, 1–1.
 				[720, 3],
 				[721, red(5)],
@@ -405,6 +410,8 @@ test("the pro scores of the fights from 2:00 to 14:00 not all in a lane, two or 
 				[306, red(3), 2, [], 7000, 5000, 0],
 				[480, 1, red(2), [], 1000, 8000, 0],
 				[482, red(2), 1, [], 1000, 8100, 0],
+				[660, red(4), 2, [], 8000, 1000, 0],
+				[663, 2, red(2), [], 7000, 5000, 0],
 				[720, 3, red(5), [], 7000, 5000, 0],
 				[721, red(5), 3, [], 7000, 5000, 0],
 			],
@@ -991,6 +998,14 @@ test("an empty input aggregates to zero without dividing by zero", () => {
 	expect(base.baron.barons).toBe(0);
 });
 
+test("the published JSON keeps lists and objects of numbers on one line (#1535)", () => {
+	const text = serializeTimelines({
+		games: { LCK: 1 },
+		list: [1, 2],
+	} as unknown as RealTimelines);
+	expect(text).toBe('{\n\t"games": { "LCK": 1 },\n\t"list": [1, 2]\n}\n');
+});
+
 test("the published JSON is deterministic, small and validates", () => {
 	const result = aggregate([game({ deaths: [[50, 7]] })]);
 	const file: RealTimelines = {
@@ -1215,6 +1230,39 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	expect(sum(plays.killers.hunt)).toBeLessThanOrEqual(
 		sum(timelines.variety.single.from14Roles),
 	);
+});
+
+test("the real pro ganks file validates, comes from the same games as timelines.json and stays small (#1535)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-ganks.json");
+	const ganks = realProGanksSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(ganks.provenance).toEqual(timelines.provenance);
+	expect(ganks.games).toEqual(timelines.games);
+	// Just above what it needs, 1,326 (user, 14-12).
+	expect(text.length).toBeLessThan(1_400);
+	// The gank moments without a roam kill are fewer than all of them (K72).
+	const { score, victims, gankers } = ganks.gankTrades;
+	const moments = score.flat().reduce((all, n) => all + n, 0);
+	expect(moments).toBeLessThan(timelines.variety.loneGanks.kills);
+	// Every other death of a moment has its role, nothing dropped: the ganked
+	// side's after the gank's own, and all of the gankers'.
+	const total = (table: number[][][]) =>
+		table.flat(2).reduce((all, n) => all + n, 0);
+	const deaths = (side: (lost: number, traded: number) => number) =>
+		score.reduce(
+			(all, row, i) =>
+				all + row.reduce((sum, n, traded) => sum + n * side(i + 1, traded), 0),
+			0,
+		);
+	expect(total(victims)).toBe(deaths((lost) => lost - 1));
+	expect(total(gankers)).toBe(deaths((_, traded) => traded));
 });
 
 test("the real file in the repo validates and covers the five leagues without LPL", async () => {

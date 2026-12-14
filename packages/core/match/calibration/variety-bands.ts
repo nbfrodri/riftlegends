@@ -3,7 +3,7 @@ import timelines from "../../content/real/timelines.json";
 import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
 
-// K62–K71 of `calibration.test.ts` (plan 45, #1395 to #1400) as report rows
+// K62–K72 of `calibration.test.ts` (plan 45, #1395 to #1400, #1535) as report rows
 // (#1373): each value within its tolerance of the pro one. Gank kills, plates
 // dives, invades and roam kills only on the real pool, as in the tests; since E3 (#1397) K66
 // judges the plates per game and keeps the E1 guard on those before 15:00.
@@ -43,8 +43,12 @@ function spreadRows(
 	];
 }
 
-/** Kinds K71 does not judge: the nexus, the herald and the grubs (D4, user 13-12). */
-const FIXED_KINDS = new Set<string>(["nexus", "herald", "grub"]);
+/**
+ * Kinds K71 does not judge: the nexus, the herald and the grubs (D4, user
+ * 13-12), and the lanes, 12 a game by design and skipped only when nobody of
+ * one is up (user, 14-12, #1535).
+ */
+const FIXED_KINDS = new Set<string>(["nexus", "herald", "grub", "lane"]);
 
 /**
  * K71 (after E6): the share of games with the most common count of each kind
@@ -178,6 +182,13 @@ export function varietyBandRows(
 						mean(values((v) => v.ownJungleKills)),
 						pro.invades.kills.per100 / 100,
 						(pro.invades.kills.per100 / 100) * 0.15,
+					),
+					around(
+						"K72 gank kills alone in their moment, %",
+						(sum(values((v) => v.loneGankKills)) * 100) /
+							sum(values((v) => v.proGankKills)),
+						pro.loneGanks.bp / 100,
+						10,
 					),
 					around(
 						"K70 roam kills before 14:00 per game, mean",

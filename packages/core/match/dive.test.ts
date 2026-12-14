@@ -77,6 +77,31 @@ describe("V14 · dives", () => {
 			);
 	});
 
+	it("a traded dive: the diver kills his victim, then a defender still up takes him; nobody kills after falling (#528)", () => {
+		// Minute 20, every tower up: 20,000 draws of seed 7's game.
+		const state = { ...createMatch(matchSetup({ seed: 7 })), minute: 20 };
+		let traded = 0;
+		for (let seed = 0; seed < 20_000; seed++) {
+			const [e] = DIVE_CONTEST.resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(deriveSeed(seed, SCOPES.match, 1, 20, CONTEST_IDS.dive)),
+				20,
+			);
+			if (!e || e.side !== e.initiator || e.kills.length < 2) continue;
+			traded++;
+			const [won, lost] = e.kills;
+			expect(won?.fightSecond ?? 0).toBeLessThan(lost?.fightSecond ?? 0);
+			expect(lost?.victim).toBe(won?.killer);
+			expect([lost?.killer, ...(lost?.assists ?? [])]).not.toContain(
+				won?.victim,
+			);
+			// Each kill pays its killer and its assistants' bag (review of #1557).
+			const { kill, assist } = state.context.rules.economy;
+			expect(e.gold[other(e.side)]).toBe(kill + assist);
+		}
+		expect(traded).toBeGreaterThan(10);
+	});
+
 	it("never have the attacker's jungler as killer or victim", () => {
 		for (const { e, state } of dives()) {
 			const jungler = state.context[e.initiator as Side].players.jungle;

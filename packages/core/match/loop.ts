@@ -1,7 +1,7 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { max } from "../math";
 import { int } from "../rng/helpers";
-import { SCOPES } from "../rng/scopes";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
 import {
@@ -12,6 +12,7 @@ import {
 import { CONVERSION_ID, stepWindow } from "./contests/conversion";
 import { DIVE_CONTEST } from "./contests/dive";
 import { FIGHT_CONTEST } from "./contests/fights";
+import { withGankTrades } from "./contests/gank-trades";
 import { huntContest } from "./contests/hunt";
 import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
@@ -45,8 +46,13 @@ export function matchContests(calendar: Calendar): readonly Contest[] {
 	// With roams, a kill in a lane before 14:00 can bring one (E6).
 	const roams = (contest: Contest) =>
 		calendar.roams ? withRoams(contest) : contest;
+	// With trades, a gank kill brings the pros' moment around it (#1535).
+	const trades = (contest: Contest) =>
+		calendar.gankTrades && contest.id === CONTEST_IDS.gank
+			? withGankTrades(contest)
+			: contest;
 	return [
-		...laneContests(calendar).map((contest) => roams(kills(contest))),
+		...laneContests(calendar).map((contest) => trades(roams(kills(contest)))),
 		...objectiveContests(calendar),
 		kills(FIGHT_CONTEST),
 		...STRUCTURE_CONTESTS,

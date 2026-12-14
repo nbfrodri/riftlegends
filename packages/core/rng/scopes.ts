@@ -81,4 +81,6 @@ export const CONTEST_IDS = {
 	fightOrder: 54,
 	/** K19: whether a side goes for its first inhibitor in a minute before 25:00. */
 	firstInhibitor: 55,
+	/** #1535: the pros' moment around a gank kill, the trade that follows it. */
+	gankTrade: 56,
 } as const;

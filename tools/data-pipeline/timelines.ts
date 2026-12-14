@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
@@ -20,6 +21,7 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
+import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
@@ -563,7 +565,8 @@ function trades(games: readonly GameDigest[]): RealProPlays["trades"] {
 
 /**
  * As `trades`, the fights of two or more deaths from 2:00 to 14:00 that are
- * not all in a lane (K20).
+ * not all in a lane and have no gank kill (K20): the ganks make those
+ * (#1535).
  */
 function earlyTrades(games: readonly GameDigest[]): RealProPlays["trades"] {
 	const rows = [2, 3, 4, 5, 6].map((length) => Array.from({ length }, () => 0));
@@ -571,6 +574,7 @@ function earlyTrades(games: readonly GameDigest[]): RealProPlays["trades"] {
 		for (const fight of fights(game)) {
 			if (fight.deaths.length < 2 || fight.first < phaseStarts[0]) continue;
 			if (fight.first >= laningEnd || inLane(game, fight.deaths)) continue;
+			if (hasGankKill(game, fight.deaths)) continue;
 			const most = Math.max(fight.lost[100], fight.lost[200]);
 			const least = Math.min(fight.lost[100], fight.lost[200]);
 			const row = rows[most - 1];
@@ -755,7 +759,7 @@ export function aggregate(games: readonly GameDigest[]): {
 			k45: nexusLine(games),
 			...nexusFall(games),
 		},
-		variety: varietyAggregate(games),
+		variety: { ...varietyAggregate(games), loneGanks: loneGanks(games) },
 		levelCurve: levelCurve(games),
 		pace: paceAggregate(games),
 		base: {
@@ -1055,11 +1059,19 @@ export async function acquireTimelines(
 	return { games, counts: Object.fromEntries(Object.entries(counts).sort()) };
 }
 
-export function serializeTimelines(file: RealTimelines | RealProPlays) {
-	return `${JSON.stringify(file, null, "\t").replace(
-		/\[\s+([\d,\s]+?)\s+\]/g,
-		(_, list: string) => `[${list.replace(/\s+/g, " ")}]`,
-	)}\n`;
+export function serializeTimelines(
+	file: RealTimelines | RealProPlays | RealProGanks,
+) {
+	return `${JSON.stringify(file, null, "\t")
+		.replace(
+			/\[\s+([\d,\s]+?)\s+\]/g,
+			(_, list: string) => `[${list.replace(/\s+/g, " ")}]`,
+		)
+		// An object of numbers fits on one line too (#1535).
+		.replace(
+			/\{\s+((?:"[^"]+": -?\d+,?\s+)+)\}/g,
+			(_, body: string) => `{ ${body.trim().replace(/,\s+/g, ", ")} }`,
+		)}\n`;
 }
 
 interface TimelineOptions extends ClientOptions {
@@ -1142,6 +1154,15 @@ export async function writeTimelines(
 	await writeFile(
 		join(options.outputDir, "pro-plays.json"),
 		serializeTimelines(plays),
+	);
+	// The gank moments, apart: pro-plays.json stays under 6,000 (#1535).
+	await writeFile(
+		join(options.outputDir, "pro-ganks.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			gankTrades: gankTrades(digests),
+		}),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
 	await writeFile(

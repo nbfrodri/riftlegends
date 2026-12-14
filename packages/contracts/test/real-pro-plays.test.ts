@@ -225,6 +225,11 @@ describe("realProPlaysSchema (#1396)", () => {
 			}),
 		).toThrow();
 	});
+	it("leaves the gank moments to their own file (#1535)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({ ...file, gankTrades: {} }),
+		).toThrow();
+	});
 	it("counts the sieges and seconds of five phases, the plates of each siege and the pokes (E3)", () => {
 		expect(() =>
 			realProPlaysSchema.parse({

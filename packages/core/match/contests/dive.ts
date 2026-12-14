@@ -154,9 +154,27 @@ export const DIVE_CONTEST: Contest = {
 			aliveRoles(state, attacker, at).includes("jungle") &&
 			roll(rng, JUNGLER_HELP[at < MID_GAME * 60 ? 0 : 1]);
 		const helpers: Role[] = helps ? [...assists, "jungle"] : [...assists];
+		// In a traded dive the diver falls a second after his kill, to a
+		// defender still up: never to the victim, who is down by then (#528).
+		// With nobody else up, the diver gets away.
+		const avengers = aliveRoles(state, defender, at).filter(
+			(role) => role !== victim,
+		);
+		const avenger =
+			won && diverDies && avengers.length > 0
+				? attribute(
+						state,
+						defender,
+						{ kind: "hunt" },
+						{ ...slot, kill: 1 },
+						avengers,
+					)
+				: undefined;
+		const dies = diverDies && (!won || avenger !== undefined);
 		const { kill: killGold, assist } = state.context.rules.economy;
 		const gold = { blue: 0, red: 0 };
-		if (diverDies) gold[defender] += killGold;
+		// The avenger's kill pays his assistants' bag too (review of #1557).
+		if (dies) gold[defender] += avenger ? killGold + assist : killGold;
 		if (won) gold[attacker] += killGold + assist;
 		return [
 			{
@@ -167,8 +185,22 @@ export const DIVE_CONTEST: Contest = {
 				tier: (state[defender].towers[lane] + 1) as 1 | 2,
 				second,
 				kills: [
-					...(diverDies ? [kill(state, defender, victim, diver, [])] : []),
 					...(won ? [kill(state, attacker, diver, victim, helpers)] : []),
+					...(dies && avenger
+						? [
+								{
+									...kill(
+										state,
+										defender,
+										avenger.killer,
+										diver,
+										avenger.assists,
+									),
+									fightSecond: 1,
+								},
+							]
+						: []),
+					...(dies && !won ? [kill(state, defender, victim, diver, [])] : []),
 				],
 				gold,
 				...outcome(result, winner),

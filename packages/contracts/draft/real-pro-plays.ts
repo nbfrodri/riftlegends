@@ -79,8 +79,8 @@ export const realProPlaysSchema = z.strictObject({
 	]),
 	/**
 	 * As `trades`, the fights of two or more deaths from 2:00 to 14:00 that
-	 * are not all in a lane (K20): the early skirmishes of the jungle and the
-	 * pits.
+	 * are not all in a lane and have no gank kill (K20, #1535): the early
+	 * skirmishes of the jungle and the pits. The ganks make the rest.
 	 */
 	earlyTrades: z.tuple([
 		z.array(count).length(2),
