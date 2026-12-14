@@ -22,6 +22,7 @@ import { FaceToFace } from "./face-to-face";
 import { GoldChart } from "./gold-chart";
 import { MatchLoading } from "./match-loading";
 import { pitsAt } from "./pit-timers";
+import { markSeconds, playsAt } from "./play-marks";
 import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns, respawnFractions } from "./respawns";
 import { RiftMap } from "./rift-map";
@@ -161,6 +162,11 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 								pits={pits}
 								second={player.second}
 								stolen={stealAt(match.facts, player.second)}
+								plays={playsAt(match.facts, player.second, {
+									sideOf: (id) => eventPlayers.get(id)?.side,
+									seconds: markSeconds(player.speed),
+								})}
+								players={eventPlayers}
 							/>
 						</div>
 						<TeamPanel
