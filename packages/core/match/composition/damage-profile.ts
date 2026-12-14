@@ -38,7 +38,7 @@ const NEUTRAL_SHARE = 6500;
 /** Each frontline point of the rival, per 10,000 of a full frontline. */
 const FRONTLINE_POINT = 300;
 /** A tank counts as this frontline at least. */
-const TANK_FRONTLINE = 6;
+export const TANK_FRONTLINE = 6;
 /** 3 points: the cap of the factor (decision of 23-11-2026). */
 const MAX_PENALTY = 30_000 as Fixed;
 
