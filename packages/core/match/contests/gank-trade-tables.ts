@@ -65,9 +65,8 @@ export function zoneAt(place: number, lane: Zone, side: Side, half: Half) {
 /**
  * Who of `side` dies, among the `up`, by the pros' roles in the moments of a
  * gank in `lane` on a `first` victim (user, 14-12). With no such death in
- * the pros among the `up` (a jungler first, which no pro gank kill takes,
- * among them), by the gank lane's whatever its first victim; none if those
- * have none either.
+ * the pros among the `up`, by the gank lane's whatever its first victim;
+ * none if those have none either.
  */
 export function victimOf(
 	rng: Rng,

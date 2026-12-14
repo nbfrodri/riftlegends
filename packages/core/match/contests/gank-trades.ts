@@ -112,7 +112,7 @@ function tradeAfter(
 		gank.zone === "lane-mid" ? pick(rng, HALVES) : "top",
 	);
 	const after = played(state, events);
-	const first = roleIn(state, gank.kills[0]?.victim ?? "") ?? "jungle";
+	const first = roleIn(state, gank.kills[0]?.victim ?? "") ?? "top";
 	const last = events.reduce(
 		(latest, e) =>
 			e.kills.reduce((at, k) => {
@@ -232,6 +232,9 @@ export const withGankTrades = (contest: Contest): Contest => ({
 		const events = contest.resolve(state, rng, second);
 		const gank = events.find((e) => e.kind === "gank" && e.kills.length > 0);
 		if (!gank || state.minute > 14 || roamed(state, events)) return events;
+		// The pros' gank kills never take a jungler first: their tables do not
+		// describe that moment (user, 14-12; #1567).
+		if (roleIn(state, gank.kills[0]?.victim ?? "") === "jungle") return events;
 		return [...events, ...tradeAfter(state, gank, events)];
 	},
 });

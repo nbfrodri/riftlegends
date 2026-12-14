@@ -87,10 +87,14 @@ function roamKill(zone: string, k: ContestEvent["kills"][number]) {
 	return [k.killer, ...k.assists].some((id) => away(roles.get(id) as Role));
 }
 
-/** The ganks with a kill whose moment has no roam kill: those a trade can follow. */
+/**
+ * The ganks with a kill whose moment has no roam kill and whose first death
+ * is not a jungler, like the pros' gank kills: those a trade can follow.
+ */
 const tradable = (events: readonly ContestEvent[]) =>
 	events[0] !== undefined &&
 	events[0].kills.length > 0 &&
+	roles.get(events[0].kills[0]?.victim ?? "") !== "jungle" &&
 	!events[0].kills.some((k) => roamKill(events[0]?.zone ?? "", k));
 
 /** The half of the map of a zone: top (top lane, baron's pit) or bot; none for mid. */
