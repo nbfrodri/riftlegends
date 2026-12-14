@@ -93,3 +93,21 @@ test("a moment has a gank kill when one of its deaths is a gank kill", () => {
 	).toBe(true);
 	expect(hasGankKill(g, [[700, 3]])).toBe(false);
 });
+
+test("a gank moment with a roam kill counts for K72 but is left out of the trades, the roams' job", () => {
+	const result = gankMoments([
+		game([
+			// 5:00: blue's jungler and mid kill red's top in top: a gank kill
+			// with the mid away from his lane, a roam kill.
+			kill([300, 6, 2, [3]], TOP),
+			// 5:05: red's jungler answers on blue's mid there, a gank kill too.
+			kill([305, 3, 7, []], TOP),
+			// 8:00: blue's jungler ganks bot alone and kills red's ADC: 1–0.
+			kill([480, 9, 2, []], BOT),
+		]),
+	]);
+	expect(result.kills).toBe(3);
+	expect(result.lone).toBe(1);
+	expect(result.score[0]).toEqual([1, 0, 0, 0, 0, 0]);
+	expect(result.gankers).toEqual([0, 0, 0, 0, 0]);
+});
