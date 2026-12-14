@@ -115,17 +115,19 @@ describe("K30 · individual pressure (#767)", () => {
 		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
 	);
 
-	// 0.5 pp since #1396 and #1467; holds again since #1397 (1.7 pp, and 1.2
-	// on 2,400 pairs), user (12-12).
-	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
+	// on 2,400 pairs), user (12-12). Since the free roamer of #1539 it gives
+	// 0.83 (1.0 on 2,400 pairs): a mid seen in his lane no longer roams, two
+	// games of 600. Expected to fail until #1536 (user, 14-12).
+	it.fails("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
 	}, 60_000);
 
-	// Since E6 the roam kills lift the mid's rating whatever his composure
-	// (−0.29 against −0.295): expected to fail until #1536 (user, 13-12).
-	it.fails("K30 · that mid's rating drops more than his four mates' on average", () => {
+	// It missed from E6 to E7 (−0.29 against −0.295) and holds again since
+	// the free roamer of #1539 (−0.287 against −0.270), user (14-12).
+	it("K30 · that mid's rating drops more than his four mates' on average", () => {
 		const { probed, mates } = final();
 		expect(probed).toBeLessThan(mates);
 	}, 60_000);
