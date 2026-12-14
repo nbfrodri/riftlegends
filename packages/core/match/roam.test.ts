@@ -15,11 +15,12 @@ import { scenario } from "./calibration/scenarios";
 import { CHAMPION_KINDS, type ChampionKind } from "./champion-kind";
 import type { ContestEvent } from "./contests/contest";
 import { laneContests } from "./contests/lane";
-import { ROAMERS, roamChance, roamOdds, withRoams } from "./contests/roam";
+import { roamChance, roamOdds, withRoams } from "./contests/roam";
 import { deadNow } from "./dead-passive";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
+import { ROAMERS } from "./roamers";
 import { VARIABLE } from "./schedule";
 import { createMatch, type Lane, type MatchState, other } from "./state";
 
