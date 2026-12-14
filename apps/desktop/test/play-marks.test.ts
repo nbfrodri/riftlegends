@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+	markOffset,
 	playOpacity,
 	playsAt,
 	ZONE_POINTS,
@@ -37,7 +38,7 @@ test("a hunt, an invade and a roam are marked in their zone", () => {
 			roamer: "mid",
 		},
 	];
-	expect(playsAt(facts as never, 14 * 60 + 20)).toEqual([
+	expect(playsAt(facts as never, 14 * 60 + 20)).toMatchObject([
 		{
 			kind: "roam",
 			side: "blue",
@@ -72,7 +73,7 @@ test("a siege sits on the defender's tower and counts the plates it took", () =>
 		tier: 1,
 		plates: { blue: 0, red: 2 },
 	};
-	expect(playsAt([siege] as never, 16 * 60 + 12)).toEqual([
+	expect(playsAt([siege] as never, 16 * 60 + 12)).toMatchObject([
 		{
 			kind: "siege",
 			side: "red",
@@ -161,7 +162,7 @@ test("other kinds and old logs without the new fields get no mark or a zone mark
 		side: "red",
 		zone: "lane-top",
 	};
-	expect(playsAt([siege] as never, 4 * 60 + 5)).toEqual([
+	expect(playsAt([siege] as never, 4 * 60 + 5)).toMatchObject([
 		{
 			kind: "siege",
 			side: "red",
@@ -246,4 +247,78 @@ test("a mark shows whole for 20 seconds, then fades out over the last 10", () =>
 	expect(playOpacity(100, 125)).toBe(0.5);
 	expect(playOpacity(100, 129)).toBeCloseTo(0.1);
 	expect(playOpacity(100, 130)).toBe(0);
+});
+
+// #1401: where each mark sits beside its spot, in em of the map's text, x to
+// the right and y down. Checked over the real minimap: by default it goes
+// towards the map centre; where that falls on a wall, along the lane or the
+// path instead. Every spot below keeps its mark off the walls.
+const siegeAt = (side: "blue" | "red", zone: string, tier: number) => ({
+	...base,
+	...at(10, 0),
+	kind: "siege",
+	side: side === "blue" ? "red" : "blue",
+	zone,
+	tier,
+});
+const zoneAt = (zone: string) => ({
+	...base,
+	...at(10, 0),
+	kind: "kill",
+	side: "blue",
+	zone,
+});
+const offsetOf = (fact: object) => playsAt([fact] as never, 9 * 60)[0]?.offset;
+
+test.each([
+	["blue", "lane-top", 1, [0, 2.2]],
+	["blue", "lane-top", 2, [0, -2.2]],
+	["blue", "lane-top", 3, [1.66, -1.66]],
+	["blue", "lane-mid", 1, [1.66, -1.66]],
+	["blue", "lane-mid", 2, [1.66, -1.66]],
+	["blue", "lane-mid", 3, [1.66, -1.66]],
+	["blue", "lane-bot", 1, [-2.2, 0]],
+	["blue", "lane-bot", 2, [-2.2, 0]],
+	["blue", "lane-bot", 3, [1.66, -1.66]],
+	["blue", "base-blue", 4, [1.66, -1.66]],
+	["red", "lane-top", 1, [2.2, 0]],
+	["red", "lane-top", 2, [2.2, 0]],
+	["red", "lane-top", 3, [-1.66, 1.66]],
+	["red", "lane-mid", 1, [-1.66, 1.66]],
+	["red", "lane-mid", 2, [-1.66, 1.66]],
+	["red", "lane-mid", 3, [-1.66, 1.66]],
+	["red", "lane-bot", 1, [0, -2.2]],
+	["red", "lane-bot", 2, [0, 2.2]],
+	["red", "lane-bot", 3, [-1.66, 1.66]],
+	["red", "base-red", 4, [-1.66, 1.66]],
+] as const)(
+	"the mark at %s's %s tower %i sits at %j",
+	(side, zone, tier, offset) => {
+		expect(offsetOf(siegeAt(side, zone, tier))).toEqual(offset);
+	},
+);
+
+test.each([
+	["lane-top", [1700, 13200], [1.66, 1.66]],
+	["lane-mid", [7400, 7450], [-1.66, 1.66]],
+	["lane-bot", [13100, 1800], [-1.66, -1.66]],
+	["jungle-blue-top", [3800, 7900], [2.2, 0]],
+	["jungle-blue-bot", [7700, 3900], [-1.66, -1.66]],
+	["jungle-red-top", [7100, 10900], [1.66, 1.66]],
+	["jungle-red-bot", [10900, 6900], [-2.2, 0]],
+	["dragon-pit", [9866, 4414], [0, -2.5]],
+	["baron-pit", [5007, 10471], [0, 2.5]],
+	["base-blue", [1440, 1550], [1.66, -1.66]],
+	["base-red", [13380, 13370], [-1.66, 1.66]],
+] as const)(
+	"a play in %s is drawn at %j, its mark at %j",
+	(zone, world, offset) => {
+		expect(ZONE_POINTS[zone]).toEqual(world);
+		expect(offsetOf(zoneAt(zone))).toEqual(offset);
+	},
+);
+
+test("by default a mark goes towards the centre of the map", () => {
+	expect(markOffset([1000, 14000])).toEqual([1.66, 1.66]);
+	expect(markOffset([14000, 1000])).toEqual([-1.66, -1.66]);
 });
