@@ -1,13 +1,15 @@
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import { bp, fightsOf, roles, teamOf } from "./timeline-stats.ts";
-import { isGank } from "./timeline-variety.ts";
+import { isGank, isRoam } from "./timeline-variety.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
 
 // The trades of the ganks (#1535). In the pros, 45 % of the gank kills fall
 // in a moment with more deaths: the jungler finds a second kill, the other
 // side answers, or both. The simulation draws each gank's moment from these
-// counts, and the early fights leave those moments to the ganks.
+// counts, and the early fights leave those moments to the ganks. The moments
+// with a roam kill (39 %) are the roams' (E6, user 14-12): the trades count
+// only the others.
 
 type GankTrades = RealProPlays["gankTrades"];
 
@@ -33,9 +35,9 @@ export function hasGankKill(game: GameDigest, deaths: GameDigest["deaths"]) {
 
 /**
  * The pro gank moments (deaths at most 15 s apart with a gank kill): the gank
- * kills and those alone in their moment (K72); the moments by the ganked
- * side's deaths (row `k - 1`, 1 to 5) and the gankers' (0 to 5); and the
- * roles of the other deaths of each side.
+ * kills and those alone in their moment (K72); and, of the moments without a
+ * roam kill, those by the ganked side's deaths (row `k - 1`, 1 to 5) and the
+ * gankers' (0 to 5), and the roles of the other deaths of each side.
  */
 export function gankMoments(games: readonly GameDigest[]) {
 	const score = Array.from({ length: most }, () =>
@@ -55,6 +57,7 @@ export function gankMoments(games: readonly GameDigest[]) {
 			if (!first) continue;
 			kills += ganks.length;
 			if (deaths.length === 1) lone++;
+			if (found.some((kill) => kill !== undefined && isRoam(kill))) continue;
 			const ganked = teamOf(first[1]);
 			const own = deaths.map(([, pid]) => teamOf(pid) === ganked);
 			const lost = own.filter(Boolean).length;

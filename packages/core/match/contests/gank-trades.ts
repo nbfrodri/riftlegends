@@ -21,8 +21,10 @@ import { kill } from "./lane";
 // side answers, or both. After a gank with a kill, the moment's score comes
 // from the pros' gank moments (`pro-plays.json`, `gankTrades`), and what it
 // adds to the gank's kill is a fight in that lane right after. The gank's own
-// event never changes (K65, #1227). A roam's kill already is a second kill of
-// the moment. Each trade draws from its own stream, so nothing else moves.
+// event never changes (K65, #1227). The pros' moments with a roam kill (a mid
+// or support away from his lane) are the roams' (E6, user 14-12): those
+// counts leave them out, a gank with a roamer brings no trade and no roamer
+// joins one. Each trade draws from its own stream, so nothing else moves.
 
 /** The pros' gaps between the deaths of one moment, 1 s to 15 s (`deathGaps`). */
 const GAPS = plays.deathGaps.slice(1, 16);
@@ -32,6 +34,32 @@ const { score, victims, gankers } = plays.gankTrades;
 const CELLS = score.flatMap((row, index) =>
 	row.map((count, traded) => ({ lost: index + 1, traded, count })),
 );
+
+/** Whether `role` is away from its lane in `zone`, as a roamer (K70). */
+function away(role: Role, zone: string) {
+	if (role === "mid") return zone === "lane-top" || zone === "lane-bot";
+	return role === "support" && (zone === "lane-top" || zone === "lane-mid");
+}
+
+/** Whether a kill of `events` is a roam kill: a roam, or a roamer in it. */
+function roamed(state: MatchState, events: readonly ContestEvent[]) {
+	const roleOf = (id: string) =>
+		ROLES.find((role) =>
+			(["blue", "red"] as const).some(
+				(side) => state.context[side].players[role] === id,
+			),
+		);
+	return events.some(
+		(e) =>
+			e.kind === "roam" ||
+			e.kills.some((k) =>
+				[k.killer, ...k.assists].some((id) => {
+					const role = roleOf(id);
+					return role !== undefined && away(role, e.zone);
+				}),
+			),
+	);
+}
 
 /** The state once `events`' kills are down, to find who is left. */
 function afterKills(state: MatchState, events: readonly ContestEvent[]) {
@@ -90,9 +118,7 @@ function tradeAfter(
 			)
 		];
 	const winner = gank.side;
-	const roamed = events.filter((e) => e.kind === "roam").length;
-	const lost = (cell?.lost ?? 1) - 1 - roamed;
-	const sides = order(rng, winner, lost > 0 ? lost : 0, cell?.traded ?? 0);
+	const sides = order(rng, winner, (cell?.lost ?? 1) - 1, cell?.traded ?? 0);
 	if (sides.length === 0) return undefined;
 	const after = afterKills(state, events);
 	const last = events.reduce(
@@ -116,7 +142,7 @@ function tradeAfter(
 				(role) => !fell.has(state.context[s].players[role]),
 			);
 		const victim = victimOf(rng, side, winner, up(side));
-		const killers = up(other(side));
+		const killers = up(other(side)).filter((role) => !away(role, gank.zone));
 		if (!victim || killers.length === 0) continue;
 		const { killer, assists } = attribute(
 			after,
@@ -179,7 +205,7 @@ export const withGankTrades = (contest: Contest): Contest => ({
 	resolve(state, rng, second) {
 		const events = contest.resolve(state, rng, second);
 		const gank = events.find((e) => e.kind === "gank" && e.kills.length > 0);
-		if (!gank || state.minute > 14) return events;
+		if (!gank || state.minute > 14 || roamed(state, events)) return events;
 		const trade = tradeAfter(state, gank, events);
 		return trade ? [...events, trade] : events;
 	},

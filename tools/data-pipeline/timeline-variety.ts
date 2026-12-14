@@ -65,7 +65,8 @@ export function isGank(kill: Kill) {
 	);
 }
 
-function isRoam(kill: Kill) {
+/** A roam kill (K70): before 14:00, in another lane with the killer's mid or support. */
+export function isRoam(kill: Kill) {
 	if (!early(kill)) return false;
 	const zone = zoneOf(kill);
 	const midAway = zone === "lane-top" || zone === "lane-bot";
