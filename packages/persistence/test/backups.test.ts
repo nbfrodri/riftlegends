@@ -8,7 +8,7 @@ import {
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { type Session, SIM_VERSION } from "@rift-legends/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { monthlyCopies } from "../backups";
 import {
 	type CareerFile,
@@ -17,7 +17,7 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
-import { snapshot } from "../snapshot";
+import * as snapshots from "../snapshot";
 import {
 	add,
 	firstCareer,
@@ -71,6 +71,23 @@ const play = (
 			}),
 		).session;
 	return session;
+};
+
+// Wait for the worker's bytes, not the disk write. Otherwise the next save
+// can time out waiting for a worker that hasn't been scheduled yet (#1562).
+const crossMonth = async (
+	store: CareerFile,
+	from: Session<Toy>,
+	date: string,
+) => {
+	using pin = vi.spyOn(snapshots, "pinCopy");
+	const crossed = play(store, from, date);
+	const call = pin.mock.results[0];
+	if (call?.type !== "return") throw new Error("Expected a monthly snapshot");
+	const snapshot = await call.value.result;
+	if ("error" in snapshot) throw snapshot.error;
+	expect(store.copyStatus().copying).toBe(true);
+	return crossed;
 };
 
 const setMeta = (id: string, sql: string) => {
@@ -136,8 +153,9 @@ describe("monthly copies (B1)", () => {
 
 	it("copies day 1 even when day 2 is saved before the copy finishes", async () => {
 		const { store, session } = created();
-		const crossed = play(store, session, "2026-02-01");
+		const crossed = await crossMonth(store, session, "2026-02-01");
 		play(store, crossed, "2026-02-02");
+		expect(store.copyStatus().copying).toBe(true);
 		await store.backedUp();
 		store.close();
 		expect(metaOf(join(backups("c1"), "month-2026-02.sqlite"))).toEqual(
@@ -147,9 +165,9 @@ describe("monthly copies (B1)", () => {
 
 	it("keeps the complete state of each month crossing during consecutive saves", async () => {
 		const { store, session } = created();
-		const february = play(store, session, "2026-02-01");
+		const february = await crossMonth(store, session, "2026-02-01");
 		const skipped = play(store, february, "2026-02-02", "2026-02-03");
-		const march = play(store, skipped, "2026-03-01");
+		const march = await crossMonth(store, skipped, "2026-03-01");
 		play(store, march, "2026-03-02", "2026-03-03");
 		await store.backedUp();
 		store.close();
@@ -279,7 +297,7 @@ describe("monthly copies (B1)", () => {
 				result: (async () => {
 					const answer = answers.shift() ?? "ok";
 					if (answer !== "ok") return { error: answer };
-					return { bytes: await snapshot(file("c1")) };
+					return { bytes: await snapshots.snapshot(file("c1")) };
 				})(),
 				beforeSave: () => {},
 			}),
