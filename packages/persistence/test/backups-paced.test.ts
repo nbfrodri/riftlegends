@@ -168,14 +168,22 @@ const untilHeld = (reached: Promise<void>, copying: Promise<void>) =>
 	]);
 
 /**
- * Waits for the pin with no timeout, after `onWait`. The wait ends when the
- * worker pins the read, or when it fails: then it sets the flag and notifies.
+ * A hang guard, not a time budget: no normal run, however loaded, gets near
+ * it. It only ends a wait that nothing will notify, as when the worker dies
+ * before it can report, so the test fails instead of hanging the job.
+ */
+const HANG_GUARD = 60_000;
+
+/**
+ * Waits for the pin after `onWait`, with no time budget. The wait ends when
+ * the worker pins the read, or when it fails: then it sets the flag and
+ * notifies.
  */
 const waitForPin = (onWait = () => {}) => {
 	const wait = Atomics.wait;
 	return vi.spyOn(Atomics, "wait").mockImplementation((array, index, value) => {
 		onWait();
-		return wait(array, index, value);
+		return wait(array, index, value, HANG_GUARD);
 	});
 };
 
