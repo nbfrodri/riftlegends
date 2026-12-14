@@ -21,13 +21,15 @@ const PART = 50;
 
 /**
  * Whole games of the fictional setup with seeds 0 to `count` − 1, played on
- * first use in parts of `PART` seeds.
+ * first use in parts of `partSize` seeds.
  * `games` gives every part in seed order.
  */
-export function sampleGames(count: number) {
+export function sampleGames(count: number, partSize = PART) {
+	if (!Number.isInteger(partSize) || partSize < 1)
+		throw new RangeError("Expected a positive integer part size");
 	const parts: Part[] = [];
-	for (let from = 0; from < count; from += PART) {
-		const to = min(count, from + PART);
+	for (let from = 0; from < count; from += partSize) {
+		const to = min(count, from + partSize);
 		const games = lazy(() =>
 			Array.from({ length: to - from }, (_, seed) =>
 				playMatch(matchSetup({ seed: from + seed }), MATCH_CONTESTS),
