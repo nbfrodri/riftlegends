@@ -152,14 +152,23 @@ describe("career.load through the library (L6)", () => {
 	// #966: a state the core cannot read is a damaged career, not a crash.
 	it.each([
 		["a gap in earlier facts", "DELETE FROM facts WHERE position = 1"],
+		["a negative last_expected", "UPDATE state SET last_expected = -1"],
+		[
+			"last_expected beyond the state",
+			"UPDATE state SET last_expected = position + 1",
+		],
+		[
+			"a gap with the same fact count",
+			"UPDATE facts SET position = (SELECT position FROM state) WHERE position = 1",
+		],
 		[
 			"a text fact position",
-			"UPDATE facts SET fact = json_set(fact, '$.position', '0') WHERE position = 0",
+			"UPDATE facts SET fact = json_set(fact, '$.position', CAST(position AS TEXT)) WHERE position = (SELECT last_expected FROM state)",
 		],
 		["a state ahead of its facts", "UPDATE state SET position = position + 1"],
 		[
 			"a mismatched fact position",
-			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",
+			"UPDATE facts SET fact = json_set(fact, '$.position', position + 1) WHERE position = (SELECT last_expected FROM state)",
 		],
 		[
 			"a state without objectives",
@@ -299,11 +308,26 @@ const copyCareer = (id: string, copy: string) => {
 
 describe("the copies of a career through the host (B4)", () => {
 	it.each([
-		["state", "UPDATE state SET state = '{}'"],
-		["series", "UPDATE series SET record = '{}'"],
+		["state", "UPDATE state SET state = '{}'", "unknown-backup"],
+		["series", "UPDATE series SET record = '{}'", "unknown-backup"],
+		[
+			"earlier fact",
+			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",
+			"unknown-backup",
+		],
+		[
+			"newer schema",
+			"UPDATE meta SET schema_version = 1000000",
+			"career-too-new",
+		],
+		[
+			"newer rules",
+			"UPDATE state SET state = json_set(state, '$.versions.sim', 1000000)",
+			"career-too-new",
+		],
 	])(
 		"keeps the career and safety when restoring invalid %s",
-		async (_, sql) => {
+		async (_, sql, code) => {
 			const { core, game, id } = newCareer();
 			playFirstDay(game);
 			core.close();
@@ -323,7 +347,7 @@ describe("the copies of a career through the host (B4)", () => {
 				await client(host()).library({ action: "restore", id, copy }),
 			).toEqual({
 				ok: false,
-				error: { code: "unknown-backup", params: {} },
+				error: { code, params: {} },
 			});
 			expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
 			expect(readFileSync(safety).equals(saved)).toBe(true);

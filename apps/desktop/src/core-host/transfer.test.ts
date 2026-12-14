@@ -220,6 +220,19 @@ describe("files the core refuses to import (X2, X5)", () => {
 	// #966: the saved state is checked before the career joins the folder.
 	it.each([
 		["a gap in earlier facts", "DELETE FROM facts WHERE position = 1"],
+		["a negative last_expected", "UPDATE state SET last_expected = -1"],
+		[
+			"last_expected beyond the state",
+			"UPDATE state SET last_expected = position + 1",
+		],
+		[
+			"a text position in an earlier fact",
+			"UPDATE facts SET fact = json_set(fact, '$.position', '0') WHERE position = 0",
+		],
+		[
+			"a mismatched position in an earlier fact",
+			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",
+		],
 		[
 			"facts beyond the state position",
 			"UPDATE state SET position = position - 1",

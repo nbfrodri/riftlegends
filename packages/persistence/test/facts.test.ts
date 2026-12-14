@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { encodeFact } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { persistCommand } from "../index";
@@ -30,6 +31,20 @@ const goldenBody = () => {
 
 // P4: facts keep the bytes of `encodeFact`, keyed and ordered by position.
 describe("stored facts", () => {
+	it("reads only the last command's fact payloads on local load", () => {
+		const { store, session } = created(file());
+		try {
+			persistCommand(store, toy.handle, session, add(session, 2), snapshot);
+			const before = store.load();
+			const db = new DatabaseSync(file());
+			db.exec("UPDATE facts SET fact = 'unread' WHERE position = 0");
+			db.close();
+			expect(store.load()).toEqual(before);
+		} finally {
+			store.close();
+		}
+	});
+
 	it("keeps each fact with the bytes of encodeFact and its type", () => {
 		const fact = { zeta: [3, { b: "ñ", a: null }], alpha: true, type: "x.y" };
 		const { store } = created(file(), (session) => emit(session, [fact]));
