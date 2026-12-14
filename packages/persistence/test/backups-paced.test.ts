@@ -45,6 +45,10 @@ const disk = vi.hoisted(() => ({
 	snapshotFails: undefined as Error | undefined,
 	snapshotRead: undefined as ReturnType<typeof deferred> | undefined,
 	snapshotStarted: false,
+	/** Set by a test: the snapshot's worker waits for `startWorker`. */
+	holdWorker: false,
+	startWorker: () => {},
+	workerStarted: false,
 }));
 
 vi.mock("node:worker_threads", async (importOriginal) => {
@@ -52,6 +56,17 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 	const { EventEmitter } = await import("node:events");
 	function Worker(...args: ConstructorParameters<typeof threads.Worker>) {
 		const error = disk.snapshotFails;
+		if (!error && disk.holdWorker) {
+			const held = new EventEmitter();
+			disk.startWorker = () => {
+				if (disk.workerStarted) return;
+				disk.workerStarted = true;
+				const worker = new threads.Worker(...args);
+				for (const event of ["message", "error", "exit"])
+					worker.on(event, (value: unknown) => held.emit(event, value));
+			};
+			return held;
+		}
 		if (!error) {
 			const worker = new threads.Worker(...args);
 			const read = disk.snapshotRead;
@@ -105,6 +120,9 @@ afterEach(() => {
 	disk.snapshotFails = undefined;
 	disk.snapshotRead = undefined;
 	disk.snapshotStarted = false;
+	disk.holdWorker = false;
+	disk.startWorker = () => {};
+	disk.workerStarted = false;
 });
 
 const MB = 1024 * 1024;
@@ -148,6 +166,18 @@ const untilHeld = (reached: Promise<void>, copying: Promise<void>) =>
 			throw new Error("The copy did not write through the disk");
 		}),
 	]);
+
+/**
+ * Waits for the pin with no timeout, after `onWait`. The wait ends when the
+ * worker pins the read, or when it fails: then it sets the flag and notifies.
+ */
+const waitForPin = (onWait = () => {}) => {
+	const wait = Atomics.wait;
+	return vi.spyOn(Atomics, "wait").mockImplementation((array, index, value) => {
+		onWait();
+		return wait(array, index, value);
+	});
+};
 
 const save = (store: CareerFile, session: Session<Toy>, gameDate: string) =>
 	persistCommand(store, toy.handle, session, add(session, 1), (state) => ({
@@ -203,6 +233,26 @@ describe("the monthly copy on the disk (#1200)", () => {
 		expect(storedFacts(copyOf("2026-02"))).toHaveLength(atFebruary.position);
 	});
 
+	// #1477: day 2's save can begin before the worker has even started. It
+	// waits for the pin, so the copy is the career as day 1 left it.
+	it("pins day 1 before day 2 is saved, however late the worker starts", async () => {
+		const { store, session } = bigCareer();
+		disk.holdWorker = true;
+		const february = save(store, session, "2026-02-01");
+		expect(disk.workerStarted).toBe(false);
+		try {
+			using wait = waitForPin(() => disk.startWorker());
+			save(store, february, "2026-02-02");
+			expect(wait).toHaveBeenCalledOnce();
+		} finally {
+			// Without the wait, the worker starts only now, after day 2.
+			disk.startWorker();
+			await store.backedUp();
+			store.close();
+		}
+		expect(storedFacts(copyOf("2026-02"))).toHaveLength(february.position);
+	});
+
 	it("releases a second month's WAL reader while the first copy still writes", async () => {
 		const { store, session } = bigCareer();
 		const { reached, release } = holdTheDisk(0);
@@ -211,6 +261,8 @@ describe("the monthly copy on the disk (#1200)", () => {
 		const snapshot = deferred();
 		disk.snapshotRead = snapshot;
 		const march = save(store, february, "2026-03-01");
+		// Day 2 of March waits for its pin however loaded the CPU is.
+		using _ = waitForPin();
 		try {
 			expect(disk.snapshotStarted).toBe(true);
 			save(store, march, "2026-03-02");
