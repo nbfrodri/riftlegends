@@ -1,0 +1,186 @@
+import { ROLES, type Role, type Side } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import plays from "../content/real/pro-plays.json";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { createRng } from "../rng/streams";
+import type { Contest, ContestEvent } from "./contests/contest";
+import { phaseShape } from "./contests/fight-rate";
+import { withGankTrades } from "./contests/gank-trades";
+import { laneContests } from "./contests/lane";
+import { matchSetup } from "./fixtures/setup";
+import { matchContests, playMatch } from "./loop";
+import { gameSecond } from "./player-state";
+import { TODAY, VARIABLE } from "./schedule";
+import { createMatch, type MatchState } from "./state";
+
+// The trades of the ganks (#1535): a gank kill brings the pros' moment
+// around it (`pro-plays.json`, `gankTrades`): a second kill, the other side
+// answering, or both, as a fight in the lane right after. The gank's own
+// event does not change (K65, #1227). The early fights leave those moments
+// to the ganks.
+
+const SEEDS = 4000;
+
+/** Minute 8 of seed 5, with `change` on top. */
+const early = (change: Partial<MatchState> = {}): MatchState => ({
+	...createMatch(matchSetup({ seed: 5 })),
+	minute: 8,
+	...change,
+});
+
+function gankContest(): Contest {
+	const gank = laneContests(VARIABLE).find((c) => c.id === CONTEST_IDS.gank);
+	if (!gank) throw new Error("No gank contest");
+	return gank;
+}
+
+/** The gank's events at second 20 of minute 8, on seeds 0 to `SEEDS - 1`. */
+function play(contest: Contest, state = early()): ContestEvent[][] {
+	return Array.from({ length: SEEDS }, (_, seed) =>
+		contest.resolve(
+			{ ...state, context: { ...state.context, seed } },
+			createRng(deriveSeed(seed, SCOPES.match, 1, 8, CONTEST_IDS.gank)),
+			20,
+		),
+	);
+}
+
+const plain = play(gankContest());
+const traded = play(withGankTrades(gankContest()));
+
+/** Side of each player of the fixture. */
+const sides = (() => {
+	const state = early();
+	return new Map<string, Side>(
+		(["blue", "red"] as const).flatMap((side) =>
+			ROLES.map((role) => [state.context[side].players[role], side] as const),
+		),
+	);
+})();
+
+describe("a gank's moment (#1535)", () => {
+	it("the gank's own event is the same; the trade only adds a fight after it", () => {
+		expect(
+			traded.map((events) => events.filter((e) => e.kind === "gank")),
+		).toEqual(plain);
+		for (const events of traded)
+			for (const e of events.filter((e) => e.kind !== "gank"))
+				expect(e.kind).toBe("fight");
+	});
+
+	it("a trade follows only a gank with a kill, in its lane, from its kill on and within the minute", () => {
+		for (const events of traded) {
+			const [gank, trade] = events;
+			if (!trade) continue;
+			expect(gank?.kills.length).toBe(1);
+			expect(trade.zone).toBe(gank?.zone);
+			expect(trade.second).toBeGreaterThan(gank?.second ?? 60);
+			for (const k of trade.kills) {
+				expect(trade.second + (k.fightSecond ?? 0)).toBeLessThan(60);
+			}
+		}
+	});
+
+	it("nobody dies twice, and nobody kills or assists after falling", () => {
+		for (const events of traded) {
+			const fell = new Map<string, number>();
+			for (const e of events)
+				for (const k of e.kills) {
+					const second = e.second + (k.fightSecond ?? 0);
+					expect(fell.has(k.victim)).toBe(false);
+					for (const id of [k.killer, ...k.assists])
+						expect(fell.has(id), `${id} after falling`).toBe(false);
+					expect(sides.get(k.killer)).not.toBe(sides.get(k.victim));
+					fell.set(k.victim, second);
+				}
+		}
+	});
+
+	it("as many gank moments have more deaths as with the pros, with full teams up", () => {
+		const [[lone = 0] = []] = plays.gankTrades.score;
+		const moments = plays.gankTrades.score.flat().reduce((a, b) => a + b, 0);
+		const pro = 1 - lone / moments;
+		const killed = traded.filter((events) => events[0]?.kills.length);
+		const more = killed.filter((events) => events.length > 1).length;
+		const mine = more / killed.length;
+		expect(killed.length).toBeGreaterThan(SEEDS / 2);
+		// Within four standard errors of the sample.
+		const se = Math.sqrt((pro * (1 - pro)) / killed.length);
+		expect(Math.abs(mine - pro), `${mine} against ${pro}`).toBeLessThan(4 * se);
+	});
+
+	it("the deaths of each side follow the pros' roles in those moments", () => {
+		const victims = new Map<Role, number>();
+		const state = early();
+		const roleOf = new Map<string, Role>(
+			(["blue", "red"] as const).flatMap((side) =>
+				ROLES.map((role) => [state.context[side].players[role], role] as const),
+			),
+		);
+		for (const events of traded)
+			for (const k of events[1]?.kills ?? []) {
+				const role = roleOf.get(k.victim) as Role;
+				victims.set(role, (victims.get(role) ?? 0) + 1);
+			}
+		const all = [...victims.values()].reduce((a, b) => a + b, 0);
+		const pro = ROLES.map(
+			(_, i) =>
+				(plays.gankTrades.victims[i] ?? 0) + (plays.gankTrades.gankers[i] ?? 0),
+		);
+		const proAll = pro.reduce((a, b) => a + b, 0);
+		ROLES.forEach((role, i) => {
+			const share = (victims.get(role) ?? 0) / all;
+			expect(Math.abs(share - (pro[i] ?? 0) / proAll), role).toBeLessThan(0.05);
+		});
+	});
+
+	it("with nobody else of either side up, there is no trade", () => {
+		const state = early();
+		const down = (side: Side): MatchState["red"] => ({
+			...state[side],
+			players: Object.fromEntries(
+				ROLES.map((role) => [
+					role,
+					role === "jungle" || role === "top"
+						? state[side].players[role]
+						: { ...state[side].players[role], diedAt: 0, respawnAt: 5000 },
+				]),
+			) as MatchState["red"]["players"],
+		});
+		const alone = early({ blue: down("blue"), red: down("red") });
+		for (const events of play(withGankTrades(gankContest()), alone)) {
+			const killed = new Set(events[0]?.kills.map((k) => k.victim));
+			for (const e of events.slice(1))
+				for (const k of e.kills) expect(killed.has(k.victim)).toBe(false);
+		}
+	});
+});
+
+describe("the calendar and the stream of the trades (#1535)", () => {
+	it("draws from stream 56, only with the calendar's trades", () => {
+		expect(CONTEST_IDS.gankTrade).toBe(56);
+		expect(VARIABLE.gankTrades).toBe(true);
+		expect(TODAY.gankTrades).toBe(false);
+		const off = playMatch(
+			matchSetup({ seed: 3 }),
+			matchContests({ ...VARIABLE, gankTrades: false }),
+		);
+		const on = playMatch(matchSetup({ seed: 3 }), matchContests(VARIABLE));
+		const gankKills = (events: typeof on.events) =>
+			events.filter((e) => e.kind === "gank" && gameSecond(e.minute, 0) < 600);
+		expect(gankKills(on.events).length).toBeGreaterThan(0);
+		expect(gankKills(off.events)[0]).toEqual(gankKills(on.events)[0]);
+	});
+});
+
+describe("the early fights leave the gank moments to the ganks (#1535)", () => {
+	it("before 14:00, the fights come at the pros' rate of the skirmishes off the lanes without a gank kill", () => {
+		const early = plays.earlyTrades.flat().reduce((a, b) => a + b, 0);
+		const [[, , earlySeconds = 1] = [], [mid = 0, , midSeconds = 1] = []] =
+			plays.fightRate;
+		const expected = early / earlySeconds / (mid / midSeconds);
+		const measured = phaseShape(300) / phaseShape(900);
+		expect(Math.abs(measured - expected)).toBeLessThan(0.002);
+	});
+});
