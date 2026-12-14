@@ -593,6 +593,19 @@ Medida (pool real, 4 bloques de 1.000 partidas):
 
 Con solo el peso en la disputa de dive y el de la pelea igual a la razón pro, salían 0,95 y 1,15. La mayoría de las muertes bajo torre no son de la disputa de dive, y el sorteo sin repetición diluía el peso (decisión del usuario, 14-12, opción B).
 
+**Torres del mismo minuto (#1548).** Las cazadas, los asedios y los dives se resuelven después de las estructuras de su minuto. Antes, una baja en el 23:42 se marcaba bajo la torre interior si la exterior caía en el 23:43 (semilla 28). Ahora cada lado guarda el segundo en que cayó cada torre (`towerSeconds`), y la marca solo cuenta las caídas hasta el segundo de la baja.
+
+**Bandas de la serie lenta con E10 (decisiones del usuario, 14-12).** El mid tanque del pool real cae en un escalón (3,59 pp en 1.000 partidas): se mide en 4.000, como el de campeones reales. Los fallos esperados que pasan en el bloque medido vuelven a `holds` y el tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 20 a 18:
+
+| Banda | Bloque 0 / 4.000 / 8.000 | Límite |
+| --- | --- | --- |
+| K18 partidas con pentakill, pools control y empaquetado | 1,20 / 1,60 / 1,35 y 1,20 / 1,57 / 1,38 % | ≥ 1,2 |
+| K16 P90 de la ventaja del ganador, campeones reales (4.000 partidas) | 19.994 / 19.653 / 19.562 | ≤ 20.000 |
+| K6 jungla asesino, campeones reales | 3,33 / 3,13 / 3,33 pp | ≤ 3,5 |
+| K40 del primer inhibidor del ganador al final, pool real | 2,0 / 2,1 / 2,0 min | ≤ 2 |
+
+K18 sigue fallando en campeones reales (1,13), en el mismo sitio. La comparación de notas de K30 (el mid de poca compostura frente a sus compañeros) pasa a fallo esperado hasta #1568: en 2.400 pares la diferencia es +0,01 ± 0,07, y cambia de signo con cualquier cambio en quién muere.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
