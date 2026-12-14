@@ -8,7 +8,7 @@ import { createRng } from "../rng/streams";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { phaseShape } from "./contests/fight-rate";
 import { withGankTrades } from "./contests/gank-trades";
-import { laneContests } from "./contests/lane";
+import { kill, laneContests } from "./contests/lane";
 import { matchSetup } from "./fixtures/setup";
 import { matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
@@ -275,6 +275,76 @@ describe("a gank's moment (#1535)", () => {
 		}
 		expect(deaths).toBeGreaterThan(SEEDS / 10);
 		expect(home).toBeGreaterThan(0);
+	});
+
+	it("in a lane, only its own laners and the junglers kill or assist in a trade (user, 14-12)", () => {
+		let kills = 0;
+		for (const events of traded)
+			for (const e of events.slice(1)) {
+				if (!e.zone.startsWith("lane-")) continue;
+				for (const k of e.kills)
+					for (const id of [k.killer, ...k.assists]) {
+						kills++;
+						const role = roles.get(id) as Role;
+						const home = homeOf(role);
+						expect(
+							home === undefined || `lane-${home}` === e.zone,
+							`${role} in ${e.zone}`,
+						).toBe(true);
+					}
+			}
+		expect(kills).toBeGreaterThan(SEEDS / 10);
+	});
+
+	it("after a bot gank on the ADC, the ganked side's next death follows the pros' row of that first victim, not the lane's (user, 14-12)", () => {
+		const state = early();
+		const template = plain.flat().find((e) => e.kills.length > 0);
+		if (!template) throw new Error("No gank with a kill");
+		const onAdc: ContestEvent = {
+			...template,
+			side: "blue",
+			zone: "lane-bot",
+			kills: [kill(state, "blue", "jungle", "bot", ["bot"])],
+		};
+		const always = withGankTrades({ ...gankContest(), resolve: () => [onAdc] });
+		// The ganked side's first death of each trade: the one drawn from the
+		// whole row (the next ones are drawn without the fallen).
+		const next = ROLES.map(() => 0);
+		for (let seed = 0; seed < 2 * SEEDS; seed++) {
+			const [, ...trade] = always.resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(seed),
+				20,
+			);
+			const k = trade
+				.flatMap((e) => e.kills)
+				.find((k) => sides.get(k.victim) === "red");
+			const i = ROLES.indexOf(roles.get(k?.victim ?? "") as Role);
+			if (k) next[i] = (next[i] ?? 0) + 1;
+		}
+		const support = ROLES.indexOf("support");
+		const shareOf = (row: readonly number[]) =>
+			(row[support] ?? 0) / row.reduce((a, b) => a + b, 0);
+		const all = next.reduce((a, b) => a + b, 0);
+		const mine = (next[support] ?? 0) / all;
+		const byFirst = ganks.gankTrades.victims[2] ?? [];
+		const adc = shareOf(byFirst[ROLES.indexOf("bot")] ?? []);
+		// The lane's total, without the ADC, who fell in the gank.
+		const lane = shareOf(
+			ROLES.map((role, i) =>
+				role === "bot"
+					? 0
+					: byFirst.reduce((sum, row) => sum + (row[i] ?? 0), 0),
+			),
+		);
+		const room = (p: number) => (16 * p * (1 - p)) / all;
+		expect(all).toBeGreaterThan(SEEDS / 10);
+		// Within four standard errors of the ADC's row, and out of the lane's.
+		expect((mine - adc) ** 2, `${mine} against ${adc}`).toBeLessThan(room(adc));
+		expect(
+			(mine - lane) ** 2,
+			`${mine} against the lane's ${lane}`,
+		).toBeGreaterThan(room(lane));
 	});
 
 	it("as many gank moments have more deaths as with the pros' moments without a roam kill, with full teams up", () => {
