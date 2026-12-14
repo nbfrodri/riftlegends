@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	careerFolder,
 	careerId,
@@ -24,6 +24,11 @@ import {
 // Plan 28, #810: main asks the core to export a career to the path of its
 // save dialog and to import the file of its open dialog. Only main sends
 // these messages; the core still checks them, and the file it imports.
+
+vi.mock("node:fs", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs")>();
+	return { ...fs, writeFileSync: vi.fn(fs.writeFileSync) };
+});
 
 const { folder, host } = careerFolder();
 
@@ -79,6 +84,21 @@ const careerFiles = () =>
 		.sort();
 
 describe("exporting and importing through the host (X1 to X4)", () => {
+	it("reports disk-full when writing the unpacked SQLite", async () => {
+		const { core, id } = played();
+		const path = join(outside(), "forge.rlcareer");
+		expect(await exportCareer(core, id, path)).toEqual({ ok: true });
+		const before = readdirSync(folder()).sort();
+		vi.mocked(writeFileSync).mockImplementationOnce(() => {
+			throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+		});
+		expect(await importCareer(core, path)).toEqual({
+			ok: false,
+			error: { code: "save-failed", params: { reason: "disk-full" } },
+		});
+		expect(readdirSync(folder()).sort()).toEqual(before);
+	});
+
 	it("imports an exported career as a new one that loads where it was", async () => {
 		const { core, game, id } = played();
 		const path = join(outside(), "Forge 2026.rlcareer");
@@ -199,6 +219,24 @@ describe("files the core refuses to import (X2, X5)", () => {
 
 	// #966: the saved state is checked before the career joins the folder.
 	it.each([
+		["a gap in earlier facts", "DELETE FROM facts WHERE position = 1"],
+		["a negative last_expected", "UPDATE state SET last_expected = -1"],
+		[
+			"last_expected beyond the state",
+			"UPDATE state SET last_expected = position + 1",
+		],
+		[
+			"a text position in an earlier fact",
+			"UPDATE facts SET fact = json_set(fact, '$.position', '0') WHERE position = 0",
+		],
+		[
+			"a mismatched position in an earlier fact",
+			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",
+		],
+		[
+			"facts beyond the state position",
+			"UPDATE state SET position = position - 1",
+		],
 		[
 			"a state without objectives",
 			"UPDATE state SET state = json_remove(state, '$.objectives')",

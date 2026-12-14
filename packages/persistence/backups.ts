@@ -179,21 +179,28 @@ export function copiesIn(dir: string): Copy[] {
  * (B4). The career first becomes the safety copy, unless it is damaged
  * (`keep` false). A copy that fails its check replaces nothing.
  */
-export function restoreCopy(
-	path: string,
-	dir: string,
-	copy: string,
-	keep: boolean,
-	refuse: () => Error,
-) {
+export function restoreCopy({
+	path,
+	dir,
+	copy,
+	keep,
+	refuse,
+	validate,
+}: {
+	path: string;
+	dir: string;
+	copy: string;
+	keep: boolean;
+	refuse: () => Error;
+	validate: (part: string) => void;
+}) {
 	if (!COPY.test(copy)) throw refuse();
 	// The career's file is replaced as every other write is (#973): the copy
 	// is synced before it is renamed into place, and a failure leaves the
 	// career as it was.
 	writeAtomic(path, (part) => {
 		copyFileSync(join(dir, `${copy}.sqlite`), part);
-		if (!inspect(part, (db) => passes(db) && readMeta(db) !== undefined))
-			throw refuse();
+		validate(part);
 		// The copy is read first: restoring `safety` swaps the two.
 		if (keep) safetyCopy(path, dir, "safety");
 		// A journal left by the career would be read into the copy.
