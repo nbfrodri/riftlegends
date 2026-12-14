@@ -40,9 +40,9 @@ function Play({ mark, names }: { mark: PlayMark; names: TeamNames }) {
 							role="img"
 							aria-label={label}
 							data-side={mark.side}
-							className="flex items-center gap-0.5 whitespace-nowrap rounded-full border border-(--side) bg-bg/85 p-[0.2em] font-bold text-(--side) text-[0.85em] leading-none [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))]"
+							className="flex items-center gap-0.5 whitespace-nowrap rounded-full border-2 border-(--side) bg-bg/90 p-[0.25em] font-bold text-(--side) text-[1em] leading-none [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))]"
 						>
-							<PlayIcon kind={mark.kind} className="size-[1.25em]" />
+							<PlayIcon kind={mark.kind} className="size-[1.3em]" />
 							{mark.plates > 0 && (
 								<span aria-hidden="true" className="pr-[0.2em] tabular-nums">
 									{mark.plates}
