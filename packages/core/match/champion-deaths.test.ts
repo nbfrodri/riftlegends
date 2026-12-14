@@ -1,14 +1,19 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import pro from "../content/real/pro-champions.json";
+import plays from "../content/real/pro-plays.json";
 import { CONTEST_IDS } from "../rng/scopes";
+import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import {
 	laneMobility,
 	meleeWeight,
+	meleeWeighted,
 	mobilityWeight,
 } from "./attribution/champion-weights";
 import { diveVictim, fightVictims, gankVictim } from "./attribution/victim";
+import type { Contest } from "./contests/contest";
+import { markUnderTower } from "./contests/under-tower";
 import { matchSetup } from "./fixtures/setup";
 import { matchContests, playMatch } from "./loop";
 import { gankLane, VARIABLE } from "./schedule";
@@ -60,6 +65,40 @@ function withChampions(
 const allOf = (mobility: number) =>
 	Object.fromEntries(ROLES.map((role) => [role, mobility]));
 
+/**
+ * Expected deaths of a support of draw weight `weight` (per 10,000) per side
+ * in the pros' moments of two deaths or more, drawing who dies without
+ * repeating by the pros' fight deaths of each role.
+ */
+function supportDeaths(weight: number) {
+	const others = [7689, 8173, 7120, 6597];
+	const support = (7653 * weight) / 10_000;
+	/** Chance the support is not among `k` draws from `left` and him. */
+	const missed = (left: readonly number[], k: number): number =>
+		k === 0
+			? 1
+			: left.reduce(
+					(sum, w, i) =>
+						sum +
+						(w / (left.reduce((a, b) => a + b, 0) + support)) *
+							missed(left.toSpliced(i, 1), k - 1),
+					0,
+				);
+	const sides = [0, 0, 0, 0, 0, 0];
+	for (const table of [plays.trades, plays.earlyTrades])
+		table.forEach((row, index) =>
+			row.forEach((moments, other) => {
+				if (index + 1 + other < 2) return;
+				sides[index + 1] = (sides[index + 1] ?? 0) + moments;
+				if (other > 0) sides[other] = (sides[other] ?? 0) + moments;
+			}),
+		);
+	return sides.reduce(
+		(sum, moments, k) => sum + moments * (1 - missed(others, k)),
+		0,
+	);
+}
+
 /** How many of `draws` are `role`. */
 const count = (draws: readonly (Role | undefined)[], role: Role) =>
 	draws.filter((drawn) => drawn === role).length;
@@ -95,18 +134,39 @@ describe("#1548 · the weights by mobility and range", () => {
 		expect(mobilityWeight("dive", "jungle", 0)).toBe(10_000);
 	});
 
-	it("a melee support weighs the pros' ratio of a ranged one in fights, keeping the support's total; other roles weigh 10,000", () => {
+	it("a melee support dies the pros' ratio of a ranged one per pick in the pros' fights, keeping the support's total; other roles weigh 10,000", () => {
+		// The fights draw who dies without repeating, so the weight of one draw
+		// is above the ratio per pick; this checks the ratio per pick over the
+		// pros' moments of two deaths or more (`trades`, `earlyTrades`).
 		const ranged = meleeWeight("support", false);
 		const melee = meleeWeight("support", true);
-		near((melee * 10_000) / ranged, pro.melee.fight, 2);
+		expect(melee * 10_000).toBeGreaterThan(ranged * pro.melee.fight);
+		const deaths = (weight: number) => supportDeaths(weight);
+		near((deaths(melee) * 10_000) / deaths(ranged), pro.melee.fight, 15);
 		const [rangedPicks = 0, meleePicks = 0] = pro.melee.picks;
 		const mean =
-			(rangedPicks * ranged + meleePicks * melee) / (rangedPicks + meleePicks);
-		near(mean, 10_000, 2);
+			(rangedPicks * deaths(ranged) + meleePicks * deaths(melee)) /
+			(rangedPicks + meleePicks);
+		near((mean * 10_000) / deaths(10_000), 10_000, 15);
 		for (const role of ["top", "jungle", "mid", "bot"] as const) {
 			expect(meleeWeight(role, true)).toBe(10_000);
 			expect(meleeWeight(role, false)).toBe(10_000);
 		}
+	});
+
+	it("weighs a side's fight deaths by its support's range", () => {
+		const weights = [100, 100, 100, 100, 100];
+		const state = withChampions(base(), "red", { melee: { support: true } });
+		const red = meleeWeighted(state, "red", ROLES, weights);
+		const blue = meleeWeighted(
+			withChampions(base(), "blue", { melee: { support: false } }),
+			"blue",
+			ROLES,
+			weights,
+		);
+		expect(red.slice(0, 4)).toEqual(weights.slice(0, 4).map((w) => w * 10_000));
+		expect(red[4]).toBe(100 * meleeWeight("support", true));
+		expect(blue[4]).toBe(100 * meleeWeight("support", false));
 	});
 
 	it("a lane weighs the mean of its laners' weights", () => {
@@ -211,6 +271,56 @@ describe("#1548 · who dies", () => {
 			drawn.filter((each) => each === lane).length /
 			drawn.filter((each) => each !== null).length;
 		expect(share(lanes, "top")).toBeLessThan(share(plain, "top"));
+	});
+});
+
+describe("#1548 · kills under a tower", () => {
+	it("a mobile laner's kill is marked under his tower less often than an immobile one's", () => {
+		const gank: Contest = {
+			id: CONTEST_IDS.gank,
+			due: () => true,
+			resolve: () => [
+				{
+					kind: "gank",
+					side: "blue",
+					zone: "lane-top",
+					second: 30,
+					kills: [{ killer: "b", victim: "r", assists: [] }],
+					gold: { blue: 0, red: 0 },
+					causes: [],
+					chance: 5000,
+				},
+			],
+		};
+		const marked = (mobility: number) => {
+			let under = 0;
+			for (let seed = 0; seed < 4000; seed++) {
+				const state = withChampions(base(), "red", {
+					mobility: { top: mobility },
+				});
+				const victim = state.context.red.players.top;
+				const contest: Contest = {
+					...gank,
+					resolve: (s, rng, second) =>
+						gank.resolve(s, rng, second).map((e) => ({
+							...e,
+							kills: e.kills.map((k) => ({ ...k, victim })),
+						})),
+				};
+				const [e] = markUnderTower(contest).resolve(
+					{ ...state, context: { ...state.context, seed } },
+					createRng(seed),
+					30,
+				);
+				if (e?.tier !== undefined) under++;
+			}
+			return under;
+		};
+		const mobile = marked(9);
+		const immobile = marked(2);
+		expect(mobile).toBeLessThan(immobile);
+		// The pros' ratio under the own tower: 0.87 per pick (dive).
+		near((mobile * 10_000) / immobile, pro.mobility.dive, 1_000);
 	});
 });
 
