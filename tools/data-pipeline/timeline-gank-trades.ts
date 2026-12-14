@@ -87,6 +87,8 @@ export function gankMoments(games: readonly GameDigest[]) {
 			if (found.some((kill) => kill !== undefined && isRoam(kill))) continue;
 			const ganked = teamOf(first[1]);
 			const lane = LANES.indexOf(zoneAt(first[4], first[5]));
+			// A gank kill is always in a lane (K65): never drop one silently.
+			if (lane < 0) throw new Error(`A gank kill off the lanes: ${first}`);
 			const firstRole = (first[1] - 1) % roles.length;
 			const own = deaths.map(([, pid]) => teamOf(pid) === ganked);
 			const lost = own.filter(Boolean).length;
@@ -96,9 +98,8 @@ export function gankMoments(games: readonly GameDigest[]) {
 			row[traded] = (row[traded] ?? 0) + 1;
 			for (const [index, [, pid]] of deaths.entries()) {
 				if (found[index] === first) continue;
-				// A gank kill is always in a lane (K65).
-				const counts =
-					(own[index] ? victims : gankers)[lane]?.[firstRole] ?? [];
+				const counts = (own[index] ? victims : gankers)[lane]?.[firstRole];
+				if (!counts) throw new Error(`No row for lane ${lane}, ${firstRole}`);
 				const role = (pid - 1) % roles.length;
 				counts[role] = (counts[role] ?? 0) + 1;
 				const at = found[index];
