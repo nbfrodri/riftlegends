@@ -314,7 +314,7 @@ describe("a gank's moment (#1535)", () => {
 			}
 		}
 		let checked = 0;
-		counts.forEach((byFirst, lane) =>
+		counts.forEach((byFirst, lane) => {
 			byFirst.forEach((cell, first) => {
 				for (const table of ["victims", "gankers"] as const) {
 					const pro = ganks.gankTrades[table][lane]?.[first] ?? [];
@@ -332,8 +332,8 @@ describe("a gank's moment (#1535)", () => {
 						).toBeLessThanOrEqual((16 * share * (1 - share)) / all);
 					});
 				}
-			}),
-		);
+			});
+		});
 		expect(checked).toBeGreaterThanOrEqual(2);
 	});
 
