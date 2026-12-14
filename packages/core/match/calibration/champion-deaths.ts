@@ -9,8 +9,9 @@ import type { MatchState } from "../state";
 import { isGank } from "./variety-ganks";
 
 // K73 of one game (#1548): who dies by his champion, counted as the pros'
-// `pro-champions.json`. A laner's gank kills (K72's) and dive kills (K68's)
-// by mobility, within role and range; a support's deaths in moments of two
+// `pro-champions.json`. A laner's gank kills (K72's) and dive kills (K68's),
+// these also split into gank kills and the rest, by mobility, within role and
+// range; a support's deaths in moments of two
 // deaths or more (the fights, the whole game) by range, within mobility.
 
 /** Deaths 15 s or less apart are one moment, as in the pro digest (E0). */
@@ -99,13 +100,15 @@ export function championDeathsOf(
 ) {
 	const roles = new Map([...picks].map(([id, pick]) => [id, pick.role]));
 	const sides = new Map([...picks].map(([id, pick]) => [id, pick.side]));
-	const ganked = deathsBy(events, (e, k) =>
-		isGank(e, k, secondOf(e, k), roles, sides),
-	);
-	const dived = deathsBy(
+	const gank = (e: MatchEvent, k: MatchEvent["kills"][number]) =>
+		isGank(e, k, secondOf(e, k), roles, sides);
+	const underTower = (e: MatchEvent, k: MatchEvent["kills"][number]) =>
+		e.tier !== undefined && sides.get(k.victim) !== (e.initiator ?? e.side);
+	const ganked = deathsBy(events, gank);
+	const dived = deathsBy(events, underTower);
+	const towerGanked = deathsBy(
 		events,
-		(e, k) =>
-			e.tier !== undefined && sides.get(k.victim) !== (e.initiator ?? e.side),
+		(e, k) => underTower(e, k) && gank(e, k),
 	);
 	const fought = fightDeaths(events);
 	const laners = [...picks].filter(([, pick]) => pick.role !== "jungle");
@@ -117,6 +120,8 @@ export function championDeathsOf(
 			group: mobile ? (1 as const) : (0 as const),
 			gank: ganked.get(player) ?? 0,
 			dive: dived.get(player) ?? 0,
+			towerGank: towerGanked.get(player) ?? 0,
+			towerOther: (dived.get(player) ?? 0) - (towerGanked.get(player) ?? 0),
 		})),
 		melee: supports.map(([player, { mobile, melee }]) => ({
 			player,
@@ -165,6 +170,8 @@ export function championRatios(games: readonly ChampionDeaths[]) {
 	return {
 		gank: of(laners, (row) => row.gank),
 		dive: of(laners, (row) => row.dive),
+		towerGank: of(laners, (row) => row.towerGank),
+		towerOther: of(laners, (row) => row.towerOther),
 		fight: of(supports, (row) => row.fight),
 	};
 }
