@@ -89,13 +89,12 @@ function supportDeaths(weight: number) {
 				);
 	const sides = [0, 0, 0, 0, 0, 0];
 	for (const table of [plays.trades, plays.earlyTrades])
-		table.forEach((row, index) =>
-			row.forEach((moments, other) => {
-				if (index + 1 + other < 2) return;
+		for (const [index, row] of table.entries())
+			for (const [other, moments] of row.entries()) {
+				if (index + 1 + other < 2) continue;
 				sides[index + 1] = (sides[index + 1] ?? 0) + moments;
 				if (other > 0) sides[other] = (sides[other] ?? 0) + moments;
-			}),
-		);
+			}
 	return sides.reduce(
 		(sum, moments, k) => sum + moments * (1 - missed(others, k)),
 		0,
