@@ -1,4 +1,6 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
+import { min } from "../../math/int";
+import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
 import type { MatchSetup } from "../state";
@@ -79,37 +81,81 @@ export function pressureSetups(
 	return [setup(low), setup(base.match)];
 }
 
-/** Paired games of two equal control teams (K30), from `pressureSetups`. */
-export function pressureProbes(
-	pairs: number,
-	composure: number,
-	context: Pick<SeriesContext, "game" | "decisive" | "stage">,
-) {
-	const results = { low: 0, base: 0 };
-	const probed: number[] = [];
-	const mates: number[] = [];
-	for (let seed = 0; seed < pairs; seed++) {
-		const games = pressureSetups(seed, composure, context).map(play);
-		const [lowGame, baseGame] = games as [
-			ReturnType<typeof play>,
-			ReturnType<typeof play>,
-		];
-		if (lowGame.won) results.low++;
-		if (baseGame.won) results.base++;
-		probed.push(lowGame.rating[PROBED] - baseGame.rating[PROBED]);
-		const others = ROLES.filter((role) => role !== PROBED);
-		mates.push(
-			others.reduce(
-				(sum, role) => sum + lowGame.rating[role] - baseGame.rating[role],
-				0,
-			) / others.length,
-		);
-	}
+type Context = Pick<SeriesContext, "game" | "decisive" | "stage">;
+
+/** One pair's result: who won and the rating changes of the mid and mates. */
+interface Pair {
+	readonly low: boolean;
+	readonly base: boolean;
+	readonly probed: number;
+	readonly mates: number;
+}
+
+/** The pairs of seeds `from` (included) to `to` (excluded). */
+function pairs(from: number, to: number, composure: number, context: Context) {
+	const others = ROLES.filter((role) => role !== PROBED);
+	return Array.from({ length: to - from }, (_, i): Pair => {
+		const [low, base] = pressureSetups(from + i, composure, context).map(
+			play,
+		) as [ReturnType<typeof play>, ReturnType<typeof play>];
+		return {
+			low: low.won,
+			base: base.won,
+			probed: low.rating[PROBED] - base.rating[PROBED],
+			mates:
+				others.reduce(
+					(sum, role) => sum + low.rating[role] - base.rating[role],
+					0,
+				) / others.length,
+		};
+	});
+}
+
+/** What K30 measures over `played`, in seed order. */
+function probesOf(played: readonly Pair[]) {
+	const count = played.length;
+	const wins = (side: "low" | "base") => played.filter((p) => p[side]).length;
+	const mean = (key: "probed" | "mates") =>
+		played.reduce((sum, p) => sum + p[key], 0) / count;
 	return {
 		/** Percentage points team `a` wins less with the low composure. */
-		loss: ((results.base - results.low) / pairs) * 100,
+		loss: ((wins("base") - wins("low")) / count) * 100,
 		/** Mean rating change of the probed player and of his four mates. */
-		probed: probed.reduce((sum, v) => sum + v, 0) / pairs,
-		mates: mates.reduce((sum, v) => sum + v, 0) / pairs,
+		probed: mean("probed"),
+		mates: mean("mates"),
+	};
+}
+
+/** Paired games of two equal control teams (K30), from `pressureSetups`. */
+export function pressureProbes(
+	count: number,
+	composure: number,
+	context: Context,
+) {
+	return probesOf(pairs(0, count, composure, context));
+}
+
+/**
+ * The same pairs as `pressureProbes`, played on first use in parts of
+ * `partSize` seeds, so that a test of its own plays each part.
+ */
+export function pressureSample(
+	count: number,
+	composure: number,
+	context: Context,
+	partSize: number,
+) {
+	const parts: { from: number; to: number; pairs: () => Pair[] }[] = [];
+	for (let from = 0; from < count; from += partSize) {
+		const to = min(count, from + partSize);
+		parts.push({
+			from,
+			to,
+			pairs: lazy(() => pairs(from, to, composure, context)),
+		});
+	}
+	return {
+		parts,
+		probes: lazy(() => probesOf(parts.flatMap((part) => part.pairs()))),
 	};
 }

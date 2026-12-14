@@ -13,7 +13,7 @@ import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
-import { pressureProbes, pressureSetups } from "./pressure";
+import { pressureSample, pressureSetups } from "./pressure";
 import {
 	CS_PER_MINUTE,
 	DAMAGE_BY_LENGTH,
@@ -109,10 +109,24 @@ it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.
-// The first test to run plays the 4,800 games (2,400 pairs, user 14-12).
+// 2,400 pairs (user, 14-12), played in 16 parts of 150 pairs, one test each:
+// all at once took about 33 s alone; a part takes 2 s, under 7 s with the CPU
+// busy, so it stays well within the 60 s of a test.
 describe("K30 · individual pressure (#767)", () => {
-	const final = lazy(() =>
-		pressureProbes(2400, 30, { game: 5, decisive: true, stage: "final" }),
+	const sample = pressureSample(
+		2400,
+		30,
+		{ game: 5, decisive: true, stage: "final" },
+		150,
+	);
+	const final = sample.probes;
+
+	it.each(sample.parts)(
+		"K30 · plays the pairs from seed $from to $to",
+		({ from, to, pairs }) => {
+			expect(pairs()).toHaveLength(to - from);
+		},
+		60_000,
 	);
 
 	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
@@ -122,7 +136,7 @@ describe("K30 · individual pressure (#767)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
-	}, 600_000);
+	}, 60_000);
 
 	// The probe cannot measure it: the mid's drop minus his mates' stays
 	// within one standard error of zero, and any change in who dies moves its
@@ -132,7 +146,7 @@ describe("K30 · individual pressure (#767)", () => {
 	it.fails("K30 · that mid's rating drops more than his four mates' on average (2,400 pairs)", () => {
 		const { probed, mates } = final();
 		expect(probed).toBeLessThan(mates);
-	}, 600_000);
+	}, 60_000);
 
 	it("K30 · in game 1 of the regular stage, nothing changes", () => {
 		// Composure only enters a game through the mental edge, so a low one
