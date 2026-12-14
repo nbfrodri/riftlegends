@@ -116,10 +116,9 @@ describe("K30 · individual pressure (#767)", () => {
 	);
 
 	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
-	// on 2,400 pairs), user (12-12). Since the free roamer of #1539 it gives
-	// 0.83 (1.0 on 2,400 pairs): a mid seen in his lane no longer roams, two
-	// games of 600. Expected to fail until #1536 (user, 14-12).
-	it.fails("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+	// on 2,400 pairs), user (12-12). It missed with the free roamer of #1539
+	// (0.83) and holds again with the gank trades of #1535 (user, 14-12).
+	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
@@ -314,11 +313,21 @@ describe.each(POOLS)(
 
 		// Who scores them is judged on the three calibration blocks together
 		// (12,000 games), in the calibrate.yml report (#1378; user, 10-12).
-		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
-			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
-			expect(perGame).toBeGreaterThanOrEqual(0.012);
-			expect(perGame).toBeLessThanOrEqual(0.03);
-		});
+		// With the gank trades of #1535 the early fights take the pros' rate
+		// and the games have slightly fewer kills: block 0 of the pools without
+		// real teams gives 1.10–1.18 % (1.32–1.60 in blocks 4,000 and 8,000).
+		// Expected to fail until #1536 (user, 14-12).
+		const pentas: Status = pool === "real" ? "holds" : "misses";
+		(pentas === "misses" ? it.fails : it)(
+			"K18 · pentakills: 1.2–3 % of games (pro 2,0 %)",
+			() => {
+				const perGame = rate(big(), (g) =>
+					g.streaks.some((s) => s.count === 5),
+				);
+				expect(perGame).toBeGreaterThanOrEqual(0.012);
+				expect(perGame).toBeLessThanOrEqual(0.03);
+			},
+		);
 
 		it("K18 · quadras are at least as common as pentas, and triples more than quadras", () => {
 			const games = (count: number) =>
@@ -745,10 +754,12 @@ describe.each(POOLS)(
 			// K71 (plan 45 §7, after E6): no kind of event comes the same number
 			// of times in 95 % of the games, but the nexus and the herald (and
 			// the grubs, one group the pros take in 99 % of the games: user,
-			// 13-12, D4); the median game has 13 kinds or more.
-			it("K71 · no kind of event has the same count in 95 % of the games, but the nexus, the herald and the grubs", () => {
+			// 13-12, D4), and the lanes: 12 a game by design, one skipped only
+			// when nobody of it is up (user, 14-12, #1535); the median game has
+			// 13 kinds or more.
+			it("K71 · no kind of event has the same count in 95 % of the games, but the nexus, the herald, the grubs and the lanes", () => {
 				const fixed = MATCH_EVENTS.filter(
-					(kind) => !["nexus", "herald", "grub"].includes(kind),
+					(kind) => !["nexus", "herald", "grub", "lane"].includes(kind),
 				).filter((kind) => {
 					const counts = new Map<number, number>();
 					for (const v of variety) {
@@ -1256,11 +1267,6 @@ describe.each(POOLS)(
 							role === "jungle" &&
 							!assists &&
 							stat === "P90";
-						const jungleMean =
-							pool === "control" &&
-							role === "jungle" &&
-							!assists &&
-							stat === "mean";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
@@ -1279,10 +1285,10 @@ describe.each(POOLS)(
 								),
 							{ max: limit },
 							// The control mid's kill share P90 (an expected failure of
-							// #1402 since #1399) holds again since E6. Its jungle's mean
-							// misses since E6 (3.60): the roam kills are the pros' ones
-							// without the jungler. Until #1536 (user, 13-12).
-							carryTop ? "misses" : jungleMean ? "misses" : "holds",
+							// #1402 since #1399) holds again since E6. Its jungle's mean,
+							// off from E6, holds again with the gank trades of #1535
+							// (user, 14-12).
+							carryTop ? "misses" : "holds",
 						);
 					}
 				}
@@ -1405,11 +1411,8 @@ describe.each(POOLS)(
 							pool === "real-champions" &&
 							role === "jungle" &&
 							kind === "assassin";
-						// The real pool's mid tank misses since E6 (4.38 pp): in the
-						// pros the tank mids roam more than the role (123 per 100).
-						// Until #1536 (user, 13-12).
-						const midTank =
-							pool === "real" && role === "mid" && kind === "tank";
+						// The real pool's mid tank, off from E6 (4.38 pp), holds again
+						// with the gank trades of #1535 (user, 14-12).
 						if (shares.length >= 100)
 							bandTest(
 								`${role} ${kind} kill share is within 3.5 pp of the pros (${pro.kill / 100} %)${largeKind ? " (4,000 games)" : ""}`,
@@ -1419,7 +1422,7 @@ describe.each(POOLS)(
 										pro.kill / 100,
 									),
 								{ max: 3.5 },
-								offKind ? "misses" : midTank ? "misses" : "holds",
+								offKind ? "misses" : "holds",
 							);
 						if (own.length < 100) continue;
 						bandTest(
@@ -1492,13 +1495,18 @@ describe.each(POOLS)(
 							pool === "real-champions" &&
 							role === "jungle" &&
 							name === "median";
+						// With the gank trades of #1535 its bot's median also falls
+						// 5.5 % short (694 and 695 in blocks 4,000 and 8,000, pro 732):
+						// expected to fail until #1536 (user, 14-12).
+						const shortBot =
+							pool === "real-champions" && role === "bot" && name === "median";
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
 							() =>
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							shortJungle ? "misses" : "holds",
+							shortJungle ? "misses" : shortBot ? "misses" : "holds",
 						);
 					});
 			},

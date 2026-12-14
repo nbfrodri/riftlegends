@@ -43,8 +43,12 @@ function spreadRows(
 	];
 }
 
-/** Kinds K71 does not judge: the nexus, the herald and the grubs (D4, user 13-12). */
-const FIXED_KINDS = new Set<string>(["nexus", "herald", "grub"]);
+/**
+ * Kinds K71 does not judge: the nexus, the herald and the grubs (D4, user
+ * 13-12), and the lanes, 12 a game by design and skipped only when nobody of
+ * one is up (user, 14-12, #1535).
+ */
+const FIXED_KINDS = new Set<string>(["nexus", "herald", "grub", "lane"]);
 
 /**
  * K71 (after E6): the share of games with the most common count of each kind

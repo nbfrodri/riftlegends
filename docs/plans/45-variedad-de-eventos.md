@@ -544,18 +544,21 @@ En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en
 - **Tests de zona.** La prueba de zona de las peleas tempranas (E5: 3 de cada 10 en la jungla, el resto en los fosos) mide las partidas sin respuestas, y la de `fights.test.ts` admite la línea antes del 14:00 (aceptado por el usuario el 14-12).
 - **Dive cambiado.** En un dive ganado y cambiado, la víctima moría y después mataba al que buceaba (#528). Ahora el que bucea cae un segundo después de su baja, a manos de un defensor en pie.
 
-Medida local (pool real, semillas 0–999):
+En el CI (tres bloques de 4.000 partidas por pool; bloques 0 / 4.000 / 8.000, pool real salvo donde se dice):
 
-| Medida | Antes (56) | Después | Pro / banda |
+| Medida | `main` (56) | #1535 (57) | Pro / banda |
 | --- | --- | --- | --- |
-| K72 bajas de gank solas en su momento | 80,9 % | 56,0 % | 54,5 % (±10 pp) |
-| K70 bajas de roam antes del 14:00 | 1,27 | 1,29 | 1,08–1,46 |
-| K69 bajas en la jungla de la víctima antes del 14:00 | 0,84 | 0,67 | 0,65–0,89 |
-| K62 momentos antes del 14:00 | 4,84 | 4,55 | 4,25 (±0,75) |
-| K63 muertes sueltas antes del 14:00 | 3,11 | 2,87 | 2,82 (techo 3,42) |
-| K65 bajas de gank | 1,92 | 1,92 | 1,90 (±15 %) |
-| Muertes antes del 14:00 | 7,77 | 7,28 | 6,71 |
-| Peleas de dos o más muertes antes del 14:00, por partida | 1,73 | 1,68 | 1,42 (fallo esperado hasta #1536) |
+| K72 bajas de gank solas en su momento | — | 60,3 / 61,0 / 60,4 % | 54,5 % (±10 pp) |
+| K70 bajas de roam antes del 14:00 | 1,23 / 1,25 / 1,24 | 1,25 / 1,27 / 1,26 | 1,08–1,46 |
+| K69 bajas en la jungla de la víctima antes del 14:00 | 0,84 / 0,80 / 0,80 | 0,72 / 0,70 / 0,68 | 0,65–0,89 |
+| K62 momentos antes del 14:00 | 4,81 / 4,79 / 4,77 | 4,54 / 4,51 / 4,51 | 4,25 (±0,75) |
+| K63 muertes sueltas antes del 14:00 | 3,13 / 3,11 / 3,13 | 2,88 / 2,88 / 2,87 | 2,82 (techo 3,42) |
+| K65 bajas de gank | 1,90 / 1,89 / 1,89 | 1,90 / 1,89 / 1,90 | 1,90 (±15 %) |
+| K71 partidas con el número de líneas más repetido, todos los pools | 93,2–94,5 % | 95,0–95,7 % | Fuera de K71 (usuario, 14-12) |
+| K18 partidas con pentakill, bloque 0: control / packaged / real-champions | 1,32 / 1,32 / 1,30 % | 1,15 / 1,18 / 1,10 % | ≥ 1,2 %: fallo esperado hasta #1536 |
+| K47 mediana del daño por minuto del ADC, real-champions (bloques 4.000 y 8.000) | 703 / 701 | 694 / 695 | 732 ±5 %: fallo esperado hasta #1536 |
+
+En local (semillas 0–999), las muertes antes del 14:00 bajan de 7,77 a 7,28 por partida (pro 6,71) y las peleas de dos o más muertes antes del 14:00, de 1,73 a 1,68 (pro 1,42; sigue como fallo esperado hasta #1536). Vuelven a pasar los tres fallos esperados de #1536 que dejaron los roams: la media de bajas del jungla del pool control, el mid tanque del pool real y lo que pierde el equipo del mid de poca compostura (K30). El tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 22 a 21 (usuario, 14-12).
 
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
@@ -631,7 +634,7 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K68 | Bajas en dive por partida y éxito del atacante | 3,04 (1–6), 1,61 antes del 14:00; 0,35 muertes del atacante; éxito 89,7 % | Media a ±15 %; éxito a ±8 pp | E4 |
 | K69 | Partidas con una muerte antes del 2:00 (nivel 1); bajas en la jungla de la víctima antes del 14:00, de cualquier jugada | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
-| K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
+| K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12) y `lane` (usuario 14-12, #1535); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
 | K72 | Bajas de gank (como K65 del pro) que son la única muerte de su momento | 54,5 % | ±10 pp | #1535 |
 
 ## 8. Troceado
