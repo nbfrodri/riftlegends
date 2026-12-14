@@ -108,28 +108,28 @@ it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.
-// The first test to run plays the 1,200 games: about 1 s alone, over 5 s with
-// the slow group in parallel.
+// The first test to run plays the 4,800 games (2,400 pairs, user 14-12).
 describe("K30 · individual pressure (#767)", () => {
 	const final = lazy(() =>
-		pressureProbes(600, 30, { game: 5, decisive: true, stage: "final" }),
+		pressureProbes(2400, 30, { game: 5, decisive: true, stage: "final" }),
 	);
 
 	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
-	// on 2,400 pairs), user (12-12). It missed with the free roamer of #1539
-	// (0.83) and holds again with the gank trades of #1535 (user, 14-12).
-	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated)", () => {
+	// on 2,400 pairs), user (12-12). Measured on 2,400 pairs since the gank
+	// trades of #1535: 1.08 (0.83 on 600), user (14-12).
+	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated, 2,400 pairs)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
-	}, 60_000);
+	}, 600_000);
 
 	// It missed from E6 to E7 (−0.29 against −0.295) and holds again since
-	// the free roamer of #1539 (−0.287 against −0.270), user (14-12).
-	it("K30 · that mid's rating drops more than his four mates' on average", () => {
+	// the free roamer of #1539 (−0.287 against −0.270), user (14-12); −0.295
+	// against −0.231 on 2,400 pairs with the gank trades of #1535.
+	it("K30 · that mid's rating drops more than his four mates' on average (2,400 pairs)", () => {
 		const { probed, mates } = final();
 		expect(probed).toBeLessThan(mates);
-	}, 60_000);
+	}, 600_000);
 
 	it("K30 · in game 1 of the regular stage, nothing changes", () => {
 		// Composure only enters a game through the mental edge, so a low one
