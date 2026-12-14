@@ -6,11 +6,11 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute } from "../attribution/attribute";
-import { meleeWeighted } from "../attribution/champion-weights";
 import { aliveRoles, gameSecond, timeDeaths } from "../player-state";
 import { applyEvents, type MatchState, other } from "../state";
 import type { Contest, ContestEvent } from "./contest";
 import { edge, outcome } from "./edge";
+import { victimOf } from "./gank-trade-victim";
 import { kill } from "./lane";
 
 // The trades of the ganks (#1535). In the pros, 45 % of the gank kills fall
@@ -26,7 +26,7 @@ import { kill } from "./lane";
 /** The pros' gaps between the deaths of one moment, 1 s to 15 s (`deathGaps`). */
 const GAPS = plays.deathGaps.slice(1, 16);
 const LAST_SECOND = 59;
-const { score, victims, gankers, zones } = ganks.gankTrades;
+const { score, zones } = ganks.gankTrades;
 /** Where a death falls, from the victim's side: lane, pit (river too) or either jungle. */
 const PLACES = (() => {
 	const [lane = 0, river = 0, pit = 0, own = 0, enemy = 0] = zones;
@@ -36,9 +36,6 @@ const PLACES = (() => {
 const CELLS = score.flatMap((row, index) =>
 	row.map((count, traded) => ({ lost: index + 1, traded, count })),
 );
-
-/** The gank lanes, in the order of the pros' tables of roles. */
-const GANK_LANES: readonly string[] = ["lane-top", "lane-mid", "lane-bot"];
 
 /** Each laner's lane; the jungler has none. */
 const HOME: Partial<Record<Role, Zone>> = {
@@ -99,39 +96,6 @@ function order(rng: Rng, winner: Side, lost: number, traded: number) {
 		...Array.from({ length: lost }, () => other(winner)),
 		...Array.from({ length: traded }, () => winner),
 	]);
-}
-
-/**
- * Who of `side` dies, among the `up`, by the pros' roles in the moments of a
- * gank in `lane` on a `first` victim (user, 14-12). With no such death in
- * the pros among the `up` (a jungler first, which no pro gank kill takes,
- * among them), by the gank lane's whatever its first victim; none if those
- * have none either. Its melee support weighs more (#1548).
- */
-function victimOf(
-	state: MatchState,
-	rng: Rng,
-	side: Side,
-	winner: Side,
-	gank: { readonly lane: Zone; readonly first: Role },
-	up: readonly Role[],
-) {
-	const byFirst =
-		(side === winner ? gankers : victims)[GANK_LANES.indexOf(gank.lane)] ?? [];
-	const lane = ROLES.map((_, i) =>
-		byFirst.reduce((sum, row) => sum + (row[i] ?? 0), 0),
-	);
-	const own = byFirst[ROLES.indexOf(gank.first)] ?? [];
-	for (const table of [own, lane]) {
-		const weights = meleeWeighted(
-			state,
-			side,
-			up,
-			up.map((role) => table[ROLES.indexOf(role)] ?? 0),
-		);
-		if (weights.some((weight) => weight > 0)) return up[weighted(rng, weights)];
-	}
-	return undefined;
 }
 
 type Kill = ContestEvent["kills"][number];
