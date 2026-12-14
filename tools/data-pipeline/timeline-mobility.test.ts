@@ -99,6 +99,28 @@ test("the deaths of laners of mobility 7-10 against 0-6, per pick, in the gank k
 	});
 });
 
+test("the deaths under the own tower split into the gank kills and the rest (#1548)", () => {
+	const result = mobility(
+		[
+			game([
+				// 5:00, under their outer towers: a gank kill on each top.
+				underTop([300, 1, 7, []], 100),
+				underTop([400, 6, 2, []], 200),
+				// 20:00: red's top again, no gank kill.
+				underTop([1200, 6, 1, []], 200),
+			]),
+			// Blue's mobile top dies twice under his tower from 20:00.
+			game([underTop([1200, 1, 6, []], 100), underTop([1300, 1, 6, []], 100)]),
+		],
+		[picks([1]), picks([1])],
+	);
+	// Top: 3 in 2 mobile picks against 2 in 2; gank kills 1 against 1; the
+	// rest 2 against 1.
+	expect(result.dive).toBe(15_000);
+	expect(result.towerGank).toBe(10_000);
+	expect(result.towerOther).toBe(20_000);
+});
+
 test("a role and range with picks of only one mobility does not count, and each range of a role counts apart (#1548)", () => {
 	const result = mobility(
 		[
