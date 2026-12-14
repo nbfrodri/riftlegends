@@ -1,0 +1,286 @@
+import { ROLES, type Role, type Side } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import pro from "../content/real/pro-champions.json";
+import { CONTEST_IDS } from "../rng/scopes";
+import { lazy } from "../test/lazy";
+import {
+	laneMobility,
+	meleeWeight,
+	mobilityWeight,
+} from "./attribution/champion-weights";
+import { diveVictim, fightVictims, gankVictim } from "./attribution/victim";
+import { matchSetup } from "./fixtures/setup";
+import { MATCH_CONTESTS, playMatch } from "./loop";
+import { gankLane } from "./schedule";
+import { createMatch, type MatchState } from "./state";
+
+// #1548 (user, 14-12): a laner of mobility 7-10 dies ×0.86 as often as one
+// of 0-6 in the ganks and under his tower, and a melee support ×1.38 as often
+// as a ranged one in the fights, as the pros per pick. They weigh who dies,
+// keeping each role's total over the pros' picks; each marks its event.
+
+const LANERS = ["top", "mid", "bot", "support"] as const;
+const DRAWS = 20_000;
+const base = lazy(() => ({ ...createMatch(matchSetup()), minute: 8 }));
+
+/** `state` with the champions of `side` as mobile or melee as given. */
+function withChampions(
+	state: MatchState,
+	side: Side,
+	{
+		mobility = {},
+		melee = {},
+	}: {
+		mobility?: Partial<Record<Role, number>>;
+		melee?: Partial<Record<Role, boolean>>;
+	},
+): MatchState {
+	const own = state.context[side];
+	return {
+		...state,
+		context: {
+			...state.context,
+			[side]: {
+				...own,
+				mobility: { ...own.mobility, ...mobility },
+				melee: { ...own.melee, ...melee },
+			},
+		},
+	};
+}
+
+/** Every role of `side` of this mobility. */
+const allOf = (mobility: number) =>
+	Object.fromEntries(ROLES.map((role) => [role, mobility]));
+
+/** How many of `draws` are `role`. */
+const count = (draws: readonly (Role | undefined)[], role: Role) =>
+	draws.filter((drawn) => drawn === role).length;
+
+describe("#1548 · the weights by mobility and range", () => {
+	it("a laner of mobility 7-10 weighs the pros' ratio of one of 0-6 in ganks and dives; 4-6 weighs as 0-3", () => {
+		for (const play of ["gank", "dive"] as const)
+			for (const role of LANERS) {
+				const low = mobilityWeight(play, role, 0);
+				expect(mobilityWeight(play, role, 6)).toBe(low);
+				expect(mobilityWeight(play, role, 10)).toBe(
+					mobilityWeight(play, role, 7),
+				);
+				const ratio = (mobilityWeight(play, role, 7) * 10_000) / low;
+				expect(Math.abs(ratio - pro.mobility[play])).toBeLessThan(2);
+			}
+	});
+
+	it("keeps each laner role's total: over the pros' picks the weights average 10,000", () => {
+		for (const play of ["gank", "dive"] as const)
+			for (const role of LANERS) {
+				const [low, high] = pro.mobility.picks[role];
+				const mean =
+					(low * mobilityWeight(play, role, 0) +
+						high * mobilityWeight(play, role, 10)) /
+					(low + high);
+				expect(Math.abs(mean - 10_000)).toBeLessThan(2);
+			}
+	});
+
+	it("leaves the jungler at 10,000 in ganks and dives", () => {
+		expect(mobilityWeight("gank", "jungle", 10)).toBe(10_000);
+		expect(mobilityWeight("dive", "jungle", 0)).toBe(10_000);
+	});
+
+	it("a melee support weighs the pros' ratio of a ranged one in fights, keeping the support's total; other roles weigh 10,000", () => {
+		const ranged = meleeWeight("support", false);
+		const melee = meleeWeight("support", true);
+		expect(Math.abs((melee * 10_000) / ranged - pro.melee.fight)).toBeLessThan(
+			2,
+		);
+		const [rangedPicks, meleePicks] = pro.melee.picks;
+		const mean =
+			(rangedPicks * ranged + meleePicks * melee) / (rangedPicks + meleePicks);
+		expect(Math.abs(mean - 10_000)).toBeLessThan(2);
+		for (const role of ["top", "jungle", "mid", "bot"] as const) {
+			expect(meleeWeight(role, true)).toBe(10_000);
+			expect(meleeWeight(role, false)).toBe(10_000);
+		}
+	});
+
+	it("a lane weighs the mean of its laners' weights", () => {
+		const state = withChampions(
+			withChampions(base(), "blue", { mobility: allOf(10) }),
+			"red",
+			{ mobility: allOf(0) },
+		);
+		const both = laneMobility(state, "gank", [
+			["blue", "top"],
+			["red", "top"],
+		]);
+		const expected =
+			(mobilityWeight("gank", "top", 10) + mobilityWeight("gank", "top", 0)) /
+			2;
+		expect(Math.abs(both - expected)).toBeLessThanOrEqual(1);
+		expect(laneMobility(state, "dive", [])).toBe(0);
+	});
+});
+
+describe("#1548 · who dies", () => {
+	const slot = (contest: number) => (kill: number) => ({
+		contest,
+		event: 0,
+		kill,
+	});
+
+	it("a mobile top dies in fewer of his lane's ganks than an immobile one, and his jungler in more", () => {
+		const draw = (mobility: number) => {
+			const state = withChampions(base(), "red", {
+				mobility: { top: mobility },
+			});
+			return Array.from({ length: DRAWS }, (_, kill) =>
+				gankVictim(state, "red", "top", slot(CONTEST_IDS.gank)(kill), ROLES),
+			);
+		};
+		const mobile = draw(9);
+		const immobile = draw(2);
+		expect(count(mobile, "top")).toBeLessThan(count(immobile, "top"));
+		expect(count(mobile, "jungle")).toBeGreaterThan(count(immobile, "jungle"));
+	});
+
+	it("in a dive of the bot lane the mobile one of the ADC and the support dies less", () => {
+		const draw = (bot: number, support: number) => {
+			const state = withChampions(base(), "blue", {
+				mobility: { bot, support },
+			});
+			return Array.from({ length: DRAWS }, (_, kill) =>
+				diveVictim(state, "blue", "bot", slot(CONTEST_IDS.dive)(kill), ROLES),
+			);
+		};
+		expect(count(draw(9, 2), "bot")).toBeLessThan(count(draw(2, 2), "bot"));
+		// Top and mid have one laner: he is the victim, whatever his mobility.
+		const state = withChampions(base(), "blue", { mobility: { top: 10 } });
+		expect(
+			diveVictim(state, "blue", "top", slot(CONTEST_IDS.dive)(0), ROLES),
+		).toBe("top");
+	});
+
+	it("a melee support dies in more fights than a ranged one, and the rest in fewer", () => {
+		const draw = (melee: boolean) => {
+			const state = withChampions(base(), "red", { melee: { support: melee } });
+			return Array.from(
+				{ length: DRAWS },
+				(_, kill) =>
+					fightVictims(
+						state,
+						"red",
+						slot(CONTEST_IDS.fight)(kill),
+						ROLES,
+						1,
+					)[0],
+			);
+		};
+		const melee = draw(true);
+		const ranged = draw(false);
+		expect(count(melee, "support")).toBeGreaterThan(count(ranged, "support"));
+		expect(count(melee, "jungle")).toBeLessThan(count(ranged, "jungle"));
+	});
+
+	it("the ganks go less often to a lane of mobile laners", () => {
+		const state = withChampions(
+			withChampions(base(), "blue", { mobility: { top: 10 } }),
+			"red",
+			{ mobility: { top: 10, mid: 0 } },
+		);
+		const lanes = Array.from({ length: 4000 }, (_, seed) =>
+			gankLane({
+				...state,
+				minute: 3 + (seed % 12),
+				context: { ...state.context, seed },
+			}),
+		);
+		const plain = Array.from({ length: 4000 }, (_, seed) =>
+			gankLane({
+				...base(),
+				minute: 3 + (seed % 12),
+				context: { ...base().context, seed },
+			}),
+		);
+		const share = (drawn: readonly (string | null)[], lane: string) =>
+			drawn.filter((each) => each === lane).length /
+			drawn.filter((each) => each !== null).length;
+		expect(share(lanes, "top")).toBeLessThan(share(plain, "top"));
+	});
+});
+
+describe("#1548 · the breakdown says it", () => {
+	const games = lazy(() =>
+		Array.from({ length: 60 }, (_, seed) => {
+			const setup = matchSetup({ seed });
+			const state = createMatch(setup);
+			return { state, ...playMatch(setup, MATCH_CONTESTS) };
+		}),
+	);
+	/** The side, role and champion of each player of a game. */
+	const playersOf = (state: MatchState) =>
+		new Map(
+			(["blue", "red"] as const).flatMap((side) =>
+				ROLES.map(
+					(role) =>
+						[
+							state.context[side].players[role],
+							{
+								role,
+								mobility: state.context[side].mobility[role],
+								melee: state.context[side].melee[role],
+							},
+						] as const,
+				),
+			),
+		);
+
+	it("a gank or a dive kill of a laner of mobility 0-6 marks his low mobility, and no other", () => {
+		let marked = 0;
+		for (const { state, events } of games()) {
+			const players = playersOf(state);
+			for (const e of events) {
+				if (e.kind !== "gank" && e.kind !== "dive") continue;
+				const first = e.kills[0];
+				const victim = first ? players.get(first.victim) : undefined;
+				const low =
+					victim !== undefined &&
+					victim.role !== "jungle" &&
+					victim.mobility < pro.mobility.from;
+				const mark = e.causes.find((c) => c.key === "mobility");
+				expect(mark !== undefined, `${e.kind} ${e.minute}`).toBe(low);
+				if (mark) {
+					expect(mark.points).toBe(0);
+					marked++;
+				}
+			}
+		}
+		expect(marked).toBeGreaterThan(20);
+	});
+
+	it("a fight where a melee support of the side that lost it died marks it", () => {
+		let marked = 0;
+		for (const { state, events } of games()) {
+			const players = playersOf(state);
+			const sideOf = (player: string) =>
+				Object.values(state.context.blue.players).includes(player)
+					? "blue"
+					: "red";
+			for (const e of events) {
+				if (e.kind !== "fight") continue;
+				const fell = e.kills.some((k) => {
+					const victim = players.get(k.victim);
+					return (
+						sideOf(k.victim) !== e.side &&
+						victim?.role === "support" &&
+						victim.melee
+					);
+				});
+				const mark = e.causes.find((c) => c.key === "melee");
+				expect(mark !== undefined).toBe(fell);
+				if (mark) marked++;
+			}
+		}
+		expect(marked).toBeGreaterThan(5);
+	});
+});
