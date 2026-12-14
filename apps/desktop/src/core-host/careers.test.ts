@@ -187,6 +187,10 @@ describe("career.load through the library (L6)", () => {
 			"UPDATE content SET json = json_remove(json, '$.match.players[0].attributes')",
 		],
 		[
+			"malformed JSON in a loaded fact",
+			"UPDATE facts SET fact = '{' WHERE position = (SELECT last_expected FROM state)",
+		],
+		[
 			"a last command whose facts are not facts",
 			"UPDATE facts SET fact = '[]' WHERE position >= (SELECT last_expected FROM state)",
 		],
