@@ -11,7 +11,7 @@ const tokens = new Set(
 		...readFileSync(join(root, "packages/ui-kit/tokens.css"), "utf8").matchAll(
 			/--color-([a-z-]+):/g,
 		),
-	].map(([, name]) => name),
+	].map(([, name = ""]) => name),
 );
 const files = [
 	"apps/desktop/src/renderer/match/rift-plays.tsx",
@@ -25,7 +25,7 @@ const NOT_COLOUR =
 test.each(files)("%s only uses the theme's colours", (file) => {
 	const source = readFileSync(join(root, file), "utf8");
 	const unknown = [...source.matchAll(COLOUR)]
-		.map(([, name]) => name)
+		.map(([, name = ""]) => name)
 		.filter((name) => !NOT_COLOUR.test(name) && !tokens.has(name));
 	expect(unknown).toEqual([]);
 });
