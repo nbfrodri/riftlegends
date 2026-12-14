@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { enterCareer } from "./career-entry-flow";
 import { expect, launchApp, test } from "./fixtures";
 
 // Plan 28, E1 and E2 (#812): the career manager end to end, with the real
@@ -103,7 +104,12 @@ async function play(
 }
 
 /** Creates a career from the main menu, which opens its home. */
-async function newCareer(page: Page, name: string, ironman = false) {
+async function newCareer(
+	app: ElectronApplication,
+	page: Page,
+	name: string,
+	ironman = false,
+) {
 	await page
 		.getByRole("navigation", { name: "Main menu" })
 		.getByRole("region", { name: "Career" })
@@ -116,7 +122,9 @@ async function newCareer(page: Page, name: string, ironman = false) {
 			.getByRole("radiogroup", { name: "Ironman" })
 			.getByRole("radio", { name: "Yes" })
 			.click();
-	await page.getByRole("button", { name: "Start" }).click();
+	await enterCareer(app, () =>
+		page.getByRole("button", { name: "Start" }).click(),
+	);
 	await expect(
 		page.getByRole("heading", { name: "Home", level: 1 }),
 	).toBeVisible();
@@ -147,9 +155,9 @@ test("E1: creates two careers, opens, continues, exports, imports and deletes", 
 		testInfo.outputPath("profile"),
 	);
 	try {
-		await newCareer(page, "First");
+		await newCareer(app, page, "First");
 		await page.getByRole("button", { name: "Main menu" }).click();
-		await newCareer(page, "Second");
+		await newCareer(app, page, "Second");
 		const list = await loadScreen(page);
 		const rows = list.getByRole("listitem");
 		// The last opened first: the one created last.
@@ -158,7 +166,9 @@ test("E1: creates two careers, opens, continues, exports, imports and deletes", 
 		await expect(rows.nth(1)).toHaveAccessibleName("First");
 
 		// Opening the second row makes it the last opened.
-		await rows.nth(1).getByRole("button", { name: "Open" }).click();
+		await enterCareer(app, () =>
+			rows.nth(1).getByRole("button", { name: "Open" }).click(),
+		);
 		await expect(
 			page.getByRole("heading", { name: "Home", level: 1 }),
 		).toBeVisible();
@@ -170,11 +180,13 @@ test("E1: creates two careers, opens, continues, exports, imports and deletes", 
 
 		// «Continuar» opens the last opened career, not the last created.
 		await page.getByRole("button", { name: "Main menu" }).click();
-		await page
-			.getByRole("navigation", { name: "Main menu" })
-			.getByRole("region", { name: "Career" })
-			.getByRole("button", { name: "Continue" })
-			.click();
+		await enterCareer(app, () =>
+			page
+				.getByRole("navigation", { name: "Main menu" })
+				.getByRole("region", { name: "Career" })
+				.getByRole("button", { name: "Continue" })
+				.click(),
+		);
 		await expect(
 			page.getByRole("heading", { name: "Home", level: 1 }),
 		).toBeVisible();
@@ -200,7 +212,9 @@ test("E1: creates two careers, opens, continues, exports, imports and deletes", 
 		await rows.nth(0).getByRole("button", { name: "Export" }).click();
 		await expect.poll(() => existsSync(path)).toBe(true);
 		// The imported career opens at once (#1490).
-		await page.getByRole("button", { name: "Import" }).click();
+		await enterCareer(app, () =>
+			page.getByRole("button", { name: "Import" }).click(),
+		);
 		await expect(
 			page.getByRole("heading", { name: "Home", level: 1 }),
 		).toBeVisible();
@@ -239,7 +253,7 @@ test("E2: restores a monthly backup and an ironman career has no «Copias»", as
 		testInfo.outputPath("profile"),
 	);
 	try {
-		await newCareer(page, "Normal");
+		await newCareer(app, page, "Normal");
 		const start = await careerNamed(page, "Normal");
 		const month = (iso: string) => iso.slice(0, 7);
 		// Past the start of the next month, and one more day after its copy.
@@ -288,12 +302,14 @@ test("E2: restores a monthly backup and an ironman career has no «Copias»", as
 			.getByRole("listitem", { name: shown(copyDate) })
 			.getByRole("button", { name: "Restore" })
 			.click();
-		await page
-			.getByRole("alertdialog", {
-				name: `Restore the backup of ${shown(copyDate)}?`,
-			})
-			.getByRole("button", { name: "Restore" })
-			.click();
+		await enterCareer(app, () =>
+			page
+				.getByRole("alertdialog", {
+					name: `Restore the backup of ${shown(copyDate)}?`,
+				})
+				.getByRole("button", { name: "Restore" })
+				.click(),
+		);
 		// The restored career opens at once (#1490).
 		await expect(backups).toBeHidden();
 		await expect(
@@ -310,7 +326,7 @@ test("E2: restores a monthly backup and an ironman career has no «Copias»", as
 		await backups.getByRole("button", { name: "Close" }).click();
 
 		await page.getByRole("button", { name: "Main menu" }).click();
-		await newCareer(page, "Hardcore", true);
+		await newCareer(app, page, "Hardcore", true);
 		await loadScreen(page);
 		const ironman = list.getByRole("listitem", {
 			name: "Hardcore",
