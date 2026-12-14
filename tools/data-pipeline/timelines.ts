@@ -1067,12 +1067,32 @@ interface TimelineOptions extends ClientOptions {
 	outputDir: string;
 }
 
+/**
+ * The champions `pnpm data:champions` wrote: each pick's kind, for the roams
+ * (E6). Without them every kind would quietly keep its role's rate, so a
+ * missing file stops the run before any request (#1539).
+ */
+async function readChampions(outputDir: string) {
+	const file = join(outputDir, "champions", "champions.json");
+	const data = await readFile(file, "utf8").catch(
+		(error: NodeJS.ErrnoException) => {
+			if (error.code !== "ENOENT") throw error;
+			throw new Error(
+				`${file} is missing: the roams need each champion's kind. Run pnpm data:champions first.`,
+			);
+		},
+	);
+	const champions: (RoamChampion & { id: string })[] = JSON.parse(data);
+	return champions;
+}
+
 export async function writeTimelines(
 	options: TimelineOptions,
 	season: number,
 	through: string,
 	client: Client,
 ) {
+	const champions = await readChampions(options.outputDir);
 	const { games, counts } = await acquireTimelines(client, season, through);
 	const provenance = {
 		source: "Leaguepedia",
@@ -1096,16 +1116,6 @@ export async function writeTimelines(
 			),
 		),
 	);
-	// Written by `pnpm data:champions`: each pick's kind, for the roams (E6).
-	// Without it every kind keeps its role's rate.
-	const championData = await readFile(
-		join(options.outputDir, "champions", "champions.json"),
-		"utf8",
-	).catch((error: NodeJS.ErrnoException) => {
-		if (error.code !== "ENOENT") throw error;
-	});
-	const champions: (RoamChampion & { id: string })[] =
-		championData === undefined ? [] : JSON.parse(championData);
 	const plays: RealProPlays = {
 		provenance,
 		games: counts,

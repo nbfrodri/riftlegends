@@ -512,11 +512,11 @@ Decisiones del usuario (13-12):
 
 Diseño:
 
-- **Roam** (flujo 48, por partida, minuto y disputa de la baja que sigue): después de una línea, un gank o un dive con una baja del lado S en la línea L antes del 14:00. El roamer de S (el mid hacia top o bot; el apoyo hacia top o mid; en top, uno de los dos con el reparto pro) tiene que estar vivo, en pie desde 30 s antes y fuera de esa jugada.
+- **Roam** (flujo 48, por partida, minuto y disputa de la baja que sigue): después de una línea, un gank o un dive con una baja del lado S en la línea L antes del 14:00. El roamer de S (el mid hacia top o bot; el apoyo hacia top o mid; en top, uno de los dos con el reparto pro) tiene que estar vivo, en pie desde 30 s antes y fuera de esa jugada. En esos 30 s no puede tomar parte en otra baja (tampoco en un roam anterior) ni tener una jugada en su propia línea (#1539).
 - **Cuándo llega:** de 1 a 15 s después de la baja, con los huecos pro entre las muertes de un momento.
 - **Probabilidad:** la pro de la línea (jugadas entre situaciones) × `ROAM_SCALE` × la tasa del tipo de su campeón, movida un 0,5 % por punto de Roaming y de Presión de línea sobre 72 (la media de los mids y apoyos titulares reales). Se reduce a la mitad si su equipo perdió la prioridad de su propia línea, y nunca llega a 0 (V16, V19).
 - **Quién gana:** la disputa de jungla tras la primera baja, con `roaming` y `lanePressure` del roamer para S y `anticipation` (la media del rival) para el otro; `numbers` sale de los que quedan en pie. Si gana S, muere un segundo rival: las víctimas pro de su línea, sin las de la primera baja. El autor sale de los autores pro y el roamer siempre entra. Si pierde S, no hay hecho.
-- **Farmeo:** la línea del roamer pierde el oro pasivo de los 30 s que está fuera (`ROAM_AWAY`) en ese minuto. Pesa 0,3 en las disputas decisivas.
+- **Farmeo:** el roamer pierde su oro pasivo de los 30 s que está fuera (`ROAM_AWAY`) en ese minuto. Pesa 0,3 en las disputas decisivas.
 - **Constante.** `ROAM_SCALE` (8.700) se fijó en el pool real con las semillas 0–999 para que los roams salgan como en el pro (0,372; pro 0,378), antes de sumar el tipo de campeón. Con el tipo da 0,385 y no se reajusta. Pasa a las reglas con #1347.
 
 Medida local (semillas 0–999 por pool, `SIM_VERSION` 53 → 54):
@@ -533,6 +533,8 @@ Medida local (semillas 0–999 por pool, `SIM_VERSION` 53 → 54):
 | K71 tipos distintos en la partida mediana (real) | 12 | 13 | ≥ 13 |
 
 En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en el pool real, y K71, 13 tipos en la partida mediana en todos los pools. Las líneas son el tipo más repetido: entre el 93,2 y el 94,5 % de las partidas tienen el mismo número, cerca del límite del 95 %.
+
+**Roamer libre (#1539, `SIM_VERSION` 55 → 56).** En el CI, K70 baja de 1,27 / 1,28 / 1,28 a 1,23 / 1,25 / 1,24 en el pool real (banda 1,08–1,46) y K63 (real) sube de 3,11 a 3,13 (techo 3,42). Solo cambia un veredicto del informe: la P10 de participación del top del pool packaged en el bloque 4.000 (8,7 → 9,1; límite 9). El test la mide en el bloque 0 (7,7) y pasa. El usuario aprobó el 14-12 exigir que el roamer salga libre (en vez de recortar su ausencia) y dejar esa fila sin fallo esperado; se vigila en #1536.
 
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
