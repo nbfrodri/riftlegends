@@ -1,8 +1,11 @@
 import {
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	renameSync,
+	rmSync,
 	truncateSync,
 	utimesSync,
 	writeFileSync,
@@ -10,7 +13,7 @@ import {
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Session } from "@rift-legends/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerFile,
 	CareerFileError,
@@ -112,6 +115,44 @@ const codeOf = async (run: () => unknown) => {
 		throw error;
 	}
 	throw new Error("It did not refuse");
+};
+
+/** Removes the first fact of the career at `path`, as damage would. */
+const withGap = (path: string) => {
+	const db = new DatabaseSync(path);
+	db.exec("DELETE FROM facts WHERE position = 0");
+	db.close();
+};
+
+/** Locks career `id` as a program holding it would, readers too; returns the release. */
+const lockCareer = (id: string) => {
+	const holder = new DatabaseSync(file(id));
+	holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
+	return () => {
+		holder.exec("COMMIT");
+		holder.close();
+	};
+};
+
+/** The error SQLite throws when another connection holds the career. */
+const lockError = () =>
+	Object.assign(new Error("database is locked"), {
+		code: "ERR_SQLITE_ERROR",
+		errcode: 5,
+	});
+
+/** Replaces the closed career at `path` with the frozen career of the schema before this one. */
+const asFrozen = (path: string, { ironman }: { ironman: boolean }) => {
+	rmSync(path);
+	const frozen = join(
+		import.meta.dirname,
+		"fixtures",
+		`schema-v${SCHEMA_VERSION - 1}.sql`,
+	);
+	const db = new DatabaseSync(path);
+	db.exec(readFileSync(frozen, "utf8"));
+	db.prepare("UPDATE meta SET ironman = ?").run(ironman ? 1 : 0);
+	db.close();
 };
 
 /** Every file under the careers folder with its bytes. */
@@ -351,15 +392,13 @@ describe("restoring a copy (B4)", () => {
 });
 
 describe("ironman (B5)", () => {
-	it("remembers a fact gap on direct load but rechecks a repaired file", async () => {
+	it("remembers a fact gap found on open but rechecks a repaired file", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		const before = readFileSync(file(id));
-		const db = new DatabaseSync(file(id));
-		db.exec("DELETE FROM facts WHERE position = 0");
-		db.close();
-		const store = careers.open(id);
-		expect(() => store.load()).toThrow();
-		store.close();
+		withGap(file(id));
+		expect(await codeOf(() => careers.open(id, (store) => store.load()))).toBe(
+			"career-damaged",
+		);
 		expect(careers.list()[0]?.status).toBe("damaged");
 		writeFileSync(file(id), before);
 		expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
@@ -368,11 +407,21 @@ describe("ironman (B5)", () => {
 		expect(careers.list()[0]?.status).toBe("ok");
 	});
 
+	it("forgets that a career was damaged once its file is replaced", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		const healthy = join(root(), "healthy.sqlite");
+		copyFileSync(file(id), healthy);
+		withGap(file(id));
+		expect(await codeOf(() => careers.open(id, (store) => store.load()))).toBe(
+			"career-damaged",
+		);
+		renameSync(healthy, file(id));
+		expect(careers.list()[0]?.status).toBe("ok");
+	});
+
 	it("detects a fact gap before any attempt to open the career", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
-		const db = new DatabaseSync(file(id));
-		db.exec("DELETE FROM facts WHERE position = 0");
-		db.close();
+		withGap(file(id));
 		expect(careers.backups(id).map(({ copy }) => copy)).toEqual([
 			"month-2026-03",
 		]);
@@ -422,6 +471,90 @@ describe("ironman (B5)", () => {
 		store.close();
 		writeFileSync(file("c1"), "not a career any more");
 		expect(careers.backups("c1")).toEqual([]);
+	});
+});
+
+describe("a career another program holds is busy, not damaged (#1549)", () => {
+	it("refuses as busy the copies of an ironman career it cannot read for a lock", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		const before = readFileSync(file(id));
+		const release = lockCareer(id);
+		try {
+			expect(await codeOf(() => careers.backups(id))).toBe("career-busy");
+			expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+				"career-busy",
+			);
+			expect(await codeOf(() => careers.open(id))).toBe("career-busy");
+		} finally {
+			release();
+		}
+		expect(readFileSync(file(id)).equals(before)).toBe(true);
+		expect(existsSync(copyFile(id, "safety"))).toBe(false);
+		expect(careers.list()[0]?.status).toBe("ok");
+		expect(await codeOf(() => careers.backups(id))).toBe("ironman");
+	});
+
+	it("never replaces a career that is not ironman while another program holds it", async () => {
+		const { careers, id } = await withCopies();
+		const before = readFileSync(file(id));
+		const release = lockCareer(id);
+		try {
+			expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+				"career-busy",
+			);
+		} finally {
+			release();
+		}
+		expect(readFileSync(file(id)).equals(before)).toBe(true);
+		expect(careers.list()[0]?.status).toBe("ok");
+	});
+
+	it("refuses as busy a career locked while it is read", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		const locked = () => {
+			throw lockError();
+		};
+		expect(await codeOf(() => careers.backups(id, locked))).toBe("career-busy");
+		expect(
+			await codeOf(() => careers.restore(id, "month-2026-03", locked)),
+		).toBe("career-busy");
+		expect(existsSync(copyFile(id, "safety"))).toBe(false);
+		expect(careers.list()[0]?.status).toBe("ok");
+	});
+});
+
+describe("only damage lets an ironman career restore (#1549)", () => {
+	const bug = new TypeError("a bug in the reader");
+	const broken = () => {
+		throw bug;
+	};
+
+	it("passes on a failure of the reader, which is not damage", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		expect(() => careers.backups(id, broken)).toThrow(bug);
+		await expect(careers.restore(id, "month-2026-03", broken)).rejects.toBe(
+			bug,
+		);
+		expect(existsSync(copyFile(id, "safety"))).toBe(false);
+		expect(careers.list()[0]?.status).toBe("ok");
+	});
+
+	it("passes on a failure of the reader of an earlier schema", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		asFrozen(file(id), { ironman: true });
+		expect(await codeOf(() => careers.backups(id))).toBe("ironman");
+		expect(() => careers.backups(id, broken)).toThrow(bug);
+		expect(careers.list()[0]?.status).toBe("upgrade");
+	});
+
+	it("lists the copies of a career that is not ironman without reading it", async () => {
+		const { careers, id } = await withCopies();
+		const accept = vi.fn();
+		expect(careers.backups(id, accept).map(({ copy }) => copy)).toEqual([
+			"month-2026-03",
+			"month-2026-02",
+		]);
+		expect(accept).not.toHaveBeenCalled();
 	});
 });
 
