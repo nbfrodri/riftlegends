@@ -1424,10 +1424,13 @@ describe.each(POOLS)(
 						// on 4,000) and the mid tank (since #1398: 3.61 and 2.04) of
 						// the real-champions pool land on a step: measured on 4,000,
 						// approved by the user (12-12).
+						// The real pool's mid tank too since #1548 (3.59 pp on 1,000
+						// games): measured on 4,000, approved by the user (14-12).
 						const largeKind =
-							pool === "real-champions" &&
-							((role === "jungle" && kind === "engage") ||
-								(role === "mid" && kind === "tank"));
+							(pool === "real-champions" &&
+								role === "jungle" &&
+								kind === "engage") ||
+							(role === "mid" && kind === "tank");
 						// The jungle assassin of the real-champions pool lands 3.54 pp off
 						// since #1396 and #1467: expected to fail until #1472 (user,
 						// 11-12). Its mid tank holds again since #1397 (3.28, and 1.88
