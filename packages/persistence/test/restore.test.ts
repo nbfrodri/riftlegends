@@ -351,6 +351,23 @@ describe("restoring a copy (B4)", () => {
 });
 
 describe("ironman (B5)", () => {
+	it("remembers a fact gap on direct load but rechecks a repaired file", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		const before = readFileSync(file(id));
+		const db = new DatabaseSync(file(id));
+		db.exec("DELETE FROM facts WHERE position = 0");
+		db.close();
+		const store = careers.open(id);
+		expect(() => store.load()).toThrow();
+		store.close();
+		expect(careers.list()[0]?.status).toBe("damaged");
+		writeFileSync(file(id), before);
+		expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+			"ironman",
+		);
+		expect(careers.list()[0]?.status).toBe("ok");
+	});
+
 	it("detects a fact gap before any attempt to open the career", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		const db = new DatabaseSync(file(id));
