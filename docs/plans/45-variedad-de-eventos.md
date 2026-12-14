@@ -560,6 +560,36 @@ En el CI (tres bloques de 4.000 partidas por pool; bloques 0 / 4.000 / 8.000, po
 
 En local (semillas 0–999), las muertes antes del 14:00 bajan de 7,77 a 7,28 por partida (pro 6,71) y las peleas de dos o más muertes antes del 14:00, de 1,73 a 1,68 (pro 1,42; sigue como fallo esperado hasta #1536). Vuelven a pasar los tres fallos esperados de #1536 que dejaron los roams: la media de bajas del jungla del pool control, el mid tanque del pool real y lo que pierde el equipo del mid de poca compostura (K30). El tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 22 a 21 (usuario, 14-12).
 
+**Movilidad y alcance (E10, #1548, `SIM_VERSION` 57 → 58).** En el pro (1.703 timelines con sus picks), un laner con movilidad 7–10 muere menos por pick que uno de 0–6, y un support melee muere más en las peleas. Son razones de tasas por pick, estratificadas por rol y por el otro atributo (`timeline-mobility.ts`, publicadas en `pro-champions.json`). Aprobado por el usuario (14-12): solo lo que muestra el pro.
+
+| Comparación (pro) | Razón por pick (IC 95 %) |
+| --- | --- |
+| Movilidad 7–10 frente a 0–6, bajas de gank antes del 14:00 | 0,86 (0,79–0,93) |
+| 7–10 frente a 0–6, muertes bajo la torre propia, toda la partida | 0,87 (0,80–0,91) |
+| Support melee frente a ranged, muertes en peleas (momentos de 2 o más), toda la partida | 1,38 (1,32–1,45) |
+| 4–6 frente a 0–3 en ganks (por eso el corte en 7) | 1,01 (0,92–1,11) |
+| Movilidad en peleas; melee en los demás roles | 1,01 y 1,00: sin efecto |
+
+Diseño:
+
+- **Melee:** campo `melee` de cada campeón (alcance de ataque de Riot ≤ 250), con migración v11 de la copia del contenido de las carreras guardadas (`schema-v10.sql`).
+- **Pesos por pick:** cada efecto es un peso sobre quién muere, no una probabilidad nueva. Sobre los picks pro de cada rol el peso medio es el de antes, así que el total del rol no cambia. El jungla no cambia.
+- **Ganks:** el gank elige antes la línea con laners menos móviles (media de los dos lados) y, dentro de ella, la víctima. El calendario de hoy no cambia.
+- **Dives:** el dive elige la línea por la movilidad del defensor y, en bot, entre ADC y support. Las demás bajas bajo torre (gank, línea, cazada y pelea, que `markUnderTower` marca) salen bajo torre con la cuota pro por el peso de la movilidad de la víctima. Gank y dive no se suman sobre la misma muerte.
+- **Peleas:** el support melee pesa más al sortear quién muere, también en las respuestas a los ganks (#1535). Como el sorteo es sin repetición, con 2 o más muertos un peso mueve menos las muertes por pick. Por eso el peso de un sorteo (`fight-draw.ts`) se calcula una vez, en enteros, a partir de los momentos pro de 2 o más muertes (`trades`, `earlyTrades`) y `FIGHT_DEATHS`, para que el support melee muera 1,38 veces más por pick que el ranged. Sale 1,56 frente a 0,78 (razón 2,0). Ninguna semilla interviene.
+- **Desglose:** una baja de gank o dive de un laner de movilidad 0–6 lleva la causa «Poca movilidad», y una pelea en la que murió el support melee del perdedor, «Support melee». Las dos valen 0 puntos, como el ace: explican quién murió, no quién ganó.
+- **Flash y alcance en asedios:** sin cambio. El pro no los muestra.
+
+Medida (pool real, 4 bloques de 1.000 partidas):
+
+| K73 | Sin pesos | Con pesos (4 bloques) | Pro (IC 95 %) |
+| --- | --- | --- | --- |
+| Bajas de gank por pick, móvil frente a inmóvil | 1,03 | 0,89 / 0,90 / 0,92 / 0,87 | 0,86 (0,79–0,93) |
+| Muertes bajo la torre propia por pick, móvil frente a inmóvil | 1,05 | 0,89 / 0,88 / 0,85 / 0,82 | 0,87 (0,80–0,91) |
+| Muertes en peleas por pick, support melee frente a ranged | 1,03 | 1,40 / 1,33 / 1,45 / 1,35 | 1,38 (1,32–1,45) |
+
+Con solo el peso en la disputa de dive y el de la pelea igual a la razón pro, salían 0,95 y 1,15. La mayoría de las muertes bajo torre no son de la disputa de dive, y el sorteo sin repetición diluía el peso (decisión del usuario, 14-12, opción B).
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
@@ -636,6 +666,7 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
 | K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12) y `lane` (usuario 14-12, #1535); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
 | K72 | Bajas de gank (como K65 del pro) que son la única muerte de su momento | 54,5 % | ±10 pp | #1535 |
+| K73 | Muertes por pick según el campeón: bajas de gank y bajo la torre propia de los laners móviles (7–10) frente a los inmóviles (0–6), y muertes en peleas del support melee frente al ranged | 0,86; 0,87; 1,38 | Dentro del IC 95 % pro (0,79–0,93; 0,80–0,91; 1,32–1,45), en 4.000 partidas | #1548 |
 
 ## 8. Troceado
 
