@@ -63,7 +63,7 @@ describe("K73 · deaths by champion of one game", () => {
 			event({ kills: [kill("r-top", "b-top", ["r-jungle"])], minute: 16 }),
 			event({
 				kills: [kill("b-top", "r-top", ["b-jungle"])],
-				zone: "river-top",
+				zone: "jungle-red-top",
 			}),
 		];
 		const { mobility } = championDeathsOf(events, picks);

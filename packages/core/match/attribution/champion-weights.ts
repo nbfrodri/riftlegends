@@ -17,6 +17,9 @@ export type MobilityPlay = "gank" | "dive";
 const ONE = 10_000;
 const { mobility, melee } = pro;
 
+/** The first mobility of a mobile champion: 4-6 die as 0-3 (#1548). */
+export const MOBILE_FROM = mobility.from;
+
 /**
  * The weights of the two groups of a role, per 10,000: the reference one,
  * then the one that dies `ratio` times as often per pick, with the mean over
@@ -54,7 +57,7 @@ export function mobilityWeight(
 ): number {
 	const weights = MOBILITY[play][role];
 	if (!weights) return ONE;
-	return weights[mobile >= mobility.from ? 1 : 0];
+	return weights[mobile >= MOBILE_FROM ? 1 : 0];
 }
 
 /**
@@ -96,7 +99,7 @@ export function lowMobility(
 	victim: Role | undefined,
 ): MatchCause[] {
 	if (victim === undefined || victim === "jungle") return [];
-	return state.context[side].mobility[victim] < mobility.from
+	return state.context[side].mobility[victim] < MOBILE_FROM
 		? [{ key: "mobility", points: 0 }]
 		: [];
 }

@@ -1,0 +1,125 @@
+import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import { isGank } from "./variety-ganks";
+
+// K73 of one game (#1548): who dies by his champion, counted as the pros'
+// `pro-champions.json`. A laner's gank kills (K72's) and dive kills (K68's)
+// by mobility, within role and range; a support's deaths in moments of two
+// deaths or more (the fights, the whole game) by range, within mobility.
+
+/** Deaths 15 s or less apart are one moment, as in the pro digest (E0). */
+const MOMENT_GAP = 15;
+
+/** One player's pick: his side and role, and whether it is mobile and melee. */
+export interface ChampionPick {
+	readonly side: Side;
+	readonly role: Role;
+	readonly mobile: boolean;
+	readonly melee: boolean;
+}
+
+/** One stratum's row: its key, the group (1 the compared) and the deaths. */
+export interface StratumRow {
+	readonly key: string;
+	readonly group: 0 | 1;
+	readonly deaths: number;
+}
+
+const secondOf = (e: MatchEvent, k: MatchEvent["kills"][number]) =>
+	(e.minute - 1) * 60 + e.second + (k.fightSecond ?? 0);
+
+/** How many deaths of each player `counts` takes. */
+function deathsBy(
+	events: readonly MatchEvent[],
+	counts: (e: MatchEvent, k: MatchEvent["kills"][number]) => boolean,
+) {
+	const deaths = new Map<string, number>();
+	for (const e of events)
+		for (const k of e.kills)
+			if (counts(e, k)) deaths.set(k.victim, (deaths.get(k.victim) ?? 0) + 1);
+	return deaths;
+}
+
+/** Each player's deaths in moments of two deaths or more. */
+function fightDeaths(events: readonly MatchEvent[]) {
+	const deaths = events
+		.flatMap((e) =>
+			e.kills.map((k) => ({ second: secondOf(e, k), victim: k.victim })),
+		)
+		.sort((a, b) => a.second - b.second);
+	const found = new Map<string, number>();
+	let moment: string[] = [];
+	const close = () => {
+		if (moment.length >= 2)
+			for (const victim of moment)
+				found.set(victim, (found.get(victim) ?? 0) + 1);
+		moment = [];
+	};
+	let last = Number.NEGATIVE_INFINITY;
+	for (const { second, victim } of deaths) {
+		if (second - last > MOMENT_GAP) close();
+		moment.push(victim);
+		last = second;
+	}
+	close();
+	return found;
+}
+
+/** K73 of one game: the rows of its laners by mobility and its supports by range. */
+export function championDeathsOf(
+	events: readonly MatchEvent[],
+	picks: ReadonlyMap<string, ChampionPick>,
+) {
+	const roles = new Map([...picks].map(([id, pick]) => [id, pick.role]));
+	const sides = new Map([...picks].map(([id, pick]) => [id, pick.side]));
+	const ganked = deathsBy(events, (e, k) =>
+		isGank(e, k, secondOf(e, k), roles, sides),
+	);
+	const dived = deathsBy(
+		events,
+		(e, k) =>
+			e.tier !== undefined && sides.get(k.victim) !== (e.initiator ?? e.side),
+	);
+	const fought = fightDeaths(events);
+	const laners = [...picks].filter(([, pick]) => pick.role !== "jungle");
+	const supports = [...picks].filter(([, pick]) => pick.role === "support");
+	return {
+		mobility: laners.map(([player, { role, mobile, melee }]) => ({
+			player,
+			key: `${role}:${melee}`,
+			group: mobile ? (1 as const) : (0 as const),
+			gank: ganked.get(player) ?? 0,
+			dive: dived.get(player) ?? 0,
+		})),
+		melee: supports.map(([player, { mobile, melee }]) => ({
+			player,
+			key: String(mobile),
+			group: melee ? (1 as const) : (0 as const),
+			fight: fought.get(player) ?? 0,
+		})),
+	};
+}
+
+/**
+ * The rate ratio of the compared group's deaths per pick over the
+ * reference's, over the strata with picks of both, each weighted
+ * n1·n0 / (n1 + n0), as the pros' (`timeline-mobility.ts`); 1 without any.
+ */
+export function rateRatio(rows: readonly StratumRow[]): number {
+	const strata = new Map<string, { picks: number[]; deaths: number[] }>();
+	for (const { key, group, deaths } of rows) {
+		const stratum = strata.get(key) ?? { picks: [0, 0], deaths: [0, 0] };
+		strata.set(key, stratum);
+		stratum.picks[group] = (stratum.picks[group] ?? 0) + 1;
+		stratum.deaths[group] = (stratum.deaths[group] ?? 0) + deaths;
+	}
+	let compared = 0;
+	let reference = 0;
+	for (const { picks, deaths } of strata.values()) {
+		const [low = 0, high = 0] = picks;
+		if (low === 0 || high === 0) continue;
+		const weight = (low * high) / (low + high);
+		compared += (weight * (deaths[1] ?? 0)) / high;
+		reference += (weight * (deaths[0] ?? 0)) / low;
+	}
+	return reference > 0 ? compared / reference : 1;
+}

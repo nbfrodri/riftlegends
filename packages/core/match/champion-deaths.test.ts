@@ -75,7 +75,7 @@ describe("#1548 · the weights by mobility and range", () => {
 	it("keeps each laner role's total: over the pros' picks the weights average 10,000", () => {
 		for (const play of ["gank", "dive"] as const)
 			for (const role of LANERS) {
-				const [low, high] = pro.mobility.picks[role];
+				const [low = 0, high = 0] = pro.mobility.picks[role];
 				const mean =
 					(low * mobilityWeight(play, role, 0) +
 						high * mobilityWeight(play, role, 10)) /
@@ -95,7 +95,7 @@ describe("#1548 · the weights by mobility and range", () => {
 		expect(Math.abs((melee * 10_000) / ranged - pro.melee.fight)).toBeLessThan(
 			2,
 		);
-		const [rangedPicks, meleePicks] = pro.melee.picks;
+		const [rangedPicks = 0, meleePicks = 0] = pro.melee.picks;
 		const mean =
 			(rangedPicks * ranged + meleePicks * melee) / (rangedPicks + meleePicks);
 		expect(Math.abs(mean - 10_000)).toBeLessThan(2);
@@ -214,9 +214,9 @@ describe("#1548 · the breakdown says it", () => {
 	const games = lazy(() =>
 		Array.from({ length: 60 }, (_, seed) => {
 			const setup = matchSetup({ seed });
-			const state = createMatch(setup);
 			// Without the gank trades, fights of the pros' tables (#1535).
-			return { state, ...playMatch(setup, matchContests(NO_TRADES)) };
+			const played = playMatch(setup, matchContests(NO_TRADES));
+			return { ...played, state: createMatch(setup) };
 		}),
 	);
 	/** The side, role and champion of each player of a game. */
