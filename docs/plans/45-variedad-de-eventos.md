@@ -534,6 +534,8 @@ Medida local (semillas 0–999 por pool, `SIM_VERSION` 53 → 54):
 
 En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en el pool real, y K71, 13 tipos en la partida mediana en todos los pools. Las líneas son el tipo más repetido: entre el 93,2 y el 94,5 % de las partidas tienen el mismo número, cerca del límite del 95 %.
 
+**Roamer libre (#1539, `SIM_VERSION` 55 → 56).** En el CI, K70 baja de 1,27 / 1,28 / 1,28 a 1,23 / 1,25 / 1,24 en el pool real (banda 1,08–1,46) y K63 (real) sube de 3,11 a 3,13 (techo 3,42). Solo cambia un veredicto del informe: la P10 de participación del top del pool packaged en el bloque 4.000 (8,7 → 9,1; límite 9). El test la mide en el bloque 0 (7,7) y pasa.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
