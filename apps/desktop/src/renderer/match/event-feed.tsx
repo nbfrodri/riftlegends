@@ -9,11 +9,13 @@ import { TeamCrest } from "../draft/team-crest";
 import { CauseTags } from "./cause-tags";
 import { eventLines, panelTitle } from "./classes";
 import type { EventPlayer } from "./event-player";
-import { EventTitle } from "./event-title";
+import { EventTitle, namedKind } from "./event-title";
 import { FightKills } from "./fight-kills";
 import { takenAfter, eventSecond as when } from "./fight-phases";
 import { wording } from "./kill-line";
 import { NumbersNote } from "./numbers-note";
+import { PlayIcon } from "./play-icon";
+import { isPlayName } from "./play-marks";
 import { clockTime } from "./playback";
 import { groupQuietLanes, PlatesNote, QuietLanesRow } from "./quiet-lanes";
 import { ResourcesNote } from "./resources-note";
@@ -50,6 +52,7 @@ const EventRow = memo(function EventRow({
 		return () => entrance.complete();
 	}, [animate]);
 	const variant = wording(when(event));
+	const play = namedKind(event);
 	const causes = event.causes
 		.filter(({ points }) => points !== 0)
 		.sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
@@ -75,6 +78,7 @@ const EventRow = memo(function EventRow({
 				</p>
 				<h3 className="flex items-center gap-1.5 font-bold text-[16px]">
 					{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
+					{isPlayName(play) && <PlayIcon kind={play} />}
 					<EventTitle event={event} />
 				</h3>
 				{event.steal && (

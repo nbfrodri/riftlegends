@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type DisplaySettings,
@@ -25,9 +25,13 @@ import { revealWindow } from "./window";
 export const settingsFile = (userData: string) =>
 	join(userData, "settings.json");
 
-/** The saved settings; a missing, damaged or foreign file gives the defaults (D4). */
+// Leave room for growth beyond a few KiB while keeping startup reads small.
+const MAX_SETTINGS_BYTES = 64 * 1024;
+
+/** Missing, oversized, damaged or foreign files give the defaults (D4). */
 export function loadSettings(file: string): MainSettings {
 	try {
+		if (statSync(file).size > MAX_SETTINGS_BYTES) return defaultMainSettings;
 		const parsed = mainSettingsSchema.safeParse(
 			JSON.parse(readFileSync(file, "utf8")),
 		);

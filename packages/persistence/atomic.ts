@@ -60,7 +60,7 @@ const JOURNALS = ["-wal", "-shm", "-journal"] as const;
 const TEMPORARY = /^\.(.+)\.[0-9a-f]{16}\.tmp(?:-wal|-shm|-journal)?$/;
 
 /** Creates an empty file with a new name next to `target`, or throws. */
-const claimTemporary = (target: string) => {
+export const claimTemporary = (target: string) => {
 	const name = `.${basename(target)}.${randomBytes(8).toString("hex")}.tmp`;
 	const path = join(dirname(target), name);
 	// `wx`: a file already there is never taken over.
