@@ -151,6 +151,25 @@ describe("career.load through the library (L6)", () => {
 
 	// #966: a state the core cannot read is a damaged career, not a crash.
 	it.each([
+		["a gap in earlier facts", "DELETE FROM facts WHERE position = 1"],
+		["a negative last_expected", "UPDATE state SET last_expected = -1"],
+		[
+			"last_expected beyond the state",
+			"UPDATE state SET last_expected = position + 1",
+		],
+		[
+			"a gap with the same fact count",
+			"UPDATE facts SET position = (SELECT position FROM state) WHERE position = 1",
+		],
+		[
+			"a text fact position",
+			"UPDATE facts SET fact = json_set(fact, '$.position', CAST(position AS TEXT)) WHERE position = (SELECT last_expected FROM state)",
+		],
+		["a state ahead of its facts", "UPDATE state SET position = position + 1"],
+		[
+			"a mismatched fact position",
+			"UPDATE facts SET fact = json_set(fact, '$.position', position + 1) WHERE position = (SELECT last_expected FROM state)",
+		],
 		[
 			"a state without objectives",
 			"UPDATE state SET state = json_remove(state, '$.objectives')",
@@ -166,6 +185,10 @@ describe("career.load through the library (L6)", () => {
 		[
 			"a content copy with a player without attributes",
 			"UPDATE content SET json = json_remove(json, '$.match.players[0].attributes')",
+		],
+		[
+			"malformed JSON in a loaded fact",
+			"UPDATE facts SET fact = '{' WHERE position = (SELECT last_expected FROM state)",
 		],
 		[
 			"a last command whose facts are not facts",
@@ -288,6 +311,53 @@ const copyCareer = (id: string, copy: string) => {
 };
 
 describe("the copies of a career through the host (B4)", () => {
+	it.each([
+		["state", "UPDATE state SET state = '{}'", "unknown-backup"],
+		["series", "UPDATE series SET record = '{}'", "unknown-backup"],
+		[
+			"earlier fact",
+			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",
+			"unknown-backup",
+		],
+		[
+			"newer schema",
+			"UPDATE meta SET schema_version = 1000000",
+			"career-too-new",
+		],
+		[
+			"newer rules",
+			"UPDATE state SET state = json_set(state, '$.versions.sim', 1000000)",
+			"career-too-new",
+		],
+	])(
+		"keeps the career and safety when restoring invalid %s",
+		async (_, sql, code) => {
+			const { core, game, id } = newCareer();
+			playFirstDay(game);
+			core.close();
+			const copy = "month-2026-01";
+			copyCareer(id, copy);
+			const db = new DatabaseSync(join(backupsOf(id), `${copy}.sqlite`));
+			db.exec(sql);
+			db.close();
+			const safety = join(backupsOf(id), "safety.sqlite");
+			const previous = newCareer();
+			previous.core.close();
+			copyFileSync(fileOf(previous.id), safety);
+			const saved = readFileSync(safety);
+			const before = readFileSync(fileOf(id));
+
+			expect(
+				await client(host()).library({ action: "restore", id, copy }),
+			).toEqual({
+				ok: false,
+				error: { code, params: {} },
+			});
+			expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+			expect(readFileSync(safety).equals(saved)).toBe(true);
+		},
+	);
+
 	it("lists the copies a career may restore, with their game date", async () => {
 		const { core, id } = newCareer();
 		core.close();
