@@ -239,6 +239,18 @@ describe("V19 · what drives a roam", () => {
 		);
 		for (const key of ["roaming", "lanePressure", "anticipation"])
 			expect(keys).toContain(key);
+		// The first kill left red a player down: blue roams in numbers.
+		const state = early();
+		const down = {
+			...state.red.players.top,
+			diedAt: gameSecond(8, 20),
+			respawnAt: gameSecond(8, 50),
+		};
+		const short = early({
+			red: { ...state.red, players: { ...state.red.players, top: down } },
+		});
+		const numbers = roamOdds(short, "blue", "mid", gameSecond(8, 30)).causes;
+		expect(numbers.find((c) => c.key === "numbers")?.points).toBeGreaterThan(0);
 	});
 });
 
