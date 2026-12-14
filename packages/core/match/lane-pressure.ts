@@ -2,7 +2,7 @@ import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import { max } from "../math";
 import { idiv, roundHalfEven } from "../math/int";
 import { LANES, type Lane } from "./map-state";
-import { aliveRoles } from "./player-state";
+import { aliveRoles, gameSecond } from "./player-state";
 import type { Weights } from "./presence";
 import { weightsOf } from "./presence";
 import type { Contest } from "./profile";
@@ -15,6 +15,15 @@ import type { MatchState } from "./state";
 export type LanePriority = Readonly<Record<Lane, Side | null>>;
 
 export const NO_PRIORITY: LanePriority = { top: null, mid: null, bot: null };
+
+/**
+ * Second of the game of the last event in each lane, of any kind: its laners
+ * were in it. A roamer seen in his lane since he left it does not roam
+ * (plan 45, E6, #1539).
+ */
+export type LaneSeen = Readonly<Record<Lane, number>>;
+
+export const NEVER_SEEN: LaneSeen = { top: 0, mid: 0, bot: 0 };
 
 /**
  * Gold of a won lane contest at a pressure of 50, apart from its kill: plates,
@@ -58,6 +67,17 @@ export function markPriority(
 ): LanePriority {
 	const lane = event.kind === "lane" ? LANE_OF_ZONE[event.zone] : undefined;
 	return lane ? { ...priority, [lane]: event.side } : priority;
+}
+
+/** When each lane was last seen after `event`. */
+export function markLaneSeen(
+	seen: LaneSeen,
+	event: Pick<MatchEvent, "zone" | "minute" | "second">,
+): LaneSeen {
+	const lane = LANE_OF_ZONE[event.zone];
+	return lane
+		? { ...seen, [lane]: gameSecond(event.minute, event.second) }
+		: seen;
 }
 
 /**

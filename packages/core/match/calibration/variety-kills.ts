@@ -1,4 +1,6 @@
 import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import { LANES } from "../map-state";
+import { ROAMERS } from "../roamers";
 
 // K68 to K70 of one game (plan 45, E4 to E6, #1398 to #1400), counted on the
 // kills as the pros count them.
@@ -62,12 +64,10 @@ export function invadesOf(
 	return { deathsBefore2, ownJungleKills };
 }
 
-/** The roles that roam into each lane zone: the mid to top and bot, the support to top and mid (E6). */
-const ROAMING: Readonly<Record<string, readonly Role[]>> = {
-	"lane-top": ["mid", "support"],
-	"lane-mid": ["support"],
-	"lane-bot": ["mid"],
-};
+/** The roles that roam into each lane zone (E6). */
+const ROAMING: Readonly<Record<string, readonly Role[]>> = Object.fromEntries(
+	LANES.map((lane) => [`lane-${lane}`, ROAMERS[lane]]),
+);
 
 /**
  * K70 of one game (E6, user 13-12): the kills before 14:00 in a lane with the
