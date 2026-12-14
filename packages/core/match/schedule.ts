@@ -1,9 +1,10 @@
 import type { Side } from "@rift-legends/contracts";
 import { idiv } from "../math/int";
-import { int, pick } from "../rng/helpers";
+import { int, weighted } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { laneMobility } from "./attribution/champion-weights";
 import { roll } from "./contests/contest";
 import { LANES, type Lane } from "./map-state";
 import { gameSecond } from "./player-state";
@@ -102,12 +103,36 @@ function gankChance(state: MatchState) {
 	return chance > 10_000 ? 10_000 : chance;
 }
 
+/** The laners of each lane, of both sides. */
+const LANERS = {
+	top: ["top"],
+	mid: ["mid"],
+	bot: ["bot", "support"],
+} as const;
+
+/**
+ * Weight of each lane to be ganked: the mean weight of both sides' laners in
+ * it by their champions' mobility, as the pros' gank deaths per pick (#1548).
+ * Only what the teams bring, never what happened.
+ */
+const gankWeights = (state: MatchState) =>
+	GANK_LANES.map((lane) =>
+		laneMobility(
+			state,
+			"gank",
+			(["blue", "red"] as const).flatMap((side) =>
+				LANERS[lane].map((role) => [side, role] as const),
+			),
+		),
+	);
+
 /** The lane ganked in the current minute, or null for none. */
 export function gankLane(state: MatchState): Lane | null {
 	const { minute } = state;
 	if (minute < 3 || minute > 14) return null;
 	const rng = stream(state, minute, CONTEST_IDS.gankSchedule);
-	return roll(rng, gankChance(state)) ? pick(rng, GANK_LANES) : null;
+	if (!roll(rng, gankChance(state))) return null;
+	return GANK_LANES[weighted(rng, gankWeights(state))] ?? null;
 }
 
 /** Whether the grubs are contested in the current minute, if they are up. */

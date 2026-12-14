@@ -3,6 +3,7 @@ import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
+import { lowMobility } from "../attribution/champion-weights";
 import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { laneGold } from "../lane-pressure";
@@ -12,7 +13,7 @@ import { presenceOf, upAt, weightsOf } from "../presence";
 import { type Calendar, VARIABLE } from "../schedule";
 import { type MatchState, other } from "../state";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
-import { edge, outcome } from "./edge";
+import { edge, marked, outcome } from "./edge";
 
 type Lane = "top" | "mid" | "bot";
 
@@ -156,8 +157,9 @@ const gank = (calendar: Calendar): Contest => ({
 		const slot = { contest: CONTEST_IDS.gank, event: 0, kill: 0 };
 		// A gank needs the winner's jungler and, of the loser, a laner of the
 		// lane or the jungler up: either may die (#1227).
+		const loser = other(winner);
 		const victim = mine.includes("jungle")
-			? gankVictim(state, lane, slot, aliveRoles(state, other(winner), at))
+			? gankVictim(state, loser, lane, slot, aliveRoles(state, loser, at))
 			: undefined;
 		const kills =
 			victim === undefined
@@ -180,7 +182,7 @@ const gank = (calendar: Calendar): Contest => ({
 				second,
 				kills,
 				gold: gold(state, winner, kills, true),
-				...outcome(result, winner),
+				...marked(outcome(result, winner), lowMobility(state, loser, victim)),
 			},
 		];
 	},

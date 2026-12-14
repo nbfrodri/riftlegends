@@ -10,8 +10,8 @@ import {
 } from "./attribution/champion-weights";
 import { diveVictim, fightVictims, gankVictim } from "./attribution/victim";
 import { matchSetup } from "./fixtures/setup";
-import { MATCH_CONTESTS, playMatch } from "./loop";
-import { gankLane } from "./schedule";
+import { matchContests, playMatch } from "./loop";
+import { gankLane, VARIABLE } from "./schedule";
 import { createMatch, type MatchState } from "./state";
 
 // #1548 (user, 14-12): a laner of mobility 7-10 dies ×0.86 as often as one
@@ -20,6 +20,7 @@ import { createMatch, type MatchState } from "./state";
 // keeping each role's total over the pros' picks; each marks its event.
 
 const LANERS = ["top", "mid", "bot", "support"] as const;
+const NO_TRADES = { ...VARIABLE, gankTrades: false };
 const DRAWS = 20_000;
 const base = lazy(() => ({ ...createMatch(matchSetup()), minute: 8 }));
 
@@ -214,7 +215,8 @@ describe("#1548 · the breakdown says it", () => {
 		Array.from({ length: 60 }, (_, seed) => {
 			const setup = matchSetup({ seed });
 			const state = createMatch(setup);
-			return { state, ...playMatch(setup, MATCH_CONTESTS) };
+			// Without the gank trades, fights of the pros' tables (#1535).
+			return { state, ...playMatch(setup, matchContests(NO_TRADES)) };
 		}),
 	);
 	/** The side, role and champion of each player of a game. */
@@ -241,7 +243,9 @@ describe("#1548 · the breakdown says it", () => {
 			const players = playersOf(state);
 			for (const e of events) {
 				if (e.kind !== "gank" && e.kind !== "dive") continue;
-				const first = e.kills[0];
+				// A dive the defender denies kills the diver, not the dived.
+				const first =
+					e.side === (e.initiator ?? e.side) ? e.kills[0] : undefined;
 				const victim = first ? players.get(first.victim) : undefined;
 				const low =
 					victim !== undefined &&

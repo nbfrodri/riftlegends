@@ -1,16 +1,17 @@
 import type { Role, Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import { idiv } from "../../math/int";
-import { pick } from "../../rng/helpers";
+import { weighted } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
-import { laneVictim } from "../attribution/victim";
+import { laneMobility, lowMobility } from "../attribution/champion-weights";
+import { diveVictim } from "../attribution/victim";
 import { LANES, type Lane } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
 import { type MatchState, other } from "../state";
 import { type Contest, roll } from "./contest";
-import { type Edge, edge, MID_GAME, outcome } from "./edge";
+import { type Edge, edge, MID_GAME, marked, outcome } from "./edge";
 import { kill } from "./lane";
 
 // Dives of plan 45, E4 (#1398): from 2:00 a side goes under a standing outer
@@ -109,6 +110,29 @@ function targets(state: MatchState, defender: Side, at: number) {
 	);
 }
 
+/**
+ * Weight of each lane of `open` to be dived: the mean weight of the
+ * defender's laners up in it by their mobility, as the pros' deaths under
+ * their tower per pick (#1548).
+ */
+const diveWeights = (
+	state: MatchState,
+	defender: Side,
+	open: readonly Lane[],
+	at: number,
+) => {
+	const up = aliveRoles(state, defender, at);
+	return open.map((lane) =>
+		laneMobility(
+			state,
+			"dive",
+			LANERS[lane]
+				.filter((role) => up.includes(role))
+				.map((role) => [defender, role] as const),
+		),
+	);
+};
+
 export const DIVE_CONTEST: Contest = {
 	id: CONTEST_IDS.dive,
 	due: (state) => state.minute >= FIRST_MINUTE,
@@ -124,10 +148,13 @@ export const DIVE_CONTEST: Contest = {
 		const divers = diversOf(state, attacker, at);
 		// A dive needs a defender's tower and laner up, and someone to dive.
 		if (open.length === 0 || divers.length === 0) return [];
-		const lane = pick(rng, open);
+		const lane = open[
+			weighted(rng, diveWeights(state, defender, open, at))
+		] as Lane;
 		const slot = { contest: CONTEST_IDS.dive, event: 0, kill: 0 };
-		const victim = laneVictim(
+		const victim = diveVictim(
 			state,
+			defender,
 			lane,
 			slot,
 			aliveRoles(state, defender, at),
@@ -202,7 +229,10 @@ export const DIVE_CONTEST: Contest = {
 					...(dies && !won ? [kill(state, defender, victim, diver, [])] : []),
 				],
 				gold,
-				...outcome(result, winner),
+				...marked(
+					outcome(result, winner),
+					won ? lowMobility(state, defender, victim) : [],
+				),
 			},
 		];
 	},

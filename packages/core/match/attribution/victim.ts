@@ -1,4 +1,4 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
@@ -6,6 +6,7 @@ import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
 import type { KillSlot } from "./attribute";
+import { meleeWeight, mobilityWeight } from "./champion-weights";
 
 /**
  * Weight of the ADC and the support to die in the bot lane: their pro deaths
@@ -105,12 +106,14 @@ export function laneVictim(
 }
 
 /**
- * Who of the side that lost a gank dies in it, among the `alive`: a laner of
+ * Who of `side`, which lost a gank, dies in it, among the `alive`: a laner of
  * the ganked lane or the jungler, by their pro deaths in early skirmishes
- * (`GANK_DEATHS`). None when none of them is up.
+ * (`GANK_DEATHS`) and the laners' mobility (#1548). None when none of them is
+ * up.
  */
 export function gankVictim(
 	state: MatchState,
+	side: Side,
 	lane: Lane,
 	slot: KillSlot,
 	alive: readonly Role[],
@@ -119,10 +122,44 @@ export function gankVictim(
 		alive.includes(role),
 	);
 	if (roles.length < 2) return roles[0];
+	const { mobility } = state.context[side];
 	return roles[
 		weighted(
 			victimRng(state, slot),
-			roles.map((role) => GANK_DEATHS[role]),
+			roles.map(
+				(role) =>
+					GANK_DEATHS[role] * mobilityWeight("gank", role, mobility[role]),
+			),
+		)
+	];
+}
+
+/**
+ * Who of `side` dies in a dive of `lane` the attacker won, among the
+ * `alive`: the laner in top and mid; in the bot lane the ADC or the support,
+ * by their pro deaths and their mobility (#1548). None when nobody of that
+ * lane is up.
+ */
+export function diveVictim(
+	state: MatchState,
+	side: Side,
+	lane: Lane,
+	slot: KillSlot,
+	alive: readonly Role[],
+): Role | undefined {
+	if (lane !== "bot") return alive.includes(lane) ? lane : undefined;
+	const roles = (["bot", "support"] as const).filter((role) =>
+		alive.includes(role),
+	);
+	if (roles.length < 2) return roles[0];
+	const { mobility } = state.context[side];
+	return roles[
+		weighted(
+			victimRng(state, slot),
+			roles.map(
+				(role) =>
+					BOT_LANE_DEATHS[role] * mobilityWeight("dive", role, mobility[role]),
+			),
 		)
 	];
 }
@@ -147,12 +184,14 @@ export function huntVictim(
 }
 
 /**
- * Who of the side that lost a fight dies in it: `count` different roles among
- * the `alive` (all of them when fewer are up), one after another by their pro
- * deaths from 14:00 (`FIGHT_DEATHS`).
+ * Who of `side`, in a fight, dies in it: `count` different roles among the
+ * `alive` (all of them when fewer are up), one after another by their pro
+ * deaths from 14:00 (`FIGHT_DEATHS`) and whether the support is melee
+ * (#1548).
  */
 export function fightVictims(
 	state: MatchState,
+	side: Side,
 	slot: KillSlot,
 	alive: readonly Role[],
 	count: number,
@@ -161,10 +200,11 @@ export function fightVictims(
 	const victims: Role[] = [];
 	if (count <= 0 || left.length === 0) return victims;
 	const rng = victimRng(state, slot);
+	const { melee } = state.context[side];
 	while (victims.length < count && left.length > 0) {
 		const index = weighted(
 			rng,
-			left.map((role) => FIGHT_DEATHS[role]),
+			left.map((role) => FIGHT_DEATHS[role] * meleeWeight(role, melee[role])),
 		);
 		victims.push(left[index] as Role);
 		left.splice(index, 1);
