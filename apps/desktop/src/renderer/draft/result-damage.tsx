@@ -12,7 +12,7 @@ import {
 } from "./session";
 
 const COLUMNS =
-	"grid grid-cols-[1.1rem_1.5rem_minmax(0,14rem)_3.8rem_minmax(0,1fr)_3.8rem_3.4rem] items-center gap-x-2";
+	"grid grid-cols-[1.1rem_1.5rem_minmax(0,14rem)_3.8rem_minmax(0,1fr)_3.8rem_3.4rem] items-center gap-x-3";
 
 /**
  * Damage to champions (#1080): a group per team, each under its logo and name
@@ -48,7 +48,7 @@ export function DamageBars({
 							key={`head-${side}`}
 							role="presentation"
 							data-team-head
-							className={`${COLUMNS} border-line border-b pb-0.5 text-[0.85em] ${group === 1 ? "mt-3 short:mt-1" : ""}`}
+							className={`${COLUMNS} border-line border-b pb-0.5 text-[0.85em] ${group === 1 ? "mt-4 short:mt-2" : "mt-2 short:mt-1"}`}
 						>
 							<span
 								className={`col-span-3 flex min-w-0 items-center gap-2 text-[1.1em] font-semibold ${color}`}
