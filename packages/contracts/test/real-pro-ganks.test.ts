@@ -9,16 +9,13 @@ const gankTrades = {
 		[12, 11, 8, 1, 0, 0],
 		[5, 1, 1, 0, 0, 0],
 	],
-	victims: [
-		[10, 40, 12, 15, 20],
-		[15, 90, 30, 30, 37],
-		[30, 173, 42, 149, 200],
-	],
-	gankers: [
-		[60, 70, 25, 30, 34],
-		[40, 75, 72, 32, 40],
-		[43, 120, 30, 100, 150],
-	],
+	// By the gank's lane, then the role of its first victim (user, 14-12).
+	victims: [0, 1, 2].map((lane) =>
+		[0, 1, 2, 3, 4].map((first) => [lane, first, 3, 4, 5]),
+	),
+	gankers: [0, 1, 2].map((lane) =>
+		[0, 1, 2, 3, 4].map((first) => [first, lane, 2, 1, 0]),
+	),
 	zones: [495, 191, 19, 40, 66],
 };
 
@@ -64,7 +61,7 @@ describe("realProGanksSchema", () => {
 			}),
 		).toThrow();
 	});
-	it("keeps the roles of the other deaths in one row per gank lane: top, mid and bot (user, 14-12)", () => {
+	it("keeps the roles of the other deaths by gank lane (top, mid and bot) and by role of the gank's first victim (user, 14-12)", () => {
 		for (const table of ["victims", "gankers"] as const) {
 			expect(() =>
 				realProGanksSchema.parse({
@@ -76,6 +73,15 @@ describe("realProGanksSchema", () => {
 				realProGanksSchema.parse({
 					...file,
 					gankTrades: { ...gankTrades, [table]: [12, 81, 20, 97, 110] },
+				}),
+			).toThrow();
+			expect(() =>
+				realProGanksSchema.parse({
+					...file,
+					gankTrades: {
+						...gankTrades,
+						[table]: gankTrades[table].map((byFirst) => byFirst[0]),
+					},
 				}),
 			).toThrow();
 		}

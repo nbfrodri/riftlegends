@@ -1,5 +1,6 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import ganks from "../content/real/pro-ganks.json";
 import plays from "../content/real/pro-plays.json";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
@@ -15,7 +16,7 @@ import { TODAY, VARIABLE } from "./schedule";
 import { createMatch, type MatchState } from "./state";
 
 // The trades of the ganks (#1535): a gank kill brings the pros' moment
-// around it (`pro-plays.json`, `gankTrades`): a second kill, the other side
+// around it (`pro-ganks.json`, `gankTrades`): a second kill, the other side
 // answering, or both, as a fight in the lane right after. The gank's own
 // event does not change (K65, #1227). The early fights leave those moments
 // to the ganks.
@@ -151,7 +152,7 @@ describe("a gank's moment (#1535)", () => {
 	it("each death of a trade falls where the pros' do: its lane, a pit (the river too, the map has none) or either jungle", () => {
 		const places = [0, 0, 0, 0];
 		for (const events of traded) {
-			const [gank, ...trade] = events;
+			const trade = events.slice(1);
 			for (const e of trade)
 				for (const k of e.kills) {
 					const own = `jungle-${sides.get(k.victim)}-`;
@@ -166,7 +167,7 @@ describe("a gank's moment (#1535)", () => {
 				}
 		}
 		const [lane = 0, river = 0, pit = 0, ownJungle = 0, enemy = 0] =
-			plays.gankTrades.zones;
+			ganks.gankTrades.zones;
 		const pro = [lane, river + pit, ownJungle, enemy];
 		const proAll = pro.reduce((a, b) => a + b, 0);
 		const all = places.reduce((a, b) => a + b, 0);
@@ -277,8 +278,8 @@ describe("a gank's moment (#1535)", () => {
 	});
 
 	it("as many gank moments have more deaths as with the pros' moments without a roam kill, with full teams up", () => {
-		const [[lone = 0] = []] = plays.gankTrades.score;
-		const moments = plays.gankTrades.score.flat().reduce((a, b) => a + b, 0);
+		const [[lone = 0] = []] = ganks.gankTrades.score;
+		const moments = ganks.gankTrades.score.flat().reduce((a, b) => a + b, 0);
 		const pro = 1 - lone / moments;
 		const killed = traded.filter(tradable);
 		const more = killed.filter((events) => events.length > 1).length;
@@ -291,43 +292,48 @@ describe("a gank's moment (#1535)", () => {
 		);
 	});
 
-	it("the deaths of each side follow the pros' roles in those moments, by the gank's lane (user, 14-12)", () => {
+	it("the deaths of each side follow the pros' roles in those moments, by the gank's lane and its first victim's role (user, 14-12)", () => {
 		const lanes = ["lane-top", "lane-mid", "lane-bot"];
-		const counts = lanes.map(() => ({
-			victims: ROLES.map(() => 0),
-			gankers: ROLES.map(() => 0),
-		}));
+		const counts = lanes.map(() =>
+			ROLES.map(() => ({
+				victims: ROLES.map(() => 0),
+				gankers: ROLES.map(() => 0),
+			})),
+		);
 		for (const [gank, ...trade] of traded) {
-			const row = counts[lanes.indexOf(gank?.zone ?? "")];
+			const first = roles.get(gank?.kills[0]?.victim ?? "") as Role;
+			const cell =
+				counts[lanes.indexOf(gank?.zone ?? "")]?.[ROLES.indexOf(first)];
 			// The pros' gank kills never take a jungler (K65): their tables
 			// count only those moments.
-			const jungler = gank?.kills.some((k) => roles.get(k.victim) === "jungle");
-			if (!gank || !row || jungler) continue;
+			if (!gank || !cell || first === "jungle") continue;
 			for (const k of trade.flatMap((e) => e.kills)) {
 				const table = sides.get(k.victim) === gank.side ? "gankers" : "victims";
 				const i = ROLES.indexOf(roles.get(k.victim) as Role);
-				row[table][i] = (row[table][i] ?? 0) + 1;
+				cell[table][i] = (cell[table][i] ?? 0) + 1;
 			}
 		}
 		let checked = 0;
-		counts.forEach((row, lane) => {
-			for (const table of ["victims", "gankers"] as const) {
-				const pro = plays.gankTrades[table][lane] ?? [];
-				const proAll = pro.reduce((a, b) => a + b, 0);
-				const all = row[table].reduce((a, b) => a + b, 0);
-				if (all < 100) continue;
-				checked++;
-				ROLES.forEach((role, i) => {
-					const share = (pro[i] ?? 0) / proAll;
-					const mine = (row[table][i] ?? 0) / all;
-					// Within four standard errors of the sample.
-					expect(
-						(mine - share) ** 2,
-						`${lanes[lane]} ${table} ${role}: ${mine} against ${share}`,
-					).toBeLessThanOrEqual((16 * share * (1 - share)) / all);
-				});
-			}
-		});
+		counts.forEach((byFirst, lane) =>
+			byFirst.forEach((cell, first) => {
+				for (const table of ["victims", "gankers"] as const) {
+					const pro = ganks.gankTrades[table][lane]?.[first] ?? [];
+					const proAll = pro.reduce((a, b) => a + b, 0);
+					const all = cell[table].reduce((a, b) => a + b, 0);
+					if (all < 100) continue;
+					checked++;
+					ROLES.forEach((role, i) => {
+						const share = (pro[i] ?? 0) / proAll;
+						const mine = (cell[table][i] ?? 0) / all;
+						// Within four standard errors of the sample.
+						expect(
+							(mine - share) ** 2,
+							`${lanes[lane]} after ${ROLES[first]} ${table} ${role}: ${mine} against ${share}`,
+						).toBeLessThanOrEqual((16 * share * (1 - share)) / all);
+					});
+				}
+			}),
+		);
 		expect(checked).toBeGreaterThanOrEqual(2);
 	});
 
