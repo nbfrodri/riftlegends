@@ -326,3 +326,68 @@ test("#1310: with an elemental soul the map shows its rift, the base one without
 		).toBe("rift-asset://cdragon/map/summoners-rift.png"),
 	);
 });
+
+test("all ten respawn times fit the map without covering each other or structures (#1561)", async () => {
+	const down = teamMap(
+		{
+			...intact,
+			towers: { top: 3, mid: 3, bot: 3 },
+			inhibitors: { top: 120, mid: 120, bot: 120 },
+			nexusTowers: 2,
+			nexusRespawns: [120, 120],
+		},
+		0,
+	);
+	const { container } = await renderMap({ blue: down, red: down });
+	const marks = container.querySelectorAll<HTMLElement>("[data-down]");
+	expect(marks).toHaveLength(30);
+	// Electron at 1280×720 and 1366×768: 12px map font, 34.17×12.75px
+	// tabular clocks. Round the boxes outwards since jsdom has no layout.
+	for (const size of [402, 442]) {
+		const center = (element: HTMLElement) => {
+			const at = placed(element);
+			if (!at) throw new Error("Missing map position");
+			return {
+				x: (Number.parseFloat(at.left) * size) / 100,
+				y: (Number.parseFloat(at.top) * size) / 100,
+			};
+		};
+		const icons = Array.from(marks, (mark) => {
+			const size = mark
+				.querySelector("svg")
+				?.getAttribute("class")
+				?.match(/size-\[([\d.]+)em\]/);
+			if (!size?.[1]) throw new Error("Missing structure size");
+			const radius = (Number(size[1]) * 12) / 2;
+			return { ...center(mark), w: radius, h: radius };
+		});
+		const timers = Array.from(
+			container.querySelectorAll<HTMLElement>("[data-at] small"),
+			(timer) => {
+				const { x, y } = center(timer);
+				const box = { x, y, w: 17.5, h: 6.5 };
+				// The anchor icon is 1.2em wide. The gap is 4px horizontally, 3px vertically.
+				const dx = 7.2 + 4 + box.w;
+				const dy = 7.2 + 3 + box.h;
+				if (timer.className.includes("right-[calc"))
+					return { ...box, x: x - dx };
+				if (timer.className.includes("left-[calc"))
+					return { ...box, x: x + dx };
+				if (timer.className.includes("bottom-[calc"))
+					return { ...box, y: y - dy };
+				if (timer.className.includes("top-[calc")) return { ...box, y: y + dy };
+				throw new Error("Unknown clock placement");
+			},
+		);
+		expect(timers).toHaveLength(10);
+		for (const [i, a] of timers.entries()) {
+			const overlaps = (b: typeof a) =>
+				Math.abs(a.x - b.x) < a.w + b.w && Math.abs(a.y - b.y) < a.h + b.h;
+			expect(timers.slice(i + 1).filter(overlaps)).toEqual([]);
+			expect(icons.filter(overlaps)).toEqual([]);
+			expect(
+				Math.min(a.x - a.w, a.y - a.h, size - a.x - a.w, size - a.y - a.h),
+			).toBeGreaterThanOrEqual(0);
+		}
+	}
+});
