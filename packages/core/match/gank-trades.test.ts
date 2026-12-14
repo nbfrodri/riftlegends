@@ -88,6 +88,15 @@ const tradable = (events: readonly ContestEvent[]) =>
 	events[0].kills.length > 0 &&
 	!events[0].kills.some((k) => roamKill(events[0]?.zone ?? "", k));
 
+/** The half of the map of a zone: top (top lane, baron's pit) or bot; none for mid. */
+function halfOf(zone: string) {
+	if (zone === "lane-top" || zone === "baron-pit" || zone.endsWith("-top"))
+		return "top";
+	if (zone === "lane-bot" || zone === "dragon-pit" || zone.endsWith("-bot"))
+		return "bot";
+	return undefined;
+}
+
 describe("a gank's moment (#1535)", () => {
 	it("the gank's own event is the same; the trade only adds a fight after it", () => {
 		expect(
@@ -98,17 +107,55 @@ describe("a gank's moment (#1535)", () => {
 				expect(e.kind).toBe("fight");
 	});
 
-	it("a trade follows only a gank with a kill, in its lane, from its kill on and within the minute", () => {
+	it("a trade follows only a gank with a kill, in its half of the map, from its kill on and within the minute", () => {
 		for (const events of traded) {
-			const [gank, trade] = events;
-			if (!trade) continue;
+			const [gank, ...trade] = events;
+			if (trade.length === 0) continue;
 			expect(gank?.kills.length).toBe(1);
-			expect(trade.zone).toBe(gank?.zone);
-			expect(trade.second).toBeGreaterThan(gank?.second ?? 60);
-			for (const k of trade.kills) {
-				expect(trade.second + (k.fightSecond ?? 0)).toBeLessThan(60);
+			const half = halfOf(gank?.zone ?? "");
+			for (const e of trade) {
+				expect(e.kind).toBe("fight");
+				if (half) expect(halfOf(e.zone) ?? half, e.zone).toBe(half);
+				expect(e.second).toBeGreaterThan(gank?.second ?? 60);
+				for (const k of e.kills)
+					expect(e.second + (k.fightSecond ?? 0)).toBeLessThan(60);
 			}
 		}
+	});
+
+	it("each death of a trade falls where the pros' do: its lane, a pit (the river too, the map has none) or either jungle", () => {
+		const places = [0, 0, 0, 0];
+		for (const events of traded) {
+			const [gank, ...trade] = events;
+			for (const e of trade)
+				for (const k of e.kills) {
+					const own = `jungle-${sides.get(k.victim)}-`;
+					const place =
+						e.zone === gank?.zone
+							? 0
+							: e.zone.endsWith("-pit")
+								? 1
+								: e.zone.startsWith(own)
+									? 2
+									: 3;
+					places[place] = (places[place] ?? 0) + 1;
+				}
+		}
+		const [lane = 0, river = 0, pit = 0, ownJungle = 0, enemy = 0] =
+			plays.gankTrades.zones;
+		const pro = [lane, river + pit, ownJungle, enemy];
+		const proAll = pro.reduce((a, b) => a + b, 0);
+		const all = places.reduce((a, b) => a + b, 0);
+		expect(all).toBeGreaterThan(SEEDS / 10);
+		pro.forEach((count, i) => {
+			const share = count / proAll;
+			const mine = (places[i] ?? 0) / all;
+			// Within four standard errors of the sample.
+			expect(
+				(mine - share) ** 2,
+				`place ${i}: ${mine} against ${share}`,
+			).toBeLessThan((16 * share * (1 - share)) / all);
+		});
 	});
 
 	it("nobody dies twice, and nobody kills or assists after falling", () => {
@@ -185,7 +232,7 @@ describe("a gank's moment (#1535)", () => {
 			),
 		);
 		for (const events of traded)
-			for (const k of events[1]?.kills ?? []) {
+			for (const k of events.slice(1).flatMap((e) => e.kills)) {
 				const role = roleOf.get(k.victim) as Role;
 				victims.set(role, (victims.get(role) ?? 0) + 1);
 			}
