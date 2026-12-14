@@ -59,6 +59,35 @@ const sides = (() => {
 	);
 })();
 
+/** Role of each player of the fixture. */
+const roles = (() => {
+	const state = early();
+	return new Map<string, Role>(
+		(["blue", "red"] as const).flatMap((side) =>
+			ROLES.map((role) => [state.context[side].players[role], role] as const),
+		),
+	);
+})();
+
+/**
+ * Whether a kill in `zone` is a roam kill as the pros count it (K70): its
+ * killer's mid away in top or bot, or support away in top or mid, as killer
+ * or assistant.
+ */
+function roamKill(zone: string, k: ContestEvent["kills"][number]) {
+	const away = (role: Role) =>
+		role === "mid"
+			? zone === "lane-top" || zone === "lane-bot"
+			: role === "support" && (zone === "lane-top" || zone === "lane-mid");
+	return [k.killer, ...k.assists].some((id) => away(roles.get(id) as Role));
+}
+
+/** The ganks with a kill whose moment has no roam kill: those a trade can follow. */
+const tradable = (events: readonly ContestEvent[]) =>
+	events[0] !== undefined &&
+	events[0].kills.length > 0 &&
+	!events[0].kills.some((k) => roamKill(events[0]?.zone ?? "", k));
+
 describe("a gank's moment (#1535)", () => {
 	it("the gank's own event is the same; the trade only adds a fight after it", () => {
 		expect(
@@ -97,14 +126,49 @@ describe("a gank's moment (#1535)", () => {
 		}
 	});
 
-	it("as many gank moments have more deaths as with the pros, with full teams up", () => {
+	it("a gank whose kill is a roam kill brings no trade: the pros' moments with a roamer are the roams' (user, 14-12)", () => {
+		const roamed = traded.filter(
+			(events) => events[0]?.kills.length && !tradable(events),
+		);
+		expect(roamed.length).toBeGreaterThan(0);
+		for (const events of roamed) expect(events).toHaveLength(1);
+	});
+
+	it("a gank followed by a roam brings no trade", () => {
+		const gank = gankContest();
+		const withRoam: Contest = {
+			...gank,
+			resolve(state, rng, second) {
+				const events = gank.resolve(state, rng, second);
+				const [first] = events;
+				return first?.kills.length
+					? [...events, { ...first, kind: "roam" } as ContestEvent]
+					: events;
+			},
+		};
+		for (const events of play(withGankTrades(withRoam)))
+			expect(events.some((e) => e.kind === "fight")).toBe(false);
+	});
+
+	it("nobody kills or assists in a trade as a mid or support away from his lane", () => {
+		let kills = 0;
+		for (const events of traded)
+			for (const e of events.slice(1))
+				for (const k of e.kills) {
+					kills++;
+					expect(roamKill(e.zone, k), e.zone).toBe(false);
+				}
+		expect(kills).toBeGreaterThan(SEEDS / 10);
+	});
+
+	it("as many gank moments have more deaths as with the pros' moments without a roam kill, with full teams up", () => {
 		const [[lone = 0] = []] = plays.gankTrades.score;
 		const moments = plays.gankTrades.score.flat().reduce((a, b) => a + b, 0);
 		const pro = 1 - lone / moments;
-		const killed = traded.filter((events) => events[0]?.kills.length);
+		const killed = traded.filter(tradable);
 		const more = killed.filter((events) => events.length > 1).length;
 		const mine = more / killed.length;
-		expect(killed.length).toBeGreaterThan(SEEDS / 2);
+		expect(killed.length).toBeGreaterThan(SEEDS / 4);
 		// Within four standard errors of the sample.
 		const variance = (pro * (1 - pro)) / killed.length;
 		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThan(
