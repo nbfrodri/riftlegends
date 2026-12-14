@@ -63,6 +63,25 @@ test("the gank moments by their score, and who else died in them (#1535)", () =>
 	// jungler, in the order of `ROLES`.
 	expect(result.victims).toEqual([0, 0, 0, 0, 1]);
 	expect(result.gankers).toEqual([0, 1, 0, 0, 0]);
+	// Where those two fell, from the victim's side: blue's jungler in the bot
+	// lane, red's support in blue's jungle (lane, river, pit, own jungle,
+	// enemy jungle).
+	expect(result.zones).toEqual([1, 0, 0, 0, 1]);
+});
+
+test("the other deaths of a gank moment by where they fell: river, pits and each side's jungle", () => {
+	const result = gankMoments([
+		game([
+			// 6:00: blue's jungler kills red's ADC in bot; then red's jungler
+			// falls in the river, red's mid at the dragon's pit and blue's
+			// support in blue's own jungle.
+			kill([360, 9, 2, []], BOT),
+			kill([362, 7, 4, []], [11000, 3500]),
+			kill([364, 8, 2, [4]], [9800, 4400]),
+			kill([366, 5, 9, []], [7000, 4000]),
+		]),
+	]);
+	expect(result.zones).toEqual([0, 1, 1, 1, 0]);
 });
 
 test("a moment with two gank kills is one gank moment, scored once", () => {

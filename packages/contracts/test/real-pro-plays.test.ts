@@ -82,6 +82,7 @@ const file = {
 		],
 		victims: [55, 303, 84, 194, 257],
 		gankers: [143, 265, 127, 162, 224],
+		zones: [495, 191, 19, 40, 66],
 	},
 	firstInhibitorMinutes: {
 		taken: [1, 10, 31, 70, 88, 122, 105, 124, 131, 134],
@@ -253,6 +254,12 @@ describe("realProPlaysSchema (#1396)", () => {
 					...file.gankTrades,
 					score: file.gankTrades.score.map((row) => row.slice(0, 5)),
 				},
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				gankTrades: { ...file.gankTrades, zones: [1, 2, 3, 4] },
 			}),
 		).toThrow();
 	});
