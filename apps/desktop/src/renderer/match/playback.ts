@@ -11,6 +11,10 @@ export const clockTime = (seconds: number) =>
 // the animations.
 const GAME_SECONDS_PER_MS = 60 / 5000;
 const SAMPLE_MS = 250;
+
+/** Game seconds the clock moves between two samples at `speed`. */
+export const gameSecondsPerSample = (speed: MatchSpeed) =>
+	SAMPLE_MS * GAME_SECONDS_PER_MS * Number(speed);
 /**
  * Plays a game of `duration` seconds from `initial` speed (the series' speed,
  * plan 32); `onSpeed` hears each change so the series can keep it.
