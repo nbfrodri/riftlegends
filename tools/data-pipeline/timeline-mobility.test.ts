@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
 import {
 	type GamePicks,
+	melee,
 	mobility,
 	mobilityPicksOf,
-	type Pick,
+	type ChampionPick,
 } from "./timeline-mobility.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import { turretPosition } from "./timeline-zones.ts";
@@ -48,10 +49,10 @@ const ROLE_ORDER = ["top", "jungle", "mid", "bot", "support"] as const;
  * those `mobile` lists by participant.
  */
 function picks(mobile: readonly number[], melee: readonly number[] = []) {
-	const each = new Map<number, Pick>();
+	const each = new Map<number, ChampionPick>();
 	for (let pid = 1; pid <= 10; pid++)
 		each.set(pid, {
-			role: ROLE_ORDER[(pid - 1) % 5] as Pick["role"],
+			role: ROLE_ORDER[(pid - 1) % 5] as ChampionPick["role"],
 			mobile: mobile.includes(pid),
 			melee: melee.includes(pid),
 		});
@@ -166,4 +167,33 @@ test("the picks of a timeline game come from its scoreboard: the participant of 
 		melee: true,
 	});
 	expect(found?.size).toBe(10);
+});
+
+test("the fight deaths of melee supports against ranged ones, per pick, by mobility (#1548)", () => {
+	const fight = (second: number, victim: number, killer: number): Kill =>
+		kill([second, victim, killer, []], [7400, 7400]);
+	const result = melee(
+		[
+			game([
+				// 20:00: a fight, blue's (melee) support and red's top die.
+				fight(1200, 5, 6),
+				fight(1205, 6, 3),
+				// 25:00: red's (ranged) support dies alone: no fight.
+				fight(1500, 10, 1),
+			]),
+			game([
+				// 22:00: both supports die in one fight, and blue's again later.
+				fight(1320, 5, 6),
+				fight(1322, 10, 1),
+				fight(1700, 5, 7),
+				fight(1710, 4, 7),
+			]),
+			game([fight(1200, 5, 6), fight(1201, 10, 6)]),
+		],
+		[picks([], [5]), picks([], [5]), undefined],
+	);
+	// Melee: 3 fight deaths in 2 picks against 1 in 2.
+	expect(result.fight).toBe(30_000);
+	// The supports' picks: ranged, then melee.
+	expect(result.picks).toEqual([2, 2]);
 });
