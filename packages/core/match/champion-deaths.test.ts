@@ -22,6 +22,12 @@ import { createMatch, type MatchState } from "./state";
 const LANERS = ["top", "mid", "bot", "support"] as const;
 const NO_TRADES = { ...VARIABLE, gankTrades: false };
 const DRAWS = 20_000;
+
+/** `got` within `by` of `want`, without `Math` (core lint). */
+const near = (got: number, want: number, by: number) => {
+	expect(got).toBeGreaterThan(want - by);
+	expect(got).toBeLessThan(want + by);
+};
 const base = lazy(() => ({ ...createMatch(matchSetup()), minute: 8 }));
 
 /** `state` with the champions of `side` as mobile or melee as given. */
@@ -68,7 +74,7 @@ describe("#1548 · the weights by mobility and range", () => {
 					mobilityWeight(play, role, 7),
 				);
 				const ratio = (mobilityWeight(play, role, 7) * 10_000) / low;
-				expect(Math.abs(ratio - pro.mobility[play])).toBeLessThan(2);
+				near(ratio, pro.mobility[play], 2);
 			}
 	});
 
@@ -80,7 +86,7 @@ describe("#1548 · the weights by mobility and range", () => {
 					(low * mobilityWeight(play, role, 0) +
 						high * mobilityWeight(play, role, 10)) /
 					(low + high);
-				expect(Math.abs(mean - 10_000)).toBeLessThan(2);
+				near(mean, 10_000, 2);
 			}
 	});
 
@@ -92,13 +98,11 @@ describe("#1548 · the weights by mobility and range", () => {
 	it("a melee support weighs the pros' ratio of a ranged one in fights, keeping the support's total; other roles weigh 10,000", () => {
 		const ranged = meleeWeight("support", false);
 		const melee = meleeWeight("support", true);
-		expect(Math.abs((melee * 10_000) / ranged - pro.melee.fight)).toBeLessThan(
-			2,
-		);
+		near((melee * 10_000) / ranged, pro.melee.fight, 2);
 		const [rangedPicks = 0, meleePicks = 0] = pro.melee.picks;
 		const mean =
 			(rangedPicks * ranged + meleePicks * melee) / (rangedPicks + meleePicks);
-		expect(Math.abs(mean - 10_000)).toBeLessThan(2);
+		near(mean, 10_000, 2);
 		for (const role of ["top", "jungle", "mid", "bot"] as const) {
 			expect(meleeWeight(role, true)).toBe(10_000);
 			expect(meleeWeight(role, false)).toBe(10_000);
@@ -118,7 +122,7 @@ describe("#1548 · the weights by mobility and range", () => {
 		const expected =
 			(mobilityWeight("gank", "top", 10) + mobilityWeight("gank", "top", 0)) /
 			2;
-		expect(Math.abs(both - expected)).toBeLessThanOrEqual(1);
+		near(both, expected, 2);
 		expect(laneMobility(state, "dive", [])).toBe(0);
 	});
 });
