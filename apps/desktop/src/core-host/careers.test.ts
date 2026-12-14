@@ -151,6 +151,12 @@ describe("career.load through the library (L6)", () => {
 
 	// #966: a state the core cannot read is a damaged career, not a crash.
 	it.each([
+		["a gap in earlier facts", "DELETE FROM facts WHERE position = 1"],
+		["a state ahead of its facts", "UPDATE state SET position = position + 1"],
+		[
+			"a mismatched fact position",
+			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",
+		],
 		[
 			"a state without objectives",
 			"UPDATE state SET state = json_remove(state, '$.objectives')",
@@ -288,6 +294,35 @@ const copyCareer = (id: string, copy: string) => {
 };
 
 describe("the copies of a career through the host (B4)", () => {
+	it.each([
+		["state", "UPDATE state SET state = '{}'"],
+		["series", "UPDATE series SET record = '{}'"],
+	])(
+		"keeps the career and safety when restoring invalid %s",
+		async (_, sql) => {
+			const { core, game, id } = newCareer();
+			playFirstDay(game);
+			core.close();
+			const copy = "month-2026-01";
+			copyCareer(id, copy);
+			const db = new DatabaseSync(join(backupsOf(id), `${copy}.sqlite`));
+			db.exec(sql);
+			db.close();
+			const safety = join(backupsOf(id), "safety.sqlite");
+			writeFileSync(safety, "previous safety");
+			const before = readFileSync(fileOf(id));
+
+			expect(
+				await client(host()).library({ action: "restore", id, copy }),
+			).toEqual({
+				ok: false,
+				error: { code: "unknown-backup", params: {} },
+			});
+			expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+			expect(readFileSync(safety, "utf8")).toBe("previous safety");
+		},
+	);
+
 	it("lists the copies a career may restore, with their game date", async () => {
 		const { core, id } = newCareer();
 		core.close();
