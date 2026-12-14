@@ -55,10 +55,10 @@ test.each([
 		[
 			"Cazada para T1, 14:00",
 			"Asedio para Gen.G, 16:12. Tomó 2 placas",
-			"Dive para Gen.G, 9:12",
+			"Dive para Gen.G, 09:12",
 			"Dive frustrado para T1, 10:00",
-			"Invasión para T1, 2:20",
-			"Roam para T1, 7:34",
+			"Invasión para T1, 02:20",
+			"Roam para T1, 07:34",
 		],
 	],
 	[
@@ -66,10 +66,10 @@ test.each([
 		[
 			"Pick-off for T1, 14:00",
 			"Siege for Gen.G, 16:12. Took 2 plates",
-			"Dive for Gen.G, 9:12",
+			"Dive for Gen.G, 09:12",
 			"Dive denied for T1, 10:00",
-			"Invade for T1, 2:20",
-			"Roam for T1, 7:34",
+			"Invade for T1, 02:20",
+			"Roam for T1, 07:34",
 		],
 	],
 ])("in %s each play is named on the map", async (locale, labels) => {

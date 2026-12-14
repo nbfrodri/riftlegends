@@ -11,7 +11,9 @@ import { useAssetSrc } from "../assets";
 import { MapIcon } from "../assets/map-icon";
 import { SpellIcon } from "../assets/spell-icon";
 import { PitTimer } from "./pit-timer";
+import type { PlayMark } from "./play-marks";
 import { PITS } from "./rift-layout";
+import { RiftPlays } from "./rift-plays";
 import {
 	At,
 	TeamStructures,
@@ -199,6 +201,7 @@ export function RiftMap({
 	second,
 	stolen,
 	rift,
+	plays = [],
 }: {
 	names: TeamNames;
 	ids: TeamNames;
@@ -210,6 +213,8 @@ export function RiftMap({
 	stolen?: Stolen | undefined;
 	/** The elemental rift of the soul, once the rift has turned (#1310). */
 	rift?: RiftElement | undefined;
+	/** The latest plays, each marked at its spot (#1401). */
+	plays?: readonly PlayMark[];
 }) {
 	const tint = useId().replaceAll(":", "");
 	const [width, setWidth] = useState<number>();
@@ -248,6 +253,7 @@ export function RiftMap({
 						stolen={stolen?.pit === pit ? stolen.side : undefined}
 					/>
 				))}
+				<RiftPlays plays={plays} names={names} />
 			</div>
 		</div>
 	);
