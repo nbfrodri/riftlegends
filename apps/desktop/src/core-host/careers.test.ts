@@ -200,6 +200,10 @@ describe("career.load through the library (L6)", () => {
 		],
 		["malformed JSON in the state", "UPDATE state SET state = '{'"],
 		[
+			"a broken $map tag in the state",
+			"UPDATE state SET state = '{\"$map\":1}'",
+		],
+		[
 			"a last command whose facts are not facts",
 			"UPDATE facts SET fact = '[]' WHERE position >= (SELECT last_expected FROM state)",
 		],
@@ -329,6 +333,7 @@ describe("deep damage with intact metadata (#1549)", () => {
 	it.each([
 		["invalid state", "UPDATE state SET state = '{}'"],
 		["fact gap", "DELETE FROM facts WHERE position = 0"],
+		["broken $map tag", "UPDATE state SET state = '{\"$map\":1}'"],
 	])(
 		"marks %s on load and recovers only the newest valid ironman copy",
 		async (_, sql) => {
@@ -567,6 +572,7 @@ describe("the copies of a career through the host (B4)", () => {
 	it.each([
 		["state", "UPDATE state SET state = '{}'", "unknown-backup"],
 		["series", "UPDATE series SET record = '{}'", "unknown-backup"],
+		["$map tag", "UPDATE state SET state = '{\"$map\":1}'", "unknown-backup"],
 		[
 			"earlier fact",
 			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",

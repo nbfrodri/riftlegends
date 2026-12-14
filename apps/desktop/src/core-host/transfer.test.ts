@@ -261,6 +261,14 @@ describe("files the core refuses to import (X2, X5)", () => {
 			"a saved series that names another series",
 			"UPDATE series SET record = json_set(record, '$.id', 'other')",
 		],
+		[
+			"a broken $map tag in the state",
+			"UPDATE state SET state = '{\"$map\":1}'",
+		],
+		[
+			"a broken $set tag in a series",
+			"UPDATE series SET record = '{\"$set\":1}'",
+		],
 	])("refuses %s with career-invalid", async (_case, sql) => {
 		const { core, path, before } = await forged(sql, playedDay);
 		expect(await importCareer(core, path)).toEqual({
