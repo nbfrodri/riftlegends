@@ -230,6 +230,30 @@ describe("a gank's moment (#1535)", () => {
 		for (const events of roamed) expect(events).toHaveLength(1);
 	});
 
+	it("a gank whose first death is a jungler brings no trade: the pros' tables never have one (user, 14-12)", () => {
+		const state = early();
+		const template = plain.flat().find((e) => e.kills.length > 0);
+		if (!template) throw new Error("No gank with a kill");
+		const onJungler: ContestEvent = {
+			...template,
+			side: "blue",
+			zone: "lane-bot",
+			kills: [kill(state, "blue", "jungle", "jungle", ["bot"])],
+		};
+		const always = withGankTrades({
+			...gankContest(),
+			resolve: () => [onJungler],
+		});
+		for (let seed = 0; seed < SEEDS; seed++)
+			expect(
+				always.resolve(
+					{ ...state, context: { ...state.context, seed } },
+					createRng(seed),
+					20,
+				),
+			).toEqual([onJungler]);
+	});
+
 	it("a gank followed by a roam brings no trade", () => {
 		const gank = gankContest();
 		const withRoam: Contest = {
