@@ -8,6 +8,12 @@ import { type Lane, PITS, STRUCTURES, type World } from "./rift-layout";
 
 /** Game seconds the map keeps a play marked. */
 const PLAY_MARK_SECONDS = 30;
+/** The last seconds of a mark, in which it fades out. */
+const FADE_SECONDS = 10;
+
+/** How visible a mark of a play at `at` is at `second`: whole, then fading. */
+export const playOpacity = (at: number, second: number) =>
+	Math.min(1, Math.max(0, (at + PLAY_MARK_SECONDS - second) / FADE_SECONDS));
 
 /** A play with its own mark, by the name it is told by. */
 export type PlayName =
@@ -39,7 +45,17 @@ export interface PlayMark {
 	world: World;
 	/** Plates the winner took. */
 	plates: number;
+	/** Who died in a kill, a dive or an invade, for their portrait. */
+	victim?: string | undefined;
 }
+
+/** Plays whose mark shows the one who died. */
+const WITH_VICTIM: ReadonlySet<PlayName> = new Set<PlayName>([
+	"kill",
+	"dive",
+	"diveDenied",
+	"invade",
+]);
 
 /**
  * Where a play with no tower of its own is drawn in each zone: a lane at its
@@ -97,6 +113,7 @@ export function playsAt(facts: MatchView["facts"], second: number): PlayMark[] {
 			at,
 			world,
 			plates: event.plates?.[event.side] ?? 0,
+			victim: WITH_VICTIM.has(kind) ? event.kills[0]?.victim : undefined,
 		});
 	}
 	return [...marks.values()].sort((a, b) => b.at - a.at);

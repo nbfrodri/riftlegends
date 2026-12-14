@@ -13,7 +13,7 @@ import { SpellIcon } from "../assets/spell-icon";
 import { PitTimer } from "./pit-timer";
 import type { PlayMark } from "./play-marks";
 import { PITS } from "./rift-layout";
-import { RiftPlays } from "./rift-plays";
+import { type PlayFaces, RiftPlays } from "./rift-plays";
 import {
 	At,
 	TeamStructures,
@@ -28,6 +28,7 @@ import type { TeamMap } from "./team-map";
 type Pit = keyof typeof PITS;
 type Views = Record<Side, TeamMap>;
 const sides = ["blue", "red"] as const;
+const NO_FACES: PlayFaces = new Map();
 
 const chip = "whitespace-nowrap rounded-sm bg-bg/85 px-1.5 py-0.5";
 
@@ -202,6 +203,7 @@ export function RiftMap({
 	stolen,
 	rift,
 	plays = [],
+	players = NO_FACES,
 }: {
 	names: TeamNames;
 	ids: TeamNames;
@@ -215,6 +217,8 @@ export function RiftMap({
 	rift?: RiftElement | undefined;
 	/** The latest plays, each marked at its spot (#1401). */
 	plays?: readonly PlayMark[];
+	/** Each player's champion, for the portrait in a play's mark. */
+	players?: PlayFaces;
 }) {
 	const tint = useId().replaceAll(":", "");
 	const [width, setWidth] = useState<number>();
@@ -253,7 +257,12 @@ export function RiftMap({
 						stolen={stolen?.pit === pit ? stolen.side : undefined}
 					/>
 				))}
-				<RiftPlays plays={plays} names={names} />
+				<RiftPlays
+					plays={plays}
+					names={names}
+					faces={players}
+					second={second}
+				/>
 			</div>
 		</div>
 	);

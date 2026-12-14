@@ -1,7 +1,11 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAssetSrc } from "../assets";
+import { useDraftContent } from "../draft/session";
 import { PlayIcon } from "./play-icon";
-import type { PlayMark } from "./play-marks";
+import { type PlayMark, playOpacity } from "./play-marks";
 import { clockTime } from "./playback";
 import { mapPoint } from "./rift-layout";
 import { At } from "./rift-structures";
@@ -13,11 +17,51 @@ import type { TeamNames } from "./scoreboard";
  */
 function towardsCentre(mark: PlayMark) {
 	const { left, top } = mapPoint(mark.world);
-	return `${left < 50 ? "left-[55%]" : "right-[55%]"} ${top < 50 ? "top-[55%]" : "bottom-[55%]"}`;
+	return `${left < 50 ? "left-[90%]" : "right-[90%]"} ${top < 50 ? "top-[90%]" : "bottom-[90%]"}`;
 }
 
-function Play({ mark, names }: { mark: PlayMark; names: TeamNames }) {
+/** Whom a mark can show: a player's champion, by id and name. */
+export type PlayFaces = ReadonlyMap<
+	string,
+	{ champion: string; championName: string }
+>;
+
+/**
+ * The champion of the one who died, greyed as in the log, with real content
+ * and its portrait cached; the play's icon otherwise.
+ */
+function PlayFace({ mark, faces }: { mark: PlayMark; faces: PlayFaces }) {
+	const real = useDraftContent() === "real";
+	const champion = (mark.victim && faces.get(mark.victim)?.champion) || "";
+	const src = useAssetSrc("cdragon", `champions/${champion}.png`);
+	const [failed, setFailed] = useState<string>();
+	if (!real || !champion || !src || src === failed)
+		return <PlayIcon kind={mark.kind} className="size-[1.35em]" />;
+	return (
+		<img
+			data-play-portrait={champion}
+			src={src}
+			alt=""
+			aria-hidden="true"
+			onError={() => setFailed(src)}
+			className="size-full rounded-full object-cover grayscale"
+		/>
+	);
+}
+
+function Play({
+	mark,
+	names,
+	faces,
+	second,
+}: {
+	mark: PlayMark;
+	names: TeamNames;
+	faces: PlayFaces;
+	second: number;
+}) {
 	const { t } = useTranslation();
+	const reduced = useReducedMotion();
 	const play = t(`draft.match.kind.${mark.kind}`);
 	const said = t("draft.match.playMark", {
 		play,
@@ -33,18 +77,28 @@ function Play({ mark, names }: { mark: PlayMark; names: TeamNames }) {
 			: said;
 	return (
 		<At world={mark.world}>
-			<span className="relative flex size-[1.4em]">
+			<span
+				data-play
+				data-side={mark.side}
+				// Fades out over its last seconds; with reduced motion it just goes.
+				style={reduced ? undefined : { opacity: playOpacity(mark.at, second) }}
+				className="relative flex size-[1.4em] items-center justify-center transition-opacity duration-250 ease-linear [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.95))_drop-shadow(0_0_3px_rgb(0_0_0/0.8))]"
+			>
+				{/* The exact spot of the play. */}
+				<span className="size-[0.45em] rounded-full bg-(--side)" />
 				<span className={`absolute ${towardsCentre(mark)}`}>
 					<Tooltip heading={play} content={label}>
 						<span
 							role="img"
 							aria-label={label}
-							data-side={mark.side}
-							className="flex items-center gap-0.5 whitespace-nowrap rounded-full border-2 border-(--side) bg-bg/90 p-[0.25em] font-bold text-(--side) text-[1em] leading-none [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))]"
+							className="relative flex size-[2.2em] items-center justify-center rounded-full bg-(--side) p-[0.15em] text-bg"
 						>
-							<PlayIcon kind={mark.kind} className="size-[1.3em]" />
+							<PlayFace mark={mark} faces={faces} />
 							{mark.plates > 0 && (
-								<span aria-hidden="true" className="pr-[0.2em] tabular-nums">
+								<span
+									aria-hidden="true"
+									className="absolute -right-[0.35em] -bottom-[0.35em] flex min-w-[1.2em] justify-center rounded-full bg-bg px-[0.25em] font-bold text-(--side) text-[0.8em] tabular-nums leading-[1.3]"
+								>
 									{mark.plates}
 								</span>
 							)}
@@ -60,9 +114,13 @@ function Play({ mark, names }: { mark: PlayMark; names: TeamNames }) {
 export function RiftPlays({
 	plays,
 	names,
+	faces,
+	second,
 }: {
 	plays: readonly PlayMark[];
 	names: TeamNames;
+	faces: PlayFaces;
+	second: number;
 }) {
 	const { t } = useTranslation();
 	if (plays.length === 0) return null;
@@ -78,6 +136,8 @@ export function RiftPlays({
 					key={`${mark.at}-${mark.world.join()}`}
 					mark={mark}
 					names={names}
+					faces={faces}
+					second={second}
 				/>
 			))}
 		</div>

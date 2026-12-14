@@ -163,6 +163,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 								second={player.second}
 								stolen={stealAt(match.facts, player.second)}
 								plays={playsAt(match.facts, player.second)}
+								players={eventPlayers}
 							/>
 						</div>
 						<TeamPanel
