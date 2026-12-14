@@ -97,6 +97,30 @@ const coreCommand = (
 	return { ...command, payload };
 };
 
+/** The JSON of a saved career; malformed JSON is a damaged career. */
+const parsed = (saved: Parameters<typeof parseCareer>[0]) => {
+	try {
+		return parseCareer(saved);
+	} catch (error) {
+		if (error instanceof SyntaxError) throw new CareerUnreadable(error);
+		throw error;
+	}
+};
+
+/**
+ * Why career `id` cannot be read, as the library takes it: rows this build
+ * does not write are `career-invalid` and newer rules `career-too-new`. Any
+ * other failure, as a lock or a disk error, goes on as it is: it says nothing
+ * of the career (#1549).
+ */
+const readFailure = (id: string, error: unknown) => {
+	if (error instanceof CareerUnreadable)
+		return new CareerFileError("career-invalid", id);
+	if (error instanceof Refused && error.error.code === "career-too-new")
+		return new CareerFileError("career-too-new", id);
+	return error;
+};
+
 const reject = (
 	code: CoreError["code"],
 	params: CoreError["params"] = {},
@@ -107,7 +131,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 	close(): void;
 	/**
 	 * Reads an imported career as `career.load` would, or throws why it
-	 * cannot be one: `career-too-new` or `career-invalid` (#810).
+	 * cannot be one: `career-too-new` or `career-invalid` (#810). A lock or
+	 * a disk error is thrown as it is (#1549).
 	 */
 	readable(id: string, store: CareerStore): void;
 	/** Ends the sessions that have the career file `id` open (#809). */
@@ -132,7 +157,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 	 */
 	const readSaved = (id: number, store: CareerStore) => {
 		const saved = store.load();
-		const checked = checkSavedCareer(parseCareer(saved));
+		const checked = checkSavedCareer(parsed(saved));
 		if (!checked) throw new CareerUnreadable("Invalid saved career");
 		const read: Session<CareerState> = {
 			id,
@@ -287,13 +312,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			try {
 				readSaved(0, store);
 			} catch (error) {
-				if (saveFailure(error)) throw error;
-				const newer =
-					error instanceof Refused && error.error.code === "career-too-new";
-				throw new CareerFileError(
-					newer ? "career-too-new" : "career-invalid",
-					id,
-				);
+				throw readFailure(id, error);
 			}
 		},
 	};
