@@ -35,13 +35,17 @@ function gankContest(): Contest {
 	return gank;
 }
 
-/** The gank's events at second 20 of minute 8, on seeds 0 to `SEEDS - 1`. */
-function play(contest: Contest, state = early()): ContestEvent[][] {
+/** The gank's events at `second` (20) of minute 8, on seeds 0 to `SEEDS - 1`. */
+function play(
+	contest: Contest,
+	state = early(),
+	second = 20,
+): ContestEvent[][] {
 	return Array.from({ length: SEEDS }, (_, seed) =>
 		contest.resolve(
 			{ ...state, context: { ...state.context, seed } },
 			createRng(deriveSeed(seed, SCOPES.match, 1, 8, CONTEST_IDS.gank)),
-			20,
+			second,
 		),
 	);
 }
@@ -156,6 +160,30 @@ describe("a gank's moment (#1535)", () => {
 				`place ${i}: ${mine} against ${share}`,
 			).toBeLessThan((16 * share * (1 - share)) / all);
 		});
+	});
+
+	it("no ultimate or spell is spent twice in a gank's moment (review of #1557)", () => {
+		let spent = 0;
+		for (const events of traded) {
+			const seen = new Set<string>();
+			for (const e of events)
+				for (const side of ["blue", "red"] as const)
+					for (const { role, resource } of e.spent?.[side] ?? []) {
+						const key = `${side} ${role} ${resource}`;
+						expect(seen.has(key), key).toBe(false);
+						seen.add(key);
+						spent++;
+					}
+		}
+		expect(spent).toBeGreaterThan(SEEDS / 10);
+	});
+
+	it("the fights of a trade never share a second, nor the gank's: each draws its own conversion (review of #1557)", () => {
+		// Late in the minute, where the trade runs out of seconds.
+		for (const events of play(withGankTrades(gankContest()), early(), 50)) {
+			const seconds = events.map((e) => e.second);
+			expect(new Set(seconds).size, seconds.join(" ")).toBe(seconds.length);
+		}
 	});
 
 	it("nobody dies twice, and nobody kills or assists after falling", () => {
