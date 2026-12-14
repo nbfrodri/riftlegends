@@ -101,6 +101,24 @@ function halfOf(zone: string) {
 	return undefined;
 }
 
+/** The lane a role plays; none for the jungler. */
+const homeOf = (role: Role) =>
+	role === "jungle"
+		? undefined
+		: role === "support" || role === "bot"
+			? "bot"
+			: role;
+
+/**
+ * The lane where a trade death of `victim` falls, if in a lane: a laner of
+ * another lane than the gank's, his own (user, 14-12); anyone else, the
+ * gank's.
+ */
+function laneOf(gank: string, victim: string) {
+	const home = homeOf(roles.get(victim) as Role);
+	return home === undefined ? gank : `lane-${home}`;
+}
+
 describe("a gank's moment (#1535)", () => {
 	it("the gank's own event is the same; the trade only adds a fight after it", () => {
 		expect(
@@ -116,10 +134,13 @@ describe("a gank's moment (#1535)", () => {
 			const [gank, ...trade] = events;
 			if (trade.length === 0) continue;
 			expect(gank?.kills.length).toBe(1);
-			const half = halfOf(gank?.zone ?? "");
 			for (const e of trade) {
 				expect(e.kind).toBe("fight");
-				if (half) expect(halfOf(e.zone) ?? half, e.zone).toBe(half);
+				for (const k of e.kills) {
+					// The victim's lane's half: the gank's, or his own off it.
+					const half = halfOf(laneOf(gank?.zone ?? "", k.victim));
+					if (half) expect(halfOf(e.zone) ?? half, e.zone).toBe(half);
+				}
 				expect(e.second).toBeGreaterThan(gank?.second ?? 60);
 				for (const k of e.kills)
 					expect(e.second + (k.fightSecond ?? 0)).toBeLessThan(60);
@@ -134,14 +155,13 @@ describe("a gank's moment (#1535)", () => {
 			for (const e of trade)
 				for (const k of e.kills) {
 					const own = `jungle-${sides.get(k.victim)}-`;
-					const place =
-						e.zone === gank?.zone
-							? 0
-							: e.zone.endsWith("-pit")
-								? 1
-								: e.zone.startsWith(own)
-									? 2
-									: 3;
+					const place = e.zone.startsWith("lane-")
+						? 0
+						: e.zone.endsWith("-pit")
+							? 1
+							: e.zone.startsWith(own)
+								? 2
+								: 3;
 					places[place] = (places[place] ?? 0) + 1;
 				}
 		}
@@ -236,6 +256,26 @@ describe("a gank's moment (#1535)", () => {
 		expect(kills).toBeGreaterThan(SEEDS / 10);
 	});
 
+	it("nobody dies in a trade in another lane than his own, nor in the gank's as a mid or support away from his (user, 14-12)", () => {
+		let deaths = 0;
+		let home = 0;
+		for (const events of traded) {
+			const gank = events[0]?.zone ?? "";
+			for (const e of events.slice(1))
+				for (const k of e.kills) {
+					if (!e.zone.startsWith("lane-")) continue;
+					deaths++;
+					const lane = laneOf(gank, k.victim);
+					if (lane !== gank) home++;
+					expect(e.zone, roles.get(k.victim)).toBe(lane);
+					const victim = { ...k, killer: k.victim, assists: [] };
+					expect(roamKill(e.zone, victim), e.zone).toBe(false);
+				}
+		}
+		expect(deaths).toBeGreaterThan(SEEDS / 10);
+		expect(home).toBeGreaterThan(0);
+	});
+
 	it("as many gank moments have more deaths as with the pros' moments without a roam kill, with full teams up", () => {
 		const [[lone = 0] = []] = plays.gankTrades.score;
 		const moments = plays.gankTrades.score.flat().reduce((a, b) => a + b, 0);
@@ -251,31 +291,41 @@ describe("a gank's moment (#1535)", () => {
 		);
 	});
 
-	it("the deaths of each side follow the pros' roles in those moments", () => {
-		const victims = new Map<Role, number>();
-		const state = early();
-		const roleOf = new Map<string, Role>(
-			(["blue", "red"] as const).flatMap((side) =>
-				ROLES.map((role) => [state.context[side].players[role], role] as const),
-			),
-		);
-		for (const events of traded)
-			for (const k of events.slice(1).flatMap((e) => e.kills)) {
-				const role = roleOf.get(k.victim) as Role;
-				victims.set(role, (victims.get(role) ?? 0) + 1);
+	it("the deaths of each side follow the pros' roles in those moments, by the gank's lane (user, 14-12)", () => {
+		const lanes = ["lane-top", "lane-mid", "lane-bot"];
+		const counts = lanes.map(() => ({
+			victims: ROLES.map(() => 0),
+			gankers: ROLES.map(() => 0),
+		}));
+		for (const [gank, ...trade] of traded) {
+			const row = counts[lanes.indexOf(gank?.zone ?? "")];
+			if (!gank || !row) continue;
+			for (const k of trade.flatMap((e) => e.kills)) {
+				const table = sides.get(k.victim) === gank.side ? "gankers" : "victims";
+				const i = ROLES.indexOf(roles.get(k.victim) as Role);
+				row[table][i] = (row[table][i] ?? 0) + 1;
 			}
-		const all = [...victims.values()].reduce((a, b) => a + b, 0);
-		const pro = ROLES.map(
-			(_, i) =>
-				(plays.gankTrades.victims[i] ?? 0) + (plays.gankTrades.gankers[i] ?? 0),
-		);
-		const proAll = pro.reduce((a, b) => a + b, 0);
-		ROLES.forEach((role, i) => {
-			const share = (victims.get(role) ?? 0) / all;
-			expect((share - (pro[i] ?? 0) / proAll) ** 2, role).toBeLessThan(
-				0.05 ** 2,
-			);
+		}
+		let checked = 0;
+		counts.forEach((row, lane) => {
+			for (const table of ["victims", "gankers"] as const) {
+				const pro = plays.gankTrades[table][lane] ?? [];
+				const proAll = pro.reduce((a, b) => a + b, 0);
+				const all = row[table].reduce((a, b) => a + b, 0);
+				if (all < 100) continue;
+				checked++;
+				ROLES.forEach((role, i) => {
+					const share = (pro[i] ?? 0) / proAll;
+					const mine = (row[table][i] ?? 0) / all;
+					// Within four standard errors of the sample.
+					expect(
+						(mine - share) ** 2,
+						`${lanes[lane]} ${table} ${role}: ${mine} against ${share}`,
+					).toBeLessThanOrEqual((16 * share * (1 - share)) / all);
+				});
+			}
 		});
+		expect(checked).toBeGreaterThanOrEqual(2);
 	});
 
 	it("with nobody else of either side up, there is no trade", () => {
