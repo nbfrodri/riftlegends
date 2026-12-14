@@ -487,6 +487,53 @@ Medida local (semillas 0–999 por pool, `SIM_VERSION` 52 → 53):
 | K65 bajas de gank (real) | 1,92 | 1,92 | 1,90 |
 | K23 primera sangre, mediana / P90 (real) | 4 / 7 | 4 / 7 | 4,5 / 8,8 |
 
+**Roams (E6, #1400).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`roams`) publica los roams pro del 2:00 al 14:00 por línea. Una **baja de roam** cae en otra línea con el mid (top o bot) o el apoyo (top o mid) del autor como autor o asistente; una **jugada de roam**, un momento con una baja de roam sin el jungla.
+
+| Medida pro (1.721 partidas) | Valor |
+| --- | --- |
+| K70: bajas de roam antes del 14:00 (cualquier jugada) | 1,27 por partida: 0,85 con el jungla (ganks) y 0,42 sin él |
+| Jugadas de roam sin jungla, top / mid / bot | 280 / 150 / 221 (0,38 por partida) |
+| Bajas en la línea sin su roamer (situaciones), top / mid / bot | 979 / 803 / 2.060: una jugada por cada 3,5 / 5,4 / 9,3 |
+| Roamer en top: mid / solo el apoyo | 175 / 105 |
+| Autores de las bajas de roam sin jungla | mid 375, top 130, ADC 113, apoyo 103, jungla 0 |
+| Tasa por tipo del campeón del roamer frente a la del rol, por 100 (encantador, tanque, carry, engage, mago, asesino; 100 con menos de 100 partidas) | mid 100 / 123 / 80 / 67 / 118 / 152; apoyo 63 / 126 / 100 / 72 / 91 / 383 |
+
+Decisiones del usuario (13-12):
+
+- **K70 como en el pro (D1).** Cuenta las bajas de roam de cualquier jugada: con el jungla son ganks a los que se suma el roamer.
+- **El roamer entra en los ganks (D2).** Los roles de un gank son el jungla, los de la línea y sus roamers (top: jungla, top, mid y apoyo; mid: jungla, mid y apoyo; bot: jungla, mid, ADC y apoyo), con los conjuntos pro de los ganks completos. Cambia el reparto de bajas de cada partida, también con el calendario de antes de E1 (el golden de V3 se regenera).
+- **Hechos `roam` a la tasa pro de las jugadas sin jungla (D3, opción a).** El roamer remata a un segundo rival en los 15 s siguientes a una baja que ya ocurre en la línea; sin rival en pie no hay roam. Así no suma muertes sueltas antes del 14:00 (K63 estaba a 3,41 con techo 3,42).
+- **K71 sin larvas (D4, opción a).** Excluye `grub` como `herald` (decisión 6): el pro las toma en el 99 % de las partidas. Las líneas quedan cerca del 95 % (93,5 %): se informa, no se ajusta.
+- **El tipo del campeón del roamer (13-12).** La tasa se multiplica por la del tipo de su campeón en el pro (tabla de arriba).
+- **Referencias de la nota (13-12).** Las bajas de roam son sin jungla y suben al mid: K8 se salía en los pools real (5,68) y de campeones reales (5,76). Se refijan con el método de #348 (seeds 0–799 de los pools real y de control) la KP del jungla (6.683 → 6.124) y las bajas del mid (1.780 → 2.042).
+- **K31 (13-12).** Compara la primera línea del mid solo en los pares sin un roam antes en ninguna de las dos partidas: la Presión de línea del mid mueve sus roams (V19). Quedan 587 de 600 pares y la banda no cambia.
+- **Fallos esperados (13-12).** Pasan a fallo esperado hasta #1536 la media de la cuota de bajas del jungla del pool control (3,60 pp; límite 3,5), la del mid tanque del pool real (4,38 pp; en el pro los mid tanque roamean más), K30 (−0,29 frente a −0,295) y las peleas de dos o más muertes antes del 14:00 (1,47 por 10 minutos frente a 1,18 del pro; el roam convierte una muerte suelta en una pelea de dos). K8 del pool control (#1255) y el P90 del mid del pool control (#1402) vuelven a pasar. El tope pasa de 20 a 22.
+- La cuota de ganks con una sola muerte (90 % en el sim, 55 % en el pro) va a #1535.
+
+Diseño:
+
+- **Roam** (flujo 48, por partida, minuto y disputa de la baja que sigue): después de una línea, un gank o un dive con una baja del lado S en la línea L antes del 14:00. El roamer de S (el mid hacia top o bot; el apoyo hacia top o mid; en top, uno de los dos con el reparto pro) tiene que estar vivo, en pie desde 30 s antes y fuera de esa jugada.
+- **Cuándo llega:** de 1 a 15 s después de la baja, con los huecos pro entre las muertes de un momento.
+- **Probabilidad:** la pro de la línea (jugadas entre situaciones) × `ROAM_SCALE` × la tasa del tipo de su campeón, movida un 0,5 % por punto de Roaming y de Presión de línea sobre 72 (la media de los mids y apoyos titulares reales). Se reduce a la mitad si su equipo perdió la prioridad de su propia línea, y nunca llega a 0 (V16, V19).
+- **Quién gana:** la disputa de jungla tras la primera baja, con `roaming` y `lanePressure` del roamer para S y `anticipation` (la media del rival) para el otro; `numbers` sale de los que quedan en pie. Si gana S, muere un segundo rival: las víctimas pro de su línea, sin las de la primera baja. El autor sale de los autores pro y el roamer siempre entra. Si pierde S, no hay hecho.
+- **Farmeo:** la línea del roamer pierde el oro pasivo de los 30 s que está fuera (`ROAM_AWAY`) en ese minuto. Pesa 0,3 en las disputas decisivas.
+- **Constante.** `ROAM_SCALE` (8.700) se fijó en el pool real con las semillas 0–999 para que los roams salgan como en el pro (0,372; pro 0,378), antes de sumar el tipo de campeón. Con el tipo da 0,385 y no se reajusta. Pasa a las reglas con #1347.
+
+Medida local (semillas 0–999 por pool, `SIM_VERSION` 53 → 54):
+
+| Medida | E5 | E6 | Pro |
+| --- | --- | --- | --- |
+| K70 bajas de roam antes del 14:00 (real) | 0,21 (300 semillas) | 1,32 | 1,27 (banda ±15 %) |
+| Roams por partida (real / real-champions / packaged / control) | — | 0,385 / 0,304 / 0,355 / 0,286 | 0,378 |
+| K63 muertes sueltas antes del 14:00 (ídem) | 3,41 / 3,10 / 3,10 / 3,21 | 3,07 / 2,83 / 2,80 / 2,96 | 2,82 (techo 3,42) |
+| K62 momentos antes del 14:00 (ídem) | 4,84 / 4,52 / 4,47 / 4,58 | 4,84 / 4,51 / 4,46 / 4,58 | 4,25 (techo 5,0) |
+| K24 bajas sin asistencia de top o mid (ídem) | 0,98 / 0,97 / 0,96 / 1,09 | 0,98 / 0,97 / 0,96 / 1,09 | 1,19 (banda 0,9–1,5) |
+| K65 bajas de gank (real) | 1,92 | 1,92 | 1,90 |
+| K8 distancia entre roles (ídem) | — / 4,60 / — / 5,17 | 4,27 / 2,47 / 2,35 / 3,02 | ≤ 5 |
+| K71 tipos distintos en la partida mediana (real) | 12 | 13 | ≥ 13 |
+
+En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en el pool real, y K71, 13 tipos en la partida mediana en todos los pools. Las líneas son el tipo más repetido: entre el 93,2 y el 94,5 % de las partidas tienen el mismo número, cerca del límite del 95 %.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
@@ -561,7 +608,7 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K68 | Bajas en dive por partida y éxito del atacante | 3,04 (1–6), 1,61 antes del 14:00; 0,35 muertes del atacante; éxito 89,7 % | Media a ±15 %; éxito a ±8 pp | E4 |
 | K69 | Partidas con una muerte antes del 2:00 (nivel 1); bajas en la jungla de la víctima antes del 14:00, de cualquier jugada | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
-| K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus` y `herald`; mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
+| K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
 
 ## 8. Troceado
 
@@ -597,6 +644,6 @@ El usuario aprobó las ocho recomendaciones tal como estaban:
 | 3 | Líneas sin nada que contar en el registro | Se muestran las que tienen baja, placas o Flash; el resto, **una fila por tramo** («Líneas igualadas»). Los hechos no cambian |
 | 4 | Robos de objetivo, sin dato pro | Siguen como hoy (campo `steal` con su nota), **sin banda**; #1040 añade el Flash |
 | 5 | ¿Cuántos tipos? | **16**; robo y backdoor siguen como nota de su evento |
-| 6 | Heraldo | Se queda **fijo** (el pro lo toma en el 98,3 %) y K71 lo excluye |
+| 6 | Heraldo | Se queda **fijo** (el pro lo toma en el 98,3 %) y K71 lo excluye. K71 excluye también las larvas (el pro las toma en el 99 %; D4 de E6, usuario 13-12) |
 | 7 | Barones de más (1,89 frente a 1,40) | Banda de conteo en **#1254** |
 | 8 | Asedio de poke y presión lateral | **Un solo tipo `siege`** con dos disparadores |

@@ -97,8 +97,8 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | 1 | #1395, #1396, #1465, #1467 | Ganks, líneas y larvas variables (E1), cazadas (E2), peleas tempranas, ritmo de peleas pro, orden de las muertes y primeros inhibidores, en un solo PR | Hecho |
 | 2 | #1397 | Asedios con placas y presión lateral (E3) | Hecho |
 | 3 | #1398 | Dives (E4) y bajas bajo torre (K68) | Hecho |
-| 4 | #1399 | Invasiones, también a nivel 1 (E5) | En PR |
-| 5 | #1400 | Roams del mid y variedad K71 (E6) | — |
+| 4 | #1399 | Invasiones, también a nivel 1 (E5) | Hecho |
+| 5 | #1400 | Roams del mid y variedad K71 (E6) | En PR |
 | 6 | #1471, #1474 | Bajas por equipo (K47 jungla, K25) y segundos inhibidores como el pro | Fallos esperados desde #1395 |
 | 7 | #1472 | Cuota de bajas del jungla asesino y del mid tanque (K6–K7) | Fallo esperado desde #1395 |
 | 8 | #1473 | Presión individual y de línea (K30, K31) | Fallo esperado desde #1395 |

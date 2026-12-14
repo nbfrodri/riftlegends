@@ -1,7 +1,7 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 
-// K68 and K69 of one game (plan 45, E4 and E5, #1398 and #1399), counted on
-// the kills as the pros count them.
+// K68 to K70 of one game (plan 45, E4 to E6, #1398 to #1400), counted on the
+// kills as the pros count them.
 
 /** 2:00: the deaths before it stand for the pros' level-1 deaths (K69, E5). */
 const TWO = 2 * 60;
@@ -60,4 +60,39 @@ export function invadesOf(
 				ownJungleKills++;
 		}
 	return { deathsBefore2, ownJungleKills };
+}
+
+/** The roles that roam into each lane zone: the mid to top and bot, the support to top and mid (E6). */
+const ROAMING: Readonly<Record<string, readonly Role[]>> = {
+	"lane-top": ["mid", "support"],
+	"lane-mid": ["support"],
+	"lane-bot": ["mid"],
+};
+
+/**
+ * K70 of one game (E6, user 13-12): the kills before 14:00 in a lane with the
+ * killer's mid (top or bot) or support (top or mid) as author or assistant,
+ * of any kind of play, as the pros count them.
+ */
+export function roamKillsOf(
+	events: readonly MatchEvent[],
+	roles: ReadonlyMap<string, Role>,
+	sides: ReadonlyMap<string, Side>,
+) {
+	let roamKills = 0;
+	for (const e of events) {
+		const roaming = ROAMING[e.zone];
+		if (!roaming) continue;
+		for (const k of e.kills) {
+			const second = (e.minute - 1) * 60 + e.second + (k.fightSecond ?? 0);
+			if (second >= FOURTEEN) continue;
+			const victim = sides.get(k.victim);
+			const helped = [k.killer, ...k.assists].some(
+				(id) =>
+					sides.get(id) !== victim && roaming.includes(roles.get(id) as Role),
+			);
+			if (helped) roamKills++;
+		}
+	}
+	return roamKills;
 }
