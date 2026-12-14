@@ -173,7 +173,8 @@ export const DIVE_CONTEST: Contest = {
 		const dies = diverDies && (!won || avenger !== undefined);
 		const { kill: killGold, assist } = state.context.rules.economy;
 		const gold = { blue: 0, red: 0 };
-		if (dies) gold[defender] += killGold;
+		// The avenger's kill pays his assistants' bag too (review of #1557).
+		if (dies) gold[defender] += avenger ? killGold + assist : killGold;
 		if (won) gold[attacker] += killGold + assist;
 		return [
 			{
