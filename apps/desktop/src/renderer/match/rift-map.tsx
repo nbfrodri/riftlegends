@@ -30,7 +30,7 @@ type Views = Record<Side, TeamMap>;
 const sides = ["blue", "red"] as const;
 const NO_FACES: PlayFaces = new Map();
 
-const chip = "whitespace-nowrap rounded-sm bg-bg/85 px-1.5 py-0.5";
+const chip = "whitespace-nowrap rounded-sm bg-canvas/85 px-1.5 py-0.5";
 
 /**
  * A pit (#876): the icon of its next objective (#886) sits exactly on the
@@ -122,7 +122,7 @@ function Ground() {
 			<rect width="100" height="100" rx="3" className="fill-surface" />
 			<path
 				d="M0 0L100 100"
-				className="stroke-bg"
+				className="stroke-canvas"
 				strokeWidth="11"
 				strokeLinecap="round"
 				opacity="0.55"

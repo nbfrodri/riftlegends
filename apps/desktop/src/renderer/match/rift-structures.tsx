@@ -133,7 +133,7 @@ function RespawnTime({ seconds, spot }: { seconds: number; spot: string }) {
 	const { t } = useTranslation();
 	return (
 		<small
-			className={`absolute whitespace-nowrap rounded-sm bg-bg/85 px-1 text-[0.85em] leading-[1.25] tabular-nums ${spot}`}
+			className={`absolute whitespace-nowrap rounded-sm bg-canvas/85 px-1 text-[0.85em] leading-[1.25] tabular-nums ${spot}`}
 		>
 			<span className="sr-only">{t("draft.match.backIn")} </span>
 			<span>{clockTime(seconds)}</span>
