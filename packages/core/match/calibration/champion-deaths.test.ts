@@ -93,6 +93,31 @@ describe("K73 · deaths by champion of one game", () => {
 		expect(of("r-top")?.dive).toBe(0);
 	});
 
+	it("splits the deaths under the own tower into gank kills and the rest, as the pros (#1548)", () => {
+		const events = [
+			event({
+				kind: "gank",
+				tier: 1,
+				kills: [kill("r-top", "b-top", ["r-jungle"])],
+				zone: "lane-top",
+			}),
+			event({
+				kind: "dive",
+				initiator: "red",
+				tier: 1,
+				minute: 8,
+				kills: [kill("r-top", "b-top")],
+				zone: "lane-top",
+			}),
+		];
+		const { mobility } = championDeathsOf(events, picks);
+		expect(mobility.find((row) => row.player === "b-top")).toMatchObject({
+			dive: 2,
+			towerGank: 1,
+			towerOther: 1,
+		});
+	});
+
 	it("counts a support's deaths in moments of two deaths or more, by range and mobility", () => {
 		const events = [
 			event({ kind: "fight", minute: 20, kills: [kill("b-mid", "r-support")] }),

@@ -2,7 +2,12 @@ import { MATCH_EVENTS, ROLES } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
-import { championRatios, K73_BANDS } from "./champion-deaths";
+import {
+	championRatios,
+	K73_BANDS,
+	K73_LABELS,
+	K73_RATIOS,
+} from "./champion-deaths";
 
 // K62–K73 of `calibration.test.ts` (plan 45, #1395 to #1400, #1535, #1548) as report rows
 // (#1373): each value within its tolerance of the pro one. Gank kills, plates
@@ -14,10 +19,10 @@ type Variety = Game["variety"];
 /** K73's rows (#1548): each ratio within the pros' 95 % interval. */
 function k73Rows(games: readonly Game[]): BandRow[] {
 	const ratios = championRatios(games.map((g) => g.championDeaths));
-	return (["gank", "dive", "fight"] as const).map((ratio) => {
+	return K73_RATIOS.map((ratio) => {
 		const limits = K73_BANDS[ratio];
 		return {
-			band: `K73 ${ratio} deaths per pick, ${ratio === "fight" ? "melee over ranged support" : "mobile over immobile laner"}`,
+			band: `K73 ${K73_LABELS[ratio]}`,
 			measured: f(ratios[ratio], 2),
 			limit: `${f(limits.min, 2)}–${f(limits.max, 2)}`,
 			holds: within(ratios[ratio], limits),

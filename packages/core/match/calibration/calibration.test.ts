@@ -6,7 +6,12 @@ import { lazy } from "../../test/lazy";
 import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
-import { championRatios, K73_BANDS } from "./champion-deaths";
+import {
+	championRatios,
+	K73_BANDS,
+	K73_LABELS,
+	K73_RATIOS,
+} from "./champion-deaths";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { matchupProbes } from "./knowledge";
@@ -767,9 +772,12 @@ describe.each(POOLS)(
 				const ratios = lazy(() =>
 					championRatios(big().map((g) => g.championDeaths)),
 				);
-				for (const ratio of ["gank", "dive", "fight"] as const) {
+				// Deaths under the own tower are judged whole and in two parts,
+				// gank kills and the rest, so a weight counted twice on one part
+				// cannot hide behind the other (user, 15-12).
+				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
-					const name = `K73 · ${ratio} deaths per pick, ${ratio === "fight" ? "melee over ranged support" : "mobile over immobile laner"}`;
+					const name = `K73 · ${K73_LABELS[ratio]}`;
 					bandTest(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],

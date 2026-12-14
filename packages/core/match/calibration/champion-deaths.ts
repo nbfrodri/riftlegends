@@ -177,5 +177,27 @@ export function championRatios(games: readonly ChampionDeaths[]) {
 export const K73_BANDS = {
 	gank: { min: 0.79, max: 0.93 },
 	dive: { min: 0.8, max: 0.91 },
+	towerGank: { min: 0.81, max: 1.01 },
+	towerOther: { min: 0.78, max: 0.92 },
 	fight: { min: 1.32, max: 1.45 },
 } as const;
+
+/** K73's ratios, in the order of the tests and the report. */
+export const K73_RATIOS = [
+	"gank",
+	"dive",
+	"towerGank",
+	"towerOther",
+	"fight",
+] as const;
+
+/** What each K73 ratio compares. */
+export const K73_LABELS: Record<(typeof K73_RATIOS)[number], string> = {
+	gank: "gank deaths per pick, mobile over immobile laner",
+	dive: "dive deaths per pick, mobile over immobile laner",
+	towerGank:
+		"gank deaths under the own tower per pick, mobile over immobile laner",
+	towerOther:
+		"other deaths under the own tower per pick, mobile over immobile laner",
+	fight: "fight deaths per pick, melee over ranged support",
+};
