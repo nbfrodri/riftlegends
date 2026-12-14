@@ -7,6 +7,7 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { championKind } from "./champion-kind";
+import { TANK_FRONTLINE } from "./composition/damage-profile";
 import type { MatchState } from "./state";
 
 /**
@@ -19,7 +20,8 @@ type Catalog = MatchContent["rules"]["items"];
 export type BuildChampion = Pick<
 	AiContent["champions"][number],
 	"damage" | "archetypes" | "kit" | "split"
->;
+> &
+	Pick<MatchContent["champions"][number], "frontline">;
 export type Lineup = Readonly<Record<Role, BuildChampion | undefined>>;
 
 /** The main item of a role whose champion has no data. */
@@ -45,13 +47,25 @@ function splitOf(champion: BuildChampion | undefined): readonly number[] {
 	return [0, 100, 0];
 }
 
+/**
+ * The main item of a magic engage (#1533), as the pros build it: tank if it
+ * stands in front like a tank (Thresh), whose damage does not come from mage
+ * items; utility in support (Nami, Seraphine); mage elsewhere (Orianna).
+ */
+function magicEngageItem(champion: BuildChampion, role: Role): Item {
+	if (champion.frontline >= TANK_FRONTLINE) return "tank";
+	return role === "support" ? "utility" : "mage";
+}
+
+/** The main item of a champion (O1): an engage buys by its damage (#1533). */
 function mainItem(champion: BuildChampion | undefined, role: Role): Item {
 	const kind = championKind(champion);
 	if (!champion || !kind) return ROLE_ITEM[role];
-	if (kind === "tank" || kind === "engage") return "tank";
+	if (kind === "tank") return "tank";
 	if (kind === "enchanter") return "utility";
 	const [physical = 0, magic = 0] = splitOf(champion);
-	if (magic > physical) return "mage";
+	if (magic > physical)
+		return kind === "engage" ? magicEngageItem(champion, role) : "mage";
 	return kind === "carry" ? "crit" : "fighter";
 }
 
@@ -94,15 +108,27 @@ export function buildsAgainst(
 	) as unknown as Record<Role, readonly Item[]>;
 }
 
-/** The builds of a team's champions against the rival's, by their ids. */
+/**
+ * The builds of a team's champions against the rival's, by their ids: the
+ * draft content describes each champion and the match content its frontline.
+ */
 export function teamBuilds(
-	champions: ReadonlyMap<string, BuildChampion>,
+	champions: ReadonlyMap<string, Omit<BuildChampion, "frontline">>,
+	stats: MatchContent["champions"],
 	own: Readonly<Record<Role, string>>,
 	rivals: Readonly<Record<Role, string>>,
 ): Record<Role, readonly Item[]> {
+	const champion = (id: string): BuildChampion | undefined => {
+		const drafted = champions.get(id);
+		if (!drafted) return undefined;
+		const frontline = stats.find((c) => c.id === id)?.frontline;
+		if (frontline === undefined)
+			throw new Error(`No match data for champion ${id}`);
+		return { ...drafted, frontline };
+	};
 	const lineup = (ids: Readonly<Record<Role, string>>) =>
 		Object.fromEntries(
-			ROLES.map((role) => [role, champions.get(ids[role])]),
+			ROLES.map((role) => [role, champion(ids[role])]),
 		) as unknown as Lineup;
 	return buildsAgainst(lineup(own), lineup(rivals));
 }
