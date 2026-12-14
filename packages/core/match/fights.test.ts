@@ -59,7 +59,10 @@ it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () 
 				if (kills[other(event.side)] > 0) traded++;
 				// Minute 3 holds 2:00: before it, nobody fights.
 				expect(minute).toBeGreaterThanOrEqual(3);
-				expect(ZONES).toContain(event.zone);
+				// A gank's trade fights in its lane, before 14:00 (#1535).
+				if (event.zone.startsWith("lane-"))
+					expect(minute).toBeLessThanOrEqual(14);
+				else expect(ZONES).toContain(event.zone);
 				// Even fights happen, as with the pros (#1396): never fewer kills than the loser.
 				expect(kills[event.side]).toBeGreaterThanOrEqual(
 					kills[other(event.side)],

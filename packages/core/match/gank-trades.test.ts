@@ -106,8 +106,10 @@ describe("a gank's moment (#1535)", () => {
 		const mine = more / killed.length;
 		expect(killed.length).toBeGreaterThan(SEEDS / 2);
 		// Within four standard errors of the sample.
-		const se = Math.sqrt((pro * (1 - pro)) / killed.length);
-		expect(Math.abs(mine - pro), `${mine} against ${pro}`).toBeLessThan(4 * se);
+		const variance = (pro * (1 - pro)) / killed.length;
+		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThan(
+			16 * variance,
+		);
 	});
 
 	it("the deaths of each side follow the pros' roles in those moments", () => {
@@ -131,7 +133,9 @@ describe("a gank's moment (#1535)", () => {
 		const proAll = pro.reduce((a, b) => a + b, 0);
 		ROLES.forEach((role, i) => {
 			const share = (victims.get(role) ?? 0) / all;
-			expect(Math.abs(share - (pro[i] ?? 0) / proAll), role).toBeLessThan(0.05);
+			expect((share - (pro[i] ?? 0) / proAll) ** 2, role).toBeLessThan(
+				0.05 ** 2,
+			);
 		});
 	});
 
@@ -181,6 +185,6 @@ describe("the early fights leave the gank moments to the ganks (#1535)", () => {
 			plays.fightRate;
 		const expected = early / earlySeconds / (mid / midSeconds);
 		const measured = phaseShape(300) / phaseShape(900);
-		expect(Math.abs(measured - expected)).toBeLessThan(0.002);
+		expect((measured - expected) ** 2).toBeLessThan(0.002 ** 2);
 	});
 });

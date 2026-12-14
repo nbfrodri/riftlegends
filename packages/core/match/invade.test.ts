@@ -54,7 +54,10 @@ describe("level 1 is the invades' (D2, user 13-12)", () => {
 
 describe("early fights take the pros' jungle share (D1, user 13-12)", () => {
 	it("before 14:00, about 30 % of the fights are in a jungle quadrant and the rest at the pits", () => {
-		const early = events("fight").filter((e) => at(e) < 14 * 60);
+		// Not the ganks' trades, which stay in their lane (#1535).
+		const early = events("fight").filter(
+			(e) => at(e) < 14 * 60 && !e.zone.startsWith("lane-"),
+		);
 		expect(early.length).toBeGreaterThan(80);
 		const share = (early.filter(inJungle).length * 100) / early.length;
 		expect(share).toBeGreaterThan(18);

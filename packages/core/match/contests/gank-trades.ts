@@ -35,19 +35,21 @@ const CELLS = score.flatMap((row, index) =>
 
 /** The state once `events`' kills are down, to find who is left. */
 function afterKills(state: MatchState, events: readonly ContestEvent[]) {
-	return events.reduce((current, event) => {
+	let current = state;
+	for (const event of events) {
 		const timed = timeDeaths(current, {
 			game: current.context.game,
 			minute: current.minute,
 			...event,
 		});
 		const players = markDeaths(current, timed);
-		return {
+		current = {
 			...current,
 			blue: { ...current.blue, players: players.blue },
 			red: { ...current.red, players: players.red },
 		};
-	}, state);
+	}
+	return current;
 }
 
 /** Which side dies at each place of the trade, in a drawn order. */
