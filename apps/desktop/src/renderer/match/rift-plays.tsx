@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useAssetSrc } from "../assets";
 import { useDraftContent } from "../draft/session";
 import { PlayIcon } from "./play-icon";
-import { type PlayMark, playOpacity } from "./play-marks";
+import { type PlayMark, playOpacity, showsVictim } from "./play-marks";
 import { clockTime } from "./playback";
 import { At } from "./rift-structures";
 import type { TeamNames } from "./scoreboard";
@@ -22,7 +22,8 @@ export type PlayFaces = ReadonlyMap<
  */
 function PlayFace({ mark, faces }: { mark: PlayMark; faces: PlayFaces }) {
 	const real = useDraftContent() === "real";
-	const champion = (mark.victim && faces.get(mark.victim)?.champion) || "";
+	const victim = showsVictim(mark.kind) ? mark.victim : undefined;
+	const champion = (victim && faces.get(victim)?.champion) || "";
 	const src = useAssetSrc("cdragon", `champions/${champion}.png`);
 	const [failed, setFailed] = useState<string>();
 	if (!real || !champion || !src || src === failed)
@@ -71,7 +72,9 @@ function Play({
 				data-play
 				data-side={mark.side}
 				// Fades out over its last seconds; with reduced motion it just goes.
-				style={reduced ? undefined : { opacity: playOpacity(mark.at, second) }}
+				style={
+					reduced ? undefined : { opacity: playOpacity(mark.until, second) }
+				}
 				className="relative flex size-[1.4em] items-center justify-center transition-opacity duration-250 ease-linear [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.95))_drop-shadow(0_0_3px_rgb(0_0_0/0.8))]"
 			>
 				{/* The exact spot of the play. */}

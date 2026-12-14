@@ -1,6 +1,8 @@
 import type { MatchEvent, MatchView, Side } from "@rift-legends/contracts";
+import type { MatchSpeed } from "../settings/match-speed";
 import { namedKind } from "./event-title";
 import { eventSecond } from "./fight-phases";
+import { gameSecondsPerSample } from "./playback";
 import {
 	type Lane,
 	mapPoint,
@@ -17,9 +19,17 @@ const PLAY_MARK_SECONDS = 30;
 /** The last seconds of a mark, in which it fades out. */
 const FADE_SECONDS = 10;
 
-/** How visible a mark of a play at `at` is at `second`: whole, then fading. */
-export const playOpacity = (at: number, second: number) =>
-	Math.min(1, Math.max(0, (at + PLAY_MARK_SECONDS - second) / FADE_SECONDS));
+/**
+ * How long a mark lives at `speed`: 30 game seconds, or two samples of the
+ * clock where that is longer (×16 moves 48 seconds a sample), so every play is
+ * seen whole at least once.
+ */
+export const markSeconds = (speed: MatchSpeed) =>
+	Math.max(PLAY_MARK_SECONDS, 2 * gameSecondsPerSample(speed));
+
+/** How visible a mark that goes at `until` is at `second`: whole, then fading. */
+export const playOpacity = (until: number, second: number) =>
+	Math.min(1, Math.max(0, (until - second) / FADE_SECONDS));
 
 /** A play with its own mark, by the name it is told by. */
 export type PlayName =
@@ -48,6 +58,8 @@ export interface PlayMark {
 	side: Side;
 	/** Second of the game it happened at. */
 	at: number;
+	/** Second of the game its mark goes. */
+	until: number;
 	world: World;
 	/** Where the mark sits beside `world`, in em: x right, y down. */
 	offset: Offset;
@@ -64,6 +76,8 @@ const WITH_VICTIM: ReadonlySet<PlayName> = new Set<PlayName>([
 	"diveDenied",
 	"invade",
 ]);
+
+export const showsVictim = (kind: PlayName) => WITH_VICTIM.has(kind);
 
 /**
  * Where a play with no tower of its own is drawn in each zone: a lane at its
@@ -172,15 +186,35 @@ function zoneOf(event: MatchEvent): Spot {
 	return { world, offset: ZONE_OFFSETS[event.zone] ?? markOffset(world) };
 }
 
+/** The first to die on the side that lost the play, if their side is known. */
+function victimOf(
+	event: MatchEvent,
+	sideOf: (player: string) => Side | undefined,
+): string | undefined {
+	const loser = other(event.side);
+	return event.kills.find(({ victim }) => sideOf(victim) === loser)?.victim;
+}
+
+interface MarkOptions {
+	/** A player's side, to tell the one who lost the play from a traded winner. */
+	sideOf: (player: string) => Side | undefined;
+	/** How long a mark lives, in game seconds (`markSeconds`). */
+	seconds: number;
+}
+
 /** The plays still marked on the map at `second`, newest first, one per spot. */
-export function playsAt(facts: MatchView["facts"], second: number): PlayMark[] {
+export function playsAt(
+	facts: MatchView["facts"],
+	second: number,
+	{ sideOf, seconds }: MarkOptions,
+): PlayMark[] {
 	const marks = new Map<string, PlayMark>();
 	for (const event of facts) {
 		if (event.type !== "match.event") continue;
 		const kind = namedKind(event);
 		if (!isPlayName(kind)) continue;
 		const at = eventSecond(event);
-		if (at > second || second - at >= PLAY_MARK_SECONDS) continue;
+		if (at > second || second - at >= seconds) continue;
 		const { world, offset } = towerOf(event) ?? zoneOf(event);
 		const spot = world.join();
 		const kept = marks.get(spot);
@@ -189,10 +223,11 @@ export function playsAt(facts: MatchView["facts"], second: number): PlayMark[] {
 			kind,
 			side: event.side,
 			at,
+			until: at + seconds,
 			world,
 			offset,
 			plates: event.plates?.[event.side] ?? 0,
-			victim: WITH_VICTIM.has(kind) ? event.kills[0]?.victim : undefined,
+			victim: showsVictim(kind) ? victimOf(event, sideOf) : undefined,
 		});
 	}
 	return [...marks.values()].sort((a, b) => b.at - a.at);

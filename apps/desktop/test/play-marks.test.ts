@@ -20,12 +20,12 @@ const base = {
 	causes: [],
 } as const;
 const at = (minute: number, second: number) => ({ minute, second });
-const SIDES = new Map([
+const SIDES: ReadonlyMap<string, "blue" | "red"> = new Map([
 	["zeus", "blue"],
 	["oner", "blue"],
 	["keria", "red"],
 	["ruler", "red"],
-] as const);
+]);
 const playsAt = (
 	facts: Parameters<typeof marksOf>[0],
 	second: number,
