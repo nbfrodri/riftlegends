@@ -5,13 +5,8 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute } from "../attribution/attribute";
-import {
-	aliveRoles,
-	gameSecond,
-	markDeaths,
-	timeDeaths,
-} from "../player-state";
-import { type MatchState, other } from "../state";
+import { aliveRoles, gameSecond, timeDeaths } from "../player-state";
+import { applyEvents, type MatchState, other } from "../state";
 import type { Contest, ContestEvent } from "./contest";
 import { edge, outcome } from "./edge";
 import { kill } from "./lane";
@@ -72,23 +67,23 @@ function roamed(state: MatchState, events: readonly ContestEvent[]) {
 	);
 }
 
-/** The state once `events`' kills are down, to find who is left. */
-function afterKills(state: MatchState, events: readonly ContestEvent[]) {
-	let current = state;
-	for (const event of events) {
-		const timed = timeDeaths(current, {
-			game: current.context.game,
-			minute: current.minute,
-			...event,
-		});
-		const players = markDeaths(current, timed);
-		current = {
-			...current,
-			blue: { ...current.blue, players: players.blue },
-			red: { ...current.red, players: players.red },
-		};
-	}
-	return current;
+/**
+ * The state once `events` are played: their victims down and the ultimates
+ * and spells they spent on cooldown, so the next fight cannot spend them
+ * again (review of #1557).
+ */
+function played(state: MatchState, events: readonly ContestEvent[]) {
+	return events.reduce(
+		(current, event) =>
+			applyEvents(current, [
+				timeDeaths(current, {
+					game: current.context.game,
+					minute: current.minute,
+					...event,
+				}),
+			]),
+		state,
+	);
 }
 
 /** Which side dies at each place of the trade, in a drawn order. */
@@ -149,7 +144,7 @@ function tradeAfter(
 			: gank.zone === "lane-bot"
 				? "bot"
 				: pick(rng, ["top", "bot"] as const);
-	const after = afterKills(state, events);
+	const after = played(state, events);
 	const last = events.reduce(
 		(latest, e) =>
 			e.kills.reduce((at, k) => {
@@ -163,7 +158,10 @@ function tradeAfter(
 	const fell = new Set(events.flatMap((e) => e.kills.map((k) => k.victim)));
 	let second = last;
 	for (const side of sides) {
+		// Each death a second or more after the last one, within the minute:
+		// past its end the moment goes on unseen (review of #1557).
 		const gap = weighted(rng, GAPS) + 1;
+		if (second >= LAST_SECOND) break;
 		second = second + gap < LAST_SECOND ? second + gap : LAST_SECOND;
 		const at = gameSecond(state.minute, second);
 		const up = (s: Side) =>
@@ -192,7 +190,16 @@ function tradeAfter(
 		if (group?.[0]?.zone === k.zone) group.push(k);
 		else groups.push([k]);
 	}
-	return groups.map((group) => fightOf(after, winner, group));
+	// Each fight sees the deaths and the spent ultimates and spells of the
+	// ones before it (review of #1557).
+	const fights: ContestEvent[] = [];
+	let current = after;
+	for (const group of groups) {
+		const fight = fightOf(current, winner, group);
+		fights.push(fight);
+		current = played(current, [fight]);
+	}
+	return fights;
 }
 
 /** One fight of a trade: deaths in a row in one zone. */
