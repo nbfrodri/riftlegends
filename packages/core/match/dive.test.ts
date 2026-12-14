@@ -95,6 +95,9 @@ describe("V14 · dives", () => {
 			expect([lost?.killer, ...(lost?.assists ?? [])]).not.toContain(
 				won?.victim,
 			);
+			// Each kill pays its killer and its assistants' bag (review of #1557).
+			const { kill, assist } = state.context.rules.economy;
+			expect(e.gold[other(e.side)]).toBe(kill + assist);
 		}
 		expect(traded).toBeGreaterThan(10);
 	});
