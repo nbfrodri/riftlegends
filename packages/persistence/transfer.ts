@@ -139,14 +139,16 @@ export function copyImport(from: string, to: string, max: number): boolean {
  * file of the user is, only as data by `checkImport`.
  */
 export function unpackImport(path: string, max: number): boolean {
+	const bytes = readFileSync(path);
+	if (!GZIP_MAGIC.every((byte, i) => bytes[i] === byte)) return true;
+	let unpacked: Buffer;
 	try {
-		const bytes = readFileSync(path);
-		if (!GZIP_MAGIC.every((byte, i) => bytes[i] === byte)) return true;
-		writeFileSync(path, gunzipSync(bytes, { maxOutputLength: max }));
-		return true;
+		unpacked = gunzipSync(bytes, { maxOutputLength: max });
 	} catch {
 		return false;
 	}
+	writeFileSync(path, unpacked);
+	return true;
 }
 
 /** The meta row of a career this build reads; v1 has no label columns. */
@@ -212,7 +214,7 @@ const hasHeader = (path: string) => {
 };
 
 type Checked =
-	| { readonly status: "ok"; readonly name: string }
+	| { readonly status: "ok"; readonly name: string; readonly upgrade: boolean }
 	| { readonly status: "career-too-new" | "career-invalid" };
 
 /**
@@ -250,7 +252,11 @@ export function checkImport(path: string): Checked {
 		const meta = metaRow.safeParse(rows[0]);
 		if (!meta.success || objectsOf(db) !== schemaOf(meta.data.schema_version))
 			return invalid;
-		return { status: "ok", name: meta.data.name ?? "" };
+		return {
+			status: "ok",
+			name: meta.data.name ?? "",
+			upgrade: version < SCHEMA_VERSION,
+		};
 	} catch {
 		return invalid;
 	} finally {

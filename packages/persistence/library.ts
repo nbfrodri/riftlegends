@@ -1,4 +1,5 @@
 import {
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
@@ -16,7 +17,7 @@ import {
 	careerId,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
-import { finish } from "./atomic";
+import { claimTemporary, finish } from "./atomic";
 import {
 	copiesIn,
 	monthlyCopies,
@@ -122,10 +123,15 @@ export interface CareerLibrary {
 	backups(id: string): CareerBackup[];
 	/**
 	 * Puts a copy of `backups` in the place of a closed career, once the
-	 * copies it was writing are done. The career becomes the safety copy, so
+	 * copies it was writing are done and `accept` has read the staged copy.
+	 * The career becomes the safety copy, so
 	 * restoring `safety` undoes it; a damaged career cannot be kept.
 	 */
-	restore(id: string, copy: string): Promise<void>;
+	restore(
+		id: string,
+		copy: string,
+		accept?: (store: CareerStore) => void,
+	): Promise<void>;
 	/** Writes a consistent copy of a career to `to`, a path main chose (X1). */
 	export(id: string, to: string): Promise<void>;
 	/**
@@ -412,7 +418,7 @@ export function careerLibrary(
 		backups: (id) =>
 			restorable(id).allowed.map(({ ironman: _, ...backup }) => backup),
 
-		restore: async (id, copy) => {
+		restore: async (id, copy, accept = (store) => store.load()) => {
 			const path = await closed(id);
 			const { career, copies, allowed } = restorable(id);
 			if (!allowed.some((backup) => backup.copy === copy))
@@ -422,13 +428,27 @@ export function careerLibrary(
 						: "unknown-backup",
 					id,
 				);
-			restoreCopy(
-				path,
-				backupsOf(id),
-				copy,
-				career !== undefined,
-				() => new CareerFileError("unknown-backup", id),
-			);
+			const refuse = () => new CareerFileError("unknown-backup", id);
+			restoreCopy(path, backupsOf(id), copy, !!career, refuse, (part) => {
+				const checked = checkImport(part);
+				if (checked.status !== "ok") throw refuse();
+				// Keep the original schema for the pre-migration backup on open.
+				const probe = checked.upgrade ? claimTemporary(path) : part;
+				try {
+					if (probe !== part) copyFileSync(part, probe);
+					const store = openCareer(probe);
+					try {
+						accept(store);
+					} finally {
+						store.close();
+					}
+				} catch (error) {
+					if (saveFailure(error)) throw error;
+					throw refuse();
+				} finally {
+					if (probe !== part) removeFiles(probe);
+				}
+			});
 		},
 
 		export: async (id, to) => {

@@ -185,6 +185,7 @@ export function restoreCopy(
 	copy: string,
 	keep: boolean,
 	refuse: () => Error,
+	validate: (part: string) => void,
 ) {
 	if (!COPY.test(copy)) throw refuse();
 	// The career's file is replaced as every other write is (#973): the copy
@@ -192,8 +193,7 @@ export function restoreCopy(
 	// career as it was.
 	writeAtomic(path, (part) => {
 		copyFileSync(join(dir, `${copy}.sqlite`), part);
-		if (!inspect(part, (db) => passes(db) && readMeta(db) !== undefined))
-			throw refuse();
+		validate(part);
 		// The copy is read first: restoring `safety` swaps the two.
 		if (keep) safetyCopy(path, dir, "safety");
 		// A journal left by the career would be read into the copy.

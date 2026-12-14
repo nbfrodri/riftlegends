@@ -206,6 +206,26 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		.string()
 		.parse(db.prepare("SELECT json FROM content").get()?.json);
 	const state = stateRow.parse(db.prepare("SELECT * FROM state").get());
+	// The primary key is unique. Exactly N rows in [0, N) leave no gaps,
+	// including in commands older than the one we return for retries.
+	const log = db
+		.prepare(
+			`SELECT count(*) AS total, count(*) FILTER (
+				WHERE position >= 0 AND position < ?
+				AND CASE WHEN json_valid(fact) THEN
+					json_type(fact, '$.position') = 'integer'
+					AND json_extract(fact, '$.position') = position
+				END
+			) AS matching FROM facts`,
+		)
+		.get(state.position);
+	if (
+		log?.total !== state.position ||
+		log.matching !== state.position ||
+		state.last_expected < 0 ||
+		state.last_expected > state.position
+	)
+		throw new CareerUnreadable("Inconsistent fact positions");
 	const facts = db
 		.prepare("SELECT fact FROM facts WHERE position >= ? ORDER BY position")
 		.all(state.last_expected)
