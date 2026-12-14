@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
 
@@ -8,7 +9,7 @@ import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
 // goes back to Inicio (S2). «Que lo juegue el coach» opens the result of the
 // series the coach played, and «Volver» goes to Inicio (S3).
 
-test.use({ systemLocale: "es-ES" });
+test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
@@ -38,6 +39,7 @@ async function toPreSeries(page: Page) {
 
 test("S1 to S3: the pre-series plays the draft or hands the series to the coach", async ({
 	appWindow: page,
+	electronApp,
 }) => {
 	test.setTimeout(240_000);
 	await page
@@ -47,7 +49,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 		.click();
 	await page.getByRole("button", { name: "Siguiente" }).click();
 	await page.getByRole("textbox", { name: "Nombre" }).fill("Previa");
-	await button(page, "Empezar").click();
+	await enterCareer(electronApp, () => button(page, "Empezar").click());
 	await expect(heading(page, "Inicio")).toBeVisible();
 
 	// S1: the first meeting of the season, with both choices.
@@ -65,11 +67,13 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await button(page, "Ir al draft").click();
 	await expect(heading(page, "Draft")).toBeVisible();
 	await button(page, "Menú principal").click();
-	await page
-		.getByRole("navigation", { name: "Menú principal" })
-		.getByRole("region", { name: "Carrera" })
-		.getByRole("button", { name: "Continuar" })
-		.click();
+	await enterCareer(electronApp, () =>
+		page
+			.getByRole("navigation", { name: "Menú principal" })
+			.getByRole("region", { name: "Carrera" })
+			.getByRole("button", { name: "Continuar" })
+			.click(),
+	);
 	await expect(heading(page, "Draft")).toBeVisible();
 	await makeDraftMoves(page);
 	await expect(heading(page, "Roles")).toBeVisible();
@@ -97,6 +101,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 
 test("#1035: «Continuar» leaves unplayed the series after the user's that day", async ({
 	appWindow: page,
+	electronApp,
 }) => {
 	test.setTimeout(180_000);
 	await page
@@ -106,7 +111,7 @@ test("#1035: «Continuar» leaves unplayed the series after the user's that day"
 		.click();
 	await page.getByRole("button", { name: "Siguiente" }).click();
 	await page.getByRole("textbox", { name: "Nombre" }).fill("Orden");
-	await button(page, "Empezar").click();
+	await enterCareer(electronApp, () => button(page, "Empezar").click());
 	await expect(heading(page, "Inicio")).toBeVisible();
 
 	const dialog = await toPreSeries(page);
