@@ -37,9 +37,11 @@ import { LOCK_TIMEOUT, pinCopy } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
+	CareerUnreadable,
 	type CommandRecord,
 	createCareer,
 	openCareer,
+	storeOf,
 } from "./store";
 import {
 	checkImport,
@@ -120,7 +122,7 @@ export interface CareerLibrary {
 	 * The copies of a career it may restore, the last written first (B4). An
 	 * ironman career has none, unless it is damaged: then its last one (B5).
 	 */
-	backups(id: string): CareerBackup[];
+	backups(id: string, accept?: (store: CareerStore) => void): CareerBackup[];
 	/**
 	 * Puts a copy of `backups` in the place of a closed career, once the
 	 * copies it was writing are done and `accept` has read the staged copy.
@@ -230,6 +232,8 @@ export function careerLibrary(
 ): CareerLibrary {
 	/** Careers this library has open: they can be neither reopened nor deleted. */
 	const opened = new Set<string>();
+	// A hint for the metadata-only list. Never authorize recovery from it.
+	const damaged = new Set<string>();
 	/** The monthly copies each career opened here started, which outlive it. */
 	const copying = new Map<string, ReturnType<typeof monthlyCopies>>();
 
@@ -307,6 +311,14 @@ export function careerLibrary(
 		copying.set(id, months);
 		return {
 			...store,
+			load: () => {
+				try {
+					return store.load();
+				} catch (error) {
+					if (error instanceof CareerUnreadable) damaged.add(id);
+					throw error;
+				}
+			},
 			save: (record) => {
 				months.beforeSave();
 				store.save(record);
@@ -326,7 +338,7 @@ export function careerLibrary(
 		const path = fileOf(id);
 		const size = statSync(path).size + sizeOf(`${path}-wal`);
 		const meta = inspect(path, readMeta);
-		if (meta) return { id, size, ...meta };
+		if (meta && !damaged.has(id)) return { id, size, ...meta };
 		return {
 			id,
 			status: "damaged",
@@ -348,20 +360,65 @@ export function careerLibrary(
 		}
 	};
 
-	/**
-	 * The career's meta if it passes its check, and the copies it may
-	 * restore: none if it is ironman, only the last if it was and is damaged.
-	 */
-	const restorable = (id: string) => {
+	/** Probe a copy without migrating it or writing its projections in place. */
+	const validCopy = (
+		id: string,
+		source: string,
+		accept: (store: CareerStore) => void,
+	) => {
+		const path = fileOf(id);
+		const part = claimTemporary(path);
+		try {
+			copyFileSync(source, part);
+			probeCareer(part, id, { restoreTo: path, accept });
+			return true;
+		} catch (error) {
+			if (error instanceof CareerFileError)
+				return source === path && error.code === "career-too-new";
+			throw error;
+		} finally {
+			removeFiles(part);
+		}
+	};
+
+	/** Check the current file without stamping it. Newer rules are not damage. */
+	const canKeep = (
+		id: string,
+		status: CareerEntry["status"] | undefined,
+		accept: (store: CareerStore) => void,
+	) => {
+		const path = fileOf(id);
+		if (!status) return false;
+		if (status === "too-new") return true;
+		if (status === "upgrade") return validCopy(id, path, accept);
+		try {
+			readCareer(path, (db) => accept(storeOf(db)));
+			return true;
+		} catch (error) {
+			if (error instanceof CareerUnreadable) return false;
+			if (error instanceof CareerFileError) {
+				if (error.code === "career-invalid") return false;
+				if (error.code === "career-too-new") return true;
+			}
+			throw error;
+		}
+	};
+
+	const restorable = (id: string, accept: (store: CareerStore) => void) => {
 		const path = fileOf(id);
 		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-		const career = inspect(path, (db) =>
-			passes(db) ? readMeta(db) : undefined,
-		);
-		if (career?.ironman) throw new CareerFileError("ironman", id);
+		const meta = inspect(path, (db) => (passes(db) ? readMeta(db) : undefined));
+		const keep = canKeep(id, meta?.status, accept);
+		if (keep) damaged.delete(id);
+		else damaged.add(id);
+		if (keep && meta?.ironman) throw new CareerFileError("ironman", id);
 		const copies = copiesIn(backupsOf(id));
-		const ironman = !career && copies.some((copy) => copy.ironman);
-		return { career, copies, allowed: ironman ? copies.slice(0, 1) : copies };
+		if (keep || !(meta?.ironman || copies.some((copy) => copy.ironman)))
+			return { keep, copies, allowed: copies };
+		const latest = copies.find(({ copy }) =>
+			validCopy(id, join(backupsOf(id), `${copy}.sqlite`), accept),
+		);
+		return { keep, copies, allowed: latest ? [latest] : [] };
 	};
 
 	const list = () => {
@@ -421,7 +478,10 @@ export function careerLibrary(
 					.get()?.sim_version;
 				return { ...read, simVersion: Number(simVersion) };
 			});
-			if (!meta) throw new CareerFileError("career-damaged", id);
+			if (!meta) {
+				damaged.add(id);
+				throw new CareerFileError("career-damaged", id);
+			}
 			if (meta.status === "too-new")
 				throw new CareerFileError("career-too-new", id);
 			// The schema migration below and the simulation upgrade of
@@ -431,9 +491,14 @@ export function careerLibrary(
 			const store = openCareer(path);
 			try {
 				accept?.(store);
+				if (accept) damaged.delete(id);
 				setMeta(path, "last_opened = ?", now().toISOString());
 			} catch (error) {
 				store.close();
+				if (error instanceof CareerUnreadable) {
+					damaged.add(id);
+					throw new CareerFileError("career-damaged", id);
+				}
 				throw error;
 			}
 			return tracked(id, store, meta.gameDate);
@@ -447,6 +512,7 @@ export function careerLibrary(
 			markDeleted(folder, id);
 			try {
 				finishDelete(folder, id);
+				damaged.delete(id);
 			} catch (error) {
 				// The career stays and the player keeps it: so do its copies.
 				try {
@@ -458,12 +524,12 @@ export function careerLibrary(
 			}
 		},
 
-		backups: (id) =>
-			restorable(id).allowed.map(({ ironman: _, ...backup }) => backup),
+		backups: (id, accept = (store) => store.load()) =>
+			restorable(id, accept).allowed.map(({ ironman: _, ...backup }) => backup),
 
 		restore: async (id, copy, accept = (store) => store.load()) => {
 			const path = await closed(id);
-			const { career, copies, allowed } = restorable(id);
+			const { keep, copies, allowed } = restorable(id, accept);
 			if (!allowed.some((backup) => backup.copy === copy))
 				throw new CareerFileError(
 					copies.some((backup) => backup.copy === copy)
@@ -475,10 +541,11 @@ export function careerLibrary(
 				path,
 				dir: backupsOf(id),
 				copy,
-				keep: career !== undefined,
+				keep,
 				refuse: () => new CareerFileError("unknown-backup", id),
 				validate: (part) => probeCareer(part, id, { restoreTo: path, accept }),
 			});
+			damaged.delete(id);
 		},
 
 		export: async (id, to) => {

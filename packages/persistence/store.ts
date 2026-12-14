@@ -287,7 +287,7 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 	});
 };
 
-const storeOf = (db: DatabaseSync): CareerStore => ({
+export const storeOf = (db: DatabaseSync): CareerStore => ({
 	load: () => {
 		try {
 			return load(db);

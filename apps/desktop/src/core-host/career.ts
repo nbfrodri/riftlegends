@@ -131,15 +131,9 @@ export function careerModule(options: CareerOptions): HostModule & {
 	 * career (#966, #972), refused before the core reads it.
 	 */
 	const readSaved = (id: number, store: CareerStore) => {
-		const damaged = new Refused({ code: "career-damaged", params: {} });
-		let saved: ReturnType<CareerStore["load"]>;
-		try {
-			saved = store.load();
-		} catch (error) {
-			throw error instanceof CareerUnreadable ? damaged : error;
-		}
+		const saved = store.load();
 		const checked = checkSavedCareer(parseCareer(saved));
-		if (!checked) throw damaged;
+		if (!checked) throw new CareerUnreadable("Invalid saved career");
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
@@ -293,6 +287,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			try {
 				readSaved(0, store);
 			} catch (error) {
+				if (saveFailure(error)) throw error;
 				const newer =
 					error instanceof Refused && error.error.code === "career-too-new";
 				throw new CareerFileError(
