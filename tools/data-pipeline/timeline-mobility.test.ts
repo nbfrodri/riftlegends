@@ -116,7 +116,7 @@ test("a role and range with picks of only one mobility does not count, and each 
 	expect(result.gank).toBe(5000);
 });
 
-test("the picks of a timeline game come from its scoreboard: the participant of each role by CS, its champion's mobility and attack range (#1548)", () => {
+test("the picks of a timeline game come from its scoreboard: the participant of each role by CS, its champion's mobility and whether it is melee (#1548)", () => {
 	const lines = (team: string, champions: readonly string[]) =>
 		ROLE_ORDER.map((role, i) => ({
 			team,
@@ -142,11 +142,11 @@ test("the picks of a timeline game come from its scoreboard: the participant of 
 		},
 	];
 	const champions = new Map([
-		["Akali", { mobility: 10, attackRange: 125 }],
-		["Lee", { mobility: 9, attackRange: 125 }],
-		["Ahri", { mobility: 6, attackRange: 550 }],
-		["Jinx", { mobility: 2, attackRange: 525 }],
-		["Leona", { mobility: 3, attackRange: 125 }],
+		["Akali", { mobility: 10, melee: true }],
+		["Lee", { mobility: 9, melee: true }],
+		["Ahri", { mobility: 6, melee: false }],
+		["Jinx", { mobility: 2, melee: false }],
+		["Leona", { mobility: 3, melee: true }],
 	]);
 	const csEnd = [100, 101, 102, 103, 104, 100, 101, 102, 103, 104];
 	const digest = game([], { players: { ...emptyPlayers(), csEnd } });

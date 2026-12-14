@@ -220,6 +220,33 @@ export const realProPlaysSchema = z.strictObject({
 			support: z.tuple([count, count, count, count, count, count]),
 		}),
 	}),
+	/**
+	 * The laners by their champion's mobility (#1548): `from` is the first
+	 * mobility of a mobile one, `picks` the picks of each laner role below it
+	 * and from it, and `gank` and `dive` the mobile ones' deaths per pick over
+	 * the others', per 10,000, by role and range: in the gank kills (K65's)
+	 * and under their own standing outer or inner tower, the whole game.
+	 */
+	mobility: z.strictObject({
+		from: z.number().int().min(1).max(10),
+		picks: z.strictObject({
+			top: z.tuple([count, count]),
+			mid: z.tuple([count, count]),
+			bot: z.tuple([count, count]),
+			support: z.tuple([count, count]),
+		}),
+		gank: count,
+		dive: count,
+	}),
+	/**
+	 * The supports by their champion's range (#1548): the ranged picks and
+	 * the melee ones, and the melee ones' deaths in fights (moments of two or
+	 * more deaths) per pick over the ranged ones', per 10,000, by mobility.
+	 */
+	melee: z.strictObject({
+		picks: z.tuple([count, count]),
+		fight: count,
+	}),
 });
 
 export type RealProPlays = z.infer<typeof realProPlaysSchema>;

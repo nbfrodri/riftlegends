@@ -34,6 +34,13 @@ import {
 	roamerKindsOf,
 	roams,
 } from "./timeline-roams.ts";
+import {
+	type GamePicks,
+	melee,
+	mobility,
+	mobilityPicksOf,
+	type PickedChampion,
+} from "./timeline-mobility.ts";
 import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
@@ -377,6 +384,7 @@ function wonFights(game: GameDigest) {
 export function proPlays(
 	games: readonly GameDigest[],
 	roamerKinds: readonly (RoamerKinds | undefined)[] = [],
+	picks: readonly (GamePicks | undefined)[] = [],
 ): Omit<RealProPlays, "provenance" | "games"> {
 	const delays = [1, 2, 3].map(() =>
 		Array.from({ length: conversionWindow }, () => 0),
@@ -403,6 +411,8 @@ export function proPlays(
 		dives: dives(games),
 		invades: invades(games),
 		roams: roams(games, roamerKinds),
+		mobility: mobility(games, picks),
+		melee: melee(games, picks),
 	};
 }
 
@@ -1079,7 +1089,7 @@ interface TimelineOptions extends ClientOptions {
 
 /**
  * The champions `pnpm data:champions` wrote: each pick's kind, for the roams
- * (E6). Without them every kind would quietly keep its role's rate, so a
+ * (E6), and its mobility and range (#1548). Without them every kind would quietly keep its role's rate, so a
  * missing file stops the run before any request (#1539).
  */
 async function readChampions(outputDir: string) {
@@ -1092,7 +1102,8 @@ async function readChampions(outputDir: string) {
 			);
 		},
 	);
-	const champions: (RoamChampion & { id: string })[] = JSON.parse(data);
+	const champions: (RoamChampion & PickedChampion & { id: string })[] =
+		JSON.parse(data);
 	return champions;
 }
 
@@ -1126,16 +1137,14 @@ export async function writeTimelines(
 			),
 		),
 	);
+	const byId = new Map(champions.map((champion) => [champion.id, champion]));
 	const plays: RealProPlays = {
 		provenance,
 		games: counts,
 		...proPlays(
 			digests,
-			roamerKindsOf(
-				games,
-				snapshots,
-				new Map(champions.map((champion) => [champion.id, champion])),
-			),
+			roamerKindsOf(games, snapshots, byId),
+			mobilityPicksOf(games, snapshots, byId),
 		),
 	};
 	const file: RealTimelines = {

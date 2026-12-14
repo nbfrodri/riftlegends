@@ -139,6 +139,18 @@ const file = {
 			support: [90, 80, 100, 130, 105, 100],
 		},
 	},
+	mobility: {
+		from: 7,
+		picks: {
+			top: [1600, 1800],
+			mid: [2000, 1400],
+			bot: [2700, 700],
+			support: [2500, 900],
+		},
+		gank: 8600,
+		dive: 8700,
+	},
+	melee: { picks: [2200, 1200], fight: 13800 },
 };
 
 describe("realProPlaysSchema (#1396)", () => {
