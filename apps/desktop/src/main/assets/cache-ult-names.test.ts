@@ -137,7 +137,8 @@ describe("#1288: each champion's ultimate named in English and Spanish", () => {
 		);
 	});
 
-	it.each([503, 429])(
+	// #1531: behind Cloudflare a 403 is a block that can lift, not a missing file.
+	it.each([503, 429, 403])(
 		"a server error (%i) on the Spanish file is retried on the next start, not taken as no name",
 		async (status) => {
 			const manifestPath = await oldCache();
@@ -160,7 +161,7 @@ describe("#1288: each champion's ultimate named in English and Spanish", () => {
 	);
 
 	// #1531: a permanent failure is taken as tried for this patch.
-	it.each([410, 403])(
+	it.each([410])(
 		"a %i on the Spanish file is not asked again and a manual sync is not an error",
 		async (status) => {
 			const manifestPath = await oldCache();

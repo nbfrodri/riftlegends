@@ -209,7 +209,8 @@ describe("#1527: real item names and icons in the cache", () => {
 		expect(await cache.getItems()).toEqual(withIcons);
 	});
 
-	it.each([503, 429])(
+	// #1531: behind Cloudflare a 403 is a block that can lift, not a missing file.
+	it.each([503, 429, 403])(
 		"a server error (%i) on a catalog is retried on the next start, not taken as no items",
 		async (status) => {
 			const before = await oldCache();
@@ -244,7 +245,6 @@ describe("#1527: real item names and icons in the cache", () => {
 	// #1531: a permanent failure is taken as tried for this patch.
 	it.each([
 		["a 410", () => response("gone", 410)],
-		["a 403", () => response("denied", 403)],
 		["invalid JSON", () => response("{oops")],
 		["JSON that is not a list", () => response("{}")],
 	])(
@@ -268,6 +268,20 @@ describe("#1527: real item names and icons in the cache", () => {
 			expect(await cache.getItems()).toEqual({});
 		},
 	);
+
+	it("a catalog gone (410) while repairing a damaged icon keeps the cached name", async () => {
+		t.itemBuilds = itemBuilds;
+		await create().sync();
+		await writeFile(source(t.version, "items", "3075.png"), "oops");
+		t.override = async (url) =>
+			url.pathname === itemCatalog("es_es") ? response("gone", 410) : undefined;
+		const cache = create();
+		expect(await cache.sync()).toEqual({ state: "ready", version: t.version });
+		expect(await cache.getItems()).toEqual({
+			...withIcons,
+			"3075": { ...names["3075"], icon: false },
+		});
+	});
 
 	it("a damaged icon is downloaded again alone, without holding the start", async () => {
 		t.itemBuilds = itemBuilds;
