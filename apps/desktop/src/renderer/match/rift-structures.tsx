@@ -147,13 +147,11 @@ const above = "bottom-[calc(100%+3px)] left-1/2 -translate-x-1/2";
 const below = "top-[calc(100%+3px)] left-1/2 -translate-x-1/2";
 /** Where each inhibitor's time sits: away from its lane's towers. */
 const inhibitorTime: Record<Side, Record<Lane, string>> = {
-	blue: { top: left, mid: left, bot: below },
-	red: { top: above, mid: right, bot: right },
+	blue: { top: right, mid: below, bot: below },
+	red: { top: above, mid: above, bot: left },
 };
-const nexusTowerTime: Record<Side, readonly [string, string]> = {
-	blue: [left, below],
-	red: [right, above],
-};
+/** The two towers run left to right in both bases. */
+const nexusTowerTime = [left, right];
 
 /** One team's towers, inhibitors and nexus where they stand, lane by lane. */
 export function TeamStructures({
@@ -240,7 +238,7 @@ export function TeamStructures({
 							{respawnIn !== null && (
 								<RespawnTime
 									seconds={respawnIn}
-									spot={nexusTowerTime[side][index] ?? left}
+									spot={nexusTowerTime[index] ?? left}
 								/>
 							)}
 						</span>
