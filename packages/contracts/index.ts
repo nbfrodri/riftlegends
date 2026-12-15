@@ -18,3 +18,4 @@ export * from "./saved-career";
 export * from "./settings";
 export * from "./staff";
 export * from "./stats";
+export * from "./stats-views";

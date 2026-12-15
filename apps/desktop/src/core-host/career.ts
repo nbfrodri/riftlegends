@@ -34,7 +34,13 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
-import { careerTrajectory, headToHead, playerRecords } from "./career-views";
+import {
+	careerLeaders,
+	careerStats,
+	careerTrajectory,
+	headToHead,
+	playerRecords,
+} from "./career-views";
 import { failureOf } from "./careers";
 import type { HostResult } from "./host";
 import { type HostModule, sessionModule } from "./module";
@@ -289,6 +295,14 @@ export function careerModule(options: CareerOptions): HostModule & {
 						};
 					if (query.kind === "career.trajectory")
 						return { ok: true, view: careerTrajectory(open) };
+					if (query.kind === "career.stats") {
+						const { season, players } = query.params;
+						return { ok: true, view: careerStats(open, season, players) };
+					}
+					if (query.kind === "career.leaders") {
+						const { season, ...filter } = query.params;
+						return { ok: true, view: careerLeaders(open, season, filter) };
+					}
 					if (query.kind === "career.copyStatus")
 						return {
 							ok: true,

@@ -11,6 +11,7 @@ import { viewDatabase } from "./database";
 import { viewPlan } from "./match-plan";
 import { viewMatch } from "./match-view";
 import { viewOptions } from "./options";
+import { viewPreviousLeaders, viewPreviousStats } from "./previous-stats";
 import {
 	type ContentLibrary,
 	initialSeries,
@@ -35,6 +36,8 @@ export const draftDispatcher = createDispatcher<SeriesState>()(
 			"series.summary": viewSummary,
 			"series.options": viewOptions,
 			"content.database": viewDatabase,
+			"content.previousStats": viewPreviousStats,
+			"content.previousLeaders": viewPreviousLeaders,
 		},
 	},
 );
