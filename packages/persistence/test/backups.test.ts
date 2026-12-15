@@ -85,6 +85,7 @@ const crossMonth = async (
 	const call = pin.mock.results[0];
 	if (call?.type !== "return") throw new Error("Expected a monthly snapshot");
 	const snapshot = await call.value.result;
+	if (!snapshot) throw new Error("Unexpected cancellation");
 	if ("error" in snapshot) throw snapshot.error;
 	expect(store.copyStatus().copying).toBe(true);
 	return crossed;
@@ -300,6 +301,7 @@ describe("monthly copies (B1)", () => {
 					return { bytes: await snapshots.snapshot(file("c1")) };
 				})(),
 				beforeSave: () => {},
+				close: () => {},
 			}),
 			"2026-01-02",
 			(error) => errors.push(error),

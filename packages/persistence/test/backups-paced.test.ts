@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Session } from "@rift-legends/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CareerFile, careerLibrary, persistCommand } from "../index";
+import { LOCK_TIMEOUT } from "../snapshot";
 import {
 	add,
 	emit,
@@ -49,6 +50,9 @@ const disk = vi.hoisted(() => ({
 	holdWorker: false,
 	startWorker: () => {},
 	workerStarted: false,
+	workerExit: Promise.resolve(),
+	snapshotTaken: false,
+	reader: new Int32Array(new SharedArrayBuffer(4)),
 }));
 
 vi.mock("node:worker_threads", async (importOriginal) => {
@@ -56,12 +60,35 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 	const { EventEmitter } = await import("node:events");
 	function Worker(...args: ConstructorParameters<typeof threads.Worker>) {
 		const error = disk.snapshotFails;
+		if (Atomics.load(disk.reader, 0) === 1 && typeof args[0] === "string") {
+			const hold = `
+				const gate = require("node:worker_threads").workerData.gate;
+				const proto = require("node:sqlite").DatabaseSync.prototype;
+				const serialize = proto.serialize;
+				proto.serialize = function () {
+					Atomics.store(gate, 0, 2);
+					Atomics.notify(gate, 0);
+					Atomics.wait(gate, 0, 2, ${HANG_GUARD});
+					return serialize.call(this);
+				};
+			`;
+			return new threads.Worker(hold + args[0], {
+				...args[1],
+				workerData: { ...args[1]?.workerData, gate: disk.reader },
+			});
+		}
 		if (!error && disk.holdWorker) {
 			const held = new EventEmitter();
 			disk.startWorker = () => {
 				if (disk.workerStarted) return;
 				disk.workerStarted = true;
 				const worker = new threads.Worker(...args);
+				disk.workerExit = new Promise<void>((done) =>
+					worker.once("exit", () => done()),
+				);
+				worker.on("message", (value: unknown) => {
+					if (ArrayBuffer.isView(value)) disk.snapshotTaken = true;
+				});
 				for (const event of ["message", "error", "exit"])
 					worker.on(event, (value: unknown) => held.emit(event, value));
 			};
@@ -123,6 +150,9 @@ afterEach(() => {
 	disk.holdWorker = false;
 	disk.startWorker = () => {};
 	disk.workerStarted = false;
+	disk.workerExit = Promise.resolve();
+	disk.snapshotTaken = false;
+	Atomics.store(disk.reader, 0, 0);
 });
 
 const MB = 1024 * 1024;
@@ -255,7 +285,7 @@ describe("the monthly copy on the disk (#1200)", () => {
 		} finally {
 			// Without the wait, the worker starts only now, after day 2.
 			disk.startWorker();
-			await store.backedUp();
+			await Promise.all([store.backedUp(), disk.workerExit]);
 			store.close();
 		}
 		expect(storedFacts(copyOf("2026-02"))).toHaveLength(february.position);
@@ -341,6 +371,118 @@ describe("the monthly copy on the disk (#1200)", () => {
 		const reopened = library.open("c1");
 		expect(reopened.load().position).toBe(atFebruary.position);
 		reopened.close();
+	});
+
+	it("prevents a late worker reading the reopened career (#1574)", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		disk.holdWorker = true;
+		const crossing = save(store, session, "2026-02-01");
+		store.close();
+		const reopened = careerLibrary(folder()).open("c1");
+		try {
+			expect(reopened.load().position).toBe(crossing.position);
+			disk.startWorker();
+			await store.backedUp();
+			expect(disk.snapshotTaken).toBe(false);
+			expect(errors).toEqual([]);
+		} finally {
+			reopened.close();
+		}
+	});
+
+	it("reopens in the same library without waiting on a cancelled pin (#1574)", async () => {
+		const errors: unknown[] = [];
+		const { careers, store, session } = bigCareer((error) =>
+			errors.push(error),
+		);
+		disk.holdWorker = true;
+		save(store, session, "2026-02-01");
+		store.close();
+		using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+		careers.open("c1").close();
+		disk.startWorker();
+		await Promise.all([store.backedUp(), disk.workerExit]);
+		expect(errors).toEqual([]);
+		expect(wait).not.toHaveBeenCalled();
+	});
+
+	it("reports a publishing copy dropped on worker startup timeout (#1574)", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		disk.holdWorker = true;
+		save(store, session, "2026-02-01");
+		// Let the publication queue take the copy before closing.
+		await Promise.resolve();
+		using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+		store.close();
+		// A worker that never starts cannot send a message or an exit event.
+		await new Promise<void>((resolve) => setImmediate(resolve));
+		expect(wait).toHaveBeenCalledOnce();
+		expect(errors).toEqual([
+			expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
+		]);
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		expect(existsSync(copyOf("2026-02"))).toBe(false);
+	});
+
+	it.each([false, true])(
+		"reopens after the closing checkpoint with reader timeout %s (#1574)",
+		async (timeout) => {
+			const { store, session } = bigCareer();
+			Atomics.store(disk.reader, 0, 1);
+			const crossing = save(store, session, "2026-02-01");
+			const release = () => {
+				Atomics.store(disk.reader, 0, 3);
+				Atomics.notify(disk.reader, 0);
+			};
+			try {
+				Atomics.wait(disk.reader, 0, 1, HANG_GUARD);
+				expect(Atomics.load(disk.reader, 0)).toBe(2);
+				using wait = timeout
+					? vi.spyOn(Atomics, "wait").mockReturnValue("timed-out")
+					: waitForPin(release);
+				store.close();
+				expect(wait).toHaveBeenCalledWith(
+					expect.anything(),
+					1,
+					1,
+					LOCK_TIMEOUT,
+				);
+				expect(existsSync(join(folder(), "c1.sqlite-wal"))).toBe(timeout);
+				const reopened = careerLibrary(folder()).open("c1");
+				try {
+					expect(reopened.load().position).toBe(crossing.position);
+				} finally {
+					reopened.close();
+				}
+			} finally {
+				release();
+				await store.backedUp();
+			}
+		},
+	);
+
+	it("keeps a live temporary through a host restart (#1574)", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		const { reached, release } = holdTheDisk(1);
+		const crossing = save(store, session, "2026-02-01");
+		await untilHeld(reached, store.backedUp());
+		store.close();
+		try {
+			const restarted = careerLibrary(folder());
+			restarted.removeLeftovers();
+			restarted.open("c1").close();
+		} finally {
+			release();
+			await store.backedUp();
+		}
+		expect(errors).toEqual([]);
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+			"month-2026-02.sqlite",
+		]);
+		expect(storedFacts(copyOf("2026-02"))).toHaveLength(crossing.position);
 	});
 
 	it("finishes the copy of a career closed while the disk holds it", async () => {

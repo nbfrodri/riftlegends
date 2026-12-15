@@ -539,8 +539,6 @@ export function careerLibrary(
 			const path = fileOf(id);
 			if (opened.has(id)) throw new CareerFileError("career-busy", id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-			// Opening can write metadata or migrate before the next save.
-			copying.get(id)?.beforeSave();
 			const meta = inspectOrBusy(id, path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
@@ -557,9 +555,11 @@ export function careerLibrary(
 				throw new CareerFileError("career-too-new", id);
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
-			if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
-				safetyCopy(path, backupsOf(id), "safety-migrate");
-			const store = openCareer(path);
+			const store = unlessLocked(id, () => {
+				if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
+					safetyCopy(path, backupsOf(id), "safety-migrate");
+				return openCareer(path);
+			});
 			try {
 				unlessLocked(id, () => {
 					accept?.(store);

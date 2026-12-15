@@ -59,6 +59,10 @@ const JOURNALS = ["-wal", "-shm", "-journal"] as const;
 /** A temporary of `.<target>.<16 hex>.tmp`, or one of its journals. */
 const TEMPORARY = /^\.(.+)\.[0-9a-f]{16}\.tmp(?:-wal|-shm|-journal)?$/;
 
+// A new host can sweep the folder while the old host still publishes a copy.
+const writing = new Set<string>();
+export const isWriting = (path: string) => writing.has(path);
+
 /** Creates an empty file with a new name next to `target`, or throws. */
 export const claimTemporary = (target: string) => {
 	const name = `.${basename(target)}.${randomBytes(8).toString("hex")}.tmp`;
@@ -160,8 +164,13 @@ export function writeAtomic(
 	try {
 		const written = write(temporary);
 		// A thenable, not `instanceof Promise`: a promise from another realm counts too.
-		if (written && typeof written.then === "function")
-			return written.then(() => finishAsync(temporary, target)).catch(fail);
+		if (written && typeof written.then === "function") {
+			writing.add(temporary);
+			return written
+				.then(() => finishAsync(temporary, target))
+				.catch(fail)
+				.finally(() => writing.delete(temporary));
+		}
 		finish(temporary, target);
 	} catch (error) {
 		fail(error);
