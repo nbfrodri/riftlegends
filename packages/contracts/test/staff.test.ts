@@ -4,7 +4,6 @@ import {
 	STAFF_AREAS,
 	STAFF_ATTRIBUTES,
 	STAFF_ROLES,
-	type StaffAttribute,
 	staffMember,
 	staffPositions,
 	staffRole,
@@ -14,10 +13,9 @@ import {
 // staff member and of a team's positions.
 
 const attributes = (value: number) =>
-	Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, value])) as Record<
-		StaffAttribute,
-		number
-	>;
+	staffMember.shape.attributes.parse(
+		Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, value])),
+	);
 
 const member = {
 	id: "kkOma",
@@ -174,7 +172,13 @@ describe("staffPositions (C3, P5 quotas)", () => {
 		headCoach: "a",
 		assistantCoach: "b",
 		analysts: ["c", "d", "e"],
-		positionalCoaches: { top: "f", jungle: "g", mid: "h", bot: "i" },
+		positionalCoaches: {
+			top: "f",
+			jungle: "g",
+			mid: "h",
+			bot: "i",
+			support: "k",
+		},
 		psychologist: "j",
 	};
 
@@ -184,7 +188,7 @@ describe("staffPositions (C3, P5 quotas)", () => {
 	});
 
 	it("takes at most three analysts", () => {
-		const four = { ...full, analysts: ["c", "d", "e", "k"] };
+		const four = { ...full, analysts: ["c", "d", "e", "l"] };
 		expect(staffPositions.safeParse(four).success).toBe(false);
 	});
 

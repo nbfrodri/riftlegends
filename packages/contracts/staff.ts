@@ -76,12 +76,8 @@ export const staffMember = z.strictObject({
 	name: z.string().min(1).max(64),
 	/** From Leaguepedia; the AI fills its positions with it. */
 	knownRole: staffRole,
-	attributes: z.strictObject(
-		Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, rating])) as Record<
-			StaffAttribute,
-			typeof rating
-		>,
-	),
+	/** An enum key makes the record exhaustive and rejects any other key. */
+	attributes: z.record(z.enum(STAFF_ATTRIBUTES), rating),
 	/** What was estimated rather than read; the card says so. */
 	estimated: z
 		.array(z.enum([...STAFF_ATTRIBUTES, "role", "languages", "birthDate"]))
@@ -109,11 +105,8 @@ export const staffPositions = z
 		headCoach: staffId.optional(),
 		assistantCoach: staffId.optional(),
 		analysts: z.array(staffId).max(3),
-		positionalCoaches: z.strictObject(
-			Object.fromEntries(
-				ROLES.map((role) => [role, staffId.optional()]),
-			) as Record<(typeof ROLES)[number], z.ZodOptional<typeof staffId>>,
-		),
+		/** At most one per position; any other key is rejected. */
+		positionalCoaches: z.partialRecord(z.enum(ROLES), staffId),
 		psychologist: staffId.optional(),
 	})
 	.superRefine((positions, ctx) => {

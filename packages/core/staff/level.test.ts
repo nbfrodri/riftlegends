@@ -3,9 +3,10 @@ import {
 	STAFF_ROLES,
 	type StaffAttribute,
 	type StaffRole,
+	staffMember,
 } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { POSITION_WEIGHTS, positionLevel } from "./level";
 
 // Plan 29, R1–R4: the level of a staff member in a position is the weighted
@@ -13,16 +14,19 @@ import { POSITION_WEIGHTS, positionLevel } from "./level";
 
 type Attributes = Record<StaffAttribute, number>;
 
-const all = (value: number) =>
-	Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, value])) as Attributes;
+const attributesOf = (values: (key: StaffAttribute) => number): Attributes =>
+	staffMember.shape.attributes.parse(
+		Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, values(key)])),
+	);
+
+const all = (value: number) => attributesOf(() => value);
 
 const rating = fc.integer({ min: 0, max: 100 });
-const attributesArb: fc.Arbitrary<Attributes> = fc.record(
-	Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, rating])) as Record<
-		StaffAttribute,
-		fc.Arbitrary<number>
-	>,
-);
+const attributesArb = fc
+	.array(rating, { minLength: 25, maxLength: 25 })
+	.map((values) =>
+		attributesOf((key) => values[STAFF_ATTRIBUTES.indexOf(key)] ?? 0),
+	);
 const roleArb = fc.constantFrom(...STAFF_ROLES);
 const attributeArb = fc.constantFrom(...STAFF_ATTRIBUTES);
 
@@ -172,20 +176,46 @@ describe("the level is monotonic (R2)", () => {
 });
 
 describe("attributes, not the known role (R4)", () => {
+	// Here, the level in each position. That the effect in each system follows
+	// the attributes and not the role is tested with its consumers (#1442, #1443).
+
+	it("takes only the attributes, so the known role cannot reach the level", () => {
+		expectTypeOf(positionLevel)
+			.parameter(0)
+			.toEqualTypeOf<Readonly<Record<StaffAttribute, number>>>();
+		expectTypeOf(positionLevel).parameter(0).not.toHaveProperty("knownRole");
+	});
+
 	it("gives an analyst and a head coach with the same attributes the same level", () => {
+		const knownRoleArb = fc.constantFrom(
+			{ role: "headCoach" },
+			{ role: "analyst" },
+			{ role: "positionalCoach", position: "mid" },
+		);
 		fc.assert(
-			fc.property(attributesArb, roleArb, roleArb, (attributes, a, b) => {
-				const first = { knownRole: { role: a }, attributes: { ...attributes } };
-				const second = {
-					knownRole: { role: b },
-					attributes: { ...attributes },
-				};
-				for (const position of STAFF_ROLES) {
-					expect(positionLevel(first.attributes, position)).toBe(
-						positionLevel(second.attributes, position),
-					);
-				}
-			}),
+			fc.property(
+				attributesArb,
+				knownRoleArb,
+				knownRoleArb,
+				(attributes, a, b) => {
+					const person = (knownRole: object) =>
+						staffMember.parse({
+							id: "x",
+							team: "T1",
+							name: "x",
+							knownRole,
+							attributes,
+							languages: ["en"],
+						});
+					const first = person(a);
+					const second = person(b);
+					for (const position of STAFF_ROLES) {
+						expect(positionLevel(first.attributes, position)).toBe(
+							positionLevel(second.attributes, position),
+						);
+					}
+				},
+			),
 		);
 	});
 });
