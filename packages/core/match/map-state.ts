@@ -33,6 +33,16 @@ export interface SideMap {
 export const inhibitorDown = (side: Pick<SideMap, "inhibitors">, at: number) =>
 	LANES.some((lane) => side.inhibitors[lane] > at);
 
+/**
+ * How many of `side`'s towers of `lane` are down at second `at` of the game:
+ * one that falls later in the minute still stands (#1548, #1570).
+ */
+export const towersDownAt = (
+	side: Pick<SideMap, "towerSeconds">,
+	lane: Lane,
+	at: number,
+) => side.towerSeconds[lane].filter((fell) => fell <= at).length;
+
 /** How many nexus towers of `side` are down at second `at` of the game. */
 export const nexusTowersDown = (
 	side: Pick<SideMap, "nexusTowers">,

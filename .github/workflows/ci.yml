@@ -13,6 +13,34 @@ permissions:
   contents: read
 
 jobs:
+  # A pull request that only changes Markdown skips the heavy jobs (decision of
+  # 15-12): `unit` still runs, since tests read the docs (the decision log).
+  # Pushes to main always run everything, so nothing reaches main untested.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=false
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only "$BASE...$HEAD")
+            if [ -n "$files" ] && ! echo "$files" | grep -qv '\.md$'; then
+              docs_only=true
+            fi
+          fi
+          echo "docs_only: $docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
   # `pnpm verify` split into parallel jobs (#651): lint, types, fast tests and
   # Knip; the slow tests; E2E; and visual regression. The `verify` job below
   # gathers them, so the check `protect-main` requires still covers all four.
@@ -43,7 +71,8 @@ jobs:
       - run: pnpm verify:fast
 
   slow-tests:
-    if: github.ref_type != 'tag'
+    if: github.ref_type != 'tag' && needs.changes.outputs.docs_only != 'true'
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - *checkout
@@ -56,7 +85,8 @@ jobs:
           RIFT_SLOW_WORKERS: 4
 
   e2e:
-    if: github.ref_type != 'tag'
+    if: github.ref_type != 'tag' && needs.changes.outputs.docs_only != 'true'
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - *checkout
@@ -83,7 +113,8 @@ jobs:
           retention-days: 7
 
   visual:
-    if: github.ref_type != 'tag'
+    if: github.ref_type != 'tag' && needs.changes.outputs.docs_only != 'true'
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - *checkout
@@ -112,16 +143,19 @@ jobs:
   # Required by `protect-main`: green only if every part of verify passed.
   verify:
     if: ${{ always() && github.ref_type != 'tag' }}
-    needs: [unit, slow-tests, e2e, visual]
+    needs: [changes, unit, slow-tests, e2e, visual]
     runs-on: ubuntu-latest
     steps:
       - name: Check that every part of verify passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "unit, slow-tests, e2e, visual: $RESULTS"
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+        run: &every-part-passed |
+          echo "results: $RESULTS (docs only: $DOCS_ONLY)"
           for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
+            [ "$result" = success ] && continue
+            [ "$result" = skipped ] && [ "$DOCS_ONLY" = true ] && continue
+            exit 1
           done
 
   # Also on every pull request (02-12): the end-to-end suite catches on Windows
@@ -130,6 +164,8 @@ jobs:
   # only runs the tests. The `verify-windows` job below gathers them, so the
   # check `protect-main` requires keeps its name.
   test-windows:
+    if: needs.changes.outputs.docs_only != 'true'
+    needs: changes
     runs-on: windows-latest
     steps:
       - *checkout
@@ -149,6 +185,8 @@ jobs:
       - run: pnpm test
 
   e2e-windows:
+    if: needs.changes.outputs.docs_only != 'true'
+    needs: changes
     runs-on: windows-latest
     steps:
       - *checkout
@@ -162,14 +200,11 @@ jobs:
   # Required by `protect-main`: green only if both Windows jobs passed.
   verify-windows:
     if: ${{ always() }}
-    needs: [test-windows, e2e-windows]
+    needs: [changes, test-windows, e2e-windows]
     runs-on: ubuntu-latest
     steps:
       - name: Check that both Windows jobs passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "test-windows, e2e-windows: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
-          done
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+        run: *every-part-passed
