@@ -3,6 +3,8 @@ import {
 	aiContent,
 	type MatchContent,
 	matchContent,
+	type PreviousSeason,
+	previousSeason as previousSeasonSchema,
 } from "@rift-legends/contracts";
 import { contentVersionOf } from "../version";
 import { identities, rules, spellCooldowns } from "./data";
@@ -11,13 +13,18 @@ import counters from "./real/champions/counters.json";
 import matchups from "./real/champions/matchups.json";
 import provenance from "./real/champions/provenance.json";
 import synergies from "./real/champions/synergies.json";
+import playerStats from "./real/player-stats.json";
 import players from "./real/players.json";
 import summoners from "./real/summoners.json";
+import teamStats from "./real/team-stats.json";
 import teams from "./real/teams.json";
 import { championSpells } from "./summoners";
 
 export interface PackagedContent {
 	readonly season: number;
+	readonly previousSeason: PreviousSeason;
+	/** Exhibition seasons only load the draft and match data. */
+	readonly exhibitionVersion: number;
 	readonly draft: AiContent;
 	readonly match: MatchContent;
 	/** Content version of this set, as `CONTENT_VERSION` is of the fictional one. */
@@ -31,6 +38,13 @@ export interface PackagedContent {
  * the real names from the asset cache (R4).
  */
 function load(): PackagedContent {
+	if (playerStats.provenance.season !== teamStats.provenance.season)
+		throw new Error("Player and team stats must cover the same season");
+	const previousSeason = previousSeasonSchema.parse({
+		year: playerStats.provenance.season,
+		players: playerStats.players,
+		teams: teamStats.teams,
+	});
 	const source = {
 		champions,
 		matchups,
@@ -89,7 +103,9 @@ function load(): PackagedContent {
 	return {
 		draft,
 		match,
-		version: contentVersionOf(source),
+		exhibitionVersion: contentVersionOf(source),
+		version: contentVersionOf({ ...source, previousSeason }),
+		previousSeason,
 		season: provenance.tierSeasons.current,
 	};
 }
@@ -101,3 +117,23 @@ export const loadRealContent = (): PackagedContent => {
 	loaded ??= load();
 	return loaded;
 };
+
+export function loadRealCareerContent() {
+	const {
+		draft: content,
+		match,
+		version,
+		previousSeason,
+		season,
+	} = loadRealContent();
+	return { content, match, version, previousSeason, season };
+}
+
+export function loadRealExhibitionContent() {
+	const {
+		draft: content,
+		match,
+		exhibitionVersion: version,
+	} = loadRealContent();
+	return { content, match, version };
+}

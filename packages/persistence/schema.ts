@@ -113,6 +113,9 @@ UPDATE meta SET
 	// v11 (#1548): whether each champion of the content copy is melee, which
 	// the fights read.
 	{ content: withMeleeChampions },
+	// v12 (#1331): older readers reject previousSeason. Advance the schema
+	// without backfilling stats that were never part of the frozen copy.
+	{},
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

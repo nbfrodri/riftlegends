@@ -12,6 +12,7 @@ export * from "./facts";
 export * from "./modules";
 export * from "./player-development";
 export * from "./player-level";
+export * from "./previous-season";
 export * from "./query-views";
 export * from "./saved-career";
 export * from "./settings";
