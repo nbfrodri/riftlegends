@@ -146,6 +146,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		barons: 0,
 		elders: 0,
 		towers: { top: 0, mid: 0, bot: 0 },
+		towerSeconds: { top: [], mid: [], bot: [] },
 		nexusTowers: [0, 0],
 		inhibitors: { top: 0, mid: 0, bot: 0 },
 		plates: { top: 0, mid: 0, bot: 0 },

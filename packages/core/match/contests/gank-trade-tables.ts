@@ -2,7 +2,8 @@ import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import ganks from "../../content/real/pro-ganks.json";
 import { weighted } from "../../rng/helpers";
 import type { Rng } from "../../rng/streams";
-import { other } from "../state";
+import { meleeWeighted } from "../attribution/champion-weights";
+import { type MatchState, other } from "../state";
 import type { ContestEvent } from "./contest";
 
 // Who and where in a gank's trade (#1535), from the pros' gank moments
@@ -66,9 +67,10 @@ export function zoneAt(place: number, lane: Zone, side: Side, half: Half) {
  * Who of `side` dies, among the `up`, by the pros' roles in the moments of a
  * gank in `lane` on a `first` victim (user, 14-12). With no such death in
  * the pros among the `up`, by the gank lane's whatever its first victim;
- * none if those have none either.
+ * none if those have none either. A melee support weighs more (#1548).
  */
 export function victimOf(
+	state: MatchState,
 	rng: Rng,
 	side: Side,
 	winner: Side,
@@ -82,7 +84,12 @@ export function victimOf(
 	);
 	const own = byFirst[ROLES.indexOf(gank.first)] ?? [];
 	for (const table of [own, lane]) {
-		const weights = up.map((role) => table[ROLES.indexOf(role)] ?? 0);
+		const weights = meleeWeighted(
+			state,
+			side,
+			up,
+			up.map((role) => table[ROLES.indexOf(role)] ?? 0),
+		);
 		if (weights.some((weight) => weight > 0)) return up[weighted(rng, weights)];
 	}
 	return undefined;

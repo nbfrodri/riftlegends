@@ -155,6 +155,12 @@ interface ContentOptions {
 	kits?: ReadonlyMap<string, ChampionKit> | undefined;
 }
 
+/** Riot's basic attack range of a melee champion: 125 to 250 (#1548). */
+const meleeRange = 250;
+/** Without a kit, a marksman or a mage attacks from range. */
+const rangedClass = (classes: readonly string[]) =>
+	classes.includes("marksman") || classes.includes("mage");
+
 /** Ultimate cooldown by rank when the game data has none (#622). */
 const estimatedUltCooldownTenths = [1200, 1000, 800] as const;
 
@@ -183,7 +189,12 @@ export function deriveChampionContent(
 	const presence = tierSeasons(seasons.values(), season);
 	const scored = orderBy(catalog, ({ id }) => id).map(({ id, classes }) => {
 		const profile = championProfile(id, classes, kits.get(id));
-		return { id, profile, scores: scorePositions(id, profile, presence) };
+		return {
+			id,
+			classes,
+			profile,
+			scores: scorePositions(id, profile, presence),
+		};
 	});
 	const tiers = new Map(
 		roles.map((role) => [
@@ -196,7 +207,7 @@ export function deriveChampionContent(
 			),
 		]),
 	);
-	const entries = scored.map(({ id, profile, scores }) => {
+	const entries = scored.map(({ id, classes, profile, scores }) => {
 		const { damage, power, archetypes, cc, mobility, frontline } = profile;
 		const kit = kits.get(id);
 		const ultCooldown = kit?.ultCooldown;
@@ -213,6 +224,7 @@ export function deriveChampionContent(
 			cc,
 			mobility,
 			frontline,
+			melee: kit ? kit.attackRange <= meleeRange : !rangedClass(classes),
 			kit: [...profile.kit],
 			ccKinds: [...profile.ccKinds],
 			split: [...profile.split],

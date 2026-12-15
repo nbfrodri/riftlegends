@@ -12,6 +12,7 @@ import {
 	nexusTowersDown,
 	rebuiltNexusTower,
 	rebuiltNexusTowers,
+	type SideMap,
 } from "./map-state";
 import { createMatch } from "./state";
 
@@ -23,8 +24,9 @@ const RULES = { inhibitorRespawn: 300, nexusTowerRespawn: 180 };
 const CLOSING = { closing: true, pressing: true };
 const PRESSING = { closing: false, pressing: true };
 
-const intact: Loss = {
+const intact: Loss & Pick<SideMap, "towerSeconds"> = {
 	towers: { top: 0, mid: 0, bot: 0 },
+	towerSeconds: { top: [], mid: [], bot: [] },
 	nexusTowers: [0, 0],
 	inhibitors: { top: 0, mid: 0, bot: 0 },
 	plates: { top: 0, mid: 0, bot: 0 },
@@ -240,6 +242,8 @@ describe("markStructure", () => {
 			RULES,
 		);
 		expect(marked.towers).toEqual({ top: 1, mid: 3, bot: 0 });
+		// And when it fell, for the plays later in its minute (#1548).
+		expect(marked.towerSeconds).toEqual({ top: [], mid: [FELL], bot: [] });
 		expect(marked.inhibitors).toEqual(intact.inhibitors);
 		expect(marked.nexusTowers).toEqual([0, 0]);
 	});

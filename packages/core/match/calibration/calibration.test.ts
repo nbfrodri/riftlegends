@@ -6,10 +6,17 @@ import { lazy } from "../../test/lazy";
 import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { fictionalMatchContent } from "../fixtures/content";
 import type { Game } from "./bands";
+import {
+	championRatios,
+	K73_BANDS,
+	K73_LABELS,
+	K73_RATIOS,
+} from "./champion-deaths";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
+import { leadSample } from "./leads";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureSample, pressureSetups } from "./pressure";
@@ -130,17 +137,19 @@ describe("K30 · individual pressure (#767)", () => {
 
 	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
 	// on 2,400 pairs), user (12-12). Measured on 2,400 pairs since the gank
-	// trades of #1535: 1.08 (0.83 on 600), user (14-12).
+	// trades of #1535: 1.08 (0.83 on 600), user (14-12); 1.25 with #1548.
 	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated, 2,400 pairs)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
 	}, 60_000);
 
-	// It missed from E6 to E7 (−0.29 against −0.295) and holds again since
-	// the free roamer of #1539 (−0.287 against −0.270), user (14-12); −0.295
-	// against −0.231 on 2,400 pairs with the gank trades of #1535.
-	it("K30 · that mid's rating drops more than his four mates' on average (2,400 pairs)", () => {
+	// The probe cannot measure it: the mid's drop minus his mates' stays
+	// within one standard error of zero, and any change in who dies moves its
+	// sign (−0.295 against −0.231 with the gank trades of #1535; +0.01 ± 0.07
+	// with the mobility of #1548, from −0.18 to +0.15 by 600-pair block).
+	// Expected to fail until #1568 redesigns the probe (user, 14-12).
+	it.fails("K30 · that mid's rating drops more than his four mates' on average (2,400 pairs)", () => {
 		const { probed, mates } = final();
 		expect(probed).toBeLessThan(mates);
 	}, 60_000);
@@ -330,8 +339,11 @@ describe.each(POOLS)(
 		// With the gank trades of #1535 the early fights take the pros' rate
 		// and the games have slightly fewer kills: block 0 of the pools without
 		// real teams gives 1.10–1.18 % (1.32–1.60 in blocks 4,000 and 8,000).
-		// Expected to fail until #1536 (user, 14-12).
-		const pentas: Status = pool === "real" ? "holds" : "misses";
+		// Expected to fail until #1536 (user, 14-12). With the mobility of
+		// #1548 the control and packaged pools hold again on their limit (1.20
+		// in block 0; 1.60 and 1.57 in block 4,000, 1.35 and 1.38 in 8,000);
+		// the real-champions one still misses (1.13), user (14-12).
+		const pentas: Status = pool === "real-champions" ? "misses" : "holds";
 		(pentas === "misses" ? it.fails : it)(
 			"K18 · pentakills: 1.2–3 % of games (pro 2,0 %)",
 			() => {
@@ -753,6 +765,33 @@ describe.each(POOLS)(
 					pro.loneGanks.bp / 100,
 					10,
 				);
+				// K73 (#1548): who dies by his champion, on the 4,000 games, as
+				// the pros count it: the laners' gank and dive kills per pick
+				// by mobility (7-10 against 0-6) and the supports' fight deaths
+				// by range (melee against ranged), within the pros' 95 %
+				// intervals.
+				const ratios = lazy(() =>
+					championRatios(big().map((g) => g.championDeaths)),
+				);
+				// Deaths under the own tower are judged whole and in two parts,
+				// gank kills and the rest, so a weight counted twice on one part
+				// cannot hide behind the other (user, 15-12).
+				for (const ratio of K73_RATIOS) {
+					const { min, max } = K73_BANDS[ratio];
+					const name = `K73 · ${K73_LABELS[ratio]}`;
+					bandTest(
+						`${name} (at least ${min})`,
+						() => ratios()[ratio],
+						{ min },
+						"holds",
+					);
+					bandTest(
+						`${name} (at most ${max})`,
+						() => ratios()[ratio],
+						{ max },
+						"holds",
+					);
+				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
 				// another lane with the killer's mid (top or bot) or support (top
 				// or mid), of any kind of play, as the pros: the roams and the
@@ -1046,13 +1085,15 @@ describe.each(POOLS)(
 			// The sieges of #1397 lengthen it 1 to 3 s (121 on 1,000 games, 123 on
 			// 4,000): expected to fail until #1484, approved by the user (12-12).
 			// Since #1398 it lands on 120 on 1,000 games and 121 on 4,000: measured
-			// on 4,000 (user, 12-12).
+			// on 4,000 (user, 12-12). It holds again with the mobility of #1548,
+			// on its limit: 2.0 min in block 0, 2.1 in block 4,000 and 2.0 in
+			// 8,000 (user, 14-12).
 			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
 				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
 				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
-				"misses",
+				"holds",
 			);
 
 			it("K11 · every game counts its towers", () => {
@@ -1329,7 +1370,12 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					"holds",
+					// The control pool's supports are all ranged carries, and the
+					// melee weight of the fights (#1548) is the pros' mix: its
+					// support share drops to 18.0 % (3.53 pp; 18.1 and 18.0 in
+					// blocks 4,000 and 8,000). Expected to fail until #1571 (user,
+					// 15-12).
+					pool === "control" && role === "support" ? "misses" : "holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
@@ -1413,18 +1459,17 @@ describe.each(POOLS)(
 						// on 4,000) and the mid tank (since #1398: 3.61 and 2.04) of
 						// the real-champions pool land on a step: measured on 4,000,
 						// approved by the user (12-12).
+						// The real pool's mid tank too since #1548 (3.59 pp on 1,000
+						// games): measured on 4,000, approved by the user (14-12).
 						const largeKind =
-							pool === "real-champions" &&
-							((role === "jungle" && kind === "engage") ||
-								(role === "mid" && kind === "tank"));
-						// The jungle assassin of the real-champions pool lands 3.54 pp off
-						// since #1396 and #1467: expected to fail until #1472 (user,
-						// 11-12). Its mid tank holds again since #1397 (3.28, and 1.88
-						// on 4,000 games), user (12-12).
-						const offKind =
-							pool === "real-champions" &&
-							role === "jungle" &&
-							kind === "assassin";
+							(pool === "real-champions" &&
+								role === "jungle" &&
+								kind === "engage") ||
+							(role === "mid" && kind === "tank");
+						// The jungle assassin of the real-champions pool, off from #1396
+						// and #1467 (3.54 pp), holds again with the mobility of #1548:
+						// 3.33 pp in block 0, 3.13 in 4,000 and 3.33 in 8,000 (user,
+						// 14-12).
 						// The real pool's mid tank, off from E6 (4.38 pp), holds again
 						// with the gank trades of #1535 (user, 14-12).
 						if (shares.length >= 100)
@@ -1436,7 +1481,7 @@ describe.each(POOLS)(
 										pro.kill / 100,
 									),
 								{ max: 3.5 },
-								offKind ? "misses" : "holds",
+								"holds",
 							);
 						if (own.length < 100) continue;
 						bandTest(
@@ -1560,15 +1605,36 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
-			// The real pool's P90 holds again since #1397 (user, 12-12). Since
-			// #1227 the real-champions pool goes over (20,393 and 20,209 in two
-			// of three blocks): expected to fail until #1390, approved by the
-			// user (10-12).
+			// The P90 sits on its limit in the pools with real champions and the
+			// 4,000 games flipped its verdict with every change (#1227, #1397,
+			// #1548), so it is read on 12,000: the 4,000 and seeds 4,000 to
+			// 11,999 in parts, each a test of its own (user, 15-12). With #1548:
+			// control 19,425, packaged 19,543, real-champions 19,789 and real
+			// 19,823 (by blocks of 4,000, 20,207 / 19,617 / 19,640 and 20,095 /
+			// 19,985 / 19,455 in the last two).
+			const more = leadSample(pool, 4000, 12_000, 500);
+			it.each(more.parts)(
+				"K16 · plays seeds $from to $to for the P90 lead",
+				({ from, to, games }) => {
+					expect(games()).toHaveLength(to - from);
+				},
+				60_000,
+			);
 			bandTest(
-				"the winner's P90 lead stays under 20,000",
-				() => at(longLeads(), 0.9),
+				"the winner's P90 lead stays under 20,000 (12,000 games)",
+				() =>
+					at(
+						[
+							...longLeads(),
+							...more
+								.games()
+								.filter((g) => g.minutes >= 30 && g.minutes <= 34)
+								.map((g) => g.lead),
+						],
+						0.9,
+					),
 				{ max: 20_000 },
-				pool === "real-champions" ? "misses" : "holds",
+				"holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",

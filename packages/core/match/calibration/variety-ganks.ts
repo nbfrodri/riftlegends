@@ -15,7 +15,7 @@ type Kill = MatchEvent["kills"][number];
  * lane, of a laner, with the killer's jungler as killer or assistant, of any
  * kind of play.
  */
-function isGank(
+export function isGank(
 	e: MatchEvent,
 	k: Kill,
 	second: number,

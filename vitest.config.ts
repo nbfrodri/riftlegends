@@ -63,6 +63,9 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/invade.test.ts",
 		// 160 whole games and 2,000-seed lane contests (plan 45, E6).
 		"packages/core/match/roam.test.ts",
+		// 60 whole games, 4,000 marks under a tower and 20,000-draw victims
+		// (#1548).
+		"packages/core/match/champion-deaths.test.ts",
 		// Lane contests over 4,000 seeds per kind; 40 seeded games for the
 		// respawn timers; 150 seeds of lane contests; hundreds of property runs
 		// and 40 seeds of fights. Past 5 s with the CPU busy (#1304).
