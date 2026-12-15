@@ -112,7 +112,7 @@ export function pinCopy(career: string) {
 			errcode: 5,
 		});
 	// A cancelled worker may never start, so settle without waiting for exit.
-	let cancel = (_publish: boolean) => {};
+	let cancel: (publish: boolean) => void;
 	const result = new Promise<
 		{ bytes: Uint8Array } | { error: unknown } | undefined
 	>((resolve) => {
