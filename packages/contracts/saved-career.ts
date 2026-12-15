@@ -133,10 +133,15 @@ const isContent = (value: unknown): value is SavedContent =>
 const isRecord = (value: unknown): value is SavedSeriesRecord =>
 	savedSeriesRecord.safeParse(value).success;
 
+/** The row of a closed season's series: its year, then the series id (#1429). */
+const ARCHIVED = /^(\d+):(.*)$/s;
+
 /**
  * The career if its state, content and records are what this build writes, and every
- * series the season names has its own record; otherwise nothing. It keeps the
- * values it was given, so their keys keep their order: a career read back
+ * series the season names has its own record; otherwise nothing. The rows of
+ * closed seasons, `<year>:<id>` of a year before the season in play, are
+ * checked as well, but only the season in play's records are kept. It keeps
+ * the values it was given, so their keys keep their order: a career read back
  * writes the same bytes.
  */
 export function checkSavedCareer({
@@ -146,10 +151,15 @@ export function checkSavedCareer({
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isState(state)) return undefined;
 	if (!isContent(content)) return undefined;
+	const year = state.season.season?.year;
 	const checked = new Map<string, SavedSeriesRecord>();
-	for (const [id, record] of records) {
+	for (const [row, record] of records) {
+		const archived = ARCHIVED.exec(row);
+		const id = archived?.[2] ?? row;
 		if (!isRecord(record) || record.id !== id) return undefined;
-		checked.set(id, record);
+		if (!archived) checked.set(id, record);
+		else if (year === undefined || Number(archived[1]) >= year)
+			return undefined;
 	}
 	const named = state.season.season?.records ?? [];
 	if (!named.every((id) => checked.has(id))) return undefined;

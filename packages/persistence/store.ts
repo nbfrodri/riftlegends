@@ -58,6 +58,10 @@ interface LoadedCareer {
 	readonly content: string;
 	readonly position: number;
 	readonly state: string;
+	/**
+	 * Every series row, those of closed seasons too (`<year>:<id>`, #1429), so
+	 * the host checks them all.
+	 */
 	readonly series: readonly SeriesRow[];
 	readonly last: LastCommand;
 }
@@ -259,9 +263,7 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		position: state.position,
 		state: state.state,
 		series: db
-			.prepare(
-				`SELECT id, record FROM series WHERE ${IN_PLAY_SERIES} ORDER BY rowid`,
-			)
+			.prepare("SELECT id, record FROM series ORDER BY rowid")
 			.all()
 			.map((row) => seriesRow.parse(row)),
 		last: {
