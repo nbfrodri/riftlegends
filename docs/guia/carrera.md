@@ -29,7 +29,7 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 ## Despido y ofertas (próximamente)
 
-En camino (plan 14, §6, #1059). Al crear la carrera, en «Ajustes de la carrera», eliges «Despido y cambios de club», **activado por defecto**; no se cambia después. Ya se guarda con la carrera. El despido necesita una temporada anterior, así que no llega hasta la segunda temporada; desde #1429 la segunda temporada ya se juega.
+En camino (plan 14, §6, #1059). Al crear la carrera, en «Ajustes de la carrera», eliges «Despido y cambios de club», **activado por defecto**; no se cambia después. Ya se guarda con la carrera. El despido necesita una temporada anterior, así que no llega hasta la segunda temporada; desde #1429 la segunda temporada ya se juega. Si te despiden, por ahora «Continuar» se desactiva y dice por qué («La directiva te ha despedido.»); las ofertas llegarán después.
 
 - **Confianza de la directiva:** un medidor en Inicio. Sube con cada objetivo cumplido y baja con cada incumplido. A cero, te despiden. Solo llega a cero con un fallo grave (todos los objetivos de una temporada) o repetido (más de la mitad dos temporadas seguidas). No hay despido en tu primera temporada ni en la primera con un club nuevo.
 - **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. A mitad de temporada solo llegan de clubes que acaban de despedir a su manager. En otra región, el idioma de trabajo cuenta. Con club, puedes ignorarlas.
