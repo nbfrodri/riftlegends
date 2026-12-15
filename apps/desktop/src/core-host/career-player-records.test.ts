@@ -6,6 +6,7 @@ import {
 	client,
 	type Fact,
 	forge,
+	simulateFirstSeries,
 } from "./career.fixtures";
 
 // #764: the record of each player with each champion in the whole career,
@@ -17,21 +18,6 @@ function newCareer() {
 	const game = client(host());
 	const id = careerId(game.send("career.create", forge));
 	return { game, id };
-}
-
-/** Plays days until the user's series is pending and simulates it. */
-function simulateFirstSeries(game: Client) {
-	for (let guard = 0; guard < 200; guard++) {
-		const { day } = game.query("season.overview", {}) as { day: number };
-		const pending = game
-			.send("season.playDay", { day, maxSeries: 2 })
-			.find(({ type }) => type === "competition.seriesPending");
-		if (pending)
-			return game.send("season.simulateSeries", {
-				series: pending.series as string,
-			});
-	}
-	throw new Error("no series of the user");
 }
 
 interface Line {
