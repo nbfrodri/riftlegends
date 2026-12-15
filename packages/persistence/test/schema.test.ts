@@ -45,10 +45,11 @@ describe("schema v1", () => {
 		// v7, the board history and the sacking in it (#1098); v8, the gold of an
 		// inhibitor in the content copy (#1133); v9, the elder after the soul in
 		// it (#905); v10, the levels and items of each player in it (#338); v11,
-		// whether each champion is melee in it (#1548).
-		expect(SCHEMA_VERSION).toBe(11);
+		// whether each champion is melee in it (#1548); v12, optional stats from
+		// the previous season (#1331).
+		expect(SCHEMA_VERSION).toBe(12);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 11,
+			schemaVersion: 12,
 			...meta,
 			gameDate: "2026-01-02",
 		});

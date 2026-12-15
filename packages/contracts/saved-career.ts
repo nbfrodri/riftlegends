@@ -3,6 +3,7 @@ import { boardObjective, careerId, teamId } from "./career/index";
 import { competitionId } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { aiContent, contentSet, matchContent } from "./draft/index";
+import { previousSeason } from "./previous-season";
 
 // What a career's file must hold before the core reads it (#966): its state as
 // `saveCareer` writes it and the series records of its own rows. A file is the
@@ -29,6 +30,7 @@ type SavedSeriesRecord = z.infer<typeof savedSeriesRecord>;
 /** A career's own copy of its content set (#1165), as `SeasonContent` is. */
 const savedContent = z.strictObject({
 	season: z.int().exactOptional(),
+	previousSeason: previousSeason.exactOptional(),
 	content: aiContent,
 	match: matchContent,
 	version: z.int(),
