@@ -45,7 +45,10 @@ export function careerFolder() {
 	let dir: string | undefined;
 	const hosts: ReturnType<typeof createCoreHost>[] = [];
 	afterEach(async () => {
-		for (const host of hosts.splice(0)) host.close();
+		const closed = hosts.splice(0);
+		for (const host of closed) host.close();
+		// A copy that was writing when its career closed goes on (#1429).
+		await Promise.all(closed.map((host) => host.settled()));
 		// On Windows a copy dropped by a close holds its file until the event
 		// loop runs again: the retries must not block it, as `rmSync` does.
 		if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10 });

@@ -594,7 +594,7 @@ describe("a library that its tests or its core tear down (#1429)", () => {
 	it("settles once the copy a closed career was still writing is on the disk", async () => {
 		const { careers, store, session } = bigCareer();
 		const { reached, release } = holdTheDisk(1);
-		save(store, session, "2026-02-01");
+		const february = save(store, session, "2026-02-01");
 		await untilHeld(reached, store.backedUp());
 		// Closing skips the copies still queued; the one writing goes on.
 		store.close();
@@ -606,6 +606,6 @@ describe("a library that its tests or its core tear down (#1429)", () => {
 		expect(settled).toBe(false);
 		release();
 		await waiting;
-		expect(storedFacts(copyOf("2026-02"))).toHaveLength(session.position + 1);
+		expect(storedFacts(copyOf("2026-02"))).toHaveLength(february.position);
 	});
 });

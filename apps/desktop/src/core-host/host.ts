@@ -288,7 +288,7 @@ export const createCoreHost = ({
 	library?.removeLeftovers();
 	const career = careerModule({ library, gameVersion, content });
 	const files = careerFiles(library, career.readable);
-	return createHost(
+	const host = createHost(
 		{
 			quick: hostModule(draftDispatcher, draftState),
 			season: hostModule(seasonDispatcher, () =>
@@ -312,4 +312,9 @@ export const createCoreHost = ({
 			report,
 		},
 	);
+	return {
+		...host,
+		/** Settles when the copies of the careers it closed are written (#1429). */
+		settled: () => library?.settled() ?? Promise.resolve(),
+	};
 };
