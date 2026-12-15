@@ -539,8 +539,6 @@ export function careerLibrary(
 			const path = fileOf(id);
 			if (opened.has(id)) throw new CareerFileError("career-busy", id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-			// Opening can write metadata or migrate before the next save.
-			copying.get(id)?.beforeSave();
 			const meta = inspectOrBusy(id, path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;

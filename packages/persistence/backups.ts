@@ -27,6 +27,7 @@ import { type pinCopy, writePaced } from "./snapshot";
 /** Monthly copies kept: the next one deletes the oldest (P1). */
 const MONTHS_KEPT = 3;
 const MONTHLY = /^month-\d{4}-\d{2}\.sqlite$/;
+type Pinned = ReturnType<typeof pinCopy>;
 
 /** The month of a game date (`2026-02-01` is `2026-02`), if it is one. */
 const monthOf = (gameDate: string) =>
@@ -42,7 +43,7 @@ const monthOf = (gameDate: string) =>
  */
 export function monthlyCopies(
 	dir: string,
-	pin: () => ReturnType<typeof pinCopy>,
+	pin: () => Pinned,
 	gameDate: string,
 	onError: (error: unknown) => void,
 	previous = Promise.resolve(),
@@ -50,8 +51,8 @@ export function monthlyCopies(
 	let month = monthOf(gameDate);
 	let copying = previous;
 	let beforeSave: (() => void) | undefined;
-	const readers = new Set<ReturnType<typeof pinCopy>>();
-	let publishing: ReturnType<typeof pinCopy> | undefined;
+	const readers = new Set<Pinned>();
+	let publishing: Pinned | undefined;
 	let pending = 0;
 	let failed: SaveFailure | null = null;
 	let closed = false;

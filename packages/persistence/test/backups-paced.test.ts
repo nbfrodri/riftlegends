@@ -50,6 +50,7 @@ const disk = vi.hoisted(() => ({
 	holdWorker: false,
 	startWorker: () => {},
 	workerStarted: false,
+	workerExit: Promise.resolve(),
 	snapshotTaken: false,
 	reader: new Int32Array(new SharedArrayBuffer(4)),
 }));
@@ -82,6 +83,9 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 				if (disk.workerStarted) return;
 				disk.workerStarted = true;
 				const worker = new threads.Worker(...args);
+				disk.workerExit = new Promise<void>((done) =>
+					worker.once("exit", () => done()),
+				);
 				worker.on("message", (value: unknown) => {
 					if (ArrayBuffer.isView(value)) disk.snapshotTaken = true;
 				});
@@ -146,6 +150,7 @@ afterEach(() => {
 	disk.holdWorker = false;
 	disk.startWorker = () => {};
 	disk.workerStarted = false;
+	disk.workerExit = Promise.resolve();
 	disk.snapshotTaken = false;
 	Atomics.store(disk.reader, 0, 0);
 });
@@ -280,7 +285,7 @@ describe("the monthly copy on the disk (#1200)", () => {
 		} finally {
 			// Without the wait, the worker starts only now, after day 2.
 			disk.startWorker();
-			await store.backedUp();
+			await Promise.all([store.backedUp(), disk.workerExit]);
 			store.close();
 		}
 		expect(storedFacts(copyOf("2026-02"))).toHaveLength(february.position);
@@ -397,7 +402,7 @@ describe("the monthly copy on the disk (#1200)", () => {
 		using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
 		careers.open("c1").close();
 		disk.startWorker();
-		await store.backedUp();
+		await Promise.all([store.backedUp(), disk.workerExit]);
 		expect(errors).toEqual([]);
 		expect(wait).not.toHaveBeenCalled();
 	});
@@ -411,8 +416,8 @@ describe("the monthly copy on the disk (#1200)", () => {
 		await Promise.resolve();
 		using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
 		store.close();
-		disk.startWorker();
-		await store.backedUp();
+		// A worker that never starts cannot send a message or an exit event.
+		await new Promise<void>((resolve) => setImmediate(resolve));
 		expect(wait).toHaveBeenCalledOnce();
 		expect(errors).toEqual([
 			expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
@@ -421,32 +426,42 @@ describe("the monthly copy on the disk (#1200)", () => {
 		expect(existsSync(copyOf("2026-02"))).toBe(false);
 	});
 
-	it("releases the WAL reader before the closing checkpoint (#1574)", async () => {
-		const { store, session } = bigCareer();
-		Atomics.store(disk.reader, 0, 1);
-		const crossing = save(store, session, "2026-02-01");
-		const release = () => {
-			Atomics.store(disk.reader, 0, 3);
-			Atomics.notify(disk.reader, 0);
-		};
-		try {
-			Atomics.wait(disk.reader, 0, 1, HANG_GUARD);
-			expect(Atomics.load(disk.reader, 0)).toBe(2);
-			using wait = waitForPin(release);
-			store.close();
-			expect(wait).toHaveBeenCalledWith(expect.anything(), 1, 1, LOCK_TIMEOUT);
-			expect(existsSync(join(folder(), "c1.sqlite-wal"))).toBe(false);
-			const reopened = careerLibrary(folder()).open("c1");
+	it.each([false, true])(
+		"reopens after the closing checkpoint with reader timeout %s (#1574)",
+		async (timeout) => {
+			const { store, session } = bigCareer();
+			Atomics.store(disk.reader, 0, 1);
+			const crossing = save(store, session, "2026-02-01");
+			const release = () => {
+				Atomics.store(disk.reader, 0, 3);
+				Atomics.notify(disk.reader, 0);
+			};
 			try {
-				expect(reopened.load().position).toBe(crossing.position);
+				Atomics.wait(disk.reader, 0, 1, HANG_GUARD);
+				expect(Atomics.load(disk.reader, 0)).toBe(2);
+				using wait = timeout
+					? vi.spyOn(Atomics, "wait").mockReturnValue("timed-out")
+					: waitForPin(release);
+				store.close();
+				expect(wait).toHaveBeenCalledWith(
+					expect.anything(),
+					1,
+					1,
+					LOCK_TIMEOUT,
+				);
+				expect(existsSync(join(folder(), "c1.sqlite-wal"))).toBe(timeout);
+				const reopened = careerLibrary(folder()).open("c1");
+				try {
+					expect(reopened.load().position).toBe(crossing.position);
+				} finally {
+					reopened.close();
+				}
 			} finally {
-				reopened.close();
+				release();
+				await store.backedUp();
 			}
-		} finally {
-			release();
-			await store.backedUp();
-		}
-	});
+		},
+	);
 
 	it("keeps a live temporary through a host restart (#1574)", async () => {
 		const errors: unknown[] = [];
