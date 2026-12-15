@@ -52,12 +52,10 @@ const MOBILITY = Object.fromEntries(
 	]),
 ) as Record<MobilityPlay, Partial<Record<Role, readonly [number, number]>>>;
 
-/** The largest tower weight of any laner, per 10,000. */
-export const TOWER_MOST = Object.values(MOBILITY.tower).reduce(
-	(most, weights) =>
-		(weights ?? []).reduce((top, w) => (w > top ? w : top), most),
-	ONE,
-);
+const TOWER_WEIGHTS = Object.values(MOBILITY.tower).flatMap((w) => w ?? []);
+/** The largest and the smallest tower weight of any laner, per 10,000. */
+export const TOWER_MOST = TOWER_WEIGHTS.reduce((a, w) => (w > a ? w : a), ONE);
+export const TOWER_LEAST = TOWER_WEIGHTS.reduce((a, w) => (w < a ? w : a), ONE);
 
 const MELEE_SUPPORT = meleeDrawWeights(melee.picks, melee.fight);
 

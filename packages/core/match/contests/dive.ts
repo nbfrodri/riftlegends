@@ -6,6 +6,7 @@ import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import {
 	lowMobility,
+	TOWER_LEAST,
 	TOWER_MOST,
 	towerWeight,
 	withMarks,
@@ -110,12 +111,55 @@ function targets(state: MatchState, defender: Side, at: number) {
 
 const ONE = 10_000;
 
+/** A laner's chance, per 1,000,000, to be drawn in a dive: a third of a lane, the bot's by their pro deaths. */
+const DRAWN: Readonly<Record<Role, number>> = (() => {
+	const [bot, support] = [2271, 2589];
+	const third = 1_000_000 / 3;
+	return {
+		top: idiv(1_000_000, 3),
+		jungle: 0,
+		mid: idiv(1_000_000, 3),
+		bot: idiv(bot * third, bot + support),
+		support: idiv(support * third, bot + support),
+	};
+})();
+
+/**
+ * How much the dive rate goes up, per 10,000: the most a victim's weight can
+ * be over his team's, so that `diveGoesOn` never passes 10,000.
+ */
+export const DIVE_BOOST = idiv(TOWER_MOST * ONE, TOWER_LEAST);
+
+/**
+ * The tower weight of `defender`'s laners, per 10,000, each by his chance to
+ * be drawn in a dive: from its draft, never from the game.
+ */
+function teamWeight(state: MatchState, defender: Side) {
+	const roles = ["top", "mid", "bot", "support"] as const;
+	const total = roles.reduce(
+		(sum, role) => sum + DRAWN[role] * towerWeight(state, defender, [role]),
+		0,
+	);
+	return idiv(
+		total,
+		roles.reduce((sum, role) => sum + DRAWN[role], 0),
+	);
+}
+
 /**
  * Chance, per 10,000, that a dive drawn on `victim` of `defender` goes on:
- * his tower weight over the largest one (#1548, user 15-12).
+ * his tower weight against his team's, over `DIVE_BOOST`. Within a team the
+ * laners keep the pros' ratio, and against any team the dives total the
+ * pros' rate (#1548, user 15-12).
  */
 export const diveGoesOn = (state: MatchState, defender: Side, victim: Role) =>
-	idiv(towerWeight(state, defender, [victim]) * ONE, TOWER_MOST);
+	idiv(
+		idiv(
+			towerWeight(state, defender, [victim]) * ONE,
+			teamWeight(state, defender),
+		) * ONE,
+		DIVE_BOOST,
+	);
 
 export const DIVE_CONTEST: Contest = {
 	id: CONTEST_IDS.dive,
@@ -124,10 +168,10 @@ export const DIVE_CONTEST: Contest = {
 		const at = gameSecond(state.minute, second);
 		const lanes =
 			towerLanes(state, "blue").length + towerLanes(state, "red").length;
-		// The rate goes up by the largest tower weight and each dive goes on
-		// at its victim's weight over it, so that a laner is dived his
-		// weight's share per pick and the total stays the pros' (#1548).
-		if (!roll(rng, idiv(laneRate(at) * lanes * TOWER_MOST, ONE))) return [];
+		// The rate goes up by `DIVE_BOOST` and each dive goes on at its
+		// victim's weight against his team's (`diveGoesOn`), so that a laner
+		// is dived his weight's share and the total stays the pros' (#1548).
+		if (!roll(rng, idiv(laneRate(at) * lanes * DIVE_BOOST, ONE))) return [];
 		const fight = edge(state, "fight", {}, undefined, at);
 		const attacker: Side = roll(rng, fight.blue) ? "blue" : "red";
 		const defender = other(attacker);
