@@ -8,7 +8,7 @@ import { playerStats } from "../stats";
 import { scenario } from "./scenarios";
 
 /** The player of team `a` whose composure the probes change (K30). */
-const PROBED: Role = "mid";
+const PROBED = "mid";
 
 /** Team `a`'s result in one game: whether it won and the mid's rating. */
 function play(setup: MatchSetup) {
@@ -31,7 +31,7 @@ function play(setup: MatchSetup) {
 
 /**
  * The paired setups of one seed (K30, plan 08 #767): with the same seed, team
- * `a` plays once with its mid at `composure` and once at the baseline of the
+ * `a` plays once with its `role` at `composure` and once at the baseline of the
  * pool (60), in `context` for both teams. Team `a` plays blue on even seeds
  * and red on odd ones.
  */
@@ -39,12 +39,13 @@ export function pressureSetups(
 	seed: number,
 	composure: number,
 	context: Pick<SeriesContext, "game" | "decisive" | "stage">,
+	role: Role = PROBED,
 ): [low: MatchSetup, base: MatchSetup] {
 	const base = scenario(0, seed, "control");
 	const low = {
 		...base.match,
 		players: base.match.players.map((p) =>
-			p.id === `a-${PROBED}`
+			p.id === `a-${role}`
 				? { ...p, attributes: { ...p.attributes, composure } }
 				: p,
 		),

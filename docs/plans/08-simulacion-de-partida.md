@@ -1326,7 +1326,7 @@ Por qué así: el formato no marca la final, pero el cuadro sí sabe qué serie 
 
 | Banda | Comprobación |
 | --- | --- |
-| K30: presión individual (#1568, estimada) | 7.200 pares en tres bloques de 2.400 (semillas iniciales 0, 4.000 y 8.000), con la misma semilla dentro de cada par y lados alternos en la partida decisiva de una final. Con temple 30 frente a 60 en el mid, su equipo gana **1–6 pp** menos. El IC normal del 95 % de la diferencia media de notas del mid queda bajo cero. En 300 semillas baja solo su probabilidad de ganar la línea. Con 60 frente a 60 no cambia ninguna línea. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
+| K30: presión individual (#1568, estimada) | 7.200 pares en tres bloques de 2.400 (semillas iniciales 0, 4.000 y 8.000), con la misma semilla dentro de cada par y lados alternos en la partida decisiva de una final. Con temple 30 frente a 60 en el mid, su equipo gana **1–6 pp** menos. El IC normal del 95 % de la diferencia media de notas del mid queda bajo cero. En 300 semillas baja solo su probabilidad de ganar la línea. Al bajar el temple del top en vez del mid, solo baja la probabilidad de ganar top. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
 
 ### Diseño
 

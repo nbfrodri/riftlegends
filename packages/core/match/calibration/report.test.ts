@@ -10,7 +10,7 @@ import { varietyBandRows } from "./variety-bands";
 // same seeds give the same report, and playing games for it changes nothing.
 const small = lazy(() => sample(6, 0, "control"));
 
-describe("bandRows", () => {
+describe("varietyBandRows", () => {
 	it("K65 uses the same kills as K72 across event kinds", () => {
 		const games = small().map((g) => ({
 			...g,
@@ -21,6 +21,9 @@ describe("bandRows", () => {
 				?.holds,
 		).toBe(true);
 	});
+});
+
+describe("bandRows", () => {
 	it("measures the bands of plan 38 §4, each with a finite value", () => {
 		const rows = bandRows(small());
 		const bands = new Set(rows.map((row) => row.band.split(" ")[0]));

@@ -86,18 +86,16 @@ export function gankMoments(games: readonly GameDigest[]) {
 			kills += ganks.length;
 			if (deaths.length === 1) lone++;
 			// Count the opening K65 victim before filtering out roam moments.
-			const role = roles[(first[1] - 1) % roles.length];
-			if (
-				zoneAt(first[4], first[5]) === "lane-bot" &&
-				(role === "bot" || role === "support")
-			)
+			const firstRole = (first[1] - 1) % roles.length;
+			const role = roles[firstRole];
+			const zone = zoneAt(first[4], first[5]);
+			if (zone === "lane-bot" && (role === "bot" || role === "support"))
 				firstBot[role]++;
 			if (found.some((kill) => kill !== undefined && isRoam(kill))) continue;
 			const ganked = teamOf(first[1]);
-			const lane = LANES.indexOf(zoneAt(first[4], first[5]));
+			const lane = LANES.indexOf(zone);
 			// A gank kill is always in a lane (K65): never drop one silently.
 			if (lane < 0) throw new Error(`A gank kill off the lanes: ${first}`);
-			const firstRole = (first[1] - 1) % roles.length;
 			const own = deaths.map(([, pid]) => teamOf(pid) === ganked);
 			const lost = own.filter(Boolean).length;
 			const traded = own.length - lost;
