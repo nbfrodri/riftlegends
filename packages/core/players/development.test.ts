@@ -233,7 +233,8 @@ describe("E5: diminishing returns", () => {
 						const rest = result.remainders[key] ?? 0;
 						expect(value).toBeGreaterThanOrEqual(0);
 						expect(value).toBeLessThanOrEqual(100);
-						expect(Math.abs(rest)).toBeLessThanOrEqual(99);
+						expect(rest).toBeGreaterThanOrEqual(-99);
+						expect(rest).toBeLessThanOrEqual(99);
 						if (value === 100) expect(rest).toBeLessThanOrEqual(0);
 						if (value === 0) expect(rest).toBeGreaterThanOrEqual(0);
 					}
@@ -345,9 +346,10 @@ describe("level", () => {
 	});
 
 	test("the level moves by the weighted mean of the visible changes times 1.3", () => {
-		// A mid of 19: +1 mechanics (4), +1.5 laning (5), +2 reading (7) and
-		// +2.5 veterancy (8), with the rests rounding down at the first year.
-		const result = developPlayer(input({ age: 19, level: 60 }));
+		// A mid of 19 shows +1 in mechanics and laning and +2 in reading and
+		// veterancy; laning and veterancy keep half a point as remainder.
+		const before = input({ age: 19, level: 60 });
+		const result = developPlayer(before);
 		const weights: Record<PlayerAttribute, number> = {
 			...flat(1),
 			lanes: 3,
@@ -361,11 +363,12 @@ describe("level", () => {
 		let total = 0;
 		let sum = 0;
 		for (const key of PLAYER_ATTRIBUTES) {
-			total += weights[key] * (result.attributes[key] - 50);
+			total += weights[key] * (result.attributes[key] - before.attributes[key]);
 			sum += weights[key];
 		}
-		expect(result.level).toBe(60 + Math.round((total * 1.3) / sum));
-		expect(result.level).toBeGreaterThan(60);
+		// 55 × 1.3 / 39 is 1.83, so the level gains 2.
+		expect({ total, sum }).toEqual({ total: 55, sum: 39 });
+		expect(result.level).toBe(62);
 	});
 
 	test("the level stays within 0..100", () => {

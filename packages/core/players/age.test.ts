@@ -22,7 +22,8 @@ test("E7: peaks from -2 to +2 follow the weights 1, 2, 4, 2, 1", () => {
 	}
 	const expected = [1000, 2000, 4000, 2000, 1000];
 	for (const [slot, count] of counts.entries()) {
-		expect(Math.abs(count - (expected[slot] ?? 0))).toBeLessThan(200);
+		expect(count).toBeGreaterThan((expected[slot] ?? 0) - 200);
+		expect(count).toBeLessThan((expected[slot] ?? 0) + 200);
 	}
 });
 
