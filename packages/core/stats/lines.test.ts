@@ -221,6 +221,10 @@ const previous: PreviousSeason = {
 	teams: [team("a", 10), team("b", 4), team("c", 12, "LEC")],
 };
 
+/** The ids of the lines of a leaders answer, players or teams. */
+const idsOf = ({ lines }: ReturnType<typeof previousLeaders>) =>
+	lines.map((line) => ("player" in line ? line.player : line.team));
+
 describe("previous season (H3, H4)", () => {
 	it("gives the lines of the players asked, ranked in their whole cohort", () => {
 		const stats = previousStats(previous, ["m6", "rookie", "nobody"]);
@@ -246,22 +250,15 @@ describe("previous season (H3, H4)", () => {
 			view: "players",
 		});
 		expect(mid.year).toBe(2026);
-		expect(mid.lines.map(({ player }) => player)).toEqual([
-			"m1",
-			"m2",
-			"m3",
-			"m4",
-			"m5",
-			"m6",
-		]);
+		expect(idsOf(mid)).toEqual(["m1", "m2", "m3", "m4", "m5", "m6"]);
 		const all = previousLeaders(previous, { league: "LCK", view: "players" });
-		expect(all.lines.map(({ player }) => player)).toContain("t1");
-		expect(all.lines.map(({ player }) => player)).not.toContain("lec");
+		expect(idsOf(all)).toContain("t1");
+		expect(idsOf(all)).not.toContain("lec");
 	});
 
 	it("gives the teams of a league with the minimum of games", () => {
 		const teams = previousLeaders(previous, { league: "LCK", view: "teams" });
 		expect(teams).toMatchObject({ year: 2026, view: "teams" });
-		expect(teams.lines.map((line) => line.team)).toEqual(["a"]);
+		expect(idsOf(teams)).toEqual(["a"]);
 	});
 });

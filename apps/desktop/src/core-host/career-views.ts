@@ -2,8 +2,20 @@ import type {
 	CareerHeadToHead,
 	CareerPlayerRecords,
 	CareerTrajectory,
+	SeasonStats,
+	StatLeaders,
 } from "@rift-legends/contracts";
-import { type CareerState, type Session, trajectory } from "@rift-legends/core";
+import {
+	type CareerState,
+	type LeadersFilter,
+	playerStatLines,
+	previousLeaders,
+	previousStats,
+	type Session,
+	statLeaders,
+	teamStatLines,
+	trajectory,
+} from "@rift-legends/core";
 import type { CareerStore } from "@rift-legends/persistence";
 
 // The career queries the host answers from the projections a career's file
@@ -67,4 +79,74 @@ export function careerTrajectory({
 }: OpenCareer): CareerTrajectory | null {
 	if (!session.state.career || !store) return null;
 	return trajectory(store.trajectoryRows());
+}
+
+type Career = NonNullable<CareerState["career"]>;
+type StatSeason = number | "previous";
+
+/** The competitions of the career's formats that are no league (P4). */
+const internationals = (career: Career) =>
+	new Set(
+		(career.season.season?.formats ?? [])
+			.filter(({ kind }) => kind === "international")
+			.map(({ id }) => id),
+	);
+
+/**
+ * `career.stats` (plan 42, E6, H1 and H3): the lines of `players` in the
+ * season `year`, each ranked in its cohort, which is read whole; the previous
+ * season comes from the career's content copy.
+ */
+export function careerStats(
+	{ session, store }: OpenCareer,
+	season: StatSeason,
+	players: readonly string[],
+): SeasonStats | null {
+	const { career } = session.state;
+	if (!career || !store) return null;
+	if (season === "previous")
+		return previousStats(career.content.previousSeason, players);
+	const cohorts = new Map(
+		store
+			.statSums(season, { players })
+			.map(({ league, role }) => [`${league}\u0000${role}`, { league, role }]),
+	);
+	const rows = [...cohorts.values()].flatMap(({ league, role }) =>
+		store.statSums(season, { competition: league, role }),
+	);
+	const asked = new Set(players);
+	return {
+		year: season,
+		lines: playerStatLines(rows, internationals(career)).filter(({ player }) =>
+			asked.has(player),
+		),
+	};
+}
+
+/**
+ * `career.leaders` (plan 42, E6, H2): the players or teams of a league in a
+ * season with the minimum of games.
+ */
+export function careerLeaders(
+	{ session, store }: OpenCareer,
+	season: StatSeason,
+	filter: LeadersFilter,
+): StatLeaders | null {
+	const { career } = session.state;
+	if (!career || !store) return null;
+	if (season === "previous")
+		return previousLeaders(career.content.previousSeason, filter);
+	const { league, role, view } = filter;
+	if (view === "teams")
+		return {
+			year: season,
+			view,
+			lines: statLeaders(teamStatLines(store.teamSums(season, league))),
+		};
+	const rows = store.statSums(season, { competition: league, role });
+	return {
+		year: season,
+		view,
+		lines: statLeaders(playerStatLines(rows, internationals(career))),
+	};
 }

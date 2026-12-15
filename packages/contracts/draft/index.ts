@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineCommands, defineQueries, position } from "../envelope";
 import { defineFacts } from "../facts";
 import { ROLES } from "../roles";
+import { previousStatsQueries } from "../stats-views";
 import {
 	aiContent,
 	aiDecidedFact,
@@ -121,6 +122,8 @@ export const draftQuerySchemas = {
 	"series.options": z.strictObject({ content: contentSet.optional() }),
 	/** Every player and team of `content`, or of the session's content (#443). */
 	"content.database": z.strictObject({ content: contentSet.optional() }),
+	/** The last real season's stats, outside a career (plan 42, E6). */
+	...previousStatsQueries,
 };
 export const draftQueries = defineQueries(draftQuerySchemas);
 

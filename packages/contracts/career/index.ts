@@ -2,6 +2,7 @@ import { z } from "zod";
 import { competitionCommands, competitionQueries } from "../competition/index";
 import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
+import { careerStatsQueries } from "../stats-views";
 import { careerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
@@ -102,4 +103,6 @@ export const careerSessionQueries = defineQueries({
 	"career.trajectory": z.strictObject({}),
 	/** Whether a monthly copy is being written and why the last one failed (#1367). */
 	"career.copyStatus": z.strictObject({}),
+	/** Pro stats of a season or the previous real one (plan 42, E6). */
+	...careerStatsQueries,
 });

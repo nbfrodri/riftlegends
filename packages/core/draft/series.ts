@@ -4,6 +4,7 @@ import type {
 	ContentSet,
 	MapSnapshot,
 	MatchContent,
+	PreviousSeason,
 	SideChoice,
 	TeamStrategy,
 } from "@rift-legends/contracts";
@@ -52,6 +53,8 @@ export interface LoadedContent {
 	readonly season?: number;
 	readonly content: AiContent;
 	readonly match: MatchContent;
+	/** The last real season's stats (plan 42), of the real set only. */
+	readonly previousSeason?: PreviousSeason;
 }
 
 /** The content sets a session can play, loaded on first use. */

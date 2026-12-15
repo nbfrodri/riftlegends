@@ -1,6 +1,6 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
-- **Estado (15-12-2026):** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331) y E5 (#1333). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
+- **Estado (15-12-2026):** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333) y E6 (#1334). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
 - **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (estadísticas de la partida), [plan 11](11-datos-reales.md) (Leaguepedia), [plan 13](13-persistencia.md) (hechos compactos y proyecciones) y [plan 14](14-carrera.md).
@@ -253,11 +253,15 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 
 | Consulta | Sesión | Da |
 | --- | --- | --- |
-| `career.stats { season, players }` | Carrera | Por jugador: muestra, cifras y percentil (o motivo) de la temporada pedida; `season: "previous"` lee la copia del contenido |
-| `career.leaders { season, role, league, view: "players" \| "teams" }` | Carrera | Filas con el mínimo de partidas, ya derivadas |
-| `content.previousStats { players? , role?, league? }` | Consulta (menú principal) | Lo mismo, solo con la temporada anterior |
+| `career.stats { season, players }` | Carrera | Una línea por jugador, liga y rol de la temporada pedida: partidas, cifras, muestra y percentil (o motivo). Quien no jugó no tiene línea. `season: "previous"` lee la copia del contenido |
+| `career.leaders { season, league, role?, view: "players" \| "teams" }` | Carrera | Líneas con el mínimo de partidas, ya derivadas; sin `role`, todos los roles |
+| `content.previousStats { players }` y `content.previousLeaders { league, role?, view }` | Draft rápido (Base de datos fuera de la carrera) | Lo mismo, solo con la temporada anterior del contenido empaquetado |
 
-El host lee las filas con `WHERE` (`store.statSums`, `store.teamSums`) y llama a `packages/core/stats` para derivar. Las vistas van en `packages/contracts/stats.ts` y en `QueryViews`.
+- El host lee las sumas de una temporada con `WHERE` sobre la clave (`store.statSums`, `store.teamSums`), con los campeones sumados, y deriva con `packages/core/stats/lines.ts`.
+- El percentil se calcula sobre la cohorte entera (rol y liga), que el host lee aparte. Las internacionales dan el motivo `international` (P4).
+- `year: null` dice que la carrera no tiene temporada anterior (creada antes de E3): «Sin datos».
+- Un jugador con partidas en dos ligas o dos roles tiene una línea por cada una (6 de 399 en 2026).
+- Las vistas van en `packages/contracts/stats-views.ts` y en `QueryViews`.
 
 ### 3.7 Pantallas (E7–E10)
 

@@ -20,4 +20,5 @@ export * from "./content/index";
 export * from "./draft/index";
 export * from "./server/debug";
 export * from "./server/dispatcher";
+export * from "./stats/lines";
 export { CONTENT_VERSION, SIM_VERSION } from "./version";

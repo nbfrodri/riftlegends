@@ -75,9 +75,14 @@ const ask = (
 	kind: "content.previousStats" | "content.previousLeaders",
 	params: object,
 ) => {
-	const query = { v: CONTRACT_VERSION, kind, sessionId: 1, params };
-	expect(parseQuery(draftQueries, query).ok).toBe(true);
-	return draftDispatcher.query(openSession(1, state), query);
+	const parsed = parseQuery(draftQueries, {
+		v: CONTRACT_VERSION,
+		kind,
+		sessionId: 1,
+		params,
+	});
+	if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+	return draftDispatcher.query(openSession(1, state), parsed.query);
 };
 
 describe("previous season outside a career (plan 42, H4)", () => {
