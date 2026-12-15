@@ -5,6 +5,9 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { loadRealContent } from "../content";
+import playerStats from "../content/real/player-stats.json";
+import teamStats from "../content/real/team-stats.json";
 import { openSession } from "../server/dispatcher";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
 import { careerCore, draftTurn } from "./career.fixtures";
@@ -74,6 +77,43 @@ const reread = (state: CareerState) => {
 		throw new Error("The saved career is not one this build writes");
 	return readCareer(noPackagedContent, checked);
 };
+
+describe("last season in the career copy (plan 42, C3 and H3)", () => {
+	it("keeps all real cohorts without consulting a later build, with no row for a regen", () => {
+		const expected = {
+			year: playerStats.provenance.season,
+			players: playerStats.players,
+			teams: teamStats.teams,
+		};
+		expect(loadRealContent().previousSeason).toEqual(expected);
+		const game = careerCore();
+		game.send("career.create", { team: "T1", seed: 9 });
+		const copy = reread(game.session().state).career?.content.previousSeason;
+		expect(copy).toEqual(expected);
+		expect(
+			copy?.players.find(({ player }) => player === "regen-1"),
+		).toBeUndefined();
+	});
+
+	it("accepts a missing season and rejects inconsistent sums in a save", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		expect(reread(state).career?.content.previousSeason).toBeUndefined();
+		const previousSeason = {
+			year: 2026,
+			players: [{ ...playerStats.players[0], wins: 3, games: 2 }],
+			teams: [],
+		};
+		const content = JSON.stringify({
+			...state.career?.content,
+			previousSeason,
+		});
+		expect(
+			checkSavedCareer(parseCareer({ content, ...saveCareer(state) })),
+		).toBeUndefined();
+	});
+});
 
 describe("a saved career (P5, P6)", () => {
 	it("reads back the state it saved, with its own content copy", () => {
