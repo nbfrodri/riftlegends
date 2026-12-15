@@ -60,6 +60,9 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
+      # Leave runners for pull requests and the merge queue: with every shard at once,
+      # PR checks waited hours for a runner (#1252).
+      max-parallel: 12
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
