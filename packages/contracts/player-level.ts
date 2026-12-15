@@ -50,6 +50,8 @@ const roleFocus: Record<Role, readonly PlayerAttribute[]> = {
 	],
 };
 
+const focusWeight = 3;
+
 export function levelWeight(role: Role, attribute: PlayerAttribute) {
-	return roleFocus[role].includes(attribute) ? 3 : 1;
+	return roleFocus[role].includes(attribute) ? focusWeight : 1;
 }

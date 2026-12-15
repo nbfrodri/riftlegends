@@ -7,6 +7,7 @@
 		"./country-codes": "./country-codes.ts",
 		"./age": "./age.ts",
 		"./competition-format": "./competition/format.ts",
+		"./player-level": "./player-level.ts",
 		"./real-snapshot": "./draft/snapshot-content.ts",
 		"./real-logos": "./draft/real-logos.ts",
 		"./real-internationals": "./draft/real-internationals.ts",
@@ -19,7 +20,6 @@
 		"./real-item-builds": "./draft/real-item-builds.ts",
 		"./region-styles": "./meta/region-styles.ts",
 		"./roles": "./roles.ts",
-		"./player-level": "./player-level.ts",
 		"./player-natures": "./draft/player-natures.ts"
 	},
 	"dependencies": {

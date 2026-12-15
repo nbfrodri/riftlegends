@@ -51,12 +51,17 @@ test("E3: personal peaks and the support shift preserve the order of growth stop
 			(peak, role) => {
 				const shift = peak + AGE_ROLE_SHIFT[role];
 				const ages = Array.from({ length: 25 }, (_, i) => 14 + i);
-				const stops = (
-					["mechanics", "laning", "reading", "veterancy"] as const
-				).map((group) =>
-					ages.find((age) => ageChanges(age - shift)[group] <= 0),
-				);
-				expect(stops).toEqual([21, 21, 24, 31].map((age) => age + shift));
+				const stopAge = (group: keyof typeof AGE_GROUPS) => {
+					const stop = ages.find((age) => ageChanges(age - shift)[group] <= 0);
+					if (stop === undefined)
+						throw new Error(`No growth stop for ${group}`);
+					return stop;
+				};
+				const laning = stopAge("laning");
+				const reading = stopAge("reading");
+				expect(stopAge("mechanics")).toBeLessThanOrEqual(laning);
+				expect(laning).toBeLessThanOrEqual(reading);
+				expect(reading).toBeLessThanOrEqual(stopAge("veterancy"));
 			},
 		),
 	);

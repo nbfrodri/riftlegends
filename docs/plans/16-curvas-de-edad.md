@@ -179,7 +179,7 @@ Todo en punto fijo (escala 10.000) y centésimas de punto enteras, redondeo mita
 
 ### Nivel
 
-El nivel no se recalcula de cero (el del pipeline lleva un término de carrera que el núcleo no tiene): **nivel nuevo = nivel + media ponderada de los cambios visibles × 1,3**, con los pesos del pipeline (3 en los siete del foco del rol, seis en bot, y 1 en el resto). Los pesos y el factor ×1,3 están en `packages/contracts` para que núcleo y pipeline usen los mismos.
+El nivel no se recalcula de cero (el del pipeline lleva un término de carrera que el núcleo no tiene): **nivel nuevo = nivel + media ponderada de los cambios visibles × 1,3**. Cada rol tiene siete atributos clave, salvo bot, que tiene seis. Cada atributo clave pesa 3 y los demás pesan 1. Los pesos y el factor ×1,3 están en `packages/contracts` para que núcleo y pipeline usen los mismos.
 
 ## 5. Carrera, hechos y persistencia
 
