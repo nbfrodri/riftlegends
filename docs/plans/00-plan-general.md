@@ -76,7 +76,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (11-12-2026):** en curso. Recortada por el triaje que el usuario aprobó el 11-12: de 86 issues abiertos quedan 38. Pasan a otras fases las naturalezas (plan 40) y las estadísticas pro (plan 42), salvo los issues con PR abierto (#1231, #1232, #1329, #1330 y #1333), además del backdoor, el trabajo en equipo, los hechizos, los planes en vivo y los arreglos de la auditoría de cortes. Sustituye a la regla del 08-12 «todo el trabajo nuevo va a la 3.5». La Fase 6 espera a que cierre esta.
+- **Estado (15-12-2026):** en curso; `main` en `SIM_VERSION` 58 (E10, #1573) y E11 (#1567, #1568) en una rama apilada. Recortada por el triaje que el usuario aprobó el 11-12: de 86 issues abiertos quedan 38. Pasan a otras fases las naturalezas (plan 40) y las estadísticas pro (plan 42), salvo los issues con PR abierto (#1231, #1232, #1329, #1330 y #1333), además del backdoor, el trabajo en equipo, los hechizos, los planes en vivo y los arreglos de la auditoría de cortes. Sustituye a la regla del 08-12 «todo el trabajo nuevo va a la 3.5». La Fase 6 espera a que cierre esta.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -98,7 +98,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | 2 | #1397 | Asedios con placas y presión lateral (E3) | Hecho |
 | 3 | #1398 | Dives (E4) y bajas bajo torre (K68) | Hecho |
 | 4 | #1399 | Invasiones, también a nivel 1 (E5) | Hecho |
-| 5 | #1400 | Roams del mid y variedad K71 (E6) | En PR |
+| 5 | #1400 | Roams del mid y variedad K71 (E6) | Hecho |
 | 6 | #1471, #1474 | Bajas por equipo (K47 jungla, K25) y segundos inhibidores como el pro | Fallos esperados desde #1395 |
 | 7 | #1472 | Cuota de bajas del jungla asesino y del mid tanque (K6–K7) | Fallo esperado desde #1395 |
 | 8 | #1473 | Presión individual y de línea (K30, K31) | Fallo esperado desde #1395 |
@@ -146,7 +146,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
-- **Estado (10-12-2026):** falta el cierre. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, los tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md). Quedan el bench semanal de guardado y copias, que falla en `main` (#1200), la mutación del núcleo (#1252) y el issue de cierre con la auditoría rotativa, turno 1 (#1454) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
+- **Estado (15-12-2026):** falta el cierre. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, los tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md). Hecho el bench semanal (#1200) y el turno 1 de la auditoría ([informe](../audits/2026-12-14-auditoria-turno-1.md)). Quedan la mutación completa del núcleo (#1252), el test que falla al reabrir en Windows (#1574) y el cierre (#1454) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
