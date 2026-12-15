@@ -242,8 +242,8 @@ const createHost = (
 
 /** The real content set, as a quick-draft series can name it (plan 11). */
 const realDraft = () => {
-	const { draft, match, season } = loadRealContent();
-	return { content: draft, match, season };
+	const { draft, match, season, previousSeason } = loadRealContent();
+	return { content: draft, match, season, previousSeason };
 };
 
 /** A quick-draft state with the packaged content and the real one on demand. */
