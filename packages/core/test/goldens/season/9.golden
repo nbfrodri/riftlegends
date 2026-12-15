@@ -1,4 +1,4 @@
-# sim_version=60 content_version=1069947330
+# sim_version=61 content_version=1069947330
 {"day":null,"position":0,"sha256":"b6f01db76304bb60","type":"season.created"}
 {"day":null,"position":1,"sha256":"77b4424efa31d7e1","type":"competition.paired"}
 {"day":null,"position":2,"sha256":"5862178fa0ac974e","type":"competition.paired"}
@@ -1490,7 +1490,7 @@
 {"day":8,"position":1488,"sha256":"305b7c08453437c1","type":"draft.rolesAssigned"}
 {"day":8,"position":1489,"sha256":"347147b02e73987b","type":"draft.rolesAssigned"}
 {"day":8,"position":1490,"sha256":"108fbba587fbe887","type":"match.started"}
-{"day":8,"position":1491,"sha256":"8bf0d3a1b50136fd","type":"match.ended"}
+{"day":8,"position":1491,"sha256":"8594f99ad04c64bf","type":"match.ended"}
 {"day":8,"position":1492,"sha256":"6fd283da0859cfe4","type":"game.finished"}
 {"day":8,"position":1493,"sha256":"86c8ceb323146c15","type":"ai.sideDecided"}
 {"day":8,"position":1494,"sha256":"d39bc5879a74f2fc","type":"side.chosen"}
