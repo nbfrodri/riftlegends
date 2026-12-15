@@ -179,3 +179,29 @@ test("an option's icon shows in the list and, for the chosen one, in the trigger
 	const image = english.querySelector('img[src="en.png"]');
 	expect(image?.closest('[aria-hidden="true"]')).not.toBeNull();
 });
+
+test("#1583: an option with a logo is framed on a dark fill without asking; a text-only one stays filled", async () => {
+	const user = userEvent.setup();
+	render(
+		<Select items={languages} defaultValue="es">
+			<SelectTrigger aria-label="Language">
+				<SelectValue />
+			</SelectTrigger>
+			<SelectContent>
+				<SelectItem value="es" icon={<img src="es.png" alt="" />}>
+					Español
+				</SelectItem>
+				<SelectItem value="en">English</SelectItem>
+			</SelectContent>
+		</Select>,
+	);
+	await user.tab();
+	await user.keyboard("{Enter}");
+	const { classList } = await screen.findByRole("option", { selected: true });
+	expect(classList).toContain("data-selected:border-action");
+	expect(classList).toContain("data-selected:text-action");
+	expect(classList).not.toContain("data-selected:bg-action");
+	expect(classList).toContain("data-highlighted:outline-text");
+	const plain = screen.getByRole("option", { name: "English" });
+	expect(plain.classList).toContain("data-selected:bg-action");
+});

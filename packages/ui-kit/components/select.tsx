@@ -2,7 +2,7 @@ import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Select as Primitive } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
-import { withState } from "../lib/utils";
+import { cn, withState } from "../lib/utils";
 
 // Pass `items` to <Select> so <SelectValue> shows labels, not raw values. An
 // option may carry a decorative `icon` (a logo); pass the chosen option's icon
@@ -97,7 +97,14 @@ export function SelectItem({
 		<Primitive.Item
 			data-slot="select-item"
 			className={withState(
-				"flex cursor-pointer items-center justify-between gap-3 px-2 py-[5px] outline-none select-none data-highlighted:not-data-selected:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:bg-action data-selected:font-semibold data-selected:text-on-action data-selected:data-highlighted:outline-on-action data-disabled:cursor-default data-disabled:not-data-selected:text-muted",
+				cn(
+					"flex cursor-pointer items-center justify-between gap-3 outline-none select-none data-disabled:cursor-default data-disabled:not-data-selected:text-muted",
+					// A logo keeps its colours on a framed selection, not a filled one
+					// (#1008, #1583); hover and focus ring in the text colour (#1494).
+					icon
+						? "border border-transparent px-2 py-1 data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-text data-selected:border-action data-selected:bg-canvas data-selected:font-semibold data-selected:text-action"
+						: "px-2 py-[5px] data-highlighted:not-data-selected:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-action data-selected:bg-action data-selected:font-semibold data-selected:text-on-action data-selected:data-highlighted:outline-on-action",
+				),
 				className,
 			)}
 			{...props}
