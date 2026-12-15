@@ -10,12 +10,11 @@ import {
 	meleeWeight,
 	meleeWeighted,
 	mobilityWeight,
-	TOWER_MOST,
 	towerWeight,
 } from "./attribution/champion-weights";
 import { fightVictims, gankVictim } from "./attribution/victim";
 import type { Contest } from "./contests/contest";
-import { diveGoesOn } from "./contests/dive";
+import { DIVE_BOOST, diveGoesOn } from "./contests/dive";
 import { markUnderTower } from "./contests/under-tower";
 import { matchSetup } from "./fixtures/setup";
 import { matchContests, playMatch } from "./loop";
@@ -155,18 +154,43 @@ describe("#1548 · the weights by mobility and range", () => {
 		near(towerWeight(state, "red", ["top", "mid"]), (top * mid) / 10_000, 1);
 	});
 
-	it("a dive drawn on a laner goes on at his tower weight over the largest, so the rate times the largest keeps the pros' total", () => {
-		for (const role of LANERS) {
-			const goes = (mobility: number) =>
-				diveGoesOn(
-					withChampions(base(), "red", { mobility: { [role]: mobility } }),
-					"red",
-					role,
-				);
-			near((goes(10) * 10_000) / goes(0), RATIO.tower, 3);
-			const [low = 0, high = 0] = pro.mobility.picks[role];
-			const mean = (low * goes(0) + high * goes(10)) / (low + high);
-			near((mean * TOWER_MOST) / 10_000, 10_000, 3);
+	// A dive draws its lane at random and, in bot, the ADC or the support by
+	// their pro deaths (`laneVictim`): each laner's chance to be drawn.
+	const DRAWN = {
+		top: 1 / 3,
+		mid: 1 / 3,
+		bot: 2271 / (2271 + 2589) / 3,
+		support: 2589 / (2271 + 2589) / 3,
+	} as const;
+
+	it("in one team, dives drawn on two laners go on in the ratio of their tower weights", () => {
+		const state = withChampions(base(), "red", {
+			mobility: { ...allOf(0), top: 10, bot: 8 },
+		});
+		const goes = (role: Role) => diveGoesOn(state, "red", role);
+		const weight = (role: Role, mobility: number) =>
+			mobilityWeight("tower", role, mobility);
+		near(
+			(goes("top") * 10_000) / goes("mid"),
+			(weight("top", 10) * 10_000) / weight("mid", 0),
+			5,
+		);
+		near(
+			(goes("bot") * 10_000) / goes("support"),
+			(weight("bot", 8) * 10_000) / weight("support", 0),
+			5,
+		);
+	});
+
+	it("whatever the mobility of a team's laners, the dives that go on against it total the pros' rate (#1548, user 15-12)", () => {
+		const mixes = [allOf(0), allOf(10), { ...allOf(0), top: 10, mid: 9 }];
+		for (const mobility of mixes) {
+			const state = withChampions(base(), "red", { mobility });
+			const total = LANERS.reduce(
+				(sum, role) => sum + DRAWN[role] * diveGoesOn(state, "red", role),
+				0,
+			);
+			near((total * DIVE_BOOST) / 10_000, 10_000, 5);
 		}
 	});
 
