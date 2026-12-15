@@ -41,11 +41,6 @@ export function SearchSelect(props: {
 	className?: string;
 	/** Id of the text that describes the trigger, such as an error next to it. */
 	describedBy?: string | undefined;
-	/**
-	 * How the chosen item shows: filled with the action colour (default) or
-	 * framed by it on a dark fill, for items with colour logos (#1008).
-	 */
-	selection?: "fill" | "outline" | undefined;
 	/** The value is not accepted: the trigger gets a full red border and `aria-invalid`. */
 	invalid?: boolean | undefined;
 }) {
@@ -64,6 +59,11 @@ export function SearchSelect(props: {
 		[...props.groups, ...(props.suggestions ?? [])]
 			.flatMap((group) => group.items)
 			.find((item) => item.value === props.value) ?? null;
+	// Logos keep their colours on a framed selection, never on a filled one
+	// (#1008, #1583): the whole list is framed when any item has an icon.
+	const framed = [...props.groups, ...(props.suggestions ?? [])].some((group) =>
+		group.items.some((item) => item.icon),
+	);
 	return (
 		<Combobox.Root
 			items={shown}
@@ -146,8 +146,8 @@ export function SearchSelect(props: {
 													key={item.value}
 													value={item}
 													className={
-														props.selection === "outline"
-															? // Framed on a dark fill: a colour logo keeps its colours (#1008). Hover and focus
+														framed
+															? // Framed on a dark fill: a colour logo keeps its colours (#1008, #1583). Hover and focus
 																// ring in the text colour, so they never read as the action-coloured selection (#1494).
 																"flex cursor-pointer items-center justify-between gap-3 border border-transparent px-2 py-1 outline-none select-none data-highlighted:bg-surface data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-solid data-highlighted:outline-text data-selected:border-action data-selected:bg-canvas data-selected:font-semibold data-selected:text-action"
 															: // The chosen item is filled; its detail (such as a coloured rating) turns dark with it, for AA contrast (#987).

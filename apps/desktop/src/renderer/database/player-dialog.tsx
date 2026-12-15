@@ -286,8 +286,6 @@ export function PlayerDialog({
 							suggestions={options.suggestions}
 							value={compareId}
 							onChange={setCompareId}
-							// Framed, not filled: the team logos keep their colours (#1579).
-							selection="outline"
 							className="min-w-0 flex-1"
 						/>
 					</div>

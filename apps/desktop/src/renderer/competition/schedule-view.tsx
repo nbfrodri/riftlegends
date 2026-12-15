@@ -199,8 +199,6 @@ export function ScheduleView({
 					},
 				]}
 				value={filters.team ?? ALL}
-				// Framed, not filled: the team logos keep their colours (#1018).
-				selection="outline"
 				onChange={(next) =>
 					onFilters({ ...filters, team: next === ALL ? undefined : next })
 				}
