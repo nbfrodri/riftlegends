@@ -569,6 +569,8 @@ En local (semillas 0–999), las muertes antes del 14:00 bajan de 7,77 a 7,28 po
 | --- | --- |
 | Movilidad 7–10 frente a 0–6, bajas de gank antes del 14:00 | 0,86 (0,79–0,93) |
 | 7–10 frente a 0–6, muertes bajo la torre propia, toda la partida | 0,87 (0,80–0,91) |
+| … de ellas, bajas de gank | 0,90 (0,81–1,01) |
+| … de ellas, las demás | 0,85 (0,78–0,92) |
 | Support melee frente a ranged, muertes en peleas (momentos de 2 o más), toda la partida | 1,38 (1,32–1,45) |
 | 4–6 frente a 0–3 en ganks (por eso el corte en 7) | 1,01 (0,92–1,11) |
 | Movilidad en peleas; melee en los demás roles | 1,01 y 1,00: sin efecto |
@@ -578,7 +580,7 @@ Diseño:
 - **Melee:** campo `melee` de cada campeón (alcance de ataque de Riot ≤ 250), con migración v11 de la copia del contenido de las carreras guardadas (`schema-v10.sql`).
 - **Pesos por pick:** cada efecto es un peso sobre quién muere, no una probabilidad nueva. Sobre los picks pro de cada rol el peso medio es el de antes, así que el total del rol no cambia. El jungla no cambia.
 - **Ganks:** el gank elige antes la línea con laners menos móviles (media de los dos lados) y, dentro de ella, la víctima. El calendario de hoy no cambia.
-- **Dives:** el dive elige la línea por la movilidad del defensor y, en bot, entre ADC y support. Las demás bajas bajo torre (gank, línea, cazada y pelea, que `markUnderTower` marca) salen bajo torre con la cuota pro por el peso de la movilidad de la víctima. Gank y dive no se suman sobre la misma muerte.
+- **Bajo la torre (revisión del 15-12, decisión del usuario):** gank y dive no se suman sobre la misma muerte. Una baja de gank ya pesa por movilidad en el gank, así que `markUnderTower` la marca bajo torre con la cuota pro sin peso: en el pro, las bajas de gank bajo la torre mantienen la razón del gank (0,90). Las demás bajas bajo torre pesan con la razón pro de esas bajas (`towerOther`, 0,85). Una jugada con varios muertos pesa el producto de sus pesos, así que cada laner mantiene su razón muera con quien muera. El dive elige línea y víctima como antes (al azar, y en bot por las muertes pro de ADC y support) y sigue con el peso de la víctima sobre el mayor; su tasa sube en ese mayor, así que el total de dives es el pro. Antes, el peso por línea y la media de los muertos diluían la razón (dive 0,96, peleas 0,94) y la doble cuenta bajaba la de los ganks (0,75): el total salía en banda solo porque los errores se compensaban.
 - **Peleas:** el support melee pesa más al sortear quién muere, también en las respuestas a los ganks (#1535). Como el sorteo es sin repetición, con 2 o más muertos un peso mueve menos las muertes por pick. Por eso el peso de un sorteo (`fight-draw.ts`) se calcula una vez, en enteros, a partir de los momentos pro de 2 o más muertes (`trades`, `earlyTrades`) y `FIGHT_DEATHS`, para que el support melee muera 1,38 veces más por pick que el ranged. Sale 1,56 frente a 0,78 (razón 2,0). Ninguna semilla interviene.
 - **Desglose:** una baja de gank o dive de un laner de movilidad 0–6 lleva la causa «Poca movilidad», y una pelea en la que murió el support melee del perdedor, «Support melee». Las dos valen 0 puntos, como el ace: explican quién murió, no quién ganó.
 - **Flash y alcance en asedios:** sin cambio. El pro no los muestra.
@@ -682,7 +684,7 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
 | K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12) y `lane` (usuario 14-12, #1535); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
 | K72 | Bajas de gank (como K65 del pro) que son la única muerte de su momento | 54,5 % | ±10 pp | #1535 |
-| K73 | Muertes por pick según el campeón: bajas de gank y bajo la torre propia de los laners móviles (7–10) frente a los inmóviles (0–6), y muertes en peleas del support melee frente al ranged | 0,86; 0,87; 1,38 | Dentro del IC 95 % pro (0,79–0,93; 0,80–0,91; 1,32–1,45), en 4.000 partidas | #1548 |
+| K73 | Muertes por pick según el campeón: bajas de gank y bajo la torre propia de los laners móviles (7–10) frente a los inmóviles (0–6), estas también separadas en bajas de gank y las demás, y muertes en peleas del support melee frente al ranged | 0,86; 0,87 (0,90 y 0,85); 1,38 | Dentro del IC 95 % pro (0,79–0,93; 0,80–0,91, 0,81–1,01 y 0,78–0,92; 1,32–1,45), en 4.000 partidas | #1548 |
 
 ## 8. Troceado
 
