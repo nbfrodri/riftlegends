@@ -1029,10 +1029,9 @@ describe.each(POOLS)(
 			// A full minute of a role's farm is worth its pro CS per minute, so the
 			// mean is anchored to the pros by construction: this only guards that
 			// deaths and lane trades do not pull it away.
-			// Since #1227 the jungler dies like the pros and loses the camps of
-			// those minutes: 5.2–5.4 % under the pros in every pool. Expected to
-			// fail until #1389, approved by the user (10-12). Since #1465 it holds
-			// in every pool but the real one (#1395 to #1467).
+			// With living laners as gank victims (#1567), the real jungler farms
+			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
+			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1041,7 +1040,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					role === "jungle" && pool === "real" ? "misses" : "holds",
+					"holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.

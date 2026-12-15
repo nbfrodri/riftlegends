@@ -616,7 +616,7 @@ K18 sigue fallando en campeones reales (1,13), en el mismo sitio. **El P90 de K1
 
 K65 y K72 cuentan las mismas bajas de cualquier jugada antes del 14:00 en una línea, con víctima distinta del jungla y con el jungla rival como autor o asistente. El informe conserva aparte las bajas etiquetadas como gank. De los 2.875 momentos pro, se toma la primera baja que cumple K65, aunque antes muera otro jugador. Para `firstBot` cuentan también los momentos con roam. El reparto de respuestas sigue excluyéndolos.
 
-**Temple (#1568, decisión del 15-12).** La comparación con los compañeros se sustituye por la caída de nota del propio mid y la comprobación directa de la probabilidad por línea de [K30](08-simulacion-de-partida.md). En 7.200 pares, el equipo pierde 1,25 pp (23, 29 y 38 victorias menos por bloque). La nota del mid cambia −0,265 (IC del 95 % de −0,332 a −0,198). El tope de fallos esperados baja a 18.
+**Temple (#1568, decisión del 15-12).** La comparación con los compañeros se sustituye por la caída de nota del propio mid y la comprobación directa de la probabilidad por línea de [K30](08-simulacion-de-partida.md). En 7.200 pares, el equipo pierde 1,25 pp (23, 29 y 38 victorias menos por bloque). La nota del mid cambia −0,265 (IC del 95 % de −0,332 a −0,198). El tope baja a 18 por K30 y a 17 al volver a pasar K42 en el pool real (véase el [inventario](../audits/2026-12-09-fallos-esperados.md)).
 
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
