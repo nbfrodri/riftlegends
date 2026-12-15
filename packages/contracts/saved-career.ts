@@ -2,6 +2,7 @@ import { z } from "zod";
 import { boardObjective, careerId, teamId } from "./career/index";
 import { competitionId } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
+import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
 
 // What a career's file must hold before the core reads it (#966): its state as
@@ -35,14 +36,22 @@ const savedContent = z.strictObject({
 });
 type SavedContent = z.infer<typeof savedContent>;
 
+/**
+ * The formats and teams of a season, as `season.create` takes them: the next
+ * season is created from the closed one's (#1429), so they are checked when
+ * the career is read, not at its final stop.
+ */
+const { competitions: savedFormats, teams: savedTeams } =
+	competitionCommands.kinds["season.create"].shape;
+
 /** The running season without its content, which the career keeps apart. */
 const runningSeason = z.looseObject({
 	year: z.int(),
 	seed: z.int(),
-	graph: z.looseObject({}),
+	graph: z.looseObject({ teams: z.map(z.string(), savedTeams.element) }),
 	content: z.null(),
 	calendar: z.array(z.unknown()),
-	formats: z.array(z.unknown()),
+	formats: savedFormats,
 	stages: z.map(z.string(), z.unknown()),
 	outcomes: z.map(z.string(), z.unknown()),
 	qualifications: z.map(z.string(), z.unknown()),
@@ -133,8 +142,24 @@ const isContent = (value: unknown): value is SavedContent =>
 const isRecord = (value: unknown): value is SavedSeriesRecord =>
 	savedSeriesRecord.safeParse(value).success;
 
-/** The row of a closed season's series: its year, then the series id (#1429). */
-const ARCHIVED = /^(\d+):(.*)$/s;
+/**
+ * The row of a closed season's series: its year, written as `season.create`
+ * takes it, then the series id (#1429).
+ */
+const ARCHIVED = /^([1-9]\d{3}):(.*)$/s;
+
+/**
+ * Whether the years of the archived rows are the seasons a career closed:
+ * every year from its first season to the one before the season in play, as
+ * each closed season played series.
+ */
+function closedSeasons(years: ReadonlySet<number>, year: number | undefined) {
+	if (years.size === 0) return true;
+	if (year === undefined) return false;
+	for (let closed = year - years.size; closed < year; closed++)
+		if (!years.has(closed)) return false;
+	return true;
+}
 
 /**
  * The career if its state, content and records are what this build writes, and every
@@ -153,14 +178,16 @@ export function checkSavedCareer({
 	if (!isContent(content)) return undefined;
 	const year = state.season.season?.year;
 	const checked = new Map<string, SavedSeriesRecord>();
+	const closed = new Set<number>();
 	for (const [row, record] of records) {
-		const archived = ARCHIVED.exec(row);
+		const archived = /^\d/.test(row) ? ARCHIVED.exec(row) : null;
+		if (/^\d/.test(row) && !archived) return undefined;
 		const id = archived?.[2] ?? row;
 		if (!isRecord(record) || record.id !== id) return undefined;
-		if (!archived) checked.set(id, record);
-		else if (year === undefined || Number(archived[1]) >= year)
-			return undefined;
+		if (archived) closed.add(Number(archived[1]));
+		else checked.set(id, record);
 	}
+	if (!closedSeasons(closed, year)) return undefined;
 	const named = state.season.season?.records ?? [];
 	if (!named.every((id) => checked.has(id))) return undefined;
 	return { content, state, records: checked };

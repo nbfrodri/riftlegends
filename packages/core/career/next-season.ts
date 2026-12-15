@@ -13,6 +13,11 @@ import { currentSeason } from "./sacking-state";
 // rosters stay as they are; the age curves (plan 16) and the offseason
 // (plan 17) hook in here.
 
+const damaged = {
+	ok: false as const,
+	error: { code: "career-damaged" as const, params: {} },
+};
+
 const wrongAction = {
 	ok: false as const,
 	error: { code: "wrong-action" as const, params: {} },
@@ -45,7 +50,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (!career || !closed || career.sacked || !finished(closed))
 		return wrongAction;
 	const year = closed.year + 1;
-	const payload = competitionCommands.kinds["season.create"].parse({
+	const parsed = competitionCommands.kinds["season.create"].safeParse({
 		// The formats and teams the career saved: an update of the app that
 		// ships other formats changes no running career (plan 14, P3).
 		competitions: closed.formats,
@@ -54,6 +59,10 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		seed: deriveSeed(closed.seed, SCOPES.season, year),
 		humanTeam: career.team,
 	});
+	// The host checks them when it reads the career: only a state it did not
+	// read gets here, and the career stays as it is.
+	if (!parsed.success) return damaged;
+	const payload = parsed.data;
 	// The user's last series and the last day's log belong to the closed season.
 	const { human: _human, dayLog: _dayLog, ...season } = career.season;
 	const created = createSeason(season, payload);
