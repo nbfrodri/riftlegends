@@ -1,5 +1,5 @@
 {
-	"sim_version": 59,
+	"sim_version": 60,
 	"goldens": {
 		"rng/0.golden": "cebebdf879cdd1aec32cd3ff4be8783db7872de4d4ffe06d09dc52bf0a205a99",
 		"rng/2.golden": "dbe9beb2ed95786aadc8ed25de8e11190ce97dc6f01c119063b794397ed6e103",
@@ -8,7 +8,7 @@
 		"draft-ai/7.golden": "fc84ee7e2f594801d0ed65a697de57daf8b20d2a78cc20af110bc4816b17beff",
 		"match/42.golden": "93e59f7e0f8d3131a6246593d7cdbe0dc8f543aa991da3f1ecf6eeb014ab2c5d",
 		"season/9.golden": "f1fd3a5864ed3c483ddc26141e7d12d8a2ed57cad7d901eb1a5fdf535adc5b42",
-		"season-year/9.golden": "53b1a1e2acd949a35ad8dd4a6f1cf563e6a0798ed350ad88e19ad4f31a841397",
+		"season-year/9.golden": "5da953107d5317428fc75b720a444477329cffd3ce42569a49a87eb0e7976bde",
 		"pro-crossings/2026.golden": "a6475bf559646545efb4f1814a15310f48ebb55b867a14198458f9e0077facff"
 	}
 }
