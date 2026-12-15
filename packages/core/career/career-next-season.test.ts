@@ -1,0 +1,196 @@
+import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import type { SeasonContent } from "../competition/handlers";
+import { packagedDraftContent, packagedMatchContent } from "../content";
+import { SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import { CONTENT_VERSION } from "../version";
+import type { CareerState } from "./career";
+import { careerCore, type Fact, playToTheEnd } from "./career.fixtures";
+import {
+	careerContent,
+	parseCareer,
+	readCareer,
+	saveCareer,
+} from "./saved-career";
+
+// #1429 (plan 14, P3): after the final stop, `career.nextSeason` opens the
+// preseason of the next year. It creates that year's season with the career's
+// real formats and teams, sets the board's objectives again and keeps the
+// closed season's verdicts in the history the sacking reads (plan 14 §6).
+
+const start = { team: "forge", content: "fictional", seed: 7 } as const;
+
+/** A career that has played its first season to the final stop. */
+function finishedCareer(game = careerCore()) {
+	game.send("career.create", start);
+	playToTheEnd(game, "forge");
+	return game;
+}
+
+const career = (game: ReturnType<typeof careerCore>) => {
+	const { career } = game.session().state;
+	if (!career) throw new Error("no career");
+	return career;
+};
+
+describe("career.nextSeason after the final stop", () => {
+	it("creates the next year's season with the same formats and teams, and a seed of its own", () => {
+		const game = careerCore();
+		const first = game
+			.send("career.create", start)
+			.find(({ type }) => type === "season.created");
+		playToTheEnd(game, "forge");
+		const facts = game.send("career.nextSeason", {});
+		const [created] = facts;
+		expect(created).toMatchObject({
+			type: "season.created",
+			year: 2027,
+			seed: deriveSeed(7, SCOPES.season, 2027),
+			humanTeam: "forge",
+		});
+		expect(created?.competitions).toEqual(first?.competitions);
+		expect(created?.teams).toEqual(first?.teams);
+		for (const fact of facts.filter(({ type }) => type.startsWith("career.")))
+			expect(careerFacts.schema.safeParse(fact).success).toBe(true);
+		expect(facts.at(-1)?.type).toBe("career.objectivesSet");
+		expect(game.query("season.overview", {})).toMatchObject({ year: 2027 });
+	});
+
+	it("opens a preseason: no day played, the objectives pending and no series in play", () => {
+		const game = finishedCareer();
+		game.send("career.nextSeason", {});
+		const overview = game.query("career.overview", {}) as {
+			year: number;
+			day: number | null;
+			objectives: { status: string }[];
+			recent: unknown[];
+		};
+		expect(overview.year).toBe(2027);
+		expect(overview.day).not.toBeNull();
+		expect(overview.objectives.length).toBeGreaterThan(0);
+		expect(
+			overview.objectives.every(({ status }) => status === "pending"),
+		).toBe(true);
+		expect(overview.recent).toEqual([]);
+		expect(career(game).verdicts).toEqual([]);
+		expect(game.season()?.human).toBeUndefined();
+		expect(game.season()?.season?.records.size).toBe(0);
+		expect(game.query("season.seriesInPlay", {})).toBeNull();
+	});
+
+	it("keeps the closed season's verdicts in the history, protected as the career's first (D10)", () => {
+		const game = finishedCareer();
+		const verdicts = career(game).verdicts;
+		game.send("career.nextSeason", {});
+		expect(career(game).history).toEqual([
+			{
+				season: 2026,
+				objectives: verdicts.map(({ objective, met }) => ({
+					id: objective,
+					met,
+				})),
+				protected: true,
+			},
+		]);
+	});
+
+	it("is refused once the next season has started, and works again at its end", () => {
+		const game = finishedCareer();
+		game.send("career.nextSeason", {});
+		expect(game.attempt("career.nextSeason", {})).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action" },
+		});
+		playToTheEnd(game, "forge");
+		const [created] = game.send("career.nextSeason", {});
+		expect(created).toMatchObject({
+			year: 2028,
+			seed: deriveSeed(deriveSeed(7, SCOPES.season, 2027), SCOPES.season, 2028),
+		});
+		const history = career(game).history;
+		expect(history.map(({ season }) => season)).toEqual([2026, 2027]);
+		// The board could sack in 2027: only the first season is protected.
+		expect(history[1]?.protected).toBeUndefined();
+	});
+
+	it("plays the same second season from the same seed", () => {
+		const play = () => {
+			const game = finishedCareer();
+			return [
+				...game.send("career.nextSeason", {}),
+				...playToTheEnd(game, "forge"),
+			];
+		};
+		const facts = play();
+		expect(
+			facts.some(({ type }) => type === "competition.seriesRecorded"),
+		).toBe(true);
+		expect(play()).toEqual(facts);
+	});
+});
+
+/** Every attribute of `player` at `value`. */
+const flat = <P extends { attributes: Record<string, number> }>(
+	player: P,
+	value: number,
+): P => ({
+	...player,
+	attributes: Object.fromEntries(
+		Object.keys(player.attributes).map((key) => [key, value]),
+	) as P["attributes"],
+});
+
+/** Forge at 0: last in the league, so every season misses its objective. */
+const hopeless = (): SeasonContent => ({
+	content: packagedDraftContent,
+	match: {
+		...packagedMatchContent,
+		players: packagedMatchContent.players.map((player) =>
+			player.id.startsWith("forge-") ? flat(player, 0) : player,
+		),
+	},
+	version: CONTENT_VERSION,
+});
+
+describe("the board in the second season (plan 14 §6)", () => {
+	it("sacks after a grave second season, and a sacked user opens no other", () => {
+		const game = finishedCareer(careerCore({ fictional: hopeless }));
+		expect(career(game).sacked).toBeNull();
+		game.send("career.nextSeason", {});
+		const facts: Fact[] = playToTheEnd(game, "forge");
+		expect(facts.filter(({ type }) => type === "career.sacked")).toMatchObject([
+			{ season: 2027, reason: "grave" },
+		]);
+		expect(game.attempt("career.nextSeason", {})).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action" },
+		});
+	});
+});
+
+/** Saves `state` with `previous` as the last save and reads it back. */
+function reopen(state: CareerState, previous: CareerState) {
+	const saved = saveCareer(state, previous);
+	const checked = checkSavedCareer(
+		parseCareer({ content: careerContent(state), ...saved }),
+	);
+	if (!checked) throw new Error("not a career this build writes");
+	return { saved, back: readCareer({ ...state.setup }, checked) };
+}
+
+describe("saving the career that opens the next season", () => {
+	it("says which season it closed, so its series rows move under its year", () => {
+		const game = finishedCareer();
+		const previous = game.session().state;
+		game.send("career.nextSeason", {});
+		const { state } = game.session();
+		const { saved, back } = reopen(state, previous);
+		expect(saved.closedSeason).toBe(2026);
+		expect(saved.series).toEqual([]);
+		expect(saveCareer(back).state).toBe(saveCareer(state).state);
+		// A save within a season closes nothing.
+		expect(saveCareer(state, state).closedSeason).toBeUndefined();
+		expect(saveCareer(previous).closedSeason).toBeUndefined();
+	});
+});

@@ -136,16 +136,21 @@ export type Client = ReturnType<typeof client>;
 
 /**
  * Plays a career one command at a time, as the renderer would: days in
- * batches of two, the user's series drafted or simulated in turns. Each call
- * of `step` sends one command and returns its facts, or `null` at the end.
+ * batches of two, the user's series drafted or simulated in turns, and after
+ * each final stop but the last of `seasons` the next season (#1429). Each
+ * call of `step` sends one command and returns its facts, or `null` at the end.
  */
-export function player(team: string) {
+export function player(team: string, seasons = 1) {
 	let pending: string | undefined;
 	let series = 0;
+	let season = 1;
 	/** The day of the last command if it played a batch of a day. */
 	let batch: number | undefined;
+	/** Whether the last command opened a season's preseason. */
+	let preseason = false;
 	const step = (game: Client): Fact[] | null => {
 		batch = undefined;
+		preseason = false;
 		let facts: Fact[];
 		if (drafting(game)) facts = draftTurn(game, team) as Fact[];
 		else if (pending) {
@@ -156,9 +161,15 @@ export function player(team: string) {
 			const { day } = game.query("season.overview", {}) as {
 				day: number | null;
 			};
-			if (day === null) return null;
-			facts = game.send("season.playDay", { day, maxSeries: 2 });
-			batch = day;
+			if (day === null && season === seasons) return null;
+			if (day === null) {
+				facts = game.send("career.nextSeason", {});
+				season++;
+				preseason = true;
+			} else {
+				facts = game.send("season.playDay", { day, maxSeries: 2 });
+				batch = day;
+			}
 		}
 		const announced = facts.find(
 			({ type }) => type === "competition.seriesPending",
@@ -171,7 +182,13 @@ export function player(team: string) {
 		batch !== undefined &&
 		pending === undefined &&
 		(game.query("season.overview", {}) as { day: number | null }).day === batch;
-	return { step, midDay };
+	return {
+		step,
+		midDay,
+		/** The season the career plays, counted from 1. */
+		season: () => season,
+		preseason: () => preseason,
+	};
 }
 
 /** Whether the user's series is in its draft or its games. */
@@ -194,6 +211,10 @@ export interface Point {
 	readonly commands: number;
 	readonly midDay: boolean;
 	readonly midSeries: boolean;
+	/** The season the career plays, counted from 1. */
+	readonly season: number;
+	/** Whether the command opened the season's preseason (#1429). */
+	readonly preseason: boolean;
 }
 
 /** Where a close happened, to check that the play hit the cases that matter. */
@@ -204,7 +225,8 @@ interface Closes {
 }
 
 /**
- * Creates a career and plays it until `done` holds or the season ends. After
+ * Creates a career and plays it until `done` holds or its last season, of
+ * `seasons` (one by default), ends. After
  * each command for which `close` holds, the core restarts: a new host with no
  * packaged content loads the career by its id and the play goes on there.
  * Returns every fact, without the id that `career.created` carries.
@@ -216,6 +238,7 @@ export function playCareer(
 		done: (game: Client, commands: number) => boolean;
 		/** Whether to restart the core after this command. */
 		close: (at: Point) => boolean;
+		seasons?: number;
 	},
 ) {
 	let core = hosts.host();
@@ -223,11 +246,13 @@ export function playCareer(
 	const created = game.send("career.create", { ...forge, seed: options.seed });
 	const id = careerId(created);
 	const facts = created.map(({ id: _, ...fact }) => fact);
-	const play = player(forge.team);
+	const seasons = options.seasons ?? 1;
+	const play = player(forge.team, seasons);
 	const closes: Closes = { midDay: 0, midSeries: 0, all: 0 };
 	for (let commands = 1; !options.done(game, commands); commands++) {
 		// A broken career may never end its season: fail instead of hanging.
-		if (commands > MAX_COMMANDS) throw new Error("The season never ended");
+		if (commands > MAX_COMMANDS * seasons)
+			throw new Error("The season never ended");
 		const step = play.step(game);
 		if (!step) break;
 		facts.push(...step);
@@ -235,6 +260,8 @@ export function playCareer(
 			commands,
 			midDay: play.midDay(game),
 			midSeries: drafting(game),
+			season: play.season(),
+			preseason: play.preseason(),
 		};
 		if (!options.close(at)) continue;
 		if (at.midDay) closes.midDay++;
