@@ -66,7 +66,6 @@ function TeamRow(props: {
 					className="w-0 min-w-0 flex-1"
 					describedBy={props.noticeId}
 					invalid={props.noticeId !== undefined}
-					selection="outline"
 				/>
 				{props.children}
 			</div>
