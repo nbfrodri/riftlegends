@@ -30,7 +30,7 @@ export const SCOPES = {
 	 */
 	matchUnderTower: 13,
 	/** The seed of each season of a career after its first, by year (#1429). */
-	season: 14,
+	season: 15,
 } as const;
 
 /**
