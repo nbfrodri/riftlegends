@@ -149,15 +149,20 @@ describe("K30 · individual pressure (#767)", () => {
 		expect(probed ** 2).toBeGreaterThan(marginSquared);
 	}, 60_000);
 
-	it.each([30, 60])(
-		"K30 · only mid lane responds to reduced composure (composure %i, 300 seeds)",
-		(composure) => {
+	it.each(["mid", "top"] as const)(
+		"K30 · lowering team a’s %s composure only lowers that lane’s win chance (300 seeds)",
+		(role) => {
 			for (let seed = 0; seed < 300; seed++) {
-				const [low, base] = pressureSetups(seed, composure, {
-					game: 5,
-					decisive: true,
-					stage: "final",
-				});
+				const [low, base] = pressureSetups(
+					seed,
+					30,
+					{
+						game: 5,
+						decisive: true,
+						stage: "final",
+					},
+					role,
+				);
 				const a = createMatch(low);
 				const b = createMatch(base);
 				for (const lane of ["top", "mid", "bot"] as const) {
@@ -165,8 +170,7 @@ describe("K30 · individual pressure (#767)", () => {
 						const { blue } = edge(state, "lane", {}, lane);
 						return state.context.blue.team === "a" ? blue : 10_000 - blue;
 					};
-					if (lane === "mid" && composure < 60)
-						expect(chance(a)).toBeLessThan(chance(b));
+					if (lane === role) expect(chance(a)).toBeLessThan(chance(b));
 					else expect(chance(a)).toBe(chance(b));
 				}
 			}

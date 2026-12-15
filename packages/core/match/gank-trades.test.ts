@@ -231,13 +231,16 @@ describe("a gank's moment (#1535)", () => {
 	});
 
 	it("a tagged gank never takes a jungler first, even with trades enabled", () => {
+		let count = 0;
 		for (const [gank] of traded) {
 			const first = gank?.kills[0];
 			if (!first) continue;
+			count++;
 			expect(gank?.kind).toBe("gank");
 			expect(roles.get(first.victim)).toBeDefined();
 			expect(roles.get(first.victim)).not.toBe("jungle");
 		}
+		expect(count).toBeGreaterThan(0);
 	});
 	it("a gank followed by a roam brings no trade", () => {
 		const gank = gankContest();
