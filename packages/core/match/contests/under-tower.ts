@@ -5,7 +5,7 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { towerWeight } from "../attribution/champion-weights";
-import { LANES, type Lane } from "../map-state";
+import { LANES, type Lane, towersDownAt } from "../map-state";
 import { gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 import { type Contest, type ContestEvent, roll } from "./contest";
@@ -64,10 +64,10 @@ const lanesOf = (zone: string): readonly Lane[] =>
  * in the minute still stands (#1548).
  */
 function towerTier(state: MatchState, event: ContestEvent) {
-	const { towerSeconds } = state[other(event.side)];
+	const loser = state[other(event.side)];
 	const at = gameSecond(state.minute, event.second);
 	const fallen = lanesOf(event.zone).reduce((least, lane) => {
-		const down = towerSeconds[lane].filter((fell) => fell <= at).length;
+		const down = towersDownAt(loser, lane, at);
 		return down < least ? down : least;
 	}, INNER);
 	return fallen < INNER ? ((fallen + 1) as 1 | 2) : undefined;
