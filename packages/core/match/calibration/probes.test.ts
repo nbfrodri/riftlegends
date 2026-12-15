@@ -135,6 +135,26 @@ describe("pressureSetups (K30)", () => {
 });
 
 describe("pressureProbes (K30)", () => {
+	it("batches each report block from its own seed without filling gaps", () => {
+		const sample = pressureSample(
+			7,
+			30,
+			{ game: 5, decisive: true, stage: "final" },
+			3,
+			[0, 4000, 8000],
+		);
+		expect(sample.parts.map(({ from, to }) => [from, to])).toEqual([
+			[0, 3],
+			[3, 6],
+			[6, 7],
+			[4000, 4003],
+			[4003, 4006],
+			[4006, 4007],
+			[8000, 8003],
+			[8003, 8006],
+			[8006, 8007],
+		]);
+	});
 	const context = { game: 5, decisive: true, stage: "playoffs" } as const;
 
 	it("measures nothing when the probed composure is the pool's 60", () => {
