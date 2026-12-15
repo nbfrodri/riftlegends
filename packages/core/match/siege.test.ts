@@ -86,6 +86,32 @@ describe("V13 · sieges", () => {
 		},
 	);
 
+	// A push resolved earlier in the minute may fell a tower at a later
+	// second: the siege before it is of that tower, which still stands, and
+	// takes none of its plates, all paid with its fall (#1588). In seed 4, a
+	// siege at 17:07 took plates of red's bot inner tower while its outer one
+	// fell at 17:11.
+	it.each(PARTS)(
+		"siege the tower standing at their second (part %i, #1588)",
+		(part) => {
+			for (const { events } of gamesOf(part)) {
+				events.forEach((e, i) => {
+					if (e.kind !== "siege") return;
+					const down = events
+						.slice(0, i)
+						.filter(
+							(t) =>
+								t.kind === "tower" &&
+								t.side === e.side &&
+								t.zone === e.zone &&
+								(t.tier ?? 4) <= 3,
+						).length;
+					expect(e.tier, `${e.minute}:${e.second} ${e.zone}`).toBe(down + 1);
+				});
+			}
+		},
+	);
+
 	it.each(PARTS)("vary in number between games (part %i)", (part) => {
 		const counts = new Set(
 			gamesOf(part).map(
