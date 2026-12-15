@@ -11,11 +11,13 @@ const hosts = careerFolder();
 
 const never = () => false;
 
+interface Row {
+	readonly id: string;
+	readonly record: string;
+}
+
 /** The series rows of a saved career whose key carries `year`. */
-const rowsOf = (
-	rows: readonly { id: string; record: string }[],
-	year: number,
-) =>
+const rowsOf = (rows: readonly Row[], year: number) =>
 	rows
 		.filter(({ id }) => id.startsWith(`${year}:`))
 		.map(({ id, record }) => ({ id: id.slice(`${year}:`.length), record }));
@@ -29,8 +31,8 @@ describe("a career that plays two seasons (#1429)", () => {
 			done: never,
 			close: never,
 		});
-		const firstRows = first.saved().series;
-		const { series } = both.saved();
+		const firstRows: Row[] = first.saved().series;
+		const series: Row[] = both.saved().series;
 		expect(firstRows.length).toBeGreaterThan(0);
 		expect(rowsOf(series, 2026)).toEqual(firstRows);
 		// The second season's rows keep the plain ids: as many, none lost.

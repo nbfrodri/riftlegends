@@ -41,6 +41,12 @@ export interface CommandRecord {
 	readonly last: LastCommand;
 	/** The series records this command played, one row each. */
 	readonly series?: readonly SeriesRow[];
+	/**
+	 * The year of the season this command closed: the rows already saved move
+	 * under it, so the new season's, which repeat their ids, never replace
+	 * them (#1429).
+	 */
+	readonly closedSeason?: number | undefined;
 }
 
 interface LoadedCareer {
@@ -154,6 +160,13 @@ const transaction = (db: DatabaseSync, write: () => void) => {
 	}
 };
 
+/**
+ * The series rows of the season in play. A closed season's rows carry its
+ * year, `<year>:<id>` (#1429). A series id is a JSON array (#1359): it never
+ * starts with a digit, so no row of the season in play looks like one.
+ */
+const IN_PLAY_SERIES = "id NOT GLOB '[0-9]*:*'";
+
 /** Encodes every fact first, so a fact that cannot be stored writes nothing. */
 const encode = (facts: readonly Fact[]) =>
 	facts.map((fact) => [fact.position, fact.type, encodeFact(fact)] as const);
@@ -191,6 +204,10 @@ const writes = (record: CommandRecord) => {
 		db.prepare(
 			"UPDATE meta SET game_date = ?, sim_version = coalesce(?, sim_version)",
 		).run(record.gameDate, record.simVersion ?? null);
+		if (record.closedSeason !== undefined)
+			db.prepare(`UPDATE series SET id = ? || id WHERE ${IN_PLAY_SERIES}`).run(
+				`${record.closedSeason}:`,
+			);
 		// A series saved again keeps its row, and so its place in the load order.
 		const series = db.prepare(
 			"INSERT INTO series (id, record) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET record = excluded.record",
@@ -242,7 +259,9 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		position: state.position,
 		state: state.state,
 		series: db
-			.prepare("SELECT id, record FROM series ORDER BY rowid")
+			.prepare(
+				`SELECT id, record FROM series WHERE ${IN_PLAY_SERIES} ORDER BY rowid`,
+			)
 			.all()
 			.map((row) => seriesRow.parse(row)),
 		last: {

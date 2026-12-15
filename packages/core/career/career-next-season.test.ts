@@ -21,6 +21,37 @@ import {
 
 const start = { team: "forge", content: "fictional", seed: 7 } as const;
 
+/** Every attribute of `player` at `value`. */
+const flat = <P extends { attributes: Record<string, number> }>(
+	player: P,
+	value: number,
+): P => ({
+	...player,
+	attributes: Object.fromEntries(
+		Object.keys(player.attributes).map((key) => [key, value]),
+	) as P["attributes"],
+});
+
+/**
+ * The fictional content with Forge's players at `forge` and the rest at
+ * `rivals`: Forge at 0 misses every objective, and at 100 against 0 meets
+ * them all. The content, not a seed, sets the verdicts.
+ */
+const forgeAt = (forge: number, rivals?: number) => (): SeasonContent => ({
+	content: packagedDraftContent,
+	match: {
+		...packagedMatchContent,
+		players: packagedMatchContent.players.map((player) =>
+			player.id.startsWith("forge-")
+				? flat(player, forge)
+				: rivals === undefined
+					? player
+					: flat(player, rivals),
+		),
+	},
+	version: CONTENT_VERSION,
+});
+
 /** A career that has played its first season to the final stop. */
 function finishedCareer(game = careerCore()) {
 	game.send("career.create", start);
@@ -96,7 +127,8 @@ describe("career.nextSeason after the final stop", () => {
 	});
 
 	it("is refused once the next season has started, and works again at its end", () => {
-		const game = finishedCareer();
+		// A Forge that meets its objectives: the board never sacks it.
+		const game = finishedCareer(careerCore({ fictional: forgeAt(100, 0) }));
 		game.send("career.nextSeason", {});
 		expect(game.attempt("career.nextSeason", {})).toMatchObject({
 			ok: false,
@@ -130,32 +162,9 @@ describe("career.nextSeason after the final stop", () => {
 	});
 });
 
-/** Every attribute of `player` at `value`. */
-const flat = <P extends { attributes: Record<string, number> }>(
-	player: P,
-	value: number,
-): P => ({
-	...player,
-	attributes: Object.fromEntries(
-		Object.keys(player.attributes).map((key) => [key, value]),
-	) as P["attributes"],
-});
-
-/** Forge at 0: last in the league, so every season misses its objective. */
-const hopeless = (): SeasonContent => ({
-	content: packagedDraftContent,
-	match: {
-		...packagedMatchContent,
-		players: packagedMatchContent.players.map((player) =>
-			player.id.startsWith("forge-") ? flat(player, 0) : player,
-		),
-	},
-	version: CONTENT_VERSION,
-});
-
 describe("the board in the second season (plan 14 §6)", () => {
 	it("sacks after a grave second season, and a sacked user opens no other", () => {
-		const game = finishedCareer(careerCore({ fictional: hopeless }));
+		const game = finishedCareer(careerCore({ fictional: forgeAt(0) }));
 		expect(career(game).sacked).toBeNull();
 		game.send("career.nextSeason", {});
 		const facts: Fact[] = playToTheEnd(game, "forge");

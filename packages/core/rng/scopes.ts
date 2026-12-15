@@ -29,6 +29,8 @@ export const SCOPES = {
 	 * by game, minute and contest (plan 45, E4, #1398).
 	 */
 	matchUnderTower: 13,
+	/** The seed of each season of a career after its first, by year (#1429). */
+	season: 14,
 } as const;
 
 /**
