@@ -1,0 +1,137 @@
+import { z } from "zod";
+import { isBirthDate } from "./age";
+import { COUNTRY_CODES } from "./country-codes";
+import { staffId, teamId } from "./ids";
+import { ROLES } from "./roles";
+
+// Plan 29: the staff card. Twenty-five ratings, the role Leaguepedia knows
+// and the positions of a team. The manager decides who holds each position
+// (#1439); a person performs by their attributes, not by their known role.
+
+/** Twenty-five ratings from 0 to 100, five per area, in the order of §3. */
+export const STAFF_AREAS = {
+	draft: [
+		"metaReading",
+		"preparation",
+		"poolManagement",
+		"creativity",
+		"liveReading",
+	],
+	tactics: ["gamePlan", "betweenGames", "tacticalPauses", "macro", "lateGame"],
+	management: [
+		"communication",
+		"motivation",
+		"egoManagement",
+		"discipline",
+		"languageSkill",
+	],
+	development: [
+		"training",
+		"youthDevelopment",
+		"roleExpertise",
+		"talentSpotting",
+		"recovery",
+	],
+	mentality: [
+		"experience",
+		"openMindedness",
+		"analysis",
+		"composure",
+		"reputation",
+	],
+} as const;
+
+export const STAFF_ATTRIBUTES = Object.values(STAFF_AREAS).flat();
+
+export type StaffAttribute = (typeof STAFF_ATTRIBUTES)[number];
+
+/** The known roles, which are also the positions of a team. */
+export const STAFF_ROLES = [
+	"headCoach",
+	"assistantCoach",
+	"analyst",
+	"positionalCoach",
+	"psychologist",
+] as const;
+
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/** A known role; only the positional coach has, and needs, a position. */
+export const staffRole = z.discriminatedUnion("role", [
+	z.strictObject({
+		role: z.enum(["headCoach", "assistantCoach", "analyst", "psychologist"]),
+	}),
+	z.strictObject({
+		role: z.literal("positionalCoach"),
+		position: z.enum(ROLES),
+	}),
+]);
+
+const rating = z.int().min(0).max(100);
+
+/** One member of the staff, as the content will carry it (#1437). */
+export const staffMember = z.strictObject({
+	id: staffId,
+	team: teamId,
+	name: z.string().min(1).max(64),
+	/** From Leaguepedia; the AI fills its positions with it. */
+	knownRole: staffRole,
+	attributes: z.strictObject(
+		Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, rating])) as Record<
+			StaffAttribute,
+			typeof rating
+		>,
+	),
+	/** What was estimated rather than read; the card says so. */
+	estimated: z
+		.array(z.enum([...STAFF_ATTRIBUTES, "role", "languages", "birthDate"]))
+		.optional(),
+	nationality: z
+		.string()
+		.refine((code) => COUNTRY_CODES.has(code))
+		.optional(),
+	/** ISO 639-1 codes of the languages the person speaks. */
+	languages: z.array(z.string().regex(/^[a-z]{2}$/)).min(1),
+	/** `YYYY-MM-DD`, or `YYYY` when only the year is known. */
+	birthDate: z
+		.string()
+		.refine((value) => isBirthDate(value))
+		.optional(),
+});
+
+/**
+ * The positions of a team, with their quotas: one head coach, one assistant,
+ * up to three analysts, one coach per position and one psychologist. An
+ * absent position is empty. Nobody holds two positions.
+ */
+export const staffPositions = z
+	.strictObject({
+		headCoach: staffId.optional(),
+		assistantCoach: staffId.optional(),
+		analysts: z.array(staffId).max(3),
+		positionalCoaches: z.strictObject(
+			Object.fromEntries(
+				ROLES.map((role) => [role, staffId.optional()]),
+			) as Record<(typeof ROLES)[number], z.ZodOptional<typeof staffId>>,
+		),
+		psychologist: staffId.optional(),
+	})
+	.superRefine((positions, ctx) => {
+		const held = [
+			positions.headCoach,
+			positions.assistantCoach,
+			...positions.analysts,
+			...Object.values(positions.positionalCoaches),
+			positions.psychologist,
+		].filter((person) => person !== undefined);
+		const seen = new Set<string>();
+		for (const person of held) {
+			if (seen.has(person)) {
+				ctx.addIssue({
+					code: "custom",
+					message: `Holds two positions: ${person}`,
+				});
+			}
+			seen.add(person);
+		}
+	});

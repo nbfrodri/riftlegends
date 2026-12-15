@@ -150,7 +150,7 @@ describe("the level is monotonic (R2)", () => {
 				(attributes, key, step) => {
 					const raised = {
 						...attributes,
-						[key]: Math.min(100, attributes[key] + step),
+						[key]: attributes[key] + step > 100 ? 100 : attributes[key] + step,
 					};
 					for (const position of STAFF_ROLES) {
 						expect(positionLevel(raised, position)).toBeGreaterThanOrEqual(

@@ -9,11 +9,11 @@ import {
 	type PlayerId,
 	playerId,
 	type SeriesId,
-	type StageId,
 	type StaffId,
+	type StageId,
 	seriesId,
-	stageId,
 	staffId,
+	stageId,
 	type TeamId,
 	teamId,
 } from "../ids";
