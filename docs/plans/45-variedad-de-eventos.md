@@ -585,13 +585,17 @@ Diseño:
 - **Desglose:** una baja de gank o dive de un laner de movilidad 0–6 lleva la causa «Poca movilidad», y una pelea en la que murió el support melee del perdedor, «Support melee». Las dos valen 0 puntos, como el ace: explican quién murió, no quién ganó.
 - **Flash y alcance en asedios:** sin cambio. El pro no los muestra.
 
-Medida (pool real, 4 bloques de 1.000 partidas):
+Medida (pool real, bloques 0 / 4.000 / 8.000 de 4.000 partidas en Actions, con todo #1548):
 
-| K73 | Sin pesos | Con pesos (4 bloques) | Pro (IC 95 %) |
+| K73 | Sin pesos | Con pesos | Pro (IC 95 %) |
 | --- | --- | --- | --- |
-| Bajas de gank por pick, móvil frente a inmóvil | 1,03 | 0,89 / 0,90 / 0,92 / 0,87 | 0,86 (0,79–0,93) |
-| Muertes bajo la torre propia por pick, móvil frente a inmóvil | 1,05 | 0,89 / 0,88 / 0,85 / 0,82 | 0,87 (0,80–0,91) |
-| Muertes en peleas por pick, support melee frente a ranged | 1,03 | 1,40 / 1,33 / 1,45 / 1,35 | 1,38 (1,32–1,45) |
+| Bajas de gank por pick, móvil frente a inmóvil | 1,03 | 0,90 / 0,93 / 0,88 | 0,86 (0,79–0,93) |
+| Muertes bajo la torre propia por pick, móvil frente a inmóvil | 1,05 | 0,88 / 0,90 / 0,84 | 0,87 (0,80–0,91) |
+| … de ellas, bajas de gank | — | 0,90 / 0,92 / 0,86 | 0,90 (0,81–1,01) |
+| … de ellas, las demás | — | 0,87 / 0,89 / 0,83 | 0,85 (0,78–0,92) |
+| Muertes en peleas por pick, support melee frente a ranged | 1,03 | 1,38 / 1,36 / 1,44 | 1,38 (1,32–1,45) |
+
+K68: 2,90 / 2,89 / 2,84 bajas de dive por partida (pro 3,04) y 90,2 / 91,0 / 90,6 % de éxito (pro 89,7). K72: 62,1 / 61,7 / 62,9 %.
 
 Con solo el peso en la disputa de dive y el de la pelea igual a la razón pro, salían 0,95 y 1,15. La mayoría de las muertes bajo torre no son de la disputa de dive, y el sorteo sin repetición diluía el peso (decisión del usuario, 14-12, opción B).
 
