@@ -7,6 +7,7 @@
 		"./country-codes": "./country-codes.ts",
 		"./age": "./age.ts",
 		"./competition-format": "./competition/format.ts",
+		"./player-level": "./player-level.ts",
 		"./real-snapshot": "./draft/snapshot-content.ts",
 		"./real-logos": "./draft/real-logos.ts",
 		"./real-internationals": "./draft/real-internationals.ts",
