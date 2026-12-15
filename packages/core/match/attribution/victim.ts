@@ -15,7 +15,7 @@ import { FIGHT_DEATHS } from "./fight-draw";
  * before 14:00, the lane phase (Leaguepedia, 1,721 Riot timelines of 2026).
  * The support dies a little more often (#410).
  */
-const BOT_LANE_DEATHS = { bot: 2271, support: 2589 } as const;
+export const BOT_LANE_DEATHS = { bot: 2271, support: 2589 } as const;
 
 /**
  * Weight of each role to die in a hunt: its pro deaths from 14:00 with no
