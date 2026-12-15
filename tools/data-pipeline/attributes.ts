@@ -1,3 +1,7 @@
+import {
+	LEVEL_STRETCH,
+	levelWeight,
+} from "@rift-legends/contracts/player-level";
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import {
 	PLAYER_ATTRIBUTES,
@@ -52,54 +56,6 @@ export function shrunkPercentile(
 	);
 }
 
-const roleFocus: Record<Role, readonly PlayerAttribute[]> = {
-	top: [
-		"lanes",
-		"waves",
-		"farming",
-		"teamfight",
-		"positioning",
-		"composure",
-		"matchupKnowledge",
-	],
-	jungle: [
-		"macro",
-		"objectiveControl",
-		"roaming",
-		"anticipation",
-		"vision",
-		"shotcalling",
-		"skirmishing",
-	],
-	mid: [
-		"lanes",
-		"mechanics",
-		"roaming",
-		"teamfight",
-		"waves",
-		"positioning",
-		"lanePressure",
-	],
-	bot: [
-		"farming",
-		"mechanics",
-		"positioning",
-		"teamfight",
-		"aggression",
-		"lanes",
-	],
-	support: [
-		"vision",
-		"roaming",
-		"communication",
-		"shotcalling",
-		"anticipation",
-		"objectiveControl",
-		"teamwork",
-	],
-};
-const focusWeight = 3;
-
 /**
  * Nivel: media ponderada de los 25 atributos (peso 3 en los del foco del rol,
  * siete salvo en bot, que tiene seis; 1 en el resto), estirada 1,3 sobre el
@@ -116,12 +72,13 @@ export function playerLevel(
 	let total = 0;
 	let weights = 0;
 	for (const key of PLAYER_ATTRIBUTES) {
-		const weight = roleFocus[role].includes(key) ? focusWeight : 1;
+		const weight = levelWeight(role, key);
 		total += weight * attributes[key];
 		weights += weight;
 	}
 	const center = bandValue(0.5);
-	const raw = center + 1.3 * (total / weights - center);
+	const stretch = LEVEL_STRETCH.numerator / LEVEL_STRETCH.denominator;
+	const raw = center + stretch * (total / weights - center);
 	// The career closes part of the gap to the ceiling, so stars barely move.
 	const level =
 		raw + careerLevelShare * career * Math.max(0, levelCeiling - raw);

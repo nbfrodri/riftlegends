@@ -1,6 +1,6 @@
 # Plan 16: curvas de edad por grupo de atributos
 
-- **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Troceado en #1430–#1435. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
+- **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Paso 1 hecho (#1430). Pendientes #1431–#1435. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
 - **Fase:** 6. Es la primera parte del plan 16 (jugadores, evolución y regens); regens, retiradas y forma irán en otras secciones de este plan.
 - **Depende de:** [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (fecha de nacimiento y nivel), [plan 14](14-carrera.md) (pretemporada y «Continuar»), [plan 05](05-rng-determinismo.md) (semillas y punto fijo) y la segunda temporada de la carrera ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 
@@ -135,7 +135,7 @@ No hay un estudio público de la duración de la carrera por rol en LoL; lo más
 | Veteranía | Experiencia, Temple, Resistencia mental, Constancia, Liderazgo en partida, Comunicación, *Concentración, Trabajo en equipo* | 26–30+ | Suben o se mantienen |
 | — | Ética de trabajo | Personalidad: no cambia con la edad | Modula los demás |
 
-En cursiva, los seis atributos que el issue no asignaba: propuesta de [P1](#9-preguntas-para-el-usuario).
+En cursiva, los seis atributos que el issue no asignaba: asignación aprobada en [P1](#9-preguntas-para-el-usuario).
 
 ### Cambio anual por edad (puntos por año, antes de ética y techo)
 
@@ -179,7 +179,7 @@ Todo en punto fijo (escala 10.000) y centésimas de punto enteras, redondeo mita
 
 ### Nivel
 
-El nivel no se recalcula de cero (el del pipeline lleva un término de carrera que el núcleo no tiene): **nivel nuevo = nivel + media ponderada de los cambios visibles × 1,3**, con los pesos del pipeline (3 en los siete del foco del rol, 1 en el resto). Los pesos se mueven a `packages/contracts` para que núcleo y pipeline usen los mismos.
+El nivel no se recalcula de cero (el del pipeline lleva un término de carrera que el núcleo no tiene): **nivel nuevo = nivel + media ponderada de los cambios visibles × 1,3**, con los pesos del pipeline (3 en los siete del foco del rol, seis en bot, y 1 en el resto). Los pesos y el factor ×1,3 están en `packages/contracts` para que núcleo y pipeline usen los mismos.
 
 ## 5. Carrera, hechos y persistencia
 

@@ -19,6 +19,7 @@
 		"./real-item-builds": "./draft/real-item-builds.ts",
 		"./region-styles": "./meta/region-styles.ts",
 		"./roles": "./roles.ts",
+		"./player-level": "./player-level.ts",
 		"./player-natures": "./draft/player-natures.ts"
 	},
 	"dependencies": {
