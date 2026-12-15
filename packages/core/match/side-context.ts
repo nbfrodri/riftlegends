@@ -38,6 +38,10 @@ export interface SideContext {
 	readonly roaming: Readonly<Record<Role, number>>;
 	/** Mechanics and objective control of the jungler, combined for Smite. */
 	readonly smite: number;
+	/** The mobility of each role's champion, for who dies in ganks and dives (#1548). */
+	readonly mobility: Readonly<Record<Role, number>>;
+	/** Whether each role's champion is melee, for who dies in fights (#1548). */
+	readonly melee: Readonly<Record<Role, boolean>>;
 	/** The kind of each role's champion, for its kills and damage (#326). */
 	readonly kinds: Readonly<Record<Role, ChampionKind | null>>;
 	/** Weight of each role to score and to assist a kill (issue #346). */
@@ -75,6 +79,12 @@ export function sideContext(
 		if (!player) throw new Error(`No match data for player ${id}`);
 		return player.attributes;
 	});
+	const stats = (role: Role) => {
+		const id = lineup.roles[role];
+		const found = setup.match.champions.find((c) => c.id === id);
+		if (!found) throw new Error(`No match data for champion ${id}`);
+		return found;
+	};
 	const jungler = roster[ROLES.indexOf("jungle")];
 	if (!jungler) throw new Error(`No jungler for ${lineup.team}`);
 	const byRole = (
@@ -104,6 +114,12 @@ export function sideContext(
 		skirmishing: byRole("skirmishing"),
 		anticipation: byRole("anticipation"),
 		roaming: byRole("roaming"),
+		mobility: Object.fromEntries(
+			ROLES.map((role) => [role, stats(role).mobility]),
+		) as Record<Role, number>,
+		melee: Object.fromEntries(
+			ROLES.map((role) => [role, stats(role).melee]),
+		) as Record<Role, boolean>,
 		...sideWeights(champions, lineup.roles, roster),
 		ultimates: Object.fromEntries(
 			ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),

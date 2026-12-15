@@ -497,6 +497,7 @@ describe("MatchContent", () => {
 				cc: 4,
 				mobility: 3,
 				frontline: 1,
+				melee: false,
 				spells: { mid: ["flash", "teleport"] },
 			},
 		],
