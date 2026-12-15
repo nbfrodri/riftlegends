@@ -32,29 +32,41 @@ const flat = <P extends { attributes: Record<string, number> }>(
 	) as P["attributes"],
 });
 
+/** The four first teams of the fictional content: a short league to play. */
+const FOUR = new Set(
+	packagedMatchContent.teams.slice(0, 4).map(({ id }) => id),
+);
+/** The team of a player of the fictional content, whose id starts with it. */
+const teamOf = (player: string) => player.slice(0, player.indexOf("-"));
 /**
- * The fictional content with Forge's players at `forge` and the rest at
- * `rivals`: Forge at 0 misses every objective, and at 100 against 0 meets
- * them all. The content, not a seed, sets the verdicts.
+ * The fictional content with four teams, Forge's players at `forge` and the
+ * rest at `rivals` (as they are, if absent): Forge at 0 misses every
+ * objective, and at 100 against 0 meets them all. The content, not a seed,
+ * sets the verdicts.
  */
-const forgeAt = (forge: number, rivals?: number) => (): SeasonContent => ({
+const forgeAt = (forge?: number, rivals?: number) => (): SeasonContent => ({
 	content: packagedDraftContent,
 	match: {
 		...packagedMatchContent,
-		players: packagedMatchContent.players.map((player) =>
-			player.id.startsWith("forge-")
-				? flat(player, forge)
-				: rivals === undefined
-					? player
-					: flat(player, rivals),
-		),
+		teams: packagedMatchContent.teams.filter(({ id }) => FOUR.has(id)),
+		players: packagedMatchContent.players
+			.filter(({ id }) => FOUR.has(teamOf(id)))
+			.map((player) =>
+				teamOf(player.id) === "forge"
+					? forge === undefined
+						? player
+						: flat(player, forge)
+					: rivals === undefined
+						? player
+						: flat(player, rivals),
+			),
 	},
 	version: CONTENT_VERSION,
 });
 
 type Variant = "fictional" | "winning" | "losing";
 const contents = {
-	fictional: undefined,
+	fictional: forgeAt(),
 	winning: forgeAt(100, 0),
 	losing: forgeAt(0),
 } as const;
@@ -75,8 +87,7 @@ const finished = new Map<
 
 /** A career that has played its first season to the final stop. */
 function finishedCareer(variant: Variant = "fictional") {
-	const content = contents[variant];
-	const game = careerCore(content ? { fictional: content } : {});
+	const game = careerCore({ fictional: contents[variant] });
 	const done = finished.get(variant);
 	if (done) {
 		game.restore(done.session);
@@ -113,6 +124,31 @@ describe("career.nextSeason after the final stop", () => {
 			expect(careerFacts.schema.safeParse(fact).success).toBe(true);
 		expect(facts.at(-1)?.type).toBe("career.objectivesSet");
 		expect(game.query("season.overview", {})).toMatchObject({ year: 2027 });
+	});
+
+	it("keeps the formats the career saved, not the ones of the build that opens it", () => {
+		const { game } = finishedCareer();
+		const session = game.session();
+		const saved = session.state.career;
+		const closed = saved?.season.season;
+		if (!saved || !closed) throw new Error("no season");
+		// A format the build does not ship: the career's own copy decides.
+		const formats = closed.formats.map((format) => ({
+			...format,
+			tiebreakerBestOf: 5 as const,
+		}));
+		game.restore({
+			...session,
+			state: {
+				...session.state,
+				career: {
+					...saved,
+					season: { ...saved.season, season: { ...closed, formats } },
+				},
+			},
+		});
+		const [created] = game.send("career.nextSeason", {});
+		expect(created?.competitions).toEqual(formats);
 	});
 
 	it("opens a preseason: no day played, the objectives pending and no series in play", () => {
