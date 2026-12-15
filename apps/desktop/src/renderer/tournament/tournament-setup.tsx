@@ -323,7 +323,6 @@ export function TournamentSetup(props: {
 							onChange={setHuman}
 							className="w-0 min-w-0 flex-1"
 							describedBy={humanId}
-							selection="outline"
 						/>
 					</div>
 					<p
