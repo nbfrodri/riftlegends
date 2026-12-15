@@ -50,7 +50,15 @@ interface Entry {
 	readonly ranks: Map<PlayerStatKey, StatRank>;
 }
 
-/** Ranks each stat of the entries of one cohort among themselves. */
+/** Neutral stats and figures that are not there have no rank anywhere. */
+const unranked = (rank: StatRank) =>
+	rank.percentile === null &&
+	(rank.reason === "neutral" || rank.reason === "no-data");
+
+/**
+ * Ranks each stat of the entries of one cohort among themselves; in an
+ * international, the stats that could rank say why they do not (P4).
+ */
 function rank(members: readonly Entry[], international: boolean) {
 	for (const stat of STAT_KEYS) {
 		const ranked = percentiles(
@@ -58,7 +66,10 @@ function rank(members: readonly Entry[], international: boolean) {
 			members.map(({ stats }) => stats[stat]),
 		);
 		for (const [at, own] of ranked.entries())
-			members[at]?.ranks.set(stat, international ? INTERNATIONAL : own);
+			members[at]?.ranks.set(
+				stat,
+				international && !unranked(own) ? INTERNATIONAL : own,
+			);
 	}
 }
 

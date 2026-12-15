@@ -17,21 +17,37 @@ const statSeason = z.union([
 /** The lines of up to 10 players (the comparator takes 4). */
 const statsParams = { players: z.array(id).min(1).max(10) };
 
-/** The leaders of a league or an international, by role or of every role. */
+/**
+ * The leaders of a league or an international: players of one role or of
+ * every role, or teams, which have no role.
+ */
 const leadersParams = {
 	league: id,
 	role: z.enum(ROLES).optional(),
 	view: z.enum(["players", "teams"]),
 };
+/** Teams have no role: a leaders query of teams names none. */
+const noRoleForTeams = ({
+	view,
+	role,
+}: {
+	view: string;
+	role?: string | undefined;
+}) => view === "players" || role === undefined;
+const TEAMS_HAVE_NO_ROLE = { message: "Teams have no role", path: ["role"] };
 
 export const careerStatsQueries = {
 	"career.stats": z.strictObject({ season: statSeason, ...statsParams }),
-	"career.leaders": z.strictObject({ season: statSeason, ...leadersParams }),
+	"career.leaders": z
+		.strictObject({ season: statSeason, ...leadersParams })
+		.refine(noRoleForTeams, TEAMS_HAVE_NO_ROLE),
 };
 
 export const previousStatsQueries = {
 	"content.previousStats": z.strictObject(statsParams),
-	"content.previousLeaders": z.strictObject(leadersParams),
+	"content.previousLeaders": z
+		.strictObject(leadersParams)
+		.refine(noRoleForTeams, TEAMS_HAVE_NO_ROLE),
 };
 
 /** The player stats of plan 42, §3.4 (`packages/core/stats/derive.ts`). */

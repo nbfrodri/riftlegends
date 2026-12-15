@@ -254,11 +254,11 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 | Consulta | Sesión | Da |
 | --- | --- | --- |
 | `career.stats { season, players }` | Carrera | Una línea por jugador, liga y rol de la temporada pedida: partidas, cifras, muestra y percentil (o motivo). Quien no jugó no tiene línea. `season: "previous"` lee la copia del contenido |
-| `career.leaders { season, league, role?, view: "players" \| "teams" }` | Carrera | Líneas con el mínimo de partidas, ya derivadas; sin `role`, todos los roles |
+| `career.leaders { season, league, role?, view: "players" \| "teams" }` | Carrera | Líneas con el mínimo de partidas, ya derivadas; sin `role`, todos los roles. Con `view: "teams"`, `role` se rechaza |
 | `content.previousStats { players }` y `content.previousLeaders { league, role?, view }` | Draft rápido (Base de datos fuera de la carrera) | Lo mismo, solo con la temporada anterior del contenido empaquetado |
 
 - El host lee las sumas de una temporada con `WHERE` sobre la clave (`store.statSums`, `store.teamSums`), con los campeones sumados, y deriva con `packages/core/stats/lines.ts`.
-- El percentil se calcula sobre la cohorte entera (rol y liga), que el host lee aparte. Las internacionales dan el motivo `international` (P4).
+- El percentil se calcula sobre la cohorte entera (rol y liga), que el host lee aparte. Las internacionales dan el motivo `international` (P4), salvo las estadísticas neutras o sin cifra, que mantienen el suyo.
 - `year: null` dice que la carrera no tiene temporada anterior (creada antes de E3): «Sin datos».
 - Un jugador con partidas en dos ligas o dos roles tiene una línea por cada una (6 de 399 en 2026).
 - Las vistas van en `packages/contracts/stats-views.ts` y en `QueryViews`.
