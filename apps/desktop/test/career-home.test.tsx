@@ -226,7 +226,7 @@ test("A2: while it plays the button says Parar and the date goes up; Parar stops
 	expect(((await ask("career.overview")) as Overview).day).not.toBeNull();
 });
 
-test("A3 and A4: with Simular it plays to the end; the final stop sums up the objectives and Continuar says why it is off, also after reopening", async () => {
+test("A3 and A4: with Simular it plays to the end; the final stop sums up the objectives, also after reopening, and Continuar opens the next year's preseason (#1429)", async () => {
 	mySeries.set("simulate");
 	careers.create({ name: "Forge 2026" });
 	const apis = careers.apis();
@@ -242,11 +242,11 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 		name: `Temporada ${year} terminada`,
 	});
 	expect(screen.getByText(/^Objetivos cumplidos: \d de \d\.$/)).toBeTruthy();
-	const continueButton = sidebar.getByRole("button", {
-		name: "Continuar",
-		description: "La temporada ha terminado.",
-	});
-	expect(continueButton.getAttribute("aria-disabled")).toBe("true");
+	expect(
+		sidebar
+			.getByRole("button", { name: "Continuar" })
+			.getAttribute("aria-disabled"),
+	).not.toBe("true");
 	for (const item of within(
 		screen.getByRole("region", { name: "Objetivos" }),
 	).getAllByRole("listitem"))
@@ -281,11 +281,25 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 		).findByRole("button", { name: "Continuar" }),
 	);
 	await screen.findByRole("heading", { name: `Temporada ${year} terminada` });
+
+	// «Continuar» opens the next year's preseason with the board's meeting (P3).
+	const reopened = within(screen.getByRole("complementary"));
+	await user.click(reopened.getByRole("button", { name: "Continuar" }));
+	const meeting = await screen.findByRole("dialog", {
+		name: "Reunión con la directiva",
+	});
 	expect(
-		within(screen.getByRole("complementary"))
-			.getByRole("button", { name: "Continuar" })
-			.getAttribute("aria-disabled"),
-	).toBe("true");
+		within(meeting).getByRole("heading", {
+			name: `Objetivos de la temporada ${year + 1}`,
+		}),
+	).toBeTruthy();
+	await user.click(within(meeting).getByRole("button", { name: "Cerrar" }));
+	expect(
+		screen.queryByRole("heading", { name: `Temporada ${year} terminada` }),
+	).toBeNull();
+	expect(
+		await screen.findByText("Aún no has jugado ninguna serie."),
+	).toBeTruthy();
 });
 
 test("the English home and Continue", async () => {
