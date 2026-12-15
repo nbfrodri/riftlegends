@@ -127,22 +127,25 @@ export function pressureProbes(
 
 /**
  * The same pairs as `pressureProbes`, played on first use in parts of
- * `partSize` seeds, so that a test of its own plays each part.
+ * `partSize` seeds from each block start, so that a test of its own plays each part.
  */
 export function pressureSample(
 	count: number,
 	composure: number,
 	context: Context,
 	partSize: number,
+	blocks: readonly number[] = [0],
 ) {
 	const parts: { from: number; to: number; pairs: () => Pair[] }[] = [];
-	for (let from = 0; from < count; from += partSize) {
-		const to = min(count, from + partSize);
-		parts.push({
-			from,
-			to,
-			pairs: lazy(() => pairs(from, to, composure, context)),
-		});
+	for (const start of blocks) {
+		for (let from = start; from < start + count; from += partSize) {
+			const to = min(start + count, from + partSize);
+			parts.push({
+				from,
+				to,
+				pairs: lazy(() => pairs(from, to, composure, context)),
+			});
+		}
 	}
 	return {
 		parts,

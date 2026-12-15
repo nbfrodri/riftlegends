@@ -117,15 +117,14 @@ it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.
-// 2,400 pairs (user, 14-12), played in 16 parts of 150 pairs, one test each:
-// all at once took about 33 s alone; a part takes 2 s, under 7 s with the CPU
-// busy, so it stays well within the 60 s of a test.
+// Three report blocks of 2,400 pairs each, in parts of 150 (user, 15-12).
 describe("K30 · individual pressure (#767)", () => {
 	const sample = pressureSample(
 		2400,
 		30,
 		{ game: 5, decisive: true, stage: "final" },
 		150,
+		[0, 4000, 8000],
 	);
 	const final = sample.probes;
 
@@ -137,16 +136,13 @@ describe("K30 · individual pressure (#767)", () => {
 		60_000,
 	);
 
-	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
-	// on 2,400 pairs), user (12-12). Measured on 2,400 pairs since the gank
-	// trades of #1535: 1.08 (0.83 on 600), user (14-12); 1.25 with #1548.
-	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated, 2,400 pairs)", () => {
+	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated, 7,200 pairs)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
 	}, 60_000);
 
-	it("K30 · the mid's paired rating change has a 95% interval below zero (2,400 pairs)", () => {
+	it("K30 · the mid's paired rating change has a 95% interval below zero (7,200 pairs)", () => {
 		const { probed, marginSquared } = final();
 		// mean + margin < 0, without a square root.
 		expect(probed).toBeLessThan(0);
