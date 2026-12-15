@@ -130,12 +130,12 @@ describe("series rows of a closed season", () => {
 		]);
 	});
 
-	it("loads only the rows of the season in play", () => {
+	it("loads the rows of the closed season too, for the host to check them", () => {
 		closeSeason().close();
 		const reopened = openCareer(file());
 		const loaded = reopened.load();
 		reopened.close();
-		expect(loaded.series).toEqual([{ id: "day-1", record: '{"season":2027}' }]);
+		expect(loaded.series).toEqual(storedSeries());
 	});
 
 	it("moves nothing in a command that does not close a season", () => {
