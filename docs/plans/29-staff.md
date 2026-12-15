@@ -1,6 +1,6 @@
 # Plan 29: staff
 
-- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
+- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
 - **Fase:** 6.
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)), carrera ([plan 14](14-carrera.md)), meta ([plan 18](18-meta-y-parches.md), entrada `analysis`), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y la ficha de jugador con radar ([#858](https://github.com/nbfrodri/riftlegends/issues/858)).
 - **Ya decidido y no se reabre:** los cinco roles del staff y que cada uno mejora un sistema visible en su desglose (22-11; el head coach es la excepción desde el 11-12); el manager no tiene atributos (05-12); nacionalidad e idioma también para el staff (22-11); la IA de cada equipo sale de su coach y su staff (21-11); lo no medido se estima y se marca (22-11); la propuesta de 25 atributos de #1060 (aprobada en líneas generales el 04-12).
@@ -176,6 +176,13 @@ Media ponderada entera de los atributos con peso en ese puesto (R3). Pesos propu
 | Psicólogo | Motivación, Manejo de egos, Temple | Recuperación, Comunicación |
 
 Las tablas de pesos van como datos en `packages/core/staff`; los números finales se ajustan al calibrar, no son decisión del usuario.
+
+**Hecho en #1436.** El catálogo, los roles y los esquemas están en `packages/contracts/staff.ts`; el nivel y sus pesos, en `packages/core/staff/level.ts`. El contenido aún no lleva staff: lo añade #1437, sin cambiar ninguna partida.
+
+- **Rol conocido:** `{ role }`; el coach de posición lleva además `position`, y ningún otro rol la admite.
+- **Puestos:** un objeto por equipo. Un puesto ausente está vacío; `analysts` admite hasta 3 y `positionalCoaches` uno por posición. El esquema rechaza a una persona en dos puestos.
+- **Estimado:** `estimated` marca atributos y también `role`, `languages` y `birthDate` (D1, D2 y E6).
+- **Idiomas:** códigos ISO 639-1, al menos uno; nacionalidad y nacimiento, opcionales como en los jugadores.
 
 ## 4. Qué sistema lee cada atributo
 

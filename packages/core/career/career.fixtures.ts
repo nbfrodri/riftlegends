@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import type { SeasonContent, SeasonSession } from "../competition/handlers";
 import {
-	loadRealContent,
+	loadRealCareerContent,
 	packagedDraftContent,
 	packagedMatchContent,
 } from "../content";
@@ -25,10 +25,7 @@ const packaged: Record<ContentSet, () => SeasonContent> = {
 		match: packagedMatchContent,
 		version: CONTENT_VERSION,
 	}),
-	real: () => {
-		const { draft, match, version, season } = loadRealContent();
-		return { content: draft, match, version, season };
-	},
+	real: loadRealCareerContent,
 };
 
 /** The team of a fictional player, whose id starts with it. */

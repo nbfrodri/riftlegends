@@ -18,6 +18,7 @@ export const championId = id.brand<"ChampionId">();
 export const competitionId = id.brand<"CompetitionId">();
 export const stageId = stageText.brand<"StageId">();
 export const seriesId = seriesText.brand<"SeriesId">();
+export const staffId = id.brand<"StaffId">();
 
 export type TeamId = z.output<typeof teamId>;
 export type PlayerId = z.output<typeof playerId>;
@@ -25,3 +26,4 @@ export type ChampionId = z.output<typeof championId>;
 export type CompetitionId = z.output<typeof competitionId>;
 export type StageId = z.output<typeof stageId>;
 export type SeriesId = z.output<typeof seriesId>;
+export type StaffId = z.output<typeof staffId>;

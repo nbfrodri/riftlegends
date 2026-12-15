@@ -113,7 +113,10 @@ UPDATE meta SET
 	// v11 (#1548): whether each champion of the content copy is melee, which
 	// the fights read.
 	{ content: withMeleeChampions },
-	// v12 (#1429): the series rows of a closed season stay under its year,
+	// v12 (#1331): older readers reject previousSeason. Advance the schema
+	// without backfilling stats that were never part of the frozen copy.
+	{},
+	// v13 (#1429): the series rows of a closed season stay under its year,
 	// `<year>:<id>`, and the host checks them. Older builds would read them as
 	// series of the season in play: they refuse the career as too new.
 	{},

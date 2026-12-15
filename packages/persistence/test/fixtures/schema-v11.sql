@@ -1,8 +1,4 @@
--- A fictional career as schema v11 wrote it (#1548): the career of
--- `schema-v10.sql` opened by this build before the v12 migration, so its
--- closed seasons, if it had any, would keep their series rows under their own
--- ids (#1429). Frozen: it must open with every later build, migrated to the
--- build's schema.
+-- Frozen v11 career before last season stats (#1331), opened from v10.
 PRAGMA foreign_keys=OFF;
 BEGIN TRANSACTION;
 CREATE TABLE meta (
