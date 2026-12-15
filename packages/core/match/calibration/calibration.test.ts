@@ -1370,7 +1370,12 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					"holds",
+					// The control pool's supports are all ranged carries, and the
+					// melee weight of the fights (#1548) is the pros' mix: its
+					// support share drops to 18.0 % (3.53 pp; 18.1 and 18.0 in
+					// blocks 4,000 and 8,000). Expected to fail until #1571 (user,
+					// 15-12).
+					pool === "control" && role === "support" ? "misses" : "holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
@@ -1603,7 +1608,10 @@ describe.each(POOLS)(
 			// The P90 sits on its limit in the pools with real champions and the
 			// 4,000 games flipped its verdict with every change (#1227, #1397,
 			// #1548), so it is read on 12,000: the 4,000 and seeds 4,000 to
-			// 11,999 in parts, each a test of its own (user, 15-12).
+			// 11,999 in parts, each a test of its own (user, 15-12). With #1548:
+			// control 19,425, packaged 19,543, real-champions 19,789 and real
+			// 19,823 (by blocks of 4,000, 20,207 / 19,617 / 19,640 and 20,095 /
+			// 19,985 / 19,455 in the last two).
 			const more = leadSample(pool, 4000, 12_000, 500);
 			it.each(more.parts)(
 				"K16 · plays seeds $from to $to for the P90 lead",
