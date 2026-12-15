@@ -147,9 +147,10 @@ describe("K30 · individual pressure (#767)", () => {
 	}, 60_000);
 
 	it("K30 · the mid's paired rating change has a 95% interval below zero (2,400 pairs)", () => {
-		const { probed, upper95 } = final();
-		expect(upper95).toBeGreaterThanOrEqual(probed);
-		expect(upper95).toBeLessThan(0);
+		const { probed, marginSquared } = final();
+		// mean + margin < 0, without a square root.
+		expect(probed).toBeLessThan(0);
+		expect(probed ** 2).toBeGreaterThan(marginSquared);
 	}, 60_000);
 
 	it.each([30, 60])(
@@ -161,8 +162,8 @@ describe("K30 · individual pressure (#767)", () => {
 					decisive: true,
 					stage: "final",
 				});
-				const a = createMatch(low),
-					b = createMatch(base);
+				const a = createMatch(low);
+				const b = createMatch(base);
 				for (const lane of ["top", "mid", "bot"] as const) {
 					const chance = (state: typeof a) => {
 						const { blue } = edge(state, "lane", {}, lane);
@@ -705,7 +706,7 @@ describe.each(POOLS)(
 				const ganks = pro.ganks.per100 / 100;
 				around(
 					"K65 · gank kills per game, mean",
-					() => mean((v) => v.gankKills),
+					() => mean((v) => v.proGankKills),
 					ganks,
 					ganks * 0.15,
 				);

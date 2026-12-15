@@ -141,7 +141,7 @@ describe("pressureProbes (K30)", () => {
 		expect(pressureProbes(PAIRS, 60, context)).toEqual({
 			loss: 0,
 			probed: 0,
-			upper95: 0,
+			marginSquared: 0,
 		});
 	});
 
@@ -152,7 +152,7 @@ describe("pressureProbes (K30)", () => {
 	// about 3 %. How much and which way the ratings move is K30's, over 2,400.
 	it("sees the paired games change when the probed mid's composure drops", () => {
 		const probe = pressureProbes(25, 0, context);
-		expect(probe).not.toEqual({ loss: 0, probed: 0, upper95: 0 });
+		expect(probe).not.toEqual({ loss: 0, probed: 0, marginSquared: 0 });
 		expectPoints(probe.loss);
 	});
 
