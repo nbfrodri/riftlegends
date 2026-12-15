@@ -197,21 +197,26 @@ describe("the attacker's jungler in a dive (E4, user 12-12)", () => {
 });
 
 describe("V14 · nothing to dive", () => {
+	/** `side` of `early()`, having lost `towers` in each lane, one a minute from 1:00. */
+	const lost = (side: Side, towers: Record<Lane, number>) => ({
+		...early()[side],
+		towers,
+		towerSeconds: {
+			top: Array.from({ length: towers.top }, (_, i) => (i + 1) * 60),
+			mid: Array.from({ length: towers.mid }, (_, i) => (i + 1) * 60),
+			bot: Array.from({ length: towers.bot }, (_, i) => (i + 1) * 60),
+		},
+	});
+
 	it("with no outer or inner tower up there is no dive", () => {
-		const bare = (side: Side) => ({
-			...early()[side],
-			towers: { top: 2, mid: 3, bot: 2 },
-		});
+		const bare = (side: Side) => lost(side, { top: 2, mid: 3, bot: 2 });
 		expect(resolveAll(early({ blue: bare("blue"), red: bare("red") }))).toEqual(
 			[],
 		);
 	});
 
 	it("dives only the lanes where the defender's outer or inner tower stands", () => {
-		const bare = (side: Side) => ({
-			...early()[side],
-			towers: { top: 2, mid: 1, bot: 2 },
-		});
+		const bare = (side: Side) => lost(side, { top: 2, mid: 1, bot: 2 });
 		const found = resolveAll(early({ blue: bare("blue"), red: bare("red") }));
 		expect(found.length).toBeGreaterThan(0);
 		for (const e of found) {
@@ -379,6 +384,77 @@ describe("a kill under a tower counts the towers down at its second (#1548)", ()
 			tiers.add(e?.tier);
 		}
 		expect([...tiers].sort()).toEqual([1, undefined]);
+	});
+});
+
+describe("a dive counts the towers down at its second (#1570)", () => {
+	// Dives resolve after the structures of their minute (in seed 1,723 of the
+	// sample setup, a dive at 34:44 went under the inner bot tower because
+	// the outer one, felled by a push resolved at 34:00, falls at 34:54).
+	// At 23:42, red's
+	// only lane with a tower to dive is the bot: blue has lost its outer and
+	// inner towers everywhere, and red its top and mid ones before minute 23.
+	const tower = (
+		side: Side,
+		lane: Lane,
+		tier: number,
+		minute: number,
+		second: number,
+	) =>
+		({
+			kind: "tower",
+			side,
+			zone: `lane-${lane}`,
+			tier,
+			minute,
+			second,
+			game: 1,
+			kills: [],
+			gold: { blue: 0, red: 0 },
+			causes: [],
+			chance: 5000,
+		}) as MatchEvent;
+	const bare = (side: Side, lanes: readonly Lane[]) =>
+		lanes.flatMap((lane, i) => [
+			tower(side, lane, 1, 10 + i, 0),
+			tower(side, lane, 2, 16 + i, 0),
+		]);
+	/** Minute 23, with red's bot towers falling as `bot` says. */
+	const at23 = (bot: readonly MatchEvent[]): MatchState => ({
+		...applyEvents(createMatch(matchSetup({ seed: 28 })), [
+			...bare("red", LANES),
+			...bare("blue", ["top", "mid"]),
+			...bot,
+		]),
+		minute: 23,
+	});
+	const divesAt42 = (state: MatchState) =>
+		Array.from({ length: 4000 }, (_, seed) =>
+			DIVE_CONTEST.resolve(
+				state,
+				createRng(deriveSeed(seed, SCOPES.match, 1, 23, DIVE_CONTEST.id)),
+				42,
+			),
+		).flat();
+
+	it("an outer tower that falls later in the minute still stands: the dive is under it", () => {
+		const found = divesAt42(at23([tower("blue", "bot", 1, 23, 43)]));
+		expect(found.length).toBeGreaterThan(0);
+		for (const e of found) {
+			expect(e.zone).toBe("lane-bot");
+			expect(e.tier).toBe(1);
+		}
+	});
+
+	it("an inner tower that falls later in the minute still opens its lane", () => {
+		const found = divesAt42(
+			at23([tower("blue", "bot", 1, 18, 0), tower("blue", "bot", 2, 23, 43)]),
+		);
+		expect(found.length).toBeGreaterThan(0);
+		for (const e of found) {
+			expect(e.zone).toBe("lane-bot");
+			expect(e.tier).toBe(2);
+		}
 	});
 });
 

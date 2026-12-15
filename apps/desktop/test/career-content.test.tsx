@@ -106,6 +106,13 @@ test("K2: Campeones shows the career's champions, which need no real portraits",
 	expect(core.open.mock.calls.map(([module]) => module)).toEqual(["career"]);
 });
 
+test("#1580: Campeones in a career has no quick-draft tier note", async () => {
+	const { user, sidebar } = await openCareer();
+	await user.click(sidebar.getByRole("button", { name: "Campeones" }));
+	await screen.findByRole("region", { name: "Tier S" });
+	expect(screen.queryByText(/Tier list del draft rápido/)).toBeNull();
+});
+
 test("K2: Competición names the career's teams, not their ids", async () => {
 	const { user, sidebar, database } = await openCareer();
 	await user.click(sidebar.getByRole("button", { name: "Competición" }));
