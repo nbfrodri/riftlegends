@@ -36,7 +36,7 @@ const fictional = () => ({
 });
 
 /** The fictional content with its first `teams` teams: a shorter season. */
-export const fictionalLeagueOf = (teams: number) => () => ({
+const fictionalLeagueOf = (teams: number) => () => ({
 	...fictional(),
 	match: shortLeague(teams),
 });
