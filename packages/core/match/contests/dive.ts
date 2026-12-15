@@ -11,7 +11,7 @@ import {
 	towerWeight,
 	withMarks,
 } from "../attribution/champion-weights";
-import { laneVictim } from "../attribution/victim";
+import { BOT_LANE_DEATHS, laneVictim } from "../attribution/victim";
 import { LANERS, LANES, type Lane } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
@@ -113,7 +113,7 @@ const ONE = 10_000;
 
 /** A laner's chance, per 1,000,000, to be drawn in a dive: a third of a lane, the bot's by their pro deaths. */
 const DRAWN: Readonly<Record<Role, number>> = (() => {
-	const [bot, support] = [2271, 2589];
+	const { bot, support } = BOT_LANE_DEATHS;
 	const third = 1_000_000 / 3;
 	return {
 		top: idiv(1_000_000, 3),

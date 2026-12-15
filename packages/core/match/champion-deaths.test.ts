@@ -254,19 +254,21 @@ describe("#1548 · who dies", () => {
 		kill,
 	});
 
-	it("a mobile top dies in fewer of his lane's ganks than an immobile one, and his jungler in more", () => {
+	it("a mobile ADC dies in fewer of his lane's ganks than an immobile one, and his support in more", () => {
 		const draw = (mobility: number) => {
 			const state = withChampions(base(), "red", {
-				mobility: { top: mobility },
+				mobility: { bot: mobility },
 			});
 			return Array.from({ length: DRAWS }, (_, kill) =>
-				gankVictim(state, "red", "top", slot(CONTEST_IDS.gank)(kill), ROLES),
+				gankVictim(state, "red", "bot", slot(CONTEST_IDS.gank)(kill), ROLES),
 			);
 		};
 		const mobile = draw(9);
 		const immobile = draw(2);
-		expect(count(mobile, "top")).toBeLessThan(count(immobile, "top"));
-		expect(count(mobile, "jungle")).toBeGreaterThan(count(immobile, "jungle"));
+		expect(count(mobile, "bot")).toBeLessThan(count(immobile, "bot"));
+		expect(count(mobile, "support")).toBeGreaterThan(
+			count(immobile, "support"),
+		);
 	});
 
 	it("a melee support dies in more fights than a ranged one, and the rest in fewer", () => {

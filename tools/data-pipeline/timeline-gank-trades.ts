@@ -69,6 +69,7 @@ export function gankMoments(games: readonly GameDigest[]) {
 	const score = Array.from({ length: most }, () =>
 		Array.from({ length: most + 1 }, () => 0),
 	);
+	const firstBot = { bot: 0, support: 0 };
 	const victims = byLane();
 	const gankers = byLane();
 	const zones = [0, 0, 0, 0, 0];
@@ -84,12 +85,17 @@ export function gankMoments(games: readonly GameDigest[]) {
 			if (!first) continue;
 			kills += ganks.length;
 			if (deaths.length === 1) lone++;
+			// Count the opening K65 victim before filtering out roam moments.
+			const firstRole = (first[1] - 1) % roles.length;
+			const role = roles[firstRole];
+			const zone = zoneAt(first[4], first[5]);
+			if (zone === "lane-bot" && (role === "bot" || role === "support"))
+				firstBot[role]++;
 			if (found.some((kill) => kill !== undefined && isRoam(kill))) continue;
 			const ganked = teamOf(first[1]);
-			const lane = LANES.indexOf(zoneAt(first[4], first[5]));
+			const lane = LANES.indexOf(zone);
 			// A gank kill is always in a lane (K65): never drop one silently.
 			if (lane < 0) throw new Error(`A gank kill off the lanes: ${first}`);
-			const firstRole = (first[1] - 1) % roles.length;
 			const own = deaths.map(([, pid]) => teamOf(pid) === ganked);
 			const lost = own.filter(Boolean).length;
 			const traded = own.length - lost;
@@ -107,13 +113,13 @@ export function gankMoments(games: readonly GameDigest[]) {
 				if (place !== undefined) zones[place] = (zones[place] ?? 0) + 1;
 			}
 		}
-	return { kills, lone, score, victims, gankers, zones };
+	return { kills, lone, firstBot, score, victims, gankers, zones };
 }
 
 /** What the simulation draws a gank's moment from (`pro-ganks.json`). */
 export function gankTrades(games: readonly GameDigest[]): GankTrades {
-	const { score, victims, gankers, zones } = gankMoments(games);
-	return { score, victims, gankers, zones };
+	const { firstBot, score, victims, gankers, zones } = gankMoments(games);
+	return { firstBot, score, victims, gankers, zones };
 }
 
 /** K72 (#1535): the gank kills, and those alone in their moment. */
