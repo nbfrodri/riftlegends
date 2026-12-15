@@ -77,7 +77,7 @@ describe("#1227 · fight victims by role, from the pros' deaths from 14:00", () 
 	});
 });
 
-describe("#1227 · gank victims: a laner of the lane or the jungler", () => {
+describe("#1567 · gank victims", () => {
 	const slot = (kill: number) => ({
 		contest: CONTEST_IDS.gank,
 		event: 0,
@@ -91,7 +91,7 @@ describe("#1227 · gank victims: a laner of the lane or the jungler", () => {
 			gankVictim(state(), "blue", lane, slot(kill), alive),
 		);
 
-	it("property: the victim is up and of the ganked lane or the jungler", () => {
+	it("property: the victim is up and of the ganked lane", () => {
 		const lanes = { top: ["top"], mid: ["mid"], bot: ["bot", "support"] };
 		fc.assert(
 			fc.property(
@@ -100,9 +100,7 @@ describe("#1227 · gank victims: a laner of the lane or the jungler", () => {
 				fc.subarray([...ROLES]),
 				(kill, lane, alive) => {
 					const victim = gankVictim(state(), "blue", lane, slot(kill), alive);
-					const can = [...lanes[lane], "jungle"].filter((r) =>
-						alive.includes(r as Role),
-					);
+					const can = lanes[lane].filter((r) => alive.includes(r as Role));
 					if (can.length === 0) expect(victim).toBeUndefined();
 					else expect(can).toContain(victim);
 				},
@@ -111,36 +109,18 @@ describe("#1227 · gank victims: a laner of the lane or the jungler", () => {
 		);
 	});
 
-	it("each role of a gank dies its share of the pros' early skirmish deaths, weighted by the laners' mobility (the jungler about 40 % of top ganks and 15 % of bot ones)", () => {
-		// Pro deaths before 14:00 within 15 s of another: top 812, jungle 1,639,
-		// mid 1,041, ADC 1,405 and support 1,702. The jungler can die in any of
-		// the three lanes, so each laner counts three times; each laner weighs
-		// by his champion's mobility (#1548).
+	it("weights living bot laners by first pro gank deaths and mobility", () => {
 		const { mobility } = state().context.blue;
-		const laner = (role: Role, deaths: number) =>
-			deaths * 3 * mobilityWeight("gank", role, mobility[role]);
-		const weights = {
-			top: { top: laner("top", 812) },
-			mid: { mid: laner("mid", 1041) },
-			bot: { bot: laner("bot", 1405), support: laner("support", 1702) },
-		};
-		for (const lane of ["top", "mid", "bot"] as const) {
-			const each: Partial<Record<Role, number>> = {
-				...weights[lane],
-				jungle: 1639 * 10_000,
-			};
-			const total = Object.values(each).reduce((a, b) => a + (b ?? 0), 0);
-			const got = shares(victims(lane) as Role[]);
-			for (const [role, weight] of Object.entries(each))
-				expect(got[role as Role], `${lane} ${role}`).toBeCloseTo(
-					((weight ?? 0) / total) * 100,
-					0,
-				);
-		}
+		const adc = 668 * mobilityWeight("gank", "bot", mobility.bot);
+		const support = 404 * mobilityWeight("gank", "support", mobility.support);
+		const got = shares(victims("bot") as Role[]);
+		expect(got.bot).toBeCloseTo((100 * adc) / (adc + support), 0);
+		expect(got.support).toBeCloseTo((100 * support) / (adc + support), 0);
 	});
-
-	it("with the laner down, the jungler still dies", () => {
-		const got = victims("mid", ["top", "jungle", "bot", "support"]);
-		expect(got.every((role) => role === "jungle")).toBe(true);
+	it("skips the kill when only the jungler is up", () => {
+		for (const lane of ["top", "mid", "bot"] as const)
+			expect(
+				gankVictim(state(), "blue", lane, slot(0), ["jungle"]),
+			).toBeUndefined();
 	});
 });

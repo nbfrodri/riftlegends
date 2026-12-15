@@ -96,7 +96,7 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| M31 | La pantalla **Meta** de la carrera muestra la tier list del staff por rol, con su confianza en palabras (baja, media, alta) y lo que cambió desde el parche anterior | Primer día de un parche: confianza baja |
+| M31 | La pantalla **Meta** de la carrera muestra la tier list del staff por rol, con su confianza en palabras (baja, media, alta) y lo que cambió desde el parche anterior. Cada campeón que cambió de tier en el último parche lleva una flecha verde hacia arriba si su lectura subió y roja hacia abajo si bajó, con el cambio en el tooltip (por ejemplo «Subió de B a A en el parche 3»); es la lectura del staff, no la fuerza real, y se compara con el parche anterior (decisión del usuario, 15-12; se implementa con #1000) | Primer día de un parche: confianza baja |
 | M32 | El día del parche, las notas se ven en Inicio y en Meta; es una parada de «Continuar» | Parche sin cambios para los campeones de la plantilla |
 | M33 | En el draft de la carrera, el tier del pool es el de la lectura del staff; en el draft rápido, el del contenido | Cambiar de modo sin reiniciar |
 | M34 | En la página de cada liga (Competición), una pestaña **Estilo** muestra lo que esa liga juega más y menos que la media y sus identidades, con las partidas de la carrera | Liga sin partidas todavía: el dato real del inicio |

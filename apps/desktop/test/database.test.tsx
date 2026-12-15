@@ -256,6 +256,30 @@ it("#858: the player card shows the attribute radar and compares with another pl
 	).toBeTruthy();
 });
 
+it("#1579: the chosen compare item is framed, not filled, so its team logo keeps its colours", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const card = within(
+		screen.getByRole("dialog", { name: "Player card: Faker" }),
+	);
+	const compare = card.getByRole("combobox", { name: "Compare with" });
+	await user.click(compare);
+	await user.type(
+		screen.getByRole("combobox", { name: "Search player" }),
+		"Chov",
+	);
+	await user.click(await screen.findByRole("option", { name: /^Chovy/ }));
+	await user.click(compare);
+	await user.type(
+		screen.getByRole("combobox", { name: "Search player" }),
+		"Chov",
+	);
+	const chosen = await screen.findByRole("option", { selected: true });
+	expect(chosen.textContent).toContain("Chovy");
+	expect(chosen.classList).toContain("data-selected:border-action");
+	expect(chosen.classList).not.toContain("data-selected:bg-action");
+});
+
 it("#865: compares the player with the averages of their role", async () => {
 	const user = await open();
 	await user.click(rowOf("Faker"));

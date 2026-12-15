@@ -11,8 +11,8 @@ import {
 	towerWeight,
 	withMarks,
 } from "../attribution/champion-weights";
-import { laneVictim } from "../attribution/victim";
-import { LANERS, LANES, type Lane } from "../map-state";
+import { BOT_LANE_DEATHS, laneVictim } from "../attribution/victim";
+import { LANERS, LANES, type Lane, towersDownAt } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
 import { type MatchState, other } from "../state";
@@ -66,9 +66,13 @@ function laneRate(at: number) {
 	return seconds > 0 ? idiv(dives * 60 * 10_000, seconds) : 0;
 }
 
-/** The lanes where `side` has its outer or inner tower up. */
-const towerLanes = (state: MatchState, side: Side) =>
-	LANES.filter((lane) => state[side].towers[lane] < INNER);
+/**
+ * The lanes where `side` has its outer or inner tower up at second `at`: a
+ * dive resolves after the structures of its minute, and a tower that falls
+ * later in it still stands (#1570).
+ */
+const towerLanes = (state: MatchState, side: Side, at: number) =>
+	LANES.filter((lane) => towersDownAt(state[side], lane, at) < INNER);
 
 /** Who of the attackers can dive: everyone up but the jungler. */
 const diversOf = (state: MatchState, side: Side, at: number) =>
@@ -104,7 +108,7 @@ export const diveOdds = (
 /** The lanes a dive can go to: a defender's tower and laner up in it. */
 function targets(state: MatchState, defender: Side, at: number) {
 	const up = aliveRoles(state, defender, at);
-	return towerLanes(state, defender).filter((lane) =>
+	return towerLanes(state, defender, at).filter((lane) =>
 		LANERS[lane].some((role) => up.includes(role)),
 	);
 }
@@ -113,7 +117,7 @@ const ONE = 10_000;
 
 /** A laner's chance, per 1,000,000, to be drawn in a dive: a third of a lane, the bot's by their pro deaths. */
 const DRAWN: Readonly<Record<Role, number>> = (() => {
-	const [bot, support] = [2271, 2589];
+	const { bot, support } = BOT_LANE_DEATHS;
 	const third = 1_000_000 / 3;
 	return {
 		top: idiv(1_000_000, 3),
@@ -167,7 +171,8 @@ export const DIVE_CONTEST: Contest = {
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		const lanes =
-			towerLanes(state, "blue").length + towerLanes(state, "red").length;
+			towerLanes(state, "blue", at).length +
+			towerLanes(state, "red", at).length;
 		// The rate goes up by `DIVE_BOOST` and each dive goes on at its
 		// victim's weight against his team's (`diveGoesOn`), so that a laner
 		// is dived his weight's share and the total stays the pros' (#1548).
@@ -238,7 +243,7 @@ export const DIVE_CONTEST: Contest = {
 				side: winner,
 				initiator: attacker,
 				zone: `lane-${lane}`,
-				tier: (state[defender].towers[lane] + 1) as 1 | 2,
+				tier: (towersDownAt(state[defender], lane, at) + 1) as 1 | 2,
 				second,
 				kills: [
 					...(won ? [kill(state, attacker, diver, victim, helpers)] : []),
