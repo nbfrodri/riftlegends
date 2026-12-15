@@ -589,3 +589,23 @@ describe("the monthly copy on the disk (#1200)", () => {
 		]);
 	});
 });
+
+describe("a library that its tests or its core tear down (#1429)", () => {
+	it("settles once the copy a closed career was still writing is on the disk", async () => {
+		const { careers, store, session } = bigCareer();
+		const { reached, release } = holdTheDisk(1);
+		save(store, session, "2026-02-01");
+		await untilHeld(reached, store.backedUp());
+		// Closing skips the copies still queued; the one writing goes on.
+		store.close();
+		let settled = false;
+		const waiting = careers.settled().then(() => {
+			settled = true;
+		});
+		await Promise.resolve();
+		expect(settled).toBe(false);
+		release();
+		await waiting;
+		expect(storedFacts(copyOf("2026-02"))).toHaveLength(session.position + 1);
+	});
+});
