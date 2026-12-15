@@ -150,6 +150,28 @@ describe("career.nextSeason after the final stop", () => {
 		expect(created?.competitions).toEqual(formats);
 	});
 
+	it("refuses, without throwing, a closed season whose saved formats are not formats", () => {
+		const { game } = finishedCareer();
+		const session = game.session();
+		const saved = session.state.career;
+		const closed = saved?.season.season;
+		if (!saved || !closed) throw new Error("no season");
+		game.restore({
+			...session,
+			state: {
+				...session.state,
+				career: {
+					...saved,
+					season: { ...saved.season, season: { ...closed, formats: [] } },
+				},
+			},
+		});
+		expect(game.attempt("career.nextSeason", {})).toMatchObject({
+			ok: false,
+			error: { code: "career-damaged" },
+		});
+	});
+
 	it("opens a preseason: no day played, the objectives pending and no series in play", () => {
 		const { game } = finishedCareer();
 		game.send("career.nextSeason", {});

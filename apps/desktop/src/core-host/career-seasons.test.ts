@@ -45,7 +45,7 @@ describe("a career that plays two seasons (#1429)", () => {
 			.filter(({ type }) => type === "season.created")
 			.map(({ year }) => year);
 		expect(years).toEqual([2026, 2027]);
-	}, 600_000);
+	});
 
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {
 		const reference = playCareer(hosts, {
@@ -78,5 +78,5 @@ describe("a career that plays two seasons (#1429)", () => {
 		expect(closedAt.some(({ midSeries }) => midSeries)).toBe(true);
 		expect(reopened.facts).toEqual(reference.facts);
 		expect(reopened.saved()).toEqual(reference.saved());
-	}, 600_000);
+	});
 });

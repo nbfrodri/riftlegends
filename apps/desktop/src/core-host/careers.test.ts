@@ -203,6 +203,22 @@ describe("career.load through the library (L6)", () => {
 			"INSERT INTO series SELECT '2026:' || id, record FROM series LIMIT 1",
 		],
 		[
+			"an archived series with a gap before the season in play",
+			"INSERT INTO series SELECT '2024:' || id, record FROM series LIMIT 1",
+		],
+		[
+			"an archived series of a year written with a leading zero",
+			"INSERT INTO series SELECT '02025:' || id, record FROM series LIMIT 1",
+		],
+		[
+			"saved formats that are not formats",
+			"UPDATE state SET state = json_set(state, '$.season.season.formats[0].kind', 'nope')",
+		],
+		[
+			"a saved team without its rank",
+			"UPDATE state SET state = json_remove(state, '$.season.season.graph.teams.\"$map\"[0][1].rank')",
+		],
+		[
 			"a content copy with a player without attributes",
 			"UPDATE content SET json = json_remove(json, '$.match.players[0].attributes')",
 		],
