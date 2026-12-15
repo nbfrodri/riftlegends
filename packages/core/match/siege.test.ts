@@ -70,8 +70,7 @@ describe("V13 · sieges", () => {
 		"leave each tower at least its last plate, which falls with it (part %i)",
 		(part) => {
 			for (const { events } of gamesOf(part)) {
-				// A push takes its lanes at once, so a tower may fall later in the
-				// minute than a siege of the next one: count by tier.
+				// Count by tier: the tower a siege or a fall is of.
 				const taken = new Map<string, number>();
 				for (const e of events) {
 					if (e.kind !== "siege" && e.kind !== "tower") continue;
