@@ -180,7 +180,13 @@ function Career({
 	useCareerEntered(
 		!!error || (!!date && !!career.data && !playing.isPending && !!inPlay),
 	);
-	const blocked = inPlay ? t("career.continue.playing") : null;
+	// Sacked, the user has no club: the core refuses every season command and
+	// the next season alike until an offer comes (plan 14 §6, D8; #1101).
+	const blocked = inPlay
+		? t("career.continue.playing")
+		: career.data?.sacked
+			? t("career.continue.sacked")
+			: null;
 	const waiting = rival
 		? t("career.continue.pending", { team: teamName(rival) })
 		: null;
