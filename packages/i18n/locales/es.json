@@ -170,7 +170,6 @@
 	"career.picker.qualify": "clasificarse para {{events}}",
 	"career.picker.invalidTeam": "Ese equipo no está en el contenido de la carrera.",
 	"career.continue": "Continuar",
-	"career.continue.over": "La temporada ha terminado.",
 	"career.continue.pending": "Tu serie contra {{team}} está pendiente.",
 	"career.continue.playing": "Tu serie está en juego.",
 	"career.oneDay": "Un día",
