@@ -622,6 +622,8 @@ K65 y K72 cuentan las mismas bajas de cualquier jugada antes del 14:00 en una l�
 
 En K73, la razón de muertes por gank de laners móviles frente a inmóviles pasa en el bloque del test y supera el límite de 0,93 solo en los bloques 4.000 y 8.000 (0,93 / 0,94 / 0,93 redondeados). Se acepta en E11 y se sigue en [#1577](https://github.com/nbfrodri/riftlegends/issues/1577). La movilidad sigue pesando al elegir la línea y al elegir entre ADC y support. En top y mid solo hay una víctima posible.
 
+**Dives con las torres de su segundo (E12, #1570, `SIM_VERSION` 60).** La disputa de dive usa la regla de #1548: cuenta solo las torres caídas hasta su segundo (`towersDownAt`, común con la marca bajo torre). Una torre que cae más tarde en el mismo minuto sigue en pie: abre su calle, entra en la tasa y da el `tier` del dive. Pasaba cuando un empuje resuelto antes en el minuto tiraba la torre en un segundo posterior (semilla 1.723 del montaje ficticio: dive en el 34:44 bajo la torre interior de bot, con la exterior cayendo en el 34:54), en 1 de cada 1.567 dives. En la calibración de tres bloques ninguna banda cambia de veredicto.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
