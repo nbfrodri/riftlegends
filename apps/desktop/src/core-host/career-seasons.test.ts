@@ -11,6 +11,14 @@ const hosts = careerFolder();
 
 const never = () => false;
 
+/**
+ * Shorter fictional leagues, so the seasons played in full stay quick: four
+ * teams, or six with each day played one series at a time, so the career can
+ * be closed halfway through a day.
+ */
+const league = 4;
+const halfway = { league: 6, batch: 1 };
+
 interface Row {
 	readonly id: string;
 	readonly record: string;
@@ -24,9 +32,15 @@ const rowsOf = (rows: readonly Row[], year: number) =>
 
 describe("a career that plays two seasons (#1429)", () => {
 	it("keeps every series of the first season as it was played", () => {
-		const first = playCareer(hosts, { seed: 5, done: never, close: never });
+		const first = playCareer(hosts, {
+			seed: 5,
+			league,
+			done: never,
+			close: never,
+		});
 		const both = playCareer(hosts, {
 			seed: 5,
+			league,
 			seasons: 2,
 			done: never,
 			close: never,
@@ -50,6 +64,7 @@ describe("a career that plays two seasons (#1429)", () => {
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {
 		const reference = playCareer(hosts, {
 			seed: 5,
+			...halfway,
 			seasons: 2,
 			done: never,
 			close: never,
@@ -58,6 +73,7 @@ describe("a career that plays two seasons (#1429)", () => {
 		const first = { preseason: true, midDay: true, midSeries: true };
 		const reopened = playCareer(hosts, {
 			seed: 5,
+			...halfway,
 			seasons: 2,
 			done: never,
 			close: (at) => {

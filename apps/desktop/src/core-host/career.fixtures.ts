@@ -160,11 +160,11 @@ export type Client = ReturnType<typeof client>;
 
 /**
  * Plays a career one command at a time, as the renderer would: days in
- * batches of two, the user's series drafted or simulated in turns, and after
+ * batches of `size` series (two by default), the user's series drafted or simulated in turns, and after
  * each final stop but the last of `seasons` the next season (#1429). Each
  * call of `step` sends one command and returns its facts, or `null` at the end.
  */
-export function player(team: string, seasons = 1) {
+export function player(team: string, seasons = 1, size = 2) {
 	let pending: string | undefined;
 	let series = 0;
 	let season = 1;
@@ -191,7 +191,7 @@ export function player(team: string, seasons = 1) {
 				season++;
 				preseason = true;
 			} else {
-				facts = game.send("season.playDay", { day, maxSeries: 2 });
+				facts = game.send("season.playDay", { day, maxSeries: size });
 				batch = day;
 			}
 		}
@@ -263,15 +263,19 @@ export function playCareer(
 		/** Whether to restart the core after this command. */
 		close: (at: Point) => boolean;
 		seasons?: number;
+		/** A fictional league of this many teams: a shorter season. */
+		league?: number;
+		/** The series each command plays of a day; two by default. */
+		batch?: number;
 	},
 ) {
-	let core = hosts.host();
+	let core = hosts.host(options.league ? { league: options.league } : {});
 	let game = client(core);
 	const created = game.send("career.create", { ...forge, seed: options.seed });
 	const id = careerId(created);
 	const facts = created.map(({ id: _, ...fact }) => fact);
 	const seasons = options.seasons ?? 1;
-	const play = player(forge.team, seasons);
+	const play = player(forge.team, seasons, options.batch);
 	const closes: Closes = { midDay: 0, midSeries: 0, all: 0 };
 	for (let commands = 1; !options.done(game, commands); commands++) {
 		// A broken career may never end its season: fail instead of hanging.
