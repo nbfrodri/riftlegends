@@ -4,7 +4,9 @@ import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
+import { edge } from "../contests/edge";
 import { fictionalMatchContent } from "../fixtures/content";
+import { createMatch } from "../state";
 import type { Game } from "./bands";
 import {
 	championRatios,
@@ -144,15 +146,36 @@ describe("K30 · individual pressure (#767)", () => {
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
 	}, 60_000);
 
-	// The probe cannot measure it: the mid's drop minus his mates' stays
-	// within one standard error of zero, and any change in who dies moves its
-	// sign (−0.295 against −0.231 with the gank trades of #1535; +0.01 ± 0.07
-	// with the mobility of #1548, from −0.18 to +0.15 by 600-pair block).
-	// Expected to fail until #1568 redesigns the probe (user, 14-12).
-	it.fails("K30 · that mid's rating drops more than his four mates' on average (2,400 pairs)", () => {
-		const { probed, mates } = final();
-		expect(probed).toBeLessThan(mates);
+	it("K30 · the mid's paired rating change has a 95% interval below zero (2,400 pairs)", () => {
+		const { probed, upper95 } = final();
+		expect(upper95).toBeGreaterThanOrEqual(probed);
+		expect(upper95).toBeLessThan(0);
 	}, 60_000);
+
+	it.each([30, 60])(
+		"K30 · only mid lane responds to reduced composure (composure %i, 300 seeds)",
+		(composure) => {
+			for (let seed = 0; seed < 300; seed++) {
+				const [low, base] = pressureSetups(seed, composure, {
+					game: 5,
+					decisive: true,
+					stage: "final",
+				});
+				const a = createMatch(low),
+					b = createMatch(base);
+				for (const lane of ["top", "mid", "bot"] as const) {
+					const chance = (state: typeof a) => {
+						const { blue } = edge(state, "lane", {}, lane);
+						return state.context.blue.team === "a" ? blue : 10_000 - blue;
+					};
+					if (lane === "mid" && composure < 60)
+						expect(chance(a)).toBeLessThan(chance(b));
+					else expect(chance(a)).toBe(chance(b));
+				}
+			}
+		},
+		60_000,
+	);
 
 	it("K30 · in game 1 of the regular stage, nothing changes", () => {
 		// Composure only enters a game through the mental edge, so a low one

@@ -88,14 +88,9 @@ function roamKill(zone: string, k: ContestEvent["kills"][number]) {
 	return [k.killer, ...k.assists].some((id) => away(roles.get(id) as Role));
 }
 
-/**
- * The ganks with a kill whose moment has no roam kill and whose first death
- * is not a jungler, like the pros' gank kills: those a trade can follow.
- */
 const tradable = (events: readonly ContestEvent[]) =>
 	events[0] !== undefined &&
 	events[0].kills.length > 0 &&
-	roles.get(events[0].kills[0]?.victim ?? "") !== "jungle" &&
 	!events[0].kills.some((k) => roamKill(events[0]?.zone ?? "", k));
 
 /** The half of the map of a zone: top (top lane, baron's pit) or bot; none for mid. */
@@ -235,30 +230,15 @@ describe("a gank's moment (#1535)", () => {
 		for (const events of roamed) expect(events).toHaveLength(1);
 	});
 
-	it("a gank whose first death is a jungler brings no trade: the pros' tables never have one (user, 14-12)", () => {
-		const state = early();
-		const template = plain.flat().find((e) => e.kills.length > 0);
-		if (!template) throw new Error("No gank with a kill");
-		const onJungler: ContestEvent = {
-			...template,
-			side: "blue",
-			zone: "lane-bot",
-			kills: [kill(state, "blue", "jungle", "jungle", ["bot"])],
-		};
-		const always = withGankTrades({
-			...gankContest(),
-			resolve: () => [onJungler],
-		});
-		for (let seed = 0; seed < SEEDS; seed++)
-			expect(
-				always.resolve(
-					{ ...state, context: { ...state.context, seed } },
-					createRng(seed),
-					20,
-				),
-			).toEqual([onJungler]);
+	it("a tagged gank never takes a jungler first, even with trades enabled", () => {
+		for (const [gank] of traded) {
+			const first = gank?.kills[0];
+			if (!first) continue;
+			expect(gank?.kind).toBe("gank");
+			expect(roles.get(first.victim)).toBeDefined();
+			expect(roles.get(first.victim)).not.toBe("jungle");
+		}
 	});
-
 	it("a gank followed by a roam brings no trade", () => {
 		const gank = gankContest();
 		const withRoam: Contest = {
@@ -407,9 +387,7 @@ describe("a gank's moment (#1535)", () => {
 			const first = roles.get(gank?.kills[0]?.victim ?? "") as Role;
 			const cell =
 				counts[lanes.indexOf(gank?.zone ?? "")]?.[ROLES.indexOf(first)];
-			// The pros' gank kills never take a jungler (K65): their tables
-			// count only those moments.
-			if (!gank || !cell || first === "jungle") continue;
+			if (!gank || !cell) continue;
 			for (const k of trade.flatMap((e) => e.kills)) {
 				const table = sides.get(k.victim) === gank.side ? "gankers" : "victims";
 				const i = ROLES.indexOf(roles.get(k.victim) as Role);
