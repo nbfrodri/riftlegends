@@ -4,7 +4,9 @@ import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
+import { edge } from "../contests/edge";
 import { fictionalMatchContent } from "../fixtures/content";
+import { createMatch } from "../state";
 import type { Game } from "./bands";
 import {
 	championRatios,
@@ -115,15 +117,14 @@ it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.
-// 2,400 pairs (user, 14-12), played in 16 parts of 150 pairs, one test each:
-// all at once took about 33 s alone; a part takes 2 s, under 7 s with the CPU
-// busy, so it stays well within the 60 s of a test.
+// Three report blocks of 2,400 pairs each, in parts of 150 (user, 15-12).
 describe("K30 · individual pressure (#767)", () => {
 	const sample = pressureSample(
 		2400,
 		30,
 		{ game: 5, decisive: true, stage: "final" },
 		150,
+		[0, 4000, 8000],
 	);
 	const final = sample.probes;
 
@@ -135,24 +136,47 @@ describe("K30 · individual pressure (#767)", () => {
 		60_000,
 	);
 
-	// 0.5 pp since #1396 and #1467; held again from #1397 (1.7 pp, and 1.2
-	// on 2,400 pairs), user (12-12). Measured on 2,400 pairs since the gank
-	// trades of #1535: 1.08 (0.83 on 600), user (14-12); 1.25 with #1548.
-	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated, 2,400 pairs)", () => {
+	it("K30 · the team with the low-composure mid wins 1–6 pp less in the decisive game of a final (estimated, 7,200 pairs)", () => {
 		const { loss } = final();
 		expect(loss, `measured ${loss}`).toBeGreaterThanOrEqual(1);
 		expect(loss, `measured ${loss}`).toBeLessThanOrEqual(6);
 	}, 60_000);
 
-	// The probe cannot measure it: the mid's drop minus his mates' stays
-	// within one standard error of zero, and any change in who dies moves its
-	// sign (−0.295 against −0.231 with the gank trades of #1535; +0.01 ± 0.07
-	// with the mobility of #1548, from −0.18 to +0.15 by 600-pair block).
-	// Expected to fail until #1568 redesigns the probe (user, 14-12).
-	it.fails("K30 · that mid's rating drops more than his four mates' on average (2,400 pairs)", () => {
-		const { probed, mates } = final();
-		expect(probed).toBeLessThan(mates);
+	it("K30 · the mid's paired rating change has a 95% interval below zero (7,200 pairs)", () => {
+		const { probed, marginSquared } = final();
+		// mean + margin < 0, without a square root.
+		expect(probed).toBeLessThan(0);
+		expect(probed ** 2).toBeGreaterThan(marginSquared);
 	}, 60_000);
+
+	it.each(["mid", "top"] as const)(
+		"K30 · lowering team a’s %s composure only lowers that lane’s win chance (300 seeds)",
+		(role) => {
+			for (let seed = 0; seed < 300; seed++) {
+				const [low, base] = pressureSetups(
+					seed,
+					30,
+					{
+						game: 5,
+						decisive: true,
+						stage: "final",
+					},
+					role,
+				);
+				const a = createMatch(low);
+				const b = createMatch(base);
+				for (const lane of ["top", "mid", "bot"] as const) {
+					const chance = (state: typeof a) => {
+						const { blue } = edge(state, "lane", {}, lane);
+						return state.context.blue.team === "a" ? blue : 10_000 - blue;
+					};
+					if (lane === role) expect(chance(a)).toBeLessThan(chance(b));
+					else expect(chance(a)).toBe(chance(b));
+				}
+			}
+		},
+		60_000,
+	);
 
 	it("K30 · in game 1 of the regular stage, nothing changes", () => {
 		// Composure only enters a game through the mental edge, so a low one
@@ -336,15 +360,17 @@ describe.each(POOLS)(
 
 		// Who scores them is judged on the three calibration blocks together
 		// (12,000 games), in the calibrate.yml report (#1378; user, 10-12).
-		// With the gank trades of #1535 the early fights take the pros' rate
-		// and the games have slightly fewer kills: block 0 of the pools without
-		// real teams gives 1.10–1.18 % (1.32–1.60 in blocks 4,000 and 8,000).
-		// Expected to fail until #1536 (user, 14-12). With the mobility of
-		// #1548 the control and packaged pools hold again on their limit (1.20
-		// in block 0; 1.60 and 1.57 in block 4,000, 1.35 and 1.38 in 8,000);
-		// the real-champions one still misses (1.13), user (14-12).
-		const pentas: Status = pool === "real-champions" ? "misses" : "holds";
-		(pentas === "misses" ? it.fails : it)(
+		const pentas: Record<(typeof POOLS)[number], Status> = {
+			// #1571 (all carries, see #1255), user 15-12: E11 takes control
+			// from 48 to 47 pentas in 4,000 games (1.175%, floor 1.2%).
+			// Blocks 4,000 and 8,000 give 1.60% and 1.32%.
+			control: "misses",
+			packaged: "holds",
+			// #1536 since the gank trades, user 14-12. E11: 1.15%, 1.65%, 1.50%.
+			"real-champions": "misses",
+			real: "holds",
+		};
+		(pentas[pool] === "misses" ? it.fails : it)(
 			"K18 · pentakills: 1.2–3 % of games (pro 2,0 %)",
 			() => {
 				const perGame = rate(big(), (g) =>
@@ -682,7 +708,7 @@ describe.each(POOLS)(
 				const ganks = pro.ganks.per100 / 100;
 				around(
 					"K65 · gank kills per game, mean",
-					() => mean((v) => v.gankKills),
+					() => mean((v) => v.proGankKills),
 					ganks,
 					ganks * 0.15,
 				);
@@ -1009,10 +1035,9 @@ describe.each(POOLS)(
 			// A full minute of a role's farm is worth its pro CS per minute, so the
 			// mean is anchored to the pros by construction: this only guards that
 			// deaths and lane trades do not pull it away.
-			// Since #1227 the jungler dies like the pros and loses the camps of
-			// those minutes: 5.2–5.4 % under the pros in every pool. Expected to
-			// fail until #1389, approved by the user (10-12). Since #1465 it holds
-			// in every pool but the real one (#1395 to #1467).
+			// With living laners as gank victims (#1567), the real jungler farms
+			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
+			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1021,7 +1046,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					role === "jungle" && pool === "real" ? "misses" : "holds",
+					"holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1352,6 +1377,15 @@ describe.each(POOLS)(
 			// Deaths by role against the pros' mean (#410), with the limit of the
 			// kill share. Fight and gank victims by role close it for top, jungle
 			// and mid (#1227).
+			// Control only, until #1571 (all carries, see #1255), user 15-12.
+			const controlDeaths: Partial<Record<Role, Status>> = {
+				// E11: 22.453% on 1,000 games vs 18.68% pro (3.77 pp, limit 3.5).
+				// The three 4,000-game blocks give 21.9%, 21.8%, 21.8%.
+				mid: "misses",
+				// All supports are ranged carries. E11: 17.74% on 1,000 games
+				// vs 21.35% pro. Report blocks: 17.9%, 18.0%, 17.8%.
+				support: "misses",
+			};
 			const dying = even
 				.flatMap((g) => g.teams)
 				.map(({ line }) => ({
@@ -1370,12 +1404,7 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					// The control pool's supports are all ranged carries, and the
-					// melee weight of the fights (#1548) is the pros' mix: its
-					// support share drops to 18.0 % (3.53 pp; 18.1 and 18.0 in
-					// blocks 4,000 and 8,000). Expected to fail until #1571 (user,
-					// 15-12).
-					pool === "control" && role === "support" ? "misses" : "holds",
+					pool === "control" ? (controlDeaths[role] ?? "holds") : "holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {

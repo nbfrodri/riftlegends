@@ -1,36 +1,51 @@
 {
 	"ai-a": ["packages/core/ai/[a-k]*.ts"],
-	"ai-b": ["packages/core/ai/[l-z]*.ts"],
-	"ai-components": ["packages/core/ai/components/**/*.ts"],
-	"draft": [
-		"packages/core/draft/**/*.ts",
-		"packages/core/draft-rules/**/*.ts",
-		"packages/core/meta/**/*.ts"
+	"ai-lanes": ["packages/core/ai/la*.ts"],
+	"ai-lookahead": ["packages/core/ai/l[b-z]*.ts"],
+	"ai-m-z": ["packages/core/ai/[m-z]*.ts"],
+	"ai-components-a-e": ["packages/core/ai/components/[a-e]*.ts"],
+	"ai-components-f-l": ["packages/core/ai/components/[f-l]*.ts"],
+	"ai-components-m-r": ["packages/core/ai/components/[m-r]*.ts"],
+	"ai-components-s-z": ["packages/core/ai/components/[s-z]*.ts"],
+	"draft-a-m": [
+		"packages/core/draft/[a-m]*.ts",
+		"packages/core/draft-rules/**/*.ts"
 	],
+	"draft-n-z": ["packages/core/draft/[n-z]*.ts", "packages/core/meta/**/*.ts"],
 	"career": ["packages/core/career/**/*.ts"],
 	"match-a-economy": [
 		"packages/core/match/[a-d]*.ts",
 		"packages/core/match/e[a-u]*.ts"
 	],
-	"match-events": ["packages/core/match/e[v-z]*.ts"],
-	"match-f-l": ["packages/core/match/[f-l]*.ts"],
-	"match-m-o": ["packages/core/match/[m-o]*.ts"],
+	"match-ev-ew": ["packages/core/match/e[v-w]*.ts"],
+	"match-ex-ez": ["packages/core/match/e[x-z]*.ts"],
+	"match-f-k": ["packages/core/match/[f-k]*.ts"],
+	"match-l": ["packages/core/match/l*.ts"],
+	"match-mental": ["packages/core/match/me*.ts"],
+	"match-map-objectives": [
+		"packages/core/match/m[!e]*.ts",
+		"packages/core/match/[n-o]*.ts"
+	],
 	"match-p-play": ["packages/core/match/p[a-l]*.ts"],
 	"match-p-profile": [
 		"packages/core/match/p[m-z]*.ts",
 		"packages/core/match/profile/[g-z]*.ts"
 	],
 	"match-profile-factors": ["packages/core/match/profile/[a-f]*.ts"],
-	"match-attribution-a-p": ["packages/core/match/attribution/[a-p]*.ts"],
+	"match-attribution-plays": [
+		"packages/core/match/attribution/a*.ts",
+		"packages/core/match/attribution/p*.ts"
+	],
+	"match-attribution-b-o": ["packages/core/match/attribution/[b-o]*.ts"],
 	"match-attribution-q-z": ["packages/core/match/attribution/[q-z]*.ts"],
-	"match-q-sp": [
-		"packages/core/match/[q-r]*.ts",
-		"packages/core/match/s[a-p]*.ts"
-	],
-	"match-st-z": [
+	"match-q-r": ["packages/core/match/[q-r]*.ts"],
+	"match-sa-so": ["packages/core/match/s[a-o]*.ts"],
+	"match-sp": ["packages/core/match/sp*.ts"],
+	"match-sq-z-except-tu": [
 		"packages/core/match/s[q-z]*.ts",
-		"packages/core/match/[t-z]*.ts"
+		"packages/core/match/[v-z]*.ts"
 	],
+	"match-t-u": ["packages/core/match/[t-u]*.ts"],
 	"match-contests-a-c": ["packages/core/match/contests/[a-c]*.ts"],
 	"match-contests-d": ["packages/core/match/contests/d*.ts"],
 	"match-contests-e": ["packages/core/match/contests/e*.ts"],
@@ -58,7 +73,9 @@
 		"packages/core/match/composition/[a-h]*.ts",
 		"packages/core/match/composition/[j-z]*.ts"
 	],
-	"competition-a": ["packages/core/competition/[a-g]*.ts"],
+	"competition-a-b": ["packages/core/competition/[a-b]*.ts"],
+	"competition-c": ["packages/core/competition/c*.ts"],
+	"competition-d-g": ["packages/core/competition/[d-g]*.ts"],
 	"competition-b": [
 		"packages/core/competition/[h-r]*.ts",
 		"packages/core/competition/[t-z]*.ts"
@@ -67,18 +84,21 @@
 	"competition-season-a-p": ["packages/core/competition/season-[a-p]*.ts"],
 	"competition-season-q-s": ["packages/core/competition/season-[q-s]*.ts"],
 	"competition-season-t-z": ["packages/core/competition/season-[t-z]*.ts"],
-	"competition-stage": [
-		"packages/core/competition/s[!e]*.ts",
-		"packages/core/competition/series*.ts"
+	"competition-stage-model": ["packages/core/competition/stage-*.ts"],
+	"competition-rounds": [
+		"packages/core/competition/s[!et]*.ts",
+		"packages/core/competition/series*.ts",
+		"packages/core/competition/stan*.ts"
 	],
-	"support": [
+	"support-runtime": [
 		"packages/core/content/**/*.ts",
 		"packages/core/server/**/*.ts",
 		"packages/core/rng/**/*.ts",
-		"packages/core/math/**/*.ts",
-		"packages/core/stats/**/*.ts",
 		"packages/core/*.ts"
 	],
-	"calibration": ["packages/core/calibration/**/*.ts"],
+	"support-math": ["packages/core/math/**/*.ts"],
+	"support-stats": ["packages/core/stats/**/*.ts"],
+	"calibration-a-q": ["packages/core/calibration/[a-q]*.ts"],
+	"calibration-r-z": ["packages/core/calibration/[r-z]*.ts"],
 	"calibration-match": ["packages/core/match/calibration/**/*.ts"]
 }

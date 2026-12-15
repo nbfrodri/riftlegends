@@ -135,13 +135,33 @@ describe("pressureSetups (K30)", () => {
 });
 
 describe("pressureProbes (K30)", () => {
+	it("batches each report block from its own seed without filling gaps", () => {
+		const sample = pressureSample(
+			7,
+			30,
+			{ game: 5, decisive: true, stage: "final" },
+			3,
+			[0, 4000, 8000],
+		);
+		expect(sample.parts.map(({ from, to }) => [from, to])).toEqual([
+			[0, 3],
+			[3, 6],
+			[6, 7],
+			[4000, 4003],
+			[4003, 4006],
+			[4006, 4007],
+			[8000, 8003],
+			[8003, 8006],
+			[8006, 8007],
+		]);
+	});
 	const context = { game: 5, decisive: true, stage: "playoffs" } as const;
 
 	it("measures nothing when the probed composure is the pool's 60", () => {
 		expect(pressureProbes(PAIRS, 60, context)).toEqual({
 			loss: 0,
 			probed: 0,
-			mates: 0,
+			marginSquared: 0,
 		});
 	});
 
@@ -152,7 +172,7 @@ describe("pressureProbes (K30)", () => {
 	// about 3 %. How much and which way the ratings move is K30's, over 2,400.
 	it("sees the paired games change when the probed mid's composure drops", () => {
 		const probe = pressureProbes(25, 0, context);
-		expect(probe).not.toEqual({ loss: 0, probed: 0, mates: 0 });
+		expect(probe).not.toEqual({ loss: 0, probed: 0, marginSquared: 0 });
 		expectPoints(probe.loss);
 	});
 

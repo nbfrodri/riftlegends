@@ -128,18 +128,14 @@ function botVictims(state: MatchState, seeds: Iterable<number>) {
 describe("#410 · bot-lane victims by role, not always the ADC", () => {
 	const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 
-	it("property: a bot-lane kill takes the loser's ADC or support, one who is up; a gank, also his jungler (#1227)", () => {
+	it("property: a bot-lane kill takes the loser's ADC or support, one who is up (#1567)", () => {
 		const down = fc.subarray([...ROLES]);
 		fc.assert(
 			fc.property(fc.nat(), down, down, (seed, blue, red) => {
 				const state = withDown(base(), { blue, red });
 				for (const victim of botVictims(state, [seed])) {
 					expect(victim.side).not.toBe(victim.winner);
-					expect(
-						victim.contest === CONTEST_IDS.gank
-							? ["bot", "support", "jungle"]
-							: ["bot", "support"],
-					).toContain(victim.role);
+					expect(["bot", "support"]).toContain(victim.role);
 					expect({ blue, red }[victim.side]).not.toContain(victim.role);
 				}
 			}),
@@ -149,7 +145,7 @@ describe("#410 · bot-lane victims by role, not always the ADC", () => {
 
 	it("the support dies in 53 % of bot-lane kills, as in the pros' lane phase (4,000 seeds)", () => {
 		const victims = botVictims(base(), range(SEEDS)).filter(
-			(v) => v.role !== "jungle",
+			(v) => v.contest === CONTEST_IDS.laneBot,
 		);
 		const support = victims.filter((v) => v.role === "support").length;
 		expect(victims.length).toBeGreaterThan(500);
@@ -160,16 +156,14 @@ describe("#410 · bot-lane victims by role, not always the ADC", () => {
 
 	it("with the ADC down, the support still dies in lane", () => {
 		const down = { blue: ["bot"], red: ["bot"] } as const;
-		const victims = botVictims(withDown(base(), down), range(400)).filter(
-			(v) => v.role !== "jungle",
-		);
+		const victims = botVictims(withDown(base(), down), range(400));
 		expect(victims.length).toBeGreaterThan(0);
 		expect(victims.every((v) => v.role === "support")).toBe(true);
 	});
 });
 
-describe("#1227 · a gank can take the loser's jungler", () => {
-	it("in ganks the loser's jungler dies too, and only in ganks of the early game (4,000 seeds)", () => {
+describe("#1567 · first victims", () => {
+	it("neither lane nor gank kills take a jungler (4,000 seeds)", () => {
 		const roleOf = new Map(
 			(["blue", "red"] as const).flatMap((side) =>
 				ROLES.map(
@@ -193,9 +187,7 @@ describe("#1227 · a gank can take the loser's jungler", () => {
 		const ganked = died.get(CONTEST_IDS.gank) ?? [];
 		const jungle = ganked.filter((role) => role === "jungle").length;
 		expect(ganked.length).toBeGreaterThan(1000);
-		// About 31 % over the three lanes (40, 34 and 15 %).
-		expect((jungle / ganked.length) * 100).toBeGreaterThan(25);
-		expect((jungle / ganked.length) * 100).toBeLessThan(37);
+		expect(jungle).toBe(0);
 		for (const id of [
 			CONTEST_IDS.laneTop,
 			CONTEST_IDS.laneMid,

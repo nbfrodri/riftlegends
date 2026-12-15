@@ -160,3 +160,18 @@ test("a gank moment with a roam kill counts for K72 but is left out of the trade
 	expect(result.score[0]).toEqual([1, 0, 0, 0, 0, 0]);
 	expect(result.gankers).toEqual(tables());
 });
+
+test("first bot victims count the first K65 kill, even in roam moments (#1567)", () => {
+	const { firstBot } = gankMoments([
+		game([
+			kill([180, 7, 2, []], BOT),
+			kill([181, 9, 2, [3]], BOT),
+			kill([183, 10, 2, []], BOT),
+			kill([240, 10, 2, []], BOT),
+			kill([300, 9, 2, []], TOP),
+			kill([360, 6, 2, []], BOT),
+			kill([365, 9, 2, []], BOT),
+		]),
+	]);
+	expect(firstBot).toEqual({ bot: 1, support: 1 });
+});
