@@ -616,7 +616,11 @@ K18 sigue fallando en campeones reales (1,13), en el mismo sitio. **El P90 de K1
 
 K65 y K72 cuentan las mismas bajas de cualquier jugada antes del 14:00 en una línea, con víctima distinta del jungla y con el jungla rival como autor o asistente. El informe conserva aparte las bajas etiquetadas como gank. De los 2.875 momentos pro, se toma la primera baja que cumple K65, aunque antes muera otro jugador. Para `firstBot` cuentan también los momentos con roam. El reparto de respuestas sigue excluyéndolos.
 
-**Temple (#1568, decisión del 15-12).** La comparación con los compañeros se sustituye por la caída de nota del propio mid y la comprobación directa de la probabilidad por línea de [K30](08-simulacion-de-partida.md). En 7.200 pares, el equipo pierde 1,25 pp (23, 29 y 38 victorias menos por bloque). La nota del mid cambia −0,265 (IC del 95 % de −0,332 a −0,198). El tope baja a 18 por K30 y a 17 al volver a pasar K42 en el pool real (véase el [inventario](../audits/2026-12-09-fallos-esperados.md)).
+**Temple (#1568, decisión del 15-12).** La comparación con los compañeros se sustituye por la caída de nota del propio mid y la comprobación directa de la probabilidad por línea de [K30](08-simulacion-de-partida.md). En 7.200 pares, el equipo pierde 1,25 pp (23, 29 y 38 victorias menos por bloque). La nota del mid cambia −0,265 (IC del 95 % de −0,332 a −0,198). K30 y K42 del jungla real vuelven a pasar.
+
+**Calibración de E11 (decisión del 15-12).** En el pool control pasan a fallo esperado la cuota de muertes del mid (K6) y las partidas con pentakill (K18) hasta [#1571](https://github.com/nbfrodri/riftlegends/issues/1571). El [inventario](../audits/2026-12-09-fallos-esperados.md) queda en 19.
+
+En K73, la razón de muertes por gank de laners móviles frente a inmóviles pasa en el bloque del test y supera el límite de 0,93 solo en los bloques 4.000 y 8.000 (0,93 / 0,94 / 0,93 redondeados). Se acepta en E11 y se sigue en [#1577](https://github.com/nbfrodri/riftlegends/issues/1577). La movilidad sigue pesando al elegir la línea y al elegir entre ADC y support. En top y mid solo hay una víctima posible.
 
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 

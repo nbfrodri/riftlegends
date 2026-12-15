@@ -356,15 +356,17 @@ describe.each(POOLS)(
 
 		// Who scores them is judged on the three calibration blocks together
 		// (12,000 games), in the calibrate.yml report (#1378; user, 10-12).
-		// With the gank trades of #1535 the early fights take the pros' rate
-		// and the games have slightly fewer kills: block 0 of the pools without
-		// real teams gives 1.10–1.18 % (1.32–1.60 in blocks 4,000 and 8,000).
-		// Expected to fail until #1536 (user, 14-12). With the mobility of
-		// #1548 the control and packaged pools hold again on their limit (1.20
-		// in block 0; 1.60 and 1.57 in block 4,000, 1.35 and 1.38 in 8,000);
-		// the real-champions one still misses (1.13), user (14-12).
-		const pentas: Status = pool === "real-champions" ? "misses" : "holds";
-		(pentas === "misses" ? it.fails : it)(
+		const pentas: Record<(typeof POOLS)[number], Status> = {
+			// #1571 (all carries, see #1255), user 15-12: E11 takes control
+			// from 48 to 47 pentas in 4,000 games (1.175%, floor 1.2%).
+			// Blocks 4,000 and 8,000 give 1.60% and 1.32%.
+			control: "misses",
+			packaged: "holds",
+			// #1536 since the gank trades, user 14-12. E11: 1.15%, 1.65%, 1.50%.
+			"real-champions": "misses",
+			real: "holds",
+		};
+		(pentas[pool] === "misses" ? it.fails : it)(
 			"K18 · pentakills: 1.2–3 % of games (pro 2,0 %)",
 			() => {
 				const perGame = rate(big(), (g) =>
@@ -1371,6 +1373,15 @@ describe.each(POOLS)(
 			// Deaths by role against the pros' mean (#410), with the limit of the
 			// kill share. Fight and gank victims by role close it for top, jungle
 			// and mid (#1227).
+			// Control only, until #1571 (all carries, see #1255), user 15-12.
+			const controlDeaths: Partial<Record<Role, Status>> = {
+				// E11: 22.453% on 1,000 games vs 18.68% pro (3.77 pp, limit 3.5).
+				// The three 4,000-game blocks give 21.9%, 21.8%, 21.8%.
+				mid: "misses",
+				// All supports are ranged carries. E11: 17.74% on 1,000 games
+				// vs 21.35% pro. Report blocks: 17.9%, 18.0%, 17.8%.
+				support: "misses",
+			};
 			const dying = even
 				.flatMap((g) => g.teams)
 				.map(({ line }) => ({
@@ -1389,12 +1400,7 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					// The control pool's supports are all ranged carries, and the
-					// melee weight of the fights (#1548) is the pros' mix: its
-					// support share drops to 18.0 % (3.53 pp; 18.1 and 18.0 in
-					// blocks 4,000 and 8,000). Expected to fail until #1571 (user,
-					// 15-12).
-					pool === "control" && role === "support" ? "misses" : "holds",
+					pool === "control" ? (controlDeaths[role] ?? "holds") : "holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
