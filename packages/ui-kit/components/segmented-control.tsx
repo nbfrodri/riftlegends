@@ -7,6 +7,8 @@ interface SegmentedControlProps<Value extends string> {
 	options: readonly {
 		value: Value;
 		label: ReactNode;
+		/** Decorative logo before the label; with any, the checked option is framed (#1583). */
+		icon?: ReactNode;
 		disabled?: boolean;
 		/** Read after the option's name, such as why it is disabled. */
 		description?: string;
@@ -14,11 +16,6 @@ interface SegmentedControlProps<Value extends string> {
 	value: Value;
 	onChange: (value: Value) => void;
 	className?: string;
-	/**
-	 * How the checked option shows: filled with the action colour (default) or
-	 * framed by it on a dark fill, for labels with colour logos (#1008).
-	 */
-	selection?: "fill" | "outline";
 }
 
 /**
@@ -32,9 +29,10 @@ export function SegmentedControl<Value extends string>({
 	value,
 	onChange,
 	className,
-	selection = "fill",
 }: SegmentedControlProps<Value>) {
-	const outline = selection === "outline";
+	// Filled with the action colour, or framed by it on a dark fill when the
+	// options carry colour logos (#1008, #1583).
+	const outline = options.some((option) => option.icon);
 	const name = useId();
 	return (
 		<div
@@ -81,7 +79,16 @@ export function SegmentedControl<Value extends string>({
 								!outline && index > 0 && "border-l-0",
 							)}
 						>
-							{option.label}
+							{option.icon ? (
+								<span className="flex items-center justify-center gap-2">
+									<span aria-hidden="true" className="flex shrink-0">
+										{option.icon}
+									</span>
+									{option.label}
+								</span>
+							) : (
+								option.label
+							)}
 						</span>
 					</label>
 				</Fragment>

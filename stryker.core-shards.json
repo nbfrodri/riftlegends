@@ -13,6 +13,7 @@
 	],
 	"draft-n-z": ["packages/core/draft/[n-z]*.ts", "packages/core/meta/**/*.ts"],
 	"career": ["packages/core/career/**/*.ts"],
+	"staff": ["packages/core/staff/**/*.ts"],
 	"match-a-economy": [
 		"packages/core/match/[a-d]*.ts",
 		"packages/core/match/e[a-u]*.ts"

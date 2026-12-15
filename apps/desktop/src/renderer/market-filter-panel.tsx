@@ -109,8 +109,6 @@ export function MarketFilterPanel(props: {
 						},
 					]}
 					value={filters.team ?? ALL_TEAMS}
-					// Framed, not filled: the team logos keep their colours (#1018).
-					selection="outline"
 					onChange={(team) => set("team", team === ALL_TEAMS ? null : team)}
 					className="w-full"
 				/>

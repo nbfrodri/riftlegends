@@ -91,8 +91,6 @@ export function TeamPicker(props: {
 		<div className="flex flex-col gap-3">
 			<SegmentedControl
 				label={t("career.picker.league")}
-				// Framed, not filled: the league logos keep their colours (#1008).
-				selection="outline"
 				value={league?.id ?? ""}
 				onChange={(id) => {
 					setChosen(id);
@@ -101,18 +99,14 @@ export function TeamPicker(props: {
 				}}
 				options={leagues.map(({ id }) => ({
 					value: id,
-					label: (
-						<span className="flex items-center gap-2">
-							<span aria-hidden="true">
-								<LeagueLogo
-									id={competitionLogoId(id)}
-									name={leagueName(id)}
-									className="size-5"
-								/>
-							</span>
-							{leagueName(id)}
-						</span>
+					icon: (
+						<LeagueLogo
+							id={competitionLogoId(id)}
+							name={leagueName(id)}
+							className="size-5"
+						/>
 					),
+					label: leagueName(id),
 				}))}
 			/>
 			{league && (
@@ -178,7 +172,7 @@ function TeamOption(props: {
 				onChange={() => props.onChange(team.id)}
 				className="peer absolute size-px opacity-0"
 			/>
-			<span className="flex items-center gap-2 border border-line px-2 py-1 peer-checked:border-action peer-checked:bg-surface peer-not-checked:hover:bg-surface peer-focus-visible:outline-2 peer-focus-visible:outline-action peer-focus-visible:outline-offset-2">
+			<span className="flex items-center gap-2 border border-line px-2 py-1 peer-checked:border-action peer-checked:bg-canvas peer-checked:text-action peer-not-checked:hover:bg-surface peer-focus-visible:outline-2 peer-focus-visible:outline-action peer-focus-visible:outline-offset-2">
 				<span
 					aria-hidden="true"
 					className="w-5 shrink-0 text-right text-muted tabular-nums"

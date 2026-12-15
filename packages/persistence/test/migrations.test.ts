@@ -208,6 +208,15 @@ describe("the careers of earlier builds", () => {
 		/^schema-v\d+\.sql$/.test(name),
 	);
 
+	it("migrates v11 without inventing a previous season", () => {
+		const path = fixture("schema-v11.sql");
+		const store = openCareer(path);
+		const saved = store.load();
+		store.close();
+		expect(saved.meta.schemaVersion).toBeGreaterThan(11);
+		expect(JSON.parse(saved.content)).not.toHaveProperty("previousSeason");
+	});
+
 	it("keeps a frozen career of every earlier schema version", () => {
 		const versions = Math.max(1, SCHEMA_VERSION - 1);
 		for (let version = 1; version <= versions; version++)
