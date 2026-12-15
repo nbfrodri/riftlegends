@@ -16,7 +16,8 @@ import {
 	careerDispatcher,
 	careerStateWith,
 	type Fact,
-	loadRealContent,
+	loadRealCareerContent,
+	loadRealExhibitionContent,
 	openSession,
 	packagedDraftContent,
 	packagedMatchContent,
@@ -160,8 +161,7 @@ export function measureSeason(
 				match: packagedMatchContent,
 				version: CONTENT_VERSION,
 			};
-			const { draft: content, match, version } = loadRealContent();
-			yield { content, match, version };
+			yield loadRealExhibitionContent();
 		}),
 	);
 	const envelope = { v: CONTRACT_VERSION, sessionId: session.id } as const;
@@ -318,10 +318,6 @@ type SaveKind = "draft" | "mid-day" | "day" | "series";
  * own snapshot. Returns what each save cost, by the kind of command.
  */
 export function measureCareer(team: string, seed: number, dir: string) {
-	const real = () => {
-		const { draft, match, version, season } = loadRealContent();
-		return { content: draft, match, version, season };
-	};
 	let session: Session<CareerState> = openSession(
 		1,
 		careerStateWith({
@@ -332,7 +328,7 @@ export function measureCareer(team: string, seed: number, dir: string) {
 				fictional: () => {
 					throw new Error("The bench plays the real content");
 				},
-				real,
+				real: loadRealCareerContent,
 			},
 		}),
 	);

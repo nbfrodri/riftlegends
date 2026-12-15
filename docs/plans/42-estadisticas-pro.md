@@ -1,8 +1,8 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
-- **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-preguntas-para-el-usuario).
+- **Estado (15-12-2026):** hechos E1 (#1329), E2 (#1330), E3 (#1331) y E5 (#1333). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
-- **Fase:** 6 desde el triaje de la Fase 3.5 que aprobó el usuario el 11-12; E1, E2 y E5 (#1329, #1330 y #1333), con PR abierto, se terminan en la 3.5. E4 entra en la cadena `sim:` cuando toque; el resto va en paralelo.
+- **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (estadísticas de la partida), [plan 11](11-datos-reales.md) (Leaguepedia), [plan 13](13-persistencia.md) (hechos compactos y proyecciones) y [plan 14](14-carrera.md).
 
 ## 1. Objetivo y alcance
@@ -245,7 +245,7 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
   - El resumen de la caché cambia de forma, así que las timelines de 2026 se vuelven a pedir (como en #1113).
   - **LPL no tiene timelines:** solo estadísticas básicas y control de dragones.
 - **Ficheros:** `packages/core/content/real/player-stats.json` y `team-stats.json`, con una línea por fila como `lane-pressure.json`. Solo sumas por jugador y equipo, nunca filas por partida (D8). Cubren a todos los jugadores con partidas en las seis ligas, también a los que ya no están en el contenido, para que las cohortes estén completas.
-- **Contenido:** `PackagedContent.previousSeason = { year, players, teams }`. Va en la copia de cada carrera al crearla, así que queda congelada. Una carrera creada antes no la tiene y muestra «Sin datos». Cambia `content_version`; los goldens con contenido real se regeneran como cambio de datos (excepción de #656).
+- **Contenido:** `PackagedContent.previousSeason = { year, players, teams }`. Va en la copia de cada carrera al crearla, así que queda congelada. Una carrera creada antes no la tiene y muestra «Sin datos». La versión del paquete incluye las estadísticas. La exhibición calcula su versión solo con los datos que usa, así que `season.created` se mantiene y solo cambia `content_version` en la cabecera de los goldens reales (#656).
 - **Sin datos:** regens, segundas divisiones y quien no jugó (`noGames`) muestran «Sin datos de la temporada anterior».
 - **Temporada en curso:** las cifras salen desde la primera partida y el percentil desde la octava. Nunca se mezclan temporadas en una misma vista.
 
@@ -306,7 +306,7 @@ Cada jugador tiene sus estadísticas de pro play: cuánta ventaja saca a su riva
 
 ## 5. Troceado en issues
 
-Milestone «Fase 3.5 — Simulación por composiciones». Cada issue con la plantilla «Tarea de plan».
+Milestone «Fase 6 — Jugadores, mercado y temporadas». Cada issue con la plantilla «Tarea de plan».
 
 | # | Issue (título) | Área | Test que lo cierra | Commit | Depende de |
 | --- | --- | --- | --- | --- | --- |
