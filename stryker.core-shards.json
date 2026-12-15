@@ -15,11 +15,14 @@
 	"match-events": ["packages/core/match/e[v-z]*.ts"],
 	"match-f-l": ["packages/core/match/[f-l]*.ts"],
 	"match-m-o": ["packages/core/match/[m-o]*.ts"],
-	"match-p": [
-		"packages/core/match/p*.ts",
-		"packages/core/match/profile/**/*.ts",
-		"packages/core/match/attribution/**/*.ts"
+	"match-p-play": ["packages/core/match/p[a-l]*.ts"],
+	"match-p-profile": [
+		"packages/core/match/p[m-z]*.ts",
+		"packages/core/match/profile/[g-z]*.ts"
 	],
+	"match-profile-factors": ["packages/core/match/profile/[a-f]*.ts"],
+	"match-attribution-a-p": ["packages/core/match/attribution/[a-p]*.ts"],
+	"match-attribution-q-z": ["packages/core/match/attribution/[q-z]*.ts"],
 	"match-q-sp": [
 		"packages/core/match/[q-r]*.ts",
 		"packages/core/match/s[a-p]*.ts"
@@ -28,8 +31,28 @@
 		"packages/core/match/s[q-z]*.ts",
 		"packages/core/match/[t-z]*.ts"
 	],
-	"match-contests-a-f": ["packages/core/match/contests/[a-f]*.ts"],
-	"match-contests-g-z": ["packages/core/match/contests/[g-z]*.ts"],
+	"match-contests-a-c": ["packages/core/match/contests/[a-c]*.ts"],
+	"match-contests-d": ["packages/core/match/contests/d*.ts"],
+	"match-contests-e": ["packages/core/match/contests/e*.ts"],
+	"match-contests-fight-pace": ["packages/core/match/contests/fight-*.ts"],
+	"match-contests-fights": ["packages/core/match/contests/fights*.ts"],
+	"match-contests-ganks": ["packages/core/match/contests/ga*.ts"],
+	"match-contests-gold-i": [
+		"packages/core/match/contests/g[b-z]*.ts",
+		"packages/core/match/contests/[h-i]*.ts"
+	],
+	"match-contests-j-l": ["packages/core/match/contests/[j-l]*.ts"],
+	"match-contests-m-q": ["packages/core/match/contests/[m-q]*.ts"],
+	"match-contests-r": ["packages/core/match/contests/r*.ts"],
+	"match-contests-siege-steal": [
+		"packages/core/match/contests/s[a-s]*.ts",
+		"packages/core/match/contests/st[a-q]*.ts"
+	],
+	"match-contests-structures-z": [
+		"packages/core/match/contests/st[r-z]*.ts",
+		"packages/core/match/contests/s[u-z]*.ts",
+		"packages/core/match/contests/[t-z]*.ts"
+	],
 	"match-identities": ["packages/core/match/composition/i*.ts"],
 	"match-composition": [
 		"packages/core/match/composition/[a-h]*.ts",
@@ -40,7 +63,10 @@
 		"packages/core/competition/[h-r]*.ts",
 		"packages/core/competition/[t-z]*.ts"
 	],
-	"competition-season": ["packages/core/competition/season*.ts"],
+	"competition-season-base": ["packages/core/competition/season.*ts"],
+	"competition-season-a-p": ["packages/core/competition/season-[a-p]*.ts"],
+	"competition-season-q-s": ["packages/core/competition/season-[q-s]*.ts"],
+	"competition-season-t-z": ["packages/core/competition/season-[t-z]*.ts"],
 	"competition-stage": [
 		"packages/core/competition/s[!e]*.ts",
 		"packages/core/competition/series*.ts"
