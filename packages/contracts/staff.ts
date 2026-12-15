@@ -4,6 +4,8 @@ import { COUNTRY_CODES } from "./country-codes";
 import { staffId, teamId } from "./ids";
 import { ROLES } from "./roles";
 
+export { type StaffId, staffId } from "./ids";
+
 // Plan 29: the staff card. Twenty-five ratings, the role Leaguepedia knows
 // and the positions of a team. The manager decides who holds each position
 // (#1439); a person performs by their attributes, not by their known role.
@@ -94,6 +96,7 @@ export const staffMember = z.strictObject({
 		.refine((value) => isBirthDate(value))
 		.optional(),
 });
+export type StaffMember = z.output<typeof staffMember>;
 
 /**
  * The positions of a team, with their quotas: one head coach, one assistant,
@@ -128,3 +131,4 @@ export const staffPositions = z
 			seen.add(person);
 		}
 	});
+export type StaffPositions = z.output<typeof staffPositions>;

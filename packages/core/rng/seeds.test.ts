@@ -90,6 +90,7 @@ describe("SCOPES", () => {
 			offers: 11,
 			matchVictim: 12,
 			matchUnderTower: 13,
+			agePeak: 14,
 			season: 15,
 		});
 	});
