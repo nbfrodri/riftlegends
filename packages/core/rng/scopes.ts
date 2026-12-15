@@ -29,6 +29,8 @@ export const SCOPES = {
 	 * by game, minute and contest (plan 45, E4, #1398).
 	 */
 	matchUnderTower: 13,
+	/** Personal peak shift by career seed and player (plan 16). */
+	agePeak: 14,
 } as const;
 
 /**
